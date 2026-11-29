@@ -81,6 +81,7 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
   const iceMat = new THREE.MeshStandardMaterial({ color: ICE.color, roughness: ICE.roughness, metalness: ICE.metalness, flatShading: true });
   const ice = new THREE.InstancedMesh(geo, iceMat, ICE_MAX);
   ice.count = 0;
+  ice.visible = false; // (an instanced mesh of none is still a draw: shown only while it has shards)
   ice.frustumCulled = false;
   ice.name = 'meteors ice';
   parent.add(ice);
@@ -107,6 +108,7 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
     }
     mesh.count = rocks;
     ice.count = shards;
+    ice.visible = shards > 0;
     mesh.instanceMatrix.needsUpdate = true;
     ice.instanceMatrix.needsUpdate = true;
   };

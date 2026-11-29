@@ -124,3 +124,26 @@ describe('a shower along a lane it’s handed, in ice', () => {
     m.dispose();
   });
 });
+
+describe('the ice at rest', () => {
+  const lane = [
+    [5000, 100, -2000],
+    [5400, 100, -2000],
+  ];
+  const ship = { x: 5200, y: 100, z: -1950, heading: 0, speed: 0 };
+  // (an instanced mesh of none still makes a draw call: three counts it, and sends it)
+  it('is hidden while it has no shards, so it makes no draw at rest, and shown while it has', () => {
+    const parent = new THREE.Group();
+    const m = createMeteors(parent);
+    const ice = parent.children.find((o) => o.name === 'meteors ice');
+    expect(ice.visible).toBe(false);
+    m.storm(ship, seeded(5), [], { lane, look: 'ice', n: 12 });
+    expect(ice.visible).toBe(true);
+    m.clear();
+    expect(ice.visible).toBe(false);
+    // (rock alone leaves it hidden)
+    m.storm(ship, seeded(3), []);
+    expect(ice.visible).toBe(false);
+    m.dispose();
+  });
+});
