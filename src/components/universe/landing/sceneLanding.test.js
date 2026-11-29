@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { ESLint } from 'eslint';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { LANDABLE, airTop } from '../entry';
@@ -15,7 +17,7 @@ const fakeBuild = () =>
     return { look, opts, group: new THREE.Group(), radius: opts.r, dispose: freed, freed };
   });
 // a link (the face the scene is handed) whose every map is the one given
-const fakeLink = (map = Promise.resolve(MAP)) => ({ orbit: vi.fn(() => ({ map, glow: false })), dispose: vi.fn() });
+const fakeLink = (map = Promise.resolve(MAP)) => ({ orbit: vi.fn(() => ({ map, glow: false })), release: vi.fn(), dispose: vi.fn() });
 const later = () => {
   let settle;
   const promise = new Promise((resolve, reject) => (settle = { resolve, reject }));
@@ -170,6 +172,69 @@ describe('the scene’s landings: generated planets in their orbit maps', () => 
     expect(createSceneLanding(deps({ link: null })).debug.settled()).toBe(true);
   });
 
+  it('asks for a frame when a map comes in, and says while one is fading in', async () => {
+    const one = later();
+    const d = deps();
+    d.link.orbit.mockReturnValueOnce({ map: one.promise, glow: false }).mockReturnValueOnce({ map: Promise.resolve(null), glow: false });
+    const landing = createSceneLanding(d);
+    let k = 0; // (how far the planet's map is in: its orbitIn)
+    const build = vi.fn((look, opts) => ({ group: new THREE.Group(), dispose: vi.fn(), orbitIn: () => (opts.of.id === planetOf.id ? k : 0) }));
+    const body = landing.dress('moon-dust', { r: 30, of: planetOf }, build);
+    landing.dress('moon-grey', { r: 6, small: true, of: moonOf }, build); // (its map never comes: no frame for it)
+    expect(landing.fading()).toBe(false); // (still baking: nothing to draw yet)
+    await tick();
+    expect(d.invalidate).not.toHaveBeenCalled();
+    // (at rest the scene draws only when asked: a map that comes in asks, so its fade begins)
+    one.resolve(MAP);
+    await tick();
+    expect(d.invalidate).toHaveBeenCalledTimes(1);
+    // (in, its fade not begun: the frame it asked for begins it, and a map that never takes
+    // can't keep the scene drawing)
+    expect(landing.fading()).toBe(false);
+    k = 0.03;
+    expect(landing.fading()).toBe(true);
+    k = 0.5;
+    expect(landing.fading()).toBe(true);
+    k = 1;
+    expect(landing.fading()).toBe(false);
+    k = 0.5;
+    body.dispose();
+    expect(landing.fading()).toBe(false); // (a body gone is drawn for no more)
+    expect(createSceneLanding(deps({ link: null })).fading()).toBe(false);
+  });
+
+  it('lets a map still baking go when its body goes, and only then', async () => {
+    const one = later();
+    const d = deps();
+    d.link.orbit.mockReturnValueOnce({ map: one.promise, glow: false }).mockReturnValueOnce({ map: Promise.resolve(MAP), glow: false });
+    const landing = createSceneLanding(d);
+    const build = fakeBuild();
+    const p = landing.dress('moon-dust', { r: 30, of: planetOf }, build);
+    const m = landing.dress('moon-grey', { r: 6, small: true, of: moonOf }, build);
+    await tick(); // (the moon's map in)
+    m.dispose();
+    expect(d.link.release).not.toHaveBeenCalled(); // (its map came: nothing to let go)
+    p.dispose();
+    expect(d.link.release).toHaveBeenCalledTimes(1);
+    expect(d.link.release).toHaveBeenCalledWith(planetOf);
+    expect(p.freed).toHaveBeenCalledTimes(1);
+    p.dispose(); // (twice lets go once)
+    expect(d.link.release).toHaveBeenCalledTimes(1);
+    one.resolve(null); // (the pool settles a cancelled ask with null)
+    await tick();
+    expect(landing.pending()).toBe(0);
+    // (a body with no context asks for no map, so has none to let go)
+    landing.dress('hoth', { r: 4 }, build).dispose();
+    expect(d.link.release).toHaveBeenCalledTimes(1);
+    // (and once the scene has gone, its link has let everything go already)
+    const gone = fakeLink(later().promise);
+    const late = createSceneLanding(deps({ link: gone }));
+    const b = late.dress('moon-dust', { r: 30, of: planetOf }, build);
+    late.dispose();
+    b.dispose();
+    expect(gone.release).not.toHaveBeenCalled();
+  });
+
   it('still puts the ship outside a fandom planet’s air for a script', () => {
     const p = LANDABLE.find((o) => o.id === 'marvel');
     expect(p).toBeTruthy();
@@ -196,5 +261,58 @@ describe('the scene’s landings: generated planets in their orbit maps', () => 
     expect(d.state.ship).toBe(held);
     d.state.ship = null;
     expect(landing.debug.diveAt('marvel')).toBe(false);
+  });
+});
+
+// The repository's root, for ESLint's own config.
+const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
+// The flight's marker, built so this file carries no mark of its own (the
+// island's check would take a marked row here for one of the flight's).
+const MARK = new RegExp(`//\\s*${['planet', 'flight'].join(' ')}\\b`);
+
+describe('the scene’s landings with the flight gone', () => {
+  it(
+    'lints clean once the rows the flight’s remover drops are gone',
+    async () => {
+      const path = fileURLToPath(new URL('./sceneLanding.js', import.meta.url));
+      const left = readFileSync(path, 'utf8')
+        .split('\n')
+        .filter((line) => !MARK.test(line))
+        .join('\n');
+      // (its import of the face and the one line that makes the link: nothing else names it)
+      expect(left).not.toMatch(/createFlightLink/);
+      const [result] = await new ESLint({ cwd: ROOT }).lintText(left, { filePath: path });
+      expect(result.messages.map((m) => `${m.line}:${m.column} ${m.message}`)).toEqual([]);
+    },
+    60000,
+  );
+});
+
+// The scene's wiring, read from its source as other scene wiring is pinned: the landing
+// dresses what the expanse builds, keeps the scene drawing while a map fades in, and lets
+// its link go once the expanse has let its bodies go.
+describe('the scene’s landings in the scene', () => {
+  const scene = readFileSync(new URL('../scene.js', import.meta.url), 'utf8');
+  const between = (from, to) => {
+    const a = scene.indexOf(from);
+    expect(a, from).toBeGreaterThanOrEqual(0);
+    return scene.slice(a, scene.indexOf(to, a));
+  };
+
+  it('hands the expanse its dress', () => {
+    expect(between('createExpanse(map, {', '\n  });')).toMatch(/\bdress: \(look, o, build\) => landing\.dress\(look, o, build\)/);
+  });
+
+  it('lets the landing go after the expanse, in the scene’s dispose', () => {
+    const dispose = between('\n    dispose() {\n      disposed = true;', '\n    },\n');
+    expect(dispose.match(/\blanding\.dispose\(\);/g)).toHaveLength(1);
+    expect(dispose.match(/\bexpanse\.dispose\(\);/g)).toHaveLength(1);
+    expect(dispose.indexOf('landing.dispose();')).toBeGreaterThan(dispose.indexOf('expanse.dispose();'));
+  });
+
+  it('draws on while a map fades in', () => {
+    const render = between('\n  function render(ms, now) {', '\n  }\n');
+    const answer = render.slice(render.lastIndexOf('\n    return '));
+    expect(answer).toMatch(/\|\| landing\.fading\(\);$/);
   });
 });

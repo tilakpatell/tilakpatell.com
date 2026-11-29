@@ -192,7 +192,7 @@ for (const tier of tiers) {
       // (a generated planet's or moon's map from orbit, baked in a worker: every one asked for
       // in, and worn whole, not halfway through its fade; a tree without them has nothing to wait on)
       await page
-        .waitForFunction(() => (window.__universeDebug.landing?.pending?.() ?? 0) === 0 && (window.__universeDebug.landing?.settled?.() ?? true), null, { timeout: 120000, polling: 250 })
+        .waitForFunction(() => (window.__universeDebug?.landing?.pending?.() ?? 0) === 0 && (window.__universeDebug?.landing?.settled?.() ?? true), null, { timeout: 120000, polling: 250 })
         .catch(() => console.warn(`warn ${tier} ${name}: the orbit maps were still coming after 120 s; measured as they were`));
       // (the pace held at a step, twice: it may step on while the first frames are drawn)
       if (LEVEL !== null) {

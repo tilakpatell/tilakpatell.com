@@ -179,6 +179,26 @@ describe('the flight’s face for the universe', () => {
     expect(link.orbit(ofType('rock'))).toBeNull();
     createFlightLink({}).dispose();
   });
+
+  it('lets one body’s map go when the body goes before it comes', async () => {
+    // (the pool holds each ask, and settles a cancelled one with null, as runtime/workers.js's does)
+    const held = new Map();
+    pool.request = vi.fn((name, msg) => new Promise((r) => held.set(msg.key, r)));
+    pool.cancel = vi.fn((name, key) => held.get(key)?.(null));
+    const link = createFlightLink({ workers: pool, tier: 'mid' });
+    const rock = ofType('rock', SEEDED);
+    const flying = link.orbit(rock).map;
+    await settle();
+    link.release(rock);
+    expect(pool.cancel).toHaveBeenCalledWith(ORBIT_WORKER, `${link.rowFor(rock).id}:256x128`);
+    expect(await flying).toBeNull();
+    // (nothing to let go: junk, a giant, a link with no maps, a link gone)
+    for (const junk of [null, {}, ofType('gas')]) link.release(junk);
+    createFlightLink({}).release(rock);
+    link.dispose();
+    link.release(rock);
+    expect(pool.cancel).toHaveBeenCalledTimes(1);
+  });
 });
 
 // Everything the face reaches by static imports loads with the universe's page (import() would be

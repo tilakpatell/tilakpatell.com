@@ -153,6 +153,21 @@ describe('the shell and the universe map', () => {
     expect(hits, say(path, hits)).toEqual([]);
   });
 
+  // (components/universe/words.js is not on the list: it still says “the hyperdrive’s range”.
+  // The ships' names the scene says on foot moved there from scene.js, so they're read alone)
+  it('names the crew’s ships in no retired word', () => {
+    const path = 'components/universe/words.js';
+    // (every other line blanked, so a hit's line is the file's)
+    const only = read(path)
+      .split('\n')
+      .map((line) => (line.startsWith('export const SHIP_NAMES = ') ? line : ''))
+      .join('\n');
+    const names = userStrings(only);
+    expect(names.length).toBeGreaterThan(0);
+    const hits = retiredIn(names, path);
+    expect(hits, say(path, hits)).toEqual([]);
+  });
+
   it.each([...PENDING])('%s is still pending (take it off the list once it’s clean)', (path) => {
     expect(found(path).length).toBeGreaterThan(0);
   });

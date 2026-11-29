@@ -17,6 +17,8 @@
 //     landable(of) → a moon, or a planet whose family isn't a giant's (gas, ringed)
 //     orbit(of) → { map: Promise<map | null>, glow } | null: the map baked from its ground, and
 //       whether what's wet glows (lava). None for a giant, with no maps, or once disposed.
+//     release(of): one orbit(of)'s map no longer wanted (its body went before it came): once
+//       no ask waits on it, its bake is let go and its map settles null
 //     cover(of) → '#rrggbb': the colour of the clouds it wears from orbit, so the entry's cloud
 //       is the one you dove through
 //     route(of, { dir, track }) → { to: '/fly/<id>?at=<lat>,<lon>,<bearing>', state: { from:
@@ -95,6 +97,10 @@ export function createFlightLink({ workers = null, tier = 'mid', maps = workers 
     orbit(of) {
       if (!open || !landable(of)) return null;
       return { map: open.forRow(rowFor(of), tier), glow: varietyFor(of).water?.kind === 'lava' };
+    },
+    release(of) {
+      const row = open && rowFor(of);
+      if (row) open.release(row, tier);
     },
     cover,
     route(of, { dir, track } = {}) {

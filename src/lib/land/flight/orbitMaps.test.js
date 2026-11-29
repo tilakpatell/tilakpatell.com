@@ -110,6 +110,63 @@ describe('createOrbitMaps', () => {
     expect(pool.request).toHaveBeenCalledTimes(1);
   });
 
+  // a pool that holds each ask till it's answered, and settles a cancelled one with null, as
+  // runtime/workers.js's does
+  const holding = () => {
+    const held = new Map(); // key → { msg, settle }
+    pool.request = vi.fn((name, msg) => new Promise((settle) => held.set(msg.key, { msg, settle })));
+    pool.cancel = vi.fn((name, key) => {
+      held.get(key)?.settle(null);
+      held.delete(key);
+    });
+    return held;
+  };
+  const KEY = `${spec.id}:256x128`;
+
+  it('lets a bake go once no ask still wants it, and bakes afresh when asked again', async () => {
+    const held = holding();
+    const maps = createOrbitMaps({ workers: pool });
+    const row = { id: spec.id };
+    const a = maps.forRow(row, 'mid');
+    const b = maps.forRow(row, 'mid'); // (two asks, one bake)
+    await Promise.resolve();
+    expect(pool.request).toHaveBeenCalledTimes(1);
+    maps.release(row, 'mid');
+    expect(pool.cancel).not.toHaveBeenCalled(); // (one still wants it)
+    maps.release(row, 'mid');
+    expect(pool.cancel).toHaveBeenCalledWith(ORBIT_WORKER, KEY);
+    expect(await a).toBeNull();
+    expect(await b).toBeNull();
+    expect(maps.stats()).toEqual({ cached: 0, flying: 0 });
+    // (asked again: a fresh bake, kept)
+    const c = maps.forRow(row, 'mid');
+    await Promise.resolve();
+    expect(pool.request).toHaveBeenCalledTimes(2);
+    held.get(KEY).settle(map(held.get(KEY).msg));
+    expect(await c).not.toBeNull();
+    expect(maps.peek(row, 'mid')).toBe(await c);
+    // (a release with nothing waiting: a map in hand, no row, another's, once too often)
+    maps.release(row, 'mid');
+    maps.release(null, 'mid');
+    maps.release(other('nobody'), 'mid');
+    expect(pool.cancel).toHaveBeenCalledTimes(1);
+    expect(maps.peek(row, 'mid')).not.toBeNull();
+  });
+
+  it('never sends a bake let go before its ask reached the pool, and an ask after it bakes', async () => {
+    const held = holding();
+    const maps = createOrbitMaps({ workers: pool });
+    const a = maps.get(spec, 'mid');
+    maps.release(spec, 'mid');
+    const b = maps.get(spec, 'mid'); // (a new ask, not the one let go)
+    expect(await a).toBeNull();
+    await Promise.resolve();
+    expect(pool.request).toHaveBeenCalledTimes(1);
+    held.get(KEY).settle(map(held.get(KEY).msg));
+    expect(await b).not.toBeNull();
+    expect(maps.stats()).toEqual({ cached: 1, flying: 0 });
+  });
+
   it('reaches no noise', () => {
     const src = readFileSync(new URL('./orbitMaps.js', import.meta.url), 'utf8');
     expect(src).toMatch(/from '\.\/orbitMapSize\.js'/);
