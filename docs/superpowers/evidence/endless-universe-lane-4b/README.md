@@ -27,6 +27,20 @@ Run at `20fe96b5f` on 2026-11-29, with lane 5b’s suite and its headless Chromi
 - **`node scripts/health.mjs --check --skip build`:** within budget, and as on `main` at `0e6bad63d`: `big-files` 22 of 22, `boundary-breaks` 473 of 475, `cycles` 5 of 5, `glsl-sites` 610 of 613, `loops` 55 of 58 (`lint-disables` 54, `renderers` 13, `art-mix` 7).
 - **`scene.js`:** 6,538 lines, untouched by every task.
 
+### The gate, run again
+
+Run at `40a2f5105` (the code as at `20fe96b5f`, with this README) on 2026-11-29, again beside lane 5b’s checks (load average 10 to 21). No picture is shot in PR 4b.1, so there are no draw calls, triangles or frame times to give: Task 9 shoots the before.
+
+- **`node scripts/flight-island.mjs --check`:** ok, 169 files on the island, 39 marked rows, 62 references, in 7 s.
+- **`npm run lint`:** clean, exit 0, in 3 min 1 s.
+- **`npm test`:** 1,987 files, 21,606 tests: 21,588 passed, 8 skipped and 10 failed, in 908 s. All ten are a timing under that load, in nine files this lane doesn’t touch, and each file is green run alone (load 10.5 to 11.4): nine time out (`galaxy/warfront.test.js`’s 20 s, and 5 s in `scripts/lib/guest-clips.test.mjs` (two), `scripts/flight-island.test.mjs`, `cybertron/rollout/rules.test.js`, `universe/places/around.test.js`, `scripts/health/art-mix.test.mjs`, `galaxy/surface/missions/blast.test.js` and `src/imports.test.js`) and one is a measure, `scripts/lib/bf2017-hulls.test.mjs`’s capital budget (379 ms against 100). Every file of this lane passed.
+- **This lane’s files and the ones it leans on**, run together (`events/`, `director`, `sides`, `crews`, `lanes`, `hunters`, `hunterRules`, `hunterSkills`, `farFights`, `nav`, `budget`, `traffic`, both `roam` tests, `online/protocol`, `online/client.pack`, `expanse/shared/gen` and `lib/words`): 23 files, 514 tests, 513 passed. `crews.test.js`’s “have a word for each moment out of the ship” timed out (5,019 ms) with the 23 at once; it passed in the full run and twice alone (2.3 and 2.4 s), its time is its `import('./footScene')`, and the lane’s change to `crews.js` is `linesFor`’s `'event'` branch, which it doesn’t take. `events/pacing.test.js`, the hundred seeded starts: 4 passed, 9.1 s for the file.
+- **The build:** built in 39.2 s (58.9 s with the prebuild), 1.6 GB; the folder deleted after, and `public/github.json` put back from git.
+- **`node scripts/health.mjs --check --skip build`:** within budget, exit 0, the same numbers as above.
+- **`scene.js`:** 6,538 lines, no different from `main`.
+
+`zones.test.js`’s sweep (below) passed in the full run and three times alone at a load of 18.5. Timed outside the test (the same 20 points, ten rounds, under `jiti`) at a load of 19 to 22, a warmed sweep of the 27 is 0.6 to 1.1 ms; the rounds over 2 ms are the first two after its one warm pass (up to 5.7 ms, before the JIT settles) and runs of three under a stall (up to 13 ms). Three warm passes bring the first three rounds’ best from 0.79 to 1.70 ms down to 0.66 to 1.32, but a stall still can’t be warmed away, so the test is left as Task 2 wrote it.
+
 ### Sizes
 
 Before is the plan’s commit, `d6a1ef7d5` (`main` and the lanes’ plans); after is `20fe96b5f`. Every new file is under 800 lines, and no file crosses 1,500.
