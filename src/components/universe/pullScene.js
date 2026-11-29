@@ -7,10 +7,12 @@
 // scene's 'portal', the page's jump into /galaxy); into the Rift, the Rick
 // portal's crossing (the scene's cross, then portalThrough).
 //
-// createPulls(parent, { model() (the ship's: its pivot squashed), note(text), emit(event), through(portalId), reduced })
-//   → { step(ship, { boost, dt, now, off }) → ship (and drawn), k (the Maw's pull, 0 … 1), maw (its pullAt there, held or not),
-//       state (pull.js's), dispose() }
+// createPulls(parent, { model() (the ship's: its pivot squashed), note(text), emit(event), through(portalId), reduced, tide(ship) })
+//   → { step(ship, { boost, dt, now, off }) → ship (and drawn), k (the Maw's pull, else the tide's, 0 … 1), maw (its pullAt
+//       there, held or not), state (pull.js's), dispose() }
 //   off: nothing pulls (held at a pose, on foot, mid-jump, crossing)
+//   tide(ship) → { v, k } | null: an event's pull (a black hole's tide, events/playSweeps.js), asked only where the Maw's
+//     isn't (its own reach: the tide is none there), and moving the ship as the Maw's does
 
 import * as THREE from 'three';
 import { pullAt } from './maw';
@@ -18,7 +20,7 @@ import { PULLS, PULL_WORDS, freshPull, pullStep, squashOf } from './pull';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-export function createPulls(parent, { model = () => null, note = () => {}, emit = () => {}, through = () => {}, reduced = false } = {}) {
+export function createPulls(parent, { model = () => null, note = () => {}, emit = () => {}, through = () => {}, reduced = false, tide = () => null } = {}) {
   let st = freshPull();
   let k = 0;
   let maw = null; // (maw.js's pullAt where the ship is: { k, v }, or null)
@@ -43,8 +45,9 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
       draw(model());
       return ship;
     }
-    k = g?.k ?? 0;
-    let s = g ? { ...ship, x: ship.x + g.v[0] * dt, y: ship.y + g.v[1] * dt, z: ship.z + g.v[2] * dt } : ship;
+    const w = g ?? tide(ship); // (the Maw's, else an event's tide)
+    k = w?.k ?? 0;
+    let s = w ? { ...ship, x: ship.x + w.v[0] * dt, y: ship.y + w.v[1] * dt, z: ship.z + w.v[2] * dt } : ship;
     const r = pullStep(st, s, { boost, dt, now });
     st = r.st;
     s = r.ship;

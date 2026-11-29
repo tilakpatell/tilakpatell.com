@@ -130,3 +130,50 @@ describe('the rift’s life and size', () => {
     }
   });
 });
+
+describe('a comet’s close pass', () => {
+  const canvas = () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }) });
+  afterEach(() => vi.unstubAllGlobals());
+  const camera = new THREE.PerspectiveCamera();
+  const made = () => {
+    vi.stubGlobal('document', { createElement: canvas });
+    const p = createSetPieces(new THREE.Group(), { fleet: { loaded: () => false, want() {}, make: () => null }, solids: () => [] });
+    p.run = (s) => {
+      for (let k = 0; k < Math.round(s / 0.25); k++) p.update(0.25, k * 0.25, camera);
+    };
+    return p;
+  };
+  const ship = { x: 1e6, y: 0, z: 0, heading: 0 };
+
+  it('flies the pass it’s handed, its own while it goes, and ends only its own', () => {
+    const p = made();
+    const pass = { from: [1e6 - 300, 40, -50], vel: [40, 0, 0], closest: [1e6 + 300, 40, -50], life: 30 };
+    const c = p.comet(ship, { pass });
+    expect(c.going).toBe(true);
+    p.run(5);
+    expect(p.cometAt.toArray().map((v) => +v.toFixed(6))).toEqual([1e6 - 300 + 200, 40, -50]);
+    p.run(10);
+    expect(p.cometAt.distanceTo(new THREE.Vector3(...pass.closest))).toBeLessThan(1e-6);
+    // (another comet takes it over: this one's over, and its end leaves the other be)
+    const d = p.comet(ship);
+    expect(c.going).toBe(false);
+    c.end();
+    expect(p.cometAt).not.toBeNull();
+    d.end();
+    expect(p.cometAt).toBeNull();
+    // (left to run, over at its life)
+    const e = p.comet(ship, { pass });
+    p.run(30.25);
+    expect(e.going).toBe(false);
+    expect(p.cometAt).toBeNull();
+  });
+
+  it('crosses well away from you, as today, unless handed a pass', () => {
+    const p = made();
+    p.comet(ship);
+    p.run(0.25);
+    const d = p.cometAt.distanceTo(new THREE.Vector3(ship.x, ship.y, ship.z));
+    expect(d).toBeGreaterThan(120);
+    expect(d).toBeLessThan(200);
+  });
+});

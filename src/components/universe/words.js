@@ -104,6 +104,7 @@ export const EVENT = {
   derelict: 'The derelict’s powering up',
   storm: 'An ion storm front: your shields are draining',
   tidal: 'Caught in the pull: throttle up',
+  noHole: 'No black hole near: nothing to pull you in',
   migration: 'A migration: give them room',
   bloom: 'Something’s glowing out there',
   name: {

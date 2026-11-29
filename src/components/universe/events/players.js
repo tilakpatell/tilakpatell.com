@@ -6,3 +6,4 @@
 export { createFarPlay } from './playFar';
 export { createFightsPlay } from './playFights';
 export { createSignalsPlay } from './playSignals';
+export { createSweepsPlay } from './playSweeps';

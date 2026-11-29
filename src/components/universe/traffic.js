@@ -41,7 +41,7 @@
 //   hit(from, to) → hit or null, near(p, r) → ships, bodies(p, r) → shipHits.js's bodies (the small
 //   ships), solids(p, r) → ship.js's solids (the big ones), convoy(ship, side, { ports, solids }) → boolean,
 //   convoyAt() → [x, y, z] | null, distress(ship, side) → the one in distress (an Object3D) or null,
-//   clear(), dispose() }
+//   pulled(path, speed, side) → boolean (one dragged in by a black hole's tide), clear(), dispose() }
 // A convoy out in the generated universe flies between two of a system's
 // ports (events/life.js's, each { at, reach }) on lanes.js's portLane, from
 // the point of it nearest you; with no two whose lane comes near you, past
@@ -674,6 +674,17 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
           return at;
         },
       };
+    },
+
+    // one of your universe's ordinary ships dragged in along `path` at
+    // `speed` (a black hole's tide: events/playSweeps.js), fading into sight
+    // where it starts and shrinking away at its end, as one landing does;
+    // false with no side
+    pulled(path, speed, side = sideFor(crew)) {
+      if (!side) return false;
+      const g = spawn(side.distress.civil, path, false, { kinds: [side.distress.civil], speed, event: 'tidal', dock: 'in' });
+      Object.assign(g, { runIn: 0, runOut: 0, total: g.len, fadeIn: true, fadeOut: false });
+      return true;
     },
 
     clear() {

@@ -15,9 +15,14 @@
 // fights going, BATTLE.apart either side of its middle (the scene's skirmish
 // and the second, listed in state.fights as 'battle'), and a shot from 60
 // off the first. A derelict: flown within its guns' reach, it wakes, its
-// pirates come out of it and a bolt of its comes off your shields. Each wait
-// gives up as the step's `capped` does (30 s of the scene's clock or 120 s
-// of the wall's).
+// pirates come out of it and a bolt of its comes off your shields. An ion
+// storm front: flown into where its middle is now, the shields drain and
+// the HUD scrambles. A comet's close pass: the set pieces' comet flying,
+// its closest point 40 to 90 off your path, and as it comes by its ice
+// shed. A black hole's tide: it has you (the scene's pull, state.pull, the
+// tide's where the Maw's isn't) and draws you in, with the debris and a
+// ship dragged in. Each wait gives up as the step's `capped` does (30 s of
+// the scene's clock or 120 s of the wall's).
 //
 // flownLeg(kind, { page, fail, until, capped, shots }): nothing for any other kind
 
@@ -209,7 +214,85 @@ async function derelictLeg({ page, fail, capped, shots }) {
   console.log(`event     derelict   at ${w.at}, from 400 off: awake, ${after.pirates.join(', ')} out of it, the shields at ${after.shield}`);
 }
 
-const LEGS = { rift: riftLeg, wormhole: wormholeLeg, trader: traderLeg, waylay: waylayLeg, smuggler: smugglerLeg, battle: battleLeg, derelict: derelictLeg };
+async function stormLeg({ page, fail, capped, shots }) {
+  // (into its middle where it is now, the shields full: they drain, the HUD scrambled)
+  const w = await page.evaluate(() => {
+    const d = window.__universeDebug;
+    const r = d.events.running().find((x) => x.kind === 'stormfront');
+    if (!r) return null;
+    d.teleport(r.at[0], r.at[1], r.at[2], d.state.ship.heading, 0);
+    d.state.shield = 100;
+    return { at: r.at.map(Math.round) };
+  });
+  if (!w) return fail('events: the storm front isn’t registered to fly into');
+  const drained = await capped(() => window.__universeDebug.state.shield < 100 && window.__universeDebug.state.static > 0, null);
+  const after = await page.evaluate(() => {
+    const d = window.__universeDebug;
+    return { shield: +d.state.shield.toFixed(1), note: d.state.note?.text ?? null, running: d.events.running().map((r) => r.kind) };
+  });
+  if (!drained) return fail(`events: the storm front at ${w.at} never drained the shields (${JSON.stringify(after)})`);
+  await page.screenshot({ path: join(shots, 'events-stormfront-in.jpg'), type: 'jpeg', quality: 80 });
+  console.log(`event     stormfront in it at ${w.at}: the shields at ${after.shield}, the HUD scrambled, “${after.note}”`);
+}
+
+async function cometLeg({ page, fail, capped, shots }) {
+  const c = await page.evaluate(() => {
+    const d = window.__universeDebug;
+    const r = d.events.running().find((x) => x.kind === 'cometpass');
+    const s = d.state.ship;
+    const head = d.pieces.cometAt;
+    if (!r || !head) return null;
+    // (how far its closest point is off your path: off the line along the nose)
+    const f = [-Math.sin(s.heading) * Math.cos(s.pitch ?? 0), Math.sin(s.pitch ?? 0), -Math.cos(s.heading) * Math.cos(s.pitch ?? 0)];
+    const v = [r.at[0] - s.x, r.at[1] - s.y, r.at[2] - s.z];
+    const a = v[0] * f[0] + v[1] * f[1] + v[2] * f[2];
+    return { off: Math.hypot(v[0] - f[0] * a, v[1] - f[1] * a, v[2] - f[2] * a), ahead: a, head: Math.hypot(head.x - s.x, head.y - s.y, head.z - s.z) };
+  });
+  if (!c || c.off < 40 - 1 || c.off > 90 + 1 || c.ahead <= 0) return fail(`events: the comet’s pass isn’t close (${JSON.stringify(c)})`);
+  // (and as it comes by, a few seconds on: its ice shed, its head within 150)
+  const near = await capped(() => {
+    const d = window.__universeDebug;
+    const h = d.pieces.cometAt;
+    const s = d.state.ship;
+    return Boolean(h) && d.meteors.count > 0 && Math.hypot(h.x - s.x, h.y - s.y, h.z - s.z) < 150;
+  }, null);
+  const by = await page.evaluate(() => {
+    const d = window.__universeDebug;
+    const h = d.pieces.cometAt;
+    const s = d.state.ship;
+    return { head: h ? Math.hypot(h.x - s.x, h.y - s.y, h.z - s.z) : null, ice: d.meteors.count };
+  });
+  if (!near) return fail(`events: the comet never came by (${JSON.stringify(by)})`);
+  await page.screenshot({ path: join(shots, 'events-cometpass-by.jpg'), type: 'jpeg', quality: 80 });
+  console.log(`event     cometpass  its head ${c.head.toFixed(0)} off, its closest ${c.off.toFixed(1)} off your path and ${c.ahead.toFixed(1)} ahead; then ${by.head.toFixed(0)} off, ${by.ice} shards of ice`);
+}
+
+async function tidalLeg({ page, fail, capped, shots }) {
+  const w = await page.evaluate(() => {
+    const d = window.__universeDebug;
+    const r = d.events.running().find((x) => x.kind === 'tidal');
+    if (!r) return null;
+    const s = d.state.ship;
+    return { hole: r.at, d0: Math.hypot(s.x - r.at[0], s.y - r.at[1], s.z - r.at[2]) };
+  });
+  if (!w) return fail('events: the tidal pull isn’t registered');
+  // (the scene's pull on the ship is the tide's out here: the Maw's starts only inside its reach; and it moves you in)
+  const pulled = await capped((w) => {
+    const d = window.__universeDebug;
+    const s = d.state.ship;
+    return d.state.pull > 0 && Math.hypot(s.x - w.hole[0], s.y - w.hole[1], s.z - w.hole[2]) < w.d0 - 0.5;
+  }, w);
+  const after = await page.evaluate((w) => {
+    const d = window.__universeDebug;
+    const s = d.state.ship;
+    return { pull: +d.state.pull.toFixed(3), d: Math.hypot(s.x - w.hole[0], s.y - w.hole[1], s.z - w.hole[2]), rocks: d.meteors.count, dragged: d.traffic?.groups.filter((g) => g.event === 'tidal').length ?? 0 };
+  }, w);
+  if (!pulled) return fail(`events: the tide never took the ship (${JSON.stringify(after)})`);
+  await page.screenshot({ path: join(shots, 'events-tidal-pulled.jpg'), type: 'jpeg', quality: 80 });
+  console.log(`event     tidal      ${w.d0.toFixed(1)} off its hole, pulled at k ${after.pull} to ${after.d.toFixed(1)} off; ${after.rocks} rocks and ${after.dragged} ship dragged in`);
+}
+
+const LEGS = { rift: riftLeg, wormhole: wormholeLeg, trader: traderLeg, waylay: waylayLeg, smuggler: smugglerLeg, battle: battleLeg, derelict: derelictLeg, stormfront: stormLeg, cometpass: cometLeg, tidal: tidalLeg };
 
 export async function flownLeg(kind, deps) {
   await LEGS[kind]?.(deps);
