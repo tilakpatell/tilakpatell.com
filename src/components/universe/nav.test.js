@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHART_VIEWS, DESTINATIONS, DRIVES, HYPER, KINDS, TRANSIT, canGo, chartAt, legOf, portalBetween, tourIdsIn, viewFor, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
-import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, inTrench, orbiting, parkAt, spawn, startAt, step } from './ship';
+import { CHART_VIEWS, DESTINATIONS, DRIVES, HYPER, KINDS, RIFT_R, TRANSIT, canGo, chartAt, legOf, portalBetween, tourIdsIn, viewFor, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
+import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, inTrench, noseOf, orbiting, parkAt, spawn, startAt, step } from './ship';
 import { ORDER, SECTORS, mapSectorOf, sectorOf } from './layout';
 import { portalHit, transit } from './portals';
 import { WONDERS } from './deep';
@@ -297,6 +297,27 @@ describe('a rift', () => {
     for (let i = 0; i < 50; i++) expect(riftExit(been[0], () => i / 50, 'main', new Set(been))).toBe(left);
     // (been everywhere: anywhere but here)
     for (let i = 0; i < 50; i++) expect(riftExit(been[0], () => i / 50, 'main', new Set(all))).not.toBe(been[0]);
+  });
+});
+
+describe('a rift, in three dimensions', () => {
+  it('opens ahead along a climbing or diving nose, off to one side, clear of every solid it is given', () => {
+    let seed = 11;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const [k, pitch] of [1.5, -1.2, 0.6, 1.5705].entries()) {
+      const s = { x: 2e6 + k * 9000, y: -4e5, z: 7e5, heading: 2.1 + k, pitch, bank: 0.3, speed: SHIP.pulse };
+      const f = noseOf(s);
+      const p = riftSpot(s, rand);
+      const d = [p[0] - s.x, p[1] - s.y, p[2] - s.z];
+      const ahead = d[0] * f[0] + d[1] * f[1] + d[2] * f[2];
+      expect(ahead, `${pitch}`).toBeGreaterThan(20);
+      expect(ahead, `${pitch}`).toBeLessThan(100);
+      expect(Math.hypot(...d) - ahead, `${pitch}: off to one side`).toBeGreaterThan(0.5);
+      // a moon where it would have opened: it opens further on, or not at all
+      const moon = { id: 'E:1,0:0:0', at: p, r: 30 };
+      const q = riftSpot(s, () => 0.25, [moon]);
+      if (q) expect(Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])).toBeGreaterThanOrEqual(moon.r + RIFT_R + 6);
+    }
   });
 });
 

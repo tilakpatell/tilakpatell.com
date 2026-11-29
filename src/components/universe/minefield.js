@@ -6,7 +6,8 @@
 //
 // minefieldLane(ship, rand, solids) → [from, to] | null: a run across your
 //   way ahead, further ahead the faster you're going (so you see it coming
-//   at any speed), clear of everything solid
+//   at any speed), clear of everything solid; along the nose of a ship
+//   that's climbing or diving (lanes.js's alongNose)
 // layMines({ lane, n, seed, solids }) → [{ at: [x, y, z], r }]: along the
 //   lane, a little either side of it and above and below, none on top of
 //   another, none inside anything solid; the same field for the same seed
@@ -16,7 +17,7 @@
 // mineBlast(d) → the shields a blast takes from a ship d away
 
 import { SOLIDS, forward, noseOf } from './ship';
-import { clearance } from './lanes';
+import { alongNose, clearance } from './lanes';
 
 export const MINE = {
   n: 14,
@@ -47,6 +48,7 @@ const seeded = (seed) => {
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 export function minefieldLane(ship, rand = Math.random, solids = SOLIDS) {
+  if (ship.pitch) return alongNose(ship, solids, (level, near) => minefieldLane(level, rand, near));
   const [fx, fz] = forward(ship.heading);
   const [rx, rz] = [-fz, fx];
   const half = MINE.width / 2;

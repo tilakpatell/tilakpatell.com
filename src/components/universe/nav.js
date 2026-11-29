@@ -34,7 +34,7 @@
 // those pages may grow by. A generated place is timed by places/trip.js's
 // formula, and a jump to one is a jump like any other.
 
-import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, forward, goalAt, headingTo, isGoal, parkAt, step } from './ship';
+import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, forward, goalAt, headingTo, isGoal, noseOf, parkAt, step } from './ship';
 import { PORTALS, portalById, portalHit, transit } from './portals';
 import { MAW, parkNear } from './maw';
 import { WONDERS, reachOf } from './deep';
@@ -311,23 +311,29 @@ export function riftExit(fromId = null, rand = Math.random, sector = 'main', saw
 
 // Where a rift opens: ahead of the ship and off to one side, at its height,
 // the nearest spot of a few (RIFT_AHEAD out, either side) that's clear of
-// anything solid by RIFT_CLEAR past its surface; null if none is (the ship
-// is in a crowd). `rand` picks which side comes first.
+// anything solid (`solids`: the hand-made map's, unless it's given the ones
+// round you) by RIFT_CLEAR past its surface; null if none is (the ship is in
+// a crowd). `rand` picks which side comes first. A ship climbing or diving
+// has it ahead along its nose, off to the side level across it (lanes.js's
+// noseFrame, built here from the nose: nav.js loads with ⌘K, lanes.js needn't)
 export const RIFT_R = 4;
 const RIFT_AHEAD = [35, 55, 80];
 const RIFT_SIDE = 12;
 const RIFT_CLEAR = RIFT_R + 6;
-export function riftSpot(ship, rand = Math.random) {
+export function riftSpot(ship, rand = Math.random, solids = SOLIDS) {
   const [fx, fz] = forward(ship.heading);
   const rx = -fz;
   const rz = fx;
+  const nose = ship.pitch ? noseOf(ship) : null;
+  const level = nose && Math.abs(nose[1]) <= 0.99 ? Math.hypot(nose[0], nose[2]) : 0;
+  const right = level ? [-nose[2] / level, 0, nose[0] / level] : [rx, 0, rz];
   const first = rand() < 0.5 ? -1 : 1;
   for (const ahead of RIFT_AHEAD) {
     for (const side of [first, -first]) {
-      const x = ship.x + fx * ahead + rx * side * RIFT_SIDE;
-      const z = ship.z + fz * ahead + rz * side * RIFT_SIDE;
-      const y = ship.y;
-      if (SOLIDS.some((o) => Math.hypot(x - o.at[0], y - o.at[1], z - o.at[2]) < o.r + RIFT_CLEAR)) continue;
+      const [x, y, z] = nose
+        ? [0, 1, 2].map((i) => [ship.x, ship.y, ship.z][i] + nose[i] * ahead + right[i] * side * RIFT_SIDE)
+        : [ship.x + fx * ahead + rx * side * RIFT_SIDE, ship.y, ship.z + fz * ahead + rz * side * RIFT_SIDE];
+      if (solids.some((o) => Math.hypot(x - o.at[0], y - o.at[1], z - o.at[2]) < o.r + RIFT_CLEAR)) continue;
       return [x, y, z];
     }
   }
