@@ -326,3 +326,15 @@ describe('placeAt', () => {
     expect(placeAt(NODES[0])).toEqual(placeAt(NODES[0], SOLIDS));
   });
 });
+
+describe('a battle’s second fight', () => {
+  it('numbers its hunters from where it’s told, apart from the first fight’s', () => {
+    const one = createSkirmish({ rand: () => 0.5 });
+    const two = createSkirmish({ rand: () => 0.5, firstId: 2e6 });
+    for (const sk of [one, two]) expect(sk.start({ at: { x: 5e5, y: 0, z: 5e5 }, faction: 'empire' })).toBe(true);
+    const ids = (sk) => sk.targets.map((t) => t.id);
+    expect(ids(one).length).toBeGreaterThan(0);
+    for (const id of ids(one)) expect(id).toBeLessThan(2e6);
+    for (const id of ids(two)) expect(id).toBeGreaterThanOrEqual(2e6);
+  });
+});

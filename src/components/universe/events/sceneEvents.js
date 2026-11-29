@@ -25,7 +25,9 @@
 //   holder(), here() → { system, holder, core }, zones(), life(): before
 //     a live ship has been anywhere, the core's (core true, life null), so
 //     nothing of out there shows before the ship is known to be out there,
-//   pull(ship), targets, hit(from, to, punch): every player's, gathered,
+//   pull(ship), targets, hit(from, to, punch): every player's, gathered (a
+//     battle's second fight's attackers, a waking derelict; the one empty
+//     list while there's none),
 //   riftExit(ship) → { park, exit } | null: the first player's answer, the
 //     one whose own the rift open is first (a wormhole's: exit null, thrown
 //     far by lane 4a's rule), then the rest in order (out past the core, a
@@ -412,7 +414,12 @@ export function createSceneEvents(deps) {
       return null;
     },
     get targets() {
-      return all.flatMap((p) => p.targets ?? []);
+      let out = NONE; // (nothing to aim at, no list made: the scene asks every frame)
+      for (const p of all) {
+        const t = p.targets;
+        if (t?.length) out = out === NONE ? t : [...out, ...t];
+      }
+      return out;
     },
     hit(from, to, punch) {
       for (const p of all) {

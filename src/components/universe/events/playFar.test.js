@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { UNIVERSE, fullSector } from '../../expanse/shared/gen';
 import { FAR } from '../farFights';
 import { SIDES } from '../sides';
+import { EVENT } from '../words';
 import { fightOf, fightsAround } from './fightsOut';
 import { createFarPlay } from './playFar';
 import { ZONE, zonesAround } from './zones';
@@ -45,6 +46,10 @@ const fakeSkirmishes = () => {
       return true;
     }),
     update: vi.fn(() => []),
+    hit: vi.fn(() => null),
+    targets: [],
+    bodies: [],
+    clear: vi.fn(() => (sk.active = false)),
     get info() {
       return sk.active ? { freighter: { kind: sk.opts.civil, hp: 16, at: [sk.opts.at.x, sk.opts.at.y, sk.opts.at.z] }, hunters: ['tie', 'tie'], escort: ['xwing'], over: false } : null;
     },
@@ -58,7 +63,7 @@ function rig({ at = three.at, t = three.t, side = SIDES.starwars, ...more } = {}
   r.skirmishes = fakeSkirmishes();
   r.emit = vi.fn();
   r.later = [];
-  r.play = createFarPlay({
+  r.deps = {
     skirmishes: r.skirmishes,
     hunters: { count: 0 },
     pieces: { destroyerHere: false },
@@ -80,7 +85,8 @@ function rig({ at = three.at, t = three.t, side = SIDES.starwars, ...more } = {}
     solids: () => [],
     spaceT: () => r.t,
     ...more,
-  });
+  };
+  r.play = createFarPlay(r.deps);
   r.ctx = (o = {}) => ({ side, here: { system: null, holder: null, core: false }, zones: three.zones, life: null, solids: [], force: false, rand: Math.random, budget: { events: 1 }, at: null, ...o });
   // a frame of the scene's clock (the fights are read again four times a second)
   r.frame = (live = null, ctx = r.ctx(), dt = 0.3) => {
@@ -312,13 +318,132 @@ describe('far fights out, among the generated systems', () => {
     expect(found).toBeGreaterThan(5);
   });
 
-  it('plays no event of the director’s yet, and holds nothing', () => {
+  it('plays the battle and nothing else of the director’s, and holds nothing at rest', () => {
     const r = rig();
-    expect(r.play.kinds).toEqual([]);
-    expect(r.play.start('battle', { x: 0, y: 0, z: 0 }, r.ctx())).toBe(false);
+    expect(r.play.kinds).toEqual(['battle']);
+    expect(r.play.start('hunt', { x: 0, y: 0, z: 0 }, r.ctx())).toBe(false);
     expect(r.play.running()).toEqual([]);
     expect(r.play.count).toBe(0);
     expect(r.play.busy).toBe(false);
+    expect(r.play.targets).toEqual([]);
     for (const f of [() => r.play.drop('x:1'), () => r.play.clear(), () => r.play.dispose()]) expect(f).not.toThrow();
+  });
+});
+
+describe('a battle you can join', () => {
+  // the scene's skirmish plays fight one; fight two is a second one, made the first time a battle comes
+  const battleRig = (o = {}) => {
+    const made = [];
+    const makeFight = vi.fn(() => {
+      const f = fakeSkirmishes();
+      made.push(f);
+      return f;
+    });
+    const r = rig({ makeFight, note: vi.fn(), ...o });
+    r.made = made;
+    r.makeFight = makeFight;
+    r.ship = { x: three.at[0], y: three.at[1], z: three.at[2], heading: 0, pitch: 0 };
+    return r;
+  };
+  const shot = (id, down = false) => ({ id, kind: 'tie', at: { x: 1, y: 2, z: 3 }, size: 0.3, down });
+
+  it('starts both fights out ahead, the holder’s side’s on the other’s and the other’s on its, and says so', () => {
+    const r = battleRig();
+    expect(r.play.start('battle', r.ship, r.ctx({ side: SIDES.starwars }))).toBe(true);
+    expect(r.skirmishes.start).toHaveBeenCalledTimes(1);
+    expect(r.skirmishes.start.mock.calls[0][0]).toMatchObject({ faction: SIDES.starwars.skirmish.faction, civil: SIDES.rickmorty.skirmish.civil, escort: SIDES.rickmorty.skirmish.escort });
+    expect(r.makeFight).toHaveBeenCalledTimes(1);
+    const [two] = r.made;
+    expect(two.start).toHaveBeenCalledTimes(1);
+    expect(two.start.mock.calls[0][0]).toMatchObject({ faction: SIDES.rickmorty.skirmish.faction, civil: SIDES.starwars.skirmish.civil, escort: SIDES.starwars.skirmish.escort });
+    const a = r.skirmishes.start.mock.calls[0][0].at;
+    const b = two.start.mock.calls[0][0].at;
+    expect(len([a.x, a.y, a.z], [b.x, b.y, b.z])).toBeCloseTo(320, 6);
+    const [run] = r.play.running();
+    expect(run).toMatchObject({ id: 'battle:1', kind: 'battle', name: EVENT.name.battle, big: true, from: [r.ship.x, r.ship.y, r.ship.z] });
+    expect(r.play.count).toBe(1);
+    expect(r.play.busy).toBe(true);
+    expect(r.deps.note).toHaveBeenCalledWith(EVENT.battle(SIDES.starwars.label, SIDES.rickmorty.label));
+    expect(r.emit).toHaveBeenCalledWith({ type: 'event', id: 'battle', sub: 'out' });
+    // one at a time; each fight listed; fight two's attackers a target
+    expect(r.play.start('battle', r.ship, r.ctx({ side: SIDES.starwars }))).toBe(false);
+    two.targets = [{ id: 2e6, at: b, kind: 'patrol' }];
+    expect(r.play.targets).toEqual(two.targets);
+    r.frame(r.ship);
+    expect(r.play.fights().map((f) => f.id)).toEqual(expect.arrayContaining(['skirmish', 'battle']));
+    // cleared, and another: the second fight made once
+    r.play.clear();
+    expect(two.clear).toHaveBeenCalled();
+    expect(r.play.running()).toEqual([]);
+    r.skirmishes.active = false;
+    expect(r.play.start('battle', r.ship, r.ctx({ side: SIDES.breakingbad }))).toBe(true);
+    expect(r.makeFight).toHaveBeenCalledTimes(1);
+    expect(two.start).toHaveBeenCalledTimes(2);
+  });
+
+  it('puts you with the side whose fight you’ve hit two of the attackers in, and thanks you when it wins', () => {
+    const r = battleRig();
+    r.play.start('battle', r.ship, r.ctx({ side: SIDES.starwars }));
+    const [two] = r.made;
+    r.skirmishes.hit.mockReturnValue(shot(1e6 + 1));
+    const from = { x: 0, y: 0, z: 0 };
+    const to = { x: 0, y: 0, z: -1 };
+    const h = r.play.strike(from, to, 1);
+    expect(h).toMatchObject({ id: 1e6 + 1, kind: 'tie', size: 0.3, down: false });
+    expect([h.at.x, h.at.y, h.at.z]).toEqual([1, 2, 3]);
+    expect(r.st.skirmishHelped).toBe(1);
+    expect(r.deps.note).not.toHaveBeenCalledWith(EVENT.picked(SIDES.rickmorty.label));
+    r.play.strike(from, to, 1);
+    // (fight one's attackers are the Empire's, on Dimension C-137's freighter: you're with C-137)
+    expect(r.deps.note).toHaveBeenCalledWith(EVENT.picked(SIDES.rickmorty.label));
+    expect(r.emit).toHaveBeenCalledWith({ type: 'event', id: 'picked' });
+    // fight two's after that changes nothing; a shot into neither is nobody's
+    r.skirmishes.hit.mockReturnValue(null);
+    two.hit.mockReturnValue(shot(2e6 + 1));
+    for (let k = 0; k < 3; k++) expect(r.play.strike(from, to, 1)).not.toBeNull();
+    two.hit.mockReturnValue(null);
+    expect(r.play.strike(from, to, 1)).toBeNull();
+    expect(r.deps.note.mock.calls.filter(([t]) => t.startsWith('You’re with'))).toHaveLength(1);
+    // the side you picked wins its fight: helped, once
+    r.skirmishes.update.mockReturnValueOnce([{ type: 'over', winner: 'escort' }]);
+    r.frame(r.ship);
+    expect(r.deps.deed).toHaveBeenCalledTimes(1);
+    expect(r.deps.deed).toHaveBeenCalledWith('helped');
+    two.update.mockReturnValueOnce([{ type: 'over', winner: 'escort' }]);
+    r.frame(r.ship);
+    expect(r.deps.deed).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts a ram on either fight’s attackers as a shot, and lets the battle go once both fights are over', () => {
+    const r = battleRig();
+    r.play.start('battle', r.ship, r.ctx({ side: SIDES.rickmorty }));
+    const [two] = r.made;
+    r.play.helped(shot(2e6 + 4));
+    const h = r.play.helped(shot(2e6 + 5, true));
+    expect(h.down).toBe(true);
+    // (fight two's attackers are Albuquerque's, on Dimension C-137's: with C-137)
+    expect(r.deps.note).toHaveBeenCalledWith(EVENT.picked(SIDES.rickmorty.label));
+    two.bodies = [{ key: 'sk:h:2000004' }];
+    r.skirmishes.bodies = [{ key: 'sk:h:1000004' }];
+    expect(r.play.bodies.map((b) => b.key)).toEqual(['sk:h:1000004', 'sk:h:2000004']);
+    r.frame(r.ship);
+    expect(r.play.count).toBe(1);
+    r.skirmishes.active = false;
+    two.active = false;
+    r.frame(r.ship);
+    expect(r.play.count).toBe(0);
+    expect(r.play.bodies).toEqual([]);
+  });
+
+  it('needs the scene’s skirmish free, and room out ahead', () => {
+    const busy = battleRig();
+    busy.skirmishes.active = true;
+    expect(busy.play.start('battle', busy.ship, busy.ctx())).toBe(false);
+    expect(busy.makeFight).not.toHaveBeenCalled();
+    const walled = battleRig({ solids: () => [{ id: 'wall', at: [three.at[0], three.at[1], three.at[2] - 750], r: 2000 }] });
+    expect(walled.play.start('battle', walled.ship, walled.ctx({ solids: [{ id: 'wall', at: [three.at[0], three.at[1], three.at[2] - 750], r: 2000 }] }))).toBe(false);
+    expect(walled.play.running()).toEqual([]);
+    const reduced = battleRig({ skirmishes: null, reduced: true });
+    expect(reduced.play.start('battle', reduced.ship, reduced.ctx())).toBe(false);
   });
 });

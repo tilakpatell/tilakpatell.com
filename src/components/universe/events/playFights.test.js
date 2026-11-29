@@ -1,18 +1,26 @@
 import * as THREE from 'three';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { UNIVERSE, fullSector } from '../../expanse/shared/gen';
 import { EVENTS } from '../director';
 import { parkPlace } from '../places/park';
 import { resolvePlace } from '../places/resolve';
+import { noseOf } from '../ship';
 import { SIDES } from '../sides';
 import { EVENT } from '../words';
-import { WAYLAY, bodiesOf } from './fights';
+import { DERELICT, WAYLAY, bodiesOf } from './fights';
 import { createFightsPlay } from './playFights';
 
 // The fights played, with fakes for the scene's hunters, traffic, places and
 // state: a jump pulled up short by pirates, played through the jump's own
 // way out in its order (where it comes out, then every clear, then what's
 // said of it), and the law after a runner.
+
+// (a canvas to paint the derelict's lights on, in node: the test only needs it to take the calls)
+beforeAll(() => {
+  const g = { createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} };
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => g }) });
+});
+afterAll(() => vi.unstubAllGlobals());
 
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const xyz = (p) => [p.x, p.y, p.z];
@@ -27,7 +35,7 @@ const s = fullSector(UNIVERSE, 1, 0, 0);
 const PLANET = 'E:1,0:0:0';
 const dest = resolvePlace(PLANET, { t: 0 });
 
-function rig({ sector = s, hunters = true, side = SIDES.starwars } = {}) {
+function rig({ sector = s, hunters = true, side = SIDES.starwars, solids = [] } = {}) {
   const r = {};
   r.group = new THREE.Group();
   r.packs = [];
@@ -55,7 +63,8 @@ function rig({ sector = s, hunters = true, side = SIDES.starwars } = {}) {
   // the ship 20,000 out from the planet, level, facing it
   const from = [dest.at[0] + 14000, dest.at[1] + 600, dest.at[2] - 14000];
   r.st = { ship: { x: from[0], y: from[1], z: from[2], heading: 0, pitch: 0, speed: 0 }, then: null, arrived: null, interdicted: false, heat: 0, shield: 100, jump: null, kind: 'xwing' };
-  r.deps = { hunters: r.hunters, traffic: r.traffic, places: r.places, state: () => r.st, side: () => side, emit: vi.fn(), note: vi.fn(), flash: vi.fn(), spaceT: () => 0, solids: () => [], rand: seeded() };
+  r.bolts = { fire: vi.fn(() => true) };
+  r.deps = { hunters: r.hunters, traffic: r.traffic, places: r.places, state: () => r.st, side: () => side, emit: vi.fn(), note: vi.fn(), flash: vi.fn(), spaceT: () => 0, solids: () => solids, rand: seeded(), group: r.group, bolts: () => r.bolts, hurt: vi.fn(), burn: vi.fn(), deed: vi.fn(), prepare: vi.fn() };
   r.p = createFightsPlay(r.deps);
   r.director = { arriving: false, allows: vi.fn(() => true), noted: vi.fn() };
   r.ctx = (o = {}) => ({ side, here: { system: null, holder: null, core: false }, zones: [], life: null, solids: [], force: false, rand: HIT, budget: { events: 3 }, at: null, director: r.director, ...o });
@@ -229,7 +238,7 @@ describe('a jump pulled up short', () => {
 describe('the law after a runner', () => {
   it('flies a runner on its lane, outlawed, and packs the police after it', () => {
     const r = rig();
-    expect(r.p.kinds).toEqual(['waylay', 'smuggler']);
+    expect(r.p.kinds).toEqual(['waylay', 'smuggler', 'derelict']);
     expect(r.p.start('smuggler', r.st.ship, r.ctx())).toBe(true);
     expect(r.traffic.escort).toHaveBeenCalledTimes(1);
     const [path, speed, side, o] = r.traffic.escort.mock.calls[0];
@@ -278,5 +287,122 @@ describe('the law after a runner', () => {
     const t = rig({ side: null });
     expect(t.p.start('smuggler', t.st.ship, t.ctx({ side: null }))).toBe(false);
     expect(t.p.running()).toEqual([]);
+  });
+});
+
+describe('a derelict wakes', () => {
+  const shown = (group) => {
+    const out = [];
+    group.traverse((o) => {
+      if (o !== group && o.visible && (o.isMesh || o.isSprite)) out.push(o);
+    });
+    return out;
+  };
+  // a derelict `gap` past its hull off the ship's starboard side, as the zones list one
+  const wreck = (r, gap, size = 80, id = 'E:1,0:w99') => ({ id, what: 'derelict', src: 'thing', at: [r.st.ship.x + gap + size, r.st.ship.y, r.st.ship.z], reach: size, gap, name: 'Wreck', row: null });
+  const at = (r) => r.p.running()[0]?.at;
+
+  it('wakes the derelict near you, the trap’s where it was sprung, or a hulk stood in out ahead', () => {
+    const near = rig();
+    const z = wreck(near, 2000);
+    expect(near.p.start('derelict', near.st.ship, near.ctx({ zones: [z] }))).toBe(true);
+    expect(at(near)).toEqual(z.at);
+    expect(near.p.running()[0]).toMatchObject({ id: 'derelict:1', kind: 'derelict', name: EVENT.name.derelict, big: true });
+    expect(near.p.busy).toBe(true);
+    expect(near.deps.note).toHaveBeenCalledWith(EVENT.derelict);
+    expect(near.deps.emit).toHaveBeenCalledWith({ type: 'event', id: 'derelict' });
+    expect(shown(near.group).every((o) => o.isSprite)).toBe(true); // (its lights: the wreck itself is the Expanse's)
+    expect(shown(near.group).length).toBeGreaterThan(0);
+    expect(near.p.start('derelict', near.st.ship, near.ctx({ zones: [z] }))).toBe(false); // (one at a time)
+    // a trap sprung: that one, not the nearer
+    const trap = rig();
+    const nearer = wreck(trap, 500);
+    const sprung = wreck(trap, 1500, 60, 'E:1,0:w98');
+    expect(trap.p.start('derelict', trap.st.ship, trap.ctx({ zones: [nearer, sprung], at: sprung.at, force: true }))).toBe(true);
+    expect(at(trap)).toEqual(sprung.at);
+    // none within 4,000 past its hull: a hulk stood in, 900 ahead along the nose
+    for (const zones of [[], [wreck(rig(), 5000)]]) {
+      const none = rig();
+      expect(none.p.start('derelict', none.st.ship, none.ctx({ zones, force: true }))).toBe(true);
+      const nose = noseOf(none.st.ship);
+      const p = at(none);
+      expect((p[0] - none.st.ship.x) * nose[0] + (p[1] - none.st.ship.y) * nose[1] + (p[2] - none.st.ship.z) * nose[2]).toBeCloseTo(900, 6);
+      const hulk = shown(none.group).find((o) => o.isMesh);
+      expect(hulk).toBeDefined();
+      expect(xyz(hulk.position)).toEqual(p);
+      expect(none.deps.prepare).toHaveBeenCalled();
+    }
+    // no room for one: nothing started, nothing shown
+    const walled = rig({ solids: [{ id: 'wall', at: [rig().st.ship.x, rig().st.ship.y, rig().st.ship.z - 900], r: 3000 }] });
+    expect(walled.p.start('derelict', walled.st.ship, walled.ctx({ force: true, solids: walled.deps.solids() }))).toBe(false);
+    expect(walled.p.running()).toEqual([]);
+    expect(shown(walled.group)).toEqual([]);
+    // (and none with reduced motion: no hunters, no events)
+    const still = rig({ hunters: false });
+    expect(still.p.start('derelict', still.st.ship, still.ctx({ force: true }))).toBe(false);
+    expect(shown(still.group)).toEqual([]);
+  });
+
+  it('turns its guns on you once it’s awake, sends its pirates out, and is down to your hits after 30', () => {
+    const r = rig();
+    const z = wreck(r, 300);
+    expect(shown(r.group)).toEqual([]);
+    r.p.start('derelict', r.st.ship, r.ctx({ zones: [z] }));
+    let t = 0;
+    const frame = (dt = 0.1) => {
+      t += dt;
+      r.st.ship.z -= 30 * dt; // (crossing it)
+      return r.p.update(dt, t, r.st.ship, r.ctx());
+    };
+    for (let k = 0; k < 28; k++) expect(frame()).toBe(true); // (its lights blinking)
+    expect(r.bolts.fire).not.toHaveBeenCalled();
+    expect(r.packs).toEqual([]);
+    for (let k = 0; k < 4; k++) frame();
+    expect(r.bolts.fire).toHaveBeenCalledTimes(1);
+    expect(r.packs).toHaveLength(1);
+    expect(r.packs[0]).toMatchObject({ faction: 'weequay', size: DERELICT.drones });
+    expect(len(xyz(r.packs[0].from), z.at)).toBeLessThanOrEqual(z.reach + 1e-6);
+    // its bolt: from its hull, toward where you'll be; on you, it hurts
+    const [from, to, o] = r.bolts.fire.mock.calls[0];
+    expect(len(xyz(from), z.at)).toBeLessThanOrEqual(z.reach + 1e-6);
+    expect(len(xyz(to), xyz(r.st.ship))).toBeLessThan(400);
+    o.onHit(new THREE.Vector3(r.st.ship.x + 50, r.st.ship.y, r.st.ship.z));
+    expect(r.deps.hurt).not.toHaveBeenCalled();
+    o.onHit(new THREE.Vector3(r.st.ship.x + 0.2, r.st.ship.y, r.st.ship.z));
+    expect(r.deps.hurt).toHaveBeenCalledTimes(1);
+    expect(r.deps.hurt).toHaveBeenCalledWith(DERELICT.damage);
+    // a target for your guns; a shot past it is nothing
+    expect(r.p.targets).toHaveLength(1);
+    expect(r.p.targets[0]).toMatchObject({ id: 'derelict:1', kind: 'derelict', hp: DERELICT.hp });
+    const a = new THREE.Vector3(r.st.ship.x, r.st.ship.y, r.st.ship.z);
+    expect(r.p.hit(a, new THREE.Vector3(a.x - 10, a.y, a.z), 1)).toBeNull();
+    // 30 hits: down on the last, a burst and one pirate's deed, and nothing left
+    const into = new THREE.Vector3(z.at[0] - z.reach * 0.5, z.at[1], z.at[2]);
+    const out = new THREE.Vector3(z.at[0] - z.reach * 1.5, z.at[1], z.at[2]);
+    for (let k = 0; k < DERELICT.hp - 1; k++) expect(r.p.hit(out, into, 1)).toMatchObject({ kind: 'derelict', down: false });
+    expect(r.deps.deed).not.toHaveBeenCalled();
+    const last = r.p.hit(out, into, 1);
+    expect(last.down).toBe(true);
+    expect(last.at).toBeInstanceOf(THREE.Vector3);
+    expect(r.deps.deed).toHaveBeenCalledTimes(1);
+    expect(r.deps.deed).toHaveBeenCalledWith('killPirate');
+    expect(r.deps.burn).toHaveBeenCalledTimes(1);
+    expect(r.p.running()).toEqual([]);
+    expect(r.p.targets).toEqual([]);
+    expect(shown(r.group)).toEqual([]);
+    expect(r.p.hit(out, into, 1)).toBeNull();
+  });
+
+  it('hides its lights and its hulk when let go or cleared', () => {
+    const r = rig();
+    r.p.start('derelict', r.st.ship, r.ctx({ force: true }));
+    expect(shown(r.group).length).toBeGreaterThan(1);
+    r.p.drop(r.p.running()[0].id);
+    expect(shown(r.group)).toEqual([]);
+    expect(r.p.running()).toEqual([]);
+    r.p.start('derelict', r.st.ship, r.ctx({ force: true }));
+    r.p.clear();
+    expect(shown(r.group)).toEqual([]);
+    expect(r.p.targets).toEqual([]);
   });
 });

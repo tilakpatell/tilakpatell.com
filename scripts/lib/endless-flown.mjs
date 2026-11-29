@@ -11,9 +11,13 @@
 // force: in the arrival's minute too) and set off to a generated planet
 // 24,000 or more off, in one jump, it must come out pulled up 1,500 to 6,000
 // short of the park, interdicted, still on the map with nothing docked and
-// no arrival; and a smuggler's police after their runner. Each wait gives up
-// as the step's `capped` does (30 s of the scene's clock or 120 s of the
-// wall's).
+// no arrival; and a smuggler's police after their runner. A battle: both its
+// fights going, BATTLE.apart either side of its middle (the scene's skirmish
+// and the second, listed in state.fights as 'battle'), and a shot from 60
+// off the first. A derelict: flown within its guns' reach, it wakes, its
+// pirates come out of it and a bolt of its comes off your shields. Each wait
+// gives up as the step's `capped` does (30 s of the scene's clock or 120 s
+// of the wall's).
 //
 // flownLeg(kind, { page, fail, until, capped, shots }): nothing for any other kind
 
@@ -154,7 +158,58 @@ async function smugglerLeg({ page, fail, capped }) {
   console.log(`event     smuggler   a ${chase.runner.kind} running, ${chase.police.alive} of ${chase.police.faction} after it`);
 }
 
-const LEGS = { rift: riftLeg, wormhole: wormholeLeg, trader: traderLeg, waylay: waylayLeg, smuggler: smugglerLeg };
+async function battleLeg({ page, fail, until, capped, shots }) {
+  // (both fights going, and listed: the scene's skirmish, and the second as 'battle')
+  const both = await capped(() => {
+    const d = window.__universeDebug;
+    return Boolean(d.skirmishes?.info?.freighter) && (d.state.fights ?? []).some((f) => f.id === 'battle');
+  }, null);
+  const on = await page.evaluate(() => {
+    const d = window.__universeDebug;
+    const one = d.skirmishes?.info ?? null;
+    const two = (d.state.fights ?? []).find((f) => f.id === 'battle') ?? null;
+    return { one: one && { at: one.freighter?.at ?? null, hunters: one.hunters, escort: one.escort }, two: two && { at: two.at, size: two.size } };
+  });
+  if (!both || !on.one?.at || !on.two) return fail(`events: the battle's two fights aren't both on (${JSON.stringify(on)})`);
+  const apart = Math.hypot(...on.one.at.map((v, k) => v - on.two.at[k]));
+  // (from 60 off the first, facing it, a moment on)
+  const c0 = await page.evaluate((at) => {
+    const d = window.__universeDebug;
+    d.teleport(at[0], at[1] + 8, at[2] + 60, 0, 0);
+    return d.state.clock;
+  }, on.one.at);
+  await until((c0) => window.__universeDebug.state.clock >= c0 + 0.5, c0, 120000);
+  await page.screenshot({ path: join(shots, 'events-battle-near.jpg'), type: 'jpeg', quality: 80 });
+  console.log(`event     battle     fight one ${on.one.hunters.join(' ')} on a freighter with ${on.one.escort.join(' ')}, fight two's freighter ${apart.toFixed(0)} from its, both listed`);
+}
+
+async function derelictLeg({ page, fail, capped, shots }) {
+  // (within its guns' reach, facing it, the shields full: it wakes, sends its pirates out, and a bolt of its lands)
+  const w = await page.evaluate(() => {
+    const d = window.__universeDebug;
+    const r = d.events.running().find((x) => x.kind === 'derelict');
+    if (!r) return null;
+    const s = d.state.ship;
+    const v = [s.x - r.at[0], s.y - r.at[1], s.z - r.at[2]];
+    const l = Math.hypot(...v) || 1;
+    const p = r.at.map((c, k) => c + (v[k] / l) * 400);
+    d.teleport(p[0], p[1], p[2], Math.atan2(v[0], v[2]), 0);
+    d.state.shield = 100;
+    return { at: r.at.map(Math.round), packs: d.hunters?.packs.length ?? 0 };
+  });
+  if (!w) return fail('events: the derelict isn’t registered to fly to');
+  const woke = await capped(() => (window.__universeDebug.hunters?.packs.length ?? 0) > 0, null);
+  const hit = await capped(() => window.__universeDebug.state.shield < 100, null);
+  const after = await page.evaluate(() => {
+    const d = window.__universeDebug;
+    return { pirates: d.hunters?.packs.map((p) => `${p.alive.length} ${p.faction}`) ?? [], shield: +d.state.shield.toFixed(1), running: d.events.running().map((r) => r.kind) };
+  });
+  if (!woke || !hit || !after.running.includes('derelict')) return fail(`events: the derelict at ${w.at} never woke on you (${JSON.stringify(after)})`);
+  await page.screenshot({ path: join(shots, 'events-derelict-awake.jpg'), type: 'jpeg', quality: 80 });
+  console.log(`event     derelict   at ${w.at}, from 400 off: awake, ${after.pirates.join(', ')} out of it, the shields at ${after.shield}`);
+}
+
+const LEGS = { rift: riftLeg, wormhole: wormholeLeg, trader: traderLeg, waylay: waylayLeg, smuggler: smugglerLeg, battle: battleLeg, derelict: derelictLeg };
 
 export async function flownLeg(kind, deps) {
   await LEGS[kind]?.(deps);

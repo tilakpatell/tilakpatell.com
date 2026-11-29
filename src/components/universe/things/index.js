@@ -5,19 +5,21 @@
 // sectors the Expanse has loaded and the ship, and says what happened. It
 // never stores anything: what's been paid is for the visit.
 //
-// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown }) → { update(state, dt, t), press(state) → boolean,
+// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap }) → { update(state, dt, t), press(state) → boolean,
 //   near() → { id, kind, verb } | null, ledger }
 //   sectors() → an iterable of loaded sectors; pay(what, n) the scene's earning (EARN keys);
 //   say(text) a note on screen; travelling() → true mid-trip (a wormhole throws only by hand)
 //   follow(row, lead) → boolean: a beacon's first press a visit hands its row and its lead to the
 //   events (lane 4b's: what it leads to, beside it); true, and the event's own note stands for this one's
 //   thrown(row): a wormhole's row as it throws you (lane 4b's: where you came in from, for the map)
+//   trap(row): a trapped derelict salvaged (act's `trap`), as the hold takes it or with no hold, but
+//   never one the hold says is stripped already (lane 4b's: it wakes and turns its guns on you)
 //   update reads and writes the scene's state: shield, hitAt (the regen waits after a drain as
 //   after a hit, but a drain is no hit: no laser, no shake), static (the HUD's scramble), ship
 //   (a wormhole's throw), clock
 
 import { THING_KINDS, rowAt, tailOf, thingRow, traitsOf, wormholeExit } from '../../expanse/shared/gen';
-import { THINGS } from '../words';
+import { HOLD, THINGS } from '../words';
 import { beamDirs } from './layout';
 import { SCRAMBLE, TAIL, act, actionOf, createLedger, inBeam, stormDrain, wormholeThrows } from './rules';
 
@@ -25,7 +27,7 @@ const LOOK = 0.25; // seconds between looks for what's near enough to act on
 const LATTICE_ACTS = new Set(THING_KINDS.map((k, i) => (actionOf(k.kind) ? i : -1)).filter((i) => i >= 0));
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-export function createThingPlay({ sectors, pay, say = () => {}, travelling = () => false, universe, reduced = false, stow = null, follow = null, thrown = null } = {}) {
+export function createThingPlay({ sectors, pay, say = () => {}, travelling = () => false, universe, reduced = false, stow = null, follow = null, thrown = null, trap = null } = {}) {
   const ledger = createLedger();
   let looked = 0;
   let near = null; // { id, kind, row, reach }
@@ -145,10 +147,12 @@ export function createThingPlay({ sectors, pay, say = () => {}, travelling = () 
       const stowed = stow?.({ kind: near.kind, id, sector: near.sector, worked: r.pay > 0, name: near.row?.name ?? null }) ?? null;
       if (stowed) {
         say(stowed);
+        if (r.trap && stowed !== HOLD.stripped(near.row?.name ?? null)) trap?.(near.row);
         return true;
       }
       if (r.pay) pay('found', r.pay);
       say(THINGS.did({ ...r, kind: near.kind, name: near.row?.name }));
+      if (r.trap) trap?.(near.row);
       return true;
     },
   };

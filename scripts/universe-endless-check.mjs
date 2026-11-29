@@ -35,7 +35,9 @@
 // steps), else every kind the scene plays. The rift and the wormhole are
 // flown into (a rift out to a system round it; a wormhole 30 to 80 sectors
 // on, where you came in marked), and the trader's station is jumped to (as J
-// does), from 4,000 off it, till you're docked at it. `life` (lane 4b's) teleports to
+// does), from 4,000 off it, till you're docked at it; a battle's two fights
+// are both on and seen from near the first, and a derelict flown to wakes,
+// its pirates out and a bolt of its on your shields. `life` (lane 4b's) teleports to
 // five places (a generated system held by a known side, deep space between
 // systems, 50,000 over the core, a sector ten million out, home), level on
 // the boost, and waits till something new moves within 3,000 of the ship (a
@@ -448,14 +450,16 @@ const eventsStep = async () => {
     }
     const c0 = await clock();
     await page.evaluate((p) => window.__universeDebug.teleport(p.x, p.y, p.z, p.heading, 0), spot);
-    // (its sectors round it, a frame on, and out there its system built and lighting it)
+    // (its sectors round it, a frame on, and out there what's round it gathered and the system beside it built
+    // and lighting it; a spot out between the systems, 2,000 past the nearest's reach, as a wreck's can be, has none)
     const there = await until(
       ([p, c0]) => {
         const d = window.__universeDebug;
         if (d.expanse.loaded().length < 27 || d.state.clock <= c0) return false;
         if (!p.out) return true;
         const n = d.expanse.nearestSystem([p.x, p.y, p.z]);
-        return Boolean(n) && d.expanse.stars().some((s) => s.id === n.system.id) && d.events.zones().length > 0;
+        const beside = n && n.dist - (n.system.reach ?? 0) <= 2000;
+        return Boolean(n) && (!beside || d.expanse.stars().some((s) => s.id === n.system.id)) && d.events.zones().length > 0;
       },
       [spot, c0],
       300000,

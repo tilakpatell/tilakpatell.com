@@ -4,7 +4,9 @@ import { KINDS, THING_KINDS, UNIVERSE, bodiesAt, fullSector, gargantuanKeeps, or
 import { bezier, clearance } from '../lanes';
 import { DESTINATIONS } from '../nav';
 import { headingTo, noseOf } from '../ship';
-import { SMUGGLER, WAYLAY, bodiesOf, canWaylay, smugglerEnd, smugglerLane, waylayChance, waylayPark } from './fights';
+import { SIDES } from '../sides';
+import { intercept } from '../targeting';
+import { BATTLE, DERELICT, SMUGGLER, WAYLAY, battlePick, battlePlan, battleSides, bodiesOf, canWaylay, createDerelictGun, derelictStandIn, smugglerEnd, smugglerLane, waylayChance, waylayPark } from './fights';
 
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const xyz = (p) => [p.x, p.y, p.z];
@@ -213,5 +215,120 @@ describe('a smuggler’s run', () => {
     expect(smugglerEnd({ runner: 'down', police: 0 })).toBe('caught');
     expect(smugglerEnd({ runner: 'away', police: 2 })).toBe('escaped');
     expect(smugglerEnd({ runner: 'alive', police: 0 })).toBe('escaped');
+  });
+});
+
+describe('a battle you can join', () => {
+  it('sets the holder’s side, else the crew’s, against the next of the three', () => {
+    expect(battleSides(SIDES.starwars).map((s) => s.id)).toEqual(['starwars', 'rickmorty']);
+    expect(battleSides(SIDES.rickmorty).map((s) => s.id)).toEqual(['rickmorty', 'breakingbad']);
+    expect(battleSides(SIDES.breakingbad).map((s) => s.id)).toEqual(['breakingbad', 'starwars']);
+    // (whose space it is wins over the crew's; and either by its id)
+    expect(battleSides(SIDES.starwars, SIDES.breakingbad).map((s) => s.id)).toEqual(['breakingbad', 'starwars']);
+    expect(battleSides('rickmorty', null).map((s) => s.id)).toEqual(['rickmorty', 'breakingbad']);
+    expect(battleSides(null, 'starwars').map((s) => s.id)).toEqual(['starwars', 'rickmorty']);
+    expect(battleSides(null, null)).toBeNull();
+  });
+
+  it('puts the two fights 320 apart out ahead along the 3D nose, each side on the other’s, clear of what’s there', () => {
+    const rand = seeded(17);
+    const sides = battleSides(SIDES.starwars);
+    for (let i = 0; i < 50; i++) {
+      const ship = { x: (rand() - 0.5) * 2e5, y: (rand() - 0.5) * 2e4, z: (rand() - 0.5) * 2e5, heading: rand() * Math.PI * 2, pitch: i % 2 ? (rand() - 0.5) * 2.4 : 0, bank: 0 };
+      const at = xyz(ship);
+      const nose = noseOf(ship);
+      const along = (p) => (p[0] - at[0]) * nose[0] + (p[1] - at[1]) * nose[1] + (p[2] - at[2]) * nose[2];
+      const plan = battlePlan(ship, rand, [], sides);
+      expect(plan).not.toBeNull();
+      const [one, two] = [xyz(plan.one.at), xyz(plan.two.at)];
+      expect(len(one, two)).toBeCloseTo(2 * BATTLE.apart, 6);
+      expect(len(one, plan.at)).toBeCloseTo(BATTLE.apart, 6);
+      for (const p of [plan.at, one, two]) {
+        expect(along(p)).toBeGreaterThanOrEqual(BATTLE.ahead[0] - 1e-6);
+        expect(along(p)).toBeLessThanOrEqual(BATTLE.ahead[1] + 1e-6);
+      }
+      // one: the holder's side's attackers on the other's freighter and its escort; two: the other way round
+      expect(plan.one).toMatchObject({ faction: SIDES.starwars.skirmish.faction, civil: SIDES.rickmorty.skirmish.civil, escort: SIDES.rickmorty.skirmish.escort });
+      expect(plan.two).toMatchObject({ faction: SIDES.rickmorty.skirmish.faction, civil: SIDES.starwars.skirmish.civil, escort: SIDES.starwars.skirmish.escort });
+      for (const f of [plan.one, plan.two]) expect(BATTLE.size).toContain(f.size);
+      // a moon where the first try's fight one would be: both clear of it, or none
+      const moon = { id: 'moon', at: one, r: 40 };
+      const round = battlePlan(ship, seeded(i + 1), [moon], sides);
+      if (round) for (const f of [round.one, round.two]) expect(len(xyz(f.at), moon.at)).toBeGreaterThan(moon.r + 20);
+    }
+    const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0 };
+    expect(battlePlan(ship, seeded(), [{ id: 'wall', at: [0, 0, -750], r: 2000 }], sides)).toBeNull();
+  });
+
+  it('puts you with the side a fight’s attackers are on, once you’ve hit two of them and more there than the other', () => {
+    expect(battlePick({ one: 0, two: 0 })).toBeNull();
+    expect(battlePick({ one: 1, two: 0 })).toBeNull();
+    expect(battlePick({ one: 2, two: 1 })).toBe('one');
+    expect(battlePick({ one: 0, two: 2 })).toBe('two');
+    expect(battlePick({ one: 3, two: 3 })).toBeNull();
+  });
+});
+
+describe('a derelict’s guns', () => {
+  // a ship crossing it at 30, at `d` off
+  const crossing = (d) => ({ at: [d, 0, 0], vel: [0, 0, 30] });
+
+  it('is silent while it wakes, then fires a shot led onto a ship crossing it within its range, and none past', () => {
+    const gun = createDerelictGun({ at: [0, 0, 0], size: 80, rand: seeded() });
+    expect(gun.phase).toBe('waking');
+    const shots = [];
+    for (let k = 0; k < 29; k++) shots.push(...gun.step(0.1, crossing(650)));
+    expect(shots).toEqual([]);
+    for (let k = 0; k < 2 && !shots.length; k++) shots.push(...gun.step(0.1, crossing(650)));
+    expect(gun.phase).toBe('awake');
+    expect(shots).toHaveLength(1);
+    const [s] = shots;
+    // led: where the bolt and the ship crossing meet, not where the ship is now
+    const lead = intercept(s.from, DERELICT.speed, [650, 0, 0], [0, 0, 30]);
+    expect(lead).not.toBeNull();
+    const want = unit([lead.x - s.from[0], lead.y - s.from[1], lead.z - s.from[2]]);
+    for (let k = 0; k < 3; k++) expect(s.dir[k]).toBeCloseTo(want[k], 6);
+    expect(s.dir[2]).toBeGreaterThan(0.05);
+    expect(len(s.from, [0, 0, 0])).toBeLessThanOrEqual(80);
+    // then every 1.6 to 2.6 s
+    const at = [];
+    for (let k = 1; k <= 60; k++) if (gun.step(0.1, crossing(650)).length) at.push(k / 10);
+    expect(at.length).toBeGreaterThanOrEqual(2);
+    for (let k = 1; k < at.length; k++) {
+      expect(at[k] - at[k - 1]).toBeGreaterThanOrEqual(DERELICT.fire[0] - 0.1 - 1e-9);
+      expect(at[k] - at[k - 1]).toBeLessThanOrEqual(DERELICT.fire[1] + 0.1 + 1e-9);
+    }
+    // 800 off: none
+    const far = createDerelictGun({ at: [0, 0, 0], size: 80, rand: seeded() });
+    for (let k = 0; k < 100; k++) expect(far.step(0.1, crossing(800))).toEqual([]);
+    expect(far.step(0.1, null)).toEqual([]);
+  });
+
+  it('goes down on the hit that takes its last of 30', () => {
+    const gun = createDerelictGun({ at: [0, 0, 0], size: 80, rand: seeded() });
+    expect(gun.hp).toBe(DERELICT.hp);
+    expect([gun.hit(10), gun.hit(10)]).toEqual([false, false]);
+    expect(gun.hit(10)).toBe(true);
+    expect(gun.phase).toBe('down');
+    expect(gun.hit(10)).toBe(false);
+    for (let k = 0; k < 50; k++) expect(gun.step(0.1, crossing(100))).toEqual([]);
+  });
+
+  it('stands a hulk in 900 ahead along the 3D nose when there’s no wreck, clear of what’s there', () => {
+    const rand = seeded(23);
+    for (let i = 0; i < 50; i++) {
+      const ship = { x: (rand() - 0.5) * 2e5, y: (rand() - 0.5) * 2e4, z: (rand() - 0.5) * 2e5, heading: rand() * Math.PI * 2, pitch: i % 2 ? (rand() - 0.5) * 2.4 : 0, bank: 0 };
+      const at = xyz(ship);
+      const nose = noseOf(ship);
+      const h = derelictStandIn(ship, rand, []);
+      expect(h).not.toBeNull();
+      expect((h.at[0] - at[0]) * nose[0] + (h.at[1] - at[1]) * nose[1] + (h.at[2] - at[2]) * nose[2]).toBeCloseTo(900, 6);
+      expect(h.size).toBeGreaterThanOrEqual(DERELICT.size[0]);
+      expect(h.size).toBeLessThanOrEqual(DERELICT.size[1]);
+      const moon = { id: 'moon', at: at.map((v, k) => v + nose[k] * 900), r: 60 };
+      const round = derelictStandIn(ship, rand, [moon]);
+      if (round) expect(len(round.at, moon.at)).toBeGreaterThan(moon.r + round.size);
+    }
+    expect(derelictStandIn({ x: 0, y: 0, z: 0, heading: 0, pitch: 0 }, seeded(), [{ id: 'wall', at: [0, 0, -900], r: 3000 }])).toBeNull();
   });
 });
