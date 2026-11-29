@@ -35,8 +35,9 @@
 // `back` (taken off: the page goes back to that planet, the ship parked in
 // its orbit, facing it) and `gas` (back in the universe,
 // the nearest giant flown at: the ship turned back out of its air with its
-// line, and the page stays). `--only a,b`
-// runs `start` and then only the steps named. Each records the
+// line, and the page stays). `weigh` runs only when `--only` names it: what a
+// phone downloads to fly a generated planet and then walk it, in MB.
+// `--only a,b` runs `start` and then only the steps named. Each records the
 // pops (the far layer's: a disc from nothing to whole in a frame), the
 // Expanse's own time a frame, the draw calls and triangles, the places within
 // 9,000 and the nearest (generated, and the site's own stations, worlds and
@@ -446,6 +447,19 @@ const findBody = async (kind) => {
   }
   return { found: null, tried };
 };
+// The route's own page back in the universe, in E:1,0 with its 27 sectors in, where a step
+// before left it parked (a fresh page's step) or on another page: whether it came
+const inSpace = async (what) => {
+  if (await page.evaluate(() => window.location.hash.startsWith('#/universe'))) return true;
+  parked = false;
+  await page.goto(`${base}/?quality=${QUALITY}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  const up = await until(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, 300000);
+  if (!up) fail(`${what}: the map never came back up`);
+  else await page.evaluate(() => window.__universeDebug.teleport(61000, 0, 0, -Math.PI / 2, 0));
+  const loaded = up && (await until(() => window.__universeDebug.expanse.sector() === 'E:1,0' && window.__universeDebug.expanse.loaded().length >= 27, null, 300000));
+  if (up && !loaded) fail(`${what}: E:1,0 never loaded`);
+  return loaded;
+};
 // planet flight: begin
 const LANE_5B = join(ROOT, 'docs/superpowers/evidence/endless-universe-lane-5b');
 let dived = null; // (the body the dive went into: `back` comes out to it)
@@ -456,6 +470,7 @@ let dived = null; // (the body the dive went into: `back` comes out to it)
 // up with its ground in under the ship. (The route is read from the hash, never the landing's
 // state: the page goes 350 ms after the hand-off, and the scene with it.)
 const diveStep = async () => {
+  if (!(await inSpace('dive'))) return;
   const { found: id, tried } = await findBody('rock');
   if (!id) return fail(`dive: no landable body in ${tried.join(', ') || 'any system loaded'}`);
   // (on the page's own clock, kept as the page goes: when the dive began, the scene's own
@@ -583,17 +598,31 @@ const backStep = async () => {
   await page.screenshot({ path: join(LANE_5B, 'orbit.jpg'), type: 'jpeg', quality: 80 });
   console.log(`back      ${hash}: parked in ${dived}'s orbit, facing it`);
 };
+// `weigh`, only when `--only` names it: what the flight downloads on a phone (390 × 844, at this run's
+// quality, the cache off), opened at Xieequu (a forest with weather and cloud, the planet the flight's
+// ground was pictured on) till its ground is in and nothing is in flight for 2 s, then set down, out and
+// walked (shot, ground/walk-<quality>-phone.jpg); each in MB, the code apart from the files (./lib/fly-weigh.mjs),
+// and what the walk brought
+const WEIGH_AT = 'e:-13,-19:0:1';
+const weighStep = async () => {
+  const { mb, weighFlight } = await import('./lib/fly-weigh.mjs');
+  await page.goto('about:blank'); // (the route's own page parked, wherever the steps before left it)
+  parked = true;
+  mkdirSync(join(LANE_5B, 'ground'), { recursive: true });
+  const w = await weighFlight({ browser, base, id: WEIGH_AT, quality: QUALITY, shot: join(LANE_5B, 'ground', `walk-${QUALITY}-phone.jpg`) });
+  errors.push(...w.errors);
+  if (w.failed) return fail(`weigh: ${w.failed}`);
+  const said = (b) => `${mb(b.all)} MB (code ${mb(b.code)}, files ${mb(b.files)})`;
+  const open = [...w.fly.open, ...w.walk.open];
+  console.log(`weigh     #/fly/${WEIGH_AT} at ${QUALITY} on a phone: flown ${said(w.fly)}; walked ${said(w.walk)}${open.length ? `; never quiet, still in flight: ${open.slice(0, 4).join(', ')}` : ''}`);
+  console.log(`          the walk brought ${w.brought.length} files: ${w.brought.slice(0, 5).map((c) => `${c.url.replace(/^https?:\/\/[^/]+/, '').split('?')[0]} ${mb(c.bytes)}`).join(', ')}`);
+};
 // planet flight: end
 // `gas`: back in the universe, inside a generated system, the nearest giant flown at under
 // power (W held till it's turned). Its air turns the ship back out with its line, the page
 // stays, and the ship stays out of its air.
 const gasStep = async () => {
-  if (!(await page.evaluate(() => window.location.hash.startsWith('#/universe')))) {
-    await page.goto(`${base}/?quality=${QUALITY}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
-    if (!(await until(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, 300000))) return fail('gas: the map never came back up');
-    await page.evaluate(() => window.__universeDebug.teleport(61000, 0, 0, -Math.PI / 2, 0));
-    if (!(await until(() => window.__universeDebug.expanse.sector() === 'E:1,0' && window.__universeDebug.expanse.loaded().length >= 27, null, 300000))) return fail('gas: E:1,0 never loaded');
-  }
+  if (!(await inSpace('gas'))) return;
   const { found: id, tried } = await findBody('gas');
   if (!id) return fail(`gas: no giant in ${tried.join(', ') || 'any system loaded'}`);
   if (!(await page.evaluate((id) => window.__universeDebug.landing.diveAt(id), id))) return fail(`gas: ${id} wouldn't take the ship`);
@@ -800,6 +829,7 @@ try {
   if (runs('dive')) await diveStep(); // planet flight
   if (runs('ground')) await groundStep(); // planet flight
   if (runs('back')) await backStep(); // planet flight
+  if (ONLY?.includes('weigh')) await weighStep(); // planet flight
   if (runs('gas')) await gasStep();
 } catch (e) {
   fail(String(e.message ?? e));

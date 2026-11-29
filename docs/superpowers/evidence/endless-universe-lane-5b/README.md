@@ -709,3 +709,237 @@ Where it differs from the plan:
 - **`view.test.js`’s `'/fly/e:1,0:w3'` case went to `/universe/starwars`**; a wonder’s flight now goes back to that wonder. Its place among the other flights’ ways out is taken by junk after the `w` (`'/fly/e:1,0:wx'`), and `'goes back to the rogue in orbit'` is new.
 - The pure tables’ tests read two rogue rows from the fixtures (`lib/land/flight/fixtures/generated.js`’s `ROGUES`, sector (1, 0)’s first rocky and first gas), which `rows.test.js` holds to what the lattice makes, so no test under `lib/land/flight/` imports a component.
 - `debug.ball(id)` takes a rogue’s id too, for a script to wait on.
+
+## Task 16: the full measure, the island, and the hand-off
+
+Run on `eu/lane-5b` at `ab738cb8d` (Task 15) with this task’s `weigh` step, on the shared machine with lane 4b at work beside it (a load of 4 to 10), through a dev server on 5192 with the linked `node_modules` allowed (the project’s config, as Tasks 5, 11 and 14). The measure is the lane’s one, at `mid`, and at `low` where the plan names the low tier for phones (`perf-probe` and `/fly` weighed on a phone); `high` wasn’t run, so the endless baselines are recorded at `mid` only (below). The befores are the branch’s start: main’s runs from PR 5b.1’s first gate (`0e6bad63d`, the same code as the branch point `04b317d0a`, which adds only plans), `before-5b/endless-mid.json` (Task 5, before any picture changed), and, for the probes and the bundle, a copy of the tree at `04b317d0a` in `/dev/shm` (removed after).
+
+### The fourteen baseline poses at `mid`
+
+`node scripts/universe-check.mjs --url http://127.0.0.1:5192 --quality mid --frames 3 --draws --out lab/universe/after-5b16/mid`, against main’s run at the first gate (`lab/universe/gate-5b1/before-mid.json` and `-2.json`). The JSON is `after-5b/baseline-mid.json`. “Ships set aside” is the `--draws` list without the hero ship’s model (drawn outside the scene’s root), traffic, hunters and engines. Frame times are the mean of three in ms, on a shared machine: they compare only loosely.
+
+| pose | main: calls, triangles | the lane’s end: calls, triangles | ships set aside, main / end | frame ms, main / end |
+| --- | --: | --: | --: | --: |
+| `overview` | 94, 488,926 | 95, 530,709 | 66, 444,325 / 65, 444,058 | 1,273.8 / 930.8 |
+| `falcon-sun` | 77, 473,998 | 74, 503,577 | 52, 434,923 / the same | 1,737.6 / 755.3 |
+| `middleearth-limb` | 40, 39,581 | 35, 64,755 | 34, 21,448 / the same | 1,630.7 / 559.1 |
+| `rickmorty` | 38, 36,286 | 36, 65,941 | 35, 21,450 / the same | 2,021.3 / 1,085.8 |
+| `gaming` | 41, 45,462 | 39, 75,117 | 37, 31,206 / the same | 1,159.3 / 548.2 |
+| `caribbean` | 37, 27,156 | 35, 56,811 | 34, 21,448 / the same | 1,410.6 / 771.7 |
+| `middleearth` | 37, 35,096 | 35, 64,751 | 34, 21,448 / the same | 1,563.4 / 809.6 |
+| `breakingbad` | 63, 29,296 | 61, 58,951 | 60, 22,998 / the same | 1,083.5 / 626.4 |
+| `office` | 38, 20,600 | 36, 50,255 | 33, 19,072 / the same | 898.2 / 719.3 |
+| `belt` | 44, 421,294 | 42, 450,953 | 40, 420,661 / the same | 1,553.3 / 1,152.8 |
+| `maw` | 42, 74,258 | 40, 103,917 | 40, 75,304 / the same | 812.5 / 679.8 |
+| `landing-middleearth` | 117, 133,006 | 74, 63,354 | 107, 139,313 / 67, 60,377 | 1,830.7 / 601.8 |
+| `station` | 75, 473,278 | 73, 504,371 | 50, 435,937 / the same | 1,269.7 / 889.3 |
+| `far-rim` | 39, 40,580 | 37, 70,265 | 35, 39,959 / the same | 670.3 / 331.2 |
+
+Set aside the ships, 12 of the 14 are main’s draw for draw. The two that aren’t are the first gate’s two, and neither is the lane’s: at `overview` the far fights’ flicker (one `Points` draw of 267) wasn’t drawn this time, and `landing-middleearth` came down among crags and pines, not by Bag End (the gate’s lane run came down there too, with the same 67 and 60,377; held, the two sides were the same).
+
+The ships are not the same, and the difference is one ship: **the Falcon you fly drew its own model this time, and the code-built stand-in at the gate.** At every pose the hero ship is the glTF’s `nose` meshes (4 calls, 38,761 triangles) where main’s run drew the stand-in’s cockpit, dish, guns, hull, machinery and windows (6 calls, 9,106 triangles): 2 calls fewer and 29,655 triangles more, the whole of the rise at every pose but `overview` (where traffic adds its own). The model is made ahead and waited for in `prepare` 10 s at most (`shipLoad.js`); at the gate, with the load at 20, it hadn’t come by the first frame, and here, at 4 to 10, it had. This lane touched no ship file (`git diff 04b317d0a -- src/components/universe/` names none). Main’s side (left) and the lane’s end (right) at `middleearth-limb`: the stand-in, and the Falcon’s own model.
+
+![middleearth-limb, main and the lane’s end](after-5b/middleearth-limb-pair.jpg)
+
+Against the committed baseline (`lab/universe/baseline/mid.json`, ten of these poses, taken before the scale changes), every pose draws fewer calls and triangles than it records, the Falcon’s model included (`overview` 148 and 1,060,040 there, `belt` 80 and 968,370, `station` 120 and 1,137,204). No pose had a page error.
+
+### The endless poses at `mid`, and the endless baselines
+
+`node scripts/universe-check.mjs --url http://127.0.0.1:5192 --quality mid --frames 3 --draws --poses old-rim,above-core,expanse-system,expanse-station --out lab/universe/endless/mid`, every pose `before-5b/endless-mid.json` holds, in one run. Its JSON is `endless/mid.json`: **the endless baselines the next lane reads** (`lab/universe/endless/` is ignored, so it was only ever in a checkout).
+
+| pose | the lane’s start: calls, triangles | its end: calls, triangles | ships set aside, both | frame ms, start / end |
+| --- | --: | --: | --: | --: |
+| `old-rim` | 37, 52,552 | 35, 82,205 | 35, 53,620 | 436.4 / 313.6 |
+| `above-core` | 32, 13,252 | 30, 42,909 | 30, 14,318 | 277.4 / 318.2 |
+| `expanse-system` | 48, 180,286 | 46, 209,949 | 44, 178,354 | 657.1 / 629.5 |
+| `expanse-station` | 40, 51,258 | 38, 80,917 | 38, 52,314 | 940.9 / 393.8 |
+
+Set aside the ships, all four are the lane’s start draw for draw: an orbit map is a define and two textures, a tint is in its texels, the dive’s show is hidden until a dive, and the landing’s rogues are lane 2’s balls as they were. The rest is the Falcon’s own model again (29,653 to 29,663 triangles, with the engines’ quads). The check waits for every map to be in and worn whole (`debug.settled()`). No page error.
+
+The lane’s start (left) and its end (right). At `expanse-system` the ice world in front wears its map, its ground showing through its look’s clouds, and the lava world on the far left is darker, only its map’s seas glowing (Task 5’s close-up shows them); the gas giant keeps its bands. At `expanse-station` the planet in view is a giant, so it doesn’t change.
+
+![expanse-system, start and end](endless/expanse-system-pair.jpg)
+
+![expanse-station, start and end](endless/expanse-station-pair.jpg)
+
+`high` and `low` weren’t recorded (the plan asked for them as new): the coordinator held this task’s measure to `mid`. The next lane that measures them records them as new, as this one did `mid`.
+
+### The contact sheet
+
+`node scripts/planet-contact-sheet.mjs` (lane 5a’s, in Node, 2 m 44 s): 24 generated planets, each its baked orbit map flat and on a lit globe, its sky, and the chart’s middle 3 km of its ground in the same colour rule, `contact-sheet.jpg` (JPEG 80, 2,304 × 2,528). Each orbit map wears its biomes as soft patches of the planet’s own palette, and its ground is in the same colours and pulls: Xieequu’s forest darker by its redwoods and bright in its savannah, the ice worlds’ ranges greyer, the deserts’ jundland redder, Aeaivo’s lava seas glowing in its dark fields, Dukvok’s archipelago in its sea. A 3 km patch is a fraction of a texel’s worth of the 256 × 128 map, so the sheet shows the same colours and kinds of ground, not the same spot; that the bake and the ground give one texel the same biome and tint is pinned in Node (lane 5a’s texel test, Task 6’s `'tints a round planet’s land by its biomes, as the ground is tinted'`).
+
+![the contact sheet](contact-sheet.jpg)
+
+### The island
+
+`node scripts/flight-island.mjs --check`: `ok   198 files on the island, 50 marked rows, 89 references`. From the lane’s start (169, 39, 62): 29 more files on the island (the face, the rows, spot, arrival, touchdown, biome tint, keys, footing, landing, walker and weather, each with its test; `orbitMapSize.js`, pinned in `orbitMap.test.js`; the dome’s fixture; the flight scene’s and HUD’s new tests and `Fly.test.jsx`; and this task’s `scripts/lib/fly-weigh.mjs` and its test), 11 more marked rows and 27 more references.
+
+`node scripts/flight-island.mjs --remove --dry` (the whole is `lab/5b-t16/island-dry.log`):
+- **delete 198 files**: the island, among them `src/components/expanse/shared/flight.js` and its test, `scripts/lib/fly-weigh.mjs` and its test, `src/pages/Fly.jsx` and `Fly.test.jsx`. Nothing under `src/components/universe/` or `src/components/galaxy/` (the one `galaxy/` path in the list is the remover’s own fixture tree, `scripts/fixtures/flight-island/…`).
+- **drop 370 lines from 25 files**, among them `sceneLanding.js`’s two (the face’s import and the line that makes the link), `lib/view.js`’s 14 and `view.test.js`’s 18 (the way back from a generated planet’s flight, and its cases), and the endless check’s 162 (its marked block of 158, `dive`, `ground`, `back` and `weigh`, and their four run lines). The `gas` step and its run line stay, as does `inSpace`, which it uses. The check with those rows gone lints clean (made from the marked spans and linted, then thrown away).
+- **dependencies out of `package.json`**: `fastnoise-lite`; the migration and the decision written; five docs by hand, as before the lane.
+
+`--check`’s `ok` says every file off the island that names the flight is marked and listed, tests included (`view.test.js`’s block, `universes.test.js`’s rows, `perf-routes.test.mjs`’s row), so the removal leaves no test naming it; the dry run lists each such block it drops.
+
+### The endless check, whole, at `mid`
+
+`node scripts/universe-endless-check.mjs --quality mid --url http://127.0.0.1:5192`, every step in one run (20.5 min). Every lane’s steps ran: lane 2’s, lane 3’s `travel`, `dock`, `pick`, `link`, `flat` and `terminal`, lane 4a’s `gargantuan`, `kinds` and `act`, and this lane’s `dive`, `ground`, `back` and `gas` (lane 4b hasn’t merged). The measured steps (calls and triangles; places within 9,000 and the nearest; pops; the Expanse’s own ms a frame):
+
+| step | sector | sectors loaded | calls, triangles | places within 9,000 | nearest | pops | Expanse ms |
+| --- | --- | --: | --: | --: | --: | --: | --: |
+| `start` | E:0,0 | 27 | 83, 513,395 | 6 | 203 | 0 (0 px) | 2.2 |
+| `old-rim` | E:0,0 | 27 | 36, 101,335 | 15 | 3,600 | 0 (0 px) | 1.2 |
+| `boundary` | E:1,0 | 36 | 33, 78,437 | 10 | 4,618 | 0 (0 px) | 2.2 |
+| `system` | E:1,0 | 36 | 41, 165,425 | 15 | 2,060 | 0 (0 px) | 3.4 |
+| `climb` | E:0,0 | 36 | 30, 42,913 | 15 | 3,716 | 0 (0 px) | 0.8 |
+| `gargantuan` | E:1,0,1 | 45 | 35, 49,473 | 17 | 2,778 | 0 (0 px) | 2.2 |
+
+The rest, as the check printed them:
+
+```
+          arc E:1,0,1:w3 built, 121046 off at the start
+kind      outpost, beacon, relay, monolith, comet, field, icefield, rig, debris, fleet, shipyard,
+          storm, herd, swarm, pulsar, magnetar, protostar, wormhole: drawn (all 18)
+act       salvage NOT done
+FAIL act: E at debris never salvaged it
+act       storm drain ok
+travel    E:1,0:0 by super: parked at 131792,416,-4335
+travel    E:2,0:0 by hyper: parked at 208458,-333,-47247
+FAIL travel: left behind by the planet E:1,0:0:0 within 30 s
+dock      docked at Mucli Port (E:1,0:w10124)
+pick      Ledex tagged, and a click flies there
+link      E:1,0:0:0: started at Lithialsur, its card up
+flat      E:1,0:0:0: a plain card with 3D off, no wait
+terminal  fly E:9,0:0 at 4× throttling: longest task 262 ms
+dive      E:1,0:256:1: #/fly/e:1,0:256:1?at=12.6051,0.0000,0.0000; handed off by 3.92 s in, the route by 9.11 s in; the flight up, its ground under the ship
+ground    set down 25 m from where L was pressed, 2.50 m over the ground; walked 2 m and 300 m off (depth 6), the feet on the ground; back in
+back      #/universe/E:1,0:256:1: parked in E:1,0:256:1's orbit, facing it
+gas       E:1,0:256:4: turned back, and out of its air for 30 frames (at 1.02 of its air's top at the nearest)
+2 failed
+```
+
+Two steps failed, and neither is the lane’s. `--only act,travel`, run again on the lane’s end and then on the branch’s start (`04b317d0a`, its own dev server on 5193, its own copy of the check):
+
+| | `act`: salvage | `act`: storm | `travel`: two systems | `travel`: the planet carried 30 s |
+| --- | --- | --- | --- | --- |
+| the lane’s end, in the whole run | NOT done | ok | ok | left behind |
+| the lane’s end, alone | NOT done | ok | ok | ok |
+| the branch’s start, alone | NOT done | ok | ok | ok |
+
+- **E at debris never salvaged it, at the branch’s start as at its end**: main’s own, since after lane 4a’s run (whose README has every step ok). Left for the lane that owns it (“Left”).
+- **The planet’s 30 s** failed once in the whole run and passed alone on both sides: at a frame or two a second, a 30 s carry with the load at 9 is a few dozen frames. The giant it was parked at (`E:1,0:0:0`) is one this lane turns back, but only a ship sinking into its air is turned (`entering`’s `sink`), and a parked ship carried with it isn’t.
+
+The dive went into the planet Sumaenur (`E:1,0:256:1`), the hand-off seen 3.92 s in and the route 9.11 s in (Task 14’s 2.61 and 3.66: at a load of 9 the page’s turns come late, and the dive runs on the wall clock), and the flight came up over the spot. L set it down 25 m from where it was pressed, the walker walked on the ground drawn, the finest leaves followed it 300 m off, and T took it back to that planet’s orbit, facing it. The `dive` step ran after the fresh pages’ steps (`link`, `flat`, `terminal`), which leave the route’s page parked on a blank page: it now brings that page back to space first, as `gas` did (`inSpace`, shared by both; below). The walk at `mid`, the ground pose’s shot (`ground/walk-mid.jpg`), with the Falcon’s crew as the figure built in code (Chewie’s model is on the bucket, not in this checkout):
+
+![walking Sumaenur at mid](ground/walk-mid.jpg)
+
+No page or console error in the run. Every step’s shot went to the evidence folders as the check writes them; the committed ones (lane 3’s, and Task 14’s) were put back, and the run’s are in `lab/5b-t16/whole-shots/`.
+
+### The bundle
+
+`npm run build -- --outDir /dev/shm/lane-5b-dist --emptyOutDir` at the branch’s start (`04b317d0a`, its copy in `/dev/shm`) and at the lane’s end, each read from its manifest (a chunk and the chunks it imports statically; gzipped by Node’s zlib), then removed, and `public/github.json` put back:
+
+| chunk | the start: own, gz | its static closure, gz | the end: own, gz | its static closure, gz |
+| --- | --: | --: | --: | --: |
+| the universe scene (`scene.js`) | 439.6 KB, 167.1 KB | 179 chunks, 1,189.0 KB | 449.8 KB, 171.2 KB | 181 chunks, 1,201.6 KB |
+| the flight’s page (`Fly.jsx`) | 476.7 KB, 148.0 KB | 152 chunks, 1,188.5 KB | 496.4 KB, 156.2 KB | 154 chunks, 1,203.2 KB |
+| the crew face (`universe/shared/crew.js`, lazy) | none | | 0.2 KB, 0.2 KB | 39 chunks, 321.1 KB |
+
+- The universe scene’s chunk and its 180 chunks hold no FastNoiseLite (the mark minifying keeps); the flight’s page, the orbit map’s worker (`orbitMap.worker-….js`, 116.0 KB) and the terrain worker do. The face is light, as its test walks it.
+- The crew face’s closure holds none of `footScene.js` (its own string, `foot-ground-plated`, is in none of the 39), so a walk on the flight fetches the figures, not the universe’s landings.
+- The universe’s chunk grew 4.1 KB gzipped (the landing, the dive, the face), its closure 12.6 KB. `WORLD_MB['/universe']` (6, “the planets’ textures, the stations and ships”, 5.7 MB measured) is unchanged: the lane adds no model, texture or sound to the map, and its orbit maps are baked in memory, never downloaded.
+
+### `/fly` weighed, flown and walked on a phone
+
+The endless check’s new `weigh` step (in its marked block; it runs only when `--only` names it): a fresh context at 390 × 844, mobile and touch, the cache off (CDP `Network.setCacheDisabled`), the gate answered “always load” and the RV the ship last flown, so its lead walks in his own model; every response’s `encodedDataLength` added up from the page’s open (CDP `Network.loadingFinished`), the code apart from the files. **fly**: `#/fly/e:-13,-19:0:1` (Xieequu, Task 8’s planet) till its ground is in and nothing has been in flight for 2 s. **walk**: then set down, out, walked 5 m (about 3 s at the universe’s walk), and nothing in flight for 2 s. `node scripts/universe-endless-check.mjs --quality low --url http://127.0.0.1:5192 --only weigh`:
+
+```
+weigh     #/fly/e:-13,-19:0:1 at low on a phone: flown 43.6 MB (code 43.5, files 0.1); walked 45.1 MB (code 44.4, files 0.7)
+          the walk brought 37 files: /models/albuquerque/walt.glb 0.5, /src/components/universe/footFigures.js 0.1, /src/lib/three/rig.js 0.1, /src/lib/three/animator.js 0.1, /src/lib/three/clipLibrary.js 0.1
+ok
+```
+
+The dev server sends the site’s modules one by one and unminified (its bf2017 interface’s virtual module alone is 2.2 MB), so the code there says nothing of what a visitor downloads. The same measure through `scripts/lib/fly-weigh.mjs` against a build of this task served by `vite preview` (`lab/5b-t16/weigh-built.mjs`, the build in `/dev/shm`, removed after):
+
+| | all | the code (the built chunks) | the files |
+| --- | --: | --: | --: |
+| flown | 1.8 MB | 1.5 MB | 0.2 MB |
+| walked | 2.4 MB | 1.6 MB | 0.8 MB |
+
+**Walking adds 0.6 MB**: Walt’s model (464 kB), the three clips borrowed from Rick (112 kB) and the crew face’s code (about 0.1 MB, 18 files in all). **Walk is 2.4 MB, under the 22 of `WORLD_MB['/fly']`**, so it, `module.js`’s `mb` and `module.test.js`’s literal stay as they were. A generated planet’s flight downloads almost nothing of its own: its ground, sky and weather are made in code, and its landmarks are 1.5 MB at most (`worlds.js`’s comment); 22 is Naboo’s, whose 16.8 MB of the game’s models are what the row is for. The Falcon’s Chewie and the X-wing’s Luke come from the bucket, which this checkout hasn’t got, so their walks weren’t weighed: by `worlds.js`’s galaxy row a hero’s light cut is under 1 MB and the game’s clip packs a few MB with it, which would still leave the walk far under 22. The walk at low on a phone, the ground pose’s low shot (`ground/walk-low-phone.jpg`):
+
+![walking Xieequu on a phone at low](ground/walk-low-phone.jpg)
+
+The step’s first run failed to set down at all: opened by a link, the flight starts 300 m up at 160 m/s and, at a frame or two a second, flies on a few metres a frame, so L kept finding the same rough forest. It now holds the ship as a dive’s arrival leaves it (320 m over the ground, level, 110 m/s) and, where L finds nowhere flat, puts it 600 m on along its way and asks again, twelve times at most. Its second run never went quiet: a dedicated worker’s own script is asked for on the page and ends in the worker, so the page’s CDP session never hears it end; the meter now lets go of one when Playwright’s own events see it finish (`settle(url)`, tested in Node with the rest of the meter).
+
+### Frame times: `perf-probe`
+
+`perf-probe` at its 1470 × 956 @ 2 view, `BASE` the lane’s end (5192) or the branch’s start (5193, its copy in `/dev/shm`), run in turn. Draws, thousands of triangles and programs are the `play` phase’s (the universe’s fly and play, the flight’s fly, bank and play); p50 and the worst 1 % in ms over the whole journey. Software GL draws a frame or two a second here, on a machine shared with lane 4b (a load of 3 to 9), so the frame times say only that nothing got much slower; the plan’s “p50 no worse than 2 %” can’t be told from this noise, and wants a real chip.
+
+| journey | side | ready s | p50 ms | worst 1 % ms | draws | ktris | programs | late pipelines |
+| --- | --- | --: | --: | --: | --: | --: | --: | --: |
+| `universe`, `mid` | end | 120.7 | 1,653.1 | 2,676.3 | 87 | 477 | 184 | 0 |
+| | start | 215.8 | 2,188.5 | 3,222.4 | 88 | 481 | 180 | 0 |
+| `universe`, `low` | end | 16.0 | 1,560.5 | 1,995.2 | 82 | 474 | 176 | 0 |
+| | start | 14.4 | 2,033.7 | 2,555.5 | 22 | 422 | 104 | 61 |
+| | end, again | 17.5 | 2,624.3 | 3,026.0 | 49 | 460 | 156 | 74 |
+| | start, again | 15.0 | 2,234.5 | 2,894.6 | 47 | 460 | 167 | 22 |
+| `fly`, Hoth, `mid` | end | 25.2 | 1,929.2 | 2,460.7 | 168 | 490 | 24 | 2 |
+| | start | 40.2 | 1,118.2 | 1,997.1 | 169 | 493 | 24 | 2 |
+
+The universe’s first pair at `mid` reads the end faster, its two pairs at `low` one each way (the means 2,092 and 2,134 ms), and Hoth the start faster: two runs of one tree differ by as much (Task 7’s and PR 5b.2’s pairs of Hoth went the other way, 0.54 to 0.89 times). At `low` the probe’s phases are timed on the wall clock while the map is still being made (programs 104 to 176, late pipelines 22 to 74), so its draws are of a map part made: the first `low` start drew 22, the second 47, the end 82 and 49. Hoth draws the same within a draw and links the same 24 programs: on a named world the landing binds no key and draws nothing (Task 14).
+
+### The new baseline: on a generated planet’s ground
+
+Spec H’s new pose. `FLY=e:-13,-19:0:1 node scripts/perf-probe.mjs fly` (Xieequu, Task 8’s planet, on the lane’s end), and the walking shots above (`ground/walk-mid.jpg`, the endless check’s `ground` step on Sumaenur at `mid`; `ground/walk-low-phone.jpg`, the `weigh` step on Xieequu at `low` on a phone):
+
+| quality | ready s | fps | p50 ms | worst 1 % ms | draws | ktris | programs |
+| --- | --: | --: | --: | --: | --: | --: | --: |
+| `mid` | 20.1 | 0.8 | 1,316.4 | 1,584.4 | 68 | 245 | 16 |
+| `low` | 12.5 | 23 | 0.6 | 504.0 | 8 | 27 | 13 |
+| `low`, again | 12.7 | 29.4 | 0.5 | 410.2 | 7 | 24 | 13 |
+
+At `mid` its draws and triangles are Tasks 7 and 8’s (62 to 70 draws, 217 to 270 thousand triangles). At `low` the flight draws 7 to 9 calls and 24 to 28 thousand triangles a frame, and most of the probe’s frames draw nothing new, so its p50 is a frame that skips (the worst 1 %, 410 to 504 ms, is the frames that draw). The probe labels every `fly` run `/fly/hoth`, its default; `FLY` named this planet. These are the pose’s first numbers: a later change to the flight’s ground compares against them.
+
+### The repo’s own checks
+
+Each against the lane’s end (the dev server on 5192) and the branch’s start (its copy, on 5193), in turn, the shots to `lab/5b-t16/checks/`:
+
+| check | the branch’s start | the lane’s end |
+| --- | --- | --- |
+| `BASE=… node scripts/entry-check.mjs` | 11 of 11 ok, no errors | 11 of 11 ok, no errors (Middle-earth and Birdworld flown into at cruise, Breaking Bad crashed into at the boost) |
+| `PORT=… node scripts/landing-check.mjs` | Breaking Bad and Rick and Morty land, their cards up, their crews out; Middle-earth’s `startFoot()` false | the same, with `WALK_MS=300000` (below); warnings only |
+| `BASE=… node scripts/navmap-check.mjs` | 9 ok, then “it opens at the neighbourhood’s zoom (universe)” fails and the check throws at its drag (`navmap-check.mjs:154`, a point it never found) | the same |
+| `links-check.mjs`, through a copy that takes `PORT` | the link to Aurelia starts beside it with its card, then the check throws: “nothing at `.universe-navmap-btn`” | the same |
+| `node scripts/autopilot-check.mjs --only smoke --skip lint,test,build --quality mid --routes /universe,/fly,/fly/e:-13%2C-19:0:1`, on this task’s build | not run on the start | `/fly`, the generated planet’s flight and the eight flat pages ok; `/` and `/universe` “no canvas” in 90 s, twice (below) |
+
+- **landing-check’s crews.** Run three times at the lane’s end with the check’s default two minutes for the crew to walk out (`WALK_MS`, “software GL in a container wants several minutes”), at a load of 6 to 12: twice Breaking Bad’s and Rick and Morty’s crews were still `out` when it ran out, and once Breaking Bad’s came out and Rick and Morty’s page crashed (`Target crashed`, with 1.1 GB of memory left: the start’s tree and the build were in `/dev/shm`, freed after). Given five minutes, at a load of 8 to 10, both came out, as they did at the start (run at a lower load) and in Task 13. A crew walks out frame by frame, so at a frame every second or two it outlasts the two minutes; nothing of this task’s touches the map’s landings, and the lane’s last change to them is Task 13’s, which this check passed then.
+- **navmap-check and links-check fail alike at the branch’s start**, so they are main’s. Lane 6a recorded one failed of 47 for navmap-check (the jump’s overlay); here it stops at its eleventh step on both sides. links-check looks for the nav map’s button once, 2 s after the ship is up, and `UniverseMap.jsx` draws it only while `on && onMap`.
+- **The smoke’s front door and map** waited the smoke’s 90 s for a canvas and failed, at a load of 9 to 12 (lane 4b’s checks beside it), as Tasks 7 and 8 saw (`/` drew in 99 s and 112 s then). Held longer on the same build (`lab/5b-t16/probe/canvas-probe.mjs`, the smoke’s own page and storage), `/universe` drew its canvas at 138 s and `/` at 135 s, with no page or console error. Every other route passed with no error.
+- `links-check.mjs` hard-codes port 5173, which the other lane may use, so it ran through `lab/5b-t16/links-check-port.mjs`, the same script reading `PORT`.
+
+### The gates
+
+Run on the task’s tree before its commit, on the shared machine with lane 4b at work beside it (a load of 6 to 10).
+
+| command | outcome |
+| --- | --- |
+| `npm run lint` | clean, exit 0 (2 m 31 s) |
+| `npm test` | 1,990 files passed, 1 skipped, 9 timed out at 5 s; 21,759 tests passed, 8 skipped, 9 timed out (891 s). The nine, run again alone (seven together, the two that walk the whole tree one at a time): all pass. They are `flight-island.test.mjs`’s tree check, `imports.test.js`, `art-mix.test.mjs`, `guest-clips.test.mjs`, `gcw.test.js`, Cybertron’s fuzz, Portal panic’s rules, `around.test.js`’s gargantuan and the galaxy’s Blast; none is this task’s but the island’s, whose new file it walks. |
+| `npx vitest run scripts/lib scripts/flight-island.test.mjs` (the folders this task touched) | 113 files, 1,156 tests passed |
+| `npm run build -- --outDir /dev/shm/lane-5b-dist --emptyOutDir` | built in 49 s, exit 0 (the dist removed after, `public/github.json` put back) |
+| `node scripts/health.mjs --check --skip build` | within budget: `glsl-sites` 610 (613), `boundary-breaks` 474 (475), `cycles` 5 (5), `loops` 55 (58), `big-files` 22 (22), `art-mix` 7 (7), `doc-binaries` 1 (1), the rest as before |
+| `node scripts/flight-island.mjs --check` | `ok   198 files on the island, 50 marked rows, 89 references` |
+
+`glsl-sites`, `cycles` and `loops` end the lane where its start left them (610, 5, 55). `boundary-breaks` ends one over, 474 against 473: Task 13’s `crewFigures.test.js` holds `crewFigures.MESHY` to the Rick and Morty cast’s own table, an import across worlds (Task 14 found it). Taking the import out would loosen that test, so it stays, inside the budget, and the hand-off says so. `scene.js` is 6,538 lines at the branch point and 6,505 at the end (`wc -l`): −37 and +4, as the plan counted; this task doesn’t touch it. `footScene.js` is 3,542 and 3,517.
+
+### Where it differs from the plan
+
+- **The measure ran at `mid`, and at `low` for phones**, not at `high`, `mid` and `low`: the coordinator held the lane’s last measure to one tier and the phones’ tier. So the endless baselines are recorded at `mid` only (`endless/mid.json`), and `high` and `low` are left to the next lane that measures them, as new.
+- **The fourteen baseline poses’ before is main’s run at PR 5b.1’s first gate** (`0e6bad63d`, the branch point’s code), not a run taken now; their JSON is `after-5b/baseline-mid.json` (Task 5’s `after-5b/mid.json` is kept), and their pictures are one pair, not fourteen: set aside the ships, the draws are main’s, and the one picture that changed everywhere is the Falcon’s own model, which isn’t the lane’s.
+- **`weigh` is a module on the island, `scripts/lib/fly-weigh.mjs`**, with the step itself in the endless check’s marked block: the meter is tested in Node, and the check, already over 800 lines (812 at this task’s start), takes 30 lines more (842, `inSpace` among them), the meter and the browser’s half (176 lines) apart. Its name joins `NAMES` beside `fly-check`, and the file and its test `ISLAND.files`.
+- **The weighed walk is the RV’s Walt, not the Falcon’s crew**: Chewie’s model is on the bucket, not in this checkout, and a built stand-in downloads nothing. The ship is held as a dive’s arrival leaves it and moved on till L finds flat ground, and the meter lets go of a worker’s script when Playwright sees it end (above).
+- **`/fly` was weighed on a build too**: the step, as the plan has it, measures the dev server, whose 43.5 MB of unminified modules aren’t what a visitor downloads; the built 2.4 MB is what is set against `WORLD_MB['/fly']`.
+- **The `dive` step brings the route’s page back to space first** (`inSpace`, which `gas` now shares): run whole, the check came to `dive` with that page parked on a blank page by `link`, `flat` and `terminal`. Tasks 11 and 14 ran it with `--only`, which skips those.
+- **`links-check.mjs` ran through a copy that takes `PORT`** (`lab/5b-t16/links-check-port.mjs`), on 5192 and 5193, so no server was started on 5173, which the other lane may use.
+- **`WORLD_MB['/universe']` wasn’t measured again**: the lane adds no model, texture or sound to the map (above).
