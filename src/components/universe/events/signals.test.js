@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { THING_KINDS, UNIVERSE, fullSector, thingRow, traitsOf } from '../../expanse/shared/gen';
+import { sectorAt, sectorKey } from '../../../lib/space/address.js';
+import { THING_KINDS, UNIVERSE, fullSector, rowAt, thingRow, traitsOf, universeOf, wormholeExit } from '../../expanse/shared/gen';
 import { EVENTS } from '../director';
 import { noseOf } from '../ship';
-import { FOLLOW, SIGNAL, SIGNALS, STRANDED, TREASURE, besideBeacon, createStranded, createTreasure, signalAhead, signalSpot } from './signals';
+import { SIDES } from '../sides';
+import { FOLLOW, SIGNAL, SIGNALS, STRANDED, TRADER, TREASURE, WORMHOLE, besideBeacon, createStranded, createTreasure, sectorsApart, signalAhead, signalSpot, traderPlan, wormholeFrom, wormholeSpot } from './signals';
+import { zonesAround } from './zones';
 
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const seeded = (seed = 11) => () => {
@@ -158,5 +161,88 @@ describe('a beacon followed', () => {
     expect(p).toEqual([1000, 50, -1940]);
     expect(besideBeacon(row, ship, [{ id: 'a rock', at: [1000, 50, -1900], r: 10 }])).toBeNull();
     expect(besideBeacon(row, ship, [{ id: 'a rock', at: [1000, 50, -1700], r: 10 }])).toEqual([1000, 50, -1940]);
+  });
+});
+
+describe('a wormhole', () => {
+  // (out in E:1,0, nowhere near anything hand-made)
+  const ship = { x: 130000, y: 2000, z: -9000, heading: 0.3, pitch: 0, speed: 0 };
+
+  it('throws from the sector it opens in, the same for the same universe, sector and n, and another for another n or universe', () => {
+    const a = wormholeFrom(UNIVERSE, ship, 1);
+    expect(a.sector).toEqual(sectorAt(ship.x, ship.y, ship.z));
+    expect(a.sector).toEqual([1, 0, 0]);
+    expect(wormholeFrom(UNIVERSE, { ...ship, x: ship.x + 5000, z: ship.z - 3000 }, 1)).toEqual(a); // (elsewhere in that sector)
+    expect(wormholeFrom(UNIVERSE, ship, 2).seed).not.toEqual(a.seed);
+    expect(wormholeFrom(universeOf('marble'), ship, 1).seed).not.toEqual(a.seed);
+    expect(wormholeFrom(UNIVERSE, { ...ship, x: ship.x + 120000 }, 1).seed).not.toEqual(a.seed); // (the next sector over)
+  });
+
+  it('is what lane 4a’s one rule throws by: 30 to 80 sectors on, said in whole sectors straight across', () => {
+    for (let n = 1; n <= 40; n++) {
+      const from = wormholeFrom(UNIVERSE, ship, n);
+      const exit = wormholeExit(from, UNIVERSE);
+      const d = Math.hypot(...exit.sector.map((v, k) => v - from.sector[k]));
+      expect(d, `n ${n}`).toBeGreaterThanOrEqual(29.5);
+      expect(d, `n ${n}`).toBeLessThanOrEqual(80.5);
+      expect(exit.key).toBe(sectorKey(...exit.sector));
+      expect(sectorsApart(from.sector, exit.sector), `n ${n}`).toBe(Math.round(d));
+    }
+  });
+
+  it('counts sectors apart straight across, rounded', () => {
+    expect(sectorsApart([1, 0, 0], [41, -3, 7])).toBe(41);
+    expect(sectorsApart([1, 0, 0], [1, 0, 0])).toBe(0);
+    expect(sectorsApart([2, 0, 0], [-1, 0, 0])).toBe(3);
+    expect(sectorsApart([0, 0, 0], [30, 30, 30])).toBe(52);
+  });
+
+  it('opens 120 to 220 along the 3D nose, off to one side by twice its size, clear of a solid, for level and pitched ships', () => {
+    const rand = seeded(13);
+    for (let i = 0; i < 50; i++) {
+      const s = { x: (rand() - 0.5) * 2e5, y: (rand() - 0.5) * 2e4, z: (rand() - 0.5) * 2e5, heading: rand() * Math.PI * 2, pitch: i % 2 ? (rand() - 0.5) * 2.4 : 0, bank: 0 };
+      const at = [s.x, s.y, s.z];
+      const nose = noseOf(s);
+      const solid = { id: 'in the way', at: at.map((v, k) => v + nose[k] * 170), r: 20 };
+      const p = wormholeSpot(s, rand, i % 3 ? [] : [solid]);
+      expect(p).not.toBeNull();
+      const v = p.map((c, k) => c - at[k]);
+      const along = v[0] * nose[0] + v[1] * nose[1] + v[2] * nose[2];
+      expect(along).toBeGreaterThanOrEqual(WORMHOLE.ahead[0] - 1e-6);
+      expect(along).toBeLessThanOrEqual(WORMHOLE.ahead[1] + 1e-6);
+      expect(Math.hypot(...v.map((c, k) => c - nose[k] * along))).toBeCloseTo(2 * WORMHOLE.r, 6);
+      if (!(i % 3)) expect(len(p, solid.at)).toBeGreaterThan(solid.r + WORMHOLE.clear);
+    }
+    expect(wormholeSpot({ x: 0, y: 0, z: 0, heading: 0, pitch: 0 }, seeded(), [{ id: 'wall', at: [0, 0, -170], r: 2000 }])).toBeNull();
+  });
+});
+
+describe('a trader’s hail', () => {
+  const s = fullSector(UNIVERSE, 1, 0, 0, { lattice: false });
+  const st = s.stations[0];
+  const top = s.stations.reduce((a, b) => (b.at[1] > a.at[1] ? b : a));
+  const zonesAt = (ship) => zonesAround(new Map([[s.id, s]]), [ship.x, ship.y, ship.z], { rowAt });
+  const by = { x: st.at[0] + 2000, y: st.at[1] + 300, z: st.at[2] - 1000, heading: 1.1, pitch: 0, speed: 0 };
+
+  it('brings the side’s merchant 14 off your wing, with a deal at the nearest station: Lando for Star Wars, Saul for Breaking Bad', () => {
+    const zones = zonesAt(by);
+    const lando = traderPlan({ side: SIDES.starwars, zones, ship: by });
+    expect(lando.npc).toBe('lando');
+    expect(lando.station).toEqual({ id: st.id, name: st.name, at: st.at });
+    const off = [lando.at.x - by.x, lando.at.y - by.y, lando.at.z - by.z];
+    expect(Math.hypot(...off)).toBeCloseTo(TRADER.beside, 6);
+    const right = [Math.cos(by.heading), 0, -Math.sin(by.heading)]; // (a level ship’s right: lanes.js’s noseFrame)
+    expect(off[0] * right[0] + off[2] * right[2]).toBeCloseTo(TRADER.beside, 6);
+    expect(traderPlan({ side: SIDES.breakingbad, zones, ship: by }).npc).toBe('saul');
+  });
+
+  it('brings nobody for a side with no merchant, nor 40,000 from any station, nor with no side or ship', () => {
+    expect(traderPlan({ side: SIDES.rickmorty, zones: zonesAt(by), ship: by })).toBeNull();
+    const away = { x: top.at[0], y: top.at[1] + 40000, z: top.at[2], heading: 0, pitch: 0 };
+    const zones = zonesAt(away);
+    expect(zones.some((z) => z.what === 'station' && len(z.at, [away.x, away.y, away.z]) - z.reach <= TRADER.near)).toBe(false);
+    expect(traderPlan({ side: SIDES.starwars, zones, ship: away })).toBeNull();
+    expect(traderPlan({ side: null, zones: zonesAt(by), ship: by })).toBeNull();
+    expect(traderPlan({ side: SIDES.starwars, zones: zonesAt(by), ship: null })).toBeNull();
   });
 });

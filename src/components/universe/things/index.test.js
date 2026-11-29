@@ -95,3 +95,20 @@ describe('a beacon followed', () => {
     expect(b.say).toHaveBeenCalledWith(line);
   });
 });
+
+describe('a wormhole’s mark', () => {
+  it('hands the wormhole it threw you through to `thrown`, once, and none mid-trip', () => {
+    const w = s.extras.wormhole[0];
+    const thrown = vi.fn();
+    const a = play({ thrown, travelling: () => true });
+    const st = ship(w.at);
+    a.p.update(st, 0.1, 0);
+    expect(thrown).not.toHaveBeenCalled();
+    const b = play({ thrown });
+    b.p.update(st, 0.1, 0);
+    expect([st.ship.x, st.ship.y, st.ship.z]).toEqual(wormholeExit(w, UNIVERSE).at);
+    expect(thrown).toHaveBeenCalledTimes(1);
+    expect(thrown).toHaveBeenCalledWith(w);
+    expect(w).toMatchObject({ id: 'E:1,0:w8', name: expect.any(String), at: expect.any(Array), sector: [1, 0, 0] });
+  });
+});

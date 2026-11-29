@@ -26,8 +26,10 @@
 //     a live ship has been anywhere, the core's (core true, life null), so
 //     nothing of out there shows before the ship is known to be out there,
 //   pull(ship), targets, hit(from, to, punch): every player's, gathered,
-//   riftExit(ship) → { park, exit } | null: the first player's answer (out
-//     past the core, a generated system round you; null: the scene's own),
+//   riftExit(ship) → { park, exit } | null: the first player's answer, the
+//     one whose own the rift open is first (a wormhole's: exit null, thrown
+//     far by lane 4a's rule), then the rest in order (out past the core, a
+//     generated system round you; null: the scene's own),
 //   spot(ship) → { x, y, z } | null: somewhere out ahead, clear of what's
 //     there, for a skirmish or a character (the far play's: playFar.js),
 //   fights() → what's burning that isn't yours (the far play's: state.fights),
@@ -36,15 +38,18 @@
 //     forced beside it (besideBeacon), not out ahead along the nose: the
 //     pilot's own act at the beacon, so over the arrival's minute, a big one
 //     and a full budget; false for any other lead, with no ship, or no room,
-//   cameFrom(), setCameFrom(o), outOfJump(j, park), afterJump(j, park): what
-//     later tasks fill in (null, nothing, park, and { type: 'jumped', id }
-//     till then),
+//   cameFrom() → { id, name, at, key } | null: where you last came in from
+//     far away (a wormhole event's, or one of lane 4a's wormholes), kept till
+//     the next: a clear leaves it; setCameFrom({ id, name, at, sector }) sets
+//     it (sector [sx, sy, sz], or its key; key: sectorKey(...sector)),
+//   outOfJump(j, park), afterJump(j, park): what later tasks fill in (park,
+//     and { type: 'jumped', id } till then),
 //   setStep(step, floor): the events cap by the pace's quality step,
 //   clear(): every player cleared and a held event dropped (wherever the
 //     scene ends what's going on: a jump, the rift, a portal, the ship
 //     change, the Maw, a crash, a held pose), dispose(),
 //   debug: { kinds(), running(), here(), life(), zones(), director, soon(id, o),
-//     clear(), spotFor(kind) → { x, y, z, heading, side, out } | null },
+//     clear(), spotFor(kind) → { x, y, z, heading, side, out } | null, cameFrom() },
 // }
 // Running = { id, kind, name, at, big, from } (from: the ship where it started)
 // ctx (what a player's start, update and riftExit are handed) = { side, here,
@@ -68,7 +73,8 @@
 //
 // A player's `count`, where it has one, is how many it has running: while
 // every player's is 0, nothing's asked for its running() (a frame makes no
-// list); a player without one is asked every frame.
+// list); a player without one is asked every frame. A player's `ownsRift`,
+// where it has one, says the rift open is its own.
 //
 // deps: values `play` (the existing events' player), `players` (the rest),
 // `hunters` (null with reduced motion: no director), `expanse`, `places`,
@@ -81,6 +87,7 @@
 // star lighting you, found among the Expanse's stars(): lighting's and the
 // generated ones), `travelling(ship)`, `solids()` (the frame's).
 
+import { sectorKey } from '../../../lib/space/address.js';
 import { bodiesAt, nearestOfKind, rowAt } from '../../expanse/shared/gen';
 import { universeBudget } from '../budget';
 import { EVENTS, createDirector, withWhere, zoneOf } from '../director';
@@ -128,6 +135,7 @@ export function createSceneEvents(deps) {
   let held = null; // { id, o, from }: the law's bounty, waiting its turn
   let soon = null; // { id, o }: a check's force, on the next step
   let last = null; // (the live ship the last step had)
+  let came = null; // { id, name, at, key }: where you last came in from far away
 
   // what's round the ship, and whose space it is
   const refresh = (at) => {
@@ -388,7 +396,7 @@ export function createSceneEvents(deps) {
       if (!ship) return null;
       fresh(ship);
       const ctx = ctxFor();
-      for (const pl of all) {
+      for (const pl of [...all.filter((p) => p.ownsRift), ...all.filter((p) => !p.ownsRift)]) {
         const v = pl.riftExit?.(ship, ctx);
         if (v) return v;
       }
@@ -410,8 +418,10 @@ export function createSceneEvents(deps) {
       const at = besideBeacon(row, ship, solids());
       return Boolean(at) && happen(kind, ship, { force: true, at });
     },
-    cameFrom: () => null,
-    setCameFrom: nothing,
+    cameFrom: () => came,
+    setCameFrom({ id, name = null, at, sector }) {
+      came = { id, name, at: [...at], key: Array.isArray(sector) ? sectorKey(...sector) : (sector ?? null) };
+    },
     outOfJump: (j, park) => park,
     afterJump: (j) => ({ type: 'jumped', id: j.id }),
     setStep(step, floor) {
@@ -444,6 +454,7 @@ export function createSceneEvents(deps) {
     },
     clear: () => api.clear(),
     spotFor,
+    cameFrom: () => came,
   };
   return api;
 }

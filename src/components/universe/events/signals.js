@@ -1,7 +1,10 @@
 // Signals out in the generated universe, as rules: a distress beacon (a
 // ship stranded, its engines gone, and pirates circling: reach it and hold
-// them off) and a treasure signal (a cache at the end of it, sometimes
-// guarded). Pure (no React, DOM or three.js); playSignals.js plays them.
+// them off), a treasure signal (a cache at the end of it, sometimes
+// guarded), a wormhole opening for a minute (fly in and it throws you far,
+// one way, by lane 4a's one rule) and a trader hailing you (the side's
+// merchant alongside, with a deal at the station near). Pure (no React, DOM
+// or three.js); playSignals.js plays them.
 //
 // SIGNALS: the kinds of event the signals are (director.js's rows)
 // SIGNAL = { near, cone, reach, clear, life }: a signal comes in 600 to
@@ -32,14 +35,37 @@
 // besideBeacon(row, ship, solids = []) → [x, y, z] | null: twice the
 //   beacon's size from it toward the ship, clear of every solid but the
 //   beacon itself; null when that isn't clear
+// WORMHOLE = { life, r, ahead, side, clear }: it holds open `life` seconds,
+//   `r` across its throat (the rift's own mesh, three times the size), and
+//   opens `ahead` along the nose and `side` off it (twice its size: flying
+//   on, you pass it by; steer and you dive in), `clear` past anything solid
+// wormholeSpot(ship, rand, solids = []) → [x, y, z] | null: where, from
+//   eight tries; null with no room
+// wormholeFrom(universe, ship, n) → { seed, sector: [sx, sy, sz] }: what
+//   lane 4a's wormholeExit takes for the visit's nth event of a sector (no
+//   exit rule of this lane's: the throw is 4a's)
+// sectorsApart(a, b) → how many sectors apart two are, straight across,
+//   rounded (as wormholeExit measures its 30 to 80)
+// TRADER = { near, beside }: a station within `near` (past its reach) is
+//   near enough to deal at; the merchant comes `beside` you, off your wing
+//   (inside NPC.offer, 15: its offer comes once it's parked)
+// traderPlan({ side, zones, ship }) → { npc, station: { id, name, at }, at:
+//   { x, y, z } } | null: the side's merchant (its visitor with the
+//   'merchant' brain), the nearest station zone and where the merchant
+//   comes in; null with no side, ship, merchant or station near
 
+import { sectorAt, sectorKey } from '../../../lib/space/address.js';
+import { hash64 } from '../../expanse/shared/gen';
 import { noseFrame } from '../lanes';
+import { visitorsOf } from '../npcs/index';
 
-export const SIGNALS = Object.freeze(['stranded', 'treasure']);
+export const SIGNALS = Object.freeze(['stranded', 'treasure', 'wormhole', 'trader']);
 export const SIGNAL = Object.freeze({ near: Object.freeze([600, 1500]), cone: 0.7, reach: 40, clear: 120, life: 300 });
 export const STRANDED = Object.freeze({ waves: 2, gap: 20, pack: 2, bite: 0.012, near: 30 });
 export const TREASURE = Object.freeze({ reach: 25, pay: 5, guarded: 0.3, life: 300 });
 export const FOLLOW = Object.freeze({ distress: 'stranded', treasure: 'treasure' });
+export const WORMHOLE = Object.freeze({ life: 60, r: 12, ahead: Object.freeze([120, 220]), side: 24, clear: 18 });
+export const TRADER = Object.freeze({ near: 30000, beside: 14 });
 const TRIES = 8;
 
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -145,4 +171,47 @@ export function besideBeacon(row, ship, solids = []) {
   const k = 2 * (row.size ?? 0);
   const p = row.at.map((c, i) => c + dir[i] * k);
   return clearOf(p, solids, row.id ?? null) ? p : null;
+}
+
+export function wormholeSpot(ship, rand, solids = []) {
+  const { f, r } = noseFrame(ship);
+  const at = [ship.x, ship.y ?? 0, ship.z];
+  const first = rand() < 0.5 ? -1 : 1;
+  for (let i = 0; i < TRIES; i++) {
+    const d = WORMHOLE.ahead[0] + rand() * (WORMHOLE.ahead[1] - WORMHOLE.ahead[0]);
+    const s = (i % 2 ? -first : first) * WORMHOLE.side;
+    const p = at.map((v, k) => v + f[k] * d + r[k] * s);
+    if (solids.every((o) => far(p, o.at) > o.r + WORMHOLE.clear)) return p;
+  }
+  return null;
+}
+
+export function wormholeFrom(universe, ship, n) {
+  const sector = sectorAt(ship.x, ship.y ?? 0, ship.z);
+  return { seed: hash64(universe, 'wormhole', sectorKey(...sector), n), sector };
+}
+
+export const sectorsApart = (a, b) => Math.round(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]));
+
+// (each side's merchant, found once)
+const merchants = new Map();
+const merchantOf = (sideId) => {
+  if (!merchants.has(sideId)) merchants.set(sideId, visitorsOf(sideId).find((c) => c.brain === 'merchant')?.id ?? null);
+  return merchants.get(sideId);
+};
+
+export function traderPlan({ side = null, zones = [], ship = null } = {}) {
+  const npc = side && merchantOf(side.id);
+  if (!npc || !ship) return null;
+  const p = [ship.x, ship.y ?? 0, ship.z];
+  let station = null;
+  let best = TRADER.near;
+  for (const z of zones ?? []) {
+    if (z?.what !== 'station') continue;
+    const past = far(z.at, p) - z.reach;
+    if (past <= best) [station, best] = [z, past];
+  }
+  if (!station) return null;
+  const { r } = noseFrame(ship);
+  return { npc, station: { id: station.id, name: station.name, at: station.at }, at: { x: p[0] + r[0] * TRADER.beside, y: p[1] + r[1] * TRADER.beside, z: p[2] + r[2] * TRADER.beside } };
 }

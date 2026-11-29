@@ -5,12 +5,13 @@
 // sectors the Expanse has loaded and the ship, and says what happened. It
 // never stores anything: what's been paid is for the visit.
 //
-// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow }) → { update(state, dt, t), press(state) → boolean,
+// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown }) → { update(state, dt, t), press(state) → boolean,
 //   near() → { id, kind, verb } | null, ledger }
 //   sectors() → an iterable of loaded sectors; pay(what, n) the scene's earning (EARN keys);
 //   say(text) a note on screen; travelling() → true mid-trip (a wormhole throws only by hand)
 //   follow(row, lead) → boolean: a beacon's first press a visit hands its row and its lead to the
 //   events (lane 4b's: what it leads to, beside it); true, and the event's own note stands for this one's
+//   thrown(row): a wormhole's row as it throws you (lane 4b's: where you came in from, for the map)
 //   update reads and writes the scene's state: shield, hitAt (the regen waits after a drain as
 //   after a hit, but a drain is no hit: no laser, no shake), static (the HUD's scramble), ship
 //   (a wormhole's throw), clock
@@ -24,7 +25,7 @@ const LOOK = 0.25; // seconds between looks for what's near enough to act on
 const LATTICE_ACTS = new Set(THING_KINDS.map((k, i) => (actionOf(k.kind) ? i : -1)).filter((i) => i >= 0));
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-export function createThingPlay({ sectors, pay, say = () => {}, travelling = () => false, universe, reduced = false, stow = null, follow = null } = {}) {
+export function createThingPlay({ sectors, pay, say = () => {}, travelling = () => false, universe, reduced = false, stow = null, follow = null, thrown = null } = {}) {
   const ledger = createLedger();
   let looked = 0;
   let near = null; // { id, kind, row, reach }
@@ -97,6 +98,7 @@ export function createThingPlay({ sectors, pay, say = () => {}, travelling = () 
           if (wormholeThrows(r, ship, { travelling: travelling() })) {
             const exit = wormholeExit(r, universe);
             state.ship = { ...s, x: exit.at[0], y: exit.at[1], z: exit.at[2], heading: exit.heading, speed: 0 };
+            thrown?.(r);
             say(THINGS.thrown(exit.key));
             return;
           }

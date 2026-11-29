@@ -96,6 +96,7 @@ export const EVENT = {
   wormhole: 'A wormhole has opened: fly into it before it closes',
   thrown: (n) => `Thrown ${n} sectors from where you were`,
   trader: (who, where) => `${who} has a deal at ${where}: J to go`,
+  noTrader: 'No trader out here: nobody to deal with, or no station near',
   waylaid: 'Pulled out of the jump: pirates',
   smuggler: 'The law’s after a runner: help either side',
   battle: (a, b) => `${a} and ${b} are fighting: pick a side`,

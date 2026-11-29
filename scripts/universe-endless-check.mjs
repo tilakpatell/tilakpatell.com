@@ -32,7 +32,10 @@
 // but for the Planet Remover, and the tidal pull with no black hole loaded),
 // till it's going, shoots it into `--shots` (lab/universe/endless-events) and
 // clears it; its kinds are `--events a,b` (`--only` splits on commas into
-// steps), else every kind the scene plays. `life` (lane 4b's) teleports to
+// steps), else every kind the scene plays. The rift and the wormhole are
+// flown into (a rift out to a system round it; a wormhole 30 to 80 sectors
+// on, where you came in marked), and the trader's station is jumped to (as J
+// does), from 4,000 off it, till you're docked at it. `life` (lane 4b's) teleports to
 // five places (a generated system held by a known side, deep space between
 // systems, 50,000 over the core, a sector ten million out, home), level on
 // the boost, and waits till something new moves within 3,000 of the ship (a
@@ -62,6 +65,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { findChromium } from './lib/chromium.mjs';
 import { fightsStep } from './lib/endless-fights.mjs';
+import { flownLeg } from './lib/endless-flown.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const arg = (name, fallback) => {
@@ -483,24 +487,7 @@ const eventsStep = async () => {
     // (the sun the eclipse crosses)
     const sun = kind === 'eclipse' ? await page.evaluate(() => window.__universeDebug.eclipse()?.star?.id ?? null) : null;
     console.log(`event     ${kind.padEnd(10)} ok   ${where}${registered ? `, registered${r ? ` at ${r.at.map(Math.round)}` : ''}` : ', by its sign'}${sun ? `, across ${sun}` : ''}`);
-    if (kind === 'rift') {
-      // into it once it's open (the ship held at its mouth): out at a system round it, somewhere not yet been
-      const was = await page.evaluate(() => [...window.__universeDebug.state.saw]);
-      const thrown = await capped((was) => {
-        const d = window.__universeDebug;
-        if ([...d.state.saw].some((id) => !was.includes(id))) return true;
-        const at = d.pieces.riftAt;
-        if (at) d.teleport(at.x, at.y, at.z, d.state.ship.heading, 0);
-        return false;
-      }, was);
-      const to = await page.evaluate((was) => {
-        const d = window.__universeDebug;
-        const s = d.state.ship;
-        return { exit: [...d.state.saw].find((id) => !was.includes(id)) ?? null, at: [s.x, s.y, s.z].map(Math.round) };
-      }, was);
-      if (!thrown || !to.exit?.startsWith('E:')) fail(`events: the rift threw the ship to ${to.exit} (want a generated system)`);
-      else console.log(`event     rift       thrown to ${to.exit}, parked at ${to.at}`);
-    }
+    await flownLeg(kind, { page, fail, until, capped, shots: SHOTS }); // (into the rift or the wormhole, or to the trader's deal: lib/endless-flown.mjs)
     // (cleared, and what it brought gone with it: the next one starts clean)
     await page.evaluate(() => {
       const d = window.__universeDebug;

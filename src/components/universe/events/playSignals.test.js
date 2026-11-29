@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { UNIVERSE, wormholeExit } from '../../expanse/shared/gen';
+import { EVENTS } from '../director';
+import { NPCS } from '../npcs/index';
 import { SIDES } from '../sides';
 import { EVENT } from '../words';
 import { createSignalsPlay } from './playSignals';
-import { SIGNAL, STRANDED, TREASURE, signalSpot } from './signals';
+import { SIGNAL, STRANDED, TRADER, TREASURE, WORMHOLE, signalSpot, wormholeFrom } from './signals';
 
 // The signals played, with fakes for the scene's hunters and traffic: a
 // distress beacon answered and defended, a treasure signal followed to its
@@ -71,7 +74,7 @@ function rig({ rand = seeded(), solids = [] } = {}) {
 describe('the signals, at rest', () => {
   it('plays a distress call and a treasure signal, and shows nothing before one starts', () => {
     const r = rig();
-    expect(r.p.kinds).toEqual(['stranded', 'treasure']);
+    expect(r.p.kinds).toEqual(['stranded', 'treasure', 'wormhole', 'trader']);
     expect(shown(r.group)).toEqual([]);
     expect(r.p.running()).toEqual([]);
     expect(r.p.count).toBe(0);
@@ -233,5 +236,157 @@ describe('letting the signals go', () => {
     expect(shown(r.group)).toEqual([]);
     expect(r.frame()).toBe(false);
     expect(() => r.p.dispose()).not.toThrow();
+  });
+});
+
+// the set pieces' one rift, as a fake: open where it's told (or 150 ahead), one at a time
+function riftFake() {
+  const f = { open: null, age: 0 };
+  f.rift = vi.fn((ship, o = {}) => {
+    if (f.open) return false;
+    f.open = new THREE.Vector3(...(o.at ?? [ship.x, ship.y, ship.z - 150]));
+    f.age = 0;
+    return true;
+  });
+  Object.defineProperty(f, 'riftAt', { get: () => f.open });
+  f.closeRift = vi.fn(() => (f.open = null));
+  return f;
+}
+// a ship out in E:1,0, and the signals' player with what a wormhole and a trader need
+function hails(o = {}) {
+  const r = rig(o);
+  r.pieces = riftFake();
+  r.npcs = { live: [], add: vi.fn((npc, at) => (r.npcs.live.push({ n: 7, npc, pos: { ...at } }), 7)), remove: vi.fn() };
+  r.deps = { ...r.deps, pieces: r.pieces, universe: UNIVERSE, npcs: r.npcs, pick: vi.fn(() => true), setCameFrom: vi.fn() };
+  r.p = createSignalsPlay(r.deps);
+  Object.assign(r.ship, { x: 130000, y: 2000, z: -9000, heading: 0.3 });
+  return r;
+}
+const station = { id: 'E:1,0:3:s', what: 'station', src: 'station', name: 'Ostrava Station', at: [130000, 2000, -12000], reach: 90, gap: 2900, system: 'E:1,0:3' };
+
+describe('a wormhole', () => {
+  it('opens the rift’s own mesh, larger and for a minute, out ahead, and says so', () => {
+    const r = hails();
+    expect(r.p.start('wormhole', r.ship, r.ctx())).toBe(true);
+    expect(r.pieces.rift).toHaveBeenCalledTimes(1);
+    const [ship, o] = r.pieces.rift.mock.calls[0];
+    expect(ship).toBe(r.ship);
+    expect(o).toMatchObject({ life: WORMHOLE.life, r: WORMHOLE.r });
+    expect(o.at).toEqual(r.pieces.riftAt.toArray());
+    const [run] = r.p.running();
+    expect(run).toMatchObject({ id: 'wormhole:1', kind: 'wormhole', name: EVENT.name.wormhole, big: false, from: [130000, 2000, -9000] });
+    expect(run.at).toEqual(o.at);
+    expect(r.p.busy).toBe(false);
+    expect(r.deps.note).toHaveBeenCalledWith(EVENT.wormhole);
+    expect(r.deps.emit).toHaveBeenCalledWith({ type: 'event', id: 'wormhole' });
+    expect(r.p.start('wormhole', r.ship, r.ctx())).toBe(false); // (one at a time)
+  });
+
+  it('throws you by lane 4a’s rule when you fly in, marks where you came in, and says how far', () => {
+    const r = hails();
+    r.p.start('wormhole', r.ship, r.ctx());
+    const at = r.p.running()[0].at;
+    expect(r.p.ownsRift).toBe(true);
+    const exit = wormholeExit(wormholeFrom(UNIVERSE, r.ship, 1), UNIVERSE);
+    r.to(at);
+    const out = r.p.riftExit(r.ship, r.ctx());
+    expect(out).toEqual({ park: { x: exit.at[0], y: exit.at[1], z: exit.at[2], heading: exit.heading }, exit: null });
+    expect(r.deps.setCameFrom).toHaveBeenCalledTimes(1);
+    expect(r.deps.setCameFrom).toHaveBeenCalledWith({ id: 'wormhole:1', name: EVENT.name.wormhole, at, sector: [1, 0, 0] });
+    const said = r.deps.note.mock.calls.at(-1)[0];
+    const n = Number(said.match(/\d+/)[0]);
+    expect(said).toBe(EVENT.thrown(n));
+    expect(n).toBeGreaterThanOrEqual(30);
+    expect(n).toBeLessThanOrEqual(80);
+    expect(said).not.toMatch(/E:/);
+    expect(r.deps.emit).toHaveBeenLastCalledWith({ type: 'event', id: 'thrown' });
+    expect(r.p.running()).toEqual([]);
+    expect(r.p.riftExit(r.ship, r.ctx())).toBeNull(); // (thrown once)
+  });
+
+  it('answers nothing for a rift that isn’t its own, and lets go when it closes unflown', () => {
+    const r = hails();
+    expect(r.p.riftExit(r.ship, r.ctx())).toBeNull();
+    r.pieces.rift(r.ship); // (an ordinary rift, open)
+    expect(r.p.ownsRift).toBe(false);
+    expect(r.p.riftExit(r.ship, r.ctx())).toBeNull();
+    expect(r.p.start('wormhole', r.ship, r.ctx())).toBe(false); // (the one mesh is the rift’s now)
+    expect(r.p.running()).toEqual([]);
+    r.pieces.open = null;
+    r.p.start('wormhole', r.ship, r.ctx());
+    r.pieces.open = null; // (its minute up)
+    r.frame();
+    expect(r.p.running()).toEqual([]);
+    expect(r.p.ownsRift).toBe(false);
+  });
+
+  it('closes its rift when it’s let go, and opens nowhere with no room ahead', () => {
+    const r = hails();
+    r.p.start('wormhole', r.ship, r.ctx());
+    r.p.clear();
+    expect(r.pieces.closeRift).toHaveBeenCalledTimes(1);
+    expect(r.p.running()).toEqual([]);
+    const wall = [{ id: 'wall', at: [r.ship.x, r.ship.y, r.ship.z], r: 5000 }];
+    const b = hails({ solids: wall });
+    Object.assign(b.ship, { x: 130000, y: 2000, z: -9000 });
+    expect(b.p.start('wormhole', b.ship, b.ctx({ force: true }))).toBe(false);
+    expect(b.pieces.rift).not.toHaveBeenCalled();
+    expect(b.p.running()).toEqual([]);
+  });
+});
+
+describe('a trader', () => {
+  it('brings the side’s merchant alongside, picks the station the deal is at, and says so', () => {
+    const r = hails();
+    expect(r.p.start('trader', r.ship, r.ctx({ zones: [station] }))).toBe(true);
+    expect(r.npcs.add).toHaveBeenCalledTimes(1);
+    const [npc, at] = r.npcs.add.mock.calls[0];
+    expect(npc).toBe(NPCS.lando);
+    expect(Math.hypot(at.x - r.ship.x, at.y - r.ship.y, at.z - r.ship.z)).toBeCloseTo(TRADER.beside, 6);
+    expect(r.deps.pick).toHaveBeenCalledWith(station.id);
+    expect(r.deps.note).toHaveBeenCalledWith(EVENT.trader(NPCS.lando.name, station.name));
+    expect(r.deps.emit).toHaveBeenCalledWith({ type: 'event', id: 'trader' });
+    const [run] = r.p.running();
+    expect(run).toMatchObject({ kind: 'trader', name: EVENT.name.trader, big: false, at: station.at });
+    expect(r.p.busy).toBe(false);
+    expect(r.p.start('trader', r.ship, r.ctx({ zones: [station] }))).toBe(false); // (one at a time)
+  });
+
+  it('is over once the merchant’s gone, or after the most it lasts', () => {
+    const r = hails();
+    r.p.start('trader', r.ship, r.ctx({ zones: [station] }));
+    r.fly(5);
+    expect(r.p.count).toBe(1);
+    r.npcs.live.length = 0; // (it's left: you flew off to the station)
+    r.frame();
+    expect(r.p.running()).toEqual([]);
+    const b = hails();
+    b.p.start('trader', b.ship, b.ctx({ zones: [station] }));
+    b.fly(EVENTS.trader.lasts[1] + 1, 1);
+    expect(b.p.running()).toEqual([]);
+  });
+
+  it('forced with no station near, or for a side with no merchant, says so and leaves nothing', () => {
+    const r = hails();
+    expect(r.p.start('trader', r.ship, r.ctx({ zones: [], force: true }))).toBe(false);
+    expect(r.deps.note).toHaveBeenLastCalledWith(EVENT.noTrader);
+    expect(r.p.start('trader', r.ship, r.ctx({ zones: [station], side: SIDES.rickmorty, force: true }))).toBe(false);
+    expect(r.npcs.add).not.toHaveBeenCalled();
+    expect(r.deps.pick).not.toHaveBeenCalled();
+    expect(r.p.running()).toEqual([]);
+    const still = createSignalsPlay({ ...r.deps, npcs: null }); // (reduced motion: no characters)
+    expect(still.start('trader', r.ship, r.ctx({ zones: [station], force: true }))).toBe(false);
+  });
+
+  it('doesn’t come when the station can’t be picked (a trip on, or a place of your own picked), nor twice with its merchant about', () => {
+    const r = hails();
+    r.deps.pick.mockReturnValue(false);
+    expect(r.p.start('trader', r.ship, r.ctx({ zones: [station] }))).toBe(false);
+    expect(r.npcs.add).not.toHaveBeenCalled();
+    expect(r.p.running()).toEqual([]);
+    r.deps.pick.mockReturnValue(true);
+    r.npcs.live.push({ n: 3, npc: NPCS.lando, pos: { x: 0, y: 0, z: 0 } }); // (Lando's already come by)
+    expect(r.p.start('trader', r.ship, r.ctx({ zones: [station] }))).toBe(false);
+    expect(r.deps.pick).toHaveBeenCalledTimes(1);
   });
 });

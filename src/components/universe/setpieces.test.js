@@ -60,3 +60,73 @@ describe('the rift', () => {
     expect(SOLIDS.every((o) => Math.hypot(ship.x - o.at[0], ship.y - o.at[1], ship.z - o.at[2]) > o.r + 1000)).toBe(true);
   });
 });
+
+describe('the rift’s life and size', () => {
+  const canvas = () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }) });
+  afterEach(() => vi.unstubAllGlobals());
+  const camera = new THREE.PerspectiveCamera();
+  // the set pieces in a group, the rift's mesh (the one at riftAt) and a clock to run them by
+  const made = (solids = []) => {
+    vi.stubGlobal('document', { createElement: canvas });
+    const group = new THREE.Group();
+    const p = createSetPieces(group, { fleet: { loaded: () => false, want() {}, make: () => null }, solids: () => solids });
+    const t = { now: 0 };
+    p.run = (s) => {
+      for (let k = 0; k < Math.round(s / 0.25); k++) p.update(0.25, (t.now += 0.25), camera);
+    };
+    p.mesh = () => group.children.find((c) => c.position === p.riftAt);
+    return p;
+  };
+  const ship = { x: 1e6, y: 0, z: 0, heading: 0 };
+  const off = (at, d) => ({ x: at.x + d, y: at.y, z: at.z, heading: 0 });
+
+  it('keeps today’s life and size unless asked', () => {
+    const p = made();
+    expect(p.rift(ship)).toBe(true);
+    p.run(10);
+    const at = p.riftAt.clone();
+    expect(p.mesh().scale.x).toBeCloseTo(RIFT_R * 2, 6);
+    expect(p.riftInside(off(at, RIFT_R * 0.8 - 0.1))).toBe(true);
+    expect(p.riftInside(off(at, RIFT_R * 0.8 + 0.1))).toBe(false);
+    p.run(9.5);
+    expect(p.riftAt).not.toBeNull();
+    p.run(1);
+    expect(p.riftAt).toBeNull();
+  });
+
+  it('holds open a minute, larger, where it’s told, and closes when it’s asked to', () => {
+    const p = made();
+    expect(p.rift(ship, { life: 60, r: 12, at: [1e6, 0, -170] })).toBe(true);
+    expect(p.riftAt.toArray()).toEqual([1e6, 0, -170]);
+    p.run(30);
+    const at = p.riftAt.clone();
+    expect(p.mesh().scale.x).toBeCloseTo(24, 6);
+    expect(p.riftInside(off(at, 9.5))).toBe(true);
+    expect(p.riftInside(off(at, 9.7))).toBe(false);
+    expect(p.rift(ship)).toBe(false); // (one at a time)
+    p.run(29.25);
+    expect(p.riftAt).not.toBeNull();
+    p.run(1);
+    expect(p.riftAt).toBeNull();
+    // (a rift after it is today's again)
+    expect(p.rift(ship)).toBe(true);
+    p.run(5);
+    expect(p.mesh().scale.x).toBeCloseTo(RIFT_R * 2, 6);
+    const q = made();
+    q.rift(ship, { life: 60, r: 12, at: [1e6, 0, -170] });
+    q.run(5);
+    q.closeRift();
+    q.run(1);
+    expect(q.riftAt).toBeNull();
+  });
+
+  it('opens a larger one clear of what’s solid by its own size, where it isn’t told', () => {
+    // (a moon the rift's own size would clear, 15.6 off its nearest spots, but not one of 12 with room to spare)
+    const moon = { id: 'E:9,0:1:p1', at: [1e6, 0, -45], r: 3 };
+    for (let k = 0; k < 10; k++) {
+      const p = made([moon]);
+      expect(p.rift(ship, { r: 12 })).toBe(true);
+      expect(p.riftAt.distanceTo(new THREE.Vector3(...moon.at))).toBeGreaterThan(moon.r + 12 + 6);
+    }
+  });
+});
