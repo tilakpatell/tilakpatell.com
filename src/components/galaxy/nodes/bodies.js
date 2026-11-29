@@ -19,7 +19,7 @@
 //   close: detailScans) } }; the families and their slots and
 //   params are FAMILIES below
 // buildBody(look, { r = 40, small = false, tier, load, orbit }) → { group, radius, reach,
-//   update(t, camera), setSuns([{ dir, color }]), setDetail(k), set(name, value), orbitIn(), dispose() }
+//   update(t, camera, step), setSuns([{ dir, color }]), setDetail(k), set(name, value), orbitIn(), dispose() }
 //   look: an id (or a LOOKS entry); radius: the solid sphere, = r; reach:
 //   how far it shows (atmosphere, shield); setDetail: how many octaves of
 //   noise the ground is worked to, 0…1 from 4 up to all it was built with (9,
@@ -580,7 +580,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
     radius: r,
     reach,
     // (the camera needn't be passed: the shaders know where it is)
-    update(t, camera) {
+    update(t, camera, step) {
       const dt = lastT === null ? 0 : Math.max(0, Math.min(0.1, t - lastT));
       lastT = t;
       shared.uTime.value = t;
@@ -596,7 +596,10 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
           shared.uAtmoP.value.z = atmoBase.density + (atmoSkin.density - atmoBase.density) * k;
         }
       }
-      if (orbitOn && orbitMix < 1) uniforms.uSkinMix.value = orbitMix = Math.min(1, orbitMix + dt / ORBIT_SKIN.fade);
+      // (an orbit map fades in on the frame's step where the caller hands one: the universe's
+      // orbit clock stands still with reduced motion and at a held pose, and on it alone a map
+      // would never come in; held to 0.1 s as the clock's step is)
+      if (orbitOn && orbitMix < 1) uniforms.uSkinMix.value = orbitMix = Math.min(1, orbitMix + (step == null ? dt : Math.max(0, Math.min(0.1, step))) / ORBIT_SKIN.fade);
     },
     orbitIn: () => orbitMix,
     setSuns(suns = []) {

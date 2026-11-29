@@ -106,6 +106,23 @@ describe('nodes/bodies, the twin of ../bodies', () => {
     }
   });
 
+  it('fades an orbit map in on the frame’s step as bodies.js does, the clock standing still', async () => {
+    const map = { width: 8, height: 4, rgba: new Uint8ClampedArray(8 * 4 * 4).fill(200), biome: new Uint8Array(32), relief: null };
+    const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 9000);
+    camera.position.set(0, 0, 30 * 6);
+    const a = glsl.buildBody('endor', { r: 30, tier: 'mid', orbit: { map: Promise.resolve(map) } });
+    const n = nodes.buildBody('endor', { r: 30, tier: 'mid', orbit: { map: Promise.resolve(map) } });
+    await new Promise((r) => setTimeout(r, 0));
+    for (const step of [undefined, 0.1, 0.1, 5]) {
+      for (const b of [a, n]) b.update(0, camera, step);
+      expect(n.orbitIn()).toBe(a.orbitIn());
+    }
+    expect(Math.abs(n.orbitIn() - 0.5)).toBeLessThanOrEqual(0.01);
+    sameUniforms(n.surface.material.uniforms, a.surface.material.uniforms, 'half in');
+    a.dispose();
+    n.dispose();
+  });
+
   it('lets an orbit map’s lava glow in its colour node, and nothing else', () => {
     // (the surface's fragment program as WebGL 2 builds it from the node graph, in Node: no device)
     const fragmentOf = (mesh) => {

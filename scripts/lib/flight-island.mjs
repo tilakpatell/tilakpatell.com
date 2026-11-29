@@ -76,6 +76,7 @@ export const ISLAND = {
     'src/components/guide/routes.js',
     'src/components/tour/brief.js',
     'src/components/tour/briefs.js',
+    'src/components/universe/landing/sceneLanding.js',
     'src/components/universe/universes.js',
     'src/components/universe/universes.test.js',
     'src/components/worlds/looks.js',

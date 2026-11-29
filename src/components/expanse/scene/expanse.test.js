@@ -1,9 +1,16 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SECTOR, sectorKey } from '../../../lib/space/address.js';
 import { RIM } from '../../universe/layout';
 import { createFarStars } from '../../universe/farStars';
 import { createExpanse } from './expanse';
+import { createNear } from './near';
+
+// (the near systems as they are, their calls read: what createExpanse hands them)
+vi.mock('./near', async (own) => {
+  const near = await own();
+  return { ...near, createNear: vi.fn(near.createNear) };
+});
 
 // (universe/budget.js's high row, as the scene hands it in)
 const HIGH = { systemsBuilt: 2, discs: 2500, slotSize: 400, nearSlots: 64, beyondRings: 2, thingsNear: 64, thingKinds: {}, workers: 3, expanseMs: 2, traffic: 6, events: 3, nebula: { res: 0.5, steps: 48 }, gargantuan: 'high', planetMap: [512, 256] };
@@ -186,6 +193,31 @@ describe('the endless space round the camera', () => {
     expect(shown()).toEqual([]);
     expect(ex.root.children).toHaveLength(0);
     expect(map.children.includes(ex.root)).toBe(false);
+  });
+
+  it('hands dress to the near systems', () => {
+    const dress = vi.fn();
+    const prepare = vi.fn();
+    createNear.mockClear();
+    const ex = createExpanse(new THREE.Group(), { budget: HIGH, tier: 'high', prepare, dress });
+    expect(createNear).toHaveBeenCalledTimes(1);
+    expect(createNear.mock.calls[0][1]).toEqual({ budget: HIGH, tier: 'high', prepare, dress });
+    ex.dispose();
+    // (and none unless one is given)
+    createExpanse(new THREE.Group(), { budget: HIGH }).dispose();
+    expect(createNear.mock.calls[1][1].dress).toBe(null);
+  });
+
+  it('hands the near systems the frame’s step, the orbit clock beside it', () => {
+    createNear.mockClear();
+    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 45000);
+    const ex = createExpanse(new THREE.Group(), { budget: HIGH, workers: fakePool() }); // (a pool that makes nothing: no sector is generated here)
+    const near = createNear.mock.results[0].value;
+    const update = vi.spyOn(near, 'update');
+    ex.update({ camera, now: 0, dt: 0.04 });
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0].slice(2)).toEqual([0, camera, 0.04]);
+    ex.dispose();
   });
 
   it('lights with the hand-made stars before its first update, and its built stars after', async () => {

@@ -42,6 +42,10 @@ export const jumpState = (ready, wait) => (ready ? 'Jump: ready' : `Jump: chargi
 // No ship yet: the one way to say how to get one.
 export const PICK_A_SHIP = 'Pick a ship to fly out to it.';
 
+// The crew's ships by name, as the scene says them on foot: the parked ship's
+// label, and the prompt to get back in.
+export const SHIP_NAMES = { rv: 'The RV', cruiser: 'The cruiser', xwing: 'The X-wing', falcon: 'The Falcon' };
+
 // A Rick and Morty sector planet's way in and out, as its card and the nav
 // map say it: a whole world (universes.js's `big`) is the cruiser's to land
 // on, the rest are walked into (the guide's planet page says the same).

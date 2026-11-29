@@ -445,6 +445,27 @@ describe('a body wearing an orbit map', () => {
     b.dispose();
   });
 
+  it('fades its map in on the frame’s step where the clock stands still', async () => {
+    // (the universe's orbit clock stands at nought with reduced motion and at a held pose: a fade on
+    // the clock alone would never let the map in, so the caller hands the frame's own step)
+    const far = orbitCamera(40, 6);
+    const still = buildBody(planetLook(ROWS.forest), { r: 40, orbit: { map: Promise.resolve(bakedMap()) } });
+    await settle();
+    for (let i = 0; i < 8; i++) still.update(0, far);
+    expect(still.orbitIn()).toBe(0); // (no step: the clock's, as before)
+    const b = buildBody(planetLook(ROWS.forest), { r: 40, orbit: { map: Promise.resolve(bakedMap()) } });
+    await settle();
+    for (let i = 0; i < 3; i++) b.update(0, far, 0.1);
+    expect(Math.abs(b.orbitIn() - 0.5)).toBeLessThanOrEqual(0.01);
+    b.update(0, far, 5); // (a long frame steps no further than the clock's 0.1 s would)
+    expect(Math.abs(b.orbitIn() - 4 / 6)).toBeLessThanOrEqual(0.01);
+    for (let i = 0; i < 3; i++) b.update(0, far, 0.1);
+    expect(b.orbitIn()).toBe(1);
+    expect(surfaceOf(b).uniforms.uSkinMix.value).toBe(1);
+    still.dispose();
+    b.dispose();
+  });
+
   it('leaves the look’s clouds and air as they are', () => {
     const air = (b) => {
       const m = surfaceOf(b);

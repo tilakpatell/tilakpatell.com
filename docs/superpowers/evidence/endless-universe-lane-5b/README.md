@@ -68,3 +68,54 @@ Where it differs from the plan:
 - After `dispose()`, `orbit` is null, and a map still baking answers null.
 - The link keeps each body’s variety beside its row, so `orbit` and `cover` draw it once.
 - `readSpot` also finds `at=` among other words, with its commas encoded, and with no `?`; a bearing that isn’t a number reads as null (“anything else gives null”).
+
+## Task 5: generated planets and moons wear their orbit maps
+
+Every generated planet and moon near enough to be built wears the map baked from the ground you’d walk on: lane 2’s `near.js` hands each body’s build, with its context (`of`: the generator’s own rows), through a `dress` the scene gives it, and the new `src/components/universe/landing/sceneLanding.js` dresses it with the flight’s face’s `orbit(of)`. A giant gets no map and keeps the bands the owner chose. The landing keeps each body it built by id (`bodies()`), counts the maps still baking (`pending()`), and frees the link’s maps and their asks when the scene goes (`landing.dispose()` after `expanse.dispose()`). `diveAt` moved into it word for word, as `debug.diveAt`; `SHIP_NAMES` moved to `words.js`.
+
+At `expanse-system`, once the maps were in (32 s after the pose, in software GL), every landable body wore its own 256 × 128 map, fully in, and the gas giant none (a probe of the built bodies’ materials):
+
+| body | type | wears |
+| --- | --- | --- |
+| `E:1,0:0:0` | gas giant | no map (its `planetLook` bands) |
+| `E:1,0:0:1`, `:2`, `:3`, `:4`, `:5`, `:6` | forest, lava, ice, rock, ice, desert | its map, `uSkinMix` 1 |
+| its seven moons | icy and rocky | its map, `uSkinMix` 1 |
+
+### Before and after, `--quality mid --frames 3 --draws`
+
+The before is the branch at `3e7e7c856` (Task 4), run from a copy of it so this task’s edits never reached its dev server. Its four poses are the endless baselines too (below).
+
+| pose | before: calls, triangles | after: calls, triangles | without the ships, both |
+| --- | --: | --: | --: |
+| `expanse-system` | 48, 180,286 | 46, 177,308 | 50, 187,460 |
+| `expanse-station` | 40, 51,258 | 48, 55,006 | 44, 61,420 |
+
+Every difference is traffic and hunters: set aside the draws of their ships and engines (`--draws`’ lists), the two lists are the same, draw for draw. A map is a define and two textures, not a draw, and the look’s clouds and air are untouched. No page errors at either pose. The colour, edge and contrast metrics are within 0.01 bits, 0.001 and 1.
+
+| | before | after |
+| --- | --- | --- |
+| `expanse-system` | ![before](before-5b/expanse-system.jpg) | ![after](after-5b/expanse-system.jpg) |
+| `expanse-station` | ![before](before-5b/expanse-station.jpg) | ![after](after-5b/expanse-station.jpg) |
+
+Close up, before on the left:
+- The ice world in front (`:3` or `:5`, both ice): its clouds, which are the look’s, still cover most of it, so its own ground shows faintly through them, a little darker in places. ![ice](after-5b/expanse-system-ice.jpg)
+- The lava world (`E:1,0:0:2`), seen from its night side: its whole face glowed with the procedural look’s cracks; now it is dark but for its lava seas, which glow (the bake’s lava × 3.5, over the bloom). ![lava](after-5b/expanse-system-lava.jpg)
+
+The look changes on purpose, from the look the owner chose on 2026-11-20 to the map of each planet’s own ground (finding 46): the pairs are for the owner’s eye. The station pose’s one planet in view is a giant, so it doesn’t change.
+
+### The endless baselines
+
+No lane committed them, so they are recorded here, at `mid`, before this lane changes a picture: `before-5b/endless-mid.json` (`old-rim` 37 calls, 52,552 triangles; `above-core` 32, 13,252; `expanse-system` 48, 180,286; `expanse-station` 40, 51,258). Task 16 compares `mid` against it and records `high` and `low` as new. Lane 4a’s `at-gargantuan` and `in-field` poses were never made.
+
+### The rest
+
+The island after: `ok   176 files on the island, 41 marked rows, 63 references` (two more marked rows, `sceneLanding.js`’s import of the face and the line that makes the link; one more reference, the import). `glsl-sites` 610, `boundary-breaks` 473, `cycles` 5, `loops` 55: as before. `scene.js` is 6,538 lines before and 6,525 after: +3 (the import, the landing’s line, `landing.dispose()`), −16 (`diveAt`, its comment and the blank line above it, 15; `SHIP_NAMES`, 1).
+
+`BASE=http://localhost:5192 node scripts/entry-check.mjs`, through the moved `diveAt`: 11 of 11 ok, no errors (Middle-earth and Birdworld flown into at cruise, Breaking Bad crashed into at the boost). Its first run passed the same 11 and exited 1 on 27 console errors, each a 403 for a font or the basis transcoder: this checkout’s `node_modules` is a link to another checkout’s, outside the dev server’s allow list. Served by the project’s config with that folder allowed (a config outside the tree), it was clean.
+
+Where it differs from the plan:
+- **The orbit clock stands still at a held pose and with reduced motion** (`scene.js`: `nowMs` is 0 under `state.held || reduced`), and near.js updated each body on that clock, so a map faded in on `update(t)` alone never came in: the first after run waited its 120 s at both poses and drew the procedural look. So `buildBody`’s `update(t, camera, step)` fades on the frame’s own step where it’s given (held to 0.1 s, as the clock’s is), `near.js`’s `update` takes the frame’s `dt` and the expanse hands it its own. Without a step, the fade is the clock’s, as before, and the node twin does the same.
+- The check waits for `debug.settled()` beside `pending()`: nothing baking, and every map that came in worn whole, so a shot is never of a fade halfway.
+- Step 1 was one run of the four endless poses, not two runs: its `expanse-system` and `expanse-station` are the task’s before. Both sides ran with `--draws`, so the ships could be set aside.
+- `dress` hands no `orbit` key at all when there is none (a giant, a body with no context, no link), rather than `orbit: undefined`; and `near.js` hands `of` to the build with or without a `dress` (`buildBody` reads none), as the plan’s `make` has it.
+- `SHIP_NAMES` moved into `words.js`, which the retired-words test (`src/lib/words.test.js`) doesn’t read: it fails that test today on a word of its own (“hyperdrive”, in `HOPS`). Its four names passed it in `scene.js`.

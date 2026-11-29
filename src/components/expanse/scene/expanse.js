@@ -18,11 +18,12 @@
 //   ones drawing till then; a place with nothing before it (the first, or
 //   after a jump) fades in over half a second.
 //
-// createExpanse(parent, { universe, tier, workers, far, budget, prepare, onSector, keyed, drawNebula, drawers, stars })
+// createExpanse(parent, { universe, tier, workers, far, budget, prepare, onSector, keyed, drawNebula, drawers, stars, dress })
 //   budget: universe/budget.js's row; stars: the hand-made stars (lighting.js's), lit beside the built ones
 //   drawNebula(w) → { object?, dispose() }: a middle-layer nebula drawn while its sector holds a
 //   slot, dispose()d when it gives it back (the universe's one nebula renderer:
-//   universe/nebula/expanse.js; null, the default, draws none); drawers: nearThings.js's, a kind's own drawing
+//   universe/nebula/expanse.js; null, the default, draws none); drawers: nearThings.js's, a kind's own drawing;
+//   dress: near.js's, each built planet and moon handed through it (null: built as they are)
 //   → { root, update({ camera, ship, t, dt, now, hidden }), loaded(), sector(), sectors(),
 //       nearestSystem(at), stars(), solids(), setStep(step, floor), pops(), workMs(), reload(key), dispose() }
 // sectorPools(workers, budget) → the runtime's pool with the two sector pools defined
@@ -93,14 +94,14 @@ export function localPool() {
   };
 }
 
-export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', workers = null, far = null, budget, prepare = null, onSector = null, keyed = false, drawNebula = null, drawers = {}, stars: baseStars = [] } = {}) {
+export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', workers = null, far = null, budget, prepare = null, onSector = null, keyed = false, drawNebula = null, drawers = {}, stars: baseStars = [], dress = null } = {}) {
   const root = new THREE.Group();
   root.name = 'expanse';
   parent.add(root);
   const pool = workers ?? localPool();
   const grid = createChunkGrid3({ size: SECTOR, radius: 1, inFlight: Math.max(1, budget.workers) });
   const discs = far ? createDiscs(far.discs, { budget, keyed }) : null;
-  const near = createNear(root, { budget, tier, prepare });
+  const near = createNear(root, { budget, tier, prepare, dress });
   const things = createNearThings(root, { drawers, prepare, tier, max: Math.max(1, budget.thingsNear) });
 
   const loaded = new Map(); // grid key → { key, id, sector, stars, slot, staged, nebulae }
@@ -306,7 +307,7 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
         }
         if (c.n && c.row.path) c.n.move?.(at); // (a storm drifts on its loop)
       }
-      near.update(hidden ? [] : nearSystems, cam, orbitT, camera);
+      near.update(hidden ? [] : nearSystems, cam, orbitT, camera, dt);
       things.update(hidden ? [] : pickNear(sectorAt, nearSectors, cam, { max: Math.max(1, budget.thingsNear), t: orbitT, giants }), camera, orbitT);
       if (discs) {
         if (hidden) {
