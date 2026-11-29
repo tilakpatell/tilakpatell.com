@@ -766,3 +766,27 @@ describe('the traffic of the system round you', () => {
     }
   });
 });
+
+describe('a runner', () => {
+  it('is an outlaw to shoot down, not an ordinary ship: the law’s after it', () => {
+    for (const outlaw of [true, false]) {
+      const { traffic } = setup();
+      const path = [
+        [100, 0, -50],
+        [100, 0, -120],
+        [100, 0, -190],
+      ];
+      const run = outlaw ? traffic.escort(path, 2, SIDES.starwars, { outlaw: true }) : traffic.escort(path, 2, SIDES.starwars);
+      traffic.update(DT, DT, { x: 300, y: 0, z: 0, heading: 0, speed: 0 });
+      const { x, y, z } = run.ship.position;
+      // (rammed, or seen near a crime: no witness either)
+      const body = traffic.bodies(run.ship.position, 1).find((o) => o.at === run.ship.position);
+      expect(body.side).toBe(outlaw ? 'foe' : 'civil');
+      expect(traffic.near(run.ship.position, 1)[0].civil).toBe(!outlaw);
+      const h = traffic.hit({ x: x - 2, y, z }, { x: x + 2, y, z });
+      expect(h).not.toBeNull();
+      expect(h.civil).toBe(!outlaw);
+      expect(Boolean(h.outlaw)).toBe(outlaw);
+    }
+  });
+});

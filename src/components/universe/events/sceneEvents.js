@@ -42,14 +42,19 @@
 //     far away (a wormhole event's, or one of lane 4a's wormholes), kept till
 //     the next: a clear leaves it; setCameFrom({ id, name, at, sector }) sets
 //     it (sector [sx, sy, sz], or its key; key: sectorKey(...sector)),
-//   outOfJump(j, park), afterJump(j, park): what later tasks fill in (park,
-//     and { type: 'jumped', id } till then),
+//   outOfJump(j, park) → park: where a jump comes out, as the players say
+//     (a waylaid one, short of it: playFights.js), the jump's own block's
+//     first word, before its clears; afterJump(j, park) → the event the
+//     block ends with, after them: a player's (a waylay's { type: 'arrived',
+//     id, done: false }) or the jump's own { type: 'jumped', id },
 //   setStep(step, floor): the events cap by the pace's quality step,
 //   clear(): every player cleared and a held event dropped (wherever the
 //     scene ends what's going on: a jump, the rift, a portal, the ship
 //     change, the Maw, a crash, a held pose), dispose(),
 //   debug: { kinds(), running(), here(), life(), zones(), director, soon(id, o),
-//     clear(), spotFor(kind) → { x, y, z, heading, side, out } | null, cameFrom() },
+//     clear(), spotFor(kind) → { x, y, z, heading, side, out } | null, cameFrom(),
+//     markJump() → whether a player took it: the next jump to spool is a
+//     check's to waylay (false with none: reduced motion) },
 // }
 // Running = { id, kind, name, at, big, from } (from: the ship where it started)
 // ctx (what a player's start, update and riftExit are handed) = { side, here,
@@ -70,6 +75,13 @@
 // council for the Council of Ricks, anything else off the nearest generated
 // system; out there, moved out along its own line till it's clear of the
 // system's bodies and its station (SPOT).
+//
+// A jump spooling up is told to every player once (step, with hunters:
+// `spool(j, ship, ctx)`), and its way out asks them where it comes out and
+// what's said of it (`outOfJump`, `afterJump`); those three are handed a
+// ctx with the director's say, `ctx.director`: { arriving, allows(id) (would
+// it bring that now, here: the side, what's round you, the zone, the
+// shields, a big one), noted(id) (one came another way) }.
 //
 // A player's `count`, where it has one, is how many it has running: while
 // every player's is 0, nothing's asked for its running() (a frame makes no
@@ -136,6 +148,7 @@ export function createSceneEvents(deps) {
   let soon = null; // { id, o }: a check's force, on the next step
   let last = null; // (the live ship the last step had)
   let came = null; // { id, name, at, key }: where you last came in from far away
+  let spooled = null; // (the jump the players were last told of)
 
   // what's round the ship, and whose space it is
   const refresh = (at) => {
@@ -207,6 +220,16 @@ export function createSceneEvents(deps) {
   };
   const whereNow = (ship, side) => whereFor({ zones, ship, side, sun: sunFor(ship), station: atStation(), gate: inGate(), docked: Boolean(places?.docked()), jumping: Boolean(jumping()) });
   const zoneNow = (ship) => zoneOf(ship, { regionAt, systemAt: (x, y, z) => systemAt(zones, [x, y, z]) });
+  // a jump's ctx: a start's, with the director's say
+  const jumpCtx = (ship) => {
+    const c = ctxFor();
+    c.director = {
+      arriving: director.arriving,
+      allows: (id) => director.allows(id, { side: withWhere(c.side, whereNow(ship, c.side)), zone: zoneNow(ship), calm: state().shield < 50, big: runsNow().some((r) => r.big) }),
+      noted: (id) => director.noted(id),
+    };
+    return c;
+  };
 
   const happen = (id, ship, { force = false, hold = false, at = null, side = null } = {}) => {
     if (!ship || !playerOf(id)) return false;
@@ -334,6 +357,12 @@ export function createSceneEvents(deps) {
       const at = posOf(live);
       if (due(at)) refresh(at);
       if (!hunters) return; // (reduced motion: no events, as ever)
+      const j = jumping();
+      if (j?.phase === 'spool' && j !== spooled) {
+        spooled = j;
+        const c = jumpCtx(live);
+        for (const p of all) p.spool?.(j, live, c);
+      }
       if (soon) {
         const { id, o } = soon;
         soon = null;
@@ -422,8 +451,26 @@ export function createSceneEvents(deps) {
     setCameFrom({ id, name = null, at, sector }) {
       came = { id, name, at: [...at], key: Array.isArray(sector) ? sectorKey(...sector) : (sector ?? null) };
     },
-    outOfJump: (j, park) => park,
-    afterJump: (j) => ({ type: 'jumped', id: j.id }),
+    outOfJump(j, park) {
+      let p = park;
+      for (const pl of all) if (pl.outOfJump) p = pl.outOfJump(j, p) ?? p;
+      return p;
+    },
+    afterJump(j, park) {
+      const ship = state().ship;
+      if (ship) {
+        fresh(ship); // (where it came out: its holder, for whose pirates)
+        const c = jumpCtx(ship);
+        for (const p of all) {
+          const e = p.afterJump?.(j, park, c);
+          if (e && e.type !== 'jumped') {
+            runs = null;
+            return e;
+          }
+        }
+      }
+      return { type: 'jumped', id: j.id };
+    },
     setStep(step, floor) {
       budget = universeBudget(device, step, floor);
     },
@@ -455,6 +502,7 @@ export function createSceneEvents(deps) {
     clear: () => api.clear(),
     spotFor,
     cameFrom: () => came,
+    markJump: () => all.some((p) => p.markJump?.() === true),
   };
   return api;
 }

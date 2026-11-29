@@ -18,7 +18,11 @@
 //   screen(id), around(), carry(ship, t0, t1), solids(), here(),
 //   docked(), resolve(id), fetch(id), find(id), missing(id), park(id, from),
 //   look, mark(id, dest), name(id), nearby(max), aimTargets(sector, at),
-//   debug, dispose() }
+//   sector(key), debug, dispose() }
+// sector(key) is the sector of that key ('E:sx,sz' or 'E:sx,sz,sy') among
+// the loaded ones and the few fetched, as resolve finds one, or null: it
+// makes nothing and asks the pool for nothing (a waylaid jump reads the
+// bodies round where it comes out from it: events/fights.js).
 // Events ({ type: 'place', what, id, name, open?, dest? }): 'arrive' (only
 // when going nowhere or there), 'leave', 'dock' (open: the trip that ended
 // there, once), 'undock', 'found' (a start or a find that had to wait; dest
@@ -301,6 +305,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
     missing,
     park,
     look,
+    sector: (key) => sectors().get(key) ?? null,
     mark(id, dest = null) {
       const canon = canonicalPlace(id);
       if (!canon) return null;

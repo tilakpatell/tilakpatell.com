@@ -222,6 +222,19 @@ describe('the scene’s generated places', () => {
     expect(workers.request).not.toHaveBeenCalled();
     expect(events.filter((e) => e.what === 'found')).toEqual([]);
   });
+  it('hands over a sector it has, loaded or fetched, by its key, and asks for nothing', async () => {
+    const workers = fakePool();
+    const { p } = make({ workers });
+    expect(p.sector('E:1,0')).toBe(s); // (loaded, under lane 2's own name for its cell)
+    expect(p.sector('E:9,0')).toBeNull();
+    expect(p.sector('E:1,0:0:0')).toBeNull(); // (a place's id is no sector's key)
+    expect(workers.request).not.toHaveBeenCalled();
+    await p.fetch('E:9,0:0');
+    expect(workers.request).toHaveBeenCalledTimes(1);
+    expect(p.sector('E:9,0')?.id).toBe('E:9,0');
+    expect(p.sector('E:8,0')).toBeNull();
+    expect(workers.request).toHaveBeenCalledTimes(1);
+  });
   it('measures from the camera in the map’s own frame, turned as the map is after an arrival', () => {
     // (map.rotation.y = state.yaw, −heading after any arrival, spawn or pose: scene.js:1843, :2219;
     // the camera is in the scene's frame, the places in the map's)

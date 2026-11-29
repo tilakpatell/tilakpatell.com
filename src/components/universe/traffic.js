@@ -537,7 +537,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
           if (!m.alive) continue;
           const q = m.model.group.position;
           if ((q.x - p.x) ** 2 + (q.y - p.y) ** 2 + (q.z - p.z) ** 2 > r * r) continue;
-          out.push({ ref: m, kind: m.kind, civil: Boolean(TYPES[m.kind]?.civil), law: lawKinds.includes(m.kind) });
+          out.push({ ref: m, kind: m.kind, civil: Boolean(TYPES[m.kind]?.civil) && !g.outlaw, law: lawKinds.includes(m.kind) });
         }
       }
       return out;
@@ -556,13 +556,13 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
           if (!m.alive || type.big || m.size > 2) return;
           const q = m.model.group.position;
           if ((q.x - p.x) ** 2 + (q.y - p.y) ** 2 + (q.z - p.z) ** 2 > r * r) return;
-          const civil = Boolean(type.civil);
-          const side = civil ? 'civil' : lawKinds.includes(m.kind) ? 'law' : 'foe';
+          const civil = Boolean(type.civil) && !g.outlaw;
+          const side = civil ? 'civil' : lawKinds.includes(m.kind) && !g.outlaw ? 'law' : 'foe';
           const hit = () => {
             if (!m.alive) return null;
             const at = q.clone();
             down(m);
-            return { down: true, at, size: m.size, kind: m.kind, civil };
+            return { down: true, at, size: m.size, kind: m.kind, civil, outlaw: Boolean(g.outlaw) };
           };
           out.push({ key: `t:${g.id}:${i}`, id: `${g.id}:${i}`, kind: m.kind, at: q, size: m.size, side, hit });
         });
@@ -606,9 +606,10 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
           const ez = p.z - (from.z + sz * k);
           if (ex * ex + ey * ey + ez * ez < r * r) {
             // too big to bring down (a Star Destroyer, a corvette)
-            if (type.big || m.size > 2) return { kind: m.kind, at: p.clone(), size: m.size, glance: true, civil: Boolean(type.civil) };
+            const civil = Boolean(type.civil) && !g.outlaw;
+            if (type.big || m.size > 2) return { kind: m.kind, at: p.clone(), size: m.size, glance: true, civil, outlaw: Boolean(g.outlaw) };
             down(m);
-            return { kind: m.kind, at: p.clone(), size: m.size, civil: Boolean(type.civil) };
+            return { kind: m.kind, at: p.clone(), size: m.size, civil, outlaw: Boolean(g.outlaw) };
           }
         }
       }
@@ -653,11 +654,13 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     // (escort.js): on `path` from where it drops in to where it jumps, no
     // run in or out, at `speed` (quicker running from a fight, as any).
     // { ship: what the pirates are after, arrived (it got to the end),
-    // kill() → where it went up, or null }; or null
-    escort(path, speed, side = sideFor(crew)) {
+    // kill() → where it went up, or null }; or null. An `outlaw` (a runner
+    // with the law after it: events/playFights.js's smuggler) is no ordinary
+    // ship to shoot down: its hit says so (civil false, outlaw true)
+    escort(path, speed, side = sideFor(crew), { outlaw = false } = {}) {
       if (!side) return null;
       const g = spawn(side.distress.civil, path, false, { kinds: [side.distress.civil], speed, event: 'escort' });
-      Object.assign(g, { runIn: 0, runOut: 0, total: g.len, fadeIn: false, fadeOut: false });
+      Object.assign(g, { runIn: 0, runOut: 0, total: g.len, fadeIn: false, fadeOut: false, outlaw });
       const m = g.members[0];
       return {
         ship: m.model.group,

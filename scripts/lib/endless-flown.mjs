@@ -6,8 +6,14 @@
 // sectors on (lane 4a's wormholeExit) with where you came in marked
 // (events.cameFrom()); and to the trader's deal, jumped to from 4,000 off
 // the station it picked (what J does with it picked) till you're docked
-// there, which opens the Hangar's shipyard. Each wait gives up as the
-// step's `capped` does (30 s of the scene's clock or 120 s of the wall's).
+// there, which opens the Hangar's shipyard. A waylay: once the forced one's
+// pirates are gone, the next jump marked (events.markJump(), a check's
+// force: in the arrival's minute too) and set off to a generated planet
+// 24,000 or more off, in one jump, it must come out pulled up 1,500 to 6,000
+// short of the park, interdicted, still on the map with nothing docked and
+// no arrival; and a smuggler's police after their runner. Each wait gives up
+// as the step's `capped` does (30 s of the scene's clock or 120 s of the
+// wall's).
 //
 // flownLeg(kind, { page, fail, until, capped, shots }): nothing for any other kind
 
@@ -79,7 +85,76 @@ async function traderLeg({ page, fail, until, capped, shots }) {
   console.log(`event     trader     picked ${sel} (${st.name}), jumped there from 4,000 off, docked`);
 }
 
-const LEGS = { rift: riftLeg, wormhole: wormholeLeg, trader: traderLeg };
+async function waylayLeg({ page, fail, until, capped, shots }) {
+  // (the forced one's pirates gone, the drive free and charged, and the next jump marked)
+  const marked = await page.evaluate(() => {
+    const d = window.__universeDebug;
+    d.events.clear();
+    d.hunters?.clear();
+    d.state.interdicted = false;
+    d.state.hyperAt = -1e9;
+    return d.events.markJump();
+  });
+  if (!marked) return fail('events: markJump() gave false');
+  // a generated planet 24,000 or more off, the nearest past that, one jump away
+  const goal = await page.evaluate(() => {
+    const d = window.__universeDebug;
+    const s = d.state.ship;
+    let best = null;
+    for (const sec of d.expanse.sectors().values())
+      for (const sys of sec.systems ?? []) {
+        const dist = Math.hypot(sys.at[0] - s.x, sys.at[1] - s.y, sys.at[2] - s.z);
+        if (!sys.planets?.length || dist < 24000 + sys.reach || (best && dist >= best.dist)) continue;
+        best = { id: `${sys.id}:0`, dist };
+      }
+    return best && d.places.resolve(best.id) ? best : null;
+  });
+  if (!goal) return fail('events: no generated planet 24,000 off to jump to');
+  const set = await page.evaluate((id) => {
+    const d = window.__universeDebug;
+    const ok = d.travel(id, 'hyper');
+    const j = d.state.jump;
+    return { ok, jump: j?.id ?? null, offset: j?.park?.offset ?? null };
+  }, goal.id);
+  if (!set.ok || set.jump !== goal.id || !set.offset) return fail(`events: the jump to ${goal.id} didn't set off as one jump (${JSON.stringify(set)})`);
+  // (out of the jump: the ship short of where the park is now, the planet's place plus its offset)
+  const out = await until(() => !window.__universeDebug.state.jump, null, 300000);
+  if (!out) return fail(`events: the jump to ${goal.id} never came out`);
+  const shortOf = ([id, off]) => {
+    const d = window.__universeDebug;
+    const at = d.places.resolve(id)?.at;
+    const s = d.state.ship;
+    return at ? Math.hypot(at[0] + off[0] - s.x, at[1] + off[1] - s.y, at[2] + off[2] - s.z) : null;
+  };
+  const held = await capped(() => window.__universeDebug.state.interdicted, null);
+  const short = await page.evaluate(shortOf, [goal.id, set.offset]);
+  if (!held || !(short >= 1450 && short <= 6050)) return fail(`events: the jump to ${goal.id} came out ${short?.toFixed(0)} short, interdicted ${held}`);
+  // (two seconds of the scene's clock on: still on the map, nothing docked, no arrival)
+  const c0 = await page.evaluate(() => window.__universeDebug.state.clock);
+  await until((c0) => window.__universeDebug.state.clock >= c0 + 2, c0, 120000);
+  const after = await page.evaluate(() => ({ hash: window.location.hash, docked: window.__universe().docked ?? null, arrived: window.__universeDebug.state.arrived ?? null, running: window.__universeDebug.events.running().map((r) => r.kind) }));
+  if (!after.hash.startsWith('#/universe') || after.docked !== null || after.arrived !== null || !after.running.includes('waylay')) return fail(`events: the waylaid jump to ${goal.id} ended ${JSON.stringify(after)}`);
+  await page.screenshot({ path: join(shots, 'events-waylay-jumped.jpg'), type: 'jpeg', quality: 80 });
+  console.log(`event     waylay     marked, jumped for ${goal.id} (${goal.dist.toFixed(0)} off), pulled out ${short.toFixed(0)} short, interdicted, still on the map with nothing docked`);
+}
+
+async function smugglerLeg({ page, fail, capped }) {
+  const chase = await page.evaluate(() => {
+    const d = window.__universeDebug;
+    const police = d.hunters?.packs.find((p) => p.prey) ?? null;
+    const runner = d.traffic?.groups.find((g) => g.event === 'escort') ?? null;
+    return { police: police && { faction: police.faction, alive: police.alive.length }, runner: runner && { kind: runner.kind, lead: runner.lead } };
+  });
+  if (!chase.police || !chase.runner) return fail(`events: the smuggler's chase isn't on (${JSON.stringify(chase)})`);
+  const moved = await capped((was) => {
+    const g = window.__universeDebug.traffic.groups.find((x) => x.event === 'escort');
+    return !g || Math.hypot(...g.lead.map((v, k) => v - was[k])) > 5;
+  }, chase.runner.lead);
+  if (!moved) return fail('events: the smuggler’s runner never moved');
+  console.log(`event     smuggler   a ${chase.runner.kind} running, ${chase.police.alive} of ${chase.police.faction} after it`);
+}
+
+const LEGS = { rift: riftLeg, wormhole: wormholeLeg, trader: traderLeg, waylay: waylayLeg, smuggler: smugglerLeg };
 
 export async function flownLeg(kind, deps) {
   await LEGS[kind]?.(deps);
