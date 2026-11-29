@@ -39,7 +39,9 @@
 // group of the traffic, an event, a skirmish): 20 s of the scene's clock at
 // most (the spec's), or 600 s of the wall's; out in a system, and between
 // two, the new groups are the system's side's (the nearer one's), looked at
-// for up to 60 s of the clock. `--only a,b`
+// for up to 60 s of the clock. `fights` (lane 4b's: ./lib/endless-fights.mjs)
+// waits for a far fight out among a generated sector's systems, then for a
+// skirmish where the ship comes within 1,500 of it. `--only a,b`
 // runs `start` and then only the steps named. Each records the
 // pops (the far layer's: a disc from nothing to whole in a frame), the
 // Expanse's own time a frame, the draw calls and triangles, the places within
@@ -59,6 +61,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { findChromium } from './lib/chromium.mjs';
+import { fightsStep } from './lib/endless-fights.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const arg = (name, fallback) => {
@@ -766,6 +769,7 @@ try {
   }
   if (runs('events')) await eventsStep();
   if (runs('life')) await lifeStep();
+  if (runs('fights')) await fightsStep({ page, fail, until, shots: SHOTS });
   if (runs('travel')) await travelStep();
   if (runs('dock')) await dockStep();
   if (runs('pick')) await pickStep();

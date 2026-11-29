@@ -150,16 +150,16 @@ import { pilotId } from './pilotGoal';
 import { FACTIONS, HUNTER_KINDS, NAMES, createHunters } from './hunters';
 import { ION } from './hunterRules';
 import { difficultyOf } from './difficulty';
-import { AHEAD_OF, crewAt, factionsOf, kindsOf, pick as pickFaction, sideAt, sideFor, sideOf, wingOf } from './sides';
+import { AHEAD_OF, crewAt, factionsOf, kindsOf, lawAt, pick as pickFaction, sideAt, sideFor, sideOf, wingOf } from './sides';
 import { TROOPS } from './foot';
 import { GLB, createFleet } from './glbFleet';
-import { regionAt } from './regions';
 import { ECLIPSE } from './eclipse';
 import { createSetPieces } from './setpieces';
 import { createLeviathans } from './leviathans';
 import { createMeteors } from './meteors';
 import { createMines } from './mines';
 import { createExistingPlay } from './events/playExisting';
+import { createFarPlay } from './events/playFar';
 import { createSceneEvents } from './events/sceneEvents';
 import { DEBRIS_DRIFT, SKY_FAR, buildDeepSpace } from './deepspace';
 import { FAR_SLOTS, FAR_STARS, createFarStars } from './farStars';
@@ -177,9 +177,8 @@ import { createSectorFleet } from './sectorFleetView';
 import { portalHit, transit } from './portals';
 import { ROCK_RELIEF } from '../../lib/three/rock';
 import { ROCK_HIT, boxOf, nearBox, nearRing, rockDamage, rockGrid, sweep, toBelt } from './rockHits';
-import { BEACONS, ZONE as FRONT_ZONE, createFront } from './front';
-import { createFarFights, fightLabel, pickFightNode } from './farFights';
-import { placeAt } from './skirmish';
+import { BEACONS, createFront } from './front';
+import { createFarFights, fightLabel } from './farFights';
 import { createModels as createBattleModels } from '../galaxy/models';
 import { createTrench } from './trench';
 import { PHONE, createPhone } from './phone';
@@ -1130,10 +1129,10 @@ export async function create(canvas, ctx) {
   const FACTIONS_ALL = factionsOf(null);
   // how hard the fight is (the flight setting: difficulty.js), now
   const diff = () => difficultyOf(controls().difficulty);
-  const hunters = reduced ? null : createHunters(map, { small, fleet, solids: SOLIDS, factions: FACTIONS_ALL, kinds: kindsOf(null), engines }); // (every side's: another pilot's hunters, whoever they are)
+  const hunters = reduced ? null : createHunters(map, { small, fleet, solids: () => solidsNow, factions: FACTIONS_ALL, kinds: kindsOf(null), engines }); // (every side's: another pilot's hunters, whoever they are)
   if (hunters) hunters.difficulty = diff;
-  const wingmen = hunters ? createWingmen(map, { fleet, solids: SOLIDS }) : null; // (friends in a long fight)
-  const skirmishes = hunters ? createSkirmishes(map, { fleet, solids: SOLIDS }) : null; // (someone else's fight, out ahead)
+  const wingmen = hunters ? createWingmen(map, { fleet, solids: () => solidsNow }) : null; // (friends in a long fight)
+  const skirmishes = hunters ? createSkirmishes(map, { fleet, solids: () => solidsNow }) : null; // (someone else's fight, out ahead)
   const farFights = createFarFights(map); // (and seen from afar, as flickering light: farFights.js)
   const npcMemory = {}; // what each character remembers of you this visit (npcRules.js)
   // your standing with the law, the ordinary ships and the pirates
@@ -1145,7 +1144,7 @@ export async function create(canvas, ctx) {
   // lost: nothing said)
   const stood = (e) => {
     if (!e.level) return;
-    const side = sideFor(state.kind);
+    const side = lawAt(state.kind, holderNow) ?? sideFor(state.kind);
     emit({ type: 'event', id: 'standing', sub: e.level, side: side?.id ?? null }); // (whose: a good level pays, for that universe)
     const who = { law: LAW_NAME[side?.law] ?? 'The law', civil: 'The ordinary ships', outlaw: 'The pirates' }[e.axis];
     const word = { wanted: 'have you marked: wanted', suspect: 'are watching you', trusted: 'trust you', feared: 'fear you', hero: 'call you a hero', friend: 'call you a friend' }[e.level];
@@ -1174,11 +1173,11 @@ export async function create(canvas, ctx) {
         wanted,
         hunters,
         traffic,
-        side: () => sideFor(state.kind),
+        side: () => lawAt(state.kind, holderNow),
         difficulty: diff,
         bounty: (tier, ship) => {
           events.happen('bounty', ship, { force: true, hold: true }); // (past the zone and the calm; after the arrival's minute, a big one and a full budget)
-          if (tier >= 2) hunters.pack(pickFaction(sideFor(state.kind), 'bounty'), ship, { size: 1, ace: false });
+          if (tier >= 2) hunters.pack(pickFaction(lawAt(state.kind, holderNow) ?? sideFor(state.kind), 'bounty'), ship, { size: 1, ace: false });
         },
         say: lawSaid,
       })
@@ -1260,7 +1259,8 @@ export async function create(canvas, ctx) {
   // what the director sets going, played (events/playExisting.js): the escort and the eclipse with it, and what's due a moment on (`play.later`);
   // and every event with the director, what's round the ship and whose space it is (events/sceneEvents.js)
   const play = createExistingPlay({ group: map, hunters, traffic, pieces, leviathans, meteors, mines, novae, fleet, camera, burn, small, reduced, state: () => state, side: sideHere, emit: (e) => emit(e), hurt: (n) => hurt(n), deed, wall: () => wall(), travelling: (s) => travelling(s), leadOf: (s) => leadOf(s), hunts: () => hunts, hunted: () => (hunts += 1), litKey: () => litBy.key, onRemover: (s) => startRemover(s), onDestroyer: (ambush) => (capFight = { interdict: Boolean(ambush.interdict), said: new Set(), hurt: false }), remover: () => remover, places, stars: () => expanse.stars() });
-  const events = createSceneEvents({ play, hunters, expanse, places, device: device(), small, state: () => state, side: sideHere, busyElse: (live) => Boolean(law?.busy) || Boolean(hunters?.active) || pieces.destroyerHere || Boolean(remover) || leviathans.holds(live) || meteors.count > 0 || mines.count > 0 || state.view === 'map' || Boolean(props.charting) || Boolean(state.held) || Boolean(front?.near), setHolder: (h) => { holderNow = h; stockUp(); }, jumping: () => state.jump, atStation: () => Boolean(state.at && byId(state.at)?.kind === 'core'), inGate: () => state.at === 'starwars', hurtNow: () => state.hurtNow ?? 0, spaceT: () => state.spaceT, diff, standing, litKey: () => litBy.key, travelling: (s) => travelling(s), solids: () => solidsNow });
+  const far = createFarPlay({ skirmishes, hunters, pieces, leviathans, meteors, pops, burn, crashFx, deed, camLocal, expanse, side: sideHere, later: play.later, look: places.look, reduced, state: () => state, emit: (e) => emit(e), front: () => front, solids: () => solidsNow, spaceT: () => state.spaceT });
+  const events = createSceneEvents({ play, players: [far], hunters, expanse, places, device: device(), small, state: () => state, side: sideHere, busyElse: (live) => Boolean(law?.busy) || Boolean(hunters?.active) || pieces.destroyerHere || Boolean(remover) || leviathans.holds(live) || meteors.count > 0 || mines.count > 0 || state.view === 'map' || Boolean(props.charting) || Boolean(state.held) || Boolean(front?.near), setHolder: (h) => { holderNow = h; stockUp(); }, jumping: () => state.jump, atStation: () => Boolean(state.at && byId(state.at)?.kind === 'core'), inGate: () => state.at === 'starwars', hurtNow: () => state.hurtNow ?? 0, spaceT: () => state.spaceT, diff, standing, litKey: () => litBy.key, travelling: (s) => travelling(s), solids: () => solidsNow });
   let leviathanSaidAt = -1e9; // the crew's last word about shooting one
   // the other pilots, once online (with reduced motion too: they're people)
   const pilots = createPilots(map, { T, colors: BOLT_COLOR, fleet: reduced ? null : fleet, kinds: HUNTER_KINDS });
@@ -3615,14 +3615,14 @@ export async function create(canvas, ctx) {
   // where they hit, and one that's the wing's or the hunt's is handed over
   const NPC_EVERY = [85, 150]; // seconds between them
   const STATIONS = PLANETS.map((p) => ({ id: p.id, at: { x: p.at[0], y: p.at[1], z: p.at[2] }, r: p.r }));
-  const npcWorld = { you: null, hunters: [], stations: STATIONS, solids: SOLIDS, next: null, heat: 0, shield: 100, stims: [] }; // (stims: your shots this frame, heard by the characters, and dodged by a nemesis they're aimed at)
+  const npcWorld = { you: null, hunters: [], stations: STATIONS, get solids() { return solidsNow; }, next: null, heat: 0, shield: 100, stims: [] }; // (stims: your shots this frame, heard by the characters, and dodged by a nemesis they're aimed at)
   const meet = (dt, t, live) => {
     const side = sideHere();
     if (live && side && !npcs.count && state.clock > state.npcAt && !hunters.count && !skirmishes?.active && !pieces.destroyerHere && !leviathans.busy && state.view !== 'map') {
       state.npcAt = state.clock + NPC_EVERY[0] + Math.random() * (NPC_EVERY[1] - NPC_EVERY[0]);
       const who = visitorsOf(side.id).filter((c) => c.id !== state.npcLast);
       const npc = who[Math.floor(Math.random() * who.length)] ?? visitorsOf(side.id)[0];
-      const at = npc && skirmishSpot(live);
+      const at = npc && events.spot(live);
       if (at) {
         npcs.add(npc, at);
         state.npcLast = npc.id;
@@ -3683,68 +3683,6 @@ export async function create(canvas, ctx) {
     return open[Math.floor(Math.random() * open.length)] ?? null;
   };
 
-  // someone else's fight (skirmishes.js): now and then, while nothing's
-  // after you, out ahead of you: a freighter under attack and its escort
-  // fighting the attackers off. Fly in and help; the crew have a word when
-  // it starts, and the freighter's crew thank you if you did
-  const SKIRMISH_EVERY = [110, 180]; // seconds between them
-  // a spot out ahead of the ship, near enough to see, clear of anything solid
-  const skirmishSpot = (s) => {
-    const n = nose(s);
-    const l = Math.hypot(n[0], n[2]) || 1;
-    for (let i = 0; i < 6; i++) {
-      const d = 70 + Math.random() * 40;
-      const side = (Math.random() - 0.5) * 50;
-      const at = { x: s.x + (n[0] / l) * d - (n[2] / l) * side, y: s.y + (Math.random() - 0.5) * 16, z: s.z + (n[2] / l) * d + (n[0] / l) * side };
-      if (SOLIDS.every((o) => Math.hypot(at.x - o.at[0], at.y - o.at[1], at.z - o.at[2]) > o.r + 50)) return at; // (the freighter goes round in a ring 40-odd across)
-    }
-    return null;
-  };
-  // (at a waypoint in the region you're headed for, or a beacon, further
-  // than farFights.js's FAR: seen from afar, somewhere to go)
-  const fightGoal = () => (state.auto ? destinationById(state.then?.id ?? state.auto.id, places.look) : null);
-  const farFight = (dt, t, live) => {
-    if (!skirmishes.active && live && state.clock > state.skirmishAt && !hunters.count && !pieces.destroyerHere && !leviathans.busy && !meteors.count && state.view !== 'map') {
-      state.skirmishAt = state.clock + SKIRMISH_EVERY[0] + Math.random() * (SKIRMISH_EVERY[1] - SKIRMISH_EVERY[0]);
-      const side = sideHere();
-      const goal = fightGoal();
-      const node = side && pickFightNode({ ship: live, headedFor: goal ? (regionAt(...goal.at)?.id ?? null) : null });
-      const at = node && placeAt(node, SOLIDS);
-      if (at && skirmishes.start({ at, heading: Math.random() * Math.PI * 2, ...side.skirmish })) {
-        state.skirmishHelped = 0;
-        state.skirmishFamily = side.id;
-        play.later.push({ at: state.clock + 1.5, run: () => emit({ type: 'event', id: 'skirmish', sub: side.id }) });
-      }
-    }
-    for (const e of skirmishes.update(dt, t, live)) {
-      if (e.type === 'down') {
-        const at = new THREE.Vector3(e.at.x, e.at.y, e.at.z);
-        pops.hit({ point: at, normal: popDir.set(0, 1, 0), radius: e.side === 'freighter' ? 2.4 : 0.6 });
-        burn(at, e.side === 'freighter' ? 1.3 : 0.35);
-      }
-      // the freighter jumping away (to lightspeed, or through a portal)
-      if (e.type === 'away' || (e.type === 'over' && e.winner === 'jumped')) crashFx.arrive({ point: new THREE.Vector3(e.at.x, e.at.y, e.at.z), kind: state.skirmishFamily === 'rickmorty' ? 'cruiser' : 'xwing', heading: e.heading ?? 0 });
-      else if (e.type === 'over' && live) {
-        if (e.winner === 'escort' && state.skirmishHelped > 0) {
-          emit({ type: 'event', id: 'skirmishThanks' });
-          deed('helped');
-        }
-        else if (e.winner === 'enemy' && state.skirmishHelped > 0) emit({ type: 'event', id: 'skirmishLost' });
-      }
-    }
-  };
-
-  // the fights going on (a skirmish, the war's front), as the far fights'
-  // impostors and the chart see them (the front's battle is drawn within its own ZONE.near)
-  const fightsNow = () => {
-    const list = [];
-    const sk = skirmishes?.active && skirmishes.info;
-    if (sk?.freighter) list.push({ id: 'skirmish', at: sk.freighter.at, size: 1 + sk.hunters.length + sk.escort.length, hot: sk.over ? 0.15 : Math.min(1, sk.hunters.length / 4) });
-    const w = front?.where();
-    if (w) list.push({ id: 'front', at: w.at, size: 40, hot: 0.7, near: FRONT_ZONE.near });
-    return list;
-  };
-
   // the fight with the director's capital ship (capitalRules.js's events,
   // through setpieces.js): its fighters out of its belly (and a second wave
   // if the first is seen off while its shields stand), its turbolasers at
@@ -3795,18 +3733,16 @@ export async function create(canvas, ctx) {
   // director and its set pieces, your shields, the wonders you come up on
   const adventure = (dt, t) => {
     state.clock += dt;
-    standing.side(sideOf(state.kind));
+    standing.side(lawAt(state.kind, holderNow)?.id ?? sideOf(state.kind));
     for (const e of standing.tick(dt)) stood(e);
     const live = flying() && !onFoot() && !state.crash && !state.dive && !props.frozen ? state.ship : null;
     if (hunters) for (const e of hunters.update(dt * powers.mods.slow, t, powers.shipFor(live))) onHunters(e);
     powers.frame(dt, live);
     unique.frame(dt);
     if (law) law.step(dt, live, { heat: state.heat });
-    else wanted.side(sideOf(state.kind));
+    else wanted.side(lawAt(state.kind, holderNow)?.id ?? null);
     if (wingmen) helpFrom(dt, t, live);
-    if (skirmishes) farFight(dt, t, live);
-    if (!state.fights || state.clock - state.fightsAt > 0.25) [state.fights, state.fightsAt] = [fightsNow(), state.clock]; // (four times a second is plenty for a far flicker's place)
-    farFights.update(dt, state.fights, camera);
+    farFights.update(dt, state.fights, camera); // (what the far play has burning: events/playFar.js, in events.update)
     if (npcs) meet(dt, t, live);
     let busy = pieces.update(dt, t, camera, live);
     for (const e of pieces.drain()) capitalEvent(e, live);
@@ -5830,7 +5766,7 @@ export async function create(canvas, ctx) {
 
   // in development, renderer counts and the ship, for checking from a browser
   if (import.meta.env.DEV) {
-    window.__universeDebug = { market: () => props.market, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], skirmishSpot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, startFoot: async (o) => (await footCode.want(), startFoot(o)), travel: (id, drive) => travel(id, drive), places: places.debug, diveAt, net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, front: () => front, happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
+    window.__universeDebug = { market: () => props.market, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, startFoot: async (o) => (await footCode.want(), startFoot(o)), travel: (id, drive) => travel(id, drive), places: places.debug, diveAt, net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, front: () => front, happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
       // a TIE (or `kind`) put `gap` dead ahead at your height, coming at you, for checking a ram from a browser
       const s = state.ship;
       if (!s || !hunters) return null;
@@ -6236,7 +6172,7 @@ export async function create(canvas, ctx) {
         interdicted: state.interdicted,
         hyper: hyperState({ last: state.hyperAt, now: wall(), interdicted: state.interdicted, recharge: HYPER.recharge * (state.stats.jump ?? 1) }),
         pilots: pilots.chart.map((p) => ({ id: p.id, name: p.name, x: p.x, z: p.z })),
-        farFights: (state.fights ?? []).map((f) => ({ id: f.id, x: f.at[0], z: f.at[2], label: fightLabel(f.at) })), // (Fighting near …, for the nav map)
+        farFights: (state.fights ?? []).map((f) => ({ id: f.id, x: f.at[0], y: f.at[1], z: f.at[2], label: f.label ?? fightLabel(f.at) })), // (Fighting near …, for the nav map)
         events: events.running().map((r) => ({ id: r.id, kind: r.kind, name: r.name, x: r.at[0], y: r.at[1], z: r.at[2], big: r.big })), holder: holderNow && { id: holderNow.id, name: holderNow.name, side: holderNow.side }, // (what's going on, and whose space: events/sceneEvents.js)
         front: front?.where() ?? null, // (the crew's war, for the nav map)
         place: places.here()?.id ?? null, docked: places.docked(), t: state.spaceT, // (the generated place it's at, docked or not, and the shared clock)

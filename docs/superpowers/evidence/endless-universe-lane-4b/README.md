@@ -263,3 +263,69 @@ After it, on 2026-11-29:
 - **`npm test`:** 1,989 files (1,988 passed, 1 skipped), 21,689 tests: 21,681 passed and 8 skipped, none failed, in 629 s (load average 7 to 9).
 - **`node scripts/health.mjs --only glsl-sites,big-files,boundary-breaks,cycles,loops`:** as Task 9 read them: `glsl-sites` 610 of 613, `big-files` 22 of 22 (`scene.js` 6,369 by its count), `boundary-breaks` 473 of 475, `cycles` 5 of 5 (`traffic.js` reading `LIFE` from `events/life.js` makes none), `loops` 55 of 58.
 - **Sizes:** `traffic.js` 650 to 698 lines, `traffic.test.js` 566 to 745, `scripts/universe-endless-check.mjs` 703 to 783; `fixtures/traffic-core.json` 214 KB.
+
+### Task 13: hunters, the law and far fights read whose space it is
+
+The fights that aren’t yours move out of the scene into `events/playFar.js`’s `createFarPlay(deps)`, a player of the events’ contract with no kind of the director’s yet (the battle you can join is Task 17’s), as they were in the core and taught the generated universe out of it. `events.update` runs it every frame, a live ship or none (the scene’s events hand every player a ctx either way now), and it writes `state.fights` four times a second, as the scene did, which `farFights.update` draws where it always has.
+
+- **Fights out.** The three nearest burning past `FAR` among every system of the sectors loaded round the ship (lane 2’s `expanse.loaded()` and `sectors()`, the list made again only when the loaded set changes), looked for again once a second of the scene’s clock or after 2,000 of the camera’s way (`OUT_EVERY`), each named for its system (`Fighting near Caebi`) and at its height. None while a pose is held, in the core (a hand-made region or the Rick and Morty pocket), or with reduced motion; a held pose’s first frame burns nothing from before (the far play’s `clear()` drops `state.fights`).
+- **Coming up on one.** Within `FAR` of a fight out that’s on, a skirmish starts there (`placeAt`, clear of the frame’s solids), the side’s whose space it is, once a window: not again till its next 240 s. Its light gives way to the skirmish, which the map lists by the system’s name.
+- **Out ahead.** In the core the skirmish goes to the map’s waypoints and beacons as ever; out there, to where a system round you would burn, or a beacon of the map’s within 30,000 (none of either: the map’s).
+- **Its spot.** `events.spot(ship)` is the scene’s old `skirmishSpot`, clear of the frame’s solids, for a character come by and the dev hook’s `meetNpc`.
+- **What they fly round.** The hunters, the wingmen, the skirmishes and the characters take the frame’s solids (`solidsNow`), so a generated planet, moon, station or thing is in their way too.
+- **Whose law.** The law’s side (`createLaw`), your standing, a level reached, the stars with reduced motion and a big bounty’s second hunter read `lawAt(state.kind, holderNow)`: nobody’s in an independent system, the holder’s side’s in a held one, the crew’s in the core.
+- **The map’s far fights** carry their height and their name (`where().farFights`: `y`, and `label` from the fight).
+
+`scene.js` goes from 6,368 lines to 6,304 (−64): out, the far fights (`SKIRMISH_EVERY` through `fightsNow`, 62 lines), `adventure`’s two (`farFight` and the refresh of `state.fights`) and the imports of `regionAt` and `placeAt`; in, `createFarPlay`’s line and its import. The plan’s “about −59” left the two imports in.
+
+The tests, test first: `events/playFar.test.js` (8, over `E:1,0`: the fights out round the camera on the shared clock, the same for two pilots; none held, in the core, with reduced motion, or the frame after a held pose’s clear; read again by the clock or the camera’s way; a skirmish where you come up on one, the holder’s side’s, once a window, its light given way; the skirmish out ahead within 30,000 out there; the spot clear of a generated solid), `sceneEvents.test.js`’s `the fights that aren’t yours, gathered` (2: a ctx with no live ship, the spot and fights gathered) and `law.test.js`’s `whose law it is` (1, which passes on the code before, as the plan says: it pins what the scene’s new `side` leans on). Each new test of the far play and the events failed first for its own reason (the module missing, then the clear and the loaded sectors).
+
+`node scripts/universe-endless-check.mjs --quality mid --only fights,life`, with the new `fights` step in `scripts/lib/endless-fights.mjs` (the check itself would have crossed 800 lines). The `fights` step goes to `E:1,0`’s middle, out of any system’s reach, waits for a fight out listed by the far play, then 1,500 from the nearest, waits for a skirmish there and listed by the system’s name. Load average 4 to 8, beside lane 5b’s checks.
+
+| run | life | fights |
+| --- | --- | --- |
+| 1 (`fights,life`) | held 3.1 s, deep 3.8 s, above 5.65 s, far 1.4 s; then at home the scene’s debug hook went away mid-leg (the page left the map), so `fights` never ran | not run |
+| 2 (`fights` alone) | not run | ok: three out, 36,861, 43,303 and 46,654 off (one 36,630 below, one 40,027 above); a Breaking Bad skirmish at `E:1,0:239`, held by the Breaking Bad side (the Falcon’s crew is Star Wars) |
+| 3 (`fights,life`) | held 2.75 s, deep 4.25 s, above 3.3 s, far 2.1 s, home 2 s | ok: three out, 7,708, 31,619 and 40,151 off; a Star Wars skirmish at `E:1,0:16`, the holder’s, listed “Fighting near Caebi” |
+
+Run 1’s home leg is the life step’s own: it flies home on the boost along the heading it started with, and the hook went away with no page error: whether a world was left for or the map was lost, the log doesn’t say. It came again in neither later run.
+
+PR 4b.2’s other checks, with this lane’s dev server on 5191, each also run the same hour on the code before this task (`7847d4408`, this task’s changes stashed):
+
+- **`BASE=http://localhost:5191 node scripts/navmap-check.mjs`:** “it opens at the neighbourhood’s zoom (universe)” fails, then the drag from a place’s name finds no name near the middle and the script throws (`navmap-check.mjs:154`). The same on the code before, to the line.
+- **`PORT=5191 node scripts/flyto-check.mjs --fake`:** “it goes by the portal first” fails, on this code twice and on the code before once. One run of this code also had the jump to the drifting pilot come out 24.9 from them (8.5 wanted); the next came out 8.4 off.
+
+`node scripts/universe-check.mjs --quality mid --frames 3 --out lab/universe/after-4b2/mid` (2,542 s) and `--poses old-rim,above-core,expanse-system,expanse-station --out lab/universe/after-4b2/endless-mid` (600 s), beside Task 9’s before. A rise was measured again, on this code and on the code before (`--draws` lists every draw of the counted frame):
+
+| pose | calls | triangles | before-4b calls | before-4b triangles | again |
+| --- | --: | --: | --: | --: | --- |
+| overview | 92 | 518,581 | 92 | 518,581 | |
+| falcon-sun | 74 | 503,573 | 75 | 503,653 | |
+| middleearth-limb | 39 | 68,495 | 51 | 75,279 | |
+| rickmorty | 36 | 65,941 | 36 | 65,941 | |
+| gaming | 39 | 75,117 | 39 | 75,117 | |
+| caribbean | 35 | 56,811 | 35 | 56,811 | |
+| middleearth | 35 | 64,751 | 35 | 64,751 | |
+| breakingbad | 61 | 58,951 | 61 | 58,951 | |
+| office | 36 | 50,255 | 36 | 50,255 | |
+| belt | 42 | 450,961 | 42 | 450,949 | +12 triangles: the clock’s drift |
+| maw | 40 | 103,905 | 40 | 103,905 | |
+| landing-middleearth | 118 | 144,078 | 118 | 144,076 | +2 triangles: the clock’s drift |
+| station | 73 | 502,933 | 72 | 502,857 | 73 and 502,933 again, and on the code before the same hour 72 and 502,853 once, then 73 and 502,933 with every draw the same as this code’s |
+| far-rim | 37 | 70,241 | 37 | 70,265 | |
+| old-rim | 36 | 83,669 | 35 | 82,207 | 35 and 82,207 again, as on the code before (35, 82,207) |
+| above-core | 30 | 42,905 | 30 | 42,905 | |
+| expanse-system | 44 | 206,951 | 47 | 207,237 | |
+| expanse-station | 39 | 82,412 | 42 | 81,627 | 38 and 80,925 again; on the code before, 38 and 80,917 |
+
+No far fight’s Points (`far-fight`) is among the draws listed at `old-rim`, `station` or `expanse-station`. Task 12’s port-lane traffic is not seen to raise `expanse-system` or `expanse-station`: both draw fewer calls than Task 9’s before.
+
+After it, on 2026-11-29:
+
+- **`npm test`:** 1,990 files (1,989 passed, 1 skipped), 21,701 tests: 21,693 passed and 8 skipped, none failed, in 528 s (load average 6 to 8).
+- **`npx vitest run src/components/universe`:** 268 files, 2,968 passed and 1 skipped, in 133 s (before the fights out read the loaded sectors; the suite above has it after). `events/`, `law`, `farFights`, `skirmish` and `lib/words`, after: 13 files, 277 passed.
+- **`npx vitest run scripts`:** 214 files, 1,982 passed, 2 skipped and 4 failed beside the poses’ measure (load 8 to 12): timeouts in `lib/guest-clips.test.mjs` and `health/art-mix.test.mjs`, files this task doesn’t touch; both passed in the whole suite above.
+- **`npm run lint`:** clean, exit 0, in 152 s.
+- **`npm run build -- --outDir /dev/shm/lane-4b-dist --emptyOutDir`:** built in 42 s (64 s with the prebuild), 1.6 GB; the folder deleted after, and `public/github.json` put back from git.
+- **`node scripts/health.mjs --check --skip build`:** within budget, as Task 9 read them: `glsl-sites` 610 of 613, `big-files` 22 of 22 (`scene.js` 6,305 by its count), `boundary-breaks` 473 of 475, `cycles` 5 of 5, `loops` 55 of 58; the island ok, 169 files.
+- **Sizes:** `events/playFar.js` 237 lines, `playFar.test.js` 272, `events/sceneEvents.js` 383 to 394, `scripts/universe-endless-check.mjs` 783 to 787, `scripts/lib/endless-fights.mjs` 94.

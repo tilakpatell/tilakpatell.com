@@ -7,8 +7,9 @@
 // never more run at once than the tier's budget allows.
 //
 // createSceneEvents(deps) → {
-//   update(dt, t, live) → moving: every player's update (moving: keep the
-//     frames coming), then lets go of what the ship has left ZONE.near behind,
+//   update(dt, t, live) → moving: every player's update, handed a ctx with a
+//     live ship or none (moving: keep the frames coming), then lets go of
+//     what the ship has left ZONE.near behind,
 //   step(dt, live): what's round the ship (once a second of the scene's
 //     clock, or after REFRESH.moved of flight), then, while there are hunters
 //     (none with reduced motion): a check's soon, a held event, the director,
@@ -23,9 +24,12 @@
 //   pull(ship), targets, hit(from, to, punch): every player's, gathered,
 //   riftExit(ship) → { park, exit } | null: the first player's answer (out
 //     past the core, a generated system round you; null: the scene's own),
-//   spot(ship), fights(), follow(row, lead), cameFrom(),
+//   spot(ship) → { x, y, z } | null: somewhere out ahead, clear of what's
+//     there, for a skirmish or a character (the far play's: playFar.js),
+//   fights() → what's burning that isn't yours (the far play's: state.fights),
+//   follow(row, lead), cameFrom(),
 //     setCameFrom(o), outOfJump(j, park), afterJump(j, park): what later
-//     tasks fill in (null, [], false, null, nothing, park, and
+//     tasks fill in (false, null, nothing, park, and
 //     { type: 'jumped', id } till then),
 //   setStep(step, floor): the events cap by the pace's quality step,
 //   clear(): every player cleared and a held event dropped (wherever the
@@ -261,7 +265,7 @@ export function createSceneEvents(deps) {
   const api = {
     update(dt, t, live) {
       let moving = false;
-      const ctx = live ? ctxFor() : null;
+      const ctx = ctxFor(); // (with no live ship too: the far fights burn while you're down)
       for (const p of all) if (p.update(dt, t, live, ctx)) moving = true;
       if (live) letGo(posOf(live));
       return moving;
@@ -342,8 +346,15 @@ export function createSceneEvents(deps) {
       }
       return null;
     },
-    spot: () => null,
-    fights: () => [],
+    spot(ship) {
+      if (!ship) return null;
+      for (const p of all) {
+        const v = p.spot?.(ship);
+        if (v) return v;
+      }
+      return null;
+    },
+    fights: () => all.flatMap((p) => p.fights?.() ?? []),
     follow: () => false,
     cameFrom: () => null,
     setCameFrom: nothing,

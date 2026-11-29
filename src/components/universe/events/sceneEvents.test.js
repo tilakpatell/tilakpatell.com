@@ -664,3 +664,26 @@ describe('out there', () => {
     expect(update.mock.calls.at(-1)[1].side.has('sun')).toBe(false);
   });
 });
+
+describe('the fights that aren’t yours, gathered', () => {
+  it('hands every player a ctx each frame, a live ship or none (the far fights burn while you’re down)', () => {
+    const a = fakePlayer({ kinds: ['hunt'] });
+    const r = rig({ player: a, at: voidAt, director: quiet() });
+    r.frame();
+    a.update.mockClear();
+    r.ev.update(0.05, r.t, null);
+    const [, , live, ctx] = a.update.mock.calls[0];
+    expect(live).toBeNull();
+    expect(ctx).toMatchObject({ here: r.ev.here(), zones: r.ev.zones() });
+  });
+
+  it('takes the skirmish’s spot and the far fights from the player that has them', () => {
+    const spot = { x: 1, y: 2, z: 3 };
+    const far = { ...fakePlayer({ kinds: [] }), spot: vi.fn(() => spot), fights: vi.fn(() => [{ id: 'fight:E:1,0:5', at: [0, 9, 0], size: 8, hot: 0.5, label: 'Fighting near Okonkwo' }]) };
+    const r = rig({ players: [far], at: voidAt, director: quiet() });
+    expect(r.ev.spot(r.st.ship)).toBe(spot);
+    expect(far.spot).toHaveBeenCalledWith(r.st.ship);
+    expect(r.ev.fights()).toEqual([{ id: 'fight:E:1,0:5', at: [0, 9, 0], size: 8, hot: 0.5, label: 'Fighting near Okonkwo' }]);
+    expect(r.ev.spot(null)).toBeNull();
+  });
+});
