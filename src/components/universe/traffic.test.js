@@ -1,5 +1,7 @@
+/* global process */
 // The traffic's life, in Node: the models are stand-ins (a group each), the
 // fleet a fake, and Math.random seeded, so what flies is the same every run.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,10 +10,10 @@ vi.mock('./trafficModels', () => ({
   TRAFFIC: { starwars: ['tie', 'interceptor', 'xwing', 'shuttle', 'destroyer'], rickmorty: ['patrol', 'federation', 'gromflomite', 'meeseeks', 'birdperson'] },
 }));
 
-const { createTraffic } = await import('./traffic');
+const { createTraffic, kindsFor } = await import('./traffic');
 const { SIDES } = await import('./sides');
 const { PLACES } = await import('./deep');
-const { SOLIDS } = await import('./ship');
+const { SOLIDS, forward } = await import('./ship');
 const { PORT_NEAR, dockable } = await import('./lanes');
 
 // a seeded random, in place of Math.random
@@ -562,5 +564,182 @@ describe('its big ships as solids', () => {
     expect(found.r).toBeGreaterThan(2 * 0.3);
     expect(found.reach).toBe(found.r);
     expect(traffic.solids(ship, 0)).toEqual([]);
+  });
+});
+
+// The traffic among the hand-made places, as it was before the generated
+// systems had traffic of their own: three seeded runs of ten minutes at 30
+// frames a second with the RV's crew, the ship level at the boost 12 off the
+// home planet, what's flying every ten seconds; written once from the code before
+// (TRAFFIC_WRITE=1, the file missing) and never rewritten, so with no system
+// round you (`here` null, or not given) it flies exactly as it did (-0 kept
+// as '-0': JSON drops its sign, and toEqual tells it from 0)
+const CORE = new URL('./fixtures/traffic-core.json', import.meta.url);
+const CORE_SEEDS = [11, 23, 37];
+const home = PLACES.find((p) => p.id === 'home');
+const byHome = { x: home.at[0] + SOLIDS.find((o) => o.id === 'home').r + 12, y: home.at[1], z: home.at[2], heading: 0.4, pitch: 0, bank: 0, speed: 12 };
+const coreRun = (seed, o = {}) => {
+  random.mockImplementation(seeded(seed));
+  const traffic = createTraffic(new THREE.Group(), { fleet: fakeFleet() });
+  traffic.setCrew('rv');
+  const frames = [];
+  for (let i = 0; i < 18000; i++) {
+    traffic.update(1 / 30, i / 30, byHome, { fight: false, feared: false, wanted: false, ...o });
+    if (i % 300 === 299) frames.push(traffic.groups.map((g) => ({ id: g.id, kind: g.kind, t: g.t, lead: g.lead })));
+  }
+  return frames;
+};
+const keepSign = (k, v) => (Object.is(v, -0) ? '-0' : v);
+const readSign = (k, v) => (v === '-0' ? -0 : v);
+const coreWant = () => {
+  if (!existsSync(CORE) && process.env.TRAFFIC_WRITE) writeFileSync(CORE, `${JSON.stringify(CORE_SEEDS.map((seed) => coreRun(seed)), keepSign)}\n`);
+  return JSON.parse(readFileSync(CORE, 'utf8'), readSign);
+};
+
+describe('with no system round you', () => {
+  it.each(CORE_SEEDS.map((seed, i) => [seed, i]))('flies exactly as it did before the systems had traffic of their own (seed %i)', (seed, i) => {
+    const want = coreWant();
+    expect(want).toHaveLength(3);
+    expect(want[i]).toHaveLength(60);
+    expect(coreRun(seed)).toEqual(want[i]);
+    expect(coreRun(seed, { here: null })).toEqual(want[i]);
+  });
+});
+
+// Out among the generated systems the traffic is the nearest system's
+// (events/life.js's trafficHere, the scene's events.life()): whose ships fly,
+// how often, between which of its ports, and whose law is on you. Here,
+// 50,000 over home, where nothing of the map's is.
+describe('the traffic of the system round you', () => {
+  const at = [0, 50000, 0];
+  const out = { x: at[0], y: at[1], z: at[2], heading: 0, pitch: 0, bank: 0, speed: 5 };
+  const hereOf = (o = {}) => ({ system: { id: 'S' }, side: SIDES.starwars, density: 1, gap: [1, 3], cap: 2, ports: [], law: 'empire', ...o });
+  const len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  const crewed = (crew = 'rv') => {
+    const fleet = fakeFleet();
+    const traffic = createTraffic(new THREE.Group(), { fleet });
+    traffic.setCrew(crew);
+    return { fleet, traffic };
+  };
+  // every group that came in `secs` seconds: { id, kind, flyby, port, first, last } (first and last: where its lead was)
+  const fly = (traffic, secs, o, each = () => {}) => {
+    const seen = new Map();
+    for (let t = 0; t < secs; t += DT) {
+      traffic.update(DT, t, out, { solids: [], ...o });
+      for (const g of traffic.groups) {
+        if (!g.lead) continue;
+        const was = seen.get(g.id);
+        if (was) was.last = g.lead;
+        else seen.set(g.id, { id: g.id, kind: g.kind, flyby: g.flyby, port: g.port, first: g.lead, last: g.lead });
+      }
+      each(t);
+    }
+    return [...seen.values()];
+  };
+
+  it('flies the system’s side’s ships, whoever you fly with, and asks for their models once a side', () => {
+    const { fleet, traffic } = crewed('rv');
+    const want = vi.spyOn(fleet, 'want');
+    const groups = fly(traffic, 300, { here: hereOf() });
+    const theirs = new Set(kindsFor(SIDES.starwars));
+    expect(groups.length).toBeGreaterThan(20);
+    expect(groups.some((g) => g.flyby)).toBe(true);
+    for (const g of groups) expect(theirs.has(g.kind), g.kind).toBe(true);
+    expect(want).toHaveBeenCalledTimes(1);
+    expect(want).toHaveBeenLastCalledWith(kindsFor(SIDES.starwars));
+    fly(traffic, 30, { here: hereOf({ side: SIDES.rickmorty }) });
+    expect(want).toHaveBeenCalledTimes(2);
+    expect(want).toHaveBeenLastCalledWith(kindsFor(SIDES.rickmorty));
+  });
+
+  it('never clears what is flying when whose space it is changes over the line', () => {
+    const { traffic } = crewed('rv');
+    fly(traffic, 40, { here: hereOf() });
+    const before = traffic.groups.filter((g) => g.lead && g.t < 0.9);
+    expect(before.length).toBeGreaterThan(2);
+    traffic.update(DT, 40, out, { here: hereOf({ side: SIDES.rickmorty, law: 'federation' }), solids: [] });
+    const after = new Map(traffic.groups.map((g) => [g.id, g]));
+    for (const g of before) {
+      expect(after.has(g.id), `group ${g.id}`).toBe(true);
+      expect(after.get(g.id).kind).toBe(g.kind);
+      expect(len(after.get(g.id).lead, g.lead)).toBeLessThan(3);
+    }
+  });
+
+  it('comes as often as the system is busy: a tenth as busy, about a tenth as many', () => {
+    const everyday = (gap) => {
+      random.mockImplementation(seeded(19));
+      return fly(crewed('rv').traffic, 600, { here: hereOf({ gap }) }).filter((g) => !g.flyby).length;
+    };
+    const busy = everyday([1, 3]);
+    const quiet = everyday([10, 30]);
+    expect(busy).toBeGreaterThan(100);
+    expect(quiet / busy).toBeGreaterThan(0.05);
+    expect(quiet / busy).toBeLessThan(0.2);
+  });
+
+  it('flies between its ports, never more groups at once than the system keeps, each from where you see it to beside another port', () => {
+    const ports = [
+      { id: 'a', at: [at[0] - 600, at[1], at[2] - 150], reach: 40 },
+      { id: 'b', at: [at[0] + 600, at[1], at[2] - 150], reach: 40 },
+      { id: 'c', at: [at[0] + 120, at[1] + 40, at[2] + 700], reach: 60 },
+      { id: 'd', at: [at[0] - 90, at[1] - 30, at[2] - 800], reach: 25 },
+    ];
+    for (const cap of [1, 2]) {
+      const { traffic } = crewed('rv');
+      let most = 0;
+      const groups = fly(traffic, 600, { here: hereOf({ ports, cap }) }, () => {
+        most = Math.max(most, traffic.groups.filter((g) => g.port).length);
+      });
+      const port = groups.filter((g) => g.port);
+      expect(port.length, `cap ${cap}`).toBeGreaterThan(cap); // (and more come as those get there)
+      expect(most, `cap ${cap}`).toBe(cap);
+      for (const g of port) {
+        expect(len(g.first, at)).toBeGreaterThan(PORT_NEAR[0] - 2);
+        expect(len(g.first, at)).toBeLessThan(PORT_NEAR[1] + 2);
+        if (traffic.groups.some((x) => x.id === g.id)) continue; // (still flying)
+        expect(Math.min(...ports.map((q) => len(g.last, q.at) - q.reach))).toBeLessThan(16 + 2);
+      }
+      // (and the rest cross the space round you, as many again)
+      expect(groups.filter((g) => !g.port && !g.flyby).length).toBeGreaterThan(port.length * 0.5);
+    }
+  });
+
+  it('crosses the space round you clear of the solids it is given, a generated planet among them', () => {
+    // (a planet just ahead: lanes past you on that side would go through it)
+    const [fx, fz] = forward(out.heading);
+    const planet = { id: 'p', at: [at[0] + fx * 60, at[1], at[2] + fz * 60], r: 30 };
+    const { traffic } = crewed('rv');
+    let seen = 0;
+    let closest = Infinity;
+    const groups = fly(traffic, 300, { here: hereOf(), solids: [planet] }, () => {
+      for (const g of traffic.groups) {
+        if (!g.lead) continue;
+        seen += 1;
+        closest = Math.min(closest, len(g.lead, planet.at));
+      }
+    });
+    expect(groups.length).toBeGreaterThan(20);
+    expect(seen).toBeGreaterThan(1000);
+    expect(closest).toBeGreaterThan(planet.r);
+  });
+
+  it('has a patrol report a wanted pilot only to the law in force there, and to nobody where there is none', () => {
+    const spotted = (law) => {
+      const { traffic } = crewed('rv'); // (the RV's own law is the DEA's)
+      const said = [];
+      for (let t = 0; t < 240; t += DT) {
+        if (t % 20 < DT / 2) traffic.soon('tie'); // (a TIE patrol brought past you now and then)
+        for (const e of traffic.update(DT, t, out, { wanted: true, here: hereOf({ law }), solids: [] })) if (e.type === 'spotted') said.push(e);
+      }
+      return said;
+    };
+    expect(spotted(null)).toEqual([]);
+    const said = spotted('empire');
+    expect(said.length).toBeGreaterThan(0);
+    for (const e of said) {
+      expect(e.faction).toBe('empire');
+      expect(SIDES.starwars.factions.empire.kinds.map(([k]) => k)).toContain(e.kind);
+    }
   });
 });

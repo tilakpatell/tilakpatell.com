@@ -232,3 +232,34 @@ After it, on 2026-11-29 (load average 6 to 9, beside lane 5b’s checks):
 - **`npm run lint`:** clean, exit 0, in 127 s.
 - **`npm run build -- --outDir /dev/shm/lane-4b-dist --emptyOutDir`:** built in 45 s (65 s with the prebuild), 1.6 GB; the folder deleted after, and `public/github.json` put back from git.
 - **`node scripts/health.mjs --check --skip build`:** within budget, as Task 9 read them: `glsl-sites` 610 of 613, `big-files` 22 of 22 (`scene.js` 6,369 by its count), `boundary-breaks` 473 of 475, `cycles` 5 of 5, `loops` 55 of 58.
+
+### Task 12: traffic from the nearest system
+
+Out among the generated systems the traffic is the nearest system’s. The scene hands `traffic.update` the system round the ship (`here: events.life()`, Task 6’s `trafficHere`, null among the hand-made places and in the Rick and Morty pocket) and the frame’s solids (`solids: solidsNow`), on the line it was (`scene.js` 6,368 lines before and after, 0). With `here` null nothing changes: `fixtures/traffic-core.json`, written once from the code before (three seeded runs of ten minutes at 30 frames a second by the home planet, what’s flying every ten seconds), is reproduced exactly with `here` null and with no `here` at all. With `here`:
+
+- **Who flies.** New groups, the flyby among them, are the system’s side’s ships (the nearer system’s between two), whoever you fly with; their models are asked for once a side. Whose space it is changing clears nothing: what’s flying flies on.
+- **How often.** The next group comes `here.gap` on: today’s gaps (a phone’s on `small`) over the system’s density.
+- **Where.** `LIFE.portShare` of them fly between two of the system’s ports (`portLane`, the pair whose line passes nearest you first, from the point of it nearest you), fading in there and out beside the far port, never more than `here.cap` at once; the rest cross the space round you (`laneNear`), their runs in and out clear of the frame’s solids, a generated planet among them. The everyday cap stays.
+- **The law.** A patrol reports a wanted pilot to the law in force there (`here.law`), and to nobody in an independent system’s hold.
+
+`traffic.test.js`’s new `describe`s, test first: `with no system round you` (the fixture, one `it` a seed, 0.3 to 0.7 s each) and `the traffic of the system round you` (six). Five of the six failed on the code before for their own reasons (`kindsFor` not exported, then the RV’s own ships flying; the gap ratio 1; no port lane; a lead 2.6 inside a planet of 30; the RV’s own DEA reporting where nobody’s law is); the sixth, a change of side clearing nothing, holds already and pins it.
+
+`node scripts/universe-endless-check.mjs --quality mid --only life`, the endless check’s new `life` step: at five places, teleported there level on the boost, the scene’s clock till something new moved within 3,000 of the ship. Exit 0, no console errors (load average 5 to 14, beside lane 5b’s checks).
+
+| place | where | what moved first | clock |
+| --- | --- | --- | --: |
+| held | `E:0,0:19`, held by the Federation (the Rick and Morty side), 500 past its reach | a group of the traffic, the Rick and Morty side’s (the Falcon’s crew is Star Wars) | 3.55 s |
+| deep | 9,000 past `E:0,0:19`’s reach | a group of the traffic, `E:0,0:19`’s side’s | 6.5 s |
+| above | 50,000 over the core (`E:0,0:74`’s, the Star Wars side’s, nearest) | the leviathans, the director’s | 2.1 s |
+| far | `[1e7, 0, 0]`, before its sectors were in | a group of the traffic (with no system round you yet, today’s) | 0.3 s |
+| home | where the flight started | a group of the traffic, today’s | 4.5 s |
+
+At the held system and in deep space the step also looks at each group that comes once the events have the place (up to 60 s of the clock): every one was the system’s side’s, and at the held system the side flying was the holder’s.
+
+After it, on 2026-11-29:
+
+- **`npx vitest run src/components/universe`:** 267 files, 2,958 passed and 1 skipped, in 133 s (load average 8 to 9). A run before it, beside the endless check at a load of 13, had `events/zones.test.js`’s sweep timing over its bound (3.0 ms against 2), which passed alone.
+- **`npx vitest run scripts`:** 214 files, 1,986 passed and 2 skipped, in 66 s.
+- **`npm test`:** 1,989 files (1,988 passed, 1 skipped), 21,689 tests: 21,681 passed and 8 skipped, none failed, in 629 s (load average 7 to 9).
+- **`node scripts/health.mjs --only glsl-sites,big-files,boundary-breaks,cycles,loops`:** as Task 9 read them: `glsl-sites` 610 of 613, `big-files` 22 of 22 (`scene.js` 6,369 by its count), `boundary-breaks` 473 of 475, `cycles` 5 of 5 (`traffic.js` reading `LIFE` from `events/life.js` makes none), `loops` 55 of 58.
+- **Sizes:** `traffic.js` 650 to 698 lines, `traffic.test.js` 566 to 745, `scripts/universe-endless-check.mjs` 703 to 783; `fixtures/traffic-core.json` 214 KB.

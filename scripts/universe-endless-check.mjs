@@ -32,7 +32,14 @@
 // but for the Planet Remover, and the tidal pull with no black hole loaded),
 // till it's going, shoots it into `--shots` (lab/universe/endless-events) and
 // clears it; its kinds are `--events a,b` (`--only` splits on commas into
-// steps), else every kind the scene plays. `--only a,b`
+// steps), else every kind the scene plays. `life` (lane 4b's) teleports to
+// five places (a generated system held by a known side, deep space between
+// systems, 50,000 over the core, a sector ten million out, home), level on
+// the boost, and waits till something new moves within 3,000 of the ship (a
+// group of the traffic, an event, a skirmish): 20 s of the scene's clock at
+// most (the spec's), or 600 s of the wall's; out in a system, and between
+// two, the new groups are the system's side's (the nearer one's), looked at
+// for up to 60 s of the clock. `--only a,b`
 // runs `start` and then only the steps named. Each records the
 // pops (the far layer's: a disc from nothing to whole in a frame), the
 // Expanse's own time a frame, the draw calls and triangles, the places within
@@ -503,6 +510,78 @@ const eventsStep = async () => {
     if (!(await capped(() => window.__universeDebug.events.running().length === 0, null))) fail(`events: ${kind} still registered after a clear`);
   }
 };
+// Something moves within 20 s of flying anywhere: see the top
+const lifeStep = async () => {
+  const places = await page.evaluate(() => {
+    const d = window.__universeDebug;
+    const s = d.state.ship;
+    const systems = [...d.expanse.sectors().values()].flatMap((x) => x.systems ?? []);
+    const off = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const gapOf = (p) => Math.min(...systems.map((y) => off(p, y.at) - y.reach));
+    const nearest = (p) => systems.reduce((a, y) => (off(p, y.at) - y.reach < off(p, a.at) - a.reach ? y : a)).id;
+    const away = (v) => Math.atan2(-v[0], -v[2]); // (the heading whose nose is along v: orient.js's forward)
+    // (one held by a side, another side's first: the Falcon flies for the Star Wars side)
+    const held = systems.filter((y) => ['federation', 'dea', 'empire'].includes(y.faction?.id)).sort((a, b) => (a.faction.id === 'empire') - (b.faction.id === 'empire') || off(a.at, [s.x, s.y, s.z]) - off(b.at, [s.x, s.y, s.z]))[0];
+    const out = (v, by) => held.at.map((c, i) => c + v[i] * (held.reach + by));
+    const dirs = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]];
+    const deep = dirs.map((v) => ({ v, at: out(v, 9000) })).find((o) => gapOf(o.at) >= 5000) ?? { v: [1, 0, 0], at: out([1, 0, 0], 9000) };
+    return [
+      { name: 'held', at: out([1, 0, 0], 500), heading: away([1, 0, 0]), system: held.id, faction: held.faction.id },
+      { name: 'deep', at: deep.at, heading: away(deep.v), system: nearest(deep.at), gap: Math.round(gapOf(deep.at)) },
+      { name: 'above', at: [0, 50000, 0], heading: 0 },
+      { name: 'far', at: [1e7, 0, 0], heading: 0 },
+      { name: 'home', at: [s.x, s.y, s.z], heading: s.heading },
+    ];
+  });
+  const took = [];
+  for (const p of places) {
+    // (what was there before: nothing flying from before the teleport counts)
+    const was = await page.evaluate((p) => {
+      const d = window.__universeDebug;
+      const was = { id: Math.max(0, ...d.traffic.groups.map((g) => g.id)), events: d.events.running().map((r) => r.id), skirmish: Boolean(d.skirmishes?.active), c0: d.state.clock };
+      d.teleport(p.at[0], p.at[1], p.at[2], p.heading, 0);
+      Object.assign(d.state.keys, { up: true, boost: true });
+      return was;
+    }, p);
+    const t0 = Date.now();
+    let moved = null;
+    let checked = 0;
+    let since = null; // (the newest group when the events first had the place: the ones after are its)
+    const bad = new Set();
+    for (;;) {
+      const r = await page.evaluate((was) => {
+        const d = window.__universeDebug;
+        const s = d.state.ship;
+        const life = d.events.life();
+        const here = d.events.here();
+        const groups = d.traffic.groups.filter((g) => g.id > was.id && g.lead && s && Math.hypot(g.lead[0] - s.x, g.lead[1] - s.y, g.lead[2] - s.z) <= 3000);
+        return { clock: d.state.clock - was.c0, newest: Math.max(0, ...d.traffic.groups.map((g) => g.id)), groups: groups.map((g) => ({ id: g.id, kind: g.kind, everyday: !g.event, port: g.port })), events: d.events.running().filter((e) => !was.events.includes(e.id)).map((e) => e.kind), skirmish: Boolean(d.skirmishes?.active) && !was.skirmish, life: life && { system: life.system.id, side: life.side?.id ?? null, kinds: life.side ? [...life.side.traffic, ...life.side.civil] : null }, holder: here.holder?.side ?? null };
+      }, was);
+      // (out there, the groups once the events have the place: the system's side's)
+      const had = Boolean(p.system) && r.life?.system === p.system;
+      if (had && since === null) since = r.newest;
+      const theirs = had ? r.groups.filter((g) => g.everyday && g.id > since) : [];
+      if (p.system) {
+        for (const g of theirs) if (r.life.kinds && !r.life.kinds.includes(g.kind) && !bad.has(g.id)) bad.add(g.id) && fail(`life: at ${p.name}, a ${g.kind} flew for ${r.life.side}'s ${r.life.system}`);
+        checked = Math.max(checked, theirs.length);
+        if (p.name === 'held' && had && r.holder !== r.life.side) fail(`life: held by ${r.holder}, but ${r.life.side}'s ships fly`);
+      }
+      if (!moved && (r.groups.length || r.events.length || r.skirmish)) {
+        moved = { clock: +r.clock.toFixed(2), groups: r.groups.length, events: r.events, skirmish: r.skirmish, life: r.life && { system: r.life.system, side: r.life.side }, holder: r.holder };
+        await page.evaluate(() => Object.assign(window.__universeDebug.state.keys, { up: false, boost: false })); // (off the pulse drive: the place stays the place)
+      }
+      if (moved && (checked || !p.system)) break;
+      if (moved ? r.clock > 60 || Date.now() - t0 > 900000 : r.clock > 20 || Date.now() - t0 > 600000) break;
+      await page.waitForTimeout(500);
+    }
+    await page.evaluate(() => Object.assign(window.__universeDebug.state.keys, { up: false, boost: false }));
+    if (!moved || moved.clock > 20) fail(`life: nothing moved within 20 s at ${p.name} (${p.at.map(Math.round)})`);
+    else if (p.system && !checked) fail(`life: at ${p.name}, no group came once the events had the place`);
+    took.push({ place: p.name, s: moved?.clock ?? null });
+    console.log(`life      ${p.name.padEnd(6)} ${moved ? `${moved.clock} s` : 'NOTHING'} ${JSON.stringify({ at: p.at.map(Math.round), ...(p.system ? { system: p.system, faction: p.faction, gap: p.gap } : {}), ...moved, checked })}`);
+  }
+  console.log(`life      ${JSON.stringify(took)}`);
+};
 const travelStep = async () => {
   // (over the face into E:1,0 first, so its sector is loaded round the ship)
   await page.evaluate(() => window.__universeDebug.teleport(61000, 0, 0, -Math.PI / 2, 0));
@@ -686,6 +765,7 @@ try {
     }
   }
   if (runs('events')) await eventsStep();
+  if (runs('life')) await lifeStep();
   if (runs('travel')) await travelStep();
   if (runs('dock')) await dockStep();
   if (runs('pick')) await pickStep();
