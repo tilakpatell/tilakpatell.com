@@ -107,6 +107,7 @@ export const EVENT = {
   noHole: 'No black hole near: nothing to pull you in',
   migration: 'A migration: give them room',
   bloom: 'Something’s glowing out there',
+  noRoom: 'No room for it here: too much in the way',
   name: {
     hunt: 'Hunters',
     destroyer: 'A capital ship',

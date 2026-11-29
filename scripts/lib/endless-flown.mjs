@@ -21,8 +21,12 @@
 // its closest point 40 to 90 off your path, and as it comes by its ice
 // shed. A black hole's tide: it has you (the scene's pull, state.pull, the
 // tide's where the Maw's isn't) and draws you in, with the debris and a
-// ship dragged in. Each wait gives up as the step's `capped` does (30 s of
-// the scene's clock or 120 s of the wall's).
+// ship dragged in. A migration: its two meshes on (the herd's backs and
+// bellies), the ship turned to look at the herd as it crosses (the middle of
+// the members on their way), all of them 8 to 14 of the lead's sizes off or
+// more. A bloom: once its glowing things have grown in, ahead of you. Each
+// wait gives up as the step's `capped` does (30 s of the scene's clock or
+// 120 s of the wall's).
 //
 // flownLeg(kind, { page, fail, until, capped, shots }): nothing for any other kind
 
@@ -292,7 +296,72 @@ async function tidalLeg({ page, fail, capped, shots }) {
   console.log(`event     tidal      ${w.d0.toFixed(1)} off its hole, pulled at k ${after.pull} to ${after.d.toFixed(1)} off; ${after.rocks} rocks and ${after.dragged} ship dragged in`);
 }
 
-const LEGS = { rift: riftLeg, wormhole: wormholeLeg, trader: traderLeg, waylay: waylayLeg, smuggler: smugglerLeg, battle: battleLeg, derelict: derelictLeg, stormfront: stormLeg, cometpass: cometLeg, tidal: tidalLeg };
+// the members of a herd on their way (their matrices' places and sizes), read off its mesh
+const HERD_NOW = () => {
+  const d = window.__universeDebug;
+  const back = d.scene.getObjectByName('a migration’s backs');
+  const belly = d.scene.getObjectByName('a migration’s bellies');
+  if (!back?.visible || !belly?.visible) return null;
+  const { Matrix4, Vector3, Quaternion } = d.THREE;
+  const m = new Matrix4();
+  const out = [];
+  for (let i = 0; i < back.count; i++) {
+    back.getMatrixAt(i, m);
+    const at = new Vector3();
+    const s = new Vector3();
+    m.decompose(at, new Quaternion(), s);
+    if (s.x > 0) out.push({ at: at.toArray(), size: s.x });
+  }
+  return { count: back.count, shared: back.instanceMatrix === belly.instanceMatrix, on: out };
+};
+
+async function migrationLeg({ page, fail, capped, shots }) {
+  const herd = await page.evaluate(HERD_NOW);
+  if (!herd?.on.length) return fail(`events: the migration’s herd isn’t shown (${JSON.stringify(herd && { count: herd.count, on: herd.on.length })})`);
+  // (turned to look at the middle of the members on their way, held still there)
+  const look = await page.evaluate((on) => {
+    const d = window.__universeDebug;
+    const s = d.state.ship;
+    const mid = [0, 1, 2].map((k) => on.reduce((t, o) => t + o.at[k], 0) / on.length);
+    const v = mid.map((c, k) => c - [s.x, s.y, s.z][k]);
+    const l = Math.hypot(...v);
+    d.teleport(s.x, s.y, s.z, Math.atan2(-v[0], -v[2]), Math.asin(v[1] / l));
+    const near = Math.min(...on.map((o) => Math.hypot(o.at[0] - s.x, o.at[1] - s.y, o.at[2] - s.z)));
+    return { mid: mid.map(Math.round), d: Math.round(l), near: Math.round(near), c0: d.state.clock };
+  }, herd.on);
+  await capped((c0) => window.__universeDebug.state.clock > c0 + 1, look.c0);
+  const after = await page.evaluate(HERD_NOW);
+  if (!after?.on.length) return fail('events: the migration’s herd was gone before it was seen');
+  const lead = Math.max(...after.on.map((o) => o.size));
+  if (look.near < 4 * lead) return fail(`events: the herd came within ${look.near} of you, its biggest ${lead.toFixed(0)} long`);
+  await page.screenshot({ path: join(shots, 'events-migration-crossing.jpg'), type: 'jpeg', quality: 80 });
+  console.log(`event     migration  ${after.count} of them, ${after.on.length} on their way, up to ${lead.toFixed(0)} long, sharing their matrices: ${after.shared}; looked at their middle ${look.d} off, the nearest ${look.near} off`);
+}
+
+async function bloomLeg({ page, fail, capped, shots }) {
+  const grown = await capped(() => {
+    const d = window.__universeDebug;
+    const mesh = d.scene.getObjectByName('a bloom');
+    if (!mesh?.visible || !mesh.count) return false;
+    const r = d.events.running().find((x) => x.kind === 'bloom');
+    return Boolean(r) && d.state.clock > (window.__bloomFrom ??= d.state.clock) + 4;
+  }, null);
+  const b = await page.evaluate(() => {
+    const d = window.__universeDebug;
+    delete window.__bloomFrom;
+    const mesh = d.scene.getObjectByName('a bloom');
+    const r = d.events.running().find((x) => x.kind === 'bloom');
+    const s = d.state.ship;
+    const c = new d.THREE.Color();
+    if (mesh?.count) mesh.getColorAt(0, c);
+    return { count: mesh?.count ?? 0, visible: Boolean(mesh?.visible), d: r ? Math.round(Math.hypot(r.at[0] - s.x, r.at[1] - s.y, r.at[2] - s.z)) : null, hot: Math.max(c.r, c.g, c.b) };
+  });
+  if (!grown || !b.visible || !b.count) return fail(`events: the bloom never grew in (${JSON.stringify(b)})`);
+  await page.screenshot({ path: join(shots, 'events-bloom-glowing.jpg'), type: 'jpeg', quality: 80 });
+  console.log(`event     bloom      ${b.count} glowing things, their middle ${b.d} off, the first’s colour ${b.hot.toFixed(2)} at its brightest`);
+}
+
+const LEGS = { rift: riftLeg, wormhole: wormholeLeg, trader: traderLeg, waylay: waylayLeg, smuggler: smugglerLeg, battle: battleLeg, derelict: derelictLeg, stormfront: stormLeg, cometpass: cometLeg, tidal: tidalLeg, migration: migrationLeg, bloom: bloomLeg };
 
 export async function flownLeg(kind, deps) {
   await LEGS[kind]?.(deps);
