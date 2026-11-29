@@ -550,6 +550,19 @@
         "movies/",
         "films/"
       ]
+    },
+    "r1083-6e09ce13": {
+      "site": "sites/r1083-6e09ce13/",
+      "export": "web/",
+      "uiData": "sites/r1083-6e09ce13/ui-data/",
+      "exportAllow": [
+        "fonts/",
+        "strings/",
+        "svg/",
+        "textures/",
+        "movies/",
+        "films/"
+      ]
     }
   }
 }
