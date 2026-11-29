@@ -5,12 +5,20 @@
 // a bake that comes back null (cancelled, failed) is not kept, so the next
 // ask bakes again. No spec, or a page gone (dispose), answers null.
 //
+// A page that has only the planet's row (the universe, which never makes a
+// spec on its own thread) asks forRow: the worker makes the spec. A row and
+// its spec share a key, so either ask finds the other's map.
+//
+// It reads the size alone (./orbitMapSize.js), never the bake: a page that
+// asks for maps carries none of the field, the noise or the planet tables.
+//
 //   ORBIT_WORKER → the pool's name for it; makeOrbitWorker() → the worker
 //   createOrbitMaps({ workers, make, cap = 16 }) → { get(spec, tier) → Promise<map | null>,
-//     peek(spec, tier) → map | null, stats() → { cached, flying }, dispose() }
-//   (a map: { width, height, rgba (sRGB bytes, alpha 0 under water), biome })
+//     forRow(row, tier) → Promise<map | null>, peek(spec | row, tier) → map | null,
+//     stats() → { cached, flying }, dispose() }
+//   (a map: { width, height, rgba (sRGB bytes, alpha 0 under water), biome, relief (a normal's tilt) })
 
-import { orbitMapSize } from './orbitMap.js';
+import { orbitMapSize } from './orbitMapSize.js';
 
 export const ORBIT_WORKER = 'flight-orbit-map';
 export const makeOrbitWorker = () => new Worker(new URL('./orbitMap.worker.js', import.meta.url), { type: 'module' });
@@ -36,20 +44,21 @@ export function createOrbitMaps({ workers, make = makeOrbitWorker, cap = 16 } = 
     return map;
   };
 
-  function get(spec, tier) {
-    if (!spec?.id || disposed) return Promise.resolve(null);
-    const { key, width, height } = keyOf(spec, tier);
-    const map = peek(spec, tier);
+  // `of` is the spec or the row; `what` the message's own field for it
+  function bake(of, tier, what) {
+    if (typeof of?.id !== 'string' || !of.id || disposed) return Promise.resolve(null);
+    const { key, width, height } = keyOf(of, tier);
+    const map = peek(of, tier);
     if (map) return Promise.resolve(map);
     if (flying.has(key)) return flying.get(key);
     const job = Promise.resolve()
-      .then(() => workers.request(ORBIT_WORKER, { key, spec, width, height }))
+      .then(() => workers.request(ORBIT_WORKER, { key, [what]: of, width, height }))
       .catch(() => null)
       .then((answer) => {
         flying.delete(key);
         // (a bake that comes back after dispose is kept by no one)
         if (!answer?.rgba || disposed) return null;
-        const out = { width: answer.width, height: answer.height, rgba: answer.rgba, biome: answer.biome };
+        const out = { width: answer.width, height: answer.height, rgba: answer.rgba, biome: answer.biome, relief: answer.relief };
         cached.set(key, out);
         while (cached.size > cap) cached.delete(cached.keys().next().value);
         return out;
@@ -59,7 +68,8 @@ export function createOrbitMaps({ workers, make = makeOrbitWorker, cap = 16 } = 
   }
 
   return {
-    get,
+    get: (spec, tier) => bake(spec, tier, 'spec'),
+    forRow: (row, tier) => bake(row, tier, 'row'),
     peek,
     stats: () => ({ cached: cached.size, flying: flying.size }),
     dispose() {

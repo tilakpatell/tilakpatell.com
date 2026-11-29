@@ -20,12 +20,26 @@
 // light; alpha is 0 under water, 255 elsewhere. Never stored: ./orbitMaps.js
 // keeps a few in memory.
 //
+// The relief is the same heights' slope, so mountains read from orbit by the
+// field they stand on: a normal map's tilt, as the galaxy's painted skins
+// keep theirs. R is east and G north, each 128 − 127 × the slope that way
+// (times RELIEF_GAIN, held to ±1), so ground rising east is an R under 128;
+// B is 128 and A 255. The skin's decode turns that minus back into the
+// height's own gradient, which the body's shader lights (stored as the slope
+// itself, every ridge would be lit as a hollow). East wraps round a sphere;
+// north is one-sided on the first and last rows, and so is east at a plane
+// window's edges, which don't meet. A gas giant's bands have no height, so
+// its relief is flat. Each texel's height is the one its colour was sampled
+// at: nothing is sampled twice.
+//
 // Pure: runs in Node and in a worker.
 //
-//   ORBIT_MAP_SIZE[tier] → [width, height]; orbitMapSize(tier) → { width, height } (mid's when unknown)
+//   ORBIT_MAP_SIZE, orbitMapSize: ./orbitMapSize.js's, re-exported
 //   PLANE_WINDOW → metres across u of a plane planet's window (half that across v)
+//   RELIEF_GAIN → the relief's gain: a slope of 1 / RELIEF_GAIN is a full tilt
 //   groundColour(spec, { h, slope }) → { rgb: [r, g, b] (0…255 sRGB), water: boolean }
-//   bakeOrbitMap(spec, { width = 256, height = 128 }) → { width, height, rgba: Uint8ClampedArray, biome: Uint8Array }
+//   bakeOrbitMap(spec, { width = 256, height = 128 }) → { width, height,
+//     rgba: Uint8ClampedArray, biome: Uint8Array, relief: Uint8Array (width × height × 4) }
 
 import { planetField } from './field.js';
 import { noise3For } from './fnl.js';
@@ -34,12 +48,9 @@ import { SLOPE_STEP, sphereField } from './sphereField.js';
 import { WATER_LOOKS } from './planetTables.js';
 import { seeded } from '../../seeded.js';
 
-export const ORBIT_MAP_SIZE = { low: [256, 128], mid: [256, 128], high: [512, 256], ultra: [512, 256] };
-export const orbitMapSize = (tier) => {
-  const [width, height] = ORBIT_MAP_SIZE[tier] ?? ORBIT_MAP_SIZE.mid;
-  return { width, height };
-};
+export { ORBIT_MAP_SIZE, orbitMapSize } from './orbitMapSize.js';
 export const PLANE_WINDOW = 40000;
+export const RELIEF_GAIN = 6;
 
 // ── colour, in linear light ──
 const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -118,7 +129,7 @@ function bands(spec) {
     const v = n(dir[0], dir[1], dir[2]);
     const t = Math.sin((dir[1] * B + 0.6 * v) * Math.PI);
     const c = Math.abs(v) > 0.55 ? accent : mix(low, high, 0.5 * t + 0.5);
-    return { rgb: bytes(c), water: false, biome: 0 };
+    return { rgb: bytes(c), water: false, biome: 0, h: 0 };
   };
 }
 
@@ -131,7 +142,7 @@ function planeWindow(spec) {
     const h = g.heightAt(x, z);
     const gx = (g.heightAt(x + s, z) - g.heightAt(x - s, z)) / (2 * s);
     const gz = (g.heightAt(x, z + s) - g.heightAt(x, z - s)) / (2 * s);
-    return { ...groundColour(spec, { h, slope: 1 - 1 / Math.hypot(1, gx, gz) }), biome: g.biomeAt(x, z) };
+    return { ...groundColour(spec, { h, slope: 1 - 1 / Math.hypot(1, gx, gz) }), biome: g.biomeAt(x, z), h };
   };
 }
 
@@ -139,14 +150,57 @@ function sphereOf(spec) {
   const f = sphereField(spec);
   return (dir) => {
     const s = f.sample(dir);
-    return { ...groundColour(spec, s), biome: s.biome };
+    return { ...groundColour(spec, s), biome: s.biome, h: s.h };
   };
+}
+
+// metres between texel centres, east (on row j) and north
+function spacingOf(spec, width, height) {
+  if (spec.round) {
+    const R = spec.round.radius;
+    // (row j's circle of latitude, its radius R·cos(lat), and never quite 0 at a pole)
+    const east = (j) => (2 * Math.PI * R * Math.max(Math.sin(((j + 0.5) / height) * Math.PI), 1e-3)) / width;
+    return { east, north: (Math.PI * R) / height, wraps: true };
+  }
+  return { east: () => PLANE_WINDOW / width, north: PLANE_WINDOW / (2 * height), wraps: false };
+}
+
+const tiltByte = (g) => Math.round(128 - 127 * Math.min(1, Math.max(-1, g * RELIEF_GAIN)));
+
+function reliefOf(spec, heights, width, height) {
+  const relief = new Uint8Array(width * height * 4);
+  const { east, north, wraps } = spacingOf(spec, width, height);
+  const h = (i, j) => heights[j * width + i];
+  for (let j = 0; j < height; j++) {
+    const dE = east(j);
+    for (let i = 0; i < width; i++) {
+      const k = (j * width + i) * 4;
+      let gE;
+      if (wraps) gE = (h((i + 1) % width, j) - h((i - 1 + width) % width, j)) / (2 * dE);
+      else if (width === 1) gE = 0;
+      else if (i === 0) gE = (h(1, j) - h(0, j)) / dE;
+      else if (i === width - 1) gE = (h(i, j) - h(i - 1, j)) / dE;
+      else gE = (h(i + 1, j) - h(i - 1, j)) / (2 * dE);
+      // (row j − 1 is further north)
+      let gN;
+      if (height === 1) gN = 0;
+      else if (j === 0) gN = (h(i, 0) - h(i, 1)) / north;
+      else if (j === height - 1) gN = (h(i, j - 1) - h(i, j)) / north;
+      else gN = (h(i, j - 1) - h(i, j + 1)) / (2 * north);
+      relief[k] = tiltByte(gE);
+      relief[k + 1] = tiltByte(gN);
+      relief[k + 2] = 128;
+      relief[k + 3] = 255;
+    }
+  }
+  return relief;
 }
 
 export function bakeOrbitMap(spec, { width = 256, height = 128 } = {}) {
   const at = spec.round ? sphereOf(spec) : spec.type === 'gas' || spec.type === 'ringed' ? bands(spec) : planeWindow(spec);
   const rgba = new Uint8ClampedArray(width * height * 4);
   const biome = new Uint8Array(width * height);
+  const heights = new Float32Array(width * height);
   for (let j = 0; j < height; j++) {
     const v = (j + 0.5) / height;
     for (let i = 0; i < width; i++) {
@@ -158,7 +212,8 @@ export function bakeOrbitMap(spec, { width = 256, height = 128 } = {}) {
       rgba[k * 4 + 2] = t.rgb[2];
       rgba[k * 4 + 3] = t.water ? 0 : 255;
       biome[k] = t.biome;
+      heights[k] = t.h;
     }
   }
-  return { width, height, rgba, biome };
+  return { width, height, rgba, biome, relief: reliefOf(spec, heights, width, height) };
 }

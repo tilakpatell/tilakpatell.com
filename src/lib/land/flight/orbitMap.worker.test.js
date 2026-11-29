@@ -1,5 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { roundSpec } from './fixtures/generated';
+import { MOONS, roundSpec } from './fixtures/generated';
+import { bakeOrbitMap } from './orbitMap';
+import { planetSpecOf } from './planetSpec';
 
 // the worker as the page sees it: a message in, one answer out
 const posted = [];
@@ -18,7 +20,23 @@ describe('the orbit-map worker', () => {
     expect(out.data).toMatchObject({ key: 'k', width: 16, height: 8 });
     expect(out.data.rgba).toHaveLength(16 * 8 * 4);
     expect(out.data.biome).toHaveLength(16 * 8);
-    expect(out.transfer).toEqual([out.data.rgba.buffer, out.data.biome.buffer]);
+    expect(out.data.relief).toHaveLength(16 * 8 * 4);
+    expect(out.transfer).toEqual([out.data.rgba.buffer, out.data.biome.buffer, out.data.relief.buffer]);
+  });
+
+  it('bakes from a row, making the spec itself', () => {
+    const out = ask({ key: 'm', row: MOONS[0], width: 16, height: 8 });
+    expect(out.data).toMatchObject({ key: 'm', width: 16, height: 8 });
+    expect(out.transfer).toEqual([out.data.rgba.buffer, out.data.biome.buffer, out.data.relief.buffer]);
+    expect(out.data.rgba).toEqual(bakeOrbitMap(planetSpecOf(MOONS[0].id, { expanse: MOONS }), { width: 16, height: 8 }).rgba);
+  });
+
+  it('answers null for a row with no spec, or of another shape, and never throws', () => {
+    for (const row of [{ id: 'nonsense' }, { ...MOONS[0], seed: {} }, { ...MOONS[0], type: 'nothing' }, null]) {
+      const out = ask({ key: 'n', row, width: 16, height: 8 });
+      expect(out.data, JSON.stringify(row)).toEqual({ key: 'n', width: 16, height: 8, rgba: null });
+      expect(out.transfer).toEqual([]);
+    }
   });
 
   it('says nothing to a cancel', () => {

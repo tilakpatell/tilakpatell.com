@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { ORBIT_WORKER, createOrbitMaps } from './orbitMaps';
 
-const map = (msg) => ({ key: msg.key, width: msg.width, height: msg.height, rgba: new Uint8ClampedArray(4), biome: new Uint8Array(1) });
+const map = (msg) => ({ key: msg.key, width: msg.width, height: msg.height, rgba: new Uint8ClampedArray(4), biome: new Uint8Array(1), relief: new Uint8Array(4) });
 let answers;
 let pool;
 beforeEach(() => {
@@ -82,7 +82,42 @@ describe('createOrbitMaps', () => {
     expect(maps.stats()).toEqual({ cached: 0, flying: 0 });
   });
 
+  it('bakes from a row, once for two asks, sharing get’s cache', async () => {
+    answers.push(map);
+    const maps = createOrbitMaps({ workers: pool });
+    const row = { id: spec.id, name: 'Zurktar', type: 'rock', seed: '9081726354', radius: 30 };
+    const [a, b] = await Promise.all([maps.forRow(row, 'mid'), maps.forRow(row, 'mid')]);
+    expect(a).toBe(b);
+    expect(pool.request).toHaveBeenCalledTimes(1);
+    const msg = pool.request.mock.calls[0][1];
+    expect(msg).toEqual({ key: `${row.id}:256x128`, row, width: 256, height: 128 });
+    expect(a).toEqual({ width: 256, height: 128, rgba: expect.any(Uint8ClampedArray), biome: expect.any(Uint8Array), relief: expect.any(Uint8Array) });
+    expect(await maps.forRow(row, 'mid')).toBe(a);
+    expect(await maps.get(spec, 'mid')).toBe(a);
+    expect(maps.peek(spec, 'mid')).toBe(a);
+    expect(pool.request).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers null for a row with no id, a null bake, or after dispose', async () => {
+    answers.push(() => ({ key: `${spec.id}:256x128`, width: 256, height: 128, rgba: null }));
+    const maps = createOrbitMaps({ workers: pool });
+    expect(await maps.forRow(null, 'mid')).toBeNull();
+    expect(await maps.forRow({ name: 'no id' }, 'mid')).toBeNull();
+    expect(await maps.forRow({ id: spec.id }, 'mid')).toBeNull();
+    expect(maps.stats()).toEqual({ cached: 0, flying: 0 });
+    maps.dispose();
+    expect(await maps.forRow({ id: spec.id }, 'mid')).toBeNull();
+    expect(pool.request).toHaveBeenCalledTimes(1);
+  });
+
+  it('reaches no noise', () => {
+    const src = readFileSync(new URL('./orbitMaps.js', import.meta.url), 'utf8');
+    expect(src).toMatch(/from '\.\/orbitMapSize\.js'/);
+    expect(src).not.toMatch(/from '\.\/orbitMap(\.js)?'/);
+    expect(readFileSync(new URL('./orbitMapSize.js', import.meta.url), 'utf8')).not.toMatch(/\bimport\b/);
+  });
+
   it('stores nothing', () => {
-    for (const f of ['./orbitMaps.js', './orbitMap.js']) expect(readFileSync(new URL(f, import.meta.url), 'utf8')).not.toMatch(/localStorage|indexedDB|rt\.store|rt\.saves/);
+    for (const f of ['./orbitMaps.js', './orbitMap.js', './orbitMapSize.js']) expect(readFileSync(new URL(f, import.meta.url), 'utf8')).not.toMatch(/localStorage|indexedDB|rt\.store|rt\.saves/);
   });
 });
