@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { createBolts } from '../../lib/combat/bolt';
 import { FIRST } from '../../lib/combat/accuracy';
-import { BOLT, FOOT, METRE, TROOPS, aimAt, apart, at, bearing, byTrench, createJump, facingAlong, footBodies, footSkills, footSolids, inTrench, landingSpot, march, offset, person, place, rightOf, solidsOn, squad, vec, velOf, walk } from './foot';
+import { BOLT, CAM, FOOT, FOOT_FOV, METRE, TROOPS, aimAt, apart, at, bearing, byTrench, chaseView, createJump, easeView, facingAlong, flat, footBodies, footSkills, footSolids, inTrench, landingSpot, march, motionOf, offset, person, place, rightOf, smooth, solidsOn, squad, vec, velOf, walk } from './foot';
 
 const R = 18;
 const seeded = (seed = 1) => () => {
@@ -489,5 +491,154 @@ describe('the skill tree on foot (hangar/skills’ fx)', () => {
   });
   it('is the foot as it was with no skills, or nonsense', () => {
     for (const fx of [undefined, null, {}, { health: -1, heal: 'x', damage: 0 }]) expect(footSkills(fx)).toEqual({ hurt: 1, heal: FOOT.heal, damage: 1, heat: 1, cool: 1, spread: 1 });
+  });
+});
+
+// ── The camera behind you and a figure's motion, for any ground ──
+// footScene.js's own rules, copied here as they were before they moved into
+// foot.js (its smooth, its CAM, its view's three cases on foot, its turnRate
+// and its party's motion), over three.js's vectors in the map's units: the
+// oracle the moved rules are held to.
+const WAS = {
+  CAM: { dist: 3.4, up: 0.55, pitch: [-0.25, 0.75], look: 1.6 },
+  smooth: (a, b, x) => {
+    const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return k * k * (3 - 2 * k);
+  },
+  view(S, w, headArr) {
+    const V = THREE.Vector3;
+    const { CAM: C, smooth: sm } = WAS;
+    const out = { pos: new V(), look: new V(), up: new V() };
+    const n = new V(...w.n);
+    const f = new V(...w.f);
+    const head = new V(...headArr);
+    if (S.phase === 'down') {
+      // up and away, looking down on you
+      const k = sm(0, 1, S.t);
+      out.look.copy(head);
+      out.pos.copy(head).addScaledVector(f, -C.dist * METRE).addScaledVector(n, (1.5 + k * 3) * METRE);
+    } else if (S.cam.first) {
+      out.pos.copy(head).addScaledVector(f, 0.15 * METRE);
+      out.look.copy(out.pos).addScaledVector(f, 6 * METRE).addScaledVector(n, -S.cam.pitch * 4 * METRE);
+    } else {
+      const p = S.cam.pitch;
+      const right = new V().crossVectors(f, n);
+      out.look.copy(head).addScaledVector(f, C.look * METRE).addScaledVector(n, -p * 0.8 * METRE);
+      out.pos
+        .copy(head)
+        .addScaledVector(f, -C.dist * METRE * Math.cos(p))
+        .addScaledVector(n, C.dist * METRE * Math.sin(p) + C.up * METRE)
+        .addScaledVector(right, 0.45 * METRE); // over the right shoulder
+    }
+    out.up.copy(n);
+    return out;
+  },
+  turnRate(holder, w, dt) {
+    const was = holder.prevF;
+    holder.prevF = w.f;
+    if (!was || dt <= 0) return 0;
+    return Math.atan2(vec.dot(vec.cross(was, w.f), w.n), vec.dot(was, w.f)) / dt;
+  },
+  party(p, w, dt, hurt, down) {
+    const move = Math.min(1, Math.abs(w.speed) / FOOT.run + Math.abs(w.side) / FOOT.run);
+    const motion = { speed: w.speed, side: w.side, turn: WAS.turnRate(p, w, dt), air: (w.h ?? 0) / METRE, hurt, knock: 0.5, down };
+    return { move, motion };
+  },
+};
+const unitOf = (rand) => vec.unit([rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1]);
+const near = (a, b, eps) => a.every((v, i) => Math.abs(v - b[i]) <= eps);
+
+describe('the camera behind you, for any ground', () => {
+  it('chases from over the right shoulder, as the landing camera did', () => {
+    const rand = seeded(1313);
+    const phases = ['down', 'first', 'shoulder'];
+    for (let i = 0; i < 100; i++) {
+      const phase = phases[i % 3];
+      const n = unitOf(rand);
+      const f = flat(unitOf(rand), n);
+      const head = [rand() * 100 - 50, rand() * 100 - 50, rand() * 100 - 50];
+      const pitch = CAM.pitch[0] + rand() * (CAM.pitch[1] - CAM.pitch[0]);
+      const t = rand() * 1.5;
+      // (stepping down wins over first person, as footScene's order has it)
+      const first = phase === 'first' || (phase === 'down' && rand() < 0.5);
+      const want = WAS.view({ phase: phase === 'down' ? 'down' : 'walk', t, cam: { first, pitch } }, { n, f }, head);
+      const got = chaseView({ head, n, f, pitch, first, down: phase === 'down' ? t : null });
+      expect(near(got.pos, want.pos.toArray(), 1e-12)).toBe(true);
+      expect(near(got.look, want.look.toArray(), 1e-12)).toBe(true);
+      expect(near(got.up, want.up.toArray(), 1e-12)).toBe(true);
+    }
+    // (its rule and lens are the ones footScene and the scene had)
+    expect(CAM).toEqual(WAS.CAM);
+    expect(FOOT_FOV).toBe(56);
+    for (const x of [-1, 0, 0.2, 0.5, 0.9, 1, 2]) expect(smooth(0, 1, x)).toBe(WAS.smooth(0, 1, x));
+  });
+
+  it('chases in metres too, the up the ground’s', () => {
+    const v = chaseView({ head: [0, 1.66, 0], n: [0, 1, 0], f: [0, 0, -1], pitch: 0, metre: 1 });
+    expect(v.look).toEqual([0, 1.66, -CAM.look]);
+    expect(v.pos[0]).toBeCloseTo(0.45, 12); // (to the right of facing −z is +x)
+    expect(v.pos[1]).toBeCloseTo(1.66 + CAM.up, 12);
+    expect(v.pos[2]).toBeCloseTo(CAM.dist, 12);
+    expect(v.up).toEqual([0, 1, 0]);
+  });
+
+  it('leaves the kick to the scene', () => {
+    const args = { head: [1, 2, 3], n: [0, 1, 0], f: [1, 0, 0], pitch: 0.3 };
+    expect(chaseView({ ...args, kick: 4 })).toEqual(chaseView(args));
+    const src = readFileSync(new URL('./footScene.js', import.meta.url), 'utf8');
+    const call = src.indexOf('chaseView(');
+    expect(call).toBeGreaterThan(0);
+    expect(src.indexOf('kick * 0.35 * k', call)).toBeGreaterThan(call);
+    expect(src.indexOf('kick * 0.05 * k', call)).toBeGreaterThan(call);
+  });
+
+  it('moves a figure as the landing did', () => {
+    const rand = seeded(2718);
+    const holder = {};
+    let prevF = null;
+    let w = person([0, 1, 0], [0, 0, -1]);
+    for (let i = 0; i < 300; i++) {
+      w = walk(w, { move: rand() * 2 - 1, strafe: rand() * 2 - 1, turn: rand() * 2 - 1, run: rand() < 0.5, jump: rand() < 0.05 }, 1 / 60, R);
+      const dt = i % 50 === 7 ? 0 : rand() * 0.05; // (now and then a frame with no time)
+      const hurt = rand() < 0.3 ? rand() : 0;
+      const down = rand() < 0.2 ? rand() : 0;
+      const want = WAS.party(holder, w, dt, hurt, down);
+      const got = motionOf(w, prevF, dt, { hurt, down });
+      prevF = w.f;
+      expect(got).toEqual(want);
+    }
+  });
+
+  it('eases a view, at once with reduced motion', () => {
+    const prev = { pos: [0, 0, 0], look: [0, 0, -1], up: [0, 1, 0] };
+    const want = { pos: [2, 4, 6], look: [1, 1, 1], up: [1, 1, 0] };
+    const k = 1 - Math.exp(-0.05 * 12);
+    const eased = easeView(prev, want, 0.05, 12, false);
+    const lerp = (a, b) => new THREE.Vector3(...a).lerp(new THREE.Vector3(...b), k).toArray();
+    expect(near(eased.pos, lerp(prev.pos, want.pos), 1e-12)).toBe(true);
+    expect(near(eased.look, lerp(prev.look, want.look), 1e-12)).toBe(true);
+    expect(near(eased.up, new THREE.Vector3(...lerp(prev.up, want.up)).normalize().toArray(), 1e-12)).toBe(true);
+    // (with motion turned down, or with nothing to ease from, it's there at once)
+    const unitUp = [Math.SQRT1_2, Math.SQRT1_2, 0];
+    for (const at of [easeView(prev, want, 0.05, 12, true), easeView(null, want, 0.05, 12, false)]) {
+      expect(at.pos).toEqual(want.pos);
+      expect(at.look).toEqual(want.look);
+      expect(near(at.up, unitUp, 1e-12)).toBe(true);
+    }
+    // (and neither view is touched)
+    expect(prev).toEqual({ pos: [0, 0, 0], look: [0, 0, -1], up: [0, 1, 0] });
+    expect(want).toEqual({ pos: [2, 4, 6], look: [1, 1, 1], up: [1, 1, 0] });
+  });
+
+  it('reads a walker’s motion', () => {
+    const facing = person([0, 1, 0], [0, 0, -1]);
+    const left = { ...facing, f: [-1, 0, 0] };
+    expect(motionOf(left, facing.f, 0.25).motion.turn).toBeCloseTo(Math.PI / 2 / 0.25, 12);
+    expect(motionOf(left, null, 0.25).motion.turn).toBe(0);
+    expect(motionOf(left, facing.f, 0).motion.turn).toBe(0);
+    const running = { ...facing, speed: FOOT.run, h: 0.5 * METRE };
+    const { move, motion } = motionOf(running, facing.f, 0.1);
+    expect(move).toBe(1);
+    expect(motion).toEqual({ speed: FOOT.run, side: 0, turn: 0, air: expect.closeTo(0.5, 12), hurt: 0, knock: 0.5, down: 0 });
   });
 });

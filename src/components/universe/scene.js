@@ -151,7 +151,7 @@ import { FACTIONS, HUNTER_KINDS, NAMES, createHunters } from './hunters';
 import { ION } from './hunterRules';
 import { difficultyOf } from './difficulty';
 import { AHEAD_OF, crewAt, factionsOf, kindsOf, pick as pickFaction, sideAt, sideFor, sideOf, wingOf } from './sides';
-import { TROOPS } from './foot';
+import { FOOT_FOV, TROOPS } from './foot';
 import { GLB, createFleet } from './glbFleet';
 import { createDirector, withWhere, zoneOf } from './director';
 import { regionAt } from './regions';
@@ -303,7 +303,6 @@ const LIGHT = new THREE.Vector3(-0.6, 0.62, 0.48).normalize(); // key light, upp
 const KEYS = { w: 'up', s: 'down', a: 'a', d: 'd', arrowleft: 'left', arrowright: 'right', arrowup: 'pitchUp', arrowdown: 'pitchDown', ' ': 'boost', shift: 'boost', f: 'fire' };
 // on foot: W A S D or the arrows walk and turn, Space jumps, Shift runs, Q and E step sideways (and F fires, footKey)
 const FOOT_KEYS = { ...KEYS, a: 'left', d: 'right', arrowup: 'up', arrowdown: 'down', ' ': 'jump', shift: 'boost', q: 'strafeL', e: 'strafeR', f: null };
-const FOOT_FOV = 56; // the lens on foot: a person's, wider than the chase's
 // the lock's bracket on foot: ×1.6 the trooper's size on screen, 26 to 120 px (frame.js's BRACKET in flight)
 const FOOT_LOCK = { k: 1.6, min: 26, max: 120 };
 
