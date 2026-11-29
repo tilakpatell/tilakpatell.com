@@ -98,3 +98,20 @@ describe('things and gargantuans (lane 4a)', () => {
     expect(universeBudget({ tier: 'mid' }, 0, true).gargantuan).toBe('low');
   });
 });
+
+describe('events at once, stepped', () => {
+  it('lowers the events with the quality steps, rounded, never below one', () => {
+    expect(universeBudget({ tier: 'mid' }, 2).events).toBe(1);
+    expect(universeBudget({ tier: 'high' }, 1).events).toBe(2);
+    expect(universeBudget({ tier: 'high', detail: 'ultra' }, 0).events).toBe(3);
+    expect(universeBudget({ tier: 'low' }, 3, true).events).toBe(1);
+    for (const level of LEVELS)
+      for (const step of [0, 1, 2, 3, 4])
+        for (const floor of [false, true]) {
+          const { events } = universeBudget({ tier: level }, step, floor);
+          expect(Number.isInteger(events), `${level} ${step} ${floor}`).toBe(true);
+          expect(events, `${level} ${step} ${floor}`).toBeGreaterThanOrEqual(1);
+          expect(events, `${level} ${step} ${floor}`).toBeLessThanOrEqual(BUDGET[level].events);
+        }
+  });
+});

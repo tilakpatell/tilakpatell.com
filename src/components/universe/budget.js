@@ -27,7 +27,8 @@
 //   The detail level in force picks the row (lib/device's: the visitor's
 //   pick, or Auto's); a detail it doesn't know goes by the tier; anything
 //   else is mid. `step` is the pace's quality step, 0 to 3, which takes
-//   discs, things, traffic and tags down to 1, 0.75, 0.5 and 0.35 of the row
+//   discs, things, traffic, events and tags down to 1, 0.75, 0.5 and 0.35 of
+//   the row (rounded, never below 1: mid at step 2 runs one event at once)
 //   and, from 2, a ring of starfield and half the nebula's steps; `floor`
 //   is the quality's floor, a quarter of them. No step raises anything.
 
@@ -41,7 +42,7 @@ export const BUDGET = {
 export const STEPS = [1, 0.75, 0.5, 0.35];
 const GARGANTUAN = ['low', 'mid', 'high'];
 const FLOOR = 0.25;
-const SCALED = ['discs', 'thingsNear', 'traffic', 'tags'];
+const SCALED = ['discs', 'thingsNear', 'traffic', 'events', 'tags'];
 
 const rowFor = ({ tier, detail } = {}) => BUDGET[detail] ?? BUDGET[tier] ?? BUDGET.mid;
 
