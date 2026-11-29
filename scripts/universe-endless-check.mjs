@@ -527,7 +527,12 @@ const lifeStep = async () => {
     const held = systems.filter((y) => ['federation', 'dea', 'empire'].includes(y.faction?.id)).sort((a, b) => (a.faction.id === 'empire') - (b.faction.id === 'empire') || off(a.at, [s.x, s.y, s.z]) - off(b.at, [s.x, s.y, s.z]))[0];
     const out = (v, by) => held.at.map((c, i) => c + v[i] * (held.reach + by));
     const dirs = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]];
-    const deep = dirs.map((v) => ({ v, at: out(v, 9000) })).find((o) => gapOf(o.at) >= 5000) ?? { v: [1, 0, 0], at: out([1, 0, 0], 9000) };
+    // (and the system it was picked by still the nearest a little way on: the ship flies on till something moves)
+    const margin = (p) => {
+      const g = systems.map((y) => off(p, y.at) - y.reach).sort((a, b) => a - b);
+      return (g[1] ?? Infinity) - g[0];
+    };
+    const deep = dirs.map((v) => ({ v, at: out(v, 9000) })).find((o) => gapOf(o.at) >= 5000 && margin(o.at) >= 3000) ?? { v: [1, 0, 0], at: out([1, 0, 0], 9000) };
     return [
       { name: 'held', at: out([1, 0, 0], 500), heading: away([1, 0, 0]), system: held.id, faction: held.faction.id },
       { name: 'deep', at: deep.at, heading: away(deep.v), system: nearest(deep.at), gap: Math.round(gapOf(deep.at)) },

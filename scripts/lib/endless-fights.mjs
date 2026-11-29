@@ -69,6 +69,7 @@ export async function fightsStep({ page, fail, until, shots }) {
     d.events.clear();
     d.hunters?.clear();
     d.meteors.clear();
+    if (d.pieces.destroyerHere) d.pieces.leave(); // (a capital ship the director brought jumps out)
   });
   if (!(await capped(() => {
     const d = window.__universeDebug;
