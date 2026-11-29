@@ -119,3 +119,70 @@ Where it differs from the plan:
 - Step 1 was one run of the four endless poses, not two runs: its `expanse-system` and `expanse-station` are the task’s before. Both sides ran with `--draws`, so the ships could be set aside.
 - `dress` hands no `orbit` key at all when there is none (a giant, a body with no context, no link), rather than `orbit: undefined`; and `near.js` hands `of` to the build with or without a `dress` (`buildBody` reads none), as the plan’s `make` has it.
 - `SHIP_NAMES` moved into `words.js`, which the retired-words test (`src/lib/words.test.js`) doesn’t read: it fails that test today on a word of its own (“hyperdrive”, in `HOPS`). Its four names passed it in `scene.js`.
+
+## PR 5b.1’s gate: orbit (Tasks 2 to 5)
+
+Run on `eu/lane-5b` at `2032cab94`, on the shared machine, with lane 4b’s suite and lint running beside it.
+
+| command | outcome |
+| --- | --- |
+| `npm run lint` | clean, exit 0 |
+| `npm test` | 1,983 files passed, 1 skipped; 21,564 tests passed, 8 skipped; none failed (525 s) |
+| `npm run build -- --outDir /dev/shm/lane-5b-dist --emptyOutDir` | built, exit 0 (the dist removed after, `public/github.json` put back) |
+| `node scripts/health.mjs --check --skip build` | within budget: `glsl-sites` 610 (613), `boundary-breaks` 473 (475), `cycles` 5 (5), `loops` 55 (58), `big-files` 22 (22) |
+| `node scripts/flight-island.mjs --check` | `ok   176 files on the island, 41 marked rows, 63 references` |
+
+In the build’s manifest, the universe scene’s chunk and every chunk it imports statically hold no FastNoiseLite and no `planetSpecOf`: the face is light, and the bake is its own worker chunk, named by its URL.
+
+`scene.js` is 6,538 lines at `0e6bad63d` and 6,525 after (`wc -l`; health’s `big-files` reads 6,526, counting the last newline as a line).
+
+### The roster and the galaxy keep their look
+
+**The galaxy.** `QUALITY=mid node scripts/galaxy-check.mjs space tatooine,hoth,endor,naboo,bespin`, main (`0e6bad63d`, a scratch worktree) and the lane at the same time, each through its own dev server. The check holds the clock and seeds the randomness. Every planet’s disc is the same, pixel for pixel. The pixels that differ (0.9 to 4.8% of a shot) are the player’s X-wing, the comms panel’s line and a passing bolt, and two runs of main differ there as much (0.2 to 5.7%). Calls are the same (Tatooine read 47 once on the lane, and 46 the next time). Triangles differ by a bolt’s few, inside main’s own spread between two of its runs: Tatooine 36,979 to 37,097, Hoth 101,753 to 101,823, Naboo 32,480 to 32,552.
+
+**The universe.** `universe-check` doesn’t hold the clock. The planets turn and the traffic moves on the wall clock, so two runs of the same code never give the same picture. At `rickmorty` the planet had turned a quarter of the way round between the two runs. At `landing-middleearth` the crew came down in the Shire on main and among crags and pines on the lane, because `startFoot` reads the biome off the planet’s map under the ship as the planet is turned at that moment (`footScene.js`’s `bodyTurn(planet)`). So the pictures were taken again with the page in reduced motion, which holds the scene’s clock at 0 (`scene.js`: `t = reduced ? 0 : …`), and with `Math.random` seeded as `galaxy-check` seeds it. That run used a copy of the script kept out of the tree. At the fourteen baseline poses:
+- 11 are the same, pixel for pixel.
+- `overview` differs in 0.023% of its pixels: a clock face on a planet, showing the time (03:55 on main, 03:56 on the lane).
+- `landing-middleearth` differs in 0.024%: the edges of a crew figure, whose animation runs on the frame’s own step.
+- `station` differs in 0.080%, with no channel off by more than 18: flecks in its lit windows.
+
+Calls and triangles are the same at 13 of the 14, draw for draw. At `middleearth-limb` the lane drew one draw fewer: the deep-space nebula’s cloud quad (2 triangles), which main drew and which changes no pixel. With the clock held, the landing reads 71 calls and 50,560 triangles on both sides: the two come down on the same spot.
+
+Lane 5a’s `ROSTER_LOCK` and `GROUND` hash pass in the suite (`planetSpec.test.js`), and `bodies.fixture.json` holds what a body without `orbit` compiles (Task 3).
+
+### A generated planet from orbit
+
+Task 5’s numbers stand: nothing has changed since it ran them (its commit is this gate’s `HEAD`). At `expanse-system`, at `mid`, every landable planet and moon wore its own 256 × 128 map, fully in, and the gas giant none. Its before and after draw lists are the same once ships and engines are set aside (50 calls and 187,460 triangles; at `expanse-station`, 44 and 61,420), checked again here from its two JSON files.
+
+### Calls and triangles at the baseline poses, at `mid`
+
+`node scripts/universe-check.mjs --quality mid --frames 3 --draws` at the fourteen baseline poses, with `old-rim` and `above-core`, main and the lane side by side. `overview` and `falcon-sun` are from a second pair of runs through warm dev servers. In the first pair, the lane’s run timed out at both, waiting 300 s for the scene. That was its first page off a cold dev server while four Chromiums and lane 4b’s suite shared the four cores (a load of 20). The third pose came up in 295 s, and the second pair in 165 s or less. “Ships set aside” is the `--draws` list summed without traffic, hunters and engines, as in Task 5. The frame times are the mean of three, in ms, measured while the machine was shared at a load of 7 to 20, so they compare only loosely.
+
+| pose | main: calls, triangles | lane: calls, triangles | ships set aside (main / lane) | frame ms, main / lane |
+| --- | --: | --: | --: | --: |
+| `overview` | 94, 488,926 | 96, 493,411 | 98, 499,794 / 97, 499,527 | 1,273.8 / 1,304.2 |
+| `falcon-sun` | 77, 473,998 | 77, 473,998 | 81, 484,852 | 1,737.6 / 1,484.6 |
+| `middleearth-limb` | 40, 39,581 | 37, 35,102 | 41, 45,274 | 1,630.7 / 1,606.9 |
+| `rickmorty` | 38, 36,286 | 38, 36,286 | 42, 46,400 | 2,021.3 / 1,815.1 |
+| `gaming` | 41, 45,462 | 41, 45,462 | 45, 55,626 | 1,159.3 / 1,360 |
+| `caribbean` | 37, 27,156 | 37, 27,156 | 41, 37,334 | 1,410.6 / 1,576.6 |
+| `middleearth` | 37, 35,096 | 37, 35,096 | 41, 45,274 | 1,563.4 / 1,296.4 |
+| `breakingbad` | 63, 29,296 | 63, 29,296 | 67, 39,714 | 1,083.5 / 1,294.9 |
+| `office` | 38, 20,600 | 38, 20,600 | 42, 30,778 | 898.2 / 779.7 |
+| `belt` | 44, 421,294 | 44, 421,306 | 48, 431,508 | 1,553.3 / 1,064.8 |
+| `maw` | 42, 74,258 | 42, 74,258 | 46, 84,410 | 812.5 / 534.8 |
+| `landing-middleearth` | 117, 133,006 | 73, 52,282 | 121, 142,333 / 77, 62,241 | 1,830.7 / 975 |
+| `station` | 75, 473,278 | 75, 473,282 | 79, 484,146 | 1,269.7 / 977.8 |
+| `far-rim` | 39, 40,580 | 39, 40,582 | 43, 50,806 | 670.3 / 590.7 |
+| `old-rim` | 37, 52,552 | 37, 52,556 | 41, 62,726 | 546.6 / 301.1 |
+| `above-core` | 32, 13,258 | 32, 13,254 | 36, 23,424 | 496.5 / 542.4 |
+| `expanse-system` (Task 5) | 48, 180,286 | 46, 177,308 | 50, 187,460 | 657.1 / 928.9 |
+| `expanse-station` (Task 5) | 40, 51,258 | 48, 55,006 | 44, 61,420 | 940.9 / 675.3 |
+
+Set aside the ships, the lists are the same at every pose but two, and neither difference is the lane’s:
+- `overview`: a TIE bomber was in view on the lane’s run (3 calls, 4,473 triangles and its engines). With it on the map, the far fights’ flicker (`farFights.js`, a `Points` draw of 267, re-picked from the game’s state four times a second) wasn’t drawn. With the clock held and the randomness seeded, both read 93 calls and 488,926 triangles, draw for draw.
+- `landing-middleearth`: the landing spot, as above. Main’s run came down by Bag End (its hobbit hole, oaks and flowers), the lane’s among crags and pines. Held, the two are the same.
+
+The rises of a few triangles (`belt` +12, `old-rim` +4, `station` +4, `far-rim` +2) are the engines’ quads. No pose had a page error, on either side, in any run.
+
+The measured numbers, per pose, are in `gate-5b1/numbers.json`, written from the four runs’ reports (the full reports, with every draw, are 300 KB, so they stay in `lab/`).
