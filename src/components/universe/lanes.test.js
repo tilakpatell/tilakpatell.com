@@ -1,13 +1,17 @@
 /* global process */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { bezier, clearance, convoyLane, dockScale, dockable, flybyLane, laneBetween, laneDepart, laneDock, laneLength, laneLocal, laneNear, meteorLane, noseFrame, tangent } from './lanes';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { PORT_NEAR, bezier, clearance, convoyLane, dockScale, dockable, flybyLane, laneBetween, laneDepart, laneDock, laneLength, laneLocal, laneNear, meteorLane, noseFrame, portLane, tangent } from './lanes';
 import { SHIP, SOLIDS, forward, noseOf, parkAt, spawn } from './ship';
 import { MAP_RADIUS, ORDER, POSITIONS, REACH, UNIVERSE_RADIUS } from './layout';
 import { PLACES } from './deep';
 import { entryPoint } from './hunterRules';
 import { MINE, minefieldLane } from './minefield';
 import { RIFT_R, riftSpot } from './nav';
+import { UNIVERSE, bodiesAt, fullSector, rowSolids } from '../expanse/shared/gen';
+import { BUDGET } from './budget';
+import { trafficHere } from './events/life';
+import { zonesAround } from './events/zones';
 
 // the same "random" every run
 const seeded = (seed = 1) => () => {
@@ -437,5 +441,87 @@ describe('in three dimensions', () => {
     for (const name of ['rift', 'ahead', 'behind', 'portal', 'mines']) expect(made[30][name], name).toBe(ships.length * 6);
     expect(made[30].local + made[30].depart + made[30].dock).toBeGreaterThan(12);
     for (const name of ['near', 'convoy', 'meteors', 'cross', 'mines', 'rift']) expect(made[3][name], name).toBe(ships.length * 6);
+  });
+});
+
+describe('between ports', () => {
+  // two of E:1,0's systems, at a moment of the shared clock: one with a
+  // station and six planets, one with a station, a rig (out past its reach),
+  // a fleet at anchor, a shipyard and its planets; the solids are what the
+  // scene would have built there (star, planets, moons, the station, the
+  // fleet's ships, the rig and the shipyard)
+  const T = 4321;
+  let systemsOf = [];
+  beforeAll(() => {
+    const sector = fullSector(UNIVERSE, 1, 0, 0);
+    systemsOf = ['E:1,0:4', 'E:1,0:11'].map((id) => {
+      const sys = sector.systems.find((x) => x.id === id);
+      const zones = zonesAround(new Map([[sector.id, sector]]), sys.at);
+      const { ports } = trafficHere({ zones, at: sys.at, crew: 'xwing', budget: BUDGET.mid, t: T });
+      const rows = Object.values(sector.extras).flat().filter((row) => row.system === id);
+      const solids = [
+        ...bodiesAt(sys, T).map((b) => ({ id: b.id, at: b.at, r: b.r })),
+        ...sector.stations.filter((st) => st.system === id).map((st) => ({ id: st.id, at: st.at, r: st.size })),
+        ...rows.flatMap((row) => rowSolids(row)),
+      ];
+      return { sys, ports, solids };
+    });
+  }, 120000);
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const along = (p, v, d) => {
+    const l = Math.hypot(...v);
+    return { x: p[0] + (v[0] / l) * d, y: p[1] + (v[1] / l) * d, z: p[2] + (v[2] / l) * d };
+  };
+
+  it('runs from beside one port to beside another, clear of everything there by 1', () => {
+    let tried = 0;
+    let made = 0;
+    for (const { ports, solids } of systemsOf) {
+      expect(ports.length).toBeGreaterThan(5);
+      for (const [i, a] of ports.entries()) {
+        for (const [j, b] of ports.entries()) {
+          if (i === j) continue;
+          tried += 1;
+          const lane = portLane(a, b, null, seeded(300 + i * 16 + j), solids);
+          if (!lane) continue;
+          made += 1;
+          const [p0, , p2] = lane.pts;
+          expect(Math.hypot(...sub(p0, a.at)), `${a.id} to ${b.id}`).toBeGreaterThanOrEqual(a.reach + 6 - 1e-9);
+          expect(Math.hypot(...sub(p0, a.at)), `${a.id} to ${b.id}`).toBeLessThanOrEqual(a.reach + 16 + 1e-9);
+          expect(Math.hypot(...sub(p2, b.at)), `${a.id} to ${b.id}`).toBeGreaterThanOrEqual(b.reach + 6 - 1e-9);
+          expect(Math.hypot(...sub(p2, b.at)), `${a.id} to ${b.id}`).toBeLessThanOrEqual(b.reach + 16 + 1e-9);
+          // (looked at every unit or so of the way, not every fortieth of it)
+          expect(clearance(lane.pts, solids, Math.ceil(laneLength(lane.pts))), `${a.id} to ${b.id}`).toBeGreaterThan(1);
+          expect(lane.k0).toBeNull(); // (no ship to be seen by)
+        }
+      }
+    }
+    // (nearly every pair finds a way round the star and the planets between)
+    expect(made / tried).toBeGreaterThan(0.9);
+  });
+
+  it('starts a group where the ship will see it: near, but not on top of it, and nowhere when the ship is far off', () => {
+    let seen = 0;
+    for (const { ports, solids } of systemsOf) {
+      for (let k = 0; k + 1 < ports.length; k++) {
+        const [a, b] = [ports[k], ports[k + 1]];
+        const lane = portLane(a, b, null, seeded(77 + k), solids);
+        if (!lane) continue;
+        const middle = bezier(lane.pts, 0.5);
+        // (square to the lane's own plane, so the middle is its nearest point)
+        const normal = cross(sub(lane.pts[1], lane.pts[0]), sub(lane.pts[2], lane.pts[0]));
+        const near = along(middle, normal, 120);
+        const here = portLane(a, b, near, seeded(77 + k), solids);
+        expect(here.pts).toEqual(lane.pts);
+        const d = Math.hypot(...sub(bezier(here.pts, here.k0), [near.x, near.y, near.z]));
+        expect(d, `${a.id} to ${b.id}`).toBeGreaterThanOrEqual(PORT_NEAR[0]);
+        expect(d, `${a.id} to ${b.id}`).toBeLessThanOrEqual(PORT_NEAR[1]);
+        expect(portLane(a, b, along(middle, normal, 5000), seeded(77 + k), solids).k0).toBeNull();
+        seen += 1;
+      }
+    }
+    expect(seen).toBeGreaterThan(8);
+    expect(PORT_NEAR).toEqual([60, 300]);
   });
 });

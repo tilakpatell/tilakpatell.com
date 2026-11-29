@@ -33,6 +33,10 @@
 // exactly what they always were. Every maker takes, last, the solids to keep
 // clear of (SOLIDS, the hand-made map's, unless it's given the ones round
 // you out there).
+//
+// Out among the generated systems, portLane(a, b, ship, rand, solids) runs
+// between two of a system's ports (events/life.js), and says where along it
+// a group starts so you see it.
 
 import { MAP_RADIUS, ORDER, POSITIONS, REACH } from './layout';
 import { SOLIDS, forward, noseOf } from './ship';
@@ -365,6 +369,81 @@ export function laneDock(place, rand, { out = false } = {}, solids = SOLIDS) {
     if (clearance(pts, others) < 0.6) continue;
     if (own.length && clearanceOver(pts, own, out ? 0.3 : 0, out ? 1 : 0.7) < 0.3) continue;
     return pts;
+  }
+  return null;
+}
+
+// Between a generated system's ports (events/life.js's: its stations, lane
+// 4a's rigs, shipyards and fleets, its planets): a lane from beside one,
+// a.reach + 6 to 16 out on the side towards the other, to beside the other,
+// bowed out a little (more on each try, so it gets round the star or a
+// planet between), clear of `solids` by PORT.clear all the way. A port is
+// { at, reach }. k0 is where along it a group starts so the ship sees it:
+// the point of it nearest the ship that is at least PORT_NEAR[0] off, or
+// null when none is within PORT_NEAR[1] (or there's no ship).
+// portLane(a, b, ship, rand, solids) → { pts: [p0, p1, p2], k0 } | null
+export const PORT_NEAR = [60, 300];
+const PORT = { beside: [6, 16], spread: 0.9, bow: [0.05, 0.25], grow: 0.25, tries: 10, clear: 1, spacing: 8, seen: 20 };
+
+const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+// the furthest a quadratic's point moves for a step of `1 / n` along it
+const stepOf = ([a, b, c], n) => (2 * Math.max(Math.hypot(...sub3(b, a)), Math.hypot(...sub3(c, b)))) / n;
+
+// whether the lane is clear of every solid by `margin`: only what comes near
+// the box its points make is looked at (the curve keeps inside them), each a
+// step apart along it at most, and a step's worth less clear than it looks
+// between two looks
+function clearBy(pts, solids, margin) {
+  const lo = [0, 1, 2].map((i) => Math.min(pts[0][i], pts[1][i], pts[2][i]));
+  const hi = [0, 1, 2].map((i) => Math.max(pts[0][i], pts[1][i], pts[2][i]));
+  const near = solids.filter((o) => Math.hypot(...[0, 1, 2].map((i) => Math.max(lo[i] - o.at[i], 0, o.at[i] - hi[i]))) - o.r <= margin);
+  if (!near.length) return true;
+  const n = Math.max(8, Math.ceil(stepOf(pts, 1) / PORT.spacing));
+  return clearance(pts, near, n) - stepOf(pts, n) / 2 > margin;
+}
+
+// a point beside a port, on the side towards `dir` (a unit vector), give or take
+function besideOf(port, dir, rand) {
+  const d = norm3(dir.map((v) => v + (rand() * 2 - 1) * PORT.spread));
+  const r = port.reach + between(rand, PORT.beside);
+  return [0, 1, 2].map((i) => port.at[i] + d[i] * r);
+}
+
+// where along the lane the ship first sees a group start: see portLane
+function seenFrom(pts, ship) {
+  if (!ship) return null;
+  const at = [ship.x, ship.y ?? 0, ship.z];
+  const n = Math.min(400, Math.max(24, Math.ceil(stepOf(pts, 1) / PORT.seen)));
+  const p = [0, 0, 0];
+  let k0 = null;
+  let best = Infinity;
+  for (let i = 0; i <= n; i++) {
+    const d = Math.hypot(...sub3(bezier(pts, i / n, p), at));
+    if (d >= PORT_NEAR[0] && d < best) {
+      best = d;
+      k0 = i / n;
+    }
+  }
+  return best <= PORT_NEAR[1] ? k0 : null;
+}
+
+export function portLane(a, b, ship, rand, solids = SOLIDS) {
+  const ab = sub3(b.at, a.at);
+  if (!Math.hypot(...ab)) return null;
+  const dir = norm3(ab);
+  for (let i = 0; i < PORT.tries; i++) {
+    const p0 = besideOf(a, dir, rand);
+    const p2 = besideOf(b, dir.map((v) => -v), rand);
+    const chord = sub3(p2, p0);
+    const len = Math.hypot(...chord);
+    // a way square to the chord, any way round it
+    const e1 = norm3(Math.abs(chord[1]) > 0.99 * len ? cross3(chord, [1, 0, 0]) : cross3(chord, [0, 1, 0]));
+    const e2 = norm3(cross3(e1, chord));
+    const turn = rand() * Math.PI * 2;
+    const bow = len * between(rand, PORT.bow) * (1 + i * PORT.grow);
+    const p1 = [0, 1, 2].map((k) => (p0[k] + p2[k]) / 2 + (e1[k] * Math.cos(turn) + e2[k] * Math.sin(turn)) * bow);
+    const pts = [p0, p1, p2];
+    if (clearBy(pts, solids, PORT.clear)) return { pts, k0: seenFrom(pts, ship) };
   }
   return null;
 }
