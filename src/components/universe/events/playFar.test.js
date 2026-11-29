@@ -317,6 +317,7 @@ describe('far fights out, among the generated systems', () => {
     expect(r.play.kinds).toEqual([]);
     expect(r.play.start('battle', { x: 0, y: 0, z: 0 }, r.ctx())).toBe(false);
     expect(r.play.running()).toEqual([]);
+    expect(r.play.count).toBe(0);
     expect(r.play.busy).toBe(false);
     for (const f of [() => r.play.drop('x:1'), () => r.play.clear(), () => r.play.dispose()]) expect(f).not.toThrow();
   });

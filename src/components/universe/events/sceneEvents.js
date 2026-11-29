@@ -7,9 +7,11 @@
 // never more run at once than the tier's budget allows.
 //
 // createSceneEvents(deps) → {
-//   update(dt, t, live) → moving: every player's update, handed a ctx with a
-//     live ship or none (moving: keep the frames coming), then lets go of
-//     what the ship has left ZONE.near behind,
+//   update(dt, t, live) → moving: what's round a live ship first if it's
+//     somewhere new (REFRESH.moved: a jump, the rift, a teleport), then every
+//     player's update, handed a ctx with a live ship or none (moving: keep
+//     the frames coming), then lets go of what the ship has left ZONE.near
+//     behind,
 //   step(dt, live): what's round the ship (once a second of the scene's
 //     clock, or after REFRESH.moved of flight), then, while there are hunters
 //     (none with reduced motion): a check's soon, a held event, the director,
@@ -20,7 +22,9 @@
 //     (for a big one) and a full budget, kept (one at most) till then,
 //   arrive(): the director's gentle minute, from now,
 //   running() → Running[], busy (the director's), director (its own),
-//   holder(), here() → { system, holder, core }, zones(), life(),
+//   holder(), here() → { system, holder, core }, zones(), life(): before
+//     a live ship has been anywhere, the core's (core true, life null), so
+//     nothing of out there shows before the ship is known to be out there,
 //   pull(ship), targets, hit(from, to, punch): every player's, gathered,
 //   riftExit(ship) → { park, exit } | null: the first player's answer (out
 //     past the core, a generated system round you; null: the scene's own),
@@ -42,8 +46,8 @@
 // ctx (what a player's start, update and riftExit are handed) = { side, here,
 //   zones, life, solids, force, rand, budget, at }: side the side it plays for
 //   (a check's SIDES[side], else the holder-aware side()), life the traffic
-//   the system round the ship keeps (life.js's, null in the core or with no
-//   system near), at where to play it (the caller's) or null. update's is
+//   the system round the ship keeps (life.js's, null in the core), at where
+//   to play it (the caller's) or null. update's is
 //   one object, set in place each frame (a player that keeps it sees it
 //   change); a start's and riftExit's are their own.
 // debug.soon(id, o) is a check's force: happen(id, live, { force: true, ...o })
@@ -57,6 +61,10 @@
 // council for the Council of Ricks, anything else off the nearest generated
 // system; out there, moved out along its own line till it's clear of the
 // system's bodies and its station (SPOT).
+//
+// A player's `count`, where it has one, is how many it has running: while
+// every player's is 0, nothing's asked for its running() (a frame makes no
+// list); a player without one is asked every frame.
 //
 // deps: values `play` (the existing events' player), `players` (the rest),
 // `hunters` (null with reduced motion: no director), `expanse`, `places`,
@@ -94,6 +102,7 @@ const far = (a, b) => Math.hypot(a[0] - b[0], (a[1] ?? 0) - (b[1] ?? 0), a[2] - 
 const posOf = (ship) => [ship.x, ship.y ?? 0, ship.z];
 const farFrom = (a, ship) => Math.hypot(a[0] - ship.x, (a[1] ?? 0) - (ship.y ?? 0), a[2] - ship.z); // (far(a, posOf(ship)), with no array made)
 const nothing = () => {};
+const NONE = Object.freeze([]); // (what's going on while nothing is: no list made)
 
 export function createSceneEvents(deps) {
   const { play = null, players = [], hunters = null, expanse = null, places = null, device = {}, small = false, rand = Math.random, standing = null } = deps;
@@ -107,7 +116,7 @@ export function createSceneEvents(deps) {
   let budget = universeBudget(device, 0);
   const here = createHere();
   let zones = [];
-  let core = false;
+  let core = true; // (not known yet: the core's, till a live ship's been somewhere)
   let life = null;
   let gathered = null; // (where the zones were gathered, and how long ago)
   let since = 0;
@@ -128,11 +137,17 @@ export function createSceneEvents(deps) {
     life = trafficHere({ zones, at, core, holder: here.holder, crew: state().kind, budget, t, small });
   };
   const due = (at) => !gathered || since >= REFRESH.every || far(gathered, at) > REFRESH.moved;
+  // (somewhere new since the last step, or nowhere yet: its zones now; no array made else)
+  const fresh = (ship) => {
+    if (!gathered || farFrom(gathered, ship) > REFRESH.moved) refresh(posOf(ship));
+  };
 
   const running = () => all.flatMap((p) => p.running());
-  // (gathered once a frame, in update, and again only once a start, a let-go or a clear has changed it)
+  // (gathered once a frame, in update, and again only once a start, a let-go
+  // or a clear has changed it; none made while every player says it has none)
   let runs = null;
-  const runsNow = () => (runs ??= running());
+  const idle = (p) => p.count === 0;
+  const runsNow = () => (runs ??= all.every(idle) ? NONE : running());
   const busyNow = (live, list = runsNow()) => Boolean(busyElse(live)) || all.some((p) => p.busy) || list.length >= budget.events;
   // whether a held one waits: the arrival's minute, a big one over a big one, a full budget
   const waits = (id, list = runsNow()) => director.arriving || (Boolean(EVENTS[id]?.big) && list.some((r) => r.big)) || list.length >= budget.events;
@@ -150,7 +165,7 @@ export function createSceneEvents(deps) {
   });
   // the ctx every player's update is handed: one, set to how things are now
   // each frame (nothing read here: the scene's state isn't made yet)
-  const frame = { side: null, here: { system: null, holder: null, core: false }, zones, life, solids: null, force: false, rand, budget, at: null };
+  const frame = { side: null, here: { system: null, holder: null, core }, zones, life, solids: null, force: false, rand, budget, at: null };
   const frameCtx = () => {
     frame.side = sideNow();
     frame.here.system = here.system;
@@ -182,8 +197,8 @@ export function createSceneEvents(deps) {
 
   const happen = (id, ship, { force = false, hold = false, at = null, side = null } = {}) => {
     if (!ship || !playerOf(id)) return false;
+    fresh(ship);
     const p = posOf(ship);
-    if (!gathered || far(gathered, p) > REFRESH.moved) refresh(p); // (somewhere new since the last step: its zones)
     const o = { force, at, side };
     if (force) {
       if (!hold || !waits(id)) return startOn(id, ship, o);
@@ -292,6 +307,7 @@ export function createSceneEvents(deps) {
   const api = {
     update(dt, t, live) {
       let moving = false;
+      if (live) fresh(live); // (a jump's first frame is where it came out: the core's, or out there)
       const ctx = frameCtx(); // (with no live ship too: the far fights burn while you're down)
       for (const p of all) if (p.update(dt, t, live, ctx)) moving = true;
       runs = null; // (what each let go of, this frame's)
@@ -365,8 +381,7 @@ export function createSceneEvents(deps) {
     },
     riftExit(ship) {
       if (!ship) return null;
-      const p = posOf(ship);
-      if (!gathered || far(gathered, p) > REFRESH.moved) refresh(p);
+      fresh(ship);
       const ctx = ctxFor();
       for (const pl of all) {
         const v = pl.riftExit?.(ship, ctx);

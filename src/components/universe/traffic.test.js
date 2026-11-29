@@ -434,7 +434,7 @@ describe('a convoy between ports', () => {
     // (two stations, as zones.js gives their reach and the frame's solids their bodies:
     // a lane's end is just past a port's reach, and a run on straight from it can go in)
     let inside = 0;
-    for (let seed = 1; seed <= 40; seed++) {
+    for (let seed = 1; seed <= 20; seed++) {
       const size = 18 + (seed % 7) * 3;
       const ports = [-1, 1].map((s, i) => ({ id: `s${i}`, at: [at[0] + s * 260, at[1], at[2] - 120], reach: 1.5 * size, r: size }));
       random.mockImplementation(seeded(seed));

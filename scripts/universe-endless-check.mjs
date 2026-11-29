@@ -558,7 +558,7 @@ const lifeStep = async () => {
         const life = d.events.life();
         const here = d.events.here();
         const groups = d.traffic.groups.filter((g) => g.id > was.id && g.lead && s && Math.hypot(g.lead[0] - s.x, g.lead[1] - s.y, g.lead[2] - s.z) <= 3000);
-        return { clock: d.state.clock - was.c0, newest: Math.max(0, ...d.traffic.groups.map((g) => g.id)), groups: groups.map((g) => ({ id: g.id, kind: g.kind, everyday: !g.event, port: g.port })), events: d.events.running().filter((e) => !was.events.includes(e.id)).map((e) => e.kind), skirmish: Boolean(d.skirmishes?.active) && !was.skirmish, life: life && { system: life.system.id, side: life.side?.id ?? null, kinds: life.side ? [...life.side.traffic, ...life.side.civil] : null }, holder: here.holder?.side ?? null };
+        return { clock: d.state.clock - was.c0, newest: Math.max(0, ...d.traffic.groups.map((g) => g.id)), groups: groups.map((g) => ({ id: g.id, kind: g.kind, everyday: !g.event, port: g.port })), events: d.events.running().filter((e) => !was.events.includes(e.id)).map((e) => e.kind), skirmish: Boolean(d.skirmishes?.active) && !was.skirmish, life: life && { system: life.system?.id ?? null, side: life.side?.id ?? null, kinds: life.side ? [...life.side.traffic, ...life.side.civil] : null }, holder: here.holder?.side ?? null };
       }, was);
       // (out there, the groups once the events have the place: the system's side's)
       const had = Boolean(p.system) && r.life?.system === p.system;

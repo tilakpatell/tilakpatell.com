@@ -47,10 +47,19 @@ describe('the traffic a system keeps', () => {
     expect(trafficHere({ zones: [own], at: own.at, holder: holderOf(own.faction), crew: 'rv', budget: BUDGET.mid })).toMatchObject({ side: SIDES.breakingbad, law: 'dea' });
   });
 
-  it('is today’s traffic in the hand-made core and the Rick and Morty pocket, and nothing far from every system', () => {
+  it('is today’s traffic in the hand-made core and the Rick and Morty pocket', () => {
     expect(here({ core: true })).toBeNull();
-    expect(here({ at: [-(A.reach + ZONE.near + 10000), 0, 0] })).toBeNull();
-    expect(here({ zones: [] })).toBeNull();
+  });
+
+  it('flies at its thinnest past every system and before their sectors are in, the last holder’s ships under its law, never the core’s', () => {
+    const thin = { system: null, side: SIDES.starwars, density: LIFE.least, gap: [1 / LIFE.least, 3 / LIFE.least], cap: BUDGET.mid.traffic, ports: [], law: 'empire' };
+    expect(here({ at: [-(A.reach + ZONE.near + 10000), 0, 0] })).toEqual(thin);
+    expect(here({ zones: [] })).toEqual(thin);
+    expect(here({ zones: [], small: true }).gap).toEqual([2.5 / LIFE.least, 6 / LIFE.least]);
+    // (as often as 30,000 out from the busiest system: no jump back to the core's every second or so)
+    expect(here({ at: [-(A.reach + ZONE.near - 1), 0, 0] })).toMatchObject({ system: { id: 'A' }, gap: thin.gap });
+    // (nobody's yet: the crew's own side's, under its law)
+    expect(trafficHere({ zones: [], at: [0, 0, 0], crew: 'rv', budget: BUDGET.mid })).toMatchObject({ system: null, side: SIDES.breakingbad, law: sideFor('rv').law, ports: [] });
   });
 
   it('keeps as many groups up as the budget lets, never fewer than one', () => {

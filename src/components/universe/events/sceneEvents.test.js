@@ -2,11 +2,14 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { UNIVERSE, bodiesAt, fullSector, nearestOfKind } from '../../expanse/shared/gen';
 import { BUDGET } from '../budget';
 import { EVENTS, createDirector } from '../director';
+import { FAR } from '../farFights';
 import { ORDER, POSITIONS, SECTORS, SECTOR_RADIUS, mapSectorOf } from '../layout';
 import { MAW } from '../maw';
 import { SIDES, lawAt, sideAt, sideFor } from '../sides';
 import { byId } from '../universes';
+import { fightsAround } from './fightsOut';
 import { HERE } from './holder';
+import { createFarPlay } from './playFar';
 import { createSceneEvents } from './sceneEvents';
 import { ZONE } from './zones';
 
@@ -64,8 +67,9 @@ const placesOf = (list) => ({
 });
 
 // a player of every kind: each starts unless `ok` says no, runs the least its
-// row lasts, and notes what was going on when it started
-function fakePlayer({ kinds = Object.keys(EVENTS), ok = () => true, by = () => null } = {}) {
+// row lasts, and notes what was going on when it started (`counted`: it says
+// how many it has running, as the real players do)
+function fakePlayer({ kinds = Object.keys(EVENTS), ok = () => true, by = () => null, counted = false } = {}) {
   let n = 0;
   let now = 0;
   const list = [];
@@ -95,6 +99,7 @@ function fakePlayer({ kinds = Object.keys(EVENTS), ok = () => true, by = () => n
     }),
     dispose: vi.fn(),
   };
+  if (counted) Object.defineProperty(p, 'count', { get: () => list.length });
   return p;
 }
 
@@ -480,7 +485,7 @@ describe('every player, gathered', () => {
     expect(ev.holder()).toBeNull();
     expect(ev.here()).toEqual({ system: null, holder: null, core: false });
     expect(ev.zones()).toEqual([]);
-    expect(ev.life()).toBeNull();
+    expect(ev.life()).toMatchObject({ system: null, side: SIDES.starwars, ports: [] }); // (out there with no system in: at its thinnest, not the core's)
     expect(ev.pull(ship)).toBeNull();
     expect(ev.targets).toEqual([]);
     expect(ev.hit([0, 0, 0], [1, 1, 1], 1)).toBeNull();
@@ -699,6 +704,59 @@ describe('the fights that aren’t yours, gathered', () => {
     r.frame();
     expect(r.ev.running().map((x) => x.kind)).toEqual(['convoy']);
     expect(running).toHaveBeenCalledTimes(2); // (the frame's once, and the line above's)
+  });
+
+  it('asks no player what it has running while nothing is going on', () => {
+    const a = fakePlayer({ counted: true });
+    const r = rig({ player: a, at: voidAt, director: quiet() });
+    const running = vi.spyOn(a, 'running');
+    r.fly(3);
+    expect(running).not.toHaveBeenCalled();
+    r.ev.happen('convoy', r.st.ship, { force: true });
+    r.frame();
+    expect(running).toHaveBeenCalledTimes(1);
+    expect(r.ev.running().map((x) => x.kind)).toEqual(['convoy']);
+  });
+
+  // the far play (playFar.js) wired to the events as the scene wires it, over
+  // E:1,0, on a clock with fights on there; the camera at home till moved
+  const withFar = (o = {}) => {
+    const cam = { x: 0, y: 0, z: 0 };
+    const t = [...Array(60).keys()].map((k) => k * 15).find((k) => fightsAround(s.systems, [0, 0, 0], k, { far: FAR }).length);
+    let r = null;
+    const far = createFarPlay({ skirmishes: null, camLocal: cam, expanse: expanseOf([s]), side: () => r.side(), later: [], state: () => r.st, emit: () => {}, spaceT: () => t });
+    r = rig({ players: [far], director: quiet(), spaceT: () => t, ...o });
+    Object.assign(r.st, { held: false, view: 'fly', fights: null, fightsAt: 0 });
+    r.cam = cam;
+    r.outs = () => (r.st.fights ?? []).filter((f) => f.id.startsWith('fight:'));
+    return r;
+  };
+
+  it('burns no fight out in the core before it knows where the ship is: no ship yet, at home', () => {
+    const r = withFar();
+    for (let k = 0; k < 6; k++) {
+      r.st.clock += 0.3;
+      r.ev.update(0.3, r.st.clock, null);
+    }
+    expect(r.st.fights).not.toBeNull();
+    expect(r.outs()).toEqual([]);
+    expect(r.ev.here().core).toBe(true);
+  });
+
+  it('knows the core on the first frame back in it, from out there, before the step', () => {
+    const r = withFar({ at: [empire.at[0] + 100, empire.at[1], empire.at[2]] });
+    Object.assign(r.cam, r.st.ship);
+    r.frame(0.3);
+    expect(r.outs().length).toBeGreaterThan(0); // (out there, the fights out burn)
+    // (a jump, the rift or a teleport home: what's going on cleared, then the first frame there)
+    r.ev.clear();
+    r.at([0, 0, 0]);
+    Object.assign(r.cam, { x: 0, y: 0, z: 0 });
+    r.st.clock += 0.3;
+    r.ev.update(0.3, r.st.clock, r.st.ship);
+    expect(r.outs()).toEqual([]);
+    expect(r.ev.here().core).toBe(true);
+    expect(r.ev.life()).toBeNull();
   });
 
   it('takes the skirmish’s spot and the far fights from the player that has them', () => {

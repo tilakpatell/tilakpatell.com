@@ -20,16 +20,20 @@
 // trafficHere({ zones, at, core, holder, crew, budget, t, small }) → Here | null
 //   zones: what's round the ship (zones.js); at: [x, y, z]; core: a
 //   hand-made region or the Rick and Morty pocket, where today's traffic
-//   flies (null); holder: the law in force (holder.js's createHere, with its
-//   hold over the line); crew: who you fly with; budget: universe/budget.js's
-//   row; t: the shared clock (where the planets are); small: a phone.
-//   Null too when no system is within ZONE.near.
+//   flies (null, there only); holder: the law in force (holder.js's
+//   createHere, with its hold over the line); crew: who you fly with;
+//   budget: universe/budget.js's row; t: the shared clock (where the planets
+//   are); small: a phone.
 // Here = { system, side, density, gap, cap, ports, law }
-//   system   the nearest system's zone (by how far `at` is past its reach)
+//   system   the nearest system's zone (by how far `at` is past its reach);
+//            null with none within ZONE.near (out past them all, or before a
+//            far sector's systems are in), where the traffic is a thin one,
+//            never the core's: the last holder's side's (the crew's with
+//            none), at LIFE.least, between no ports
 //   side     whose ships fly: that system's holder's side (sides.js's sideAt),
 //            so between two systems the nearer one's
 //   density  its traffic (0.05 to 1), all of it within its reach, thinning
-//            to LIFE.least of it ZONE.near out
+//            to LIFE.least of it ZONE.near out (with no system, LIFE.least)
 //   gap      [shortest, longest] seconds between groups: LIFE.gap (LIFE.small)
 //            over the density, never under LIFE.least
 //   cap      the groups its lanes keep up at once: the budget's traffic,
@@ -68,20 +72,19 @@ function portsOf(system, zones, t) {
 
 export function trafficHere({ zones, at, core = false, holder = null, crew = null, budget = null, t = 0, small = false }) {
   if (core || !at) return null;
-  const system = nearestOf(zones, 'system', at);
-  if (!system) return null;
-  const past = Math.max(0, far(system.at, at) - system.reach);
-  if (past > ZONE.near) return null;
-  const density = (system.traffic ?? 0) * Math.max(LIFE.least, 1 - past / ZONE.near);
+  const nearest = nearestOf(zones, 'system', at);
+  const past = nearest ? Math.max(0, far(nearest.at, at) - nearest.reach) : Infinity;
+  const system = past > ZONE.near ? null : nearest;
+  const density = system ? (system.traffic ?? 0) * Math.max(LIFE.least, 1 - past / ZONE.near) : LIFE.least;
   const busy = Math.max(LIFE.least, density);
   const [a, b] = small ? LIFE.small : LIFE.gap;
   return {
     system,
-    side: sideAt(crew, 'main', holderOf(system.faction)),
+    side: sideAt(crew, 'main', system ? holderOf(system.faction) : holder),
     density,
     gap: [a / busy, b / busy],
     cap: Math.max(1, budget?.traffic ?? 1),
-    ports: portsOf(system, zones, t),
+    ports: system ? portsOf(system, zones, t) : [],
     law: lawAt(crew, holder)?.law ?? null,
   };
 }

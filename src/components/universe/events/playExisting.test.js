@@ -414,17 +414,20 @@ describe('the existing events, played as the scene played them', () => {
 });
 
 describe('what’s going on', () => {
-  it('registers a hunt and holds it while the hunters are on you', () => {
+  it('registers a hunt and holds it while the hunters are on you, and says how many it has', () => {
     const f = fakes();
     const s = ship();
+    expect(f.play.count).toBe(0);
     f.play.start('hunt', s);
     f.hunters.active = true;
     expect(f.play.running()).toEqual([{ id: 'hunt:1', kind: 'hunt', name: EVENT.name.hunt, at: [400, 0, 300], big: true, from: [400, 0, 300], t0: 10 }]);
+    expect(f.play.count).toBe(1);
     f.play.update(0.05, 0, s);
     expect(f.play.running()).toHaveLength(1);
     f.hunters.active = false;
     f.play.update(0.05, 0, s);
     expect(f.play.running()).toEqual([]);
+    expect(f.play.count).toBe(0);
   });
 
   it('registers nothing it couldn’t start', () => {

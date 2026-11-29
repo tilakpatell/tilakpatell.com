@@ -7,7 +7,7 @@
 // director's yet (the battle you can join comes later in the lane).
 //
 // createFarPlay(deps) → {
-//   kinds: [], start() → false, running() → [], busy: false, drop(), dispose(),
+//   kinds: [], start() → false, running() → [], count: 0, busy: false, drop(), dispose(),
 //   clear(): what's burning read again on the next frame (a held pose's none),
 //   update(dt, t, live, ctx) → false: the skirmish out ahead (every
 //     SKIRMISH_EVERY) or at a fight out you've come within FAR of (once its
@@ -233,6 +233,7 @@ export function createFarPlay(deps) {
       return null;
     },
     running: () => [],
+    count: 0,
     busy: false,
     drop() {},
     // (wherever the scene ends what's going on: a held pose among them, whose

@@ -10,6 +10,7 @@
 //   update(dt, t, live) → moving (the escort or the eclipse on: keep the
 //     frames coming), and lets go of what's over,
 //   running() → [{ id: '<kind>:<n>', kind, name, at, big, from, t0 }],
+//   count (how many of those: none, and the events ask for no list),
 //   busy (whether it holds the director: the escort or the eclipse),
 //   drop(id) (that one let go: the escort or the eclipse dropped with it,
 //     anything else only off the list, what plays it left to end it),
@@ -343,6 +344,9 @@ export function createExistingPlay(deps) {
       return moving;
     },
     running: () => [...running],
+    get count() {
+      return running.length;
+    },
     // out past the core, a system round you that you haven't been to (else
     // any but the one you're in), parked as lane 3 parks it; null in the
     // core, or with nowhere to park yet: the scene's riftExit, as ever
