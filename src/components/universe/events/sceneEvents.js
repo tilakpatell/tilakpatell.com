@@ -43,7 +43,9 @@
 //   zones, life, solids, force, rand, budget, at }: side the side it plays for
 //   (a check's SIDES[side], else the holder-aware side()), life the traffic
 //   the system round the ship keeps (life.js's, null in the core or with no
-//   system near), at where to play it (the caller's) or null.
+//   system near), at where to play it (the caller's) or null. update's is
+//   one object, set in place each frame (a player that keeps it sees it
+//   change); a start's and riftExit's are their own.
 // debug.soon(id, o) is a check's force: happen(id, live, { force: true, ...o })
 // on the next step, whatever the arrival, the budget or the director's busy,
 // counted by the director as its last (noted). debug.director is what
@@ -90,6 +92,7 @@ export const SPOT = Object.freeze({ out: 500, step: 200, clear: 50, steps: 100, 
 
 const far = (a, b) => Math.hypot(a[0] - b[0], (a[1] ?? 0) - (b[1] ?? 0), a[2] - b[2]);
 const posOf = (ship) => [ship.x, ship.y ?? 0, ship.z];
+const farFrom = (a, ship) => Math.hypot(a[0] - ship.x, (a[1] ?? 0) - (ship.y ?? 0), a[2] - ship.z); // (far(a, posOf(ship)), with no array made)
 const nothing = () => {};
 
 export function createSceneEvents(deps) {
@@ -127,9 +130,12 @@ export function createSceneEvents(deps) {
   const due = (at) => !gathered || since >= REFRESH.every || far(gathered, at) > REFRESH.moved;
 
   const running = () => all.flatMap((p) => p.running());
-  const busyNow = (live, list = running()) => Boolean(busyElse(live)) || all.some((p) => p.busy) || list.length >= budget.events;
+  // (gathered once a frame, in update, and again only once a start, a let-go or a clear has changed it)
+  let runs = null;
+  const runsNow = () => (runs ??= running());
+  const busyNow = (live, list = runsNow()) => Boolean(busyElse(live)) || all.some((p) => p.busy) || list.length >= budget.events;
   // whether a held one waits: the arrival's minute, a big one over a big one, a full budget
-  const waits = (id, list = running()) => director.arriving || (Boolean(EVENTS[id]?.big) && list.some((r) => r.big)) || list.length >= budget.events;
+  const waits = (id, list = runsNow()) => director.arriving || (Boolean(EVENTS[id]?.big) && list.some((r) => r.big)) || list.length >= budget.events;
   const playerOf = (id) => all.find((p) => p.kinds.includes(id)) ?? null;
   const ctxFor = (o = {}) => ({
     side: (o.side && SIDES[o.side]) || sideNow(),
@@ -142,9 +148,25 @@ export function createSceneEvents(deps) {
     budget,
     at: o.at ?? null,
   });
+  // the ctx every player's update is handed: one, set to how things are now
+  // each frame (nothing read here: the scene's state isn't made yet)
+  const frame = { side: null, here: { system: null, holder: null, core: false }, zones, life, solids: null, force: false, rand, budget, at: null };
+  const frameCtx = () => {
+    frame.side = sideNow();
+    frame.here.system = here.system;
+    frame.here.holder = here.holder;
+    frame.here.core = core;
+    frame.zones = zones;
+    frame.life = life;
+    frame.solids = solids();
+    frame.budget = budget;
+    return frame;
+  };
   const startOn = (id, ship, o) => {
     const p = playerOf(id);
-    return Boolean(p && ship && p.start(id, ship, ctxFor(o)));
+    const ok = Boolean(p && ship && p.start(id, ship, ctxFor(o)));
+    if (ok) runs = null;
+    return ok;
   };
 
   // where the ship is, for the director: a sun lighting it (one the eclipse
@@ -168,17 +190,22 @@ export function createSceneEvents(deps) {
       held = { id, o, from: p };
       return true;
     }
-    const list = running();
+    const list = runsNow();
     if (busyNow(ship, list)) return false;
     const s = (side && SIDES[side]) || sideNow();
     if (!director.allows(id, { side: withWhere(s, whereNow(ship, s)), zone: zoneNow(ship), calm: state().shield < 50, big: list.some((r) => r.big) })) return false;
     return startOn(id, ship, o);
   };
 
-  // what's left ZONE.near behind (a teleport, a trip with reduced motion, a long flight) is let go
-  const letGo = (at) => {
-    for (const p of all) for (const r of p.running()) if (far(r.from, at) > ZONE.near) p.drop?.(r.id);
-    if (held && far(held.from, at) > ZONE.near) held = null;
+  // what's left ZONE.near behind (a teleport, a trip with reduced motion, a
+  // long flight) is let go, by the player that plays its kind (startOn's)
+  const letGo = (ship) => {
+    for (const r of runsNow()) {
+      if (farFrom(r.from, ship) <= ZONE.near) continue;
+      playerOf(r.kind)?.drop?.(r.id);
+      runs = null;
+    }
+    if (held && farFrom(held.from, ship) > ZONE.near) held = null;
   };
 
   // ── a check's spots ──
@@ -265,9 +292,10 @@ export function createSceneEvents(deps) {
   const api = {
     update(dt, t, live) {
       let moving = false;
-      const ctx = ctxFor(); // (with no live ship too: the far fights burn while you're down)
+      const ctx = frameCtx(); // (with no live ship too: the far fights burn while you're down)
       for (const p of all) if (p.update(dt, t, live, ctx)) moving = true;
-      if (live) letGo(posOf(live));
+      runs = null; // (what each let go of, this frame's)
+      if (live) letGo(live);
       return moving;
     },
     step(dt, live) {
@@ -290,7 +318,7 @@ export function createSceneEvents(deps) {
       const st = state();
       const side = sideNow();
       const where = whereNow(live, side);
-      const list = running();
+      const list = runsNow();
       const id = director.update(dt, {
         zone: zoneNow(live),
         hurt: hurtNow(),
@@ -311,7 +339,7 @@ export function createSceneEvents(deps) {
     arrive: () => director.arrive(),
     running,
     get busy() {
-      return busyNow(last ?? state().ship ?? null);
+      return busyNow(last ?? state().ship ?? null, running());
     },
     director,
     holder: () => here.holder,
@@ -366,6 +394,7 @@ export function createSceneEvents(deps) {
     clear() {
       for (const p of all) p.clear();
       held = null;
+      runs = null;
     },
     dispose() {
       for (const p of all) p.dispose();

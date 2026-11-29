@@ -429,6 +429,29 @@ describe('a convoy between ports', () => {
     // (inside one, with no room anywhere: nothing)
     expect(setup().traffic.convoy(ship, SIDES.starwars, { solids: [{ id: 'q', at, r: 5000 }] })).toBe(false);
   });
+
+  it('never flies into a port, on its way in or its way out', () => {
+    // (two stations, as zones.js gives their reach and the frame's solids their bodies:
+    // a lane's end is just past a port's reach, and a run on straight from it can go in)
+    let inside = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const size = 18 + (seed % 7) * 3;
+      const ports = [-1, 1].map((s, i) => ({ id: `s${i}`, at: [at[0] + s * 260, at[1], at[2] - 120], reach: 1.5 * size, r: size }));
+      random.mockImplementation(seeded(seed));
+      const { traffic } = setup();
+      expect(traffic.convoy(ship, SIDES.starwars, { ports, solids: ports.map(({ id, at: p, r }) => ({ id, at: p, r })) })).toBe(true);
+      const [g] = traffic.groups;
+      let deepest = -Infinity;
+      for (let t = 0; t < 400; t += 0.25) {
+        traffic.update(0.25, t, null);
+        const now = traffic.groups.find((x) => x.id === g.id);
+        if (!now) break;
+        for (const p of now.ships) for (const o of ports) deepest = Math.max(deepest, o.r - len(p, o.at));
+      }
+      if (deepest > 0) inside += 1;
+    }
+    expect(inside).toBe(0);
+  });
 });
 
 describe('your standing', () => {

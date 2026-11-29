@@ -220,6 +220,57 @@ describe('far fights out, among the generated systems', () => {
     expect(held.skirmishes.start).not.toHaveBeenCalled();
   });
 
+  it('waits while something else is on you or the map is up, as the one out ahead does, and gives up no window it couldn’t start in', () => {
+    const f = fightsAround(systemsOf(three.zones), three.at, three.t, { far: FAR })[0];
+    const ship = { x: f.at[0] + 1500, y: f.at[1], z: f.at[2], heading: 0, pitch: 0 };
+    const zones = zonesAround([s], [ship.x, ship.y, ship.z]);
+    // hunters on you, a capital ship here, leviathans passing, meteors, the map view
+    const ons = [
+      ['hunters', { count: 2 }, { count: 0 }],
+      ['pieces', { destroyerHere: true }, { destroyerHere: false }],
+      ['leviathans', { busy: true }, { busy: false }],
+      ['meteors', { count: 3 }, { count: 0 }],
+    ];
+    for (const [dep, on, off] of ons) {
+      const r = rig({ at: [ship.x, ship.y, ship.z], [dep]: on });
+      r.frame(ship, r.ctx({ zones }));
+      r.frame(ship, r.ctx({ zones }));
+      expect(r.skirmishes.start, dep).not.toHaveBeenCalled();
+      // (gone, and you still there in its window: the skirmish)
+      Object.assign(on, off);
+      r.frame(ship, r.ctx({ zones }));
+      expect(r.skirmishes.start, dep).toHaveBeenCalledTimes(1);
+    }
+    const map = rig({ at: [ship.x, ship.y, ship.z] });
+    map.st.view = 'map';
+    map.frame(ship, map.ctx({ zones }));
+    expect(map.skirmishes.start).not.toHaveBeenCalled();
+    map.st.view = 'fly';
+    map.frame(ship, map.ctx({ zones }));
+    expect(map.skirmishes.start).toHaveBeenCalledTimes(1);
+    // one that couldn't start: tried again, not given up till its next window
+    const r = rig({ at: [ship.x, ship.y, ship.z] });
+    r.skirmishes.start.mockReturnValueOnce(false);
+    r.frame(ship, r.ctx({ zones }));
+    expect(r.skirmishes.start).toHaveBeenCalledTimes(1);
+    expect(r.later).toHaveLength(0);
+    r.frame(ship, r.ctx({ zones }));
+    expect(r.skirmishes.start).toHaveBeenCalledTimes(2);
+    expect(r.skirmishes.active).toBe(true);
+  });
+
+  it('looks for a fight to come up on four times a second, not every frame', () => {
+    const f = fightsAround(systemsOf(three.zones), three.at, three.t, { far: FAR })[0];
+    const ship = { x: f.at[0] + 1500, y: f.at[1], z: f.at[2], heading: 0, pitch: 0 };
+    const zones = zonesAround([s], [ship.x, ship.y, ship.z]);
+    // (one that never starts: every look tries it)
+    const r = rig({ at: [ship.x, ship.y, ship.z] });
+    r.skirmishes.start.mockReturnValue(false);
+    for (let k = 0; k < 20; k++) r.frame(ship, r.ctx({ zones }), 0.05);
+    expect(r.skirmishes.start.mock.calls.length).toBeGreaterThanOrEqual(3);
+    expect(r.skirmishes.start.mock.calls.length).toBeLessThanOrEqual(5);
+  });
+
   it('sends the skirmish out ahead to a system round you, out among the generated ones', () => {
     // (by a system, past its reach, at a time no fight's on within FAR)
     const sys = s.systems[3];

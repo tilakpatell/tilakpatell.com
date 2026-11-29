@@ -46,7 +46,8 @@
 // ports (events/life.js's, each { at, reach }) on lanes.js's portLane, from
 // the point of it nearest you; with no two whose lane comes near you, past
 // you as among the hand-made places (convoyLane, then laneNear), clear of
-// `solids` (the map's, unless it's given the frame's). It always has room,
+// `solids` (the map's, unless it's given the frame's), its runs in and out
+// too, and wide enough for the escorts at its sides. It always has room,
 // whatever else is flying. convoyAt is where the newest one still flying is.
 // Out among the generated systems the scene hands update the traffic of the
 // system round you (`here`: events/life.js's trafficHere, the scene's
@@ -133,18 +134,21 @@ const FLEE = { near: 70, faster: 0.9, ease: 1.2 }; // how near you a civil ship 
 export const SPOT = 32; // how near a patrol of the law must pass a wanted pilot to report them
 const PEEL = { from: 0.52, to: 0.88, roll: 0.95 }; // where along its lane a wing peels apart (past you), and how far each rolls
 const FADE_OVER = 8; // map units over which a ship whose run was cut short fades into sight (or out of it)
+const COLUMN = { out: 2.4, up: 0.6, weave: 0.5 }; // a convoy's escorts: how far out to the side of the column and up, and room for their weave
+const COLUMN_WIDE = Math.hypot(COLUMN.out, COLUMN.up) + COLUMN.weave; // (so how much further its runs keep off what's solid)
 
 // How far a straight run from `p` along the unit direction `u` can go, up to
-// `run`, before it would meet anything solid (and a unit short of it): the
-// runs before and after a lane aren't checked when the lane is, and from
-// beside a planet one could go straight through it
-function clearRun(p, u, run, solids = SOLIDS) {
+// `run`, before it would meet anything solid (and a unit short of it), kept
+// `wide` further off (a convoy's escorts fly to its sides): the runs before
+// and after a lane aren't checked when the lane is, and from beside a planet
+// one could go straight through it
+function clearRun(p, u, run, solids = SOLIDS, wide = 0) {
   let most = run;
   for (const o of solids) {
     const mx = p[0] - o.at[0];
     const my = p[1] - o.at[1];
     const mz = p[2] - o.at[2];
-    const R = o.r + 1;
+    const R = o.r + 1 + wide;
     const b = mx * u[0] + my * u[1] + mz * u[2];
     const c = mx * mx + my * my + mz * mz - R * R;
     if (c < 0) return 0; // (it starts inside one's margin)
@@ -288,8 +292,9 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       for (let i = 0; i < 3; i++) v[i] /= l;
     }
     const run = runOf(speed ?? type.speed);
-    const runIn = port || dock === 'out' ? 0 : clearRun(pts[0], [-dirIn[0], -dirIn[1], -dirIn[2]], run, solids);
-    const runOut = port || dock === 'in' ? 0 : clearRun(pts[2], dirOut, run, solids);
+    const wide = column ? COLUMN_WIDE : 0;
+    const runIn = port || dock === 'out' ? 0 : clearRun(pts[0], [-dirIn[0], -dirIn[1], -dirIn[2]], run, solids, wide);
+    const runOut = port || dock === 'in' ? 0 : clearRun(pts[2], dirOut, run, solids, wide);
     const fadeIn = port || (dock !== 'out' && runIn < run);
     const fadeOut = port || (dock !== 'in' && runOut < run);
     // (one landing, launching or fading in by a planet comes alone: a wedge
@@ -320,7 +325,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
         // the sides (each the other side from the last) where they are in it:
         // at the front, in the middle and at the back
         const escort = !TYPES[k].civil;
-        offset = escort ? [(escorts++ % 2 ? 1 : -1) * 2.4, 0.6, -Math.max(0, back - 0.6)] : [0, 0, -back];
+        offset = escort ? [(escorts++ % 2 ? 1 : -1) * COLUMN.out, COLUMN.up, -Math.max(0, back - 0.6)] : [0, 0, -back];
         if (!escort) back += TYPES[k].size * 1.6 + 0.6;
       } else {
         // a loose wedge behind the leader: back, out to alternate sides, a little up or down
@@ -622,7 +627,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       // (a long one has an escort in the middle too)
       if (n >= 6) freight.splice(3, 0, side.convoy.escort);
       const kinds = [side.convoy.escort, ...freight, side.convoy.escort];
-      spawn(kinds[1], pts, true, { kinds, column: true, speed: 3.6 * PACE, event: 'convoy' });
+      spawn(kinds[1], pts, true, { kinds, column: true, speed: 3.6 * PACE, event: 'convoy', solids }); // (its runs in and out clear of them too: a port lane ends just past its port)
       return true;
     },
 

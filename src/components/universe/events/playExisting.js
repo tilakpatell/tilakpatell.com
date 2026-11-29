@@ -6,7 +6,7 @@
 // createExistingPlay(deps) → {
 //   kinds: EXISTING,
 //   start(id, ship, ctx) → whether it started (false where nothing could:
-//     no side, no prey, no site, no star, no room, one already on),
+//     no side, no traffic, no prey, no site, no star, no room, one already on),
 //   update(dt, t, live) → moving (the escort or the eclipse on: keep the
 //     frames coming), and lets go of what's over,
 //   running() → [{ id: '<kind>:<n>', kind, name, at, big, from, t0 }],
@@ -175,8 +175,9 @@ export function createExistingPlay(deps) {
       hunters.pack(pickFaction(side, 'pirates'), ship, { prey, size: 2, ace: false });
       emit({ type: 'event', id: 'distress' });
     } else if (id === 'convoy') {
-      // (out there, between the system's ports: registered where its lead comes in)
-      if (!traffic) return true;
+      // (out there, between the system's ports: registered where its lead
+      // comes in; no traffic, with reduced motion: nothing flies, so nothing's registered)
+      if (!traffic) return false;
       if ((ctx ? traffic.convoy(ship, side, { ports: ctx.life?.ports ?? null, solids: ctx.solids ?? SOLIDS }) : traffic.convoy(ship, side)) === false) return false;
       return traffic.convoyAt?.() ?? true;
     } else if (id === 'comet') {

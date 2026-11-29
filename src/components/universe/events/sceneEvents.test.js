@@ -677,6 +677,30 @@ describe('the fights that aren’t yours, gathered', () => {
     expect(ctx).toMatchObject({ here: r.ev.here(), zones: r.ev.zones() });
   });
 
+  it('hands them the same ctx every frame, set to how things are now, and gathers what’s going on once a frame', () => {
+    const a = fakePlayer();
+    const r = rig({ player: a, at: voidAt, director: quiet() });
+    r.frame();
+    r.frame();
+    const ctx = a.update.mock.calls.at(-1)[3];
+    expect(a.update.mock.calls.at(-2)[3]).toBe(ctx);
+    expect(ctx.here).toMatchObject({ system: null, core: false });
+    // (into a system: the same one, holding it)
+    r.at(empire.at);
+    r.frame();
+    r.frame();
+    expect(a.update.mock.calls.at(-1)[3]).toBe(ctx);
+    expect(ctx).toMatchObject({ here: r.ev.here(), zones: r.ev.zones(), life: r.ev.life(), side: r.side() });
+    expect(ctx.here.system.id).toBe(empire.id);
+    // (a frame's letting go and its director read one list between them)
+    r.ev.happen('convoy', r.st.ship, { force: true });
+    r.frame();
+    const running = vi.spyOn(a, 'running');
+    r.frame();
+    expect(r.ev.running().map((x) => x.kind)).toEqual(['convoy']);
+    expect(running).toHaveBeenCalledTimes(2); // (the frame's once, and the line above's)
+  });
+
   it('takes the skirmish’s spot and the far fights from the player that has them', () => {
     const spot = { x: 1, y: 2, z: 3 };
     const far = { ...fakePlayer({ kinds: [] }), spot: vi.fn(() => spot), fights: vi.fn(() => [{ id: 'fight:E:1,0:5', at: [0, 9, 0], size: 8, hot: 0.5, label: 'Fighting near Okonkwo' }]) };

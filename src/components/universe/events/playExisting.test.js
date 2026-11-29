@@ -681,6 +681,11 @@ describe('out there', () => {
     g.traffic.convoy.mockReturnValue(false);
     expect(g.play.start('convoy', s, ctx)).toBe(false);
     expect(g.play.running()).toEqual([]);
+    // (no traffic at all, with reduced motion: nothing to fly, so nothing registered either)
+    const h = fakes({ traffic: null });
+    expect(h.play.start('convoy', s, ctx)).toBe(false);
+    expect(h.play.start('convoy', s)).toBe(false);
+    expect(h.play.running()).toEqual([]);
   });
 
   it('lays the meteors, the mines and the leviathans’ way clear of the frame’s solids, and sends the bounty as ever', () => {

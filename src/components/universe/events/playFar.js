@@ -10,8 +10,9 @@
 //   kinds: [], start() → false, running() → [], busy: false, drop(), dispose(),
 //   clear(): what's burning read again on the next frame (a held pose's none),
 //   update(dt, t, live, ctx) → false: the skirmish out ahead (every
-//     SKIRMISH_EVERY, while nothing else is on you) or at a fight out you've
-//     come within FAR of (once its window); the skirmish's own frame (its
+//     SKIRMISH_EVERY) or at a fight out you've come within FAR of (once its
+//     window, looked for four times a second), either only while nothing
+//     else is on you and the map isn't up; the skirmish's own frame (its
 //     ships going down, the freighter jumping away, thanks if you helped);
 //     and, four times a second, what's burning (state.fights, which
 //     farFights.js draws past FAR and the map lists),
@@ -69,6 +70,7 @@ export function createFarPlay(deps) {
   let ctxNow = null; // (the last ctx: whose space and what's round the ship, as the events' step had them)
   let at = null; // the fight out the skirmish is at ({ id, name }), while it's going
   const fought = new Map(); // a fight out's id → the shared clock it was come up on (not again in its window)
+  let lookedAt = -Infinity; // (the scene's clock when a fight to come up on was last looked for)
   let outs = []; // the fights out, as last looked for
   let outsAt = -Infinity; // (the scene's clock then, and where the camera was)
   const outsFrom = [0, 0, 0];
@@ -99,11 +101,14 @@ export function createFarPlay(deps) {
     later.push({ at: st.clock + 1.5, run: () => emit({ type: 'event', id: 'skirmish', sub: side.id }) });
     return true;
   };
+  // whether someone else's fight may start now: none on already, nothing on
+  // you (hunters, a capital ship, leviathans passing, meteors), and not on the map
+  const free = (st) => !skirmishes.active && !hunters?.count && !pieces.destroyerHere && !leviathans.busy && !meteors.count && st.view !== 'map';
   // someone else's fight, now and then, while nothing's after you: out ahead
   // of you, a freighter under attack and its escort fighting the attackers off
   const outAhead = (live, ctx) => {
     const st = state();
-    if (skirmishes.active || !live || st.clock <= st.skirmishAt || hunters?.count || pieces.destroyerHere || leviathans.busy || meteors.count || st.view === 'map') return;
+    if (!live || st.clock <= st.skirmishAt || !free(st)) return;
     st.skirmishAt = st.clock + SKIRMISH_EVERY[0] + rand() * (SKIRMISH_EVERY[1] - SKIRMISH_EVERY[0]);
     const side = ctx?.side ?? sideNow();
     const node = side && pickFightNode({ ship: live, headedFor: headedFor(), nodes: nodesFor(live, ctx), rand });
@@ -111,21 +116,26 @@ export function createFarPlay(deps) {
     if (spot) begin(spot, side);
   };
   // within FAR of a fight out that's on, and not come up on this window:
-  // the skirmish there, the side's whose space it is, in place of its light
+  // the skirmish there, the side's whose space it is, in place of its light;
+  // looked for four times a second (FAR is 2,000: plenty), and waiting, as
+  // the one out ahead does, while something else is on you or the map is up
   const comeUpOn = (live, ctx) => {
-    if (skirmishes.active || !live || !ctx || ctx.here?.core || state().held) return;
+    const st = state();
+    if (!live || !ctx || ctx.here?.core || st.held || st.clock - lookedAt < READ_EVERY) return;
+    lookedAt = st.clock;
+    if (!free(st)) return;
     const t = spaceT();
-    const p = [live.x, live.y, live.z];
     for (const [id, when] of fought) if (!(t - when < FIGHTS_OUT.on && t >= when)) fought.delete(id); // (a window is `on` long: one older is over)
     const side = ctx.side ?? sideNow();
     if (!side) return;
-    for (const z of systemsOf(ctx)) {
+    for (const z of ctx.zones ?? []) {
+      if (z.what !== 'system') continue;
       const f = fightOf(z, t);
-      if (!f || fought.has(f.id) || far(f.at, p) > FAR) continue;
+      if (!f || fought.has(f.id) || Math.hypot(f.at[0] - live.x, f.at[1] - live.y, f.at[2] - live.z) > FAR) continue;
+      // (given up for its window only once it's started: one that couldn't is tried again)
+      if (!begin(placeAt({ at: f.at }, solids()), side, { id: f.id, name: f.name })) return;
       fought.set(f.id, t);
-      const spot = placeAt({ at: f.at }, solids());
-      const st = state();
-      if (begin(spot, side, { id: f.id, name: f.name })) st.skirmishAt = Math.max(st.skirmishAt, st.clock + SKIRMISH_EVERY[0]); // (and none out ahead straight after it)
+      st.skirmishAt = Math.max(st.skirmishAt, st.clock + SKIRMISH_EVERY[0]); // (and none out ahead straight after it)
       return;
     }
   };
@@ -231,6 +241,7 @@ export function createFarPlay(deps) {
       state().fights = null;
       at = null;
       outsAt = -Infinity;
+      lookedAt = -Infinity;
     },
     dispose() {},
   };
