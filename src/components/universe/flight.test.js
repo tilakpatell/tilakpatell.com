@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ORDER, REACH } from './layout';
-import { beyondPlan, CHASE, chaseDepth, chaseDist, cover, crashPlan, enterPlan, focusPose, FOV, overviewPose, poseAt, project, shipWidthOf, startFlight, worldPos } from './flight';
+import { beyondPlan, CHASE, chaseDepth, chaseDist, cover, crashPlan, enterPlan, focusPose, FOV, landPlan, overviewPose, poseAt, project, shipWidthOf, startFlight, worldPos } from './flight';
 import { byId } from './universes';
 
 const gap = (a, b) => Math.hypot(a.target[0] - b.target[0], a.target[1] - b.target[1], a.target[2] - b.target[2]) + Math.abs(Math.log(a.dist / b.dist)) + Math.abs(a.pitch - b.pitch);
@@ -109,6 +109,14 @@ describe('crashing into a place', () => {
 
   it('goes straight there with reduced motion', () => {
     expect(crashPlan(byId('resume'), { reduced: true })).toMatchObject({ mode: 'crash', delay: 0 });
+  });
+});
+
+describe('diving into a generated planet', () => {
+  it('leaves at once with reduced motion', () => {
+    expect(landPlan({ reduced: true })).toEqual({ delay: 0 });
+    expect(landPlan({ reduced: false })).toEqual({ delay: 350 });
+    expect(landPlan({})).toEqual({ delay: 350 });
   });
 });
 

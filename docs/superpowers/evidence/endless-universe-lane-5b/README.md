@@ -503,3 +503,15 @@ Before on the left, after on the right (`gate-5b2/expanse-system.jpg`). The plan
 ![expanse-system before and after](gate-5b2/expanse-system.jpg)
 
 The numbers, per route and pose, are in `gate-5b2/numbers.json`.
+
+## Task 9: diving into a generated planet, as rules, and the words
+
+`entry.js` gains the dive’s rules, pure and tested in Node: `DIVE` (`{ T: 2.4, hand: 2.1, quick: 1.4, hover: 0.06, giveUp: 4 }`), `diveFx(t)` (the entry show’s numbers 1.4 times as fast, its white-out at its thickest at 2.04 s and 0.79 at the hand-off, under 0.05 by 2.4 s), `diveSpot` (an entry’s spot with no lean to the day), `divePath` (an entry’s glide alone over 2.4 s, levelling at 0.06 of the radius and held over the spot) and `turnBack(ship, body)` (out to `ENTRY.clear` over the air’s top, level and straight out at the speed it had). 300 steps in open space never bring a turned ship back into the air, from six ways in, the poles included. The universe’s `flight.js` gains `landPlan({ reduced })`: 350 ms from the cover to the route, 0 with reduced motion.
+
+The words go into the map’s glossary first: `LAND_WORDS` (`hot`, `gas`, `pocket`, `leaving`, `rough`) and `FOOT_WORDS` (`land`, `out`, `in`, `takeoff`, `back`), beside `SHIP_NAMES`. `words.test.js` reads each of the three alone, as it read `SHIP_NAMES`, and also fails a straight quote in either new one. The scene’s two lines that said these in place now read them (`LAND_WORDS.hot`, `FOOT_WORDS.in`), the same text.
+
+The island after: `ok   181 files on the island, 41 marked rows, 63 references` (as before). Health within budget: `glsl-sites` 610, `boundary-breaks` 473, `cycles` 5, `loops` 55, as before. `scene.js` is 6,525 lines before and after (`wc -l`): three lines changed in place.
+
+Where it differs from the plan:
+- `turnBack` also zeroes `tipRate` and `rollRate`, so a ship turned back mid-turn doesn’t carry on pitching back in; over a pole, where any way is out, it keeps its heading; right at the middle it goes out the way it came, or up.
+- The tests also pin `DIVE`’s numbers, that `diveFx` is `fxAt` 1.4 times as fast, and that a light handed to `diveSpot` changes nothing.

@@ -173,3 +173,10 @@ export function crashPlan(universe, { reduced }) {
 export function beyondPlan({ reduced }) {
   return { mode: 'beyond', delay: reduced ? 0 : 4000 };
 }
+
+// Diving into a generated planet: the scene hands off behind the cloud, the
+// page's fade comes up in the cloud's colour, and this long after it the
+// route goes to the planet flight's page (at once with reduced motion).
+export function landPlan({ reduced } = {}) {
+  return { delay: reduced ? 0 : 350 };
+}

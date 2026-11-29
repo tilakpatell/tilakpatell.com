@@ -134,7 +134,7 @@ import { LEAN, OPEN_SPACE, PLANETS, SHIP, SOLIDS, autopilot, crashLoud, forward,
 import { coreStats } from './ships/profiles';
 import { SHOWS_FROM, engineList, jumpSize } from './ships/looks';
 import { areaOf } from './market/areas';
-import { EXPLORE, HOLD, SHIP_NAMES, SIGNS } from './words';
+import { EXPLORE, FOOT_WORDS, HOLD, LAND_WORDS, SHIP_NAMES, SIGNS } from './words';
 import { GOODS } from './market/goods';
 import { MINED_OUT, WORKS, yieldOf } from './market/yields';
 import { sweep as scanSweep } from './explore/scan';
@@ -4505,7 +4505,7 @@ export async function create(canvas, ctx) {
       if (air?.kind !== 'hot') state.hotSaid = null;
       else if (state.hotSaid !== air.id) {
         state.hotSaid = air.id;
-        state.note = { text: `Too fast to fly into ${placeName(air.id)}: ease off the boost`, until: wall() + 2.5 };
+        state.note = { text: LAND_WORDS.hot(placeName(air.id)), until: wall() + 2.5 };
       }
     }
     if (pulls.maw) {
@@ -4891,7 +4891,7 @@ export async function create(canvas, ctx) {
       text = `${info.gadget.name} · B for the next`;
       plain = true;
     } else if (info && foot.phase === 'walk' && info.near?.label) text = `Go in · ${info.near.label}`;
-    else if (info && foot.phase === 'walk' && info.ship.near) text = `Get back in ${SHIP_NAMES[state.kind]?.replace(/^The /, 'the ') ?? 'the ship'}`;
+    else if (info && foot.phase === 'walk' && info.ship.near) text = FOOT_WORDS.in(SHIP_NAMES[state.kind]);
     else if (info && foot.phase === 'walk' && info.near?.say) {
       text = `${info.near.say.name}: “${info.near.say.line}”`;
       say = info.near.say;
