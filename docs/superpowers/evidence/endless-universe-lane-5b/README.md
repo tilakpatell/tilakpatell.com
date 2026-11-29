@@ -304,3 +304,76 @@ Where it differs from the plan:
 - **`tintAt` sums the four together** (`Σ w × [r, g, b, k]`, the colour in linear light), as the plan writes it, so a biome that pulls nowhere (`k` 0) still has its colour in the blend: a blend never jumps where a pull falls to 0.
 - **The pull is held to a byte**, so the ground’s vertices and the bake lean by the same amount.
 - Two tests more than the plan names: `'tints a round planet’s land by its biomes, as the ground is tinted'` (`orbitMap.test.js`: the bake differs from the untinted rule on more than a quarter of the land, since `'shows what the ground shows'` alone would pass with neither side tinted) and `field.test.js`’s `'tints its ground through the chart'`.
+
+## Task 7: the flight’s ground wears the tints
+
+A generated planet’s flight ground now leans, vertex by vertex, toward its biomes’ tints, by the rule the orbit map bakes (Task 6), so its biomes read as patches of their own colour on the ground as they do from orbit:
+- `makeLeaf(spec, leaf, opts)` returns `tints`: four bytes a vertex (the colour in sRGB and the pull), the field’s at each grid vertex, a skirt vertex its edge vertex’s; `null` on a plane planet (the fifty).
+- The terrain worker hands `tints.buffer` over with the rest, and `wholeAnswer` takes an answer’s tints only as four bytes a vertex.
+- `ground.js` wraps them as the leaf’s `aTint` (normalised bytes) and asks `groundMaterial(site, { biome: Boolean(spec.round) })`. A round planet’s trees are in the accent its ground wears, the rest’s in the high as before.
+- `groundMaterial`’s `biome` sets `BIOME`, a cache key ending `:biome`, `aTint` and `vTint` in the vertex stage, `vTint` in the fragment stage, and one line that leans the palette’s colour toward the tint in linear light (three’s `sRGBTransferEOTF`). Without it, nothing is spliced: `groundLook.fixture.json` holds the key, the defines and the hash of both stages for the plain, mapped and layered ground, recorded before the change.
+- `sphereField(spec).groundAt(dir) → { h, w }` and `planetField(spec).groundAt(x, z) → { h, tint }` read a point’s height and its tint from one read of the climate (`biomeTint.js`’s `tintOf(spec, w)` blends given weights), each equal to what `heightAt` and `tintAt` answer alone (pinned over 300 points and 80 directions).
+
+### The fifty and the galaxy
+
+No roster planet has round ground, so none gets tints, `BIOME` or the line: Hoth’s leaves carry no `aTint` and its material defines no `BIOME` (`ground.test.js`), and the ground’s material compiles byte for byte what it did without `biome` (the fixture). The galaxy’s surfaces never ask for `biome`.
+
+With the wall clock held in the page (the planet’s hour and the director’s rolls read it, so both runs see one sky and no event) and the ship held 350 m over (1,200, 1,200), Hoth before and after differ in 333 pixels of 1,186,560 (0.028%), none by more than 17: specks two pixels across, scattered over the ground in front of the ship, things in the air that moved between the frames.
+
+![Hoth before and after](tints/fly-hoth.jpg)
+
+### A generated planet
+
+`/fly/e:-13,-19:0:1` (Xieequu, a forest: the first forest or ocean of lane 5a’s contact sheet), the ship held 600 m over (−2,800, 1,600), facing north over its redwoods by the coast and its savannah inland, the clock held. Every vertex of its 157 leaves leans (191,069 of 191,069; a mean pull of 0.39).
+
+Before on the left, after on the right:
+
+![Xieequu before and after](tints/fly-generated.jpg)
+
+The same moment with every leaf’s pull set to nothing (left) and as it is (right): the redwoods by the coast darken toward the planet’s deep, the savannah inland keeps its bright green (its tint is the accent). Over the left third of the ground the mean green falls from 152.6 to 135.4; over the right third, from 174.0 to 166.9.
+
+![Xieequu untinted and tinted](tints/fly-generated-tint.jpg)
+
+### Calls and triangles
+
+`perf-probe fly` at `mid` (`QUALITY=mid`, its 1470 × 956 @ 2 view), the draws and thousands of triangles of a frame in its idle, fly, bank and play phases:
+
+| route | before: draws | after: draws | before: ktris | after: ktris |
+| --- | --- | --- | --- | --- |
+| `/fly/hoth` | 163, 169, 171, 169 | 164, 171, 171, 170 | 480, 492, 499, 492 | 481, 496, 498, 494 |
+| `/fly/e:-13,-19:0:1`, in turn: before, after, after, before | 62, 68, 69, 67; 62, 68, 70, 67 | 61, 68, 68, 67; 62, 69, 69, 68 | 218, 249, 267, 248; 218, 249, 271, 250 | 217, 245, 264, 246; 217, 245, 262, 245 |
+
+The first pair of runs on the generated planet read 62 to 69 draws before and 32 to 39 after; four runs in turn, through dev servers on copies of both trees, read the same, so the first after run’s ground was a sparser one of the probe’s flight, not the change (its settle phase ended 20 s sooner and it drew at 2.5 frames a second to the others’ 0.8 or 0.9). Held at one pose with the ground in, the renderer counts 81 calls before and after on the generated planet (351,107 and 349,236 triangles: one of the kits’ models at another level of detail) and 185 and 184 on Hoth (520,536 and 520,320). A tint is an attribute and a line, not a draw.
+
+### The smoke
+
+`autopilot-check --only smoke --skip lint,test,build --quality mid --routes /fly/hoth,/fly/e:-13%2C-19:0:1`, on a build of this task (`/dev/shm`, removed after): both flight routes and the eight flat pages ok, with no page or console error. The front door (`/`) waited its 90 s for a canvas on that run, with lane 4b’s suite beside it, and drew in 99 s on the next, everything green.
+
+### A leaf
+
+`makeLeaf(roundSpec(), leaf, { n: 33, field, tier: 'mid' })`, 1,217 vertices, each on a fresh spec and field (no cache warm), in ms:
+
+| | before | after |
+| --- | --- | --- |
+| the plan’s measure, the median of five in a fresh process, with the tint’s climate read again | 11, 9, 11 | 23, 14, 18 |
+| the same, the two trees in turn in one process (the median of the first five of thirty) | 11.9, 11.0, 6.7 | 17.4, 18.4, 9.7 |
+| …warm (the median of the last twenty) | 4.2, 6.2, 3.7 | 5.6, 8.8, 5.6 (1.32, 1.42, 1.52 times) |
+| the plan’s measure, with the height and the tint from one read of the climate | 17, 12, 9 | 16, 17, 14 |
+| the same, in turn in one process, the first five | 9.4, 8.5, 11.5 | 11.2, 9.5, 15.2 |
+| …warm | 4.0, 3.8, 6.7 | 4.5, 4.0, 7.8 (1.12, 1.05, 1.16 times) |
+
+Read afresh, the tint’s climate cost 1.3 to 2.1 times the leaf, over the plan’s 1.5, so a vertex now reads its height and its tint from one read of the climate (`groundAt`), as the plan’s remedy says: 1.05 to 1.32 times in turn. The fresh-process medians of a few milliseconds swing with the machine (shared with lane 4b’s suite and builds, a load of 6 to 10): with one read they come to 0.94, 1.42 and 1.56 times.
+
+### Where it differs from the plan
+
+- **The tint leans the palette’s colour after its accent’s patches and its hollows, not straight after the low–high mix, in the shader and the bake alike.** A forest’s ground lays its accent over most of its land (`accentCover` 0.62: the patches’ noise is over their threshold nearly everywhere), so a tint under them didn’t show: with the plan’s order, the forest above read the same tinted and untinted (a mean green of 150.4 both ways). The bake (`orbitMap.js`’s `colourWith`) moved its tint after its averaged accent too, so orbit still matches ground; the rock on the slopes and the water’s edge go over it, as before. A forest’s two commonest biomes now read 39 to 59 bytes apart on the test’s ten (13 to 27 before), and the forest’s range still needs its 0.9: at the plan’s 0.3 they read 2 to 7 apart. The other families’ two commonest biomes read 0 to 4 bytes further apart than in Task 6’s table, their accents covering less. Task 6’s maps (left) and this task’s (right), the same six planets, the forest’s ranges darker:
+
+  ![orbit maps with the tint under the accent and over it](tints/orbit-maps-over-accent.jpg)
+- **The tints are wrapped as they come (`BufferAttribute`, normalised), not as a `Uint8BufferAttribute`**, which copies its array: the test holds the leaf’s attribute to the worker’s own buffer.
+- **A leaf of a round planet that comes without tints leans nowhere** (zero bytes), never toward black: a vertex attribute the geometry lacks reads (0, 0, 0, 1) in WebGL.
+- **A round planet’s trees take the accent its ground wears** (`spec.ground.palette.accent`), not the variety’s `spec.palette.accent`, as Task 6’s tints do: an ocean’s variety accent is its sea, a lava world’s its glow.
+- **`wholeAnswer` checks the tints** (four bytes a vertex, or none), so a malformed answer is asked again rather than drawn.
+- **One read of the climate a vertex** (`groundAt`), the plan’s own remedy, since the second read cost over 1.5 times (above).
+- **The before and after pictures are this task’s own shots, not `autopilot-check --shots`**: the smoke check’s shot comes 8 s after the page loads, before a software GL has streamed the ground in, and the flight never holds still. A script out of the tree waited on the ground’s own counts (over 100 leaves, none asked or waiting), held the clock and the ship, and shot; `autopilot-check --only smoke` ran after, on a build, for the routes’ errors. `--routes` splits on commas, so the generated planet’s route went as `/fly/e:-13%2C-19:0:1`.
+
+The island after: `ok   178 files on the island, 41 marked rows, 63 references` (as before: `groundLook.test.js` is off the island and names nothing of the flight). `scene.js` is untouched (6,525 lines).

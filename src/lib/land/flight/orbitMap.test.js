@@ -51,6 +51,23 @@ describe('bakeOrbitMap', () => {
     }
   });
 
+  it('leans the land toward its tint over the accent’s patches, under the rock', () => {
+    // (a forest's ground: its accent's patches cover most of the land, so a tint under them would not show)
+    const palette = { low: '#457121', high: '#90b13d', rock: '#31492a', accent: '#67d02d', deep: '#4b681f', hLow: 17, hHigh: 565, rockAt: 0.55, accentCover: 0.62 };
+    const spec = { ...round[0], ground: { palette } };
+    const tint = [200, 40, 90, 1];
+    expect(groundColour(spec, { h: 300, slope: 0, tint }).rgb).toEqual([200, 40, 90]);
+    // (half way: between the land's own colour and the tint, in every channel)
+    const half = groundColour(spec, { h: 300, slope: 0, tint: [200, 40, 90, 0.5] }).rgb;
+    const bare = groundColour(spec, { h: 300, slope: 0 }).rgb;
+    for (let k = 0; k < 3; k++) {
+      expect(half[k]).toBeGreaterThan(Math.min(bare[k], tint[k]));
+      expect(half[k]).toBeLessThan(Math.max(bare[k], tint[k]));
+    }
+    // (a cliff is its rock, whatever the biome)
+    expect(groundColour(spec, { h: 300, slope: 1, tint }).rgb).toEqual(groundColour(spec, { h: 300, slope: 1 }).rgb);
+  });
+
   it('tints a round planet’s land by its biomes, as the ground is tinted', () => {
     const W = 64, H = 32;
     let land = 0, tinted = 0;

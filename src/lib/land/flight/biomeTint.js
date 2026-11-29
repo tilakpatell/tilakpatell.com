@@ -23,6 +23,8 @@
 //   BIOME_TINT[family][biomeId] → [slot, k]: the palette's slot it leans toward, and how far (0…1)
 //   biomeTints(spec) → [[r, g, b, k] …] one a biome (sRGB bytes, k 0…1) | null without round ground
 //   tintAt(spec, dir) → [r, g, b, k] at a direction on the unit sphere ([0, 0, 0, 0] on a plane planet)
+//   tintOf(spec, w) → [r, g, b, k] for the biomes' weights w there (sphereField's groundAt hands them
+//     with the height, so a leaf's vertex reads the climate once)
 
 import { weightsAt } from './biomes.js';
 import { sphereField } from './sphereField.js';
@@ -84,8 +86,12 @@ export const biomeTints = (spec) => (spec?.round ? tableOf(spec).tints : null);
 
 export function tintAt(spec, dir) {
   if (!spec?.round || !spec.biomes?.length) return [...NONE];
+  return tintOf(spec, weightsAt(spec.biomes, ...sphereField(spec).climateAt(dir)));
+}
+
+export function tintOf(spec, w) {
+  if (!spec?.round || !spec.biomes?.length) return [...NONE];
   const { linear } = tableOf(spec);
-  const w = weightsAt(spec.biomes, ...sphereField(spec).climateAt(dir));
   let sum = 0;
   for (const v of w) sum += v;
   if (!(sum > 0)) return [...NONE];

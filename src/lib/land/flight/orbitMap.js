@@ -3,8 +3,8 @@
 // on. Each texel is the ground at the chart's middle there (its height, its
 // slope read over 32 m, its biome: exactly the flight's), coloured by the
 // flight's ground rule (lib/three/groundLook.js) as seen from far off:
-// height between the palette's low and high, leaned toward the biome's tint
-// on a round planet (./biomeTint.js), rock where it is steep, wet by the
+// height between the palette's low and high, its accent, leaned toward the
+// biome's tint on a round planet (./biomeTint.js), rock where it is steep, wet by the
 // water's edge, and the water over it, as the shader draws them with its
 // noises at their mean. The one part averaged rather than matched is the
 // accent: the shader lays it in patches by its noise, a texel takes it at
@@ -39,7 +39,8 @@
 //   PLANE_WINDOW → metres across u of a plane planet's window (half that across v)
 //   RELIEF_GAIN → the relief's gain: a slope of 1 / RELIEF_GAIN is a full tilt
 //   groundColour(spec, { h, slope, tint? }) → { rgb: [r, g, b] (0…255 sRGB), water: boolean }
-//     (tint: ./biomeTint.js's [r, g, b, k], the low–high mix leaned k toward it in linear light)
+//     (tint: ./biomeTint.js's [r, g, b, k], the palette's colour, its accent in, leaned k toward
+//     it in linear light, before the rock and the water's edge)
 //   bakeOrbitMap(spec, { width = 256, height = 128 }) → { width, height,
 //     rgba: Uint8ClampedArray, biome: Uint8Array, relief: Uint8Array (width × height × 4) }
 
@@ -104,10 +105,11 @@ function looksOf(spec) {
 
 function colourWith(L, h, slope, tint) {
   let c = mix(L.low, L.high, smoothstep(L.hLow, L.hHigh, h));
-  // (the biome's tint, ./biomeTint.js: a round planet's only, as its ground's vertices carry it)
-  if (tint && tint[3] > 0) c = mix(c, [LINEAR[tint[0]], LINEAR[tint[1]], LINEAR[tint[2]]], tint[3]);
   // (the accent's patches, as much of the texel as they cover on the whole)
   if (L.accent && L.cover > 0.001) c = mix(c, L.accent, L.cover * 0.5);
+  // (the biome's tint, ./biomeTint.js: a round planet's only, as its ground's vertices carry it;
+  // over the accent, as the ground's shader leans it, where a forest's patches cover most of the land)
+  if (tint && tint[3] > 0) c = mix(c, [LINEAR[tint[0]], LINEAR[tint[1]], LINEAR[tint[2]]], tint[3]);
   c = mix(c, L.rock, smoothstep(L.rockAt, L.rockAt + 0.14, slope));
   if (L.wet) c = mix(c, L.wet.colour, (1 - smoothstep(L.wet.level, L.wet.level + L.wet.band, h)) * 0.75);
   const w = L.water;

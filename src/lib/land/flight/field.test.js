@@ -127,6 +127,17 @@ describe('planetField on a round planet', () => {
     expect(planetField(planetSpecOf('hoth')).tintAt).toBeUndefined();
   });
 
+  it('reads a point’s height and its tint from one climate, as each alone reads them', () => {
+    const rnd = seeded(29);
+    for (let i = 0; i < 300; i++) {
+      const [x, z] = [(rnd() - 0.5) * 60000, (rnd() - 0.5) * 60000];
+      expect(g.groundAt(x, z)).toEqual({ h: g.heightAt(x, z), tint: g.tintAt(x, z) });
+    }
+    // (by the POI too, where its pad levels the land)
+    expect(g.groundAt(0, 0).h).toBe(g.heightAt(0, 0));
+    expect(planetField(planetSpecOf('hoth')).groundAt).toBeUndefined();
+  });
+
   it('keys a round field by its spot, a plane one by its id', () => {
     expect(fieldKey(planetSpecOf('hoth'))).toBe('hoth');
     expect(fieldKey(spec)).not.toBe(fieldKey({ ...spec, round: { ...spec.round, at: [0, 1, 0] } }));

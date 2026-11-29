@@ -54,12 +54,14 @@ const finite = (a) => {
 export function wholeAnswer(a, n) {
   if (!a || a.n !== n) return false;
   const verts = n * n + 4 * n - 4;
-  const { positions, normals, indices, heights, clutter } = a;
+  const { positions, normals, indices, heights, clutter, tints = null } = a;
   if (!(positions instanceof Float32Array) || positions.length !== verts * 3) return false;
   if (!(normals instanceof Float32Array) || normals.length !== verts * 3) return false;
   if (!(indices instanceof Uint32Array) || indices.length !== ((n - 1) * (n - 1) + 4 * n - 4) * 6) return false;
   if (!(heights instanceof Float32Array) || heights.length !== n * n) return false;
   if (!(clutter instanceof Float32Array) || clutter.length % 6) return false;
+  // (a round planet's leaf: its biomes' tints, four bytes a vertex)
+  if (tints !== null && (!(tints instanceof Uint8Array) || tints.length !== verts * 4)) return false;
   for (let i = 0; i < indices.length; i++) if (indices[i] >= verts) return false;
   return finite(positions) && finite(normals) && finite(heights) && finite(clutter);
 }

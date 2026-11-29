@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BIOME_TINT, biomeTints, tintAt } from './biomeTint';
+import { BIOME_TINT, biomeTints, tintAt, tintOf } from './biomeTint';
+import { weightsAt } from './biomes';
 import { groundColour } from './orbitMap';
 import { sphereField } from './sphereField';
 import { chartOf, dirOfUv } from './sphere';
@@ -33,6 +34,13 @@ describe('biomeTints and tintAt', () => {
     const hoth = planetSpecOf('hoth');
     expect(biomeTints(hoth)).toBeNull();
     expect(tintAt(hoth, [0, 1, 0])).toEqual([0, 0, 0, 0]);
+    expect(tintOf(hoth, [1])).toEqual([0, 0, 0, 0]);
+  });
+
+  it('tints by the biomes’ weights as tintAt does, given them', () => {
+    const spec = roundSpec({ type: 'forest', kind: 'continents' });
+    const f = sphereField(spec);
+    for (const d of randomDirs(60, 4)) expect(tintOf(spec, weightsAt(spec.biomes, ...f.climateAt(d)))).toEqual(tintAt(spec, d));
   });
 
   it('gives one tint a biome, from the palette the ground wears', () => {
