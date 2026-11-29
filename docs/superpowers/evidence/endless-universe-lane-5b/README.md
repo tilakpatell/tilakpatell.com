@@ -447,3 +447,59 @@ The generated planet draws one more a frame and links one more program (the weat
 - **The shots are this task’s own, held at a pose with the clock held** (Task 7’s way, the chase camera snapped behind the ship first), and three planets more than the plan names show snow, a moon, rings and a clear sky’s moons.
 
 The island after: `ok   181 files on the island, 41 marked rows, 63 references` (three more files, `weather.js`, its test and the dome’s fixture; the same marked rows). `glsl-sites` 610, `boundary-breaks` 473, `cycles` 5, `loops` 55: as before (the weather is the galaxy’s material, and the dome’s is the one it had). The universe’s `scene.js` is untouched (6,525 lines).
+
+## PR 5b.2’s gate: the flight’s ground (Tasks 6 to 8)
+
+Run on `eu/lane-5b` at `5865d184e` (Task 8), on the shared machine with lane 4b at work beside it (a load of 7 to 9).
+
+| command | outcome |
+| --- | --- |
+| `npm run lint` | clean, exit 0 (106 s) |
+| `npm test` | 1,986 files passed, 1 skipped; 21,602 tests passed, 8 skipped; none failed (632 s) |
+| `npm run build -- --outDir /dev/shm/lane-5b-dist --emptyOutDir` | built, exit 0 (the dist removed after, `public/github.json` put back) |
+| `node scripts/health.mjs --check --skip build` | within budget: `glsl-sites` 610 (613), `boundary-breaks` 473 (475), `cycles` 5 (5), `loops` 55 (58), `big-files` 22 (22), the rest as before |
+| `node scripts/flight-island.mjs --check` | `ok   181 files on the island, 41 marked rows, 63 references` |
+
+Nothing was red, so nothing was fixed. The island is the first gate’s 176 files and five more (`biomeTint.js` and its test, `weather.js` and its test, and the dome’s fixture), with the same marked rows and references.
+
+In the build’s manifest, the universe scene’s chunk and the 178 chunks it imports statically still hold no FastNoiseLite, and the orbit map’s worker chunk does: the tints joined the bake in the worker, not the face. The dome’s new lines (`SKY_CLOUDS`) are only in the flight’s own lazy chunk (`Fly-….js`).
+
+`scene.js` is 6,525 lines before and after (`wc -l`; health’s `big-files` reads 6,526): this PR touches nothing under `src/components/universe/`.
+
+### The fifty, byte for byte
+
+In the suite, and again alone: `planetSpec.test.js`’s `'is as it was: the fifty’s fields, ground, life and kits'` (`ROSTER_LOCK` `707fb49f`) and `GROUND` at `TERRAIN_VERSION` 2; `orbitMap.test.js`’s `'tints nothing on the fifty'` (their 16 × 8 bakes against the hash recorded before Task 6); `groundLook.test.js`’s `'compiles the galaxy’s ground as it did'`; `weather.test.js`’s `'gives the fifty no weather and their own sky'` and `'draws the dome as it did, with no look'`; and `ground.test.js`’s `'tints a generated planet’s ground and no roster planet’s'`. None of these tests or their fixtures changed after the task that recorded them.
+
+### A generated planet’s ground at `mid`
+
+Tasks 7 and 8 stand: nothing has changed since they ran (Task 8’s commit is this gate’s `HEAD`). Xieequu (`/fly/e:-13,-19:0:1`) wears its biomes’ tints on every vertex of its 157 leaves (Task 7), its spores fall and its broken cloud fills its sky (Task 8’s pair, held at one pose, the clock held), and Zheizhi, Xugry and Gadiz show snow, a moon, rings and a clear sky’s moons. Held, Hoth draws 183 calls and 518,016 triangles before and after, and the generated planet one call more where its weather falls (Task 8’s table).
+
+### Calls, triangles and frame times in the flight
+
+`QUALITY=mid node scripts/perf-probe.mjs fly`, Hoth and Xieequu, PR 5b.1’s end (`ed66a387d`, a copy of the tree in `/dev/shm`, removed after) and this gate’s `HEAD`, each through its own dev server, run in turn (after, before, before, after). Draws, thousands of triangles and the median frame in ms, in the idle, fly, bank and play phases:
+
+| route | before: draws | after: draws | before: ktris | after: ktris | before: p50 ms | after: p50 ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| `/fly/hoth` | 162, 169, 173, 169 | 165, 172, 171, 170 | 480, 491, 499, 492 | 484, 498, 497, 495 | 1,572, 1,523, 1,554, 1,554 | 844, 1,350, 1,297, 1,271 |
+| `/fly/e:-13,-19:0:1` | 63, 69, 70, 68 | 62, 69, 70, 68 | 219, 249, 268, 250 | 217, 242, 260, 242 | 962, 1,224, 1,365, 1,224 | 897, 1,363, 1,394, 1,342 |
+
+Both draw within a few calls of each other, either way, as two runs of the probe do (Tasks 7 and 8 saw the same spread): a moving flight streams its ground differently each time, so the held frames above are the exact count. Hoth links 24 programs on both sides; the generated planet 16 by the fly phase on both. Its median frames are 0.93 to 1.11 times the before’s, Hoth’s 0.54 to 0.89 times: a frame or so a second in software GL on a shared machine, so they say no more than that nothing got much slower. The worst 1 % of frames: Hoth 1,782 ms before and 1,933 ms after, Xieequu 1,601 and 1,522.
+
+### A generated planet from orbit, with its tints
+
+The tints change what a generated planet’s orbit map shows, so `node scripts/universe-check.mjs --quality mid --frames 3 --draws --poses expanse-system,expanse-station` ran against both dev servers, after the probes:
+
+| pose | before: calls, triangles | after: calls, triangles | without any ship, both | frame ms (median), before / after |
+| --- | --: | --: | --: | --: |
+| `expanse-system` | 48, 219,079 | 44, 206,955 | 44, 178,354 | 950 (896) / 1,000 (961) |
+| `expanse-station` | 38, 80,945 | 46, 84,661 | 38, 52,314 | 815 (691) / 538 (531) |
+
+“Without any ship” is the `--draws` list without the glTF ships drawn outside the scene’s root (one ship model on both sides, four calls, and on the before’s `expanse-system` a second, four calls more), traffic, hunters and engines. Set those aside and the lists are the same, draw for draw, before, after, and at PR 5b.1’s second gate (`lab/universe/gate-5b1b/expanse-head.json`). A tint is in a map’s texels, not a draw. No page error at either pose, on either side.
+
+The after’s first `expanse-system` waited its 300 s for the scene and failed: the dev server’s first universe page, cold, with the load at 9, as at the first gate. The same command on the warm server came up in 168 s and passed.
+
+Before on the left, after on the right (`gate-5b2/expanse-system.jpg`). The planets turn on the wall clock, so the two are a few degrees apart. The ice world in front wears its look’s clouds over its map as before, its ground showing faintly through them as it did, the tints a small change at this distance; the gas giant keeps its bands.
+
+![expanse-system before and after](gate-5b2/expanse-system.jpg)
+
+The numbers, per route and pose, are in `gate-5b2/numbers.json`.
