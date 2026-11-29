@@ -576,3 +576,15 @@ Where it differs from the plan:
 - `landed` also shuts the nav map and stops a tour, as `go()` does; it takes a hand-off only while the page isn’t leaving already, and thaws only its own dive. `landAction` gives null for a hand-off with no route.
 - `hand` with no route gives up at once.
 - Lane 4b hasn’t merged, so `begin` doesn’t call `events.clear()`: whichever of the two merges second adds it.
+
+## Task 12: setting down and lifting off, as rules
+
+`lib/land/flight/touchdown.js` (new, pure, tested in Node) holds the landing’s rules for Task 14. `canLand(ship, groundAt)`: within `LAND.alt` (450 m) of ground that’s in, at `LAND.speed` (160 m/s) or slower. `flatSpot(field, [x, z], { water })`: the nearest point of a grid 25 m apart within 700 m, ties by the angle from +x round toward +z, whose slope over ±9 m is 0.12 or less and which stands 2 m or more over the water; null where there’s none, or where the ground isn’t in. On the test’s ridged planets it found a spot from all eight starts, 0 to 285 m off, in 0 to 42 ms; a ridged field with no flat ground anywhere in reach (2,453 points) took 63 ms to say so, once, on a key press. `landPath(ship, spot, groundAt)`: a 3.5 s glide, eased, to 30 m over the spot, its nose on the spot by halfway and never nearer the ground under it than 30 m, so a 200 m ridge between is flown over; then a 2 s settle straight down to 2.5 m over the ground. `liftPath(ship, groundAt, speedMin)`: 2 s straight up by 60 m, level, then 5 s of climb, the nose easing up to 0.9 rad and the speed to three times the slowest (at the flight’s 40 m/s: 229 m on and 182 m up), kept 30 m over a hill ahead. `leaving(ship, groundAt)`: 4,000 m or more over the ground. Each path’s `at(t)` is a function of the seconds since it began, held at its ends, so the flight runs it on the wall clock.
+
+The island after: `ok   186 files on the island, 43 marked rows, 64 references` (two more files, `touchdown.js` and its test; the same marked rows). Health within budget: `glsl-sites` 610, `boundary-breaks` 473, `cycles` 5, `loops` 55, as before. `scene.js` is untouched (6,506 lines).
+
+Where it differs from the plan:
+- The ship comes to rest over the ground drawn under the spot (`groundAt`, read as the path runs), and over the field’s height, the spot’s `h`, only until that’s in: the walker stands on the ground that’s drawn (finding 21), and a finer leaf can come in on the way down.
+- The glide’s clearance starts from what the ship has (between 2.5 and 30 m) and eases to 30 m, so a ship landing from low doesn’t jump; the climb keeps 30 m over the ground ahead, which is what `liftPath`’s `groundAt` is for.
+- Pitch, roll and speed ease to 0 over the glide, so the settle is level and still.
+- Three tests more than the plan’s five: a path starts where the ship is, the ship rests on the ground drawn, and the climb clears a hill steeper than itself.
