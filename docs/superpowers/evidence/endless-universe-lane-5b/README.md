@@ -943,3 +943,57 @@ Run on the task’s tree before its commit, on the shared machine with lane 4b a
 - **The `dive` step brings the route’s page back to space first** (`inSpace`, which `gas` now shares): run whole, the check came to `dive` with that page parked on a blank page by `link`, `flat` and `terminal`. Tasks 11 and 14 ran it with `--only`, which skips those.
 - **`links-check.mjs` ran through a copy that takes `PORT`** (`lab/5b-t16/links-check-port.mjs`), on 5192 and 5193, so no server was started on 5173, which the other lane may use.
 - **`WORLD_MB['/universe']` wasn’t measured again**: the lane adds no model, texture or sound to the map (above).
+
+## PR 5b.3’s gate: down, out and back (Tasks 9 to 16)
+
+Run on `eu/lane-5b` at `2a01833f9` (Task 16), on the shared machine with lane 4b at work beside it (a load of 7 to 17 on four cores).
+
+| command | outcome |
+| --- | --- |
+| `npm run lint` | clean, exit 0 (3 m 42 s) |
+| `npm test` | 1,984 files passed, 1 skipped, 15 failed; 21,750 tests passed, 8 skipped, 18 failed (1,291 s, at a load of 7 to 17). Seventeen of the 18 timed out (at 5, 20 or 30 s), and one was a stopwatch: Middle-earth’s road builds its stage in 664 ms against 250. Each of the 15 files run again alone, one at a time (a load of 11 to 16): all pass, 503 tests. They are Rick and Morty’s and Albuquerque’s rules, the galaxy’s warfront and Blast, `guest-clips.test.mjs`, `modelCredits.test.js`, `flight-island.test.mjs`’s tree check, the universe’s `traffic.test.js`, `hunterRules.test.js` and `around.test.js`, Cybertron’s fuzz, Rivendell’s layout, `imports.test.js`, `art-mix.test.mjs` and Middle-earth’s road. None is a test this PR added or changed. |
+| `npm run build -- --outDir /dev/shm/lane-5b-dist --emptyOutDir` | built in 45 s, exit 0 (the dist removed after, `public/github.json` put back) |
+| `node scripts/health.mjs --check --skip build` | within budget: `glsl-sites` 610 (613), `boundary-breaks` 474 (475), `cycles` 5 (5), `loops` 55 (58), `big-files` 22 (22), `art-mix` 7 (7), `doc-binaries` 1 (1), the rest as before |
+| `node scripts/flight-island.mjs --check` | `ok   198 files on the island, 50 marked rows, 89 references` |
+
+Nothing was red, so nothing was fixed. The health table is Task 16’s, number for number: `boundary-breaks` is one over the lane’s start for the reason Task 14 gives (Task 13’s `crewFigures.test.js` and the Rick and Morty cast).
+
+`scene.js` is 6,525 lines at this PR’s start (`ce09c8549`, PR 5b.2’s gate) and 6,505 at its end (`wc -l`; health’s `big-files` reads 6,506): 20 lines fewer (Task 11 took 32 out and put 13 in, Task 13 one fewer, and Tasks 9 and 15 changed lines in place). Over the whole lane it is 6,538 and 6,505. `footScene.js` is 3,542 and 3,517.
+
+### Down, out and back, at `mid`
+
+Task 16’s whole run of the endless check passed `dive`, `ground`, `back` and `gas`, ending at 17:28, and the check was edited after it (the file is 38 s newer than that run’s end): Task 16’s commit has `dive` and `gas` sharing `inSpace`, and the `weigh` step beside them. So they ran again at this gate’s `HEAD`: `node scripts/universe-endless-check.mjs --quality mid --url http://127.0.0.1:5192 --only system,dive,ground,back,gas`, against a dev server on 5192 with the linked `node_modules` allowed (`lab/5b-t15/vite.lab.config.mjs`, as Tasks 14 to 16), in 14 min 18 s at a load of 12 to 13:
+
+```
+start     {"sector":"E:0,0","loaded":27,"calls":82,"tris":513387,"around":{"count":6,"nearest":219.95},"pops":{"count":0,"px":0}}
+system    {"sector":"E:0,0","loaded":27,"built":["E:0,0:19"],"calls":37,"tris":100973,"around":{"count":15,"nearest":1073.02},"pops":{"count":0,"px":0}}
+dive      E:0,0:19:1:0: #/fly/e:0,0:19:1:0?at=43.8544,0.0000,0.0000; handed off by 3.38 s in, the route by 7.39 s in; the flight up, its ground under the ship
+ground    set down 0 m from where L was pressed, 2.50 m over the ground; walked 2 m and 300 m off (depth 6), the feet on the ground; back in
+back      #/universe/E:0,0:19:1:0: parked in E:0,0:19:1:0's orbit, facing it
+gas       E:0,0:19:0: turned back, and out of its air for 30 frames (at 1.01 of its air's top at the nearest)
+ok
+exit 0
+```
+
+(The two JSON lines are cut to the fields that compare.) The dive went into the moon Telseserae I, as Task 11’s did: the hand-off 3.38 s in and the route 7.39 s in, between Task 14’s (2.61, 3.66) and Task 16’s whole run (3.92, 9.11), all at a frame or two a second. The flight came up over the spot, in snow; L set the ship down where it was pressed, 2.50 m over the ground drawn; out, the walker walked 2 m and then 300 m on with the finest leaves under it; G took it back in (its cap reads G, cropped and enlarged); T climbed out to `#/universe/E:0,0:19:1:0`, the ship parked in that moon’s orbit and facing it, its card up. The giant Phualu (`E:0,0:19:0`) turned the ship back and held it out of its air. No page or console error. `start` and `system` draw within the spread of the lane’s earlier runs from the same spots (81 to 93 calls at `start`, 37 to 40 at `system`, with traffic and the ship’s model as they come). The run’s shots went into this folder as the check writes them; Task 14’s committed ones were put back, and the gate’s are in `lab/5b-gate3/shots/`.
+
+The `gas` step reads the turn, not the words. A probe (`lab/5b-gate3/probe-gas-line.mjs`, not committed: the check’s own way into the nearest system, `diveAt` the giant, W held till it turns) read `.universe-prompt` as it turned:
+
+```
+ 209 system E:0,0:19 giant E:0,0:19:0
+ 219 turned E:0,0:19:0 {"prompt":"Phualu is a gas giant: there’s no ground under its clouds to come down on.","note":"Phualu is a gas giant: there’s no ground under its clouds to come down on.","hash":"#/universe/E:0,0:19:0"}
+ 219 errors []
+```
+
+That is `LAND_WORDS.gas`, curly apostrophes and all, on the screen, and the page stayed the universe’s. Its screenshot came after the line’s 4 s were up (a frame or two a second), so it shows the map’s next prompt and isn’t kept.
+
+### Cited, not run again
+
+Nothing under `src/` has changed since Task 16 ran these (its commit touches only the check, the island’s list, the meter and this folder), so its numbers stand:
+- **The fandom planets’ landings, as before**: `PORT=5192 node scripts/landing-check.mjs` with `WALK_MS=300000`: Breaking Bad and Rick and Morty land, their title cards up, their crews out; Middle-earth’s `startFoot()` false, as at the branch’s start (`lab/5b-t16/checks/landing-after4.log` and `landing-before.log`). `entry-check.mjs`: 11 of 11 ok on both sides, no errors.
+- **Calls and triangles, before and after**: Task 16’s fourteen baseline poses and four endless ones at `mid` (set aside the ships, 16 of the 18 are the branch point’s draw for draw, and the two that aren’t are the first gate’s known drifts; the rest is the Falcon’s own model, 29,655 triangles and two calls fewer at every pose), and the flight’s Hoth within a draw (168 and 169, 490 and 493 thousand triangles).
+- **Frame times**: Task 16’s `perf-probe` table: the universe at `mid` p50 1,653 ms at the end against 2,189 at the start, at `low` 1,561 and 2,625 against 2,034 and 2,235; Hoth 1,929 against 1,118. Software GL on a shared machine, a frame or two a second: they say nothing got much slower, and no more.
+- **The island**: `--remove --dry` as Task 16 pasted it (198 files deleted, 370 lines from 25 files, nothing under `universe/` or `galaxy/`); `--check` ran again above, the same.
+- The endless check’s `act` (salvage) and the repo’s `navmap-check` and `links-check` fail at the branch point too (Task 16): main’s, left.
+
+The numbers are in `gate-5b3/numbers.json`.
