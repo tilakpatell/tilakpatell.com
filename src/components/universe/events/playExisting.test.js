@@ -532,3 +532,26 @@ describe('what’s going on', () => {
     expect(() => fakes().play.dispose()).not.toThrow();
   });
 });
+
+describe('letting go of one', () => {
+  it('drops the escort or the eclipse by its id, and anything else only from the list', () => {
+    const f = fakes({ lit: { id: 'sun' } });
+    const s = ship();
+    f.hunters.active = true;
+    for (const id of ['escort', 'eclipse', 'hunt']) f.play.start(id, s);
+    const [escort, eclipse, hunt] = f.play.running();
+    f.play.drop(escort.id);
+    expect(f.play.escort).toBe(null);
+    expect(f.play.eclipse).not.toBe(null);
+    expect(f.play.running().map((r) => r.kind)).toEqual(['eclipse', 'hunt']);
+    f.play.drop(eclipse.id);
+    expect(f.play.eclipse).toBe(null);
+    expect(f.play.eclipseK).toBe(0);
+    expect(f.group.getObjectByName('eclipse moon').visible).toBe(false);
+    f.play.drop(hunt.id);
+    expect(f.play.running()).toEqual([]);
+    expect(f.hunters.active).toBe(true); // (the hunters are the scene's to clear)
+    expect(() => f.play.drop('nothing:9')).not.toThrow();
+    expect(f.play.busy).toBe(false);
+  });
+});

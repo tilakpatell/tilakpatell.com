@@ -1,0 +1,367 @@
+// The scene's events, put together: what's round the ship (zones.js) and
+// whose space it is (holder.js), the traffic it keeps (life.js), the
+// director (director.js) and the players that play what it picks (the
+// events' contract: playExisting.js's, and the new events' from later in the
+// lane), with one list of what's going on. Every event is registered while
+// it runs, so the director, the map and the checks read the same list, and
+// never more run at once than the tier's budget allows.
+//
+// createSceneEvents(deps) → {
+//   update(dt, t, live) → moving: every player's update (moving: keep the
+//     frames coming), then lets go of what the ship has left ZONE.near behind,
+//   step(dt, live): what's round the ship (once a second of the scene's
+//     clock, or after REFRESH.moved of flight), then, while there are hunters
+//     (none with reduced motion): a check's soon, a held event, the director,
+//   happen(id, ship, { force, hold, at, side }) → whether it started (or was
+//     kept): unforced, as the director would allow it and only while nothing
+//     holds the director; forced, at once; forced and held (the law's bounty),
+//     past the zone and the calm but after the arrival's minute, a big one
+//     (for a big one) and a full budget, kept (one at most) till then,
+//   arrive(): the director's gentle minute, from now,
+//   running() → Running[], busy (the director's), director (its own),
+//   holder(), here() → { system, holder, core }, zones(), life(),
+//   pull(ship), targets, hit(from, to, punch): every player's, gathered,
+//   riftExit(ship), spot(ship), fights(), follow(row, lead), cameFrom(),
+//     setCameFrom(o), outOfJump(j, park), afterJump(j, park): what later
+//     tasks fill in (null, null, [], false, null, nothing, park, and
+//     { type: 'jumped', id } till then),
+//   setStep(step, floor): the events cap by the pace's quality step,
+//   clear(): every player cleared and a held event dropped (wherever the
+//     scene ends what's going on: a jump, the rift, a portal, the ship
+//     change, the Maw, a crash, a held pose), dispose(),
+//   debug: { kinds(), running(), here(), life(), zones(), director, soon(id, o),
+//     clear(), spotFor(kind) → { x, y, z, heading, side, out } | null },
+// }
+// Running = { id, kind, name, at, big, from } (from: the ship where it started)
+// ctx (what a player's start and update are handed) = { side, here, zones,
+//   solids, force, rand, budget, at }: side the side it plays for (a check's
+//   SIDES[side], else the holder-aware side()), at where to play it (the
+//   caller's) or null.
+// debug.soon(id, o) is a check's force: happen(id, live, { force: true, ...o })
+// on the next step, whatever the arrival, the budget or the director's busy,
+// counted by the director as its last (noted). debug.director is what
+// __universeDebug.director was: { soon, intensity, foretell }.
+// spotFor(kind) is where (and for which side) a check forces a kind, from the
+// loaded sectors, nothing built: the remover by a hand-made planet, the tidal
+// pull off a black hole (else the Maw), the eclipse over a generated star,
+// the trader parked at a station (for Lando), the derelict off a wreck, the
+// council for the Council of Ricks, anything else off the nearest generated
+// system; out there, moved out along its own line till it's clear of the
+// system's bodies and its station (SPOT).
+//
+// deps: values `play` (the existing events' player), `players` (the rest),
+// `hunters` (null with reduced motion: no director), `expanse`, `places`,
+// `device` ({ tier, detail }), `small`, `rand`, `director` (a test's; else
+// one is made, picking only the kinds the players play); and, read when wanted, `state()`, `side()` (the scene's
+// holder-aware sideHere), `busyElse(live)` (what else holds the director:
+// the law, hunters on you, the set pieces, the map view, a held pose…),
+// `setHolder(h)` (whose space changed), `jumping()`, `atStation()`,
+// `inGate()`, `hurtNow()`, `spaceT()`, `diff()`, `standing`, `litKey()` (the
+// star lighting you), `travelling(ship)`, `solids()` (the frame's).
+
+import { bodiesAt, nearestOfKind, rowAt } from '../../expanse/shared/gen';
+import { universeBudget } from '../budget';
+import { EVENTS, createDirector, withWhere, zoneOf } from '../director';
+import { canEclipse } from '../eclipse';
+import { ORDER, POSITIONS, mapSectorOf } from '../layout';
+import { STARS as LIT_STARS } from '../lighting';
+import { MAW } from '../maw';
+import { regionAt } from '../regions';
+import { SIDES } from '../sides';
+import { byId } from '../universes';
+import { createHere } from './holder';
+import { trafficHere } from './life';
+import { ZONE, systemAt, whereFor, zonesAround } from './zones';
+
+// what's round the ship, gathered again this often (s of the scene's clock) or after this much flight
+export const REFRESH = Object.freeze({ every: 1, moved: 2000 });
+// a check's spots: past a system's reach (out), the step out of anything in
+// the way and the room it leaves (step, clear), and how far off the remover's
+// planet (in its sizes), the tidal pull's hole (in its reaches) and a wreck
+export const SPOT = Object.freeze({ out: 500, step: 200, clear: 50, steps: 100, remover: 3, tidal: 3, derelict: 2000 });
+
+const far = (a, b) => Math.hypot(a[0] - b[0], (a[1] ?? 0) - (b[1] ?? 0), a[2] - b[2]);
+const posOf = (ship) => [ship.x, ship.y ?? 0, ship.z];
+const nothing = () => {};
+
+export function createSceneEvents(deps) {
+  const { play = null, players = [], hunters = null, expanse = null, places = null, device = {}, small = false, rand = Math.random, standing = null } = deps;
+  const { state, side: sideNow, busyElse = () => false, setHolder = nothing, jumping = () => null, atStation = () => false, inGate = () => false } = deps;
+  const { hurtNow = () => 0, spaceT = () => 0, diff = () => ({ pace: 1 }), litKey = () => null, travelling = () => false, solids = () => [] } = deps;
+  const all = [play, ...players].filter(Boolean);
+  // (the director picks only what a player here plays: a kind waits for its player)
+  const played = new Set(all.flatMap((p) => p.kinds));
+  const director = deps.director ?? createDirector({ rand, events: Object.fromEntries(Object.entries(EVENTS).filter(([id]) => played.has(id))) });
+
+  let budget = universeBudget(device, 0);
+  const here = createHere();
+  let zones = [];
+  let core = false;
+  let life = null;
+  let gathered = null; // (where the zones were gathered, and how long ago)
+  let since = 0;
+  let held = null; // { id, o, from }: the law's bounty, waiting its turn
+  let soon = null; // { id, o }: a check's force, on the next step
+  let last = null; // (the live ship the last step had)
+
+  // what's round the ship, and whose space it is
+  const refresh = (at) => {
+    gathered = at;
+    since = 0;
+    core = Boolean(regionAt(...at)) || mapSectorOf(...at) === 'rickmorty';
+    const t = spaceT();
+    zones = expanse ? zonesAround(expanse.sectors(), at, { t, rowAt }) : [];
+    const was = here.holder;
+    here.update(zones, at, { core });
+    if (here.holder !== was) setHolder(here.holder);
+    life = trafficHere({ zones, at, core, holder: here.holder, crew: state().kind, budget, t, small });
+  };
+  const due = (at) => !gathered || since >= REFRESH.every || far(gathered, at) > REFRESH.moved;
+
+  const running = () => all.flatMap((p) => p.running());
+  const busyNow = (live, list = running()) => Boolean(busyElse(live)) || all.some((p) => p.busy) || list.length >= budget.events;
+  // whether a held one waits: the arrival's minute, a big one over a big one, a full budget
+  const waits = (id, list = running()) => director.arriving || (Boolean(EVENTS[id]?.big) && list.some((r) => r.big)) || list.length >= budget.events;
+  const playerOf = (id) => all.find((p) => p.kinds.includes(id)) ?? null;
+  const ctxFor = (o = {}) => ({
+    side: (o.side && SIDES[o.side]) || sideNow(),
+    here: { system: here.system, holder: here.holder, core },
+    zones,
+    solids: solids(),
+    force: Boolean(o.force),
+    rand,
+    budget,
+    at: o.at ?? null,
+  });
+  const startOn = (id, ship, o) => {
+    const p = playerOf(id);
+    return Boolean(p && ship && p.start(id, ship, ctxFor(o)));
+  };
+
+  // where the ship is, for the director: a sun lighting it (one the eclipse
+  // can cross), at a station, in the gate, docked, jumping, and what's round it
+  const sunFor = (ship) => {
+    const key = litKey();
+    const sun = key && key.strength > 1.2 ? LIT_STARS.find((st) => st.id === key.id) : null;
+    return Boolean(sun && canEclipse({ eye: posOf(ship), sun }));
+  };
+  const whereNow = (ship, side) => whereFor({ zones, ship, side, sun: sunFor(ship), station: atStation(), gate: inGate(), docked: Boolean(places?.docked()), jumping: Boolean(jumping()) });
+  const zoneNow = (ship) => zoneOf(ship, { regionAt, systemAt: (x, y, z) => systemAt(zones, [x, y, z]) });
+
+  const happen = (id, ship, { force = false, hold = false, at = null, side = null } = {}) => {
+    if (!ship || !playerOf(id)) return false;
+    const p = posOf(ship);
+    if (!gathered || far(gathered, p) > REFRESH.moved) refresh(p); // (somewhere new since the last step: its zones)
+    const o = { force, at, side };
+    if (force) {
+      if (!hold || !waits(id)) return startOn(id, ship, o);
+      held = { id, o, from: p };
+      return true;
+    }
+    const list = running();
+    if (busyNow(ship, list)) return false;
+    const s = (side && SIDES[side]) || sideNow();
+    if (!director.allows(id, { side: withWhere(s, whereNow(ship, s)), zone: zoneNow(ship), calm: state().shield < 50, big: list.some((r) => r.big) })) return false;
+    return startOn(id, ship, o);
+  };
+
+  // what's left ZONE.near behind (a teleport, a trip with reduced motion, a long flight) is let go
+  const letGo = (at) => {
+    for (const p of all) for (const r of p.running()) if (far(r.from, at) > ZONE.near) p.drop?.(r.id);
+    if (held && far(held.from, at) > ZONE.near) held = null;
+  };
+
+  // ── a check's spots ──
+  const sectorsNow = () => (expanse ? expanse.sectors() : new Map());
+  // d from `target`, level with it, on the side of `from`, facing it
+  const off = (target, from, d) => {
+    let dx = from[0] - target[0];
+    let dz = from[2] - target[2];
+    const l = Math.hypot(dx, dz);
+    if (l < 1e-6) [dx, dz] = [0, 1];
+    else [dx, dz] = [dx / l, dz / l];
+    return { x: target[0] + dx * d, y: target[1], z: target[2] + dz * d, heading: Math.atan2(dx, dz) }; // (ship.js's headingTo(−dx, −dz))
+  };
+  // moved out from the nearest system's star along its own line, SPOT.step
+  // at a time, till it's SPOT.clear clear of every body and the station
+  const clearOf = (spot) => {
+    const n = expanse?.nearestSystem([spot.x, spot.y, spot.z]);
+    if (!n) return spot;
+    const { system, sector } = n;
+    const spheres = bodiesAt(system, spaceT()).map((b) => ({ at: b.at, r: b.r }));
+    for (const st of sector?.stations ?? []) if (st.system === system.id) spheres.push({ at: st.at, r: st.size });
+    const p = [spot.x, spot.y, spot.z];
+    const l = far(p, system.at);
+    const dir = l < 1e-6 ? [0, 1, 0] : [0, 1, 2].map((a) => (p[a] - system.at[a]) / l);
+    for (let i = 0; i < SPOT.steps && spheres.some((b) => far(b.at, p) < b.r + SPOT.clear); i++) for (let a = 0; a < 3; a++) p[a] += dir[a] * SPOT.step;
+    return { ...spot, x: p[0], y: p[1], z: p[2] };
+  };
+  const out = (spot, side = null) => clearOf({ ...spot, side, out: true });
+  // the nearest generated system's reach + SPOT.out off its star, level, facing it
+  const besideSystem = (at, side = null) => {
+    const n = expanse?.nearestSystem(at);
+    if (!n) return { x: at[0], y: at[1], z: at[2], heading: state().ship?.heading ?? 0, side, out: !(Boolean(regionAt(...at)) || mapSectorOf(...at) === 'rickmorty') };
+    return out(off(n.system.at, at, (n.system.reach ?? 0) + SPOT.out), side);
+  };
+  const removerSpot = (at) => {
+    let best = null;
+    for (const id of ORDER) {
+      const u = byId(id);
+      if (u.kind === 'core') continue;
+      const d = far(POSITIONS[id], at);
+      if (!best || d < best.d) best = { id, d, size: u.size };
+    }
+    return { ...off(POSITIONS[best.id], at, SPOT.remover * best.size), side: null, out: false };
+  };
+  const rowIn = (sector, id) => {
+    for (const rows of Object.values(sector?.extras ?? {})) for (const r of rows) if (r.id === id) return r;
+    return null;
+  };
+  const tidalSpot = (at, sectors, t) => {
+    const hole = nearestOfKind(sectors.values(), 'hole', at, t);
+    const row = hole && rowIn(sectors.get(hole.sector), hole.id);
+    if (row) return { ...off(hole.at, at, SPOT.tidal * row.size), side: null, out: true };
+    return { ...off(MAW.at, at, SPOT.tidal * MAW.reach), side: null, out: false };
+  };
+  const eclipseSpot = (at) => {
+    const n = expanse?.nearestSystem(at);
+    if (!n) return besideSystem(at);
+    const star = n.system.at;
+    return out({ x: star[0], y: star[1] + (n.system.reach ?? 0) / 2, z: star[2], heading: state().ship?.heading ?? 0 });
+  };
+  const traderSpot = (at, sectors, t) => {
+    const st = nearestOfKind(sectors.values(), 'station', at, t);
+    const park = st && places?.park(st.id, [at[0], at[2]]);
+    return park ? out({ x: park.x, y: park.y, z: park.z, heading: park.heading }, 'starwars') : besideSystem(at, 'starwars');
+  };
+  const derelictSpot = (at, sectors, t) => {
+    const near = ['derelict', 'debris'].map((k) => nearestOfKind(sectors.values(), k, at, t)).filter(Boolean);
+    const wreck = near.sort((a, b) => far(a.at, at) - far(b.at, at))[0];
+    return wreck ? out(off(wreck.at, at, SPOT.derelict)) : besideSystem(at);
+  };
+  const spotFor = (kind) => {
+    const ship = state().ship;
+    if (!ship) return null;
+    const at = posOf(ship);
+    const t = spaceT();
+    if (kind === 'remover') return removerSpot(at);
+    if (kind === 'tidal') return tidalSpot(at, sectorsNow(), t);
+    if (kind === 'eclipse') return eclipseSpot(at);
+    if (kind === 'trader') return traderSpot(at, sectorsNow(), t);
+    if (kind === 'derelict') return derelictSpot(at, sectorsNow(), t);
+    return besideSystem(at, kind === 'council' ? 'rickmorty' : null);
+  };
+
+  const api = {
+    update(dt, t, live) {
+      let moving = false;
+      const ctx = live ? ctxFor() : null;
+      for (const p of all) if (p.update(dt, t, live, ctx)) moving = true;
+      if (live) letGo(posOf(live));
+      return moving;
+    },
+    step(dt, live) {
+      if (!live) return;
+      last = live;
+      since += dt;
+      const at = posOf(live);
+      if (due(at)) refresh(at);
+      if (!hunters) return; // (reduced motion: no events, as ever)
+      if (soon) {
+        const { id, o } = soon;
+        soon = null;
+        if (happen(id, live, { force: true, ...o })) director.noted(id);
+      }
+      if (held && !waits(held.id)) {
+        const { id, o } = held;
+        held = null;
+        startOn(id, live, o);
+      }
+      const st = state();
+      const side = sideNow();
+      const where = whereNow(live, side);
+      const list = running();
+      const id = director.update(dt, {
+        zone: zoneNow(live),
+        hurt: hurtNow(),
+        side: withWhere(side, where),
+        heat: st.heat,
+        busy: busyNow(live, list),
+        travelling: travelling(live),
+        calm: st.shield < 50,
+        wanted: standing?.wanted,
+        pace: diff().pace,
+        big: list.some((r) => r.big),
+        hazard: here.system?.hazard ?? null,
+        near: where.near,
+      });
+      if (id && !startOn(id, live, {})) director.refused(id);
+    },
+    happen,
+    arrive: () => director.arrive(),
+    running,
+    get busy() {
+      return busyNow(last ?? state().ship ?? null);
+    },
+    director,
+    holder: () => here.holder,
+    here: () => ({ system: here.system, holder: here.holder, core }),
+    zones: () => zones,
+    life: () => life,
+    pull(ship) {
+      for (const p of all) {
+        const v = p.pull?.(ship);
+        if (v) return v;
+      }
+      return null;
+    },
+    get targets() {
+      return all.flatMap((p) => p.targets ?? []);
+    },
+    hit(from, to, punch) {
+      for (const p of all) {
+        const h = p.hit?.(from, to, punch);
+        if (h) return h;
+      }
+      return null;
+    },
+    riftExit: () => null,
+    spot: () => null,
+    fights: () => [],
+    follow: () => false,
+    cameFrom: () => null,
+    setCameFrom: nothing,
+    outOfJump: (j, park) => park,
+    afterJump: (j) => ({ type: 'jumped', id: j.id }),
+    setStep(step, floor) {
+      budget = universeBudget(device, step, floor);
+    },
+    clear() {
+      for (const p of all) p.clear();
+      held = null;
+    },
+    dispose() {
+      for (const p of all) p.dispose();
+    },
+  };
+  api.debug = {
+    kinds: () => [...new Set(all.flatMap((p) => p.kinds))],
+    running,
+    here: api.here,
+    life: api.life,
+    zones: api.zones,
+    director: {
+      soon: (id, o) => api.debug.soon(id, o),
+      get intensity() {
+        return director.intensity;
+      },
+      foretell: (...a) => director.foretell(...a),
+    },
+    soon(id, o = {}) {
+      soon = { id, o };
+    },
+    clear: () => api.clear(),
+    spotFor,
+  };
+  return api;
+}

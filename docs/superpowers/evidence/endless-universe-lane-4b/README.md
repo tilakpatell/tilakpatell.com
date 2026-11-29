@@ -159,3 +159,37 @@ After the move, on 2026-11-29 (load average 3 to 7):
 - **`npx vitest run src/components/universe/events`:** 7 files, 85 tests passed.
 
 No after was shot for the move: none of it is drawn at a held pose (the eclipse’s moon is made the first time one is wanted, as before), and the events check above is what it changes. The lane’s last task measures again.
+
+### Task 10: the scene’s events
+
+`events/sceneEvents.js`’s `createSceneEvents(deps)` is the scene’s events, put together: what’s round the ship (`zonesAround`, once a second of the scene’s clock or after 2,000 units of flight), whose space it is (`createHere`, the Rick and Morty pocket nobody’s), the traffic it keeps (`trafficHere`), the director (made here, from the kinds the players play), and one list of what’s going on from every player. `happen(id, ship, { force, hold, at, side })` starts one as the director would allow it, forced at once, or forced and held (the law’s bounty: after the arrival’s minute, a big one and a full budget). The events cap is `budget.events`, stepped with the pace (`setStep`). Every place that ends what’s going on calls `events.clear()`, a portal too, and anything left 30,000 behind is let go by its player’s new `drop(id)`. A check’s `soon` starts on the next step, whatever the arrival or the budget, and `spotFor(kind)` says where and for which side a check forces each kind. `sceneEvents.test.js` pins it over the generated sector `E:1,0`: 24 tests, 2.6 s for the file (the slowest `it`s the two ten-minute runs, 0.3 s each).
+
+`scene.js` goes from 6,374 lines to 6,367 (−7): the director, `happen` and the director’s block in `adventure` out; `holderNow`, the events’ line, `events.arrive()` at a new pilot’s spawn, `events.setStep` in `paceTo`, a portal’s clear and `where()`’s `events` and `holder` in. The six `dropEscort(); dropEclipse();` pairs are each `events.clear();`. `fly`’s own `events` (a crash, a bump) is `stepEvents` now, so the scene’s aren’t shadowed in it.
+
+The checks that force events, with this lane’s dev server on 5191 and lane 5b’s checks on the same cores (load average 7 to 12). Each was run on this task’s code and, the same hour, on the code before it (`scene.js` as at `d28de8ca5`, put back after), so the load is the same on both sides. The shots are under `lab/universe/after-10/` and `lab/universe/before-10/`.
+
+| run | code | load | rift | flare | meteor stream | a bolt pops a rock | one bounty hunter | leviathans | page errors |
+| --- | --- | --: | --- | --- | --- | --- | --- | --- | --: |
+| events 1 | after | 11 | ok | ok | timed out | (no rock) | ok | ok | 0 |
+| events 2 (logged) | after | 9 | ok | ok | ok, 16 rocks | ok | ok | ok | 0 |
+| events 3 | after | 12 | ok | ok | timed out | (no rock) | ok | ok | 0 |
+| events 1 | before | 8 | ok | ok | timed out | (no rock) | ok | ok | 0 |
+| events 2 | before | 8 | ok | ok | ok, 16 rocks | ok | ok | ok | 0 |
+
+| run | code | load | the flare starts | the shock reaches the ship | page errors |
+| --- | --- | --: | --- | --- | --: |
+| flare 1 | after | 10 | timed out | no | 0 |
+| flare 2 (logged) | after | 10 | ok, on the first step | ok | 0 |
+| flare 3 | after | 11 | timed out | no | 0 |
+| flare 1 | before | 10 | timed out | no | 0 |
+| flare 2 | before | 7 | timed out | no | 0 |
+
+The failures are the wall’s, not the code’s, on both sides alike. The logged flare run shows why: the scene’s clock was still 0 when the check’s 60 s wait for the flare ran out (`flare-check` loads `?quality=high`, and in software GL under this load no frame of the scene had run), and the flare was registered on the first step once the clock moved, its shock reaching the ship. In the logged events run the meteor stream was registered on the step after it was asked for, before the check began its 30 s wait. The rift throws the ship 263,000 to 404,000 units out on either code (`riftExit`’s far wonders, as on `main`: Task 11 changes the rift), where the Expanse loads its sectors before the next frame comes.
+
+After it, on 2026-11-29 (load average 6 to 9):
+
+- **`npx vitest run src/components/universe`:** 267 files, 2,932 passed and 1 skipped, in 140 s; `events/` alone, with `director`, `sides`, `law`, `module`, `ship`, `trips`, `outfit`, `places/scenePlaces`, `lib/words` and the galaxy’s `roamRules`: 18 files, 447 tests passed.
+- **`npm test`:** 1,989 files (1,988 passed, 1 skipped), 21,663 tests: 21,655 passed and 8 skipped, none failed, in 506 s.
+- **`npm run lint`:** clean, exit 0, in 98 s.
+- **`npm run build -- --outDir /dev/shm/lane-4b-dist --emptyOutDir`:** built in 30 s (50 s with the prebuild), 1.6 GB; the folder deleted after, and `public/github.json` put back from git.
+- **`node scripts/health.mjs --check --skip build`:** within budget, as Task 9 read them: `glsl-sites` 610 of 613, `big-files` 22 of 22 (`scene.js` 6,368 by its count), `boundary-breaks` 473 of 475, `cycles` 5 of 5, `loops` 55 of 58; the island ok, 169 files.

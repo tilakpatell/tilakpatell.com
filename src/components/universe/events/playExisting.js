@@ -11,6 +11,8 @@
 //     frames coming), and lets go of what's over,
 //   running() → [{ id: '<kind>:<n>', kind, name, at, big, from, t0 }],
 //   busy (whether it holds the director: the escort or the eclipse),
+//   drop(id) (that one let go: the escort or the eclipse dropped with it,
+//     anything else only off the list, what plays it left to end it),
 //   clear() (the escort, the eclipse and every running entry; the queue
 //     stays), dispose(),
 //   escort, eclipse, eclipseK (getters), eclipseSolid (the moon as the
@@ -297,6 +299,13 @@ export function createExistingPlay(deps) {
     running: () => [...running],
     get busy() {
       return Boolean(escort) || Boolean(eclipse);
+    },
+    drop(id) {
+      const i = running.findIndex((r) => r.id === id);
+      if (i < 0) return;
+      const [r] = running.splice(i, 1);
+      if (r.kind === 'escort') dropEscort();
+      else if (r.kind === 'eclipse') dropEclipse();
     },
     clear() {
       dropEscort();
