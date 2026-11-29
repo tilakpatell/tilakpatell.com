@@ -5,31 +5,26 @@
 // the origin's `at`, so nothing the renderer sees is ever far from 0.
 //
 //   createFlightScene({ spec, palette }) → { scene, camera, sun, hemi, ship
-//     (the Object3D), place(ship, at, dt), resize(w, h), dispose() }
+//     (the Object3D), sky (the dome), place(ship, at, dt), resize(w, h), dispose() }
 
 import * as THREE from 'three';
 import { forwardOf } from './flightRules';
 import { createLandmarks } from './landmarkScene';
 import { withLife } from './lifeScene';
 import { withOccurrences } from './occurrenceScene';
+import { skyOf } from './weather';
 
 const SKY_R = 40000; // m: inside the camera's far plane, round the camera
 export const FOG = { near: 1500, far: 21000 }; // m: the far ground melts into the sky before the last leaves end
 
 // the sky: the horizon colour below, a gradient to the zenith above
-function skyDome(low, high) {
-  const material = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    fog: false,
-    uniforms: { uLow: { value: new THREE.Color(low) }, uHigh: { value: new THREE.Color(high) } },
-    vertexShader: /* glsl */ `
+const SKY_VERT = /* glsl */ `
       varying vec3 vDir;
       void main() {
         vDir = normalize(position);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }`,
-    fragmentShader: /* glsl */ `
+      }`;
+const SKY_FRAG = /* glsl */ `
       uniform vec3 uLow;
       uniform vec3 uHigh;
       varying vec3 vDir;
@@ -37,7 +32,106 @@ function skyDome(low, high) {
         float t = smoothstep(-0.02, 0.45, vDir.y);
         gl_FragColor = vec4(mix(uLow, uHigh, t), 1.0);
         #include <colorspace_fragment>
-      }`,
+      }`;
+// what a generated planet's look adds (./weather.js's skyOf), spliced in only
+// when it has one, so the fifty's dome is the string it always was
+const LOOK_PARS = /* glsl */ `
+      #ifdef SKY_CLOUDS
+      uniform float uTime;
+      uniform float uCover;
+      uniform float uDrift;
+      uniform vec3 uCloud;
+      float skyHash(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+      float skyNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(skyHash(i), skyHash(i + vec2(1.0, 0.0)), u.x), mix(skyHash(i + vec2(0.0, 1.0)), skyHash(i + vec2(1.0, 1.0)), u.x), u.y);
+      }
+      #endif
+      #ifdef SKY_RINGS
+      uniform vec3 uRingN;
+      uniform vec3 uRing;
+      #endif
+      #ifdef SKY_MOONS
+      uniform vec4 uMoons[3];
+      uniform vec3 uMoonColours[3];
+      uniform int uMoonCount;
+      #endif`;
+const LOOK_MAIN = /* glsl */ `vec3 dir = normalize(vDir);
+        vec3 c = mix(uLow, uHigh, t);
+        #ifdef SKY_RINGS
+        // the rings round the planet's equator, 1.5 to 2.3 of its radii out: where the view
+        // meets their plane (uRingN, the planet's axis here; up is 1 radius from its middle),
+        // an arc across the sky toward the equator, wide overhead and thin at the horizon
+        float dn = dot(dir, uRingN);
+        if (dn < -0.001) {
+          float rho = length(vec3(0.0, 1.0, 0.0) - dir * (uRingN.y / dn));
+          float band = smoothstep(1.45, 1.55, rho) * (1.0 - smoothstep(2.2, 2.3, rho));
+          band *= (1.0 - 0.8 * (1.0 - smoothstep(0.02, 0.04, abs(rho - 1.95)))) * (0.72 + 0.28 * sin(rho * 37.0));
+          c = mix(c, uRing, band * 0.6 * smoothstep(0.0, 0.1, dir.y));
+        }
+        #endif
+        #ifdef SKY_MOONS
+        for (int i = 0; i < 3; i++) {
+          if (i >= uMoonCount) break;
+          float d = acos(clamp(dot(dir, uMoons[i].xyz), -1.0, 1.0)) / uMoons[i].w;
+          c = mix(c, uMoonColours[i] * (0.7 + 0.3 * sqrt(max(0.0, 1.0 - d * d))), 1.0 - smoothstep(0.92, 1.0, d));
+        }
+        #endif
+        #ifdef SKY_CLOUDS
+        // a deck of cloud overhead: four octaves of value noise where the view meets it, drifting
+        vec2 q = dir.xz / (dir.y + 0.12) * 1.4 + uTime * uDrift * vec2(1.0, 0.35);
+        float n = 0.0;
+        float a = 0.5;
+        for (int k = 0; k < 4; k++) {
+          n += a * skyNoise(q);
+          q = q * 2.03 + vec2(1.7, 9.2);
+          a *= 0.5;
+        }
+        n /= 0.9375;
+        float edge = 0.75 - 0.5 * uCover;
+        float cloud = smoothstep(edge - 0.08, edge + 0.1, n) * smoothstep(0.0, 0.12, dir.y);
+        c = mix(c, uCloud * (0.82 + 0.18 * n), cloud * 0.9);
+        #endif
+        gl_FragColor = vec4(c, 1.0);`;
+
+// with a `look`, its clouds (SKY_CLOUDS), rings (SKY_RINGS) and moons
+// (SKY_MOONS) over the gradient; with none, the dome as it always was
+function skyDome(low, high, look = null) {
+  const uniforms = { uLow: { value: new THREE.Color(low) }, uHigh: { value: new THREE.Color(high) } };
+  const defines = {};
+  if (look?.clouds) {
+    defines.SKY_CLOUDS = '';
+    Object.assign(uniforms, { uTime: { value: 0 }, uCover: { value: look.clouds.cover }, uDrift: { value: look.clouds.drift }, uCloud: { value: new THREE.Color(look.clouds.colour) } });
+  }
+  if (look?.rings) {
+    defines.SKY_RINGS = '';
+    // (the planet's axis as it leans here: `tilt` the latitude, `yaw` the way north)
+    const { tilt, yaw } = look.rings;
+    uniforms.uRingN = { value: new THREE.Vector3(Math.cos(yaw) * Math.cos(tilt), Math.sin(tilt), Math.sin(yaw) * Math.cos(tilt)) };
+    uniforms.uRing = { value: new THREE.Color(look.rings.colour) };
+  }
+  if (look?.moons?.length) {
+    defines.SKY_MOONS = '';
+    const moons = [0, 1, 2].map((i) => look.moons[i]);
+    uniforms.uMoons = { value: moons.map((m) => (m ? new THREE.Vector4(...m.dir, m.size) : new THREE.Vector4(0, 1, 0, 1))) };
+    uniforms.uMoonColours = { value: moons.map((m) => new THREE.Color(m?.colour ?? '#000000')) };
+    uniforms.uMoonCount = { value: Math.min(3, look.moons.length) };
+  }
+  const fragmentShader = look ? SKY_FRAG.replace('varying vec3 vDir;', `varying vec3 vDir;${LOOK_PARS}`).replace('gl_FragColor = vec4(mix(uLow, uHigh, t), 1.0);', LOOK_MAIN) : SKY_FRAG;
+  const material = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    uniforms,
+    ...(look ? { defines } : {}),
+    vertexShader: SKY_VERT,
+    fragmentShader,
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(SKY_R, 32, 16), material);
   mesh.frustumCulled = false;
@@ -82,7 +176,8 @@ export function createFlightScene({ spec, palette }) {
   const p = spec.palette;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, 1, 1, SKY_R * 1.2);
-  const sky = skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3]);
+  // (a generated planet's clouds, rings and moons too: ./weather.js)
+  const sky = skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], skyOf(spec));
   scene.add(sky);
   // (a planet may have its own haze: Coruscant's dusk closes in sooner)
   scene.fog = new THREE.Fog(new THREE.Color(p.skyLow ?? p.low), spec.fog?.near ?? FOG.near, spec.fog?.far ?? FOG.far);
@@ -103,6 +198,7 @@ export function createFlightScene({ spec, palette }) {
   const eye = new THREE.Vector3();
   const look = new THREE.Vector3();
   let primed = false;
+  let clock = 0; // s, the clouds' drift
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
 
   // (the planet's life rides on the view: lifeScene.js; what happens round it: occurrenceScene.js)
@@ -112,6 +208,7 @@ export function createFlightScene({ spec, palette }) {
     sun,
     hemi,
     ship,
+    sky,
     sunDir,
     // the ship at (world − at), the camera chasing it, the sky and the sun
     // round the camera
@@ -131,6 +228,8 @@ export function createFlightScene({ spec, palette }) {
       look.set(x + fx * 40, y + fy * 40 + 2, z + fz * 40);
       camera.lookAt(look);
       sky.position.copy(camera.position);
+      clock += dt;
+      if (sky.material.uniforms.uTime) sky.material.uniforms.uTime.value = clock;
       sun.target.position.copy(ship.position);
       sun.position.copy(ship.position).addScaledVector(sunDir, 1000);
       landmarks.update(s, at, dt);

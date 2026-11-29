@@ -377,3 +377,73 @@ Read afresh, the tint’s climate cost 1.3 to 2.1 times the leaf, over the plan�
 - **The before and after pictures are this task’s own shots, not `autopilot-check --shots`**: the smoke check’s shot comes 8 s after the page loads, before a software GL has streamed the ground in, and the flight never holds still. A script out of the tree waited on the ground’s own counts (over 100 leaves, none asked or waiting), held the clock and the ship, and shot; `autopilot-check --only smoke` ran after, on a build, for the routes’ errors. `--routes` splits on commas, so the generated planet’s route went as `/fly/e:-13%2C-19:0:1`.
 
 The island after: `ok   178 files on the island, 41 marked rows, 63 references` (as before: `groundLook.test.js` is off the island and names nothing of the flight). `scene.js` is untouched (6,525 lines).
+
+## Task 8: weather, and clouds in a generated planet’s sky
+
+A generated planet’s flight now has its standing weather falling round the camera all the while, and its clouds, rings and moons in its sky, from its own description (`lib/space/variety.js`’s `weather` and `sky`). The fifty have neither field, so they get no weather and keep the dome they had. `src/components/expanse/flight/weather.js` (new, on the island):
+- `FALL`, moved out of `eventPlays.js` as it was (an event’s fall reads it from here), and `FALLS`, the fall each kind of a description’s weather is (`rain`, `snow`, `dust` as `sand`, `ash`, `spores` as `motes`).
+- `weatherOf(spec) → { kind, box, count, size?, len? } | null`: the fall, its box the event’s 220 × 110 × 220 m, its count `FALL`’s times `0.4 + 0.6 × amount`. Null for `none` and for the fifty.
+- `createPlanetWeather(root, spec, { small }) → { update(t, camera, ground, height), dispose() } | null`: the galaxy’s own weather (`galaxy/shared/weather.js`), one draw of points or streaks riding with the camera. `module.js` makes it after the water (`small` on `low`), runs it on its own clock after the scene is placed (and while a crash waits for the ground, so it never freezes), and frees it.
+- `skyOf(spec) → null | { clouds: { cover, colour, drift: 0.004 }, rings: { tilt, yaw, colour } | null, moons: [{ dir, size, colour }] }`, seeded by the planet, so pilots together see one sky: up to three moons 15° to 60° up, 0.03 to 0.07 rad across, in the planet’s rock; rings only on a ringed planet, in its high.
+
+`scene.js`’s `skyDome(low, high, look)` is the dome’s one `ShaderMaterial` as before. With a look it defines `SKY_CLOUDS` (four octaves of value noise where the view meets a deck overhead, drifting on the scene’s clock, `cover` deciding how much of it is cloud), `SKY_RINGS` (the rings in the planet’s equator, 1.5 to 2.3 of its radii out, with a gap: an arc across the sky toward the equator, wide overhead and thin at the horizon) and `SKY_MOONS` (`uMoons[3]`, `uMoonColours[3]`, `uMoonCount`), and splices their lines in. Without one, nothing is spliced: `fixtures/skyDome.json`, recorded before the change, holds Hoth’s dome to its defines (none), its uniforms and both stages byte for byte (`'draws the dome as it did, with no look'`). `createFlightScene` hands the dome out as `sky`, and `place` moves its clock.
+
+### Before and after
+
+Each pair held at one pose with the wall clock held, once the ground was in (over 100 leaves, none asked or waiting), the chase camera snapped behind the ship; the branch before this task on the left (a copy of the tree at `f6d56894f`, its own dev server), this task on the right, both at `mid` in software GL.
+
+`/fly/e:-13,-19:0:1` (Xieequu, the first of lane 5a’s contact sheet with weather that isn’t `none` and `sky.clouds` over 0.3: spores at 0.82, clouds 0.49), 600 m over (−2,800, 1,600), facing north: its spores drift as motes round the ship, and broken cloud fills its sky.
+
+![Xieequu before and after](weather/fly-generated.jpg)
+
+`/fly/hoth`, 350 m over (1,200, 1,200): no weather and the same dome. 395 pixels of 1,296,000 differ, none by more than 16, all of them on the ground below the horizon (rows 589 to 861): things in the air that moved between the frames, as in Task 7.
+
+![Hoth before and after](weather/fly-hoth.jpg)
+
+Three more skies: Zheizhi (`e:10,3:16:0`, ice, snow at 0.75, clouds 0.43, one moon, here behind a cloud) looking up toward its moon; Xugry (`e:-6,-5:7:3`, an ice world with rings under an alien sky, snow), looking up toward its equator, its rings an arc across the top with the gap in them, and one of its moons; Gadiz (`e:-22,-6:4:0`, a desert with no weather, thin cloud and two moons).
+
+![Zheizhi before and after](weather/fly-moon.jpg)
+
+![Xugry before and after](weather/fly-rings.jpg)
+
+![Gadiz before and after](weather/fly-moons.jpg)
+
+### Calls and triangles
+
+The renderer’s own count of the held frame above (the runtime at its fourth pace level in each, both sides):
+
+| route | calls before | calls after | triangles before | triangles after | points after |
+| --- | --- | --- | --- | --- | --- |
+| `/fly/hoth` | 183 | 183 | 518,016 | 518,016 | 0 |
+| `/fly/e:-13,-19:0:1` (spores) | 71 | 72 | 312,324 | 312,288 | 1,068 |
+| `/fly/e:10,3:16:0` (snow) | 73 | 74 | 268,200 | 268,200 | 3,577 |
+| `/fly/e:-6,-5:7:3` (snow, rings) | 53 | 54 | 289,352 | 289,352 | 2,611 |
+| `/fly/e:-22,-6:4:0` (no weather) | 63 | 63 | 280,958 | 280,958 | 0 |
+
+One call more where the weather falls (its points), none where it doesn’t; the clouds, rings and moons are the dome’s own draw. Xieequu’s 36 triangles fewer are one of its models at another level of detail, as Task 7 saw.
+
+`perf-probe fly` at `mid` (`QUALITY=mid`, its 1470 × 956 @ 2 view), the draws and thousands of triangles of a frame in its settle, idle, fly and bank phases, run in turn on the two dev servers:
+
+| route | before: draws | after: draws | before: ktris | after: ktris |
+| --- | --- | --- | --- | --- |
+| `/fly/hoth` | 149, 164, 171, 171 | 149, 162, 169, 171 | 448, 481, 494, 499 | 448, 480, 493, 499 |
+| `/fly/e:-13,-19:0:1` | 41, 62, 69, 70 | 43, 63, 70, 70 | 171, 217, 246, 265 | 171, 217, 246, 264 |
+
+The generated planet draws one more a frame and links one more program (the weather’s: 14 to 16 before, 15 to 17 after); Hoth’s are within a draw or two of each other, either way, as two runs of the probe are.
+
+### The smoke
+
+`autopilot-check --only smoke --skip lint,test,build --quality mid --routes /fly/hoth,/fly/e:-13%2C-19:0:1`, on a build of this task (`/dev/shm`, removed after): both flight routes and the eight flat pages ok, with no page or console error. The front door (`/`) waited its 90 s for a canvas on both runs, with lane 4b’s suite beside it (a load of 7 to 8); held longer on the same build, its canvas came at 112 s with no error, as in Task 7. The dome’s new lines are in the flight’s own lazy chunk (`Fly-….js`, the only one holding `SKY_CLOUDS`), which the front door never loads.
+
+### Where it differs from the plan
+
+- **The rings are the planet’s own, seen from its ground, not a band at a tilt.** The plan’s band (a great circle tilted from the horizon) read, in the browser, as a thin streak climbing from the horizon, a beam more than rings. So `SKY_RINGS` finds where the view meets the ring plane round the planet’s equator and draws the annulus there, 1.5 to 2.3 radii out with a gap, which arcs across the sky toward the equator and narrows toward the horizon, as rings do. `rings.tilt` (the plan’s 0.25 to 0.6 rad) is now the latitude they are seen from, and the look gains `rings.yaw`, the way north, seeded with it.
+- **A look’s lines are spliced into the dome’s shader in JS, not written into it behind `#ifdef`s alone,** so the fifty’s dome is the very string it was (the plan’s own fixture test asks for that, as Task 7’s ground did). The spliced lines are still behind the three defines.
+- **Each moon has its own colour uniform** (`uMoonColours[3]`) beside `uMoons[3]` and `uMoonCount`; all three are the planet’s rock today.
+- **The weather runs while a crash waits for the ground as well**, not only after the scene is placed in flight, so it never stands still in the air.
+- **`weatherOf` holds `amount` to 0…1**, and a kind it doesn’t know (none of the variety’s today) falls as nothing.
+- **`createFlightScene` hands out the dome (`sky`)**, which the tests read.
+- **Three files join the island, not two**: the dome’s fixture beside `weather.js` and its test.
+- **The shots are this task’s own, held at a pose with the clock held** (Task 7’s way, the chase camera snapped behind the ship first), and three planets more than the plan names show snow, a moon, rings and a clear sky’s moons.
+
+The island after: `ok   181 files on the island, 41 marked rows, 63 references` (three more files, `weather.js`, its test and the dome’s fixture; the same marked rows). `glsl-sites` 610, `boundary-breaks` 473, `cycles` 5, `loops` 55: as before (the weather is the galaxy’s material, and the dome’s is the one it had). The universe’s `scene.js` is untouched (6,525 lines).

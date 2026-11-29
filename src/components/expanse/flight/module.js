@@ -25,6 +25,7 @@ import { createFlightScene } from './scene';
 import { createGround, heroOf } from './ground';
 import { createMap } from './map';
 import { createWater } from './water';
+import { createPlanetWeather } from './weather';
 import { STRIP } from './look';
 import { SHARED_KEYS, createSharedWorld } from './shared';
 import { createFlightOnline } from './online';
@@ -147,6 +148,9 @@ export default {
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
     const water = createWater(view.scene, spec);
+    // (a generated planet's standing weather, round the camera all the while: ./weather.js)
+    const weather = createPlanetWeather(view.scene, spec, { small: tier === 'low' });
+    let clock = 0; // s, the weather's
     let house = null;
     // the planet's models (Coruscant's: the Senate, the Jedi Temple, its
     // nearest towers), fetched behind the first frames; a planet without
@@ -205,6 +209,11 @@ export default {
     let hudIn = 0;
     let down = false; // crashed: put back up once the ground under it is in
     let touchThrottle = 0; // the touch buttons' (FlightHud), −1, 0 or 1
+    // the weather round the camera, over the ground relative to the origin
+    const fall = (at, dt) => {
+      clock += dt;
+      weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight);
+    };
     const tell = (type, data) => rt.events?.emit(type, data);
     // the other pilots and what's built (./shared.js): joined by the page (world.shared.join)
     // (its room heard by the planet's occurrences too: ./occurrenceScene.js, so pilots together see one event)
@@ -250,6 +259,7 @@ export default {
             down = false;
           }
           view.place(ship, rt.origin?.at ?? [0, 0, 0], dt);
+          fall(rt.origin?.at ?? [0, 0, 0], dt);
           return;
         }
         const input = inputOf(snap);
@@ -266,6 +276,7 @@ export default {
         shared.step(dt, ship, snap);
         const at = rt.origin?.at ?? [0, 0, 0];
         view.place(ship, at, dt);
+        fall(at, dt);
         water?.place(ship, at);
         hudIn -= dt;
         if (hudIn <= 0) {
@@ -302,6 +313,7 @@ export default {
         map.dispose();
         ground.dispose();
         water?.dispose();
+        weather?.dispose();
         view.dispose();
         Object.assign(renderer, { toneMapping: was.toneMapping, toneMappingExposure: was.exposure });
         renderer.shadowMap.enabled = was.shadows;
