@@ -43,8 +43,14 @@ A 256 × 128 bake of a rocky round planet (`e:-39,-36:10:0`, radius 40,962 m, fr
 | with the relief, again | 695, 591, 772, 985, 878 | 772 |
 | with the relief, a third time | 775, 658, 561, 554, 547 | 561 |
 | without it (the file at `04b317d0a`), the same session | 708, 591, 538, 537, 746 | 591 |
+| Task 6, with the biomes’ tints | 631, 610, 594, 700, 581 | 610 |
+| Task 6, with the tints, again | 628, 610, 612, 643, 582 | 612 |
+| Task 6, with the tints, a third time | 641, 617, 646, 585, 626 | 626 |
+| Task 6, without them (the files at `ed66a387d`), run in turn with the three above | 756, 547, 620, 617, 557; 779, 570, 542, 535, 532; 619, 599, 607, 543, 539 | 617, 542, 599 |
 
 Under 1,000 ms, so not finding 5. The relief is a second pass of arithmetic over heights already sampled: the spread between runs is the machine’s, not the relief’s. Making the spec from the row, as the worker now does, is 3 to 7 ms.
+
+With the biomes’ tints (Task 6) each texel also reads its climate and the biomes’ weights once more: 610 to 626 ms, against 542 to 617 ms for the same bake without them, run in turn, and Task 2’s 561 to 772. At most 1.12 times Task 2’s lowest median, under the plan’s 1.5, so the climate is read afresh rather than kept from the sample.
 
 ## Task 3: `buildBody` wears an orbit map
 
@@ -259,3 +265,42 @@ The endless poses, unheld, against main’s run at the first gate:
 Held, the lane read 35, 49,488 at `old-rim` and 31, 13,246 at `above-core`. No pose had a page error in any run. The frame times were measured on a shared machine and compare only loosely.
 
 The numbers per pose, with the maps each body wore, are in `gate-5b1b/numbers.json`; the reports, with every draw, stay in `lab/`.
+
+## Task 6: a biome’s tint, the same on the ground and from orbit
+
+Each biome of a generated planet now leans its ground toward one colour of the planet’s own palette, by one pure rule, `src/lib/land/flight/biomeTint.js`, that both the flight’s ground and the orbit map read:
+- `BIOME_TINT[family][biome] → [slot, k]`, the plan’s table, every round family’s every biome (the test reads `roundBiomes` for the ids).
+- `biomeTints(spec) → [[r, g, b, k] …] | null`, one a biome: sRGB bytes and a pull of 0 to 1, from the palette the ground wears. Null for a spec with no round ground, so the fifty have none.
+- `tintAt(spec, dir) → [r, g, b, k]`: the biomes’ tints weighted by `weightsAt` over the sphere’s climate, the colour mixed in linear light, the pull held to a byte (`k × 255` whole) so a leaf’s vertex bytes (Task 7) carry exactly what the bake used. `[0, 0, 0, 0]` on a plane planet. Each spec’s table is kept in a `WeakMap`; the field is `sphereField`’s, cached already.
+- `planetField(spec).tintAt(x, z)` on a round planet, through the chart (`undefined` on a plane one), and `groundColour(spec, { h, slope, tint })`: right after the low–high mix, the colour leans `k` toward the tint, in linear light. With no tint it is lane 5a’s, byte for byte. The round bake passes `tintAt(spec, dir)` at each texel.
+
+The fifty don’t move: `'tints nothing on the fifty'` holds every byte of their 16 × 8 bakes (colour, biome and relief) to a hash recorded on the code before this task (`ef4f74fa`), and lane 5a’s `ROSTER_LOCK` and `GROUND` pass.
+
+How far apart the two commonest biomes of ten generated planets a family read on flat ground at the middle of the palette’s heights (the largest byte apart, as `'shows the biomes apart'` measures it for forests; the test holds forests to 12):
+
+| family | the two commonest | bytes apart, ten planets |
+| --- | --- | --- |
+| forest | redwoods, range | 27, 19, 18, 15, 22, 24, 13, 26, 15, 15 |
+| ice | plains, range or glacier | 18, 18, 14, 19, 14, 18, 16, 17, 16, 13 |
+| desert | jundland, plateau | 14, 16, 16, 16, 14, 12, 13, 15, 14, 16 |
+| ocean | islands, deep | 20, 15, 18, 19, 24, 24, 20, 24, 24, 20 |
+| rock | plains, mesas or craters | 15, 9, 7, 19, 13, 8, 13, 8, 10, 9 |
+| lava | fields, glass or ash | 6, 8, 4, 6, 21, 21, 7, 6, 5, 16 |
+
+A rock or lava planet’s commonest biomes can sit closer than 12: their plains and fields lean nowhere (k 0, the plan’s), and a lava world’s ground is dark. The plan holds only forests to it, and those biomes read apart by their relief too (mesas, craters, volcanoes).
+
+Before and after, the 256 × 128 maps of one generated planet a family (`randomSystems(200, 6)`: forest `e:2,-40:15:0`, ice `e:-35,-30:17:0`, desert `e:-39,-36:10:1`, ocean `e:-40,10:1:4`, rock `e:-39,-36:10:0`, lava `e:35,0:2:0`), before on the left, baked in Node by the files at `ed66a387d` and after this task:
+
+![orbit maps before and after the tints](tints/orbit-maps.jpg)
+
+The biomes read as soft patches of their own colour: a forest’s redwoods darker, its ranges toward its rock; an ice world’s ranges greyer; a desert’s jundland redder and its plateaus pale. A generated planet in the universe wears these maps from orbit (Task 5), so its look there changes too, on purpose; the flight’s ground takes the same tints in Task 7.
+
+The island after: `ok   178 files on the island, 41 marked rows, 63 references` (two more files, `biomeTint.js` and its test; the same marked rows). `glsl-sites` 610, `boundary-breaks` 473, `cycles` 5, `loops` 55: as before. `scene.js` is untouched (6,525 lines).
+
+Where it differs from the plan:
+- **A forest’s range leans 0.9 toward its rock, not 0.3.** Its redwoods lean toward the deep, and both are dark: at 0.3 the two commonest biomes of every forest tried (forty, over four seeds) met on the ground 1 to 3 bytes apart. The plan’s remedy is to raise the family’s `k`, never the threshold; 0.7 still left 8, and 0.9 gives 12 or more on all forty and 13 to 27 on the test’s ten. Bare rock above the trees is what a range is.
+- **`'shows the biomes apart'` measures the ground each biome gives, not the tints’ own bytes.** Read literally (the colours’ bytes), raising `k` could never mend a failure, and the test’s ten forests passed it (their deep and rock 18 to 30 apart) while their biomes met on the ground 1 to 3 bytes apart. So it compares `groundColour` at the middle of the palette’s heights on flat ground, once with each biome’s tint.
+- **The palette is the ground’s** (`spec.ground.palette`, else `spec.palette`, as the flight’s ground shader reads it), not the variety’s `spec.palette`: an ocean’s variety accent is its sea, and a lava world’s its glow, which `generated.js` keeps off the ground. A slot the palette lacks is what the shader puts there (the deep, the rock and the high are the low; the accent is the high), still pulling: the hand-made test spec has no deep.
+- **`tintAt` sums the four together** (`Σ w × [r, g, b, k]`, the colour in linear light), as the plan writes it, so a biome that pulls nowhere (`k` 0) still has its colour in the blend: a blend never jumps where a pull falls to 0.
+- **The pull is held to a byte**, so the ground’s vertices and the bake lean by the same amount.
+- Two tests more than the plan names: `'tints a round planet’s land by its biomes, as the ground is tinted'` (`orbitMap.test.js`: the bake differs from the untinted rule on more than a quarter of the land, since `'shows what the ground shows'` alone would pass with neither side tinted) and `field.test.js`’s `'tints its ground through the chart'`.

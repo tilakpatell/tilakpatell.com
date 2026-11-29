@@ -3,8 +3,9 @@
 // on. Each texel is the ground at the chart's middle there (its height, its
 // slope read over 32 m, its biome: exactly the flight's), coloured by the
 // flight's ground rule (lib/three/groundLook.js) as seen from far off:
-// height between the palette's low and high, rock where it is steep, wet by
-// the water's edge, and the water over it, as the shader draws them with its
+// height between the palette's low and high, leaned toward the biome's tint
+// on a round planet (./biomeTint.js), rock where it is steep, wet by the
+// water's edge, and the water over it, as the shader draws them with its
 // noises at their mean. The one part averaged rather than matched is the
 // accent: the shader lays it in patches by its noise, a texel takes it at
 // half its cover, the share of the land those patches take on the whole.
@@ -37,11 +38,13 @@
 //   ORBIT_MAP_SIZE, orbitMapSize: ./orbitMapSize.js's, re-exported
 //   PLANE_WINDOW → metres across u of a plane planet's window (half that across v)
 //   RELIEF_GAIN → the relief's gain: a slope of 1 / RELIEF_GAIN is a full tilt
-//   groundColour(spec, { h, slope }) → { rgb: [r, g, b] (0…255 sRGB), water: boolean }
+//   groundColour(spec, { h, slope, tint? }) → { rgb: [r, g, b] (0…255 sRGB), water: boolean }
+//     (tint: ./biomeTint.js's [r, g, b, k], the low–high mix leaned k toward it in linear light)
 //   bakeOrbitMap(spec, { width = 256, height = 128 }) → { width, height,
 //     rgba: Uint8ClampedArray, biome: Uint8Array, relief: Uint8Array (width × height × 4) }
 
 import { planetField } from './field.js';
+import { tintAt } from './biomeTint.js';
 import { noise3For } from './fnl.js';
 import { dirOfUv } from './sphere.js';
 import { SLOPE_STEP, sphereField } from './sphereField.js';
@@ -55,6 +58,7 @@ export const RELIEF_GAIN = 6;
 // ── colour, in linear light ──
 const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const toSrgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
+const LINEAR = Array.from({ length: 256 }, (_, b) => toLinear(b / 255));
 const cache = new Map();
 function lin(hex) {
   let c = cache.get(hex);
@@ -98,8 +102,10 @@ function looksOf(spec) {
   };
 }
 
-function colourWith(L, h, slope) {
+function colourWith(L, h, slope, tint) {
   let c = mix(L.low, L.high, smoothstep(L.hLow, L.hHigh, h));
+  // (the biome's tint, ./biomeTint.js: a round planet's only, as its ground's vertices carry it)
+  if (tint && tint[3] > 0) c = mix(c, [LINEAR[tint[0]], LINEAR[tint[1]], LINEAR[tint[2]]], tint[3]);
   // (the accent's patches, as much of the texel as they cover on the whole)
   if (L.accent && L.cover > 0.001) c = mix(c, L.accent, L.cover * 0.5);
   c = mix(c, L.rock, smoothstep(L.rockAt, L.rockAt + 0.14, slope));
@@ -116,7 +122,7 @@ const looksFor = (spec) => {
   return L;
 };
 
-export const groundColour = (spec, { h, slope }) => colourWith(looksFor(spec), h, slope);
+export const groundColour = (spec, { h, slope, tint = null }) => colourWith(looksFor(spec), h, slope, tint);
 
 function bands(spec) {
   const n = noise3For(spec.seed, { frequency: 2.2, octaves: 4, warp: 0.25 });
@@ -150,7 +156,7 @@ function sphereOf(spec) {
   const f = sphereField(spec);
   return (dir) => {
     const s = f.sample(dir);
-    return { ...groundColour(spec, s), biome: s.biome, h: s.h };
+    return { ...groundColour(spec, { h: s.h, slope: s.slope, tint: tintAt(spec, dir) }), biome: s.biome, h: s.h };
   };
 }
 

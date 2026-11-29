@@ -8,6 +8,9 @@ import { planetSpecOf as specWith } from './planetSpec';
 import { MOONS, lookupOf, randomDirs, randomSystems } from './fixtures/generated';
 import { PLANETS, planetSpecOf } from './fixtures/expanse.js';
 
+// the fifty's orbit maps, recorded on the code before the biomes' tints ('tints nothing on the fifty')
+const FIFTY_ORBIT = 'ef4f74fa';
+
 const rows = randomSystems(40, 6).flat();
 const lookup = lookupOf(rows);
 const round = rows.filter((r) => ['rock', 'ice', 'ocean', 'forest'].includes(r.type)).slice(0, 4).map((r) => specWith(r.id, { expanse: lookup }));
@@ -39,13 +42,33 @@ describe('bakeOrbitMap', () => {
         const g = planetField(chartedAt(spec, dirOfUv((i + 0.5) / W, (j + 0.5) / H)));
         const s = SLOPE_STEP;
         const gx = (g.heightAt(s, 0) - g.heightAt(-s, 0)) / (2 * s), gz = (g.heightAt(0, s) - g.heightAt(0, -s)) / (2 * s);
-        const want = groundColour(spec, { h: g.heightAt(0, 0), slope: 1 - 1 / Math.hypot(1, gx, gz) });
+        const want = groundColour(spec, { h: g.heightAt(0, 0), slope: 1 - 1 / Math.hypot(1, gx, gz), tint: g.tintAt(0, 0) });
         const at = (j * W + i) * 4;
         expect([...m.rgba.slice(at, at + 3)], `${spec.id} ${i},${j}`).toEqual(want.rgb);
         expect(m.rgba[at + 3]).toBe(want.water ? 0 : 255);
         expect(m.biome[j * W + i]).toBe(g.biomeAt(0, 0));
       }
     }
+  });
+
+  it('tints a round planet’s land by its biomes, as the ground is tinted', () => {
+    const W = 64, H = 32;
+    let land = 0, tinted = 0;
+    for (const spec of round) {
+      const m = bakeOrbitMap(spec, { width: W, height: H });
+      const f = sphereField(spec);
+      let own = 0;
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+        const at = (j * W + i) * 4;
+        if (m.rgba[at + 3] === 0) continue;
+        land++;
+        const plain = groundColour(spec, f.sample(dirOfUv((i + 0.5) / W, (j + 0.5) / H))).rgb;
+        if (plain.some((v, c) => v !== m.rgba[at + c])) own++;
+      }
+      expect(own, spec.id).toBeGreaterThan(0);
+      tinted += own;
+    }
+    expect(tinted).toBeGreaterThan(land / 4);
   });
 
   it('has no seam where it wraps: its last column meets its first as any two neighbours meet', () => {
@@ -68,6 +91,18 @@ describe('bakeOrbitMap', () => {
       const m = bakeOrbitMap(spec, { width: 16, height: 8 });
       expect(m.rgba, spec.id).toHaveLength(16 * 8 * 4);
     }
+  });
+
+  // The fifty's bakes as they were before the biomes' tints (FNV-1a over every byte of each
+  // planet's colour, biome and relief, 16 × 8): their specs have no round ground, so no tint
+  it('tints nothing on the fifty', () => {
+    let h = 0x811c9dc5;
+    for (const { id } of PLANETS) {
+      const m = bakeOrbitMap(planetSpecOf(id), { width: 16, height: 8 });
+      for (const bytes of [m.rgba, m.biome, m.relief]) for (let i = 0; i < bytes.length; i++) h = Math.imul(h ^ bytes[i], 0x01000193);
+    }
+    expect(PLANETS).toHaveLength(50);
+    expect((h >>> 0).toString(16).padStart(8, '0')).toBe(FIFTY_ORBIT);
   });
 
   it('shows sea where an ocean world has it, and land too', () => {
