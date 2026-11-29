@@ -39,14 +39,21 @@
 //
 // createTraffic(parent, { small, engines }) → { setCrew(id), update(dt, t, ship, { fight, feared, wanted }) → events,
 //   hit(from, to) → hit or null, near(p, r) → ships, bodies(p, r) → shipHits.js's bodies (the small
-//   ships), solids(p, r) → ship.js's solids (the big ones), convoy(ship, side), distress(ship, side) → the one in
-//   distress (an Object3D) or null, clear(), dispose() }
+//   ships), solids(p, r) → ship.js's solids (the big ones), convoy(ship, side, { ports, solids }) → boolean,
+//   convoyAt() → [x, y, z] | null, distress(ship, side) → the one in distress (an Object3D) or null,
+//   clear(), dispose() }
+// A convoy out in the generated universe flies between two of a system's
+// ports (events/life.js's, each { at, reach }) on lanes.js's portLane, from
+// the point of it nearest you; with no two whose lane comes near you, past
+// you as among the hand-made places (convoyLane, then laneNear), clear of
+// `solids` (the map's, unless it's given the frame's). It always has room,
+// whatever else is flying. convoyAt is where the newest one still flying is.
 // Points are in `parent`'s space (the map's). `engines` (engines.js), when
 // given, lights each ship's engines, brighter as it runs from a fight.
 
 import * as THREE from 'three';
 import { createFleet } from './glbFleet';
-import { bezier, convoyLane, dockScale, dockable, flybyLane, laneDepart, laneDock, laneLength, laneLocal, laneNear, tangent } from './lanes';
+import { bezier, convoyLane, dockScale, dockable, flybyLane, laneDepart, laneDock, laneLength, laneLocal, laneNear, portLane, tangent } from './lanes';
 import { DEEP, PLACES, nearestPlace, openness } from './deep';
 import { HOME_RADIUS } from './layout';
 import { SOLIDS, pacedAll, PACE } from './ship';
@@ -156,6 +163,38 @@ const stationBy = (ship) => {
   }
   return gap < DEEP.near ? best : null;
 };
+
+// A convoy's run between two of a system's ports: the pairs whose straight
+// line passes nearest the ship tried first, the lane cut to start at its
+// point nearest the ship (portLane's k0), so it comes by where you are; null
+// when no pair's lane comes near enough to see
+const CONVOY_PAIRS = 4;
+const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+function segmentGap(a, b, p) {
+  const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const l2 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2] || 1;
+  const k = Math.min(1, Math.max(0, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1] + (p[2] - a[2]) * ab[2]) / l2));
+  const q = lerp3(a, b, k);
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+}
+function portRun(ports, ship, rand, solids) {
+  if (!ports || ports.length < 2) return null;
+  const at = [ship.x, ship.y ?? 0, ship.z];
+  const pairs = [];
+  for (let i = 0; i < ports.length; i++) for (let j = i + 1; j < ports.length; j++) pairs.push({ a: ports[i], b: ports[j], gap: segmentGap(ports[i].at, ports[j].at, at) });
+  pairs.sort((p, q) => p.gap - q.gap);
+  for (const { a, b } of pairs.slice(0, CONVOY_PAIRS)) {
+    const [from, to] = rand() < 0.5 ? [a, b] : [b, a];
+    const lane = portLane(from, to, ship, rand, solids);
+    if (!lane || lane.k0 === null) continue;
+    // (the quadratic from k0 on: de Casteljau's split)
+    const [p0, p1, p2] = lane.pts;
+    const q0 = lerp3(p0, p1, lane.k0);
+    const q1 = lerp3(p1, p2, lane.k0);
+    return [lerp3(q0, q1, lane.k0), q1, p2];
+  }
+  return null;
+}
 
 export function createTraffic(parent, { small = false, fleet = createFleet(), engines = null } = {}) {
   const rand = Math.random;
@@ -524,10 +563,10 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     },
 
     // a convoy past you: a column of the ordinary ships of your universe
-    // (or of `family`'s) with an escort to either side. False when there's
-    // no clear way past
-    convoy(ship, side = sideFor(crew)) {
-      const pts = side && ship && convoyLane(ship, rand);
+    // (or of `family`'s) with an escort to either side; out there, between
+    // two of the system's `ports`. False when there's no clear way past
+    convoy(ship, side = sideFor(crew), { ports = null, solids = SOLIDS } = {}) {
+      const pts = side && ship && (portRun(ports, ship, rand, solids) ?? convoyLane(ship, rand, solids) ?? laneNear(ship, rand, solids));
       if (!pts) return false;
       const civil = side.civil;
       const n = 4 + Math.floor(rand() * 4);
@@ -537,6 +576,15 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       const kinds = [side.convoy.escort, ...freight, side.convoy.escort];
       spawn(kinds[1], pts, true, { kinds, column: true, speed: 3.6 * PACE, event: 'convoy' });
       return true;
+    },
+
+    // where the newest convoy still flying is: its lead, or where it comes in from
+    convoyAt() {
+      const g = live.findLast((x) => x.event === 'convoy');
+      if (!g) return null;
+      const lead = g.members.find((m) => m.alive);
+      if (lead && g.grow !== undefined) return lead.model.group.position.toArray();
+      return [0, 1, 2].map((i) => g.pts[0][i] - g.in[i] * g.runIn);
     },
 
     // someone in distress across your bows (from your universe, or from

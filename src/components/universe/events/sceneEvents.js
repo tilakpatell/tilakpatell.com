@@ -21,9 +21,11 @@
 //   running() → Running[], busy (the director's), director (its own),
 //   holder(), here() → { system, holder, core }, zones(), life(),
 //   pull(ship), targets, hit(from, to, punch): every player's, gathered,
-//   riftExit(ship), spot(ship), fights(), follow(row, lead), cameFrom(),
+//   riftExit(ship) → { park, exit } | null: the first player's answer (out
+//     past the core, a generated system round you; null: the scene's own),
+//   spot(ship), fights(), follow(row, lead), cameFrom(),
 //     setCameFrom(o), outOfJump(j, park), afterJump(j, park): what later
-//     tasks fill in (null, null, [], false, null, nothing, park, and
+//     tasks fill in (null, [], false, null, nothing, park, and
 //     { type: 'jumped', id } till then),
 //   setStep(step, floor): the events cap by the pace's quality step,
 //   clear(): every player cleared and a held event dropped (wherever the
@@ -33,10 +35,11 @@
 //     clear(), spotFor(kind) → { x, y, z, heading, side, out } | null },
 // }
 // Running = { id, kind, name, at, big, from } (from: the ship where it started)
-// ctx (what a player's start and update are handed) = { side, here, zones,
-//   solids, force, rand, budget, at }: side the side it plays for (a check's
-//   SIDES[side], else the holder-aware side()), at where to play it (the
-//   caller's) or null.
+// ctx (what a player's start, update and riftExit are handed) = { side, here,
+//   zones, life, solids, force, rand, budget, at }: side the side it plays for
+//   (a check's SIDES[side], else the holder-aware side()), life the traffic
+//   the system round the ship keeps (life.js's, null in the core or with no
+//   system near), at where to play it (the caller's) or null.
 // debug.soon(id, o) is a check's force: happen(id, live, { force: true, ...o })
 // on the next step, whatever the arrival, the budget or the director's busy,
 // counted by the director as its last (noted). debug.director is what
@@ -57,7 +60,8 @@
 // the law, hunters on you, the set pieces, the map view, a held pose…),
 // `setHolder(h)` (whose space changed), `jumping()`, `atStation()`,
 // `inGate()`, `hurtNow()`, `spaceT()`, `diff()`, `standing`, `litKey()` (the
-// star lighting you), `travelling(ship)`, `solids()` (the frame's).
+// star lighting you, found among the Expanse's stars(): lighting's and the
+// generated ones), `travelling(ship)`, `solids()` (the frame's).
 
 import { bodiesAt, nearestOfKind, rowAt } from '../../expanse/shared/gen';
 import { universeBudget } from '../budget';
@@ -127,6 +131,7 @@ export function createSceneEvents(deps) {
     side: (o.side && SIDES[o.side]) || sideNow(),
     here: { system: here.system, holder: here.holder, core },
     zones,
+    life,
     solids: solids(),
     force: Boolean(o.force),
     rand,
@@ -139,10 +144,11 @@ export function createSceneEvents(deps) {
   };
 
   // where the ship is, for the director: a sun lighting it (one the eclipse
-  // can cross), at a station, in the gate, docked, jumping, and what's round it
+  // can cross, a generated one too, never a neighbourhood's glow), at a
+  // station, in the gate, docked, jumping, and what's round it
   const sunFor = (ship) => {
     const key = litKey();
-    const sun = key && key.strength > 1.2 ? LIT_STARS.find((st) => st.id === key.id) : null;
+    const sun = key && key.strength > 1.2 ? (expanse?.stars?.() ?? LIT_STARS).find((st) => st.id === key.id && !st.glow) : null;
     return Boolean(sun && canEclipse({ eye: posOf(ship), sun }));
   };
   const whereNow = (ship, side) => whereFor({ zones, ship, side, sun: sunFor(ship), station: atStation(), gate: inGate(), docked: Boolean(places?.docked()), jumping: Boolean(jumping()) });
@@ -325,7 +331,17 @@ export function createSceneEvents(deps) {
       }
       return null;
     },
-    riftExit: () => null,
+    riftExit(ship) {
+      if (!ship) return null;
+      const p = posOf(ship);
+      if (!gathered || far(gathered, p) > REFRESH.moved) refresh(p);
+      const ctx = ctxFor();
+      for (const pl of all) {
+        const v = pl.riftExit?.(ship, ctx);
+        if (v) return v;
+      }
+      return null;
+    },
     spot: () => null,
     fights: () => [],
     follow: () => false,

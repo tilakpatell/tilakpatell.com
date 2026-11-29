@@ -1,12 +1,16 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { UNIVERSE, fullSector, rowAt } from '../../expanse/shared/gen';
+import { BUDGET } from '../budget';
 import { SIDES } from '../sides';
 import { SUPERNOVA_SITES } from '../supernova';
-import { nearestStar } from '../deep';
-import { STARS as LIT_STARS } from '../lighting';
+import { STARS as DEEP_STARS, nearestStar } from '../deep';
+import { LIGHTS, STARS as LIT_STARS } from '../lighting';
 import { EVENTS } from '../director';
 import { EVENT } from '../words';
+import { trafficHere } from './life';
 import { EXISTING, createExistingPlay } from './playExisting';
+import { systemAt, zonesAround } from './zones';
 
 // fakes for every collaborator today's `happen` (scene.js) called, each
 // answering what that code needs
@@ -14,7 +18,7 @@ const ship = (o = {}) => ({ x: 400, y: 0, z: 300, heading: 0, pitch: 0, speed: 0
 const roleOf = (side, role) => Object.entries(side.factions).filter(([, f]) => f.role === role).map(([id]) => id);
 
 function fakes(o = {}) {
-  const state = { clock: 10, heat: 0.4, ship: ship(), crash: null, static: 0, flare: 0, shake: 0, note: null };
+  const state = { clock: 10, heat: 0.4, ship: ship(), crash: null, static: 0, flare: 0, shake: 0, note: null, saw: new Set() };
   let hunts = 0;
   const group = new THREE.Group();
   const camera = new THREE.PerspectiveCamera();
@@ -46,6 +50,8 @@ function fakes(o = {}) {
     side: SIDES.starwars,
     travelling: false,
     lit: null,
+    stars: null, // (the Expanse's, lighting's with the generated ones: lighting's alone when null)
+    places: null,
     ...o,
   };
   f.hunted = vi.fn(() => {
@@ -79,6 +85,8 @@ function fakes(o = {}) {
     onRemover: f.onRemover,
     onDestroyer: f.onDestroyer,
     remover: () => f.remover,
+    places: f.places,
+    stars: () => f.stars,
   });
   // the scene's run of the queue (adventure): what's due, now
   f.runLater = (clock) => {
@@ -553,5 +561,137 @@ describe('letting go of one', () => {
     expect(f.hunters.active).toBe(true); // (the hunters are the scene's to clear)
     expect(() => f.play.drop('nothing:9')).not.toThrow();
     expect(f.play.busy).toBe(false);
+  });
+});
+
+// Out in the generated universe: the sector E:1,0, the zones round the ship
+// there and the traffic its nearest system keeps, as the scene's events hand
+// them to a player in `ctx`
+describe('out there', () => {
+  const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  let sec = null;
+  let sys = null; // a system of E:1,0 with a station and planets
+  beforeAll(() => {
+    sec = fullSector(UNIVERSE, 1, 0, 0);
+    sys = sec.systems.find((x) => (x.planets?.length ?? 0) >= 2 && sec.stations.some((st) => st.system === x.id));
+  }, 120000);
+  const ctxAt = (p, o = {}) => {
+    const core = o.core ?? false;
+    const zones = core ? [] : zonesAround(new Map([[sec.id, sec]]), p, { t: 0, rowAt });
+    const life = trafficHere({ zones, at: p, core, holder: null, crew: 'xwing', budget: BUDGET.high, t: 0 });
+    return { side: SIDES.starwars, here: { system: systemAt(zones, p), holder: null, core }, zones, solids: [{ id: 'rock', at: [1, 2, 3], r: 4 }], force: true, rand: Math.random, budget: BUDGET.high, at: null, life, ...o };
+  };
+  const shipAt = (p, o = {}) => ship({ x: p[0], y: p[1], z: p[2], ...o });
+  const edge = () => [sys.at[0] + sys.reach, sys.at[1], sys.at[2]];
+
+  it('flares the star of the generated system you’re in, and nothing 30,000 from every star', () => {
+    const f = fakes();
+    const p = [sys.at[0] + sys.reach * 0.5, sys.at[1], sys.at[2]];
+    expect(f.play.start('flare', shipAt(p), ctxAt(p))).toBe(true);
+    expect(f.pieces.flare.mock.calls[0][0]).toMatchObject({ id: sys.id, at: sys.at, r: sys.star.size, color: sys.star.color });
+    expect(f.play.running()[0].at).toEqual(sys.at);
+    // (40,000 over the highest star of the sector, far from the map's own)
+    const top = sec.systems.reduce((a, b) => (b.at[1] > a.at[1] ? b : a));
+    const q = [top.at[0], top.at[1] + 40000, top.at[2]];
+    expect(Math.min(...[...sec.systems, ...DEEP_STARS].map((x) => len(x.at, q)))).toBeGreaterThan(30000);
+    const g = fakes();
+    expect(g.play.start('flare', shipAt(q), ctxAt(q))).toBe(false);
+    expect(g.pieces.flare).not.toHaveBeenCalled();
+    expect(g.emit).not.toHaveBeenCalled();
+    expect(g.play.later).toEqual([]);
+  });
+
+  it('crosses a moon over a generated sun that lights you, never over a neighbourhood’s glow', () => {
+    const sun = { id: sys.id, at: sys.at, r: sys.star.size, colour: sys.star.color, strength: 1.4, reach: sys.reach * 3 };
+    const f = fakes({ lit: { id: sys.id }, stars: [...LIGHTS, sun] });
+    expect(f.play.start('eclipse', ship())).toBe(true);
+    expect(f.play.eclipse.star).toBe(sun);
+    const glow = LIGHTS.find((l) => l.glow);
+    expect(glow).toBeTruthy();
+    expect(fakes({ lit: { id: glow.id }, stars: [...LIGHTS, sun] }).play.start('eclipse', ship())).toBe(false);
+  });
+
+  it('blows a generated star 6,000 to 40,000 off when no site of the map’s is within 40,000', () => {
+    const p = [sys.at[0] + sys.reach + 500, sys.at[1], sys.at[2]];
+    expect(Math.min(...SUPERNOVA_SITES.map((a) => len(a, p)))).toBeGreaterThan(40000);
+    const f = fakes();
+    for (let i = 0; i < 6; i++) expect(f.play.start('supernova', shipAt(p), ctxAt(p))).toBe(true);
+    const stars = sec.systems.map((x) => x.at);
+    for (const [site] of f.novae.explode.mock.calls) {
+      expect(stars).toContainEqual(site);
+      expect(len(site, p)).toBeGreaterThanOrEqual(6000);
+      expect(len(site, p)).toBeLessThanOrEqual(40000);
+    }
+    expect(f.play.running().map((r) => r.at)).toEqual(f.novae.explode.mock.calls.map(([site]) => site));
+    // (at home, one of the map's two nearest sites, as ever)
+    const g = fakes();
+    const home = SUPERNOVA_SITES.map((at) => ({ at, d: Math.hypot(...at) })).filter((o) => o.d > 1100).sort((a, b) => a.d - b.d).slice(0, 2).map((o) => o.at);
+    for (let i = 0; i < 4; i++) g.play.start('supernova', ship({ x: 0, y: 0, z: 0 }), ctxAt([0, 0, 0], { core: true }));
+    for (const [site] of g.novae.explode.mock.calls) expect(home).toContain(site);
+  });
+
+  it('throws you through a rift to a system round you you haven’t seen, parked there; in the core, the map’s own way', () => {
+    const p = [sys.at[0] + 100, sys.at[1], sys.at[2]];
+    const ctx = ctxAt(p);
+    const others = ctx.zones.filter((z) => z.what === 'system' && z.id !== sys.id).map((z) => z.id);
+    expect(others.length).toBeGreaterThanOrEqual(2);
+    const park = { x: 1, y: 2, z: 3, heading: 0.5 };
+    const places = { park: vi.fn(() => park) };
+    const f = fakes({ places });
+    for (const id of others.slice(1)) f.state.saw.add(id); // (been to every one round but the first)
+    const s = shipAt(p);
+    expect(f.play.riftExit(s, ctx)).toEqual({ park, exit: others[0] });
+    expect(places.park).toHaveBeenCalledWith(others[0], [s.x, s.z]);
+    expect(f.state.saw.has(others[0])).toBe(true);
+    // (been to them all: any of them, never the one you're in)
+    for (let i = 0; i < 5; i++) expect(others).toContain(f.play.riftExit(s, ctx).exit);
+    // (none of them has a park to give yet: the map's way)
+    places.park.mockReturnValue(null);
+    expect(f.play.riftExit(s, ctx)).toBeNull();
+    places.park.mockReturnValue(park);
+    expect(f.play.riftExit(ship({ x: 0, y: 0, z: 0 }), ctxAt([0, 0, 0], { core: true }))).toBeNull();
+    expect(f.play.riftExit(s, null)).toBeNull();
+    expect(fakes().play.riftExit(s, ctx)).toBeNull(); // (no places: nowhere to park)
+  });
+
+  it('sees the escort off to a port of the system round you, and sends none with no system near', () => {
+    const p = edge();
+    const ctx = ctxAt(p);
+    expect(ctx.life.ports.length).toBeGreaterThan(0);
+    const f = fakes();
+    expect(f.play.start('escort', shipAt(p, { heading: Math.PI / 2 }), ctx)).toBe(true);
+    expect(ctx.life.ports.map((x) => x.id)).toContain(f.play.escort.to);
+    const g = fakes();
+    expect(g.play.start('escort', shipAt(p), { ...ctx, life: null })).toBe(false);
+    expect(g.traffic.escort).not.toHaveBeenCalled();
+    expect(g.play.running()).toEqual([]);
+  });
+
+  it('sends the convoy between the system’s ports, clear of the frame’s solids, registered where its lead is', () => {
+    const p = edge();
+    const ctx = ctxAt(p);
+    const f = fakes();
+    f.traffic.convoyAt = vi.fn(() => [7, 8, 9]);
+    const s = shipAt(p);
+    expect(f.play.start('convoy', s, ctx)).toBe(true);
+    expect(f.traffic.convoy).toHaveBeenCalledWith(s, SIDES.starwars, { ports: ctx.life.ports, solids: ctx.solids });
+    expect(f.play.running()).toMatchObject([{ kind: 'convoy', at: [7, 8, 9], from: [s.x, s.y, s.z] }]);
+    // (no way past at all: nothing, and nothing registered)
+    const g = fakes();
+    g.traffic.convoy.mockReturnValue(false);
+    expect(g.play.start('convoy', s, ctx)).toBe(false);
+    expect(g.play.running()).toEqual([]);
+  });
+
+  it('lays the meteors, the mines and the leviathans’ way clear of the frame’s solids, and sends the bounty as ever', () => {
+    const p = edge();
+    const ctx = ctxAt(p);
+    const f = fakes();
+    const s = shipAt(p);
+    for (const id of ['meteors', 'minefield', 'leviathan', 'bounty']) expect(f.play.start(id, s, ctx), id).toBe(true);
+    expect(f.meteors.storm).toHaveBeenCalledWith(s, ctx.rand, ctx.solids);
+    expect(f.mines.lay).toHaveBeenCalledWith(s, ctx.rand, ctx.solids);
+    expect(f.leviathans.pass).toHaveBeenCalledWith(s, SIDES.starwars, ctx.rand, ctx.solids);
+    expect(f.hunters.pack).toHaveBeenCalledTimes(1);
   });
 });

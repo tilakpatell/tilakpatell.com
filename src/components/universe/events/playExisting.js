@@ -18,6 +18,8 @@
 //   escort, eclipse, eclipseK (getters), eclipseSolid (the moon as the
 //     lens's hider), dropEscort(), dropEclipse(),
 //   later (what's due a moment on, { at, run }: the scene runs it),
+//   riftExit(ship, ctx) → { park, exit } | null: where the rift throws you
+//     out in the generated universe (null in the core: the map's own way),
 // }
 // `ctx.side` is the side it plays for, else `side()`'s. In `running()`,
 // `at` is the event's own place (the rift's mouth, the flare's star, the
@@ -27,14 +29,28 @@
 // ship, the Planet Remover, the escort, the eclipse), a sight after the most
 // it lasts, and anything after half as long again.
 //
+// Out in the generated universe (`ctx`, sceneEvents.js's: the zones round
+// the ship, whose space, the traffic its system keeps, the frame's solids):
+// the flare comes from the nearest star, the map's or a generated system's,
+// within FLARE_NEAR, else none; the eclipse crosses the sun lighting you,
+// a generated one too (never a neighbourhood's glow); the supernova goes
+// off at a generated star NOVA_OUT off when none of the map's sites is
+// within its far end; the rift throws you to a system round you you haven't
+// been to (riftExit); the escort makes for a port of the system round you
+// (none with no system near); the convoy flies between its ports; the meteor
+// stream, the mines and the leviathans keep clear of the frame's solids.
+// With no `ctx`, each plays as the map always has.
+//
 // deps: values `group` (the map's), `hunters`, `traffic`, `pieces`,
 // `leviathans`, `meteors`, `mines`, `novae`, `fleet`, `camera`, `burn`,
-// `small`, `reduced`; and, read when wanted, `state()`, `side()`, `emit`,
+// `small`, `reduced`, `places` (lane 3's: a generated place's park); and,
+// read when wanted, `state()`, `side()`, `emit`,
 // `hurt`, `deed`, `wall()`, `travelling(ship)`, `leadOf(ship)`, `hunts()`
 // and `hunted()` (the scene's count of packs sent, the first a small one),
 // `litKey()` (the star lighting you), `onRemover(ship)` → boolean (the
 // scene's Planet Remover), `onDestroyer(ambush)` (its capital ship's fight)
-// and `remover()`.
+// and `remover()`, `stars()` (the Expanse's: lighting's and the generated
+// ones lit now; lighting's alone without it).
 
 import * as THREE from 'three';
 import { EVENTS } from '../director';
@@ -42,18 +58,36 @@ import { bodyAt, eclipseAt, eclipsePlan } from '../eclipse';
 import { ESCORT, escortHull, escortPlan, escortTo } from '../escort';
 import { PLACES, nearestStar } from '../deep';
 import { STARS as LIT_STARS } from '../lighting';
-import { forward } from '../ship';
+import { SOLIDS, forward } from '../ship';
 import { pick as pickFaction } from '../sides';
 import { SUPERNOVA_SITES } from '../supernova';
 import { EVENT } from '../words';
+import { ZONE } from './zones';
 
 export const EXISTING = ['hunt', 'destroyer', 'council', 'roadblock', 'distress', 'convoy', 'comet', 'supernova', 'flare', 'rift', 'leviathan', 'meteors', 'bounty', 'remover', 'minefield', 'escort', 'eclipse'];
 const PLAYS = new Set(EXISTING);
 const LONGER = 1.5; // (of the most an event lasts: anything still registered then is let go)
+export const FLARE_NEAR = ZONE.near; // the furthest a star's middle can be from you to flare at you
+export const NOVA_OUT = Object.freeze([6000, 40000]); // how far off a generated star goes supernova (inside the far plane)
+
+const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const posOf = (ship) => [ship.x, ship.y ?? 0, ship.z];
+const systemsOf = (ctx) => (ctx?.zones ?? []).filter((z) => z.what === 'system');
+// the nearest star, the map's or a generated system's (as a flare wants it: { id, at, r, color })
+function starNear(ship, ctx) {
+  let { star, dist } = nearestStar(ship.x, ship.y, ship.z);
+  for (const z of systemsOf(ctx)) {
+    const d = far(z.at, posOf(ship));
+    if (d < dist) [star, dist] = [{ id: z.id, at: z.at, r: z.row?.star?.size ?? 100, color: z.row?.star?.color ?? '#ffffff' }, d];
+  }
+  return dist <= FLARE_NEAR ? star : null;
+}
+// what lays a lane clear of the frame's solids, with a ctx (nothing more without: the map's own)
+const clearOf = (ctx) => (ctx ? [ctx.rand ?? Math.random, ctx.solids ?? SOLIDS] : []);
 
 export function createExistingPlay(deps) {
-  const { group, hunters, traffic, pieces, leviathans, meteors, mines, novae, fleet, camera, burn, small, reduced } = deps;
-  const { state, side: sideNow, emit, hurt, deed, wall, travelling, leadOf, hunts, hunted, litKey, onRemover, onDestroyer, remover } = deps;
+  const { group, hunters, traffic, pieces, leviathans, meteors, mines, novae, fleet, camera, burn, small, reduced, places = null } = deps;
+  const { state, side: sideNow, emit, hurt, deed, wall, travelling, leadOf, hunts, hunted, litKey, onRemover, onDestroyer, remover, stars = () => null } = deps;
 
   // a ship you're seeing to the next place (escort.js): { plan, run (traffic's), t0, sent, hull, side, to }
   let escort = null;
@@ -114,7 +148,7 @@ export function createExistingPlay(deps) {
   // somewhere (out in the open at speed), a pack comes in ahead of you and interdicts you:
   // an ambush (laid where you'll be once they've pulled the drive down, not
   // where you are: at the pulse drive's speed that's a few hundred units on)
-  const play = (id, ship, side) => {
+  const play = (id, ship, side, ctx) => {
     const st = state();
     const ambush = travelling(ship) ? { ahead: true, interdict: true, lead: leadOf(ship) } : {};
     // (more of them, and the ace more often, the more trouble you've made; the first pack is a small one)
@@ -140,21 +174,29 @@ export function createExistingPlay(deps) {
       if (!prey) return false;
       hunters.pack(pickFaction(side, 'pirates'), ship, { prey, size: 2, ace: false });
       emit({ type: 'event', id: 'distress' });
-    } else if (id === 'convoy') traffic?.convoy(ship, side);
-    else if (id === 'comet') {
+    } else if (id === 'convoy') {
+      // (out there, between the system's ports: registered where its lead comes in)
+      if (!traffic) return true;
+      if ((ctx ? traffic.convoy(ship, side, { ports: ctx.life?.ports ?? null, solids: ctx.solids ?? SOLIDS }) : traffic.convoy(ship, side)) === false) return false;
+      return traffic.convoyAt?.() ?? true;
+    } else if (id === 'comet') {
       pieces.comet(ship);
       later.push({ at: st.clock + 5, run: () => emit({ type: 'event', id: 'comet' }) });
     } else if (id === 'supernova') {
       // the nearest site that's still a good way off (so it's a sight, not a blast)
       const sites = SUPERNOVA_SITES.map((at) => ({ at, d: Math.hypot(at[0] - ship.x, at[1] - ship.y, at[2] - ship.z) })).filter((o) => o.d > 1100).sort((a, b) => a.d - b.d);
-      const site = (sites[Math.floor(Math.random() * Math.min(2, sites.length))] ?? sites[0])?.at;
+      // (out past them all, a generated star a good way off, inside the far plane)
+      const out = ctx && !(sites[0]?.d <= NOVA_OUT[1]) ? systemsOf(ctx).map((z) => ({ at: z.at, d: far(z.at, posOf(ship)) })).filter((o) => o.d >= NOVA_OUT[0] && o.d <= NOVA_OUT[1]).sort((a, b) => a.d - b.d) : [];
+      const from = out.length ? out : sites;
+      const site = (from[Math.floor(Math.random() * Math.min(2, from.length))] ?? from[0])?.at;
       if (!site) return false;
       novae.explode(site, { color: ['#9fc6ff', '#ffd9a0', '#ffffff'][Math.floor(Math.random() * 3)] });
       later.push({ at: st.clock + 2.2, run: () => emit({ type: 'event', id: 'supernova' }) });
       return site;
     } else if (id === 'flare') {
-      // the nearest star flares; its shockwave reaches you a while after
-      const { star } = nearestStar(ship.x, ship.y, ship.z);
+      // the nearest star flares (none near: nothing); its shockwave reaches you a while after
+      const star = starNear(ship, ctx);
+      if (!star) return false;
       const f = pieces.flare(star, ship);
       if (!f) return false;
       emit({ type: 'event', id: 'flare' });
@@ -176,16 +218,16 @@ export function createExistingPlay(deps) {
       st.note = { text: 'A rift has opened ahead: fly into it', until: wall() + 5 };
       return pieces.riftAt?.toArray() ?? true;
     } else if (id === 'leviathan') {
-      const sub = leviathans.pass(ship, side);
+      const sub = leviathans.pass(ship, side, ...clearOf(ctx));
       if (!sub) return false;
       later.push({ at: st.clock + 3, run: () => emit({ type: 'event', id: 'leviathan', sub }) });
     } else if (id === 'meteors') {
-      if (!meteors.storm(ship)) return false;
+      if (!meteors.storm(ship, ...clearOf(ctx))) return false;
       emit({ type: 'event', id: 'meteors' });
     } else if (id === 'eclipse') {
       // a moon across the sun that lights you, from where you are
       const key = litKey();
-      const star = key && LIT_STARS.find((s) => s.id === key.id);
+      const star = key && (stars() ?? LIT_STARS).find((s) => s.id === key.id && !s.glow);
       if (!star || eclipse) return false;
       // (from the eye: the chase camera sits a few units off the ship, enough
       // to put the moon off the sun's middle 70 units out)
@@ -201,12 +243,15 @@ export function createExistingPlay(deps) {
       eclipseMoon.visible = true;
       emit({ type: 'event', id: 'eclipse' });
     } else if (id === 'minefield') {
-      if (!mines.lay(ship)) return false;
+      if (!mines.lay(ship, ...clearOf(ctx))) return false;
       emit({ type: 'event', id: 'minefield' });
     } else if (id === 'escort') {
-      // beside you and a little ahead, bound for the next place along
+      // beside you and a little ahead, bound for the next place along (out
+      // there, the next port of the system round you: none, no escort)
       if (escort || !traffic) return false;
-      const to = escortTo(ship, PLACES.map((p) => ({ id: p.id, at: p.at, r: p.reach })));
+      const out = ctx && !ctx.here?.core;
+      if (out && !ctx.life) return false;
+      const to = escortTo(ship, (out ? ctx.life.ports : PLACES).map((p) => ({ id: p.id, at: p.at, r: p.reach })));
       if (!to) return false;
       const [fx, fz] = forward(ship.heading);
       const from = [ship.x + fx * 10 - fz * 6, ship.y + 1.5, ship.z + fz * 10 + fx * 6];
@@ -278,7 +323,7 @@ export function createExistingPlay(deps) {
     start(id, ship, ctx = null) {
       const side = ctx?.side ?? sideNow();
       if (!side || !PLAYS.has(id)) return false;
-      const at = play(id, ship, side);
+      const at = play(id, ship, side, ctx);
       if (!at) return false;
       register(id, ship, Array.isArray(at) ? at : null);
       return true;
@@ -297,6 +342,25 @@ export function createExistingPlay(deps) {
       return moving;
     },
     running: () => [...running],
+    // out past the core, a system round you that you haven't been to (else
+    // any but the one you're in), parked as lane 3 parks it; null in the
+    // core, or with nowhere to park yet: the scene's riftExit, as ever
+    riftExit(ship, ctx = null) {
+      if (!ship || !ctx || ctx.here?.core || !places) return null;
+      const saw = state().saw;
+      const others = systemsOf(ctx).filter((z) => z.id !== ctx.here?.system?.id);
+      const fresh = saw ? others.filter((z) => !saw.has(z.id)) : others;
+      const pool = [...(fresh.length ? fresh : others)];
+      const rand = ctx.rand ?? Math.random;
+      while (pool.length) {
+        const [z] = pool.splice(Math.min(pool.length - 1, Math.floor(rand() * pool.length)), 1);
+        const park = places.park(z.id, [ship.x, ship.z]);
+        if (!park) continue;
+        saw?.add(z.id);
+        return { park, exit: z.id };
+      }
+      return null;
+    },
     get busy() {
       return Boolean(escort) || Boolean(eclipse);
     },

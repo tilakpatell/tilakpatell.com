@@ -404,11 +404,11 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
     },
 
     // a rift tears open ahead of you and to one side, at your height, if
-    // there's room for it clear of anything solid; false if not (or if one's
-    // already open)
+    // there's room for it clear of anything solid (what `solids` gives); false
+    // if not (or if one's already open)
     rift(ship) {
       if (rift.userData.age >= 0) return false;
-      const spot = riftSpot(ship);
+      const spot = riftSpot(ship, Math.random, solids());
       if (!spot) return false;
       rift.position.set(...spot);
       rift.userData.age = 0;

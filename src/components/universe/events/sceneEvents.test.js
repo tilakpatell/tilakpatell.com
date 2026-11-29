@@ -623,3 +623,44 @@ describe('where a check forces each kind', () => {
     expect(spot.y - st.at[1]).toBeGreaterThan(st.size + 50);
   });
 });
+
+describe('out there', () => {
+  it('hands a player the traffic the system round the ship keeps', () => {
+    const r = rig({ at: [empire.at[0] + 100, empire.at[1], empire.at[2]], director: quiet() });
+    r.frame(1);
+    r.ev.happen('convoy', r.st.ship, { force: true });
+    expect(r.ctx('convoy').life).toBe(r.ev.life());
+    expect(r.ctx('convoy').life.system.id).toBe(empire.id);
+  });
+
+  it('asks the players where a rift throws you, with what is round the ship; none answering, null', () => {
+    const exit = { park: { x: 1, y: 2, z: 3, heading: 0 }, exit: 'E:1,0:4' };
+    const a = { ...fakePlayer({ kinds: ['hunt'] }), riftExit: vi.fn(() => null) };
+    const b = { ...fakePlayer({ kinds: ['tidal'] }), riftExit: vi.fn(() => exit) };
+    const r = rig({ player: a, players: [b], at: [empire.at[0] + 100, empire.at[1], empire.at[2]], director: quiet() });
+    r.frame(1);
+    expect(r.ev.riftExit(r.st.ship)).toBe(exit);
+    const [ship, ctx] = a.riftExit.mock.calls[0];
+    expect(ship).toBe(r.st.ship);
+    expect(ctx.here).toMatchObject({ system: { id: empire.id }, core: false });
+    expect(ctx.zones).toBe(r.ev.zones());
+    b.riftExit.mockReturnValue(null);
+    expect(r.ev.riftExit(r.st.ship)).toBeNull();
+    expect(r.ev.riftExit(null)).toBeNull();
+  });
+
+  it('tells the director a generated sun lights the ship', () => {
+    const director = createDirector({ rand: seeded() });
+    const update = vi.spyOn(director, 'update');
+    const sun = { id: empire.id, at: empire.at, r: empire.star.size, colour: empire.star.color, strength: 1.4, reach: empire.reach * 3 };
+    const at = [empire.at[0], empire.at[1] + empire.star.size * 40, empire.at[2]]; // (far enough off for it to look small)
+    const lit = rig({ director, at, litKey: () => ({ id: empire.id, strength: 2 }), expanse: { ...expanseOf([s]), stars: () => [sun] } });
+    lit.frame(1);
+    expect(update.mock.calls.at(-1)[1].side.has('sun')).toBe(true);
+    // (a neighbourhood's glow lights you, but nothing crosses it)
+    const glow = { ...sun, id: 'glow:somewhere', glow: true };
+    const lamp = rig({ director, at, litKey: () => ({ id: glow.id, strength: 2 }), expanse: { ...expanseOf([s]), stars: () => [glow] } });
+    lamp.frame(1);
+    expect(update.mock.calls.at(-1)[1].side.has('sun')).toBe(false);
+  });
+});

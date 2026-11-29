@@ -193,3 +193,42 @@ After it, on 2026-11-29 (load average 6 to 9):
 - **`npm run lint`:** clean, exit 0, in 98 s.
 - **`npm run build -- --outDir /dev/shm/lane-4b-dist --emptyOutDir`:** built in 30 s (50 s with the prebuild), 1.6 GB; the folder deleted after, and `public/github.json` put back from git.
 - **`node scripts/health.mjs --check --skip build`:** within budget, as Task 9 read them: `glsl-sites` 610 of 613, `big-files` 22 of 22 (`scene.js` 6,368 by its count), `boundary-breaks` 473 of 475, `cycles` 5 of 5, `loops` 55 of 58; the island ok, 169 files.
+
+### Task 11: the existing events, out there
+
+The events the map always had play in generated space, each from what the scene’s events hand it (`ctx`: the zones round the ship, whose space it is, the traffic its system keeps, now `ctx.life`, and the frame’s solids). With no `ctx` each plays as before, so Task 9’s tests stand unchanged.
+
+- **The flare** comes from the nearest star within 30,000 of the ship, the map’s or a generated system’s; with none that near it doesn’t start (before, it flared a star of the map’s however far, its shock minutes away).
+- **The eclipse** crosses the sun lighting you among the Expanse’s stars, a generated one too, never a neighbourhood’s glow; the director’s `sun` reads the same.
+- **The supernova** goes off at a generated star 6,000 to 40,000 off when none of the map’s sites is within 40,000.
+- **The rift** opens clear of the frame’s solids (the set pieces take `solidsNow`, so the capital ship’s spot sees a generated planet too), and out past the core it throws you to a system round you that you haven’t been to, parked as lane 3 parks it (`events.riftExit(ship)`, the player’s answer; in the core, the scene’s own `riftExit` and `parkFor`, as ever).
+- **The escort** makes for a port of the system round you; out there with no system within 30,000 it doesn’t start.
+- **The convoy** flies its column between two of the system’s ports (`traffic.convoy(ship, side, { ports, solids })`, on `portLane`, from the point of it nearest you), else past you as before, then on a lane near you; it always has room, and registers where its lead comes in (`traffic.convoyAt()`).
+- **The meteor stream, the minefield and the leviathans** keep clear of the frame’s solids. The bounty comes anywhere, as it did; the Planet Remover already refuses away from the map’s planets (`startRemover`), so the director’s pick goes back.
+
+`scene.js` goes from 6,367 lines to 6,368 (+1, `riftThrough` asking the events first).
+
+`node scripts/universe-endless-check.mjs --quality mid --only events --events flare,meteors,leviathan,minefield,escort,eclipse,rift,convoy,bounty --shots lab/universe/after-11`, the endless check’s new `events` step, run twice (load average 3 to 8, beside lane 5b’s checks). Each kind is forced where `events.debug.spotFor` puts it, waited for until its system is built and lighting the ship, shot (`lab/universe/after-11/events-<kind>.jpg`, which git leaves out) and cleared. Both runs: exit 0, all nine going on the frame they were forced, every spot `out: true`, no console errors. The second run (358 s) also says the eclipse’s sun and flies into the rift:
+
+| kind | out | system round it, and whose | registered at |
+| --- | --- | --- | --- |
+| flare | yes | `E:0,0:19`, the Rick and Morty side’s | its star |
+| meteors | yes | `E:0,0:19` | the ship |
+| leviathan | yes | `E:0,0:19` | the ship |
+| minefield | yes | `E:0,0:19` | the ship |
+| escort | yes | `E:0,0:19` | the ship |
+| eclipse | yes | `E:0,0:19` | the ship, across the generated sun `E:0,0:19` |
+| rift | yes | `E:0,0:19` | its mouth; through it, thrown to `E:0,0:108` and parked there |
+| convoy | yes | `E:0,0:108`, the Breaking Bad side’s | its lead, 86 off |
+| bounty | yes | `E:0,0:108` | the ship |
+
+The tests, test first: `playExisting.test.js`’s new `describe('out there')` (seven, over the zones and the traffic of `E:1,0`), `sceneEvents.test.js`’s (three: `ctx.life`, the rift’s exit gathered, a generated sun for the director), `traffic.test.js`’s `describe('a convoy between ports')` (four) and one each in `meteors.test.js`, `mines.test.js` and `leviathans.test.js` (solids given are kept clear of). Each was seen failing for its own reason before the code; the convoy’s solids test was also run on the code before and fails there (a lead 3 from a planet of 6).
+
+After it, on 2026-11-29 (load average 6 to 9, beside lane 5b’s checks):
+
+- **`npx vitest run src/components/universe`:** 267 files, 2,949 passed and 1 skipped, in 119 s.
+- **`npx vitest run scripts`:** 214 files, 1,985 passed and 2 skipped; `health/art-mix.test.mjs`’s timing timed out (5.9 s against 5) and passed alone.
+- **`npm test`:** 1,989 files, 21,680 tests: 21,669 passed, 8 skipped and 3 failed, in 546 s. All three timed out under the load (6.7 to 6.9 s against 5), in files this task doesn’t touch, and the three files pass alone: `src/imports.test.js`, `scripts/lib/guest-clips.test.mjs` and `galaxy/surface/missions/blast.test.js`.
+- **`npm run lint`:** clean, exit 0, in 127 s.
+- **`npm run build -- --outDir /dev/shm/lane-4b-dist --emptyOutDir`:** built in 45 s (65 s with the prebuild), 1.6 GB; the folder deleted after, and `public/github.json` put back from git.
+- **`node scripts/health.mjs --check --skip build`:** within budget, as Task 9 read them: `glsl-sites` 610 of 613, `big-files` 22 of 22 (`scene.js` 6,369 by its count), `boundary-breaks` 473 of 475, `cycles` 5 of 5, `loops` 55 of 58.

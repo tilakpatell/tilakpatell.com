@@ -56,3 +56,15 @@ describe('a meteor storm', () => {
     expect(parent.children).toHaveLength(0);
   });
 });
+
+describe('a meteor storm out there', () => {
+  it('runs clear of the solids it is given (a generated planet’s, the frame’s)', () => {
+    const m = createMeteors(new THREE.Group(), { small: true });
+    const ship = { x: 2000, y: 100, z: -1500, heading: 2.2, speed: 0 };
+    // (the ship by a planet that fills everything round it: no room for a stream)
+    expect(m.storm(ship, seeded(3), [{ id: 'planet', at: [ship.x, ship.y - 4000, ship.z], r: 4100 }])).toBe(false);
+    expect(m.count).toBe(0);
+    expect(m.storm(ship, seeded(3), [])).toBe(true);
+    m.dispose();
+  });
+});

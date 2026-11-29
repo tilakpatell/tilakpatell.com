@@ -7,13 +7,16 @@
 //
 // stormPlan(lane, rand, n) → [{ at, vel, size }] is pure (tested): where
 // each rock starts and how it goes.
-// createMeteors(parent, { small, tier }) → { storm(ship, rand) → boolean,
+// createMeteors(parent, { small, tier }) → { storm(ship, rand, solids) → boolean,
 //   update(dt, ship) → events, hit(from, to) → { at, size } | null, targets,
 //   count, clear(), dispose() }
 // Events: { type: 'meteor', damage }. Points are in `parent`'s space.
+// `solids` are what its lane keeps clear of: the map's, unless it's handed
+// the frame's (a generated planet or station among them).
 
 import * as THREE from 'three';
 import { meteorLane } from './lanes';
+import { SOLIDS } from './ship';
 import { rock } from './belt';
 import { rockHook } from '../../lib/three/rock';
 
@@ -96,8 +99,8 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
 
   return {
     // a stream across the ship's path, if there's room for one
-    storm(ship, rand = Math.random) {
-      const lane = meteorLane(ship, rand);
+    storm(ship, rand = Math.random, solids = SOLIDS) {
+      const lane = meteorLane(ship, rand, solids);
       if (!lane) return false;
       for (const r of stormPlan(lane, rand, MAX)) {
         if (live.length >= MAX) break;

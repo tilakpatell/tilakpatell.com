@@ -6,15 +6,17 @@
 // neighbours. The scene plays each blast (and takes what reaches the ship
 // off its shields).
 //
-// createMines(parent, { small, tier }) → { lay(ship, rand) → boolean,
+// createMines(parent, { small, tier }) → { lay(ship, rand, solids) → boolean,
 //   update(dt, ship) → events, hit(from, to) → { at, size } | null, targets,
 //   count, clear(), dispose() }
 // Events: { type: 'mine', at, size, damage } (damage: what reached the ship).
-// Points are in `parent`'s space.
+// Points are in `parent`'s space. `solids` are what the field keeps clear
+// of: the map's, unless it's handed the frame's (a generated planet among them).
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MINE, chainFrom, layMines, mineBlast, mineHit, minefieldLane } from './minefield';
+import { SOLIDS } from './ship';
 
 const LIFE = 75; // seconds a field stays, unless you're long past it
 const GONE = 260; // or once you're this far from it
@@ -126,10 +128,10 @@ export function createMines(parent, { small = false } = {}) {
 
   return {
     // a field across the ship's way ahead, if there's room for one
-    lay(ship, rand = Math.random) {
-      const lane = minefieldLane(ship, rand);
+    lay(ship, rand = Math.random, solids = SOLIDS) {
+      const lane = minefieldLane(ship, rand, solids);
       if (!lane) return false;
-      return place(layMines({ lane, seed: Math.floor(rand() * 1e9) }), rand);
+      return place(layMines({ lane, seed: Math.floor(rand() * 1e9), solids }), rand);
     },
 
     update(dt, ship) {

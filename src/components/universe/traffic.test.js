@@ -12,7 +12,7 @@ const { createTraffic } = await import('./traffic');
 const { SIDES } = await import('./sides');
 const { PLACES } = await import('./deep');
 const { SOLIDS } = await import('./ship');
-const { dockable } = await import('./lanes');
+const { PORT_NEAR, dockable } = await import('./lanes');
 
 // a seeded random, in place of Math.random
 const seeded = (seed = 7) => () => {
@@ -343,6 +343,89 @@ describe('a convoy', () => {
       const sides = g.offsets.filter((o, i) => kinds[i] === 'xwing').map((o) => Math.sign(o[0]));
       for (let i = 1; i < sides.length; i++) expect(sides[i]).not.toBe(sides[i - 1]);
     }
+  });
+});
+
+// A convoy out in the generated universe: between two of a system's ports
+// (events/life.js's), on a lane between them (lanes.js's portLane), from the
+// point of it nearest you; 50,000 over home, where nothing of the map's is.
+describe('a convoy between ports', () => {
+  const at = [0, 50000, 0];
+  const ship = { x: at[0], y: at[1], z: at[2], heading: 0, speed: 0 };
+  const a = { id: 'a', at: [at[0] - 600, at[1], at[2] - 150], reach: 40 };
+  const b = { id: 'b', at: [at[0] + 600, at[1], at[2] - 150], reach: 40 };
+  const len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  const MAX = 18; // (traffic.js's groups at once, not on a phone)
+
+  it('flies a column on a lane between two of them, from where you see it to beside the other', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      random.mockImplementation(seeded(seed));
+      const { traffic } = setup();
+      expect(traffic.convoyAt()).toBeNull();
+      expect(traffic.convoy(ship, SIDES.starwars, { ports: [a, b], solids: [] })).toBe(true);
+      const [g] = traffic.groups;
+      expect(g.event).toBe('convoy');
+      expect(g.offsets.length).toBeGreaterThanOrEqual(6); // (the column, its escort with it)
+      const start = traffic.convoyAt();
+      let first = null;
+      const near = { a: Infinity, b: Infinity };
+      for (let t = 0; t < 2000; t += 1) {
+        traffic.update(1, t, null);
+        const lead = traffic.groups.find((x) => x.id === g.id)?.lead;
+        if (!lead) break;
+        first ??= lead;
+        near.a = Math.min(near.a, len(lead, a.at));
+        near.b = Math.min(near.b, len(lead, b.at));
+      }
+      expect(len(start, at), `seed ${seed}`).toBeLessThan(PORT_NEAR[1] + 100);
+      expect(len(first, start), `seed ${seed}`).toBeLessThan(5);
+      expect(Math.min(near.a, near.b), `seed ${seed}`).toBeLessThan(a.reach + 25);
+      expect(traffic.convoyAt()).toBeNull();
+    }
+  });
+
+  it('always has room, past the everyday cap', () => {
+    const { traffic } = setup();
+    for (let i = 0; i < MAX; i++) expect(traffic.convoy(ship, SIDES.starwars, { solids: [] })).toBe(true);
+    expect(traffic.groups).toHaveLength(MAX);
+    expect(traffic.convoy(ship, SIDES.starwars, { ports: [a, b], solids: [] })).toBe(true);
+    expect(traffic.groups).toHaveLength(MAX + 1);
+  });
+
+  it('with fewer than two ports, flies as it does with none', () => {
+    const run = (o) => {
+      random.mockImplementation(seeded(5));
+      const { traffic } = setup();
+      expect(o ? traffic.convoy(ship, SIDES.starwars, o) : traffic.convoy(ship, SIDES.starwars)).toBe(true);
+      random.mockImplementation(seeded(9));
+      traffic.update(DT, 0, ship);
+      return traffic.groups;
+    };
+    expect(run({ ports: [a], solids: SOLIDS })).toEqual(run(null));
+  });
+
+  it('keeps clear of the solids it is given, and gives up only with no room anywhere', () => {
+    // (a small planet just ahead and to the right: a column past you on that side would go through it)
+    const planet = { id: 'p', at: [at[0] + 10, at[1], at[2] - 5], r: 6 };
+    const nearest = (solids, seed) => {
+      random.mockImplementation(seeded(seed));
+      const { traffic } = setup();
+      expect(traffic.convoy(ship, SIDES.starwars, { solids })).toBe(true);
+      const [g] = traffic.groups;
+      let d = Infinity;
+      for (let t = 0; t < 200; t += 0.5) {
+        traffic.update(0.5, t, null);
+        const lead = traffic.groups.find((x) => x.id === g.id)?.lead;
+        if (!lead) break;
+        d = Math.min(d, len(lead, planet.at));
+      }
+      return d;
+    };
+    const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+    expect(seeds.some((seed) => nearest([], seed) < planet.r)).toBe(true); // (it is in the way)
+    for (const seed of seeds) expect(nearest([planet], seed), `seed ${seed}`).toBeGreaterThan(planet.r);
+    // (inside one, with no room anywhere: nothing)
+    expect(setup().traffic.convoy(ship, SIDES.starwars, { solids: [{ id: 'q', at, r: 5000 }] })).toBe(false);
   });
 });
 

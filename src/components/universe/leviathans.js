@@ -13,13 +13,14 @@
 // Nothing hurts them: a bolt into one is a hit the scene can mention
 // (`hit`), and that's all. One pass at a time (`busy`).
 //
-// createLeviathans(parent, { small }) → { pass(ship, who, rand) → 'purrgil' | 'cromulon' | 'bear' | null,
+// createLeviathans(parent, { small }) → { pass(ship, who, rand, solids) → 'purrgil' | 'cromulon' | 'bear' | null,
 //   update(dt, t, camera) → busy, hit(from, to) → boolean, busy, dispose() }
-// Everything is in `parent`'s space (the map's).
+// Everything is in `parent`'s space (the map's). A pod's or the bear's lane
+// keeps clear of `solids`: the map's, unless it's handed the frame's.
 
 import * as THREE from 'three';
 import { bezier, convoyLane, flybyLane, laneLength, laneNear, tangent } from './lanes';
-import { forward } from './ship';
+import { SOLIDS, forward } from './ship';
 
 const POD_MAX = 5;
 const PURRGIL_SPEED = 2.2; // map units a second
@@ -188,11 +189,11 @@ export function createLeviathans(parent, { small = false } = {}) {
     // something passes: the side's leviathan (sides.js: the pod, the head
     // or the bear); null while one's already going, or when there's no
     // room for its lane
-    pass(ship, who, rand = Math.random) {
+    pass(ship, who, rand = Math.random, solids = SOLIDS) {
       if (pod.on || cromulon.on || bear.on) return null;
       const kind = who?.leviathan ?? null;
       if (kind === 'bear') {
-        const pts = convoyLane(ship, rand) ?? laneNear(ship, rand) ?? flybyLane(ship, rand, { cross: true });
+        const pts = convoyLane(ship, rand, solids) ?? laneNear(ship, rand, solids) ?? flybyLane(ship, rand, { cross: true }, solids);
         if (!pts) return null;
         bear.pts = pts;
         bear.len = laneLength(pts);
@@ -207,7 +208,7 @@ export function createLeviathans(parent, { small = false } = {}) {
       if (kind === 'purrgil') {
         // past you at a convoy's distance; beside a big planet, where that
         // lane would cut through it, across the space ahead instead
-        const pts = convoyLane(ship, rand) ?? laneNear(ship, rand) ?? flybyLane(ship, rand, { cross: true });
+        const pts = convoyLane(ship, rand, solids) ?? laneNear(ship, rand, solids) ?? flybyLane(ship, rand, { cross: true }, solids);
         if (!pts) return null;
         pod.pts = pts;
         pod.len = laneLength(pts);

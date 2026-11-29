@@ -6,7 +6,7 @@
 // ship comes in, and that the ship climbs 50,000 straight up and is never
 // turned back.
 //
-//   node scripts/universe-endless-check.mjs [--quality mid|low] [--url http://127.0.0.1:5173] [--only a,b]
+//   node scripts/universe-endless-check.mjs [--quality mid|low] [--url http://127.0.0.1:5173] [--only a,b] [--events a,b] [--shots dir]
 //
 // Steps, each waited for on a condition, never a time: `start` (the default
 // start with a ship), `old-rim` (from inside where the rim was to past it, on
@@ -27,7 +27,12 @@
 // off: a plain card, never a wait for ever) and `terminal` (`fly E:9,0:0`,
 // its one sector made on the terminal's page, timed at 4× CPU throttling).
 // `dock` also waits for the hangar to open on its shipyard and stay shut
-// after Escape. `--only a,b`
+// after Escape. `events` (lane 4b's) forces each kind of event where a
+// check forces it (the scene's events.debug.spotFor: out in generated space
+// but for the Planet Remover, and the tidal pull with no black hole loaded),
+// till it's going, shoots it into `--shots` (lab/universe/endless-events) and
+// clears it; its kinds are `--events a,b` (`--only` splits on commas into
+// steps), else every kind the scene plays. `--only a,b`
 // runs `start` and then only the steps named. Each records the
 // pops (the far layer's: a disc from nothing to whole in a frame), the
 // Expanse's own time a frame, the draw calls and triangles, the places within
@@ -55,6 +60,8 @@ const arg = (name, fallback) => {
 };
 const QUALITY = arg('quality', 'mid');
 const ONLY = arg('only', null)?.split(',') ?? null;
+const KINDS_ASKED = arg('events', null)?.split(',').filter(Boolean) ?? null;
+const SHOTS = join(ROOT, arg('shots', 'lab/universe/endless-events'));
 const runs = (name) => !ONLY || ONLY.includes(name);
 const freePort = () =>
   new Promise((res) => {
@@ -392,6 +399,110 @@ const pickStep = async () => {
   await page.screenshot({ path: join(out, 'pick.jpg'), type: 'jpeg', quality: 80 });
   console.log(`pick      ${name} tagged, and a click flies there`);
 };
+// Every kind of event forced where a check forces it, one at a time: there
+// (lane 2's teleport, the sectors round it loaded, and out in generated space
+// its system built and lit), forced (the dev hook, for the spot's side), till
+// it's going (registered, or its own sign), shot, and cleared. A wait gives up
+// after 30 s of the scene's clock or 120 s of the wall's, whichever first.
+const eventsStep = async () => {
+  const kinds = KINDS_ASKED ?? (await page.evaluate(() => window.__universeDebug.events.kinds()));
+  mkdirSync(SHOTS, { recursive: true });
+  const clock = () => page.evaluate(() => window.__universeDebug.state.clock);
+  // (true once fn says so; false after 30 s of the scene's clock or 120 s of the wall's)
+  const capped = async (fn, arg) => {
+    const c0 = await clock();
+    const t0 = Date.now();
+    for (;;) {
+      if (await page.evaluate(fn, arg)) return true;
+      if ((await clock()) > c0 + 30 || Date.now() - t0 > 120000) return false;
+      await page.waitForTimeout(500);
+    }
+  };
+  // what says each is going: registered, or its own sign
+  const going = (kind) => {
+    const d = window.__universeDebug;
+    if (d.events.running().some((r) => r.kind === kind)) return true;
+    const sign = { rift: () => Boolean(d.pieces.riftAt), leviathan: () => d.leviathans.busy, meteors: () => d.meteors.count > 0, minefield: () => d.mines.count > 0, escort: () => Boolean(d.escort()), eclipse: () => Boolean(d.eclipse()) }[kind];
+    return Boolean(sign?.());
+  };
+  console.log(`events    ${kinds.length} kinds: ${kinds.join(', ')}`);
+  for (const kind of kinds) {
+    const spot = await page.evaluate((kind) => window.__universeDebug.events.spotFor(kind), kind);
+    if (!spot) {
+      fail(`events: ${kind}: no spot`);
+      continue;
+    }
+    const c0 = await clock();
+    await page.evaluate((p) => window.__universeDebug.teleport(p.x, p.y, p.z, p.heading, 0), spot);
+    // (its sectors round it, a frame on, and out there its system built and lighting it)
+    const there = await until(
+      ([p, c0]) => {
+        const d = window.__universeDebug;
+        if (d.expanse.loaded().length < 27 || d.state.clock <= c0) return false;
+        if (!p.out) return true;
+        const n = d.expanse.nearestSystem([p.x, p.y, p.z]);
+        return Boolean(n) && d.expanse.stars().some((s) => s.id === n.system.id) && d.events.zones().length > 0;
+      },
+      [spot, c0],
+      300000,
+    );
+    if (!there) {
+      fail(`events: ${kind}: never got there (${JSON.stringify(spot)})`);
+      continue;
+    }
+    // (a forced one registers as it's forced: most are going at once, read before a frame can end them)
+    const { started, registered } = await page.evaluate(([kind, side]) => {
+      const d = window.__universeDebug;
+      d.state.shield = 100;
+      const started = d.happen(kind, side ? { side } : undefined);
+      return { started, registered: d.events.running().some((r) => r.kind === kind) };
+    }, [kind, spot.side]);
+    const on = registered || (await capped(going, kind));
+    const here = await page.evaluate(() => {
+      const h = window.__universeDebug.events.here();
+      return { system: h.system?.id ?? null, holder: h.holder?.side ?? null, core: h.core };
+    });
+    const where = `out: ${spot.out}, side: ${spot.side ?? 'own'}, at ${[spot.x, spot.y, spot.z].map(Math.round)}, here ${JSON.stringify(here)}`;
+    if (!on) {
+      fail(`events: ${kind} never came (happen gave ${started}; ${where})`);
+      await page.evaluate(() => window.__universeDebug.events.clear());
+      continue;
+    }
+    const r = registered && (await page.evaluate((kind) => window.__universeDebug.events.running().find((x) => x.kind === kind) ?? null, kind));
+    await page.screenshot({ path: join(SHOTS, `events-${kind}.jpg`), type: 'jpeg', quality: 80 });
+    // (the sun the eclipse crosses)
+    const sun = kind === 'eclipse' ? await page.evaluate(() => window.__universeDebug.eclipse()?.star?.id ?? null) : null;
+    console.log(`event     ${kind.padEnd(10)} ok   ${where}${registered ? `, registered${r ? ` at ${r.at.map(Math.round)}` : ''}` : ', by its sign'}${sun ? `, across ${sun}` : ''}`);
+    if (kind === 'rift') {
+      // into it once it's open (the ship held at its mouth): out at a system round it, somewhere not yet been
+      const was = await page.evaluate(() => [...window.__universeDebug.state.saw]);
+      const thrown = await capped((was) => {
+        const d = window.__universeDebug;
+        if ([...d.state.saw].some((id) => !was.includes(id))) return true;
+        const at = d.pieces.riftAt;
+        if (at) d.teleport(at.x, at.y, at.z, d.state.ship.heading, 0);
+        return false;
+      }, was);
+      const to = await page.evaluate((was) => {
+        const d = window.__universeDebug;
+        const s = d.state.ship;
+        return { exit: [...d.state.saw].find((id) => !was.includes(id)) ?? null, at: [s.x, s.y, s.z].map(Math.round) };
+      }, was);
+      if (!thrown || !to.exit?.startsWith('E:')) fail(`events: the rift threw the ship to ${to.exit} (want a generated system)`);
+      else console.log(`event     rift       thrown to ${to.exit}, parked at ${to.at}`);
+    }
+    // (cleared, and what it brought gone with it: the next one starts clean)
+    await page.evaluate(() => {
+      const d = window.__universeDebug;
+      d.events.clear();
+      d.hunters?.clear();
+      d.meteors.clear();
+      d.mines.clear();
+      d.pieces.closeRift();
+    });
+    if (!(await capped(() => window.__universeDebug.events.running().length === 0, null))) fail(`events: ${kind} still registered after a clear`);
+  }
+};
 const travelStep = async () => {
   // (over the face into E:1,0 first, so its sector is loaded round the ship)
   await page.evaluate(() => window.__universeDebug.teleport(61000, 0, 0, -Math.PI / 2, 0));
@@ -574,6 +685,7 @@ try {
       if (!drained) fail('act: an ion storm never drained the shields');
     }
   }
+  if (runs('events')) await eventsStep();
   if (runs('travel')) await travelStep();
   if (runs('dock')) await dockStep();
   if (runs('pick')) await pickStep();
