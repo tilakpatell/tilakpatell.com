@@ -23,7 +23,8 @@
 // hole.
 //
 //   createGroundCore({ workers, sink, spec, tier, warn }) → { update(ship, { uploads }),
-//     heightUnder(x, z) → metres | NaN, origin(at), setTier(tier), stats() →
+//     heightUnder(x, z) → metres | NaN, depthUnder(x, z) → the finest leaf's depth | −1,
+//     origin(at), setTier(tier), stats() →
 //     { leaves, flying, pending, clutter, failed }, dispose() }
 //   wholeAnswer(answer, n) → whether a worker's answer can become a mesh
 //   sink: { add(leaf, answer) → mesh, show(mesh, on), remove(mesh),
@@ -166,6 +167,16 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', warn = (..
       for (const key of drop) free(key);
       for (const key of asks) ask(key);
       for (const [key, m] of meshes) show(m, stream.shows(key));
+    },
+
+    // how deep the finest leaf shown under (x, z) is, −1 where none is (the
+    // checks read it: a walk a long way off has the finest leaves under it)
+    depthUnder(x, z) {
+      for (let d = MAX_DEPTH; d >= 0; d--) {
+        const s = sizeAt(d);
+        if (meshes.get(keyOf(d, Math.floor(x / s), Math.floor(z / s)))?.shown) return d;
+      }
+      return -1;
     },
 
     // the finest leaf shown under (x, z): what the ship sees is what it

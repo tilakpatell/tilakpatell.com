@@ -2,10 +2,15 @@
 // colours, a sun and the sky's light, the ship as a code-built wedge, and the
 // chase camera behind it. Everything is drawn relative to the floating
 // origin (rt.origin): the module hands `place` the ship in world metres and
-// the origin's `at`, so nothing the renderer sees is ever far from 0.
+// the origin's `at`, so nothing the renderer sees is ever far from 0. On
+// foot, `look` hands it the walker's view instead (./walker.js's, already
+// less the origin): `place` still puts the ship, its sun and what goes on
+// round it where they are, and the camera where the walker's view is, with
+// the universe's lens on foot (FOOT_FOV); `look(null)` gives the chase back.
 //
 //   createFlightScene({ spec, palette }) → { scene, camera, sun, hemi, ship
-//     (the Object3D), sky (the dome), place(ship, at, dt), resize(w, h), dispose() }
+//     (the Object3D), sky (the dome), place(ship, at, dt), look(view | null),
+//     resize(w, h), dispose() }
 
 import * as THREE from 'three';
 import { forwardOf } from './flightRules';
@@ -13,8 +18,10 @@ import { createLandmarks } from './landmarkScene';
 import { withLife } from './lifeScene';
 import { withOccurrences } from './occurrenceScene';
 import { skyOf } from './weather';
+import { FOOT_FOV } from '../../universe/shared/foot';
 
 const SKY_R = 40000; // m: inside the camera's far plane, round the camera
+const FOV = 62; // the chase's lens
 export const FOG = { near: 1500, far: 21000 }; // m: the far ground melts into the sky before the last leaves end
 
 // the sky: the horizon colour below, a gradient to the zenith above
@@ -175,7 +182,7 @@ function shipModel(c) {
 export function createFlightScene({ spec, palette }) {
   const p = spec.palette;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(62, 1, 1, SKY_R * 1.2);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 1, SKY_R * 1.2);
   // (a generated planet's clouds, rings and moons too: ./weather.js)
   const sky = skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], skyOf(spec));
   scene.add(sky);
@@ -199,7 +206,13 @@ export function createFlightScene({ spec, palette }) {
   const look = new THREE.Vector3();
   let primed = false;
   let clock = 0; // s, the clouds' drift
+  let foot = null; // the walker's view, while on foot
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+  const lens = (fov) => {
+    if (camera.fov === fov) return;
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  };
 
   // (the planet's life rides on the view: lifeScene.js; what happens round it: occurrenceScene.js)
   return withOccurrences(spec, withLife(spec, {
@@ -217,22 +230,35 @@ export function createFlightScene({ spec, palette }) {
       ship.position.set(x, y, z);
       euler.set(s.pitch, s.yaw, -s.roll);
       ship.quaternion.setFromEuler(euler);
-      const [fx, fy, fz] = forwardOf(s);
-      const want = new THREE.Vector3(x - fx * 26, y - fy * 26 + 7, z - fz * 26);
-      // (the camera lags a little, so a turn is felt; snapped on the first frame and after a jump)
-      const k = primed && dt > 0 ? 1 - Math.exp(-dt * 6) : 1;
-      if (!primed || eye.distanceTo(want) > 400) eye.copy(want);
-      else eye.lerp(want, k);
-      primed = true;
-      camera.position.copy(eye);
-      look.set(x + fx * 40, y + fy * 40 + 2, z + fz * 40);
-      camera.lookAt(look);
+      if (foot) {
+        camera.position.fromArray(foot.pos);
+        camera.up.fromArray(foot.up);
+        camera.lookAt(look.fromArray(foot.look));
+        lens(FOOT_FOV);
+      } else {
+        const [fx, fy, fz] = forwardOf(s);
+        const want = new THREE.Vector3(x - fx * 26, y - fy * 26 + 7, z - fz * 26);
+        // (the camera lags a little, so a turn is felt; snapped on the first frame and after a jump)
+        const k = primed && dt > 0 ? 1 - Math.exp(-dt * 6) : 1;
+        if (!primed || eye.distanceTo(want) > 400) eye.copy(want);
+        else eye.lerp(want, k);
+        primed = true;
+        camera.position.copy(eye);
+        camera.up.set(0, 1, 0);
+        look.set(x + fx * 40, y + fy * 40 + 2, z + fz * 40);
+        camera.lookAt(look);
+        lens(FOV);
+      }
       sky.position.copy(camera.position);
       clock += dt;
       if (sky.material.uniforms.uTime) sky.material.uniforms.uTime.value = clock;
       sun.target.position.copy(ship.position);
       sun.position.copy(ship.position).addScaledVector(sunDir, 1000);
       landmarks.update(s, at, dt);
+    },
+    // on foot: the camera at the walker's view (less the origin) from the next place; null, the chase again
+    look(view) {
+      foot = view;
     },
     // the origin moved: what's kept between frames moves with it
     shift([dx, , dz]) {

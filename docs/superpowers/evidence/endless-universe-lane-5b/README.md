@@ -609,3 +609,57 @@ Where it differs from the plan:
 - The faces lend no `rotate` or `flat`: `footing.js` carries the flight’s facing onto the sphere with the chart (`toDir` a metre either side), reads it back with `toChart` (a metre ahead and behind), and keeps its facing on the ground with `person`.
 - `crewFigures.test.js` is new (`x.js` has `x.test.js`); the plan pinned the move only through `footScene.figures.test.js`, which passes unchanged.
 - Three tests more than the plan’s in `footing.test.js` (it stands where it’s put, facing the flight’s way; it walks out of the water; a camera frame), and one in `foot.test.js` (`chaseView` in metres).
+
+## Task 14: landing, walking and taking off in the flight
+
+On a generated planet with ground, the flight now sets the ship down, lets the visitor out to walk the ground with the universe’s walk, takes them back in, and lifts off, to fly on or to climb out to orbit of that same planet:
+- `expanse/flight/keys.js` (new, pure, importing nothing): `KEYS`, `AXES` and `inputOf` moved out of `module.js`, `SHARED_KEYS` out of `shared.js`; both hand them out as before (`keys.test.js` holds them to the same objects), so the landing’s rules read them without three.js, the durable world or a cycle.
+- `expanse/flight/landing.js` (new, pure): `createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave, climbOut, tell, who, now })` with its phases (`'fly'`, `'land'`, `'down'`, `'walk'`, `'lift'`, `'leave'`), `keys()` by phase (`flyKeys`, `DOWN_KEYS`, `WALK_KEYS`, `WALK_AXES`; on a named world exactly today’s), `step(ship, snap, dt, touch)`, the buttons `land()`, `out()`, `board()`, `takeoff()`, `teleport(x, z)` and `at()` for the checks, and `info()`, told as `'landing'`. Every key acts on its press (`pressed(snap, codes)`); the paths run on the wall clock; `'leave'` tells its toast and `'leave'` once. `LEAVE_FADE` 0.6 s, `BOARD` 14 m, `STEP_OUT` 9 m to the ship’s left and 2 m back.
+- `expanse/flight/walker.js` (new): `createWalker(root, { footing, load })`, a capsule 1.8 m tall at once, then the crew’s lead from the universe’s crew face, loaded lazily the first time anyone gets out (a walk of every flight file’s static imports finds no crew face, footScene, crewFigures or footFigures). The camera is the universe’s over the shoulder, eased, both it and its easing lifted to `GROUND_CLEAR` (0.35 m) over the ground under it.
+- `module.js`: the keys bound by phase, and again on every change (a button pressed between frames is bound at once); one `respawn`, the turret’s and the checks’, acting only in `'fly'`; the crash rule only in `'fly'`; `down` cleared on every phase change; the ground streamed round the walker on foot and the origin anchored on it; the shared world stepped every phase with nothing pressed off the ship (it reads B and X from the presses); `world.landing` for the HUD and the checks.
+- `groundCore.js`, `ground.js`: `depthUnder(x, z)`, the finest leaf’s depth under a point, −1 where none is.
+- the flight’s `scene.js`: `look(view)`, the camera at the walker’s view with the universe’s `FOOT_FOV` from the next `place`, the chase and its 62° again with `look(null)`.
+- `FlightHud.jsx`: one prompt by phase (L to land beside the shared world’s one action; G out with T beside it; G back in by the ship), the way back as the objective while walking, and the Menu’s Take off.
+- `pages/Fly.jsx`: the HUD told only when the landing’s info changes; on `'leave'` the cover comes up (the cloud’s colour, else the sky’s) and the page goes to `universePathFor(pathname)` 0.6 s on (at once with reduced motion), with `{ from: 'fly' }`.
+- `lib/view.js`: a marked import and two marked blocks send `/fly/e:…` back to `/universe/E:…` (a planet or a moon; a system, a thing or junk fall through to today’s `/universe/starwars`), and `view.test.js`’s cases are a marked block. Both files join `ISLAND.rows`.
+- `guide/pages.js`: L and T in the flying keys, the `Landed` and `On foot` groups, and the touch rows, in the flight’s marked block.
+
+### The crash rule, on real ground
+
+The module test’s pool now answers its leaves in process, as the terrain worker makes them (`makeLeaf` with one field a planet), so the ground comes in and the crash rule has ground to read. `'puts a ship under the clearance back up, once the ground is in'` was written first and passed on the unchanged `module.js`, on Hoth: the rig fires the rule. With everything wired but the guard, `'never sends a landed ship back up'` failed as the ship set down: 200 m between the ship and the ground drawn, the crash rule’s jump. With the guard it passes, through both ways to a respawn (the turret’s, read through a mock that wraps the real `createSharedWorld`, and the checks’), walking and parked, and on a lift-off into flight and a take-off, no step moving the ship more than 50 m.
+
+### In the browser, `--quality mid`
+
+`node scripts/universe-endless-check.mjs --quality mid --url http://127.0.0.1:5192 --only system,dive,ground,back`, against a dev server on 5192 with the linked `node_modules` allowed (a config outside the tree, as Tasks 5 and 11):
+
+```
+dive      E:0,0:19:1:1: #/fly/e:0,0:19:1:1?at=48.7014,0.0000,0.0000; handed off by 2.61 s in, the route by 3.66 s in; the flight up, its ground under the ship
+ground    set down 0 m from where L was pressed, 2.50 m over the ground; walked 2 m and 300 m off (depth 6), the feet on the ground; back in
+back      #/universe/E:0,0:19:1:1: parked in E:0,0:19:1:1's orbit, facing it
+ok
+```
+
+The dive went into the moon Telseserae II, as Task 11’s did. L, pressed as soon as the ground was in, found flat ground where the ship was (its own spot: a dune field), and the ship set down 2.50 m over the ground drawn there (`down.jpg`). Out, W walked the walker 2 m, its feet on the ground drawn to the centimetre (`walk.jpg`; and at 390 × 844, its prompt in the frame, `walk-phone.jpg`). Put 300 m on along its way, the finest leaves (depth 6) came in under it, its feet still on them. Back by the ship, G took it in; T lifted the ship off and, once out of reach of the keys, the page went back to `#/universe/E:0,0:19:1:1`, the ship parked in that moon’s orbit, facing it (`orbit.jpg`). No page or console error. A first run passed the same way with the walker a capsule throughout: the Falcon’s Chewie isn’t in this checkout, which is how the walker came to stand in the universe’s built figure (below). The figure on show is that built one; the crew face was made toon-free after this run (below), and a probe of the same landing with that face had the built figure in 18 s for the Falcon and Walt in his own model in 15 s for the RV, with no error. Nothing here ran on a real GPU or with reduced motion. (The run shoots `arrive.jpg` again too; Task 11’s is kept.)
+
+![set down](down.jpg) ![walking](walk.jpg)
+
+![on a phone](walk-phone.jpg) ![back in orbit](orbit.jpg)
+
+`autopilot-check --only smoke --skip lint,test,build --quality mid --routes /fly/hoth,/fly/e:0%2C0:19:1:1`, on a build of this task (`/dev/shm`, removed after), and the same with `--phone`: both flight routes and the nine flat pages ok, with no page or console error, both times. Hoth flies with exactly its keys, and draws nothing it didn’t: the walker is a hidden group until someone gets out, which a named world never does (`module.test.js` presses L, G and T there and finds it hidden), so its calls and triangles are as they were by construction; they weren’t measured again in the browser.
+
+### The rest
+
+The island after: `ok   196 files on the island, 49 marked rows, 85 references` (from 188, 43 and 64: eight more files, `keys.js`, `landing.js`, `walker.js` and their tests, `scene.test.js` and `FlightHud.test.jsx`; six more marked rows, `view.js`’s import and two blocks, `view.test.js`’s block and the endless check’s two lines that run `ground` and `back`). Health as at the task’s start: `glsl-sites` 610, `boundary-breaks` 474, `cycles` 5, `loops` 55, `big-files` 22, `hud-kit` 0, `art-mix` 7. `module.js` is 332 lines before and 402 after; `footFigures.js` 757 and 765; the universe’s `scene.js` (6,505) and `footScene.js` (3,517) are untouched.
+
+`boundary-breaks` read 474 at this task’s start, where Task 13’s note says 473: Task 13’s `crewFigures.test.js` imports the Rick and Morty cast (`crewFigures.test.js → rickmorty/portal/meshyCast.js`), one break more than its note counts, inside the budget of 475. None of this task’s files is among the 474.
+
+Where it differs from the plan:
+- **No `park`.** `look(view)` takes the walker’s view, already less the origin, and `place` goes on putting the parked ship, its sun, the landmarks, the planet’s life and its events round it in every phase, so the planet doesn’t freeze while you walk; the camera alone is the walker’s.
+- **The landing tells the ship’s name itself** (`who`), so the name that comes in as the crew face loads is told at once, not with the next change of distance.
+- **The crew face lends each figure in its own model, and none the Meshy cast makes**, so the flight keeps to one art. Task 13’s face lent `crewFigures.js`’s `loadParty` and `crewCast`, which reach the cast and the classic wardrobe’s gear, both drawn in a toon ramp (`meshyCast.js`, `toonCore.js`): loaded lazily by the walker, they put the flight, a scanned world, in `art-mix`, 8 against its budget of 7. Raising the budget isn’t this task’s to do. So `footFigures.js` gains `loadPlainFigure(spec)` (its `loadModel` on a wardrobe that dresses nothing; null for a figure the cast makes), the face lends it as `loadPartyFigure` with `footFigures.js`’s `built` as `builtFigure`, and `crewCast` goes; `shared.test.js` pins the face’s new names and that it reaches no toon ramp (it fails with `crewCast` put back). The walker stands a figure built in code wherever the crew’s own can’t be had, as the universe’s landing does (`footScene.js`’s `?? built(…)`): the cruiser’s Rick, whom only the cast makes, and here the Falcon’s Chewie and the X-wing’s Luke, whose 2017 models aren’t in this checkout (they are on the bucket). The RV’s Walt walks in his own model (`lab/`, probed: he came in 15 s after getting out), though not in a look saved in the Hangar, which the wardrobe would put on him. `art-mix` is 7, as before.
+- **The camera test’s step behind is 3 m, not 2 m:** the chase camera stands about 2.95 m over the walker’s feet, so a 2 m step never reached it; at 3 m the test failed without the clamp (0.40 m under) and passes with it.
+- **The guide’s touch rows have one Stick row** (“Fly: …; on foot, walk”) and + says it lifts off once landed: `pages.test.js` refuses one key twice in a group.
+- `'landing'` is told at once on a phase change and otherwise at most four times a second, the way back’s distance compared to a decimetre; `rough` is the last L’s nowhere-flat until the ship has flown 25 m on, and the HUD leaves it to the toast.
+- The module’s real-ground tests carry a 30 s timeout and hand a leaf made once to the tests after (a copy): alone they take 0.4 to 1.5 s, and in the full run of the touched folders on the shared machine three timed out at 5 s.
+- `keys.test.js`, `scene.test.js` and `FlightHud.test.jsx` are new (`x.js` has `x.test.js`; the HUD’s test reads its elements without a DOM and presses their `onClick`), and `module.test.js` also pins that a named world and a gas giant’s deck don’t land.
+- `walker.begin()` takes no walker: it shows the figure, and `update` places it.

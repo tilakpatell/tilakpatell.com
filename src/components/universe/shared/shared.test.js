@@ -37,7 +37,7 @@ describe('universe/shared', () => {
 // (SHIP_KEY), so they're held here rather than by FACE's types
 const LANDING = [
   [foot, ['CAM', 'FOOT', 'FOOT_FOV', 'FOOT_WORDS', 'LAND_WORDS', 'METRE', 'SHIP_NAMES', 'chaseView', 'createJump', 'easeView', 'motionOf', 'person', 'walk']],
-  [crew, ['PARTY', 'SHIP_KEY', 'crewCast', 'loadPartyFigure', 'parseShip']],
+  [crew, ['PARTY', 'SHIP_KEY', 'builtFigure', 'loadPartyFigure', 'parseShip']],
 ];
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -64,6 +64,17 @@ describe('universe/shared, for a landing', () => {
     // (it reaches the figures, so the check means something)
     expect(files).toContain('src/components/universe/footFigures.js');
     expect(files.filter((f) => f.endsWith('universe/footScene.js'))).toEqual([]);
+  });
+
+  // (one art: the Meshy cast and the classic wardrobe's gear draw in a toon ramp, as
+  // scripts/health/art-mix.mjs reads one, and stay footScene's)
+  it('the crew face reaches no toon ramp', async () => {
+    const files = await reach('src/components/universe/shared/crew.js');
+    const ramp = /\bMeshToonMaterial\b|\bgradientMap\b/;
+    expect(files.filter((f) => ramp.test(uncomment(readFileSync(ROOT + f, 'utf8'))))).toEqual([]);
+    // (the looks' data it reads, but not the cast, nor the gear that dresses a figure)
+    expect(files).toContain('src/components/rickmorty/wardrobe/looks.js');
+    expect(files.filter((f) => /rickmorty\/(portal\/(meshyCast|toonCore)|wardrobe\/(wear|wearCore|gear))\.js$/.test(f))).toEqual([]);
   });
 
   it('the walk’s face stays light', async () => {

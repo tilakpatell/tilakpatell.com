@@ -11,7 +11,7 @@
 // hides.
 //
 //   createGround(scene, { rt, spec, tier, palette, warn }) → { update(ship),
-//     heightUnder(x, z), stats() (groundCore's, and `geometries`: made and
+//     heightUnder(x, z), depthUnder(x, z), stats() (groundCore's, and `geometries`: made and
 //     not yet disposed), setTier(tier), materials, dispose() }
 
 import * as THREE from 'three';
@@ -414,6 +414,7 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, warn, kit
       sink.tick(ship);
     },
     heightUnder: (x, z) => core.heightUnder(x, z),
+    depthUnder: (x, z) => core.depthUnder(x, z),
     origin: (at) => core.origin(at),
     setTier: (t) => core.setTier(t),
     heroTower: (made) => sink.heroTower(made),

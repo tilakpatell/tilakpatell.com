@@ -85,6 +85,9 @@ export const ISLAND = {
     'src/components/worlds/looks.js',
     'src/components/worlds/packs.js',
     'src/components/worlds/worlds.js',
+    // the way back from a generated planet's flight to its orbit, and its cases
+    'src/lib/view.js',
+    'src/lib/view.test.js',
     'docs/stack/supabase.md',
   ],
   // what the remover leaves for a hand: prose that names the flight

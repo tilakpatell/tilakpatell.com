@@ -8,6 +8,11 @@ import { flightRoute, planetSpecOf } from './planets';
 import { netKeyOf } from './flightProtocol';
 import { ARRIVE } from '../../../lib/land/flight/arrival';
 import { planetField } from '../../../lib/land/flight/field';
+import { makeLeaf } from '../../../lib/land/flight/leafMesh';
+import { MAX_DEPTH, leavesFor, sizeAt } from '../../../lib/land/flight/quadtree';
+import { LAND } from '../../../lib/land/flight/touchdown';
+import { SHIP } from './flightRules';
+import { DOWN_KEYS, WALK_AXES, WALK_KEYS, flyKeys } from './landing';
 
 // the room, as online.js's link answers, with what it was asked to join kept
 const joined = vi.hoisted(() => []);
@@ -19,15 +24,43 @@ vi.mock('./online', async (importOriginal) => ({
     return { status: 'off', update: noop, peers: () => [], shot: noop, built: noop, gone: noop, event: noop, cell: () => null, selfId: () => null, on: () => noop, stats: () => ({}), leave: noop };
   },
 }));
+// the shared world as it is, its options kept: the respawn it was handed is the turret's way to one
+const sharedOpts = vi.hoisted(() => []);
+vi.mock('./shared', async (importOriginal) => {
+  const real = await importOriginal();
+  return {
+    ...real,
+    createSharedWorld: (opts) => {
+      sharedOpts.push(opts);
+      return real.createSharedWorld(opts);
+    },
+  };
+});
 import { createOrigin } from '../../../runtime/origin';
 import { createEvents } from '../../../runtime/runtime';
 
-function fakeRt() {
+// `answer`: the pool answers a leaf in process, as the terrain worker makes it
+// (lib/land/flight/leafMesh.js's, one field a planet), so the ground comes in
+// and the crash rule has ground to read; a raster stays asked. Without it,
+// nothing is ever answered and no leaf is ever shown. (A leaf made once is
+// handed out again, a copy, to the tests after: the same planet's same leaf.)
+const made = new Map();
+const fields = new Map();
+function fakeRt({ answer = false } = {}) {
   const renderer = { toneMapping: 0, toneMappingExposure: 1, shadowMap: { enabled: true }, drawn: 0, render() {
     this.drawn++;
   } };
   const bound = { keys: null };
   const asked = [];
+  const reply = (msg) => {
+    if (!answer || msg.type === 'raster') return new Promise(() => {});
+    const id = `${msg.spec.id}|${msg.key}|${msg.n}|${msg.tier}`;
+    if (!made.has(id)) {
+      if (!fields.has(msg.spec.id)) fields.set(msg.spec.id, planetField(msg.spec));
+      made.set(id, makeLeaf(msg.spec, msg.leaf, { n: msg.n, field: fields.get(msg.spec.id), tier: msg.tier }));
+    }
+    return Promise.resolve({ ...structuredClone(made.get(id)), key: msg.key });
+  };
   return {
     renderer,
     bound,
@@ -35,7 +68,7 @@ function fakeRt() {
     gfx: { renderer },
     quality: { tier: 'mid' },
     input: { bind: (k, o) => Object.assign(bound, { keys: k, axes: o.axes }), unbind: () => (bound.keys = null), setStick() {} },
-    workers: { define() {}, request: (name, msg) => (asked.push(msg), new Promise(() => {})), cancel() {}, close() {} },
+    workers: { define() {}, request: (name, msg) => (asked.push(msg), reply(msg)), cancel() {}, close() {} },
     origin: createOrigin(),
     events: createEvents(),
   };
@@ -186,5 +219,219 @@ describe('a flight sent to a spot', () => {
     hoth.shared.join('Alpha');
     expect(joined.map((o) => o.planetId)).toEqual(['hoth']);
     hoth.dispose();
+  });
+});
+
+// ── Landing, walking and taking off, on real ground ──
+// (each makes the ground's leaves in process, a second or two alone, longer on a busy machine)
+
+const flush = () => new Promise((r) => setTimeout(r, 0));
+const SEARCH = '?at=12,-40,90';
+const press = (...codes) => ({ axis: () => 0, action: () => false, stick: { x: 0, y: 0 }, keys: new Set(codes), pressed: new Set(codes) });
+// one frame: the landing's clock (performance, faked) moved by the frame's time, the answers let in
+async function frame(world, dt = 1 / 10, s = snap()) {
+  vi.advanceTimersByTime(dt * 1000);
+  world.step(dt, s);
+  await flush();
+}
+// the ground under the ship in and settled, the ship held still over it
+async function settled(world, frames = 400) {
+  const still = { ...world.ship, pitch: 0, roll: 0 };
+  for (let i = 0; i < frames; i++) {
+    world.ship = still;
+    await frame(world, 1 / 30);
+    const s = world.stats();
+    if (Number.isFinite(world.groundUnder()) && !s.flying && !s.pending && i > 2) return true;
+  }
+  return false;
+}
+async function untilPhase(world, phase, frames = 200, s = snap()) {
+  for (let i = 0; i < frames && world.landing.phase !== phase; i++) await frame(world, 1 / 10, s);
+  return world.landing.phase;
+}
+// a generated round planet, sent to a spot with flat ground in reach (asserted), parked there
+async function parkedWorld({ from = 'universe' } = {}) {
+  const rt = fakeRt({ answer: true });
+  const toasts = [];
+  rt.events.on('toast', (e) => toasts.push(e.text));
+  const { spec, landing } = flightRoute('e:9,4:120:0', { search: SEARCH });
+  sharedOpts.length = 0;
+  const world = await flight.create(rt, { spec, landing, from });
+  expect(await settled(world)).toBe(true);
+  expect(world.landing.land()).not.toBeNull();
+  expect(await untilPhase(world, 'down')).toBe('down');
+  return { rt, world, toasts, spec };
+}
+
+describe('the flight’s crash rule, with the ground in', () => {
+  it('puts a ship under the clearance back up, once the ground is in', { timeout: 30_000 }, async () => {
+    const rt = fakeRt({ answer: true });
+    const toasts = [];
+    rt.events.on('toast', (e) => toasts.push(e.text));
+    const world = await flight.create(rt, { spec: planetSpecOf('hoth') });
+    let i = 0;
+    for (; i < 200 && !Number.isFinite(world.groundUnder()); i++) {
+      world.step(1 / 30, snap());
+      await flush();
+    }
+    expect(Number.isFinite(world.groundUnder())).toBe(true);
+    const g = world.groundUnder();
+    world.ship = { y: g + 2.5, pitch: 0, speed: SHIP.speedMin };
+    world.step(1 / 30, snap());
+    expect(toasts).toContain('Too low: back up you go.');
+    expect(world.ship.y - (g + 2.5)).toBeGreaterThan(150);
+    world.dispose();
+  });
+});
+
+describe('landing, walking and taking off', () => {
+  it('lands only where it may: a generated planet with ground', async () => {
+    const hoth = await flight.create(fakeRt(), { spec: planetSpecOf('hoth') });
+    expect(hoth.landing.land()).toBeNull();
+    expect(hoth.landing.takeoff()).toBe(false);
+    expect(hoth.landing.phase).toBe('fly');
+    // (and draws nothing it didn't: the walker is there, hidden, until someone gets out)
+    for (let i = 0; i < 5; i++) hoth.step(1 / 30, press('KeyL', 'KeyG', 'KeyT'));
+    expect(hoth.landing.phase).toBe('fly');
+    expect(hoth.scene.getObjectByName('flight-walker').visible).toBe(false);
+    hoth.dispose();
+    // (Bespin's deck is cloud: nothing to set down on, nor any orbit to go back to)
+    const bespin = await flight.create(fakeRt(), { spec: planetSpecOf('bespin') });
+    expect(bespin.landing.land()).toBeNull();
+    bespin.dispose();
+  });
+
+  it('rebinds the keys as the phases change, and unbinds on dispose', { timeout: 30_000 }, async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    try {
+      const rt = fakeRt({ answer: true });
+      const { spec, landing } = flightRoute('e:9,4:120:0', { search: SEARCH });
+      const world = await flight.create(rt, { spec, landing, from: 'universe' });
+      expect(rt.bound.keys).toEqual(flyKeys({ walkable: true, canLeave: true }));
+      expect(rt.bound.axes).toEqual(AXES);
+      expect(await settled(world)).toBe(true);
+      expect(world.landing.land()).not.toBeNull();
+      expect(rt.bound).toMatchObject({ keys: {}, axes: {} });
+      expect(await untilPhase(world, 'down')).toBe('down');
+      expect(rt.bound).toMatchObject({ keys: DOWN_KEYS, axes: {} });
+      expect(world.landing.out()).toBe(true);
+      expect(rt.bound).toMatchObject({ keys: WALK_KEYS, axes: WALK_AXES });
+      await frame(world);
+      expect(world.landing.board()).toBe(true);
+      expect(rt.bound).toMatchObject({ keys: DOWN_KEYS, axes: {} });
+      world.dispose();
+      expect(rt.bound.keys).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never sends a landed ship back up', { timeout: 30_000 }, async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    try {
+      const { world, toasts } = await parkedWorld();
+      // the premises: today's rule would fire here
+      expect(LAND.rest).toBeLessThan(SHIP.clearance);
+      expect(Number.isFinite(world.groundUnder())).toBe(true);
+      expect(world.ship.y - world.groundUnder()).toBeLessThan(SHIP.clearance);
+      const y = world.ship.y;
+      for (let i = 0; i < 60; i++) await frame(world);
+      expect(world.ship.y).toBe(y);
+      expect(world.landing.out()).toBe(true);
+      for (let i = 0; i < 60; i++) await frame(world);
+      expect(world.landing.phase).toBe('walk');
+      expect(world.ship.y).toBe(y);
+      expect(toasts).not.toContain('Too low: back up you go.');
+      // both ways to a respawn, walking and parked: the turret's (the shared world's) and the checks'
+      expect(sharedOpts).toHaveLength(1);
+      for (const ask of [() => sharedOpts[0].respawn(), () => world.respawn()]) {
+        ask();
+        for (let i = 0; i < 10; i++) await frame(world);
+        expect(world.ship.y).toBe(y);
+      }
+      world.landing.walker.teleport(world.ship.x + 6, world.ship.z);
+      expect(world.landing.board()).toBe(true);
+      for (const ask of [() => sharedOpts[0].respawn(), () => world.respawn()]) {
+        ask();
+        for (let i = 0; i < 10; i++) await frame(world);
+        expect(world.ship.y).toBe(y);
+      }
+      // then lifted off and flown on: no step jumps (a respawn kept from the ground would, by about 200 m)
+      let last = world.ship.y;
+      let worst = 0;
+      await frame(world, 1 / 10, press('ShiftLeft'));
+      expect(world.landing.phase).toBe('lift');
+      for (let i = 0; i < 160; i++) {
+        await frame(world);
+        worst = Math.max(worst, Math.abs(world.ship.y - last));
+        last = world.ship.y;
+      }
+      expect(world.landing.phase).toBe('fly');
+      expect(worst).toBeLessThan(50);
+      expect(toasts).not.toContain('Too low: back up you go.');
+      world.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never sends a ship taking off back up either', { timeout: 30_000 }, async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    try {
+      const { world } = await parkedWorld();
+      world.respawn();
+      expect(world.landing.takeoff()).toBe(true);
+      let last = world.ship.y;
+      let worst = 0;
+      for (let i = 0; i < 80 && world.landing.phase === 'lift'; i++) {
+        await frame(world);
+        worst = Math.max(worst, Math.abs(world.ship.y - last));
+        last = world.ship.y;
+      }
+      expect(world.landing.phase).toBe('leave');
+      expect(worst).toBeLessThan(50);
+      world.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('anchors the origin and streams the ground round the walker', { timeout: 30_000 }, async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    try {
+      const { rt, world } = await parkedWorld();
+      // (before it steps out, the checks read the ground under the parked ship)
+      expect(world.landing.walker.at()).toBeNull();
+      expect(world.landing.walker.under()).toBe(world.groundUnder());
+      expect(world.landing.walker.depth()).toBe(MAX_DEPTH);
+      world.landing.out();
+      await frame(world);
+      const here = world.landing.walker.at();
+      expect(world.anchor()).toEqual(here);
+      // 300 m off along its heading
+      const ship = world.ship;
+      const d = [here[0] - ship.x, here[2] - ship.z];
+      const k = 300 / Math.hypot(...d);
+      world.landing.walker.teleport(here[0] + d[0] * k, here[2] + d[1] * k);
+      const from = rt.asked.length;
+      await frame(world);
+      const there = world.landing.walker.at();
+      expect(Math.hypot(there[0] - here[0], there[2] - here[2])).toBeGreaterThan(290);
+      expect(world.anchor()).toEqual(there);
+      for (let i = 0; i < 10; i++) await frame(world);
+      const CELL = sizeAt(MAX_DEPTH);
+      const round = (x, z) => leavesFor((Math.floor(x / CELL) + 0.5) * CELL, (Math.floor(z / CELL) + 0.5) * CELL);
+      const byWalker = round(there[0], there[2]);
+      const byShip = round(ship.x, ship.z);
+      const asked = rt.asked.slice(from).map((m) => m.key);
+      expect(asked.length).toBeGreaterThan(0);
+      for (const key of asked) expect(byWalker.has(key), key).toBe(true);
+      expect(asked.some((key) => !byShip.has(key))).toBe(true);
+      // (and the feet on the ground drawn there)
+      expect(there[1]).toBeCloseTo(world.landing.walker.under(), 6);
+      world.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

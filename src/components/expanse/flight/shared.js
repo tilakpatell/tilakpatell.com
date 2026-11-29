@@ -46,7 +46,8 @@ import { createStructures } from './structures';
 import { createPeers } from './peers';
 import { createBolts } from './bolts';
 
-export const SHARED_KEYS = { build: ['KeyB'], unbuild: ['KeyX'], fire: ['Space'] };
+// (what it adds to the flight's keys: ./keys.js's, pure, handed out here as ever)
+export { SHARED_KEYS } from './keys';
 
 const FIRE_EVERY = 0.25; // s between your bolts
 const SHIELD = { full: 100, wait: 3, regen: 5 }; // regen a second, after `wait` s unhit

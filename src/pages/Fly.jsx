@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useDocumentTitle, useMediaQuery } from '../lib/hooks';
 import { PLANETS, flightRoute } from '../components/expanse/flight/planets';
+import { LEAVE_FADE } from '../components/expanse/flight/landing';
+import { universePathFor } from '../lib/view';
 import { WorldHost, useWorld } from '../runtime';
 import { useInWorld, useOnline } from '../components/universe/online/useOnline';
 import { isMate } from '../components/universe/online/mates';
@@ -24,6 +26,12 @@ const NEXT = NEXT_IDS.map((id) => PLANETS.find((p) => p.id === id));
 // one when you dive into a planet, with the planet's row and the colour of the
 // cloud you dove through in the history's state (never stored): the row so no
 // sector is made to find it, and the cloud so the page comes in under it.
+//
+// On a generated planet the ship lands, you get out and walk, and take off
+// again: the module tells the page what the HUD offers ('landing') and when
+// the ship has left the air ('leave'). Then the cover comes up, in the
+// cloud's colour or the sky's, and the page goes back to that planet's orbit
+// in the universe (lib/view.js's universePathFor).
 export default function Fly() {
   const { planet } = useParams();
   // (the router's location, never the window's: under the HashRouter the window's search is empty)
@@ -51,8 +59,11 @@ function Flight({ spec, landing, from, cover }) {
   const [toast, setToast] = useState(null);
   const numbers = useRef({});
   const [props] = useState(() => ({ spec, landing, from }));
-  // (the cover comes up as you leave: nothing here leaves yet)
-  const [leaving] = useState(false);
+  // (the cover comes up as you leave, then the page goes, LEAVE_FADE seconds on: at once with reduced motion)
+  const [leaving, setLeaving] = useState(false);
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
+  // what the landing offers the HUD (module.js's 'landing'), set only when it changes
+  const [offer, setOffer] = useState(null);
 
   const onEvent = useCallback((e) => {
     if (e.type === 'hud') {
@@ -62,6 +73,8 @@ function Flight({ spec, landing, from, cover }) {
     } else if (e.type === 'toast') setToast({ key: Date.now(), text: e.text, bad: true });
     // (the shared world's prompt: a render only when what it says changes)
     else if (e.type === 'shared') setShared((was) => (was && was.build === e.build && was.unbuild === e.unbuild && was.others === e.others && was.allies === e.allies ? was : e));
+    else if (e.type === 'landing') setOffer((was) => (was && JSON.stringify(was) === JSON.stringify(e) ? was : e));
+    else if (e.type === 'leave') setLeaving(true);
   }, []);
   const { host, status, rt } = useWorld(flightModule, { props, onEvent });
   const api = useCallback(() => (rt?.current?.module === flightModule ? rt.current.world : null), [rt]);
@@ -89,6 +102,11 @@ function Flight({ spec, landing, from, cover }) {
       );
   }, [status, callsign, api]);
   const mapProps = useMemo(() => ({ spec, source: api }), [spec, api]);
+  useEffect(() => {
+    if (!leaving) return undefined;
+    const go = setTimeout(() => navigate(universePathFor(pathname), { state: { from: 'fly' } }), reduced ? 0 : LEAVE_FADE * 1000);
+    return () => clearTimeout(go);
+  }, [leaving, reduced, navigate, pathname]);
 
   return (
     <div className="pt-[var(--nav-h)]">
@@ -113,6 +131,8 @@ function Flight({ spec, landing, from, cover }) {
           }}
           online={online ? { on: Boolean(callsign), onJoin: () => online.goOnline(online.suggest()) } : null}
           map={mapProps}
+          landing={offer}
+          onLanding={(what) => api()?.landing?.[what]?.()}
         />
       </WorldHost>
     </div>
