@@ -46,8 +46,11 @@
 // two, the new groups are the system's side's (the nearer one's), looked at
 // for up to 60 s of the clock. `fights` (lane 4b's: ./lib/endless-fights.mjs)
 // waits for a far fight out among a generated sector's systems, then for a
-// skirmish where the ship comes within 1,500 of it. `--only a,b`
-// runs `start` and then only the steps named. Each records the
+// skirmish where the ship comes within 1,500 of it. `arrival` (lane 4b's:
+// ./lib/endless-arrival.mjs), last, on a fresh page: the director's first
+// event of a visit comes inside the gentle minute, gentle and not big. On
+// `low` the events step fails if anything starts over a forced one while it
+// runs. `--only a,b` runs `start` and then only the steps named. Each records the
 // pops (the far layer's: a disc from nothing to whole in a frame), the
 // Expanse's own time a frame, the draw calls and triangles, the places within
 // 9,000 and the nearest (generated, and the site's own stations, worlds and
@@ -66,6 +69,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { findChromium } from './lib/chromium.mjs';
+import { arrivalStep } from './lib/endless-arrival.mjs';
 import { fightsStep } from './lib/endless-fights.mjs';
 import { flownLeg } from './lib/endless-flown.mjs';
 
@@ -469,11 +473,12 @@ const eventsStep = async () => {
       continue;
     }
     // (a forced one registers as it's forced: most are going at once, read before a frame can end them)
-    const { started, registered } = await page.evaluate(([kind, side]) => {
+    const { started, registered, ids } = await page.evaluate(([kind, side]) => {
       const d = window.__universeDebug;
       d.state.shield = 100;
       const started = d.happen(kind, side ? { side } : undefined);
-      return { started, registered: d.events.running().some((r) => r.kind === kind) };
+      const on = d.events.running();
+      return { started, registered: on.some((r) => r.kind === kind), ids: on.map((r) => r.id) };
     }, [kind, spot.side]);
     const on = registered || (await capped(going, kind));
     const here = await page.evaluate(() => {
@@ -492,6 +497,10 @@ const eventsStep = async () => {
     const sun = kind === 'eclipse' ? await page.evaluate(() => window.__universeDebug.eclipse()?.star?.id ?? null) : null;
     console.log(`event     ${kind.padEnd(10)} ok   ${where}${registered ? `, registered${r ? ` at ${r.at.map(Math.round)}` : ''}` : ', by its sign'}${sun ? `, across ${sun}` : ''}`);
     await flownLeg(kind, { page, fail, until, capped, shots: SHOTS }); // (into the rift or the wormhole, or to the trader's deal: lib/endless-flown.mjs)
+    // (on a phone's budget nothing starts over it while it runs: one the director started before the force may be there too)
+    const now = await page.evaluate(() => window.__universeDebug.events.running().map((r) => r.kind + '|' + r.id));
+    const over = now.filter((x) => !ids.includes(x.split('|')[1]));
+    if (QUALITY === 'low' && now.length > 1 && over.length) fail(`events: ${kind}: ${over.map((x) => x.split('|')[0])} started over it on low (${now.length} at once)`);
     // (cleared, and what it brought gone with it: the next one starts clean)
     await page.evaluate(() => {
       const d = window.__universeDebug;
@@ -767,6 +776,7 @@ try {
   if (runs('link')) await linkStep();
   if (runs('flat')) await flatStep();
   if (runs('terminal')) await terminalStep();
+  if (runs('arrival')) await arrivalStep({ freshPage, quiet, base, quality: QUALITY, fail, shots: SHOTS });
 } catch (e) {
   fail(String(e.message ?? e));
 } finally {
