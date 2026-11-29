@@ -52,7 +52,9 @@
 // Where you are matters too (zoneOf: a place or the void; each event says
 // where it can happen, its `zones`): at a place the hunts, the distress
 // calls, the escorts; in the void the sights, the bounty hunter and a
-// convoy going by; the capital ships either.
+// convoy going by; the capital ships either. Out in the generated universe a
+// system is a place as a region is (zoneOf's systemAt: events/zones.js's,
+// over what's round the ship).
 //
 // createDirector({ rand, events }) → { update(dt, { side, heat, busy, travelling, calm, wanted, hurt, zone }) → event id or null, soon(id),
 //   foretell(side) → { id, in } | null (what's next, and in how long: then that's what comes), intensity }
@@ -88,8 +90,10 @@ export const EVENTS = {
 // the galaxy's own, can happen anywhere; not told where you are, anything)
 const canBe = (e, zone) => !e.zones || !zone || e.zones.includes(zone);
 // where the ship is: in a region ('place': regions.js's regionAt, the home
-// system's among them), or out between them ('void')
-export const zoneOf = (s, { regionAt }) => (regionAt(s.x, s.y ?? 0, s.z) ? 'place' : 'void');
+// system's among them) or a generated system (systemAt(x, y, z), when the
+// caller has one: a system's reach and the link past it), or out between
+// them ('void')
+export const zoneOf = (s, { regionAt, systemAt = null }) => (regionAt(s.x, s.y ?? 0, s.z) || systemAt?.(s.x, s.y ?? 0, s.z) ? 'place' : 'void');
 // whether a side can have an event
 export const canHave = (side, e) => Boolean(side) && (e.needs === null || side.has(e.needs));
 // the side, and where you are: what an event needs of the place rather than

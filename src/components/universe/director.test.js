@@ -252,3 +252,37 @@ describe('where you are: a place, a lane or the void', () => {
     expect(REGIONS.length).toBeGreaterThan(1);
   });
 });
+
+describe('a place out there', () => {
+  // (today's points: the hand-made places, and three out between the regions)
+  const points = () => {
+    const got = PLACES.slice(0, 12).map((p) => ({ x: p.at[0], y: p.at[1], z: p.at[2] }));
+    for (let a = 0, found = 0; a < 64 && found < 3; a++) {
+      const r = 20000 + (a % 8) * 2500;
+      const x = Math.cos(a * 0.7) * r;
+      const z = Math.sin(a * 0.7) * r;
+      if (regionAt(x, 400, z)) continue;
+      got.push({ x, y: 400, z });
+      found += 1;
+    }
+    return got;
+  };
+
+  it('knows today’s places and void just as before when no system holds them', () => {
+    const pts = points();
+    expect(pts.length).toBe(15);
+    for (const s of pts) expect(zoneOf(s, { regionAt, systemAt: () => null }), `${s.x},${s.z}`).toBe(zoneOf(s, { regionAt }));
+  });
+
+  it('calls a point a generated system holds a place, though no region does', () => {
+    const s = { x: 120000, y: 3000, z: 40000 };
+    expect(regionAt(s.x, s.y, s.z)).toBeFalsy();
+    expect(zoneOf(s, { regionAt })).toBe('void');
+    const asked = [];
+    const systemAt = (x, y, z) => (asked.push([x, y, z]), { id: 'E:1,0:3' });
+    expect(zoneOf(s, { regionAt, systemAt })).toBe('place');
+    expect(asked).toEqual([[s.x, s.y, s.z]]);
+    // (a ship with no height is on the disc)
+    expect(zoneOf({ x: s.x, z: s.z }, { regionAt, systemAt: (x, y) => (y === 0 ? {} : null) })).toBe('place');
+  });
+});
