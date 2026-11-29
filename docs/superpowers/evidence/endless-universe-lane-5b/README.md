@@ -45,3 +45,14 @@ A 256 × 128 bake of a rocky round planet (`e:-39,-36:10:0`, radius 40,962 m, fr
 | without it (the file at `04b317d0a`), the same session | 708, 591, 538, 537, 746 | 591 |
 
 Under 1,000 ms, so not finding 5. The relief is a second pass of arithmetic over heights already sampled: the spread between runs is the machine’s, not the relief’s. Making the spec from the row, as the worker now does, is 3 to 7 ms.
+
+## Task 3: `buildBody` wears an orbit map
+
+`buildBody(look, { …, orbit: { map, glow } })` wears a baked orbit map through the painted skins’ chunk: `SKIN`, `SKIN_SEAS` and `SKIN_NORMAL` from the build, the map’s colour (sRGB) and relief (linear) as its own mipmapped `DataTexture`s once it lands, fading in over `ORBIT_SKIN.fade` (0.6 s) and never giving way with distance. With `glow`, the wet part glows 3.5 times its colour, so a bake’s lava (0.672 red) glows at 2.35, over the bloom’s 1.7. The look’s clouds and air are untouched, and no mesh is added. Without `orbit`, every look compiles what it did: `bodies.fixture.json` holds the defines, the fragment’s hash and the uniforms’ names for eight looks, written before the change.
+
+The island after: `ok   170 files on the island, 39 marked rows, 62 references` (as before). `glsl-sites` 610, `boundary-breaks` 473, `cycles` 5, `loops` 55: as before. `scene.js` is untouched (6,538 lines).
+
+Where it differs from the plan:
+- The node renderer’s twin, `galaxy/nodes/bodies.js` and `nodes/bodyShaders.js`, wears the map too: its test holds it to `bodies.js`’s keys, so `orbitIn` and the `orbit` path are ported line for line, the lava’s glow built into its colour node (checked by building the fragment program from the node graph in Node).
+- “No `DataTexture` is made” after `dispose()` is read from three’s texture count (a texture made after is one more than one made before), not a spy on the constructor: three’s module namespace can’t be spied on.
+- “1 after six” updates is 1 within 1e−6: six steps of 0.1 s in floating point sum to just under 0.6.

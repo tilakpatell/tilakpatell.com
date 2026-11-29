@@ -736,12 +736,13 @@ void main() {
 }`;
 
 // the surface shader for a family, its colour slots named (#define SAND uPal[0]…);
-// with `skin`, the game's planet skin spliced in (bodySkin.js): without one,
-// the same text it always was
-export function surfaceFrag(family, slots, { skin = false } = {}) {
+// with `skin`, the game's planet skin spliced in (bodySkin.js), its wet part
+// glowing `glow` times over when that's a number (an orbit map's lava):
+// without one, the same text it always was
+export function surfaceFrag(family, slots, { skin = false, glow = null } = {}) {
   const names = slots.map((n, i) => `#define ${n.toUpperCase()} uPal[${i}]`).join('\n');
   const frag = [NOISE, SURFACE_HEAD, CLOUDS, ATMO, names, FAMILIES[family], DETAIL, SURFACE_MAIN].join('\n');
-  return skin ? withSkin(frag) : frag;
+  return skin ? withSkin(frag, { glow }) : frag;
 }
 
 
