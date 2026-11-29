@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FROM, SIDE_EFFECT, resolve, uncomment } from '../../../../scripts/health/graph.mjs';
 import { fullSector } from '../gen/space.js';
 import { UNIVERSE } from '../gen/seed.js';
+import { thingRow } from '../gen/things.js';
+import { traitsOf } from '../gen/catalogue.js';
 import { expanseRow } from '../flight/planets';
+import { rogueRowOf } from '../flight/rows';
 import { ORBIT_WORKER } from '../../../lib/land/flight/orbitMaps';
 import { dirOfLatLon, frameAt } from '../../../lib/land/flight/sphere';
 import { planetLook, planetRowOf } from '../../../lib/space/planetLook';
@@ -38,6 +41,11 @@ const SECTOR = fullSector(UNIVERSE, 1, 0, 0);
 const PLANETS = SECTOR.systems.flatMap((s) => s.planets.map((p) => ({ id: p.id, row: p, system: s })));
 const MOONS = SECTOR.systems.flatMap((s) => s.planets.flatMap((p) => (p.moonList ?? []).map((m) => ({ id: m.id, row: m, system: s, planet: p }))));
 const ofType = (type, from = 0) => PLANETS.slice(from).find((o) => o.row.type === type);
+// a rogue world's context, as the scene's landing hands it: the lattice's row, its type its traits'
+const ROGUES = Array.from({ length: SECTOR.things.count }, (_, i) => thingRow(SECTOR, i))
+  .filter((r) => r.kind === 'rogue')
+  .map((row) => ({ id: row.id, row, rogue: true, type: traitsOf(row).type }));
+const rogueOf = (type) => ROGUES.find((o) => o.type === type);
 const SEEDED = 13; // (sector (1, 0)'s first thirteen planets are the roster's)
 
 describe('the flight’s face for the universe', () => {
@@ -83,6 +91,29 @@ describe('the flight’s face for the universe', () => {
     expect(new Set(first.map((o) => o.row.type))).toContain('gas');
     for (const o of first) expect(link.landable(o), o.id).toBe(!['gas', 'ringed'].includes(o.row.type));
     for (const m of MOONS.slice(0, 50)) expect(link.landable(m), m.id).toBe(true);
+  });
+
+  it('reads a rogue world: a rocky one lands, a gas one doesn’t, and neither wears a map', async () => {
+    const link = createFlightLink({ workers: pool, tier: 'mid' });
+    const rock = rogueOf('rock');
+    const gas = rogueOf('gas');
+    expect(link.rowFor(rock)).toEqual(rogueRowOf(rock.row, 'rock'));
+    expect(link.rowFor(rock)).toEqual(expanseRow(rock.id));
+    expect(link.rowFor(gas)).toEqual(expanseRow(gas.id));
+    expect(link.landable(rock)).toBe(true);
+    expect(link.landable(gas)).toBe(false);
+    for (const o of ROGUES) expect(link.landable(o), o.id).toBe(o.type !== 'gas');
+    // (no body to wear one: it's the lattice's ball)
+    expect(link.orbit(rock)).toBeNull();
+    await settle();
+    expect(pool.request).not.toHaveBeenCalled();
+    expect(link.cover(rock)).toBe(varietyOf(link.rowFor(rock)).sky.cloudColour);
+    expect(link.cover(rock)).toMatch(/^#[0-9a-f]{6}$/);
+    const r = link.route(rock, { dir: dirOfLatLon(-20, 135), track: frameAt(dirOfLatLon(-20, 135)).north });
+    expect(r.to).toBe(`/fly/${rock.id.toLowerCase()}?at=-20.0000,135.0000,0.0000`);
+    expect(r.state).toEqual({ from: 'universe', row: rogueRowOf(rock.row, 'rock'), cover: link.cover(rock) });
+    // (a rogue whose type isn't given, or isn't one, is no row)
+    for (const junk of [{ ...rock, type: undefined }, { ...rock, type: 'plasma' }, { ...rock, row: null }]) expect(link.rowFor({ ...junk, id: `${rock.id}x` })).toBeNull();
   });
 
   it('bakes a landable body’s map, and never a giant’s', async () => {

@@ -15,10 +15,13 @@
 // - a fandom planet's, exactly as the scene had it: flown into at a speed it
 //   can land at, into its world (flyInto); one the NX-5 removed, said so;
 //   too fast, said so, and on it goes to crash
-// - a generated body's (the registry's): too fast, said so, and on into its
-//   solid; a giant (gas, ringed, or what the link won't land) or anything in
-//   a pocket universe turns the ship back out with its line (entry.js's
-//   turnBack); a rocky planet or moon, the dive (with no link, nothing)
+// - a generated body's (the registry's), and a rogue world's (one of the near
+//   things the expanse lends, a ball of its size, its type its traits'): too
+//   fast, said so, and on into its solid; a giant (gas, ringed, a gas rogue, or
+//   what the link won't land) or anything in a pocket universe turns the ship
+//   back out with its line (entry.js's turnBack); a rocky planet, moon or rogue,
+//   the dive (with no link, nothing). A rogue wears no map: it's the lattice's
+//   ball, and its own frame is the map's
 // The dive (ride, each frame till it ends) runs on the wall clock, so the
 // hand-off comes DIVE.hand seconds in at any frame rate: the ship down
 // entry.js's divePath toward the spot ahead, the entry show (reentry.js)
@@ -29,7 +32,7 @@
 //
 // createSceneLanding({ map, workers, tier, small, reduced, ship, setShip, busy, dropAuto, invalidate, link,
 //     camera, emit, note, pocket, flyInto, open, placeName, roar, hush, prepare, model, begin, end,
-//     clock, makeShow }) → {
+//     clock, makeShow, things }) → {
 //   dress(look, opts, build) → build(look, opts), with opts.orbit the link's for opts.of (none
 //     for a giant, a body with no context or no link); a body with a context kept till it goes,
 //     and one that goes before its map comes lets the map go (link.release)
@@ -40,8 +43,9 @@
 //   air(ship) → true when the air took it (into a fandom world, or diving)
 //   ride(dt, t) → true while it dives; diving() → the body's id, or null
 //   cancel(): the dive given up, the ship back over the air; forget(): what it said, forgotten
-//   debug: { diveAt(id, speed, from), nearest('rock' | 'gas') → id | null, ball(id) → { id, at, r }
-//     | null (its air, as entry.js reads it), state() → { diving, id, tau, handed, turned, to },
+//   debug: { diveAt(id, speed, from), nearest('rock' | 'gas' | 'rogue') → id | null (a body that
+//     lands, a giant, a rogue that lands), ball(id) → { id, at, r } | null (a body's or a rogue's
+//     air, as entry.js reads it), state() → { diving, id, tau, handed, turned, to },
 //     pending, settled() → nothing baking, and every map that came in worn whole (orbitIn 1),
 //     so a measure shows the maps, not their fade }
 //     (scripts/entry-check.mjs, scripts/universe-check.mjs, scripts/universe-endless-check.mjs)
@@ -50,8 +54,9 @@
 // emit(e) is the scene's word to the page; note(text, seconds) its line on the HUD; open(id)
 // whether a fandom planet's landing is open; roar(k) and hush() the air roaring past; prepare(o)
 // readies a thing's shaders; model() is the ship's model; begin(id) and end() start and end the
-// scene's dive; clock() is the wall's seconds. link undefined is the flight's own; a test hands
-// a fake, or null for none. workers and tier are read on the flight's marked line alone, so
+// scene's dive; clock() is the wall's seconds; things() the expanse's near things, [{ id, kind,
+// at, size, row }] in the map's frame. link undefined is the flight's own; a test hands a fake,
+// or null for none. workers and tier are read on the flight's marked line alone, so
 // with it gone nothing is left unused.
 
 import * as THREE from 'three';
@@ -60,6 +65,7 @@ import { DIVE, ENTRY, LANDABLE, airTop, diveFx, divePath, diveSpot, entering, tu
 import { createReentry } from '../reentry';
 import { SHIP, headingTo } from '../ship';
 import { LAND_WORDS } from '../words';
+import { traitsOf } from '../../expanse/shared/gen';
 
 const GIANTS = new Set(['gas', 'ringed']);
 // what a body is, read without the flight: a rogue's type rides in its context (its row has
@@ -77,7 +83,7 @@ const SAY = { removed: 3, hot: 2.5, back: 4 }; // seconds each line is up
 export function createSceneLanding(deps = {}) {
   const { map = null, camera = null, small = false, reduced = false, pocket = false, ship, setShip, busy = () => false, dropAuto = () => {}, invalidate = () => {} } = deps;
   const { emit = () => {}, note = () => {}, flyInto = () => false, open = () => true, placeName = (id) => id, roar = () => {}, hush = () => {}, prepare = () => {}, model = () => null, begin = () => {}, end = () => {} } = deps;
-  const { clock = () => performance.now() / 1000, makeShow = createReentry } = deps;
+  const { clock = () => performance.now() / 1000, makeShow = createReentry, things = () => [] } = deps;
   let link = deps.link;
   if (link === undefined) link = createFlightLink({ workers: deps.workers ?? null, tier: deps.tier ?? 'mid' }); // planet flight
   link ??= null;
@@ -154,7 +160,20 @@ export function createSceneLanding(deps = {}) {
     map.worldToLocal(g.getWorldPosition(v));
     return [v.x, v.y, v.z];
   };
-  // the generated bodies as entry.js reads a planet: { id, at, r }, with their context
+  // A rogue world, as the expanse lends it: the lattice's row (a legacy wonder's has none), a
+  // ball of its size where it is; its context made once a row, its type its traits'
+  const rogues = new WeakMap(); // row → its context
+  const rogueOf = (t) => {
+    if (t?.kind !== 'rogue' || !t.row || !(t.size > 0)) return null;
+    let of = rogues.get(t.row);
+    if (!of) rogues.set(t.row, (of = { id: t.row.id, row: t.row, rogue: true, type: traitsOf(t.row).type ?? null }));
+    return of;
+  };
+  const lentRogue = (id) => {
+    for (const t of things()) if (t?.row?.id === id && rogueOf(t)) return t;
+    return null;
+  };
+  // the generated bodies and the rogues as entry.js reads a planet: { id, at, r }, with their context
   const balls = [];
   const gather = () => {
     balls.length = 0;
@@ -162,8 +181,14 @@ export function createSceneLanding(deps = {}) {
       const at = centreOf(k.body);
       if (at && k.body.radius > 0) balls.push({ id: k.id, at, r: k.body.radius, of: k.of, body: k.body });
     }
+    for (const t of things()) {
+      const of = rogueOf(t);
+      if (of) balls.push({ id: of.id, at: t.at, r: t.size, of, body: null });
+    }
     return balls;
   };
+  // where a dive's body is now: a body's middle as it goes round its star; a rogue's place
+  const whereIs = (d) => (d.body ? centreOf(d.body) : (lentRogue(d.id)?.at ?? null));
 
   // what's been said, once an entry: a fandom planet removed (removed) or flown into too fast
   // (hot); a generated one flown into too fast (fast), or turned back from (turned)
@@ -316,8 +341,9 @@ export function createSceneLanding(deps = {}) {
     d.handed = true;
     if (map) map.getWorldQuaternion(mapQ);
     else mapQ.identity();
-    d.body.group.getWorldQuaternion(bodyQ);
-    bodyQ.premultiply(mapQ.invert()).invert();
+    // (a rogue's own frame is the map's: it wears no map for a turn to move)
+    if (d.body) d.body.group.getWorldQuaternion(bodyQ).premultiply(mapQ.invert()).invert();
+    else bodyQ.identity();
     const dir = step.set(...d.spot.n).applyQuaternion(bodyQ).toArray();
     const track = step.set(...d.spot.f).applyQuaternion(bodyQ).toArray();
     const route = link?.route(d.of, { dir, track }) ?? null;
@@ -331,7 +357,7 @@ export function createSceneLanding(deps = {}) {
     if (!d) return false;
     const tau = Math.max(0, clock() - d.start);
     d.tau = tau;
-    d.at = centreOf(d.body) ?? d.at; // (the body goes on round its star; gone, where it last was)
+    d.at = whereIs(d) ?? d.at; // (the body goes on round its star; gone, where it last was)
     if (!reduced) glide(d, tau, dt, t);
     if (d.handed) d.after++;
     else if (tau >= DIVE.hand) hand(d);
@@ -358,26 +384,32 @@ export function createSceneLanding(deps = {}) {
 
   // ── For a script ──
 
-  // the registry's body as entry.js reads a planet, while it's drawn in the map
+  // the registry's body, or a rogue the expanse lends, as entry.js reads a planet, while it's
+  // drawn in the map
   const ballOf = (id) => {
     const k = kept.get(id);
     const at = k && centreOf(k.body);
-    return at ? { id, at, r: k.body.radius } : null;
+    if (at) return { id, at, r: k.body.radius };
+    const t = lentRogue(id);
+    return t ? { id, at: t.at, r: t.size } : null;
   };
-  // the nearest body that lands (rock), or the nearest giant (gas), drawn in the map
+  const lands = (of) => !giant(of) && !pocket && Boolean(link?.landable(of));
+  // the nearest body that lands (rock), the nearest giant (gas), or the nearest rogue that lands
+  // (rogue), drawn in the map
   const nearest = (kind) => {
     const s = ship();
     if (!s) return null;
+    // (each as { of, at }: a body kept, where it's drawn in the map, or a rogue lent, where it is)
+    const near = kind === 'rogue' ? things().map((t) => ({ of: rogueOf(t), at: t?.at })) : [...kept.values()].map((k) => ({ of: k.of, at: centreOf(k.body) }));
     let best = null;
     let far = Infinity;
-    for (const k of kept.values()) {
-      const fits = kind === 'gas' ? giant(k.of) : kind === 'rock' ? !giant(k.of) && !pocket && Boolean(link?.landable(k.of)) : false;
-      const at = fits && centreOf(k.body);
-      if (!at) continue;
+    for (const { of, at } of near) {
+      const fits = of && at && (kind === 'gas' ? giant(of) : kind === 'rock' || kind === 'rogue' ? lands(of) : false);
+      if (!fits) continue;
       const d = Math.hypot(at[0] - s.x, at[1] - s.y, at[2] - s.z);
       if (d < far) {
         far = d;
-        best = k.id;
+        best = of.id;
       }
     }
     return best;

@@ -33,10 +33,11 @@ function placeFor(pathname) {
 }
 
 // planet flight: begin
-// (a generated planet's flight goes back to that planet, in orbit)
+// (a generated planet's flight goes back to that planet, in orbit; a rogue world's, to it)
 const FLOWN = /^\/fly\/(e:[^/?#]+)/i;
 const flownBack = (pathname) => {
   const p = parseSpaceId(FLOWN.exec(pathname)?.[1] ?? '');
+  if (p?.wonder !== undefined) return `/universe/${spaceId([p.sx, p.sy, p.sz], { wonder: p.wonder })}`;
   return p && p.planet !== undefined ? `/universe/${spaceId([p.sx, p.sy, p.sz], p.system, p.planet, ...(p.moon !== undefined ? [p.moon] : []))}` : null;
 };
 // planet flight: end

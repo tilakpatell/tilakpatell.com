@@ -663,3 +663,49 @@ Where it differs from the plan:
 - The module’s real-ground tests carry a 30 s timeout and hand a leaf made once to the tests after (a copy): alone they take 0.4 to 1.5 s, and in the full run of the touched folders on the shared machine three timed out at 5 s.
 - `keys.test.js`, `scene.test.js` and `FlightHud.test.jsx` are new (`x.js` has `x.test.js`; the HUD’s test reads its elements without a DOM and presses their `onClick`), and `module.test.js` also pins that a named world and a gas giant’s deck don’t land.
 - `walker.begin()` takes no walker: it shows the figure, and `update` places it.
+
+## Task 15: rocky rogue planets land
+
+A rogue world is one of lane 2’s lattice things (`expanse/gen/things.js`, kind `'rogue'`), drawn near as a plain ball of its size by `nearThings.js`, its type lane 4a’s traits (`traitsOf(row).type`: rock, ice, desert or gas). It is no body, so nothing dresses it: it lands by the air rule over the things the expanse draws near, and from orbit it stays lane 2’s ball, wearing no map (finding 50).
+- `expanse/scene/expanse.js`: `things()` lends the rows `pickNear` handed the near things this frame, the same array, empty while hidden.
+- `universe/landing/sceneLanding.js`: its deps gain `things`. Each lent rogue with a row is a ball `{ id, at, r: size }` with its context `{ id, row, rogue: true, type }`, made once a row. A gas rogue is turned back by the giants’ rule with its line, with the flight there or gone; a rocky one is dived into as a rocky planet is. The ride reads the rogue’s place from `things()` each frame (where it last was, once it isn’t lent), and the hand-off’s spot is in the map’s frame, which is the rogue’s own (it wears no map to turn). `debug.nearest('rogue')` names the nearest rogue that lands; `ball` and `diveAt` take a rogue’s id. A legacy wonder’s rogue (no row) and the lattice’s other kinds are never taken for one.
+- `universe/scene.js`: the landing’s creation line gains `things: () => expanse.things(),` (6,505 lines before and after).
+- `expanse/flight/rows.js`: `rogueRowOf(row, type)` → `{ id (lower case), name, type, seed, radius (its size), moons 0, rings false, system { faction: null, traffic: 0, hazard: null }, rogue: true }`, or null for anything but a rogue of a type the tables read. `isRow` holds `rogue: true` to a wonder’s id, both ways.
+- `expanse/flight/planets.js`: `expanseRow` reads a lattice wonder of kind `'rogue'` through `placeOf`, its type its traits’. Any other wonder is null.
+- `lib/space/planetIds.js`: `canonicalId` reads `e:…:w<n>` too. `lib/land/flight/planetSpec.js` flies a wonder’s id only from a row with `rogue: true` (and a row with it only for a wonder’s id).
+- `lib/space/variety.js`: a rogue has no system and no siblings, so its own id seeds its slot’s shuffle and it takes the first slot (`w4655` read as an index was `NaN`, and `varietyOf` threw).
+- `expanse/shared/flight.js`: `rowFor` takes a rogue’s context, `landable` reads its family (a gas rogue’s is a giant’s), `orbit` is null for one.
+- `lib/view.js`: `/fly/e:…:w<n>` goes back to `/universe/E:…:w<n>`, inside its marked block.
+
+### In the browser, `--quality mid`
+
+A scratch run in the endless check’s way (`lab/5b-t15/probe-rogue.mjs`, not committed), against a dev server on 5192 with the linked `node_modules` allowed: the lattice’s rogues in the 27 sectors round home, nearest first; the ship put four sizes off the first, till the landing is lent it; `landing.debug.nearest('rogue')`, then `diveAt`, W held till the air takes the ship, and a wait for the hash.
+
+```
+ 127 up "E:0,0"
+ 131 tried E:0,0:w4655 size 178.9 lent true nearest rocky rogue E:0,0:w4655
+ 135 rogue E:0,0:w4655 size 178.9 14026 from home's middle ship 716 off it
+ 136 diveAt true
+ 143 taken true {"diving":true,"id":"E:0,0:w4655","tau":0.796,…}
+ 148 route true #/fly/e:0,0:w4655?at=12.6051,0.0000,0.0000 {"handed":2.90,"route":6.23}
+ 227 flight {"ground":124.19,"ship":{…,"y":310.38,"pitch":-0.16,"speed":110},"spot":[-1957.0,-1175.1],"phase":"fly"}
+ 229 errors []
+exit 0
+```
+
+The rogue was Aselovo (`E:0,0:w4655`), an ice rogue (its traits’), 178.9 in radius, 14,026 from home’s middle, the nearest rogue to home and one that lands. The ship was put 716 off its middle; its air took it, the hand-off came 2.90 s into the dive and the route 6.23 s in, and the flight came up over the spot at the arrival’s 110 m/s, 186 m over its ground, in a snowfall, with L to land (`rogue-arrive.jpg`). Before the dive, the rogue from 716 off, lane 2’s plain ball (`rogue-before.jpg`). No page or console error. A first run went the same way to the route, and then the dev server answered the flight’s page with a 504 (“Outdated Optimize Dep”): this lab config had made Vite optimise its dependencies afresh, and the flight’s were found only as the page asked for them. The run again, on the same server, is the one above.
+
+![a rogue world from 716 off](rogue-before.jpg) ![its flight](rogue-arrive.jpg)
+
+### The rest
+
+The island after: `ok   196 files on the island, 49 marked rows, 87 references` (the same files and marked rows; two more references, the rogue’s way back in `view.test.js`’s marked block). Health as at the task’s start: `glsl-sites` 610, `boundary-breaks` 474, `cycles` 5, `loops` 55. `npm test`: 1,998 files and 21,758 tests passed (8 skipped, as before); `npm run lint` clean; the build (into `/dev/shm`, removed after) passed.
+
+Where it differs from the plan:
+- **`rogueRowOf(row, type)` takes its type.** `rows.js` imports nothing (the face’s walk of its imports pins it), so its two callers hand it `traitsOf(row).type`: the flight’s `planets.js` from the catalogue, the face from the context the scene’s landing made.
+- **A gas rogue’s link flies its cloud deck**, as a gas giant’s does, rather than being a 404 (the plan’s Files say `expanseRow` takes a rogue “whose traits land”, its Review Focus “a rocky rogue”, and its own test asks for the gas one’s spec to be soft). A typed link to a giant has always flown; nothing in the universe dives into either.
+- **A row edited across is dropped.** `isRow` and `planetSpecOf` hold `rogue: true` to a wonder’s id both ways, so a planet’s row with it, or a rogue’s without, is never flown: the generator’s is.
+- **The landing’s rogue tests are their own file**, `sceneLanding.rogue.test.js`, beside `sceneLanding.test.js` (790 lines). They run with the flight’s own link and with none. Which the first expects is read from whether `sceneLanding.js` still makes the flight’s link, so with the flight removed they expect what the plan says (the rocky rogue’s air takes nothing) and still pass. They pin the scene’s wiring too.
+- **`view.test.js`’s `'/fly/e:1,0:w3'` case went to `/universe/starwars`**; a wonder’s flight now goes back to that wonder. Its place among the other flights’ ways out is taken by junk after the `w` (`'/fly/e:1,0:wx'`), and `'goes back to the rogue in orbit'` is new.
+- The pure tables’ tests read two rogue rows from the fixtures (`lib/land/flight/fixtures/generated.js`’s `ROGUES`, sector (1, 0)’s first rocky and first gas), which `rows.test.js` holds to what the lattice makes, so no test under `lib/land/flight/` imports a component.
+- `debug.ball(id)` takes a rogue’s id too, for a script to wait on.

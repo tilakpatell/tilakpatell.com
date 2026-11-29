@@ -4,9 +4,11 @@
 // the flight can be lifted out without the Expanse noticing.
 //
 //   EXPANSE → the thirteen Expanse rows the roster flies, in sector order
-//   expanseRow(id) → any Expanse planet's or moon's row, or null (a typed /fly/e:… URL
-//     reaches past the thirteen, as it always has; any layer of the space, through
-//     the generator's placeOf)
+//   expanseRow(id) → any Expanse planet's, moon's or rogue world's row, or null (a typed
+//     /fly/e:… URL reaches past the thirteen, as it always has; any layer of the space,
+//     through the generator's placeOf). A rogue is a lattice thing of kind 'rogue', its
+//     type its traits' (gen/catalogue.js): a rocky one lands, a gas one is its cloud deck,
+//     as a gas giant is. Any other wonder is null.
 //   moonRowOf(planet, systemRow, k) → the row of a planet's k-th moon (its moonList's), or null
 //     (./rows.js's, lent on)
 //   PLANETS → the fifty, { id, name, type, seed }
@@ -27,6 +29,7 @@
 import { makeSector } from '../gen/sector.js';
 import { placeOf } from '../gen/space.js';
 import { UNIVERSE } from '../gen/seed.js';
+import { traitsOf } from '../gen/catalogue.js';
 import { parseSpaceId, sameSpaceId } from '../../../lib/space/address.js';
 import { canonicalId } from '../../../lib/land/flight/expanse';
 import { planetSpecOf as specWith, planetsOf } from '../../../lib/land/flight/planetSpec';
@@ -35,7 +38,7 @@ import { occurrencesFor } from '../../../lib/land/flight/occurrences';
 import { eventsFor } from '../../../lib/land/flight/eventTables';
 import { landingOf, readSpot } from '../../../lib/land/flight/arrival';
 // (the rows are their own light file, which the universe reads through the flight's face)
-import { isRow, moonRowOf, rowOf, systemRowOf } from './rows';
+import { isRow, moonRowOf, rogueRowOf, rowOf, systemRowOf } from './rows';
 
 export { moonRowOf };
 
@@ -50,6 +53,10 @@ export function expanseRow(id) {
   if (!canon) return null;
   if (kept.has(canon)) return kept.get(canon);
   const a = parseSpaceId(canon);
+  if (a.wonder !== undefined) {
+    const thing = placeOf(UNIVERSE, canon);
+    return thing?.kind === 'thing' && thing.row.kind === 'rogue' ? rogueRowOf(thing.row, traitsOf(thing.row).type) : null;
+  }
   const place = placeOf(UNIVERSE, a.moon === undefined ? canon : canon.slice(0, canon.lastIndexOf(':')));
   if (place?.kind !== 'planet') return null;
   const s = place.sector.systems[a.system];

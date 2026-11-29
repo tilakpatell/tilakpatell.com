@@ -64,8 +64,13 @@ describe('switching to the universe from a planet flight', () => {
     expect(universePathFor('/fly/e:-13,-19:0:1')).toBe('/universe/E:-13,-19:0:1');
   });
 
+  it('goes back to the rogue in orbit', () => {
+    expect(universePathFor('/fly/e:1,0:w123')).toBe('/universe/E:1,0:w123');
+    expect(universePathFor('/fly/E:2,-3,1:W71')).toBe('/universe/E:2,-3,1:w71');
+  });
+
   it('keeps the other flights’ way out as it was', () => {
-    for (const p of ['/fly', '/fly/hoth', '/fly/e:junk', '/fly/e:1,0:0', '/fly/e:1,0:w3']) expect(universePathFor(p), p).toBe('/universe/starwars');
+    for (const p of ['/fly', '/fly/hoth', '/fly/e:junk', '/fly/e:1,0:0', '/fly/e:1,0:wx']) expect(universePathFor(p), p).toBe('/universe/starwars');
   });
 });
 // planet flight: end

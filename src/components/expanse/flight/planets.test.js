@@ -12,8 +12,11 @@ import { chartedAt } from '../../../lib/land/flight/generated';
 import { planetSpecOf as specWith } from '../../../lib/land/flight/planetSpec';
 import { chartCellOf, windowPoint } from '../../../lib/land/flight/arrival';
 import { dirOfLatLon } from '../../../lib/land/flight/sphere';
-import { placeOf } from '../gen/space.js';
+import { fullSector, placeOf } from '../gen/space.js';
+import { thingRow } from '../gen/things.js';
+import { traitsOf } from '../gen/catalogue.js';
 import { markersOf } from './mapRules';
+import { rogueRowOf } from './rows';
 import { EXPANSE, PLANETS, eventsOf, expanseRow, flightRoute, lifeOf, moonRowOf, occurrencesOf, planetSpecOf } from './planets';
 
 // (the generator's placeOf, counted: a row the universe sent makes no sector)
@@ -119,6 +122,57 @@ describe('the flight’s planets, composed', () => {
     // (Bespin's is clouds; Kamino's is the game's ocean, 296 m under the city
     // it walks, and the flight keeps its own sea at 0 under its own land, ground.flight)
     if (SITES[id].water && id !== 'bespin' && id !== 'kamino') expect(planetSpecOf(id).water).toEqual({ kind: SITES[id].water.kind, level: SITES[id].water.level });
+  });
+});
+
+// ── Rogue worlds: the lattice's, alone between the stars (lane 4a's traits) ──
+describe('a rogue world', () => {
+  const sector = fullSector(UNIVERSE, 1, 0, 0);
+  const things = Array.from({ length: sector.things.count }, (_, i) => thingRow(sector, i));
+  const rogue = (type) => things.find((r) => r.kind === 'rogue' && traitsOf(r).type === type);
+
+  it('reads a rocky rogue as a planet to fly over, and refuses a gas one', () => {
+    const rock = rogue('rock');
+    expect(rock).toBeTruthy();
+    const id = rock.id.toLowerCase();
+    expect(expanseRow(id)).toEqual(rogueRowOf(rock, 'rock'));
+    expect(expanseRow(rock.id)).toEqual(expanseRow(id));
+    const spec = planetSpecOf(id);
+    expect(spec).toMatchObject({ id, name: rock.name, type: 'rock', kind: 'planet', parent: null, buildable: false, soft: false });
+    expect(spec.round.radius).toBe(60000);
+    expect(lifeOf(spec)).toBeTruthy();
+    // (a gas rogue is its cloud deck, as a gas giant's link is: flown over, never landed on)
+    const gas = rogue('gas');
+    expect(gas).toBeTruthy();
+    expect(expanseRow(gas.id)).toEqual(rogueRowOf(gas, 'gas'));
+    expect(planetSpecOf(gas.id)).toMatchObject({ id: gas.id.toLowerCase(), soft: true, round: null });
+  });
+
+  it('still refuses a wonder id that isn’t a rogue', () => {
+    for (const kind of ['rock', 'derelict', 'ice', 'beacon']) {
+      const t = things.find((r) => r.kind === kind);
+      expect(t, kind).toBeTruthy();
+      expect(expanseRow(t.id), t.id).toBeNull();
+      expect(planetSpecOf(t.id), t.id).toBeNull();
+    }
+    // (an empty cell, a legacy wonder's number, past the lattice)
+    for (const id of ['e:1,0:w1', 'e:1,0:w63', 'e:1,0:w99999']) expect(planetSpecOf(id), id).toBeNull();
+  });
+
+  it('takes the rogue’s row the universe sent, and makes no sector', () => {
+    const rock = rogue('rock');
+    const row = rogueRowOf(rock, 'rock');
+    placeOf.mockClear();
+    const spec = planetSpecOf(row.id, { row });
+    expect(spec).toEqual(specWith(row.id, { expanse: [row] }));
+    lifeOf(spec);
+    occurrencesOf(spec);
+    eventsOf(spec);
+    expect(placeOf).not.toHaveBeenCalled();
+    // (a rogue's id with a row that says it isn't one: the generator's own, never that)
+    const other = rogue('ice');
+    const edited = { ...rogueRowOf(other, 'ice'), rogue: undefined };
+    expect(planetSpecOf(other.id, { row: edited })).toEqual(planetSpecOf(other.id));
   });
 });
 

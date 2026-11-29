@@ -13,10 +13,13 @@
 //
 //   createFlightLink({ workers, tier = 'mid', maps }) → link (no workers, no maps):
 //     rowFor(of) → the flight's row, or null. `of` is a build's context, the generator's own
-//       rows: { id, row, system } for a planet, and its `planet` too for a moon. The last 128 kept.
-//     landable(of) → a moon, or a planet whose family isn't a giant's (gas, ringed)
+//       rows: { id, row, system } for a planet, and its `planet` too for a moon; for a rogue
+//       world, the lattice's row with its traits' type, { id, row, rogue: true, type }. The
+//       last 128 kept.
+//     landable(of) → a moon, or a planet or rogue whose family isn't a giant's (gas, ringed)
 //     orbit(of) → { map: Promise<map | null>, glow } | null: the map baked from its ground, and
-//       whether what's wet glows (lava). None for a giant, with no maps, or once disposed.
+//       whether what's wet glows (lava). None for a giant, a rogue (the lattice's ball, no body
+//       to wear one), with no maps, or once disposed.
 //     release(of): one orbit(of)'s map no longer wanted (its body went before it came): once
 //       no ask waits on it, its bake is let go and its map settles null
 //     cover(of) → '#rrggbb': the colour of the clouds it wears from orbit, so the entry's cloud
@@ -27,7 +30,7 @@
 //       data, for the history's state, never stored.
 //     dispose() → its maps go, and their asks with them
 
-import { moonRowOf, rowOf, systemRowOf } from '../flight/rows.js';
+import { moonRowOf, rogueRowOf, rowOf, systemRowOf } from '../flight/rows.js';
 import { spotQuery } from '../../../lib/land/flight/spot.js';
 import { frameAt, latLonOfDir } from '../../../lib/land/flight/sphere.js';
 import { createOrbitMaps } from '../../../lib/land/flight/orbitMaps.js';
@@ -41,6 +44,7 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 // the row a build's context names, or null for anything else
 function rowOfContext(of) {
+  if (of?.rogue === true) return rogueRowOf(of.row, of.type);
   if (!of?.row || !of.system || typeof of.row.id !== 'string') return null;
   if (!of.planet) return rowOf(of.row, of.system);
   const k = parseSpaceId(of.id)?.moon ?? of.row.k;
@@ -95,7 +99,7 @@ export function createFlightLink({ workers = null, tier = 'mid', maps = workers 
     rowFor,
     landable,
     orbit(of) {
-      if (!open || !landable(of)) return null;
+      if (!open || of?.rogue || !landable(of)) return null;
       return { map: open.forRow(rowFor(of), tier), glow: varietyFor(of).water?.kind === 'lava' };
     },
     release(of) {
