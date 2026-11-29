@@ -427,3 +427,63 @@ On `9c0a77db9`, each finding checked first, its test seen failing for the reason
 `npx vitest run src/components/universe/`: 268 files, 2,976 passed, 1 skipped and 2 failed at a load of 12, both timing: `events/zones.test.js`’s sweep (2.5 ms against 2) and `landings/landings.test.js`’s every-thing build (5 s, a lane 5 file this round doesn’t touch); each passed alone. `npx eslint` on the changed files: clean. `node scripts/health.mjs --check --skip build`: within budget. `scene.js` is untouched: 6,304 lines before and after.
 
 Left: traffic, which the scene updates before the events, still reads the place before for the one frame of an arrival (one group spawned in it, now and then, of the wrong side, flying on where it was sent). Making it right moves traffic’s update after the events’ in the scene’s loop, which this round leaves alone.
+
+### PR 4b.2’s gate, run again
+
+Run at `f849b234d` (the second review’s commit) on 2026-11-29, beside lane 5b’s suite and checks (load average 2 to 17). Nothing was red for this lane, and no code changed: every rise at a pose was measured again and is what happened to be in frame, as it is on `main`.
+
+- **`node scripts/flight-island.mjs --check`:** ok, 169 files on the island, 39 marked rows, 62 references, in 3.9 s.
+- **`npm run lint`:** clean, exit 0, in 100 s.
+- **`npm test`:** 1,990 files (1,989 passed, 1 skipped), 21,710 tests: 21,702 passed and 8 skipped, none failed, in 613 s (load average 8 to 14).
+- **`npm run build -- --outDir /dev/shm/lane-4b-dist --emptyOutDir`:** built in 44.3 s (68 s with the prebuild), 1.6 GB; the folder deleted after, and `public/github.json` put back from git.
+- **`node scripts/health.mjs --check --skip build`:** within budget, exit 0, as Task 9 read them: `glsl-sites` 610 of 613, `big-files` 22 of 22 (`scene.js` 6,305 by its count), `boundary-breaks` 473 of 475, `cycles` 5 of 5, `loops` 55 of 58 (`lint-disables` 54, `renderers` 13, `art-mix` 7); the island ok, 169 files.
+- **`scene.js`:** 6,538 lines on `main`, 6,304 now (`wc -l`): −234 over the PR, untouched by both reviews.
+- **Sizes:** every new file under 800 lines: `events/playExisting.js` 402, `sceneEvents.js` 438, `playFar.js` 249, their tests 705, 771 and 324; `events/life.js` 90; `traffic.js` 703, `traffic.test.js` 768; `scripts/universe-endless-check.mjs` 787, `scripts/lib/endless-fights.mjs` 94.
+
+#### The poses, before and after
+
+`node scripts/universe-check.mjs --quality mid --frames 3 --out lab/universe/gate2-4b2/mid` (2,751 s at a load of 8 to 17; its first pose, `overview`, timed out at 300 s while the cold server was first loaded beside the suite, and was shot alone after, `--poses overview`, 179 s) and `--poses old-rim,above-core,expanse-system,expanse-station --out lab/universe/gate2-4b2/endless-mid` (458 s), beside Task 9’s before. No pose threw after that, none logged an error. Frame times compare only within a run.
+
+| pose | calls before | calls after | triangles before | triangles after | frame before (ms) | frame after (ms) | again |
+| --- | --: | --: | --: | --: | --: | --: | --- |
+| overview | 92 | 93 | 518,581 | 518,661 | 1,703 | 1,945 | 92 and 518,581, the before’s |
+| falcon-sun | 75 | 74 | 503,653 | 503,573 | 1,652 | 1,477 | |
+| middleearth-limb | 51 | 37 | 75,279 | 67,741 | 1,528 | 1,366 | |
+| rickmorty | 36 | 36 | 65,941 | 65,941 | 1,071 | 1,371 | |
+| gaming | 39 | 39 | 75,117 | 75,117 | 1,237 | 1,141 | |
+| caribbean | 35 | 35 | 56,811 | 56,811 | 1,086 | 1,004 | |
+| middleearth | 35 | 35 | 64,751 | 64,751 | 1,075 | 709 | |
+| breakingbad | 61 | 61 | 58,951 | 58,951 | 1,228 | 807 | |
+| office | 36 | 36 | 50,255 | 50,255 | 934 | 824 | |
+| belt | 42 | 42 | 450,949 | 450,949 | 1,491 | 1,595 | |
+| maw | 40 | 40 | 103,905 | 103,905 | 344 | 673 | |
+| landing-middleearth | 118 | 118 | 144,076 | 144,086 | 977 | 1,797 | 118 and 144,086 again: the engines’ trail |
+| station | 72 | 72 | 502,857 | 502,853 | 812 | 1,376 | |
+| far-rim | 37 | 37 | 70,265 | 70,237 | 379 | 548 | |
+| old-rim | 35 | 39 | 82,207 | 82,917 | 324 | 461 | 35 and 82,215, twice: the engines’ trail |
+| above-core | 30 | 33 | 42,905 | 47,386 | 504 | 378 | 30 and 42,905, then 38 and 48,737: traffic in frame, as on `main` |
+| expanse-system | 47 | 44 | 207,237 | 206,953 | 956 | 590 | |
+| expanse-station | 42 | 38 | 81,627 | 80,913 | 406 | 381 | |
+
+Each rise was measured again with every draw listed (`--draws`), on this code and on `main` (`0e6bad63d`, a scratch worktree under `/dev/shm`) the same hour:
+
+- **The engines’ trail.** `Scene / Group / engines` draws 8 to 22 triangles from run to run on either tree. `landing-middleearth` at 144,086 twice is that: beside `main`’s frame it is the same draw for draw but the trail (20 triangles against 16) and one part of the ship’s model (`nose / mesh_0`, 11,076) that `main`’s counted frame happened not to draw, which the before’s 118 calls did. `old-rim` again was 35 and 82,215 twice, 8 triangles over the before; beside `main`’s it is the same draw for draw but the trail (18 against 10), the ship (its model here, its stand-in there) and a traffic freighter in `main`’s frame (2 ships: 8 calls, 7,484 triangles).
+- **Traffic in frame at `above-core`.** Measured three times here: 33 and 47,386, then 30 and 42,905 (the before’s, to the triangle), then 38 and 48,737, the eight calls over a traffic transport pair (5,832 triangles) crossing the frame. On `main` the traffic comes by there too: a probe holding the pose (seven runs here, eight on `main`) found a group within 1,500 of the ship on every run of both trees by the scene’s clock’s 1.02 to 1.07 s, the core’s traffic on `main` and the system round it (`E:0,0:74`, the Star Wars side’s, a group every 4.4 to 10.5 s) here. Served as `universe-check` serves it, `main`’s worktree drew the ship’s stand-in at every count (four runs: 32 calls, 13,250 to 13,262 triangles, no traffic in frame); served with the linked `node_modules` allowed (`--url`), its model, and four runs gave 30 and 42,907, 30 and 42,933, 34 and 45,819 (a traffic transport in frame: 4 calls, 2,916 triangles) and 30 and 42,909. In Node, over the pose’s camera with `traffic.js`’s stand-in models and 400 starts a side, a ship of the core’s traffic was in view at 28 to 45 % of the counts from 2.5 to 4 s of the clock, and of the system’s (`trafficHere` over the ten sectors round the pose, a group every 1.7 to 5.2 s) at 23 to 32 %: this lane’s traffic is in frame no more often than `main`’s.
+- **`overview`’s** 93 and 518,661 came on the run after the timed-out one; again, 92 and 518,581.
+
+`middleearth-limb` draws less, as at the first gate: what’s in frame (the planet’s turn, the Ring and the traffic), not this lane. `expanse-system` and `expanse-station` draw fewer calls than the before on both runs, so Task 12’s port lanes hold nothing over the old count there.
+
+#### The events check
+
+`BASE=http://localhost:5191 QUALITY=mid node scripts/events-check.mjs rv`, with this lane’s dev server on 5191, warmed first by one load of the page (the first run’s `page.goto` gave up at 30 s on the cold server, at a load of 13):
+
+| run | load | rift | flare | meteor stream | a bolt pops a rock | one bounty hunter | leviathans | page errors | time |
+| --- | --: | --- | --- | --- | --- | --- | --- | --: | --: |
+| 2 | 12 to 17 | the clock still 0 | ok | ok, 16 rocks | ok | ok | ok | 0 | 315 s |
+| 3 | 2 to 5 | ok, 439 out (by home) | ok | ok, 16 rocks | ok | ok | ok | 0 | 129 s |
+
+Run 2’s rift is the wall’s, as both trees’ first runs at mid were at the first gate: no frame of the scene had run in its 90 s wait. Run 3, on a quieter machine, passed every check.
+
+#### The existing events, forced out in generated space
+
+`node scripts/universe-endless-check.mjs --quality mid --only events --events flare,meteors,leviathan,minefield,escort,eclipse,rift,convoy,bounty --shots lab/universe/gate2-4b2/events-out` (load average 14 to 17): exit 0 in 493 s, no console errors, all nine going on the frame they were forced through `__universeDebug.happen`, every spot `out: true`. The first seven in the system `E:0,0:19` (the Rick and Morty side’s), the eclipse across that generated sun; the rift threw the ship to `E:0,0:82` (the Star Wars side’s) and parked it there, where the convoy (its lead 86 off) and the bounty came.
