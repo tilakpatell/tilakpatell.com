@@ -23,7 +23,11 @@
 // on it before it became read-only is drawn and stands (HANDOFF-universe's
 // rule: nothing a visitor did is lost); the room is as it is everywhere.
 //
-// createSharedWorld({ parent, spec, palette, groundAt, tell, respawn, durable,
+// The room is the one `net` names (./flightProtocol.js's netKeyOf: the planet
+// and the chart it is flown through), and so are its built hints' tags; what
+// is built is kept under the planet's own id, so nothing stored moves.
+//
+// createSharedWorld({ parent, spec, net, palette, groundAt, tell, respawn, durable,
 //   makeLoader, makeOnline, makeStructures, makePeers, makeBolts, signIn })
 //   → { join(name | null, hidden, ally, quip), step(dt, ship, snap), draw(at), build(ship),
 //       unbuild(ship), prompt(ship), pilots(), built(), stats(), dispose() }
@@ -34,6 +38,7 @@ import { createEntityLoader } from '../../../lib/durable/entityLoader';
 import { cellOf } from '../../../lib/durable/entities';
 import { TERRAIN_VERSION } from '../../../lib/land/flight/planetSpec';
 import { forwardOf } from './flightRules';
+import { netKeyOf } from './flightProtocol';
 import { BUILD, canBuild, grounded, nearestOwn, placementFor } from './buildRules';
 import { BOLT, TURRET, aimTurret, boltHits, muzzleOf, newTurret, stepBolt } from './turretRules';
 import { createFlightOnline } from './online';
@@ -54,6 +59,7 @@ const devDurable = () => (import.meta.env?.DEV && typeof window !== 'undefined' 
 export function createSharedWorld({
   parent,
   spec,
+  net = netKeyOf(spec.id),
   palette,
   groundAt,
   tell = () => {},
@@ -162,7 +168,7 @@ export function createSharedWorld({
       const placed = await loader.place({ type: 'turret', ...at, hp: 100, terrainVersion: TERRAIN_VERSION, metadata: { pilot: name, by: online?.selfId() ?? null } });
       if (!placed || disposed) return;
       toast('Turret built.');
-      online?.built(placed.id, `${planetId}/${cellOf(placed.x, placed.z).join(',')}`);
+      online?.built(placed.id, `${net}/${cellOf(placed.x, placed.z).join(',')}`);
     } finally {
       busy = false;
     }
@@ -252,7 +258,7 @@ export function createSharedWorld({
       }
       name = next;
       if (online) return;
-      online = makeOnline({ planetId, name, hidden });
+      online = makeOnline({ planetId: net, name, hidden });
       offOnline = online.on(onRoom);
     },
     step(dt, ship, snap) {

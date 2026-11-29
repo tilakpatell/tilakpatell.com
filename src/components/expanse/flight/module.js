@@ -4,7 +4,10 @@
 // (./ground.js: leaves made in a worker through rt.workers), all drawn
 // relative to the floating origin (rt.origin, moved after anchor() before
 // each step). The planet comes in as props.spec
-// (lib/land/flight/planetSpec.js's). It starts at lib/device's tier (the
+// (lib/land/flight/planetSpec.js's), and where to start as props.landing
+// (lib/land/flight/arrival.js's landingOf: low over a spot, on its chart, in
+// that chart's room; none starts where every flight to that planet starts,
+// spawnOf, in the planet's own room). It starts at lib/device's tier (the
 // runtime's quality) and sheds uploads and clutter a tier at a time when
 // the pace says the frames run late (lowerQuality).
 //
@@ -18,6 +21,7 @@
 import * as THREE from 'three';
 import { houseOn } from '../../../lib/three/house';
 import { planetField } from '../../../lib/land/flight/field';
+import { arrivalShip } from '../../../lib/land/flight/arrival';
 import { seeded } from '../../../lib/seeded';
 import { LEVELS } from '../../../lib/device';
 import { SHIP, crashed, stepShip } from './flightRules';
@@ -29,6 +33,7 @@ import { createPlanetWeather } from './weather';
 import { STRIP } from './look';
 import { SHARED_KEYS, createSharedWorld } from './shared';
 import { createFlightOnline } from './online';
+import { netKeyOf } from './flightProtocol';
 
 export const KEYS = {
   noseDown: ['KeyW', 'ArrowUp'],
@@ -205,7 +210,7 @@ export default {
     house.sky({ low: new THREE.Color(spec.palette.skyLow ?? spec.palette.low), high: new THREE.Color(spec.palette.skyHigh ?? STRIP[3]), sunDir: view.sunDir });
 
     rt.input.bind({ ...KEYS, ...SHARED_KEYS }, { axes: AXES });
-    let ship = spawnOf(spec, groundAt);
+    let ship = props.landing ? arrivalShip(props.landing, groundAt) : spawnOf(spec, groundAt);
     let hudIn = 0;
     let down = false; // crashed: put back up once the ground under it is in
     let touchThrottle = 0; // the touch buttons' (FlightHud), −1, 0 or 1
@@ -217,7 +222,7 @@ export default {
     const tell = (type, data) => rt.events?.emit(type, data);
     // the other pilots and what's built (./shared.js): joined by the page (world.shared.join)
     // (its room heard by the planet's occurrences too: ./occurrenceScene.js, so pilots together see one event)
-    const shared = createSharedWorld({ parent: view.scene, spec, palette: STRIP, groundAt, tell, respawn: () => (down = true), makeOnline: (o) => view.occurrences.link(createFlightOnline(o)) });
+    const shared = createSharedWorld({ parent: view.scene, spec, net: netKeyOf(spec.id, props.landing?.chart ?? null), palette: STRIP, groundAt, tell, respawn: () => (down = true), makeOnline: (o) => view.occurrences.link(createFlightOnline(o)) });
     const unOrigin =
       rt.origin?.on?.((shift) => {
         view.shift(shift);

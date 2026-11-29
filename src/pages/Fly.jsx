@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useDocumentTitle, useMediaQuery } from '../lib/hooks';
-import { PLANETS, planetSpecOf } from '../components/expanse/flight/planets';
+import { PLANETS, flightRoute } from '../components/expanse/flight/planets';
 import { WorldHost, useWorld } from '../runtime';
 import { useInWorld, useOnline } from '../components/universe/online/useOnline';
 import { isMate } from '../components/universe/online/mates';
@@ -18,23 +18,41 @@ const NEXT = NEXT_IDS.map((id) => PLANETS.find((p) => p.id === id));
 // A planet from low over its ground (/fly/hoth): the ship over an endless,
 // streamed land, Echo Base flat among Hoth's ridges; /fly alone is Hoth.
 // An unknown planet is the site's 404.
+//
+// A link may name a spot (?at=<lat>,<lon>,<bearing>): the flight starts low
+// over it, on the chart of its cell, in that chart's room. The universe sends
+// one when you dive into a planet, with the planet's row and the colour of the
+// cloud you dove through in the history's state (never stored): the row so no
+// sector is made to find it, and the cloud so the page comes in under it.
 export default function Fly() {
   const { planet } = useParams();
+  // (the router's location, never the window's: under the HashRouter the window's search is empty)
+  const { search, state } = useLocation();
+  const row = state?.row ?? null;
   // (/fly alone is Hoth: where the tours and the map send you)
-  const spec = useMemo(() => planetSpecOf(planet ?? 'hoth'), [planet]);
-  if (!spec) return <NotFound />;
-  // (a new planet is a new world: the key builds it again)
-  return <Flight key={spec.id} spec={spec} />;
+  const route = useMemo(() => flightRoute(planet, { search, state: { row } }), [planet, search, row]);
+  if (!route) return <NotFound />;
+  // (a colour, or none: a state edited by hand is no style)
+  const cover = typeof state?.cover === 'string' && COLOUR.test(state.cover) ? state.cover : null;
+  // (a new planet, or a new spot on one, is a new world: the key builds it again)
+  return <Flight key={`${route.spec.id}${search}`} spec={route.spec} landing={route.landing} from={state?.from === 'universe' ? 'universe' : null} cover={cover} />;
 }
 
-function Flight({ spec }) {
+const COLOUR = /^#[0-9a-f]{6}$/i;
+
+// `spec` is the one the page flies and shows (charted where it lands: the
+// map's places are where the ground's are), `landing` where it starts, `from`
+// where it was entered from and `cover` the colour it comes in under
+function Flight({ spec, landing, from, cover }) {
   useDocumentTitle(`${spec.name} · Planet flight`);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const [toast, setToast] = useState(null);
   const numbers = useRef({});
-  const [props] = useState(() => ({ spec }));
+  const [props] = useState(() => ({ spec, landing, from }));
+  // (the cover comes up as you leave: nothing here leaves yet)
+  const [leaving] = useState(false);
 
   const onEvent = useCallback((e) => {
     if (e.type === 'hud') {
@@ -75,6 +93,8 @@ function Flight({ spec }) {
   return (
     <div className="pt-[var(--nav-h)]">
       <WorldHost world={{ host }} className="fly-stage">
+        {/* (in from the universe, the cloud you dove through until the world is on; up again as you leave) */}
+        <div className="fly-cover" aria-hidden="true" style={{ background: cover ?? spec.palette.skyHigh ?? spec.palette.high }} data-on={(from === 'universe' && status !== 'on') || leaving ? '' : undefined} />
         {status !== 'on' && <p className="fly-loading">Coming down over {spec.name}…</p>}
         <FlightHud
           name={spec.name}

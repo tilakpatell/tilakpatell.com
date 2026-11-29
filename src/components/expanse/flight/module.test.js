@@ -1,10 +1,24 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import flight, { AXES, KEYS, inputOf, modelSources, placeLandmark, settle, spawnOf, tierAt, tinted } from './module';
 import { SHARED_KEYS } from './shared';
 import { seeded } from '../../../lib/seeded';
 import { WORLD_MB } from '../../worlds/worlds';
-import { planetSpecOf } from './planets';
+import { flightRoute, planetSpecOf } from './planets';
+import { netKeyOf } from './flightProtocol';
+import { ARRIVE } from '../../../lib/land/flight/arrival';
+import { planetField } from '../../../lib/land/flight/field';
+
+// the room, as online.js's link answers, with what it was asked to join kept
+const joined = vi.hoisted(() => []);
+vi.mock('./online', async (importOriginal) => ({
+  ...(await importOriginal()),
+  createFlightOnline: (opts) => {
+    joined.push(opts);
+    const noop = () => {};
+    return { status: 'off', update: noop, peers: () => [], shot: noop, built: noop, gone: noop, event: noop, cell: () => null, selfId: () => null, on: () => noop, stats: () => ({}), leave: noop };
+  },
+}));
 import { createOrigin } from '../../../runtime/origin';
 import { createEvents } from '../../../runtime/runtime';
 
@@ -135,5 +149,42 @@ describe('the flight module', () => {
     expect(mats[0]).not.toBe(m);
     expect(mats[0].color.getHexString()).toBe('ff0000');
     expect(m.color.getHexString()).toBe('ffffff');
+  });
+});
+
+describe('a flight sent to a spot', () => {
+  const ID = 'e:9,4:120:0';
+
+  it('starts over the spot it lands at', async () => {
+    const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90' });
+    expect(landing.chart).toMatch(/^\d+,\d+$/);
+    const world = await flight.create(fakeRt(), { spec, landing });
+    expect(world.ship).toMatchObject({ x: landing.start[0], z: landing.start[1], yaw: landing.yaw, speed: ARRIVE.speed });
+    expect(world.ship.pitch).toBeLessThan(0);
+    // (low over the ground there: the field's, while the ground drawn isn't in)
+    expect(world.ship.y).toBeCloseTo(planetField(spec).heightAt(...landing.start) + ARRIVE.up, 6);
+    world.dispose();
+  });
+
+  it('starts where it always has with no spot', async () => {
+    const spec = planetSpecOf('hoth');
+    const world = await flight.create(fakeRt(), { spec, landing: null });
+    expect(world.ship).toMatchObject({ x: 1200, z: -800 + 3400, yaw: 0, pitch: 0 });
+    world.dispose();
+  });
+
+  it('joins the room of the chart it flies', async () => {
+    const route = flightRoute(ID, { search: '?at=12,-40,90' });
+    const landing = { ...route.landing, chart: '4,7' };
+    joined.length = 0;
+    const world = await flight.create(fakeRt(), { spec: route.spec, landing });
+    world.shared.join('Alpha');
+    expect(joined.map((o) => o.planetId)).toEqual([netKeyOf(route.spec.id, '4,7')]);
+    world.dispose();
+    joined.length = 0;
+    const hoth = await flight.create(fakeRt(), { spec: planetSpecOf('hoth') });
+    hoth.shared.join('Alpha');
+    expect(joined.map((o) => o.planetId)).toEqual(['hoth']);
+    hoth.dispose();
   });
 });

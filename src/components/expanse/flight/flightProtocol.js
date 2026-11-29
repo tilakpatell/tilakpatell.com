@@ -1,5 +1,5 @@
 // The flight world's wire: what pilots over one planet say to each other in
-// its room (`fly-v1:<planetId>`, heard by cell, nostr.js's `cells`), and how
+// its room (`fly-v1:<key>`, heard by cell, nostr.js's `cells`), and how
 // what comes in is read. Pure, so it's tested in Node, and as wary as the
 // universe's (protocol.js): every number finite and clamped, anything that
 // isn't what it says is null, and the rates are protocol.js's limiter's.
@@ -19,12 +19,31 @@
 // with the cell its event was tagged with, and one further than
 // NET_CELL × 2 from that cell's middle is dropped: a pilot who tags one cell
 // and flies in another would be heard where they aren't (a tag lie).
+//
+// The room and its cells' tags are named by netKeyOf(id, chart): the planet,
+// and the chart it is flown through (lib/land/flight/arrival.js's: a dive
+// flies a chart round its cell). Poses, shots and events are in chart metres,
+// so pilots on two charts of one planet would each be heard over the wrong
+// ground: one chart, one room. A named world's id is its own key, as it was
+// (Hoth's room is `fly-v1:hoth`, its tags `hoth/cx,cz`); a generated one's is
+// written in the letters a tag takes (lib/net/cells.js's), `:` as `_` and `,`
+// as `c`, one-to-one, since its id has neither: e:1,0:0:1 is e_1c0_0_1, and on
+// chart '4,7' e_1c0_0_1_k4c7. (As it was, a generated planet's tag didn't
+// parse, and every pose over it was dropped.)
 
 import { cleanName, createLimiter } from '../../universe/shared/online';
 import { NET_CELL, parseTag } from '../../../lib/net/cells';
+import { canonicalId } from '../../../lib/space/planetIds';
 
 export const APP_ID = 'tilakpatel-portfolio-flight';
 export const ROOM = (planetId) => `fly-v1:${planetId}`;
+
+export function netKeyOf(id, chart = null) {
+  const canon = canonicalId(id);
+  const base = canon ? canon.replace(/:/g, '_').replace(/,/g, 'c') : String(id);
+  return chart ? `${base}_k${String(chart).replace(',', 'c')}` : base;
+}
+
 // [per second, at most at once], by action (pose ten a second with room for a burst)
 export const RATES = { pose: [20, 30], shot: [10, 12], hit: [10, 12], built: [1, 3], gone: [1, 3], hi: [1, 4], event: [0.5, 3] };
 export const flightLimiter = () => createLimiter(RATES);

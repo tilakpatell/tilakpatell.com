@@ -1,5 +1,7 @@
 // The other pilots over this planet: the flight's room (`fly-v1:<planetId>`,
 // nostr.js's joinRoom heard by cell), what you say in it and what you hear.
+// `planetId` is the room's key, the planet and its chart (flightProtocol.js's
+// netKeyOf), and names its cells' tags too.
 // Your events carry the cell you're in (lib/net/cells.js, 2,048 m a side)
 // and the room listens only for the 3 × 3 round it, asked again of the
 // relays only when you cross a cell line, so a busy planet costs each

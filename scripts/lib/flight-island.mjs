@@ -28,6 +28,8 @@ export const ISLAND = {
   // and these files
   files: [
     'src/pages/Fly.jsx',
+    // (its test renders the page and stands in for the flight's HUD)
+    'src/pages/Fly.test.jsx',
     // the universe's one way in: the flight's face for it, outside the
     // flight's folders so the universe reads no path of theirs. It goes with
     // the flight, and the universe's one import of it is a marked row
