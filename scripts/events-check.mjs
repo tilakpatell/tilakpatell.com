@@ -2,7 +2,7 @@
 // A browser check of the director's flare, rift and leviathans (scene.js). With the
 // dev server up (npx vite --port 5173) and Chrome at $CHROME:
 //   OUT=/tmp/shots node scripts/events-check.mjs [cruiser|xwing|falcon|rv]
-// (BASE says which server, http://localhost:5173 by default)
+// (BASE says which server, http://localhost:5173 by default; QUALITY the tier, low by default)
 // It asks the director for each in turn and checks the scene plays it out:
 // the rift opens and takes the ship through, the flare goes, the leviathans pass,
 // the meteors come (and pop when shot), a bounty hunter comes alone.
@@ -10,7 +10,7 @@ import { chromium } from 'playwright-core';
 
 const out = process.env.OUT ?? '.';
 const BASE = (process.env.BASE ?? 'http://localhost:5173').replace(/\/$/, '');
-const URL = `${BASE}/?quality=low#/universe`;
+const URL = `${BASE}/?quality=${process.env.QUALITY ?? 'low'}#/universe`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
 const errors = [];
 const problems = [];
@@ -62,6 +62,10 @@ if (riftAt) {
   check(await dbg(() => !window.__universeDebug.pieces.riftAt), 'the rift closed behind it');
 } else console.log('no rift:', await flags());
 
+// (the rift can throw you 300,000 out, and a flare is the nearest star's within 30,000, the
+// map's or a generated system's (events/playExisting.js): till the events have the zones round
+// where it threw you, a system among them, there's none to flare there. Without the events, any)
+await page.waitForFunction(() => { const e = window.__universeDebug.events; return !e?.zones || e.zones().some((z) => z.what === 'system'); }, null, { timeout: 90000 }).catch(() => {});
 await dbg(() => window.__universeDebug.director.soon('flare'));
 await page.waitForFunction(() => window.__universeDebug.pieces.flareGoing, null, { timeout: 30000 }).catch(() => {});
 check(await dbg(() => window.__universeDebug.pieces.flareGoing), 'a flare is going');

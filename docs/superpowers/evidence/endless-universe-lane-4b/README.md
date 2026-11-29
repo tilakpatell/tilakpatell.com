@@ -329,3 +329,63 @@ After it, on 2026-11-29:
 - **`npm run build -- --outDir /dev/shm/lane-4b-dist --emptyOutDir`:** built in 42 s (64 s with the prebuild), 1.6 GB; the folder deleted after, and `public/github.json` put back from git.
 - **`node scripts/health.mjs --check --skip build`:** within budget, as Task 9 read them: `glsl-sites` 610 of 613, `big-files` 22 of 22 (`scene.js` 6,305 by its count), `boundary-breaks` 473 of 475, `cycles` 5 of 5, `loops` 55 of 58; the island ok, 169 files.
 - **Sizes:** `events/playFar.js` 237 lines, `playFar.test.js` 272, `events/sceneEvents.js` 383 to 394, `scripts/universe-endless-check.mjs` 783 to 787, `scripts/lib/endless-fights.mjs` 94.
+
+### PR 4b.2’s gate
+
+Run at `f2338d861` (Task 13’s commit) on 2026-11-29, beside lane 5b’s suite and checks (load average 3 to 10). One thing was red for this lane, the events check’s flare after a far rift, and its check is fixed below; nothing else in the code changed.
+
+- **`node scripts/flight-island.mjs --check`:** ok, 169 files on the island, 39 marked rows, 62 references, in 4.5 s.
+- **`npm run lint`:** clean, exit 0, in 133 s.
+- **`npm test`:** 1,990 files (1,982 passed, 1 skipped, 7 failed), 21,701 tests: 21,686 passed, 8 skipped and 7 failed, in 689 s at a load of about 10. All seven are a timing under that load, in files this lane doesn’t touch, and each file is green run alone (load 8 to 10): six time out at 5 s (`src/imports.test.js`, `scripts/health/art-mix.test.mjs`, `scripts/lib/guest-clips.test.mjs`, `rickmorty/portal/rules.test.js`, `universe/places/around.test.js`, `galaxy/surface/missions/blast.test.js`) and one is a measure, `scripts/lib/bf2017-hulls.test.mjs`’s 10,000 segment tests (404 ms against 50). Alone: 2, 3, 43, 43, 13, 4 and 44 passed. Every file of this lane passed in the full run.
+- **`npm run build -- --outDir /dev/shm/lane-4b-dist --emptyOutDir`:** built in 41.9 s (65 s with the prebuild), 1.6 GB; the folder deleted after, and `public/github.json` put back from git.
+- **`node scripts/health.mjs --check --skip build`:** within budget, exit 0, as Task 9 read them: `glsl-sites` 610 of 613, `big-files` 22 of 22 (`scene.js` 6,305 by its count), `boundary-breaks` 473 of 475, `cycles` 5 of 5, `loops` 55 of 58 (`lint-disables` 54, `renderers` 13, `art-mix` 7).
+- **`scene.js`:** 6,538 lines on `main` and at PR 4b.1, 6,304 now (`wc -l`): −234 over the PR (Task 9 −164, Task 10 −7, Task 11 +1, Task 12 0, Task 13 −64).
+- **Sizes:** every new file under 800 lines: `events/playExisting.js` 397, `sceneEvents.js` 394, `playFar.js` 237, their tests 697, 689 and 272; `traffic.js` 602 to 698, `traffic.test.js` 483 to 745; `scripts/universe-endless-check.mjs` 787, `scripts/lib/endless-fights.mjs` 94.
+
+#### The poses, before and after
+
+Task 13’s shots stand for the gate: the code they ran on is this commit’s. The stashes made while they ran (08:13, before the fourteen poses began; 09:18, as the endless four ended; 09:35, after the draws were listed again) hold the same source as `f2338d861`, but for the curly quotes put into two comments after them (`events/playFar.js` and `scripts/lib/endless-fights.mjs`). Calls and triangles of the counted frame; frame times are the three timed frames’ mean in software GL, and compare only within a run (the two were shot hours apart, at different loads).
+
+| pose | calls before | calls after | triangles before | triangles after | frame before (ms) | frame after (ms) |
+| --- | --: | --: | --: | --: | --: | --: |
+| overview | 92 | 92 | 518,581 | 518,581 | 1,703 | 2,055 |
+| falcon-sun | 75 | 74 | 503,653 | 503,573 | 1,652 | 1,852 |
+| middleearth-limb | 51 | 39 | 75,279 | 68,495 | 1,528 | 996 |
+| rickmorty | 36 | 36 | 65,941 | 65,941 | 1,071 | 1,188 |
+| gaming | 39 | 39 | 75,117 | 75,117 | 1,237 | 899 |
+| caribbean | 35 | 35 | 56,811 | 56,811 | 1,086 | 1,013 |
+| middleearth | 35 | 35 | 64,751 | 64,751 | 1,075 | 813 |
+| breakingbad | 61 | 61 | 58,951 | 58,951 | 1,228 | 855 |
+| office | 36 | 36 | 50,255 | 50,255 | 934 | 692 |
+| belt | 42 | 42 | 450,949 | 450,961 | 1,491 | 1,050 |
+| maw | 40 | 40 | 103,905 | 103,905 | 344 | 698 |
+| landing-middleearth | 118 | 118 | 144,076 | 144,078 | 977 | 1,591 |
+| station | 72 | 73 | 502,857 | 502,933 | 812 | 1,571 |
+| far-rim | 37 | 37 | 70,265 | 70,241 | 379 | 605 |
+| old-rim | 35 | 36 | 82,207 | 83,669 | 324 | 578 |
+| above-core | 30 | 30 | 42,905 | 42,905 | 504 | 580 |
+| expanse-system | 47 | 44 | 207,237 | 206,951 | 956 | 1,123 |
+| expanse-station | 42 | 39 | 81,627 | 82,412 | 406 | 778 |
+
+The five rises were each measured again (Task 13) or are the clock’s drift: `old-rim` 35 and 82,207, as before; `expanse-station` 38 and 80,925, under the before; `belt` and `landing-middleearth` are the clock’s drift (12 and 2 triangles). `station` was 73 and 502,933 again, and the gate measured it on `main` (`0e6bad63d`, a scratch worktree) the same hour with every draw listed (`--draws`): 75 and 473,278, because `main`’s counted frame drew the ship as its stand-in (cockpit, dish, guns, hull, machinery and windows: 6 calls, 9,106 triangles) where this lane’s had its model in (`nose`: 4 calls, 38,761). Without the ship, the two frames are the same draw for draw: 69 calls and 464,172 triangles each. So `main` draws the frame that counts 73 too, and the 72 of the before is the drift; no pose draws more than `main` does.
+
+#### The events check
+
+`scripts/events-check.mjs` learns `QUALITY` (the tier it loads, `low` by default as before) so it can run at mid, and against `main`’s server the same script runs as it is (the `main` runs are from a scratch worktree whose `node_modules` is a link outside it, so Vite refuses it nine fonts: the nine page errors there are those 403s). With this lane’s dev server on 5191, `BASE=http://localhost:5191 QUALITY=<tier> node scripts/events-check.mjs rv`:
+
+| run | code | tier | load | rift | flare | meteor stream | a bolt pops a rock | one bounty hunter | leviathans | page errors | time |
+| --- | --- | --- | --: | --- | --- | --- | --- | --- | --- | --: | --: |
+| 1 | `f2338d861` | mid | 7 | the clock still 0 | ok | ok, 16 rocks | ok | ok | ok | 0 | 207 s |
+| 1 | `main` | mid | 7 | the clock still 0 | ok | ok, 16 rocks | ok | ok | ok | 9 (fonts) | 213 s |
+| 2 | `f2338d861` | low | 6 | ok, 299,435 out (a world’s planet) | **no** | no (a world’s planet) | (no rock) | ok | ok | 0 | 185 s |
+| 3 | the fix | low | 7 | ok, 309,418 out (Middle-earth) | ok | no (a world’s planet) | (no rock) | ok | ok | 0 | 202 s |
+| 4 | the fix | mid | 9 | ok, 309,323 out (Middle-earth) | ok | no (a world’s planet) | (no rock) | ok | ok | 0 | 234 s |
+| 2 | `main` | mid | 8 | ok, 294 out (by home) | ok | ok, 16 rocks | ok | ok | ok | 9 (fonts) | 182 s |
+
+- **The flare after a far rift (this lane’s, fixed in the check).** Task 11’s flare is the nearest star within 30,000, the map’s or a generated system’s, and the rift can throw you anywhere up to 405,000 out. The check asked for the flare as soon as the rift closed, before the events had the zones round where it threw you, so there was no star to flare and the check’s force was spent. A probe thrown to the Cradle and asked for a flare on the next step: on this lane, one zone and no system, no flare; 2.6 s of the clock later, 107 zones and 17 systems, and the flare went; on `main`, it went at once (a star of the map’s however far, as before). At each of the seven wonders over 100,000 out, once the zones were in, a forced flare went (the nearest system 6,800 to 17,000 off). The rule is the plan’s and stays; the check now waits, as long as its other waits (90 s), till the events’ zones hold a system before it asks (at once on `main`, which has no zones).
+- **The meteor stream at a world (`main`’s, left).** Parked at a world’s planet (100 off it, facing it), no lane of the stream’s (50 to 75 ahead, 70 to each side) is clear of the map’s own solids, so the stream never comes there. `meteorLane` at the park of every place a rift can throw you to, on `main`’s own code: never clear at the worlds (Potter, Music, Middle-earth, Rick and Morty, Marvel, Breaking Bad, the Office, Gaming, Travel, the Caribbean, Invincible), at Glacia or at the Wanderer (0 of 500 each, from each of four starts by home); a fifth of the time at Transformers; always or nearly at the other wonders; and at the places by home it hangs on where you came from (never, from one start of the four, at home, the experience, contact and the terminal). A probe parked at Middle-earth: 16 rocks at home, then none there, on `main` and on this lane alike. So some of the meteor stream’s timeouts that HANDOFF-universe’s “Left” puts down to the wall are this: a rift to a world, and the stream asked for there.
+- **The rift at mid (the wall’s).** Both trees’ first runs at mid ended the rift’s 90 s wait with the scene’s clock still 0: no frame of the scene had run.
+
+#### The existing events, forced out in generated space
+
+`node scripts/universe-endless-check.mjs --quality mid --only events --events flare,meteors,leviathan,minefield,escort,eclipse,rift,convoy,bounty --shots lab/universe/gate-4b2/events-out` (load average 3 to 4): exit 0 in 225 s, no console errors, all nine going on the frame they were forced through `__universeDebug.happen`, every spot `out: true`. As at Task 11, in the system `E:0,0:19` (the Rick and Morty side’s) for the first seven, the eclipse across that generated sun, and the rift throwing the ship to `E:0,0:11` (nobody’s) and parking it there, where the convoy (its lead 86 off) and the bounty came.
