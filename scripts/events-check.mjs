@@ -2,13 +2,15 @@
 // A browser check of the director's flare, rift and leviathans (scene.js). With the
 // dev server up (npx vite --port 5173) and Chrome at $CHROME:
 //   OUT=/tmp/shots node scripts/events-check.mjs [cruiser|xwing|falcon|rv]
+// (BASE says which server, http://localhost:5173 by default)
 // It asks the director for each in turn and checks the scene plays it out:
 // the rift opens and takes the ship through, the flare goes, the leviathans pass,
 // the meteors come (and pop when shot), a bounty hunter comes alone.
 import { chromium } from 'playwright-core';
 
 const out = process.env.OUT ?? '.';
-const URL = 'http://localhost:5173/?quality=low#/universe';
+const BASE = (process.env.BASE ?? 'http://localhost:5173').replace(/\/$/, '');
+const URL = `${BASE}/?quality=low#/universe`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
 const errors = [];
 const problems = [];

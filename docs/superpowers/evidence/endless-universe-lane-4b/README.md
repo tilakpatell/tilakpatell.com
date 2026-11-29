@@ -89,3 +89,73 @@ Over the hundred seeded starts on a phone’s budget (`BUDGET.low.events`, one a
 ### A test replaced
 
 One, named in its commit (`20fe96b5f`): `online/protocol.test.js`’s junk test pinned the authored map’s bound, a hunter at a billion clamped to 90,000. The spec removes that bound, so it now expects `1e9`, and the new `describe('a pack out in the endless universe')` shows what stands in its place: `PACK_NEAR` (4,000) against the pilot’s last pose, and ±1e12 as a shot has.
+
+## PR 4b.2: life out there (Tasks 9 to 13)
+
+### Task 9: the numbers the lane is held to
+
+Read at `9d7f82416` (PR 4b.1’s gate run again) on 2026-11-29, before any code of 4b.2. The lane ends no higher than these.
+
+- **`node scripts/health.mjs --only glsl-sites,big-files,boundary-breaks,cycles,loops`:** `glsl-sites` 610 of 613, `big-files` 22 of 22, `boundary-breaks` 473 of 475, `cycles` 5 of 5, `loops` 55 of 58: as on `main` at `0e6bad63d`.
+- **`scene.js`:** 6,538 lines (`wc -l`; the health table counts 6,539, the line after the last newline).
+- **The suite:** the gate’s run at `40a2f5105` above stands for it (the code is `20fe96b5f`’s, untouched since); it runs again whole after the move, below.
+
+### Task 9: the before
+
+Shot on the code as `main` ships it (PR 4b.1 changes nothing on screen), in headless Chromium in software GL, `--quality mid --frames 3`, beside lane 5b’s checks (load average 7 to 10). The shots and their numbers are in `lab/universe/before-4b/` (`mid.json` and `mid/`, `endless-mid.json` and `endless-mid/`), which git leaves out: `scripts/universe-check.mjs` makes them again. No pose threw, none was blank, and no pose logged an error.
+
+`node scripts/universe-check.mjs --quality mid --frames 3 --out lab/universe/before-4b/mid` (the fourteen poses, 2,370 s), beside `lab/universe/baseline/mid.json`. The committed baseline is older than lanes 1 to 6a and has ten of the fourteen poses; today every one of its ten draws fewer triangles than it says, and every one fewer calls but `landing-middleearth` (118 against 92). Frame times compare only within a run.
+
+| pose | calls | triangles | frame (ms) | baseline calls | baseline triangles |
+| --- | --: | --: | --: | --: | --: |
+| overview | 92 | 518,581 | 1,703 | 148 | 1,060,040 |
+| falcon-sun | 75 | 503,653 | 1,652 | 143 | 1,123,692 |
+| middleearth-limb | 51 | 75,279 | 1,528 | 69 | 286,264 |
+| rickmorty | 36 | 65,941 | 1,071 | 57 | 183,596 |
+| gaming | 39 | 75,117 | 1,237 | 58 | 188,584 |
+| caribbean | 35 | 56,811 | 1,086 | 58 | 266,922 |
+| middleearth | 35 | 64,751 | 1,075 | none | none |
+| breakingbad | 61 | 58,951 | 1,228 | none | none |
+| office | 36 | 50,255 | 934 | none | none |
+| belt | 42 | 450,949 | 1,491 | 80 | 968,370 |
+| maw | 40 | 103,905 | 344 | 49 | 137,812 |
+| landing-middleearth | 118 | 144,076 | 977 | 92 | 168,948 |
+| station | 72 | 502,857 | 812 | 120 | 1,137,204 |
+| far-rim | 37 | 70,265 | 379 | none | none |
+
+`node scripts/universe-check.mjs --quality mid --frames 3 --poses old-rim,above-core,expanse-system,expanse-station --out lab/universe/before-4b/endless-mid` (the four endless poses in one run, 483 s). Nobody committed an endless baseline, and 4a never made `at-gargantuan` or `in-field`, so these four are the lane’s before there.
+
+| pose | calls | triangles | frame (ms) |
+| --- | --: | --: | --: |
+| old-rim | 35 | 82,207 | 324 |
+| above-core | 30 | 42,905 | 504 |
+| expanse-system | 47 | 207,237 | 956 |
+| expanse-station | 42 | 81,627 | 406 |
+
+`BASE=http://localhost:5191 OUT=lab/universe/before-4b/events node scripts/events-check.mjs rv`, with this lane’s dev server on 5191 (the three checks that opened `localhost:5173` as written read `BASE` now, as `navmap-check.mjs` does; the default is unchanged). Its shots went under `lab/` beside the rest, this folder being data and text. Run three times on the code before the move, and twice after it (Task 9’s step 6, `lab/universe/after-9/`):
+
+| run | load | rift opens, takes the ship, closes | flare | meteor stream | a bolt pops a rock | one bounty hunter | leviathans | page errors | time |
+| --- | --: | --- | --- | --- | --- | --- | --- | --: | --: |
+| before 1 | 9 | ok | ok | timed out | (no rock) | ok | timed out | 0 | 228 s |
+| before 2 | 9 | ok | ok | timed out | (no rock) | ok | ok | 0 | 230 s |
+| before 3 | 4 | ok | ok | ok, 16 rocks | ok | ok | ok | 0 | 115 s |
+| after 1 | 3 | ok | ok | ok, 16 rocks | ok | ok | ok | 0 | 100 s |
+| after 2 | 3 | ok | ok | ok, 16 rocks | ok | ok | ok | 0 | 103 s |
+
+The meteor stream’s and the leviathans’ 30 s waits are the wall’s, a few seconds of the scene’s clock in software GL under load (HANDOFF-universe’s “Left”): the code before the move passed them all once the machine was quieter, as the moved code did.
+
+### Task 9: the scene’s `happen` moves out
+
+`events/playExisting.js`’s `createExistingPlay(deps)` plays the director’s seventeen events as the scene did, with the escort’s and the eclipse’s state and steps and the queue of what’s due a moment on (`play.later`, still run by `adventure`). It is the first player of the events’ contract: `start(id, ship, ctx)` (false where today’s branch gave up), `update(dt, t, live)` (whether the escort or the eclipse is moving), `running()` (each event registered while it runs, `{ id, kind, name, at, big, from, t0 }`), `busy`, `clear()`, `dispose()`. The Planet Remover’s start stays the scene’s (`startRemover`), and so does `hunts`, through two thunks. `playExisting.test.js` pins the moved behaviour over fakes of every collaborator: 30 tests, 0.7 s for the file.
+
+`scene.js` goes from 6,538 lines to 6,374 (−164; the plan’s “about −175” before the comments kept and the remover’s three lines of wrapper).
+
+After the move, on 2026-11-29 (load average 3 to 7):
+
+- **`npm test`:** 1,988 files (1,987 passed, 1 skipped), 21,637 tests: 21,629 passed and 8 skipped, none failed, in 476 s.
+- **`npm run lint`:** clean, exit 0, in 89 s.
+- **`npm run build -- --outDir /dev/shm/lane-4b-dist --emptyOutDir`:** built in 49 s with the prebuild, 1.6 GB; the folder deleted after, and `public/github.json` put back from git.
+- **`node scripts/health.mjs --check --skip build`:** within budget, the numbers above but `big-files`’ count of `scene.js` (6,375 by its count); the island ok, 169 files.
+- **`npx vitest run src/components/universe/events`:** 7 files, 85 tests passed.
+
+No after was shot for the move: none of it is drawn at a held pose (the eclipse’s moon is made the first time one is wanted, as before), and the events check above is what it changes. The lane’s last task measures again.

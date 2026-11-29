@@ -155,12 +155,12 @@ import { TROOPS } from './foot';
 import { GLB, createFleet } from './glbFleet';
 import { createDirector, withWhere, zoneOf } from './director';
 import { regionAt } from './regions';
-import { ECLIPSE, bodyAt, canEclipse, eclipseAt, eclipsePlan } from './eclipse';
+import { ECLIPSE, canEclipse } from './eclipse';
 import { createSetPieces } from './setpieces';
 import { createLeviathans } from './leviathans';
 import { createMeteors } from './meteors';
 import { createMines } from './mines';
-import { ESCORT, escortHull, escortPlan, escortTo } from './escort';
+import { createExistingPlay } from './events/playExisting';
 import { DEBRIS_DRIFT, SKY_FAR, buildDeepSpace } from './deepspace';
 import { FAR_SLOTS, FAR_STARS, createFarStars } from './farStars';
 import { universeBudget } from './budget';
@@ -183,8 +183,8 @@ import { placeAt } from './skirmish';
 import { createModels as createBattleModels } from '../galaxy/models';
 import { createTrench } from './trench';
 import { PHONE, createPhone } from './phone';
-import { SUPERNOVA_SITES, createSupernovae } from './supernova';
-import { DEEP, PLACES, WONDERS, moveBinaries, movePlanets, nearestStar, openness, reachOf, wonderById } from './deep';
+import { createSupernovae } from './supernova';
+import { DEEP, WONDERS, moveBinaries, movePlanets, openness, reachOf, wonderById } from './deep';
 import { KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, dayYaw, lightAt, sunFor } from './lighting';
 import { createCrash } from './crash';
 import { createExplosions } from '../../lib/three/explosions';
@@ -1257,27 +1257,9 @@ export async function create(canvas, ctx) {
   const leviathans = createLeviathans(map, { small }); // (purrgil, or a Cromulon)
   const meteors = createMeteors(map, { small, tier }); // (a stream of rocks across your path)
   const mines = createMines(map, { small }); // (a minefield across your way)
-  // a ship you're seeing to the next place (escort.js): { plan, run (traffic's), t0, sent, hull, side }
-  let escort = null;
-  // an eclipse (eclipse.js): { plan, t0, star }, its moon (made when first
-  // wanted), how much of the sun it hides now (the key light and its glare
-  // dim by it), and the moon as something that hides a star from the lens
-  let eclipse = null;
-  let eclipseMoon = null;
-  let eclipseK = 0;
-  const eclipseSolid = { id: 'eclipse', at: [0, 0, 0], r: 0 };
-  const eclipseEye = new THREE.Vector3();
-  const dropEclipse = () => {
-    eclipse = null;
-    eclipseK = 0;
-    eclipseSolid.r = 0;
-    if (eclipseMoon) eclipseMoon.visible = false;
-  };
-  const dropEscort = () => {
-    escort = null;
-  };
+  // what the director sets going, played (events/playExisting.js): the escort and the eclipse with it, and what's due a moment on (`play.later`)
+  const play = createExistingPlay({ group: map, hunters, traffic, pieces, leviathans, meteors, mines, novae, fleet, camera, burn, small, reduced, state: () => state, side: sideHere, emit: (e) => emit(e), hurt: (n) => hurt(n), deed, wall: () => wall(), travelling: (s) => travelling(s), leadOf: (s) => leadOf(s), hunts: () => hunts, hunted: () => (hunts += 1), litKey: () => litBy.key, onRemover: (s) => startRemover(s), onDestroyer: (ambush) => (capFight = { interdict: Boolean(ambush.interdict), said: new Set(), hurt: false }), remover: () => remover });
   let leviathanSaidAt = -1e9; // the crew's last word about shooting one
-  const later = []; // { at, run }: what the director set going, a moment on
   // the other pilots, once online (with reduced motion too: they're people)
   const pilots = createPilots(map, { T, colors: BOLT_COLOR, fleet: reduced ? null : fleet, kinds: HUNTER_KINDS });
   // every other small ship, to fly into (shipHits.js; `front` is made later, read when swept)
@@ -2296,8 +2278,8 @@ export async function create(canvas, ctx) {
       hunters?.clear();
       meteors.clear();
       mines.clear();
-      dropEscort();
-      dropEclipse();
+      play.dropEscort();
+      play.dropEclipse();
       wingmen?.clear();
       skirmishes?.clear();
       npcs?.clear();
@@ -3110,8 +3092,8 @@ export async function create(canvas, ctx) {
       hunters?.clear();
       meteors.clear();
       mines.clear();
-      dropEscort();
-      dropEclipse();
+      play.dropEscort();
+      play.dropEclipse();
       wingmen?.clear();
       skirmishes?.clear();
       npcs?.clear();
@@ -3155,8 +3137,8 @@ export async function create(canvas, ctx) {
     hunters?.clear();
     meteors.clear();
     mines.clear();
-    dropEscort();
-    dropEclipse();
+    play.dropEscort();
+    play.dropEclipse();
     wingmen?.clear();
     skirmishes?.clear();
     npcs?.clear();
@@ -3443,139 +3425,38 @@ export async function create(canvas, ctx) {
     }
   };
 
-  // what the director sets going
+  // what the director sets going (events/playExisting.js plays it)
   // on the way somewhere (out in the open at speed), a pack comes in ahead
   // of you and interdicts you: an ambush (laid where you'll be once they've
   // pulled the drive down, not where you are: at the pulse drive's speed
   // that's a few hundred units on)
   const travelling = (s) => openness(s.x, s.y, s.z) > 0.5 && Math.abs(s.speed) > 40;
   const leadOf = (s) => holdReach(s, { ramp: INTERDICT_IN, solids: siegeSt.down ? SOLIDS_OPEN : SOLIDS, space: state.flySpace });
-  const happen = (id, ship) => {
-    const side = sideHere();
-    if (!side) return;
-    const ambush = travelling(ship) ? { ahead: true, interdict: true, lead: leadOf(ship) } : {};
-    // (more of them, and the ace more often, the more trouble you've made; the first pack is a small one)
-    const strength = { heat: state.heat, first: hunts === 0 };
-    if (id === 'hunt' || id === 'council' || id === 'roadblock') hunts += 1;
-    if (id === 'hunt') hunters.pack(pickFaction(side, 'hunt'), ship, { ...ambush, ...strength });
-    else if (id === 'council') pieces.portals(hunters.pack(pickFaction(side, 'council'), ship, { ...ambush, ...strength }));
-    else if (id === 'roadblock') {
-      // the DEA across your bows: in ahead, and holding you there
-      const lead = ambush.lead ?? 0;
-      hunters.pack('dea', ship, { ahead: true, interdict: true, lead, ace: Math.random() < 0.5, ...strength });
-      pieces.roadblock(ship, lead); // (and a helicopter over it, its searchlight on you)
-      emit({ type: 'event', id: 'roadblock' });
-    } else if (id === 'destroyer') {
-      if (!pieces.destroyer(ship, side.capitalShip)) return;
-      emit({ type: 'event', id: 'destroyer' });
-      // (its fighters launch a moment after it's here: its 'launch' event, in adventure)
-      capFight = { interdict: Boolean(ambush.interdict), said: new Set(), hurt: false };
-    } else if (id === 'remover') {
-      if (remover) return;
-      // over the planet you're at, or the nearest one near enough to see it
-      let pick = null;
-      for (const pid of ORDER) {
-        const u = byId(pid);
-        if (u.kind === 'core') continue;
-        const [px, py, pz] = POSITIONS[pid];
-        const d = apart(ship.x, ship.y, ship.z, px, py, pz);
-        if (d < u.size * 5 && (!pick || d < pick.d)) pick = { id: pid, d, size: u.size };
-      }
-      if (!pick || removed[pick.id]) return;
-      const c = new THREE.Vector3(...POSITIONS[pick.id]);
-      // beside it, round from you a little, its nose on it
-      const out = new THREE.Vector3(ship.x - c.x, 0, ship.z - c.z);
-      if (out.lengthSq() < 1e-6) out.set(1, 0, 0);
-      out.normalize().applyAxisAngle(Y_AXIS, (Math.random() < 0.5 ? -1 : 1) * 0.6);
-      const at = c.clone().addScaledVector(out, pick.size + NX5_LEN * 1.15).add(new THREE.Vector3(0, pick.size * 0.22, 0));
-      remover = newRemover(pick.id);
-      removerView.start(at, c);
-      emit({ type: 'event', id: 'remover' });
-    } else if (id === 'distress') {
-      const prey = traffic?.distress(ship, side);
-      if (!prey) return;
-      hunters.pack(pickFaction(side, 'pirates'), ship, { prey, size: 2, ace: false });
-      emit({ type: 'event', id: 'distress' });
-    } else if (id === 'convoy') traffic?.convoy(ship, side);
-    else if (id === 'comet') {
-      pieces.comet(ship);
-      later.push({ at: state.clock + 5, run: () => emit({ type: 'event', id: 'comet' }) });
-    } else if (id === 'supernova') {
-      // the nearest site that's still a good way off (so it's a sight, not a blast)
-      const sites = SUPERNOVA_SITES.map((at) => ({ at, d: Math.hypot(at[0] - ship.x, at[1] - ship.y, at[2] - ship.z) })).filter((o) => o.d > 1100).sort((a, b) => a.d - b.d);
-      const site = (sites[Math.floor(Math.random() * Math.min(2, sites.length))] ?? sites[0])?.at;
-      if (!site) return;
-      novae.explode(site, { color: ['#9fc6ff', '#ffd9a0', '#ffffff'][Math.floor(Math.random() * 3)] });
-      later.push({ at: state.clock + 2.2, run: () => emit({ type: 'event', id: 'supernova' }) });
-    } else if (id === 'flare') {
-      // the nearest star flares; its shockwave reaches you a while after
-      const { star } = nearestStar(ship.x, ship.y, ship.z);
-      const f = pieces.flare(star, ship);
-      if (!f) return;
-      emit({ type: 'event', id: 'flare' });
-      later.push({
-        at: state.clock + f.arrives,
-        run: () => {
-          if (!state.ship || state.crash) return;
-          hurt(15);
-          state.static = 4;
-          state.flare = Math.max(state.flare, 2.2);
-          if (!reduced) state.shake = Math.max(state.shake, 0.8);
-        },
-      });
-    } else if (id === 'rift') {
-      if (!pieces.rift(ship)) return;
-      emit({ type: 'event', id: 'rift' });
-      state.note = { text: 'A rift has opened ahead: fly into it', until: wall() + 5 };
-    } else if (id === 'leviathan') {
-      const sub = leviathans.pass(ship, side);
-      if (!sub) return;
-      later.push({ at: state.clock + 3, run: () => emit({ type: 'event', id: 'leviathan', sub }) });
-    } else if (id === 'meteors') {
-      if (meteors.storm(ship)) emit({ type: 'event', id: 'meteors' });
-    } else if (id === 'eclipse') {
-      // a moon across the sun that lights you, from where you are
-      const star = litBy.key && LIT_STARS.find((st) => st.id === litBy.key.id);
-      if (!star || eclipse) return;
-      // (from the eye: the chase camera sits a few units off the ship, enough
-      // to put the moon off the sun's middle 70 units out)
-      camera.getWorldPosition(eclipseEye);
-      eclipse = { plan: eclipsePlan({ eye: map.worldToLocal(eclipseEye).toArray(), sun: star }), t0: state.clock, star };
-      if (!eclipseMoon) {
-        // (round, its night side to you: a dark disc on the sun)
-        eclipseMoon = new THREE.Mesh(new THREE.SphereGeometry(1, small ? 32 : 64, small ? 24 : 48), new THREE.MeshStandardMaterial({ color: '#3a3634', roughness: 0.95, metalness: 0 }));
-        eclipseMoon.name = 'eclipse moon';
-        map.add(eclipseMoon);
-      }
-      eclipseMoon.scale.setScalar(eclipse.plan.r);
-      eclipseMoon.visible = true;
-      emit({ type: 'event', id: 'eclipse' });
-    } else if (id === 'minefield') {
-      if (mines.lay(ship)) emit({ type: 'event', id: 'minefield' });
-    } else if (id === 'escort') {
-      // beside you and a little ahead, bound for the next place along
-      if (escort || !traffic) return;
-      const to = escortTo(ship, PLACES.map((p) => ({ id: p.id, at: p.at, r: p.reach })));
-      if (!to) return;
-      const [fx, fz] = forward(ship.heading);
-      const from = [ship.x + fx * 10 - fz * 6, ship.y + 1.5, ship.z + fz * 10 + fx * 6];
-      const plan = escortPlan({ from, to: to.at, reach: to.r });
-      if (plan.length < 40) return;
-      const run = traffic.escort(plan.path, ESCORT.speed, side);
-      if (!run) return;
-      escort = { plan, run, t0: state.clock, sent: 0, hull: 1, side, to: to.id };
-      if (side.id === 'rickmorty') pieces.portals([new THREE.Vector3(...from)]); // (Rick's universe goes by portal)
-      emit({ type: 'event', id: 'escort' });
-    } else if (id === 'bounty') {
-      // one hunter, tough and quick: Boba Fett in Slave I (its model, once it's
-      // here: Vader stands in till then), Phoenixperson, or the Cousins
-      const who = pickFaction(side, 'bounty');
-      if (who === 'fett' && !fleet.loaded('slave1')) {
-        fleet.want(['slave1']);
-        hunters.pack('empire', ship, { size: 1, ace: true, interdict: ambush.interdict });
-      } else if (who) hunters.pack(who, ship, { size: 1, ace: false, interdict: ambush.interdict });
+  // the Planet Remover, the director's (the player asks): false if there's no planet for it, or one's here
+  const startRemover = (ship) => {
+    if (remover) return false;
+    // over the planet you're at, or the nearest one near enough to see it
+    let pick = null;
+    for (const pid of ORDER) {
+      const u = byId(pid);
+      if (u.kind === 'core') continue;
+      const [px, py, pz] = POSITIONS[pid];
+      const d = apart(ship.x, ship.y, ship.z, px, py, pz);
+      if (d < u.size * 5 && (!pick || d < pick.d)) pick = { id: pid, d, size: u.size };
     }
+    if (!pick || removed[pick.id]) return false;
+    const c = new THREE.Vector3(...POSITIONS[pick.id]);
+    // beside it, round from you a little, its nose on it
+    const out = new THREE.Vector3(ship.x - c.x, 0, ship.z - c.z);
+    if (out.lengthSq() < 1e-6) out.set(1, 0, 0);
+    out.normalize().applyAxisAngle(Y_AXIS, (Math.random() < 0.5 ? -1 : 1) * 0.6);
+    const at = c.clone().addScaledVector(out, pick.size + NX5_LEN * 1.15).add(new THREE.Vector3(0, pick.size * 0.22, 0));
+    remover = newRemover(pick.id);
+    removerView.start(at, c);
+    emit({ type: 'event', id: 'remover' });
+    return true;
   };
+  const happen = (id, ship) => play.start(id, ship);
 
   // the light bending round the black hole: where it is on the canvas and
   // how big its shadow looks there (none behind you, or too far to matter),
@@ -3833,7 +3714,7 @@ export async function create(canvas, ctx) {
       if (at && skirmishes.start({ at, heading: Math.random() * Math.PI * 2, ...side.skirmish })) {
         state.skirmishHelped = 0;
         state.skirmishFamily = side.id;
-        later.push({ at: state.clock + 1.5, run: () => emit({ type: 'event', id: 'skirmish', sub: side.id }) });
+        play.later.push({ at: state.clock + 1.5, run: () => emit({ type: 'event', id: 'skirmish', sub: side.id }) });
       }
     }
     for (const e of skirmishes.update(dt, t, live)) {
@@ -3981,52 +3862,8 @@ export async function create(canvas, ctx) {
       if (e.damage > 0 && state.clock >= state.safeUntil) hurt(e.damage);
       if (e.damage > 0 && !reduced) state.shake = Math.max(state.shake, 0.4 + e.damage / 60);
     }
-    // the eclipse: the moon along its way, and how much of the sun it hides
-    // from the eye (the light and the lens's glare dim by it)
-    if (eclipse) {
-      busy = true;
-      const since = state.clock - eclipse.t0;
-      if (since > eclipse.plan.time) dropEclipse();
-      else {
-        camera.getWorldPosition(eclipseEye);
-        const eye = map.worldToLocal(eclipseEye).toArray();
-        const at = bodyAt(eclipse.plan, since, eye, eclipse.star);
-        eclipseMoon.position.set(at[0], at[1], at[2]);
-        eclipseMoon.rotation.y = since * 0.02;
-        eclipseSolid.at = at;
-        eclipseSolid.r = eclipse.plan.r;
-        eclipseK = eclipseAt({ eye, sun: eclipse.star, bodies: [eclipseSolid] })?.k ?? 0;
-      }
-    }
-    // the escort: the pirates when the plan says, its hull worn down by the
-    // ones on it, and how it ends (there, or lost)
-    if (escort) {
-      busy = true;
-      const e = escort;
-      const ship = e.run.ship;
-      const since = state.clock - e.t0;
-      while (live && ship.parent && e.sent < e.plan.pirates.length && since >= e.plan.pirates[e.sent].at) {
-        hunters?.pack(pickFaction(e.side, 'pirates'), live, { prey: ship, size: 2, ace: false });
-        if (e.sent === 0) emit({ type: 'event', id: 'escortPirates' });
-        e.sent += 1;
-      }
-      let on = 0;
-      if (ship.parent && hunters) for (const h of hunters.wire()) if (Math.hypot(h[2] - ship.position.x, h[3] - ship.position.y, h[4] - ship.position.z) < ESCORT.near) on += 1;
-      e.hull = escortHull(e.hull, on, dt);
-      if (e.hull <= 0 && ship.parent) {
-        const at = e.run.kill();
-        if (at) burn(at, 1.4);
-        emit({ type: 'event', id: 'escortLost' });
-        escort = null;
-      } else if (!ship.parent) {
-        if (e.run.arrived) {
-          if (e.side.id === 'rickmorty') pieces.portals([new THREE.Vector3(...e.plan.path[2])]);
-          deed('rescued');
-          emit({ type: 'event', id: 'escorted' });
-        } else emit({ type: 'event', id: 'escortLost' });
-        escort = null;
-      }
-    }
+    // the escort and the eclipse along their ways (events/playExisting.js)
+    if (play.update(dt, t, live)) busy = true;
     if (live) {
       // shields come back once you've been out of trouble a while
       thingPlay.update(state, dt, Date.now() / 1000);
@@ -4041,15 +3878,15 @@ export async function create(canvas, ctx) {
         const sunNow = litBy.key && litBy.key.strength > 1.2 ? LIT_STARS.find((st) => st.id === litBy.key.id) : null;
         const where = { sun: Boolean(sunNow && canEclipse({ eye: [live.x, live.y, live.z], sun: sunNow })), station: Boolean(state.at && byId(state.at)?.kind === 'core'), gate: state.at === 'starwars' };
         const zone = zoneOf(live, { regionAt });
-        const id = director.update(dt, { zone, hurt: state.hurtNow ?? 0, side: withWhere(sideHere(), where), heat: state.heat, busy: Boolean(law?.busy) || hunters.active || pieces.destroyerHere || Boolean(remover) || leviathans.holds(live) || meteors.count > 0 || mines.count > 0 || Boolean(escort) || Boolean(eclipse) || state.view === 'map' || Boolean(props.charting) || Boolean(state.held) || Boolean(front?.near), travelling: travelling(live), calm: state.shield < 50, wanted: standing.wanted, pace: diff().pace });
+        const id = director.update(dt, { zone, hurt: state.hurtNow ?? 0, side: withWhere(sideHere(), where), heat: state.heat, busy: Boolean(law?.busy) || hunters.active || pieces.destroyerHere || Boolean(remover) || leviathans.holds(live) || meteors.count > 0 || mines.count > 0 || play.busy || state.view === 'map' || Boolean(props.charting) || Boolean(state.held) || Boolean(front?.near), travelling: travelling(live), calm: state.shield < 50, wanted: standing.wanted, pace: diff().pace });
         state.hurtNow = 0;
         if (id) happen(id, live);
         // the drive comes back once they're off you (or have had their go)
         if (state.interdicted && (!hunters.active || state.clock - state.interdictAt > INTERDICT)) state.interdicted = false;
       }
-      for (const l of [...later]) {
+      for (const l of [...play.later]) {
         if (state.clock < l.at) continue;
-        later.splice(later.indexOf(l), 1);
+        play.later.splice(play.later.indexOf(l), 1);
         l.run();
       }
       // out into deep space, and coming up on its wonders
@@ -4084,7 +3921,7 @@ export async function create(canvas, ctx) {
         if (hunters && sideFor(state.kind)?.id === 'starwars' && !hunters.active) hunters.pack('empire', live, { size: 3, ace: true });
       }
     } else {
-      later.length = 0;
+      play.later.length = 0;
       state.interdicted = false;
     }
     if (state.hurt > 0) {
@@ -4101,7 +3938,7 @@ export async function create(canvas, ctx) {
     fillRadar();
     powers.place(props.powers?.current ?? null, flying() && !onFoot() && !state.crash && !state.dive && !state.jump && !props.frozen && state.view !== 'map');
     fillWanted();
-    return busy || Boolean(hunters?.count) || later.length > 0;
+    return busy || Boolean(hunters?.count) || play.later.length > 0;
   };
 
   // the camera during a crash: back and up from the impact, so you see the
@@ -4271,8 +4108,8 @@ export async function create(canvas, ctx) {
     hunters?.clear();
     meteors.clear();
     mines.clear();
-    dropEscort();
-    dropEclipse();
+    play.dropEscort();
+    play.dropEclipse();
     wingmen?.clear();
     skirmishes?.clear();
     npcs?.clear();
@@ -4403,8 +4240,8 @@ export async function create(canvas, ctx) {
       hunters?.clear();
       meteors.clear();
       mines.clear();
-      dropEscort();
-      dropEclipse();
+      play.dropEscort();
+      play.dropEclipse();
       wingmen?.clear();
       skirmishes?.clear();
       npcs?.clear();
@@ -4952,7 +4789,7 @@ export async function create(canvas, ctx) {
   // (what can hide each star: everything but the star itself, made once a star)
   const hiders = new Map();
   const hidersOf = (id) => {
-    if (!hiders.has(id)) hiders.set(id, [...SOLIDS.filter((o) => o.id !== id), shipSolid, eclipseSolid]);
+    if (!hiders.has(id)) hiders.set(id, [...SOLIDS.filter((o) => o.id !== id), shipSolid, play.eclipseSolid]);
     return hiders.get(id);
   };
   const starAt = new THREE.Vector3();
@@ -4986,7 +4823,7 @@ export async function create(canvas, ctx) {
           share += sunShareOf({ ndc, size }) * (1 - hidden) * k;
           // (half as strong over the map, which is a chart, not a place you're in)
           weight = post.flareOn ? flareWeight({ ndc, occluded: hidden, size }) * k * (flying() && state.view !== 'map' ? 1 : 0.5) : 0;
-          if (eclipse && star.id === eclipse.star.id) weight *= 1 - ECLIPSE.dim * eclipseK; // (the moon over it)
+          if (play.eclipse && star.id === play.eclipse.star.id) weight *= 1 - ECLIPSE.dim * play.eclipseK; // (the moon over it)
         }
       }
       flares[i]?.set({ ndc, weight, colour: star?.colour ?? null, camera });
@@ -5082,7 +4919,7 @@ export async function create(canvas, ctx) {
     tint(key.color, lightColour.setRGB(...l.key.colour), k);
     tint(fill.color, lightColour.setRGB(...l.fill.colour), k);
     // (dimmed by a moon across it: the eclipse)
-    const covered = eclipse && l.key.id === eclipse.star.id ? 1 - ECLIPSE.dim * eclipseK : 1;
+    const covered = play.eclipse && l.key.id === play.eclipse.star.id ? 1 - ECLIPSE.dim * play.eclipseK : 1;
     key.intensity += Math.max(-k, Math.min(k, l.key.strength * covered - key.intensity));
     fill.intensity += Math.max(-k, Math.min(k, l.fill.strength - fill.intensity));
     ambient.color.setRGB(...l.ambient);
@@ -5961,8 +5798,8 @@ export async function create(canvas, ctx) {
     hunters?.clear();
     meteors.clear();
     mines.clear();
-    dropEscort();
-    dropEclipse();
+    play.dropEscort();
+    play.dropEclipse();
     burst.clear();
     const [x, y, z] = p.at;
     state.ship = { ...state.ship, x, y, z, heading: p.heading, speed: 0, vy: 0, lift: 0, pitch: 0, bank: 0, rate: 0, tipRate: 0, rollRate: 0, lean: 0, leanV: 0, edge: false };
@@ -6000,7 +5837,7 @@ export async function create(canvas, ctx) {
 
   // in development, renderer counts and the ship, for checking from a browser
   if (import.meta.env.DEV) {
-    window.__universeDebug = { market: () => props.market, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], skirmishSpot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, startFoot: async (o) => (await footCode.want(), startFoot(o)), travel: (id, drive) => travel(id, drive), places: places.debug, diveAt, net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, front: () => front, happen: (id) => happen(id, state.ship), mines, escort: () => escort, eclipse: () => eclipse && { ...eclipse, k: eclipseK, key: key.intensity }, remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
+    window.__universeDebug = { market: () => props.market, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], skirmishSpot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, startFoot: async (o) => (await footCode.want(), startFoot(o)), travel: (id, drive) => travel(id, drive), places: places.debug, diveAt, net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, front: () => front, happen: (id) => happen(id, state.ship), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
       // a TIE (or `kind`) put `gap` dead ahead at your height, coming at you, for checking a ram from a browser
       const s = state.ship;
       if (!s || !hunters) return null;
@@ -6490,8 +6327,7 @@ export async function create(canvas, ctx) {
       leviathans.dispose();
       meteors.dispose();
       mines.dispose();
-      eclipseMoon?.geometry.dispose();
-      eclipseMoon?.material.dispose();
+      play.dispose();
       fleet.dispose();
       deep.dispose();
       farStars.dispose();
