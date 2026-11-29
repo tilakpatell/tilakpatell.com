@@ -4,20 +4,18 @@
 // the flight can be lifted out without the Expanse noticing.
 //
 //   EXPANSE → the thirteen Expanse rows the roster flies, in sector order
-//   expanseRow(id) → any Expanse planet's or moon's row on the middle layer,
-//     or null (a typed /fly/e:… URL reaches past the thirteen, as it always
-//     has; every spelling of an id, lib/land/flight/expanse.js's canonicalId,
-//     is one row). Another layer is the 3D generator's to answer.
-//   moonRowOf(planet, system, k) → the planet's moon k as a row, from the
-//     generator's moonList, or null
+//   expanseRow(id) → any Expanse planet's or moon's row, or null (a typed /fly/e:… URL
+//     reaches past the thirteen, as it always has; any layer of the space, through
+//     the generator's placeOf)
+//   moonRowOf(planet, systemRow, k) → the row of a planet's k-th moon (its moonList's), or null
 //   PLANETS → the fifty, { id, name, type, seed }
 //   planetSpecOf(id) → the planet's spec, or null
 //   lifeOf(spec) → what lives on it
 //   occurrencesOf(spec), eventsOf(spec) → what is there to find, and what happens
 
 import { makeSector } from '../gen/sector.js';
+import { placeOf } from '../gen/space.js';
 import { UNIVERSE } from '../gen/seed.js';
-import { moonsOf } from '../gen/systems.js';
 import { parseSpaceId } from '../../../lib/space/address.js';
 import { canonicalId } from '../../../lib/land/flight/expanse';
 import { planetSpecOf as specWith, planetsOf } from '../../../lib/land/flight/planetSpec';
@@ -28,37 +26,35 @@ import { eventsFor } from '../../../lib/land/flight/eventTables';
 const EXPANSE_COUNT = 13;
 // the order the roster takes them in: sectors round home
 const SECTORS = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1]];
+// a system as the tables read it: who holds it, how busy, how dangerous
+const systemRowOf = (s) => ({ faction: s.faction ? { id: s.faction.id } : null, traffic: s.traffic, hazard: s.hazard ?? null });
 
 // a planet and its system as plain data: what the tables read, and no more
-const systemRowOf = (s) => ({ faction: s.faction ? { id: s.faction.id } : null, traffic: s.traffic, hazard: s.hazard ?? null });
 const rowOf = (p, s) => ({
   id: p.id.toLowerCase(),
   name: p.name,
   type: p.type,
   seed: String(p.seed),
   radius: p.radius,
-  // (a count, or the list a planet with its bodies carries)
   moons: typeof p.moons === 'number' ? p.moons : (p.moons?.length ?? 0),
   rings: Boolean(p.rings),
   system: systemRowOf(s),
 });
 
-export function moonRowOf(p, s, k) {
+export function moonRowOf(p, system, k) {
   const m = p.moonList?.[k];
   if (!m) return null;
-  const parent = p.id.toLowerCase();
-  return { id: `${parent}:${k}`, name: m.name, type: m.type, seed: String(m.seed), radius: m.radius, system: systemRowOf(s), parent };
+  return { id: `${p.id.toLowerCase()}:${k}`, name: m.name, type: m.type, seed: String(m.seed), radius: m.radius, system, parent: p.id.toLowerCase() };
 }
 
 export function expanseRow(id) {
-  const c = canonicalId(id);
-  const at = c && parseSpaceId(c);
-  if (!at || at.sy !== 0) return null;
-  const s = makeSector(UNIVERSE, at.sx, at.sz).systems[at.system];
-  const p = s?.planets[at.planet];
-  if (!p) return null;
-  // (the legacy sector's planets carry a count of moons; the generator's moonsOf makes them)
-  return at.moon === undefined ? rowOf(p, s) : moonRowOf({ ...p, moonList: moonsOf(p) }, s, at.moon);
+  const canon = canonicalId(id);
+  if (!canon) return null;
+  const a = parseSpaceId(canon);
+  const place = placeOf(UNIVERSE, a.moon === undefined ? canon : canon.slice(0, canon.lastIndexOf(':')));
+  if (place?.kind !== 'planet') return null;
+  const s = place.sector.systems[a.system];
+  return a.moon === undefined ? rowOf(place.row, s) : moonRowOf(place.row, systemRowOf(s), a.moon);
 }
 
 function expanseRows() {

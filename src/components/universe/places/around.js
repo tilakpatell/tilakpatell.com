@@ -16,6 +16,10 @@
 //     middle, the disc layer's own rule. That layer draws the nearest of the
 //     same set at most its room, so each disc it draws has a row. A planet
 //     or moon out here has no park: that far off it can't be where you're at.
+//   - a sector list's row that the disc layer draws no disc for (catalogue
+//     disc 0: a field, a cloud, a storm, a herd, a swarm, debris, a
+//     gargantuan), within its card's own `far`, outside the cap: it takes no
+//     place a drawn disc needs (lane 4a's).
 // It makes no object for a body it leaves out. The candidates go into a
 // scratch kept between calls (what each is, where, how far), and a row is
 // made only for those kept. What a body's row always is (its name, look, park
@@ -37,7 +41,8 @@
 //   own device's); the speed a ship is under way at
 // Row: { id, place ('system' | 'planet' | 'moon' | 'station' | 'thing' |
 //   'extra' | 'wonder'), kind, name, at (where it is at t, its own array),
-//   r, reach, deep, color, move (cards.js's, by placeLook), dist (max(0,
+//   r, reach, deep, color, move (cards.js's, by placeLook), also (a
+//   system's companions, [{ at, reach }], for the pick; absent without), dist (max(0,
 //   |cam − at| − reach)), park (parkDistance, or null), src: { row, system,
 //   planet } (the generator's rows: read them, never write them) }. A light
 //   destination: resolvePlace(row.id) gives its card.
@@ -55,10 +60,9 @@
 //   aim.js's aimFrom
 
 import { SECTOR } from '../../../lib/space/address.js';
-import { SECTOR_EXTRAS, THING_KINDS, moonAt, orbitAt, thingRow } from '../../expanse/shared/gen';
-import { FAR } from '../../expanse/shared/levels';
+import { THING_KINDS, companionAt, companionsOf, lookOf, moonAt, orbitAt, thingRow } from '../../expanse/shared/gen';
 import { PARK_GAP } from '../ship';
-import { placeLook, placeReach, thingCardOf } from './cards';
+import { FAR, placeLook, placeReach, thingCardOf } from './cards';
 import { atTime } from './ids';
 import { parkDistance } from './park';
 
@@ -89,6 +93,13 @@ let mid = new Float64Array(0);
 let order = new Int32Array(0);
 const list = []; // (the sectors of a call)
 const P = [0, 0, 0]; // (a planet where it is, and a moon of it)
+// (main's orbitAt and moonAt make an array each; lane 2's PR 2.4 lets them
+// write into P and M, and then this copy goes)
+const set = (out, v) => {
+  out[0] = v[0];
+  out[1] = v[1];
+  out[2] = v[2];
+};
 const M = [0, 0, 0];
 
 function grow() {
@@ -183,6 +194,11 @@ const sectorsOf = (sectors) => (!sectors ? [] : typeof sectors.values === 'funct
 // when the scratch has them; parked, with its park (worked out once a body)
 function rowOf(b, cam, t, parked, at = null, d = -1) {
   const r = { id: b.id, place: b.place, kind: b.kind, name: b.name, at, r: b.r, reach: b.reach, deep: b.deep, color: b.color, move: b.move, dist: 0, park: null, src: b.src };
+  // (a system's companions, where they are, so a click on one's disc picks the system: lane 4a's)
+  if (b.place === 'system') {
+    const cs = companionsOf(b.src.row);
+    if (cs.length) r.also = cs.map((c) => ({ at: companionAt(c, b.src.row, t), reach: c.size }));
+  }
   if (!r.at) r.at = atTime(r, t);
   const away = d >= 0 ? d : Math.sqrt((r.at[0] - cam[0]) ** 2 + (r.at[1] - cam[1]) ** 2 + (r.at[2] - cam[2]) ** 2);
   r.dist = Math.max(0, away - r.reach);
@@ -203,7 +219,11 @@ function nearRows(out, sector, sys, cam, t) {
 }
 
 // a wonder or an extra: one that moves is where its card's mover has it
-function addThing(place, si, a, b, row, cam, t, far) {
+// (a list row the disc layer draws no disc for (a field, a cloud, a storm, a
+// herd, a gargantuan) goes straight into `out`, outside the cap: the list
+// follows what the disc layer draws, and in the cap it would take a place a
+// drawn disc needs, or, a gargantuan 100,000 off, never make it at all)
+function addThing(place, si, a, b, row, cam, t, far, out = null) {
   const card = thingCardOf(row.kind);
   const at = card.move ? card.move(row, t) : row.at;
   const reach = placeReach(place === EXTRA ? 'extra' : 'wonder', row);
@@ -211,7 +231,9 @@ function addThing(place, si, a, b, row, cam, t, far) {
   const dy = at[1] - cam[1];
   const dz = at[2] - cam[2];
   const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-  if (d - reach <= (card.far ?? far)) add(place, si, a, b, 0, at[0], at[1], at[2], d);
+  if (d - reach > (card.far ?? far)) return;
+  if (out && place === EXTRA && lookOf(row.kind).disc === 0) out.push(rowOf(baseOf('extra', row), cam, t, true, [at[0], at[1], at[2]], d));
+  else add(place, si, a, b, 0, at[0], at[1], at[2], d);
 }
 
 // (most: the furthest a lattice thing is listed from, so a sector whose box
@@ -251,7 +273,7 @@ function keptRow(c, cam, t) {
   const place = code[c];
   if (place === THING) return rowOf(thingOf(sector, a), cam, t, true, at, d);
   if (place === WONDER) return rowOf(baseOf('wonder', sector.wonders[a]), cam, t, true, at, d);
-  if (place === EXTRA) return rowOf(baseOf('extra', sector.extras[SECTOR_EXTRAS[a].list][b]), cam, t, true, at, d);
+  if (place === EXTRA) return rowOf(baseOf('extra', Object.values(sector.extras)[a][b]), cam, t, true, at, d);
   const sys = sector.systems[a];
   if (place === SYSTEM) return rowOf(baseOf('system', sys, sys), cam, t, true, at, d);
   const p = sys.planets[b];
@@ -286,13 +308,13 @@ export function placesAround(sectors, cam, t, { far = AROUND.far, inside = AROUN
       const { planets } = sys;
       for (let k = 0; k < planets.length; k++) {
         const p = planets[k];
-        orbitAt(p, t, P);
+        set(P, orbitAt(p, t));
         const rp = placeReach('planet', p);
         const d = Math.sqrt((P[0] - cam[0]) ** 2 + (P[1] - cam[1]) ** 2 + (P[2] - cam[2]) ** 2);
         if (d - rp <= far) add(PLANET, si, j, k, 0, P[0], P[1], P[2], d);
         const moons = p.moonList ?? [];
         for (let q = 0; q < moons.length; q++) {
-          moonAt(moons[q], p, t, M, P);
+          set(M, moonAt(moons[q], p, t));
           const rm = placeReach('moon', moons[q]);
           const dm = Math.sqrt((M[0] - cam[0]) ** 2 + (M[1] - cam[1]) ** 2 + (M[2] - cam[2]) ** 2);
           if (dm - rm <= far) add(MOON, si, j, k, q, M[0], M[1], M[2], dm);
@@ -301,9 +323,11 @@ export function placesAround(sectors, cam, t, { far = AROUND.far, inside = AROUN
     }
     const wonders = sector.wonders ?? [];
     for (let j = 0; j < wonders.length; j++) addThing(WONDER, si, j, 0, wonders[j], cam, t, far);
-    for (let e = 0; e < SECTOR_EXTRAS.length; e++) {
-      const rows = sector.extras?.[SECTOR_EXTRAS[e].list] ?? [];
-      for (let k = 0; k < rows.length; k++) addThing(EXTRA, si, e, k, rows[k], cam, t, far);
+    // (every list the sector has, in the order it made them: the generator's, or a test's own)
+    const lists = sector.extras ? Object.values(sector.extras) : [];
+    for (let e = 0; e < lists.length; e++) {
+      const rows = lists[e];
+      for (let k = 0; k < rows.length; k++) addThing(EXTRA, si, e, k, rows[k], cam, t, far, out);
     }
     addLattice(sector, si, cam, t, far, most);
   }
@@ -362,7 +386,7 @@ export function aimStars(sectors, cam, { max = 2000 } = {}) {
   const out = new Array(k);
   for (let j = 0; j < k; j++) {
     const sys = stars[nearest[j]];
-    out[j] = { id: sys.id, at: sys.at, reach: placeReach('system', sys) };
+    out[j] = { id: sys.id, at: sys.at, reach: placeReach('system', sys), gen: true };
   }
   stars.length = 0;
   return out;

@@ -1,8 +1,8 @@
-// The home system's stations' orbits on the universe map: one faint circle
-// a station round the sun, all in one draw (the far planets don't orbit it:
-// they're worlds of their own out in deep space).
+// The home system's orbits: one faint circle per station round the sun, all
+// in one draw (the far planets don't orbit it: they're worlds of their own
+// out in deep space). Moved out of scene.js as it was.
 //
-// orbits() → THREE.LineSegments, in the map's space
+// orbits() → THREE.LineSegments
 
 import * as THREE from 'three';
 import { ORDER, POSITIONS } from './layout';

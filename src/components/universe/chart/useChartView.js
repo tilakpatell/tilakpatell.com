@@ -1,129 +1,146 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createGesture } from '../../../lib/gesture';
-import { flatten as flat, levelOf, recentre, track, zoomBy } from './projection';
+import { prefersReducedMotion } from '../../../lib/hooks';
+import { shownLoop } from '../../../lib/shownLoop';
+import { between, flatten as flatView, levelOf, recentre, track, zoomBy } from './projection';
+import { ZOOM_STEP, gestureStep, panFrom, wheelFactor } from './input';
 import { reveal } from './place';
-import { ZOOM_STEP, createClicks, gestureStep, panFrom, wheelFactor } from './input';
 
-// The chart's view and the hands on it, for the nav map and the mini-map: the
-// pointers are read by lib/gesture.js (shared with the galaxy map's
-// useMapView.js) and turned into views by input.js, which says what each does.
-// The wheel, a pinch and the keys zoom about the focus, so a followed ship
-// stays in the middle. A drag pans from the view at its first move, so the
-// point under the hand stays under it. With orbit, a Shift-drag and two
-// fingers turning or sliding tilt and turn the chart. A drag's click, and the
-// double click it is part of, are swallowed: a press on a place's name that
-// moved the chart never picks the place or sends the ship.
-//
-// useChartView(boxRef, { open, ship, frame, orbit }) → { view, setView, level,
-//   zoomIn, zoomOut, back, flatten, show(mark), handlers }
-//   open is the view it starts on, read once; ship ({ x, y, z } or null) is
-//   tracked on every move (projection.js's track); frame is the box's
-//   (FRAMES.nav or FRAMES.mini); handlers go on the box (boxRef), which also
-//   takes the wheel. back() re-centres on the ship, or goes back to open
-//   with none.
-//
-// The view is kept in a ref beside its state, so a drag's first move anchors
-// on the view as it is now, and two changes in one event both land.
+// The chart's view (projection.js) and the hands on it (input.js, through
+// lib/gesture.js): the wheel zooms, a drag moves the chart with the hand, a
+// Shift-drag or a right-drag turns and tilts it (`orbit`), two fingers
+// pinch, turn and tilt. The buttons and keys glide there (GLIDE ms, on
+// lib/shownLoop's frames, at once under reduced motion); the hands move it
+// straight. It follows the ship until it's dragged away. The DOM wiring
+// only: the rules are input.js's and projection.js's, tested in Node.
+// `hands: false` leaves the hands off (the view still moves by the calls).
+const GLIDE = 280;
+// (the chart's own buttons over it: a press on one is its own, not a drag's)
+const OVERLAYS = '.navmap-out';
+const over = (e) => e.target instanceof Element && e.target.closest(OVERLAYS) !== null;
+const ease = (t) => 1 - (1 - t) ** 3;
 
-const finite = Number.isFinite;
-// (the same view when nothing changed, so React doesn't draw it again)
-const same = (a, b) => a === b || (a.range === b.range && a.yaw === b.yaw && a.pitch === b.pitch && a.follow === b.follow && a.focus.every((n, i) => n === b.focus[i]));
-
-export function useChartView(boxRef, { open, ship = null, frame, orbit = true }) {
-  const [view, setState] = useState(open);
-  const live = useRef(view);
-  const first = useRef(open);
-  const shipNow = useRef(null);
+export function useChartView(boxRef, { open, ship = null, frame, orbit = true, hands = true }) {
+  const [view, setViewState] = useState(open);
+  const viewRef = useRef(view);
+  viewRef.current = view;
   const gesture = useRef(null);
   gesture.current ??= createGesture();
-  const clicks = useRef(null);
-  clicks.current ??= createClicks();
-  const drag = useRef(null); // { anchor, total }: a drag's pan, from its first move
+  const drag = useRef(null); // { anchor, total }: a drag's first view and how far it's gone since
+  const glide = useRef(null); // { from, to, t0, loop }
+  const openRef = useRef(open);
+  const held = useRef(-Infinity); // (when a drag's click was last swallowed: the double click it ends in goes too)
+  const shipRef = useRef(ship);
+  shipRef.current = ship;
 
-  const put = useCallback((next) => {
-    if (!next || same(next, live.current)) return;
-    live.current = next;
-    setState(next);
+  const stopGlide = () => {
+    glide.current?.loop?.stop();
+    glide.current = null;
+  };
+  const setView = useCallback((next) => {
+    stopGlide();
+    setViewState((v) => (typeof next === 'function' ? next(v) : next));
   }, []);
-  const change = useCallback((fn) => put(fn(live.current)), [put]);
-  const setView = useCallback((next) => put(typeof next === 'function' ? next(live.current) : next), [put]);
+  const glideTo = useCallback((to) => {
+    const from = viewRef.current;
+    stopGlide();
+    const el = boxRef.current;
+    if (to === from) return;
+    if (!el || prefersReducedMotion()) {
+      setViewState(to);
+      return;
+    }
+    const g = { from, to, t0: performance.now(), loop: null };
+    glide.current = g;
+    g.loop = shownLoop(el, (now) => {
+      const k = Math.min(1, (now - g.t0) / GLIDE);
+      setViewState(between(g.from, g.to, ease(k)));
+      if (k >= 1) stopGlide();
+    });
+  }, [boxRef]);
+  useEffect(() => stopGlide, []);
 
-  const zoomIn = useCallback(() => change((v) => zoomBy(v, ZOOM_STEP)), [change]);
-  const zoomOut = useCallback(() => change((v) => zoomBy(v, 1 / ZOOM_STEP)), [change]);
-  const back = useCallback(() => change((v) => (shipNow.current ? recentre(v, shipNow.current) : first.current)), [change]);
-  const flatten = useCallback(() => change(flat), [change]);
-  const show = useCallback((mark) => change((v) => reveal(v, mark)), [change]);
-
-  // the ship, by its numbers (a new object each tick is the same ship)
-  const sx = ship?.x;
-  const sy = ship?.y;
-  const sz = ship?.z;
+  // the ship, wherever it's gone since the last look (and a glide's end with it)
+  const shipKey = ship ? `${ship.x},${ship.y},${ship.z}` : '';
   useEffect(() => {
-    shipNow.current = finite(sx) && finite(sy) && finite(sz) ? { x: sx, y: sy, z: sz } : null;
-    if (shipNow.current) change((v) => track(v, shipNow.current));
-  }, [sx, sy, sz, change]);
+    const s = shipRef.current;
+    if (!s) return;
+    if (glide.current) glide.current.to = track(glide.current.to, s);
+    setViewState((v) => track(v, s));
+  }, [shipKey]);
+
+  const zoomIn = useCallback(() => glideTo(zoomBy(glide.current?.to ?? viewRef.current, ZOOM_STEP)), [glideTo]);
+  const zoomOut = useCallback(() => glideTo(zoomBy(glide.current?.to ?? viewRef.current, 1 / ZOOM_STEP)), [glideTo]);
+  const back = useCallback(() => glideTo(shipRef.current ? recentre(viewRef.current, shipRef.current) : openRef.current), [glideTo]);
+  const flatten = useCallback(() => glideTo(flatView(viewRef.current)), [glideTo]);
+  const show = useCallback((mark) => mark && glideTo(reveal(viewRef.current, mark)), [glideTo]);
+  const goTo = glideTo;
 
   useEffect(() => {
     const el = boxRef.current;
-    if (!el) return undefined;
+    if (!el || !hands) return undefined; // (a chart that only shows, like Home's teaser, leaves the page's scroll alone)
     const onWheel = (e) => {
-      e.preventDefault(); // (the page under the map doesn't scroll)
-      change((v) => zoomBy(v, wheelFactor(e.deltaY, e.deltaMode)));
+      if (over(e)) return;
+      e.preventDefault();
+      const f = wheelFactor(e.deltaY, e.deltaMode);
+      if (f === 1) return;
+      stopGlide();
+      setViewState((v) => zoomBy(v, f));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [boxRef, change]);
+  }, [boxRef, hands]);
 
   const rect = () => boxRef.current?.getBoundingClientRect() ?? { left: 0, top: 0, width: 1, height: 1 };
-  // A drag pans from its anchor by all it has moved (input.js's panFrom). The
-  // anchor is taken again if the chart was zoomed, turned or tilted since (a
-  // key, the wheel), and the focus's height is the live view's: the ship's,
-  // which track keeps up to date while the hand is down.
-  const dragTo = ([du, dv]) => {
-    if (!finite(du) || !finite(dv)) return; // (a box with no size)
-    const v = live.current;
-    let d = drag.current;
-    if (!d || d.anchor.range !== v.range || d.anchor.yaw !== v.yaw || d.anchor.pitch !== v.pitch) d = drag.current = { anchor: v, total: [0, 0] };
-    d.total = [d.total[0] + du, d.total[1] + dv];
-    const p = panFrom(d.anchor, d.total, frame);
-    put({ ...v, focus: [p.focus[0], v.focus[1], p.focus[2]], follow: false });
-  };
   const apply = (m) => {
     if (!m) return;
-    if (m.pan) dragTo(m.pan);
-    else change((v) => gestureStep(v, m, frame, { orbit }));
+    stopGlide();
+    if (m.pan) {
+      const d = (drag.current ??= { anchor: viewRef.current, total: [0, 0] });
+      d.total = [d.total[0] + m.pan[0], d.total[1] + m.pan[1]];
+      setViewState(panFrom(d.anchor, d.total, frame));
+      return;
+    }
+    if (m.zoom !== undefined) drag.current = null; // (a second finger: the drag starts again from where it is)
+    setViewState((v) => gestureStep(v, m, frame, { orbit }));
   };
   const handlers = {
     onPointerDown: (e) => {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      drag.current = null; // (a second finger ends the first one's pan: the pinch has the chart now)
-      gesture.current.down(e.pointerId, e.clientX, e.clientY, rect(), { orbit: orbit && e.shiftKey });
+      if (over(e)) return;
+      const right = e.pointerType === 'mouse' && e.button === 2;
+      if (e.pointerType === 'mouse' && e.button !== 0 && !(right && orbit)) return;
+      drag.current = null;
+      gesture.current.down(e.pointerId, e.clientX, e.clientY, rect(), { orbit: orbit && (e.shiftKey || right) });
     },
     onPointerMove: (e) => {
-      if (!gesture.current.active) return; // (a mouse passing over the chart: nothing to do, and the box isn't measured for it)
+      if (!gesture.current.active) return; // (a mouse passing over: nothing to move, and the box isn't measured for it)
       const was = gesture.current.dragging;
       apply(gesture.current.move(e.pointerId, e.clientX, e.clientY, rect()));
       if (!was && gesture.current.dragging) e.currentTarget.setPointerCapture?.(e.pointerId);
     },
     onPointerUp: (e) => {
-      drag.current = null; // (the finger left after a pinch pans from the view as it is then)
       gesture.current.up(e.pointerId);
+      drag.current = null;
     },
     onPointerCancel: (e) => {
-      drag.current = null;
       gesture.current.cancel(e.pointerId);
+      drag.current = null;
     },
+    // (a drag that ends over a place neither picks it nor sends the ship: a double click included)
     onClickCapture: (e) => {
-      if (!clicks.current.click(gesture.current.takeClick(), e.detail)) return;
+      const swallowed = gesture.current.takeClick();
+      if (!swallowed || e.detail === 0 || over(e)) return; // (a keyboard's click is never a drag's)
       e.preventDefault();
       e.stopPropagation();
+      held.current = performance.now();
     },
     onDoubleClickCapture: (e) => {
-      if (!clicks.current.double()) return;
+      if (performance.now() - held.current > 600) return;
       e.preventDefault();
       e.stopPropagation();
     },
+    onContextMenu: (e) => orbit && e.preventDefault(), // (a right-drag turns the chart)
   };
 
-  return { view, setView, level: levelOf(view.range), zoomIn, zoomOut, back, flatten, show, handlers };
+  return { view, setView, goTo, level: levelOf(view.range), zoomIn, zoomOut, back, flatten, show, handlers: hands ? handlers : {} };
 }

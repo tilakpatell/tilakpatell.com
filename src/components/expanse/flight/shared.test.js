@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { SHARED_KEYS, createSharedWorld } from './shared';
 import { TERRAIN_VERSION } from '../../../lib/land/flight/planetSpec';
 import { BOLT, TURRET } from './turretRules';
@@ -74,7 +74,6 @@ function world({ durable = true, loader = fakeLoader(), online = fakeOnline(), g
   const draw = fakeDraw();
   const told = [];
   let respawned = 0;
-  let loaders = 0;
   const shared = createSharedWorld({
     parent: null,
     spec,
@@ -83,14 +82,14 @@ function world({ durable = true, loader = fakeLoader(), online = fakeOnline(), g
     tell: (type, data) => told.push([type, data]),
     respawn: () => respawned++,
     durable: durable ? {} : null,
-    makeLoader: () => (loaders++, loader),
+    makeLoader: () => loader,
     makeOnline: () => online,
     signIn,
     ...draw,
   });
   shared.join('Alpha');
   const toasts = () => told.filter(([t]) => t === 'toast').map(([, d]) => d.text);
-  return { shared, loader, online, draw, told, toasts, respawns: () => respawned, loaders: () => loaders };
+  return { shared, loader, online, draw, told, toasts, respawns: () => respawned };
 }
 
 describe('the shared world’s keys', () => {
@@ -154,62 +153,6 @@ describe('building', () => {
     expect(w.loader.removed).toEqual([ID]);
     expect(w.online.sent).toContainEqual(['gone', ID]);
     expect(w.draw.structures.has(ID)).toBe(false);
-  });
-});
-
-// every planet and moon past the fifty (lib/land/flight/generated.js): its
-// ground is the generator's alone, so nothing is kept on it or read for it
-describe('a world nothing may be built on', () => {
-  const generated = { id: 'e:3,-2:0:1', pois: [], buildable: false };
-
-  it('says so, and places nothing, kept or not', async () => {
-    for (const durable of [true, false]) {
-      const w = world({ spec: generated, durable });
-      await flush();
-      w.shared.step(0.016, low(), snap(['KeyB']));
-      await flush();
-      expect(w.loader.placed).toHaveLength(0);
-      expect(w.toasts()).toEqual(['Nothing can be built on this world.']);
-      expect(w.draw.structures.size).toBe(0);
-    }
-  });
-
-  it('says so on a cloud deck too', async () => {
-    const w = world({ spec: { ...generated, id: 'e:3,-2:5:4', soft: true } });
-    await flush();
-    w.shared.step(0.016, low(), snap(['KeyB']));
-    await flush();
-    expect(w.toasts()).toEqual(['Nothing can be built on this world.']);
-  });
-
-  it('never reaches the durable world: no loader, no sign-in, nothing held', async () => {
-    const signIn = vi.fn(async () => 'me');
-    const w = world({ spec: generated, signIn });
-    await flush();
-    w.shared.step(0.016, low(), snap());
-    expect(w.loaders()).toBe(0);
-    expect(signIn).not.toHaveBeenCalled();
-    expect(w.loader.updates).toBe(0);
-    expect(w.shared.prompt(low())).toMatchObject({ build: false, unbuild: false, kept: false });
-    expect(w.shared.built()).toEqual([]);
-  });
-
-  it('has nothing for X to take down', async () => {
-    const w = world({ spec: generated });
-    await flush();
-    w.shared.step(0.016, low(), snap(['KeyB']));
-    await flush();
-    w.shared.step(0.016, low(), snap(['KeyX']));
-    await flush();
-    expect(w.loader.removed).toEqual([]);
-    expect(w.toasts().at(-1)).toMatch(/^None of yours within/);
-  });
-
-  it('keeps the room: shots still go out', async () => {
-    const w = world({ spec: generated });
-    await flush();
-    w.shared.step(0.016, low(), snap([], ['fire']));
-    expect(w.online.sent.some(([t]) => t === 'shot')).toBe(true);
   });
 });
 
@@ -365,5 +308,51 @@ describe('the other pilots', () => {
     await flush();
     w.shared.join(null);
     expect(w.online.left).toBe(true);
+  });
+});
+
+describe('a world nothing may be built on', () => {
+  const generated = { id: 'e:3,-2:0:1', pois: [], buildable: false };
+
+  it('says so, and places nothing, kept or not', async () => {
+    const w = world({ spec: generated });
+    await flush();
+    w.shared.step(0.016, low(), snap(['KeyB']));
+    await flush();
+    expect(w.loader.placed).toHaveLength(0);
+    expect(w.toasts()).toEqual(['Nothing can be built on this world.']);
+    expect(w.draw.structures.size).toBe(0);
+  });
+
+  it('writes nothing to the durable world: no sign-in, nothing to take down, nothing held of its own', async () => {
+    let asked = 0;
+    const w = world({ spec: generated, signIn: async () => (asked++, 'me') });
+    await flush();
+    w.shared.step(0.016, low(), snap(['KeyX']));
+    await flush();
+    expect(asked).toBe(0);
+    expect(w.loader.placed).toHaveLength(0);
+    expect(w.loader.removed).toHaveLength(0);
+    expect(w.shared.prompt(low())).toMatchObject({ build: false, unbuild: false, kept: false });
+    expect(w.shared.built()).toEqual([]);
+  });
+
+  // (the owner's rule: nothing a visitor did is lost; a turret stored on such a world before it
+  // became read-only is still drawn there, and still stands)
+  it('still shows what was built there before, and a hit on it writes nothing', async () => {
+    const w = world({ spec: generated });
+    await flush();
+    w.loader.emit({ type: 'add', entity: { id: ID, type: 'turret', owner: 'someone', x: 0, y: 0, z: 0, hp: 100, metadata: {} } });
+    expect(w.draw.structures.has(ID)).toBe(true);
+    w.shared.step(0.016, low(), snap());
+    expect(w.loader.updates).toBeGreaterThan(0);
+    expect(w.loader.damaged).toEqual([]);
+  });
+
+  it('keeps the room: shots still go out', async () => {
+    const w = world({ spec: generated });
+    await flush();
+    w.shared.step(0.016, low(), snap([], ['fire']));
+    expect(w.online.sent.some(([t]) => t === 'shot')).toBe(true);
   });
 });

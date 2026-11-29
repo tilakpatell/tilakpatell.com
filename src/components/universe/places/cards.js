@@ -30,9 +30,13 @@
 // thingCardOf(kind) → THING_CARDS' row for a thing's kind, or the default's
 
 import { parseSpaceId } from '../../../lib/space/address.js';
-import { THING_KINDS } from '../../expanse/shared/gen';
-import { FAR } from '../../expanse/shared/levels'; // (the far plane, lane 2's: around.js lists by it too)
+import { THING_KINDS, companionsOf } from '../../expanse/shared/gen';
+import { CATALOGUE_CARDS } from '../things/cards';
 import { PLACE } from '../words';
+
+// The universe camera's far plane (scene.js's 45,000). Lane 2's levels.js
+// exports the same FAR once it's on main; around.js lists by it too.
+export const FAR = 45000;
 
 const GIANTS = new Set(['gas', 'ringed']); // no ground to land on
 const MOON_COLOR = { rocky: '#8a8178', icy: '#cfe3ee' };
@@ -41,7 +45,7 @@ const STATION_COLOR = '#9fd8ff'; // the nav map's blue
 const look = (kind) => THING_KINDS.find((k) => k.kind === kind)?.look.color;
 const thing = (kind, color, more = {}) => ({ type: PLACE.thing[kind], about: PLACE.about[kind], color, solid: true, far: FAR, ...more });
 
-// (the legacy wonders' colours are expanse/scene/sectors.js's WONDER's)
+// (the legacy wonders' colours, as the Expanse's sectors drew them)
 export const THING_CARDS = {
   rock: thing('rock', look('rock')),
   ice: thing('ice', look('ice')),
@@ -50,6 +54,8 @@ export const THING_CARDS = {
   nebula: thing('nebula', '#b48cff', { solid: false }),
   pulsar: thing('pulsar', '#b8f4ff'),
   default: thing('default', '#b8c2d0'),
+  // (lane 4a's kinds, listed out to the far plane unless their card says otherwise)
+  ...Object.fromEntries(Object.entries(CATALOGUE_CARDS).map(([k, c]) => [k, { far: FAR, ...c }])),
 };
 
 const NONE = { facts: [], solid: true, dock: false, land: false, faction: null, system: null, span: null, move: null };
@@ -95,7 +101,7 @@ function systemCard(row, sector) {
     ...NONE,
     ...placeLook('system', row),
     type: PLACE.system(star),
-    about: PLACE.about.system({ star, planets: row.planets.length, station, held: PLACE.held(row.faction.name) }),
+    about: PLACE.about.system({ star, planets: row.planets.length, station, held: PLACE.held(row.faction.name), companions: companionsOf(row).map((c) => PLACE.star[c.class].toLowerCase()) }),
     facts,
     faction: row.faction,
     system: row.id,
@@ -166,6 +172,7 @@ function thingCard(kind, row) {
     ...placeLook(kind, row),
     type: c.type,
     about: c.about,
+    land: c.land?.(row) ?? false,
     faction: row.faction ?? null,
   };
 }

@@ -18,6 +18,7 @@
 
 import { BODIES, HOME_RADIUS, POSITIONS, REACH, SECTORS, SUN, inSector } from './layout';
 import { byId } from './universes';
+import { memberAt } from './neighbourhoods';
 import { HOLE_SCALE, SPREAD, STAR_SCALE } from './scale';
 
 export const DEEP = {
@@ -69,7 +70,10 @@ function besideRickAndMorty() {
 // numbers below are where they were before the spread; their own sizes and
 // reaches stay. The Rick and Morty sector's keep their own layout, and the
 // portal sits by its planet, already spread.)
-const spread = (w) => (w.sector || w.kind === 'portal' ? w : { ...w, at: [w.at[0] * SPREAD, w.at[1], w.at[2] * SPREAD] });
+// A wonder that's a neighbourhood's landmark (neighbourhoods.js) sits there
+// instead, by its fandoms, out in the Expanse; its `at` below is where it
+// was in the Core.
+const spread = (w) => (memberAt(w.id) ? { ...w, at: memberAt(w.id) } : w.sector || w.kind === 'portal' ? w : { ...w, at: [w.at[0] * SPREAD, w.at[1], w.at[2] * SPREAD] });
 
 export const WONDERS = [
   { id: 'aurelia', kind: 'gas-giant', name: 'Aurelia', at: [-2230, 135, -2835], r: 140, ring: true, colors: ['#e9c592', '#b9814d', '#f5e6c8', '#8f5a35'] },
@@ -108,15 +112,21 @@ export const WONDERS = [
     // on its far side: Shrey Pathak's portfolio, the Matrix (where Rick and Morty come out)
     beyond: { name: 'Shrey Pathak', what: 'the Matrix', url: 'https://shreyaanpathak.github.io/portfolio' },
   },
-  { id: 'veil', kind: 'nebula', name: 'The Veil', at: [-2230, 505, 4725], r: 700, colors: ['#5b3fd1', '#d14f9a', '#3fb7d1'], solid: false },
-  { id: 'cradle', kind: 'nebula', name: 'The Cradle', at: [4995, -505, 2230], r: 600, colors: ['#2f9e6b', '#c9d14f', '#2f6e9e'], solid: false },
+  // (a nebula's `r` is its reach, as every place's: where its name, its ramp
+  // and the generator's keep-out are reckoned from; `cloud` is how far its gas
+  // spreads, a place to fly through for a while, the owner's "vast and big":
+  // nebula/ draws it, and its edge stays clear of every other place's reach)
+  { id: 'veil', kind: 'nebula', name: 'The Veil', at: [-2230, 505, 4725], r: 700, cloud: 5500, colors: ['#5b3fd1', '#d14f9a', '#3fb7d1'], solid: false },
+  { id: 'cradle', kind: 'nebula', name: 'The Cradle', at: [4995, -505, 2230], r: 600, cloud: 6000, colors: ['#2f9e6b', '#c9d14f', '#2f6e9e'], solid: false },
   // the Rick and Morty sector (layout.js's SECTORS): the Citadel at its middle, and its own sun off to one side, past its worlds
   { id: 'citadel', kind: 'citadel', name: 'The Citadel', sector: 'rickmorty', at: inSector('rickmorty', [0, 0, 0]), r: 60, crew: 'rickmorty', world: 'rickmorty', page: '/c-137/citadel' }, // (as big as the biggest world: scale.js)
   { id: 'curvesun', kind: 'star', name: 'The Curve’s Sun', sector: 'rickmorty', at: inSector('rickmorty', [-2200, 450, 2000]), r: 80, color: '#e4ffb0', planets: [], light: { strength: 1.6, reach: 9000 } }, // (it lights the whole sector, out to its furthest world: lighting.js)
   // the portals between the two (portals.js): one beside the Rick and Morty
   // planet, off to the side of the way in from home, and its other end
   // beside the Citadel. Not solid: flown into, they take the ship through
-  { id: 'rmportal', kind: 'portal', name: 'The Portal', at: besideRickAndMorty(), r: 10, color: '#7dff9a', solid: false, leadsTo: { sector: 'rickmorty', exit: 'rmportal-back' } },
+  // (the Curve Rift's: drawn big and lopsided as the show's are, `show` its radius as drawn, sectorPortals.js; its
+  // `r`, where it takes you through, stays: its grab, pull.js, carries you round and into it)
+  { id: 'rmportal', kind: 'portal', name: 'The Portal', at: besideRickAndMorty(), r: 10, show: 55, color: '#7dff9a', solid: false, leadsTo: { sector: 'rickmorty', exit: 'rmportal-back' } },
   { id: 'rmportal-back', kind: 'portal', name: 'The Portal Home', sector: 'rickmorty', at: inSector('rickmorty', [0, 20, 420]), r: 10, color: '#7dff9a', solid: false, leadsTo: { sector: 'main', exit: 'rmportal' } },
   { id: 'lantern', kind: 'pulsar', name: 'The Lantern', at: [-6200, 300, 2600], r: 12, color: '#bfe0ff' },
   { id: 'twins', kind: 'binary', name: 'The Twins', at: [6100, -220, -1500], r: 60, color: '#ffd27a', pair: { r: 42, color: '#f4f6ff', apart: 230, period: 300 } }, // (at: the point the two go round, once in period seconds)
@@ -153,9 +163,17 @@ export function trenchBand(place) {
   return { half: t.width / 2 - 0.3, floor: place.r - t.depth + 0.45, home: t.home, arc: t.arc };
 }
 
-// where a sun's planet is, in the map's space
-export function planetAt(star, p) {
-  return [star.at[0] + Math.cos(p.angle) * p.orbit, star.at[1], star.at[2] + Math.sin(p.angle) * p.orbit];
+// A sun's worlds go round it, level with the disc, the inner ones faster:
+// Kepler's, the period as the orbit's size to the one and a half, once in
+// ORBIT_PERIOD seconds at ORBIT_AT out (a few units a second, as the Twins
+// swing). At t 0 each is at its `angle`. planetAt(star, p, t) is where it is
+// then, in the map's space; movePlanets(t) puts its solid there.
+export const ORBIT_PERIOD = 600;
+const ORBIT_AT = 320;
+export const orbitPeriod = (p) => ORBIT_PERIOD * (p.orbit / ORBIT_AT) ** 1.5;
+export function planetAt(star, p, t = 0) {
+  const a = p.angle + (t / orbitPeriod(p)) * Math.PI * 2;
+  return [star.at[0] + Math.cos(a) * p.orbit, star.at[1], star.at[2] + Math.sin(a) * p.orbit];
 }
 
 // how far a wonder's things reach out from its middle (its rings, its disk,
@@ -250,6 +268,17 @@ export function moveBinaries(t) {
       one.at[i] = a[i];
       two.at[i] = b[i];
     }
+  }
+}
+
+// (the scene calls this with moveBinaries, on the same clock)
+const ORBITERS = WONDERS.filter((w) => w.kind === 'star').flatMap((w) => w.planets.map((p, i) => ({ w, p, one: DEEP_SOLIDS.find((o) => o.id === `${w.id}-${i + 1}`) })).filter((o) => o.one));
+export function movePlanets(t) {
+  for (const { w, p, one } of ORBITERS) {
+    const a = p.angle + (t / orbitPeriod(p)) * Math.PI * 2;
+    one.at[0] = w.at[0] + Math.cos(a) * p.orbit;
+    one.at[1] = w.at[1];
+    one.at[2] = w.at[2] + Math.sin(a) * p.orbit;
   }
 }
 

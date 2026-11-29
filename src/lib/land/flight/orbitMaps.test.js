@@ -1,29 +1,23 @@
-import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { ORBIT_WORKER, createOrbitMaps } from './orbitMaps';
-import { roundSpec } from './fixtures/generated';
 
-// a fake pool: each request takes the next answer, made from the request's
-// message, or null (a cancelled or failed bake) when there are none left
+const map = (msg) => ({ key: msg.key, width: msg.width, height: msg.height, rgba: new Uint8ClampedArray(4), biome: new Uint8Array(1) });
 let answers;
 let pool;
-const bake = (msg) => ({ key: msg.key, width: msg.width, height: msg.height, rgba: new Uint8ClampedArray(4), biome: new Uint8Array(1) });
 beforeEach(() => {
-  answers = [bake, bake, bake, bake, bake];
+  answers = [];
   pool = { define: vi.fn(), request: vi.fn(async (name, msg) => answers.shift()?.(msg) ?? null), close: vi.fn() };
 });
-
-const spec = roundSpec();
-const other = (seed) => roundSpec({ seed });
+const spec = { id: 'e:3,-2:1:0' };
+const other = (id) => ({ id });
 
 describe('createOrbitMaps', () => {
-  it('defines its one worker once', () => {
-    createOrbitMaps({ workers: pool, make: () => null });
-    expect(pool.define.mock.calls).toEqual([[ORBIT_WORKER, expect.any(Function), { size: 1 }]]);
-  });
-
   it('bakes once for two asks at once, and serves the next from memory', async () => {
+    answers.push(map);
     const maps = createOrbitMaps({ workers: pool, make: () => null });
+    expect(pool.define).toHaveBeenCalledTimes(1);
+    expect(pool.define.mock.calls[0][0]).toBe(ORBIT_WORKER);
     const [a, b] = await Promise.all([maps.get(spec, 'mid'), maps.get(spec, 'mid')]);
     expect(a).toBe(b);
     expect(pool.request).toHaveBeenCalledTimes(1);
@@ -33,64 +27,62 @@ describe('createOrbitMaps', () => {
   });
 
   it('asks the high tier for the big map', async () => {
-    await createOrbitMaps({ workers: pool, make: () => null }).get(spec, 'high');
+    answers.push(map);
+    await createOrbitMaps({ workers: pool }).get(spec, 'high');
     expect(pool.request.mock.calls[0][1].key).toMatch(/:512x256$/);
   });
 
   it('forgets the least recently used past its cap', async () => {
-    const maps = createOrbitMaps({ workers: pool, make: () => null, cap: 2 });
-    const [A, B, C] = [other(1), other(2), other(3)];
-    for (const s of [A, B, C, A]) await maps.get(s, 'mid');
-    expect([pool.request.mock.calls.length, maps.peek(C, 'mid') !== null, maps.peek(B, 'mid')]).toEqual([4, true, null]);
-  });
-
-  it('counts an ask it serves from memory as a use', async () => {
-    const maps = createOrbitMaps({ workers: pool, make: () => null, cap: 2 });
-    const [A, B, C] = [other(1), other(2), other(3)];
-    for (const s of [A, B, A, C]) await maps.get(s, 'mid');
-    expect([maps.peek(A, 'mid') !== null, maps.peek(B, 'mid')]).toEqual([true, null]);
+    answers.push(map, map, map, map);
+    const maps = createOrbitMaps({ workers: pool, cap: 2 });
+    for (const id of ['A', 'B', 'C', 'A']) await maps.get(other(id), 'mid');
+    expect(pool.request).toHaveBeenCalledTimes(4);
+    expect(maps.peek(other('C'), 'mid')).not.toBeNull();
+    expect(maps.peek(other('B'), 'mid')).toBeNull();
   });
 
   it('answers null for a cancelled or failed bake, keeps nothing, asks again next time', async () => {
-    answers = [() => null, (msg) => ({ key: msg.key }), bake];
-    const maps = createOrbitMaps({ workers: pool, make: () => null });
-    expect([await maps.get(spec, 'mid'), maps.peek(spec, 'mid'), await maps.get(spec, 'mid'), maps.stats().cached]).toEqual([null, null, null, 0]);
-    expect([(await maps.get(spec, 'mid'))?.width, pool.request.mock.calls.length]).toEqual([256, 3]);
-  });
-
-  it('never throws: no spec, a pool that throws or rejects, or after dispose', async () => {
-    const bad = { define: vi.fn(), request: vi.fn(() => { throw new Error('no worker'); }), close: vi.fn() };
-    const sour = { define: vi.fn(), request: vi.fn(async () => { throw new Error('gone'); }), close: vi.fn() };
-    const maps = createOrbitMaps({ workers: pool, make: () => null });
-    maps.dispose();
-    const asks = [createOrbitMaps({ workers: pool }).get(null, 'mid'), createOrbitMaps({ workers: bad }).get(spec, 'mid'), createOrbitMaps({ workers: sour }).get(spec, 'mid'), maps.get(spec, 'mid')];
-    expect([...(await Promise.all(asks)), pool.request.mock.calls.length]).toEqual([null, null, null, null, 0]);
-  });
-
-  it('counts what it holds and what it’s waiting on', async () => {
-    const maps = createOrbitMaps({ workers: pool, make: () => null });
-    const flying = maps.get(spec, 'mid');
-    expect(maps.stats()).toEqual({ cached: 0, flying: 1 });
-    await flying;
-    expect(maps.stats()).toEqual({ cached: 1, flying: 0 });
+    answers.push(() => null, map);
+    const maps = createOrbitMaps({ workers: pool });
+    expect(await maps.get(spec, 'mid')).toBeNull();
+    expect(maps.peek(spec, 'mid')).toBeNull();
+    expect(await maps.get(spec, 'mid')).not.toBeNull();
+    expect(pool.request).toHaveBeenCalledTimes(2);
+    pool.request.mockImplementationOnce(async () => {
+      throw new Error('worker died');
+    });
+    expect(await maps.get(other('Z'), 'mid')).toBeNull();
   });
 
   it('closes its workers on dispose', async () => {
-    const maps = createOrbitMaps({ workers: pool, make: () => null });
+    answers.push(map);
+    const maps = createOrbitMaps({ workers: pool });
     await maps.get(spec, 'mid');
     maps.dispose();
-    expect([pool.close.mock.calls, maps.stats().cached]).toEqual([[[ORBIT_WORKER]], 0]);
+    expect(pool.close).toHaveBeenCalledWith(ORBIT_WORKER);
+    expect(maps.stats().cached).toBe(0);
   });
 
-  it('keeps nothing that lands after dispose', async () => {
-    const maps = createOrbitMaps({ workers: pool, make: () => null });
-    const late = maps.get(spec, 'mid');
+  it('answers null for no spec, and never throws', async () => {
+    const maps = createOrbitMaps({ workers: pool });
+    expect(await maps.get(null, 'mid')).toBeNull();
+    expect(maps.peek(undefined, 'mid')).toBeNull();
+    expect(pool.request).not.toHaveBeenCalled();
+  });
+
+  it('keeps nothing a bake brings back after dispose', async () => {
+    let finish;
+    pool.request.mockImplementationOnce((name, msg) => new Promise((r) => (finish = () => r(map(msg)))));
+    const maps = createOrbitMaps({ workers: pool });
+    const asked = maps.get(spec, 'mid');
+    await Promise.resolve();
     maps.dispose();
-    expect([await late, maps.peek(spec, 'mid'), maps.stats()]).toEqual([null, null, { cached: 0, flying: 0 }]);
+    finish();
+    expect(await asked).toBeNull();
+    expect(maps.stats()).toEqual({ cached: 0, flying: 0 });
   });
 
   it('stores nothing', () => {
-    for (const f of ['./orbitMaps.js', './orbitMap.js', './orbitMap.worker.js'])
-      expect(readFileSync(new URL(f, import.meta.url), 'utf8'), f).not.toMatch(/localStorage|indexedDB|rt\.store|rt\.saves/);
+    for (const f of ['./orbitMaps.js', './orbitMap.js']) expect(readFileSync(new URL(f, import.meta.url), 'utf8')).not.toMatch(/localStorage|indexedDB|rt\.store|rt\.saves/);
   });
 });

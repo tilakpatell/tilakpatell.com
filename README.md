@@ -73,14 +73,14 @@ The front door is a map of the site: the portfolio’s pages are stations round 
 | World | Fandom | What you do there |
 | --- | --- | --- |
 | [A galaxy far, far away](https://tilakpatell.com/galaxy) | Star Wars | Eighteen systems to fly and jump between, three wars fought by everyone online, and the films’ worlds to land on and walk |
-| [Battlefront](https://tilakpatell.com/battlefront) | Star Wars | Galactic Assault on Hoth, from Battlefront II (2017)’s own level, figures and HUD |
+| [Battlefront](https://tilakpatell.com/battlefront) | Star Wars | Battlefront II (2017) on Hoth, on bf2-web’s port of the game’s engine, running on your graphics chip |
 | [The Death Star](https://tilakpatell.com/deathstar) | Star Wars | The trench run, and [both stations](https://tilakpatell.com/deathstar/inside) to walk room by room |
 | [Middle-earth](https://tilakpatell.com/middle-earth) | The Lord of the Rings | The Red Book in Bag End’s study, [the Road](https://tilakpatell.com/middle-earth/road) from the Shire to the Grey Havens, and a town at every stop |
 | [Cybertron](https://tilakpatell.com/cybertron) | Transformers | Iacon at war as Optimus, a truck whenever you like |
 | [Avengers HQ](https://tilakpatell.com/avengers) | Marvel | Swing the compound as Spider-Man, fly the armour, win the Stones back |
 | [Albuquerque](https://tilakpatell.com/albuquerque) | Breaking Bad | Walt’s Aztek, a handbrake that drifts, a town that grows with him |
 | [Scranton](https://tilakpatell.com/scranton) | The Office | A week at Dunder Mifflin as Jim, in seven jobs |
-| [Dimension C-137](https://tilakpatell.com/c-137) | Rick and Morty | The Smiths’ street, a portal gun to the show’s places and [the Citadel](https://tilakpatell.com/c-137/citadel) |
+| [Dimension C-137](https://tilakpatell.com/c-137) | Rick and Morty | The Smiths’ street, and a story in thirteen episodes that opens the portal gun’s thirty-two places, [the Citadel](https://tilakpatell.com/c-137/citadel) among them |
 | [Invincible](https://tilakpatell.com/invincible) | Invincible | The Graysons’ whole city to fly as Mark, up to the Moon and Mars |
 | [The Caribbean](https://tilakpatell.com/caribbean) | Pirates of the Caribbean | *Dead Man’s Tide* at the Black Pearl’s helm |
 | [Dot Matrix](https://tilakpatell.com/dot-matrix) | Gaming | A Game Boy island, a [Super Mario 64](https://tilakpatell.com/dot-matrix/64) tribute and a [Minecraft](https://tilakpatell.com/dot-matrix/minecraft) one |

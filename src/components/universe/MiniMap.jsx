@@ -1,195 +1,114 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { byId } from './universes';
-import { BELT } from './layout';
-import { CHART_WORDS as W } from './words';
-import { HAND_MARKS } from './chart/marks';
+import { FRAMES } from './chart/projection';
+import { HAND_MARKS, REGIONS } from './chart/marks';
 import { miniView, placeMarks, placeShip, ringOn } from './chart/place';
-import { FRAMES, levelOf, reachOn } from './chart/projection';
+import { useChartView } from './chart/useChartView';
+import { chartKey, ringStep } from './chart/input';
+import ChartTools from './chart/ChartTools';
 import './universe.css';
 
-// The universe map drawn flat: Home's teaser (just the fandoms, each dot a
-// link into the map) and, under FlatMap.jsx, the map itself when 3D is off
-// (every place: the stations, the worlds, their moons and the wonders, each a
-// button in one focus group). It is the nav map's chart in a box: the same
-// marks (chart/marks.js), the same projection and the same placing
-// (chart/place.js), seen from the old flat map's tilt with the sun in the
-// middle and the belt round it. Each place stands on a stem from the disc, up
-// for above it and dashed down for below, and its name hangs under its dot,
-// or beside it, where there's room (a world's over a lesser place's dot,
-// where it has none clear of them all); one with none shows on a hover or a
-// focus, and the picked one's always does. It only draws: the hands, the keys
-// and the tools are FlatMap's, so the teaser loads none of them.
-//
-// <MiniMap selected onSelect linkTo kind className ship view boxRef handlers onKeyDown onListKey>{children}</MiniMap>
-//   kind 'fandom' keeps it to the worlds (the teaser); linkTo(id) makes each
-//   place a link, else a click is onSelect(id). ship ({ x, y, z, heading }) is
-//   drawn, pinned to the box when it's off it; nothing passes one yet: with
-//   3D off nothing knows where the ship is until its place is saved. view is
-//   the chart's (the whole map without one); handlers go on the box (boxRef)
-//   and make it live; onKeyDown is the root's, onListKey(e, ids) the list's,
-//   with the ids of the places on the chart in order; children go under the box.
-
+// The universe map drawn flat: the nav map's own chart (chart/projection.js
+// and chart/place.js, on the same marks, chart/marks.js), seen from the 3D
+// overview's tilt, round the sun, with the asteroid belt and a dot per place
+// in its colour, the wonders and the Curve's worlds among them. It's Home's
+// teaser (just the fandoms, each dot a link into the map) and the map itself
+// when 3D is off (every place, each a button in one focus group: the arrow
+// keys step through them, Home and End jump to the ends; `interactive`, it
+// zooms and pans as the nav map's chart does, with + − 0 and its buttons).
 const F = FRAMES.mini;
-const SUN = 'chart:sun';
-const STEM = 1.5; // shorter than this (the box's units), a place is level with the disc and has none
-// a name hangs under its dot, as it always has, or goes beside it where
-// that's clear: under alone, a wonder's dot beside nearly every world kept
-// all but a few names off the whole map
-const SIDES = ['under', 'right', 'left'];
-// a name's letters: the mono face's 0.6em and .minimap-hit's 0.02em apart
-const MONO = 0.62;
-// (place.js's boxes are the nav map's 16 px dot, its name from 6 px past it:
-// a name beside a bigger dot starts as far past that, and its box is as much
-// longer, universe.css's --dot)
-const DOT_PX = 8;
-const finite = (n) => typeof n === 'number' && Number.isFinite(n);
-const rankOf = (p) => (finite(p.mark.priority) ? p.mark.priority : 0);
-const r2 = (n) => Math.round(n * 100) / 100;
-const pc = (n, of) => `${(n / of) * 100}%`;
+const W = F.w;
+const H = F.h;
+const pts = (list) => list.map(([u, v]) => `${(F.cx + u * F.r).toFixed(1)},${(F.cy + v * F.r).toFixed(1)}`).join(' ');
+// a place's dot: bigger than its true size on this scale, so it reads
+const dot = (mark) => (mark.kind === 'wonder' ? 5 : 5 + Math.min(7, (byId(mark.id)?.size ?? 0) * 0.2));
+const SUN = HAND_MARKS.find((m) => m.id === 'chart:sun');
+const BELT = REGIONS.find((r) => r.id === 'belt');
+// a name's box under its dot, in the page's pixels (universe.css's .minimap-hit:
+// 0.68rem of mono type, about 0.6 of it a letter, starting 8 px under the dot's middle)
+const NAME = { letter: 6.6, height: 13, dot: 5, gap: 3 };
+const marksFor = (kind) => [...HAND_MARKS.filter((m) => m.pickable && (!kind || byId(m.id)?.kind === kind)), SUN].map((m) => (m.name ? { ...m, name: labelOf(m) } : m));
+// (a world goes by its fandom's name here, as it always has: Marvel, not Avengers HQ)
+const labelOf = (mark) => byId(mark.id)?.label ?? mark.name;
 
-// a place's words: its universe's own label where it has one (the teaser
-// reads "Marvel", not its world's name), else nav.js's name
-const named = (m) => {
-  const label = byId(m.id)?.label;
-  return label && label !== m.name ? { ...m, name: label } : m;
-};
-// what each kind of map shows, and the view that fits round it, made once
-const SHOWN = new Map();
-function shownFor(kind) {
-  const key = kind ?? '';
-  if (!SHOWN.has(key)) {
-    const marks = HAND_MARKS.filter((m) => m.id === SUN || (kind ? byId(m.id)?.kind === kind : m.pickable)).map(named);
-    SHOWN.set(key, { marks, open: miniView(marks) });
-  }
-  return SHOWN.get(key);
-}
-// a place's dot: bigger than its true size on this scale, so it reads (a
-// wonder's, as small as the smallest)
-const dot = (id) => {
-  const u = byId(id);
-  return u ? 5 + Math.min(7, u.size * 0.2) : 5;
-};
-
-// the box's px to a unit of its frame, and its names' size: measured on a
-// resize (server-side, a px a unit and the names at 11 px)
-function useBoxScale(box) {
-  const [fit, setFit] = useState({ scale: 1, fontPx: 11 });
+export default function MiniMap({ selected = null, onSelect, linkTo, kind = null, className = '', interactive = false, ship = null }) {
+  const shown = useMemo(() => marksFor(kind), [kind]);
+  const box = useRef(null);
+  const list = useRef(null);
+  const [open] = useState(() => miniView(shown));
+  const chart = useChartView(box, { open, frame: F, orbit: false, hands: interactive });
+  const [px, setPx] = useState(0); // (its width on the page: the names are laid out in pixels)
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return undefined;
-    const read = () => {
-      const w = el.clientWidth;
-      if (!w) return;
-      const hit = el.querySelector('.minimap-hit');
-      const fontPx = (hit && parseFloat(getComputedStyle(hit).fontSize)) || 11;
-      setFit((f) => (f.scale === w / F.w && f.fontPx === fontPx ? f : { scale: w / F.w, fontPx }));
-    };
-    read();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(read) : null;
+    const size = () => setPx(el.clientWidth);
+    size();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(size) : null;
     ro?.observe(el);
     return () => ro?.disconnect();
-  }, [box]);
-  return fit;
-}
+  }, []);
+  const view = interactive ? chart.view : open;
+  const placed = placeMarks(view, shown, F, { levels: false, sides: ['down'], keep: [selected], scale: px ? px / W : 1, measure: (t) => t.length * NAME.letter, height: NAME.height, dot: NAME.dot, gap: NAME.gap });
+  const items = placed.filter((p) => p.mark.pickable);
+  const ids = items.map((p) => p.id);
+  const focusable = selected && ids.includes(selected) ? selected : ids[0];
+  const sun = placed.find((p) => p.id === 'chart:sun');
+  const shipAt = ship ? placeShip(view, ship, F) : null;
 
-export default function MiniMap({ selected = null, onSelect, linkTo, kind = null, className = '', ship = null, view = null, boxRef = null, handlers = null, onKeyDown, onListKey, children }) {
-  const { marks, open } = shownFor(kind);
-  const own = useRef(null);
-  const box = boxRef ?? own;
-  const clip = useId(); // (the belt's clip, its own on each map: two on one page never share an id)
-  const live = Boolean(handlers);
-  // the place with the keys' focus, kept on the chart as the pick is: a zoom
-  // or a drag that took its button off would drop the focus, and the keys
-  // with it. Only the keys' (it shows its ring): a press of the mouse focuses
-  // a button too, and a drag from its name would leave it stuck to the edge
-  const [focused, setFocused] = useState(null);
-  const at = view ?? open;
-  const { scale, fontPx } = useBoxScale(box);
-
-  const shipAt = placeShip(at, ship, F);
-  const placed = placeMarks(at, marks, F, {
-    levels: false,
-    sides: SIDES,
-    keep: [selected, live && focused].filter(Boolean),
-    fontPx,
-    scale,
-    avoid: [shipAt],
-    // (a world's name may lie over a wonder's or a moon's dot where it has no
-    // other room: names are under every button, so that dot stays its own)
-    ranked: true,
-    measure: (m) => m.name.length * MONO * fontPx + Math.max(0, dot(m.id) * scale - DOT_PX),
-  });
-  const sun = placed.find((p) => p.id === SUN);
-  const places = placed.filter((p) => p.id !== SUN);
-  const order = places.map((p) => p.id);
-  const focusable = order.includes(selected) ? selected : order[0];
-  // a button stacks by its place's priority, the highest on top, whatever its
-  // place in the list: a wonder or a moon comes later in it, and its 44 px
-  // button would sit over a world's dot beside it (the portal's over Rick
-  // and Morty's), and a click on the world pick it. Nothing lifts a button: a
-  // hover or the keys' focus lifts its name alone over them all, and a click
-  // goes through it (--top: universe.css)
-  const tiers = [...new Set(places.map(rankOf))].sort((a, b) => a - b);
-  // the belt, a dotted band between the stations and the planets, as wide as
-  // half of it where it's nearest the chart's focus: the scale is biggest
-  // there, and one line is one width all round
-  const mid = (BELT.inner + BELT.outer) / 2;
-  const belt = ringOn(at, [0, 0, 0], mid).map(([u, v]) => `${r2(F.cx + u * F.r)},${r2(F.cy + v * F.r)}`).join(' ');
-  const toward = Math.atan2(at.focus[2], at.focus[0]);
-  const beltWide = reachOn(at, [mid * Math.cos(toward), 0, mid * Math.sin(toward)], (BELT.outer - BELT.inner) / 2) * F.r;
+  const onKeyDown = (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const act = interactive ? chartKey(e) : null;
+    if (act) {
+      e.preventDefault();
+      ({ zoomIn: chart.zoomIn, zoomOut: chart.zoomOut, back: () => chart.goTo(open) })[act]();
+      return;
+    }
+    if (!onSelect) return;
+    const to = ringStep(ids, e.key, selected);
+    if (to === undefined) return;
+    e.preventDefault();
+    onSelect(to);
+    list.current?.querySelector(`[data-id="${to}"]`)?.focus();
+  };
 
   return (
-    <div className={`minimap ${className}`} data-level={levelOf(at.range)} data-live={live || undefined} data-selected={selected || undefined} onKeyDown={onKeyDown}>
-      <div ref={box} className="minimap-chart" {...handlers}>
-        <svg viewBox={`0 0 ${F.w} ${F.h}`} aria-hidden="true" className="minimap-svg">
-          {/* (the belt is the one thing drawn whatever the range, so it's held to the box: zoomed
-              in away from the sun it would run off it, over the page; the same box on every map) */}
-          <clipPath id={clip}>
-            <rect width={F.w} height={F.h} />
-          </clipPath>
-          {belt && <polyline points={belt} fill="none" stroke="#9a8f80" strokeOpacity="0.35" strokeWidth={r2(beltWide)} strokeDasharray="1 3" clipPath={`url(#${clip})`} />}
-          {/* (drawn smaller than its true size here, as it was: true, it would reach the stations) */}
-          {sun && <circle cx={r2(sun.x)} cy={r2(sun.y)} r={r2(Math.max(3, sun.size * 0.4))} fill="#ffb347" opacity="0.9" />}
-          {places
-            .filter((p) => Math.hypot(p.x - p.footX, p.y - p.footY) >= STEM)
-            .map((p) => (
-              <line key={p.id} x1={r2(p.footX)} y1={r2(p.footY)} x2={r2(p.x)} y2={r2(p.y)} className="minimap-stem" data-dir={p.y < p.footY ? 'up' : 'down'} />
-            ))}
-          {places.map((p) => (
+    <div className={`minimap ${className}`} data-selected={selected || undefined} data-level={interactive ? chart.level : undefined} onKeyDown={interactive ? onKeyDown : undefined}>
+      <div ref={box} className="minimap-box" {...chart.handlers}>
+        <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" className="minimap-svg">
+          {/* the asteroid belt, a dotted band between the stations and the planets */}
+          <polyline points={pts(ringOn(view, BELT.centre, BELT.radius))} fill="none" stroke="#9a8f80" strokeOpacity="0.35" strokeWidth="3" strokeDasharray="1 3" />
+          {sun && <circle cx={sun.x} cy={sun.y} r={Math.max(3, sun.size * 0.35)} fill="#ffb347" opacity="0.9" />}
+          {items.map((p) => (
             <g key={p.id} className="minimap-planet" data-on={selected === p.id || undefined}>
-              {selected === p.id && <circle cx={r2(p.x)} cy={r2(p.y)} r={dot(p.id) + 6} fill="none" stroke={p.mark.color} strokeOpacity="0.6" />}
-              <circle cx={r2(p.x)} cy={r2(p.y)} r={dot(p.id)} fill={p.mark.color} />
+              {Math.hypot(p.x - p.footX, p.y - p.footY) >= 1.5 && <line x1={p.footX} y1={p.footY} x2={p.x} y2={p.y} className="minimap-stem" />}
+              {selected === p.id && <circle cx={p.x} cy={p.y} r={dot(p.mark) + 6} fill="none" stroke={p.mark.color} strokeOpacity="0.6" />}
+              {p.mark.shape === 'dot' ? <circle cx={p.x} cy={p.y} r={dot(p.mark)} fill={p.mark.color} /> : <circle cx={p.x} cy={p.y} r={dot(p.mark)} fill="none" stroke={p.mark.color} strokeWidth="1.6" strokeDasharray={p.mark.shape === 'portal' ? '2 1.5' : undefined} />}
             </g>
           ))}
-          {shipAt && finite(shipAt.angle) && (
-            <g transform={`translate(${r2(shipAt.x)} ${r2(shipAt.y)}) rotate(${r2(shipAt.angle)})`} className="minimap-ship" data-edge={shipAt.edge || undefined}>
-              <path d="M8 0 L-5 -4.5 L-2.5 0 L-5 4.5 Z" />
+          {shipAt && (
+            <g transform={`translate(${+shipAt.x.toFixed(2)} ${+shipAt.y.toFixed(2)}) rotate(${+shipAt.angle.toFixed(2)})`} className="minimap-ship" data-edge={shipAt.edge || undefined}>
+              <path d="M9 0 L-6 -5 L-3 0 L-6 5 Z" />
             </g>
           )}
         </svg>
-        <ul className="minimap-labels" aria-label={W.places} style={{ '--top': tiers.length + 1 }} onKeyDown={onListKey && ((e) => onListKey(e, order))}>
-          {places.map((p) => {
-            const name = p.mark.name;
-            const inner = <span className="minimap-name">{name}</span>;
+        <ul ref={list} className="minimap-labels" aria-label="Universes" onKeyDown={interactive ? undefined : onKeyDown}>
+          {items.map((p) => {
+            const style = { left: `${(p.x / W) * 100}%`, top: `${(p.y / H) * 100}%`, '--swatch': p.mark.color };
+            const label = labelOf(p.mark);
+            const inner = (
+              <span className="minimap-name" data-off={(p.side === null && selected !== p.id) || undefined}>
+                {label}
+              </span>
+            );
             return (
-              <li
-                key={p.id}
-                style={{ left: pc(p.x, F.w), top: pc(p.y, F.h), '--swatch': p.mark.color, '--dot': `${r2(dot(p.id) * scale)}px`, '--z': tiers.indexOf(rankOf(p)) + 1 }}
-                className="minimap-item"
-                data-id={p.id}
-                data-kind={p.mark.kind}
-                data-side={p.side ?? p.spare ?? 'under'}
-                data-quiet={p.side === null || undefined}
-                onFocus={(e) => setFocused(e.target?.matches?.(':focus-visible') ? p.id : null)}
-                onBlur={() => setFocused(null)}
-              >
+              <li key={p.id} style={style} className="minimap-item" data-id={p.id} data-kind={p.mark.kind}>
                 {linkTo ? (
-                  <Link to={linkTo(p.id)} className="minimap-hit" aria-label={name}>
+                  <Link to={linkTo(p.id)} className="minimap-hit" data-id={p.id} aria-label={label}>
                     {inner}
                   </Link>
                 ) : (
-                  <button type="button" className="minimap-hit" aria-label={name} aria-pressed={selected === p.id} tabIndex={p.id === focusable ? 0 : -1} onClick={() => onSelect?.(p.id)}>
+                  <button type="button" className="minimap-hit" data-id={p.id} aria-label={label} aria-pressed={selected === p.id} tabIndex={p.id === focusable ? 0 : -1} onClick={() => onSelect?.(p.id)}>
                     {inner}
                   </button>
                 )}
@@ -198,7 +117,7 @@ export default function MiniMap({ selected = null, onSelect, linkTo, kind = null
           })}
         </ul>
       </div>
-      {children}
+      {interactive && <ChartTools className="minimap-tools" buttonClass="chip" onZoomIn={chart.zoomIn} onZoomOut={chart.zoomOut} onFit={() => chart.goTo(open)} fitted={chart.view === open} />}
     </div>
   );
 }

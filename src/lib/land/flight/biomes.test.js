@@ -19,13 +19,6 @@ describe('biomeWeights', () => {
     expect(biomeWeights(far, 100, 100)).toEqual(hoth.biomes.map((_, i) => (i === 0 ? 1 : 0)));
   });
 
-  it('weightsAt is biomeWeights given the climate', () => {
-    for (let i = 0; i < 20; i++) {
-      const [x, z] = [Math.sin(i * 3.7) * 52000, Math.cos(i * 1.3) * 52000];
-      expect(weightsAt(hoth.biomes, ...climateOf(hoth)(x, z))).toEqual(biomeWeights(hoth, x, z));
-    }
-  });
-
   it('gives every biome somewhere on the planet', () => {
     const seen = new Set();
     for (let i = 0; i < 400; i++) {
@@ -33,5 +26,15 @@ describe('biomeWeights', () => {
       seen.add(w.indexOf(Math.max(...w)));
     }
     expect(seen.size).toBe(hoth.biomes.length);
+  });
+});
+
+describe('weightsAt', () => {
+  it('weightsAt is biomeWeights given the climate', () => {
+    const hoth = planetSpecOf('hoth');
+    for (let i = 0; i < 20; i++) {
+      const [x, z] = [Math.sin(i * 3.1) * 30000, Math.cos(i * 7.7) * 30000];
+      expect(weightsAt(hoth.biomes, ...climateOf(hoth)(x, z))).toEqual(biomeWeights(hoth, x, z));
+    }
   });
 });

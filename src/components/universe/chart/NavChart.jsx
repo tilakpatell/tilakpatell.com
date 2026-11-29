@@ -1,71 +1,28 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { RiArrowLeftLine } from 'react-icons/ri';
-import { BELT } from '../layout';
+import { destinationById } from '../nav';
+import { FRAMES, levelOf, project, ringsFor, toFrame } from './projection';
+import { placeMarks, placeShip, ringOn, sectorGrid } from './place';
+import { REGIONS, REGION_OF } from './marks';
 import ChartTools from './ChartTools';
-import { REGIONS, foldMarks } from './marks';
-import { nameRuler, placeMarks, placeShip, ringOn, sectorGrid } from './place';
-import { FRAMES, levelOf, project, reachOn, ringsFor, toFrame, warp } from './projection';
+import { CHART_WORDS } from '../words';
 
-// The nav map's chart: the circle the places are drawn on, and the bar under
-// it with the ship's sector and height and the chart's tools. It draws a
-// view (projection.js) of marks (place.js's shape: marks.js's hand-made ones
-// and where()'s live ones) through place.js, and holds no view of its own:
-// NavMap.jsx keeps it in useChartView, whose handlers and box it is given.
-//
-// Under everything a canvas of stars; over it an SVG (1,000 units across,
-// FRAMES.nav), drawing in this order: rings round the middle in powers of
-// ten, the sectors' outlines (round the middle's, one deep in the
-// neighbourhood and two in the universe), the home system's ring, the belt
-// and the Curve's edge at the levels that show them, each place's stem (up
-// for above the ship, dashed down for below), the wonders and the sun as they
-// are (the far ones first), the crew's war (never left off: a check counts
-// its seven sectors), the course, the other pilots and the far fights, and
-// the ship, always, pinned to the rim when it is far off. Over the SVG, a
-// button a place (Tab through them, a click picks, a second goes, a double
-// click goes), Home system's and the Curve's (a click opens their chart),
-// the front's, and the far fights' names. The sun and the pilots are drawn
-// only. The Curve drawn small is its own button alone, its places folded
-// into it but the pick (marks.js's foldMarks), so they never pile up. A name
-// goes on whichever side of its dot place.js found clear, and one with no
-// room (data-quiet) shows on a hover, a focus or a pick.
-//
-// <NavChart view marks ship course front onFront frontTitle frontOff pick
-//   here hover dim onChoose onGo onRegion out tools readout handlers boxRef />
-//   ship { x, y, z, heading } or null; course { to: [x, y, z], drive } or
-//   null (drawn from the ship); front is where()'s, or null; pick, here (the
-//   place the ship is at) and hover (lit from the list) are ids, and dim a
-//   Set of the ids the filter leaves out; onRegion gets 'home' or
-//   'rickmorty'; out is { label, onClick } or null, the way back out under
-//   the circle; tools are ChartTools' props; readout is the bar's words, or
-//   null with no ship.
-//
-// It measures its width on a resize, and the names with a canvas in their
-// font, NAME_REM of the root's (each once, and again once the page's fonts
-// are in), so a name's box is what the page draws. No name goes under the way
-// out: its box (WAY_OUT) is one place.js avoids, and a name left off shows on
-// a side clear of it where it has one. A pick it blocks on every side is the
-// one that can (its name shows, on glass). Server-side it lays them out at
-// 1,000 px with place.js's estimate.
+// The nav map's chart (NavMap.jsx keeps the header, the filters and the side
+// panel): a canvas of stars under an SVG of the range rings round the
+// focus, the sector grid fading out round it, the rings round the home
+// system, the belt and the Curve, every mark on its stem (up for above the
+// ship, dashed down for below), the wonders as they are, the crew's war, the
+// course, the other pilots, the far fights and the ship, always (pinned to
+// the rim when it's off the chart); over that a button per place, its name
+// on whichever side is clear (place.js, through chartLabels.js). Under the
+// circle, a bar: where the ship is (its sector and height) and the tools.
+// Pure placing: what's drawn where is projection.js's and place.js's.
 
-const F = FRAMES.nav;
-const ALL = ['system', 'neighbourhood', 'universe'];
-const GLYPHS = new Set(['cloud', 'hole', 'star', 'portal', 'sun']); // (drawn in the SVG; the rest are a button's dot)
-const LISTED = new Set(['region', 'fight', 'front']); // (and every pickable place)
-const PRESET = { 'chart:home': 'home', 'chart:curve': 'rickmorty' };
-const GRID = { neighbourhood: 1, universe: 2 }; // the sectors outlined round the middle's, by level
-const STEM = 1.5; // shorter than this (SVG units), a place is level with the ship and has none
-const FRONT = { colour: '#ffb347', priority: 47 }; // (navmap.css's front; its name after the wonders', as before)
-const NAME_PAD = 8; // (.navmap-name's padding, both sides)
-export const NAME_REM = 0.7; // (.navmap-place's font-size: a name's)
-export const REGION_REM = 0.6; // (.navmap-homebtn's name: mono, in capitals, 0.08em apart)
-export const WAY_OUT = Object.freeze({ w: 12, h: 2, foot: 0.91 }); // (.navmap-out's box in rem, centred, its foot 9% up the chart)
-const finite = (n) => typeof n === 'number' && Number.isFinite(n);
-const r2 = (n) => Math.round(n * 100) / 100;
-const pc = (n, of) => `${(n / of) * 100}%`;
-const uv = (view, at) => {
-  const p = project(view, at);
-  return [p.u, p.v];
-};
+const V = FRAMES.nav.w;
+const NAME_REM = 0.7; // (navmap.css's .navmap-place: the names are measured at it)
+const NAME_H = 18; // (.navmap-name's height, and NAME_PAD its padding either side)
+const NAME_PAD = 10;
+const REGION_REM = 0.6; // (.navmap-region-btn .navmap-name's size, and its 0.08em letter spacing)
+const REGION_SPACING = 0.08;
 
 function paintStars(canvas) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -95,80 +52,37 @@ function paintStars(canvas) {
   }
 }
 
-// a wonder or the sun as it is, r its reach on the chart (6 at least, as before)
-function glyph(p, dimmed) {
-  const { x, y, mark } = p;
+const pts = (list) => list.map(([u, v]) => `${(V / 2 + u * FRAMES.nav.r).toFixed(1)},${(V / 2 + v * FRAMES.nav.r).toFixed(1)}`).join(' ');
+const pct = (x, y) => ({ left: `${(x / V) * 100}%`, top: `${(y / V) * 100}%` });
+const at = (view, p) => toFrame(FRAMES.nav, [project(view, p).u, project(view, p).v]);
+
+// a wonder's or the sun's glyph, as the chart has always drawn them
+function Glyph({ p }) {
+  const { mark, x, y } = p;
   const r = Math.max(6, p.size);
-  const opacity = dimmed ? 0.35 : 1;
-  const at = { cx: r2(x), cy: r2(y) };
-  switch (mark.shape) {
-    case 'sun':
-      return <circle key={p.id} {...at} r={r2(Math.max(9, p.size * 1.8))} fill="url(#navmap-sun)" />;
-    case 'cloud':
-      return <circle key={p.id} {...at} r={r2(r)} fill="url(#navmap-cloud)" style={{ color: mark.color }} opacity={opacity} />;
-    case 'hole':
-      return (
-        <g key={p.id} opacity={opacity}>
-          <circle {...at} r={r2(r)} className="navmap-pull" />
-          <ellipse {...at} rx={r2(r * 0.55)} ry={r2(r * 0.22)} fill="none" stroke="#ffb070" strokeWidth="2.5" />
-          <circle {...at} r={r2(r * 0.22)} fill="#000" stroke="#ffd9a8" strokeWidth="1" />
-        </g>
-      );
-    case 'star':
-      return <circle key={p.id} {...at} r={r2(r)} className="navmap-system" style={{ color: mark.color }} opacity={opacity} />;
-    default:
-      return <circle key={p.id} {...at} r={r2(Math.max(9, r))} className="navmap-portal" style={{ color: mark.color }} opacity={opacity} />;
-  }
+  if (mark.shape === 'sun') return <circle cx={x} cy={y} r={Math.max(9, p.size * 1.8)} fill="url(#navmap-sun)" />;
+  if (mark.shape === 'cloud') return <circle cx={x} cy={y} r={r} fill="url(#navmap-cloud)" style={{ color: mark.color }} />;
+  if (mark.shape === 'hole')
+    return (
+      <g>
+        <circle cx={x} cy={y} r={r} className="navmap-pull" />
+        <ellipse cx={x} cy={y} rx={r * 0.55} ry={r * 0.22} fill="none" stroke="#ffb070" strokeWidth="2.5" />
+        <circle cx={x} cy={y} r={r * 0.22} fill="#000" stroke="#ffd9a8" strokeWidth="1" />
+      </g>
+    );
+  if (mark.shape === 'star') return <circle cx={x} cy={y} r={r} className="navmap-system" style={{ color: mark.color }} />;
+  if (mark.shape === 'portal') return <circle cx={x} cy={y} r={Math.max(9, r)} className="navmap-portal" style={{ color: mark.color }} />;
+  return null;
 }
 
-// the front's place on the chart, named as before, after the wonders
-const frontMark = (front) => (front && Array.isArray(front.at) ? { id: 'front', kind: 'front', name: `The front · ${front.name}`, at: front.at, priority: FRONT.priority, color: FRONT.colour, levels: ALL } : null);
-
-// the way out's box on the frame, from its size in rem (the root's: the names' size over NAME_REM)
-function wayOut(fontPx, scale) {
-  const [w, h] = [WAY_OUT.w, WAY_OUT.h].map((n) => (n * fontPx) / NAME_REM / scale);
-  const foot = F.h * WAY_OUT.foot;
-  return { x0: F.w / 2 - w / 2, y0: foot - h, x1: F.w / 2 + w / 2, y1: foot };
-}
-
-// what the page draws a name at: its size, its families, and a canvas to
-// measure them on (place.js's ruler, each name once: a new one on a resize
-// and once the page's fonts are in, when the names' widths change)
-function useNameRuler(box) {
-  const [ruler, setRuler] = useState({ scale: 1, fontPx: 11, measure: null });
-  const canvas = useRef(null);
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return undefined;
-    const read = () => {
-      const w = el.clientWidth;
-      if (!w) return; // (hidden: a phone's list. It's measured again when it shows)
-      const css = getComputedStyle(el);
-      const fontPx = NAME_REM * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
-      const font = { sans: css.fontFamily, mono: css.getPropertyValue('--font-mono').trim() || 'monospace', fontPx, regionPx: (fontPx * REGION_REM) / NAME_REM, pad: NAME_PAD };
-      canvas.current ??= document.createElement('canvas').getContext('2d');
-      setRuler({ scale: w / F.w, fontPx, measure: canvas.current ? nameRuler(canvas.current, font) : null });
-    };
-    read();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(read) : null;
-    ro?.observe(el);
-    let on = true;
-    document.fonts?.ready.then(() => on && read());
-    return () => {
-      on = false;
-      ro?.disconnect();
-    };
-  }, [box]);
-  return ruler;
-}
-
-export default function NavChart({ view, marks, ship = null, course = null, front = null, onFront, frontTitle, frontOff = false, pick = null, here = null, hover = null, dim = null, onChoose, onGo, onRegion, out = null, tools = null, readout = null, handlers = null, boxRef = null }) {
+export default function NavChart({ view, marks, ship = null, course = null, front = null, onFront = null, frontTitle = '', frontOff = false, pick = null, here = null, hover = null, dim = null, onChoose, onGo, onRegion, out = null, tools = null, readout = null, handlers = {}, boxRef = null, dragging = false }) {
   const own = useRef(null);
   const box = boxRef ?? own;
   const canvas = useRef(null);
-  const { scale, fontPx, measure } = useNameRuler(box);
+  const ruler = useRef(null);
+  const [px, setPx] = useState(0); // (the chart's width on the page: its names are laid out in pixels)
+  const [, setFonts] = useState(0); // (bumped once the page's fonts are in: the names' widths change)
 
-  // the stars, once (and again on a resize)
   useEffect(() => {
     const c = canvas.current;
     if (!c) return undefined;
@@ -178,73 +92,70 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
     ro?.observe(c);
     return () => ro?.disconnect();
   }, []);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const size = () => setPx(el.clientWidth);
+    size();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(size) : null;
+    ro?.observe(el);
+    let on = true;
+    document.fonts?.ready.then(() => on && setFonts((n) => n + 1));
+    return () => {
+      on = false;
+      ro?.disconnect();
+    };
+  }, [box]);
 
   const level = levelOf(view.range);
   const pitched = view.pitch > 0 || view.yaw !== 0;
-  const dimmed = (id) => Boolean(dim?.has(id)) && id !== pick;
-  const xy = (at) => {
-    const { x, y } = toFrame(F, uv(view, at));
-    return [r2(x), r2(y)];
-  };
-  const points = (list) => list.map((p) => toFrame(F, p)).map(({ x, y }) => `${r2(x)},${r2(y)}`).join(' ');
-
-  // the places, and the front: one the filter leaves out keeps its dot but
-  // not a name of its own (it shows on a hover, as one with no room does);
-  // the Curve, drawn small, is one mark (marks.js's foldMarks)
-  const fm = frontMark(front);
-  const all = fm ? [...marks, fm] : marks;
-  const byId = new Map(all.map((m) => [m.id, m]));
-  const shipAt = placeShip(view, ship, F);
-  const keep = pick ? [pick] : [];
-  const placed = placeMarks(
-    view,
-    foldMarks(view, all, F, { scale, keep }).map((m) => (dimmed(m.id) && m.name ? { ...m, name: '' } : m)),
-    F,
-    { keep, fontPx, scale, avoid: [shipAt, out && wayOut(fontPx, scale)], measure },
-  );
-  const listed = placed.filter((p) => p.mark.pickable || LISTED.has(p.mark.kind));
-  const war = front && Array.isArray(front.sectors) ? front.sectors.filter((s) => Array.isArray(s?.at) && s.at.every(finite)) : [];
-  const warFront = front && Array.isArray(front.at) && front.at.every(finite) ? xy(front.at) : null;
-  const courseEnd = shipAt && course?.to?.every?.(finite) ? toFrame(F, uv(view, course.to), { pin: true }) : null;
-  const belt = (() => {
-    const mid = (BELT.inner + BELT.outer) / 2;
-    return reachOn(view, [mid, 0, 0], (BELT.outer - BELT.inner) / 2) * 2 * F.r; // (the belt's width where it is, as a stroke)
+  const scale = px ? px / V : 1;
+  const measure = (() => {
+    const el = box.current;
+    const g = px && el ? (ruler.current ??= document.createElement('canvas').getContext('2d')) : null;
+    // (the home system's and the Curve's names are mono capitals, letter-spaced: navmap.css's .navmap-region-btn)
+    const regions = new Set(marks.filter((m) => REGION_OF[m.id]).map((m) => m.name));
+    if (!g) return (t) => (regions.has(t) ? t.length * 7.2 : t.length * 6.3) + NAME_PAD;
+    const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const body = `${NAME_REM * root}px ${getComputedStyle(el).fontFamily}`;
+    const mono = `${REGION_REM * root}px ${getComputedStyle(document.documentElement).getPropertyValue('--font-mono') || 'monospace'}`;
+    return (t) => {
+      if (!regions.has(t)) {
+        g.font = body;
+        return Math.ceil(g.measureText(t).width) + NAME_PAD;
+      }
+      g.font = mono;
+      return Math.ceil(g.measureText(t.toUpperCase()).width + t.length * REGION_SPACING * REGION_REM * root) + NAME_PAD;
+    };
   })();
-
-  const nameOf = (p) => byId.get(p.id)?.name ?? p.mark.name;
-  const label = (p) => {
-    const m = byId.get(p.id) ?? p.mark;
-    return `${m.name}${m.type ? `, ${m.type}` : ''}${here === p.id ? ', you’re here' : ''}`;
-  };
-  const item = (p) => {
-    const m = p.mark;
-    const name = <span className="navmap-name">{nameOf(p)}</span>;
-    if (m.kind === 'region')
-      return (
-        <button type="button" className="navmap-place navmap-homebtn" aria-label={nameOf(p)} onClick={() => onRegion?.(PRESET[p.id])}>
-          {name}
-        </button>
-      );
-    if (m.kind === 'front')
-      return (
-        <button type="button" className="navmap-place navmap-frontbtn" aria-label={nameOf(p)} disabled={frontOff} onClick={() => onFront?.()} title={frontTitle}>
-          {name}
-        </button>
-      );
-    if (m.kind === 'fight') return <span className="navmap-place navmap-fightname">{name}</span>;
-    return (
-      <button type="button" className="navmap-place" aria-pressed={pick === p.id} aria-current={here === p.id ? 'location' : undefined} aria-label={label(p)} onClick={() => onChoose?.(p.id)} onDoubleClick={() => onGo?.(p.id)}>
-        <span className="navmap-dot" aria-hidden="true" />
-        {name}
-      </button>
-    );
-  };
+  const shipAt = ship ? placeShip(view, ship, FRAMES.nav) : null;
+  const grid = level === 'system' ? [] : sectorGrid(view, level === 'universe' ? 2 : 1);
+  // the sectors' names, in their corners, at the neighbourhood's zoom (further out they'd pile up in the middle)
+  const sectorNames = level === 'neighbourhood' ? grid.filter((g) => g.ring <= 1 && Math.hypot(...g.corner) < 0.8).map((g) => ({ ...g, x: V / 2 + g.corner[0] * FRAMES.nav.r + 6, y: V / 2 + g.corner[1] * FRAMES.nav.r + 16, text: CHART_WORDS.sector(g.at) })) : [];
+  const placed = placeMarks(view, marks, FRAMES.nav, {
+    level,
+    keep: [pick, hover, 'chart:home'], // (home is always on the chart: at the rim, the way back, when it's far)
+    scale,
+    measure,
+    height: NAME_H,
+    avoid: shipAt ? [shipAt] : [],
+    obstacles: [
+      ...(out ? [{ x0: px / 2 - 95, y0: px * 0.91 - 32, x1: px / 2 + 95, y1: px * 0.91 }] : []),
+      // (13 units of mono type: 7.8 a letter, 16 high, in the SVG's units)
+      ...sectorNames.map((n) => ({ x0: n.x * scale, y0: (n.y - 13) * scale, x1: (n.x + n.text.length * 7.8) * scale, y1: (n.y + 3) * scale })),
+    ],
+  });
+  const glyphs = placed.filter((p) => ['sun', 'cloud', 'hole', 'star', 'portal'].includes(p.mark.shape)).sort((a, b) => a.depth - b.depth);
+  const listed = placed.filter((p) => p.mark.pickable || REGION_OF[p.id] || p.mark.kind === 'fight');
+  const regions = REGIONS.filter((r) => r.levels.includes(level));
+  const courseAt = course && shipAt ? toFrame(FRAMES.nav, (({ u, v }) => [u, v])(project(view, course.to)), { pin: true }) : null;
+  const frontAt = front ? at(view, front.at) : null;
 
   return (
     <div className="navmap-stage">
-      <div ref={box} className="navmap-chart" data-level={level} data-pitched={pitched || undefined} {...handlers}>
+      <div ref={box} className="navmap-chart" data-level={level} data-pitched={pitched || undefined} data-dragging={dragging || undefined} {...handlers}>
         <canvas ref={canvas} className="navmap-canvas" aria-hidden="true" />
-        <svg className="navmap-svg" viewBox={`0 0 ${F.w} ${F.h}`} aria-hidden="true">
+        <svg className="navmap-svg" viewBox={`0 0 ${V} ${V}`} aria-hidden="true">
           <defs>
             <radialGradient id="navmap-cloud">
               <stop offset="0" stopColor="currentColor" stopOpacity="0.5" />
@@ -257,92 +168,116 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
               <stop offset="1" stopColor="#ff8a3d" stopOpacity="0" />
             </radialGradient>
           </defs>
-          {/* rings round the middle, a power of ten apart, on the ship's plane */}
-          {ringsFor(view.range).map((ring) => {
-            const rx = warp([ring, 0, 0], view.range)[0] * F.r;
-            return <ellipse key={ring} cx={F.cx} cy={F.cy} rx={r2(rx)} ry={r2(rx * Math.cos(view.pitch))} className="navmap-ring" />;
+          {/* range rings round the middle, a power of ten each */}
+          {ringsFor(view.range).map((r) => {
+            const rx = (r / view.range) ** 0.375 * FRAMES.nav.r;
+            return <ellipse key={r} cx={V / 2} cy={V / 2} rx={rx} ry={rx * Math.cos(view.pitch)} className="navmap-ring" />;
           })}
-          {/* the sectors round the middle's */}
-          {GRID[level] && sectorGrid(view, GRID[level]).map((s) => <polyline key={s.key} points={points(s.points)} className="navmap-sector" />)}
-          {/* the home system's ring, the belt and the Curve's edge */}
-          {REGIONS.filter((r) => r.levels.includes(level)).map((r) => (
-            <polyline key={r.id} points={points(ringOn(view, r.centre, r.radius))} className="navmap-region" data-region={r.id} strokeWidth={r.id === 'belt' ? r2(belt) : undefined} />
+          {/* the sectors round the middle's, fading out: space goes on past them */}
+          {grid.map((g) => (
+            <polyline key={g.key} points={pts(g.points)} className="navmap-sector" data-ring={g.ring} data-here={g.ring === 0 || undefined} />
           ))}
-          {/* how far above or below the ship each place is */}
-          {placed
-            .filter((p) => Math.hypot(p.x - p.footX, p.y - p.footY) >= STEM)
-            .map((p) => (
-              <line key={p.id} x1={r2(p.footX)} y1={r2(p.footY)} x2={r2(p.x)} y2={r2(p.y)} className="navmap-stem" data-dir={p.y < p.footY ? 'up' : 'down'} />
-            ))}
-          {/* the wonders and the sun, as they are, the far ones under the near */}
-          {placed
-            .filter((p) => GLYPHS.has(p.mark.shape))
-            .sort((a, b) => a.depth - b.depth)
-            .map((p) => glyph(p, dimmed(p.id)))}
-          {/* the crew's war (front.js): its sectors in a line, each in the colour of the side
-              that holds it, and the front where they meet, a battle going on there */}
-          {front && war.length > 0 && (
+          {sectorNames.map((n) => (
+            <text key={`name:${n.key}`} x={n.x} y={n.y} className="navmap-sector-name" data-ring={n.ring}>
+              {n.text}
+            </text>
+          ))}
+          {regions.map((r) => (
+            <polyline key={r.id} points={pts(ringOn(view, r.centre, r.radius))} className="navmap-region" data-region={r.id} />
+          ))}
+          {/* each mark's stem, from the ship's level up or down to it */}
+          {placed.map((p) =>
+            Math.hypot(p.x - p.footX, p.y - p.footY) >= 1.5 ? (
+              <g key={`stem:${p.id}`} className="navmap-stem-g">
+                <line x1={p.footX} y1={p.footY} x2={p.x} y2={p.y} className="navmap-stem" data-dir={p.y < p.footY ? 'up' : 'down'} />
+                <ellipse cx={p.footX} cy={p.footY} rx="3" ry={3 * Math.max(0.3, Math.cos(view.pitch))} className="navmap-foot" />
+              </g>
+            ) : null,
+          )}
+          {glyphs.map((p) => (
+            <g key={`glyph:${p.id}`} opacity={dim?.has(p.id) ? 0.35 : 1}>
+              <Glyph p={p} />
+            </g>
+          ))}
+          {/* the crew's war (front.js): its sectors in a line, each in the colour of the side that holds it, and the front */}
+          {front && (
             <g className="navmap-war">
-              <polyline points={war.map((s) => xy(s.at).join(',')).join(' ')} className="navmap-war-line" />
-              {war.map((sec) => {
-                const [x, y] = xy(sec.at);
-                return <circle key={sec.id} cx={x} cy={y} r={front.sectors.indexOf(sec) === front.contested ? 7 : 4.5} fill={front.colours?.[sec.owner]} className="navmap-war-sector" />;
+              <polyline points={front.sectors.map((sec) => { const a = at(view, sec.at); return `${a.x},${a.y}`; }).join(' ')} className="navmap-war-line" />
+              {front.sectors.map((sec, i) => {
+                const a = at(view, sec.at);
+                return <circle key={sec.id} cx={a.x} cy={a.y} r={i === front.contested ? 7 : 4.5} fill={front.colours[sec.owner]} className="navmap-war-sector" />;
               })}
-              {warFront && <circle cx={warFront[0]} cy={warFront[1]} r="14" className="navmap-war-front" />}
+              <circle cx={frontAt.x} cy={frontAt.y} r="14" className="navmap-war-front" />
             </g>
           )}
-          {/* the course: where it's going (and how), or to the place picked */}
-          {courseEnd && <line x1={r2(shipAt.x)} y1={r2(shipAt.y)} x2={r2(courseEnd.x)} y2={r2(courseEnd.y)} className="navmap-course" data-drive={course.drive} />}
-          {/* the other pilots online, and someone's fight out in deep space (farFights.js), seen from afar */}
+          {courseAt && <line x1={shipAt.x} y1={shipAt.y} x2={courseAt.x} y2={courseAt.y} className="navmap-course" data-drive={course.drive ?? 'plot'} />}
           {placed
-            .filter((p) => p.mark.shape === 'pilot')
+            .filter((p) => p.mark.kind === 'pilot')
             .map((p) => (
-              <rect key={p.id} x={r2(p.x - 4)} y={r2(p.y - 4)} width="8" height="8" className="navmap-pilot" transform={`rotate(45 ${r2(p.x)} ${r2(p.y)})`} />
+              <rect key={p.id} x={p.x - 4} y={p.y - 4} width="8" height="8" className="navmap-pilot" transform={`rotate(45 ${p.x} ${p.y})`} />
             ))}
           {placed
-            .filter((p) => p.mark.shape === 'fight')
+            .filter((p) => p.mark.kind === 'fight')
             .map((p) => (
-              <g key={p.id} transform={`translate(${r2(p.x)} ${r2(p.y)})`} className="navmap-fight">
+              <g key={p.id} transform={`translate(${p.x} ${p.y})`} className="navmap-fight">
                 <circle r="9" className="navmap-fight-ring" />
                 <path d="M-4 -4 L4 4 M4 -4 L-4 4" />
               </g>
             ))}
-          {/* you, wherever you are */}
           {shipAt && (
-            <g transform={`translate(${r2(shipAt.x)} ${r2(shipAt.y)}) rotate(${r2(shipAt.angle)})`} className="navmap-ship" data-edge={shipAt.edge || undefined}>
+            <g transform={`translate(${+shipAt.x.toFixed(2)} ${+shipAt.y.toFixed(2)}) rotate(${+shipAt.angle.toFixed(2)})`} className="navmap-ship" data-edge={shipAt.edge || undefined}>
               <circle r="16" className="navmap-ship-halo" />
               <path d="M13 0 L-8 -7.5 L-4 0 L-8 7.5 Z" />
             </g>
           )}
         </svg>
-        {/* the places, as buttons over the chart (the galaxy's systems all sit at the gate: the list has them) */}
         <ul className="navmap-places" aria-label="Places">
-          {listed.map((p) => (
-            <li
-              key={p.id}
-              style={{ left: pc(p.x, F.w), top: pc(p.y, F.h), '--c': p.mark.color }}
-              data-id={p.id}
-              data-kind={p.mark.kind}
-              data-side={p.side ?? p.spare ?? 'right'}
-              data-quiet={p.side === null || undefined}
-              data-dim={dimmed(p.id) || undefined}
-              data-hover={hover === p.id || undefined}
-              data-pick={pick === p.id || undefined}
-            >
-              {item(p)}
+          {listed.map((p) => {
+            const { mark } = p;
+            const off = p.side === null || undefined;
+            const name = (
+              <span className="navmap-name" style={{ '--lx': `${p.dx}px`, '--ly': `${p.dy}px` }} data-off={off}>
+                {mark.name}
+              </span>
+            );
+            const d = destinationById(mark.id);
+            return (
+              <li key={mark.id} style={{ ...pct(p.x, p.y), '--c': mark.color }} data-id={mark.id} data-kind={mark.kind === 'moon' ? 'world' : mark.kind} data-side={p.side ?? undefined} data-quiet={off} data-dim={dim?.has(mark.id) || undefined} data-hover={hover === mark.id || undefined} data-pick={pick === mark.id || undefined}>
+                {mark.kind === 'fight' ? (
+                  <span className="navmap-place navmap-fightname">{name}</span>
+                ) : REGION_OF[mark.id] ? (
+                  <button type="button" className="navmap-place navmap-region-btn" onClick={() => onRegion?.(REGION_OF[mark.id])}>
+                    {name}
+                  </button>
+                ) : (
+                  <button type="button" className="navmap-place" aria-pressed={pick === mark.id} aria-current={here === mark.id ? 'location' : undefined} aria-label={`${mark.name}, ${d?.type ?? mark.kind}${here === mark.id ? ', you’re here' : ''}`} onClick={() => onChoose?.(mark.id)} onDoubleClick={() => onGo?.(mark.id)}>
+                    <span className="navmap-dot" aria-hidden="true" />
+                    {name}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+          {front && (
+            <li style={{ ...pct(frontAt.x, frontAt.y), '--c': '#ffb347' }} data-kind="front">
+              <button type="button" className="navmap-place navmap-frontbtn" disabled={frontOff} onClick={onFront ?? undefined} title={frontTitle}>
+                <span className="navmap-name">{front.name}</span>
+              </button>
             </li>
-          ))}
+          )}
         </ul>
         {out && (
           <button type="button" className="navmap-out" onClick={out.onClick}>
-            <RiArrowLeftLine className="h-3.5 w-3.5" aria-hidden="true" /> {out.label}
+            {out.icon} {out.label}
           </button>
         )}
       </div>
-      <div className="navmap-bar">
-        {readout && <p className="navmap-readout">{readout}</p>}
-        {tools && <ChartTools className="navmap-tools" buttonClass="navmap-tool" {...tools} />}
-      </div>
+      {(readout || tools) && (
+        <div className="navmap-bar">
+          {readout && <p className="navmap-readout">{readout}</p>}
+          {tools && <ChartTools {...tools} />}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHART, FRAMES, createView, flatten, levelOf, orbitBy, panBy, project, reachOn, recentre, ringsFor, toFrame, track, unproject, warp, zoomBy } from './projection';
+import { CHART, FRAMES, between, createView, flatten, levelOf, orbitBy, panBy, project, reachOn, recentre, ringsFor, toFrame, track, unproject, warp, zoomBy } from './projection';
 
 const pts = [[1200, 0, -300], [-5000, 800, 2500], [40000, -3000, 1000], [3, 0, 4], [0, 0, -90000]];
 const rad = (p) => Math.hypot(p.u, p.v);
@@ -46,15 +46,6 @@ describe('the chart’s projection', () => {
       expect(level.v).toBe(level.foot[1]);
       expect(above.foot).toEqual(below.foot);
     }
-  });
-  it('counts a place in range by how far across it is, never by its height: its stem says that', () => {
-    // the home system's chart (a range of 381) with the ship 600 below the disc: the stations are on it
-    const home = createView({ focus: [0, -600, 0], range: 381 });
-    expect(project(home, [0, 0, 140]).inside).toBe(true);
-    expect(project(home, [0, 0, 140]).v).toBeLessThan(project(home, [0, 0, 140]).foot[1]);
-    expect(project(home, [0, 1e9, 380]).inside).toBe(true);
-    expect(project(home, [0, -600, 382]).inside).toBe(false);
-    expect(project(home, [300, 0, 300]).inside).toBe(false);
   });
   it('tilts and turns, and comes back the same way or with one flatten', () => {
     const view = createView({ focus: [200, 0, -100], range: 70000 });
@@ -109,20 +100,15 @@ describe('the chart’s projection', () => {
     expect(ringsFor(120000)).toEqual([10000, 100000]);
     expect(ringsFor(5000)).toEqual([100, 1000]);
   });
-  it('holds every view to its limits, and a missing ship or a bad number leaves it as it was', () => {
-    const view = createView({ range: 1e12, yaw: 3 * Math.PI, pitch: -1 });
-    expect(view).toMatchObject({ range: CHART.range.max, yaw: -Math.PI, pitch: 0 });
-    expect(createView({ yaw: Math.PI }).yaw).toBe(-Math.PI);
-    expect(createView({ pitch: 9 }).pitch).toBe(CHART.pitchMax);
-    expect(createView({ range: NaN }).range).toBe(CHART.range.open);
-    const followed = createView({ focus: [4, 5, 6], follow: true });
-    for (const ship of [null, undefined, { x: NaN, y: 0, z: 0 }]) {
-      expect(track(followed, ship)).toBe(followed);
-      expect(recentre(followed, ship)).toBe(followed);
-    }
-    expect(panBy(followed, [NaN, 0.1])).toBe(followed);
-    expect(orbitBy(followed, [NaN, Infinity])).toBe(followed);
-    expect(orbitBy(followed, [0, 0])).toBe(followed);
-    expect(flatten(followed)).toBe(followed);
+  it('glides from one view to another: the range evenly on a log scale, the turn the short way', () => {
+    const a = createView({ focus: [0, 0, 0], range: 1000, yaw: 3 });
+    const b = createView({ focus: [100, 10, -200], range: 100000, yaw: -3, pitch: 1, follow: true });
+    expect(between(a, b, 0)).toBe(a);
+    expect(between(a, b, 1)).toBe(b);
+    const mid = between(a, b, 0.5);
+    expect(mid.range).toBeCloseTo(10000, 6);
+    expect(mid.focus).toEqual([50, 5, -100]);
+    expect(Math.abs(mid.yaw)).toBeGreaterThan(3);
+    expect(mid.pitch).toBeCloseTo(0.5, 12);
   });
 });

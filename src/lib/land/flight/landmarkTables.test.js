@@ -5,11 +5,6 @@ import { PLANETS, planetSpecOf } from './fixtures/expanse.js';
 import { CLUTTER_KINDS } from './leafMesh.js';
 
 const manifest = (pack) => JSON.parse(readFileSync(new URL(`../../../../public/kit/${pack}/index.json`, import.meta.url), 'utf8'));
-// the generated places' kinds (variety.js's poiKinds)
-const POI_KINDS = ['ruins', 'wreck', 'outpost', 'monolith', 'signal'];
-// how tall a clutter kind's code-built shape stands at a row's scale of 1
-// (expanse/flight/ground.js's clutterGeometry: a trunk and its crown, a spire)
-const SHAPE_HEIGHT = { trunk: 79, spire: 26 };
 const kitHas = ({ kit, name }) => {
   const row = manifest(kit).models[name];
   return Boolean(row) && !row.rig;
@@ -63,7 +58,7 @@ describe('the landmark tables', () => {
   });
 
   it('maps only the ground’s clutter kinds, each to a size', () => {
-    for (const table of [...Object.values(CLUTTER_KIT), ...Object.values(CLUTTER_KIT_OF), ...Object.values(EXOTIC_KIT), ...FLORA_TRUNKS.map((trunk) => ({ trunk }))])
+    for (const table of [...Object.values(CLUTTER_KIT), ...Object.values(CLUTTER_KIT_OF)])
       for (const [kind, k] of Object.entries(table)) {
         expect(CLUTTER_KINDS).toContain(kind);
         expect(k.size).toBeGreaterThan(0);
@@ -76,60 +71,38 @@ describe('the landmark tables', () => {
     expect(clutterKitOf({ id: 'x', type: 'gas' })).toEqual({});
     expect(clutterKitOf(null)).toEqual({});
   });
+});
 
-  it('stands every generated POI kind on at least LANDMARK_MIN things', () => {
-    expect(Object.keys(POI_KITS).sort()).toEqual([...POI_KINDS].sort());
-    for (const kind of POI_KINDS) {
-      const rows = POI_KITS[kind];
-      expect(rows.length, kind).toBeGreaterThanOrEqual(LANDMARK_MIN);
-      for (const t of rows) {
-        expect(Boolean(t.kind) !== Boolean(t.kit), `${kind}: ${JSON.stringify(t)}`).toBe(true);
-        expect([...t.at, t.yaw, t.scale].every(Number.isFinite), kind).toBe(true);
-        // (within the smallest r a generated place has: generated.js's SIZE)
-        expect(Math.hypot(...t.at), kind).toBeLessThanOrEqual(60);
+describe('a generated planet’s places and growth', () => {
+  // (found on claude/trusting-sagan-tda0fm: the plan's sizes stood these trees 6 to 14 m tall)
+  it('stands an exotic world’s growth as tall as the code-built shape it replaces', () => {
+    const CODE = { trunk: 79, spire: 26 };
+    for (const [exotic, kit] of Object.entries(EXOTIC_KIT))
+      for (const [kind, { kit: pack, name, size }] of Object.entries(kit)) {
+        const tall = manifest(pack).models[name].height * size;
+        expect(Math.abs(tall - CODE[kind]) / CODE[kind], `${exotic} ${name}: ${tall.toFixed(1)} m`).toBeLessThanOrEqual(0.1);
       }
-    }
   });
 
-  it('builds the generated POIs of only the kinds the named ones already use', () => {
-    const used = new Set(Object.values(LANDMARKS).flatMap((byPoi) => Object.values(byPoi).flat()).filter((t) => t.kind).map((t) => t.kind));
-    for (const [kind, rows] of Object.entries(POI_KITS)) for (const t of rows.filter((r) => r.kind)) expect(used.has(t.kind), `${kind}: ${t.kind}`).toBe(true);
+  it('gives a giant no growth of its own', () => {
+    expect(clutterKitOf({ id: 'e:3,-2:0:0', type: 'gas', exotic: 'glowing' })).toEqual({});
+  });
+
+  it('stands every generated POI kind on at least LANDMARK_MIN things', () => {
+    for (const kind of ['ruins', 'wreck', 'outpost', 'monolith', 'signal']) expect(POI_KITS[kind].length, kind).toBeGreaterThanOrEqual(LANDMARK_MIN);
   });
 
   it('gives a generated planet a tree from its flora, and an exotic one its own', () => {
-    const forest = { id: 'e:3,-2:0:1', type: 'forest', flora: { family: 'forest', pick: 0.6 } };
-    expect(clutterKitOf(forest).trunk.name).toBe('GiantPine_5');
-    expect(clutterKitOf(forest).rock).toEqual(CLUTTER_KIT.forest.rock);
-    expect(clutterKitOf({ ...forest, exotic: 'glowing' }).trunk.name).toBe('Tree_Light_1');
-    expect(clutterKitOf({ ...forest, flora: { family: 'temperate', pick: 0.1 } }).trunk.name).toBe('GiantPine_2');
-    // (a pick of 1 is the last tree, not past it)
-    expect(clutterKitOf({ ...forest, flora: { family: 'forest', pick: 1 } }).trunk.name).toBe('CommonTree_3');
-    // (an ocean's flora has no trees of its own: its type's kit, as it was)
-    expect(clutterKitOf({ id: 'e:3,-2:0:2', type: 'ocean', flora: { family: 'ocean', pick: 0.6 } })).toEqual(CLUTTER_KIT.ocean);
-    expect(clutterKitOf({ id: 'e:3,-2:0:3', type: 'rock', exotic: 'spires' }).spire.name).toBe('Tree_Spikes_2');
-    expect(clutterKitOf({ id: 'e:3,-2:0:3', type: 'rock', exotic: 'crystal' })).toEqual(CLUTTER_KIT.rock);
-    // (a cloud deck has no ground for its trees: generated.js gives it no exotic clutter)
-    expect(clutterKitOf({ id: 'e:3,-2:0:4', type: 'gas', exotic: 'glowing' })).toEqual({});
-    // (the fifty have neither, and keep theirs)
-    for (const id of ['yavin', 'e:1,0:0:1']) expect(clutterKitOf(planetSpecOf(id))).toEqual({ ...CLUTTER_KIT[planetSpecOf(id).type], ...(CLUTTER_KIT_OF[id] ?? {}) });
-  });
-
-  it('stands an exotic planet’s trees and spires as tall as the shapes they stand in for', () => {
-    for (const [exotic, table] of Object.entries(EXOTIC_KIT))
-      for (const [kind, { kit, name, size }] of Object.entries(table)) {
-        const tall = manifest(kit).models[name].height * size;
-        expect(tall / SHAPE_HEIGHT[kind], `${exotic}: ${name}`).toBeGreaterThan(0.9);
-        expect(tall / SHAPE_HEIGHT[kind], `${exotic}: ${name}`).toBeLessThan(1.1);
-      }
+    const spec = { id: 'e:3,-2:0:1', type: 'forest', flora: { family: 'forest', pick: 0.6 } };
+    expect(clutterKitOf(spec).trunk.name).toBe('GiantPine_5');
+    expect(clutterKitOf({ ...spec, exotic: 'glowing' }).trunk.name).toBe('Tree_Light_1');
   });
 
   it('reads a generated POI’s rows by its kind, a named one by its id', () => {
-    expect(landmarkRowsOf({ id: 'e:3,-2:1:0', type: 'rock' }, { id: 'poi-0', kind: 'outpost' })).toBe(POI_KITS.outpost);
-    expect(landmarkRowsOf({ id: 'mustafar' }, { id: 'arm' })).toBe(LANDMARKS.mustafar.arm);
-    // (a named POI's own list over its kind's)
-    expect(landmarkRowsOf({ id: 'mustafar' }, { id: 'arm', kind: 'ruins' })).toBe(LANDMARKS.mustafar.arm);
-    expect(landmarkRowsOf({ id: 'hoth' }, { id: 'echo-base' })).toBeUndefined();
-    expect(landmarkRowsOf({ id: 'e:3,-2:1:0' }, { id: 'poi-0', kind: 'castle' })).toBeUndefined();
+    expect(landmarkRowsOf({ id: 'e:3,-2:1:0' }, { id: 'poi-0', kind: 'wreck' })).toBe(POI_KITS.wreck);
+    const [planet, byPoi] = Object.entries(LANDMARKS)[0];
+    const poi = Object.keys(byPoi)[0];
+    expect(landmarkRowsOf({ id: planet }, { id: poi, kind: 'wreck' })).toBe(byPoi[poi]);
     expect(landmarkRowsOf(null, null)).toBeUndefined();
   });
 });

@@ -1,246 +1,176 @@
-// A generated planet's or moon's spec: any body of the Expanse past the
-// fifty the roster flies (the endless universe's spec, section E). It's made
-// from the planet's row alone: its variety (variety.js) for its colours, its
-// land's character, its sky, weather, flora, fauna and places, and its round
-// ground (sphereField.js), so the universe and the flight, whatever else
-// they know, build the one description of it.
+// A generated planet's or moon's spec: every one that isn't among the fifty.
+// It is the roster's shape (the same seventeen fields and the same extras),
+// filled from the planet's own variety (./variety.js): a round ground on its
+// sphere (./sphereField.js) for a rocky, icy, desert, forest, lava or ocean
+// world, flown through a chart round its landing spot; a plane cloud deck,
+// recoloured, for a gas giant. Its places stand on dry, gentle land, apart;
+// the chart starts at the first.
 //
-// A gas giant (gas or ringed) stays the plane cloud deck its template is,
-// recoloured. Every other planet, and every moon, is round: a sphere of
-// groundRadius metres, its biomes the template's places on the climate
-// square (roundBiomes), its land the variety's character, its sea at 0. The
-// flight flies it through the chart round `round.at` (field.js).
+// Pure: runs in Node and in a worker; a spec is plain data.
 //
-// Its places are set on the sphere. The candidates are FIB_512's first 256
-// directions turned by the planet's own rotation and read in its own order;
-// each kind the variety names, in turn, takes the first that's dry (4 m over
-// the water), gentle (slope under 0.12) and 0.3 rad from every place already
-// set, or is left out. The chart starts at the first place, or where there's
-// none at the first dry, gentle candidate, so the flight begins over land;
-// each place's chart `at` is read from there (chartedAt charts it again at
-// any other spot, a landing's).
-//
-// The look is the template's, recoloured: its ground's palette swapped for
-// the variety's (but a lava planet's glow and an ocean's sea, its accent,
-// left off the ground), its low ground just over the water and its high
-// ground at half the peaks; its trees and spires as thick as the flora; an exotic
-// planet's own clutter set out on its ground (none on a cloud deck); its fog
-// as thick as its sky's haze.
-//
-// Pure: plain data in and out, so a spec crosses to a worker.
-//
-//   POI_NAMES[kind] → a place's name, as the map and the HUD show it
-//   groundRadius(row) → metres: 15 km to 60 km, linear in the universe radius
-//     from 18 to 70; a moon's, or a row with no radius, 15 km
-//   clutterOf(family, flora, exotic) → clutter rows: the template's, its
-//     trunks and spires times flora.density, then the exotic's own
-//   generatedSpecOf(row, family = familyOf(row.type)) → a spec with every key
-//     a roster spec has (planetSpec.js's seventeen and ROSTER_EXTRA's), or null
-//     for a type no family knows or a row with no whole seed
-//   chartedAt(spec, dir) → the spec charted round dir: round.at and every
-//     place's `at` moved, nothing else. A plane spec, or a dir that's no
-//     direction, comes back as it was.
+//   groundRadius(row) → metres: 15 to 60 km from the universe radius (a moon's 15)
+//   POI_NAMES[kind] → what a place is called
+//   generatedSpecOf(row, family) → spec (planetSpec.js's shape, buildable false)
+//   chartedAt(spec, dir) → the same spec charted round dir (its POIs' `at` again)
 
+import { fold } from './fnl.js';
 import { seeded } from '../../seeded.js';
 import { FIB_512 } from './characters.js';
-import { canonicalId } from './expanse.js';
-import { fold } from './fnl.js';
-import { PLANE_CLIMATE, TYPE_BIOMES, TYPE_LOOK, expand, familyOf, roundBiomes } from './planetTables.js';
-import { angleBetween, chartOf, unit } from './sphere.js';
 import { CLIMATE_SPHERE, sphereField } from './sphereField.js';
+import { angleBetween, chartOf, unit } from './sphere.js';
 import { varietyOf } from './variety.js';
+import { PLANE_CLIMATE, TYPE_BIOMES, TYPE_LOOK, expand, roundBiomes } from './planetTables.js';
 
-export const POI_NAMES = Object.freeze({ ruins: 'Ruins', wreck: 'A crashed ship', outpost: 'An outpost', monolith: 'A monolith', signal: 'A signal' });
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-// each draw its own stream off the planet's seed (no other stream in the
-// flight shares a salt: variety.test.js reads them all)
-const SALT = { turn: 0x8f1bbcdc, order: 0xca62c1d6, poi: 0x5a827999 };
+export const groundRadius = (row) =>
+  Number.isFinite(row?.radius) && !row.parent ? 15000 + 45000 * clamp((row.radius - 18) / 52, 0, 1) : 15000;
 
-const TAU = Math.PI * 2;
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const between = (r, lo, hi) => lo + r() * (hi - lo);
+export const POI_NAMES = { ruins: 'Ruins', wreck: 'A crashed ship', outpost: 'An outpost', monolith: 'A monolith', signal: 'A signal' };
 
-const GROUND = { least: 15000, most: 60000, from: 18, to: 70 }; // metres; the universe's radii
-const CANDIDATES = 256;
-const APART = 0.3; // rad between two places
-const DRY = 4; // metres over the water
-const GENTLE = 0.12; // the slope a place stands on, at most
-const SIZE = { r: [60, 140], edge: [80, 120] };
+const between = (rnd, [a, b]) => a + rnd() * (b - a);
+const cm = (v) => Math.round(v * 100) / 100 + 0;
 
-const isMoon = (row) => row?.parent != null || canonicalId(row?.id)?.split(':').length === 5;
-
-export function groundRadius(row) {
-  if (isMoon(row) || !Number.isFinite(row?.radius)) return GROUND.least;
-  return GROUND.least + (GROUND.most - GROUND.least) * clamp((row.radius - GROUND.from) / (GROUND.to - GROUND.from), 0, 1);
-}
-
-// ── the look ──
-
-const GROWS = new Set(['trunk', 'spire']);
-// (a glowing or a floating planet's trees, where its template has none)
-const EXOTIC_ROWS = {
-  crystal: { kind: 'crystal', perKm2: 25, depth: 5 },
-  spires: { kind: 'spire', perKm2: 30, depth: 5, size: 1.4 },
-  glowing: { kind: 'trunk', perKm2: 14, depth: 5 },
-  floating: { kind: 'trunk', perKm2: 14, depth: 5 },
-};
-const deck = (family) => family === 'gas' || family === 'ringed';
-
-export function clutterOf(family, flora, exotic) {
-  const rows = TYPE_LOOK[family].clutter.map((c) => (flora && GROWS.has(c.kind) ? { ...c, perKm2: c.perKm2 * flora.density } : { ...c }));
-  const own = !deck(family) && EXOTIC_ROWS[exotic];
-  if (!own) return rows;
-  // two rows of a kind at one depth are seeded alike (leafMesh.js), so they'd
-  // stand on each other: the exotic's takes the template's place, and a
-  // glowing or floating planet that has trees keeps its own
-  const at = rows.findIndex((c) => c.kind === own.kind && c.depth === own.depth);
-  if (at < 0) return [...rows, { ...own }];
-  if (own.kind === 'trunk') return rows;
-  return rows.map((c, i) => (i === at ? { ...own } : c));
-}
-
-const COLOURS = ['low', 'high', 'rock', 'accent', 'deep'];
-// a lava planet's accent is its glow and an ocean's its sea: neither is a
-// colour for patches of ground, so theirs keep the template's
-const OWN_ACCENT = new Set(['lava', 'ocean']);
-
-// the template's ground, in the variety's colours. A round planet's low
-// ground starts just over its water and its high ground at half its peaks;
-// a wet band keeps its colour and its width at the water's level. A cloud
-// deck has only the colours its template's has.
-function groundOf(family, colours, water, character) {
-  const g = TYPE_LOOK[family].ground;
-  const palette = { ...g.palette };
-  for (const k of COLOURS) if ((character || k in palette) && !(k === 'accent' && OWN_ACCENT.has(family))) palette[k] = colours[k];
-  if (character) {
-    palette.hLow = (water?.level ?? 0) + 2;
-    palette.hHigh = clamp(character.peaks * 0.5, 60, 500);
-    if (palette.wet) palette.wet = { ...palette.wet, level: water?.level ?? palette.wet.level };
+// a seeded rotation (a random unit quaternion) of the first 256 Fibonacci directions, in a seeded order
+function candidatesOf(seed) {
+  const rnd = seeded(seed ^ 0x51ed2701);
+  const [u1, u2, u3] = [rnd(), rnd(), rnd()];
+  const q = [Math.sqrt(1 - u1) * Math.sin(2 * Math.PI * u2), Math.sqrt(1 - u1) * Math.cos(2 * Math.PI * u2), Math.sqrt(u1) * Math.sin(2 * Math.PI * u3), Math.sqrt(u1) * Math.cos(2 * Math.PI * u3)];
+  const [x, y, z, w] = q;
+  const turn = ([a, b, c]) =>
+    unit([
+      (1 - 2 * (y * y + z * z)) * a + 2 * (x * y - z * w) * b + 2 * (x * z + y * w) * c,
+      2 * (x * y + z * w) * a + (1 - 2 * (x * x + z * z)) * b + 2 * (y * z - x * w) * c,
+      2 * (x * z - y * w) * a + 2 * (y * z + x * w) * b + (1 - 2 * (x * x + y * y)) * c,
+    ]);
+  const dirs = FIB_512.slice(0, 256).map(turn);
+  for (let i = dirs.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [dirs[i], dirs[j]] = [dirs[j], dirs[i]];
   }
+  return { dirs, rnd };
+}
+
+function placesOf(spec0, kinds) {
+  const f = sphereField(spec0);
+  const sea = spec0.water ? spec0.water.level : -Infinity;
+  const { dirs, rnd } = candidatesOf(spec0.seed);
+  const gentle = new Map();
+  const ok = (d) => {
+    if (!gentle.has(d)) {
+      const s = f.sample(d);
+      gentle.set(d, s.h > sea + 4 && s.slope < 0.12);
+    }
+    return gentle.get(d);
+  };
+  const pois = [];
+  for (const kind of kinds) {
+    const dir = dirs.find((d) => ok(d) && pois.every((p) => angleBetween(d, p.dir) >= 0.3));
+    if (!dir) continue;
+    pois.push({ id: `poi-${pois.length}`, name: POI_NAMES[kind], kind, dir, r: Math.round(between(rnd, [60, 140])), edge: Math.round(between(rnd, [80, 120])) });
+  }
+  const at = pois[0]?.dir ?? dirs.find(ok) ?? dirs[0];
+  return { pois, at };
+}
+
+const charted = (pois, chart) => pois.map((p) => ({ ...p, at: chart.toChart(p.dir).map(cm) }));
+
+// an exotic's growth takes the place of the template's row of its kind and depth: the ground
+// seeds a row's places by kind and depth, so a second row beside it would stand on the first's
+// (found on claude/trusting-sagan-tda0fm). A giant's cloud deck stands nothing new.
+function clutterOf(family, v) {
+  const d = v.flora?.density ?? 1;
+  const rows = TYPE_LOOK[family].clutter.map((c) => (c.kind === 'trunk' || c.kind === 'spire' ? { ...c, perKm2: Math.round(c.perKm2 * d * 10) / 10 } : { ...c }));
+  if (family === 'gas' || family === 'ringed') return rows;
+  const put = (row) => {
+    const i = rows.findIndex((c) => c.kind === row.kind && (c.depth ?? 0) === (row.depth ?? 0));
+    if (i >= 0) rows[i] = { ...rows[i], ...row };
+    else rows.push(row);
+  };
+  if (v.exotic === 'crystal') put({ kind: 'crystal', perKm2: 25, depth: 5 });
+  if ((v.exotic === 'glowing' || v.exotic === 'floating') && !rows.some((c) => c.kind === 'trunk')) put({ kind: 'trunk', perKm2: 14, depth: 5 });
+  if (v.exotic === 'spires') put({ kind: 'spire', perKm2: 30, depth: 5, size: 1.4 });
+  return rows;
+}
+
+// the colour band over the land's own heights (its tenth to its ninetieth part), so lowland and
+// highland read apart from orbit; rock where it is steep, from a per-planet threshold
+function groundLookOf(family, v, water, field = null, seed = 0) {
+  const g = TYPE_LOOK[family].ground;
+  // (an ocean's accent is its sea, a lava world's its glow: painted as the ground's accent
+  // patches they'd be puddles on the beach and embers on the rock, so those keep the template's;
+  // found on claude/trusting-sagan-tda0fm)
+  const keepAccent = family === 'ocean' || family === 'lava';
+  const palette = { ...g.palette, low: v.palette.low, high: v.palette.high, rock: v.palette.rock, accent: keepAccent ? g.palette.accent : v.palette.accent, deep: v.palette.deep };
+  if (v.character && field) {
+    const hs = FIB_512.map((d) => field.heightAt(d)).filter((h) => !water || h >= water.level).sort((a, b) => a - b);
+    const q = (t) => (hs.length ? hs[Math.min(hs.length - 1, Math.floor(t * hs.length))] : 0);
+    palette.hLow = Math.round(Math.max(q(0.1), (water?.level ?? -Infinity) + 2));
+    palette.hHigh = Math.round(Math.max(palette.hLow + 40, q(0.9)));
+    palette.rockAt = Math.round(between(seeded(seed ^ 0x2545f491), [0.42, 0.6]) * 100) / 100;
+  }
+  if (palette.wet) palette.wet = { ...palette.wet, level: water?.level ?? palette.wet.level };
   return { ...g, palette };
 }
 
-// ── the places ──
-
-// a rotation drawn evenly over all of them: a unit quaternion from three
-// draws (Shoemake's), as its matrix
-function turnOf(r) {
-  const u1 = r();
-  const u2 = r();
-  const u3 = r();
-  const a = Math.sqrt(1 - u1);
-  const b = Math.sqrt(u1);
-  const x = a * Math.sin(TAU * u2);
-  const y = a * Math.cos(TAU * u2);
-  const z = b * Math.sin(TAU * u3);
-  const w = b * Math.cos(TAU * u3);
-  const m = [
-    1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w),
-    2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w),
-    2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y),
-  ];
-  // (+ 0, so no −0 is left in a spec)
-  return ([px, py, pz]) => unit([m[0] * px + m[1] * py + m[2] * pz + 0, m[3] * px + m[4] * py + m[5] * pz + 0, m[6] * px + m[7] * py + m[8] * pz + 0]);
-}
-
-function shuffled(n, r) {
-  const out = Array.from({ length: n }, (_, i) => i);
-  for (let i = n - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
+export function generatedSpecOf(row, family) {
+  const v = varietyOf(row);
+  const seed = fold(BigInt(row.seed));
+  const moon = String(row.id).split(':').length === 5;
+  const fog = { near: Math.round(1500 - 900 * v.sky.haze), far: Math.round(21000 - 9000 * v.sky.haze) };
+  const extra = { kind: moon ? 'moon' : 'planet', parent: row.parent ?? null, buildable: false };
+  const varied = { character: v.character, sky: v.sky, weather: v.weather, flora: v.flora, fauna: v.fauna, exotic: v.exotic };
+  const common = { id: row.id, name: row.name, seed, type: family };
+  if (!v.character) {
+    // a gas giant: a plane cloud deck as it always was, in its own colours
+    return {
+      ...common,
+      climate: PLANE_CLIMATE,
+      biomes: expand(TYPE_BIOMES[family], seed),
+      pois: [],
+      pits: [],
+      palette: v.palette,
+      clutter: clutterOf(family, v),
+      step: 0,
+      soft: true,
+      ground: groundLookOf(family, v, null),
+      water: null,
+      fog,
+      landmarks: [],
+      hero: null,
+      ...extra,
+      round: null,
+      ...varied,
+    };
   }
-  return out;
-}
-
-// the places on a spec with none yet, and the spot its chart starts at.
-// A candidate is read once (its height first, its slope only if it's dry),
-// however many kinds look at it.
-function placesOf(bare, kinds, seed) {
-  const turn = turnOf(seeded(seed ^ SALT.turn));
-  const candidates = shuffled(CANDIDATES, seeded(seed ^ SALT.order)).map((i) => turn(FIB_512[i]));
-  const field = sphereField(bare);
-  const floor = bare.water ? bare.water.level + DRY : -Infinity;
-  const fits = new Map();
-  const fit = (i) => {
-    if (!fits.has(i)) {
-      const d = candidates[i];
-      fits.set(i, field.heightAt(d) > floor && field.sample(d).slope < GENTLE);
-    }
-    return fits.get(i);
+  const water = v.water && { kind: v.water.kind, level: 0, ...(v.water.colour ? { colour: v.water.colour } : {}) };
+  const radius = groundRadius(row);
+  const spec0 = { ...common, climate: CLIMATE_SPHERE, biomes: roundBiomes(family), pois: [], character: v.character, round: { radius, at: [0, 1, 0] }, water };
+  const { pois, at } = placesOf(spec0, v.poiKinds);
+  const ground = groundLookOf(family, v, water, sphereField(spec0), seed);
+  return {
+    ...common,
+    climate: CLIMATE_SPHERE,
+    biomes: roundBiomes(family),
+    pois: charted(pois, chartOf(at, radius)),
+    pits: [],
+    palette: v.palette,
+    clutter: clutterOf(family, v),
+    step: 0,
+    soft: false,
+    ground,
+    water,
+    fog,
+    landmarks: [],
+    hero: null,
+    ...extra,
+    round: { radius, at },
+    ...varied,
   };
-  const r = seeded(seed ^ SALT.poi);
-  const pois = [];
-  for (const kind of kinds) {
-    // (drawn whether it's placed or not, so one left out moves no other's size)
-    const size = { r: Math.round(between(r, ...SIZE.r)), edge: Math.round(between(r, ...SIZE.edge)) };
-    for (let i = 0; i < candidates.length; i++) {
-      const d = candidates[i];
-      if (pois.some((p) => angleBetween(d, p.dir) < APART) || !fit(i)) continue;
-      pois.push({ id: `poi-${pois.length}`, name: POI_NAMES[kind], kind, dir: [...d], ...size });
-      break;
-    }
-  }
-  const start = pois[0]?.dir ?? candidates.find((_, i) => fit(i)) ?? candidates[0];
-  return { pois, at: [...start] };
-}
-
-// each place's chart spot round `at`, to the centimetre (+ 0: no −0)
-const cm = (v) => Math.round(v * 100) / 100 + 0;
-function charted(pois, at, radius) {
-  const { toChart } = chartOf(at, radius);
-  return pois.map(({ id, name, kind, dir, r, edge }) => ({ id, name, kind, dir, at: toChart(dir).map(cm), r, edge }));
 }
 
 export function chartedAt(spec, dir) {
-  if (!spec?.round || !Array.isArray(dir) || dir.length !== 3 || !dir.every(Number.isFinite)) return spec;
-  const u = unit(dir);
-  if (!(u[0] || u[1] || u[2])) return spec;
-  const at = [u[0], u[1], u[2]];
-  return { ...spec, round: { ...spec.round, at }, pois: charted(spec.pois, at, spec.round.radius) };
-}
-
-// ── the spec ──
-
-export function generatedSpecOf(row, family = familyOf(row?.type)) {
-  if (!Object.hasOwn(TYPE_BIOMES, family)) return null;
-  const v = varietyOf(row);
-  if (!v) return null;
-  const id = canonicalId(row.id) ?? row.id;
-  const moon = id.split(':').length === 5;
-  const seed = fold(BigInt(row.seed));
-  const round = !deck(family);
-  const water = round && v.water ? { kind: v.water.kind, level: 0, ...(v.water.colour ? { colour: v.water.colour } : {}) } : null;
-  const spec = {
-    id,
-    name: row.name,
-    seed,
-    type: family,
-    climate: round ? CLIMATE_SPHERE : PLANE_CLIMATE,
-    biomes: round ? roundBiomes(family) : expand(TYPE_BIOMES[family], seed),
-    pois: [],
-    pits: [],
-    palette: v.palette,
-    clutter: clutterOf(family, v.flora, v.exotic),
-    step: 0,
-    soft: !round,
-    ground: groundOf(family, v.palette, water, round ? v.character : null),
-    water,
-    fog: { near: Math.round(1500 - 900 * v.sky.haze), far: Math.round(21000 - 9000 * v.sky.haze) },
-    landmarks: [],
-    hero: null,
-    kind: moon ? 'moon' : 'planet',
-    parent: moon ? id.slice(0, id.lastIndexOf(':')) : null,
-    buildable: false,
-    round: null,
-    character: v.character,
-    sky: v.sky,
-    weather: v.weather,
-    flora: v.flora,
-    fauna: v.fauna,
-    exotic: v.exotic,
-  };
-  if (!round) return spec;
-  const radius = groundRadius(row);
-  const { pois, at } = placesOf({ ...spec, round: { radius, at: FIB_512[0] } }, v.poiKinds, seed);
-  return { ...spec, round: { radius, at }, pois: charted(pois, at, radius) };
+  if (!spec?.round) return spec;
+  const at = unit(dir);
+  return { ...spec, round: { ...spec.round, at }, pois: charted(spec.pois, chartOf(at, spec.round.radius)) };
 }

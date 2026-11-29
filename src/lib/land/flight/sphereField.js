@@ -1,132 +1,105 @@
-// A round planet's ground, as functions of the direction on its unit sphere:
-// its climate, its biomes, its heights and its places' flats. A generated
-// planet's whole ground is this; the flight reads it through the chart round
-// the landing spot (sphere.js), and the orbit map is baked from it, so the
-// ground seen from orbit is the ground landed on.
+// A round planet's ground, as functions of a direction on its unit sphere:
+// its climate (colder toward the poles), the biomes that climate places,
+// its height (the character's land, ./characters.js, plus each biome's base
+// and roughness, hills and detail) and its places levelled in, as
+// lib/land/flats.js levels the plane planets' POIs but measured along the
+// sphere. The flight reads it through a chart (./sphere.js chartOf,
+// ./field.js); the orbit map bakes it (./orbitMap.js). One field, both.
 //
-// The climate is two 3D noises of the direction (CLIMATE_SPHERE), so its
-// wavelength is set against the circumference whatever the planet's size;
-// the temperature falls off toward the poles. A point of the climate square
-// weighs the biomes as a plane planet's does (biomes.js's weightsAt).
-//
-// The height is the terrain character's land (characters.js), plus each
-// biome's base and its hills, weighted, plus a little detail: one hills
-// noise, which a biome makes rougher or smoother (planetTables.js's
-// ROUND_ROUGH). It's pressed softly into −200…1150 m, inside the flight's
-// own −200…1200, past 900 m up and −150 m down. Then the places are levelled
-// in last, by flats.js's rule (lib/land/flats.js) with the distance along
-// the ground (radius × the angle), each to the land's own height at its
-// middle; the flight reads a POI's chart `at`, this its `dir`.
-//
-// The spec it reads (plain data, so it crosses to a worker):
-//   { id, seed: int32, type, biomes: roundBiomes(type), character: { kind, sea, peaks },
-//     round: { radius: metres, at: dir }, water: { kind, level, colour? } | null,
-//     pois: [{ id, name, kind, dir, at: [x, z], r, edge? }] }
+// A round spec: { id, seed: int32, type: family, biomes (roundBiomes),
+//   character: { kind, sea, peaks, rough? (the hills' scale, 1 when left out) }, round: { radius: metres, at: dir },
+//   water: { kind, level, colour? } | null, pois: [{ id, name, kind, dir, at, r, edge }] }
 //
 // Pure: runs in Node and in a worker.
 //
-//   CLIMATE_SPHERE = { frequency, octaves, stretch }: the climate's noise of
-//     the unit direction, and how far each is stretched about 0.5
-//   SLOPE_STEP: metres either way a slope is read over
-//   sphereField(spec) → { heightAt(dir) → metres, biomeAt(dir) → index of the heaviest,
-//     climateAt(dir) → [t, m], sample(dir) → { h, slope: 0…1 (1 − normal.y), biome } }
+//   CLIMATE_SPHERE → the climate's noise; SLOPE_STEP → metres between slope samples
+//   sphereField(spec) → { heightAt(dir), biomeAt(dir), climateAt(dir) → [t, m],
+//     sample(dir) → { h, slope (1 − normal.y), biome } } (cached by spec)
 
-import { smoothstep } from '../../noise.js';
-import { weightsAt } from './biomes.js';
 import { groundOf } from './characters.js';
 import { noise3For } from './fnl.js';
-import { angleBetween, chartOf, unit } from './sphere.js';
+import { weightsAt } from './biomes.js';
+import { angleBetween, chartOf } from './sphere.js';
 
-export const CLIMATE_SPHERE = Object.freeze({ frequency: 1.6, octaves: 3, stretch: 1.5 });
-export const SLOPE_STEP = 8;
+export const CLIMATE_SPHERE = { frequency: 1.6, octaves: 3, stretch: 1.5 };
+// (32 m: the slope a landing pad and an orbit texel see; at 8 m the ridges' finest creases
+// alias into rock-coloured speckle across the map)
+export const SLOPE_STEP = 32;
+// metres of rolling hills a biome of roughness 1 wears
+const HILLS = 60;
 
-// the hills' and the detail's own salts, off the planet's seed (the
-// climate has seed and seed + 1, the land characters.js's salts)
-const SALT = { hills: 0x3c6ef372, detail: 0x7f4a7c15 };
-const HILLS = 26; // m, at a rough of 1
-const DETAIL = 3; // m either way
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const smoothstep = (a, b, x) => {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
 
-const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+// the range pressed into −200…1150, gently
+const soft = (h) => {
+  if (h > 900) return 900 + 250 * Math.tanh((h - 900) / 250);
+  if (h < -150) return -150 - 50 * Math.tanh((-150 - h) / 50);
+  return h;
+};
 
-// past 900 m up and −150 m down, eased in by a tanh, so the ground never
-// passes 1150 or −200 and never creases where the easing starts
-const soft = (h) => (h > 900 ? 900 + 250 * Math.tanh((h - 900) / 250) : h < -150 ? -150 - 50 * Math.tanh((-150 - h) / 50) : h);
+const heaviest = (w) => {
+  let best = 0;
+  for (let i = 1; i < w.length; i++) if (w[i] > w[best]) best = i;
+  return best;
+};
 
-export function sphereField(spec) {
-  const { seed, biomes } = spec;
-  const { radius } = spec.round;
-  const land = groundOf(spec.character, seed, radius, spec.water);
-  const opts = { frequency: CLIMATE_SPHERE.frequency, octaves: CLIMATE_SPHERE.octaves };
-  const nt = noise3For(seed, opts);
-  const nm = noise3For(seed + 1, opts);
-  // a noise read 0…1, then stretched about 0.5 and clamped, so the climate
-  // reaches the corners of its square
-  const k = CLIMATE_SPHERE.stretch;
-  const read = (n) => clamp01(0.5 + n * 0.5 * k);
-  const hills = noise3For(seed ^ SALT.hills, { frequency: 1 / 520, octaves: 4 });
-  const detail = noise3For(seed ^ SALT.detail, { frequency: 1 / 70, octaves: 3 });
+function build(spec) {
+  const { seed, biomes, character } = spec;
+  const rough = character.rough ?? 1;
+  const R = spec.round.radius;
+  const climate = { ...CLIMATE_SPHERE, ...(spec.climate?.stretch ? spec.climate : {}) };
+  const nt = noise3For(seed, { frequency: climate.frequency, octaves: climate.octaves });
+  const nm = noise3For(seed + 1, { frequency: climate.frequency, octaves: climate.octaves });
+  const stretch = (n) => clamp01(0.5 + n * 0.5 * climate.stretch);
+  const climateAt = ([x, y, z]) => [clamp01(0.55 * (1 - Math.abs(y)) + 0.45 * stretch(nt(x, y, z))), stretch(nm(x, y, z))];
 
-  const climate = (x, y, z) => [0.55 * (1 - Math.abs(y)) + 0.45 * read(nt(x, y, z)), read(nm(x, y, z))];
-  const climateAt = (dir) => {
-    const [x, y, z] = unit(dir);
-    return climate(x, y, z);
-  };
-
+  const ground = groundOf({ ...character, wet: Boolean(spec.water) }, seed + 3, R);
+  const hills = noise3For(seed + 5, { frequency: 1 / 700, octaves: 5 });
+  const detail = noise3For(seed + 6, { frequency: 1 / 70, octaves: 3 });
   const raw = (dir) => {
-    const u = unit(dir);
-    const [x, y, z] = u;
-    const [t, m] = climate(x, y, z);
-    const w = weightsAt(biomes, t, m);
-    let base = 0;
-    let rough = 0;
-    for (let i = 0; i < w.length; i++) {
-      base += w[i] * biomes[i].base;
-      rough += w[i] * biomes[i].rough;
-    }
-    // (the hills and the detail in metres of the point, as the land's layers are)
-    const px = x * radius;
-    const py = y * radius;
-    const pz = z * radius;
-    const h = land(u).h + base + rough * (hills(px, py, pz) * 0.5 + 0.5) * HILLS + detail(px, py, pz) * DETAIL;
-    return soft(h);
+    const w = weightsAt(biomes, ...climateAt(dir));
+    const [x, y, z] = [dir[0] * R, dir[1] * R, dir[2] * R];
+    const hl = (hills(x, y, z) * 0.5 + 0.5) * HILLS * rough;
+    let h = ground(dir).h + detail(x, y, z) * 3;
+    for (let i = 0; i < w.length; i++) if (w[i] > 0) h += w[i] * (biomes[i].base + biomes[i].rough * hl);
+    return h;
   };
 
-  // flats.js's pads, on the sphere
   const pads = (spec.pois ?? []).map((p) => {
     const edge = p.edge ?? Math.max(8, p.r * 0.6);
-    return { dir: unit(p.dir), r: p.r, edge, h: raw(p.dir) };
+    return { dir: p.dir, r: p.r, edge, reach: (p.r + edge) / R, h: raw(p.dir) };
   });
-  const heightAt = !pads.length
-    ? raw
-    : (dir) => {
-        const u = unit(dir);
-        let h = raw(u);
-        for (const p of pads) {
-          const d = radius * angleBetween(u, p.dir);
-          if (d >= p.r + p.edge) continue;
-          h += (p.h - h) * (1 - smoothstep(p.r, p.r + p.edge, d));
-        }
-        return h;
-      };
-
-  const biomeAt = (dir) => {
-    const w = weightsAt(biomes, ...climateAt(dir));
-    let best = 0;
-    for (let i = 1; i < w.length; i++) if (w[i] > w[best]) best = i;
-    return best;
+  const heightAt = (dir) => {
+    let h = raw(dir);
+    for (const p of pads) {
+      // (a cheap test first: the chord is shorter than the arc)
+      const dx = dir[0] - p.dir[0], dy = dir[1] - p.dir[1], dz = dir[2] - p.dir[2];
+      if (dx * dx + dy * dy + dz * dz >= p.reach * p.reach * 1.0001) continue;
+      const d = angleBetween(dir, p.dir) * R;
+      if (d >= p.r + p.edge) continue;
+      h += (p.h - h) * (1 - smoothstep(p.r, p.r + p.edge, d));
+    }
+    return soft(h);
   };
-
-  // central differences along the ground's own east and north, SLOPE_STEP
-  // either way; 1 − 1/hypot(1, g) is groundLook.js's 1 − normal.y
+  const biomeAt = (dir) => heaviest(weightsAt(biomes, ...climateAt(dir)));
   const sample = (dir) => {
-    const u = unit(dir);
-    const h = heightAt(u);
-    const c = chartOf(u, radius);
+    const h = heightAt(dir);
+    const c = chartOf(dir, R);
     const s = SLOPE_STEP;
     const gx = (heightAt(c.toDir(s, 0)) - heightAt(c.toDir(-s, 0))) / (2 * s);
     const gz = (heightAt(c.toDir(0, s)) - heightAt(c.toDir(0, -s))) / (2 * s);
-    return { h, slope: 1 - 1 / Math.hypot(1, gx, gz), biome: biomeAt(u) };
+    return { h, slope: 1 - 1 / Math.hypot(1, gx, gz), biome: biomeAt(dir) };
   };
-
   return { heightAt, biomeAt, climateAt, sample };
+}
+
+const fields = new WeakMap();
+export function sphereField(spec) {
+  let f = fields.get(spec);
+  if (!f) fields.set(spec, (f = build(spec)));
+  return f;
 }

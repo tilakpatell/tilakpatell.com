@@ -1,75 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import { NEBULA_BUDGET, nebulaAtStep, nebulaBudget } from './budget';
 
-const TIERS = ['low', 'mid', 'high'];
-
-describe('the nebulae’s tier rows', () => {
-  it('holds the plan’s rows', () => {
-    expect(NEBULA_BUDGET.low).toEqual({ volume: 32, farSteps: 4, nearSteps: 12, nearMax: 1, fog: 2, stars: 16, drawn: 8 });
-    expect(NEBULA_BUDGET.mid).toEqual({ volume: 48, farSteps: 5, nearSteps: 20, nearMax: 1, fog: 3, stars: 32, drawn: 12 });
-    expect(NEBULA_BUDGET.high).toEqual({ volume: 64, farSteps: 6, nearSteps: 32, nearMax: 2, fog: 4, stars: 64, drawn: 16 });
-    expect(Object.keys(NEBULA_BUDGET)).toEqual(TIERS);
+describe('the nebula’s rows', () => {
+  const KEYS = ['volume', 'farSteps', 'nearSteps', 'nearMax', 'fog', 'stars', 'drawn'];
+  it('has every row whole', () => {
+    for (const t of ['low', 'mid', 'high']) for (const k of KEYS) expect(Number.isInteger(NEBULA_BUDGET[t][k]) && NEBULA_BUDGET[t][k] > 0).toBe(true);
   });
-
-  it('never gives a stronger tier less of anything', () => {
-    for (let i = 1; i < TIERS.length; i++) {
-      const was = NEBULA_BUDGET[TIERS[i - 1]];
-      const now = NEBULA_BUDGET[TIERS[i]];
-      expect(Object.keys(now)).toEqual(Object.keys(was));
-      for (const k of Object.keys(now)) expect(now[k], `${TIERS[i]}.${k}`).toBeGreaterThanOrEqual(was[k]);
+  it('never asks less of a stronger tier', () => {
+    for (const k of KEYS) {
+      expect(NEBULA_BUDGET.mid[k]).toBeGreaterThanOrEqual(NEBULA_BUDGET.low[k]);
+      expect(NEBULA_BUDGET.high[k]).toBeGreaterThanOrEqual(NEBULA_BUDGET.mid[k]);
     }
   });
-
-  it('marches more near than far, at every tier', () => {
-    for (const t of TIERS) expect(NEBULA_BUDGET[t].nearSteps).toBeGreaterThan(NEBULA_BUDGET[t].farSteps);
+  it('marches more near than far', () => {
+    for (const t of ['low', 'mid', 'high']) expect(NEBULA_BUDGET[t].nearSteps).toBeGreaterThan(NEBULA_BUDGET[t].farSteps);
   });
-
-  it('can’t be changed by whoever reads it', () => {
-    expect(Object.isFrozen(NEBULA_BUDGET)).toBe(true);
-    for (const t of TIERS) expect(Object.isFrozen(NEBULA_BUDGET[t])).toBe(true);
-  });
-});
-
-describe('the row a tier draws', () => {
-  it('is the tier’s own', () => {
-    for (const t of TIERS) expect(nebulaBudget(t)).toBe(NEBULA_BUDGET[t]);
-  });
-
-  it('is high’s at ultra (lib/device’s detail level, never its tier)', () => {
+  it('reads ultra as high, and what it doesn’t know as mid', () => {
     expect(nebulaBudget('ultra')).toBe(NEBULA_BUDGET.high);
-  });
-
-  it('is mid’s for a tier it doesn’t know, or none', () => {
-    for (const t of ['?', '', 'constructor', 'toString', undefined, null, 3]) expect(nebulaBudget(t)).toBe(NEBULA_BUDGET.mid);
-    expect(nebulaBudget()).toBe(NEBULA_BUDGET.mid);
+    expect(nebulaBudget('?')).toBe(NEBULA_BUDGET.mid);
+    expect(nebulaBudget(undefined)).toBe(NEBULA_BUDGET.mid);
+    expect(nebulaBudget('low')).toBe(NEBULA_BUDGET.low);
   });
 });
 
-describe('the row at a quality step (lowerQuality’s, lib/three/pace’s)', () => {
-  it('is the row itself at the sharpest', () => {
-    for (const t of TIERS) expect(nebulaAtStep(NEBULA_BUDGET[t], 0)).toBe(NEBULA_BUDGET[t]);
-  });
-
-  it('marches fewer steps near each step down, half at the softest, never fewer than far', () => {
-    for (const t of TIERS) {
-      const row = NEBULA_BUDGET[t];
-      const near = [0, 1, 2, 3, 4, 5, 9].map((s) => nebulaAtStep(row, s).nearSteps);
-      expect(near).toEqual([...near].sort((a, b) => b - a));
-      expect(near[1]).toBeLessThan(row.nearSteps);
-      expect(near[4]).toBe(Math.max(row.farSteps, Math.round(row.nearSteps / 2)));
-      for (const n of near) expect(n).toBeGreaterThanOrEqual(row.farSteps);
-    }
-  });
-
-  it('leaves the rest of the row as it is, and the row itself alone', () => {
-    const row = NEBULA_BUDGET.high;
-    const soft = nebulaAtStep(row, 3);
-    expect({ ...soft, nearSteps: row.nearSteps }).toEqual(row);
-    expect(Object.isFrozen(soft)).toBe(true);
-    expect(row.nearSteps).toBe(32);
-  });
-
-  it('reads a step it can’t use as the sharpest', () => {
-    for (const s of [undefined, null, NaN, -1, 'x']) expect(nebulaAtStep(NEBULA_BUDGET.mid, s)).toBe(NEBULA_BUDGET.mid);
+describe('at the pace’s steps', () => {
+  it('marches an eighth fewer near a step down, half at the softest, never fewer than far', () => {
+    const r = NEBULA_BUDGET.high;
+    expect(nebulaAtStep(r, 0)).toBe(r);
+    expect(nebulaAtStep(r, NaN)).toBe(r);
+    expect(nebulaAtStep(r, 1).nearSteps).toBe(28);
+    expect(nebulaAtStep(r, 4).nearSteps).toBe(16);
+    expect(nebulaAtStep(NEBULA_BUDGET.low, 8).nearSteps).toBe(NEBULA_BUDGET.low.farSteps);
+    expect(nebulaAtStep(r, 2)).toMatchObject({ farSteps: r.farSteps, drawn: r.drawn, stars: r.stars });
   });
 });

@@ -66,7 +66,7 @@ import { PARKED } from '../foot';
 import { WEAPONS, arsenalOf, byCode, fan } from '../weapons';
 import { POSITIONS } from '../layout';
 import { byId } from '../universes';
-import { STALE_MS, sample } from './protocol';
+import { STALE_MS, TRIP_HOLD_MS, sample } from './protocol';
 import { UNIVERSE } from './where';
 import { howToDraw } from './pilotsRules';
 import { distText, fontPx, keepIn, tagMode } from './tagRules';
@@ -280,8 +280,11 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
       const peers = client?.peers ?? new Map();
       const at = place();
       // (every read before any write: a read after one makes the browser lay the page out again)
-      const boxW = view?.tags?.clientWidth ?? 0;
-      const boxH = view?.tags?.clientHeight ?? 0;
+      // (and only with someone here to tag: read with nobody online, as most
+      // frames are, it laid the page out again for nothing)
+      const anyone = peers.size > 0;
+      const boxW = anyone ? (view?.tags?.clientWidth ?? 0) : 0;
+      const boxH = anyone ? (view?.tags?.clientHeight ?? 0) : 0;
       for (const sh of ships.values()) {
         if (!sh.measure || !sh.tagOn) continue;
         sh.measure = false;
@@ -334,6 +337,13 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
         sh.shown = on;
         // (for flying to them: where they are now, while they're flying here, near or far)
         sh.pose = flying ? { x: s.x, y: s.y, z: s.z, heading: s.heading, name: p.name } : null;
+        // (and for a trip to them through a gap in what's heard: where they
+        // were last seen, TRIP_HOLD_MS; never once they've come down or hidden)
+        if (flying) {
+          sh.held = sh.pose;
+          sh.heldAt = now;
+        } else if (down || s?.hidden) sh.held = null;
+        sh.trip = sh.pose ?? (sh.held && now - sh.heldAt <= TRIP_HOLD_MS ? sh.held : null);
         if (flying) {
           sh.seen.x = s.x;
           sh.seen.z = s.z;
@@ -594,7 +604,7 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
     // (pilotGoal.js). Only ever a pilot already in the room
     pose(id) {
       const sh = ships.get(id);
-      return sh?.pose ?? null;
+      return sh?.trip ?? null;
     },
 
     dispose() {

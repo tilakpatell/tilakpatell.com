@@ -1,362 +1,247 @@
-// Things in space near the camera, built: the lattice's small things
-// (gen/things.js), a sector's extras (its whole-sector lists) and the
-// middle layer's wonders but the nebulae (whose clouds are sectors.js's).
-// Far off, each is a disc of its true size in the far layer (discs.js);
-// within THING_NEAR of its size (a wonder within where its ball is real, as
-// its speck has it, as it always was) it's built here:
-//   - a kind with a drawer (the `drawers` it's given: lane 4a's, from
-//     universe/things/) by its drawer, handed that kind's rows each frame
-//     once it has had any, none too, so it can hide what it drew
-//   - every other as a ball (BALL) in its look, every ball of one look one
-//     instanced mesh, hidden while it holds none, so a look with nothing
-//     near costs no draw call. A lit look is lit by the scene's lights (the
-//     key, from the star that lights where you are); an unlit one is its
-//     colour, as the wonders' balls always were. Each mesh sits at the
-//     first of its things and the rest go from there, so what goes to the
-//     chip is small however far out it is.
-// Each is solid while it's near (solids()), and its disc gives way to it
-// only once it's drawn (shown()): a ball's mesh once it's readied (prepare,
-// the scene's warm(): made for every look it knows the first frame, so
-// they're ready long before they're needed), a drawer's rows unless the
-// drawer says it isn't ready. Anything not drawn keeps its disc whole.
+// The small things of the endless space (gen/things.js's lattice: rocks,
+// ice, derelicts, rogue worlds, a thing a 6,000-unit cell at most), and the
+// middle layer's wonders but its nebulae: found round the camera by their
+// cells, not by looking at every one, then drawn. Within MESH_NEAR of its
+// size a thing is a mesh, one instanced draw a kind (none when there are
+// none); further out, to THING_DISC, the far layer's disc (discs.js), a
+// rocky one lumpy. (The generator's THING_NEAR, 8 sizes, would have a thing
+// a disc 440 px across before its mesh came; at 30 the hand-over is at about
+// 120 px, and no baseline pose has a thing that near, so none gains a draw
+// call: at 100 they had 2 to 17 each.)
+// A kind with a drawer of its own (lane 4a's, `drawers`) is handed its rows
+// instead and draws them its own way.
+// Lane 4a's: a sector's list rows (gen/extras) of a kind drawn near
+// (catalogue KINDS[kind].near) are entries too, at where they are now
+// (rowAt) within THING_NEAR of their sizes, nearest by the share of that
+// reach; and the gargantuans in view (`giants`) within giants.js's mesh
+// reach, outside the cap. Each entry carries its generator `row`, and what's
+// solid is the catalogue's (rowSolids; a gargantuan's gargantuanKeeps). The
+// legacy wonders keep lane 2's own looks, solids and reach: a lane doesn't
+// change another's drawing on the way past.
 //
-// This is the hook for more kinds: a lane adds rows to THING_KINDS or
-// SECTOR_EXTRAS (gen/things.js) and, for a kind that isn't a ball, a drawer.
-//
-// SOLID_REACH: a near thing's solid reaches this many of its sizes
-// WONDER_LOOK: { [wonder kind]: its ball's look }, the nebula's none
-// lookOf(kind, own) → a thing's look: its kind's in THING_KINDS, or its own
-//   for a kind the table hasn't (an extra's), or the first kind's
-// thingIdOf(sector, i) → the id of the sector's lattice thing i (made once)
-// biggestThing(sector) → the size of its biggest lattice thing (0 with none)
-// eachThingWithin(sector, cam, radius, visit) → calls visit(i) for every
-//   lattice thing i of the sector that may be within `radius` of cam (and
-//   some that aren't: the caller measures), by a grid of where they are,
-//   kept for the sector's ThingSet; a thing a kind's `place` put outside
-//   the sector's cube is always visited
-// pickNear(sectors, cam, { max = Infinity, out = [] }) → [{ id, kind, at,
-//   size, look, near, sector }]: of the sectors' lattice things, extras and
-//   wonders (not nebulae), those within `near` of cam (THING_NEAR × size; a
-//   wonder's realAt of its speck), nearest first, a tie to the id first in
-//   order, the most `max` (the budget's thingsNear). A row is the same object
-//   for the same thing each time; `at` is where it is (the map's space),
-//   `size` its radius (a wonder's ball's), `sector` the one it's of
-// createNearThings(group, { drawers = {}, prepare = null, tier = 'mid', most = MOST })
-//   → { update(rows, camera, t), shown() → Set of ids, solids() →
-//   [{ id, at, r, reach }], dispose() }
-//   group: where it builds, in the map's space (the rows')
-//   drawers: { [kind]: (group, { kind, prepare, tier }) → { update(rows,
-//   camera, t), ready?() → boolean, dispose() } }
-//   prepare(object, alive) → a promise, or nothing: alive() says whether
-//   it's still wanted
-//   most: the most of one look drawn at once
-//   shown(), solids(): one set and one array, kept, filled each update
+// thingsAround(sectorAt, cam, reach, visit): every lattice thing whose cell is
+//   within `reach` of the camera; sectorAt(sx, sy, sz) → a loaded sector or null;
+//   visit(sector, i, dist) for each, i its index in the sector's ThingSet
+// MESH_NEAR (sizes), THING_DISC (units)
+// pickNear(sectorAt, sectors, cam, { max, t = 0, giants = [] }) → [{ id, kind, at, size, look, row, d }]:
+//   things and wonders within MESH_NEAR × their size, list rows within THING_NEAR × theirs, the
+//   nearest `max` by the share of their reach, and every gargantuan within its mesh reach
+// createNearThings(group, { drawers = {}, prepare = null, tier }) → { update(rows, camera, t),
+//   solids() → [{ id, at, r, reach }], dispose() }
 
 import * as THREE from 'three';
-import { SECTOR, spaceId } from '../../../lib/space/address';
-import { THING_BASE, THING_CELLS, THING_KINDS, THING_NEAR } from '../gen/things';
-import { realAt } from './levels';
-import { WONDER, WONDER_SPECK } from './specks';
+import { SECTOR } from '../../../lib/space/address.js';
+import { rock, rockMaterial } from '../../../lib/three/rock';
+import { KINDS, lookOf, rowSolids } from '../gen/catalogue';
+import { gargantuanKeeps } from '../gen/gargantuans';
+import { rowAt } from '../gen/paths';
+import { THING_BASE, THING_CELLS, THING_KINDS, THING_NEAR, thingRow } from '../gen/things';
+import { GIANT } from './giants';
 
-export const SOLID_REACH = 1.2;
-const MOST = 96; // (the budget's thingsNear at its most: ultra's)
+export const MESH_NEAR = 30;
+export const THING_DISC = 20000;
 const CELL = SECTOR / THING_CELLS;
 const HALF = SECTOR / 2;
-const N = THING_CELLS;
-const CELLS = N * N * N;
+const SLOTS = THING_CELLS ** 3;
+// (the middle layer's wonders, near: sectors.js's sizes for them)
+const WONDER_NEAR = { pulsar: { r: 0.15, color: '#b8f4ff' }, derelict: { r: 0.12, color: '#6d727c' }, rogue: { r: 0.5, color: '#4a3f38' } };
 
-// (shared by every ball, never disposed)
-const BALL = new THREE.SphereGeometry(1, 16, 12);
-
-const KIND_LOOK = Object.fromEntries(THING_KINDS.map((k) => [k.kind, k.look]));
-export const WONDER_LOOK = Object.fromEntries(
-  Object.entries(WONDER)
-    .filter(([kind]) => kind !== 'nebula')
-    .map(([kind, w]) => [kind, { color: w.dark ?? w.color, lit: false }]),
-);
-export const lookOf = (kind, own) => KIND_LOOK[kind] ?? own ?? THING_KINDS[0].look;
-
-// A sector's lattice things by where they are: a grid of CELL, a list a
-// cell (counted, then filled: `items` from `start[c]` to `start[c + 1]`),
-// and those outside the cube; with their ids and rows, made when first asked
-const indexes = new WeakMap(); // ThingSet → its index
-function indexOf(sector) {
-  const t = sector.things;
-  let ix = indexes.get(t);
-  if (ix) return ix;
-  const n = t.count;
-  const cellOf = new Int32Array(n);
-  const start = new Int32Array(CELLS + 1);
-  const outside = [];
-  let most = 0;
-  for (let i = 0; i < n; i++) {
-    most = Math.max(most, t.size[i]);
-    const bx = Math.floor((t.at[i * 3] + HALF) / CELL);
-    const by = Math.floor((t.at[i * 3 + 1] + HALF) / CELL);
-    const bz = Math.floor((t.at[i * 3 + 2] + HALF) / CELL);
-    if (!(bx >= 0 && bx < N && by >= 0 && by < N && bz >= 0 && bz < N)) {
-      cellOf[i] = -1;
-      outside.push(i);
-      continue;
-    }
-    cellOf[i] = bx + N * (by + N * bz);
-    start[cellOf[i] + 1]++;
+// a sector's cell → index in its ThingSet (-1: none), made once a sector
+const indexes = new WeakMap();
+const indexOf = (sector) => {
+  let ix = indexes.get(sector);
+  if (!ix) {
+    ix = new Int32Array(SLOTS).fill(-1);
+    const t = sector.things;
+    for (let i = 0; i < t.count; i++) ix[t.slot[i]] = i;
+    indexes.set(sector, ix);
   }
-  for (let c = 0; c < CELLS; c++) start[c + 1] += start[c];
-  const items = new Int32Array(n - outside.length);
-  const next = start.slice(0, CELLS);
-  for (let i = 0; i < n; i++) if (cellOf[i] >= 0) items[next[cellOf[i]]++] = i;
-  ix = { start, items, outside: Int32Array.from(outside), most, ids: new Array(n), rows: new Array(n) };
-  indexes.set(t, ix);
   return ix;
-}
+};
 
-export const biggestThing = (sector) => (sector.things?.count > 0 ? indexOf(sector).most : 0);
-
-export function thingIdOf(sector, i) {
-  const ix = indexOf(sector);
-  return (ix.ids[i] ??= spaceId([sector.sx, sector.sy ?? 0, sector.sz], { wonder: THING_BASE + sector.things.slot[i] }));
-}
-
-// how far a camera coordinate is from a cell's span along one axis
-const gap = (c, b) => Math.max(0, b * CELL - c, c - (b + 1) * CELL);
-
-export function eachThingWithin(sector, cam, radius, visit) {
-  const t = sector.things;
-  if (!t || !(t.count > 0)) return;
-  const ix = indexOf(sector);
-  const o = sector.origin;
-  const cx = cam[0] - o[0] + HALF;
-  const cy = cam[1] - o[1] + HALF;
-  const cz = cam[2] - o[2] + HALF;
-  const r2 = radius * radius;
-  const y0 = Math.max(0, Math.floor((cy - radius) / CELL));
-  const y1 = Math.min(N - 1, Math.floor((cy + radius) / CELL));
-  const z0 = Math.max(0, Math.floor((cz - radius) / CELL));
-  const z1 = Math.min(N - 1, Math.floor((cz + radius) / CELL));
-  for (let bz = z0; bz <= z1; bz++) {
-    const dz = gap(cz, bz);
-    for (let by = y0; by <= y1; by++) {
-      const dy = gap(cy, by);
-      const rest = r2 - dy * dy - dz * dz;
-      if (rest < 0) continue;
-      const hx = Math.sqrt(rest);
-      const x0 = Math.max(0, Math.floor((cx - hx) / CELL));
-      const x1 = Math.min(N - 1, Math.floor((cx + hx) / CELL));
-      if (x0 > x1) continue;
-      const row = N * (by + N * bz);
-      const end = ix.start[row + x1 + 1];
-      for (let k = ix.start[row + x0]; k < end; k++) visit(ix.items[k]);
+export function thingsAround(sectorAt, cam, reach, visit) {
+  const g = (v) => Math.floor((v + HALF) / CELL);
+  const [gx, gy, gz] = [g(cam[0]), g(cam[1]), g(cam[2])];
+  const n = Math.ceil(reach / CELL);
+  for (let z = gz - n; z <= gz + n; z++) {
+    const sz = Math.floor(z / THING_CELLS);
+    const iz = z - sz * THING_CELLS;
+    for (let y = gy - n; y <= gy + n; y++) {
+      const sy = Math.floor(y / THING_CELLS);
+      const iy = y - sy * THING_CELLS;
+      for (let x = gx - n; x <= gx + n; x++) {
+        const sx = Math.floor(x / THING_CELLS);
+        const sector = sectorAt(sx, sy, sz);
+        if (!sector?.things?.count) continue;
+        const i = indexOf(sector)[x - sx * THING_CELLS + THING_CELLS * (iy + THING_CELLS * iz)];
+        if (i < 0) continue;
+        const t = sector.things;
+        const o = sector.origin;
+        const dx = o[0] + t.at[i * 3] - cam[0];
+        const dy = o[1] + t.at[i * 3 + 1] - cam[1];
+        const dz = o[2] + t.at[i * 3 + 2] - cam[2];
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d <= reach + t.size[i]) visit(sector, i, d);
+      }
     }
   }
-  for (let k = 0; k < ix.outside.length; k++) visit(ix.outside[k]);
 }
 
-// a row of each thing, made once
-function latticeRow(sector, i) {
-  const ix = indexOf(sector);
-  let row = ix.rows[i];
-  if (row) return row;
-  const t = sector.things;
-  const k = THING_KINDS[t.kind[i]] ?? THING_KINDS[0];
-  const o = sector.origin;
-  const size = t.size[i];
-  row = { id: thingIdOf(sector, i), kind: k.kind, at: [o[0] + t.at[i * 3], o[1] + t.at[i * 3 + 1], o[2] + t.at[i * 3 + 2]], size, look: k.look, near: THING_NEAR * size, sector };
-  ix.rows[i] = row;
-  return row;
-}
-const others = new WeakMap(); // an extra's or a wonder's own row → its near row
-function extraRow(sector, e) {
-  let row = others.get(e);
-  if (!row) others.set(e, (row = { id: e.id, kind: e.kind, at: [...e.at], size: e.size, look: lookOf(e.kind, e.look), near: THING_NEAR * e.size, sector }));
-  return row;
-}
-function wonderRow(sector, w) {
-  let row = others.get(w);
-  if (!row) {
-    const look = WONDER[w.kind] ? w.kind : 'rogue';
-    row = { id: w.id, kind: w.kind, at: [...w.at], size: w.size * WONDER[look].r, look: WONDER_LOOK[look], near: realAt({ r: w.size * WONDER_SPECK }), sector };
-    others.set(w, row);
-  }
-  return row;
-}
+const reachFor = Math.max(...THING_KINDS.map((k) => k.size[1])) * MESH_NEAR;
 
-// pickNear's frame: what's in reach so far, nearest first, the most kept
-const picked = [];
-const pickedD = [];
-let most = Infinity;
-let from = null; // (the camera, the sector and its things a visit is of)
-let of = null;
-const before = (d, row, k) => d < pickedD[k] || (d === pickedD[k] && row.id < picked[k].id);
-function consider(row, d) {
-  let k = picked.length;
-  if (k >= most && !(k > 0 && before(d, row, k - 1))) return;
-  while (k > 0 && before(d, row, k - 1)) k--;
-  picked.splice(k, 0, row);
-  pickedD.splice(k, 0, d);
-  if (picked.length > most) {
-    picked.pop();
-    pickedD.pop();
-  }
-}
-const distTo = (at, cam) => Math.sqrt((at[0] - cam[0]) ** 2 + (at[1] - cam[1]) ** 2 + (at[2] - cam[2]) ** 2);
-function visitNear(i) {
-  const t = of.things;
-  const o = of.origin;
-  const dx = o[0] + t.at[i * 3] - from[0];
-  const dy = o[1] + t.at[i * 3 + 1] - from[1];
-  const dz = o[2] + t.at[i * 3 + 2] - from[2];
-  const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-  if (d < THING_NEAR * t.size[i]) consider(latticeRow(of, i), d);
-}
+// (a lattice thing's generator row, made once a slot and kept with its sector: its name's seed is ~20 µs)
+const rowsOf = new WeakMap();
+const latticeRow = (sector, i) => {
+  let m = rowsOf.get(sector);
+  if (!m) rowsOf.set(sector, (m = new Map()));
+  let r = m.get(i);
+  if (!r) m.set(i, (r = thingRow(sector, i)));
+  return r;
+};
+const look = (kind) => {
+  const l = lookOf(kind);
+  return { color: l.color, lit: l.lit };
+};
 
-export function pickNear(sectors, cam, { max = Infinity, out = [] } = {}) {
-  picked.length = 0;
-  pickedD.length = 0;
-  most = max >= 0 ? Math.floor(max) : 0;
-  from = cam;
-  for (const sector of sectors) {
-    if (!sector) continue;
-    if (sector.things?.count > 0) {
-      of = sector;
-      eachThingWithin(sector, cam, THING_NEAR * indexOf(sector).most, visitNear);
+export function pickNear(sectorAt, sectors, cam, { max, t = 0, giants = [] }) {
+  const out = [];
+  thingsAround(sectorAt, cam, reachFor, (sector, i, d) => {
+    const th = sector.things;
+    if (d > th.size[i] * MESH_NEAR) return;
+    const k = THING_KINDS[th.kind[i]];
+    const o = sector.origin;
+    out.push({ id: `${sector.id}:w${THING_BASE + th.slot[i]}`, kind: k.kind, at: [o[0] + th.at[i * 3], o[1] + th.at[i * 3 + 1], o[2] + th.at[i * 3 + 2]], size: th.size[i], look: k.look, d, share: d / (th.size[i] * MESH_NEAR), sector, slot: i });
+  });
+  for (const s of sectors) {
+    for (const w of s.wonders) {
+      const wl = WONDER_NEAR[w.kind];
+      if (!wl) continue;
+      const size = w.size * wl.r;
+      const d = Math.hypot(w.at[0] - cam[0], w.at[1] - cam[1], w.at[2] - cam[2]);
+      if (d <= size * MESH_NEAR) out.push({ id: w.id, kind: w.kind, at: w.at, size, look: { color: wl.color, lit: w.kind !== 'pulsar' }, d, share: d / (size * MESH_NEAR), legacy: true });
     }
-    const extras = sector.extras;
-    if (extras)
-      for (const list in extras)
-        for (const e of extras[list]) {
-          const row = extraRow(sector, e);
-          const d = distTo(row.at, cam);
-          if (d < row.near) consider(row, d);
-        }
-    for (const w of sector.wonders ?? []) {
-      if (w.kind === 'nebula') continue;
-      const row = wonderRow(sector, w);
-      const d = distTo(row.at, cam);
-      if (d < row.near) consider(row, d);
-    }
+    for (const rows of Object.values(s.extras ?? {}))
+      for (const row of rows) {
+        if (!KINDS[row.kind]?.near) continue;
+        const at = rowAt(row, t);
+        const d = Math.hypot(at[0] - cam[0], at[1] - cam[1], at[2] - cam[2]);
+        const reach = THING_NEAR * row.size;
+        if (d <= reach) out.push({ id: row.id, kind: row.kind, at, size: row.size, look: look(row.kind), d, share: d / reach, row });
+      }
   }
-  from = of = null;
-  out.length = 0;
-  for (let k = 0; k < picked.length; k++) out.push(picked[k]);
+  out.sort((a, b) => a.share - b.share);
+  if (out.length > max) out.length = max;
+  for (const e of out)
+    if (e.sector) {
+      e.row = latticeRow(e.sector, e.slot);
+      e.sector = undefined;
+    }
+  for (const g of giants) {
+    const d = Math.hypot(g.at[0] - cam[0], g.at[1] - cam[1], g.at[2] - cam[2]);
+    if (d - g.size <= 1.2 * GIANT.near) out.push({ id: g.id, kind: g.kind, at: g.at, size: g.size, look: look(g.kind), d, row: g });
+  }
   return out;
 }
 
-const keys = new WeakMap(); // a look → the name of its mesh
-const keyOf = (look) => {
-  let k = keys.get(look);
-  if (!k) keys.set(look, (k = `${look.color}${look.lit ? ' lit' : ''}`));
-  return k;
+// a kind's shape: rocks and ice lumpy, a derelict a broken hull, a rogue world a ball, a pulsar a bright one
+const shapeOf = (kind) => {
+  if (kind === 'rock') return rock(7);
+  if (kind === 'ice') return rock(19).scale(0.8, 1.35, 0.8);
+  if (kind === 'derelict') {
+    const hull = new THREE.CylinderGeometry(0.22, 0.32, 1.6, 7, 1).rotateZ(Math.PI / 2);
+    return hull;
+  }
+  return new THREE.SphereGeometry(0.5, 24, 16);
+};
+const materialOf = (kind, look, tier) => {
+  if (kind === 'rock') return rockMaterial({ tier });
+  if (!look.lit) return new THREE.MeshBasicMaterial({ color: new THREE.Color(look.color).multiplyScalar(3), toneMapped: false });
+  return new THREE.MeshStandardMaterial({ color: look.color, roughness: kind === 'ice' ? 0.35 : kind === 'derelict' ? 0.55 : 0.9, metalness: kind === 'derelict' ? 0.6 : 0, flatShading: kind !== 'rogue' });
 };
 
-export function createNearThings(group, { drawers = {}, prepare = null, tier = 'mid', most: room = MOST } = {}) {
-  const drawn = new Set(Object.keys(drawers)); // the kinds a drawer draws
-  const made = new Map(); // kind → { drawer, rows }
-  const balls = new Map(); // a look's key → { mesh, rows, last, ready }
-  const shown = new Set();
-  const solids = [];
-  const solidOf = new WeakMap(); // a row → its solid
-  const M = new THREE.Matrix4();
-  let started = false;
-  let gone = false;
-  const alive = () => !gone;
+export function createNearThings(group, { drawers = {}, prepare = null, tier = 'mid', max = 96 } = {}) {
+  const meshes = new Map(); // kind → InstancedMesh
+  const own = new Map(); // kind → a drawer's { update, dispose }
+  const solidList = [];
+  const byKind = new Map();
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const p = new THREE.Vector3();
+  const s = new THREE.Vector3();
+  const colour = new THREE.Color();
 
-  const drawerOf = (kind) => {
-    let m = made.get(kind);
-    if (!m) made.set(kind, (m = { drawer: drawers[kind](group, { kind, prepare, tier }), rows: [] }));
-    return m;
-  };
-  const ballOf = (look) => {
-    const k = keyOf(look);
-    let b = balls.get(k);
-    if (b) return b;
-    const material = look.lit ? new THREE.MeshStandardMaterial({ color: look.color, roughness: 1, metalness: 0 }) : new THREE.MeshBasicMaterial({ color: look.color, toneMapped: false });
-    const mesh = new THREE.InstancedMesh(BALL, material, room);
-    mesh.name = `things:${k}`;
-    mesh.count = 0;
-    mesh.visible = false;
-    group.add(mesh);
-    b = { mesh, rows: [], last: [], ready: false };
-    balls.set(k, b);
-    const p = prepare?.(mesh, alive);
-    const ready = () => (b.ready = true);
-    if (p && typeof p.then === 'function') p.then(ready, ready);
-    else ready();
-    return b;
-  };
-  // the first frame: a drawer for each kind it's given one for, and a ball
-  // for every look it knows, so each is made and readied before it's needed
-  const start = () => {
-    started = true;
-    for (const kind of drawn) drawerOf(kind);
-    for (const k of THING_KINDS) if (!drawn.has(k.kind)) ballOf(k.look);
-    for (const kind in WONDER_LOOK) if (!drawn.has(kind)) ballOf(WONDER_LOOK[kind]);
-  };
-  const solid = (row) => {
-    let s = solidOf.get(row);
-    if (!s) solidOf.set(row, (s = { id: row.id, at: [...row.at], r: row.size, reach: row.size * SOLID_REACH }));
-    return s;
-  };
-  // a look's balls, each where it is from the first of them (written again
-  // only when they change), shown once readied
-  const draw = (b) => {
-    const { mesh, rows, last } = b;
-    const n = Math.min(rows.length, room);
-    let same = n === last.length;
-    for (let k = 0; same && k < n; k++) same = rows[k] === last[k];
-    if (!same) {
-      mesh.count = n;
-      if (n > 0) {
-        const a = rows[0].at;
-        mesh.position.set(a[0], a[1], a[2]);
-        for (let k = 0; k < n; k++) {
-          const r = rows[k];
-          M.makeScale(r.size, r.size, r.size).setPosition(r.at[0] - a[0], r.at[1] - a[1], r.at[2] - a[2]);
-          mesh.setMatrixAt(k, M);
-        }
-        mesh.instanceMatrix.needsUpdate = true;
-        mesh.computeBoundingSphere();
-      }
-      last.length = 0;
-      for (let k = 0; k < n; k++) last.push(rows[k]);
+  const meshFor = (kind, look) => {
+    let m = meshes.get(kind);
+    if (!m) {
+      m = new THREE.InstancedMesh(shapeOf(kind), materialOf(kind, look, tier), max);
+      m.name = `things:${kind}`;
+      m.count = 0;
+      m.visible = false;
+      m.frustumCulled = false;
+      group.add(m);
+      meshes.set(kind, m);
+      prepare?.(m);
     }
-    mesh.visible = b.ready && n > 0;
-    if (b.ready) for (let k = 0; k < n; k++) shown.add(rows[k].id);
+    return m;
   };
 
   return {
-    update(rows, camera = null, t = 0) {
-      if (gone) return;
-      if (!started) start();
-      for (const m of made.values()) m.rows.length = 0;
-      for (const b of balls.values()) b.rows.length = 0;
-      solids.length = 0;
-      for (const row of rows) {
-        if (drawn.has(row.kind)) drawerOf(row.kind).rows.push(row);
-        else ballOf(row.look).rows.push(row);
-        solids.push(solid(row));
+    update(rows, camera, t) {
+      byKind.clear();
+      for (const r of rows) {
+        let l = byKind.get(r.kind);
+        if (!l) byKind.set(r.kind, (l = []));
+        l.push(r);
       }
-      shown.clear();
-      for (const m of made.values()) {
-        m.drawer.update(m.rows, camera, t);
-        if (m.drawer.ready?.() !== false) for (const r of m.rows) shown.add(r.id);
+      for (const [kind, d] of own) if (!byKind.has(kind)) d.update([], camera, t);
+      for (const m of meshes.values()) {
+        m.count = 0;
+        m.visible = false;
       }
-      for (const b of balls.values()) draw(b);
+      solidList.length = 0;
+      for (const [kind, list] of byKind) {
+        if (drawers[kind]) {
+          let d = own.get(kind);
+          if (!d) own.set(kind, (d = drawers[kind](group, { prepare, tier })));
+          d.update(list, camera, t);
+        } else {
+          const m = meshFor(kind, list[0].look);
+          list.forEach((r, i) => {
+            if (i >= max) return;
+            // (each turned its own way, from its place, and turning slowly)
+            const h = Math.sin(r.at[0] * 12.9898 + r.at[2] * 78.233) * 43758.5453;
+            const f = h - Math.floor(h);
+            e.set(f * 6.283, f * 17.3 + t * 0.02 * (f - 0.5), f * 3.1);
+            q.setFromEuler(e);
+            s.setScalar(r.size * (kind === 'derelict' ? 1 : 2));
+            m.setMatrixAt(i, m4.compose(p.set(r.at[0], r.at[1], r.at[2]), q, s));
+            if (kind === 'rock') m.setColorAt(i, colour.set(r.look.color).offsetHSL(0, 0, (f - 0.5) * 0.12));
+          });
+          m.count = Math.min(list.length, max);
+          m.visible = m.count > 0;
+          m.instanceMatrix.needsUpdate = true;
+          if (m.instanceColor) m.instanceColor.needsUpdate = true;
+        }
+        for (const r of list) {
+          if (!r.row) solidList.push({ id: r.id, at: r.at, r: r.size, reach: r.size * 1.2 }); // (a legacy wonder: lane 2's)
+          else if (r.row.gargantuan) for (const k of gargantuanKeeps(r.row)) solidList.push({ id: r.id, at: k.at, r: k.r, reach: k.r * 1.2 });
+          else for (const so of rowSolids(r.row, r.at)) solidList.push(so);
+        }
+      }
     },
-    shown: () => shown,
-    solids: () => solids,
+    solids: () => solidList,
     dispose() {
-      gone = true;
-      for (const m of made.values()) m.drawer.dispose();
-      for (const b of balls.values()) {
-        b.mesh.material.dispose();
-        b.mesh.dispose();
-        b.mesh.removeFromParent();
+      for (const m of meshes.values()) {
+        m.removeFromParent();
+        m.geometry.dispose();
+        m.material.dispose();
+        m.dispose();
       }
-      made.clear();
-      balls.clear();
-      shown.clear();
-      solids.length = 0;
+      meshes.clear();
+      for (const d of own.values()) d.dispose();
+      own.clear();
+      solidList.length = 0;
     },
   };
 }

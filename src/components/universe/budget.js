@@ -1,65 +1,64 @@
-// How much of the endless universe a device draws: one table, a row a
-// quality level, so every lane reads the same numbers (the design's
-// section H). Pure (no three.js, no DOM), so it runs in Node.
+// How much of the endless universe is made and drawn, by device: one table,
+// read by every lane that adds to the space, so a phone gets less of it
+// built rather than a broken scene, and a strong desktop more.
 //
-//   systemsBuilt  the nearest generated systems built whole (near.js)
-//   discs         stars, planets and wonders drawn as discs within the far plane
-//   slotSize      the far layer's points a sector's slot holds
-//   nearSlots     the far layer's slots
-//   beyondRings   the rings of sectors past the 3 × 3 × 3 drawn as specks
-//   thingsNear    things in space built as meshes near you
-//   thingKinds    a share of `discs` by kind of thing (filled by the things' lane)
-//   workers       the worker pool's sector makers
-//   expanseMs     the Expanse's own time a frame, in milliseconds
-//   traffic       traffic groups at once
+// BUDGET: { low, mid, high, ultra }, a row each:
+//   systemsBuilt  the generated systems built whole (star and light,
+//                 planets on their orbits, moons, rings), never under 1
+//   discs         the far bodies drawn as discs of their true size
+//   slotSize      specks a sector's slot holds in the far layer, in hundreds
+//   nearSlots     sector slots in the far layer, the 3 × 3 × 3 and spare
+//   beyondRings   rings of sectors past the 3 × 3 × 3 drawn as starfield
+//   thingsNear    small things in space built as meshes round the ship
+//   thingKinds    lane 4a's near things: { rocks (a field's), pieces (a debris
+//                 field's), bodies (a herd's or swarm's creatures), panels (a
+//                 Dyson swarm's collectors) }, each stepped as `discs` is
+//   workers       the worker pool's threads making sectors
+//   expanseMs     main-thread milliseconds a frame for taking sectors in
+//   traffic       traffic groups flying round the ship
 //   events        events at once
-//   nebula        the nebula impostor's resolution and ray-march steps
-//   gargantuan    a gargantuan's detail: 'low', 'mid' or 'high'
-//   planetMap     a generated planet's map, [width, height]
-//   tags          the generated places' names shown at once (lane 3)
+//   nebula        { res: the volume's resolution against the screen, steps }
+//   gargantuan    the detail a gargantuan is built at ('low' | 'mid' | 'high'),
+//                 one level down from step 2, 'low' at the floor
+//   planetMap     a generated planet's orbit map, [width, height]
+//   tags          the generated places' names shown at once (lane 3's)
 //
-// universeBudget({ tier, detail }, step = 0, floor = false) → a row. The
-// level is the detail level's where it is one, as lib/device's budget()
-// reads it (a held Low draws Low's row), otherwise the tier's; any it
-// doesn't know reads as mid. `step` is the pace's (qualityStep.js): steps 0
-// to 3 take discs, thingsNear, traffic and tags to 1, 0.75, 0.5 and 0.35 of
-// the row's, rounded, and any step past 3 reads as 3. Step 2 and up takes one
-// from beyondRings (never below none) and halves the nebula's steps. The
-// floor takes those counts to a quarter of the step's. Nothing here raises a
-// count, systemsBuilt stays at least 1, and so do tags (the aimed or picked
-// place keeps its name).
+// universeBudget({ tier, detail }, step = 0, floor = false) → a row, fresh
+//   The detail level in force picks the row (lib/device's: the visitor's
+//   pick, or Auto's); a detail it doesn't know goes by the tier; anything
+//   else is mid. `step` is the pace's quality step, 0 to 3, which takes
+//   discs, things, traffic and tags down to 1, 0.75, 0.5 and 0.35 of the row
+//   and, from 2, a ring of starfield and half the nebula's steps; `floor`
+//   is the quality's floor, a quarter of them. No step raises anything.
 
-const freeze = (row) => Object.freeze({ ...row, thingKinds: Object.freeze({ ...row.thingKinds }), nebula: Object.freeze({ ...row.nebula }), planetMap: Object.freeze([...row.planetMap]) });
+export const BUDGET = {
+  low: { systemsBuilt: 1, discs: 400, slotSize: 400, nearSlots: 64, beyondRings: 1, thingsNear: 16, thingKinds: { rocks: 48, pieces: 16, bodies: 4, panels: 300 }, workers: 1, expanseMs: 1, traffic: 2, events: 1, nebula: { res: 0.25, steps: 16 }, gargantuan: 'low', planetMap: [256, 128], tags: 3 },
+  mid: { systemsBuilt: 1, discs: 1200, slotSize: 400, nearSlots: 64, beyondRings: 1, thingsNear: 32, thingKinds: { rocks: 96, pieces: 32, bodies: 8, panels: 900 }, workers: 2, expanseMs: 1.5, traffic: 4, events: 2, nebula: { res: 0.5, steps: 32 }, gargantuan: 'mid', planetMap: [256, 128], tags: 6 },
+  high: { systemsBuilt: 2, discs: 2500, slotSize: 400, nearSlots: 64, beyondRings: 2, thingsNear: 64, thingKinds: { rocks: 160, pieces: 56, bodies: 12, panels: 1800 }, workers: 3, expanseMs: 2, traffic: 6, events: 3, nebula: { res: 0.5, steps: 48 }, gargantuan: 'high', planetMap: [512, 256], tags: 6 },
+  ultra: { systemsBuilt: 3, discs: 4000, slotSize: 400, nearSlots: 64, beyondRings: 2, thingsNear: 96, thingKinds: { rocks: 240, pieces: 80, bodies: 16, panels: 3000 }, workers: 4, expanseMs: 2, traffic: 8, events: 3, nebula: { res: 1, steps: 64 }, gargantuan: 'high', planetMap: [512, 256], tags: 6 },
+};
 
-const SLOTS = { slotSize: 400, nearSlots: 64 };
-
-export const BUDGET = Object.freeze({
-  low: freeze({ systemsBuilt: 1, discs: 400, ...SLOTS, beyondRings: 1, thingsNear: 16, thingKinds: {}, workers: 1, expanseMs: 1, traffic: 2, events: 1, nebula: { res: 0.25, steps: 16 }, gargantuan: 'low', planetMap: [256, 128], tags: 3 }),
-  mid: freeze({ systemsBuilt: 1, discs: 1200, ...SLOTS, beyondRings: 1, thingsNear: 32, thingKinds: {}, workers: 2, expanseMs: 1.5, traffic: 4, events: 2, nebula: { res: 0.5, steps: 32 }, gargantuan: 'mid', planetMap: [256, 128], tags: 6 }),
-  high: freeze({ systemsBuilt: 2, discs: 2500, ...SLOTS, beyondRings: 2, thingsNear: 64, thingKinds: {}, workers: 3, expanseMs: 2, traffic: 6, events: 3, nebula: { res: 0.5, steps: 48 }, gargantuan: 'high', planetMap: [512, 256], tags: 6 }),
-  ultra: freeze({ systemsBuilt: 3, discs: 4000, ...SLOTS, beyondRings: 2, thingsNear: 96, thingKinds: {}, workers: 4, expanseMs: 2, traffic: 8, events: 3, nebula: { res: 1, steps: 64 }, gargantuan: 'high', planetMap: [512, 256], tags: 6 }),
-});
-
-// (the share of the counts at each of the pace's steps, and at the floor)
-const SHARE = [1, 0.75, 0.5, 0.35];
+export const STEPS = [1, 0.75, 0.5, 0.35];
+const GARGANTUAN = ['low', 'mid', 'high'];
 const FLOOR = 0.25;
+const SCALED = ['discs', 'thingsNear', 'traffic', 'tags'];
 
-const has = (level) => typeof level === 'string' && Object.hasOwn(BUDGET, level);
+const rowFor = ({ tier, detail } = {}) => BUDGET[detail] ?? BUDGET[tier] ?? BUDGET.mid;
 
-export function universeBudget({ tier, detail } = {}, step = 0, floor = false) {
-  const row = BUDGET[has(detail) ? detail : has(tier) ? tier : 'mid'];
-  const s = Number.isFinite(step) ? Math.min(SHARE.length - 1, Math.max(0, Math.floor(step))) : 0;
-  if (s === 0 && !floor) return row;
-  const k = SHARE[s] * (floor ? FLOOR : 1);
-  const less = s >= 2;
-  return freeze({
-    ...row,
-    discs: Math.round(row.discs * k),
-    thingsNear: Math.round(row.thingsNear * k),
-    traffic: Math.round(row.traffic * k),
-    tags: Math.max(1, Math.round(row.tags * k)),
-    beyondRings: less ? Math.max(0, row.beyondRings - 1) : row.beyondRings,
-    nebula: less ? { ...row.nebula, steps: Math.round(row.nebula.steps / 2) } : row.nebula,
-    systemsBuilt: Math.max(1, row.systemsBuilt),
-  });
+export function universeBudget(dev = {}, step = 0, floor = false) {
+  const base = rowFor(dev);
+  const row = { ...base, thingKinds: { ...base.thingKinds }, nebula: { ...base.nebula }, planetMap: [...base.planetMap] };
+  const s = Math.max(0, Math.min(STEPS.length - 1, Math.round(Number(step) || 0)));
+  const k = STEPS[s] * (floor ? FLOOR : 1);
+  for (const f of SCALED) row[f] = Math.max(1, Math.round(base[f] * k));
+  if (s >= 2) {
+    row.beyondRings = Math.max(0, base.beyondRings - 1);
+    row.nebula.steps = Math.max(1, Math.round(base.nebula.steps / 2));
+  }
+  for (const f of Object.keys(base.thingKinds)) row.thingKinds[f] = Math.max(1, Math.round(base.thingKinds[f] * k));
+  const g = GARGANTUAN.indexOf(base.gargantuan);
+  if (floor) row.gargantuan = 'low';
+  else if (s >= 2 && g > 0) row.gargantuan = GARGANTUAN[g - 1];
+  row.systemsBuilt = Math.max(1, base.systemsBuilt);
+  return row;
 }

@@ -1,305 +1,253 @@
-// Every nebula in the universe, drawn by one renderer fixed in the world:
-// the Veil, the Cradle, the Expanse's generated clouds and whatever pockets
-// come after. A nebula shifts with parallax as you fly past, rolls with the
-// stars, and grows as you come in. All of them and their young stars are one
-// draw (shaders.js); the fog round the ship inside one is a second (fog.js).
+// The nebula renderer: every nebula on the map, the Veil, the Cradle and
+// the Expanse's, drawn as a place fixed in the world. Far, a cloud is a
+// few steps marched through its sphere (its true angle on the sky, no
+// floor); near, many more, a finer tap of the gas and its young stars;
+// inside, ./fog.js's layers round the ship. Every cloud is one instance of
+// one draw, far to near; the fog is a second draw, only while you are in
+// one. The pure rules are ./rules.js, the rows ./budget.js, the gas
+// ./volume.js's noise, made in code.
 //
-// createNebulae({ renderer, tier }) → { group, add, remove, update, inside, setLevel, dispose }
-//   group             'nebulae', for the caller to add under the map; the
-//                     camera is read in the map's space through it. It holds
-//                     'nebula-clouds' and 'nebula-fog', made here and hidden
-//                     until there's something to draw, so the scene's
-//                     warm-up links their shaders before the map is seen
-//   add(desc) → a handle; desc as rules.js's checkDesc takes it (a TypeError
-//                     for what can't be drawn). The same id twice draws once,
-//                     until every handle for it is removed
-//   remove(handle)    a handle twice, a stale one or one after dispose does
-//                     nothing
-//   update(camera)    once a frame before the draw (nothing in a nebula moves
-//                     with time)
-//   inside(position) → { id, depth } | null: the deepest cloud a point in the
-//                     map's space is in (rules.js's insideOf)
-//   setLevel(step)    lib/three/pace's quality step: fewer steps near at a
-//                     softer one (budget.js's nebulaAtStep), from the next update
-//   dispose()         leaves the parent and frees what it made
+// The clouds' state is absolute (the map's own doubles); each frame they
+// are written round the camera (the mesh sits at the camera, so its
+// modelViewMatrix, made in doubles, carries them camera-relative). One past
+// the far plane is pulled in along its own direction and shrunk with it.
 //
-// Each frame every cloud is placed from the camera in doubles (rules.js's
-// placement): one past the far plane is drawn in along its own direction,
-// shrunk by the same factor. The mesh sits at the camera, so the instances
-// it carries are small numbers and float32 holds them. A cloud out of the
-// view is left out; of the rest the nearest row.drawn are drawn, far to near,
-// and the nearest row.nearMax get more steps and their young stars, eased in
-// by their level, so none is drawn far off and nothing pops.
-//
-// With the eye inside one (insideOf, at the camera), the deepest's fog is
-// shown round it, its shells out to fogLayers' last, and that cloud starts
-// its march there: the fog holds that stretch, so nothing is counted twice
-// and none of it is drawn over the ship. Another cloud whose sphere holds
-// the eye starts at the first shell, past the ship: the fog holds none of
-// its gas, and starting at the last would lose that much of it.
-//
-// The instances' attributes (by these names; a test and the fog read them):
-//   aCentre  vec3, the middle from the camera, drawn in
-//   aRadius  drawn in;  aDist  the true distance
-//   aDetail  0…1;  aStart  where the march starts along the ray, drawn in
-//            (past the fog inside, 0 outside);  aKind  0 a cloud, 1 a young star
-//   aCol0…2  the cloud's colours, linear, its brightest channel 1 (a star's
-//            colour in aCol0);  aSeed  where in the noise it reads
-//   aShape   (form, steps, a star's size, 1 when drawn in)
+// createNebulae({ renderer, tier }) → { group, add(desc) → handle, remove(handle), move(handle, at), update(camera, t), setLevel(step), inside(position) → { id, depth } | null, dispose() }
+//   desc: { id, at: [x, y, z], r, colors: string[], seed, form?: 'cloud' | 'shell' | 'nursery' }
+//   The same id added twice draws once, until each handle is removed; a
+//   stale handle, or anything after dispose(), does nothing. The group goes
+//   under the map; both materials are made here, hidden, so the map's
+//   prepare compiles them before the first frame.
 
 import * as THREE from 'three';
 import { nebulaAtStep, nebulaBudget } from './budget';
-import { FOG_NEAR, FORMS, FORM_INDEX, LIMIT, checkDesc, detailAt, fogLayers, insideOf, placement, seedOf, stepsAt, youngStars } from './rules';
-import { noiseVolume } from './volume';
+import { FORM_INDEX, LIMIT, PAINT_IN, PAINT_OUT, checkDesc, detailAt, fogLayers, insideOf, placement, seedOf, stepsAt, youngStars } from './rules';
 import { CLOUD_FRAG, CLOUD_VERT } from './shaders';
 import { createFog } from './fog';
+import { ABSORB, EMIT, PAINT_LIGHT } from './tone';
+import { formUniforms, volumeTexture } from './uniforms';
 
-// the forms in the shader's order (FORM_INDEX's)
-const FORM_LIST = Object.keys(FORM_INDEX).sort((a, b) => FORM_INDEX[a] - FORM_INDEX[b]);
 
-// (a star's own white, a little of the cloud's colour in it: deep space's)
-const STAR_WHITE = new THREE.Color(0.85, 0.9, 1);
-
-// a colour at full strength: the hue the palette gives, the brightness the gas's
-const fullOf = (hex) => {
+// a colour at full strength: its hue is the palette's, how bright is the gas's
+const fullColour = (hex) => {
   const c = new THREE.Color(hex);
   return c.multiplyScalar(1 / Math.max(c.r, c.g, c.b, 1e-3));
 };
 
-const ATTRS = { aCentre: 3, aRadius: 1, aDist: 1, aDetail: 1, aStart: 1, aKind: 1, aCol0: 3, aCol1: 3, aCol2: 3, aSeed: 3, aShape: 4 };
-
-function makeVolume(size, renderer) {
-  const volume = new THREE.Data3DTexture(noiseVolume(size, 1), size, size, size);
-  volume.format = THREE.RGFormat;
-  volume.type = THREE.UnsignedByteType;
-  volume.wrapS = volume.wrapT = volume.wrapR = THREE.RepeatWrapping;
-  volume.minFilter = volume.magFilter = THREE.LinearFilter;
-  volume.generateMipmaps = false;
-  volume.unpackAlignment = 1;
-  volume.needsUpdate = true;
-  // (sent now, so the first frame doesn't wait on it)
-  renderer?.initTexture?.(volume);
-  return volume;
-}
-
-function makeClouds(row, volume) {
-  const cap = row.drawn * (1 + row.stars);
-  const geometry = new THREE.InstancedBufferGeometry();
-  const quad = new THREE.PlaneGeometry(2, 2);
-  geometry.index = quad.index;
-  geometry.setAttribute('position', quad.attributes.position);
-  for (const [name, size] of Object.entries(ATTRS)) {
-    const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * size), size);
-    a.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute(name, a);
-  }
-  geometry.instanceCount = 0;
-  const forms = FORM_LIST.map((name) => FORMS[name]);
-  const material = new THREE.ShaderMaterial({
-    vertexShader: CLOUD_VERT,
-    fragmentShader: CLOUD_FRAG,
-    defines: { MAX_STEPS: row.nearSteps },
-    uniforms: {
-      uVolume: { value: volume },
-      uForms: { value: forms.map((f) => new THREE.Vector4(f.inner, f.peak, f.outer, f.flat)) },
-      uCore: { value: forms.map((f) => f.core) },
-      uTan: { value: new THREE.Vector2(1, 1) },
-      uNear: { value: 0.1 },
-      uScale: { value: 500 },
-      uPixel: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
-    },
-    transparent: true,
-    depthTest: true,
-    depthWrite: false,
-    // (premultiplied: the gas adds its light and hides what's behind by its alpha)
-    blending: THREE.CustomBlending,
-    blendEquation: THREE.AddEquation,
-    blendSrc: THREE.OneFactor,
-    blendDst: THREE.OneMinusSrcAlphaFactor,
-  });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.name = 'nebula-clouds';
-  mesh.frustumCulled = false;
-  mesh.renderOrder = -5;
-  mesh.visible = false;
-  // the view's shape and the pixels' size, for the whole-screen quad and the
-  // stars (a star's size in pixels is how many a unit is at a distance of one)
-  const u = material.uniforms;
-  const px = new THREE.Vector2();
-  mesh.onBeforeRender = (renderer, scene, camera) => {
-    const target = renderer.getRenderTarget();
-    if (target) px.set(target.width, target.height);
-    else renderer.getDrawingBufferSize(px);
-    const e = camera.projectionMatrix.elements;
-    u.uTan.value.set(1 / (e[0] || 1), 1 / (e[5] || 1));
-    u.uNear.value = camera.near ?? 0.1;
-    u.uScale.value = (px.y / 2) * (e[5] || 1);
-    u.uPixel.value.set(1 / Math.max(px.x, 1), 1 / Math.max(px.y, 1));
-  };
-  return { mesh, cap };
-}
+const STAR_WHITE = new THREE.Color(0.85, 0.92, 1);
 
 export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   const row = nebulaBudget(tier);
-  let paced = row; // (the row at the quality step: its steps alone)
   const group = new THREE.Group();
   group.name = 'nebulae';
-  const volume = makeVolume(row.volume, renderer);
-  const { mesh, cap } = makeClouds(row, volume);
+  const volume = volumeTexture(row.volume);
+  renderer?.initTexture?.(volume);
+
+  // ── the clouds: one instanced quad, row.drawn clouds and their stars ──
+  const cap = row.drawn * (1 + row.stars);
+  const geo = new THREE.InstancedBufferGeometry();
+  const quad = new THREE.PlaneGeometry(2, 2);
+  geo.index = quad.index;
+  geo.setAttribute('position', quad.attributes.position);
+  const A = {};
+  for (const [name, size] of [['aCentre', 3], ['aRadius', 1], ['aDist', 1], ['aDetail', 1], ['aStart', 1], ['aKind', 1], ['aC0', 3], ['aC1', 3], ['aC2', 3], ['aSeed', 4], ['aSteps', 2]]) {
+    const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * size), size);
+    a.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute(name, a);
+    A[name] = a;
+  }
+  geo.instanceCount = 0;
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: CLOUD_VERT,
+    fragmentShader: CLOUD_FRAG,
+    defines: { NEB_MAX_STEPS: row.nearSteps, NEB_FAR_IN: PAINT_IN.toFixed(3), NEB_FAR_OUT: PAINT_OUT.toFixed(3), NEB_PAINT_LIGHT: PAINT_LIGHT.toFixed(3) },
+    uniforms: { uVolume: { value: volume }, ...formUniforms(), uEmit: { value: EMIT }, uAbsorb: { value: ABSORB }, uViewport: { value: new THREE.Vector2(1, 1) }, uScale: { value: 500 }, uTime: { value: 0 } },
+    transparent: true,
+    side: THREE.DoubleSide, // (the square facing the view is wound either way round)
+    depthTest: true,
+    depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendEquation: THREE.AddEquation,
+  });
+  const clouds = new THREE.Mesh(geo, mat);
+  clouds.name = 'nebula-clouds';
+  clouds.frustumCulled = false;
+  clouds.renderOrder = -5;
+  clouds.visible = false;
+  // a star's size is in pixels: how many a unit is at a distance of one
+  const px = new THREE.Vector2();
+  clouds.onBeforeRender = (r, scene, camera) => {
+    const target = r.getRenderTarget();
+    if (target) px.set(target.width, target.height);
+    else r.getDrawingBufferSize(px);
+    mat.uniforms.uViewport.value.copy(px);
+    mat.uniforms.uScale.value = (px.y / 2) * (camera.projectionMatrix.elements[5] || 1);
+  };
+  group.add(clouds);
+  quad.dispose(); // (its buffers live on in geo)
+
+  // ── the fog round the ship, inside one ──
   const fog = createFog({ volume, row });
-  group.add(mesh, fog.mesh);
+  group.add(fog.mesh);
 
-  const geometry = mesh.geometry;
-  const A = geometry.attributes;
-  const entries = new Map(); // id → { desc, handles, colours, tints, seed, form, stars }
+  // ── the clouds known: id → { desc, colours, seed, form, stars, handles } ──
+  const entries = new Map();
   const handles = new Map(); // handle → id
-  let live = null; // (the entries' descriptions, for insideOf: made again when one comes or goes)
-  const descs = () => (live ??= [...entries.values()].map((e) => e.desc));
+  let nextHandle = 1;
   let disposed = false;
+  let paced = row; // (the row at the quality step: its near steps alone)
 
-  const entryOf = (desc) => {
-    const colours = desc.colors.map(fullOf);
-    return {
-      desc,
-      handles: new Set(),
-      colours: colours.map((c) => c.toArray()),
-      tints: colours,
-      seed: seedOf(desc.seed),
-      form: FORM_INDEX[desc.form],
-      stars: youngStars(desc, row.stars).map((s) => ({
-        at: s.at.map((v, i) => desc.at[i] + v),
-        size: s.size,
-        colour: STAR_WHITE.clone().lerp(colours[s.pal], 0.2).multiplyScalar(s.bright).toArray(),
-      })),
-    };
-  };
-
-  const add = (given) => {
-    const desc = checkDesc(given);
-    if (disposed) return null;
-    let e = entries.get(desc.id);
+  function add(desc) {
+    const d = checkDesc(desc);
+    const h = nextHandle++;
+    if (disposed) return h;
+    let e = entries.get(d.id);
     if (!e) {
-      entries.set(desc.id, (e = entryOf(desc)));
-      live = null;
+      e = { desc: d, colours: d.colors.map(fullColour), seed: seedOf(d.seed), form: FORM_INDEX[d.form], stars: null, count: 0 };
+      entries.set(d.id, e);
     }
-    const handle = Object.freeze({ id: desc.id });
-    handles.set(handle, desc.id);
-    e.handles.add(handle);
-    return handle;
-  };
+    e.count++;
+    handles.set(h, d.id);
+    return h;
+  }
 
-  const remove = (handle) => {
+  function remove(handle) {
     const id = handles.get(handle);
     if (id === undefined) return;
     handles.delete(handle);
     const e = entries.get(id);
-    e?.handles.delete(handle);
-    if (e && !e.handles.size) {
-      entries.delete(id);
-      live = null;
-    }
-  };
+    if (e && --e.count <= 0) entries.delete(id);
+  }
 
-  const inside = (position) => (disposed ? null : insideOf(descs(), position));
+  // a near cloud's young stars, made the first time it comes near
+  const starsOf = (e) =>
+    (e.stars ??= youngStars(e.desc, row.stars).map((s) => {
+      const c = STAR_WHITE.clone().lerp(e.colours[s.pal], 0.2).multiplyScalar(s.bright);
+      return { at: s.at, size: s.size, colour: [c.r, c.g, c.b] };
+    }));
 
-  const eye = new THREE.Vector3();
+  const camWorld = new THREE.Vector3();
+  const camMap = new THREE.Vector3();
   const frustum = new THREE.Frustum();
   const viewProj = new THREE.Matrix4();
   const sphere = new THREE.Sphere();
-  const ZERO3 = [0, 0, 0];
+  const groupScale = new THREE.Vector3();
+  const seen = [];
+  let lastInside = null;
 
-  let n = 0;
-  const put = (kind, centre, radius, dist, detail, start, cols, seed, shape) => {
-    if (n >= cap) return;
-    A.aCentre.setXYZ(n, centre[0], centre[1], centre[2]);
-    A.aRadius.setX(n, radius);
-    A.aDist.setX(n, dist);
-    A.aDetail.setX(n, detail);
-    A.aStart.setX(n, start);
-    A.aKind.setX(n, kind);
-    A.aCol0.setXYZ(n, ...cols[0]);
-    A.aCol1.setXYZ(n, ...cols[1]);
-    A.aCol2.setXYZ(n, ...cols[2]);
-    A.aSeed.setXYZ(n, seed[0], seed[1], seed[2]);
-    A.aShape.setXYZW(n, shape[0], shape[1], shape[2], shape[3]);
-    n += 1;
-  };
-
-  const update = (camera) => {
+  function update(camera, t = 0) {
     if (disposed || !camera) return;
-    // (this brings the camera's matrices up to date too)
-    camera.getWorldPosition(eye);
+    // the scene's clock (still under reduced motion): the gas breathes and drifts on it
+    mat.uniforms.uTime.value = t;
+    fog.setTime(t);
+    camera.getWorldPosition(camWorld);
     group.updateWorldMatrix(true, false);
-    group.worldToLocal(eye);
-    mesh.position.copy(eye);
-    const cam = eye.toArray();
+    camMap.copy(camWorld);
+    group.worldToLocal(camMap);
+    const cam = [camMap.x, camMap.y, camMap.z];
+    clouds.position.copy(camMap);
+    fog.mesh.position.copy(camMap);
     const limit = camera.far * LIMIT;
-    frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
-    const grow = group.matrixWorld.getMaxScaleOnAxis();
-    // inside one: the deepest's fog round the eye, out to its last shell
-    const deep = insideOf(descs(), cam);
-    let clear = 0;
-    if (deep) {
-      const e = entries.get(deep.id);
-      const layers = fogLayers(row, e.desc.r);
-      clear = layers.at(-1) ?? 0;
-      const centre = [e.desc.at[0] - cam[0], e.desc.at[1] - cam[1], e.desc.at[2] - cam[2]];
-      fog.show({ centre, r: e.desc.r, colours: e.tints, seed: e.seed, form: e.form, depth: deep.depth }, layers);
-    } else fog.hide();
-    const seen = [];
+    viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(viewProj, camera.coordinateSystem);
+    group.getWorldScale(groupScale);
+    const unit = groupScale.x;
+
+    // which are in view, the nearest row.drawn of them
+    seen.length = 0;
     for (const e of entries.values()) {
-      const at = placement(e.desc.at, e.desc.r, cam, limit);
-      sphere.center.set(cam[0] + at.centre[0], cam[1] + at.centre[1], cam[2] + at.centre[2]).applyMatrix4(group.matrixWorld);
-      sphere.radius = at.radius * grow;
-      if (frustum.intersectsSphere(sphere)) seen.push({ e, at });
+      const p = placement(e.desc.at, e.desc.r, cam, limit);
+      sphere.center.set(camMap.x + p.centre[0], camMap.y + p.centre[1], camMap.z + p.centre[2]).applyMatrix4(group.matrixWorld);
+      sphere.radius = p.radius * unit;
+      if (!frustum.intersectsSphere(sphere)) continue;
+      seen.push({ e, p, detail: 0, holds: p.dist <= e.desc.r });
     }
-    seen.sort((a, b) => a.at.dist - b.at.dist);
+    seen.sort((a, b) => a.p.dist - b.p.dist);
     if (seen.length > row.drawn) seen.length = row.drawn;
-    n = 0;
-    for (let i = seen.length - 1; i >= 0; i--) {
-      const { e, at } = seen[i];
-      const detail = i < row.nearMax ? detailAt(at.dist, e.desc.r) : 0;
-      const drawnIn = at.scale < 1 ? 1 : 0;
-      // with the fog shown, the cloud it is of starts its march past it, and
-      // another round the eye past the ship, where its quad is (the fog
-      // holds none of its gas)
-      const start = clear && at.dist < e.desc.r ? (e.desc.id === deep.id ? clear : FOG_NEAR) * at.scale : 0;
-      put(0, at.centre, at.radius, at.dist, detail, start, e.colours, e.seed, [e.form, stepsAt(detail, paced), 0, drawnIn]);
-      if (!(detail > 0)) continue;
-      // its young stars, right after it, eased in by its level
-      for (const s of e.stars) {
-        const d = [s.at[0] - cam[0], s.at[1] - cam[1], s.at[2] - cam[2]];
-        const colour = s.colour.map((v) => v * detail);
-        put(1, d.map((v) => v * at.scale), 0, Math.hypot(d[0], d[1], d[2]), detail, 0, [colour, ZERO3, ZERO3], ZERO3, [0, 0, s.size, drawnIn]);
+    for (let i = 0; i < Math.min(row.nearMax, seen.length); i++) seen[i].detail = detailAt(seen[i].p.dist, seen[i].e.desc.r);
+
+    // inside one: its fog round the ship, and every cloud that holds the
+    // camera marched only past the fog (nothing counted twice, nothing
+    // marched over the ship)
+    const live = [];
+    for (const e of entries.values()) live.push({ id: e.desc.id, at: e.desc.at, r: e.desc.r, form: e.desc.form });
+    const inside = insideOf(live, cam);
+    lastInside = inside;
+    let fogEnd = 0;
+    if (inside) {
+      const e = entries.get(inside.id);
+      const layers = fogLayers(row, e.desc.r);
+      fogEnd = layers.at(-1);
+      fog.show({ centre: e.desc.at.map((v, i) => v - cam[i]), r: e.desc.r, colours: e.colours, seed: e.seed, form: e.form, depth: inside.depth }, layers);
+    } else fog.hide();
+
+    // written far to near (one draw blends in instance order)
+    let n = 0;
+    const put = (name, i, ...v) => A[name].array.set(v, i * A[name].itemSize);
+    for (let k = seen.length - 1; k >= 0; k--) {
+      const { e, p, detail, holds } = seen[k];
+      const [c0, c1, c2] = e.colours;
+      put('aCentre', n, ...p.centre);
+      put('aRadius', n, p.radius);
+      put('aDist', n, p.dist);
+      put('aDetail', n, detail);
+      put('aStart', n, holds && fogEnd ? fogEnd * p.scale : 0);
+      put('aKind', n, 0);
+      put('aC0', n, c0.r, c0.g, c0.b);
+      put('aC1', n, c1.r, c1.g, c1.b);
+      put('aC2', n, c2.r, c2.g, c2.b);
+      put('aSeed', n, ...e.seed, e.form);
+      put('aSteps', n, stepsAt(detail, paced), p.scale);
+      n++;
+      if (detail <= 0) continue;
+      for (const s of starsOf(e)) {
+        put('aCentre', n, p.centre[0] + s.at[0] * p.scale, p.centre[1] + s.at[1] * p.scale, p.centre[2] + s.at[2] * p.scale);
+        put('aRadius', n, 0);
+        put('aDist', n, Math.max(1e-3, p.dist));
+        put('aDetail', n, detail);
+        put('aStart', n, 0);
+        put('aKind', n, 1);
+        put('aC0', n, ...s.colour);
+        put('aSteps', n, 0, s.size);
+        n++;
       }
     }
-    geometry.instanceCount = n;
-    mesh.visible = n > 0;
-    if (!n) return;
-    for (const name of Object.keys(ATTRS)) {
-      const a = A[name];
+    geo.instanceCount = n;
+    clouds.visible = n > 0;
+    if (n) for (const a of Object.values(A)) {
       a.clearUpdateRanges();
       a.addUpdateRange(0, n * a.itemSize);
       a.needsUpdate = true;
     }
-  };
+  }
 
-  const dispose = () => {
-    if (disposed) return;
-    disposed = true;
-    group.removeFromParent();
-    geometry.dispose();
-    mesh.material.dispose();
-    fog.dispose();
-    volume.dispose();
-    entries.clear();
-    handles.clear();
-    live = null;
+  return {
+    group,
+    add,
+    remove,
+    // (a cloud that drifts, lane 4a's ion storms: its middle moved, the same cloud)
+    move(handle, at) {
+      const e = entries.get(handles.get(handle));
+      if (e) e.desc.at = [at[0], at[1], at[2]];
+    },
+    update,
+    // lib/three/pace's quality step: fewer steps near (budget.js's nebulaAtStep)
+    setLevel(step) {
+      paced = nebulaAtStep(row, step);
+    },
+    inside: (position) => (disposed ? null : position ? insideOf([...entries.values()].map((e) => ({ id: e.desc.id, at: e.desc.at, r: e.desc.r, form: e.desc.form })), position) : lastInside),
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      entries.clear();
+      handles.clear();
+      group.removeFromParent();
+      geo.dispose();
+      mat.dispose();
+      fog.dispose();
+      volume.dispose();
+    },
   };
-
-  const setLevel = (step) => {
-    paced = nebulaAtStep(row, step);
-  };
-
-  return { group, add, remove, update, inside, setLevel, dispose };
 }

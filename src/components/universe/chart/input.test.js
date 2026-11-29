@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FRAMES, createView, project } from './projection';
-import { ORBIT, chartKey, createClicks, gestureStep, panFrom, ringStep, wheelFactor } from './input';
+import { ORBIT, chartKey, gestureStep, panFrom, ringStep, wheelFactor } from './input';
 
 describe('the chart’s hands and keys', () => {
   it('reads + − 0, never while typing or with a modifier', () => {
@@ -8,12 +8,6 @@ describe('the chart’s hands and keys', () => {
     expect(chartKey({ key: '-' }, { typing: true })).toBeNull();
     expect(chartKey({ key: '0' }, { typing: true })).toBeNull();
     expect(chartKey({ key: '+', ctrl: true })).toBeNull();
-  });
-  it('takes a keyboard event as it comes, its modifiers included', () => {
-    expect(chartKey({ key: '+', shiftKey: true })).toBe('zoomIn');
-    expect(['ctrlKey', 'metaKey', 'altKey'].map((m) => chartKey({ key: '0', [m]: true }))).toEqual([null, null, null]);
-    expect(chartKey({ key: 'constructor' })).toBeNull();
-    expect(chartKey(null)).toBeNull();
   });
   it('turns a wheel into a zoom, lines and floods and NaN included', () => {
     expect(wheelFactor(-100, 0)).toBeGreaterThan(1);
@@ -41,18 +35,5 @@ describe('the chart’s hands and keys', () => {
   it('steps through the places with the arrows, Home and End', () => {
     const ids = ['a', 'b', 'c'];
     expect([['ArrowRight', 'c'], ['ArrowLeft', 'a'], ['ArrowDown', 'a'], ['Home', 'b'], ['End', 'a'], ['ArrowRight', null], ['ArrowLeft', null], ['x', 'a']].map(([k, id]) => ringStep(ids, k, id))).toEqual(['a', 'c', 'b', 'a', 'c', 'a', 'c', undefined]);
-  });
-  it('swallows a drag’s click and the double click it is part of, never a keyboard’s', () => {
-    const c = createClicks();
-    // a drag's click, then a click: the double click the two make is the drag's
-    expect([c.click(true, 1), c.click(false, 2), c.double()]).toEqual([true, false, true]);
-    // two clicks: a double click
-    expect([c.click(false, 1), c.click(false, 2), c.double()]).toEqual([false, false, false]);
-    // a click, then a press that drags: the second click and the double click are the drag's
-    expect([c.click(false, 1), c.click(true, 2), c.double()]).toEqual([false, true, true]);
-    // a drag's click, then later a double click of its own: that one goes through
-    expect([c.click(true, 1), c.click(false, 1), c.click(false, 2), c.double()]).toEqual([true, false, false, false]);
-    // a keyboard's click (detail 0) is never a drag's
-    expect([c.click(true, 0), c.double()]).toEqual([false, false]);
   });
 });

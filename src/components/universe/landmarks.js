@@ -1,20 +1,21 @@
 // The big things as landmarks: the Maw and the big stars (Ember, Halcyon,
-// the Twins, the Lantern, the home sun, and in the Rick and Morty sector the
-// Curve's sun), drawn on the sky in their true direction at skyFar
+// the Twins, the Lantern, the home sun, and in the Rick and Morty sector
+// the Curve's sun), drawn on the sky in their true direction at skyFar
 // (deepspace.js's SKY_FAR), so they read from anywhere on the map. Each is
-// drawn at least so big across (`least`: the Maw 4°, a star's glare 4°, the
-// Lantern 2.5°), and as it grows past that on the way in, at its true size;
-// past where it's real (`real`: where its true size meets the least, for
-// the Maw; forty of its radii for a star; twenty of its reach for the
+// drawn at least so big across (`least`: the Maw 4°, a star's glare 4°,
+// the Lantern 2.5°), and as it grows past that on the way in, at its true
+// size; past where it's real (`real`: where its true size meets the least,
+// for the Maw; forty of its radii for a star; twenty of its reach for the
 // Lantern) it's all landmark and the real thing is hidden; inside, the real
 // thing; over a fifth either side they crossfade (landK), so nothing pops.
+// Each stands upright in the world (quadAxes: its up is the map's, never
+// the screen's), so it rolls with the stars when the ship rolls.
 //
-// The nebulae, the Veil and the Cradle, are places still: aim.js aims at
-// them, farStars.js keeps off them (LANDMARK_IDS) and kOf says where their
-// names show, as it did. But a quad on the sky can't be flown into, so
-// they're drawn by nebula/, fixed in the world, as NEBULAE hands them over.
-// Their rows come last, past the draw's instanceCount, and draw nothing; a
-// landmark never hides their groups.
+// The Veil and the Cradle are rows here still (aim.js aims and jumps at
+// them, farStars.js keeps them off the far stars, scene.js names them by
+// kOf), but they are no longer drawn here: every nebula is a place, drawn
+// fixed in the world by ./nebula/ (NEBULAE is what it is handed). Their
+// rows are last, outside the draw.
 //
 // How each looks: a star as galaxy/sky.js draws a system's sun (a white-hot
 // disc in a glare and faint rays, in its colour); the Lantern a blue-white
@@ -23,29 +24,16 @@
 // side coming toward you brighter, swirling), the far side of it bent up
 // over the top and a thin photon ring.
 //
-// Each stands upright in the world, not on the screen (quadAxes): it faces
-// the camera with its up the map's +y as near as it can be, so when the
-// ship rolls it rolls with the stars. Straight overhead or under, the map's
-// +x stands in for +y, and the quad is turned half round if its up would
-// point down. Every look here is the same turned half round, so that never
-// shows; a star's rays may turn once as it crosses into that cap (within
-// 2.6° of straight up or down), the one place the two meet.
-//
 // The rules (LANDMARKS, NEBULAE, drawnAngle, landK, quadAxes) are pure and
 // tested; createLandmarks draws them all as one instanced quad, one draw
-// call, premultiplied (light adds; the Maw's shadow takes away), in the
-// opaque list just after the far stars (farStars.js). It tests depth and
-// writes none, so whatever is in front covers it: a far world's disc, a
-// mesh, the landing's sky on foot.
+// call, premultiplied (light adds; the Maw's shadow takes away), depth
+// tested, in the opaque list just after the far stars (farStars.js) so
+// anything solid drawn after covers it.
 //
 // createLandmarks(parent, { skyFar })
 //   → { mesh, update(camera, t, { sector, groups }), kOf(id) → 0 (real) … 1 (landmark) | null, dispose() }
 // `groups(id)` is the real thing's group (deep.js's wonder, or the home
 // sun's), or null; `t` the scene's clock (the Twins go round on it).
-// NEBULAE: [{ id, at, r, colors, seed, form }], nebula/rules.js's checkDesc's
-// shape, deep.js's nebulae in its order.
-// quadAxes(dir) → { right, up }: unit, square to dir (from the camera) and
-// to each other, up's y never under 0.
 
 import * as THREE from 'three';
 import { WONDERS, binaryAt, reachOf } from './deep';
@@ -53,13 +41,11 @@ import { SUN } from './layout';
 import { TILT } from './maw';
 
 const deg = (d) => (d * Math.PI) / 180;
-// (a nebula's least is only where its name hands over now: kOf)
 const LEAST = { hole: deg(4), nebula: deg(14), star: deg(4), pulsar: deg(2.5) };
-const KIND = { star: 0, hole: 1, nebula: 2, pulsar: 3 };
+const KIND = { star: 0, hole: 1, nebula: 2, pulsar: 3 }; // (2: a row, never drawn)
 const STAR_REAL = 40; // a star is real within this many of its radii
 const PULSAR_REAL = 20; // the Lantern within this many of its reach
 const FADE = 0.2; // the crossfade, a fifth either side of real
-const POLE = 0.999; // nearer the map's +y (or −y) than this, a quad's up is taken from +x
 
 // the angle across it's drawn at: its true size, or the least, whichever's bigger
 export const drawnAngle = (r, dist, least) => Math.max(least, 2 * Math.atan(r / Math.max(dist, 1e-6)));
@@ -72,10 +58,6 @@ export function landK(dist, real) {
 const meets = (r, least) => r / Math.tan(least / 2);
 
 const wonder = (id) => WONDERS.find((w) => w.id === id);
-// (each nebula's form, nebula/rules.js's FORMS: the Veil what's left of a
-// star that blew up, the Cradle where stars are born; another, a cloud)
-const FORM = { veil: 'shell', cradle: 'nursery' };
-export const NEBULAE = WONDERS.filter((w) => w.kind === 'nebula').map((w) => ({ id: w.id, at: w.at, r: w.r, colors: w.colors, seed: w.id, form: FORM[w.id] ?? 'cloud' }));
 const star = (w) => ({ id: w.id, kind: 'star', group: w.id, r: w.r, least: LEAST.star, real: w.r * STAR_REAL, colors: [w.color], sector: w.sector ?? 'main' });
 const twins = wonder('twins');
 const maw = wonder('maw');
@@ -87,10 +69,20 @@ export const LANDMARKS = [
   { id: 'twins', kind: 'star', group: 'twins', part: 0, r: twins.r, least: LEAST.star, real: twins.r * STAR_REAL, colors: [twins.color], sector: 'main' },
   { id: 'twins', kind: 'star', group: 'twins', part: 1, r: twins.pair.r, least: LEAST.star, real: twins.r * STAR_REAL, colors: [twins.pair.color], sector: 'main' },
   { id: 'lantern', kind: 'pulsar', group: 'lantern', r: lantern.r, least: LEAST.pulsar, real: reachOf(lantern) * PULSAR_REAL, colors: [lantern.color], sector: 'main' },
-  // (last, past the draw: places, not drawn here)
-  ...NEBULAE.map((d) => ({ id: d.id, kind: 'nebula', group: d.id, r: d.r, least: LEAST.nebula, real: meets(d.r, LEAST.nebula), colors: d.colors, sector: 'main' })),
+  // (the nebulae last, outside the draw: ./nebula/ draws them)
+  ...['veil', 'cradle'].map((id) => {
+    const w = wonder(id);
+    return { id, kind: 'nebula', group: id, r: w.r, least: LEAST.nebula, real: meets(w.r, LEAST.nebula), colors: w.colors, sector: 'main' };
+  }),
 ];
 const DRAWN = LANDMARKS.filter((l) => l.kind !== 'nebula').length;
+// what the nebula renderer is handed for them: the Veil a remnant's broken
+// shell, the Cradle a nursery with a hot heart
+const FORM = { veil: 'shell', cradle: 'nursery' };
+export const NEBULAE = ['veil', 'cradle'].map((id) => {
+  const w = wonder(id);
+  return { id, at: [...w.at], r: w.cloud ?? w.r, colors: w.colors, seed: id, form: FORM[id] }; // (its gas: deep.js's cloud)
+});
 export const LANDMARK_IDS = new Set(LANDMARKS.map((l) => l.id));
 
 // where each is now (the Twins go round each other)
@@ -102,29 +94,22 @@ function centreOf(l, t) {
 // the Maw's disk's normal, in its own (the map's) space
 const MAW_AXIS = new THREE.Vector3(0, 1, 0).applyEuler(new THREE.Euler(...TILT));
 
-// a quad's right and up, facing along dir: up is the map's +y (or, within
-// POLE of it, its +x) less its part along dir; turned half round if that
-// points down, which keeps it square and facing the camera (right × up is
-// back along dir either way). With no dir to speak of (the camera at its
-// middle, where it isn't drawn), it faces down −z. The vertex shader does
-// this line for line
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const unit = (v) => {
-  const l = Math.hypot(v[0], v[1], v[2]);
-  return [v[0] / l, v[1] / l, v[2] / l];
-};
+// A landmark's square, upright in the world: right and up across the line
+// of sight `dir` (a unit vector, the map's axes), up toward the map's +y
+// (or, looking straight up or down, its +x), so it rolls with the stars,
+// not the screen. The vertex shader below is the same, line for line.
 export function quadAxes(dir) {
-  const f = Math.hypot(dir[0], dir[1], dir[2]) > 1e-3 ? unit(dir) : [0, 0, -1];
-  const ref = Math.abs(f[1]) > POLE ? [1, 0, 0] : [0, 1, 0];
-  const right = unit(cross(f, ref));
-  const up = cross(right, f);
-  const s = up[1] < 0 ? -1 : 1;
-  return { right: right.map((v) => v * s), up: up.map((v) => v * s) };
+  const ref = Math.abs(dir[1]) < 0.999 ? [0, 1, 0] : [1, 0, 0];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = (a) => {
+    const l = Math.hypot(...a);
+    return a.map((v) => v / l);
+  };
+  const right = norm(cross(dir, ref));
+  const up = cross(right, dir);
+  return { right, up: up[1] < 0 ? up.map((v) => -v) : up };
 }
 
-// (upright in the world: quadAxes, from the camera in the parent's space,
-// uCam; the Maw's axis in that basis as it was in the view's, x right, y
-// up, z toward you, so its fragment code reads it as before)
 const VERT = /* glsl */ `
 attribute vec3 aCenter;
 attribute float aSize;
@@ -147,15 +132,14 @@ void main() {
   vCol0 = aCol0;
   vCol1 = aCol1;
   vK = aK;
-  vec3 d = aCenter - uCam;
-  vec3 f = dot(d, d) > 1e-6 ? normalize(d) : vec3(0.0, 0.0, -1.0);
-  vec3 ref = abs(f.y) > ${POLE.toFixed(6)} ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+  // upright in the world (quadAxes): its up the map's, never the screen's
+  vec3 f = normalize(aCenter - uCam);
+  vec3 ref = abs(f.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
   vec3 right = normalize(cross(f, ref));
   vec3 up = cross(right, f);
-  float s = up.y < 0.0 ? -1.0 : 1.0;
-  right *= s;
-  up *= s;
-  vAxis = vec3(dot(aAxis, right), dot(aAxis, up), -dot(aAxis, f));
+  if (up.y < 0.0) up = -up;
+  // the Maw's axis in that square's terms (x across, y up, z toward you)
+  vAxis = normalize(vec3(dot(aAxis, right), dot(aAxis, up), -dot(aAxis, f)));
   float extent = uFar * tan(aSize * 0.5);
   vec3 corner = aCenter + (right * position.x + up * position.y) * extent;
   gl_Position = aK > 0.0 ? projectionMatrix * modelViewMatrix * vec4(corner, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
@@ -225,14 +209,12 @@ void main() {
 }`;
 
 export function createLandmarks(parent, { skyFar }) {
-  // (every row has its attributes, so a row's index reads the same; only
-  // those before the nebulae are drawn)
   const n = LANDMARKS.length;
   const quad = new THREE.PlaneGeometry(2, 2);
   const geo = new THREE.InstancedBufferGeometry();
   geo.index = quad.index;
   geo.setAttribute('position', quad.attributes.position);
-  geo.instanceCount = DRAWN;
+  geo.instanceCount = DRAWN; // (the nebula rows after them are written, never drawn)
   const inst = (size) => new THREE.InstancedBufferAttribute(new Float32Array(n * size), size).setUsage(THREE.DynamicDrawUsage);
   const A = { aCenter: inst(3), aSize: inst(1), aKind: inst(1), aCol0: inst(3), aCol1: inst(3), aK: inst(1), aAxis: inst(3) };
   for (const [k, a] of Object.entries(A)) geo.setAttribute(k, a);
@@ -255,7 +237,7 @@ export function createLandmarks(parent, { skyFar }) {
     blendSrc: THREE.OneFactor,
     blendDst: THREE.OneMinusSrcAlphaFactor,
     transparent: false,
-    depthTest: true,
+    depthTest: true, // (behind anything solid in front of it)
     depthWrite: false,
   });
   const mesh = new THREE.Mesh(geo, mat);
@@ -266,14 +248,23 @@ export function createLandmarks(parent, { skyFar }) {
 
   const hidden = new Map(); // group → whether this hid it (only its own undone)
   const ks = LANDMARKS.map(() => 1);
-  const camAt = mat.uniforms.uCam.value; // (the camera in the parent's space)
+  const camAt = new THREE.Vector3();
+  // (the draw skipped when none of its squares is in view: a call saved)
+  const frustum = new THREE.Frustum();
+  const viewProj = new THREE.Matrix4();
+  const sphere = new THREE.Sphere();
   return {
     mesh,
     update(camera, t = 0, { sector = 'main', groups = () => null } = {}) {
       mat.uniforms.uTime.value = t;
       parent.updateWorldMatrix(true, false);
       parent.worldToLocal(camera.getWorldPosition(camAt));
+      mat.uniforms.uCam.value.copy(camAt);
       const hideGroup = new Map();
+      camera.updateMatrixWorld();
+      viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      frustum.setFromProjectionMatrix(viewProj, camera.coordinateSystem);
+      let seen = false;
       LANDMARKS.forEach((l, i) => {
         const at = centreOf(l, t);
         const dx = at[0] - camAt.x;
@@ -283,19 +274,23 @@ export function createLandmarks(parent, { skyFar }) {
         const here = l.sector === sector;
         const k = here ? landK(dist, l.real) : 0;
         ks[i] = here ? k : 1;
+        // a nebula: its row only (its name reads kOf); never drawn, its group never hidden
+        if (l.kind === 'nebula') {
+          A.aK.setX(i, 0);
+          return;
+        }
         const s = dist > 1e-6 ? skyFar / dist : 0;
         A.aCenter.setXYZ(i, camAt.x + dx * s, camAt.y + dy * s, camAt.z + dz * s);
         A.aSize.setX(i, drawnAngle(l.r, dist, l.least));
-        if (i < DRAWN) {
-          A.aK.setX(i, k);
-          // the real thing: hidden while it's all landmark, or in another sector
-          const hide = !here || k >= 1;
-          hideGroup.set(l.group, (hideGroup.get(l.group) ?? true) && hide);
-        } else {
-          // (a nebula: its k is its name's alone; it's nebula/'s to draw,
-          // and its group is left as it is)
-          A.aK.setX(i, 0);
+        A.aK.setX(i, k);
+        if (k > 0 && !seen) {
+          sphere.center.set(camAt.x + dx * s, camAt.y + dy * s, camAt.z + dz * s).applyMatrix4(parent.matrixWorld);
+          sphere.radius = skyFar * Math.tan(drawnAngle(l.r, dist, l.least) / 2) * Math.SQRT2;
+          seen = frustum.intersectsSphere(sphere);
         }
+        // the real thing: hidden while it's all landmark, or in another sector
+        const hide = !here || k >= 1;
+        hideGroup.set(l.group, (hideGroup.get(l.group) ?? true) && hide);
       });
       for (const [id, hide] of hideGroup) {
         const g = groups(id);
@@ -303,6 +298,7 @@ export function createLandmarks(parent, { skyFar }) {
         if (hide !== (hidden.get(g) ?? false)) g.visible = !hide;
         hidden.set(g, hide);
       }
+      mesh.visible = seen;
       for (const a of Object.values(A)) a.needsUpdate = true;
     },
     // how much of a landmark it is now (the nearest part, for the Twins)

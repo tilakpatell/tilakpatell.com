@@ -3,75 +3,49 @@
 @import './thumbs.css';
 @import './desk.css';
 
-/* The flat map: Home's teaser and the 3D-off map (MiniMap.jsx), the nav
-   map's chart in a box: each place on its stem, its name under its dot or
-   beside it, and on the 3D-off map the chart's tools under the box */
-.minimap { position: relative; width: 100%; }
-.minimap-chart { position: relative; aspect-ratio: 2 / 1; }
-/* (a drag moves the 3D-off map, as one moves the nav map's chart) */
-.minimap[data-live] .minimap-chart { touch-action: none; cursor: grab; user-select: none; }
-.minimap[data-live] .minimap-chart:active { cursor: grabbing; }
+/* The flat map: Home's teaser and the 3D-off map */
+.minimap { position: relative; width: 100%; aspect-ratio: 2 / 1; }
 .minimap-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-/* the nav map's stems and its ship (navmap.css), at a px whatever the box's size */
-.minimap-stem { stroke: rgb(159 216 255 / 0.45); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.minimap-stem[data-dir='down'] { stroke-dasharray: 2 3; }
-.minimap-ship { fill: #fff; filter: drop-shadow(0 0 3px #9fd8ff); }
-/* (its own stacking: a place's tier never reaches over the page's panel) */
-.minimap-labels { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; isolation: isolate; }
-/* A place's button is the 44px round its dot, stacked by its tier alone
-   (--z, MiniMap.jsx's): a world's over the wonders and moons beside it.
-   Nothing lifts a button, not a hover nor a focus: lifted, a lesser place's
-   lay over the world's dot beside it, and a pointer that crossed it on its
-   way there kept it up, so a click on the world's dot picked the lesser
-   place. Its name is in it, so a click on the name picks the place too, but
-   under every button: a world's name over a wonder's dot leaves that dot
-   the wonder's. A hover on the button's round, or the keys' focus, lifts
-   the name alone over them all (--top), and a click goes through it. (The
-   item and the button make no stack of their own, so the name can leave
-   them: no z-index, no translate.) */
+.minimap-box { position: absolute; inset: 0; }
+.minimap[data-level] .minimap-box { touch-action: none; cursor: grab; } /* (the 3D-off map's own: a drag moves it, two fingers pinch) */
+.minimap-stem { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.minimap-ship { fill: var(--text); }
+.minimap-tools { position: absolute; right: 0; bottom: 0; display: flex; gap: 0.25rem; }
+.minimap-name[data-off] { display: none; }
+.minimap-hit:is(:hover, :focus-visible) .minimap-name[data-off] { display: inline; }
+.minimap-labels { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
 .minimap-item { position: absolute; width: 0; height: 0; }
+/* a world's button over a wonder's or a moon's beside it, a station's over a wonder's: their 44 px hit areas overlap, and the dot drawn biggest is the one a click means */
+.minimap-item[data-kind='world'] { z-index: 2; }
+.minimap-item[data-kind='station'],
+.minimap-item[data-kind='moon'] { z-index: 1; }
 .minimap-hit {
   position: absolute;
-  left: -22px;
-  top: -22px;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding-top: 30px;
+  border-radius: 999px;
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 0.68rem;
   line-height: 1.2;
   letter-spacing: 0.02em;
+  text-align: center;
   white-space: nowrap;
   text-decoration: none;
   transition: color 0.2s;
 }
-.minimap-hit::before { content: ''; position: absolute; inset: 0; z-index: var(--z); border-radius: inherit; }
 .minimap-hit:hover,
 .minimap-hit[aria-pressed='true'] { color: var(--swatch); }
 .minimap-hit:focus-visible { outline: 2px solid var(--swatch); outline-offset: 2px; }
-/* a name hangs from 8px below its dot's middle, as it always has, or goes
-   beside it, 6px past the dot's edge (--dot, its radius: MiniMap.jsx), 14px
-   out at the least (chart/declutter.js's boxes: a 16px dot and the gap) */
-.minimap-name { position: absolute; z-index: 0; left: 50%; top: calc(50% + 8px); translate: -50% 0; }
-.minimap-item[data-side='right'] .minimap-name { left: calc(50% + max(14px, var(--dot) + 6px)); top: 50%; translate: 0 -50%; }
-.minimap-item[data-side='left'] .minimap-name { left: auto; right: calc(50% + max(14px, var(--dot) + 6px)); top: 50%; translate: 0 -50%; }
-/* (lifted for a hover on the round, not on the name: a pointer that moves on
-   to the name finds it where it lies, under the buttons, and a click there
-   picks it) */
-.minimap-hit:is(:hover, :focus-visible):not(:has(.minimap-name:hover)) .minimap-name { z-index: var(--top); pointer-events: none; }
-/* a name with no room shows on a hover or a focus, and the picked one's always, on glass */
-.minimap-item[data-quiet] .minimap-name { display: none; }
-.minimap-item[data-quiet] .minimap-hit:is(:hover, :focus-visible, [aria-pressed='true']) .minimap-name { display: block; padding: 0 0.3em; border-radius: var(--r-chip); background: rgb(3 6 16 / 0.85); }
-/* the chart's tools, under the box: the nav map's sizes (navmap.css) */
-.minimap-tools { display: flex; justify-content: flex-end; gap: 0.3rem; margin-top: 0.5rem; }
-.minimap-tools .chip { justify-content: center; width: 36px; height: 36px; padding: 0; font-size: var(--fs-base); }
-@media (pointer: coarse) {
-  .minimap-tools .chip { width: 44px; height: 44px; }
-}
+.minimap-name { pointer-events: none; }
 @media (max-width: 640px) {
-  .minimap-hit { font-size: 0.58rem; }
-  .minimap-name { top: calc(50% + 2px); }
+  .minimap-hit { font-size: 0.58rem; padding-top: 24px; }
   /* on a phone the long names crowd: the teaser keeps the dots, the map keeps the selected name */
   .minimap-teaser .minimap-name { display: none; }
 }
@@ -89,6 +63,7 @@
    part that's left open */
 .universe-page {
   --panel-w: min(400px, calc(100vw - 24px));
+  --panel-width: min(400px, calc(100vw - 24px)); /* (the panel's own: --panel-w's value, never eased, below) */
   --sheet-h: 38svh; /* taller once a universe's card is in it */
   position: relative;
   height: 100svh;
@@ -96,6 +71,17 @@
   background: #03040a;
 }
 .universe-page[data-card] { --sheet-h: 46svh; }
+/* The panel's room, as lengths the browser can ease: the phone's sheet and
+   everything stood on it (the thumbs, the prompt, the hints) glide to a
+   card's height or the tucked bar's instead of leaping there in one frame,
+   as the scene's framing does (scene.js's easeOpenPart). The width eases
+   both ways, but the panel's own width is --panel-width, which never does
+   (easing the panel's box would reflow its words every frame): coming
+   back, the panel slides in whole over the same time (.universe-panel
+   [data-opening], below), so what it pushes aside clears it as it comes */
+@property --sheet-h { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --panel-w { syntax: '<length>'; inherits: true; initial-value: 0px; }
+.universe-page:not(.galaxy-page) { transition: --sheet-h var(--t-base) var(--ease-smooth), --panel-w var(--t-base) var(--ease-smooth); }
 /* the panel put away: the map has the whole width (the bar left of it sits
    up in the corner) or, on a phone, all but a slim bar at the bottom. The
    bar's width is what it holds: "The universe" whole (112px), the words to
@@ -202,7 +188,7 @@
   /* as tall as what it holds (a short card left half the panel empty), the
      page's height at most, and it scrolls */
   max-height: calc(100% - var(--nav-h) - 24px);
-  width: var(--panel-w);
+  width: var(--panel-width);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 1.25rem;
@@ -233,6 +219,14 @@
 .universe-tuck:focus-visible,
 .universe-untuck:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .universe-panel[data-tucked] { display: flex; overflow: hidden; padding: 0; }
+/* put back beside the map (not the phone's sheet, whose height eases): in
+   from the edge whole, over the time what it pushes aside takes to make
+   room (--panel-w's ease, above); UniversePanel.jsx marks it for the one
+   slide and scene.js's measure reads where it lands, not where it is */
+@media (min-width: 768px), (pointer: coarse) and (max-height: 500px) {
+  .universe-page:not(.galaxy-page) .universe-panel[data-opening] { animation: universe-panel-in var(--t-base) var(--ease-smooth); }
+}
+@keyframes universe-panel-in { from { translate: calc(100% + 12px) 0; } }
 /* the guide's "?", beside the hide button (the corner one would sit over the panel) */
 .universe-guide { right: calc(0.7rem + 34px + 0.25rem); }
 /* the panel's first row (the eyebrow, or the back links) stops short of the buttons */
@@ -265,7 +259,43 @@ body:has(.universe-panel) .guide-btn { display: none; }
   /* the crew's lines keep clear of the bar */
   .universe-page[data-tucked] .universe-comms { right: calc(var(--tab-w) + 28px); }
 }
+/* Flying with a mouse and keys, the HUD stays where it is whether the
+   panel's open or put away: opening it used to push the cluster along the
+   foot 200px aside (and wrap it in two on the map), the ship's view after
+   it. So the cluster and what sits over it take the whole width, as they
+   do with the panel away (hud.css, galaxy/flight.css), the scene frames
+   the ship on the whole canvas (scene.js reads --panel-over), and the
+   panel, open, lies over the map's right side and stops short of the
+   cluster, by its measured height (the HUD kit's FlightHud writes it on
+   the page), so the two never meet. A touch screen keeps its own room. */
+@media (pointer: fine) and (min-width: 768px) {
+  .universe-page:has(.universe-map[data-ship]) { --panel-over: 1; }
+  .universe-page:has(.universe-map[data-ship]) .universe-panel:not([data-tucked]) {
+    max-height: calc(100% - var(--nav-h) - 24px - var(--hud-pad-b) - 10px - var(--hud-cluster-h, 132px));
+  }
+  /* (what's along the top, beside the panel rather than under it, keeps
+     clear of the panel's room whether it's open or not: --panel-width,
+     which never eases or goes to nothing, so putting the panel away
+     doesn't slide it either; the galaxy's war line is flight.css's) */
+  .universe-page:has(.universe-map[data-ship]) .universe-comms { right: calc(var(--panel-width) + 40px); }
+  .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) .universe-siege { max-width: min(440px, calc(100% - var(--panel-width) - 40px)); translate: calc(-50% - var(--panel-width) / 2) 0; }
+  .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) .universe-tour { right: calc(var(--panel-width) + 40px); max-width: calc(100% - var(--panel-width) - 56px); }
+  .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) .universe-arrive { translate: calc(-50% - (var(--panel-width) + 24px) / 2) 0; max-width: min(36rem, calc(100% - var(--panel-width) - 64px)); }
+}
 .universe-title { margin-top: 0.4rem; color: var(--text); font-size: 1.5rem; font-weight: 600; }
+/* a docked station's market (places/MarketTab.jsx): a row a good, its buttons the house chips */
+.universe-market-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
+.universe-market-head h3 { margin: 0; color: var(--text); font-size: 1rem; font-weight: 600; }
+.universe-market-head span { color: var(--muted); font-size: 0.8rem; }
+.universe-market-rows { display: grid; gap: 0.4rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.universe-market-rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.universe-market-name { flex: 1 1 9rem; color: var(--text); font-size: 0.85rem; }
+.universe-market-name b { color: var(--muted); font-weight: 500; }
+/* a generated place's facts (places/PlaceCard.jsx): label and value in two columns */
+.universe-facts { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.9rem; font-size: 0.85rem; }
+.universe-facts div { display: contents; }
+.universe-facts dt { color: var(--muted); }
+.universe-facts dd { margin: 0; color: var(--text); }
 .universe-back {
   display: inline-flex;
   align-items: center;
@@ -471,7 +501,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   background: rgb(3 4 10 / 0.55);
   color: rgb(255 255 255 / 0.85);
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.7rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -555,180 +585,8 @@ body:has(.universe-panel) .guide-btn { display: none; }
   .universe-tour { left: 16px; right: 16px; top: auto; bottom: calc(var(--sheet-h) + 212px); max-width: calc(100% - 32px); }
 }
 
-.universe-hud {
-  --hot: #ff6a52;
-  --nav: var(--engine, #e8eefc);
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  font-family: var(--font-mono);
-}
-.universe-hud > span {
-  position: absolute;
-  left: 0;
-  top: 0;
-  opacity: 0;
-  transition: opacity 0.18s;
-  will-change: transform;
-}
-.universe-hud > span[data-on] { opacity: 1; }
-/* scrambled: a flare's shockwave through the ship (a jitter, and a flicker) */
-.universe-hud[data-static] > span[data-on] { animation: universe-static 90ms steps(2) infinite; }
-@keyframes universe-static {
-  0% { opacity: 1; margin-left: 0; }
-  50% { opacity: 0.35; margin-left: 3px; }
-  100% { opacity: 0.8; margin-left: -2px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .universe-hud[data-static] > span[data-on] { animation: none; opacity: 0.6; }
-}
-.universe-reticle {
-  width: 24px;
-  height: 24px;
-  margin: -12px 0 0 -12px;
-  border: 1.5px solid rgb(255 255 255 / 0.6);
-  border-radius: 50%;
-  transition: opacity 0.18s, border-color 0.15s, box-shadow 0.15s;
-}
-.universe-reticle::before,
-.universe-reticle::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  background: rgb(255 255 255 / 0.85);
-}
-.universe-reticle::before { width: 3px; height: 3px; margin: -1.5px; border-radius: 50%; }
-.universe-reticle::after { width: 1px; height: 7px; margin: -17px 0 0 -0.5px; }
-.universe-reticle[data-hot] { border-color: var(--hot); box-shadow: 0 0 10px rgb(255 106 82 / 0.55); }
-.universe-reticle[data-hit] { animation: universe-hit 0.25s ease-out; }
-/* the crosshair on foot (runtime/hud's Reticle), ringed in the lock's colour */
-.universe-foot-reticle { --hud-accent: var(--hot); }
-@keyframes universe-hit {
-  from { scale: 1.5; border-color: #fff; box-shadow: 0 0 14px rgb(255 255 255 / 0.8); }
-}
-.universe-lock,
-.universe-nav {
-  --r: 40px;
-  width: var(--r);
-  height: var(--r);
-  margin: calc(var(--r) / -2) 0 0 calc(var(--r) / -2);
-}
-.universe-lock { color: var(--hot); }
-.universe-lock > i {
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  border: 1.5px solid currentColor;
-  filter: drop-shadow(0 0 3px rgb(255 106 82 / 0.5));
-}
-.universe-lock > i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
-.universe-lock > i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
-.universe-lock > i:nth-child(3) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
-.universe-lock > i:nth-child(4) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
-.universe-lock[data-on] > i { animation: universe-lock-in 0.3s ease-out; }
-@keyframes universe-lock-in {
-  from { scale: 1.9; opacity: 0; }
-}
-.universe-lock[data-hot] > i { border-color: #fff; border-width: 2px; }
-.universe-lock-name,
-.universe-lock-dist,
-.universe-nav-name,
-.universe-nav-dist,
-.universe-mate-name {
-  position: absolute;
-  left: 50%;
-  translate: -50% 0;
-  font-weight: 400;
-  font-size: 0.6rem;
-  letter-spacing: 0.12em;
-  line-height: 1.2;
-  text-transform: uppercase;
-  white-space: nowrap;
-  text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
-}
-.universe-lock-name { top: calc(100% + 5px); }
-.universe-lock-dist { top: calc(100% + 18px); opacity: 0.75; }
-/* the lead: a small diamond, filled once the nose is on it */
-.universe-lead {
-  width: 9px;
-  height: 9px;
-  margin: -4.5px 0 0 -4.5px;
-  border: 1.5px solid var(--hot);
-  rotate: 45deg;
-  filter: drop-shadow(0 0 3px rgb(255 106 82 / 0.6));
-  transition: opacity 0.18s, background-color 0.15s;
-}
-.universe-lead[data-hot] { background: #fff; border-color: #fff; }
-/* the way to go: a thin diamond round the place, its name and range over it
-   (under it would sit on the place's own name) */
-.universe-nav { color: var(--nav); opacity: 0; }
-.universe-nav[data-on] { opacity: 0.85; }
-.universe-nav[data-on][data-way] { opacity: 0.5; }
-.universe-nav > i {
-  position: absolute;
-  inset: 0;
-  border: 1px solid currentColor;
-  rotate: 45deg;
-  scale: 0.72;
-  filter: drop-shadow(0 0 4px rgb(3 4 10 / 0.8));
-}
-.universe-nav-name { bottom: calc(100% + 6px); }
-.universe-nav-dist { bottom: calc(100% + 19px); opacity: 0.75; }
-/* off the screen: an arrow at the edge, pointing the way, the labels beside it */
-.universe-hud > span[data-off] > i { display: none; }
-.universe-hud > span[data-off]::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 0;
-  height: 0;
-  margin: -8px 0 0 -8px;
-  border: 8px solid transparent;
-  border-left: 14px solid currentColor;
-  border-right: 0;
-  transform-origin: 2px 50%;
-  rotate: var(--a, 0rad);
-  filter: drop-shadow(0 0 4px rgb(3 4 10 / 0.8));
-}
-.universe-hud > span[data-off] .universe-lock-name,
-.universe-hud > span[data-off] .universe-nav-name,
-.universe-hud > span[data-off] .universe-mate-name { top: calc(50% + 14px); bottom: auto; }
-.universe-hud > span[data-off] .universe-lock-dist,
-.universe-hud > span[data-off] .universe-nav-dist { top: calc(50% + 27px); bottom: auto; }
-/* a tough one's bracket shows what it has left: a bar under its name */
-.universe-lock-hp {
-  position: absolute;
-  left: 50%;
-  top: calc(100% + 32px);
-  width: 34px;
-  height: 3px;
-  margin-left: -17px;
-  display: none;
-  background: rgb(255 106 82 / 0.25);
-}
-.universe-lock-hp::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: currentColor;
-  transform-origin: left;
-  scale: var(--hp, 1) 1;
-  transition: scale 0.15s;
-}
-.universe-lock[data-tough] .universe-lock-hp { display: block; }
-.universe-hud > span[data-off] .universe-lock-hp { top: calc(50% + 41px); }
-/* one coming at you, off the screen: a red arrow at the edge, pulsing */
-.universe-threat { color: var(--hot); }
-.universe-threat[data-on] { animation: universe-threat 0.9s ease-in-out infinite; }
-@keyframes universe-threat { 50% { opacity: 0.45; } }
-/* an ally off the screen: a green arrow at the edge, their callsign by it
-   (as typed: no capitals forced on it) */
-.universe-mate { color: #8dffad; }
-.universe-mate-name { text-transform: none; letter-spacing: 0.04em; font-size: 0.75rem; }
+/* the flight overlay's looks are the HUD kit's (runtime/hud/flight/flight.css,
+   with the markup); the map tints them by its ship's engine colour */
 .universe-map[data-ship='cruiser'] { --engine: #8dff6a; }
 .universe-map[data-ship='falcon'] { --engine: #7cc8ff; }
 .universe-map[data-ship='xwing'] { --engine: #ff8a5c; }
@@ -1012,10 +870,9 @@ body:has(.universe-panel) .guide-btn { display: none; }
 }
 .universe-jump-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .universe-jump:active { background: rgb(40 90 160 / 0.6); }
-.universe-jump kbd { border-color: rgb(150 205 255 / 0.5); color: inherit; }
 @media (pointer: coarse) {
   .universe-jump { display: inline-flex; }
-  .universe-jump kbd { display: none; }
+  .universe-jump .hud-cap { display: none; }
 }
 @media (max-width: 767px) {
   .universe-jump { bottom: calc(var(--sheet-h) + 156px); translate: -50% 0; }
@@ -1103,7 +960,14 @@ body:has(.universe-panel) .guide-btn { display: none; }
 .universe-ship-name { color: var(--text); font-weight: 600; font-size: 0.95rem; }
 .universe-ship-crew { color: var(--muted); font-size: 0.8rem; }
 
-/* the comms: what the crew says, over the open part of the map */
+/* the comms: what the crew says, as a transmission card at the map's top
+   left (under the galaxy's map button: galaxy.css). Pinned to that edge,
+   the panel opening or going never moves it, and it's off the ship in the
+   middle; it was centred on the open part, so it jumped sideways with the
+   panel and sat over the reticle. The speaker's colour runs down its edge
+   and rings their face; the ring's glow and the meter by their name move
+   with the voice (--mouth, set on the box by lib/mouth.js while it's
+   heard). Glass, never a blur (see .universe-panel) */
 .universe-comms {
   position: absolute;
   z-index: 1;
@@ -1111,27 +975,55 @@ body:has(.universe-panel) .guide-btn { display: none; }
   left: 16px;
   right: calc(var(--panel-w) + 40px);
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   pointer-events: none;
 }
 .universe-line {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.75rem;
-  max-width: 560px;
+  max-width: min(420px, 100%);
   margin: 0;
-  padding: 0.6rem 1rem 0.6rem 0.6rem;
-  border: 1px solid color-mix(in srgb, var(--who) 40%, transparent);
+  padding: 0.65rem 0.95rem 0.7rem 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--who) 35%, transparent);
+  border-left: 3px solid var(--who);
   border-radius: var(--r-card); /* (the colour's corners, as the panel's) */
-  background: var(--hud-sheet-bg); /* (no blur: see .universe-panel) */
+  background: var(--hud-sheet-bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
 }
-.universe-comms[data-motion] .universe-line { animation: universe-line 0.25s ease-out; }
+.universe-comms[data-motion] .universe-line { animation: universe-comms-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.universe-comms[data-motion] .universe-line[data-out] { opacity: 0; translate: -8px 0; transition: opacity 0.22s ease-in, translate 0.22s ease-in; } /* (Comms.jsx's OUT_MS) */
+@keyframes universe-comms-in {
+  from { opacity: 0; translate: -10px 0; }
+}
 @keyframes universe-line {
   from { opacity: 0; translate: 0 -6px; }
 }
-.universe-face { flex: none; width: 44px; height: 44px; }
-.universe-who { display: block; color: var(--who); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; }
-.universe-said { display: block; color: var(--text); font-size: 0.92rem; line-height: 1.4; }
+/* the face in a ring of their colour (a voice on the radio, the radio's mark) */
+.universe-portrait {
+  --portrait: 48px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--portrait);
+  height: var(--portrait);
+  overflow: hidden;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--who) 16%, rgb(6 10 20));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--who) 70%, transparent), 0 0 calc(var(--mouth, 0) * 16px) color-mix(in srgb, var(--who) 55%, transparent);
+}
+.universe-face { flex: none; width: 100%; height: 100%; translate: 0 6%; } /* (the shoulders at the ring's foot) */
+.universe-face.universe-face-radio { width: 50%; height: 50%; color: var(--who); translate: none; }
+.universe-line-body { display: grid; gap: 0.2rem; min-width: 0; padding-top: 0.1rem; }
+.universe-line-head { display: flex; align-items: center; gap: 0.5rem; }
+.universe-who { display: block; color: var(--who); font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+/* the voice's meter: four bars, still dots till it's heard */
+.universe-meter { display: inline-flex; align-items: center; gap: 2px; height: 0.75rem; }
+.universe-meter i { width: 2px; height: 100%; border-radius: 1px; background: var(--who); scale: 1 calc(0.25 + var(--mouth, 0) * var(--k, 1)); }
+.universe-meter i:nth-child(1) { --k: 0.55; }
+.universe-meter i:nth-child(3) { --k: 0.75; }
+.universe-meter i:nth-child(4) { --k: 0.4; }
+.universe-said { display: block; color: var(--text); font-size: 0.95rem; line-height: 1.45; text-wrap: pretty; }
 
 /* the flight settings: a button in the map's corner (over the multiplayer
    pill, online.css), and the sheet over it */
@@ -1321,10 +1213,6 @@ body:has(.universe-panel) .guide-btn { display: none; }
   /* (over the prompt, and above the buttons' cluster: the weapon one, the
      tallest, is hidden on foot, and the climb button is off to the right) */
   .universe-wayin { bottom: calc(var(--sheet-h) + 156px); translate: -50% 0; max-width: calc(100% - 32px); }
-  .universe-lock-name,
-  .universe-lock-dist,
-  .universe-nav-name,
-  .universe-nav-dist { font-size: 0.62rem; }
   .universe-climbs { right: 26px; bottom: calc(var(--sheet-h) + 104px); }
   .universe-alt { left: 12px; top: calc(var(--nav-h, 68px) + (100% - var(--nav-h, 68px) - var(--sheet-h)) / 2); height: 120px; margin-top: -60px; }
   .universe-alt-mark { translate: 0 calc(var(--alt, 0) * -60px); }
@@ -1345,14 +1233,10 @@ body:has(.universe-panel) .guide-btn { display: none; }
   .universe-comms { right: 16px; left: 16px; }
   /* (the guide is the bar's own cell, at its end: no room kept for a corner button) */
   .universe-panel[data-tucked] { padding-bottom: env(safe-area-inset-bottom, 0px); }
-  .universe-face { width: 36px; height: 36px; }
+  .universe-portrait { --portrait: 38px; }
   .universe-said { font-size: 0.85rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .universe-reticle[data-hit],
-  .universe-lock[data-on] > i { animation: none; }
-  .universe-threat[data-on] { animation: none; }
-  .universe-hud > span { transition: none; }
   .universe-labels,
   .universe-label,
   .universe-fade { transition: none; }

@@ -28,7 +28,7 @@ const fakeRenderer = () => {
     }),
   };
 };
-// the material the bake drew with (the last face's scene)
+// the bake's material (nodes/sky.test.js's helper): the scene is the last drawn
 const bakeOf = (sky) => {
   const r = fakeRenderer();
   sky.bake(r);
@@ -51,28 +51,6 @@ describe('the nebulae', () => {
         expect(n.size).toBeGreaterThanOrEqual(0.18);
         expect(n.size).toBeLessThanOrEqual(0.45);
       }
-    }
-  });
-});
-
-describe('its clouds', () => {
-  const kashyyyk = systemById('kashyyyk');
-  it('bakes without them when asked, every star where it was', () => {
-    const a = createSky({ clouds: false }), b = createSky();
-    a.setSystem(kashyyyk); b.setSystem(kashyyyk);
-    const ma = bakeOf(a), mb = bakeOf(b);
-    for (const c of ma.uniforms.uNebCol.value) expect(c.toArray()).toEqual([0, 0, 0]);
-    expect(mb.uniforms.uNebCol.value.map((c) => c.getHex())).toEqual(nebulaeOf(kashyyyk).map((n) => new THREE.Color(n.color).getHex()));
-    expect(ma.uniforms.uSeed.value).toBe(mb.uniforms.uSeed.value);
-    expect(Array.from(a.group.children[1].geometry.attributes.position.array)).toEqual(Array.from(b.group.children[1].geometry.attributes.position.array));
-    a.dispose(); b.dispose();
-  });
-  it('leaves the galaxy’s sky as it was, for every system', () => {
-    for (const s of SYSTEMS) {
-      const sky = createSky();
-      sky.setSystem(s);
-      expect(bakeOf(sky).uniforms.uNebCol.value.map((c) => c.getHex())).toEqual(nebulaeOf(s).map((n) => new THREE.Color(n.color).getHex()));
-      sky.dispose();
     }
   });
 });
@@ -217,5 +195,31 @@ describe('its fidelity', () => {
     };
     expect(mean(4200, 12000)).toBeLessThan(mean(0, 4200) * 0.8);
     sky.dispose();
+  });
+});
+
+describe('its clouds', () => {
+  const kashyyyk = systemById('kashyyyk');
+  it('bakes without them when asked, every star where it was', () => {
+    const a = createSky({ clouds: false }), b = createSky();
+    a.setSystem(kashyyyk);
+    b.setSystem(kashyyyk);
+    const ma = bakeOf(a), mb = bakeOf(b);
+    for (const c of ma.uniforms.uNebCol.value) expect(c.toArray()).toEqual([0, 0, 0]);
+    expect(mb.uniforms.uNebCol.value.map((c) => c.getHex())).toEqual(nebulaeOf(kashyyyk).map((n) => new THREE.Color(n.color).getHex()));
+    expect(ma.uniforms.uSeed.value).toBe(mb.uniforms.uSeed.value);
+    expect(ma.fragmentShader).toBe(mb.fragmentShader);
+    const stars = (sky) => sky.group.children.filter((o) => o.geometry?.attributes?.position).map((o) => Array.from(o.geometry.attributes.position.array));
+    expect(stars(a)).toEqual(stars(b));
+    a.dispose();
+    b.dispose();
+  });
+  it('leaves the galaxy’s sky as it was, for every system', () => {
+    for (const s of SYSTEMS) {
+      const sky = createSky();
+      sky.setSystem(s);
+      expect(bakeOf(sky).uniforms.uNebCol.value.map((c) => c.getHex())).toEqual(nebulaeOf(s).map((n) => new THREE.Color(n.color).getHex()));
+      sky.dispose();
+    }
   });
 });

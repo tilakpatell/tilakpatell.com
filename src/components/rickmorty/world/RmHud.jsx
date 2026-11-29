@@ -2,17 +2,19 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import RmEarnNote from '../RmEarnNote';
 import { PowerBar } from '../../universe/shared/powerBar';
 import { Link as RouterLink } from 'react-router-dom';
-import { RiArrowDownLine, RiArrowLeftLine, RiArrowUpLine, RiCheckLine, RiCloseLine, RiCrosshair2Line, RiEmotionLaughLine, RiEyeLine, RiHeart3Line, RiHome4Line, RiListCheck2, RiFlashlightLine, RiLiveLine, RiPlantLine, RiSearchEyeLine, RiShieldLine, RiShirtLine, RiTimerLine, RiToolsLine, RiTyphoonLine } from 'react-icons/ri';
+import { RiArrowDownLine, RiArrowLeftLine, RiArrowUpLine, RiCheckLine, RiCloseLine, RiCrosshair2Line, RiEmotionLaughLine, RiEyeLine, RiGroupLine, RiHeart3Line, RiHome4Line, RiListCheck2, RiFlashlightLine, RiLiveLine, RiPlantLine, RiSafe2Line, RiSearchEyeLine, RiSettings3Line, RiShieldLine, RiShirtLine, RiTimerLine, RiToolsLine, RiTyphoonLine, RiVipCrownLine, RiVipDiamondLine } from 'react-icons/ri';
 import { EMOTES, wheelAngle } from '../../../lib/emote';
+import { local } from '../../../lib/hooks';
 import { Arms, Cluster, Prompt, Reticle, Stick, TouchButton, Vitals, createFlightCluster, reticleState } from '../../../runtime/hud';
 import { enemyShare, heartsToHealth } from './vitalsOf';
 import { PROMPT as LOOK_PROMPT } from '../../../runtime/look';
 import GuideCue from '../../guide/GuideCue';
 import Wardrobe from '../wardrobe/Wardrobe';
 import DimensionDial from './dimensions/DimensionDial';
+import { TOUCH_FOOT } from './dimensions/dialKey';
 import { ROOMS } from './dimensions/vindicatorsRules';
 import { destinationById } from './dimensions/destinations';
-import { METER, kindOf } from './games/meter';
+import { METER, meterOf } from './games/meter';
 import { listOf } from './planetMode';
 import { firstHint } from './portalGun';
 import { MEMORIES, MEMORY_COLORS } from './rules';
@@ -21,6 +23,7 @@ import { setShipVoice, shipVoiceOn, stopSpeaking } from './shipVoice';
 import { Title, Toast } from './WorldCards';
 import { EPISODES } from '../adventure/episodes';
 import EpisodeCard from '../adventure/EpisodeCard';
+import { listNext, listTab } from '../adventure/hud';
 import StoryList from '../adventure/StoryList';
 import { useAdventure } from '../adventure/useAdventure';
 import { homeLink } from '../adventure/ways';
@@ -41,8 +44,8 @@ const EMOTE_NAME = { wave: 'Wave', cheer: 'Cheer', dance: 'Dance', taunt: 'Taunt
 // the gun in Morty's hand in a duel, on the kit's Arms (no rack: it never runs dry)
 const HAND_GUN = { name: 'Rick’s gun', line: 'primary', index: 0, ammo: 0, max: 0, filling: 0 };
 
-// a place's game's meter, its icon by the kind (./games/meter.js)
-const METER_ICON = { power: <RiFlashlightLine aria-hidden="true" />, deal: <RiSearchEyeLine aria-hidden="true" />, freeze: <RiEyeLine aria-hidden="true" />, find: <RiTimerLine aria-hidden="true" />, sequence: <RiLiveLine aria-hidden="true" />, climb: <RiPlantLine aria-hidden="true" /> };
+// a place's game's meter, its icon by the kind, or the place's own (./games/meter.js)
+const METER_ICON = { power: <RiFlashlightLine aria-hidden="true" />, deal: <RiSearchEyeLine aria-hidden="true" />, freeze: <RiEyeLine aria-hidden="true" />, find: <RiTimerLine aria-hidden="true" />, sequence: <RiLiveLine aria-hidden="true" />, climb: <RiPlantLine aria-hidden="true" />, gem: <RiVipDiamondLine aria-hidden="true" />, cog: <RiSettings3Line aria-hidden="true" />, crown: <RiVipCrownLine aria-hidden="true" />, safe: <RiSafe2Line aria-hidden="true" /> };
 
 export default function RmHud({
   touch,
@@ -125,11 +128,12 @@ export default function RmHud({
   // Where the top row ends (the taller of the title's column and the map's),
   // measured, for what hangs under it on a phone (./world.css --rm-under):
   // the toast and the cruiser's caption sit just under it however tall the
-  // objective or the chips make it, never over them.
+  // objective or the chips make it, never over them. And where the title's
+  // column alone ends (--rm-under-l), for the toast on a wider screen.
   const top = useRef(null);
   // (the game the place Morty's in runs, if any: its meter's name)
   // (in the street, its one meter is the stone's at the park's pond)
-  const meterKind = hud.area === 'street' ? 'skip' : (kindOf(destinationById(hud.area)) ?? 'power');
+  const meter = hud.area === 'street' ? { kind: 'skip', ...METER.skip } : (meterOf(destinationById(hud.area)) ?? { kind: 'power', ...METER.power });
   // a duel: Morty's health and his gun on the HUD kit's cluster (his hearts
   // on the one scale: ./vitalsOf.js), written when the duel changes
   const footRef = useRef(null);
@@ -149,6 +153,8 @@ export default function RmHud({
       const from = stage.getBoundingClientRect().top;
       const bottom = Math.max(0, ...Array.from(row.children, (n) => n.getBoundingClientRect().bottom - from));
       stage.style.setProperty('--rm-under', `${Math.round(bottom)}px`);
+      const left = row.querySelector('.rm-brand');
+      if (left) stage.style.setProperty('--rm-under-l', `${Math.round(left.getBoundingClientRect().bottom - from)}px`);
     };
     fit();
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
@@ -156,6 +162,24 @@ export default function RmHud({
     for (const n of row.children) ro?.observe(n);
     return () => ro?.disconnect();
   }, []);
+  // And the prompt card's height while it's up (nought when it's not), for a
+  // place's meter over it on a phone (./world.css --rm-prompt-h): a name on
+  // two lines, or the E key's button in a narrow window, makes it taller
+  const prompt = useRef(null);
+  const prompting = gl === 'on' && Boolean(here);
+  useLayoutEffect(() => {
+    const card = prompt.current;
+    const stage = top.current?.parentElement;
+    if (!stage || !card) return undefined;
+    const fit = () => stage.style.setProperty('--rm-prompt-h', `${Math.round(card.getBoundingClientRect().height)}px`);
+    fit();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+    ro?.observe(card);
+    return () => {
+      ro?.disconnect();
+      stage.style.setProperty('--rm-prompt-h', '0px');
+    };
+  }, [prompting]);
   // (a planet landed on from the map: back to space, or home to C-137's garage)
   const home = homeLink(planet);
   const back1 = (
@@ -213,7 +237,8 @@ export default function RmHud({
                 <em>{enemyShare(duel.hp, duel.max)}%</em>
               </div>
               <span className="sr-only">Morty: {health.value} of 100.</span>
-              <span className="rm-fight-hint">F fires. Keep out of reach.</span>
+              <span className="rm-fight-hint">{touch ? 'The star fires. Keep out of reach.' : 'F fires (RT on a pad). Keep out of reach.'}</span>
+              {!touch && <span className="rm-fight-hint">Tab locks on (LT on a pad): Morty turns to face them.</span>}
             </div>
           )}
           {clock != null && (
@@ -267,22 +292,17 @@ export default function RmHud({
               {!touch && <kbd>C</kbd>}
             </button>
           )}
-          {!planet && !game && !duel && !hud.flying && (
-            <button type="button" className="rm-chip" onClick={openDial} aria-haspopup="dialog" aria-label="Portal gun: pick where Rick’s garage portal goes">
-              <RiTyphoonLine aria-hidden="true" />
-              <span>Portal gun</span>
-              {!touch && <kbd>P</kbd>}
-            </button>
-          )}
+          {!planet && !game && !duel && !hud.flying && <GunChip touch={touch} onOpen={openDial} />}
           <OtherMortys trav={trav} where={planet ? 'here' : 'in the street'} />
         </div>
       </div>
       <Wardrobe open={wardrobe} onClose={closeWardrobe} looks={looks} onLook={setLook} who="morty" />
-      <DimensionDial open={dialing} items={dialItems} lead={dialLead} value={dialValue} onPick={pickDial} onClose={closeDial} />
-      <DimensionDial open={!!trial} items={trialItems} value={null} onPick={pickTrial} onClose={closeTrial} title={`Rick’s rooms · ${(trial?.room ?? 0) + 1} of ${ROOMS.length}`} lead={trial ? ROOMS[trial.room].prompt : null} foot="↑ ↓ to choose, Enter to pick, Esc to back out" label="Rick’s rooms" />
+      {/* (on touch the feet say tap, not the keys: ./dimensions/dialKey.js) */}
+      <DimensionDial open={dialing} items={dialItems} lead={dialLead} value={dialValue} onPick={pickDial} onClose={closeDial} foot={touch ? TOUCH_FOOT.gun : undefined} />
+      <DimensionDial open={!!trial} items={trialItems} value={null} onPick={pickTrial} onClose={closeTrial} title={`Rick’s rooms · ${(trial?.room ?? 0) + 1} of ${ROOMS.length}`} lead={trial ? ROOMS[trial.room].prompt : null} foot={touch ? TOUCH_FOOT.rooms : '↑ ↓ to choose, Enter to pick, Esc to back out'} label="Rick’s rooms" />
 
       <Toast toast={toast} />
-      {card != null && <EpisodeCard episode={EPISODES[card]} n={card + 1} onDone={closeCard} />}
+      {card != null && <EpisodeCard episode={EPISODES[card] ?? null} n={card + 1} onDone={closeCard} />}
       {shipLine && hud.area === 'street' && (
         <p className="rm-shipline" role="status" key={shipLine.at}>
           <span className="rm-shipline-eyes" aria-hidden="true">
@@ -306,7 +326,7 @@ export default function RmHud({
       )}
 
       {gl === 'on' && here && (
-        <div className="rm-prompt" data-kind={here.kind}>
+        <div ref={prompt} className="rm-prompt" data-kind={here.kind}>
           <p className="rm-prompt-name">{here.name}</p>
           {!touch && (
             <button type="button" className="rm-btn" onClick={act}>
@@ -420,8 +440,8 @@ export default function RmHud({
       )}
       {/* in a place that runs a game (./games/meter.js): its meter, named by the kind (the world's charge and the cells carried; the deal's looks; who's looking; the pick-up's time), the same kit's cluster (the frame loop writes it) */}
       {chargeRef && (
-        <Cluster rootRef={chargeRef} className={`rm-cluster rm-meter rm-meter-${meterKind}`} label={METER[meterKind].title}>
-          <Vitals label={METER[meterKind].label} icon={METER_ICON[meterKind]} className="rm-cluster-vitals">
+        <Cluster rootRef={chargeRef} className={`rm-cluster rm-meter rm-meter-${meter.kind}`} label={meter.title}>
+          <Vitals label={meter.label} icon={METER_ICON[meter.icon ?? meter.kind]} className="rm-cluster-vitals">
             <span ref={chargeLine} className="hud-line" />
           </Vitals>
         </Cluster>
@@ -529,7 +549,7 @@ export default function RmHud({
         )}
       </div>
 
-      {list && <ThingsToDo box={listBox} prog={prog} done={done} onClose={closeList} back={back} planet={planet} />}
+      {list && <ThingsToDo box={listBox} prog={prog} done={done} onClose={closeList} back={back} planet={planet} here={hud.area} touch={touch} />}
     </>
   );
 }
@@ -555,13 +575,18 @@ function EmoteWheel({ hover, touch, onPick, onClose }) {
 
 // The list (M), in two tabs: the story so far (../adventure/StoryList.jsx),
 // and every thing to do, ticked when it's done, with where to go for the rest
-// (on a planet, its own and a line for the rest: ./planetMode.js's listOf);
-// then the cruiser's voice, and Free roam (every place on the dial open).
-function ThingsToDo({ box, prog, done, onClose, back, planet }) {
+// (on a planet, its own and a line for the rest: ./planetMode.js's listOf;
+// on touch, the rows that name a key say their buttons); then the cruiser's
+// voice, and Free roam (every place on the dial open).
+function ThingsToDo({ box, prog, done, onClose, back, planet, here, touch }) {
   const [voice, setVoice] = useState(shipVoiceOn);
-  const [tab, setTab] = useState('story');
   const story = useAdventure();
-  const { label, rows, rest } = listOf(planet, done);
+  // (the Story tab while there's a story to follow, the Checklist once it's over)
+  const [tab, setTab] = useState(() => listTab(story.state));
+  const over = listTab(story.state) === 'checklist';
+  // (the Citadel's scenes made, to tick its step if made before it came up)
+  const [citadel] = useState(() => local.get('tp-citadel-done', []));
+  const { label, rows, rest } = listOf(planet, done, { touch });
   const home = homeLink(planet);
   return (
     <div ref={box} className="rm-list" id="rm-list" role="region" aria-label={label}>
@@ -584,7 +609,7 @@ function ThingsToDo({ box, prog, done, onClose, back, planet }) {
         ))}
       </div>
       <div className="rm-list-panel" id="rm-list-panel" role="tabpanel" aria-labelledby={`rm-tab-${tab}`}>
-        {tab === 'story' ? <StoryList state={story.state} tasks={done} /> : <Checklist rows={rows} rest={rest} next={prog.next} />}
+        {tab === 'story' ? <StoryList state={story.state} tasks={done} citadel={citadel} /> : <Checklist rows={rows} rest={rest} next={planet ? prog.next : listNext(story.state, prog.next, rows, { here })} />}
       </div>
       <label className="rm-list-switch">
         <input
@@ -598,13 +623,15 @@ function ThingsToDo({ box, prog, done, onClose, back, planet }) {
         />
         <span>The ship’s voice</span>
       </label>
-      <label className="rm-list-switch">
-        <input type="checkbox" checked={story.state.freeRoam} onChange={(e) => story.setFreeRoam(e.target.checked)} />
-        <span>
-          Free roam
-          <span className="rm-list-sub">Every place on the dial, open.</span>
-        </span>
-      </label>
+      {!over && (
+        <label className="rm-list-switch">
+          <input type="checkbox" checked={story.state.freeRoam} onChange={(e) => story.setFreeRoam(e.target.checked)} />
+          <span>
+            Free roam
+            <span className="rm-list-sub">Every place on the dial, open.</span>
+          </span>
+        </label>
+      )}
       <RouterLink to={back.to} replace={back.replace} className="rm-list-back">
         <RiArrowLeftLine aria-hidden="true" /> {back.label}
       </RouterLink>
@@ -670,18 +697,34 @@ function Ending({ end, onAgain, onLeave }) {
   );
 }
 
+// The portal gun's chip: it opens the dial. On a phone held upright, where a
+// chip's words go (world.css), it keeps its own: the first hint and the guide
+// name it.
+export function GunChip({ touch, onOpen }) {
+  return (
+    <button type="button" className="rm-chip rm-chip-gun" onClick={onOpen} aria-haspopup="dialog" aria-label="Portal gun: pick where Rick’s garage portal goes">
+      <RiTyphoonLine aria-hidden="true" />
+      <span>Portal gun</span>
+      {!touch && <kbd>P</kbd>}
+    </button>
+  );
+}
+
 // Others online in the street: how many, or a way to see them (going online
-// is the site's own switch, with your callsign, as on the universe map).
-function OtherMortys({ trav, where }) {
+// is the site's own switch, with your callsign, as on the universe map). Its
+// icon and name stay on a phone, where a chip's words go.
+export function OtherMortys({ trav, where }) {
   if (!trav.available) return null;
   if (!trav.on)
     return (
-      <button type="button" className="rm-chip" onClick={trav.join} title={`Go online, and see everyone else ${where} as a Morty from another dimension`}>
+      <button type="button" className="rm-chip" onClick={trav.join} title={`Go online, and see everyone else ${where} as a Morty from another dimension`} aria-label={`See other Mortys: go online, and see everyone else ${where} as a Morty from another dimension`}>
+        <RiGroupLine aria-hidden="true" />
         <span>See other Mortys</span>
       </button>
     );
   return (
-    <span className="rm-chip" title={`Everyone else online ${where} shows as a Morty from another dimension: they can’t touch your things to do, nor you theirs`}>
+    <span className="rm-chip" role="img" title={`Everyone else online ${where} shows as a Morty from another dimension: they can’t touch your things to do, nor you theirs`} aria-label={`${trav.count} ${trav.count === 1 ? 'other Morty' : 'other Mortys'} ${where}`}>
+      <RiGroupLine aria-hidden="true" />
       <b>{trav.count}</b>
       <span>{trav.count === 1 ? 'other Morty' : 'other Mortys'} here</span>
     </span>

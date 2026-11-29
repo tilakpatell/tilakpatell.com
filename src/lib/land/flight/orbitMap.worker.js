@@ -1,32 +1,17 @@
-// The orbit map's worker: a planet's equirectangular map (orbitMap.js) baked
-// off the main thread, its two buffers handed back without a copy. One job at
-// a time (runtime/workers.js gives a worker one), so a cancel for a queued
-// bake never reaches here; one for the bake being made comes after its
-// answer, which the pool then ignores. A bake it can't make (no spec, or one
-// whose ground throws) is answered with its key alone, which orbitMaps.js
-// reads as none, and the worker lives on for the next.
+// A planet's orbit map (./orbitMap.js) made off the main thread: a 512 × 256
+// bake is a second and more of noise. One job at a time (runtime/workers.js
+// gives a worker one), so a cancel never reaches a job here but the one being
+// made, whose answer the pool then ignores; the cancel itself is ignored.
+// Both buffers go back transferred, without a copy.
 //
-// Messages: { key, spec, width, height } in, and back
-// { key, width, height, rgba, biome } (rgba and biome transferred) or { key }.
+// Message in: { key, spec, width, height }; out: { key, width, height, rgba, biome }
 
 import { bakeOrbitMap } from './orbitMap.js';
-
-const bake = (spec, width, height) => {
-  try {
-    return bakeOrbitMap(spec, { width, height });
-  } catch {
-    return null;
-  }
-};
 
 self.onmessage = (e) => {
   const msg = e.data;
   if (!msg || msg.type === 'cancel') return;
   const { key, spec, width, height } = msg;
-  const map = bake(spec, width, height);
-  if (!map) {
-    self.postMessage({ key });
-    return;
-  }
-  self.postMessage({ key, ...map }, [map.rgba.buffer, map.biome.buffer]);
+  const { rgba, biome } = bakeOrbitMap(spec, { width, height });
+  self.postMessage({ key, width, height, rgba, biome }, [rgba.buffer, biome.buffer]);
 };

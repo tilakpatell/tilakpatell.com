@@ -294,7 +294,7 @@ export default function Galaxy() {
   const onCrash = useCallback(
     (id) => {
       if (!id || !canLand(id) || leaving) return false;
-      // (a world on the game's own level: its menu, and nothing of the surface fetched)
+      // (a world bf2-web's engine plays: the engine's menu, and nothing of the surface fetched)
       const { to, game } = wayDown(id);
       if (!game) prefetchSurface();
       setLeaving({ to, crash: true });
@@ -317,11 +317,12 @@ export default function Galaxy() {
   const landing = usePrepareProgress(surfaceModule); // (the surface's prepare, for Land's loading screen)
   const landingWait = usePrepareWait(surfaceModule, landing, Boolean(leaving?.prep)); // (and why, once it holds)
   const land = useCallback(
-    (id, district = null) => {
+    (id, district = null, how = {}) => {
       if (!canLand(id) || leaving) return;
       audioContext();
-      const { to, game } = wayDown(id, district);
-      // (a world on the game's own level lands in the game's menu: by the route, with no surface made or handed over)
+      const { to, game } = wayDown(id, district, how);
+      // (a world bf2-web's engine plays lands in the engine's menu: by the route, with no surface made or handed over;
+      // its free roam, how.free, is the surface's like any world's)
       if (game) {
         leave(to, { land: true });
         return;
@@ -359,15 +360,12 @@ export default function Galaxy() {
   // near a planet you can land on: the surface's code, and its page's, come ahead
   useEffect(() => {
     if (!(at === 'planet' || at === 'cloudcity') || !canLand(current)) return;
-    // (a world on the game's own level: the game's page and its screens come ahead instead)
+    // (a world bf2-web's engine plays: its launching page comes ahead instead)
     if (wayDown(current).game) {
       import('./Battlefront').catch(() => {});
-      import('../components/battlefront/screens/index.js').catch(() => {});
       return;
     }
     prefetchSurface();
-    // (the route's own page first: GalaxyLanding.jsx, which asks for the surface's)
-    import('./GalaxyLanding').catch(() => {});
     import('./GalaxySurface').catch(() => {});
   }, [at, current]);
 
@@ -608,7 +606,7 @@ export default function Galaxy() {
         onLeave={() => leave('/universe/starwars', { jump: true })}
         found={found}
         onBoard={(path) => leave(path)}
-        onLand={canLand(sys.id) ? (district) => land(sys.id, district) : null}
+        onLand={canLand(sys.id) ? (district, how) => land(sys.id, district, how) : null}
         districts={SITES[sys.id]?.districts ?? []}
         tucked={tucked}
         onTuck={tuck}

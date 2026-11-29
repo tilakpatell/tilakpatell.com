@@ -11,8 +11,7 @@
 // under it, 20 m across, differs from the flight's by more than DROP_Y) is
 // dropped and counted: a wall along a riverbank the flight has no river for
 // would hang in the air. Where no site has it, the POI's own list
-// (LANDMARKS), or a generated planet's place its kind's (POI_KITS), stands
-// on the flight's ground.
+// (LANDMARKS, or a generated planet's POI_KITS by its kind) stands on the flight's ground.
 //
 // No three.js: the sites and the galaxy's terrain are data and pure code.
 //

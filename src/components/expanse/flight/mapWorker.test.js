@@ -35,14 +35,15 @@ describe('the terrain worker’s raster job', () => {
     expect(out.data.heights.length).toBe(81);
     expect(out.data.biome).toBeUndefined();
   });
+});
 
+describe('the terrain worker on a round planet', () => {
   it('keeps a round planet’s fields apart by spot', () => {
     const leaf = leafOf(6, 0, 0);
-    const one = roundSpec();
-    const two = { ...one, round: { ...one.round, at: [0, 0, 1] } };
-    const a = ask({ key: leaf.key, spec: one, leaf, n: 9, tier: 'mid' }).data.heights;
-    const b = ask({ key: leaf.key, spec: two, leaf, n: 9, tier: 'mid' }).data.heights;
-    expect(a.length).toBe(81);
-    expect(b).not.toEqual(a);
+    const a = roundSpec();
+    const b = { ...a, round: { ...a.round, at: [0, 0, 1] } };
+    const first = ask({ key: 'a', spec: a, leaf, n: 9, tier: 'mid' }).data.heights;
+    const second = ask({ key: 'b', spec: b, leaf, n: 9, tier: 'mid' }).data.heights;
+    expect([...second]).not.toEqual([...first]);
   });
 });

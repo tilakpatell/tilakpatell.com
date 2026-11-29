@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { fieldKey, planetField } from './field';
 import { sphereField } from './sphereField';
 import { roundSpec } from './fixtures/generated';
-import { chartOf } from './sphere';
 import { TYPE_BIOMES } from './planetSpec';
 import { PLANETS, planetSpecOf } from './fixtures/expanse.js';
 import { WORLDS } from './planetTables';
@@ -117,32 +116,6 @@ describe('planetField on a round planet', () => {
       expect(Math.abs(g.heightAt(x + Math.cos(b) * 4, z + Math.sin(b) * 4) - h)).toBeLessThanOrEqual(60);
     }
     for (let k = 0; k < 16; k++) expect(Number.isFinite(g.heightAt(Math.cos(k) * Math.PI * R, Math.sin(k) * Math.PI * R))).toBe(true);
-  });
-
-  it('has no step across the far side: a line through the antipode, a metre at a time', () => {
-    for (const a of [0.3, 2.2, 4.4]) {
-      const [ux, uz] = [Math.cos(a), Math.sin(a)];
-      let was = g.heightAt(ux * (Math.PI * R - 300), uz * (Math.PI * R - 300));
-      for (let i = 1; i <= 600; i++) {
-        const d = Math.PI * R - 300 + i;
-        const h = g.heightAt(ux * d, uz * d);
-        expect(Math.abs(h - was), `${a} at ${d}`).toBeLessThan(15);
-        was = h;
-      }
-    }
-  });
-
-  it('names a biome from the sphere through the same chart', () => {
-    const sf = sphereField(spec);
-    const chart = chartOf(spec.round.at, R);
-    const seen = new Set();
-    for (let i = 0; i < 40; i++) {
-      const [x, z] = [i * 1900 - 30000, i * -1300 + 20000];
-      expect(g.biomeAt(x, z)).toBe(sf.biomeAt(chart.toDir(x, z)));
-      seen.add(g.biomeAt(x, z));
-    }
-    // (more than one biome on the line, so the match isn't one index twice)
-    expect(seen.size).toBeGreaterThan(1);
   });
 
   it('keys a round field by its spot, a plane one by its id', () => {

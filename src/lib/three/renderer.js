@@ -199,15 +199,23 @@ export function watchdog({ ratio, set, onSlow, floor = 0.75, slow = 22 }) {
   return { watch, rebase };
 }
 
-// Free every geometry, material and texture under `root`.
-export function disposeTree(root) {
+// Free every geometry, material and texture under `root`, and every skinned
+// mesh's skeleton (its bone texture: three makes it again if it's drawn
+// again). `keepShared`: a mesh marked userData.shared (a kept cast's copy,
+// meshyCastCore's) keeps what it holds, which its cast owns, and a geometry
+// or texture marked so (a gltfCache copy's) stays: freed, every return of
+// it sent them to the chip again.
+export function disposeTree(root, { keepShared = false } = {}) {
   const seen = new Set();
   const free = (thing) => {
     if (!thing || seen.has(thing)) return;
     seen.add(thing);
+    if (keepShared && thing.userData?.shared) return;
     thing.dispose?.();
   };
   root.traverse((o) => {
+    if (o.isSkinnedMesh) free(o.skeleton);
+    if (keepShared && o.userData?.shared) return;
     free(o.geometry);
     const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
     for (const m of mats) {
@@ -309,8 +317,12 @@ export function quiet(renderer) {
 // each shader); `target` is where it will be drawn when that isn't the canvas
 // (a composer's buffer: no tone mapping or sRGB there, so different shaders).
 // `onStep(k)`, if given, hears how far it's got, 0 to 1 (gpuWork's
-// compileSlices), for a loading screen that says so; `alive()`, if given,
-// says whether what it makes is still wanted, and once it isn't it stops.
+// compileSlices), for a loading screen that says so; `frame`, if given, is
+// how it waits between slices (the next frame by default; the universe map
+// passes its prepFrame, so a warm under the launch's cover goes in the
+// page's idle moments and holds off just after a press); `gentle()`, if
+// given, makes it a small batch at a time, each linked before the next,
+// while it says so (gpuWork's compileSlices).
 //
 // (three's own compileAsync does the same, but polls forever if the context
 // goes in the meantime, and throws if the renderer is disposed first: a scene
@@ -318,11 +330,11 @@ export function quiet(renderer) {
 const CAP = 4000;
 let compiling = 0; // precompiles in flight, on any renderer (see releaseContext)
 
-export function precompile(renderer, root, camera, scene = null, target, { onStep = null, alive } = {}) {
+export function precompile(renderer, root, camera, scene = null, target, { onStep = null, frame, gentle = null } = {}) {
   // a slice at a time, a fence between (lib/three/gpuWork), for the target
   // it's drawn into
   compiling += 1;
-  return compileSlices(renderer, [root], camera, scene ?? root, { cap: CAP, target, onStep, alive })
+  return compileSlices(renderer, [root], camera, scene ?? root, { cap: CAP, target, onStep, gentle, ...(frame ? { frame } : {}) })
     .catch(() => {})
     .then(() => {
       compiling -= 1;

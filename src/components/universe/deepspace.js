@@ -11,7 +11,7 @@
 // - Ember and Halcyon, two more suns: a boiling surface in their own colour,
 //   bright enough to bloom, a corona with streamers round it and a wide glow
 //   that grows stronger the further off you are, so from across the map each
-//   still reads as a star. Their planets are lit by them: rock (craters
+//   still reads as a star. Their planets orbit, lit by them: rock (craters
 //   pressed into a height map, lit with relief), ocean (seas, coasts, ice
 //   caps, clouds, the sun's glint on the water) and gas.
 // - The Maw, the black hole: a shadow of pure black, a thin hard ring of
@@ -21,13 +21,10 @@
 //   faster, white-blue hot inside to red outside, one side brighter where it
 //   comes toward you; faint jets run out of the poles. lens() is where it is,
 //   for the post's bending of the light round it.
-// - The Veil and the Cradle, nebulae: drawn by nebula/, the one renderer
-//   every cloud in the universe is, fixed in the world (the Veil a remnant's
-//   broken shell, the Cradle a nursery with a bright heart, young stars in
-//   both). Each shifts as you fly past, rolls with the stars and grows as
-//   you come in; inside one, its fog is round the ship. Deep space keeps
-//   each one's place (its group, for its name and the far stars) and owns
-//   the renderer, which the Expanse's sectors borrow (`nebulae`).
+// - The Veil and the Cradle, nebulae: places fixed in the world, drawn by
+//   the nebula renderer (./nebula/, one for the whole map, `nebulae` here):
+//   far, a volume of gas with its true angle on the sky; near, marched
+//   finely with its young stars; inside, fog and wisps round the ship.
 // - The Citadel of Ricks, as the show draws it: a great glass dome with a
 //   city of pale green towers under it on a bronze saucer, four arms out to
 //   smaller domed cities (one riding higher than the rest), a cluster of
@@ -43,15 +40,14 @@
 //   under it, at the same size on screen however far off. They show only out
 //   of the home system and well clear of the wonder, and fade in and out.
 // - Further off still: a few galaxies and a cluster, riding with the camera
-//   like the Milky Way (so they never come any closer), and two thin streams
-//   of tumbling rocks in the open space between the wonders.
+//   like the Milky Way (so they never come any closer), each turning in its
+//   plane, and two thin streams of tumbling rocks between the wonders.
 //
 // Lit things are lit in world space from where their light is (the home sun
 // at the map's middle, or their own star), so the map can turn under them.
 //
-// buildDeepSpace({ small, tier, renderer }) → { group, nebulae, update(t, camera, cam, { names }), lens(), dispose() }
-// cam is the camera's position in the map's space (the group's own);
-// nebulae is nebula/'s createNebulae, its group under deep space's.
+// buildDeepSpace({ small, tier }) → { group, update(t, camera, cam, { names }), lens(), dispose() }
+// cam is the camera's position in the map's space (the group's own).
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -66,6 +62,7 @@ import { sharpen } from '../../lib/three/textures';
 import { rockHook } from '../../lib/three/rock';
 import { citadelModel } from './citadelModel';
 import { NEBULAE } from './landmarks';
+import { SPIRALS } from './pull';
 import { createNebulae } from './nebula';
 import { BILLBOARD_VERT, CITADEL_FRAG, CITADEL_GLASS_FRAG, CITADEL_VERT, DISK_FRAG, DISK_VERT, GLOW_FRAG, HALO_FRAG, HALO_VERT, JET_FRAG, JET_VERT, LABEL_FRAG, LABEL_VERT, PHOTON_FRAG, PHOTON_VERT, PORTAL_FRAG, RING_FRAG, RING_VERT, SKY_FRAG, SKY_VERT, STAR_FRAG, WORLD_FRAG, WORLD_VERT } from './deepspaceShaders';
 
@@ -528,17 +525,9 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
   const uTime = { value: 0 };
   const homeW = { value: new THREE.Vector3() }; // the home sun, in world space
   const lightOf = new Map(); // a wonder's id → its star's world position, for its planets
-  // (where the suns are, set as a lit thing is drawn: the shaders read them
-  // against their world positions, and the map is moved round the camera
-  // for the draw alone, relative.js, so they're set from the map as it's drawn)
-  const lit = () => {
-    homeW.value.setFromMatrixPosition(group.matrixWorld);
-    for (const [id, light] of lightOf) light.value.copy(wonderGroups[id].position).applyMatrix4(group.matrixWorld);
-  };
   const mesh = (geo, mat, parent, order = 0) => {
     const m = new THREE.Mesh(own(geo), own(mat));
     m.renderOrder = order;
-    if (mat.uniforms?.uLight) m.onBeforeRender = lit;
     parent.add(m);
     return m;
   };
@@ -657,6 +646,8 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
       holder.position.set(at[0] - w.at[0], at[1] - w.at[1], at[2] - w.at[2]);
       holder.rotation.set(0.25 * (i ? -1 : 1), 0, 0.15);
       g.add(holder);
+      // going round its sun (deep.js's planetAt, the solid's own clock)
+      ticks.push((t) => holder.position.fromArray(planetAt(w, pl, t)).sub(g.position));
       const base = new THREE.Color(pl.color);
       const kind = pl.kind === 'rock' ? 'ROCK' : pl.kind === 'ocean' ? 'OCEAN' : 'GAS';
       const look = {
@@ -693,14 +684,14 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     mesh(jets, shader(JET_VERT, JET_FRAG, { uBase: { value: base }, uLen: { value: len }, uShadow: { value: w.r } }, { ...additive, side: THREE.DoubleSide }), tilt, 1);
   };
 
-  // ── the nebulae ──
-  // (nebula/: every cloud in one draw, fixed in the world; its materials made
-  // now, hidden, so the scene's warm-up links them before the map is seen)
+  // ── the nebulae: one renderer for the map (./nebula/), every one a place ──
   const nebulae = createNebulae({ renderer, tier });
   group.add(nebulae.group);
+  for (const s of SPIRALS) nebulae.add(s); // (the spirals round the two great portals: pull.js)
   const nebula = (w) => {
-    place(w);
-    nebulae.add(NEBULAE.find((d) => d.id === w.id));
+    place(w); // (its group: the place its name, aim and far star read)
+    const d = NEBULAE.find((x) => x.id === w.id);
+    if (d) nebulae.add(d);
   };
 
   // ── the Death Star ──
@@ -1120,6 +1111,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
   group.add(sky);
   {
     const rand = rng('far-galaxies');
+    const turns = rng('far-galaxies-turning'); // (its own, so each galaxy's roll is as it was)
     const list = [
       // [azimuth, elevation (degrees), size (units at SKY_FAR), squash, cell, tint, brightness]
       [35, 22, 190, 0.42, 0, [1, 0.95, 0.9], 0.55],
@@ -1134,6 +1126,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     const pos = [];
     const uv = [];
     const col = [];
+    const spins = [];
     const idx = [];
     const d = new THREE.Vector3();
     const right = new THREE.Vector3();
@@ -1151,6 +1144,8 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
       const hh = ((size * SKY_SIZE) / 2) * squash;
       const cu = (cell % 2) * 0.5;
       const cv = cell < 2 ? 0.5 : 0;
+      // each turning in its plane, its own way, a few minutes a turn (SKY_FRAG)
+      const spin = (0.008 + turns() * 0.014) * (turns() < 0.5 ? -1 : 1);
       [
         [-1, -1],
         [1, -1],
@@ -1161,6 +1156,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
         pos.push(p.x, p.y, p.z);
         uv.push(cu + (sx > 0 ? 0.5 : 0), cv + (sy > 0 ? 0.5 : 0));
         col.push(tint[0] * b, tint[1] * b, tint[2] * b);
+        spins.push(cu + 0.25, cv + 0.25, spin);
       });
       const o = i * 4;
       idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
@@ -1169,6 +1165,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute('aSpin', new THREE.Float32BufferAttribute(spins, 3));
     geo.setIndex(idx);
     const m = mesh(geo, shader(SKY_VERT, SKY_FRAG, { uMap: { value: own(galaxyAtlas(seg(1024, 512))) } }, { ...additive, side: THREE.DoubleSide }), sky, -5);
     m.frustumCulled = false;
@@ -1251,7 +1248,14 @@ mat3 tumble(float id) {
   let lastT = null;
   return {
     group,
-    nebulae, // (the one renderer: the Expanse's sectors add theirs to it)
+    nebulae, // (the map's nebula renderer: the Expanse's nebulae are handed to it too)
+    // the suns' places again in the draw, which is round the camera
+    // (relative.js): the step the world moved by taken off, or the worlds
+    // are lit from wherever the camera is rather than from their sun
+    atDraw(shift) {
+      homeW.value.setFromMatrixPosition(group.matrixWorld).sub(shift);
+      for (const [id, light] of lightOf) light.value.copy(wonderGroups[id].position).applyMatrix4(group.matrixWorld).sub(shift);
+    },
     debris: debrisField, // (the streams' rocks, for the ship to hit: rockHits.js)
     // (`names` false: the wonders' names fade, the way in through a planet's
     // air being under a sky of its own; or a test, by wonder id, of whose
@@ -1261,8 +1265,10 @@ mat3 tumble(float id) {
       lastT = t;
       uTime.value = t;
       group.updateWorldMatrix(true, false);
+      homeW.value.setFromMatrixPosition(group.matrixWorld);
+      for (const [id, light] of lightOf) light.value.copy(wonderGroups[id].position).applyMatrix4(group.matrixWorld);
       for (const tick of ticks) tick(t, dt, cam);
-      nebulae.update(camera);
+      nebulae.update(camera, t);
       if (cam) {
         sky.position.copy(cam);
         // names: out of the home system, and well clear of the wonder

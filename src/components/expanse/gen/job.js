@@ -1,158 +1,127 @@
-// Sectors made off the main thread: the jobs the sector worker
-// (scene/sector.worker.js) runs. A sector job makes one sector whole
-// (space.js's fullSector) and its specks for the far layer; a beyond job
-// makes the specks of every system in a shell of sectors round a centre,
-// for the far layer's rings beyond the 3 × 3 × 3, each sector made once
-// and kept while it's wanted. Pure (no three.js, no DOM), so it runs in
-// Node as in the worker. Nothing made is stored: the cache is the worker's,
-// and goes with the page.
+// The work a sector worker does (scene/sector.worker.js), kept pure so it
+// runs in Node and is tested there: a sector made whole (space.js's
+// fullSector) and its stars as typed arrays the far layer takes as they
+// are (universe/farStars.js's slots); and the sectors past the 3 × 3 × 3 as
+// specks only, each made once and kept while the ship's near. A planet's
+// moons don't cross (they're made from the planet alone): withMoons puts
+// them back, made when first asked for.
 //
-// POOLS: { sector: 'expanse', beyond: 'expanse-beyond' }, the pools' names
-// definePools(workers, { make, size }): sector jobs on POOLS.sector, `size`
-//   workers wide (the budget's `workers`), and beyond jobs on POOLS.beyond,
-//   one worker, so its cache serves them all. `make` makes a worker:
-//   `() => new Worker(new URL('./sector.worker.js', import.meta.url), { type: 'module' })`
-//   from scene/, where the worker is.
-// sectorJob({ key, universe, sx, sy, sz }) → { answer: { key, sector, stars }, transfer }
-//   sector: fullSector's, its planets without moonList (withMoons puts it
-//   back); stars: specks.js's starsOf, every system then every legacy
-//   wonder, from the sector's middle (farStars' setSlot takes it with the
-//   sector's origin as centre); transfer: every typed array's buffer in the
-//   answer, so none is copied across
-// withMoons(sector) → the sector, each planet's moonList a getter that makes
-//   moonsOf(planet) the first time it's read and keeps it
-// beyondKeys(centre: [sx, sy, sz], ring) → [[sx, sy, sz]…]: the sectors at
-//   Chebyshev ring + 1 from the centre, 98 for ring 1 and 218 for ring 2,
-//   the core one like any other; none under ring 1 (that's the 3 × 3 × 3)
-// beyondJob({ key, universe, centre, ring }, cache = new Map(), make = beyondSector)
-//   → { answer: { key, centre, stars }, transfer }: every system of
-//   beyondKeys(centre, ring) as a speck (starsOf's, no wonders), from the
-//   centre sector's middle; `centre` is the message's, so a late answer is
-//   told from the one wanted. Each sector's specks are kept in `cache` (the
-//   last BEYOND_KEEP used), so a step to the next sector makes only the
-//   face it steps into. Name a beyond job's key by its centre and ring: the
-//   pool settles a key asked again with the first answer for it to come.
-// beyondSector(universe, sx, sy, sz) → the sector a beyond job makes
-//   (fullSector's, with no things)
-// runJob(msg, cache, make) → the job's { answer, transfer }; null for a
-//   cancel (a worker holds one job at a time, so a cancel comes after the
-//   job it was for, whose answer the pool ignores); throws for a job it
-//   doesn't know, so the pool gives the job up
+// starsOf(sector, centre = sector.origin) → { at: Float32Array (xyz from centre),
+//   color: Uint8Array (rgb), r: Float32Array, count }: every system's star and every
+//   middle-layer wonder
+// sectorJob({ type: 'sector', key, universe: bigint, sx, sy, sz }) → { answer: { key, sector, stars }, transfer }
+// beyondKeys(centre: [sx, sy, sz], ring) → [[sx, sy, sz]…]: the sectors at Chebyshev ring + 1
+//   (98 for ring 1, 218 for ring 2), the core sector included
+// beyondJob({ type: 'beyond', key, universe, centre, ring, cap = Infinity }, cache = new Map(), make)
+//   → { answer: { key, centre, stars }, transfer }: the systems of beyondKeys(centre, ring),
+//   from centre's middle, each sector's biggest stars first, as many as `cap` shares out
+//   between them; sectors made once and kept in `cache` (the 400 last used)
+// withMoons(sector) → the same sector, each planet's moonList back (made when first read)
 
 import { sectorCentre } from '../../../lib/space/address.js';
-import { starsOf } from '../scene/specks';
 import { fullSector } from './space';
 import { moonsOf } from './systems';
 
-export const POOLS = Object.freeze({ sector: 'expanse', beyond: 'expanse-beyond' });
-export const BEYOND_KEEP = 400;
+const WONDER_SPECK = { nebula: { color: '#b48cff', r: 0.4 }, pulsar: { color: '#b8f4ff', r: 0.4 }, derelict: { color: '#7a808c', r: 0.4 }, rogue: { color: '#6b5a50', r: 0.4 } };
+const KEPT = 400;
 
-export function definePools(workers, { make, size = 1 }) {
-  workers.define(POOLS.sector, make, { size });
-  workers.define(POOLS.beyond, make, { size: 1 });
+const rgbs = new Map();
+const rgbOf = (hex) => {
+  let c = rgbs.get(hex);
+  if (!c) {
+    const v = parseInt(hex.slice(1), 16);
+    rgbs.set(hex, (c = [(v >> 16) & 255, (v >> 8) & 255, v & 255]));
+  }
+  return c;
+};
+
+function specks(rows, centre) {
+  const count = rows.length;
+  const at = new Float32Array(count * 3);
+  const color = new Uint8Array(count * 3);
+  const r = new Float32Array(count);
+  rows.forEach(([p, size, hex], i) => {
+    at[i * 3] = p[0] - centre[0];
+    at[i * 3 + 1] = p[1] - centre[1];
+    at[i * 3 + 2] = p[2] - centre[2];
+    color.set(rgbOf(hex), i * 3);
+    r[i] = size;
+  });
+  return { at, color, r, count };
 }
 
-// every typed array's buffer under a value, once each
-function buffersOf(v, out = new Set(), seen = new Set()) {
-  if (!v || typeof v !== 'object' || seen.has(v)) return out;
-  seen.add(v);
-  if (ArrayBuffer.isView(v)) out.add(v.buffer);
-  else for (const x of Object.values(v)) buffersOf(x, out, seen);
-  return out;
+export function starsOf(sector, centre = sector.origin) {
+  const rows = sector.systems.map((s) => [s.at, s.star.size, s.star.color]);
+  for (const w of sector.wonders) {
+    const look = WONDER_SPECK[w.kind] ?? WONDER_SPECK.rogue;
+    rows.push([w.at, w.size * look.r, look.color]);
+  }
+  return specks(rows, centre);
 }
 
-// the sector as it goes across: its moons are made again on the far side, when wanted
-const wire = (sector) => ({
-  ...sector,
-  systems: sector.systems.map((s) => ({
-    ...s,
-    planets: s.planets.map((p) => {
-      const out = { ...p };
-      delete out.moonList;
-      return out;
-    }),
-  })),
-});
+const buffersOf = (stars) => [stars.at.buffer, stars.color.buffer, stars.r.buffer];
 
 export function sectorJob({ key, universe, sx, sy, sz }) {
-  const made = fullSector(universe, sx, sy, sz);
-  const answer = { key, sector: wire(made), stars: starsOf(made) };
-  return { answer, transfer: [...buffersOf(answer)] };
+  const whole = fullSector(universe, sx, sy, sz);
+  const stars = starsOf(whole);
+  // (the moons stay behind: made again from each planet on the other side)
+  const sector = {
+    ...whole,
+    systems: whole.systems.map((s) => ({
+      ...s,
+      planets: s.planets.map((p) => {
+        const rest = { ...p };
+        delete rest.moonList;
+        return rest;
+      }),
+    })),
+  };
+  const t = sector.things;
+  return { answer: { key, sector, stars }, transfer: [...buffersOf(stars), t.slot.buffer, t.kind.buffer, t.at.buffer, t.size.buffer] };
 }
 
-const keep = (planet, value) => {
-  Object.defineProperty(planet, 'moonList', { value, writable: true, enumerable: true, configurable: true });
-  return value;
-};
-const MOONS = {
-  enumerable: true,
-  configurable: true,
-  get() {
-    return keep(this, moonsOf(this));
-  },
-  set(value) {
-    keep(this, value);
-  },
-};
-
 export function withMoons(sector) {
-  for (const s of sector.systems) for (const p of s.planets) if (!Object.hasOwn(p, 'moonList')) Object.defineProperty(p, 'moonList', MOONS);
+  for (const s of sector.systems)
+    for (const p of s.planets) {
+      if ('moonList' in p) continue;
+      Object.defineProperty(p, 'moonList', {
+        get() {
+          const list = moonsOf(p);
+          Object.defineProperty(p, 'moonList', { value: list, enumerable: true, configurable: true, writable: true });
+          return list;
+        },
+        enumerable: true,
+        configurable: true,
+      });
+    }
   return sector;
 }
 
 export function beyondKeys([cx, cy, cz], ring) {
+  const d = ring + 1;
   const out = [];
-  if (!(ring >= 1)) return out;
-  const d = Math.floor(ring) + 1;
-  for (let dx = -d; dx <= d; dx++)
-    for (let dy = -d; dy <= d; dy++)
-      for (let dz = -d; dz <= d; dz++) if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) === d) out.push([cx + dx, cy + dy, cz + dz]);
+  for (let z = -d; z <= d; z++)
+    for (let y = -d; y <= d; y++)
+      for (let x = -d; x <= d; x++) if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) === d) out.push([cx + x, cy + y, cz + z]);
   return out;
 }
 
-export const beyondSector = (universe, sx, sy, sz) => fullSector(universe, sx, sy, sz, { things: false });
+const makeSystems = (universe, sx, sy, sz) => fullSector(universe, sx, sy, sz, { things: false });
 
-// a sector's specks beyond, kept: its systems' from its middle, and that middle
-function keptStars(cache, universe, [sx, sy, sz], make) {
-  const k = `${universe}|${sx},${sy},${sz}`;
-  let kept = cache.get(k);
-  if (kept) cache.delete(k); // (to the back: the most recently used)
-  else {
-    const s = make(universe, sx, sy, sz);
-    kept = { origin: s.origin, ...starsOf(s, { wonders: false }) };
+export function beyondJob({ key, universe, centre, ring, cap = Infinity }, cache = new Map(), make = makeSystems) {
+  const mid = sectorCentre(...centre);
+  const rows = [];
+  const keys = beyondKeys(centre, ring);
+  const each = Math.max(1, Math.floor(cap / keys.length));
+  for (const [sx, sy, sz] of keys) {
+    const id = `${universe}:${sx},${sy},${sz}`;
+    let systems = cache.get(id);
+    if (systems) cache.delete(id); // (to the back: the most recently used)
+    else systems = make(universe, sx, sy, sz).systems.map((s, i) => [s.at, s.star.size, s.star.color, i]).sort((a, b) => b[1] - a[1] || a[3] - b[3]); // (biggest first)
+    cache.set(id, systems);
+    if (cache.size > KEPT) cache.delete(cache.keys().next().value);
+    for (let i = 0; i < systems.length && i < each; i++) rows.push(systems[i]);
   }
-  cache.set(k, kept);
-  if (cache.size > BEYOND_KEEP) cache.delete(cache.keys().next().value);
-  return kept;
-}
-
-export function beyondJob({ key, universe, centre, ring }, cache = new Map(), make = beyondSector) {
-  const kept = beyondKeys(centre, ring).map((c) => keptStars(cache, universe, c, make));
-  const n = kept.reduce((sum, e) => sum + e.count, 0);
-  const at = new Float32Array(n * 3);
-  const color = new Uint8Array(n * 3);
-  const r = new Float32Array(n);
-  const o = sectorCentre(...centre);
-  let i = 0;
-  for (const e of kept) {
-    const dx = e.origin[0] - o[0];
-    const dy = e.origin[1] - o[1];
-    const dz = e.origin[2] - o[2];
-    for (let j = 0; j < e.count; j++) {
-      at[(i + j) * 3] = e.at[j * 3] + dx;
-      at[(i + j) * 3 + 1] = e.at[j * 3 + 1] + dy;
-      at[(i + j) * 3 + 2] = e.at[j * 3 + 2] + dz;
-    }
-    color.set(e.color, i * 3);
-    r.set(e.r, i);
-    i += e.count;
-  }
-  return { answer: { key, centre: [...centre], stars: { at, color, r, count: n } }, transfer: [at.buffer, color.buffer, r.buffer] };
-}
-
-export function runJob(msg, cache, make) {
-  if (!msg || msg.type === 'cancel') return null;
-  if (msg.type === 'sector') return sectorJob(msg);
-  if (msg.type === 'beyond') return beyondJob(msg, cache, make);
-  throw new Error(`no such job: ${msg.type}`);
+  const stars = specks(rows, mid);
+  return { answer: { key, centre, stars }, transfer: buffersOf(stars) };
 }

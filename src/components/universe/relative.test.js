@@ -3,154 +3,133 @@ import { describe, expect, it } from 'vitest';
 import { FOV } from './flight';
 import { createRelativeDraw } from './relative';
 
-// The chip works in 32-bit floats; the map's positions are doubles. These
-// measure a point the way a shader that takes world positions sees it.
-const H = 1080;
-const W = 1920;
+const H = 1080; // (a tall screen's pixels)
 const PX = (FOV * Math.PI) / 180 / H; // one pixel, as an angle
 const f = Math.fround;
-const f32 = (m) => Array.from(Float32Array.from(m.elements));
-// a 4 × 4 (column-major) times a point, every product and sum rounded as the chip does
-const mul32 = (e, [x, y, z, w = 1]) => [0, 1, 2, 3].map((r) => f(f(f(f(e[r] * x) + f(e[4 + r] * y)) + f(f(e[8 + r] * z) + f(e[12 + r] * w)))));
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const unit = (a) => a.map((v) => v / Math.sqrt(dot(a, a)));
-const pxAngle = (a, b) => Math.acos(Math.min(1, dot(unit(a), unit(b)))) / PX;
-
-// the shader's world position for p (modelMatrix · p) less the camera's
-// (cameraPosition), both in 32 bits: a body's air, its rim light, its glow
-const shaderView = (obj, cam, p) => {
-  const w = mul32(f32(obj.matrixWorld), p);
+const unit = (v) => {
+  const l = Math.hypot(v[0], v[1], v[2]);
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+const angle = (a, b) => {
+  const [x, y] = [unit(a), unit(b)];
+  return Math.acos(Math.min(1, x[0] * y[0] + x[1] * y[1] + x[2] * y[2]));
+};
+// a point the way the chip sees it: the shader's world position and the
+// camera's, each in 32 bits, the one less the other
+const chipView = (obj, cam, p) => {
+  const w = new THREE.Vector3(...p).applyMatrix4(new THREE.Matrix4().fromArray(Float32Array.from(obj.matrixWorld.elements)));
   const c = cam.getWorldPosition(new THREE.Vector3());
-  return [f(w[0] - f(c.x)), f(w[1] - f(c.y)), f(w[2] - f(c.z))];
-};
-// p on the canvas in px, as a shader projects it: projection · view · model, in 32 bits
-const shaderPx = (obj, cam, p) => {
-  const clip = mul32(f32(cam.projectionMatrix), mul32(f32(cam.matrixWorldInverse), mul32(f32(obj.matrixWorld), p)));
-  return [((clip[0] / clip[3] + 1) / 2) * W, ((clip[1] / clip[3] + 1) / 2) * H];
-};
-// the same in doubles: where it truly is
-const truePx = (obj, cam, p) => {
-  const v = new THREE.Vector3(...p).applyMatrix4(obj.matrixWorld).project(cam);
-  return [((v.x + 1) / 2) * W, ((v.y + 1) / 2) * H];
+  return [f(w.x) - f(c.x), f(w.y) - f(c.y), f(w.z) - f(c.z)];
 };
 
-const AT = [1e9, 2e8, -7e8];
-// 120 behind it, up and to one side, at no round number
-const BEHIND = unit([0.31, 0.22, 1]).map((v) => v * 120);
-
-// the universe's tree: a scene, the map in it, a body in the map, the camera
-const world = ({ at = AT, from = BEHIND, mapAt = [0, 0, 0] } = {}) => {
+// a body far out under the map, a camera 120 behind it looking at it, and
+// a point on its skin 5 units to its side
+const far = () => {
   const scene = new THREE.Scene();
-  const map = new THREE.Group();
-  map.position.set(...mapAt);
-  scene.add(map);
-  const body = new THREE.Object3D();
-  body.position.set(at[0] - mapAt[0], at[1] - mapAt[1], at[2] - mapAt[2]);
-  map.add(body);
-  const camera = new THREE.PerspectiveCamera(FOV, W / H, 0.08, 45000);
+  const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.08, 45000);
   scene.add(camera);
-  camera.position.set(at[0] + from[0], at[1] + from[1], at[2] + from[2]);
-  camera.lookAt(...at);
-  scene.updateMatrixWorld();
-  return { scene, map, body, camera, rel: createRelativeDraw({ camera, map, scene }) };
-};
-// what the renderer does first as it draws: brings every matrix up to date
-const render = (scene, look) => () => {
-  scene.updateMatrixWorld();
-  return look();
+  const map = new THREE.Group();
+  map.rotation.y = 0.7; // (turned, as a drag turns it)
+  scene.add(map);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(5));
+  body.position.set(1e9, 2e8, -7e8);
+  map.add(body);
+  scene.updateMatrixWorld(true);
+  const at = body.getWorldPosition(new THREE.Vector3());
+  camera.position.copy(at).add(new THREE.Vector3(0, 0, 120));
+  camera.lookAt(at);
+  scene.updateMatrixWorld(true);
+  const skin = [5, 0, 0]; // (in the body's own space)
+  const skinW = new THREE.Vector3(...skin).applyMatrix4(body.matrixWorld);
+  const truth = skinW.clone().sub(camera.position).toArray(); // (in doubles)
+  return { scene, camera, map, body, skin, truth };
 };
 
-describe('drawing camera-relative', () => {
+describe('drawing round the camera', () => {
   it('draws a body 10^9 out within a pixel of where it is', () => {
-    const { scene, body, camera, rel } = world();
-    const want = BEHIND.map((v) => -v); // from the camera to the body
-    const sure = truePx(body, camera, [0, 0, 0]);
-    // and a point on its skin, 40 out, too
-    const skin = [40, 0, 0];
-    const skinSure = truePx(body, camera, skin);
-    let seen = null;
-    rel.drawn(
-      render(scene, () => {
-        seen = { view: shaderView(body, camera, [0, 0, 0]), px: shaderPx(body, camera, [0, 0, 0]), skin: shaderPx(body, camera, skin) };
-      }),
-    );
-    expect(pxAngle(seen.view, want)).toBeLessThan(1);
-    expect(Math.hypot(seen.px[0] - sure[0], seen.px[1] - sure[1])).toBeLessThan(1);
-    expect(Math.hypot(seen.skin[0] - skinSure[0], seen.skin[1] - skinSure[1])).toBeLessThan(1);
+    const { scene, camera, map, body, skin, truth } = far();
+    const { drawn } = createRelativeDraw({ camera, map });
+    let off = Infinity;
+    drawn(() => {
+      scene.updateMatrixWorld(true); // (as the renderer does, first thing)
+      off = angle(chipView(body, camera, skin), truth) / PX;
+    });
+    expect(off).toBeLessThan(1);
   });
 
   it('would not without it', () => {
-    const { body, camera } = world();
-    const want = BEHIND.map((v) => -v);
-    const sure = truePx(body, camera, [0, 0, 0]);
-    const px = shaderPx(body, camera, [0, 0, 0]);
-    expect(pxAngle(shaderView(body, camera, [0, 0, 0]), want)).toBeGreaterThan(1);
-    expect(Math.hypot(px[0] - sure[0], px[1] - sure[1])).toBeGreaterThan(1);
+    const { camera, body, skin, truth } = far();
+    expect(angle(chipView(body, camera, skin), truth) / PX).toBeGreaterThan(1);
   });
 
-  it('draws camera-relative near home too: the camera at nought and the map round it', () => {
-    const { scene, map, camera, rel } = world({ at: [120, 40, -300] });
-    const was = camera.position.clone();
-    rel.drawn(() => {
-      expect(camera.position.toArray()).toEqual([0, 0, 0]);
-      expect(map.position.toArray()).toEqual(was.clone().negate().toArray());
-      scene.updateMatrixWorld();
-      expect(camera.getWorldPosition(new THREE.Vector3()).toArray()).toEqual([0, 0, 0]);
-    });
-  });
-
-  it('puts everything back after the draw, exactly, and the matrices with them', () => {
-    const mapAt = [0.1, -3.7, 12345.678];
-    const { scene, map, body, camera, rel } = world({ mapAt });
-    const cam = camera.position.toArray();
-    const bodyAt = body.getWorldPosition(new THREE.Vector3()).toArray();
-    const out = rel.drawn(render(scene, () => 'drawn'));
+  it('puts everything back after the draw, exactly', () => {
+    const { scene, camera, map, body } = far();
+    map.position.set(0.1, -3.3e-7, 17.25); // (somewhere a sum back would round)
+    scene.updateMatrixWorld(true);
+    const mapAt = map.position.toArray();
+    const camAt = camera.position.toArray();
+    const bodyW = body.matrixWorld.elements.slice();
+    const camW = camera.matrixWorld.elements.slice();
+    const { drawn } = createRelativeDraw({ camera, map });
+    drawn(() => scene.updateMatrixWorld(true));
     expect(map.position.toArray()).toEqual(mapAt);
-    expect(camera.position.toArray()).toEqual(cam);
-    expect(body.getWorldPosition(new THREE.Vector3()).toArray()).toEqual(bodyAt);
-    expect(camera.matrixWorld.elements.slice(12, 15)).toEqual(cam);
-    expect(out).toBe('drawn');
+    expect(camera.position.toArray()).toEqual(camAt);
+    expect(camera.matrixWorld.elements).toEqual(camW);
+    body.matrixWorld.elements.forEach((v, i) => expect(v).toBeCloseTo(bodyW[i], 3));
   });
 
-  it('puts everything back when the draw throws', () => {
-    const { scene, map, camera, rel } = world();
-    const cam = camera.position.toArray();
+  it('puts them back when the draw throws', () => {
+    const { camera, map } = far();
+    const camAt = camera.position.toArray();
+    const { drawn } = createRelativeDraw({ camera, map });
     expect(() =>
-      rel.drawn(
-        render(scene, () => {
-          throw new Error('lost');
-        }),
-      ),
-    ).toThrow('lost');
+      drawn(() => {
+        throw new Error('lost context');
+      }),
+    ).toThrow('lost context');
+    expect(camera.position.toArray()).toEqual(camAt);
     expect(map.position.toArray()).toEqual([0, 0, 0]);
-    expect(camera.position.toArray()).toEqual(cam);
-    expect(camera.matrixWorld.elements.slice(12, 15)).toEqual(cam);
+  });
+
+  it('draws round the camera near home too, where it used not to', () => {
+    const { camera, map } = far();
+    camera.position.set(12, -4, 900);
+    const { drawn } = createRelativeDraw({ camera, map });
+    let seen = null;
+    drawn(() => (seen = { cam: camera.position.toArray(), map: map.position.toArray() }));
+    expect(seen.cam).toEqual([0, 0, 0]);
+    expect(seen.map).toEqual([-12, 4, -900]);
+  });
+
+  it('hands each hook the step the world moved by, inside the draw only', () => {
+    const { camera, map } = far();
+    const { drawn, atDraw } = createRelativeDraw({ camera, map });
+    const steps = [];
+    const off = atDraw((s) => steps.push(s.toArray()));
+    drawn(() => {});
+    expect(steps).toEqual([camera.position.toArray()]);
+    off();
+    drawn(() => {});
+    expect(steps).toHaveLength(1);
   });
 });
 
 describe('the lens and the reach', () => {
-  it('moves the near plane, but not for a change under 2%', () => {
-    const { camera, rel } = world();
-    const proj = camera.projectionMatrix.clone();
-    rel.lens(0.0801);
-    expect(camera.near).toBe(0.08);
-    expect(camera.projectionMatrix.equals(proj)).toBe(true);
-    rel.lens(6);
-    expect(camera.near).toBe(6);
-    expect(camera.projectionMatrix.equals(proj)).toBe(false);
-  });
-
-  it('moves the far plane, and keeps the camera’s first as FAR', () => {
-    const { camera, rel } = world();
-    expect(rel.FAR).toBe(45000);
-    const proj = camera.projectionMatrix.clone();
-    rel.reach(45000);
-    expect(camera.projectionMatrix.equals(proj)).toBe(true);
-    rel.reach(900);
-    expect(camera.far).toBe(900);
-    expect(camera.projectionMatrix.equals(proj)).toBe(false);
-    rel.reach(rel.FAR);
-    expect(camera.far).toBe(45000);
-    expect(rel.FAR).toBe(45000);
+  it('sets the near and far planes only on a real change', () => {
+    const camera = new THREE.PerspectiveCamera(FOV, 1, 0.08, 45000);
+    const { lens, reach, FAR } = createRelativeDraw({ camera, map: new THREE.Group() });
+    expect(FAR).toBe(45000);
+    let made = 0;
+    const was = camera.updateProjectionMatrix.bind(camera);
+    camera.updateProjectionMatrix = () => {
+      made++;
+      was();
+    };
+    lens(0.0801); // (within 2%: left)
+    reach(45000);
+    expect(made).toBe(0);
+    lens(6);
+    reach(900);
+    expect([camera.near, camera.far, made]).toEqual([6, 900, 2]);
   });
 });

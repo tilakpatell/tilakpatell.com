@@ -9,10 +9,8 @@
 // Pure: runs in Node and in the flight's terrain worker.
 //
 //   biomeWeights(spec, x, z) → number[] (one a biome, summing to 1)
+//   weightsAt(biomes, t, m) → the same, at a point of the climate square (a round planet's too)
 //   climateOf(spec) → (x, z) → [t, m] (cached by spec)
-//   weightsAt(biomes, t, m) → number[]: the weights at a point of the
-//     climate square, however the climate was found (a round planet's is a
-//     field of the direction: sphereField.js)
 
 import { noiseFor } from './fnl.js';
 
@@ -34,10 +32,7 @@ export function climateOf(spec) {
   return c;
 }
 
-export function biomeWeights(spec, x, z) {
-  const [t, m] = climateOf(spec)(x, z);
-  return weightsAt(spec.biomes, t, m);
-}
+export const biomeWeights = (spec, x, z) => weightsAt(spec.biomes, ...climateOf(spec)(x, z));
 
 export function weightsAt(biomes, t, m) {
   const w = biomes.map((b) => 1 - smoothstep(b.reach * 0.6, b.reach, Math.hypot(t - b.at[0], m - b.at[1])));

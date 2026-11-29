@@ -10,18 +10,16 @@ import { makeLeaf } from '../../../lib/land/flight/leafMesh.js';
 import { fieldKey, planetField } from '../../../lib/land/flight/field.js';
 import { rasterFor } from '../../../lib/land/flight/mapRaster.js';
 
-// one field a planet: its noises are built once, not once a leaf. Kept by
-// fieldKey, not the id: a round planet landed at another spot is another
-// chart of it.
+// one field a planet (a round one's, a spot): its noises are built once, not once a leaf
 const fields = new Map();
 
 self.onmessage = (e) => {
   const msg = e.data;
   if (!msg || msg.type === 'cancel') return;
   const { key, spec, leaf, n, tier } = msg;
-  const id = fieldKey(spec);
-  let field = fields.get(id);
-  if (!field) fields.set(id, (field = planetField(spec)));
+  const k = fieldKey(spec);
+  let field = fields.get(k);
+  if (!field) fields.set(k, (field = planetField(spec)));
   if (msg.type === 'raster') {
     const { biome, height } = rasterFor(field, leaf);
     self.postMessage({ key, biome, height }, [biome.buffer, height.buffer]);

@@ -31,6 +31,7 @@ const fly = () => [
   ['hold F', 'Fire'],
   ...ARMS,
   ['T / Q', 'Next / previous target'],
+  ['Z', 'Scan: what’s in your scanner’s reach, charted and paid for at the next station (the universe map)'],
   ['V', 'Cockpit or chase camera'],
   ['Drag', 'Fly like a stick'],
 ];
@@ -106,7 +107,7 @@ export const PAGES = {
     keys: [
       { label: 'Flying', rows: [...fly(), ['hold S', 'Drop out of a lane'], ['hold W', 'Carry on through a junction'], ['M', 'The nav map: pick a place and a drive'], ['J', 'Jump to the place picked'], ['P', 'Rick’s portal gun: a portal ahead to his dimension (or home); fly into it'], ['E / Enter', 'Land or dock where you are'], ['H', 'The Hangar: crew, arms, powers and the shipyard'], ['C', 'The Hangar, on your crew'], ['O', 'Flight settings'], ['Esc', 'Back out to the whole universe']] },
       { label: 'On foot', rows: [['W A S D', 'Walk'], ['Q E', 'Step sideways'], ['Shift', 'Run'], ['Space', 'Jump'], ['Click, then the mouse', 'Look round (Esc lets go)'], ['F / Click', 'Fire (held, the gun keeps firing at its own pace: bursts and pellets as it has them, the gun picked in the Hangar’s Arms)'], ['R', 'Vent the gun’s heat (overheated, hit the sweet spot)'], ['G', 'Through a door, or back into the ship; anywhere else, your crew member’s ability: Rick’s portal hop, Morty’s and Jesse’s sprint, Walt’s fulminate, Han’s detonite charge, Chewie’s leap, Luke’s Force push, Artoo’s booster rockets (held)'], ['V', 'Their second: an overcharge (no heat and a harder shot), a medpack, Luke’s repulse or Artoo’s patch-up'], ['X', 'Play the other one of your crew'], ['B', 'Rick’s next gadget: the portal gun, the freeze ray, the shrink ray'], ['P', 'Out of their eyes, and back'], ['Enter', 'Into the planet’s page']] },
-      { label: 'On the nav map', rows: [['+ − 0', 'Zoom in, out, back to the ship'], ['Drag', 'Move the chart'], ['Shift and drag', 'Tilt and turn it; Look straight down puts it back']] },
+      { label: 'On the nav map', rows: [['+ − 0', 'Zoom in, out, back to the ship'], ['Drag', 'Move the chart'], ['Shift and drag', 'Tilt and turn it (a right drag too); Look straight down puts it back']] },
     ],
     touch: [
       {
@@ -255,33 +256,6 @@ export const PAGES = {
     ],
   },
   // planet flight: end
-  '/battlefront': {
-    keys: [
-      {
-        label: 'On foot',
-        rows: [
-          ['W A S D / ← ↑ ↓ →', 'Walk'],
-          ['Shift', 'Run'],
-          ['Ctrl / Z / C', 'Crouch, while held'],
-          ['Space', 'Jump, as a hero (a trooper keeps to the ground)'],
-          ['double Space', 'Dodge: a roll the way you’re going'],
-          ['Click, then the mouse', 'Look round (Esc lets go)'],
-        ],
-      },
-      {
-        label: 'Fighting',
-        rows: [
-          ['Left button', 'Fire; a saber hero strikes, and the Emperor’s lightning runs while it is held'],
-          ['Right button', 'Aim down the sights; a saber hero holds up the blade to block'],
-          ['Q E F / 1 2 3', 'The three abilities (a grenade leaves the hand when you let go)'],
-          ['R', 'Vent the gun’s heat'],
-          ['hold E', 'Use: a gate’s panel, a bomb'],
-        ],
-      },
-      { label: 'The battle', rows: [['Enter', 'Deploy'], ['Tab', 'The scoreboard, while held']] },
-    ],
-    tips: [['Heroes', 'In Galactic Assault, once you have 4,000 Battle Points, the deploy screen offers your side’s heroes: each on its own health, gun or saber and three abilities, wearing the three star cards you picked for it in the Collection.']],
-  },
   '/deathstar/inside': {
     about: ABOUT['/deathstar/inside'],
     keys: [
@@ -466,6 +440,9 @@ export const PAGES = {
           ['Shift', 'Run'],
           ['Space', 'Let the road walk itself, or stop it'],
           ['Drag', 'Look about'],
+          ['E', 'Do what the card asks (hold it when it says hold)'],
+          ['A, D', 'In turn, when the card asks for a rhythm'],
+          ['T', 'A word with whoever walks beside you'],
           ['Enter', 'Next (with reduced motion), or carry on'],
           ['1 … 9, 0', 'The first ten stages'],
           ['L', 'The last lore card again'],
@@ -476,6 +453,7 @@ export const PAGES = {
     touch: [{ label: 'On the Road', rows: [['Walk', 'Hold to walk on'], ['Run', 'Hold to run'], ['Drag', 'Look about'], ['A dot', 'Go to that stage']] }],
     tips: [
       ['The road walks itself', 'Leave the keys and it walks on, stopping where something happens. Space turns it off and on.'],
+      ['Your part', 'At some moments the road stops and a card asks you to act: press, hold, keep a rhythm or choose a word. Leave it, and the company does it after a while.'],
       ['The stages', 'Each dot along the foot is a stage: press one to go there. A long press or a right click on one you’ve passed opens its lore.'],
       ['Coming back', 'It keeps your place. Come back and it offers to carry on from where you were.'],
     ],
@@ -592,13 +570,13 @@ export const PAGES = {
           ['W A S D / ← ↑ ↓ →', 'Walk'],
           ['Shift', 'Run'],
           ['Space', 'Jump'],
-          ['Drag', 'Look round'],
+          ['Click, then the mouse', 'Look round (Esc lets go)'],
           ['E', 'Talk, take, ride, get in the cruiser: whatever the prompt says'],
           ['F', 'Fire the portal gun (on a planet the cruiser landed on)'],
           ['M', 'Things to do'],
           ['B', 'Hold for the emote wheel'],
           ['H', 'The Hangar: the crew’s looks, and the cruiser’s arms, powers, skills and shipyard (C, on a small planet, opens it on the crew)'],
-          ['Esc', 'Back to the cruiser and up to space'],
+          ['Esc', 'On Gazorpazorp, back to the cruiser and up to space (on a planet you walked into, the portal behind you is the way out)'],
         ],
       },
       {
@@ -619,6 +597,7 @@ export const PAGES = {
       ['Run', 'Some of the people here come for you. Caught, you’re back where you came in.'],
       ['Rides', 'Where the cruiser set down there’s something to ride: the rock sled on Gazorpazorp. E at it gets on; a hover rides over water as well as sand.'],
       ['A minute', 'On Planet Squanch and the Purge Planet, once it goes wrong, get back through the portal inside a minute.'],
+      ['The games', 'Bird World, Gear World and Pluto each have a game, with its meter in the corner: the crystals, the city’s cogs, the king’s ear. Lose and you’re back at the portal to try again.'],
       ['The list', 'On a planet you walked into, what you do counts on Dimension C-137’s list of things to do too.'],
     ],
   },
@@ -632,6 +611,7 @@ export const PAGES = {
       ['The Council', 'Answer the way C-137 would. Grovelling gets you held in contempt.'],
       ['Election day', 'Once the first three are done: hear out three voters, then vote at Candidate Morty’s booth.'],
       ['Red alert', 'The Cop Ricks see in a cone and hear you running. The core, the kiosks and the planters hide you; the benches don’t. Get to the hangar.'],
+      ['The story', 'The Citadel is episode 10 of the story: its step heads the line at the top, and getting away in the cruiser ends it.'],
     ],
   },
   '/dot-matrix': {

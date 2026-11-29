@@ -31,16 +31,14 @@ export const WORLD_MB = {
   '/fly': 22,
   // planet flight: end
   '/deathstar/inside': 6, // aboard the station: the first room's kit and textures at phone size, and the cast it starts with (people, guns, the borrowed clips) (3.8 MB measured 2026-10-21 at a phone's mid, lane C3, the cast on the game's bodies: 2.7 before; a Rebel's story start, the Falcon's crew on the heroes' light cuts, fetches 16.7 MB of models where it was 5.4, past this row's first room)
-  '/middle-earth/road': 8, // the Road: a guess until the measure (lab/road/measure.mjs, the Road’s Task 10) reads it from a ride
+  '/middle-earth/road': 27, // the Road ridden end to end on high, every file once: 26.1 MB, the boot 7.1 (lab/road/measure-ride.mjs, 2026-10-25)
   '/middle-earth': 1, // the Red Book is drawn in code; Gandalf through its window is the cast’s model and its three clips, 0.52 MB, fetched the first time the window is looked through (the map hub’s two places are under a tenth of an MB)
   '/music': 7, // the music planet's courtyard: its instruments, chhatri, lamps and gaddi (Meshy models), sandstone, a dusk sky
   '/dot-matrix': 1, // drawn in code
   '/dot-matrix/64': 7, // the castle's and Bob-omb Ridge's texture sets at phone size, two skies, and Mario, the cast and the props (fan-made Sketchfab models, 2 MB)
   '/earth': 2, // NASA's globe at phone size, the stars and the plane
   '/dot-matrix/minecraft': 2, // drawn in code from the pack's tiles: the block strip, the skins and the sky's and HUD's sprites (under a tenth of an MB today)
-  '/battlefront': 13, // the game's sounds for Hoth, the whole set (src/data/bf2017/sounds.json: 112 names, 352 takes, 12.4 MB as encoded 2026-10-12). A first life asks for 7.0 MB of it (scripts/bf2017-sound-check.mjs, 245 files): the 241 one-shots fetched as the world starts (the blasters, the feet, the cues, the bed and its one-shots: 4.4 MB) and the four stems it streams (the loading intro and loop, a medium stem, the end of round: 2.6 MB); the abilities, the commanders' lines and the high and tension stems come when they are called for. The level pack streams by cell from the bucket and is the galaxy's packBytes, not counted here
-  // (Hoth's snow maps ride inside the 13: 0.25 MB at a phone's size, 1.5 on high, 4.6 on ultra: scripts/bf2017-snow.mjs)
-  // (the soldiers' LOD0 cuts, the snowtrooper's 18 MB and the Hoth trooper's 27, stream from the bucket near the eye under lib/three/walrusCuts' FULL_SHARE, 30 MB on high and 160 on ultra, none below; like the level pack, not counted here)
+  '/battlefront': 0, // bf2-web's engine: its own page and build, from the private bucket (cloudflare/play.js), not the site's files
 };
 
 // The worlds that need a real GPU (lib/fit's starWarsFit): the Star Wars

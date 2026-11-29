@@ -1,195 +1,195 @@
-// The chart's projection: the one the nav map and the no-3D mini-map both
-// draw through. Pure: no React, no DOM, no three.js.
-//
-// A view looks at a focus, the ship by default. A point's offset from the
-// focus is drawn on a 0.375-power scale, re-centred there: the view's range
-// sits on the rim (radius 1 in chart units) and a tenth of it at 0.42, so the
-// near detail and the far places share one chart. The view then turns (yaw)
-// and tilts (pitch) that warped space into 3D.
-//
-// Every mark stands on a stem, from its foot on the plane at the focus's
-// height to its own height. The stem is never drawn shorter than stemFloor of
-// the height. Looking straight down, a true projection would hide every
-// height, and the stems are how the chart says what is above or below the ship.
+// The nav map's and the mini-map's chart: one projection for both, centred
+// on a focus (the ship, by default), on the 0.375-power radial scale the map
+// has always had, re-centred wherever the focus is. Near detail opens up and
+// far places still fit, at any zoom from a system to everything known.
+// Pure: no imports, numbers in and out. A view is
+//   { focus: [x, y, z], range, yaw, pitch, follow }
+// range is how far out the chart's rim is; yaw turns it about the vertical;
+// pitch tilts it from straight down (0) towards the side (CHART.pitchMax);
+// follow says the focus rides with the ship.
 //
 // CHART, FRAMES
-// View = { focus: [x, y, z], range, yaw, pitch, follow }: yaw in [−π, π), pitch in [0, pitchMax]
-// createView(partial) → View
-// warp(d, range) → [wx, wy, wz]
-// project(view, at) → { u, v, foot: [u, vFoot], depth, inside }: depth bigger
-//   is nearer; inside is within the range across, whatever its height (the
-//   home system's chart, the ship far below the disc, still has its stations)
-// unproject(view, [u, v]) → [x, y, z], on the plane y = focus[1]
-// zoomBy(view, factor), panBy(view, [du, dv]), orbitBy(view, [dyaw, dpitch]), flatten(view) → View
-// recentre(view, ship), track(view, ship) → View
+// createView(partial) → view; warp(d, range) → the scaled offset
+// project(view, at) → { u, v, foot, depth, inside }   (chart units: the rim is 1)
+// unproject(view, [u, v]) → [x, y, z] on the focus's level
+// zoomBy, panBy, orbitBy, flatten, recentre, track → a view
 // levelOf(range) → 'system' | 'neighbourhood' | 'universe'
-// reachOn(view, at, reach) → chart units
-// ringsFor(range) → the powers of ten from range / 100 up to the range
-// toFrame(frame, [u, v], { pin }) → { x, y, edge }; PIN, the fraction of a
-//   round frame's radius a pinned point sits at
+// reachOn(view, at, reach) → a body's radius on the chart
+// ringsFor(range) → the range rings' radii, powers of ten
+// toFrame(frame, [u, v], { pin }) → { x, y, edge }
+// between(from, to, k) → the view k of the way (0…1) from one to the other
 //
-// A move that changes nothing gives back the same view, and a bad number
-// (not finite, a zoom of 0 or less) or a missing ship changes nothing.
+// Every mark stands on a stem from the focus's level. Looking straight down,
+// a true projection would hide every height, so the stems never shrink below
+// CHART.stemFloor of their tilted length: a short oblique stem still says up
+// or down.
 
-// my calls, pinned by projection.test.js so they can be tuned
-export const CHART = Object.freeze({
-  power: 0.375, // nav.js's root scale since the spread (CHART_VIEWS.all)
-  range: Object.freeze({ min: 300, open: 120000, max: 3000000 }),
-  pitchMax: 1.35, // short of side-on, so the plane never folds into a line
+export const CHART = {
+  power: 0.375,
+  range: { min: 300, open: 120000, max: 3000000 },
+  pitchMax: 1.35,
   stemFloor: 0.45,
-  miniPitch: Math.acos(0.42), // the old flat map's tilt (its TILT, 0.42)
-  levels: Object.freeze([
-    Object.freeze({ id: 'system', upTo: 8000 }),
-    Object.freeze({ id: 'neighbourhood', upTo: 250000 }),
-    Object.freeze({ id: 'universe', upTo: Infinity }),
-  ]),
-});
+  miniPitch: Math.acos(0.42), // (the flat mini-map's old tilt: MiniMap's TILT)
+  levels: [
+    { id: 'system', upTo: 8000 },
+    { id: 'neighbourhood', upTo: 250000 },
+    { id: 'universe', upTo: Infinity },
+  ],
+};
 
-// The two frames a chart is drawn in, in their SVGs' units, the old maps'
-// numbers: nav is the old nav map's 1,000 across and nav.js's MARGIN (a
-// radius 0.47 of it); mini is the old flat map's 600 by 300, its scale (half
-// its width less 34) and its middle (8 above the box's).
-export const FRAMES = Object.freeze({
-  nav: Object.freeze({ w: 1000, h: 1000, cx: 500, cy: 500, r: 470, shape: 'circle' }),
-  mini: Object.freeze({ w: 600, h: 300, cx: 300, cy: 142, r: 266, shape: 'box', pad: 8 }),
-});
+// The two charts' frames, in their SVG's units: the nav map's circle (its
+// old V = 1000 and nav.js's 0.47 margin) and the mini-map's box (600 × 300,
+// its old middle 8 above the box's).
+export const FRAMES = {
+  nav: { w: 1000, h: 1000, cx: 500, cy: 500, r: 470, shape: 'circle' },
+  mini: { w: 600, h: 300, cx: 300, cy: 142, r: 266, shape: 'box', pad: 8 },
+};
 
-export const PIN = 0.97; // a pinned point sits just inside the round rim, so its dot is whole
-const TURN = 2 * Math.PI;
-const finite = (n) => typeof n === 'number' && Number.isFinite(n);
+const TAU = Math.PI * 2;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+const wrap = (a) => {
+  if (a >= -Math.PI && a < Math.PI) return a + 0; // (as it is: no rounding)
+  const w = (((a + Math.PI) % TAU) + TAU) % TAU - Math.PI;
+  return w + 0;
+};
 const clampRange = (r) => clamp(r, CHART.range.min, CHART.range.max);
-const clampPitch = (p) => clamp(p, 0, CHART.pitchMax);
-function wrapYaw(a) {
-  let r = a - TURN * Math.floor((a + Math.PI) / TURN);
-  if (r >= Math.PI) r -= TURN;
-  if (r < -Math.PI) r += TURN;
-  return r;
-}
 
 export function createView(partial = {}) {
-  const { focus = [0, 0, 0], range = CHART.range.open, yaw = 0, pitch = 0, follow = false } = partial;
   return {
-    focus: [focus[0], focus[1], focus[2]],
-    range: finite(range) ? clampRange(range) : CHART.range.open,
-    yaw: finite(yaw) ? wrapYaw(yaw) : 0,
-    pitch: finite(pitch) ? clampPitch(pitch) : 0,
-    follow: Boolean(follow),
+    focus: partial.focus ? [...partial.focus] : [0, 0, 0],
+    range: Number.isFinite(partial.range) && partial.range > 0 ? partial.range : CHART.range.open,
+    yaw: wrap(partial.yaw ?? 0),
+    pitch: clamp(partial.pitch ?? 0, 0, CHART.pitchMax),
+    follow: Boolean(partial.follow),
   };
 }
 
 export function warp([dx, dy, dz], range) {
   const len = Math.hypot(dx, dy, dz);
-  if (len === 0) return [0, 0, 0];
+  if (!(len > 0) || !Number.isFinite(len)) return [0, 0, 0];
   const k = (len / range) ** CHART.power / len;
   return [dx * k, dy * k, dz * k];
 }
 
 export function project(view, at) {
-  const { focus, range, yaw, pitch } = view;
-  const d = [at[0] - focus[0], at[1] - focus[1], at[2] - focus[2]];
-  const [wx, wy, wz] = warp(d, range);
-  const a = wx * Math.cos(yaw) - wz * Math.sin(yaw);
-  const b = wx * Math.sin(yaw) + wz * Math.cos(yaw);
-  const vFoot = b * Math.cos(pitch);
+  const f = view.focus;
+  const d = [at[0] - f[0], (at[1] ?? f[1]) - f[1], at[2] - f[2]];
+  const [wx, wy, wz] = warp(d, view.range);
+  const c = Math.cos(view.yaw);
+  const s = Math.sin(view.yaw);
+  const a = wx * c - wz * s;
+  const b = wx * s + wz * c;
+  const vFoot = b * Math.cos(view.pitch);
+  const v = vFoot - wy * Math.max(Math.sin(view.pitch), CHART.stemFloor);
   return {
-    u: a,
-    v: vFoot - wy * Math.max(Math.sin(pitch), CHART.stemFloor),
-    foot: [a, vFoot],
-    depth: b * Math.sin(pitch) + wy * Math.cos(pitch),
-    inside: Math.hypot(d[0], d[2]) <= range, // (across: a height never takes a place off, its stem says it)
+    u: a + 0,
+    v: v + 0,
+    foot: [a + 0, vFoot + 0],
+    depth: b * Math.sin(view.pitch) + wy * Math.cos(view.pitch) + 0,
+    inside: Math.hypot(d[0], d[2]) <= view.range, // (by how far across: a height never takes a place off, its stem says it)
   };
 }
 
 export function unproject(view, [u, v]) {
-  const { focus, range, yaw, pitch } = view;
-  const b = v / Math.cos(pitch);
-  const wx = u * Math.cos(yaw) + b * Math.sin(yaw);
-  const wz = b * Math.cos(yaw) - u * Math.sin(yaw);
-  const len = Math.hypot(wx, wz);
-  if (len === 0) return [focus[0], focus[1], focus[2]];
-  const k = (range * len ** (1 / CHART.power)) / len;
-  return [focus[0] + wx * k, focus[1], focus[2] + wz * k];
+  const f = view.focus;
+  const a = u;
+  const b = v / Math.cos(view.pitch);
+  const c = Math.cos(view.yaw);
+  const s = Math.sin(view.yaw);
+  const wx = a * c + b * s;
+  const wz = -a * s + b * c;
+  const rho = Math.hypot(wx, wz);
+  if (!(rho > 0)) return [...f];
+  const len = view.range * rho ** (1 / CHART.power);
+  return [f[0] + (wx / rho) * len, f[1], f[2] + (wz / rho) * len];
 }
 
 export function zoomBy(view, factor) {
-  if (!finite(factor) || factor <= 0) return view;
+  if (!Number.isFinite(factor) || factor <= 0) return view;
   const range = clampRange(view.range / factor);
   return range === view.range ? view : { ...view, range };
 }
 
-// The new focus is the point on the focus plane drawn at (−du, −dv), so the
-// old middle is drawn at exactly (du, dv) and whatever was under the hand
-// stays under it. A linear pan would race the ship away from the hand, since
-// the scale is steepest at the middle. The hook anchors a whole drag on the
-// view it began on (input.js's panFrom): step by step, a fisheye barely moves.
+// (the focus moves to the point drawn where the hand's opposite is, so the
+// old middle lands exactly where the drag went: a linear pan would race the
+// ship away, the 0.375 scale being steepest at the middle)
 export function panBy(view, [du, dv]) {
-  if (!finite(du) || !finite(dv)) return view;
+  if (!Number.isFinite(du) || !Number.isFinite(dv) || (du === 0 && dv === 0)) return view;
   const [x, , z] = unproject(view, [-du, -dv]);
   return { ...view, focus: [x, view.focus[1], z], follow: false };
 }
 
 export function orbitBy(view, [dyaw, dpitch]) {
-  const yaw = finite(dyaw) ? wrapYaw(view.yaw + dyaw) : view.yaw;
-  const pitch = finite(dpitch) ? clampPitch(view.pitch + dpitch) : view.pitch;
+  if (!Number.isFinite(dyaw) || !Number.isFinite(dpitch)) return view;
+  const yaw = wrap(view.yaw + dyaw);
+  const pitch = clamp(view.pitch + dpitch, 0, CHART.pitchMax);
   return yaw === view.yaw && pitch === view.pitch ? view : { ...view, yaw, pitch };
 }
 
 export const flatten = (view) => (view.yaw === 0 && view.pitch === 0 ? view : { ...view, yaw: 0, pitch: 0 });
 
-const shipAt = (ship) => (ship && finite(ship.x) && finite(ship.y) && finite(ship.z) ? [ship.x, ship.y, ship.z] : null);
+export const recentre = (view, ship) => ({ ...view, focus: [ship.x, ship.y ?? 0, ship.z], follow: true });
 
-export function recentre(view, ship) {
-  const at = shipAt(ship);
-  return at ? { ...view, focus: at, follow: true } : view;
-}
-
-// on every where() tick: a followed ship is the focus; otherwise the focus
-// only takes the ship's height, so the stems are still measured from it
+// on every look at the ship: following, the focus is the ship; otherwise only
+// its height is, so the stems stay measured from the ship's level
 export function track(view, ship) {
-  const at = shipAt(ship);
-  if (!at) return view;
+  if (!ship || !Number.isFinite(ship.x) || !Number.isFinite(ship.z)) return view;
+  const y = Number.isFinite(ship.y) ? ship.y : 0;
   const [fx, fy, fz] = view.focus;
-  if (view.follow) return at[0] === fx && at[1] === fy && at[2] === fz ? view : { ...view, focus: at };
-  return at[1] === fy ? view : { ...view, focus: [fx, at[1], fz] };
+  if (view.follow) return fx === ship.x && fy === y && fz === ship.z ? view : { ...view, focus: [ship.x, y, ship.z] };
+  return fy === y ? view : { ...view, focus: [fx, y, fz] };
 }
 
-export const levelOf = (range) => (CHART.levels.find((l) => range < l.upTo) ?? CHART.levels.at(-1)).id;
+export const levelOf = (range) => CHART.levels.find((l) => range < l.upTo).id;
 
-// how big a body of this reach is drawn where it is: half the stretch of the
-// scale across it, so it grows as the chart zooms in and shrinks at the rim
 export function reachOn(view, at, reach) {
-  const { focus, range } = view;
-  const dist = Math.hypot(at[0] - focus[0], at[1] - focus[1], at[2] - focus[2]);
-  const r = finite(reach) ? Math.max(0, reach) : 0;
-  const rho = (n) => (n / range) ** CHART.power;
-  return (rho(dist + r) - rho(Math.max(0, dist - r))) / 2;
+  const f = view.focus;
+  const dist = Math.hypot(at[0] - f[0], (at[1] ?? f[1]) - f[1], at[2] - f[2]);
+  const rho = (r) => (Math.max(0, r) / view.range) ** CHART.power;
+  return (rho(dist + reach) - rho(dist - reach)) / 2;
 }
 
 export function ringsFor(range) {
-  if (!finite(range) || range <= 0) return [];
-  const rings = [];
-  for (let k = Math.floor(Math.log10(range / 100)); ; k++) {
-    const ring = Number(`1e${k}`); // (exact, where 10 ** k may not be)
-    if (ring >= range) return rings;
-    if (ring >= range / 100) rings.push(ring);
-  }
+  const out = [];
+  for (let k = Math.ceil(Math.log10(range / 100) - 1e-9); 10 ** k < range; k++) out.push(10 ** k);
+  return out;
 }
 
-// chart units to a frame's: edge is outside the circle, or the box inset by
-// its pad; pinned, an outside point comes back onto the rim or into the box
 export function toFrame(frame, [u, v], { pin = false } = {}) {
-  const { cx, cy, r } = frame;
+  let x = frame.cx + u * frame.r;
+  let y = frame.cy + v * frame.r;
   if (frame.shape === 'circle') {
-    const out = Math.hypot(u, v);
-    const edge = out > 1;
-    const k = edge && pin ? PIN / out : 1;
-    return { x: cx + u * r * k, y: cy + v * r * k, edge };
+    const d = Math.hypot(u, v);
+    const edge = d > 1;
+    if (edge && pin) {
+      const k = 0.97 / d;
+      x = frame.cx + u * k * frame.r;
+      y = frame.cy + v * k * frame.r;
+    }
+    return { x, y, edge };
   }
-  const pad = frame.pad ?? 0;
-  const x = cx + u * r;
-  const y = cy + v * r;
-  const edge = x < pad || x > frame.w - pad || y < pad || y > frame.h - pad;
-  if (!edge || !pin) return { x, y, edge };
-  return { x: clamp(x, pad, frame.w - pad), y: clamp(y, pad, frame.h - pad), edge };
+  const p = frame.pad ?? 0;
+  const edge = x < p || x > frame.w - p || y < p || y > frame.h - p;
+  if (edge && pin) {
+    x = clamp(x, p, frame.w - p);
+    y = clamp(y, p, frame.h - p);
+  }
+  return { x, y, edge };
+}
+
+// A glide's view k of the way from one view to another: the range on a
+// log scale (so a zoom reads even, a system to everything), the focus in a
+// line, the turn the short way round. At 1 it is `to` itself.
+export function between(from, to, k) {
+  if (k >= 1) return to;
+  if (k <= 0) return from;
+  const lerp = (a, b) => a + (b - a) * k;
+  const turn = wrap(to.yaw - from.yaw);
+  return {
+    focus: from.focus.map((f, i) => lerp(f, to.focus[i])),
+    range: Math.exp(lerp(Math.log(from.range), Math.log(to.range))),
+    yaw: wrap(from.yaw + turn * k),
+    pitch: lerp(from.pitch, to.pitch),
+    follow: to.follow,
+  };
 }

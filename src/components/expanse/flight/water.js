@@ -2,9 +2,7 @@
 // at 0, Mustafar's lava at 2.5, Dagobah's swamp), following the ship in
 // whole kilometres so it always reaches the fog. Sea and lake catch the sun
 // (smooth, a little see-through over the shallows); swamp is murky; lava
-// glows. Its colour is a generated planet's own sea, else its kind's
-// (lib/land/flight/planetTables.js's WATER_LOOKS), leaning on the planet's
-// palette.
+// glows. Its colour leans on the planet's palette; a generated planet's is its own.
 //
 //   createWater(scene, spec) → { place(ship, at), dispose() } | null (no water)
 
@@ -13,6 +11,7 @@ import { WATER_LOOKS as LOOKS } from '../../../lib/land/flight/planetTables';
 
 const SIZE = 60000; // m: past the fog's far edge either way
 const SNAP = 1000;
+
 
 export function createWater(scene, spec) {
   const w = spec.water;

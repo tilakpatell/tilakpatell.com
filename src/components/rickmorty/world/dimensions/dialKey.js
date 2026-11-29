@@ -11,3 +11,23 @@ export function dialKey(e) {
   if (e.key === 'Escape') return e.repeat ? 'ignore' : 'close';
   return null;
 }
+
+// …and a controller's presses there (../../games/pad.js's readings, this
+// frame's and the last), as the keys they stand for: the d-pad or the stick
+// turns it, A sets it, B puts the gun down (RmWorld hands them to the dial)
+const STICK = 0.5;
+export function dialPad(now, before) {
+  if (!now) return [];
+  const was = before ?? {};
+  const out = [];
+  if ((now.down && !was.down) || (now.ly > STICK && !(was.ly > STICK))) out.push('ArrowDown');
+  if ((now.up && !was.up) || (now.ly < -STICK && !(was.ly < -STICK))) out.push('ArrowUp');
+  if (now.a && !was.a) out.push('Enter');
+  if (now.b && !was.b) out.push('Escape');
+  return out;
+}
+
+// …and on a touch screen, with none of these keys, what the dial's foot says
+// in their place (RmHud passes it there; a keyboard keeps the dial's own, or
+// Rick's rooms'): a tap picks a row, the × at the top puts it away
+export const TOUCH_FOOT = { gun: 'Tap a place to set the dial, or × to put the gun down', rooms: 'Tap one to pick it, or × to back out' };

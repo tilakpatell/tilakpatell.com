@@ -11,35 +11,27 @@
 // Scattered islands and craters are placed from the planet's own seed.
 //
 // Ids are lower case because the shared world's database takes nothing else
-// (supabase/migrations' planets check). An Expanse planet or moon is its
-// generator id through expanse.js's canonicalId, 'e:sx,sz:i:j' or
-// 'e:sx,sz:i:j:k' (a sector off the middle layer writes its height too), and
-// every spelling of it is read back as that one.
-//
-// Only the fifty are built on (the endless universe's spec): a named world
-// and the thirteen seeded Expanse planets (SEEDED_EXPANSE) are the roster,
-// as they were, with ROSTER_EXTRA's fields beside theirs. Any other planet
-// or moon the rows know is generated.js's, from its row alone: its own
-// variety and, but for a gas giant, a round ground; not to be built on.
+// (supabase/migrations' planets check); an Expanse planet is its sector.js id
+// lowered, 'e:sx,sz:i:j', and either case is read back.
 //
 // Pure: no three.js, nothing from a world. An Expanse row is
 // { id (lower case), name, type, seed (the generator's bigint, as a string),
-// radius, moons (a count), rings, system: { faction, traffic, hazard } }; a
-// moon's is { id, name, type: 'rocky' | 'icy', seed, radius?, system, parent
-// (its planet's id) }. `expanse` is the rows or a lookup, id → row | null.
+// system: { faction, traffic, hazard } }; `expanse` is the rows or a lookup,
+// id → row | null.
 //
 //   planetsOf(rows) → { id, name, type, seed }[]: the named worlds, then the rows'
 //   TYPE_BIOMES[type] → an Expanse planet's biomes
 //   TERRAIN_VERSION → the ground's version (what's built is put back on a newer one)
-//   ROSTER_EXTRA → the fields a spec gained after the fifty were locked, as the fifty have them
+//   ROSTER_EXTRA → what the fifty carry beside their seventeen fields
 //   planetSpecOf(id, { expanse }) → { id, name, seed, type, climate, biomes, pois, pits,
-//     palette, clutter, step, soft, ground, water, fog, landmarks, hero,
+//     palette, clutter, step, soft, ground, water, fog, landmarks, hero, and ROSTER_EXTRA's keys:
 //     kind, parent, buildable, round, character, sky, weather, flora, fauna, exotic } | null
+//     (an id in either case, its sector with or without its height; a moon is 'e:sx,sz:i:j:k')
 
 import { fold } from './fnl.js';
 import { canonicalId, expanseLookup } from './expanse.js';
-import { generatedSpecOf } from './generated.js';
 import { hash64 } from './hash.js';
+import { generatedSpecOf } from './generated.js';
 import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, TYPE_LOOK, WORLDS, expand, familyOf } from './planetTables.js';
 
 // The ground's version, for what's built on it (the shared world's
@@ -52,11 +44,12 @@ export const TERRAIN_VERSION = 2;
 
 export { TYPE_BIOMES };
 
-// What a spec says beyond the seventeen fields the fifty were locked with
-// (planetSpec.test.js's roster): what kind of body it is, whose moon, whether
-// it may be built on, and the generated planets' round ground and variety,
-// none of which the fifty have.
+const CLIMATE = PLANE_CLIMATE;
+
+// what the fifty carry beside their own fields: nothing new, and they may be built on
 export const ROSTER_EXTRA = { kind: 'planet', parent: null, buildable: true, round: null, character: null, sky: null, weather: null, flora: null, fauna: null, exotic: null };
+
+const SEEDED = new Set(SEEDED_EXPANSE.map(([id]) => id));
 
 // a named world's seed is its own where it has one (Hoth's), else its id hashed
 const seedOf = (w) => w.seed ?? fold(hash64('fly', w.id));
@@ -74,7 +67,7 @@ const specOf = ({ id, name, type, seed }, w) => ({
   name,
   seed,
   type,
-  climate: PLANE_CLIMATE,
+  climate: CLIMATE,
   biomes: expand(w.biomes, seed),
   pois: w.pois ?? [],
   pits: w.pits ?? [],
@@ -89,13 +82,10 @@ const specOf = ({ id, name, type, seed }, w) => ({
   hero: w.hero ?? null,
 });
 
-const SEEDED = new Set(SEEDED_EXPANSE.map(([id]) => id));
-const known = (type) => Object.hasOwn(TYPE_BIOMES, type);
-
-// a type's template: the galaxy world its stacks and its look are taken from
-const templateOf = (type) => {
+// an Expanse row through its type's template: the seeded thirteen's ground, as it always was
+const templateSpec = (id, p, type) => {
   const look = TYPE_LOOK[type];
-  return { biomes: TYPE_BIOMES[type], palette: look.palette, clutter: look.clutter, soft: look.soft, ground: look.ground, water: look.water };
+  return specOf({ id, name: p.name, type, seed: expanseSeed(p) }, { biomes: TYPE_BIOMES[type], palette: look.palette, clutter: look.clutter, soft: look.soft, ground: look.ground, water: look.water });
 };
 
 export function planetSpecOf(planetId, { expanse = null } = {}) {
@@ -104,10 +94,12 @@ export function planetSpecOf(planetId, { expanse = null } = {}) {
   const w = WORLDS.find((x) => x.id === named);
   if (w) return { ...specOf({ id: named, name: w.name, type: w.type, seed: seedOf(w) }, w), ...ROSTER_EXTRA };
   const id = canonicalId(planetId);
-  const row = id && expanseLookup(expanse)(id);
-  if (!row) return null;
-  // the thirteen the roster flies, as they always were
-  if (SEEDED.has(id)) return known(row.type) ? { ...specOf({ id, name: row.name, type: row.type, seed: expanseSeed(row) }, templateOf(row.type)), ...ROSTER_EXTRA } : null;
-  // any other: generated from its own row, round unless it's a gas giant
-  return generatedSpecOf({ ...row, id }, familyOf(row.type));
+  if (!id) return null;
+  const p = expanseLookup(expanse)(id);
+  if (!p) return null;
+  if (SEEDED.has(id)) return TYPE_BIOMES[p.type] ? { ...templateSpec(id, p, p.type), ...ROSTER_EXTRA } : null;
+  const family = familyOf(p.type);
+  if (!TYPE_BIOMES[family]) return null;
+  const moon = id.split(':').length === 5;
+  return generatedSpecOf({ ...p, id, parent: moon ? (p.parent ?? id.slice(0, id.lastIndexOf(':'))) : null }, family);
 }

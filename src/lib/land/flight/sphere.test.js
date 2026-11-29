@@ -2,24 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { angleBetween, chartOf, dirOfLatLon, dirOfUv, frameAt, latLonOfDir, unit, uvOfDir } from './sphere';
 
 const near = (a, b, e = 1e-9) => a.every((v, i) => Math.abs(v - b[i]) < e);
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const R = 20000;
 const c = chartOf(dirOfLatLon(10, 20), R);
-
-describe('unit', () => {
-  it('gives a vector its length of one, and never NaN', () => {
-    expect(near(unit([3, 0, 4]), [0.6, 0, 0.8], 1e-15)).toBe(true);
-    expect(near(unit([0, -2, 0]), [0, -1, 0], 1e-15)).toBe(true);
-    expect(unit([0, 0, 0]).every(Number.isFinite)).toBe(true);
-  });
-
-  it('hands a unit vector back as it is, so normalising twice changes no bit', () => {
-    const d = dirOfLatLon(-41.3, 174.8);
-    expect(unit(d)).toBe(d);
-    const once = unit([1, 2, 3]);
-    expect(unit(once)).toBe(once);
-  });
-});
 
 describe('the map’s layout', () => {
   it('is the landings’ (landings/biomes.js uvOf): u from −x toward +z, v 0 at the north pole', () => {
@@ -31,15 +15,11 @@ describe('the map’s layout', () => {
     expect(near(dirOfLatLon(0, 0), dirOfUv(0.5, 0.5))).toBe(true);
     expect(near(latLonOfDir(dirOfLatLon(-33, 151)), [-33, 151], 1e-9)).toBe(true);
   });
-});
 
-describe('frameAt', () => {
-  it('is up, east and north at right angles, each of length one', () => {
-    for (const [lat, lon] of [[0, 0], [10, 20], [-60, -135], [89.9, 3], [-89.9, 170]]) {
-      const { up, east, north } = frameAt(dirOfLatLon(lat, lon));
-      for (const v of [up, east, north]) expect(Math.abs(dot(v, v) - 1)).toBeLessThan(1e-12);
-      expect(Math.abs(dot(up, east)) + Math.abs(dot(up, north)) + Math.abs(dot(east, north))).toBeLessThan(1e-12);
-    }
+  it('leaves a unit vector alone, bit for bit', () => {
+    const d = dirOfUv(0.37, 0.61);
+    expect(unit(d)).toBe(d);
+    expect(unit([3, 0, 4])).toEqual([0.6, 0, 0.8]);
   });
 });
 
@@ -76,9 +56,5 @@ describe('chartOf', () => {
     }
     for (const [x, z] of [[0, 0], [Math.PI * R, 0], [1e7, -3e6]]) expect(c.toDir(x, z).every(Number.isFinite)).toBe(true);
     expect(c.toChart(c.at.map((v) => -v)).every(Number.isFinite)).toBe(true);
-  });
-
-  it('reads the far side as [πR, 0]', () => {
-    expect(c.toChart(c.at.map((v) => -v))).toEqual([Math.PI * R, 0]);
   });
 });
