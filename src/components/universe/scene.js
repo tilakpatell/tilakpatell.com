@@ -160,6 +160,7 @@ import { createMeteors } from './meteors';
 import { createMines } from './mines';
 import { createExistingPlay } from './events/playExisting';
 import { createFarPlay } from './events/playFar';
+import { createSignalsPlay } from './events/playSignals';
 import { createSceneEvents } from './events/sceneEvents';
 import { DEBRIS_DRIFT, SKY_FAR, buildDeepSpace } from './deepspace';
 import { FAR_SLOTS, FAR_STARS, createFarStars } from './farStars';
@@ -911,7 +912,7 @@ export async function create(canvas, ctx) {
     else if (press + 1 >= MINED_OUT) market.empty(id);
     return HOLD.stowed(got.map((g) => `${g.n} ${GOODS[g.good].name.toLowerCase()}`).join(', '));
   };
-  const thingPlay = createThingPlay({ sectors: () => expanse.sectors().values(), pay: (what, n) => pay(what, n), say: (text) => (state.note = { text, until: wall() + 3.5 }), travelling: () => Boolean(state.auto || state.jump), universe, reduced, stow });
+  const thingPlay = createThingPlay({ sectors: () => expanse.sectors().values(), pay: (what, n) => pay(what, n), say: (text) => (state.note = { text, until: wall() + 3.5 }), travelling: () => Boolean(state.auto || state.jump), universe, reduced, stow, follow: (row, lead) => events.follow(row, lead) });
   // and the big things, the Maw and the big stars, as landmarks on the sky, upright in the world (landmarks.js)
   const landmarks = createLandmarks(map, { skyFar: SKY_FAR });
   await breathe();
@@ -1256,11 +1257,10 @@ export async function create(canvas, ctx) {
   const leviathans = createLeviathans(map, { small }); // (purrgil, or a Cromulon)
   const meteors = createMeteors(map, { small, tier }); // (a stream of rocks across your path)
   const mines = createMines(map, { small }); // (a minefield across your way)
-  // what the director sets going, played (events/playExisting.js): the escort and the eclipse with it, and what's due a moment on (`play.later`);
-  // and every event with the director, what's round the ship and whose space it is (events/sceneEvents.js)
+  // what the director sets going, played (events/playExisting.js, with the escort, the eclipse and what's due a moment on, `play.later`; the far fights, playFar.js; the signals, playSignals.js), and every event with the director, what's round the ship and whose space it is (events/sceneEvents.js)
   const play = createExistingPlay({ group: map, hunters, traffic, pieces, leviathans, meteors, mines, novae, fleet, camera, burn, small, reduced, state: () => state, side: sideHere, emit: (e) => emit(e), hurt: (n) => hurt(n), deed, wall: () => wall(), travelling: (s) => travelling(s), leadOf: (s) => leadOf(s), hunts: () => hunts, hunted: () => (hunts += 1), litKey: () => litBy.key, onRemover: (s) => startRemover(s), onDestroyer: (ambush) => (capFight = { interdict: Boolean(ambush.interdict), said: new Set(), hurt: false }), remover: () => remover, places, stars: () => expanse.stars() });
   const far = createFarPlay({ skirmishes, hunters, pieces, leviathans, meteors, pops, burn, crashFx, deed, camLocal, expanse, side: sideHere, later: play.later, look: places.look, reduced, state: () => state, emit: (e) => emit(e), front: () => front, solids: () => solidsNow, spaceT: () => state.spaceT });
-  const events = createSceneEvents({ play, players: [far], hunters, expanse, places, device: device(), small, state: () => state, side: sideHere, busyElse: (live) => Boolean(law?.busy) || Boolean(hunters?.active) || pieces.destroyerHere || Boolean(remover) || leviathans.holds(live) || meteors.count > 0 || mines.count > 0 || state.view === 'map' || Boolean(props.charting) || Boolean(state.held) || Boolean(front?.near), setHolder: (h) => { holderNow = h; stockUp(); }, jumping: () => state.jump, atStation: () => Boolean(state.at && byId(state.at)?.kind === 'core'), inGate: () => state.at === 'starwars', hurtNow: () => state.hurtNow ?? 0, spaceT: () => state.spaceT, diff, standing, litKey: () => litBy.key, travelling: (s) => travelling(s), solids: () => solidsNow });
+  const events = createSceneEvents({ play, players: [far, createSignalsPlay({ group: map, hunters, traffic, burn, reduced, side: sideHere, emit: (e) => emit(e), deed, pay, note: (text) => (state.note = { text, until: wall() + 4 }), prepare: (o) => sendAndWarm(o), solids: () => solidsNow })], hunters, expanse, places, device: device(), small, state: () => state, side: sideHere, busyElse: (live) => Boolean(law?.busy) || Boolean(hunters?.active) || pieces.destroyerHere || Boolean(remover) || leviathans.holds(live) || meteors.count > 0 || mines.count > 0 || state.view === 'map' || Boolean(props.charting) || Boolean(state.held) || Boolean(front?.near), setHolder: (h) => { holderNow = h; stockUp(); }, jumping: () => state.jump, atStation: () => Boolean(state.at && byId(state.at)?.kind === 'core'), inGate: () => state.at === 'starwars', hurtNow: () => state.hurtNow ?? 0, spaceT: () => state.spaceT, diff, standing, litKey: () => litBy.key, travelling: (s) => travelling(s), solids: () => solidsNow });
   let leviathanSaidAt = -1e9; // the crew's last word about shooting one
   // the other pilots, once online (with reduced motion too: they're people)
   const pilots = createPilots(map, { T, colors: BOLT_COLOR, fleet: reduced ? null : fleet, kinds: HUNTER_KINDS });

@@ -31,10 +31,14 @@
 //   spot(ship) → { x, y, z } | null: somewhere out ahead, clear of what's
 //     there, for a skirmish or a character (the far play's: playFar.js),
 //   fights() → what's burning that isn't yours (the far play's: state.fights),
-//   follow(row, lead), cameFrom(),
-//     setCameFrom(o), outOfJump(j, park), afterJump(j, park): what later
-//     tasks fill in (false, null, nothing, park, and
-//     { type: 'jumped', id } till then),
+//   follow(row, lead) → whether it started: a beacon of lane 4a's followed
+//     (things/index.js's press), what its lead plays (signals.js's FOLLOW)
+//     forced beside it (besideBeacon), not out ahead along the nose: the
+//     pilot's own act at the beacon, so over the arrival's minute, a big one
+//     and a full budget; false for any other lead, with no ship, or no room,
+//   cameFrom(), setCameFrom(o), outOfJump(j, park), afterJump(j, park): what
+//     later tasks fill in (null, nothing, park, and { type: 'jumped', id }
+//     till then),
 //   setStep(step, floor): the events cap by the pace's quality step,
 //   clear(): every player cleared and a held event dropped (wherever the
 //     scene ends what's going on: a jump, the rift, a portal, the ship
@@ -89,6 +93,7 @@ import { SIDES } from '../sides';
 import { byId } from '../universes';
 import { createHere } from './holder';
 import { trafficHere } from './life';
+import { FOLLOW, besideBeacon } from './signals';
 import { ZONE, systemAt, whereFor, zonesAround } from './zones';
 
 // what's round the ship, gathered again this often (s of the scene's clock) or after this much flight
@@ -398,7 +403,13 @@ export function createSceneEvents(deps) {
       return null;
     },
     fights: () => all.flatMap((p) => p.fights?.() ?? []),
-    follow: () => false,
+    follow(row, lead) {
+      const kind = lead && Object.hasOwn(FOLLOW, lead) ? FOLLOW[lead] : null;
+      const ship = state().ship;
+      if (!kind || !ship || !playerOf(kind)) return false;
+      const at = besideBeacon(row, ship, solids());
+      return Boolean(at) && happen(kind, ship, { force: true, at });
+    },
     cameFrom: () => null,
     setCameFrom: nothing,
     outOfJump: (j, park) => park,

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { UNIVERSE, fullSector, rowAt, tailOf, wormholeExit } from '../../expanse/shared/gen';
+import { THING_KINDS, UNIVERSE, fullSector, rowAt, tailOf, thingRow, traitsOf, wormholeExit } from '../../expanse/shared/gen';
+import { THINGS } from '../words';
 import { createThingPlay } from './index';
 
 const s = fullSector(UNIVERSE, 1, 0, 0, { lattice: false });
@@ -53,5 +54,44 @@ describe('things in space played', () => {
     expect(pay).toHaveBeenCalledWith('found', 2);
     p.press(st);
     expect(pay).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a beacon followed', () => {
+  // a beacon of E:1,0's lattice, and a ship at it
+  const full = fullSector(UNIVERSE, 1, 0, 0);
+  const kind = THING_KINDS.findIndex((k) => k.kind === 'beacon');
+  const i = [...Array(full.things.count).keys()].find((k) => full.things.kind[k] === kind);
+  const row = thingRow(full, i);
+  const at = (o = {}) => {
+    const pay = vi.fn();
+    const say = vi.fn();
+    const p = createThingPlay({ sectors: () => [full], pay, say, universe: UNIVERSE, ...o });
+    const st = ship(row.at);
+    p.update(st, 0.3, 0);
+    expect(p.near()).toMatchObject({ id: row.id, kind: 'beacon', verb: 'follow' });
+    say.mockClear();
+    return { p, st, say, pay };
+  };
+
+  it('hands the beacon and its lead to what it leads to, once a visit, and says nothing of its own', () => {
+    const follow = vi.fn(() => true);
+    const { p, st, say } = at({ follow });
+    expect(p.press(st)).toBe(true);
+    expect(follow).toHaveBeenCalledTimes(1);
+    expect(follow).toHaveBeenCalledWith(row, traitsOf(row).leads);
+    expect(say).not.toHaveBeenCalled();
+    p.press(st);
+    expect(follow).toHaveBeenCalledTimes(1);
+  });
+
+  it('says its own line as ever when nothing follows it', () => {
+    const line = THINGS.did({ verb: 'follow', leads: traitsOf(row).leads });
+    const a = at({ follow: vi.fn(() => false) });
+    expect(a.p.press(a.st)).toBe(true);
+    expect(a.say).toHaveBeenCalledWith(line);
+    const b = at();
+    expect(b.p.press(b.st)).toBe(true);
+    expect(b.say).toHaveBeenCalledWith(line);
   });
 });

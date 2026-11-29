@@ -5,10 +5,12 @@
 // sectors the Expanse has loaded and the ship, and says what happened. It
 // never stores anything: what's been paid is for the visit.
 //
-// createThingPlay({ sectors, pay, say, travelling, universe, reduced }) → { update(state, dt, t), press(state) → boolean,
+// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow }) → { update(state, dt, t), press(state) → boolean,
 //   near() → { id, kind, verb } | null, ledger }
 //   sectors() → an iterable of loaded sectors; pay(what, n) the scene's earning (EARN keys);
 //   say(text) a note on screen; travelling() → true mid-trip (a wormhole throws only by hand)
+//   follow(row, lead) → boolean: a beacon's first press a visit hands its row and its lead to the
+//   events (lane 4b's: what it leads to, beside it); true, and the event's own note stands for this one's
 //   update reads and writes the scene's state: shield, hitAt (the regen waits after a drain as
 //   after a hit, but a drain is no hit: no laser, no shake), static (the HUD's scramble), ship
 //   (a wormhole's throw), clock
@@ -22,7 +24,7 @@ const LOOK = 0.25; // seconds between looks for what's near enough to act on
 const LATTICE_ACTS = new Set(THING_KINDS.map((k, i) => (actionOf(k.kind) ? i : -1)).filter((i) => i >= 0));
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-export function createThingPlay({ sectors, pay, say = () => {}, travelling = () => false, universe, reduced = false, stow = null } = {}) {
+export function createThingPlay({ sectors, pay, say = () => {}, travelling = () => false, universe, reduced = false, stow = null, follow = null } = {}) {
   const ledger = createLedger();
   let looked = 0;
   let near = null; // { id, kind, row, reach }
@@ -131,8 +133,10 @@ export function createThingPlay({ sectors, pay, say = () => {}, travelling = () 
     press(state) {
       if (!near || !state.ship) return false;
       const traits = traitsOf(near.row);
+      const first = !ledger.paid(near.id); // (read before act marks it)
       const r = act(ledger, { kind: near.kind, id: near.id, traits });
       if (!r) return false;
+      if (near.kind === 'beacon' && first && follow?.(near.row, r.leads)) return true;
       // (mining and salvage go into the hold, the market's, when there is one;
       // its own line said: what it took, the hold full, or the field worked out)
       const id = near.id ?? `${near.sector?.id}:t${near.i}`;
