@@ -186,3 +186,76 @@ Set aside the ships, the lists are the same at every pose but two, and neither d
 The rises of a few triangles (`belt` +12, `old-rim` +4, `station` +4, `far-rim` +2) are the engines’ quads. No pose had a page error, on either side, in any run.
 
 The measured numbers, per pose, are in `gate-5b1/numbers.json`, written from the four runs’ reports (the full reports, with every draw, are 300 KB, so they stay in `lab/`).
+
+## PR 5b.1’s gate again, after the review (`daba13f66`)
+
+The review of orbit found six things, and `daba13f66` fixed them: a bake is let go when its body goes before its map comes, and a map that comes in at rest asks for frames till its fade is whole. So the gate ran again on `eu/lane-5b` at `daba13f66`, on the shared machine with lane 4b at work beside it (a load of 7 to 12).
+
+| command | outcome |
+| --- | --- |
+| `npm run lint` | clean, exit 0 |
+| `npm test` | 1,983 files passed, 1 skipped; 21,574 tests passed, 8 skipped; none failed (660 s) |
+| `npm run build -- --outDir /dev/shm/lane-5b-dist --emptyOutDir` | built, exit 0 (the dist removed after, `public/github.json` put back) |
+| `node scripts/health.mjs --check --skip build` | within budget: `glsl-sites` 610 (613), `boundary-breaks` 473 (475), `cycles` 5 (5), `loops` 55 (58), `big-files` 22 (22), the rest as before |
+| `node scripts/flight-island.mjs --check` | `ok   176 files on the island, 41 marked rows, 63 references` |
+
+In the build’s manifest, the universe scene’s chunk and the 178 chunks it imports statically hold no FastNoiseLite, which the orbit map’s worker chunk does. (`planetSpecOf` is minified away in every chunk, so FastNoiseLite is the mark that can be read.)
+
+`scene.js` is 6,525 lines (`wc -l`), as at the first gate: the fix changed one line, the draw-on test’s `landing.fading()`.
+
+### The roster and the galaxy keep their look
+
+**The galaxy.** Nothing it draws has changed since the first gate. `daba13f66` touches the universe’s scene, its landing, the flight’s face and the orbit maps; only the face makes the maps, only the landing imports the face, and no galaxy file imports any of them. The first gate’s pictures stand.
+
+**The universe.** The held run again (reduced motion, `Math.random` seeded, the first gate’s copy of the script made afresh from today’s), at the fourteen baseline poses, set against main’s held shots from the first gate:
+- 11 are the same, pixel for pixel.
+- `overview`: 326 pixels (0.035%) off by more than 8, all in a box of 50 × 80: a clock face on a planet, showing 03:55 on main and 05:26 now.
+- `landing-middleearth`: 486 (0.053%), the edges of a crew figure.
+- `station`: 1,657 (0.18%), none off by more than 19: flecks in its lit windows.
+
+They are the first gate’s three, and the lane’s two held runs differ from each other there as much as from main (350, 589 and 1,517 pixels).
+
+Calls and triangles, held, are main’s draw for draw at 13 of the 14. At `maw` the lane drew the deep-space nebula’s cloud quad (1 call, 2 triangles) and main’s held run didn’t. It changes no pixel, main’s unheld run drew it there, and at the first gate it went the other way at `middleearth-limb` (main drew it and the lane didn’t; now both do). It comes and goes between runs of the same code.
+
+### A generated planet from orbit
+
+The fix changes how maps come and go, so the maps were read again: a copy of the check that, once nothing is baking and every map is worn whole, reads each generated body’s surface off the scene graph (its `planet:` or `moon:` group; `__universeDebug.landing` is the landing’s debug, with no `bodies()`).
+
+| pose | wears no map | wears its 256 × 128 map and relief, `uSkinMix` 1 |
+| --- | --- | --- |
+| `expanse-system` | the gas giant `E:1,0:0:0` | its six other planets and seven moons |
+| `expanse-station` | the giants `E:1,0:4:3` and `E:1,0:4:4` | its four other planets and thirteen moons |
+| `expanse-system`, in reduced motion | the gas giant | every other planet and moon, whole |
+
+The last row is the fix’s own case: with reduced motion the scene draws only when asked, and before it a map that came in at rest could stop part way. The held run of every pose had no “still coming” warning either.
+
+Calls and triangles, unheld: `expanse-system` 46, 177,320 (Task 5’s after: 46, 177,308), `expanse-station` 40, 51,260 (48, 55,006). With ships and engines set aside, both are 50, 187,460 and 44, 61,420: Task 5’s before and after, draw for draw. What differs is the engines’ quads, and traffic TIEs at the station in Task 5’s run (8 calls).
+
+### Calls and triangles at the baseline poses, at `mid`
+
+Main’s side is the first gate’s: main hasn’t changed. Held, mean frame of three in ms:
+
+| pose | main: calls, triangles | lane: calls, triangles | frame ms, main / lane |
+| --- | --: | --: | --: |
+| `overview` | 93, 488,926 | 93, 488,926 | 1,265.5 / 1,908.8 |
+| `falcon-sun` | 75, 473,918 | 75, 473,918 | 1,696.3 / 1,495.8 |
+| `middleearth-limb` | 36, 35,096 | 36, 35,096 | 1,019.5 / 990.4 |
+| `rickmorty` | 37, 36,286 | 37, 36,286 | 1,237.1 / 884.1 |
+| `gaming` | 40, 45,462 | 40, 45,462 | 891.9 / 943.4 |
+| `caribbean` | 36, 27,156 | 36, 27,156 | 1,070.3 / 1,232.7 |
+| `middleearth` | 36, 35,096 | 36, 35,096 | 925.7 / 900.1 |
+| `breakingbad` | 62, 29,296 | 62, 29,296 | 1,008.7 / 1,083.4 |
+| `office` | 37, 20,600 | 37, 20,600 | 772.2 / 697.8 |
+| `belt` | 43, 421,294 | 43, 421,294 | 1,429.9 / 890.2 |
+| `maw` | 40, 74,244 | 41, 74,246 | 936 / 556.5 |
+| `landing-middleearth` | 71, 50,560 | 71, 50,560 | 1,500.7 / 1,040.2 |
+| `station` | 73, 473,198 | 73, 473,198 | 1,657.5 / 1,043 |
+| `far-rim` | 38, 40,578 | 38, 40,578 | 484.9 / 585.5 |
+
+The endless poses, unheld, against main’s run at the first gate:
+- `old-rim`: main 37, 52,552. The lane read 39, 55,546 once, a hunter’s TIE interceptor in view (2 calls, 2,994 triangles; main’s run had a hunter’s bomber at `middleearth-limb`), and 37, 52,580 the next time (the engines’ quads, +28). Set aside the ships, all three are 41, 62,726.
+- `above-core`: 32, 13,258 on both, and 36, 23,424 without the ships.
+
+Held, the lane read 35, 49,488 at `old-rim` and 31, 13,246 at `above-core`. No pose had a page error in any run. The frame times were measured on a shared machine and compare only loosely.
+
+The numbers per pose, with the maps each body wore, are in `gate-5b1b/numbers.json`; the reports, with every draw, stay in `lab/`.
