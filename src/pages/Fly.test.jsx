@@ -5,12 +5,13 @@ import { expanseRow, flightRoute } from '../components/expanse/flight/planets';
 import Fly from './Fly';
 
 // what the page hands the world and the HUD, kept to look at
-const seen = vi.hoisted(() => ({ props: [], maps: [] }));
+// (`status` is the world's, as the runtime says it; `meant`, useWorld's: 3D on, and nothing failed or lost)
+const seen = vi.hoisted(() => ({ props: [], maps: [], status: 'loading', three: true }));
 vi.mock('../runtime', () => ({
   WorldHost: ({ children }) => <div className="world-host">{children}</div>,
   useWorld: (module, { props }) => {
     seen.props.push(props);
-    return { host: null, status: 'loading', rt: { current: null } };
+    return { host: null, status: seen.status, meant: seen.three && !['failed', 'slow', 'lost'].includes(seen.status), rt: { current: null } };
   },
 }));
 vi.mock('../components/expanse/flight/FlightHud', () => ({
@@ -73,6 +74,24 @@ describe('the planet flight’s page', () => {
     expect(cover).not.toContain('data-on');
     // (the loading line still says where you're coming down)
     expect(html).toContain('Coming down over Hoth');
+  });
+
+  it('lifts the cover off a world that won’t come, so the page under it shows', () => {
+    const entry = { pathname: `/fly/${ID}`, search: SEARCH, state: { from: 'universe', row: expanseRow(ID), cover: '#ffffff' } };
+    const on = (status, three = true) => {
+      seen.status = status;
+      seen.three = three;
+      try {
+        return coverOf(render(entry)).includes('data-on');
+      } finally {
+        seen.status = 'loading';
+        seen.three = true;
+      }
+    };
+    for (const status of ['idle', 'loading', 'ready']) expect(on(status), status).toBe(true);
+    for (const status of ['on', 'failed', 'slow', 'lost']) expect(on(status), status).toBe(false);
+    // (nor with 3D off: nothing is coming)
+    expect(on('idle', false)).toBe(false);
   });
 
   it('flies Hoth from the bare route, and is the 404 for nowhere', () => {

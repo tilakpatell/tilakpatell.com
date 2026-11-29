@@ -3,8 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { FROM, SIDE_EFFECT, resolve, uncomment } from '../../../../scripts/health/graph.mjs';
-import { GROUND_CLEAR, createWalker } from './walker';
-import { BOARD } from './landing';
+import { GROUND_CLEAR, createWalker, noWalker } from './walker';
 import { createFooting } from './footing';
 import { METRE, chaseView } from '../../universe/shared/foot';
 
@@ -156,20 +155,15 @@ describe('the flight’s walker, drawn', () => {
     walker.dispose();
   });
 
-  it('says how far the ship is, and when it’s near', async () => {
-    const footing = createFooting(SPEC, flat());
-    const { load } = fakeFace();
-    const walker = createWalker(new THREE.Group(), { footing, load });
-    const ship = { x: 0, y: 2.5, z: 0 };
-    const w = footing.stand(9, -2, 0);
-    expect(walker.info(w, ship)).toMatchObject({ near: true, who: null });
-    expect(walker.info(w, ship).dist).toBeCloseTo(Math.hypot(9, 2), 3);
-    const far = footing.stand(BOARD + 1, 0, 0);
-    expect(walker.info(far, ship).near).toBe(false);
-    walker.begin();
-    await settle();
-    expect(walker.info(w, ship).who).toBe('Chewie');
-    walker.dispose();
+  it('answers as a walker where nobody gets out', () => {
+    // (handed no root, it has nowhere to put anything: the module's scene stays as it was)
+    const none = noWalker();
+    expect(none.kind).toBeNull();
+    none.begin();
+    none.update(1 / 30, null, [0, 0, 0]);
+    expect(none.view(1 / 30, null, [0, 0, 0])).toBeNull();
+    none.end();
+    none.dispose();
   });
 
   it('frees the figure on dispose, and one that comes after', async () => {

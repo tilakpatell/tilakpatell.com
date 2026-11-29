@@ -50,7 +50,7 @@ import { netKeyOf } from './flightProtocol';
 import { inputOf } from './keys';
 import { createFlightLanding } from './landing';
 import { createFooting } from './footing';
-import { createWalker } from './walker';
+import { createWalker, noWalker } from './walker';
 import { canonicalId } from '../../../lib/space/planetIds';
 import { SHIP_NAMES } from '../../universe/shared/foot';
 
@@ -222,11 +222,13 @@ export default {
     const tell = (type, data) => rt.events?.emit(type, data);
     // landing and walking: a generated planet with ground lands; a generated place has an orbit to go back to
     const generated = Boolean(canonicalId(spec.id));
+    const walkable = generated && !spec.soft;
     // (the walk's feet on the ground drawn, as the ship's crash is)
     const footing = createFooting(spec, { heightAt: groundAt });
-    // (its stand-in and its figure readied behind the frames, in the look: the frame you get out never waits on them)
-    const walker = createWalker(view.scene, { footing, warm: (o) => (house.adopt(o), rt.gfx?.compile?.(o, view.camera, view.scene)) });
-    const landing = createFlightLanding({ spec, field, groundAt, footing, walkable: generated && !spec.soft, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null });
+    // (its stand-in and its figure readied behind the frames, in the look: the frame you get out never
+    // waits on them; where nobody gets out, none is made, readied or drawn)
+    const walker = walkable ? createWalker(view.scene, { footing, warm: (o) => (house.adopt(o), rt.gfx?.compile?.(o, view.camera, view.scene)) }) : noWalker();
+    const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null });
     // the keys bound for the phase, the walker shown or put away, as the phase changes
     let phase = null;
     const sync = () => {

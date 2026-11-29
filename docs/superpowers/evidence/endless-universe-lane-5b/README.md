@@ -1042,3 +1042,55 @@ The JSON lines are cut to the fields that compare. There were no page or console
 | `npm run build -- --outDir /dev/shm/lane-5b-dist --emptyOutDir` | built, exit 0 (the dist removed after; `public/github.json` as it was) |
 
 `glsl-sites`, `boundary-breaks`, `cycles` and `loops` now end the lane where the branch point left them: 610, 473, 5 and 55. The universe’s `scene.js` is untouched: 6,505 lines before and after (`wc -l`).
+
+## PR 5b.3’s second review
+
+Six findings on down, out and back, read at `051c26aab`. Each was checked against the code first, and all six held. Where behaviour changed, the test came first and was seen failing for the reason given.
+
+1. **The `dive` step now proves the flight started over the spot** (the plan’s Task 11, Step 5.4, from Task 14 on). After the ground is in, it reads `__FLIGHT__.landing`’s `spot` and `first` and fails unless the spot was read and the ship started within 1 m of it in x and z (`offSpot`, in `fly-steps.mjs`). Before, a page that dropped `?at=` would have flown from `spawnOf` and passed. Tests: `fly-steps.test.mjs` (`offSpot is not a function` first). In the browser, against a page that never read a spot (the same flight opened without `?at=`, `lab/5b-review3b/probe-nospot.mjs`), it says so; with the route’s spot, it passes (below).
+2. **The dive comes in at a slant.** `diveAt(id, speed, from, aside)` takes `aside`, a share of the air’s top under 1: the ship’s line passes the middle that far off to its right, so the track isn’t the ground’s normal and the spot ahead has a way along the ground. The step dives with `DIVE_IN` (`from` [3, 0, 4], `aside` 0.5) and fails a route at longitude 0 heading north (`straightIn`), which every straight dive’s was. Left out, `aside` is 0 and `diveAt` is as it was. Tests: `sceneLanding.test.js` (the start, the way in and the hand-off’s spot and track; it failed with the ship 19.2 units off) and `fly-steps.test.mjs`.
+   - The first slanted run failed: `dive: E:0,0:19:0:4's air never took the ship`. A probe (`lab/5b-review3b/probe-slant.mjs`) held W on the same moon and logged it each second. The moon goes round its giant on the wall clock at about 0.9 map units a second, near what the ship covers at a frame or two a second. Put at the air’s top plus 0.6 from the middle, a slanted ship is 4.9 units from where its line meets the air, not the 0.6 of a straight one, so the moon can draw its air off the line before the ship gets there (in the probe it got in after 29 s, the air’s top closing from 1.16 to 1.03 of the way). So `diveAt` now puts a slanted ship 0.6 short of where its own line meets the air, as a straight one has always been; straight in, the start is as before (`airTop + 0.6`, the fandom test unchanged).
+3. **No walker where nobody gets out.** The module makes the walker, its stand-in and its warm-up only when the world is `walkable` (a generated planet with ground). On a named world or a deck of cloud it uses `noWalker()`, which makes, readies and draws nothing and answers `kind` (null), `begin`, `update`, `view`, `end` and `dispose`. Tests: `module.test.js` (Hoth and Bespin make no `flight-walker` and compile nothing; it failed with Hoth’s holder there). The test that readies the walker now does it on a generated planet. “Lands only where it may” now expects no walker on Hoth, where it expected a hidden one.
+4. **`walker.info` is gone**, with its test. How far the ship is, whether it’s near and whose it is are `landing.js`’s `info()`, which the HUD is told, and `landing.test.js` covers all three. `walker.js` no longer imports `BOARD`.
+5. **On foot on touch, the stick is “Walk” and the throttle is put away.** `FOOT_WORDS.walk` went into the glossary first (`words.test.js` reads it). The throttle stays while parked, where + lifts off. A button held as you step out lets go as it goes (`TouchButton` releases on unmount). Test: `FlightHud.test.jsx` (it failed on `FOOT_WORDS.walk` being undefined).
+6. **The cover comes off a world that won’t come.** In from the universe, the cover is up only while the world is meant to show and isn’t on yet: `useWorld`’s `meant`, which is false once it has failed, gone slow or been lost, and with 3D off or held. Test: `Fly.test.jsx` (up for `idle`, `loading` and `ready`; down for `on`, `failed`, `slow` and `lost`, and with 3D off; it failed at `failed`).
+
+Where it differs from the findings:
+- The cover stays up through `ready` too (made, not yet drawn), and comes off with 3D off or held, through `meant`, not a list of statuses.
+- The finding’s optional check, that the arrival’s ground is the side of the planet dived at, isn’t added: the unit tests cover the turned map and body, and the run below shows the bearing on the planet map.
+
+### In the browser, `--quality mid`
+
+`node scripts/universe-endless-check.mjs --quality mid --url http://127.0.0.1:5192 --only system,dive,ground,back`, against a dev server on 5192 (`lab/5b-t15/vite.lab.config.mjs`), exited 0 with no page or console errors:
+
+```
+start     {"sector":"E:0,0","loaded":27,"built":[],"calls":88,"tris":518063,"around":{"count":6,"nearest":200.07},"pops":{"count":0,"px":0}}
+system    {"sector":"E:0,0","loaded":27,"built":["E:0,0:19"],"calls":41,"tris":125041,"around":{"count":15,"nearest":1073.02},"pops":{"count":0,"px":0}}
+dive      E:0,0:19:0:4: #/fly/e:0,0:19:0:4?at=0.0000,-10.5244,90.0000; handed off by 3.74 s in, the route by 6.18 s in; the flight up over the spot (started 0.00 m from it), its ground under the ship
+ground    set down 0 m from where L was pressed, 2.50 m over the ground; walked 2 m and 300 m off (depth 6), the feet on the ground; back in
+back      #/universe/E:0,0:19:0:4: parked in E:0,0:19:0:4's orbit, facing it
+ok
+```
+
+(The JSON lines are cut to the fields that compare.) The dive went into Phualu V, a moon of the giant, at longitude −10.52 and a bearing of 90: the first browser dive whose spot isn’t at longitude 0 heading north. It came in level, so its spot is on the moon’s equator and it heads east. The arrival’s planet map shows the ship’s arrow pointing east. The flight started exactly over the spot. Set down, walked and taken off as before. The shots are in `lab/5b-review3b/shots/`, not committed: the committed shots are Task 14’s.
+
+The step’s new check against a flight that never read a spot. `lab/5b-review3b/probe-nospot.mjs` opens the same moon’s flight as a page that dropped the router’s search would, with no `?at=`, and then with the route’s. It reads `__FLIGHT__.landing` as the step does, once the ground is in:
+
+```
+ 161 #/fly/e:0,0:19:0:4 up {"spot":null,"first":[0,3400]} → "the flight read no spot from its route (spot null)"
+ 302 #/fly/e:0,0:19:0:4?at=0.0000,-10.5244,90.0000 up {"spot":[-794.05,1961.67],"first":[-794.05,1961.67]} → null
+ 302 errors []
+```
+
+Without the spot the flight starts where every flight to it starts (`spawnOf`, 3,400 m south of the middle), and the step would now fail it.
+
+### The rest
+
+| command | outcome |
+| --- | --- |
+| `npx vitest run src/components/universe src/components/expanse src/pages scripts/lib scripts/flight-island.test.mjs src/lib/words.test.js src/lib/view.test.js` | 456 files, 4,798 tests passed, 1 skipped (173 s). An earlier run of the same, while the browser check and lane 4b’s sweeps ran (a load of 10 to 13), had four time-outs and one stopwatch (`flight-island.test.mjs`’s tree check, `guest-clips`, `around`, `scenePlaces` and `bf2017-hulls`’ 50 ms); each passed run again alone. |
+| `npx eslint --max-warnings 0` on every changed file | clean |
+| `node scripts/flight-island.mjs --check` | `ok   200 files on the island, 51 marked rows, 72 references`, as before: `fly-steps.mjs` now imports `spot.js`, both on the island |
+| `node scripts/health.mjs --only glsl-sites,boundary-breaks,cycles,loops` | 610, 473, 5 and 55, as before |
+
+The universe’s `scene.js` is untouched: 6,505 lines before and after (`wc -l`).

@@ -9,6 +9,9 @@
 //
 //   flySteps({ page, until, fail, inSpace, findBody, browser, base, quality, errors, park, root })
 //     → { dive, ground, back, weigh }, each async () → nothing (a failure is said through `fail`)
+//   DIVE_IN → { from, aside }: the way `dive` comes at its body (sceneLanding's diveAt)
+//   offSpot({ spot, first }) → null, or why the flight didn't come up over its route's spot
+//   straightIn(query) → whether a route's spot says the dive went straight down at the middle
 // `until(fn, arg, ms)` waits on the page, `inSpace(what)` brings the check's page back to the
 // universe in E:1,0, `findBody(kind)` goes into systems till one has a body of the kind, `park()`
 // says the check's page was parked (weigh opens a page of its own), `errors` takes the page's
@@ -16,16 +19,43 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { mb, weighFlight } from './fly-weigh.mjs';
+import { readSpot } from '../../src/lib/land/flight/spot.js';
+
+// in from [3, 0, 4] of the body's middle, its line half the air's top off to the side, never
+// straight at the middle: straight in, the track is the ground's normal, any way along the
+// ground will do, and the route's spot comes out at longitude 0 with a bearing of 0 every time
+export const DIVE_IN = { from: [3, 0, 4], aside: 0.5 };
+
+// the flight's start against its route's spot (__FLIGHT__.landing's `spot`, the chart's [x, z]
+// it read from the hash's `at`, and `first`, the ship as `create` made it): the spot read (so
+// the page read the router's search, not the window's, empty under the HashRouter), and the
+// ship within a metre of it in x and z
+export function offSpot(landing) {
+  if (!landing) return 'the flight has no landing';
+  const { spot, first } = landing;
+  if (!Array.isArray(spot) || spot.length !== 2 || !spot.every(Number.isFinite)) return `the flight read no spot from its route (spot ${JSON.stringify(spot ?? null)})`;
+  if (!first || !Number.isFinite(first.x) || !Number.isFinite(first.z)) return 'the flight made no ship';
+  const off = Math.hypot(first.x - spot[0], first.z - spot[1]);
+  return Math.abs(first.x - spot[0]) <= 1 && Math.abs(first.z - spot[1]) <= 1 ? null : `the ship started ${off.toFixed(1)} m from the spot`;
+}
+
+// (a route's query, `at=<lat>,<lon>,<bearing>`: at longitude 0, heading north, is a dive that
+// went straight down at the middle, as every one did before DIVE_IN)
+export function straightIn(query) {
+  const at = readSpot(query);
+  return Boolean(at) && at.lon === 0 && at.bearing === 0;
+}
 
 export function flySteps({ page, until, fail, inSpace, findBody, browser, base, quality, errors, park, root }) {
   const LANE_5B = join(root, 'docs/superpowers/evidence/endless-universe-lane-5b');
   let dived = null; // (the body the dive went into: `back` comes out to it)
   // `dive`: the nearest rocky planet or moon of a generated system flown at, at cruise, under
   // power (W held till it's taken: a ship that coasts slows, and is parked at the place, short of
-  // its air). Its air takes the ship, the entry plays, and behind its cloud the page goes over to the flight's:
-  // the route's id is the one dived at, and its query carries the spot (`at=`). The flight comes
-  // up with its ground in under the ship. (The route is read from the hash, never the landing's
-  // state: the page goes 350 ms after the hand-off, and the scene with it.)
+  // its air), at a slant (DIVE_IN). Its air takes the ship, the entry plays, and behind its cloud
+  // the page goes over to the flight's: the route's id is the one dived at, and its query carries
+  // the spot (`at=`), not one straight down. The flight comes up with its ground in under the
+  // ship, having read that spot and started over it (offSpot). (The route is read from the hash,
+  // never the landing's state: the page goes 350 ms after the hand-off, and the scene with it.)
   const diveStep = async () => {
     if (!(await inSpace('dive'))) return;
     const { found: id, tried } = await findBody('rock');
@@ -45,7 +75,7 @@ export function flySteps({ page, until, fail, inSpace, findBody, browser, base, 
         if (st.handed) window.__dive.handed ??= st.tau;
       }, 50);
     });
-    if (!(await page.evaluate((id) => window.__universeDebug.landing.diveAt(id), id))) return fail(`dive: ${id} wouldn't take the ship`);
+    if (!(await page.evaluate(({ id, from, aside }) => window.__universeDebug.landing.diveAt(id, undefined, from, aside), { id, ...DIVE_IN }))) return fail(`dive: ${id} wouldn't take the ship`);
     await page.keyboard.down('w');
     const taken = await until(() => Boolean(window.__universe?.().diving) || !window.location.hash.startsWith('#/universe'), null, 120000);
     await page.keyboard.up('w');
@@ -60,12 +90,20 @@ export function flySteps({ page, until, fail, inSpace, findBody, browser, base, 
     if (!sameSpaceId(path, id)) fail(`dive: the route names ${path}, not ${id}`);
     dived = id;
     if (!/(?:^|&)at=-?\d/.test(query)) fail(`dive: the route carries no spot (${hash})`);
+    else if (straightIn(query)) fail(`dive: the route's spot is a straight dive's, at longitude 0 heading north (${hash})`);
     const times = await page.evaluate(() => window.__dive);
     if (!(await until(() => Boolean(window.__FLIGHT__) && Number.isFinite(window.__FLIGHT__.groundUnder()), null, 600000))) return fail(`dive: the flight never came up over ${path}`);
+    const landing = await page.evaluate(() => {
+      const l = window.__FLIGHT__.landing;
+      return l ? { spot: l.spot, first: l.first } : null;
+    });
+    const off = offSpot(landing);
+    if (off) fail(`dive: ${off} (${hash})`);
     mkdirSync(LANE_5B, { recursive: true });
     await page.screenshot({ path: join(LANE_5B, 'arrive.jpg'), type: 'jpeg', quality: 80 });
     const sec = (v) => (typeof v === 'number' ? v.toFixed(2) : '?');
-    console.log(`dive      ${id}: ${hash}; handed off by ${sec(times.handed)} s in, the route by ${sec(times.route)} s in; the flight up, its ground under the ship`);
+    const apart = landing?.first && landing.spot ? Math.hypot(landing.first.x - landing.spot[0], landing.first.z - landing.spot[1]).toFixed(2) : '?';
+    console.log(`dive      ${id}: ${hash}; handed off by ${sec(times.handed)} s in, the route by ${sec(times.route)} s in; the flight up over the spot (started ${apart} m from it), its ground under the ship`);
   };
   // `ground`: on from `dive`. L as soon as the ground is in under the ship (asked again as it flies
   // on, while there's nowhere flat in reach); set down within reach of where it was pressed, on the

@@ -28,15 +28,19 @@
 // ground under them (footing.floor), as footScene.js keeps its own over the
 // planet's sphere.
 //
+// How far the ship is, whether it's near and whose it is are the landing's
+// (./landing.js's info, which the HUD is told): this draws, and says none.
+//
 //   GROUND_CLEAR → m
 //   createWalker(root, { footing, load, warm }) → { kind (null until the crew face is in),
 //     begin() (out of the ship: shown), update(dt, w, at), view(dt, w, at) → { pos, look, up } less `at`,
-//     info(w, ship) → { dist, near, who }, end(), dispose() }
+//     end(), dispose() }
+//   noWalker() → the same, where nobody gets out (a named world, a deck of cloud): it makes,
+//     readies and draws nothing, and its kind is null
 
 import * as THREE from 'three';
 import { local } from '../../../lib/hooks';
 import { METRE, chaseView, easeView, motionOf } from '../../universe/shared/foot';
-import { BOARD } from './landing';
 
 export const GROUND_CLEAR = 0.35;
 const STAND_IN = { tall: 1.8, r: 0.3 };
@@ -142,11 +146,6 @@ export function createWalker(root, { footing, load = () => import('../../univers
       over(prev.pos);
       return { pos: less(prev.pos, at), look: less(prev.look, at), up: [...prev.up] };
     },
-    info(w, ship) {
-      const p = footing.at(w);
-      const dist = Math.hypot(p[0] - ship.x, p[2] - ship.z);
-      return { dist, near: dist <= BOARD, who: lead?.name ?? null };
-    },
     end() {
       holder.visible = false;
     },
@@ -159,4 +158,9 @@ export function createWalker(root, { footing, load = () => import('../../univers
       fig = null;
     },
   };
+}
+
+export function noWalker() {
+  const none = () => {};
+  return { kind: null, begin: none, update: none, view: () => null, end: none, dispose: none };
 }

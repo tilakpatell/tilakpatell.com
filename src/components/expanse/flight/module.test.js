@@ -124,7 +124,8 @@ describe('the flight module', () => {
       asked.push({ root, camera, scene, look: Boolean(root.getObjectByName('flight-walker-stand-in')?.material.userData.house) });
       return Promise.resolve();
     });
-    const world = await flight.create(rt, { spec: planetSpecOf('hoth') });
+    const { spec, landing } = flightRoute('e:9,4:120:0', { search: '?at=12,-40,90' });
+    const world = await flight.create(rt, { spec, landing });
     const holder = world.scene.getObjectByName('flight-walker');
     expect(holder.visible).toBe(false);
     const ready = asked.filter((a) => a.root === holder);
@@ -132,6 +133,19 @@ describe('the flight module', () => {
     expect(ready[0]).toMatchObject({ scene: world.scene, look: true });
     expect(ready[0].camera.isCamera).toBe(true);
     world.dispose();
+  });
+
+  it('makes no walker where nobody gets out: a named world, or a deck of cloud', async () => {
+    for (const id of ['hoth', 'bespin']) {
+      const rt = fakeRt();
+      rt.gfx.compile = vi.fn(() => Promise.resolve());
+      const world = await flight.create(rt, { spec: planetSpecOf(id) });
+      expect(world.scene.getObjectByName('flight-walker'), id).toBeUndefined();
+      expect(rt.gfx.compile, id).not.toHaveBeenCalled();
+      // (it answers as one all the same: no ship's name, nothing to show, nothing to free)
+      for (let i = 0; i < 3; i++) world.step(1 / 30, snap());
+      world.dispose();
+    }
   });
 
   it('puts the renderer back as it found it', async () => {
@@ -307,10 +321,10 @@ describe('landing, walking and taking off', () => {
     expect(hoth.landing.land()).toBeNull();
     expect(hoth.landing.takeoff()).toBe(false);
     expect(hoth.landing.phase).toBe('fly');
-    // (and draws nothing it didn't: the walker is there, hidden, until someone gets out)
+    // (and draws nothing it didn't: there is no walker to get out)
     for (let i = 0; i < 5; i++) hoth.step(1 / 30, press('KeyL', 'KeyG', 'KeyT'));
     expect(hoth.landing.phase).toBe('fly');
-    expect(hoth.scene.getObjectByName('flight-walker').visible).toBe(false);
+    expect(hoth.scene.getObjectByName('flight-walker')).toBeUndefined();
     hoth.dispose();
     // (Bespin's deck is cloud: nothing to set down on, nor any orbit to go back to)
     const bespin = await flight.create(fakeRt(), { spec: planetSpecOf('bespin') });

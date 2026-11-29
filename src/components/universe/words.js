@@ -59,14 +59,15 @@ export const LAND_WORDS = {
 };
 
 // On foot: the prompts to set the ship down, get out, get back in and take
-// off, and the way back to the parked ship (its name, from SHIP_NAMES, and
-// how far).
+// off, the way back to the parked ship (its name, from SHIP_NAMES, and how
+// far), and the touch stick's name while it walks.
 export const FOOT_WORDS = {
   land: 'Land',
   out: 'Get out',
   in: (ship) => `Get back in ${ship?.replace(/^The /, 'the ') ?? 'the ship'}`,
   takeoff: 'Take off',
   back: (ship, m) => `${ship ?? 'The ship'} · ${m}`,
+  walk: 'Walk',
 };
 
 // A Rick and Morty sector planet's way in and out, as its card and the nav

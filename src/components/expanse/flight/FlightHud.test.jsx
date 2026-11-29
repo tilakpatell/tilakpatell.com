@@ -1,7 +1,7 @@
 import { isValidElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import FlightHud from './FlightHud';
-import { MenuItem, Objective, Prompt, far } from '../../../runtime/hud';
+import { MenuItem, Objective, Prompt, Stick, TouchButton, far } from '../../../runtime/hud';
 import { FOOT_WORDS } from '../../universe/shared/foot';
 
 // the HUD's elements, read without a DOM: every element it hands the kit,
@@ -64,6 +64,17 @@ describe('the flight’s HUD, landing', () => {
     // (the touch buttons are the prompts themselves)
     const touch = hud({ onLanding, touch: true, landing: land('down', { out: true, takeoff: true }) }).filter((e) => e.type === Prompt);
     expect(touch.every((e) => e.props.touch === true)).toBe(true);
+  });
+
+  it('walks with the stick on foot, and puts the throttle away', () => {
+    const thumbs = (landing) => {
+      const els = hud({ touch: true, onStick: vi.fn(), onThrottle: vi.fn(), landing });
+      return { stick: els.filter((e) => e.type === Stick).map((e) => e.props.label), throttle: els.filter((e) => e.type === TouchButton).map((e) => e.props['aria-label']) };
+    };
+    expect(FOOT_WORDS.walk).toBe('Walk');
+    expect(thumbs(land('walk', {}, { back: { dist: 30 } }))).toEqual({ stick: [FOOT_WORDS.walk], throttle: [] });
+    // (flying, and parked, where + lifts off, as ever)
+    for (const landing of [null, land('fly'), land('down', { out: true, takeoff: true })]) expect(thumbs(landing)).toEqual({ stick: ['Fly'], throttle: ['Faster', 'Slower'] });
   });
 
   it('takes off from the Menu, where it can', () => {

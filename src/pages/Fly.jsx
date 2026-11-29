@@ -77,7 +77,7 @@ function Flight({ spec, landing, from, cover }) {
     else if (e.type === 'landing') setOffer((was) => (was && JSON.stringify(was) === JSON.stringify(e) ? was : e));
     else if (e.type === 'leave') setLeaving(true);
   }, []);
-  const { host, status, rt } = useWorld(flightModule, { props, onEvent });
+  const { host, status, meant, rt } = useWorld(flightModule, { props, onEvent });
   const api = useCallback(() => (rt?.current?.module === flightModule ? rt.current.world : null), [rt]);
   const [shared, setShared] = useState(null);
   // the other pilots, while you're online (the site's switch and callsign, as the towns'); the roster's blocks aren't shown
@@ -112,8 +112,10 @@ function Flight({ spec, landing, from, cover }) {
   return (
     <div className="pt-[var(--nav-h)]">
       <WorldHost world={{ host }} className="fly-stage">
-        {/* (in from the universe, the cloud you dove through until the world is on; up again as you leave) */}
-        <div className="fly-cover" aria-hidden="true" style={{ background: cover ?? spec.palette.skyHigh ?? spec.palette.high }} data-on={(from === 'universe' && status !== 'on') || leaving ? '' : undefined} />
+        {/* (in from the universe, the cloud you dove through until the world is on, and only while it's
+            coming: one that failed, was lost or can't be drawn here leaves the page under it seen; up
+            again as you leave) */}
+        <div className="fly-cover" aria-hidden="true" style={{ background: cover ?? spec.palette.skyHigh ?? spec.palette.high }} data-on={(from === 'universe' && meant && status !== 'on') || leaving ? '' : undefined} />
         {status !== 'on' && <p className="fly-loading">Coming down over {spec.name}…</p>}
         <FlightHud
           name={spec.name}

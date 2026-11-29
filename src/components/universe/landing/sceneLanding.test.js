@@ -712,6 +712,54 @@ describe('the scene’s landings: down into a generated planet', () => {
     w.d.state.ship = { ...w.d.state.ship, x: -1400, y: 0, z: 0 };
     expect(w.landing.debug.nearest('rock')).toBe(moon.id);
   });
+
+  it('puts the ship to one side for a script, so it dives in at a slant and its spot has a way along the ground', () => {
+    const w = world();
+    const at = [1000, 0, 0];
+    w.put(ROCK, at);
+    const top = airTop({ r: R });
+    // (from the way `from` points, heading as it would straight in, but passing the middle half
+    // the air's top off to its right; as near the air along its line as a ship sent straight in
+    // is, 0.6 short of it, so a body going round its star or planet meanwhile can't draw away)
+    expect(w.landing.debug.diveAt(ROCK.id, SHIP.cruise, [3, 0, 4], 0.5)).toBe(true);
+    const [ux, uz] = [0.6, 0.8];
+    let s = w.d.state.ship;
+    const back = Math.sqrt(top * top - (0.5 * top) ** 2) + 0.6;
+    expect(s.x).toBeCloseTo(at[0] + ux * back + uz * 0.5 * top, 9);
+    expect(s.z).toBeCloseTo(at[2] + uz * back - ux * 0.5 * top, 9);
+    expect(s.y).toBe(at[1]);
+    expect(s.heading).toBeCloseTo(headingTo(-ux, -uz), 9);
+    expect(s.speed).toBe(SHIP.cruise);
+    expect(apart(s, at)).toBeGreaterThan(top);
+    // flown on as it heads, it comes into the air 0.6 on, sinking, but not at the middle
+    const v = velocityOf(s);
+    const ball = [ballOf(ROCK.id, at)];
+    let flown = 0;
+    for (let i = 0; i < 4000 && !entering(s, ball); i++) {
+      s = { ...s, x: s.x + v[0] * 0.01, y: s.y + v[1] * 0.01, z: s.z + v[2] * 0.01 };
+      flown += Math.hypot(...v) * 0.01;
+    }
+    expect(flown).toBeCloseTo(0.6, 1);
+    const e = entering(s, ball);
+    expect(e).toMatchObject({ id: ROCK.id, kind: 'enter' });
+    const track = velocityOf(s);
+    const straight = -(track[0] * e.n[0] + track[1] * e.n[1] + track[2] * e.n[2]) / Math.hypot(...track);
+    expect(straight).toBeLessThan(0.9);
+    expect(w.landing.air(s)).toBe(true);
+    for (let i = 1; i <= 30 && !w.of('hand').length; i++) {
+      w.clock.now = i * 0.1;
+      w.landing.ride(0.05, i);
+    }
+    const [hand] = w.of('hand');
+    // (the spot ahead along the track, and the way it was going there along the ground: round
+    // the body's middle, level, never the pole a straight dive leans to)
+    const spot = diveSpot({ n: e.n, track, speed: e.speed, R });
+    hand.spot.dir.forEach((x, k) => expect(x).toBeCloseTo(spot.n[k], 9));
+    hand.spot.track.forEach((x, k) => expect(x).toBeCloseTo(spot.f[k], 9));
+    expect(Math.abs(hand.spot.dir[1])).toBeLessThan(1e-6);
+    expect(Math.abs(hand.spot.track[1])).toBeLessThan(1e-6);
+    expect(Math.hypot(hand.spot.track[0], hand.spot.track[2])).toBeCloseTo(1, 6);
+  });
 });
 
 // The repository's root, for ESLint's own config.

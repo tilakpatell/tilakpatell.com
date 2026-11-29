@@ -22,7 +22,7 @@ import FlightMap from './FlightMap';
 // way back to it as the objective; none while the ship sets down, lifts off
 // or leaves. Where it can go back to its orbit, the Menu has Take off. On
 // touch the prompts are the buttons; parked, + lifts off and flies on, and
-// on foot the stick walks.
+// on foot the stick walks (named so) and the throttle is put away.
 //
 //   <FlightHud name way planets onPlanet toast numbers touch onStick onThrottle map shared onShared online landing onLanding />
 //   shared: { build, unbuild, others, allies } | null; onShared('build' | 'unbuild'); online: { on, onJoin }
@@ -77,15 +77,18 @@ export default function FlightHud({ name, way, planets = [], onPlanet, toast, nu
       }
       thumbs={
         <div className="fly-thumbs">
-          <Stick className="fly-stick" label="Fly" onMove={onStick} />
-          <div className="fly-throttle">
-            <TouchButton size={52} onPress={() => onThrottle(1)} onRelease={() => onThrottle(0)} aria-label="Faster">
-              +
-            </TouchButton>
-            <TouchButton size={52} onPress={() => onThrottle(-1)} onRelease={() => onThrottle(0)} aria-label="Slower">
-              −
-            </TouchButton>
-          </div>
+          <Stick className="fly-stick" label={phase === 'walk' ? FOOT_WORDS.walk : 'Fly'} onMove={onStick} />
+          {/* (gone on foot: a button held as you step out lets go as it goes) */}
+          {phase !== 'walk' && (
+            <div className="fly-throttle">
+              <TouchButton size={52} onPress={() => onThrottle(1)} onRelease={() => onThrottle(0)} aria-label="Faster">
+                +
+              </TouchButton>
+              <TouchButton size={52} onPress={() => onThrottle(-1)} onRelease={() => onThrottle(0)} aria-label="Slower">
+                −
+              </TouchButton>
+            </div>
+          )}
         </div>
       }
     >

@@ -43,7 +43,7 @@
 //   air(ship) → true when the air took it (into a fandom world, or diving)
 //   ride(dt, t) → true while it dives; diving() → the body's id, or null
 //   cancel(): the dive given up, the ship back over the air; forget(): what it said, forgotten
-//   debug: { diveAt(id, speed, from), nearest('rock' | 'gas' | 'rogue') → id | null (a body that
+//   debug: { diveAt(id, speed, from, aside), nearest('rock' | 'gas' | 'rogue') → id | null (a body that
 //     lands, a giant, a rogue that lands), ball(id) → { id, at, r } | null (a body's or a rogue's
 //     air, as entry.js reads it), state() → { diving, id, tau, handed, turned, to },
 //     pending, settled() → nothing baking, and every map that came in worn whole (orbitIn 1),
@@ -435,16 +435,22 @@ export function createSceneLanding(deps = {}) {
 
   // (development: the ship put just outside a planet's air, a fandom one's or a generated
   // one's, level, flying at its middle at `speed` from the way `from` points, for flying in
-  // from a script: scripts/entry-check.mjs, scripts/universe-endless-check.mjs)
-  const diveAt = (id, speed = SHIP.cruise, from = [1, 0, 0]) => {
+  // from a script: scripts/entry-check.mjs, scripts/universe-endless-check.mjs; `aside`, a
+  // share of the air's top under 1, moves its line that far to its right (left, under 0), so it
+  // goes in at a slant and the spot ahead has a way along the ground. Either way it's 0.6 short
+  // of where its line meets the air, so a body going round meanwhile hasn't time to draw away)
+  const diveAt = (id, speed = SHIP.cruise, from = [1, 0, 0], aside = 0) => {
     const p = LANDABLE.find((o) => o.id === id) ?? ballOf(id);
     const s = ship();
     if (!p || !s || busy() || dive) return false;
     const l = Math.hypot(from[0], from[2]) || 1;
     const [ux, uz] = [from[0] / l, from[2] / l];
-    const r = airTop(p) + 0.6;
+    const top = airTop(p);
+    // (its right, heading along −u: (uz, −ux))
+    const side = Math.max(-0.95, Math.min(0.95, Number.isFinite(aside) ? aside : 0)) * top;
+    const r = Math.sqrt(top * top - side * side) + 0.6;
     dropAuto();
-    setShip({ ...s, x: p.at[0] + ux * r, y: p.at[1], z: p.at[2] + uz * r, heading: headingTo(-ux, -uz), pitch: 0, bank: 0, speed, vy: 0, lift: 0, rate: 0, tipRate: 0, rollRate: 0, lean: 0, edge: false });
+    setShip({ ...s, x: p.at[0] + ux * r + uz * side, y: p.at[1], z: p.at[2] + uz * r - ux * side, heading: headingTo(-ux, -uz), pitch: 0, bank: 0, speed, vy: 0, lift: 0, rate: 0, tipRate: 0, rollRate: 0, lean: 0, edge: false });
     invalidate();
     return true;
   };
