@@ -134,17 +134,22 @@ describe('the flight’s landing', () => {
     expect(r.landing.land()).toBeNull();
   });
 
-  it('says when there’s nowhere flat', () => {
+  it('says when there’s nowhere flat, in its line alone', () => {
     const r = rig({ field: { heightAt: (x) => x } });
+    r.step();
+    const landings = () => r.told.filter((e) => e.type === 'landing').length;
+    const was = landings();
     r.step(0.1, { press: ['KeyL'] });
     expect(r.landing.phase).toBe('fly');
     expect(r.told.filter((e) => e.type === 'toast').map((e) => e.text)).toEqual([LAND_WORDS.rough]);
-    expect(r.landing.info().rough).toBe(true);
-    expect(r.landing.land()).toBeNull();
-    // (flown on past the grid's step, it may be flat there)
+    // (the HUD shows nothing for it but the line: it's told no `rough`, and no 'landing' for one,
+    // neither as L is refused nor as the ship flies on past the grid's step)
+    expect(r.landing.info()).not.toHaveProperty('rough');
     r.ship = { x: LAND.step + 1 };
     r.step();
-    expect(r.landing.info().rough).toBe(false);
+    expect(landings()).toBe(was);
+    expect(r.landing.info().can.land).toBe(true);
+    expect(r.landing.land()).toBeNull();
   });
 
   it('gets out, walks, and gets back in only by the ship', () => {
@@ -380,6 +385,35 @@ describe('the flight’s landing', () => {
     expect(lists).toHaveLength(3);
     expect(lists[2]).toBe(lists[0]);
     expect(lists[0]).toEqual([{ x: r.ship.x, z: r.ship.z, r: 6 }]);
+  });
+
+  it('works out where the walker is once a step, for all that reads it', () => {
+    const r = parked();
+    const at = r.footing.at;
+    let asked = 0;
+    r.footing.at = (w) => (asked++, at(w));
+    r.landing.out();
+    expect(asked).toBe(1);
+    expect(r.landing.at()).toEqual(at(r.landing.walker));
+    for (let i = 0; i < 20; i++) {
+      asked = 0;
+      const out = r.step(0.05, { held: ['KeyW'] });
+      // (its own, the HUD's way back, and what's told: four times a second, a step in five here)
+      expect(asked, `step ${i}`).toBe(1);
+      expect(out.place).toEqual(at(out.walker));
+      // (and read between steps, as the origin and the checks do, from there)
+      expect(r.landing.at()).toEqual(out.place);
+      expect(r.landing.info().back.dist).toBeCloseTo(Math.hypot(out.place[0] - r.ship.x, out.place[2] - r.ship.z), 9);
+      expect(asked, `step ${i}`).toBe(1);
+    }
+    expect(r.told.filter((e) => e.type === 'landing').length).toBeGreaterThan(2);
+    r.landing.teleport(r.ship.x + 30, r.ship.z);
+    expect(r.landing.at()).toEqual(at(r.landing.walker));
+    expect(r.landing.board()).toBe(false);
+    r.landing.teleport(r.ship.x + 8, r.ship.z);
+    expect(r.landing.board()).toBe(true);
+    expect(r.landing.at()).toBeNull();
+    expect(r.step().place).toBeNull();
   });
 
   it('walks at the universe’s pace on the flight’s ground', () => {

@@ -36,6 +36,19 @@ vi.mock('./shared', async (importOriginal) => {
     },
   };
 });
+// the walk's footing as it is, each one made kept: a test counts what it's asked
+const footings = vi.hoisted(() => []);
+vi.mock('./footing', async (importOriginal) => {
+  const real = await importOriginal();
+  return {
+    ...real,
+    createFooting: (...a) => {
+      const f = real.createFooting(...a);
+      footings.push(f);
+      return f;
+    },
+  };
+});
 import { createOrigin } from '../../../runtime/origin';
 import { createEvents } from '../../../runtime/runtime';
 
@@ -280,8 +293,8 @@ async function untilPhase(world, phase, frames = 200, s = snap()) {
   for (let i = 0; i < frames && world.landing.phase !== phase; i++) await frame(world, 1 / 10, s);
   return world.landing.phase;
 }
-// a generated round planet, sent to a spot with flat ground in reach (asserted), parked there
-async function parkedWorld({ from = 'universe' } = {}) {
+// a generated round planet, sent to a spot with flat ground in reach, its ground in under the ship
+async function flyingWorld({ from = 'universe' } = {}) {
   const rt = fakeRt({ answer: true });
   const toasts = [];
   rt.events.on('toast', (e) => toasts.push(e.text));
@@ -289,9 +302,14 @@ async function parkedWorld({ from = 'universe' } = {}) {
   sharedOpts.length = 0;
   const world = await flight.create(rt, { spec, landing, from });
   expect(await settled(world)).toBe(true);
-  expect(world.landing.land()).not.toBeNull();
-  expect(await untilPhase(world, 'down')).toBe('down');
   return { rt, world, toasts, spec };
+}
+// the same, parked there (flat ground in reach, asserted)
+async function parkedWorld(opts) {
+  const got = await flyingWorld(opts);
+  expect(got.world.landing.land()).not.toBeNull();
+  expect(await untilPhase(got.world, 'down')).toBe('down');
+  return got;
 }
 
 describe('the flight’s crash rule, with the ground in', () => {
@@ -373,19 +391,25 @@ describe('landing, walking and taking off', () => {
       expect(world.landing.phase).toBe('walk');
       expect(world.ship.y).toBe(y);
       expect(toasts).not.toContain('Too low: back up you go.');
-      // both ways to a respawn, walking and parked: the turret's (the shared world's) and the checks'
+      // both ways to a respawn, walking and parked: the turret's (the shared world's) and the checks'.
+      // Every frame: a respawn kept would put the ship 200 m up for a frame, the parked ship's
+      // place putting it back the next, so a look at the last frame alone would miss it
       expect(sharedOpts).toHaveLength(1);
       for (const ask of [() => sharedOpts[0].respawn(), () => world.respawn()]) {
         ask();
-        for (let i = 0; i < 10; i++) await frame(world);
-        expect(world.ship.y).toBe(y);
+        for (let i = 0; i < 10; i++) {
+          await frame(world);
+          expect(world.ship.y, `walking, frame ${i}`).toBe(y);
+        }
       }
       world.landing.walker.teleport(world.ship.x + 6, world.ship.z);
       expect(world.landing.board()).toBe(true);
       for (const ask of [() => sharedOpts[0].respawn(), () => world.respawn()]) {
         ask();
-        for (let i = 0; i < 10; i++) await frame(world);
-        expect(world.ship.y).toBe(y);
+        for (let i = 0; i < 10; i++) {
+          await frame(world);
+          expect(world.ship.y, `parked, frame ${i}`).toBe(y);
+        }
       }
       // then lifted off and flown on: no step jumps (a respawn kept from the ground would, by about 200 m)
       let last = world.ship.y;
@@ -398,6 +422,31 @@ describe('landing, walking and taking off', () => {
         last = world.ship.y;
       }
       expect(world.landing.phase).toBe('fly');
+      expect(worst).toBeLessThan(50);
+      expect(toasts).not.toContain('Too low: back up you go.');
+      world.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lets a respawn asked for in flight go when the HUD sets the ship down before the next frame', { timeout: 30_000 }, async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    try {
+      const { world, toasts } = await flyingWorld();
+      // (a turret's hit, then L pressed on the HUD, both between two frames: the landing's path owns the ship)
+      world.respawn();
+      expect(world.landing.land()).not.toBeNull();
+      expect(world.landing.phase).toBe('land');
+      let last = world.ship.y;
+      let worst = 0;
+      for (let i = 0; i < 200 && world.landing.phase !== 'down'; i++) {
+        await frame(world);
+        worst = Math.max(worst, Math.abs(world.ship.y - last));
+        last = world.ship.y;
+      }
+      expect(world.landing.phase).toBe('down');
+      // (a respawn kept into the landing would jump the ship by about 120 m, to 200 m over the ground)
       expect(worst).toBeLessThan(50);
       expect(toasts).not.toContain('Too low: back up you go.');
       world.dispose();
@@ -427,7 +476,7 @@ describe('landing, walking and taking off', () => {
     }
   });
 
-  it('anchors the origin and streams the ground round the walker', { timeout: 30_000 }, async () => {
+  it('anchors the origin and streams the ground round the walker, working out where it is once a frame', { timeout: 30_000 }, async () => {
     vi.useFakeTimers({ toFake: ['performance'] });
     try {
       const { rt, world } = await parkedWorld();
@@ -460,6 +509,34 @@ describe('landing, walking and taking off', () => {
       expect(asked.some((key) => !byShip.has(key))).toBe(true);
       // (and the feet on the ground drawn there)
       expect(there[1]).toBeCloseTo(world.landing.walker.under(), 6);
+      // and every frame, a long way off, as the leaves come in under them one finer than the last:
+      // each frame's place is worked out on the ground that frame draws
+      world.landing.walker.teleport(there[0] + 4000, there[2]);
+      const depths = new Set();
+      let off = 0;
+      for (let i = 0; i < 80 && !(depths.has(MAX_DEPTH) && !world.stats().pending); i++) {
+        await frame(world);
+        const under = world.landing.walker.under();
+        depths.add(world.landing.walker.depth());
+        if (Number.isFinite(under)) off = Math.max(off, Math.abs(world.landing.walker.at()[1] - under));
+      }
+      expect([...depths].filter((d) => d >= 0).length).toBeGreaterThan(1);
+      expect(depths.has(MAX_DEPTH)).toBe(true);
+      expect(off).toBeLessThan(1e-6);
+      // where the walker is, worked out once a frame for all that reads it (the origin, the
+      // ground, the figure, the camera and the HUD's way back), and which way it faces, once
+      const footing = footings.at(-1);
+      const real = { at: footing.at, yaw: footing.yaw };
+      const read = { at: 0, yaw: 0 };
+      footing.at = (w) => (read.at++, real.at(w));
+      footing.yaw = (w) => (read.yaw++, real.yaw(w));
+      for (let i = 0; i < 10; i++) {
+        rt.origin.check(world.anchor());
+        await frame(world, 1 / 10, press('KeyW'));
+      }
+      Object.assign(footing, real);
+      expect(world.landing.phase).toBe('walk');
+      expect(read).toEqual({ at: 10, yaw: 10 });
       world.dispose();
     } finally {
       vi.useRealTimers();

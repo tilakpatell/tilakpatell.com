@@ -113,6 +113,41 @@ describe('the flight’s walker, drawn', () => {
     walker.dispose();
   });
 
+  it('draws and views from the place it’s handed, working out its facing once a step', async () => {
+    // (two walkers on one footing, the figure in for each: one handed the place, one not)
+    const footing = createFooting(SPEC, flat(12));
+    const twins = [0, 1].map(() => {
+      const root = new THREE.Group();
+      const face = fakeFace();
+      const walker = createWalker(root, { footing, load: face.load });
+      walker.begin();
+      return { root, walker, fig: face.fig };
+    });
+    await settle();
+    const [handed, own] = twins;
+    const w = footing.stand(140, -60, 0.7);
+    const p = footing.at(w);
+    const at = [100, 5, -100];
+    // (each place on the chart read: a place is one, a facing two, a metre either side)
+    const toChart = footing.chart.toChart;
+    let read = 0;
+    footing.chart.toChart = (n) => (read++, toChart(n));
+    handed.walker.update(1 / 30, w, at, p);
+    const v = handed.walker.view(1 / 30, w, at, p);
+    footing.chart.toChart = toChart;
+    expect(read).toBe(2);
+    expect(handed.fig.after).toHaveBeenCalledTimes(1);
+    // (drawn and viewed just as by the walker that works its place out itself)
+    own.walker.update(1 / 30, w, at);
+    expect(v).toEqual(own.walker.view(1 / 30, w, at));
+    const holder = (t) => t.root.getObjectByName('flight-walker');
+    expect(holder(handed).position.toArray()).toEqual([p[0] - at[0], p[1] - at[1], p[2] - at[2]]);
+    expect(holder(handed).position.toArray()).toEqual(holder(own).position.toArray());
+    expect(holder(handed).rotation.y).toBe(holder(own).rotation.y);
+    expect(handed.fig.after.mock.calls[0][2].forward.toArray()).toEqual(own.fig.after.mock.calls[0][2].forward.toArray());
+    for (const t of twins) t.walker.dispose();
+  });
+
   it('views from over the shoulder, eased', () => {
     const footing = createFooting(SPEC, flat(30));
     const walker = createWalker(new THREE.Group(), { footing, load: fakeFace().load });

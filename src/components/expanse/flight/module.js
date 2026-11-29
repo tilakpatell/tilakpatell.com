@@ -25,7 +25,7 @@
 //   'hud' { speed, alt } (ten times a second at most)
 //   'toast' { text } (a crash, a build, the landing's lines)
 //   'shared' { build, unbuild, shield, others, kept } (./shared.js's prompt, four times a second)
-//   'landing' { phase, can, back, rough, ship } (./landing.js's info, as it changes)
+//   'landing' { phase, can, back, ship } (./landing.js's info, as it changes)
 //   'leave' (once: the page covers itself and goes back to the universe)
 // and gives the page (and the checks) the world's `ship`, `stats()`,
 // `throttle(v)` (the touch buttons') and `landing` (the HUD's buttons and
@@ -213,6 +213,7 @@ export default {
     const first = Object.freeze({ ...ship });
     let hudIn = 0;
     let down = false; // crashed: put back up once the ground under it is in
+    const foot = { x: 0, y: 0, z: 0 }; // where the walker is, for the ground to stream round
     let touchThrottle = 0; // the touch buttons' (FlightHud), −1, 0 or 1
     // the weather round the camera, over the ground relative to the origin
     const fall = (at, dt) => {
@@ -332,12 +333,20 @@ export default {
           input.throttle = Math.max(-1, Math.min(1, input.throttle + touchThrottle));
           ship = stepShip(ship, input, dt);
         }
-        const { ship: moved, walker: w } = landing.step(ship, snap, dt, touchThrottle);
+        // the ground streams round whoever is out: the walker on foot, where the last step left it,
+        // so the step's place for it (`me`, the landing's, worked out once for the figure and the
+        // camera) stands on the ground drawn this frame; the ship, otherwise, where it is now
+        const out = landing.at();
+        if (out) {
+          foot.x = out[0];
+          foot.y = out[1];
+          foot.z = out[2];
+          ground.update(foot);
+        }
+        const { ship: moved, walker: w, place: me } = landing.step(ship, snap, dt, touchThrottle);
         ship = moved;
         sync();
-        // the ground streams round whoever is out: the walker on foot, the ship otherwise
-        const me = w ? footing.at(w) : null;
-        ground.update(me ? { x: me[0], y: me[1], z: me[2] } : ship);
+        if (!out) ground.update(ship);
         // (a crash only on ground drawn: what isn't in yet can't be hit)
         const g = ground.heightUnder(ship.x, ship.z);
         // (a soft world's ground is cloud: flown into, it's fog, not a crash; landed, it's where the ship rests)
@@ -349,8 +358,8 @@ export default {
         shared.step(dt, ship, landing.phase === 'fly' ? snap : QUIET);
         const at = rt.origin?.at ?? [0, 0, 0];
         if (w) {
-          walker.update(dt, w, at);
-          view.look(walker.view(dt, w, at));
+          walker.update(dt, w, at, me);
+          view.look(walker.view(dt, w, at, me));
         }
         view.place(ship, at, dt);
         fall(at, dt);

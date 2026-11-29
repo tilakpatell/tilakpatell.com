@@ -23,7 +23,8 @@
 //   SHORE → metres over the water's level: as far down as a walker goes
 //   createFooting(spec, ground) → { R, chart, stand(x, z, yaw) → w,
 //     step(w, input, dt, obstacles: [{ x, z, r }] in metres) → w, at(w) → [x, y, z] metres,
-//     floor(x, z) → metres, yaw(w) → radians, frame(w, tall) → { head, n, f } in metres }
+//     floor(x, z) → metres, yaw(w) → radians, frame(w, tall, p?, yaw?) → { head, n, f } in metres
+//     (p and yaw: its at(w) and yaw(w), when the caller has them already) }
 
 import { METRE, person, walk } from '../../universe/shared/foot';
 import { chartOf, dirOfLatLon } from '../../../lib/land/flight/sphere';
@@ -85,9 +86,8 @@ export function createFooting(spec, ground) {
   };
 
   // the walker for the camera (universe/shared/foot.js's chaseView, with metre: 1)
-  const frame = (w, tall) => {
-    const p = at(w);
-    const [fx, fz] = forward(yaw(w));
+  const frame = (w, tall, p = at(w), facing = yaw(w)) => {
+    const [fx, fz] = forward(facing);
     return { head: [p[0], p[1] + tall * 0.92, p[2]], n: [0, 1, 0], f: [fx, 0, fz] };
   };
 

@@ -1094,3 +1094,43 @@ Without the spot the flight starts where every flight to it starts (`spawnOf`, 3
 | `node scripts/health.mjs --only glsl-sites,boundary-breaks,cycles,loops` | 610, 473, 5 and 55, as before |
 
 The universe’s `scene.js` is untouched: 6,505 lines before and after (`wc -l`).
+
+## PR 5b.3’s third review
+
+Five findings on down, out and back, read at `3fea0e7e1`. Each was checked against the code first, and all five held. Where behaviour changed, the test came first and was seen failing for the reason given.
+
+1. **The two respawn guards are pinned.** `module.test.js`’s “never sends a landed ship back up” now looks at the ship after every frame of each respawn, walking and parked, not only after the tenth. A new case, “lets a respawn asked for in flight go when the HUD sets the ship down before the next frame”, asks for a respawn in flight, presses Land on the HUD before the next frame, and steps through the landing. With the phase guard taken out (`respawn = () => { down = true; }`) the first fails: `walking, frame 0: expected 251.79… to be 54.29…`. With `down = false` taken out of `sync()` the second fails: the ship jumps 119.7 m in a frame (under 50 wanted). With both guards in, both pass.
+2. **`sceneLanding.test.js` is under 800 lines again.** “Down into a generated planet” moved whole to `sceneLanding.dive.test.js`, with the fakes it builds on: 352 and 554 lines, 43 tests before and after the move.
+3. **The dive gives up `DIVE.giveUp` seconds after the hand-off itself.** `hand()` sets the give-up from the dive’s seconds as it hands off, so a hand-off that comes late (the tab hidden mid-dive, no frames meanwhile) still gives the page all four. Test: “gives the page its DIVE.giveUp seconds from a hand-off that came late” (ten seconds with no frames, then sixty a second); it failed with a cancel three frames after the hand-off. On time it gives up on the same frame as before, and the frame-count tests are unchanged.
+4. **Where the walker is, worked out once a step.** `landing.js` works it out as the walker is put down, steps or is moved (`step(…).place`, `at()`), and reads the way back from it. `walker.js`’s `update` and `view` take it, and work out which way it faces once for the figure and the camera (`footing.frame(w, tall, p, yaw)`). The module hands it on. Tests, each seen failing first: `landing.test.js` (one `footing.at` a step, for the step, the way back and what’s told), `walker.test.js` (an update and a view handed the place read the chart twice, for the facing; nine times before) and `module.test.js` (ten places and ten facings in ten walking frames with the origin anchored each frame; fifty places before).
+5. **`rough` is gone from the landing’s info.** The HUD never read it, and it lasted under a second: the ship flies at 40 m/s at the least, and it cleared 25 m on. Nowhere flat is still said in its line (`LAND_WORDS.rough`), and L stays offered. Test: “says when there’s nowhere flat, in its line alone”: no `rough` in `info()`, and no `'landing'` told for the refusal or as it clears. It failed on `rough` being there. Its asserts of `rough` true and false went with it.
+
+Where it differs from the findings:
+- 3: The give-up is kept in the dive’s own seconds (`giveAt`, set to `tau + DIVE.giveUp` at the hand-off), not as `clock() - handAt`. It is the same rule, and on time it falls on the same frame as before.
+- 4: Worked out inside the landing’s step, the place came before the frame’s `ground.update`, so a leaf that came in under the walker left the figure, the camera and the checks’ `walker.at()` a frame behind the ground drawn. So the ground now streams round the walker where the last step left it, before the step, and the step’s place stands on the ground drawn that frame. `module.test.js` puts the walker 4 km off and checks, every frame as the leaves come in under it, that its feet are within 1e-6 m of the ground drawn. With the place before the ground’s update they were 0.15 m off; the code before this review, and this one, keep them on.
+- 5: Dropped, not shown: hiding L while `rough` would only have flickered it off for a moment.
+
+### In the browser, `--quality mid`
+
+`node scripts/universe-endless-check.mjs --quality mid --url http://127.0.0.1:5192 --only system,dive,ground`, against a dev server on 5192 (`lab/5b-t15/vite.lab.config.mjs`), on the shared machine with lane 4b’s checks beside it, exited 0 with no page or console errors:
+
+```
+start     {"sector":"E:0,0","loaded":27,"built":[],"calls":88,"tris":518057,"around":{"count":6,"nearest":211.15},"pops":{"count":0,"px":0}}
+system    {"sector":"E:0,0","loaded":27,"built":["E:0,0:19"],"calls":41,"tris":149415,"around":{"count":15,"nearest":1075.33},"pops":{"count":0,"px":0}}
+dive      E:0,0:19:0:0: #/fly/e:0,0:19:0:0?at=0.0099,-8.6131,89.9900; handed off by 2.97 s in, the route by 7.25 s in; the flight up over the spot (started 0.00 m from it), its ground under the ship
+ground    set down 25 m from where L was pressed, 2.50 m over the ground; walked 2 m and 300 m off (depth 6), the feet on the ground; back in
+ok
+```
+
+(The JSON lines are cut to the fields that compare.) The walk is the step these changes touch: walked, put 300 m off till the finest ground followed, the feet on the ground drawn both times (`fly-steps.mjs`’s 0.01 m), and back in. `back` and `gas` weren’t run again: taking off and the giants’ air are as they were. The shots are in `lab/5b-review3c/shots/`, not committed (the walk on Phualu I, the figure on the ground and the way back at 9 m): the committed shots are Task 14’s.
+
+### The rest
+
+| command | outcome |
+| --- | --- |
+| `npx vitest run src/components/expanse/flight/ src/components/universe/landing/` | 39 files, 405 tests passed |
+| `npx vitest run scripts/flight-island.test.mjs src/pages/Fly.test.jsx scripts/lib/fly-steps.test.mjs src/components/universe/flight.test.js` | 4 files, 35 tests passed |
+| `npx eslint` on every changed file | clean |
+| `node scripts/health.mjs --check --skip build` | within budget; the island `ok   200 files on the island, 51 marked rows, 72 references`, as before |
+
+The universe’s `scene.js` is untouched: 6,505 lines before and after (`wc -l`).

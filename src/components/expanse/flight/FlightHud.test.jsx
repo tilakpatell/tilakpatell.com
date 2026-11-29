@@ -19,7 +19,7 @@ function walk(node, out = []) {
 const hud = (props) => walk(FlightHud({ name: 'Quxiai', planets: [], numbers: { current: {} }, onLanding: vi.fn(), onShared: vi.fn(), ...props }));
 // the foot's one prompt, as it says itself (its key and verb), and its alt's
 const prompts = (els) => els.filter((e) => e.type === Prompt).map((e) => [e.props.k, e.props.verb].join(' '));
-const land = (phase, can = {}, more = {}) => ({ phase, can: { land: false, out: false, in: false, takeoff: false, leave: false, ...can }, back: null, rough: false, ship: null, ...more });
+const land = (phase, can = {}, more = {}) => ({ phase, can: { land: false, out: false, in: false, takeoff: false, leave: false, ...can }, back: null, ship: null, ...more });
 
 describe('the flight’s HUD, landing', () => {
   it('shows today’s prompt with nothing to land on', () => {

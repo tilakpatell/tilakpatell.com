@@ -300,7 +300,7 @@ export function createSceneLanding(deps = {}) {
     const track = velocityOf(s);
     const spot = diveSpot({ n: e.n, track, speed: e.speed, R: b.r });
     const path = divePath({ nE: e.n, hE: e.h, nS: spot.n, R: b.r, track });
-    dive = { id: b.id, of: b.of, body: b.body, r: b.r, at: [...b.at], n: e.n, spot, path, start: clock(), tau: 0, speed: e.speed, last: null, handed: false, after: 0, giveAt: (reduced ? 0 : DIVE.hand) + DIVE.giveUp };
+    dive = { id: b.id, of: b.of, body: b.body, r: b.r, at: [...b.at], n: e.n, spot, path, start: clock(), tau: 0, speed: e.speed, last: null, handed: false, after: 0, giveAt: Infinity };
     to = null;
     said.fast = said.turned = null;
     way.set(...track);
@@ -353,9 +353,11 @@ export function createSceneLanding(deps = {}) {
 
   // behind the cloud: the route to the planet flight's page, said once, with the spot and the
   // way it was heading there in the body's own frame (so a body turned on its axis names the
-  // ground under the spot)
+  // ground under the spot). The page has its DIVE.giveUp seconds from the hand-off itself, so
+  // one that comes late (the tab hidden mid-dive, no frames meanwhile) still gives it them all
   const hand = (d) => {
     d.handed = true;
+    d.giveAt = d.tau + DIVE.giveUp;
     if (map) map.getWorldQuaternion(mapQ);
     else mapQ.identity();
     // (a rogue's own frame is the map's: it wears no map for a turn to move)

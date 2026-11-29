@@ -30,11 +30,14 @@
 //
 // How far the ship is, whether it's near and whose it is are the landing's
 // (./landing.js's info, which the HUD is told): this draws, and says none.
+// Where the walker is, `p`, is the landing's too (its step's `place`): handed
+// in, it isn't worked out again, and which way it faces is worked out once
+// a step, for the figure and the camera both.
 //
 //   GROUND_CLEAR → m
 //   createWalker(root, { footing, load, warm }) → { kind (null until the crew face is in),
-//     begin() (out of the ship: shown), update(dt, w, at), view(dt, w, at) → { pos, look, up } less `at`,
-//     end(), dispose() }
+//     begin() (out of the ship: shown), update(dt, w, at, p?), view(dt, w, at, p?) → { pos, look, up }
+//     less `at`, end(), dispose() }   (p: footing.at(w), worked out here when it isn't handed in)
 //   noWalker() → the same, where nobody gets out (a named world, a deck of cloud): it makes,
 //     readies and draws nothing, and its kind is null
 
@@ -68,6 +71,16 @@ export function createWalker(root, { footing, load = () => import('../../univers
   let gone = false;
   let prevF = null;
   let prev = null;
+  // which way the walker faces (footing.yaw's), kept for the walker it was worked out for
+  let faced = null;
+  let facing = 0;
+  const yawOf = (w) => {
+    if (w !== faced) {
+      faced = w;
+      facing = footing.yaw(w);
+    }
+    return facing;
+  };
   const up = new THREE.Vector3(0, 1, 0);
   const forward = new THREE.Vector3();
 
@@ -122,24 +135,23 @@ export function createWalker(root, { footing, load = () => import('../../univers
         fetchFigure();
       }
     },
-    update(dt, w, at) {
-      const p = footing.at(w);
+    update(dt, w, at, p = footing.at(w)) {
       holder.position.set(p[0] - at[0], p[1] - at[1], p[2] - at[2]);
       // (a figure faces +z; the flight's yaw faces −sin yaw, −cos yaw)
-      holder.rotation.set(0, footing.yaw(w) + Math.PI, 0);
+      holder.rotation.set(0, yawOf(w) + Math.PI, 0);
       if (!fig) return;
       const { move, motion } = motionOf(w, prevF, dt);
       prevF = w.f;
       fig.update(dt, move, motion);
       holder.updateMatrixWorld(true);
-      const f = footing.frame(w, tall()).f;
+      const f = footing.frame(w, tall(), p, yawOf(w)).f;
       fig.after?.(dt, motion, { forward: forward.set(f[0], f[1], f[2]), up });
       // (its stride's drop, in the map's units: the figure's holder is scaled to metres)
       const drop = fig.loco?.drop ?? 0;
       body.position.y = drop > 1e-7 ? -drop / METRE : 0;
     },
-    view(dt, w, at) {
-      const want = chaseView({ ...footing.frame(w, tall()), pitch: PITCH, metre: 1 });
+    view(dt, w, at, p = footing.at(w)) {
+      const want = chaseView({ ...footing.frame(w, tall(), p, yawOf(w)), pitch: PITCH, metre: 1 });
       over(want.pos);
       prev = easeView(prev, want, dt, EASE);
       // (and the eased one: eased between two points over a ridge, it could dip under it)
