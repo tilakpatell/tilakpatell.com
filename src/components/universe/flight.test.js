@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ORDER, REACH } from './layout';
-import { beyondPlan, CHASE, chaseDepth, chaseDist, cover, crashPlan, enterPlan, focusPose, FOV, landPlan, overviewPose, poseAt, project, shipWidthOf, startFlight, worldPos } from './flight';
+import { beyondPlan, CHASE, chaseDepth, chaseDist, cover, crashPlan, enterPlan, focusPose, FOV, landAction, landPlan, overviewPose, poseAt, project, shipWidthOf, startFlight, worldPos } from './flight';
 import { byId } from './universes';
 
 const gap = (a, b) => Math.hypot(a.target[0] - b.target[0], a.target[1] - b.target[1], a.target[2] - b.target[2]) + Math.abs(Math.log(a.dist / b.dist)) + Math.abs(a.pitch - b.pitch);
@@ -117,6 +117,23 @@ describe('diving into a generated planet', () => {
     expect(landPlan({ reduced: true })).toEqual({ delay: 0 });
     expect(landPlan({ reduced: false })).toEqual({ delay: 350 });
     expect(landPlan({})).toEqual({ delay: 350 });
+  });
+
+  it('leaves on a hand-off, and thaws on a give-up only before the route is asked for', () => {
+    const id = 'E:1,0:3:0';
+    const state = { from: 'universe', row: { id: 'e:1,0:3:0' }, cover: '#a0b0c0' };
+    const hand = { type: 'land', what: 'hand', id, colour: '#a0b0c0', to: '/to/e:1,0:3:0?at=1,2,3', state };
+    expect(landAction(hand, { asked: false })).toEqual({ leave: { id, mode: 'dive', colour: '#a0b0c0' }, to: hand.to, state });
+    // (a hand-off with no cloud still covers the page, in white, never the fandom planets' colours)
+    expect(landAction({ ...hand, colour: null }, { asked: false }).leave.colour).toBe('#ffffff');
+    // (and one with no route has nowhere to go)
+    expect(landAction({ ...hand, to: undefined }, { asked: false })).toBe(null);
+    const cancel = { type: 'land', what: 'cancel', id };
+    expect(landAction(cancel, { asked: false })).toEqual({ thaw: true });
+    expect(landAction(cancel, { asked: true })).toBe(null);
+    expect(landAction({ type: 'land', what: 'turned', id, why: 'gas' }, { asked: false })).toBe(null);
+    expect(landAction({ type: 'crash', id }, { asked: false })).toBe(null);
+    expect(landAction(null)).toBe(null);
   });
 });
 

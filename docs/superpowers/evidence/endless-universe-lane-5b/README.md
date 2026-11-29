@@ -532,3 +532,47 @@ Where it differs from the plan:
 - `rows.js` still imports nothing (Task 4’s test): `isRow` checks the type against `ROW_TYPES`, the variety’s families and the moons’ two by name, and `rows.test.js` holds that set equal to `FAMILIES` and `MOON_FAMILY`.
 - `windowPoint` reads u and v straight off the degrees, which is `uvOfDir(dirOfLatLon(lat, lon))` everywhere but the seam and the poles, where the link’s own longitude is kept.
 - `netKeyOf` reads either case of a generated id as one place, and the page reads `from` only as `'universe'` and `cover` only as a colour.
+
+## Task 11: the dive and the hand-off in the universe
+
+`universe/landing/sceneLanding.js` takes the scene’s whole air check and gains the dive. Each frame the ship flies, `air(ship)` reads the fandom planets first, exactly as the scene did (flown in at landing speed, into its world; one the NX-5 removed, said so for 3 s; too fast, said so for 2.5 s), then the generated bodies the landing keeps, as entry.js reads a planet: its middle in the map’s frame (a drag turns the map) and its radius, only while it’s drawn there. Too fast, its line, and on into the solid. A giant (gas or ringed, read from the body’s own context, so it holds with the flight gone, a rogue’s `type` included), anything the flight won’t land, or anything in a pocket universe turns the ship back out (`turnBack`) with its line for 4 s and one `{ type: 'land', what: 'turned', why }`, once an entry. With no flight a rocky planet’s air takes nothing and its solid takes the ship, as before. Otherwise the dive: the scene’s `begin` (powers, the set piece and the hunters let go, the autopilot dropped, `state.dive` with `generated: true`), the spot ahead along the track (`diveSpot`), the way down (`divePath`) and the entry show in the cloud the planet wears (`link.cover`).
+
+`ride(dt, t)` runs on the wall clock: the ship down the path from the body’s middle, read again each frame as it goes round its star, nose along the way, at the speed the step makes; its model placed there; the show (`reentry.js`, made once and hidden, its shaders readied from the first air) in a holder at the planet’s middle, handed the path’s own point and the camera from that middle, as footScene does. At 2.1 s the route is said once, `{ what: 'hand', id, colour, to, state }`, with the spot and the way it was going there taken into the body’s own frame. Should the page not go 4 s later, and three frames on (finding below), the ship is put back over the air where it went in, still, nose out, and the scene says `cancel`. With reduced motion the hand-off comes from the air at once, with no show.
+
+The page: `universe/flight.js`’s `landAction(e, { asked })` (pure) and `Universe.jsx`’s `landed`. A hand-off leaves (the fade in the cloud’s colour, white if none, so a generated id never reaches `byId`), and 350 ms on asks for the route with its state; a give-up thaws the page only before the route was asked for. `__universe()` says `diving`; `__universeDebug.landing` gains `nearest('rock' | 'gas')`, `ball(id)` and `state()`, and `diveAt` takes a generated body as it takes a fandom planet.
+
+`scene.js` is 6,525 lines before and 6,506 after (`wc -l`): the air block, 20 lines, is one (−19); `hotSaid`’s line in the state goes (−1); the ride is one more line (+1). The four guards, the two `landing.forget()`s, the creation line’s new deps and `diving` in `__universe()` change lines in place.
+
+### In the browser, `--quality mid`
+
+`node scripts/universe-endless-check.mjs --quality mid --only system,dive,gas`, against a dev server on 5192 that allows the linked `node_modules` (`--url`; the check’s own server answers every font and the basis transcoder with a 403 in this checkout, as Task 5 found):
+
+```
+dive      E:0,0:19:1:0: #/fly/e:0,0:19:1:0?at=43.8544,0.0000,0.0000; handed off by 2.32 s in, the route by 5.40 s in; the flight up, its ground under the ship
+gas       E:1,0:256:4: turned back, and out of its air for 30 frames (at 1.01 of its air's top at the nearest)
+ok
+```
+
+The route names the moon dived at, and carries its spot; the flight came up on it (Telseserae I, in a blizzard) at the arrival’s 110 m/s, 207 m up as it comes down (`arrive.jpg`). The hand-off was seen 2.32 s into the dive and the route 5.40 s in: at a frame or two a second, the page’s 350 ms wait got its turn three seconds late (the first finding below). Earlier passing runs dived into the moon Phualu I and the planet Telseserae the same way (`lab/`). The show in the universe, from a probe that slowed the page’s clock eight times so a frame could be shot mid-dive (`lab/`, not committed), diving into Telseserae II: the bow shock and its streaks round the nose 1.2 s in (`dive-burn.jpg`), and the cloud deck coming up round it, in that moon’s own cloud colour, at 1.7 s (`dive-cloud.jpg`). The moon’s face under the ship is its night side.
+
+![arrive](arrive.jpg)
+
+![the burn](dive-burn.jpg) ![the cloud](dive-cloud.jpg)
+
+With the server up on 5192: `BASE=http://127.0.0.1:5192 node scripts/entry-check.mjs`, 11 of 11 ok, no errors (Middle-earth and Birdworld flown into at cruise, Breaking Bad crashed into at the boost), as before. `PORT=5192 node scripts/landing-check.mjs`: Breaking Bad and Rick and Morty land, their title cards up; Middle-earth’s `startFoot()` comes back false (the ship is never “at” it where the check puts it, so it has no landing), and does so the same on the branch before this task: `d4038a02d`, served from a copy of that tree, fails it alike, as does a probe of the scene’s state on both.
+
+### The rest
+
+The island after: `ok   184 files on the island, 43 marked rows, 64 references` (two more marked rows: the endless check’s block and the line that runs its step; one more reference, `__FLIGHT__` in it). Health within budget: `glsl-sites` 610, `boundary-breaks` 473, `cycles` 5, `loops` 55, as before.
+
+Where it differs from the plan:
+- **The give-up waits three frames past the hand-off as well as 4 s.** At a frame every few seconds (a loaded machine), the frame after the hand-off was already past 6.1 s, so the scene gave up before the page’s 350 ms wait had had its turn between frames, and the page thawed without ever asking for the route: one endless run failed that way, with the full test suite running beside it. The same dive passed once the give-up waited for frames too.
+- The endless check flies in under power, W held till the air takes the ship (or turns it): a ship set off at cruise and left to coast slows, and lane 3’s place parks it short of the air (measured at a moon: speed 0 at 1.05 of its air’s top for 70 s).
+- `reentry.js`’s white-out is drawn in front of the near plane, whatever it is: twice the near plane, or 0.02 as before. Flying, the universe’s near plane is 0.06 or more, which cut the 0.02 sheet off whole; on foot (0.004) nothing changes.
+- The scene’s `note(text, seconds)` takes how long a line is up, so the fandom lines keep their 3 s and 2.5 s; the giants’ and the pocket’s longer lines are up 4 s.
+- No show is made with the flight gone or with reduced motion, since nothing would play it.
+- `state()` names its seconds `tau`; `debug.ball(id)` is new, for the `gas` step to watch the ship stay out of the air.
+- The endless check’s step is run on a marked line of its own beside the block, and `sameSpaceId` and the evidence folder are read inside the block, so the script lints clean with the block gone (checked by removing the marked rows and linting what was left).
+- `landed` also shuts the nav map and stops a tour, as `go()` does; it takes a hand-off only while the page isn’t leaving already, and thaws only its own dive. `landAction` gives null for a hand-off with no route.
+- `hand` with no route gives up at once.
+- Lane 4b hasn’t merged, so `begin` doesn’t call `events.clear()`: whichever of the two merges second adds it.

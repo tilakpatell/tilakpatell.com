@@ -72,6 +72,7 @@ export const ISLAND = {
     'scripts/lib/perf-routes.test.mjs',
     'scripts/stack-census.mjs',
     'scripts/supabase-check.mjs',
+    'scripts/universe-endless-check.mjs',
     'src/App.jsx',
     'src/components/guide/abouts.js',
     'src/components/guide/pages.js',
