@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { useDocumentTitle, useMediaQuery } from '../lib/hooks';
+import { useDocumentTitle, useMediaQuery, useReducedMotion } from '../lib/hooks';
 import { PLANETS, flightRoute } from '../components/expanse/flight/planets';
 import { LEAVE_FADE } from '../components/expanse/flight/landing';
 import { universePathFor } from '../lib/view';
@@ -59,9 +59,10 @@ function Flight({ spec, landing, from, cover }) {
   const [toast, setToast] = useState(null);
   const numbers = useRef({});
   const [props] = useState(() => ({ spec, landing, from }));
-  // (the cover comes up as you leave, then the page goes, LEAVE_FADE seconds on: at once with reduced motion)
+  // (the cover comes up as you leave, then the page goes, LEAVE_FADE seconds on: at once with
+  // motion calmed, on the site or the system, as the universe's landing reads it)
   const [leaving, setLeaving] = useState(false);
-  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const reduced = useReducedMotion();
   // what the landing offers the HUD (module.js's 'landing'), set only when it changes
   const [offer, setOffer] = useState(null);
 

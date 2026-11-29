@@ -1,14 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { MESHY } from '../rickmorty/portal/meshyCast';
 import * as crew from './crewFigures';
 import * as figures from './footFigures';
-import { loadPartyFigure } from './footScene';
+import { loadPartyFigure, troopLook } from './footScene';
+import { SIDES } from './sides';
 
 describe('crewFigures, the crews’ figures in the classic wardrobe', () => {
   it('is what footScene.js hands out, bound once', () => {
     expect(loadPartyFigure).toBe(crew.loadParty);
     expect(crew.PARTY).toBe(figures.PARTY);
-    expect(crew.MESHY).toBe(MESHY);
+  });
+
+  // (read from the universe's side: footScene.js loads the cast by these rows' assets, so a
+  // crew's or a troop's Meshy figure with no row would never come)
+  it('has a cast row, with its asset, for every Meshy figure a crew or a side’s troops ask for', () => {
+    const party = Object.values(crew.PARTY).flat().map((s) => s.src.meshy);
+    const troops = Object.values(SIDES).flatMap((side) => Object.keys(side.troops).map((k) => troopLook(k).meshy));
+    const kinds = [...party, ...troops].filter(Boolean);
+    expect(kinds).toEqual(expect.arrayContaining(['rick', 'morty', 'mortyclone']));
+    for (const k of kinds) expect(typeof crew.MESHY[k]?.a, k).toBe('string');
   });
 
   it('names the file a figure loads, and none for one built from shapes', () => {

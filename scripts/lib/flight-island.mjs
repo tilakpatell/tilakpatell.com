@@ -39,7 +39,10 @@ export const ISLAND = {
     'scripts/supabase-seed.test.mjs',
     'scripts/lib/durable-check.mjs',
     'scripts/lib/fly-check.mjs',
-    // (the endless check's `weigh`: what a phone downloads to fly a planet and walk it)
+    // (the endless check's flight steps, `dive`, `ground`, `back` and `weigh`, and the meter
+    // `weigh` reads: what a phone downloads to fly a planet and walk it)
+    'scripts/lib/fly-steps.mjs',
+    'scripts/lib/fly-steps.test.mjs',
     'scripts/lib/fly-weigh.mjs',
     'scripts/lib/fly-weigh.test.mjs',
     'scripts/lib/storm-check.mjs',
@@ -147,7 +150,7 @@ export const NAMES = [
   /world_entities/,
   /__FLIGHT__/,
   /flight-island/,
-  /\b(?:fly-check|fly-weigh|storm-check|fake-durable|durable-check|supabase-seed|flight-expanse-fixture)\b/,
+  /\b(?:fly-check|fly-steps|fly-weigh|storm-check|fake-durable|durable-check|supabase-seed|flight-expanse-fixture)\b/,
 ];
 
 // where references are looked for: the code and config, not the docs (docs

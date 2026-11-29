@@ -61,7 +61,7 @@
 
 import * as THREE from 'three';
 import { createFlightLink } from '../../expanse/shared/flight'; // planet flight
-import { DIVE, ENTRY, LANDABLE, airTop, diveFx, divePath, diveSpot, entering, turnBack, velocityOf } from '../entry';
+import { AIR, DIVE, ENTRY, LANDABLE, airTop, diveFx, divePath, diveSpot, entering, turnBack, velocityOf } from '../entry';
 import { createReentry } from '../reentry';
 import { SHIP, headingTo } from '../ship';
 import { LAND_WORDS } from '../words';
@@ -151,15 +151,16 @@ export function createSceneLanding(deps = {}) {
   // ── The air ──
 
   const v = new THREE.Vector3();
-  // a kept body's middle in the map's frame, or null where it isn't drawn in the map (not in
-  // it, or hidden on the way up to it)
-  const centreOf = (body) => {
+  // a kept body's middle in the map's frame, into `v`, or false where it isn't drawn in the map
+  // (not in it, or hidden on the way up to it); centreOf, the same as a new [x, y, z] or null
+  const centreInto = (body) => {
     const g = body?.group;
-    if (!g || !map) return null;
-    for (let o = g; o !== map; o = o.parent) if (!o?.visible) return null;
+    if (!g || !map) return false;
+    for (let o = g; o !== map; o = o.parent) if (!o?.visible) return false;
     map.worldToLocal(g.getWorldPosition(v));
-    return [v.x, v.y, v.z];
+    return true;
   };
+  const centreOf = (body) => (centreInto(body) ? [v.x, v.y, v.z] : null);
   // A rogue world, as the expanse lends it: the lattice's row (a legacy wonder's has none), a
   // ball of its size where it is; its context made once a row, its type its traits'
   const rogues = new WeakMap(); // row → its context
@@ -173,17 +174,33 @@ export function createSceneLanding(deps = {}) {
     for (const t of things()) if (t?.row?.id === id && rogueOf(t)) return t;
     return null;
   };
-  // the generated bodies and the rogues as entry.js reads a planet: { id, at, r }, with their context
+  // the generated bodies and the rogues as entry.js reads a planet: { id, at, r }, with their
+  // context. Only those whose air the ship `s` is in (entering reads no other), each kept in one
+  // record refilled where it is now, so the look every flying frame makes nothing new
   const balls = [];
-  const gather = () => {
+  const records = new WeakMap(); // a kept body, or a rogue's context → its record
+  const inAir = (s, x, y, z, r) => (s.x - x) ** 2 + (s.y - y) ** 2 + (s.z - z) ** 2 < (r * AIR) ** 2; // (airTop's)
+  const gather = (s) => {
     balls.length = 0;
     for (const k of kept.values()) {
-      const at = centreOf(k.body);
-      if (at && k.body.radius > 0) balls.push({ id: k.id, at, r: k.body.radius, of: k.of, body: k.body });
+      const r = k.body.radius;
+      if (!(r > 0) || !centreInto(k.body) || !inAir(s, v.x, v.y, v.z, r)) continue;
+      let b = records.get(k.body);
+      if (!b) records.set(k.body, (b = { id: k.id, at: [0, 0, 0], r, of: k.of, body: k.body }));
+      b.at[0] = v.x;
+      b.at[1] = v.y;
+      b.at[2] = v.z;
+      b.r = r;
+      balls.push(b);
     }
     for (const t of things()) {
       const of = rogueOf(t);
-      if (of) balls.push({ id: of.id, at: t.at, r: t.size, of, body: null });
+      if (!of || !inAir(s, t.at[0], t.at[1], t.at[2], t.size)) continue;
+      let b = records.get(of);
+      if (!b) records.set(of, (b = { id: of.id, at: t.at, r: t.size, of, body: null }));
+      b.at = t.at;
+      b.r = t.size;
+      balls.push(b);
     }
     return balls;
   };
@@ -221,7 +238,7 @@ export function createSceneLanding(deps = {}) {
   // planet); a giant, anything the flight won't land, or anything in a pocket universe,
   // turned back out with its line; with no flight, nothing (its solid takes it); else, down
   const generated = (s) => {
-    const e = entering(s, gather());
+    const e = entering(s, gather(s));
     if (!e) {
       said.fast = said.turned = null;
       return false;
@@ -283,7 +300,7 @@ export function createSceneLanding(deps = {}) {
     const track = velocityOf(s);
     const spot = diveSpot({ n: e.n, track, speed: e.speed, R: b.r });
     const path = divePath({ nE: e.n, hE: e.h, nS: spot.n, R: b.r, track });
-    dive = { id: b.id, of: b.of, body: b.body, r: b.r, at: b.at, n: e.n, spot, path, start: clock(), tau: 0, speed: e.speed, last: null, handed: false, after: 0, giveAt: (reduced ? 0 : DIVE.hand) + DIVE.giveUp };
+    dive = { id: b.id, of: b.of, body: b.body, r: b.r, at: [...b.at], n: e.n, spot, path, start: clock(), tau: 0, speed: e.speed, last: null, handed: false, after: 0, giveAt: (reduced ? 0 : DIVE.hand) + DIVE.giveUp };
     to = null;
     said.fast = said.turned = null;
     way.set(...track);

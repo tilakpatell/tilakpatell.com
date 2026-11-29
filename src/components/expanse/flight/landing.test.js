@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AXES, KEYS, SHARED_KEYS } from './keys';
 import { BOARD, DOWN_KEYS, LEAVE_FADE, STEP_OUT, WALK_AXES, WALK_KEYS, createFlightLanding, flyKeys, pressed, walkInput } from './landing';
 import { createFooting } from './footing';
@@ -13,12 +13,12 @@ const SPEC = { id: 'e:1,0:0:1', name: 'Selimo', water: null };
 // the landing on a fake clock, its tells kept; a frame's snapshot is the
 // runtime's, its keys bound as the phase binds them: `held` the codes down,
 // `press` those that went down this frame
-function rig({ field = flat, walkable = true, canLeave = true, climbOut = false, spec = SPEC } = {}) {
+function rig({ field = flat, walkable = true, canLeave = true, climbOut = false, spec = SPEC, who = () => null } = {}) {
   const told = [];
   let t = 0;
   const groundAt = (x, z) => field.heightAt(x, z);
   const footing = createFooting(spec, { heightAt: groundAt });
-  const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave, climbOut, tell: (type, data) => told.push({ type, ...data }), now: () => t });
+  const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave, climbOut, who, tell: (type, data) => told.push({ type, ...data }), now: () => t });
   let ship = { x: 0, y: FLAT + 300, z: 0, pitch: 0, yaw: 0, roll: 0, speed: 100 };
   const r = {
     landing,
@@ -252,6 +252,18 @@ describe('the flight’s landing', () => {
     }
   });
 
+  it('lifts off on a press of the touch throttle, never on one still held as it settles', () => {
+    const r = rig();
+    r.step(0.1, { press: ['KeyL'], touch: 1 });
+    expect(r.until('down', 400, { touch: 1 })).toBe('down');
+    for (let i = 0; i < 10; i++) r.step(0.1, { touch: 1 });
+    expect(r.landing.phase).toBe('down');
+    r.step(0.1, { touch: 0 });
+    expect(r.landing.phase).toBe('down');
+    r.step(0.1, { touch: 1 });
+    expect(r.landing.phase).toBe('lift');
+  });
+
   it('leaves the air by climbing when it came from the universe, or at once from the menu', () => {
     const r = rig({ climbOut: true });
     r.ship = { y: FLAT + LEAVE.alt - 1 };
@@ -333,6 +345,41 @@ describe('the flight’s landing', () => {
     const at = r.footing.at(r.walker);
     expect(r.landing.info().back.dist).toBeCloseTo(Math.hypot(at[0] - r.ship.x, at[2] - r.ship.z), 9);
     expect(tells.at(-1)).toMatchObject({ phase: 'walk', back: { dist: expect.any(Number) } });
+  });
+
+  it('weighs what it would tell field by field, never writing it out each frame', () => {
+    let who = null;
+    const named = rig({ walkable: false, canLeave: false, spec: { id: 'hoth', name: 'Hoth', water: null } });
+    const walking = parked({ who: () => who });
+    walking.landing.out();
+    const json = vi.spyOn(JSON, 'stringify');
+    try {
+      for (let i = 0; i < 20; i++) named.step();
+      for (let i = 0; i < 20; i++) walking.step(0.05, { held: ['KeyW'] });
+      expect(json).not.toHaveBeenCalled();
+    } finally {
+      json.mockRestore();
+    }
+    expect(named.told.filter((e) => e.type === 'landing')).toHaveLength(1);
+    // (each field still told as it changes: who stepped out, once the crew's face is in)
+    who = 'Millennium Falcon';
+    for (let i = 0; i < 6; i++) walking.step(0.05);
+    expect(walking.told.filter((e) => e.type === 'landing').at(-1)).toMatchObject({ phase: 'walk', ship: 'Millennium Falcon' });
+  });
+
+  it('walks round the ship with one list of what’s in the way, where the ship is', () => {
+    const r = parked();
+    const step = r.footing.step;
+    const lists = [];
+    r.footing.step = (w, input, dt, obstacles) => {
+      lists.push(obstacles);
+      return step(w, input, dt, obstacles);
+    };
+    r.landing.out();
+    for (let i = 0; i < 3; i++) r.step(0.05, { held: ['KeyW'] });
+    expect(lists).toHaveLength(3);
+    expect(lists[2]).toBe(lists[0]);
+    expect(lists[0]).toEqual([{ x: r.ship.x, z: r.ship.z, r: 6 }]);
   });
 
   it('walks at the universe’s pace on the flight’s ground', () => {

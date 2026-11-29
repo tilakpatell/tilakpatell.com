@@ -15,6 +15,12 @@
 // after it's placed, its stride's drop taken off), at the walker's place
 // less the floating origin, turned the way it walks.
 //
+// Neither waits on its shaders as it's first seen: `warm(object)` readies an
+// object's materials behind the frames (the module's: the house look put on,
+// then the runtime's compile, a promise), the stand-in as it's made, hidden,
+// so the frame you get out draws it; the figure as it comes, hidden, the
+// stand-in walking on till it's ready.
+//
 // The camera: the universe's own over the shoulder (chaseView, in metres),
 // eased, and never under the ground. Facing downhill with a rise behind, the
 // chase camera (3.4 m back, about 2.95 m up) would be inside the hill, so
@@ -23,7 +29,7 @@
 // planet's sphere.
 //
 //   GROUND_CLEAR → m
-//   createWalker(root, { footing, load }) → { kind (null until the crew face is in),
+//   createWalker(root, { footing, load, warm }) → { kind (null until the crew face is in),
 //     begin() (out of the ship: shown), update(dt, w, at), view(dt, w, at) → { pos, look, up } less `at`,
 //     info(w, ship) → { dist, near, who }, end(), dispose() }
 
@@ -39,7 +45,7 @@ const EASE = 12; // a second
 
 const less = (p, at) => [p[0] - at[0], p[1] - at[1], p[2] - at[2]];
 
-export function createWalker(root, { footing, load = () => import('../../universe/shared/crew') }) {
+export function createWalker(root, { footing, load = () => import('../../universe/shared/crew'), warm = () => {} }) {
   const holder = new THREE.Group();
   holder.name = 'flight-walker';
   holder.visible = false;
@@ -48,6 +54,7 @@ export function createWalker(root, { footing, load = () => import('../../univers
   stand.name = 'flight-walker-stand-in';
   stand.position.y = STAND_IN.tall / 2;
   holder.add(stand);
+  warm(holder);
 
   let kind = null;
   let lead = null;
@@ -80,7 +87,12 @@ export function createWalker(root, { footing, load = () => import('../../univers
       body.name = 'flight-walker-figure';
       body.scale.setScalar(1 / METRE);
       body.add(fig.model);
+      // (hidden till its shaders are ready: posed meanwhile, behind the stand-in)
+      body.visible = false;
       holder.add(body);
+      await Promise.resolve(warm(body)).catch(() => {});
+      if (gone) return;
+      body.visible = true;
       stand.visible = false;
     } catch {
       // (no figure: the stand-in walks on)

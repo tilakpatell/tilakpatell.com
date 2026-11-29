@@ -13,7 +13,8 @@
 // 'leave' (held: the page covers itself and goes back to the universe).
 // Every path runs on the wall clock (`now`, seconds), so it takes as long at
 // a frame or two a second as at sixty. A key acts on its press
-// (snap.pressed), once, never while held.
+// (snap.pressed), once, never while held, and so does the touch throttle
+// (`touch` going from nothing to on).
 //
 // Who lands: `walkable`, a generated planet with ground (a gas giant's deck
 // is cloud); `canLeave`, a generated place, which has an orbit to go back
@@ -45,6 +46,7 @@ export const BOARD = 14;
 export const STEP_OUT = { side: 9, back: 2 };
 
 const PARKED_R = 6; // m round the ship's middle the walker goes round
+const CAN = { land: 1, out: 2, in: 4, takeoff: 8, leave: 16 }; // the HUD's buttons, as bits
 const TELL_EVERY = 0.25; // s between the HUD's 'landing' events, a phase change aside
 
 export const flyKeys = ({ walkable, canLeave }) => ({ ...KEYS, ...SHARED_KEYS, ...(walkable ? { land: ['KeyL'] } : null), ...(canLeave ? { takeoff: ['KeyT'] } : null) });
@@ -90,9 +92,11 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
   let refused = null; // [x, z]: where L last found nowhere flat
   let left = false;
   const jump = createJump();
-  let toldKey = null;
-  let toldPhase = null;
+  // what the HUD was last told, field by field (info's, the way back's metres to a tenth)
+  const told = { phase: null, can: -1, back: null, rough: null, ship: null };
   let since = Infinity;
+  let touched = 0; // the touch throttle, as the last step had it
+  const around = [{ x: 0, z: 0, r: PARKED_R }]; // what the walker goes round: the parked ship
 
   const go = (next) => {
     phase = next;
@@ -156,29 +160,39 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
     return false;
   };
 
-  const info = () => ({
-    phase,
-    can: {
-      land: phase === 'fly' && walkable && Boolean(seen) && canLand(seen, groundAt),
-      out: phase === 'down',
-      in: phase === 'walk' && near(),
-      takeoff: phase === 'down',
-      leave: phase === 'fly' && canLeave,
-    },
-    back: phase === 'walk' && walker ? { dist: dist() } : null,
-    rough: Boolean(refused),
-    ship: who(),
-  });
-  // what the HUD shows, when it changes: a new phase at once, the rest (the way back's metres) four times a second at most
+  // what the HUD's buttons can do, as CAN's bits (info's `can`, read without making it)
+  const cans = () =>
+    (phase === 'fly' && walkable && seen && canLand(seen, groundAt) ? CAN.land : 0) |
+    (phase === 'down' ? CAN.out | CAN.takeoff : 0) |
+    (phase === 'walk' && near() ? CAN.in : 0) |
+    (phase === 'fly' && canLeave ? CAN.leave : 0);
+  const info = () => {
+    const c = cans();
+    return {
+      phase,
+      can: { land: Boolean(c & CAN.land), out: Boolean(c & CAN.out), in: Boolean(c & CAN.in), takeoff: Boolean(c & CAN.takeoff), leave: Boolean(c & CAN.leave) },
+      back: phase === 'walk' && walker ? { dist: dist() } : null,
+      rough: Boolean(refused),
+      ship: who(),
+    };
+  };
+  // what the HUD shows, when it changes: a new phase at once, the rest (the way back's metres)
+  // four times a second at most; weighed field by field each step, and made only to be told
   const report = (dt) => {
     since += dt;
-    const i = info();
-    const key = JSON.stringify({ ...i, back: i.back && Math.round(i.back.dist * 10) });
-    if (key === toldKey || (i.phase === toldPhase && since < TELL_EVERY)) return;
-    toldKey = key;
-    toldPhase = i.phase;
+    const can = cans();
+    const back = phase === 'walk' && walker ? Math.round(dist() * 10) : null;
+    const rough = Boolean(refused);
+    const ship = who();
+    const same = phase === told.phase && can === told.can && back === told.back && rough === told.rough && ship === told.ship;
+    if (same || (phase === told.phase && since < TELL_EVERY)) return;
+    told.phase = phase;
+    told.can = can;
+    told.back = back;
+    told.rough = rough;
+    told.ship = ship;
     since = 0;
-    tell('landing', i);
+    tell('landing', info());
   };
 
   const step = (ship, snap, dt, touch = 0) => {
@@ -200,13 +214,16 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
       s = rest;
       if (pressed(snap, DOWN_KEYS.out)) out();
       else if (pressed(snap, DOWN_KEYS.takeoff)) lift('leave');
-      else if (pressed(snap, DOWN_KEYS.faster) || touch > 0) lift('fly');
+      else if (pressed(snap, DOWN_KEYS.faster) || (touch > 0 && !(touched > 0))) lift('fly');
     } else if (phase === 'walk') {
       s = rest;
-      walker = footing.step(walker, walkInput(snap, jump), dt, [{ x: rest.x, z: rest.z, r: PARKED_R }]);
+      around[0].x = rest.x;
+      around[0].z = rest.z;
+      walker = footing.step(walker, walkInput(snap, jump), dt, around);
       if (pressed(snap, WALK_KEYS.board)) board();
     } else s = seen ?? ship; // ('leave': held where it was)
     seen = s;
+    touched = touch;
     report(dt);
     return { ship: s, walker };
   };

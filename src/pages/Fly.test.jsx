@@ -20,8 +20,9 @@ vi.mock('../components/expanse/flight/FlightHud', () => ({
   },
 }));
 vi.mock('../components/universe/online/useOnline', () => ({ useOnline: () => null, useInWorld: () => {} }));
-// (there's no window in Node)
-vi.mock('../lib/hooks', () => ({ useDocumentTitle: () => {}, useMediaQuery: () => false }));
+// (there's no window in Node; the hooks the page asks, kept to look at)
+const hooks = vi.hoisted(() => ({ useMediaQuery: vi.fn(() => false), useReducedMotion: vi.fn(() => false) }));
+vi.mock('../lib/hooks', () => ({ useDocumentTitle: () => {}, ...hooks }));
 // (the site's 404 wants the site's providers round it)
 vi.mock('./NotFound', () => ({ default: () => <p>Not found</p> }));
 
@@ -80,6 +81,15 @@ describe('the planet flight’s page', () => {
     const html = render({ pathname: '/fly/nowhere', search: SEARCH });
     expect(seen.props).toHaveLength(0);
     expect(html).toBe('<p>Not found</p>');
+  });
+
+  it('calms its way out by the site’s own motion setting as well as the system’s', () => {
+    hooks.useReducedMotion.mockClear();
+    hooks.useMediaQuery.mockClear();
+    render({ pathname: `/fly/${ID}`, search: SEARCH, state: { from: 'universe', row: expanseRow(ID) } });
+    // (useReducedMotion reads both: html[data-motion='reduced'] and prefers-reduced-motion)
+    expect(hooks.useReducedMotion).toHaveBeenCalled();
+    expect(hooks.useMediaQuery).not.toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
   });
 
   it('never throws on a link of junk, or a state of another shape', () => {

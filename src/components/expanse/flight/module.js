@@ -224,7 +224,8 @@ export default {
     const generated = Boolean(canonicalId(spec.id));
     // (the walk's feet on the ground drawn, as the ship's crash is)
     const footing = createFooting(spec, { heightAt: groundAt });
-    const walker = createWalker(view.scene, { footing });
+    // (its stand-in and its figure readied behind the frames, in the look: the frame you get out never waits on them)
+    const walker = createWalker(view.scene, { footing, warm: (o) => (house.adopt(o), rt.gfx?.compile?.(o, view.camera, view.scene)) });
     const landing = createFlightLanding({ spec, field, groundAt, footing, walkable: generated && !spec.soft, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null });
     // the keys bound for the phase, the walker shown or put away, as the phase changes
     let phase = null;

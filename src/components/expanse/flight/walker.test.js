@@ -60,6 +60,34 @@ describe('the flight’s walker, drawn', () => {
     walker.dispose();
   });
 
+  it('readies the stand-in as it’s made, and the figure before it shows', async () => {
+    const root = new THREE.Group();
+    const footing = createFooting(SPEC, flat());
+    const { fig, load } = fakeFace();
+    let readied = null;
+    const warm = vi.fn((o) => (o.name === 'flight-walker' ? undefined : new Promise((r) => (readied = r))));
+    const walker = createWalker(root, { footing, load, warm });
+    const holder = root.getObjectByName('flight-walker');
+    const stand = holder.getObjectByName('flight-walker-stand-in');
+    // (hidden, and readied at once: the first frame out draws the stand-in, never waits on its shader)
+    expect(warm).toHaveBeenCalledTimes(1);
+    expect(warm.mock.calls[0][0]).toBe(holder);
+    expect(holder.visible).toBe(false);
+    walker.begin();
+    await settle();
+    // (the figure in, readied behind the frames: the stand-in walks on till it's done)
+    expect(warm).toHaveBeenCalledTimes(2);
+    const body = warm.mock.calls[1][0];
+    expect(fig.model.parent).toBe(body);
+    expect(body.visible).toBe(false);
+    expect(stand.visible).toBe(true);
+    readied();
+    await settle();
+    expect(body.visible).toBe(true);
+    expect(stand.visible).toBe(false);
+    walker.dispose();
+  });
+
   it('sits the figure on the ground, minus the origin, facing the way it walks', async () => {
     const root = new THREE.Group();
     const footing = createFooting(SPEC, flat(12));

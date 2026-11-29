@@ -6,7 +6,9 @@
 // foot, `look` hands it the walker's view instead (./walker.js's, already
 // less the origin): `place` still puts the ship, its sun and what goes on
 // round it where they are, and the camera where the walker's view is, with
-// the universe's lens on foot (FOOT_FOV); `look(null)` gives the chase back.
+// the universe's lens on foot (FOOT_FOV), its near plane well inside the
+// 0.35 m the walker's camera may stand over the ground; `look(null)` gives the
+// chase back.
 //
 //   createFlightScene({ spec, palette }) → { scene, camera, sun, hemi, ship
 //     (the Object3D), sky (the dome), place(ship, at, dt), look(view | null),
@@ -22,6 +24,10 @@ import { FOOT_FOV } from '../../universe/shared/foot';
 
 const SKY_R = 40000; // m: inside the camera's far plane, round the camera
 const FOV = 62; // the chase's lens
+// m: the lens's near plane, chasing and on foot. The walker's camera is held only 0.35 m over
+// the ground (walker.js's GROUND_CLEAR), so on foot the near plane is well inside that, its
+// corners too, or the ground in front of the lens is cut away (the galaxy's walk draws from 0.12)
+const NEAR = { chase: 1, foot: 0.1 };
 export const FOG = { near: 1500, far: 21000 }; // m: the far ground melts into the sky before the last leaves end
 
 // the sky: the horizon colour below, a gradient to the zenith above
@@ -182,7 +188,7 @@ function shipModel(c) {
 export function createFlightScene({ spec, palette }) {
   const p = spec.palette;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 1, SKY_R * 1.2);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, NEAR.chase, SKY_R * 1.2);
   // (a generated planet's clouds, rings and moons too: ./weather.js)
   const sky = skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], skyOf(spec));
   scene.add(sky);
@@ -208,9 +214,10 @@ export function createFlightScene({ spec, palette }) {
   let clock = 0; // s, the clouds' drift
   let foot = null; // the walker's view, while on foot
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
-  const lens = (fov) => {
-    if (camera.fov === fov) return;
+  const lens = (fov, near) => {
+    if (camera.fov === fov && camera.near === near) return;
     camera.fov = fov;
+    camera.near = near;
     camera.updateProjectionMatrix();
   };
 
@@ -234,7 +241,7 @@ export function createFlightScene({ spec, palette }) {
         camera.position.fromArray(foot.pos);
         camera.up.fromArray(foot.up);
         camera.lookAt(look.fromArray(foot.look));
-        lens(FOOT_FOV);
+        lens(FOOT_FOV, NEAR.foot);
       } else {
         const [fx, fy, fz] = forwardOf(s);
         const want = new THREE.Vector3(x - fx * 26, y - fy * 26 + 7, z - fz * 26);
@@ -247,7 +254,7 @@ export function createFlightScene({ spec, palette }) {
         camera.up.set(0, 1, 0);
         look.set(x + fx * 40, y + fy * 40 + 2, z + fz * 40);
         camera.lookAt(look);
-        lens(FOV);
+        lens(FOV, NEAR.chase);
       }
       sky.position.copy(camera.position);
       clock += dt;

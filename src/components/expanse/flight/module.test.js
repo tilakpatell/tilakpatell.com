@@ -117,6 +117,23 @@ describe('the flight module', () => {
     expect(tierAt('low', 4)).toBe('low');
   });
 
+  it('readies the walker as the world is made: in the look, then compiled behind the frames', async () => {
+    const rt = fakeRt();
+    const asked = [];
+    rt.gfx.compile = vi.fn((root, camera, scene) => {
+      asked.push({ root, camera, scene, look: Boolean(root.getObjectByName('flight-walker-stand-in')?.material.userData.house) });
+      return Promise.resolve();
+    });
+    const world = await flight.create(rt, { spec: planetSpecOf('hoth') });
+    const holder = world.scene.getObjectByName('flight-walker');
+    expect(holder.visible).toBe(false);
+    const ready = asked.filter((a) => a.root === holder);
+    expect(ready).toHaveLength(1);
+    expect(ready[0]).toMatchObject({ scene: world.scene, look: true });
+    expect(ready[0].camera.isCamera).toBe(true);
+    world.dispose();
+  });
+
   it('puts the renderer back as it found it', async () => {
     const rt = fakeRt();
     const world = await flight.create(rt, { spec: planetSpecOf('tatooine') });

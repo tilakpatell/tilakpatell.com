@@ -3,6 +3,14 @@ import { createFlightScene } from './scene';
 import { planetSpecOf } from './planets';
 import { STRIP } from './look';
 import { FOOT_FOV } from '../../universe/shared/foot';
+import { GROUND_CLEAR } from './walker';
+
+// whether the camera's projection is the one its fov, near and far make
+const projected = (camera) => {
+  const c = camera.clone();
+  c.updateProjectionMatrix();
+  return c.projectionMatrix.equals(camera.projectionMatrix);
+};
 
 const ship = { x: 100, y: 300, z: -50, pitch: 0, yaw: 0.4, roll: 0, speed: 0 };
 const at = [90, 0, -40];
@@ -37,6 +45,22 @@ describe('the flight’s camera', () => {
     view.place(ship, at, 1 / 30);
     expect(view.camera.fov).toBe(62);
     expect(view.camera.position.distanceTo(chased)).toBeLessThan(1e-6);
+    view.dispose();
+  });
+
+  it('draws the ground in front of the lens on foot, where the walker’s camera stands so near it', () => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    view.place(ship, at, 0);
+    expect(view.camera.near).toBe(1);
+    view.look({ pos: [1, 2, 3], look: [1, 2, -5], up: [0, 1, 0] });
+    view.place(ship, at, 1 / 30);
+    // (held GROUND_CLEAR over the ground: the near plane well inside that, its corners too)
+    expect(view.camera.near).toBeLessThan(GROUND_CLEAR / 2);
+    expect(projected(view.camera)).toBe(true);
+    view.look(null);
+    view.place(ship, at, 1 / 30);
+    expect(view.camera.near).toBe(1);
+    expect(projected(view.camera)).toBe(true);
     view.dispose();
   });
 });
