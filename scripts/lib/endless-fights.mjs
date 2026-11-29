@@ -3,8 +3,8 @@
 // far fights out among the generated systems, and a skirmish where you come
 // up on one. Into the middle of a generated sector (out of any system's
 // reach), till the far play lists a fight out (“Fighting near …”, at its
-// height: events/playFar.js, on __universeDebug.state.fights); then 1,500
-// from it, till a skirmish is going there, its hunters the side's whose
+// height: events/playFar.js, on __universeDebug.state.fights); then, once
+// nothing else holds the fights off, 1,500 from it, till a skirmish is going there, its hunters the side's whose
 // space it is, and listed for the map by the system's name; shot (`fights.jpg`). Each wait gives up after 30 s of the
 // scene's clock or 120 s of the wall's, whichever first (the sectors'
 // loading after a teleport, 300 s of the wall's).
@@ -61,6 +61,19 @@ export async function fightsStep({ page, fail, until, shots }) {
   console.log(`fights    ${out.length} out ${JSON.stringify(out.map(where))} ${JSON.stringify(read.here)}`);
 
   // 3. 1,500 from the nearest: a skirmish there, the side's whose space it is
+  // (once nothing else holds the fights off: playFar.js's `free`, no hunters,
+  // capital ship, leviathans passing or meteors; what the director brought
+  // on the way here, the life step's leviathans say, cleared or waited out)
+  await page.evaluate(() => {
+    const d = window.__universeDebug;
+    d.events.clear();
+    d.hunters?.clear();
+    d.meteors.clear();
+  });
+  if (!(await capped(() => {
+    const d = window.__universeDebug;
+    return !d.leviathans.busy && !d.hunters?.count && !d.pieces.destroyerHere && !d.meteors.count;
+  }, null))) return fail('fights: something else stayed on (leviathans, hunters or a capital ship)');
   const f = out[0];
   const by = await page.evaluate(
     ([f, off]) => {
