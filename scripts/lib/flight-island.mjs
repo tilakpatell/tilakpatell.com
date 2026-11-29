@@ -2,6 +2,9 @@
 // that names it, and how it goes. The one place that knows the whole of it,
 // so the flight can be kept whole and still be lost in one command
 // (docs/superpowers/specs/2026-10-10-planet-flight-removable-island-design.md).
+// The universe reaches it through one face on the island,
+// src/components/expanse/shared/flight.js, so the universe's own rows that
+// name the flight are that face's import and the line that uses it.
 //
 // Pure over a tree, never node:fs: `tree` is { files: [repo-relative paths],
 // read(file) → text | null }, and apply() adds write(file, text) and
@@ -25,6 +28,11 @@ export const ISLAND = {
   // and these files
   files: [
     'src/pages/Fly.jsx',
+    // the universe's one way in: the flight's face for it, outside the
+    // flight's folders so the universe reads no path of theirs. It goes with
+    // the flight, and the universe's one import of it is a marked row
+    'src/components/expanse/shared/flight.js',
+    'src/components/expanse/shared/flight.test.js',
     'scripts/supabase-seed.mjs',
     'scripts/supabase-seed.test.mjs',
     'scripts/lib/durable-check.mjs',
@@ -119,6 +127,9 @@ export const NAMES = [
   /land\/flight/,
   /lib\/durable/,
   /pages\/Fly\b/,
+  // the face the universe reaches the flight through (an import of it is a
+  // reference, never an import into the island: only the island's own paths are)
+  /expanse\/shared\/flight\b/,
   /(?:^|[\s'"`(\\])\/fly\b/,
   // online-check.mjs's flag for the shared world's check
   /(?:^|[\s'"`(])--fly\b/,

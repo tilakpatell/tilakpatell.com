@@ -8,6 +8,7 @@
 //     reaches past the thirteen, as it always has; any layer of the space, through
 //     the generator's placeOf)
 //   moonRowOf(planet, systemRow, k) → the row of a planet's k-th moon (its moonList's), or null
+//     (./rows.js's, lent on)
 //   PLANETS → the fifty, { id, name, type, seed }
 //   planetSpecOf(id) → the planet's spec, or null
 //   lifeOf(spec) → what lives on it
@@ -22,30 +23,14 @@ import { planetSpecOf as specWith, planetsOf } from '../../../lib/land/flight/pl
 import { lifeFor } from '../../../lib/land/flight/lifeTables';
 import { occurrencesFor } from '../../../lib/land/flight/occurrences';
 import { eventsFor } from '../../../lib/land/flight/eventTables';
+// (the rows are their own light file, which the universe reads through the flight's face)
+import { moonRowOf, rowOf, systemRowOf } from './rows';
+
+export { moonRowOf };
 
 const EXPANSE_COUNT = 13;
 // the order the roster takes them in: sectors round home
 const SECTORS = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1]];
-// a system as the tables read it: who holds it, how busy, how dangerous
-const systemRowOf = (s) => ({ faction: s.faction ? { id: s.faction.id } : null, traffic: s.traffic, hazard: s.hazard ?? null });
-
-// a planet and its system as plain data: what the tables read, and no more
-const rowOf = (p, s) => ({
-  id: p.id.toLowerCase(),
-  name: p.name,
-  type: p.type,
-  seed: String(p.seed),
-  radius: p.radius,
-  moons: typeof p.moons === 'number' ? p.moons : (p.moons?.length ?? 0),
-  rings: Boolean(p.rings),
-  system: systemRowOf(s),
-});
-
-export function moonRowOf(p, system, k) {
-  const m = p.moonList?.[k];
-  if (!m) return null;
-  return { id: `${p.id.toLowerCase()}:${k}`, name: m.name, type: m.type, seed: String(m.seed), radius: m.radius, system, parent: p.id.toLowerCase() };
-}
 
 export function expanseRow(id) {
   const canon = canonicalId(id);

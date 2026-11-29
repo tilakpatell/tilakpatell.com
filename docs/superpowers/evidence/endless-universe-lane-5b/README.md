@@ -56,3 +56,15 @@ Where it differs from the plan:
 - The node renderer’s twin, `galaxy/nodes/bodies.js` and `nodes/bodyShaders.js`, wears the map too: its test holds it to `bodies.js`’s keys, so `orbitIn` and the `orbit` path are ported line for line, the lava’s glow built into its colour node (checked by building the fragment program from the node graph in Node).
 - “No `DataTexture` is made” after `dispose()` is read from three’s texture count (a texture made after is one more than one made before), not a spy on the constructor: three’s module namespace can’t be spied on.
 - “1 after six” updates is 1 within 1e−6: six steps of 0.1 s in floating point sum to just under 0.6.
+
+## Task 4: the flight’s face for the universe
+
+The universe reaches the planet flight through one face, `src/components/expanse/shared/flight.js`: `createFlightLink({ workers, tier, maps })` with `rowFor`, `landable`, `orbit` (`{ map, glow }`, none for a giant), `cover`, `route` (`/fly/<id>?at=<lat>,<lon>,<bearing>` and a plain `state`) and `dispose`. It is light: a test walks its static imports and finds exactly `rows.js`, `spot.js`, `sphere.js`, `orbitMaps.js`, `orbitMapSize.js`, `lib/seeded.js` and five files of `lib/space/`, so none of the flight’s planets, generator, bake, field, noise or tables reaches the universe’s chunk. It makes no spec on the calling thread (a counting mock of `planetSpecOf` stays at 0). The rows moved out of `expanse/flight/planets.js` into a light `rows.js`, and the spot’s query is its own `lib/land/flight/spot.js`; both import nothing.
+
+The island after: `ok   176 files on the island, 39 marked rows, 62 references` (six more files: the face, `rows.js`, `spot.js` and their tests; the same marked rows, since nothing outside imports the face yet). `NAMES` gains the face’s path, and `ISLAND_PATH` doesn’t, so an import of it from outside is a reference to mark, never an import into the island. `glsl-sites` 610, `boundary-breaks` 473, `cycles` 5, `loops` 55: as before. `scene.js` is untouched (6,538 lines).
+
+Where it differs from the plan:
+- Junk never throws: `rowFor`, `cover` and `route` give null, `landable` false and `orbit` null for a context with no row, an id that isn’t a string, or a moon whose id names no moon. `route` without a `dir` is null; a track straight up or down reads as north.
+- After `dispose()`, `orbit` is null, and a map still baking answers null.
+- The link keeps each body’s variety beside its row, so `orbit` and `cover` draw it once.
+- `readSpot` also finds `at=` among other words, with its commas encoded, and with no `?`; a bearing that isn’t a number reads as null (“anything else gives null”).
