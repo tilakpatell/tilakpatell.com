@@ -85,6 +85,60 @@ export const THINGS = {
   thrown: (key) => `Through the wormhole. You’re in ${key}, a long way from where you were.`,
 };
 
+// the events out in the generated universe (director.js, events/): the
+// HUD's notes, and every event's name (`name`: what the registry lists and
+// the map shows, one for each of the director's thirty)
+export const EVENT = {
+  stranded: 'A distress beacon: someone’s stranded out there',
+  saved: 'They’re safe: they’ll remember it',
+  treasure: 'A signal: something worth finding',
+  cache: 'A cache, and it’s yours',
+  wormhole: 'A wormhole has opened: fly into it before it closes',
+  thrown: (n) => `Thrown ${n} sectors from where you were`,
+  trader: (who, where) => `${who} has a deal at ${where}: J to go`,
+  waylaid: 'Pulled out of the jump: pirates',
+  smuggler: 'The law’s after a runner: help either side',
+  battle: (a, b) => `${a} and ${b} are fighting: pick a side`,
+  picked: (who) => `You’re with ${who}`,
+  derelict: 'The derelict’s powering up',
+  storm: 'An ion storm front: your shields are draining',
+  tidal: 'Caught in the pull: throttle up',
+  migration: 'A migration: give them room',
+  bloom: 'Something’s glowing out there',
+  name: {
+    hunt: 'Hunters',
+    destroyer: 'A capital ship',
+    council: 'The Council of Ricks',
+    roadblock: 'A DEA roadblock',
+    distress: 'Someone in trouble',
+    convoy: 'A convoy',
+    comet: 'A comet',
+    supernova: 'A supernova',
+    flare: 'A solar flare',
+    rift: 'A rift',
+    leviathan: 'Leviathans',
+    meteors: 'A meteor stream',
+    bounty: 'A bounty hunter',
+    remover: 'The Planet Remover',
+    minefield: 'A minefield',
+    escort: 'An escort',
+    eclipse: 'An eclipse',
+    waylay: 'Pirates',
+    stranded: 'A distress beacon',
+    battle: 'A battle',
+    derelict: 'A derelict',
+    wormhole: 'A wormhole',
+    cometpass: 'A comet, close',
+    stormfront: 'An ion storm front',
+    bloom: 'A bloom',
+    trader: 'A trader',
+    migration: 'A migration',
+    tidal: 'A black hole’s pull',
+    treasure: 'A signal',
+    smuggler: 'A smuggler',
+  },
+};
+
 // a long jump into generated space, in hops (explore/route.js): the HUD's note
 export const HOPS = {
   going: (k, n, name) => `Hop ${k} of ${n}${name ? ` · ${name}` : ''}: past the hyperdrive’s range, it goes in hops.`,
