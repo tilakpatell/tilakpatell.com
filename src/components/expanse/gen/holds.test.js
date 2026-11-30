@@ -3,7 +3,7 @@ import { CATALOGUE, KINDS } from './catalogue';
 import { companionsOf } from './companions';
 import { EXTRA_LISTS } from './extras';
 import { nearestOfKind, kindsIn } from './finder';
-import { GARGANTUAN, GARGANTUAN_FORMS } from './gargantuans';
+import { ARRIVAL_GARGANTUANS, GARGANTUAN, GARGANTUAN_FORMS } from './gargantuans';
 import { rowAt } from './paths';
 import { UNIVERSE } from './seed';
 import { fullSector, placeOf } from './space';
@@ -44,10 +44,12 @@ describe('the catalogue holds', () => {
       expect(n, s.id).toBeLessThanOrEqual(400);
     }
   });
-  it('keeps the core lighter: only the kinds that may sit there, and no gargantuan near home', () => {
+  it('keeps the core lighter: only the kinds that may sit there but the arrival’s one giant, and no gargantuan near home', () => {
     const core = home.find((s) => !s.sx && !s.sy && !s.sz);
-    for (const rows of Object.values(core.extras)) for (const r of rows) expect(KINDS[r.kind].core, r.kind).toBe(true);
-    for (const s of home) for (const g of s.extras.gargantuan) expect(len(g.at, [0, 0, 0])).toBeGreaterThanOrEqual(GARGANTUAN.home);
+    for (const [list, rows] of Object.entries(core.extras)) if (list !== 'arrival') for (const r of rows) expect(KINDS[r.kind].core, `${list} ${r.kind}`).toBe(true);
+    // (lane 4c's: the arrival's list holds the one hand-placed giant and nothing else, the core's only gargantuan)
+    expect(core.extras.arrival.map((r) => [r.kind, r.name, r.at])).toEqual(ARRIVAL_GARGANTUANS.map((r) => [r.kind, r.name, r.at]));
+    for (const s of home) for (const g of [...s.extras.gargantuan, ...s.extras.arrival]) expect(len(g.at, [0, 0, 0])).toBeGreaterThanOrEqual(GARGANTUAN.home);
   });
 });
 

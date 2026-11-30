@@ -1,0 +1,221 @@
+{
+  "tier": "mid",
+  "viewport": [
+    1280,
+    720
+  ],
+  "dpr": 1,
+  "level": null,
+  "poses": {
+    "overview": {
+      "calls": 94,
+      "triangles": 488926,
+      "shipPx": {
+        "w": 0,
+        "h": 0,
+        "box": [
+          640,
+          601,
+          640,
+          602
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 1722.2,
+      "frameMsMedian": 1521.2,
+      "memory": {
+        "geometries": 396,
+        "textures": 169
+      },
+      "metrics": {
+        "colorBuckets": 170,
+        "colorEntropyBits": 1.34,
+        "edgeDensity": 0.098,
+        "luminance": {
+          "mean": 10,
+          "p5": 0,
+          "p95": 70.8,
+          "contrast": 70.8
+        },
+        "dominantColorShare": 0.865
+      },
+      "errors": []
+    },
+    "falcon-sun": {
+      "calls": 76,
+      "triangles": 473918,
+      "shipPx": {
+        "w": 293,
+        "h": 141,
+        "box": [
+          484,
+          316,
+          777,
+          458
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 1745,
+      "frameMsMedian": 1740.6,
+      "memory": {
+        "geometries": 396,
+        "textures": 169
+      },
+      "metrics": {
+        "colorBuckets": 492,
+        "colorEntropyBits": 7.44,
+        "edgeDensity": 0.364,
+        "luminance": {
+          "mean": 103,
+          "p5": 10.1,
+          "p95": 189.9,
+          "contrast": 179.8
+        },
+        "dominantColorShare": 0.051
+      },
+      "errors": []
+    },
+    "belt": {
+      "calls": 44,
+      "triangles": 421306,
+      "shipPx": {
+        "w": 154,
+        "h": 83,
+        "box": [
+          564,
+          604,
+          718,
+          687
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 1101.9,
+      "frameMsMedian": 1141.9,
+      "memory": {
+        "geometries": 396,
+        "textures": 169
+      },
+      "metrics": {
+        "colorBuckets": 155,
+        "colorEntropyBits": 4.16,
+        "edgeDensity": 0.21,
+        "luminance": {
+          "mean": 39.9,
+          "p5": 0,
+          "p95": 105.8,
+          "contrast": 105.8
+        },
+        "dominantColorShare": 0.299
+      },
+      "errors": []
+    },
+    "far-rim": {
+      "calls": 39,
+      "triangles": 40580,
+      "shipPx": {
+        "w": 154,
+        "h": 77,
+        "box": [
+          564,
+          573,
+          718,
+          650
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 850.5,
+      "frameMsMedian": 747.4,
+      "memory": {
+        "geometries": 396,
+        "textures": 169
+      },
+      "metrics": {
+        "colorBuckets": 69,
+        "colorEntropyBits": 2.38,
+        "edgeDensity": 0.024,
+        "luminance": {
+          "mean": 15,
+          "p5": 0,
+          "p95": 42.9,
+          "contrast": 42.9
+        },
+        "dominantColorShare": 0.542
+      },
+      "errors": []
+    },
+    "station": {
+      "calls": 74,
+      "triangles": 473200,
+      "shipPx": {
+        "w": 154,
+        "h": 77,
+        "box": [
+          564,
+          553,
+          718,
+          630
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 1145.4,
+      "frameMsMedian": 1185.2,
+      "memory": {
+        "geometries": 396,
+        "textures": 169
+      },
+      "metrics": {
+        "colorBuckets": 502,
+        "colorEntropyBits": 7.54,
+        "edgeDensity": 0.433,
+        "luminance": {
+          "mean": 129,
+          "p5": 60,
+          "p95": 201.5,
+          "contrast": 141.5
+        },
+        "dominantColorShare": 0.027
+      },
+      "errors": []
+    }
+  }
+}
