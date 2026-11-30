@@ -45,7 +45,7 @@ Things I’ve built: a [Game Boy emulator](https://github.com/tilakpatell/gamebo
 <table>
 <tr>
 <td width="50%" valign="top"><a href="https://tilakpatell.com/home"><img src="docs/readme/classic.webp" alt="The classic portfolio home page: Tilak Patel’s name, a short introduction and a portrait"></a><p><b>Classic</b>: the portfolio as plain, fast pages (home, experience, projects, résumé, travel, contact), one scroll for a recruiter.</p></td>
-<td width="50%" valign="top"><a href="https://tilakpatell.com/universe"><img src="docs/readme/universe.webp" alt="The universe map: the Millennium Falcon in the Core, the home sun ringed by asteroids and the portfolio’s stations, with the flight HUD and the site’s navigation"></a><p><b>Universe</b>: the same site as places in space. Fly to a planet to open its page.</p></td>
+<td width="50%" valign="top"><a href="https://tilakpatell.com/universe"><img src="docs/readme/universe.webp" alt="The universe map with the quiet HUD: an X-wing flying at the Core’s sun through its ring of asteroids, the portfolio’s stations round it"></a><p><b>Universe</b>: the same site as places in space. Fly to a planet to open its page.</p></td>
 </tr>
 </table>
 
@@ -61,13 +61,15 @@ The front door is a map of the site. You start in the Core, where the portfolio�
 
 **A market that holds together.** Goods differ by where you are: each neighbourhood and region has its specialties, cheap at home and worth more the further you haul them. Mining and salvage fill your hold, prices drift through the day, and every station you dock at has a market to buy and sell in, from the Core’s exchange to the smugglers’ posts at the two portals and the Citadel’s market.
 
-`W` `S` throttle · `A` `D` roll · arrows steer · `F` fire · `J` jump to the star on your nose · `M` nav map · `H` hangar · `Z` scan · `V` cockpit view
+**A HUD that gets out of the way.** While you fly, the site’s navigation and side panel step aside, and the weapons and powers fade in only for a fight. `Esc` opens a pause menu dressed for the crew flying (the Falcon’s smuggler’s hold, Artoo’s readout, Rick’s garage, the RV’s lab) with tabs for the ship, its cargo, the map, settings, help and the site. The shipyard inside it works like a game’s garage: a part list, a stat card with green and red bars, and the camera swinging round to the part you’re shopping for.
+
+`W` `S` throttle · `A` `D` roll · arrows steer · `F` fire · `J` jump to the star on your nose · `M` nav map · `H` hangar · `Z` scan · `V` cockpit view · `Esc` the menu
 
 <table>
 <tr>
 <td width="33%" valign="top"><img src="docs/readme/welcome.webp" alt="The welcome page, “A portfolio you can fly through”: a quick tour, the opening crawl, a cockpit and the universe, with a skip and a way to the classic site"><p><b>The welcome</b>: a quick tour, a crawl, a cockpit, then punch it.</p></td>
 <td width="33%" valign="top"><img src="docs/readme/navmap.webp" alt="The nav map: the home system in the middle, the fandoms’ worlds in named neighbourhoods round it, and three drives to pick"><p><b>The nav map</b>: a chart that follows you out.</p></td>
-<td width="33%" valign="top"><img src="docs/readme/hangar.webp" alt="The hangar’s Systems tab: the ship’s core systems, each with its Mk tier and the next one to buy"><p><b>The hangar</b>: tiers, paint, parts, skills and a shipyard.</p></td>
+<td width="33%" valign="top"><img src="docs/readme/hangar.webp" alt="The pause menu on the Ship tab, dressed as Artoo’s readout: the X-wing in the shipyard, its parts on the left and its performance bars on the right"><p><b>The hangar</b>: a game’s garage in the pause menu.</p></td>
 </tr>
 </table>
 
