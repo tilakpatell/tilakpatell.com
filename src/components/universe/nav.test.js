@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHART_VIEWS, DESTINATIONS, DRIVES, HYPER, KINDS, RIFT_R, TRANSIT, canGo, chartAt, legOf, portalBetween, tourIdsIn, viewFor, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
 import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, inTrench, noseOf, orbiting, parkAt, spawn, startAt, step } from './ship';
 import { ORDER, SECTORS, mapSectorOf, sectorOf } from './layout';
-import { portalHit, transit } from './portals';
+import { PORTALS, portalHit, transit } from './portals';
 import { WONDERS } from './deep';
 import { MAW } from './maw';
 import { byId, MOONS } from './universes';
@@ -556,5 +556,45 @@ describe('generated places', () => {
     expect(ids('undefined')).toEqual([]);
     expect(ids(rows[0].name)).toContain(rows[0].id);
     expect(ids(rows[0].name).length).toBeLessThan(rows.length);
+  });
+});
+
+describe('a long trip, timed without flying it', () => {
+  const out = () => ({ ...spawn(null), x: 600000, y: 0, z: 0, heading: 0 });
+  it('is the formula’s, straight off, for a hand-made place past the simulation’s reach', () => {
+    for (const drive of ['super', 'cruise']) expect(tripTime(out(), 'marvel', drive)).toBeCloseTo(longTrip(out(), parkFor('marvel', [600000, 0]), drive), 9);
+  });
+  it('costs no flight: fifty of them in under a second', () => {
+    const t0 = performance.now();
+    for (let i = 0; i < 50; i++) tripTime(out(), 'marvel', 'super');
+    expect(performance.now() - t0).toBeLessThan(1000);
+  });
+  it('costs no flight to the portal either: fifty through it in under a second', () => {
+    // (the far side's short leg is still flown, a few milliseconds)
+    const t0 = performance.now();
+    for (let i = 0; i < 50; i++) tripTime(out(), 'gazorpazorp', 'super');
+    expect(performance.now() - t0).toBeLessThan(1000);
+  });
+  it('takes a portal leg that far by the formula too, and comes out of it as the jump does', () => {
+    const p = PORTALS.find((x) => x.id === 'rmportal');
+    expect(legOf(out(), 'gazorpazorp')).toBe(p.id);
+    const first = longTrip(out(), parkFor(p.id, [600000, 0]), 'cruise');
+    expect(first).toBeGreaterThan(150);
+    const through = transit({ ...out(), x: p.at[0], y: p.at[1], z: p.at[2], speed: 0 }, p.id).ship;
+    expect(tripTime(out(), 'gazorpazorp', 'cruise')).toBeCloseTo(first + TRANSIT + tripTime(through, 'gazorpazorp', 'cruise'), 9);
+  });
+  it('is flown as before when the formula puts it within the limit', () => {
+    // (from 6,000 short of a place out in its neighbourhood, the formula is
+    // well under 150 s, so the autopilot flies it and its time is the
+    // flight's: not the formula's, and moved by the flight's step)
+    const id = DESTINATIONS.find((d) => outside(d.id) && !d.id.includes('-')).id;
+    const s = nearBy(id);
+    const est = longTrip(s, parkFor(id, [s.x, s.z]), 'super');
+    expect(est).toBeLessThan(150);
+    const t = tripTime(s, id, 'super');
+    expect(t).toBeGreaterThan(0);
+    expect(t).toBeLessThan(150);
+    expect(Math.abs(t - est)).toBeGreaterThan(1e-6);
+    expect(tripTime(s, id, 'super', { dt: 1 / 15 })).not.toBe(t);
   });
 });

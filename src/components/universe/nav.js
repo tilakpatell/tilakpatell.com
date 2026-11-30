@@ -363,9 +363,14 @@ export function distanceTo(ship, id, opts = {}) {
 // (in another sector: into the portal, through, and on from the far end; a
 // jump goes to the portal, and the hyperdrive's charging by the far side, so
 // on from there at super speed)
-// (a leg the autopilot doesn't fly within `limit` seconds, and a generated
-// place on the pulse drive, are timed by places/trip.js's formula instead:
-// a far trip has a time, not a dash)
+// (a leg places/trip.js's formula puts past `limit` seconds, a leg the
+// autopilot doesn't fly within them, and a generated place on the pulse
+// drive are timed by the formula instead: a far trip has a time, not a dash.
+// The formula comes first, so a far leg is never flown: spec F times a long
+// trip by the formula, not the 150 s simulation, and the nav map's side
+// panel times its pick on two drives every two seconds, which flown is 4,500
+// steps of the autopilot a drive, about 70 ms each. A leg the formula puts
+// within `limit` is flown as before.)
 export const TRANSIT = 0.6; // seconds through a portal (the flash)
 export function tripTime(ship, id, drive = 'super', { limit = 150, dt = 1 / 30, ...look } = {}) {
   id = goalOf(id);
@@ -379,9 +384,10 @@ export function tripTime(ship, id, drive = 'super', { limit = 150, dt = 1 / 30, 
     if (drive === 'hyper') first = HYPER.length;
     else {
       const park = parkFor(leg, [ship.x, ship.z]);
+      const est = longTrip(ship, park, drive);
       const od = driveById(drive).od;
       let s = { ...ship };
-      for (let t = 0; t < limit && !out; t += dt) {
+      for (let t = 0; est <= limit && t < limit && !out; t += dt) {
         const next = step(s, autopilot(s, leg, park, undefined, od).input, dt).ship;
         if (portalHit(s, next) === leg) {
           first = t + dt;
@@ -389,7 +395,7 @@ export function tripTime(ship, id, drive = 'super', { limit = 150, dt = 1 / 30, 
         }
         s = next;
       }
-      if (!out) first = Math.max(limit, longTrip(ship, park, drive));
+      if (!out) first = Math.max(limit, est);
     }
     out ??= transit({ ...ship, x: p.at[0], y: p.at[1], z: p.at[2], speed: 0 }, leg)?.ship;
     if (!out) return null;
@@ -399,7 +405,8 @@ export function tripTime(ship, id, drive = 'super', { limit = 150, dt = 1 / 30, 
   if (drive === 'hyper') return HYPER.length;
   const park = parkFor(id, [ship.x, ship.z], look);
   if (!park) return null;
-  if (dest) return longTrip(ship, park, drive);
+  const est = longTrip(ship, park, drive);
+  if (dest || est > limit) return est;
   const od = driveById(drive).od;
   let s = { ...ship };
   for (let t = 0; t < limit; t += dt) {
@@ -407,7 +414,7 @@ export function tripTime(ship, id, drive = 'super', { limit = 150, dt = 1 / 30, 
     if (a.done) return t;
     s = step(s, a.input, dt).ship;
   }
-  return Math.max(limit, longTrip(ship, park, drive));
+  return Math.max(limit, est);
 }
 
 // "8 s", "1 min 5 s", or a dash
