@@ -179,6 +179,7 @@ import { ROCK_RELIEF } from '../../lib/three/rock';
 import { ROCK_HIT, boxOf, nearBox, nearRing, rockDamage, rockGrid, sweep, toBelt } from './rockHits';
 import { BEACONS, createFront } from './front';
 import { createFarFights, fightLabel } from './farFights';
+import { createWhere } from './whereNow';
 import { createModels as createBattleModels } from '../galaxy/models';
 import { createTrench } from './trench';
 import { PHONE, createPhone } from './phone';
@@ -5919,6 +5920,7 @@ export async function create(canvas, ctx) {
     calibrated = level;
   };
 
+  const whereNow = createWhere({ state, wall, onFoot, pilots, traffic, front: () => front, places, events, holder: () => holderNow, label: fightLabel });
   const handle = {
     // every shader made (the page waits for it before the first frame)
     ready,
@@ -6118,29 +6120,7 @@ export async function create(canvas, ctx) {
     place: (id) => places.find(id), // (a generated place, or null and a 'found' event when its sector lands)
     fetchPlace: (id) => places.fetch(id),
     nearby: (max) => places.nearby(max), // (the generated places round the ship, nearest first)
-    // and what it shows: where the ship is and which way it points, where
-    // it's going and how, whether the hyperdrive's charged, and the other
-    // pilots online (null for the ship with none picked)
-    where() {
-      const s = state.ship;
-      const leg = state.jump ? { id: state.jump.id, drive: 'hyper' } : state.auto ? { id: state.auto.id, drive: (state.auto.od ?? 1) > 1 ? 'super' : 'cruise' } : null;
-      // (bound for the other sector: where it's going, and the portal it's going by)
-      const going = leg && state.then ? { ...leg, id: state.then.id, via: leg.id } : leg;
-      return {
-        ship: s ? { x: s.x, y: s.y, z: s.z, heading: s.heading, speed: s.speed } : null,
-        at: state.at,
-        going,
-        foot: onFoot(),
-        crashed: Boolean(state.crash),
-        interdicted: state.interdicted,
-        hyper: hyperState({ last: state.hyperAt, now: wall(), interdicted: state.interdicted, recharge: HYPER.recharge * (state.stats.jump ?? 1) }),
-        pilots: pilots.chart.map((p) => ({ id: p.id, name: p.name, x: p.x, z: p.z })),
-        farFights: (state.fights ?? []).map((f) => ({ id: f.id, x: f.at[0], y: f.at[1], z: f.at[2], label: f.label ?? fightLabel(f.at) })), // (Fighting near …, for the nav map)
-        events: events.running().map((r) => ({ id: r.id, kind: r.kind, name: r.name, x: r.at[0], y: r.at[1], z: r.at[2], big: r.big })), holder: holderNow && { id: holderNow.id, name: holderNow.name, side: holderNow.side }, cameFrom: events.cameFrom(), // (what's going on, whose space, and where you came in from far away: events/sceneEvents.js)
-        front: front?.where() ?? null, // (the crew's war, for the nav map)
-        place: places.here()?.id ?? null, docked: places.docked(), t: state.spaceT, // (the generated place it's at, docked or not, and the shared clock)
-      };
-    },
+    where: whereNow, // (what the nav map reads, four times a second: whereNow.js)
     // the whole map: the view pulls out while you keep the ship (false
     // without one; the page clears the selection instead)
     whole() {
