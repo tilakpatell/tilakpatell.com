@@ -92,9 +92,11 @@
   100% { opacity: 0; visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .surface-page[data-quiet] .surface-count { animation: none; } }
-/* (the band the nav left is the compass's, on the chip's line, and a quest
-   you're on has the corner the buttons had) */
-.surface-page[data-quiet] .surface-compass { top: calc(env(safe-area-inset-top, 0px) + 14px); }
+/* (the band the nav left is the compass's, on the chip's line, where the
+   screen is wide enough for both: the chip ends 126 px in, and the compass
+   is 54vw wide in the middle, so from 640 px its end is clear of it; and a
+   quest you're on has the corner the buttons had) */
+@media (min-width: 640px) { .surface-page[data-quiet] .surface-compass { top: calc(env(safe-area-inset-top, 0px) + 14px); } }
 
 /* the compass: a bar along the top, the places slid along it */
 .surface-compass {
