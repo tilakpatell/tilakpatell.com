@@ -24,7 +24,8 @@
 //   cells: [{ key, at: [sx, sy, sz], here, x, y, alpha, corners: [[x, y] × 4] }] }
 //   lines: cut into parts, each as bright as the plane is there; weight 2 a
 //   sector's edge (or a square's, past a sector a square), 1 a square's
-//   inside a sector, 0 the finer grid's. cells: the focus's sector, lit and
+//   inside a sector (and the finer grid's once its squares are big), 0 the
+//   finer grid's. cells: the focus's sector, lit and
 //   named, and the eight round it once a sector is STAGE.names across (the
 //   chart is never a crowd of numbers); x and y its name's corner
 // horizonAt(view, frame) → the page's y the plane's horizon is at (above the
@@ -42,6 +43,7 @@ export const STAGE = {
   far: CAMERA.show, // (and dark by here: nothing is charted past it)
   squares: 14, // (the most squares across what's lit)
   fine: [12, 34], // (the finer grid's squares, in pixels at the focus: under the first it isn't drawn, by the second it's whole)
+  big: 64, // (the finer grid's squares this many pixels across are drawn as bright as the squares' own lines)
   name: 84, // (a sector at least this many pixels across at the focus is lit and named)
   names: 230, // (and its neighbours are named too once one is this many across)
   segments: 10, // (a line is drawn in this many parts, each as bright as its middle)
@@ -122,7 +124,9 @@ export function stageGrid(view, frame) {
     along(fz, fx, true); // (and of constant z, along x)
   };
   // the finer grid first, under the squares (its lines that are the squares' own are theirs)
-  if (fine && fineAlpha > 0) grid(fine, (c) => (Math.abs((((c - (coarse <= SECTOR ? SECTOR / 2 : coarse / 2)) / coarse) % 1) + 0) < 1e-6 ? null : 0), fineAlpha);
+  // (once its own squares are big on the page it's the grid you read by, and as bright as the squares' lines)
+  const big = fine && (fine / view.range) * frame.r >= STAGE.big ? 1 : 0;
+  if (fine && fineAlpha > 0) grid(fine, (c) => (Math.abs((((c - (coarse <= SECTOR ? SECTOR / 2 : coarse / 2)) / coarse) % 1) + 0) < 1e-6 ? null : big), fineAlpha);
   grid(coarse, (c) => (coarse >= SECTOR || sectorEdge(c) ? 2 : 1), 1);
 
   const cells = [];

@@ -94,7 +94,8 @@ describe('the nav map’s chart', () => {
   });
   it('says what a square of the grid is', () => {
     expect(draw({ view: stageView({ range: 1000000 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 1 sector');
-    expect(draw({ readout: 'Sector 0, 0, 0' })).toContain('A square: a tenth of a sector');
+    expect(draw({ readout: 'Sector 0, 0, 0' })).toContain('A square: 1/10 sector');
+    expect(draw({ view: stageView({ range: 400 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 1/1,000 sector');
     expect(draw({ view: stageView({ range: 3000000 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 5 sectors');
   });
 });

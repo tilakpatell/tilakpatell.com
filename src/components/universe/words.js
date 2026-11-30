@@ -206,7 +206,7 @@ export const CHART_WORDS = {
   toShip: 'Back to the ship',
   flat: 'Look straight down',
   tilt: 'Tip the chart back up',
-  squares: (n) => `A square: ${n === 1 ? '1 sector' : n > 1 ? `${n} sectors` : { 0.1: 'a tenth of a sector', 0.01: 'a hundredth of a sector', 0.001: 'a thousandth of a sector' }[n] ?? `${n} of a sector`}`,
+  squares: (n) => `A square: ${n === 1 ? '1 sector' : n > 1 ? `${n} sectors` : `1/${Math.round(1 / n).toLocaleString('en-US')} sector`}`,
   fit: 'Show everything',
   sector: ([sx, sy, sz]) => `Sector ${[sx, sy, sz].map((n) => String(n).replace('-', '−')).join(', ')}`,
   height: (far, side) => (side === 0 ? 'Level with the disc' : `${far} ${side > 0 ? 'above' : 'below'} the disc`),
