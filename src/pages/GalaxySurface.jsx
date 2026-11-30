@@ -838,7 +838,8 @@ export default function GalaxySurface() {
       <div className="surface-door" aria-hidden="true" style={{ opacity: fade }} />
       {prompt && phase !== 'landing' && phase !== 'leaving' && (
         <p className="surface-prompt" role="status">
-          <kbd>E</kbd> {prompt}
+          {/* (a touch screen has no E: Use is its button, and the words say what it does) */}
+          {!coarse && <kbd>E</kbd>} {prompt}
         </p>
       )}
       {talk && (

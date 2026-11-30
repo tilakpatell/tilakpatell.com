@@ -50,6 +50,18 @@ describe('a big planet’s page', () => {
     expect(html).not.toMatch(/Loadout|allegiance|Back to orbit/i);
   });
 
+  it('is quiet as the galaxy’s ground: the flight menu’s chip in the cruiser’s dress, and the page told how far the 3D has got', () => {
+    const html = at('/c-137/gazorpazorp');
+    expect(html).toContain('data-quiet=""');
+    expect(html).toContain('hud-pause-chip');
+    expect(html).toContain('data-dress="cruiser"');
+    expect(typeof seen.props.onLive).toBe('function');
+    // (the Hangar's button stays in the page as H's door, though the row isn't drawn)
+    expect(at('/c-137/gazorpazorp', { onHangar: () => {} })).toContain('rm-hangar-btn');
+    // (the Hangar open over it: no chip under the Hangar)
+    expect(at('/c-137/gazorpazorp', { frozen: true })).not.toContain('hud-pause-chip');
+  });
+
   it('hands the surface the planets’ kit, laid over the galaxy’s books', async () => {
     const { RM_MODELS } = await import('./catalog');
     const { RM_RIDES } = await import('./rides');

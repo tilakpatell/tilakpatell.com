@@ -86,12 +86,12 @@
    menu's, GroundMenu.jsx). The menu's chip has the top left corner, as on
    the maps, and where you are sits under it; the count of places comes for
    a moment as you land and as it changes, then goes (the World tab has it). */
-.surface-page[data-quiet] .surface-count { animation: surface-count 7s ease both; }
+.surface-page[data-quiet] :is(.surface-count, .surface-comes) { animation: surface-count 7s ease both; } /* (.surface-comes: another world's count, in its own drawing: the Rick and Morty planets' objective) */
 @keyframes surface-count {
   0%, 86% { opacity: 1; visibility: visible; }
   100% { opacity: 0; visibility: hidden; }
 }
-@media (prefers-reduced-motion: reduce) { .surface-page[data-quiet] .surface-count { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .surface-page[data-quiet] :is(.surface-count, .surface-comes) { animation: none; } }
 /* (the band the nav left is the compass's, on the chip's line, where the
    screen is wide enough for both: the chip ends 126 px in, and the compass
    is 54vw wide in the middle, so from 640 px its end is clear of it; and a
@@ -387,6 +387,45 @@
 .surface-page .universe-line { background: var(--glass); border: 1px solid var(--line); border-left: 3px solid var(--who); }
 @media (pointer: coarse) {
   .surface-page .universe-comms { bottom: auto; top: calc(var(--nav-h, 64px) + 128px); }
+}
+/* A touch screen (measured in Chromium as a touch phone, 390 × 844 and
+   844 × 390, 2026-11-30). What E does and who's talking are words, never
+   buttons: a tap goes through them to the button under it (upright, the
+   prompt lay over Use and Run, and took their taps). Upright, the prompt
+   sits over the stick, at the left, clear of the buttons' grid (198 px wide
+   at the right), wrapping in the room that leaves, and without the key a
+   touch screen hasn't got (the page leaves it out): Use is its button. On its side, the compass is
+   narrower, so its end stops short of the grid (it ran 22 px under it). */
+@media (pointer: coarse) {
+  .surface-prompt, .surface-talk { pointer-events: none; }
+}
+@media (pointer: coarse) and (max-width: 640px) {
+  .surface-prompt { left: 16px; bottom: calc(162px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 250px); transform: none; border-radius: 14px; white-space: normal; line-height: 1.3; }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  .surface-compass { width: min(560px, 46vw); }
+}
+
+/* Quiet, on a desktop, a tablet or a phone on its side: the crew's line
+   where the maps have it, top left under the menu's chip (universe.css's
+   .universe-comms; galaxy.css's "Quiet"), the same card in the same place
+   in the air and on the ground, not along the foot (nor, on a phone on its
+   side, across the middle of the top, where it lay over the crosshair:
+   measured at 844 × 390, the card at 184 to 256 and the crosshair at 195).
+   That place is where you are, which gives way while a line is up and comes
+   back after; a mission's card under it (the chase's) moves down out of its
+   way for as long. The people of the world still speak at the foot
+   (.surface-talk), as subtitles. A phone upright keeps the card under its
+   compass (above). */
+@media (min-width: 768px), (pointer: coarse) and (orientation: landscape) {
+  .surface-page[data-quiet] .universe-comms { top: calc(var(--nav-h, 64px) + 12px); bottom: auto; justify-content: flex-start; }
+  .surface-page[data-quiet] .surface-where { transition: opacity var(--t-base) ease, visibility 0s; }
+  .surface-page[data-quiet]:has(.universe-line) .surface-where { opacity: 0; visibility: hidden; transition: opacity var(--t-base) ease, visibility 0s var(--t-base); }
+  .surface-page[data-quiet] .chase-hud { transition: translate var(--t-base) ease; }
+  .surface-page[data-quiet]:has(.universe-line) .chase-hud { translate: 0 64px; } /* (a three-line card ends 180 px down, the chase's card starts at 126) */
+}
+@media (prefers-reduced-motion: reduce) {
+  .surface-page[data-quiet] :is(.surface-where, .chase-hud) { transition: none; }
 }
 
 /* the quest you're on (or the way to the list of things to do) */
