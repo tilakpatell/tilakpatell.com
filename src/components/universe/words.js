@@ -8,6 +8,16 @@
 // their own words; when one is next rewritten, it should read this.
 export const ABOUT = 'the stations round the sun are my pages, and the planets out in deep space are worlds I love';
 
+// The first minute (arrival/): the line a new pilot reads as they arrive in
+// the Core, parked at the home system's edge facing its stations
+// (arrival/parks.js), and a returning pilot's as they come back where they
+// left off; and the supergiant rising behind the home system, by name.
+export const ARRIVAL_WORDS = {
+  giant: 'Tempest', // (the arrival's supergiant: expanse/gen/arrivalGiant.js's row says the same)
+  here: 'The home system: my pages round the sun, with Tempest rising behind them',
+  back: (name) => (name ? `Back where you left off: ${name}` : 'Back where you left off'),
+};
+
 // The nav map, its views, and the way back from it to the 3D scene.
 export const NAV = {
   name: 'Nav map',
@@ -19,6 +29,11 @@ export const NAV = {
   list: 'List',
   chart: 'Chart',
   tap: 'Tap a place for its card. The list has every one by name.', // under a phone's chart
+  // the one press that takes a pilot far out back to the Core: always the jump
+  home: 'Fly home',
+  homeTitle: 'Jump back to the home system',
+  homeWait: (s) => `Jumping home in ${s} s`, // (pressed while the jump charges)
+  homeJammed: 'Jumping home once you’ve shaken off the hunters', // (pressed while hunters jam it: JAMMED)
 };
 
 // The flight round every stop, nearest first (not "the tour": that is the

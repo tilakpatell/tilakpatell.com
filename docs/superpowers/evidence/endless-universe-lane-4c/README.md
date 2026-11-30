@@ -116,3 +116,49 @@ cycles           5      cycles   5       ok
 ```
 
 The same as the lane’s start.
+
+## Task 2: the arrival’s parks, and what the camera sees from them
+
+`arrival/parks.js`: where a first visit parks, made for the open part of the canvas the scene centres its view in (`scene.js`’s `measure`, `flight.js`’s `cover`), and what the chase camera sees from there (`arrivalShot`). The sun’s disc is 0.3 of the open part’s height (`fill`), its middle 0.66 of the way down (`low`); the ship is level and faces the sun, turned up to 20° round the sun-to-giant line and moved up to 8% nearer or further. `easeOut` moved to `lib/ease.js`, lent on by `lib/three/renderer.js` (its six importers unchanged), so `flight.js`, and with it the arrival’s pure half, reaches no three.js.
+
+The open parts, and the ranges at every extreme of the jitter, a park made for either open part of its screen seen under each. Measured by `arrivalPark` and `arrivalShot`, the functions the test reads; shares are of the open part, y down:
+
+| | desktop, 76 px bar (and a wide touch screen, panel put away) | wide touch screen, 412 px panel open | phone upright, sheet resting | phone upright, thumbs’ grid |
+|---|---|---|---|---|
+| open part | 1280 × 644 | 868 × 644 | 390 × 455 | 390 × 440 |
+| the sun across | 0.28–0.33 | 0.28–0.33 | 0.27–0.33 | 0.28–0.34 |
+| the sun’s middle down | 0.63–0.66 | 0.63–0.66 | 0.62–0.66 | 0.62–0.67 |
+| the stations across | 0.35–0.64 | 0.27–0.71 | 0.15–0.83 | 0.15–0.83 |
+| the stations down | 0.57–0.77 | 0.57–0.77 | 0.56–0.75 | 0.56–0.76 |
+| the giant’s middle across | 0.43–0.58 | 0.39–0.61 | 0.26–0.74 | 0.26–0.74 |
+| the giant’s middle down | 0.24 | 0.24 | 0.07–0.08 | 0.06 |
+| the giant across | 0.37 | 0.37 | 0.60–0.61 | 0.62–0.63 |
+
+The sun’s middle is on the nose’s line (0.50 across) in all of them.
+
+| | desktop and wide touch screen | phone upright |
+|---|---|---|
+| `sep` (the line to the sun turned down from the giant’s) | 13.3° | 11.2°–11.3° |
+| the park from the sun | 844–991 | 1,397–1,696 |
+| the ship above the sun’s middle, as it looks down at it | 16.2°–17.0° (236–290 up) | 14.3°–15.1° (346–438 up) |
+| the giant from the ship | 54,787–54,930 | 55,336–55,630 |
+| the giant’s phase (its light to the ship) | 55.4°–55.6° | 55.4°–55.6° |
+
+An open part under half the canvas’s height parks as for half: 1,506–1,768 from the sun, inside the home keep-out (8,000) and short of the sight’s first sphere (6,400 out). Every park is past the home system’s edge (332), clear of every solid by its reach and 14 more, out of the Maw’s pull, under the home system’s ceiling (1,400 there, the ship under 440 up), and its mesh unbuilt (`giantK`’s mesh 0: built only within 41,500 of the giant’s middle). Nothing generated in the seeded core, and no hand-made place past the home system, stands between any park and the giant’s disc. Of 400 arrivals from one seeded stream, fewer than one pair in a hundred is within 2 of another.
+
+On a phone held upright the giant’s middle is in the open part’s top sixth and its disc is 0.6 of the open part’s height, so its top is past the bar: its place on screen is its own (3.7° under the disc, 54,000 away) and the chase camera’s 12° tilt, and no park can lower it.
+
+The baseline pictures that show the giant, by the test’s rule (a pose’s eye sees its disc in a 1280 × 720 frame): `falcon-sun` and `belt`, as Task 1’s shots showed. The overview has no eye, and its shot doesn’t show it. No baseline pose or eye is within its mesh’s reach.
+
+### Where it differs from the plan
+
+- The test’s two desktop views are named for what they are: `desk` (no panel: a desktop flying with its panel over the map, and a wide touch screen with its panel put away) and `touch` (that touch screen with its 412 px panel open). The plan’s `desk` had the panel and its `wide` had none.
+- `NAV.homeJammed` reads “Jumping home once you’ve shaken off the hunters”, not “…once you’re clear of the jammer”: hunters are what jam the jump in the glossary (`JAMMED`), and one thing has one word.
+- `words.test.js` reads `ARRIVAL_WORDS` and `NAV` alone, as it reads the landing’s and the walk’s words: no retired word, curly quotes.
+- `parks.test.js` also holds the park level and facing the sun on its nose’s line, the ship above the sun, under the home system’s ceiling and inside the edge, `ARRIVAL_FRAME` the desktop view, and each arrival’s distance within the jitter’s bounds.
+
+```
+metric           value  unit     budget
+boundary-breaks  473    imports  475     ok
+cycles           5      cycles   5       ok
+```

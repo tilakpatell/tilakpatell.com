@@ -12,7 +12,7 @@
 // the part that's left: a lens shift, which the scene applies with
 // camera.setViewOffset(w, h, -sx, -sy, w, h).
 
-import { easeOut } from '../../lib/three/renderer';
+import { easeOut } from '../../lib/ease';
 import { HOME_RADIUS, POSITIONS, REACH } from './layout';
 import { byId } from './universes';
 
