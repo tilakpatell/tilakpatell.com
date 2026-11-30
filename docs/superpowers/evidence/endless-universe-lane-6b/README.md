@@ -255,6 +255,65 @@ Each on its own, at `mid`, as at Task 1: `far` 3 of 3 ok, `phone` 10 of 10 ok, `
 - `npm run lint`: clean. `node scripts/health.mjs --only boundary-breaks,cycles,big-files,loops,glsl-sites`: 473 of 475, 5 of 5, 22 of 22, 55 of 58, 610 of 613, as before.
 - `scene.js` isn’t touched: 6,248 lines by `wc -l`. No `requestAnimationFrame` is added (the asks are on a `setInterval`, as `where()` is read).
 
+## Task 11: the endless check finds the ship on the chart, and times the chart
+
+`scripts/universe-endless-check.mjs` opens the nav map with M after each step’s record (`start`, `old-rim`, `boundary`, `system`, `climb` and `gargantuan`) and at the end of each leg of `travel`, and fails the run unless the ship’s marker is drawn inside the chart’s circle (lane 6a’s `shipOnChart`). Each step’s line carries `"map":"ok"` or `"map":"FAIL"`, and each leg prints a line of its own. The new `map` step is `scripts/lib/endless-map.mjs`’s `mapStep`, run after `climb`.
+
+- `scripts/lib/endless-map.mjs` (new, 246 lines): `onChart(page)` → `{ map, why, drawn, inside, edge, readout }`, which never throws and closes a map it left open; `mapStep({ page, fail, until, shots })` → `{ neighbourhood, universe, chunks }` in ms; and its parts, `zoomed`, `pressTurns`, `widest`, `fillTable`, `FAR` and `BOUND` (4 ms).
+- **The check’s length.** It was 892 lines at the branch’s start and 894 after Task 8; it is 745 now. It gained three imports, the `map` step’s line and the ship on the chart in `step()` and `leg()`. Three steps went out as they were, so it is back under 800: lane 5b’s `gas`, with the way into a system that `dive` and `gas` find a body by, to `scripts/lib/endless-gas.mjs` (`bodyFinder`, `gasStep`), and lane 4a’s `kinds` and `act` to `scripts/lib/endless-things.mjs` (`kindsStep`, `actStep`). Lane 4b’s `events`, `life` and `arrival` are untouched, so its last merge meets nothing of this.
+- **Tests,** on a fake page run in Node as `navmap.test.mjs` runs `toSystem`: `endless-map.test.mjs` (11), seen failing first (no module), and again for the two calls below; `endless-gas.test.mjs` (3) and `endless-things.test.mjs` (3) pin the moved steps’ walk (nearest first, five systems at most; a kind with none near is passed over, one never drawn fails).
+- `navmap.mjs`’s header says the endless check now calls `shipOnChart`, where it said it was to.
+
+Two calls the plan didn’t make:
+- **Ten presses of − with no wait land as one here.** The first run failed on it (“ten presses of − never brought the universe level”, after the neighbourhood’s median, 2.45 ms, and the fill had passed). A probe (`lab/6b-t11/probe.mjs`, ignored) found the range rings a single step out after the ten. A key’s zoom (lane 6a’s `useChartView`) starts from `glide.current?.to ?? viewRef.current`. A glide is 280 ms, so at a frame or two a second it ends in its first frame, and a press queued behind that frame reads `viewRef`, which only the next render moves on, so each zooms from the view the one before it did. So the step goes out to its widest with ten turns of the wheel over the chart’s middle, with no wait between (a wheel’s zoom is made from the view as it is, so every turn counts: 1.5 a turn, past 3,000,000 from about 130,000). Each press of + and − is waited on till its zoom has landed (the rings moved, then held still for three frames, as `navmap-endless.mjs` waits), and then on the answer.
+- **The presses of − and + end on a whole turn,** so the view ends where it began. With each press waited on till it lands (two to four seconds here), the map’s own ask, once a second, brings most of the 20 answers: 29 over 6 presses at the neighbourhood and 24 over 6 at the universe level. Each is the scene’s `rows(q)` worked out again for the view, so the median is the same measure.
+
+### The run, at `mid`
+
+`node scripts/universe-endless-check.mjs --quality mid --only start,old-rim,boundary,system,climb,map --url http://localhost:5193 --shots lab/6b-t11/shots`, against Task 1’s dev server, with `CHROMIUM` and `CHROME` set, on 30 November 2026 (a load of 2.6 to 3.1): exit 0, no console errors, in 6 minutes.
+
+```
+start     {"at":[-299,0,148],"sector":"E:0,0","loaded":27,"built":[],"workMs":1.8,"discs":214,"calls":92,"tris":522518,"around":{"count":6,"nearest":193.72701349849441},"pops":{"count":0,"px":0},"map":"ok"}
+old-rim   {"at":[47000,0,0],"sector":"E:0,0","loaded":27,"built":[],"workMs":1.3,"discs":235,"calls":36,"tris":101329,"around":{"count":15,"nearest":3599.922653015442},"pops":{"count":0,"px":0},"map":"ok"}
+boundary  {"at":[61000,0,0],"sector":"E:1,0","loaded":36,"built":[],"workMs":2,"discs":250,"calls":33,"tris":78435,"around":{"count":10,"nearest":4617.648777856878},"pops":{"count":0,"px":0},"map":"ok"}
+system    {"at":[67231,8701,3370],"sector":"E:1,0","loaded":36,"built":["E:1,0:256"],"workMs":2.4,"discs":268,"calls":46,"tris":213871,"around":{"count":15,"nearest":2059.8450956769575},"pops":{"count":0,"px":0},"map":"ok"}
+climb     {"at":[0,50000,3000],"sector":"E:0,0","loaded":36,"built":[],"workMs":1.6,"discs":254,"calls":30,"tris":42911,"around":{"count":15,"nearest":3716.2203165232545},"pops":{"count":0,"px":0},"map":"ok"}
+map       by Ledex (E:1,0:0), in E:1,0: the map opens at the universe level
+map       2 presses of + to the neighbourhood and one more (neighbourhood): 72 systems on the chart of 120 generated marks, E:1,0:0 among them; the readout “Sector 1, 0, 0 · 1,600 ship-lengths above the disc”
+map       the neighbourhood (neighbourhood): 29 answers over 6 presses of − and +, a median of 2.2 ms (bound 4)
+map       the table filled to its cap: 1977 systems at hand and 20 of E:5,-3, 1997 new, 2000 of 2000 known
+map       the universe level, the table full: nothing pending 1.6 s on
+map       the universe level (universe), the table full: 24 answers over 6 presses of + and −, a median of 0.5 ms (bound 4)
+map       the chunks of its work, the last 20: a median of 3.2 ms (bound 4)
+ok
+```
+
+The chart’s three medians in the browser, each over the last 20 (`__universeDebug.charted.ms()` and `settleMs()`: the work alone, timed round `rows(q)` and round each chunk, so software GL’s slow frames aren’t in them):
+
+| what | median, ms | bound |
+| --- | --: | --: |
+| an answer at the neighbourhood (about 130,000 and 194,000) | 2.2 | 4 |
+| an answer at the universe level (2,000,000 and 3,000,000), the table full | 0.5 | 4 |
+| a chunk of the work off the answers: the 1,977 ids at hand and `E:5,-3`’s twenty | 3.2 | 4 |
+
+- The fill’s 1,997 new ids made the table 2,000 of 2,000 with nothing dropped (three were known from the steps before). Once at the universe level the chart had nothing pending 1.6 s after its first answer there. Most of the ids at hand are resolved while the map is still at the neighbourhood, whose range takes in most of the 27 sectors: in the probe, filled the same way, the sectors pending there went from eight to one in 15 s, with no press.
+- The chunks’ median is the nearest its bound (Node: 1.3 to 2.0 ms at hand, 2.0 to 3.5 fetched, Task 8). The probe’s, at the neighbourhood only, was 3.6 ms.
+- The shots, `after/map-neighbourhood.jpg` (72 generated systems at the neighbourhood round Ledex; no two names meet, by eye) and `after/map-universe-full.jpg` (the universe level with the table full), are each under 110 KB.
+
+**The paths it moved, and the legs.** `--only start,kinds,travel,gas`, the same way: exit 0, no console errors. Every one of the 18 kinds was drawn near, and then:
+
+```
+travel    E:1,0:0 by super: parked at 131792,416,-4335
+travel    E:1,0:0: {"map":"ok"}
+travel    E:2,0:0 by hyper: parked at 208458,-333,-47247
+travel    E:2,0:0: {"map":"ok"}
+travel    E:1,0:0:0 by super: parked and carried 30 s
+gas       E:1,0:0:0: turned back, and out of its air for 30 frames (at 1.02 of its air's top at the nearest)
+ok
+```
+
+`act` wasn’t run: lane 5b found its salvage broken on `main`. `scene.js` isn’t touched (6,248 lines by `wc -l`).
+
 ## PR 6b.1’s gate (Tasks 1 to 6)
 
 Run on 30 November 2026 on `eu/lane-6b` at `b9658deb2` (Task 6’s commit), with lane 4b’s gate on the machine (a load of 1 to 8.5).

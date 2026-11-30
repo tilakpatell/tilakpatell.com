@@ -1,8 +1,8 @@
 /* global document, window */
 // The nav map's chart, read in a browser check: is the ship's marker on it,
 // inside its circle, and what does the readout under it say. Any check that
-// flies somewhere calls it at each step (navmap-check.mjs does; the endless
-// universe's flight check is to):
+// flies somewhere calls it at each step (navmap-check.mjs does, and the
+// endless universe's flight check does through ./endless-map.mjs's onChart):
 //   const { drawn, inside, edge, readout } = await shipOnChart(page)
 // It presses M if the map isn't open, waits for the marker, and closes the
 // map again with Escape if it opened it.
