@@ -67,9 +67,12 @@ The front door is a map of the site. You start in the Core, where the portfolio�
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/readme/welcome.webp" alt="The welcome page, “A portfolio you can fly through”: a quick tour, the opening crawl, a cockpit and the universe, with a skip and a way to the classic site"><p><b>The welcome</b>: a quick tour, a crawl, a cockpit, then punch it.</p></td>
-<td width="33%" valign="top"><img src="docs/readme/navmap.webp" alt="The nav map: the home system in the middle, the fandoms’ worlds in named neighbourhoods round it, and three drives to pick"><p><b>The nav map</b>: a chart that follows you out.</p></td>
-<td width="33%" valign="top"><img src="docs/readme/hangar.webp" alt="The pause menu on the Ship tab, dressed as Artoo’s readout: the X-wing in the shipyard, its parts on the left and its performance bars on the right"><p><b>The hangar</b>: a game’s garage in the pause menu.</p></td>
+<td width="50%" valign="top"><img src="docs/readme/welcome.webp" alt="The welcome page, “A portfolio you can fly through”: a quick tour, the opening crawl, a cockpit and the universe, with a skip and a way to the classic site"><p><b>The welcome</b>: a quick tour, a crawl, a cockpit, then punch it.</p></td>
+<td width="50%" valign="top"><img src="docs/readme/navmap.webp" alt="The nav map: the home system in the middle, the fandoms’ worlds in named neighbourhoods round it, and three drives to pick"><p><b>The nav map</b>: a chart that follows you out.</p></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/readme/hangar.webp" alt="The pause menu on the Ship tab, dressed as Artoo’s readout: the X-wing in the shipyard, its parts on the left and its performance bars on the right"><p><b>The hangar</b>: a game’s garage in the pause menu.</p></td>
+<td width="50%" valign="top"><img src="docs/readme/maelstrom.webp" alt="An X-wing facing the Maelstrom, a spiral of blue arms round a warm core with the Star Wars gate at its eye"><p><b>The Maelstrom</b>: the Star Wars galaxy’s door.</p></td>
 </tr>
 </table>
 
