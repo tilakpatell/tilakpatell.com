@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { CHART_VIEWS, DESTINATIONS } from '../nav';
+import { CHART_VIEWS, DESTINATIONS, destinationById } from '../nav';
 import { MOONS } from '../universes';
 import { SECTORS } from '../layout';
 import { levelOf } from './projection';
 import { HAND_MARKS, liveMarks, markById, openView, presetOf, presetView, REGION_OF } from './marks';
 import { NEIGHBOURHOODS } from '../neighbourhoods';
+import { CHART_WORDS, EVENT } from '../words';
+import { chartRow, generatedMarks, mergeMarks } from './generated';
+import { canonicalPlace } from '../places/ids';
 
 const places = DESTINATIONS.filter((d) => d.kind !== 'system');
 
@@ -52,5 +55,52 @@ describe('the chart’s marks', () => {
     const home = presetView('home', { x: 5, y: 77, z: 5 });
     expect(home).toMatchObject({ focus: [0, 77, 0], range: CHART_VIEWS.home.r, follow: false });
     expect([presetOf(home), levelOf(home.range)]).toEqual(['home', 'system']);
+  });
+});
+
+describe('what moves, in 3D', () => {
+  const ship = { x: 0, y: 250, z: 0 };
+  const ALL = ['system', 'neighbourhood', 'universe'];
+  it('stands pilots and far fights at their own heights, and shows pilots at every level', () => {
+    const m = liveMarks({ ship, pilots: [{ id: 'a', x: 10, y: 3000, z: 20 }, { id: 'b', x: 1, z: 2 }], farFights: [{ id: 'f', x: 5, y: -800, z: 5, label: 'Fighting near Okonkwo' }] });
+    expect(m.map((x) => [x.id, x.at])).toEqual([['pilot:a', [10, 3000, 20]], ['pilot:b', [1, 250, 2]], ['fight:f', [5, -800, 5]]]);
+    expect(m[0].levels).toEqual(ALL);
+    expect(m[2].levels).toEqual(['system', 'neighbourhood']);
+  });
+  it('draws traffic close in and unnamed, and events going on by their names', () => {
+    const m = liveMarks({ ship, traffic: [{ id: 7, kind: 'freighter', x: 40, y: 260, z: -40 }], events: [{ id: 'flare:1', kind: 'flare', name: EVENT.name.flare, x: 900, y: 0, z: 0, big: true }, { id: 'distress:2', kind: 'distress', name: EVENT.name.distress, x: 1, y: 2, z: 3, big: false }] });
+    expect(m.find((x) => x.id === 'traffic:7')).toMatchObject({ kind: 'traffic', shape: 'traffic', name: '', at: [40, 260, -40], priority: 10, color: '#9fd8ff', levels: ['system'], pickable: false });
+    expect(m.find((x) => x.id === 'event:flare:1')).toMatchObject({ kind: 'event', shape: 'event', name: EVENT.name.flare, at: [900, 0, 0], color: '#ffb347', levels: ['system', 'neighbourhood'], pickable: false, priority: 48 });
+    expect(m.find((x) => x.id === 'event:distress:2').priority).toBe(36);
+    expect(liveMarks({ ship, events: [{ id: 'x:1', x: 1, y: 0, z: 1, name: 7 }] })[0].name).toBe('');
+  });
+  it('names an event of every kind the director has', () => {
+    const events = Object.entries(EVENT.name).map(([kind, name], i) => ({ id: `${kind}:${i}`, kind, name, x: i, y: 0, z: 0, big: false }));
+    expect(liveMarks({ ship, events }).map((m) => m.name)).toEqual(Object.values(EVENT.name));
+  });
+  it('marks the way back: a place travel takes you to, or a point that is only a mark', () => {
+    expect(liveMarks({ ship, cameFrom: { id: 'e:40,-3:w12', name: 'Wormhole', at: [4.8e6, 0, -3.6e5], key: 'E:40,-3' } })[0]).toMatchObject({ id: 'E:40,-3:w12', kind: 'came', shape: 'portal', name: CHART_WORDS.cameFrom, at: [4.8e6, 0, -3.6e5], priority: 75, color: '#9fd8ff', pickable: true, levels: ALL });
+    expect(liveMarks({ ship, cameFrom: { id: 'wormhole:3', name: 'A wormhole', at: [1, 2, 3], key: 'E:0,0' } })[0]).toMatchObject({ id: 'came:wormhole:3', pickable: false });
+  });
+  it('comes in the order pilots, far fights, traffic, events, the way back', () => {
+    const m = liveMarks({ ship, cameFrom: { id: 'wormhole:3', at: [1, 2, 3] }, events: [{ id: 'e:1', x: 1, y: 0, z: 1 }], traffic: [{ id: 1, x: 1, y: 0, z: 1 }], farFights: [{ id: 'f', x: 1, z: 1 }], pilots: [{ id: 'p', x: 1, z: 1 }] });
+    expect(m.map((x) => x.kind)).toEqual(['pilot', 'fight', 'traffic', 'event', 'came']);
+  });
+  it('reads a where() from before any of this, or a broken one, as nothing new', () => {
+    expect(liveMarks({ ship, traffic: 'x', events: [null, { id: 'e', x: NaN, y: 0, z: 0 }], cameFrom: { id: 'x', at: [NaN, 0, 0] } })).toEqual([]);
+    expect(liveMarks({ ship: null, pilots: [{ id: 'c', x: 1, y: Infinity, z: 1 }] })[0].at).toEqual([1, 0, 1]);
+    expect(liveMarks({ ship, events: [{ id: 'e', x: 1, y: 'high', z: 1 }] })[0].at).toEqual([1, 250, 1]);
+  });
+  it('leaves out an entry with no id, a second with the same id, and a way back with no place in space', () => {
+    const m = liveMarks({ ship, pilots: [{ x: 1, z: 1 }, { id: 'p', x: 1, z: 1 }, { id: 'p', x: 2, z: 2 }], traffic: [{ id: null, x: 1, y: 0, z: 1 }, { id: 3, x: 1, y: 0, z: 1 }, { id: 3, x: 9, y: 0, z: 9 }], events: [{ id: 'e:1', x: 1, y: 0, z: 1 }, { id: 'e:1', x: 5, y: 0, z: 5 }] });
+    expect(m.map((x) => [x.id, x.at[0]])).toEqual([['pilot:p', 1], ['traffic:3', 1], ['event:e:1', 1]]);
+    for (const cameFrom of [{ at: [1, 2, 3] }, { id: 'wormhole:1', at: [1, 2] }, { id: 'wormhole:1' }, { id: 'wormhole:1', at: 'here' }]) expect(liveMarks({ ship, cameFrom })).toEqual([]);
+  });
+  it('puts nothing on the chart you can’t go to: everything you can pick, travel takes', () => {
+    const rows = [chartRow({ id: 'E:1,0:3', place: 'system', kind: 'star', name: 'Okonkwo', type: 'Yellow star system', at: [1, 2, 3], color: '#fff', reach: 80, cube: [1, 0, 0] })];
+    const now = { ship, pilots: [{ id: 'p', x: 1, z: 1 }], farFights: [{ id: 'f', x: 2, z: 2 }], traffic: [{ id: 1, x: 3, y: 0, z: 3 }], events: [{ id: 'flare:1', name: 'x', x: 4, y: 0, z: 4 }], cameFrom: { id: 'E:40,-3:w12', at: [5, 0, 5] } };
+    const marks = mergeMarks(HAND_MARKS, liveMarks(now), generatedMarks(rows)); // (the nav map's order, Task 10)
+    for (const m of marks.filter((x) => x.pickable)) expect(Boolean(destinationById(m.id)) || canonicalPlace(m.id) === m.id, m.id).toBe(true);
+    expect(new Set(marks.map((m) => m.id)).size).toBe(marks.length);
   });
 });
