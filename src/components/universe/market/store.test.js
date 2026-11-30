@@ -70,6 +70,18 @@ describe('the market’s saves', () => {
     expect(a.known().some((s) => s.stationId === 's2')).toBe(false);
   });
 
+  it('keeps the deliveries taken on across a reload, and drops one done', () => {
+    const local = memory();
+    const a = open(local);
+    expect(a.addJob({ id: 'home:1:0', from: 'home', to: 'citadel', toLabel: 'The Citadel’s market', good: 'alloys', n: 5, deposit: 200, pay: 90, until: 9000 })).toBe(true);
+    expect(a.addJob({ id: 'home:1:0', to: 'x', good: 'alloys', n: 1, deposit: 1, pay: 1, until: 1 })).toBe(false); // (the same job twice)
+    expect(a.addJob({ id: 'bad' })).toBe(false);
+    const b = open(local);
+    expect(b.jobs()).toEqual([{ id: 'home:1:0', from: 'home', to: 'citadel', toLabel: 'The Citadel’s market', good: 'alloys', n: 5, deposit: 200, pay: 90, until: 9000 }]);
+    b.dropJob('home:1:0');
+    expect(open(local).jobs()).toEqual([]);
+  });
+
   it('reads junk saves as nothing', () => {
     const local = memory({ [SHIPS_KEY]: { v: 1, data: 'x' }, [MARKET_KEY]: { v: 1, data: { yours: 3, emptied: [1], salvaged: 'no', known: { s1: { t: 'x' }, s2: 7 } } } });
     const m = open(local);
