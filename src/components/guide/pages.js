@@ -577,7 +577,7 @@ export const PAGES = {
           ['M', 'Things to do'],
           ['B', 'Hold for the emote wheel'],
           ['H', 'The Hangar: the crew’s looks, and the cruiser’s arms, powers, skills and shipyard (C, on a small planet, opens it on the crew)'],
-          ['Esc', 'On Gazorpazorp, back to the cruiser and up to space (on a planet you walked into, the portal behind you is the way out)'],
+          ['Esc', 'On Gazorpazorp, the menu: the world, Back to space, the Hangar, settings and help (on a planet you walked into, the portal behind you is the way out)'],
         ],
       },
       {

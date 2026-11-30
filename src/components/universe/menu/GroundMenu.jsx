@@ -20,12 +20,15 @@ import './dresses.css';
 // (useFlightMode), and the corner's buttons are the World tab's.
 // The design: docs/superpowers/specs/2026-11-30-quiet-ground-design.md.
 //
-//   <GroundMenu open tab onTab onOpen onClose enabled ship route where only title sub stats world look online onOnline />
+//   <GroundMenu open tab onTab onOpen onClose enabled ship route where only title sub stats world look online onOnline keys />
 //   title, sub: the head's two lines (the world, the place); stats: [[value, words]] beside them;
 //   world: the World tab's body; look: the Settings tab's first column (how you look round), or null;
-//   where, only: whose models to credit (ModelCredits); online, onOnline(): as FlightMenu's
+//   where, only: whose models to credit (ModelCredits); online, onOnline(): as FlightMenu's;
+//   keys: the foot's line of keys, the world's own (the galaxy's by default)
+// A world outside the galaxy that draws its ground wears it too (the Rick and
+// Morty planets, through universe/shared/menu.js).
 
-export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled = true, ship = null, route, where = 'galaxy-surface', only = null, title = '', sub = '', stats = [], world = null, look = null, online = null, onOnline = null }) {
+export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled = true, ship = null, route, where = 'galaxy-surface', only = null, title = '', sub = '', stats = [], world = null, look = null, online = null, onOnline = null, keys = '1–4 change tab · Q things to do · J jobs · H the controls' }) {
   const crew = crewById(ship);
   const names = crew ? Object.keys(crew.speakers).slice(0, 2) : [];
   const away = () => onClose?.();
@@ -87,7 +90,7 @@ export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled 
           </p>
         </>
       }
-      foot={<span className="fm-muted fm-foot-keys">1–4 change tab · Q things to do · J jobs · H the controls</span>}
+      foot={<span className="fm-muted fm-foot-keys">{keys}</span>}
     >
       {body[tab] ?? body.world}
     </PauseMenu>

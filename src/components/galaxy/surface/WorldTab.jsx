@@ -9,8 +9,13 @@
 //   <WorldTab world place found places done quests jobs quest hero onList onJobs onModes onLoadout onOrbit />
 //   found, places: places found of how many; done, quests: things done of how many; jobs: jobs on the board;
 //   quest: { name, text } | null, the one you're on; hero: who you play as, by name
+// A world outside the galaxy that draws its ground (the Rick and Morty
+// planets, through galaxy/shared/hud.js) has its own words and keys for the
+// same ways on, and no modes: `listKey` (its list's key), `kit` ({ label,
+// key, note }: what Loadout is there, the Hangar), `orbit` (its word for the
+// way back up); `onModes` null leaves that one out.
 
-export default function WorldTab({ world, place, found = 0, places = 0, done = 0, quests = 0, jobs = 0, quest = null, hero = '', onList = null, onJobs = null, onModes, onLoadout, onOrbit }) {
+export default function WorldTab({ world, place, found = 0, places = 0, done = 0, quests = 0, jobs = 0, quest = null, hero = '', onList = null, onJobs = null, onModes = null, onLoadout = null, onOrbit, listKey = 'Q', kit = null, orbit = 'Back to orbit' }) {
   return (
     <div className="fm-world">
       <section className="fm-set" aria-label="Where you are">
@@ -44,7 +49,7 @@ export default function WorldTab({ world, place, found = 0, places = 0, done = 0
         <div className="fm-world-acts">
           {onList && (
             <button type="button" className="fm-btn" onClick={onList}>
-              <kbd className="hud-cap">Q</kbd> Things to do
+              <kbd className="hud-cap">{listKey}</kbd> Things to do
               <span className="fm-muted">
                 {done}/{quests}
               </span>
@@ -56,16 +61,21 @@ export default function WorldTab({ world, place, found = 0, places = 0, done = 0
               <span className="fm-muted">{jobs}</span>
             </button>
           )}
-          <button type="button" className="fm-btn" onClick={onModes}>
-            Change mode
-          </button>
-          <button type="button" className="fm-btn" onClick={onLoadout}>
-            Loadout
-            <span className="fm-muted">{hero}</span>
-          </button>
+          {onModes && (
+            <button type="button" className="fm-btn" onClick={onModes}>
+              Change mode
+            </button>
+          )}
+          {onLoadout && (
+            <button type="button" className="fm-btn" onClick={onLoadout}>
+              {kit?.key && <kbd className="hud-cap">{kit.key}</kbd>}
+              {kit?.label ?? 'Loadout'}
+              <span className="fm-muted">{kit?.note ?? hero}</span>
+            </button>
+          )}
         </div>
         <button type="button" className="fm-btn fm-primary" onClick={onOrbit}>
-          Back to orbit
+          {orbit}
         </button>
       </section>
     </div>

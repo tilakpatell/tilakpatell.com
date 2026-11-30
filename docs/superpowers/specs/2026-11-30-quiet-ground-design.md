@@ -1,6 +1,6 @@
 # The quiet HUD on the ground and on the way in: the flight menu on a galaxy world, the site's nav put away there too, and nothing up over a loading that goes as the world comes
 
-**Date:** 2026-11-30 · **Where:** `src/pages/GalaxySurface.jsx`, `src/pages/Galaxy.jsx`, `src/pages/Universe.jsx`, `src/components/galaxy/GalaxyView.jsx`, `src/components/galaxy/galaxy.css`, `src/components/universe/menu/` (`GroundMenu.jsx`, `dress.js`, `SettingsTab.jsx`, `SiteTab.jsx`, `menu.css`), `src/components/galaxy/surface/` (`WorldTab.jsx`, `SurfaceView.jsx`, `surface.css`), `src/components/guide/pages.js` · **After:** `2026-11-18-quiet-hud-design.md`
+**Date:** 2026-11-30 · **Where:** `src/pages/GalaxySurface.jsx`, `src/pages/Galaxy.jsx`, `src/pages/Universe.jsx`, `src/components/galaxy/GalaxyView.jsx`, `src/components/galaxy/galaxy.css`, `src/components/universe/menu/` (`GroundMenu.jsx`, `dress.js`, `SettingsTab.jsx`, `SiteTab.jsx`, `menu.css`), `src/components/galaxy/surface/` (`WorldTab.jsx`, `SurfaceView.jsx`, `surface.css`), `src/components/guide/pages.js`, `src/components/rickmorty/planets/` (`RmSurface.jsx`, `planets.css`), `src/components/universe/shared/menu.js`, `src/components/galaxy/shared/hud.js` · **After:** `2026-11-18-quiet-hud-design.md`
 
 ## What the owner asked
 
@@ -40,9 +40,18 @@ The same rule on the way in, on the maps too. A map's page was quiet only once i
 
 On the universe map the crew's line (the comms card, with the speaker's face and the voice's meter) sits under the menu's chip. In the galaxy it sat a row lower, under the Galaxy map chip the quiet HUD took away, and the war's line over it was at a fixed 4.6 rem, measured against the 76 px nav: with the nav's height 56 in flight, the war's stage row lay 12 px over the crew's card (at 1366 × 768, its foot at 124 and the card's top at 112). Quiet, on a desktop, the war's line takes the chip's own line (in the band it always had right of the chip) and the crew's line sits under the chip, as on the universe map: the foot at 64 or 65 and the card's top at 68, measured at 1280 × 720 and 1366 × 768 in a forced battle. The Starfighter Assault's line keeps its own place, and a phone its own for both.
 
+## The second pass (2026-11-30, the same day)
+
+What the first pass left, finished at the owner's word.
+
+- **The Rick and Morty planets** (`rickmorty/planets/RmSurface.jsx`) are quiet as the galaxy's ground: the nav away, the chip, and the menu in the cruiser's dress, its World tab the same one with the planets' words (Things to do on M, the Hangar on H, Back to space). The top row's three buttons stay in the page, not drawn, since the Hangar's is H's door. Esc opens the menu; it took off, with nothing between a slip of the finger and space. The galaxy lends the tab and the universe the menu through their faces (`galaxy/shared/hud.js`, `universe/shared/menu.js`).
+- **The crew's line on the ground** is where the maps have it, top left under the chip, with a mouse: the same card in the same place in the air and on the ground. That place is where you are, which gives way while a line is up and comes back after; the chase's card under it moves down for as long. The world's people still speak at the foot, as subtitles.
+- **The tour's offer** (“New here? I'll show you round”) and its carry-on note are not drawn over a flight or a world's ground (`html[data-flight]`). They wait as they are, and are there again wherever the nav is; the Help tab has the tour's starts meanwhile.
+- **A touch phone**, measured in Chromium as one (390 × 844 and 844 × 390). On the ground: nothing of the top meets (the chip, where you are, the compass, the crew's card under them); the chip takes a tap and opens the menu; what E does and who's talking let a tap through (upright, the prompt lay over Use and Run and took their taps), the prompt sits over the stick clear of the buttons and without a key; on its side the compass stops short of the buttons. In the galaxy's flight: upright, the war's line is 180 under the nav's line, not 150, so a three- or four-line card of the crew's clears it; on its side it has the desktop's places.
+
 ## Not in this pass
 
-The Rick and Morty planets (`RmSurface.jsx`) draw the same view on their own page and keep their HUD. A mission's own HUD (the assault's, Blast's, Heroes vs Villains') is as it was, under the same chip.
+A mission's own HUD (the assault's, Blast's, Heroes vs Villains') is as it was, under the same chip.
 
 ## Checks
 

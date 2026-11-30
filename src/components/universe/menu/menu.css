@@ -18,6 +18,12 @@ html[data-flight] .universe-online-pill { display: none; }
 :root .universe-page[data-quiet] .universe-map[data-ship] .universe-tools { display: none; }
 /* the guide's corner: its key (?) and the Help tab's button have it */
 html[data-flight] .guide-btn { display: none; }
+/* the tour's offer ("New here? I'll show you round") and its carry-on note
+   (tour/TourHost.jsx): not over a flight or a world's ground, where they sat
+   over the game with the instruments. They wait, as they are, and are there
+   again wherever the nav is; meanwhile the Help tab has the tour's three
+   starts */
+html[data-flight] .tour-offer { display: none; }
 /* (the guide's corner sits over the menu's tabs on a phone, and the tour's offer over its foot: put away while it's open, the Help tab has both) */
 body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 /* with a mouse, Rick's portal gun is its key (P, on the Help tab) and the

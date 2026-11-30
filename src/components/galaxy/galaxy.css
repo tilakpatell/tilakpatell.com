@@ -757,7 +757,9 @@ html:not([data-mode='dark']) :is(.galaxy-warhud-line, .galaxy-warhud-stage) { ba
    stage's words were cut to nothing: the HUD goes under the crew's line,
    the whole width, as the Citadel siege's does) */
 @media (max-width: 767px) {
-  .galaxy-warhud { top: calc(var(--nav-h, 68px) + 150px); left: 50%; max-width: calc(100% - 2rem); font-size: 0.7rem; }
+  /* (180 under the nav's line, not 150: the crew's card starts 56 under it and is 66 px a line and a half, 106 at three lines and
+     128 at four, as a phone's width wraps them, so at 150 a three-line card ran 12 px over this) */
+  .galaxy-warhud { top: calc(var(--nav-h, 68px) + 180px); left: 50%; max-width: calc(100% - 2rem); font-size: 0.7rem; }
   .galaxy-warhud-bar { width: 1.32rem; height: 0.3rem; }
 }
 

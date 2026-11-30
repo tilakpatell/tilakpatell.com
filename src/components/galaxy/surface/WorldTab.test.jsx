@@ -29,6 +29,16 @@ describe('the ground menu’s World tab', () => {
     expect(html).toContain('Back to orbit');
   });
 
+  it('takes another world’s words and keys for the same ways on, and leaves out the modes it hasn’t got', () => {
+    const html = tab({ onModes: null, listKey: 'M', kit: { label: 'Hangar', key: 'H', note: 'the cruiser' }, orbit: 'Back to space', jobs: 0, onJobs: null });
+    expect(html).toContain('<kbd class="hud-cap">M</kbd>');
+    expect(html).toContain('<kbd class="hud-cap">H</kbd>');
+    expect(html).toContain('Hangar');
+    expect(html).toContain('the cruiser');
+    expect(html).toContain('Back to space');
+    for (const word of ['Change mode', 'Loadout', 'Back to orbit', '>Q<']) expect(html).not.toContain(word);
+  });
+
   it('says what you are on, while you are on one', () => {
     expect(tab()).not.toContain('On now');
     const html = tab({ quest: { name: 'The lost droid', text: 'Find the droid in the dunes' } });
