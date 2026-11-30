@@ -48,6 +48,8 @@ import { sectorAt, sectorKey } from '../../src/lib/space/address.js';
 import { sectorWords, shipOnChart, systemStop, toSystem } from './navmap.mjs';
 
 export const BOUND = 4; // ms: the chart's ask, and each chunk of its work, a median (the plan's)
+// (the chunks' median has read 3.2 to 4.05 ms in software GL with other browsers on the machine: one just
+// over on a loaded machine wants a second run before it's called red; lane 6b's README, "After the merge")
 // twenty systems of a sector four out, past the 3 × 3 × 3 round E:1,0, so one sector is fetched
 export const FAR = Object.freeze(Array.from({ length: 20 }, (_, i) => `E:5,-3:${i}`));
 const HOME = 'E:1,0:0'; // Ledex

@@ -37,15 +37,15 @@ export function useChartView(boxRef, { open, ship = null, frame, orbit = true, h
     glide.current?.loop?.stop();
     glide.current = null;
   };
-  // (a glide's view, kept in viewRef as it's set: a press after its last frame, before the render that
-  // frame asks for, steps on from where the glide landed, not from the view before it)
+  // (every view set, kept in viewRef as it's set: a glide's frame, a hand's step, the ship's move. So a
+  // press after one, before the render it asks for, steps on from there, not from the view before it)
   const put = (v) => {
     viewRef.current = v;
     setViewState(v);
   };
   const setView = useCallback((next) => {
     stopGlide();
-    setViewState((v) => (typeof next === 'function' ? next(v) : next));
+    put(typeof next === 'function' ? next(viewRef.current) : next);
   }, []);
   const glideTo = useCallback((to) => {
     const from = viewRef.current;
@@ -72,7 +72,7 @@ export function useChartView(boxRef, { open, ship = null, frame, orbit = true, h
     const s = shipRef.current;
     if (!s) return;
     if (glide.current) glide.current.to = track(glide.current.to, s);
-    setViewState((v) => track(v, s));
+    put(track(viewRef.current, s));
   }, [shipKey]);
 
   const zoomIn = useCallback(() => glideTo(zoomBy(glide.current?.to ?? viewRef.current, ZOOM_STEP)), [glideTo]);
@@ -91,7 +91,7 @@ export function useChartView(boxRef, { open, ship = null, frame, orbit = true, h
       const f = wheelFactor(e.deltaY, e.deltaMode);
       if (f === 1) return;
       stopGlide();
-      setViewState((v) => zoomBy(v, f));
+      put(zoomBy(viewRef.current, f));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
@@ -104,11 +104,11 @@ export function useChartView(boxRef, { open, ship = null, frame, orbit = true, h
     if (m.pan) {
       const d = (drag.current ??= { anchor: viewRef.current, total: [0, 0] });
       d.total = [d.total[0] + m.pan[0], d.total[1] + m.pan[1]];
-      setViewState(panFrom(d.anchor, d.total, frame));
+      put(panFrom(d.anchor, d.total, frame));
       return;
     }
     if (m.zoom !== undefined) drag.current = null; // (a second finger: the drag starts again from where it is)
-    setViewState((v) => gestureStep(v, m, frame, { orbit }));
+    put(gestureStep(viewRef.current, m, frame, { orbit }));
   };
   const handlers = {
     onPointerDown: (e) => {

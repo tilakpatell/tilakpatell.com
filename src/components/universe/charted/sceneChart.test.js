@@ -301,6 +301,40 @@ describe('the scene’s chart', () => {
     expect(chart.rows(q).left).toBe(1); // (asked again)
     expect(workers.request).toHaveBeenCalledTimes(2);
   });
+  // (a place at hand is read in the chart's own chunks, pool or no pool: till its chunk comes, the search is still looking)
+  it('still looks for a place at hand till it’s read: with no pool, or in a sector whose ask failed that a pick has fetched since', async () => {
+    const q = ask(mid, 'neighbourhood', 150000, true);
+    const here = s0().systems[0];
+    const store = fresh();
+    await store.set(KNOWN.table, here.id, { how: 'named', t: 1 });
+    const bare = make({ store, workers: null });
+    await bare.chart.ready;
+    expect(bare.places.missing(here.id)).toBe(false);
+    expect(bare.chart.rows(q).left).toBe(1); // (at hand, its chunk not come yet)
+    await flush();
+    bare.later(CHARTED.every);
+    const read = bare.chart.rows(q);
+    expect([read.left, read.known.map((r) => r.id)]).toEqual([0, [here.id]]);
+
+    const there = far.systems[0];
+    const store2 = fresh();
+    await store2.set(KNOWN.table, there.id, { how: 'named', t: 1 });
+    const { chart, places, workers, later } = make({ store: store2, workers: fakePool({ fails: true }) });
+    await chart.ready;
+    chart.rows(q);
+    await workers.request.mock.results[0].value;
+    await flush();
+    later(CHARTED.every);
+    expect(chart.rows(q).left).toBe(0); // (the ask failed)
+    await places.fetch(there.id); // (a pick's fetch: lane 3's, not the chart's)
+    later(CHARTED.every);
+    expect(chart.rows(q).left).toBe(1); // (at hand now, though its sector is still waiting out the failure)
+    await flush();
+    later(CHARTED.every);
+    const got = chart.rows(q);
+    expect([got.left, got.known.map((r) => r.id)]).toEqual([0, [there.id]]);
+    expect(workers.request).toHaveBeenCalledTimes(1);
+  });
   // (debug.ms is what an answer costs the page: rows() works it out, then plans the work off it and asks the
   // pool, in the same call on the main thread; the plan's look-ups are timed here on a clock of the test's own)
   it('times the whole of the map’s ask, the plan after the answer too', async () => {
