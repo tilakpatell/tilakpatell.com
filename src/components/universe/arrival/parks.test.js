@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { ARRIVAL_GIANT, HOME_KEEP, UNIVERSE, arrivalClearings, fullSector, orbitAt, pathSpeed, rowAt } from '../../expanse/shared/gen';
 import { giantK } from '../../expanse/shared/levels';
 import { PLACES } from '../deep';
-import { FOV, cover } from '../flight';
-import { HOME_RADIUS } from '../layout';
+import { CHASE, FOV, cover } from '../flight';
+import { bezier, laneLength } from '../lanes';
+import { HOME_RADIUS, POSITIONS, REACH } from '../layout';
 import { MAW } from '../maw';
 import { poseFor } from '../poses';
-import { EDGE, SOLIDS, ceilingAt } from '../ship';
+import { EDGE, PACE, SOLIDS, ceilingAt } from '../ship';
 import { ARRIVAL_WORDS } from '../words';
-import { ARRIVAL_FRAME, ARRIVAL_ID, ARRIVAL_VIEW, STATIONS, arrivalAt, arrivalPark, arrivalShot } from './parks';
+import { ARRIVAL_FRAME, ARRIVAL_ID, ARRIVAL_VIEW, STATIONS, arrivalAt, arrivalLane, arrivalPark, arrivalShot } from './parks';
 
 // The open parts the scene centres its view in (scene.js's measure, flight.js's cover), on the screens a first visit comes on:
 // - desk: a desktop (a fine pointer) at 1280 × 720 under its 76 px bar. Flying, its panel lies over the map
@@ -79,6 +80,21 @@ const ROWS = Object.entries(CORE.extras)
 const COUNTED = [...PLACES.map((p) => p.at), ...CORE.systems.flatMap((s) => [s.at, ...s.planets.map((p) => orbitAt(p, 0))]), ...THINGS.map((t) => t.at), ...Object.values(CORE.extras).flatMap((rows) => rows.map((r) => r.at))];
 const HAND = PLACES.filter((p) => len(p.at) > HOME_RADIUS).map((p) => ({ id: p.id, at: p.at, r: p.reach }));
 const SOLID_ROWS = [...CORE.systems.map((s) => ({ id: s.id, at: s.at, r: s.reach })), ...ROWS, ...THINGS, ...HAND];
+// what the chase camera at a park sees of a point: where on the whole canvas (CSS px, y down) and how deep. Built from
+// the camera's own frame (its view the nose turned CHASE.tilt down, its right level), not arrivalShot's turn of the
+// world, so the crossing's test doesn't lean on the code it checks; it agrees with arrivalShot on the sun to a hair
+const lens = (p, view) => {
+  const h = p.ship.heading;
+  const f = [-Math.sin(h) * Math.cos(CHASE.tilt), -Math.sin(CHASE.tilt), -Math.cos(h) * Math.cos(CHASE.tilt)];
+  const r = [Math.cos(h), 0, -Math.sin(h)];
+  const u = cross(r, f);
+  const t = Math.tan((FOV * Math.PI) / 360);
+  return (q) => {
+    const d = sub(q, at(p.ship));
+    const z = dot(d, f);
+    return { x: ((1 + dot(d, r) / (z * t * (view.w / view.h))) / 2) * view.w + view.rect.sx, y: ((1 - dot(d, u) / (z * t)) / 2) * view.h + view.rect.sy, z };
+  };
+};
 
 describe('the arrival', () => {
   it('frames the home system low in the open part, the giant above and behind it, on the screen it arrives on and as the panel opens or goes away', () => {
@@ -203,6 +219,57 @@ describe('the arrival', () => {
       expect(a.dist).toBeGreaterThanOrEqual(arrivalPark({ near: ARRIVAL_VIEW.near[0] }).dist - 1e-6);
       expect(a.dist).toBeLessThanOrEqual(arrivalPark({ near: ARRIVAL_VIEW.near[1] }).dist + 1e-6);
     }
+  });
+  it('lays the crossing in front of the home system, from off one side of the open part to off the other, in 10 to 45 s, on every screen and every park', () => {
+    for (const [name, view] of Object.entries(VIEWS))
+      for (const p of edges(view)) {
+        const where = `${name} at turn ${p.ship.heading.toFixed(3)}, ${p.dist.toFixed(0)} off`;
+        const pts = arrivalLane(p, view);
+        expect(pts, where).not.toBeNull();
+        const [p0, p1, p2] = pts;
+        const q = p0.map((v, i) => (v + p2[i]) / 2);
+        const nose = [-Math.sin(p.ship.heading), 0, -Math.cos(p.ship.heading)];
+        for (let i = 0; i < 3; i++) expect(p1[i], where).toBeCloseTo(q[i] + 10 * nose[i], 9); // (bowed a little away along the nose)
+        const see = lens(p, view);
+        const shot = arrivalShot(p, view);
+        const sun = see(p.world);
+        expect(sun.x, where).toBeCloseTo(shot.world.x, 6); // (the lens is the camera arrivalShot is)
+        expect(sun.y, where).toBeCloseTo(shot.world.y, 6);
+        // its middle: on the sun's disc across, above its middle and no higher than the stations' ring as seen
+        const m = see(q);
+        const ring = Math.min(...shot.stations.map((s) => s.y));
+        expect(Math.abs(m.x - shot.world.x), where).toBeLessThanOrEqual(0.6 * shot.world.r);
+        expect(m.y, where).toBeLessThanOrEqual(shot.world.y);
+        expect(m.y, where).toBeGreaterThanOrEqual(Math.min(shot.world.y - shot.world.r, ring));
+        expect(m.z, where).toBeGreaterThan(0);
+        expect(m.z, where).toBeLessThan(p.dist);
+        // its ends: out of sight past the open part's sides, at its height, in front of the camera
+        const [a, b] = [see(p0), see(p2)].sort((s, t) => s.x - t.x);
+        const { rect } = view;
+        expect(a.x, where).toBeLessThanOrEqual(rect.x - 0.03 * rect.w);
+        expect(b.x, where).toBeGreaterThanOrEqual(rect.x + 1.03 * rect.w);
+        for (const e of [a, b]) {
+          expect(e.z, where).toBeGreaterThan(0);
+          expect(e.y, where).toBeGreaterThan(rect.y);
+          expect(e.y, where).toBeLessThan(rect.y + rect.h);
+        }
+        // the whole of it nearer the camera than the sun and every station: in front of the home system
+        const front = Math.min(see(p.world).z - p.r, ...STATIONS.map((id) => see(POSITIONS[id]).z - REACH[id]));
+        for (let i = 0; i <= 20; i++) expect(see(bezier(pts, i / 20)).z, where).toBeLessThan(front);
+        // long enough to see it go by and short enough to cross in the first minute, at the pace it flies
+        const length = laneLength(pts);
+        expect(length, where).toBeGreaterThanOrEqual(40);
+        expect(length, where).toBeLessThanOrEqual(160);
+        const secs = length / (ARRIVAL_VIEW.lane.speed * PACE);
+        expect(secs, where).toBeGreaterThanOrEqual(10);
+        expect(secs, where).toBeLessThanOrEqual(45);
+      }
+    // (one that would go through something solid is no lane: a park moved so the lane's middle is the sun's)
+    const p = arrivalPark();
+    const k = ARRIVAL_VIEW.lane.at * p.dist;
+    const off = { ...p, ship: { ...p.ship, x: p.world[0] - p.toWorld[0] * k, y: p.world[1] - p.toWorld[1] * k, z: p.world[2] - p.toWorld[2] * k } };
+    expect(arrivalLane(off)).toBeNull();
+    expect(arrivalLane(p, { w: 1, h: 1 })).toEqual(arrivalLane(p)); // (before the canvas is measured: as for a desktop)
   });
   it('names where you are, and the giant as the generator does', () => {
     expect(ARRIVAL_WORDS.giant).toBe(ARRIVAL_GIANT.name);

@@ -42,7 +42,9 @@
 //   ships), solids(p, r) → ship.js's solids (the big ones), convoy(ship, side, { ports, solids }) → boolean,
 //   convoyAt() → [x, y, z] | null, distress(ship, side) → the one in distress (an Object3D) or null,
 //   pulled(path, speed, side) → boolean (one dragged in by a black hole's tide), clear(), dispose(),
-//   chart → [{ id, kind, x, y, z }] (each group by its lead, for the nav map) }
+//   chart → [{ id, kind, x, y, z }] (each group by its lead, for the nav map),
+//   cross(pts, { kinds, speed, event }) → group id | null (a column on the lane it's given: the arrival's),
+//   progress(id) → 0 to 1 | null (how far a group is: its run in, its lane and its run out), end(id) → boolean }
 // A convoy out in the generated universe flies between two of a system's
 // ports (events/life.js's, each { at, reach }) on lanes.js's portLane, from
 // the point of it nearest you; with no two whose lane comes near you, past
@@ -633,6 +635,21 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       return true;
     },
 
+    // a column on the lane it's given (lane 4c's crossing in front of the home
+    // system at the arrival: arrival/parks.js's arrivalLane), at `speed` a
+    // second: `kinds` in that order, or three of the crew's side's ordinary
+    // ships with its convoy's escort among them; with no side (no crew yet, or
+    // a ship of no side) four of every side's, so it never waits on the crew.
+    // It always has room, as a convoy does. Its id, or null with no lane
+    cross(pts, { kinds = null, speed, event = 'arrival' } = {}) {
+      if (!pts) return null;
+      const side = sideFor(crew);
+      const civil = side ? side.civil : Object.values(SIDES).flatMap((s) => s.civil);
+      const any = () => civil[Math.floor(rand() * civil.length)];
+      const list = kinds ?? (side ? [any(), any(), side.convoy.escort, any()] : [any(), any(), any(), any()]);
+      return spawn(list[0], pts, false, { kinds: list, column: true, speed, event }).id;
+    },
+
     // where the newest convoy still flying is: its lead, or where it comes in from
     convoyAt() {
       const g = live.findLast((x) => x.event === 'convoy');
@@ -704,6 +721,24 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     // what's flying, for checking from a browser
     get groups() {
       return live.map((g) => ({ id: g.id, kind: g.kind, event: g.event, flyby: g.flyby, dock: g.dock, port: g.port, fade: g.fadeIn || g.fadeOut, peel: g.peel, flee: +g.flee.toFixed(2), t: +g.t.toFixed(3), alive: g.members.filter((m) => m.alive).length, offsets: g.members.map((m) => m.offset), peels: g.members.map((m) => m.peelTo), ships: g.members.filter((m) => m.alive).map((m) => m.model.group.position.toArray()), lead: g.members.find((m) => m.alive)?.model.group.position.toArray().map((v) => +v.toFixed(2)) }));
+    },
+
+    // how far the group with this id is along its flight (0 to 1: its run in,
+    // its lane and its run out, so half is the lane's middle when both runs are
+    // clear), or null when none flies (ended, flown its course, or cleared by a
+    // change of crew); one group, not the list `groups` makes
+    progress(id) {
+      const g = live.find((x) => x.id === id);
+      return g ? g.t : null;
+    },
+
+    // end the group with this id, its ships back in the pool (the file's own
+    // end(g), as clear() does to every group); false when none flies
+    end(id) {
+      const g = live.find((x) => x.id === id);
+      if (!g) return false;
+      end(g);
+      return true;
     },
 
     // what's flying, for the nav map: each group by its first ship still

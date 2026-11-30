@@ -271,3 +271,42 @@ CHROMIUM=… CHROME=… node scripts/universe-check.mjs --url http://localhost:5
 `belt`’s two draw lists are the same row for row. `falcon-sun`’s differ in traffic alone, and the engine’s plume (10 and 12 triangles): an interceptor at the tip (2 calls, 2,994 triangles) and three TIEs after (12 calls, 5,616). Without them the two lists are 82 calls each, and 484,862 and 484,864 triangles. So nothing the fix moved is drawn, and no call or triangle comes of it. Tempest is on the sky at both, where Task 1’s shots had it: the pale disc at the top left past the sun at `falcon-sun`, left of the middle behind the rocks at `belt` (`review-4c-1/falcon-sun.jpg`, `belt.jpg`, beside the two reports).
 
 The build (`npm run build -- --outDir /dev/shm/lane-4c-dist --emptyOutDir`) passed in 34 s; the folder is deleted and `public/github.json` put back.
+
+## Task 5: traffic crossing the arrival
+
+`arrival/parks.js`’s `arrivalLane(park, view = ARRIVAL_FRAME) → [p0, p1, p2] | null` lays the crossing for the view the park was made for. Its middle is on the line to the sun, 0.12 of the way there (`ARRIVAL_VIEW.lane.at`), raised half the sun’s radius as seen (`lift`), so it passes in front of the home system’s upper half. Its ends are level across the chase camera’s view, 1.1 of the open part’s half-width either side of the middle (`span`), out of sight past its sides, and its middle control point is pushed 10 along the nose. It is null within 2 of anything solid, the sun and the six stations among them.
+
+`traffic.js` gains three calls, and lane 6b’s `chart` shows the crossing on the nav map with no code of this lane’s (a test holds it):
+
+- `cross(pts, { kinds, speed, event = 'arrival' }) → id | null`: a column on the lane it’s given, at `speed` a second. With no `kinds` it flies three of the crew’s side’s ordinary ships with the side’s convoy escort third; with no side (no crew yet, or a ship of no side) four of every side’s, so it never waits on the crew. It takes a slot past the cap, as a convoy does.
+- `progress(id) → 0 to 1 | null`: the group’s `t`, null once it has ended, flown its course or been cleared by a change of crew.
+- `end(id) → boolean`: that group alone ended through the file’s own `end(g)`, its ships back in the pool.
+
+`traffic.js` is 729 lines before and 764 after.
+
+The lane and the column at every extreme of the jitter, from `arrivalLane` and `TYPES`’s lengths, each ship seen side-on at the depth of the lane’s middle (the scene’s pace, `6 × PACE`, is 3.6 a second):
+
+| | desktop, 1280 × 644 open | wide touch screen, panel open, 868 × 644 | phone upright, sheet resting, 390 × 455 | phone upright, thumbs’ grid, 390 × 440 |
+|---|---|---|---|---|
+| the lane’s middle, in front of the camera | 100–118 | 100–118 | 166–196 | 172–202 |
+| the lane’s length | 120–141 | 82–96 | 53–62 | 55–64 |
+| across it at 3.6 a second | 33–39 s | 23–27 s | 15–17 s | 15–18 s |
+| Star Wars: freighter, transport, corvette (px) | 7.0–8.2, 18–21, 32–38 | the same | 4.9–5.8, 12.7–14.9, 22.6–26.5 | 4.8–5.6, 12.3–14.4, 21.8–25.7 |
+| Rick and Morty: saucer, hauler, gearship (px) | 4.5–5.3, 9.0–10.6, 12.0–14.1 | the same | 3.2–3.7, 6.3–7.5, 8.5–9.9 | 3.1–3.6, 6.1–7.2, 8.2–9.6 |
+| Albuquerque: Pollos truck, Madrigal freighter (px) | 5.0–5.9, 16.0–18.9 | the same | 3.5–4.1, 11.3–13.3 | 3.4–4.0, 10.9–12.8 |
+| the escort: an X-wing, a patrol (px) | 3.6–4.2, 3.4–4.0 | the same | 2.5–3.0, 2.4–2.8 | 2.5–2.9, 2.3–2.7 |
+
+Before and after the lane the column flies `spawn`’s own straight runs, as a convoy does: 36 in from further out of sight and 36 on (10 s each at 3.6). So its tail, at most 17 behind its lead (three corvettes ahead of it, with no side), is out of sight before the group ends, and the lead comes into view about 10 s after the crossing is asked for (Task 6 asks at 1 s). The whole flight is 35 s on a phone to 59 s on a desktop. `progress` is over that whole flight; with both runs clear, 0.5 is the lane’s middle, which the test holds.
+
+### Where it differs from the plan
+
+- `ARRIVAL_VIEW.lane.at` is 0.12, not 0.2. At 0.2 a desktop’s lane was 200 to 235 long, 55 to 65 s across, past the plan’s own 40 to 160 (10 to 45 s), and its freighters 4 to 5 px. The test holds for `at` between 0.092 (a phone’s shortest lane is 40) and 0.135 (a desktop’s longest is 160); 0.12 has room both ways.
+- The new `describe` is in a new `traffic.cross.test.js`, as lane 6b’s `traffic.chart.test.js` is, not in `traffic.test.js`, which is 792 lines and would pass 800.
+- `cross` keeps `spawn`’s runs in and out, so `progress` is the group’s `t` over its whole flight, not over the lane alone; the escort is third of the four.
+- `parks.test.js`’s new `it` also holds the whole lane nearer the camera than the sun and every station, its ends at a height inside the open part, its middle control point 10 along the nose, no lane through the sun, and a desktop’s lane before the canvas is measured. It reads the camera from its own frame, checked against `arrivalShot` on the sun.
+
+```
+metric           value  unit     budget
+boundary-breaks  473    imports  475     ok
+cycles           5      cycles   5       ok
+```

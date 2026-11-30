@@ -60,10 +60,18 @@
 // arrivalShot(park, view = ARRIVAL_FRAME) → { world, giant, stations: [{ id, x, y, r }], open }:
 //   where the chase camera at the ship sees the sun, the giant and each station (radius its reach), in
 //   CSS px on the whole canvas (y down), and the open part they're read against
+// arrivalLane(park, view = ARRIVAL_FRAME) → [p0, p1, p2] | null: the crossing's lane (traffic.js's
+//   cross), for the view the park was made for: its middle on the line to the sun, `lane.at` of the
+//   way there and raised `lane.lift` of the sun's radius as seen, so it passes in front of the home
+//   system's upper half; its ends level across the camera's view, `lane.span` of the open part's
+//   half-width either side of its middle, so the column comes from out of sight and goes out of it;
+//   bowed BOW along the nose. Null when it comes within 2 of anything solid (the sun and the six
+//   stations among them)
 
 import { spaceId } from '../../../lib/space/address';
 import { ARRIVAL_BASE, ARRIVAL_GIANT } from '../../expanse/shared/gen';
 import { CHASE, FOV, cover, project } from '../flight';
+import { clearance } from '../lanes';
 import { ORDER, POSITIONS, REACH, SUN } from '../layout';
 import { headingTo } from '../ship';
 import { byId } from '../universes';
@@ -74,7 +82,7 @@ export const ARRIVAL_VIEW = Object.freeze({
   open: 0.5, // (a phone held upright with its sheet up leaves 0.54)
   turn: 0.3491, // (20°)
   near: Object.freeze([0.92, 1.08]),
-  lane: Object.freeze({ at: 0.2, span: 1.1, lift: 0.5, speed: 6 }),
+  lane: Object.freeze({ at: 0.12, span: 1.1, lift: 0.5, speed: 6 }), // (at 0.12 of the way to the sun it crosses in 15 to 40 s at 6 × PACE, a freighter 7 px long on a desktop; at 0.2 a desktop's took a minute)
 });
 
 export const ARRIVAL_FRAME = Object.freeze({ w: 1280, h: 720, rect: Object.freeze(cover({ w: 1280, h: 720, top: 76 })) });
@@ -155,4 +163,22 @@ export function arrivalShot(park, view = ARRIVAL_FRAME) {
     stations: STATIONS.map((id) => ({ id, ...disc(POSITIONS[id], REACH[id]) })),
     open: v.rect,
   };
+}
+
+// The crossing's middle, its depth z in front of the chase camera, and its ends where the open part's half-width
+// times `span` is at that depth (project's nx is the canvas's half-width, so the open part's is rect.w / w of it)
+const BOW = 10; // (how far its middle control point is pushed along the nose: it bows a little away)
+export function arrivalLane(park, view = ARRIVAL_FRAME) {
+  const v = viewOf(view);
+  const { at, span, lift } = ARRIVAL_VIEW.lane;
+  const eye = [park.ship.x, park.ship.y, park.ship.z];
+  const h = park.ship.heading;
+  const nose = [-Math.sin(h), 0, -Math.cos(h)];
+  const right = [Math.cos(h), 0, -Math.sin(h)];
+  const look = [nose[0] * Math.cos(CHASE.tilt), -Math.sin(CHASE.tilt), nose[2] * Math.cos(CHASE.tilt)];
+  const k = at * park.dist;
+  const q = [eye[0] + park.toWorld[0] * k, eye[1] + park.toWorld[1] * k + lift * park.r * at, eye[2] + park.toWorld[2] * k];
+  const half = span * (v.rect.w / v.h) * TAN * dot(sub(q, eye), look);
+  const pts = [q.map((c, i) => c - right[i] * half), q.map((c, i) => c + nose[i] * BOW), q.map((c, i) => c + right[i] * half)];
+  return clearance(pts) > 2 ? pts : null;
 }
