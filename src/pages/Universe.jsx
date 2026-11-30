@@ -398,7 +398,7 @@ export default function Universe({ ask = false }) {
     if (e.type === 'arrive') setAt(e.id);
     else if (e.type === 'depart') setAt((was) => (was === e.id ? null : was));
     if (e.type === 'earn') {
-      pay(e.what, e.n, e.side);
+      pay(e.what, e.n, e.side, { danger: e.danger });
       return;
     }
     // a generated place: found, arrived at, left, docked at (the hangar opens for a trip that ended there)

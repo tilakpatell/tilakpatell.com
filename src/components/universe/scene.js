@@ -145,7 +145,7 @@ import { dropPod, nearPod, recoverInto } from './signatures/pod';
 import { hot } from '../../lib/three/canvasTexture';
 import { worthOf } from './explore/values';
 import { placeMarket, stationFor } from './market/trade';
-import { parseSectorKey, parseSpaceId } from '../../lib/space/address.js';
+import { parseSectorKey, parseSpaceId, sectorAt } from '../../lib/space/address.js';
 import { rowAt } from '../expanse/shared/gen';
 import { HYPER, destinationById, hyperState, parkFor, riftExit } from './nav';
 import { pilotId } from './pilotGoal';
@@ -254,6 +254,7 @@ import { spaceTime } from '../expanse/shared/gen';
 import { createScenePlaces } from './places/scenePlaces';
 import { createThingDrawers } from './things/drawers';
 import { createThingPlay } from './things';
+import { planetsAround } from './places/planetsAround';
 import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY } from './cabs';
 import { runtime } from '../../runtime';
 import { EARN, deedToEarn } from './economy';
@@ -1174,8 +1175,10 @@ export async function create(canvas, ctx) {
   };
   // something worth paying for (economy.js's EARN): the page earns it into
   // the wallet, for the universe you're in
+  // (with the danger where the ship is: a fight pays more far out, economy.js's BY_DANGER)
+  const dangerHere = () => (state.ship ? areaOf(sectorAt(state.ship.x, state.ship.y ?? 0, state.ship.z)).danger : 0);
   const pay = (what, n = 1) => {
-    if (what) emit({ type: 'earn', what, n, side: sideHere()?.id ?? null });
+    if (what) emit({ type: 'earn', what, n, side: sideHere()?.id ?? null, danger: dangerHere() });
   };
   // something you did: noted, and if it changed what you are, said; and
   // paid for, if it pays (`as`: what it pays as, when it's more than the
@@ -6431,6 +6434,7 @@ export async function create(canvas, ctx) {
         farFights: (state.fights ?? []).map((f) => ({ id: f.id, x: f.at[0], z: f.at[2], label: fightLabel(f.at) })), // (Fighting near …, for the nav map)
         front: front?.where() ?? null, // (the crew's war, for the nav map)
         place: places.here()?.id ?? null, docked: places.docked(), t: state.spaceT, // (the generated place it's at, docked or not, and the shared clock)
+        generated: planetsAround(expanse.sectors().values(), s, state.spaceT, { surveyed: new Set(thingPlay.surveys()) }), // (the generated planets round the ship, for the nav map: places/genMarks.js)
       };
     },
     // the whole map: the view pulls out while you keep the ship (false
