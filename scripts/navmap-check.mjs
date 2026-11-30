@@ -395,7 +395,8 @@ if (run('minimap')) {
   await page.goto(`${BASE}/#/universe`, { waitUntil: 'domcontentloaded' });
   const flat = await page.waitForSelector('.universe-flat .minimap', { timeout: 120000 });
   await flat.screenshot({ path: `${out}/12-minimap-flat.png` });
-  const has = await page.evaluate(() => ['aurelia', 'veil', 'squanch'].map((id) => Boolean(document.querySelector(`.universe-flat li[data-id="${id}"]`))));
+  check(!(await page.$('.universe-flat .minimap-ship')), 'with no ship left anywhere, the flat map shows none');
+  const has =await page.evaluate(() => ['aurelia', 'veil', 'squanch'].map((id) => Boolean(document.querySelector(`.universe-flat li[data-id="${id}"]`))));
   if (has.length) {
     check(has.every(Boolean), `the flat map has the wonders and the Curve’s worlds (${has})`);
     check(!(await page.$('.minimap-orbit')), 'and no orbit rings that match nothing');
@@ -423,6 +424,20 @@ if (run('minimap')) {
     check(!others.length, `the teaser keeps to the worlds (${others})`);
   }
   await ctx.close();
+  // a ship left 80 sectors out (lane 4c): the flat map reads where you were, tp-universe-where, and pins it to its edge
+  const left = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await left.addInitScript(() => {
+    window.localStorage.setItem('tp-intro', '1');
+    window.localStorage.setItem('tp-3d', 'off');
+    window.localStorage.setItem('tp-universe-where', '{"v":1,"data":{"sector":[80,0,0],"at":[10,0,0],"heading":0,"place":null,"t":1}}');
+  });
+  const saved = await left.newPage();
+  saved.on('pageerror', (e) => errors.push(String(e)));
+  await saved.goto(`${BASE}/#/universe`, { waitUntil: 'domcontentloaded' });
+  const pinned = await saved.waitForSelector('.universe-flat .minimap-ship[data-edge]', { timeout: 120000 }).catch(() => null);
+  check(Boolean(pinned), 'a ship left 9.6 million out is on the flat map, pinned to its edge');
+  await jpg(saved, '26-minimap-saved-ship');
+  await left.close();
 }
 
 // the ship far out in the Expanse, two sectors and more from home

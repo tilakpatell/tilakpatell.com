@@ -76,6 +76,7 @@ describe('the saved position reaches no generator, so the pages that read it loa
   // which also holds that each entry reaches nav.js: where.js doesn't)
   it.each([
     'src/components/universe/arrival/where.js',
+    'src/components/universe/FlatMap.jsx',
   ])('%s reaches none of it', async (entry) => {
     expect((await reach(entry)).filter((f) => GENERATOR.test(f))).toEqual([]);
   });

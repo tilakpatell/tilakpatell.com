@@ -580,6 +580,7 @@ export default function Universe({ ask = false }) {
       <UniverseMap
         key={pocket.word}
         universe={pocket.universe}
+        pocket={pocket.pocket}
         selected={selected}
         onSelect={select}
         onOpen={(id) => go(byId(id))}

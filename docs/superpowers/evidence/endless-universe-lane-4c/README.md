@@ -418,3 +418,46 @@ metric           value  unit     budget
 boundary-breaks  473    imports  475     ok
 cycles           5      cycles   5       ok
 ```
+
+## Task 8: the flat map shows the saved ship
+
+`FlatMap.jsx` is the map when 3D is off, fails or is lost: `FlatMap({ selected, onSelect, saves = localSaves(), shared = true })` reads `readSaved(saves)` once, as it’s made (a `useState` initialiser), and renders lane 6a’s `<MiniMap … interactive ship={…} />` with `shipOfWhere(…)`, or no ship with no save, one `readWhere` won’t take or a store that throws. `localSaves` comes from `runtime/local.js` itself. Far out, `MiniMap`’s `placeShip` pins the ship to the map’s edge (`data-edge`), its nose on its heading. The chart’s tools are as they were; Home’s teaser (`MiniMap kind="fandom"`) is untouched and shows no ship.
+
+`UniverseMap.jsx`’s flat branch renders `<FlatMap selected={selected} onSelect={onSelect} shared={!pocket} />` in place of the `MiniMap`, and imports `FlatMap` in place of it (454 lines before and after). `places/weight.test.js`’s “the saved position reaches no generator” `it.each` gains `FlatMap.jsx`, so reading the save brings no generator into the flat map.
+
+`FlatMap.test.jsx` (`renderToStaticMarkup`, a counting store under `createSaves`) holds a save at `[1, 2, 3]` from home drawn without `data-edge`, one 80 sectors out (9.6 million) with it, no ship with no save, a broken one, a sector past `WHERE.sectors`, a string or a store that throws, the save read once, and none read in a pocket universe.
+
+### In the browser
+
+`navmap-check.mjs`’s `minimap` mode gains a context of its own after its two shots (`12`, `13`, as they were, in a context with no save, which now also checks the flat map shows no ship): `tp-3d` off and `tp-universe-where` set to `{"v":1,"data":{"sector":[80,0,0],"at":[10,0,0],"heading":0,"place":null,"t":1}}`, it opens `#/universe`, waits for `.universe-flat .minimap-ship[data-edge]` and shoots `26-minimap-saved-ship.jpg` with the check’s `jpg`. It is 468 lines before and 483 after.
+
+```
+OUT=docs/superpowers/evidence/endless-universe-lane-4c/navmap BASE=http://localhost:5194 node scripts/navmap-check.mjs minimap
+```
+
+On the lab server (port 5194, stopped after), exit 0:
+
+```
+ok   with no ship left anywhere, the flat map shows none
+ok   the flat map has the wonders and the Curve’s worlds (true,true,true)
+ok   and no orbit rings that match nothing
+ok   + zooms the flat map (universe → neighbourhood)
+ok   Home’s teaser map is there
+ok   the teaser keeps to the worlds ()
+ok   a ship left 9.6 million out is on the flat map, pinned to its edge
+no page errors
+all ok
+```
+
+The shot (`navmap/26-minimap-saved-ship.jpg`) has the ship on the flat map’s east edge, level with home, nose up (heading 0 is −z); `12-minimap-flat.png` and `13-minimap-teaser.png` beside it are the mode’s two shots from the same run.
+
+### Where it differs from the plan
+
+- `FlatMap` takes `shared` too, and reads nothing in a pocket universe (the Review Focus’s fifth point, and finding 6: the save is the shared universe’s, and a pocket’s ship starts where `startAt` puts it); so `UniverseMap` takes `pocket` (in the line of its props, 0 lines), and the page hands it `pocket={pocket.pocket}` beside `universe` (`Universe.jsx` 717 lines before, 718 after), since nothing the flat map may import knows the shared universe’s seed.
+- `UniverseMap.jsx`’s header names `FlatMap.jsx` where it said “the flat MiniMap”, in the same line.
+
+```
+metric           value  unit     budget
+boundary-breaks  473    imports  475     ok
+cycles           5      cycles   5       ok
+```
