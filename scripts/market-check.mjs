@@ -140,6 +140,10 @@ try {
       if (/Core’s exchange/.test(head)) pass(`at Home: ${head.replace(/\s+/g, ' ')}`);
       else fail(`Home's market head: ${head}`);
     } else fail(`no market on the Home station’s card: ${JSON.stringify(await page.evaluate(() => ({ hash: window.location.hash, at: window.__universeDebug.state.at, sel: window.__universeDebug.state.sel, panel: document.querySelector('.universe-panel')?.getAttribute('aria-label') })))}`);
+    // the trade log: both stations docked at are known, and Home's rows say where a good fetches more
+    const log = await page.evaluate(() => ({ known: window.__universeDebug.market()?.known?.().map((s) => s.stationId) ?? [], tips: [...document.querySelectorAll('.universe-market-tip')].map((e) => e.textContent) }));
+    if (log.known.includes('home') && log.known.length >= 2) pass(`the trade log knows ${log.known.length} stations; Home's tips: ${JSON.stringify(log.tips.slice(0, 3))}`);
+    else fail(`the trade log knows ${JSON.stringify(log.known)}`);
     await page.screenshot({ path: join(OUT, 'home.png') });
   } else fail('never parked at Home');
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
