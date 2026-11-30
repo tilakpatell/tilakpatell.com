@@ -3,7 +3,7 @@ import { HOME_KEEP, KEEP_OUTS, clearOfKeepOuts } from '../keepOuts';
 import { pathSpeed, rowAt } from '../paths';
 import { UNIVERSE } from '../seed';
 import { fullSector, placeOf } from '../space';
-import { COMET, FIELD, tailOf } from './systems';
+import { COMET, COMETS, FIELD, tailOf } from './systems';
 
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const CUBES = [[1, 0, 0], [2, 0, 0], [1, 1, 0], [0, 0, 0]];
@@ -64,6 +64,25 @@ describe('comets', () => {
         const peri = c.path.phase === 0 ? 0 : (1 - c.path.phase) * c.path.period;
         expect(tailOf(c, peri).length).toBeCloseTo(c.tail, 6);
       }
+  });
+  it('keeps off a clearing by its path, and a gargantuan’s solid parts by the sphere its whole ellipse fits in', () => {
+    // (one system that has a comet, alone in its sector's ctx, so only what's put beside it can turn the comet away)
+    const s = sectors[0];
+    const c = s.extras.comet[0];
+    const sys = s.systems.find((x) => x.id === c.system);
+    const made = (more) => COMETS.make({ origin: s.origin, systems: [sys], ...more });
+    expect(made({})).toEqual([expect.objectContaining({ path: c.path, size: c.size, tail: c.tail })]);
+    // a sphere over the ellipse's plane: inside the sphere round the star its whole path and tail fit in, clear of the path itself
+    const h = 500 + c.extent + c.tail + c.size - 1;
+    const over = { at: sys.at.map((v, k) => v + c.path.normal[k] * h), r: 500 };
+    let gap = Infinity;
+    for (let i = 0; i < 4096; i++) gap = Math.min(gap, len(rowAt(c, (i / 4096) * c.path.period), over.at) - over.r - c.size - c.tail);
+    expect(gap).toBeGreaterThan(0);
+    expect(made({ clearings: [over] })).toHaveLength(1);
+    expect(made({ keeps: [over] })).toEqual([]);
+    // and one its path goes through
+    const aphelion = rowAt(c, ((1.5 - c.path.phase) % 1) * c.path.period); // (mean anomaly π)
+    expect(made({ clearings: [{ at: aphelion, r: 50 }] })).toEqual([]);
   });
   it('shortens a tail far out to 0.15 of it', () => {
     const c = all('comet')[0];

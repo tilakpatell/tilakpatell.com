@@ -17,11 +17,14 @@
 //   rows: ARRIVAL_GARGANTUANS in the shared universe's core, [] elsewhere; more than one throws.
 //   The sector's gargantuan (gargantuans.js) and the arrival's are the lists `gargantuan` (w3)
 //   and `arrival` (w4); appended systems keep their size + 2,000 off them, and the lattice and
-//   the lists keep off their solid parts (ctx.keeps). clearings (for tests) is spheres [{ id, at, r }]
-//   the sector's generated content keeps off as it does a gargantuan's: appended systems by their
-//   reach, the lattice by (THING_NEAR + 1) × size, the lists by size and extent (ctx.keeps). It is
-//   the arrival's line of sight from home to its giant (arrivalGiant.js's arrivalClearings) in the
-//   shared universe's core, [] elsewhere, as arrivals is.
+//   the lists keep off their solid parts (ctx.keeps). clearings (for tests) is spheres
+//   [{ id, at, r, bare? }] the sector's generated content keeps off: appended systems by their reach
+//   off `bare` where a row has it (else r), the lattice by (THING_NEAR + 1) × size, the lists by size
+//   and extent, a comet by its path (ctx.clearings). It is the arrival's line of sight from home to
+//   its giant (arrivalGiant.js's arrivalClearings) in the shared universe's core, [] elsewhere, as
+//   arrivals is. A system turned away moves every system darted after it, and a comet turned away
+//   renumbers every comet after it, so the sight is made to turn neither away in the core: its
+//   systems, stations and the lists that follow them are the core's without the giant.
 // wonderPlace(sector, n, extras = SECTOR_EXTRAS) → placeIn's answer for w<n>. The lists come
 //   first: a high list's numbers are past the stations' base too, and the station branch would
 //   read w20001 as station 10001. Then lane 3's stations, the lattice and the legacy wonders.
@@ -154,15 +157,15 @@ export function fullSector(universe, sx, sy, sz, { things = true, lattice = thin
   const shared = !sx && !sy && !sz && universe === UNIVERSE;
   const came = arrivals ?? (shared ? ARRIVAL_GARGANTUANS : []);
   if (came.length > ARRIVAL_MAX) throw new RangeError('at most one gargantuan a sector (spec C): the core holds the arrival’s one only');
-  // (and the arrival's line of sight, lane 4c's: kept as a gargantuan's solid parts are)
+  // (and the arrival's line of sight, lane 4c's: a system keeps off its spheres less their pad)
   const clear = clearings ?? (shared ? arrivalClearings() : []);
   const big = g ? [g, ...came] : [...came];
-  const kept = [...big.map((b) => ({ id: 'gargantuan', at: b.at, r: b.size + GARGANTUAN.systems })), ...clear];
-  appendSystems(sector, kept.length ? [...outs, ...kept] : outs);
+  const walls = [...big.map((b) => ({ id: 'gargantuan', at: b.at, r: b.size + GARGANTUAN.systems })), ...clear.map(({ id, at, r, bare = r }) => ({ id, at, r: bare }))];
+  appendSystems(sector, walls.length ? [...outs, ...walls] : outs);
   sector.stations = stationsOf(sector);
   if (things) {
     const d = Math.max(Math.abs(sx), Math.abs(sy), Math.abs(sz));
-    const ctx = { sx, sy, sz, origin, seed, universe, systems: sector.systems, wonders: sector.wonders, beacons: sector.beacons, stations: sector.stations, outs, d, core: !d, gargantuan: g, arrivals: came, keeps: [...big.flatMap(gargantuanKeeps), ...clear] };
+    const ctx = { sx, sy, sz, origin, seed, universe, systems: sector.systems, wonders: sector.wonders, beacons: sector.beacons, stations: sector.stations, outs, d, core: !d, gargantuan: g, arrivals: came, keeps: big.flatMap(gargantuanKeeps), clearings: clear };
     const made = thingsOf(ctx, extras, undefined, { lattice });
     sector.things = made.things;
     sector.extras = made.extras;

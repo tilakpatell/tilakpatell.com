@@ -19,16 +19,23 @@
 // between a park and it would stand on its disc. The home keep-out (8,000)
 // holds the rest; from just inside it, a chain of spheres along the line to
 // the giant's middle, each as wide as the giant's disc seen from home plus
-// `widen` and `pad`, which the appended systems, the lattice and the lists
-// keep off (space.js's fullSector, its `clearings`).
+// `widen` and `pad`, which the lattice and the lists keep off (space.js's
+// fullSector, its `clearings`), a comet by its path.
+//
+// Why the appended systems keep off them less the pad: the core's systems
+// are darted from one rng, so a dart turned away moves every system after
+// it, and a shared link to one would open another. The pad turned one away;
+// the cone itself (the disc plus `widen`) turns none away and still keeps
+// every system off the disc. So the core's systems, and the stations and
+// lists that follow them, are where they were before the giant came.
 //
 // ARRIVAL_GIANT: lane 4a's giant form, frozen: { kind: 'giant', gargantuan: true, name: 'Tempest',
 //   at, size, body, axis, light, colors: [amber bands, a red storm], seed }
 // ARRIVAL_SIGHT = { from, widen, pad }: the first sphere `from` × HOME_KEEP out; the cone's
 //   half-angle the giant's own (asin(size / D)) plus `widen` (radians); `pad` added to every radius
-// arrivalClearings() → [{ id: 'arrival:sight', at, r }], made once and frozen: from home ([0, 0, 0],
-//   the sun's middle) towards the giant, the sphere `s` out of radius s × tan(θ) + pad, the next
-//   half that radius further, while s is short of the giant's middle
+// arrivalClearings() → [{ id: 'arrival:sight', at, r, bare }], made once and frozen: from home ([0, 0, 0],
+//   the sun's middle) towards the giant, the sphere `s` out of radius s × tan(θ) + pad (bare: s × tan(θ),
+//   without the pad), the next half that radius further, while s is short of the giant's middle
 
 import { hexOf } from './catalogue';
 import { HOME_KEEP } from './keepOuts';
@@ -63,8 +70,9 @@ const SIGHT = (() => {
   const tan = Math.tan(Math.asin(size / D) + ARRIVAL_SIGHT.widen);
   const out = [];
   for (let s = ARRIVAL_SIGHT.from * HOME_KEEP; s < D; ) {
-    const r = s * tan + ARRIVAL_SIGHT.pad;
-    out.push(Object.freeze({ id: 'arrival:sight', at: Object.freeze(u.map((v) => v * s)), r }));
+    const bare = s * tan;
+    const r = bare + ARRIVAL_SIGHT.pad;
+    out.push(Object.freeze({ id: 'arrival:sight', at: Object.freeze(u.map((v) => v * s)), r, bare }));
     s += r / 2;
   }
   return Object.freeze(out);

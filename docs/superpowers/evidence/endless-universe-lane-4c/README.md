@@ -56,24 +56,26 @@ Only `mid` was taken. The coordinator holds each task’s browser check to `--qu
 
 Tempest, one hand-placed supergiant (lane 4a’s `giant` form), 5,500 across (101.8 planets) at `[-50000, -3500, -20000]`, 53,965 from home: `expanse/gen/arrivalGiant.js`’s `ARRIVAL_GIANT`, the one row of lane 4a’s `ARRIVAL_GARGANTUANS`. The shared universe’s core lists it at `E:0,0:w4`; a pocket universe’s core doesn’t. Its mesh is built only within 41,500 of its middle (`giantK`), so from anywhere within 12,000 of the sun it is the far layer’s discs.
 
-The core’s generated content keeps off the line of sight from home to it: `arrivalClearings()`, 29 spheres from 6,400 out (radius 1,369) to 53,344 (radius 7,007), each half a radius on from the one before. Appended systems keep off them by their reach, the lattice by nine of a thing’s sizes and the lists by size and extent, as they keep off a gargantuan’s solid parts (`fullSector`’s `clearings`).
+The core’s generated content keeps off the line of sight from home to it: `arrivalClearings()`, 29 spheres from 6,400 out (radius 1,369) to 53,344 (radius 7,007), each half a radius on from the one before. The lattice keeps off them by nine of a thing’s sizes and the lists by size and extent, as they keep off a gargantuan’s solid parts; an appended system keeps off each less its pad of 600, by its reach, and a comet keeps off them by its path (`fullSector`’s `clearings`, and below).
 
 ### What moved in the core
 
-`appendSystems` throws all the core’s darts from one `rng`, so a dart the sight turns away moves every later system. Counted on the seeded core:
+No system, station or list row moved, and of the lattice 21 slots went (below). The core’s appended systems are darted from one `rng`, so a dart turned away moves every system after it, and with them their stations, fields, comets and rigs; and a list’s rows are numbered in order, so a comet turned away renumbers every comet after it. The task’s first cut let the sight’s pad turn one dart away (system 32’s first, at `[-19509, -2239, -12349]`, 241 inside a sphere of radius 3,480 by its reach of 1,209), which moved 81 systems, 36 stations, 23 of the 32 fields, 4 of the 5 rigs and every comet under the same ids. The review held that no core system may move, so two things keep off the sight more exactly than the rest:
 
-| | appended systems | where they were | lattice things | comets | fields | rigs | stations |
-|---|---|---|---|---|---|---|---|
-| the branch’s start | 113 | | 7,945 | 27 | 32 | 5 | 50 |
-| with Tempest, no sight (`clearings: []`) | 113 | 113 | 7,941 | 27 | 32 | 5 | 50 |
-| with Tempest and the sight | 113 | 32 | 7,927 | 25 | 32 | 5 | 50 |
+- An appended system keeps off each sphere less its pad (`bare`: the cone of the giant’s disc plus `widen`), by its reach. System 32 is 359 clear of it: 10.65° off Tempest’s middle seen from home, against the disc’s 5.85° and its own reach’s 2.99°, and at least 1.42° clear of the disc from every park.
+- A comet keeps off the sight by its path, its size and tail on (`extras/systems.js`’s `pathClear`: 64 points even in eccentric anomaly, kept the most the comet moves between two of them further off), not by the sphere round its star that its whole ellipse fits in. System 32’s comet, `w30010`, goes 2,656 out: that sphere reaches 1,770 into the sight, while the comet comes no nearer than 442 to any sphere, pad and all, and stays at least 3.18° clear of the disc from every park. A gargantuan’s solid parts are kept off by the sphere, as before, so no other sector changes.
 
-Tempest alone moved no system (its keep, 7,500 round its middle, turned no dart away) and took four lattice things. The sight turned away one dart, system 32’s first: from `E:0,0:32` on, each system took the dart its predecessor had, so 81 systems are somewhere else under the same id, while 112 of the 113 places still hold a system. The sight took 18 more lattice things and two comets.
+Counted on the seeded core:
 
-For the coordinator: a core system’s id now names another system from `:32` on. Lane 6b’s known-places table, which will name core systems, ships in the same deploy as this lane. Two saves on `main` already key the core by number, though:
-- `tp-explore` keeps the core’s scanned systems as a bit by index (`record.js`’s `scanSystem`, `1 << i`). A pilot who scanned core systems from 32 on may find some marked scanned that they haven’t seen, and others to scan again.
-- `tp-market` keeps what was sold at a station and the fields emptied, by id, for a couple of hours.
-- A shared link to `/universe/E:0,0:<n>` (n 32 or more) or one of its planets now opens another system.
+| | appended systems | lattice things | stations | fields | comets | rigs |
+|---|---|---|---|---|---|---|
+| the branch’s start (`arrivals: [], clearings: []`) | 113 | 7,945 | 50 | 32 | 27 | 5 |
+| with Tempest, no sight (`clearings: []`) | 113 | 7,941 | 50 | 32 | 27 | 5 |
+| with Tempest and the sight | 113 | 7,924 | 50 | 32 | 27 | 5 |
+
+Every system, station, field, comet and rig is the same row under the same id in all three; `arrivalGiant.test.js` holds the core’s against both of the others. Tempest’s own keep (7,500 round its middle for an appended system) turns no dart away. The core has no fleets or shipyards. The lattice lost 21 slots and gained none, and every slot it kept holds the same thing in the same place. All 21 stood in the sight at the branch’s start: Tempest’s solid part (5,775 round its middle, which the lattice keeps nine of a thing’s sizes off) takes four of them (`w2644`, `w2645`, `w2665` and `w3045`: an ice and three rocks) and the sight the other 17 (`w2646`, `w2647`, `w2666`, `w2667`, `w3026`, `w3028`, `w3046` to `w3048`, `w3066` to `w3068`, `w3448` to `w3450`, `w3468` and `w3471`: rocks, ice, a rogue and two beacons).
+
+What’s still touched: a link to one of those 21 slots (`/universe/E:0,0:w2644` and the like) now opens nothing. None of them is a derelict or an outpost, the lattice kinds a pilot salvages, so no salvaged id in `tp-market` names one, and `tp-explore` keeps systems and list rows, never a lattice slot. No field went, so no note in `tp-market` of a field emptied (kept two hours) has lost its field.
 
 ### Where it differs from the plan
 
@@ -82,6 +84,7 @@ For the coordinator: a core system’s id now names another system from `:32` on
 - `arrivalClearings()` hands back spheres made once, as the module loads.
 - The row’s arrays are frozen too: every core sector shares the one row.
 - `arrivalGiant.test.js` adds a test that the shared core clears the sight by default and that `clearings: []` opens it (21 lattice things stood in the sight at the branch’s start). `weight.test.js` adds a case that the packages walk does see three.js where a file reaches it (`expanse/scene/near.js`).
+- The plan had the appended systems keep off the sight’s spheres whole, and said the core’s systems might move as a whole. The review held that none may: a system keeps off each sphere less its pad, and a comet keeps off the sight by its path (above). The pad, which the plan gave for a park up to 330 off the line, still holds the lattice and the other lists; for the systems and the comets, `parks.test.js`’s sight test measures from every park.
 
 ### On the sky
 
@@ -209,7 +212,7 @@ Every existing test of the restart, the saves, the gargantuans, the things and t
 
 ### Tempest on the sky
 
-Task 1’s browser check stands. After its commit the drawn code changed only where `flight.js` takes `easeOut`: from `lib/ease.js` now, the same function, which `lib/three/renderer.js` lends on. The new words draw nothing until Task 6, and the restart event fires only on a restart. So Task 1’s numbers above are cited, not taken again: calls and triangles no higher at `overview`, `falcon-sun`, `belt`, `far-rim` and `station`, Tempest on the sky at `falcon-sun` and `belt` only. The sight is held in Node by `arrivalGiant.test.js`: no appended system (by its reach), lattice thing (by nine of its sizes) or list row (by size and extent) of the seeded core in any of the 29 spheres. The home keep-out (8,000) holds the rest.
+Task 1’s browser check stands. After its commit the drawn code changed only where `flight.js` takes `easeOut`: from `lib/ease.js` now, the same function, which `lib/three/renderer.js` lends on. The new words draw nothing until Task 6, and the restart event fires only on a restart. So Task 1’s numbers above are cited, not taken again: calls and triangles no higher at `overview`, `falcon-sun`, `belt`, `far-rim` and `station`, Tempest on the sky at `falcon-sun` and `belt` only. The sight is held in Node by `arrivalGiant.test.js`: no appended system (by its reach), lattice thing (by nine of its sizes) or list row (by size and extent) of the seeded core in any of the 29 spheres. The home keep-out (8,000) holds the rest. (That was at `f0b42957b`. After the review a system is held out of each sphere less its pad and a comet by its path: below.)
 
 The frame-time runs below drew `falcon-sun` again at the tip, three times a side: Tempest is there (`gate-4c-1/falcon-sun-head.jpg`), at 76 calls and 473,922 to 473,930 triangles each time, against 81, 77 and 77 calls and 474,004 to 486,126 triangles at the lane’s start.
 
@@ -236,3 +239,35 @@ Every phase’s after median is below its before’s. (`settle` is 4 s at under 
 `falcon-sun`, where Tempest is largest on the sky, `frameMsMedian` by round: 760.7 before and 664.9 after, 1,312.1 and 1,095.1, 899 and 1,094.4 (medians 899 and 1,094.4; the after is inside the before’s 899 plus its 551.4 spread). Faster after in two rounds of three: nothing measurable comes of the giant.
 
 The reports are in `gate-4c-1/` (`perf-mid-<side>-<n>.json`, `falcon-sun-<side>-<n>.json`). This is `mid` only: Task 12 still measures once at the lane’s end, `low` too.
+
+## After the review of PR 4c.1
+
+The review of Tasks 1 to 4 left four findings, each fixed:
+
+1. **No core system moves.** The sight’s pad had turned one of the core’s darts away and moved 81 systems and what follows them under the same ids. An appended system now keeps off each sphere less its pad, and a comet keeps off the sight by its path; nothing else changed, Tempest’s place and size and the sight’s spheres included. “What moved in the core”, above, has the counts and the 21 lattice slots that went. The other way the review offered, moving Tempest until no dart was turned away, needed it 5° or more off where it is (some 5,000 to one side), since system 32’s comet’s sphere reaches into the disc’s own cone; that would have moved the arrival’s whole composition.
+2. **“What moved in the core”** is written again from what was measured after the fix.
+3. **`fullSector`’s list of what the appended systems keep off** is `walls`, so it no longer shadows the module’s sector cache, `kept`.
+4. **`WHERE` is frozen** (`Object.freeze`), as `ARRIVAL_VIEW`, `ARRIVAL_SIGHT` and `ARRIVAL_FRAME` are. Nothing writes to it: `start.js` imports none of it, and the two tests that do only read it.
+
+The tests:
+
+- `arrivalGiant.test.js` holds the core’s systems, stations, fields, comets, rigs, fleets and shipyards equal to the core’s with `clearings: []` and with `arrivals: [], clearings: []`. Its sight test holds each system out of each sphere less its pad, by its reach, and off the giant’s disc seen from home, the angle to it past the disc’s and its own reach’s; and a comet out of every sphere, pad and all, at 4,096 points along its path with its size, its tail and half the most it moves between two points on. Before, it held a system and a comet by the sphere each fits in.
+- `parks.test.js`’s “sees the giant clear” measures a comet at 1,024 points along its path (each with its size, tail and half a step), not as the sphere round its star its ellipse fits in. Everything else it holds, every system by its reach among them, is as it was.
+- `extras/systems.test.js` adds that a comet keeps off a clearing by its path and a gargantuan’s solid parts by its whole sphere; `where.test.js`, that `WHERE` is frozen.
+
+### Tempest on the sky again
+
+What the core holds near home changed (its systems back where they were at the branch’s start, and with them its lattice and `w30010`), so `falcon-sun` and `belt` were drawn again at `mid` with `--draws`, the fix against the branch’s tip (`1f51e0bf8`, the fix stashed), one run each, on the dev server on port 5194 (lane 6b’s checks running beside it):
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-check.mjs --url http://localhost:5194 --quality mid --frames 3 --poses falcon-sun,belt --draws --out lab/universe/review-4c-1/mid-draws   (and tip-draws, the fix stashed)
+```
+
+| pose | calls at the tip | calls after | triangles at the tip | triangles after |
+|---|---|---|---|---|
+| `falcon-sun` | 79 | 82 | 476,996 | 477,676 |
+| `belt` | 44 | 44 | 421,302 | 421,302 |
+
+`belt`’s two draw lists are the same row for row. `falcon-sun`’s differ in traffic alone, and the engine’s plume (10 and 12 triangles): an interceptor at the tip (2 calls, 2,994 triangles) and three TIEs after (12 calls, 5,616). Without them the two lists are 82 calls each, and 484,862 and 484,864 triangles. So nothing the fix moved is drawn, and no call or triangle comes of it. Tempest is on the sky at both, where Task 1’s shots had it: the pale disc at the top left past the sun at `falcon-sun`, left of the middle behind the rocks at `belt` (`review-4c-1/falcon-sun.jpg`, `belt.jpg`, beside the two reports).
+
+The build (`npm run build -- --outDir /dev/shm/lane-4c-dist --emptyOutDir`) passed in 34 s; the folder is deleted and `public/github.json` put back.

@@ -5,6 +5,7 @@ import { CUBE_HALF } from './cube';
 import { PLANET_SIZE } from './catalogue';
 import { ARRIVAL_BASE, GARGANTUAN, checkGargantuan, gargantuanKeeps } from './gargantuans';
 import { HOME_KEEP, clearOfKeepOuts } from './keepOuts';
+import { pathSpeed, rowAt } from './paths';
 import { UNIVERSE, universeOf } from './seed';
 import { fullSector } from './space';
 import { ARRIVAL_GIANT, ARRIVAL_SIGHT, arrivalClearings } from './arrivalGiant';
@@ -59,6 +60,7 @@ describe('the arrival’s giant', () => {
       const s = dot(c.at, u);
       expect(len(c.at.map((v, k) => v - u[k] * s))).toBeLessThan(1e-4); // (on the line)
       expect(c.r).toBeCloseTo(s * Math.tan(theta) + ARRIVAL_SIGHT.pad, 3);
+      expect(c.bare).toBeCloseTo(s * Math.tan(theta), 3); // (the cone's own radius there, which an appended system keeps off)
       if (last) expect(s - last.s).toBeCloseTo(last.r / 2, 3); // (each half a radius on from the one before)
       else expect(s).toBeCloseTo(ARRIVAL_SIGHT.from * HOME_KEEP, 3); // (the first inside the home keep-out)
       last = { s, r: c.r };
@@ -66,21 +68,38 @@ describe('the arrival’s giant', () => {
     expect(last.s).toBeLessThan(D);
     expect(last.s + last.r / 2).toBeGreaterThanOrEqual(D); // (the next would be past the giant's middle)
   });
-  it('keeps the core’s generated places out of every sphere of the sight', () => {
+  it('keeps the core’s generated places out of every sphere of the sight: a system out of each without its pad, and off the giant’s disc', () => {
     const clear = arrivalClearings();
     const bad = []; // (gathered, then one expect: every sphere against every system, thing and list row)
-    for (const s of core.systems) for (const c of clear) if (len(s.at, c.at) < c.r + s.reach) bad.push(`${s.id} in ${c.id}`);
+    // (a system by its reach, out of the cone itself: one turned away would move every system darted after it. And so
+    // none stands on the giant's disc seen from home, the angle to it past the disc's and its own reach's)
+    const D = len(ARRIVAL_GIANT.at);
+    const disc = Math.asin(ARRIVAL_GIANT.size / D);
+    for (const s of core.systems) {
+      for (const c of clear) if (len(s.at, c.at) < c.bare + s.reach) bad.push(`${s.id} in ${c.id}`);
+      const d = len(s.at);
+      if (d < D && Math.acos(dot(s.at, ARRIVAL_GIANT.at) / (d * D)) <= disc + Math.asin(Math.min(1, s.reach / d))) bad.push(`${s.id} on the disc`);
+    }
     for (let i = 0; i < core.things.count; i++) {
       const at = [0, 1, 2].map((k) => core.origin[k] + core.things.at[3 * i + k]);
       for (const c of clear) if (len(at, c.at) < c.r + 9 * core.things.size[i]) bad.push(`thing ${i} in ${c.id}`);
     }
-    // (a list row by its size and its extent, as lane 4a's roomFor keeps them: a comet's whole path, a storm's loop.
-    // A mover is measured from its path's middle, as lane 4a's own clearance tests do: its extent is its reach from there)
+    // (a list row by its size and its extent, as lane 4a's roomFor keeps them: a storm's loop. A mover is measured from
+    // its path's middle, as lane 4a's own clearance tests do: its extent is its reach from there. A comet by every point of
+    // its path, its size and tail on, as cometsOf keeps it off a clearing: one turned away renumbers every comet after it)
     let rows = 0;
     for (const [list, made] of Object.entries(core.extras)) {
       if (list === 'arrival') continue;
       for (const row of made) {
         rows++;
+        if (list === 'comet') {
+          const half = (pathSpeed(row.path) * row.path.period) / 4096 / 2; // (the most it moves between a point and the next, halved)
+          for (let i = 0; i < 4096; i++) {
+            const at = rowAt(row, (i / 4096) * row.path.period);
+            for (const c of clear) if (len(at, c.at) < c.r + row.size + row.tail + half) bad.push(`${row.id} at ${i} in ${c.id}`);
+          }
+          continue;
+        }
         const mid = row.path?.focus ?? row.path?.centre ?? row.at;
         for (const c of clear) if (len(mid, c.at) < c.r + row.size + (row.extent ?? 0)) bad.push(`${row.id} in ${c.id}`);
       }
@@ -89,6 +108,16 @@ describe('the arrival’s giant', () => {
     expect(core.things.count).toBeGreaterThan(1000);
     expect(rows).toBeGreaterThan(10); // (so the checks above mean something)
     expect(bad).toEqual([]);
+  });
+  it('moves no core system: every system, and every station and list row that follows one, is where the core without the giant or its sight has it', () => {
+    // (a shared link to /universe/E:0,0:<n>, or to a station's w100nn, opens what it opened before the giant came. The
+    // systems are darted from one rng, so one dart the sight turned away would move every system after it)
+    const follow = (s) => ({ systems: s.systems, stations: s.stations, ...Object.fromEntries(['field', 'comet', 'rig', 'fleet', 'shipyard'].map((l) => [l, s.extras[l]])) });
+    const mine = follow(core);
+    expect(mine.systems.length - core.legacy.systems).toBeGreaterThan(100); // (the appended ones are there to move)
+    expect(mine.field.length + mine.comet.length + mine.rig.length).toBeGreaterThan(50);
+    expect(mine).toEqual(follow(fullSector(UNIVERSE, 0, 0, 0, { clearings: [] })));
+    expect(mine).toEqual(follow(fullSector(UNIVERSE, 0, 0, 0, { arrivals: [], clearings: [] })));
   });
   it('changes no other sector, nor a pocket’s core', () => {
     for (const [u, c] of [[UNIVERSE, [1, 0, 0]], [UNIVERSE, [0, 1, 0]], [universeOf('marble'), [0, 0, 0]]]) {

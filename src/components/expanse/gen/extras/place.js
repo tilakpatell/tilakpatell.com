@@ -12,8 +12,8 @@
 //   every keep-out by (THING_NEAR + 1) × size + extent (show: NEBULA_SHOW + size + extent);
 //   every system but `own` by its reach + size + extent; every legacy wonder but a nebula by its
 //   size + size; every beacon by 3,000; every row placed before it ([{ at, r }], r its size and
-//   extent) by r + size + extent; and the gargantuans' solids (ctx.keeps, [{ at, r }]) by
-//   r + size + extent
+//   extent) by r + size + extent; and the gargantuans' solids (ctx.keeps, [{ at, r }]) and the
+//   clearings (ctx.clearings, [{ at, r }]) by r + size + extent
 // dartIn(rng, ctx, spec, placed, tries = 40) → [x, y, z] | null: darts in the cube
 //   CUBE_HALF − size − extent round the sector's middle, until roomFor, so the row's whole
 //   extent stays in its own sector, where a neighbour's lists, which don't know it, can't reach
@@ -57,6 +57,7 @@ export function roomFor(at, { size, extent = 0, show = false, own = null }, ctx,
   for (const b of beaconsOf(ctx)) if (!far(at, b.at, BEACON_GAP)) return false;
   for (const p of placed) if (!far(at, p.at, p.r + size + extent)) return false;
   for (const k of ctx.keeps ?? []) if (!far(at, k.at, k.r + size + extent)) return false;
+  for (const k of ctx.clearings ?? []) if (!far(at, k.at, k.r + size + extent)) return false;
   return true;
 }
 

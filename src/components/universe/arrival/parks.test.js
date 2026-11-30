@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVAL_GIANT, HOME_KEEP, UNIVERSE, arrivalClearings, fullSector, orbitAt } from '../../expanse/shared/gen';
+import { ARRIVAL_GIANT, HOME_KEEP, UNIVERSE, arrivalClearings, fullSector, orbitAt, pathSpeed, rowAt } from '../../expanse/shared/gen';
 import { giantK } from '../../expanse/shared/levels';
 import { PLACES } from '../deep';
 import { FOV, cover } from '../flight';
@@ -61,13 +61,21 @@ const sees = (p, w = 1280, h = 720) => {
 };
 // the seeded core: what lane 2's density.test.js counts (every system and its planets at t 0, every thing, every
 // list row, every hand-made place and wonder), and what could stand on the giant's disc (a system by its reach, which
-// holds its planets' whole orbits; a list row by its size and extent, from a mover's path's middle; a thing by its size;
-// a hand-made place outside the home system by its reach: the home system's own are the composition's)
+// holds its planets' whole orbits; a list row by its size and extent, from a mover's path's middle; a comet by its size
+// and tail at points along its whole path, as the generator keeps it off the sight; a thing by its size; a hand-made
+// place outside the home system by its reach: the home system's own are the composition's)
 const CORE = fullSector(UNIVERSE, 0, 0, 0);
 const THINGS = Array.from({ length: CORE.things.count }, (_, i) => ({ id: `thing ${CORE.things.slot[i]}`, at: [0, 1, 2].map((k) => CORE.origin[k] + CORE.things.at[3 * i + k]), r: CORE.things.size[i] }));
+const ALONG = 1024; // (points a comet's period, each holding the half step to the next: it moves at most pathSpeed a second)
 const ROWS = Object.entries(CORE.extras)
   .filter(([list]) => list !== 'arrival')
-  .flatMap(([, rows]) => rows.map((row) => ({ id: row.id, at: row.path?.focus ?? row.path?.centre ?? row.at, r: row.size + (row.extent ?? 0) })));
+  .flatMap(([list, rows]) =>
+    rows.flatMap((row) =>
+      list === 'comet'
+        ? Array.from({ length: ALONG }, (_, i) => ({ id: row.id, at: rowAt(row, (i / ALONG) * row.path.period), r: row.size + row.tail + (pathSpeed(row.path) * row.path.period) / ALONG / 2 }))
+        : [{ id: row.id, at: row.path?.focus ?? row.path?.centre ?? row.at, r: row.size + (row.extent ?? 0) }],
+    ),
+  );
 const COUNTED = [...PLACES.map((p) => p.at), ...CORE.systems.flatMap((s) => [s.at, ...s.planets.map((p) => orbitAt(p, 0))]), ...THINGS.map((t) => t.at), ...Object.values(CORE.extras).flatMap((rows) => rows.map((r) => r.at))];
 const HAND = PLACES.filter((p) => len(p.at) > HOME_RADIUS).map((p) => ({ id: p.id, at: p.at, r: p.reach }));
 const SOLID_ROWS = [...CORE.systems.map((s) => ({ id: s.id, at: s.at, r: s.reach })), ...ROWS, ...THINGS, ...HAND];
