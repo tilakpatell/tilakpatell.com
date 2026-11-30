@@ -1,0 +1,84 @@
+# Endless universe, lane 6b: the map, second half. Evidence
+
+The nav map shows the endless universe: the generated places round the ship by level of zoom, the events going on, the places you’ve been or seen named, other pilots, far fights and traffic, searched, picked and timed. Plan: `docs/superpowers/plans/2026-10-18-endless-universe-lane-6b-map-2.md`. Spec: `docs/superpowers/specs/2026-10-18-endless-universe-design.md`, sections F and G.
+
+## Task 1: the before
+
+Taken on 30 November 2026 on `eu/lane-6b` at `6b9637425`: the branch’s start, `a0e295b6a` (`main` at `0e6bad63d` with lane 4b’s Tasks 1 to 19 and all of lane 5b), and this lane’s revised plan, which changes no code. Headless Chromium in software GL, on a machine shared with lane 4b’s gate (a load of 4 to 14 throughout).
+
+### How
+
+- The dev server: `npx vite --config lab/6b-t1/vite.lab.config.mjs --port 5193 --strictPort`. That config is the project’s with the linked `node_modules` allowed (this checkout’s is a link to the main checkout’s, outside Vite’s allow list), as lane 5b served its checks. It isn’t committed (`lab/` is ignored).
+- Every browser command ran with `CHROMIUM` and `CHROME` set to `/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`, and `BASE=http://localhost:5193`.
+- The shots: `QUALITY=mid OUT=<dir> node scripts/navmap-check.mjs <mode>` for `endless`, `far`, `phone`, `minimap` and `desktop`, and `QUALITY=low` for the two that show a phone, `phone` and `endless` (its `24`). `minimap` turns 3D off, so it has no tier.
+- The check gained `QUALITY` here (the device tier, `low` by default, so every mode runs as it did), so the shots could be taken at `mid`. The after shots take the same commands.
+- `endless` writes JPEG at 80 itself. Lane 6a’s modes write whole-page PNGs; each was made a JPEG at 80 with ImageMagick (`convert <png> -quality 80 <jpg>`). Every picture is under 1 MB.
+
+### The `endless` mode
+
+Shots only, every wait on a condition. A zoom waits till the chart’s range rings have moved, then stood still for three frames. Each wait is capped at five minutes (see “At low”, below).
+
+1. The falcon where it starts, the map opened with M at its open view (the universe level at home), then + till the neighbourhood: `19-endless-home`.
+2. `toSystem(page, 'E:1,0:0')` (`scripts/lib/navmap.mjs`): Ledex, the ship parked 3,961 out on +z, facing its star. The map opened with M.
+3. The wheel turned in over the chart’s middle till the system level: `20-endless-system`.
+4. − till the neighbourhood: `21-endless-neighbourhood`.
+5. − till the universe: `22-endless-universe`.
+6. A 390 × 844 context with touch, the same `toSystem`, the map opened on its list, the “Star systems” group scrolled to: `24-endless-phone`.
+
+Its checks, at `mid` and at `low` alike: the map opens at the universe level at home; 2 presses of + bring the neighbourhood; the ship reaches Ledex; 10 turns of the wheel bring the system level; 1 press of − the neighbourhood, and 8 more the universe; on a phone the map opens on its list. All ok, and no page errors.
+
+`toSystem(page, 'E:9,0:0')`, tried once from the spawn at `mid` (`lab/6b-t1/try-e9.mjs`, not a shot): it teleported into `E:9,0`, waited for the sector, and returned Loui (`E:9,0:0`, at 1,113,049, −89, 20,952; span 1,730) in 29.1 s, the ship parked at z 24,182, heading 0, pitch 0. Its first try timed out after 60 s: the script didn’t wait for the scene to run. The scene’s clock stands at 0 till its shaders are in (about 210 s after the ship exists, at that load), and lane 2 loads nothing till then. The check’s `open` waits for the map button, and with that wait it came back. So `toSystem` wants a running scene, as every check gives it.
+
+### The shots
+
+Each `before/<n>.jpg` is at `mid`; `before/low/` holds the phones at `low`.
+
+| shot | before | after |
+| --- | --- | --- |
+| `19-endless-home` | the hand-made core at the neighbourhood round home: The Wanderer, Aurelia, The Maw, The Graveyard, Glacia, the Curve and the home system, four sectors’ names | |
+| `20-endless-system` | by Ledex at the system level: nothing on the chart but the ship and Home pinned to the rim, though a generated system is a few thousand off | |
+| `21-endless-neighbourhood` | the same, just past the system level | |
+| `22-endless-universe` | the hand-made places far off (Avengers HQ, Cybertron, Invincible, the Curve, The Wanderer, Aurelia, The Maw, Glacia, the Maelstrom, Albuquerque, The Caribbean), no generated place | |
+| `24-endless-phone` (and `low/`) | the list by Ledex, “Star systems” 45: the hand-made gate systems only | |
+| `1-navmap` | lane 6a’s opening view at home, at the universe level: the hand-made places and regions, no generated place | |
+| `8`–`11`, `17`, `18` (and `low/`) | the phone: the map, its list, a pick, the chart, zoomed, on its side | |
+| `12-minimap-flat`, `13-minimap-teaser` | the flat map with 3D off, and Home’s teaser | |
+| `14-far-ship`, `16-far-ship-pinned` | the ship 250,000 out, and pinned to the rim | |
+
+`desktop` stops before its other shots (below), so `2` to `7` and `15` aren’t taken.
+
+### The checks as they stand
+
+| check | tier | result |
+| --- | --- | --- |
+| `endless` | `mid` | 7 of 7 ok, in 21 min |
+| `endless` | `low` | 7 of 7 ok, in 20 min (with the five-minute waits) |
+| `far` | `mid` | 3 of 3 ok |
+| `phone` | `mid`, `low` | 10 of 10 ok, both |
+| `minimap` | none | 5 of 5 ok |
+| `desktop` | `mid` | 9 ok, then 1 failed and it stopped |
+
+- **`desktop`**, as lanes 4b and 5b found: “it opens at the neighbourhood’s zoom” fails (it opens at the universe level: `openView` opens on `CHART_VIEWS.all.r`), and the drag that follows finds no place’s name near the chart’s middle and throws (`navmap-check.mjs:156` now, `:154` before this task’s lines). It is lane 6a’s check against lane 6a’s code, and stays as it is (the plan’s finding 23).
+- **At low.** The first two runs of `endless` at `low` stopped at its first step: M opened the map, but lane 6a’s `navOpen` (60 s) timed out waiting to see it. A probe (`lab/6b-t1/probe-m.mjs`) found the map open and the page all but stalled: 0.55 s of the scene’s clock in 30 s, and a screenshot timing out at 30 s. At `mid`, and on a phone at `low`, it opened within the 60 s. So the mode’s own waits and its screenshots are capped at five minutes, and it passed. Software GL on a shared machine; a real chip would say whether `low` on a desktop’s window is slow there too.
+
+### Frame times
+
+`BASE=http://localhost:5193 QUALITY=mid OUT=lab/perf/6b-before-mid-<n> node scripts/perf-probe.mjs universe`, three runs one after another, nothing else of this lane’s running (`lab/perf/` is ignored). Its 1470 × 956 @ 2 view. Each phase’s p50 in ms; the spread is the highest less the lowest.
+
+| phase | run 1 | run 2 | run 3 | median | spread | after: median | after: spread |
+| --- | --: | --: | --: | --: | --: | --: | --: |
+| load | 0.4 | 0.5 | 0.4 | 0.4 | 0.1 | | |
+| settle | 0 | 1,141 | 0 | 0 | 1,141 | | |
+| idle | 3,087 | 1,254.7 | 2,850.2 | 2,850.2 | 1,832.3 | | |
+| fly | 2,212.4 | 1,227.9 | 2,201.5 | 2,201.5 | 984.5 | | |
+| play | 2,212.4 | 1,227.9 | 2,109.1 | 2,109.1 | 984.5 | | |
+
+| | run 1 | run 2 | run 3 | after |
+| --- | --: | --: | --: | --: |
+| ready, s | 165 | 135.1 | 134.2 | |
+| play: draws | 98 | 88 | 88 | |
+| play: thousands of triangles | 486 | 478 | 481 | |
+| programs | 184 | 184 | 184 | |
+| load average, start to end | 7.2 to 7.9 | 7.9 to 4.6 | 4.6 to 7.8 | |
+
+A frame or two a second (a `settle` with no frame in it reads 0). The after passes, phase by phase but `load`, when its median p50 is no more than the before’s median plus the larger of 2 % and the before’s spread. With spreads of 1 to 1.8 s, that says only that nothing got much slower: the 2 % wants a real chip. Draws and triangles are the plan’s other measure (Task 12), and this lane draws nothing new in 3D.
