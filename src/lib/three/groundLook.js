@@ -35,7 +35,14 @@
 // planets wear the walkable surfaces' own ground; `half` is the walkable
 // square's half-width the marks cover (the surface's HALF, 640 m).
 //
-//   groundMaterial(site, { small, map, splat, half }) → { material, uniforms }
+// With `biome` (a generated planet's round ground), each vertex carries its
+// biome's tint (aTint: the colour in sRGB and how far to lean), and the
+// palette's colour (its accent's patches and its hollows in) leans toward it
+// in linear light, before the rock and the water's edge go over it, as the
+// planet's orbit map leans its texels. Its lines are spliced in only then
+// (BIOME, its own program): without it the shaders are as before.
+//
+//   groundMaterial(site, { small, map, splat, half, biome }) → { material, uniforms }
 
 import * as THREE from 'three';
 import { noiseTexture } from './noiseTex';
@@ -51,7 +58,7 @@ float gHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32
 vec4 gTex(vec2 p) { return texture2D(uNoise, p); }
 `;
 
-export function groundMaterial(site, { small = false, map = null, splat: layered = false, half = 640 } = {}) {
+export function groundMaterial(site, { small = false, map = null, splat: layered = false, half = 640, biome = false } = {}) {
   const g = site.ground;
   const p = g.palette;
   const col = (c, fallback) => new THREE.Color(c ?? fallback);
@@ -129,17 +136,19 @@ export function groundMaterial(site, { small = false, map = null, splat: layered
   vec2 mq = abs(xz - uCentre) / uHalf;
   c = mix(c, groundColour(xz), 1.0 - smoothstep(0.88, 1.0, max(mq.x, mq.y)));`
     : '';
+  // (a biome's tint: its lines only with `biome`, so the ground without it compiles as it did)
+  const tint = (line) => (biome ? line : '');
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms, map?.uniforms ?? {});
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vGround;\nvarying vec3 vGroundN;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvGround = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvGroundN = normalize(mat3(modelMatrix) * objectNormal);');
+      .replace('#include <common>', `#include <common>\nvarying vec3 vGround;\nvarying vec3 vGroundN;${tint('\nattribute vec4 aTint;\nvarying vec4 vTint;')}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>\nvGround = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvGroundN = normalize(mat3(modelMatrix) * objectNormal);${tint('\nvTint = aTint;')}`);
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
 varying vec3 vGround;
-varying vec3 vGroundN;
+varying vec3 vGroundN;${tint('\nvarying vec4 vTint;')}
 uniform vec3 uLow, uHigh, uRock, uAccent, uDeep, uGrain, uWetColor, uMarkColor;
 uniform vec4 uHeights, uRipple, uWet, uScanK;
 uniform vec2 uScanFade;
@@ -170,7 +179,7 @@ ${NOISE}`,
   vec3 c = mix(uLow, uHigh, smoothstep(uHeights.x, uHeights.y, h));
   // patches of the accent, and the deep colour in the hollows
   c = mix(c, uAccent, smoothstep(1.0 - uHeights.w, 1.0 - uHeights.w + 0.12, nBig * 0.7 + nMid * 0.45) * step(0.001, uHeights.w));
-  c = mix(c, uDeep, smoothstep(0.62, 0.8, nMid) * 0.35 * uGrain.z);
+  c = mix(c, uDeep, smoothstep(0.62, 0.8, nMid) * 0.35 * uGrain.z);${tint('\n  // the biome\'s tint, over the palette\'s patches (a forest\'s accent covers most of its land)\n  c = mix(c, sRGBTransferEOTF(vec4(vTint.rgb, 1.0)).rgb, vTint.a);')}
   // rock where it's steep
   float rock = smoothstep(uHeights.z, uHeights.z + 0.14, slope + (nMid - 0.5) * 0.16);
   vec3 rockC = uRock * (0.78 + 0.4 * gTex(vec2(xz.x * 0.004 + xz.y * 0.003, vGround.y * 0.035)).b); // strata
@@ -286,6 +295,7 @@ ${NOISE}`,
       shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= 1.0 - 0.55 * gWet;');
     })(mat.onBeforeCompile);
   }
-  mat.customProgramCacheKey = () => `galaxy-ground${map ? ':map' : ''}${layers ? ':splat' : ''}`;
+  if (biome) mat.defines = { ...(mat.defines ?? {}), BIOME: '' };
+  mat.customProgramCacheKey = () => `galaxy-ground${map ? ':map' : ''}${layers ? ':splat' : ''}${biome ? ':biome' : ''}`;
   return { material: mat, uniforms };
 }

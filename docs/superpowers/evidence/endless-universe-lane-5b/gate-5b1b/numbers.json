@@ -1,0 +1,928 @@
+{
+ "_source": "PR 5b.1 gate again, after the review (daba13f66), 2026-11-29: eu/lane-5b at daba13f66 against main (0e6bad63d) as the first gate measured it (gate-5b1/numbers.json, the reports in lab/). held: the page in reduced motion and Math.random seeded (a copy of scripts/universe-check.mjs kept out of the tree, as the first gate's), --quality mid --frames 3 --draws, one dev server. normal: scripts/universe-check.mjs as it is. shipless: the --draws list summed without ships and engines (traffic, hunters). pixels: shots against main's held shots, pixels off by more than 8 in any channel, of 921,600.",
+ "held": {
+  "overview": {
+   "main": {
+    "calls": 93,
+    "triangles": 488926,
+    "frameMs": 1265.5,
+    "frameMsMedian": 1278.1,
+    "errors": []
+   },
+   "lane": {
+    "calls": 93,
+    "triangles": 488926,
+    "frameMs": 1908.8,
+    "frameMsMedian": 1950.5,
+    "errors": []
+   },
+   "shipless": [
+    [
+     97,
+     499527
+    ],
+    [
+     97,
+     499527
+    ]
+   ],
+   "pixelsOff": 326
+  },
+  "falcon-sun": {
+   "main": {
+    "calls": 75,
+    "triangles": 473918,
+    "frameMs": 1696.3,
+    "frameMsMedian": 1429.4,
+    "errors": []
+   },
+   "lane": {
+    "calls": 75,
+    "triangles": 473918,
+    "frameMs": 1495.8,
+    "frameMsMedian": 1461.4,
+    "errors": []
+   },
+   "shipless": [
+    [
+     79,
+     484505
+    ],
+    [
+     79,
+     484505
+    ]
+   ],
+   "pixelsOff": 0
+  },
+  "middleearth-limb": {
+   "main": {
+    "calls": 36,
+    "triangles": 35096,
+    "frameMs": 1019.5,
+    "frameMsMedian": 1043.3,
+    "errors": []
+   },
+   "lane": {
+    "calls": 36,
+    "triangles": 35096,
+    "frameMs": 990.4,
+    "frameMsMedian": 976.8,
+    "errors": []
+   },
+   "shipless": [
+    [
+     40,
+     45007
+    ],
+    [
+     40,
+     45007
+    ]
+   ],
+   "pixelsOff": 0
+  },
+  "rickmorty": {
+   "main": {
+    "calls": 37,
+    "triangles": 36286,
+    "frameMs": 1237.1,
+    "frameMsMedian": 1248.3,
+    "errors": []
+   },
+   "lane": {
+    "calls": 37,
+    "triangles": 36286,
+    "frameMs": 884.1,
+    "frameMsMedian": 876.8,
+    "errors": []
+   },
+   "shipless": [
+    [
+     41,
+     46133
+    ],
+    [
+     41,
+     46133
+    ]
+   ],
+   "pixelsOff": 0
+  },
+  "gaming": {
+   "main": {
+    "calls": 40,
+    "triangles": 45462,
+    "frameMs": 891.9,
+    "frameMsMedian": 865.1,
+    "errors": []
+   },
+   "lane": {
+    "calls": 40,
+    "triangles": 45462,
+    "frameMs": 943.4,
+    "frameMsMedian": 945.3,
+    "errors": []
+   },
+   "shipless": [
+    [
+     44,
+     55359
+    ],
+    [
+     44,
+     55359
+    ]
+   ],
+   "pixelsOff": 0
+  },
+  "caribbean": {
+   "main": {
+    "calls": 36,
+    "triangles": 27156,
+    "frameMs": 1070.3,
+    "frameMsMedian": 1122.7,
+    "errors": []
+   },
+   "lane": {
+    "calls": 36,
+    "triangles": 27156,
+    "frameMs": 1232.7,
+    "frameMsMedian": 1177.4,
+    "errors": []
+   },
+   "shipless": [
+    [
+     40,
+     37067
+    ],
+    [
+     40,
+     37067
+    ]
+   ],
+   "pixelsOff": 0
+  },
+  "middleearth": {
+   "main": {
+    "calls": 36,
+    "triangles": 35096,
+    "frameMs": 925.7,
+    "frameMsMedian": 823.4,
+    "errors": []
+   },
+   "lane": {
+    "calls": 36,
+    "triangles": 35096,
+    "frameMs": 900.1,
+    "frameMsMedian": 855.3,
+    "errors": []
+   },
+   "shipless": [
+    [
+     40,
+     45007
+    ],
+    [
+     40,
+     45007
+    ]
+   ],
+   "pixelsOff": 0
+  },
+  "breakingbad": {
+   "main": {
+    "calls": 62,
+    "triangles": 29296,
+    "frameMs": 1008.7,
+    "frameMsMedian": 1014.8,
+    "errors": []
+   },
+   "lane": {
+    "calls": 62,
+    "triangles": 29296,
+    "frameMs": 1083.4,
+    "frameMsMedian": 1046.2,
+    "errors": []
+   },
+   "shipless": [
+    [
+     66,
+     39447
+    ],
+    [
+     66,
+     39447
+    ]
+   ],
+   "pixelsOff": 0
+  },
+  "office": {
+   "main": {
+    "calls": 37,
+    "triangles": 20600,
+    "frameMs": 772.2,
+    "frameMsMedian": 766.6,
+    "errors": []
+   },
+   "lane": {
+    "calls": 37,
+    "triangles": 20600,
+    "frameMs": 697.8,
+    "frameMsMedian": 648.2,
+    "errors": []
+   },
+   "shipless": [
+    [
+     41,
+     30511
+    ],
+    [
+     41,
+     30511
+    ]
+   ],
+   "pixelsOff": 0
+  },
+  "belt": {
+   "main": {
+    "calls": 43,
+    "triangles": 421294,
+    "frameMs": 1429.9,
+    "frameMsMedian": 1493.8,
+    "errors": []
+   },
+   "lane": {
+    "calls": 43,
+    "triangles": 421294,
+    "frameMs": 890.2,
+    "frameMsMedian": 906.4,
+    "errors": []
+   },
+   "shipless": [
+    [
+     47,
+     431241
+    ],
+    [
+     47,
+     431241
+    ]
+   ],
+   "pixelsOff": 0
+  },
+  "maw": {
+   "main": {
+    "calls": 40,
+    "triangles": 74244,
+    "frameMs": 936,
+    "frameMsMedian": 964.8,
+    "errors": []
+   },
+   "lane": {
+    "calls": 41,
+    "triangles": 74246,
+    "frameMs": 556.5,
+    "frameMsMedian": 562.7,
+    "errors": []
+   },
+   "shipless": [
+    [
+     44,
+     84141
+    ],
+    [
+     45,
+     84143
+    ]
+   ],
+   "pixelsOff": 0
+  },
+  "landing-middleearth": {
+   "main": {
+    "calls": 71,
+    "triangles": 50560,
+    "frameMs": 1500.7,
+    "frameMsMedian": 1605,
+    "errors": []
+   },
+   "lane": {
+    "calls": 71,
+    "triangles": 50560,
+    "frameMs": 1040.2,
+    "frameMsMedian": 1003.8,
+    "errors": []
+   },
+   "shipless": [
+    [
+     75,
+     60535
+    ],
+    [
+     75,
+     60535
+    ]
+   ],
+   "pixelsOff": 486
+  },
+  "station": {
+   "main": {
+    "calls": 73,
+    "triangles": 473198,
+    "frameMs": 1657.5,
+    "frameMsMedian": 1620,
+    "errors": []
+   },
+   "lane": {
+    "calls": 73,
+    "triangles": 473198,
+    "frameMs": 1043,
+    "frameMsMedian": 1007,
+    "errors": []
+   },
+   "shipless": [
+    [
+     77,
+     483799
+    ],
+    [
+     77,
+     483799
+    ]
+   ],
+   "pixelsOff": 1657
+  },
+  "far-rim": {
+   "main": {
+    "calls": 38,
+    "triangles": 40578,
+    "frameMs": 484.9,
+    "frameMsMedian": 467.9,
+    "errors": []
+   },
+   "lane": {
+    "calls": 38,
+    "triangles": 40578,
+    "frameMs": 585.5,
+    "frameMsMedian": 565.9,
+    "errors": []
+   },
+   "shipless": [
+    [
+     42,
+     50539
+    ],
+    [
+     42,
+     50539
+    ]
+   ],
+   "pixelsOff": 0
+  },
+  "expanse-system": {
+   "main": null,
+   "lane": {
+    "calls": 45,
+    "triangles": 177296,
+    "frameMs": 830.4,
+    "frameMsMedian": 832.9,
+    "errors": []
+   },
+   "shipless": [
+    null,
+    [
+     49,
+     187193
+    ]
+   ],
+   "pixelsOff": null
+  }
+ },
+ "normal": {
+  "expanse-system": {
+   "task5": {
+    "calls": 46,
+    "triangles": 177308,
+    "frameMs": 928.9,
+    "frameMsMedian": 983.2,
+    "errors": []
+   },
+   "lane": {
+    "calls": 46,
+    "triangles": 177320,
+    "frameMs": 1099.1,
+    "frameMsMedian": 1241.1,
+    "errors": []
+   },
+   "shipless": [
+    [
+     50,
+     187460
+    ],
+    [
+     50,
+     187460
+    ]
+   ]
+  },
+  "expanse-station": {
+   "task5": {
+    "calls": 48,
+    "triangles": 55006,
+    "frameMs": 675.3,
+    "frameMsMedian": 674,
+    "errors": []
+   },
+   "lane": {
+    "calls": 40,
+    "triangles": 51260,
+    "frameMs": 647.2,
+    "frameMsMedian": 623.1,
+    "errors": []
+   },
+   "shipless": [
+    [
+     44,
+     61420
+    ],
+    [
+     44,
+     61420
+    ]
+   ]
+  },
+  "old-rim": {
+   "main": {
+    "calls": 37,
+    "triangles": 52552,
+    "frameMs": 546.6,
+    "frameMsMedian": 541.2,
+    "errors": []
+   },
+   "lane": {
+    "calls": 39,
+    "triangles": 55546,
+    "frameMs": 610.2,
+    "frameMsMedian": 577.2,
+    "errors": []
+   },
+   "laneAgain": {
+    "calls": 37,
+    "triangles": 52580,
+    "frameMs": 278.7,
+    "frameMsMedian": 280.4,
+    "errors": []
+   },
+   "laneHeld": {
+    "calls": 35,
+    "triangles": 49488,
+    "frameMs": 307.8,
+    "frameMsMedian": 306,
+    "errors": []
+   },
+   "shipless": [
+    [
+     41,
+     62726
+    ],
+    [
+     41,
+     62726
+    ],
+    [
+     41,
+     62726
+    ]
+   ]
+  },
+  "above-core": {
+   "main": {
+    "calls": 32,
+    "triangles": 13258,
+    "frameMs": 496.5,
+    "frameMsMedian": 480.6,
+    "errors": []
+   },
+   "lane": {
+    "calls": 32,
+    "triangles": 13258,
+    "frameMs": 338.2,
+    "frameMsMedian": 337.2,
+    "errors": []
+   },
+   "laneHeld": {
+    "calls": 31,
+    "triangles": 13246,
+    "frameMs": 289.5,
+    "frameMsMedian": 281,
+    "errors": []
+   },
+   "shipless": [
+    [
+     36,
+     23424
+    ],
+    [
+     36,
+     23424
+    ]
+   ]
+  }
+ },
+ "maps": {
+  "expanse-system": {
+   "pending": 0,
+   "settled": true,
+   "bodies": [
+    {
+     "id": "E:1,0:0:0",
+     "kind": "planet",
+     "skin": false,
+     "mix": null,
+     "map": null,
+     "relief": false
+    },
+    {
+     "id": "E:1,0:0:0:0",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:0:1",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:0:2",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:1",
+     "kind": "planet",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:2",
+     "kind": "planet",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:3",
+     "kind": "planet",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:3:0",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:4",
+     "kind": "planet",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:4:0",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:4:1",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:5",
+     "kind": "planet",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:6",
+     "kind": "planet",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:6:0",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    }
+   ]
+  },
+  "expanse-station": {
+   "pending": 0,
+   "settled": true,
+   "bodies": [
+    {
+     "id": "E:1,0:4:0",
+     "kind": "planet",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:4:0:0",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:4:1",
+     "kind": "planet",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:4:2",
+     "kind": "planet",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:4:2:0",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:4:3",
+     "kind": "planet",
+     "skin": false,
+     "mix": null,
+     "map": null,
+     "relief": false
+    },
+    {
+     "id": "E:1,0:4:3:0",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:4:3:1",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:4:3:2",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:4:3:3",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:4:3:4",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:4:3:5",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:4:4",
+     "kind": "planet",
+     "skin": false,
+     "mix": null,
+     "map": null,
+     "relief": false
+    },
+    {
+     "id": "E:1,0:4:4:0",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:4:4:1",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:4:4:2",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:4:4:3",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:4:4:4",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:4:5",
+     "kind": "planet",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    }
+   ]
+  },
+  "expanse-system, held": {
+   "pending": 0,
+   "settled": true,
+   "bodies": [
+    {
+     "id": "E:1,0:0:0",
+     "kind": "planet",
+     "skin": false,
+     "mix": null,
+     "map": null,
+     "relief": false
+    },
+    {
+     "id": "E:1,0:0:0:0",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:0:1",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:0:2",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:1",
+     "kind": "planet",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:2",
+     "kind": "planet",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:3",
+     "kind": "planet",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:3:0",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:4",
+     "kind": "planet",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:4:0",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:4:1",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:5",
+     "kind": "planet",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:6",
+     "kind": "planet",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    },
+    {
+     "id": "E:1,0:0:6:0",
+     "kind": "moon",
+     "skin": true,
+     "mix": 1,
+     "map": "256x128",
+     "relief": true
+    }
+   ]
+  }
+ }
+}

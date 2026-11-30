@@ -42,6 +42,34 @@ export const jumpState = (ready, wait) => (ready ? 'Jump: ready' : `Jump: chargi
 // No ship yet: the one way to say how to get one.
 export const PICK_A_SHIP = 'Pick a ship to fly out to it.';
 
+// The crew's ships by name, as the scene says them on foot: the parked ship's
+// label, and the prompt to get back in.
+export const SHIP_NAMES = { rv: 'The RV', cruiser: 'The cruiser', xwing: 'The X-wing', falcon: 'The Falcon' };
+
+// Landing: flying into a planet's air too fast, and the generated planets
+// that won't take you (a giant has no ground; nothing in a pocket universe
+// lands), then on the planet flight's page, climbing out of the air and
+// finding somewhere flat to set down.
+export const LAND_WORDS = {
+  hot: (name) => `Too fast to fly into ${name}: ease off the boost`,
+  gas: (name) => `${name} is a gas giant: there’s no ground under its clouds to come down on.`,
+  pocket: 'Nothing lands in a pocket universe. Its planets are there to look at.',
+  leaving: (name) => `Leaving ${name}’s air`,
+  rough: 'Too rough to set down here. Find flatter ground.',
+};
+
+// On foot: the prompts to set the ship down, get out, get back in and take
+// off, the way back to the parked ship (its name, from SHIP_NAMES, and how
+// far), and the touch stick's name while it walks.
+export const FOOT_WORDS = {
+  land: 'Land',
+  out: 'Get out',
+  in: (ship) => `Get back in ${ship?.replace(/^The /, 'the ') ?? 'the ship'}`,
+  takeoff: 'Take off',
+  back: (ship, m) => `${ship ?? 'The ship'} · ${m}`,
+  walk: 'Walk',
+};
+
 // A Rick and Morty sector planet's way in and out, as its card and the nav
 // map say it: a whole world (universes.js's `big`) is the cruiser's to land
 // on, the rest are walked into (the guide's planet page says the same).

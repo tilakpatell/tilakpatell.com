@@ -1,0 +1,89 @@
+import { isValidElement } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import FlightHud from './FlightHud';
+import { MenuItem, Objective, Prompt, Stick, TouchButton, far } from '../../../runtime/hud';
+import { FOOT_WORDS } from '../../universe/shared/foot';
+
+// the HUD's elements, read without a DOM: every element it hands the kit,
+// through its slots and a prompt's alt
+function walk(node, out = []) {
+  if (Array.isArray(node)) {
+    for (const n of node) walk(n, out);
+    return out;
+  }
+  if (!isValidElement(node)) return out;
+  out.push(node);
+  for (const v of Object.values(node.props)) if (Array.isArray(v) || isValidElement(v)) walk(v, out);
+  return out;
+}
+const hud = (props) => walk(FlightHud({ name: 'Quxiai', planets: [], numbers: { current: {} }, onLanding: vi.fn(), onShared: vi.fn(), ...props }));
+// the foot's one prompt, as it says itself (its key and verb), and its alt's
+const prompts = (els) => els.filter((e) => e.type === Prompt).map((e) => [e.props.k, e.props.verb].join(' '));
+const land = (phase, can = {}, more = {}) => ({ phase, can: { land: false, out: false, in: false, takeoff: false, leave: false, ...can }, back: null, ship: null, ...more });
+
+describe('the flight’s HUD, landing', () => {
+  it('shows today’s prompt with nothing to land on', () => {
+    expect(prompts(hud({ shared: { build: true, unbuild: true } }))).toEqual(['B Build turret', 'X Take down']);
+    expect(prompts(hud({ shared: { build: false, unbuild: false }, landing: land('fly') }))).toEqual([]);
+    expect(prompts(hud({ shared: { build: true, unbuild: false }, landing: land('fly') }))).toEqual(['B Build turret']);
+  });
+
+  it('offers L to land, with the shared world’s one action beside it', () => {
+    expect(prompts(hud({ landing: land('fly', { land: true }) }))).toEqual(['L Land']);
+    expect(prompts(hud({ shared: { build: true, unbuild: false }, landing: land('fly', { land: true }) }))).toEqual(['L Land', 'B Build turret']);
+    expect(prompts(hud({ shared: { build: false, unbuild: true }, landing: land('fly', { land: true }) }))).toEqual(['L Land', 'X Take down']);
+    // (with both of the shared world's, its prompt stands as it is; L still lands)
+    expect(prompts(hud({ shared: { build: true, unbuild: true }, landing: land('fly', { land: true }) }))).toEqual(['B Build turret', 'X Take down']);
+  });
+
+  it('gets out or takes off once down, and gets back in only by the ship', () => {
+    expect(prompts(hud({ shared: { build: true }, landing: land('down', { out: true, takeoff: true }) }))).toEqual(['G Get out', 'T Take off']);
+    expect(prompts(hud({ shared: { build: true }, landing: land('walk', { in: true }, { ship: 'The Falcon', back: { dist: 9.2 } }) }))).toEqual(['G Get back in the Falcon']);
+    expect(prompts(hud({ landing: land('walk', { in: false }, { ship: 'The Falcon', back: { dist: 40 } }) }))).toEqual([]);
+    for (const phase of ['land', 'lift', 'leave']) expect(prompts(hud({ shared: { build: true, unbuild: true }, landing: land(phase) })), phase).toEqual([]);
+  });
+
+  it('shows the way back to the ship while walking', () => {
+    const els = hud({ landing: land('walk', {}, { ship: 'The Falcon', back: { dist: 1234 } }) });
+    const line = els.filter((e) => e.type === Objective);
+    expect(line.map((e) => e.props.text)).toEqual([FOOT_WORDS.back('The Falcon', far(1234))]);
+    expect(line[0].props.text).toBe('The Falcon · 1.2 km');
+    expect(hud({ landing: land('down', { out: true }) }).filter((e) => e.type === Objective)).toEqual([]);
+    // (with no ship's name yet, the ship)
+    expect(hud({ landing: land('walk', {}, { back: { dist: 30 } }) }).find((e) => e.type === Objective).props.text).toBe('The ship · 30 m');
+  });
+
+  it('presses what it shows, as the keys do', () => {
+    const onLanding = vi.fn();
+    const click = (landing, k) => hud({ onLanding, landing }).find((e) => e.type === Prompt && e.props.k === k).props.onClick();
+    click(land('fly', { land: true }), 'L');
+    click(land('down', { out: true, takeoff: true }), 'G');
+    click(land('down', { out: true, takeoff: true }), 'T');
+    click(land('walk', { in: true }, { back: { dist: 3 } }), 'G');
+    expect(onLanding.mock.calls.map((c) => c[0])).toEqual(['land', 'out', 'takeoff', 'board']);
+    // (the touch buttons are the prompts themselves)
+    const touch = hud({ onLanding, touch: true, landing: land('down', { out: true, takeoff: true }) }).filter((e) => e.type === Prompt);
+    expect(touch.every((e) => e.props.touch === true)).toBe(true);
+  });
+
+  it('walks with the stick on foot, and puts the throttle away', () => {
+    const thumbs = (landing) => {
+      const els = hud({ touch: true, onStick: vi.fn(), onThrottle: vi.fn(), landing });
+      return { stick: els.filter((e) => e.type === Stick).map((e) => e.props.label), throttle: els.filter((e) => e.type === TouchButton).map((e) => e.props['aria-label']) };
+    };
+    expect(FOOT_WORDS.walk).toBe('Walk');
+    expect(thumbs(land('walk', {}, { back: { dist: 30 } }))).toEqual({ stick: [FOOT_WORDS.walk], throttle: [] });
+    // (flying, and parked, where + lifts off, as ever)
+    for (const landing of [null, land('fly'), land('down', { out: true, takeoff: true })]) expect(thumbs(landing)).toEqual({ stick: ['Fly'], throttle: ['Faster', 'Slower'] });
+  });
+
+  it('takes off from the Menu, where it can', () => {
+    const onLanding = vi.fn();
+    const items = (landing) => hud({ onLanding, landing }).filter((e) => e.type === MenuItem && e.props.children === FOOT_WORDS.takeoff);
+    expect(items(land('fly'))).toEqual([]);
+    expect(items(null)).toEqual([]);
+    const [item] = items(land('fly', { leave: true }));
+    item.props.onClick();
+    expect(onLanding).toHaveBeenCalledWith('takeoff');
+  });
+});

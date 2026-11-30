@@ -1,0 +1,444 @@
+import { describe, expect, it, vi } from 'vitest';
+import { AXES, KEYS, SHARED_KEYS } from './keys';
+import { BOARD, DOWN_KEYS, LEAVE_FADE, STEP_OUT, WALK_AXES, WALK_KEYS, createFlightLanding, flyKeys, pressed, walkInput } from './landing';
+import { createFooting } from './footing';
+import { LAND, LEAVE, LIFT } from '../../../lib/land/flight/touchdown';
+import { FOOT_WORDS, LAND_WORDS, createJump } from '../../universe/shared/foot';
+
+// a flat field at 40 m, a generated place's spec, the universe's walk over it
+const FLAT = 40;
+const flat = { heightAt: () => FLAT };
+const SPEC = { id: 'e:1,0:0:1', name: 'Selimo', water: null };
+
+// the landing on a fake clock, its tells kept; a frame's snapshot is the
+// runtime's, its keys bound as the phase binds them: `held` the codes down,
+// `press` those that went down this frame
+function rig({ field = flat, walkable = true, canLeave = true, climbOut = false, spec = SPEC, who = () => null } = {}) {
+  const told = [];
+  let t = 0;
+  const groundAt = (x, z) => field.heightAt(x, z);
+  const footing = createFooting(spec, { heightAt: groundAt });
+  const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave, climbOut, who, tell: (type, data) => told.push({ type, ...data }), now: () => t });
+  let ship = { x: 0, y: FLAT + 300, z: 0, pitch: 0, yaw: 0, roll: 0, speed: 100 };
+  const r = {
+    landing,
+    told,
+    footing,
+    walker: null,
+    get ship() {
+      return ship;
+    },
+    set ship(s) {
+      ship = { ...ship, ...s };
+    },
+    step(dt = 0.1, { held = [], press = [], stick = { x: 0, y: 0 }, touch = 0 } = {}) {
+      t += dt;
+      const { keys, axes } = landing.keys();
+      const down = new Set([...held, ...press]);
+      const action = (name) => (keys[name] ?? []).some((c) => down.has(c));
+      const axis = (name) => (axes[name] ? (action(axes[name][1]) ? 1 : 0) - (action(axes[name][0]) ? 1 : 0) : 0);
+      const out = landing.step(ship, { keys: down, pressed: new Set(press), action, axis, stick }, dt, touch);
+      ship = out.ship;
+      r.walker = out.walker;
+      return out;
+    },
+    // frames of 0.1 s until the phase is `phase`, or `limit` of them
+    until(phase, limit = 400, opts) {
+      for (let i = 0; i < limit && landing.phase !== phase; i++) r.step(0.1, opts);
+      return landing.phase;
+    },
+    // the phases the page was told, in order, each change once
+    phases: () => told.filter((e) => e.type === 'landing').map((e) => e.phase).filter((p, i, all) => i === 0 || all[i - 1] !== p),
+  };
+  return r;
+}
+
+// parked: set down on the flat ground from 300 m
+function parked(opts) {
+  const r = rig(opts);
+  r.step(0.1, { press: ['KeyL'] });
+  r.until('down');
+  return r;
+}
+
+describe('the flight’s landing: its keys', () => {
+  it('flies with exactly today’s keys on a named world, and adds L and T where it can', () => {
+    expect(flyKeys({ walkable: false, canLeave: false })).toEqual({ ...KEYS, ...SHARED_KEYS });
+    expect(flyKeys({ walkable: true, canLeave: false })).toEqual({ ...KEYS, ...SHARED_KEYS, land: ['KeyL'] });
+    expect(flyKeys({ walkable: true, canLeave: true })).toEqual({ ...KEYS, ...SHARED_KEYS, land: ['KeyL'], takeoff: ['KeyT'] });
+    expect(DOWN_KEYS).toEqual({ out: ['KeyG'], takeoff: ['KeyT'], faster: KEYS.faster });
+    expect(Object.keys(WALK_KEYS).sort()).toEqual(['back', 'board', 'forward', 'jump', 'left', 'right', 'run', 'stepL', 'stepR']);
+    expect(WALK_AXES).toEqual({ move: ['back', 'forward'], turn: ['left', 'right'], strafe: ['stepL', 'stepR'] });
+    expect(LEAVE_FADE).toBe(0.6);
+    expect(BOARD).toBe(14);
+    expect(STEP_OUT).toEqual({ side: 9, back: 2 });
+  });
+
+  it('reads a press, never a key held', () => {
+    expect(pressed({ pressed: new Set(['KeyG']) }, ['KeyG'])).toBe(true);
+    expect(pressed({ keys: new Set(['KeyG']), pressed: new Set() }, ['KeyG'])).toBe(false);
+    expect(pressed(null, ['KeyG'])).toBe(false);
+    expect(pressed({ pressed: null }, ['KeyG'])).toBe(false);
+  });
+
+  it('walks from the keys and the stick, a jump once a press', () => {
+    const snap = (held, stick = { x: 0, y: 0 }) => {
+      const action = (name) => (WALK_KEYS[name] ?? []).some((c) => held.includes(c));
+      return { action, axis: (n) => (action(WALK_AXES[n][1]) ? 1 : 0) - (action(WALK_AXES[n][0]) ? 1 : 0), stick };
+    };
+    const jump = createJump();
+    expect(walkInput(snap(['KeyW', 'ShiftLeft']), jump)).toMatchObject({ move: 1, turn: 0, strafe: 0, run: true });
+    expect(walkInput(snap(['KeyA', 'KeyE']), jump)).toMatchObject({ move: 0, turn: -1, strafe: 1, run: false });
+    // (the stick: up walks on, to the side turns, as it flies the ship)
+    expect(walkInput(snap([], { x: 0.5, y: -0.5 }), jump)).toMatchObject({ move: 0.5, turn: 0.5 });
+    expect(walkInput(snap(['KeyW'], { x: 0, y: -1 }), jump).move).toBe(1);
+    // (the jump is createJump's: one a key-down)
+    const once = createJump();
+    const first = walkInput(snap(['Space']), once).jump;
+    expect(first).toBe(once.press);
+    once.press.ground(true, 0.01);
+    expect(once.press.take()).toBe(true);
+    walkInput(snap(['Space']), once);
+    once.press.ground(true, 0.01);
+    expect(once.press.take()).toBe(false);
+  });
+});
+
+describe('the flight’s landing', () => {
+  it('sets down where L finds flat ground, and only low and slow', () => {
+    const r = rig();
+    r.ship = { y: FLAT + 600 };
+    r.step(0.1, { press: ['KeyL'] });
+    expect(r.landing.phase).toBe('fly');
+    expect(r.landing.land()).toBeNull();
+    r.ship = { y: FLAT + 300, speed: 200 };
+    r.step(0.1, { press: ['KeyL'] });
+    expect(r.landing.phase).toBe('fly');
+    expect(r.landing.info().can.land).toBe(false);
+    r.ship = { x: 12, z: -7, speed: 100 };
+    r.step();
+    expect(r.landing.info().can.land).toBe(true);
+    expect(r.landing.land()).toEqual([12, -7]);
+    expect(r.landing.phase).toBe('land');
+    // (on the wall clock: still coming down a frame short of the path's end)
+    for (let i = 0; i < Math.round((LAND.glide + LAND.settle) / 0.1) - 1; i++) r.step();
+    expect(r.landing.phase).toBe('land');
+    r.until('down');
+    expect(r.landing.phase).toBe('down');
+    // (the flat ground's nearest spot is where it was pressed)
+    expect(r.ship).toMatchObject({ x: 12, z: -7, speed: 0, pitch: 0, roll: 0 });
+    expect(r.ship.y).toBeCloseTo(FLAT + LAND.rest, 9);
+    // (and held there, parked)
+    for (let i = 0; i < 30; i++) r.step();
+    expect(r.ship.y).toBeCloseTo(FLAT + LAND.rest, 9);
+    expect(r.landing.land()).toBeNull();
+  });
+
+  it('says when there’s nowhere flat, in its line alone', () => {
+    const r = rig({ field: { heightAt: (x) => x } });
+    r.step();
+    const landings = () => r.told.filter((e) => e.type === 'landing').length;
+    const was = landings();
+    r.step(0.1, { press: ['KeyL'] });
+    expect(r.landing.phase).toBe('fly');
+    expect(r.told.filter((e) => e.type === 'toast').map((e) => e.text)).toEqual([LAND_WORDS.rough]);
+    // (the HUD shows nothing for it but the line: it's told no `rough`, and no 'landing' for one,
+    // neither as L is refused nor as the ship flies on past the grid's step)
+    expect(r.landing.info()).not.toHaveProperty('rough');
+    r.ship = { x: LAND.step + 1 };
+    r.step();
+    expect(landings()).toBe(was);
+    expect(r.landing.info().can.land).toBe(true);
+    expect(r.landing.land()).toBeNull();
+  });
+
+  it('gets out, walks, and gets back in only by the ship', () => {
+    for (const yaw of [0, Math.PI / 2, -2.2]) {
+      const r = rig();
+      r.ship = { yaw };
+      r.step(0.1, { press: ['KeyL'] });
+      r.until('down');
+      const ship = r.ship;
+      expect(r.landing.info().can).toMatchObject({ out: true, takeoff: true, in: false, land: false });
+      r.step(0.1, { press: ['KeyG'] });
+      expect(r.landing.phase).toBe('walk');
+      // 9 m to the ship's left and 2 m back (its nose is −sin yaw, −cos yaw), facing as it does
+      const at = r.footing.at(r.walker);
+      const left = [-Math.cos(ship.yaw), Math.sin(ship.yaw)];
+      const back = [Math.sin(ship.yaw), Math.cos(ship.yaw)];
+      expect(at[0]).toBeCloseTo(ship.x + left[0] * STEP_OUT.side + back[0] * STEP_OUT.back, 3);
+      expect(at[2]).toBeCloseTo(ship.z + left[1] * STEP_OUT.side + back[1] * STEP_OUT.back, 3);
+      expect(at[1]).toBeCloseTo(FLAT, 9);
+      const turn = (r.footing.yaw(r.walker) - ship.yaw + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+      expect(Math.abs(turn)).toBeLessThan(1e-3);
+      expect(r.landing.info().can.in).toBe(true);
+      expect(r.landing.info().back.dist).toBeCloseTo(Math.hypot(STEP_OUT.side, STEP_OUT.back), 2);
+      // G 40 m off does nothing
+      r.landing.teleport(ship.x + 40, ship.z);
+      expect(r.landing.info().can.in).toBe(false);
+      r.step(0.1, { press: ['KeyG'] });
+      expect(r.landing.phase).toBe('walk');
+      expect(r.landing.board()).toBe(false);
+      // within BOARD it gets back in
+      r.landing.teleport(ship.x + BOARD - 1, ship.z);
+      r.step(0.1, { press: ['KeyG'] });
+      expect(r.landing.phase).toBe('down');
+      expect(r.walker).toBeNull();
+      expect(r.ship).toEqual(ship);
+    }
+  });
+
+  it('walks round the parked ship, never into it', () => {
+    const r = parked();
+    const ship = r.ship;
+    r.landing.out();
+    expect(r.landing.phase).toBe('walk');
+    // (stood 20 m behind the ship's middle, walking straight at it)
+    r.landing.teleport(ship.x, ship.z + 20);
+    let nearest = Infinity;
+    for (let i = 0; i < 200; i++) {
+      r.step(0.05, { held: ['KeyW'] });
+      const at = r.footing.at(r.walker);
+      nearest = Math.min(nearest, Math.hypot(at[0] - ship.x, at[2] - ship.z));
+    }
+    expect(nearest).toBeGreaterThanOrEqual(6 - 1e-6);
+    expect(r.ship).toEqual(ship);
+  });
+
+  it('acts on a press, never while held', () => {
+    // G held for ten frames from 'down': one way out
+    const g = parked();
+    const was = g.phases().length;
+    for (let i = 0; i < 10; i++) g.step(0.1, { held: ['KeyG'], press: i === 0 ? ['KeyG'] : [] });
+    expect(g.landing.phase).toBe('walk');
+    expect(g.phases().slice(was)).toEqual(['walk']);
+    // L held: one landing, never begun again
+    const l = rig();
+    l.step();
+    const from = l.phases().length;
+    for (let i = 0; i < 10; i++) l.step(0.1, { held: ['KeyL'], press: i === 0 ? ['KeyL'] : [] });
+    expect(l.phases().slice(from)).toEqual(['land']);
+    expect(l.until('down')).toBe('down');
+    // T held from 'down': one lift
+    const t = parked();
+    const before = t.phases().length;
+    for (let i = 0; i < 10; i++) t.step(0.1, { held: ['KeyT'], press: i === 0 ? ['KeyT'] : [] });
+    expect(t.phases().slice(before)).toEqual(['lift']);
+  });
+
+  it('takes off and climbs out to orbit, telling the page once', () => {
+    const r = parked();
+    const y0 = r.ship.y;
+    r.step(0.1, { press: ['KeyT'] });
+    expect(r.landing.phase).toBe('lift');
+    // (straight up first)
+    for (let i = 0; i < Math.round(LIFT.rise / 0.1); i++) r.step();
+    expect(r.ship.y - y0).toBeCloseTo(LIFT.up, 6);
+    expect(r.until('leave')).toBe('leave');
+    for (let i = 0; i < 40; i++) r.step();
+    expect(r.told.filter((e) => e.type === 'leave')).toHaveLength(1);
+    expect(r.told.filter((e) => e.type === 'toast' && e.text === LAND_WORDS.leaving(SPEC.name))).toHaveLength(1);
+    expect(r.phases().slice(-3)).toEqual(['down', 'lift', 'leave']);
+    // (and held, out of reach of the keys)
+    expect(r.landing.keys()).toEqual({ keys: {}, axes: {} });
+  });
+
+  it('flies on from the ground', () => {
+    for (const how of [{ press: ['ShiftLeft'] }, { touch: 1 }]) {
+      const r = parked();
+      r.step(0.1, how);
+      expect(r.landing.phase).toBe('lift');
+      expect(r.until('fly')).toBe('fly');
+      expect(r.phases()).not.toContain('leave');
+      expect(r.told.filter((e) => e.type === 'leave')).toHaveLength(0);
+      // (flying, climbing away, with the speed the climb gave it)
+      expect(r.ship.speed).toBeGreaterThan(0);
+      expect(r.ship.pitch).toBeGreaterThan(0.8);
+    }
+  });
+
+  it('lifts off on a press of the touch throttle, never on one still held as it settles', () => {
+    const r = rig();
+    r.step(0.1, { press: ['KeyL'], touch: 1 });
+    expect(r.until('down', 400, { touch: 1 })).toBe('down');
+    for (let i = 0; i < 10; i++) r.step(0.1, { touch: 1 });
+    expect(r.landing.phase).toBe('down');
+    r.step(0.1, { touch: 0 });
+    expect(r.landing.phase).toBe('down');
+    r.step(0.1, { touch: 1 });
+    expect(r.landing.phase).toBe('lift');
+  });
+
+  it('leaves the air by climbing when it came from the universe, or at once from the menu', () => {
+    const r = rig({ climbOut: true });
+    r.ship = { y: FLAT + LEAVE.alt - 1 };
+    r.step();
+    expect(r.landing.phase).toBe('fly');
+    r.ship = { y: FLAT + LEAVE.alt };
+    r.step();
+    expect(r.landing.phase).toBe('leave');
+    expect(r.told.filter((e) => e.type === 'leave')).toHaveLength(1);
+    const m = rig({ climbOut: true });
+    m.step();
+    expect(m.landing.info().can.leave).toBe(true);
+    expect(m.landing.takeoff()).toBe(true);
+    expect(m.landing.phase).toBe('leave');
+    const k = rig({ climbOut: true });
+    k.step(0.1, { press: ['KeyT'] });
+    expect(k.landing.phase).toBe('leave');
+  });
+
+  it('keeps the sky open for a flight it didn’t come down to', () => {
+    const r = rig({ climbOut: false });
+    r.ship = { y: FLAT + LEAVE.alt * 2 };
+    for (let i = 0; i < 20; i++) r.step();
+    expect(r.landing.phase).toBe('fly');
+    expect(r.landing.takeoff()).toBe(true);
+    expect(r.landing.phase).toBe('leave');
+  });
+
+  it('never lands on or leaves a named world', () => {
+    const r = rig({ walkable: false, canLeave: false, climbOut: false, spec: { id: 'hoth', name: 'Hoth', water: null } });
+    r.step(0.1, { press: ['KeyL'] });
+    r.step(0.1, { press: ['KeyT'] });
+    expect(r.landing.land()).toBeNull();
+    expect(r.landing.takeoff()).toBe(false);
+    r.ship = { y: FLAT + LEAVE.alt * 3 };
+    r.step();
+    expect(r.landing.phase).toBe('fly');
+    expect(r.landing.info().can).toMatchObject({ land: false, leave: false });
+    expect(r.landing.keys()).toEqual({ keys: { ...KEYS, ...SHARED_KEYS }, axes: AXES });
+    expect(r.told.filter((e) => e.type !== 'landing')).toEqual([]);
+  });
+
+  it('gives each phase its own keys', () => {
+    const r = rig();
+    r.step();
+    const fly = r.landing.keys();
+    for (const k of ['jump', 'board', 'stepL', 'stepR', 'out', 'forward']) expect(fly.keys[k], k).toBeUndefined();
+    expect(fly.keys.fire).toEqual(['Space']);
+    expect(fly.axes).toEqual(AXES);
+    r.step(0.1, { press: ['KeyL'] });
+    expect(r.landing.keys()).toEqual({ keys: {}, axes: {} });
+    r.until('down');
+    expect(Object.keys(r.landing.keys().keys).sort()).toEqual(['faster', 'out', 'takeoff']);
+    expect(r.landing.keys().axes).toEqual({});
+    r.step(0.1, { press: ['KeyG'] });
+    const walk = r.landing.keys();
+    for (const k of ['fire', 'build', 'unbuild', 'faster', 'land', 'takeoff', 'noseDown']) expect(walk.keys[k], k).toBeUndefined();
+    expect(walk).toEqual({ keys: WALK_KEYS, axes: WALK_AXES });
+    // (no code is bound twice in any phase)
+    for (const { keys } of [fly, walk, { keys: DOWN_KEYS }]) {
+      const codes = Object.values(keys).flat();
+      expect(new Set(codes).size, JSON.stringify(keys)).toBe(codes.length);
+    }
+    r.landing.board();
+    r.step(0.1, { press: ['ShiftLeft'] });
+    expect(r.landing.keys()).toEqual({ keys: {}, axes: {} });
+  });
+
+  it('tells the page what it can do as it changes, at most four times a second', () => {
+    const r = parked();
+    r.landing.out();
+    r.step();
+    const from = r.told.length;
+    for (let i = 0; i < 40; i++) r.step(0.05, { held: ['KeyW'] });
+    const tells = r.told.slice(from).filter((e) => e.type === 'landing');
+    expect(tells.length).toBeGreaterThan(2);
+    expect(tells.length).toBeLessThanOrEqual(2 * 4 + 1);
+    // (the way back, on the chart)
+    const at = r.footing.at(r.walker);
+    expect(r.landing.info().back.dist).toBeCloseTo(Math.hypot(at[0] - r.ship.x, at[2] - r.ship.z), 9);
+    expect(tells.at(-1)).toMatchObject({ phase: 'walk', back: { dist: expect.any(Number) } });
+  });
+
+  it('weighs what it would tell field by field, never writing it out each frame', () => {
+    let who = null;
+    const named = rig({ walkable: false, canLeave: false, spec: { id: 'hoth', name: 'Hoth', water: null } });
+    const walking = parked({ who: () => who });
+    walking.landing.out();
+    const json = vi.spyOn(JSON, 'stringify');
+    try {
+      for (let i = 0; i < 20; i++) named.step();
+      for (let i = 0; i < 20; i++) walking.step(0.05, { held: ['KeyW'] });
+      expect(json).not.toHaveBeenCalled();
+    } finally {
+      json.mockRestore();
+    }
+    expect(named.told.filter((e) => e.type === 'landing')).toHaveLength(1);
+    // (each field still told as it changes: who stepped out, once the crew's face is in)
+    who = 'Millennium Falcon';
+    for (let i = 0; i < 6; i++) walking.step(0.05);
+    expect(walking.told.filter((e) => e.type === 'landing').at(-1)).toMatchObject({ phase: 'walk', ship: 'Millennium Falcon' });
+  });
+
+  it('walks round the ship with one list of what’s in the way, where the ship is', () => {
+    const r = parked();
+    const step = r.footing.step;
+    const lists = [];
+    r.footing.step = (w, input, dt, obstacles) => {
+      lists.push(obstacles);
+      return step(w, input, dt, obstacles);
+    };
+    r.landing.out();
+    for (let i = 0; i < 3; i++) r.step(0.05, { held: ['KeyW'] });
+    expect(lists).toHaveLength(3);
+    expect(lists[2]).toBe(lists[0]);
+    expect(lists[0]).toEqual([{ x: r.ship.x, z: r.ship.z, r: 6 }]);
+  });
+
+  it('works out where the walker is once a step, for all that reads it', () => {
+    const r = parked();
+    const at = r.footing.at;
+    let asked = 0;
+    r.footing.at = (w) => (asked++, at(w));
+    r.landing.out();
+    expect(asked).toBe(1);
+    expect(r.landing.at()).toEqual(at(r.landing.walker));
+    for (let i = 0; i < 20; i++) {
+      asked = 0;
+      const out = r.step(0.05, { held: ['KeyW'] });
+      // (its own, the HUD's way back, and what's told: four times a second, a step in five here)
+      expect(asked, `step ${i}`).toBe(1);
+      expect(out.place).toEqual(at(out.walker));
+      // (and read between steps, as the origin and the checks do, from there)
+      expect(r.landing.at()).toEqual(out.place);
+      expect(r.landing.info().back.dist).toBeCloseTo(Math.hypot(out.place[0] - r.ship.x, out.place[2] - r.ship.z), 9);
+      expect(asked, `step ${i}`).toBe(1);
+    }
+    expect(r.told.filter((e) => e.type === 'landing').length).toBeGreaterThan(2);
+    r.landing.teleport(r.ship.x + 30, r.ship.z);
+    expect(r.landing.at()).toEqual(at(r.landing.walker));
+    expect(r.landing.board()).toBe(false);
+    r.landing.teleport(r.ship.x + 8, r.ship.z);
+    expect(r.landing.board()).toBe(true);
+    expect(r.landing.at()).toBeNull();
+    expect(r.step().place).toBeNull();
+  });
+
+  it('walks at the universe’s pace on the flight’s ground', () => {
+    const r = parked();
+    r.landing.out();
+    const a = r.footing.at(r.landing.walker);
+    for (let i = 0; i < 100; i++) r.step(0.05, { held: ['KeyW'] });
+    const b = r.footing.at(r.walker);
+    const gone = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    // (five seconds of the universe's walk, its first steps speeding up)
+    expect(gone).toBeGreaterThan(5 * 1.6);
+    expect(gone).toBeLessThan(5 * 1.8 + 1e-6);
+    expect(b[1]).toBeCloseTo(FLAT, 9);
+  });
+
+  it('answers the HUD’s buttons as it answers the keys', () => {
+    const r = rig();
+    r.step();
+    expect(r.landing.land()).toEqual([0, 0]);
+    r.until('down');
+    expect(r.landing.out()).toBe(true);
+    expect(r.landing.out()).toBe(false);
+    expect(r.landing.board()).toBe(true);
+    expect(r.landing.takeoff()).toBe(true);
+    expect(r.landing.phase).toBe('lift');
+    expect(FOOT_WORDS.takeoff).toBe('Take off');
+  });
+});

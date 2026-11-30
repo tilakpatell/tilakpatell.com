@@ -5,7 +5,7 @@ import { SEEDED_EXPANSE, TYPE_LOOK } from './planetTables';
 import { SEEDED_DOMINANT } from '../../space/worldTables.js';
 import { fold as sharedFold } from '../../space/hash64.js';
 import { fold } from './fnl.js';
-import { randomSystems } from './fixtures/generated';
+import { ROGUES, randomSystems } from './fixtures/generated';
 
 const templateDominant = (type) => dominantOf(TYPE_LOOK[type].palette);
 
@@ -68,6 +68,23 @@ describe('varietyOf', () => {
     expect(moon(0, 'rocky').family).toBe('rock');
     expect(moon(1, 'icy').family).toBe('ice');
     expect(colourDistance(moon(0, 'rocky').dominant, moon(1, 'rocky').dominant)).toBeGreaterThanOrEqual(1);
+  });
+
+  // (a rogue world has no system and no siblings: its own id keys its slot, and it is first)
+  it('gives a rogue its own colours, no sibling read', () => {
+    const [rock, gas] = ROGUES;
+    const v = varietyOf(rock);
+    expect(v.family).toBe('rock');
+    expect(v.dominant.every(Number.isFinite)).toBe(true);
+    for (const k of ['palette', 'character', 'sky', 'weather', 'fauna', 'poiKinds']) expect(v[k], k).toBeTruthy();
+    const off = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+    expect(FAMILIES.rock.slots.some(([h, l]) => off(h, v.dominant[0]) <= SLOT_JITTER.hue + 1e-9 && Math.abs(l - v.dominant[1]) <= SLOT_JITTER.light + 1e-9)).toBe(true);
+    // (the same twice, whatever else of its sector was read between)
+    const g = varietyOf(gas);
+    expect(g.family).toBe('gas');
+    expect(g.dominant.every(Number.isFinite)).toBe(true);
+    expect(varietyOf({ ...rock })).toEqual(v);
+    expect(JSON.parse(JSON.stringify(v))).toEqual(v);
   });
 
   // (found on claude/trusting-sagan-tda0fm, the endless universe's first branch: a slot apart is not

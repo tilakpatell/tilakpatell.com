@@ -173,3 +173,23 @@ export function crashPlan(universe, { reduced }) {
 export function beyondPlan({ reduced }) {
   return { mode: 'beyond', delay: reduced ? 0 : 4000 };
 }
+
+// Diving into a generated planet: the scene hands off behind the cloud, the
+// page's fade comes up in the cloud's colour, and this long after it the
+// route goes to the planet flight's page (at once with reduced motion).
+export function landPlan({ reduced } = {}) {
+  return { delay: reduced ? 0 : 350 };
+}
+
+// What the page does with a landing's word (the scene's { type: 'land' }): a
+// hand-off leaves for its route, the page's fade coming up in the cloud's
+// colour (white when it gave none); a give-up thaws the page, but only while
+// the route hasn't been asked for. Once it has, the router is on its way to
+// the planet flight's page, and the page stays covered till that comes.
+// Anything else (a turn-back is the scene's own line) is nothing.
+export function landAction(e, { asked = false } = {}) {
+  if (e?.type !== 'land') return null;
+  if (e.what === 'hand') return typeof e.to === 'string' ? { leave: { id: e.id, mode: 'dive', colour: e.colour ?? '#ffffff' }, to: e.to, state: e.state ?? null } : null;
+  if (e.what === 'cancel') return asked ? null : { thaw: true };
+  return null;
+}

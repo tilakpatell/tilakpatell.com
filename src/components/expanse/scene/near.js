@@ -13,8 +13,12 @@
 // ring its giant's bands.
 // TYPE_LOOK: a planet type → the galaxy look it wore before (galaxy/bodies.js's LOOKS)
 // STAR_STRENGTH: how strongly a star of a class lights what's near it
-// createNear(group, { budget, tier, build = buildBody, prepare = null, perFrame = 1 }) → {
-//   update(systems, cam, t, camera): systems are addBodies'd rows in the map's space,
+// createNear(group, { budget, tier, build = buildBody, prepare = null, dress = null, perFrame = 1 }) → {
+//   dress(look, opts, build) → body: each planet and moon built through it, if given, with its
+//   build and its context in opts.of ({ id, row, system }, a moon's `planet` too), so the scene
+//   can dress a body (its map from orbit) without importing the build itself
+//   update(systems, cam, t, camera, dt): systems are addBodies'd rows in the map's space; t the
+//   orbit clock, which may stand still (reduced motion, a held pose), dt the frame's own step,
 //   built() → Set of system ids drawn whole (every body made and readied; till then its discs show),
 //   stars() → [{ id, at, r, colour, strength, reach }] (one array, reused),
 //   solids() → [{ id, at, r, reach }] (one array, its rows' `at` moved in place),
@@ -95,7 +99,8 @@ const Z = new THREE.Vector3(0, 0, 1);
 // other look its swatch and its rock)
 const ringColours = (look) => (look.family === 'gas' ? [look.pal.band2, look.pal.band4] : [look.swatch, look.pal.rock ?? look.swatch]);
 
-export function createNear(group, { budget, tier = 'mid', build = buildBody, prepare = null, perFrame = 1 } = {}) {
+export function createNear(group, { budget, tier = 'mid', build = buildBody, prepare = null, dress = null, perFrame = 1 } = {}) {
+  const make = dress ? (look, o) => dress(look, o, build) : build;
   const most = Math.max(1, budget?.systemsBuilt ?? 1);
   const built = new Map(); // system id → { system, star, bodies: [{ row, body, kind, planet? }], rings, solids, queue, pending }
   const ids = new Set(); // (the systems whole and shown: their discs give way)
@@ -149,7 +154,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     for (const p of s.planets) {
       sys.queue.push(() => {
         const look = planetLook(planetRowOf(p));
-        const body = build(look, { r: p.radius, tier });
+        const body = make(look, { r: p.radius, tier, of: { id: p.id, row: p, system: s } });
         body.group.name = `planet:${p.id}`;
         body.setDetail?.(1 - step * 0.25);
         g.add(body.group);
@@ -178,7 +183,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
       });
       for (const m of p.moonList ?? []) {
         sys.queue.push(() => {
-          const mb = build(planetLook(moonRowOf(m, p)), { r: m.radius, small: true, tier });
+          const mb = make(planetLook(moonRowOf(m, p)), { r: m.radius, small: true, tier, of: { id: m.id, row: m, system: s, planet: p } });
           mb.group.name = `moon:${m.id}`;
           mb.setDetail?.(1 - step * 0.25);
           g.add(mb.group);
@@ -214,7 +219,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
   const want = [];
 
   return {
-    update(systems, cam, t, camera) {
+    update(systems, cam, t, camera, dt) {
       // let go what's left behind; then the nearest whose reach holds the camera, up to the budget
       for (const [id, sys] of built) if (d2(sys.system.at, cam) > (buildReach(sys.system) * LET_GO) ** 2) letGo(id);
       want.length = 0;
@@ -254,7 +259,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           b.solid.at[2] = at[2];
           sunDir.set(s.at[0] - at[0], s.at[1] - at[1], s.at[2] - at[2]).normalize();
           b.body.setSuns(sun);
-          b.body.update(t, camera);
+          b.body.update(t, camera, dt);
         }
         for (const k of sys.companions) {
           const at = companionAt(k.c, s, t);

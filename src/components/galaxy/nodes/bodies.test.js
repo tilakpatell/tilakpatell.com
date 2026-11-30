@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import * as GPU from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import * as glsl from '../bodies';
 import * as nodes from './bodies';
+import { ORBIT_SKIN } from '../bodySkin';
 
 const plain = (v) => {
   if (Array.isArray(v)) return v.map(plain);
@@ -11,6 +13,7 @@ const plain = (v) => {
 // (toneMapped too, but on a ShaderMaterial: its GLSL had no tone-mapping
 // chunk, so it never was, and the twin says so with toneMapped: false)
 const flags = ['transparent', 'blending', 'side', 'depthWrite', 'depthTest'];
+const glslGlow = ORBIT_SKIN.glow.toFixed(1); // (3.5: how the node builder writes it)
 const toneMapped = (m) => (m.isShaderMaterial ? false : m.toneMapped);
 const sameUniforms = (n, a, what) => {
   expect(Object.keys(n).sort(), what).toEqual(Object.keys(a).sort());
@@ -71,6 +74,77 @@ describe('nodes/bodies, the twin of ../bodies', () => {
       }
     }
   }, 60000); // (every look, four ways, twice: spheres of up to 256 × 192)
+
+  it('wears an orbit map as bodies.js does', async () => {
+    // (an 8 × 4 baked map: row 0 the north pole, alpha 0 under water, and its relief)
+    const rgba = new Uint8ClampedArray(8 * 4 * 4);
+    for (let k = 0; k < 32; k++) rgba.set(k < 16 ? [40, 90, 160, 0] : [120, 110, 70, 255], k * 4);
+    const map = { width: 8, height: 4, rgba, biome: new Uint8Array(32), relief: new Uint8Array(8 * 4 * 4).fill(128) };
+    const never = () => new Promise(() => {});
+    const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 9000);
+    camera.position.set(0, 0, 30 * 1.1);
+    for (const [id, small, glow] of [['endor', false, true], ['mustafar', false, false], ['moon-grey', true, false]]) {
+      const what = `${id} ${small ? 'small' : 'big'} ${glow ? 'glowing' : ''}`;
+      const a = glsl.buildBody(id, { r: 30, small, tier: 'mid', load: never, orbit: { map: Promise.resolve(map), glow } });
+      const n = nodes.buildBody(id, { r: 30, small, tier: 'mid', load: never, orbit: { map: Promise.resolve(map), glow } });
+      expect(n.surface.material.defines, what).toEqual(a.surface.material.defines);
+      expect(n.surface.material.defines.SKIN, what).toBe('');
+      expect(n.surface.material.colorNode?.isNode, what).toBe(true);
+      sameUniforms(n.surface.material.uniforms, a.surface.material.uniforms, what);
+      await new Promise((r) => setTimeout(r, 0));
+      for (let i = 0; i <= 6; i++) for (const b of [a, n]) b.update(i / 10, camera);
+      expect(n.orbitIn(), what).toBeCloseTo(1, 6);
+      expect(n.orbitIn(), what).toBe(a.orbitIn());
+      sameUniforms(n.surface.material.uniforms, a.surface.material.uniforms, `${what} once it's in`);
+      for (const slot of ['uSkinColor', 'uSkinNormal']) {
+        const [tn, ta] = [n, a].map((b) => b.surface.material.uniforms[slot].value);
+        expect([tn.image.width, tn.image.height, tn.colorSpace, tn.wrapS, tn.minFilter], `${what} ${slot}`).toEqual([ta.image.width, ta.image.height, ta.colorSpace, ta.wrapS, ta.minFilter]);
+        expect(Array.from(tn.image.data), `${what} ${slot}`).toEqual(Array.from(ta.image.data));
+      }
+      a.dispose();
+      n.dispose();
+    }
+  });
+
+  it('fades an orbit map in on the frame’s step as bodies.js does, the clock standing still', async () => {
+    const map = { width: 8, height: 4, rgba: new Uint8ClampedArray(8 * 4 * 4).fill(200), biome: new Uint8Array(32), relief: null };
+    const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 9000);
+    camera.position.set(0, 0, 30 * 6);
+    const a = glsl.buildBody('endor', { r: 30, tier: 'mid', orbit: { map: Promise.resolve(map) } });
+    const n = nodes.buildBody('endor', { r: 30, tier: 'mid', orbit: { map: Promise.resolve(map) } });
+    await new Promise((r) => setTimeout(r, 0));
+    for (const step of [undefined, 0.1, 0.1, 5]) {
+      for (const b of [a, n]) b.update(0, camera, step);
+      expect(n.orbitIn()).toBe(a.orbitIn());
+    }
+    expect(Math.abs(n.orbitIn() - 0.5)).toBeLessThanOrEqual(0.01);
+    sameUniforms(n.surface.material.uniforms, a.surface.material.uniforms, 'half in');
+    a.dispose();
+    n.dispose();
+  });
+
+  it('lets an orbit map’s lava glow in its colour node, and nothing else', () => {
+    // (the surface's fragment program as WebGL 2 builds it from the node graph, in Node: no device)
+    const fragmentOf = (mesh) => {
+      const canvas = { style: {}, addEventListener() {}, removeEventListener() {}, getContext: () => null, width: 1, height: 1 };
+      const b = new GPU.GLSLNodeBuilder(mesh, new GPU.WebGPURenderer({ canvas, forceWebGL: true }));
+      b.scene = new THREE.Scene();
+      b.camera = new THREE.PerspectiveCamera();
+      b.material = mesh.material;
+      b.context.material = mesh.material;
+      const warn = console.warn;
+      console.warn = () => {};
+      try {
+        b.build();
+      } finally {
+        console.warn = warn;
+      }
+      return b.fragmentShader;
+    };
+    const [hot, cold] = [true, false].map((glow) => fragmentOf(nodes.buildBody('mustafar', { r: 30, tier: 'mid', orbit: { map: null, glow } }).surface));
+    expect(hot).toContain(` * vec3( ${glslGlow} ) ), nodeUniform`);
+    expect(cold).not.toContain(`vec3( ${glslGlow} )`);
+  });
 
   it('drops its noise octaves with the detail asked for, never under 4', () => {
     const octaves = (b) => b.surface.material.uniforms.uMaxOct.value;

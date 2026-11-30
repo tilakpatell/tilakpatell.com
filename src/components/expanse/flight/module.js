@@ -4,20 +4,37 @@
 // (./ground.js: leaves made in a worker through rt.workers), all drawn
 // relative to the floating origin (rt.origin, moved after anchor() before
 // each step). The planet comes in as props.spec
-// (lib/land/flight/planetSpec.js's). It starts at lib/device's tier (the
+// (lib/land/flight/planetSpec.js's), and where to start as props.landing
+// (lib/land/flight/arrival.js's landingOf: low over a spot, on its chart, in
+// that chart's room; none starts where every flight to that planet starts,
+// spawnOf, in the planet's own room). It starts at lib/device's tier (the
 // runtime's quality) and sheds uploads and clutter a tier at a time when
 // the pace says the frames run late (lowerQuality).
 //
+// On a generated planet with ground the ship lands (./landing.js's phases:
+// L sets it down on flat ground, G gets out and back in, T takes off), and
+// the visitor walks the ground with the universe's walk (./footing.js,
+// drawn by ./walker.js, the camera over their shoulder). The keys are bound
+// by phase, the ground streams round whoever is out, and the crash rule and
+// the respawns act only while flying: landed, the landing's paths and the
+// parked ship own it. A generated place can be left for its orbit in the
+// universe: T or the Menu's Take off, or, entered from the universe
+// (props.from), climbing out of the air.
+//
 // It tells the page through rt.events:
 //   'hud' { speed, alt } (ten times a second at most)
-//   'toast' { text } (a crash, a build)
+//   'toast' { text } (a crash, a build, the landing's lines)
 //   'shared' { build, unbuild, shield, others, kept } (./shared.js's prompt, four times a second)
-// and gives the page (and the checks) the world's `ship`, `stats()` and
-// `throttle(v)` (the touch buttons'); ?debug shows the ground's numbers.
+//   'landing' { phase, can, back, ship } (./landing.js's info, as it changes)
+//   'leave' (once: the page covers itself and goes back to the universe)
+// and gives the page (and the checks) the world's `ship`, `stats()`,
+// `throttle(v)` (the touch buttons') and `landing` (the HUD's buttons and
+// the checks'); ?debug shows the ground's numbers.
 
 import * as THREE from 'three';
 import { houseOn } from '../../../lib/three/house';
 import { planetField } from '../../../lib/land/flight/field';
+import { arrivalShip } from '../../../lib/land/flight/arrival';
 import { seeded } from '../../../lib/seeded';
 import { LEVELS } from '../../../lib/device';
 import { SHIP, crashed, stepShip } from './flightRules';
@@ -25,23 +42,23 @@ import { createFlightScene } from './scene';
 import { createGround, heroOf } from './ground';
 import { createMap } from './map';
 import { createWater } from './water';
+import { createPlanetWeather } from './weather';
 import { STRIP } from './look';
-import { SHARED_KEYS, createSharedWorld } from './shared';
+import { createSharedWorld } from './shared';
 import { createFlightOnline } from './online';
+import { netKeyOf } from './flightProtocol';
+import { inputOf } from './keys';
+import { createFlightLanding } from './landing';
+import { createFooting } from './footing';
+import { createWalker, noWalker } from './walker';
+import { canonicalId } from '../../../lib/space/planetIds';
+import { SHIP_NAMES } from '../../universe/shared/foot';
 
-export const KEYS = {
-  noseDown: ['KeyW', 'ArrowUp'],
-  noseUp: ['KeyS', 'ArrowDown'],
-  rollLeft: ['KeyA'],
-  rollRight: ['KeyD'],
-  yawLeft: ['KeyQ', 'ArrowLeft'],
-  yawRight: ['KeyE', 'ArrowRight'],
-  faster: ['ShiftLeft', 'ShiftRight', 'KeyR'],
-  // (Ctrl alone: the input drops a key held with Ctrl, so F is the one that works)
-  slower: ['KeyF', 'ControlLeft', 'ControlRight'],
-};
-// (pitch −1 is the nose down, yaw +1 a turn to the left: flightRules.js's)
-export const AXES = { pitch: ['noseDown', 'noseUp'], roll: ['rollLeft', 'rollRight'], yaw: ['yawRight', 'yawLeft'], throttle: ['slower', 'faster'] };
+// (the ship's keys and the snapshot read into its axes: ./keys.js's, pure, handed out here as ever)
+export { KEYS, AXES, inputOf } from './keys';
+
+// what the shared world is handed off the ship: nothing pressed, nothing held (B, X and Space are the ship's)
+const QUIET = { keys: new Set(), pressed: new Set(), action: () => false, axis: () => 0, stick: { x: 0, y: 0 } };
 
 const HUD_EVERY = 0.1; // s
 
@@ -117,18 +134,6 @@ export function spawnOf(spec, groundAt) {
   return { x, y: (Number.isFinite(g) ? g : 0) + START.up, z, pitch: 0, yaw: 0, roll: 0, speed: START.speed };
 }
 
-// the input snapshot as the ship's four axes, the touch stick added in
-export function inputOf(snap) {
-  const stick = snap?.stick ?? { x: 0, y: 0 };
-  const clamp = (v) => Math.max(-1, Math.min(1, v));
-  return {
-    pitch: clamp((snap?.axis?.('pitch') ?? 0) + stick.y),
-    roll: clamp((snap?.axis?.('roll') ?? 0) + stick.x),
-    yaw: snap?.axis?.('yaw') ?? 0,
-    throttle: snap?.axis?.('throttle') ?? 0,
-  };
-}
-
 export default {
   id: 'flight',
   shading: 'glsl',
@@ -147,6 +152,9 @@ export default {
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
     const water = createWater(view.scene, spec);
+    // (a generated planet's standing weather, round the camera all the while: ./weather.js)
+    const weather = createPlanetWeather(view.scene, spec, { small: tier === 'low' });
+    let clock = 0; // s, the weather's
     let house = null;
     // the planet's models (Coruscant's: the Senate, the Jedi Temple, its
     // nearest towers), fetched behind the first frames; a planet without
@@ -200,15 +208,63 @@ export default {
     for (const m of [...ground.materials, ...(water ? [water.mesh.material] : [])]) house.adopt(new THREE.Mesh(undefined, m));
     house.sky({ low: new THREE.Color(spec.palette.skyLow ?? spec.palette.low), high: new THREE.Color(spec.palette.skyHigh ?? STRIP[3]), sunDir: view.sunDir });
 
-    rt.input.bind({ ...KEYS, ...SHARED_KEYS }, { axes: AXES });
-    let ship = spawnOf(spec, groundAt);
+    let ship = props.landing ? arrivalShip(props.landing, groundAt) : spawnOf(spec, groundAt);
+    // (as `create` made it, for the checks)
+    const first = Object.freeze({ ...ship });
     let hudIn = 0;
     let down = false; // crashed: put back up once the ground under it is in
+    const foot = { x: 0, y: 0, z: 0 }; // where the walker is, for the ground to stream round
     let touchThrottle = 0; // the touch buttons' (FlightHud), −1, 0 or 1
+    // the weather round the camera, over the ground relative to the origin
+    const fall = (at, dt) => {
+      clock += dt;
+      weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight);
+    };
     const tell = (type, data) => rt.events?.emit(type, data);
+    // landing and walking: a generated planet with ground lands; a generated place has an orbit to go back to
+    const generated = Boolean(canonicalId(spec.id));
+    const walkable = generated && !spec.soft;
+    // (the walk's feet on the ground drawn, as the ship's crash is)
+    const footing = createFooting(spec, { heightAt: groundAt });
+    // (its stand-in and its figure readied behind the frames, in the look: the frame you get out never
+    // waits on them; where nobody gets out, none is made, readied or drawn)
+    const walker = walkable ? createWalker(view.scene, { footing, warm: (o) => (house.adopt(o), rt.gfx?.compile?.(o, view.camera, view.scene)) }) : noWalker();
+    const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null });
+    // the keys bound for the phase, the walker shown or put away, as the phase changes
+    let phase = null;
+    const sync = () => {
+      if (landing.phase === phase) return;
+      const was = phase;
+      phase = landing.phase;
+      const { keys, axes } = landing.keys();
+      rt.input.bind(keys, { axes });
+      // (a respawn asked for in one phase never fires in the next)
+      down = false;
+      if (phase === 'walk') walker.begin();
+      else if (was === 'walk') {
+        walker.end();
+        view.look(null);
+      }
+    };
+    sync();
+    // (a button pressed between frames: the phase it made, bound at once)
+    const act = (r) => {
+      sync();
+      return r;
+    };
+    // where the checks read the ground: under the walker while there is one, else under the ship
+    const here = () => {
+      const p = landing.at();
+      return p ? [p[0], p[2]] : [ship.x, ship.z];
+    };
+    // one respawn, a turret's (the shared world's) and the checks' alike, and only while flying:
+    // a parked ship, or one lifting off, is never sent 200 m up
+    const respawn = () => {
+      if (landing.phase === 'fly') down = true;
+    };
     // the other pilots and what's built (./shared.js): joined by the page (world.shared.join)
     // (its room heard by the planet's occurrences too: ./occurrenceScene.js, so pilots together see one event)
-    const shared = createSharedWorld({ parent: view.scene, spec, palette: STRIP, groundAt, tell, respawn: () => (down = true), makeOnline: (o) => view.occurrences.link(createFlightOnline(o)) });
+    const shared = createSharedWorld({ parent: view.scene, spec, net: netKeyOf(spec.id, props.landing?.chart ?? null), palette: STRIP, groundAt, tell, respawn, makeOnline: (o) => view.occurrences.link(createFlightOnline(o)) });
     const unOrigin =
       rt.origin?.on?.((shift) => {
         view.shift(shift);
@@ -223,13 +279,30 @@ export default {
       set ship(s) {
         ship = { ...ship, ...s };
       },
-      anchor: () => [ship.x, ship.y, ship.z],
-      // put the ship back up over the ground (a crash does; the checks may)
-      respawn() {
-        down = true;
-      },
+      // (the walker's place while on foot: the origin follows whoever is out)
+      anchor: () => landing.at() ?? [ship.x, ship.y, ship.z],
+      // put the ship back up over the ground (a crash does; the checks may), while flying
+      respawn,
       throttle(v) {
         touchThrottle = v;
+      },
+      // the HUD's buttons and the checks: as the keys do (./landing.js)
+      landing: {
+        get phase() {
+          return landing.phase;
+        },
+        land: () => act(landing.land(ship)),
+        out: () => act(landing.out()),
+        board: () => act(landing.board()),
+        takeoff: () => act(landing.takeoff()),
+        spot: props.landing?.start ?? null,
+        first,
+        walker: {
+          at: () => landing.at(),
+          teleport: (x, z) => landing.teleport(x, z),
+          depth: () => ground.depthUnder(...here()),
+          under: () => ground.heightUnder(...here()),
+        },
       },
       shared,
       // (the planet map's markers: ./FlightMap.jsx reads them)
@@ -240,6 +313,7 @@ export default {
         view.resize(w, h);
       },
       step(dt, snap) {
+        sync();
         // after a crash, back up 200 m over the ground drawn, never under it:
         // where that isn't in yet, the ship holds still a frame and asks again
         if (down) {
@@ -250,22 +324,45 @@ export default {
             down = false;
           }
           view.place(ship, rt.origin?.at ?? [0, 0, 0], dt);
+          fall(rt.origin?.at ?? [0, 0, 0], dt);
           return;
         }
-        const input = inputOf(snap);
-        input.throttle = Math.max(-1, Math.min(1, input.throttle + touchThrottle));
-        ship = stepShip(ship, input, dt);
-        ground.update(ship);
+        // flying, the ship is the keys'; landing, parked or lifting, the landing's paths own it
+        if (landing.phase === 'fly') {
+          const input = inputOf(snap);
+          input.throttle = Math.max(-1, Math.min(1, input.throttle + touchThrottle));
+          ship = stepShip(ship, input, dt);
+        }
+        // the ground streams round whoever is out: the walker on foot, where the last step left it,
+        // so the step's place for it (`me`, the landing's, worked out once for the figure and the
+        // camera) stands on the ground drawn this frame; the ship, otherwise, where it is now
+        const out = landing.at();
+        if (out) {
+          foot.x = out[0];
+          foot.y = out[1];
+          foot.z = out[2];
+          ground.update(foot);
+        }
+        const { ship: moved, walker: w, place: me } = landing.step(ship, snap, dt, touchThrottle);
+        ship = moved;
+        sync();
+        if (!out) ground.update(ship);
         // (a crash only on ground drawn: what isn't in yet can't be hit)
         const g = ground.heightUnder(ship.x, ship.z);
-        // (a soft world's ground is cloud: flown into, it's fog, not a crash)
-        if (!spec.soft && crashed(ship, g)) {
+        // (a soft world's ground is cloud: flown into, it's fog, not a crash; landed, it's where the ship rests)
+        if (landing.phase === 'fly' && !spec.soft && crashed(ship, g)) {
           tell('toast', { text: 'Too low: back up you go.' });
           ship = { ...ship, y: g + RESPAWN_UP, pitch: 0, roll: 0, speed: Math.max(SHIP.speedMin, 120) };
         }
-        shared.step(dt, ship, snap);
+        // (the pilots, the turrets and the room in every phase; B, X and Space only while flying)
+        shared.step(dt, ship, landing.phase === 'fly' ? snap : QUIET);
         const at = rt.origin?.at ?? [0, 0, 0];
+        if (w) {
+          walker.update(dt, w, at, me);
+          view.look(walker.view(dt, w, at, me));
+        }
         view.place(ship, at, dt);
+        fall(at, dt);
         water?.place(ship, at);
         hudIn -= dt;
         if (hudIn <= 0) {
@@ -298,10 +395,12 @@ export default {
         if (typeof window !== 'undefined' && window.__FLIGHT__ === world) delete window.__FLIGHT__;
         unOrigin();
         rt.input.unbind();
+        walker.dispose();
         shared.dispose();
         map.dispose();
         ground.dispose();
         water?.dispose();
+        weather?.dispose();
         view.dispose();
         Object.assign(renderer, { toneMapping: was.toneMapping, toneMappingExposure: was.exposure });
         renderer.shadowMap.enabled = was.shadows;

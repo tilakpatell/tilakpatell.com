@@ -1,8 +1,13 @@
+import { createHash } from 'node:crypto';
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SYSTEMS } from './systems';
 import { FAMILIES, LOOKS, buildBody, nearOctaves, pxTall, segmentsFor } from './bodies';
+import { surfaceFrag } from './bodyShaders';
+import { ORBIT_SKIN } from './bodySkin';
 import { createRocks } from './rocks';
+import { planetLook } from '../../lib/space/planetLook';
+import COMPILED from './bodies.fixture.json';
 
 // every look the systems name, each body and rock field they'd build: what
 // can be checked without a GPU (the shaders themselves need a browser)
@@ -337,5 +342,234 @@ describe("a world's sphere at ultra", () => {
     expect(mat(ul).uniforms.uMaxOct.value).toBeGreaterThan(mat(hi).uniforms.uMaxOct.value);
     hi.dispose();
     ul.dispose();
+  });
+});
+
+// generated rows, written out (lane 2's sector E:1,0): a forest planet, a lava
+// planet, a rock planet and a rocky moon, each on its own planetLook look
+const ROWS = {
+  forest: { id: 'e:1,0:3:2', type: 'forest', seed: '15974994588605929306', radius: 52, moons: 1, rings: false },
+  lava: { id: 'e:1,0:2:4', type: 'lava', seed: '9427992116838759963', radius: 35, moons: 0, rings: false },
+  rock: { id: 'e:1,0:2:2', type: 'rock', seed: '9427998713908529229', radius: 45, moons: 1, rings: false },
+  moon: { id: 'e:1,0:0:4:0', type: 'rocky', seed: '15305569163418523559', radius: 3, parent: 'e:1,0:0:4' },
+};
+// what each compiled before a body could wear an orbit map (bodies.fixture.json)
+const CASES = {
+  hoth: () => ['hoth', {}],
+  mustafar: () => ['mustafar', {}],
+  'moon-grey, small': () => ['moon-grey', { small: true }],
+  bespin: () => ['bespin', {}],
+  'a forest planet': () => [planetLook(ROWS.forest), {}],
+  'a lava planet': () => [planetLook(ROWS.lava), {}],
+  'a rock planet': () => [planetLook(ROWS.rock), {}],
+  'a rocky moon': () => [planetLook(ROWS.moon), { small: true }],
+};
+const sha1 = (s) => createHash('sha1').update(s).digest('hex');
+const never = () => new Promise(() => {});
+const settle = () => new Promise((r) => setTimeout(r, 0));
+// a baked orbit map: an 8 × 4 sea over land, and its relief, as the planet
+// flight's bake hands one over (row 0 the north pole, alpha 0 under water)
+const bakedMap = ({ width = 8, height = 4, relief = true } = {}) => {
+  const rgba = new Uint8ClampedArray(width * height * 4);
+  for (let k = 0; k < width * height; k++) rgba.set(k < width * 2 ? [40, 90, 160, 0] : [120, 110, 70, 255], k * 4);
+  const bump = relief ? new Uint8Array(width * height * 4).fill(128) : null;
+  return { width, height, rgba, biome: new Uint8Array(width * height), relief: bump };
+};
+const surfaceOf = (b) => b.surface.material;
+const orbitCamera = (r, radii) => {
+  const c = new THREE.PerspectiveCamera();
+  c.position.set(0, 0, r * radii);
+  return c;
+};
+// (a texture's id is three's count of every texture made: one made now, and
+// one more than the last, means none was made between)
+const textureCount = () => {
+  const t = new THREE.Texture();
+  t.dispose();
+  return t.id;
+};
+
+describe('a body without an orbit map', () => {
+  it('compiles what it did without an orbit map', () => {
+    expect(Object.keys(COMPILED)).toEqual(Object.keys(CASES));
+    for (const [name, make] of Object.entries(CASES)) {
+      const [look, o] = make();
+      const b = buildBody(look, { r: 40, tier: 'mid', load: never, ...o });
+      const m = surfaceOf(b);
+      expect({ defines: { ...m.defines }, fragment: sha1(m.fragmentShader), uniforms: Object.keys(m.uniforms).sort().join(' ') }, name).toEqual(COMPILED[name]);
+      b.dispose();
+    }
+  });
+});
+
+describe('a body wearing an orbit map', () => {
+  it('wears an orbit map once it lands, fading in, never by distance', async () => {
+    const map = bakedMap();
+    const b = buildBody(planetLook(ROWS.forest), { r: 40, orbit: { map: Promise.resolve(map) } });
+    const m = surfaceOf(b);
+    const { defines } = m;
+    expect(Object.keys(defines)).toEqual(expect.arrayContaining(['SKIN', 'SKIN_SEAS', 'SKIN_NORMAL', 'CLOUDS']));
+    expect(defines.SKIN_CLOUDS).toBeUndefined();
+    const keys = Object.keys(defines);
+    expect(m.uniforms.uSkinK.value.toArray()).toEqual([1, ORBIT_SKIN.normal, 1, ORBIT_SKIN.seas]);
+    expect(m.uniforms.uSkinC.value.toArray()).toEqual([1, 0, 0, 0]);
+    await settle();
+    const far = orbitCamera(40, 6);
+    b.update(0, far);
+    expect(b.orbitIn()).toBe(0);
+    const colour = m.uniforms.uSkinColor.value;
+    expect(colour).toBeInstanceOf(THREE.DataTexture);
+    expect([colour.image.width, colour.image.height]).toEqual([8, 4]);
+    expect(colour.colorSpace).toBe(THREE.SRGBColorSpace);
+    expect([colour.wrapS, colour.wrapT]).toEqual([THREE.RepeatWrapping, THREE.ClampToEdgeWrapping]);
+    expect([colour.generateMipmaps, colour.minFilter, colour.magFilter]).toEqual([true, THREE.LinearMipmapLinearFilter, THREE.LinearFilter]);
+    // (the south pole is the texture's first row, and the sea's alpha is the skin's wet)
+    expect(Array.from(colour.image.data.slice(0, 4))).toEqual([120, 110, 70, 0]);
+    expect(Array.from(colour.image.data.slice(-4))).toEqual([40, 90, 160, 255]);
+    const relief = m.uniforms.uSkinNormal.value;
+    expect(relief).toBeInstanceOf(THREE.DataTexture);
+    expect(relief).not.toBe(colour);
+    expect(relief.colorSpace).toBe(THREE.NoColorSpace);
+    expect([relief.wrapS, relief.minFilter]).toEqual([THREE.RepeatWrapping, THREE.LinearMipmapLinearFilter]);
+    for (const t of [0.1, 0.2, 0.3]) b.update(t, far);
+    expect(Math.abs(b.orbitIn() - 0.5)).toBeLessThanOrEqual(0.01);
+    expect(m.uniforms.uSkinMix.value).toBe(b.orbitIn());
+    for (const t of [0.4, 0.5, 0.6]) b.update(t, far);
+    expect(b.orbitIn()).toBeCloseTo(1, 6);
+    b.update(0.7, orbitCamera(40, 1.1));
+    expect(b.orbitIn()).toBe(1);
+    b.update(5, orbitCamera(40, 1.01));
+    expect(m.uniforms.uSkinMix.value).toBe(1);
+    expect(m.defines).toBe(defines);
+    expect(Object.keys(m.defines)).toEqual(keys);
+    b.dispose();
+  });
+
+  it('fades its map in on the frame’s step where the clock stands still', async () => {
+    // (the universe's orbit clock stands at nought with reduced motion and at a held pose: a fade on
+    // the clock alone would never let the map in, so the caller hands the frame's own step)
+    const far = orbitCamera(40, 6);
+    const still = buildBody(planetLook(ROWS.forest), { r: 40, orbit: { map: Promise.resolve(bakedMap()) } });
+    await settle();
+    for (let i = 0; i < 8; i++) still.update(0, far);
+    expect(still.orbitIn()).toBe(0); // (no step: the clock's, as before)
+    const b = buildBody(planetLook(ROWS.forest), { r: 40, orbit: { map: Promise.resolve(bakedMap()) } });
+    await settle();
+    for (let i = 0; i < 3; i++) b.update(0, far, 0.1);
+    expect(Math.abs(b.orbitIn() - 0.5)).toBeLessThanOrEqual(0.01);
+    b.update(0, far, 5); // (a long frame steps no further than the clock's 0.1 s would)
+    expect(Math.abs(b.orbitIn() - 4 / 6)).toBeLessThanOrEqual(0.01);
+    for (let i = 0; i < 3; i++) b.update(0, far, 0.1);
+    expect(b.orbitIn()).toBe(1);
+    expect(surfaceOf(b).uniforms.uSkinMix.value).toBe(1);
+    still.dispose();
+    b.dispose();
+  });
+
+  it('leaves the look’s clouds and air as they are', () => {
+    const air = (b) => {
+      const m = surfaceOf(b);
+      const u = m.uniforms;
+      return { children: b.group.children.length, reach: b.reach, ATMO: 'ATMO' in m.defines, CLOUDS: 'CLOUDS' in m.defines, uCloud: u.uCloud.value.toArray(), uCloudCol: u.uCloudCol.value.getHex(), uAtmo: u.uAtmo.value.getHex(), uAtmoP: u.uAtmoP.value.toArray() };
+    };
+    for (const [row, small] of [[ROWS.forest, false], [ROWS.rock, false], [ROWS.moon, true]]) {
+      const look = planetLook(row);
+      const plain = buildBody(look, { r: 40, small });
+      const worn = buildBody(look, { r: 40, small, orbit: { map: null } });
+      expect(air(worn), row.id).toEqual(air(plain));
+      if (row !== ROWS.forest) {
+        expect(plain.group.children.length, row.id).toBe(1); // (no shell)
+        expect(worn.reach, row.id).toBe(40);
+      }
+      plain.dispose();
+      worn.dispose();
+    }
+    expect(air(buildBody(planetLook(ROWS.forest), { r: 40 })).children).toBe(2); // (the forest's shell, its own)
+  });
+
+  it('leaves a painted look’s skin alone under an orbit map', async () => {
+    for (const id of ['endor', 'kamino', 'bespin']) {
+      expect(LOOKS[id].skin?.color, id).toBeTruthy();
+      expect(LOOKS[id].skin.rings, id).toBeUndefined();
+      const load = vi.fn(() => Promise.resolve(new THREE.Texture()));
+      const b = buildBody(id, { r: 40, tier: 'mid', load, orbit: { map: Promise.resolve(bakedMap()) } });
+      const m = surfaceOf(b);
+      expect(Object.keys(m.defines), id).toEqual(expect.arrayContaining(['SKIN', 'SKIN_SEAS', 'SKIN_NORMAL']));
+      expect(m.defines.SKIN_CLOUDS, id).toBeUndefined();
+      await settle();
+      const near = orbitCamera(40, 1.1);
+      for (let i = 0; i <= 6; i++) b.update(i / 10, near);
+      expect(load, id).not.toHaveBeenCalled();
+      expect(b.orbitIn(), id).toBeCloseTo(1, 6);
+      expect(m.uniforms.uSkinColor.value.image.width, id).toBe(8);
+      // (its air is the look's, not the painted skin's)
+      expect(m.uniforms.uAtmo.value.getHex(), id).toBe(new THREE.Color(LOOKS[id].atmo.color).getHex());
+      b.dispose();
+    }
+  });
+
+  it('stays procedural for a map that never comes, and frees what it made', async () => {
+    const plain = buildBody('hoth', { r: 40 });
+    plain.update(1, orbitCamera(40, 6));
+    expect(plain.orbitIn()).toBe(0);
+    plain.dispose();
+    const none = buildBody(planetLook(ROWS.rock), { r: 40, orbit: { map: Promise.resolve(null) } });
+    const blank = surfaceOf(none).uniforms.uSkinColor.value;
+    const blankNormal = surfaceOf(none).uniforms.uSkinNormal.value;
+    const spare = [vi.spyOn(blank, 'dispose'), vi.spyOn(blankNormal, 'dispose')];
+    await settle();
+    for (let i = 0; i <= 6; i++) none.update(i / 10, orbitCamera(40, 6));
+    expect(none.orbitIn()).toBe(0);
+    expect(surfaceOf(none).uniforms.uSkinColor.value).toBe(blank);
+    none.dispose();
+
+    const b = buildBody(planetLook(ROWS.rock), { r: 40, orbit: { map: bakedMap() } });
+    await settle();
+    const u = surfaceOf(b).uniforms;
+    const made = [vi.spyOn(u.uSkinColor.value, 'dispose'), vi.spyOn(u.uSkinNormal.value, 'dispose')];
+    b.dispose();
+    for (const d of made) expect(d).toHaveBeenCalledTimes(1);
+
+    // a map with no relief keeps the blank normal, which isn't the body's to free
+    const flat = buildBody(planetLook(ROWS.rock), { r: 40, orbit: { map: Promise.resolve(bakedMap({ relief: false })) } });
+    await settle();
+    expect(surfaceOf(flat).uniforms.uSkinNormal.value).toBe(blankNormal);
+    flat.dispose();
+    for (const d of spare) expect(d).not.toHaveBeenCalled();
+  });
+
+  it('makes nothing for a map that lands after it has gone', async () => {
+    let land;
+    const b = buildBody(planetLook(ROWS.forest), { r: 40, orbit: { map: new Promise((r) => (land = r)) } });
+    const blank = surfaceOf(b).uniforms.uSkinColor.value;
+    b.dispose();
+    const before = textureCount();
+    land(bakedMap());
+    await settle();
+    expect(textureCount()).toBe(before + 1);
+    expect(surfaceOf(b).uniforms.uSkinColor.value).toBe(blank);
+    b.update(1, orbitCamera(40, 6));
+    b.update(2, orbitCamera(40, 6));
+    expect(b.orbitIn()).toBe(0);
+  });
+
+  it('lets lava glow', () => {
+    const look = planetLook(ROWS.lava);
+    const hot = buildBody(look, { r: 40, orbit: { map: null, glow: true } });
+    const cold = buildBody(look, { r: 40, orbit: { map: null, glow: false } });
+    expect(surfaceOf(hot).fragmentShader).toContain(`* ${ORBIT_SKIN.glow.toFixed(1)}, k);`);
+    expect(surfaceOf(hot).fragmentShader).not.toContain('s.emit *= 1.0 - k;');
+    expect(surfaceOf(cold).fragmentShader).toBe(surfaceFrag('lava', FAMILIES.lava.slots, { skin: true }));
+    hot.dispose();
+    cold.dispose();
+  });
+
+  it('takes a moon', async () => {
+    const b = buildBody(planetLook(ROWS.moon), { r: 3, small: true, orbit: { map: Promise.resolve(bakedMap()) } });
+    expect(surfaceOf(b).defines.SKIN).toBe('');
+    await settle();
+    for (let i = 0; i <= 6; i++) b.update(i / 10);
+    expect(b.orbitIn()).toBeCloseTo(1, 6);
+    b.dispose();
   });
 });

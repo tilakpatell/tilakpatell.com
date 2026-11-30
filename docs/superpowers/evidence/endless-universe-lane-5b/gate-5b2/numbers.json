@@ -1,0 +1,277 @@
+{
+ "_source": "PR 5b.2 gate (Tasks 6 to 8), 2026-11-29: eu/lane-5b at 5865d184e (after) against ed66a387d, PR 5b.1’s end (before), each through its own dev server (the before a copy of the tree at ed66a387d in /dev/shm, removed after), run in turn on the shared machine (a load of 7 to 9). perf-probe: QUALITY=mid node scripts/perf-probe.mjs fly, FLY=hoth and FLY=e:-13,-19:0:1, the order after, before, before, after; p50 and w1 in ms, ktris in thousands. universe-check: --quality mid --frames 3 --draws; noShips is the --draws list summed without the glTF ships drawn outside the scene’s root, traffic, hunters and engines.",
+ "flyProbe": {
+  "hoth": {
+   "before": {
+    "readyS": 32.3,
+    "phases": {
+     "load": {
+      "draws": 29,
+      "ktris": 56,
+      "p50": 17.6,
+      "p95": 495.8,
+      "w1": 1316.1,
+      "fps": 8.2,
+      "progs": 22
+     },
+     "settle": {
+      "draws": 149,
+      "ktris": 447,
+      "p50": 973.8,
+      "p95": 1457.5,
+      "w1": 1613.1,
+      "fps": 1,
+      "progs": 24
+     },
+     "idle": {
+      "draws": 162,
+      "ktris": 480,
+      "p50": 1572.2,
+      "p95": 1572.2,
+      "w1": 1572.2,
+      "fps": 0.7,
+      "progs": 24
+     },
+     "fly": {
+      "draws": 169,
+      "ktris": 491,
+      "p50": 1523.4,
+      "p95": 1781.6,
+      "w1": 1781.6,
+      "fps": 0.7,
+      "progs": 24
+     },
+     "bank": {
+      "draws": 173,
+      "ktris": 499,
+      "p50": 1553.6,
+      "p95": 1591.2,
+      "w1": 1591.2,
+      "fps": 0.7,
+      "progs": 24
+     }
+    }
+   },
+   "after": {
+    "readyS": 58.3,
+    "phases": {
+     "load": {
+      "draws": 7,
+      "ktris": 13,
+      "p50": 17.3,
+      "p95": 328.4,
+      "w1": 1039.3,
+      "fps": 21,
+      "progs": 22
+     },
+     "settle": {
+      "draws": 149,
+      "ktris": 448,
+      "p50": 754.4,
+      "p95": 1143.5,
+      "w1": 1298.8,
+      "fps": 1.3,
+      "progs": 24
+     },
+     "idle": {
+      "draws": 165,
+      "ktris": 484,
+      "p50": 843.9,
+      "p95": 1236.1,
+      "w1": 1236.1,
+      "fps": 1.1,
+      "progs": 24
+     },
+     "fly": {
+      "draws": 172,
+      "ktris": 498,
+      "p50": 1350.3,
+      "p95": 1932.8,
+      "w1": 1932.8,
+      "fps": 0.7,
+      "progs": 24
+     },
+     "bank": {
+      "draws": 171,
+      "ktris": 497,
+      "p50": 1297,
+      "p95": 1448.6,
+      "w1": 1448.6,
+      "fps": 0.8,
+      "progs": 24
+     }
+    }
+   }
+  },
+  "e:-13,-19:0:1": {
+   "before": {
+    "readyS": 17.6,
+    "phases": {
+     "load": {
+      "draws": 8,
+      "ktris": 44,
+      "p50": 31.7,
+      "p95": 403.8,
+      "w1": 963,
+      "fps": 9.4,
+      "progs": 11
+     },
+     "settle": {
+      "draws": 42,
+      "ktris": 171,
+      "p50": 428.6,
+      "p95": 1024.3,
+      "w1": 1161.1,
+      "fps": 2,
+      "progs": 13
+     },
+     "idle": {
+      "draws": 63,
+      "ktris": 219,
+      "p50": 961.9,
+      "p95": 973,
+      "w1": 973,
+      "fps": 1.1,
+      "progs": 16
+     },
+     "fly": {
+      "draws": 69,
+      "ktris": 249,
+      "p50": 1223.8,
+      "p95": 1582.6,
+      "w1": 1582.6,
+      "fps": 0.8,
+      "progs": 16
+     },
+     "bank": {
+      "draws": 70,
+      "ktris": 268,
+      "p50": 1365.1,
+      "p95": 1600.8,
+      "w1": 1600.8,
+      "fps": 0.7,
+      "progs": 16
+     }
+    }
+   },
+   "after": {
+    "readyS": 24.1,
+    "phases": {
+     "load": {
+      "draws": 7,
+      "ktris": 38,
+      "p50": 19.2,
+      "p95": 492.6,
+      "w1": 1198.3,
+      "fps": 8,
+      "progs": 12
+     },
+     "settle": {
+      "draws": 42,
+      "ktris": 171,
+      "p50": 513.6,
+      "p95": 997.5,
+      "w1": 1156.6,
+      "fps": 1.8,
+      "progs": 13
+     },
+     "idle": {
+      "draws": 62,
+      "ktris": 217,
+      "p50": 896.8,
+      "p95": 1061.1,
+      "w1": 1061.1,
+      "fps": 1.1,
+      "progs": 13
+     },
+     "fly": {
+      "draws": 69,
+      "ktris": 242,
+      "p50": 1363.2,
+      "p95": 1517.7,
+      "w1": 1517.7,
+      "fps": 0.7,
+      "progs": 16
+     },
+     "bank": {
+      "draws": 70,
+      "ktris": 260,
+      "p50": 1394.4,
+      "p95": 1522.3,
+      "w1": 1522.3,
+      "fps": 0.7,
+      "progs": 16
+     }
+    }
+   }
+  }
+ },
+ "universe": {
+  "expanse-system": {
+   "before": {
+    "calls": 48,
+    "triangles": 219079,
+    "frameMs": 950,
+    "frameMsMedian": 895.9,
+    "errors": [],
+    "noShips": [
+     44,
+     178354
+    ]
+   },
+   "after": {
+    "calls": 44,
+    "triangles": 206955,
+    "frameMs": 1000.3,
+    "frameMsMedian": 961.2,
+    "errors": [],
+    "noShips": [
+     44,
+     178354
+    ]
+   },
+   "afterFirstRun": "timed out at 300 s waiting for the scene: the dev server’s first universe page, cold"
+  },
+  "expanse-station": {
+   "before": {
+    "calls": 38,
+    "triangles": 80945,
+    "frameMs": 815.3,
+    "frameMsMedian": 691,
+    "errors": [],
+    "noShips": [
+     38,
+     52314
+    ]
+   },
+   "after": {
+    "calls": 46,
+    "triangles": 84661,
+    "frameMs": 537.5,
+    "frameMsMedian": 531.3,
+    "errors": [],
+    "noShips": [
+     38,
+     52314
+    ]
+   }
+  }
+ },
+ "sceneJsLines": {
+  "before": 6525,
+  "after": 6525
+ },
+ "island": "ok   181 files on the island, 41 marked rows, 63 references",
+ "suite": {
+  "files": {
+   "passed": 1986,
+   "skipped": 1
+  },
+  "tests": {
+   "passed": 21602,
+   "skipped": 8
+  },
+  "failed": 0,
+  "seconds": 631.64
+ }
+}
