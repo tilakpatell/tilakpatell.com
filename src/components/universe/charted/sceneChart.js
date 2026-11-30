@@ -90,8 +90,8 @@ const NONE = Object.freeze([]);
 const len = (a, b) => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2);
 const finite3 = (a) => Array.isArray(a) && a.length >= 3 && Number.isFinite(a[0]) && Number.isFinite(a[1]) && Number.isFinite(a[2]);
 const sound = (q) => q != null && finite3(q.focus) && Number.isFinite(q.range) && q.range > 0 && LEVELS.has(q.level);
-// (whether anything of a sector can be within the range, as pick.js's offFocus takes it: across but at the
-// system level, its middle less half its column's diagonal; by the line there, less half its cube's)
+// (whether anything of a sector can be within the range, as pick.js's offFocus takes it: its middle across,
+// less half its column's diagonal; at the system level its middle by the line, less half its cube's)
 const reaches = (mid, q) => offFocus(mid, q.focus, q.level) - (q.level === 'system' ? HALF_DIAGONAL : HALF_ACROSS) <= q.range;
 const byId = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
