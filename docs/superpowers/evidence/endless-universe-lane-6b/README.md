@@ -749,3 +749,18 @@ The chunks cost what they did. The neighbourhood’s answer is half a millisecon
 **What moves from run to run.** At the universe level with the table full (`map-universe-full.jpg`), the known places drawn sit by The Old Roads here, by Dot Matrix at the merge and by The Graveyard at Task 12. The last two list by the same code (`sceneChart.js` and `pick.js` are Task 8’s at both), so which of the 2,000 make the 120 differs between runs on either side. (The answer keeps the newest first, and the fill writes all 2,000 within a few milliseconds: the likely reason, not traced.) The far fights come and go with the wall’s clock, so each run’s three are its own.
 
 Not run again here, since no fix touched what they read: `navmap-check.mjs`’s other modes and `sector-check.mjs` (each run at the gate again above, with its failures the branch start’s), and the rest Task 12 named.
+
+### The gate, round 1
+
+The repo’s gate on the follow-up’s seven commits (`3d4972e1b` to `30c5be137`, the six fixes, the README and the browser’s evidence), run on 30 November 2026 on `claude/trusting-sagan-tda0fm` at `30c5be137`, from 16:10 to 16:31, with lane 4c’s job on the machine beside it (its Vite on 5194, and from 16:17 a `universe-check.mjs` whose Chromium took 1.6 cores).
+
+| check | result |
+| --- | --- |
+| `npm run lint` | clean, exit 0, in 1 min 49 s (16:10 to 16:12) |
+| `npm test`, first | 2,042 files: 2,040 passed, 1 failed, 1 skipped; 22,313 tests: 22,304 passed, 1 failed, 8 skipped; 574 s (16:12 to 16:22), at a load of 4.9 at its start and 8.8 at its end, exit 1. The one is a time-out: `scripts/health/art-mix.test.mjs`’s “measures the site in the health table’s shape” ran 5,425 ms against Vitest’s 5 s. It walks the whole site, and has timed out under load before: at lanes 4b’s and 5b’s gates, and here at PR 6b.1’s gate again and Task 12’s. Run alone three times at a load of 7.2: green, in 2,755, 2,735 and 2,603 ms. None of the seven commits touches `scripts/health`. |
+| `npm test`, again | 2,042 files: 2,041 passed, 1 skipped; 22,313 tests: 22,305 passed, 8 skipped; 446 s (16:23 to 16:31), at a load of 4.0 to 7.9, exit 0. No time-out. |
+| `npm run build -- --outDir /dev/shm/6b-follow-dist --emptyOutDir` | exit 0, built in 33.7 s (52.5 s with the prebuild), 1.6 GB; the folder deleted, and `public/github.json` put back from git |
+| `node scripts/health.mjs --check --skip build` | within budget, exit 0, in 15 s: `big-files` 22 of 22 (`scene.js` 6,249 by its count, 6,248 by `wc -l`), `boundary-breaks` 473 of 475, `cycles` 5 of 5, `loops` 55 of 58, `glsl-sites` 610 of 613, `renderers` 13 of 14, `lint-disables` 54 of 54, `kbd-styles` 66 of 66, `art-mix` 7 of 7, `doc-binaries` 1 of 1 |
+| `node scripts/flight-island.mjs --check` | ok: 200 files on the island, 51 marked rows, 72 references, in 4 s |
+
+Nothing was red, so nothing was fixed. The changed source files are each under 800 lines (`sceneChart.js` the longest, at 472), each beside its test, the new `useChartView.test.js` too, and `scene.js` is untouched.
