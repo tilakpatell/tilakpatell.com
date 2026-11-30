@@ -26,7 +26,8 @@ describe('the chart’s marks', () => {
   });
   it('makes the live marks from where(): pilots and far fights, level with the ship', () => {
     const now = { ship: { x: 0, y: 250, z: 0 }, pilots: [{ id: 'a1', name: 'Ace', x: 10, z: 20 }], farFights: [{ id: 'f1', x: 500, z: -500, label: 'Fighting near Ember' }, { id: 'bad', x: NaN, z: 0, label: 'x' }] };
-    expect(liveMarks(now)).toEqual([
+    // (and the Expanse's regions round the ship: regionMarks.test.js)
+    expect(liveMarks(now).filter((m) => m.kind !== 'area')).toEqual([
       expect.objectContaining({ id: 'pilot:a1', kind: 'pilot', name: '', at: [10, 250, 20], pickable: false }),
       expect.objectContaining({ id: 'fight:f1', kind: 'fight', name: 'Fighting near Ember', at: [500, 250, -500] }),
     ]);

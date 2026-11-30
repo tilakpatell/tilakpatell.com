@@ -26,7 +26,7 @@ const LABEL = { auto: 'Auto', low: 'Low', mid: 'Medium', high: 'High', ultra: 'U
 // the focusable things in the sheet, for keeping Tab inside it
 const focusables = (el) => [...el.querySelectorAll('button, a[href], input, [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled && x.offsetParent !== null);
 
-export default function Settings({ onClose }) {
+export default function Settings({ onClose, at = null }) {
   const [s, setS] = useState(read);
   const [q, setQ] = useState(quality);
   const [reload, setReload] = useState(null); // { level, world } when the world that's up can't retune
@@ -36,7 +36,14 @@ export default function Settings({ onClose }) {
   // focus in, kept in, and given back on the way out; Escape closes
   useEffect(() => {
     const back = document.activeElement;
-    const into = requestAnimationFrame(() => sheet.current?.querySelector('[aria-checked="true"], button')?.focus({ preventScroll: true }));
+    // (opened at a section, `at`: its heading in view and in focus, so what was asked for is what's read first)
+    const into = requestAnimationFrame(() => {
+      const head = at ? sheet.current?.querySelector(`#settings-${CSS.escape(at)}`) : null;
+      if (head) {
+        head.scrollIntoView({ block: 'start' });
+        head.focus({ preventScroll: true });
+      } else sheet.current?.querySelector('[aria-checked="true"], button')?.focus({ preventScroll: true });
+    });
     const onKey = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -68,7 +75,7 @@ export default function Settings({ onClose }) {
       html.style.overflow = overflow;
       if (back instanceof HTMLElement) back.focus({ preventScroll: true });
     };
-  }, [onClose]);
+  }, [onClose, at]);
 
   // the world that's up couldn't retune: offer to build it again
   useEffect(() => {
@@ -193,7 +200,9 @@ export default function Settings({ onClose }) {
           </section>
 
           <section aria-labelledby="settings-device">
-            <h3 id="settings-device">About this device</h3>
+            <h3 id="settings-device" tabIndex={-1}>
+              About this device
+            </h3>
             <DeviceReadout />
           </section>
         </div>

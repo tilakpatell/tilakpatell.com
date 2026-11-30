@@ -12,8 +12,8 @@
 // areaOf: market/areas.js's, with these regions in
 
 import { generatedRegion } from '../../lib/space/regions';
-import { parseSectorKey, sectorAt } from '../../lib/space/address';
-import { NEIGHBOURHOODS, memberAt } from './neighbourhoods';
+import { parseSectorKey } from '../../lib/space/address';
+import { neighbourhoodInSector } from './neighbourhoods';
 import { areaOf, setRegions } from './market/areas';
 
 const CORE = Object.freeze({ id: 'core', kind: 'core', name: 'The Core', danger: 0, richness: 0 });
@@ -21,21 +21,11 @@ const PORTALS = new Set(['maelstrom', 'rift']);
 // (the hand-made neighbourhoods: how dangerous and rich each is, by what's there)
 const FEEL = { heroes: [0.3, 0.45], oldroads: [0.2, 0.4], earthside: [0.15, 0.35], stage: [0.05, 0.3], arcade: [0.15, 0.35], rift: [0.4, 0.5], maelstrom: [0.45, 0.5] };
 
-// every sector a neighbourhood's worlds and landmarks are in
-const OWN = new Map();
-for (const n of NEIGHBOURHOODS) {
-  for (const id of [...Object.keys(n.members), ...Object.keys(n.landmarks)]) {
-    const at = memberAt(id);
-    OWN.set(sectorAt(...at).join(','), n);
-  }
-  OWN.set(sectorAt(...n.centre).join(','), n);
-}
-
 export function regionOf(sector) {
   if (!Array.isArray(sector) || sector.length < 3 || !sector.every(Number.isFinite)) return CORE;
   const [sx, sy, sz] = sector;
   if (!sx && !sy && !sz) return CORE;
-  const n = OWN.get(`${sx},${sy},${sz}`);
+  const n = neighbourhoodInSector([sx, sy, sz]);
   if (n) {
     const [danger, richness] = FEEL[n.id] ?? [0.2, 0.3];
     return { id: n.id, kind: PORTALS.has(n.id) ? 'portal' : 'neighbourhood', name: n.name, danger, richness };

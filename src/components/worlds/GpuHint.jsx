@@ -1,6 +1,6 @@
-import { IconChip, IconClose } from '../icons';
+import { IconChip } from '../icons';
 import { CopyButton } from '../ui';
-import { FLAG } from '../../lib/gpuHint';
+import { FLAG, HINT } from '../../lib/gpuHint';
 
 // How to put the browser on the graphics card (lib/gpuHint says when): the
 // system's own setting first, which every browser on it follows; then, in
@@ -31,27 +31,21 @@ export function GpuSteps({ os, browser }) {
   );
 }
 
-// Over a world, once for each chip (lib/gpuHint's HINT_KEY keeps the one
-// told): the site asks for the high-performance chip, and the browser and
-// the system decide; this one is drawing on the processor's own graphics.
-export function GpuHint({ chip, os, browser, onClose }) {
+// Which chip is drawing and who chooses it, with the steps: Settings' block
+// (About this device, DeviceReadout.jsx), there whenever lib/gpuHint says
+// the chip is a built-in one. The site's toast says so once a chip, over
+// the map or a world, and its "How" opens Settings here (WorldGate.jsx);
+// this was a panel over the world itself, in the middle of the flight.
+export function GpuHint({ chip, os, browser }) {
   return (
-    <aside className="world-gate world-gpu-hint" aria-labelledby="world-gpu-hint-title">
-      <button type="button" className="world-gate-x" aria-label="Close the graphics hint" onClick={onClose}>
-        <IconClose aria-hidden="true" />
-      </button>
-      <p className="world-gate-title" id="world-gpu-hint-title">
-        <IconChip aria-hidden="true" /> Drawing on the built-in graphics
+    <div className="world-gpu-hint">
+      <p className="world-gpu-title">
+        <IconChip aria-hidden="true" /> {HINT.title}
       </p>
-      <p className="world-gate-text">
+      <p className="world-gpu-text">
         This browser is drawing on {chip}, the processor’s own graphics. The site asks for the high-performance chip, but the browser and {os === 'linux' ? 'the system' : 'Windows'} choose which one it gets. If this computer also has an NVIDIA or AMD graphics card, the worlds run far better on it:
       </p>
       <GpuSteps os={os} browser={browser} />
-      <div className="world-gate-actions">
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
-          Got it
-        </button>
-      </div>
-    </aside>
+    </div>
   );
 }
