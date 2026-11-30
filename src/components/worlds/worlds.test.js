@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEEDS_GPU, needsGpu, WORLD_MB, WORLDS, wayOut, worldAt } from './worlds';
+import { NEEDS_GPU, flownAt, needsGpu, WORLD_MB, WORLDS, wayOut, worldAt } from './worlds';
 
 describe('the worlds', () => {
   it('each say how much they download, so a phone can be asked first', () => {
@@ -16,6 +16,11 @@ describe('the worlds', () => {
     expect(worldAt('/middle-earthling')).toBeNull();
     expect(worldAt('/home')).toBeNull();
     expect(worldAt('/')).toBeNull();
+  });
+
+  it('counts the universe map with the worlds as somewhere flown, and no classic page', () => {
+    for (const p of ['/', '/universe', '/universe/starwars', '/galaxy', '/galaxy/hoth', '/galaxy/hoth/surface', '/avengers']) expect(flownAt(p), p).toBe(true);
+    for (const p of ['/home', '/experience', '/resume', '/changes', '/universes']) expect(flownAt(p), p).toBe(false);
   });
 
   it('are the closest one when a world sits inside another’s address', () => {

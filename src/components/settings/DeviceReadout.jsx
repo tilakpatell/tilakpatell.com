@@ -3,6 +3,8 @@ import { device, storageFree } from '../../lib/device';
 import { gpu } from '../../lib/gpu';
 import { rendererLine } from './settings.js';
 import { rendererReport } from '../../runtime/backend.js';
+import { gpuHint, whereOf } from '../../lib/gpuHint';
+import { GpuHint } from '../worlds/GpuHint';
 
 // What Auto sees here (the graphics chip and its grade, the tier, the
 // memory, whether hardware acceleration is on) and, while a world is up on
@@ -10,7 +12,9 @@ import { rendererReport } from '../../runtime/backend.js';
 // triangles of the last frame (its renderer's info), read twice a second,
 // and which renderer it draws with (WebGPU or WebGL 2 through the node
 // renderer for a 'nodes' world, the classic one for a 'glsl' world:
-// runtime/backend.js), with the ?gpu= asked.
+// runtime/backend.js), with the ?gpu= asked. Where the chip drawing is a
+// processor's own (lib/gpuHint), the way onto a graphics card is under the
+// readout: the site's toast says so once a chip, and its "How" opens here.
 
 const GRADE = { ultra: 'Strong', high: 'Good', mid: 'Modest' };
 const TIER = { high: 'Laptop or desktop', mid: 'Phone, tablet or small computer', low: 'Weak device' };
@@ -69,6 +73,8 @@ export default function DeviceReadout() {
       alive = false;
     };
   }, []);
+  const at = whereOf();
+  const hint = gpuHint({ renderer: g.renderer, software: g.software, phone: d.phone, os: at.os });
   const accel = !g.webgl ? 'No WebGL' : g.software ? 'Off (drawing in software)' : 'On';
   const rows = [
     ['Graphics chip', g.renderer || 'Not reported by this browser'],
@@ -106,6 +112,7 @@ export default function DeviceReadout() {
         </p>
       )}
       {live && live.calls == null && <p className="settings-note">Draw calls and triangles show while a 3D world is open behind this panel.</p>}
+      {hint && <GpuHint chip={hint.chip} os={hint.os} browser={at.browser} />}
     </div>
   );
 }
