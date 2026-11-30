@@ -76,6 +76,20 @@ const pass = (what) => console.log(`ok   ${what}`);
 
 const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms, polling: 500 }).then(() => true, () => false);
 const held = (page) => page.evaluate(() => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).goods());
+// H opens the Hangar's Systems page: in the flight menu's Ship tab since the
+// quiet HUD (#1345, the corner's button hidden while flying), or the Hangar's
+// own dialog where the page still has one; its Systems tab clicked if it
+// opened on another page
+const openSystems = async (page) => {
+  await page.keyboard.press('h');
+  const box = page.locator('.hangar-systems').first();
+  if (!(await box.waitFor({ timeout: 30000 }).then(() => true, () => false))) {
+    await page.getByRole('tab', { name: 'Systems' }).first().click();
+    await box.waitFor({ timeout: 30000 });
+  }
+  return page.locator('[role="dialog"]').filter({ has: box }).first();
+};
+
 try {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   await ctx.addInitScript(() => {
@@ -93,11 +107,8 @@ try {
   await page.waitForFunction(() => window.__universeDebug?.state?.model && window.__universeDebug.market?.(), null, { timeout: 300000, polling: 250 });
   await page.locator('canvas').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
   // the Systems tab's head
-  await page.locator('.universe-hangar-btn').waitFor({ timeout: 60000 });
-  await page.keyboard.press('h');
-  const dialog = page.getByRole('dialog', { name: 'Hangar' });
-  await dialog.waitFor({ timeout: 60000 });
-  await dialog.getByRole('tab', { name: 'Systems' }).click();
+  await page.waitForTimeout(1500);
+  const dialog = await openSystems(page);
   const head = await dialog.locator('.hangar-systems').innerText();
   if (/hauler and cook/i.test(head) && /the lab/i.test(head)) pass('the Systems tab names the hauler and its lab');
   else fail(`the Systems tab's head: ${head.slice(0, 160)}`);
