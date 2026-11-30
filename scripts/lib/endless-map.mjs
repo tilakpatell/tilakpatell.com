@@ -4,7 +4,8 @@
 //
 // The ship on the chart: after each step's record, and at the end of each leg
 // of `travel`, the nav map is opened with M and the ship's marker must be on
-// its chart, inside its circle (lane 6a's shipOnChart, ./navmap.mjs). It
+// its chart, on its stage (lane 6a's shipOnChart, ./navmap.mjs: a circle till
+// main's star chart, a box since). It
 // never throws: a map that never comes is a miss, and one it left open is
 // closed again.
 //   const { map, why, drawn, inside, edge, readout } = await onChart(page)
@@ -70,20 +71,21 @@ export async function onChart(page, { look = shipOnChart, timeout = SLOW } = {})
     if (await page.$('.navmap').catch(() => null)) await page.keyboard.press('Escape'); // (only when open: the flight takes an Escape too)
   }
   const map = seen.drawn && seen.inside ? 'ok' : 'FAIL';
-  const why = map === 'ok' ? null : seen.error ? `the nav map never showed the ship (${seen.error})` : !seen.drawn ? 'the ship’s marker isn’t on the nav map’s chart' : `the ship’s marker is outside the chart’s circle (${seen.readout})`;
+  const why = map === 'ok' ? null : seen.error ? `the nav map never showed the ship (${seen.error})` : !seen.drawn ? 'the ship’s marker isn’t on the nav map’s chart' : `the ship’s marker is outside the chart’s stage (${seen.readout})`;
   return { ...seen, map, why };
 }
 
-// A zoom landed: the chart's range rings moved, then held still for three
+// A zoom landed: the chart's range (its data-range: the star chart has no
+// range rings since main's redesign) moved, then held still for three
 // frames, so the glide is over and the view drawn is the one the next press
 // zooms from. (A key's zoom reads the view the chart last drew once a glide
 // is over, and a glide is one frame here: a press sent before that frame is
 // drawn zooms from the same view as the one before it, so ten quick presses
-// can land as one.) True once landed; false when the rings never moved.
+// can land as one.) True once landed; false when the range never moved.
 export async function zoomed(page, act, { timeout = WAIT } = {}) {
-  const was = await page.evaluate(() => [...document.querySelectorAll('.navmap-chart .navmap-ring')].map((e) => e.getAttribute('rx')).join());
+  const was = await page.evaluate(() => document.querySelector('.navmap-chart')?.dataset.range ?? '');
   await act();
-  const moved = await page.waitForFunction((w) => [...document.querySelectorAll('.navmap-chart .navmap-ring')].map((e) => e.getAttribute('rx')).join() !== w, was, { polling: 'raf', timeout }).then(
+  const moved = await page.waitForFunction((w) => (document.querySelector('.navmap-chart')?.dataset.range ?? '') !== w, was, { polling: 'raf', timeout }).then(
     () => true,
     () => false,
   );
@@ -91,7 +93,7 @@ export async function zoomed(page, act, { timeout = WAIT } = {}) {
   return page.evaluate(
     () =>
       new Promise((done) => {
-        const key = () => [...document.querySelectorAll('.navmap-chart .navmap-ring')].map((e) => e.getAttribute('rx')).join();
+        const key = () => document.querySelector('.navmap-chart')?.dataset.range ?? '';
         let last = key();
         let still = 0;
         let n = 0;

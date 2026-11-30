@@ -4,7 +4,7 @@ import { FAR, fillTable, mapStep, onChart, pressTurns, widest } from './endless-
 
 // A page as the map step sees one: the scene's chart (__universeDebug.charted)
 // and lane 2's sectors, run in Node. A zoom (a key, or the wheel's turns)
-// moves the chart's range rings and brings the chart's next answer, as a zoom
+// moves the chart's range (its data-range) and brings the chart's next answer, as a zoom
 // changes the ask's key; `tick` answers on each poll too, as the nav map's
 // once-a-second ask does; the `still` presses (by their count) move nothing,
 // as at the range's widest, though the map's ask still brings an answer. What a page.evaluate hands back goes through JSON, as it does from
@@ -34,10 +34,10 @@ function fakePage({ known = [], cap = 12, sectors = {}, answer = 1, tick = 0, ma
     __universe: () => ({ ship: { x: 0, y: 0, z: 0 } }),
     requestAnimationFrame: (cb) => setTimeout(() => cb(0), 0),
   };
-  const ring = { getAttribute: () => String((1e5 / world.range) ** 0.375 * 470) };
+  // (the star chart says its range on .navmap-chart, as NavChart.jsx's data-range: it has no range rings)
   const doc = {
-    querySelectorAll: (sel) => (sel === '.navmap-chart .navmap-ring' ? [ring] : []),
-    querySelector: (sel) => (sel === '.navmap-chart' ? { dataset: { level: world.range < 250000 ? 'neighbourhood' : 'universe' }, getBoundingClientRect: () => ({ left: 100, top: 50, width: 600, height: 600 }) } : null),
+    querySelectorAll: () => [],
+    querySelector: (sel) => (sel === '.navmap-chart' ? { dataset: { level: world.range < 250000 ? 'neighbourhood' : 'universe', range: String(Math.round(world.range)) }, getBoundingClientRect: () => ({ left: 100, top: 50, width: 600, height: 600 }) } : null),
   };
   const stub = () => {
     vi.stubGlobal('window', win);
@@ -66,7 +66,7 @@ function fakePage({ known = [], cap = 12, sectors = {}, answer = 1, tick = 0, ma
       press: async (key) => {
         world.keys.push(key);
         if (key === 'Escape') world.open = false;
-        else if (still.includes(world.keys.length)) world.answers += answer; // (an answer, but the rings stay)
+        else if (still.includes(world.keys.length)) world.answers += answer; // (an answer, but the range stays)
         else zoom(key === '+' ? 1 / 1.5 : 1.5);
       },
     },
@@ -90,12 +90,12 @@ describe('the ship on the chart at a step', () => {
     await expect(onChart(page, { look })).resolves.toMatchObject({ map: 'ok', why: null, readout: 'Sector 1, 0, 0 · Level' });
     expect(look).toHaveBeenCalledWith(page, expect.objectContaining({ timeout: expect.any(Number) }));
   });
-  it('fails when the marker isn’t drawn, or is off the circle, and says which', async () => {
+  it('fails when the marker isn’t drawn, or is off the stage, and says which', async () => {
     const { page } = fakePage();
     const off = await onChart(page, { look: async () => ({ drawn: false, inside: false, edge: false, readout: null }) });
     expect(off).toMatchObject({ map: 'FAIL', why: expect.stringMatching(/isn’t on the nav map’s chart/) });
     const out = await onChart(page, { look: async () => ({ drawn: true, inside: false, edge: true, readout: 'Sector 0, 0, 0 · Level' }) });
-    expect(out).toMatchObject({ map: 'FAIL', why: expect.stringMatching(/outside the chart’s circle/) });
+    expect(out).toMatchObject({ map: 'FAIL', why: expect.stringMatching(/outside the chart’s stage/) });
   });
   it('fails, and never throws, when the map never comes, and closes one it left open', async () => {
     const { page, world } = fakePage({ mapOpen: true });
@@ -136,7 +136,7 @@ describe('the presses the chart’s ask is timed over', () => {
 });
 
 describe('the chart out to its widest', () => {
-  it('turns the wheel over the chart’s middle with no wait between, till the rings land', async () => {
+  it('turns the wheel over the chart’s middle with no wait between, till the range lands', async () => {
     const { page, world } = fakePage();
     await expect(widest(page)).resolves.toBe(true);
     expect(world.wheel).toEqual([['at', 400, 350], ...Array(10).fill(['wheel', 100])]);

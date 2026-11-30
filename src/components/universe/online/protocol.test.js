@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAMAGE_MAX, FLAG, FLOOD, GUARD, NAME_MAX, PACK_MAX, PACK_NEAR, PUNCH_MAX, RATES, STALE_MS, aimedAt, allyStep, cleanName, createLimiter, hitCounts, hunterHitCounts, randomCallsign, readAlly, readCursor, readFoot, readHello, readHit, readHunterHit, readPack, readPose, readRam, readShot, ramCounts, RAM_MAX, sample, writeCursor, writeFactions, writeFoot, writeLooksWire, writePack, writePose, writeShot } from './protocol';
+import { DAMAGE_MAX, FLAG, FLOOD, GUARD, NAME_MAX, PACK_MAX, PACK_NEAR, PUNCH_MAX, RATES, STALE_MS, aimedAt, allyStep, cleanName, createLimiter, hitCounts, hunterHitCounts, randomCallsign, readAlly, readCursor, readFoot, readHello, readHit, readHunterHit, readPack, readPose, readRam, readShot, ramCounts, RAM_MAX, readTiersWire, sample, writeCursor, writeFactions, writeFoot, writeLooksWire, writePack, writePose, writeShot, writeTiersWire } from './protocol';
 import { STOCK_LOADOUT, writeOutfit } from '../outfit';
 import { CONTACT } from '../../../lib/combat/contact';
 import { STOCK_BUILD, writeBuild } from '../shipyard/build';
@@ -51,6 +51,16 @@ describe('readHello', () => {
     expect(h.factions).toEqual(NO_FACTIONS);
     expect(h).toMatchObject({ name: 'Old Timer', kind: 'falcon', kills: 2, where: '/universe' });
   });
+  it('reads the tiers a hull wears, Mk I for an older build or junk, never past Mk V', () => {
+    expect(readHello({ n: 'Old Timer' }).tiers).toEqual({ hold: 1, scanner: 1 });
+    expect(readHello({ n: 'A', t: [3, 5] }).tiers).toEqual({ hold: 3, scanner: 5 });
+    expect(readHello({ n: 'A', t: [9, 2.5] }).tiers).toEqual({ hold: 1, scanner: 1 });
+    expect(readHello({ n: 'A', t: 'h5' }).tiers).toEqual({ hold: 1, scanner: 1 });
+    expect(writeTiersWire({ hold: 1, scanner: 1 })).toBe(null);
+    expect(writeTiersWire(null)).toBe(null);
+    expect(writeTiersWire({ hold: 3, scanner: 1, engines: 5 })).toEqual([3, 1]);
+    expect(readTiersWire(writeTiersWire({ hold: 5, scanner: 4 }))).toEqual({ hold: 5, scanner: 4 });
+  });
   it('lv is clamped and f is whitelisted', () => {
     expect(readHello({ n: 'A', lv: 99 }).level).toBe(11);
     expect(readHello({ n: 'A', lv: 7 }).level).toBe(7);
@@ -78,11 +88,11 @@ describe('readHello', () => {
   });
 
   it('reads a hello and cleans it', () => {
-    expect(readHello({ n: ' Ace ', k: 'xwing', c: 3, w: '/middle-earth' })).toEqual({ name: 'Ace', kind: 'xwing', loadout: STOCK_LOADOUT, build: null, looks: null, kills: 3, where: '/middle-earth', level: 1, factions: NO_FACTIONS });
+    expect(readHello({ n: ' Ace ', k: 'xwing', c: 3, w: '/middle-earth' })).toEqual({ name: 'Ace', kind: 'xwing', loadout: STOCK_LOADOUT, build: null, looks: null, kills: 3, where: '/middle-earth', level: 1, factions: NO_FACTIONS, tiers: { hold: 1, scanner: 1 } });
   });
   it('drops an unknown ship and bad kills', () => {
-    expect(readHello({ n: 'A', k: '<img>', c: -5, w: 'javascript:alert(1)' })).toEqual({ name: 'A', kind: null, loadout: STOCK_LOADOUT, build: null, looks: null, kills: 0, where: null, level: 1, factions: NO_FACTIONS });
-    expect(readHello({ n: '', k: null, c: 'lots' })).toEqual({ name: 'Pilot', kind: null, loadout: STOCK_LOADOUT, build: null, looks: null, kills: 0, where: null, level: 1, factions: NO_FACTIONS });
+    expect(readHello({ n: 'A', k: '<img>', c: -5, w: 'javascript:alert(1)' })).toEqual({ name: 'A', kind: null, loadout: STOCK_LOADOUT, build: null, looks: null, kills: 0, where: null, level: 1, factions: NO_FACTIONS, tiers: { hold: 1, scanner: 1 } });
+    expect(readHello({ n: '', k: null, c: 'lots' })).toEqual({ name: 'Pilot', kind: null, loadout: STOCK_LOADOUT, build: null, looks: null, kills: 0, where: null, level: 1, factions: NO_FACTIONS, tiers: { hold: 1, scanner: 1 } });
   });
   it('reads the paint job and parts fitted, and only ones it knows', () => {
     const l = { ...STOCK_LOADOUT, paint: 'sith', booster: 'portal', guns: 'fusion', fins: 'fins' };

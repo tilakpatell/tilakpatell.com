@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { HAND_MARKS } from './marks';
+import { paintStage } from './paint';
+import { placeMarks } from './place';
+import { horizonAt, lightAt, northOf, stageDust, stageFrame, stageGrid, stageView } from './stage';
+
+// a document of canvases whose 2D context takes every call and counts them (no browser here)
+function fakeDocument() {
+  const made = [];
+  const gradient = { addColorStop() {} };
+  const doc = {
+    defaultView: { devicePixelRatio: 2, getComputedStyle: () => ({ getPropertyValue: () => ' "JetBrains Mono", monospace ' }) },
+    documentElement: {},
+    createElement() {
+      const calls = {};
+      const canvas = { width: 0, height: 0, ownerDocument: doc };
+      const g = new Proxy(
+        { canvas },
+        {
+          get(target, key) {
+            if (key in target) return target[key];
+            if (key === 'measureText') return (t) => ({ width: String(t).length * 6 });
+            if (typeof key === 'string' && key.startsWith('create')) return () => gradient;
+            return () => {
+              calls[key] = (calls[key] ?? 0) + 1;
+            };
+          },
+          set(target, key, value) {
+            target[key] = value;
+            return true;
+          },
+        },
+      );
+      canvas.getContext = () => g;
+      made.push({ canvas, g, calls });
+      return canvas;
+    },
+  };
+  return { doc, made };
+}
+
+describe('the nav map’s painter', () => {
+  it('draws nothing, and throws nothing, with no canvas or no context', () => {
+    expect(() => paintStage(null, {})).not.toThrow();
+    const { doc } = fakeDocument();
+    expect(() => paintStage({ ownerDocument: doc, getContext: () => null, width: 0, height: 0 }, { frame: stageFrame() })).not.toThrow();
+  });
+  it('paints the sky, the plane and every kind of place without a slip', () => {
+    const { doc, made } = fakeDocument();
+    const canvas = doc.createElement('canvas');
+    const frame = stageFrame({ w: 900, h: 600 });
+    for (const view of [stageView({ range: 2000 }), stageView({ range: 120000 }), stageView({ range: 120000, pitch: 9 }), stageView({ range: 3000000, yaw: 1, pitch: 0 })]) {
+      const marks = [...HAND_MARKS, { id: 'g', kind: 'star', name: 'A sun', at: [900, 300, 0], priority: 1, color: '#fc8', levels: ['system', 'neighbourhood', 'universe'], shape: 'star', reach: 400, generated: true, pickable: true }, { id: 'odd', kind: 'thing', name: 'Odd', at: [0, -40, 500], priority: 1, color: 'not a colour', levels: ['system', 'neighbourhood', 'universe'], pickable: true }];
+      const placed = placeMarks(view, marks, frame, {});
+      const lightOf = (p) => lightAt(Math.hypot(p.mark.at[0], p.mark.at[2]) / view.range);
+      expect(() => paintStage(canvas, { frame, view, grid: stageGrid(view, frame), dust: stageDust(view, frame), level: 'neighbourhood', placed, dim: new Set(['g']), clear: [{ x0: 0, y0: 0, x1: 50, y1: 20 }], horizon: horizonAt(view, frame), north: northOf(view), lightOf })).not.toThrow();
+    }
+    expect([canvas.width, canvas.height]).toEqual([1800, 1200]); // (at the screen's own pixels, two to one at most)
+    const stage = made[0].calls;
+    expect(stage.fillRect).toBeGreaterThan(0); // (the sky)
+    expect(stage.stroke).toBeGreaterThan(0); // (the grid)
+    expect(stage.drawImage).toBeGreaterThan(0); // (the stars, and each place's light)
+    expect(stage.fillText).toBeGreaterThan(0); // (a sector's name, north's N)
+    expect(made[0].g.font).toContain('JetBrains Mono'); // (the page's own mono)
+  });
+  // (lane 6b: a generated place under a hand-made name or dot, or a live mark's name, is hidden till the list
+  // lights it, so no light of it is drawn on the words or the dot over it)
+  it('paints no light, and no stem, for a place hidden under another', () => {
+    const frame = stageFrame({ w: 900, h: 600 });
+    const view = stageView({ range: 120000 });
+    const mark = { id: 'E:0,0:1:1', kind: 'world', name: 'Ost', at: [3000, 2500, 0], priority: 20, color: '#8a6', levels: ['neighbourhood'], shape: 'dot', pickable: true, generated: true };
+    const [p] = placeMarks(view, [mark], frame, {});
+    const painted = (placed) => {
+      const { doc, made } = fakeDocument();
+      paintStage(doc.createElement('canvas'), { frame, view, grid: stageGrid(view, frame), dust: [], level: 'neighbourhood', placed, horizon: horizonAt(view, frame), north: northOf(view), lightOf: () => 1 });
+      return made[0].calls;
+    };
+    const none = painted([]);
+    const shown = painted([p]);
+    expect(shown.drawImage).toBeGreaterThan(none.drawImage ?? 0); // (its light)
+    expect(shown.lineTo).toBeGreaterThan(none.lineTo ?? 0); // (its stem: it stands above the plane)
+    const hidden = painted([{ ...p, under: true }]);
+    expect(hidden.drawImage ?? 0).toBe(none.drawImage ?? 0);
+    expect(hidden.lineTo ?? 0).toBe(none.lineTo ?? 0);
+  });
+});

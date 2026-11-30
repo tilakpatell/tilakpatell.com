@@ -6,7 +6,8 @@
 // light face, instead.
 //
 // UNIVERSE, universeOf, rngOf, hash64 (seed.js: a seeded generator, and the
-// hash it seeds from); fullSector, placeOf, placeIn (space.js);
+// hash it seeds from, which the market's rolls take too); fullSector,
+// placeOf, placeIn (space.js);
 // orbitAt, moonAt, bodiesAt, spaceTime (orbits.js); systemReach (systems.js);
 // THING_BASE, THING_CELLS, THING_NEAR, THING_KINDS, thingRow
 // (things.js); SECTOR_EXTRAS, NEBULA_SHOW (extras/index.js); WONDER_KINDS (tables.js); STATION_BASE, stationsOf

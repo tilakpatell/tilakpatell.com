@@ -40,7 +40,18 @@ describe('where(), for the nav map', () => {
       holder: { id: 'empire', name: 'The Galactic Empire', side: 'starwars' },
       cameFrom: null,
       traffic: [{ id: 3, kind: 'freighter', x: 1, y: 2, z: 3 }],
+      generated: [],
     });
+  });
+
+  // (main's generated planets on the nav map: places/planetsAround.js, the scene's, which reaches the generator)
+  it('hands on the generated planets round the ship from its dep, read at each ask, and none without one', () => {
+    let rows = [{ id: 'E:1,0:0:0', name: 'Ost', at: [1, 2, 3], color: '#88aa66', tags: ['surveyed'] }];
+    const where = createWhere(fakes({ generated: () => rows }));
+    expect(where().generated).toEqual(rows);
+    rows = [];
+    expect(where().generated).toEqual([]);
+    expect(createWhere(fakes({ generated: () => null }))().generated).toEqual([]);
   });
 
   it('says where it’s going and how: a jump, super speed, or on through a portal', () => {

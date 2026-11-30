@@ -10,6 +10,7 @@ import * as wallet from './wallet';
 import * as powerBar from './powerBar';
 import * as fit from './fit';
 import * as space from './space';
+import * as menu from './menu';
 import * as foot from './foot';
 import * as crew from './crew';
 
@@ -23,6 +24,7 @@ const FACE = [
   [powerBar, ['PowerBar']],
   [fit, ['statsOf', 'useShipyardPage']],
   [space, ['PALETTE', 'PLACES', 'SECTORS', 'SECTOR_RADIUS', 'mapSectorOf', 'sectorOf', 'tint']],
+  [menu, ['GroundMenu', 'readGroundTab', 'useFlightMode']],
 ];
 
 describe('universe/shared', () => {

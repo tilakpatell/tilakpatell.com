@@ -4,7 +4,7 @@
 // there, handed the check's own helpers (open, check, click, jpg, namesClash,
 // pickByName and its page errors):
 //   node scripts/navmap-check.mjs endless
-// Every wait is on a condition: a zoom waits till the range rings have moved
+// Every wait is on a condition: a zoom waits till the chart's range (data-range) has moved
 // and then stood still for three frames, a trip on the scene's clock and the
 // wall's. (Each is capped at five minutes at most: at low, on a desktop's
 // window, the page can stall for most of a minute as the map opens.)
@@ -43,13 +43,13 @@ const waitFor = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { polling: 
   () => false,
 );
 async function zoom(page, act) {
-  const was = await page.evaluate(() => [...document.querySelectorAll('.navmap-chart .navmap-ring')].map((e) => e.getAttribute('rx')).join());
+  const was = await page.evaluate(() => document.querySelector('.navmap-chart')?.dataset.range ?? '');
   await act();
-  await page.waitForFunction((w) => [...document.querySelectorAll('.navmap-chart .navmap-ring')].map((e) => e.getAttribute('rx')).join() !== w, was, { polling: 'raf', ...SLOW });
+  await page.waitForFunction((w) => (document.querySelector('.navmap-chart')?.dataset.range ?? '') !== w, was, { polling: 'raf', ...SLOW });
   await page.evaluate(
     () =>
       new Promise((done) => {
-        const key = () => [...document.querySelectorAll('.navmap-chart .navmap-ring')].map((e) => e.getAttribute('rx')).join();
+        const key = () => document.querySelector('.navmap-chart')?.dataset.range ?? '';
         let last = key();
         let still = 0;
         let n = 0;
@@ -258,7 +258,8 @@ export async function endlessMode({ open, check, click, jpg, namesClash, errors 
     await page.waitForFunction(() => window.location.hash === '#/universe', null, { timeout: 30000 });
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship, null, { timeout: 120000 });
-    await page.waitForSelector('.universe-navmap-btn', { timeout: 400000 });
+    // (on the page, not in sight: flying, main's quiet HUD keeps it in its menu, as navmap-check.mjs's open waits)
+    await page.waitForSelector('.universe-navmap-btn', { timeout: 400000, state: 'attached' });
     const far = await toSystem(page, 'E:9,0:0', SLOW);
     console.log(`info the ship is by ${far.name} (${far.id}), nine sectors out`);
     await mapUp(page);

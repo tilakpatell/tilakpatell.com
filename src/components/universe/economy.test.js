@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createSaves } from '../../runtime/saves';
 import {
+  BY_DANGER,
+  DANGER_PAY,
   EARN,
   LEVELS,
   LOG_MAX,
@@ -127,6 +129,21 @@ describe('earning', () => {
       xp: 0,
       levelUp: null,
     });
+  });
+
+  it('pays a fight more where it’s dangerous, and the xp the same anywhere', () => {
+    const { econ } = fresh();
+    expect(econ.earn('killHunter', 1, { danger: 1 })).toMatchObject({ credits: Math.round(EARN.killHunter.credits * (1 + DANGER_PAY)), xp: EARN.killHunter.xp });
+    expect(econ.earn('killPirate', 2, { danger: 0.5 }).credits).toBe(Math.round(EARN.killPirate.credits * 2 * 1.75));
+    expect(econ.earn('rescued', 1, { danger: 0 }).credits).toBe(EARN.rescued.credits);
+    // (held to 0…1; junk is the Core's)
+    expect(econ.earn('killHunter', 1, { danger: 9 }).credits).toBe(Math.round(EARN.killHunter.credits * (1 + DANGER_PAY)));
+    expect(econ.earn('killHunter', 1, { danger: NaN }).credits).toBe(EARN.killHunter.credits);
+    // a place found, data sold or a quest pays the same anywhere
+    expect(econ.earn('found', 1, { danger: 1 }).credits).toBe(EARN.found.credits);
+    expect(econ.earn('data', 1, { danger: 1 }).credits).toBe(EARN.data.credits);
+    expect(BY_DANGER).toContain('killAce');
+    expect(BY_DANGER).not.toContain('questDone');
   });
 
   it('killing civilians earns nothing', () => {

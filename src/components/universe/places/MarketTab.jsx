@@ -45,24 +45,27 @@ export default function MarketTab({ dest = null, station: given = null, crew }) 
               {r.name}
               {r.have > 0 && <b> × {r.have}</b>}
             </span>
-            {r.buy !== null && (
-              <button type="button" className="chip" disabled={!r.canBuy} onClick={() => buy(r)}>
-                {MARKET.buy(r.buy)}
+            {/* (what it pays, then what it costs: a board's bid and ask, on one line beside the name) */}
+            <span className="universe-market-acts">
+              <button type="button" className="chip" disabled={!r.canSell} onClick={() => sell(r, 1)}>
+                {MARKET.sell(r.sell)}
               </button>
-            )}
-            <button type="button" className="chip" disabled={!r.canSell} onClick={() => sell(r, 1)}>
-              {MARKET.sell(r.sell)}
-            </button>
-            {r.have > 1 && (
-              <button type="button" className="chip" onClick={() => sell(r, r.have)}>
-                {MARKET.sellAll}
-              </button>
-            )}
-            {r.have > 0 && (
-              <button type="button" className="chip" onClick={() => dump(r)}>
-                {MARKET.dump}
-              </button>
-            )}
+              {r.buy !== null && (
+                <button type="button" className="chip" disabled={!r.canBuy} onClick={() => buy(r)}>
+                  {MARKET.buy(r.buy)}
+                </button>
+              )}
+              {r.have > 1 && (
+                <button type="button" className="chip" onClick={() => sell(r, r.have)}>
+                  {MARKET.sellAll}
+                </button>
+              )}
+              {r.have > 0 && (
+                <button type="button" className="chip" onClick={() => dump(r)}>
+                  {MARKET.dump}
+                </button>
+              )}
+            </span>
           </li>
         ))}
       </ul>

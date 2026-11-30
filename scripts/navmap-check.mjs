@@ -44,7 +44,8 @@ async function open(viewport, ship) {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto(URL, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship, null, { timeout: 120000 });
-  await page.waitForSelector('.universe-navmap-btn', { timeout: 400000 }); // (once the shaders are in: minutes in software GL)
+  // (once the shaders are in: minutes in software GL; on the page, not in sight: flying, the quiet HUD keeps it in its menu)
+  await page.waitForSelector('.universe-navmap-btn', { timeout: 400000, state: 'attached' });
   await page.waitForTimeout(2000);
   return page;
 }
@@ -62,14 +63,13 @@ const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png`, timeo
 const jpg = (page, name) => page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 80, timeout: 300000 });
 const state = (page) => page.evaluate(() => ({ ...window.__universe(), hash: window.location.hash }));
 const navOpen = (page) => page.waitForSelector('.navmap', { timeout: 60000 });
-// the names showing on the chart: two that meet, or one past its circle's
+// the names showing on the chart: two that meet, or one past its stage's
 // edge (chartLabels.js lays them out), in words; null for none
 const namesClash = () => {
   const c = document.querySelector('.navmap-chart').getBoundingClientRect();
-  const R = c.width / 2;
   // (a name with no room of its own shows only on a hover or a pick, over the rest on purpose)
   const names = [...document.querySelectorAll('.navmap-places .navmap-name:not([data-off])')].filter((n) => n.offsetParent).map((n) => [n.textContent, n.getBoundingClientRect()]);
-  for (const [t, b] of names) if ([b.left, b.right].some((x) => [b.top, b.bottom].some((y) => Math.hypot(x - c.left - R, y - c.top - R) > R + 1))) return `${t} past the edge`;
+  for (const [t, b] of names) if (b.left < c.left - 1 || b.right > c.right + 1 || b.top < c.top - 1 || b.bottom > c.bottom + 1) return `${t} past the edge`;
   for (let i = 0; i < names.length; i++)
     for (let j = i + 1; j < names.length; j++) {
       const [a, b] = [names[i][1], names[j][1]];
@@ -150,7 +150,7 @@ if (run('desktop')) {
   // a drag begun on a place's name moves the chart with the hand, and picks nothing
   const from = await page.evaluate(() => {
     const c = document.querySelector('.navmap-chart').getBoundingClientRect();
-    const b = [...document.querySelectorAll('.navmap-place[aria-label]')].map((e) => [e, e.getBoundingClientRect()]).find(([, r]) => r.width && Math.hypot(r.left - c.left - c.width / 2, r.top - c.top - c.height / 2) < c.width * 0.3);
+    const b = [...document.querySelectorAll('.navmap-place[aria-label]')].map((e) => [e, e.getBoundingClientRect()]).find(([, r]) => r.width && Math.hypot(r.left - c.left - c.width / 2, r.top - c.top - c.height / 2) < c.width * 0.25);
     return b && { x: b[1].left + b[1].width / 2, y: b[1].top + b[1].height / 2, label: b[0].getAttribute('aria-label'), pressed: b[0].getAttribute('aria-pressed') };
   });
   const autoBefore = (await state(page)).auto;

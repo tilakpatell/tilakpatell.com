@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { perMinute, targets } from './pacing';
+import { DANGER_PAY } from '../economy';
+import { areaOf } from '../market/areas';
+import { PLAY, perMinute, targets } from './pacing';
 
 // the spec's targets, and a fifth either way (a change that moves one more fails here)
 const NEAR = (got, want) => [got / want, 0.8, 1.2];
@@ -15,6 +17,19 @@ describe('the pace of the ships’ tiers', () => {
       const all = [combat, explore, trade];
       expect(Math.max(...all) / Math.min(...all), `Mk ${t}`).toBeLessThanOrEqual(3);
     }
+  });
+
+  it('pays a fight where a tier’s pilot works as the game does, within a fifth', () => {
+    // (the wallet's danger pay, economy.js's BY_DANGER, round the ring of sectors that far out:
+    // the model's own row was a guess the game didn't pay till the playtest found it)
+    const ring = (d) => Array.from({ length: 2 * d + 1 }, (_, i) => i - d).flatMap((a) => [[d, 0, a], [-d, 0, a], [a, 0, d], [a, 0, -d]]);
+    PLAY.workAt.forEach((d, i) => {
+      const pays = ring(d).map((s) => 1 + DANGER_PAY * areaOf(s).danger);
+      const real = pays.reduce((a, b) => a + b, 0) / pays.length;
+      const [ratio, lo, hi] = NEAR(PLAY.danger[i], real);
+      expect(ratio, `Mk ${i + 1}, ${d} sectors out`).toBeGreaterThanOrEqual(lo);
+      expect(ratio, `Mk ${i + 1}, ${d} sectors out`).toBeLessThanOrEqual(hi);
+    });
   });
 
   it('holds the spec’s targets within a fifth', () => {

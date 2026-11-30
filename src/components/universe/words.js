@@ -99,7 +99,12 @@ const LORE = [
   'Nothing but a spiral, worn smooth by hands.',
 ];
 export const THINGS = {
-  verb: { mine: 'Mine', salvage: 'Salvage', scan: 'Scan', follow: 'Follow the signal', hail: 'Hail' },
+  verb: { mine: 'Mine', salvage: 'Salvage', scan: 'Scan', follow: 'Follow the signal', hail: 'Hail', survey: 'Survey', probe: 'Probe the anomaly', search: 'Search the moon', harvest: 'Harvest' },
+  surveyed: (name, facts) => `Surveyed ${name}. ${facts.join(' · ')}.`,
+  probed: (name, id) => `${name}: ${{ gravity: 'the probe falls up and comes back heavier', timeslip: 'the probe comes back a day older than it left', mirror: 'the probe sends back pictures of a planet that isn’t here', song: 'the probe records the ground singing, the same twelve notes', ghostlight: 'the probe follows the lights and they follow it back' }[id]}. The readings are worth something.`,
+  searched: (name, kind) => `${name}: ${{ cache: 'a cache, sealed and still full', wreck: 'a wreck under the dust, its logs intact', signal: 'the signal’s source, a beacon older than anyone’s maps', machine: 'a machine, still running, that stops when you land' }[kind]}.`,
+  hazard: (name, h) => `Low over ${name}: ${PLACE.danger(h.id, h.level).toLowerCase()}. The shields are taking it.`,
+  braved: (name) => `You rode out ${name}’s worst. The readings are worth something.`,
   prompt: (verb, name) => `E: ${THINGS.verb[verb]} · ${name}`,
   did: ({ verb, pay, lore, leads, trap, name }) => {
     if (verb === 'mine') return pay ? 'Ore aboard. Worth something at any station.' : 'You’ve taken all this field will give for now.';
@@ -110,6 +115,7 @@ export const THINGS = {
   },
   tail: 'Through the comet’s tail: ice samples aboard.',
   beam: (kind) => (kind === 'magnetar' ? 'A magnetar’s beam: your screens scramble.' : 'A pulsar’s beam sweeps over you: your screens scramble.'),
+  jet: 'Inside a quasar’s jet: the shields are burning off.',
   thrown: (key) => `Through the wormhole. You’re in ${key}, a long way from where you were.`,
 };
 
@@ -224,11 +230,12 @@ export const PLACE = {
   planet: { rock: 'Rocky world', ice: 'Ice world', gas: 'Gas giant', lava: 'Lava world', ocean: 'Ocean world', desert: 'Desert world', forest: 'Forest world', ringed: 'Ringed giant' },
   moon: { rocky: 'Rocky moon', icy: 'Icy moon' },
   station: 'Station',
-  thing: { rock: 'Asteroid', ice: 'Ice shard', derelict: 'Derelict', rogue: 'Rogue planet', nebula: 'Nebula', pulsar: 'Pulsar', outpost: 'Abandoned outpost', beacon: 'Beacon', relay: 'Relay array', monolith: 'Monolith', field: 'Asteroid field', icefield: 'Ice field', comet: 'Comet', rig: 'Mining rig', fleet: 'Fleet at anchor', shipyard: 'Shipyard', pocket: 'Nebula', remnant: 'Supernova remnant', storm: 'Ion storm', herd: 'Leviathan herd', swarm: 'Swarm', debris: 'Battle debris', magnetar: 'Magnetar', protostar: 'Forming star', wormhole: 'Wormhole', hole: 'Black hole', arc: 'Ringworld arc', hulk: 'Derelict hulk', giant: 'Supergiant', dyson: 'Dyson swarm', default: 'Something in space' },
+  thing: { rock: 'Asteroid', ice: 'Ice shard', derelict: 'Derelict', rogue: 'Rogue planet', nebula: 'Nebula', pulsar: 'Pulsar', outpost: 'Abandoned outpost', beacon: 'Beacon', relay: 'Relay array', monolith: 'Monolith', field: 'Asteroid field', icefield: 'Ice field', comet: 'Comet', rig: 'Mining rig', fleet: 'Fleet at anchor', shipyard: 'Shipyard', pocket: 'Nebula', remnant: 'Supernova remnant', storm: 'Ion storm', herd: 'Leviathan herd', swarm: 'Swarm', debris: 'Battle debris', magnetar: 'Magnetar', protostar: 'Forming star', wormhole: 'Wormhole', hole: 'Black hole', arc: 'Ringworld arc', hulk: 'Derelict hulk', giant: 'Supergiant', dyson: 'Dyson swarm', dwarf: 'Brown dwarf', quasar: 'Quasar', default: 'Something in space' },
   about: {
     system: ({ star, planets, station, held, companions = [] }) => `${/^[aeiou]/i.test(star) ? 'An' : 'A'} ${[star.toLowerCase(), ...companions.map((c) => `${/^[aeiou]/i.test(c) ? 'an' : 'a'} ${c}`)].join(', ').replace(/, ([^,]*)$/, ' and $1')} with ${count(planets, 'planet')}${station ? ' and a station' : ''}, held by ${held}.`,
     planet: ({ type, system, moons, rings }) => `${type} round ${system}, with ${count(moons, 'moon')}${rings ? ' and rings' : ''}.`,
     moon: ({ type, planet, system }) => `${type} of ${planet}, round ${system}.`,
+    mined: ({ planet }) => `A moon of ${planet} mined out by someone long gone: its scars cut deep, a few of their rigs still lit.`,
     station: ({ system, held }) => `A station over ${system}’s star, held by ${held}. Dock for the hangar and the shop.`,
     rock: 'A drifting rock, pitted and slow.',
     ice: 'A shard of ice, catching the light.',
@@ -260,12 +267,19 @@ export const PLACE = {
     hulk: 'A dead ship the size of a moon.',
     giant: 'A gas giant big enough to swallow a system, a storm turning on its face.',
     dyson: 'A star wrapped in a swarm of collectors, most of its light caught.',
+    dwarf: 'A failed star, too small to burn: a dull red glow through bands of cloud.',
+    quasar: 'A black hole feeding so hard its core outshines a galaxy, two jets blazing from its poles. Keep out of the jets.',
     default: 'Out here between the stars.',
   },
   held: (name) => name.replace(/^The /, 'the '), // (a faction's name mid-sentence)
   hazard: { storm: 'Ion storms', pirates: 'Pirates', minefield: 'A minefield' },
   traffic: (k) => (k >= 0.66 ? 'Busy' : k >= 0.33 ? 'Some' : 'Quiet'),
-  facts: { system: 'System', planet: 'Planet', planets: 'Planets', moons: 'Moons', rings: 'Rings', held: 'Held by', traffic: 'Traffic', hazard: 'Hazard' },
+  facts: { system: 'System', planet: 'Planet', planets: 'Planets', moons: 'Moons', rings: 'Rings', held: 'Held by', traffic: 'Traffic', hazard: 'Hazard', mined: 'Mined', resources: 'Resources', rare: 'Rare find', anomaly: 'Anomaly', ruins: 'Ruins', secret: 'A moon’s secret', station: 'Station', danger: 'Danger' },
+  good: { organics: 'Organics' },
+  anomaly: { gravity: 'Gravity runs wrong here', timeslip: 'Clocks drift in orbit', mirror: 'The sky shows another world', song: 'The ground sings on the radio', ghostlight: 'Lights move on the night side' },
+  secret: (moon, kind) => `${moon}: ${{ cache: 'a hidden cache', wreck: 'a buried wreck', signal: 'a signal from under the ice', machine: 'an old machine, still running' }[kind]}`,
+  danger: (id, level) => `${{ radiation: 'Radiation', quakes: 'Quakes', duststorms: 'Dust storms', heat: 'Heat', blizzards: 'Blizzards', cold: 'Deep cold', predators: 'Predators', spores: 'Spores', storms: 'Storms', crushing: 'Crushing winds', debris: 'Ring debris', pirates: 'Pirates' }[id]}${['', '', ', bad', ', deadly'][level] ?? ''}`,
+  mined: 'Stripped by someone long gone',
   yes: 'Yes',
   fly: 'Fly here',
   dock: 'Dock here',
@@ -284,10 +298,14 @@ export const PLACE = {
 // and the search's line while the places you know are still being found.
 export const CHART_WORDS = {
   tools: 'Chart',
+  // (a generated planet's traits under its name: places/genMarks.js's glyphs)
+  tags: { surveyed: 'surveyed', anomaly: 'an anomaly', rare: 'a rare find', exotic: 'something strange', ruins: 'ruins', secret: 'a moon’s secret', station: 'a station', hazard: 'dangerous' },
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
   toShip: 'Back to the ship',
   flat: 'Look straight down',
+  tilt: 'Tip the chart back up',
+  squares: (n) => `A square: ${n === 1 ? '1 sector' : n > 1 ? `${n} sectors` : `1/${Math.round(1 / n).toLocaleString('en-US')} sector`}`,
   fit: 'Show everything',
   sector: ([sx, sy, sz]) => `Sector ${[sx, sy, sz].map((n) => String(n).replace('-', '−')).join(', ')}`,
   height: (far, side) => (side === 0 ? 'Level with the disc' : `${far} ${side > 0 ? 'above' : 'below'} the disc`),

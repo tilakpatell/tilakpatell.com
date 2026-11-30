@@ -59,7 +59,11 @@ beforeAll(() => {
   withHole = new Map([...sectors, ['E:1,0', { ...s, extras: { ...s.extras, gargantuan: [hole] } }]]);
   const g = gargantuanSectors(UNIVERSE, [1, 0, 0], { n: 1 })[0];
   giantKey = sectorKey(...g);
-  const all = sectors.has(giantKey) ? sectors : new Map([...sectors, [giantKey, fullSector(UNIVERSE, ...g)]]);
+  const giant = sectors.has(giantKey) ? sectors : new Map([...sectors, [giantKey, fullSector(UNIVERSE, ...g)]]);
+  // (main's brown dwarfs are alone in their catalogue row, so no row of another kind is made one, and
+  // none of the three has one: E:3,0 has a real one)
+  const dwarfs = fullSector(UNIVERSE, 3, 0, 0);
+  const all = new Map([...giant, [dwarfs.id, dwarfs]]);
   byKind = new Map(
     Object.keys(KINDS).map((kind) => {
       const ss = withKind(all, kind);
@@ -174,7 +178,7 @@ describe('what a view of the chart lists', () => {
   // leaves out the lattice and the lists round systems, so the system level is
   // where each must come, by lane 3's placesAround)
   it('lists every kind of thing at the system level, each a mark carrying its card’s chart', () => {
-    expect(byKind.size).toBe(32);
+    expect(byKind.size).toBe(34); // (with main's brown dwarfs and quasars: the catalogue's 24 and 25)
     for (const [kind, { ss, found }] of byKind) {
       expect(found, kind).not.toBeNull();
       expect(chartPlaces(ss, found.at, 0, { level: 'system', range: 7000 }).map((r) => r.id), kind).toContain(found.id);

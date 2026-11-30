@@ -149,6 +149,20 @@ describe('the flight’s face for the universe', () => {
     expect(createFlightLink({ workers: null }).orbit(rock)).toBeNull();
   });
 
+  // (main's moons mined out by someone long gone wear planetLook.js's mined look, stripped dark and cut
+  // by the workings; the ground the map is baked from knows nothing of them, so it would wear that away)
+  it('bakes no map for a moon mined out: it keeps its own mined look from orbit, and still lands', async () => {
+    const link = createFlightLink({ workers: pool, tier: 'mid' });
+    const mined = MOONS.find((o) => o.row.mined === true);
+    expect(mined).toBeTruthy();
+    expect(link.landable(mined)).toBe(true);
+    expect(link.orbit(mined)).toBeNull();
+    await settle();
+    expect(pool.request).not.toHaveBeenCalled();
+    const plain = MOONS.find((o) => !o.row.mined);
+    expect(await link.orbit(plain).map).not.toBeNull();
+  });
+
   it('asks the high tier for the big map', async () => {
     const link = createFlightLink({ workers: pool, tier: 'high' });
     await link.orbit(ofType('rock')).map;

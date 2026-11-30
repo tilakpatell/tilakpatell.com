@@ -21,7 +21,7 @@ import { TIER_PRICE } from './tiers';
 export const PLAY = Object.freeze({
   kills: [0.8, 1.1, 1.3, 1.5, 1.7], // hunters a minute, a fight in three: a better ship kills quicker
   killPay: (EARN.killHunter.credits + EARN.killPirate.credits) / 2,
-  danger: [1.15, 1.3, 1.5, 1.8, 2.1], // the region's pay (×(1 + 1.5 × danger)) where a tier's pilot works
+  danger: [1.15, 1.3, 1.5, 1.8, 2.1], // a fight's pay where a tier's pilot works (economy.js's ×(1 + DANGER_PAY × danger); the test holds it to the game's)
   systemsAt: [1.2, 2.4, 3, 3, 3], // systems scanned a minute: the scanner's reach, and the flying between
   planets: 3, // planets a system
   workAt: [2, 4, 8, 14, 24], // sectors from the Core a tier's pilot works

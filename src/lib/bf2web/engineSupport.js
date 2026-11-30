@@ -3,7 +3,7 @@
 // the memory the World frames grow into. What is missing is named, so the route can say why it can’t run here. Pure: the caller reads the browser.
 //
 //   engineSupport({ gpu, features, limits, software, isolated, sharedMemory, wasm, deviceMemory, cores, mobile },
-//     { beforeIsolation, needs }) → { ok, missing: [why, …] }
+//     { beforeIsolation, beforeAdapter, needs }) → { ok, missing: [why, …] }
 //     features, limits, software: the adapter’s (probeAdapter)
 //     needs: the build’s, as the site adopts it (play.json’s needs, scripts/lib/bf2web-site.mjs): its page’s own floor
 //     where the build sends one (floorNeeds: the features and limits its page refuses below, Hoth’s 23-texture
@@ -13,6 +13,8 @@
 //     packing). A software adapter and fewer than four cores are refused as the page refuses them (its belowFloor)
 //     beforeIsolation: asked on a page that isn’t isolated itself, before going to the engine’s page, whose own
 //     headers isolate it: isolation and shared memory aren’t asked
+//     beforeAdapter: asked of the browser alone, with no adapter requested (the galaxy’s choice of a way down, which
+//     wakes no GPU for a game not chosen yet): the adapter’s features, limits and kind aren’t asked
 //   probeBrowser(win = globalThis) → the facts engineSupport takes, all but the adapter’s (and os, for advice)
 //   probeAdapter(gpu = navigator.gpu, names = []) → Promise<{ features, limits, software }>: the adapter’s (limits: LIMITS
 //     and every other name asked, as the build’s needs name them), empty without one. A limit the needs name and the
@@ -64,12 +66,12 @@ export const advice = (os) => ADVICE[os] ?? ADVICE.other;
 
 export function engineSupport(
   { gpu = false, features = [], limits = {}, software = false, isolated = false, sharedMemory = false, wasm = false, deviceMemory = null, cores = null, mobile = false } = {},
-  { beforeIsolation = false, needs = null } = {},
+  { beforeIsolation = false, beforeAdapter = false, needs = null } = {},
 ) {
   const missing = [];
   if (!wasm) missing.push(WHY.wasm);
   if (!gpu) missing.push(WHY.gpu);
-  else {
+  else if (!beforeAdapter) {
     for (const name of needs ? new Set([FEATURES[0], ...needs.features]) : FEATURES) if (!features.includes(name)) missing.push(WHY.feature(name));
     for (const [name, need] of Object.entries(needs?.limits ?? {})) if (!(limits[name] >= need)) missing.push(WHY.limit(name, limits[name], need));
     if (software) missing.push(WHY.software);

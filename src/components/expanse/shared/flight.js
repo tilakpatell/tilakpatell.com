@@ -19,7 +19,8 @@
 //     landable(of) → a moon, or a planet or rogue whose family isn't a giant's (gas, ringed)
 //     orbit(of) → { map: Promise<map | null>, glow } | null: the map baked from its ground, and
 //       whether what's wet glows (lava). None for a giant, a rogue (the lattice's ball, no body
-//       to wear one), with no maps, or once disposed.
+//       to wear one), a moon mined out (it wears its own mined look), with no maps, or once
+//       disposed.
 //     release(of): one orbit(of)'s map no longer wanted (its body went before it came): once
 //       no ask waits on it, its bake is let go and its map settles null
 //     cover(of) → '#rrggbb': the colour of the clouds it wears from orbit, so the entry's cloud
@@ -99,7 +100,9 @@ export function createFlightLink({ workers = null, tier = 'mid', maps = workers 
     rowFor,
     landable,
     orbit(of) {
-      if (!open || of?.rogue || !landable(of)) return null;
+      // (none for a moon mined out: its look is main's planetLook.js's mined one, stripped dark and cut by
+      // the workings, which the ground a map is baked from knows nothing of)
+      if (!open || of?.rogue || of?.row?.mined === true || !landable(of)) return null;
       return { map: open.forRow(rowFor(of), tier), glow: varietyFor(of).water?.kind === 'lava' };
     },
     release(of) {

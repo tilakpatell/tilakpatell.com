@@ -25,6 +25,7 @@ const FILES = [
   ...list('components/universe/chart/', /\.jsx$/), // the nav map's chart
   ...list('components/universe/places/', /\.jsx$/), // a generated place's card
   ...list('components/universe/events/', /\.js$/), // the events out there, and the crews' lines for them
+  ...list('components/universe/menu/', /\.jsx$/), // the flight menu's tabs
   ...list('components/launch/', /\.jsx?$/), // the front door's welcome, quick tour and arrival
   ...list('components/universe/landing/', /\.js$/), // the scene's landings
   'components/universe/nav.js',

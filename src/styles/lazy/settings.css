@@ -31,6 +31,8 @@
 .settings-body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 20px; }
 .settings-body section { padding: 14px 0 6px; }
 .settings-body section + section { border-top: 1px solid var(--border); }
+/* (a heading takes the focus when the panel is opened at its section, Settings.jsx: it is not a control, so no ring) */
+.settings-body h3:focus { outline: none; }
 .settings-body h3 { margin-bottom: 8px; font-size: 0.7rem; font-weight: 650; letter-spacing: var(--eyebrow-tracking, 0.12em); text-transform: uppercase; color: var(--muted); }
 
 .settings-row { padding: 6px 0 10px; }

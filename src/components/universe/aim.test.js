@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { JUMP, aimFrom, aimTargets, jumpPhase, nameShows } from './aim';
+import { JUMP, aimFrom, aimTargets, crowded, jumpPhase, nameShows } from './aim';
+import { NEIGHBOURHOODS } from './neighbourhoods';
 import { HYPER, hyperState } from './nav';
 import { POSITIONS, SUN } from './layout';
 import { isGoal } from './ship';
@@ -138,5 +139,24 @@ describe('aiming, frame after frame', () => {
     const once = aimFrom(from, nose, targets)?.id ?? null;
     for (let i = 0; i < 5; i++) aimFrom([0, 0, 0], [0, 0, -1], targets);
     expect(aimFrom(from, nose, targets)?.id ?? null).toBe(once);
+  });
+});
+
+describe('a far neighbourhood’s names', () => {
+  const base = { k: 1, station: false, picked: false, viewAll: true, onFoot: false, noseDot: 1 };
+  it('names a far neighbourhood by its first world alone, even with the whole map in view', () => {
+    for (const n of NEIGHBOURHOODS) {
+      const [first, ...rest] = [...Object.keys(n.members), ...Object.keys(n.landmarks)];
+      expect(nameShows({ ...base, id: first }), first).toBe(true);
+      for (const id of rest) {
+        expect(crowded(id, 1), id).toBe(true);
+        expect(nameShows({ ...base, id }), id).toBe(false);
+        expect(nameShows({ ...base, id, k: 0.5 }), `${id} near`).toBe(true); // (close: every one named)
+        expect(nameShows({ ...base, id, picked: true }), `${id} picked`).toBe(true);
+      }
+    }
+    // (and a place in no neighbourhood as it always was)
+    expect(crowded('resume', 1)).toBe(false);
+    expect(crowded('maw', 1)).toBe(false);
   });
 });

@@ -1,37 +1,48 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import NavChart from './NavChart';
-import { CHART, FRAMES, createView, levelOf, project, toFrame, unproject, zoomBy } from './projection';
+import { CHART, levelOf, project, toFrame, unproject, zoomBy } from './projection';
 import { ZOOM_STEP } from './input';
 import { HAND_MARKS, liveMarks, markById, openView } from './marks';
 import { placeMarks } from './place';
 import { chartRow, generatedMarks, mergeMarks } from './generated';
+import { generatedMarks as planetMarks } from '../places/genMarks';
 import { spawn } from '../ship';
+import { stageFrame, stageView } from './stage';
 
-const view = createView({ range: 120000 });
+const frame = stageFrame({ w: 1220, h: 880 }, { top: 110, right: 340 });
+const view = stageView({ range: 120000 });
 const li = (html, id) => html.match(new RegExp(`<li[^>]*data-id="${id}"[^>]*>`))?.[0] ?? '';
 const at = (html, id) => {
   const m = /left:([-\d.e]+)%;top:([-\d.e]+)%/.exec(li(html, id));
   return m && [Number(m[1]), Number(m[2])];
 };
 const tags = (html, cls) => html.match(new RegExp(`<[a-z]+[^>]*class="${cls}"[^>]*>`, 'g')) ?? [];
-const draw = (props) => renderToStaticMarkup(<NavChart view={view} marks={HAND_MARKS} {...props} />);
+const draw = (props) => renderToStaticMarkup(<NavChart view={view} frame={frame} marks={HAND_MARKS} {...props} />);
 
 describe('the nav map’s chart', () => {
-  it('puts each place where the projection says', () => {
+  it('puts each place where the camera says, on the stage as it was measured', () => {
     // (wide enough for the neighbourhoods, out in the Expanse: neighbourhoods.js)
-    const wide = createView({ range: 500000 });
+    const wide = stageView({ range: 500000 });
     const html = draw({ view: wide });
     for (const id of ['marvel', 'aurelia', 'veil']) {
       const p = project(wide, markById(id).at);
-      const { x, y } = toFrame(FRAMES.nav, [p.u, p.v]);
-      expect(at(html, id)[0]).toBeCloseTo((x / 1000) * 100, 6);
-      expect(at(html, id)[1]).toBeCloseTo((y / 1000) * 100, 6);
+      const { x, y } = toFrame(frame, [p.u, p.v]);
+      expect(at(html, id)[0]).toBeCloseTo((x / frame.w) * 100, 6);
+      expect(at(html, id)[1]).toBeCloseTo((y / frame.h) * 100, 6);
     }
+    expect(html).toContain(`viewBox="0 0 ${frame.w} ${frame.h}"`);
   });
-  it('always draws the ship: in the middle, or pinned to the rim when it is far', () => {
-    expect(tags(draw({ ship: { x: 0, y: 0, z: 0, heading: 0 } }), 'navmap-ship')[0]).toContain('translate(500 500)');
-    expect(tags(draw({ ship: { x: 9e6, y: 2e5, z: 0, heading: 0 } }), 'navmap-ship')[0]).toContain('data-edge');
+  it('always draws the ship: at the focus, or pinned to the clear part’s edge when it is far', () => {
+    expect(tags(draw({ ship: { x: 0, y: 0, z: 0, heading: 0 } }), 'navmap-ship')[0]).toContain(`translate(${frame.cx} ${+frame.cy.toFixed(2)})`);
+    const far = tags(draw({ ship: { x: 9e6, y: 2e5, z: 0, heading: 0 } }), 'navmap-ship')[0];
+    expect(far).toContain('data-edge');
+    expect(far).toContain(`translate(${frame.box.x1 - frame.pad} `); // (held clear of the side panel)
+  });
+  // (the browser checks wait on a zoom by it, now that no range ring moves: scripts/lib/navmap-endless.mjs)
+  it('says the range it shows on the stage', () => {
+    expect(draw({})).toMatch(/class="navmap-chart"[^>]*data-range="120000"/);
+    expect(draw({ view: stageView({ range: 3456.7 }) })).toMatch(/class="navmap-chart"[^>]*data-range="3457"/);
   });
   it('draws no ship and no readout with no ship', () => {
     const html = draw({ ship: null, readout: null });
@@ -39,17 +50,104 @@ describe('the nav map’s chart', () => {
     expect(html).not.toContain('navmap-readout');
   });
   it('stands places on stems up and down', () => {
-    const marks = [{ id: 'up', kind: 'world', name: 'Up', at: [3000, 2500, 0], priority: 1, color: '#fff', levels: ['neighbourhood'], pickable: true }, { id: 'down', kind: 'world', name: 'Down', at: [-3000, -2500, 0], priority: 1, color: '#fff', levels: ['neighbourhood'], pickable: true }];
-    const stems = tags(renderToStaticMarkup(<NavChart view={view} marks={marks} />), 'navmap-stem');
-    expect(stems.some((t) => t.includes('data-dir="up"'))).toBe(true);
-    expect(stems.some((t) => t.includes('data-dir="down"'))).toBe(true);
+    const marks = [{ id: 'up', kind: 'world', name: 'Up', at: [3000, 2500, 0], priority: 1, color: '#fff', levels: ['neighbourhood'], pickable: true }, { id: 'down', kind: 'world', name: 'Down', at: [-3000, -2500, 0], priority: 1, color: '#fff', levels: ['neighbourhood'], pickable: true }, { id: 'level', kind: 'world', name: 'Level', at: [0, 0, 3000], priority: 1, color: '#fff', levels: ['neighbourhood'], pickable: true }];
+    const html = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={marks} />);
+    expect(li(html, 'up')).toContain('data-stem="up"');
+    expect(li(html, 'down')).toContain('data-stem="down"');
+    expect(li(html, 'level')).not.toContain('data-stem');
   });
-  it('hides colliding names but never the picked one’s, and shows the readout', () => {
+  it('hides colliding names but never the picked one’s, puts the sight on it, and shows the readout', () => {
     const pile = Array.from({ length: 6 }, (_, i) => ({ id: `p${i}`, kind: 'world', name: `Place ${i}`, at: [5000 + i, 0, 0], priority: 10 - i, color: '#fff', levels: ['neighbourhood'], pickable: true }));
-    const html = renderToStaticMarkup(<NavChart view={view} marks={pile} pick="p5" readout="Sector 2, 0, 0 · 3,800 ship-lengths above the disc" />);
+    const html = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={pile} pick="p5" readout="Sector 2, 0, 0 · 3,800 ship-lengths above the disc" />);
     expect(li(html, 'p5')).not.toContain('data-quiet');
     expect(pile.some((m) => li(html, m.id).includes('data-quiet'))).toBe(true);
+    expect(tags(html, 'navmap-sight')).toHaveLength(1);
+    expect(tags(draw({}), 'navmap-sight')).toHaveLength(0);
     expect(html).toContain('Sector 2, 0, 0 · 3,800 ship-lengths above the disc');
+  });
+  it('puts no name under what floats over the stage', () => {
+    const cover = { x0: 0, y0: 0, x1: frame.w, y1: frame.h }; // (all of it covered: no name has a side to go)
+    const marks = [{ id: 'a', kind: 'world', name: 'Somewhere', at: [9000, 0, 0], priority: 1, color: '#fff', levels: ['neighbourhood'], pickable: true }];
+    expect(li(renderToStaticMarkup(<NavChart view={view} frame={frame} covers={[cover]} marks={marks} />), 'a')).toContain('data-quiet');
+    expect(li(renderToStaticMarkup(<NavChart view={view} frame={frame} marks={marks} />), 'a')).not.toContain('data-quiet');
+  });
+  it('keeps the home system’s name on the chart from anywhere, but leaves it to the sun close in', () => {
+    expect(li(draw({ view: stageView({ focus: [9e6, 0, 0], range: 120000 }) }), 'chart:home')).not.toBe('');
+    expect(li(draw({ view: stageView({ range: 2000 }) }), 'chart:home')).toBe('');
+    expect(li(draw({ view: stageView({ focus: [60000, 0, 0], range: 2000 }) }), 'chart:home')).not.toBe('');
+  });
+  it('has no rim: a place past the range is on the chart where it’s drawn, one off the stage isn’t', () => {
+    const mark = (id, at) => ({ id, kind: 'world', name: id, at, priority: 1, color: '#fff', levels: ['neighbourhood'], pickable: true });
+    const html = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={[mark('past', [0, 0, -200000]), mark('off', [900000, 0, 0]), mark('under', [0, 0, -800000])]} />);
+    expect(li(html, 'past')).not.toBe(''); // (further than the range, up the plane: drawn)
+    expect(li(html, 'off')).toBe(''); // (off the stage's side: not held at its edge)
+    expect(li(html, 'under')).toBe(''); // (past the light's reach)
+    // …unless it's the one picked, which the chart never lets go of
+    expect(li(renderToStaticMarkup(<NavChart view={view} frame={frame} pick="off" marks={[mark('off', [900000, 0, 0])]} />), 'off')).not.toBe('');
+  });
+  it('thins the names where places crowd, a part of space’s name before its worlds’, and far off', () => {
+    const world = (id, at, priority = 60) => ({ id, kind: 'world', name: id, at, priority, color: '#fff', levels: ['neighbourhood'], pickable: true });
+    const region = { id: 'chart:somewhere', kind: 'region', name: 'Somewhere', at: [40000, 0, 0], priority: 80, color: '#fff', levels: ['neighbourhood'], pickable: false };
+    const marks = [region, world('a', [41000, 0, 500]), world('b', [39500, 0, -800]), world('alone', [-60000, 0, 20000]), world('faint', [0, 0, -560000])];
+    const html = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={marks} />);
+    for (const id of ['a', 'b']) expect(li(html, id)).toContain('data-quiet'); // (their lights stay, their names wait for a hover)
+    expect(li(html, 'alone')).not.toContain('data-quiet');
+    // (far up the plane, out where its light is giving out, a place is a faint light, unnamed)
+    expect(li(html, 'faint')).toContain('data-quiet');
+    // a pick is named whatever is round it
+    expect(li(renderToStaticMarkup(<NavChart view={view} frame={frame} marks={marks} pick="a" />), 'a')).not.toContain('data-quiet');
+    // close in on them, they're apart, and all named
+    const near = renderToStaticMarkup(<NavChart view={stageView({ focus: [40000, 0, 0], range: 3000 })} frame={frame} marks={marks.map((m) => ({ ...m, levels: ['system'] }))} />);
+    for (const id of ['a', 'b']) expect(li(near, id)).not.toContain('data-quiet');
+  });
+  it('says what a square of the grid is', () => {
+    expect(draw({ view: stageView({ range: 1000000 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 1 sector');
+    expect(draw({ readout: 'Sector 0, 0, 0' })).toContain('A square: 1/10 sector');
+    expect(draw({ view: stageView({ range: 400 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 1/1,000 sector');
+    expect(draw({ view: stageView({ range: 3000000 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 5 sectors');
+  });
+});
+
+describe('generated planets in a crowd', () => {
+  const planet = (n, at) => ({ id: `E:0,0:1:${n}`, kind: 'world', name: `Planet ${n}`, at, priority: 20 + n, color: '#8a6', levels: ['system', 'neighbourhood'], shape: 'dot', pickable: true, tags: [] });
+  // (a system's worth, a few thousand units apart)
+  const system = Array.from({ length: 8 }, (_, n) => planet(n, [30000 + Math.cos(n) * 2500, 0, 10000 + Math.sin(n) * 2500]));
+  it('shows one from far out, where they would be a heap on one spot, and all of them close in', () => {
+    const far = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={system} />);
+    const drawn = system.filter((m) => li(far, m.id) !== '');
+    expect(drawn.map((m) => m.id)).toEqual(['E:0,0:1:7']); // (the one that ranks first: named, with room round it)
+    expect(li(far, 'E:0,0:1:7')).not.toContain('data-quiet');
+    const near = renderToStaticMarkup(<NavChart view={stageView({ focus: [30000, 0, 10000], range: 3000 })} frame={frame} marks={system} />);
+    for (const m of system) expect(li(near, m.id), m.id).not.toBe('');
+  });
+  it('never lets go of the one picked, crowd or no', () => {
+    const html = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={system} pick="E:0,0:1:2" />);
+    expect(li(html, 'E:0,0:1:2')).toContain('data-pick');
+  });
+});
+
+describe('a generated planet’s traits under its name', () => {
+  it('shows its tags’ glyphs, said in words, and nothing for a mark with none', () => {
+    const mark = { id: 'E:9,0,0:0:1', kind: 'world', name: 'Ost', at: [40100, 0, 40100], priority: 30, color: '#88aa66', levels: ['system', 'neighbourhood'], shape: 'dot', pickable: true, tags: ['surveyed', 'ruins'] };
+    // (out on its own: one in a crowd waits till the chart is closer)
+    const near = stageView({ focus: [40000, 0, 40000], range: 3000 });
+    const html = renderToStaticMarkup(<NavChart view={near} frame={frame} marks={[...HAND_MARKS, mark]} ship={{ x: 40000, y: 0, z: 40300, heading: 0 }} />);
+    // (said in words in the button's own label, which a screen reader reads; the glyphs hidden from it)
+    expect(html).toContain('aria-label="Ost, world, surveyed, ruins"');
+    expect(html).toContain('class="navmap-tags" aria-hidden="true"');
+    expect(html).toContain('✓⌂');
+    expect(draw({})).not.toContain('navmap-tags');
+  });
+});
+
+describe('the Expanse’s named regions on the stage', () => {
+  it('names a region over its middle, in its colour, with no button and no light of its own', () => {
+    const area = { id: 'area:R:1,0', kind: 'area', name: 'The Pale Reach', at: [480000, 0, 120000], priority: 72, color: '#bfe6ff', levels: ['neighbourhood', 'universe'], shape: 'dot', pickable: false };
+    const html = renderToStaticMarkup(<NavChart view={stageView({ focus: [400000, 0, 0], range: 400000 })} frame={frame} marks={[area]} />);
+    expect(li(html, 'area:R:1,0')).toContain('data-kind="area"');
+    expect(html).toContain('class="navmap-place navmap-region-btn navmap-area"');
+    expect(html).toContain('The Pale Reach');
+    expect(html).not.toContain('<button type="button" class="navmap-place"');
   });
 });
 
@@ -58,23 +156,23 @@ describe('the nav map’s chart', () => {
 // out goes unshown)
 describe('the live marks the nav map hands it', () => {
   const ship = { x: 0, y: 0, z: 0, heading: 0 };
-  const potter = createView({ focus: [...markById('potter').at], range: 120000, follow: false });
+  const potter = stageView({ focus: [...markById('potter').at], range: 120000, follow: false });
   const [px, , pz] = markById('potter').at;
   const now = {
     ship,
     pilots: [{ id: 'a', x: px + 3000, y: 400, z: pz - 2000 }],
     farFights: [{ id: 'f1', x: px - 9000, y: -300, z: pz + 6000, label: 'Fighting near Potter' }],
     traffic: [{ id: 1, kind: 'freighter', x: px + 500, y: 0, z: pz + 500 }],
-    events: [{ id: 'flare:1', kind: 'flare', name: 'Solar flare', x: -275188, y: 100, z: 125812, big: true }],
-    cameFrom: { id: 'e:40,-3:w12', name: 'Wormhole', at: [-276000, 0, 127000], key: 'E:40,-3' },
+    events: [{ id: 'flare:1', kind: 'flare', name: 'Solar flare', x: px + 4000, y: 100, z: pz + 3000, big: true }],
+    cameFrom: { id: 'e:40,-3:w12', name: 'Wormhole', at: [px - 2000, 0, pz + 9000], key: 'E:40,-3' },
   };
   const point = liveMarks({ ship, cameFrom: { id: 'wormhole:3', at: [px + 8000, 0, pz - 8000] } });
   it('lists every name it lays out: the core’s, a far fight, an event going on and both ways back', () => {
     const marks = [...HAND_MARKS, ...liveMarks(now), ...point];
     const html = draw({ view: potter, marks });
     const pin = marks.filter((m) => m.kind === 'came').map((m) => m.id);
-    const placed = placeMarks(potter, marks, FRAMES.nav, { keep: ['chart:home'], pin });
-    const named = placed.filter((p) => p.mark.name);
+    const placed = placeMarks(potter, marks, frame, { keep: ['chart:home'], pin });
+    const named = placed.filter((p) => p.mark.name && project(potter, p.mark.at).inside && !p.edge);
     expect(named.map((p) => p.mark.kind)).toEqual(expect.arrayContaining(['fight', 'event', 'came']));
     for (const p of named) expect(li(html, p.id), p.id).not.toBe('');
     expect(placed.filter((p) => !p.mark.name).map((p) => p.mark.kind)).toEqual(expect.arrayContaining(['pilot']));
@@ -83,62 +181,66 @@ describe('the live marks the nav map hands it', () => {
 
 describe('what moves, drawn, and the core over the generated places', () => {
   const ship = { x: 0, y: 0, z: 0 };
-  const close = createView({ range: 5000 });
-  const RIM = 47 * 0.97; // (toFrame pins a mark at 0.97 of the circle's 470 of 1000: 45.59 % from the middle)
+  const close = stageView({ range: 5000 });
+  // (held in the part of the stage the panels leave clear: on its edge, never under a panel)
+  const onEdge = ([x, y]) => {
+    const b = frame.box;
+    const px = (x / 100) * frame.w;
+    const py = (y / 100) * frame.h;
+    return [b.x0 + frame.pad, b.x1 - frame.pad].some((e) => Math.abs(px - e) < 0.5) || [b.y0 + frame.pad, b.y1 - frame.pad].some((e) => Math.abs(py - e) < 0.5);
+  };
   it('draws traffic as dots close in, with no name and no button', () => {
     const marks = liveMarks({ ship, traffic: [{ id: 1, kind: 'freighter', x: 300, y: 0, z: 0 }] });
-    expect(tags(renderToStaticMarkup(<NavChart view={close} marks={marks} />), 'navmap-traffic')).toHaveLength(1);
-    expect(renderToStaticMarkup(<NavChart view={close} marks={marks} />)).not.toContain('data-id="traffic:1"');
-    expect(tags(renderToStaticMarkup(<NavChart view={view} marks={marks} />), 'navmap-traffic')).toHaveLength(0);
+    expect(tags(renderToStaticMarkup(<NavChart view={close} frame={frame} marks={marks} />), 'navmap-traffic')).toHaveLength(1);
+    expect(renderToStaticMarkup(<NavChart view={close} frame={frame} marks={marks} />)).not.toContain('data-id="traffic:1"');
+    expect(tags(renderToStaticMarkup(<NavChart view={view} frame={frame} marks={marks} />), 'navmap-traffic')).toHaveLength(0);
   });
   it('names an event going on, but it is no place to pick', () => {
-    const html = renderToStaticMarkup(<NavChart view={view} marks={liveMarks({ ship, events: [{ id: 'flare:1', kind: 'flare', name: 'Solar flare', x: 3000, y: 0, z: 0, big: true }] })} />);
+    const html = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={liveMarks({ ship, events: [{ id: 'flare:1', kind: 'flare', name: 'Solar flare', x: 3000, y: 0, z: 0, big: true }] })} />);
     expect(li(html, 'event:flare:1')).toContain('data-kind="event"');
     expect(html).toMatch(/data-id="event:flare:1"[^>]*><span class="navmap-place navmap-eventname"><span class="navmap-name"[^>]*>Solar flare/);
     expect(tags(html, 'navmap-event')).toHaveLength(1);
   });
   it('makes the way back a button when it is a place, and only a mark when it isn’t', () => {
-    const place = renderToStaticMarkup(<NavChart view={view} marks={liveMarks({ ship, cameFrom: { id: 'E:1,0:w12', at: [9000, 0, 0] } })} />);
+    const place = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={liveMarks({ ship, cameFrom: { id: 'E:1,0:w12', at: [9000, 0, 0] } })} />);
     expect(place).toMatch(/data-id="E:1,0:w12"[^>]*><button type="button" class="navmap-place"/);
-    const point = renderToStaticMarkup(<NavChart view={view} marks={liveMarks({ ship, cameFrom: { id: 'wormhole:3', at: [9000, 0, 0] } })} />);
+    const point = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={liveMarks({ ship, cameFrom: { id: 'wormhole:3', at: [9000, 0, 0] } })} />);
     expect(point).toMatch(/data-id="came:wormhole:3"[^>]*><span class="navmap-place navmap-eventname"/);
   });
-  // (a wormhole throws you 30 to 80 sectors: past the chart's widest range)
-  it('pins the way back to the rim after a throw, and the pick keeps its name beside it', () => {
+  // (a wormhole throws you 30 to 80 sectors: past the chart's widest range, and off the stage)
+  it('pins the way back to the stage’s edge after a throw, and the pick keeps its name beside it', () => {
     for (const range of [CHART.range.open, CHART.range.max]) {
-      const html = renderToStaticMarkup(<NavChart view={createView({ range })} marks={[...HAND_MARKS, ...liveMarks({ ship, cameFrom: { id: 'E:40,-3:w12', at: [5e6, 0, -3.6e5] } })]} pick="marvel" />);
-      const [x, y] = at(html, 'E:40,-3:w12');
-      expect(Math.hypot(x - 50, y - 50), String(range)).toBeCloseTo(RIM, 0);
+      const html = renderToStaticMarkup(<NavChart view={stageView({ range })} frame={frame} marks={[...HAND_MARKS, ...liveMarks({ ship, cameFrom: { id: 'E:40,-3:w12', at: [5e6, 0, -3.6e5] } })]} pick="marvel" />);
+      expect(onEdge(at(html, 'E:40,-3:w12')), String(range)).toBe(true);
       expect(li(html, 'marvel')).toContain('data-pick');
       expect(li(html, 'marvel')).not.toContain('data-quiet');
     }
   });
-  // (done item 7: past the widest range, the nearest places you know are pinned to the rim, as the way back is)
-  it('pins a place you know past the widest range to the rim, and the pick keeps its name', () => {
+  // (done item 7: past the widest range, the nearest places you know are pinned to the edge, as the way back is)
+  it('pins a place you know past the widest range to the stage’s edge, and the pick keeps its name', () => {
     const known = chartRow({ id: 'E:40,-3:0', place: 'system', kind: 'star', name: 'Okonkwo', type: 'Yellow star system', at: [4.8e6, 0, -3.6e5], color: '#ffd27a', reach: 80, cube: [40, 0, -3] }, { how: 'visited' });
-    const wide = createView({ range: CHART.range.max });
-    expect(renderToStaticMarkup(<NavChart view={wide} marks={generatedMarks([known])} />)).not.toContain('data-id="E:40,-3:0"');
-    const html = renderToStaticMarkup(<NavChart view={wide} marks={[...HAND_MARKS, ...generatedMarks([known], { pinned: true })]} pick="marvel" />);
-    const [x, y] = at(html, 'E:40,-3:0');
-    expect(Math.hypot(x - 50, y - 50)).toBeCloseTo(RIM, 0);
+    const wide = stageView({ range: CHART.range.max });
+    expect(renderToStaticMarkup(<NavChart view={wide} frame={frame} marks={generatedMarks([known])} />)).not.toContain('data-id="E:40,-3:0"');
+    const html = renderToStaticMarkup(<NavChart view={wide} frame={frame} marks={[...HAND_MARKS, ...generatedMarks([known], { pinned: true })]} pick="marvel" />);
+    expect(onEdge(at(html, 'E:40,-3:0'))).toBe(true);
     expect(li(html, 'marvel')).toContain('data-pick');
   });
-  it('draws a generated system as the hand-made stars are: a glyph, a place to pick, and its type said', () => {
+  // (its light is the stage's canvas's now, as every place's is: paint.js)
+  it('draws a generated system as the hand-made stars are: a star, a place to pick, and its type said', () => {
     const marks = generatedMarks([chartRow({ id: 'E:1,0:3', place: 'system', kind: 'star', name: 'Okonkwo', type: 'Yellow star system', at: [20000, 0, 0], color: '#ffd27a', reach: 80, cube: [1, 0, 0] })]);
-    const html = renderToStaticMarkup(<NavChart view={view} marks={marks} />);
+    const html = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={marks} />);
     expect(li(html, 'E:1,0:3')).toContain('data-kind="star"');
     expect(html).toContain('aria-label="Okonkwo, Yellow star system"');
-    expect(tags(html, 'navmap-system')).toHaveLength(1);
   });
   // (hidden under the core's till the list lights it: its button comes with the light, not before)
   it('gives a generated place under a hand-made one its button only when the list lights it', () => {
     const [x, y, z] = markById('marvel').at;
     const marks = mergeMarks(HAND_MARKS, generatedMarks([chartRow({ id: 'E:0,0:7', place: 'system', kind: 'star', name: 'Okonkwo', type: 'Yellow star system', at: [x + 50, y, z], color: '#ffd27a', reach: 80, cube: [0, 0, 0] }, { how: 'named' })]));
-    const there = createView({ focus: [x, y, z], range: 120000 });
-    const html = renderToStaticMarkup(<NavChart view={there} marks={marks} />);
+    const there = stageView({ focus: [x, y, z], range: 120000 });
+    const html = renderToStaticMarkup(<NavChart view={there} frame={frame} marks={marks} />);
     expect(li(html, 'E:0,0:7')).toContain('data-under');
     expect(html).toMatch(/data-id="E:0,0:7"[^>]*><\/li>/);
-    const lit = renderToStaticMarkup(<NavChart view={there} marks={marks} hover="E:0,0:7" />);
+    const lit = renderToStaticMarkup(<NavChart view={there} frame={frame} marks={marks} hover="E:0,0:7" />);
     expect(li(lit, 'E:0,0:7')).toContain('data-hover');
     expect(lit).toMatch(/data-id="E:0,0:7"[^>]*><button type="button" class="navmap-place"[^>]*aria-label="Okonkwo, Yellow star system"/);
   });
@@ -160,43 +262,46 @@ describe('what moves, drawn, and the core over the generated places', () => {
       expect(li(html, id), what).not.toContain('data-quiet');
       expect(html, what).toMatch(new RegExp(`data-id="${id}"[^>]*><button type="button" class="navmap-place"[^>]*aria-label="Kestrel, Station"`));
     };
-    free(renderToStaticMarkup(<NavChart view={close} marks={dock} />), 'E:0,0:9', 'alone');
-    for (const more of over) free(renderToStaticMarkup(<NavChart view={close} marks={mergeMarks(liveMarks({ ship, ...more }), dock)} />), 'E:0,0:9', Object.keys(more)[0]);
+    free(renderToStaticMarkup(<NavChart view={close} frame={frame} marks={dock} />), 'E:0,0:9', 'alone');
+    for (const more of over) free(renderToStaticMarkup(<NavChart view={close} frame={frame} marks={mergeMarks(liveMarks({ ship, ...more }), dock)} />), 'E:0,0:9', Object.keys(more)[0]);
     // (a pilot in a system you know, out at the universe's level)
-    const wide = createView({ range: CHART.range.max });
+    const wide = stageView({ range: CHART.range.max });
     const known = generatedMarks([row('E:4,0:2', 'system', 'star', [400000, 0, 0], 'visited')]);
-    free(renderToStaticMarkup(<NavChart view={wide} marks={mergeMarks(liveMarks({ ship, pilots: [{ id: 'b', x: 400000, y: 0, z: 0 }] }), known)} />), 'E:4,0:2', 'pilot, far out');
+    // (the Expanse's regions round the ship aside, as liveMarks hands them too: their names thin a place's)
+    const pilot = liveMarks({ ship, pilots: [{ id: 'b', x: 400000, y: 0, z: 0 }] }).filter((m) => m.kind !== 'area');
+    free(renderToStaticMarkup(<NavChart view={wide} frame={frame} marks={mergeMarks(pilot, known)} />), 'E:4,0:2', 'pilot, far out');
   });
-  // (a far fight's name is a name like the core's: a generated system's dot on it is under it, never drawn on
+  // (a far fight's name is a name like the core's: a generated system's light on it is under it, never drawn on
   // the words; what moves with no name, a convoy or a pilot, still hides none)
   it('hides a generated place under a far fight’s name, never under a convoy’s or a pilot’s dot', () => {
     const fight = liveMarks({ ship, farFights: [{ id: 'f', x: 300, y: 0, z: 0, label: 'Fighting near Nianu' }] });
-    const alone = renderToStaticMarkup(<NavChart view={close} marks={fight} />);
+    const alone = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={fight} />);
     expect(li(alone, fight[0].id)).toContain('data-side="right"');
-    const f = toFrame(FRAMES.nav, [project(close, fight[0].at).u, project(close, fight[0].at).v]);
+    const f = toFrame(frame, [project(close, fight[0].at).u, project(close, fight[0].at).v]);
     const w = 'Fighting near Nianu'.length * 6.3 + 10; // (NavChart's measure with no canvas)
-    const onName = unproject(close, [(f.x + 9 + w / 2 - 500) / 470, (f.y - 500) / 470]); // (its name's middle: right of the dot, 6 and 3 off)
+    const onName = unproject(close, [(f.x + 9 + w / 2 - frame.cx) / frame.r, (f.y - frame.cy) / frame.r]); // (its name's middle: right of the dot, 6 and 3 off)
     const sys = generatedMarks([chartRow({ id: 'E:0,0:5', place: 'system', kind: 'star', name: 'Nianu', type: 'Yellow star system', at: onName, color: '#ffd27a', reach: 80, cube: [0, 0, 0] })]);
-    const html = renderToStaticMarkup(<NavChart view={close} marks={mergeMarks(fight, sys)} />);
+    const html = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={mergeMarks(fight, sys)} />);
     expect(li(html, fight[0].id)).toContain('data-side="right"');
     expect(li(html, 'E:0,0:5')).toContain('data-under');
     const dot = (more) => generatedMarks([chartRow({ id: 'E:0,0:6', place: 'station', kind: 'station', name: 'Kestrel', type: 'Station', at: [3000, 0, 0], color: '#cfe8ff', reach: 20, cube: [0, 0, 0] })]).concat(liveMarks({ ship, ...more }));
-    for (const more of [{ traffic: [{ id: 1, kind: 'freighter', x: 3000, y: 0, z: 5 }] }, { pilots: [{ id: 'a', x: 3005, y: 0, z: 0 }] }]) expect(li(renderToStaticMarkup(<NavChart view={close} marks={dot(more)} />), 'E:0,0:6'), Object.keys(more)[0]).not.toContain('data-under');
+    for (const more of [{ traffic: [{ id: 1, kind: 'freighter', x: 3000, y: 0, z: 5 }] }, { pilots: [{ id: 'a', x: 3005, y: 0, z: 0 }] }]) expect(li(renderToStaticMarkup(<NavChart view={close} frame={frame} marks={dot(more)} />), 'E:0,0:6'), Object.keys(more)[0]).not.toContain('data-under');
   });
   // (spec F's failure "the hand-made core buried under generated clutter": at home the map opens on the
   // universe level, where the places you know crowd the core, and two presses of + bring the neighbourhood,
-  // where every system round home does)
+  // where every system round home does. On the star chart a part of space's name stands for its worlds
+  // from far off, so the core's names there are its neighbourhoods' as much as its places')
   it('keeps every name the core shows round home, on its side, with 120 generated places crowding it', () => {
     const home = spawn(null);
     const open = openView(home);
     const near = zoomBy(zoomBy(open, ZOOM_STEP), ZOOM_STEP);
     const sys = (i, at, how) => chartRow({ id: `E:0,0:${i}`, place: 'system', kind: 'star', name: `Star ${i}`, type: 'Yellow star system', at, color: '#ffd27a', reach: 80, cube: [0, 0, 0] }, { how });
-    const handy = HAND_MARKS.filter((m) => m.pickable);
-    for (const [v, how, least] of [[open, 'named', 10], [near, null, 5]]) {
+    const handy = HAND_MARKS.filter((m) => m.name);
+    for (const [v, how, least] of [[open, 'named', 5], [near, null, 3]]) {
       const beside = handy.flatMap((m, i) => [[600, 0], [-600, 0], [0, 600]].map(([dx, dz], k) => sys(i * 3 + k, [m.at[0] + dx, m.at[1], m.at[2] + dz], how)));
       const ring = Array.from({ length: 120 }, (_, i) => sys(500 + i, [home.x + 30000 * Math.cos(i), home.y, home.z + 30000 * Math.sin(i)], how));
       const rows = [...beside, ...ring].slice(0, 120);
-      const paint = (marks) => renderToStaticMarkup(<NavChart view={v} marks={marks} ship={home} />);
+      const paint = (marks) => renderToStaticMarkup(<NavChart view={v} frame={frame} marks={marks} ship={home} />);
       const alone = paint(HAND_MARKS);
       const crowded = paint(mergeMarks(HAND_MARKS, generatedMarks(rows)));
       const side = (html, id) => li(html, id).match(/data-side="(\w+)"/)?.[1];
@@ -206,8 +311,53 @@ describe('what moves, drawn, and the core over the generated places', () => {
         expect(li(crowded, m.id), m.id).not.toContain('data-quiet');
         expect(side(crowded, m.id), m.id).toBe(side(alone, m.id));
       }
-      expect(crowded).toContain('data-under');
-      expect(tags(crowded, 'navmap-system').length).toBeGreaterThan(10);
+      expect(crowded).toContain('data-kind="star"');
     }
+  });
+});
+
+// (the star chart thins names where places crowd; lane 6b's generated places give way to the core: the two
+// together, so a generated place never thins a hand-made name, one hidden under the core thins nothing, and
+// what moves thins no place)
+describe('the thinning, with the generated places giving way', () => {
+  const close = stageView({ range: 5000 });
+  const atPx = (x, y) => unproject(close, [(x - frame.cx) / frame.r, (y - frame.cy) / frame.r]);
+  const hand = { id: 'dock', kind: 'station', name: 'Dockyard', at: atPx(frame.cx, frame.cy), priority: 40, color: '#cfe8ff', levels: ['system'], shape: 'dot', pickable: true };
+  const gen = (id, x, y, priority = 20) => ({ id, kind: 'world', name: `World ${id.slice(-1)}`, at: atPx(x, y), priority, color: '#8a6', levels: ['system'], shape: 'dot', pickable: true, generated: true, tags: [] });
+  it('never lets a generated place, however rich, thin a hand-made name', () => {
+    // (a planet round the ship with every trait ranks 44, over a station's 40: it still gives way)
+    const html = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={[hand, gen('E:0,0:1:1', frame.cx - 30, frame.cy, 44)]} />);
+    expect(li(html, 'dock')).not.toContain('data-quiet');
+  });
+  // (a region of the Expanse is its name and a wash on the plane: it has no light of its own to hide one under)
+  it('hides a generated place under a region’s name, never under the dot a region hasn’t', () => {
+    const area = { id: 'area:R:1,0', kind: 'area', name: 'The Pale Reach', at: atPx(frame.cx, frame.cy), priority: 72, color: '#bfe6ff', levels: ['system'], shape: 'dot', pickable: false };
+    const html = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={[area, gen('E:0,0:1:1', frame.cx, frame.cy)]} />);
+    expect(li(html, 'E:0,0:1:1')).not.toContain('data-under');
+  });
+  // (a crowd of generated lights is left off till the chart closes on it; a place beside a part of space's
+  // name is no crowd: it keeps its light, its own name waiting for a hover, as the core's worlds do)
+  it('keeps a place you know beside a region’s name on the chart, its name thinned', () => {
+    const area = { id: 'area:R:1,0', kind: 'area', name: 'The Pale Reach', at: atPx(frame.cx, frame.cy), priority: 72, color: '#bfe6ff', levels: ['system'], shape: 'dot', pickable: false };
+    const html = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={[area, gen('E:0,0:1:1', frame.cx, frame.cy + 30)]} />);
+    expect(li(html, 'E:0,0:1:1')).toContain('data-quiet');
+    expect(html).toMatch(/data-id="E:0,0:1:1"[^>]*><button type="button" class="navmap-place"/);
+  });
+  // (main's planets round the ship, from where(), beside the scene's chart's systems: from the neighbourhood a
+  // system is its star, its planets coming in as the chart closes on it, however rich they are)
+  it('ranks a generated system over the planets round it, so its star stands for them from further out', () => {
+    const star = generatedMarks([chartRow({ id: 'E:1,0:0', place: 'system', kind: 'star', name: 'Ledex', type: 'Yellow star system', at: atPx(frame.cx, frame.cy), color: '#ffd27a', reach: 80, cube: [1, 0, 0] })]).map((m) => ({ ...m, levels: ['system'] }));
+    const rich = planetMarks([{ id: 'E:1,0:0:2', name: 'Taecle', at: atPx(frame.cx + 30, frame.cy), color: '#88aa66', tags: ['anomaly', 'rare', 'exotic', 'ruins', 'secret', 'station'] }]).map((m) => ({ ...m, levels: ['system'] }));
+    const html = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={[...rich, ...star]} />);
+    expect(li(html, 'E:1,0:0')).not.toBe('');
+    expect(li(html, 'E:1,0:0')).not.toContain('data-quiet');
+    expect(li(html, 'E:1,0:0:2')).toBe('');
+  });
+  it('lets one hidden under the core thin nothing', () => {
+    // (one on the far end of the station's name, under it and hidden; another a little below it, clear of the station)
+    const html = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={[hand, gen('E:0,0:1:1', frame.cx + 60, frame.cy, 29), gen('E:0,0:1:2', frame.cx + 60, frame.cy + 45)]} />);
+    expect(li(html, 'dock')).toContain('data-side="right"');
+    expect(li(html, 'E:0,0:1:1')).toContain('data-under');
+    expect(li(html, 'E:0,0:1:2')).not.toBe('');
   });
 });

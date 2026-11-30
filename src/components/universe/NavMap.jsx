@@ -5,7 +5,7 @@ import { CHART_VIEWS, DESTINATIONS, DRIVES, KINDS, destinationById, distanceTo, 
 import { mapSectorOf } from './layout';
 import { sectorAt } from '../../lib/space/address';
 import { LENGTH } from './scale';
-import { FRAMES } from './chart/projection';
+import { STAGE } from './chart/stage';
 import { HAND_MARKS, liveMarks, openView, presetOf, presetView } from './chart/marks';
 import { chartRow, generatedMarks, mergeMarks } from './chart/generated';
 import { cameraGoes, firstPick, groupsOf, holderLine, listOf, markFor, pickedOf, timesFor } from './chart/navList';
@@ -13,6 +13,7 @@ import { useCharted } from './chart/useCharted';
 import { isPlaceId } from './places/ids';
 import { chartKey } from './chart/input';
 import { useChartView } from './chart/useChartView';
+import { useStageFrame } from './chart/useStageFrame';
 import NavChart from './chart/NavChart';
 import { CHART_WORDS, FLY_PAST, JAMMED, NAV, PICK_A_SHIP, jumpState } from './words';
 import './navmap.css';
@@ -36,7 +37,11 @@ import './navmap.css';
 // between them, and its course is drawn to that portal.
 //
 // Drawn into <body> over everything, as a dialog. The chart is
-// chart/NavChart.jsx: centred on the ship wherever it is, zoomed from a
+// chart/NavChart.jsx, and it's the dialog's whole ground: a star chart seen
+// through a camera (chart/camera.js), the sectors a grid on a plane running
+// off into the dark, the header, the filters and the side panel floating
+// over it on glass (chart/useStageFrame.js measures what they leave clear).
+// It's centred on the ship wherever it is, zoomed from a
 // system out to everything (the wheel, a pinch, + − 0, its buttons), moved
 // by a drag, tilted and turned by a Shift- or right-drag or two fingers,
 // every place on a stem from the ship's level, with a button per place
@@ -60,6 +65,11 @@ import './navmap.css';
 // time and distance goes through the scene's lookup (`look`, which never
 // fetches), and a long trip is timed by lane 3's formula, never flown; a
 // place the lookup hasn't got is timed "—". With no scene there are none.
+// The generated planets round the ship come with where() too (`generated`,
+// places/genMarks.js, through chart/marks.js's liveMarks), each in its own
+// look's colour with its traits' tags, and the Expanse's regions round it by
+// name: a planet the chart's answer has as well is one mark, where()'s,
+// which gives way to the core as every generated place does.
 
 const ICONS = { hyper: RiFlashlightFill, super: RiSpeedUpFill, cruise: RiRocket2Fill };
 // a phone's width (the stylesheet's own): the list first, the chart a tap away
@@ -89,8 +99,10 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const close = useRef(null);
   const search = useRef(null);
   const [open] = useState(() => openView(now?.ship));
-  const chart = useChartView(box, { open, ship: now?.ship ?? null, frame: FRAMES.nav });
+  const { frame, covers } = useStageFrame(box);
+  const chart = useChartView(box, { open, ship: now?.ship ?? null, frame });
   const preset = presetOf(chart.view);
+  const lookingDown = chart.view.pitch === 0 && chart.view.yaw === 0; // (the chart's last tool tips it back up then)
   const shipSector = sectorOfShip(now?.ship);
   // the generated places: those in view, the ones you know, the nearest you know past the range
   const searching = query.trim() !== '';
@@ -213,8 +225,9 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const course = picked && !at(picked.id) ? picked : goingTo;
   // (drawn to the place, or to the portal or gate on the way to it)
   const courseTo = course && now?.ship ? (dest(legOf(now.ship, course.id))?.at ?? course.at) : null;
-  // the marks: the hand-made, the live (the way back before a place in view that's it too),
-  // the generated, and a generated pick that's none of them, kept on the chart
+  // the marks: the hand-made, the live (the way back before a place in view that's it too; then the
+  // regions and the planets round the ship, theirs before the chart's own of the same planet), the
+  // generated, and a generated pick that's none of them, kept on the chart
   const moving = useMemo(() => liveMarks(now), [now]);
   const pickMark = picked?.generated && !charted.marks.some((m) => m.id === picked.id) ? generatedMarks([chartRow(picked)]) : NO_MARKS;
   const marks = mergeMarks(HAND_MARKS, moving, charted.marks, pickMark);
@@ -350,7 +363,9 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
             onGo={go}
             onRegion={(id) => chart.goTo(presetView(id, now?.ship))}
             out={out && { ...out, icon: <RiArrowLeftLine className="h-3.5 w-3.5" aria-hidden="true" /> }}
-            tools={{ onZoomIn: chart.zoomIn, onZoomOut: chart.zoomOut, onShip: now?.ship ? chart.back : null, atShip: chart.view.follow, onFlat: chart.flatten, flat: chart.view.pitch === 0 && chart.view.yaw === 0 }}
+            frame={frame}
+            covers={covers}
+            tools={{ onZoomIn: chart.zoomIn, onZoomOut: chart.zoomOut, onShip: now?.ship ? chart.back : null, atShip: chart.view.follow, onFlat: lookingDown ? () => chart.goTo({ ...chart.view, pitch: STAGE.pitch }) : chart.flatten, flatLabel: lookingDown ? CHART_WORDS.tilt : CHART_WORDS.flat }}
             readout={readoutOf(now?.ship)}
             handlers={chart.handlers}
             boxRef={box}

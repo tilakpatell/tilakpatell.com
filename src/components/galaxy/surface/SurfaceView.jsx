@@ -27,7 +27,7 @@ const touchWord = (id) => TOUCH[id] ?? TOUCH[kindOf(id)] ?? ABILITIES[id].name;
 // A world outside the galaxy (the Rick and Morty planets) hands in its own
 // `site` (made whole), `missionSpec`, and its books of `models`, `rides`,
 // `props`, `scatter` and `figures` (scene.js's header) in place of `system`.
-export default function SurfaceView({ system = null, site = null, mission = null, missionSpec = null, models = null, rides = null, props: built = null, scatter = null, figures = null, ship, hero = null, loadout, build = null, found, done, compass, net = null, handle, onEvent, effects = null, skillFx = null, frozen = false }) {
+export default function SurfaceView({ system = null, site = null, mission = null, missionSpec = null, models = null, rides = null, props: built = null, scatter = null, figures = null, ship, hero = null, loadout, build = null, found, done, compass, net = null, handle, onEvent, onLive = null, effects = null, skillFx = null, frozen = false }) {
   const saber = Boolean(hero && heroById(hero.id)?.weapon === 'saber');
   // (the hero's own two abilities, on the buttons: abilityRules.js)
   const powers = abilitiesOf(hero ? heroSpec(hero) : null);
@@ -62,6 +62,11 @@ export default function SurfaceView({ system = null, site = null, mission = null
   useEffect(() => {
     if (handle) handle.current = { live: on, host: () => host.current, takeOff: () => view.current?.takeOff?.() ?? false, input: (name, ...a) => view.current?.input?.[name]?.(...a), debug: () => view.current?.debug?.() };
   }, [handle, on]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (how far the 3D has got, for the page: 'loading', 'live', or 'flat' with none; the site's nav is put away over a
+  // world that is or will be drawn, as over a flight, so it doesn't lie over the loading film and go as the world comes)
+  useEffect(() => {
+    onLive?.(meant ? (on ? 'live' : 'loading') : 'flat');
+  }, [onLive, meant, on]);
   // (for the page's own tests, in development)
   useEffect(() => {
     if (!import.meta.env.DEV) return undefined;

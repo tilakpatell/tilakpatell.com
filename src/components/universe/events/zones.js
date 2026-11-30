@@ -74,6 +74,10 @@ export const EXTRA_WHAT = Object.freeze({
   rig: is('port'),
   fleet: is('port'),
   shipyard: is('port'),
+  // (main's brown dwarfs and quasars, the catalogue's 24 and 25: nothing an event reads yet; a quasar
+  // read as a black hole, for the tidal pull, would be a later call)
+  dwarf: is(null),
+  quasar: is(null),
 });
 
 export const NEED_NEAR = Object.freeze({ station: 30000, derelict: 4000, blackhole: 6 });

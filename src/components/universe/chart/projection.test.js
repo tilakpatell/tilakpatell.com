@@ -111,4 +111,29 @@ describe('the chart’s projection', () => {
     expect(Math.abs(mid.yaw)).toBeGreaterThan(3);
     expect(mid.pitch).toBeCloseTo(0.5, 12);
   });
+  it('sends a view with the camera’s lens through the camera, and keeps the lens through every move', () => {
+    const view = createView({ focus: [0, 0, 0], range: 60000, pitch: 0.7, lens: 'camera' });
+    expect(view.lens).toBe('camera');
+    expect(createView({ lens: 'other' }).lens).toBeUndefined();
+    expect(createView({}).lens).toBeUndefined();
+    // (a true scale: half as far across is half as far on the chart, where the radial scale gives 0.5 ** 0.375)
+    expect(project(view, [30000, 0, 0]).u).toBeCloseTo(0.5, 12);
+    expect(project(createView({ range: 60000 }), [30000, 0, 0]).u).toBeCloseTo(0.5 ** 0.375, 12);
+    for (const moved of [zoomBy(view, 2), panBy(view, [0.1, 0.1]), orbitBy(view, [0.3, 0.1]), flatten(view), recentre(view, { x: 5, y: 0, z: 5 }), track({ ...view, follow: true }, { x: 5, y: 1, z: 5 }), between(view, zoomBy(view, 2), 0.5)]) expect(moved.lens).toBe('camera');
+    expect(between(createView({}), createView({ range: 500 }), 0.5).lens).toBeUndefined();
+    // (the camera tips less far than the radial chart: its horizon stays off the stage)
+    expect(orbitBy(view, [0, 9]).pitch).toBeLessThan(CHART.pitchMax);
+    expect(reachOn(view, [0, 0, 0], 6000)).toBeCloseTo(0.1, 12);
+    const [x, y, z] = unproject(view, [project(view, [9000, 0, -4000]).u, project(view, [9000, 0, -4000]).v]);
+    expect([x, y, z].map((c) => Math.round(c))).toEqual([9000, 0, -4000]);
+  });
+  it('pins a box frame’s marks in the part of it left clear', () => {
+    const frame = { w: 600, h: 400, cx: 200, cy: 220, r: 150, shape: 'box', pad: 10, box: { x0: 0, y0: 60, x1: 400, y1: 400 } };
+    expect(toFrame(frame, [0, 0])).toEqual({ x: 200, y: 220, edge: false });
+    expect(toFrame(frame, [1.4, 0])).toMatchObject({ x: 410, edge: true }); // (in the frame, but under what covers it)
+    expect(toFrame(frame, [9, -9], { pin: true })).toEqual({ x: 390, y: 70, edge: true });
+    expect(toFrame(frame, [NaN, 0], { pin: true })).toEqual({ x: 200, y: 220, edge: true });
+    // (the mini-map's frame, with no clear part named, is all its own)
+    expect(toFrame(FRAMES.mini, [9, 9], { pin: true })).toEqual({ x: 592, y: 292, edge: true });
+  });
 });

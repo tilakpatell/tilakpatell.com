@@ -1,138 +1,128 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { destinationById } from '../nav';
-import { FRAMES, levelOf, project, ringsFor, toFrame } from './projection';
-import { placeMarks, placeShip, ringOn, sectorGrid } from './place';
+import { levelOf, project, toFrame } from './projection';
+import { placeMarks, placeShip, ringOn } from './place';
 import { REGIONS, REGION_OF, isLive } from './marks';
+import { TAG_GLYPHS } from '../places/genMarks';
+import { REGION_SIZE } from '../../../lib/space/regions';
+import { SECTOR, parseSpaceId } from '../../../lib/space/address';
+import { STAGE, gridSteps, horizonAt, lightAt, northOf, stageDust, stageFrame, stageGrid } from './stage';
+import { paintStage } from './paint';
 import ChartTools from './ChartTools';
 import { CHART_WORDS } from '../words';
 
 // The nav map's chart (NavMap.jsx keeps the header, the filters and the side
-// panel): a canvas of stars under an SVG of the range rings round the
-// focus, the sector grid fading out round it, the rings round the home
-// system, the belt and the Curve, every mark on its stem (up for above the
-// ship, dashed down for below), the wonders as they are, the crew's war, the
-// course, the other pilots, the traffic close in, the far fights, the events
-// going on and the ship, always (pinned to the rim when it's off the chart);
-// over that a button per place, its name on whichever side is clear
-// (place.js, through chartLabels.js), and a far fight's, an event's and the
-// way back's name. The way back, and the places you know past the range, are
-// pinned to the rim however far off; a generated place gives way to the
+// panel, which float over it): the stage. A canvas (paint.js) of deep space
+// and the plane of sectors under the focus, which has no edge: it runs on
+// toward its horizon in every direction, its grid and the places on it
+// fading with the distance, because the universe goes on. Every place is a
+// light on its stem (up for above the ship, dashed down for below); over the
+// canvas an SVG of what moves or is yours (the crew's war, the course and
+// the sight on the place picked, the other pilots, the traffic close in, the
+// far fights, the events going on and the ship, always: pinned to the edge
+// when it's off the chart); over that a button per place, its name on
+// whichever side is clear (place.js, through chartLabels.js), and a far
+// fight's, an event's and the way back's name. Names thin where places
+// crowd and where the light gives out, so the chart is never a pile of
+// words. The way back, Home and the places you know past the stage are
+// pinned to its edge however far off; a generated place gives way to the
 // hand-made ones, named after them and hidden under their names and dots
 // (data-under), so the portfolio's places read first. A live mark's name
-// hides one too (a far fight's, an event's, the way back's), so no dot is
+// hides one too (a far fight's, an event's, the way back's), so no light is
 // drawn on its words; an event that moves (a migration, by its lead; a
 // storm front, by its middle) hides those its name passes over and shows
 // them again behind it (lane 6b's evidence, "After the merge"). A live
 // mark's dot hides none: a pilot, the traffic, a fight, an event or the way
-// back on one only keeps its name off them. Under the circle, a bar: where
-// the ship is (its sector and height) and the tools.
-// Pure placing: what's drawn where is projection.js's and place.js's.
+// back on one only keeps its name off them. Along the stage's
+// foot, a bar: where the ship is (its sector and height), what a square of
+// the grid is, and the tools.
+// Pure placing: what's drawn where is projection.js's (camera.js's lens),
+// stage.js's and place.js's; `frame` is the stage as NavMap.jsx measured it
+// (stage.js's stageFrame), `covers` the boxes of what floats over it, which
+// no name goes under.
 
-const V = FRAMES.nav.w;
 const NAME_REM = 0.7; // (navmap.css's .navmap-place: the names are measured at it)
 const NAME_H = 18; // (.navmap-name's height, and NAME_PAD its padding either side)
 const NAME_PAD = 10;
 const REGION_REM = 0.6; // (.navmap-region-btn .navmap-name's size, and its 0.08em letter spacing)
 const REGION_SPACING = 0.08;
+const DEFAULT_FRAME = stageFrame();
+const OUT_UP = 70; // (navmap.css's .navmap-out: how far up from the stage's foot the way out sits, over the bar)
 
-function paintStars(canvas) {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-  if (!w || !h) return;
-  canvas.width = Math.round(w * dpr);
-  canvas.height = Math.round(h * dpr);
-  const g = canvas.getContext('2d');
-  if (!g) return;
-  g.scale(dpr, dpr);
-  g.fillStyle = '#03050d';
-  g.fillRect(0, 0, w, h);
-  const glow = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.min(w, h) * 0.55);
-  glow.addColorStop(0, 'rgba(255,200,130,0.16)');
-  glow.addColorStop(0.18, 'rgba(120,150,255,0.07)');
-  glow.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = glow;
-  g.fillRect(0, 0, w, h);
-  let s = 271828;
-  const rand = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 900; i++) {
-    const b = 0.15 + rand() * 0.55;
-    g.fillStyle = `rgba(${200 + Math.round(rand() * 55)},${210 + Math.round(rand() * 40)},255,${b.toFixed(3)})`;
-    const r = rand() < 0.05 ? 1.2 : 0.6;
-    g.fillRect(rand() * w, rand() * h, r, r);
-  }
-}
-
-const pts = (list) => list.map(([u, v]) => `${(V / 2 + u * FRAMES.nav.r).toFixed(1)},${(V / 2 + v * FRAMES.nav.r).toFixed(1)}`).join(' ');
-const pct = (x, y) => ({ left: `${(x / V) * 100}%`, top: `${(y / V) * 100}%` });
-const at = (view, p) => toFrame(FRAMES.nav, [project(view, p).u, project(view, p).v]);
+const pct = (frame, x, y) => ({ left: `${(x / frame.w) * 100}%`, top: `${(y / frame.h) * 100}%` });
+const at = (view, frame, p) => toFrame(frame, [project(view, p).u, project(view, p).v]);
 // the live marks named on the chart but no place to pick: a label each, in its own colour (navmap.css)
 const LABELS = { fight: 'navmap-fightname', event: 'navmap-eventname', came: 'navmap-eventname' };
 const labelOnly = (mark) => Object.hasOwn(LABELS, mark.kind) && !mark.pickable;
 // (the generated places give way to the hand-made core, hidden under its names and dots and every live
-// mark's name, never under the dot of what moves: `over` speaks for the dots alone)
+// mark's name, never under the dot of what moves: `over` speaks for the dots alone; what moves is marks.js's
+// isLive. A region of the Expanse has no dot to hide one under: its wash and its name are the mark)
 const yields = (mark) => mark.generated === true;
-const over = (mark) => !isLive(mark);
-
-// a wonder's or the sun's glyph, as the chart has always drawn them
-function Glyph({ p }) {
-  const { mark, x, y } = p;
-  const r = Math.max(6, p.size);
-  if (mark.shape === 'sun') return <circle cx={x} cy={y} r={Math.max(9, p.size * 1.8)} fill="url(#navmap-sun)" />;
-  if (mark.shape === 'cloud') return <circle cx={x} cy={y} r={r} fill="url(#navmap-cloud)" style={{ color: mark.color }} />;
-  if (mark.shape === 'hole')
-    return (
-      <g>
-        <circle cx={x} cy={y} r={r} className="navmap-pull" />
-        <ellipse cx={x} cy={y} rx={r * 0.55} ry={r * 0.22} fill="none" stroke="#ffb070" strokeWidth="2.5" />
-        <circle cx={x} cy={y} r={r * 0.22} fill="#000" stroke="#ffd9a8" strokeWidth="1" />
-      </g>
-    );
-  if (mark.shape === 'star') return <circle cx={x} cy={y} r={r} className="navmap-system" style={{ color: mark.color }} />;
-  if (mark.shape === 'portal') return <circle cx={x} cy={y} r={Math.max(9, r)} className="navmap-portal" style={{ color: mark.color }} />;
-  return null;
+const over = (mark) => !isLive(mark) && mark.kind !== 'area';
+const minus = (n) => String(n).replace('-', '−');
+const sectorName = (sector, here) => (here ? CHART_WORDS.sector(sector) : sector.map(minus).join(', '));
+// Names thin out where places crowd: one within THIN px of a place already
+// named (the more important first, a part of space's name before its worlds)
+// keeps its light and loses its name till it's hovered, picked or lit from
+// the list. So a neighbourhood seen from far off is its name and its lights,
+// and its worlds' names come in as the chart closes on it.
+// And one far off, where the plane's light is giving out, is a faint light
+// with no name: the chart reads from the focus outward.
+// The generated places give way here too (lane 6b's): every one is weighed
+// after every place of the core's, however rich it is; one hidden under the
+// core (place.js's `under`) thins nothing; and what moves (isLive: a far
+// fight's name, an event's, the way back's) thins no place, so a fight or a
+// storm front passing a place never takes it off the chart.
+// quietOf(placed, keep, lightOf) → { quiet, heap }: the ids of the places
+//   left unnamed, and of those among them that are faint or in a crowd of
+//   lights (thinned by a place, not by a part of space's name: a region of
+//   the Expanse, a neighbourhood, the home system or the Curve)
+const THIN = 54;
+const FAINT = 0.55;
+const LABEL = new Set(['area', 'region']);
+function quietOf(placed, keep, lightOf) {
+  const named = [];
+  const quiet = new Set();
+  const heap = new Set();
+  const rank = (p) => (keep.has(p.id) ? Infinity : p.mark.priority);
+  const after = (p) => (yields(p.mark) && !keep.has(p.id) ? 1 : 0);
+  const thins = (q, p) => !(isLive(q.mark) && !isLive(p.mark)) && Math.hypot(q.x - p.x, q.y - p.y) < THIN;
+  for (const p of placed.filter((q) => q.mark.name && !q.under).sort((a, b) => after(a) - after(b) || rank(b) - rank(a) || (a.id < b.id ? -1 : 1))) {
+    if (keep.has(p.id)) named.push(p);
+    else if (lightOf(p) < FAINT) {
+      quiet.add(p.id);
+      heap.add(p.id);
+    } else if (named.some((q) => thins(q, p))) {
+      quiet.add(p.id);
+      if (named.some((q) => !LABEL.has(q.mark.kind) && thins(q, p))) heap.add(p.id);
+    } else named.push(p);
+  }
+  return { quiet, heap };
 }
 
-export default function NavChart({ view, marks, ship = null, course = null, front = null, onFront = null, frontTitle = '', frontOff = false, pick = null, here = null, hover = null, dim = null, onChoose, onGo, onRegion, out = null, tools = null, readout = null, handlers = {}, boxRef = null, dragging = false }) {
+export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = [], ship = null, course = null, front = null, onFront = null, frontTitle = '', frontOff = false, pick = null, here = null, hover = null, dim = null, onChoose, onGo, onRegion, out = null, tools = null, readout = null, handlers = {}, boxRef = null, dragging = false }) {
   const own = useRef(null);
   const box = boxRef ?? own;
   const canvas = useRef(null);
   const ruler = useRef(null);
-  const [px, setPx] = useState(0); // (the chart's width on the page: its names are laid out in pixels)
   const [, setFonts] = useState(0); // (bumped once the page's fonts are in: the names' widths change)
 
-  useEffect(() => {
-    const c = canvas.current;
-    if (!c) return undefined;
-    const draw = () => paintStars(c);
-    draw();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(draw) : null;
-    ro?.observe(c);
-    return () => ro?.disconnect();
-  }, []);
   useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return undefined;
-    const size = () => setPx(el.clientWidth);
-    size();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(size) : null;
-    ro?.observe(el);
     let on = true;
     document.fonts?.ready.then(() => on && setFonts((n) => n + 1));
     return () => {
       on = false;
-      ro?.disconnect();
     };
-  }, [box]);
+  }, []);
 
   const level = levelOf(view.range);
   const pitched = view.pitch > 0 || view.yaw !== 0;
-  const scale = px ? px / V : 1;
+  const flat = Math.max(0.3, Math.cos(view.pitch));
   const measure = (() => {
     const el = box.current;
-    const g = px && el ? (ruler.current ??= document.createElement('canvas').getContext('2d')) : null;
+    const g = el ? (ruler.current ??= document.createElement('canvas').getContext('2d')) : null;
     // (the home system's and the Curve's names are mono capitals, letter-spaced: navmap.css's .navmap-region-btn)
-    const regions = new Set(marks.filter((m) => REGION_OF[m.id]).map((m) => m.name));
+    const regions = new Set(marks.filter((m) => REGION_OF[m.id] || m.kind === 'area').map((m) => m.name));
     if (!g) return (t) => (regions.has(t) ? t.length * 7.2 : t.length * 6.3) + NAME_PAD;
     const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const body = `${NAME_REM * root}px ${getComputedStyle(el).fontFamily}`;
@@ -146,98 +136,94 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
       return Math.ceil(g.measureText(t.toUpperCase()).width + t.length * REGION_SPACING * REGION_REM * root) + NAME_PAD;
     };
   })();
-  const shipAt = ship ? placeShip(view, ship, FRAMES.nav) : null;
-  const grid = level === 'system' ? [] : sectorGrid(view, level === 'universe' ? 2 : 1);
-  // the sectors' names, in their corners, at the neighbourhood's zoom (further out they'd pile up in the middle)
-  const sectorNames = level === 'neighbourhood' ? grid.filter((g) => g.ring <= 1 && Math.hypot(...g.corner) < 0.8).map((g) => ({ ...g, x: V / 2 + g.corner[0] * FRAMES.nav.r + 6, y: V / 2 + g.corner[1] * FRAMES.nav.r + 16, text: CHART_WORDS.sector(g.at) })) : [];
-  const placed = placeMarks(view, marks, FRAMES.nav, {
+  const shipAt = ship ? placeShip(view, ship, frame) : null;
+  const [fx, , fz] = view.focus;
+  // (how bright a place is for how far across it is from the focus: the plane's own light there)
+  const lightOf = (p) => lightAt(Math.hypot(p.mark.at[0] - fx, p.mark.at[2] - fz) / view.range);
+  // what the chart never lets go of: the place picked or lit from the list, Home, and lane 6b's pinned
+  const kept = new Set([pick, hover, level !== 'system' || Math.hypot(fx, fz) > view.range ? 'chart:home' : null, ...marks.filter((m) => m.kind === 'came' || m.pinned === true).map((m) => m.id)].filter(Boolean));
+  // There's no rim to hold a place at: space goes on, and a place is on the
+  // chart where it's drawn on the stage, in the part the panels leave clear,
+  // or it isn't on it (but for the kept, held at the edge).
+  const onStage = (m) => {
+    if (kept.has(m.id)) return true;
+    const p = project(view, m.at);
+    return p.inside && !toFrame(frame, [p.u, p.v]).edge;
+  };
+  const shown = marks.filter(onStage);
+  const options = {
     level,
-    keep: [pick, hover, 'chart:home'], // (home is always on the chart: at the rim, the way back, when it's far)
-    // (the way back after a wormhole's throw, and the nearest places you know, at the rim however far off)
-    pin: marks.filter((m) => m.kind === 'came' || m.pinned === true).map((m) => m.id),
+    // (home is always on the chart: at the edge, the way back, when it's far; close in on it, the sun says it)
+    keep: [pick, hover, kept.has('chart:home') ? 'chart:home' : null],
+    // (the way back after a wormhole's throw, and the nearest places you know, at the edge however far off)
+    pin: [...kept].filter((id) => id !== pick && id !== hover && id !== 'chart:home'),
     yields,
     over,
-    scale,
     measure,
     height: NAME_H,
     avoid: shipAt ? [shipAt] : [],
-    obstacles: [
-      ...(out ? [{ x0: px / 2 - 95, y0: px * 0.91 - 32, x1: px / 2 + 95, y1: px * 0.91 }] : []),
-      // (13 units of mono type: 7.8 a letter, 16 high, in the SVG's units)
-      ...sectorNames.map((n) => ({ x0: n.x * scale, y0: (n.y - 13) * scale, x1: (n.x + n.text.length * 7.8) * scale, y1: (n.y + 3) * scale })),
-    ],
+    obstacles: [...covers, ...(out ? [{ x0: frame.cx - 95, y0: frame.h - OUT_UP - 34, x1: frame.cx + 95, y1: frame.h - OUT_UP }] : [])],
+  };
+  // Placed twice: once for where everything is, which says whose names thin
+  // out; then the named alone, so a part of space's name has its sides free
+  // of the worlds it stands for (their lights are the canvas's, drawn under it).
+  // (a generated place the first finds under the core stays under it, and out of the second: the core's
+  // dots are all still drawn, and it would only take room from the names that show)
+  const all = placeMarks(view, shown, frame, options);
+  const { quiet, heap } = quietOf(all, kept, lightOf);
+  const under = new Set(all.filter((p) => p.under).map((p) => p.id));
+  const named = new Map(placeMarks(view, shown.filter((m) => !quiet.has(m.id) && !under.has(m.id)), frame, options).map((p) => [p.id, p]));
+  // A generated place in a crowd isn't drawn at all till the chart is close
+  // enough for it to stand apart: a system's planets are a few thousand
+  // units from one another, and on a true scale a sector across they'd be a
+  // heap of lights on one spot. So from far out the chart shows the few with
+  // room, far apart, and the rest come in one by one as it closes on them.
+  // (A hand-made place in a crowd keeps a small light: it's one of the portfolio's. And a generated one
+  // thinned only by a part of space's name is no crowd: it keeps its light, as the core's worlds do.)
+  const crowded = (p) => heap.has(p.id) && (p.mark.generated === true || parseSpaceId(p.mark.id) !== null);
+  const placed = all.filter((p) => !crowded(p)).map((p) => named.get(p.id) ?? { ...p, side: null });
+  const listed = placed.filter((p) => p.mark.pickable || REGION_OF[p.id] || labelOnly(p.mark) || p.mark.kind === 'area');
+  // the rings round the home system, the belt and the Curve, where the plane's light reaches them
+  const regions = REGIONS.filter((r) => r.levels.includes(level) && Math.hypot(r.centre[0] - fx, r.centre[2] - fz) + r.radius < STAGE.far * 0.6 * view.range).map((r) => ({ id: r.id, points: ringOn(view, r.centre, r.radius).map(([u, v]) => [frame.cx + u * frame.r, frame.cy + v * frame.r]) }));
+  const courseAt = course && shipAt ? toFrame(frame, (({ u, v }) => [u, v])(project(view, course.to)), { pin: true }) : null;
+  const frontAt = front ? at(view, frame, front.at) : null;
+  const picked = pick ? placed.find((p) => p.id === pick) : null;
+
+  // the stage, painted again whenever anything on it has moved (never on a frame of its own: what moves by itself is the SVG's)
+  useLayoutEffect(() => {
+    // (the names' boxes, and the ship's: what's written on the plane keeps clear of them)
+    const clear = placed.filter((p) => p.mark.name && p.side !== null && !p.under).map((p) => ({ x0: p.x + p.dx, y0: p.y + p.dy, x1: p.x + p.dx + measure(p.mark.name), y1: p.y + p.dy + NAME_H }));
+    if (shipAt) clear.push({ x0: shipAt.x - 24, y0: shipAt.y - 24, x1: shipAt.x + 24, y1: shipAt.y + 24 });
+    // (a named region of the Expanse lies on the plane as a wash of its colour, as wide as it is: chart/regionMarks.js)
+    const areaRadius = ((REGION_SIZE * SECTOR) / 2 / view.range) * frame.r;
+    paintStage(canvas.current, { frame, view, grid: stageGrid(view, frame), dust: stageDust(view, frame), level, minor: quiet, regions, placed, dim, clear, horizon: horizonAt(view, frame), north: northOf(view), lightOf, areaRadius, sectorName });
   });
-  const glyphs = placed.filter((p) => ['sun', 'cloud', 'hole', 'star', 'portal'].includes(p.mark.shape)).sort((a, b) => a.depth - b.depth);
-  const listed = placed.filter((p) => p.mark.pickable || REGION_OF[p.id] || labelOnly(p.mark));
-  const regions = REGIONS.filter((r) => r.levels.includes(level));
-  const courseAt = course && shipAt ? toFrame(FRAMES.nav, (({ u, v }) => [u, v])(project(view, course.to)), { pin: true }) : null;
-  const frontAt = front ? at(view, front.at) : null;
 
   return (
     <div className="navmap-stage">
-      <div ref={box} className="navmap-chart" data-level={level} data-pitched={pitched || undefined} data-dragging={dragging || undefined} {...handlers}>
+      {/* (data-focus: where the focus is drawn, in the stage's pixels: the browser checks measure the ship from it;
+          data-range: how far a hand's width reaches, which they wait on a zoom by) */}
+      <div ref={box} className="navmap-chart" data-level={level} data-pitched={pitched || undefined} data-dragging={dragging || undefined} data-focus={`${+frame.cx.toFixed(1)},${+frame.cy.toFixed(1)}`} data-range={Math.round(view.range)} {...handlers}>
         <canvas ref={canvas} className="navmap-canvas" aria-hidden="true" />
-        <svg className="navmap-svg" viewBox={`0 0 ${V} ${V}`} aria-hidden="true">
-          <defs>
-            <radialGradient id="navmap-cloud">
-              <stop offset="0" stopColor="currentColor" stopOpacity="0.5" />
-              <stop offset="0.6" stopColor="currentColor" stopOpacity="0.18" />
-              <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-            </radialGradient>
-            <radialGradient id="navmap-sun">
-              <stop offset="0" stopColor="#fff4d6" />
-              <stop offset="0.35" stopColor="#ffbf5e" />
-              <stop offset="1" stopColor="#ff8a3d" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          {/* range rings round the middle, a power of ten each */}
-          {ringsFor(view.range).map((r) => {
-            const rx = (r / view.range) ** 0.375 * FRAMES.nav.r;
-            return <ellipse key={r} cx={V / 2} cy={V / 2} rx={rx} ry={rx * Math.cos(view.pitch)} className="navmap-ring" />;
-          })}
-          {/* the sectors round the middle's, fading out: space goes on past them */}
-          {grid.map((g) => (
-            <polyline key={g.key} points={pts(g.points)} className="navmap-sector" data-ring={g.ring} data-here={g.ring === 0 || undefined} />
-          ))}
-          {sectorNames.map((n) => (
-            <text key={`name:${n.key}`} x={n.x} y={n.y} className="navmap-sector-name" data-ring={n.ring}>
-              {n.text}
-            </text>
-          ))}
-          {regions.map((r) => (
-            <polyline key={r.id} points={pts(ringOn(view, r.centre, r.radius))} className="navmap-region" data-region={r.id} />
-          ))}
-          {/* each mark's stem, from the ship's level up or down to it */}
-          {placed.map((p) =>
-            Math.hypot(p.x - p.footX, p.y - p.footY) >= 1.5 ? (
-              <g key={`stem:${p.id}`} className="navmap-stem-g">
-                <line x1={p.footX} y1={p.footY} x2={p.x} y2={p.y} className="navmap-stem" data-dir={p.y < p.footY ? 'up' : 'down'} />
-                <ellipse cx={p.footX} cy={p.footY} rx="3" ry={3 * Math.max(0.3, Math.cos(view.pitch))} className="navmap-foot" />
-              </g>
-            ) : null,
-          )}
-          {/* (only a dimmed glyph wants a group of its own: a crowd of generated stars makes none) */}
-          {glyphs.map((p) =>
-            dim?.has(p.id) ? (
-              <g key={`glyph:${p.id}`} opacity={0.35}>
-                <Glyph p={p} />
-              </g>
-            ) : (
-              <Glyph key={`glyph:${p.id}`} p={p} />
-            ),
-          )}
+        <svg className="navmap-svg" viewBox={`0 0 ${frame.w} ${frame.h}`} preserveAspectRatio="none" aria-hidden="true">
           {/* the crew's war (front.js): its sectors in a line, each in the colour of the side that holds it, and the front */}
           {front && (
             <g className="navmap-war">
-              <polyline points={front.sectors.map((sec) => { const a = at(view, sec.at); return `${a.x},${a.y}`; }).join(' ')} className="navmap-war-line" />
+              <polyline points={front.sectors.map((sec) => { const a = at(view, frame, sec.at); return `${a.x},${a.y}`; }).join(' ')} className="navmap-war-line" />
               {front.sectors.map((sec, i) => {
-                const a = at(view, sec.at);
+                const a = at(view, frame, sec.at);
                 return <circle key={sec.id} cx={a.x} cy={a.y} r={i === front.contested ? 7 : 4.5} fill={front.colours[sec.owner]} className="navmap-war-sector" />;
               })}
               <circle cx={frontAt.x} cy={frontAt.y} r="14" className="navmap-war-front" />
             </g>
           )}
           {courseAt && <line x1={shipAt.x} y1={shipAt.y} x2={courseAt.x} y2={courseAt.y} className="navmap-course" data-drive={course.drive ?? 'plot'} />}
+          {/* the sight on the place picked */}
+          {picked && (
+            <g transform={`translate(${+picked.x.toFixed(2)} ${+picked.y.toFixed(2)})`} className="navmap-sight">
+              <path d="M-15 -8 V-15 H-8 M8 -15 H15 V-8 M15 8 V15 H8 M-8 15 H-15 V8" />
+            </g>
+          )}
           {placed
             .filter((p) => p.mark.kind === 'pilot')
             .map((p) => (
@@ -265,9 +251,16 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
               </g>
             ))}
           {shipAt && (
-            <g transform={`translate(${+shipAt.x.toFixed(2)} ${+shipAt.y.toFixed(2)}) rotate(${+shipAt.angle.toFixed(2)})`} className="navmap-ship" data-edge={shipAt.edge || undefined}>
-              <circle r="16" className="navmap-ship-halo" />
-              <path d="M13 0 L-8 -7.5 L-4 0 L-8 7.5 Z" />
+            <g transform={`translate(${+shipAt.x.toFixed(2)} ${+shipAt.y.toFixed(2)})`} className="navmap-ship" data-edge={shipAt.edge || undefined}>
+              {/* (its ring lies on the plane, so it flattens as the chart tips) */}
+              <g transform={`scale(1 ${+flat.toFixed(3)})`}>
+                <circle r="20" className="navmap-ship-halo" />
+                <circle r="20" className="navmap-ship-ring" />
+              </g>
+              <g transform={`rotate(${+shipAt.angle.toFixed(2)})`}>
+                <path d="M9 0 L46 -13 A48 48 0 0 1 46 13 Z" className="navmap-ship-beam" />
+                <path d="M14 0 L-8 -8 L-3.5 0 L-8 8 Z" className="navmap-ship-hull" />
+              </g>
             </g>
           )}
         </svg>
@@ -282,21 +275,30 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
             const name = hidden ? null : (
               <span className="navmap-name" style={{ '--lx': `${p.dx}px`, '--ly': `${p.dy}px` }} data-off={off}>
                 {mark.name}
+                {mark.tags?.length ? (
+                  <small className="navmap-tags" aria-hidden="true">
+                    {' '}
+                    {mark.tags.map((t) => TAG_GLYPHS[t] ?? '').join('')}
+                  </small>
+                ) : null}
               </span>
             );
             const d = destinationById(mark.id);
             // (a generated place's type is its own: nav.js has no destination for it; the way back's is its name alone)
             const type = d?.type ?? mark.type ?? (mark.kind === 'came' ? '' : mark.kind);
+            const stem = Math.hypot(p.x - p.footX, p.y - p.footY) >= 1.5 ? (p.y < p.footY ? 'up' : 'down') : undefined;
             return (
-              <li key={mark.id} style={{ ...pct(p.x, p.y), '--c': mark.color }} data-id={mark.id} data-kind={mark.kind === 'moon' ? 'world' : mark.kind} data-side={p.side ?? undefined} data-quiet={off} data-under={p.under || undefined} data-dim={dim?.has(mark.id) || undefined} data-hover={hover === mark.id || undefined} data-pick={pick === mark.id || undefined}>
+              <li key={mark.id} style={{ ...pct(frame, p.x, p.y), '--c': mark.color }} data-id={mark.id} data-kind={mark.kind === 'moon' ? 'world' : mark.kind} data-side={p.side ?? undefined} data-stem={stem} data-quiet={off} data-under={p.under || undefined} data-dim={dim?.has(mark.id) || undefined} data-hover={hover === mark.id || undefined} data-pick={pick === mark.id || undefined}>
                 {hidden ? null : labelOnly(mark) ? (
                   <span className={`navmap-place ${LABELS[mark.kind]}`}>{name}</span>
+                ) : mark.kind === 'area' ? (
+                  <span className="navmap-place navmap-region-btn navmap-area">{name}</span>
                 ) : REGION_OF[mark.id] ? (
                   <button type="button" className="navmap-place navmap-region-btn" onClick={() => onRegion?.(REGION_OF[mark.id])}>
                     {name}
                   </button>
                 ) : (
-                  <button type="button" className="navmap-place" aria-pressed={pick === mark.id} aria-current={here === mark.id ? 'location' : undefined} aria-label={`${mark.name}${type ? `, ${type}` : ''}${here === mark.id ? ', you’re here' : ''}`} onClick={() => onChoose?.(mark.id)} onDoubleClick={() => onGo?.(mark.id)}>
+                  <button type="button" className="navmap-place" aria-pressed={pick === mark.id} aria-current={here === mark.id ? 'location' : undefined} aria-label={`${mark.name}${type ? `, ${type}` : ''}${mark.tags?.length ? `, ${mark.tags.map((t) => CHART_WORDS.tags[t] ?? t).join(', ')}` : ''}${here === mark.id ? ', you’re here' : ''}`} onClick={() => onChoose?.(mark.id)} onDoubleClick={() => onGo?.(mark.id)}>
                     <span className="navmap-dot" aria-hidden="true" />
                     {name}
                   </button>
@@ -305,7 +307,7 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
             );
           })}
           {front && (
-            <li style={{ ...pct(frontAt.x, frontAt.y), '--c': '#ffb347' }} data-kind="front">
+            <li style={{ ...pct(frame, frontAt.x, frontAt.y), '--c': '#ffb347' }} data-kind="front">
               <button type="button" className="navmap-place navmap-frontbtn" disabled={frontOff} onClick={onFront ?? undefined} title={frontTitle}>
                 <span className="navmap-name">{front.name}</span>
               </button>
@@ -313,7 +315,7 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
           )}
         </ul>
         {out && (
-          <button type="button" className="navmap-out" onClick={out.onClick}>
+          <button type="button" className="navmap-out" style={{ left: `${frame.cx}px` }} onClick={out.onClick}>
             {out.icon} {out.label}
           </button>
         )}
@@ -321,6 +323,8 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
       {(readout || tools) && (
         <div className="navmap-bar">
           {readout && <p className="navmap-readout">{readout}</p>}
+          {/* the chart's scale: what one of its squares is */}
+          <p className="navmap-readout navmap-scale">{CHART_WORDS.squares(gridSteps(view.range, frame.r).sectors)}</p>
           {tools && <ChartTools {...tools} />}
         </div>
       )}
