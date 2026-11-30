@@ -16,6 +16,7 @@ import { join } from 'node:path';
 
 const MIDDLE = [120000, 0, 0]; // E:1,0's middle (address.js's sectorCentre(1, 0, 0))
 const OFF = 1500; // how far from a fight out the ship is put (within farFights.js's FAR)
+const PASS_END = 1e4; // seconds a leviathan's pass is stepped on by, past the end of any lane (leviathans.js)
 
 export async function fightsStep({ page, fail, until, shots }) {
   const clock = () => page.evaluate(() => window.__universeDebug.state.clock);
@@ -63,18 +64,23 @@ export async function fightsStep({ page, fail, until, shots }) {
   // 3. 1,500 from the nearest: a skirmish there, the side's whose space it is
   // (once nothing else holds the fights off: playFar.js's `free`, no hunters,
   // capital ship, leviathans passing or meteors; what the director brought
-  // on the way here, the life step's leviathans say, cleared or waited out)
-  await page.evaluate(() => {
+  // on the way here, the life step's leviathans say, cleared, flown on or waited out)
+  await page.evaluate((long) => {
     const d = window.__universeDebug;
     d.events.clear();
     d.hunters?.clear();
     d.meteors.clear();
     if (d.pieces.destroyerHere) d.pieces.leave(); // (a capital ship the director brought jumps out)
-  });
+    if (d.leviathans.busy) d.leviathans.update(long, d.state.clock); // (a pass flown on to its end: a pod's takes 52 to 66 s of the clock, past the wait; the clear lets go of it, not its lane)
+  }, PASS_END);
+  const holding = () => {
+    const d = window.__universeDebug;
+    return [d.leviathans.busy && 'leviathans', d.hunters?.count && 'hunters', d.pieces.destroyerHere && 'a capital ship', d.meteors.count && 'meteors'].filter(Boolean);
+  };
   if (!(await capped(() => {
     const d = window.__universeDebug;
     return !d.leviathans.busy && !d.hunters?.count && !d.pieces.destroyerHere && !d.meteors.count;
-  }, null))) return fail('fights: something else stayed on (leviathans, hunters or a capital ship)');
+  }, null))) return fail(`fights: something else stayed on (${(await page.evaluate(holding)).join(', ')})`);
   const f = out[0];
   const by = await page.evaluate(
     ([f, off]) => {
