@@ -7,7 +7,7 @@ import { isMapPath, readStart, saveStart } from '../../lib/view';
 import { mapMade, mapState, onMapState } from '../../lib/mapReady';
 import { TOUR_KEY, writeProgress } from '../../lib/tour';
 import { BRIEF_KEY, sawBrief } from '../tour/brief';
-import { after, arrival, covers, visitOf, waysIn } from './rules';
+import { after, arrival, covers, readPath, visitOf, waysIn } from './rules';
 import { FLY_BRIEF } from './cards';
 import { useMapState } from './useLaunch';
 
@@ -162,11 +162,13 @@ function Run() {
   // the welcome's ways in (rules.js's waysIn): each is the front door's
   // choice too, kept (lib/view's saveStart), so a return opens on it
   const pick = (way) => {
-    if (way === 'classic') {
+    // (the classic site, or its résumé page for whoever came for that)
+    const read = readPath(way);
+    if (read) {
       saveStart('home');
       cover(false);
       setStage(null);
-      if (pathNow() !== '/home') navigate('/home', { replace: true });
+      if (pathNow() !== read) navigate(read, { replace: true });
       focusMain();
       return;
     }
