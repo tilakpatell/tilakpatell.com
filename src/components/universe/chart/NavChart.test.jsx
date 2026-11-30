@@ -318,7 +318,7 @@ describe('what moves, drawn, and the core over the generated places', () => {
 
 // (the star chart thins names where places crowd; lane 6b's generated places give way to the core: the two
 // together, so a generated place never thins a hand-made name, one hidden under the core thins nothing, and
-// what moves thins no place)
+// what moves and the places thin only their own names)
 describe('the thinning, with the generated places giving way', () => {
   const close = stageView({ range: 5000 });
   const atPx = (x, y) => unproject(close, [(x - frame.cx) / frame.r, (y - frame.cy) / frame.r]);
@@ -352,6 +352,22 @@ describe('the thinning, with the generated places giving way', () => {
     expect(li(html, 'E:1,0:0')).not.toBe('');
     expect(li(html, 'E:1,0:0')).not.toContain('data-quiet');
     expect(li(html, 'E:1,0:0:2')).toBe('');
+  });
+  // (what moves is the chart's news, named over the places as lane 6b drew it: a flare on the system picked
+  // keeps its name beside the pick's, and a fight by a station its own; two of what moves still thin each other)
+  it('lets no place thin the name of what moves, the pick’s included', () => {
+    const [x, y, z] = atPx(frame.cx, frame.cy);
+    const star = generatedMarks([chartRow({ id: 'E:1,0:0', place: 'system', kind: 'star', name: 'Ledex', type: 'Red dwarf system', at: [x, y, z], color: '#ffd27a', reach: 80, cube: [1, 0, 0] })]).map((m) => ({ ...m, levels: ['system'] }));
+    const flare = liveMarks({ ship: { x: 0, y: 0, z: 0 }, events: [{ id: 'flare:1', kind: 'flare', name: 'A solar flare', x, y, z }] });
+    const picked = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={[...flare, ...star]} pick="E:1,0:0" />);
+    expect(li(picked, 'E:1,0:0')).not.toContain('data-quiet');
+    expect(li(picked, 'event:flare:1')).not.toContain('data-quiet');
+    expect(li(picked, 'event:flare:1')).toMatch(/data-side="\w+"/);
+    const [fx, fy, fz] = atPx(frame.cx + 30, frame.cy + 20);
+    const fights = liveMarks({ ship: { x: 0, y: 0, z: 0 }, farFights: [{ id: 'f1', x: fx, y: fy, z: fz, label: 'Fighting near Dockyard' }, { id: 'f2', x: fx, y: fy, z: fz + 1, label: 'Fighting near the Docks' }] });
+    const docked = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={[hand, ...fights]} />);
+    expect(li(docked, 'dock')).not.toContain('data-quiet');
+    expect(fights.filter((m) => li(docked, m.id).includes('data-quiet'))).toHaveLength(1);
   });
   it('lets one hidden under the core thin nothing', () => {
     // (one on the far end of the station's name, under it and hidden; another a little below it, clear of the station)

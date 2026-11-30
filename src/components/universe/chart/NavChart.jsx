@@ -71,8 +71,9 @@ const sectorName = (sector, here) => (here ? CHART_WORDS.sector(sector) : sector
 // The generated places give way here too (lane 6b's): every one is weighed
 // after every place of the core's, however rich it is; one hidden under the
 // core (place.js's `under`) thins nothing; and what moves (isLive: a far
-// fight's name, an event's, the way back's) thins no place, so a fight or a
-// storm front passing a place never takes it off the chart.
+// fight's name, an event's, the way back's) and the places thin only their
+// own: a fight or a storm front passing a place never takes it off the
+// chart, and a flare on the system picked keeps its name beside the pick's.
 // quietOf(placed, keep, lightOf) → { quiet, heap }: the ids of the places
 //   left unnamed, and of those among them that are faint or in a crowd of
 //   lights (thinned by a place, not by a part of space's name: a region of
@@ -86,7 +87,7 @@ function quietOf(placed, keep, lightOf) {
   const heap = new Set();
   const rank = (p) => (keep.has(p.id) ? Infinity : p.mark.priority);
   const after = (p) => (yields(p.mark) && !keep.has(p.id) ? 1 : 0);
-  const thins = (q, p) => !(isLive(q.mark) && !isLive(p.mark)) && Math.hypot(q.x - p.x, q.y - p.y) < THIN;
+  const thins = (q, p) => isLive(q.mark) === isLive(p.mark) && Math.hypot(q.x - p.x, q.y - p.y) < THIN;
   for (const p of placed.filter((q) => q.mark.name && !q.under).sort((a, b) => after(a) - after(b) || rank(b) - rank(a) || (a.id < b.id ? -1 : 1))) {
     if (keep.has(p.id)) named.push(p);
     else if (lightOf(p) < FAINT) {
