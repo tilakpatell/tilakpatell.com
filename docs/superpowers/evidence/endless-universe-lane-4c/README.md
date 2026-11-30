@@ -163,6 +163,18 @@ boundary-breaks  473    imports  475     ok
 cycles           5      cycles   5       ok
 ```
 
+## Task 3: where you were, kept between visits
+
+`arrival/where.js` reads and writes `tp-universe-where` through `rt.saves`: the sector, where in it to a hundredth, the heading, the place’s id and the time on the shared clock (`WHERE = { key: 'tp-universe-where', version: 1, every: 5, moved: 20, settle: 10, air: 1.25, maw: 20, far: 54000, sectors: 8000 }`). Nothing generated is kept, only ids. A sector past 8,000 each way (9.6 × 10^8 out, inside lane 2’s 10^9), a save inside 1.25 radii of a solid or within the Maw’s reach plus 20, junk, a bad wrapper and a store that throws all read as no save to resume; a bad place id is dropped and the position kept. Nothing writes it yet: Task 6 wires the scene. `where.js` reaches no generator file and no `three` or `react` (`places/weight.test.js`).
+
+“Start over” forgets the key with the visit’s other ones, and `restartSite` now sends `tp:restart` (`RESTARTING`) before it forgets anything, since the reload’s `pagehide` would otherwise write the save straight back. `restart.test.js`’s three old `it`s are unchanged, and a fourth holds the order.
+
+```
+metric           value  unit     budget
+boundary-breaks  473    imports  475     ok
+cycles           5      cycles   5       ok
+```
+
 ## Task 4: where a new ship starts
 
 `arrival/start.js`’s `startPlan({ sel, link, saved, shared, view, rand, places })` is the one question the spawn asks, pure and in Node: the page’s pick, then a link (beside a hand-made place, by `places.park` for a generated one with `travel` when its sector hasn’t come, `startAt`’s for the Maw or anything else, as today), then a save that is clear (`resume`, with `saved`, `place` and `settle` for a generated place), then the arrival (`arrivalAt(rand, view)`, its object on the plan), then `startAt` in a pocket universe. Nothing reads the save before its row, and nothing on screen changes until Task 6 wires it.
@@ -178,3 +190,49 @@ metric           value  unit     budget
 boundary-breaks  473    imports  475     ok
 cycles           5      cycles   5       ok
 ```
+
+## The gate for PR 4c.1 (Tasks 1 to 4)
+
+Run on 2026-11-30 at `f0b42957b`, in this checkout, on the shared machine (lane 6b’s checks running beside it from 05:55).
+
+| check | outcome |
+|---|---|
+| `npm run lint` | clean |
+| `npm test` | 2,031 files passed, 1 skipped; 22,198 tests passed, 8 skipped (452 s). The lane adds no skip. |
+| `npm run build -- --outDir /dev/shm/lane-4c-dist --emptyOutDir` | built in 37 s, 1.6 GB; the folder deleted and `public/github.json` put back |
+| `node scripts/health.mjs --check --skip build` | within budget: boundary-breaks 473 (475), cycles 5 (5), big-files 22 (22) |
+| `node scripts/flight-island.mjs --check` | ok: 200 files on the island, 51 marked rows, 72 references |
+
+Every existing test of the restart, the saves, the gargantuans, the things and the flight passed in that run. `things/clear.test.js`, `ship.test.js` (its `STARTS` and `startAt`), `poses.test.js`, `runtime/saves.test.js` and `flight.test.js` are as they were at the lane’s start. Two existing tests changed, each for the arrival list it described as empty: `gargantuans.test.js`’s one line, as the plan says, and `holds.test.js`’s core-kinds test (Task 1’s deviation, above), which now pins that list to the one giant.
+
+`scene.js` is 6,268 lines before and after: PR 4c.1 doesn’t touch it.
+
+### Tempest on the sky
+
+Task 1’s browser check stands. After its commit the drawn code changed only where `flight.js` takes `easeOut`: from `lib/ease.js` now, the same function, which `lib/three/renderer.js` lends on. The new words draw nothing until Task 6, and the restart event fires only on a restart. So Task 1’s numbers above are cited, not taken again: calls and triangles no higher at `overview`, `falcon-sun`, `belt`, `far-rim` and `station`, Tempest on the sky at `falcon-sun` and `belt` only. The sight is held in Node by `arrivalGiant.test.js`: no appended system (by its reach), lattice thing (by nine of its sizes) or list row (by size and extent) of the seeded core in any of the 29 spheres. The home keep-out (8,000) holds the rest.
+
+The frame-time runs below drew `falcon-sun` again at the tip, three times a side: Tempest is there (`gate-4c-1/falcon-sun-head.jpg`), at 76 calls and 473,922 to 473,930 triangles each time, against 81, 77 and 77 calls and 474,004 to 486,126 triangles at the lane’s start.
+
+### Frame time
+
+Task 1’s single runs (`after-4c-1/mid.json`) are slower than `before/mid.json` at every pose, `far-rim` (279.9 to 747.4 ms) as much as the poses that show the giant. The two are one run each, taken at different times on a machine another lane was loading, and `station`’s and `belt`’s three-run `--draws` runs differ far less (692.1 to 749.6 ms and 510.9 to 533.6 ms, the medians of each side’s three). So the gate measured it again, before and after on the same load: the lane’s start (`7d3fb31e4`, in a scratch worktree under `/dev/shm`, removed after) against `f0b42957b`, three runs a side, the order flipped each round.
+
+```
+CHROMIUM=… CHROME=… OUT=… QUALITY=mid node scripts/perf-probe.mjs universe   (1470 × 956 at 2)
+CHROMIUM=… CHROME=… node scripts/universe-check.mjs --quality mid --frames 3 --poses falcon-sun --out …
+```
+
+`perf-probe universe`, frame time p50 in ms. The after passes a phase when its median is at most the before’s median plus the larger of 2% and the before’s spread (the plan’s rule; `load` isn’t held):
+
+| phase | before | median | spread | after | median | bound | holds |
+|---|---|---|---|---|---|---|---|
+| settle | 1,719.8, 1,432, 0 | 1,432 | 1,719.8 | 1,363.9, 1,419, 0 | 1,363.9 | 3,151.8 | yes |
+| idle | 1,780.3, 1,323, 2,767.4 | 1,780.3 | 1,444.4 | 1,297.1, 1,371.7, 2,423.6 | 1,371.7 | 3,224.7 | yes |
+| fly | 1,386, 1,443.2, 2,048.9 | 1,443.2 | 662.9 | 1,239.8, 1,413.1, 2,369 | 1,413.1 | 2,106.1 | yes |
+| play | 1,406.1, 1,443.2, 2,084.7 | 1,443.2 | 678.6 | 1,251.1, 1,408.5, 2,331.9 | 1,408.5 | 2,121.8 | yes |
+
+Every phase’s after median is below its before’s. (`settle` is 4 s at under a frame a second: the third round held one frame on each side, so no gap and a p50 of 0.) The map was ready in 134 to 186 s before and 136 to 188 s after; `play` drew 86 to 91 calls before and 87 to 89 after, 476 to 482 thousand triangles on both sides. No run stopped or threw.
+
+`falcon-sun`, where Tempest is largest on the sky, `frameMsMedian` by round: 760.7 before and 664.9 after, 1,312.1 and 1,095.1, 899 and 1,094.4 (medians 899 and 1,094.4; the after is inside the before’s 899 plus its 551.4 spread). Faster after in two rounds of three: nothing measurable comes of the giant.
+
+The reports are in `gate-4c-1/` (`perf-mid-<side>-<n>.json`, `falcon-sun-<side>-<n>.json`). This is `mid` only: Task 12 still measures once at the lane’s end, `low` too.

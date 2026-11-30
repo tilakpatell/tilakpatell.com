@@ -1,0 +1,53 @@
+{
+  "tier": "mid",
+  "viewport": [
+    1280,
+    720
+  ],
+  "dpr": 1,
+  "level": null,
+  "poses": {
+    "falcon-sun": {
+      "calls": 77,
+      "triangles": 474010,
+      "shipPx": {
+        "w": 291,
+        "h": 145,
+        "box": [
+          485,
+          333,
+          776,
+          478
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 888.2,
+      "frameMsMedian": 899,
+      "memory": {
+        "geometries": 396,
+        "textures": 169
+      },
+      "metrics": {
+        "colorBuckets": 460,
+        "colorEntropyBits": 7.24,
+        "edgeDensity": 0.346,
+        "luminance": {
+          "mean": 99.7,
+          "p5": 8,
+          "p95": 194.6,
+          "contrast": 186.6
+        },
+        "dominantColorShare": 0.058
+      },
+      "errors": []
+    }
+  }
+}
