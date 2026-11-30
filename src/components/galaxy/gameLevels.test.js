@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_MENU, freeRoamOnly, gameMenuFor, groundBattle, wayDown } from './gameLevels';
+import { GAME_MENU, freeRoamOnly, gameMenuFor, groundBattle, wayDown, waysDown } from './gameLevels';
 import { systemById } from './systems';
 import { canLand } from './surface/sites';
 
@@ -16,7 +16,13 @@ describe('the worlds that land in the game', () => {
     expect(freeRoamOnly('endor')).toBe(false);
     expect(freeRoamOnly(undefined)).toBe(false);
   });
-  it('the way down: the engine first for Hoth whatever the district, its free roam on its own button, the surface for the rest', () => {
+  it('two ways down a world the engine plays, the engine and its open world, and one for the rest', () => {
+    expect(waysDown('hoth')).toEqual({ battlefront: '/battlefront/hoth?from=%2Fgalaxy%2Fhoth', world: '/galaxy/hoth/surface?mode=free' });
+    for (const s of Object.keys(GAME_MENU)) expect(Object.keys(waysDown(s))).toEqual(['battlefront', 'world']);
+    expect(waysDown('endor')).toBe(null);
+    expect(waysDown(undefined)).toBe(null);
+  });
+  it('where each way leads: the engine for Hoth whatever the district, its open world in free roam, the surface for the rest', () => {
     expect(wayDown('hoth')).toEqual({ to: '/battlefront/hoth?from=%2Fgalaxy%2Fhoth', game: true });
     expect(wayDown('hoth', 'echo base')).toEqual({ to: '/battlefront/hoth?from=%2Fgalaxy%2Fhoth', game: true });
     expect(wayDown('hoth', null, { free: true })).toEqual({ to: '/galaxy/hoth/surface?mode=free', game: false });

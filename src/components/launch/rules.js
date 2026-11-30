@@ -32,6 +32,12 @@ export const WAY_LABELS = {
 };
 export const wayLabel = (visit, way) => (WAY_LABELS[visit] ?? WAY_LABELS.first)[way];
 
+// The ways in that are for reading: where each opens. Both are the classic
+// site (the front door's choice, kept), the résumé its page for a visitor
+// who came for that and nothing else.
+const READ_PATHS = { classic: '/home', resume: '/resume' };
+export const readPath = (way) => READ_PATHS[way] ?? null;
+
 // Esc on the welcome: a first visit skips to the universe (as it always
 // has); a return takes its main way in
 export const escapeWay = (visit, ways) => (visit === 'back' ? ways.main : 'universe');
@@ -76,10 +82,20 @@ export function readyLine(map) {
   return '';
 }
 
-// The intro's parts as the welcome lists them
+// The intro's parts as the welcome lists them (`short` where there's no room
+// for the whole title: a phone, four across)
 export function routeOf({ reduced = false } = {}) {
-  const tour = { id: 'tour', title: 'A quick tour', text: 'How the site works, in five cards' };
-  const universe = { id: 'universe', title: 'The universe', text: 'Fly a ship to my pages and worlds' };
+  const tour = { id: 'tour', title: 'A quick tour', short: 'Tour', text: 'How the site works, in five cards' };
+  const universe = { id: 'universe', title: 'The universe', short: 'Universe', text: 'Fly a ship to my pages and worlds' };
   if (reduced) return [tour, universe];
-  return [tour, { id: 'crawl', title: 'Opening crawl', text: 'Half a minute, Star Wars style' }, { id: 'cockpit', title: 'A cockpit', text: 'Pick a ride, then launch' }, universe];
+  return [
+    tour,
+    { id: 'crawl', title: 'Opening crawl', short: 'Crawl', text: 'Half a minute, Star Wars style' },
+    { id: 'cockpit', title: 'A cockpit', short: 'Cockpit', text: 'Pick a ride, then launch' },
+    universe,
+  ];
 }
+
+// What the intro asks of a visitor, over its parts: how long, and that any
+// of it can be skipped (with reduced motion it's the tour alone, and silent)
+export const routeNote = ({ reduced = false } = {}) => (reduced ? ['Half a minute', 'skip any part'] : ['About a minute', 'best with sound on', 'skip any part']);
