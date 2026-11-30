@@ -511,3 +511,112 @@ metric           value  unit     budget
 boundary-breaks  473    imports  475     ok
 cycles           5      cycles   5       ok
 ```
+
+## The gate for PR 4c.2 (Tasks 5 to 9)
+
+Run on 2026-11-30 at `ebb2714e5`, in this checkout, from 17:23 to 19:13, on the shared machine with another lane’s tests and checks beside it (a load of 4 to 9).
+
+| check | outcome |
+|---|---|
+| `npm run lint` | clean |
+| `npm test` | 2,050 files: 2,047 passed, 1 skipped, 2 failed; 22,392 tests passed, 8 skipped, 2 failed (509 s). Both failures were the 5 s timeout under load: `src/imports.test.js`’s “names its extension where it must” (5,738 ms) and `scripts/health/art-mix.test.mjs`’s “measures the site in the health table’s shape” (5,816 ms). Run alone, both files passed, 5 tests of 5 in 3.4 s. So 2,049 files and 22,394 tests passed; 8 skipped, as at PR 4c.1’s gate. The group adds no skip, and its only removed test lines are five import lines that now import more. |
+| `npm run build -- --outDir /dev/shm/lane-4c-dist --emptyOutDir` | built in 36.5 s, 1.6 GB; the folder deleted and `public/github.json` put back |
+| `node scripts/health.mjs --check --skip build` | within budget: boundary-breaks 473 (475), cycles 5 (5), big-files 22 (22) |
+| `node scripts/flight-island.mjs --check` | ok: 200 files on the island, 51 marked rows, 72 references |
+
+`scene.js` is 6,248 lines at `4f88ff3b6` and at PR 4c.1’s end, and 6,228 at the tip: 20 fewer, all in Task 6. The other files the group touches: `traffic.js` 729 to 764, `NavMap.jsx` 491 to 493, `UniverseMap.jsx` 454 to 454, `Universe.jsx` 717 to 718, `universe-endless-check.mjs` 745 to 748, `navmap-check.mjs` 468 to 520, `universe-check.mjs` 339 to 348. The largest new file is `firstMinute.test.js`, 716 lines.
+
+### The first minute, a resume, Start over, Home and the links, in the browser
+
+A lab script (`lab/4c/gate-4c2.mjs`, not committed) on the lab server (port 5194, stopped after), at `mid`, 1280 × 720, a fresh context each, as a fresh visitor with the Falcon. It times the canvas shown (the box’s `data-gl`) and the HUD’s prompt by mutation, in the task that changed them, and the frames by `requestAnimationFrame`. Every check passed, with no page errors. The reports are `gate-4c-2/first.json` and `cases.json`.
+
+**A first visit** (no save, no link) starts at the arrival, 876 from the sun (`first-visit.jpg`: the home system low in the frame, the stations round the sun, Tempest above, the Falcon over the sun).
+
+- **The line.** The canvas was shown at 116.770 s of the wall’s, and the line, “The home system: my pages round the sun, with Tempest rising behind them”, was noted 0.016 s later, on the update in the same frame. Its 6 s run from then to 122.787 s. The HUD’s prompt is placed before the first minute’s update in a frame, so the line reached it on the next frame (119.022 s). It left on the first frame past its 6 s (124.432 s). It was in the prompt for 5.41 s, painted in 3 frames of about 2 s each.
+- **The crossing** first flew at 1.016 s of the scene’s clock past the spawn, and the update before it was at 0.916 s. It flew as group 2, four ships at `t` 0.002.
+- **Tempest** was in the known table as `named` at 0.32 s of the scene’s clock (127.3 s of the wall’s), once the core’s sector was at hand.
+
+**A returning pilot.** A save at `[3000, 400, 3000]` in sector `[0, 0, 0]`, heading 0.5, resumed there exactly (`resume`, 0.00 off, `resume.jpg`), with “Back where you left off” and no crossing. Teleported 300 on, the save was written there 5.2 s of the wall’s later. On the nav map, 40,112 from home (inside 54,000) there was no Home, and 60,075 from home (past it) “Fly home” was offered. Then Start over, pressed on the panel: after its reload no save was left, read as the new page’s first script ran and again after it loaded. Opened again, `#/universe` started at the arrival, 857 from the sun, with no save.
+
+**Links over a save.** Each was opened with a save 9.6 million out (`[80, 0, 0]`):
+
+| link | started as | where |
+|---|---|---|
+| `/universe/marvel` (a pick) | `sel` | `[180859, 600, -149512]`, by Marvel at `[180800, 600, -149600]` |
+| `/universe/aurelia` (a wonder) | `link` | `[-13262, 135, -16834]`, by Aurelia at `[-13380, 135, -17010]` |
+| `/universe/E:1,0:0:0` (a take-off’s, lane 5b) | `link`, with `travel` | `startAt`’s (333 from home) while its sector hadn’t come, then the jump: at `E:1,0:0:0` (Lithialsur, round Ledex) once it landed, `[130425, 401, -4020]` (`link-E-1-0-0-0.jpg`) |
+
+None started at the save.
+
+**The flat map’s ship.** `OUT=… BASE=http://localhost:5194 node scripts/navmap-check.mjs minimap`, again at the tip, since Task 9 touched the page after Task 8 ran it: `all ok`, no page errors. A ship left 9.6 million out is on the flat map, pinned to its edge, and with no save there’s none.
+
+**Cited, not run again.** Nothing those checks ran through has changed since they ran.
+
+- Home from far out (Task 9’s `far` run, at this tip): it waits for the jump, says so, jumps home and keeps the drive.
+- Rick’s cruiser out of the cockpit’s portal (Task 6’s `portal` step): the arrival gives way.
+
+The script’s first run had two misses of its own and one page error of its own, and none was the site’s. Its poll was held up by the long frames, so it saw the canvas shown 2.1 s after the line was noted. It held a link to a generated place beside that place at the spawn, when its sector hadn’t come. And its init script read `localStorage` on `about:blank`. The script now times by mutation, checks the link by its plan’s `travel` and skips `about:blank`; the numbers above are the runs after that.
+
+### The baseline poses at `mid`
+
+From Task 6 every pose’s page starts at the arrival, so all fourteen were measured, with `arrival`, at the tip:
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-check.mjs --url http://localhost:5194 --quality mid --frames 3 --poses arrival,$BASE --draws --out lab/universe/gate-4c-2/mid
+```
+
+Then the fourteen at `4f88ff3b6` (lanes 4b, 5b and 6b in, PR 4c.2 not), in a scratch worktree under `/dev/shm` (removed after) served on port 5195, by this checkout’s `universe-check`. Exit 0 on both sides, no page errors, and `crossing: null` at every pose of the tip’s. The “set aside” columns are the `--draws` lists less three kinds of row. The ships go first, as before (traffic, hunters, NPCs, the engines’ plumes). Then the wing a long hunt calls in (`wingmen.js`, `Group / … / <kind>wing`), which `holdPose` doesn’t clear, as before; lane 6b’s before drew an A-wing at `middleearth-limb` too. Last, the one row seen to vary between runs of one tree (`Group / Group / Group / Group / Group / Mesh · MeshBasicMaterial`).
+
+| pose | `4f88ff3b6` | tip | set aside, `4f88ff3b6` | tip | the same row for row | `frameMsMedian`, `4f88ff3b6` | tip |
+|---|---|---|---|---|---|---|---|
+| `overview` | 94, 519,377 | 94, 521,585 | 91, 521,582 | 91, 521,582 | yes | 1,517.6 | 835.3 |
+| `falcon-sun` | 74, 503,581 | 82, 509,409 | 74, 506,827 | 74, 506,827 | yes | 1,270.9 | 793.6 |
+| `middleearth-limb` | 39, 68,495 | 35, 64,753 | 39, 74,929 | 39, 74,929 | yes | 823.1 | 516.8 |
+| `rickmorty` | 36, 65,941 | 36, 65,941 | 40, 76,055 | 40, 76,055 | yes | 1,004.6 | 1,016.4 |
+| `gaming` | 39, 75,117 | 39, 75,117 | 43, 85,281 | 43, 85,281 | yes | 775.1 | 469.4 |
+| `caribbean` | 35, 56,811 | 35, 56,811 | 39, 66,989 | 39, 66,989 | yes | 830.6 | 500.6 |
+| `middleearth` | 35, 64,751 | 35, 64,751 | 39, 74,929 | 39, 74,929 | yes | 699.6 | 437.5 |
+| `breakingbad` | 61, 58,951 | 61, 58,951 | 65, 69,369 | 65, 69,369 | yes | 737.9 | 492 |
+| `office` | 36, 50,255 | 36, 50,255 | 40, 60,433 | 40, 60,433 | yes | 421.4 | 658.1 |
+| `belt` | 42, 450,951 | 45, 455,425 | 46, 461,163 | 46, 461,163 | yes | 1,015.6 | 942.2 |
+| `maw` | 40, 103,907 | 40, 103,905 | 44, 114,065 | 44, 114,065 | yes | 634.7 | 675.3 |
+| `landing-middleearth` | 118, 144,084 | 118, 144,080 | 122, 153,409 | 122, 153,409 | yes | 1,309.6 | 1,160.4 |
+| `station` | 72, 502,865 | 73, 502,941 | 72, 506,121 | 72, 506,121 | yes | 1,441.8 | 1,304.6 |
+| `far-rim` | 37, 70,257 | 37, 70,235 | 41, 80,461 | 41, 80,461 | yes | 657.7 | 547.2 |
+
+The set-aside lists are the same row for row at every pose. Four reports are higher at the tip, and in their draw lists the whole difference is in what was set aside:
+
+- `overview`: a Y-wing a hunt called in (2 calls, 2,916 triangles) and the varying row, less a traffic X-wing
+- `falcon-sun`: a traffic transport (8 calls, 5,832)
+- `belt`: an A-wing a hunt called in (3 calls, 4,464)
+- `station`: the varying row (5 calls against 4)
+
+Calls and triangles are no higher at any pose for anything the group draws.
+
+Against the lane’s own before (`before/mid.json`, at `7d3fb31e4`), every planet pose has 2 calls fewer and 29,651 to 29,655 triangles more at the tip, as `4f88ff3b6`’s run has, traffic aside. That is the Falcon’s own model (its `nose` meshes, 4 calls and 38,761 triangles in the draw lists) where that run drew its code-built stand-in, lane 5b’s finding: whether the model has come by the first frame. It isn’t this lane’s.
+
+`gate-4c-2/mid.json` is the tip’s run and `base-mid.json` `4f88ff3b6`’s.
+
+### Frame times
+
+The fourteen poses’ `frameMsMedian`, above, are one run a side. `4f88ff3b6`’s ran after the tip’s, at a similar load (7 to 9), and the tip’s was faster at 11 of 14 poses: a median of 666.7 ms against 826.9.
+
+The arrival was first in the tip’s run, and a run’s first pose tends to be slow: `overview` was first at `4f88ff3b6` and at the lane’s start, and the slowest of each. So it was measured again second:
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-check.mjs --url http://localhost:5194 --quality mid --frames 3 --poses overview,arrival,falcon-sun --draws --out lab/universe/gate-4c-2c/mid
+```
+
+| pose | calls | triangles | `frameMsMedian` |
+|---|---|---|---|
+| `overview` | 92 | 518,581 | 1,306.8 |
+| `arrival` | 95 | 518,681 | 1,557.5 |
+| `falcon-sun` | 75 | 503,685 | 1,154.4 |
+
+The arrival is 1.19 times `overview` and 1.35 times `falcon-sun` here. Its set-aside list (94 calls, 521,853 triangles) is Task 7’s and the first run’s, row for row. It is still over the plan’s first look, 1.15 times the six planet poses’ median: 632.8 ms at the lane’s start, and 570.7 in the tip’s run, where that median is 496.3. Task 7 found the same and said why. That bound was set for a world’s day side, and the arrival is the home system, drawing what `overview` and `falcon-sun` draw. Task 12 measures frame time with `perf-probe`. The report is `gate-4c-2/arrival-mid.json`.
+
+```
+metric           value  unit     budget
+boundary-breaks  473    imports  475     ok
+cycles           5      cycles   5       ok
+```
