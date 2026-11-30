@@ -270,7 +270,7 @@ describe('the scene’s chart', () => {
     await bare.chart.ready;
     const got = bare.chart.rows(ask(mid, 'universe', 3e6));
     expect(got.rows.filter((r) => !r.big)).toEqual([]); // (a real gargantuan of the three at hand may show: lane 4a has one in every 3 × 3 × 3)
-    expect([got.left, bare.chart.debug.asked()]).toEqual([1, null]);
+    expect([got.left, bare.chart.debug.asked()]).toEqual([0, null]); // (nothing can be found with no pool: nothing is left to look for)
     const workers = { request: vi.fn(() => Promise.reject(new Error('no worker defined for expanse'))), cancel: vi.fn() };
     const { chart, later } = make({ store, workers });
     await chart.ready;
@@ -280,6 +280,49 @@ describe('the scene’s chart', () => {
     chart.rows(ask(mid, 'universe', 3e6));
     expect(workers.request).toHaveBeenCalledTimes(1);
     expect(chart.debug.pending()).toEqual([]);
+  });
+  // (the list says it's still looking while `left` is over 0, and "Nothing by that name" only once it isn't:
+  // a place no ask can find now is no place it's looking for)
+  it('leaves out of what it’s still looking for the places it can’t fetch now: with no pool, or a sector waiting out a failure', async () => {
+    const store = fresh();
+    await store.set(KNOWN.table, 'E:5,-3:0', { how: 'named', t: 1 });
+    const q = ask(mid, 'neighbourhood', 150000, true);
+    const bare = make({ store, workers: null });
+    await bare.chart.ready;
+    expect(bare.chart.rows(q).left).toBe(0);
+    const { chart, workers, later } = make({ store, workers: fakePool({ fails: true }) });
+    await chart.ready;
+    expect(chart.rows(q).left).toBe(1); // (asked for)
+    await workers.request.mock.results[0].value;
+    await flush();
+    later(CHARTED.every);
+    expect(chart.rows(q).left).toBe(0); // (the ask failed: none till it's asked again)
+    later(CHARTED.retry);
+    expect(chart.rows(q).left).toBe(1); // (asked again)
+    expect(workers.request).toHaveBeenCalledTimes(2);
+  });
+  // (debug.ms is what an answer costs the page: rows() works it out, then plans the work off it and asks the
+  // pool, in the same call on the main thread; the plan's look-ups are timed here on a clock of the test's own)
+  it('times the whole of the map’s ask, the plan after the answer too', async () => {
+    const store = fresh();
+    await store.set(KNOWN.table, far.systems[0].id, { how: 'named', t: 1 });
+    const places = fakePlaces();
+    const missing = places.missing;
+    let ms = 0;
+    places.missing = (id) => {
+      ms += 5; // (a look-up of 5 ms)
+      return missing(id);
+    };
+    const { chart } = make({ store, places });
+    await chart.ready;
+    const now = vi.spyOn(performance, 'now').mockImplementation(() => ms);
+    try {
+      chart.rows(ask(mid, 'universe', 3e6));
+      expect(ms).toBeGreaterThan(0);
+      expect(chart.debug.ms()).toBe(ms);
+    } finally {
+      now.mockRestore();
+    }
   });
   it('never pushes a picked place’s sector out of lane 3’s fetched four', async () => {
     const store = fresh();

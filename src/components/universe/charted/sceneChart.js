@@ -59,10 +59,15 @@
 //   CHARTED.max, the view's own places then the known in range (gargantuans,
 //   then the higher mark, then the newer); known, every known place found,
 //   newest first; rim, at the universe level, the nearest `rim` known past
-//   the range; left, the table's ids not found yet. The same key within
-//   CHARTED.every gives back the same answer.
+//   the range; left, the table's ids not found yet that can still be: at
+//   hand, or in a sector the pool can be asked for now (none with no pool,
+//   none in a sector waiting out a failed ask), so the nav map's search
+//   says "Nothing by that name" once nothing more can come. The same key
+//   within CHARTED.every gives back the same answer.
 // debug: { known(), cap, pending(), asked(), ms(), settleMs(), answers(),
 //   flush(), hold(on), know(ids, how) → Promise<number> }
+//   ms(): the median of an answer's whole cost on the main thread, the
+//   answer and the plan and the pool's ask that rows() runs after it
 
 import { SECTOR, parseSpaceId, sectorAt, sectorCentre, sectorKey, spaceId } from '../../../lib/space/address.js';
 import { UNIVERSE, gargantuanSectors, withMoons } from '../../expanse/shared/gen';
@@ -124,7 +129,7 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
   let rowsAt = -1;
   let knownRows = NONE; // the known places found, newest first
   let ranked = NONE; // those and the gargantuans fetched: gargantuans, then the higher mark, then the newer, then the id
-  let left = 0;
+  let unfound = 0; // (the table's ids not found, those no ask can find now too)
   const when = new Map(); // id → its t in the table
 
   const list = () => (known ? known.list() : NONE);
@@ -168,7 +173,7 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
       if (row) mine.push(row);
     }
     knownRows = Object.freeze(mine);
-    left = l.length - mine.length;
+    unfound = l.length - mine.length;
     const all = [...found.values()];
     const tOf = (r) => when.get(r.id)?.t ?? -Infinity;
     all.sort((a, b) => Number(b.big) - Number(a.big) || markPriority(b) - markPriority(a) || tOf(b) - tOf(a) || byId(a.id, b.id));
@@ -192,13 +197,29 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
     return giantMemo.list;
   };
   const missing = (id) => places()?.missing?.(id) ?? true;
+  const pooled = () => typeof workers?.request === 'function';
+  // (a sector that may be asked for: not one whose ask failed less than CHARTED.retry ago)
+  const fresh = (key, now) => !(failed.has(key) && now - failed.get(key) < CHARTED.retry);
+  // the table's ids not found that can still be: at hand, or in a sector the pool can be asked for now
+  function left() {
+    sync();
+    if (!unfound) return 0;
+    const can = pooled();
+    const now = clock();
+    let n = 0;
+    for (const g of groups().values()) {
+      let k = 0;
+      for (const id of g.ids) if (!found.has(id)) k++;
+      if (k && (!missing(g.ids[0]) || (can && fresh(g.key, now)))) n += k;
+    }
+    return n;
+  }
   function plan(q) {
     const hand = [];
     const want = new Map();
     const keys = new Set();
-    const can = typeof workers?.request === 'function';
+    const can = pooled();
     const now = clock();
-    const fresh = (key) => !(failed.has(key) && now - failed.get(key) < CHARTED.retry);
     const by = groups();
     // (the rim's: the nearest sectors past the range holding a place you know, found or not, so it never creeps on)
     let rims = null;
@@ -217,7 +238,7 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
         keys.add(g.key);
         continue;
       }
-      if (!can || !fresh(g.key)) continue;
+      if (!can || !fresh(g.key, now)) continue;
       const cat = reaches(g.mid, q) ? 0 : rims?.has(g.key) ? 1 : q.search ? 3 : -1;
       if (cat >= 0) want.set(g.key, { key: g.key, cube: g.cube, mid: g.mid, ids, giants: null, cat });
     }
@@ -226,7 +247,7 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
         const id = spaceId(c, { wonder: 3 });
         const key = sectorKey(...c);
         const mid = sectorCentre(...c);
-        if (found.has(id) || gone.has(id) || !missing(id) || !fresh(key) || !reaches(mid, q)) continue;
+        if (found.has(id) || gone.has(id) || !missing(id) || !fresh(key, now) || !reaches(mid, q)) continue;
         let g = want.get(key);
         if (!g) want.set(key, (g = { key, cube: c, mid, ids: [], giants: null, cat: 2 }));
         g.ids.push(id);
@@ -366,7 +387,7 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
       past.sort((a, b) => a[0] - b[0] || byId(a[1].id, b[1].id));
       edge = past.slice(0, rim).map(([, row]) => row);
     }
-    return { rows: out, known: knownRows, rim: edge, left };
+    return { rows: out, known: knownRows, rim: edge, left: left() };
   }
 
   return {
@@ -395,18 +416,18 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
     rows(q) {
       if (holding) return HELD;
       if (!sound(q)) {
-        sync();
-        return { rows: [], known: knownRows, rim: [], left };
+        const n = left();
+        return { rows: [], known: knownRows, rim: [], left: n };
       }
       const now = clock();
       askedAt = now;
       if (last && typeof q.key === 'string' && last.q.key === q.key && now - last.at < CHARTED.every) return last.answer;
       const t0 = performance.now();
       const answer = work(q);
-      timed(answerMs, performance.now() - t0);
       answers++;
       last = { q, answer, at: now };
       go();
+      timed(answerMs, performance.now() - t0); // (the answer, and the plan and the ask after it: all the map's ask costs the main thread)
       return answer;
     },
     debug: {
