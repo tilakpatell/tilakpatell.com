@@ -99,3 +99,27 @@ describe('the nav map’s chart', () => {
     expect(draw({ view: stageView({ range: 3000000 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 5 sectors');
   });
 });
+
+describe('a generated planet’s traits under its name', () => {
+  it('shows its tags’ glyphs, said in words, and nothing for a mark with none', () => {
+    const mark = { id: 'E:9,0,0:0:1', kind: 'world', name: 'Ost', at: [100, 0, 100], priority: 30, color: '#88aa66', levels: ['system', 'neighbourhood'], shape: 'dot', pickable: true, tags: ['surveyed', 'ruins'] };
+    const near = stageView({ range: 3000 });
+    const html = renderToStaticMarkup(<NavChart view={near} frame={frame} marks={[...HAND_MARKS, mark]} ship={{ x: 0, y: 0, z: 0, heading: 0 }} />);
+    // (said in words in the button's own label, which a screen reader reads; the glyphs hidden from it)
+    expect(html).toContain('aria-label="Ost, world, surveyed, ruins"');
+    expect(html).toContain('class="navmap-tags" aria-hidden="true"');
+    expect(html).toContain('✓⌂');
+    expect(draw({})).not.toContain('navmap-tags');
+  });
+});
+
+describe('the Expanse’s named regions on the stage', () => {
+  it('names a region over its middle, in its colour, with no button and no light of its own', () => {
+    const area = { id: 'area:R:1,0', kind: 'area', name: 'The Pale Reach', at: [480000, 0, 120000], priority: 72, color: '#bfe6ff', levels: ['neighbourhood', 'universe'], shape: 'dot', pickable: false };
+    const html = renderToStaticMarkup(<NavChart view={stageView({ focus: [400000, 0, 0], range: 400000 })} frame={frame} marks={[area]} />);
+    expect(li(html, 'area:R:1,0')).toContain('data-kind="area"');
+    expect(html).toContain('class="navmap-place navmap-region-btn navmap-area"');
+    expect(html).toContain('The Pale Reach');
+    expect(html).not.toContain('<button type="button" class="navmap-place"');
+  });
+});

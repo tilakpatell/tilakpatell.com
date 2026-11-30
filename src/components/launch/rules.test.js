@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVE_GRACE, FIRST_DRAW_WAIT, after, arrival, covers, escapeWay, readyLine, routeOf, visitOf, wayLabel, waysIn } from './rules';
+import { ARRIVE_GRACE, FIRST_DRAW_WAIT, after, arrival, covers, escapeWay, readyLine, introNote, readPath, visitOf, wayLabel, waysIn } from './rules';
 import { FLY_BRIEF, cardsFor } from './cards';
 import { ASKED } from '../tour/brief';
 
@@ -69,9 +69,16 @@ describe('the launch', () => {
     expect(readyLine({ state: 'none' })).toBe('');
   });
 
-  it('lists the intro’s parts, and only the tour and the universe with reduced motion', () => {
-    expect(routeOf().map((r) => r.id)).toEqual(['tour', 'crawl', 'cockpit', 'universe']);
-    expect(routeOf({ reduced: true }).map((r) => r.id)).toEqual(['tour', 'universe']);
+  it('says how long the intro is, and sound only where it has any', () => {
+    expect(introNote()).toMatch(/minute.*sound/);
+    expect(introNote({ reduced: true })).not.toMatch(/sound/);
+  });
+
+  it('opens the reading ways in on the classic site, and no other', () => {
+    expect(readPath('classic')).toBe('/home');
+    expect(readPath('resume')).toBe('/resume');
+    expect(readPath('intro')).toBeNull();
+    expect(readPath('universe')).toBeNull();
   });
 });
 

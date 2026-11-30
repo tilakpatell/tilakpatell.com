@@ -12,19 +12,19 @@ export const cardsFor = ({ key = 'Ctrl K' } = {}) => [
     id: 'universe',
     art: 'sun',
     title: 'My site is a universe',
-    text: 'Every page and every world here is a place you can fly to. Pick a ship and go, or pick a place and the camera takes you there.',
+    text: 'Every page and every world is a place you can fly to.',
   },
   {
     id: 'stations',
     art: 'stations',
     title: 'The stations are my pages',
-    text: 'Experience, projects, résumé, contact and the terminal orbit the sun. Fly up to one, or pick it on the panel, and it opens.',
+    text: 'Experience, projects, résumé and contact orbit the sun. Fly up to one and it opens.',
   },
   {
     id: 'worlds',
     art: 'planets',
     title: 'The planets are worlds I love',
-    text: 'Star Wars, Marvel, Middle-earth, Rick and Morty and more, out in deep space. Fly down into a planet’s air to go in.',
+    text: 'Star Wars, Marvel, Middle-earth and more. Fly down into a planet’s air to go in.',
   },
   {
     id: 'fly',
@@ -43,12 +43,12 @@ export const cardsFor = ({ key = 'Ctrl K' } = {}) => [
     art: 'compass',
     title: 'You can’t get lost',
     rows: [
-      { keys: ['M'], text: 'the nav map: every place by name' },
-      { keys: [key], text: 'search every page, project and world' },
-      { keys: ['?'], text: 'the guide: every control, and longer tours' },
+      { keys: ['M'], text: 'the nav map' },
+      { keys: [key], text: 'search' },
+      { keys: ['?'], text: 'the guide' },
     ],
     touch: 'The nav map, search and the guide are buttons on the screen.',
-    after: 'Rather read? The Classic switch at the top of every page is the same site as pages.',
+    after: 'Rather read? The Classic switch is at the top of every page.',
   },
 ];
 

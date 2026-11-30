@@ -75,6 +75,7 @@ const KEYMAP = [
   [['Space'], 'Boost'],
   [['F'], 'Fire'],
   [['M'], 'Nav map'],
+  [['Z'], 'Scan'],
   [['V'], 'Cockpit'],
   [['H'], 'Hangar'],
 ];

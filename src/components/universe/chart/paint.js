@@ -17,7 +17,8 @@
 //   (clear: the boxes of the places' names, [{ x0, y0, x1, y1 }]: no sector's
 //   name is written on one; horizon: the page's y the plane ends at, or null;
 //   north: the way north points on the page; lightOf(placed) → 0…1, how
-//   bright a place is for how far off it is)
+//   bright a place is for how far off it is; areaRadius: how wide a named
+//   region of the Expanse is on the stage, in pixels)
 
 const TAU = Math.PI * 2;
 const INK = { top: '#040817', foot: '#01030a', line: '126, 196, 255', major: '168, 222, 255', text: '176, 220, 255', warm: '255, 214, 150' };
@@ -104,7 +105,9 @@ function sprite(kind, color) {
     g.fillStyle = grad;
     g.fillRect(0, 0, S, S);
   };
-  if (kind === 'halo') {
+  if (kind === 'wash') {
+    glow(m, [[0, color, 0.2], [0.5, color, 0.11], [0.85, color, 0.03], [1, color, 0]]);
+  } else if (kind === 'halo') {
     glow(m, [[0, color, 0.7], [0.22, color, 0.3], [0.55, color, 0.08], [1, color, 0]]);
   } else if (kind === 'sun') {
     glow(m, [[0, '#ffffff', 1], [0.1, '#fff4d6', 1], [0.2, color, 0.75], [0.5, color, 0.16], [1, color, 0]]);
@@ -317,6 +320,21 @@ function monoOf() {
 }
 
 const KIND_R = { world: 7, moon: 5, wonder: 6, station: 5 };
+// the Expanse's named regions (chart/regionMarks.js), each a wash of its colour on the plane, as wide as it is
+function paintAreas(g, view, placed, lightOf, radius) {
+  if (!(radius > 6)) return;
+  const flat = Math.max(0.3, Math.cos(view.pitch));
+  g.globalCompositeOperation = 'lighter';
+  for (const p of placed) {
+    if (p.mark.kind !== 'area') continue;
+    const r = Math.min(radius, 1400);
+    g.globalAlpha = 0.5 * lightOf(p);
+    g.drawImage(sprite('wash', p.mark.color), p.x - r, p.y - r * flat, r * 2, r * 2 * flat);
+  }
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+}
+
 function paintMarks(g, view, placed, dim, lightOf) {
   const flat = Math.max(0.3, Math.cos(view.pitch));
   // (a place's light gives out with the distance, as the plane's does; one filtered out goes faint)
@@ -412,6 +430,8 @@ function paintMarks(g, view, placed, dim, lightOf) {
       g.beginPath();
       g.arc(x, y, r * 0.55, 0.4, 0.4 + Math.PI * 1.2);
       g.stroke();
+    } else if (mark.kind === 'area') {
+      continue; // (a region of the Expanse: its wash on the plane and its name are the mark)
     } else if (mark.kind === 'region') {
       // (a part of space's name: a small tick where it stands, its words the mark; no words, no tick)
       if (p.side === null) continue;
@@ -469,7 +489,7 @@ function paintLens(g, frame) {
   g.fillRect(0, 0, w, h);
 }
 
-export function paintStage(canvas, { frame, view, grid, regions = [], placed = [], dim = null, clear = [], horizon = null, north = [0, -1], lightOf = () => 1, sectorName = String }) {
+export function paintStage(canvas, { frame, view, grid, regions = [], placed = [], dim = null, clear = [], horizon = null, north = [0, -1], lightOf = () => 1, areaRadius = 0, sectorName = String }) {
   if (!canvas?.ownerDocument || !frame) return;
   doc = canvas.ownerDocument;
   const dpr = Math.min(2, doc.defaultView?.devicePixelRatio || 1);
@@ -484,6 +504,7 @@ export function paintStage(canvas, { frame, view, grid, regions = [], placed = [
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
   paintSky(g, frame, view);
+  paintAreas(g, view, placed, lightOf, areaRadius);
   paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sectorName });
   paintMarks(g, view, placed, dim, lightOf);
   paintLens(g, frame);

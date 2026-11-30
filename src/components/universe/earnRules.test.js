@@ -53,7 +53,11 @@ describe('the carry', () => {
 describe('the pay queue', () => {
   const wallet = () => {
     const got = [];
-    return { got, earn: (what, n, { side }) => (got.push([what, n, side]), { credits: n, what }) };
+    return { got, opts: [], earn(what, n, opts) {
+      got.push([what, n, opts.side]);
+      this.opts.push(opts);
+      return { credits: n, what };
+    } };
   };
 
   it('keeps what’s earned before the wallet loads, and pays it on arrival', () => {
@@ -79,6 +83,15 @@ describe('the pay queue', () => {
     q.attach(w);
     expect(q.pay('rescued', 1, null)).toEqual([{ credits: 1, what: 'rescued' }]);
     expect(w.got).toEqual([['rescued', 1, null]]);
+  });
+
+  it('hands a fight’s danger on to the wallet, kept or paid straight in', () => {
+    const q = createPayQueue();
+    q.pay('killHunter', 1, 'starwars', { danger: 0.4 });
+    const w = wallet();
+    q.attach(w);
+    q.pay('found', 1, 'starwars');
+    expect(w.opts).toEqual([{ side: 'starwars', danger: 0.4 }, { side: 'starwars' }]);
   });
 
   it('goes back to keeping when the wallet’s taken away', () => {

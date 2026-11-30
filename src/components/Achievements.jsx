@@ -6,9 +6,9 @@ import { useTheme } from '../theme/ThemeProvider';
 import { FAN_THEMES, THEMES, THEME_ORDER } from '../theme/themes';
 import { partsUnlockedBy } from './universe/outfit';
 import { paintsFor } from './universe/paint';
-import { useTouring } from './tour/useTouring';
+import { useCovered, useTouring } from './tour/useTouring';
 import Gif from './Gif';
-import { worldAt } from './worlds/worlds';
+import { flownAt } from './worlds/worlds';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const ACHIEVEMENTS = {
@@ -346,8 +346,9 @@ export function AchievementProvider({ children }) {
   const { pathname } = useLocation();
   const { seen } = useTheme();
 
-  const notify = useCallback((title, desc = '', kind = 'note', gif = null, hangar = null) => {
-    setQueue((q) => [...q, { key: `${Date.now()}-${Math.random()}`, kind, title, desc, gif, hangar }]);
+  // (`more`: { icon, action: { label, run }, ms } for a note with one thing to press, up for `ms`: the graphics note, WorldGate.jsx)
+  const notify = useCallback((title, desc = '', kind = 'note', gif = null, hangar = null, more = null) => {
+    setQueue((q) => [...q, { key: `${Date.now()}-${Math.random()}`, kind, title, desc, gif, hangar, ...more }]);
   }, []);
 
   const unlock = useCallback(
@@ -382,20 +383,25 @@ export function AchievementProvider({ children }) {
     if (THEME_ORDER.every((t) => seen.has(t))) unlock('cartographer');
   }, [seen, unlock]);
 
-  // (a toast waits while a tour runs: it'd sit over the tour's card)
+  // (a toast waits while a tour runs: it'd sit over the tour's card; and
+  // while the launch covers the page: it'd come and go under it)
   const touring = useTouring();
-  const toast = touring ? null : queue[0];
+  const covered = useCovered();
+  const toast = touring || covered ? null : queue[0];
+  const toastMs = toast ? (toast.ms ?? (toast.gif ? 7000 : 3800)) : 0;
+  const shut = useCallback(() => setQueue((q) => q.slice(1)), []);
   useEffect(() => {
     if (!toast) return undefined;
-    const t = setTimeout(() => setQueue((q) => q.slice(1)), toast.gif ? 7000 : 3800);
+    const t = setTimeout(shut, toastMs);
     return () => clearTimeout(t);
-  }, [toast]);
+  }, [toast, toastMs, shut]);
 
   const value = useMemo(() => ({ unlock, notify, unlocked }), [unlock, notify, unlocked]);
   // In a world the HUD's foot is the prompt, the thumbs and the instruments:
   // the toast goes top centre, under the nav, instead (the worlds' own
-  // toasts sit lower, under their top row).
-  const inWorld = Boolean(worldAt(pathname));
+  // toasts sit lower, under their top row). The universe map is flown as
+  // the galaxy is, its instruments at the foot too: the same place there.
+  const inWorld = flownAt(pathname);
   const themeId = toast?.kind.startsWith('theme:') ? toast.kind.slice(6) : null;
 
   return (
@@ -403,13 +409,18 @@ export function AchievementProvider({ children }) {
       {children}
       {/* taps pass through the toast to whatever is under it, except on its own controls */}
       {/* in language mode the toast reads plainly, and sits above the Back to English pill */}
-      <div className={`toast-host pointer-events-none fixed inset-x-0 ${inWorld ? 'top-[calc(var(--nav-h)+0.75rem)]' : 'bottom-5'} z-[var(--z-sheet)] flex justify-center px-4 [&_.toast_a]:pointer-events-auto [&_.toast_button]:pointer-events-auto`} aria-live="polite" data-in-world={inWorld || undefined}>
+      <div className={`toast-host pointer-events-none fixed inset-x-0 ${inWorld ? 'top-[calc(var(--nav-h)+0.75rem)] items-start' : 'bottom-5'} z-[var(--z-sheet)] flex justify-center px-4 [&_.toast_a]:pointer-events-auto [&_.toast_button]:pointer-events-auto`} aria-live="polite" data-in-world={inWorld || undefined}>
         {toast && (
           <div
             key={toast.key}
             className="toast notice ab-keep flex max-w-md items-center gap-3 px-4 py-3"
-            style={{ animationDuration: toast.gif ? '7s' : '3.8s' }}
+            style={{ animationDuration: `${toastMs}ms` }}
           >
+            {toast.icon && (
+              <span className="grid h-9 w-9 flex-none place-items-center rounded-full border border-line-strong text-lg text-accent-text" aria-hidden="true">
+                {toast.icon}
+              </span>
+            )}
             {toast.kind !== 'note' && (
               <span className="grid h-9 w-9 flex-none place-items-center rounded-full border border-line-strong">
                 <span className="h-3 w-3 rounded-full" style={{ background: themeId ? THEMES[themeId].swatch : 'var(--accent)' }} />
@@ -423,6 +434,18 @@ export function AchievementProvider({ children }) {
               {toast.hangar && <p className="mt-1 text-sm text-body">{toast.hangar}</p>}
               {toast.gif && <Gif name={toast.gif} eager />}
             </div>
+            {toast.action && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm flex-none"
+                onClick={() => {
+                  shut();
+                  toast.action.run();
+                }}
+              >
+                {toast.action.label}
+              </button>
+            )}
           </div>
         )}
       </div>

@@ -4,7 +4,8 @@ import { applyMotion, read } from './settings.js';
 
 // Always in the shell: puts the kept motion setting on the page, and opens
 // the settings panel when something asks ('tp:settings', lib/palette's
-// openSettings). The panel itself loads the first time it's opened.
+// openSettings), at one of its sections if it says which ({ at: 'device' }).
+// The panel itself loads the first time it's opened.
 const Settings = lazy(() => import('./Settings.jsx'));
 
 function Shut({ onClose }) {
@@ -13,11 +14,11 @@ function Shut({ onClose }) {
 }
 
 export default function SettingsHost() {
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
+  const [open, setOpen] = useState(null); // { at } while it's open
+  const close = useCallback(() => setOpen(null), []);
   useEffect(() => {
     applyMotion(read().motion);
-    const onOpen = () => setOpen(true);
+    const onOpen = (e) => setOpen({ at: typeof e.detail?.at === 'string' ? e.detail.at : null });
     window.addEventListener('tp:settings', onOpen);
     return () => window.removeEventListener('tp:settings', onOpen);
   }, []);
@@ -25,7 +26,7 @@ export default function SettingsHost() {
   return (
     <ErrorBoundary fallback={<Shut onClose={close} />}>
       <Suspense fallback={null}>
-        <Settings onClose={close} />
+        <Settings onClose={close} at={open.at} />
       </Suspense>
     </ErrorBoundary>
   );

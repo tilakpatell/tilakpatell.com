@@ -32,6 +32,12 @@ export const WAY_LABELS = {
 };
 export const wayLabel = (visit, way) => (WAY_LABELS[visit] ?? WAY_LABELS.first)[way];
 
+// The ways in that are for reading: where each opens. Both are the classic
+// site (the front door's choice, kept), the résumé its page for a visitor
+// who came for that and nothing else.
+const READ_PATHS = { classic: '/home', resume: '/resume' };
+export const readPath = (way) => READ_PATHS[way] ?? null;
+
 // Esc on the welcome: a first visit skips to the universe (as it always
 // has); a return takes its main way in
 export const escapeWay = (visit, ways) => (visit === 'back' ? ways.main : 'universe');
@@ -76,10 +82,6 @@ export function readyLine(map) {
   return '';
 }
 
-// The intro's parts as the welcome lists them
-export function routeOf({ reduced = false } = {}) {
-  const tour = { id: 'tour', title: 'A quick tour', text: 'How the site works, in five cards' };
-  const universe = { id: 'universe', title: 'The universe', text: 'Fly a ship to my pages and worlds' };
-  if (reduced) return [tour, universe];
-  return [tour, { id: 'crawl', title: 'Opening crawl', text: 'Half a minute, Star Wars style' }, { id: 'cockpit', title: 'A cockpit', text: 'Pick a ride, then launch' }, universe];
-}
+// What the intro asks of a visitor, said once under the welcome's buttons:
+// how long it is, and sound (with reduced motion it's the tour alone, silent)
+export const introNote = ({ reduced = false } = {}) => (reduced ? 'A half-minute intro' : 'A one-minute intro, best with sound on');

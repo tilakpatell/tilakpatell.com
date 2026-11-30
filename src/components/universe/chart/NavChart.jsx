@@ -3,6 +3,9 @@ import { destinationById } from '../nav';
 import { levelOf, project, toFrame } from './projection';
 import { placeMarks, placeShip, ringOn } from './place';
 import { REGIONS, REGION_OF } from './marks';
+import { TAG_GLYPHS } from '../places/genMarks';
+import { REGION_SIZE } from '../../../lib/space/regions';
+import { SECTOR } from '../../../lib/space/address';
 import { STAGE, gridSteps, horizonAt, lightAt, northOf, stageFrame, stageGrid } from './stage';
 import { paintStage } from './paint';
 import ChartTools from './ChartTools';
@@ -95,7 +98,7 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
     const el = box.current;
     const g = el ? (ruler.current ??= document.createElement('canvas').getContext('2d')) : null;
     // (the home system's and the Curve's names are mono capitals, letter-spaced: navmap.css's .navmap-region-btn)
-    const regions = new Set(marks.filter((m) => REGION_OF[m.id]).map((m) => m.name));
+    const regions = new Set(marks.filter((m) => REGION_OF[m.id] || m.kind === 'area').map((m) => m.name));
     if (!g) return (t) => (regions.has(t) ? t.length * 7.2 : t.length * 6.3) + NAME_PAD;
     const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const body = `${NAME_REM * root}px ${getComputedStyle(el).fontFamily}`;
@@ -144,7 +147,7 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
   const quiet = quietOf(all, kept, lightOf);
   const named = new Map(placeMarks(view, shown.filter((m) => !quiet.has(m.id)), frame, options).map((p) => [p.id, p]));
   const placed = all.map((p) => named.get(p.id) ?? { ...p, side: null });
-  const listed = placed.filter((p) => p.mark.pickable || REGION_OF[p.id] || labelOnly(p.mark));
+  const listed = placed.filter((p) => p.mark.pickable || REGION_OF[p.id] || labelOnly(p.mark) || p.mark.kind === 'area');
   // the rings round the home system, the belt and the Curve, where the plane's light reaches them
   const regions = REGIONS.filter((r) => r.levels.includes(level) && Math.hypot(r.centre[0] - fx, r.centre[2] - fz) + r.radius < STAGE.far * 0.6 * view.range).map((r) => ({ id: r.id, points: ringOn(view, r.centre, r.radius).map(([u, v]) => [frame.cx + u * frame.r, frame.cy + v * frame.r]) }));
   const courseAt = course && shipAt ? toFrame(frame, (({ u, v }) => [u, v])(project(view, course.to)), { pin: true }) : null;
@@ -156,7 +159,9 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
     // (the names' boxes, and the ship's: what's written on the plane keeps clear of them)
     const clear = placed.filter((p) => p.mark.name && p.side !== null && !p.under).map((p) => ({ x0: p.x + p.dx, y0: p.y + p.dy, x1: p.x + p.dx + measure(p.mark.name), y1: p.y + p.dy + NAME_H }));
     if (shipAt) clear.push({ x0: shipAt.x - 24, y0: shipAt.y - 24, x1: shipAt.x + 24, y1: shipAt.y + 24 });
-    paintStage(canvas.current, { frame, view, grid: stageGrid(view, frame), regions, placed, dim, clear, horizon: horizonAt(view, frame), north: northOf(view), lightOf, sectorName });
+    // (a named region of the Expanse lies on the plane as a wash of its colour, as wide as it is: chart/regionMarks.js)
+    const areaRadius = ((REGION_SIZE * SECTOR) / 2 / view.range) * frame.r;
+    paintStage(canvas.current, { frame, view, grid: stageGrid(view, frame), regions, placed, dim, clear, horizon: horizonAt(view, frame), north: northOf(view), lightOf, areaRadius, sectorName });
   });
 
   return (
@@ -234,6 +239,12 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
             const name = hidden ? null : (
               <span className="navmap-name" style={{ '--lx': `${p.dx}px`, '--ly': `${p.dy}px` }} data-off={off}>
                 {mark.name}
+                {mark.tags?.length ? (
+                  <small className="navmap-tags" aria-hidden="true">
+                    {' '}
+                    {mark.tags.map((t) => TAG_GLYPHS[t] ?? '').join('')}
+                  </small>
+                ) : null}
               </span>
             );
             const d = destinationById(mark.id);
@@ -244,12 +255,14 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
               <li key={mark.id} style={{ ...pct(frame, p.x, p.y), '--c': mark.color }} data-id={mark.id} data-kind={mark.kind === 'moon' ? 'world' : mark.kind} data-side={p.side ?? undefined} data-stem={stem} data-quiet={off} data-under={p.under || undefined} data-dim={dim?.has(mark.id) || undefined} data-hover={hover === mark.id || undefined} data-pick={pick === mark.id || undefined}>
                 {hidden ? null : labelOnly(mark) ? (
                   <span className={`navmap-place ${LABELS[mark.kind]}`}>{name}</span>
+                ) : mark.kind === 'area' ? (
+                  <span className="navmap-place navmap-region-btn navmap-area">{name}</span>
                 ) : REGION_OF[mark.id] ? (
                   <button type="button" className="navmap-place navmap-region-btn" onClick={() => onRegion?.(REGION_OF[mark.id])}>
                     {name}
                   </button>
                 ) : (
-                  <button type="button" className="navmap-place" aria-pressed={pick === mark.id} aria-current={here === mark.id ? 'location' : undefined} aria-label={`${mark.name}${type ? `, ${type}` : ''}${here === mark.id ? ', you’re here' : ''}`} onClick={() => onChoose?.(mark.id)} onDoubleClick={() => onGo?.(mark.id)}>
+                  <button type="button" className="navmap-place" aria-pressed={pick === mark.id} aria-current={here === mark.id ? 'location' : undefined} aria-label={`${mark.name}${type ? `, ${type}` : ''}${mark.tags?.length ? `, ${mark.tags.map((t) => CHART_WORDS.tags[t] ?? t).join(', ')}` : ''}${here === mark.id ? ', you’re here' : ''}`} onClick={() => onChoose?.(mark.id)} onDoubleClick={() => onGo?.(mark.id)}>
                     <span className="navmap-dot" aria-hidden="true" />
                     {name}
                   </button>
