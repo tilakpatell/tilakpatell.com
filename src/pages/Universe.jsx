@@ -668,9 +668,12 @@ export default function Universe({ ask = false }) {
         <Suspense fallback={null}>
           <NavMap
             where={map.current.live ? map.current.where : null}
+            chart={map.current.live ? map.current.chart : null}
+            look={map.current.live ? map.current.look : null}
+            fetchPlace={map.current.live ? map.current.fetchPlace : null}
             drive={drive}
             onDrive={setDrive}
-            selected={selected}
+            selected={selected ?? place}
             live={map.current.live}
             onTravel={(id, d) => travel(id, d)}
             onEnter={enterDest}

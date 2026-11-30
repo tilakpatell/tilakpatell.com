@@ -15,7 +15,8 @@
 // clear of each other. Screenshots go to $OUT. Headless Chrome draws in
 // software, slowly: clicks go through the DOM, and the waits are long.
 import { chromium } from 'playwright-core';
-import { shipFromMiddle, shipOnChart, sectorWords, toSystem } from './lib/navmap.mjs';
+import { shipFromMiddle, shipOnChart, sectorWords } from './lib/navmap.mjs';
+import { endlessMode } from './lib/navmap-endless.mjs';
 
 const out = process.env.OUT ?? '.';
 const only = process.argv[2];
@@ -458,96 +459,8 @@ if (run('far')) {
   await page.context().close();
 }
 
-// out among the generated places (lane 6b): round home at the neighbourhood's
-// zoom, where they'll crowd the core; then beside a generated system in the
-// next sector at each level, and a phone's list there. Every wait is on a
-// condition: a zoom waits till the range rings have moved and then stood
-// still for three frames. (Each is capped at five minutes: at low, on a
-// desktop's window, the page can stall for most of a minute as the map opens.)
-if (run('endless')) {
-  const SLOW = { timeout: 300000 };
-  const level = (page) => page.$eval('.navmap-chart', (e) => e.dataset.level);
-  const times = (n, one) => `${n} ${one}${n === 1 ? '' : one.endsWith('s') ? 'es' : 's'}`;
-  const zoom = async (page, act) => {
-    const rings = () => [...document.querySelectorAll('.navmap-chart .navmap-ring')].map((e) => e.getAttribute('rx')).join();
-    const was = await page.evaluate(rings);
-    await act();
-    await page.waitForFunction((w) => [...document.querySelectorAll('.navmap-chart .navmap-ring')].map((e) => e.getAttribute('rx')).join() !== w, was, { polling: 'raf', ...SLOW });
-    await page.evaluate(
-      () =>
-        new Promise((done) => {
-          const key = () => [...document.querySelectorAll('.navmap-chart .navmap-ring')].map((e) => e.getAttribute('rx')).join();
-          let last = key();
-          let still = 0;
-          let n = 0;
-          const tick = () => {
-            const k = key();
-            still = k === last ? still + 1 : 0;
-            last = k;
-            if (still >= 3 || ++n > 600) done();
-            else window.requestAnimationFrame(tick);
-          };
-          window.requestAnimationFrame(tick);
-        }),
-    );
-    return level(page);
-  };
-  const until = async (page, want, act, most) => {
-    let n = 0;
-    while ((await level(page)) !== want && n < most) {
-      n++;
-      await zoom(page, act);
-    }
-    return n;
-  };
-  const mapUp = async (page) => {
-    await page.keyboard.press('m');
-    await page.waitForSelector('.navmap', SLOW);
-    await page.waitForSelector('.navmap-ship', SLOW);
-  };
-  const page = await open({ width: 1440, height: 900 }, 'falcon');
-  await mapUp(page);
-  const opened = await level(page);
-  check(opened === 'universe', `at home the map opens at the universe level (${opened})`);
-  const presses = await until(page, 'neighbourhood', () => page.keyboard.press('+'), 6);
-  check((await level(page)) === 'neighbourhood', `+ brings the neighbourhood round home (${times(presses, 'press')})`);
-  await jpg(page, '19-endless-home');
-  await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !document.querySelector('.navmap'), null, SLOW);
-  const sys = await toSystem(page, 'E:1,0:0', SLOW);
-  check(Boolean(sys.name), `the ship is by ${sys.name} (${sys.id}), ${Math.round(sys.span + 1500)} out from its star`);
-  await mapUp(page);
-  const c = await page.$eval('.navmap-chart', (e) => {
-    const r = e.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  });
-  await page.mouse.move(c.x, c.y);
-  const turns = await until(page, 'system', () => page.mouse.wheel(0, -400), 12);
-  check((await level(page)) === 'system', `the wheel zooms in to the system (${times(turns, 'turn')})`);
-  await jpg(page, '20-endless-system');
-  const out1 = await until(page, 'neighbourhood', () => page.keyboard.press('-'), 12);
-  check((await level(page)) === 'neighbourhood', `− zooms out to the neighbourhood (${times(out1, 'press')})`);
-  await jpg(page, '21-endless-neighbourhood');
-  const out2 = await until(page, 'universe', () => page.keyboard.press('-'), 12);
-  check((await level(page)) === 'universe', `− zooms out to the universe (${times(out2, 'press')})`);
-  await jpg(page, '22-endless-universe');
-  await page.context().close();
-
-  const phone = await open({ width: 390, height: 844 }, 'falcon');
-  await toSystem(phone, 'E:1,0:0', SLOW);
-  await click(phone, '.universe-navmap-btn');
-  await phone.waitForSelector('.navmap', SLOW);
-  const mode = await phone.$eval('.navmap', (e) => e.dataset.mode);
-  check(mode === 'list', `on a phone by ${sys.name} it opens on the list (${mode})`);
-  const systems = await phone.evaluate(() => {
-    const g = [...document.querySelectorAll('.navmap-group')].find((s) => s.querySelector('.navmap-group-name')?.textContent.startsWith('Star systems'));
-    g?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    return Boolean(g);
-  });
-  console.log(systems ? 'info a “Star systems” group, scrolled to' : 'info no “Star systems” group in the list');
-  await jpg(phone, '24-endless-phone');
-  await phone.context().close();
-}
+// out among the generated places (lane 6b): its body is lib/navmap-endless.mjs's, handed this check's helpers
+if (run('endless')) await endlessMode({ open, check, click, jpg, namesClash, pickByName, errors });
 
 console.log(errors.length ? `page errors: ${JSON.stringify(errors.slice(0, 8))}` : 'no page errors');
 console.log(problems.length ? `${problems.length} FAILED` : 'all ok');

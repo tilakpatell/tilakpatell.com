@@ -1,0 +1,90 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { canonicalPlace } from '../places/ids';
+import { chartQuery, generatedMarks, mergeMarks, nextAsk } from './generated';
+import { moreOf } from './navList';
+
+// The nav map's asks of the scene for the generated places (the handle's
+// chart(q): charted/sceneChart.js's rows), and what it keeps of the answers.
+// It asks for the view the chart has now (chart/generated.js's chartQuery):
+// at once on a real move or when a search begins or ends, and on a quarter
+// second's interval, which asks again for the same view only once
+// CHARTED.every has gone by (nextAsk). Never on a frame: the scene is asked
+// at most once a second while nothing moves.
+//
+// An answer that isn't one (null while the scene is torn down or lost, or
+// one without its rows and known arrays) is let go, the last kept. A new
+// answer is kept only when the scene hands back another array or another
+// count of places it's still looking for, so the marks, the list and the
+// lookup by id are made again only then.
+//
+// useCharted({ chart, view, ship, search, clock }) → { rows, known, rim,
+//   left, marks, more, rowOf }
+//   chart: the handle's chart(q), or null with no scene (nothing asked,
+//   nothing had); view: useChartView's; ship: where() ship's, the list's
+//   nearest first from where it was when the answer came; search: whether
+//   the box holds a query (the scene then finds the places you know outside
+//   the view too); clock() → seconds
+//   rows, the places in view; known, every place you know the scene has
+//   found; rim, the nearest you know past the range; left, those it's still
+//   looking for; marks, the rows' marks and the rim's pinned; more, the list's
+//   generated rows (navList.js's moreOf); rowOf(id) → a light row, by any
+//   spelling of its id, or null
+
+const NONE = Object.freeze([]);
+const EMPTY = Object.freeze({ rows: NONE, known: NONE, rim: NONE, left: 0, ship: null });
+const TICK = 250; // (ms: as NavMap reads where())
+
+export function useCharted({ chart, view, ship = null, search = false, clock = () => performance.now() / 1000 }) {
+  const [answer, setAnswer] = useState(EMPTY);
+  // (read through refs, so the interval asks for the view as it is now, never one it had)
+  const chartRef = useRef(chart);
+  chartRef.current = chart;
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const searchRef = useRef(search);
+  searchRef.current = search === true;
+  const shipRef = useRef(ship);
+  shipRef.current = ship;
+  const clockRef = useRef(clock);
+  clockRef.current = clock;
+  const last = useRef(null); // { key, at }: the last ask
+
+  const ask = useCallback(() => {
+    const c = chartRef.current;
+    if (typeof c !== 'function') return;
+    const now = clockRef.current();
+    const q = nextAsk(last.current, viewRef.current, now, { search: searchRef.current });
+    if (!q) return;
+    last.current = { key: q.key, at: now };
+    const a = c(q);
+    if (!a || !Array.isArray(a.rows) || !Array.isArray(a.known)) return;
+    const rim = Array.isArray(a.rim) ? a.rim : NONE;
+    const left = Number.isFinite(a.left) ? a.left : 0;
+    setAnswer((was) => (was.rows === a.rows && was.known === a.known && was.rim === rim && was.left === left ? was : { rows: a.rows, known: a.known, rim, left, ship: shipRef.current }));
+  }, []);
+
+  const key = chartQuery(view, { search: search === true })?.key ?? null;
+  useEffect(() => {
+    ask();
+  }, [chart, key, ask]);
+  useEffect(() => {
+    if (!chart) return undefined;
+    const t = setInterval(ask, TICK);
+    return () => clearInterval(t);
+  }, [chart, ask]);
+
+  const had = chart ? answer : EMPTY;
+  const { rows, known, rim, left } = had;
+  const marks = useMemo(() => mergeMarks(generatedMarks(rows), generatedMarks(rim, { pinned: true })), [rows, rim]);
+  const more = useMemo(() => moreOf(rows, known, had.ship), [rows, known, had.ship]);
+  const byId = useMemo(() => {
+    const m = new Map();
+    for (const list of [rows, known, rim]) for (const r of list) if (r?.id && !m.has(r.id)) m.set(r.id, r);
+    return m;
+  }, [rows, known, rim]);
+  const rowOf = useCallback((id) => {
+    const canon = canonicalPlace(id);
+    return canon === null ? null : (byId.get(canon) ?? null);
+  }, [byId]);
+  return { rows, known, rim, left, marks, more, rowOf };
+}

@@ -35,15 +35,17 @@ Each `before/<n>.jpg` is at `mid`; `before/low/` holds the phones at `low`.
 
 | shot | before | after |
 | --- | --- | --- |
-| `19-endless-home` | the hand-made core at the neighbourhood round home: The Wanderer, Aurelia, The Maw, The Graveyard, Glacia, the Curve and the home system, four sectors’ names | |
-| `20-endless-system` | by Ledex at the system level: nothing on the chart but the ship and Home pinned to the rim, though a generated system is a few thousand off | |
-| `21-endless-neighbourhood` | the same, just past the system level | |
-| `22-endless-universe` | the hand-made places far off (Avengers HQ, Cybertron, Invincible, the Curve, The Wanderer, Aurelia, The Maw, Glacia, the Maelstrom, Albuquerque, The Caribbean), no generated place | |
-| `24-endless-phone` (and `low/`) | the list by Ledex, “Star systems” 45: the hand-made gate systems only | |
-| `1-navmap` | lane 6a’s opening view at home, at the universe level: the hand-made places and regions, no generated place | |
-| `8`–`11`, `17`, `18` (and `low/`) | the phone: the map, its list, a pick, the chart, zoomed, on its side | |
-| `12-minimap-flat`, `13-minimap-teaser` | the flat map with 3D off, and Home’s teaser | |
-| `14-far-ship`, `16-far-ship-pinned` | the ship 250,000 out, and pinned to the rim | |
+| `19-endless-home` | the hand-made core at the neighbourhood round home: The Wanderer, Aurelia, The Maw, The Graveyard, Glacia, the Curve and the home system, four sectors’ names | the same at the neighbourhood round home with 120 generated systems in: every one of the core’s seven names on its side, the generated names round and between them |
+| `20-endless-system` | by Ledex at the system level: nothing on the chart but the ship and Home pinned to the rim, though a generated system is a few thousand off | by Ledex at the system level: its star and 14 planets at the top, the things between the systems round the ship, and the traffic close in |
+| `21-endless-neighbourhood` | the same, just past the system level | just past the system level: Ledex, two generated places at the chart’s foot, and two far fights on their stems |
+| `22-endless-universe` | the hand-made places far off (Avengers HQ, Cybertron, Invincible, the Curve, The Wanderer, Aurelia, The Maw, Glacia, the Maelstrom, Albuquerque, The Caribbean), no generated place | at Naerphae (`E:1,0:1`), jumped to from its mark: the hand-made places, and the generated ones of the universe level, the gargantuans and the places you know (Naerphae and Ledex among them); “At Naerphae” and “Held by the DEA” in the status |
+| `24-endless-phone` (and `low/`) | the list by Ledex, “Star systems” 45: the hand-made gate systems only | inside Ledex’s zone, the list: “Star systems” 46, Ledex among the gate systems (the open view is the universe level, where the generated places are the ones you know and the gargantuans); `low/` is Task 12’s |
+| `23-endless-search` | (new) | Ledex searched for and picked: its card, “Held by the DEA”, its times (2.5 s, 8.6 s, 16 s), the course to it and the flare going on beside it |
+| `25-endless-phone-small` | (new) | the same list at 360 × 640 |
+| `1-navmap` | lane 6a’s opening view at home, at the universe level: the hand-made places and regions, no generated place | the same view: every hand-made name of the before, and the three gargantuans in range named (Phaephuxte, Imane, Phophia) |
+| `8`–`11`, `17`, `18` (and `low/`) | the phone: the map, its list, a pick, the chart, zoomed, on its side | the same, the generated places round home on the phone’s chart; `low/` is Task 12’s |
+| `12-minimap-flat`, `13-minimap-teaser` | the flat map with 3D off, and Home’s teaser | unchanged (no scene, no generated place) |
+| `14-far-ship`, `16-far-ship-pinned` | the ship 250,000 out, and pinned to the rim | the same, with the generated places round the ship |
 
 `desktop` stops before its other shots (below), so `2` to `7` and `15` aren’t taken.
 
@@ -147,6 +149,111 @@ A scratch test (`src/components/universe/chart/navchart.time.test.jsx`, run with
 - **The first cut was over:** 4.99, 6.18 and 5.15 ms added at the open view (a load of 4 to 6). A profile of 200 renders put 64 % of the render in React’s development build (`jsxDEV` and the server renderer’s checks of each prop), about 6 µs an element, and the 120 generated places added 720 elements: a group and a circle a glyph, an `li`, a button, a dot and a name each. The two calls above take that to 282 at the open view (106 empty `li`s and 120 circles, and the 14 shown with their buttons), and the second pass names 14, not 120. No mark is dropped.
 - **In React’s production build**, which visitors run: the same marks through a production server bundle (`vite build --ssr`, run once and deleted), three runs: 1.57, 1.39 and 1.25 ms added at the open view (the hand-made render 1.33 to 1.62 ms), 0.80, 1.08 and 0.80 at the neighbourhood. A phone is about four times slower.
 - **The hand-made render alone** is 2.0 to 3.4 ms here, not the plan’s 5.5: that was measured with another lane’s whole suite on the machine.
+
+## Task 10: the nav map lists, searches, picks and times the generated places
+
+The nav map asks the scene’s chart for the generated places (`chart/useCharted.js`: at once on a real move or when a search begins or ends, then at most once a second, on a quarter second’s interval, never a frame), and has light rows back. It draws them under the hand-made places, lists them after them (the places in view nearest the ship first, then the places you know), finds them by name, type or id, and picks, times and sends you to them like any other place. A place the scene hasn’t found yet, a known one far off, shows its name and type and “Plotting a course…” while its sector is fetched once (lane 3’s `fetchPlace`), its times “—” till it comes. While the search box holds a query and the scene is still finding places you know, the list says “Still looking through the places you know…”, never “Nothing by that name”. Whose space the ship is in (lane 4b’s holder) is a line of the status, under where the ship is: “Held by the DEA”. With no scene (3D off, failed or lost) none of it is there, and the map is lane 6a’s.
+
+- `src/components/universe/chart/navList.js` (new, pure): `firstPick`, `pickedOf`, `timesFor`, `listOf`, `groupsOf`, `moreOf`, `cameraGoes`, `holderLine`, `markFor`. It imports `../nav`, `../places/ids`, `../words`, `./marks` and `./generated` alone; lane 3’s `places/weight.test.js` still finds no generator behind `NavMap.jsx`.
+- `src/components/universe/chart/useCharted.js` (new): `useCharted({ chart, view, ship, search, clock }) → { rows, known, rim, left, marks, more, rowOf }`.
+- `src/components/universe/NavMap.jsx` (439 lines at the branch’s start, 491 now): wiring only, and a paragraph of its header on the generated places.
+- `src/pages/Universe.jsx`: `<NavMap>` gains `chart`, `look` and `fetchPlace`, each the scene’s while it’s live and null without one.
+- `src/components/universe/words.js`: `CHART_WORDS.holder` and `CHART_WORDS.looking`, in the glossary before anything shows them.
+- `navList.test.js` (9) and `useCharted.test.js` (8, the hook run by hand under a mocked React, as `online/useOnline.test.js` runs `useOnlineState`): 17 tests, seen failing first (neither module there), then green.
+
+Calls the plan didn’t make, each in a sentence:
+- **The page’s pick.** The page’s `selected` is `parseId(param)`, a hand-made universe’s id or null, so a generated place never reached the map; `<NavMap>` now gets `selected ?? place`, the link’s or a trip’s generated place, which `firstPick` takes.
+- **`firstPick` gives a place id in its canonical spelling**, so the chart’s `data-pick` and the card agree with the marks’ ids.
+- **Distances.** `here` (where you are, and the nearest place) reads the generated rows round the ship: the chart’s while it follows the ship, and the last of those while it looks elsewhere, so revealing a far pick doesn’t move the status line to another place. The stats’ and the list’s distances read the light rows, then the scene’s lookup (`found`), so a pick the scene has but the view doesn’t still has its distance.
+- **`dim`** covers every pickable place mark not in the filter or the search, hand-made and generated; the live marks never (the way back stays lit).
+- **The list’s count** (“12 places”) shows while a kind or a search narrows it; it used to show whenever the list’s length wasn’t the hand-made list’s, which the generated rows would now make always.
+- **Each group of the list carries `data-group`** (its kind’s id), so a check finds “Star systems” when it’s the only group and has no heading.
+- **The check’s body moved out at once.** The `endless` mode’s new checks would have taken `scripts/navmap-check.mjs` (555 lines) past 800, so the whole mode is `scripts/lib/navmap-endless.mjs`’s (`endlessMode`, 345 lines), handed the check’s helpers; the check is 468 lines.
+- **Check 1’s neighbourhood and check 4’s pick are a few presses of − wider.** Just past the system level (a range of 8,000 to 12,000) only Ledex is in range, the systems some 18,000 apart, so the neighbourhood’s count and a second system to go to are taken two presses further out, still the neighbourhood; `21-endless-neighbourhood` is taken where it was before.
+- **Check 5b’s reload is at the map’s own address.** The trip leaves the page at `/universe/<id>`, and a reload there is a link to the place, whose ship jumps to it as soon as its sector comes (the scene’s `travel(props.startAt, 'hyper')`): the first passing run’s far pick came back with the ship there, its times not shown (“3×”). So the check goes back to `#/universe` first, as the plan meant (“at home”), and writes the table (`charted.flush()`) before it reloads.
+- **Check 5’s `22` waits for the jump’s picture to go** (`.hyperspace-canvas`, which plays on the wall’s clock past the arrival), and is shot before the search is typed.
+
+### The browser check: the `endless` mode, at `mid`
+
+`BASE=http://localhost:5193 QUALITY=mid OUT=<dir> node scripts/navmap-check.mjs endless`, against Task 1’s dev server (`lab/6b-t1/vite.lab.config.mjs`), with `CHROMIUM` and `CHROME` set. `QUALITY=mid` as the lane’s browser checks run (the mode’s own default is `low`).
+
+**Failing first.** With `NavMap.jsx` and `Universe.jsx` as they were (the wiring stashed; `navList.js`, `useCharted.js`, the words and the check in place): 16 ok, 12 failed, no page errors, in 20 min. The failures, each for the reason the plan expected:
+- no generated place ever came onto the chart: round home (0), at the system level (0 planets), at the neighbourhood (0 systems), so no second system to go to and no place gone to or known
+- the search for Ledex listed nothing, so Enter picked nothing and the super speed drive read “3×”
+- whose space it is never showed on either phone, and their lists’ “Star systems” held the hand-made gate systems alone
+
+What already passed: the zooms, the traffic close in and the solar flare on the chart (Task 9’s), no two names meeting, both phones’ frames, and no page errors.
+
+**Passing.** With the wiring: 37 of 37 ok, no page errors, in 13 min, on the last run (the code as committed). The run’s lines:
+
+```
+ok   at home the map opens at the universe level (universe)
+ok   + brings the neighbourhood round home (2 presses)
+ok   let in, the generated places come onto the chart round home (120)
+ok   the chart held still between the two snapshots (1 try)
+ok   held off, the core names 7 places at the neighbourhood round home
+ok   with 120 generated places in, every name of the core’s is still there, on its side
+ok   no two names meet round home
+ok   the ship is by Ledex (E:1,0:0), 3961 out from its star
+ok   the wheel zooms in to the system (10 turns)
+ok   at the system level Ledex’s planets are on the chart (14)
+ok   the traffic close in is on the chart (5)
+ok   − zooms out to the neighbourhood (1 press)
+ok   at the neighbourhood (2 presses more of −) Ledex is on the chart, among 23 generated systems (11 to 120)
+ok   no two names meet by Ledex
+ok   an event going on is on the chart at the neighbourhood (flare: A solar flare)
+ok   searched for, Ledex is listed under “Star systems”
+ok   Enter picks it: its card, and its mark lit on the chart
+ok   by super speed it takes 8.6 s
+ok   picked twice on the chart, E:1,0:1 is jumped to (the ship at E:1,0:1)
+ok   − zooms out to the universe (0 presses)
+ok   Naerphae (E:1,0:1) is known: on the chart at the universe level
+ok   and found by its name
+info the ship is by Loui (E:9,0:0), nine sectors out
+ok   from Loui, Naerphae is found by name (0.6 s)
+ok   till then the list says it’s still looking, never “Nothing by that name”
+ok   Enter picks it, its mark lit on the chart
+ok   by super speed, from nine sectors off, it takes 18 min 21 s
+ok   390 × 844: by Ledex it opens on the list (list)
+ok   390 × 844: whose space it is, in the status (Held by the DEA)
+ok   390 × 844: on its chart the bar and the side panel fit the frame, the panel 246 px tall
+ok   390 × 844: the list’s “Star systems” lists Ledex (Star systems 46)
+ok   390 × 844: the side panel scrolls, or holds every row
+ok   360 × 640: by Ledex it opens on the list (list)
+ok   360 × 640: whose space it is, in the status (Held by the DEA)
+ok   360 × 640: on its chart the bar and the side panel fit the frame, the panel 122 px tall
+ok   360 × 640: the list’s “Star systems” lists Ledex (Star systems 46)
+ok   360 × 640: the side panel scrolls, or holds every row
+ok   no page errors in the endless mode
+```
+
+In the run, Naerphae was found 0.6 s after its name was typed: the open view at Loui is the universe level, whose answer pins the nearest places you know past the range to the rim (Task 8’s `rim`), and Naerphae, the one place known, was already fetched for it. So that run never needed the “still looking” line; it held that “Nothing by that name” never showed. A probe shows the line itself (`lab/6b-t10/probe-looking.mjs`, ignored): from the falcon’s start, 80 systems made known in eight sectors six to nine sectors out (past the open view’s reach), the map opened and “zzzz” typed, polled every 100 ms:
+
+```
+ 8.8 s: looking, five sectors to find, E:0,7 asked
+10.2 s: looking, three to find, E:-6,6 asked
+11.4 s: looking, two to find, E:6,6 asked
+12.8 s: looking, one to find, E:9,-3 asked
+14.1 s: looking, none to find, nothing asked (the last sector’s places still resolving)
+16.7 s: “Nothing by that name”, and no longer looking
+```
+
+The first poll came 8.8 s after the typing began: the page was busy (software GL, a load of 4 to 6). The rim had fetched three of the eight sectors before the query. No page errors.
+
+The first passing runs failed three checks and then one, each the check’s own, put right above: the neighbourhood just past the system level holds one system (twice), and the reload at the place’s address took the ship to it.
+
+`here` with 120 rows in view costs 0.48 ms a `where()` tick in Node (a median of 200, warm; the hand-made places alone 0.05 ms), four ticks a second while the map is open (`lab/6b-t10/here.test.js`, ignored).
+
+### Lane 6a’s modes, after
+
+Each on its own, at `mid`, as at Task 1: `far` 3 of 3 ok, `phone` 10 of 10 ok, `minimap` 5 of 5 ok, all with no page errors; `desktop` 9 ok, then “it opens at the neighbourhood’s zoom” failed (it opens at the universe level) and its drag threw (`navmap-check.mjs:157`, the import moved it a line), as at Task 1 and on the branch’s start (finding 23). Their shots, made JPEG at 80, are in `after/`. By RMSE against `before/`: `12` and `13` (3D off) 0 %; `1` 3.5 % and `9`, `10` about 3 %, the open view at home now with the gargantuans named (Phaephuxte, Imane, Phophia) and every hand-made name of the before; the phone’s chart and the far ship 5.6 to 10.5 %, the generated places round them.
+
+### This task’s own checks
+
+- `npx vitest run src/components/universe/chart/navList.test.js src/components/universe/chart/useCharted.test.js`: 17 passed (seen failing first, neither module there).
+- `npx vitest run src/components/universe src/pages src/lib/words.test.js scripts/lib`: 418 files, 4,607 tests passed and 1 skipped.
+- `npm run lint`: clean. `node scripts/health.mjs --only boundary-breaks,cycles,big-files,loops,glsl-sites`: 473 of 475, 5 of 5, 22 of 22, 55 of 58, 610 of 613, as before.
+- `scene.js` isn’t touched: 6,248 lines by `wc -l`. No `requestAnimationFrame` is added (the asks are on a `setInterval`, as `where()` is read).
 
 ## PR 6b.1’s gate (Tasks 1 to 6)
 
