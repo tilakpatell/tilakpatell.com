@@ -1,6 +1,6 @@
 {
-  "date": "2026-11-30",
-  "sha": "8bf88dd4",
+  "date": "2026-11-13",
+  "sha": "1f27cd627",
   "metrics": {
     "big-files": {
       "value": 22,
@@ -9,7 +9,7 @@
       "detail": [
         {
           "file": "src/components/universe/scene.js",
-          "n": 6565
+          "n": 6453
         },
         {
           "file": "src/components/galaxy/surface/scene.js",
@@ -41,7 +41,7 @@
         },
         {
           "file": "src/components/cockpit/vehicles/rv.js",
-          "n": 3023
+          "n": 3025
         },
         {
           "file": "src/components/galaxy/scene.js",
@@ -104,13 +104,13 @@
           "n": 1493
         },
         {
-          "file": "src/components/galaxy/systems.js",
-          "n": 1477
+          "file": "src/components/universe/deepspace.js",
+          "n": 1492
         }
       ]
     },
     "boundary-breaks": {
-      "value": 469,
+      "value": 479,
       "unit": "imports",
       "label": "imports across a line docs/health/RULES.md draws",
       "detail": [
@@ -269,7 +269,7 @@
       ]
     },
     "lint-disables": {
-      "value": 54,
+      "value": 55,
       "unit": "comments",
       "label": "eslint-disable comments",
       "detail": [
@@ -358,6 +358,10 @@
           "n": 1
         },
         {
+          "file": "src/components/expanse/gen/job.js",
+          "n": 1
+        },
+        {
           "file": "src/components/experience/OpeningCrawl.jsx",
           "n": 1
         },
@@ -367,10 +371,6 @@
         },
         {
           "file": "src/components/interests/cards.jsx",
-          "n": 1
-        },
-        {
-          "file": "src/components/middleearth/MapBackdrop.jsx",
           "n": 1
         }
       ]
@@ -501,7 +501,7 @@
       "detail": []
     },
     "glsl-sites": {
-      "value": 610,
+      "value": 612,
       "unit": "sites",
       "label": "GLSL sites a WebGPU port removes",
       "detail": [
@@ -550,6 +550,10 @@
           "n": 12
         },
         {
+          "file": "src/components/cockpit/scene.js",
+          "n": 10
+        },
+        {
           "file": "src/components/avengers/world/scene/kit.js",
           "n": 9
         },
@@ -560,10 +564,6 @@
         {
           "file": "src/components/avengers/world/scene/terrain.js",
           "n": 8
-        },
-        {
-          "file": "src/components/cockpit/scene.js",
-          "n": 7
         },
         {
           "file": "src/components/travel/globe3d/scene.js",
