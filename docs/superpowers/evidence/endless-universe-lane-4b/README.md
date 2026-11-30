@@ -679,3 +679,174 @@ Its browser check (`--events migration,bloom`, two new legs in `scripts/lib/endl
 
 - **`npx vitest run src/components/universe/events src/components/universe/leviathans.test.js src/lib/words.test.js`:** 23 files, 383 tests passed. **`npx eslint`** on the changed files: clean.
 - **Sizes:** `events/herds.js` 242 lines, `playHerds.js` 248, `players.js` 9, `leviathans.js` 373 to 403, `scripts/lib/endless-flown.mjs` 299 to 368; the tests `herds.test.js` 252, `playHerds.test.js` 211, `leviathans.test.js` 37 to 75.
+
+### Task 20: every event forced, the gentle minute, the measure, and the hand-off
+
+Run on 2026-11-29 and 30 from `1661ccd21` (Task 18’s commit), beside lane 5b’s checks (load average 4 to 17). Task 19’s work was found in the checkout uncommitted, its own browser check cut short (its browser closed under it; the log doesn’t say why); its tests and lint passed as it stood, so it went in first, as it was (`8d6652419`), and its two legs ran in this task’s sweep. This task’s first sweep was lost the same way, its renderer killed when a stray test run of mine ran the shell’s memory out (`dmesg`), and was started again.
+
+**The count, pinned.** `events/sceneEvents.kinds.test.js` (new, beside `sceneEvents.test.js`, which is 771 lines) makes the scene’s events with the existing events’ player and every player `events/players.js` lends, over fakes, and pins that `events.debug.kinds()` is the thirty ids of `EVENTS`, each played by exactly one player. With the herds’ player left out of `players.js` it failed on `migration` and `bloom`, as it should.
+
+**The gentle minute, in a browser.** The endless check’s new `arrival` step (`scripts/lib/endless-arrival.mjs`, so `universe-endless-check.mjs` stays under 800 lines: 793 at the end) loads a fresh page with no start link and no saved place, waits for the ship to fly, then for the first event registered, by the scene’s clock: it must come inside 60 s of it and be gentle and not big (`director.js`’s columns). It gives up at 60 s of the scene’s clock or 20 minutes of the wall’s, and is shot (`arrival.jpg`). The events step also fails, on `low`, if anything starts over a forced kind while it runs (one the director started before the force may be there too: the step clears and waits for an empty list before each kind).
+
+At mid the first event of a fresh visit was a bloom, at 34.07 s of the scene’s clock (960 s of the wall’s); at low, a trader’s hail, at 26.52 s (821 s): each inside the minute, gentle and not big, the only one registered. In the mid shot, Han’s line for the bloom (“Yeah, they’re pretty. Glowing things, all over. Just don’t fly into one.”) over the home system.
+
+#### The sweep: every event forced
+
+`node scripts/universe-endless-check.mjs --quality mid` and `--quality low`, each run as its `events` step and then the rest (`--only old-rim,boundary,system,climb,gargantuan,kinds,act,life,fights,travel,dock,pick,link,flat,terminal,arrival`), so a long run’s failure can be run again alone. The check flies the Falcon and never changes ship; each kind is forced at `spotFor`’s place, with its side (`council` as the Rick and Morty side, `trader` as the Star Wars side).
+
+**The events step, at mid.** The first run forced the kinds in `events.kinds()`’s order and every one through the trader was going on the frame it was forced (22 of 30), but the trader’s leg ends docked at its station, and the dock opens the Hangar, which holds the map still: the next kind’s wait for the map’s clock never ended, and the waylay, the smuggler and the derelict “never got there” before the run was stopped. The trader’s leg now shuts the Hangar with Escape once it has its shot (`7b8ec0d99`), and the eight from the waylay on were run again, `--events waylay,smuggler,derelict,stormfront,cometpass,tidal,migration,bloom`: exit 0 in 8 minutes. **At low**, with that fix, one run of all thirty: exit 0 in 23 minutes, no console error, and nothing started over a forced kind (the step’s new rule on `low`). Both tiers: thirty kinds forced through `__universeDebug.happen`, every one registered as it was forced, 28 out in generated space; the Planet Remover beside a hand-made planet, and the tidal pull at the Maw (no black hole of lane 4a’s in the sectors loaded), as the plan’s table says. The shots are `lab/universe/after-4b/sweep-<tier>/` (git leaves them out): one of each kind and one more of each flown leg; the migration crossing, the bloom and the arrival at mid are in this folder (`t20-migration.jpg`, `t20-bloom.jpg`, `t20-arrival-mid.jpg`).
+
+| kind | out there | side | at mid: system, whose space | at low: system, whose space | what its leg saw (mid, then low) |
+| --- | --- | --- | --- | --- | --- |
+| `hunt` | yes | the Falcon’s | E:0,0:19, the Rick and Morty side’s | E:0,0:19, the Rick and Morty side’s |  |
+| `destroyer` | yes | the Falcon’s | E:0,0:19, the Rick and Morty side’s | E:0,0:19, the Rick and Morty side’s |  |
+| `council` | yes | the Rick and Morty side | E:0,0:19, the Rick and Morty side’s | E:0,0:19, the Rick and Morty side’s |  |
+| `roadblock` | yes | the Falcon’s | E:0,0:19, the Rick and Morty side’s | E:0,0:19, the Rick and Morty side’s |  |
+| `distress` | yes | the Falcon’s | E:0,0:19, the Rick and Morty side’s | E:0,0:19, the Rick and Morty side’s |  |
+| `convoy` | yes | the Falcon’s | E:0,0:19, the Rick and Morty side’s | E:0,0:19, the Rick and Morty side’s |  |
+| `comet` | yes | the Falcon’s | E:0,0:19, the Rick and Morty side’s | E:0,0:19, the Rick and Morty side’s |  |
+| `supernova` | yes | the Falcon’s | E:0,0:19, the Rick and Morty side’s | E:0,0:19, the Rick and Morty side’s |  |
+| `flare` | yes | the Falcon’s | E:0,0:19, the Rick and Morty side’s | E:0,0:19, the Rick and Morty side’s |  |
+| `rift` | yes | the Falcon’s | E:0,0:19, the Rick and Morty side’s | E:0,0:19, the Rick and Morty side’s | flown into: thrown to the system `E:0,0:11` (`E:0,0:71` at low) |
+| `leviathan` | yes | the Falcon’s | E:0,0:11, nobody’s | E:0,0:71, the Star Wars side’s |  |
+| `meteors` | yes | the Falcon’s | E:0,0:11, nobody’s | E:0,0:71, the Star Wars side’s |  |
+| `bounty` | yes | the Falcon’s | E:0,0:11, nobody’s | E:0,0:71, the Star Wars side’s |  |
+| `remover` | no | the Falcon’s | the core (hand-made) | the core (hand-made) |  |
+| `minefield` | yes | the Falcon’s | E:1,2:20, nobody’s | E:1,2:20, nobody’s |  |
+| `escort` | yes | the Falcon’s | E:1,2:20, nobody’s | E:1,2:20, nobody’s |  |
+| `eclipse` | yes | the Falcon’s | E:1,2:20, nobody’s | E:1,2:20, nobody’s |  |
+| `battle` | yes | the Falcon’s | E:1,2:20, nobody’s | E:1,2:20, nobody’s | fight one four TIEs on a freighter escorted by two of Birdperson’s, fight two’s freighter 324 off it (326 at low), both listed |
+| `stranded` | yes | the Falcon’s | E:1,2:20, nobody’s | E:1,2:20, nobody’s |  |
+| `treasure` | yes | the Falcon’s | E:1,2:20, nobody’s | E:1,2:20, nobody’s |  |
+| `wormhole` | yes | the Falcon’s | E:1,2:20, nobody’s | E:1,2:20, nobody’s | thrown 41.2 sectors, its mark where you came in from (`wormhole:3`, “A wormhole”) |
+| `trader` | yes | the Star Wars side | E:-1,-28,27:166, nobody’s | E:-1,-28,27:166, nobody’s | Oouwi Port picked, jumped to from 4,000 off, docked (and its Hangar shut) |
+| `waylay` | yes | the Falcon’s | E:0,0:19, the Rick and Morty side’s | E:-1,-28,27:166, nobody’s | the next jump marked, to a planet 28,690 off, pulled out 4,187 short (5,898 at low, of 27,724), interdicted, still on the map with nothing docked |
+| `smuggler` | yes | the Falcon’s | E:0,0:89, the Rick and Morty side’s | E:-1,-29,27:107, nobody’s | a saucer running, three Federation police after it; at low, a transport and two of the ISB |
+| `derelict` | yes | the Falcon’s | E:0,0:89, the Rick and Morty side’s | between systems, nobody’s | from 400 off: awake, two bugs out of it, a bolt taking the shields to 94.5; at low the same, two Weequay |
+| `stormfront` | yes | the Falcon’s | E:0,0:89, the Rick and Morty side’s | E:-1,-29,27:160, nobody’s | flown into: the shields at 99.4, the HUD scrambled, “An ion storm front: your shields are draining”, at both tiers |
+| `cometpass` | yes | the Falcon’s | E:0,0:89, the Rick and Morty side’s | E:-1,-29,27:160, nobody’s | its closest 45.7 off your path and 19.8 ahead (49.5 at low), 24 shards of ice shed |
+| `tidal` | no | the Falcon’s | the core (hand-made) | the core (hand-made) | 2,249.3 off the Maw, pulled at k 0.25 to 2,248.6; 16 rocks and a ship dragged in |
+| `migration` | yes | the Falcon’s | E:0,0:66, the Star Wars side’s | E:0,0:66, the Star Wars side’s | 14 on their way, up to 647 long (933 at low), the two meshes sharing their matrices, the nearest 6,421 off (14,677) |
+| `bloom` | yes | the Falcon’s | E:0,0:66, the Star Wars side’s | E:0,0:66, the Star Wars side’s | 31 glowing things (27 at low), their middle 227 off (169), the first’s colour 2.84 at its brightest (2.71) |
+
+**The rest of the route.** Lane 2’s steps at both tiers: no pop, from 6 places within 9,000 at the start (the nearest 201 off) to 17 at the gargantuan, its arc built 121,046 off. Lane 4a’s eighteen kinds all drawn, and its ion storm drained the shields. At mid lane 3’s travel (super speed to `E:1,0:0`, the jump to `E:2,0:0`, a planet carried 30 s), dock (Mucli Port, its Hangar opened on the shipyard and shut by Escape), pick, link, flat and terminal (the longest task at 4× throttling 296 ms; 271 at low) all passed. What failed:
+
+- **`act`’s salvage** (lane 4a’s), at both tiers: E at debris “never salvaged it”. The step waits for “Salvaged …”, but since the market lane the hold takes a salvage and says its own line (“Into the hold: …”, `things/index.js`’s `press`, the same on `main` at `0e6bad63d`), so it fails on `main` too. Left in the hand-off.
+- **`fights`**, at mid: a fight out listed (three, “Fighting near Ciamthuda” the nearest), but no skirmish came at it in the step’s wait. The step comes straight after the life step, whose director had leviathans passing above the core, and a pass holds every far fight off while it lasts (`playFar.js`’s `free`); at low the life step’s director had brought a capital ship there, which does the same. The step now clears the events, hunters and meteors, sends a capital ship away, and waits out a pass before it flies to the fight (`2cfca5d8d`, `2008d8b32`).
+- **`life`**, at low: something moved within 20 s at all five places, but at the deep place “no group came once the events had the place”: the place, 9,000 past a held system’s reach, was only just nearer that system than the next, and as the ship flew on till something moved, the next became the nearest, so the step, which checks new groups against the system it picked, never saw one of that system’s. It now picks a deep place where the next system is 3,000 or more further off (`2008d8b32`).
+- **`travel`** and **`pick`**, at low (lane 3’s): the jump to `E:2,0:0` never parked, and then Ledex’s point “never held still” for the click.
+
+Run again at low, `--only life,fights,travel,pick`: life and fights passed (a skirmish at “Fighting near Caebi”, the Star Wars side’s in Star Wars space), both systems’ trips parked, but this time the planet leg never parked, and the pick failed again. The pick alone at low (`--only pick`) passed: Ledex tagged, and a click flies there; so it fails there only after a trip that never parked. At mid all three of lane 3’s trips and the pick passed. A jump to a generated place can be waylaid now (the director’s `waylay`, 8 % of such a jump, 30 % in a pirate system, more with heat), and a waylaid trip never parks; which leg fails changing from run to run fits that, but the logs don’t say, so it is left as a finding, below.
+
+**Something moves within 20 s** (the life step, by the scene’s clock: held system, deep space, 50,000 over the core, ten million out, home): at mid 1.1, 5.95, 1.95, 8.95 and 0.1 s (run again, 5.2, 4.35, 3.05, 1.85 and 4.25 s); at low 1.05, 1.85, 2.65, 8.2 and 4.45 s (run again, 1.9, 6.35, 3.7, 0.65 and 1.6 s). Out in a held system and between two, every group that came once the events had the place flew for that system’s side, and at the held one the side was the holder’s.
+
+**The arrival** at both tiers: above.
+
+#### The measure
+
+`node scripts/universe-check.mjs --quality <tier> --frames 3 --out lab/universe/after-4b/<tier>` and `--poses old-rim,above-core,expanse-system,expanse-station --out lab/universe/endless/<tier>`, at mid and low only (the coordinator’s browser budget: `high` is not run). Mid is held to Task 9’s before (`lab/universe/before-4b/`, shot on the code `main` ships); low has no before on this branch, so it is held to the committed baseline (`lab/universe/baseline/low.json`, older than lanes 1 to 6a), and its endless poses are the first. Frame times are the counted frames’ median in software GL, and compare only within a run: these runs shared the machine with lane 5b and with each other.
+
+At mid, beside Task 9’s before (the first run; `station` and `overview` again after the fix, below):
+
+| pose | calls | before | triangles | before | frame p50 (ms) | before |
+| --- | --: | --: | --: | --: | --: | --: |
+| overview (again, fixed: 92 and 518,581) | 92 | 92 | 518,581 | 518,581 | 1,121 | 1,646 |
+| falcon-sun | 75 | 75 | 503,653 | 503,653 | 1,945 | 1,497 |
+| middleearth-limb | 39 | 51 | 68,495 | 75,279 | 1,290 | 1,578 |
+| rickmorty | 36 | 36 | 65,941 | 65,941 | 1,367 | 1,094 |
+| gaming | 39 | 39 | 75,117 | 75,117 | 1,229 | 1,143 |
+| caribbean | 35 | 35 | 56,811 | 56,811 | 992 | 947 |
+| middleearth | 35 | 35 | 64,751 | 64,751 | 679 | 996 |
+| breakingbad | 61 | 61 | 58,951 | 58,951 | 1,054 | 1,221 |
+| office | 36 | 36 | 50,255 | 50,255 | 904 | 1,051 |
+| belt | 42 | 42 | 450,949 | 450,949 | 1,004 | 1,604 |
+| maw | 40 | 40 | 103,907 | 103,905 | 653 | 347 |
+| landing-middleearth | 118 | 118 | 144,088 | 144,076 | 1,363 | 990 |
+| station (again, fixed: 73 and 502,933) | 73 | 72 | 502,941 | 502,857 | 765 | 803 |
+| far-rim | 37 | 37 | 70,237 | 70,265 | 303 | 389 |
+
+The four endless poses at mid, beside Task 9’s before:
+
+| pose | calls | before | triangles | before | frame p50 (ms) | before |
+| --- | --: | --: | --: | --: | --: | --: |
+| old-rim | 35 | 35 | 82,203 | 82,207 | 1,414 | 326 |
+| above-core | 30 | 30 | 42,905 | 42,905 | 845 | 479 |
+| expanse-system | 42 | 47 | 158,311 | 207,237 | 1,622 | 916 |
+| expanse-station | 36 | 42 | 44,495 | 81,627 | 1,823 | 396 |
+
+At low, beside the committed baseline (no before of this branch’s at low):
+
+| pose | calls | baseline | triangles | baseline | frame p50 (ms) |
+| --- | --: | --: | --: | --: | --: |
+| overview | 86 | 146 | 518,509 | 1,059,880 | 2,688 |
+| falcon-sun | 75 | 143 | 503,621 | 1,123,692 | 2,117 |
+| middleearth-limb | 35 | 69 | 64,725 | 286,264 | 2,446 |
+| rickmorty | 36 | 57 | 65,877 | 183,596 | 2,452 |
+| gaming | 39 | 58 | 75,085 | 188,584 | 1,435 |
+| caribbean | 35 | 58 | 56,779 | 266,922 | 1,702 |
+| middleearth | 35 | none | 64,719 | none | 784 |
+| breakingbad | 61 | none | 58,919 | none | 1,383 |
+| office | 36 | none | 50,223 | none | 701 |
+| belt | 42 | 80 | 450,919 | 968,370 | 822 |
+| maw | 40 | 49 | 103,881 | 137,812 | 774 |
+| landing-middleearth | 118 | 92 | 143,760 | 168,948 | 1,239 |
+| station | 72 | 120 | 502,821 | 1,137,204 | 1,109 |
+| far-rim | 37 | none | 70,213 | none | 626 |
+
+- **Draw calls and triangles, mid:** no pose over its before but `station` (below) and three by a few triangles, the engines’ trail and what the wall clock puts in frame (`maw` +2, `landing-middleearth` +12; PR 4b.2’s gate measured the trail at 8 to 22 triangles from run to run on both trees). `middleearth-limb` draws fewer (39 and 68,495 against 51 and 75,279: the planet’s turn and the traffic in frame, as at PR 4b.2’s gates), and `expanse-system` and `expanse-station` fewer too (42 and 36 calls against 47 and 42), so the port lanes hold nothing over the old count there.
+- **Low:** every pose under the committed baseline but `landing-middleearth`, 118 calls against 92, which is `main`’s own (Task 9’s before at mid drew 118 there too). The endless poses at low, the first: `old-rim` 34 and 79,135, `above-core` 30 and 42,873, `expanse-system` 44 and 206,919, `expanse-station` 38 and 80,879, each at or under mid’s before. Listed draw by draw (`--draws`, `lab/universe/after-4b/endless-low-draws.json`): no event’s mesh and no far fight at any of the four (the two `Points` drawn are deep space’s, 1,000 and 267 triangles, as on `main`); the rest is the generated system, deep space, the ship and its engines, a traffic pair at `expanse-system` (2 calls, 35,520 triangles, as `main` draws one at `old-rim`), and `main`’s five empty draws.
+- **Frame times:** the fourteen mid poses’ medians are 3 % quicker than the before’s over all (the geometric mean of after over before 0.967), each pose between 0.63 (`belt`) and 1.88 (`maw`) times its before; the endless four were measured beside a re-measure of two poses and lane 5b’s checks (load 12 to 16), 1.8 to 4.6 times their before. Software GL beside another lane’s checks says nothing of a real chip either way: the 2 % the plan holds p50 to wants a real chip’s trace (`perf-probe`), which wasn’t run (no before of it on this branch).
+
+**A rise found, and fixed.** The first mid run had the `station` pose one call over its before (73 against 72, 84 triangles). Its draws listed (`--draws`) beside the lane’s before Task 13 and `main`’s: one draw of none, `Scene / Group / meteors ice`, the ice for the comet’s close pass (Task 18), an instanced mesh of no shards that three still counts and sends. It is hidden now while it has no shards (`bc67583ff`, with its test, which failed first on the ice shown at rest); measured again, `station`’s draws are the lane’s before Task 13’s to the draw (73 calls, 502,933 triangles), and `main`’s own runs of that pose are 72 and 75. `main` itself draws up to five meshes of nothing at a pose (the meteors’ rock, the mines and their lamps, and two unnamed meshes), each a call with no triangles: left as they were.
+
+**Pixels** (`scripts/pixel-measure.mjs`, each mid pose’s shot against Task 9’s before): the luminance median, the 90th percentile, the share under 0.02 and the bright points.
+
+| pose | median, before and after | p90 | under 0.02 | points |
+| --- | --- | --- | --- | --- |
+| overview | 0 and 0 | 0.129 and 0.117 | 0.86 and 0.867 | 18 and 20 |
+| falcon-sun | 0.392 and 0.386 | 0.672 and 0.678 | 0.022 and 0.02 | 40 and 46 |
+| middleearth-limb | 0.223 and 0.209 | 0.445 and 0.444 | 0.081 and 0.078 | 17 and 19 |
+| rickmorty | 0.219 and 0.211 | 0.475 and 0.47 | 0.005 and 0.063 | 33 and 35 |
+| gaming | 0.119 and 0.123 | 0.296 and 0.326 | 0.287 and 0.284 | 1,713 and 2,575 |
+| caribbean | 0.094 and 0.094 | 0.278 and 0.371 | 0.339 and 0.339 | 31 and 29 |
+| middleearth | 0.321 and 0.314 | 0.474 and 0.469 | 0 and 0.002 | 50 and 64 |
+| breakingbad | 0.109 and 0.114 | 0.25 and 0.253 | 0.307 and 0.301 | 28 and 34 |
+| office | 0.095 and 0.095 | 0.357 and 0.402 | 0.338 and 0.337 | 24 and 28 |
+| belt | 0.125 and 0.143 | 0.292 and 0.305 | 0.217 and 0.156 | 53 and 48 |
+| maw | 0.032 and 0.032 | 0.189 and 0.19 | 0.462 and 0.462 | 19 and 14 |
+| landing-middleearth | 0.363 and 0.363 | 0.757 and 0.757 | 0.01 and 0.011 | 14 and 13 |
+| station | 0.504 and 0.495 | 0.722 and 0.771 | 0 and 0 | 126 and 106 |
+| far-rim | 0.034 and 0.034 | 0.145 and 0.145 | 0.45 and 0.449 | 68 and 73 |
+
+`main` has no second run here to set beside these; the lane’s own two runs at PR 4b.2’s gates (`after-4b2` and `gate2-4b2`, no picture changed between them) moved as far: `caribbean`’s p90 0.268 and 0.329, `rickmorty`’s median 0.219 and 0.276, `gaming`’s points 936 and 2,202. Four poses move a little further now (`caribbean`’s p90, `office`’s p90, `belt`’s and `rickmorty`’s dark share), each where the draw list is the before’s to the call and the triangle: side by side, it’s the wall clock, the planet turned to another face and the pose’s ships elsewhere on their loops (`t20-caribbean-before-after.jpg`, `t20-rickmorty-before-after.jpg`, before on the left).
+
+#### The repo’s checks
+
+With this lane’s dev server on 5191 (`BASE=http://localhost:5191`, `PORT=5191` for `flyto-check`), each run twice: first beside the measure and lane 5b’s checks (load average 9 to 17), then on their own after the sweep (load 6 to 10). The rift, flare and meteor failures are the ones `main`’s code had at Task 9 and Task 10 (both sides alike, above): the scene’s clock still 0, or a few seconds of it, when a 30 to 60 s wall wait runs out in software GL.
+
+| check | first run | second run | as on the code before? |
+| --- | --- | --- | --- |
+| `events-check.mjs rv` (`QUALITY=mid`) | the rift “opened at undefined” (the clock still 0); flare, meteor stream (16 rocks), a bolt pops a rock, one bounty hunter, leviathans all ok; no page error | the same | yes: Task 9’s and Task 10’s runs, both trees |
+| `events-check.mjs falcon` | the rift “opened at undefined”, the rest ok | the rift ok (395,682 out, closed behind it), flare ok, the meteor stream 0 rocks and so no rock to pop, bounty hunter and leviathans ok; no page error | yes: the meteor stream’s timeouts are `main`’s (HANDOFF-universe’s “Left”) |
+| `flare-check.mjs xwing` (`?quality=high`) | the flare never started | the same | yes: Task 10’s, three runs of five on both trees |
+| `universe-npc-check.mjs` | “it sees you out in the open” (467 of 600 frames, 80 % wanted) and “the director’s intensity rose with the fight” (0, in 7 s of the scene’s clock: the 600 × 0.4 s wall budget ran out first) fail; vader comes in, orbits and passes, has a word, the pack’s roles and tail all ok | the same two (478 of 600; 6 s of the clock) | not run before on this branch. The director hears hurt as `main`’s did (the frame’s `state.hurtNow`, every step), so in 6 s with no hit landed its intensity stays 0; on a real chip the loop’s 45 s of the clock come first |
+| `navmap-check.mjs` | the nav map’s dialog was up but `waitForSelector('.navmap')` gave up at 60 s | the same; a third run at a load of 4 got as far as `main`’s tree did the same hour, line for line: “it opens at the neighbourhood’s zoom (universe)” fails, then the script throws at `navmap-check.mjs:154` | yes, to the line (and at PR 4b.2’s gate) |
+| `flyto-check.mjs --fake` | “it goes by the portal first” fails; the rest ok | not run again | yes: PR 4b.2’s gate, both trees |
+| `links-check.mjs` | “nothing at .universe-navmap-btn” (the button shows only once the world is on, `UniverseMap.jsx`’s `on`, and the check waits 2 s after the ship) | the same, twice (the second at a load of 4) | no: on `main`’s tree the same hour the button was there and the check failed later (“the nav map lists the galaxy’s systems (45)”). Timed on each tree (below), the map comes on later here |
+| `autopilot-check.mjs --only smoke --skip lint,test,build --routes /universe` | “no dist/ to serve” (the build goes to `/dev/shm`) | built to `/dev/shm` and served through a link at `dist`: the eight flat pages ok in 2 to 5 s; `/` and `/universe` “no canvas: the 3D never started” at 103 s, twice. A probe of the built `/universe` saw the canvas at 97 s, no page error: the smoke waits 90 | yes: `main`’s tree built and served the same way the same hour, the same two routes failed at 103 s |
+
+**The map comes on later here.** Timed from the page’s load (`/?quality=low#/universe`, the links check’s own storage), four times on each tree (both routes the check opens), this lane’s dev server and one of `main`’s at `0e6bad63d` served side by side: the ship is made at 5.3 to 6.1 s on this branch and 6.1 to 6.9 s on `main`, but the nav map’s button (shown once the world is on, its shaders made) comes at 11.8 to 14.5 s here against 10.6 to 12.8 s on `main`, 6.0 to 8.9 s after the ship against 4.6 to 6.4 s. By then this branch has made 175 shader programs to `main`’s 172; the three more are for ship materials (“Main”, “Windows”: a model the traffic flies, which whose space it is can now change). In software GL a shader is the better part of a second; on a real chip, with the parallel compile, it should be little. Left as a finding: the links check’s 2 s after the ship was a race on `main` too.
+
+#### The gates
+
+- **`npm test`**, first beside the measure (before the ice’s fix): 2,005 files, 21,870 tests, 8 failed, every one a 5 s timeout at a load of 11 to 13 in files this lane doesn’t touch; the eight files run again together, six passed, and the other two (`scripts/health/art-mix.test.mjs`, `albuquerque/world/rules.test.js`) each passed alone. **Again on the final code** (load 4): 2,005 files (2,004 passed, 1 skipped), 21,871 tests (21,863 passed, 8 skipped), none failed, in 371 s.
+- **`npm run lint`:** clean, exit 0, in 88 s (141 s the first time).
+- **`npm run build -- --outDir /dev/shm/lane-4b-dist --emptyOutDir`:** exit 0, built in 43.5 s (65 s with the prebuild), 1.6 GB, and twice more for the smoke (33 s); each time the folder deleted after and `public/github.json` put back from git.
+- **`node scripts/health.mjs --check --skip build`:** within budget, exit 0: `glsl-sites` 610 of 613, `big-files` 22 of 22 (`scene.js` 6,302 by its count), `boundary-breaks` 473 of 475, `cycles` 5 of 5, `loops` 55 of 58 (`lint-disables` 54, `kbd-styles` 66, `renderers` 13, `art-mix` 7); the island ok, 169 files and 39 marked rows.
+
+#### The lane, end to end
+
+- **`scene.js`:** 6,538 lines on `main`; Task 9 6,374, Task 10 6,367, Task 11 6,368, Task 12 6,368, Task 13 6,304 (the reviews 6,304), Task 14 6,304, Task 15 6,304, Task 16 6,303, Task 17 6,301, Task 18 6,301, Task 19 6,301, Task 20 6,301: −237 over the lane.
+- **The health budgets**, before (Task 9, `9d7f82416`) and after (this task): `glsl-sites` 610 and 610 of 613, `big-files` 22 and 22 of 22, `boundary-breaks` 473 and 473 of 475, `cycles` 5 and 5 of 5, `loops` 55 and 55 of 58. No shader, no loop and no dependency of this lane’s.
+- **Sizes:** every new file under 800 lines: `events/sceneEvents.kinds.test.js` 49, `scripts/lib/endless-arrival.mjs` 75, `scripts/universe-endless-check.mjs` 778 to 793, `scripts/lib/endless-flown.mjs` 368 to 372, `scripts/lib/endless-fights.mjs` 94 to 108, `meteors.js` 199 to 201, `meteors.test.js` 126 to 149.
+- **The hand-off** is `HANDOFF-NOTES.md` in this folder, and `docs/superpowers/HANDOFF-universe.md` gains the lane under “Landed” and what it leaves under “Left”.
