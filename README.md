@@ -82,7 +82,7 @@ Fly far enough and the map never ends. Space goes on in every direction, generat
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/readme/endless.webp" alt="The Millennium Falcon parked at Lithialsur, a generated gas giant with three moons, its card open beside it"><p><b>A generated world</b>, reached by its own link.</p></td>
+<td width="50%" valign="top"><img src="docs/readme/endless.webp" alt="An X-wing beside Lithialsur, a generated gas giant banded in dark maroon, half in shadow"><p><b>A generated world</b>, reached by its own link.</p></td>
 <td width="50%" valign="top"><img src="docs/readme/gargantuan.webp" alt="The Millennium Falcon beneath a gargantuan ring arc curving across the sky, generated worlds and moons around it"><p><b>A gargantuan</b>: a ring arc across the sky.</p></td>
 </tr>
 </table>
