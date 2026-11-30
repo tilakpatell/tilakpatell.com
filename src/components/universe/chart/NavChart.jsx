@@ -20,10 +20,12 @@ import { CHART_WORDS } from '../words';
 // hand-made ones, named after them and hidden under their names and dots
 // (data-under), so the portfolio's places read first. A live mark's name
 // hides one too (a far fight's, an event's, the way back's), so no dot is
-// drawn on its words; a live mark's dot hides none: a pilot, the traffic,
-// a fight, an event or the way back on one only keeps its name off them.
-// Under the circle, a
-// bar: where the ship is (its sector and height) and the tools.
+// drawn on its words; an event that moves (a migration, by its lead; a
+// storm front, by its middle) hides those its name passes over and shows
+// them again behind it (lane 6b's evidence, "After the merge"). A live
+// mark's dot hides none: a pilot, the traffic, a fight, an event or the way
+// back on one only keeps its name off them. Under the circle, a bar: where
+// the ship is (its sector and height) and the tools.
 // Pure placing: what's drawn where is projection.js's and place.js's.
 
 const V = FRAMES.nav.w;

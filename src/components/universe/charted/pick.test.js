@@ -129,6 +129,18 @@ describe('what a view of the chart lists', () => {
     for (const [i, x] of [level, low, high].entries()) expect(got[i].dist, x.id).toBeCloseTo(len(x.at, o), 6); // (by the line)
     expect(chartPlaces(lone, o, 0, { level: 'universe', range: 3.7 * R }).map((r) => r.id)).toEqual([giant.id]);
   });
+  // (so a sector is read when its column comes within the range across, not its cube: the cube above is
+  // 60,000 off the focus, far past a range of 10,000, but its column holds the focus)
+  it('reads the sector above for what is straight over the focus, however near the range', () => {
+    const o = sectorCentre(9, 0, 0);
+    const up = sectorCentre(9, 1, 0);
+    const high = { id: 'E:9,0,1:0', name: 'High', at: [up[0], up[1] + 30000, up[2]], reach: 80, star: { size: 40 }, planets: [] };
+    const sector = (id, [sx, sy, sz], origin, systems) => [id, { id, sx, sy, sz, origin, systems, wonders: [], stations: [], extras: {} }];
+    const two = new Map([sector('E:9,0', [9, 0, 0], o, []), sector('E:9,0,1', [9, 1, 0], up, [high])]);
+    const got = chartPlaces(two, o, 0, { level: 'neighbourhood', range: 10000 });
+    expect(got.map((r) => r.id)).toEqual([high.id]);
+    expect(got[0].dist).toBeCloseTo(len(high.at, o), 6); // (150,000 by the line)
+  });
   // (lane 2's sectors come from the worker without their moons, and make a
   // planet's when first asked for: a view makes only those it comes near)
   it('makes no planet’s moons it doesn’t come near', () => {

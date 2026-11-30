@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
 import { createStore } from '../../../runtime/store';
 import { UNIVERSE, fullSector, gargantuanSectors, sectorJob, thingRow, withMoons } from '../../expanse/shared/gen';
-import { parseSpaceId, sectorCentre, sectorKey, spaceId } from '../../../lib/space/address';
+import { SECTOR, parseSpaceId, sectorCentre, sectorKey, spaceId } from '../../../lib/space/address';
 import { resolvePlace } from '../places/resolve';
 import { CHARTED } from '../chart/generated';
 import { chartOf, chartPlaces } from './pick';
@@ -413,6 +413,25 @@ describe('the scene’s chart', () => {
     const past = chart.rows(ask(mid, 'universe', across * 0.99));
     expect(past.rows.map((r) => r.id)).not.toContain(s.id);
     expect(past.rim.map((r) => r.id)).toEqual([s.id]);
+  });
+  // (and its sectors are fetched by the same circle: one whose column holds the focus is the view's to
+  // fetch, with no rim or search to ask for it, however far off its cube is by the line)
+  it('fetches for the view the sector of a place you know straight over the focus, its cube far past the range', async () => {
+    const store = fresh();
+    const [s] = answers.get('E:5,-3,1').sector.systems;
+    await store.set(KNOWN.table, s.id, { how: 'visited', t: 1 });
+    const focus = [s.at[0], s.at[1] - 300000, s.at[2]];
+    const range = 150000;
+    expect(len(sectorCentre(5, 1, -3), focus) - (SECTOR * Math.sqrt(3)) / 2).toBeGreaterThan(range); // (its cube, by the line, out of range)
+    const { chart, workers, later } = make({ store, rim: 0 });
+    await chart.ready;
+    const q = ask(focus, 'neighbourhood', range);
+    await settle(chart, q);
+    expect(workers.request.mock.calls.map(([, m]) => m.key)).toEqual(['chart|E:5,-3,1']);
+    later(CHARTED.every);
+    const got = chart.rows(q);
+    expect(got.rows.map((r) => r.id)).toEqual([s.id]);
+    expect(got.known.map((r) => r.id)).toEqual([s.id]);
   });
   it('keeps no known places in a pocket universe', async () => {
     const store = fresh();
