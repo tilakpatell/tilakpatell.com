@@ -15,17 +15,19 @@
 //   (chart units: a point one range to the side of the focus is at u = 1;
 //   foot is the point under or over it on the focus's level; depth is how
 //   near the eye it is, for drawing the far ones first; scale is how big a
-//   thing there is drawn against one at the focus; seen is false behind the eye)
+//   thing there is drawn against one at the focus; seen is false behind the
+//   eye; inside says it's near enough to chart, CAMERA.show ranges across:
+//   there is no rim, the plane goes on and what's on it fades with the distance)
 // cameraUnproject(view, [u, v]) → [x, y, z] on the focus's level (held this
 //   side of the horizon)
 // cameraReach(view, at, reach) → a body's radius on the chart
-// horizonOf(view) → the v the plane's horizon is drawn at, or null with none in sight
-// scaleRings(range) → the rings round the focus, [{ r, rim }], in round numbers
+// horizonOf(view) → the v the plane's horizon is drawn at, or null looking straight down
 
 export const CAMERA = {
   lens: 2.6, // (how far off the eye stands, in ranges: about a 42° lens, gentle enough that the far side still reads)
-  pitch: 0.74, // (the tilt the chart opens at: enough for the plane to run off and the stems to stand)
-  pitchMax: 1.18, // (a hair before the horizon comes down into the chart)
+  pitch: 0.86, // (the tilt the chart opens at: enough for the plane to run off toward its horizon and the stems to stand)
+  pitchMax: 1.3, // (tipped this far the horizon is in sight, the plane running out to it)
+  show: 4.2, // (how far across a place is still charted, in ranges: past the light's reach it's gone)
   near: 0.12, // (nothing nearer the eye than this share of the lens is drawn where it is)
   far: 5, // (the plane's reach from the focus, in ranges, that a hand can be over)
 };
@@ -55,7 +57,7 @@ export function cameraProject(view, at) {
     v: (b * cp - y * sp) * k + 0,
     foot: [a * kf + 0, b * cp * kf + 0],
     depth: y * cp + b * sp + 0,
-    inside: flat <= 1, // (by how far across: a height never takes a place off, its stem says it)
+    inside: flat <= CAMERA.show && z > least, // (by how far across: a height never takes a place off, its stem says it)
     scale: k,
     seen: z > least,
   };
@@ -89,20 +91,4 @@ export function horizonOf(view) {
   const sp = Math.sin(view.pitch);
   if (sp < 1e-6) return null;
   return (-CAMERA.lens * Math.cos(view.pitch)) / sp;
-}
-
-// The rings round the focus: the rim at the range itself, and inside it the
-// round numbers (1, 2 or 5 of a power of ten) nearest a third and two thirds
-// of the way out, so a ring is always a distance worth reading.
-const ROUND = [1, 2, 5, 10];
-const round125 = (x) => {
-  const p = 10 ** Math.floor(Math.log10(x));
-  let best = p;
-  for (const m of ROUND) if (Math.abs(m * p - x) < Math.abs(best - x)) best = m * p;
-  return best;
-};
-export function scaleRings(range) {
-  if (!(range > 0) || !Number.isFinite(range)) return [];
-  const inner = [...new Set([round125(range / 3), round125((range * 2) / 3)])].filter((r) => r < range * 0.9);
-  return [...inner.map((r) => ({ r, rim: false })), { r: range, rim: true }];
 }

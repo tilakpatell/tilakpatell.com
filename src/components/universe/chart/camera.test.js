@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAMERA, cameraProject, cameraReach, cameraUnproject, horizonOf, scaleRings } from './camera';
+import { CAMERA, cameraProject, cameraReach, cameraUnproject, horizonOf } from './camera';
 
 const view = (over = {}) => ({ focus: [700, 50, -300], range: 90000, yaw: 0, pitch: CAMERA.pitch, follow: false, lens: 'camera', ...over });
 const pts = [[1200, 0, -300], [-5000, 800, 2500], [40000, -3000, 1000], [3, 0, 4], [0, 0, -80000]];
@@ -10,7 +10,10 @@ describe('the nav map’s camera', () => {
     expect(cameraProject(v, v.focus)).toMatchObject({ u: 0, v: 0, depth: 0, scale: 1, inside: true, seen: true });
     expect(cameraProject(v, [700 + 90000, 50, -300]).u).toBeCloseTo(1, 12);
     expect(cameraProject(v, [700 - 45000, 50, -300]).u).toBeCloseTo(-0.5, 12); // (half as far is half as far: no fisheye)
-    expect(cameraProject(v, [700 + 90001, 50, -300]).inside).toBe(false);
+    // (no rim: a place past the range is still charted, till the light's reach gives out)
+    expect(cameraProject(v, [700 + 90000 * 2, 50, -300]).inside).toBe(true);
+    expect(cameraProject(v, [700 + 90000 * CAMERA.show + 1, 50, -300]).inside).toBe(false);
+    expect(cameraProject(v, [700, 50 + 90000 * 30, -300]).inside).toBe(false); // (nor one behind the eye)
   });
   it('draws the near side bigger than the far, and the far side nearer the top', () => {
     const v = view();
@@ -46,7 +49,8 @@ describe('the nav map’s camera', () => {
   it('holds a hand past the horizon on the plane, and says where the horizon is', () => {
     const v = view({ pitch: CAMERA.pitchMax });
     const h = horizonOf(v);
-    expect(h).toBeLessThan(-1); // (off the top of the disc at the steepest tilt)
+    expect(h).toBeLessThan(0); // (up the page from the focus)
+    expect(h).toBeGreaterThan(horizonOf(view())); // (and nearer it the further the chart is tipped)
     expect(horizonOf(view({ pitch: 0 }))).toBeNull();
     const [x, y, z] = cameraUnproject(v, [0.2, h - 3]);
     expect(Math.hypot(x - v.focus[0], z - v.focus[2])).toBeLessThanOrEqual(CAMERA.far * v.range + 1e-6);
@@ -63,19 +67,5 @@ describe('the nav map’s camera', () => {
     expect(cameraReach(v, v.focus, 9000)).toBeCloseTo(0.1, 12);
     expect(cameraReach(v, [700, 50, -300 + 60000], 9000)).toBeGreaterThan(0.1);
     expect(cameraReach(v, v.focus, 0)).toBe(0);
-  });
-  it('rings the focus at round distances, the rim last', () => {
-    expect(scaleRings(120000)).toEqual([{ r: 50000, rim: false }, { r: 100000, rim: false }, { r: 120000, rim: true }]);
-    expect(scaleRings(300)).toEqual([{ r: 100, rim: false }, { r: 200, rim: false }, { r: 300, rim: true }]);
-    for (const range of [301, 4700, 99999, 3000000]) {
-      const rings = scaleRings(range);
-      expect(rings.at(-1)).toEqual({ r: range, rim: true });
-      for (const { r, rim } of rings.slice(0, -1)) {
-        expect(rim).toBe(false);
-        expect(r).toBeLessThan(range * 0.9);
-        expect([1, 2, 5]).toContain(Math.round(r / 10 ** Math.floor(Math.log10(r))));
-      }
-    }
-    expect(scaleRings(0)).toEqual([]);
   });
 });

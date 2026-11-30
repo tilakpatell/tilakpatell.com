@@ -66,4 +66,35 @@ describe('the nav map’s chart', () => {
     expect(li(draw({ view: stageView({ range: 2000 }) }), 'chart:home')).toBe('');
     expect(li(draw({ view: stageView({ focus: [60000, 0, 0], range: 2000 }) }), 'chart:home')).not.toBe('');
   });
+  it('has no rim: a place past the range is on the chart where it’s drawn, one off the stage isn’t', () => {
+    const mark = (id, at) => ({ id, kind: 'world', name: id, at, priority: 1, color: '#fff', levels: ['neighbourhood'], pickable: true });
+    const html = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={[mark('past', [0, 0, -200000]), mark('off', [900000, 0, 0]), mark('under', [0, 0, -480000])]} />);
+    expect(li(html, 'past')).not.toBe(''); // (further than the range, up the plane: drawn)
+    expect(li(html, 'off')).toBe(''); // (off the stage's side: not held at its edge)
+    expect(li(html, 'under')).toBe(''); // (past the light's reach)
+    // …unless it's the one picked, which the chart never lets go of
+    expect(li(renderToStaticMarkup(<NavChart view={view} frame={frame} pick="off" marks={[mark('off', [900000, 0, 0])]} />), 'off')).not.toBe('');
+  });
+  it('thins the names where places crowd, a part of space’s name before its worlds’, and far off', () => {
+    const world = (id, at, priority = 60) => ({ id, kind: 'world', name: id, at, priority, color: '#fff', levels: ['neighbourhood'], pickable: true });
+    const region = { id: 'chart:somewhere', kind: 'region', name: 'Somewhere', at: [40000, 0, 0], priority: 80, color: '#fff', levels: ['neighbourhood'], pickable: false };
+    const marks = [region, world('a', [41000, 0, 500]), world('b', [39500, 0, -800]), world('alone', [-60000, 0, 20000]), world('faint', [0, 0, -400000])];
+    const html = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={marks} />);
+    for (const id of ['a', 'b']) expect(li(html, id)).toContain('data-quiet'); // (their lights stay, their names wait for a hover)
+    expect(li(html, 'alone')).not.toContain('data-quiet');
+    // (tipped over, the far plane is in sight: a place out where its light is giving out is a faint light, unnamed)
+    const tipped = renderToStaticMarkup(<NavChart view={stageView({ range: 120000, pitch: 9 })} frame={frame} marks={marks} />);
+    expect(li(tipped, 'faint')).toContain('data-quiet');
+    expect(li(tipped, 'alone')).not.toContain('data-quiet');
+    // a pick is named whatever is round it
+    expect(li(renderToStaticMarkup(<NavChart view={view} frame={frame} marks={marks} pick="a" />), 'a')).not.toContain('data-quiet');
+    // close in on them, they're apart, and all named
+    const near = renderToStaticMarkup(<NavChart view={stageView({ focus: [40000, 0, 0], range: 3000 })} frame={frame} marks={marks.map((m) => ({ ...m, levels: ['system'] }))} />);
+    for (const id of ['a', 'b']) expect(li(near, id)).not.toContain('data-quiet');
+  });
+  it('says what a square of the grid is', () => {
+    expect(draw({ view: stageView({ range: 1000000 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 1 sector');
+    expect(draw({ readout: 'Sector 0, 0, 0' })).toContain('A square: a tenth of a sector');
+    expect(draw({ view: stageView({ range: 3000000 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 5 sectors');
+  });
 });

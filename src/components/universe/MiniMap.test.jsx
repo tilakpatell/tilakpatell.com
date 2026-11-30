@@ -8,6 +8,7 @@ import { byId } from './universes';
 import { FRAMES } from './chart/projection';
 import { HAND_MARKS } from './chart/marks';
 import { miniView } from './chart/place';
+import { stageFrame } from './chart/stage';
 
 const ids = (html) => [...html.matchAll(/<li[^>]*data-id="([^"]+)"/g)].map((m) => m[1]);
 const uv = (html, id, f) => {
@@ -31,12 +32,14 @@ describe('the mini-map', () => {
   it('places each mark where the nav map would on the same view: one projection', () => {
     const mini = renderToStaticMarkup(<MiniMap onSelect={() => {}} />);
     const shown = HAND_MARKS.filter((m) => m.pickable || m.id === 'chart:sun');
-    const nav = renderToStaticMarkup(<NavChart view={miniView(shown)} marks={shown} />);
+    // (the nav map's chart on the mini-map's own view, which has no lens: the radial scale, on a stage big enough for all of it)
+    const stage = stageFrame({ w: 2400, h: 2400 });
+    const nav = renderToStaticMarkup(<NavChart view={miniView(shown)} frame={stage} marks={shown} />);
     const both = ids(mini).filter((id) => ids(nav).includes(id));
     expect(both.length).toBeGreaterThan(10);
     for (const id of both) {
       const a = uv(mini, id, FRAMES.mini);
-      const b = uv(nav, id, FRAMES.nav);
+      const b = uv(nav, id, stage);
       expect(a[0]).toBeCloseTo(b[0], 9);
       expect(a[1]).toBeCloseTo(b[1], 9);
     }

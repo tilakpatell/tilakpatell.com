@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HAND_MARKS } from './marks';
 import { paintStage } from './paint';
 import { placeMarks } from './place';
-import { stageFrame, stageGrid, stageRings, stageView } from './stage';
+import { horizonAt, lightAt, northOf, stageFrame, stageGrid, stageView } from './stage';
 
 // a document of canvases whose 2D context takes every call and counts them (no browser here)
 function fakeDocument() {
@@ -49,17 +49,18 @@ describe('the nav map’s painter', () => {
     const { doc, made } = fakeDocument();
     const canvas = doc.createElement('canvas');
     const frame = stageFrame({ w: 900, h: 600 });
-    for (const view of [stageView({ range: 2000 }), stageView({ range: 120000 }), stageView({ range: 3000000, yaw: 1, pitch: 0 })]) {
+    for (const view of [stageView({ range: 2000 }), stageView({ range: 120000 }), stageView({ range: 120000, pitch: 9 }), stageView({ range: 3000000, yaw: 1, pitch: 0 })]) {
       const marks = [...HAND_MARKS, { id: 'g', kind: 'star', name: 'A sun', at: [900, 300, 0], priority: 1, color: '#fc8', levels: ['system', 'neighbourhood', 'universe'], shape: 'star', reach: 400, generated: true, pickable: true }, { id: 'odd', kind: 'thing', name: 'Odd', at: [0, -40, 500], priority: 1, color: 'not a colour', levels: ['system', 'neighbourhood', 'universe'], pickable: true }];
       const placed = placeMarks(view, marks, frame, {});
-      expect(() => paintStage(canvas, { frame, view, grid: stageGrid(view, frame), rings: stageRings(view, frame), placed, dim: new Set(['g']), clear: [{ x0: 0, y0: 0, x1: 50, y1: 20 }] })).not.toThrow();
+      const lightOf = (p) => lightAt(Math.hypot(p.mark.at[0], p.mark.at[2]) / view.range);
+      expect(() => paintStage(canvas, { frame, view, grid: stageGrid(view, frame), placed, dim: new Set(['g']), clear: [{ x0: 0, y0: 0, x1: 50, y1: 20 }], horizon: horizonAt(view, frame), north: northOf(view), lightOf })).not.toThrow();
     }
     expect([canvas.width, canvas.height]).toEqual([1800, 1200]); // (at the screen's own pixels, two to one at most)
     const stage = made[0].calls;
     expect(stage.fillRect).toBeGreaterThan(0); // (the sky)
-    expect(stage.stroke).toBeGreaterThan(0); // (the grid and the rings)
+    expect(stage.stroke).toBeGreaterThan(0); // (the grid)
     expect(stage.drawImage).toBeGreaterThan(0); // (the stars, and each place's light)
-    expect(stage.fillText).toBeGreaterThan(0); // (a sector's name, the rim's N)
+    expect(stage.fillText).toBeGreaterThan(0); // (a sector's name, north's N)
     expect(made[0].g.font).toContain('JetBrains Mono'); // (the page's own mono)
   });
 });

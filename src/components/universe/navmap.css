@@ -174,6 +174,7 @@
   font-size: var(--fs-xs);
   line-height: 1.35;
 }
+.navmap-scale { color: rgb(207 233 255 / 0.78); }
 .navmap-tools { display: flex; flex: none; gap: 0.3rem; }
 .navmap-tools .navmap-tool { width: 36px; height: 36px; padding: 0; justify-content: center; font-size: 1rem; }
 .navmap-tools .navmap-tool[aria-disabled='true'] { color: var(--muted); cursor: default; }
@@ -191,7 +192,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgb(2 4 11 / 0.72), rgb(2 4 11 / 0) 9.5rem), repeating-linear-gradient(0deg, rgb(159 216 255 / 0.022) 0 1px, transparent 1px 3px);
+  background: linear-gradient(180deg, rgb(2 4 11 / 0.5), rgb(2 4 11 / 0) 7.5rem), repeating-linear-gradient(0deg, rgb(159 216 255 / 0.022) 0 1px, transparent 1px 3px);
 }
 .navmap-course { stroke: var(--pick); stroke-width: 2; stroke-dasharray: 8 7; animation: navmap-dash 1s linear infinite; filter: drop-shadow(0 0 3px var(--pick)); }
 .navmap-course[data-drive='hyper'] { stroke: #fff; stroke-width: 2.5; stroke-dasharray: none; animation: none; filter: drop-shadow(0 0 4px #9fd8ff); }
@@ -242,7 +243,8 @@
   border-radius: 6px;
   line-height: 18px;
   white-space: nowrap;
-  text-shadow: 0 0 6px #000, 0 0 2px #000;
+  background: rgb(2 5 14 / 0.62); /* (glass under every name: it reads over the grid and the stars) */
+  text-shadow: 0 0 4px #000;
 }
 .navmap-name[data-off] { display: none; }
 .navmap-places > li:is(:hover, :focus-within, [data-hover], [data-pick]) .navmap-name { display: block; background: rgb(3 6 16 / 0.85); }

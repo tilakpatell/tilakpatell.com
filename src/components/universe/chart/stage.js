@@ -1,70 +1,83 @@
 // The nav map's stage, as numbers: the frame the chart is drawn in (the whole
 // dialog, less what the panels cover), the view it opens at, and what lies
-// on the plane under the places: the sectors' grid running off into the
-// dark, each sector's name in its corner, the rings round the focus. Pure:
-// paint.js draws what this returns, NavChart.jsx puts the names over it.
+// on the plane under the places: the sectors' grid. Space has no edge, so
+// the stage has none: the plane runs on in every direction and its light
+// gives out with the distance, toward a horizon; the grid is two at once,
+// the squares you read by and a finer one under them that comes in as the
+// chart closes, so a zoom never ends in a bare floor. Pure: paint.js draws
+// what this returns, NavChart.jsx puts the names over it.
 //
 // STAGE, stageView(partial) → a camera view at the stage's tilt
 // stageFrame({ w, h }, { top, right, bottom, left }) → a box frame, in the
 //   page's pixels: { w, h, cx, cy, r, shape: 'box', pad, box } (box the part
-//   left clear, which the disc is fitted to and a pinned mark is held in)
-// gridStep(range) → { step, sectors } the grid's pitch for a range (a
-//   sector, a tenth of one and so on down as the chart closes in; five
-//   sectors and up as it pulls out), and how many sectors a square of it is
-// stageGrid(view, frame) → { step, lines: [{ x0, y0, x1, y1, alpha, major }],
+//   left clear: the focus sits in it, a range to its side spans about half
+//   of it, and a pinned mark is held in it)
+// gridSteps(range, r) → { coarse, fine, fineAlpha, sectors }: the squares'
+//   pitch for a range (a sector, a tenth of one and so on down as the chart
+//   closes in; five sectors and up as it pulls out), the finer grid's under
+//   it (null at the finest) and how bright that is (0 once it would be a
+//   haze of lines: by its squares' size on a frame whose range is r pixels),
+//   and how many sectors across the square you read by is (the finer
+//   grid's while that is well lit)
+// lightAt(d) → how bright the plane is d ranges from the focus (1 near, 0 by STAGE.far)
+// stageGrid(view, frame) → { coarse, fine, lines: [{ x0, y0, x1, y1, alpha, weight }],
 //   cells: [{ key, at: [sx, sy, sz], here, x, y, alpha, corners: [[x, y] × 4] }] }
-//   lines: the grid's, cut where the light gives out, a sector's edge
-//   `major`; cells: the sectors in sight when one is big enough to name, x
-//   and y its name's corner, `here` the focus's own
-// stageRings(view, frame, { unit, n }) → [{ r, rim, points: [[x, y], …], label: [x, y], ticks?, north? }]
-//   (round numbers of `unit`, the ship's length; label: where a ring's
-//   distance is written, at its nearest point to the eye)
-//   (the rim's ticks, [[x0, y0, x1, y1, long], …] every five degrees, the
-//   long ones every thirty, and where its N goes: north is −z, as the ship's heading has it)
-// discOf(view, frame, radius, n) → [[x, y], …] a circle on the plane round the focus, in the frame
+//   lines: cut into parts, each as bright as the plane is there; weight 2 a
+//   sector's edge (or a square's, past a sector a square), 1 a square's
+//   inside a sector, 0 the finer grid's. cells: the focus's sector, lit and
+//   named, and the eight round it once a sector is STAGE.names across (the
+//   chart is never a crowd of numbers); x and y its name's corner
+// horizonAt(view, frame) → the page's y the plane's horizon is at (above the
+//   frame, mostly), or null looking straight down
+// northOf(view) → [x, y], the way north (−z) points on the page, a unit
 
 import { SECTOR, sectorAt, sectorCentre, sectorKey } from '../../../lib/space/address';
-import { CAMERA, scaleRings } from './camera';
+import { CAMERA, horizonOf } from './camera';
 import { createView, project, toFrame } from './projection';
 
 export const STAGE = {
   lens: 'camera',
   pitch: CAMERA.pitch,
-  light: 1.75, // (how far out the plane is lit, in ranges: past the rim, so the grid reads as going on)
-  fade: 0.95, // (where the light starts to give out)
-  lines: 26, // (the most grid lines across the lit part)
-  name: 84, // (a sector at least this many pixels across at the focus is named)
-  cells: 40, // (the most sector names at once)
-  segments: 8, // (a line is drawn in this many parts, each as bright as its middle is near)
+  near: 1.5, // (the plane is fully lit this many ranges from the focus)
+  far: CAMERA.show, // (and dark by here: nothing is charted past it)
+  squares: 14, // (the most squares across what's lit)
+  fine: [12, 34], // (the finer grid's squares, in pixels at the focus: under the first it isn't drawn, by the second it's whole)
+  name: 84, // (a sector at least this many pixels across at the focus is lit and named)
+  names: 230, // (and its neighbours are named too once one is this many across)
+  segments: 10, // (a line is drawn in this many parts, each as bright as its middle)
 };
 
 export const stageView = (partial = {}) => createView({ pitch: STAGE.pitch, ...partial, lens: 'camera' });
 
-// (the disc at the stage's tilt reaches about 0.6 of its radius up the page
-// from the focus and a whole one down, and its near half is drawn a sixth
-// wider than it is at the focus: fitted so all of it is on, the focus a
-// little above the clear part's middle)
+// (the focus a little under the clear part's middle: the far side of the
+// plane, running off toward the horizon, has the more room)
 export function stageFrame({ w = 1000, h = 640 } = {}, { top = 0, right = 0, bottom = 0, left = 0 } = {}) {
   const box = { x0: Math.min(left, w), y0: Math.min(top, h), x1: Math.max(left, w - right), y1: Math.max(top, h - bottom) };
   const bw = Math.max(1, box.x1 - box.x0);
   const bh = Math.max(1, box.y1 - box.y0);
-  const r = Math.max(40, Math.min(bw / 2.32, bh / 1.84));
-  return { w, h, cx: box.x0 + bw / 2, cy: box.y0 + bh / 2 - r * 0.16, r, shape: 'box', pad: 16, box };
+  const r = Math.max(40, Math.min(bw / 2.1, bh / 1.5));
+  return { w, h, cx: box.x0 + bw / 2, cy: box.y0 + bh * 0.56, r, shape: 'box', pad: 16, box };
 }
 
 const STEPS = [SECTOR / 1000, SECTOR / 100, SECTOR / 10, SECTOR, SECTOR * 5, SECTOR * 25, SECTOR * 125];
-export function gridStep(range) {
-  const across = 2 * STAGE.light * range;
-  const step = STEPS.find((s) => across / s <= STAGE.lines) ?? STEPS.at(-1);
-  return { step, sectors: step / SECTOR };
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+export function gridSteps(range, r = 400) {
+  const across = 2 * STAGE.far * range;
+  const found = STEPS.findIndex((s) => across / s <= STAGE.squares);
+  const k = found < 0 ? STEPS.length - 1 : found;
+  const coarse = STEPS[k];
+  const fine = k > 0 ? STEPS[k - 1] : null;
+  // (the finer grid by how big its squares are on the page at the focus: none under STAGE.fine[0] px, whole by STAGE.fine[1])
+  const fineAlpha = fine ? clamp01(((fine / range) * r - STAGE.fine[0]) / (STAGE.fine[1] - STAGE.fine[0])) : 0;
+  // (the square you read by: the finer grid's while it's the brighter half, the squares' own once it has faded)
+  return { coarse, fine, fineAlpha, sectors: (fine && fineAlpha >= 0.5 ? fine : coarse) / SECTOR };
 }
 
 const smooth = (a, b, x) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  const t = clamp01((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
-// how bright the plane is, by how far from the focus (in ranges)
-const lightAt = (d) => 1 - smooth(STAGE.fade, STAGE.light, d);
+export const lightAt = (d) => 1 - smooth(STAGE.near, STAGE.far, d);
 
 const onFrame = (view, frame, at) => {
   const p = project(view, at);
@@ -72,50 +85,55 @@ const onFrame = (view, frame, at) => {
   const f = toFrame(frame, [p.u, p.v]);
   return [f.x, f.y];
 };
+// (a part of a line wholly off the page isn't worth a stroke)
+const off = (frame, a, b) => (a[0] < 0 && b[0] < 0) || (a[0] > frame.w && b[0] > frame.w) || (a[1] < 0 && b[1] < 0) || (a[1] > frame.h && b[1] > frame.h);
 
 export function stageGrid(view, frame) {
-  const { step } = gridStep(view.range);
+  const { coarse, fine, fineAlpha } = gridSteps(view.range, frame.r);
   const [fx, fy, fz] = view.focus;
-  const R = STAGE.light * view.range;
-  // (a sector's edges are half a sector off its middle; the coarser grids are centred on the Core's)
-  const off = step <= SECTOR ? SECTOR / 2 : step / 2;
+  const R = STAGE.far * view.range;
   const lines = [];
-  const along = (fixed, mid, swap) => {
-    const first = Math.ceil((fixed - R - off) / step);
-    const last = Math.floor((fixed + R - off) / step);
-    for (let i = first; i <= last; i++) {
-      const c = off + i * step;
-      const half = Math.sqrt(Math.max(0, R * R - (c - fixed) ** 2));
-      if (!(half > 0)) continue;
-      // (a sector's edge, on the finer grids; on a coarser one, every fifth)
-      const major = step < SECTOR ? Math.abs((((c - SECTOR / 2) / SECTOR) % 1) + 0) < 1e-6 : step === SECTOR ? true : Math.abs((((c - off) / (step * 5)) % 1) + 0) < 1e-6;
-      for (let k = 0; k < STAGE.segments; k++) {
-        const t0 = mid - half + (2 * half * k) / STAGE.segments;
-        const t1 = mid - half + (2 * half * (k + 1)) / STAGE.segments;
-        const tm = (t0 + t1) / 2;
-        const alpha = lightAt(Math.hypot(c - fixed, tm - mid) / view.range);
-        if (alpha <= 0.02) continue;
-        const a = onFrame(view, frame, swap ? [t0, fy, c] : [c, fy, t0]);
-        const b = onFrame(view, frame, swap ? [t1, fy, c] : [c, fy, t1]);
-        if (!a || !b) continue;
-        lines.push({ x0: a[0], y0: a[1], x1: b[0], y1: b[1], alpha, major });
+  const sectorEdge = (c) => Math.abs((((c - SECTOR / 2) / SECTOR) % 1) + 0) < 1e-6;
+  const grid = (step, weightOf, dim) => {
+    // (a sector's edges are half a sector off its middle; the coarser grids are centred on the Core's)
+    const from = step <= SECTOR ? SECTOR / 2 : step / 2;
+    const along = (fixed, mid, swap) => {
+      const first = Math.ceil((fixed - R - from) / step);
+      const last = Math.floor((fixed + R - from) / step);
+      for (let i = first; i <= last; i++) {
+        const c = from + i * step;
+        const weight = weightOf(c);
+        if (weight === null) continue;
+        const half = Math.sqrt(Math.max(0, R * R - (c - fixed) ** 2));
+        if (!(half > 0)) continue;
+        for (let k = 0; k < STAGE.segments; k++) {
+          const t0 = mid - half + (2 * half * k) / STAGE.segments;
+          const t1 = mid - half + (2 * half * (k + 1)) / STAGE.segments;
+          const alpha = lightAt(Math.hypot(c - fixed, (t0 + t1) / 2 - mid) / view.range) * dim;
+          if (alpha <= 0.02) continue;
+          const a = onFrame(view, frame, swap ? [t0, fy, c] : [c, fy, t0]);
+          const b = onFrame(view, frame, swap ? [t1, fy, c] : [c, fy, t1]);
+          if (!a || !b || off(frame, a, b)) continue;
+          lines.push({ x0: a[0], y0: a[1], x1: b[0], y1: b[1], alpha, weight });
+        }
       }
-    }
+    };
+    along(fx, fz, false); // (the lines of constant x, running along z)
+    along(fz, fx, true); // (and of constant z, along x)
   };
-  along(fx, fz, false); // (the lines of constant x, running along z)
-  along(fz, fx, true); // (and of constant z, along x)
+  // the finer grid first, under the squares (its lines that are the squares' own are theirs)
+  if (fine && fineAlpha > 0) grid(fine, (c) => (Math.abs((((c - (coarse <= SECTOR ? SECTOR / 2 : coarse / 2)) / coarse) % 1) + 0) < 1e-6 ? null : 0), fineAlpha);
+  grid(coarse, (c) => (coarse >= SECTOR || sectorEdge(c) ? 2 : 1), 1);
 
   const cells = [];
   const px = (SECTOR / view.range) * frame.r;
   if (px >= STAGE.name) {
     const [sx, sy, sz] = sectorAt(fx, fy, fz);
-    const n = Math.ceil(R / SECTOR) + 1;
     const half = SECTOR / 2;
+    const n = px >= STAGE.names ? 1 : 0;
     for (let i = -n; i <= n; i++)
       for (let j = -n; j <= n; j++) {
         const [cx, , cz] = sectorCentre(sx + i, sy, sz + j);
-        const alpha = lightAt(Math.hypot(cx - fx, cz - fz) / view.range);
-        if (alpha <= 0.3 && !(i === 0 && j === 0)) continue; // (named only where the plane is well lit)
         const corners = [
           [cx - half, cz - half],
           [cx + half, cz - half],
@@ -124,46 +142,17 @@ export function stageGrid(view, frame) {
         ].map(([x, z]) => onFrame(view, frame, [x, fy, z]));
         const name = onFrame(view, frame, [cx - half * 0.94, fy, cz + half * 0.9]);
         if (!name || corners.some((c) => !c)) continue;
-        cells.push({ key: sectorKey(sx + i, sy, sz + j), at: [sx + i, sy, sz + j], here: i === 0 && j === 0, x: name[0], y: name[1], alpha, corners });
+        const here = i === 0 && j === 0;
+        cells.push({ key: sectorKey(sx + i, sy, sz + j), at: [sx + i, sy, sz + j], here, x: name[0], y: name[1], alpha: lightAt(Math.hypot(cx - fx, cz - fz) / view.range), corners });
       }
-    cells.sort((a, b) => b.here - a.here || b.alpha - a.alpha || (a.key < b.key ? -1 : 1)); // (the focus's own first: it's never the one left out)
-    cells.length = Math.min(cells.length, STAGE.cells);
+    cells.sort((a, b) => b.here - a.here || (a.key < b.key ? -1 : 1)); // (the focus's own first)
   }
-  return { step, lines, cells };
+  return { coarse, fine, lines, cells };
 }
 
-export function discOf(view, frame, radius, n = 96) {
-  const [fx, fy, fz] = view.focus;
-  const out = [];
-  for (let k = 0; k <= n; k++) {
-    const a = (k / n) * Math.PI * 2;
-    const p = onFrame(view, frame, [fx + Math.cos(a) * radius, fy, fz + Math.sin(a) * radius]);
-    if (p) out.push(p);
-  }
-  return out;
+export function horizonAt(view, frame) {
+  const v = horizonOf(view);
+  return v === null ? null : frame.cy + v * frame.r;
 }
 
-export function stageRings(view, frame, { unit = 1, n = 96 } = {}) {
-  const [fx, fy, fz] = view.focus;
-  // (each ring's distance is written at its foot, the point nearest the eye: the turn taken back out)
-  const c = Math.cos(view.yaw);
-  const s = Math.sin(view.yaw);
-  const tick = (deg, r0, r1) => {
-    const a = (deg * Math.PI) / 180;
-    const p = onFrame(view, frame, [fx + Math.sin(a) * r0, fy, fz - Math.cos(a) * r0]);
-    const q = onFrame(view, frame, [fx + Math.sin(a) * r1, fy, fz - Math.cos(a) * r1]);
-    return p && q ? [p[0], p[1], q[0], q[1], deg % 30 === 0] : null;
-  };
-  return scaleRings(view.range / unit).map(({ r: units, rim }) => ({ r: units * unit, rim })).map(({ r, rim }) => ({
-    r,
-    rim,
-    points: discOf(view, frame, r, n),
-    label: onFrame(view, frame, [fx + s * r, fy, fz + c * r]),
-    ...(rim
-      ? {
-          ticks: Array.from({ length: 72 }, (_, i) => tick(i * 5, r, r * (i % 6 === 0 ? 1.045 : 1.02))).filter(Boolean),
-          north: onFrame(view, frame, [fx, fy, fz - r * 1.1]),
-        }
-      : {}),
-  }));
-}
+export const northOf = (view) => [Math.sin(view.yaw) + 0, -Math.cos(view.yaw) + 0];

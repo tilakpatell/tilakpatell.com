@@ -1,19 +1,23 @@
 // The nav map's stage, painted: one 2D canvas under the chart's names. Deep
 // space behind (a haze of colour and three layers of stars that slide past
-// one another as the chart turns), the plane's own light under the focus,
-// the sectors' grid cut where that light gives out, the focus's sector lit
-// and every sector in sight named in its corner, the rings round the focus
-// with the rim's ticks and its N, the rings round the home system, the belt
-// and the Curve, then every place: its stem and the foot it stands on, and
-// the place itself as a light of its own kind (a world a lit bead, a station
-// a diamond, a system a star with its reach round it, a nebula a cloud, a
-// black hole its disc, a portal its ring), the far ones first.
+// one another as the chart turns), then the plane of sectors, which has no
+// edge: its light is brightest under the focus and it runs out to a glow
+// along its horizon, its grid (the squares, a finer one under them) fading
+// with the distance; the focus's sector lit and named in its corner; the
+// rings round the home system, the belt and the Curve; a small needle for
+// north; then every place: its stem and the foot it stands on, and the place
+// itself as a light of its own kind (a world a lit bead, a station a
+// diamond, a system a star with its reach round it, a nebula a cloud, a
+// black hole its disc, a portal its ring), the far ones first and fainter.
 // What goes where is stage.js's and place.js's; this only draws it, and
 // draws nothing where there's no canvas to draw on (a server, a browser
 // with no 2D context).
 //
-// paintStage(canvas, { frame, view, grid, rings, regions, placed, dim, clear, sectorName, ringName })
-//   (clear: the boxes of the places' names, [{ x0, y0, x1, y1 }]: no sector's name or ring's distance is written on one)
+// paintStage(canvas, { frame, view, grid, regions, placed, dim, clear, horizon, north, lightOf, sectorName })
+//   (clear: the boxes of the places' names, [{ x0, y0, x1, y1 }]: no sector's
+//   name is written on one; horizon: the page's y the plane ends at, or null;
+//   north: the way north points on the page; lightOf(placed) → 0…1, how
+//   bright a place is for how far off it is)
 
 const TAU = Math.PI * 2;
 const INK = { top: '#040817', foot: '#01030a', line: '126, 196, 255', major: '168, 222, 255', text: '176, 220, 255', warm: '255, 214, 150' };
@@ -183,46 +187,64 @@ function paintSky(g, frame, view) {
 
 const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
-function paintPlane(g, frame, view, grid, rings, regions, { clear, sectorName, ringName }) {
-  const flat = Math.max(0.3, Math.cos(view.pitch));
-  // the plane's own light, under the focus
+function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sectorName }) {
+  const { w, h } = frame;
+  // the plane's own light: brightest under the focus, and a glow along the horizon it runs out to
+  // (the horizon is above the stage unless the chart is tipped right over: its glow comes down from the top)
+  const line = horizon === null ? -h : Math.max(-h * 0.22, horizon);
+  const glow = g.createLinearGradient(0, line, 0, line + h * 0.8);
+  glow.addColorStop(0, 'rgba(110, 160, 255, 0.42)');
+  glow.addColorStop(0.2, 'rgba(70, 120, 240, 0.2)');
+  glow.addColorStop(1, 'rgba(40, 90, 200, 0)');
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = glow;
+  g.fillRect(0, Math.max(0, line), w, h);
   g.save();
-  g.translate(frame.cx, frame.cy + frame.r * 0.12 * Math.sin(view.pitch));
-  g.scale(1, flat);
-  const pool = g.createRadialGradient(0, 0, 0, 0, 0, frame.r * 1.5);
-  pool.addColorStop(0, 'rgba(70, 140, 255, 0.2)');
-  pool.addColorStop(0.35, 'rgba(50, 110, 230, 0.09)');
+  g.translate(frame.cx, frame.cy);
+  g.scale(1.5, Math.max(0.3, Math.cos(view.pitch)));
+  const pool = g.createRadialGradient(0, 0, 0, 0, 0, frame.r * 1.3);
+  pool.addColorStop(0, 'rgba(70, 140, 255, 0.15)');
   pool.addColorStop(1, 'rgba(40, 90, 200, 0)');
   g.fillStyle = pool;
-  g.globalCompositeOperation = 'lighter';
   g.beginPath();
-  g.arc(0, 0, frame.r * 1.5, 0, TAU);
+  g.arc(0, 0, frame.r * 1.3, 0, TAU);
   g.fill();
   g.restore();
   g.globalCompositeOperation = 'source-over';
+  if (horizon !== null && horizon > 0) {
+    // (the horizon itself, in sight: a line of light where the plane ends and the sky begins)
+    const edge = g.createLinearGradient(0, 0, w, 0);
+    edge.addColorStop(0, `rgba(${INK.major}, 0)`);
+    edge.addColorStop(0.5, `rgba(${INK.major}, 0.5)`);
+    edge.addColorStop(1, `rgba(${INK.major}, 0)`);
+    g.fillStyle = edge;
+    g.fillRect(0, horizon - 0.5, w, 1);
+  }
 
   // the focus's sector, lit
   const here = grid.cells.find((c) => c.here);
   if (here && poly(g, here.corners, true)) {
-    g.fillStyle = 'rgba(96, 170, 255, 0.075)';
+    g.fillStyle = 'rgba(96, 170, 255, 0.07)';
     g.fill();
   }
 
   // the grid: a few strokes, each for the lines about as bright as one another
   g.lineCap = 'round';
-  for (const major of [false, true]) {
+  const INKS = [[INK.line, 0.15, 1], [INK.line, 0.24, 1], [INK.major, 0.4, 1.15]];
+  for (let weight = 0; weight < 3; weight++) {
+    const [ink, most, width] = INKS[weight];
     for (let b = 1; b <= 5; b++) {
       g.beginPath();
       let any = false;
       for (const l of grid.lines) {
-        if (l.major !== major || Math.min(5, Math.ceil(l.alpha * 5)) !== b) continue;
+        if (l.weight !== weight || Math.min(5, Math.ceil(l.alpha * 5)) !== b) continue;
         g.moveTo(l.x0, l.y0);
         g.lineTo(l.x1, l.y1);
         any = true;
       }
       if (!any) continue;
-      g.strokeStyle = `rgba(${major ? INK.major : INK.line}, ${((b / 5) * (major ? 0.34 : 0.13)).toFixed(3)})`;
-      g.lineWidth = major ? 1.15 : 1;
+      g.strokeStyle = `rgba(${ink}, ${((b / 5) * most).toFixed(3)})`;
+      g.lineWidth = width;
       g.stroke();
     }
   }
@@ -232,18 +254,14 @@ function paintPlane(g, frame, view, grid, rings, regions, { clear, sectorName, r
     g.stroke();
   }
 
-  // every sector in sight, named in its corner
+  // the sectors named in their corners: the focus's, and close in the ones round it
   g.font = `500 10.5px ${monoOf()}`;
   g.textBaseline = 'alphabetic';
-  const free = (x, y, text, centred = false) => {
-    const w = g.measureText(text).width;
-    const box = { x0: (centred ? x - w / 2 : x) - 3, y0: y - 11, x1: (centred ? x + w / 2 : x + w) + 3, y1: y + 3 };
-    return !clear.some((b) => meets(b, box));
-  };
   for (const c of grid.cells) {
     const text = sectorName(c.at, c.here);
-    if (!free(c.x + 6, c.y - 5, text)) continue;
-    g.fillStyle = `rgba(${INK.text}, ${(c.here ? 0.95 : 0.34 + 0.24 * c.alpha).toFixed(3)})`;
+    const box = { x0: c.x + 3, y0: c.y - 16, x1: c.x + 9 + g.measureText(text).width, y1: c.y - 2 };
+    if (clear.some((b) => meets(b, box))) continue;
+    g.fillStyle = `rgba(${INK.text}, ${(c.here ? 0.95 : 0.3 + 0.3 * c.alpha).toFixed(3)})`;
     g.fillText(text, c.x + 6, c.y - 5);
   }
 
@@ -267,43 +285,27 @@ function paintPlane(g, frame, view, grid, rings, regions, { clear, sectorName, r
     }
     g.stroke();
   }
-
-  // the rings round the focus: round distances, and the rim with its ticks
-  for (const ring of rings) {
-    if (!poly(g, ring.points)) continue;
-    g.setLineDash(ring.rim ? [] : [2, 7]);
-    g.strokeStyle = `rgba(${INK.major}, ${ring.rim ? 0.5 : 0.3})`;
-    g.lineWidth = ring.rim ? 1.3 : 1;
-    g.stroke();
-    if (ring.ticks) {
-      g.setLineDash([]);
-      g.beginPath();
-      for (const [x0, y0, x1, y1] of ring.ticks) {
-        g.moveTo(x0, y0);
-        g.lineTo(x1, y1);
-      }
-      g.strokeStyle = `rgba(${INK.major}, 0.4)`;
-      g.lineWidth = 1;
-      g.stroke();
-      if (ring.north) {
-        g.fillStyle = `rgba(${INK.text}, 0.85)`;
-        g.textAlign = 'center';
-        g.fillText('N', ring.north[0], ring.north[1] + 4);
-        g.textAlign = 'left';
-      }
-    }
-  }
-  // each inner ring's distance, at its foot (the last with its unit)
-  const inner = rings.filter((ring) => ring.label && !ring.rim);
-  g.textAlign = 'center';
-  inner.forEach((ring, i) => {
-    const text = ringName(ring.r, i === inner.length - 1);
-    if (!free(ring.label[0], ring.label[1] - 5, text, true)) return;
-    g.fillStyle = `rgba(${INK.text}, 0.62)`;
-    g.fillText(text, ring.label[0], ring.label[1] - 5);
-  });
-  g.textAlign = 'left';
   g.setLineDash([]);
+
+  // which way is north, in the clear part's corner: a ring and a needle that turns with the chart
+  const cx = frame.box.x0 + 30;
+  const cy = frame.box.y0 + 34;
+  g.strokeStyle = `rgba(${INK.major}, 0.35)`;
+  g.lineWidth = 1;
+  g.beginPath();
+  g.arc(cx, cy, 12, 0, TAU);
+  g.stroke();
+  g.strokeStyle = `rgba(${INK.major}, 0.95)`;
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.moveTo(cx - north[0] * 4, cy - north[1] * 4);
+  g.lineTo(cx + north[0] * 12, cy + north[1] * 12);
+  g.stroke();
+  g.lineWidth = 1;
+  g.fillStyle = `rgba(${INK.text}, 0.9)`;
+  g.textAlign = 'center';
+  g.fillText('N', cx + north[0] * 21, cy + north[1] * 21 + 4);
+  g.textAlign = 'left';
 }
 
 let mono = null;
@@ -315,13 +317,15 @@ function monoOf() {
 }
 
 const KIND_R = { world: 7, moon: 5, wonder: 6, station: 5 };
-function paintMarks(g, view, placed, dim) {
+function paintMarks(g, view, placed, dim, lightOf) {
   const flat = Math.max(0.3, Math.cos(view.pitch));
+  // (a place's light gives out with the distance, as the plane's does; one filtered out goes faint)
+  const shine = (p) => (dim?.has(p.id) ? 0.3 : 1) * lightOf(p);
   // the stems, and the foot each stands on
   for (const p of placed) {
     if (Math.hypot(p.x - p.footX, p.y - p.footY) < 1.5) continue;
     const up = p.y < p.footY;
-    const fade = dim?.has(p.id) ? 0.3 : 1;
+    const fade = shine(p);
     const stem = g.createLinearGradient(p.footX, p.footY, p.x, p.y);
     stem.addColorStop(0, tint(p.mark.color, 0.12 * fade));
     stem.addColorStop(1, tint(p.mark.color, 0.6 * fade));
@@ -345,7 +349,7 @@ function paintMarks(g, view, placed, dim) {
     const shape = mark.shape ?? 'dot';
     if (shape === 'pilot' || shape === 'fight' || shape === 'traffic' || shape === 'event') continue; // (the SVG's: they move)
     const k = near(p);
-    g.globalAlpha = dim?.has(p.id) ? 0.3 : 1;
+    g.globalAlpha = shine(p);
     if (shape === 'sun') {
       // (the home sun: its own size once the chart is close enough to show it, a warm light before)
       const r = Math.max(26, p.size * 3.2);
@@ -409,7 +413,8 @@ function paintMarks(g, view, placed, dim) {
       g.arc(x, y, r * 0.55, 0.4, 0.4 + Math.PI * 1.2);
       g.stroke();
     } else if (mark.kind === 'region') {
-      // (a part of space's name: a small tick where it stands, its words the mark)
+      // (a part of space's name: a small tick where it stands, its words the mark; no words, no tick)
+      if (p.side === null) continue;
       g.strokeStyle = `rgba(${INK.warm}, 0.75)`;
       g.beginPath();
       g.moveTo(x - 4, y);
@@ -464,7 +469,7 @@ function paintLens(g, frame) {
   g.fillRect(0, 0, w, h);
 }
 
-export function paintStage(canvas, { frame, view, grid, rings, regions = [], placed = [], dim = null, clear = [], sectorName = String, ringName = String }) {
+export function paintStage(canvas, { frame, view, grid, regions = [], placed = [], dim = null, clear = [], horizon = null, north = [0, -1], lightOf = () => 1, sectorName = String }) {
   if (!canvas?.ownerDocument || !frame) return;
   doc = canvas.ownerDocument;
   const dpr = Math.min(2, doc.defaultView?.devicePixelRatio || 1);
@@ -479,7 +484,7 @@ export function paintStage(canvas, { frame, view, grid, rings, regions = [], pla
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
   paintSky(g, frame, view);
-  paintPlane(g, frame, view, grid, rings, regions, { clear, sectorName, ringName });
-  paintMarks(g, view, placed, dim);
+  paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sectorName });
+  paintMarks(g, view, placed, dim, lightOf);
   paintLens(g, frame);
 }
