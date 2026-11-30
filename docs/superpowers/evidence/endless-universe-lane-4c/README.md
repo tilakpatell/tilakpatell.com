@@ -310,3 +310,60 @@ metric           value  unit     budget
 boundary-breaks  473    imports  475     ok
 cycles           5      cycles   5       ok
 ```
+
+## Task 6: the scene’s first minute, and its saves
+
+`arrival/firstMinute.js`’s `createFirstMinute(deps)` is the scene’s side of the arrival and the saves, in Node beside its tests: `{ start({ sel, link }), started(ship), update(dt, state), heard(e), straightIn(), portalDue(state), save(reason), debug: { plan(), arrival(), saved(), lane(), line(), offset(), save(reason) }, dispose() }`, with `FIRST = { line: 6, cross: 1, crossBy: 20, name: 60 }`.
+
+- **The start.** `start` hands the spawn `startPlan`’s ship (a pick, a link, where you left off, the arrival, `startAt`), reading the save only in the shared universe and only with no pick or link. `started` makes the plan’s follow-ups: lane 3’s jump to a link’s place once its sector lands and lane 4b’s gentle minute when there’s no link, both moved in unchanged, and for the arrival the line, the crossing and the giant’s naming, none of them while Rick’s portal is pending.
+- **The park made again.** A page that knows its ship as it loads spawns before the runtime’s first resize, at 1 × 1, so the park is `ARRIVAL_FRAME`’s, a desktop’s. On the first update with the canvas measured (after that resize, before the first frame is shown) the arrival’s park is made again for that view with the same two draws, which `arrivalAt` now carries (`turn` and `near`), unless the stick’s been taken, a pose is held, Rick’s portal is pending or the ship has left its park. Never again after that update.
+- **The line** waits for the canvas to be shown (its box’s `data-gl` is `'on'`) and shows for 6 s of the wall’s from then: in software the canvas is held behind the loading veil a minute or more after the spawn. Not at a held pose.
+- **Tempest** is marked as named once `places.resolve('E:0,0:w4')` answers, tried each update for 60 s of the scene’s clock.
+- **The crossing** is asked for from 1 s of the scene’s clock past the spawn, and again on any update when none of it flies, until 20 s, until it has been seen halfway across, until the stick’s been taken, or until the ship is 200 from its park. At a held pose a crossing still flying is ended (`traffic.end`), and none starts after.
+- **A resume by a generated place** asks for its sector at the start, then within 10 s of the scene’s clock: a planet or a moon puts the pilot’s offset back on it where it is now (`'moved'`), a place that stays put leaves the ship exactly where it was (`'kept'`), and a generated body that has come onto the spot has the ship parked off it (`'parked'`).
+- **The saves:** on the cadence (5 s of the wall’s and 20 units, or a change of place), at once on a place arrived or docked at, as the page goes (`pagehide`, `visibilitychange` hidden) and as the scene goes; never held, diving, on foot, crashing, jumping, frozen, in a solid’s air or the Maw’s pull, in a pocket universe, or once `RESTARTING` has been heard. The dive’s hand-over writes the last ship that passed those guards, with the planet as its place.
+- **The cockpit’s portal arrival** moved in from `scene.js`: taken as the first minute is made (no wall clock then: its 12 s are stamped on the first update or `portalDue`), and again on `tp:arrive`, which asks for a frame.
+
+`scene.js` is wiring only: 6,248 lines before and 6,228 after (the plan’s count), the import, the creation, the spawn’s seven lines, `first.update`, `first.heard`, `!first.straightIn()` on the first frame’s camera, `first.portalDue` in `fly()`, `first.dispose()`, and `first` and `start` on the dev hooks; the portal arrival, its listeners and the `takeArrival` import went, and `isGoal` and `startAt` left the `./ship` import. The first minute is made on the line after lane 4b’s `const events`, where `state`, `size`, `wall`, `emit` and `travel` are still to come, so every one of them is a thunk and making it calls none (a test throws a `ReferenceError` from each until it’s let through).
+
+### Where it differs from the plan
+
+- A resume by a generated place writes nothing until it has settled or its 10 s have passed: written before, the save would have the ship where it was left with the shared clock’s time now, and a pilot whose page went before the sector came would lose their offset from a planet.
+- The settle stops too once a trip or a jump has begun or something else has moved the ship 50 or more (a teleport, the autopilot): a pilot who picks a place in the first seconds after a resume isn’t moved under the trip when the sector lands.
+- `parks.js` exports `isMeasured(view)`, the rule its parks already read a view by, so the first minute knows a measured canvas as the parks do.
+- A dock’s or an arrival’s write keeps the place the event names (a station, rather than the system round it).
+- The `portal` step (`scripts/lib/endless-first.mjs`) also shoots the route’s own page as `arrival-first.jpg` while it’s still at the arrival it started at, before it parks it; the step takes the route’s `page` for that. The endless check’s header names the step on one line more: 745 lines before, 748 after.
+
+### Before and after, in the browser
+
+The befores for PR group 4c.2 were taken at `mid` on this branch at `697f8b9bf` (Task 5 drew nothing: `traffic.cross` had no caller), in a scratch worktree under `/dev/shm` served on port 5194 (removed after), before any of this task’s code: a fresh visitor with the Falcon opening `#/universe` at 1280 × 720 and at 390 × 844 with touch, shot once the canvas was shown and the scene’s clock had run 4 s (a lab script, not committed), and `universe-check --quality mid --frames 3 --poses overview,falcon-sun` for Task 7 to compare with. The afters are the same script and the endless check, on this checkout’s tree, on the lab server (`npx vite --config lab/4c/vite.lab.config.mjs --port 5194 --strictPort`), between 15:43 and 15:55 with another lane’s checks beside them (load 6 to 9).
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5194 --only start,portal --shots lab/universe/after-4c-6
+```
+
+Exit 0, no console or page errors:
+
+```
+start     {"at":[867,288,367],"start":"arrival","sector":"E:0,0","loaded":27,"built":[],"workMs":1.3,"discs":215,"calls":94,"tris":518633,"around":{"count":6,"nearest":853.5787813888912},"pops":{"count":0,"px":0},"map":"ok"}
+arrival   shot at the arrival, as the route started (arrival-first.jpg)
+portal    the cruiser out in Rick’s dimension at 1372,298,-61725, 105 s of the wall’s from the page’s start; no line, no crossing
+ok
+```
+
+The `start` row reads `arrival`: 985 from the sun and 288 above it, inside a desktop’s range (844 to 991 off, 236 to 290 up). Rick’s cruiser, launched with the portal’s sector in the session ten minutes fresh, came out in his dimension as soon as it flew, with no line and no crossing all the while, the first minute made as the scene was (`portal.jpg`). The first look:
+
+| | before (`before-4c-2/`) | after (`after-4c-6/`) |
+|---|---|---|
+| desktop, 1280 × 720 | `startAt`’s, 333 from home: the sun filling the frame | the arrival 852 off: the home system low in the frame, the stations round the sun, Tempest above and behind it; the line noted from the first shown frame (`first.line()` from 83.0 to 89.0 s of the wall’s), the crossing flying (`lane` 2) |
+| phone, 390 × 844, sheet resting | the sun filling the open part | the park made again for the measured phone: 1,428 off (a phone’s range is 1,397 to 1,696; a desktop’s park would be under 991), the sun low in the open part above the sheet, the stations whole across it, Tempest above; the line and the crossing as on the desktop |
+
+The scene’s own `state.rect` at the phone’s shot is the open part `parks.test.js`’s `phone` view is (390 × 455 under the 68 px bar). The line isn’t in the shots: each was taken once the scene’s clock had run 4 s, a minute or more of the wall’s in software, after its 6 s.
+
+The endless check is 745 lines before and 748 after (the import, the step and one line of its header); `read()`’s row has `start`.
+
+```
+metric           value  unit     budget
+boundary-breaks  473    imports  475     ok
+cycles           5      cycles   5       ok
+```

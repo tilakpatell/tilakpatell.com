@@ -55,8 +55,10 @@
 //   `world` the sun's middle and `r` its radius; `dist` the ship's distance from it; `sep` the radians
 //   the ship's line to the sun is turned down from the sun's line to the giant; `toWorld` the unit from
 //   the ship to the sun; `ship` = { x, y, z, heading }, level, facing it (spawn()'s start)
-// arrivalAt(rand = Math.random, view = ARRIVAL_FRAME) → { ...arrivalPark, giant: ARRIVAL_ID }:
-//   two draws of rand, the turn and then the nearness
+// arrivalAt(rand = Math.random, view = ARRIVAL_FRAME) → { ...arrivalPark, giant: ARRIVAL_ID, turn, near }:
+//   two draws of rand, the turn and then the nearness, carried so the same park can be made again for
+//   another view (arrival/firstMinute.js: the canvas measured after the spawn)
+// isMeasured(view) → boolean: a View the scene has measured; one that isn't parks as ARRIVAL_FRAME
 // arrivalShot(park, view = ARRIVAL_FRAME) → { world, giant, stations: [{ id, x, y, r }], open }:
 //   where the chase camera at the ship sees the sun, the giant and each station (radius its reach), in
 //   CSS px on the whole canvas (y down), and the open part they're read against
@@ -109,8 +111,8 @@ const turnRound = (v, k, a) => {
   const d = dot(k, v) * (1 - c);
   return [v[0] * c + kv[0] * s + k[0] * d, v[1] * c + kv[1] * s + k[1] * d, v[2] * c + kv[2] * s + k[2] * d];
 };
-const measured = (v) => v?.rect && v.w >= 2 && v.h >= 2 && v.rect.h > 0 && Number.isFinite(v.rect.h);
-const viewOf = (view) => (measured(view) ? view : ARRIVAL_FRAME);
+export const isMeasured = (v) => Boolean(v?.rect && v.w >= 2 && v.h >= 2 && v.rect.h > 0 && Number.isFinite(v.rect.h));
+const viewOf = (view) => (isMeasured(view) ? view : ARRIVAL_FRAME);
 
 // (the sun to the giant, from the sun's middle: the giant is fixed, so this is too)
 const G = unit(sub(ARRIVAL_GIANT.at, SUN.at));
@@ -139,7 +141,7 @@ export function arrivalAt(rand = Math.random, view = ARRIVAL_FRAME) {
   const turn = (2 * rand() - 1) * ARRIVAL_VIEW.turn;
   const [lo, hi] = ARRIVAL_VIEW.near;
   const near = lo + (hi - lo) * rand();
-  return { ...arrivalPark({ turn, near, view }), giant: ARRIVAL_ID };
+  return { ...arrivalPark({ turn, near, view }), giant: ARRIVAL_ID, turn, near };
 }
 
 // The chase camera at the ship (its real place, CHASE.dist behind, is under two parts in a thousand of

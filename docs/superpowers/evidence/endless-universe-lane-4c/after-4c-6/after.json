@@ -1,0 +1,60 @@
+[
+  {
+    "screen": "desktop",
+    "up": true,
+    "wall": 189,
+    "ship": [
+      734,
+      240,
+      359
+    ],
+    "heading": 1.116,
+    "start": "arrival",
+    "line": {
+      "text": "The home system: my pages round the sun, with Tempest rising behind them",
+      "from": 82.97559999999405,
+      "until": 88.97559999999405
+    },
+    "lane": 2,
+    "note": "The home system: my pages round the sun, with Tempest rising behind them",
+    "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 1280,
+      "h": 644,
+      "sx": 0,
+      "sy": 38
+    },
+    "clock": 4.3,
+    "errors": []
+  },
+  {
+    "screen": "phone",
+    "up": true,
+    "wall": 124,
+    "ship": [
+      1265,
+      368,
+      551
+    ],
+    "heading": 1.16,
+    "start": "arrival",
+    "line": {
+      "text": "The home system: my pages round the sun, with Tempest rising behind them",
+      "from": 58.45220000001788,
+      "until": 64.45220000001788
+    },
+    "lane": 2,
+    "note": "The home system: my pages round the sun, with Tempest rising behind them",
+    "rect": {
+      "x": 0,
+      "y": 68,
+      "w": 390,
+      "h": 455.28125,
+      "sx": 0,
+      "sy": -126.359375
+    },
+    "clock": 4.3,
+    "errors": []
+  }
+]

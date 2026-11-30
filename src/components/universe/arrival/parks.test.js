@@ -9,7 +9,7 @@ import { MAW } from '../maw';
 import { poseFor } from '../poses';
 import { EDGE, PACE, SOLIDS, ceilingAt } from '../ship';
 import { ARRIVAL_WORDS } from '../words';
-import { ARRIVAL_FRAME, ARRIVAL_ID, ARRIVAL_VIEW, STATIONS, arrivalAt, arrivalLane, arrivalPark, arrivalShot } from './parks';
+import { ARRIVAL_FRAME, ARRIVAL_ID, ARRIVAL_VIEW, STATIONS, arrivalAt, arrivalLane, arrivalPark, arrivalShot, isMeasured } from './parks';
 
 // The open parts the scene centres its view in (scene.js's measure, flight.js's cover), on the screens a first visit comes on:
 // - desk: a desktop (a fine pointer) at 1280 × 720 under its 76 px bar. Flying, its panel lies over the map
@@ -219,6 +219,32 @@ describe('the arrival', () => {
       expect(a.dist).toBeGreaterThanOrEqual(arrivalPark({ near: ARRIVAL_VIEW.near[0] }).dist - 1e-6);
       expect(a.dist).toBeLessThanOrEqual(arrivalPark({ near: ARRIVAL_VIEW.near[1] }).dist + 1e-6);
     }
+  });
+  it('carries its two draws, so the same park can be made again for the canvas once it’s measured', () => {
+    // (the draws at each extreme: the least, the most, the middle, and one of each)
+    const draws = [[0, 0], [0.999999, 0.999999], [0.5, 0.5], [0, 0.999999], [0.999999, 0]];
+    for (const view of [undefined, ...Object.values(VIEWS)])
+      for (const [a, b] of draws) {
+        const seq = [a, b];
+        const got = arrivalAt(() => seq.shift(), view);
+        const where = `${view ? `${view.w} × ${view.h}` : 'no view'}, draws ${a} and ${b}`;
+        expect(Math.abs(got.turn), where).toBeLessThanOrEqual(ARRIVAL_VIEW.turn);
+        expect(got.near, where).toBeGreaterThanOrEqual(ARRIVAL_VIEW.near[0]);
+        expect(got.near, where).toBeLessThanOrEqual(ARRIVAL_VIEW.near[1]);
+        const again = arrivalPark({ turn: got.turn, near: got.near, view });
+        for (const k of ['dist', 'sep', 'r']) expect(got[k], `${where}: ${k}`).toBeCloseTo(again[k], 12);
+        for (let i = 0; i < 3; i++) {
+          expect(got.world[i], where).toBeCloseTo(again.world[i], 12);
+          expect(got.toWorld[i], where).toBeCloseTo(again.toWorld[i], 12);
+        }
+        for (const k of ['x', 'y', 'z', 'heading']) expect(got.ship[k], `${where}: ${k}`).toBeCloseTo(again.ship[k], 12);
+      }
+    // (the least draw is the furthest turn one way and the nearest park)
+    const least = arrivalAt(() => 0);
+    expect(Object.values(VIEWS).every(isMeasured)).toBe(true);
+    for (const v of [undefined, null, { w: 1, h: 1, rect: cover({ w: 1, h: 1 }) }, { w: 390, h: 844 }, { w: 390, h: 844, rect: { ...VIEWS.phone.rect, h: NaN } }]) expect(isMeasured(v), JSON.stringify(v)).toBe(false);
+    expect(least.turn).toBeCloseTo(-ARRIVAL_VIEW.turn, 12);
+    expect(least.near).toBeCloseTo(ARRIVAL_VIEW.near[0], 12);
   });
   it('lays the crossing in front of the home system, from off one side of the open part to off the other, in 10 to 45 s, on every screen and every park', () => {
     for (const [name, view] of Object.entries(VIEWS))

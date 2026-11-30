@@ -28,8 +28,9 @@
 // (inside a generated system facing its star: its name tag shows, and a
 // click on the star flies there), then on fresh pages `link` (a link to a
 // generated planet starts there with its card), `flat` (the same with 3D
-// off: a plain card, never a wait for ever) and `terminal` (`fly E:9,0:0`,
-// its one sector made on the terminal's page, timed at 4× CPU throttling).
+// off: a plain card, never a wait for ever), `terminal` (`fly E:9,0:0`,
+// its one sector made on the terminal's page, timed at 4× CPU throttling)
+// and `portal` (lane 4c's: Rick's cruiser out of the cockpit's portal).
 // `dock` also waits for the hangar to open on its shipyard and stay shut
 // after Escape. `events` (lane 4b's) forces each kind of event where a
 // check forces it (the scene's events.debug.spotFor: out in generated space
@@ -88,6 +89,7 @@ import { chromium } from 'playwright-core';
 import { findChromium } from './lib/chromium.mjs';
 import { arrivalStep } from './lib/endless-arrival.mjs';
 import { fightsStep } from './lib/endless-fights.mjs';
+import { portalStep } from './lib/endless-first.mjs';
 import { flownLeg } from './lib/endless-flown.mjs';
 import { bodyFinder, gasStep } from './lib/endless-gas.mjs';
 import { mapStep, onChart } from './lib/endless-map.mjs';
@@ -173,7 +175,7 @@ const read = () =>
       if (dist <= 9000) around.count++;
       around.nearest = Math.min(around.nearest, dist);
     }
-    return { at: here.map(Math.round), sector: ex.sector(), loaded: ex.loaded().length, built: [...ex.built()], workMs: +ex.workMs().toFixed(2), discs: d.farStars.discs.count(), calls: d.renderer.info.render.calls, tris: d.renderer.info.render.triangles, around, pops: d.farStars.pops() };
+    return { at: here.map(Math.round), start: window.__universe().start ?? null, sector: ex.sector(), loaded: ex.loaded().length, built: [...ex.built()], workMs: +ex.workMs().toFixed(2), discs: d.farStars.discs.count(), calls: d.renderer.info.render.calls, tris: d.renderer.info.render.triangles, around, pops: d.farStars.pops() };
   });
 const step = async (name, go, arrived, arg) => {
   await page.evaluate(() => window.__universeDebug.farStars.pops()); // (counted from here)
@@ -728,6 +730,7 @@ try {
   if (runs('link')) await linkStep();
   if (runs('flat')) await flatStep();
   if (runs('terminal')) await terminalStep();
+  if (runs('portal')) await portalStep({ page, freshPage, quiet, base, quality: QUALITY, fail, shots: SHOTS }); // (lane 4c's: ./lib/endless-first.mjs)
   if (runs('dive')) await flightSteps.dive(); // planet flight
   if (runs('ground')) await flightSteps.ground(); // planet flight
   if (runs('back')) await flightSteps.back(); // planet flight
