@@ -46,6 +46,21 @@
 //   system level it is placesAround's. [] for a focus that isn't three
 //   finite numbers, a range that isn't a finite number over 0, or a level
 //   that isn't one of the three.
+// offFocus(at, focus, level) → how far off the focus a place is for a
+//   view's range: across at the neighbourhood and the universe, by the line
+//   at the system level (the scene chart's known places go by it too)
+//
+// What the range holds. The chart's circle is how far across (projection.js's
+// `inside`: a height never takes a place off it, its stem says it), so at the
+// neighbourhood and the universe a place is within range by how far across it
+// is, however far above or below, and the nearest are still kept first by the
+// straight line (dist), so the cap keeps what's round the ship. The system
+// level keeps lane 3's ball (placesAround's far plane), on purpose: a
+// system's own detail is what's round you, and the column over and under a
+// view 10,000 across holds what isn't the system's (round E:1,0's middle, in
+// its 3 × 3 × 3: 26 systems and 522 lattice things up to 150,000 above or
+// below, where the ball holds 2 and 19), which would fill the cap and the
+// rim, and placesAround would read the sectors over and under for it.
 
 import { SECTOR, sectorCentre } from '../../../lib/space/address.js';
 import { THING_BASE, THING_KINDS, rowAt } from '../../expanse/shared/gen';
@@ -75,6 +90,8 @@ const HALF = SECTOR / 2;
 const finite3 = (a) => Array.isArray(a) && a.length >= 3 && Number.isFinite(a[0]) && Number.isFinite(a[1]) && Number.isFinite(a[2]);
 const sectorsOf = (sectors) => (!sectors ? [] : typeof sectors.values === 'function' ? sectors.values() : sectors);
 const away = (at, f) => Math.sqrt((at[0] - f[0]) ** 2 + (at[1] - f[1]) ** 2 + (at[2] - f[2]) ** 2);
+const across = (at, f) => Math.sqrt((at[0] - f[0]) ** 2 + (at[2] - f[2]) ** 2);
+export const offFocus = (at, focus, level) => (level === 'system' ? away(at, focus) : across(at, focus));
 const sizeOf = (row) => (Number.isFinite(row.size) ? row.size : 0);
 // (a list row's number, read off its id's tail, `…:w<n>`: cheaper than the
 // address's whole parse)
@@ -85,10 +102,10 @@ function numberOf(id) {
 
 const originOf = (sector) => sector.origin ?? (Number.isFinite(sector.sx) && Number.isFinite(sector.sz) ? sectorCentre(sector.sx, sector.sy ?? 0, sector.sz) : null);
 
-// how far a point is from a sector's cube (0 inside it)
-function offCube(p, o) {
+// how far a point is from a sector's cube (0 inside it), or with `flat` how far across from its column
+function offCube(p, o, flat = false) {
   const bx = Math.max(0, Math.abs(p[0] - o[0]) - HALF);
-  const by = Math.max(0, Math.abs(p[1] - o[1]) - HALF);
+  const by = flat ? 0 : Math.max(0, Math.abs(p[1] - o[1]) - HALF);
   const bz = Math.max(0, Math.abs(p[2] - o[2]) - HALF);
   return Math.sqrt(bx * bx + by * by + bz * bz);
 }
@@ -139,11 +156,12 @@ function marginOf(sector, o) {
   return m;
 }
 
-// whether anything of a sector can be within range of the focus
-function reaches(sector, f, range) {
+// whether anything of a sector can be within range of the focus (with `flat`, across: a margin past the
+// cube bounds how far across past its column anything reaches too)
+function reaches(sector, f, range, flat = false) {
   const o = originOf(sector);
   if (!o) return true;
-  const d = offCube(f, o);
+  const d = offCube(f, o, flat);
   return d <= range || d <= range + marginOf(sector, o);
 }
 
@@ -233,22 +251,19 @@ function rowsOf(kept) {
   return out;
 }
 
-// a list row or legacy wonder where it is at t, to its edge, if within range
+// a list row or legacy wonder where it is at t, to its edge, if within range across
 function addThing(group, row, f, t, range) {
   const at = rowAt(row, t);
-  const d = Math.max(0, away(at, f) - sizeOf(row));
-  if (d <= range) add(group, row.id, at, d);
+  const size = sizeOf(row);
+  if (Math.max(0, across(at, f) - size) <= range) add(group, row.id, at, Math.max(0, away(at, f) - size));
 }
 
 function gather(sectors, f, t, range, level) {
   clear();
   for (const sector of sectorsOf(sectors)) {
-    if (!sector || !reaches(sector, f, range)) continue;
+    if (!sector || !reaches(sector, f, range, true)) continue;
     if (level === 'neighbourhood') {
-      for (const sys of sector.systems ?? []) {
-        const d = away(sys.at, f);
-        if (d <= range) add(SYSTEMS, sys.id, sys.at, d);
-      }
+      for (const sys of sector.systems ?? []) if (across(sys.at, f) <= range) add(SYSTEMS, sys.id, sys.at, away(sys.at, f));
       for (const w of sector.wonders ?? []) addThing(THINGS, w, f, t, range);
     }
     // (a list's rows are numbered on from its base, so its first says which

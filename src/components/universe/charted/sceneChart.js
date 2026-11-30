@@ -55,15 +55,17 @@
 //   | 'dock', id }) is visited, and its system with it
 // named(ids): the ids newly named in flight, known by name when knowable
 // rows(q) → { rows, known, rim, left } for q = { focus, range, level,
-//   search, key } (chart/generated.js's chartQuery): rows, at most
-//   CHARTED.max, the view's own places then the known in range (gargantuans,
-//   then the higher mark, then the newer); known, every known place found,
-//   newest first; rim, at the universe level, the nearest `rim` known past
-//   the range; left, the table's ids not found yet that can still be: at
-//   hand, or in a sector the pool can be asked for now (none with no pool,
-//   none in a sector waiting out a failed ask), so the nav map's search
-//   says "Nothing by that name" once nothing more can come. The same key
-//   within CHARTED.every gives back the same answer.
+//   search, key } (chart/generated.js's chartQuery; in range as pick.js's
+//   offFocus has it, how far across but by the line at the system level,
+//   so a place far above or below inside the chart's circle is in it):
+//   rows, at most CHARTED.max, the view's own places then the known in
+//   range (gargantuans, then the higher mark, then the newer); known, every
+//   known place found, newest first; rim, at the universe level, the
+//   nearest `rim` known past the range; left, the table's ids not found yet
+//   that can still be: at hand, or in a sector the pool can be asked for
+//   now (none with no pool, none in a sector waiting out a failed ask), so
+//   the nav map's search says "Nothing by that name" once nothing more can
+//   come. The same key within CHARTED.every gives back the same answer.
 // debug: { known(), cap, pending(), asked(), ms(), settleMs(), answers(),
 //   flush(), hold(on), know(ids, how) → Promise<number> }
 //   ms(): the median of an answer's whole cost on the main thread, the
@@ -76,9 +78,10 @@ import { CHART } from '../chart/projection';
 import { canonicalPlace } from '../places/ids';
 import { resolvePlace } from '../places/resolve';
 import { KNOWN, createKnown, knowable, systemIdOf } from './known';
-import { chartOf, chartPlaces } from './pick';
+import { chartOf, chartPlaces, offFocus } from './pick';
 
 const HALF_DIAGONAL = (SECTOR * Math.sqrt(3)) / 2;
+const HALF_ACROSS = (SECTOR * Math.SQRT2) / 2; // (a sector's column, from above: half its square's diagonal)
 const LEVELS = new Set(CHART.levels.map((l) => l.id));
 const STOP = 3; // (asks of CHARTED.every without one, and the map has stopped asking)
 const TIMED = 20; // (the answers and chunks a median is taken over)
@@ -87,8 +90,9 @@ const NONE = Object.freeze([]);
 const len = (a, b) => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2);
 const finite3 = (a) => Array.isArray(a) && a.length >= 3 && Number.isFinite(a[0]) && Number.isFinite(a[1]) && Number.isFinite(a[2]);
 const sound = (q) => q != null && finite3(q.focus) && Number.isFinite(q.range) && q.range > 0 && LEVELS.has(q.level);
-// (whether anything of a sector can be within the range: its middle, less half its diagonal)
-const reaches = (mid, q) => len(mid, q.focus) - HALF_DIAGONAL <= q.range;
+// (whether anything of a sector can be within the range, as pick.js's offFocus takes it: across but at the
+// system level, its middle less half its column's diagonal; by the line there, less half its cube's)
+const reaches = (mid, q) => offFocus(mid, q.focus, q.level) - (q.level === 'system' ? HALF_DIAGONAL : HALF_ACROSS) <= q.range;
 const byId = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 function median(list) {
@@ -374,16 +378,13 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
     while (view.size > CHARTED.keep) view.delete(view.keys().next().value);
     for (const row of ranked) {
       if (out.length >= CHARTED.max) break;
-      if (listed.has(row.id) || len(row.at, focus) > q.range || !levelsOf(row).includes(q.level)) continue;
+      if (listed.has(row.id) || offFocus(row.at, focus, q.level) > q.range || !levelsOf(row).includes(q.level)) continue;
       out.push(row);
     }
     let edge = NONE;
     if (q.level === 'universe' && rim > 0) {
       const past = [];
-      for (const row of knownRows) {
-        const d = len(row.at, focus);
-        if (d > q.range) past.push([d, row]);
-      }
+      for (const row of knownRows) if (offFocus(row.at, focus, q.level) > q.range) past.push([len(row.at, focus), row]); // (past it across, the nearest by the line)
       past.sort((a, b) => a[0] - b[0] || byId(a[1].id, b[1].id));
       edge = past.slice(0, rim).map(([, row]) => row);
     }

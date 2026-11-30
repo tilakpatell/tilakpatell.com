@@ -391,6 +391,29 @@ describe('the scene’s chart', () => {
     later(CHARTED.every);
     expect(chart.rows(ask(mid, 'neighbourhood', 200000)).rim).toEqual([]);
   });
+  // (the chart's circle is how far across: a height never takes a place off it. So a place you know far
+  // above the focus, inside the range across, is among the view's rows on its stem, not pinned past the rim)
+  it('lists a place you know far above inside the range across, and pins it to the rim only past it across', async () => {
+    const store = fresh();
+    const s = answers.get('E:5,-3,1').sector.systems.reduce((a, b) => (Math.abs(b.at[1]) > Math.abs(a.at[1]) ? b : a));
+    await store.set(KNOWN.table, s.id, { how: 'visited', t: 1 });
+    const across = Math.hypot(s.at[0] - mid[0], s.at[2] - mid[2]);
+    const range = (across + len(s.at, mid)) / 2; // (inside it across, past it by the line)
+    const { chart, workers, later } = make({ store, rim: 1 });
+    await chart.ready;
+    const q = ask(mid, 'universe', range);
+    await settle(chart, q);
+    expect(workers.request).toHaveBeenCalledTimes(1);
+    later(CHARTED.every);
+    const got = chart.rows(q);
+    expect(got.known.map((r) => r.id)).toEqual([s.id]);
+    expect(got.rows.map((r) => r.id)).toContain(s.id);
+    expect(got.rim).toEqual([]);
+    later(CHARTED.every);
+    const past = chart.rows(ask(mid, 'universe', across * 0.99));
+    expect(past.rows.map((r) => r.id)).not.toContain(s.id);
+    expect(past.rim.map((r) => r.id)).toEqual([s.id]);
+  });
   it('keeps no known places in a pocket universe', async () => {
     const store = fresh();
     await store.set(KNOWN.table, 'E:1,0:0', { how: 'visited', t: 1 });

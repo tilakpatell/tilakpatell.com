@@ -38,7 +38,10 @@
 // generatedMarks(rows, { pinned }) → marks, one a canonical id, the first
 //   kept; a row whose id names no place is left out
 // mergeMarks(...lists) → marks, the first of each id kept
-// chartQuery(view, { search }) → { focus, range, level, search, key } | null
+// chartQuery(view, { search }) → { focus, range, level, search, key } | null:
+//   range is how far across it reaches round focus, as the chart's circle
+//   (a height never takes a place off it), and by the straight line at the
+//   system level (the scene's side reads it so: charted/pick.js's offFocus)
 // nextAsk(last: { key, at }, view, now, { search }) → a query, or null
 // capGenerated(list, n) → every hand-made row and the first n generated
 // groupOf(d) → the side panel's group: a generated system's is 'system'

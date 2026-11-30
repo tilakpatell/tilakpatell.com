@@ -112,6 +112,23 @@ describe('what a view of the chart lists', () => {
       expect(chartPlaces(lone, here, t, { level: 'neighbourhood', range: 7000 }).map((r) => r.id), String(t)).toEqual([storm.id]);
     }
   });
+  // (the chart's circle is how far across, projection.js's `inside`: a height never takes a place off it,
+  // its stem says it. So the range is how far across too, and the nearest still go first by the line)
+  it('lists what the chart’s circle holds: a place far above or below at its rim, and nothing further across', () => {
+    const o = sectorCentre(9, 0, 0);
+    const R = 100000;
+    const sys = (i, [dx, dy, dz]) => ({ id: `E:9,0:${i}`, name: `S${i}`, at: [o[0] + dx, o[1] + dy, o[2] + dz], reach: 80, star: { size: 40 }, planets: [] });
+    const high = sys(0, [0.9 * R, 0.6 * R, 0]); // (0.9 R across, 1.08 R by the line)
+    const low = sys(1, [0, -0.85 * R, -0.6 * R]); // (0.6 R across, 1.04 R by the line)
+    const level = sys(2, [0.3 * R, 0, 0]);
+    const wide = sys(3, [0, 0, 1.05 * R]); // (past the rim across, though level)
+    const giant = { id: 'E:9,0:w3', kind: 'hole', gargantuan: true, name: 'Test hole', at: [o[0] - 3.7 * R, o[1] + 2 * R, o[2]], size: 9000 }; // (3.61 R to its edge across, 4.11 R by the line)
+    const lone = new Map([['E:9,0', { id: 'E:9,0', sx: 9, sy: 0, sz: 0, origin: o, systems: [high, low, level, wide], wonders: [], stations: [], extras: { gargantuan: [giant] } }]]);
+    const got = chartPlaces(lone, o, 0, { level: 'neighbourhood', range: R });
+    expect(got.map((r) => r.id)).toEqual([level.id, low.id, high.id]);
+    for (const [i, x] of [level, low, high].entries()) expect(got[i].dist, x.id).toBeCloseTo(len(x.at, o), 6); // (by the line)
+    expect(chartPlaces(lone, o, 0, { level: 'universe', range: 3.7 * R }).map((r) => r.id)).toEqual([giant.id]);
+  });
   // (lane 2's sectors come from the worker without their moons, and make a
   // planet's when first asked for: a view makes only those it comes near)
   it('makes no planet’s moons it doesn’t come near', () => {
