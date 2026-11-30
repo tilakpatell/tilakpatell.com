@@ -58,7 +58,7 @@ import { mapSectorOf } from '../layout';
 import { MAW } from '../maw';
 import { SHIP, SOLIDS, isGoal } from '../ship';
 
-export const WHERE = { key: 'tp-universe-where', version: 1, every: 5, moved: 20, settle: 10, air: 1.25, maw: 20, far: 54000, sectors: 8000 };
+export const WHERE = Object.freeze({ key: 'tp-universe-where', version: 1, every: 5, moved: 20, settle: 10, air: 1.25, maw: 20, far: 54000, sectors: 8000 });
 
 const TAU = Math.PI * 2;
 const fin = (n) => typeof n === 'number' && Number.isFinite(n);

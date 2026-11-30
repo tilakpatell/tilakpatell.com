@@ -34,6 +34,7 @@ describe('where you were', () => {
     }
     // (the furthest sector lane 2 pins drawing for: 8,000 × 120,000 = 9.6e8, inside its 10^9)
     expect(readWhere({ sector: [-WHERE.sectors, 0, WHERE.sectors], at: [0, 0, 0], heading: 0 })).not.toBeNull();
+    expect(Object.isFrozen(WHERE)).toBe(true); // (the bounds every reader trusts, so nothing that reads them may change them)
   });
   it('lasts between visits through rt.saves, whoever reads it first, and survives a broken store', () => {
     const local = store();
