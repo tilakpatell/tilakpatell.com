@@ -130,9 +130,25 @@ Five findings, each checked first and fixed test first unless said.
 - **A trip through the portal was timed against the wall clock.** “Costs no flight to the portal either” took about a quarter of its one-second bound. It now counts the ship’s steps instead (`nav.test.js` wraps `ship.js`’s `step` in a spy): through the portal, on both drives, the steps are those of the far side’s leg alone, 213 at super speed. With the old flight put back for a moment the count was 4,714, so it fails on the flight whatever the load. “Costs no flight” for Marvel keeps its bound and checks no step is taken.
 - **`createKnown`’s answers before the read.** `add` and `remove` asked before `ready` answer by this visit’s asks alone, not the table. The header says so, the plan’s Task 8 has `know` await `ready` first, and `known.test.js` pins what they answer and that the table wins once it is in. That test pins what was already so, so it passed when written.
 
+### PR 6b.1’s gate again, after its review
+
+The review changed code the gate had passed (`NavMap.jsx`, `chart/generated.js`, `chart/marks.js`, `charted/known.js` and their tests), so the whole gate ran again. Run on 30 November 2026 on `eu/lane-6b` at `6d0f4f32d` (the review’s commit), with other lanes’ whole suites and browser checks on the machine (a load of 4 to 15).
+
+| check | result |
+| --- | --- |
+| `npm run lint` | clean, in 1 min 40 s |
+| `npm test` | 2,028 files passed, 4 failed and 1 skipped; 22,205 tests passed, 4 failed and 8 skipped; 780 s, at a load of 12 to 15. All four failed on time alone, none in a file this lane touches: three ran past Vitest’s 5 s (`src/imports.test.js`’s “names its extension where it must”, `scripts/health/art-mix.test.mjs`’s “measures the site in the health table’s shape”, `galaxy/surface/missions/blast.test.js`’s “plays out with nobody playing inside fifteen minutes …”), and `middleearth/road/terrain.test.js`’s “builds a whole stage … in good time” took 565 ms against its 250. Run again, the four files together, three passed and `imports.test.js` ran past 5 s once more beside the others; alone it passed three times of three, in 2.8 to 3.2 s. |
+| `npm run build -- --outDir /dev/shm/lane-6b-dist --emptyOutDir` | built in 41.5 s (62 s with the prebuild); the folder deleted, and `public/github.json` put back |
+| `node scripts/health.mjs --check --skip build` | within budget: `big-files` 22 of 22, `boundary-breaks` 473 of 475, `cycles` 5 of 5, `loops` 55 of 58, `glsl-sites` 610 of 613, the flight island ok |
+| `node scripts/flight-island.mjs --check` | ok: 200 files on the island, 51 marked rows, 72 references |
+| the group’s tests, alone | 16 files, 172 tests, all passed: the first gate’s 15 files with the review’s five tests (`generated` 11, `marks` 14, `NavChart` 6, `known` 9; `nav` still 47, its portal trip now counted in steps), and lane 3’s `places/ids` 7, since `generated.js` takes its `canonicalPlace` now |
+| `navmap-check.mjs endless`, at `mid` | 7 of 7 ok, no page errors, in 8 min 32 s |
+
+The `endless` mode ran again because `NavMap.jsx` now hands the chart `drawnLive`, with the same command as before and its shots to a scratch folder, not committed. By RMSE they are within 1.6 % of Task 1’s `before/`, as at the first gate: 0.2 % at `20` and `22`, 0.7 % at `24`, 1.3 % at `21` and 1.6 % at `19`. `19` names the same places, the falcon a moment off. `21` shows the two far fights round Ledex on their stems, as at the first gate, and nothing more.
+
 ### The plan’s numbers, at this half
 
-- **`scene.js`:** 6,268 lines by `wc -l` at the branch’s start and now. This half doesn’t touch it.
-- **Draw calls and triangles:** the before is Task 1’s (`play`: 88 to 98 draws, 478,000 to 486,000 triangles). This half changes no file the 3D scene draws with: the eight source files it changes import nothing of three.js, and `charted/known.js`, `charted/pick.js`, `chart/generated.js` and `universeStore()` aren’t imported by anything yet. So they are equal by construction; Task 12 measures the after once, for the whole lane.
+- **`scene.js`:** 6,268 lines by `wc -l` at the branch’s start and at `6d0f4f32d` (health counts 6,269: it splits on newlines, and counts the empty piece after the last). This half doesn’t touch it.
+- **Draw calls and triangles:** the before is Task 1’s (`play`: 88 to 98 draws, 478,000 to 486,000 triangles). This half changes no file the 3D scene draws with: the nine source files it changes (the review added `NavMap.jsx`, a page of the DOM) import nothing of three.js, and `charted/known.js`, `charted/pick.js`, `chart/generated.js` and `universeStore()` aren’t imported by anything yet. So they are equal by construction; Task 12 measures the after once, for the whole lane.
 - **Frame times:** the before is Task 1’s, above. The after is Task 12’s.
 - **The chart’s ask:** Task 5’s medians, above (0.80 to 1.31 ms at the neighbourhood, 0.37 to 1.42 ms at a system, against 2 ms).
