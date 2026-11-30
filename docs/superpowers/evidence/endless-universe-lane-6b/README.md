@@ -809,3 +809,17 @@ The review of the follow-up (`3d4972e1b` to `7d4a69df1`) approved it with three 
 - `navmap-check.mjs far`: all ok, no page errors, in 3 min 50 s. The ship on the chart two sectors out, and dragged away, pinned to its rim.
 
 The repo’s gate, from 19:02 to 19:15, lane 4c’s job beside it: `npm run lint` clean, exit 0, in 1 min 35 s; `npm test` 2,041 files passed and 1 skipped, 22,313 tests passed and 8 skipped (the six new among them), in 571 s at a load of 6.3 to 8.2, exit 0, no time-out; `npm run build -- --outDir /dev/shm/6b-follow-dist --emptyOutDir` built in 27.5 s, exit 0 (the folder deleted, `public/github.json` put back from git); `node scripts/health.mjs --check --skip build` within budget, exit 0, `scene.js` untouched at 6,249 by its count, and the flight island ok (200 files, 51 marked rows, 72 references). The changed source file, `useChartView.js`, is 152 lines, beside its test (188).
+
+### The gate, round 3
+
+The repo’s gate on all eleven of the follow-up’s commits (`3d4972e1b` to `4fd7971d1`: the six fixes, the README and the browser’s evidence, round 1’s record, the first review’s three findings, round 2’s record, and the second review’s three findings), run on 30 November 2026 on `claude/trusting-sagan-tda0fm` at `4fd7971d1`, from 19:15 to 19:25. Lane 4c’s job ran nothing on the machine then (no Vite, Chromium, Vitest or ESLint of its own at the start or the end), at a load of 1.2 to 4.7.
+
+| check | result |
+| --- | --- |
+| `npm run lint` | clean, exit 0, in 1 min 28 s (19:15 to 19:17) |
+| `npm test` | 2,042 files: 2,041 passed, 1 skipped; 22,321 tests: 22,313 passed, 8 skipped; 394 s (19:17 to 19:24), at a load of 1.2 at its start and 4.1 at its end, exit 0. No time-out, on the first run. The six tests more than round 2’s are the second review’s. |
+| `npm run build -- --outDir /dev/shm/6b-follow-dist --emptyOutDir` | exit 0, built in 29.3 s (50 s with the prebuild), 1.6 GB; the folder deleted, and `public/github.json` put back from git |
+| `node scripts/health.mjs --check --skip build` | within budget, exit 0, in 16 s: `big-files` 22 of 22 (`scene.js` 6,249 by its count, 6,248 by `wc -l`), `boundary-breaks` 473 of 475, `cycles` 5 of 5, `loops` 55 of 58, `glsl-sites` 610 of 613, `renderers` 13 of 14, `lint-disables` 54 of 54, `kbd-styles` 66 of 66, `client-json-kb` 484 of 1,260, `art-mix` 7 of 7, `doc-binaries` 1 of 1 |
+| `node scripts/flight-island.mjs --check` | ok: 200 files on the island, 51 marked rows, 72 references, in 4 s |
+
+Nothing was red, so nothing was fixed. The changed source files are each under 800 lines (`sceneChart.js` the longest, at 472, and its test 481; `useChartView.js` 152 and its test 188), each beside its test, and `scene.js` is untouched since `188b1abd9`. No browser check ran here: the gate is the repo’s five checks, and the second review’s runs above are the nav map’s last in a browser.
