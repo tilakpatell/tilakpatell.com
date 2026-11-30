@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { DESTINATIONS, DRIVES, HYPER } from '../nav';
+import { CHART_WORDS, PLACE } from '../words';
+import { CHARTED, chartRow, generatedMarks } from './generated';
+import { cameraGoes, firstPick, groupsOf, holderLine, listOf, markFor, moreOf, pickedOf, timesFor } from './navList';
+
+const row = (i, more = {}) => chartRow({ id: `E:1,0:${i}`, place: 'system', kind: 'star', name: `Star ${i}`, type: 'Yellow star system', at: [i * 1000, 0, 0], color: '#ffd27a', reach: 80, cube: [1, 0, 0], ...more });
+const ship = { x: 0, y: 0, z: 0, heading: 0, speed: 0 };
+
+describe('the nav map’s list', () => {
+  it('picks first what the page picked, a hand-made place or any place id, unless the ship is there', () => {
+    expect([firstPick('marvel'), firstPick('E:9,0:4'), firstPick('nowhere'), firstPick(null)]).toEqual(['marvel', 'E:9,0:4', null, null]);
+    expect(firstPick('marvel', { now: { at: 'marvel' } })).toBeNull();
+    expect(firstPick('e:9,0:4', { now: { place: 'E:9,0:4' } })).toBeNull();
+  });
+  it('shows a known place far off by its light row, plotting a course, till the scene has it', () => {
+    const r = row(3);
+    expect(pickedOf(r.id, { rowOf: (id) => (id === r.id ? r : null) })).toMatchObject({ id: r.id, name: 'Star 3', type: 'Yellow star system', about: PLACE.plotting, pending: true });
+    const found = { ...r, about: 'A yellow star…' };
+    expect(pickedOf(r.id, { look: { place: (id) => (id === r.id ? found : null) }, rowOf: () => r })).toBe(found);
+    expect(pickedOf('marvel').name).toBe(DESTINATIONS.find((d) => d.id === 'marvel').name);
+    expect(pickedOf('E:9,0:4')).toBeNull();
+  });
+  it('times a place the scene hasn’t found as nothing yet, by every drive, and throws nothing', () => {
+    const none = { place: () => null, park: () => null };
+    const t = timesFor(ship, 'E:9,0:4', none);
+    expect(Object.keys(t).sort()).toEqual(DRIVES.map((d) => d.id).sort());
+    expect(Object.values(t).every((v) => v === null)).toBe(true);
+    expect(timesFor(null, 'marvel', none)).toEqual({});
+  });
+  it('times a place the scene has through its lookup’s park, as lane 3’s nav takes it', () => {
+    const r = row(9);
+    const look = { place: (id) => (id === r.id ? r : null), park: () => ({ x: 9000, y: 0, z: 0, heading: 0, offset: [0, 0, 0] }) };
+    const t = timesFor(ship, r.id, look);
+    expect(t.hyper).toBe(HYPER.length);
+    expect(t.super).toBeGreaterThan(0);
+    expect(timesFor(ship, r.id, { place: look.place }).super).toBeNull(); // (a lookup without its park: lane 3's dash)
+  });
+  it('lists every hand-made place and the first of the generated, generated systems under Star systems', () => {
+    const more = Array.from({ length: 80 }, (_, i) => row(i));
+    const { found, list, shown } = listOf('all', '', { more });
+    expect(found.filter((d) => d.generated)).toHaveLength(80);
+    expect(list.filter((d) => d.generated).map((d) => d.id)).toEqual(more.slice(0, CHARTED.list).map((d) => d.id));
+    expect(list.filter((d) => !d.generated)).toHaveLength(found.filter((d) => !d.generated).length);
+    expect(shown.size).toBe(found.length);
+    const groups = groupsOf(list);
+    expect(groups.every((g) => g.places.length > 0)).toBe(true);
+    const systems = groups.find((g) => g.id === 'system');
+    expect(systems.name).toBe('Star systems');
+    expect(systems.places.filter((d) => d.generated)).toHaveLength(CHARTED.list);
+    expect(listOf('all', 'Star 7', { more }).found.map((d) => d.id)).toContain('E:1,0:7');
+  });
+  it('puts the known after the places in view, those nearest the ship first', () => {
+    const rows = [row(5), row(1), row(3)];
+    const known = [row(1), row(9), row(2)];
+    expect(moreOf(rows, known, ship).map((d) => d.id)).toEqual(['E:1,0:1', 'E:1,0:3', 'E:1,0:5', 'E:1,0:9', 'E:1,0:2']);
+    expect(moreOf(rows, known, null).map((d) => d.id)).toEqual(['E:1,0:5', 'E:1,0:1', 'E:1,0:3', 'E:1,0:9', 'E:1,0:2']);
+  });
+  it('sends the camera only to a hand-made station or world: a generated place asks for a ship', () => {
+    expect(cameraGoes(DESTINATIONS.find((d) => d.kind === 'station'))).toBe(true);
+    expect(cameraGoes(DESTINATIONS.find((d) => d.kind === 'wonder'))).toBe(false);
+    for (const d of [row(1), row(1, { place: 'station', kind: 'station' }), null]) expect(cameraGoes(d)).toBe(false);
+  });
+  it('finds the mark a pick reveals: hand-made, on the chart, or a known place’s light row', () => {
+    const r = row(4);
+    expect(markFor('marvel')?.id).toBe('marvel');
+    expect(markFor('e:1,0:4', { merged: generatedMarks([r]) })?.id).toBe('E:1,0:4');
+    expect(markFor(r.id, { rowOf: (id) => (id === r.id ? r : null) })).toMatchObject({ id: r.id, pickable: true, generated: true });
+    expect(markFor('E:9,0:4', { rowOf: () => null })).toBeNull();
+  });
+  it('says whose space the ship is in, or nothing', () => {
+    expect(holderLine({ id: 'empire', name: 'The Galactic Empire', side: 'starwars' })).toBe(`${PLACE.facts.held} the Galactic Empire`);
+    expect(holderLine({ id: 'empire', name: 'The Galactic Empire' })).toBe(CHART_WORDS.holder('The Galactic Empire'));
+    for (const none of [null, undefined, {}, { name: 7 }]) expect(holderLine(none)).toBeNull();
+  });
+});

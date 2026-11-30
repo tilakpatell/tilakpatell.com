@@ -1,0 +1,1578 @@
+{
+  "tier": "mid",
+  "viewport": [
+    1280,
+    720
+  ],
+  "dpr": 1,
+  "level": null,
+  "poses": {
+    "overview": {
+      "calls": 91,
+      "triangles": 518581,
+      "draws": {
+        "Group / Group / Group / Group / Group / Mesh · MeshBasicMaterial": {
+          "calls": 4,
+          "triangles": 7600
+        },
+        "Group / Group / Group / Group / Group / Mesh · MeshStandardMaterial": {
+          "calls": 13,
+          "triangles": 30844
+        },
+        "Group / Group / Group / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 8,
+          "triangles": 7906
+        },
+        "Group / Group / Group / Group / Group / Points · PointsMaterial": {
+          "calls": 1,
+          "triangles": 13
+        },
+        "Group / Group / Group / nose / Group / mesh_0 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 11076
+        },
+        "Group / Group / Group / nose / Group / mesh_0_1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 27429
+        },
+        "Group / Group / Group / nose / Group / mesh_0_2 · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 256
+        },
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / Group / Group / Group / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / Group / Group / Group / Mesh · MeshStandardMaterial": {
+          "calls": 3,
+          "triangles": 6500
+        },
+        "Scene / Group / Group / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 4,
+          "triangles": 6224
+        },
+        "Scene / Group / Group / Group / Group / Points · PointsMaterial": {
+          "calls": 2,
+          "triangles": 37
+        },
+        "Scene / Group / Group / Group / Group / sublight · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 96
+        },
+        "Scene / Group / Group / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 20
+        },
+        "Scene / Group / Group / Group / Mesh · MeshPhysicalMaterial": {
+          "calls": 3,
+          "triangles": 1228
+        },
+        "Scene / Group / Group / Group / Mesh · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 256
+        },
+        "Scene / Group / Group / Mesh · MeshBasicMaterial": {
+          "calls": 6,
+          "triangles": 12
+        },
+        "Scene / Group / Group / Mesh · MeshPhysicalMaterial": {
+          "calls": 3,
+          "triangles": 3788
+        },
+        "Scene / Group / Group / Mesh · MeshStandardMaterial": {
+          "calls": 5,
+          "triangles": 380702
+        },
+        "Scene / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 4,
+          "triangles": 8964
+        },
+        "Scene / Group / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 1000
+        },
+        "Scene / Group / Group / Sprite · SpriteMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / LineSegments · LineBasicMaterial": {
+          "calls": 1,
+          "triangles": 640
+        },
+        "Scene / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / deep-space / deep-debris / Mesh · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 25600
+        },
+        "Scene / Group / deep-space / deep-galaxies / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 16
+        },
+        "Scene / Group / deep-space / deep-labels · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / engines · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 6
+        },
+        "Scene / Group / far-stars · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 8945
+        },
+        "Scene / Group / meteors · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mine lamps · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mines · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / sector-portals / portal-rmportal / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        },
+        "Scene / Group / sector-portals / portal-rmportal-back / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        }
+      },
+      "shipPx": {
+        "w": 0,
+        "h": 0,
+        "box": [
+          640,
+          601,
+          640,
+          602
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 2025.8,
+      "frameMsMedian": 2193.3,
+      "memory": {
+        "geometries": 411,
+        "textures": 178
+      },
+      "metrics": {
+        "colorBuckets": 183,
+        "colorEntropyBits": 1.34,
+        "edgeDensity": 0.097,
+        "luminance": {
+          "mean": 10.1,
+          "p5": 0,
+          "p95": 70.8,
+          "contrast": 70.8
+        },
+        "dominantColorShare": 0.866
+      },
+      "errors": []
+    },
+    "middleearth-limb": {
+      "calls": 35,
+      "triangles": 64757,
+      "draws": {
+        "Group / Group / Group / Group / Group / Mesh · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 14720
+        },
+        "Group / Group / Group / nose / Group / mesh_0 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 11076
+        },
+        "Group / Group / Group / nose / Group / mesh_0_1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 27429
+        },
+        "Group / Group / Group / nose / Group / mesh_0_2 · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 256
+        },
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / Group / Group / Group / Group / sublight · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 96
+        },
+        "Scene / Group / Group / Group / Mesh / Mesh · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 2376
+        },
+        "Scene / Group / Group / Group / Mesh · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 2376
+        },
+        "Scene / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 2,
+          "triangles": 6344
+        },
+        "Scene / Group / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 1000
+        },
+        "Scene / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 267
+        },
+        "Scene / Group / deep-space / deep-galaxies / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 16
+        },
+        "Scene / Group / deep-space / deep-labels · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / deep-space / nebulae / nebula-clouds · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / engines · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 12
+        },
+        "Scene / Group / far-stars · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 8945
+        },
+        "Scene / Group / meteors · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mine lamps · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mines · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / sector-portals / portal-rmportal / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        },
+        "Scene / Group / sector-portals / portal-rmportal-back / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        }
+      },
+      "shipPx": {
+        "w": 100,
+        "h": 43,
+        "box": [
+          590,
+          490,
+          691,
+          533
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 1224.4,
+      "frameMsMedian": 1147.6,
+      "memory": {
+        "geometries": 399,
+        "textures": 172
+      },
+      "metrics": {
+        "colorBuckets": 225,
+        "colorEntropyBits": 5.93,
+        "edgeDensity": 0.166,
+        "luminance": {
+          "mean": 60.7,
+          "p5": 1,
+          "p95": 127.2,
+          "contrast": 126.2
+        },
+        "dominantColorShare": 0.102
+      },
+      "errors": []
+    },
+    "belt": {
+      "calls": 42,
+      "triangles": 450949,
+      "draws": {
+        "Group / Group / Group / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 1728
+        },
+        "Group / Group / Group / Group / Group / Points · PointsMaterial": {
+          "calls": 1,
+          "triangles": 13
+        },
+        "Group / Group / Group / nose / Group / mesh_0 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 11076
+        },
+        "Group / Group / Group / nose / Group / mesh_0_1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 27429
+        },
+        "Group / Group / Group / nose / Group / mesh_0_2 · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 256
+        },
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / Group / Group / Group / Group / Points · PointsMaterial": {
+          "calls": 2,
+          "triangles": 37
+        },
+        "Scene / Group / Group / Group / Group / sublight · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 96
+        },
+        "Scene / Group / Group / Mesh · MeshStandardMaterial": {
+          "calls": 4,
+          "triangles": 380700
+        },
+        "Scene / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 2,
+          "triangles": 3970
+        },
+        "Scene / Group / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 1000
+        },
+        "Scene / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 267
+        },
+        "Scene / Group / deep-space / deep-debris / Mesh · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 25600
+        },
+        "Scene / Group / deep-space / deep-galaxies / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 16
+        },
+        "Scene / Group / deep-space / deep-labels · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / deep-space / nebulae / nebula-clouds · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / engines · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 6
+        },
+        "Scene / Group / far-stars · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 8945
+        },
+        "Scene / Group / landmarks · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / meteors · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mine lamps · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mines · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / sector-portals / portal-rmportal / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        },
+        "Scene / Group / sector-portals / portal-rmportal-back / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        }
+      },
+      "shipPx": {
+        "w": 154,
+        "h": 85,
+        "box": [
+          564,
+          595,
+          718,
+          680
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 1486.8,
+      "frameMsMedian": 1502.9,
+      "memory": {
+        "geometries": 399,
+        "textures": 172
+      },
+      "metrics": {
+        "colorBuckets": 130,
+        "colorEntropyBits": 4.15,
+        "edgeDensity": 0.205,
+        "luminance": {
+          "mean": 38.1,
+          "p5": 0,
+          "p95": 83.9,
+          "contrast": 83.9
+        },
+        "dominantColorShare": 0.251
+      },
+      "errors": []
+    },
+    "maw": {
+      "calls": 40,
+      "triangles": 103907,
+      "draws": {
+        "Group / Group / Group / nose / Group / mesh_0 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 11076
+        },
+        "Group / Group / Group / nose / Group / mesh_0_1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 27429
+        },
+        "Group / Group / Group / nose / Group / mesh_0_2 · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 256
+        },
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / Group / Group / Group / Group / sublight · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 96
+        },
+        "Scene / Group / Group / Mesh · MeshStandardMaterial": {
+          "calls": 4,
+          "triangles": 57700
+        },
+        "Scene / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 3968
+        },
+        "Scene / Group / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 1000
+        },
+        "Scene / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 267
+        },
+        "Scene / Group / deep-space / deep-galaxies / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 16
+        },
+        "Scene / Group / deep-space / deep-labels · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / deep-space / deep-maw / Group / Mesh · ShaderMaterial": {
+          "calls": 2,
+          "triangles": 304
+        },
+        "Scene / Group / deep-space / deep-maw / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 2976
+        },
+        "Scene / Group / deep-space / deep-maw / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / deep-space / nebulae / nebula-clouds · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / engines · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 12
+        },
+        "Scene / Group / far-stars · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 8945
+        },
+        "Scene / Group / landmarks · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / meteors · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mine lamps · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mines · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / sector-portals / portal-rmportal / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        },
+        "Scene / Group / sector-portals / portal-rmportal-back / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        }
+      },
+      "shipPx": {
+        "w": 154,
+        "h": 71,
+        "box": [
+          564,
+          523,
+          718,
+          594
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 1025.3,
+      "frameMsMedian": 1059.2,
+      "memory": {
+        "geometries": 399,
+        "textures": 172
+      },
+      "metrics": {
+        "colorBuckets": 178,
+        "colorEntropyBits": 2.94,
+        "edgeDensity": 0.091,
+        "luminance": {
+          "mean": 20.8,
+          "p5": 0,
+          "p95": 62.2,
+          "contrast": 62.2
+        },
+        "dominantColorShare": 0.539
+      },
+      "errors": []
+    },
+    "landing-middleearth": {
+      "calls": 118,
+      "triangles": 144084,
+      "draws": {
+        "Group / Group / Group / nose / Group / mesh_0 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 11076
+        },
+        "Group / Group / Spine / LeftArm / LeftForeArm / Mesh · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 180
+        },
+        "Group / Group / Spine / RightArm / RightForeArm / Mesh · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 180
+        },
+        "Group / Spine / LeftArm / LeftForeArm / LeftHand / Mesh · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 140
+        },
+        "Group / Spine / RightArm / RightForeArm / RightHand / Mesh · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 140
+        },
+        "Group / foot / Group / Group / Group / Mesh · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 360
+        },
+        "Group / foot / Group / Group / Spine / Mesh · MeshStandardMaterial": {
+          "calls": 4,
+          "triangles": 864
+        },
+        "Group / foot / landing-middleearth / hobbitHole / door / Mesh · MeshStandardMaterial": {
+          "calls": 3,
+          "triangles": 1048
+        },
+        "Group / foot / landing-middleearth / hobbitHole / gate / Mesh · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 108
+        },
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / Group / Group / Group / Mesh / Mesh · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 2376
+        },
+        "Scene / Group / Group / Group / Mesh · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 2376
+        },
+        "Scene / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 3968
+        },
+        "Scene / Group / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 1000
+        },
+        "Scene / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / deep-space / deep-galaxies / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 16
+        },
+        "Scene / Group / deep-space / deep-labels · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / engines · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 18
+        },
+        "Scene / Group / far-stars · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 8945
+        },
+        "Scene / Group / foot / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / foot / Mesh · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 6624
+        },
+        "Scene / Group / foot / gunfx / LineSegments · LineBasicMaterial": {
+          "calls": 1,
+          "triangles": 64
+        },
+        "Scene / Group / foot / landing-middleearth / bagEnd / Mesh · MeshStandardMaterial": {
+          "calls": 4,
+          "triangles": 6040
+        },
+        "Scene / Group / foot / landing-middleearth / beacon / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 48
+        },
+        "Scene / Group / foot / landing-middleearth / beehive / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 8
+        },
+        "Scene / Group / foot / landing-middleearth / beehive / Mesh · MeshStandardMaterial": {
+          "calls": 3,
+          "triangles": 952
+        },
+        "Scene / Group / foot / landing-middleearth / hobbitHole / Mesh · MeshStandardMaterial": {
+          "calls": 13,
+          "triangles": 6474
+        },
+        "Scene / Group / foot / landing-middleearth / mailbox / Mesh · MeshStandardMaterial": {
+          "calls": 4,
+          "triangles": 124
+        },
+        "Scene / Group / foot / landing-middleearth / scatter-daisies / Mesh · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 6075
+        },
+        "Scene / Group / foot / landing-middleearth / scatter-flowers / Mesh · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 14250
+        },
+        "Scene / Group / foot / landing-middleearth / scatter-hedge / Mesh · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 13680
+        },
+        "Scene / Group / foot / landing-middleearth / scatter-mushroom / Mesh · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 4160
+        },
+        "Scene / Group / foot / landing-middleearth / scatter-oak / Mesh · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 16264
+        },
+        "Scene / Group / foot / landing-middleearth / scatter-oakLow / Mesh · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 12728
+        },
+        "Scene / Group / foot / landing-middleearth / scatter-oakTall / Mesh · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 14020
+        },
+        "Scene / Group / foot / landing-middleearth / scatter-poppies / Mesh · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 3255
+        },
+        "Scene / Group / foot / landing-middleearth / scatter-tufts / Mesh · MeshStandardMaterial": {
+          "calls": 4,
+          "triangles": 10540
+        },
+        "Scene / Group / foot / landing-sky · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2208
+        },
+        "Scene / Group / foot / leaves · MeshLambertMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / meteors · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mine lamps · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mines · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / sector-portals / portal-rmportal / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        },
+        "Scene / Group / sector-portals / portal-rmportal-back / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        },
+        "Spine / RightArm / RightForeArm / RightHand / gun:bowcaster / Mesh · MeshStandardMaterial": {
+          "calls": 16,
+          "triangles": 684
+        },
+        "Spine / RightArm / RightForeArm / RightHand / gun:bowcaster / grip · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 12
+        },
+        "foot / Group / Group / Group / Group / Mesh · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 360
+        },
+        "foot / Group / Group / Spine / Head / Mesh · MeshStandardMaterial": {
+          "calls": 4,
+          "triangles": 1312
+        },
+        "foot / Group / Group / Spine / LeftArm / Mesh · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 360
+        },
+        "foot / Group / Group / Spine / RightArm / Mesh · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 360
+        }
+      },
+      "shipPx": null,
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 2028,
+      "frameMsMedian": 2113.8,
+      "memory": {
+        "geometries": 604,
+        "textures": 202
+      },
+      "metrics": {
+        "colorBuckets": 224,
+        "colorEntropyBits": 5.26,
+        "edgeDensity": 0.088,
+        "luminance": {
+          "mean": 112.1,
+          "p5": 52.6,
+          "p95": 215.3,
+          "contrast": 162.7
+        },
+        "dominantColorShare": 0.154
+      },
+      "errors": []
+    },
+    "station": {
+      "calls": 72,
+      "triangles": 502853,
+      "draws": {
+        "Group / Group / Group / Group / Group / Mesh · MeshBasicMaterial": {
+          "calls": 4,
+          "triangles": 7600
+        },
+        "Group / Group / Group / Group / Group / Mesh · MeshStandardMaterial": {
+          "calls": 10,
+          "triangles": 24744
+        },
+        "Group / Group / Group / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 7,
+          "triangles": 6666
+        },
+        "Group / Group / Group / Group / Group / Points · PointsMaterial": {
+          "calls": 1,
+          "triangles": 13
+        },
+        "Group / Group / Group / nose / Group / mesh_0 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 11076
+        },
+        "Group / Group / Group / nose / Group / mesh_0_1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 27429
+        },
+        "Group / Group / Group / nose / Group / mesh_0_2 · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 256
+        },
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / Group / Group / Group / Group / Mesh · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 5128
+        },
+        "Scene / Group / Group / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 4256
+        },
+        "Scene / Group / Group / Group / Group / Points · PointsMaterial": {
+          "calls": 2,
+          "triangles": 37
+        },
+        "Scene / Group / Group / Group / Group / sublight · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 96
+        },
+        "Scene / Group / Group / Mesh · MeshBasicMaterial": {
+          "calls": 4,
+          "triangles": 8
+        },
+        "Scene / Group / Group / Mesh · MeshStandardMaterial": {
+          "calls": 4,
+          "triangles": 380700
+        },
+        "Scene / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 8962
+        },
+        "Scene / Group / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 1000
+        },
+        "Scene / Group / LineSegments · LineBasicMaterial": {
+          "calls": 1,
+          "triangles": 640
+        },
+        "Scene / Group / Mesh · MeshBasicMaterial": {
+          "calls": 2,
+          "triangles": 256
+        },
+        "Scene / Group / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 267
+        },
+        "Scene / Group / deep-space / deep-debris / Mesh · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 25600
+        },
+        "Scene / Group / deep-space / deep-galaxies / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 16
+        },
+        "Scene / Group / deep-space / deep-labels · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / engines · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 6
+        },
+        "Scene / Group / far-stars · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 8945
+        },
+        "Scene / Group / meteors · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mine lamps · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mines · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / sector-portals / portal-rmportal / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        },
+        "Scene / Group / sector-portals / portal-rmportal-back / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        }
+      },
+      "shipPx": {
+        "w": 154,
+        "h": 79,
+        "box": [
+          564,
+          547,
+          718,
+          626
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 1938.8,
+      "frameMsMedian": 1886.2,
+      "memory": {
+        "geometries": 399,
+        "textures": 172
+      },
+      "metrics": {
+        "colorBuckets": 471,
+        "colorEntropyBits": 7.44,
+        "edgeDensity": 0.428,
+        "luminance": {
+          "mean": 129.7,
+          "p5": 60.9,
+          "p95": 204.2,
+          "contrast": 143.2
+        },
+        "dominantColorShare": 0.022
+      },
+      "errors": []
+    },
+    "far-rim": {
+      "calls": 37,
+      "triangles": 70237,
+      "draws": {
+        "Group / Group / Group / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 1728
+        },
+        "Group / Group / Group / Group / Group / Points · PointsMaterial": {
+          "calls": 1,
+          "triangles": 13
+        },
+        "Group / Group / Group / nose / Group / mesh_0 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 11076
+        },
+        "Group / Group / Group / nose / Group / mesh_0_1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 27429
+        },
+        "Group / Group / Group / nose / Group / mesh_0_2 · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 256
+        },
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / Group / Group / Group / Group / Points · PointsMaterial": {
+          "calls": 2,
+          "triangles": 37
+        },
+        "Scene / Group / Group / Group / Group / sublight · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 96
+        },
+        "Scene / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 2,
+          "triangles": 3970
+        },
+        "Scene / Group / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 1000
+        },
+        "Scene / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 267
+        },
+        "Scene / Group / deep-space / deep-debris / Mesh · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 25600
+        },
+        "Scene / Group / deep-space / deep-galaxies / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 16
+        },
+        "Scene / Group / deep-space / deep-labels · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / deep-space / nebulae / nebula-clouds · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / engines · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 10
+        },
+        "Scene / Group / far-stars · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 8945
+        },
+        "Scene / Group / meteors · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mine lamps · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mines · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / sector-portals / portal-rmportal / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        },
+        "Scene / Group / sector-portals / portal-rmportal-back / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        }
+      },
+      "shipPx": {
+        "w": 154,
+        "h": 80,
+        "box": [
+          564,
+          573,
+          718,
+          653
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 700.2,
+      "frameMsMedian": 674.4,
+      "memory": {
+        "geometries": 399,
+        "textures": 173
+      },
+      "metrics": {
+        "colorBuckets": 71,
+        "colorEntropyBits": 2.39,
+        "edgeDensity": 0.023,
+        "luminance": {
+          "mean": 15,
+          "p5": 0,
+          "p95": 43.1,
+          "contrast": 43.1
+        },
+        "dominantColorShare": 0.543
+      },
+      "errors": []
+    },
+    "old-rim": {
+      "calls": 35,
+      "triangles": 82219,
+      "draws": {
+        "Group / Group / Group / nose / Group / mesh_0 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 11076
+        },
+        "Group / Group / Group / nose / Group / mesh_0_1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 27429
+        },
+        "Group / Group / Group / nose / Group / mesh_0_2 · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 256
+        },
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / Group / Group / Group / Group / sublight · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 96
+        },
+        "Scene / Group / Group / Mesh · MeshStandardMaterial": {
+          "calls": 3,
+          "triangles": 38580
+        },
+        "Scene / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 3968
+        },
+        "Scene / Group / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 1000
+        },
+        "Scene / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 267
+        },
+        "Scene / Group / deep-space / deep-galaxies / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 16
+        },
+        "Scene / Group / deep-space / deep-labels · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / deep-space / nebulae / nebula-clouds · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / engines · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 22
+        },
+        "Scene / Group / expanse / things:rogue · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 720
+        },
+        "Scene / Group / far-stars · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 8945
+        },
+        "Scene / Group / meteors · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mine lamps · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mines · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / sector-portals / portal-rmportal / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        },
+        "Scene / Group / sector-portals / portal-rmportal-back / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        }
+      },
+      "shipPx": {
+        "w": 154,
+        "h": 79,
+        "box": [
+          564,
+          560,
+          718,
+          639
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 701.5,
+      "frameMsMedian": 661.7,
+      "memory": {
+        "geometries": 400,
+        "textures": 173
+      },
+      "metrics": {
+        "colorBuckets": 62,
+        "colorEntropyBits": 2.35,
+        "edgeDensity": 0.021,
+        "luminance": {
+          "mean": 14.9,
+          "p5": 0,
+          "p95": 44.4,
+          "contrast": 44.4
+        },
+        "dominantColorShare": 0.547
+      },
+      "errors": []
+    },
+    "above-core": {
+      "calls": 30,
+      "triangles": 42909,
+      "draws": {
+        "Group / Group / Group / nose / Group / mesh_0 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 11076
+        },
+        "Group / Group / Group / nose / Group / mesh_0_1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 27429
+        },
+        "Group / Group / Group / nose / Group / mesh_0_2 · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 256
+        },
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / Group / Group / Group / Group / sublight · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 96
+        },
+        "Scene / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 3968
+        },
+        "Scene / Group / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 1000
+        },
+        "Scene / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 267
+        },
+        "Scene / Group / deep-space / deep-galaxies / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 16
+        },
+        "Scene / Group / deep-space / deep-labels · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / engines · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 14
+        },
+        "Scene / Group / far-stars · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 8945
+        },
+        "Scene / Group / meteors · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mine lamps · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mines · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / sector-portals / portal-rmportal / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        },
+        "Scene / Group / sector-portals / portal-rmportal-back / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        }
+      },
+      "shipPx": {
+        "w": 154,
+        "h": 79,
+        "box": [
+          564,
+          560,
+          718,
+          639
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 791,
+      "frameMsMedian": 734.6,
+      "memory": {
+        "geometries": 399,
+        "textures": 172
+      },
+      "metrics": {
+        "colorBuckets": 78,
+        "colorEntropyBits": 2.44,
+        "edgeDensity": 0.022,
+        "luminance": {
+          "mean": 18.1,
+          "p5": 0,
+          "p95": 50.4,
+          "contrast": 50.4
+        },
+        "dominantColorShare": 0.519
+      },
+      "errors": []
+    },
+    "expanse-system": {
+      "calls": 44,
+      "triangles": 206959,
+      "draws": {
+        "Group / Group / Group / nose / Group / mesh_0 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 11076
+        },
+        "Group / Group / Group / nose / Group / mesh_0_1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 27429
+        },
+        "Group / Group / Group / nose / Group / mesh_0_2 · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 256
+        },
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / Group / Group / Group / Group / sublight · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 96
+        },
+        "Scene / Group / Group / Mesh · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 35520
+        },
+        "Scene / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 3968
+        },
+        "Scene / Group / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 1000
+        },
+        "Scene / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / Points · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 267
+        },
+        "Scene / Group / deep-space / deep-galaxies / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 16
+        },
+        "Scene / Group / deep-space / deep-labels · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / deep-space / nebulae / nebula-clouds · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / engines · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 14
+        },
+        "Scene / Group / expanse / system:E:1,0:0 / moon:E:1,0:0:0:0 / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 6016
+        },
+        "Scene / Group / expanse / system:E:1,0:0 / moon:E:1,0:0:0:1 / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 6016
+        },
+        "Scene / Group / expanse / system:E:1,0:0 / moon:E:1,0:0:0:2 / Mesh · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 6016
+        },
+        "Scene / Group / expanse / system:E:1,0:0 / planet:E:1,0:0:0 / Mesh · ShaderMaterial": {
+          "calls": 2,
+          "triangles": 36416
+        },
+        "Scene / Group / expanse / system:E:1,0:0 / planet:E:1,0:0:1 / Mesh · ShaderMaterial": {
+          "calls": 2,
+          "triangles": 36416
+        },
+        "Scene / Group / expanse / system:E:1,0:0 / planet:E:1,0:0:2 / Mesh · ShaderMaterial": {
+          "calls": 2,
+          "triangles": 36416
+        },
+        "Scene / Group / expanse / system:E:1,0:0 / star:E:1,0:0 · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 1216
+        },
+        "Scene / Group / far-stars · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 8945
+        },
+        "Scene / Group / landmarks · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 2
+        },
+        "Scene / Group / meteors · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mine lamps · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / mines · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 0
+        },
+        "Scene / Group / sector-portals / portal-rmportal / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        },
+        "Scene / Group / sector-portals / portal-rmportal-back / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 6
+        }
+      },
+      "shipPx": {
+        "w": 152,
+        "h": 77,
+        "box": [
+          565,
+          394,
+          717,
+          470
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 1252.4,
+      "frameMsMedian": 1274,
+      "memory": {
+        "geometries": 409,
+        "textures": 191
+      },
+      "metrics": {
+        "colorBuckets": 194,
+        "colorEntropyBits": 3.27,
+        "edgeDensity": 0.057,
+        "luminance": {
+          "mean": 27.7,
+          "p5": 0,
+          "p95": 71.7,
+          "contrast": 71.7
+        },
+        "dominantColorShare": 0.423
+      },
+      "errors": []
+    }
+  }
+}

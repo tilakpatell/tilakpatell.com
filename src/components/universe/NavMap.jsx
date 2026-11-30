@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RiArrowLeftLine, RiArrowRightLine, RiCloseLine, RiEyeLine, RiFlashlightFill, RiLinkM, RiListUnordered, RiRadarLine, RiRocket2Fill, RiRouteLine, RiSearchLine, RiSpeedUpFill } from 'react-icons/ri';
-import { CHART_VIEWS, DESTINATIONS, DRIVES, KINDS, destinationById, distanceTo, driveById, findDestinations, formatDistance, formatTime, goalOf, legOf, speedWord, tripTime } from './nav';
+import { CHART_VIEWS, DESTINATIONS, DRIVES, KINDS, destinationById, distanceTo, driveById, formatDistance, formatTime, goalOf, legOf, speedWord } from './nav';
 import { mapSectorOf } from './layout';
 import { sectorAt } from '../../lib/space/address';
 import { LENGTH } from './scale';
 import { FRAMES } from './chart/projection';
-import { HAND_MARKS, liveMarks, markById, openView, presetOf, presetView } from './chart/marks';
+import { HAND_MARKS, liveMarks, openView, presetOf, presetView } from './chart/marks';
+import { chartRow, generatedMarks, mergeMarks } from './chart/generated';
+import { cameraGoes, firstPick, groupsOf, holderLine, listOf, markFor, pickedOf, timesFor } from './chart/navList';
+import { useCharted } from './chart/useCharted';
+import { isPlaceId } from './places/ids';
 import { chartKey } from './chart/input';
 import { useChartView } from './chart/useChartView';
 import NavChart from './chart/NavChart';
@@ -42,6 +46,20 @@ import './navmap.css';
 // few times a second while it's open.
 // On a phone it opens on the list, the places by kind, with the chart a tap
 // away: a chart a phone wide has no room for every name or every finger.
+//
+// The generated places, out in the endless universe, are the scene's: the
+// map asks its chart (the handle's `chart`, chart/useCharted.js) for those
+// in view and the ones you know, at most once a second and again on a real
+// move or a search, and has light rows back (chart/generated.js), never a
+// sector. They're drawn under the hand-made places, listed after them (the
+// nearest first, then the ones you know: chart/navList.js), searched by name,
+// type or id, and picked and gone to like any other place. One the scene
+// hasn't found yet shows its name and type, plotting a course, while its
+// sector is fetched once (`fetchPlace`); while the search box holds a query
+// and the scene is still finding places you know, the list says so. Every
+// time and distance goes through the scene's lookup (`look`, which never
+// fetches), and a long trip is timed by lane 3's formula, never flown; a
+// place the lookup hasn't got is timed "—". With no scene there are none.
 
 const ICONS = { hyper: RiFlashlightFill, super: RiSpeedUpFill, cruise: RiRocket2Fill };
 // a phone's width (the stylesheet's own): the list first, the chart a tap away
@@ -51,13 +69,17 @@ const WHY = { interdicted: JAMMED.short, charging: 'Charging' };
 // where the ship is, under the chart: its sector and how far above or below the disc
 const readoutOf = (ship) => (ship ? `${CHART_WORDS.sector(sectorAt(ship.x, ship.y ?? 0, ship.z))} · ${CHART_WORDS.height(formatDistance(Math.abs(ship.y ?? 0)), Math.abs(ship.y ?? 0) < LENGTH ? 0 : Math.sign(ship.y))}` : null);
 const sectorOfShip = (ship) => (ship ? mapSectorOf(ship.x, ship.y ?? 0, ship.z) : 'main');
+const NO_LOOK = Object.freeze({}); // (no scene: the hand-made places alone)
+const NO_MARKS = Object.freeze([]);
 
-export default function NavMap({ where, drive, onDrive, selected = null, live = false, onTravel, onEnter, onWhole, onTour, onClose }) {
+export default function NavMap({ where, drive, onDrive, selected = null, live = false, onTravel, onEnter, onWhole, onTour, onClose, chart: sceneChart = null, look = null, fetchPlace = null }) {
+  // (the scene's lookup, for anything that parks or times: it never fetches)
+  const lookup = look ?? NO_LOOK;
   const [now, setNow] = useState(() => where?.() ?? null);
   const [kind, setKind] = useState('all');
   const [query, setQuery] = useState('');
-  // (what the page has picked, unless that's where the ship is already)
-  const [pick, setPick] = useState(() => (selected && destinationById(selected) && selected !== now?.at ? selected : null));
+  // (what the page has picked, a hand-made place or a generated one, unless that's where the ship is already)
+  const [pick, setPick] = useState(() => firstPick(selected, { look: lookup, now }));
   const [times, setTimes] = useState({});
   const [copied, setCopied] = useState(null); // the place whose link was just copied
   const [mode, setMode] = useState(() => (narrowNow() ? 'list' : 'chart')); // (a phone shows one: the list or the chart)
@@ -70,15 +92,27 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const chart = useChartView(box, { open, ship: now?.ship ?? null, frame: FRAMES.nav });
   const preset = presetOf(chart.view);
   const shipSector = sectorOfShip(now?.ship);
-  const picked = pick ? destinationById(pick) : null;
+  // the generated places: those in view, the ones you know, the nearest you know past the range
+  const searching = query.trim() !== '';
+  const charted = useCharted({ chart: sceneChart, view: chart.view, ship: now?.ship ?? null, search: searching });
+  const { rowOf, more } = charted;
+  const found = useMemo(() => ({ place: (id) => rowOf(id) ?? lookup.place?.(id) ?? null }), [rowOf, lookup]); // (and what the scene has)
+  const dest = (id) => destinationById(id, lookup) ?? rowOf(id);
+  const picked = pick ? pickedOf(pick, { look: lookup, rowOf }) : null;
   const flying = Boolean(now?.ship);
-  const shown = useMemo(() => new Set(findDestinations(kind, query).map((d) => d.id)), [kind, query]);
-  const list = useMemo(() => findDestinations(kind, query), [kind, query]);
+  const { list, shown } = useMemo(() => listOf(kind, query, { more, look: lookup }), [kind, query, more, lookup]);
+  const looking = searching && charted.left > 0; // (places you know the scene is still finding)
 
   // a place picked: its card is at the top of the side panel, wherever the list was scrolled to
   useEffect(() => {
     side.current?.scrollTo?.({ top: 0 });
   }, [pick]);
+  // a generated place picked whose sector the scene hasn't got: fetched, once (lane 3's
+  // fetch, kept among its four); when it lands, the next look finds it and the card fills
+  useEffect(() => {
+    if (!pick || !fetchPlace || !isPlaceId(pick) || lookup.place?.(pick)) return;
+    fetchPlace(pick);
+  }, [pick, fetchPlace, lookup]);
   // the focus in, and back where it was on the way out; Escape closes
   useEffect(() => {
     const was = document.activeElement;
@@ -114,33 +148,44 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   }, [where]);
 
   // how long each drive takes to the place picked, from where the ship is
-  // now (run on its physics: a few milliseconds each), and again every
-  // couple of seconds as it moves
+  // now (run on its physics, or by the formula for a long trip or a
+  // generated place: a few milliseconds each), and again every couple of
+  // seconds as it moves (a generated place the scene hasn't got: "—")
   const shipRef = useRef(null);
   shipRef.current = now?.ship ?? null;
+  const lookRef = useRef(lookup);
+  lookRef.current = lookup;
   useEffect(() => {
     if (!pick) return undefined;
-    const time = () => {
-      const s = shipRef.current;
-      setTimes(s ? Object.fromEntries(DRIVES.map((d) => [d.id, tripTime(s, pick, d.id)])) : {});
-    };
+    const time = () => setTimes(timesFor(shipRef.current, pick, lookRef.current));
     time();
     const t = setInterval(time, 2000);
     return () => clearInterval(t);
   }, [pick, flying]);
 
   // where you are: at a place (within a little of its edge), or nearest one
+  // (a generated one round the ship too, by its light row: the chart's while
+  // it follows the ship, kept while it looks elsewhere, so a pick far off
+  // doesn't move where you are)
+  const around = useRef(NO_MARKS);
+  if (chart.view.follow) around.current = charted.rows;
+  const rows = around.current;
+  const near = useMemo(() => {
+    const by = new Map(rows.map((r) => [r.id, r]));
+    return { place: (id) => by.get(id) ?? null };
+  }, [rows]);
   const here = useMemo(() => {
     const s = now?.ship;
     if (!s) return null;
     let best = null;
-    for (const d of DESTINATIONS) {
-      const gap = distanceTo(s, d.id);
-      if (!best || gap < best.gap) best = { d, gap };
+    for (const d of [...DESTINATIONS, ...rows]) {
+      const gap = distanceTo(s, d.id, near);
+      if (gap !== null && (!best || gap < best.gap)) best = { d, gap };
     }
     return best;
-  }, [now?.ship]);
-  const atId = now?.at ?? (here && here.gap < 40 ? here.d.id : null);
+  }, [now?.ship, rows, near]);
+  const atId = now?.at ?? now?.place ?? (here && here.gap < 40 ? here.d.id : null);
+  const atName = atId ? dest(atId)?.name : null;
 
   const choose = (id) => {
     if (pick === id) go(id);
@@ -151,11 +196,11 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const canFly = flying && !now?.foot && !now?.crashed;
   const at = (id) => goalOf(id) === atId; // (a star system: at its gate)
   // can the place picked be gone to, and how (with a ship, by its drive;
-  // without one, the camera goes to a station or a world; a system at whose
-  // gate you already are goes straight in)
-  const goable = (d) => d && !(at(d.id) && !d.via) && (canFly || (!flying && d.kind !== 'wonder'));
+  // without one, the camera goes to a hand-made station or world; a system
+  // at whose gate you already are goes straight in)
+  const goable = (d) => d && !(at(d.id) && !d.via) && (canFly || (!flying && cameraGoes(d)));
   const go = (id = pick) => {
-    const d = destinationById(id);
+    const d = dest(id);
     if (!goable(d)) return;
     if (d.via && at(d.id)) {
       onEnter?.(d.id);
@@ -164,15 +209,21 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
     onTravel(id, drive);
   };
 
-  const goingTo = now?.going ? destinationById(now.going.id) : null;
+  const goingTo = now?.going ? dest(now.going.id) : null;
   const course = picked && !at(picked.id) ? picked : goingTo;
   // (drawn to the place, or to the portal or gate on the way to it)
-  const courseTo = course && now?.ship ? (destinationById(legOf(now.ship, course.id))?.at ?? course.at) : null;
-  const marks = useMemo(() => [...HAND_MARKS, ...liveMarks(now)], [now]);
-  const dim = useMemo(() => new Set(HAND_MARKS.filter((m) => m.pickable && !shown.has(m.id)).map((m) => m.id)), [shown]);
+  const courseTo = course && now?.ship ? (dest(legOf(now.ship, course.id))?.at ?? course.at) : null;
+  // the marks: the hand-made, the live (the way back before a place in view that's it too),
+  // the generated, and a generated pick that's none of them, kept on the chart
+  const moving = useMemo(() => liveMarks(now), [now]);
+  const pickMark = picked?.generated && !charted.marks.some((m) => m.id === picked.id) ? generatedMarks([chartRow(picked)]) : NO_MARKS;
+  const marks = mergeMarks(HAND_MARKS, moving, charted.marks, pickMark);
+  // (every place not in the list's filter or search, the generated ones too; the live marks never)
+  const dim = useMemo(() => new Set([...HAND_MARKS, ...charted.marks].filter((m) => m.pickable && !shown.has(m.id)).map((m) => m.id)), [shown, charted.marks]);
   const front = now?.front ? { ...now.front, name: `The front · ${now.front.name}` } : null;
-  // to a place picked from the list or the search: the chart goes to it (a station brings the home system in)
-  const reveal = (d) => chart.show(markById(d.via ?? d.id));
+  // to a place picked from the list or the search: the chart goes to it (a station brings the home
+  // system in; a place you know far off, by its light row)
+  const reveal = (d) => chart.show(markFor(d.via ?? d.id, { merged: marks, rowOf }));
   // the way out of the home system or the Curve, along the chart's foot
   const out =
     preset === 'home'
@@ -183,7 +234,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
 
   const verb = (d) => {
     if (!d) return '';
-    if (!flying) return d.kind === 'wonder' ? PICK_A_SHIP.replace(/\.$/, '') : d.via ? `Show me the gate` : `Show me ${d.name}`;
+    if (!flying) return !cameraGoes(d) ? PICK_A_SHIP.replace(/\.$/, '') : d.via ? `Show me the gate` : `Show me ${d.name}`;
     if (now?.foot) return 'Back in the ship first (G)';
     if (at(d.id)) return d.via ? `Through the gate to ${d.name}` : `You’re at ${d.name}`;
     if (d.sector !== shipSector) return `${driveById(fallsBack ? 'super' : drive).verb} through the portal to ${d.name}`;
@@ -213,9 +264,8 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
     </div>
   );
   // the list, a group a kind (headed when there's more than one)
-  const groups = KINDS.filter((g) => g.id !== 'all')
-    .map((g) => ({ ...g, places: list.filter((d) => d.kind === g.id) }))
-    .filter((g) => g.places.length);
+  const groups = groupsOf(list);
+  const holder = flying ? holderLine(now.holder) : null;
 
   return createPortal(
     <div className="navmap dark-scope" role="dialog" aria-modal="true" aria-labelledby="navmap-title" data-mode={mode} style={{ '--pick': picked?.color ?? '#9fd8ff' }}>
@@ -312,7 +362,8 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
               {flying ? (
                 <>
                   <p className="navmap-kicker">Your ship</p>
-                  <p className="navmap-where">{atId ? `At ${destinationById(atId).name}` : here ? `${formatDistance(here.gap)} from ${here.d.name}` : 'Deep space'}</p>
+                  <p className="navmap-where">{atName ? `At ${atName}` : here ? `${formatDistance(here.gap)} from ${here.d.name}` : 'Deep space'}</p>
+                  {holder && <p className="navmap-meta navmap-holder">{holder}</p>}
                   <p className="navmap-meta">
                     {now.foot ? 'You’re out on foot' : speedWord(now.ship.speed)}
                     {goingTo && !now.foot ? `, ${now.going.drive === 'hyper' ? 'jumping' : 'on the way'} to ${goingTo.name}` : ''}
@@ -360,7 +411,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
                   <dl className="navmap-stats">
                     <div>
                       <dt>Distance</dt>
-                      <dd>{formatDistance(distanceTo(now.ship, picked.id))}</dd>
+                      <dd>{formatDistance(distanceTo(now.ship, picked.id, found))}</dd>
                     </div>
                     <div>
                       <dt>By {driveById(fallsBack ? 'super' : drive).name.toLowerCase()}</dt>
@@ -385,10 +436,11 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
             ) : (
               <div className="navmap-list-box">
                 <p className="navmap-tap">{NAV.tap}</p>
-                {list.length !== DESTINATIONS.length && <p className="navmap-kicker">{`${list.length} ${list.length === 1 ? 'place' : 'places'}`}</p>}
+                {(kind !== 'all' || searching) && <p className="navmap-kicker">{`${list.length} ${list.length === 1 ? 'place' : 'places'}`}</p>}
+                {looking && <p className="navmap-meta navmap-looking">{CHART_WORDS.looking}</p>}
                 {list.length ? (
                   groups.map((g) => (
-                    <section key={g.id} className="navmap-group" aria-label={groups.length > 1 ? g.name : undefined}>
+                    <section key={g.id} className="navmap-group" data-group={g.id} aria-label={groups.length > 1 ? g.name : undefined}>
                       {groups.length > 1 && (
                         <h3 className="navmap-group-name">
                           {g.name} <span>{g.places.length}</span>
@@ -414,14 +466,14 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
                                 {d.name}
                                 {flying && <span className="navmap-list-type">{d.type}</span>}
                               </span>
-                              <span className="navmap-list-meta">{at(d.id) ? 'Here' : flying ? formatDistance(distanceTo(now.ship, d.id)) : d.type}</span>
+                              <span className="navmap-list-meta">{at(d.id) ? 'Here' : flying ? formatDistance(distanceTo(now.ship, d.id, found)) : d.type}</span>
                             </button>
                           </li>
                         ))}
                       </ul>
                     </section>
                   ))
-                ) : (
+                ) : looking ? null : (
                   <p className="navmap-meta">Nothing by that name. Try a world (Marvel), a page (Projects) or a kind of thing (nebula).</p>
                 )}
               </div>

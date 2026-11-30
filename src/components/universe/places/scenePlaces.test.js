@@ -37,7 +37,7 @@ const fakePool = () => ({
   request: vi.fn(async (name, m) => sectorJob(m).answer),
   cancel: vi.fn(),
 });
-function make({ sectors, universe, workers, startAt, turn = 0, device = { tier: 'mid' } } = {}) {
+function make({ sectors, universe, workers, startAt, turn = 0, device = { tier: 'mid' }, named } = {}) {
   const shown = [];
   // (keyed as lane 2's chunk grid names a cell, not by the sector's id)
   const own = sectors ?? new Map([['1,0,0', universe ? fullSector(universe, 1, 0, 0) : s]]);
@@ -72,6 +72,7 @@ function make({ sectors, universe, workers, startAt, turn = 0, device = { tier: 
     tags: () => ({}),
     makeTags: () => ({ show: (list) => shown.push(list), dispose() {} }),
     frame: () => ({ w: 1280, h: 720 }),
+    named,
   });
   const tick = (ship, more = {}) => {
     camera = fakeCamera(ship, group);
@@ -353,6 +354,23 @@ describe('the scene’s generated places', () => {
       expect(shown.at(-1)).toEqual([]);
       tick({ ...park, speed: 0 }, { flying: false });
       expect(shown.at(-1)).toEqual([]);
+    });
+    // (lane 6b's scene chart knows a place by name once it has been shown)
+    it('names to `named` the places it newly tags, once each, none while held', () => {
+      const named = [];
+      const { tick } = make({ named: (ids) => named.push([...ids]) });
+      const ship = { ...park, speed: 0, heading: headingTo(-1, 0) };
+      const facing = { nose: [-1, 0, 0] };
+      tick(ship, facing);
+      expect(named).toHaveLength(1);
+      expect(named[0]).toContain(st.id);
+      tick(ship, facing);
+      tick(ship, { ...facing, held: true });
+      expect(named).toHaveLength(1);
+    });
+    it('hands the page its lookups as the scene’s handle names them, the one that never fetches among them', () => {
+      const { p } = make();
+      expect(p.handle).toEqual({ place: p.find, fetchPlace: p.fetch, nearby: p.nearby, look: p.look });
     });
     it('picks a thing far off where it shows, with the map turned', () => {
       const row = thingRow(s, 40);

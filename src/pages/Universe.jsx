@@ -107,7 +107,7 @@ export default function Universe({ ask = false }) {
   const [docked, setDocked] = useState(null); // (the station the ship's docked at)
   const [at, setAt] = useState(null); // (and the hand-made place it's at)
   const reduced = useReducedMotion();
-  const map = useRef({ live: false, dive: () => 0, escape: () => false, whole: () => false, travel: () => false, where: () => null, place: () => null, fetchPlace: async () => null, nearby: () => [] }); // the 3D map, while it's drawing
+  const map = useRef({ live: false, dive: () => 0, escape: () => false, whole: () => false, travel: () => false, where: () => null, place: () => null, fetchPlace: async () => null, nearby: () => [], chart: () => null, look: null }); // the 3D map, while it's drawing
   const comms = useRef(null);
   const [ship, setShip] = useState(() => parseShip(local.get(SHIP_KEY)));
   const crew = crewById(ship);
@@ -668,9 +668,12 @@ export default function Universe({ ask = false }) {
         <Suspense fallback={null}>
           <NavMap
             where={map.current.live ? map.current.where : null}
+            chart={map.current.live ? map.current.chart : null}
+            look={map.current.live ? map.current.look : null}
+            fetchPlace={map.current.live ? map.current.fetchPlace : null}
             drive={drive}
             onDrive={setDrive}
-            selected={selected}
+            selected={selected ?? place}
             live={map.current.live}
             onTravel={(id, d) => travel(id, d)}
             onEnter={enterDest}

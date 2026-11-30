@@ -221,3 +221,21 @@ describe('the tags, in both', () => {
     }
   });
 });
+
+describe('a pilot’s height, for the chart', () => {
+  // (each twin as make() runs it, but with one pilot, flying high over the disc)
+  const high = (P) => {
+    const pilots = P.createPilots(new THREE.Group(), { colors: { xwing: '#ff4a3d', tie: '#4aff6a' }, fleet: fleet(), kinds: HUNTER_KINDS });
+    const client = { peers: new Map([['hi', peer('hi', { snaps: [0, 100].map((at) => ({ ...snaps(0)[0], at, y: 2500 })) })]]), takeShots: () => [] };
+    for (let i = 0; i < 3; i++) pilots.update(1 / 60, 150 + i * 16, client, null);
+    return pilots;
+  };
+
+  it('is where they were last seen, as their x and z are, in both', () => {
+    for (const P of [glsl, nodes]) {
+      const pilots = high(P);
+      expect(pilots.chart.find((p) => p.id === 'hi').y).toBe(2500);
+      pilots.dispose();
+    }
+  });
+});

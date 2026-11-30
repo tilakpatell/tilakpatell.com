@@ -1,12 +1,12 @@
 /* global window, document */
 // A browser check of the universe nav map (NavMap.jsx). With the dev server
 // up (npx vite --port 5173) and Chrome at $CHROME (or /opt/google/chrome):
-//   OUT=/tmp/shots node scripts/navmap-check.mjs [desktop|phone|minimap|far]
+//   OUT=/tmp/shots node scripts/navmap-check.mjs [desktop|phone|minimap|far|endless]
 // The chart (universe/chart/): it opens on the ship, the wheel and − zoom
 // it, typing in the search doesn't, a drag from a place's name moves it and
 // picks nothing, a Shift-drag tilts it; far out the ship is still on it.
 // (BASE says which server, http://localhost:5173 by default; CHROME or
-// CHROMIUM which browser)
+// CHROMIUM which browser; QUALITY the device tier, low by default)
 // It opens the map, checks the labels and the go button, jumps to a wonder
 // (the ship has to be out under the site's jump, which clears the world's
 // card from the panel), tries a second jump while the hyperdrive charges,
@@ -16,11 +16,12 @@
 // software, slowly: clicks go through the DOM, and the waits are long.
 import { chromium } from 'playwright-core';
 import { shipFromMiddle, shipOnChart, sectorWords } from './lib/navmap.mjs';
+import { endlessMode } from './lib/navmap-endless.mjs';
 
 const out = process.env.OUT ?? '.';
 const only = process.argv[2];
 const BASE = (process.env.BASE ?? 'http://localhost:5173').replace(/\/$/, '');
-const URL = `${BASE}/?quality=low#/universe`;
+const URL = `${BASE}/?quality=${process.env.QUALITY ?? 'low'}#/universe`;
 const run = (m) => !only || only === m;
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? process.env.CHROMIUM ?? '/opt/google/chrome/chrome', args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const errors = [];
@@ -57,6 +58,8 @@ const click = (page, sel, nth = 0) =>
     [sel, nth],
   );
 const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png`, timeout: 120000 });
+// (the endless mode's, for the evidence: JPEG at 80, each well under 1 MB)
+const jpg = (page, name) => page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 80, timeout: 300000 });
 const state = (page) => page.evaluate(() => ({ ...window.__universe(), hash: window.location.hash }));
 const navOpen = (page) => page.waitForSelector('.navmap', { timeout: 60000 });
 // the names showing on the chart: two that meet, or one past its circle's
@@ -455,6 +458,9 @@ if (run('far')) {
   await shot(page, '16-far-ship-pinned');
   await page.context().close();
 }
+
+// out among the generated places (lane 6b): its body is lib/navmap-endless.mjs's, handed this check's helpers
+if (run('endless')) await endlessMode({ open, check, click, jpg, namesClash, pickByName, errors });
 
 console.log(errors.length ? `page errors: ${JSON.stringify(errors.slice(0, 8))}` : 'no page errors');
 console.log(problems.length ? `${problems.length} FAILED` : 'all ok');

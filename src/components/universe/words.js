@@ -292,8 +292,11 @@ export const PLACE = {
 
 // The nav map's chart: its tools, its readout of where the ship is (its
 // sector, lib/space/address.js, and how far above or below the disc the
-// hand-made places sit in), and its keys. ("3D view" is retired: the chart
-// tilts and turns, and looks straight down again.)
+// hand-made places sit in), its keys, and the way back's name (the wormhole,
+// or the point, a throw took you from). ("3D view" is retired: the chart
+// tilts and turns, and looks straight down again.) And the side panel's:
+// whose space the ship is in (lane 4b's holder, as a place's card says it),
+// and the search's line while the places you know are still being found.
 export const CHART_WORDS = {
   tools: 'Chart',
   zoomIn: 'Zoom in',
@@ -304,4 +307,7 @@ export const CHART_WORDS = {
   sector: ([sx, sy, sz]) => `Sector ${[sx, sy, sz].map((n) => String(n).replace('-', '−')).join(', ')}`,
   height: (far, side) => (side === 0 ? 'Level with the disc' : `${far} ${side > 0 ? 'above' : 'below'} the disc`),
   keys: 'zoom in and out, 0 back to the ship',
+  cameFrom: 'Where you came from',
+  holder: (name) => `${PLACE.facts.held} ${PLACE.held(name)}`,
+  looking: 'Still looking through the places you know…',
 };

@@ -12,11 +12,15 @@
 // start with a ship), `old-rim` (from inside where the rim was to past it, on
 // the pulse drive), `boundary` (across x = 60,000, till the new face is in),
 // `system` (into the nearest generated system, till it's built whole) and
-// `climb` (up to 50,000 above home, a few thousand a step), `gargantuan` (to
-// 15,000 past the edge of the nearest, till its mesh is built), `kinds` (a
-// sweep of every kind of thing drawn near, lane 4a's, each from inside its
-// reach till its drawer shows it) and `act` (E at debris salvages it, an ion
-// storm drains the shields), then `travel`
+// `climb` (up to 50,000 above home, a few thousand a step), `map` (lane 6b's:
+// ./lib/endless-map.mjs, by Ledex, the nav map's generated places at the
+// neighbourhood, and its ask and the work off it timed there and at the
+// universe level with the table full, each a median of 4 ms at most),
+// `gargantuan` (to 15,000 past the edge of the nearest, till its mesh is
+// built), `kinds` (a sweep of every kind of thing drawn near, lane 4a's, each
+// from inside its reach till its drawer shows it) and `act` (E at debris
+// salvages it, an ion storm drains the shields: both ./lib/endless-things.mjs),
+// then `travel`
 // (super speed to a generated system and the jump to one in the next sector,
 // each waited for till the ship is at the place's own park, then a planet,
 // which moves, carried at its park for 30 s of the wall clock) and `dock`
@@ -56,7 +60,7 @@
 // on flat ground, out of the ship and a few steps on foot, shot on a phone
 // too, put a long way off till the finest ground follows, and back in),
 // `back` (taken off: the page goes back to that planet, the ship parked in
-// its orbit, facing it) and `gas` (back in the universe,
+// its orbit, facing it) and `gas` (./lib/endless-gas.mjs: back in the universe,
 // the nearest giant flown at: the ship turned back out of its air with its
 // line, and the page stays). `weigh` runs only when `--only` names it: what a
 // phone downloads to fly a generated planet and then walk it, in MB.
@@ -64,11 +68,14 @@
 // pops (the far layer's: a disc from nothing to whole in a frame), the
 // Expanse's own time a frame, the draw calls and triangles, the places within
 // 9,000 and the nearest (generated, and the site's own stations, worlds and
-// wonders), and the page's errors.
+// wonders), the page's errors, and, the nav map opened with M, whether the
+// ship is on its chart (lane 6a's shipOnChart: `map`, 'ok' or 'FAIL', at each
+// leg of `travel` too).
 //
 // Exit 1 on a pop over 4 px, an error, a step that never arrives, fewer than
-// three places within 9,000 or none within 6,000 (the spec's numbers), or the
-// ship pushed back down on the climb. The Expanse's time is printed, not
+// three places within 9,000 or none within 6,000 (the spec's numbers), the
+// ship pushed back down on the climb or off the nav map's chart, or a median
+// of the chart's over 4 ms. The Expanse's time is printed, not
 // judged: headless Chromium draws in software here, so it says little of a
 // real chip (its budget is universe/budget.js's `expanseMs`).
 import { spawn } from 'node:child_process';
@@ -82,6 +89,9 @@ import { findChromium } from './lib/chromium.mjs';
 import { arrivalStep } from './lib/endless-arrival.mjs';
 import { fightsStep } from './lib/endless-fights.mjs';
 import { flownLeg } from './lib/endless-flown.mjs';
+import { bodyFinder, gasStep } from './lib/endless-gas.mjs';
+import { mapStep, onChart } from './lib/endless-map.mjs';
+import { actStep, kindsStep } from './lib/endless-things.mjs';
 import { flySteps } from './lib/fly-steps.mjs'; // planet flight
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -172,7 +182,10 @@ const step = async (name, go, arrived, arg) => {
   if (!ok) return fail(`${name}: never arrived`);
   await page.waitForTimeout(1500);
   const r = await read();
+  const seen = await onChart(page); // (and the ship on the nav map's chart: lib/endless-map.mjs)
+  r.map = seen.map;
   console.log(`${name.padEnd(9)} ${JSON.stringify(r)}`);
+  if (seen.why) fail(`${name}: ${seen.why}`);
   if (r.pops.px > 4) fail(`${name}: a pop of ${Math.round(r.pops.px)} px`);
   if (r.around.count < 3) fail(`${name}: ${r.around.count} places within 9,000 (want 3)`);
   if (r.around.nearest > 6000) fail(`${name}: the nearest place is ${Math.round(r.around.nearest)} off (want 6,000 or less)`);
@@ -205,6 +218,11 @@ const leg = async (id, drive) => {
   if (!there) return fail(`travel: never parked at ${id} by ${drive}`);
   const s = await page.evaluate(() => window.__universeDebug.state.ship);
   console.log(`travel    ${id} by ${drive}: parked at ${[s.x, s.y, s.z].map(Math.round)}`);
+  // (and known from now on as a place you've been: the scene's chart, lane 6b)
+  if (!(await until((id) => window.__universeDebug.charted.known().some((k) => k.id === id && k.how === 'visited'), id, 30000))) fail(`travel: ${id} isn't among the places known as visited`);
+  const seen = await onChart(page); // (and the ship on the nav map's chart there)
+  console.log(`travel    ${id}: ${JSON.stringify({ map: seen.map })}`);
+  if (seen.why) fail(`travel: at ${id}, ${seen.why}`);
 };
 // a planet moves: the way-to-go marker shows it on the way, and once there
 // the ship is carried with it, still at its park 30 s on
@@ -616,37 +634,8 @@ const travelStep = async () => {
   await planetLeg();
 };
 
-// Into the k-th nearest generated system of those loaded round the ship (0, the nearest), as
-// the `system` step goes into the nearest, and wait till it's built whole and its orbit maps
-// are in; then what the landing finds there (`nearest(kind)`). Its id, and that find.
-const intoSystem = async (k, kind) => {
-  const id = await page.evaluate((k) => {
-    const d = window.__universeDebug;
-    const s = d.state.ship;
-    const all = [];
-    for (const sec of d.expanse.sectors().values()) for (const sys of sec.systems) all.push({ sys, dist: Math.hypot(sys.at[0] - s.x, sys.at[1] - s.y, sys.at[2] - s.z) });
-    all.sort((a, b) => a.dist - b.dist);
-    const sys = all[k]?.sys;
-    if (!sys) return null;
-    d.teleport(sys.at[0], sys.at[1] + sys.reach * 0.3, sys.at[2] + sys.reach * 0.8, 0, -0.25);
-    return sys.id;
-  }, k);
-  if (!id) return { id: null, found: null };
-  const built = await until((id) => window.__universeDebug.expanse.built().has(id) && window.__universeDebug.landing.pending() === 0, id, 300000);
-  if (!built) return { id, found: null };
-  return { id, found: await page.evaluate((kind) => window.__universeDebug.landing.nearest(kind), kind) };
-};
-// up to five systems, nearest first, till one has a body of the kind; the ids tried
-const findBody = async (kind) => {
-  const tried = [];
-  for (let k = 0; k < 5; k++) {
-    const { id, found } = await intoSystem(k, kind);
-    if (!id) break;
-    tried.push(id);
-    if (found) return { found, tried };
-  }
-  return { found: null, tried };
-};
+// into a generated system for a body of a kind (`dive`'s and `gas`'s, lane 5b's: ./lib/endless-gas.mjs)
+const { findBody } = bodyFinder({ page, until });
 // The route's own page back in the universe, in E:1,0 with its 27 sectors in, where a step
 // before left it parked (a fresh page's step) or on another page: whether it came
 const inSpace = async (what) => {
@@ -664,40 +653,6 @@ const inSpace = async (what) => {
 // `dive`, `ground`, `back` and `weigh`: the planet flight's, on its island (./lib/fly-steps.mjs)
 const flightSteps = flySteps({ page, until, fail, inSpace, findBody, browser, base, quality: QUALITY, errors, park: () => (parked = true), root: ROOT });
 // planet flight: end
-// `gas`: back in the universe, inside a generated system, the nearest giant flown at under
-// power (W held till it's turned). Its air turns the ship back out with its line, the page
-// stays, and the ship stays out of its air.
-const gasStep = async () => {
-  if (!(await inSpace('gas'))) return;
-  const { found: id, tried } = await findBody('gas');
-  if (!id) return fail(`gas: no giant in ${tried.join(', ') || 'any system loaded'}`);
-  if (!(await page.evaluate((id) => window.__universeDebug.landing.diveAt(id), id))) return fail(`gas: ${id} wouldn't take the ship`);
-  await page.keyboard.down('w');
-  const turned = await until((id) => window.__universeDebug.landing.state().turned === id, id, 300000);
-  await page.keyboard.up('w');
-  if (!turned) return fail(`gas: never turned back from ${id}`);
-  // (thirty frames on: the page still the universe's, the ship still out of the giant's air)
-  const held = await page.evaluate(
-    (id) =>
-      new Promise((done) => {
-        let n = 0;
-        let worst = Infinity;
-        const look = () => {
-          const d = window.__universeDebug;
-          const b = d?.landing.ball(id);
-          const s = d?.state.ship;
-          if (!window.location.hash.startsWith('#/universe') || !b || !s) return done({ ok: false, n, hash: window.location.hash });
-          worst = Math.min(worst, Math.hypot(s.x - b.at[0], s.y - b.at[1], s.z - b.at[2]) / (b.r * 1.2));
-          if (++n >= 30) return done({ ok: worst >= 1, n, worst });
-          window.requestAnimationFrame(look);
-        };
-        window.requestAnimationFrame(look);
-      }),
-    id,
-  );
-  if (!held.ok) return fail(`gas: ${JSON.stringify(held)}`);
-  console.log(`gas       ${id}: turned back, and out of its air for ${held.n} frames (at ${held.worst.toFixed(2)} of its air's top at the nearest)`);
-};
 
 try {
   await page.goto(`${base}/?quality=${QUALITY}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
@@ -730,6 +685,7 @@ try {
     if (lowest < 0) fail(`climb: pushed back down by ${Math.round(-lowest)}`);
     await step('climb', null, loaded27);
   }
+  if (runs('map')) await mapStep({ page, fail, until, shots: SHOTS }); // (lane 6b's: ./lib/endless-map.mjs)
   if (runs('gargantuan')) {
     // a gargantuan (lane 4a's): the nearest in the 3 × 3 × 3, from 15,000 past its edge, till its mesh is up
     const giant = await page.evaluate(() => {
@@ -761,111 +717,8 @@ try {
       else if (r) console.log(`          ${giant.kind} ${giant.id} built, ${Math.round(giant.d)} off at the start`);
     }
   }
-  if (runs('kinds')) {
-    // every kind of thing drawn near (lane 4a's dev sweep): the nearest of each in the 3 × 3 × 3, from
-    // inside its reach, till its drawer shows it. (The lattice's kinds in THING_KINDS' order.)
-    const LATTICE = ['rock', 'ice', 'derelict', 'rogue', 'outpost', 'beacon', 'relay', 'monolith'];
-    const KINDS = ['outpost', 'beacon', 'relay', 'monolith', 'comet', 'field', 'icefield', 'rig', 'debris', 'fleet', 'shipyard', 'storm', 'herd', 'swarm', 'pulsar', 'magnetar', 'protostar', 'wormhole'];
-    for (const kind of KINDS) {
-      const spot = await page.evaluate(
-        ([kind, lattice]) => {
-          const s = window.__universeDebug.state.ship;
-          const k = lattice.indexOf(kind);
-          // (where a mover is now: gen/paths.js's pathAt, restated, on the shared clock)
-          const t = Date.now() / 1000;
-          const frac = (x) => x - Math.floor(x);
-          const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-          const now = (r) => {
-            const p = r.path;
-            if (!p) return r.at;
-            if (p.type === 'kepler') {
-              const M = 2 * Math.PI * (frac(t / p.period) + p.phase);
-              let E = M + p.e * Math.sin(M);
-              for (let i = 0; i < 30; i++) E -= (E - p.e * Math.sin(E) - M) / (1 - p.e * Math.cos(E));
-              const a = p.q / (1 - p.e);
-              const x = a * (Math.cos(E) - p.e);
-              const y = a * Math.sqrt(1 - p.e * p.e) * Math.sin(E);
-              const side = cross(p.normal, p.peri);
-              return [0, 1, 2].map((i) => p.focus[i] + x * p.peri[i] + y * side[i]);
-            }
-            const th = 2 * Math.PI * frac(p.revs * frac(t / 65536) + p.phase);
-            const side = cross(p.normal, p.ref);
-            return [0, 1, 2].map((i) => p.centre[i] + Math.cos(th) * p.radius * p.ref[i] + Math.sin(th) * p.radius * side[i]);
-          };
-          let best = null;
-          const take = (at, size, reach) => {
-            const d = Math.hypot(at[0] - s.x, at[1] - s.y, at[2] - s.z);
-            if (!best || d < best.d) best = { at, size, reach, d };
-          };
-          for (const sec of window.__universeDebug.expanse.sectors().values()) {
-            if (k >= 0) {
-              const t = sec.things;
-              for (let i = 0; i < t.count; i++) if (t.kind[i] === k) take([0, 1, 2].map((a) => sec.origin[a] + t.at[i * 3 + a]), t.size[i], 30 * t.size[i]);
-            } else for (const rows of Object.values(sec.extras ?? {})) for (const r of rows) if (r.kind === kind) take(now(r), r.size, 8 * r.size);
-          }
-          return best;
-        },
-        [kind, LATTICE],
-      );
-      if (!spot) {
-        console.log(`kind      ${kind}: none in the 3 × 3 × 3`);
-        continue;
-      }
-      await page.evaluate((p) => window.__universeDebug.teleport(p.at[0], p.at[1], p.at[2] + Math.max(p.size * 2.5, p.reach * 0.4), 0, 0), spot);
-      const drawn = await until(
-        (kind) => {
-          let n = 0;
-          window.__universeDebug.scene.traverse((o) => {
-            if (o.name?.startsWith(`things:${kind}:`) && o.visible) n += o.count ?? 1;
-          });
-          return n > 0;
-        },
-        kind,
-        90000,
-      );
-      console.log(`kind      ${kind.padEnd(9)} ${drawn ? 'drawn' : 'NOT drawn'}`);
-      if (!drawn) fail(`kind: ${kind} never drawn near`);
-    }
-  }
-  if (runs('act')) {
-    // what you can do (lane 4a's): E at a debris field salvages it; an ion storm drains the shields
-    const nearest = (kind) =>
-      page.evaluate((kind) => {
-        const s = window.__universeDebug.state.ship;
-        let best = null;
-        for (const sec of window.__universeDebug.expanse.sectors().values())
-          for (const r of sec.extras?.[kind] ?? []) {
-            const d = Math.hypot(r.at[0] - s.x, r.at[1] - s.y, r.at[2] - s.z);
-            if (!best || d < best.d) best = { at: r.at, size: r.size, path: r.path ?? null, d };
-          }
-        return best;
-      }, kind);
-    const debris = await nearest('debris');
-    if (debris) {
-      await page.evaluate((p) => window.__universeDebug.teleport(p.at[0], p.at[1], p.at[2], 0, 0), debris);
-      const said = await until(() => /^E: /.test(window.__universeDebug.state.note?.text ?? ''), null, 60000);
-      await page.keyboard.press('e');
-      const done = said && (await until(() => /^Salvaged /.test(window.__universeDebug.state.note?.text ?? ''), null, 30000));
-      console.log(`act       salvage ${done ? 'ok' : 'NOT done'}`);
-      if (!done) fail('act: E at debris never salvaged it');
-    }
-    const storm = await nearest('storm');
-    if (storm) {
-      // (its middle on its loop now, as the sweep works it out; the drain is 4 a second)
-      await page.evaluate((p) => {
-        const q = p.path;
-        const fr = (x) => x - Math.floor(x);
-        const th = 2 * Math.PI * fr(q.revs * fr(Date.now() / 1000 / 65536) + q.phase);
-        const side = [q.normal[1] * q.ref[2] - q.normal[2] * q.ref[1], q.normal[2] * q.ref[0] - q.normal[0] * q.ref[2], q.normal[0] * q.ref[1] - q.normal[1] * q.ref[0]];
-        const c = [0, 1, 2].map((i) => q.centre[i] + Math.cos(th) * q.radius * q.ref[i] + Math.sin(th) * q.radius * side[i]);
-        window.__universeDebug.state.shield = 100;
-        window.__universeDebug.teleport(c[0], c[1], c[2], 0, 0);
-      }, storm);
-      const drained = await until(() => window.__universeDebug.state.shield < 99, null, 60000);
-      console.log(`act       storm drain ${drained ? 'ok' : 'NOT seen'}`);
-      if (!drained) fail('act: an ion storm never drained the shields');
-    }
-  }
+  if (runs('kinds')) await kindsStep({ page, until, fail }); // (lane 4a's: ./lib/endless-things.mjs)
+  if (runs('act')) await actStep({ page, until, fail });
   if (runs('events')) await eventsStep();
   if (runs('life')) await lifeStep();
   if (runs('fights')) await fightsStep({ page, fail, until, shots: SHOTS });
@@ -879,7 +732,7 @@ try {
   if (runs('ground')) await flightSteps.ground(); // planet flight
   if (runs('back')) await flightSteps.back(); // planet flight
   if (ONLY?.includes('weigh')) await flightSteps.weigh(); // planet flight
-  if (runs('gas')) await gasStep();
+  if (runs('gas')) await gasStep({ page, until, fail, inSpace, findBody });
   if (runs('arrival')) await arrivalStep({ freshPage, quiet, base, quality: QUALITY, fail, shots: SHOTS });
 } catch (e) {
   fail(String(e.message ?? e));

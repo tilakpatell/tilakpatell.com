@@ -41,7 +41,8 @@
 //   hit(from, to) → hit or null, near(p, r) → ships, bodies(p, r) → shipHits.js's bodies (the small
 //   ships), solids(p, r) → ship.js's solids (the big ones), convoy(ship, side, { ports, solids }) → boolean,
 //   convoyAt() → [x, y, z] | null, distress(ship, side) → the one in distress (an Object3D) or null,
-//   pulled(path, speed, side) → boolean (one dragged in by a black hole's tide), clear(), dispose() }
+//   pulled(path, speed, side) → boolean (one dragged in by a black hole's tide), clear(), dispose(),
+//   chart → [{ id, kind, x, y, z }] (each group by its lead, for the nav map) }
 // A convoy out in the generated universe flies between two of a system's
 // ports (events/life.js's, each { at, reach }) on lanes.js's portLane, from
 // the point of it nearest you; with no two whose lane comes near you, past
@@ -703,6 +704,17 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     // what's flying, for checking from a browser
     get groups() {
       return live.map((g) => ({ id: g.id, kind: g.kind, event: g.event, flyby: g.flyby, dock: g.dock, port: g.port, fade: g.fadeIn || g.fadeOut, peel: g.peel, flee: +g.flee.toFixed(2), t: +g.t.toFixed(3), alive: g.members.filter((m) => m.alive).length, offsets: g.members.map((m) => m.offset), peels: g.members.map((m) => m.peelTo), ships: g.members.filter((m) => m.alive).map((m) => m.model.group.position.toArray()), lead: g.members.find((m) => m.alive)?.model.group.position.toArray().map((v) => +v.toFixed(2)) }));
+    },
+
+    // what's flying, for the nav map: each group by its first ship still
+    // flying, in the map's frame (light: no arrays, four times a second)
+    get chart() {
+      const out = [];
+      for (const g of live) {
+        const lead = g.members.find((m) => m.alive)?.model.group.position;
+        if (lead) out.push({ id: g.id, kind: g.kind, x: lead.x, y: lead.y, z: lead.z });
+      }
+      return out;
     },
 
     get count() {
