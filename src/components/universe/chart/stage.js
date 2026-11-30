@@ -28,8 +28,13 @@
 //   finer grid's. cells: the focus's sector, lit and
 //   named, and the eight round it once a sector is STAGE.names across (the
 //   chart is never a crowd of numbers); x and y its name's corner
-// horizonAt(view, frame) → the page's y the plane's horizon is at (above the
-//   frame, mostly), or null looking straight down
+// stageDust(view, frame) → [{ x, y, r, alpha, warm }]: the stars strewn through
+//   space round the plane, fixed in the world (they slide, part and close as
+//   the chart moves, the near ones passing the far), a few to every square
+//   and the finer squares' round the focus as they come in. No place's: they
+//   are how far everything is, the empty space made visible
+// horizonAt(view, frame) → the page's y the plane's horizon is at, or null
+//   looking straight down
 // northOf(view) → [x, y], the way north (−z) points on the page, a unit
 
 import { SECTOR, sectorAt, sectorCentre, sectorKey } from '../../../lib/space/address';
@@ -39,14 +44,18 @@ import { createView, project, toFrame } from './projection';
 export const STAGE = {
   lens: 'camera',
   pitch: CAMERA.pitch,
-  near: 1.5, // (the plane is fully lit this many ranges from the focus)
+  near: 1.6, // (the plane is fully lit this many ranges from the focus)
   far: CAMERA.show, // (and dark by here: nothing is charted past it)
-  squares: 14, // (the most squares across what's lit)
+  span: 8.4, // (the squares are picked for this many ranges across: what the stage shows of the plane, near enough)
+  squares: 14, // (the most squares across it)
   fine: [12, 34], // (the finer grid's squares, in pixels at the focus: under the first it isn't drawn, by the second it's whole)
   big: 64, // (the finer grid's squares this many pixels across are drawn as bright as the squares' own lines)
   name: 84, // (a sector at least this many pixels across at the focus is lit and named)
   names: 230, // (and its neighbours are named too once one is this many across)
-  segments: 10, // (a line is drawn in this many parts, each as bright as its middle)
+  segments: 12, // (a line is drawn in this many parts, each as bright as its middle)
+  dust: [46, 80], // (the stars strewn through a square of the grid: one to every so many pixels each way, at the focus; and the most to a square)
+  thick: 0.45, // (how far over and under the plane they lie, in squares: space is deep, not a sheet)
+  close: 1.3, // (the finer squares' stars are strewn this many ranges round the focus, no further: they're the near ones)
 };
 
 export const stageView = (partial = {}) => createView({ pitch: STAGE.pitch, ...partial, lens: 'camera' });
@@ -64,7 +73,7 @@ export function stageFrame({ w = 1000, h = 640 } = {}, { top = 0, right = 0, bot
 const STEPS = [SECTOR / 1000, SECTOR / 100, SECTOR / 10, SECTOR, SECTOR * 5, SECTOR * 25, SECTOR * 125];
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 export function gridSteps(range, r = 400) {
-  const across = 2 * STAGE.far * range;
+  const across = STAGE.span * range;
   const found = STEPS.findIndex((s) => across / s <= STAGE.squares);
   const k = found < 0 ? STEPS.length - 1 : found;
   const coarse = STEPS[k];
@@ -152,6 +161,54 @@ export function stageGrid(view, frame) {
     cells.sort((a, b) => b.here - a.here || (a.key < b.key ? -1 : 1)); // (the focus's own first)
   }
   return { coarse, fine, lines, cells };
+}
+
+// a number in 0…1 from three whole numbers, the same every time (a small integer hash)
+// (each mixed in turn and stirred, murmur's way: a plain sum of products left the stars in rows)
+const stir = (h) => {
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return h ^ (h >>> 16);
+};
+const hash = (a, b, c) => (stir(stir(stir((a | 0) + 0x9e3779b9) ^ (b | 0)) ^ (c | 0)) >>> 0) / 4294967296;
+
+export function stageDust(view, frame) {
+  const { coarse, fine, fineAlpha } = gridSteps(view.range, frame.r);
+  const [fx, fy, fz] = view.focus;
+  const out = [];
+  const strew = (step, reach, dim) => {
+    const R = reach * view.range;
+    const level = Math.round(Math.log10(step) * 8); // (each size of square has its own stars)
+    const most = Math.min(STAGE.dust[1], Math.max(1, Math.round((((step / view.range) * frame.r) / STAGE.dust[0]) ** 2)));
+    const i0 = Math.floor((fx - R) / step);
+    const i1 = Math.floor((fx + R) / step);
+    const j0 = Math.floor((fz - R) / step);
+    const j1 = Math.floor((fz + R) / step);
+    for (let i = i0; i <= i1; i++)
+      for (let j = j0; j <= j1; j++) {
+        // (a far square is small on the page: fewer of its stars are worth drawing, always the same ones)
+        const d = Math.hypot((i + 0.5) * step - fx, (j + 0.5) * step - fz) / view.range;
+        const count = Math.max(1, Math.round(most / (1 + (d / 1.6) ** 2)));
+        for (let k = 0; k < count; k++) {
+          const n = k * 4 + level * 64;
+          const x = (i + hash(i, j, n)) * step;
+          const z = (j + hash(i, j, n + 1)) * step;
+          const light = lightAt(Math.hypot(x - fx, z - fz) / view.range) * dim;
+          if (light <= 0.04) continue;
+          // (most lie close to the plane, a few well off it: a disc with depth)
+          const off = hash(i, j, n + 2) - 0.5;
+          const p = project(view, [x, fy + off * Math.abs(off) * 4 * STAGE.thick * step, z]);
+          if (!p.seen) continue;
+          const at = toFrame(frame, [p.u, p.v]);
+          if (at.x < 0 || at.x > frame.w || at.y < 0 || at.y > frame.h) continue;
+          const bright = hash(i, j, n + 3);
+          out.push({ x: at.x, y: at.y, r: (0.4 + bright ** 3 * 0.8) * Math.min(1.25, Math.max(0.55, p.scale)), alpha: light * (0.22 + bright * 0.5), warm: bright > 0.86 });
+        }
+      }
+  };
+  if (fine && fineAlpha > 0) strew(fine, Math.min(STAGE.close, STAGE.far), fineAlpha);
+  strew(coarse, STAGE.far, 1);
+  return out;
 }
 
 export function horizonAt(view, frame) {

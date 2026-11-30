@@ -43,7 +43,8 @@ async function open(viewport, ship) {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto(URL, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship, null, { timeout: 120000 });
-  await page.waitForSelector('.universe-navmap-btn', { timeout: 400000 }); // (once the shaders are in: minutes in software GL)
+  // (once the shaders are in: minutes in software GL; on the page, not in sight: flying, the quiet HUD keeps it in its menu)
+  await page.waitForSelector('.universe-navmap-btn', { timeout: 400000, state: 'attached' });
   await page.waitForTimeout(2000);
   return page;
 }

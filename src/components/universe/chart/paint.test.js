@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HAND_MARKS } from './marks';
 import { paintStage } from './paint';
 import { placeMarks } from './place';
-import { horizonAt, lightAt, northOf, stageFrame, stageGrid, stageView } from './stage';
+import { horizonAt, lightAt, northOf, stageDust, stageFrame, stageGrid, stageView } from './stage';
 
 // a document of canvases whose 2D context takes every call and counts them (no browser here)
 function fakeDocument() {
@@ -53,7 +53,7 @@ describe('the nav map’s painter', () => {
       const marks = [...HAND_MARKS, { id: 'g', kind: 'star', name: 'A sun', at: [900, 300, 0], priority: 1, color: '#fc8', levels: ['system', 'neighbourhood', 'universe'], shape: 'star', reach: 400, generated: true, pickable: true }, { id: 'odd', kind: 'thing', name: 'Odd', at: [0, -40, 500], priority: 1, color: 'not a colour', levels: ['system', 'neighbourhood', 'universe'], pickable: true }];
       const placed = placeMarks(view, marks, frame, {});
       const lightOf = (p) => lightAt(Math.hypot(p.mark.at[0], p.mark.at[2]) / view.range);
-      expect(() => paintStage(canvas, { frame, view, grid: stageGrid(view, frame), placed, dim: new Set(['g']), clear: [{ x0: 0, y0: 0, x1: 50, y1: 20 }], horizon: horizonAt(view, frame), north: northOf(view), lightOf })).not.toThrow();
+      expect(() => paintStage(canvas, { frame, view, grid: stageGrid(view, frame), dust: stageDust(view, frame), level: 'neighbourhood', placed, dim: new Set(['g']), clear: [{ x0: 0, y0: 0, x1: 50, y1: 20 }], horizon: horizonAt(view, frame), north: northOf(view), lightOf })).not.toThrow();
     }
     expect([canvas.width, canvas.height]).toEqual([1800, 1200]); // (at the screen's own pixels, two to one at most)
     const stage = made[0].calls;

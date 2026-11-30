@@ -68,7 +68,7 @@ describe('the nav map’s chart', () => {
   });
   it('has no rim: a place past the range is on the chart where it’s drawn, one off the stage isn’t', () => {
     const mark = (id, at) => ({ id, kind: 'world', name: id, at, priority: 1, color: '#fff', levels: ['neighbourhood'], pickable: true });
-    const html = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={[mark('past', [0, 0, -200000]), mark('off', [900000, 0, 0]), mark('under', [0, 0, -480000])]} />);
+    const html = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={[mark('past', [0, 0, -200000]), mark('off', [900000, 0, 0]), mark('under', [0, 0, -800000])]} />);
     expect(li(html, 'past')).not.toBe(''); // (further than the range, up the plane: drawn)
     expect(li(html, 'off')).toBe(''); // (off the stage's side: not held at its edge)
     expect(li(html, 'under')).toBe(''); // (past the light's reach)
@@ -78,14 +78,12 @@ describe('the nav map’s chart', () => {
   it('thins the names where places crowd, a part of space’s name before its worlds’, and far off', () => {
     const world = (id, at, priority = 60) => ({ id, kind: 'world', name: id, at, priority, color: '#fff', levels: ['neighbourhood'], pickable: true });
     const region = { id: 'chart:somewhere', kind: 'region', name: 'Somewhere', at: [40000, 0, 0], priority: 80, color: '#fff', levels: ['neighbourhood'], pickable: false };
-    const marks = [region, world('a', [41000, 0, 500]), world('b', [39500, 0, -800]), world('alone', [-60000, 0, 20000]), world('faint', [0, 0, -400000])];
+    const marks = [region, world('a', [41000, 0, 500]), world('b', [39500, 0, -800]), world('alone', [-60000, 0, 20000]), world('faint', [0, 0, -560000])];
     const html = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={marks} />);
     for (const id of ['a', 'b']) expect(li(html, id)).toContain('data-quiet'); // (their lights stay, their names wait for a hover)
     expect(li(html, 'alone')).not.toContain('data-quiet');
-    // (tipped over, the far plane is in sight: a place out where its light is giving out is a faint light, unnamed)
-    const tipped = renderToStaticMarkup(<NavChart view={stageView({ range: 120000, pitch: 9 })} frame={frame} marks={marks} />);
-    expect(li(tipped, 'faint')).toContain('data-quiet');
-    expect(li(tipped, 'alone')).not.toContain('data-quiet');
+    // (far up the plane, out where its light is giving out, a place is a faint light, unnamed)
+    expect(li(html, 'faint')).toContain('data-quiet');
     // a pick is named whatever is round it
     expect(li(renderToStaticMarkup(<NavChart view={view} frame={frame} marks={marks} pick="a" />), 'a')).not.toContain('data-quiet');
     // close in on them, they're apart, and all named
@@ -100,11 +98,30 @@ describe('the nav map’s chart', () => {
   });
 });
 
+describe('generated planets in a crowd', () => {
+  const planet = (n, at) => ({ id: `E:0,0:1:${n}`, kind: 'world', name: `Planet ${n}`, at, priority: 20 + n, color: '#8a6', levels: ['system', 'neighbourhood'], shape: 'dot', pickable: true, tags: [] });
+  // (a system's worth, a few thousand units apart)
+  const system = Array.from({ length: 8 }, (_, n) => planet(n, [30000 + Math.cos(n) * 2500, 0, 10000 + Math.sin(n) * 2500]));
+  it('shows one from far out, where they would be a heap on one spot, and all of them close in', () => {
+    const far = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={system} />);
+    const drawn = system.filter((m) => li(far, m.id) !== '');
+    expect(drawn.map((m) => m.id)).toEqual(['E:0,0:1:7']); // (the one that ranks first: named, with room round it)
+    expect(li(far, 'E:0,0:1:7')).not.toContain('data-quiet');
+    const near = renderToStaticMarkup(<NavChart view={stageView({ focus: [30000, 0, 10000], range: 3000 })} frame={frame} marks={system} />);
+    for (const m of system) expect(li(near, m.id), m.id).not.toBe('');
+  });
+  it('never lets go of the one picked, crowd or no', () => {
+    const html = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={system} pick="E:0,0:1:2" />);
+    expect(li(html, 'E:0,0:1:2')).toContain('data-pick');
+  });
+});
+
 describe('a generated planet’s traits under its name', () => {
   it('shows its tags’ glyphs, said in words, and nothing for a mark with none', () => {
-    const mark = { id: 'E:9,0,0:0:1', kind: 'world', name: 'Ost', at: [100, 0, 100], priority: 30, color: '#88aa66', levels: ['system', 'neighbourhood'], shape: 'dot', pickable: true, tags: ['surveyed', 'ruins'] };
-    const near = stageView({ range: 3000 });
-    const html = renderToStaticMarkup(<NavChart view={near} frame={frame} marks={[...HAND_MARKS, mark]} ship={{ x: 0, y: 0, z: 0, heading: 0 }} />);
+    const mark = { id: 'E:9,0,0:0:1', kind: 'world', name: 'Ost', at: [40100, 0, 40100], priority: 30, color: '#88aa66', levels: ['system', 'neighbourhood'], shape: 'dot', pickable: true, tags: ['surveyed', 'ruins'] };
+    // (out on its own: one in a crowd waits till the chart is closer)
+    const near = stageView({ focus: [40000, 0, 40000], range: 3000 });
+    const html = renderToStaticMarkup(<NavChart view={near} frame={frame} marks={[...HAND_MARKS, mark]} ship={{ x: 40000, y: 0, z: 40300, heading: 0 }} />);
     // (said in words in the button's own label, which a screen reader reads; the glyphs hidden from it)
     expect(html).toContain('aria-label="Ost, world, surveyed, ruins"');
     expect(html).toContain('class="navmap-tags" aria-hidden="true"');

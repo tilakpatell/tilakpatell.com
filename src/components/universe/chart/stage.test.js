@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SECTOR } from '../../../lib/space/address';
 import { CAMERA } from './camera';
 import { project, toFrame } from './projection';
-import { STAGE, gridSteps, horizonAt, lightAt, northOf, stageFrame, stageGrid, stageView } from './stage';
+import { STAGE, gridSteps, horizonAt, lightAt, northOf, stageDust, stageFrame, stageGrid, stageView } from './stage';
 
 describe('the nav map’s stage', () => {
   it('opens through the camera, at the stage’s tilt', () => {
@@ -51,7 +51,7 @@ describe('the nav map’s stage', () => {
     let last = Infinity;
     for (const range of [3000000, 1200000, 500000, 250000, 120000, 60000, 20000, 9000, 2000, 300]) {
       const g = gridSteps(range);
-      expect((2 * STAGE.far * range) / g.coarse).toBeLessThanOrEqual(STAGE.squares);
+      expect((STAGE.span * range) / g.coarse).toBeLessThanOrEqual(STAGE.squares);
       expect(g.coarse).toBeLessThanOrEqual(last); // (closing in never coarsens it)
       expect(g.fineAlpha).toBeGreaterThanOrEqual(0);
       expect(g.fineAlpha).toBeLessThanOrEqual(1);
@@ -115,5 +115,31 @@ describe('the nav map’s stage', () => {
     const [x, y] = northOf(stageView({ yaw: Math.PI / 2 }));
     expect(x).toBeCloseTo(1, 12);
     expect(y).toBeCloseTo(0, 12);
+  });
+  it('strews stars through space round the plane: fixed in the world, the same every time, thinning with the light', () => {
+    const frame = stageFrame({ w: 1000, h: 700 });
+    const view = stageView({ focus: [20000, 0, -10000], range: 150000 });
+    const dust = stageDust(view, frame);
+    expect(dust.length).toBeGreaterThan(150);
+    expect(dust.length).toBeLessThan(6000);
+    expect(stageDust(view, frame)).toEqual(dust);
+    for (const d of dust) {
+      expect(d.x >= 0 && d.x <= frame.w && d.y >= 0 && d.y <= frame.h).toBe(true);
+      expect(d.alpha).toBeGreaterThan(0);
+      expect(d.alpha).toBeLessThanOrEqual(1);
+      expect(d.r).toBeGreaterThan(0);
+      expect(d.r).toBeLessThan(3); // (points, never a place's light)
+    }
+    // (fixed in the world: the chart moved a little, most are the same stars, moved with it)
+    const moved = stageDust({ ...view, focus: [20000 + 1500, 0, -10000] }, frame);
+    const shift = dust[0].x - moved.find((d) => Math.abs(d.y - dust[0].y) < 0.01 && Math.abs(d.r - dust[0].r) < 0.05)?.x;
+    expect(shift).toBeGreaterThan(0);
+    expect(shift).toBeLessThan(20);
+    // every zoom has them, from a system to everything
+    for (const range of [300, 4000, 60000, 1200000, 3000000]) {
+      const n = stageDust(stageView({ range }), frame).length;
+      expect(n).toBeGreaterThan(100);
+      expect(n).toBeLessThan(6000);
+    }
   });
 });
