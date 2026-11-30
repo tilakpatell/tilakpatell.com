@@ -5,7 +5,7 @@ The nav map redesigned (`docs/decisions/2026-11-30-the-nav-map-is-a-star-chart.m
 ## How the shots were made
 
 - Before: `main` at `d89216547`, 30 November 2026, the nav map opened from the universe map at 1440 × 900.
-- After: this branch, the same steps, then zoomed in to the neighbourhood, turned and tilted with a Shift-drag, Hogwarts picked from the list, the Home system’s chip, and a phone (390 × 844) on its chart.
+- After: this branch with `main` at `ee869ceec` merged in (the Expanse’s named regions and the generated planets’ marks), the same steps, then zoomed in to the neighbourhood, turned and tilted with a Shift-drag, Hogwarts picked from the list, the Home system’s chip, and a phone (390 × 844) on its chart.
 - With `npx vite --port 5173` up, headless Chromium in software GL, `?quality=low`. JPEG at 82, each well under 1 MB.
 
 ## Before and after
@@ -13,8 +13,8 @@ The nav map redesigned (`docs/decisions/2026-11-30-the-nav-map-is-a-star-chart.m
 | shot | what it shows |
 | --- | --- |
 | `before/1-open.jpg` | the old chart: a circle in the dialog, the radial scale, dots on a black disc |
-| `after/1-open.jpg` | on opening: the plane of sectors running off, the home sector lit, each neighbourhood its name and its lights |
-| `after/2-neighbourhood.jpg` | closed in on the Core: the sector named in its corner, the finer grid under the squares, the wonders named |
+| `after/1-open.jpg` | on opening: the plane of sectors running off, the home sector lit, each neighbourhood its name and its lights, the Expanse’s regions named in their colours over a wash of them |
+| `after/2-neighbourhood.jpg` | closed in on the Core: the sector named in its corner, the finer grid under the squares, the wonders and the generated planets round the ship on their stems, their names thinned |
 | `after/3-tilted.jpg` | turned and tipped: north’s needle turned with it |
 | `after/4-picked.jpg` | Hogwarts picked: the chart gone to its sector, the sight on it, the course to the ship held at the stage’s edge |
 | `after/5-home-system.jpg` | the home system: the sun, the belt, the stations as diamonds, the way out over the bar |
