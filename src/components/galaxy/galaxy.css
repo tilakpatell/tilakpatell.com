@@ -134,6 +134,21 @@
 .galaxy-mapbtn:hover { background: rgb(20 50 90 / 0.88); }
 .galaxy-mapbtn:focus-visible { outline: 2px solid #7fd6ff; outline-offset: 2px; }
 .galaxy-page .universe-comms { top: calc(var(--nav-h) + 56px); }
+/* Quiet (flying: the nav put away, the menu's chip alone on the top line).
+   The war's line (.galaxy-warhud, below) takes that line, in the band it
+   always had right of the chip, and the crew's line sits under the chip,
+   where the universe map has it. They were measured against the 76 px nav
+   (the war's line at a fixed 4.6rem, the crew's at nav-h + 56px under the
+   Galaxy map chip): with the nav's height 56 in flight and that chip gone,
+   the war's stage row lay 12 px over the crew's card (measured in Chromium
+   at 1366 × 768: its foot at 124, the card's top at 112). A desktop's: a
+   phone has its own places for both (the foot of this sheet's war rules).
+   Not the Starfighter Assault's line ([data-sf]), which hangs from its own
+   HUD. */
+@media (min-width: 768px) {
+  .galaxy-page[data-quiet] .galaxy-warhud:not([data-sf]) { top: calc(env(safe-area-inset-top, 0px) + 14px); }
+  .galaxy-page[data-quiet] .universe-comms { top: calc(var(--nav-h) + 12px); }
+}
 .galaxy-flat { padding: 2rem; max-width: 32rem; color: var(--muted); }
 
 /* the card */
