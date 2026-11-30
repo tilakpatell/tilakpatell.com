@@ -340,6 +340,13 @@ describe('the scene’s landings in the scene', () => {
     expect(render).toMatch(/\n {4}if \(state\.dive\) return state\.dive\.generated \|\| now - state\.dive\.start < DIVE_MS;/);
   });
 
+  // Lane 4b's rule: code that moves the ship away at once lets go of every event beside
+  // the hunters, so nothing registered outlives the space the dive left.
+  it('lets go of what’s going on as a dive begins, beside the hunters', () => {
+    const begin = between('begin: (id) => {', '},');
+    expect(begin).toMatch(/\bhunters\?\.clear\(\); events\.clear\(\);/);
+  });
+
   it('says whether it’s diving, for a script', () => {
     expect(scene).toMatch(/\n {4}window\.__universe = \(\) => \(\{\n {6}diving: landing\.diving\(\), t: state\.spaceT,/);
   });
