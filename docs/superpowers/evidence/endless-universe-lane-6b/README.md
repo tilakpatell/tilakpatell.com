@@ -69,19 +69,19 @@ Each `before/<n>.jpg` is at `mid`; `before/low/` holds the phones at `low`.
 
 | phase | run 1 | run 2 | run 3 | median | spread | after: median | after: spread |
 | --- | --: | --: | --: | --: | --: | --: | --: |
-| load | 0.4 | 0.5 | 0.4 | 0.4 | 0.1 | | |
-| settle | 0 | 1,141 | 0 | 0 | 1,141 | | |
-| idle | 3,087 | 1,254.7 | 2,850.2 | 2,850.2 | 1,832.3 | | |
-| fly | 2,212.4 | 1,227.9 | 2,201.5 | 2,201.5 | 984.5 | | |
-| play | 2,212.4 | 1,227.9 | 2,109.1 | 2,109.1 | 984.5 | | |
+| load | 0.4 | 0.5 | 0.4 | 0.4 | 0.1 | 0.4 | 0.1 |
+| settle | 0 | 1,141 | 0 | 0 | 1,141 | 1,399.7 | 140.5 |
+| idle | 3,087 | 1,254.7 | 2,850.2 | 2,850.2 | 1,832.3 | 1,299.3 | 127 |
+| fly | 2,212.4 | 1,227.9 | 2,201.5 | 2,201.5 | 984.5 | 1,285.5 | 88.6 |
+| play | 2,212.4 | 1,227.9 | 2,109.1 | 2,109.1 | 984.5 | 1,267.1 | 59.5 |
 
 | | run 1 | run 2 | run 3 | after |
 | --- | --: | --: | --: | --: |
-| ready, s | 165 | 135.1 | 134.2 | |
-| play: draws | 98 | 88 | 88 | |
-| play: thousands of triangles | 486 | 478 | 481 | |
-| programs | 184 | 184 | 184 | |
-| load average, start to end | 7.2 to 7.9 | 7.9 to 4.6 | 4.6 to 7.8 | |
+| ready, s | 165 | 135.1 | 134.2 | 111.5, 111.4, 107 |
+| play: draws | 98 | 88 | 88 | 87, 87, 89 |
+| play: thousands of triangles | 486 | 478 | 481 | 477, 479, 480 |
+| programs | 184 | 184 | 184 | 184, 184, 184 |
+| load average, start to end | 7.2 to 7.9 | 7.9 to 4.6 | 4.6 to 7.8 | 5.4 to 3.4 (Task 12) |
 
 A frame or two a second (a `settle` with no frame in it reads 0). The after passes, phase by phase but `load`, when its median p50 is no more than the before’s median plus the larger of 2 % and the before’s spread. With spreads of 1 to 1.8 s, that says only that nothing got much slower: the 2 % wants a real chip. Draws and triangles are the plan’s other measure (Task 12), and this lane draws nothing new in 3D.
 
@@ -362,3 +362,225 @@ The `endless` mode ran again because `NavMap.jsx` now hands the chart `drawnLive
 - **Draw calls and triangles:** the before is Task 1’s (`play`: 88 to 98 draws, 478,000 to 486,000 triangles). This half changes no file the 3D scene draws with: the nine source files it changes (the review added `NavMap.jsx`, a page of the DOM) import nothing of three.js, and `charted/known.js`, `charted/pick.js`, `chart/generated.js` and `universeStore()` aren’t imported by anything yet. So they are equal by construction; Task 12 measures the after once, for the whole lane.
 - **Frame times:** the before is Task 1’s, above. The after is Task 12’s.
 - **The chart’s ask:** Task 5’s medians, above (0.80 to 1.31 ms at the neighbourhood, 0.37 to 1.42 ms at a system, against 2 ms).
+
+## Task 12: the full measure, and the hand-off
+
+Run on 30 November 2026 on `eu/lane-6b` at `160f215f4` (Task 11’s commit; this task changes no file the page runs) against the branch’s start, `a0e295b6a`, in a scratch worktree (`/dev/shm/lane-6b-before`, its `node_modules` a link to the main checkout’s, removed after). Each side had its own dev server, the project’s config with the linked `node_modules` allowed and a Vite cache of its own (`lab/6b-t12/vite.lab.config.mjs`, ignored), so neither optimised over the other: this lane’s on 5193, the start’s on 5195. Every browser command ran with `CHROMIUM` and `CHROME` set to `/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`. Headless Chromium in software GL, on a machine shared with another lane.
+
+The measure is the lane’s one, at `mid`, and at `low` as the plan names it for phones; `high` wasn’t run (the coordinator’s browser budget). Frame times are at `mid` only, against Task 1’s.
+
+### The scene’s numbers, side by side
+
+`node scripts/universe-check.mjs --url <its server> --quality <tier> --frames 3 --out lab/universe/6b-<before|after>/<tier>`, and the endless poses in one run a tier and side (`--poses old-rim,above-core,expanse-system,expanse-station`, read from lane 5b’s `endless/mid.json`), each from its own checkout. The two sides ran at the same time, pose for pose, so the wall clock is the same on both. The JSON is this folder’s `before-6b/` and `after-6b/`; the shots stay in `lab/universe/6b-*` (ignored).
+
+**At `mid`, the fourteen baseline poses and the four endless ones** (the first run, both sides at once from 08:21 to 09:14, at a load of 3 to 14 with this task’s `npm test` beside them for 17 minutes). `≠` marks a pose whose calls or triangles differ; frame times are the counted frames’ mean in software GL, two pages side by side, and compare only loosely.
+
+| pose | calls | before | triangles | before | frame ms | before |
+| --- | --: | --: | --: | --: | --: | --: |
+| `overview` ≠ | 94 | 92 | 518,699 | 518,665 | 1,536.3 | 1,451.2 |
+| `falcon-sun` | 75 | 75 | 503,653 | 503,653 | 1,308.8 | 1,516.5 |
+| `middleearth-limb` ≠ | 45 | 43 | 73,968 | 72,239 | 1,397.1 | 1,318.5 |
+| `rickmorty` | 36 | 36 | 65,941 | 65,941 | 1,773.4 | 1,202.2 |
+| `gaming` | 39 | 39 | 75,117 | 75,117 | 1,274.2 | 1,233.9 |
+| `caribbean` | 35 | 35 | 56,811 | 56,811 | 1,355.2 | 1,282.2 |
+| `middleearth` | 35 | 35 | 64,751 | 64,751 | 1,058.9 | 945.8 |
+| `breakingbad` | 61 | 61 | 58,951 | 58,951 | 829.5 | 782.1 |
+| `office` | 36 | 36 | 50,255 | 50,255 | 721.2 | 623.3 |
+| `belt` ≠ | 42 | 50 | 450,955 | 454,697 | 958.9 | 1,001.1 |
+| `maw` ≠ | 40 | 40 | 103,933 | 103,913 | 591.3 | 568.6 |
+| `landing-middleearth` ≠ | 74 | 118 | 63,366 | 144,088 | 1,190.5 | 1,316.2 |
+| `station` ≠ | 73 | 72 | 502,941 | 502,853 | 1,477.1 | 1,629.5 |
+| `far-rim` ≠ | 37 | 37 | 70,235 | 70,241 | 568.3 | 495.2 |
+| `old-rim` ≠ | 36 | 47 | 83,702 | 90,099 | 511.7 | 601.4 |
+| `above-core` ≠ | 32 | 38 | 45,899 | 46,649 | 563.1 | 448.6 |
+| `expanse-system` ≠ | 44 | 44 | 206,963 | 206,957 | 1,082.5 | 757.2 |
+| `expanse-station` | 38 | 38 | 80,913 | 80,913 | 803.2 | 368.9 |
+
+Eight poses are the start’s to the call and the triangle. Of the ten that differ, five draw less here than the start (`belt`, `landing-middleearth`, `far-rim`, `old-rim`, `above-core`) and five more (`overview` and `middleearth-limb` by two calls, `station` by one, `maw` by 20 triangles, `expanse-system` by 6). So **the ten were measured again on both sides with every draw listed** (`--draws --poses overview,middleearth-limb,belt,maw,landing-middleearth,station,far-rim,old-rim,above-core,expanse-system`, 09:36 to 10:12, at a load of 3 to 12, beside the endless check below), and each difference named:
+
+| pose | calls | before | triangles | before | what differs, by the draws |
+| --- | --: | --: | --: | --: | --- |
+| `overview` | 91 | 92 | 518,581 | 518,581 | the start drew the far fights’ flicker (one `Points`, 267 triangles) and this lane didn’t (the draws are listed in a frame of their own, where the start’s come to 267 triangles more; the counted frame’s totals tie) |
+| `middleearth-limb` | 35 | 38 | 64,757 | 69,227 | the start had an A-wing of the traffic in frame (3 calls, 4,464 triangles); the engines’ trail 12 against 18 |
+| `belt` | 42 | 42 | 450,949 | 450,949 | none |
+| `maw` | 40 | 40 | 103,907 | 103,905 | the engines’ trail, 12 against 10 |
+| `landing-middleearth` | 118 | 118 | 144,084 | 144,110 | the engines’ trail, 18 against 44 |
+| `station` | 72 | 72 | 502,853 | 502,853 | none |
+| `far-rim` | 37 | 37 | 70,237 | 70,265 | the engines’ trail, 10 against 38 |
+| `old-rim` | 35 | 35 | 82,219 | 82,211 | the engines’ trail, 22 against 14 |
+| `above-core` | 30 | 30 | 42,909 | 42,903 | the engines’ trail, 14 against 8 |
+| `expanse-system` | 44 | 48 | 206,959 | 207,665 | the start had a shuttle of the traffic in frame (4 calls, 712 triangles); the engines’ trail 14 against 8 |
+
+**No pose draws a call more than the start, and no draw is this lane’s.** Every difference left is one of three things the wall clock moves, on both sides alike: the far fights’ flicker, a ship of the traffic in frame, and the engines’ trail (one call either way, 8 to 44 triangles, as lane 4b measured it at 8 to 22 from run to run on one tree). The first run’s five that drew more were the same: run again, `overview` and `middleearth-limb` draw fewer calls than the start, `station` the same, and `maw` and `expanse-system` the start’s draws but for the engines’ trail (and, at `expanse-system`, the start’s shuttle). `landing-middleearth` came down among the crags in the first run here (74 calls, lane 5b’s finding) and by Bag End on both sides in the second. This lane draws nothing new in 3D: the nav map is DOM and SVG, and nothing of it is in any pose (the map is shut).
+
+**At `low`, the eighteen poses, every draw listed** (`--draws` from the first run; both sides at once, 10:12 to 10:46, at a load of 9 to 13, beside the endless check). Beside them, the committed baseline’s (`lab/universe/baseline/low.json`, older than lanes 1 to 6a; ten of the fourteen; no endless pose).
+
+| pose | calls | before | triangles | before | baseline: calls, triangles |
+| --- | --: | --: | --: | --: | --: |
+| `overview` | 92 | 92 | 518,549 | 518,549 | 146, 1,059,880 |
+| `falcon-sun` ≠ | 75 | 73 | 503,621 | 503,525 | 143, 1,123,692 |
+| `middleearth-limb` ≠ | 47 | 39 | 70,341 | 67,637 | 69, 286,264 |
+| `rickmorty` | 36 | 36 | 65,877 | 65,877 | 57, 183,596 |
+| `gaming` | 39 | 39 | 75,085 | 75,085 | 58, 188,584 |
+| `caribbean` | 35 | 35 | 56,779 | 56,779 | 58, 266,922 |
+| `middleearth` | 35 | 35 | 64,719 | 64,719 | none |
+| `breakingbad` | 61 | 61 | 58,919 | 58,919 | none |
+| `office` | 36 | 36 | 50,223 | 50,223 | none |
+| `belt` ≠ | 39 | 42 | 450,869 | 450,917 | 80, 968,370 |
+| `maw` ≠ | 40 | 40 | 103,877 | 103,875 | 49, 137,812 |
+| `landing-middleearth` ≠ | 118 | 119 | 143,760 | 144,048 | 92, 168,948 |
+| `station` ≠ | 70 | 46 | 502,535 | 496,473 | 120, 1,137,204 |
+| `far-rim` ≠ | 37 | 37 | 70,201 | 70,205 | none |
+| `old-rim` ≠ | 33 | 34 | 79,109 | 79,111 | none |
+| `above-core` ≠ | 30 | 29 | 42,869 | 42,839 | none |
+| `expanse-system` ≠ | 44 | 44 | 206,921 | 206,931 | none |
+| `expanse-station` | 38 | 38 | 80,881 | 80,881 | none |
+
+By the draws: `maw`, `far-rim`, `expanse-system` and `landing-middleearth` differ by the engines’ trail (and Bag End’s near meshes, 5 calls against 4, at `landing-middleearth`, where the start drew one more); `belt`, `station`, `old-rim` and `above-core` list the same draws on both sides, so their totals differ only in the frame they were counted in (the draws are listed in a frame of their own); `falcon-sun` drew one more `MeshBasicMaterial` of 80 triangles beside the ship’s own model, and `middleearth-limb` three TIEs of the traffic in frame (12 calls, 5,616 triangles) where the start had a transport (4 calls, 2,916). **The four that drew more were measured again on both sides** (`--draws --poses falcon-sun,middleearth-limb,station,above-core`, 10:46 to 10:53):
+
+| pose | calls | before | triangles | before | what differs, by the draws |
+| --- | --: | --: | --: | --: | --- |
+| `falcon-sun` | 56 | 75 | 503,383 | 503,621 | the same mesh of 80 triangles, the other way round: the start drew it this time and this lane didn’t |
+| `middleearth-limb` | 47 | 45 | 70,341 | 73,936 | the three TIEs of the traffic here; a ship’s model the start had in frame (10 calls, 9,211 triangles), in this run |
+| `station` | 69 | 68 | 502,533 | 502,531 | the same draws on both sides |
+| `above-core` | 30 | 30 | 42,877 | 42,873 | the engines’ trail, 14 against 10 |
+
+So at `low` too no draw is this lane’s: what differs comes and goes with the wall clock on both sides (the traffic and other ships in frame, a mesh of 80 triangles by the Falcon at `falcon-sun`, the engines’ trail), and the counted totals of `station` moved by 24 calls between the start’s two runs (46, then 68) with the same draws listed. Every pose is under the committed baseline but `landing-middleearth` (118 against 92), which is `main`’s own (the start draws 118 and 119; lane 4b found the same). These are the first `low` numbers of the branch’s start beside its end; lane 4b’s `low` was against the committed baseline alone.
+
+### Frame times: `perf-probe`, at `mid`
+
+`BASE=http://localhost:5193 QUALITY=mid OUT=lab/perf/6b-after-mid-<n> node scripts/perf-probe.mjs universe`, three runs one after another with nothing else of this lane’s running (a load of 5.4 to 3.4), as Task 1’s were; the after is in Task 1’s table above too. Each phase’s p50 in ms.
+
+| phase | run 1 | run 2 | run 3 | median | spread | Task 1’s median + max(2 %, spread) | |
+| --- | --: | --: | --: | --: | --: | --: | --- |
+| load | 0.5 | 0.4 | 0.4 | 0.4 | 0.1 | (not held) | |
+| settle | 1,399.7 | 1,311.8 | 1,452.3 | 1,399.7 | 140.5 | 1,141 | over |
+| idle | 1,220.5 | 1,347.5 | 1,299.3 | 1,299.3 | 127 | 4,682.5 | within |
+| fly | 1,285.5 | 1,227.1 | 1,315.7 | 1,285.5 | 88.6 | 3,186 | within |
+| play | 1,267.1 | 1,228.4 | 1,287.9 | 1,267.1 | 59.5 | 3,093.6 | within |
+
+Ready at 107 to 111.5 s (Task 1’s 134 to 165 s); `play` drew 87 to 89 calls and 477,000 to 480,000 triangles (Task 1’s 88 to 98 and 478,000 to 486,000); 184 programs on both. No page error.
+
+**`settle` reads over, and isn’t.** Two of Task 1’s three `settle`s had no frame in them and read 0 (the phase is a few seconds, and that run’s frames came slower, at a load of 7 to 8), so its median is 0 and its bound the one run with a frame in it. The plan says a phase over is run three more times on each side before it is called a regression, so the two sides ran again, interleaved (the start, this lane, the start, …), each through its own server, at a load of 2 to 4:
+
+| phase | the start: runs 4, 5, 6 | median | spread | this lane: runs 4, 5, 6 | median | spread | bound | |
+| --- | --- | --: | --: | --- | --: | --: | --: | --- |
+| load | 0.4, 0.4, 0.4 | 0.4 | 0 | 0.4, 0.4, 0.4 | 0.4 | 0 | (not held) | |
+| settle | 1,404.8, 1,675.4, 1,335.8 | 1,404.8 | 339.6 | 1,364.2, 1,461.7, 1,335 | 1,364.2 | 126.7 | 1,744.4 | within |
+| idle | 1,284.2, 1,202.6, 1,248.5 | 1,248.5 | 81.6 | 1,240.3, 1,261.1, 1,188.8 | 1,240.3 | 72.3 | 1,330.1 | within |
+| fly | 1,205, 1,171.7, 1,197 | 1,197 | 33.3 | 1,224.8, 1,200.1, 1,238.1 | 1,224.8 | 38 | 1,230.3 | within |
+| play | 1,216.1, 1,178.4, 1,205.8 | 1,205.8 | 37.7 | 1,235.5, 1,209.8, 1,238.1 | 1,235.5 | 28.3 | 1,243.5 | within |
+
+Every phase but `load` is within the rule against the start run beside it: `settle` 40 ms under the start’s median, `idle` 8 ms under, `fly` and `play` 28 and 30 ms over, inside the start’s own spread (33 and 38 ms). Both sides drew 86 to 88 calls in `play` and 184 programs. The nav map is shut in every phase of the journey, so the chart asks the scene nothing there (`useCharted` asks only while the map is open, and the scene’s chart works only while it is asked). Frames of 1.2 s in software GL say little of a real chip: the 2 % wants one.
+
+### The whole route: `universe-endless-check.mjs` at `mid`
+
+`node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5193 --shots lab/6b-t12/endless-shots`, every lane’s steps, from 09:36, beside the measure (a load of 4 to 14). It ran `start` to `events` and then stopped: after the events step’s wormhole had thrown the ship 62.5 sectors out, the `life` step found no system held by a side among the sectors round it (`held` undefined) and its `page.evaluate` threw, which ends the run (exit 1 at 10:29, “6 failed”). So the steps after `events` ran in a second run from a fresh start, `--only life,fights,travel,dock,pick,link,flat,terminal,dive,ground,back,gas,arrival`, from 10:30.
+
+**The ship on the chart at every step, and the chart’s three medians.** `start`, `old-rim`, `boundary`, `system`, `climb` and `gargantuan` each `"map":"ok"`, and both legs of `travel` (`E:1,0:0` by super speed, `E:2,0:0` by the jump) `{"map":"ok"}`. The `map` step, at a load of about 12:
+
+```
+map       by Ledex (E:1,0:0), in E:1,0: the map opens at the universe level
+map       2 presses of + to the neighbourhood and one more (neighbourhood): 72 systems on the chart of 120 generated marks, E:1,0:0 among them; the readout “Sector 1, 0, 0 · 1,600 ship-lengths above the disc”
+map       the neighbourhood (neighbourhood): 30 answers over 4 presses of − and +, a median of 3.35 ms (bound 4)
+map       the table filled to its cap: 1974 systems at hand and 20 of E:5,-3, 1994 new, 2000 of 2000 known
+map       the universe level, the table full: nothing pending 4.2 s on
+map       the universe level (universe), the table full: 26 answers over 4 presses of + and −, a median of 0.7 ms (bound 4)
+map       the chunks of its work, the last 20: a median of 3.4 ms (bound 4)
+```
+
+Each within its bound, at three times Task 11’s load (2.2, 0.5 and 3.2 ms there at a load of 3).
+
+| step | sector | sectors loaded | calls, triangles | places within 9,000 | nearest | pops | Expanse ms | the ship on the chart |
+| --- | --- | --: | --: | --: | --: | --: | --: | --- |
+| `start` | E:0,0 | 27 | 89, 518,085 | 6 | 212 | 0 | 19.1 | ok |
+| `old-rim` | E:0,0 | 27 | 37, 101,347 | 15 | 3,600 | 0 | 1.5 | ok |
+| `boundary` | E:1,0 | 34 | 31, 42,913 | 10 | 4,618 | 0 | 3.4 | ok |
+| `system` | E:1,0 | 36 | 44, 207,857 | 15 | 2,060 | 0 | 1.5 | ok |
+| `climb` | E:0,0 | 36 | 30, 42,913 | 15 | 3,716 | 0 | 0.9 | ok |
+| `gargantuan` | E:1,0,1 | 41 | 35, 49,481 | 17 | 2,778 | 0 | 5.1 | ok (the arc built 116,639 off) |
+
+The rest, as the runs printed them:
+- `kinds`: all 18 kinds drawn near.
+- `act`: the storm’s drain ok; **“E at debris never salvaged it”**, lane 4a’s salvage, broken on `main` (lane 5b found it at the branch point; the step is byte for byte the start’s, moved to `scripts/lib/endless-things.mjs` in Task 11).
+- `events`: 30 kinds; 27 going as forced, 26 of them out in generated space (the Planet Remover by a hand-made planet, as lane 4b has it), the rift and the wormhole flown into (thrown 62.5 sectors, where you came from marked), the trader docked at, the waylay pulled out short and interdicted, the derelict awake, the tide pulling 16 rocks and a ship, the migration on its way. Four failed: **`smuggler`, `stormfront` and `cometpass` “never got there”** (the sectors round the spot not loaded, or the system beside it not built, inside the step’s 300 s of the wall at a load of 12 to 14, two of this task’s browsers and the check beside it) and **“the bloom never grew in”**.
+- `life` (the second run): something moved within 20 s of the clock at all five places (held 2.45 s, deep 2.9, 50,000 over the core 4.6 with a leviathan pass, ten million out 0.8, home 4).
+- `fights`: three fights out listed (the nearest “Fighting near Nianu”, 22,610 off), then **“something else stayed on (leviathans, hunters or a capital ship)”**: the life step’s leviathan pass over the core, still going. Lane 4b found and fixed this in its gate (`91d1f28ba`, the step flies the pass on to its end), on the session branch, not yet merged here.
+- `travel`: `E:1,0:0` by super speed and `E:2,0:0` by the jump each parked and on the chart; `E:1,0:0:0` carried 30 s. `dock`: docked at Mucli Port. `pick`: Ledex tagged, and a click flies there. `link`: started at Lithialsur, its card up. `flat`: a plain card with 3D off. `terminal`: `fly E:9,0:0` at 4× throttling, its longest task 275 ms. `dive`, `ground`, `back`: handed off by 2.12 s, set down and walked 300 m, back in orbit. `gas`: turned back out of its air.
+
+The four events that failed in the whole run were run again alone, `--only events --events smuggler,stormfront,cometpass,bloom` (11:22 to 11:29, a load of 8, one other browser of this task’s beside it): exit 0. The smuggler a saucer running with three of the federation’s police after it; the storm front draining the shields (99.4) and scrambling the HUD; the comet’s head 283 off, its closest 79.1 off the path, then 24 shards of ice; the bloom 30 glowing things, the first’s colour 2.08 at its brightest. So the four were the load’s, not the code’s: the steps are lane 4b’s, byte for byte the start’s (the `events` and `life` steps’ text hashes the same at `a0e295b6a` and here), and this lane changes nothing they read.
+
+**What failed, and whose it is.** `act`’s salvage is `main`’s (lane 5b’s finding). The `life` step’s throw after a wormhole and the `fights` step’s “something else stayed on” are lane 4b’s steps meeting each other in one run: the first comes of running `events` and `life` in one run (the wormhole’s throw leaves the ship 62 sectors out, where `life` looks for a system held by a side round it and finds none), and the second is fixed in lane 4b’s gate (`91d1f28ba`), which reaches this branch with lane 4b’s last merge. Neither step is this lane’s, and both are the start’s code to the byte. The ship was on the nav map at every step and leg that reached its check.
+
+The check wrote its `pick`, `dock`, `link`, `flat`, `dive` and `ground` shots over lanes 3’s and 5b’s evidence (its paths are theirs); those files were put back from git.
+
+### The chart’s numbers, against their bounds
+
+Each a median in ms; Node’s three runs each, the browser’s the last 20 of a run at `mid`.
+
+| what | where | measured | bound |
+| --- | --- | --- | --: |
+| `chartPlaces` at the neighbourhood (250,000), 27 sectors round `E:1,0` | Node, Task 5 | 1.31, 1.26, 0.80 | 2 |
+| `chartPlaces` at the system level (7,000) | Node, Task 5 | 1.42, 0.54, 0.37 | 2 |
+| a far trip’s time (`tripTime`) | Node, Task 6 | a few ms for fifty (63 ms a drive flown before) | 1 s for fifty, no step flown |
+| the scene’s answer, a neighbourhood asked again | Node, Task 8 | 1.07, 1.10, 1.05 | 2 |
+| the scene’s answer at the universe level, `KNOWN.cap` known in range | Node, Task 8 | 0.90, 0.29, 0.29 | 2 |
+| a chunk of the work at hand (`settleMs`) | Node, Task 8 | 1.85, 2.03, 1.34 | 4 |
+| a chunk of a fetched sector (`settleMs`) | Node, Task 8 | 2.78, 3.48, 2.03 | 4 |
+| `placeMarks` with `yields` and `pin`, ~194 marks, the open view | Node, Task 9 | 0.92, 0.80, 1.08 | 2 |
+| what the lane adds to `NavChart`’s render, the open view | Node, Task 9 | 3.48, 3.48, 3.99 (production build 1.25 to 1.57) | 4 |
+| what the lane adds to `NavChart`’s render, the neighbourhood | Node, Task 9 | 2.23, 2.20, 3.21 | 4 |
+| an answer at the neighbourhood | browser, Task 11 (load 3) and Task 12 (load 12) | 2.2, 3.35 | 4 |
+| an answer at the universe level, the table full | browser, Tasks 11 and 12 | 0.5, 0.7 | 4 |
+| a chunk of the work, at hand and `E:5,-3`’s | browser, Tasks 11 and 12 | 3.2, 3.4 | 4 |
+
+### Sizes and the health budgets
+
+- **`scene.js`:** 6,268 lines by `wc -l` at the branch’s start; 6,248 after Task 7 (`where()` out, −20); 6,248 after Task 8 (the chart’s wiring three lines in, three out); 6,248 at the end. Health counts 6,249.
+- **`scripts/universe-endless-check.mjs`:** 892 at the start, 894 after Task 8 (the arrival known), 745 after Task 11 (three steps out to `scripts/lib/`, the ship on the chart and the `map` step in).
+- **`scripts/navmap-check.mjs`:** 462 at the start, 468 at the end (the `endless` mode’s body is `scripts/lib/navmap-endless.mjs`, 345). `NavMap.jsx` 439 to 491, `Universe.jsx` 714 to 717, `UniverseMap.jsx` 453 to 454, `navmap.css` 469 to 486. Every new file is under 800 lines, the largest `charted/sceneChart.js` (450) and its test (362).
+- **The budgets** (`node scripts/health.mjs --check --skip build`), the start’s (Task 1) and the end’s: `boundary-breaks` 473 and 473 of 475, `cycles` 5 and 5 of 5, `big-files` 22 and 22 of 22, `loops` 55 and 55 of 58, `glsl-sites` 610 and 610 of 613. No `requestAnimationFrame`, no shader, no dependency of this lane’s.
+
+### The nav map’s checks and the scene’s handle
+
+`src/` hasn’t changed since Task 10’s runs (`5299f76ba`; Task 11 changed only the checks, and `scripts/lib/navmap.mjs` there only in its header), so Task 10’s runs of `navmap-check.mjs` at `mid` stand for this task, cited and not run again: `endless` 37 of 37, `far` 3 of 3, `phone` 10 of 10, `minimap` 5 of 5, no page errors; `desktop` 9 ok and then “it opens at the neighbourhood’s zoom” and its drag, as on the branch’s start (finding 23). What Task 10 left to this task ran here, with `BASE=http://localhost:5193`:
+
+- `QUALITY=low … navmap-check.mjs phone`: 10 of 10 ok, no page errors (10:53 to 10:55). Its shots, JPEG at 80, are `after/low/` (`8` to `11`, `17`, `18`), beside Task 1’s `before/low/`. By RMSE: `9` and `10` 1.7 %, `24` 2.7 %, `11` 4.7 %, `18` 6.4 %, `17` 10 % (the phone’s chart round home with the generated places in, every one of the core’s seven names on its side) and `8` 26 %: the before at `low` happened to face away from the sun, and the after, like both runs at `mid`, faces it (the jump chip names another generated place each run). Nothing of the 3D view is this lane’s.
+- `QUALITY=low … navmap-check.mjs endless`: 37 of 37 ok, no page errors, in 26 min (11:03 to 11:29, beside the endless check’s last steps): the same checks as Task 10’s at `mid`, Naerphae found by name from Loui in 1.4 s. `24-endless-phone` and `25-endless-phone-small` at `low` are in `after/low/`.
+
+The rest, through this checkout’s scripts against each side’s server (`sector-check.mjs` and `wonders-check.mjs` read `BASE` now, one line each with the default unchanged; at the start they differ only in that, so the start’s server was driven by the same scripts). Each failure was run on the start too, the same hour:
+
+| check | this lane (5193) | the start (5195) |
+| --- | --- | --- |
+| `sector-check.mjs` | 8 ok, 4 failed: “going on to Gazorpazorp from the far side” (read as the ship came out of the portal, the autopilot still on `rmportal`; it went on and arrived), “the nav map opens on the sector’s chart” (2.5 s after M the map wasn’t up yet: its shot shows the planet and no map), “back through into the main map” and “home” (still 65,567 out at the end of their 400 s and 1,200 s); no errors | 6 ok, 6 failed: the same four, and “crew out on Gazorpazorp” and “at the Citadel”; one console error, React’s “Maximum update depth exceeded” |
+| `flyto-check.mjs --fake` | first run 2 failed: “it goes by the portal first” and “out of the jump 11.8 from Fakey” (13.1 when run again alone, against 8.5) | 1 failed: “it goes by the portal first”, out of the jump 3.9 |
+| the two side by side, at once (12:16) | 1 failed, “it goes by the portal first”; out of the jump 6.2 from Fakey | the same, 6.2 |
+| `links-check.mjs` | “nothing at .universe-navmap-btn” | the same |
+| `wonders-check.mjs` | “nothing at .universe-navmap-btn” | the same |
+| `autopilot-check.mjs --only smoke --skip lint,test,build --routes /universe` (the build served from `/dev/shm` through a link at `dist`, removed after) | the eight flat pages ok in 2 to 3 s; `/` and `/universe` “no canvas: the 3D never started” at 103 and 104 s. A probe of the same build at the smoke’s tier saw the canvas at 95 s on `/` and 102 s on `/universe`, no page error | not run: lanes 4b and 5b found the same at the branch point (`main`’s tree the same hour, and 135 to 138 s), and the plan names it |
+
+- **Flying to a pilot by the jump** reads how far Fakey has drifted when the check sees the jump end, so it is the load’s: at a load of 8 the after read 11.8 and 13.1 while the start, run alone at 4, read 3.9; side by side at once both read 6.2.
+- **`links-check.mjs` and `wonders-check.mjs`** look for the nav map’s button 2 s after the ship exists, and `UniverseMap.jsx` draws it only once the world is on, its shaders made: lane 4b timed that at 6 to 9 s after the ship here. Both sides fail on it alike.
+- **`sector-check.mjs`**’s waits are on the wall’s clock (2.5 s after M, 400 s to come back through, 1,200 s to get home), the same on both sides; the start failed more of them.
+
+### What failed at the branch’s start, named
+
+Each fails on the start’s code the same, or is the start’s code to the byte, and none is this lane’s to fix: `navmap-check.mjs desktop` at its eleventh step (finding 23; Task 10’s run); the endless check’s `act` salvage (`main`’s, lane 5b), its `life` step’s throw after the `events` step’s wormhole, and its `fights` step after the life step’s leviathan pass (lane 4b’s steps; the second fixed in lane 4b’s gate, not merged here yet); `sector-check.mjs`’s four wall-clock waits; `flyto-check.mjs --fake`’s “it goes by the portal first”; `links-check.mjs` and `wonders-check.mjs` looking for the nav map’s button 2 s after the ship; and the smoke’s 90 s for a canvas on `/` and `/universe` (95 and 102 s here).
+
+### The gates
+
+- `npm run lint`: clean, exit 0, in 2 min 27 s.
+- `npm test`: 2,041 files (2,033 passed, 7 failed, 1 skipped), 22,298 tests (22,283 passed, 7 failed, 8 skipped), in 1,005 s, beside the measure’s two browsers (a load of 12 to 14). All seven were 5 s time-outs in files this lane doesn’t touch, and each passed alone: `scripts/flight-island.test.mjs` and `scripts/health/art-mix.test.mjs` in a run of the seven together (4 of 7 files passed there, 138 tests), then `galaxy/surface/missions/blast.test.js` (4), `albuquerque/world/rules.test.js` (64), `cybertron/rollout/rules.test.js` (50), `rickmorty/citadel/ambient.test.js` (9) and `middleearth/road/ambience.test.js` (8), each on its own.
+- `npx vitest run scripts` (the folder this task changes): 220 files, 2,026 tests passed and 2 skipped. `npx eslint scripts/sector-check.mjs scripts/wonders-check.mjs`: clean.
+- `npm run build -- --outDir /dev/shm/lane-6b-dist --emptyOutDir`: exit 0, built in 32.4 s (51 s with the prebuild), 1.6 GB; the folder deleted after the smoke, and `public/github.json` put back from git.
+- `node scripts/health.mjs --check --skip build`: within budget, exit 0 (the numbers above; `lint-disables` 54, `kbd-styles` 66, `renderers` 13, `art-mix` 7, `doc-binaries` 1); the island ok, 200 files, 51 marked rows, 72 references.
+
+### Where it differs from the plan
+
+- **The JSON goes in `before-6b/` and `after-6b/` as `mid.json`, `endless-mid.json`, `low.json`, `endless-low.json`** and the redone poses’ `mid-draws.json` and `low-draws.json`; the plan’s `--out` into this folder would have put its 72 shots (WebP, 18 poses, two tiers, two sides) here too, so those stayed in `lab/universe/6b-*`.
+- **`low` was measured with `--draws` from its first run**, so a pose that differed already had its draws; `mid`’s first run had none, and its ten that differed were run again with them.
+- **`navmap-check.mjs`’s modes at `mid` weren’t run again**: `src/` is Task 10’s to the byte, and Task 10’s runs stand. What Task 10 left to this task, `phone` and `endless` at `low`, ran.
+- **`perf-probe` ran six more times**, three on each side interleaved, because `settle` read over against Task 1’s, as the plan asks before calling a phase a regression.
+- **`HANDOFF-universe.md` is changed here**, under “Landed” (after lane 6a’s chart) and in “Left” (the lane’s own bullet), as `main`’s lanes did, where the plan left it to the coordinator; “The endless universe, after lane 2” is left as it is, since lane 4b’s last task rewrites that line (the notes say how it reads with both).
+- **The whole route ran in two parts and four events again**, as said above; nothing in the check was changed for it.
+- **Each side’s dev server had a Vite cache of its own**, so the start’s optimiser didn’t rewrite the shared `node_modules/.vite` under this lane’s server, or another lane’s.

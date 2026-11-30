@@ -1,0 +1,179 @@
+{
+  "tier": "mid",
+  "viewport": [
+    1280,
+    720
+  ],
+  "dpr": 1,
+  "level": null,
+  "poses": {
+    "old-rim": {
+      "calls": 47,
+      "triangles": 90099,
+      "shipPx": {
+        "w": 154,
+        "h": 79,
+        "box": [
+          564,
+          560,
+          718,
+          639
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 601.4,
+      "frameMsMedian": 641.5,
+      "memory": {
+        "geometries": 412,
+        "textures": 175
+      },
+      "metrics": {
+        "colorBuckets": 55,
+        "colorEntropyBits": 2.36,
+        "edgeDensity": 0.022,
+        "luminance": {
+          "mean": 14.9,
+          "p5": 0,
+          "p95": 44.4,
+          "contrast": 44.4
+        },
+        "dominantColorShare": 0.547
+      },
+      "errors": []
+    },
+    "above-core": {
+      "calls": 38,
+      "triangles": 46649,
+      "shipPx": {
+        "w": 154,
+        "h": 79,
+        "box": [
+          564,
+          560,
+          718,
+          638
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 448.6,
+      "frameMsMedian": 469.5,
+      "memory": {
+        "geometries": 407,
+        "textures": 176
+      },
+      "metrics": {
+        "colorBuckets": 68,
+        "colorEntropyBits": 2.44,
+        "edgeDensity": 0.023,
+        "luminance": {
+          "mean": 18.1,
+          "p5": 0,
+          "p95": 50.5,
+          "contrast": 50.5
+        },
+        "dominantColorShare": 0.519
+      },
+      "errors": []
+    },
+    "expanse-system": {
+      "calls": 44,
+      "triangles": 206957,
+      "shipPx": {
+        "w": 152,
+        "h": 77,
+        "box": [
+          565,
+          392,
+          717,
+          469
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 757.2,
+      "frameMsMedian": 759.4,
+      "memory": {
+        "geometries": 409,
+        "textures": 191
+      },
+      "metrics": {
+        "colorBuckets": 200,
+        "colorEntropyBits": 3.27,
+        "edgeDensity": 0.059,
+        "luminance": {
+          "mean": 27.7,
+          "p5": 0,
+          "p95": 71.9,
+          "contrast": 71.9
+        },
+        "dominantColorShare": 0.422
+      },
+      "errors": []
+    },
+    "expanse-station": {
+      "calls": 38,
+      "triangles": 80913,
+      "shipPx": {
+        "w": 154,
+        "h": 81,
+        "box": [
+          564,
+          564,
+          718,
+          646
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 368.9,
+      "frameMsMedian": 371.3,
+      "memory": {
+        "geometries": 403,
+        "textures": 175
+      },
+      "metrics": {
+        "colorBuckets": 122,
+        "colorEntropyBits": 3.55,
+        "edgeDensity": 0.12,
+        "luminance": {
+          "mean": 37.2,
+          "p5": 0,
+          "p95": 140.6,
+          "contrast": 140.6
+        },
+        "dominantColorShare": 0.438
+      },
+      "errors": []
+    }
+  }
+}
