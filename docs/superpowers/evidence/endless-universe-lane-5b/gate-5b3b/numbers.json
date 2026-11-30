@@ -1,0 +1,50 @@
+{
+  "_source": "PR 5b.3 gate again after its three reviews (Tasks 9 to 16), 2026-11-29/30: eu/lane-5b at b74b86e95, on the shared machine with lane 4b beside it (a load of 6 to 10 on four cores). Browser checks through a dev server on 5192 with the linked node_modules allowed (lab/5b-t15/vite.lab.config.mjs). Logs in lab/5b-gate3b/ (ignored).",
+  "gates": {
+    "lint": { "exit": 0, "seconds": 144 },
+    "test": {
+      "seconds": 633,
+      "files": { "passed": 1997, "skipped": 1, "failed": 5 },
+      "tests": { "passed": 21786, "skipped": 8, "failed": 5 },
+      "failedWhy": "4 timed out at 5 s under load (art-mix fixture tree, guest-clips rolling Rick, Portal panic whole game, the galaxy's Blast), 1 stopwatch (bf2017-hulls: 52.1 ms against 50)",
+      "rerunAlone": { "files": 5, "tests": 137, "failed": 0 }
+    },
+    "build": { "exit": 0, "builtSeconds": 47 },
+    "health": { "glsl-sites": 610, "boundary-breaks": 473, "cycles": 5, "loops": 55, "big-files": 22, "art-mix": 7, "doc-binaries": 1, "verdict": "within budget" },
+    "island": { "files": 200, "markedRows": 51, "references": 72, "verdict": "ok", "removeDry": { "deleteFiles": 200, "dropLines": 217, "fromFiles": 25, "underUniverseOrGalaxy": 0 } }
+  },
+  "sceneLines": { "prStart": 6525, "prEnd": 6505, "laneStart": 6538, "footScene": 3517 },
+  "downOutBack": {
+    "command": "node scripts/universe-endless-check.mjs --quality mid --url http://127.0.0.1:5192 --only system,dive,ground,back,gas",
+    "seconds": 568,
+    "exit": 0,
+    "pageErrors": 0,
+    "start": { "sector": "E:0,0", "calls": 110, "tris": 529193, "pops": 0 },
+    "system": { "id": "E:0,0:19", "calls": 37, "tris": 100997, "pops": 0 },
+    "dive": { "body": "E:0,0:19:0:5", "route": "#/fly/e:0,0:19:0:5?at=0.0000,-8.7648,90.0000", "handedS": 2.42, "routeS": 4.54, "startedFromSpotM": 0 },
+    "ground": { "fromPressM": 35, "overGroundM": 2.5, "walkedM": 2, "offM": 300, "depth": 6, "feetOnGround": true, "backIn": true },
+    "back": { "hash": "#/universe/E:0,0:19:0:5", "parkedInOrbit": true, "facing": true },
+    "gas": { "body": "E:0,0:19:0", "frames": 30, "nearestOfAirTop": 1.01 },
+    "gasLine": { "body": "E:0,0:19:0", "prompt": "Phualu is a gas giant: there’s no ground under its clouds to come down on.", "pageErrors": 0 }
+  },
+  "fandom": {
+    "entryCheck": { "ok": 11, "of": 11, "errors": 0 },
+    "landingCheck": {
+      "env": "WALK_MS=300000",
+      "breakingbad": { "landed": true, "card": "The desert", "crewOut": true, "calls": 85, "ktris": 126 },
+      "rickmorty": { "landed": true, "card": "Dimension C-137", "crewOut": true, "calls": 85, "ktris": 122 },
+      "middleearth": { "landed": false, "why": "startFoot() false, as at the branch's start (main's)", "calls": 38, "ktris": 54 }
+    }
+  },
+  "poses": {
+    "command": "node scripts/universe-check.mjs --url http://127.0.0.1:5192 --quality mid --frames 3 --draws --poses overview,middleearth-limb,expanse-system",
+    "overview": { "start": [94, 488926], "task16": [95, 530709], "now": [100, 523925], "shiplessStart": [66, 444325], "shiplessTask16": [65, 444058], "shiplessNow": [65, 444058], "frameMs": [930.8, 1363.1] },
+    "middleearth-limb": { "start": [40, 39581], "task16": [35, 64755], "now": [35, 64753], "shiplessAll": [34, 21448], "frameMs": [559.1, 598.5] },
+    "expanse-system": { "start": [48, 180286], "task16": [46, 209949], "now": [44, 206959], "shiplessAll": [44, 178354], "frameMs": [629.5, 919.7] }
+  },
+  "perfProbeMid": {
+    "hoth": { "now": { "readyS": 32.8, "p50": 930.8, "worst1": 1532.3, "draws": 170, "ktris": 496, "programs": 24 }, "task16": { "readyS": 25.2, "p50": 1929.2, "worst1": 2460.7, "draws": 168, "ktris": 490, "programs": 24 }, "branchStart": { "readyS": 40.2, "p50": 1118.2, "worst1": 1997.1, "draws": 169, "ktris": 493, "programs": 24 } },
+    "xieequu": { "fly": "e:-13,-19:0:1", "now": { "readyS": 17.7, "p50": 1226.7, "worst1": 1504.2, "draws": 68, "ktris": 246, "programs": 17 }, "task16": { "readyS": 20.1, "p50": 1316.4, "worst1": 1584.4, "draws": 68, "ktris": 245, "programs": 16 } },
+    "universe": { "now": { "readyS": 139.9, "p50": 2243.3, "worst1": 3051.9, "draws": 90, "ktris": 481, "programs": 184 }, "task16": { "readyS": 120.7, "p50": 1653.1, "worst1": 2676.3, "draws": 87, "ktris": 477, "programs": 184 }, "branchStart": { "readyS": 215.8, "p50": 2188.5, "worst1": 3222.4, "draws": 88, "ktris": 481, "programs": 180 } }
+  }
+}

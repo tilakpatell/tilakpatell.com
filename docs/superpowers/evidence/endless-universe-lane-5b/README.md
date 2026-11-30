@@ -1134,3 +1134,91 @@ ok
 | `node scripts/health.mjs --check --skip build` | within budget; the island `ok   200 files on the island, 51 marked rows, 72 references`, as before |
 
 The universe’s `scene.js` is untouched: 6,505 lines before and after (`wc -l`).
+
+## PR 5b.3’s gate again, after its three reviews
+
+Run on `eu/lane-5b` at `b74b86e95` (the third review), on the shared machine with lane 4b at work beside it (a load of 6 to 10 on four cores). The three reviews changed code under `src/` since the first gate (the flight’s landing, walker, footing, scene, HUD and module, `Fly.jsx`, and the universe’s `sceneLanding.js` and `words.js`), so nothing the first gate cited from Task 16 is cited again where those files could move it: the steps, the fandom landings, the flight’s frame times and three of the universe’s poses ran again.
+
+| command | outcome |
+| --- | --- |
+| `npm run lint` | clean, exit 0 (2 m 24 s) |
+| `npm test` | 1,997 files passed, 1 skipped, 5 failed; 21,786 tests passed, 8 skipped, 5 failed (633 s). Four timed out at 5 s (`art-mix.test.mjs`’s fixture tree, `guest-clips.test.mjs`’s rolling Rick, Portal panic’s whole game on every level, the galaxy’s Blast) and one was a stopwatch (`bf2017-hulls.test.mjs`: 10,000 segment tests against the X-wing in 52.1 ms against 50). Each of the five files run again alone, one at a time: all pass, 137 tests. None is a test this PR added or changed. |
+| `npm run build -- --outDir /dev/shm/lane-5b-dist --emptyOutDir` | built in 47 s, exit 0 (the dist removed after, `public/github.json` put back) |
+| `node scripts/health.mjs --check --skip build` | within budget: `glsl-sites` 610 (613), `boundary-breaks` 473 (475), `cycles` 5 (5), `loops` 55 (58), `big-files` 22 (22), `art-mix` 7 (7), `doc-binaries` 1 (1), the rest as before |
+| `node scripts/flight-island.mjs --check` | `ok   200 files on the island, 51 marked rows, 72 references` |
+| `node scripts/flight-island.mjs --remove --dry` | delete 200 files, nothing under `universe/` or `galaxy/` (the one `galaxy/` path is the remover’s fixture); drop 217 lines from 25 files, the endless check’s 9 and `sceneLanding.js`’s import among them; `fastnoise-lite` out of `package.json` |
+
+Nothing was red, so nothing was fixed. `glsl-sites`, `boundary-breaks`, `cycles` and `loops` end the lane where the branch point left them: 610, 473, 5 and 55. `scene.js` is 6,525 lines at this PR’s start (`ce09c8549`) and 6,505 at its end (`wc -l`; health’s `big-files` reads 6,506): no review touched it. `footScene.js` is 3,517.
+
+### Down, out and back, at `mid`
+
+`node scripts/universe-endless-check.mjs --quality mid --url http://127.0.0.1:5192 --only system,dive,ground,back,gas`, against a dev server on 5192 (`lab/5b-t15/vite.lab.config.mjs`), in 9 min 28 s at a load of 8 to 9, exited 0 with no page or console errors:
+
+```
+start     {"sector":"E:0,0","loaded":27,"built":[],"calls":110,"tris":529193,"around":{"count":6,"nearest":197.29},"pops":{"count":0,"px":0}}
+system    {"sector":"E:0,0","loaded":27,"built":["E:0,0:19"],"calls":37,"tris":100997,"around":{"count":15,"nearest":1073.02},"pops":{"count":0,"px":0}}
+dive      E:0,0:19:0:5: #/fly/e:0,0:19:0:5?at=0.0000,-8.7648,90.0000; handed off by 2.42 s in, the route by 4.54 s in; the flight up over the spot (started 0.00 m from it), its ground under the ship
+ground    set down 35 m from where L was pressed, 2.50 m over the ground; walked 2 m and 300 m off (depth 6), the feet on the ground; back in
+back      #/universe/E:0,0:19:0:5: parked in E:0,0:19:0:5's orbit, facing it
+gas       E:0,0:19:0: turned back, and out of its air for 30 frames (at 1.01 of its air's top at the nearest)
+ok
+exit 0
+```
+
+(The JSON lines are cut to the fields that compare.) The dive went into Phualu VI, an icy moon of the giant, at a slant: longitude −8.76 heading east, and the flight started exactly over that spot. L found its nearest flat ground 35 m off (within `LAND.reach`’s 700 m, on its 25 m grid) and set the ship down there, 2.50 m over the ground drawn; out, the walker walked 2 m and then 300 m on with the finest leaves under it, its feet on the ground drawn; G took it back in. T climbed out to `#/universe/E:0,0:19:0:5`, the ship parked in that moon’s orbit and facing it, its card up. The giant Phualu turned the ship back and held it out of its air. The shots (the arrival heading east in snow, the set-down, the walk with the way back at 9 m, the phone, the orbit) are in `lab/5b-gate3b/shots/`; the committed shots are Task 14’s, put back after the run.
+
+`start` drew 110 calls, over the lane’s earlier readings there (81 to 96). It is drawn before any dive, and nothing the reviews changed in the universe draws: `sceneLanding.js` now gathers fewer balls of air, and `diveAt` and the hand-off act only when asked. The poses below say what moves between runs: the ships’ share.
+
+The giant’s line on the screen, read by the first gate’s probe (`lab/5b-gate3/probe-gas-line.mjs`) at this `HEAD`, exit 0:
+
+```
+ 148 system E:0,0:19 giant E:0,0:19:0
+ 162 turned E:0,0:19:0 {"prompt":"Phualu is a gas giant: there’s no ground under its clouds to come down on.","note":"Phualu is a gas giant: there’s no ground under its clouds to come down on.","hash":"#/universe/E:0,0:19:0"}
+ 162 errors []
+```
+
+### The fandom planets’ landings, as before
+
+Each against the dev server on 5192, the logs and shots in `lab/5b-gate3b/checks/`:
+
+| check | outcome | as before? |
+| --- | --- | --- |
+| `BASE=… node scripts/entry-check.mjs` | 11 of 11 ok, no errors: Middle-earth and Birdworld flown into at cruise, Breaking Bad crashed into at the boost and taken on to `/albuquerque` | the same as Task 16, on both sides |
+| `WALK_MS=300000 PORT=5192 node scripts/landing-check.mjs` | Breaking Bad and Rick and Morty land, their title cards up (“The desert”, “Dimension C-137”), their crews out; Middle-earth’s `startFoot()` false; warnings only (software GL, the frame guard, ReadPixels stalls) | the same as Task 16’s lane end and the branch’s start (`lab/5b-t16/checks/landing-after4.log`, `landing-before.log`) |
+
+Middle-earth’s landing fails alike at the branch’s start (`04b317d0a`, main’s code), so it is main’s, recorded and left, as Task 16 found. Down there the check counts Breaking Bad at 85 calls and 126 thousand triangles and Rick and Morty at 85 and 122 thousand, against Task 16’s 84 and 119, 84 and 122: a crew is caught mid-walk.
+
+### Calls and triangles, before and after
+
+Three of the universe’s poses: `node scripts/universe-check.mjs --url http://127.0.0.1:5192 --quality mid --frames 3 --draws --poses overview,middleearth-limb,expanse-system --out lab/5b-gate3b/uc-mid` (7 min, no page errors), set against the lane’s start (main’s run at PR 5b.1’s first gate and `before-5b/endless-mid.json`) and Task 16’s end (`after-5b/baseline-mid.json`, `endless/mid.json`) with Task 16’s `compare.mjs`:
+
+| pose | the lane’s start: calls, triangles | Task 16: calls, triangles | now: calls, triangles | ships set aside: start / Task 16 / now | frame ms, Task 16 / now |
+| --- | --: | --: | --: | --: | --: |
+| `overview` | 94, 488,926 | 95, 530,709 | 100, 523,925 | 66, 444,325 / 65, 444,058 / 65, 444,058 | 930.8 / 1,363.1 |
+| `middleearth-limb` | 40, 39,581 | 35, 64,755 | 35, 64,753 | 34, 21,448, all three | 559.1 / 598.5 |
+| `expanse-system` | 48, 180,286 | 46, 209,949 | 44, 206,959 | 44, 178,354, all three | 629.5 / 919.7 |
+
+Set aside the ships, all three are Task 16’s draw for draw, and the lane’s start’s but for `overview`’s far fights’ flicker (one `Points` draw of 267), the first gate’s known drift. What moved is in the ships’ share, and it is what flew by: at `overview` two of the traffic’s X-wings (8 calls) and their engines’ quads, where Task 16 drew a Sketchfab model beside the Falcon’s (4 calls, in that run alone of the lane’s) and no traffic, and one more basic-material draw of 80 triangles outside the scene’s root. The endless check’s `start` lists no parts, so its 110 is most likely the same kind of thing. The other poses weren’t run again (below).
+
+### Frame times: `perf-probe`
+
+`BASE=http://127.0.0.1:5192 QUALITY=mid node scripts/perf-probe.mjs fly` with `FLY=hoth` and `FLY=e:-13,-19:0:1` (Xieequu, Task 8’s planet), and `… universe`, against Task 16’s runs:
+
+| journey | run | ready s | fps | p50 ms | worst 1 % ms | draws | ktris | programs | late pipelines |
+| --- | --- | --: | --: | --: | --: | --: | --: | --: | --: |
+| `fly`, Hoth | now | 32.8 | 1.1 | 930.8 | 1,532.3 | 170 | 496 | 24 | 3 |
+| | Task 16’s end | 25.2 | 0.5 | 1,929.2 | 2,460.7 | 168 | 490 | 24 | 2 |
+| | the branch’s start | 40.2 | 0.8 | 1,118.2 | 1,997.1 | 169 | 493 | 24 | 2 |
+| `fly`, Xieequu | now | 17.7 | 0.8 | 1,226.7 | 1,504.2 | 68 | 246 | 17 | 4 |
+| | Task 16’s end | 20.1 | 0.8 | 1,316.4 | 1,584.4 | 68 | 245 | 16 | 3 |
+| `universe` | now | 139.9 | 0.4 | 2,243.3 | 3,051.9 | 90 | 481 | 184 | 0 |
+| | Task 16’s end | 120.7 | 0.6 | 1,653.1 | 2,676.3 | 87 | 477 | 184 | 0 |
+| | the branch’s start | 215.8 | 0.4 | 2,188.5 | 3,222.4 | 88 | 481 | 180 | 0 |
+
+Hoth settles at 150 draws and 448 thousand triangles, where both earlier runs settled at 149 and 448; flown, it draws 170, between them. It links the same 24 programs: a named world makes no walker now (the second review), and the hidden one it made at Task 16 was never drawn, so never compiled. Xieequu draws the same 68 and links one program more, 17. The probe never steps out, so that fits the walker being readied as it is made, while hidden (the first review’s ninth finding), where at Task 16 its program came with the first step out; the probe counts programs, not their names. The universe draws within its spread and links the same 184. The frame times are software GL on a shared machine, a frame or two a second. Hoth’s and Xieequu’s are faster than Task 16’s, the universe’s slower, between Task 16’s end and the branch’s start: they say nothing got much slower, and no more.
+
+### Where it differs from the task
+
+- The fourteen baseline poses weren’t all run again: three were, one from each kind (the home view, a fandom world’s limb, a generated system wearing its maps). Set aside the ships, they are Task 16’s draw for draw, and nothing the reviews changed draws in the universe.
+
+The numbers are in `gate-5b3b/numbers.json`.
