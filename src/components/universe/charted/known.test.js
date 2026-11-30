@@ -98,6 +98,22 @@ describe('the places you know', () => {
     await k.flush();
     expect(await keys(store)).toEqual(['E:1,0:6']);
   });
+  // (before the read, an answer is about what this visit has asked: a caller
+  // that counts on it waits for ready)
+  it('answers an add or a remove asked before the read by this visit alone, and the table wins once it is in', async () => {
+    const store = fresh();
+    await store.set(KNOWN.table, 'E:1,0:4', { how: 'visited', t: 3 });
+    await store.set(KNOWN.table, 'E:1,0:5', { how: 'named', t: 4 });
+    let n = 10;
+    const k = createKnown({ store, clock: () => ++n });
+    expect(k.add('E:1,0:4', 'named')).toBe(true); // (the table holds it visited: nothing will be written)
+    expect(k.remove('E:1,0:5')).toBe(false); // (the table holds it: it goes)
+    await k.ready;
+    expect([k.how('E:1,0:4'), k.has('E:1,0:5')]).toEqual(['visited', false]);
+    await k.flush();
+    expect(await store.list(KNOWN.table)).toEqual([['E:1,0:4', { how: 'visited', t: 3 }]]);
+    expect([k.add('E:1,0:4', 'named'), k.remove('E:1,0:4')]).toEqual([false, true]);
+  });
   it('knows the system of a planet, a moon or a station, and what is worth knowing by name alone', () => {
     expect(['E:1,0:3:2:1', 'e:1,0:3:2', 'E:1,0:3', 'E:1,0:w10003', 'E:1,0:w64', 'E:1,0:w20000', 'marvel'].map(systemIdOf)).toEqual(['E:1,0:3', 'E:1,0:3', 'E:1,0:3', 'E:1,0:3', null, null, null]);
     expect(s.stations.length).toBeGreaterThan(0);

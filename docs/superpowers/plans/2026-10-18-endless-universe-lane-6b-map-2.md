@@ -347,6 +347,7 @@ The nav map's picture out among the generated places, taken before any code of t
       - the place is visited again more than `KNOWN.touch` after its `t`
 
       It never lowers `how`. It is false for a non-place id or a `how` not in `HOW`. Past `cap`, it drops the `slack` oldest (by `t`, then by id) from memory and the table.
+    - **Before `ready` settles,** `add`'s and `remove`'s answers are provisional: they weigh what this visit has asked, not the table (an add of a place the table holds visited says true and writes nothing; a remove of a place only the table holds says false, and it goes). A caller that counts on the answer awaits `ready` first (PR 6b.1's review).
     - **`list()`** is `[{ id, how, t }]`, newest first, then by id. It is the same array until something changes.
     - **`flush() → Promise`** settles when every write so far has landed. It is for tests and `dispose`.
     - With `store` null, the places are kept in memory only.
@@ -535,7 +536,7 @@ describe('the places you know', () => {
 - Consumes:
   - lane 6a's `levelOf` and `CHART` (`chart/projection.js`), and in the test its `HAND_MARKS` (`chart/marks.js`)
   - Task 0's address
-- Imports: `chart/projection.js` and `lib/space/address.js` only. The scene imports this module too, but it carries no generator.
+- Imports: `chart/projection.js` and lane 3's `places/ids.js` (`canonicalPlace`) only. The scene imports this module too, but it carries no generator.
 - Produces:
   - **`CHARTED`**, as in Global Constraints.
   - **`ChartRow`**: a destination made light for the page.
@@ -550,11 +551,11 @@ describe('the places you know', () => {
     - `at` is a copy.
     - `big` is `dest.big ?? dest.src?.row?.gargantuan === true`.
     - `chart` defaults by `place`: `system` `{ shape: 'star', priority: 55 }`, `station` 38, `planet` 36, `moon` 34, anything else 20, all `dot` but the system. A `chart` given without a `shape` takes the default's.
-    - It is null for no `dest`, no `id` or an `at` that isn't finite.
+    - Its `id` is `canonicalPlace(dest.id)`, so a row and its mark spell a place one way. It is null for no `dest`, an id `canonicalPlace` rejects (none, not a place's, or past `FURTHEST`) or an `at` that isn't finite.
     - `chartRow(chartRow(d))` equals `chartRow(d)`.
   - **`levelsOf(row) → string[]`**, by Global Constraints' "Levels".
   - **`markPriority(row) → number`:** `Math.min(CHARTED.below − 1, row.chart.priority − CHARTED.below + ({ visited: 2, named: 1 }[row.how] ?? 0))`, by Global Constraints' "Mark priorities". Every generated mark's is under 30, the lowest hand-made pickable mark's.
-  - **`generatedMarks(rows, { pinned = false } = {}) → Mark[]`**, one a canonical id, the first of a repeat kept, a `null` or `undefined` row left out. Each is lane 6a's `Mark` shape, with `generated: true`, which Task 9's chart reads to make it give way:
+  - **`generatedMarks(rows, { pinned = false } = {}) → Mark[]`**, one a canonical id (`canonicalPlace`'s), the first of a repeat kept, a `null` or `undefined` row, or one whose id `canonicalPlace` rejects, left out. Each is lane 6a's `Mark` shape, with `generated: true`, which Task 9's chart reads to make it give way:
 
     ```
     { id, kind: row.kind, name, type, at, color, reach, shape: row.chart.shape,
@@ -566,10 +567,10 @@ describe('the places you know', () => {
   - **`mergeMarks(...lists) → Mark[]`:** the lists in order, with `null` and `undefined` left out and the first of each id kept.
   - **`chartQuery(view, { search = false } = {}) → { focus, range, level, search, key } | null`**, the scene's ask for a view:
     - `level` is `levelOf(view.range)`.
-    - `step = view.range × CHARTED.near`. `focus` is each of the view's snapped to the nearest multiple of `step`, plus 0, so never `-0`.
-    - `range = view.range × (1 + CHARTED.near)`, so the snap never leaves the rim short.
+    - `q = Math.round(Math.log2(view.range) × 4)`, the range rounded to a quarter of a doubling, and `step = 2^(q/4) × CHARTED.near`. `focus` is each of the view's snapped to the nearest multiple of `step`, plus 0, so never `-0`. The step is the rounded range's, not the range's own, so a zoom a little either way (a trackpad, a pinch, a key's glide) moves neither the focus nor the key (PR 6b.1's review).
+    - `range = max(view.range, 2^(q/4)) × (1 + CHARTED.near)`, so the snap never leaves the rim short.
     - `search` is `search === true`: the search box holds a query, so the scene fetches the known places outside the range too (Task 8).
-    - `key` is `` `${level}|${focus.join(',')}|${Math.round(Math.log2(view.range) * 4)}` ``, with `|search` after it while searching, so typing the first letter asks at once.
+    - `key` is `` `${level}|${focus.join(',')}|${q}` ``, with `|search` after it while searching, so typing the first letter asks at once.
     - It is null for a view with a focus or range that isn't finite.
   - **`nextAsk(last, view, now, { search = false } = {}) → query | null`:** `chartQuery(view, { search })` when `last` is null, its `key` differs, or `now − last.at ≥ CHARTED.every`. Else null. `last` is `{ key, at }`.
   - **`capGenerated(list, n) → list`:** every row without `generated`, and the first `n` with it, in order.
@@ -680,6 +681,7 @@ describe('generated places on the chart', () => {
   - the header (`:1-11`): its "Lane 6b adds the generated places and events here, as more marks" becomes what this task adds, and its `liveMarks(now)` line says what it reads
   - the imports (`:13-18`) gain `canonicalPlace` (`../places/ids`) and `CHART_WORDS` (`../words`)
 - Modify: `src/components/universe/words.js`: `CHART_WORDS` (`:282-293`) gains `cameFrom: 'Where you came from'`, the way back's name, before anything shows it (lane 4a's plan had a `THINGS.note.cameFrom`; it never landed, and `THINGS` has no `note`).
+- Modify (PR 6b.1's review): `NavMap.jsx`'s marks (`[...HAND_MARKS, ...liveMarks(now)]`) take `drawnLive(now)`, `marks.js`'s, `liveMarks`' pilots and far fights alone, till Task 9 draws the rest. Lane 4b's `where()` sends `events` and `cameFrom` already: handed them, the chart (which has no glyph or list entry for either yet) laid out their names unseen, over the hand-made stations' and portals', and a way back that is a place became a button the nav map couldn't go to. `NavChart.test.jsx`'s "the live marks the nav map hands it" pins it.
 - Modify: `src/components/universe/chart/marks.test.js`: a new `describe`. No existing assertion changes: lane 6a's "makes the live marks from where()" (`:27-35`) pins ids, positions and `pickable`, not levels, and its pilot and fight carry no `y`, so they still sit level with the ship (finding 6).
 
 **Interfaces:**
@@ -1208,7 +1210,7 @@ describe('where(), for the nav map', () => {
       - `answers()`: how many answers it has worked out so far
       - `flush()`: the table's flush
       - `hold(on)`: dev only. While held, `rows(q)` gives one frozen `{ rows: [], known: [], rim: [], left: 0 }`, runs no `want`, stops the one going on and keeps nothing as its last answer, so a browser check can see the chart without the generated places in the same run (Task 10).
-      - `know(ids, how = 'named') → number`: dev only. Adds each place id through the table's `add` and gives how many were written, so a check can fill the table (Task 11).
+      - `know(ids, how = 'named') → Promise<number>`: dev only. Awaits the table's `ready`, then adds each place id through its `add` and gives how many were written, so a check can fill the table (Task 11). (Before `ready`, `add`'s answer is provisional: Task 2.)
     - **`dispose()`:** it cancels the ask in flight (`workers.cancel('expanse', 'chart|' + key)`), clears the chunk's timer, and ignores whatever comes after.
   - **`scenePlaces`' `named(ids)`.** It is called from `update`, while tags are shown (not held, flying, with a tags box), with the ids newly in the list handed to `tags.show`: those not in the list before. It is called once a change, and never with an empty list.
   - **The handle's `chart(q)`** is `charted.rows(q)`, and **`look`** is lane 3's `places.look` (`{ place, park }`, reading only the loaded sectors and the four lane 3 fetched). **`map.current.chart`** and **`map.current.look`** are the page's way to them; with no scene, `chart` gives null and `look` is null.
@@ -1639,6 +1641,7 @@ Lane 6a landed its names through `chartLabels.js`'s `placeLabels` (`chart/place.
   - the header (`:9-18`)
 - Modify: `src/components/universe/navmap.css` (append after `:469`, beside lane 6a's fight rules at `:456-459`)
 - Modify: `src/components/universe/chart/NavChart.test.jsx` (a new `describe`)
+- Modify (PR 6b.1's review): `NavMap.jsx`'s marks go back to `liveMarks(now)` whole, and `marks.js` drops `drawnLive` and the comment over it. Its tests go with it, each replaced by its successor in the same commit: `marks.test.js`'s "hands the nav map only the pilots and the far fights till its chart draws the rest", and `NavChart.test.jsx`'s "the live marks the nav map hands it", whose successor hands the chart `HAND_MARKS` with `liveMarks` of pilots, far fights, traffic, an event going on and both ways back (a place's and a point's) in the Potter pose it uses, and checks that every named mark placed on the chart is either listed (an `li` with its `data-id`) or has no name: no name is laid out and never shown.
 - Modify: `docs/superpowers/evidence/endless-universe-lane-6b/README.md` (the render's time)
 
 **Interfaces:**
@@ -2119,7 +2122,7 @@ describe('the nav map’s asks of the scene', () => {
      - Shoot `22-endless-universe` again as the after.
   5b. **Found by name from far off** (Review Focus 2). `went` is within about three sectors of `E:1,0` (the neighbourhood's range round it).
      - `page.reload()`, then wait on the two conditions `open` waits on (`navmap-check.mjs:45-46`): `__universe().ship`, then `.universe-navmap-btn`. Not `open`'s `waitForTimeout(2000)` (`:47`): every wait here is on a condition. The context's init script sets the falcon again, at home. The table is this context's IndexedDB (`tp-universe`), so it lasts, but the scene's light rows don't.
-     - `toSystem(page, 'E:9,0:0')`: 1,080,000 out, six sectors or more from `went`'s, so past the reach of the open view's ask (the open view there is `CHART_VIEWS.all.r`, about 437,000, and its ask `× (1 + CHARTED.near)`, about 546,000) and out of the 3 × 3 × 3 round home: only the search's fetch finds `went` (the October plan's `E:6,0` is inside that reach once the open view is 437,000). Task 1's `toSystem` teleports to `E:9,0`'s middle first and waits for lane 2 to load it, since lane 3's `places.resolve` never fetches. (Task 1's Step 2 tries `E:9,0:0`, not `E:6,0:0`, for the same reason.)
+     - `toSystem(page, 'E:9,0:0')`: 1,080,000 out, six sectors or more from `went`'s, so past the reach of the open view's ask (the open view there is `CHART_VIEWS.all.r`, about 437,000, and its ask `max(range, 2^(q/4)) × (1 + CHARTED.near)`, about 551,000) and out of the 3 × 3 × 3 round home: only the search's fetch finds `went` (the October plan's `E:6,0` is inside that reach once the open view is 437,000). Task 1's `toSystem` teleports to `E:9,0`'s middle first and waits for lane 2 to load it, since lane 3's `places.resolve` never fetches. (Task 1's Step 2 tries `E:9,0:0`, not `E:6,0:0`, for the same reason.)
      - Open the map at its open view, and type `went.name` into the search. Wait (60 s at most) until a `.navmap-list button` holding `went.name` shows. While it doesn't, the list's `.navmap-looking` reads `CHART_WORDS.looking`, and "Nothing by that name" is never shown.
      - Press Enter: `.navmap-place-name` reads `went.name`, `li[data-id="<went.id>"]` has `data-pick` (revealed on the chart), and the super speed drive's `.navmap-drive-time` reads as a time, as in check 3.
   6. **The phone, with whose space it is.** For each of 390 × 844 and 360 × 640, with `hasTouch`:

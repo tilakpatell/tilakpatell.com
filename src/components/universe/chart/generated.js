@@ -1,7 +1,8 @@
 // The generated places on the nav map: a destination made into a light row,
 // a row into a mark, each kind's levels and rank, and when the chart asks the
-// scene again. Pure: the projection's levels and the address, no generator.
-// The scene imports this too, and the page takes nothing from the scene's side.
+// scene again. Pure: the projection's levels and lane 3's ids (places/ids.js),
+// no generator. The scene imports this too, and the page takes nothing from
+// the scene's side.
 //
 // A row is light because it is kept. A known place's row is held for the
 // whole visit, and a Destination's `src` holds the generator's rows, which
@@ -29,18 +30,20 @@
 //   chart's sector asks: after every other job), below (the lowest hand-made
 //   pickable mark's priority), rim (the places you know past the range,
 //   pinned to the rim) }
-// chartRow(dest, { chart, how }) → ChartRow | null
+// chartRow(dest, { chart, how }) → ChartRow | null: its id lane 3's
+//   canonicalPlace's, and null for an id that names no place
 // levelsOf(row) → the chart levels it shows at
 // markPriority(row) → its mark's priority: its rank less CHARTED.below, 2
 //   more for a place visited and 1 for one seen named, under CHARTED.below
-// generatedMarks(rows, { pinned }) → marks, one a canonical id, the first kept
+// generatedMarks(rows, { pinned }) → marks, one a canonical id, the first
+//   kept; a row whose id names no place is left out
 // mergeMarks(...lists) → marks, the first of each id kept
 // chartQuery(view, { search }) → { focus, range, level, search, key } | null
 // nextAsk(last: { key, at }, view, now, { search }) → a query, or null
 // capGenerated(list, n) → every hand-made row and the first n generated
 // groupOf(d) → the side panel's group: a generated system's is 'system'
 
-import { parseSpaceId, spaceId } from '../../../lib/space/address.js';
+import { canonicalPlace } from '../places/ids';
 import { CHART, levelOf } from './projection';
 
 export const CHARTED = { max: 120, systems: 0.6, list: 60, every: 1, near: 0.25, retry: 30, giants: 6, keep: 480, queue: Infinity, below: 30, rim: 3 };
@@ -57,18 +60,12 @@ const LEVELS = { planet: CLOSE, moon: CLOSE, station: CLOSE, thing: CLOSE };
 
 const finite3 = (a) => Array.isArray(a) && a.length >= 3 && Number.isFinite(a[0]) && Number.isFinite(a[1]) && Number.isFinite(a[2]);
 
-function canon(id) {
-  const p = parseSpaceId(id);
-  if (!p) return id;
-  const parts = p.wonder !== undefined ? [{ wonder: p.wonder }] : [p.system, p.planet, p.moon].filter((n) => n !== undefined);
-  return spaceId([p.sx, p.sy, p.sz], ...parts);
-}
-
 export function chartRow(dest, { chart = dest?.chart ?? null, how = dest?.how ?? null } = {}) {
-  if (!dest || dest.id == null || !finite3(dest.at)) return null;
+  const id = canonicalPlace(dest?.id);
+  if (id === null || !finite3(dest.at)) return null;
   const own = Object.hasOwn(CHARTS, dest.place) ? CHARTS[dest.place] : OTHER;
   return {
-    id: dest.id,
+    id,
     place: dest.place,
     kind: dest.kind,
     sub: dest.sub,
@@ -99,8 +96,8 @@ export function generatedMarks(rows, { pinned = false } = {}) {
   const seen = new Set();
   for (const row of rows ?? []) {
     if (!row) continue;
-    const id = canon(row.id);
-    if (seen.has(id)) continue;
+    const id = canonicalPlace(row.id);
+    if (id === null || seen.has(id)) continue;
     seen.add(id);
     const mark = { id, kind: row.kind, name: row.name, type: row.type, at: row.at, color: row.color, reach: row.reach, shape: row.chart.shape, priority: markPriority(row), levels: levelsOf(row), pickable: true, generated: true };
     if (pinned) mark.pinned = true;
@@ -125,12 +122,16 @@ export function mergeMarks(...lists) {
 export function chartQuery(view, { search = false } = {}) {
   if (!view || !finite3(view.focus) || !Number.isFinite(view.range) || !(view.range > 0)) return null;
   const level = levelOf(view.range);
-  const step = view.range * CHARTED.near;
+  // (the grid is the rounded range's, a quarter of a doubling a step, so a
+  // zoom a little either way moves neither the focus nor the key)
+  const q = Math.round(Math.log2(view.range) * 4);
+  const rounded = 2 ** (q / 4);
+  const step = rounded * CHARTED.near;
   // (+ 0 turns -0 into 0, so a key never spells one place two ways)
   const focus = [0, 1, 2].map((i) => Math.round(view.focus[i] / step) * step + 0);
   const on = search === true;
-  const key = `${level}|${focus.join(',')}|${Math.round(Math.log2(view.range) * 4)}${on ? '|search' : ''}`;
-  return { focus, range: view.range * (1 + CHARTED.near), level, search: on, key };
+  const key = `${level}|${focus.join(',')}|${q}${on ? '|search' : ''}`;
+  return { focus, range: Math.max(view.range, rounded) * (1 + CHARTED.near), level, search: on, key };
 }
 
 export function nextAsk(last, view, now, { search = false } = {}) {

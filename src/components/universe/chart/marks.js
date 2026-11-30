@@ -13,6 +13,8 @@
 // liveMarks(now) → marks from where()'s pilots[] and farFights[] ({ id, x,
 //   y, z }), traffic[] ({ id, kind, x, y, z }), events[] ({ id, kind, name,
 //   x, y, z, big }) and cameFrom ({ id, name, at, key }), in that order
+// drawnLive(now) → liveMarks' pilots and far fights alone: all the nav map's
+//   chart draws of them till lane 6b's second half draws the rest
 // presetView(id, ship), presetOf(view), openView(ship)
 
 import { CHART_VIEWS, DESTINATIONS } from '../nav';
@@ -97,6 +99,14 @@ export function liveMarks(now) {
     ...wayBack(now.cameFrom),
   ];
 }
+
+// (lane 4b's where() sends the events going on and the way back already, and
+// the chart draws neither yet: handed them, their names would take room from
+// the core's and show nowhere, and a way back that is a place would be a
+// button the nav map can't go to. Lane 6b's second half draws them, and the
+// nav map takes liveMarks whole.)
+const DRAWN = new Set(['pilot', 'fight']);
+export const drawnLive = (now) => liveMarks(now).filter((m) => DRAWN.has(m.kind));
 
 function wayBack(c) {
   const a = c?.at;

@@ -6,7 +6,7 @@ import { mapSectorOf } from './layout';
 import { sectorAt } from '../../lib/space/address';
 import { LENGTH } from './scale';
 import { FRAMES } from './chart/projection';
-import { HAND_MARKS, liveMarks, markById, openView, presetOf, presetView } from './chart/marks';
+import { HAND_MARKS, drawnLive, markById, openView, presetOf, presetView } from './chart/marks';
 import { chartKey } from './chart/input';
 import { useChartView } from './chart/useChartView';
 import NavChart from './chart/NavChart';
@@ -168,7 +168,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const course = picked && !at(picked.id) ? picked : goingTo;
   // (drawn to the place, or to the portal or gate on the way to it)
   const courseTo = course && now?.ship ? (destinationById(legOf(now.ship, course.id))?.at ?? course.at) : null;
-  const marks = useMemo(() => [...HAND_MARKS, ...liveMarks(now)], [now]);
+  const marks = useMemo(() => [...HAND_MARKS, ...drawnLive(now)], [now]);
   const dim = useMemo(() => new Set(HAND_MARKS.filter((m) => m.pickable && !shown.has(m.id)).map((m) => m.id)), [shown]);
   const front = now?.front ? { ...now.front, name: `The front · ${now.front.name}` } : null;
   // to a place picked from the list or the search: the chart goes to it (a station brings the home system in)

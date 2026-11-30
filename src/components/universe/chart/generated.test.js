@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HAND_MARKS } from './marks';
+import { FURTHEST, canonicalPlace } from '../places/ids';
 import { CHARTED, capGenerated, chartQuery, chartRow, generatedMarks, groupOf, levelsOf, markPriority, mergeMarks, nextAsk } from './generated';
 
 const ALL = ['system', 'neighbourhood', 'universe'];
@@ -41,6 +42,17 @@ describe('generated places on the chart', () => {
     const rows = [chartRow(dest({ id: 'e:1,0:3' }), { how: 'named' }), chartRow(dest({ id: 'E:1,0,0:3' })), chartRow(dest({ id: 'E:1,0,0:w10003', place: 'station' }))];
     expect(generatedMarks(rows).map((m) => [m.id, m.priority])).toEqual([['E:1,0:3', 26], ['E:1,0:w10003', 8]]);
   });
+  // (lane 3's canonicalPlace, so a row and its mark name a place one way, and
+  // the chart holds nothing travel won't take)
+  it('spells a row’s id as its mark does, and leaves out a place no id can name', () => {
+    expect(chartRow(dest({ id: 'e:1,0,0:3' })).id).toBe('E:1,0:3');
+    const far = `E:${FURTHEST + 1},0:3`;
+    const huge = 'E:1,0:99999999999999999999';
+    for (const id of [far, huge, 'marvel', 'E:nope']) expect(chartRow(dest({ id })), id).toBeNull();
+    const rows = [{ ...chartRow(dest()), id: far }, { ...chartRow(dest()), id: 'marvel' }, chartRow(dest({ id: 'E:2,0:1' }))];
+    expect(generatedMarks(rows).map((m) => m.id)).toEqual(['E:2,0:1']);
+    for (const m of generatedMarks(rows)) expect(canonicalPlace(m.id)).toBe(m.id);
+  });
   // (spec F's failure "the hand-made core buried under generated clutter": the
   // map opens over the core at the neighbourhood level, and names go down highest first)
   it('ranks every generated place under every hand-made one, known or not, a gargantuan at the top of them', () => {
@@ -69,6 +81,19 @@ describe('generated places on the chart', () => {
     expect(nextAsk({ key: q.key, at: 0 }, v, CHARTED.every)).toMatchObject({ key: q.key });
     expect(chartQuery({ ...v, focus: [NaN, 0, 0] })).toBeNull();
     expect(nextAsk(null, { ...v, range: Infinity }, 0)).toBeNull();
+  });
+  // (a trackpad's zoom, a pinch or a key's glide moves the range a little every tick)
+  it('holds its ask through a small change of zoom, away from the middle too, and still covers the view', () => {
+    const v = { focus: [123456, 0, -7890], range: 100000, yaw: 0, pitch: 0, follow: true };
+    const keys = new Set(Array.from({ length: 11 }, (_, i) => chartQuery({ ...v, range: v.range * (1 + i / 1000) }).key));
+    expect(keys.size).toBe(1);
+    const sweep = new Set(Array.from({ length: 41 }, (_, i) => chartQuery({ ...v, range: 98000 * (1 + i / 2000) }).key));
+    expect(sweep.size).toBe(1);
+    for (const range of [300, 777, 5000, 8000, 99999, 250001, 437000, 3e6])
+      for (const focus of [[0, 0, 0], [123456, -400, -7890], [-4.8e6, 3e4, 3.6e5], [range * 0.13, range * 0.37, -range * 0.12]]) {
+        const q = chartQuery({ ...v, focus, range });
+        expect(Math.hypot(...focus.map((f, i) => f - q.focus[i])) + range, `${range} ${focus}`).toBeLessThanOrEqual(q.range);
+      }
   });
   it('asks again at once when a search begins, and says so in the ask', () => {
     const v = { focus: [1000, 0, 2000], range: 100000, yaw: 0, pitch: 0, follow: true };

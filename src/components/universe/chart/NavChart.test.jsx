@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import NavChart from './NavChart';
 import { FRAMES, createView, project, toFrame } from './projection';
-import { HAND_MARKS, markById } from './marks';
+import { HAND_MARKS, drawnLive, markById } from './marks';
+import { CHART_WORDS } from '../words';
 
 const view = createView({ range: 120000 });
 const li = (html, id) => html.match(new RegExp(`<li[^>]*data-id="${id}"[^>]*>`))?.[0] ?? '';
@@ -46,5 +47,22 @@ describe('the nav map’s chart', () => {
     expect(li(html, 'p5')).not.toContain('data-quiet');
     expect(pile.some((m) => li(html, m.id).includes('data-quiet'))).toBe(true);
     expect(html).toContain('Sector 2, 0, 0 · 3,800 ship-lengths above the disc');
+  });
+});
+
+// (lane 4b's where() sends the events going on and the way back already, and
+// this chart draws neither yet: handed them, their names took room from the
+// core's and showed nowhere)
+describe('the live marks the nav map hands it', () => {
+  const ship = { x: 0, y: 0, z: 0, heading: 0 };
+  const potter = createView({ focus: [...markById('potter').at], range: 120000, follow: false });
+  const now = { ship, events: [{ id: 'flare:1', kind: 'flare', name: 'Solar flare', x: -275188, y: 100, z: 125812, big: true }], cameFrom: { id: 'e:40,-3:w12', name: 'Wormhole', at: [-276000, 0, 127000], key: 'E:40,-3' } };
+  it('are only those it draws: every name of the core where it was, beside an event going on and the way back', () => {
+    const alone = draw({ view: potter });
+    const html = draw({ view: potter, marks: [...HAND_MARKS, ...drawnLive(now)] });
+    for (const m of HAND_MARKS) expect(li(html, m.id), m.id).toBe(li(alone, m.id));
+    expect(tags(html, 'navmap-stem')).toHaveLength(tags(alone, 'navmap-stem').length);
+    expect(html).not.toContain('Solar flare');
+    expect(html).not.toContain(CHART_WORDS.cameFrom);
   });
 });

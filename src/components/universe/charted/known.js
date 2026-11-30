@@ -37,7 +37,12 @@
 //   table's rows are { how, t } by canonical id, t in wall seconds. ready
 //   reads the table once and lets go of any broken row; an add or a remove
 //   asked before then is applied after the read, an add with the t of its
-//   call. With no store the places are kept in memory only.
+//   call. Before ready settles, add's and remove's answers are provisional:
+//   they weigh only what this visit has asked, not the table (an add of a
+//   place the table holds visited says true, and writes nothing once the read
+//   is in; a remove of a place only the table holds says false, and it goes).
+//   A caller that counts on the answer awaits ready first. With no store the
+//   places are kept in memory only.
 
 import { parseSpaceId, spaceId } from '../../../lib/space/address.js';
 import { canonicalPlace } from '../places/ids';

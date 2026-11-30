@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CHART_VIEWS, DESTINATIONS, DRIVES, HYPER, KINDS, RIFT_R, TRANSIT, canGo, chartAt, legOf, portalBetween, tourIdsIn, viewFor, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
 import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, inTrench, noseOf, orbiting, parkAt, spawn, startAt, step } from './ship';
 import { ORDER, SECTORS, mapSectorOf, sectorOf } from './layout';
@@ -12,6 +12,12 @@ import { lookupOf, resolvePlace } from './places/resolve';
 import { parkPlace } from './places/park';
 import { longTrip } from './places/trip';
 import { placesAround } from './places/around';
+
+// (the ship's step, counted where nav.js takes it: a flight is its steps, whatever the machine's load)
+vi.mock('./ship', async (orig) => {
+  const m = await orig();
+  return { ...m, step: vi.fn(m.step) };
+});
 
 const inside = (s) => SOLIDS.some((p) => Math.hypot(s.x - p.at[0], s.y - p.at[1], s.z - p.at[2]) < (inTrench(p, s.x, s.y, s.z) ? p.band.floor : p.r) + SHIP.radius - 1e-6);
 const worlds = [...ORDER.filter((id) => byId(id).kind !== 'core'), ...MOONS.map((m) => m.id)];
@@ -565,15 +571,24 @@ describe('a long trip, timed without flying it', () => {
     for (const drive of ['super', 'cruise']) expect(tripTime(out(), 'marvel', drive)).toBeCloseTo(longTrip(out(), parkFor('marvel', [600000, 0]), drive), 9);
   });
   it('costs no flight: fifty of them in under a second', () => {
+    step.mockClear();
     const t0 = performance.now();
     for (let i = 0; i < 50; i++) tripTime(out(), 'marvel', 'super');
     expect(performance.now() - t0).toBeLessThan(1000);
+    expect(step).not.toHaveBeenCalled();
   });
-  it('costs no flight to the portal either: fifty through it in under a second', () => {
-    // (the far side's short leg is still flown, a few milliseconds)
-    const t0 = performance.now();
-    for (let i = 0; i < 50; i++) tripTime(out(), 'gazorpazorp', 'super');
-    expect(performance.now() - t0).toBeLessThan(1000);
+  it('costs no flight to the portal either: only the far side’s short leg is flown', () => {
+    const p = PORTALS.find((x) => x.id === 'rmportal');
+    const through = transit({ ...out(), x: p.at[0], y: p.at[1], z: p.at[2], speed: 0 }, p.id).ship;
+    for (const drive of ['super', 'cruise']) {
+      step.mockClear();
+      tripTime(through, 'gazorpazorp', drive);
+      const far = step.mock.calls.length;
+      expect(far, drive).toBeGreaterThan(0);
+      step.mockClear();
+      tripTime(out(), 'gazorpazorp', drive);
+      expect(step.mock.calls.length, drive).toBe(far);
+    }
   });
   it('takes a portal leg that far by the formula too, and comes out of it as the jump does', () => {
     const p = PORTALS.find((x) => x.id === 'rmportal');
