@@ -964,10 +964,9 @@ export async function create(canvas, ctx) {
   // where you look (within NAME_CONE of the nose), where it's real, picked
   // or where you're going; on foot, only near or picked; with no ship (or
   // the whole map in view), all
-  // (it's asked for every name, every frame: the ship's nose worked out once
-  // for the way it's pointing, and one record handed to nameShows, not a
-  // nose and a record made for each name)
-  const nameIn = { k: 1, station: false, picked: false, viewAll: false, onFoot: false, noseDot: -1 };
+  // (asked for every name, every frame: the nose worked out once for the way it
+  // points, and one record handed to nameShows, not one made for each name)
+  const nameIn = { id: null, k: 1, station: false, picked: false, viewAll: false, onFoot: false, noseDot: -1 };
   const nameNose = { h: NaN, p: NaN, b: NaN, at: null };
   const namedNose = (s) => {
     const p = s.pitch || 0;
@@ -991,6 +990,7 @@ export async function create(canvas, ctx) {
       noseDot = (n[0] * dx + n[1] * dy + n[2] * dz) / (Math.sqrt(dx * dx + dy * dy + dz * dz) || 1);
     }
     nameIn.k = farStars.kOf(id) ?? landmarks.kOf(id) ?? 1;
+    nameIn.id = id; // (a far neighbourhood's worlds named by one: aim.js's crowded)
     nameIn.station = byId(id)?.kind === 'core';
     nameIn.picked = id === state.sel || id === state.aim || id === state.auto?.id || id === state.jump?.id;
     nameIn.viewAll = (!flying() && !onFoot()) || state.view === 'map';
