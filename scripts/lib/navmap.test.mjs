@@ -90,4 +90,12 @@ describe('toSystem', () => {
     await expect(toSystem(page, 'E:9,0:0')).rejects.toThrow(/Timeout/);
     expect(world.teleports).toHaveLength(1); // (to the sector, and no further)
   });
+  // (it parks by a system's span: a sector's id waited out its 60 s, and a body's or a wonder's parked at NaN)
+  it('throws at once on an id that names no system: a sector, a planet, a moon or a wonder', async () => {
+    for (const id of ['E:9,0', 'E:9,0:0:1', 'E:9,0:0:1:2', 'E:9,0:w3']) {
+      const { page, world } = fakePage({ systems: { [id]: VEGA } });
+      await expect(toSystem(page, id), id).rejects.toThrow(/not a (place|system)/);
+      expect(world.teleports, id).toEqual([]);
+    }
+  });
 });

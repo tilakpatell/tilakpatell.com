@@ -15,8 +15,9 @@
 // waits till lane 2 has loaded it and lane 3's resolver finds the system.
 // Then it parks the ship by the system (systemStop: on +z outside its zone,
 // facing the star; with inside, half its span in, where the holder is the
-// system's) and waits till the ship is there. It throws on an id that names
-// no place, and when the system never comes (60 s).
+// system's) and waits till the ship is there. It throws at once on an id
+// that names no system (a sector's, a body's or a wonder's: it parks by a
+// system's span), and when the system never comes (60 s).
 import { SECTOR, parseSpaceId, sectorCentre } from '../../src/lib/space/address.js';
 
 export function sectorStop(id) {
@@ -38,9 +39,13 @@ const shipAt = (page, at, timeout) =>
     { polling: 500, timeout },
   );
 
+// (a system's id: its sector and its number, and no planet, moon or wonder)
+const systemId = (p) => p.system !== undefined && p.planet === undefined && p.moon === undefined && p.wonder === undefined;
+
 export async function toSystem(page, id, { inside = false, timeout = 60000 } = {}) {
   const stop = sectorStop(id);
   if (!stop) throw new Error(`toSystem: ${id} is not a place’s id`);
+  if (!systemId(parseSpaceId(id))) throw new Error(`toSystem: ${id} is not a system’s id`);
   const loaded = await page.evaluate((key) => window.__universeDebug.expanse.sectors().has(key), stop.key);
   if (!loaded) {
     await page.evaluate(([x, y, z]) => window.__universeDebug.teleport(x, y, z, 0, 0), stop.at);
