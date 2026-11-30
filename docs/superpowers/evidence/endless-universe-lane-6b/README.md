@@ -99,3 +99,30 @@ The universe level, the gargantuans alone, is about 0.1 ms. A first run at a sys
 - **The first cut was over at the system level:** 2.3 to 3.6 ms, nearly all of it lane 3’s `placesAround` reading all 27 sectors (7,400 systems, and every comet on its ellipse). `placesAround` already keeps its nearest by a partial selection, so the plan’s first remedy was there. What was left: a sector whose cube, grown by how far anything of it reaches past it, is out of range has nothing in range, and isn’t handed to `placesAround`. Each sector’s reach is worked out once and kept with it (a system twice its reach, as far as `placesAround` looks for its bodies; a mover to the edge of its whole path; the lattice by its biggest thing, as `placesAround`’s own gate takes it). It reads no planet’s moons, which lane 2’s sectors make only when first asked for. Over 900 views (300 foci, three ranges, five times on the clock) the list is the same as `placesAround`’s over all 27, row for row.
 - **What the reach costs:** the first ask over 27 sectors not seen before works them out, 2 to 4 ms warm (about 20 ms cold, as the first call in a fresh process); each sector after is about 0.1 ms, once.
 - **The neighbourhood** picks its nearest by a quickselect from the start, as `placesAround` does. Its first cut was 1.3 to 1.5 ms; reading a list’s number once a list, from its first row, rather than every row’s, took it to the numbers above.
+
+### Task 6: a long trip, timed
+
+`tripTime` for a hand-made place past the autopilot’s reach flew 150 s of it first, 4,500 steps a drive, then took lane 3’s formula: about 63 ms a drive here, so fifty far trips took 3.1 s and fifty through the Curve’s portal 3.3 s (the plan had 77 ms a drive). The formula now comes first: fifty far trips take a few milliseconds, and fifty through the portal about a quarter of a second, the far side’s short leg still flown. `nav.test.js`’s “a long trip, timed without flying it” holds both under a second.
+
+## PR 6b.1’s gate (Tasks 1 to 6)
+
+Run on 30 November 2026 on `eu/lane-6b` at `b9658deb2` (Task 6’s commit), with lane 4b’s gate on the machine (a load of 1 to 8.5).
+
+| check | result |
+| --- | --- |
+| `npm run lint` | clean, in 1 min 45 s |
+| `npm test` | 2,032 files passed and 1 skipped; 22,204 tests passed and 8 skipped; 396 s. No time-out. |
+| `npm run build -- --outDir /dev/shm/lane-6b-dist --emptyOutDir` | built in 28 s (47 s with the prebuild); the folder deleted, and `public/github.json` put back |
+| `node scripts/health.mjs --check --skip build` | within budget: `big-files` 22 of 22, `boundary-breaks` 473 of 475, `cycles` 5 of 5, `loops` 55 of 58, `glsl-sites` 610 of 613, the flight island ok |
+| `node scripts/flight-island.mjs --check` | ok: 200 files on the island, 51 marked rows, 72 references |
+| the group’s tests, alone | 15 files, 160 tests, all passed: `chart/` (`generated` 9, `marks` 13, `place` 9, `projection` 12, `input` 5, `NavChart` 5, `ChartTools` 1), `charted/` (`known` 8, `pick` 8), `nav` 47, `chartLabels` 13 (lane 6a’s names; there is no `declutter.js`), `runtime/store` 15, `runtime/local` 1, `scripts/lib/navmap` 6, `places/weight` 8 |
+| `navmap-check.mjs endless`, at `mid` | 7 of 7 ok, no page errors, in 13 min (Task 1’s run took 21) |
+
+The `endless` mode ran again because the map reads code this half changed (`chart/marks.js`’s `liveMarks`, `nav.js`’s `tripTime`), with the same command as Task 1’s and its shots to a scratch folder, not committed. By ImageMagick’s RMSE over the whole picture its shots are within 1.7 % of Task 1’s `before/`: 0.2 % at `20` and `22`, 0.6 % at `24`, 1.3 % at `21` and 1.7 % at `19`. `19` differs only in the falcon’s pose a moment off at the start. `21` differs in what the map shows: two of lane 4b’s far fights round Ledex (“Fighting near Meaerum”, “Fighting near Taelthapha”), each on a stem at its own height, one above the disc and one below. Task 1’s run had none on the chart there; far fights come and go. That is Task 4’s change, the fights at the heights `where()` already gave them. So the plan’s “nothing on screen changes” in this half holds for the places, not quite for the live marks: a far fight, an event going on, the way back (all three in `where()` since lane 4b) and another pilot (at every level now) show as Task 4 has them. The traffic waits for Task 7.
+
+### The plan’s numbers, at this half
+
+- **`scene.js`:** 6,268 lines by `wc -l` at the branch’s start and now. This half doesn’t touch it.
+- **Draw calls and triangles:** the before is Task 1’s (`play`: 88 to 98 draws, 478,000 to 486,000 triangles). This half changes no file the 3D scene draws with: the eight source files it changes import nothing of three.js, and `charted/known.js`, `charted/pick.js`, `chart/generated.js` and `universeStore()` aren’t imported by anything yet. So they are equal by construction; Task 12 measures the after once, for the whole lane.
+- **Frame times:** the before is Task 1’s, above. The after is Task 12’s.
+- **The chart’s ask:** Task 5’s medians, above (0.80 to 1.31 ms at the neighbourhood, 0.37 to 1.42 ms at a system, against 2 ms).
