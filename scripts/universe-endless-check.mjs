@@ -205,6 +205,8 @@ const leg = async (id, drive) => {
   if (!there) return fail(`travel: never parked at ${id} by ${drive}`);
   const s = await page.evaluate(() => window.__universeDebug.state.ship);
   console.log(`travel    ${id} by ${drive}: parked at ${[s.x, s.y, s.z].map(Math.round)}`);
+  // (and known from now on as a place you've been: the scene's chart, lane 6b)
+  if (!(await until((id) => window.__universeDebug.charted.known().some((k) => k.id === id && k.how === 'visited'), id, 30000))) fail(`travel: ${id} isn't among the places known as visited`);
 };
 // a planet moves: the way-to-go marker shows it on the way, and once there
 // the ship is carried with it, still at its park 30 s on

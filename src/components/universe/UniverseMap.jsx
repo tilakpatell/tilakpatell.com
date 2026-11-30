@@ -264,6 +264,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       place: (id) => view.current?.place?.(id) ?? null,
       fetchPlace: (id) => view.current?.fetchPlace?.(id) ?? Promise.resolve(null),
       nearby: (max) => view.current?.nearby?.(max) ?? [],
+      chart: (q) => view.current?.chart?.(q) ?? null, look: { place: (id) => view.current?.look?.place(id) ?? null, park: (id, from) => view.current?.look?.park(id, from) ?? null }, // (what the nav map's chart shows of them, and lane 3's lookup, which never fetches)
     };
   }, [handle, on, view]);
   // whether a scene runs to find a link's place: live, still loading, or flat (3D off, failed or lost)

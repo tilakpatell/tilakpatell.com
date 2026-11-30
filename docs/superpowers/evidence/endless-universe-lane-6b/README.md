@@ -104,6 +104,25 @@ The universe level, the gargantuans alone, is about 0.1 ms. A first run at a sys
 
 `tripTime` for a hand-made place past the autopilot’s reach flew 150 s of it first, 4,500 steps a drive, then took lane 3’s formula: about 63 ms a drive here, so fifty far trips took 3.1 s and fifty through the Curve’s portal 3.3 s (the plan had 77 ms a drive). The formula now comes first: fifty far trips take a few milliseconds, and fifty through the portal about a quarter of a second, the far side’s short leg still flown. `nav.test.js`’s “a long trip, timed without flying it” holds the far trips under a second with no step flown, and the trips through the portal to the far side’s steps alone (a count, not a clock, since PR 6b.1’s review).
 
+### Task 8: the scene’s answer and its chunks, in Node
+
+`createSceneChart` (`src/components/universe/charted/sceneChart.js`) over the 27 sectors round `E:1,0`, timed in a scratch test under `lab/6b-t8/` (ignored; a Vitest config of its own there, as Task 5’s). The 27 are built once (0.8 to 1.3 s). The scene’s places are stood in for by lane 3’s resolver over the 27 (one map, as `scenePlaces` keeps one an update), and the pool by `sectorJob`, its sector handed over as a structured clone, as from the worker. Each `rows(q)` is timed whole, from the outside: the answer and the `want` that runs after it. Medians in ms, on 30 November 2026 with another lane on the machine (a load of 3.6 to 4.6), three runs one after another.
+
+| what | run 1 | run 2 | run 3 | bound |
+| --- | --: | --: | --: | --: |
+| a neighbourhood (250,000), asked again after `CHARTED.every`, round 20 of `E:1,0`’s systems: 120 rows | 1.07 | 1.10 | 1.05 | 2 |
+| the universe level (3,000,000) with `KNOWN.cap` known systems, all at hand and in range, asked 20 times: 120 rows of 2,000 | 0.90 | 0.29 | 0.29 | 2 |
+| a chunk at hand (`settleMs`), over the worst case’s fill: 17 chunks of up to 120 ids | 1.85 | 2.03 | 1.34 | 4 |
+| a chunk of a fetched sector (`settleMs`): every system of five far sectors known (1,438), searched for round `E:1,0`, 15 chunks, each sector’s first with `withMoons` | 2.78 | 3.48 | 2.03 | 4 |
+
+- **Every number was inside its bound at the first cut,** so nothing was profiled. The known’s rows are kept sorted as the cache or the table changes (gargantuans, then the mark’s priority, then the newer), never on an answer; an answer walks them till it has `CHARTED.max`.
+- **The first answer after the table or the cache has changed** sorts the 2,000 again: 2 to 6 ms, 15 ms once cold (the first run’s, in a fresh process). While a fill goes on that is once an answer at most, and the map asks once a second.
+- **A fill goes on by itself:** the 2,000 at hand took 17 turns of the event loop and 79 to 372 ms of the wall, with no second answer asked for; the 1,438 fetched took 15.
+
+**In the browser.** Lane 3’s `travel` step of `scripts/universe-endless-check.mjs` now fails a leg unless the place it parked at is among `__universeDebug.charted.known()` as visited (waited for, 30 s at most). `node scripts/universe-endless-check.mjs --quality mid --only travel --url http://localhost:5193`, against Task 1’s dev server (`lab/6b-t1/vite.lab.config.mjs`, which allows the linked `node_modules`): exit 0, no console errors. `E:1,0:0` by super speed and `E:2,0:0` by the jump both parked and known as visited, and `E:1,0:0:0` carried 30 s. Run with its own server first, the same three legs passed and it failed on eight console errors alone, each a 403: its server refuses what comes from the linked `node_modules`, outside its allow list (lanes 4b and 5b found the same in their checkouts: fonts and the basis transcoder), and with that folder allowed there are none. The step never opens the nav map, so the chart has no answer to time there: Task 11’s `map` step times it.
+
+`scene.js` stays 6,248 lines by `wc -l`: the chart’s wiring adds three (its import, its line beside the places and its `dispose`), and three go. The handle takes lane 3’s lookups as one spread of `places.handle` with the chart beside it, where three lines were, and `where()` is made where the handle names it, where a line held it as `whereNow`. `universeStore` comes through the runtime’s index, which `scene.js` imports already.
+
 ## PR 6b.1’s gate (Tasks 1 to 6)
 
 Run on 30 November 2026 on `eu/lane-6b` at `b9658deb2` (Task 6’s commit), with lane 4b’s gate on the machine (a load of 1 to 8.5).

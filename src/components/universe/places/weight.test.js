@@ -13,11 +13,11 @@ async function reach(entry) {
   }
   return [...seen].map((f) => f.slice(ROOT.length));
 }
-const GENERATOR = /^src\/components\/expanse\/gen\/(space|sector|systems|things|stations|tables|names|keepOuts|grid|job|catalogue|gargantuans|finder|companions)\.js$|^src\/components\/expanse\/gen\/extras\/[^/]+\.js$|^src\/components\/universe\/places\/(resolve|cards)\.js$|^src\/components\/universe\/things\/(cards|rules)\.js$|^src\/components\/universe\/gargantuans\/rules\.js$/;
+const GENERATOR = /^src\/components\/expanse\/gen\/(space|sector|systems|things|stations|tables|names|keepOuts|grid|job|catalogue|gargantuans|finder|companions)\.js$|^src\/components\/expanse\/gen\/extras\/[^/]+\.js$|^src\/components\/universe\/places\/(resolve|cards)\.js$|^src\/components\/universe\/things\/(cards|rules)\.js$|^src\/components\/universe\/gargantuans\/rules\.js$|^src\/components\/universe\/charted\/(pick|sceneChart)\.js$/;
 
 // (nav.js itself; ⌘K, preloaded on every page; the home page's lower half, which reaches nav.js
-// through lane 6a's mini-map)
-const LOADS_NAV = ['src/components/universe/nav.js', 'src/components/CommandPalette.jsx', 'src/components/interests/Interests.jsx'];
+// through lane 6a's mini-map; and the nav map, which takes light rows from the scene's chart)
+const LOADS_NAV = ['src/components/universe/nav.js', 'src/components/CommandPalette.jsx', 'src/components/interests/Interests.jsx', 'src/components/universe/NavMap.jsx'];
 describe('the generator stays off every page that loads nav.js', () => {
   it.each(LOADS_NAV)('%s reaches none of it', async (entry) => {
     expect((await reach(entry)).filter((f) => GENERATOR.test(f))).toEqual([]);
