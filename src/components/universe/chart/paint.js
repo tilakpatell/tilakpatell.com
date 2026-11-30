@@ -1,0 +1,485 @@
+// The nav map's stage, painted: one 2D canvas under the chart's names. Deep
+// space behind (a haze of colour and three layers of stars that slide past
+// one another as the chart turns), the plane's own light under the focus,
+// the sectors' grid cut where that light gives out, the focus's sector lit
+// and every sector in sight named in its corner, the rings round the focus
+// with the rim's ticks and its N, the rings round the home system, the belt
+// and the Curve, then every place: its stem and the foot it stands on, and
+// the place itself as a light of its own kind (a world a lit bead, a station
+// a diamond, a system a star with its reach round it, a nebula a cloud, a
+// black hole its disc, a portal its ring), the far ones first.
+// What goes where is stage.js's and place.js's; this only draws it, and
+// draws nothing where there's no canvas to draw on (a server, a browser
+// with no 2D context).
+//
+// paintStage(canvas, { frame, view, grid, rings, regions, placed, dim, clear, sectorName, ringName })
+//   (clear: the boxes of the places' names, [{ x0, y0, x1, y1 }]: no sector's name or ring's distance is written on one)
+
+const TAU = Math.PI * 2;
+const INK = { top: '#040817', foot: '#01030a', line: '126, 196, 255', major: '168, 222, 255', text: '176, 220, 255', warm: '255, 214, 150' };
+
+// a small seeded generator (the same sky every time it's opened)
+const seeded = (seed) => {
+  let s = seed;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+};
+
+// (every sheet is made by the stage's own document: `doc`, set as each painting begins)
+let doc = null;
+const sheet = (w, h) => {
+  const c = doc.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+};
+
+// ── the sky, made once ──
+let sky = null;
+function skyOf() {
+  if (sky) return sky;
+  const TILE = 512;
+  const layer = (seed, count, bright, big) => {
+    const c = sheet(TILE, TILE);
+    const g = c.getContext('2d');
+    const rand = seeded(seed);
+    for (let i = 0; i < count; i++) {
+      const x = rand() * TILE;
+      const y = rand() * TILE;
+      const b = bright * (0.35 + rand() * 0.65);
+      const warm = rand();
+      g.fillStyle = `rgba(${warm > 0.82 ? '255, 226, 190' : warm < 0.3 ? '178, 205, 255' : '226, 236, 255'}, ${b.toFixed(3)})`;
+      const r = rand() < big ? 1.15 : 0.6;
+      g.beginPath();
+      g.arc(x, y, r, 0, TAU);
+      g.fill();
+      if (r > 1 && rand() < 0.35) {
+        const halo = g.createRadialGradient(x, y, 0, x, y, 5);
+        halo.addColorStop(0, `rgba(190, 215, 255, ${(b * 0.4).toFixed(3)})`);
+        halo.addColorStop(1, 'rgba(190, 215, 255, 0)');
+        g.fillStyle = halo;
+        g.fillRect(x - 5, y - 5, 10, 10);
+      }
+    }
+    return c;
+  };
+  // the haze: a few soft clouds of colour, drawn big and blurred by their own gradients
+  const haze = sheet(256, 256);
+  const g = haze.getContext('2d');
+  const rand = seeded(90210);
+  const CLOUDS = ['24, 72, 150', '70, 40, 150', '14, 104, 122', '120, 44, 110', '30, 60, 140', '150, 84, 30'];
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 9; i++) {
+    const x = 20 + rand() * 216;
+    const y = 20 + rand() * 216;
+    const r = 50 + rand() * 80;
+    const cloud = g.createRadialGradient(x, y, 0, x, y, r);
+    const col = CLOUDS[i % CLOUDS.length];
+    cloud.addColorStop(0, `rgba(${col}, ${(0.14 + rand() * 0.12).toFixed(3)})`);
+    cloud.addColorStop(0.55, `rgba(${col}, 0.045)`);
+    cloud.addColorStop(1, `rgba(${col}, 0)`);
+    g.fillStyle = cloud;
+    g.fillRect(0, 0, 256, 256);
+  }
+  sky = { tile: TILE, haze, layers: [{ c: layer(271828, 260, 0.5, 0.02), slide: 0.035 }, { c: layer(314159, 150, 0.72, 0.08), slide: 0.07 }, { c: layer(161803, 46, 0.95, 0.5), slide: 0.12 }] };
+  return sky;
+}
+
+// ── the lights, one a colour and kind, kept ──
+const sprites = new Map();
+function sprite(kind, color) {
+  const key = `${kind}|${color}`;
+  const had = sprites.get(key);
+  if (had) return had;
+  const S = 128;
+  const c = sheet(S, S);
+  const g = c.getContext('2d');
+  const m = S / 2;
+  const glow = (r, stops) => {
+    const grad = g.createRadialGradient(m, m, 0, m, m, r);
+    for (const [at, col, a] of stops) grad.addColorStop(at, tint(col, a));
+    g.fillStyle = grad;
+    g.fillRect(0, 0, S, S);
+  };
+  if (kind === 'halo') {
+    glow(m, [[0, color, 0.7], [0.22, color, 0.3], [0.55, color, 0.08], [1, color, 0]]);
+  } else if (kind === 'sun') {
+    glow(m, [[0, '#ffffff', 1], [0.1, '#fff4d6', 1], [0.2, color, 0.75], [0.5, color, 0.16], [1, color, 0]]);
+  } else if (kind === 'star') {
+    glow(m, [[0, '#ffffff', 1], [0.07, '#ffffff', 0.95], [0.16, color, 0.6], [0.42, color, 0.13], [1, color, 0]]);
+    // (four fine rays, as a lens gives a bright point)
+    g.globalCompositeOperation = 'lighter';
+    for (const [dx, dy] of [[1, 0], [0, 1]]) {
+      const ray = g.createLinearGradient(m - dx * m, m - dy * m, m + dx * m, m + dy * m);
+      ray.addColorStop(0, tint(color, 0));
+      ray.addColorStop(0.5, tint('#ffffff', 0.85));
+      ray.addColorStop(1, tint(color, 0));
+      g.fillStyle = ray;
+      g.fillRect(dx ? 0 : m - 0.75, dy ? 0 : m - 0.75, dx ? S : 1.5, dy ? S : 1.5);
+    }
+  } else if (kind === 'cloud') {
+    const rand = seeded(4099 + color.length * 131 + color.charCodeAt(1) * 7 + color.charCodeAt(3));
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 7; i++) {
+      const x = m + (rand() - 0.5) * m * 0.9;
+      const y = m + (rand() - 0.5) * m * 0.7;
+      const r = m * (0.3 + rand() * 0.32);
+      const puff = g.createRadialGradient(x, y, 0, x, y, r);
+      puff.addColorStop(0, tint(color, 0.3));
+      puff.addColorStop(0.5, tint(color, 0.1));
+      puff.addColorStop(1, tint(color, 0));
+      g.fillStyle = puff;
+      g.fillRect(0, 0, S, S);
+    }
+  }
+  sprites.set(key, c);
+  return c;
+}
+
+// '#rrggbb' or '#rgb' (or anything else, as it is) at an alpha
+const hexes = new Map();
+function rgbOf(color) {
+  const had = hexes.get(color);
+  if (had) return had;
+  let out = '159, 216, 255';
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color ?? '');
+  if (m) {
+    const h = m[1].length === 3 ? [...m[1]].map((ch) => ch + ch).join('') : m[1];
+    out = `${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)}`;
+  }
+  hexes.set(color, out);
+  return out;
+}
+const tint = (color, a) => `rgba(${rgbOf(color)}, ${a})`;
+
+const poly = (g, points, close = false) => {
+  if (points.length < 2) return false;
+  g.beginPath();
+  g.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) g.lineTo(points[i][0], points[i][1]);
+  if (close) g.closePath();
+  return true;
+};
+
+function paintSky(g, frame, view) {
+  const { w, h } = frame;
+  const { tile, haze, layers } = skyOf();
+  const back = g.createLinearGradient(0, 0, 0, h);
+  back.addColorStop(0, INK.top);
+  back.addColorStop(1, INK.foot);
+  g.fillStyle = back;
+  g.fillRect(0, 0, w, h);
+  // (the haze, far bigger than the stage, sliding a little as the chart turns and tips)
+  const big = Math.max(w, h) * 1.7;
+  g.globalCompositeOperation = 'lighter';
+  g.imageSmoothingEnabled = true;
+  g.drawImage(haze, (w - big) / 2 - Math.sin(view.yaw) * w * 0.08, (h - big) / 2 + (view.pitch - 0.74) * h * 0.12, big, big);
+  for (const { c, slide } of layers) {
+    const ox = (((-view.yaw * slide * tile * 4) % tile) + tile) % tile;
+    const oy = (((view.pitch * slide * tile * 2) % tile) + tile) % tile;
+    for (let x = ox - tile; x < w; x += tile) for (let y = oy - tile; y < h; y += tile) g.drawImage(c, x, y);
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+
+const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+
+function paintPlane(g, frame, view, grid, rings, regions, { clear, sectorName, ringName }) {
+  const flat = Math.max(0.3, Math.cos(view.pitch));
+  // the plane's own light, under the focus
+  g.save();
+  g.translate(frame.cx, frame.cy + frame.r * 0.12 * Math.sin(view.pitch));
+  g.scale(1, flat);
+  const pool = g.createRadialGradient(0, 0, 0, 0, 0, frame.r * 1.5);
+  pool.addColorStop(0, 'rgba(70, 140, 255, 0.2)');
+  pool.addColorStop(0.35, 'rgba(50, 110, 230, 0.09)');
+  pool.addColorStop(1, 'rgba(40, 90, 200, 0)');
+  g.fillStyle = pool;
+  g.globalCompositeOperation = 'lighter';
+  g.beginPath();
+  g.arc(0, 0, frame.r * 1.5, 0, TAU);
+  g.fill();
+  g.restore();
+  g.globalCompositeOperation = 'source-over';
+
+  // the focus's sector, lit
+  const here = grid.cells.find((c) => c.here);
+  if (here && poly(g, here.corners, true)) {
+    g.fillStyle = 'rgba(96, 170, 255, 0.075)';
+    g.fill();
+  }
+
+  // the grid: a few strokes, each for the lines about as bright as one another
+  g.lineCap = 'round';
+  for (const major of [false, true]) {
+    for (let b = 1; b <= 5; b++) {
+      g.beginPath();
+      let any = false;
+      for (const l of grid.lines) {
+        if (l.major !== major || Math.min(5, Math.ceil(l.alpha * 5)) !== b) continue;
+        g.moveTo(l.x0, l.y0);
+        g.lineTo(l.x1, l.y1);
+        any = true;
+      }
+      if (!any) continue;
+      g.strokeStyle = `rgba(${major ? INK.major : INK.line}, ${((b / 5) * (major ? 0.34 : 0.13)).toFixed(3)})`;
+      g.lineWidth = major ? 1.15 : 1;
+      g.stroke();
+    }
+  }
+  if (here && poly(g, here.corners, true)) {
+    g.strokeStyle = `rgba(${INK.major}, 0.62)`;
+    g.lineWidth = 1.4;
+    g.stroke();
+  }
+
+  // every sector in sight, named in its corner
+  g.font = `500 10.5px ${monoOf()}`;
+  g.textBaseline = 'alphabetic';
+  const free = (x, y, text, centred = false) => {
+    const w = g.measureText(text).width;
+    const box = { x0: (centred ? x - w / 2 : x) - 3, y0: y - 11, x1: (centred ? x + w / 2 : x + w) + 3, y1: y + 3 };
+    return !clear.some((b) => meets(b, box));
+  };
+  for (const c of grid.cells) {
+    const text = sectorName(c.at, c.here);
+    if (!free(c.x + 6, c.y - 5, text)) continue;
+    g.fillStyle = `rgba(${INK.text}, ${(c.here ? 0.95 : 0.34 + 0.24 * c.alpha).toFixed(3)})`;
+    g.fillText(text, c.x + 6, c.y - 5);
+  }
+
+  // the rings round the home system, the belt and the Curve
+  for (const r of regions) {
+    if (!poly(g, r.points, true)) continue;
+    if (r.id === 'home') {
+      g.fillStyle = 'rgba(255, 200, 120, 0.055)';
+      g.fill();
+      g.strokeStyle = `rgba(${INK.warm}, 0.5)`;
+      g.lineWidth = 1;
+      g.setLineDash([]);
+    } else if (r.id === 'belt') {
+      g.strokeStyle = 'rgba(190, 176, 150, 0.26)';
+      g.lineWidth = 5;
+      g.setLineDash([1, 5]);
+    } else {
+      g.strokeStyle = `rgba(${INK.major}, 0.42)`;
+      g.lineWidth = 1.25;
+      g.setLineDash([3, 6]);
+    }
+    g.stroke();
+  }
+
+  // the rings round the focus: round distances, and the rim with its ticks
+  for (const ring of rings) {
+    if (!poly(g, ring.points)) continue;
+    g.setLineDash(ring.rim ? [] : [2, 7]);
+    g.strokeStyle = `rgba(${INK.major}, ${ring.rim ? 0.5 : 0.3})`;
+    g.lineWidth = ring.rim ? 1.3 : 1;
+    g.stroke();
+    if (ring.ticks) {
+      g.setLineDash([]);
+      g.beginPath();
+      for (const [x0, y0, x1, y1] of ring.ticks) {
+        g.moveTo(x0, y0);
+        g.lineTo(x1, y1);
+      }
+      g.strokeStyle = `rgba(${INK.major}, 0.4)`;
+      g.lineWidth = 1;
+      g.stroke();
+      if (ring.north) {
+        g.fillStyle = `rgba(${INK.text}, 0.85)`;
+        g.textAlign = 'center';
+        g.fillText('N', ring.north[0], ring.north[1] + 4);
+        g.textAlign = 'left';
+      }
+    }
+  }
+  // each inner ring's distance, at its foot (the last with its unit)
+  const inner = rings.filter((ring) => ring.label && !ring.rim);
+  g.textAlign = 'center';
+  inner.forEach((ring, i) => {
+    const text = ringName(ring.r, i === inner.length - 1);
+    if (!free(ring.label[0], ring.label[1] - 5, text, true)) return;
+    g.fillStyle = `rgba(${INK.text}, 0.62)`;
+    g.fillText(text, ring.label[0], ring.label[1] - 5);
+  });
+  g.textAlign = 'left';
+  g.setLineDash([]);
+}
+
+let mono = null;
+function monoOf() {
+  if (mono) return mono;
+  const set = doc.defaultView?.getComputedStyle?.(doc.documentElement).getPropertyValue('--font-mono').trim() ?? '';
+  mono = set || 'ui-monospace, monospace';
+  return mono;
+}
+
+const KIND_R = { world: 7, moon: 5, wonder: 6, station: 5 };
+function paintMarks(g, view, placed, dim) {
+  const flat = Math.max(0.3, Math.cos(view.pitch));
+  // the stems, and the foot each stands on
+  for (const p of placed) {
+    if (Math.hypot(p.x - p.footX, p.y - p.footY) < 1.5) continue;
+    const up = p.y < p.footY;
+    const fade = dim?.has(p.id) ? 0.3 : 1;
+    const stem = g.createLinearGradient(p.footX, p.footY, p.x, p.y);
+    stem.addColorStop(0, tint(p.mark.color, 0.12 * fade));
+    stem.addColorStop(1, tint(p.mark.color, 0.6 * fade));
+    g.strokeStyle = stem;
+    g.lineWidth = 1;
+    g.setLineDash(up ? [] : [2, 3]);
+    g.beginPath();
+    g.moveTo(p.footX, p.footY);
+    g.lineTo(p.x, p.y);
+    g.stroke();
+    g.setLineDash([]);
+    g.strokeStyle = tint(p.mark.color, 0.4 * fade);
+    g.beginPath();
+    g.ellipse(p.footX, p.footY, 3.4, 3.4 * flat, 0, 0, TAU);
+    g.stroke();
+  }
+  // the places, the far ones first
+  const near = (p) => 1 + Math.max(-0.5, Math.min(0.6, p.depth * 0.22));
+  for (const p of [...placed].sort((a, b) => a.depth - b.depth)) {
+    const { mark, x, y } = p;
+    const shape = mark.shape ?? 'dot';
+    if (shape === 'pilot' || shape === 'fight' || shape === 'traffic' || shape === 'event') continue; // (the SVG's: they move)
+    const k = near(p);
+    g.globalAlpha = dim?.has(p.id) ? 0.3 : 1;
+    if (shape === 'sun') {
+      // (the home sun: its own size once the chart is close enough to show it, a warm light before)
+      const r = Math.max(26, p.size * 3.2);
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(sprite('sun', '#ffb347'), x - r, y - r, r * 2, r * 2);
+      g.globalCompositeOperation = 'source-over';
+    } else if (shape === 'cloud') {
+      const r = Math.max(20, p.size * 1.25);
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(sprite('cloud', mark.color), x - r, y - r * 0.85, r * 2, r * 1.7);
+      g.globalCompositeOperation = 'source-over';
+    } else if (shape === 'hole') {
+      const r = Math.max(9, p.size);
+      g.strokeStyle = 'rgba(255, 176, 112, 0.34)';
+      g.setLineDash([2, 4]);
+      g.beginPath();
+      g.ellipse(x, y, r, r * flat, 0, 0, TAU);
+      g.stroke();
+      g.setLineDash([]);
+      const d = Math.max(7, r * 0.5);
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(sprite('halo', '#ff9a4a'), x - d * 2.2, y - d * 2.2, d * 4.4, d * 4.4);
+      g.globalCompositeOperation = 'source-over';
+      g.strokeStyle = '#ffc48a';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.ellipse(x, y, d, d * 0.36, -0.3, 0, TAU);
+      g.stroke();
+      g.fillStyle = '#000';
+      g.beginPath();
+      g.arc(x, y, d * 0.42, 0, TAU);
+      g.fill();
+      g.lineWidth = 1;
+    } else if (shape === 'star') {
+      // (a system: its reach round it once that's wider than its light)
+      if (p.size > 13) {
+        g.fillStyle = tint(mark.color, 0.05);
+        g.strokeStyle = tint(mark.color, 0.3);
+        g.beginPath();
+        g.ellipse(x, y, p.size, p.size * flat, 0, 0, TAU);
+        g.fill();
+        g.stroke();
+      }
+      const r = (mark.generated ? 9 : 12) * k;
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(sprite('star', mark.color), x - r, y - r, r * 2, r * 2);
+      g.globalCompositeOperation = 'source-over';
+    } else if (shape === 'portal') {
+      const r = Math.max(8, p.size) * k;
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(sprite('halo', mark.color), x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8);
+      g.globalCompositeOperation = 'source-over';
+      g.strokeStyle = tint(mark.color, 0.95);
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(x, y, r, 0, TAU);
+      g.stroke();
+      g.lineWidth = 1;
+      g.strokeStyle = tint(mark.color, 0.6);
+      g.beginPath();
+      g.arc(x, y, r * 0.55, 0.4, 0.4 + Math.PI * 1.2);
+      g.stroke();
+    } else if (mark.kind === 'region') {
+      // (a part of space's name: a small tick where it stands, its words the mark)
+      g.strokeStyle = `rgba(${INK.warm}, 0.75)`;
+      g.beginPath();
+      g.moveTo(x - 4, y);
+      g.lineTo(x + 4, y);
+      g.moveTo(x, y - 4);
+      g.lineTo(x, y + 4);
+      g.stroke();
+    } else {
+      const r = (KIND_R[mark.kind] ?? (mark.generated ? 3.6 : 5)) * k;
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(sprite('halo', mark.color), x - r * 3.2, y - r * 3.2, r * 6.4, r * 6.4);
+      g.globalCompositeOperation = 'source-over';
+      if (mark.kind === 'station') {
+        // a station: a diamond, lit from its upper left
+        g.fillStyle = mark.color;
+        g.beginPath();
+        g.moveTo(x, y - r * 1.2);
+        g.lineTo(x + r * 1.2, y);
+        g.lineTo(x, y + r * 1.2);
+        g.lineTo(x - r * 1.2, y);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+        g.stroke();
+      } else {
+        // a world: a bead, lit from its upper left, a thin line of light round it
+        const bead = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+        bead.addColorStop(0, '#ffffff');
+        bead.addColorStop(0.3, mark.color);
+        bead.addColorStop(1, tint(mark.color, 0.55));
+        g.fillStyle = bead;
+        g.beginPath();
+        g.arc(x, y, r, 0, TAU);
+        g.fill();
+        g.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        g.lineWidth = 0.8;
+        g.stroke();
+        g.lineWidth = 1;
+      }
+    }
+  }
+  g.globalAlpha = 1;
+}
+
+function paintLens(g, frame) {
+  const { w, h } = frame;
+  // the corners fall off, and the top and the foot darken a little for what's over them
+  const edge = g.createRadialGradient(frame.cx, frame.cy, Math.min(w, h) * 0.35, frame.cx, frame.cy, Math.hypot(w, h) * 0.72);
+  edge.addColorStop(0, 'rgba(1, 3, 10, 0)');
+  edge.addColorStop(1, 'rgba(1, 3, 10, 0.78)');
+  g.fillStyle = edge;
+  g.fillRect(0, 0, w, h);
+}
+
+export function paintStage(canvas, { frame, view, grid, rings, regions = [], placed = [], dim = null, clear = [], sectorName = String, ringName = String }) {
+  if (!canvas?.ownerDocument || !frame) return;
+  doc = canvas.ownerDocument;
+  const dpr = Math.min(2, doc.defaultView?.devicePixelRatio || 1);
+  const W = Math.round(frame.w * dpr);
+  const H = Math.round(frame.h * dpr);
+  if (!W || !H) return;
+  if (canvas.width !== W) canvas.width = W;
+  if (canvas.height !== H) canvas.height = H;
+  const g = canvas.getContext('2d');
+  if (!g) return;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  paintSky(g, frame, view);
+  paintPlane(g, frame, view, grid, rings, regions, { clear, sectorName, ringName });
+  paintMarks(g, view, placed, dim);
+  paintLens(g, frame);
+}

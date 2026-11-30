@@ -205,6 +205,8 @@ export const CHART_WORDS = {
   zoomOut: 'Zoom out',
   toShip: 'Back to the ship',
   flat: 'Look straight down',
+  tilt: 'Tip the chart back up',
+  ring: (far) => `${far} ship-lengths`,
   fit: 'Show everything',
   sector: ([sx, sy, sz]) => `Sector ${[sx, sy, sz].map((n) => String(n).replace('-', '−')).join(', ')}`,
   height: (far, side) => (side === 0 ? 'Level with the disc' : `${far} ${side > 0 ? 'above' : 'below'} the disc`),
