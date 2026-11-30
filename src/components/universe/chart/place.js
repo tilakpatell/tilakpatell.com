@@ -20,11 +20,12 @@
 //     it, and named first. pin: the same, but named at its own priority, so
 //     it never takes a kept one's room. yields(mark): the marks that give
 //     way to the rest (never a kept one): the rest are named first as if
-//     they weren't there; `under` says a yielding dot sits under the name or
-//     dot of one of them that over(mark) allows (all of them without it),
-//     and such a one is given no name, only the side a hover shows it on;
-//     then the other yielding ones are named, clear of all the rest's names
-//     and every dot.
+//     they weren't there; `under` says a yielding dot sits under one of
+//     their names, or the dot of one that over(mark) allows (every one
+//     without it: `over` speaks for the dots alone, so a name drawn over
+//     always hides what is under it), and such a one is given no name, only
+//     the side a hover shows it on; then the other yielding ones are named,
+//     clear of all the rest's names and every dot.
 // placeShip(view, ship, frame) → { x, y, angle, edge }
 // sectorGrid(view, n) → [{ key, at: [sx, sy, sz], ring, points: [[u, v], …], corner: [u, v] }]
 // ringOn(view, centre, radius, n) → [[u, v], …]
@@ -104,14 +105,17 @@ export function placeMarks(view, marks, frame, opts = {}) {
   const rest = out.filter((p) => !giving.has(p));
   const sideOf = name(rest.filter((p) => p.mark.name).sort(byPriority(keep)), rest.filter((p) => !p.mark.name), []);
   const boxes = [];
-  const hides = []; // (the names and dots of the rest that `over` lets a yielding dot be under)
+  const hides = []; // (every name of the rest, and the dots of those `over` lets a yielding dot be under)
   for (const p of rest) {
     const l = p.mark.name ? sideOf.get(p.id) : null;
     const box = l && !l.off ? { x0: p.x * scale + l.dx, y0: p.y * scale + l.dy, x1: p.x * scale + l.dx + l.w, y1: p.y * scale + l.dy + l.h } : null;
-    if (box) boxes.push(box);
-    if (!over || over(p.mark)) hides.push(...(box ? [box] : []), dotBox(p, scale));
+    if (box) {
+      boxes.push(box);
+      hides.push(box);
+    }
+    if (!over || over(p.mark)) hides.push(dotBox(p, scale));
   }
-  // ...a yielding dot on one of their names or dots that `over` allows is under it (the nav map hides it till it's hovered)...
+  // ...a yielding dot on one of their names, or on a dot `over` allows, is under it (the nav map hides it till it's hovered)...
   for (const p of gives) {
     const b = dotBox(p, scale);
     p.under = hides.some((o) => meets(b, o));

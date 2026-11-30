@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import NavChart from './NavChart';
-import { CHART, FRAMES, createView, levelOf, project, toFrame, zoomBy } from './projection';
+import { CHART, FRAMES, createView, levelOf, project, toFrame, unproject, zoomBy } from './projection';
 import { ZOOM_STEP } from './input';
 import { HAND_MARKS, liveMarks, markById, openView } from './marks';
 import { placeMarks } from './place';
@@ -142,10 +142,10 @@ describe('what moves, drawn, and the core over the generated places', () => {
     expect(li(lit, 'E:0,0:7')).toContain('data-hover');
     expect(lit).toMatch(/data-id="E:0,0:7"[^>]*><button type="button" class="navmap-place"[^>]*aria-label="Okonkwo, Yellow star system"/);
   });
-  // (only the core hides one: traffic flies between a system's ports, the stations first, and a pilot is
-  // drawn at every level, so a convoy docking, a pilot passing, a fight, an event or the way back on a
+  // (only the core's dots hide one: traffic flies between a system's ports, the stations first, and a pilot
+  // is drawn at every level, so a convoy docking, a pilot passing, a fight, an event or the way back on a
   // generated place leaves it named, with its button)
-  it('hides a generated place under the core only, never under what moves', () => {
+  it('hides a generated place under the core’s dots only, never under the dots of what moves', () => {
     const row = (id, place, kind, at, how) => chartRow({ id, place, kind, name: 'Kestrel', type: 'Station', at, color: '#cfe8ff', reach: 20, cube: [0, 0, 0] }, { how });
     const dock = generatedMarks([row('E:0,0:9', 'station', 'station', [3000, 0, 0])]);
     const over = [
@@ -166,6 +166,22 @@ describe('what moves, drawn, and the core over the generated places', () => {
     const wide = createView({ range: CHART.range.max });
     const known = generatedMarks([row('E:4,0:2', 'system', 'star', [400000, 0, 0], 'visited')]);
     free(renderToStaticMarkup(<NavChart view={wide} marks={mergeMarks(liveMarks({ ship, pilots: [{ id: 'b', x: 400000, y: 0, z: 0 }] }), known)} />), 'E:4,0:2', 'pilot, far out');
+  });
+  // (a far fight's name is a name like the core's: a generated system's dot on it is under it, never drawn on
+  // the words; what moves with no name, a convoy or a pilot, still hides none)
+  it('hides a generated place under a far fight’s name, never under a convoy’s or a pilot’s dot', () => {
+    const fight = liveMarks({ ship, farFights: [{ id: 'f', x: 300, y: 0, z: 0, label: 'Fighting near Nianu' }] });
+    const alone = renderToStaticMarkup(<NavChart view={close} marks={fight} />);
+    expect(li(alone, fight[0].id)).toContain('data-side="right"');
+    const f = toFrame(FRAMES.nav, [project(close, fight[0].at).u, project(close, fight[0].at).v]);
+    const w = 'Fighting near Nianu'.length * 6.3 + 10; // (NavChart's measure with no canvas)
+    const onName = unproject(close, [(f.x + 9 + w / 2 - 500) / 470, (f.y - 500) / 470]); // (its name's middle: right of the dot, 6 and 3 off)
+    const sys = generatedMarks([chartRow({ id: 'E:0,0:5', place: 'system', kind: 'star', name: 'Nianu', type: 'Yellow star system', at: onName, color: '#ffd27a', reach: 80, cube: [0, 0, 0] })]);
+    const html = renderToStaticMarkup(<NavChart view={close} marks={mergeMarks(fight, sys)} />);
+    expect(li(html, fight[0].id)).toContain('data-side="right"');
+    expect(li(html, 'E:0,0:5')).toContain('data-under');
+    const dot = (more) => generatedMarks([chartRow({ id: 'E:0,0:6', place: 'station', kind: 'station', name: 'Kestrel', type: 'Station', at: [3000, 0, 0], color: '#cfe8ff', reach: 20, cube: [0, 0, 0] })]).concat(liveMarks({ ship, ...more }));
+    for (const more of [{ traffic: [{ id: 1, kind: 'freighter', x: 3000, y: 0, z: 5 }] }, { pilots: [{ id: 'a', x: 3005, y: 0, z: 0 }] }]) expect(li(renderToStaticMarkup(<NavChart view={close} marks={dot(more)} />), 'E:0,0:6'), Object.keys(more)[0]).not.toContain('data-under');
   });
   // (spec F's failure "the hand-made core buried under generated clutter": at home the map opens on the
   // universe level, where the places you know crowd the core, and two presses of + bring the neighbourhood,

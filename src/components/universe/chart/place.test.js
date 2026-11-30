@@ -108,8 +108,8 @@ describe('marks that give way to the rest', () => {
     expect(u.dx).not.toBe(0);
   });
   // (what moves, a ship of the traffic or a fight, is no place: the nav map hides a yielding one under the
-  // core only, but its name still keeps off every dot and the rest's names)
-  it('puts a yielding mark under only the rest `over` names, and keeps its name off the others', () => {
+  // core's dots and the rest's names only, and its name still keeps off every dot and the rest's names)
+  it('puts a yielding mark under only the dots of the rest `over` names, and keeps its name off the others', () => {
     const ship = M('t', drawnAt(600, 500), { kind: 'traffic', name: '', priority: 10 });
     const fight = M('f', drawnAt(560, 470), { kind: 'fight', name: 'Fighting near Kestrel', priority: 35 });
     const dock = M('gd', drawnAt(603, 500), { name: 'Kestrel', priority: -10, generated: true });
@@ -125,6 +125,24 @@ describe('marks that give way to the rest', () => {
     expect(f.side).not.toBeNull();
     expect(meet(box(d), box(f))).toBe(false);
     expect(find([rest[0], ship, M('gu', drawnAt(600, 500), { name: 'Under', generated: true })], 'gu', { over }).under).toBe(true); // (and under the core, as before)
+  });
+  // (a live mark's name is read like any other: a generated dot on a far fight's name is under it, as on the
+  // core's; only the dots of what moves are left to `over`, so a convoy docking or a pilot passing hides none)
+  it('puts a yielding dot under a live mark’s name, and never on the dot of what moves with no name', () => {
+    const over = (m) => !['traffic', 'pilot', 'fight'].includes(m.kind);
+    const fight = M('f', drawnAt(560, 470), { kind: 'fight', name: 'Fighting near Nianu', priority: 35 });
+    const f = placeMarks(view, [fight], FRAMES.nav, { yields, over })[0];
+    expect(f.side).not.toBeNull();
+    const [w, h] = [labelSize(fight.name, 11)[0], labelSize('', 11)[1]];
+    const onName = M('gn', drawnAt(f.x + f.dx + w / 2, f.y + f.dy + h / 2), { name: 'Nianu', priority: -10, generated: true });
+    const placed = placeMarks(view, [fight, onName], FRAMES.nav, { yields, over });
+    expect(placed.find((p) => p.id === 'f').side).toBe(f.side);
+    expect(placed.find((p) => p.id === 'gn')).toMatchObject({ under: true, side: null });
+    for (const kind of ['traffic', 'pilot']) {
+      const ship = M('s', drawnAt(600, 500), { kind, name: '', priority: 10 });
+      const g = placeMarks(view, [ship, M('gs', drawnAt(603, 500), { name: 'Kestrel', priority: -10, generated: true })], FRAMES.nav, { yields, over }).find((p) => p.id === 'gs');
+      expect([g.under, g.side === null], kind).toEqual([false, false]);
+    }
   });
   it('draws a pinned mark past the range at the rim, named at its own priority, never over the pick', () => {
     const way = M('way', [5e6, 0, 0], { priority: 75 });
