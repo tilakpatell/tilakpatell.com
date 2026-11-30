@@ -226,8 +226,8 @@ const AS_SET = [
     war: { worth: 2, weight: 4, kind: 'evacuation', area: 'anoat' },
     traffic: ['transport', 'xwing', 'tie'],
     game: {
-      // (Hoth's ground is the 2017 game's own level: landing there opens the game's menu, gameLevels.js; the site's own
-      // Hoth and its first-transport mission are no longer a place: the 2026-10-13 design)
+      // (Hoth's ground is the 2017 game's own level: this briefing is the engine's round, gameLevels.js, and landing asks
+      // between it and the open world, landChoice.js; the site's own first-transport mission is withheld)
       id: 'assault',
       objectives: ['Bring the walkers through to the uplinks', 'Break into the hangars', 'Stop the transports before they lift'],
       title: 'The Battle of Hoth',
