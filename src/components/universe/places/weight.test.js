@@ -60,11 +60,22 @@ describe('the arrival’s pure half reaches no three.js and no React', () => {
   it.each([
     'src/components/expanse/gen/arrivalGiant.js',
     'src/components/universe/arrival/parks.js',
+    'src/components/universe/arrival/where.js',
   ])('%s', async (entry) => {
     expect((await packages(entry)).filter((p) => p === 'three' || p === 'react' || p.startsWith('react-'))).toEqual([]);
   });
   it('would see three.js where a file reaches it', async () => {
     // (the drawn Expanse's near layer: so the walk above can fail)
     expect(await packages('src/components/expanse/scene/near.js')).toContain('three');
+  });
+});
+
+describe('the saved position reaches no generator, so the pages that read it load none', () => {
+  // (lane 4c: the flat map and the nav map's Home read where the ship was left. Not lane 3's it.each above,
+  // which also holds that each entry reaches nav.js: where.js doesn't)
+  it.each([
+    'src/components/universe/arrival/where.js',
+  ])('%s reaches none of it', async (entry) => {
+    expect((await reach(entry)).filter((f) => GENERATOR.test(f))).toEqual([]);
   });
 });
