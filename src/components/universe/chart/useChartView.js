@@ -37,6 +37,12 @@ export function useChartView(boxRef, { open, ship = null, frame, orbit = true, h
     glide.current?.loop?.stop();
     glide.current = null;
   };
+  // (a glide's view, kept in viewRef as it's set: a press after its last frame, before the render that
+  // frame asks for, steps on from where the glide landed, not from the view before it)
+  const put = (v) => {
+    viewRef.current = v;
+    setViewState(v);
+  };
   const setView = useCallback((next) => {
     stopGlide();
     setViewState((v) => (typeof next === 'function' ? next(v) : next));
@@ -47,14 +53,14 @@ export function useChartView(boxRef, { open, ship = null, frame, orbit = true, h
     const el = boxRef.current;
     if (to === from) return;
     if (!el || prefersReducedMotion()) {
-      setViewState(to);
+      put(to);
       return;
     }
     const g = { from, to, t0: performance.now(), loop: null };
     glide.current = g;
     g.loop = shownLoop(el, (now) => {
       const k = Math.min(1, (now - g.t0) / GLIDE);
-      setViewState(between(g.from, g.to, ease(k)));
+      put(between(g.from, g.to, ease(k)));
       if (k >= 1) stopGlide();
     });
   }, [boxRef]);
