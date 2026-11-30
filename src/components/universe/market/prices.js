@@ -23,10 +23,12 @@ import { GOODS } from './goods';
 import { STATION_TYPES } from './stations';
 
 // (the spec's haul, 3 at 10 sectors, starts at 2: the pacing test of lane 4
-// settles it; see the spec's finding)
+// settles it; see the spec's finding. The spec's make 0.6 and need 1.5 are 0.75
+// and 1.25 since the playtest: a maker and its buyer in the one sector, the
+// Core's exchange and a farm by it, paid 500 a hold for no distance at all)
 export const PRICE = Object.freeze({
-  make: 0.6,
-  need: 1.5,
+  make: 0.75,
+  need: 1.25,
   home: 0.5,
   want: 1.4,
   haulPer: 0.1,

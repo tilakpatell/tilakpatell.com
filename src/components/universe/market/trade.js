@@ -11,6 +11,10 @@
 // buyGood({ market, economy, station, crew, room, good, n, t }) → { ok, why, n, paid }
 // sellGood({ market, economy, station, crew, room, good, n, t }) → { ok, why, n, got }
 // jettison({ market, crew, room, good, n }) → the units dumped
+// priceAt(market, station, good, from, t) → { sell, buy }: a station's prices
+//   for a good, from where it was got (prices.js's priceOf, with the station's
+//   shock and your trade there): the same anywhere, so a known station's are
+//   worked out live (tips.js)
 // PLACE_MARKETS, placeMarket(id) → the trade of a hand-made place that keeps a
 //   market (the Core's exchange on the Home station, the smugglers' posts at the
 //   Maelstrom's gate and the Curve Rift's portal, the Citadel's market in the
@@ -31,7 +35,7 @@ export function stationFor(dest) {
 export const HOME = Object.freeze({ stationId: 'home', sector: [0, 0, 0], pocket: null, area: { id: 'core', kind: 'core', danger: 0, richness: 0, d: 0 }, type: 'industry' });
 
 const where = (station) => ({ sector: station.sector, pocket: station.pocket ?? null });
-const price = (market, station, good, from, t) =>
+export const priceAt = (market, station, good, from, t) =>
   priceOf({ stationId: station.stationId, type: station.type, area: station.area, good, from, at: where(station), t, shock: market.shockOf(station.stationId, good, t), yours: market.yours(station.stationId, good, t) });
 
 export function boardOf({ market, economy, station, crew, room, t }) {
@@ -43,7 +47,7 @@ export function boardOf({ market, economy, station, crew, room, t }) {
   return ids.map((id) => {
     const have = hold.count(id);
     const next = hold.lots.find((l) => l.good === id);
-    const p = price(market, station, id, next?.from ?? where(station), t);
+    const p = priceAt(market, station, id, next?.from ?? where(station), t);
     const sold = sells.includes(id);
     return { id, name: GOODS[id].name, have, sell: p.sell, buy: sold ? p.buy : null, canSell: Boolean(economy) && have > 0, canBuy: Boolean(economy) && sold && hold.free > 0 && economy.credits >= p.buy };
   });
@@ -59,7 +63,7 @@ export function buyGood({ market, economy, station, crew, room, good, n = 1, t }
   let paid = 0;
   let got = 0;
   for (; got < want; got++) {
-    const p = price(market, station, good, where(station), t);
+    const p = priceAt(market, station, good, where(station), t);
     if (economy.credits - paid < p.buy) break;
     paid += p.buy;
     market.note(station.stationId, good, -1, t);
@@ -79,7 +83,7 @@ export function sellGood({ market, economy, station, crew, room, good, n = 1, t 
   let count = 0;
   for (const lot of lots)
     for (let i = 0; i < lot.n; i++) {
-      got += price(market, station, good, lot.from, t).sell;
+      got += priceAt(market, station, good, lot.from, t).sell;
       market.note(station.stationId, good, 1, t);
       count++;
     }

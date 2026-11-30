@@ -1,17 +1,21 @@
 // The market's own saves, beside the wallet's (runtime/saves.js, made with the
 // same saves in EconomyProvider.jsx): each crew's hold (tp-ships), and what
 // you've sold and bought at each station lately, the fields you've emptied
-// and the wrecks you've salvaged (tp-market). Deltas only, never a generated
-// thing. Shocks (an event's shortage) are the visit's, not kept. Pure.
+// and the wrecks you've salvaged (tp-market), and the stations you've docked
+// at (`known`: each its trade, for the Market tab's tips, trade.js's priceAt
+// working their prices out live). Deltas only, never a generated thing.
+// Shocks (an event's shortage) are the visit's, not kept. Pure.
 //
 // createMarket({ saves, now, later, cancel }) → { hold(crew, room) → hold.js's
 //   ops on that crew's lots, cargo(crew, room) → { has, take } for the wallet,
 //   yours(stationId, good, t) → net units lately, note(stationId, good, n, t)
 //   (n sold +, bought −), empty(id, t), isEmpty(id, t), salvage(id),
 //   salvaged(id), shock(stationId, good, mul, until), shockOf(stationId, good,
-//   t), pod() → the cargo pod or null, setPod(pod | null), changed(), on(fn) → off, flush() }
+//   t), pod() → the cargo pod or null, setPod(pod | null), know(station, t),
+//   known() → [station] (newest first), changed(), on(fn) → off, flush() }
 //   (the pod: signatures/pod.js's, one at a time, kept in tp-market)
-// SHIPS_KEY, MARKET_KEY, EMPTY_FOR (ms a field stays empty), KEEP (the most of each kept)
+// SHIPS_KEY, MARKET_KEY, EMPTY_FOR (ms a field stays empty), KEEP (the most of each kept),
+// KNOWN_KEEP (the most stations known; the oldest docked at dropped)
 
 import { holdOps, readHold } from './hold';
 import { yoursAt } from './prices';
@@ -20,6 +24,7 @@ export const SHIPS_KEY = 'tp-ships';
 export const MARKET_KEY = 'tp-market';
 export const EMPTY_FOR = 2 * 3600 * 1000;
 export const KEEP = 2000;
+export const KNOWN_KEEP = 60;
 const SAVE_AFTER = 500;
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -43,6 +48,25 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
   for (const [k, t] of Object.entries(isObject(raw.emptied) ? raw.emptied : {})) if (Number.isFinite(t)) emptied[k] = t;
   const salvagedSet = new Set(Array.isArray(raw.salvaged) ? raw.salvaged.filter((v) => typeof v === 'string').slice(-KEEP) : []);
   const readPod = (p) => (isObject(p) && Array.isArray(p.at) && p.at.length === 3 && p.at.every(Number.isFinite) ? { crew: typeof p.crew === 'string' ? p.crew : null, at: [...p.at], sector: Array.isArray(p.sector) ? [...p.sector] : null, t: Number.isFinite(p.t) ? p.t : 0, lots: readHold(p.lots) } : null);
+  // a station's trade as trade.js has it (stationFor, placeMarket), kept small: its id, name, where, kind and area
+  const isCube = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
+  const readKnown = (s, t) =>
+    isObject(s) && typeof s.stationId === 'string' && isCube(s.sector) && typeof s.type === 'string' && isObject(s.area) && typeof s.area.id === 'string'
+      ? {
+          t,
+          stationId: s.stationId,
+          label: typeof s.label === 'string' ? s.label.slice(0, 60) : null,
+          sector: [...s.sector],
+          pocket: typeof s.pocket === 'string' ? s.pocket : null,
+          type: s.type,
+          area: { id: s.area.id, kind: typeof s.area.kind === 'string' ? s.area.kind : 'region', danger: Number(s.area.danger) || 0, richness: Number(s.area.richness) || 0, d: Number(s.area.d) || 0 },
+        }
+      : null;
+  const known = {};
+  for (const [id, s] of Object.entries(isObject(raw.known) ? raw.known : {})) {
+    const k = Number.isFinite(s?.t) ? readKnown(s, s.t) : null;
+    if (k && k.stationId === id) known[id] = k;
+  }
   let pod = readPod(raw.pod);
   if (pod && !pod.lots.length) pod = null;
   const shocks = new Map();
@@ -52,7 +76,7 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
   const write = () => {
     pending = null;
     saves?.set(SHIPS_KEY, Object.fromEntries(Object.entries(holds).map(([crew, lots]) => [crew, { hold: lots.map((l) => ({ ...l, from: { ...l.from } })) }])));
-    saves?.set(MARKET_KEY, { yours: keepLast(yours, KEEP), emptied: keepLast(emptied, KEEP), salvaged: [...salvagedSet].slice(-KEEP), pod });
+    saves?.set(MARKET_KEY, { yours: keepLast(yours, KEEP), emptied: keepLast(emptied, KEEP), salvaged: [...salvagedSet].slice(-KEEP), pod, known: keepLast(known, KNOWN_KEEP) });
   };
   const changed = () => {
     if (saves && pending === null) {
@@ -114,6 +138,16 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
       if (pod && !pod.lots.length) pod = null;
       changed();
     },
+    // a station docked at, kept (and its time moved on: the oldest docked at go first past KNOWN_KEEP)
+    know(station, t = now()) {
+      const k = readKnown(station, t);
+      if (!k) return;
+      known[k.stationId] = k;
+      const keep = keepLast(known, KNOWN_KEEP);
+      for (const id of Object.keys(known)) if (!keep[id]) delete known[id];
+      changed();
+    },
+    known: () => Object.values(known).sort((a, b) => b.t - a.t).map((s) => ({ ...s, sector: [...s.sector], area: { ...s.area } })),
     changed,
     on(fn) {
       listeners.add(fn);
