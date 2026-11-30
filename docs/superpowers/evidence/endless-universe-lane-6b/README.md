@@ -584,3 +584,66 @@ Each fails on the start’s code the same, or is the start’s code to the byte,
 - **`HANDOFF-universe.md` is changed here**, under “Landed” (after lane 6a’s chart) and in “Left” (the lane’s own bullet), as `main`’s lanes did, where the plan left it to the coordinator; “The endless universe, after lane 2” is left as it is, since lane 4b’s last task rewrites that line (the notes say how it reads with both).
 - **The whole route ran in two parts and four events again**, as said above; nothing in the check was changed for it.
 - **Each side’s dev server had a Vite cache of its own**, so the start’s optimiser didn’t rewrite the shared `node_modules/.vite` under this lane’s server, or another lane’s.
+
+## PR 6b.2’s gate (Tasks 7 to 12)
+
+Run on 30 November 2026 on `eu/lane-6b` at `5c74a5b40` (Task 12’s commit), from 12:35 to 12:47, at a load of 0.2 to 5.2 (another lane on the machine). The branch’s start is `a0e295b6a`; this checkout is shallow, so `git merge-base` with `main` finds nothing, and the start stands for `main` as the coordinator asks.
+
+| check | result |
+| --- | --- |
+| `npm run lint` | clean, exit 0, in 2 min 2 s |
+| `npm test` | 2,041 files: 2,040 passed, 1 skipped; 22,298 tests: 22,290 passed, 8 skipped; 447 s (12:35 to 12:42), exit 0. No time-out. |
+| `npm run build -- --outDir /dev/shm/lane-6b-dist --emptyOutDir` | exit 0, built in 35.9 s (58 s with the prebuild), 1.6 GB; the folder deleted, and `public/github.json` put back from git |
+| `node scripts/health.mjs --check --skip build` | within budget, exit 0, in 14 s: `big-files` 22 of 22 (`scene.js` 6,249 by its count), `boundary-breaks` 473 of 475, `cycles` 5 of 5, `loops` 55 of 58, `glsl-sites` 610 of 613, `renderers` 13 of 14, `lint-disables` 54 of 54, `kbd-styles` 66 of 66, `art-mix` 7 of 7, `doc-binaries` 1 of 1 |
+| `node scripts/flight-island.mjs --check` | ok: 200 files on the island, 51 marked rows, 72 references, in 4 s |
+
+Nothing was red, so nothing was fixed.
+
+### The group’s own checks, cited
+
+`src/` is Task 10’s to the byte (`git diff 5299f76ba HEAD -- src` is empty), and since Task 11 `scripts/` has changed only in `navmap.mjs`’s header and the one `BASE` line each of `sector-check.mjs` and `wonders-check.mjs` (Task 12’s). So these numbers stand, and weren’t run again:
+
+- **`navmap-check.mjs`, every mode** (Task 10, at `mid`): `endless` 37 of 37, `far` 3 of 3, `phone` 10 of 10, `minimap` 5 of 5, no page errors; `desktop` 9 ok, then its eleventh step, as on the branch’s start (finding 23). At `low` (Task 12): `phone` 10 of 10, `endless` 37 of 37.
+- **A generated place listed, searched, picked and timed** (the `endless` mode): Ledex listed under “Star systems”, Enter picks it, 8.6 s by super speed; E:1,0:1 jumped to from the chart; from Loui, nine sectors out, Naerphae found by name in 0.6 s, 18 min 21 s by super speed; “still looking”, never “Nothing by that name”.
+- **The chart drawing the traffic and the events** (the `endless` mode): “the traffic close in is on the chart (5)”; “an event going on is on the chart at the neighbourhood (flare: A solar flare)”.
+- **The endless check’s `map` step, at `mid`**: the ship on the chart at every step and both legs of `travel`; the answer at the neighbourhood 2.2 ms (Task 11, a load of 3) and 3.35 (Task 12, a load of 12), at the universe level with the table full 0.5 and 0.7, the chunks 3.2 and 3.4, each against 4.
+- **`sector-check.mjs`** (Task 12): 8 ok and 4 failed here, 6 ok and 6 failed on the start, the four the same wall-clock waits on both.
+- **The baseline poses at `mid`, calls and triangles** (Task 12): checked again here from the committed JSON, each pose’s draws in `after-6b/` against `before-6b/` (`mid-draws.json`, `low-draws.json`). No draw is listed after that isn’t listed before but the traffic’s three TIEs at `middleearth-limb` at `low`, where the start had a ship’s model in frame instead. Every other difference is the engines’ trail (one call, 8 to 44 triangles), the far fights’ flicker (one `Points`, 267 triangles), a ship of the traffic in frame, or the 80-triangle mesh by the Falcon at `falcon-sun`, drawn by one side in one run and the other side in the next. So the lane draws nothing new in 3D.
+
+### The way back, in a browser
+
+No task had run the way back on the chart in a browser: Task 9 pins it in Node (`NavChart.test.jsx`, `marks.test.js`), and the `endless` mode looks for the traffic and a flare. So the gate ran a probe once, at `mid` (`lab/6b-gate/wayback-probe.mjs`, ignored), against a dev server on 5193 (`npx vite --config lab/6b-gate/vite.lab.config.mjs --port 5193 --strictPort`, the project’s config with the linked `node_modules` allowed), with `CHROMIUM` and `CHROME` set, from 12:43 to 12:46 at a load of 3.7 to 4.3. Both throws are flown into for real: lane 4a’s wormhole thing, the ship put in its throat; and lane 4b’s wormhole event, forced at `events.spotFor('wormhole')` and flown into as the endless check’s events step does. Then M, and the chart’s `li[data-kind="came"]` read.
+
+```
+info the scene is up at 107 s
+ok   before any throw, no way back on the chart (144 s)
+info a) the nearest wormhole thing: {"id":"E:0,-1:w8","name":"Aleria","at":[37518.358742911776,-17874.295377644463,-64965.218354121214],"dist":77433}
+ok   a) put in its throat, the ship is thrown 33.1 sectors, from 0,0,0 to -18,14,24 (157 s)
+info a) on the chart: {"id":"E:0,-1:w8","button":true,"aria":"Where you came from","label":null,"under":false,"out":0.912,"angle":-44,"level":"universe"}
+ok   a) the way back is on the chart by the place's id (E:0,-1:w8)
+ok   a) a place: a button (Where you came from)
+ok   a) past the widest range, pinned to the rim (0.912 of the radius out, at -44°, the universe level)
+ok   a) no two names meet
+ok   b) at the event's spot, its sectors round it (183 s)
+ok   b) forced (true) and flown into, thrown 44.1 sectors, came from wormhole:1 (A wormhole)
+info b) on the chart: {"id":"came:wormhole:1","button":false,"aria":null,"label":"Where you came from","under":false,"out":0.912,"angle":-78,"level":"universe"}
+ok   b) the way back is on the chart (came:wormhole:1)
+ok   b) a point only: a label, not a button (Where you came from)
+ok   b) past the widest range, pinned to the rim (0.912 of the radius out, at -78°, the universe level)
+ok   b) no two names meet
+ok   no page errors
+ok in 212 s
+```
+
+The shots are `after/26-wayback-place.jpg` and `after/27-wayback-point.jpg`. In `27` the portal’s glyph and “Where you came from” sit at the top of the rim, home’s rim label beside them. In `26` the portal’s glyph sits at the rim with “Home system” on it and its own name not shown: that wormhole is 77,433 off home, so from 33 sectors out the two point the same way to within a degree. The button is there, labelled “Where you came from”, and no two names meet.
+
+### The plan’s numbers, at the lane’s end
+
+- **`scene.js`:** 6,268 lines by `wc -l` at the branch’s start, 6,248 at `5c74a5b40` (−20: `where()` out in Task 7; Task 8’s wiring three lines in, three out). Health counts 6,249.
+- **Draw calls and triangles:** Task 12’s tables above, before and after side by side at `mid` and `low`. At `mid`, after the ten poses were measured again with their draws: `overview` 91 and 92 calls before (518,581 triangles on both), `middleearth-limb` 35 and 38, `expanse-system` 44 and 48, and the other fifteen equal in calls, their triangles within the engines’ trail. No pose draws a call more than the start.
+- **Frame times:** `perf-probe` at `mid` (Task 12), interleaved with the start: `settle` 1,364.2 ms against 1,404.8, `idle` 1,240.3 against 1,248.5, `fly` 1,224.8 against 1,197, `play` 1,235.5 against 1,205.8 (medians of three, p50), each within the start’s median plus the larger of 2 % and its spread.
+- **The budgets:** `boundary-breaks` 473 and 473 of 475, `cycles` 5 and 5, `big-files` 22 and 22, `loops` 55 and 55 of 58, at the start and here.
+
+### Left red, and whose
+
+None of this lane’s. The failures Task 12 named are the start’s, each run there too or the start’s code to the byte: `navmap-check.mjs desktop` at its eleventh step (finding 23), the endless check’s `act` salvage (`main`’s), its `life` step’s throw after the `events` step’s wormhole and its `fights` step after the leviathan pass (lane 4b’s steps; the second fixed in lane 4b’s gate, `91d1f28ba`, not merged here yet), `sector-check.mjs`’s four wall-clock waits, `flyto-check.mjs --fake`’s “it goes by the portal first”, `links-check.mjs` and `wonders-check.mjs` looking for the nav map’s button 2 s after the ship, and the smoke’s 90 s for a canvas on `/` and `/universe`.
