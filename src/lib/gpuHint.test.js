@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { browserOf, builtIn, chipName, gpuHint, osOf } from './gpuHint';
+import { browserOf, builtIn, chipName, gpuHint, HINT, osOf, whereOf } from './gpuHint';
 
 const R740M = 'ANGLE (AMD, AMD Radeon(TM) 740M Graphics (0x000015BF) Direct3D11 vs_5_0 ps_5_0, D3D11)';
 const APU = 'ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638) Direct3D11 vs_5_0 ps_5_0, D3D11)';
@@ -57,5 +57,19 @@ describe('the hint', () => {
     expect(gpuHint({ renderer: R740M, os: 'windows', kept: 'AMD Radeon 740M Graphics' })).toBeNull();
     // (another chip than the one told: told again)
     expect(gpuHint({ renderer: UHD, os: 'windows', kept: 'AMD Radeon 740M Graphics' })).not.toBeNull();
+  });
+
+  it('reads the system and the browser off the page’s navigator', () => {
+    const edge = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0';
+    expect(whereOf({ userAgent: edge })).toEqual({ os: 'windows', browser: 'edge' });
+    expect(whereOf({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0', userAgentData: { platform: 'Linux' } })).toEqual({ os: 'linux', browser: 'firefox' });
+    expect(whereOf(null)).toEqual({ os: 'other', browser: 'other' });
+  });
+
+  it('is said in one sentence, short enough for a toast, and still says “if”', () => {
+    expect(HINT.text.match(/[.!?](\s|$)/g)).toHaveLength(1);
+    expect(HINT.text).toMatch(/^If this computer has a graphics card/);
+    expect(`${HINT.title} ${HINT.text}`.length).toBeLessThan(120);
+    expect(HINT.ms).toBeGreaterThanOrEqual(8000);
   });
 });
