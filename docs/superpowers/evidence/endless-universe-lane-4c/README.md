@@ -367,3 +367,54 @@ metric           value  unit     budget
 boundary-breaks  473    imports  475     ok
 cycles           5      cycles   5       ok
 ```
+
+## Task 7: the arrival as a pose
+
+`poses.js` gains a table of its own, `FIRST_POSES = { arrival: { first: true } }`, with `FIRST_POSE_NAMES`, beside `ENDLESS_POSES`; `POSE_NAMES` (sixteen) and `ENDLESS_POSE_NAMES` are as they were. `poseFor('arrival')` is `{ name, arrival: true, at, heading, eye, look }`, made when asked (nothing at import) from `arrivalPark({ view: ARRIVAL_FRAME })`, with no turn and `near` 1: a desktop’s park, as `universe-check` runs at 1280 × 720. The ship is at 814.3, 268.7, 325.7, 917.3 from the sun, heading 1.1903. The eye is `CHASE.dist` (1.1) back along the view, which looks `CHASE.tilt` (0.21) down along the nose, and the look is 40 on along it, so `holdPose` frames it as the chase camera does at rest.
+
+Projected from that eye at 1280 × 720 with `ARRIVAL_FRAME`’s lens shift, the sun’s middle is 0.5 across the open part and 0.6598 down it, and the giant’s 0.5 across and 0.2400 down. `arrivalShot` has 0.6600 and 0.2400: the camera’s real place, 1.1 behind, moves nothing a visitor could see. The test holds the sun, the giant and the six stations within 2% of the open part, the eye’s distance, the tilt and the nose, and that the pose is in neither pinned list.
+
+`universe-check.mjs` takes `arrival` when it’s named (`FIRST = ['arrival']`, beside `ENDLESS` and `NEBULA_POSES`), never in the default fourteen. Every pose’s record gains `crossing`, the arrival’s crossing group still flying (`__universeDebug.first.lane()`), read after the timed frames; a pose with one fails, naming it. It is 339 lines before and 348 after.
+
+### Measured
+
+At `mid`, on the lab server on port 5194 (another lane’s tests running beside it, load 8), with `--draws` so traffic could be set aside:
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-check.mjs --url http://localhost:5194 --quality mid --frames 3 --poses arrival,overview,falcon-sun --draws --out lab/universe/after-4c-7/mid
+```
+
+Exit 0, no page errors, `crossing: null` at all three.
+
+| pose | calls | triangles | `frameMsMedian` |
+|---|---|---|---|
+| `arrival` | 94 | 518,605 | 1,767.6 |
+| `overview` | 100 | 524,497 | 1,246.6 |
+| `falcon-sun` | 75 | 503,659 | 1,330.8 |
+
+The shot (`after-4c-7/arrival.jpg`) has the home system low in the frame, the six stations round the sun on their ring, the belt round them and the Falcon over the sun’s top, with Tempest’s pale disc above and behind. No column crosses it: the page had been at the arrival a minute or more, its crossing flying, and the hold ended it. The two TIEs in its draw list are the home system’s own traffic.
+
+`overview` and `falcon-sun` aren’t equal to Task 1’s or the review’s numbers, nor to `before-4c-2/` (92 and 78 calls, 518,581 and 504,453 triangles): Task 1’s and the review’s were taken before lane 6b came on, and `before-4c-2/` has no draw lists. So both poses were run once more at `4f88ff3b6` (lanes 4b, 5b and 6b in, PR 4c.2 not), in a scratch worktree under `/dev/shm` served on port 5195 and removed after, by this checkout’s `universe-check` (at that tree there’s no first minute, so `crossing` is null), at load 4.5:
+
+| pose | `4f88ff3b6` | after | the lists without ships, `4f88ff3b6` | after |
+|---|---|---|---|---|
+| `overview` | 95 calls, 521,499 | 100 calls, 524,497 | 95, 529,182 | 96, 529,262 |
+| `falcon-sun` | 74 calls, 503,585 | 75 calls, 503,659 | 78, 514,427 | 79, 514,507 |
+
+The ships are traffic’s (a transport at `overview`, one before and two after) and the engines’ plume. What differs without them is one row at both poses, `Group / Group / Group / Group / Group / Mesh · MeshBasicMaterial`, 4 calls and 7,600 triangles before and 5 and 7,680 after: the row that varied between three runs of the one tree at the lane’s start (`station`, 5, 4 and 4 calls) and that the review’s two `falcon-sun` runs drew at 5. Set aside too, the two sides’ lists are the same row for row: 91 calls and 521,582 triangles at `overview`, 74 and 506,827 at `falcon-sun`. So starting every pose’s page at the arrival, and ending its crossing as the pose is held, draws nothing at a baseline pose. (`overview`’s renderer holds 4 more geometries and 2 more textures after: models the crossing loaded, back in traffic’s pool once it ended.)
+
+The frame time is over the plan’s first look. The bound was 1.15 times the median of the six planet poses’ `frameMsMedian` at the lane’s start (`before/mid.json`: 383.9 to 905.8, median 550.3, so 632.8 ms); the arrival’s is 1,767.6. That bound was set when the arrival was a world’s day side; it is the home system now, whose poses were 1,190.8 (`falcon-sun`) and 1,456.9 (`overview`) in that run, and the arrival draws what they draw (94 calls, 518,605 triangles, the sun, its rays, the belt and the stations). In this run it is 1.33 times `falcon-sun`’s and 1.42 times `overview`’s, three frames each under load 8. Task 12 measures it in the same hour as the planet poses and the home system’s, which is the one that counts.
+
+The shots and both reports are in `after-4c-7/` (`arrival.jpg`, `overview.jpg`, `falcon-sun.jpg`, `mid.json`; `base-mid.json` is `4f88ff3b6`’s).
+
+### Where it differs from the plan
+
+- The run took `--draws` and the lab server, and the compare was with `4f88ff3b6` at once, since Task 1’s and the review’s numbers are from before lane 6b and `before-4c-2/` has no draw lists; one run a side, the one row left being one known to vary between runs of the same tree.
+- The test also holds the six stations within 2%, the eye’s distance and tilt, and that `poseFor('arrival')` is the same each time.
+- `poseFor('arrival')` also says `arrival: true`, as the endless poses say their `system` or `station`; `holdPose` reads none of it.
+
+```
+metric           value  unit     budget
+boundary-breaks  473    imports  475     ok
+cycles           5      cycles   5       ok
+```
