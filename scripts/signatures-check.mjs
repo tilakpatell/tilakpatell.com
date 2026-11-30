@@ -81,13 +81,17 @@ const held = (page) => page.evaluate(() => window.__universeDebug.market().hold(
 // own dialog where the page still has one; its Systems tab clicked if it
 // opened on another page
 const openSystems = async (page) => {
-  await page.keyboard.press('h');
-  const box = page.locator('.hangar-systems').first();
-  if (!(await box.waitFor({ timeout: 30000 }).then(() => true, () => false))) {
-    await page.getByRole('tab', { name: 'Systems' }).first().click();
-    await box.waitFor({ timeout: 30000 });
+  const menu = page.locator('[role="dialog"]').filter({ has: page.getByRole('tab', { name: 'Systems' }) }).first();
+  // (pressed again, the page back in focus, if the first H came before the page took keys)
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('h');
+    if (await menu.waitFor({ timeout: 20000 }).then(() => true, () => false)) break;
+    await page.locator('canvas').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
   }
-  return page.locator('[role="dialog"]').filter({ has: box }).first();
+  const box = menu.locator('.hangar-systems');
+  if (!(await box.isVisible().catch(() => false))) await menu.getByRole('tab', { name: 'Systems' }).click();
+  await box.waitFor({ timeout: 30000 });
+  return menu;
 };
 
 try {
