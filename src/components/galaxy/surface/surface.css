@@ -81,6 +81,23 @@
 /* (the count on the page's glass, as a chip: over snow its shadow alone went) */
 .surface-count { display: inline-block; margin: 0.3rem 0 0; padding: 0.15rem 0.5rem; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 4px; background: var(--glass); font-size: 0.78rem; color: rgba(242, 239, 232, 0.86); }
 
+/* Quiet (the page's data-quiet, while the 3D draws: the site's nav put away
+   as over a flight, html[data-flight], and the corner's buttons the ground
+   menu's, GroundMenu.jsx). The menu's chip has the top left corner, as on
+   the maps, and where you are sits under it; the count of places comes for
+   a moment as you land and as it changes, then goes (the World tab has it). */
+.surface-page[data-quiet] .surface-count { animation: surface-count 7s ease both; }
+@keyframes surface-count {
+  0%, 86% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) { .surface-page[data-quiet] .surface-count { animation: none; } }
+/* (the band the nav left is the compass's, on the chip's line, where the
+   screen is wide enough for both: the chip ends 126 px in, and the compass
+   is 54vw wide in the middle, so from 640 px its end is clear of it; and a
+   quest you're on has the corner the buttons had) */
+@media (min-width: 640px) { .surface-page[data-quiet] .surface-compass { top: calc(env(safe-area-inset-top, 0px) + 14px); } }
+
 /* the compass: a bar along the top, the places slid along it */
 .surface-compass {
   position: absolute;
@@ -512,6 +529,8 @@
 /* (on a phone it keeps the untracked chip's place, under the compass: the
    rule above came after the phone's, and put the panel over the count) */
 @media (max-width: 640px) { .surface-quest-on { top: calc(var(--nav-h, 64px) + 118px); } }
+/* (quiet, on a screen wide enough for it beside the compass: the corner itself) */
+@media (min-width: 900px) { .surface-page[data-quiet] .surface-quest-on { top: calc(env(safe-area-inset-top, 0px) + 14px); } }
 .chase-par { font-size: 0.74rem; color: rgba(242, 239, 232, 0.72); }
 .chase-start {
   position: absolute;
