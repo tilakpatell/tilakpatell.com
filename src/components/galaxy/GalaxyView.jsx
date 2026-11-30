@@ -109,9 +109,9 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
       events.current?.(e);
     },
   });
-  // (whether the 3D is drawing, for the page: the quiet HUD is a flight's)
+  // (how far the 3D has got, for the page, as the universe map says it: 'loading', 'live', or 'flat' with none; the quiet HUD is a flight's)
   useEffect(() => {
-    onLive?.(Boolean(meant && on));
+    onLive?.(meant ? (on ? 'live' : 'loading') : 'flat');
   }, [onLive, meant, on]);
   // the scene itself, while it's the world on the runtime: its own calls (jump, goTo, fire…)
   const view = { get current() { return rt?.current?.module === galaxyModule ? rt.current.world.scene : null; } };

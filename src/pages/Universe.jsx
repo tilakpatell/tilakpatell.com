@@ -39,6 +39,7 @@ import { useTouring } from '../components/tour/useTouring';
 import { worldStore } from '../runtime';
 import FlightMenu from '../components/universe/menu/FlightMenu';
 import { useFlightMenu, useFlightMode } from '../components/universe/menu/useFlightMenu';
+import { flightQuiet } from '../components/universe/menu/dress';
 import { useControls } from '../components/universe/useControls';
 import { placeMarket } from '../components/universe/market/trade';
 
@@ -165,7 +166,8 @@ export default function Universe({ ask = false }) {
   const siteTour = useTouring();
   // the quiet HUD (spec: docs/superpowers/specs/2026-11-18-quiet-hud-design.md): with a ship flying on the
   // drawn map, the side panel, the site's nav and the corner's tools go, and the flight menu (Esc) has them
-  const quiet = Boolean(ship) && mapState === 'live';
+  // (from the loading on, menu/dress.js's flightQuiet, as the galaxy's: nothing up over the loading that goes as the map comes)
+  const quiet = flightQuiet(ship, mapState);
   // (docked at a station, or at a hand-made place that keeps a market, the side panel comes back with the place's card:
   // its market, its hangar; it goes again as the ship leaves)
   const panelNow = !quiet || siteTour || Boolean(docked) || Boolean(at && placeMarket(at));
