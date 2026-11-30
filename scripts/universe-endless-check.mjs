@@ -538,7 +538,7 @@ const lifeStep = async () => {
       { name: 'deep', at: deep.at, heading: away(deep.v), system: nearest(deep.at), gap: Math.round(gapOf(deep.at)) },
       { name: 'above', at: [0, 50000, 0], heading: 0 },
       { name: 'far', at: [1e7, 0, 0], heading: 0 },
-      { name: 'home', at: [s.x, s.y, s.z], heading: s.heading },
+      { name: 'home', at: [s.x, s.y, s.z], heading: away([s.x, 0, s.z]) }, // (out of the home system: the start faces the sun, and a boost at it can end in a crash whose way back undoes the next step's teleport)
     ];
   });
   const took = [];
