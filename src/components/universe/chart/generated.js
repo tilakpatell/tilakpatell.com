@@ -1,0 +1,147 @@
+// The generated places on the nav map: a destination made into a light row,
+// a row into a mark, each kind's levels and rank, and when the chart asks the
+// scene again. Pure: the projection's levels and the address, no generator.
+// The scene imports this too, and the page takes nothing from the scene's side.
+//
+// A row is light because it is kept. A known place's row is held for the
+// whole visit, and a Destination's `src` holds the generator's rows, which
+// share their whole sector: kept, a row with one would keep that sector
+// alive. So a ChartRow has no `src` and no `about`:
+//   { id, place, kind, sub, name, type, at: [x, y, z], color, reach, cube,
+//     sector: 'main', generated: true, big, how: 'named' | 'visited' | null,
+//     chart: { shape, priority } }
+// It is a destination row as findDestinations' `more` takes it, and enough
+// for distanceTo and legOf.
+//
+// A row's chart.priority is the place's own rank, on lane 4a's scale (a system
+// 55, a station 38, a planet 36, a moon 34, anything else 20, or its card's).
+// Its mark's priority is that less CHARTED.below, so every generated mark
+// ranks under every hand-made pickable one (a portal's 30, the lowest): the
+// portfolio's places are named first and never buried.
+//
+// CHARTED: { max (generated rows in the scene's whole answer, and ids a chunk
+//   of its work resolves), systems (the systems' share at the neighbourhood
+//   level), list (generated rows in the side panel's list), every (seconds
+//   between asks for one view), near (the ask's grid, a share of the range),
+//   retry (seconds before a failed sector is asked for again), giants (the
+//   gargantuans past the loaded sectors at the universe level), keep (light
+//   rows the scene keeps for the view), queue (the pool's priority for the
+//   chart's sector asks: after every other job), below (the lowest hand-made
+//   pickable mark's priority), rim (the places you know past the range,
+//   pinned to the rim) }
+// chartRow(dest, { chart, how }) → ChartRow | null
+// levelsOf(row) → the chart levels it shows at
+// markPriority(row) → its mark's priority: its rank less CHARTED.below, 2
+//   more for a place visited and 1 for one seen named, under CHARTED.below
+// generatedMarks(rows, { pinned }) → marks, one a canonical id, the first kept
+// mergeMarks(...lists) → marks, the first of each id kept
+// chartQuery(view, { search }) → { focus, range, level, search, key } | null
+// nextAsk(last: { key, at }, view, now, { search }) → a query, or null
+// capGenerated(list, n) → every hand-made row and the first n generated
+// groupOf(d) → the side panel's group: a generated system's is 'system'
+
+import { parseSpaceId, spaceId } from '../../../lib/space/address.js';
+import { CHART, levelOf } from './projection';
+
+export const CHARTED = { max: 120, systems: 0.6, list: 60, every: 1, near: 0.25, retry: 30, giants: 6, keep: 480, queue: Infinity, below: 30, rim: 3 };
+
+const ALL = CHART.levels.map((l) => l.id);
+const NEAR = ['system', 'neighbourhood'];
+const CLOSE = ['system'];
+const CHARTS = { system: { shape: 'star', priority: 55 }, station: { shape: 'dot', priority: 38 }, planet: { shape: 'dot', priority: 36 }, moon: { shape: 'dot', priority: 34 } };
+const OTHER = { shape: 'dot', priority: 20 };
+const BONUS = { visited: 2, named: 1 };
+// (a planet, moon, station or lattice thing is the system's own detail; a list
+// row or a legacy wonder stands out between the systems)
+const LEVELS = { planet: CLOSE, moon: CLOSE, station: CLOSE, thing: CLOSE };
+
+const finite3 = (a) => Array.isArray(a) && a.length >= 3 && Number.isFinite(a[0]) && Number.isFinite(a[1]) && Number.isFinite(a[2]);
+
+function canon(id) {
+  const p = parseSpaceId(id);
+  if (!p) return id;
+  const parts = p.wonder !== undefined ? [{ wonder: p.wonder }] : [p.system, p.planet, p.moon].filter((n) => n !== undefined);
+  return spaceId([p.sx, p.sy, p.sz], ...parts);
+}
+
+export function chartRow(dest, { chart = dest?.chart ?? null, how = dest?.how ?? null } = {}) {
+  if (!dest || dest.id == null || !finite3(dest.at)) return null;
+  const own = Object.hasOwn(CHARTS, dest.place) ? CHARTS[dest.place] : OTHER;
+  return {
+    id: dest.id,
+    place: dest.place,
+    kind: dest.kind,
+    sub: dest.sub,
+    name: dest.name,
+    type: dest.type,
+    at: [dest.at[0], dest.at[1], dest.at[2]],
+    color: dest.color,
+    reach: dest.reach,
+    cube: Array.isArray(dest.cube) ? [...dest.cube] : dest.cube,
+    sector: 'main',
+    generated: true,
+    big: dest.big ?? dest.src?.row?.gargantuan === true,
+    how: how === 'visited' || how === 'named' ? how : null,
+    chart: { shape: chart?.shape ?? own.shape, priority: Number.isFinite(chart?.priority) ? chart.priority : own.priority },
+  };
+}
+
+export function levelsOf(row) {
+  if (row.big) return ALL;
+  if (row.place === 'system') return row.how ? ALL : NEAR;
+  return Object.hasOwn(LEVELS, row.place) ? LEVELS[row.place] : NEAR;
+}
+
+export const markPriority = (row) => Math.min(CHARTED.below - 1, row.chart.priority - CHARTED.below + (Object.hasOwn(BONUS, row.how) ? BONUS[row.how] : 0));
+
+export function generatedMarks(rows, { pinned = false } = {}) {
+  const out = [];
+  const seen = new Set();
+  for (const row of rows ?? []) {
+    if (!row) continue;
+    const id = canon(row.id);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const mark = { id, kind: row.kind, name: row.name, type: row.type, at: row.at, color: row.color, reach: row.reach, shape: row.chart.shape, priority: markPriority(row), levels: levelsOf(row), pickable: true, generated: true };
+    if (pinned) mark.pinned = true;
+    out.push(mark);
+  }
+  return out;
+}
+
+export function mergeMarks(...lists) {
+  const out = [];
+  const seen = new Set();
+  for (const list of lists) {
+    for (const m of list ?? []) {
+      if (!m || seen.has(m.id)) continue;
+      seen.add(m.id);
+      out.push(m);
+    }
+  }
+  return out;
+}
+
+export function chartQuery(view, { search = false } = {}) {
+  if (!view || !finite3(view.focus) || !Number.isFinite(view.range) || !(view.range > 0)) return null;
+  const level = levelOf(view.range);
+  const step = view.range * CHARTED.near;
+  // (+ 0 turns -0 into 0, so a key never spells one place two ways)
+  const focus = [0, 1, 2].map((i) => Math.round(view.focus[i] / step) * step + 0);
+  const on = search === true;
+  const key = `${level}|${focus.join(',')}|${Math.round(Math.log2(view.range) * 4)}${on ? '|search' : ''}`;
+  return { focus, range: view.range * (1 + CHARTED.near), level, search: on, key };
+}
+
+export function nextAsk(last, view, now, { search = false } = {}) {
+  const q = chartQuery(view, { search });
+  if (!q) return null;
+  return !last || last.key !== q.key || now - last.at >= CHARTED.every ? q : null;
+}
+
+export function capGenerated(list, n) {
+  let left = n;
+  return list.filter((d) => !d.generated || left-- > 0);
+}
+
+export const groupOf = (d) => (d.kind === 'star' ? 'system' : d.kind);
