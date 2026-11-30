@@ -471,6 +471,43 @@ if (run('far')) {
   const pinned = await shipOnChart(page);
   check(pinned.edge && pinned.inside, `dragged away, the ship is pinned to the chart’s rim (${JSON.stringify(pinned)})`);
   await shot(page, '16-far-ship-pinned');
+  // one press for Home (lane 4c): pressed while the jump charges, it waits, says so, then jumps, and leaves the drive as it was
+  // (the charge pushed a minute on, so it's still charging as the press lands, is read and is shot: the frames here are slow)
+  await click(page, '.navmap-drive[data-drive="cruise"]');
+  await page.evaluate(() => (window.__universeDebug.state.hyperAt = performance.now() / 1000 + 60));
+  await page.waitForSelector('.navmap-home', { timeout: 60000 });
+  // (logged in the page from before the press: the jump, and whether super speed set off for home before it)
+  await page.evaluate(() => {
+    const log = (window.__homeLog = { jumped: false, super: false });
+    const t = setInterval(() => {
+      const s = window.__universeDebug.state;
+      if (s.jump?.id === 'home') log.jumped = true;
+      else if (!log.jumped && s.auto?.id === 'home') log.super = true;
+      if (s.at === 'home') clearInterval(t);
+    }, 50);
+  });
+  await click(page, '.navmap-home');
+  // (its words read as it's found waiting, in one go: the charge may end the moment after)
+  const said = await page
+    .waitForFunction(() => document.querySelector('.navmap-home[aria-disabled="true"]')?.textContent, null, { timeout: 30000 })
+    .then((h) => h.jsonValue())
+    .catch(() => '');
+  check(said.startsWith('Jumping home in'), `pressed while the jump charges, Home waits and says so (${said})`);
+  // (the side panel's top, by its box: the map is a fixed layer over the page)
+  const side = said && (await page.$eval('.navmap-side', (e) => (({ x, y, width, height }) => ({ x, y, width, height: Math.min(height, 320) }))(e.getBoundingClientRect())));
+  if (side) await page.screenshot({ path: `${out}/27-home-waiting.png`, clip: side, timeout: 120000 }).catch(() => {});
+  const home = await page
+    .waitForFunction(() => window.__universe().at === 'home', null, { timeout: 120000, polling: 250 })
+    .then(() => page.evaluate(() => window.__homeLog))
+    .catch(() => null);
+  check(home?.jumped && !home.super, `then it jumps home, never at super speed (${JSON.stringify(home)})`);
+  check((await page.$('.navmap')) === null, 'the nav map closed as the ship went');
+  await jpg(page, '27-home-from-far');
+  await page.keyboard.press('m');
+  await navOpen(page);
+  await page.waitForTimeout(600);
+  const kept = await page.evaluate(() => ({ drive: document.querySelector('.navmap-drive[aria-checked="true"]')?.dataset.drive, offer: Boolean(document.querySelector('.navmap-home')) }));
+  check(kept.drive === 'cruise' && !kept.offer, `the drive is still cruise, and at home there’s no Home to press (${JSON.stringify(kept)})`);
   await page.context().close();
 }
 

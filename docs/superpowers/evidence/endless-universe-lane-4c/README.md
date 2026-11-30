@@ -461,3 +461,53 @@ metric           value  unit     budget
 boundary-breaks  473    imports  475     ok
 cycles           5      cycles   5       ok
 ```
+
+## Task 9: one press for Home
+
+`chart/home.js`’s `homeOffer({ ship, canFly, hyper, asked })` is the rule, pure: `{ show, label, title, disabled, go }`. It shows for a ship that can fly (not on foot, not crashed: the nav map’s `canFly`) and is far from home (`farFromHome`: past `WHERE.far`, 54,000, the Core’s edge, and not in the Curve, whose way home is its portal). Not pressed, it reads “Fly home”, titled “Jump back to the home system”, enabled whatever the jump is doing: the press is what waits. Pressed with the jump ready, `go`. Pressed while it charges, “Jumping home in N s” (`Math.ceil` of the wait), disabled; while hunters jam it, “Jumping home once you’ve shaken off the hunters”, disabled; `go` the moment it’s ready.
+
+`chart/HomeOffer.jsx`’s `HomeOffer({ ship, canFly, hyper, onHome })` draws it as the house `.btn` (`btn btn-ghost navmap-home`, with Tailwind’s utilities to fill the panel’s width and wrap; no rule of its own). A press reads the rule as pressed: with `go`, it calls `onHome()` inside the press, so the jump can sound; else it holds the press (`useState`), and an effect calls `onHome()` once `go` and lets the press go. A map closed, or an offer gone (on foot, a crash, near home), drops a waiting press.
+
+`NavMap.jsx` renders `<HomeOffer ship={now.ship} canFly={canFly} hyper={hyper} onHome={() => onTravel('home', 'hyper', { keep: true })} />` in its status block’s flying branch, under the jump’s line (491 lines before, 493 after). The trip is lane 3’s, to the Home station, by the jump, from any distance: a hand-made place is always one jump (`explore/route.js`). The page’s `travel` takes `keep` and leaves the drive picked as it was (`if (!keep) setDrive(d)`), and NavMap’s `onTravel` hands it on (`(id, d, o) => travel(id, d, o)`); NavMap’s other calls pass no third argument, so they set the drive as before (`Universe.jsx` 718 lines before and after). `scene.js` isn’t touched (6,228).
+
+`home.test.js` holds a ship 9.6 million out shown, its words, `go` pressed with the jump ready, the charge’s count (“Jumping home in 4 s” at 3.2 s) and `go` once ready, “Fly home” enabled while charging unpressed, the jammed line, a ship at Marvel shown, and none at home, 50,000 above it, in the Curve, with no ship or with `canFly` false. `HomeOffer.test.jsx` (`renderToStaticMarkup`) holds one `button.btn.navmap-home` in the glossary’s words with no `disabled` or `aria-disabled`, and nothing for a ship that can’t fly or is near home. `places/weight.test.js`’s `LOADS_NAV` still holds `NavMap.jsx` off the generator, now through `chart/home.js` and `arrival/where.js`.
+
+### In the browser
+
+`navmap-check.mjs`’s `far` mode goes on after its pinned-ship shot (`16-far-ship-pinned`), the ship 250,000 out: it picks cruise, sets `__universeDebug.state.hyperAt` a minute on (the jump charging, on the scene’s own `wall()`), starts a log in the page (every 50 ms: the jump to `home` seen, and whether the autopilot set off for `home` before it), presses `.navmap-home`, and reads its words as it finds it `aria-disabled`, in one go. It shoots the side panel’s top by its box (`27-home-waiting.png`), waits (120 s at most) for `__universe().at === 'home'`, checks the log, that the nav map is gone, shoots `27-home-from-far.jpg`, opens the map again and reads the drive picked and that there’s no Home to press at home. It is 483 lines before and 520 after.
+
+```
+OUT=docs/superpowers/evidence/endless-universe-lane-4c/navmap BASE=http://localhost:5194 QUALITY=mid node scripts/navmap-check.mjs far
+```
+
+On the lab server (port 5194, stopped after), at load 7 to 14 with another lane’s checks beside it, exit 0:
+
+```
+ok   the ship is on the chart, far out ({"drawn":true,"inside":true,"edge":false,"readout":"Sector 2, 0, 0 · 3,800 ship-lengths above the disc"})
+ok   its sector, two and more out (Sector 2, 0, 0 · 3,800 ship-lengths above the disc)
+ok   dragged away, the ship is pinned to the chart’s rim ({"drawn":true,"inside":true,"edge":true,"readout":"Sector 2, 0, 0 · 3,800 ship-lengths above the disc"})
+ok   pressed while the jump charges, Home waits and says so (Jumping home in 56 s)
+ok   then it jumps home, never at super speed ({"jumped":true,"super":false})
+ok   the nav map closed as the ship went
+ok   the drive is still cruise, and at home there’s no Home to press ({"drive":"cruise","offer":false})
+no page errors
+all ok
+```
+
+`27-home-waiting.png` has the ship’s status (613,400 ship-lengths from Invincible, held by a generated faction), “Jump: charging, 44 s”, the button under it reading “Jumping home in 44 s” and dimmed, and Cruise still picked. `27-home-from-far.jpg` has the Falcon parked under the Home station, the panel on Home’s card, as the site’s jump fades. `14-far-ship.png` and `16-far-ship-pinned.png` are the mode’s two shots before it, from the same run.
+
+The run was the fourth: the first passed with the charge pushed 10 s on (“Jumping home in 6 s”); the second, under more load, found the button waiting and read its words a moment later, after the charge had ended and the press had gone, and failed; so the words are read in the same call that finds it waiting, and the charge is pushed on far enough to shoot it too. The third’s element shot of `.navmap-status` came out as the page under the map, so the fourth shoots the panel by its box.
+
+### Where it differs from the plan
+
+- While a press waits, the button is `aria-disabled`, not `disabled`, so the focus stays on it in the dialog (`ChartTools`’ way); `homeOffer`’s `disabled` is what it reads, and the check looks for `aria-disabled="true"`.
+- `go` needs `show` too, and a waiting press is dropped once the offer goes (on foot, a crash, near home) as well as when the map closes.
+- The button is `btn btn-ghost` with Tailwind’s `w-full`, `whitespace-normal`, `h-auto`, `py-2`, `mt-2`, `leading-snug` and `aria-disabled:` utilities, since the house `.btn` doesn’t wrap and the jammed line is wider than the 320 px panel; no CSS rule is written.
+- The check pushes the charge a minute on rather than starting it now, logs the trip in the page from before the press, reads the drive by opening the map again (its radio is in the map, which has closed), checks there’s no Home at home, and adds the `27-home-waiting.png` shot.
+- `Universe.jsx` is 718 lines before and after (the plan’s 717 was before Task 8’s line).
+
+```
+metric           value  unit     budget
+boundary-breaks  473    imports  475     ok
+cycles           5      cycles   5       ok
+```

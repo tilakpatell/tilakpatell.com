@@ -14,6 +14,7 @@ import { isPlaceId } from './places/ids';
 import { chartKey } from './chart/input';
 import { useChartView } from './chart/useChartView';
 import NavChart from './chart/NavChart';
+import HomeOffer from './chart/HomeOffer';
 import { CHART_WORDS, FLY_PAST, JAMMED, NAV, PICK_A_SHIP, jumpState } from './words';
 import './navmap.css';
 
@@ -371,6 +372,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
                   <p className="navmap-meta" data-warn={!hyper.ready || undefined}>
                     {hyper.ready || hyper.why === 'charging' ? jumpState(hyper.ready, hyper.wait) : WHY[hyper.why]}
                   </p>
+                  <HomeOffer ship={now.ship} canFly={canFly} hyper={hyper} onHome={() => onTravel('home', 'hyper', { keep: true })} />
                 </>
               ) : (
                 <>
