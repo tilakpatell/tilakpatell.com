@@ -24,12 +24,12 @@
 // horizonOf(view) → the v the plane's horizon is drawn at, or null looking straight down
 
 export const CAMERA = {
-  lens: 2.6, // (how far off the eye stands, in ranges: about a 42° lens, gentle enough that the far side still reads)
-  pitch: 0.86, // (the tilt the chart opens at: enough for the plane to run off toward its horizon and the stems to stand)
-  pitchMax: 1.3, // (tipped this far the horizon is in sight, the plane running out to it)
-  show: 4.2, // (how far across a place is still charted, in ranges: past the light's reach it's gone)
+  lens: 2, // (how far off the eye stands, in ranges: a wide lens, about 53°, so what's far falls well away and space reads as deep)
+  pitch: 1.05, // (the tilt the chart opens at: low over the plane, which runs off to a horizon in sight along the stage's top)
+  pitchMax: 1.3, // (tipped this far the horizon is well down the stage, the plane running out to it)
+  show: 6, // (how far across a place is still charted, in ranges: past the light's reach it's gone)
   near: 0.12, // (nothing nearer the eye than this share of the lens is drawn where it is)
-  far: 5, // (the plane's reach from the focus, in ranges, that a hand can be over)
+  far: 7, // (the plane's reach from the focus, in ranges, that a hand can be over)
 };
 
 const turned = (view, at) => {

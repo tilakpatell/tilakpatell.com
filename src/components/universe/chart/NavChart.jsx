@@ -5,8 +5,8 @@ import { placeMarks, placeShip, ringOn } from './place';
 import { REGIONS, REGION_OF } from './marks';
 import { TAG_GLYPHS } from '../places/genMarks';
 import { REGION_SIZE } from '../../../lib/space/regions';
-import { SECTOR } from '../../../lib/space/address';
-import { STAGE, gridSteps, horizonAt, lightAt, northOf, stageFrame, stageGrid } from './stage';
+import { SECTOR, parseSpaceId } from '../../../lib/space/address';
+import { STAGE, gridSteps, horizonAt, lightAt, northOf, stageDust, stageFrame, stageGrid } from './stage';
 import { paintStage } from './paint';
 import ChartTools from './ChartTools';
 import { CHART_WORDS } from '../words';
@@ -146,7 +146,14 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
   const all = placeMarks(view, shown, frame, options);
   const quiet = quietOf(all, kept, lightOf);
   const named = new Map(placeMarks(view, shown.filter((m) => !quiet.has(m.id)), frame, options).map((p) => [p.id, p]));
-  const placed = all.map((p) => named.get(p.id) ?? { ...p, side: null });
+  // A generated place in a crowd isn't drawn at all till the chart is close
+  // enough for it to stand apart: a system's planets are a few thousand
+  // units from one another, and on a true scale a sector across they'd be a
+  // heap of lights on one spot. So from far out the chart shows the few with
+  // room, far apart, and the rest come in one by one as it closes on them.
+  // (A hand-made place in a crowd keeps a small light: it's one of the portfolio's.)
+  const crowded = (p) => quiet.has(p.id) && (p.mark.generated === true || parseSpaceId(p.mark.id) !== null);
+  const placed = all.filter((p) => !crowded(p)).map((p) => named.get(p.id) ?? { ...p, side: null });
   const listed = placed.filter((p) => p.mark.pickable || REGION_OF[p.id] || labelOnly(p.mark) || p.mark.kind === 'area');
   // the rings round the home system, the belt and the Curve, where the plane's light reaches them
   const regions = REGIONS.filter((r) => r.levels.includes(level) && Math.hypot(r.centre[0] - fx, r.centre[2] - fz) + r.radius < STAGE.far * 0.6 * view.range).map((r) => ({ id: r.id, points: ringOn(view, r.centre, r.radius).map(([u, v]) => [frame.cx + u * frame.r, frame.cy + v * frame.r]) }));
@@ -161,7 +168,7 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
     if (shipAt) clear.push({ x0: shipAt.x - 24, y0: shipAt.y - 24, x1: shipAt.x + 24, y1: shipAt.y + 24 });
     // (a named region of the Expanse lies on the plane as a wash of its colour, as wide as it is: chart/regionMarks.js)
     const areaRadius = ((REGION_SIZE * SECTOR) / 2 / view.range) * frame.r;
-    paintStage(canvas.current, { frame, view, grid: stageGrid(view, frame), regions, placed, dim, clear, horizon: horizonAt(view, frame), north: northOf(view), lightOf, areaRadius, sectorName });
+    paintStage(canvas.current, { frame, view, grid: stageGrid(view, frame), dust: stageDust(view, frame), level, minor: quiet, regions, placed, dim, clear, horizon: horizonAt(view, frame), north: northOf(view), lightOf, areaRadius, sectorName });
   });
 
   return (

@@ -13,7 +13,9 @@
 // draws nothing where there's no canvas to draw on (a server, a browser
 // with no 2D context).
 //
-// paintStage(canvas, { frame, view, grid, regions, placed, dim, clear, horizon, north, lightOf, sectorName })
+// paintStage(canvas, { frame, view, grid, dust, level, minor, regions, placed, dim, clear, horizon, north, lightOf, areaRadius, sectorName })
+//   (dust: stage.js's stageDust; level: the chart's, which says how small a far place's light is; minor: the ids
+//   of the places whose names have thinned out, each a smaller light on no stem)
 //   (clear: the boxes of the places' names, [{ x0, y0, x1, y1 }]: no sector's
 //   name is written on one; horizon: the page's y the plane ends at, or null;
 //   north: the way north points on the page; lightOf(placed) → 0…1, how
@@ -319,7 +321,24 @@ function monoOf() {
   return mono;
 }
 
+// the stars strewn through space (stage.js's stageDust): points, the brightest with a little light round them
+function paintDust(g, dust) {
+  g.globalCompositeOperation = 'lighter';
+  for (const d of dust) {
+    g.fillStyle = `rgba(${d.warm ? '255, 226, 190' : '200, 222, 255'}, ${Math.min(1, d.alpha).toFixed(3)})`;
+    if (d.r < 0.9) g.fillRect(d.x - d.r, d.y - d.r, d.r * 2, d.r * 2);
+    else {
+      g.beginPath();
+      g.arc(d.x, d.y, d.r, 0, TAU);
+      g.fill();
+    }
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+
 const KIND_R = { world: 7, moon: 5, wonder: 6, station: 5 };
+// (from far out a place is a far light, small on a great deal of space; close in, it has its size)
+const FAR_SIZE = { universe: 0.62, neighbourhood: 0.8, system: 1 };
 // the Expanse's named regions (chart/regionMarks.js), each a wash of its colour on the plane, as wide as it is
 function paintAreas(g, view, placed, lightOf, radius) {
   if (!(radius > 6)) return;
@@ -335,13 +354,16 @@ function paintAreas(g, view, placed, lightOf, radius) {
   g.globalCompositeOperation = 'source-over';
 }
 
-function paintMarks(g, view, placed, dim, lightOf) {
+function paintMarks(g, view, placed, dim, lightOf, level, minor) {
   const flat = Math.max(0.3, Math.cos(view.pitch));
+  const far = FAR_SIZE[level] ?? 1;
+  // (a place whose name has thinned out is a small far light among the named ones: no stem, half the size)
+  const small = (p) => (minor?.has(p.id) ? 0.5 : 1);
   // (a place's light gives out with the distance, as the plane's does; one filtered out goes faint)
   const shine = (p) => (dim?.has(p.id) ? 0.3 : 1) * lightOf(p);
   // the stems, and the foot each stands on
   for (const p of placed) {
-    if (Math.hypot(p.x - p.footX, p.y - p.footY) < 1.5) continue;
+    if (Math.hypot(p.x - p.footX, p.y - p.footY) < 1.5 || minor?.has(p.id)) continue;
     const up = p.y < p.footY;
     const fade = shine(p);
     const stem = g.createLinearGradient(p.footX, p.footY, p.x, p.y);
@@ -361,7 +383,8 @@ function paintMarks(g, view, placed, dim, lightOf) {
     g.stroke();
   }
   // the places, the far ones first
-  const near = (p) => 1 + Math.max(-0.5, Math.min(0.6, p.depth * 0.22));
+  // (the near ones bigger, the far ones smaller, and all of them by how far out the chart is)
+  const near = (p) => (1 + Math.max(-0.6, Math.min(0.7, p.depth * 0.34))) * far * small(p);
   for (const p of [...placed].sort((a, b) => a.depth - b.depth)) {
     const { mark, x, y } = p;
     const shape = mark.shape ?? 'dot';
@@ -370,17 +393,17 @@ function paintMarks(g, view, placed, dim, lightOf) {
     g.globalAlpha = shine(p);
     if (shape === 'sun') {
       // (the home sun: its own size once the chart is close enough to show it, a warm light before)
-      const r = Math.max(26, p.size * 3.2);
+      const r = Math.max(26 * far, p.size * 3.2);
       g.globalCompositeOperation = 'lighter';
       g.drawImage(sprite('sun', '#ffb347'), x - r, y - r, r * 2, r * 2);
       g.globalCompositeOperation = 'source-over';
     } else if (shape === 'cloud') {
-      const r = Math.max(20, p.size * 1.25);
+      const r = Math.max(20 * far, p.size * 1.25);
       g.globalCompositeOperation = 'lighter';
       g.drawImage(sprite('cloud', mark.color), x - r, y - r * 0.85, r * 2, r * 1.7);
       g.globalCompositeOperation = 'source-over';
     } else if (shape === 'hole') {
-      const r = Math.max(9, p.size);
+      const r = Math.max(9 * far, p.size);
       g.strokeStyle = 'rgba(255, 176, 112, 0.34)';
       g.setLineDash([2, 4]);
       g.beginPath();
@@ -489,7 +512,7 @@ function paintLens(g, frame) {
   g.fillRect(0, 0, w, h);
 }
 
-export function paintStage(canvas, { frame, view, grid, regions = [], placed = [], dim = null, clear = [], horizon = null, north = [0, -1], lightOf = () => 1, areaRadius = 0, sectorName = String }) {
+export function paintStage(canvas, { frame, view, grid, dust = [], level = 'system', minor = null, regions = [], placed = [], dim = null, clear = [], horizon = null, north = [0, -1], lightOf = () => 1, areaRadius = 0, sectorName = String }) {
   if (!canvas?.ownerDocument || !frame) return;
   doc = canvas.ownerDocument;
   const dpr = Math.min(2, doc.defaultView?.devicePixelRatio || 1);
@@ -506,6 +529,7 @@ export function paintStage(canvas, { frame, view, grid, regions = [], placed = [
   paintSky(g, frame, view);
   paintAreas(g, view, placed, lightOf, areaRadius);
   paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sectorName });
-  paintMarks(g, view, placed, dim, lightOf);
+  paintDust(g, dust);
+  paintMarks(g, view, placed, dim, lightOf, level, minor);
   paintLens(g, frame);
 }
