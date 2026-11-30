@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { destinationById } from '../nav';
 import { FRAMES, levelOf, project, ringsFor, toFrame } from './projection';
 import { placeMarks, placeShip, ringOn, sectorGrid } from './place';
-import { REGIONS, REGION_OF } from './marks';
+import { REGIONS, REGION_OF, isLive } from './marks';
 import ChartTools from './ChartTools';
 import { CHART_WORDS } from '../words';
 
@@ -18,7 +18,9 @@ import { CHART_WORDS } from '../words';
 // way back's name. The way back, and the places you know past the range, are
 // pinned to the rim however far off; a generated place gives way to the
 // hand-made ones, named after them and hidden under their names and dots
-// (data-under), so the portfolio's places read first. Under the circle, a
+// (data-under), so the portfolio's places read first. What moves hides
+// none: a pilot, the traffic, a fight, an event or the way back on one
+// only keeps its name off them. Under the circle, a
 // bar: where the ship is (its sector and height) and the tools.
 // Pure placing: what's drawn where is projection.js's and place.js's.
 
@@ -63,8 +65,9 @@ const at = (view, p) => toFrame(FRAMES.nav, [project(view, p).u, project(view, p
 // the live marks named on the chart but no place to pick: a label each, in its own colour (navmap.css)
 const LABELS = { fight: 'navmap-fightname', event: 'navmap-eventname', came: 'navmap-eventname' };
 const labelOnly = (mark) => Object.hasOwn(LABELS, mark.kind) && !mark.pickable;
-// (the generated places give way to the hand-made core)
+// (the generated places give way to the hand-made core, hidden under its names and dots, not what moves)
 const yields = (mark) => mark.generated === true;
+const over = (mark) => !isLive(mark);
 
 // a wonder's or the sun's glyph, as the chart has always drawn them
 function Glyph({ p }) {
@@ -148,6 +151,7 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
     // (the way back after a wormhole's throw, and the nearest places you know, at the rim however far off)
     pin: marks.filter((m) => m.kind === 'came' || m.pinned === true).map((m) => m.id),
     yields,
+    over,
     scale,
     measure,
     height: NAME_H,
@@ -267,7 +271,7 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
             const { mark } = p;
             const off = p.side === null || undefined;
             // (a generated place under the core's names or dots gives way, hidden: its li stays, empty,
-            // till the list lights it, which keeps it on the chart and so never under)
+            // till the list lights it, which keeps it on the chart and so never under; what moves hides none)
             const hidden = p.under;
             const name = hidden ? null : (
               <span className="navmap-name" style={{ '--lx': `${p.dx}px`, '--ly': `${p.dy}px` }} data-off={off}>

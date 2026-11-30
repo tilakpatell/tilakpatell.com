@@ -3,7 +3,7 @@ import { CHART_VIEWS, DESTINATIONS, destinationById } from '../nav';
 import { MOONS } from '../universes';
 import { SECTORS } from '../layout';
 import { levelOf } from './projection';
-import { HAND_MARKS, liveMarks, markById, openView, presetOf, presetView, REGION_OF } from './marks';
+import { HAND_MARKS, isLive, liveMarks, markById, openView, presetOf, presetView, REGION_OF } from './marks';
 import { NEIGHBOURHOODS } from '../neighbourhoods';
 import { CHART_WORDS, EVENT } from '../words';
 import { chartRow, generatedMarks, mergeMarks } from './generated';
@@ -92,6 +92,14 @@ describe('what moves, in 3D', () => {
     expect(m.map((x) => x.kind)).toEqual(['pilot', 'fight', 'traffic', 'event', 'came']);
     // (NavChart.jsx lists a far fight's, an event's and the way back's name; a pilot and a ship of the traffic have none)
     expect(m.filter((x) => x.name).map((x) => x.kind)).toEqual(['fight', 'event', 'came']);
+  });
+  // (NavChart.jsx hides a generated place under the core's marks only, never under what moves)
+  it('tells every live mark, the way back too, from the core and the generated places', () => {
+    const now = { ship, cameFrom: { id: 'E:40,-3:w12', at: [1, 2, 3] }, events: [{ id: 'e:1', name: 'x', x: 1, y: 0, z: 1 }], traffic: [{ id: 1, x: 1, y: 0, z: 1 }], farFights: [{ id: 'f', x: 1, z: 1 }], pilots: [{ id: 'p', x: 1, z: 1 }] };
+    const point = liveMarks({ ship, cameFrom: { id: 'wormhole:3', at: [1, 2, 3] } });
+    expect([...liveMarks(now), ...point].filter((m) => !isLive(m))).toEqual([]);
+    const rows = ['system', 'station', 'planet', 'moon', 'thing'].map((place, i) => chartRow({ id: `E:1,0:${i}`, place, kind: place === 'system' ? 'star' : place, name: 'Okonkwo', type: 'x', at: [1, 2, 3], color: '#fff', reach: 80, cube: [1, 0, 0] }));
+    expect([...HAND_MARKS, ...generatedMarks(rows)].filter(isLive)).toEqual([]);
   });
   it('reads a where() from before any of this, or a broken one, as nothing new', () => {
     expect(liveMarks({ ship, traffic: 'x', events: [null, { id: 'e', x: NaN, y: 0, z: 0 }], cameFrom: { id: 'x', at: [NaN, 0, 0] } })).toEqual([]);

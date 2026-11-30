@@ -107,6 +107,25 @@ describe('marks that give way to the rest', () => {
     expect([u.under, u.side, v.under, v.side]).toEqual([true, null, false, 'right']);
     expect(u.dx).not.toBe(0);
   });
+  // (what moves, a ship of the traffic or a fight, is no place: the nav map hides a yielding one under the
+  // core only, but its name still keeps off every dot and the rest's names)
+  it('puts a yielding mark under only the rest `over` names, and keeps its name off the others', () => {
+    const ship = M('t', drawnAt(600, 500), { kind: 'traffic', name: '', priority: 10 });
+    const fight = M('f', drawnAt(560, 470), { kind: 'fight', name: 'Fighting near Kestrel', priority: 35 });
+    const dock = M('gd', drawnAt(603, 500), { name: 'Kestrel', priority: -10, generated: true });
+    const over = (m) => !['traffic', 'fight'].includes(m.kind);
+    const find = (list, id, more) => placeMarks(view, list, FRAMES.nav, { yields, ...more }).find((p) => p.id === id);
+    expect(find([ship, fight, dock], 'gd', {}).under).toBe(true); // (without it, under every one of the rest)
+    const all = placeMarks(view, [ship, fight, dock], FRAMES.nav, { yields, over });
+    const [t, f, d] = ['t', 'f', 'gd'].map((id) => all.find((p) => p.id === id));
+    expect([d.under, d.side === null]).toEqual([false, false]);
+    const h = labelSize('', 11)[1];
+    const box = (p) => ({ x0: p.x + p.dx, y0: p.y + p.dy, x1: p.x + p.dx + labelSize(p.mark.name, 11)[0], y1: p.y + p.dy + h });
+    expect(meet(box(d), { x0: t.x - 8, y0: t.y - 8, x1: t.x + 8, y1: t.y + 8 })).toBe(false);
+    expect(f.side).not.toBeNull();
+    expect(meet(box(d), box(f))).toBe(false);
+    expect(find([rest[0], ship, M('gu', drawnAt(600, 500), { name: 'Under', generated: true })], 'gu', { over }).under).toBe(true); // (and under the core, as before)
+  });
   it('draws a pinned mark past the range at the rim, named at its own priority, never over the pick', () => {
     const way = M('way', [5e6, 0, 0], { priority: 75 });
     expect(placeMarks(view, [way], FRAMES.nav)).toEqual([]);

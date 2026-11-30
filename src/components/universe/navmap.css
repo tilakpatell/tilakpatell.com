@@ -471,9 +471,9 @@
 /* the way back, in the map's blue, as the regions' names are */
 .navmap-places > li[data-kind='came'] .navmap-place { color: #9fd8ff; }
 /* a generated place under a hand-made name or dot gives way: not drawn over it, and out of that click's way
-   (NavChart.jsx gives its li no button till the list lights it; a generated system's glyph stays in the SVG,
-   under every name) */
-.navmap-places > li[data-under]:not([data-hover]) { visibility: hidden; }
+   (NavChart.jsx gives its li no button while it's under; a hovered or picked place is kept on the chart, so
+   never under; a generated system's glyph stays in the SVG, under every name) */
+.navmap-places > li[data-under] { visibility: hidden; }
 
 /* a phone on its side: no height for a bar under the circle, so it stands beside it (12rem: the readout's
    least width, and the four tools in two rows if they must) */

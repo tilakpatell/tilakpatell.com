@@ -15,15 +15,16 @@
 // Pure: sector maths through lib/space/address.js.
 //
 // labelSize(name, fontPx) → [w, h]
-// placeMarks(view, marks, frame, { level, keep, pin, yields, fontPx, scale, sides, avoid, levels, measure, height, obstacles, dot, gap }) → [{ id, mark, x, y, footX, footY, size, side, dx, dy, edge, depth, under }]
+// placeMarks(view, marks, frame, { level, keep, pin, yields, over, fontPx, scale, sides, avoid, levels, measure, height, obstacles, dot, gap }) → [{ id, mark, x, y, footX, footY, size, side, dx, dy, edge, depth, under }]
 //   keep: ids drawn whatever the level and range, pinned to the rim past
 //     it, and named first. pin: the same, but named at its own priority, so
 //     it never takes a kept one's room. yields(mark): the marks that give
 //     way to the rest (never a kept one): the rest are named first as if
-//     they weren't there; `under` says a yielding dot sits under one of
-//     their names or dots, and such a one is given no name, only the side a
-//     hover shows it on; then the other yielding ones are named, clear of the
-//     rest's names and every dot.
+//     they weren't there; `under` says a yielding dot sits under the name or
+//     dot of one of them that over(mark) allows (all of them without it),
+//     and such a one is given no name, only the side a hover shows it on;
+//     then the other yielding ones are named, clear of all the rest's names
+//     and every dot.
 // placeShip(view, ship, frame) → { x, y, angle, edge }
 // sectorGrid(view, n) → [{ key, at: [sx, sy, sz], ring, points: [[u, v], …], corner: [u, v] }]
 // ringOn(view, centre, radius, n) → [[u, v], …]
@@ -49,7 +50,7 @@ const dotBox = (p, scale) => ({ x0: p.x * scale - DOT_HALF, y0: p.y * scale - DO
 const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 export function placeMarks(view, marks, frame, opts = {}) {
-  const { level = levelOf(view.range), fontPx = 11, scale = 1, sides, avoid = [], levels = true, measure = null, height = null, obstacles = [], dot, gap, yields = null } = opts;
+  const { level = levelOf(view.range), fontPx = 11, scale = 1, sides, avoid = [], levels = true, measure = null, height = null, obstacles = [], dot, gap, yields = null, over = null } = opts;
   const keep = new Set((opts.keep ?? []).filter(Boolean));
   const pin = new Set((opts.pin ?? []).filter(Boolean));
   const out = [];
@@ -103,15 +104,17 @@ export function placeMarks(view, marks, frame, opts = {}) {
   const rest = out.filter((p) => !giving.has(p));
   const sideOf = name(rest.filter((p) => p.mark.name).sort(byPriority(keep)), rest.filter((p) => !p.mark.name), []);
   const boxes = [];
+  const hides = []; // (the names and dots of the rest that `over` lets a yielding dot be under)
   for (const p of rest) {
     const l = p.mark.name ? sideOf.get(p.id) : null;
-    if (l && !l.off) boxes.push({ x0: p.x * scale + l.dx, y0: p.y * scale + l.dy, x1: p.x * scale + l.dx + l.w, y1: p.y * scale + l.dy + l.h });
+    const box = l && !l.off ? { x0: p.x * scale + l.dx, y0: p.y * scale + l.dy, x1: p.x * scale + l.dx + l.w, y1: p.y * scale + l.dy + l.h } : null;
+    if (box) boxes.push(box);
+    if (!over || over(p.mark)) hides.push(...(box ? [box] : []), dotBox(p, scale));
   }
-  // ...a yielding dot on one of their names or dots is under it (the nav map hides it till it's hovered)...
-  const dots = rest.map((p) => dotBox(p, scale));
+  // ...a yielding dot on one of their names or dots that `over` allows is under it (the nav map hides it till it's hovered)...
   for (const p of gives) {
     const b = dotBox(p, scale);
-    p.under = boxes.some((o) => meets(b, o)) || dots.some((o) => meets(b, o));
+    p.under = hides.some((o) => meets(b, o));
   }
   // ...then the yielding ones, clear of the rest's names and every other dot. One under the rest is
   // given no name (it would take room unseen), only the side a hover shows it on.

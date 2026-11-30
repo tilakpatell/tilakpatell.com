@@ -13,6 +13,8 @@
 // liveMarks(now) → marks from where()'s pilots[] and farFights[] ({ id, x,
 //   y, z }), traffic[] ({ id, kind, x, y, z }), events[] ({ id, kind, name,
 //   x, y, z, big }) and cameFrom ({ id, name, at, key }), in that order
+// isLive(mark) → whether it's one of liveMarks()'s: what moves or passes, no
+//   place of the core's or a generated one
 // presetView(id, ship), presetOf(view), openView(ship)
 
 import { CHART_VIEWS, DESTINATIONS } from '../nav';
@@ -97,6 +99,9 @@ export function liveMarks(now) {
     ...wayBack(now.cameFrom),
   ];
 }
+
+const LIVE = new Set(['pilot', 'fight', 'traffic', 'event', 'came']);
+export const isLive = (mark) => LIVE.has(mark?.kind);
 
 function wayBack(c) {
   const a = c?.at;
