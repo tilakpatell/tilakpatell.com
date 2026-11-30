@@ -145,7 +145,7 @@ import { dropPod, nearPod, recoverInto } from './signatures/pod';
 import { hot } from '../../lib/three/canvasTexture';
 import { worthOf } from './explore/values';
 import { placeMarket, stationFor } from './market/trade';
-import { parseSectorKey, parseSpaceId } from '../../lib/space/address.js';
+import { parseSectorKey, parseSpaceId, sectorAt } from '../../lib/space/address.js';
 import { rowAt } from '../expanse/shared/gen';
 import { HYPER, destinationById, hyperState, parkFor, riftExit } from './nav';
 import { pilotId } from './pilotGoal';
@@ -1175,8 +1175,10 @@ export async function create(canvas, ctx) {
   };
   // something worth paying for (economy.js's EARN): the page earns it into
   // the wallet, for the universe you're in
+  // (with the danger where the ship is: a fight pays more far out, economy.js's BY_DANGER)
+  const dangerHere = () => (state.ship ? areaOf(sectorAt(state.ship.x, state.ship.y ?? 0, state.ship.z)).danger : 0);
   const pay = (what, n = 1) => {
-    if (what) emit({ type: 'earn', what, n, side: sideHere()?.id ?? null });
+    if (what) emit({ type: 'earn', what, n, side: sideHere()?.id ?? null, danger: dangerHere() });
   };
   // something you did: noted, and if it changed what you are, said; and
   // paid for, if it pays (`as`: what it pays as, when it's more than the
