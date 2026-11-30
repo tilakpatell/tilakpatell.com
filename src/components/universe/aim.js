@@ -20,7 +20,7 @@
 //   with none in it, and then the nearest of them, `keep` while it's in the
 //   cone (the hand-made worlds stay one jump away)
 // jumpPhase(jump, { aligned, age, input }) → 'align' | 'spool' | 'cancel'
-// nameShows({ k, station, picked, viewAll, onFoot, noseDot }) → whether a
+// nameShows({ id, k, station, picked, viewAll, onFoot, noseDot }) → whether a
 //   place's name shows: all of them with the whole map in view (or no
 //   ship); else one that's itself (k < 1: farStars.js's kOf), picked, aimed
 //   at or gone to; else, flying, a star within NAME_CONE of the nose
@@ -33,6 +33,7 @@ import { SUN } from './layout';
 import { isGoal } from './ship';
 import { WONDERS, reachOf } from './deep';
 import { starAhead } from '../galaxy/systems';
+import { NEIGHBOURHOODS, NEIGHBOURHOOD_OF } from './neighbourhoods';
 
 const AIM_CONE = 0.06; // radians either side of the nose
 const STICK = 0.012; // how much nearer another must be to take the aim
@@ -122,8 +123,15 @@ export function jumpPhase(jump, { aligned, age, input }) {
   return aligned > JUMP.aligned || age > JUMP.align ? 'spool' : 'align';
 }
 
-export function nameShows({ k, station, picked, viewAll, onFoot, noseDot }) {
-  if (viewAll || picked || k < 1) return true;
+// A neighbourhood far off is a few stars in one spot (neighbourhoods.js):
+// only its first world names it there, the rest when you're close, or picked
+const SPEAKS = new Set(NEIGHBOURHOODS.map((n) => Object.keys(n.members)[0]));
+export const crowded = (id, k) => k >= 1 && Boolean(NEIGHBOURHOOD_OF[id]) && !SPEAKS.has(id);
+
+export function nameShows({ id = null, k, station, picked, viewAll, onFoot, noseDot }) {
+  if (picked) return true;
+  if (crowded(id, k)) return false;
+  if (viewAll || k < 1) return true;
   if (station || onFoot) return false;
   return noseDot > Math.cos(NAME_CONE);
 }
