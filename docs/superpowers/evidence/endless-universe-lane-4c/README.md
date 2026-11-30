@@ -620,3 +620,21 @@ metric           value  unit     budget
 boundary-breaks  473    imports  475     ok
 cycles           5      cycles   5       ok
 ```
+
+## After the review of PR 4c.2
+
+The review of Tasks 5 to 9 approved them and left five minor findings. Each was checked against the code, found to hold, and fixed:
+
+1. **The dive’s save keeps its own time.** The hand-over wrote the last ship that passed every guard, about where it came into the planet’s air, with the hand-over’s time on the shared clock. A resume by a moving planet shifts the ship by where the planet is now less where it was at the save’s `t`, so it was off by however far the planet went round during the descent. The ship kept for it (`lastShip`) now carries the shared clock’s time it was taken at, and the dive’s save is written at that time.
+2. **The cadence looks a few times a second.** It asked `here()` and the guards, which make small lists and walk every generated body, and made a new `lastShip` on every frame of the visit. It now looks every `LOOK` (0.25 s) of the wall’s clock, before `here()` and the guards are asked, and `lastShip` is one object, written over. A change of place is written within a look. In software GL, at a frame or two a second, every frame is still a look.
+3. **The traffic’s crew comes from where the ship starts.** `setShip` sets the crew before the spawn, when there’s no ship yet, so a first spawn always took the main map’s. A pilot resumed in Rick’s pocket, or one picking one of his worlds, met their own side’s traffic there until a portal set it again. `first.started(ship)` now calls a `crew(sector)` thunk with the spawned ship’s sector (`mapSectorOf`), and the scene makes it `traffic?.setCrew(crewAt(state.kind, sector))` on the line that makes the first minute. `scene.js` is 6,228 lines before and after.
+4. **Home unlocks the sound in the press.** A press while the jump charges or is jammed asked for the jump later, from an effect, so the page’s `audioContext()` ran outside a gesture. The press now calls `audioContext()` itself, as the interests’ cards do.
+5. **`navmap-check.mjs`’s `const has = await`** has its space back.
+
+The tests, each seen failing first:
+
+- `firstMinute.test.js`, “writes the dive’s ship at the shared clock’s time it was taken”: the shared clock runs 300 s on through the dive, the save’s `t` is the time the ship last passed, and a resume 600 s on puts the pilot’s offset from the planet back to within 0.05, the planet having moved more than 50. It failed on the hand-over’s time (1,760,000,306.5 against 1,760,000,003.5).
+- “looks a few times a second, not on every frame”: a second of frames at 60 asks `here()`, `bodies()`, `onFoot()` and `frozen()` five times at most (it was 60), and a change of place is written within a look.
+- “sets the traffic’s crew for the sector the ship starts in”: a resume in the pocket gives `rickmorty`, the arrival `main`, a pick the ship `spawn()` parked, and a start Rick’s portal takes over or one in a pocket universe calls it once. It failed with no call.
+- The cadence test’s “at the shared clock’s time” now reads the shared clock at the update that wrote, not the last `now()` asked, since each look now asks `now()` for `lastShip`’s time. It holds the same thing, read directly, and passed on the code before the change.
+- `HomeOffer.test.jsx` runs the part by hand, as `online/PartyDialog.test.jsx` does. With the jump ready, charging or jammed, a press unlocks the sound once, before the jump is asked; a waiting press is `aria-disabled` and goes from its effect once the jump’s ready, with no second unlock. It failed with no unlock.

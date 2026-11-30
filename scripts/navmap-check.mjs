@@ -396,7 +396,7 @@ if (run('minimap')) {
   const flat = await page.waitForSelector('.universe-flat .minimap', { timeout: 120000 });
   await flat.screenshot({ path: `${out}/12-minimap-flat.png` });
   check(!(await page.$('.universe-flat .minimap-ship')), 'with no ship left anywhere, the flat map shows none');
-  const has =await page.evaluate(() => ['aurelia', 'veil', 'squanch'].map((id) => Boolean(document.querySelector(`.universe-flat li[data-id="${id}"]`))));
+  const has = await page.evaluate(() => ['aurelia', 'veil', 'squanch'].map((id) => Boolean(document.querySelector(`.universe-flat li[data-id="${id}"]`))));
   if (has.length) {
     check(has.every(Boolean), `the flat map has the wonders and the Curve’s worlds (${has})`);
     check(!(await page.$('.minimap-orbit')), 'and no orbit rings that match nothing');

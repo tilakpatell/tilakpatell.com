@@ -2,14 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { RESTARTING } from '../../../lib/restart';
 import { createSaves } from '../../../runtime/saves';
 import { cover } from '../flight';
-import { SECTORS } from '../layout';
+import { SECTORS, mapSectorOf } from '../layout';
 import { MAW } from '../maw';
 import { destinationById, parkFor } from '../nav';
 import { atTime } from '../places/ids';
 import { resolvePlace } from '../places/resolve';
 import { PACE, SHIP, startAt } from '../ship';
 import { ARRIVAL_WORDS } from '../words';
-import { FIRST, createFirstMinute } from './firstMinute';
+import { FIRST, LOOK, createFirstMinute } from './firstMinute';
 import { ARRIVAL_FRAME, ARRIVAL_ID, ARRIVAL_VIEW, arrivalLane, arrivalPark } from './parks';
 import { WHERE, readSaved, shipOfWhere, whereOf, writeSaved } from './where';
 
@@ -23,7 +23,7 @@ const CLEAR = { x: 0, y: 50000, z: 0, heading: 0.5 }; // (where.test.js's clear 
 const SYSTEM = 'E:1,0:3';
 const PLANET = 'E:1,0:3:2';
 const STATION = 'E:1,0:w20003'; // (a station's id: a list row's, as lane 3 names one)
-const THUNKS = ['note', 'invalidate', 'travel', 'bodies', 'onFoot', 'frozen', 'here', 'shown', 'wall', 'now', 'view'];
+const THUNKS = ['note', 'invalidate', 'travel', 'crew', 'bodies', 'onFoot', 'frozen', 'here', 'shown', 'wall', 'now', 'view'];
 const xyz = (s) => [s.x, s.y, s.z];
 const stream = (seed) => {
   let s = seed >>> 0;
@@ -86,6 +86,7 @@ function rig({ shared = true, view = PHONE, take = () => null, saved = null, fin
     note: vi.fn(),
     invalidate: vi.fn(),
     travel: vi.fn(),
+    crew: vi.fn(),
     bodies: vi.fn(() => env.bodies),
     onFoot: vi.fn(() => env.onFoot),
     frozen: vi.fn(() => env.frozen),
@@ -134,7 +135,7 @@ describe('the first minute', () => {
           if (!allowed) throw new ReferenceError('Cannot access ‘wall’ before initialization');
           return fn(...a);
         });
-      const thunks = { note: guard(() => {}), invalidate: guard(() => {}), travel: guard(() => {}), bodies: guard(() => []), onFoot: guard(() => false), frozen: guard(() => false), here: guard(() => null), shown: guard(() => true), wall: guard(() => env.wall), now: guard(() => T0), view: guard(() => PHONE) };
+      const thunks = { note: guard(() => {}), invalidate: guard(() => {}), travel: guard(() => {}), crew: guard(() => {}), bodies: guard(() => []), onFoot: guard(() => false), frozen: guard(() => false), here: guard(() => null), shown: guard(() => true), wall: guard(() => env.wall), now: guard(() => T0), view: guard(() => PHONE) };
       expect(Object.keys(thunks).sort()).toEqual([...THUNKS].sort());
       const take = vi.fn(() => 'rickmorty');
       let first;
@@ -481,6 +482,32 @@ describe('the first minute', () => {
     expect(pick.first.straightIn()).toBe(false);
   });
 
+  it('sets the traffic’s crew for the sector the ship starts in, Rick’s pocket among them', () => {
+    const rm = SECTORS.rickmorty.origin;
+    const pocket = { x: rm[0] + 2500, y: rm[1] + 1800, z: rm[2] + 1500, heading: 0.3 };
+    expect(mapSectorOf(pocket.x, pocket.y, pocket.z)).toBe('rickmorty');
+    // (a pilot who left the ship in the pocket resumes there, and meets its side's traffic)
+    const r = rig({ saved: saveAt(pocket, null) });
+    r.spawn();
+    expect(r.first.debug.plan().kind).toBe('resume');
+    expect(r.deps.crew).toHaveBeenCalledTimes(1);
+    expect(r.deps.crew).toHaveBeenCalledWith('rickmorty');
+    // (the arrival, by the home system)
+    const a = rig();
+    a.spawn();
+    expect(a.deps.crew).toHaveBeenCalledWith('main');
+    // (a pick of one of Rick's worlds: the ship spawn() parked there, not the plan's)
+    const pick = rig();
+    pick.first.start({ sel: 'nuptia' });
+    pick.first.started({ ...pocket, speed: 0 });
+    expect(pick.deps.crew).toHaveBeenCalledWith('rickmorty');
+    // (a start Rick's portal takes over, and one in a pocket universe: the same, once)
+    for (const q of [rig({ take: () => 'rickmorty' }), rig({ shared: false })]) {
+      q.spawn();
+      expect(q.deps.crew).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it('reads and writes nothing in a pocket universe, and starts as startAt does', () => {
     const r = rig({ shared: false, saved: saveAt(CLEAR) });
     const ship = r.spawn();
@@ -509,10 +536,15 @@ describe('the first minute', () => {
       const r = flying();
       const nows = [];
       r.deps.now.mockImplementation(() => (nows.push(r.env.now), r.env.now));
-      r.tick(12, { move: r.fly(25 / 12) }); // (25 units over 6 s)
+      let at = null; // (the shared clock at the update that wrote)
+      for (let i = 0; i < 12; i++) {
+        r.tick(1, { move: r.fly(25 / 12) }); // (25 units over 6 s)
+        if (at === null && r.local.io.writes.length) at = r.env.now;
+      }
       expect(r.local.io.writes).toHaveLength(1);
       const w = r.local.io.writes[0].data;
-      expect(w.t).toBe(nows.at(-1));
+      expect(w.t).toBe(at);
+      expect(nows).toContain(w.t);
       expect(shipOfWhere(w).x).toBeGreaterThan(20 - 0.01);
       const slow = flying();
       slow.tick(120, { move: slow.fly(10 / 120) }); // (10 units over 60 s)
@@ -594,6 +626,43 @@ describe('the first minute', () => {
       q.state.dive = { id: PLANET, generated: true };
       for (const what of ['turned', 'cancel']) q.first.heard({ type: 'land', what, id: PLANET });
       expect(q.local.io.writes).toEqual([]);
+    });
+    it('writes the dive’s ship at the shared clock’s time it was taken, so a resume puts its offset from the moving planet back', () => {
+      const r = flying();
+      r.tick(6, { move: r.fly(4) });
+      const p = { ...r.state.ship };
+      const t1 = r.env.now; // (the shared clock as the ship last passed every guard)
+      r.state.dive = { id: PLANET, generated: true };
+      r.tick(6, { move: r.fly(30) });
+      r.env.now += 300; // (a long way down: the planet goes on round its orbit)
+      r.first.heard({ type: 'land', what: 'hand', id: PLANET });
+      const w = r.local.io.writes.at(-1).data;
+      expect(w.place).toBe(PLANET);
+      expect(w.t).toBe(t1);
+      const then = atTime(resolvePlace(PLANET, { t: t1 }), t1);
+      const off = [p.x - then[0], p.y - then[1], p.z - then[2]];
+      // (the resume, ten minutes on: settled once the planet's sector is at hand)
+      const later = t1 + 600;
+      const q = rig({ saved: w, find: (id, n) => (n >= 2 && id === PLANET ? resolvePlace(id, { t: later }) : null), missing: (id, n) => n < 2 });
+      q.env.now = later;
+      q.spawn();
+      q.tick(2); // (settled on the second: the shared clock then is q.env.now)
+      expect(q.first.debug.plan().settled).toBe('moved');
+      const now = atTime(resolvePlace(PLANET, { t: later }), q.env.now);
+      expect(Math.hypot(now[0] - then[0], now[1] - then[1], now[2] - then[2])).toBeGreaterThan(50); // (it has moved: the test means something)
+      for (let i = 0; i < 3; i++) expect(xyz(q.state.ship)[i]).toBeCloseTo(now[i] + off[i], 1);
+    });
+    it('looks a few times a second, not on every frame, and still writes a change of place within a look', () => {
+      const r = flying();
+      const looks = ['here', 'bodies', 'onFoot', 'frozen'];
+      for (const k of looks) r.deps[k].mockClear();
+      r.tick(60, { dt: 1 / 60, move: r.fly(1) }); // (a second of frames, flying)
+      for (const k of looks) expect(r.deps[k].mock.calls.length, k).toBeLessThanOrEqual(1 / LOOK + 1);
+      expect(r.local.io.writes).toEqual([]);
+      r.env.here = SYSTEM;
+      r.tick(Math.ceil(LOOK * 60) + 1, { dt: 1 / 60 });
+      expect(r.local.io.writes).toHaveLength(1);
+      expect(r.local.io.writes[0].data.place).toBe(SYSTEM);
     });
     it('writes as the page goes, and as the scene goes, then listens no more', () => {
       const r = flying();

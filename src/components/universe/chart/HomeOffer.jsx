@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { audioContext } from '../../../lib/audio';
 import { homeOffer } from './home';
 
 // The nav map's one press for Home, under the ship's status: shown to a
@@ -6,7 +7,8 @@ import { homeOffer } from './home';
 // jump. Pressed with the jump ready, it asks for it inside the press, so
 // the jump can sound (the page's audioContext()); pressed while the jump
 // charges or is jammed, the press waits, saying so, and asks the moment
-// it's ready. The map closes as the ship goes (the page's travel), and a
+// it's ready. Either way the press unlocks the sound itself, since a jump
+// asked from the effect is outside it. The map closes as the ship goes (the page's travel), and a
 // map closed first drops a waiting press: a press again does it again.
 // While it waits it's aria-disabled, not disabled, so it keeps the focus
 // in the dialog (ChartTools' way). The house .btn, with no rule of its own.
@@ -25,6 +27,7 @@ export default function HomeOffer({ ship, canFly, hyper, onHome }) {
   if (!offer.show) return null;
   const press = () => {
     if (offer.disabled) return;
+    audioContext(); // inside the press, so a jump that waits can still sound
     if (homeOffer({ ship, canFly, hyper, asked: true }).go) home.current();
     else setAsked(true);
   };

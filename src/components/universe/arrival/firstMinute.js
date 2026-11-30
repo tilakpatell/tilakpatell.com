@@ -9,7 +9,9 @@
 // - the start: arrival/start.js's plan at the spawn (a pick, a link, where
 //   you left off, the arrival, startAt), and its follow-ups: lane 3's jump
 //   to a link's place once its sector lands, lane 4b's gentle minute
-//   (events.arrive) when there's no link
+//   (events.arrive) when there's no link, and the traffic's crew for the
+//   sector the ship starts in (`crew`): a pilot who left the ship in Rick's
+//   pocket resumes there, and the scene set the crew before the spawn
 // - the arrival made again for the canvas once it's measured: a page that
 //   knows its ship as it loads spawns before the runtime's first resize,
 //   when the canvas is 1 × 1 and the park a desktop's (parks.js's
@@ -44,7 +46,12 @@
 //   a resume is still to be settled (its place and time are the save's
 //   until then). The dive's hand-over to the planet's page writes the last
 //   ship that passed all of those, with the planet as its place (lane 5b's
-//   hand-on). None in a pocket universe
+//   hand-on), at the shared clock's time it passed them, so a resume by the
+//   moving planet puts its offset back. None in a pocket universe
+// - the cadence looks every LOOK s of wall clock, not every frame: here()
+//   and the guards make small lists and walk every generated body, so they
+//   are asked a few times a second. The last ship that passed is one
+//   object, written over
 // - starting over: lib/restart.js says so (RESTARTING) before it forgets
 //   the visit's keys, and the reload it makes fires pagehide after the key
 //   is gone; so from then on nothing is written, however it's asked
@@ -62,19 +69,21 @@
 // FIRST = { line, cross, crossBy, name }: the line's seconds of wall clock; the crossing first asked
 //   for `cross` s of the scene's clock past the spawn, and asked again until `crossBy`; the giant's
 //   naming tried for `name` s of it
+// LOOK: the seconds of wall clock between the cadence's looks
 // createFirstMinute({ saves, shared, places, traffic, events, charted, note(text, s), invalidate(),
-//   travel(id, drive), bodies(), onFoot(), frozen(), here(), shown(), wall(), now(), view(),
+//   travel(id, drive), crew(sector), bodies(), onFoot(), frozen(), here(), shown(), wall(), now(), view(),
 //   rand = Math.random, win, doc, takeArrival }) → {
 //   start({ sel, link }) → Start (spawn()'s second argument), started(ship), update(dt, state),
 //   heard(e), straightIn() → boolean, portalDue(state) → boolean, save(reason) → boolean,
 //   debug: { plan(), arrival(), saved(), lane(), line(), offset(), save(reason) }, dispose() }
 //   saves: rt.saves; shared: the shared universe, not a pocket; places: lane 3's scenePlaces (park,
 //   find, fetch, missing, resolve, solids); traffic: traffic.js's (null under reduced motion); events:
-//   lane 4b's sceneEvents; charted: lane 6b's sceneChart. bodies() is the Expanse's built bodies
-//   ([{ id, at, r }]), here() the generated place the ship is at, shown() whether the canvas is shown
-//   (its box's data-gl is 'on'), wall() the page's seconds, now() the shared clock (a save's t), view()
-//   the canvas and its open part (parks.js's View). `state` is the scene's: ship, clock, held, flown,
-//   dive, crash, jump, auto, kind, at, yaw
+//   lane 4b's sceneEvents; charted: lane 6b's sceneChart. crew(sector) sets the traffic's crew for the
+//   sector the ship starts in (layout.js's mapSectorOf; the scene's crewAt its kind). bodies() is the
+//   Expanse's built bodies ([{ id, at, r }]), here() the generated place the ship is at, shown()
+//   whether the canvas is shown (its box's data-gl is 'on'), wall() the page's seconds, now() the
+//   shared clock (a save's t), view() the canvas and its open part (parks.js's View). `state` is the
+//   scene's: ship, clock, held, flown, dive, crash, jump, auto, kind, at, yaw
 // straightIn(): a resume starts with the camera behind the ship, not swooping in from the home
 //   overview, which from millions out would cross the universe in a blur; the arrival, a pick and a
 //   link frame as before
@@ -96,6 +105,7 @@ import { startPlan } from './start';
 import { WHERE, clearToResume, inTheWay, readSaved, whereOf, writeSaved } from './where';
 
 export const FIRST = Object.freeze({ line: 6, cross: 1, crossBy: 20, name: 60 });
+export const LOOK = 0.25; // (a few frames at 60 a second; every frame in software GL, at one or two)
 
 const PORTAL = 12; // (seconds of the wall's the portal's sector is kept for the cruiser to fly out in it)
 const AWAY = 200; // (the crossing isn't asked for once the ship is this far from its park)
@@ -113,6 +123,7 @@ export function createFirstMinute({
   note = () => {},
   invalidate = () => {},
   travel = () => {},
+  crew = () => {},
   bodies = () => [],
   onFoot = () => false,
   frozen = () => false,
@@ -144,7 +155,8 @@ export function createFirstMinute({
   let parkedOff = false;
   let put = null; // (where the settle last left the ship)
   let last = null; // (the last write: { place, at, when })
-  let lastShip = null;
+  let lastShip = null; // (the last ship that passed every guard, and the shared clock's `t` then: one object, written over)
+  let looked = -Infinity; // (the wall's time of the cadence's last look)
   let restarting = false;
   let portal = null; // ({ sector, until }: the cockpit's portal arrival)
 
@@ -158,9 +170,9 @@ export function createFirstMinute({
   const placeOf = (s) => here() ?? s.at ?? null;
   const unsafe = (s) => !s?.ship || Boolean(s.held || s.dive || s.crash || s.jump) || onFoot() || frozen() || !clearToResume(s.ship, bodies(), places?.solids?.() ?? []);
   const unsettled = () => settling && plan?.settled === null;
-  const write = (ship, place) => {
+  const write = (ship, place, t = now()) => {
     if (!shared || restarting || !ship) return false;
-    const w = whereOf(ship, { place, t: now() });
+    const w = whereOf(ship, { place, t });
     if (!w || !writeSaved(saves, w)) return false;
     last = { place, at: [ship.x, ship.y, ship.z], when: wall() };
     return true;
@@ -270,19 +282,30 @@ export function createFirstMinute({
     plan.settled = 'parked';
   };
 
-  // the cadence
+  // the cadence: a look every LOOK s, before here() and the guards are asked
+  const keep = (ship) => {
+    lastShip ??= { x: 0, y: 0, z: 0, heading: 0, t: 0 };
+    lastShip.x = ship.x;
+    lastShip.y = ship.y;
+    lastShip.z = ship.z;
+    lastShip.heading = ship.heading;
+    lastShip.t = now();
+  };
   const saveStep = (s) => {
     if (!shared || restarting) return;
+    const w = wall();
+    if (w - looked < LOOK) return;
+    looked = w;
     const place = placeOf(s);
     if (!last) {
-      last = { place, at: [s.ship.x, s.ship.y, s.ship.z], when: wall() };
+      last = { place, at: [s.ship.x, s.ship.y, s.ship.z], when: w };
       return;
     }
     if (unsafe(s)) return;
-    lastShip = spot(s.ship);
+    keep(s.ship);
     if (unsettled()) return;
     if (place !== last.place) write(s.ship, place);
-    else if (wall() - last.when >= WHERE.every && Math.hypot(s.ship.x - last.at[0], s.ship.y - last.at[1], s.ship.z - last.at[2]) >= WHERE.moved) write(s.ship, place);
+    else if (w - last.when >= WHERE.every && Math.hypot(s.ship.x - last.at[0], s.ship.y - last.at[1], s.ship.z - last.at[2]) >= WHERE.moved) write(s.ship, place);
   };
 
   const onArrive = () => {
@@ -341,8 +364,9 @@ export function createFirstMinute({
       }
       return plan.ship;
     },
-    started() {
+    started(ship) {
       if (!plan) return;
+      if (ship) crew(mapSectorOf(ship.x, ship.y, ship.z)); // (the scene set it before the spawn, from no ship: the main map's)
       if (plan.travel) travel(link, 'hyper'); // (a link whose sector hadn't come: by the jump once it does)
       if (!link) events?.arrive?.(); // (a new pilot's first minute: a gentle event, never an ambush)
       if (portal) return; // (the arrival gives way to Rick's portal)
@@ -364,7 +388,7 @@ export function createFirstMinute({
     },
     heard(e) {
       if (e?.type === 'land' && e.what === 'hand') {
-        if (lastShip) write(lastShip, e.id ?? null); // (the dive's: the ship as the dive began, the planet as its place)
+        if (lastShip) write(lastShip, e.id ?? null, lastShip.t); // (the dive's: the ship as the dive began, at its time then, the planet as its place)
         return;
       }
       if (e?.type !== 'place' || (e.what !== 'arrive' && e.what !== 'dock')) return;
