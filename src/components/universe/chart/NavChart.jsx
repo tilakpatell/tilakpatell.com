@@ -240,7 +240,7 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
               <span className="navmap-name" style={{ '--lx': `${p.dx}px`, '--ly': `${p.dy}px` }} data-off={off}>
                 {mark.name}
                 {mark.tags?.length ? (
-                  <small className="navmap-tags" aria-label={mark.tags.map((t) => CHART_WORDS.tags[t] ?? t).join(', ')}>
+                  <small className="navmap-tags" aria-hidden="true">
                     {' '}
                     {mark.tags.map((t) => TAG_GLYPHS[t] ?? '').join('')}
                   </small>
@@ -257,7 +257,7 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
                     {name}
                   </button>
                 ) : (
-                  <button type="button" className="navmap-place" aria-pressed={pick === mark.id} aria-current={here === mark.id ? 'location' : undefined} aria-label={`${mark.name}, ${d?.type ?? mark.kind}${here === mark.id ? ', you’re here' : ''}`} onClick={() => onChoose?.(mark.id)} onDoubleClick={() => onGo?.(mark.id)}>
+                  <button type="button" className="navmap-place" aria-pressed={pick === mark.id} aria-current={here === mark.id ? 'location' : undefined} aria-label={`${mark.name}, ${d?.type ?? mark.kind}${mark.tags?.length ? `, ${mark.tags.map((t) => CHART_WORDS.tags[t] ?? t).join(', ')}` : ''}${here === mark.id ? ', you’re here' : ''}`} onClick={() => onChoose?.(mark.id)} onDoubleClick={() => onGo?.(mark.id)}>
                     <span className="navmap-dot" aria-hidden="true" />
                     {name}
                   </button>
