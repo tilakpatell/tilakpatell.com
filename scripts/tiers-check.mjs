@@ -92,17 +92,27 @@ async function open(viewport, { mobile = false } = {}) {
   await page.waitForFunction(() => window.__universeDebug?.state?.model, null, { timeout: 300000, polling: 250 });
   await page.waitForTimeout(1500);
   await page.locator('canvas').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
-  await page.locator('.universe-hangar-btn').waitFor({ timeout: 60000 });
+  await page.waitForTimeout(1500);
   return { ctx, page, errors };
 }
-const hangar = async (page) => {
-  await page.keyboard.press('h');
-  const dialog = page.getByRole('dialog', { name: 'Hangar' });
-  await dialog.waitFor({ timeout: 60000 });
-  await dialog.getByRole('tab', { name: 'Systems' }).click();
-  await dialog.locator('.hangar-systems').waitFor({ timeout: 30000 });
-  return dialog;
+// H opens the Hangar's Systems page: in the flight menu's Ship tab since the
+// quiet HUD (#1345, the corner's button hidden while flying), or the Hangar's
+// own dialog where the page still has one; its Systems tab clicked if it
+// opened on another page
+const openSystems = async (page) => {
+  const menu = page.locator('[role="dialog"]').filter({ has: page.getByRole('tab', { name: 'Systems' }) }).first();
+  // (pressed again, the page back in focus, if the first H came before the page took keys)
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('h');
+    if (await menu.waitFor({ timeout: 20000 }).then(() => true, () => false)) break;
+    await page.locator('canvas').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
+  }
+  const box = menu.locator('.hangar-systems');
+  if (!(await box.isVisible().catch(() => false))) await menu.getByRole('tab', { name: 'Systems' }).click();
+  await box.waitFor({ timeout: 30000 });
+  return menu;
 };
+const hangar = openSystems;
 
 try {
   {
