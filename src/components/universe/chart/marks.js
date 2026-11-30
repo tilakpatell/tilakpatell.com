@@ -15,6 +15,7 @@ import { CHART_VIEWS, DESTINATIONS } from '../nav';
 import { BELT, HOME_RADIUS, SECTORS, SUN } from '../layout';
 import { byId } from '../universes';
 import { NEIGHBOURHOODS, neighbourhoodById } from '../neighbourhoods';
+import { regionMarks } from './regionMarks';
 import { CHART, createView, levelOf } from './projection';
 
 const ALL = ['system', 'neighbourhood', 'universe'];
@@ -73,6 +74,8 @@ export function liveMarks(now) {
   return [
     ...(Array.isArray(now.pilots) ? now.pilots : []).filter(ok).map((p) => ({ id: `pilot:${p.id}`, kind: 'pilot', name: '', at: [p.x, y, p.z], priority: 70, color: '#9fd8ff', levels: NEAR, shape: 'pilot', pickable: false })),
     ...(Array.isArray(now.farFights) ? now.farFights : []).filter(ok).map((f) => ({ id: `fight:${f.id}`, kind: 'fight', name: f.label ?? '', at: [f.x, y, f.z], priority: 35, color: '#ff8a5c', levels: NEAR, shape: 'fight', pickable: false })),
+    // (the Expanse's named regions round the ship: regionMarks.js)
+    ...regionMarks(now.ship),
   ];
 }
 

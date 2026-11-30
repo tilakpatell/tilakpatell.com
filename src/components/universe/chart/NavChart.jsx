@@ -114,7 +114,7 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
     const el = box.current;
     const g = px && el ? (ruler.current ??= document.createElement('canvas').getContext('2d')) : null;
     // (the home system's and the Curve's names are mono capitals, letter-spaced: navmap.css's .navmap-region-btn)
-    const regions = new Set(marks.filter((m) => REGION_OF[m.id]).map((m) => m.name));
+    const regions = new Set(marks.filter((m) => REGION_OF[m.id] || m.kind === 'area').map((m) => m.name));
     if (!g) return (t) => (regions.has(t) ? t.length * 7.2 : t.length * 6.3) + NAME_PAD;
     const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const body = `${NAME_REM * root}px ${getComputedStyle(el).fontFamily}`;
@@ -146,7 +146,7 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
     ],
   });
   const glyphs = placed.filter((p) => ['sun', 'cloud', 'hole', 'star', 'portal'].includes(p.mark.shape)).sort((a, b) => a.depth - b.depth);
-  const listed = placed.filter((p) => p.mark.pickable || REGION_OF[p.id] || p.mark.kind === 'fight');
+  const listed = placed.filter((p) => p.mark.pickable || REGION_OF[p.id] || p.mark.kind === 'fight' || p.mark.kind === 'area');
   const regions = REGIONS.filter((r) => r.levels.includes(level));
   const courseAt = course && shipAt ? toFrame(FRAMES.nav, (({ u, v }) => [u, v])(project(view, course.to)), { pin: true }) : null;
   const frontAt = front ? at(view, front.at) : null;
@@ -245,6 +245,8 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
               <li key={mark.id} style={{ ...pct(p.x, p.y), '--c': mark.color }} data-id={mark.id} data-kind={mark.kind === 'moon' ? 'world' : mark.kind} data-side={p.side ?? undefined} data-quiet={off} data-dim={dim?.has(mark.id) || undefined} data-hover={hover === mark.id || undefined} data-pick={pick === mark.id || undefined}>
                 {mark.kind === 'fight' ? (
                   <span className="navmap-place navmap-fightname">{name}</span>
+                ) : mark.kind === 'area' ? (
+                  <span className="navmap-place navmap-region-btn navmap-area">{name}</span>
                 ) : REGION_OF[mark.id] ? (
                   <button type="button" className="navmap-place navmap-region-btn" onClick={() => onRegion?.(REGION_OF[mark.id])}>
                     {name}
