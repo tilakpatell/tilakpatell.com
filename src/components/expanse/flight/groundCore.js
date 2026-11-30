@@ -23,7 +23,8 @@
 // hole.
 //
 //   createGroundCore({ workers, sink, spec, tier, warn }) → { update(ship, { uploads }),
-//     heightUnder(x, z) → metres | NaN, origin(at), setTier(tier), stats() →
+//     heightUnder(x, z) → metres | NaN, depthUnder(x, z) → the finest leaf's depth | −1,
+//     origin(at), setTier(tier), stats() →
 //     { leaves, flying, pending, clutter, failed }, dispose() }
 //   wholeAnswer(answer, n) → whether a worker's answer can become a mesh
 //   sink: { add(leaf, answer) → mesh, show(mesh, on), remove(mesh),
@@ -54,12 +55,14 @@ const finite = (a) => {
 export function wholeAnswer(a, n) {
   if (!a || a.n !== n) return false;
   const verts = n * n + 4 * n - 4;
-  const { positions, normals, indices, heights, clutter } = a;
+  const { positions, normals, indices, heights, clutter, tints = null } = a;
   if (!(positions instanceof Float32Array) || positions.length !== verts * 3) return false;
   if (!(normals instanceof Float32Array) || normals.length !== verts * 3) return false;
   if (!(indices instanceof Uint32Array) || indices.length !== ((n - 1) * (n - 1) + 4 * n - 4) * 6) return false;
   if (!(heights instanceof Float32Array) || heights.length !== n * n) return false;
   if (!(clutter instanceof Float32Array) || clutter.length % 6) return false;
+  // (a round planet's leaf: its biomes' tints, four bytes a vertex)
+  if (tints !== null && (!(tints instanceof Uint8Array) || tints.length !== verts * 4)) return false;
   for (let i = 0; i < indices.length; i++) if (indices[i] >= verts) return false;
   return finite(positions) && finite(normals) && finite(heights) && finite(clutter);
 }
@@ -164,6 +167,16 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', warn = (..
       for (const key of drop) free(key);
       for (const key of asks) ask(key);
       for (const [key, m] of meshes) show(m, stream.shows(key));
+    },
+
+    // how deep the finest leaf shown under (x, z) is, −1 where none is (the
+    // checks read it: a walk a long way off has the finest leaves under it)
+    depthUnder(x, z) {
+      for (let d = MAX_DEPTH; d >= 0; d--) {
+        const s = sizeAt(d);
+        if (meshes.get(keyOf(d, Math.floor(x / s), Math.floor(z / s)))?.shown) return d;
+      }
+      return -1;
     },
 
     // the finest leaf shown under (x, z): what the ship sees is what it

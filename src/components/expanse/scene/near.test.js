@@ -143,6 +143,48 @@ describe('the nearest systems, built whole', () => {
     expect([...two.built()].sort()).toEqual(['A', 'B']);
   });
 
+  it('hands each body the frame’s step beside the orbit clock, which may stand still', () => {
+    const { build, made } = fakeBuild();
+    const near = createNear(new THREE.Group(), { budget: { systemsBuilt: 1 }, build, perFrame: Infinity });
+    const camera = new THREE.PerspectiveCamera();
+    near.update(SECTOR.systems, [A.at[0] - 200, 0, 0], 0, camera, 0.05);
+    expect(made.length).toBeGreaterThan(0);
+    for (const b of made) expect(b.update).toHaveBeenLastCalledWith(0, camera, 0.05);
+  });
+
+  it('dresses each body through dress, with its of', () => {
+    const { build, made } = fakeBuild();
+    const seen = [];
+    const dress = vi.fn((look, opts, b) => {
+      seen.push({ look, opts, b });
+      return b(look, opts);
+    });
+    const near = createNear(new THREE.Group(), { budget: { systemsBuilt: 1 }, build, dress, perFrame: Infinity });
+    near.update(SECTOR.systems, [A.at[0] - 200, 0, 0], 0, null);
+    const moons = A.planets.flatMap((p) => p.moonList.map((m) => [m, p]));
+    expect(moons.length).toBeGreaterThan(0);
+    expect(seen).toHaveLength(A.planets.length + moons.length);
+    expect(made).toHaveLength(seen.length); // (each made once, by the build dress was handed)
+    expect(seen.every((s) => s.b === build)).toBe(true);
+    for (const p of A.planets) {
+      const s = seen.find((x) => x.opts.of?.id === p.id);
+      expect(s.opts).toEqual({ r: p.radius, tier: 'mid', of: { id: p.id, row: p, system: A } });
+      expect(s.opts.of.row).toBe(p);
+      expect(s.opts.of.system).toBe(A);
+      expect(s.look.name).toBe(p.id.toLowerCase()); // (its own look, planetLook.js's)
+    }
+    for (const [m, p] of moons) {
+      const s = seen.find((x) => x.opts.of?.id === m.id);
+      expect(s.opts).toEqual({ r: m.radius, small: true, tier: 'mid', of: { id: m.id, row: m, system: A, planet: p } });
+      expect(s.opts.of.planet).toBe(p);
+      expect(s.look.family).toBe('moon');
+    }
+    // (without dress, the build is called directly, with the same options: buildBody reads no `of`)
+    const direct = fakeBuild();
+    createNear(new THREE.Group(), { budget: { systemsBuilt: 1 }, build: direct.build, perFrame: Infinity }).update(SECTOR.systems, [A.at[0] - 200, 0, 0], 0, null);
+    expect(direct.made.map((b) => b.opts)).toEqual(seen.map((s) => s.opts));
+  });
+
   it('takes the ground’s octaves down with the quality step', () => {
     const { build, made } = fakeBuild();
     const near = createNear(new THREE.Group(), { budget: { systemsBuilt: 1 }, build, perFrame: Infinity });

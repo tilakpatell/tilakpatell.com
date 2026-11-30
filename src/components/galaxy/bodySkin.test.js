@@ -3,11 +3,14 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FAMILIES, LOOKS, buildBody } from './bodies';
 import { surfaceFrag } from './bodyShaders';
-import { SKIN_FRAG, skinFile, skinMixAt, withSkin } from './bodySkin';
+import { ORBIT_SKIN, SKIN_FRAG, skinBytes, skinFile, skinMixAt, skinRelief, withSkin } from './bodySkin';
 
 // each family's surface shader as main drew it before the skins (sha-256,
 // first 16 hex): a planet without a skin compiles exactly what it did
 const BEFORE = { desert: '0185611de40f9079', ice: '820851ee61b9da98', lush: 'db982e0a1fdda539', city: '80db41e89002c055', lava: '875b46ff53ac017f', gas: '018f8e3653c2342d', moon: '42c5e8c2fd7e0592' };
+// and with a skin, as it was before an orbit map's lava could glow: a painted
+// look compiles exactly what it did
+const SKINNED_BEFORE = { desert: '01ba5d1123d64a7f', ice: '7bb29f535d7be44f', lush: '4c58e3d3762b8f0e', city: '101e8c6f4e6af27e', lava: 'cc74c92224aa8f81', gas: '85feb79ab6b8feb6', moon: 'a89664e05c762a97' };
 const hash = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 // a skin as the import writes one, and a loader that hands back a texture a call
@@ -152,5 +155,76 @@ describe('a skinned body', () => {
     buildBody('mustafar', { r: 30, tier: 'ultra', load }).dispose();
     await settle();
     expect(asked).toEqual([]);
+  });
+});
+
+// a baked orbit map as the planet flight's bake hands one over: row 0 the
+// north pole, alpha 0 under water, and its relief a normal map's tilt
+const bakedMap = (width, height, rows, relief = null) => {
+  const rgba = new Uint8ClampedArray(width * height * 4);
+  for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) rgba.set(rows[j], (j * width + i) * 4);
+  return { width, height, rgba, biome: new Uint8Array(width * height), relief };
+};
+const rowOf = (bytes, width, j) => Array.from(bytes.slice(j * width * 4, (j + 1) * width * 4));
+const RED = [255, 0, 0, 255];
+const BLUE = [0, 0, 255, 0];
+
+describe('an orbit map as a skin', () => {
+  it('lays a baked map as the skin reads it', () => {
+    const map = bakedMap(4, 2, [RED, BLUE]);
+    const out = skinBytes(map);
+    expect(out).toBeInstanceOf(Uint8Array);
+    expect(out.length).toBe(4 * 2 * 4);
+    // (the south pole first, as the texture's row 0; the water's alpha the skin's wet)
+    expect(rowOf(out, 4, 0)).toEqual([0, 0, 255, 255].concat([0, 0, 255, 255], [0, 0, 255, 255], [0, 0, 255, 255]));
+    expect(rowOf(out, 4, 1)).toEqual([255, 0, 0, 0].concat([255, 0, 0, 0], [255, 0, 0, 0], [255, 0, 0, 0]));
+    expect(Array.from(map.rgba.slice(0, 4))).toEqual(RED); // (the map itself left as it was)
+  });
+
+  it('turns the relief over the same way, and has none to give without one', () => {
+    const relief = new Uint8Array(4 * 2 * 4);
+    for (let i = 0; i < 4; i++) {
+      relief.set([10, 20, 128, 255], i * 4);
+      relief.set([200, 90, 128, 255], (4 + i) * 4);
+    }
+    const out = skinRelief(bakedMap(4, 2, [RED, BLUE], relief));
+    expect(rowOf(out, 4, 0).slice(0, 4)).toEqual([200, 90, 128, 255]);
+    expect(rowOf(out, 4, 1).slice(0, 4)).toEqual([10, 20, 128, 255]);
+    expect(skinRelief(bakedMap(4, 2, [RED, BLUE]))).toBeNull();
+  });
+
+  // the planet flight's orbit-map test copies these two lines to prove its
+  // bake decodes as the height's own gradient and lies where the skin reads
+  // it: they pin the copies to the shader
+  it('decodes a relief as the orbit bake writes it', () => {
+    expect(SKIN_FRAG).toContain('\n  g = -(east * n.x + cross(P, east) * n.y * uSkinK.z) * uSkinK.y;\n');
+  });
+
+  it('reads the map where the bake lays it', () => {
+    expect(SKIN_FRAG).toContain('\n  return vec2(atan(P.z, -P.x) / 6.2831853, 1.0 - acos(clamp(P.y, -1.0, 1.0)) / 3.14159265);\n');
+  });
+
+  it('splices the glow only when asked', () => {
+    for (const [f, d] of Object.entries(FAMILIES)) expect(hash(surfaceFrag(f, d.slots, { skin: true })), f).toBe(SKINNED_BEFORE[f]);
+    const plain = surfaceFrag('lava', FAMILIES.lava.slots);
+    expect(withSkin(plain)).toBe(surfaceFrag('lava', FAMILIES.lava.slots, { skin: true }));
+    expect(withSkin(plain, { glow: null })).toBe(withSkin(plain));
+    const hot = withSkin(plain, { glow: 3.5 });
+    expect(hot).not.toContain('s.emit *= 1.0 - k;');
+    expect(hot).toContain('\n  s.emit = mix(s.emit, c.rgb * smoothstep(uSkinK.w - 0.06, uSkinK.w + 0.06, c.a) * 3.5, k);\n');
+    // (a whole number is still a float to GLSL)
+    expect(withSkin(plain, { glow: 3 })).toContain(' * 3.0, k);');
+    // (and nothing else moves)
+    expect(hot.replace('s.emit = mix(s.emit, c.rgb * smoothstep(uSkinK.w - 0.06, uSkinK.w + 0.06, c.a) * 3.5, k);', 's.emit *= 1.0 - k;')).toBe(withSkin(plain));
+  });
+
+  // 0.672 is the red, in linear light, that every lava planet's bake writes
+  // its lava in (the planet flight's orbit-map test pins it there); 1.7 is
+  // the universe's bloom threshold (its look's bloom), which a galaxy test
+  // can't import. Over it, the lava glows from orbit as the lava family's own
+  // melt does
+  it('lifts an orbit map’s lava over the bloom', () => {
+    expect(ORBIT_SKIN.glow * 0.672).toBeGreaterThan(1.7);
+    expect(ORBIT_SKIN).toEqual({ fade: 0.6, normal: 0.35, seas: 0.5, glow: 3.5 });
   });
 });

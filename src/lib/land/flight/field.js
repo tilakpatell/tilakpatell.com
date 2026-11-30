@@ -18,12 +18,15 @@
 // (./sphereField.js) read through the chart round its landing spot
 // (./sphere.js chartOf): the plane the flight flies is that chart.
 //
-//   planetField(spec) → { heightAt(x, z) → metres, biomeAt(x, z) → index of the heaviest }
+//   planetField(spec) → { heightAt(x, z) → metres, biomeAt(x, z) → index of the heaviest,
+//     tintAt(x, z) → [r, g, b, k] (./biomeTint.js; a round planet's only),
+//     groundAt(x, z) → { h, tint }: the two from one read of the climate (a round planet's only) }
 //   fieldKey(spec) → what a field is cached by: the id, and a round planet's spot
 
 import { fieldAt } from '../layers.js';
 import { flatten } from '../flats.js';
 import { biomeWeights } from './biomes.js';
+import { tintAt, tintOf } from './biomeTint.js';
 import { noiseFor } from './fnl.js';
 import { chartOf } from './sphere.js';
 import { sphereField } from './sphereField.js';
@@ -33,7 +36,15 @@ export const fieldKey = (spec) => (spec.round ? `${spec.id}@${spec.round.at.join
 function roundField(spec) {
   const chart = chartOf(spec.round.at, spec.round.radius);
   const f = sphereField(spec);
-  return { heightAt: (x, z) => f.heightAt(chart.toDir(x, z)), biomeAt: (x, z) => f.biomeAt(chart.toDir(x, z)) };
+  return {
+    heightAt: (x, z) => f.heightAt(chart.toDir(x, z)),
+    biomeAt: (x, z) => f.biomeAt(chart.toDir(x, z)),
+    tintAt: (x, z) => tintAt(spec, chart.toDir(x, z)),
+    groundAt: (x, z) => {
+      const g = f.groundAt(chart.toDir(x, z));
+      return { h: g.h, tint: tintOf(spec, g.w) };
+    },
+  };
 }
 
 function stackOf(spec, b, i) {

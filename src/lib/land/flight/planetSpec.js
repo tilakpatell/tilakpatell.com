@@ -26,7 +26,8 @@
 //   planetSpecOf(id, { expanse }) → { id, name, seed, type, climate, biomes, pois, pits,
 //     palette, clutter, step, soft, ground, water, fog, landmarks, hero, and ROSTER_EXTRA's keys:
 //     kind, parent, buildable, round, character, sky, weather, flora, fauna, exotic } | null
-//     (an id in either case, its sector with or without its height; a moon is 'e:sx,sz:i:j:k')
+//     (an id in either case, its sector with or without its height; a moon is 'e:sx,sz:i:j:k';
+//     a rogue world is 'e:sx,sz:w<n>', flown only from a row that says `rogue: true`)
 
 import { fold } from './fnl.js';
 import { canonicalId, expanseLookup } from './expanse.js';
@@ -96,7 +97,8 @@ export function planetSpecOf(planetId, { expanse = null } = {}) {
   const id = canonicalId(planetId);
   if (!id) return null;
   const p = expanseLookup(expanse)(id);
-  if (!p) return null;
+  // (a wonder's id is flown only as a rogue world, and only from a rogue's row)
+  if (!p || /:w\d+$/.test(id) !== (p.rogue === true)) return null;
   if (SEEDED.has(id)) return TYPE_BIOMES[p.type] ? { ...templateSpec(id, p, p.type), ...ROSTER_EXTRA } : null;
   const family = familyOf(p.type);
   if (!TYPE_BIOMES[family]) return null;

@@ -310,6 +310,65 @@ export function createJump(opts) {
 // Turning someone to face somewhere: the turn input (−1…1) that brings them round
 export const turnToward = (w, to, gain = 3) => clamp(-bearing(w.n, w.f, to) * gain, -1, 1);
 
+// ── The camera behind you, and a figure's motion ──
+// footScene.js's own rules, moved here so any ground's walk can use them:
+// the universe's landings in the map's units (metre: METRE), and the planet
+// flight's walk in metres (metre: 1, up its +y).
+
+export const CAM = { dist: 3.4, up: 0.55, pitch: [-0.25, 0.75], look: 1.6 }; // metres, radians
+export const FOOT_FOV = 56; // the lens on foot: a person's, wider than the chase's
+export const smooth = (a, b, x) => {
+  const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
+// p + a·k, as three.js's addScaledVector does it
+const along = (p, a, k) => [p[0] + a[0] * k, p[1] + a[1] * k, p[2] + a[2] * k];
+
+// Where the camera stands on foot, looking at you from `head` (your eyes,
+// `n` up out of the ground, `f` the way you face), `pitch` the way it looks
+// up or down: stepping down from the ship (`down`, the seconds since, a
+// number), up and away looking down on you; in first person, out of your
+// eyes; else over your right shoulder. A shot's kick is the scene's, after.
+export function chaseView({ head, n, f, pitch, first = false, down = null, metre = METRE }) {
+  let pos;
+  let look;
+  if (typeof down === 'number') {
+    const k = smooth(0, 1, down);
+    look = [...head];
+    pos = along(along(head, f, -CAM.dist * metre), n, (1.5 + k * 3) * metre);
+  } else if (first) {
+    pos = along(head, f, 0.15 * metre);
+    look = along(along(pos, f, 6 * metre), n, -pitch * 4 * metre);
+  } else {
+    look = along(along(head, f, CAM.look * metre), n, -pitch * 0.8 * metre);
+    const right = cross(f, n);
+    pos = along(along(along(head, f, -CAM.dist * metre * Math.cos(pitch)), n, CAM.dist * metre * Math.sin(pitch) + CAM.up * metre), right, 0.45 * metre);
+  }
+  return { pos, look, up: [...n] };
+}
+
+// A view eased toward the one wanted, so it follows rather than jolts: each
+// of pos, look and up a step of 1 − e^(−dt·rate) of the way (all of it with
+// motion turned down, or with nothing to ease from), up kept a unit
+export function easeView(prev, want, dt, rate, reduced) {
+  const k = reduced || !prev ? 1 : 1 - Math.exp(-dt * rate);
+  const lerp = (a, b) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  if (k === 1) return { pos: [...want.pos], look: [...want.look], up: unit(want.up) };
+  return { pos: lerp(prev.pos, want.pos), look: lerp(prev.look, want.look), up: unit(lerp(prev.up, want.up)) };
+}
+
+// How someone's moving, for their figure: how much they're going (0…1,
+// against a runner's pace), and the motion its animator reads (the turn
+// from the way they faced last frame, `prevF`, in radians a second, + to the
+// left; how high they are, in metres; a hit and a fall as given)
+export function motionOf(w, prevF, dt, { hurt = 0, down = 0 } = {}) {
+  const speed = w.speed ?? 0;
+  const side = w.side ?? 0;
+  const move = Math.min(1, Math.abs(speed) / FOOT.run + Math.abs(side) / FOOT.run);
+  const turn = !prevF || dt <= 0 ? 0 : Math.atan2(dot(cross(prevF, w.f), w.n), dot(prevF, w.f)) / dt;
+  return { move, motion: { speed, side, turn, air: (w.h ?? 0) / METRE, hurt, knock: 0.5, down } };
+}
+
 // ── The Federation's squads ──
 
 let nextId = 1;

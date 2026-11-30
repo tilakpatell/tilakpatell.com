@@ -472,6 +472,14 @@ export function figuresWith({ bodyAsset, bodyKind, dress }) {
   return { loadModel, loadParty, partyUrl };
 }
 
+// A party figure in its own model, wearing nothing of the wardrobe's: the
+// game's bodies, the site's models and the built ones, as loadModel loads
+// them. One the Meshy cast makes is null: the cast and the wardrobe's gear
+// draw in a toon ramp, so a world of one art (docs/health/RULES.md) takes
+// its figures from here, and stands a built one in for that.
+const unworn = figuresWith({ bodyAsset: () => null, bodyKind: () => null, dress: () => () => {} });
+export const loadPlainFigure = async (spec) => (spec.src?.meshy ? null : unworn.loadModel(spec, null));
+
 // ── People built from shapes (no figure of their own) ──
 
 // how each built person is dressed: Luke in his flight suit, Han in his

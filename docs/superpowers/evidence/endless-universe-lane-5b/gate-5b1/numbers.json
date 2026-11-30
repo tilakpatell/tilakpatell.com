@@ -1,0 +1,822 @@
+{
+ "_source": "PR 5b.1 gate, 2026-11-29: scripts/universe-check.mjs --quality mid --frames 3 --draws, main (0e6bad63d) and eu/lane-5b (2032cab94) side by side on the shared machine; overview and falcon-sun from a second pair of runs through warm dev servers (the first lane run timed out on the scene at both). \"held\": the same check with the page in reduced motion (the scene clock held at 0) and Math.random seeded as galaxy-check.mjs seeds it, a copy of the script kept out of the tree. shipless: the --draws list summed without ships and engines (traffic, hunters). differs: the draws that differ, ships set aside.",
+ "normal": {
+  "overview": {
+   "before": {
+    "calls": 94,
+    "triangles": 488926,
+    "frameMs": 1273.8,
+    "frameMsMedian": 1292.9,
+    "errors": []
+   },
+   "after": {
+    "calls": 96,
+    "triangles": 493411,
+    "frameMs": 1304.2,
+    "frameMsMedian": 1319.8,
+    "errors": []
+   },
+   "shipless": [
+    [
+     98,
+     499794
+    ],
+    [
+     97,
+     499527
+    ]
+   ],
+   "differs": {
+    "Scene / Group / Points · ShaderMaterial": [
+     {
+      "calls": 1,
+      "triangles": 267
+     },
+     null
+    ]
+   }
+  },
+  "falcon-sun": {
+   "before": {
+    "calls": 77,
+    "triangles": 473998,
+    "frameMs": 1737.6,
+    "frameMsMedian": 1715.8,
+    "errors": []
+   },
+   "after": {
+    "calls": 77,
+    "triangles": 473998,
+    "frameMs": 1484.6,
+    "frameMsMedian": 1433.1,
+    "errors": []
+   },
+   "shipless": [
+    [
+     81,
+     484852
+    ],
+    [
+     81,
+     484852
+    ]
+   ],
+   "differs": {}
+  },
+  "middleearth-limb": {
+   "before": {
+    "calls": 40,
+    "triangles": 39581,
+    "frameMs": 1630.7,
+    "frameMsMedian": 1425.9,
+    "errors": []
+   },
+   "after": {
+    "calls": 37,
+    "triangles": 35102,
+    "frameMs": 1606.9,
+    "frameMsMedian": 1674.7,
+    "errors": []
+   },
+   "shipless": [
+    [
+     41,
+     45274
+    ],
+    [
+     41,
+     45274
+    ]
+   ],
+   "differs": {}
+  },
+  "rickmorty": {
+   "before": {
+    "calls": 38,
+    "triangles": 36286,
+    "frameMs": 2021.3,
+    "frameMsMedian": 2095.3,
+    "errors": []
+   },
+   "after": {
+    "calls": 38,
+    "triangles": 36286,
+    "frameMs": 1815.1,
+    "frameMsMedian": 1714,
+    "errors": []
+   },
+   "shipless": [
+    [
+     42,
+     46400
+    ],
+    [
+     42,
+     46400
+    ]
+   ],
+   "differs": {}
+  },
+  "gaming": {
+   "before": {
+    "calls": 41,
+    "triangles": 45462,
+    "frameMs": 1159.3,
+    "frameMsMedian": 1253.4,
+    "errors": []
+   },
+   "after": {
+    "calls": 41,
+    "triangles": 45462,
+    "frameMs": 1360,
+    "frameMsMedian": 1164.6,
+    "errors": []
+   },
+   "shipless": [
+    [
+     45,
+     55626
+    ],
+    [
+     45,
+     55626
+    ]
+   ],
+   "differs": {}
+  },
+  "caribbean": {
+   "before": {
+    "calls": 37,
+    "triangles": 27156,
+    "frameMs": 1410.6,
+    "frameMsMedian": 1355,
+    "errors": []
+   },
+   "after": {
+    "calls": 37,
+    "triangles": 27156,
+    "frameMs": 1576.6,
+    "frameMsMedian": 1707.7,
+    "errors": []
+   },
+   "shipless": [
+    [
+     41,
+     37334
+    ],
+    [
+     41,
+     37334
+    ]
+   ],
+   "differs": {}
+  },
+  "middleearth": {
+   "before": {
+    "calls": 37,
+    "triangles": 35096,
+    "frameMs": 1563.4,
+    "frameMsMedian": 1618.7,
+    "errors": []
+   },
+   "after": {
+    "calls": 37,
+    "triangles": 35096,
+    "frameMs": 1296.4,
+    "frameMsMedian": 1153.5,
+    "errors": []
+   },
+   "shipless": [
+    [
+     41,
+     45274
+    ],
+    [
+     41,
+     45274
+    ]
+   ],
+   "differs": {}
+  },
+  "breakingbad": {
+   "before": {
+    "calls": 63,
+    "triangles": 29296,
+    "frameMs": 1083.5,
+    "frameMsMedian": 1121.3,
+    "errors": []
+   },
+   "after": {
+    "calls": 63,
+    "triangles": 29296,
+    "frameMs": 1294.9,
+    "frameMsMedian": 1211.3,
+    "errors": []
+   },
+   "shipless": [
+    [
+     67,
+     39714
+    ],
+    [
+     67,
+     39714
+    ]
+   ],
+   "differs": {}
+  },
+  "office": {
+   "before": {
+    "calls": 38,
+    "triangles": 20600,
+    "frameMs": 898.2,
+    "frameMsMedian": 803.9,
+    "errors": []
+   },
+   "after": {
+    "calls": 38,
+    "triangles": 20600,
+    "frameMs": 779.7,
+    "frameMsMedian": 784.1,
+    "errors": []
+   },
+   "shipless": [
+    [
+     42,
+     30778
+    ],
+    [
+     42,
+     30778
+    ]
+   ],
+   "differs": {}
+  },
+  "belt": {
+   "before": {
+    "calls": 44,
+    "triangles": 421294,
+    "frameMs": 1553.3,
+    "frameMsMedian": 1408.5,
+    "errors": []
+   },
+   "after": {
+    "calls": 44,
+    "triangles": 421306,
+    "frameMs": 1064.8,
+    "frameMsMedian": 1068.9,
+    "errors": []
+   },
+   "shipless": [
+    [
+     48,
+     431508
+    ],
+    [
+     48,
+     431508
+    ]
+   ],
+   "differs": {}
+  },
+  "maw": {
+   "before": {
+    "calls": 42,
+    "triangles": 74258,
+    "frameMs": 812.5,
+    "frameMsMedian": 793.2,
+    "errors": []
+   },
+   "after": {
+    "calls": 42,
+    "triangles": 74258,
+    "frameMs": 534.8,
+    "frameMsMedian": 547.8,
+    "errors": []
+   },
+   "shipless": [
+    [
+     46,
+     84410
+    ],
+    [
+     46,
+     84410
+    ]
+   ],
+   "differs": {}
+  },
+  "landing-middleearth": {
+   "before": {
+    "calls": 117,
+    "triangles": 133006,
+    "frameMs": 1830.7,
+    "frameMsMedian": 1713.9,
+    "errors": []
+   },
+   "after": {
+    "calls": 73,
+    "triangles": 52282,
+    "frameMs": 975,
+    "frameMsMedian": 1042.9,
+    "errors": []
+   },
+   "shipless": [
+    [
+     121,
+     142333
+    ],
+    [
+     77,
+     62241
+    ]
+   ],
+   "differs": {
+    "hobbitHole": [
+     {
+      "calls": 1,
+      "triangles": 108
+     },
+     null
+    ],
+    "landing-middleearth": [
+     {
+      "calls": 4,
+      "triangles": 10540
+     },
+     null
+    ],
+    "leaves · MeshLambertMaterial": [
+     {
+      "calls": 1,
+      "triangles": 2
+     },
+     null
+    ]
+   }
+  },
+  "station": {
+   "before": {
+    "calls": 75,
+    "triangles": 473278,
+    "frameMs": 1269.7,
+    "frameMsMedian": 1274.2,
+    "errors": []
+   },
+   "after": {
+    "calls": 75,
+    "triangles": 473282,
+    "frameMs": 977.8,
+    "frameMsMedian": 974.6,
+    "errors": []
+   },
+   "shipless": [
+    [
+     79,
+     484146
+    ],
+    [
+     79,
+     484146
+    ]
+   ],
+   "differs": {}
+  },
+  "far-rim": {
+   "before": {
+    "calls": 39,
+    "triangles": 40580,
+    "frameMs": 670.3,
+    "frameMsMedian": 590.6,
+    "errors": []
+   },
+   "after": {
+    "calls": 39,
+    "triangles": 40582,
+    "frameMs": 590.7,
+    "frameMsMedian": 609.1,
+    "errors": []
+   },
+   "shipless": [
+    [
+     43,
+     50806
+    ],
+    [
+     43,
+     50806
+    ]
+   ],
+   "differs": {}
+  },
+  "old-rim": {
+   "before": {
+    "calls": 37,
+    "triangles": 52552,
+    "frameMs": 546.6,
+    "frameMsMedian": 541.2,
+    "errors": []
+   },
+   "after": {
+    "calls": 37,
+    "triangles": 52556,
+    "frameMs": 301.1,
+    "frameMsMedian": 292.5,
+    "errors": []
+   },
+   "shipless": [
+    [
+     41,
+     62726
+    ],
+    [
+     41,
+     62726
+    ]
+   ],
+   "differs": {}
+  },
+  "above-core": {
+   "before": {
+    "calls": 32,
+    "triangles": 13258,
+    "frameMs": 496.5,
+    "frameMsMedian": 480.6,
+    "errors": []
+   },
+   "after": {
+    "calls": 32,
+    "triangles": 13254,
+    "frameMs": 542.4,
+    "frameMsMedian": 545.1,
+    "errors": []
+   },
+   "shipless": [
+    [
+     36,
+     23424
+    ],
+    [
+     36,
+     23424
+    ]
+   ],
+   "differs": {}
+  }
+ },
+ "held": {
+  "overview": {
+   "before": {
+    "calls": 93,
+    "triangles": 488926,
+    "frameMs": 1265.5,
+    "frameMsMedian": 1278.1,
+    "errors": []
+   },
+   "after": {
+    "calls": 93,
+    "triangles": 488926,
+    "frameMs": 707,
+    "frameMsMedian": 708.1,
+    "errors": []
+   },
+   "differs": {}
+  },
+  "falcon-sun": {
+   "before": {
+    "calls": 75,
+    "triangles": 473918,
+    "frameMs": 1696.3,
+    "frameMsMedian": 1429.4,
+    "errors": []
+   },
+   "after": {
+    "calls": 75,
+    "triangles": 473918,
+    "frameMs": 1094.7,
+    "frameMsMedian": 1120.2,
+    "errors": []
+   },
+   "differs": {}
+  },
+  "middleearth-limb": {
+   "before": {
+    "calls": 36,
+    "triangles": 35096,
+    "frameMs": 1019.5,
+    "frameMsMedian": 1043.3,
+    "errors": []
+   },
+   "after": {
+    "calls": 35,
+    "triangles": 35094,
+    "frameMs": 647.2,
+    "frameMsMedian": 621.9,
+    "errors": []
+   },
+   "differs": {
+    "Scene / Group / deep-space / nebulae / nebula-clouds · ShaderMaterial": [
+     {
+      "calls": 1,
+      "triangles": 2
+     },
+     null
+    ]
+   }
+  },
+  "rickmorty": {
+   "before": {
+    "calls": 37,
+    "triangles": 36286,
+    "frameMs": 1237.1,
+    "frameMsMedian": 1248.3,
+    "errors": []
+   },
+   "after": {
+    "calls": 37,
+    "triangles": 36286,
+    "frameMs": 1049.1,
+    "frameMsMedian": 1071.4,
+    "errors": []
+   },
+   "differs": {}
+  },
+  "gaming": {
+   "before": {
+    "calls": 40,
+    "triangles": 45462,
+    "frameMs": 891.9,
+    "frameMsMedian": 865.1,
+    "errors": []
+   },
+   "after": {
+    "calls": 40,
+    "triangles": 45462,
+    "frameMs": 731.6,
+    "frameMsMedian": 744.8,
+    "errors": []
+   },
+   "differs": {}
+  },
+  "caribbean": {
+   "before": {
+    "calls": 36,
+    "triangles": 27156,
+    "frameMs": 1070.3,
+    "frameMsMedian": 1122.7,
+    "errors": []
+   },
+   "after": {
+    "calls": 36,
+    "triangles": 27156,
+    "frameMs": 704.5,
+    "frameMsMedian": 695.5,
+    "errors": []
+   },
+   "differs": {}
+  },
+  "middleearth": {
+   "before": {
+    "calls": 36,
+    "triangles": 35096,
+    "frameMs": 925.7,
+    "frameMsMedian": 823.4,
+    "errors": []
+   },
+   "after": {
+    "calls": 36,
+    "triangles": 35096,
+    "frameMs": 884.2,
+    "frameMsMedian": 944.8,
+    "errors": []
+   },
+   "differs": {}
+  },
+  "breakingbad": {
+   "before": {
+    "calls": 62,
+    "triangles": 29296,
+    "frameMs": 1008.7,
+    "frameMsMedian": 1014.8,
+    "errors": []
+   },
+   "after": {
+    "calls": 62,
+    "triangles": 29296,
+    "frameMs": 680.5,
+    "frameMsMedian": 686.2,
+    "errors": []
+   },
+   "differs": {}
+  },
+  "office": {
+   "before": {
+    "calls": 37,
+    "triangles": 20600,
+    "frameMs": 772.2,
+    "frameMsMedian": 766.6,
+    "errors": []
+   },
+   "after": {
+    "calls": 37,
+    "triangles": 20600,
+    "frameMs": 799.1,
+    "frameMsMedian": 654.3,
+    "errors": []
+   },
+   "differs": {}
+  },
+  "belt": {
+   "before": {
+    "calls": 43,
+    "triangles": 421294,
+    "frameMs": 1429.9,
+    "frameMsMedian": 1493.8,
+    "errors": []
+   },
+   "after": {
+    "calls": 43,
+    "triangles": 421294,
+    "frameMs": 978.7,
+    "frameMsMedian": 935,
+    "errors": []
+   },
+   "differs": {}
+  },
+  "maw": {
+   "before": {
+    "calls": 40,
+    "triangles": 74244,
+    "frameMs": 936,
+    "frameMsMedian": 964.8,
+    "errors": []
+   },
+   "after": {
+    "calls": 40,
+    "triangles": 74244,
+    "frameMs": 523.9,
+    "frameMsMedian": 535.9,
+    "errors": []
+   },
+   "differs": {}
+  },
+  "landing-middleearth": {
+   "before": {
+    "calls": 71,
+    "triangles": 50560,
+    "frameMs": 1500.7,
+    "frameMsMedian": 1605,
+    "errors": []
+   },
+   "after": {
+    "calls": 71,
+    "triangles": 50560,
+    "frameMs": 1579.6,
+    "frameMsMedian": 1601.2,
+    "errors": []
+   },
+   "differs": {}
+  },
+  "station": {
+   "before": {
+    "calls": 73,
+    "triangles": 473198,
+    "frameMs": 1657.5,
+    "frameMsMedian": 1620,
+    "errors": []
+   },
+   "after": {
+    "calls": 73,
+    "triangles": 473198,
+    "frameMs": 2069.6,
+    "frameMsMedian": 2005.1,
+    "errors": []
+   },
+   "differs": {}
+  },
+  "far-rim": {
+   "before": {
+    "calls": 38,
+    "triangles": 40578,
+    "frameMs": 484.9,
+    "frameMsMedian": 467.9,
+    "errors": []
+   },
+   "after": {
+    "calls": 38,
+    "triangles": 40578,
+    "frameMs": 441.7,
+    "frameMsMedian": 424.1,
+    "errors": []
+   },
+   "differs": {}
+  }
+ },
+ "galaxy": {
+  "_source": "QUALITY=mid JSON=1 node scripts/galaxy-check.mjs space (clock held, randomness seeded), main on 5193 and the lane on 5192; each run of each side",
+  "systems": {
+   "tatooine": {
+    "before": [
+     {
+      "calls": 46,
+      "triangles": 37097
+     },
+     {
+      "calls": 46,
+      "triangles": 36979
+     }
+    ],
+    "after": [
+     {
+      "calls": 47,
+      "triangles": 37101
+     },
+     {
+      "calls": 46,
+      "triangles": 37099
+     }
+    ]
+   },
+   "hoth": {
+    "before": [
+     {
+      "calls": 49,
+      "triangles": 101753
+     },
+     {
+      "calls": 49,
+      "triangles": 101823
+     }
+    ],
+    "after": [
+     {
+      "calls": 49,
+      "triangles": 101751
+     }
+    ]
+   },
+   "endor": {
+    "before": [
+     {
+      "calls": 54,
+      "triangles": 89211
+     },
+     {
+      "calls": 54,
+      "triangles": 89211
+     }
+    ],
+    "after": [
+     {
+      "calls": 54,
+      "triangles": 89163
+     },
+     {
+      "calls": 54,
+      "triangles": 89211
+     }
+    ]
+   },
+   "naboo": {
+    "before": [
+     {
+      "calls": 40,
+      "triangles": 32480
+     },
+     {
+      "calls": 40,
+      "triangles": 32552
+     }
+    ],
+    "after": [
+     {
+      "calls": 40,
+      "triangles": 32484
+     }
+    ]
+   },
+   "bespin": {
+    "before": [
+     {
+      "calls": 45,
+      "triangles": 29062
+     },
+     {
+      "calls": 45,
+      "triangles": 29062
+     }
+    ],
+    "after": [
+     {
+      "calls": 45,
+      "triangles": 29064
+     },
+     {
+      "calls": 45,
+      "triangles": 29014
+     }
+    ]
+   }
+  }
+ }
+}

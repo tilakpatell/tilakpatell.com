@@ -19,10 +19,17 @@
 // depth and a finer leaf keeps those that fall inside it, so a spire stays
 // where it stood when its leaf splits under the ship.
 //
+// On a round planet (a generated one) each vertex also carries its biome's
+// tint (./biomeTint.js; the field's groundAt reads it with the height, from
+// one read of the climate): four bytes, the colour in sRGB and how far the
+// ground leans to it, which the ground's shader mixes in as the orbit map's
+// bake does, so orbit matches ground. A skirt vertex wears its edge
+// vertex's. The fifty's plane ground has none (null).
+//
 // Pure: runs in Node and in the flight's terrain worker.
 //
 //   makeLeaf(spec, leaf, { n, field, tier }) → { key, n, step, positions,
-//     normals, indices, heights, clutter }
+//     normals, indices, heights, clutter, tints: Uint8Array (4 a vertex) | null }
 
 import { seeded } from '../../seeded.js';
 import { MAX_DEPTH, leafOf } from './quadtree.js';
@@ -44,12 +51,27 @@ const STEEP = 0.7; // metres a metre: nothing stands on a slope steeper
 export function makeLeaf(spec, leaf, { n = 33, field, tier = 'mid' }) {
   const step = leaf.size / (n - 1);
   const pad = n + 2;
-  const h = new Float32Array(pad * pad);
-  for (let iz = 0; iz < pad; iz++) for (let ix = 0; ix < pad; ix++) h[iz * pad + ix] = field.heightAt(leaf.x0 + (ix - 1) * step, leaf.z0 + (iz - 1) * step);
-
-  // the grid, and a skirt vertex under each of the 4n − 4 edge vertices
   const ringLength = 4 * n - 4;
   const verts = n * n + ringLength;
+  const tints = spec.round && field.tintAt ? new Uint8Array(verts * 4) : null;
+  // (a vertex's height and its tint from one read of the climate, where the field can)
+  const both = field.groundAt ?? ((x, z) => ({ h: field.heightAt(x, z), tint: field.tintAt(x, z) }));
+  const h = new Float32Array(pad * pad);
+  for (let iz = 0; iz < pad; iz++)
+    for (let ix = 0; ix < pad; ix++) {
+      const x = leaf.x0 + (ix - 1) * step, z = leaf.z0 + (iz - 1) * step;
+      // (the pad round the leaf is for the normals: no vertex, no tint)
+      if (!tints || ix < 1 || iz < 1 || ix > n || iz > n) {
+        h[iz * pad + ix] = field.heightAt(x, z);
+        continue;
+      }
+      const g = both(x, z);
+      h[iz * pad + ix] = g.h;
+      const [r, gr, b, k] = g.tint;
+      tints.set([r, gr, b, Math.round(k * 255)], ((iz - 1) * n + (ix - 1)) * 4);
+    }
+
+  // the grid, and a skirt vertex under each of the 4n − 4 edge vertices
   const positions = new Float32Array(verts * 3);
   const normals = new Float32Array(verts * 3);
   const heights = new Float32Array(n * n);
@@ -84,6 +106,7 @@ export function makeLeaf(spec, leaf, { n = 33, field, tier = 'mid' }) {
   for (const [ix, iz] of ring) {
     const top = iz * n + ix;
     skirtAt[top] = v;
+    if (tints) tints.copyWithin(v * 4, top * 4, top * 4 + 4);
     put(ix * step, heights[top] - SKIRT, iz * step, normals[top * 3], normals[top * 3 + 1], normals[top * 3 + 2]);
   }
 
@@ -105,7 +128,7 @@ export function makeLeaf(spec, leaf, { n = 33, field, tier = 'mid' }) {
     indices[t++] = a; indices[t++] = b; indices[t++] = sa;
     indices[t++] = b; indices[t++] = sb; indices[t++] = sa;
   }
-  return { key: leaf.key, n, step, positions, normals, indices, heights, clutter: clutterFor(spec, leaf, heights, n, field, tier) };
+  return { key: leaf.key, n, step, positions, normals, indices, heights, clutter: clutterFor(spec, leaf, heights, n, field, tier), tints };
 }
 
 // FNV-1a over the text, for a seed per square and kind

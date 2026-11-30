@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createFlightOnline, POSE_MS } from './online';
+import { netKeyOf } from './flightProtocol';
 import { STALE_MS } from '../../universe/shared/online';
 
 // a room as nostr.js's joinRoom gives it, with what was said kept to look at
@@ -168,5 +169,37 @@ describe('the flight’s room, heard by cell', () => {
     expect(heard.at(-1)).toEqual({ type: 'joined', id: 'p4' });
     room.hear('hi', { n: 'Bravo', k: 'wedge' }, 'p4', 'hoth/0,0');
     expect(heard.filter((e) => e.type === 'joined')).toHaveLength(1);
+  });
+});
+
+describe('rooms by chart', () => {
+  const ID = 'e:1,0:3:2';
+  // the pose a link sent last, and the tag it sent it under
+  const lastPose = ({ room }) => room.sent.filter(([ns]) => ns === 'pose').at(-1)[1];
+
+  it('never hears a pilot on another chart of the planet, and hears one on its own', async () => {
+    const a = await online({ planetId: netKeyOf(ID, '4,7') });
+    const b = await online({ planetId: netKeyOf(ID, '4,8') });
+    const c = await online({ planetId: netKeyOf(ID, '4,7') });
+    expect(a.room.roomId).toBe(c.room.roomId);
+    expect(b.room.roomId).not.toBe(a.room.roomId);
+    a.link.update(ship(100, 50));
+    const pose = lastPose(a);
+    c.room.hear('pose', pose, 'a', a.room.cell);
+    expect(c.link.peers()).toEqual([expect.objectContaining({ id: 'a', pose: expect.objectContaining({ x: 100, z: 50 }) })]);
+    // (as if a relay passed it on to the other chart's room)
+    b.room.hear('pose', pose, 'a', a.room.cell);
+    expect(b.link.peers()).toEqual([]);
+  });
+
+  it('reads a generated planet’s poses, which its own id as a tag never let it', async () => {
+    const raw = await online({ planetId: 'e:1,0:0:1' });
+    raw.link.update(ship(10, 10));
+    raw.room.hear('pose', [10, 300, 10, 0, 0, 0, 200, 0], 'b', raw.room.cell);
+    expect(raw.link.peers()).toEqual([]);
+    const keyed = await online({ planetId: netKeyOf('e:1,0:0:1') });
+    keyed.link.update(ship(10, 10));
+    keyed.room.hear('pose', [10, 300, 10, 0, 0, 0, 200, 0], 'b', keyed.room.cell);
+    expect(keyed.link.peers()).toHaveLength(1);
   });
 });

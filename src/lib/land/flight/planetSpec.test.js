@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { TERRAIN_VERSION, TYPE_BIOMES, planetSpecOf as specWith } from './planetSpec';
 import { SEEDED_EXPANSE, WORLDS } from './planetTables';
 import { ROSTER_EXTRA } from './planetSpec';
-import { MOONS } from './fixtures/generated';
+import { MOONS, ROGUES } from './fixtures/generated';
 import { EXPANSE, PLANETS, lifeFor, planetSpecOf } from './fixtures/expanse.js';
 import { planetField } from './field';
 import { clutterKitOf } from './landmarkTables';
@@ -196,6 +196,23 @@ describe('ids, moons and the build flag', () => {
 
   it('refuses what isn’t a planet or a moon, and never throws', () => {
     for (const id of ['e:1,0', 'e:1,0:0', 'e:1,0:w1', 'e:1,0:0:1:', 'e:1,0:0:1x', ' e:1,0:0:1', 'e:1,0:0:-1', 'e:1,0:0:1:9', null, 42]) expect(planetSpecOf(id), String(id)).toBeNull();
+  });
+
+  it('flies a rogue world from its row: a rocky one round, a gas one its deck, never built on', () => {
+    const [rock, gas] = ROGUES;
+    expect(specWith(rock.id, { expanse: ROGUES })).toMatchObject({ id: rock.id, name: 'Raalax', type: 'rock', kind: 'planet', parent: null, buildable: false, soft: false, round: { radius: 60000 } });
+    expect(specWith(rock.id.toUpperCase(), { expanse: ROGUES })).toEqual(specWith(rock.id, { expanse: ROGUES }));
+    expect(specWith(gas.id, { expanse: ROGUES })).toMatchObject({ id: gas.id, type: 'gas', soft: true, round: null });
+  });
+
+  it('still refuses a wonder id that isn’t a rogue', () => {
+    expect(planetSpecOf('e:1,0:w1')).toBeNull();
+    // (a wonder's row that doesn't say it's a rogue, or a rogue's row that isn't asked for)
+    const [rock] = ROGUES;
+    const posing = { ...rock, rogue: undefined };
+    expect(specWith(rock.id, { expanse: [posing] })).toBeNull();
+    expect(specWith(rock.id, { expanse: () => ({ ...MOONS[0], id: rock.id }) })).toBeNull();
+    expect(specWith('e:1,0:w72', { expanse: ROGUES })).toBeNull();
   });
 
   it('lists the thirteen seeded Expanse planets as the roster’s last thirteen', () => {

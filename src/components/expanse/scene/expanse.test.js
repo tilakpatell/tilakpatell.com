@@ -1,17 +1,32 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SECTOR, sectorKey } from '../../../lib/space/address.js';
 import { RIM } from '../../universe/layout';
 import { createFarStars } from '../../universe/farStars';
+import { THING_BASE, THING_KINDS } from '../gen/things';
 import { createExpanse } from './expanse';
+import { createNear } from './near';
+import { createNearThings } from './nearThings';
+
+// (the near systems as they are, their calls read: what createExpanse hands them)
+vi.mock('./near', async (own) => {
+  const near = await own();
+  return { ...near, createNear: vi.fn(near.createNear) };
+});
+// (and the near things, so what they're handed can be read)
+vi.mock('./nearThings', async (own) => {
+  const things = await own();
+  return { ...things, createNearThings: vi.fn(things.createNearThings) };
+});
 
 // (universe/budget.js's high row, as the scene hands it in)
 const HIGH = { systemsBuilt: 2, discs: 2500, slotSize: 400, nearSlots: 64, beyondRings: 2, thingsNear: 64, thingKinds: {}, workers: 3, expanseMs: 2, traffic: 6, events: 3, nebula: { res: 0.5, steps: 48 }, gargantuan: 'high', planetMap: [512, 256] };
 const universeBudget = () => HIGH;
 const STARS = [{ id: 'sun', at: [0, 0, 0], r: 320, colour: '#ffd27a', strength: 1, reach: 30000 }];
 
-// a pool that answers with a small made-up sector, when let go (all at once, or one key)
-const fakePool = () => {
+// a pool that answers with a small made-up sector, when let go (all at once, or one key);
+// `things(id)` gives a sector's lattice things (none, unless it gives some)
+const fakePool = ({ things: lattice = () => null } = {}) => {
   const waiting = new Map(); // name:key → { msg, resolve }
   const asked = [];
   const cancelled = [];
@@ -19,8 +34,8 @@ const fakePool = () => {
     const origin = [sx * SECTOR, sy * SECTOR, sz * SECTOR];
     const id = sectorKey(sx, sy, sz);
     const at = [origin[0] + 1000, origin[1], origin[2] + 2000];
-    const things = { count: 0, slot: new Uint16Array(0), kind: new Uint8Array(0), at: new Float32Array(0), size: new Float32Array(0) };
-    return { id, sx, sy, sz, origin, systems: [{ id: `${id}:0`, at, reach: 600, star: { class: 'G', color: '#ffeedd', size: 150 }, planets: [] }], wonders: [], things, extras: {}, beacons: {} };
+    const things = lattice(id) ?? { count: 0, slot: new Uint16Array(0), kind: new Uint8Array(0), at: new Float32Array(0), size: new Float32Array(0) };
+    return { id, sx, sy, sz, origin, seed: 4242, systems: [{ id: `${id}:0`, at, reach: 600, star: { class: 'G', color: '#ffeedd', size: 150 }, planets: [] }], wonders: [], things, extras: {}, beacons: {} };
   };
   const stars = (count, centre, list) => ({ at: Float32Array.from(list.flatMap((p) => [p[0] - centre[0], p[1] - centre[1], p[2] - centre[2]])), color: new Uint8Array(count * 3).fill(200), r: new Float32Array(count).fill(150), count });
   const answer = (msg) => {
@@ -59,11 +74,11 @@ const fakePool = () => {
   };
 };
 
-const setup = (budget = { ...universeBudget({ detail: 'high' }), expanseMs: 1e9 }) => {
+const setup = (budget = { ...universeBudget({ detail: 'high' }), expanseMs: 1e9 }, made = {}) => {
   const map = new THREE.Group();
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 45000);
   const far = createFarStars(map, { places: [], skyFar: 24000, slots: 64, slotSize: 400, discs: 500 });
-  const pool = fakePool();
+  const pool = fakePool(made);
   const ex = createExpanse(map, { workers: pool, far, budget, drawNebula: null, stars: STARS });
   const frame = (x, y = 0, z = 0) => {
     camera.position.set(x, y, z);
@@ -188,6 +203,31 @@ describe('the endless space round the camera', () => {
     expect(map.children.includes(ex.root)).toBe(false);
   });
 
+  it('hands dress to the near systems', () => {
+    const dress = vi.fn();
+    const prepare = vi.fn();
+    createNear.mockClear();
+    const ex = createExpanse(new THREE.Group(), { budget: HIGH, tier: 'high', prepare, dress });
+    expect(createNear).toHaveBeenCalledTimes(1);
+    expect(createNear.mock.calls[0][1]).toEqual({ budget: HIGH, tier: 'high', prepare, dress });
+    ex.dispose();
+    // (and none unless one is given)
+    createExpanse(new THREE.Group(), { budget: HIGH }).dispose();
+    expect(createNear.mock.calls[1][1].dress).toBe(null);
+  });
+
+  it('hands the near systems the frame’s step, the orbit clock beside it', () => {
+    createNear.mockClear();
+    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 45000);
+    const ex = createExpanse(new THREE.Group(), { budget: HIGH, workers: fakePool() }); // (a pool that makes nothing: no sector is generated here)
+    const near = createNear.mock.results[0].value;
+    const update = vi.spyOn(near, 'update');
+    ex.update({ camera, now: 0, dt: 0.04 });
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0].slice(2)).toEqual([0, camera, 0.04]);
+    ex.dispose();
+  });
+
   it('lights with the hand-made stars before its first update, and its built stars after', async () => {
     const { ex } = setup();
     expect(ex.stars()).not.toBe(STARS); // (its own list, the hand-made ones copied in)
@@ -208,6 +248,34 @@ describe('the endless space round the camera', () => {
     ex.update({ camera, now: 0, hidden: false });
     far.update(camera, 1 / 60);
     expect(shown()).toHaveLength(n);
+  });
+});
+
+// one rogue world in home's sector, 200 across, 2,830 from its middle: in the lattice's cell
+// (9, 10, 9), which holds (-6,000 to 0) on x and z and (0 to 6,000) on y
+const ROGUE_SLOT = 9 + 20 * (10 + 20 * 9);
+const oneRogue = (id) => (id === 'E:0,0' ? { count: 1, slot: Uint16Array.of(ROGUE_SLOT), kind: Uint8Array.of(THING_KINDS.findIndex((k) => k.kind === 'rogue')), at: Float32Array.of(-2000, 0, -2000), size: Float32Array.of(200) } : null);
+
+describe('the near things, lent', () => {
+  it('lends the near things it drew', async () => {
+    createNearThings.mockClear();
+    const { ex, settle, camera } = setup(undefined, { things: oneRogue });
+    expect(ex.things()).toEqual([]);
+    const update = vi.spyOn(createNearThings.mock.results[0].value, 'update');
+    await settle(0, 0, 0);
+    const near = ex.things();
+    expect(near).toBe(update.mock.calls.at(-1)[0]);
+    const rogue = near.find((r) => r.kind === 'rogue');
+    expect(rogue).toMatchObject({ id: `E:0,0:w${THING_BASE + ROGUE_SLOT}`, kind: 'rogue', at: [-2000, 0, -2000], size: 200 });
+    expect(rogue.row).toMatchObject({ id: rogue.id, kind: 'rogue', at: [-2000, 0, -2000], size: 200 });
+    // (hidden: none drawn, none lent; shown again, lent again)
+    ex.update({ camera, now: 0, hidden: true });
+    expect(ex.things()).toEqual([]);
+    expect(ex.things()).toBe(update.mock.calls.at(-1)[0]);
+    ex.update({ camera, now: 0 });
+    expect(ex.things().map((r) => r.id)).toEqual([rogue.id]);
+    ex.dispose();
+    expect(ex.things()).toEqual([]);
   });
 });
 

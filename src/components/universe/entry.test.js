@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AIR, ENTRY, LANDABLE, airTop, entering, entryAhead, entryGuess, entryPath, entrySpot, fxAt, velocityOf } from './entry';
-import { PLANETS, SHIP, headingTo, spawn, step } from './ship';
+import { AIR, DIVE, ENTRY, LANDABLE, airTop, diveFx, divePath, diveSpot, entering, entryAhead, entryGuess, entryPath, entrySpot, fxAt, turnBack, velocityOf } from './entry';
+import { OPEN_SPACE, PLANETS, SHIP, headingTo, spawn, step } from './ship';
 import { NOSE, fromAngles, rotate } from './orient';
 import { flat, vec } from './foot';
 import { ORDER } from './layout';
@@ -587,5 +587,98 @@ describe('fxAt', () => {
     expect(fxAt(0.74 * G).title).toBe(false);
     expect(fxAt(0.75 * G).title).toBe(true);
     expect(fxAt(0.9 * G).title).toBe(true);
+  });
+});
+
+describe('diving into a generated planet', () => {
+  const ts = Array.from({ length: Math.round(DIVE.T * 100) + 1 }, (_, i) => i / 100);
+
+  it('is two to three seconds, handing off behind the cloud', () => {
+    expect(DIVE).toEqual({ T: 2.4, hand: 2.1, quick: 1.4, hover: 0.06, giveUp: 4 });
+    expect(DIVE.T).toBeGreaterThanOrEqual(2);
+    expect(DIVE.T).toBeLessThanOrEqual(3);
+    expect(DIVE.hand).toBeLessThan(DIVE.T);
+  });
+
+  it('peaks the white-out just before the hand-off', () => {
+    const peak = ts.reduce((best, t) => (diveFx(t).white > diveFx(best).white ? t : best), 0);
+    expect(peak).toBeGreaterThanOrEqual(DIVE.hand - 0.3);
+    expect(peak).toBeLessThanOrEqual(DIVE.hand);
+    expect(diveFx(DIVE.hand).white).toBeGreaterThan(0.6);
+    expect(diveFx(DIVE.T).white).toBeLessThan(0.05); // (the cloud has cleared by the dive's end)
+    for (const t of [0, 0.7, 1.5, DIVE.hand, DIVE.T]) expect(diveFx(t)).toEqual(fxAt(t * DIVE.quick));
+  });
+
+  it('dives down, never nearer than its hover, ending over the spot', () => {
+    for (const R of [18, 70]) {
+      const rand = seeded(R);
+      for (let k = 0; k < 5; k++) {
+        const nE = randUnit(rand);
+        const track = randUnit(rand);
+        // (in anywhere from the air's top down to a little over the hover)
+        const hE = R * (DIVE.hover + (AIR - 1 - DIVE.hover) * (1 - k / 5)) - 1e-3;
+        const nS = diveSpot({ n: nE, track, speed: SHIP.cruise, R }).n;
+        const path = divePath({ nE, hE, nS, R, track });
+        expect(path.T).toBe(DIVE.T);
+        for (let i = 0; i <= 100; i++) {
+          const s = path.at((i / 100) * DIVE.T);
+          expect([...s.n, ...s.p, s.h].every(Number.isFinite)).toBe(true);
+          expect(s.h, `R ${R}, entry ${k}, step ${i}`).toBeGreaterThanOrEqual(DIVE.hover * R - 1e-9);
+          expect(s.settling).toBe(false); // (the glide only, never the settle)
+          const p = scale(s.n, R + s.h);
+          for (let j = 0; j < 3; j++) expect(s.p[j]).toBeCloseTo(p[j], 9);
+        }
+        const start = path.at(0);
+        for (let j = 0; j < 3; j++) expect(start.n[j]).toBeCloseTo(nE[j], 9);
+        expect(start.h).toBeCloseTo(hE, 9);
+        expect(angle(path.at(DIVE.T).n, nS)).toBeLessThan(1e-9);
+        // (held at the end: it hovers over the spot, never settles onto it)
+        expect(path.at(DIVE.T + 5)).toEqual(path.at(DIVE.T));
+      }
+    }
+  });
+
+  it('spots ahead along the track, with no lean to the day', () => {
+    const rand = seeded(7);
+    for (let k = 0; k < 6; k++) {
+      const n = randUnit(rand);
+      const args = { n, track: randUnit(rand), speed: SHIP.cruise * (0.5 + k / 3), R: 18 + k * 10 };
+      expect(diveSpot(args)).toEqual(entrySpot({ ...args, light: null }));
+      // (the flight's sun is always up: a light given changes nothing)
+      expect(diveSpot({ ...args, light: scale(n, -1) })).toEqual(entrySpot({ ...args, light: null }));
+    }
+  });
+
+  it('turns a ship back out of a gas giant’s air', () => {
+    // a giant out in generated space, far from the Rick and Morty pocket
+    const body = { id: 'E:3,0:7:2', at: [20000, 300, 9000], r: 40 };
+    const outs = [OUT, [0, 1, 0], [0, -1, 0], unit([-0.3, -0.9, 0.2]), [1, 0, 0], unit([-0.7, 0.1, -0.7])];
+    for (const n of outs) {
+      // sinking in at a slant, at cruise
+      const along = Math.abs(n[1]) > 0.99 ? [1, 0, 0] : flat([0, 1, 0], n);
+      const dir = unit(add(scale(n, -0.5), along, 0.8));
+      const ship = flying(add(body.at, n, 0.9 * airTop(body)), dir, SHIP.cruise);
+      expect(entering(ship, [body])?.kind, String(n)).toBe('enter');
+      const back = turnBack(ship, body);
+      expect(entering(back, [body]), String(n)).toBe(null);
+      expect(distTo(back, body)).toBeGreaterThanOrEqual(airTop(body));
+      expect(distTo(back, body)).toBeCloseTo(airTop(body) + ENTRY.clear, 9);
+      expect(back).toMatchObject({ speed: ship.speed, pitch: 0, bank: 0, vy: 0, lift: 0, rate: 0 });
+      // (straight out, level: unless it's over a pole, where any way is out)
+      if (Math.abs(n[1]) < 0.99) expect(back.heading).toBeCloseTo(headingTo(n[0], n[2]), 9);
+      let s = back;
+      for (let i = 0; i < 300; i++) {
+        s = step(s, {}, 1 / 30, [], OPEN_SPACE).ship;
+        expect(distTo(s, body), `${n} at step ${i}`).toBeGreaterThanOrEqual(airTop(body));
+      }
+    }
+  });
+
+  it('turns a ship back that is right at the middle, without NaN', () => {
+    const body = { id: 'E:3,0:7:2', at: [20000, 300, 9000], r: 40 };
+    const ship = flying(body.at, [0, -1, 0], SHIP.cruise);
+    const back = turnBack(ship, body);
+    expect([back.x, back.y, back.z, back.heading].every(Number.isFinite)).toBe(true);
+    expect(distTo(back, body)).toBeCloseTo(airTop(body) + ENTRY.clear, 9);
   });
 });

@@ -4,7 +4,7 @@ import { local, useDocumentTitle, useReducedMotion } from '../lib/hooks';
 import { audioContext } from '../lib/audio';
 import { byId } from '../components/universe/universes';
 import { parseId } from '../components/universe/layout';
-import { beyondPlan, crashPlan, enterPlan } from '../components/universe/flight';
+import { beyondPlan, crashPlan, enterPlan, landAction, landPlan } from '../components/universe/flight';
 import { beyondOf, parseWonder } from '../components/universe/deep';
 import { DRIVE_KEY, destinationById, distanceTo, parseDrive, tourFrom } from '../components/universe/nav';
 import { FLY_PAST } from '../components/universe/words';
@@ -161,6 +161,7 @@ export default function Universe({ ask = false }) {
   const siteTour = useTouring();
   const tuckedNow = tucked && !siteTour;
   const timer = useRef(0);
+  const asked = useRef(false); // (a dive's route asked of the router: past that, a give-up leaves the page covered)
   const trip = useRef(null); // a jump out (jumps/jumpOut.js): this page gone first, its dark coming late changes nothing
   useEffect(
     () => () => {
@@ -358,6 +359,30 @@ export default function Universe({ ask = false }) {
     return true;
   };
 
+  // Dived into a generated planet: the hand-off to the planet flight's page.
+  // The page's fade comes up in the cloud you dove through, and a moment on
+  // (landPlan's) the route goes, with the planet's row and that cloud in its
+  // state. Should the scene give up before the route was asked for (the page
+  // never went), the fade lifts and the ship flies on; once asked, the router
+  // is on its way to the flight's page and the page stays covered till it
+  // comes. A turn-back from a giant is the scene's own line.
+  const landed = (e) => {
+    const a = landAction(e, { asked: asked.current });
+    if (a?.leave && !leaving) {
+      asked.current = false;
+      setCharting(false);
+      stopTour();
+      setLeaving(a.leave);
+      timer.current = setTimeout(() => {
+        asked.current = true;
+        navigate(a.to, { state: a.state });
+      }, landPlan({ reduced }).delay);
+    } else if (a?.thaw && leaving?.mode === 'dive' && leaving.id === e.id) {
+      clearTimeout(timer.current);
+      setLeaving(null);
+    }
+  };
+
   // the front door's choice: fly, or the home page; kept if asked to
   const start = (where, remember) => {
     if (remember) saveStart(where);
@@ -376,6 +401,7 @@ export default function Universe({ ask = false }) {
   // portal or the RV's Blue Sky: the scene has the ship out at the place
   // under its flash either way), through a gate, or something for the crew to say
   const onEvent = (e) => {
+    if (e.type === 'land') return landed(e);
     // (the hand-made place the ship is at, for a market on its card: market/trade.js's placeMarket)
     if (e.type === 'arrive') setAt(e.id);
     else if (e.type === 'depart') setAt((was) => (was === e.id ? null : was));
@@ -543,7 +569,7 @@ export default function Universe({ ask = false }) {
   }, [leaving, selected, select, stopTour]);
 
   const accent = universe ? { '--accent': universe.accent, '--accent-text': universe.accent, '--btn-bg': universe.accent } : undefined;
-  const fade = leaving?.mode === 'phone' ? SAFFRON : leaving?.mode === 'portal' ? PORTAL : leaving?.mode === 'beyond' ? '#000' : leaving?.mode === 'dive' || leaving?.mode === 'crash' ? byId(leaving.id).palette.base : undefined;
+  const fade = leaving?.colour ?? (leaving?.mode === 'phone' ? SAFFRON : leaving?.mode === 'portal' ? PORTAL : leaving?.mode === 'beyond' ? '#000' : leaving?.mode === 'dive' || leaving?.mode === 'crash' ? byId(leaving.id).palette.base : undefined);
 
   return (
     <div className="dark-scope universe-page" style={accent} data-leaving={leaving?.mode} data-card={universe ? '' : undefined} data-tucked={tuckedNow ? '' : undefined}>
