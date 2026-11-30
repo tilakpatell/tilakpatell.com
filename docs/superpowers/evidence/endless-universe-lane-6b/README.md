@@ -82,3 +82,20 @@ Each `before/<n>.jpg` is at `mid`; `before/low/` holds the phones at `low`.
 | load average, start to end | 7.2 to 7.9 | 7.9 to 4.6 | 4.6 to 7.8 | |
 
 A frame or two a second (a `settle` with no frame in it reads 0). The after passes, phase by phase but `load`, when its median p50 is no more than the before’s median plus the larger of 2 % and the before’s spread. With spreads of 1 to 1.8 s, that says only that nothing got much slower: the 2 % wants a real chip. Draws and triangles are the plan’s other measure (Task 12), and this lane draws nothing new in 3D.
+
+## The chart’s ask
+
+### Task 5: what a view lists, in Node
+
+`chartPlaces` (`src/components/universe/charted/pick.js`) over the 27 sectors round `E:1,0`, timed in a scratch test under `lab/6b-t5/` (ignored; run with a Vitest config of its own there, since the project’s leaves `lab/` out). It built the 27 once with `fullSector` (0.8 to 1.1 s), called each level five times to warm up, then timed 20 calls at the neighbourhood (range 250,000) and 20 at the system level (7,000), each focused on a different one of `E:1,0`’s systems: three runs of that, one after another. Medians in ms, on 30 November 2026, with another lane on the machine (a load of 0.5 to 4).
+
+| level | range | rows | run 1 | run 2 | run 3 | bound |
+| --- | --: | --: | --: | --: | --: | --: |
+| neighbourhood | 250,000 | 120 | 1.31 | 1.26 | 0.80 | 2 |
+| system | 7,000 | 25 | 1.42 | 0.54 | 0.37 | 2 |
+
+The universe level, the gargantuans alone, is about 0.1 ms. A first run at a system pays for its lattice things’ names once (lane 3’s `thingRow`, about 20 µs each, kept with the sector after).
+
+- **The first cut was over at the system level:** 2.3 to 3.6 ms, nearly all of it lane 3’s `placesAround` reading all 27 sectors (7,400 systems, and every comet on its ellipse). `placesAround` already keeps its nearest by a partial selection, so the plan’s first remedy was there. What was left: a sector whose cube, grown by how far anything of it reaches past it, is out of range has nothing in range, and isn’t handed to `placesAround`. Each sector’s reach is worked out once and kept with it (a system twice its reach, as far as `placesAround` looks for its bodies; a mover to the edge of its whole path; the lattice by its biggest thing, as `placesAround`’s own gate takes it). It reads no planet’s moons, which lane 2’s sectors make only when first asked for. Over 900 views (300 foci, three ranges, five times on the clock) the list is the same as `placesAround`’s over all 27, row for row.
+- **What the reach costs:** the first ask over 27 sectors not seen before works them out, 2 to 4 ms warm (about 20 ms cold, as the first call in a fresh process); each sector after is about 0.1 ms, once.
+- **The neighbourhood** picks its nearest by a quickselect from the start, as `placesAround` does. Its first cut was 1.3 to 1.5 ms; reading a list’s number once a list, from its first row, rather than every row’s, took it to the numbers above.
