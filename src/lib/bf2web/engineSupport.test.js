@@ -23,6 +23,15 @@ describe('whether a browser can run bf2-web’s engine', () => {
     expect(engineSupport().missing).toContain(WHY.wasm);
   });
 
+  it('asked of the browser alone, before any adapter: no feature, limit or kind is held against it, the rest still is', () => {
+    // (the galaxy's choice of a way down asks so: it requests no adapter for a game not chosen yet)
+    expect(engineSupport(browser, { beforeIsolation: true, beforeAdapter: true, needs })).toEqual({ ok: true, missing: [] });
+    expect(engineSupport({ ...browser, software: true }, { beforeIsolation: true, beforeAdapter: true }).ok).toBe(true);
+    expect(engineSupport({ ...browser, gpu: false }, { beforeIsolation: true, beforeAdapter: true }).missing).toEqual([WHY.gpu]);
+    expect(engineSupport({ ...browser, mobile: true, cores: 2 }, { beforeIsolation: true, beforeAdapter: true }).missing).toEqual([WHY.cores, WHY.mobile]);
+    expect(engineSupport(browser, { beforeIsolation: true }).ok).toBe(false);
+  });
+
   it('names each GPU feature the engine’s programs need and the adapter hasn’t got', () => {
     // (Hoth’s cooked materials blend with dual sources; its textures are BC)
     expect(engineSupport({ ...desktop, features: ['texture-compression-bc'] }).missing).toEqual([WHY.feature('dual-source-blending')]);
