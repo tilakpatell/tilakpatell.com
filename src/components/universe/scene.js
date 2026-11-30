@@ -133,7 +133,8 @@ import { debugOn, debugPanel } from '../../lib/debugPanel';
 import { LEAN, OPEN_SPACE, PLANETS, SHIP, SOLIDS, autopilot, crashLoud, forward, headingTo, holdReach, isGoal, isPlace, noseOf, orbiting, parkAt, pulsedSpace, spawn, startAt, step } from './ship';
 import { coreStats } from './ships/profiles';
 import { SHOWS_FROM, engineList, jumpSize } from './ships/looks';
-import { areaOf, distanceOf } from './market/areas';
+import { areaOf, regionNote } from './regionOf'; // (the market's areaOf, with the Expanse's regions handed in)
+import { distanceOf } from './market/areas';
 import { harvest } from './market/harvest';
 import { EXPLORE, HOLD, SIGNS } from './words';
 import { GOODS } from './market/goods';
@@ -793,7 +794,7 @@ export async function create(canvas, ctx) {
     prepare: (o) => sendAndWarm(o), // (declared further down)
     keyed: import.meta.env.DEV,
     onSector: (id) => {
-      if (inExpanse(id) && id !== 'E:0,0') state.note = { text: chartSector(id) ?? `The Expanse · ${id}`, until: wall() + 3.5 };
+      if (inExpanse(id) && id !== 'E:0,0') state.note = { text: chartSector(id) ?? regionNote(id) ?? `The Expanse · ${id}`, until: wall() + 3.5 };
     },
   });
   const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => warm(o), emit: (e) => emit(e), note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => size });
