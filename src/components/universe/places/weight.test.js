@@ -61,6 +61,7 @@ describe('the arrival’s pure half reaches no three.js and no React', () => {
     'src/components/expanse/gen/arrivalGiant.js',
     'src/components/universe/arrival/parks.js',
     'src/components/universe/arrival/where.js',
+    'src/components/universe/arrival/start.js',
   ])('%s', async (entry) => {
     expect((await packages(entry)).filter((p) => p === 'three' || p === 'react' || p.startsWith('react-'))).toEqual([]);
   });

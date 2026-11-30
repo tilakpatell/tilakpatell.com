@@ -162,3 +162,19 @@ metric           value  unit     budget
 boundary-breaks  473    imports  475     ok
 cycles           5      cycles   5       ok
 ```
+
+## Task 4: where a new ship starts
+
+`arrival/start.js`’s `startPlan({ sel, link, saved, shared, view, rand, places })` is the one question the spawn asks, pure and in Node: the page’s pick, then a link (beside a hand-made place, by `places.park` for a generated one with `travel` when its sector hasn’t come, `startAt`’s for the Maw or anything else, as today), then a save that is clear (`resume`, with `saved`, `place` and `settle` for a generated place), then the arrival (`arrivalAt(rand, view)`, its object on the plan), then `startAt` in a pocket universe. Nothing reads the save before its row, and nothing on screen changes until Task 6 wires it.
+
+### Where it differs from the plan
+
+- `startPlan` reads `saved` again through `readWhere` (inside a `try`), so anything that isn’t a save, a getter that throws included, is no save and gives the arrival; the test runs Review Focus 1’s list through it.
+- A save that isn’t clear is parked off its hand-made place on the side the ship was (`parkFor(place, [x, z])`), only when that park is clear itself and the place isn’t a portal: the Maw’s park is in its pull, and a portal’s is its middle, which would send a returning pilot through to another sector. Both go to the arrival.
+- `travel` is `places.missing(link)` on a generated place’s link alone, as the plan’s table has it; a hand-made link, the Maw and any other link carry none (today’s `missing` gives false for each).
+
+```
+metric           value  unit     budget
+boundary-breaks  473    imports  475     ok
+cycles           5      cycles   5       ok
+```
