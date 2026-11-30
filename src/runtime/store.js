@@ -6,11 +6,18 @@
 // `tp-store:<key>` and `tp-store:worlds:<key>`, so a world survives a reload
 // there too. rt.saves stays for the small keys.
 //
-// createStore({ indexedDB, name, version, fallback }) → { ready →
-//   'idb' | 'memory', get(table, key) → value | null, read(table, key) →
-//   { ok, value } (ok false: the read failed, not an empty row), set(table,
-//   key, value) → true once written, remove(table, key), list(table,
-//   { prefix }) → [key, value][] by key }
+// createStore({ indexedDB, name, version, fallback, tables = TABLES }) → {
+//   ready → 'idb' | 'memory', get(table, key) → value | null, read(table,
+//   key) → { ok, value } (ok false: the read failed, not an empty row),
+//   set(table, key, value) → true once written, remove(table, key),
+//   list(table, { prefix }) → [key, value][] by key }. tables are the object
+//   stores this database holds; a table not among them isn't this store's.
+//
+// A new table goes in a database of its own (a name and its tables), never
+// into one that's out already: that would take its version up, and the
+// upgrade's versionchange closes every older tab's connection to it (see
+// onversionchange below), so a tab of the build before left open loses its
+// writes till it reloads. Only `saves` and `worlds` are ever mirrored.
 
 export const TABLES = ['saves', 'worlds', 'blobs'];
 const MIRRORED = { saves: 'tp-store:', worlds: 'tp-store:worlds:' };
@@ -23,11 +30,11 @@ const done = (req) =>
     req.onerror = () => fail(req.error);
   });
 
-function openDb(idb, name, version) {
+function openDb(idb, name, version, tables) {
   return new Promise((ok, fail) => {
     const req = idb.open(name, version);
     req.onupgradeneeded = () => {
-      for (const t of TABLES) if (!req.result.objectStoreNames.contains(t)) req.result.createObjectStore(t);
+      for (const t of tables) if (!req.result.objectStoreNames.contains(t)) req.result.createObjectStore(t);
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -39,19 +46,21 @@ function openDb(idb, name, version) {
   });
 }
 
-export function createStore({ indexedDB = null, name = 'tp-store', version = 1, fallback = null } = {}) {
-  const memory = new Map(TABLES.map((t) => [t, new Map()]));
+export function createStore({ indexedDB = null, name = 'tp-store', version = 1, fallback = null, tables = TABLES } = {}) {
+  const memory = new Map(tables.map((t) => [t, new Map()]));
   let db = null;
 
   // memory mode: what the fallback kept, back into the maps
   const recall = () => {
     if (!fallback) return;
     const keys = fallback.get(INDEX, null) ?? {};
-    for (const [table, prefix] of Object.entries(MIRRORED))
+    for (const [table, prefix] of Object.entries(MIRRORED)) {
+      if (!memory.has(table)) continue; // (another store's rows: not this one's)
       for (const k of keys[table] ?? []) {
         const v = fallback.get(prefix + k, null);
         if (v != null) memory.get(table).set(k, v);
       }
+    }
   };
   const mirror = (table, key, value) => {
     if (!fallback || !MIRRORED[table]) return;
@@ -73,7 +82,7 @@ export function createStore({ indexedDB = null, name = 'tp-store', version = 1, 
       const late = new Promise((_, fail) => {
         timer = setTimeout(() => fail(new Error('slow')), OPEN_MS);
       });
-      db = await Promise.race([openDb(indexedDB, name, version), late]).finally(() => clearTimeout(timer));
+      db = await Promise.race([openDb(indexedDB, name, version, tables), late]).finally(() => clearTimeout(timer));
       return 'idb';
     } catch {
       db = null;

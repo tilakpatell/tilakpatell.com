@@ -1,0 +1,176 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { parseSpaceId } from '../../src/lib/space/address.js';
+import { FAR, fillTable, mapStep, onChart, pressTurns, widest } from './endless-map.mjs';
+
+// A page as the map step sees one: the scene's chart (__universeDebug.charted)
+// and lane 2's sectors, run in Node. A zoom (a key, or the wheel's turns)
+// moves the chart's range rings and brings the chart's next answer, as a zoom
+// changes the ask's key; `tick` answers on each poll too, as the nav map's
+// once-a-second ask does; the `still` presses (by their count) move nothing,
+// as at the range's widest, though the map's ask still brings an answer. What a page.evaluate hands back goes through JSON, as it does from
+// a browser.
+function fakePage({ known = [], cap = 12, sectors = {}, answer = 1, tick = 0, mapOpen = false, still = [] } = {}) {
+  const world = { answers: 0, keys: [], wheel: [], range: 120000, table: [...known], told: [], open: mapOpen };
+  const zoom = (f) => {
+    world.range = Math.min(3000000, world.range * f);
+    world.answers += answer;
+  };
+  const win = {
+    __universeDebug: {
+      charted: {
+        cap,
+        answers: () => world.answers,
+        known: () => world.table.map((id) => ({ id, how: 'named', t: 0 })),
+        know: async (ids) => {
+          world.told.push(ids);
+          let n = 0;
+          for (const id of ids) if (!world.table.includes(id)) world.table.push(id) && n++;
+          return n;
+        },
+      },
+      expanse: { sectors: () => new Map(Object.entries(sectors).map(([key, n]) => [key, { systems: Array.from({ length: n }, (_, i) => ({ id: `${key}:${i}` })) }])) },
+      places: { resolve: () => null },
+    },
+    __universe: () => ({ ship: { x: 0, y: 0, z: 0 } }),
+    requestAnimationFrame: (cb) => setTimeout(() => cb(0), 0),
+  };
+  const ring = { getAttribute: () => String((1e5 / world.range) ** 0.375 * 470) };
+  const doc = {
+    querySelectorAll: (sel) => (sel === '.navmap-chart .navmap-ring' ? [ring] : []),
+    querySelector: (sel) => (sel === '.navmap-chart' ? { dataset: { level: world.range < 250000 ? 'neighbourhood' : 'universe' }, getBoundingClientRect: () => ({ left: 100, top: 50, width: 600, height: 600 }) } : null),
+  };
+  const stub = () => {
+    vi.stubGlobal('window', win);
+    vi.stubGlobal('document', doc);
+  };
+  const page = {
+    evaluate: async (fn, arg) => {
+      stub();
+      const r = await fn(arg);
+      return r === undefined ? undefined : JSON.parse(JSON.stringify(r));
+    },
+    $eval: async (sel, fn) => {
+      stub();
+      return fn(doc.querySelector(sel));
+    },
+    waitForFunction: async (fn, arg) => {
+      stub();
+      for (let i = 0; i < 40; i++) {
+        if (fn(arg)) return true;
+        world.answers += tick;
+      }
+      throw new Error('Timeout 30000ms exceeded.');
+    },
+    $: async (sel) => (sel === '.navmap' && world.open ? {} : null),
+    keyboard: {
+      press: async (key) => {
+        world.keys.push(key);
+        if (key === 'Escape') world.open = false;
+        else if (still.includes(world.keys.length)) world.answers += answer; // (an answer, but the rings stay)
+        else zoom(key === '+' ? 1 / 1.5 : 1.5);
+      },
+    },
+    mouse: {
+      move: async (x, y) => world.wheel.push(['at', x, y]),
+      wheel: async (dx, dy) => {
+        world.wheel.push(['wheel', dy]);
+        zoom(dy > 0 ? 1.5 : 1 / 1.5);
+      },
+    },
+  };
+  return { page, world };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('the ship on the chart at a step', () => {
+  it('is ok when the marker is drawn inside the chart’s circle', async () => {
+    const { page } = fakePage();
+    const look = vi.fn(async () => ({ drawn: true, inside: true, edge: false, readout: 'Sector 1, 0, 0 · Level' }));
+    await expect(onChart(page, { look })).resolves.toMatchObject({ map: 'ok', why: null, readout: 'Sector 1, 0, 0 · Level' });
+    expect(look).toHaveBeenCalledWith(page, expect.objectContaining({ timeout: expect.any(Number) }));
+  });
+  it('fails when the marker isn’t drawn, or is off the circle, and says which', async () => {
+    const { page } = fakePage();
+    const off = await onChart(page, { look: async () => ({ drawn: false, inside: false, edge: false, readout: null }) });
+    expect(off).toMatchObject({ map: 'FAIL', why: expect.stringMatching(/isn’t on the nav map’s chart/) });
+    const out = await onChart(page, { look: async () => ({ drawn: true, inside: false, edge: true, readout: 'Sector 0, 0, 0 · Level' }) });
+    expect(out).toMatchObject({ map: 'FAIL', why: expect.stringMatching(/outside the chart’s circle/) });
+  });
+  it('fails, and never throws, when the map never comes, and closes one it left open', async () => {
+    const { page, world } = fakePage({ mapOpen: true });
+    const seen = await onChart(page, {
+      look: async () => {
+        throw new Error('page.waitForSelector: Timeout 300000ms exceeded.\nCall log: …');
+      },
+    });
+    expect(seen).toMatchObject({ map: 'FAIL', drawn: false, why: expect.stringMatching(/Timeout 300000ms exceeded\.\)$/) });
+    expect(world.keys).toEqual(['Escape']);
+    const shut = fakePage();
+    await onChart(shut.page, { look: async () => Promise.reject(new Error('gone')) });
+    expect(shut.world.keys).toEqual([]); // (no Escape for a map that isn't open: the flight would take it)
+  });
+});
+
+describe('the presses the chart’s ask is timed over', () => {
+  it('presses each key in turn, each waited on till the zoom has landed and the chart answers again, till it has answered 20 more times', async () => {
+    const { page, world } = fakePage();
+    await expect(pressTurns(page, ['-', '+'])).resolves.toEqual({ ok: true, presses: 20, answers: 20 });
+    expect(world.keys).toEqual(Array.from({ length: 20 }, (_, i) => (i % 2 ? '+' : '-')));
+    expect(world.range).toBeCloseTo(120000); // (a whole number of turns: the view ends where it began)
+  });
+  it('counts the answers the map asks for by itself too, and ends on a whole turn', async () => {
+    const { page, world } = fakePage({ answer: 2 });
+    const r = await pressTurns(page, ['+', '-'], { more: 5 });
+    expect(r).toEqual({ ok: true, presses: 4, answers: 8 });
+    expect(world.keys).toEqual(['+', '-', '+', '-']);
+  });
+  it('gives up when a press brings no answer, or moves nothing', async () => {
+    const { page, world } = fakePage({ answer: 0 });
+    await expect(pressTurns(page, ['-', '+'])).resolves.toEqual({ ok: false, presses: 1, answers: 0 });
+    expect(world.keys).toEqual(['-']);
+    const { page: stuck, world: w } = fakePage({ still: [2] });
+    await expect(pressTurns(stuck, ['-', '+'])).resolves.toEqual({ ok: false, presses: 2, answers: 1 }); // (its answer isn't the zoom's)
+    expect(w.keys).toEqual(['-', '+']);
+  });
+});
+
+describe('the chart out to its widest', () => {
+  it('turns the wheel over the chart’s middle with no wait between, till the rings land', async () => {
+    const { page, world } = fakePage();
+    await expect(widest(page)).resolves.toBe(true);
+    expect(world.wheel).toEqual([['at', 400, 350], ...Array(10).fill(['wheel', 100])]);
+    expect(world.range).toBe(3000000);
+  });
+});
+
+describe('the table filled to its cap', () => {
+  it('takes the twenty far systems from one sector out of the 3 × 3 × 3 round E:1,0', () => {
+    expect(FAR).toHaveLength(20);
+    expect(FAR.map((id) => parseSpaceId(id)?.key)).toEqual(Array(20).fill('E:5,-3'));
+    expect(new Set(FAR).size).toBe(20);
+    expect(Object.isFrozen(FAR)).toBe(true);
+  });
+  it('fills it with systems at hand and then the far ones, none it knows already, and nothing dropped', async () => {
+    const { page, world } = fakePage({ cap: 12, known: ['E:1,0:0', 'E:9,9:1', 'E:5,-3:1'], sectors: { 'E:1,0': 10, 'E:2,0': 5 } });
+    const far = ['E:5,-3:0', 'E:5,-3:1', 'E:5,-3:2'];
+    await expect(fillTable(page, { far })).resolves.toEqual({ asked: 9, n: 9, size: 12, cap: 12, hand: 7, far: 2 });
+    expect(world.told).toEqual([['E:1,0:1', 'E:1,0:2', 'E:1,0:3', 'E:1,0:4', 'E:1,0:5', 'E:1,0:6', 'E:1,0:7', 'E:5,-3:0', 'E:5,-3:2']]);
+  });
+  it('asks nothing of a table at its cap', async () => {
+    const { page } = fakePage({ cap: 3, known: ['E:1,0:0', 'E:1,0:1', 'E:1,0:2'], sectors: { 'E:1,0': 10 } });
+    await expect(fillTable(page, { far: ['E:5,-3:0'] })).resolves.toMatchObject({ asked: 0, n: 0, size: 3, cap: 3 });
+  });
+});
+
+describe('the map step', () => {
+  it('fails, and presses nothing, when the ship never gets to Ledex', async () => {
+    const { page, world } = fakePage({ sectors: { 'E:1,0': 3 } });
+    const fail = vi.fn();
+    const until = vi.fn(async () => true);
+    await expect(mapStep({ page, fail, until, shots: '/nowhere' })).resolves.toBeUndefined();
+    expect(fail).toHaveBeenCalledTimes(1);
+    expect(fail.mock.calls[0][0]).toMatch(/^map: never by E:1,0:0/);
+    expect(world.keys).toEqual([]);
+  });
+});
