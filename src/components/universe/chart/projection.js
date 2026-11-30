@@ -2,11 +2,14 @@
 // on a focus (the ship, by default), on the 0.375-power radial scale the map
 // has always had, re-centred wherever the focus is. Near detail opens up and
 // far places still fit, at any zoom from a system to everything known.
-// Pure: no imports, numbers in and out. A view is
-//   { focus: [x, y, z], range, yaw, pitch, follow }
+// Pure: numbers in and out. A view is
+//   { focus: [x, y, z], range, yaw, pitch, follow, lens? }
 // range is how far out the chart's rim is; yaw turns it about the vertical;
 // pitch tilts it from straight down (0) towards the side (CHART.pitchMax);
-// follow says the focus rides with the ship.
+// follow says the focus rides with the ship. A view whose lens is 'camera'
+// (the nav map's) is drawn by camera.js instead: a true scale seen through a
+// real camera, every call here the same; without one (the flat mini-map's)
+// it's the radial scale below.
 //
 // CHART, FRAMES
 // createView(partial) → view; warp(d, range) → the scaled offset
@@ -16,13 +19,18 @@
 // levelOf(range) → 'system' | 'neighbourhood' | 'universe'
 // reachOn(view, at, reach) → a body's radius on the chart
 // ringsFor(range) → the range rings' radii, powers of ten
-// toFrame(frame, [u, v], { pin }) → { x, y, edge }
+// toFrame(frame, [u, v], { pin }) → { x, y, edge }   (a box frame's `box`, where it has one, is the part of it left clear)
 // between(from, to, k) → the view k of the way (0…1) from one to the other
 //
 // Every mark stands on a stem from the focus's level. Looking straight down,
 // a true projection would hide every height, so the stems never shrink below
 // CHART.stemFloor of their tilted length: a short oblique stem still says up
 // or down.
+
+import { CAMERA, cameraProject, cameraReach, cameraUnproject } from './camera';
+
+const camera = (view) => view.lens === 'camera';
+const pitchMaxOf = (view) => (camera(view) ? CAMERA.pitchMax : CHART.pitchMax);
 
 export const CHART = {
   power: 0.375,
@@ -59,8 +67,9 @@ export function createView(partial = {}) {
     focus: partial.focus ? [...partial.focus] : [0, 0, 0],
     range: Number.isFinite(partial.range) && partial.range > 0 ? partial.range : CHART.range.open,
     yaw: wrap(partial.yaw ?? 0),
-    pitch: clamp(partial.pitch ?? 0, 0, CHART.pitchMax),
+    pitch: clamp(partial.pitch ?? 0, 0, pitchMaxOf(partial)),
     follow: Boolean(partial.follow),
+    ...(partial.lens === 'camera' ? { lens: 'camera' } : {}),
   };
 }
 
@@ -72,6 +81,7 @@ export function warp([dx, dy, dz], range) {
 }
 
 export function project(view, at) {
+  if (camera(view)) return cameraProject(view, at);
   const f = view.focus;
   const d = [at[0] - f[0], (at[1] ?? f[1]) - f[1], at[2] - f[2]];
   const [wx, wy, wz] = warp(d, view.range);
@@ -91,6 +101,7 @@ export function project(view, at) {
 }
 
 export function unproject(view, [u, v]) {
+  if (camera(view)) return cameraUnproject(view, [u, v]);
   const f = view.focus;
   const a = u;
   const b = v / Math.cos(view.pitch);
@@ -122,7 +133,7 @@ export function panBy(view, [du, dv]) {
 export function orbitBy(view, [dyaw, dpitch]) {
   if (!Number.isFinite(dyaw) || !Number.isFinite(dpitch)) return view;
   const yaw = wrap(view.yaw + dyaw);
-  const pitch = clamp(view.pitch + dpitch, 0, CHART.pitchMax);
+  const pitch = clamp(view.pitch + dpitch, 0, pitchMaxOf(view));
   return yaw === view.yaw && pitch === view.pitch ? view : { ...view, yaw, pitch };
 }
 
@@ -143,6 +154,7 @@ export function track(view, ship) {
 export const levelOf = (range) => CHART.levels.find((l) => range < l.upTo).id;
 
 export function reachOn(view, at, reach) {
+  if (camera(view)) return cameraReach(view, at, reach);
   const f = view.focus;
   const dist = Math.hypot(at[0] - f[0], (at[1] ?? f[1]) - f[1], at[2] - f[2]);
   const rho = (r) => (Math.max(0, r) / view.range) ** CHART.power;
@@ -168,11 +180,13 @@ export function toFrame(frame, [u, v], { pin = false } = {}) {
     }
     return { x, y, edge };
   }
+  // (a box with panels over it, the nav map's stage: `box` is the part left clear, which a pinned mark is held in)
   const p = frame.pad ?? 0;
-  const edge = x < p || x > frame.w - p || y < p || y > frame.h - p;
+  const b = frame.box ?? { x0: 0, y0: 0, x1: frame.w, y1: frame.h };
+  const edge = !(x >= b.x0 + p && x <= b.x1 - p && y >= b.y0 + p && y <= b.y1 - p); // (a point that isn't a number is off it)
   if (edge && pin) {
-    x = clamp(x, p, frame.w - p);
-    y = clamp(y, p, frame.h - p);
+    x = clamp(Number.isFinite(x) ? x : frame.cx, b.x0 + p, b.x1 - p);
+    y = clamp(Number.isFinite(y) ? y : frame.cy, b.y0 + p, b.y1 - p);
   }
   return { x, y, edge };
 }
@@ -191,5 +205,6 @@ export function between(from, to, k) {
     yaw: wrap(from.yaw + turn * k),
     pitch: lerp(from.pitch, to.pitch),
     follow: to.follow,
+    ...(to.lens ? { lens: to.lens } : {}),
   };
 }

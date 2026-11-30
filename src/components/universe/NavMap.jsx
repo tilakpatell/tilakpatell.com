@@ -5,10 +5,11 @@ import { CHART_VIEWS, DESTINATIONS, DRIVES, KINDS, destinationById, distanceTo, 
 import { mapSectorOf } from './layout';
 import { sectorAt } from '../../lib/space/address';
 import { LENGTH } from './scale';
-import { FRAMES } from './chart/projection';
+import { STAGE } from './chart/stage';
 import { HAND_MARKS, liveMarks, markById, openView, presetOf, presetView } from './chart/marks';
 import { chartKey } from './chart/input';
 import { useChartView } from './chart/useChartView';
+import { useStageFrame } from './chart/useStageFrame';
 import NavChart from './chart/NavChart';
 import { CHART_WORDS, FLY_PAST, JAMMED, NAV, PICK_A_SHIP, jumpState } from './words';
 import './navmap.css';
@@ -32,7 +33,11 @@ import './navmap.css';
 // between them, and its course is drawn to that portal.
 //
 // Drawn into <body> over everything, as a dialog. The chart is
-// chart/NavChart.jsx: centred on the ship wherever it is, zoomed from a
+// chart/NavChart.jsx, and it's the dialog's whole ground: a star chart seen
+// through a camera (chart/camera.js), the sectors a grid on a plane running
+// off into the dark, the header, the filters and the side panel floating
+// over it on glass (chart/useStageFrame.js measures what they leave clear).
+// It's centred on the ship wherever it is, zoomed from a
 // system out to everything (the wheel, a pinch, + − 0, its buttons), moved
 // by a drag, tilted and turned by a Shift- or right-drag or two fingers,
 // every place on a stem from the ship's level, with a button per place
@@ -67,8 +72,10 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const close = useRef(null);
   const search = useRef(null);
   const [open] = useState(() => openView(now?.ship));
-  const chart = useChartView(box, { open, ship: now?.ship ?? null, frame: FRAMES.nav });
+  const { frame, covers } = useStageFrame(box);
+  const chart = useChartView(box, { open, ship: now?.ship ?? null, frame });
   const preset = presetOf(chart.view);
+  const lookingDown = chart.view.pitch === 0 && chart.view.yaw === 0; // (the chart's last tool tips it back up then)
   const shipSector = sectorOfShip(now?.ship);
   const picked = pick ? destinationById(pick) : null;
   const flying = Boolean(now?.ship);
@@ -300,7 +307,9 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
             onGo={go}
             onRegion={(id) => chart.goTo(presetView(id, now?.ship))}
             out={out && { ...out, icon: <RiArrowLeftLine className="h-3.5 w-3.5" aria-hidden="true" /> }}
-            tools={{ onZoomIn: chart.zoomIn, onZoomOut: chart.zoomOut, onShip: now?.ship ? chart.back : null, atShip: chart.view.follow, onFlat: chart.flatten, flat: chart.view.pitch === 0 && chart.view.yaw === 0 }}
+            frame={frame}
+            covers={covers}
+            tools={{ onZoomIn: chart.zoomIn, onZoomOut: chart.zoomOut, onShip: now?.ship ? chart.back : null, atShip: chart.view.follow, onFlat: lookingDown ? () => chart.goTo({ ...chart.view, pitch: STAGE.pitch }) : chart.flatten, flatLabel: lookingDown ? CHART_WORDS.tilt : CHART_WORDS.flat }}
             readout={readoutOf(now?.ship)}
             handlers={chart.handlers}
             boxRef={box}
