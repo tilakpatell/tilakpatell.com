@@ -11,10 +11,15 @@ import { CHART_WORDS } from '../words';
 // focus, the sector grid fading out round it, the rings round the home
 // system, the belt and the Curve, every mark on its stem (up for above the
 // ship, dashed down for below), the wonders as they are, the crew's war, the
-// course, the other pilots, the far fights and the ship, always (pinned to
-// the rim when it's off the chart); over that a button per place, its name
-// on whichever side is clear (place.js, through chartLabels.js). Under the
-// circle, a bar: where the ship is (its sector and height) and the tools.
+// course, the other pilots, the traffic close in, the far fights, the events
+// going on and the ship, always (pinned to the rim when it's off the chart);
+// over that a button per place, its name on whichever side is clear
+// (place.js, through chartLabels.js), and a far fight's, an event's and the
+// way back's name. The way back, and the places you know past the range, are
+// pinned to the rim however far off; a generated place gives way to the
+// hand-made ones, named after them and hidden under their names and dots
+// (data-under), so the portfolio's places read first. Under the circle, a
+// bar: where the ship is (its sector and height) and the tools.
 // Pure placing: what's drawn where is projection.js's and place.js's.
 
 const V = FRAMES.nav.w;
@@ -55,6 +60,11 @@ function paintStars(canvas) {
 const pts = (list) => list.map(([u, v]) => `${(V / 2 + u * FRAMES.nav.r).toFixed(1)},${(V / 2 + v * FRAMES.nav.r).toFixed(1)}`).join(' ');
 const pct = (x, y) => ({ left: `${(x / V) * 100}%`, top: `${(y / V) * 100}%` });
 const at = (view, p) => toFrame(FRAMES.nav, [project(view, p).u, project(view, p).v]);
+// the live marks named on the chart but no place to pick: a label each, in its own colour (navmap.css)
+const LABELS = { fight: 'navmap-fightname', event: 'navmap-eventname', came: 'navmap-eventname' };
+const labelOnly = (mark) => Object.hasOwn(LABELS, mark.kind) && !mark.pickable;
+// (the generated places give way to the hand-made core)
+const yields = (mark) => mark.generated === true;
 
 // a wonder's or the sun's glyph, as the chart has always drawn them
 function Glyph({ p }) {
@@ -135,6 +145,9 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
   const placed = placeMarks(view, marks, FRAMES.nav, {
     level,
     keep: [pick, hover, 'chart:home'], // (home is always on the chart: at the rim, the way back, when it's far)
+    // (the way back after a wormhole's throw, and the nearest places you know, at the rim however far off)
+    pin: marks.filter((m) => m.kind === 'came' || m.pinned === true).map((m) => m.id),
+    yields,
     scale,
     measure,
     height: NAME_H,
@@ -146,7 +159,7 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
     ],
   });
   const glyphs = placed.filter((p) => ['sun', 'cloud', 'hole', 'star', 'portal'].includes(p.mark.shape)).sort((a, b) => a.depth - b.depth);
-  const listed = placed.filter((p) => p.mark.pickable || REGION_OF[p.id] || p.mark.kind === 'fight');
+  const listed = placed.filter((p) => p.mark.pickable || REGION_OF[p.id] || labelOnly(p.mark));
   const regions = REGIONS.filter((r) => r.levels.includes(level));
   const courseAt = course && shipAt ? toFrame(FRAMES.nav, (({ u, v }) => [u, v])(project(view, course.to)), { pin: true }) : null;
   const frontAt = front ? at(view, front.at) : null;
@@ -194,11 +207,16 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
               </g>
             ) : null,
           )}
-          {glyphs.map((p) => (
-            <g key={`glyph:${p.id}`} opacity={dim?.has(p.id) ? 0.35 : 1}>
-              <Glyph p={p} />
-            </g>
-          ))}
+          {/* (only a dimmed glyph wants a group of its own: a crowd of generated stars makes none) */}
+          {glyphs.map((p) =>
+            dim?.has(p.id) ? (
+              <g key={`glyph:${p.id}`} opacity={0.35}>
+                <Glyph p={p} />
+              </g>
+            ) : (
+              <Glyph key={`glyph:${p.id}`} p={p} />
+            ),
+          )}
           {/* the crew's war (front.js): its sectors in a line, each in the colour of the side that holds it, and the front */}
           {front && (
             <g className="navmap-war">
@@ -217,11 +235,24 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
               <rect key={p.id} x={p.x - 4} y={p.y - 4} width="8" height="8" className="navmap-pilot" transform={`rotate(45 ${p.x} ${p.y})`} />
             ))}
           {placed
+            .filter((p) => p.mark.shape === 'traffic')
+            .map((p) => (
+              <circle key={p.id} cx={p.x} cy={p.y} r="2.5" className="navmap-traffic" />
+            ))}
+          {placed
             .filter((p) => p.mark.kind === 'fight')
             .map((p) => (
               <g key={p.id} transform={`translate(${p.x} ${p.y})`} className="navmap-fight">
                 <circle r="9" className="navmap-fight-ring" />
                 <path d="M-4 -4 L4 4 M4 -4 L-4 4" />
+              </g>
+            ))}
+          {placed
+            .filter((p) => p.mark.shape === 'event')
+            .map((p) => (
+              <g key={p.id} transform={`translate(${p.x} ${p.y})`} className="navmap-event">
+                <circle r="10" className="navmap-event-ring" />
+                <circle r="3" />
               </g>
             ))}
           {shipAt && (
@@ -235,22 +266,27 @@ export default function NavChart({ view, marks, ship = null, course = null, fron
           {listed.map((p) => {
             const { mark } = p;
             const off = p.side === null || undefined;
-            const name = (
+            // (a generated place under the core's names or dots gives way, hidden: its li stays, empty,
+            // till the list lights it, which keeps it on the chart and so never under)
+            const hidden = p.under;
+            const name = hidden ? null : (
               <span className="navmap-name" style={{ '--lx': `${p.dx}px`, '--ly': `${p.dy}px` }} data-off={off}>
                 {mark.name}
               </span>
             );
             const d = destinationById(mark.id);
+            // (a generated place's type is its own: nav.js has no destination for it; the way back's is its name alone)
+            const type = d?.type ?? mark.type ?? (mark.kind === 'came' ? '' : mark.kind);
             return (
-              <li key={mark.id} style={{ ...pct(p.x, p.y), '--c': mark.color }} data-id={mark.id} data-kind={mark.kind === 'moon' ? 'world' : mark.kind} data-side={p.side ?? undefined} data-quiet={off} data-dim={dim?.has(mark.id) || undefined} data-hover={hover === mark.id || undefined} data-pick={pick === mark.id || undefined}>
-                {mark.kind === 'fight' ? (
-                  <span className="navmap-place navmap-fightname">{name}</span>
+              <li key={mark.id} style={{ ...pct(p.x, p.y), '--c': mark.color }} data-id={mark.id} data-kind={mark.kind === 'moon' ? 'world' : mark.kind} data-side={p.side ?? undefined} data-quiet={off} data-under={p.under || undefined} data-dim={dim?.has(mark.id) || undefined} data-hover={hover === mark.id || undefined} data-pick={pick === mark.id || undefined}>
+                {hidden ? null : labelOnly(mark) ? (
+                  <span className={`navmap-place ${LABELS[mark.kind]}`}>{name}</span>
                 ) : REGION_OF[mark.id] ? (
                   <button type="button" className="navmap-place navmap-region-btn" onClick={() => onRegion?.(REGION_OF[mark.id])}>
                     {name}
                   </button>
                 ) : (
-                  <button type="button" className="navmap-place" aria-pressed={pick === mark.id} aria-current={here === mark.id ? 'location' : undefined} aria-label={`${mark.name}, ${d?.type ?? mark.kind}${here === mark.id ? ', you’re here' : ''}`} onClick={() => onChoose?.(mark.id)} onDoubleClick={() => onGo?.(mark.id)}>
+                  <button type="button" className="navmap-place" aria-pressed={pick === mark.id} aria-current={here === mark.id ? 'location' : undefined} aria-label={`${mark.name}${type ? `, ${type}` : ''}${here === mark.id ? ', you’re here' : ''}`} onClick={() => onChoose?.(mark.id)} onDoubleClick={() => onGo?.(mark.id)}>
                     <span className="navmap-dot" aria-hidden="true" />
                     {name}
                   </button>

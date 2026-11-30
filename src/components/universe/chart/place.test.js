@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHART, FRAMES, createView, levelOf } from './projection';
-import { fitRange, miniView, placeMarks, placeShip, reveal, ringOn, sectorGrid } from './place';
+import { CHART, FRAMES, createView, levelOf, unproject } from './projection';
+import { fitRange, labelSize, miniView, placeMarks, placeShip, reveal, ringOn, sectorGrid } from './place';
 
 const ALL = ['system', 'neighbourhood', 'universe'];
 const M = (id, at, more = {}) => ({ id, kind: 'world', name: id.toUpperCase(), at, priority: 50, color: '#fff', levels: ALL, ...more });
@@ -63,5 +63,57 @@ describe('placing marks', () => {
     expect(st).toBeDefined();
     expect(Math.hypot(st.x - 500, st.y - 500)).toBeLessThanOrEqual(470);
     expect(st.y).toBeGreaterThan(st.footY);
+  });
+});
+
+// (the map point the nav frame draws at those pixels, and two boxes overlapping)
+const drawnAt = (x, y) => unproject(view, [(x - 500) / 470, (y - 500) / 470]);
+const meet = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+
+describe('marks that give way to the rest', () => {
+  const yields = (m) => m.generated === true;
+  // three generated marks round a place, on the boxes of its first three sides (right, left, upright)
+  const round = (x, y, i) => [[x + 70, y], [x - 70, y], [x + 30, y - 20]].map(([u, v], k) => M(`g${i}${k}`, drawnAt(u, v), { name: `G${i}${k}`, priority: -10, generated: true }));
+  const rest = [M('a', drawnAt(600, 500), { name: 'Alderaan Station' }), M('b', drawnAt(400, 420), { name: 'Bespin Cloud City', priority: 40 })];
+  const crowd = [...round(600, 500, 0), ...round(400, 420, 1)];
+  const sides = (placed) => placed.filter((p) => !yields(p.mark)).map((p) => [p.id, p.side]);
+  it('names the rest side for side as if the yielding marks weren’t there', () => {
+    const alone = sides(placeMarks(view, rest, FRAMES.nav));
+    expect(alone.every(([, side]) => side !== null)).toBe(true);
+    expect(sides(placeMarks(view, [...rest, ...crowd], FRAMES.nav))).not.toEqual(alone); // (in one pass the crowd's dots take a side the rest had)
+    expect(sides(placeMarks(view, [...rest, ...crowd], FRAMES.nav, { yields }))).toEqual(alone);
+  });
+  it('puts the yielding names clear of the rest’s, and marks a yielding dot under one of theirs', () => {
+    const both = placeMarks(view, [...rest, ...crowd], FRAMES.nav, { yields });
+    expect(both.some((p) => yields(p.mark) && p.under)).toBe(true);
+    expect(both.filter((p) => !yields(p.mark)).every((p) => p.under === false)).toBe(true);
+    const h = labelSize('', 11)[1];
+    const box = (p) => ({ x0: p.x + p.dx, y0: p.y + p.dy, x1: p.x + p.dx + labelSize(p.mark.name, 11)[0], y1: p.y + p.dy + h });
+    const named = both.filter((p) => p.side);
+    for (const g of named.filter((p) => yields(p.mark))) for (const r of named.filter((p) => !yields(p.mark))) expect(meet(box(g), box(r)), `${g.id} ${r.id}`).toBe(false);
+  });
+  it('never lets the pick give way, and is as it was without it', () => {
+    const picked = placeMarks(view, [...rest, ...crowd], FRAMES.nav, { yields, keep: ['g00'] }).find((p) => p.id === 'g00');
+    expect(picked.under).toBe(false);
+    expect(picked.side).not.toBeNull();
+    expect(placeMarks(view, marks, FRAMES.nav).every((p) => p.under === false)).toBe(true);
+  });
+  // (an li under the rest is hidden till a hover from the list: a name laid out for it would take room unseen)
+  it('lays out no name for a yielding mark under the rest’s, but keeps it a side for a hover', () => {
+    const hidden = M('gu', drawnAt(600, 500), { name: 'Under', priority: 0, generated: true });
+    const seen = M('gv', drawnAt(520, 500), { name: 'Vis', priority: -10, generated: true });
+    const placed = placeMarks(view, [rest[0], hidden, seen], FRAMES.nav, { yields });
+    const [u, v] = ['gu', 'gv'].map((id) => placed.find((p) => p.id === id));
+    expect([u.under, u.side, v.under, v.side]).toEqual([true, null, false, 'right']);
+    expect(u.dx).not.toBe(0);
+  });
+  it('draws a pinned mark past the range at the rim, named at its own priority, never over the pick', () => {
+    const way = M('way', [5e6, 0, 0], { priority: 75 });
+    expect(placeMarks(view, [way], FRAMES.nav)).toEqual([]);
+    const [far] = placeMarks(view, [way], FRAMES.nav, { pin: ['way'] });
+    expect(far.edge).toBe(true);
+    expect(Math.hypot(far.x - 500, far.y - 500)).toBeLessThanOrEqual(470);
+    const both = placeMarks(view, [way, M('pick', [5e6, 0, 200], { priority: 10 })], FRAMES.nav, { pin: ['way'], keep: ['pick'] });
+    expect(both.find((p) => p.id === 'pick').side).not.toBeNull();
   });
 });

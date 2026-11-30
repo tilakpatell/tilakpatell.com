@@ -123,6 +123,31 @@ The universe level, the gargantuans alone, is about 0.1 ms. A first run at a sys
 
 `scene.js` stays 6,248 lines by `wc -l`: the chart’s wiring adds three (its import, its line beside the places and its `dispose`), and three go. The handle takes lane 3’s lookups as one spread of `places.handle` with the chart beside it, where three lines were, and `where()` is made where the handle names it, where a line held it as `whereNow`. `universeStore` comes through the runtime’s index, which `scene.js` imports already.
 
+## Task 9: the chart draws what moves, and the core stays over the generated places
+
+`NavChart` draws the traffic (a dot each, close in), the events going on (a dashed amber ring, named) and the way back (the portal’s glyph: a button when it is a place, a label when it isn’t). The way back and the places you know past the range are pinned to the rim (`placeMarks`’ `pin`). The generated places give way to the hand-made ones (`yields`): the hand-made names go down first as if the generated places weren’t there, and a generated dot on one of their names or dots is `under` and hidden. The nav map hands the chart `liveMarks(now)` whole again, and `drawnLive` is gone, its two tests replaced by their successors: every name the chart lays out at the Potter view is listed, and every named live mark is a fight, an event or the way back.
+
+Two calls the plan didn’t make, each pinned by a test that failed first:
+- **A generated place under the core gets no name laid out.** Its `li` is hidden, so a name placed for it would take room from a generated name that shows, unseen (the review’s “no name laid out and never shown”). It keeps the side a hover would show it on. At the home spawn’s open view, 106 of the crowded test’s 120 are under.
+- **Its `li` stays, empty, till the list lights it.** Nothing hidden can be clicked or reached by Tab, so a button there does nothing; the light keeps the place on the chart (`keep`), which is never under, and its button comes with it. A glyph is wrapped in a group only when dimmed.
+
+### The render’s time, in Node
+
+A scratch test (`src/components/universe/chart/navchart.time.test.jsx`, run with `npx vitest run` and deleted; a copy is in `lab/6b-t9/`, ignored), on the crowded test’s marks at the home spawn’s open view (the universe level, the 120 known) and at the neighbourhood round home (two presses of +, the 120 not known): `HAND_MARKS` (54), 120 generated rows and 20 live marks (8 pilots, 4 far fights, 6 events, a ship of the traffic and the way back), 194 in all. Ten calls to warm up, then 50 of each, interleaved: `placeMarks` with `yields` and `pin`, `NavChart` with all 194, and `NavChart` with `HAND_MARKS` alone. Medians in ms, three runs one after another, on 30 November 2026 with another lane on the machine (a load of 5.4 to 5.8).
+
+| view | what | run 1 | run 2 | run 3 | bound |
+| --- | --- | --: | --: | --: | --: |
+| open (universe) | `placeMarks` | 0.92 | 0.80 | 1.08 | 2 |
+| | the render, all 194 | 5.65 | 5.49 | 7.34 | |
+| | the render, `HAND_MARKS` alone | 2.17 | 2.01 | 3.35 | |
+| | what this lane adds | 3.48 | 3.48 | 3.99 | 4 |
+| neighbourhood | `placeMarks` | 0.40 | 0.48 | 0.51 | 2 |
+| | what this lane adds | 2.23 | 2.20 | 3.21 | 4 |
+
+- **The first cut was over:** 4.99, 6.18 and 5.15 ms added at the open view (a load of 4 to 6). A profile of 200 renders put 64 % of the render in React’s development build (`jsxDEV` and the server renderer’s checks of each prop), about 6 µs an element, and the 120 generated places added 720 elements: a group and a circle a glyph, an `li`, a button, a dot and a name each. The two calls above take that to 282 at the open view (106 empty `li`s and 120 circles, and the 14 shown with their buttons), and the second pass names 14, not 120. No mark is dropped.
+- **In React’s production build**, which visitors run: the same marks through a production server bundle (`vite build --ssr`, run once and deleted), three runs: 1.57, 1.39 and 1.25 ms added at the open view (the hand-made render 1.33 to 1.62 ms), 0.80, 1.08 and 0.80 at the neighbourhood. A phone is about four times slower.
+- **The hand-made render alone** is 2.0 to 3.4 ms here, not the plan’s 5.5: that was measured with another lane’s whole suite on the machine.
+
 ## PR 6b.1’s gate (Tasks 1 to 6)
 
 Run on 30 November 2026 on `eu/lane-6b` at `b9658deb2` (Task 6’s commit), with lane 4b’s gate on the machine (a load of 1 to 8.5).

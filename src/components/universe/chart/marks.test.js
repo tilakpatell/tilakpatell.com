@@ -3,7 +3,7 @@ import { CHART_VIEWS, DESTINATIONS, destinationById } from '../nav';
 import { MOONS } from '../universes';
 import { SECTORS } from '../layout';
 import { levelOf } from './projection';
-import { HAND_MARKS, drawnLive, liveMarks, markById, openView, presetOf, presetView, REGION_OF } from './marks';
+import { HAND_MARKS, liveMarks, markById, openView, presetOf, presetView, REGION_OF } from './marks';
 import { NEIGHBOURHOODS } from '../neighbourhoods';
 import { CHART_WORDS, EVENT } from '../words';
 import { chartRow, generatedMarks, mergeMarks } from './generated';
@@ -86,11 +86,12 @@ describe('what moves, in 3D', () => {
     const m = liveMarks({ ship, cameFrom: { id: 'wormhole:3', at: [1, 2, 3] }, events: [{ id: 'e:1', x: 1, y: 0, z: 1 }], traffic: [{ id: 1, x: 1, y: 0, z: 1 }], farFights: [{ id: 'f', x: 1, z: 1 }], pilots: [{ id: 'p', x: 1, z: 1 }] });
     expect(m.map((x) => x.kind)).toEqual(['pilot', 'fight', 'traffic', 'event', 'came']);
   });
-  it('hands the nav map only the pilots and the far fights till its chart draws the rest', () => {
-    const now = { ship, cameFrom: { id: 'E:40,-3:w12', at: [1, 2, 3] }, events: [{ id: 'e:1', name: 'x', x: 1, y: 0, z: 1 }], traffic: [{ id: 1, x: 1, y: 0, z: 1 }], farFights: [{ id: 'f', x: 1, z: 1 }], pilots: [{ id: 'p', x: 1, z: 1 }] };
-    expect(drawnLive(now)).toEqual(liveMarks(now).slice(0, 2));
-    expect(drawnLive(now).map((m) => m.kind)).toEqual(['pilot', 'fight']);
-    expect(drawnLive(null)).toEqual([]);
+  it('hands the nav map every live mark, named only where its chart lists one', () => {
+    const now = { ship, cameFrom: { id: 'E:40,-3:w12', at: [1, 2, 3] }, events: [{ id: 'e:1', name: 'x', x: 1, y: 0, z: 1 }], traffic: [{ id: 1, x: 1, y: 0, z: 1 }], farFights: [{ id: 'f', x: 1, z: 1, label: 'Fighting near Ember' }], pilots: [{ id: 'p', x: 1, z: 1 }] };
+    const m = liveMarks(now);
+    expect(m.map((x) => x.kind)).toEqual(['pilot', 'fight', 'traffic', 'event', 'came']);
+    // (NavChart.jsx lists a far fight's, an event's and the way back's name; a pilot and a ship of the traffic have none)
+    expect(m.filter((x) => x.name).map((x) => x.kind)).toEqual(['fight', 'event', 'came']);
   });
   it('reads a where() from before any of this, or a broken one, as nothing new', () => {
     expect(liveMarks({ ship, traffic: 'x', events: [null, { id: 'e', x: NaN, y: 0, z: 0 }], cameFrom: { id: 'x', at: [NaN, 0, 0] } })).toEqual([]);
