@@ -638,3 +638,84 @@ The tests, each seen failing first:
 - “sets the traffic’s crew for the sector the ship starts in”: a resume in the pocket gives `rickmorty`, the arrival `main`, a pick the ship `spawn()` parked, and a start Rick’s portal takes over or one in a pocket universe calls it once. It failed with no call.
 - The cadence test’s “at the shared clock’s time” now reads the shared clock at the update that wrote, not the last `now()` asked, since each look now asks `now()` for `lastShip`’s time. It holds the same thing, read directly, and passed on the code before the change.
 - `HomeOffer.test.jsx` runs the part by hand, as `online/PartyDialog.test.jsx` does. With the jump ready, charging or jammed, a press unlocks the sound once, before the jump is asked; a waiting press is `aria-disabled` and goes from its effect once the jump’s ready, with no second unlock. It failed with no unlock.
+
+## The gate for PR 4c.2 again, after its review
+
+Run on 2026-11-30 at `8ce1491ad` (the review’s fixes), in this checkout, from 19:41 to 21:09, on the shared machine with another lane’s checks beside it (a load of 1.5 at the start, 4 to 10 through the browser checks).
+
+| check | outcome |
+|---|---|
+| `npm run lint` | clean |
+| `npm test` | 2,050 files: 2,048 passed, 1 skipped, 1 failed; 22,406 tests: 22,397 passed, 8 skipped, 1 failed (602 s, at a load of 8.4 by its end). The failure was the 5 s timeout under load, `src/imports.test.js`’s “names its extension where it must”, as at the first gate. Run alone, the file passed, 2 tests of 2 in 2.95 s. So 2,049 files and 22,398 tests passed, and 8 skipped, as before. The review’s fixes add four tests to the first gate’s 22,402. |
+| `npm run build -- --outDir /dev/shm/lane-4c-dist --emptyOutDir` | built in 31.0 s (52.5 s with the prebuild), 1.6 GB; the folder deleted and `public/github.json` put back |
+| `node scripts/health.mjs --check --skip build` | within budget: boundary-breaks 473 (475), cycles 5 (5), big-files 22 (22) |
+| `node scripts/flight-island.mjs --check` | ok: 200 files on the island, 51 marked rows, 72 references |
+
+`scene.js` is 6,248 lines at `4f88ff3b6` and at PR 4c.1’s end (`074745bf6`), and 6,228 at the first gate’s tip and at this one: the review’s third fix changed one line in place.
+
+### In the browser
+
+The review changed the first minute’s start and its cadence, and Home’s press, so every check of the first gate ran again at the tip, at `mid`, on the lab server (port 5194, stopped after): the gate’s cases (`lab/4c/gate-4c2.mjs`, not committed), `navmap-check.mjs`’s `minimap` and `far`, and the arrival with the fourteen poses. Every check passed, with no page errors. The cases’ report is `gate-4c-2r/cases.json`.
+
+- **A first visit** starts at the arrival, 854 from the sun (`gate-4c-2r/first-visit.jpg`: the home system low in the frame, the stations round the sun, Tempest above, the Falcon over the sun). The canvas was shown at 130.865 s of the wall’s and the line was noted 0.022 s later. It reached the HUD’s prompt on the next frame (132.953 s) and left it on the first frame past its 6 s (138.487 s): 5.53 s in the prompt, painted in 3 frames. The crossing first flew at 1.066 s of the scene’s clock past the spawn (the update before it at 0.966 s), group 2, four ships. Tempest was named at 0.27 s of the scene’s clock.
+- **A returning pilot.** A save at `[3000, 400, 3000]` in sector `[0, 0, 0]`, heading 0.5, resumed there exactly, with “Back where you left off” and no crossing. Teleported 300 on, the save was written there 5.6 s of the wall’s later. On the nav map there was no Home 40,112 from home, and “Fly home” 60,075 from it. Start over left no save through its reload, and the next visit arrived, 849 from the sun.
+- **Links over a save** 9.6 million out: `/universe/marvel` started as `sel` by Marvel (`[180859, 600, -149512]`), `/universe/aurelia` as `link` by Aurelia (`[-13262, 135, -16834]`), and `/universe/E:1,0:0:0` as `link` with `travel`, at `startAt`’s 333 from home until its sector landed and then at `E:1,0:0:0` (`[130609, 392, -4089]`). None started at the save.
+- **The flat map’s ship** (`OUT=… BASE=http://localhost:5194 node scripts/navmap-check.mjs minimap`): all ok. A ship left 9.6 million out is on the flat map, pinned to its edge, and with no save there’s none.
+- **Home from far out** (`… QUALITY=mid node scripts/navmap-check.mjs far`): all ok. Pressed while the jump charged, Home waited and said so (“Jumping home in 55 s”), then jumped home, never at super speed. The nav map closed as the ship went, the drive was still cruise, and at home there was no Home to press.
+
+### The poses at `mid`
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-check.mjs --url http://localhost:5194 --quality mid --frames 3 --poses arrival,$BASE --draws --out lab/universe/gate-4c-2r/mid
+```
+
+Exit 0, no page errors, and `crossing: null` at every pose. Each is set beside `4f88ff3b6`’s run at the first gate (`gate-4c-2/base-mid.json`), which nothing since has changed. The “set aside” columns are the `--draws` lists less the same three kinds of row as at the first gate: the ships, the wing a long hunt calls in, and the one row known to vary.
+
+| pose | tip | set aside, tip | set aside, `4f88ff3b6` | the same row for row | `frameMsMedian`, tip | `4f88ff3b6` |
+|---|---|---|---|---|---|---|
+| `arrival` | 95, 518,693 | 94, 521,853 | (the first gate’s tip: 94, 521,853) | yes | 1,553.6 | |
+| `overview` | 94, 518,699 | 91, 521,582 | 91, 521,582 | yes | 1,052.2 | 1,517.6 |
+| `falcon-sun` | 77, 506,651 | 76, 509,821 | 74, 506,827 | yes, less a hunter’s TIE interceptor | 1,228.5 | 1,270.9 |
+| `middleearth-limb` | 43, 72,239 | 39, 74,929 | 39, 74,929 | yes | 862.1 | 823.1 |
+| `rickmorty` | 36, 65,941 | 40, 76,055 | 40, 76,055 | yes | 1,022.2 | 1,004.6 |
+| `gaming` | 39, 75,117 | 43, 85,281 | 43, 85,281 | yes | 726 | 775.1 |
+| `caribbean` | 35, 56,811 | 39, 66,989 | 39, 66,989 | yes | 779.1 | 830.6 |
+| `middleearth` | 35, 64,751 | 39, 74,929 | 39, 74,929 | yes | 794.9 | 699.6 |
+| `breakingbad` | 61, 58,951 | 65, 69,369 | 65, 69,369 | yes | 886.1 | 737.9 |
+| `office` | 36, 50,255 | 40, 60,433 | 40, 60,433 | yes | 884.5 | 421.4 |
+| `belt` | 42, 450,973 | 46, 461,163 | 46, 461,163 | yes | 969.2 | 1,015.6 |
+| `maw` | 40, 103,907 | 44, 114,065 | 44, 114,065 | yes | 529.9 | 634.7 |
+| `landing-middleearth` | 86, 97,713 | 90, 107,040 | 122, 153,409 | another patch of ground (below) | 897.4 | 1,309.6 |
+| `station` | 72, 502,857 | 72, 506,121 | 72, 506,121 | yes | 870.2 | 1,441.8 |
+| `far-rim` | 37, 70,257 | 41, 80,461 | 41, 80,461 | yes | 641.6 | 657.7 |
+
+Three reports are higher than `4f88ff3b6`’s, and in their draw lists the whole difference is ships:
+
+- `falcon-sun`: a hunter’s TIE interceptor (`Group / … / interceptor`, 2 calls, 2,994 triangles) and the varying row (5 calls against 4). The interceptor drew at `falcon-sun` in PR 4c.1’s review too, before any of this group’s code, and lane 5b found one at `old-rim` (its README). It’s one of the fleet’s models, as the hunt’s wing is, but its name doesn’t end in `wing`, so the first gate’s rule didn’t catch it.
+- `middleearth-limb`: a second traffic freighter (4 calls, 3,744 triangles).
+- `belt`: the engines’ plume (22 triangles more).
+
+**`landing-middleearth`** came down on another patch of ground: among pines at dusk, where every earlier run stood in daylight by Bag End (`gate-4c-2r/landing-two-runs.jpg`, this run on the left). The pose lands where the ship’s fixed spot meets the planet. Planets turn on the page’s own clock (`scene.js`’s render: `(now - t0) / 1000`), and Middle-earth makes a full turn every one to two minutes (`planets.js`: `spin` 0.05 to 0.1 a second). The ground under the spot is read off the turned planet’s map (`footScene.js`’s `begin`), so it depends on how long the page ran before the pose, which in software varies by tens of seconds. To be sure it isn’t the code, the pose was run on its own four times, the sides taken in turn: `4f88ff3b6` from a scratch worktree under `/dev/shm` (port 5195, removed after) and the tip, by this checkout’s `universe-check`.
+
+| run | ended | calls, triangles | set aside |
+|---|---|---|---|
+| `4f88ff3b6` | 20:56 | 118, 144,084 | 122, 153,409 |
+| tip | 21:01 | 118, 144,090 | 122, 153,409 |
+| `4f88ff3b6` | 21:05 | 118, 144,098 | 122, 153,409 |
+| tip | 21:08 | 118, 144,108 | 122, 153,409 |
+
+All four landed by Bag End, and their set-aside lists are the same as `4f88ff3b6`’s at the first gate, row for row. The two sides differ only in the engines’ plume. The tip landed among pines at 20:45 and by Bag End at 21:01 and 21:08 with no change to its code, so the patch is the run’s and not this group’s. The four reports are `gate-4c-2r/landing-ab.json`.
+
+Calls and triangles are no higher at any pose for anything the group draws, and the arrival’s draw list is the first gate’s, row for row.
+
+### Frame times
+
+These are one run, under a load of 7 to 10. The tip’s fourteen poses have a median `frameMsMedian` of 877.4 ms, against 826.9 for `4f88ff3b6` at the first gate (load 7 to 9) and 666.7 for the first gate’s tip. The arrival was first in the run again, at 1,553.6 ms: 1.48 times `overview` and 1.26 times `falcon-sun`. It is still over the plan’s first look, 1.15 times the six planet poses’ median: 965.7 ms here, where that median is 839.7. The first gate measured it second, at 1.19 times `overview`, and said why that bound, set for a world’s day side, doesn’t fit the home system. Task 12 measures frame time with `perf-probe`.
+
+`gate-4c-2r/mid.json` is the tip’s run.
+
+```
+metric           value  unit     budget
+boundary-breaks  473    imports  475     ok
+cycles           5      cycles   5       ok
+```
