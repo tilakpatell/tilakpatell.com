@@ -15,17 +15,20 @@
 // Pure: sector maths through lib/space/address.js.
 //
 // labelSize(name, fontPx) → [w, h]
-// placeMarks(view, marks, frame, { level, keep, pin, yields, over, fontPx, scale, sides, avoid, levels, measure, height, obstacles, dot, gap }) → [{ id, mark, x, y, footX, footY, size, side, dx, dy, edge, depth, under }]
+// placeMarks(view, marks, frame, { level, keep, pin, yields, over, cover, quiet, text, fontPx, scale, sides, avoid, levels, measure, height, obstacles, dot, gap }) → [{ id, mark, x, y, footX, footY, size, side, dx, dy, edge, depth, under }]
 //   keep: ids drawn whatever the level and range, pinned to the rim past
 //     it, and named first. pin: the same, but named at its own priority, so
 //     it never takes a kept one's room. yields(mark): the marks that give
 //     way to the rest (never a kept one): the rest are named first as if
 //     they weren't there; `under` says a yielding dot sits under one of
-//     their names, or the dot of one that over(mark) allows (every one
-//     without it: `over` speaks for the dots alone, so a name drawn over
-//     always hides what is under it), and such a one is given no name, only
+//     their names that cover(mark) allows, or the dot of one that over(mark)
+//     allows (every one without them), and such a one is given no name, only
 //     the side a hover shows it on; then the other yielding ones are named,
-//     clear of all the rest's names and every dot.
+//     clear of all the rest's names and every dot. quiet: ids left unnamed
+//     (the nav map's names thinned out): given no side, and no name keeps
+//     clear of their dots, but their lights are drawn, so a yielding dot on
+//     one is under it all the same. text(mark): the words its name shows,
+//     as measure() measures them (its name unless given).
 // placeShip(view, ship, frame) → { x, y, angle, edge }
 // sectorGrid(view, n) → [{ key, at: [sx, sy, sz], ring, points: [[u, v], …], corner: [u, v] }]
 // ringOn(view, centre, radius, n) → [[u, v], …]
@@ -51,9 +54,11 @@ const dotBox = (p, scale) => ({ x0: p.x * scale - DOT_HALF, y0: p.y * scale - DO
 const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 export function placeMarks(view, marks, frame, opts = {}) {
-  const { level = levelOf(view.range), fontPx = 11, scale = 1, sides, avoid = [], levels = true, measure = null, height = null, obstacles = [], dot, gap, yields = null, over = null } = opts;
+  const { level = levelOf(view.range), fontPx = 11, scale = 1, sides, avoid = [], levels = true, measure = null, height = null, obstacles = [], dot, gap, yields = null, over = null, cover = null, text = (mark) => mark.name ?? '' } = opts;
   const keep = new Set((opts.keep ?? []).filter(Boolean));
   const pin = new Set((opts.pin ?? []).filter(Boolean));
+  const quiet = new Set(opts.quiet ?? []);
+  const loud = (p) => !quiet.has(p.id);
   const out = [];
   for (const mark of marks) {
     const stays = keep.has(mark.id) || pin.has(mark.id);
@@ -78,7 +83,7 @@ export function placeMarks(view, marks, frame, opts = {}) {
     ...(frame.shape === 'box' ? { box: { x0: 0, y0: 0, x1: frame.w * scale, y1: frame.h * scale } } : {}),
     ...(sides ? { sides } : {}),
   };
-  const item = (p, label = true) => ({ id: p.id, x: p.x * scale, y: p.y * scale, text: p.mark.name ?? '', ...(label ? {} : { label: false }) });
+  const item = (p, label = true) => ({ id: p.id, x: p.x * scale, y: p.y * scale, text: text(p.mark), ...(label ? {} : { label: false }) });
   // the names, highest priority first, clear of one another, of every dot and of the ship
   // (`hidden`: named marks given only the side a hover shows their name on)
   const name = (named, dots, more, hidden = []) => {
@@ -94,7 +99,7 @@ export function placeMarks(view, marks, frame, opts = {}) {
   };
   const gives = yields ? out.filter((p) => !keep.has(p.id) && yields(p.mark)) : [];
   if (!gives.length) {
-    name(out.filter((p) => p.mark.name).sort(byPriority(keep)), out.filter((p) => !p.mark.name), []);
+    name(out.filter((p) => p.mark.name && loud(p)).sort(byPriority(keep)), out.filter((p) => !p.mark.name), []);
     return out;
   }
   // Two passes, not one with the yielding marks ranked lower: in one, their
@@ -103,28 +108,28 @@ export function placeMarks(view, marks, frame, opts = {}) {
   // name had. So the rest are named first as if they weren't there...
   const giving = new Set(gives);
   const rest = out.filter((p) => !giving.has(p));
-  const sideOf = name(rest.filter((p) => p.mark.name).sort(byPriority(keep)), rest.filter((p) => !p.mark.name), []);
+  const sideOf = name(rest.filter((p) => p.mark.name && loud(p)).sort(byPriority(keep)), rest.filter((p) => !p.mark.name), []);
   const boxes = [];
-  const hides = []; // (every name of the rest, and the dots of those `over` lets a yielding dot be under)
+  const hides = []; // (the rest's names `cover` allows, and the dots of those `over` allows, a quiet one's too: its light is drawn)
   for (const p of rest) {
-    const l = p.mark.name ? sideOf.get(p.id) : null;
+    const l = p.mark.name && loud(p) ? sideOf.get(p.id) : null;
     const box = l && !l.off ? { x0: p.x * scale + l.dx, y0: p.y * scale + l.dy, x1: p.x * scale + l.dx + l.w, y1: p.y * scale + l.dy + l.h } : null;
     if (box) {
       boxes.push(box);
-      hides.push(box);
+      if (!cover || cover(p.mark)) hides.push(box);
     }
     if (!over || over(p.mark)) hides.push(dotBox(p, scale));
   }
-  // ...a yielding dot on one of their names, or on a dot `over` allows, is under it (the nav map hides it till it's hovered)...
+  // ...a yielding dot on one of those names or dots is under it (the nav map hides it till it's hovered)...
   for (const p of gives) {
     const b = dotBox(p, scale);
     p.under = hides.some((o) => meets(b, o));
   }
   // ...then the yielding ones, clear of the rest's names and every other dot. One under the rest is
   // given no name (it would take room unseen), only the side a hover shows it on.
-  const shown = gives.filter((p) => p.mark.name && !p.under).sort(byPriority(keep));
-  const hidden = gives.filter((p) => p.mark.name && p.under);
-  name(shown, [...rest, ...gives.filter((p) => !p.mark.name)], boxes, hidden);
+  const shown = gives.filter((p) => p.mark.name && !p.under && loud(p)).sort(byPriority(keep));
+  const hidden = gives.filter((p) => p.mark.name && p.under && loud(p));
+  name(shown, [...rest.filter(loud), ...gives.filter((p) => !p.mark.name)], boxes, hidden);
   return out;
 }
 

@@ -27,13 +27,17 @@ import { CHART_WORDS } from '../words';
 // words. The way back, Home and the places you know past the stage are
 // pinned to its edge however far off; a generated place gives way to the
 // hand-made ones, named after them and hidden under their names and dots
-// (data-under), so the portfolio's places read first. A live mark's name
+// (data-under: no light, no stem, no button till the list lights it), so
+// the portfolio's places read first; only under what's drawn, a name the
+// thinning leaves on or the light of a place it thinned. A live mark's name
 // hides one too (a far fight's, an event's, the way back's), so no light is
 // drawn on its words; an event that moves (a migration, by its lead; a
 // storm front, by its middle) hides those its name passes over and shows
 // them again behind it (lane 6b's evidence, "After the merge"). A live
 // mark's dot hides none: a pilot, the traffic, a fight, an event or the way
-// back on one only keeps its name off them. Along the stage's
+// back on one only keeps its name off them. Nor does a region of the
+// Expanse, its name or the dot it hasn't: its name lies over the lights of
+// the places in it (a neighbourhood's is the core's, and hides one). Along the stage's
 // foot, a bar: where the ship is (its sector and height), what a square of
 // the grid is, and the tools.
 // Pure placing: what's drawn where is projection.js's (camera.js's lens),
@@ -55,10 +59,15 @@ const at = (view, frame, p) => toFrame(frame, [project(view, p).u, project(view,
 const LABELS = { fight: 'navmap-fightname', event: 'navmap-eventname', came: 'navmap-eventname' };
 const labelOnly = (mark) => Object.hasOwn(LABELS, mark.kind) && !mark.pickable;
 // (the generated places give way to the hand-made core, hidden under its names and dots and every live
-// mark's name, never under the dot of what moves: `over` speaks for the dots alone; what moves is marks.js's
-// isLive. A region of the Expanse has no dot to hide one under: its wash and its name are the mark)
+// mark's name, never under the dot of what moves: `over` speaks for the dots, `cover` for the names; what
+// moves is marks.js's isLive. A region of the Expanse hides none: its wash and its name are the mark, and
+// the places you know stay on at the universe level among the regions' names)
 const yields = (mark) => mark.generated === true;
 const over = (mark) => !isLive(mark) && mark.kind !== 'area';
+const cover = (mark) => mark.kind !== 'area';
+// (a generated planet's traits are glyphs on its name's line: the name's box is measured with them)
+const glyphsOf = (mark) => (mark.tags?.length ? mark.tags.map((t) => TAG_GLYPHS[t] ?? '').join('') : '');
+const words = (mark) => (glyphsOf(mark) ? `${mark.name} ${glyphsOf(mark)}` : (mark.name ?? ''));
 const minus = (n) => String(n).replace('-', '−');
 const sectorName = (sector, here) => (here ? CHART_WORDS.sector(sector) : sector.map(minus).join(', '));
 // Names thin out where places crowd: one within THIN px of a place already
@@ -69,24 +78,26 @@ const sectorName = (sector, here) => (here ? CHART_WORDS.sector(sector) : sector
 // And one far off, where the plane's light is giving out, is a faint light
 // with no name: the chart reads from the focus outward.
 // The generated places give way here too (lane 6b's): every one is weighed
-// after every place of the core's, however rich it is; one hidden under the
-// core (place.js's `under`) thins nothing; and what moves (isLive: a far
+// after every place of the core's, however rich it is (one pinned at the
+// edge too: it's named, but it thins none of the core's); one hidden under
+// the core (place.js's `under`) thins nothing; and what moves (isLive: a far
 // fight's name, an event's, the way back's) and the places thin only their
 // own: a fight or a storm front passing a place never takes it off the
 // chart, and a flare on the system picked keeps its name beside the pick's.
-// quietOf(placed, keep, lightOf) → { quiet, heap }: the ids of the places
-//   left unnamed, and of those among them that are faint or in a crowd of
-//   lights (thinned by a place, not by a part of space's name: a region of
-//   the Expanse, a neighbourhood, the home system or the Curve)
+// quietOf(placed, keep, lightOf, first) → { quiet, heap }: the ids of the
+//   places left unnamed, and of those among them that are faint or in a
+//   crowd of lights (thinned by a place, not by a part of space's name: a
+//   region of the Expanse, a neighbourhood, the home system or the Curve);
+//   `first` the pick and the place lit from the list, weighed before all
 const THIN = 54;
 const FAINT = 0.55;
 const LABEL = new Set(['area', 'region']);
-function quietOf(placed, keep, lightOf) {
+function quietOf(placed, keep, lightOf, first) {
   const named = [];
   const quiet = new Set();
   const heap = new Set();
   const rank = (p) => (keep.has(p.id) ? Infinity : p.mark.priority);
-  const after = (p) => (yields(p.mark) && !keep.has(p.id) ? 1 : 0);
+  const after = (p) => (yields(p.mark) && !first.has(p.id) ? 1 : 0);
   const thins = (q, p) => isLive(q.mark) === isLive(p.mark) && Math.hypot(q.x - p.x, q.y - p.y) < THIN;
   for (const p of placed.filter((q) => q.mark.name && !q.under).sort((a, b) => after(a) - after(b) || rank(b) - rank(a) || (a.id < b.id ? -1 : 1))) {
     if (keep.has(p.id)) named.push(p);
@@ -160,20 +171,31 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
     pin: [...kept].filter((id) => id !== pick && id !== hover && id !== 'chart:home'),
     yields,
     over,
+    cover,
+    text: words,
     measure,
     height: NAME_H,
     avoid: shipAt ? [shipAt] : [],
     obstacles: [...covers, ...(out ? [{ x0: frame.cx - 95, y0: frame.h - OUT_UP - 34, x1: frame.cx + 95, y1: frame.h - OUT_UP }] : [])],
   };
   // Placed twice: once for where everything is, which says whose names thin
-  // out; then the named alone, so a part of space's name has its sides free
-  // of the worlds it stands for (their lights are the canvas's, drawn under it).
-  // (a generated place the first finds under the core stays under it, and out of the second: the core's
-  // dots are all still drawn, and it would only take room from the names that show)
+  // out; then with those names left off, so a part of space's name has its
+  // sides free of the worlds it stands for (their lights are the canvas's,
+  // drawn under it), and a generated place is under only a name that shows
+  // or a light (place.js's `quiet`). One the first found under a name that's
+  // thinned or has moved to its other side is back on the chart, so it's
+  // weighed again with the rest, and placed again: once at most, since whose
+  // names show is the core's and what moves' alone, which no generated place
+  // thins.
+  const first = new Set([pick, hover].filter(Boolean));
   const all = placeMarks(view, shown, frame, options);
-  const { quiet, heap } = quietOf(all, kept, lightOf);
-  const under = new Set(all.filter((p) => p.under).map((p) => p.id));
-  const named = new Map(placeMarks(view, shown.filter((m) => !quiet.has(m.id) && !under.has(m.id)), frame, options).map((p) => [p.id, p]));
+  let { quiet, heap } = quietOf(all, kept, lightOf, first);
+  const again = () => new Map(placeMarks(view, shown, frame, { ...options, quiet }).map((p) => [p.id, p]));
+  let named = again();
+  if (all.some((p) => named.get(p.id).under !== p.under)) {
+    ({ quiet, heap } = quietOf(all.map((p) => ({ ...p, under: named.get(p.id).under })), kept, lightOf, first));
+    named = again();
+  }
   // A generated place in a crowd isn't drawn at all till the chart is close
   // enough for it to stand apart: a system's planets are a few thousand
   // units from one another, and on a true scale a sector across they'd be a
@@ -182,7 +204,8 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
   // (A hand-made place in a crowd keeps a small light: it's one of the portfolio's. And a generated one
   // thinned only by a part of space's name is no crowd: it keeps its light, as the core's worlds do.)
   const crowded = (p) => heap.has(p.id) && (p.mark.generated === true || parseSpaceId(p.mark.id) !== null);
-  const placed = all.filter((p) => !crowded(p)).map((p) => named.get(p.id) ?? { ...p, side: null });
+  // (one unnamed keeps the side the first placing gave it, where a hover shows its name)
+  const placed = all.filter((p) => !crowded(p)).map((p) => (quiet.has(p.id) ? { ...p, side: null, under: named.get(p.id).under } : named.get(p.id)));
   const listed = placed.filter((p) => p.mark.pickable || REGION_OF[p.id] || labelOnly(p.mark) || p.mark.kind === 'area');
   // the rings round the home system, the belt and the Curve, where the plane's light reaches them
   const regions = REGIONS.filter((r) => r.levels.includes(level) && Math.hypot(r.centre[0] - fx, r.centre[2] - fz) + r.radius < STAGE.far * 0.6 * view.range).map((r) => ({ id: r.id, points: ringOn(view, r.centre, r.radius).map(([u, v]) => [frame.cx + u * frame.r, frame.cy + v * frame.r]) }));
@@ -193,7 +216,7 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
   // the stage, painted again whenever anything on it has moved (never on a frame of its own: what moves by itself is the SVG's)
   useLayoutEffect(() => {
     // (the names' boxes, and the ship's: what's written on the plane keeps clear of them)
-    const clear = placed.filter((p) => p.mark.name && p.side !== null && !p.under).map((p) => ({ x0: p.x + p.dx, y0: p.y + p.dy, x1: p.x + p.dx + measure(p.mark.name), y1: p.y + p.dy + NAME_H }));
+    const clear = placed.filter((p) => p.mark.name && p.side !== null && !p.under).map((p) => ({ x0: p.x + p.dx, y0: p.y + p.dy, x1: p.x + p.dx + measure(words(p.mark)), y1: p.y + p.dy + NAME_H }));
     if (shipAt) clear.push({ x0: shipAt.x - 24, y0: shipAt.y - 24, x1: shipAt.x + 24, y1: shipAt.y + 24 });
     // (a named region of the Expanse lies on the plane as a wash of its colour, as wide as it is: chart/regionMarks.js)
     const areaRadius = ((REGION_SIZE * SECTOR) / 2 / view.range) * frame.r;
@@ -279,7 +302,7 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
                 {mark.tags?.length ? (
                   <small className="navmap-tags" aria-hidden="true">
                     {' '}
-                    {mark.tags.map((t) => TAG_GLYPHS[t] ?? '').join('')}
+                    {glyphsOf(mark)}
                   </small>
                 ) : null}
               </span>

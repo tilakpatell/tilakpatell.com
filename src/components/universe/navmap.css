@@ -483,9 +483,10 @@
 .navmap-places > li[data-kind='event'] .navmap-place { color: #ffb347; }
 /* the way back, in the map's blue, as the regions' names are */
 .navmap-places > li[data-kind='came'] .navmap-place { color: #9fd8ff; }
-/* a generated place under a hand-made name or dot gives way: not drawn over it, and out of that click's way
-   (NavChart.jsx gives its li no button while it's under; a hovered or picked place is kept on the chart, so
-   never under; a generated system's glyph stays in the SVG, under every name) */
+/* a generated place under a hand-made name or light, or the name of what moves, gives way: not drawn over it,
+   and out of that click's way (NavChart.jsx gives its li no button while it's under, and chart/paint.js paints
+   it no light and no stem, till the list lights it: a hovered or picked place is kept on the chart, so never
+   under) */
 .navmap-places > li[data-under] { visibility: hidden; }
 
 /* a phone on its side: no height for a bar under the circle, so it stands beside it (12rem: the readout's

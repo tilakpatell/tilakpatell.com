@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DESTINATIONS, DRIVES, HYPER } from '../nav';
 import { CHART_WORDS, PLACE } from '../words';
-import { CHARTED, chartRow, generatedMarks } from './generated';
-import { cameraGoes, firstPick, groupsOf, holderLine, listOf, markFor, moreOf, pickedOf, timesFor } from './navList';
+import { CHARTED, chartRow, generatedMarks, mergeMarks } from './generated';
+import { HAND_MARKS, liveMarks } from './marks';
+import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, listOf, markFor, moreOf, pickedOf, timesFor } from './navList';
 
 const row = (i, more = {}) => chartRow({ id: `E:1,0:${i}`, place: 'system', kind: 'star', name: `Star ${i}`, type: 'Yellow star system', at: [i * 1000, 0, 0], color: '#ffd27a', reach: 80, cube: [1, 0, 0], ...more });
 const ship = { x: 0, y: 0, z: 0, heading: 0, speed: 0 };
@@ -49,6 +50,22 @@ describe('the nav map’s list', () => {
     expect(systems.name).toBe('Star systems');
     expect(systems.places.filter((d) => d.generated)).toHaveLength(CHARTED.list);
     expect(listOf('all', 'Star 7', { more }).found.map((d) => d.id)).toContain('E:1,0:7');
+  });
+  // (what a search or a filter leaves out goes faint on the chart: the generated places too, where()'s planets
+  // round the ship among them though the list hasn't them, judged by the same filter and search; what moves never)
+  it('dims every place on the chart the filter or the search leaves out, but what moves', () => {
+    const r = row(1);
+    const live = liveMarks({ ship, generated: [{ id: 'E:1,0:0:2', name: 'Taecle', at: [9000, 0, 0], color: '#88aa66', tags: [] }], cameFrom: { id: 'E:1,0:w12', at: [3000, 0, 0] } });
+    const marks = mergeMarks(HAND_MARKS, live, generatedMarks([r]));
+    const station = DESTINATIONS.find((d) => d.kind === 'station').id;
+    expect(dimOf(marks, 'all', '', { more: [r] }).size).toBe(0);
+    const stations = dimOf(marks, 'station', '', { more: [r] });
+    for (const id of ['E:1,0:0:2', r.id, 'marvel']) expect(stations.has(id), id).toBe(true);
+    for (const id of [station, 'E:1,0:w12']) expect(stations.has(id), id).toBe(false);
+    const taecle = dimOf(marks, 'all', 'taecle', { more: [r] });
+    expect(taecle.has('E:1,0:0:2')).toBe(false);
+    for (const id of [r.id, station]) expect(taecle.has(id), id).toBe(true);
+    expect(dimOf(marks, 'world', '', { more: [r] }).has('E:1,0:0:2')).toBe(false);
   });
   it('puts the known after the places in view, those nearest the ship first', () => {
     const rows = [row(5), row(1), row(3)];

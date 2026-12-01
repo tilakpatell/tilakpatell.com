@@ -144,6 +144,35 @@ describe('marks that give way to the rest', () => {
       expect([g.under, g.side === null], kind).toEqual([false, false]);
     }
   });
+  // (the nav map thins names: one it leaves unnamed is no name to hide a yielding dot under, and keeps no
+  // name off its light; its light is still drawn, so a yielding dot on it is under it)
+  it('names no quiet mark, hides nothing under its name, and a yielding dot on its light is under it', () => {
+    const a = rest[0];
+    const onName = M('gn', drawnAt(600 + 9 + labelSize(a.name, 11)[0] - 10, 500), { name: 'Nianu', priority: -10, generated: true });
+    const onDot = M('gd', drawnAt(602, 500), { name: 'Kestrel', priority: -10, generated: true });
+    const near = M('n', drawnAt(560, 500), { name: 'Neighbour', priority: 1 });
+    const find = (list, id, more) => placeMarks(view, list, FRAMES.nav, { yields, ...more }).find((p) => p.id === id);
+    expect(find([a, onName], 'gn').under).toBe(true);
+    expect(find([a, onName], 'a', { quiet: ['a'] }).side).toBeNull();
+    expect(find([a, onName], 'gn', { quiet: new Set(['a']) })).toMatchObject({ under: false, side: 'right' });
+    expect(find([a, onDot], 'gd', { quiet: ['a'] }).under).toBe(true);
+    expect(find([near, a], 'n').side).not.toBe('right'); // (a's dot is in the way)
+    expect(find([near, a], 'n', { quiet: ['a'] }).side).toBe('right');
+  });
+  // (`cover` says whose names hide a yielding dot, as `over` says whose dots do: a name it leaves out hides
+  // none, and the yielding name still keeps clear of it)
+  it('puts a yielding dot under only the names `cover` allows', () => {
+    const a = rest[0];
+    const onName = M('gn', drawnAt(600 + 9 + labelSize(a.name, 11)[0] - 30, 510), { name: 'Nianu', priority: -10, generated: true });
+    expect(placeMarks(view, [a, onName], FRAMES.nav, { yields }).find((q) => q.id === 'gn').under).toBe(true);
+    const placed = placeMarks(view, [a, onName], FRAMES.nav, { yields, cover: (m) => m.id !== 'a' });
+    const [p, g] = ['a', 'gn'].map((id) => placed.find((q) => q.id === id));
+    expect([p.side, g.under]).toEqual(['right', false]);
+    expect(g.side).not.toBeNull();
+    const h = labelSize('', 11)[1];
+    const box = (q) => ({ x0: q.x + q.dx, y0: q.y + q.dy, x1: q.x + q.dx + labelSize(q.mark.name, 11)[0], y1: q.y + q.dy + h });
+    expect(meet(box(g), box(p))).toBe(false);
+  });
   it('draws a pinned mark past the range at the rim, named at its own priority, never over the pick', () => {
     const way = M('way', [5e6, 0, 0], { priority: 75 });
     expect(placeMarks(view, [way], FRAMES.nav)).toEqual([]);

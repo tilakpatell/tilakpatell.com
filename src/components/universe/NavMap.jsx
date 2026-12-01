@@ -8,7 +8,7 @@ import { LENGTH } from './scale';
 import { STAGE } from './chart/stage';
 import { HAND_MARKS, liveMarks, openView, presetOf, presetView } from './chart/marks';
 import { chartRow, generatedMarks, mergeMarks } from './chart/generated';
-import { cameraGoes, firstPick, groupsOf, holderLine, listOf, markFor, pickedOf, timesFor } from './chart/navList';
+import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, listOf, markFor, pickedOf, timesFor } from './chart/navList';
 import { useCharted } from './chart/useCharted';
 import { isPlaceId } from './places/ids';
 import { chartKey } from './chart/input';
@@ -112,7 +112,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const dest = (id) => destinationById(id, lookup) ?? rowOf(id);
   const picked = pick ? pickedOf(pick, { look: lookup, rowOf }) : null;
   const flying = Boolean(now?.ship);
-  const { list, shown } = useMemo(() => listOf(kind, query, { more, look: lookup }), [kind, query, more, lookup]);
+  const { list } = useMemo(() => listOf(kind, query, { more, look: lookup }), [kind, query, more, lookup]);
   const looking = searching && charted.left > 0; // (places you know the scene is still finding)
 
   // a place picked: its card is at the top of the side panel, wherever the list was scrolled to
@@ -230,9 +230,10 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // generated, and a generated pick that's none of them, kept on the chart
   const moving = useMemo(() => liveMarks(now), [now]);
   const pickMark = picked?.generated && !charted.marks.some((m) => m.id === picked.id) ? generatedMarks([chartRow(picked)]) : NO_MARKS;
-  const marks = mergeMarks(HAND_MARKS, moving, charted.marks, pickMark);
-  // (every place not in the list's filter or search, the generated ones too; the live marks never)
-  const dim = useMemo(() => new Set([...HAND_MARKS, ...charted.marks].filter((m) => m.pickable && !shown.has(m.id)).map((m) => m.id)), [shown, charted.marks]);
+  const marks = useMemo(() => mergeMarks(HAND_MARKS, moving, charted.marks, pickMark), [moving, charted.marks, pickMark]);
+  // (every place not in the list's filter or search, the generated ones too, where()'s planets among them;
+  // what moves never: navList.js's dimOf)
+  const dim = useMemo(() => dimOf(marks, kind, query, { more, look: lookup }), [marks, kind, query, more, lookup]);
   const front = now?.front ? { ...now.front, name: `The front · ${now.front.name}` } : null;
   // to a place picked from the list or the search: the chart goes to it (a station brings the home
   // system in; a place you know far off, by its light row)
