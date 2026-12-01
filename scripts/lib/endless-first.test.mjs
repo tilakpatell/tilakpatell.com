@@ -1,0 +1,235 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FAR_SAVE, LINK_SAVE, NEAR_SAVE, capped, inUpperHalf, lineProblems, linkProblems, linkWithSave, miniStep, outOfOpen, promptSaid, seedOf, whichOpen } from './endless-first.mjs';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+// a phone's two open parts, as parks.test.js makes them (flight.js's cover at 390 × 844 under a 68 px bar)
+const PHONE = { x: 0, y: 68, w: 390, h: 455, sx: 0, sy: -126.5 }; // (the sheet resting, 321 px)
+const THUMBS = { x: 0, y: 68, w: 390, h: 440, sx: 0, sy: -134 }; // (put away, the thumbs' grid over the foot: 336)
+
+describe('the open part a phone is measured to', () => {
+  it('is the sheet’s or the thumbs’ within 8 px on each of y, h and sy, else neither', () => {
+    const wants = { phone: PHONE, thumbs: THUMBS };
+    expect(whichOpen(PHONE, wants)).toBe('phone');
+    expect(whichOpen({ ...PHONE, y: 75, h: 449, sy: -120 }, wants)).toBe('phone');
+    expect(whichOpen(THUMBS, wants)).toBe('thumbs');
+    expect(whichOpen({ ...THUMBS, h: 434 }, wants)).toBe('thumbs');
+    expect(whichOpen({ ...PHONE, h: 470 }, wants)).toBe(null); // (15 px past the sheet's)
+    expect(whichOpen({ ...PHONE, y: 0, sy: -160 }, wants)).toBe(null); // (no bar)
+    expect(whichOpen({ ...PHONE, sy: NaN }, wants)).toBe(null);
+    expect(whichOpen(null, wants)).toBe(null);
+  });
+});
+
+// arrivalShot's shape: in CSS px on the whole canvas, y down
+const shot = (over = {}) => ({
+  world: { x: 195, y: 370, r: 60 },
+  giant: { x: 200, y: 110, r: 150 },
+  stations: ['about', 'resume', 'projects', 'skills', 'contact', 'experience'].map((id, i) => ({ id, x: 60 + 50 * i, y: 380, r: 8 })),
+  open: PHONE,
+  ...over,
+});
+
+describe('the arrival framed in the open part', () => {
+  it('holds the sun’s whole disc, the six stations and the giant’s middle inside it', () => {
+    expect(outOfOpen(shot())).toEqual([]);
+  });
+  it('names what’s out: the sun’s disc crossing the sheet, a station off the side, the giant’s middle under the bar', () => {
+    expect(outOfOpen(shot({ world: { x: 195, y: 480, r: 60 } }))).toEqual(['the sun’s disc']); // (its foot at 540, the open part's at 523)
+    expect(outOfOpen(shot({ world: { x: 20, y: 370, r: 60 } }))).toEqual(['the sun’s disc']);
+    const off = shot().stations.map((s) => (s.id === 'contact' ? { ...s, x: 400 } : s));
+    expect(outOfOpen(shot({ stations: off }))).toEqual(['contact']);
+    expect(outOfOpen(shot({ giant: { x: 200, y: 50, r: 150 } }))).toEqual(['the giant’s middle']);
+    expect(outOfOpen(shot({ stations: shot().stations.slice(1) }))).toEqual(['5 stations, not six']);
+  });
+});
+
+describe('the giant’s place on screen', () => {
+  it('is inside the open part, in its upper half', () => {
+    const desk = { x: 0, y: 76, w: 1280, h: 644, sx: 0, sy: 38 };
+    expect(inUpperHalf({ x: 640, y: 230 }, desk)).toBe(true);
+    expect(inUpperHalf({ x: 640, y: 398 }, desk)).toBe(true); // (the half's foot: 76 + 322)
+    expect(inUpperHalf({ x: 640, y: 399 }, desk)).toBe(false);
+    expect(inUpperHalf({ x: 640, y: 60 }, desk)).toBe(false); // (under the bar)
+    expect(inUpperHalf({ x: 1300, y: 230 }, desk)).toBe(false);
+    expect(inUpperHalf(null, desk)).toBe(false);
+  });
+});
+
+describe('the line, from when it could be seen', () => {
+  const text = 'The home system: my pages round the sun, with Tempest rising behind them';
+  it('says where you are for its seconds, from no earlier than the canvas was last seen hidden', () => {
+    expect(lineProblems({ text, from: 120.5, until: 126.5 }, { text, secs: 6, tOff: 120.25 })).toEqual([]);
+    expect(lineProblems({ text, from: 120.5, until: 126.5 }, { text, secs: 6, tOff: 120.5 })).toEqual([]);
+  });
+  it('names a line that never came, the wrong words, the wrong length and a start before the canvas was shown', () => {
+    expect(lineProblems(null, { text, secs: 6 })).toEqual(['no line']);
+    expect(lineProblems({ text: 'Back where you left off', from: 1, until: 7 }, { text, secs: 6 })).toEqual([`its words are “Back where you left off”, not “${text}”`]);
+    expect(lineProblems({ text, from: 1, until: 9 }, { text, secs: 6 })).toEqual(['it shows for 8 s, not 6']);
+    expect(lineProblems({ text, from: 100, until: 106 }, { text, secs: 6, tOff: 101.25 })).toEqual(['it began at 100 s of the page’s, before the canvas was shown (hidden at 101.25 s)']);
+    expect(lineProblems({ text, from: 100, until: 106 }, { text, secs: 6, tOff: null })).toEqual(['no time the canvas was last seen hidden']);
+  });
+  it('isn’t judged against the canvas where no time was kept for it (a fresh page’s)', () => {
+    expect(lineProblems({ text, from: 1, until: 7 }, { text, secs: 6 })).toEqual([]);
+  });
+  it('is in the HUD’s prompt on any frame drawn while it’s live, and isn’t judged where none was', () => {
+    // (what the page saw while the line was live: the prompt with it, or a frame drawn without it, or neither)
+    expect(promptSaid({ live: true, seen: true, drawn: false })).toEqual({ dom: 'in the HUD’s prompt', problem: null });
+    expect(promptSaid({ live: true, seen: true, drawn: true })).toEqual({ dom: 'in the HUD’s prompt', problem: null });
+    expect(promptSaid({ live: true, seen: false, drawn: true })).toEqual({ dom: 'not in the HUD’s prompt', problem: 'a frame was drawn while it was live, and the HUD’s prompt didn’t say it' });
+    expect(promptSaid({ live: true, seen: false, drawn: false })).toEqual({ dom: 'no frame drawn while it was live, so not looked for', problem: null });
+    expect(promptSaid({ live: false })).toEqual({ dom: 'over when read', problem: null });
+  });
+});
+
+describe('a wait on the scene’s clock', () => {
+  // a page whose clock runs `step` s a poll, and which says yes on the poll `yes` (never with none)
+  const clockPage = ({ step = 1, yes = Infinity } = {}) => {
+    let clock = 0;
+    let polls = 0;
+    return {
+      polls: () => polls,
+      evaluate: async (fn) => {
+        vi.stubGlobal('window', { __universeDebug: { state: { clock } } });
+        if (String(fn).includes('state.clock')) return clock;
+        polls++;
+        return polls >= yes;
+      },
+      waitForTimeout: async () => {
+        clock += step;
+      },
+    };
+  };
+  it('is true once the page says so', async () => {
+    const p = clockPage({ yes: 3 });
+    await expect(capped(p, () => true)).resolves.toBe(true);
+    expect(p.polls()).toBe(3);
+  });
+  it('gives up after 30 s of the scene’s clock', async () => {
+    const p = clockPage({ step: 2 });
+    await expect(capped(p, () => false)).resolves.toBe(false);
+    expect(p.polls()).toBe(17); // (at 0, 2, … 30 and 32: over 30 at the seventeenth)
+  });
+  it('or after 120 s of the wall’s, whichever comes first', async () => {
+    let now = 0;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const p = clockPage({ step: 0.01 });
+    const wait = p.waitForTimeout;
+    p.waitForTimeout = async () => {
+      now += 10000;
+      await wait();
+    };
+    await expect(capped(p, () => false)).resolves.toBe(false);
+    expect(p.polls()).toBe(14); // (at 0, 10, … 120 and 130 s)
+  });
+});
+
+describe('the saves the steps seed', () => {
+  it('are rt.saves’ wrapping of a Where', () => {
+    expect(JSON.parse(seedOf({ sector: [1, 0, 0], at: [100, 0, 0], heading: 0, place: null, t: 1 }))).toEqual({ v: 1, data: { sector: [1, 0, 0], at: [100, 0, 0], heading: 0, place: null, t: 1 } });
+    expect(JSON.parse(FAR_SAVE).data).toEqual({ sector: [80, 0, 0], at: [10, 0, 0], heading: 0, place: null, t: 1 }); // (Task 8's: 9.6 million out)
+    expect(JSON.parse(NEAR_SAVE).data).toEqual({ sector: [0, 0, 0], at: [100, 0, 100], heading: 0, place: null, t: 1 });
+    expect(JSON.parse(LINK_SAVE).data).toEqual({ sector: [1, 0, 0], at: [100, 0, 0], heading: 0, place: null, t: 1 }); // (100 off E:1,0's centre, no place)
+  });
+});
+
+// a fresh page as the steps off the route's page see one: its storage seeded, its address, what it reads
+function freshPages(reads = () => ({})) {
+  const made = [];
+  const freshPage = vi.fn(async (more = {}) => {
+    const page = {
+      more,
+      urls: [],
+      shots: [],
+      closed: false,
+      goto: async (url) => page.urls.push(url),
+      evaluate: async () => reads(page),
+      screenshot: async ({ path }) => page.shots.push(path),
+      context: () => ({ close: async () => (page.closed = true) }),
+    };
+    made.push(page);
+    return page;
+  });
+  return { freshPage, made };
+}
+
+describe('the saved ship on the flat map', () => {
+  const dir = () => mkdtempSync(join(tmpdir(), 'endless-first-'));
+  it('opens the universe with 3D off, a far save pinned to its edge and a near one not, and says the map has no row', async () => {
+    const evidence = dir();
+    const { freshPage, made } = freshPages();
+    const waitOn = vi.fn(async (p, fn, sel) => (p.more['tp-universe-where'] === FAR_SAVE ? sel.endsWith('[data-edge]') : sel.endsWith(':not([data-edge])')));
+    const fail = vi.fn();
+    const quiet = vi.fn();
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    await miniStep({ freshPage, quiet, waitOn, base: 'http://x', quality: 'mid', fail, evidence });
+    expect(quiet).toHaveBeenCalled();
+    expect(made.map((p) => p.more)).toEqual([
+      { 'tp-3d': 'off', 'tp-universe-where': FAR_SAVE },
+      { 'tp-3d': 'off', 'tp-universe-where': NEAR_SAVE },
+    ]);
+    expect(made.every((p) => p.urls[0] === 'http://x/?quality=mid#/universe' && p.closed)).toBe(true);
+    expect(waitOn.mock.calls.map((c) => c[2])).toEqual(['.universe-flat .minimap-ship[data-edge]', '.universe-flat .minimap-ship:not([data-edge])']);
+    expect(made[1].shots).toEqual([join(evidence, 'mini.jpg')]);
+    expect(fail).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledWith(expect.stringMatching(/^mini {6}.*map: —$/));
+    rmSync(evidence, { recursive: true });
+  });
+  it('fails a far ship never pinned, and a near one that is', async () => {
+    const evidence = dir();
+    const { freshPage, made } = freshPages();
+    const fail = vi.fn();
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    await miniStep({ freshPage, quiet: vi.fn(), waitOn: async () => false, base: 'http://x', quality: 'mid', fail, evidence });
+    expect(fail.mock.calls.map((c) => c[0])).toEqual(['mini: a ship left 9.6 million out isn’t on the flat map pinned to its edge', 'mini: a ship left by home isn’t on the flat map, unpinned']);
+    expect(made.every((p) => p.closed)).toBe(true);
+    rmSync(evidence, { recursive: true });
+  });
+});
+
+describe('a link with a save behind it', () => {
+  // what each link's page reads once it's there
+  const READS = {
+    marvel: { up: true, there: true, start: 'sel', saved: true },
+    aurelia: { up: true, there: true, start: 'link', saved: true },
+    'E:1,0:0:0': { up: true, there: true, start: 'link', saved: true },
+  };
+  const linkOf = (p) => decodeURIComponent(p.urls[0].split('#/universe/')[1]);
+  it('starts where each link says, the save there all along: a pick, a wonder and a generated planet', async () => {
+    const { freshPage, made } = freshPages((p) => READS[linkOf(p)]);
+    const fail = vi.fn();
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const saved = seedOf({ sector: [1, 0, 0], at: [3, 4, 5], heading: 1, place: 'E:1,0:0:0', t: 9 });
+    await linkWithSave({ freshPage, quiet: vi.fn(), waitOn: async () => true, base: 'http://x', quality: 'mid', fail, saved });
+    expect(made.map((p) => p.urls[0])).toEqual(['http://x/?quality=mid#/universe/marvel', 'http://x/?quality=mid#/universe/aurelia', 'http://x/?quality=mid#/universe/E:1,0:0:0']);
+    expect(made.every((p) => p.more['tp-universe-where'] === saved && p.closed)).toBe(true);
+    expect(fail).not.toHaveBeenCalled();
+  });
+  it('seeds a save 100 off E:1,0’s centre when the resume step gave none, and fails a link that resumed', async () => {
+    const reads = { ...READS, aurelia: { ...READS.aurelia, start: 'resume' } };
+    const { freshPage, made } = freshPages((p) => reads[linkOf(p)]);
+    const fail = vi.fn();
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    await linkWithSave({ freshPage, quiet: vi.fn(), waitOn: async () => true, base: 'http://x', quality: 'mid', fail });
+    expect(made.every((p) => p.more['tp-universe-where'] === LINK_SAVE)).toBe(true);
+    expect(fail.mock.calls.map((c) => c[0])).toEqual(['link: /universe/aurelia with a save: started as resume, not link']);
+  });
+  it('names a link that never got where it says', async () => {
+    const { freshPage } = freshPages((p) => READS[linkOf(p)]);
+    const fail = vi.fn();
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    await linkWithSave({ freshPage, quiet: vi.fn(), waitOn: async (p, fn, arg) => !(Array.isArray(arg) ? arg : [arg]).includes('marvel'), base: 'http://x', quality: 'mid', fail });
+    expect(fail.mock.calls.map((c) => c[0])).toEqual(['link: /universe/marvel with a save: never there']);
+  });
+  it('judges each start against the link’s, and the save behind it', () => {
+    expect(linkProblems({ id: 'marvel', start: 'sel' }, { start: 'sel', saved: true })).toEqual([]);
+    expect(linkProblems({ id: 'marvel', start: 'sel' }, { start: 'resume', saved: true })).toEqual(['started as resume, not sel']);
+    expect(linkProblems({ id: 'aurelia', start: 'link' }, { start: 'link', saved: false })).toEqual(['no save behind it']);
+  });
+});
