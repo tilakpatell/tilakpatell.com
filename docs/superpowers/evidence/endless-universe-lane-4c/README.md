@@ -1052,7 +1052,7 @@ No check failed at the tip that passed at `4f88ff3b6` but two steps of `sector-c
 CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5194 --route --shots lab/universe/route-mid
 ```
 
-This run and the one at `low` below were taken at `f3a1554e1`, with that commit’s checklist: `workMs` judged on the one frame a row reads, the runner’s own rows judged there and then, and lane 2’s `start` row and lane 1’s three as now. The reviews of PR 4c.3 changed what it judges (`workMs` on the median over the ten frames a row times, the far layer’s pops at `life` and `events` too, the runner’s rows left to the checklist), and the whole route hasn’t been run again since; the legs most over on one frame (`nebula`, `portal`, `resume` and `link`) were, after the third review (below).
+This run and the one at `low` below were taken at `f3a1554e1`, with that commit’s checklist: `workMs` judged on the one frame a row reads, the runner’s own rows judged there and then, and lane 2’s `start` row and lane 1’s three as now. The reviews of PR 4c.3 changed what it judges (`workMs` on the median over the ten frames a row times, the far layer’s pops at `life` and `events` too, the runner’s rows left to the checklist); the legs most over on one frame (`nebula`, `portal`, `resume` and `link`) were run again after the third review, and the whole route at both tiers by the gate after it (below).
 
 A first run from 02:23, beside the measure’s two browsers and the other lane’s (a load of 16 to 20), was stopped at its second step: the first visit’s line never came within 120 s of the wall’s (the canvas was held behind the veil past it), and lane 4b’s gentle event not by 1,200 s. Its output is `lab/4c/t12b/route-mid-killed/` (ignored). The run that counts went from 03:34 to 05:33, beside `perf-probe` and the repo’s checks (a load of 8 to 15): exit 1, “4 failed”. Every step ran, in the spec’s order (`start`, `arrival`, `old-rim`, `boundary`, `system`, `nebula`, `gargantuan`, `climb`, `dive`, `ground`, `back`, `kinds`, `events`, then the extras). Its rows:
 
@@ -1219,14 +1219,14 @@ So at `low` too, nothing fails at the tip and passes at `4f88ff3b6` but by a cap
 
 | # | item | where it’s checked | outcome |
 |---|---|---|---|
-| 1 | No end, no edge, no ceiling | the route’s `old-rim`, `boundary` and `climb` legs at `mid` and `low` (no pop, the map, the places round, 50,000 straight up); lane 2’s `ship.test.js` “has no roof, and SPACE keeps its own” | pass at `old-rim` and `boundary` since the second review; `climb` not run again since. Every leg’s other measures held. Task 12 judged lane 2’s `workMs` on the one frame read, and it was over its budget at `old-rim` and `boundary` (`mid`) and at `old-rim` and `climb` (`low`). The checklist now judges it as the plan has it, on the median over the ten frames a row times: within its 1.5 ms at `mid` on the short route, at the tip (0.9 to 1.1 ms in two runs) and at `4f88ff3b6` (0.8 and 1.2) (“After the second review of PR 4c.3”). The first review’s `takeMs` couldn’t fail, and is shown only |
-| 2 | It seems populated, in every direction | lane 2’s `density.test.js` (three within 9,000 and one within 6,000 of 1,000 points); every universe row’s `within9` (6 to 18) and `nearest` (29 to 4,618) at both tiers; lane 4b’s `life` (something moved within 20 s at all five places: 0.4 to 12.9 s at `mid`, 0.7 to 12.25 s at `low`) | pass but for `life`’s row: something moved at all five places, and the row is red on the far layer’s pop across its teleports (96 to 146 px at both tiers). That is red the same at `4f88ff3b6`: the same 117.51 px disc on both sides, below. The checklist judges pops at `life` as at every step since the second review (“After the second review of PR 4c.3”) |
-| 3 | More than planets | lane 4a’s `catalogue.test.js` (the spec’s 23 entries, at least 20); lane 4b’s `sceneEvents.kinds.test.js` (thirty kinds) and `pacing.test.js` (three different events in ten minutes from every start); the route’s `kinds` (eighteen lattice kinds drawn) and `events` (thirty forced, each going out in generated space) at both tiers | pass: the whole route’s one pop at `events`, 118 px at `low`, didn’t come again alone on either side. The checklist judges pops at `events`, whose wormhole a visitor sees, since the second review |
-| 4 | Every place you see, you can go to | lane 3’s tests (`places/*.test.js`); the route’s `travel`, `dock`, `pick`, `link` and `flat` | pass but in software GL: `dock`, `link` and `flat` passed at both tiers; `travel` passed at `low` and failed its one reading at `mid`, the ship a frame behind its moving planet (the probe above, both sides alike); `pick` passed alone at `low` and failed at `mid` on its 30 s wait for a still point, on both sides |
+| 1 | No end, no edge, no ceiling | the route’s `old-rim`, `boundary` and `climb` legs at `mid` and `low` (no pop, the map, the places round, 50,000 straight up); lane 2’s `ship.test.js` “has no roof, and SPACE keeps its own” | pass: in the whole route run again by the gate after the third review, `old-rim`, `boundary` and `climb` are `ok` legs at `mid` and `low`, `workMs` within its budget on the median (0.9 ms at each). Every leg’s other measures held. Task 12 judged lane 2’s `workMs` on the one frame read, and it was over its budget at `old-rim` and `boundary` (`mid`) and at `old-rim` and `climb` (`low`). The checklist now judges it as the plan has it, on the median over the ten frames a row times: within its 1.5 ms at `mid` on the short route, at the tip (0.9 to 1.1 ms in two runs) and at `4f88ff3b6` (0.8 and 1.2) (“After the second review of PR 4c.3”). The first review’s `takeMs` couldn’t fail, and is shown only |
+| 2 | It seems populated, in every direction | lane 2’s `density.test.js` (three within 9,000 and one within 6,000 of 1,000 points); every universe row’s `within9` (6 to 18) and `nearest` (29 to 4,618) at both tiers; lane 4b’s `life` (something moved within 20 s at all five places: 0.4 to 12.9 s at `mid`, 0.7 to 12.25 s at `low`) | pass but for `life`’s row: something moved at all five places, and the row is red on the far layer’s pop across its teleports (96 to 146 px at both tiers; 117.51 px at both in the gate after the third review). That is red the same at `4f88ff3b6`: the same 117.51 px disc on both sides, below. The checklist judges pops at `life` as at every step since the second review (“After the second review of PR 4c.3”) |
+| 3 | More than planets | lane 4a’s `catalogue.test.js` (the spec’s 23 entries, at least 20); lane 4b’s `sceneEvents.kinds.test.js` (thirty kinds) and `pacing.test.js` (three different events in ten minutes from every start); the route’s `kinds` (eighteen lattice kinds drawn) and `events` (thirty forced, each going out in generated space) at both tiers | pass in the steps: the eighteen kinds drawn and the thirty events going out at both tiers. The `events` leg is red at `low` on the far layer’s pop across the wormhole’s throw: Task 12’s 118 px didn’t come again alone, but the gate after the third review found it in its route and both sides at once, 117.62 px at the tip and at `4f88ff3b6` alike, so it is red the same before this lane. The checklist judges pops at `events`, whose wormhole a visitor sees, since the second review |
+| 4 | Every place you see, you can go to | lane 3’s tests (`places/*.test.js`); the route’s `travel`, `dock`, `pick`, `link` and `flat` | pass but in software GL: `dock`, `link` and `flat` passed at both tiers; `travel` passed at `low` and failed its one reading at `mid`, the ship a frame behind its moving planet (the probe above, both sides alike); `pick` passed alone at `low` and failed at `mid` on its 30 s wait for a still point, on both sides. In the gate after the third review lane 3’s `link`, `pick` and `travel` each failed now and then, on both sides alike (`travel` on both at the same minute at `low`) |
 | 5 | Nebulae stay put | lane 1’s three at `nebula` at both tiers (parallax 148 against 150.7 and 151.2, the cloud rolling with the stars, 99 % in fog); lane 4a’s `giants.test.js` (each form as discs at its true size, in the world) and the route’s `gargantuan` | pass |
 | 6 | Generated planets are unique, and you can land on them | lane 5a’s tests (`planetLook.test.js`: 500 neighbours clearly apart); the route’s `dive`, `ground` and `back` (down, set down, walked 300 m, back in, `/universe/E:…` in orbit); the contact sheet | landing: pass at `mid`, and at `low` the flight’s page never came up within the step’s wait, on both sides (software GL). “Unique”: for the owner, by the contact sheet |
 | 7 | The map is dynamic | lanes 6a and 6b’s tests; the route’s `map` at both tiers (the universe level, the neighbourhood, the table full, answers within 4 ms) and `mini`; `navmap-check.mjs`’s `phone`, `minimap`, `far` and `endless` | pass; `navmap-check.mjs desktop` stops at its eleventh step on both sides (lane 6b’s finding 23) |
-| 8 | The first minute is a “wow” | Tasks 1 to 6’s tests (`arrivalGiant.test.js`, `arrival/*.test.js`, `traffic.cross.test.js`); the route’s `start` (a desktop and a phone held upright), `portal` and lane 4b’s `arrival`; `arrival.jpg` and `arrival-phone.jpg` | pass in the checks: the arrival in the Core by the site’s own pages (finding 1), Tempest above, the crossing flying, the line for its 6 s, a gentle event (a convoy at 28.37 s at `mid`; at `low` the step’s 1,200 s of the wall’s held only the first 23 s of the scene’s, on both sides). “A wow”: for the owner, by the two pictures |
+| 8 | The first minute is a “wow” | Tasks 1 to 6’s tests (`arrivalGiant.test.js`, `arrival/*.test.js`, `traffic.cross.test.js`); the route’s `start` (a desktop and a phone held upright), `portal` and lane 4b’s `arrival`; `arrival.jpg` and `arrival-phone.jpg` | pass in the checks: the arrival in the Core by the site’s own pages (finding 1), Tempest above, the crossing flying, the line for its 6 s, a gentle event (a convoy at 28.37 s at `mid`; at `low` the step’s 1,200 s of the wall’s held only the first 23 s of the scene’s, on both sides; in the gate after the third review a bloom at 33.62 s at `mid` and a trader at 30.97 s at `low`). “A wow”: for the owner, by the two pictures |
 | 9 | Nothing is lost | `npm test` (below); the repo’s checks, each as at `4f88ff3b6`; the replaced assertions (this lane’s: `gargantuans.test.js`’s one line and `holds.test.js`’s core kinds, Task 1); Start over giving a first visit again (`resume`’s round 3, both tiers) | pass |
 | 10 | Phones still fly | the route at `low`; `perf-probe` at `low` (every phase within the noise rule); the `low` poses (calls and triangles no higher but by ships); the arrival pose’s `frameMsMedian` against 1.15 times the six planet poses’ (Step 2) | pass in software GL but for the arrival’s bound at `mid`: within at `low` (1,068.7 against 1,753.1), over at `mid` (1,070.4 against 760.8 in the gate’s one run with the planet poses, 1.62 times; 1.06 times `falcon-sun`), the arrival drawing the home system; left for the owner. Real-chip frame times are the owner’s |
 
@@ -1540,3 +1540,214 @@ Run on this review’s working tree (its code as committed) from 14:37 to 14:45,
 `npx vitest run scripts/lib src/components/expanse`: 193 files, 1,900 tests passed. `npx eslint` on the ten code files changed: clean.
 
 `scene.js` is 6,228 lines before and after: this review changed no line of it. `universe-endless-check.mjs` is 775 lines (776 before: its header’s sentence on the Expanse’s time, and `start` always in the checklist), `endless-first.mjs` 721 (696), `endless-route.mjs` 171 (174), `endless-rows.mjs` 79 (82), `expanse.js` 393 (398, as at `4f88ff3b6`), and `nebula-shots.test.mjs` 155, new.
+
+## The gate for PR 4c.3 again, after its third review
+
+Run on 2026-12-01 at `886a3f650` (the third review’s commit), in this checkout, from 14:48 to 21:06, on the shared machine. The gates ran first, then the whole route at `mid` and `low` on the lab server alone (port 5194, `npx vite --config lab/4c/vite.lab.config.mjs`), then every step red in it again with `4f88ff3b6` beside it (a scratch worktree at `/dev/shm/lane-4c-before`, its `node_modules` a link to the main checkout’s, a Vite cache of its own, on 5197), both sides by this checkout’s script and at once. The servers were stopped and the worktree removed after each run, and the pictures the runs shot over put back (`lab/4c/g4-*.sh`, ignored). The runs’ output is this folder’s `gate-4c-3r/` (`gates.txt`; `runs.txt` with every run’s times and loads; `route-mid.txt` and `route-low.txt`; the pairs’ `pair-<tip|before>-<mid|low>.txt` and `pair3-<tip|before>-low.txt`).
+
+| check | outcome |
+|---|---|
+| `npm run lint` | clean (86 s) |
+| `npm test` | 2,055 files: 2,054 passed, 1 skipped; 22,465 tests: 22,457 passed, 8 skipped, none failed (350 s, at a load of 2 to 4). The third review’s count; no time-out |
+| `npm run build -- --outDir /dev/shm/lane-4c-dist --emptyOutDir` | built in 25.4 s (42 s with the prebuild), 1.6 GB; the folder deleted and `public/github.json` put back |
+| `node scripts/health.mjs --check --skip build` | within budget: big-files 22 (22), boundary-breaks 473 (475), cycles 5 (5), lint-disables 54 (54), glsl-sites 610 (613), renderers 13 (14), loops 55 (58) |
+| `node scripts/flight-island.mjs --check` | ok: 200 files on the island, 51 marked rows, 72 references |
+
+`scene.js` is 6,228 lines at `36703aaf9` (PR 4c.2’s second gate) and at the tip, and 6,248 at `4f88ff3b6`: this group changed no line of it. `universe-endless-check.mjs` is 748 lines at `36703aaf9` and 775 at the tip, under 800; `endless-first.mjs` is 721, `endless-route.mjs` 171, `endless-rows.mjs` 79, `nebula-shots.mjs` 173 and its test 155, and `expanse.js` 393, as at `4f88ff3b6`.
+
+### What was run again, and what is cited
+
+`src/` at the tip is `f3a1554e1`’s, which Task 12 measured, but for `expanse.test.js` (`git diff f3a1554e1 HEAD -- src` holds nothing else, and `expanse.js` is `4f88ff3b6`’s again since the third review), and `universe-check.mjs`, `perf-probe.mjs` and `planet-contact-sheet.mjs` haven’t changed. So the scene draws what Task 12 measured, and its numbers stand, not run again:
+
+- **The baseline poses at `mid`** (Task 12, and in one run with the arrival at PR 4c.3’s first gate): calls and triangles no higher at the tip than at `4f88ff3b6` at any pose but by ships (traffic, a hunt’s wing, the engines’ plume) and the one row known to vary, `crossing: null` at every pose. `arrival` is 94 calls and 521,853 triangles in its draw list at `mid` (the report’s 94 and 518,601), and 94 and 521,555 at `low`.
+- **`perf-probe universe`**, three runs a side at `mid` and `low` against `4f88ff3b6`: every phase within the noise rule (`idle` at `mid` 2,666.5 ms against 1,953.6, within the before’s spread).
+- **The arrival’s frame time**: 1,070.4 ms at `mid` against the six planet poses’ 661.6 in one run, 1.62 times and over the plan’s 1.15 (1.06 times `falcon-sun`’s); within at `low` (1,068.7 against 1,753.1). Left for the owner, as the first gate said.
+- **The contact sheet**: 24 planets, `contact/sheet.jpg`, 853 KB.
+
+The endless check has changed since Task 12’s runs (what its checklist judges, and `start`’s wait for the line), so **the whole route was run again** at both tiers on the final code: the first time since Task 12 that every step ran with `workMs` judged on the median and the far layer’s pops judged at every step.
+
+### The whole route at `mid`
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5194 --route --shots lab/universe/g4-route-mid
+```
+
+From 14:56 to 16:25, a load of 2 to 5: exit 1, “3 failed”. Every step ran, in the spec’s order. Its rows:
+
+```
+row       start      universe  ok    errors 0 pops 0 workMs 0.6/1.5 map ok frameMs 1288 within9 6 nearest 1301.12 next 4.3
+row       start      universe  ok    errors 0 pops 0 workMs 0.7/1.5 map ok frameMs 901.4 within9 6 nearest 749.46 next 2.5
+row       arrival    universe  ok    errors 0 pops 0 workMs 0.5/1.5 map ok frameMs 811.4 within9 6 nearest 772.78 next 2.6
+row       old-rim    universe  ok    errors 0 pops 0 workMs 0.9/1.5 map ok frameMs 294.1 within9 15 nearest 3599.92 next 12
+row       boundary   universe  ok    errors 0 pops 0 workMs 0.9/1.5 map ok frameMs 276 within9 10 nearest 4617.65 next 15.4
+row       system     universe  ok    errors 0 pops 0 workMs 1.7/1.5 map ok frameMs 405.7 within9 15 nearest 2059.85 next 6.9
+row       nebula     universe  ok    errors 0 pops 0 workMs 1.9/1.5 map ok frameMs 460.6 within9 10 nearest 2700 next 9 parallax {"predicted":148,"measured":150.7} roll {"stars":30,"cloud":30} inside 0.99
+row       gargantuan universe  ok    errors 0 pops 0 workMs 1.1/1.5 map ok frameMs 353.8 within9 16 nearest 1568.94 next 5.2
+row       climb      universe  ok    errors 0 pops 0 workMs 0.9/1.5 map ok frameMs 300.4 within9 15 nearest 3716.22 next 12.4
+row       dive       fly       ok    errors 0 pops — workMs — map — frameMs — within9 — nearest — next —
+row       ground     fly       ok    errors 0 pops — workMs — map — frameMs — within9 — nearest — next —
+row       back       universe  ok    errors 0 pops 0 workMs 1.9/1.5 map ok frameMs 558.1 within9 18 nearest 1282.77 next 4.3
+row       kinds      universe  ok    errors 0 pops 0 workMs 1.4/1.5 map ok frameMs 292.5 within9 17 nearest 1954.32 next 6.5
+row       events     universe  ok    errors 0 pops 23.24 workMs 1.1/1.5 map ok frameMs 335 within9 17 nearest 1244.75 next 4.1
+row       portal     universe  ok    errors 0 pops 0 workMs 0.1/1.5 map ok frameMs 448.6 within9 14 nearest 38.07 next 0.1
+row       resume     universe  ok    errors 0 pops 0 workMs 1.7/1.5 map ok frameMs 534.8 within9 16 nearest 1230.46 next 4.1
+row       resume     universe  ok    errors 0 pops 0 workMs 1.3/1.5 map ok frameMs 486.3 within9 13 nearest 262.11 next 0.9
+row       resume     universe  ok    errors 0 pops 0 workMs 0.8/1.5 map ok frameMs 788.5 within9 6 nearest 839.8 next 2.8
+row       home       universe  ok    errors 0 pops 0 workMs 0.8/1.5 map ok frameMs 684 within9 6 nearest 29.2 next 0.1
+row       mini       flat      ok    errors 0 pops — workMs — map — frameMs — within9 — nearest — next —
+row       act        universe  FAIL  errors 0 pops 0 workMs 1.4/1.5 map ok frameMs 397.1 within9 13 nearest 3089.35 next 10.3
+row       flat       flat      ok    errors 0 pops — workMs — map — frameMs — within9 — nearest — next —
+row       travel     universe  ok    errors 0 pops 0 workMs 1.7/1.5 map ok frameMs 843 within9 14 nearest 399.92 next 1.3
+row       dock       universe  ok    errors 0 pops 0 workMs 1.5/1.5 map ok frameMs 556.4 within9 15 nearest 416.94 next 1.4
+row       pick       universe  FAIL  errors 0 pops 0 workMs 1.3/1.5 map ok frameMs 853.6 within9 12 nearest 356.46 next 1.2
+row       terminal   terminal  ok    errors 0 pops — workMs — map — frameMs — within9 — nearest — next —
+row       life       universe  ok    errors 0 pops 117.51 workMs 1/1.5 map ok frameMs 1147 within9 10 nearest 4532.31 next 15.1
+row       fights     universe  ok    errors 0 pops 0 workMs 1/1.5 map ok frameMs 1164.1 within9 14 nearest 2270.52 next 7.6
+row       gas        universe  ok    errors 0 pops 104.95 workMs 1.3/1.5 map ok frameMs 774.7 within9 16 nearest 334.09 next 1.1
+row       map        universe  ok    errors 0 pops 0 workMs 1.3/1.5 map ok frameMs 993.3 within9 12 nearest 2448.17 next 8.2
+```
+
+and the checklist:
+
+```
+arrival     ok       starts at the arrival
+rim         ok       crosses the old rim
+boundary    ok       crosses a sector boundary
+system      FAIL     enters a generated system: system: workMs 1.7 (budget 1.5)
+nebula      FAIL     flies into a nebula: nebula: workMs 1.9 (budget 1.5)
+gargantuan  ok       reaches a gargantuan
+climb       ok       climbs 50,000 units straight up
+land        ok       lands on a generated planet
+return      FAIL     returns: back: workMs 1.9 (budget 1.5)
+things      ok       forces every kind of thing … once
+events      FAIL     … and every event once: events: pops 23.24
+extras      FAIL     every other step: resume: workMs 1.7 (budget 1.5); act: failed; link: no row; travel: workMs 1.7 (budget 1.5); pick: failed; life: pops 117.51; gas: pops 104.95
+checklist FAIL
+```
+
+The three failed steps: `act` (“E at debris never salvaged it”), lane 3’s `link` (“never at E:1,0:0:0 with its card”, so no row) and `pick` (“a click on Ledex didn’t fly there”).
+
+### The whole route at `low`
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality low --url http://localhost:5194 --route --shots lab/universe/g4-route-low
+```
+
+From 16:25 to 17:57, a load of 0 to 5: exit 1, “4 failed”. Its rows:
+
+```
+row       start      universe  ok    errors 0 pops 0 workMs 0.8/1 map ok frameMs 1486.7 within9 6 nearest 1437.44 next 4.8
+row       start      universe  ok    errors 0 pops 0 workMs 0.6/1 map ok frameMs 985.4 within9 6 nearest 779.41 next 2.6
+row       arrival    universe  ok    errors 0 pops 0 workMs 0.7/1 map ok frameMs 1055.7 within9 6 nearest 844.38 next 2.8
+row       old-rim    universe  ok    errors 0 pops 0 workMs 0.9/1 map ok frameMs 492.3 within9 15 nearest 3599.92 next 12
+row       boundary   universe  ok    errors 0 pops 0 workMs 0.9/1 map ok frameMs 459.6 within9 10 nearest 4617.65 next 15.4
+row       system     universe  ok    errors 0 pops 0 workMs 1.2/1 map ok frameMs 617 within9 15 nearest 2059.85 next 6.9
+row       nebula     universe  ok    errors 0 pops 0 workMs 2.2/1 map ok frameMs 929.3 within9 10 nearest 2700 next 9 parallax {"predicted":148,"measured":151.2} roll {"stars":30,"cloud":30} inside 0.99
+row       gargantuan universe  ok    errors 0 pops 0 workMs 1/1 map ok frameMs 546.3 within9 16 nearest 1568.94 next 5.2
+row       climb      universe  ok    errors 0 pops 0 workMs 0.9/1 map ok frameMs 425.7 within9 15 nearest 3716.22 next 12.4
+row       dive       fly       FAIL  errors 0 pops — workMs — map — frameMs — within9 — nearest — next —
+row       ground     fly       FAIL  errors 0 pops — workMs — map — frameMs — within9 — nearest — next —
+row       kinds      universe  ok    errors 0 pops 0 workMs 2/1 map ok frameMs 485.7 within9 13 nearest 3032.32 next 10.1
+row       events     universe  ok    errors 0 pops 117.62 workMs 1.5/1 map ok frameMs 559.8 within9 18 nearest 1244.75 next 4.1
+row       portal     universe  ok    errors 0 pops 0 workMs 0.2/1 map ok frameMs 765 within9 13 nearest 44.42 next 0.1
+row       resume     universe  ok    errors 0 pops 0 workMs 1.4/1 map ok frameMs 883.6 within9 16 nearest 1230.46 next 4.1
+row       resume     universe  ok    errors 0 pops 0 workMs 1.4/1 map ok frameMs 994.7 within9 13 nearest 199.7 next 0.7
+row       resume     universe  ok    errors 0 pops 0 workMs 0.7/1 map ok frameMs 952.9 within9 6 nearest 778.69 next 2.6
+row       home       universe  ok    errors 0 pops 0 workMs 0.8/1 map ok frameMs 969.1 within9 6 nearest 29.2 next 0.1
+row       mini       flat      ok    errors 0 pops — workMs — map — frameMs — within9 — nearest — next —
+row       act        universe  FAIL  errors 0 pops 0 workMs 1.6/1 map ok frameMs 922.9 within9 14 nearest 3023.07 next 10.1
+row       link       universe  ok    errors 0 pops 0 workMs 1.2/1 map ok frameMs 1050.2 within9 13 nearest 376.48 next 1.3
+row       flat       flat      ok    errors 0 pops — workMs — map — frameMs — within9 — nearest — next —
+row       travel     universe  ok    errors 0 pops 0 workMs 1.2/1 map ok frameMs 850 within9 13 nearest 199.43 next 0.7
+row       dock       universe  ok    errors 0 pops 0 workMs 1.3/1 map ok frameMs 433.2 within9 15 nearest 416.94 next 1.4
+row       pick       universe  ok    errors 0 pops 0 workMs 1.3/1 map ok frameMs 831.8 within9 16 nearest 1268.79 next 4.2
+row       terminal   terminal  ok    errors 0 pops — workMs — map — frameMs — within9 — nearest — next —
+row       life       universe  ok    errors 0 pops 117.51 workMs 1.1/1 map ok frameMs 437.7 within9 10 nearest 3352.94 next 11.2
+row       fights     universe  ok    errors 0 pops 0 workMs 1.5/1 map ok frameMs 504.3 within9 13 nearest 1591.24 next 5.3
+row       gas        universe  ok    errors 0 pops 20.87 workMs 1.7/1 map ok frameMs 467 within9 16 nearest 732.66 next 2.4
+row       map        universe  ok    errors 0 pops 0 workMs 1.2/1 map ok frameMs 424.5 within9 12 nearest 2448.17 next 8.2
+```
+
+and the checklist:
+
+```
+arrival     ok       starts at the arrival
+rim         ok       crosses the old rim
+boundary    ok       crosses a sector boundary
+system      FAIL     enters a generated system: system: workMs 1.2 (budget 1)
+nebula      FAIL     flies into a nebula: nebula: workMs 2.2 (budget 1)
+gargantuan  ok       reaches a gargantuan
+climb       ok       climbs 50,000 units straight up
+land        FAIL     lands on a generated planet: dive: failed; ground: failed
+return      FAIL     returns: back: no row
+things      FAIL     forces every kind of thing … once: kinds: workMs 2 (budget 1)
+events      FAIL     … and every event once: events: pops 117.62; events: workMs 1.5 (budget 1)
+extras      FAIL     every other step: resume: workMs 1.4 (budget 1); act: failed; act: workMs 1.6 (budget 1); link: workMs 1.2 (budget 1); travel: workMs 1.2 (budget 1); dock: workMs 1.3 (budget 1); pick: workMs 1.3 (budget 1); life: pops 117.51; life: workMs 1.1 (budget 1); fights: workMs 1.5 (budget 1); gas: pops 20.87; gas: workMs 1.7 (budget 1); map: workMs 1.2 (budget 1)
+checklist FAIL
+```
+
+The four failed steps: `dive` (“the flight never came up over e:0,0:74:0”), and after it `ground` and `back`, and `act`.
+
+**What held at both tiers.** On every row: no console or page error, `map: ok` wherever the universe’s page was, 6 to 18 places within 9,000 and the nearest 29 to 4,618 off, `frameMs` and `next` recorded. The arrival, the old rim, the sector’s face, the gargantuan and the climb are `ok` legs at both tiers, `workMs` within its budget on the median (Task 12’s one frame read 26.5 ms at `old-rim` at `mid`). Lane 1’s three at `nebula` (148 px predicted, 150.7 and 151.2 measured; the cloud turned 30° with the stars; 99 % in fog). Lane 4a’s eighteen lattice kinds each drawn, and lane 4b’s thirty events each forced and going out, the rift, the wormhole (thrown 44.6 and 41.2 sectors), the trader, the waylay, the derelict, the storm front and the comet pass each played through. Lane 4b’s `arrival` gave a gentle event in its window at both tiers this time: a bloom at 33.62 s of the scene’s clock at `mid` (650 s of the wall’s) and a trader at 30.97 s at `low` (642 s), where Task 12’s `low` ran out of the wall’s 1,200 s. This lane’s steps passed every check of theirs at both tiers: the first minute on a desktop and a phone held upright (the line “The home system: my pages round the sun, with Tempest rising behind them” in the HUD’s prompt for its 6 s from when the canvas showed; the crossing flying; Tempest named, 0.24 down the open part), the portal giving way to Rick’s cruiser, the resume by Ledex (0.00 off) and by its moving planet (0.003 and 0.004 off the pilot’s offset), Start over giving a first visit, Home in one press from 360,000 out, and the flat map showing the saved ship. `travel`, `dock`, `terminal` and `map` (its answers a median of 0.5 to 2.55 ms against 4) passed at both tiers, and the planet flight (`dive`, `ground`, `back`) at `mid`.
+
+**`workMs` on the median** is over its budget on 5 of 26 universe rows at `mid` (1.7 to 1.9 against 1.5: `system`, `nebula`, `back`, `resume`’s first, `travel`), where Task 12’s one frame was over on 13 of 26 (to 28.8), and on 15 of 26 at `low` (1.1 to 2.2 against 1), where it was 20 of 25.
+
+### The red steps again, the tip and `4f88ff3b6` at once
+
+Every step red in either route was run again, both sides at once by this checkout’s script, with `--route --only`. `4f88ff3b6` can’t run lane 4c’s `nebula` or the link over a save (their wait for the page reads the first minute’s debug, which isn’t there: “the map never came up” after 600 s each), and its `start` has no first minute and takes `startAt`. Rows are `workMs` on the median against the budget (bold where over); a pop is the far layer’s, in px.
+
+**At `mid`** (17:59 to 19:24, a load of 2 to 8.5; `--only system,nebula,dive,ground,back,events,link,travel,pick,gas`):
+
+| step | tip | `4f88ff3b6` |
+|---|---|---|
+| `start` | ok, 0.6 | ok, 0.9 |
+| `system` | ok, 1.4 | ok, 1.3 |
+| `nebula` | ok, 1.5, lane 1’s three | can’t run |
+| `dive`, `ground`, `back` | ok, `back` 1.3 | ok, `back` **1.9** |
+| `events` | ok, the thirty, no pop, 1.1 | ok, the thirty, no pop, 1.1 |
+| `link` (lane 3’s) | ok, 1.2 | FAIL “never at E:1,0:0:0 with its card” |
+| `travel` | ok, 1.3 | ok, 1.4 |
+| `pick` | ok, 1.1 | FAIL “Ledex’s point never held still”, 1.4 |
+| `gas` (by E:1,0:0:0) | ok, no pop, 1.1 | ok, no pop, 1.5 |
+| exit | 0, “ok”, the checklist ok | 1 |
+
+**At `low`** (19:25 to 20:46, a load of 3.4 to 9.3; the tip `--only system,nebula,kinds,events,link,travel,dock,pick,life,fights,gas,map`, `4f88ff3b6` the same less `nebula`):
+
+| step | tip | `4f88ff3b6` |
+|---|---|---|
+| `start` | 0.7 | **1.5** |
+| `system` | **1.1** | **1.9** |
+| `nebula` | **4.2**, lane 1’s three | can’t run |
+| `kinds` | the eighteen, **1.6** | the eighteen, **1.6** |
+| `events` | the thirty, a pop of **117.62**, 1 | the thirty, a pop of **117.62**, **1.2** |
+| `link` (lane 3’s) | FAIL “never at E:1,0:0:0 with its card” | ok, **1.6** |
+| `travel` | FAIL “never parked at the planet E:1,0:0:0”, **1.8**, frames of 2,307 ms | ok, **1.2**, frames of 1,397 ms (run later, the tip at `life` by then) |
+| `dock` | **1.4** | **1.4** |
+| `pick` | FAIL “Ledex’s point never held still”, **1.6** | ok, **1.7** |
+| `life` | a pop of **117.51**, **1.1** | no pop, 0.9 |
+| `fights` | **1.3** | **1.4** |
+| `gas` | by E:1,0:16:0, a pop of **101.42**, **1.6** | by E:1,0:28:2, no pop, **1.6** |
+| `map` | **1.2** | 1 |
+
+The far fights are on the shared clock, and the tip’s `fights` and `gas` ran some minutes before `4f88ff3b6`’s, so the two went to different fights and different gas giants. So **`travel`, `fights` and `gas` at `low` once more** (20:47 to 21:02, a load of 2.4 to 8.5), at the same minute on both sides:
+
+| step | tip | `4f88ff3b6` |
+|---|---|---|
+| `travel` | FAIL “never parked at the planet E:1,0:0:0”, frames of 1,621 ms | FAIL “left behind by the planet E:1,0:0:0 within 30 s”, frames of 1,679 ms |
+| `fights` | the skirmish near Selenserel (E:1,0:239) | the same fight |
+| `gas` | FAIL “no giant in E:1,0:239, E:1,0:108, E:1,0:48, E:1,0:108, E:1,0:171”; a pop of 8.52 px, by E:1,0:171 | the same, and a pop of 8.52 px, the same to seven places |
+
+### What it comes to
+
+Nothing red at the tip passes at `4f88ff3b6`:
+
+- **`act`** is `main`’s (the market’s hold took the salvage line), as lanes 5b and 6b and Task 12 found.
+- **The planet flight at `low`** (`dive`, `ground`, `back`): Task 12’s pair, red the same at `4f88ff3b6` (the flight’s page never comes up over the spot within the step’s wait at this tier in software GL). It passed at `mid` in the route and in both sides’ pair.
+- **Lane 3’s `link`** fails now and then on both sides with the same words: at the tip in the route at `mid` and the pair at `low`, at `4f88ff3b6` in the pair at `mid`; it passed at the tip in the pair at `mid` and the route at `low`, at `4f88ff3b6` in the pair at `low`, and on both sides in Task 12 and the third review. The step waits 300 s for the card and the place together on a fresh page, and fails the same way at `4f88ff3b6`, before PR 4c.2’s first minute (which reads no save when there’s a link).
+- **`pick`** fails now and then on both sides, as in Task 12: its two looks a pixel apart while the camera eases round, at a frame a second or more, then a click where the star was (“didn’t fly there”, the route at `mid`) or no two looks alike (“never held still”, the tip at `low` and `4f88ff3b6` at `mid`).
+- **`travel`’s planet leg** failed on both sides at the same minute at `low`, the tip “never parked”, `4f88ff3b6` “left behind”, at frames of 1.6 to 1.7 s: the bound of 1 against a ship carried a frame behind its moving planet, about 0.6 off for every second a frame takes (Task 12’s probe). It passed at the tip in both whole routes and the pair at `mid`, at frames of 0.6 to 0.85 s.
+- **The far layer’s pops** across a step’s teleport. `events`’ at `low` is 117.62 px on both sides at once, the same disc to the hundredth (`mid`’s 23.24 px in the route didn’t come again on either side). `life`’s 117.51 px is Task 12’s disc, which popped at `4f88ff3b6` in its runs there (117.51 px, twice); it didn’t in this gate’s pair, so three runs of five there now. `gas`’s is the pop where its step lands: 101.42 and 104.95 px by E:1,0:16:0 at the tip, 20.87 by E:1,0:79:1, none by E:1,0:0:0 or E:1,0:28:2 on either side, and 8.52 px on both sides, the same to seven places, the one time both sides’ steps ended at the same spot at once (by E:1,0:171, where they found no giant). Whether the far layer should fade in what a teleport brings is the open question in the hand-off notes; the bound wasn’t changed.
+- **`gas`’s “no giant”** came when the far fights had moved on to Selenserel, whose systems have no gas giant within the step’s reach: on both sides alike.
+- **`workMs`**: `expanse.js` is `4f88ff3b6`’s, and on the median it runs over on both sides at a like rate. At `low`, of the eleven rows both sides recorded, nine are over at the tip and nine at `4f88ff3b6` (the middle row 1.3 and 1.4 ms against 1); at `mid`, the tip’s pair was within on every row and `4f88ff3b6`’s `back` was 1.9, the very figure of the tip’s route. `nebula`’s and `resume`’s rows, on pages of their own, have no row at `4f88ff3b6`; lane 3’s `link`, the fresh page it can record, was over there too (1.6 at `low` here, 1.7 at `mid` in the third review).
+
+So by the plan’s rule nothing here is this lane’s to fix. The bounds were left as the plan wrote them.
