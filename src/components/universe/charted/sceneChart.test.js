@@ -4,7 +4,9 @@ import { createStore } from '../../../runtime/store';
 import { UNIVERSE, fullSector, gargantuanSectors, sectorJob, thingRow, withMoons } from '../../expanse/shared/gen';
 import { SECTOR, parseSpaceId, sectorCentre, sectorKey, spaceId } from '../../../lib/space/address';
 import { resolvePlace } from '../places/resolve';
-import { CHARTED } from '../chart/generated';
+import { CHARTED, chartQuery } from '../chart/generated';
+import { CAMERA } from '../chart/camera';
+import { stageView } from '../chart/stage';
 import { chartOf, chartPlaces } from './pick';
 import { KNOWN } from './known';
 import { createSceneChart } from './sceneChart';
@@ -174,6 +176,20 @@ describe('the scene’s chart', () => {
     later(CHARTED.every);
     chart.rows(ask(mid, 'universe', 3e6));
     expect(workers.request).toHaveBeenCalledTimes(1);
+  });
+  it('pulled out to the camera’s reach, fetches what the widest view it was built for holds and no more', async () => {
+    const store = fresh();
+    const near = spaceId([21, 0, 0], 0); // (20 sectors from the focus: inside the widest ask's 3,750,000)
+    const out = spaceId([41, 0, 0], 0); // (40 sectors: past it, though well inside a view 48,000,000 across)
+    await store.set(KNOWN.table, near, { how: 'visited', t: 1 });
+    await store.set(KNOWN.table, out, { how: 'visited', t: 2 });
+    const { chart } = make({ store, workers: fakePool({ busy: () => 1 }) });
+    await chart.ready;
+    for (const range of [3e6, CAMERA.reach]) {
+      const q = chartQuery(stageView({ focus: mid, range }));
+      chart.rows(q);
+      expect(chart.debug.pending(), `${range}`).toEqual(['E:21,0']);
+    }
   });
   // (spec F: search covers every visited and named place, not only those a view has reached)
   it('finds a known place outside the range by name once a searching ask settles, and draws it only in range', async () => {

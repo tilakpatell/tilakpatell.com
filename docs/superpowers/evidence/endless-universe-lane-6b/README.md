@@ -893,3 +893,39 @@ Seven findings on the merged branch at `9db80e10a` (the commit after it says how
 
 - **A planet round the ship, searched at the neighbourhood, and its button.** A scratch probe (not committed), at `mid` and 1440 × 900: the ship parked by Ledex (`toSystem`, `E:1,0:0`), the nav map opened (at the universe level) and wheeled in to the neighbourhood, the search box given the nearest planet’s name, Taecle (`E:1,0:0:3`); then the search cleared and the chart wheeled in to the system level till Taecle had its button. At `9db80e10a`, 04:27 to 04:35: the list empty, saying “Nothing by that name”, and the button “Taecle, world, a rare find, ruins, dangerous”. With the change, 04:20 to 04:27: Taecle the list’s one row, under Worlds, and the button “Taecle, Ice world, a rare find, ruins, dangerous” (Deapho beside it “Deapho, Ice world, a rare find, dangerous”). No page errors on either side.
 - **The rest are under unit tests**: each notable trait ranks a planet higher, 5 against 6 among them (`genMarks.test.js`, seen failing at 24 against 24); the planet play timed by the scene’s clock (`planets.test.js`, seen failing on the scene’s `Date.now() / 1000`); and three docs lines (lane 6b’s hand-off notes, lines 43 and 45, and the star chart’s decision on what takes a generated place off the chart).
+
+## After main’s larger scale
+
+The session branch took `main` at `5d86ba82b` in a second merge: the nav map fills the window and can put its side panel away, the ship on it is the one you fly, the chart pulls out to 48,000,000 (four hundred sectors a range; it stopped at 3,000,000), opens 2.2 times wider, names the Expanse’s regions across the stage from 900,000 out (`chart/farRegions.js`), and leaves a name for a hover where the plane’s light is under 0.7 (it was 0.55). Seen on 1 December 2026, with lane 4c’s job on the machine beside it (a load of 8 to 14).
+
+### The chart’s ask at main’s reach, in Node
+
+A scratch test (in the scratchpad, copied beside `sceneChart.js` to run and deleted after): the table full, 2,000 places over 300 sectors at random out to 400 sectors from home (29 of them within 3,750,000, 102 within 15,000,000, all 300 within 60,000,000), a pool that takes the asks and never answers, `CHARTED.giants` and `CHARTED.rim` as the scene has them, the ask `chartQuery` makes for a camera view on home. What one ask hands the pool, a sector at a time (`debug.pending()`), and the medians of 21 answers, each after `CHARTED.every`, in ms; three runs a side, interleaved, the merge’s tree with `chartQuery` not stopping (before) and stopping at `CHARTED.widest` (after).
+
+| range | the ask reaches | sectors to fetch | the answer, none at hand | the answer, all 2,000 found | `chartPlaces` over 27 real sectors |
+| --: | --: | --: | --: | --: | --: |
+| 3,000,000, before | 3,750,000 | 37 | 0.40 to 0.48 | 1.20 to 1.83 | 0.06 to 0.28 |
+| 12,000,000, before | 15,000,000 | 111 | 0.39 to 0.56 | 0.58 to 1.04 | 0.05 |
+| 48,000,000, before | 60,000,000 | 306 | 0.22 to 0.41 | 0.11 to 0.17 | 0.05 to 0.06 |
+| 3,000,000, after | 3,750,000 | 37 | 0.33 to 0.62 | 1.03 to 1.85 | 0.07 to 0.28 |
+| 12,000,000, after | 3,750,000 | 37 | 0.34 to 0.53 | 0.71 to 0.97 | 0.04 to 0.06 |
+| 48,000,000, after | 3,750,000 | 37 | 0.19 to 0.34 | 0.72 to 0.97 | 0.04 to 0.05 |
+
+- **The answer was never the cost.** Every answer is under 2 ms, 120 rows at every range: the cap bounds it. The chunks off the fill read 0.34 to 1.07 ms.
+- **The pool’s work was.** Each sector asked is a worker’s build (`sectorJob`, 17.6 to 101.8 ms in Node here: five of the table’s sectors, built once a run) and, as it lands, a clone and `withMoons` on the main thread (3.3 to 32.2 ms, `structuredClone` standing in for the worker’s message, most over the 4 ms bound). At 48,000,000 an ask handed the pool 306 sectors, the search’s whole cost, on a zoom out; at 3,000,000 and past it now, 37.
+- **The first answer of a chart** reads 4 to 24 ms at every range, before and after: the table grouped by sector, the nearest gargantuans’ search (`gargantuanSectors`, 15,625 sectors’ hashes: 2 ms warm, 17 cold) and the engine warming. The gargantuans are searched again only when the ask’s focus moves to another sector. Not the range’s, and as it was.
+
+### In the browser
+
+On the merge’s tree (`chartQuery` stopping at `CHARTED.widest`), at `mid`, with `CHROMIUM` and `CHROME` set, against a dev server on 5196 (`BASE=http://localhost:5196`).
+
+| command | result |
+| --- | --- |
+| `QUALITY=mid node scripts/navmap-check.mjs endless`, 05:13 to 05:39 | 36 of 37 ok, no page errors, exit 1: “360 × 640: on its chart the bar and the side panel fit the frame, the panel 95 px tall” against a floor of 100 |
+| the same, after `navmap-endless.mjs`’s floor became 90 (`PANEL`), 06:10 to 06:33 | 37 of 37 ok, no page errors, exit 0 (the panel 95 px at 360 × 640, 205 at 390 × 844) |
+| `QUALITY=mid node scripts/navmap-check.mjs phone`, 05:39 to 05:43 | 10 of 10 ok, no page errors, exit 0 |
+| `node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5196 --only map`, 05:43 to 05:51 | exit 0, no failure |
+
+- **The endless mode.** At home the map opens at the universe level, and `+` takes 4 presses to the neighbourhood (2 before: the map opens 2.2 times wider). Let in, 68 generated places come onto the chart round home, and the core’s 5 names there stay, each on its side. By Ledex the wheel takes 12 turns to the system level, where 3 of its planets and 7 of the traffic are on the chart; at the neighbourhood Ledex is among 15 generated systems and the flare is named (“A solar flare”). Ledex is found, picked and timed (8.6 s by super speed), `E:1,0:1` is jumped to from its mark, is on the chart at the universe level as known and found by name, and from Loui, nine sectors out, after a reload, found by name in 2.2 s with the list saying it is still looking till then. On the phones: the list opens, whose space it is shows (“Held by the DEA”), Ledex is listed, the panel scrolls. The one failure is main’s on purpose: a phone’s stage is 46svh since `a1c3f3967` (it was 42svh), which leaves the side panel under the chart 95 px at 360 × 640 (122 at the first merge) and 205 at 390 × 844 (246). The check’s floor for it is 90 now, said in its comment.
+- **The endless check’s `map` step.** By Ledex: 4 presses of `+` to the neighbourhood and one more, 24 systems of 58 generated marks, `E:1,0:0` among them, the readout “Sector 1, 0, 0 · 1,600 ship-lengths above the disc”; the neighbourhood’s answer a median of 2.55 ms (24 answers); the table filled to its cap (1,977 at hand and 20 of `E:5,-3`); ten turns of the wheel out land about 7,000,000 out (“A square: 25 sectors”), nothing pending 2.4 s on; the universe level’s answer with the table full a median of 0.7 ms (23 answers over 4 presses: past `CHARTED.widest` the presses are one ask, answered again each second), the chunks a median of 3.3 ms; all against 4. The places you know drawn there sit in a knot round the ship, as the ask has them.
+- **A run of the endless mode between those two** lost its page after its eighth check: the machine’s memory limit killed its renderer while this job’s build ran beside it (the kernel’s log names the Chromium renderer). It was stopped and run again alone, the second row: by Ledex 2 planets and 6 of the traffic this time, 67 generated places round home, Naerphae found from Loui in 0.9 s; the rest as the first run.

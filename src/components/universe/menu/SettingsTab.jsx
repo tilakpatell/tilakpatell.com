@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { FlightControls } from '../FlightSettings';
 import { onSoundChange, onVoicesChange, setSound, setVoicesOn, soundOn, voicesOn } from '../../../lib/audio';
 import { openSettings } from '../../../lib/palette';
+import { useMediaQuery } from '../../../lib/hooks';
 
 // The flight menu's Settings tab: the flight settings (FlightSettings.jsx's
 // controls, every change live and kept, as from the popover they were),
@@ -9,6 +10,9 @@ import { openSettings } from '../../../lib/palette';
 // own dialog), and multiplayer (the corner's card: `onOnline`). On the
 // ground (GroundMenu.jsx) the first column is the world's own (`first`: how
 // you look round there), and the others here are down there with you (`afoot`).
+// On a touch screen the tab also has what the thumbs gave up (`acts`:
+// [{ label, note, run }], the cockpit's view and Rick's portal gun): a tap
+// away, and off the screen while flying. A keyboard has their keys.
 
 function Switch({ label, on, onChange }) {
   return (
@@ -19,7 +23,8 @@ function Switch({ label, on, onChange }) {
   );
 }
 
-export default function SettingsTab({ controls, onControls, online = null, onOnline = null, onLeave, first = null, afoot = false }) {
+export default function SettingsTab({ controls, onControls, online = null, onOnline = null, onLeave, first = null, afoot = false, acts = null }) {
+  const touch = useMediaQuery('(pointer: coarse)');
   const [sound, setSoundState] = useState(soundOn);
   const [voices, setVoices] = useState(voicesOn);
   useEffect(() => onSoundChange(() => setSoundState(soundOn())), []);
@@ -34,6 +39,25 @@ export default function SettingsTab({ controls, onControls, online = null, onOnl
         </section>
       )}
       <div className="fm-set-side">
+        {touch && acts?.length > 0 && (
+          <section className="fm-set" aria-label="In flight">
+            <h3 className="fm-h">In flight</h3>
+            {acts.map((act) => (
+              <button
+                key={act.label}
+                type="button"
+                className="fm-btn"
+                onClick={() => {
+                  onLeave?.();
+                  act.run();
+                }}
+              >
+                {act.label}
+                {act.note && <span className="fm-muted">{act.note}</span>}
+              </button>
+            ))}
+          </section>
+        )}
         <section className="fm-set" aria-label="Sound and picture">
           <h3 className="fm-h">Sound and picture</h3>
           <Switch label="Sound" on={sound} onChange={setSound} />

@@ -39,6 +39,14 @@ describe('the ground menu’s World tab', () => {
     for (const word of ['Change mode', 'Loadout', 'Back to orbit', '>Q<']) expect(html).not.toContain(word);
   });
 
+  it('has the emotes as buttons where it is handed them (a touch screen), and none otherwise', () => {
+    expect(tab()).not.toContain('Emote');
+    const html = tab({ emotes: [{ id: 'wave', name: 'Wave' }, { id: 'sit', name: 'Sit' }], onEmote: () => {} });
+    expect(html).toContain('Emote');
+    expect(html).toContain('>Wave</button>');
+    expect(html).toContain('>Sit</button>');
+  });
+
   it('says what you are on, while you are on one', () => {
     expect(tab()).not.toContain('On now');
     const html = tab({ quest: { name: 'The lost droid', text: 'Find the droid in the dunes' } });

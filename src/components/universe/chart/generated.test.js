@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HAND_MARKS } from './marks';
 import { FURTHEST, canonicalPlace } from '../places/ids';
+import { CAMERA } from './camera';
 import { CHARTED, capGenerated, chartQuery, chartRow, generatedMarks, groupOf, levelsOf, markPriority, mergeMarks, nextAsk } from './generated';
 
 const ALL = ['system', 'neighbourhood', 'universe'];
@@ -8,7 +9,7 @@ const dest = (more = {}) => ({ id: 'E:1,0:3', generated: true, place: 'system', 
 
 describe('generated places on the chart', () => {
   it('has the numbers the plan picked, to be tuned here', () => {
-    expect(CHARTED).toEqual({ max: 120, systems: 0.6, list: 60, every: 1, near: 0.25, retry: 30, giants: 6, keep: 480, queue: Infinity, below: 30, rim: 3 });
+    expect(CHARTED).toEqual({ max: 120, systems: 0.6, list: 60, every: 1, near: 0.25, retry: 30, giants: 6, keep: 480, queue: Infinity, below: 30, rim: 3, widest: 3000000 });
   });
   it('makes a light row of a destination, holding none of the generator’s rows', () => {
     const d = dest();
@@ -94,6 +95,17 @@ describe('generated places on the chart', () => {
         const q = chartQuery({ ...v, focus, range });
         expect(Math.hypot(...focus.map((f, i) => f - q.focus[i])) + range, `${range} ${focus}`).toBeLessThanOrEqual(q.range);
       }
+  });
+  // (the nav map's camera pulls out to camera.js's reach, four hundred sectors a range; an ask that
+  // went with it would hand the pool every sector you know a place in, hundreds, where at the widest
+  // the ask was built and timed for it hands it those within 31)
+  it('asks past the widest view it was built for as it does there, however far the chart pulls out', () => {
+    const v = { focus: [123456, 0, -7890], range: CHARTED.widest, yaw: 0, pitch: 0, follow: true };
+    const q = chartQuery(v);
+    expect(q).toMatchObject({ level: 'universe', range: CHARTED.widest * (1 + CHARTED.near) });
+    for (const range of [CHARTED.widest * 1.01, 12e6, CAMERA.reach]) expect(chartQuery({ ...v, range }), `${range}`).toEqual(q);
+    expect(chartQuery({ ...v, range: CAMERA.reach }, { search: true }).key).toBe(`${q.key}|search`);
+    expect(chartQuery({ ...v, range: CHARTED.widest / 2 }).key).not.toBe(q.key);
   });
   it('asks again at once when a search begins, and says so in the ask', () => {
     const v = { focus: [1000, 0, 2000], range: 100000, yaw: 0, pitch: 0, follow: true };

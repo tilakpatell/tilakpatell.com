@@ -44,6 +44,7 @@ import { createView, project, toFrame } from './projection';
 export const STAGE = {
   lens: 'camera',
   pitch: CAMERA.pitch,
+  open: 2.2, // (how much wider than the hand-made places need the nav map opens: room for the Expanse round them)
   near: 1.6, // (the plane is fully lit this many ranges from the focus)
   far: CAMERA.show, // (and dark by here: nothing is charted past it)
   span: 8.4, // (the squares are picked for this many ranges across: what the stage shows of the plane, near enough)
@@ -70,7 +71,7 @@ export function stageFrame({ w = 1000, h = 640 } = {}, { top = 0, right = 0, bot
   return { w, h, cx: box.x0 + bw / 2, cy: box.y0 + bh * 0.56, r, shape: 'box', pad: 16, box };
 }
 
-const STEPS = [SECTOR / 1000, SECTOR / 100, SECTOR / 10, SECTOR, SECTOR * 5, SECTOR * 25, SECTOR * 125];
+const STEPS = [SECTOR / 1000, SECTOR / 100, SECTOR / 10, SECTOR, SECTOR * 5, SECTOR * 25, SECTOR * 125, SECTOR * 625];
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 export function gridSteps(range, r = 400) {
   const across = STAGE.span * range;

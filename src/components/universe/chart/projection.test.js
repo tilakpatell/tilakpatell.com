@@ -124,6 +124,9 @@ describe('the chart’s projection', () => {
     // (the camera tips less far than the radial chart: its horizon stays off the stage)
     expect(orbitBy(view, [0, 9]).pitch).toBeLessThan(CHART.pitchMax);
     expect(reachOn(view, [0, 0, 0], 6000)).toBeCloseTo(0.1, 12);
+    // (and pulls out far past the mini-map's scale: four hundred sectors to a range)
+    expect(zoomBy(view, 1e-9).range).toBe(48000000);
+    expect(zoomBy(view, 1e9).range).toBe(CHART.range.min);
     const [x, y, z] = unproject(view, [project(view, [9000, 0, -4000]).u, project(view, [9000, 0, -4000]).v]);
     expect([x, y, z].map((c) => Math.round(c))).toEqual([9000, 0, -4000]);
   });

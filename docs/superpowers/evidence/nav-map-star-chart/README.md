@@ -19,6 +19,10 @@ The nav map redesigned (`docs/decisions/2026-11-30-the-nav-map-is-a-star-chart.m
 | `after/4-picked.jpg` | Hogwarts picked: the chart gone to its sector, the sight on it, the course to the ship held at the stage’s edge |
 | `after/5-home-system.jpg` | the home system: the sun, the belt, the stations as diamonds, the way out over the bar |
 | `after/6-phone-chart.jpg` | a phone: the stage a box of its own over the panel |
+| `after/7-ship.jpg` | the ship you fly, as itself (here the Falcon), lying on the plane with its nose the way it’s heading |
+| `after/8-expanded.jpg` | the chart given the whole dialog, the side panel put away |
+| `after/9-far-out.jpg` | pulled out till a square is 25 sectors: the hand-made universe a knot under the ship, the Expanse’s regions named across the stage |
+| `after/10-furthest.jpg` | as far as it goes, a square 125 sectors |
 
 ## The checks
 

@@ -49,6 +49,35 @@ What the first pass left, finished at the owner's word.
 - **The tour's offer** (“New here? I'll show you round”) and its carry-on note are not drawn over a flight or a world's ground (`html[data-flight]`). They wait as they are, and are there again wherever the nav is; the Help tab has the tour's starts meanwhile.
 - **A touch phone**, measured in Chromium as one (390 × 844 and 844 × 390). On the ground: nothing of the top meets (the chip, where you are, the compass, the crew's card under them); the chip takes a tap and opens the menu; what E does and who's talking let a tap through (upright, the prompt lay over Use and Run and took their taps), the prompt sits over the stick clear of the buttons and without a key; on its side the compass stops short of the buttons. In the galaxy's flight: upright, the war's line is 180 under the nav's line, not 150, so a three- or four-line card of the crew's clears it; on its side it has the desktop's places.
 
+## The third pass: a touch screen's buttons (2026-12-01)
+
+The owner: the mobile buttons and UI are bad, and there are too many buttons. Measured in Chromium as a touch phone, 390 × 844 and 844 × 390.
+
+**On the ground** (`surface/thumbs.js`, tested; `thumbs.css`; `SurfaceView.jsx`). There were eleven round buttons up at once, a grid 198 by 268 px: Throw, Block, the two abilities, Dodge, Jump, Use, Run, Swing, Emote, Lock.
+
+| | Before | After |
+| --- | --- | --- |
+| In peace | 11 | 2: the attack and the jump |
+| In a fight | 11 | 7: those, and Block or Aim, Dodge, the two abilities, Throw or Vent |
+| Something to do | Use, always there | one pill with the prompt's own words, only while there is something |
+
+- The fight's five come out for a fight and go eight seconds after it (`thumbsOut`: a fight the page knows of, the lock-on, a fight button held, or one pressed in the last eight seconds), in their places, so nothing under the thumb moves. They are an arc round the attack in the corner, in the kit's three sizes.
+- Run has no button: the stick pushed all the way runs (`scene.js`). Emote has none: the emotes are the menu's, on the World tab. Lock has none until it's on (it comes on by itself near an enemy): then Unlock, at the left.
+- On a touch screen the page draws no prompt (it lay over the buttons): the pill is the prompt. The abilities' tiles, with a keyboard's keys on them, aren't drawn there (they lay across the stick and the buttons); health sits over the stick and a Jedi's stamina over that.
+- Found on the way: the attack pressed by a Jedi whose lightsaber wasn't in the hand yet fired a bolt from the hilt's pose, whose flash is null, and the frame threw, which takes the world down. A flash of null draws none (`universe/gunfx.js`), and nothing is fired from a blade's pose (`scene.js`'s `shot`).
+
+**In flight, on both maps** (`runtime/hud/flight/quiet.css`). The corner had up to nine round buttons in a fight, eleven on the screen with the menu's chip and the jump; the view and Rick's portal gun came back with every touch, a drag to steer among them, so they were never away.
+
+| | Before | After |
+| --- | --- | --- |
+| Cruising, thumbs | 4, and 1 or 2 more after every touch | 4: Fire, Boost, the nose's rocker (two) |
+| A fight, thumbs | 8 or 9 | 7: those, the weapon and the two powers |
+
+- The view and the portal gun aren't thumb buttons while a ship flies: the menu's Settings tab has them on a touch screen (“In flight”; `FlightMenu`'s `acts`). On foot the Switch keeps its place.
+- The grid is three columns, not four, and the nose's two are drawn as one rocker.
+- The first-flight line stops short of the radar and the thumbs (it lay under the radar upright, across it and under Fire on its side), and says the menu has the rest, not the guide's corner, which is put away.
+- On the universe map on its side the shields sat under the menu's chip: they go beside it.
+
 ## Not in this pass
 
 A mission's own HUD (the assault's, Blast's, Heroes vs Villains') is as it was, under the same chip.

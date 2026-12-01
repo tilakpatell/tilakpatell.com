@@ -27,13 +27,26 @@ The owner, of the endless universe’s map and its sectors: it looks like garbag
 - **A far place is a far light.** A place’s light is 0.62 of its size at the universe’s zoom and 0.8 at the neighbourhood’s; one whose name has thinned out is half that again, on no stem.
 - **A crowd of generated planets is not drawn.** A system’s planets are a few thousand units from one another; on a true scale a sector across, the hundred and twenty round the ship (`places/genMarks.js`) were a heap of lights on one spot. A generated place within 54 px of a place already named is left off the chart altogether till the chart is close enough for it to stand apart (only a crowd of lights does this: one whose name is thinned by a part of space’s name, a region of the Expanse, a neighbourhood, the home system or the Curve, keeps its light and its button), so from far out there are a few, far apart, and the rest come in one by one as it closes on them. A hand-made place in a crowd keeps a small light: it is one of the portfolio’s. The place picked is never let go of.
 
+## The whole window, and your own ship on it (1 December, the owner: expand the map, and let us see our ship as a ship on it)
+
+- **The dialog fills the window.** It was held to 1,220 × 880; on a bigger screen the chart was a panel with the map behind it showing round its edges. Space wants the room.
+- **The chart can have all of it.** Its last tool puts the side panel away (`NavMap.jsx`’s `wide`); on a phone the stage takes the panel’s room. A place picked brings the panel, and its card, back.
+- **The ship is the ship you fly** (`chart/shipShapes.js`): the Falcon, the X-wing, Rick’s cruiser or the RV, seen from above, lying on the plane with its nose the way it is heading and its engines lit; a plain fighter for a ship the chart doesn’t know. It turns in the plane’s own turn (`planeAngle`), and flattens by half as much as the plane does, so it still reads as itself seen from low over it. Whose ship it is comes from where the page keeps it (`crews.js`’s `SHIP_KEY`), read as the map opens.
+
+## A larger scale (1 December, the owner: so the scale is larger)
+
+- **The chart pulls out to four hundred sectors a range** (`camera.js`’s `reach`, 48,000,000; it stopped at 3,000,000, twenty-five). The mini-map’s scale keeps its own limit. The grid’s squares go on up to 625 sectors.
+- **It opens wider** (`stage.js`’s `open`, 2.2 times what the hand-made places need): the first look is the portfolio’s universe as a knot of lights with the Expanse’s named regions all round it.
+- **The regions are named across the whole stage** (`chart/farRegions.js`). `regionMarks.js` names the two regions each way round the ship, which from far out is one small knot of names. Past 900,000 the chart names the regions in sight on a lattice of them that coarsens as it pulls out (every second, fourth, eighth…), about nine across the stage’s middle, each washed in its kind’s colour as wide as the stretch it stands for. The lattice is the world’s, so the same regions are named wherever the chart is dragged, and their ids are `regionMarks.js`’s, so none is on the chart twice.
+- This is the map’s scale alone: no place has moved and no trip is longer. Spreading the places themselves further apart is a change to the universe (`layout.js`, `neighbourhoods.js`, the trip times and their tests), not to its chart.
+
 ## Consequences
 
 - The spec’s “0.375-power family” no longer describes the nav map; it still describes the mini-map.
 - The nav map’s frame is no longer `FRAMES.nav` (kept: nothing else reads it now, and it goes when a later change is sure of that) but `stage.js`’s `stageFrame`, in the page’s pixels.
 - The browser checks measure the ship from the chart’s focus (`data-focus` on `.navmap-chart`), not the box’s middle, and a name’s edge against the stage’s box, not a circle.
 - At the universe’s zoom a neighbourhood’s worlds sit close together, as they did on the radial scale: there they are their neighbourhood’s name and their own lights, and the name opens them.
-- `inside`, for a camera view, is “near enough to chart” (6 ranges across, `CAMERA.show`), not “within the range”. Lane 6b asks the scene for the generated places within 1.25 ranges, so past that the chart shows the hand-made places and the ones you know until its ask is widened for the camera.
+- `inside`, for a camera view, is “near enough to chart” (6 ranges across, `CAMERA.show`), not “within the range”. Lane 6b asks the scene for the generated places within 1.25 ranges, so past that the chart shows the hand-made places and the ones you know until its ask is widened for the camera. Pulled out past 3,000,000 it asks as it does at 3,000,000 (`chart/generated.js`’s `CHARTED.widest`): an ask that went out to four hundred sectors a range would hand the worker pool every sector holding a place you know.
 - Lane 6b (draft #1361) changes `NavChart.jsx`, `place.js`, `marks.js` and `NavMap.jsx` too. This chart already takes its marks’ fields (`generated`, `pinned`, `under`, the traffic and event shapes, the way back), so its merge keeps this `NavChart.jsx` and its own `place.js`.
 
 ## Revisit when

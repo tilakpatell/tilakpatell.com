@@ -730,6 +730,8 @@ export default function Galaxy() {
           onShip={pickShip}
           online={online}
           onOnline={() => window.dispatchEvent(new CustomEvent('tp:pilot'))}
+          // (a touch screen's: the view isn't a thumb button while flying, the menu's Settings tab has it)
+          acts={[{ label: 'Change view', note: 'the cockpit, or behind the ship', run: () => view.current.seat?.() }]}
         />
       )}
       {!quiet && galaxyPanel(false)}

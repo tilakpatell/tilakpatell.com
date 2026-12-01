@@ -14,7 +14,8 @@
 // The map step, every wait on a condition:
 //   1. By Ledex (E:1,0:0: toSystem), its 3 × 3 × 3 in round the ship, the map
 //      opened with M at its open view (the universe level there).
-//   2. + till the neighbourhood (two presses), and once more (about 130,000),
+//   2. + till the neighbourhood (four presses: main's map opens 2.2 times
+//      wider since 3e884d67e), and once more (about 130,000),
 //      each press waited on till its zoom has landed (zoomed); the generated
 //      systems on the chart, Ledex among them, and the readout's sector the
 //      ship's.
@@ -25,12 +26,14 @@
 //      (sceneChart.js's debug.ms), at most BOUND.
 //   4. The worst case. The table filled to its cap with nothing dropped: the
 //      systems at hand it doesn't know yet, and twenty of a sector four out,
-//      fetched (FAR). Ten turns of the wheel out, with no wait between (the
-//      range stops at 3,000,000), and the chart left to go on by itself till
+//      fetched (FAR). Ten turns of the wheel out, with no wait between (about
+//      7,000,000 out: main's chart goes on to 48,000,000, and past 3,000,000
+//      the scene is asked as at 3,000,000, CHARTED.widest), and the chart left to go on by itself till
 //      nothing is pending (30 s at most): the ids at hand resolved in their
 //      chunks, and FAR's sector fetched and settled.
-//   5. + and − in turn as in 3 (between 2,000,000 and 3,000,000, the universe
-//      level): their median, the universe level's with the table full, and
+//   5. + and − in turn as in 3 (about 5,000,000 and 7,000,000, the universe
+//      level: both past CHARTED.widest, so one ask, answered again each
+//      CHARTED.every): their median, the universe level's with the table full, and
 //      the median of the last 20 chunks of the work off them
 //      (debug.settleMs), each at most BOUND. Escape closes the map.
 // Shots (into `shots`): map-neighbourhood.jpg and map-universe-full.jpg.
@@ -133,7 +136,8 @@ export async function pressTurns(page, keys, { more = MORE, timeout = WAIT } = {
   return { ok: true, presses, answers: now - from };
 }
 
-// Out to the chart's widest (CHART.range.max, 3,000,000): ten turns of the
+// Out past the widest view the scene is asked for (chart/generated.js's
+// CHARTED.widest, 3,000,000; main's chart goes on to 48,000,000): ten turns of the
 // wheel over the chart's middle, out, with no wait between, each a zoom of
 // about ZOOM_STEP. A wheel's zoom is made from the view as it is when it
 // lands, so turns sent on a busy page all count (keys' don't: zoomed's note).

@@ -2640,7 +2640,9 @@ export async function create(canvas, ctx) {
     const o = state.shot;
     state.shot = null;
     const p = me();
-    if (!o || !p.gp) return;
+    // (nothing comes out of a blade: a Jedi whose lightsaber isn't in the hand yet, its model still on its way, has the hilt's
+    // pose and no saber, and a press of the attack then fired a bolt from the hilt)
+    if (!o || !p.gp || p.gp.spec.blade) return;
     const r = p.gp.fire();
     const w = weapon();
     const hot = state.t < state.overcharge;

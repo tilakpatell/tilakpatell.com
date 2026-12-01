@@ -6,6 +6,7 @@ import { mapSectorOf } from './layout';
 import { sectorAt } from '../../lib/space/address';
 import { LENGTH } from './scale';
 import { STAGE } from './chart/stage';
+import { levelOf } from './chart/projection';
 import { HAND_MARKS, liveMarks, openView, presetOf, presetView } from './chart/marks';
 import { chartRow, generatedMarks, mergeMarks } from './chart/generated';
 import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, listOf, markFor, pickedOf, timesFor } from './chart/navList';
@@ -14,6 +15,8 @@ import { isPlaceId } from './places/ids';
 import { chartKey } from './chart/input';
 import { useChartView } from './chart/useChartView';
 import { useStageFrame } from './chart/useStageFrame';
+import { SHIP_KEY, parseShip } from './crews';
+import { local } from '../../lib/hooks';
 import NavChart from './chart/NavChart';
 import { CHART_WORDS, FLY_PAST, JAMMED, NAV, PICK_A_SHIP, jumpState } from './words';
 import './navmap.css';
@@ -41,6 +44,9 @@ import './navmap.css';
 // through a camera (chart/camera.js), the sectors a grid on a plane running
 // off into the dark, the header, the filters and the side panel floating
 // over it on glass (chart/useStageFrame.js measures what they leave clear).
+// The dialog fills the window, and the chart's last tool puts the side panel
+// away so the chart has all of it (`wide`), till a place is picked. The ship
+// on it is the one you fly, drawn as itself (chart/shipShapes.js).
 // It's centred on the ship wherever it is, zoomed from a
 // system out to everything (the wheel, a pinch, + − 0, its buttons), moved
 // by a drag, tilted and turned by a Shift- or right-drag or two fingers,
@@ -94,12 +100,21 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const [times, setTimes] = useState({});
   const [copied, setCopied] = useState(null); // the place whose link was just copied
   const [mode, setMode] = useState(() => (narrowNow() ? 'list' : 'chart')); // (a phone shows one: the list or the chart)
+  // the chart given the whole dialog, the side panel put away (a place picked brings its card, and the panel, back)
+  const [wide, setWide] = useState(false);
+  // (whose ship it is, as the page keeps it: the chart draws that ship; it can't change while the map is up)
+  const [shipKind] = useState(() => parseShip(local.get(SHIP_KEY)));
   const [hover, setHover] = useState(null); // the place whose row in the list is under the pointer, lit on the chart
   const box = useRef(null);
   const side = useRef(null);
   const close = useRef(null);
   const search = useRef(null);
-  const [open] = useState(() => openView(now?.ship));
+  // (it opens wider than the places need: the hand-made universe a knot of lights with the Expanse's named
+  // regions all round it, so the first look says how much space there is; in the Curve, close in, as it was)
+  const [open] = useState(() => {
+    const v = openView(now?.ship);
+    return levelOf(v.range) === 'universe' ? { ...v, range: v.range * STAGE.open } : v;
+  });
   const { frame, covers } = useStageFrame(box);
   const chart = useChartView(box, { open, ship: now?.ship ?? null, frame });
   const preset = presetOf(chart.view);
@@ -116,8 +131,10 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const looking = searching && charted.left > 0; // (places you know the scene is still finding)
 
   // a place picked: its card is at the top of the side panel, wherever the list was scrolled to
+  // (and the panel is back, if the chart had the whole dialog)
   useEffect(() => {
     side.current?.scrollTo?.({ top: 0 });
+    if (pick) setWide(false);
   }, [pick]);
   // a generated place picked whose sector the scene hasn't got: fetched, once (lane 3's
   // fetch, kept among its four); when it lands, the next look finds it and the card fills
@@ -284,7 +301,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const holder = flying ? holderLine(now.holder) : null;
 
   return createPortal(
-    <div className="navmap dark-scope" role="dialog" aria-modal="true" aria-labelledby="navmap-title" data-mode={mode} style={{ '--pick': picked?.color ?? '#9fd8ff' }}>
+    <div className="navmap dark-scope" role="dialog" aria-modal="true" aria-labelledby="navmap-title" data-mode={mode} data-wide={wide || undefined} style={{ '--pick': picked?.color ?? '#9fd8ff' }}>
       <div className="navmap-frame dialog">
         <header className="navmap-head">
           <div>
@@ -368,7 +385,8 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
             out={out && { ...out, icon: <RiArrowLeftLine className="h-3.5 w-3.5" aria-hidden="true" /> }}
             frame={frame}
             covers={covers}
-            tools={{ onZoomIn: chart.zoomIn, onZoomOut: chart.zoomOut, onShip: now?.ship ? chart.back : null, atShip: chart.view.follow, onFlat: lookingDown ? () => chart.goTo({ ...chart.view, pitch: STAGE.pitch }) : chart.flatten, flatLabel: lookingDown ? CHART_WORDS.tilt : CHART_WORDS.flat }}
+            tools={{ onZoomIn: chart.zoomIn, onZoomOut: chart.zoomOut, onShip: now?.ship ? chart.back : null, atShip: chart.view.follow, onFlat: lookingDown ? () => chart.goTo({ ...chart.view, pitch: STAGE.pitch }) : chart.flatten, flatLabel: lookingDown ? CHART_WORDS.tilt : CHART_WORDS.flat, onWide: () => setWide((w) => !w), wide }}
+            shipKind={shipKind}
             readout={readoutOf(now?.ship)}
             handlers={chart.handlers}
             boxRef={box}

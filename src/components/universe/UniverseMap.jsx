@@ -255,6 +255,9 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       travel: (id, d) => view.current?.travel?.(id, d) ?? false,
       where: () => view.current?.where?.() ?? null,
       crossNow: () => view.current?.crossNow?.(),
+      // (what a touch screen's thumbs gave up to the flight menu: the cockpit's view, and Rick's portal gun)
+      seat: () => view.current?.seat?.(),
+      portalGun: () => view.current?.portalGun?.(),
       // (the generated places: one found from the scene's sectors, one fetched off the main thread, those round the ship)
       place: (id) => view.current?.place?.(id) ?? null,
       fetchPlace: (id) => view.current?.fetchPlace?.(id) ?? Promise.resolve(null),
@@ -434,7 +437,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   <span className="universe-hint-touch">
                     Drag to fly<span className="universe-hint-more"> · hold Fire and Boost · fly down into a planet’s air to go in</span>
                     <span className="universe-hint-turn"> · Turn the phone on its side for more room</span>
-                    <GuideCue touch />
+                    <GuideCue touch menu={quiet} />
                   </span>
                 </p>
               )}

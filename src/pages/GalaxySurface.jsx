@@ -645,7 +645,7 @@ export default function GalaxySurface() {
       <h1 className="sr-only">
         {sys.name}: {site.place}
       </h1>
-      <SurfaceView system={id} site={site.district ? site : null} mission={mission?.id ?? null} ship={ship} hero={hero} loadout={loadout} build={build} found={found} done={done} compass={compass} net={online.client} handle={view} onEvent={onEvent} onLive={setDrawn} effects={effects} skillFx={skillFx} frozen={menu.open && menuOk && !online.on} />
+      <SurfaceView system={id} site={site.district ? site : null} mission={mission?.id ?? null} ship={ship} hero={hero} loadout={loadout} build={build} found={found} done={done} compass={compass} net={online.client} handle={view} onEvent={onEvent} onLive={setDrawn} effects={effects} skillFx={skillFx} frozen={menu.open && menuOk && !online.on} fight={fighting || Boolean(mission)} />
 
       {/* where you are, and how much of it you've found */}
       <div className="surface-where">
@@ -836,10 +836,10 @@ export default function GalaxySurface() {
         </div>
       )}
       <div className="surface-door" aria-hidden="true" style={{ opacity: fade }} />
-      {prompt && phase !== 'landing' && phase !== 'leaving' && (
+      {/* (a touch screen has no E: there the prompt is the button itself, the view's: surface/thumbs.css) */}
+      {prompt && !coarse && phase !== 'landing' && phase !== 'leaving' && (
         <p className="surface-prompt" role="status">
-          {/* (a touch screen has no E: Use is its button, and the words say what it does) */}
-          {!coarse && <kbd>E</kbd>} {prompt}
+          <kbd>E</kbd> {prompt}
         </p>
       )}
       {talk && (
@@ -939,6 +939,9 @@ export default function GalaxySurface() {
               onModes={() => (closeMenu(), modes.setOpen(true))}
               onLoadout={() => (closeMenu(), setPicking(true))}
               onOrbit={() => (closeMenu(), takeOff())}
+              // (a touch screen has no B to hold for the wheel, and no button for it among the thumb's: the emotes are here)
+              emotes={coarse && phase === 'walk' ? EMOTES.map((eid) => ({ id: eid, name: EMOTE_NAME[eid] })) : null}
+              onEmote={(eid) => (closeMenu(), view.current?.input?.('emote', eid))}
             />
           }
         />

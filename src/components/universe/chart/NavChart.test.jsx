@@ -8,7 +8,8 @@ import { placeMarks } from './place';
 import { chartRow, generatedMarks, mergeMarks } from './generated';
 import { generatedMarks as planetMarks } from '../places/genMarks';
 import { spawn } from '../ship';
-import { stageFrame, stageView } from './stage';
+import { lightAt, stageFrame, stageView } from './stage';
+import { SHIP_SHAPES } from './shipShapes';
 
 const frame = stageFrame({ w: 1220, h: 880 }, { top: 110, right: 340 });
 const view = stageView({ range: 120000 });
@@ -105,6 +106,74 @@ describe('the nav map’s chart', () => {
     expect(draw({ readout: 'Sector 0, 0, 0' })).toContain('A square: 1/10 sector');
     expect(draw({ view: stageView({ range: 400 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 1/1,000 sector');
     expect(draw({ view: stageView({ range: 3000000 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 5 sectors');
+  });
+});
+
+describe('the chart pulled far out', () => {
+  it('names the Expanse’s regions across the stage, none of them twice, none of them a place to pick', () => {
+    const html = draw({ view: stageView({ range: 6000000 }) });
+    const areas = html.match(/<li[^>]*data-kind="area"[^>]*>/g) ?? [];
+    expect(areas.length).toBeGreaterThan(8);
+    const ids = areas.map((t) => /data-id="([^"]+)"/.exec(t)[1]);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(areas.filter((t) => !t.includes('data-quiet')).length).toBeGreaterThan(3); // (some named, the crowd thinned)
+    // closer in there are none of the lattice's: the ship's own ring is the scene's to give
+    expect(draw({}).match(/data-kind="area"/g)).toBeNull();
+  });
+  // (main's lattice beside the merge's rule: a part of space's name hides no place you know, and a region
+  // round the ship, liveMarks' through regionMarks.js, is on the chart once)
+  it('hides no place you know under a far region’s name, and charts no region twice', () => {
+    const ship = { x: 13 * 120000, y: 0, z: 120000, heading: 0 };
+    const wide = stageView({ focus: [ship.x, 0, ship.z], range: 1e6 });
+    const ring = liveMarks({ ship }).filter((m) => m.kind === 'area');
+    const alone = renderToStaticMarkup(<NavChart view={wide} frame={frame} marks={ring} />);
+    const areas = (alone.match(/<li[^>]*data-kind="area"[^>]*>/g) ?? []).map((t) => /data-id="([^"]+)"/.exec(t)[1]);
+    expect(areas.filter((id) => !ring.some((m) => m.id === id)).length).toBeGreaterThan(0); // (the lattice's, past the ring)
+    expect(new Set(areas).size).toBe(areas.length);
+    // a place you know at the middle of each far region named, and at its name's end
+    const named = [...alone.matchAll(/<li style="left:([-\d.e]+)%;top:([-\d.e]+)%[^"]*" data-id="(area:[^"]+)" data-kind="area" data-side="\w+">.*?--lx:(-?[\d.]+)px;--ly:(-?[\d.]+)px/g)].map(([, l, t, id, lx, ly]) => [id, l, t, lx, ly]).filter(([id]) => !ring.some((m) => m.id === id));
+    expect(named.length).toBeGreaterThan(0);
+    const pxOf = (x, y) => unproject(wide, [(x - frame.cx) / frame.r, (y - frame.cy) / frame.r]);
+    const known = named.flatMap(([id, l, t, lx, ly], i) => {
+      const [x, y] = [(Number(l) / 100) * frame.w, (Number(t) / 100) * frame.h];
+      const end = [x + Number(lx) + 40, y + Number(ly) + 9];
+      return [[x, y], end].map((p, j) => chartRow({ id: `E:${90 + i},0:${j}`, place: 'system', kind: 'star', name: `Known ${id}`, type: 'Yellow star system', at: pxOf(...p), color: '#ffd27a', reach: 80, cube: [90 + i, 0, 0] }, { how: 'visited' }));
+    });
+    const html = renderToStaticMarkup(<NavChart view={wide} frame={frame} marks={[...ring, ...generatedMarks(known)]} />);
+    for (const row of known) {
+      expect(li(html, row.id), row.id).not.toBe('');
+      expect(li(html, row.id), row.id).not.toContain('data-under');
+    }
+  });
+});
+
+describe('the ship you fly, on the chart', () => {
+  const ship = { x: 0, y: 0, z: 0, heading: 0 };
+  it('is drawn as itself: the crew’s ship, or a plain fighter', () => {
+    for (const kind of ['falcon', 'xwing', 'cruiser', 'rv']) {
+      const html = draw({ ship, shipKind: kind });
+      expect(tags(html, 'navmap-ship')[0]).toContain(`data-ship="${kind}"`);
+      expect(html).toContain(`<path d="${SHIP_SHAPES[kind].hull}" class="navmap-ship-hull"`);
+    }
+    const plain = draw({ ship });
+    expect(tags(plain, 'navmap-ship')[0]).toContain('data-ship="plain"');
+    expect(plain).toContain(`<path d="${SHIP_SHAPES.plain.hull}" class="navmap-ship-hull"`);
+  });
+  it('lies on the plane with its nose the way it’s heading, turned with the chart', () => {
+    const flat = Math.cos(view.pitch);
+    const html = draw({ ship, shipKind: 'falcon' });
+    expect(html).toContain(`<g transform="scale(1 ${+flat.toFixed(3)})">`); // (its ring flattened as the plane is)
+    expect(html).toContain(`<g transform="scale(1 ${+Math.sqrt(flat).toFixed(3)})">`); // (the ship by half as much)
+    expect(html).toContain('<g transform="rotate(-90) scale(1.5)">'); // (heading 0 is −z: up the plane)
+    expect(draw({ ship: { ...ship, heading: -Math.PI / 2 }, shipKind: 'falcon' })).toContain('<g transform="rotate(0) scale(1.5)">');
+    expect(draw({ ship, shipKind: 'falcon', view: stageView({ range: 120000, yaw: Math.PI / 2 }) })).toContain('<g transform="rotate(0) scale(1.5)">');
+    // looking straight down, it isn't flattened at all
+    expect(draw({ ship, shipKind: 'falcon', view: stageView({ range: 120000, pitch: 0 }) })).toContain('<g transform="scale(1 1)">');
+  });
+  it('has its ring and its engines’ glow', () => {
+    const html = draw({ ship, shipKind: 'xwing' });
+    expect(tags(html, 'navmap-ship-halo')).toHaveLength(1);
+    expect(tags(html, 'navmap-ship-engine')).toHaveLength(SHIP_SHAPES.xwing.engines.length);
   });
 });
 
@@ -423,6 +492,22 @@ describe('the thinning, with the generated places giving way', () => {
     expect(li(draw([big, dock, ...star('E:1,0:1', frame.cx + 3)]), 'E:1,0:1')).toContain('data-under');
   });
   // (a place you know pinned at the edge is named at its own rank, after the core's names: it thins none)
+  // (main's names wait for a hover where the plane's light is under 0.7; a place you know that's pinned or
+  // picked is the chart's to keep, named wherever it is)
+  it('names a place you know pinned or picked out where a name waits for a hover', () => {
+    const z = -400000;
+    expect(lightAt(-z / view.range)).toBeGreaterThan(0.55);
+    expect(lightAt(-z / view.range)).toBeLessThan(0.7);
+    const world = { id: 'w', kind: 'world', name: 'Faraway', at: [-60000, 0, z], priority: 60, color: '#fff', levels: ['neighbourhood'], pickable: true };
+    const row = chartRow({ id: 'E:0,-3:0', place: 'system', kind: 'star', name: 'Okonkwo', type: 'Yellow star system', at: [60000, 0, z], color: '#ffd27a', reach: 80, cube: [0, 0, -3] }, { how: 'visited' });
+    const pinned = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={[world, ...generatedMarks([row], { pinned: true })]} />);
+    expect(li(pinned, 'w')).toContain('data-quiet'); // (a hand-made world out there is a light, its name for a hover)
+    expect(li(pinned, 'E:0,-3:0')).toMatch(/data-side="\w+"/);
+    expect(li(pinned, 'E:0,-3:0')).not.toContain('data-quiet');
+    const picked = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={[world, ...generatedMarks([row])]} pick="E:0,-3:0" />);
+    expect(li(picked, 'E:0,-3:0')).toContain('data-pick');
+    expect(li(picked, 'E:0,-3:0')).not.toContain('data-quiet');
+  });
   it('never lets a pinned generated place thin a hand-made name', () => {
     const row = chartRow({ id: 'E:1,0:0', place: 'system', kind: 'star', name: 'Ledex', type: 'Yellow star system', at: atPx(frame.cx, frame.cy + 30), color: '#ffd27a', reach: 80, cube: [1, 0, 0] }, { how: 'visited' });
     for (const pinned of [false, true]) {

@@ -60,7 +60,8 @@ const wrap = (a) => {
   const w = (((a + Math.PI) % TAU) + TAU) % TAU - Math.PI;
   return w + 0;
 };
-const clampRange = (r) => clamp(r, CHART.range.min, CHART.range.max);
+// (the nav map's camera pulls out much further than the mini-map's scale has any use for: camera.js's reach)
+const clampRange = (r, view) => clamp(r, CHART.range.min, view && camera(view) ? CAMERA.reach : CHART.range.max);
 
 export function createView(partial = {}) {
   return {
@@ -117,7 +118,7 @@ export function unproject(view, [u, v]) {
 
 export function zoomBy(view, factor) {
   if (!Number.isFinite(factor) || factor <= 0) return view;
-  const range = clampRange(view.range / factor);
+  const range = clampRange(view.range / factor, view);
   return range === view.range ? view : { ...view, range };
 }
 

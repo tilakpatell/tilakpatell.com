@@ -8,8 +8,8 @@
 // and then stood still for three frames, a trip on the scene's clock and the
 // wall's. (Each is capped at five minutes at most: at low, on a desktop's
 // window, the page can stall for most of a minute as the map opens.)
-//   0. The core keeps its names: at home, at the neighbourhood two presses of
-//      + in, the hand-made names with the generated places held off
+//   0. The core keeps its names: at home, at the neighbourhood four presses of
+//      + in (main's map opens 2.2 times wider since 3e884d67e: it was two), the hand-made names with the generated places held off
 //      (__universeDebug.charted.hold) and let in, each on the same side, in
 //      the same run, compared only while no live mark came or went.
 //   1. Generated places on the chart, by Ledex (E:1,0:0): a planet at the
@@ -22,7 +22,8 @@
 //   5b. Found by name from nine sectors off, after a reload, while the list
 //      says it's still looking.
 //   6. A phone at 390 and at 360 wide, with whose space it is in the status:
-//      the chart's bar and the side panel fit, and the list lists the system.
+//      the chart's bar and the side panel fit, the panel at least PANEL tall,
+//      and the list lists the system.
 //   7. No page errors.
 // Shots: 19 to 25, JPEG at 80.
 import { CHART_WORDS } from '../../src/components/universe/words.js';
@@ -30,6 +31,7 @@ import { toSystem } from './navmap.mjs';
 
 const SLOW = { timeout: 300000 };
 const MAX = 120; // (chart/generated.js's CHARTED.max: the generated marks a view draws at most)
+const PANEL = 90; // (px: the least a phone's side panel has under the chart, which isn't crushed to a sliver)
 const TIME = /^(\d+\.\d s|\d+ s|\d+ min( \d+ s)?)$/; // (nav.js's formatTime)
 const NOTHING = 'Nothing by that name';
 const GENERATED = '.navmap-places > li[data-id^="E:"]:not([data-kind="came"])';
@@ -316,7 +318,9 @@ export async function endlessMode({ open, check, click, jpg, namesClash, errors 
       const inside = (a) => Boolean(a && frame) && a.left >= frame.left - 1 && a.right <= frame.right + 1 && a.top >= frame.top - 1 && a.bottom <= frame.bottom + 1;
       return { bar: inside(bar), side: inside(side), tall: Math.round(side?.height ?? 0) };
     });
-    check(fit.bar && fit.side && fit.tall >= 100, `${w} × ${h}: on its chart the bar and the side panel fit the frame, the panel ${fit.tall} px tall`);
+    // (at least PANEL tall: main's phone stage is 46svh since a1c3f3967, a taller chart on purpose, where it was
+    // 42svh, and at 360 × 640 that leaves the panel 95 px of the 122 it had, and 205 of 246 at 390 × 844)
+    check(fit.bar && fit.side && fit.tall >= PANEL, `${w} × ${h}: on its chart the bar and the side panel fit the frame, the panel ${fit.tall} px tall`);
     await click(phone, '.navmap-modes button', 0);
     await phone.waitForSelector('.navmap[data-mode="list"] .navmap-list', SLOW);
     const group = await phone.evaluate(() => {
