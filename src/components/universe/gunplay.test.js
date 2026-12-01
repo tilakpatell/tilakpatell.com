@@ -4,6 +4,13 @@ import { GUNS, buildGun, handFrame, stance } from './gunplay';
 import * as held from '../../lib/three/held';
 
 describe('the guns', () => {
+  it('only a blade has no muzzle flash, so a shot is never fired from a pose without one (surface/scene.js’s shot)', () => {
+    const none = Object.entries(GUNS).filter(([, g]) => !g.flash).map(([kind]) => kind);
+    expect(none.length).toBeGreaterThan(0); // (the lightsaber's: flash null)
+    for (const kind of none) expect(GUNS[kind].blade, kind).toBe(true);
+    for (const [kind, g] of Object.entries(GUNS)) if (!g.blade) expect(typeof g.flash?.color, kind).toBe('string');
+  });
+
   it('every kind builds at real size, muzzle ahead of the grip, with the points the hands and the shot need', () => {
     for (const [kind, g] of Object.entries(GUNS)) {
       expect(g.hands === 1 || g.hands === 2, kind).toBe(true);

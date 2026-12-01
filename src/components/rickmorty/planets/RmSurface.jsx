@@ -270,7 +270,8 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
             <Menu className="rm-menu" todo={site.quests.length ? { onOpen: () => setList(true), done: done.length, total: site.quests.length } : null} players={online ? { available: true, on: Boolean(online.on), count: others, onJoin: null } : null} way={wayOut(pathname)} />
           </>
         }
-        foot={prompt && phase !== 'landing' && phase !== 'leaving' ? <Prompt verb={prompt} className="rm-prompt" /> : null}
+        // (a touch screen has no E: there the prompt is the button itself, the view's own, with the thumb's)
+        foot={prompt && !coarse && phase !== 'landing' && phase !== 'leaving' ? <Prompt verb={prompt} className="rm-prompt" /> : null}
       >
         <Toast toast={toast} className="rm-toast" />
         {talk && <Bubble key={talk.n} className="rm-talk" name={talk.who} line={talk.text} voice={talk.voice ?? voiceFor(talk.who)} />}
