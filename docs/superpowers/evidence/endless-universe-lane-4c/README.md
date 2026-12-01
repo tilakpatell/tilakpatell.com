@@ -1044,7 +1044,7 @@ Then, with the build served from `/dev/shm` through a link at `dist` (`npm run b
 
 `tour-check.mjs` serves `dist/` with `vite preview` and builds it when it is older than the source, so it ran with `--no-build` against the link. No lane before this one had run it; the universe tour fails at `4f88ff3b6` too, and the tip got further.
 
-No check failed at the tip that passed at `4f88ff3b6` but two steps of `sector-check.mjs`, “going on to Gazorpazorp from the far side” and “at the Citadel”, which failed the same way in lane 6b’s own runs of it, before any of this lane’s code (the gate’s “`sector-check.mjs`’s two more failures”, below). None assumed where a fresh ship starts in a way the arrival broke, so none was given a start (the plan’s Step 4 commit has nothing to commit): `flyto-check.mjs` and `online-check.mjs` read the arrival’s line in the HUD and went on, `events-check.mjs` forced its events at the arrival, and the checks that need a place put the ship there themselves.
+No check failed at the tip that passed at `4f88ff3b6` but two steps of `sector-check.mjs`, “going on to Gazorpazorp from the far side” and “at the Citadel”, which failed the same way in lane 6b’s own runs of it, before any of this lane’s code (the gate’s “`sector-check.mjs`’s two more failures”, below). Run again alone after the second review, the tip and `4f88ff3b6` at once, “at the Citadel” failed on both sides, and “going on to Gazorpazorp from the far side” failed at the tip and passed at `4f88ff3b6` a second time, so by the plan’s rule it isn’t red-before (“After the second review of PR 4c.3”). None assumed where a fresh ship starts in a way the arrival broke, so none was given a start (the plan’s Step 4 commit has nothing to commit): `flyto-check.mjs` and `online-check.mjs` read the arrival’s line in the HUD and went on, `events-check.mjs` forced its events at the arrival, and the checks that need a place put the ship there themselves.
 
 ### The whole route at `mid`
 
@@ -1215,9 +1215,9 @@ So at `low` too, nothing fails at the tip and passes at `4f88ff3b6` but by a cap
 
 | # | item | where it’s checked | outcome |
 |---|---|---|---|
-| 1 | No end, no edge, no ceiling | the route’s `old-rim`, `boundary` and `climb` legs at `mid` and `low` (no pop, the map, the places round, 50,000 straight up); lane 2’s `ship.test.js` “has no roof, and SPACE keeps its own” | pass, but for `workMs`: every leg’s other measures held, and lane 2’s Expanse update on the frame read was over its budget at `old-rim` and `boundary` (`mid`) and at `old-rim` and `climb` (`low`), software GL’s. After the review the checklist judges the Expanse’s time taking sectors in (`takeMs`), which that budget is for, and shows `workMs` unjudged (“After the review of PR 4c.3”) |
-| 2 | It seems populated, in every direction | lane 2’s `density.test.js` (three within 9,000 and one within 6,000 of 1,000 points); every universe row’s `within9` (6 to 18) and `nearest` (29 to 4,618) at both tiers; lane 4b’s `life` (something moved within 20 s at all five places: 0.4 to 12.9 s at `mid`, 0.7 to 12.25 s at `low`) | pass; `life`’s row failed on the far layer’s pop across its teleports, below, which after the review isn’t judged at `life` and `events` (“After the review of PR 4c.3”) |
-| 3 | More than planets | lane 4a’s `catalogue.test.js` (the spec’s 23 entries, at least 20); lane 4b’s `sceneEvents.kinds.test.js` (thirty kinds) and `pacing.test.js` (three different events in ten minutes from every start); the route’s `kinds` (eighteen lattice kinds drawn) and `events` (thirty forced, each going out in generated space) at both tiers | pass (the whole route’s one pop at `events` at `low` didn’t come again alone) |
+| 1 | No end, no edge, no ceiling | the route’s `old-rim`, `boundary` and `climb` legs at `mid` and `low` (no pop, the map, the places round, 50,000 straight up); lane 2’s `ship.test.js` “has no roof, and SPACE keeps its own” | pass at `old-rim` and `boundary` since the second review; `climb` not run again since. Every leg’s other measures held. Task 12 judged lane 2’s `workMs` on the one frame read, and it was over its budget at `old-rim` and `boundary` (`mid`) and at `old-rim` and `climb` (`low`). The checklist now judges it as the plan has it, on the median over the ten frames a row times: within its 1.5 ms at `mid` on the short route, at the tip (0.9 to 1.1 ms in two runs) and at `4f88ff3b6` (0.8 and 1.2) (“After the second review of PR 4c.3”). The first review’s `takeMs` couldn’t fail, and is shown only |
+| 2 | It seems populated, in every direction | lane 2’s `density.test.js` (three within 9,000 and one within 6,000 of 1,000 points); every universe row’s `within9` (6 to 18) and `nearest` (29 to 4,618) at both tiers; lane 4b’s `life` (something moved within 20 s at all five places: 0.4 to 12.9 s at `mid`, 0.7 to 12.25 s at `low`) | pass but for `life`’s row: something moved at all five places, and the row is red on the far layer’s pop across its teleports (96 to 146 px at both tiers). That is red the same at `4f88ff3b6`: the same 117.51 px disc on both sides, below. The checklist judges pops at `life` as at every step since the second review (“After the second review of PR 4c.3”) |
+| 3 | More than planets | lane 4a’s `catalogue.test.js` (the spec’s 23 entries, at least 20); lane 4b’s `sceneEvents.kinds.test.js` (thirty kinds) and `pacing.test.js` (three different events in ten minutes from every start); the route’s `kinds` (eighteen lattice kinds drawn) and `events` (thirty forced, each going out in generated space) at both tiers | pass: the whole route’s one pop at `events`, 118 px at `low`, didn’t come again alone on either side. The checklist judges pops at `events`, whose wormhole a visitor sees, since the second review |
 | 4 | Every place you see, you can go to | lane 3’s tests (`places/*.test.js`); the route’s `travel`, `dock`, `pick`, `link` and `flat` | pass but in software GL: `dock`, `link` and `flat` passed at both tiers; `travel` passed at `low` and failed its one reading at `mid`, the ship a frame behind its moving planet (the probe above, both sides alike); `pick` passed alone at `low` and failed at `mid` on its 30 s wait for a still point, on both sides |
 | 5 | Nebulae stay put | lane 1’s three at `nebula` at both tiers (parallax 148 against 150.7 and 151.2, the cloud rolling with the stars, 99 % in fog); lane 4a’s `giants.test.js` (each form as discs at its true size, in the world) and the route’s `gargantuan` | pass |
 | 6 | Generated planets are unique, and you can land on them | lane 5a’s tests (`planetLook.test.js`: 500 neighbours clearly apart); the route’s `dive`, `ground` and `back` (down, set down, walked 300 m, back in, `/universe/E:…` in orbit); the contact sheet | landing: pass at `mid`, and at `low` the flight’s page never came up within the step’s wait, on both sides (software GL). “Unique”: for the owner, by the contact sheet |
@@ -1279,7 +1279,7 @@ Nothing the endless check, the poses, `perf-probe` or the contact sheet read has
 - **The contact sheet**: 24 planets, `contact/sheet.jpg`, 853 KB.
 - **The baseline poses at `mid`**: recomputed here from the committed JSON by Task 12’s compare (`before-4c2/` against `after/` and `endless/`: the four of `mid-rest.json`, `middleearth-limb`, `landing-middleearth`, `station` and `far-rim`; the first eleven’s calls, triangles and mean frame times are their lines, `*/mid-first-eleven.txt`, committed after the review), calls and triangles are no higher at the tip but by ships (traffic, a hunt’s wing, a hunter’s TIE bomber at `veil-side` on `4f88ff3b6`’s side, the engines’ plume) and the one row known to vary. Every pose has `crossing: null` and no errors.
 
-**`sector-check.mjs`’s two more failures.** Task 12’s table has it failing six at the tip and four at `4f88ff3b6`; the two more are “going on to Gazorpazorp from the far side” and “at the Citadel”. Neither is the arrival’s. The tip’s log read the ship “out at −391945 −195 −54767 · The portal’s got you! · going on to rmportal”, the very reading, to the unit, of both of lane 6b’s runs (its start and its tip, before any of this lane’s code: `lab/6b-t12/checks-*/sector.log` in lane 6b’s checkout), which failed the same step. And “at the Citadel” failed with the nav map open over the Citadel (`sector-1-citadel.png`; the step before’s M hadn’t opened it within its 2.5 s, and it was open by then), which is lane 6b’s start’s shot of that step too, where it failed the same. Both are the check’s waits on the wall’s clock, red at the tree before this lane.
+**`sector-check.mjs`’s two more failures.** Task 12’s table has it failing six at the tip and four at `4f88ff3b6`; the two more are “going on to Gazorpazorp from the far side” and “at the Citadel”. Neither is the arrival’s. The tip’s log read the ship “out at −391945 −195 −54767 · The portal’s got you! · going on to rmportal”, the very reading, to the unit, of both of lane 6b’s runs (its start and its tip, before any of this lane’s code: `lab/6b-t12/checks-*/sector.log` in lane 6b’s checkout), which failed the same step. And “at the Citadel” failed with the nav map open over the Citadel (`sector-1-citadel.png`; the step before’s M hadn’t opened it within its 2.5 s, and it was open by then), which is lane 6b’s start’s shot of that step too, where it failed the same. Both are the check’s waits on the wall’s clock, red at the tree before this lane. The second review’s re-run, alone and both sides at once, bears that out for “at the Citadel”, red on both, and not for “going on to Gazorpazorp from the far side”, red at the tip and not at `4f88ff3b6` a second time (“After the second review of PR 4c.3”).
 
 ### The arrival’s frame time, in one run with the planet poses
 
@@ -1345,3 +1345,100 @@ checklist ok
 The far layer’s pop across `life`’s teleports came again, the same disc as both sides’ runs in Task 12 (117.51 px, in the row’s printed read), and is left unjudged. `takeMs` was 0 to the hundredth on both rows, where `workMs` on the frame read was 4.1 and 0.8: the Expanse spends next to nothing a frame taking sectors in once they’re in. The whole route wasn’t run again.
 
 `scene.js` is 6,228 lines before and after: this review changed no line of it. `universe-endless-check.mjs` is 776 lines (772 before: its header says what the runner’s rows and `takeMs` are), `endless-first.mjs` 696, `endless-route.mjs` 174, `endless-rows.mjs` 78 and `expanse.js` 398.
+
+## After the second review of PR 4c.3
+
+The second review of Tasks 10 to 12 left one important finding and four minor ones. Each was checked against the code and the evidence, and held:
+
+1. **The Expanse’s time is judged on a figure that can fail.** The first review’s fix judged `takeMs`, the Expanse’s time taking sectors in, against `expanseMs`. The loop that takes them in stops once the budget is spent (`while (inbox.length && performance.now() − t0 < budget.expanseMs)`), so `takeMs` is held to the budget by construction, give or take one sector’s take. And a row reads it after its step has waited for its 27 sectors, when nothing is left to take, so it was 0 to the hundredth on every row (the first review’s `life` run, above, and every row of the tip’s below). It couldn’t fail. The checklist judges `workMs` against `workBudget` again, as the plan’s Task 11 has it, now the median over the ten frames `record` times rather than lane 2’s one frame read before them. `takeMs` is shown beside it and never judged (`MEASURES.takeMs`, “shown, not judged”). The first review’s item 2 is undone by this.
+2. **The far layer’s pops are judged at `life` and `events` again.** `MEASURES.pops.skip` is gone, undoing the first review’s item 1’s last sentence. A wormhole’s throw of 44 to 62 sectors is something a visitor sees, so a pop across it is the checklist’s to catch. `life`’s pop across its debug teleports is red the same at `4f88ff3b6` (Task 12: the same 117.51 px disc on both sides), so it is named red-before rather than let off; the ten-row table’s items 2 and 3 say so. The runner’s own row is still recorded unjudged (the first review’s item 1), so `--only life` without `--route` exits as lane 4b’s did.
+3. **A row reads `takeMs` only where the Expanse has it** (`ex.takeMs?.() ?? null`; the table prints `takeMs none`), so this checkout’s check runs against `4f88ff3b6`’s tree, whose Expanse has none, as the pair below did.
+4. **The short route and `home` again, and the gates**, at `66b236e7d`: below.
+5. **`sector-check.mjs` alone, the tip and `4f88ff3b6` side by side**: below.
+
+The tests, each seen failing first:
+
+- `endless-route.test.mjs`: the plan’s row with `workMs` 2.1 at `old-rim` fails its leg “workMs 2.1 (budget 1.5)” again, as the plan’s test had it before the first review. “judges the Expanse’s whole update, the median over the frames a row times, against its budget, and shows its time taking sectors in unjudged” is the successor of the first review’s “judges the Expanse’s time taking sectors in against its budget…”: 26.5 ms at `old-rim` fails “old-rim: workMs 26.5 (budget 1.5)”, a missing `workMs` fails, and a `takeMs` of 2.1 or none passes. “judges the far layer’s pops on every step on the universe’s page, life and events too” is the successor of “leaves the far layer’s pops unjudged at life and events”: 117.51 px at `life` and 118 at `events` fail their legs. The table prints `workMs 0.6/1.5 takeMs 0.3`, `pops 117.51` at `life` and `takeMs none`.
+- `endless-rows.test.mjs`: a row’s `workMs` is the median of the ten frames’ (1.3 among 0.8 to 26.5, where lane 2’s one frame read 0.84); “records on a tree whose Expanse has no takeMs” (no throw, `takeMs: null` in the row and its line). It threw “ex.takeMs is not a function” before.
+
+`npx vitest run scripts`: 223 files, 2,070 tests passed and 2 skipped. `npx eslint` on the five files changed: clean.
+
+### In the browser
+
+On the lab servers (`npx vite --config lab/4c/vite.lab.config.mjs`): the tip on 5194, and `4f88ff3b6` on 5197 from a scratch worktree at `/dev/shm/lane-4c-before` (its `node_modules` a link to the main checkout’s, a Vite cache of its own), by this checkout’s scripts, each pair at once. The servers were stopped and the worktree removed after (`lab/4c/r2-run.sh`, ignored). The runs’ output is this folder’s `review2/` (`route-tip.txt`, `route-4f88ff3b6.txt`, `route-tip-alone.txt`, `sector-tip.txt`, `sector-4f88ff3b6.txt`, and `runs.txt` and `gates.txt` with their times and loads).
+
+**The short route, both sides at once** (11:46 to 12:04, a load of 5 to 13, the other lane’s browser beside them):
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5194 --route --only start,old-rim,boundary,home
+CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5197 --route --only start,old-rim,boundary
+```
+
+| row | tip | `4f88ff3b6` |
+|---|---|---|
+| `start` (a phone, then a desktop) | FAIL “the line: no line within 120 s of the wall’s”; `workMs` 0.7 and 0.7 | FAIL: no first minute there (`__universeDebug.first` is the tip’s), so no row |
+| `old-rim` | ok, `workMs` 0.9 | ok, `workMs` 0.8 |
+| `boundary` | ok, `workMs` 1 | ok, `workMs` 1.2 |
+| `home` | ok, one press from 360,000 out, `workMs` 0.7 | not run (Home is Task 9’s) |
+
+Every row: no error, no pop, `map: ok`, the places round as Task 12 had them; `takeMs` 0 at the tip and `none` at `4f88ff3b6`. The Expanse’s whole update, on the median over the ten frames, was within its 1.5 ms on every row on both sides. The tip’s `start` was loading beside `4f88ff3b6`’s first page, whose server was making its Vite cache from nothing, and its line didn’t come within the check’s 120 s; so the tip ran again alone.
+
+**The short route at the tip alone** (12:48 to 13:08, a load of 6 to 10):
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5194 --route --only start,old-rim,boundary,home
+```
+
+Exit 0, “ok”, no FAIL line and no page errors, as the plan’s Task 11 Step 4 expects:
+
+```
+row       start      universe  ok    errors 0 pops 0 workMs 0.8/1.5 takeMs 0 map ok frameMs 2676.2 within9 6 nearest 1377.61 next 4.6
+row       start      universe  ok    errors 0 pops 0 workMs 1/1.5 takeMs 0 map ok frameMs 1702.3 within9 6 nearest 832.6 next 2.8
+row       old-rim    universe  ok    errors 0 pops 0 workMs 1.1/1.5 takeMs 0 map ok frameMs 633.2 within9 15 nearest 3599.92 next 12
+row       boundary   universe  ok    errors 0 pops 0 workMs 0.9/1.5 takeMs 0 map ok frameMs 465.5 within9 10 nearest 4617.65 next 15.4
+row       home       universe  ok    errors 0 pops 0 workMs 1/1.5 takeMs 0 map ok frameMs 1402.1 within9 6 nearest 29.2 next 0.1
+arrival     ok       starts at the arrival: arrival not run
+rim         ok       crosses the old rim
+boundary    ok       crosses a sector boundary
+…           not run  (system, nebula, gargantuan, climb, land, return, things, events)
+extras      ok       every other step: portal not run; … map not run
+checklist ok
+```
+
+The line said “The home system: my pages round the sun, with Tempest rising behind them” from 118.20 to 124.20 s of the wall’s, 2 s inside the check’s 120; the crossing was flying, Tempest named and 0.24 down the open part; on a phone held upright the park was made again for its open part; Home took the ship home in one press from 360,000 out. The Expanse’s whole update was 0.8 to 1.1 ms on the median, within mid’s 1.5 on every row, where Task 12’s one frame read 26.5 at `old-rim` and 11.3 at `boundary`. So on these legs the plan’s bound holds and is judged on a figure that can fail. The whole route hasn’t been run again: Task 12’s one-frame reads were highest on fresh pages and just after a jump (`resume` 28.8, `link` 28.3, `nebula` 4.2 at `mid`), and the median there is unmeasured.
+
+**`sector-check.mjs`, alone, both sides at once** (12:04 to 12:48, a load of 7 to 12; `BASE=http://localhost:<5194|5197> OUT=lab/4c/r2/sector-<tip|before> node scripts/sector-check.mjs`; the script hasn’t changed since `4f88ff3b6`):
+
+| step | tip | `4f88ff3b6` |
+|---|---|---|
+| autopilot to Gazorpazorp, from home | ok | ok |
+| through the portal into the sector on the way | ok | ok |
+| going on to Gazorpazorp from the far side | FAIL: “out at −391945 −195 −54767 · The portal’s got you! · going on to rmportal” | ok: “out at −23 20 −65599 · Through the portal: The Central Finite Curve · going on to gazorpazorp” |
+| at Gazorpazorp | ok | ok |
+| the nav map opens on the sector’s chart | FAIL | FAIL |
+| landing on Gazorpazorp | ok | ok |
+| crew out on Gazorpazorp | FAIL | FAIL |
+| autopilot to the Citadel | ok | ok |
+| at the Citadel | FAIL | FAIL |
+| autopilot home | ok | ok |
+| back through into the main map | FAIL | FAIL |
+| home | FAIL | FAIL |
+| errors | one, React’s “Maximum update depth exceeded” | none |
+
+- **“At the Citadel”** failed on both sides: red-before, as the gate said.
+- **“Going on to Gazorpazorp from the far side”** failed at the tip and passed at `4f88ff3b6`, as in Task 12’s pair. Two same-hour pairs out of two, so by the plan’s rule it isn’t red-before, whatever lane 6b’s runs found. What it reads: the check parks the ship 63 units off the portal (`lookAt`), at `z` −54,747, already past the next step’s `z < -20000`; that step passes at once, and the autopilot is read straight after `travel()`. The autopilot turns the ship into the portal, the Rift’s grab carries it round and in (`pull.js`), and the crossing comes up to 2.5 s of the wall’s after (`CROSS.most`), each on a frame. So the read finds the ship through, or held in the grab at the portal’s middle (the tip’s reading, the portal’s own spot to a few units, the same in every run), by how many frames the page drew between `travel()` and the read. Lane 6b’s start, with none of this lane’s code, failed it the same way. Why the tip lost it in both pairs isn’t known: nothing of this lane’s touches the portal, the grab or the autopilot (`pull.js`, `portals.js` and `nav.js` are as at `4f88ff3b6`), and its frames may have been slower there. It is left as a finding for the coordinator: the check waiting on the crossing itself rather than on `z`, or a run on a real chip, would settle it. The check wasn’t changed here.
+- **The update-depth error** is the one lane 6b’s start had (its README, Task 12’s checks); `4f88ff3b6` had none this time, and the tip none in Task 12.
+
+### The gates
+
+Run at `66b236e7d` (this review’s code; the evidence uncommitted beside it) from 13:08 to 13:18, after the browser runs, at a load of 4 to 9 with another lane beside it (`lab/4c/r2-gates.sh`, ignored):
+
+| check | outcome |
+|---|---|
+| `npm run lint` | clean (113 s) |
+| `npm test` | 2,054 files: 2,053 passed, 1 skipped; 22,456 tests: 22,448 passed, 8 skipped, none failed (402 s). One more than the review’s count at `1cfce4fc6` (22,447 passed): the rows’ test of a tree with no `takeMs` |
+| `npm run build -- --outDir /dev/shm/lane-4c-dist --emptyOutDir` | built in 24.8 s (41 s with the prebuild), 1.6 GB; the folder deleted and `public/github.json` put back |
+| `node scripts/health.mjs --check --skip build` | within budget: big-files 22 (22), boundary-breaks 473 (475), cycles 5 (5), lint-disables 54 (54), glsl-sites 610 (613), renderers 13 (14), loops 55 (58) |
+| `node scripts/flight-island.mjs --check` | ok: 200 files on the island, 51 marked rows, 72 references |
+
+`scene.js` is 6,228 lines before and after: this review changed no line of it. `universe-endless-check.mjs` is 776 lines (its header’s two sentences on the Expanse’s time reworded), `endless-route.mjs` 174, `endless-rows.mjs` 82, and `expanse.js` 398, unchanged.
