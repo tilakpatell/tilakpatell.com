@@ -1253,3 +1253,55 @@ Run at `6fbe0d0ef` with this task’s evidence in the checkout (no code changed)
 - **`high`** wasn’t measured: the coordinator held this lane to `mid` and `low`.
 - **`arrival.jpg` and `arrival-phone.jpg`** are Task 10’s, at this code; the route’s runs shot them again and were put back, their copies in `lab/4c/t12b/route-*-evidence/`.
 
+
+## The gate for PR 4c.3 (Tasks 10 to 12)
+
+Run on 2026-12-01 at `f3a1554e1` (Task 12’s commit), in this checkout, from 10:26 to 10:55, on the shared machine with another lane’s dev server beside it (a load of 2.4 to 10). Task 12’s commit changed only this folder and `HANDOFF-universe.md`: `git diff 6fbe0d0ef f3a1554e1 -- src scripts` is empty, and `src/` is `290b0452c`’s, which every browser run of Tasks 10 to 12 used.
+
+| check | outcome |
+|---|---|
+| `npm run lint` | clean (1 min 57 s) |
+| `npm test` | 2,054 files: 2,053 passed, 1 skipped; 22,450 tests: 22,442 passed, 8 skipped, none failed (452.5 s, at a load of 5 to 10). Task 12’s run had two time-outs under load, each passing alone; this one had none. |
+| `npm run build -- --outDir /dev/shm/lane-4c-dist --emptyOutDir` | built in 23.4 s (41 s with the prebuild), 1.6 GB; the folder deleted and `public/github.json` put back |
+| `node scripts/health.mjs --check --skip build` | within budget: big-files 22 (22), boundary-breaks 473 (475), cycles 5 (5), lint-disables 54 (54), glsl-sites 610 (613), renderers 13 (14), loops 55 (58) |
+| `node scripts/flight-island.mjs --check` | ok: 200 files on the island, 51 marked rows, 72 references |
+
+`scene.js` is 6,228 lines at `36703aaf9` (PR 4c.2’s second gate) and at the tip: this group changed no line of it. `universe-endless-check.mjs` is 748 lines at `36703aaf9` and 772 at the tip, under 800; `endless-first.mjs` is 689, `endless-route.mjs` 167, `endless-rows.mjs` 69, `nebula-shots.mjs` 173 and `firstMinute.js` 436.
+
+### The group’s own checks, cited
+
+Nothing the endless check, the poses, `perf-probe` or the contact sheet read has changed since Tasks 10 to 12 ran them, so their numbers stand and weren’t run again:
+
+- **The endless check from the arrival, resuming and going home**: Task 10’s run at `mid`, and in both whole routes `start` (a desktop and a phone held upright), `portal`, the three `resume` rounds (by a system, by its moving planet 0.005 and 0.006 off, then Start over giving a first visit), `home`, `mini` and `link` all `ok`.
+- **The whole route in the spec’s order** at `mid` and `low` (Task 12): exit 1 at both. Every step red at the tip was run again alone beside `4f88ff3b6`, and is red there too (`act`, `pick`, `dive` at `low`, `life`’s pop), or was put down to the frame time on both sides (`travel` at `mid`, by a probe of both: the ship a frame behind its moving planet, 1.06 to 2.18 off the park at the tip and 0.84 to 1.43 at `4f88ff3b6`, against a bound of 1, each in step with how long that side’s frames took, about 0.6 for every second behind), or to the wall’s cap at this frame rate (`arrival` at `low`). `workMs` is over its budget at `4f88ff3b6` too: 5.5 and 3.1 ms at `mid` in its re-run, against 1.5.
+- **`perf-probe`**, three runs a side at `mid` and `low`: every phase within the noise rule (Task 12’s tables).
+- **The contact sheet**: 24 planets, `contact/sheet.jpg`, 853 KB.
+- **The baseline poses at `mid`**: recomputed here from the committed JSON by Task 12’s compare (`before-4c2/` against `after/` and `endless/`), calls and triangles are no higher at the tip but by ships (traffic, a hunt’s wing, a hunter’s TIE bomber at `veil-side` on `4f88ff3b6`’s side, the engines’ plume) and the one row known to vary. Every pose has `crossing: null` and no errors.
+
+**`sector-check.mjs`’s two more failures.** Task 12’s table has it failing six at the tip and four at `4f88ff3b6`; the two more are “going on to Gazorpazorp from the far side” and “at the Citadel”. Neither is the arrival’s. The tip’s log read the ship “out at −391945 −195 −54767 · The portal’s got you! · going on to rmportal”, the very reading, to the unit, of both of lane 6b’s runs (its start and its tip, before any of this lane’s code: `lab/6b-t12/checks-*/sector.log` in lane 6b’s checkout), which failed the same step. And “at the Citadel” failed with the nav map open over the Citadel (`sector-1-citadel.png`; the step before’s M hadn’t opened it within its 2.5 s, and it was open by then), which is lane 6b’s start’s shot of that step too, where it failed the same. Both are the check’s waits on the wall’s clock, red at the tree before this lane.
+
+### The arrival’s frame time, in one run with the planet poses
+
+Task 12 set the arrival’s `frameMsMedian` at `mid` against the six planet poses’ mean frame times from a run an hour earlier, at a lighter load, since their medians weren’t written. Plan Task 7 says the measure in the same hour is the one that counts, so the gate took it in one run:
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-check.mjs --url http://localhost:5194 --quality mid --frames 3 --poses overview,middleearth-limb,rickmorty,gaming,arrival,caribbean,middleearth,breakingbad,falcon-sun --draws --out lab/universe/gate-4c-3/mid
+```
+
+On the lab server (port 5194, `npx vite --config lab/4c/vite.lab.config.mjs`, stopped after), 10:35 to 10:54, a load of 2.4 to 9.2. Exit 0, no page errors, `crossing: null` at every pose. `gate-4c-3/mid.json` is its report.
+
+| pose | calls, triangles | set aside | the same as PR 4c.2’s second gate (`gate-4c-2r/mid.json`) | `frameMsMedian` |
+|---|---|---|---|---|
+| `overview` | 103, 526,477 | 91, 521,582 | yes | 763.2 |
+| `middleearth-limb` | 35, 64,753 | 39, 74,929 | yes | 669.3 |
+| `rickmorty` | 36, 65,941 | 40, 76,055 | yes | 816.2 |
+| `gaming` | 39, 75,117 | 43, 85,281 | yes | 653.9 |
+| `arrival` | 95, 520,100 | 95, 523,348 | yes, and a Slave I (1 call, 1,495 triangles) | 1,070.4 |
+| `caribbean` | 35, 56,811 | 39, 66,989 | yes | 514.9 |
+| `middleearth` | 35, 64,751 | 39, 74,929 | yes | 702.8 |
+| `breakingbad` | 61, 58,951 | 65, 69,369 | yes | 634.3 |
+| `falcon-sun` | 75, 503,677 | 74, 506,827 | yes | 1,011.4 |
+
+`overview`’s report is higher (103 calls against 94), but its draw list is one call lower (108 against 109) and 2,194 triangles higher: three traffic X-wings where the gate before had three TIEs, and the row known to vary (the report’s count leaves out passes the lists count, as Task 1 found at `station`). `arrival`’s list holds a Slave I, a bounty hunter in traffic, one of the fleet’s models whose name the set-aside rule doesn’t catch (as the TIE interceptor and the TIE bomber before it). Nothing else differs.
+
+**The six planet poses’ median is 661.6 ms, so the plan’s bound is 760.8, and the arrival’s is 1,070.4: 1.62 times, over.** It is 1.40 times `overview` and 1.06 times `falcon-sun` in the same run. The cause is what the view holds: the arrival frames the home system, 95 calls and 520,100 triangles (the sun, the six stations, the belt and Tempest, with the Falcon over the sun), what `overview` and `falcon-sun` draw, where a planet pose draws a world’s day side, 35 to 61 calls and 56,811 to 75,117 triangles. In software GL its frame costs what the home system’s does at `falcon-sun`. Bringing it under the bound would mean drawing less of the home system at the first minute, which the spec’s first minute and the owner’s 2026-11-18 design put in view, so it isn’t changed here: it is the coordinator’s and the owner’s, and a real chip’s to measure. `perf-probe`’s phases, which the ten-row table holds done item 10 to, hold at both tiers (Task 12).
