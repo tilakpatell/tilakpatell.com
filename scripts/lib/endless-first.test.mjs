@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FAR_SAVE, LINK_SAVE, NEAR_SAVE, capped, homeStep, inUpperHalf, lineProblems, linkProblems, linkWithSave, miniStep, nebulaRow, nebulaStep, outOfOpen, promptSaid, seedOf, whichOpen } from './endless-first.mjs';
+import { FAR_SAVE, LINK_SAVE, NEAR_SAVE, capped, homeStep, inUpperHalf, lineProblems, linkProblems, linkWithSave, miniStep, nebulaRow, nebulaStep, outOfOpen, promptSaid, seedOf, shownLine, whichOpen } from './endless-first.mjs';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -85,6 +85,60 @@ describe('the line, from when it could be seen', () => {
     expect(promptSaid({ live: true, seen: false, drawn: true })).toEqual({ dom: 'not in the HUD’s prompt', problem: 'a frame was drawn while it was live, and the HUD’s prompt didn’t say it' });
     expect(promptSaid({ live: true, seen: false, drawn: false })).toEqual({ dom: 'no frame drawn while it was live, so not looked for', problem: null });
     expect(promptSaid({ live: false })).toEqual({ dom: 'over when read', problem: null });
+  });
+});
+
+// the route's page from its start: the wall's clock `step` s a look; the init script's interval keeping `__glOff` at
+// each tick till the host's data-gl is 'on' (from `on` s), as it clears itself there; the first minute's line from
+// `line` s, and the HUD's prompt saying it
+function glPage({ on, line, text, secs = 6, step = 0.25 }) {
+  let now = 0;
+  const host = { dataset: { gl: 'loading' } };
+  const win = {
+    performance: { now: () => now * 1000 },
+    __universeDebug: { renderer: { domElement: { parentElement: host }, info: { render: { frame: 0 } } }, first: { line: () => (now >= line ? { text, from: line, until: line + secs } : null) } },
+    document: { querySelector: () => ({ textContent: now >= line ? text : '' }) },
+  };
+  return {
+    evaluate: async (fn, arg) => {
+      now += step;
+      if (now >= on) host.dataset.gl = 'on';
+      else win.__glOff = now;
+      vi.stubGlobal('window', win);
+      return fn(arg);
+    },
+  };
+}
+const polls = async (p, fn, arg) => {
+  for (let i = 0; i < 4000; i++) if (await p.evaluate(fn, arg)) return true;
+  return false;
+};
+
+describe('the line on the route’s page, from when the canvas could be seen', () => {
+  const text = 'The home system: my pages round the sun, with Tempest rising behind them';
+  it('fails a line that began before the canvas was shown, however early the page was up', async () => {
+    // (read as the page came up, `__glOff` was where the interval had got to, a minute before the canvas showed)
+    const said = await shownLine(glPage({ on: 60, line: 50, text }), { text, secs: 6, waitOn: polls });
+    expect(said.tOff).toBe(59.75); // (the interval's last tick before 'on')
+    expect(said.problems).toEqual(['it began at 50 s of the page’s, before the canvas was shown (hidden at 59.75 s)']);
+  });
+  it('passes one that began once it was, and sees it in the HUD’s prompt', async () => {
+    const said = await shownLine(glPage({ on: 60, line: 60.5, text }), { text, secs: 6, waitOn: polls });
+    expect(said).toMatchObject({ tOff: 59.75, dom: 'in the HUD’s prompt', problems: [] });
+  });
+  it('looks for it in the HUD’s prompt from the look that first finds it, frames seconds apart as in software', async () => {
+    // (a look 2.5 s after the last: the line, 6 s long, is still live at the first look that finds it, and over by
+    // the third)
+    const said = await shownLine(glPage({ on: 60, line: 60.5, text, step: 2.5 }), { text, secs: 6, waitOn: polls });
+    expect(said).toMatchObject({ tOff: 57.5, dom: 'in the HUD’s prompt', problems: [] });
+  });
+  it('names a line that never came once the canvas was shown', async () => {
+    const said = await shownLine(glPage({ on: 1, line: Infinity, text }), { text, secs: 6, waitOn: polls });
+    expect(said).toMatchObject({ line: null, problems: ['no line within 120 s of the wall’s'] });
+  });
+  it('says so when the canvas was never shown', async () => {
+    const said = await shownLine(glPage({ on: Infinity, line: 5, text }), { text, secs: 6, waitOn: async () => false });
+    expect(said).toMatchObject({ line: null, problems: ['the canvas was never shown'] });
   });
 });
 

@@ -77,14 +77,13 @@
 // and `fights`; a step that throws fails, and the route goes on. Each step
 // records a row on the page it ran on (./lib/endless-rows.mjs): the pops (the
 // far layer's: a disc from nothing to whole in a frame), the Expanse's own
-// time a frame against its budget and its time taking sectors in beside,
-// the draw calls and triangles, the places
+// time a frame against its budget, the draw calls and triangles, the places
 // within 9,000 and the nearest (generated, and the site's own stations,
 // worlds and wonders), the frame's time, the time to the nearest at the pulse
 // drive, the page's errors, and, the nav map opened with M, whether the ship
 // is on its chart (lane 6a's shipOnChart: `map`, 'ok' or 'FAIL', at each leg
 // of `travel` too). Every run ends with the rows and the spec's checklist,
-// leg by leg, cut to `--only`.
+// leg by leg, cut to `--only` (but `start`, which every run runs).
 //
 // Exit 1 on a pop over 4 px, an error, a step that never arrives, fewer than
 // three places within 9,000 or none within 6,000 (the spec's numbers), the

@@ -12,23 +12,21 @@
 // NEXT_SPEED: the pulse drive's speed (ship.js's SHIP.pulse), the time to the next place is measured at
 // MEASURES: what a row carries, { on: the pages it's judged on, steps?: the only steps it's judged at, bound, ok }.
 //   `workMs`, lane 2's Expanse's whole update a frame (the median over the frames a row times), is judged against
-//   universe/budget.js's `expanseMs`, as the plan has it; `takeMs`, its time taking sectors in (the median the
-//   same), is shown and never judged: once a step's sectors are in it is about 0, and the budget's own loop holds it
-//   to the budget, so it can't fail (none on a tree without it). The far layer's `pops` are judged on every step on
-//   the universe's page, `life`'s teleports and `events`' wormhole too
+//   universe/budget.js's `expanseMs`, as the plan has it. The far layer's `pops` are judged on every step on the
+//   universe's page, `life`'s teleports and `events`' wormhole too
 //
 // order(only = null) → the route, then the sweeps, then the extras, cut to `only` when given
 // checklist(rows, { only = null }) → { legs: [{ leg, says, ok, why }], ok }: a leg none of whose steps `only`
-//   names is { ok: null, why: 'not run' }; one that ran fails on a step with no row, a row with ok false, or a
-//   measure judged on its page out of its bound (a missing one too, but `takeMs`), and its `why` names the step, the measure and
-//   the value; a step `only` cut from a leg that ran is named `<step> not run` and doesn't fail it. Overall ok
+//   names is { ok: null, why: 'not run' }, but `start` is always asked for (the check runs it first, whatever
+//   `--only` names); one that ran fails on a step with no row, a row with ok false, or a measure judged on its page
+//   out of its bound (a missing one too), and its `why` names the step, the measure and the value; a step `only` cut from a leg that ran is named `<step> not run` and doesn't fail it. Overall ok
 //   when a leg ran and every leg that ran is ok
 // missing(known, names = order()) → [{ step, lane }]: names the check has no step for
 // prepFor(step, { route }) → 'space' | 'e10' | null: what `--route` does with its own page before a step: back
 //   into the universe where a step before parked it or left it ('space'), and the ship back at E:1,0, its 27
 //   sectors in, before `life` and `fights`, which read the systems round wherever it is ('e10'); nothing before
 //   the first step, a step on a page of its own, or one that goes on from the step before
-// rowOf(step, read, { map, frameMs, takeMs, workBudget, ...more }) → the checklist's row from lane 2's read of the page
+// rowOf(step, read, { map, frameMs, workBudget, ...more }) → the checklist's row from lane 2's read of the page
 // nextOf(nearest) → the seconds to the nearest place at the pulse drive, to 0.1 (null when there's none)
 // runSteps(names, deps) → { ran, stopped }: each step in turn, after `before(name)`; a step on the universe's
 //   page that recorded no row of its own gets one where the route's page is in the universe (`record(name, page,
@@ -74,7 +72,6 @@ export const MEASURES = {
   errors: { on: PAGES, bound: '0', ok: (v) => v === 0 },
   pops: { on: ['universe'], bound: '≤ 4 px', ok: (v) => finite(v) && v <= 4 },
   workMs: { on: ['universe'], bound: '≤ its workBudget', ok: (v, r) => finite(v) && finite(r.workBudget) && v <= r.workBudget },
-  takeMs: { on: ['universe'], bound: 'shown, not judged', ok: () => true },
   map: { on: ['universe'], bound: '‘ok’', ok: (v) => v === 'ok' },
   frameMs: { on: ['universe'], bound: 'recorded', ok: finite },
   within9: { on: ['universe'], bound: '≥ 3', ok: (v) => finite(v) && v >= 3 },
@@ -106,7 +103,7 @@ function faults(step, rows) {
 }
 
 export function checklist(rows, { only = null } = {}) {
-  const asked = (s) => !only || only.includes(s);
+  const asked = (s) => !only || s === 'start' || only.includes(s); // (start runs first in every run, and records its rows)
   const legs = LEGS.map(({ leg, says, steps }) => {
     const run = steps.filter(asked);
     if (!run.length) return { leg, says, ok: null, why: 'not run' };
@@ -128,8 +125,8 @@ export function prepFor(step, { route = false } = {}) {
 }
 
 export const nextOf = (nearest) => (finite(nearest) ? +(nearest / NEXT_SPEED).toFixed(1) : null);
-export function rowOf(step, read, { map, frameMs, takeMs, workBudget, ...more }) {
-  return { step, page: pageOf(step), pops: read.pops.px, workMs: read.workMs, takeMs, workBudget, map, frameMs, within9: read.around.count, nearest: read.around.nearest, next: nextOf(read.around.nearest), ...more };
+export function rowOf(step, read, { map, frameMs, workBudget, ...more }) {
+  return { step, page: pageOf(step), pops: read.pops.px, workMs: read.workMs, workBudget, map, frameMs, within9: read.around.count, nearest: read.around.nearest, next: nextOf(read.around.nearest), ...more };
 }
 
 const firstLine = (e) => String(e?.message ?? e).split('\n')[0];

@@ -12,7 +12,8 @@
 // crossing off. In this order:
 //   - the line ("The home system…"), for FIRST.line s from no earlier than
 //     the canvas was last seen hidden (the route's init script keeps that,
-//     window.__glOff); while it's live, the HUD's prompt says it
+//     window.__glOff, read once the canvas is shown: shownLine); while it's
+//     live, the HUD's prompt says it
 //   - the crossing flying in front of the home system, the first minute's
 //     lane (traffic's group of the arrival's, a member alive)
 //   - Tempest known by name on the nav map's chart
@@ -64,6 +65,8 @@
 // inUpperHalf({ x, y }, rect) → inside the open part's upper half
 // lineProblems(line, { text, secs, tOff }) → what's wrong with the first minute's line ([] when none);
 //   tOff left out isn't judged
+// shownLine(p, { text, secs, waitOn }) → { tOff, line, dom, problems }: the line on the route's page, waited for
+//   once the canvas is shown, and judged against the init script's last tick before it was (tOff)
 // linkProblems({ start }, { start, saved }) → what's wrong with a link's start over a save
 // seedOf(where) → the stored value of a Where (rt.saves' { v, data }); FAR_SAVE, NEAR_SAVE, LINK_SAVE
 //
@@ -194,28 +197,52 @@ const shoot = async (p, evidence, name) => {
   await p.screenshot({ path: join(evidence, name), ...JPG, timeout: SLOW });
 };
 
+// The first minute's line, watched in the page from the look that first finds it (a frame in software can take
+// seconds, and the line lasts 6): that look keeps the line, the page's time and the init script's `__glOff`, and each
+// look after notes whether the HUD's prompt says it, or a frame was drawn while it was live without it, till one of
+// them or till it's over (`key`: this watch's, so a watch before it isn't read)
+const lineWatch = (key) => {
+  const d = window.__universeDebug;
+  const now = window.performance.now() / 1000;
+  const f = d.renderer.info.render.frame;
+  let w = window.__lineWatch;
+  if (w?.key !== key) {
+    const line = d.first.line();
+    if (!line) return false;
+    w = window.__lineWatch = { key, line, now, glOff: window.__glOff ?? null, f0: f, seen: false, drawn: false };
+  }
+  const live = now < w.line.until;
+  if (window.document.querySelector('.universe-prompt')?.textContent === w.line.text) w.seen = true;
+  else if (live && f !== w.f0) w.drawn = true; // (a frame since the first look, while it's live, and the prompt without it)
+  return w.seen || w.drawn || !live;
+};
+
 // The first minute's line: waited for (the wall's 120 s), judged, and while it's live, looked for in the HUD's
-// prompt (promptSaid): watched in the page till it says it, a frame is drawn without it, or it's over
-async function lineSeen(p, { text, secs, tOff, waitOn }) {
-  if (!(await waitOn(p, () => window.__universeDebug.first.line() !== null, null, WALL))) return { line: null, problems: ['no line within 120 s of the wall’s'] };
-  const { line, now } = await p.evaluate(() => {
-    window.__lineWatch = null;
-    return { line: window.__universeDebug.first.line(), now: window.performance.now() / 1000 };
-  });
+// prompt (lineWatch, promptSaid). `shown`: the canvas is already shown, so the line's start is judged against the
+// init script's last tick that found it hidden, read with the line (tOff)
+async function lineSeen(p, { text, secs, waitOn, shown = false }) {
+  const key = `${Date.now()}:${Math.random()}`;
+  await waitOn(p, lineWatch, key, WALL);
+  const w = await p.evaluate((key) => (window.__lineWatch?.key === key ? window.__lineWatch : null), key);
+  if (!w) return { line: null, problems: ['no line within 120 s of the wall’s'] };
+  const { line, now } = w;
+  const tOff = shown ? w.glOff : undefined;
   const problems = lineProblems(line, { text, secs, tOff });
-  const watch = ([t, until]) => {
-    const f = window.__universeDebug.renderer.info.render.frame;
-    const w = (window.__lineWatch ??= { f0: f, seen: false, drawn: false });
-    const live = window.performance.now() / 1000 < until;
-    if (window.document.querySelector('.universe-prompt')?.textContent === t) w.seen = true;
-    else if (live && f !== w.f0) w.drawn = true; // (a frame since the read, while it's live, and the prompt without it)
-    return w.seen || w.drawn || !live;
-  };
-  const live = now < line.until;
-  const w = live && (await waitOn(p, watch, [line.text, line.until], WALL)) ? await p.evaluate(() => window.__lineWatch) : {};
-  const { dom, problem } = promptSaid({ live, ...w });
+  const { dom, problem } = promptSaid({ ...w, live: now < line.until });
   if (problem) problems.push(`${problem} (live from ${now.toFixed(2)} to ${line.until.toFixed(2)} s of the page’s)`);
-  return { line, dom, problems };
+  return { line, dom, problems, ...(shown ? { tOff } : {}) };
+}
+
+// (the canvas shown: its host's data-gl 'on', the box the route's init script watches)
+const shown = () => window.__universeDebug.renderer.domElement.parentElement?.dataset.gl === 'on';
+
+// The line on the route's page, from when the canvas could be seen: the host's data-gl waited for to be 'on' first
+// (the page's own wait, UP), where the init script's interval clears itself, so `__glOff` is then its last tick that
+// found the canvas hidden (read any earlier, it is only where the interval had got to, and a line begun before the
+// canvas showed would pass); then the line (lineSeen's 120 s, from the canvas shown)
+export async function shownLine(p, { text, secs, waitOn }) {
+  if (!(await waitOn(p, shown, null, UP))) return { tOff: null, line: null, problems: ['the canvas was never shown'] };
+  return lineSeen(p, { text, secs, waitOn, shown: true });
 }
 
 // Tempest on screen: lane 3's rows' point where they hold it, else its place through the map group's frame
@@ -312,8 +339,7 @@ export async function startArrival({ page, freshPage, record, waitOn, fail, base
   if (a.sector !== 'main') fail(`start: the arrival is in ${a.sector}, not the Core`);
   // the line, from when it could be seen
   const words = await page.evaluate(async () => ({ text: (await import('/src/components/universe/words.js')).ARRIVAL_WORDS.here, secs: (await import('/src/components/universe/arrival/firstMinute.js')).FIRST.line }));
-  const tOff = await page.evaluate(() => window.__glOff ?? null);
-  const said = await lineSeen(page, { ...words, tOff, waitOn });
+  const said = await shownLine(page, { ...words, waitOn });
   for (const why of said.problems) fail(`start: the line: ${why}`);
   // the crossing, then Tempest named
   const crossing = await capped(page, () => {
@@ -332,7 +358,7 @@ export async function startArrival({ page, freshPage, record, waitOn, fail, base
   else if (!(g.z > 0) || !inUpperHalf(g, g.rect)) fail(`start: Tempest’s middle is at ${Math.round(g.x)}, ${Math.round(g.y)} (${g.by}), not in the open part’s upper half ${JSON.stringify(g.rect)}`);
   await shoot(page, evidence, 'arrival.jpg');
   const at = g ? `${Math.round(g.x)}, ${Math.round(g.y)} by ${g.by}, ${((g.y - g.rect.y) / g.rect.h).toFixed(2)} down the open part` : 'not found';
-  console.log(`start     the arrival ${a.sun} from the sun; the line “${said.line?.text}” ${said.line ? `from ${said.line.from.toFixed(2)} to ${said.line.until.toFixed(2)} s (hidden till ${tOff?.toFixed(2)} s), ${said.dom}` : 'never'}; the crossing ${lane ? `group ${lane.id}, ${lane.alive} flying at t ${lane.t}` : 'never'}; Tempest named: ${named}, on screen at ${at}`);
+  console.log(`start     the arrival ${a.sun} from the sun; the line “${said.line?.text}” ${said.line ? `from ${said.line.from.toFixed(2)} to ${said.line.until.toFixed(2)} s (the canvas last seen hidden at ${said.tOff?.toFixed(2)} s), ${said.dom}` : 'never'}; the crossing ${lane ? `group ${lane.id}, ${lane.alive} flying at t ${lane.t}` : 'never'}; Tempest named: ${named}, on screen at ${at}`);
   await phoneArrival({ freshPage, record, waitOn, fail, base, quality, evidence });
 }
 
@@ -665,7 +691,6 @@ export async function portalStep({ page = null, freshPage, quiet, record, base, 
 
 // the nebula step's page: 1280 × 720 as the route's, the scene's clock held still (nebula-check.mjs's context)
 const NEBULA_PAGE = { reducedMotion: 'reduce' };
-const shown = () => window.__universeDebug.renderer.domElement.parentElement?.dataset.gl === 'on';
 
 export const nebulaRow = ({ parallax, roll, inside } = {}) => ({
   parallax: parallax ? { predicted: parallax.predicted, measured: parallax.measured } : null,

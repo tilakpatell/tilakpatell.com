@@ -176,7 +176,7 @@ describe('the endless space round the camera', () => {
     expect(shown().every((i) => far.slotShown(i) === 1)).toBe(true);
   });
 
-  it('times its taking sectors in on its budget’s own clock, apart from the rest of its update (the endless check’s)', async () => {
+  it('times its whole update on its budget’s own clock, taking sectors in and the rest (the endless check’s workMs)', async () => {
     const { pool, ex, frame } = setup({ ...universeBudget({ detail: 'high' }), expanseMs: 2.5 });
     frame(0, 0, 0);
     await pool.flush(); // (three come back at once)
@@ -185,12 +185,13 @@ describe('the endless space round the camera', () => {
     try {
       frame(0, 0, 0);
       expect(ex.loaded()).toHaveLength(2); // (two taken in, and the budget spent)
-      expect(ex.takeMs()).toBeGreaterThanOrEqual(2.5);
-      expect(ex.workMs()).toBeGreaterThan(ex.takeMs());
+      const taking = ex.workMs();
+      expect(taking).toBeGreaterThan(2.5); // (the budget's time, and the rest of the update after it)
       frame(0, 0, 0); // (the third)
       frame(0, 0, 0); // (and nothing left to take)
-      expect(ex.takeMs()).toBeLessThan(2.5);
-      expect(ex.workMs()).toBeGreaterThan(ex.takeMs());
+      expect(ex.workMs()).toBeGreaterThan(0);
+      expect(ex.workMs()).toBeLessThan(taking);
+      expect(ex.takeMs).toBeUndefined(); // (its time taking sectors in alone is no figure of its: 0 on every row the check read)
     } finally {
       vi.restoreAllMocks();
     }

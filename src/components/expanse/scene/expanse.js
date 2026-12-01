@@ -25,9 +25,7 @@
 //   universe/nebula/expanse.js; null, the default, draws none); drawers: nearThings.js's, a kind's own drawing;
 //   dress: near.js's, each built planet and moon handed through it (null: built as they are)
 //   → { root, update({ camera, ship, t, dt, now, hidden }), loaded(), sector(), sectors(),
-//       nearestSystem(at), things(), stars(), solids(), setStep(step, floor), pops(), workMs(), takeMs(), reload(key), dispose() }
-//   workMs() and takeMs() (dev, the endless check's): the last update's whole time, and its time when it stopped
-//     taking in what had come back, on the budget's own clock (from the update's start), ms
+//       nearestSystem(at), things(), stars(), solids(), setStep(step, floor), pops(), workMs(), reload(key), dispose() }
 //   things() → [{ id, kind, at, size, row, … }]: the near things drawn this frame, the rows pickNear
 //     handed nearThings.js (the same array; empty while hidden), so a landing can read a rogue world
 // sectorPools(workers, budget) → the runtime's pool with the two sector pools defined
@@ -119,7 +117,6 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
   let shownCentre = null; // the centre whose slots are drawn
   let hiddenNow = false;
   let lastMs = 0;
-  let takeMs = 0;
 
   const camAt = new THREE.Vector3();
   const cam = [0, 0, 0];
@@ -220,7 +217,6 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
         recOf.set(rec.sector, rec);
         loaded.set(k, rec);
       }
-      takeMs = performance.now() - t0;
       // ── what to load: the 3 × 3 × 3 round the camera, ahead first ──
       const nose = ship && Number.isFinite(ship.heading) ? [-Math.sin(ship.heading) * Math.cos(ship.pitch || 0), Math.sin(ship.pitch || 0), -Math.cos(ship.heading) * Math.cos(ship.pitch || 0)] : null;
       const { ask, drop: gone, cancel } = grid.update({ x: cam[0] + HALF, y: cam[1] + HALF, z: cam[2] + HALF, heading: nose });
@@ -371,7 +367,6 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
     },
     pops: () => far?.pops() ?? { count: 0, px: 0 },
     workMs: () => lastMs,
-    takeMs: () => takeMs,
     reload(key) {
       const rec = [...loaded.values()].find((r) => r.id === key || r.key === key);
       if (rec) drop(rec.key);

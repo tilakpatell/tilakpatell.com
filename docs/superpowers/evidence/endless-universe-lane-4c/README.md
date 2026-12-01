@@ -764,7 +764,7 @@ link      /universe/E:1,0:0:0 over a save: link, at 130100,443,-4326 (E:1,0:0:0)
 ok
 ```
 
-- **The arrival** (`arrival.jpg`): 923 from the sun, the home system low in the frame, the six stations round the sun, Tempest’s pale disc above them and 0.24 down the open part. The line was noted at 63.11 s of the page’s, the canvas last seen hidden at 5.52 s, and was in the HUD’s prompt while it was live; the crossing flew as group 2, four ships; Tempest was known by name.
+- **The arrival** (`arrival.jpg`): 923 from the sun, the home system low in the frame, the six stations round the sun, Tempest’s pale disc above them and 0.24 down the open part. The line was noted at 63.11 s of the page’s and was in the HUD’s prompt while it was live (the log’s “hidden till 5.52 s” is `__glOff` read as the page came up, where the init script’s interval had got to, not its last tick before the canvas showed: below, and the third review of PR 4c.3); the crossing flew as group 2, four ships; Tempest was known by name.
 - **On a phone held upright** (`arrival-phone.jpg`), the scene’s own `state.rect` was `{"x":0,"y":68,"w":390,"h":455.28125,"sx":0,"sy":-126.359375}`: the sheet’s, Task 2’s `phone` (`y` 68, `h` 455, `sy` −126.5) to 0.3 px, so `VIEWS` stay as they are. The park was 1,631 from the sun, made again for that view (0.00 off it, 647 off a desktop’s), with the sun’s whole disc, the six stations and Tempest’s middle inside the open part. The tour’s offer (“New here? I’ll show you round”) lies over the top of the open part on a first visit, where Tempest is.
 - **A resume** (`resume.jpg`, `resume-planet.jpg`): half Ledex’s span in, back 0.00 off the save, `kept`, unmoved, no crossing, “Back where you left off: Ledex” in the prompt; at Lithialsur, back `moved`, the place the planet, the pilot’s offset from it 0.003 from the save’s. Start over left no save, read as its reload’s first script ran and after it loaded, and the next visit was a first visit’s arrival (`start-over.jpg`).
 - **Home** (`home.jpg`): one press 360,000 out, the jump home (seen in the page), the nav map closed as the ship came, the row at home 29 from the Home station; the shot once the site’s jump had played out, the Falcon under the station with Home’s card.
@@ -788,7 +788,7 @@ All three in `arrival/firstMinute.js` (420 lines before, 436 after), each test s
 - The resume’s reloads are of `/universe`: at a generated place the address holds its id (`Universe.jsx`), and a reload of that is a link, which wins over a save, so the address is replaced first (`history.replaceState`, unheard by the router, as Start over does).
 - `start` takes Tempest’s place on screen last, once two frames have it within a pixel, so the line is read while it may be live and the place isn’t the swoop in’s.
 - The HUD’s prompt is judged on the frames drawn while the line is live (`promptSaid`): the scene fills it a frame after the one that noted the line, and in software under load that next frame can come past its 6 s (the first run noted it at 133.36 s and drew no frame till past 139.36 s), when there is nothing to judge, and that’s printed.
-- `__glOff` is a bound only: the page’s main thread can be held a minute and more in software, so its last tick before the canvas shows can be long before (28.6 s against the line’s 114.8 s in the run below).
+- `__glOff` was read as soon as the page was up, before the canvas showed, while the init script’s interval was still running: so it was only where the interval had got to, not its last tick before the host turned `'on'` as the plan’s item 4 has it, and a line begun before the canvas showed would have passed. Every log’s “hidden till” (5.52 s here, 7.02 and 9.33 s in Task 12’s routes, 27.70 s in the second review’s) is that early read. The gap to the line isn’t a main thread held: a probe (`lab/4c/probe-line.log`, ignored) had the scene up at 9.26 s of the page’s, the host `'on'` at 101.83 s and the line noted at 101.85 s, a frame after the canvas showed. The third review of PR 4c.3 found it; the step now waits for the canvas first (below, “After the third review of PR 4c.3”).
 - `home` first waits out any jump still to come out of and calls off a trip a step before began (the pick’s), so its teleport holds in the whole route.
 - Round 2 also checks the save names the planet, and waits for the planet to be the place again before reading the offset; round 1 reads the line before it waits for the settle.
 - The rows on fresh pages (the phone’s, Start over’s) are taken once their 27 sectors are in, as lane 2’s `start` row is.
@@ -1052,6 +1052,8 @@ No check failed at the tip that passed at `4f88ff3b6` but two steps of `sector-c
 CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5194 --route --shots lab/universe/route-mid
 ```
 
+This run and the one at `low` below were taken at `f3a1554e1`, with that commit’s checklist: `workMs` judged on the one frame a row reads, the runner’s own rows judged there and then, and lane 2’s `start` row and lane 1’s three as now. The reviews of PR 4c.3 changed what it judges (`workMs` on the median over the ten frames a row times, the far layer’s pops at `life` and `events` too, the runner’s rows left to the checklist), and the whole route hasn’t been run again since; the legs most over on one frame (`nebula`, `portal`, `resume` and `link`) were, after the third review (below).
+
 A first run from 02:23, beside the measure’s two browsers and the other lane’s (a load of 16 to 20), was stopped at its second step: the first visit’s line never came within 120 s of the wall’s (the canvas was held behind the veil past it), and lane 4b’s gentle event not by 1,200 s. Its output is `lab/4c/t12b/route-mid-killed/` (ignored). The run that counts went from 03:34 to 05:33, beside `perf-probe` and the repo’s checks (a load of 8 to 15): exit 1, “4 failed”. Every step ran, in the spec’s order (`start`, `arrival`, `old-rim`, `boundary`, `system`, `nebula`, `gargantuan`, `climb`, `dive`, `ground`, `back`, `kinds`, `events`, then the extras). Its rows:
 
 ```
@@ -1134,6 +1136,8 @@ So nothing the route found at `mid` fails at the tip and passes at `4f88ff3b6` b
 ```
 CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality low --url http://localhost:5194 --route --shots lab/universe/route-low
 ```
+
+At `f3a1554e1`, with that commit’s checklist, as the run at `mid` above.
 
 From 05:33 to 08:08, beside the repo’s checks and the other lane’s browser (a load of 8 to 17): exit 1, “8 failed”. Its rows:
 
@@ -1405,7 +1409,7 @@ extras      ok       every other step: portal not run; … map not run
 checklist ok
 ```
 
-The line said “The home system: my pages round the sun, with Tempest rising behind them” from 118.20 to 124.20 s of the wall’s, 2 s inside the check’s 120; the crossing was flying, Tempest named and 0.24 down the open part; on a phone held upright the park was made again for its open part; Home took the ship home in one press from 360,000 out. The Expanse’s whole update was 0.8 to 1.1 ms on the median, within mid’s 1.5 on every row, where Task 12’s one frame read 26.5 at `old-rim` and 11.3 at `boundary`. So on these legs the plan’s bound holds and is judged on a figure that can fail. The whole route hasn’t been run again: Task 12’s one-frame reads were highest on fresh pages and just after a jump (`resume` 28.8, `link` 28.3, `nebula` 4.2 at `mid`), and the median there is unmeasured.
+The line said “The home system: my pages round the sun, with Tempest rising behind them” from 118.20 to 124.20 s of the page’s, inside the check’s 120 s only because that wait began as the page came up, not once the canvas showed (the third review of PR 4c.3); the crossing was flying, Tempest named and 0.24 down the open part; on a phone held upright the park was made again for its open part; Home took the ship home in one press from 360,000 out. The Expanse’s whole update was 0.8 to 1.1 ms on the median, within mid’s 1.5 on every row, where Task 12’s one frame read 26.5 at `old-rim` and 11.3 at `boundary`. So on these legs the plan’s bound holds and is judged on a figure that can fail. The whole route hasn’t been run again: Task 12’s one-frame reads were highest on fresh pages and just after a jump (`resume` 28.8, `link` 28.3, `nebula` 4.2 at `mid`), and the median there is unmeasured.
 
 **`sector-check.mjs`, alone, both sides at once** (12:04 to 12:48, a load of 7 to 12; `BASE=http://localhost:<5194|5197> OUT=lab/4c/r2/sector-<tip|before> node scripts/sector-check.mjs`; the script hasn’t changed since `4f88ff3b6`):
 
@@ -1442,3 +1446,97 @@ Run at `66b236e7d` (this review’s code; the evidence uncommitted beside it) fr
 | `node scripts/flight-island.mjs --check` | ok: 200 files on the island, 51 marked rows, 72 references |
 
 `scene.js` is 6,228 lines before and after: this review changed no line of it. `universe-endless-check.mjs` is 776 lines (its header’s two sentences on the Expanse’s time reworded), `endless-route.mjs` 174, `endless-rows.mjs` 82, and `expanse.js` 398, unchanged.
+
+## After the third review of PR 4c.3
+
+The third review of Tasks 10 to 12 left one important finding and five minor ones. Each was checked against the code and the evidence, and held:
+
+1. **`start` read the canvas’s hidden time too early.** It read `window.__glOff` as soon as the page was up, before it waited for the line. The canvas wasn’t shown yet, so the init script’s interval was still running, and the value was only where it had got to, not its last tick before the host turned `'on'` (the plan’s Task 10 Step 1 item 4). So `line.from >= tOff` held whatever the scene did, and the check that the line begins only once the canvas can be seen couldn’t fail; it is also the one check that wires the scene’s `shown()` to the real host. The 120 s wait for the line began at the page’s start too, where the canvas can show 90 s or more later in software (the second review’s side-by-side `start` failed so). `shownLine` now waits for the host’s `data-gl` to be `'on'` (the page’s own wait, 600 s), then for the line (120 s), reading `__glOff` in the same look that first finds the line: the interval clears itself at `'on'`, so the value is final. That look also starts the watch on the HUD’s prompt, so the line is looked for there from the first look that finds it: the first browser run of the fix read it one look later and found it over (“over when read”), its 6 s spent on three looks a frame apart. Task 10’s “`__glOff` is a bound only” is corrected above, with the probe that contradicts it; every log’s “hidden till” was the early read.
+2. **`takeMs` is gone.** The first review added it to `expanse.js` for the checklist to judge, the second left it shown and unjudged, and it read 0 on every row. It is out of `expanse.js` (as at `4f88ff3b6` again), the rows and `MEASURES`.
+3. **The whole route’s tables were the old checklist’s.** Task 12’s two runs were taken at `f3a1554e1`, before the reviews changed what the checklist judges; the two sections now say so. The legs whose one-frame `workMs` was furthest over were run again on the median: below.
+4. **`start`’s rows are judged whatever `--only` names.** Every run runs `start` and records its rows, but the checklist printed the arrival leg “not run” unless `--only` named it. `checklist()` treats `start` as always asked for.
+5. **`nebula-shots.mjs` has a test beside it**, `nebula-shots.test.mjs`, on a fake page in Node: a camera held as `state.held.view` holds it and a shot that draws the Veil’s cloud, an ellipse in its own plane, through it. A cloud that is a place passes lane 1’s three (the parallax 112.5 px predicted and measured within 2, the cloud turning with the view’s 30°, the fog over the whole frame inside); a picture riding the camera fails the parallax and the roll, and a fog over 30 % of the frame fails inside; a shot of the wrong size throws. `hideAround` adds its style and marks the canvas, and `showAround` takes the style away.
+6. **`sector-check.mjs`’s “going on to Gazorpazorp from the far side”** stays in the coordinator’s list as it was (the hand-off notes and `HANDOFF-universe.md`): a check that waits on the portal’s crossing, not the autopilot read straight after `travel()`, is the follow-up. Nothing changed here.
+
+The tests, each seen failing first:
+
+- `endless-first.test.mjs`: “the line on the route’s page, from when the canvas could be seen”, on a fake page whose `__glOff` advances every look till the host turns `'on'`: a line begun at 50 s, the canvas shown at 60, fails “it began at 50 s of the page’s, before the canvas was shown (hidden at 59.75 s)”, where the step before passed it with `tOff` 0.25; a line once it was passes, in the HUD’s prompt; with looks 2.5 s apart the prompt is still looked for while the line is live (it read “over when read” before); a line that never came, and a canvas never shown, are named.
+- `endless-route.test.mjs`: “judges start’s rows whatever --only names” (`--only old-rim` with a `start` row 7,000 from the nearest fails the arrival leg; it was “not run”). The tests of `takeMs` are gone with it, and the table’s and the row’s tests pin rows without it.
+- `endless-rows.test.mjs`: the row has no `takeMs`; the test of a tree without one is gone with it.
+- `expanse.test.js`: “times its whole update on its budget’s own clock”, the successor of the `takeMs` test: with two sectors taken in, `workMs()` is over the 2.5 ms budget, and with nothing left to take it is less, and there is no `takeMs`.
+
+### In the browser
+
+On the lab server (`npx vite --config lab/4c/vite.lab.config.mjs`, port 5194, stopped after each run; the pictures the runs shot over put back). The runs’ output is this folder’s `review3/` (`route-tip.txt`, `link-tip.txt`, `link-4f88ff3b6.txt`, `route-tip-final.txt`, and `runs.txt` with their times and loads).
+
+**The legs most over on one frame, on the median** (13:42 to 14:11, a load of 3.2 to 8.1, with the fix as it first was):
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5194 --route --only start,nebula,portal,resume,link
+```
+
+Exit 1, “the checklist failed”: no FAIL line and no page error, every step’s own checks passed, and the checklist failed on `workMs` alone.
+
+| row | `workMs` on the median (budget 1.5) | Task 12’s one frame at `mid` |
+|---|---|---|
+| `start` (a phone, then a desktop) | 0.8, 0.7 | 1.4, 0.6 |
+| `nebula` | **1.7** | 4.2 |
+| `portal` | 0.2 | 5.6 |
+| `resume` (by Ledex, by its planet, after Start over) | **1.8**, **1.6**, 0.8 | 14.6, 28.8, 0.9 |
+| `link` (lane 3’s, at `E:1,0:0:0`) | **1.6** | 28.3 |
+
+Every row: no pop, `map: ok`, 6 to 16 places within 9,000 and the nearest 42 to 2,700 off. Lane 1’s three passed at `nebula` (148 px predicted and 150.7 measured, the cloud turned 30° with the stars, 99.5 % of the frame in fog); the portal gave way to Rick’s cruiser 68 s from the page’s start; the resume came back by Ledex unmoved and by its planet 0.004 off the pilot’s offset, and Start over gave a first visit; the three links over a save started where they say. The line was noted at 124.35 s of the page’s, the canvas last seen hidden at 121.54 s, and so began once it could be seen; but it was over when read (above, item 1), so the next run.
+
+On the median, the rows read on a fresh page are just over the budget (0.1 to 0.3 ms) where on one frame they were 3 to 19 times it. **Lane 3’s `link` row at both sides at once** (14:12 to 14:19, a load of 1.5 to 7.7; `4f88ff3b6` from a scratch worktree at `/dev/shm/lane-4c-before` on 5197, removed after; each run stopped once its `link` row was printed, so each then printed “link: page.reload: …” as its browser closed under it):
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality mid --url http://localhost:<5194|5197> --route --only link
+```
+
+| row | tip | `4f88ff3b6` |
+|---|---|---|
+| `link` at `E:1,0:0:0`, a fresh page | `workMs` **1.6** | `workMs` **1.7** |
+| `start` (the route’s page: the arrival at the tip, `startAt` there) | 2 | 0.9 |
+
+So the one of those rows `4f88ff3b6` can record is over the same there: the Expanse is `4f88ff3b6`’s own (`expanse.js` unchanged against it now), and a fresh page’s first seconds over it are its own, not this lane’s. `nebula`, `portal` and `resume` are this lane’s steps and have no row at `4f88ff3b6`. The tip’s `start` row at 2 ms, with the other browser beside it, failed the arrival leg: `start` is judged now though `--only` didn’t name it (item 4). The bound was left as the plan wrote it; whether `expanseMs` should hold the whole update is the coordinator’s call (the hand-off notes, “Left”).
+
+**`start` and `resume` again, on the final code** (14:19 to 14:37, a load of 4 to 5.7):
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5194 --route --only start,resume
+```
+
+Exit 1 on `resume`’s first row’s `workMs` alone (2 against 1.5); no FAIL line and no page error. The first minute held, the line from when the canvas could be seen and in the HUD’s prompt:
+
+```
+start     the arrival 873 from the sun; the line “The home system: my pages round the sun, with Tempest rising behind them” from 89.32 to 95.32 s (the canvas last seen hidden at 89.18 s), in the HUD’s prompt; the crossing group 2, 4 flying at t 0.002; Tempest named: true, on screen at 567, 230 by rows, 0.24 down the open part
+start     on a phone held upright (390 × 844, inner 390 × 844): the open part {"x":0,"y":68,"w":390,"h":455.28125,"sx":0,"sy":-126.359375}, phone’s; the park 1414 off the sun, made again for it (0.00 off, 560.66 off a desktop’s); outside it: nothing
+resume    E:1,0:0 (Ledex), half its span in: resumed 0.00 off the save, kept, 0.00 moved since, no crossing; the line “Back where you left off: Ledex”, in the HUD’s prompt
+resume    E:1,0:0:0: moved, the pilot’s offset from it 0.004 from the save’s (-0.4,0.3,169.1)
+resume    Start over: {"atLoad":null,"now":null,"hash":"#/"} after its reload; then arrival, the save null
+row       start      universe  ok    errors 0 pops 0 workMs 0.7/1.5 map ok frameMs 1239.5 within9 6 nearest 1282.74 next 4.3
+row       start      universe  ok    errors 0 pops 0 workMs 0.7/1.5 map ok frameMs 867.6 within9 6 nearest 740.88 next 2.5
+row       resume     universe  ok    errors 0 pops 0 workMs 2/1.5 map ok frameMs 578.4 within9 16 nearest 1230.46 next 4.1
+row       resume     universe  ok    errors 0 pops 0 workMs 1.2/1.5 map ok frameMs 555.4 within9 13 nearest 203.57 next 0.7
+row       resume     universe  ok    errors 0 pops 0 workMs 0.8/1.5 map ok frameMs 802.9 within9 6 nearest 749.82 next 2.5
+arrival     ok       starts at the arrival: arrival not run
+extras      FAIL     every other step: resume: workMs 2 (budget 1.5); portal not run; …
+```
+
+The canvas was last seen hidden at 89.18 s and the line noted at 89.32 s, the next frame: the scene’s `shown()` gates the line on the real host, as the probe found. The 120 s wait for the line began once the canvas showed.
+
+### The gates
+
+Run on this review’s working tree (its code as committed) from 14:37 to 14:45, after the browser runs, at a load of 1.7 to 4.5 with another lane beside it (`lab/4c/r3-gates.sh`, ignored; `review3/gates.txt`):
+
+| check | outcome |
+|---|---|
+| `npm run lint` | clean (80 s) |
+| `npm test` | 2,055 files: 2,054 passed, 1 skipped; 22,465 tests: 22,457 passed, 8 skipped, none failed (345 s). Nine more than the second review’s 22,448: `shownLine`’s five, the checklist’s `start`, `nebula-shots.test.mjs`’s four, less the rows’ test of a tree with no `takeMs` |
+| `npm run build -- --outDir /dev/shm/lane-4c-dist --emptyOutDir` | built in 23.4 s (39 s with the prebuild), 1.6 GB; the folder deleted and `public/github.json` put back |
+| `node scripts/health.mjs --check --skip build` | within budget: big-files 22 (22), boundary-breaks 473 (475), cycles 5 (5), lint-disables 54 (54), glsl-sites 610 (613), renderers 13 (14), loops 55 (58) |
+| `node scripts/flight-island.mjs --check` | ok: 200 files on the island, 51 marked rows, 72 references |
+
+`npx vitest run scripts/lib src/components/expanse`: 193 files, 1,900 tests passed. `npx eslint` on the ten code files changed: clean.
+
+`scene.js` is 6,228 lines before and after: this review changed no line of it. `universe-endless-check.mjs` is 775 lines (776 before: its header’s sentence on the Expanse’s time, and `start` always in the checklist), `endless-first.mjs` 721 (696), `endless-route.mjs` 171 (174), `endless-rows.mjs` 79 (82), `expanse.js` 393 (398, as at `4f88ff3b6`), and `nebula-shots.test.mjs` 155, new.
