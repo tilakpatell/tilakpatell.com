@@ -929,3 +929,77 @@ On the merge’s tree (`chartQuery` stopping at `CHARTED.widest`), at `mid`, wit
 - **The endless mode.** At home the map opens at the universe level, and `+` takes 4 presses to the neighbourhood (2 before: the map opens 2.2 times wider). Let in, 68 generated places come onto the chart round home, and the core’s 5 names there stay, each on its side. By Ledex the wheel takes 12 turns to the system level, where 3 of its planets and 7 of the traffic are on the chart; at the neighbourhood Ledex is among 15 generated systems and the flare is named (“A solar flare”). Ledex is found, picked and timed (8.6 s by super speed), `E:1,0:1` is jumped to from its mark, is on the chart at the universe level as known and found by name, and from Loui, nine sectors out, after a reload, found by name in 2.2 s with the list saying it is still looking till then. On the phones: the list opens, whose space it is shows (“Held by the DEA”), Ledex is listed, the panel scrolls. The one failure is main’s on purpose: a phone’s stage is 46svh since `a1c3f3967` (it was 42svh), which leaves the side panel under the chart 95 px at 360 × 640 (122 at the first merge) and 205 at 390 × 844 (246). The check’s floor for it is 90 now, said in its comment.
 - **The endless check’s `map` step.** By Ledex: 4 presses of `+` to the neighbourhood and one more, 24 systems of 58 generated marks, `E:1,0:0` among them, the readout “Sector 1, 0, 0 · 1,600 ship-lengths above the disc”; the neighbourhood’s answer a median of 2.55 ms (24 answers); the table filled to its cap (1,977 at hand and 20 of `E:5,-3`); ten turns of the wheel out land about 7,000,000 out (“A square: 25 sectors”), nothing pending 2.4 s on; the universe level’s answer with the table full a median of 0.7 ms (23 answers over 4 presses: past `CHARTED.widest` the presses are one ask, answered again each second), the chunks a median of 3.3 ms; all against 4. The places you know drawn there sit in a knot round the ship, as the ask has them.
 - **A run of the endless mode between those two** lost its page after its eighth check: the machine’s memory limit killed its renderer while this job’s build ran beside it (the kernel’s log names the Chromium renderer). It was stopped and run again alone, the second row: by Ledex 2 planets and 6 of the traffic this time, 67 generated places round home, Naerphae found from Loui in 0.9 s; the rest as the first run.
+
+## On main’s larger map
+
+The merge of `main` at `5d86ba82b` (`bdeb3a977`) seen in the browser where the two sides meet: `main`’s full-window map, out to 48,000,000, carrying this lane’s generated places, and `main`’s slimmed touch buttons under the lanes’ phone paths. Seen on 1 December 2026, 06:49 to 09:13, at `mid` (the touch phone at `low`), with `CHROMIUM` and `CHROME` set, against a dev server on 5196 (`npx vite --port 5196 --strictPort`, killed after). Lane 4c’s job shared the machine (a load of 11 to 15 till about 09:00, 3 to 5 after). For the comparisons, sparse scratch worktrees of `5d86ba82b` and `0da10b1bd` under `/dev/shm` (no `public/`, which is the same on all three, linked in; `node_modules` linked), each with its own Vite on 5199, removed after. Nothing was fixed: nothing red here works on either side alone. The shots, JPEG at 80, are in `after-main-2/`.
+
+### The runs
+
+| command | result |
+| --- | --- |
+| `BASE=http://localhost:5196 QUALITY=mid node scripts/navmap-check.mjs endless`, 07:15 to 07:43 | 37 of 37 ok, no page errors, exit 0 |
+| `… navmap-check.mjs desktop` (the mode `main`’s redesign took its evidence with), 07:43 to 07:51 | 9 ok and 1 failed (“it opens at the neighbourhood’s zoom (universe)”), then a throw at its eleventh step, exit 1 |
+| the same with `main`’s own script and tree at `5d86ba82b`, 07:51 to 08:00 | the same 9 ok, the same failure, the same throw at the same step |
+| a far-zoom probe (scratch, not committed): by Ledex, a press of − at a time from the system level to 48,000,000, 08:00 to 08:17 | every zoom counted and shot; no page errors |
+| the same probe straight out by the wheel, 09:07 to 09:11 | the furthest timed again at a lower load; no page errors |
+| `node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5196 --only start,map,travel`, 08:18 to 08:34 | exit 1: the map’s chunks a median of 4.6 ms (bound 4), and the planet leg “left behind by the planet E:1,0:0:0 within 30 s” |
+| the same with its own script and tree at `0da10b1bd`, 08:34 to 08:53 | exit 1: the chunks 5.8 ms; the planet leg carried 30 s |
+| `… --only start,travel` on the merge, 08:53 to 09:03 | exit 0: the planet leg carried 30 s |
+| `… --only start,map` on the merge, 09:03 to 09:07 (a load of 3 to 4) | exit 0: 2.85, 0.8 and 2.65 ms |
+| `… --quality low --only weigh` (lane 5b’s step on a touch phone), 09:11 to 09:13 | exit 0: flown 43.9 MB (code 43.8, files 0.1), walked 45.4 MB (code 44.7, files 0.7), as lane 5b’s 43.6 and 45.1 (its `ground/walk-low-phone.jpg` put back from git) |
+| a touch-phone probe (scratch, not committed) at `low`, 390 × 844, mobile and touch, 07:05 to 07:10 | the thumbs, the menu, a landing, out and back, by taps and a finger (below); no page errors |
+| a touch probe of an event’s E (scratch), on the merge 07:11 to 07:13 and at `5d86ba82b` 07:14 to 07:15 | the same on both (below); no page errors |
+
+Chromium won’t emulate a coarse pointer, so the touch probes turn the page’s own `(pointer: coarse)` and `(hover: none)` rules on in place and answer `matchMedia` as a touch screen would, from before the app’s first line (74 rules turned), as `galaxy-hud-check.mjs` does; the touches are CDP’s.
+
+### The map
+
+- **The endless mode.** At home the map opens at the universe level and `+` takes 4 presses to the neighbourhood; let in, 68 generated places come onto the chart round home and the core’s 5 names there stay, each on its side. By Ledex the wheel takes 12 turns to the system level (2 of Ledex’s planets and 6 of the traffic), one press of − is the neighbourhood and two more hold Ledex among 15 generated systems, the flare named. Ledex is found, picked and timed (8.6 s by super speed), `E:1,0:1` jumped to from its mark and known at the universe level, and from Loui, nine sectors out, after a reload, found by name in 2.5 s (18 min 21 s by super speed). The phones open on the list, say “Held by the DEA” and list “Star systems 46”; the side panel is 205 px under the chart at 390 × 844 and 95 at 360 × 640. A first run, beside the touch probes, lost its page at its reload after 22 checks, all ok (“Page crashed”: the machine’s memory limit); it was run again alone, the row above.
+- **From the system level out, a press at a time** (the far probe, at 1,440 × 900; the generated places on the chart, those named, those hidden under the core, and the regions named):
+
+  | range | level | generated | named | hidden | regions named | the core’s names |
+  | --: | --- | --: | --: | --: | --: | --: |
+  | 7,192 | system | 12 | 12 | 0 | 0 | 1 |
+  | 16,181 | neighbourhood | 18 | 12 | 3 | 0 | 2 |
+  | 54,611 | neighbourhood | 60 | 52 | 7 | 0 | 5 |
+  | 184,311 | neighbourhood | 45 | 20 | 18 | 2 | 7 |
+  | 414,700 | universe | 6 | 3 | 0 | 7 | 6 |
+  | 961,893 (the map’s open view) | universe | 7 | 2 | 0 | 24 | 8 |
+  | 2,099,417 | universe | 9 | 0 | 1 | 33 | 2 |
+  | 7,085,532 | universe | 8 | 0 | 8 | 17 | 1 |
+  | 48,000,000 (the furthest) | universe | 8 | 0 | 8 | 11 | 0 |
+
+  The generated places come by zoom round the ship and thin out as it pulls out; from 2,000,000 none is named, and at the furthest the few there are the places you know, hidden under the core’s knot of lights (no light, no stem). `main`’s far regions are named across the stage from 900,000 out. The ship is the Falcon (`data-ship="falcon"`) at every zoom, never held at the edge, and nothing was left pending after a zoom.
+- **The ask at the furthest** (`__universeDebug.charted.ms()`, the median of the last 20 answers): 0.3 to 2.15 ms at every zoom on the way out. At 48,000,000, 0.3 ms (30 answers over 4 presses of + and −) and with the table filled to its cap (1,975 at hand and 20 of `E:5,-3`) 0.7 ms (29 answers), 120 generated rows, all hidden, none named. At a load of 3 to 5: 0.4 ms (26 answers) and, the table full, 1.1 ms (22 answers), the chunks of the work 2.6 ms. All under this lane’s 4 ms. At the first run’s load of 11 to 15 the chunks read 5.05 ms with the table full (below).
+- **Found out there.** At 48,000,000 “Ledex” in the search lists it, and Enter picks it: its card, and its mark lit on the chart (`3-search-furthest.jpg`).
+- **The endless check’s `map` step**, at the lower load: 4 presses of + to the neighbourhood and one more, 25 systems of 63 generated marks, `E:1,0:0` among them; the neighbourhood’s answer 2.85 ms (23 answers), the table full nothing pending 1.2 s on, the universe level’s answer 0.8 ms (20 answers), the chunks 2.65 ms.
+
+### The phone
+
+- **Flying, `main`’s thumbs.** The grid is three columns (`'p2 p1 climb' 'out weapon climb' '. fire boost'`), Fire and Boost on the screen, the view and Rick’s portal gun not, the nose’s two one over the other at the right edge (x 308, 64 px wide, the lower one’s top 4 px over the upper one’s foot, drawn as one rocker). The menu’s chip, tapped, opens it, and its Settings tab has “In flight”: Change view, Rick’s portal gun.
+- **A landing, out and back, by touch** (lane 5b’s). Into `E:1,0:256:3` (Clecaecal, the nearest rocky body in `E:1,0:256`), `diveAt` as the endless check’s `dive` has it, a finger dragged up on the screen and held (on touch a drag up is the throttle, `controls.js`’s `stickInput`): its air took the ship and the page went to `#/fly/e:1,0:256:3?at=0.0000,-10.5130,90.0000`, the flight up over the spot. On the flight the prompts are buttons with no keys on them: “Land” tapped set the ship down at the first try, “Get out” tapped put the RV’s Walt on foot, the stick dragged walked him 2 m, “Get back in the RV” tapped by the ship took him in, “Take off” tapped lifted it off, and the page went back to `#/universe/E:1,0:256:3`, parked there. A first run held the Boost thumb alone, and in 300 s the air never took the ship; it was stopped and run again with the drag.
+- **An event’s E on a touch screen: there is none, on either side.** By the nearest beacon (Seliamta, in `E:0,0`), the line says “E: Follow the signal · Seliamta” in `.universe-prompt`, which takes no pointer; the buttons on the screen are Jump to Suserormis, the nose’s two, Fire, Boost and the menu, none of them E. A tap on the line did nothing. E on a keyboard answered: on the merge lane 4b’s follow (“A distress beacon: someone’s stranded out there”), at `5d86ba82b` lane 4a’s line (“A distress call. Somebody out here needs help.”). Back in orbit after the landing the line says “E: Survey · Clecaecal” over the jump button, with nothing to tap (`5-phone-orbit.jpg`). A thing’s E (`things/index.js`’s `press`) is reached only from the scene’s keydown at `0da10b1bd`, at `5d86ba82b` and on the merge alike (`scene.js`, the line after `podTake()`), and `UniverseMap.jsx`’s thumbs have no E on any of the three. A touch screen’s E in flight is the owner’s call, or the next lane’s: `main`’s third pass gave the galaxy’s ground one pill with the prompt’s words.
+- **`/fly` weighed on a phone** at `low`, as lane 5b did: within 0.3 MB of its numbers, and the walk’s picture as its own.
+
+### Red, and whose
+
+- **`desktop`’s sixth and eleventh steps** are red on `main` alone, with its own script: it opens at the universe level since the neighbourhoods were spread out, and at the neighbourhood round home after − no named place’s button is within a quarter of the stage’s width of its middle, so the drag that begins on one throws. Known on this branch too.
+- **The chunks of the chart’s work** read 4.6 ms (the endless check) and 5.05 ms (the far probe, the table full) at a load of 11 to 15, and 5.8 ms at `0da10b1bd` in the same hour; 2.65 and 2.6 ms at a load of 3 to 5. The machine’s, as this README has found before (3.2 to 4.05 ms); the merge’s one change to the chart’s path (`chartQuery` stopping at `CHARTED.widest`) only asks for less.
+- **The planet leg of `travel`** was left behind once at the high load and carried its 30 s on the merge’s second run and at `0da10b1bd`: lane 3’s step, flaky under load, as lane 4b’s hand-off says.
+- **“Where you are” with the table full (this lane’s, on this branch alone too).** At the universe level with 2,000 places known, by Ledex 14,300 ship-lengths off, the side panel says “408,200 ship-lengths from The Maw” (the endless check’s `map-universe-full.jpg`, on the merge and at `0da10b1bd` alike), and at the furthest “266,000 ship-lengths from Ixthini” (`3-search-furthest.jpg`). `NavMap.jsx`’s `here` takes the nearest of the hand-made places and the scene’s rows, at most 120, the places you know in range first, so a place at hand that isn’t among them isn’t seen. `main` alone has no table. Left for the owner or the next map lane: `here` wants the places at hand, not the chart’s rows.
+- **Two regions of one name** at once (“The Jorusk Quiet” twice at the open view, “The Wyrenx Rime” and “The Fenne Quiet” twice at 35,870,505): `main`’s naming (`lib/space/regions`) and `chart/farRegions.js`, which the merge didn’t change.
+
+`scene.js` is 6,564 lines on `main` (`5d86ba82b`, as at `b676d71f5`) and 6,273 at `0da10b1bd`: the lanes’ net change is −291, so the merge may have 6,273, and has 6,273. Nothing here touches it.
+
+The repo’s checks with this section, 09:14 to 09:29: `npm run lint` clean; `node scripts/health.mjs --check --skip build` within budget, the flight island ok (200 files, 51 marked rows, 72 references); `npm run build -- --outDir /dev/shm/main-merge2-dist --emptyOutDir` exit 0, built in 50.9 s (the folder deleted, `public/github.json` put back from git); `npm test` 2,068 files and 22,528 tests, 22,519 passed and 8 skipped, in 643 s, with one test timed out at 5 s under the load, `scripts/conflict-markers.test.mjs`’s whole-repository scan, whose 2 tests pass alone in 1.1 s (as `main`’s `a1c3f3967` found). No background process is left running, and the scratch worktrees are removed.
+
+### The shots
+
+| shot | what it shows |
+| --- | --- |
+| `after-main-2/1-furthest.jpg` | the chart at 48,000,000, a square 125 sectors: `main`’s far regions named across the stage, the Falcon in the middle over the core’s knot, no generated name |
+| `after-main-2/2-neighbourhood.jpg` | by Ledex at the neighbourhood, a square 1/100 sector: the generated systems round the ship named (Raebacir, Ledex, Vaemalo, Taeda ◆⌂, Iamnun, Thaenaenmir), the Home system’s name at the stage’s left, the Falcon as itself |
+| `after-main-2/3-search-furthest.jpg` | Ledex found by name at the furthest, picked, its mark lit and its card in the panel (and “266,000 ship-lengths from Ixthini”, above) |
+| `after-main-2/4-phone-walk.jpg` | on a touch phone, Walt out on Clecaecal: the stick, “Get back in the RV” a button, the way back to the RV |
+| `after-main-2/5-phone-orbit.jpg` | back in Clecaecal’s orbit: `main`’s thumbs (Fire, Boost, the nose’s rocker, no view or portal gun), the jump button, and “E: Survey · Clecaecal” with nothing to tap |
