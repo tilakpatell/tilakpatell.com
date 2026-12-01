@@ -14,4 +14,14 @@ describe('the chart’s tools', () => {
     expect(button(html, W.flat)).not.toContain('aria-disabled');
     expect(button(html, W.fit)).toBeNull();
   });
+  it('offers to give the chart the whole dialog, and then to bring the panel back', () => {
+    const narrow = renderToStaticMarkup(<ChartTools buttonClass="navmap-tool" onZoomIn={f} onZoomOut={f} onWide={f} />);
+    expect(button(narrow, W.wide)).not.toBeNull();
+    expect(button(narrow, W.narrow)).toBeNull();
+    const wide = renderToStaticMarkup(<ChartTools buttonClass="navmap-tool" onZoomIn={f} onZoomOut={f} onWide={f} wide />);
+    expect(button(wide, W.narrow)).not.toBeNull();
+    expect(button(wide, W.wide)).toBeNull();
+    // with no handler it isn't drawn (the mini-map's tools)
+    expect(button(renderToStaticMarkup(<ChartTools onZoomIn={f} onZoomOut={f} />), W.wide)).toBeNull();
+  });
 });

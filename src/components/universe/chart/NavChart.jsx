@@ -8,6 +8,7 @@ import { REGION_SIZE } from '../../../lib/space/regions';
 import { SECTOR, parseSpaceId } from '../../../lib/space/address';
 import { STAGE, gridSteps, horizonAt, lightAt, northOf, stageDust, stageFrame, stageGrid } from './stage';
 import { paintStage } from './paint';
+import { planeAngle, shipShape } from './shipShapes';
 import ChartTools from './ChartTools';
 import { CHART_WORDS } from '../words';
 
@@ -19,8 +20,9 @@ import { CHART_WORDS } from '../words';
 // light on its stem (up for above the ship, dashed down for below); over the
 // canvas an SVG of what moves or is yours (the crew's war, the course and
 // the sight on the place picked, the other pilots, the traffic close in, the
-// far fights, the events going on and the ship, always: pinned to the edge
-// when it's off the chart); over that a button per place, its name on
+// far fights, the events going on and the ship, always: the ship you fly,
+// seen from above (shipShapes.js), lying on the plane with its nose the way
+// it's heading, pinned to the edge when it's off the chart); over that a button per place, its name on
 // whichever side is clear (place.js, through chartLabels.js), and a far
 // fight's, an event's and the way back's name. Names thin where places
 // crowd and where the light gives out, so the chart is never a pile of
@@ -41,6 +43,8 @@ const NAME_PAD = 10;
 const REGION_REM = 0.6; // (.navmap-region-btn .navmap-name's size, and its 0.08em letter spacing)
 const REGION_SPACING = 0.08;
 const DEFAULT_FRAME = stageFrame();
+// (the ship's own size by how far out the chart is: a little bigger close in, where it's among the stations)
+const SHIP_SIZE = { system: 1.7, neighbourhood: 1.5, universe: 1.35 };
 const OUT_UP = 70; // (navmap.css's .navmap-out: how far up from the stage's foot the way out sits, over the bar)
 
 const pct = (frame, x, y) => ({ left: `${(x / frame.w) * 100}%`, top: `${(y / frame.h) * 100}%` });
@@ -76,7 +80,7 @@ function quietOf(placed, keep, lightOf) {
   return quiet;
 }
 
-export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = [], ship = null, course = null, front = null, onFront = null, frontTitle = '', frontOff = false, pick = null, here = null, hover = null, dim = null, onChoose, onGo, onRegion, out = null, tools = null, readout = null, handlers = {}, boxRef = null, dragging = false }) {
+export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = [], ship = null, shipKind = null, course = null, front = null, onFront = null, frontTitle = '', frontOff = false, pick = null, here = null, hover = null, dim = null, onChoose, onGo, onRegion, out = null, tools = null, readout = null, handlers = {}, boxRef = null, dragging = false }) {
   const own = useRef(null);
   const box = boxRef ?? own;
   const canvas = useRef(null);
@@ -113,6 +117,7 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
     };
   })();
   const shipAt = ship ? placeShip(view, ship, frame) : null;
+  const hull = shipShape(shipKind);
   const [fx, , fz] = view.focus;
   // (how bright a place is for how far across it is from the focus: the plane's own light there)
   const lightOf = (p) => lightAt(Math.hypot(p.mark.at[0] - fx, p.mark.at[2] - fz) / view.range);
@@ -165,7 +170,7 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
   useLayoutEffect(() => {
     // (the names' boxes, and the ship's: what's written on the plane keeps clear of them)
     const clear = placed.filter((p) => p.mark.name && p.side !== null && !p.under).map((p) => ({ x0: p.x + p.dx, y0: p.y + p.dy, x1: p.x + p.dx + measure(p.mark.name), y1: p.y + p.dy + NAME_H }));
-    if (shipAt) clear.push({ x0: shipAt.x - 24, y0: shipAt.y - 24, x1: shipAt.x + 24, y1: shipAt.y + 24 });
+    if (shipAt) clear.push({ x0: shipAt.x - 30, y0: shipAt.y - 30, x1: shipAt.x + 30, y1: shipAt.y + 30 });
     // (a named region of the Expanse lies on the plane as a wash of its colour, as wide as it is: chart/regionMarks.js)
     const areaRadius = ((REGION_SIZE * SECTOR) / 2 / view.range) * frame.r;
     paintStage(canvas.current, { frame, view, grid: stageGrid(view, frame), dust: stageDust(view, frame), level, minor: quiet, regions, placed, dim, clear, horizon: horizonAt(view, frame), north: northOf(view), lightOf, areaRadius, sectorName });
@@ -222,15 +227,22 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
               </g>
             ))}
           {shipAt && (
-            <g transform={`translate(${+shipAt.x.toFixed(2)} ${+shipAt.y.toFixed(2)})`} className="navmap-ship" data-edge={shipAt.edge || undefined}>
+            <g transform={`translate(${+shipAt.x.toFixed(2)} ${+shipAt.y.toFixed(2)})`} className="navmap-ship" data-ship={shipKind ?? 'plain'} data-edge={shipAt.edge || undefined}>
               {/* (its ring lies on the plane, so it flattens as the chart tips) */}
               <g transform={`scale(1 ${+flat.toFixed(3)})`}>
-                <circle r="20" className="navmap-ship-halo" />
-                <circle r="20" className="navmap-ship-ring" />
+                <circle r="30" className="navmap-ship-halo" />
+                <circle r="30" className="navmap-ship-ring" />
               </g>
-              <g transform={`rotate(${+shipAt.angle.toFixed(2)})`}>
-                <path d="M9 0 L46 -13 A48 48 0 0 1 46 13 Z" className="navmap-ship-beam" />
-                <path d="M14 0 L-8 -8 L-3.5 0 L-8 8 Z" className="navmap-ship-hull" />
+              {/* (the ship lies on it too, turning in the plane's own turn; it flattens by half as much as the plane does, so it still reads as itself seen from low over it) */}
+              <g transform={`scale(1 ${+Math.sqrt(flat).toFixed(3)})`}>
+                <g transform={`rotate(${+planeAngle(ship.heading, view.yaw).toFixed(2)}) scale(${SHIP_SIZE[level] ?? 1})`}>
+                  <path d="M12 0 L62 -17 A64 64 0 0 1 62 17 Z" className="navmap-ship-beam" />
+                  {hull.engines.map(([x, y]) => (
+                    <circle key={`${x},${y}`} cx={x} cy={y} r="3.2" className="navmap-ship-engine" />
+                  ))}
+                  <path d={hull.hull} className="navmap-ship-hull" />
+                  <path d={hull.trim} className="navmap-ship-trim" />
+                </g>
               </g>
             </g>
           )}
