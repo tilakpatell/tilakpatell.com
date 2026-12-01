@@ -516,6 +516,21 @@ describe('the thinning, with the generated places giving way', () => {
     expect(li(docked, 'dock')).not.toContain('data-quiet');
     expect(fights.filter((m) => li(docked, m.id).includes('data-quiet'))).toHaveLength(1);
   });
+  // (the pick and the place lit from the list are weighed before everything else, the core's names
+  // included: a generated system picked or hovered beside a hand-made world keeps its name, and the
+  // world's gives way to it, so the two never stand side by side, running into each other)
+  it('weighs a generated place picked or lit from the list before the core’s names, and thins the world beside it', () => {
+    const world = { id: 'nearby', kind: 'world', name: 'Nearworld', at: atPx(frame.cx, frame.cy), priority: 60, color: '#fff', levels: ['system'], shape: 'dot', pickable: true };
+    const star = generatedMarks([chartRow({ id: 'E:1,0:0', place: 'system', kind: 'star', name: 'Ledex', type: 'Yellow star system', at: atPx(frame.cx - 25, frame.cy), color: '#ffd27a', reach: 80, cube: [1, 0, 0] })]).map((m) => ({ ...m, levels: ['system'] }));
+    const alone = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={[world, ...star]} />);
+    expect(li(alone, 'nearby')).not.toContain('data-quiet');
+    for (const lit of ['pick', 'hover']) {
+      const html = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={[world, ...star]} {...{ [lit]: 'E:1,0:0' }} />);
+      expect(li(html, 'E:1,0:0'), lit).toMatch(/data-side="\w+"/);
+      expect(li(html, 'E:1,0:0'), lit).not.toContain('data-quiet');
+      expect(li(html, 'nearby'), lit).toContain('data-quiet');
+    }
+  });
   it('lets one hidden under the core thin nothing', () => {
     // (one on the far end of the station's name, under it and hidden; another a little below it, clear of the station)
     const html = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={[hand, gen('E:0,0:1:1', frame.cx + 60, frame.cy, 29), gen('E:0,0:1:2', frame.cx + 60, frame.cy + 45)]} />);
