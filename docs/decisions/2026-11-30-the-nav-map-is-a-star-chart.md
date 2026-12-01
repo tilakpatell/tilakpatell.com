@@ -30,7 +30,7 @@ The owner, of the endless universe’s map and its sectors: it looks like garbag
 ## The whole window, and your own ship on it (1 December, the owner: expand the map, and let us see our ship as a ship on it)
 
 - **The dialog fills the window.** It was held to 1,220 × 880; on a bigger screen the chart was a panel with the map behind it showing round its edges. Space wants the room.
-- **The chart can have all of it.** Its last tool puts the side panel away (`NavMap.jsx`’s `wide`); on a phone the stage takes the panel’s room. A place picked brings the panel, and its card, back.
+- **The chart can have all of it.** Its last tool puts the side panel away (`NavMap.jsx`’s `wide`); on a phone the stage takes the panel’s room. A place picked brings the panel, and its card, back; so does a search, a kind chosen or, on a phone, the list (`chart/navList.js`’s `panelBack`): the search’s list, its count and “still finding” are the panel’s, and a place you know off the chart’s ask lights nothing on it.
 - **The ship is the ship you fly** (`chart/shipShapes.js`): the Falcon, the X-wing, Rick’s cruiser or the RV, seen from above, lying on the plane with its nose the way it is heading and its engines lit; a plain fighter for a ship the chart doesn’t know. It turns in the plane’s own turn (`planeAngle`), and flattens by half as much as the plane does, so it still reads as itself seen from low over it. Whose ship it is comes from where the page keeps it (`crews.js`’s `SHIP_KEY`), read as the map opens.
 
 ## A larger scale (1 December, the owner: so the scale is larger)

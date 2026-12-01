@@ -1,25 +1,30 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseSpaceId } from '../../src/lib/space/address.js';
-import { FAR, fillTable, mapStep, onChart, pressTurns, widest } from './endless-map.mjs';
+import { FAR, WIDEST, fillTable, mapStep, onChart, pastWidest, pressTurns, underWidest, widest } from './endless-map.mjs';
 
 // A page as the map step sees one: the scene's chart (__universeDebug.charted)
 // and lane 2's sectors, run in Node. A zoom (a key, or the wheel's turns)
 // moves the chart's range (its data-range) and brings the chart's next answer, as a zoom
 // changes the ask's key; `tick` answers on each poll too, as the nav map's
 // once-a-second ask does; the `still` presses (by their count) move nothing,
-// as at the range's widest, though the map's ask still brings an answer. What a page.evaluate hands back goes through JSON, as it does from
+// as at the range's widest, though the map's ask still brings an answer. The chart pulls out to
+// 48,000,000 (camera.js's reach); `asks(range)` is what the scene has pending and in flight once a zoom
+// to that range is answered. What a page.evaluate hands back goes through JSON, as it does from
 // a browser.
-function fakePage({ known = [], cap = 12, sectors = {}, answer = 1, tick = 0, mapOpen = false, still = [] } = {}) {
-  const world = { answers: 0, keys: [], wheel: [], range: 120000, table: [...known], told: [], open: mapOpen };
+function fakePage({ known = [], cap = 12, sectors = {}, answer = 1, tick = 0, mapOpen = false, still = [], range = 120000, asks = null } = {}) {
+  const world = { answers: 0, keys: [], wheel: [], range, table: [...known], told: [], open: mapOpen, pending: [], flight: null };
   const zoom = (f) => {
-    world.range = Math.min(3000000, world.range * f);
+    world.range = Math.min(48000000, world.range * f);
     world.answers += answer;
+    if (asks) Object.assign(world, asks(world.range));
   };
   const win = {
     __universeDebug: {
       charted: {
         cap,
         answers: () => world.answers,
+        pending: () => [...world.pending],
+        asked: () => world.flight,
         known: () => world.table.map((id) => ({ id, how: 'named', t: 0 })),
         know: async (ids) => {
           world.told.push(ids);
@@ -136,11 +141,36 @@ describe('the presses the chart’s ask is timed over', () => {
 });
 
 describe('the chart out to its widest', () => {
+  // (main's chart pulls out to 48,000,000 since 3e884d67e, where it stopped at 3,000,000: ten turns from the
+  // neighbourhood's 120,000 now land past the widest ask, CHARTED.widest)
   it('turns the wheel over the chart’s middle with no wait between, till the range lands', async () => {
     const { page, world } = fakePage();
     await expect(widest(page)).resolves.toBe(true);
     expect(world.wheel).toEqual([['at', 400, 350], ...Array(10).fill(['wheel', 100])]);
-    expect(world.range).toBe(3000000);
+    expect(world.range).toBeCloseTo(120000 * 1.5 ** 10, 0);
+    expect(world.range).toBeGreaterThan(WIDEST);
+  });
+  it('asks nothing new for a press past the widest ask: what is pending and in flight stays as it was', async () => {
+    const { page, world } = fakePage({ range: 7e6, asks: () => ({ pending: [], flight: null }) });
+    await expect(pastWidest(page)).resolves.toMatchObject({ ok: true, key: '+', same: true, before: { pending: [], asked: null }, after: { pending: [], asked: null } });
+    expect(world.range).toBeCloseTo(7e6 / 1.5, 0);
+    // (a press that asked for a sector: not the same)
+    const more = fakePage({ range: 7e6, asks: () => ({ pending: ['E:9,0'], flight: 'E:9,0' }) });
+    await expect(pastWidest(more.page)).resolves.toMatchObject({ ok: true, same: false, after: { pending: ['E:9,0'], asked: 'E:9,0' } });
+  });
+  it('presses − for it where a + would land under the widest ask, and says when there was no answer', async () => {
+    const { page, world } = fakePage({ range: 4e6 });
+    await expect(pastWidest(page)).resolves.toMatchObject({ ok: true, key: '-' });
+    expect(world.range).toBeCloseTo(6e6, 0);
+    const mute = fakePage({ range: 7e6, answer: 0 });
+    await expect(pastWidest(mute.page)).resolves.toMatchObject({ ok: false });
+  });
+  it('presses + till the chart is under the widest ask, where a press is a new ask', async () => {
+    const { page, world } = fakePage({ range: 7e6 });
+    await expect(underWidest(page)).resolves.toEqual({ ok: true, presses: 3, range: Math.round(7e6 / 1.5 ** 3) });
+    expect(world.keys).toEqual(['+', '+', '+']);
+    const stuck = fakePage({ range: 7e6, still: [1, 2, 3, 4, 5, 6] });
+    await expect(underWidest(stuck.page)).resolves.toMatchObject({ ok: false });
   });
 });
 

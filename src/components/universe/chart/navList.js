@@ -33,6 +33,10 @@
 // holderLine(holder) → "Held by …", or null
 // markFor(id, { merged, rowOf }) → the hand-made mark, else the chart's mark
 //   of that place, else a known place's light row made a mark, else null
+// panelBack({ pick, query, kind, mode }) → whether the side panel comes back
+//   when the chart has the whole dialog (NavMap.jsx's `wide`): for a place
+//   picked, a search, a kind chosen, or the list (a phone's, where the stage
+//   is hidden), each of which speaks only in the panel
 
 import { DRIVES, KINDS, destinationById, findDestinations, tripTime } from '../nav';
 import { canonicalPlace } from '../places/ids';
@@ -104,3 +108,5 @@ export function markFor(id, { merged = [], rowOf = () => null } = {}) {
   const row = rowOf(id);
   return row ? (generatedMarks([row])[0] ?? null) : null;
 }
+
+export const panelBack = ({ pick = null, query = '', kind = 'all', mode = 'chart' } = {}) => pick != null || String(query ?? '').trim() !== '' || kind !== 'all' || mode === 'list';

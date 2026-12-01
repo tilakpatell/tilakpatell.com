@@ -3,7 +3,8 @@ import { CHART_VIEWS, DESTINATIONS, destinationById } from '../nav';
 import { MOONS } from '../universes';
 import { SECTORS } from '../layout';
 import { levelOf } from './projection';
-import { HAND_MARKS, isLive, liveMarks, markById, openView, presetOf, presetView, REGION_OF } from './marks';
+import { HAND_MARKS, isLive, liveMarks, markById, navOpen, openView, presetOf, presetView, REGION_OF } from './marks';
+import { STAGE } from './stage';
 import { NEIGHBOURHOODS } from '../neighbourhoods';
 import { CHART_WORDS, EVENT } from '../words';
 import { chartRow, generatedMarks, mergeMarks } from './generated';
@@ -56,6 +57,17 @@ describe('the chart’s marks', () => {
     const home = presetView('home', { x: 5, y: 77, z: 5 });
     expect(home).toMatchObject({ focus: [0, 77, 0], range: CHART_VIEWS.home.r, follow: false });
     expect([presetOf(home), levelOf(home.range)]).toEqual(['home', 'system']);
+  });
+  // (the view the nav map opens on, NavMap.jsx's and the tests': wider than the places need at the universe
+  // level, STAGE.open times, so the Expanse is round them; in the Curve, close in, as openView has it)
+  it('opens the nav map 2.2 times wider at the universe level, and in the Curve as it was', () => {
+    const [x, y, z] = markById('marvel').at;
+    expect(navOpen({ x, y, z })).toMatchObject({ focus: [x, y, z], range: openView({ x, y, z }).range * STAGE.open, follow: true });
+    expect(STAGE.open).toBe(2.2);
+    expect(levelOf(navOpen({ x, y, z }).range)).toBe('universe');
+    expect(navOpen(null)).toMatchObject({ focus: [0, 0, 0], range: CHART_VIEWS.all.r * STAGE.open, follow: false });
+    const o = SECTORS.rickmorty.origin;
+    expect(navOpen({ x: o[0] + 900, y: 0, z: o[2] })).toEqual(openView({ x: o[0] + 900, y: 0, z: o[2] }));
   });
 });
 

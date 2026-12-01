@@ -3,13 +3,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import NavChart from './NavChart';
 import { CHART, levelOf, project, toFrame, unproject, zoomBy } from './projection';
 import { ZOOM_STEP } from './input';
-import { HAND_MARKS, liveMarks, markById, openView } from './marks';
+import { HAND_MARKS, liveMarks, markById, navOpen } from './marks';
 import { placeMarks } from './place';
 import { chartRow, generatedMarks, mergeMarks } from './generated';
 import { generatedMarks as planetMarks } from '../places/genMarks';
 import { spawn } from '../ship';
 import { lightAt, stageFrame, stageView } from './stage';
 import { SHIP_SHAPES } from './shipShapes';
+import { shipReach } from './clear';
 
 const frame = stageFrame({ w: 1220, h: 880 }, { top: 110, right: 340 });
 const view = stageView({ range: 120000 });
@@ -145,6 +146,19 @@ describe('the chart pulled far out', () => {
       expect(li(html, row.id), row.id).not.toContain('data-under');
     }
   });
+  // (drawn as the home system's and the Curve's names are, mono capitals letter-spaced (.navmap-region-btn),
+  // and measured so: a far region's name measured as body text came out short of what's drawn, and what's
+  // laid out beside it could meet its end. NavChart's measure with no canvas: 7.2 px a letter, 6.3 for body)
+  it('lays a far region’s name out as wide as it’s drawn', () => {
+    const wide = stageView({ range: 1e6 });
+    const plain = draw({ view: wide });
+    const named = [...plain.matchAll(/<li style="left:([-\d.e]+)%;top:([-\d.e]+)%[^"]*" data-id="(area:[^"]+)" data-kind="area" data-side="right">.*?--lx:(-?[\d.]+)px;--ly:(-?[\d.]+)px[^>]*>([^<]+)</g)].map(([, l, t, id, lx, ly, name]) => ({ id, x: (Number(l) / 100) * frame.w + Number(lx), y: (Number(t) / 100) * frame.h + Number(ly), name })).filter((a) => a.name.length >= 8);
+    expect(named.length).toBeGreaterThan(0);
+    const [a] = named;
+    // (a strip just past where its name would end as body text, short of where its capitals end)
+    const strip = { x0: a.x + a.name.length * 6.3 + 10 + 3, y0: a.y, x1: a.x + a.name.length * 7.2 + 10 - 1, y1: a.y + 18 };
+    expect(li(draw({ view: wide, covers: [strip] }), a.id)).not.toContain('data-side="right"');
+  });
 });
 
 describe('the ship you fly, on the chart', () => {
@@ -174,6 +188,28 @@ describe('the ship you fly, on the chart', () => {
     const html = draw({ ship, shipKind: 'xwing' });
     expect(tags(html, 'navmap-ship-halo')).toHaveLength(1);
     expect(tags(html, 'navmap-ship-engine')).toHaveLength(SHIP_SHAPES.xwing.engines.length);
+  });
+  // (the merge's review: a planet 16 to 26 px right of a Falcon at a range of 5,000 had its name start inside
+  // its 30 px ring, and its hull at the system level reaches further, 1.7 times its own: place.js kept names
+  // 14 px off it)
+  it('keeps the names round it off its ring and its hull', () => {
+    const close = stageView({ range: 5000 });
+    const atPx = (x, y) => unproject(close, [(x - frame.cx) / frame.r, (y - frame.cy) / frame.r]);
+    const offs = [[20, 0], [-20, 40], [0, -52], [-50, -10]]; // (each 54 px or more from the rest: none thins another)
+    const marks = planetMarks(offs.map(([dx, dy], i) => ({ id: `E:1,0:0:${i}`, name: `Planet ${i}`, at: atPx(frame.cx + dx, frame.cy + dy), color: '#88aa66', tags: [] })));
+    const html = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={marks} ship={{ x: 0, y: 0, z: 0, heading: -Math.PI / 2 }} shipKind="falcon" />);
+    const R = shipReach(1.7); // (the system level's ship)
+    expect(R).toBeGreaterThan(30);
+    const named = marks.filter((m) => /data-side="\w+"/.test(li(html, m.id)));
+    expect(named.length).toBeGreaterThanOrEqual(2);
+    for (const m of named) {
+      const [l, t] = at(html, m.id);
+      const [lx, ly] = /--lx:(-?[\d.]+)px;--ly:(-?[\d.]+)px/.exec(html.slice(html.indexOf(`data-id="${m.id}"`))).slice(1).map(Number);
+      const x0 = (l / 100) * frame.w + lx;
+      const y0 = (t / 100) * frame.h + ly;
+      const meets = x0 < frame.cx + R && frame.cx - R < x0 + m.name.length * 6.3 + 10 && y0 < frame.cy + R && frame.cy - R < y0 + 18;
+      expect(meets, `${m.name} at ${x0 - frame.cx}, ${y0 - frame.cy}`).toBe(false);
+    }
   });
 });
 
@@ -379,17 +415,21 @@ describe('what moves, drawn, and the core over the generated places', () => {
     for (const more of [{ traffic: [{ id: 1, kind: 'freighter', x: 3000, y: 0, z: 5 }] }, { pilots: [{ id: 'a', x: 3005, y: 0, z: 0 }] }]) expect(li(renderToStaticMarkup(<NavChart view={close} frame={frame} marks={dot(more)} />), 'E:0,0:6'), Object.keys(more)[0]).not.toContain('data-under');
   });
   // (spec F's failure "the hand-made core buried under generated clutter": at home the map opens on the
-  // universe level, where the places you know crowd the core, and two presses of + bring the neighbourhood,
-  // where every system round home does. On the star chart a part of space's name stands for its worlds
-  // from far off, so the core's names there are its neighbourhoods' as much as its places')
+  // universe level, 2.2 times wider than the hand-made places need (NavMap.jsx's open view, marks.js's
+  // navOpen, since main's 3e884d67e: 961,893 round home, the far regions named), where the places you know
+  // crowd the core, and four presses of + bring the neighbourhood, where every system round home does, known
+  // or not. On the star chart a part of space's name stands for its worlds from far off, so the core's names
+  // there are its neighbourhoods' as much as its places')
   it('keeps every name the core shows round home, on its side, with 120 generated places crowding it', () => {
     const home = spawn(null);
-    const open = openView(home);
-    const near = zoomBy(zoomBy(open, ZOOM_STEP), ZOOM_STEP);
+    const open = navOpen(home);
+    const near = [1, 2, 3, 4].reduce((v) => zoomBy(v, ZOOM_STEP), open);
+    expect([levelOf(open.range), levelOf(near.range)]).toEqual(['universe', 'neighbourhood']);
     const sys = (i, at, how) => chartRow({ id: `E:0,0:${i}`, place: 'system', kind: 'star', name: `Star ${i}`, type: 'Yellow star system', at, color: '#ffd27a', reach: 80, cube: [0, 0, 0] }, { how });
     const handy = HAND_MARKS.filter((m) => m.name);
-    // (`lit`: how many of the crowd are on the chart, neither under the core nor in a crowd of lights)
-    for (const [v, how, least, lit] of [[open, 'named', 5, 1], [near, null, 3, 6]]) {
+    // (`lit`: how many of the crowd are on the chart, neither under the core nor in a crowd of lights; at the
+    // open view the places you know round home are all under the core's knot of lights and names)
+    for (const [v, how, least, lit] of [[open, 'named', 5, 0], [near, null, 3, 6], [near, 'named', 3, 6]]) {
       const beside = handy.flatMap((m, i) => [[600, 0], [-600, 0], [0, 600]].map(([dx, dz], k) => sys(i * 3 + k, [m.at[0] + dx, m.at[1], m.at[2] + dz], how)));
       const ring = Array.from({ length: 120 }, (_, i) => sys(500 + i, [home.x + 30000 * Math.cos(i), home.y, home.z + 30000 * Math.sin(i)], how));
       // (half beside the core's places, half on a ring round home: the beside alone come to more than 120)

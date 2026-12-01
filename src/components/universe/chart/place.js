@@ -18,7 +18,9 @@
 // placeMarks(view, marks, frame, { level, keep, pin, yields, over, cover, quiet, text, fontPx, scale, sides, avoid, levels, measure, height, obstacles, dot, gap }) → [{ id, mark, x, y, footX, footY, size, side, dx, dy, edge, depth, under }]
 //   keep: ids drawn whatever the level and range, pinned to the rim past
 //     it, and named first. pin: the same, but named at its own priority, so
-//     it never takes a kept one's room. yields(mark): the marks that give
+//     it never takes a kept one's room. avoid: the ships, [{ x, y, r }],
+//     each a box r px each way (14 unless given) that no name goes on.
+//     yields(mark): the marks that give
 //     way to the rest (never a kept one): the rest are named first as if
 //     they weren't there; `under` says a yielding dot sits under one of
 //     their names that cover(mark) allows, or the dot of one that over(mark)
@@ -52,6 +54,9 @@ const byPriority = (keep) => (a, b) => {
 const DOT_HALF = 8;
 const dotBox = (p, scale) => ({ x0: p.x * scale - DOT_HALF, y0: p.y * scale - DOT_HALF, x1: p.x * scale + DOT_HALF, y1: p.y * scale + DOT_HALF });
 const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+// (a ship in `avoid`, { x, y, r }: a box r px each way that no name goes on, 14 unless it says: the nav map's
+// ring and hull are bigger, and NavChart.jsx gives its own)
+const SHIP_BOX = 14;
 
 export function placeMarks(view, marks, frame, opts = {}) {
   const { level = levelOf(view.range), fontPx = 11, scale = 1, sides, avoid = [], levels = true, measure = null, height = null, obstacles = [], dot, gap, yields = null, over = null, cover = null, text = (mark) => mark.name ?? '' } = opts;
@@ -73,7 +78,7 @@ export function placeMarks(view, marks, frame, opts = {}) {
     out.push({ id: mark.id, mark, x: at.x, y: at.y, footX: footAt.x, footY: footAt.y, size: reachOn(view, mark.at, mark.reach ?? 0) * frame.r, side: null, dx: 0, dy: 0, edge: at.edge, depth: p.depth, under: false });
   }
   const h = height ?? labelSize('', fontPx)[1];
-  const ships = avoid.map(({ x, y }) => ({ x0: (x - 14) * scale, y0: (y - 14) * scale, x1: (x + 14) * scale, y1: (y + 14) * scale }));
+  const ships = avoid.map(({ x, y, r = SHIP_BOX }) => ({ x0: (x - r) * scale, y0: (y - r) * scale, x1: (x + r) * scale, y1: (y + r) * scale }));
   const settings = {
     size: frame.w * scale,
     measure: measure ?? ((t) => labelSize(t, fontPx)[0]),

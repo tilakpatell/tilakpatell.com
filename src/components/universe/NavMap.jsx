@@ -6,10 +6,9 @@ import { mapSectorOf } from './layout';
 import { sectorAt } from '../../lib/space/address';
 import { LENGTH } from './scale';
 import { STAGE } from './chart/stage';
-import { levelOf } from './chart/projection';
-import { HAND_MARKS, liveMarks, openView, presetOf, presetView } from './chart/marks';
+import { HAND_MARKS, liveMarks, navOpen, presetOf, presetView } from './chart/marks';
 import { chartRow, generatedMarks, mergeMarks } from './chart/generated';
-import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, listOf, markFor, pickedOf, timesFor } from './chart/navList';
+import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, listOf, markFor, panelBack, pickedOf, timesFor } from './chart/navList';
 import { useCharted } from './chart/useCharted';
 import { isPlaceId } from './places/ids';
 import { chartKey } from './chart/input';
@@ -45,7 +44,8 @@ import './navmap.css';
 // off into the dark, the header, the filters and the side panel floating
 // over it on glass (chart/useStageFrame.js measures what they leave clear).
 // The dialog fills the window, and the chart's last tool puts the side panel
-// away so the chart has all of it (`wide`), till a place is picked. The ship
+// away so the chart has all of it (`wide`), till a place is picked or searched
+// for, a kind chosen or the list shown (chart/navList.js's panelBack). The ship
 // on it is the one you fly, drawn as itself (chart/shipShapes.js).
 // It's centred on the ship wherever it is, zoomed from a
 // system out to everything (the wheel, a pinch, + − 0, its buttons), moved
@@ -100,7 +100,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const [times, setTimes] = useState({});
   const [copied, setCopied] = useState(null); // the place whose link was just copied
   const [mode, setMode] = useState(() => (narrowNow() ? 'list' : 'chart')); // (a phone shows one: the list or the chart)
-  // the chart given the whole dialog, the side panel put away (a place picked brings its card, and the panel, back)
+  // the chart given the whole dialog, the side panel put away (a pick, a search, a kind or the list brings it back)
   const [wide, setWide] = useState(false);
   // (whose ship it is, as the page keeps it: the chart draws that ship; it can't change while the map is up)
   const [shipKind] = useState(() => parseShip(local.get(SHIP_KEY)));
@@ -111,10 +111,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const search = useRef(null);
   // (it opens wider than the places need: the hand-made universe a knot of lights with the Expanse's named
   // regions all round it, so the first look says how much space there is; in the Curve, close in, as it was)
-  const [open] = useState(() => {
-    const v = openView(now?.ship);
-    return levelOf(v.range) === 'universe' ? { ...v, range: v.range * STAGE.open } : v;
-  });
+  const [open] = useState(() => navOpen(now?.ship));
   const { frame, covers } = useStageFrame(box);
   const chart = useChartView(box, { open, ship: now?.ship ?? null, frame });
   const preset = presetOf(chart.view);
@@ -131,11 +128,14 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const looking = searching && charted.left > 0; // (places you know the scene is still finding)
 
   // a place picked: its card is at the top of the side panel, wherever the list was scrolled to
-  // (and the panel is back, if the chart had the whole dialog)
   useEffect(() => {
     side.current?.scrollTo?.({ top: 0 });
-    if (pick) setWide(false);
   }, [pick]);
+  // and the panel back, if the chart had the whole dialog: for a pick, a search, a kind or the list, which
+  // speak only there (a place you know off the chart's ask lights nothing on it)
+  useEffect(() => {
+    if (panelBack({ pick, query, kind, mode })) setWide(false);
+  }, [pick, query, kind, mode]);
   // a generated place picked whose sector the scene hasn't got: fetched, once (lane 3's
   // fetch, kept among its four); when it lands, the next look finds it and the card fills
   useEffect(() => {

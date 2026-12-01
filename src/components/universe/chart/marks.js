@@ -21,6 +21,9 @@
 //   (a pilot, a fight, the traffic, an event, the way back): no place of the
 //   core's, no region and no generated place
 // presetView(id, ship), presetOf(view), openView(ship)
+// navOpen(ship) → the view the nav map opens on: openView's, STAGE.open times
+//   wider at the universe level (the hand-made universe a knot of lights with
+//   the Expanse's named regions round it); in the Curve, close in, as it was
 
 import { STAGE } from './stage';
 import { CHART_VIEWS, DESTINATIONS } from '../nav';
@@ -153,4 +156,9 @@ export function openView(ship) {
   const focus = [ship.x, Number.isFinite(ship.y) ? ship.y : 0, ship.z];
   // (out wide enough to see every neighbourhood from anywhere near the Core: nav.js's Universe view)
   return createView({ ...LENS, focus, range: curveFrom(focus) <= SECTORS.rickmorty.edge ? CHART_VIEWS.rickmorty.r : Math.max(CHART.range.open, CHART_VIEWS.all.r), follow: true });
+}
+
+export function navOpen(ship) {
+  const v = openView(ship);
+  return levelOf(v.range) === 'universe' ? { ...v, range: v.range * STAGE.open } : v;
 }

@@ -64,6 +64,16 @@ describe('placing marks', () => {
     expect(Math.hypot(st.x - 500, st.y - 500)).toBeLessThanOrEqual(470);
     expect(st.y).toBeGreaterThan(st.footY);
   });
+  // (the nav map's ship has a ring 30 px out from its middle, and its hull reaches further at the system
+  // level: a name keeps clear of as much of it as the chart says, 14 px each way where it says nothing)
+  it('keeps a name clear of the ship by the box the chart gives it', () => {
+    const v = createView({ range: 5000 });
+    const at = (x, y) => unproject(v, [(x - 500) / 470, (y - 500) / 470]);
+    const side = (avoid) => placeMarks(v, [M('beside', at(520, 526), { levels: ['system'] })], FRAMES.nav, { avoid }).find((p) => p.id === 'beside').side;
+    expect(side([{ x: 500, y: 500 }])).toBe('right'); // (14 px each way: clear of the name's right)
+    expect(side([{ x: 500, y: 500, r: 30 }])).not.toBe('right');
+    expect(side([{ x: 500, y: 500, r: 30 }])).not.toBeNull();
+  });
 });
 
 // (the map point the nav frame draws at those pixels, and two boxes overlapping)

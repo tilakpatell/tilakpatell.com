@@ -20,10 +20,12 @@
 //   4. Gone to by the jump, from its mark on the chart.
 //   5. Known now: on the chart at the universe level, and found by name.
 //   5b. Found by name from nine sectors off, after a reload, while the list
-//      says it's still looking.
+//      says it's still looking: searched for with the side panel put away
+//      first (main's `wide`), which the search brings back.
 //   6. A phone at 390 and at 360 wide, with whose space it is in the status:
-//      the chart's bar and the side panel fit, the panel at least PANEL tall,
-//      and the list lists the system.
+//      the chart's bar and the side panel fit, the ship's status wholly in
+//      the panel, the list back when it's tapped with the chart given the
+//      whole dialog, and the list lists the system.
 //   7. No page errors.
 // Shots: 19 to 25, JPEG at 80.
 import { CHART_WORDS } from '../../src/components/universe/words.js';
@@ -31,7 +33,6 @@ import { toSystem } from './navmap.mjs';
 
 const SLOW = { timeout: 300000 };
 const MAX = 120; // (chart/generated.js's CHARTED.max: the generated marks a view draws at most)
-const PANEL = 90; // (px: the least a phone's side panel has under the chart, which isn't crushed to a sliver)
 const TIME = /^(\d+\.\d s|\d+ s|\d+ min( \d+ s)?)$/; // (nav.js's formatTime)
 const NOTHING = 'Nothing by that name';
 const GENERATED = '.navmap-places > li[data-id^="E:"]:not([data-kind="came"])';
@@ -123,6 +124,8 @@ async function timeOf(page, id, ms) {
   return driveTime(page, id);
 }
 const search = (page, text) => page.fill('.navmap-search input', text);
+// (the chart's last tool: the side panel put away, main's `wide`)
+const WIDE = `.navmap-tools button[aria-label="${CHART_WORDS.wide}"]`;
 
 export async function endlessMode({ open, check, click, jpg, namesClash, errors }) {
   // ── 0. at home: the core keeps its names, the generated places held off and let in ──
@@ -265,26 +268,38 @@ export async function endlessMode({ open, check, click, jpg, namesClash, errors 
     const far = await toSystem(page, 'E:9,0:0', SLOW);
     console.log(`info the ship is by ${far.name} (${far.id}), nine sectors out`);
     await mapUp(page);
+    // (main's tool first, the chart given the whole dialog: the search speaks only in the side panel, its list,
+    // its count and “still finding”, and a place off the chart's ask lights nothing on it, so it brings it back)
+    await click(page, WIDE);
+    const away = await waitFor(page, () => Boolean(document.querySelector('.navmap[data-wide]')) && !(document.querySelector('.navmap-side')?.getBoundingClientRect().height > 0), null, 30000);
+    check(away, 'the chart’s last tool puts the side panel away');
     await search(page, went.name);
     const t0 = Date.now();
+    // (a frame or two for it: the page draws a frame or two a second in software GL)
+    const back = await waitFor(page, () => !document.querySelector('.navmap[data-wide]') && document.querySelector('.navmap-side')?.getBoundingClientRect().height > 0, null, 5000);
+    check(back, `the search brings the side panel back (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
     let found = false;
     let saidNothing = false;
     let silent = 0; // (polls with it neither found nor looked for)
+    let hidden = 0; // (polls with the side panel away again)
     while (!found && Date.now() - t0 < 60000) {
       const s = await page.evaluate(
         ([n, nothing]) => ({
           found: [...document.querySelectorAll('.navmap-list button')].some((b) => b.querySelector('.navmap-list-name')?.firstChild?.textContent === n),
           looking: document.querySelector('.navmap-looking')?.textContent ?? null,
           nothing: [...document.querySelectorAll('.navmap-list-box .navmap-meta')].some((p) => p.textContent.startsWith(nothing)),
+          panel: (document.querySelector('.navmap-side')?.getBoundingClientRect().height ?? 0) > 0,
         }),
         [went.name, NOTHING],
       );
-      found = s.found;
+      found = s.found && s.panel;
       saidNothing ||= s.nothing;
-      if (!found && s.looking !== CHART_WORDS.looking) silent++;
+      if (!s.panel) hidden++;
+      if (!found && (s.looking !== CHART_WORDS.looking || !s.panel)) silent++;
       if (!found) await page.waitForTimeout(250);
     }
     check(found, `from ${far.name}, ${went.name} is found by name (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+    check(!hidden, `the side panel stays while it looks${hidden ? ` (${hidden} polls without it)` : ''}`);
     check(!saidNothing && !silent, `till then the list says it’s still looking, never “${NOTHING}”${silent ? ` (${silent} polls without)` : ''}`);
     if (found) {
       await page.keyboard.press('Enter');
@@ -314,14 +329,22 @@ export async function endlessMode({ open, check, click, jpg, namesClash, errors 
     await phone.waitForSelector('.navmap[data-mode="chart"] .navmap-chart', SLOW);
     const fit = await phone.evaluate(() => {
       const box = (s) => document.querySelector(s)?.getBoundingClientRect() ?? null;
-      const [frame, bar, side] = [box('.navmap-frame'), box('.navmap-bar'), box('.navmap-side')];
-      const inside = (a) => Boolean(a && frame) && a.left >= frame.left - 1 && a.right <= frame.right + 1 && a.top >= frame.top - 1 && a.bottom <= frame.bottom + 1;
-      return { bar: inside(bar), side: inside(side), tall: Math.round(side?.height ?? 0) };
+      document.querySelector('.navmap-side')?.scrollTo?.({ top: 0 });
+      const [frame, bar, side, status] = [box('.navmap-frame'), box('.navmap-bar'), box('.navmap-side'), box('.navmap-status')];
+      const within = (a, b) => Boolean(a && b) && a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+      return { bar: within(bar, frame), side: within(side, frame), status: within(status, side), tall: Math.round(side?.height ?? 0), statusTall: Math.round(status?.height ?? 0) };
     });
-    // (at least PANEL tall: main's phone stage is 46svh since a1c3f3967, a taller chart on purpose, where it was
-    // 42svh, and at 360 × 640 that leaves the panel 95 px of the 122 it had, and 205 of 246 at 390 × 844)
-    check(fit.bar && fit.side && fit.tall >= PANEL, `${w} × ${h}: on its chart the bar and the side panel fit the frame, the panel ${fit.tall} px tall`);
+    // (the panel under a phone's chart is where the ship's status is read: where it is, whose space, how it's
+    // going and the jump. Main's phone stage is 46svh since a1c3f3967, a taller chart on purpose, which leaves
+    // the panel 95 px at 360 × 640 where it had 122: what it must hold is its status, not a number of px)
+    check(fit.bar && fit.side && fit.status, `${w} × ${h}: on its chart the bar and the side panel fit the frame, the panel ${fit.tall} px tall, the ship’s status (${fit.statusTall} px) wholly in it`);
+    // (main's tool, the chart given the whole dialog, then the list: on a phone the list is the side panel and
+    // the stage is hidden, so the list brings the panel back, or the body is empty)
+    await click(phone, WIDE);
+    const away = await waitFor(phone, () => Boolean(document.querySelector('.navmap[data-wide]')), null, 30000);
     await click(phone, '.navmap-modes button', 0);
+    const back = await waitFor(phone, () => document.querySelector('.navmap')?.dataset.mode === 'list' && !document.querySelector('.navmap[data-wide]') && (document.querySelector('.navmap-list')?.getBoundingClientRect().height ?? 0) > 0, null, 30000);
+    check(away && back, `${w} × ${h}: the chart given the whole dialog, then the list tapped: the list shows (${away ? 'the panel was away' : 'the panel never went away'})`);
     await phone.waitForSelector('.navmap[data-mode="list"] .navmap-list', SLOW);
     const group = await phone.evaluate(() => {
       const g = document.querySelector('.navmap-group[data-group="system"]');

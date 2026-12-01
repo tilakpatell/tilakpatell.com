@@ -3,7 +3,7 @@ import { DESTINATIONS, DRIVES, HYPER } from '../nav';
 import { CHART_WORDS, PLACE } from '../words';
 import { CHARTED, chartRow, generatedMarks, mergeMarks } from './generated';
 import { HAND_MARKS, liveMarks } from './marks';
-import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, listOf, markFor, moreOf, pickedOf, timesFor } from './navList';
+import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, listOf, markFor, moreOf, panelBack, pickedOf, timesFor } from './navList';
 
 const row = (i, more = {}) => chartRow({ id: `E:1,0:${i}`, place: 'system', kind: 'star', name: `Star ${i}`, type: 'Yellow star system', at: [i * 1000, 0, 0], color: '#ffd27a', reach: 80, cube: [1, 0, 0], ...more });
 const ship = { x: 0, y: 0, z: 0, heading: 0, speed: 0 };
@@ -110,5 +110,19 @@ describe('the nav map’s list', () => {
     expect(holderLine({ id: 'empire', name: 'The Galactic Empire', side: 'starwars' })).toBe(`${PLACE.facts.held} the Galactic Empire`);
     expect(holderLine({ id: 'empire', name: 'The Galactic Empire' })).toBe(CHART_WORDS.holder('The Galactic Empire'));
     for (const none of [null, undefined, {}, { name: 7 }]) expect(holderLine(none)).toBeNull();
+  });
+  // (main's `wide` puts the side panel away; lane 6b's search speaks only there, its list, its count, “still
+  // finding” and “Nothing by that name”, and a place you know off the chart's ask lights nothing on it; and on
+  // a phone the list is the panel, the stage hidden: so each brings the panel back, as a pick does)
+  it('brings the side panel back for a pick, a search, a kind or the list', () => {
+    const none = { pick: null, query: '', kind: 'all', mode: 'chart' };
+    expect(panelBack(none)).toBe(false);
+    expect(panelBack({ ...none, query: '  ' })).toBe(false);
+    expect(panelBack({ ...none, pick: 'marvel' })).toBe(true);
+    expect(panelBack({ ...none, pick: 'E:1,0:4' })).toBe(true);
+    expect(panelBack({ ...none, query: 'Ledex' })).toBe(true);
+    expect(panelBack({ ...none, kind: 'system' })).toBe(true);
+    expect(panelBack({ ...none, mode: 'list' })).toBe(true);
+    expect(panelBack({})).toBe(false);
   });
 });

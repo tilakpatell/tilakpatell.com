@@ -28,13 +28,18 @@
 //      systems at hand it doesn't know yet, and twenty of a sector four out,
 //      fetched (FAR). Ten turns of the wheel out, with no wait between (about
 //      7,000,000 out: main's chart goes on to 48,000,000, and past 3,000,000
-//      the scene is asked as at 3,000,000, CHARTED.widest), and the chart left to go on by itself till
-//      nothing is pending (30 s at most): the ids at hand resolved in their
-//      chunks, and FAR's sector fetched and settled.
-//   5. + and − in turn as in 3 (about 5,000,000 and 7,000,000, the universe
-//      level: both past CHARTED.widest, so one ask, answered again each
-//      CHARTED.every): their median, the universe level's with the table full, and
-//      the median of the last 20 chunks of the work off them
+//      the scene is asked as at 3,000,000, CHARTED.widest, here WIDEST), and
+//      the chart left to go on by itself till nothing is pending (30 s at
+//      most): the ids at hand resolved in their chunks, and FAR's sector
+//      fetched and settled.
+//   5. One press past WIDEST (+ to about 5,000,000), answered again: the ask
+//      there is the one made at WIDEST, so what is pending and in flight
+//      (debug.pending(), debug.asked()) is as it was. Then + till the chart
+//      is under WIDEST (about 2,200,000), where a press is a new ask, as for
+//      a visitor anywhere from 250,000 to 3,000,000.
+//   6. + and − in turn there as in 3 (about 1,500,000 and 2,200,000, the
+//      universe level): their median, the universe level's with the table
+//      full, and the median of the last 20 chunks of the work off them
 //      (debug.settleMs), each at most BOUND. Escape closes the map.
 // Shots (into `shots`): map-neighbourhood.jpg and map-universe-full.jpg.
 //
@@ -44,6 +49,9 @@
 // zoomed(page, act, { timeout }) → whether act's zoom landed
 // pressTurns(page, keys, { more, timeout }) → { ok, presses, answers }
 // widest(page, { turns, timeout }) → whether the wheel's zoom out landed
+// pastWidest(page, { timeout }) → { ok, key, range, same, before, after }:
+//   before and after { pending, asked }
+// underWidest(page, { most, timeout }) → { ok, presses, range }
 // fillTable(page, { far }) → { asked, n, size, cap, hand, far }
 
 import { mkdirSync } from 'node:fs';
@@ -52,6 +60,9 @@ import { sectorAt, sectorKey } from '../../src/lib/space/address.js';
 import { sectorWords, shipOnChart, systemStop, toSystem } from './navmap.mjs';
 
 export const BOUND = 4; // ms: the chart's ask, and each chunk of its work, a median (the plan's)
+// (chart/generated.js's CHARTED.widest: past it the scene is asked as at it, however far the chart pulls out)
+export const WIDEST = 3000000;
+const ZOOM = 1.5; // (chart/input.js's ZOOM_STEP: a key's zoom)
 // (the chunks' median has read 3.2 to 4.05 ms in software GL with other browsers on the machine: one just
 // over on a loaded machine wants a second run before it's called red; lane 6b's README, "After the merge")
 // twenty systems of a sector four out, past the 3 × 3 × 3 round E:1,0, so one sector is fetched
@@ -156,6 +167,42 @@ export async function widest(page, { turns = 10, timeout = WAIT } = {}) {
   );
 }
 
+const range = (page) => page.evaluate(() => Number(document.querySelector('.navmap-chart')?.dataset.range ?? NaN));
+const askOf = (page) => page.evaluate(() => ({ pending: window.__universeDebug.charted.pending(), asked: window.__universeDebug.charted.asked() }));
+
+// One press out past the widest ask (+, or − where a + would land under it),
+// waited on till its zoom has landed and the chart has answered again: the
+// ask there is the one made at CHARTED.widest, so nothing new is pending or
+// in flight (`same`). ok: the press landed past it and was answered.
+export async function pastWidest(page, { timeout = WAIT } = {}) {
+  const key = (await range(page)) / ZOOM > WIDEST ? '+' : '-';
+  const before = await askOf(page);
+  const was = await page.evaluate(() => window.__universeDebug.charted.answers());
+  const landed = await zoomed(page, () => page.keyboard.press(key), { timeout });
+  const at = await range(page);
+  const answered =
+    landed &&
+    (await page.waitForFunction((w) => window.__universeDebug.charted.answers() > w, was, { polling: 500, timeout }).then(
+      () => true,
+      () => false,
+    ));
+  const after = await askOf(page);
+  const same = JSON.stringify(before) === JSON.stringify(after);
+  return { ok: answered && at > WIDEST, key, range: at, same, before, after };
+}
+
+// + till the chart is under the widest ask (`most` presses at most), each
+// waited on till its zoom has landed: there each press is a new ask.
+export async function underWidest(page, { most = 6, timeout = WAIT } = {}) {
+  let presses = 0;
+  while ((await range(page)) >= WIDEST && presses < most) {
+    presses++;
+    if (!(await zoomed(page, () => page.keyboard.press('+'), { timeout }))) break;
+  }
+  const at = await range(page);
+  return { ok: at < WIDEST, presses, range: at };
+}
+
 export function fillTable(page, { far = FAR } = {}) {
   return page.evaluate(async (far) => {
     const d = window.__universeDebug;
@@ -236,7 +283,17 @@ export async function mapStep({ page, fail, until, shots }) {
     if (!settled) fail(`map: the chart never settled by itself (${left.length} sectors pending: ${left.slice(0, 8).join(' ')})`);
     await shot('map-universe-full.jpg');
 
-    // 5. the universe level's answers, timed, and the chunks
+    // 5. a press past the widest ask asks nothing new; then + till under it, where a press is a new ask
+    const past = await pastWidest(page);
+    const asked = (a) => `${a.pending.length} pending, ${a.asked ?? 'nothing'} in flight`;
+    say(`one press of ${past.key} past ${WIDEST}, to ${past.range}: ${asked(past.before)} before, ${asked(past.after)} after`);
+    if (!past.ok) fail(`map: a press of ${past.key} past the widest ask ${past.range > WIDEST ? 'brought no answer' : `landed under it (${past.range})`}`);
+    else if (!past.same) fail(`map: a press past the widest ask asked for more (${asked(past.before)} → ${asked(past.after)})`);
+    const under = await underWidest(page);
+    say(`${under.presses} press${under.presses === 1 ? '' : 'es'} of + to ${under.range}, under ${WIDEST} (${await level()})`);
+    if (!under.ok || (await level()) !== 'universe') return fail(`map: + never brought the chart under the widest ask at the universe level (${under.range}, ${await level()})`);
+
+    // 6. the universe level's answers there, timed, and the chunks
     const wide = await pressTurns(page, ['+', '-']);
     const u = await timed();
     say(`the universe level (${await level()}), the table full: ${wide.answers} answers over ${wide.presses} presses of + and −, a median of ${ms(u.ms)} ms (bound ${BOUND})`);

@@ -3,13 +3,13 @@ import { destinationById } from '../nav';
 import { levelOf, project, toFrame } from './projection';
 import { placeMarks, placeShip, ringOn } from './place';
 import { REGIONS, REGION_OF, isLive } from './marks';
-import { TAG_GLYPHS } from '../places/genMarks';
 import { REGION_SIZE } from '../../../lib/space/regions';
 import { SECTOR, parseSpaceId } from '../../../lib/space/address';
 import { STAGE, gridSteps, horizonAt, lightAt, northOf, stageDust, stageFrame, stageGrid } from './stage';
 import { paintStage } from './paint';
 import { planeAngle, shipShape } from './shipShapes';
 import { farRegionMarks } from './farRegions';
+import { SHIP_RING, clearOf, glyphsOf, nameText, shipReach } from './clear';
 import ChartTools from './ChartTools';
 import { CHART_WORDS } from '../words';
 
@@ -71,9 +71,6 @@ const labelOnly = (mark) => Object.hasOwn(LABELS, mark.kind) && !mark.pickable;
 const yields = (mark) => mark.generated === true;
 const over = (mark) => !isLive(mark) && mark.kind !== 'area';
 const cover = (mark) => mark.kind !== 'area';
-// (a generated planet's traits are glyphs on its name's line: the name's box is measured with them)
-const glyphsOf = (mark) => (mark.tags?.length ? mark.tags.map((t) => TAG_GLYPHS[t] ?? '').join('') : '');
-const words = (mark) => (glyphsOf(mark) ? `${mark.name} ${glyphsOf(mark)}` : (mark.name ?? ''));
 const minus = (n) => String(n).replace('-', '−');
 const sectorName = (sector, here) => (here ? CHART_WORDS.sector(sector) : sector.map(minus).join(', '));
 // Names thin out where places crowd: one within THIN px of a place already
@@ -136,26 +133,11 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
   const level = levelOf(view.range);
   const pitched = view.pitch > 0 || view.yaw !== 0;
   const flat = Math.max(0.3, Math.cos(view.pitch));
-  const measure = (() => {
-    const el = box.current;
-    const g = el ? (ruler.current ??= document.createElement('canvas').getContext('2d')) : null;
-    // (the home system's and the Curve's names are mono capitals, letter-spaced: navmap.css's .navmap-region-btn)
-    const regions = new Set(marks.filter((m) => REGION_OF[m.id] || m.kind === 'area').map((m) => m.name));
-    if (!g) return (t) => (regions.has(t) ? t.length * 7.2 : t.length * 6.3) + NAME_PAD;
-    const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const body = `${NAME_REM * root}px ${getComputedStyle(el).fontFamily}`;
-    const mono = `${REGION_REM * root}px ${getComputedStyle(document.documentElement).getPropertyValue('--font-mono') || 'monospace'}`;
-    return (t) => {
-      if (!regions.has(t)) {
-        g.font = body;
-        return Math.ceil(g.measureText(t).width) + NAME_PAD;
-      }
-      g.font = mono;
-      return Math.ceil(g.measureText(t.toUpperCase()).width + t.length * REGION_SPACING * REGION_REM * root) + NAME_PAD;
-    };
-  })();
   const shipAt = ship ? placeShip(view, ship, frame) : null;
   const hull = shipShape(shipKind);
+  const shipScale = view.range > SHIP_FAR ? 1.05 : (SHIP_SIZE[level] ?? 1);
+  // (the box round the ship that names keep off and the plane's writing goes round: its ring, or its hull where that's longer)
+  const shipBox = shipAt ? { x: shipAt.x, y: shipAt.y, r: shipReach(shipScale) } : null;
   const [fx, , fz] = view.focus;
   // (how bright a place is for how far across it is from the focus: the plane's own light there)
   const lightOf = (p) => lightAt(Math.hypot(p.mark.at[0] - fx, p.mark.at[2] - fz) / view.range);
@@ -171,6 +153,25 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
   };
   // (pulled far out, the regions across the whole stage, past the ship's own ring of them: farRegions.js)
   const shown = [...marks, ...farRegionMarks(view, new Set(marks.map((m) => m.id)))].filter(onStage);
+  const measure = (() => {
+    const el = box.current;
+    const g = el ? (ruler.current ??= document.createElement('canvas').getContext('2d')) : null;
+    // (the home system's, the Curve's and the Expanse's regions' names are mono capitals, letter-spaced:
+    // navmap.css's .navmap-region-btn; the far regions' among them, which are `shown`'s, not `marks`')
+    const regions = new Set(shown.filter((m) => REGION_OF[m.id] || m.kind === 'area').map((m) => m.name));
+    if (!g) return (t) => (regions.has(t) ? t.length * 7.2 : t.length * 6.3) + NAME_PAD;
+    const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const body = `${NAME_REM * root}px ${getComputedStyle(el).fontFamily}`;
+    const mono = `${REGION_REM * root}px ${getComputedStyle(document.documentElement).getPropertyValue('--font-mono') || 'monospace'}`;
+    return (t) => {
+      if (!regions.has(t)) {
+        g.font = body;
+        return Math.ceil(g.measureText(t).width) + NAME_PAD;
+      }
+      g.font = mono;
+      return Math.ceil(g.measureText(t.toUpperCase()).width + t.length * REGION_SPACING * REGION_REM * root) + NAME_PAD;
+    };
+  })();
   const options = {
     level,
     // (home is always on the chart: at the edge, the way back, when it's far; close in on it, the sun says it)
@@ -180,10 +181,10 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
     yields,
     over,
     cover,
-    text: words,
+    text: nameText,
     measure,
     height: NAME_H,
-    avoid: shipAt ? [shipAt] : [],
+    avoid: shipBox ? [shipBox] : [],
     obstacles: [...covers, ...(out ? [{ x0: frame.cx - 95, y0: frame.h - OUT_UP - 34, x1: frame.cx + 95, y1: frame.h - OUT_UP }] : [])],
   };
   // Placed twice: once for where everything is, which says whose names thin
@@ -223,9 +224,8 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
 
   // the stage, painted again whenever anything on it has moved (never on a frame of its own: what moves by itself is the SVG's)
   useLayoutEffect(() => {
-    // (the names' boxes, and the ship's: what's written on the plane keeps clear of them)
-    const clear = placed.filter((p) => p.mark.name && p.side !== null && !p.under).map((p) => ({ x0: p.x + p.dx, y0: p.y + p.dy, x1: p.x + p.dx + measure(words(p.mark)), y1: p.y + p.dy + NAME_H }));
-    if (shipAt) clear.push({ x0: shipAt.x - 30, y0: shipAt.y - 30, x1: shipAt.x + 30, y1: shipAt.y + 30 });
+    // (the names' boxes, as wide as they show, and the ship's: what's written on the plane keeps clear of them)
+    const clear = clearOf(placed, shipBox, { measure, height: NAME_H });
     // (a named region of the Expanse lies on the plane as a wash of its colour, as wide as it is: chart/regionMarks.js)
     const areaRadius = ((REGION_SIZE * SECTOR) / 2 / view.range) * frame.r;
     paintStage(canvas.current, { frame, view, grid: stageGrid(view, frame), dust: stageDust(view, frame), level, minor: quiet, regions, placed, dim, clear, horizon: horizonAt(view, frame), north: northOf(view), lightOf, areaRadius, sectorName });
@@ -286,12 +286,12 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
             <g transform={`translate(${+shipAt.x.toFixed(2)} ${+shipAt.y.toFixed(2)})`} className="navmap-ship" data-ship={shipKind ?? 'plain'} data-edge={shipAt.edge || undefined}>
               {/* (its ring lies on the plane, so it flattens as the chart tips) */}
               <g transform={`scale(1 ${+flat.toFixed(3)})`}>
-                <circle r="30" className="navmap-ship-halo" />
-                <circle r="30" className="navmap-ship-ring" />
+                <circle r={SHIP_RING} className="navmap-ship-halo" />
+                <circle r={SHIP_RING} className="navmap-ship-ring" />
               </g>
               {/* (the ship lies on it too, turning in the plane's own turn; it flattens by half as much as the plane does, so it still reads as itself seen from low over it) */}
               <g transform={`scale(1 ${+Math.sqrt(flat).toFixed(3)})`}>
-                <g transform={`rotate(${+planeAngle(ship.heading, view.yaw).toFixed(2)}) scale(${view.range > SHIP_FAR ? 1.05 : (SHIP_SIZE[level] ?? 1)})`}>
+                <g transform={`rotate(${+planeAngle(ship.heading, view.yaw).toFixed(2)}) scale(${shipScale})`}>
                   <path d="M12 0 L62 -17 A64 64 0 0 1 62 17 Z" className="navmap-ship-beam" />
                   {hull.engines.map(([x, y]) => (
                     <circle key={`${x},${y}`} cx={x} cy={y} r="3.2" className="navmap-ship-engine" />
