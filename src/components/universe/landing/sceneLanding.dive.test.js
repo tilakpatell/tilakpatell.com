@@ -138,6 +138,21 @@ describe('the scene’s landings: down into a generated planet', () => {
     expect(w.landing.debug.state()).toMatchObject({ diving: true, id: ROCK.id, handed: false, turned: null, to: null });
   });
 
+  // (the page keeps its flight menu shut from the beginning, Universe.jsx: flight.js's divingNow)
+  it('says the dive began, once, before its hand-off, with reduced motion too', () => {
+    const w = world();
+    const at = [1000, 0, 0];
+    w.put(ROCK, at);
+    w.landing.air(inAir(at));
+    expect(w.of('begin')).toEqual([{ type: 'land', what: 'begin', id: ROCK.id }]);
+    w.landing.air(inAir(at));
+    expect(w.of('begin')).toHaveLength(1);
+    const still = world({ reduced: true });
+    still.put(ROCK, at);
+    still.landing.air(inAir(at));
+    expect(still.events.filter((e) => e.type === 'land').map((e) => e.what)).toEqual(['begin', 'hand']);
+  });
+
   it('rides down toward the spot, never nearer than its hover, and hands off once behind the cloud', () => {
     const w = world();
     const at = [1000, 0, 0];
@@ -265,7 +280,7 @@ describe('the scene’s landings: down into a generated planet', () => {
     expect(w.shows[0].stop).toHaveBeenCalled();
     expect(w.d.hush).toHaveBeenCalled();
     const said = w.events.filter((e) => e.type === 'land').map((e) => e.what);
-    expect(said).toEqual(['hand', 'cancel']);
+    expect(said).toEqual(['begin', 'hand', 'cancel']);
     expect(w.of('cancel')[0]).toEqual({ type: 'land', what: 'cancel', id: ROCK.id });
   });
 

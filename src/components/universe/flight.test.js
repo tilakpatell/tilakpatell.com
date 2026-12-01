@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ORDER, REACH } from './layout';
-import { beyondPlan, CHASE, chaseDepth, chaseDist, cover, crashPlan, enterPlan, focusPose, FOV, landAction, landPlan, overviewPose, poseAt, project, shipWidthOf, startFlight, worldPos } from './flight';
+import { beyondPlan, CHASE, chaseDepth, chaseDist, cover, crashPlan, divingNow, enterPlan, focusPose, FOV, landAction, landPlan, overviewPose, poseAt, project, shipWidthOf, startFlight, worldPos } from './flight';
 import { byId } from './universes';
 
 const gap = (a, b) => Math.hypot(a.target[0] - b.target[0], a.target[1] - b.target[1], a.target[2] - b.target[2]) + Math.abs(Math.log(a.dist / b.dist)) + Math.abs(a.pitch - b.pitch);
@@ -134,6 +134,17 @@ describe('diving into a generated planet', () => {
     expect(landAction({ type: 'land', what: 'turned', id, why: 'gas' }, { asked: false })).toBe(null);
     expect(landAction({ type: 'crash', id }, { asked: false })).toBe(null);
     expect(landAction(null)).toBe(null);
+  });
+
+  // (the page keeps its flight menu shut and Escape to itself meanwhile: a hand-made dive is leaving from the start)
+  it('holds a dive from its beginning till the hand-off or a give-up', () => {
+    const id = 'E:1,0:3:0';
+    expect(divingNow(null, { type: 'land', what: 'begin', id })).toBe(id);
+    expect(divingNow(id, { type: 'land', what: 'turned', id: 'E:1,0:3:1', why: 'gas' })).toBe(id);
+    expect(divingNow(id, { type: 'arrive', id: 'home' })).toBe(id);
+    expect(divingNow(id, { type: 'land', what: 'hand', id, to: '/to/e:1,0:3:0' })).toBe(null);
+    expect(divingNow(id, { type: 'land', what: 'cancel', id })).toBe(null);
+    expect(divingNow(null, null)).toBe(null);
   });
 });
 

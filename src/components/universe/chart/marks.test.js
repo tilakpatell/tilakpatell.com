@@ -126,4 +126,13 @@ describe('what moves, in 3D', () => {
     for (const m of marks.filter((x) => x.pickable)) expect(Boolean(destinationById(m.id)) || canonicalPlace(m.id) === m.id, m.id).toBe(true);
     expect(new Set(marks.map((m) => m.id)).size).toBe(marks.length);
   });
+  // (NavMap.jsx's order: where()'s planets before the scene's chart's, each in the generator's own spelling)
+  it('makes a planet both where() and the scene’s chart have one mark, where()’s', () => {
+    const id = 'E:2,0,1:0:0';
+    const row = chartRow({ id: 'e:2,0,1:0:0', place: 'planet', kind: 'world', name: 'Ost', type: 'Rocky world', at: [1, 2, 3], color: '#ffffff', reach: 40, cube: [2, 1, 0] });
+    const marks = mergeMarks(HAND_MARKS, liveMarks({ ship, generated: [{ id, name: 'Ost', at: [1, 2, 3], color: '#88aa66', tags: ['rare'] }] }), generatedMarks([row]));
+    const ost = marks.filter((m) => m.id === id);
+    expect(ost).toHaveLength(1);
+    expect(ost[0]).toMatchObject({ kind: 'world', levels: ['system', 'neighbourhood'], color: '#88aa66', tags: ['rare'] });
+  });
 });

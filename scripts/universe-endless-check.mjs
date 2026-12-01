@@ -27,11 +27,14 @@
 // (the jump to the nearest station, docked, shot, and off again) and `pick`
 // (inside a generated system facing its star: its name tag shows, and a
 // click on the star flies there), then on fresh pages `link` (a link to a
-// generated planet starts there with its card), `flat` (the same with 3D
-// off: a plain card, never a wait for ever) and `terminal` (`fly E:9,0:0`,
-// its one sector made on the terminal's page, timed at 4× CPU throttling).
-// `dock` also waits for the hangar to open on its shipyard and stay shut
-// after Escape. `events` (lane 4b's) forces each kind of event where a
+// generated planet starts there, and its card is on the flight menu's Map
+// tab: a ship flying, the page is quiet and its side panel put away; a link
+// to a planet that isn't there has its card go, no wait for ever), `flat`
+// (the same with 3D off: a plain card, never a wait for ever) and `terminal`
+// (`fly E:9,0:0`, its one sector made on the terminal's page, timed at 4×
+// CPU throttling). `dock` also waits for the Hangar the dock opens on its
+// shipyard (flying, the flight menu's Shipyard page, as market-check.mjs has
+// it) and for it to stay shut after Escape. `events` (lane 4b's) forces each kind of event where a
 // check forces it (the scene's events.debug.spotFor: out in generated space
 // but for the Planet Remover, and the tidal pull with no black hole loaded),
 // till it's going, shoots it into `--shots` (lab/universe/endless-events) and
@@ -264,24 +267,36 @@ const planetLeg = async () => {
   if (!still) fail(`travel: left behind by the planet ${id} within 30 s`);
   else console.log(`travel    ${id} by super: parked and carried 30 s`);
 };
+const HANGAR = '.hangar-panel, .hud-pause'; // (the Hangar's panel, or the flight menu it's a page of while a ship flies)
 const dockStep = async () => {
   if (!(await until(() => window.__universeDebug.places.stations().length > 0, null, 300000))) return fail('dock: no station loaded');
   const st = await page.evaluate(() => window.__universeDebug.places.stations()[0]);
+  // (a step before may have left the ship docked, the trader's leg at this very station: 4,000 off first, as
+  // that leg goes, so this trip ends in a dock of its own and opens the Hangar)
+  if (await page.evaluate(() => window.__universe().docked !== null)) {
+    await page.evaluate(() => {
+      const d = window.__universeDebug;
+      const s = d.state.ship;
+      d.teleport(s.x + 4000, s.y, s.z, s.heading, 0);
+    });
+    if (!(await until(() => window.__universe().docked === null, null, 120000))) return fail('dock: still docked 4,000 off, before the trip');
+  }
   if (!(await page.evaluate((id) => window.__universeDebug.travel(id, 'hyper'), st.id))) return fail(`dock: ${st.id} wouldn't go`);
   if (!(await until((id) => window.__universe().docked === id, st.id, 300000))) return fail(`dock: never docked at ${st.id}`);
   const out = join(ROOT, 'docs/superpowers/evidence/endless-universe-lane-3');
   mkdirSync(out, { recursive: true });
-  await until(() => Boolean(window.document.querySelector('.hangar-panel')), null, 30000); // (the shot shows the hangar the dock opened)
-  await page.screenshot({ path: join(out, 'dock.jpg'), type: 'jpeg', quality: 80 });
+  // (a trip that ended at the station opens the Hangar on its shipyard, once: flying, the page is quiet and it's
+  // the flight menu's Shipyard page, the Hangar panel's with no ship flying. Escape shuts it and it stays shut)
+  const yard = await until(() => Boolean(window.document.querySelector('.hangar-panel .hangar-body[data-tab="shipyard"], .hud-pause .hangar-body[data-tab="shipyard"]')), null, 60000);
+  await page.screenshot({ path: join(out, 'dock.jpg'), type: 'jpeg', quality: 80 }); // (the shot shows the Hangar the dock opened)
   console.log(`dock      docked at ${st.name} (${st.id})`);
-  // (a trip that ended at the station opens the hangar on its shipyard, once: Escape shuts it and it stays shut)
-  if (!(await until(() => Boolean(window.document.querySelector('.hangar-panel .hangar-body[data-tab="shipyard"]')), null, 60000))) fail('dock: the hangar never opened');
+  if (!yard) fail('dock: the Hangar never opened on its shipyard');
   else {
     await page.keyboard.press('Escape');
-    if (!(await until(() => !window.document.querySelector('.hangar-panel'), null, 30000))) fail('dock: Escape left the hangar open');
+    if (!(await until((sel) => !window.document.querySelector(sel), HANGAR, 30000))) fail('dock: Escape left the Hangar open');
     for (let i = 0; i < 20; i++) {
-      if (await page.evaluate(() => Boolean(window.document.querySelector('.hangar-panel')))) {
-        fail('dock: the hangar opened again');
+      if (await page.evaluate((sel) => Boolean(window.document.querySelector(sel)), HANGAR)) {
+        fail('dock: the Hangar opened again');
         break;
       }
       await page.waitForTimeout(250);
@@ -329,26 +344,42 @@ const quiet = async () => {
   parked = true;
   await page.goto('about:blank');
 };
+// A ship flying, the page is quiet: no side panel, its card on the flight menu's Map tab. The menu opened
+// (Escape, once the scene has nothing to back out of: pressed only while it's shut, as again it shuts) and
+// that tab picked; whether its card came. Offline the open menu holds the scene still, so it's opened last.
+const menuCard = async (p) => {
+  const open = () => Boolean(window.document.querySelector('.hud-pause'));
+  for (let i = 0; i < 3 && !(await p.evaluate(open)); i++) {
+    await p.keyboard.press('Escape');
+    await waitOn(p, open, null, 30000);
+  }
+  const tab = p.locator('.hud-pause [role="tab"][data-tab="map"]');
+  if (!(await tab.waitFor({ timeout: 30000 }).then(() => true, () => false))) return false;
+  await tab.click();
+  return waitOn(p, () => Boolean(window.document.querySelector('.hud-pause .universe-panel')), null, 60000);
+};
 const linkStep = async () => {
   const id = 'E:1,0:0:0';
   await quiet();
   const p = await freshPage();
   await p.goto(`${base}/?quality=${QUALITY}#/universe/${id}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
-  if (!(await waitOn(p, ([plotting]) => {
-    const t = window.document.querySelector('.universe-panel .universe-title')?.textContent;
-    return Boolean(t) && (t === plotting || Boolean(window.__universeDebug?.places.resolve('E:1,0:0:0')));
-  }, [PLOTTING]))) return fail('link: no card');
   // (the name once the scene knows the place: its sector loaded round the ship, or fetched for the link)
   if (!(await waitOn(p, (id) => Boolean(window.__universeDebug?.places.resolve(id)), id))) return fail(`link: ${id} never found`);
   const name = await p.evaluate((id) => window.__universeDebug.places.resolve(id).name, id);
-  if (!(await waitOn(p, ([id, name]) => window.document.querySelector('.universe-panel .universe-title')?.textContent === name && window.__universe?.().place === id, [id, name]))) return fail(`link: never at ${id} with its card`);
+  if (!(await waitOn(p, (id) => window.__universe?.().place === id, id))) return fail(`link: never at ${id}`);
+  if (!(await menuCard(p))) return fail('link: no card (the flight menu’s Map tab never came)');
+  const carded = ([id, name]) => window.document.querySelector('.hud-pause .universe-panel .universe-title')?.textContent === name && window.__universe().place === id;
+  if (!(await waitOn(p, carded, [id, name], 60000))) return fail(`link: at ${id}, but no card for ${name} on the menu’s Map tab`);
   mkdirSync(EVIDENCE, { recursive: true });
   await p.screenshot({ path: join(EVIDENCE, 'card.jpg'), type: 'jpeg', quality: 80 });
-  console.log(`link      ${id}: started at ${name}, its card up`);
+  console.log(`link      ${id}: started at ${name}, its card on the flight menu’s Map tab`);
   // (a place that isn't there: the card goes, it doesn't wait for ever)
   await p.goto(`${base}/?quality=${QUALITY}#/universe/E:1,0:0:99`, { waitUntil: 'domcontentloaded', timeout: 180000 });
   await p.reload({ waitUntil: 'domcontentloaded', timeout: 180000 });
-  if (!(await waitOn(p, (plotting) => typeof window.__universe === 'function' && window.document.querySelector('.universe-panel .universe-title')?.textContent !== plotting, PLOTTING))) fail('link: E:1,0:0:99 stuck plotting');
+  const up = await waitOn(p, () => typeof window.__universe === 'function' && Boolean(window.__universe().ship && window.__universeDebug?.state?.model), null);
+  if (!up) fail('link: E:1,0:0:99: the map never came up');
+  else if (!(await menuCard(p))) fail('link: E:1,0:0:99: the flight menu’s Map tab never came');
+  else if (!(await waitOn(p, (plotting) => window.document.querySelector('.hud-pause .universe-panel .universe-title')?.textContent !== plotting, PLOTTING))) fail('link: E:1,0:0:99 stuck plotting');
   await p.context().close();
 };
 const flatStep = async () => {

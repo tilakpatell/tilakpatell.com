@@ -4,7 +4,7 @@ import { local, useDocumentTitle, useReducedMotion } from '../lib/hooks';
 import { audioContext } from '../lib/audio';
 import { byId } from '../components/universe/universes';
 import { parseId } from '../components/universe/layout';
-import { beyondPlan, crashPlan, enterPlan, landAction, landPlan } from '../components/universe/flight';
+import { beyondPlan, crashPlan, divingNow, enterPlan, landAction, landPlan } from '../components/universe/flight';
 import { beyondOf, parseWonder } from '../components/universe/deep';
 import { DRIVE_KEY, destinationById, distanceTo, parseDrive, tourFrom } from '../components/universe/nav';
 import { FLY_PAST } from '../components/universe/words';
@@ -152,6 +152,7 @@ export default function Universe({ ask = false }) {
   };
   const jumped = useRef(false); // the crew's had their say about a jump this visit
   const [leaving, setLeaving] = useState(null); // { id, mode } once Enter is pressed
+  const [diving, setDiving] = useState(null); // a generated planet the scene dives into, till its hand-off or a give-up (flight.js's divingNow)
   // the front door's choice, on a first arrival; never under the intro (the
   // welcome asks it, and a dialog hidden under the cover would take its focus)
   const [asking, setAsking] = useState(() => ask && !['covered', 'intro'].some((k) => k in document.documentElement.dataset));
@@ -173,8 +174,8 @@ export default function Universe({ ask = false }) {
   const panelNow = !quiet || siteTour || Boolean(docked) || Boolean(at && placeMarket(at));
   const tuckedNow = (tucked || !panelNow) && !siteTour;
   const [controls, setControls] = useControls(); // (the flight settings: the scene's, and the menu's Settings tab)
-  // the menu: over the flying, not over the nav map, the Hangar, the phone or the front door's choice
-  const menuOk = quiet && !leaving && !charting && !phone && !yard && !asking;
+  // the menu: over the flying, not over a dive, the nav map, the Hangar, the phone or the front door's choice
+  const menuOk = quiet && !leaving && !diving && !charting && !phone && !yard && !asking;
   const menu = useFlightMenu({ enabled: menuOk });
   const menuOn = useRef(false); // (for Escape's listener, made once a change of what it reads)
   menuOn.current = menuOk;
@@ -387,6 +388,7 @@ export default function Universe({ ask = false }) {
   // is on its way to the flight's page and the page stays covered till it
   // comes. A turn-back from a giant is the scene's own line.
   const landed = (e) => {
+    setDiving((was) => divingNow(was, e));
     const a = landAction(e, { asked: asked.current });
     if (a?.leave && !leaving) {
       asked.current = false;
@@ -568,7 +570,7 @@ export default function Universe({ ask = false }) {
   // the window, since a click on the map leaves the focus where it was.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || leaving) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || leaving || diving) return;
       if (document.querySelector('[aria-modal="true"]')) return;
       if (tour.current) {
         // the tour first, and the trip it was on: the ship stays where it is
@@ -593,7 +595,7 @@ export default function Universe({ ask = false }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [leaving, selected, select, stopTour, openMenu]);
+  }, [leaving, diving, selected, select, stopTour, openMenu]);
 
   // the side panel (UniversePanel.jsx): beside the map, or, flying, the flight menu's Map tab, whose
   // buttons shut the menu as they go (`inMenu`: no tuck, it isn't beside anything)

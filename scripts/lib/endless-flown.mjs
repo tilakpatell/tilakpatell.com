@@ -6,8 +6,9 @@
 // sectors on (lane 4a's wormholeExit) with where you came in marked
 // (events.cameFrom()); and to the trader's deal, jumped to from 4,000 off
 // the station it picked (what J does with it picked) till you're docked
-// there, which opens the Hangar's shipyard (shut after, with Escape: it
-// holds the map still, and the next kind's wait is on the map's clock). A waylay: once the forced one's
+// there, which opens the Hangar's shipyard (flying, the flight menu's
+// Shipyard page: waited for, and shut after with Escape, as it holds the
+// map still and the next kind's wait is on the map's clock). A waylay: once the forced one's
 // pirates are gone, the next jump marked (events.markJump(), a check's
 // force: in the arrival's minute too) and set off to a generated planet
 // 24,000 or more off, in one jump, it must come out pulled up 1,500 to 6,000
@@ -97,9 +98,12 @@ async function traderLeg({ page, fail, until, capped, shots }) {
   if (!(await capped((id) => window.__universe().docked === id, sel))) return fail(`events: never docked at ${sel} (${st.name}), the trader's station`);
   await page.screenshot({ path: join(shots, 'events-trader-docked.jpg'), type: 'jpeg', quality: 80 });
   console.log(`event     trader     picked ${sel} (${st.name}), jumped there from 4,000 off, docked`);
-  // (the dock opened the hangar, which holds the map still: shut, so the next kind's clock runs)
+  // (the dock opened the Hangar, flying the flight menu's Shipyard page, which holds the map still: shut, so
+  // the next kind's clock runs. Waited for open first, or Escape would open the menu itself)
+  const HANGAR = '.hangar-panel, .hud-pause';
+  if (!(await until((sel) => Boolean(window.document.querySelector(sel)), HANGAR, 60000))) return fail('events: the trader’s dock never opened the Hangar');
   await page.keyboard.press('Escape');
-  if (!(await until(() => !window.document.querySelector('.hangar-panel'), null, 60000))) fail('events: the trader’s hangar never shut');
+  if (!(await until((sel) => !window.document.querySelector(sel), HANGAR, 60000))) fail('events: the trader’s Hangar never shut');
 }
 
 async function waylayLeg({ page, fail, until, capped, shots }) {

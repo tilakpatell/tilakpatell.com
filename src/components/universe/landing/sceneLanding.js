@@ -23,9 +23,10 @@
 //   the dive (with no link, nothing). A rogue wears no map: it's the lattice's
 //   ball, and its own frame is the map's
 // The dive (ride, each frame till it ends) runs on the wall clock, so the
-// hand-off comes DIVE.hand seconds in at any frame rate: the ship down
-// entry.js's divePath toward the spot ahead, the entry show (reentry.js)
-// round the planet's middle, and behind its white-out the route, said once
+// hand-off comes DIVE.hand seconds in at any frame rate: its beginning said
+// ({ type: 'land', what: 'begin' }), the ship down entry.js's divePath
+// toward the spot ahead, the entry show (reentry.js) round the planet's
+// middle, and behind its white-out the route, said once
 // ({ type: 'land', what: 'hand' }). Should the page not go DIVE.giveUp
 // seconds after that (and a few frames, so a slow page gets its turn), the
 // ship is put back over the air, flying ('cancel').
@@ -306,6 +307,7 @@ export function createSceneLanding(deps = {}) {
     way.set(...track);
     if (way.lengthSq() < 1e-12) way.set(...e.n).negate();
     way.normalize();
+    emit({ type: 'land', what: 'begin', id: b.id }); // (the page keeps its menu shut from here)
     if (reduced) hand(dive);
     else show?.start({ cloud: link.cover(b.of) ?? '#ffffff' });
   };

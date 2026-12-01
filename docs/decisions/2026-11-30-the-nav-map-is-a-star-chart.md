@@ -33,7 +33,7 @@ The owner, of the endless universe’s map and its sectors: it looks like garbag
 - The nav map’s frame is no longer `FRAMES.nav` (kept: nothing else reads it now, and it goes when a later change is sure of that) but `stage.js`’s `stageFrame`, in the page’s pixels.
 - The browser checks measure the ship from the chart’s focus (`data-focus` on `.navmap-chart`), not the box’s middle, and a name’s edge against the stage’s box, not a circle.
 - At the universe’s zoom a neighbourhood’s worlds sit close together, as they did on the radial scale: there they are their neighbourhood’s name and their own lights, and the name opens them.
-- `inside`, for a camera view, is “near enough to chart” (4.2 ranges across), not “within the range”. Lane 6b asks the scene for the generated places within 1.25 ranges, so past that the chart shows the hand-made places and the ones you know until its ask is widened for the camera.
+- `inside`, for a camera view, is “near enough to chart” (6 ranges across, `CAMERA.show`), not “within the range”. Lane 6b asks the scene for the generated places within 1.25 ranges, so past that the chart shows the hand-made places and the ones you know until its ask is widened for the camera.
 - Lane 6b (draft #1361) changes `NavChart.jsx`, `place.js`, `marks.js` and `NavMap.jsx` too. This chart already takes its marks’ fields (`generated`, `pinned`, `under`, the traffic and event shapes, the way back), so its merge keeps this `NavChart.jsx` and its own `place.js`.
 
 ## Revisit when

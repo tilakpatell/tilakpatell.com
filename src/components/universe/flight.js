@@ -193,3 +193,13 @@ export function landAction(e, { asked = false } = {}) {
   if (e.what === 'cancel') return asked ? null : { thaw: true };
   return null;
 }
+
+// The generated planet the scene is diving into, after its word e (was, the
+// one before): from the dive's beginning till its hand-off, where the page
+// is leaving, or a give-up. Meanwhile the page keeps its flight menu shut
+// and Escape to itself, as a hand-made dive is leaving from the start.
+export function divingNow(was, e) {
+  if (e?.type !== 'land') return was;
+  if (e.what === 'begin') return e.id ?? was;
+  return e.what === 'hand' || e.what === 'cancel' ? null : was;
+}
