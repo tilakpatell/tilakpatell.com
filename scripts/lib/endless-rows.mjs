@@ -4,14 +4,17 @@
 // and triangles, the places within 9,000 and the nearest: the generated ones and the site's own stations, worlds
 // and wonders), lane 6b's ship on the nav map's chart (./endless-map.mjs's onChart), and lane 4c's columns beside
 // them: the page, the frame's time (the median of FRAMES drawn frames' wall time, each taken either side of the
-// scene's frames(1), universe-check's own measure over fewer frames), the time to the nearest place at the pulse
-// drive (./endless-route.mjs's nextOf) and the work's budget at the run's quality (universe/budget.js's
-// expanseMs). Lane 2's rule is kept: a pop over 4 px, fewer than three places within 9,000, none within 6,000 or
-// the ship off the chart fails the step there and then; the checklist (./endless-route.mjs) judges the rest.
+// scene's frames(1), universe-check's own measure over fewer frames), the Expanse's time taking sectors in over
+// those frames (the median of its takeMs, read after each), the time to the nearest place at the pulse drive
+// (./endless-route.mjs's nextOf) and that time's budget at the run's quality (universe/budget.js's expanseMs).
+// Lane 2's rule is kept: a pop over 4 px, fewer than three places within 9,000, none within 6,000 or the ship off
+// the chart fails the step there and then, unless the row is recorded unjudged (`judge: false`, the runner's own
+// row after a step that recorded none); the checklist (./endless-route.mjs) judges every row.
 //
-// rowsOf({ page, fail, quality, chart = onChart, log = console.log }) → { read(p), record(name, p, more), rows }
-//   read(p = page) → lane 2's read; record(name, p = page, more = {}) → it, with `map`, `page`, `frameMs`, `next`
-//   and `workBudget`, printed as a line, and the checklist's row (rowOf, with `more` beside) pushed onto `rows`
+// rowsOf({ page, fail, quality, chart = onChart, log = console.log }) → { read(p), record(name, p, more, { judge }), rows }
+//   read(p = page) → lane 2's read; record(name, p = page, more = {}, { judge = true } = {}) → it, with `map`,
+//   `page`, `frameMs`, `takeMs`, `next` and `workBudget`, printed as a line, and the checklist's row (rowOf, with
+//   `more` beside) pushed onto `rows`
 import { universeBudget } from '../../src/components/universe/budget.js';
 import { onChart } from './endless-map.mjs';
 import { nextOf, pageOf, rowOf } from './endless-route.mjs';
@@ -35,34 +38,40 @@ const readPage = (p) =>
     return { at: here.map(Math.round), start: window.__universe().start ?? null, sector: ex.sector(), loaded: ex.loaded().length, built: [...ex.built()], workMs: +ex.workMs().toFixed(2), discs: d.farStars.discs.count(), calls: d.renderer.info.render.calls, tris: d.renderer.info.render.triangles, around, pops: d.farStars.pops() };
   });
 
-// (a frame drawn is a frame timed: in software GL each is half a second to a second, so ten, not twenty)
-const frameMs = (p) =>
+// (a frame drawn is a frame timed: in software GL each is half a second to a second, so ten, not twenty; and the
+// Expanse's time taking sectors in on each, its median beside)
+const timed = (p) =>
   p.evaluate(async (n) => {
     const u = window.__universe();
+    const ex = window.__universeDebug.expanse;
     const t = [];
+    const take = [];
     for (let i = 0; i < n; i++) {
       const a = window.performance.now();
       await u.frames(1);
       t.push(window.performance.now() - a);
+      take.push(ex.takeMs());
     }
-    t.sort((a, b) => a - b);
-    return +t[Math.floor(n / 2)].toFixed(1);
+    const median = (v) => v.sort((a, b) => a - b)[Math.floor(n / 2)];
+    return { frameMs: +median(t).toFixed(1), takeMs: +median(take).toFixed(2) };
   }, FRAMES);
 
 export function rowsOf({ page, fail, quality, chart = onChart, log = console.log }) {
   const rows = [];
   const workBudget = universeBudget({ detail: quality }).expanseMs;
   const read = (p = page) => readPage(p);
-  const record = async (name, p = page, more = {}) => {
+  const record = async (name, p = page, more = {}, { judge = true } = {}) => {
     const r = await read(p);
     const seen = await chart(p); // (and the ship on the nav map's chart)
-    Object.assign(r, { map: seen.map, page: pageOf(name), frameMs: await frameMs(p), next: nextOf(r.around.nearest), workBudget });
+    Object.assign(r, { map: seen.map, page: pageOf(name), ...(await timed(p)), next: nextOf(r.around.nearest), workBudget });
     log(`${name.padEnd(9)} ${JSON.stringify({ ...r, ...more })}`);
-    if (seen.why) fail(`${name}: ${seen.why}`);
-    if (r.pops.px > 4) fail(`${name}: a pop of ${Math.round(r.pops.px)} px`);
-    if (r.around.count < 3) fail(`${name}: ${r.around.count} places within 9,000 (want 3)`);
-    if (r.around.nearest > 6000) fail(`${name}: the nearest place is ${Math.round(r.around.nearest)} off (want 6,000 or less)`);
-    rows.push(rowOf(name, r, { map: r.map, frameMs: r.frameMs, workBudget, ...more }));
+    if (judge) {
+      if (seen.why) fail(`${name}: ${seen.why}`);
+      if (r.pops.px > 4) fail(`${name}: a pop of ${Math.round(r.pops.px)} px`);
+      if (r.around.count < 3) fail(`${name}: ${r.around.count} places within 9,000 (want 3)`);
+      if (r.around.nearest > 6000) fail(`${name}: the nearest place is ${Math.round(r.around.nearest)} off (want 6,000 or less)`);
+    }
+    rows.push(rowOf(name, r, { map: r.map, frameMs: r.frameMs, takeMs: r.takeMs, workBudget, ...more }));
     return r;
   };
   return { read, record, rows };

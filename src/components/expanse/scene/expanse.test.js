@@ -176,6 +176,26 @@ describe('the endless space round the camera', () => {
     expect(shown().every((i) => far.slotShown(i) === 1)).toBe(true);
   });
 
+  it('times its taking sectors in on its budget’s own clock, apart from the rest of its update (the endless check’s)', async () => {
+    const { pool, ex, frame } = setup({ ...universeBudget({ detail: 'high' }), expanseMs: 2.5 });
+    frame(0, 0, 0);
+    await pool.flush(); // (three come back at once)
+    let clock = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => clock++); // (a millisecond a look)
+    try {
+      frame(0, 0, 0);
+      expect(ex.loaded()).toHaveLength(2); // (two taken in, and the budget spent)
+      expect(ex.takeMs()).toBeGreaterThanOrEqual(2.5);
+      expect(ex.workMs()).toBeGreaterThan(ex.takeMs());
+      frame(0, 0, 0); // (the third)
+      frame(0, 0, 0); // (and nothing left to take)
+      expect(ex.takeMs()).toBeLessThan(2.5);
+      expect(ex.workMs()).toBeGreaterThan(ex.takeMs());
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   it('sitting on a face asks for each sector once', async () => {
     const { pool, settle, frame } = setup();
     await settle(59999.5, 0, 0);

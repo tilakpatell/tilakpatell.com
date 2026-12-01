@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FAR_SAVE, LINK_SAVE, NEAR_SAVE, capped, inUpperHalf, lineProblems, linkProblems, linkWithSave, miniStep, nebulaRow, nebulaStep, outOfOpen, promptSaid, seedOf, whichOpen } from './endless-first.mjs';
+import { FAR_SAVE, LINK_SAVE, NEAR_SAVE, capped, homeStep, inUpperHalf, lineProblems, linkProblems, linkWithSave, miniStep, nebulaRow, nebulaStep, outOfOpen, promptSaid, seedOf, whichOpen } from './endless-first.mjs';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -193,6 +193,29 @@ describe('the saved ship on the flat map', () => {
     expect(fail.mock.calls.map((c) => c[0])).toEqual(['mini: a ship left 9.6 million out isn’t on the flat map pinned to its edge', 'mini: a ship left by home isn’t on the flat map, unpinned']);
     expect(made.every((p) => p.closed)).toBe(true);
     rmSync(evidence, { recursive: true });
+  });
+});
+
+describe('Home’s press', () => {
+  it('stops watching the trip in the page when Home never brought the ship home', async () => {
+    vi.useFakeTimers();
+    try {
+      // (the route's page 360,000 out, Home pressed, and the ship never home: the step's wait gives up)
+      const win = { __universeDebug: { state: { jump: null }, teleport: () => {}, expanse: { sector: () => 'E:3,0', loaded: () => Array(27) } }, __universe: () => ({ at: 'E:3,0' }), document: { querySelector: () => ({ click: () => {} }) } };
+      vi.stubGlobal('window', win);
+      const page = { evaluate: async (fn, arg) => fn(arg), keyboard: { press: async () => {} } };
+      const fail = vi.fn();
+      const step = vi.fn(async (name, go) => {
+        await page.evaluate(go);
+        fail(`${name}: never arrived`);
+      });
+      await homeStep({ page, step, until: async () => true, fail, evidence: '/nowhere' });
+      expect(step).toHaveBeenCalledTimes(1);
+      expect(fail.mock.calls).toEqual([['home: never arrived']]);
+      expect(vi.getTimerCount()).toBe(0); // (nothing left polling for the rest of the route)
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

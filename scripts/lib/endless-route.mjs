@@ -10,7 +10,12 @@
 // PAGE, pageOf(step) → 'universe' | 'fly' | 'flat' | 'terminal': where a step's row is recorded. The dive ends on
 //   the flight's page and the walk is there; `mini` and `flat` have 3D off (no scene); `terminal` is its own
 // NEXT_SPEED: the pulse drive's speed (ship.js's SHIP.pulse), the time to the next place is measured at
-// MEASURES: what a row carries, { on: the pages it's judged on, steps?: the only steps it's judged at, bound, ok }
+// MEASURES: what a row carries, { on: the pages it's judged on, steps?: the only steps it's judged at, skip?: the
+//   steps it isn't, bound, ok }. `takeMs`, the Expanse's time a frame taking sectors in (the median over the frames
+//   a row times), is judged against universe/budget.js's `expanseMs`, which budgets that; `workMs`, its whole update
+//   on the frame read (lane 2's), is recorded beside. The far layer's `pops` aren't judged at `life` and `events`,
+//   whose bodies teleport the ship next to things (five places, one ten million out; a wormhole's throw of 44 to 62
+//   sectors), a disc whole the frame after, where lane 2's rule is about flying
 //
 // order(only = null) → the route, then the sweeps, then the extras, cut to `only` when given
 // checklist(rows, { only = null }) → { legs: [{ leg, says, ok, why }], ok }: a leg none of whose steps `only`
@@ -23,10 +28,11 @@
 //   into the universe where a step before parked it or left it ('space'), and the ship back at E:1,0, its 27
 //   sectors in, before `life` and `fights`, which read the systems round wherever it is ('e10'); nothing before
 //   the first step, a step on a page of its own, or one that goes on from the step before
-// rowOf(step, read, { map, frameMs, workBudget, ...more }) → the checklist's row from lane 2's read of the page
+// rowOf(step, read, { map, frameMs, takeMs, workBudget, ...more }) → the checklist's row from lane 2's read of the page
 // nextOf(nearest) → the seconds to the nearest place at the pulse drive, to 0.1 (null when there's none)
 // runSteps(names, deps) → { ran, stopped }: each step in turn, after `before(name)`; a step on the universe's
-//   page that recorded no row of its own gets one where the route's page is in the universe (`record(name)`), a
+//   page that recorded no row of its own gets one where the route's page is in the universe (`record(name, page,
+//   {}, { judge: false })`: the checklist's to judge, so a run without --route exits on its steps alone), a
 //   step on another page a bare row; every row a step left gets its `ok` (whether `failed()` rose while it ran)
 //   and its `errors` (the page errors pushed meanwhile). A step that throws fails, and the run goes on, or stops
 //   there with `stop`.
@@ -66,8 +72,9 @@ export const NEXT_SPEED = 300;
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 export const MEASURES = {
   errors: { on: PAGES, bound: '0', ok: (v) => v === 0 },
-  pops: { on: ['universe'], bound: '≤ 4 px', ok: (v) => finite(v) && v <= 4 },
-  workMs: { on: ['universe'], bound: '≤ its workBudget', ok: (v, r) => finite(v) && finite(r.workBudget) && v <= r.workBudget },
+  pops: { on: ['universe'], skip: ['life', 'events'], bound: '≤ 4 px', ok: (v) => finite(v) && v <= 4 },
+  workMs: { on: ['universe'], bound: 'recorded', ok: finite },
+  takeMs: { on: ['universe'], bound: '≤ its workBudget', ok: (v, r) => finite(v) && finite(r.workBudget) && v <= r.workBudget },
   map: { on: ['universe'], bound: '‘ok’', ok: (v) => v === 'ok' },
   frameMs: { on: ['universe'], bound: 'recorded', ok: finite },
   within9: { on: ['universe'], bound: '≥ 3', ok: (v) => finite(v) && v >= 3 },
@@ -77,7 +84,7 @@ export const MEASURES = {
   roll: { on: ['universe'], steps: ['nebula'], bound: 'the stars 30° within 3°, the cloud the stars’ within 3°', ok: (v) => Boolean(v) && finite(v.stars) && finite(v.cloud) && Math.abs(v.stars - 30) <= 3 && Math.abs(v.cloud - v.stars) <= 3 },
   inside: { on: ['universe'], steps: ['nebula'], bound: '≥ 0.6 of the frame', ok: (v) => finite(v) && v >= 0.6 },
 };
-const judged = (m, step) => m.on.includes(pageOf(step)) && (!m.steps || m.steps.includes(step));
+const judged = (m, step) => m.on.includes(pageOf(step)) && (!m.steps || m.steps.includes(step)) && !m.skip?.includes(step);
 const shows = (m, step) => !m.steps || m.steps.includes(step);
 
 export function order(only = null) {
@@ -86,7 +93,7 @@ export function order(only = null) {
 }
 
 const show = (v) => (v === undefined || v === null ? 'none' : typeof v === 'number' ? String(+v.toFixed(2)) : typeof v === 'object' ? JSON.stringify(v) : String(v));
-const said = (k, r) => (k === 'workMs' ? `${show(r.workMs)} (budget ${show(r.workBudget)})` : show(r[k]));
+const said = (k, r) => (k === 'takeMs' ? `${show(r.takeMs)} (budget ${show(r.workBudget)})` : show(r[k]));
 
 function faults(step, rows) {
   if (!rows.length) return [`${step}: no row`];
@@ -121,8 +128,8 @@ export function prepFor(step, { route = false } = {}) {
 }
 
 export const nextOf = (nearest) => (finite(nearest) ? +(nearest / NEXT_SPEED).toFixed(1) : null);
-export function rowOf(step, read, { map, frameMs, workBudget, ...more }) {
-  return { step, page: pageOf(step), pops: read.pops.px, workMs: read.workMs, workBudget, map, frameMs, within9: read.around.count, nearest: read.around.nearest, next: nextOf(read.around.nearest), ...more };
+export function rowOf(step, read, { map, frameMs, takeMs, workBudget, ...more }) {
+  return { step, page: pageOf(step), pops: read.pops.px, workMs: read.workMs, takeMs, workBudget, map, frameMs, within9: read.around.count, nearest: read.around.nearest, next: nextOf(read.around.nearest), ...more };
 }
 
 const firstLine = (e) => String(e?.message ?? e).split('\n')[0];
@@ -143,7 +150,7 @@ export async function runSteps(names, { steps, before, onRoute, record, fail, fa
     }
     if (rows.length === r0) {
       if (pageOf(name) !== 'universe') rows.push({ step: name, page: pageOf(name), map: '—' });
-      else if (!threw && (await onRoute().catch(() => false))) await record(name).catch((e) => fail(`${name}: its row: ${firstLine(e)}`));
+      else if (!threw && (await onRoute().catch(() => false))) await record(name, undefined, {}, { judge: false }).catch((e) => fail(`${name}: its row: ${firstLine(e)}`));
     }
     const ok = failed() === f0;
     for (const r of rows.slice(r0)) Object.assign(r, { ok, errors: errors.length - e0 });
@@ -156,7 +163,7 @@ export function rowLines(rows) {
   return rows.map((r) => {
     const cells = Object.entries(MEASURES)
       .filter(([, m]) => shows(m, r.step))
-      .map(([k, m]) => `${k} ${!judged(m, r.step) ? '—' : k === 'workMs' ? `${show(r.workMs)}/${show(r.workBudget)}` : show(r[k])}`);
+      .map(([k, m]) => `${k} ${!judged(m, r.step) ? '—' : k === 'takeMs' ? `${show(r.takeMs)}/${show(r.workBudget)}` : show(r[k])}`);
     return [r.step.padEnd(10), pageOf(r.step).padEnd(9), (r.ok === false ? 'FAIL' : 'ok').padEnd(5), ...cells].join(' ');
   });
 }

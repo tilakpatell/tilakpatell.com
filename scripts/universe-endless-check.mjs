@@ -77,7 +77,8 @@
 // and `fights`; a step that throws fails, and the route goes on. Each step
 // records a row on the page it ran on (./lib/endless-rows.mjs): the pops (the
 // far layer's: a disc from nothing to whole in a frame), the Expanse's own
-// time a frame and its budget, the draw calls and triangles, the places
+// time a frame and its time taking sectors in against that time's budget,
+// the draw calls and triangles, the places
 // within 9,000 and the nearest (generated, and the site's own stations,
 // worlds and wonders), the frame's time, the time to the nearest at the pulse
 // drive, the page's errors, and, the nav map opened with M, whether the ship
@@ -89,9 +90,12 @@
 // three places within 9,000 or none within 6,000 (the spec's numbers), the
 // ship pushed back down on the climb or off the nav map's chart, or a median
 // of the chart's over 4 ms; with `--route`, also unless every leg of the
-// checklist it ran passes. Only the checklist judges the Expanse's time:
-// headless Chromium draws in software here, so it says little of a real
-// chip (its budget is universe/budget.js's `expanseMs`).
+// checklist it ran passes. A step that records no row of its own gets one
+// from the runner after it, judged by the checklist alone, so a run without
+// `--route` exits on its steps as before. Only the checklist judges the
+// Expanse's time taking sectors in (its budget is universe/budget.js's
+// `expanseMs`): headless Chromium draws in software here, so it says little
+// of a real chip.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';

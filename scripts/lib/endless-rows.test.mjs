@@ -2,8 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FRAMES, rowsOf } from './endless-rows.mjs';
 
 // A page as lane 2's read sees one: the Expanse round the ship, the site's own places, the far layer's pops and
-// the renderer's counts, with frames drawn `ms` apart, run in Node
-function fakePage({ pops = { count: 0, px: 0 }, around = { count: 2, nearest: 2400 }, own = [[100, 0, 0]], ms = [800] } = {}) {
+// the renderer's counts, with frames drawn `ms` apart, run in Node; the Expanse took sectors in for `take` ms a
+// frame, frame by frame (0.01, before any frame)
+function fakePage({ pops = { count: 0, px: 0 }, around = { count: 2, nearest: 2400 }, own = [[100, 0, 0]], ms = [800], take = [0.02] } = {}) {
   let now = 0;
   let f = 0;
   const win = {
@@ -11,7 +12,7 @@ function fakePage({ pops = { count: 0, px: 0 }, around = { count: 2, nearest: 24
     __universe: () => ({ start: 'arrival', frames: async () => (now += ms[f++ % ms.length]) }),
     __universeDebug: {
       state: { ship: { x: 0, y: 0, z: 0 } },
-      expanse: { around: () => ({ ...around }), sector: () => 'E:0,0', loaded: () => Array(27), built: () => new Set(['E:0,0:19']), workMs: () => 0.84 },
+      expanse: { around: () => ({ ...around }), sector: () => 'E:0,0', loaded: () => Array(27), built: () => new Set(['E:0,0:19']), workMs: () => 0.84, takeMs: () => (f ? take[(f - 1) % take.length] : 0.01) },
       planets: own.map((at) => ({ group: { position: { toArray: () => at } } })),
       wonders: [],
       farStars: { discs: { count: () => 214 }, pops: () => pops },
@@ -30,13 +31,14 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('a step’s row', () => {
   it('reads lane 2’s columns and the chart, times the frames and keeps the checklist’s row', async () => {
-    const page = fakePage({ ms: [700, 900, 800, 1200, 750, 950, 820, 880, 760, 5000] });
+    // (the Expanse's time taking sectors in, read after each timed frame: its median, as the frame's)
+    const page = fakePage({ ms: [700, 900, 800, 1200, 750, 950, 820, 880, 760, 5000], take: [0.02, 1.6, 0.03, 0.01, 0.02, 1.7, 0.04, 0.02, 0.05, 0.01] });
     const said = [];
     const { record, rows } = rowsOf({ page, fail: (w) => said.push(w), quality: 'mid', chart: async () => ({ map: 'ok', why: null }), log: () => {} });
     const r = await record('start');
-    expect(r).toMatchObject({ start: 'arrival', sector: 'E:0,0', loaded: 27, built: ['E:0,0:19'], workMs: 0.84, discs: 214, calls: 81, tris: 275475, around: { count: 3, nearest: 100 }, map: 'ok', page: 'universe', frameMs: 880, next: 0.3, workBudget: 1.5 });
+    expect(r).toMatchObject({ start: 'arrival', sector: 'E:0,0', loaded: 27, built: ['E:0,0:19'], workMs: 0.84, discs: 214, calls: 81, tris: 275475, around: { count: 3, nearest: 100 }, map: 'ok', page: 'universe', frameMs: 880, takeMs: 0.03, next: 0.3, workBudget: 1.5 });
     expect(said).toEqual([]);
-    expect(rows).toEqual([{ step: 'start', page: 'universe', pops: 0, workMs: 0.84, workBudget: 1.5, map: 'ok', frameMs: 880, within9: 3, nearest: 100, next: 0.3 }]);
+    expect(rows).toEqual([{ step: 'start', page: 'universe', pops: 0, workMs: 0.84, takeMs: 0.03, workBudget: 1.5, map: 'ok', frameMs: 880, within9: 3, nearest: 100, next: 0.3 }]);
     expect(FRAMES).toBe(10);
   });
   it('fails there and then as lane 2’s did: a pop, too few places round, none near, the ship off the chart', async () => {
@@ -46,6 +48,14 @@ describe('a step’s row', () => {
     await record('boundary');
     expect(said).toEqual(['boundary: the ship’s marker isn’t on the nav map’s chart', 'boundary: a pop of 6 px', 'boundary: 1 places within 9,000 (want 3)', 'boundary: the nearest place is 7000 off (want 6,000 or less)']);
     expect(rows[0]).toMatchObject({ pops: 6.4, map: 'FAIL', within9: 1, nearest: 7000, workBudget: 1 });
+  });
+  it('records without judging when asked, the checklist’s to judge: the runner’s own row after a step', async () => {
+    const page = fakePage({ pops: { count: 1, px: 117.5 }, around: { count: 1, nearest: 7000 }, own: [] });
+    const said = [];
+    const { record, rows } = rowsOf({ page, fail: (w) => said.push(w), quality: 'mid', chart: async () => ({ map: 'FAIL', why: 'the ship’s marker isn’t on the nav map’s chart' }), log: () => {} });
+    await record('life', undefined, {}, { judge: false });
+    expect(said).toEqual([]);
+    expect(rows).toEqual([expect.objectContaining({ step: 'life', pops: 117.5, map: 'FAIL', within9: 1, nearest: 7000 })]);
   });
   it('records on the page it’s handed, with what the step measured beside', async () => {
     const own = fakePage();

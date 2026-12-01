@@ -469,16 +469,18 @@ export async function resumeStep({ quiet, freshPage, record, waitOn, fail, base,
   return saved;
 }
 
-// Home's press, in the page: the trip watched as it goes, every 250 ms
+// Home's press, in the page: the trip watched as it goes, every 250 ms, till home (or the step's end: homeStep
+// clears `__homeWatch` however its wait came out)
 const homeGo = () => {
   window.__sawJump = false;
   window.__mapAtHome = null;
-  const t = setInterval(() => {
+  clearInterval(window.__homeWatch);
+  window.__homeWatch = setInterval(() => {
     const d = window.__universeDebug;
     if (d.state.jump) window.__sawJump = true;
     if (window.__universe().at !== 'home' || d.state.jump) return;
     window.__mapAtHome ??= Boolean(window.document.querySelector('.navmap'));
-    clearInterval(t);
+    clearInterval(window.__homeWatch);
   }, 250);
   window.document.querySelector('.navmap-home').click();
 };
@@ -502,7 +504,12 @@ export async function homeStep({ page, step, until, fail, evidence = EVIDENCE })
   if (!(await until(() => window.__universeDebug.expanse.sector() === 'E:3,0' && window.__universeDebug.expanse.loaded().length >= 27, null, SLOW))) return fail('home: E:3,0 never loaded round the ship');
   await page.keyboard.press('m');
   if (!(await until(() => Boolean(window.document.querySelector('.navmap-home')), null, 60000))) return fail('home: no Home on the nav map 360,000 out');
-  const r = await step('home', homeGo, homeNow);
+  let r;
+  try {
+    r = await step('home', homeGo, homeNow);
+  } finally {
+    await page.evaluate(() => clearInterval(window.__homeWatch)).catch(() => {}); // (no watch left on the route's page)
+  }
   if (!r) return;
   const seen = await page.evaluate(() => ({ jump: window.__sawJump === true, open: window.__mapAtHome ?? null }));
   if (!seen.jump) fail('home: the trip home wasn’t the jump');

@@ -5,7 +5,7 @@ import { EXTRAS, LANES, MEASURES, NEXT_SPEED, ROUTE, SWEEPS, checklist, checklis
 const nebula = { parallax: { predicted: 140, measured: 133 }, roll: { stars: 30.4, cloud: 29.1 }, inside: 0.82 };
 const row = (step, more = {}) => {
   if (pageOf(step) !== 'universe') return { step, ok: true, errors: 0, ...more };
-  return { step, ok: true, pops: 0, workMs: 0.6, workBudget: 1.5, errors: 0, map: 'ok', frameMs: 900, within9: 5, nearest: 2000, next: 6.7, ...(step === 'nebula' ? nebula : {}), ...more };
+  return { step, ok: true, pops: 0, workMs: 0.6, takeMs: 0.3, workBudget: 1.5, errors: 0, map: 'ok', frameMs: 900, within9: 5, nearest: 2000, next: 6.7, ...(step === 'nebula' ? nebula : {}), ...more };
 };
 const all = () => order().map((s) => row(s));
 const leg = (out, name) => out.legs.find((l) => l.leg === name);
@@ -33,8 +33,8 @@ describe('the spec’s route', () => {
     expect(checklist(lost).ok).toBe(false);
     const sparse = all().map((r) => (r.step === 'system' ? { ...r, nearest: 6500 } : r));
     expect(leg(checklist(sparse), 'system').ok).toBe(false);
-    const slow = all().map((r) => (r.step === 'old-rim' ? { ...r, workMs: 2.1 } : r));
-    expect(leg(checklist(slow), 'rim').why).toMatch(/workMs/);
+    const slow = all().map((r) => (r.step === 'old-rim' ? { ...r, takeMs: 2.1 } : r));
+    expect(leg(checklist(slow), 'rim').why).toMatch(/takeMs 2\.1 \(budget 1\.5\)/);
     const untimed = all().map((r) => (r.step === 'climb' ? { ...r, frameMs: undefined } : r));
     expect(leg(checklist(untimed), 'climb').why).toMatch(/frameMs/);
     const flat = all().map((r) => (r.step === 'nebula' ? { ...r, parallax: { predicted: 140, measured: 60 } } : r));
@@ -67,7 +67,7 @@ describe('the spec’s route', () => {
     expect(MEASURES.errors.on).toEqual(['universe', 'fly', 'flat', 'terminal']);
   });
   it('names a bound for every measure, and the time to the next place at the pulse drive', () => {
-    for (const m of ['errors', 'pops', 'workMs', 'map', 'frameMs', 'within9', 'nearest', 'next', 'parallax', 'roll', 'inside']) expect(MEASURES[m], m).toBeDefined();
+    for (const m of ['errors', 'pops', 'workMs', 'takeMs', 'map', 'frameMs', 'within9', 'nearest', 'next', 'parallax', 'roll', 'inside']) expect(MEASURES[m], m).toBeDefined();
     expect(NEXT_SPEED).toBe(SHIP.pulse);
   });
   it('judges every row of a step that recorded more than one, and a step that failed as it ran', () => {
@@ -77,6 +77,26 @@ describe('the spec’s route', () => {
     expect(leg(checklist(failed), 'extras').why).toMatch(/dock: failed/);
     const nebulaOnly = all().map((r) => (r.step === 'system' ? { ...r, parallax: { predicted: 0, measured: 0 } } : r));
     expect(checklist(nebulaOnly).ok).toBe(true); // (lane 1's measures are the nebula step's alone)
+  });
+  it('judges the Expanse’s time taking sectors in against its budget, and shows its whole update unjudged', () => {
+    // (universe/budget.js's expanseMs is the time a frame for taking sectors in: the whole update does more)
+    const busy = all().map((r) => (r.step === 'old-rim' ? { ...r, workMs: 26.5 } : r));
+    expect(leg(checklist(busy), 'rim')).toMatchObject({ ok: true, why: '' });
+    const unread = all().map((r) => (r.step === 'old-rim' ? { ...r, takeMs: undefined } : r));
+    expect(leg(checklist(unread), 'rim').why).toMatch(/takeMs none/);
+    const unworked = all().map((r) => (r.step === 'old-rim' ? { ...r, workMs: undefined } : r));
+    expect(leg(checklist(unworked), 'rim').why).toMatch(/workMs none/); // (recorded still)
+  });
+  it('leaves the far layer’s pops unjudged at life and events, whose bodies teleport the ship next to things', () => {
+    // (life goes to five places, one ten million out; events' wormhole throws the ship 44 to 62 sectors)
+    expect(MEASURES.pops.skip).toEqual(['life', 'events']);
+    const thrown = all().map((r) => (r.step === 'life' ? { ...r, pops: 117.51 } : r.step === 'events' ? { ...r, pops: 118 } : r));
+    expect(checklist(thrown).ok).toBe(true);
+    expect(leg(checklist(thrown), 'extras').why).toBe('');
+    const flown = all().map((r) => (r.step === 'kinds' ? { ...r, pops: 6 } : r));
+    expect(leg(checklist(flown), 'things').why).toMatch(/kinds: pops 6/);
+    const lost = all().map((r) => (r.step === 'life' ? { ...r, map: 'FAIL', pops: 120 } : r));
+    expect(leg(checklist(lost), 'extras').why).toBe('life: map FAIL'); // (its other measures judged still)
   });
 });
 
@@ -102,7 +122,7 @@ describe('between the route’s steps', () => {
 describe('a row from lane 2’s read', () => {
   const read = { pops: { count: 1, px: 2.5 }, workMs: 0.8, around: { count: 6, nearest: 1498.2 }, calls: 81 };
   it('carries the checklist’s measures, and the time to the next place at the pulse drive', () => {
-    expect(rowOf('start', read, { map: 'ok', frameMs: 912.4, workBudget: 1.5 })).toEqual({ step: 'start', page: 'universe', pops: 2.5, workMs: 0.8, workBudget: 1.5, map: 'ok', frameMs: 912.4, within9: 6, nearest: 1498.2, next: 5 });
+    expect(rowOf('start', read, { map: 'ok', frameMs: 912.4, takeMs: 0.02, workBudget: 1.5 })).toEqual({ step: 'start', page: 'universe', pops: 2.5, workMs: 0.8, takeMs: 0.02, workBudget: 1.5, map: 'ok', frameMs: 912.4, within9: 6, nearest: 1498.2, next: 5 });
     expect(rowOf('nebula', read, { map: 'ok', frameMs: 1, workBudget: 1, inside: 0.9 }).inside).toBe(0.9);
     expect(nextOf(1498.2)).toBe(5);
     expect(nextOf(4000)).toBe(13.3);
@@ -112,7 +132,7 @@ describe('a row from lane 2’s read', () => {
 
 // a run of fake steps: each says what it did through the runner's own helpers
 function harness({ onRoute = true, stop = false } = {}) {
-  const h = { failed: 0, said: [], rows: [], errors: [], recorded: [], before: [] };
+  const h = { failed: 0, said: [], rows: [], errors: [], recorded: [], judged: [], before: [] };
   h.deps = {
     rows: h.rows,
     errors: h.errors,
@@ -121,7 +141,7 @@ function harness({ onRoute = true, stop = false } = {}) {
     failed: () => h.failed,
     before: async (name) => h.before.push(name),
     onRoute: async () => onRoute,
-    record: async (name) => (h.recorded.push(name), h.rows.push({ step: name, page: 'universe', map: 'ok' })),
+    record: async (name, p, more, { judge = true } = {}) => (h.recorded.push(name), h.judged.push(judge), h.rows.push({ step: name, page: 'universe', map: 'ok' })),
   };
   return h;
 }
@@ -139,6 +159,8 @@ describe('the runner', () => {
     expect(out).toEqual({ ran: ['start', 'kinds', 'events', 'dive'], stopped: null });
     expect(h.before).toEqual(['start', 'kinds', 'events', 'dive']);
     expect(h.recorded).toEqual(['kinds', 'events']); // (start recorded its own, and dive's page is the flight's)
+    // (its own rows judged by the checklist alone: lane 2's on-the-spot rule is step()'s, so a run without --route exits as it did)
+    expect(h.judged).toEqual([false, false]);
     expect(h.rows.map((r) => [r.step, r.ok, r.errors])).toEqual([['start', true, 0], ['start', true, 0], ['kinds', true, 0], ['events', false, 1], ['dive', true, 0]]);
     expect(h.rows.at(-1)).toMatchObject({ page: 'fly', map: '—' });
   });
@@ -170,11 +192,12 @@ describe('the tables', () => {
   it('prints every row, with — where its page carries no measure', () => {
     const lines = rowLines([row('start'), row('ground'), row('nebula')]);
     expect(lines).toHaveLength(3);
-    expect(lines[0]).toMatch(/^start\s+universe\s+ok\s+errors 0 .*pops 0 .*workMs 0\.6\/1\.5 .*map ok .*nearest 2000 .*next 6\.7/);
+    expect(lines[0]).toMatch(/^start\s+universe\s+ok\s+errors 0 .*pops 0 .*workMs 0\.6 takeMs 0\.3\/1\.5 .*map ok .*nearest 2000 .*next 6\.7/);
     expect(lines[0]).not.toMatch(/parallax/);
     expect(lines[1]).toMatch(/^ground\s+fly\s+ok\s+errors 0 pops — /);
     expect(lines[2]).toMatch(/parallax \{"predicted":140,"measured":133\} roll .* inside 0\.82/);
     expect(rowLines([{ ...row('climb'), ok: false, frameMs: undefined }])[0]).toMatch(/FAIL .*frameMs none/);
+    expect(rowLines([row('life', { pops: 117.51 })])[0]).toMatch(/^life\s+universe\s+ok\s+errors 0 pops — workMs/);
   });
   it('prints the checklist leg by leg, in the spec’s words, then whether it passed', () => {
     const lines = checklistLines(checklist(['start', 'old-rim'].map((s) => row(s)), { only: ['start', 'old-rim'] }));
