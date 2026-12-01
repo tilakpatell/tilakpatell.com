@@ -20,7 +20,8 @@
 //   never one the hold says is stripped already (lane 4b's: it wakes and turns its guns on you)
 //   update reads and writes the scene's state: shield, hitAt (the regen waits after a drain as
 //   after a hit, but a drain is no hit: no laser, no shake), static (the HUD's scramble), ship
-//   (a wormhole's throw), clock
+//   (a wormhole's throw), clock; its t is the clock the Expanse draws at (the scene's state.spaceT,
+//   0 for less motion), so a planet, a storm or a comet is played where it's drawn
 // A generated planet in orbit range is played too (lib/space/planetPlay.js): surveyed, its anomaly
 // probed, its secret moon searched, its hazard braved low in its orbit.
 

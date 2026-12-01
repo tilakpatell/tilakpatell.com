@@ -138,6 +138,15 @@ describe('a generated planet’s traits under its name', () => {
     expect(html).toContain('✓⌂');
     expect(draw({})).not.toContain('navmap-tags');
   });
+  // (where()'s mark is the one kept when the scene's chart has the planet too: NavMap.jsx's mergeMarks)
+  it('says a planet round the ship by its type, the one kept over the chart’s', () => {
+    const id = 'E:9,0,0:0:1';
+    const ship = { x: 40000, y: 0, z: 40300, heading: 0 };
+    const around = liveMarks({ ship, generated: [{ id, name: 'Ost', type: 'Rocky world', at: [40100, 0, 40100], color: '#88aa66', tags: ['rare'] }] });
+    const charted = generatedMarks([chartRow({ id, place: 'planet', kind: 'world', name: 'Ost', type: 'Rocky world', at: [40100, 0, 40100], color: '#ffffff', reach: 40, cube: [9, 0, 0] })]);
+    const html = renderToStaticMarkup(<NavChart view={stageView({ focus: [40000, 0, 40000], range: 3000 })} frame={frame} marks={mergeMarks(HAND_MARKS, around, charted)} ship={ship} />);
+    expect(html).toContain('aria-label="Ost, Rocky world, a rare find"');
+  });
   // (the glyphs are on the name's line: a name measured without them ran over its neighbour's, navmap-check's
   // "no two names meet by Ledex" found, Resere's on Thiale's)
   it('lays its name out with its glyphs, so nothing meets them', () => {

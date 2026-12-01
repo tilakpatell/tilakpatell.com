@@ -4,6 +4,7 @@ import { liveMarks } from '../chart/marks';
 import { GEN_MARKS, TAG_GLYPHS, generatedMarks } from './genMarks';
 import { chartRow, markPriority } from '../chart/generated';
 import { planetsAround } from './planetsAround';
+import { PLACE } from '../words';
 
 const sector = fullSector(UNIVERSE, 2, 0, 1);
 const sys = sector.systems[0];
@@ -18,6 +19,13 @@ describe('the generated planets on the nav map', () => {
     expect(rows.some((r) => r.id === sys.planets[0].id)).toBe(true);
     for (const r of rows) expect(r.color).toMatch(/^#[0-9a-f]{6}$/);
     expect(rows.find((r) => r.id === sys.planets[0].id).tags[0]).toBe('surveyed');
+  });
+
+  // (the nav map's button says it, and where()'s mark is the one kept when the scene's chart has it too)
+  it('says each one’s type in the glossary’s words, as its card does', () => {
+    const planets = new Map(sector.systems.flatMap((s) => s.planets).map((p) => [p.id, p]));
+    for (const r of rows) expect(r.type, r.id).toBe(PLACE.planet[planets.get(r.id).type]);
+    expect(generatedMarks(rows).map((m) => m.type)).toEqual(rows.map((r) => r.type));
   });
 
   it('makes them marks under every hand-made name, at the system and neighbourhood levels only', () => {
@@ -39,6 +47,10 @@ describe('the generated planets on the nav map', () => {
     const [plain, rich] = generatedMarks([{ id: 'E:2,0,1:0:0', name: 'A', at: [0, 0, 0], color: '#88aa66', tags: [] }, { id: 'E:2,0,1:0:1', name: 'B', at: [0, 0, 0], color: '#88aa66', tags: all }]);
     expect(rich.priority).toBeGreaterThan(plain.priority);
     expect(rich.priority).toBeLessThan(system);
+    // (each notable trait more ranks higher, the top short of the cap's merging two counts: 5 and 6 too)
+    const each = generatedMarks(all.map((_, n) => ({ id: `E:2,0,1:0:${n}`, name: 'A', at: [0, 0, 0], color: '#88aa66', tags: ['surveyed', 'hazard', ...all.slice(0, n)] })).concat([{ id: 'E:2,0,1:0:6', name: 'B', at: [0, 0, 0], color: '#88aa66', tags: all }]));
+    for (let n = 1; n < each.length; n++) expect(each[n].priority, `${n} notable`).toBeGreaterThan(each[n - 1].priority);
+    expect(each.at(-1).priority).toBe(GEN_MARKS.top);
   });
   it('come through liveMarks from where()’s `generated`, and none without it', () => {
     expect(liveMarks({ ship, generated: rows }).filter((m) => m.kind === 'world')).toHaveLength(rows.length);

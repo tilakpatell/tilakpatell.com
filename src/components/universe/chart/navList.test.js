@@ -51,8 +51,29 @@ describe('the nav map’s list', () => {
     expect(systems.places.filter((d) => d.generated)).toHaveLength(CHARTED.list);
     expect(listOf('all', 'Star 7', { more }).found.map((d) => d.id)).toContain('E:1,0:7');
   });
+  // (the planets round the ship are on the chart at the neighbourhood level, where the scene's chart has
+  // none: a search or a filter finds them in the list as it leaves them lit on the chart)
+  it('lists where()’s planets round the ship after the rest, found by name or type, as the chart has them', () => {
+    const r = row(1);
+    const live = liveMarks({ ship, generated: [{ id: 'E:1,0:0:2', name: 'Taecle', type: 'Rocky world', at: [9000, 0, 0], color: '#88aa66', tags: [] }], cameFrom: { id: 'E:1,0:w12', at: [3000, 0, 0] } });
+    const marks = mergeMarks(HAND_MARKS, live, generatedMarks([r]));
+    expect(listOf('all', 'taecle', { more: [r], marks }).list.map((d) => d.id)).toEqual(['E:1,0:0:2']);
+    expect(listOf('all', 'rocky world', { more: [r], marks }).list.map((d) => d.id)).toContain('E:1,0:0:2');
+    const worlds = listOf('world', '', { more: [r], marks });
+    expect(groupsOf(worlds.list).find((g) => g.id === 'world').places.at(-1)).toMatchObject({ id: 'E:1,0:0:2', name: 'Taecle', type: 'Rocky world' });
+    const all = listOf('all', '', { more: [r], marks });
+    expect(all.list.filter((d) => d.generated).map((d) => d.id)).toEqual([r.id, 'E:1,0:0:2']); // (the chart's first, then where()'s)
+    expect(all.shown.has('E:1,0:w12')).toBe(false); // (what moves is no place to list)
+    // (the list and the chart agree: every place on the chart is listed or dimmed, never both)
+    const places = marks.filter((m) => m.pickable && m.kind !== 'came');
+    for (const [kind, query] of [['station', ''], ['world', ''], ['all', 'taecle'], ['all', 'star 1']]) {
+      const { shown } = listOf(kind, query, { more: [r], marks });
+      const dim = dimOf(marks, kind, query, { more: [r] });
+      for (const m of places) expect(shown.has(m.id), `${kind} ${query} ${m.id}`).toBe(!dim.has(m.id));
+    }
+  });
   // (what a search or a filter leaves out goes faint on the chart: the generated places too, where()'s planets
-  // round the ship among them though the list hasn't them, judged by the same filter and search; what moves never)
+  // round the ship among them, judged by the same filter and search as the list; what moves never)
   it('dims every place on the chart the filter or the search leaves out, but what moves', () => {
     const r = row(1);
     const live = liveMarks({ ship, generated: [{ id: 'E:1,0:0:2', name: 'Taecle', at: [9000, 0, 0], color: '#88aa66', tags: [] }], cameFrom: { id: 'E:1,0:w12', at: [3000, 0, 0] } });

@@ -11,15 +11,16 @@
 // TAG_GLYPHS[tag] → the glyph a trait shows under a planet's name
 // (the rows are ./planetsAround.js's, the scene's: this file imports nothing, so the chart, which
 // loads on every page with the mini-map or ⌘K, carries no generator)
-// generatedMarks(rows) → [Mark]: { id, kind: 'world', name, at, priority, color, levels, shape: 'dot',
-//   pickable: true, generated: true, tags }
+// generatedMarks(rows) → [Mark]: { id, kind: 'world', name, type, at, priority, color, levels, shape: 'dot',
+//   pickable: true, generated: true, tags }: type the row's, the glossary's (its button says it)
 //   (generated, as lane 6b's chart/generated.js marks are: on the nav map it gives way to the hand-made
 //   core, named after it and hidden under its names and dots, chart/NavChart.jsx)
 
 // (base, per and top on lane 6b's scale, chart/generated.js's markPriority: a planet's own 36 less the
 // 30 every generated mark sits under, so the plainest is 6 and the richest 24, under a generated
-// system's 25 to 27, whose star stands for its planets from further out, and under every hand-made name)
-export const GEN_MARKS = Object.freeze({ range: 60000, most: 120, base: 6, per: 4, top: 24 });
+// system's 25 to 27, whose star stands for its planets from further out, and under every hand-made name;
+// 3 a notable trait, so each of the six more ranks apart and the cap merges none)
+export const GEN_MARKS = Object.freeze({ range: 60000, most: 120, base: 6, per: 3, top: 24 });
 export const TAG_GLYPHS = Object.freeze({ surveyed: '✓', anomaly: '◈', rare: '◆', exotic: '✦', ruins: '⌂', secret: '◐', station: '⊕', hazard: '!' });
 const LEVELS = Object.freeze(['system', 'neighbourhood']);
 
@@ -33,6 +34,7 @@ export function generatedMarks(rows) {
         id: r.id,
         kind: 'world',
         name: r.name ?? '',
+        type: r.type,
         at: r.at,
         priority: Math.min(GEN_MARKS.top, GEN_MARKS.base + GEN_MARKS.per * notable),
         color: r.color,

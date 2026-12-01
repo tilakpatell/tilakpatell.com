@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fullSector, orbitAt, UNIVERSE } from '../../expanse/shared/gen';
 import { planetTraits } from '../places/cards';
@@ -32,6 +33,27 @@ describe('playing a planet', () => {
     expect(loadSurveys(store)).toEqual([p.id]);
     play.update(state, 0.3, t);
     expect(play.near()?.verb ?? null).toBe(tr.anomaly ? 'probe' : null);
+  });
+
+  // (the scene draws its planets, parks a trip on them and lists them at its own clock, state.spaceT, which
+  // stands at 0 for a visitor who asks for less motion: a planet is played where it's drawn, not where real
+  // time would have it)
+  it('plays a planet where it is drawn at the clock it’s handed, 0 for less motion', () => {
+    const real = 1.8e9; // (seconds: a Date.now() / 1000)
+    const at = orbitAt(p, 0);
+    expect(Math.hypot(...orbitAt(p, real).map((v, i) => v - at[i]))).toBeGreaterThan(p.radius * 7 + 400); // (out of reach there)
+    const state = () => ({ ship: { x: at[0] + p.radius * 2, y: at[1], z: at[2] }, clock: 0, shield: 100 });
+    const still = createThingPlay({ sectors: () => [sector], pay: () => {} });
+    still.update(state(), 0.3, 0);
+    expect(still.near()).toMatchObject({ id: p.id, kind: 'planet', verb: 'survey' });
+    const timed = createThingPlay({ sectors: () => [sector], pay: () => {} });
+    timed.update(state(), 0.3, real);
+    expect(timed.near()).toBeNull();
+    // (the scene's wiring, read from its source as other scene wiring is pinned: its clock, never Date.now())
+    const scene = readFileSync(new URL('../scene.js', import.meta.url), 'utf8');
+    const calls = scene.split('\n').filter((line) => line.includes('thingPlay.update('));
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatch(/thingPlay\.update\(state, dt, state\.spaceT\);/);
   });
 
   it('asks for the anomaly once it’s surveyed, and for nothing after', () => {

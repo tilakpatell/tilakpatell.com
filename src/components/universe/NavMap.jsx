@@ -57,14 +57,15 @@ import './navmap.css';
 // in view and the ones you know, at most once a second and again on a real
 // move or a search, and has light rows back (chart/generated.js), never a
 // sector. They're drawn under the hand-made places, listed after them (the
-// nearest first, then the ones you know: chart/navList.js), searched by name,
-// type or id, and picked and gone to like any other place. One the scene
-// hasn't found yet shows its name and type, plotting a course, while its
-// sector is fetched once (`fetchPlace`); while the search box holds a query
-// and the scene is still finding places you know, the list says so. Every
-// time and distance goes through the scene's lookup (`look`, which never
-// fetches), and a long trip is timed by lane 3's formula, never flown; a
-// place the lookup hasn't got is timed "—". With no scene there are none.
+// nearest first, then the ones you know, then the planets round the ship:
+// chart/navList.js), searched by name, type or id, and picked and gone to
+// like any other place. One the scene hasn't found yet shows its name and
+// type, plotting a course, while its sector is fetched once (`fetchPlace`);
+// while the search box holds a query and the scene is still finding places
+// you know, the list says so. Every time and distance goes through the
+// scene's lookup (`look`, which never fetches), and a long trip is timed by
+// lane 3's formula, never flown; a place the lookup hasn't got is timed "—".
+// With no scene there are none.
 // The generated planets round the ship come with where() too (`generated`,
 // places/genMarks.js, through chart/marks.js's liveMarks), each in its own
 // look's colour with its traits' tags, and the Expanse's regions round it by
@@ -112,7 +113,6 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const dest = (id) => destinationById(id, lookup) ?? rowOf(id);
   const picked = pick ? pickedOf(pick, { look: lookup, rowOf }) : null;
   const flying = Boolean(now?.ship);
-  const { list } = useMemo(() => listOf(kind, query, { more, look: lookup }), [kind, query, more, lookup]);
   const looking = searching && charted.left > 0; // (places you know the scene is still finding)
 
   // a place picked: its card is at the top of the side panel, wherever the list was scrolled to
@@ -231,8 +231,10 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const moving = useMemo(() => liveMarks(now), [now]);
   const pickMark = picked?.generated && !charted.marks.some((m) => m.id === picked.id) ? generatedMarks([chartRow(picked)]) : NO_MARKS;
   const marks = useMemo(() => mergeMarks(HAND_MARKS, moving, charted.marks, pickMark), [moving, charted.marks, pickMark]);
+  // the list: the hand-made, then the generated (the chart's, then where()'s planets round the ship)
+  const { list } = useMemo(() => listOf(kind, query, { more, look: lookup, marks }), [kind, query, more, lookup, marks]);
   // (every place not in the list's filter or search, the generated ones too, where()'s planets among them;
-  // what moves never: navList.js's dimOf)
+  // what moves never: navList.js's dimOf, which judges as the list does)
   const dim = useMemo(() => dimOf(marks, kind, query, { more, look: lookup }), [marks, kind, query, more, lookup]);
   const front = now?.front ? { ...now.front, name: `The front · ${now.front.name}` } : null;
   // to a place picked from the list or the search: the chart goes to it (a station brings the home

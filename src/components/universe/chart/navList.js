@@ -15,13 +15,15 @@
 // pickedOf(id, { look, rowOf }) → the place the scene has, else its light row
 //   with "Plotting a course…" and pending: true, else null
 // timesFor(ship, id, look) → { [drive]: seconds | null }, {} with no ship
-// listOf(kind, query, { more, look }) → { found, list, shown }: list is found
-//   with at most CHARTED.list generated rows, shown the ids of all found
+// listOf(kind, query, { more, look, marks }) → { found, list, shown }: list is
+//   found with at most CHARTED.list generated rows, shown the ids of all found;
+//   marks the chart's, whose generated places `more` hasn't (where()'s planets
+//   round the ship) are found after it, so the list has what the chart lights
 // dimOf(marks, kind, query, { more, look }) → the ids of the places on the
 //   chart the filter or the search leaves out, gone faint: every pickable
 //   mark but what moves (marks.js's isLive), the generated ones too, where()'s
-//   planets round the ship among them though the list hasn't them, judged by
-//   the same filter and search; none with neither
+//   planets round the ship among them, judged as listOf judges them, so a
+//   place is listed or faint, never both; none with neither
 // groupsOf(list) → [{ id, name, places }], a group a kind with any places
 //   (generated systems under "Star systems")
 // moreOf(rows, known, ship) → the rows in view nearest the ship first (as
@@ -61,16 +63,17 @@ export function timesFor(ship, id, look = {}) {
   return Object.fromEntries(DRIVES.map((d) => [d.id, tripTime(ship, id, d.id, look ?? {})]));
 }
 
-export function listOf(kind, query, { more = [], look = {} } = {}) {
-  const found = findDestinations(kind, query, { more: list(more), place: look?.place });
+const placesOf = (marks) => list(marks).filter((m) => m.pickable && !isLive(m));
+
+export function listOf(kind, query, { more = [], look = {}, marks = [] } = {}) {
+  const found = findDestinations(kind, query, { more: [...list(more), ...placesOf(marks).filter((m) => m.generated)], place: look?.place });
   return { found, list: capGenerated(found, CHARTED.list), shown: new Set(found.map((d) => d.id)) };
 }
 
 export function dimOf(marks, kind, query, { more = [], look = {} } = {}) {
   if (kind === 'all' && !String(query ?? '').trim()) return new Set();
-  const places = list(marks).filter((m) => m.pickable && !isLive(m));
-  const found = new Set(findDestinations(kind, query, { more: [...list(more), ...places.filter((m) => m.generated)], place: look?.place }).map((d) => d.id));
-  return new Set(places.filter((m) => !found.has(m.id)).map((m) => m.id));
+  const { shown } = listOf(kind, query, { more, look, marks });
+  return new Set(placesOf(marks).filter((m) => !shown.has(m.id)).map((m) => m.id));
 }
 
 export const groupsOf = (places) =>

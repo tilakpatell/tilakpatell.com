@@ -3825,7 +3825,7 @@ export async function create(canvas, ctx) {
     if (events.update(dt, t, live)) busy = true;
     if (live) {
       // shields come back once you've been out of trouble a while
-      thingPlay.update(state, dt, Date.now() / 1000);
+      thingPlay.update(state, dt, state.spaceT);
       if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen);
       // (the X-wing's R2 patches them under fire: signatures/)
       else if (state.core?.signature === 'xwing' && state.shield > 0 && state.shield < 100) state.shield = Math.min(100, state.shield + dt * r2Patch({ tier: state.tiers.shields ?? 1, since: state.clock - state.hitAt, clock: state.clock }));
