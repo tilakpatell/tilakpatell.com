@@ -10,17 +10,17 @@
 // PAGE, pageOf(step) → 'universe' | 'fly' | 'flat' | 'terminal': where a step's row is recorded. The dive ends on
 //   the flight's page and the walk is there; `mini` and `flat` have 3D off (no scene); `terminal` is its own
 // NEXT_SPEED: the pulse drive's speed (ship.js's SHIP.pulse), the time to the next place is measured at
-// MEASURES: what a row carries, { on: the pages it's judged on, steps?: the only steps it's judged at, skip?: the
-//   steps it isn't, bound, ok }. `takeMs`, the Expanse's time a frame taking sectors in (the median over the frames
-//   a row times), is judged against universe/budget.js's `expanseMs`, which budgets that; `workMs`, its whole update
-//   on the frame read (lane 2's), is recorded beside. The far layer's `pops` aren't judged at `life` and `events`,
-//   whose bodies teleport the ship next to things (five places, one ten million out; a wormhole's throw of 44 to 62
-//   sectors), a disc whole the frame after, where lane 2's rule is about flying
+// MEASURES: what a row carries, { on: the pages it's judged on, steps?: the only steps it's judged at, bound, ok }.
+//   `workMs`, lane 2's Expanse's whole update a frame (the median over the frames a row times), is judged against
+//   universe/budget.js's `expanseMs`, as the plan has it; `takeMs`, its time taking sectors in (the median the
+//   same), is shown and never judged: once a step's sectors are in it is about 0, and the budget's own loop holds it
+//   to the budget, so it can't fail (none on a tree without it). The far layer's `pops` are judged on every step on
+//   the universe's page, `life`'s teleports and `events`' wormhole too
 //
 // order(only = null) → the route, then the sweeps, then the extras, cut to `only` when given
 // checklist(rows, { only = null }) → { legs: [{ leg, says, ok, why }], ok }: a leg none of whose steps `only`
 //   names is { ok: null, why: 'not run' }; one that ran fails on a step with no row, a row with ok false, or a
-//   measure judged on its page out of its bound (a missing one too), and its `why` names the step, the measure and
+//   measure judged on its page out of its bound (a missing one too, but `takeMs`), and its `why` names the step, the measure and
 //   the value; a step `only` cut from a leg that ran is named `<step> not run` and doesn't fail it. Overall ok
 //   when a leg ran and every leg that ran is ok
 // missing(known, names = order()) → [{ step, lane }]: names the check has no step for
@@ -72,9 +72,9 @@ export const NEXT_SPEED = 300;
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 export const MEASURES = {
   errors: { on: PAGES, bound: '0', ok: (v) => v === 0 },
-  pops: { on: ['universe'], skip: ['life', 'events'], bound: '≤ 4 px', ok: (v) => finite(v) && v <= 4 },
-  workMs: { on: ['universe'], bound: 'recorded', ok: finite },
-  takeMs: { on: ['universe'], bound: '≤ its workBudget', ok: (v, r) => finite(v) && finite(r.workBudget) && v <= r.workBudget },
+  pops: { on: ['universe'], bound: '≤ 4 px', ok: (v) => finite(v) && v <= 4 },
+  workMs: { on: ['universe'], bound: '≤ its workBudget', ok: (v, r) => finite(v) && finite(r.workBudget) && v <= r.workBudget },
+  takeMs: { on: ['universe'], bound: 'shown, not judged', ok: () => true },
   map: { on: ['universe'], bound: '‘ok’', ok: (v) => v === 'ok' },
   frameMs: { on: ['universe'], bound: 'recorded', ok: finite },
   within9: { on: ['universe'], bound: '≥ 3', ok: (v) => finite(v) && v >= 3 },
@@ -84,7 +84,7 @@ export const MEASURES = {
   roll: { on: ['universe'], steps: ['nebula'], bound: 'the stars 30° within 3°, the cloud the stars’ within 3°', ok: (v) => Boolean(v) && finite(v.stars) && finite(v.cloud) && Math.abs(v.stars - 30) <= 3 && Math.abs(v.cloud - v.stars) <= 3 },
   inside: { on: ['universe'], steps: ['nebula'], bound: '≥ 0.6 of the frame', ok: (v) => finite(v) && v >= 0.6 },
 };
-const judged = (m, step) => m.on.includes(pageOf(step)) && (!m.steps || m.steps.includes(step)) && !m.skip?.includes(step);
+const judged = (m, step) => m.on.includes(pageOf(step)) && (!m.steps || m.steps.includes(step));
 const shows = (m, step) => !m.steps || m.steps.includes(step);
 
 export function order(only = null) {
@@ -93,7 +93,7 @@ export function order(only = null) {
 }
 
 const show = (v) => (v === undefined || v === null ? 'none' : typeof v === 'number' ? String(+v.toFixed(2)) : typeof v === 'object' ? JSON.stringify(v) : String(v));
-const said = (k, r) => (k === 'takeMs' ? `${show(r.takeMs)} (budget ${show(r.workBudget)})` : show(r[k]));
+const said = (k, r) => (k === 'workMs' ? `${show(r.workMs)} (budget ${show(r.workBudget)})` : show(r[k]));
 
 function faults(step, rows) {
   if (!rows.length) return [`${step}: no row`];
@@ -163,7 +163,7 @@ export function rowLines(rows) {
   return rows.map((r) => {
     const cells = Object.entries(MEASURES)
       .filter(([, m]) => shows(m, r.step))
-      .map(([k, m]) => `${k} ${!judged(m, r.step) ? '—' : k === 'takeMs' ? `${show(r.takeMs)}/${show(r.workBudget)}` : show(r[k])}`);
+      .map(([k, m]) => `${k} ${!judged(m, r.step) ? '—' : k === 'workMs' ? `${show(r.workMs)}/${show(r.workBudget)}` : show(r[k])}`);
     return [r.step.padEnd(10), pageOf(r.step).padEnd(9), (r.ok === false ? 'FAIL' : 'ok').padEnd(5), ...cells].join(' ');
   });
 }

@@ -33,8 +33,8 @@ describe('the spec’s route', () => {
     expect(checklist(lost).ok).toBe(false);
     const sparse = all().map((r) => (r.step === 'system' ? { ...r, nearest: 6500 } : r));
     expect(leg(checklist(sparse), 'system').ok).toBe(false);
-    const slow = all().map((r) => (r.step === 'old-rim' ? { ...r, takeMs: 2.1 } : r));
-    expect(leg(checklist(slow), 'rim').why).toMatch(/takeMs 2\.1 \(budget 1\.5\)/);
+    const slow = all().map((r) => (r.step === 'old-rim' ? { ...r, workMs: 2.1 } : r));
+    expect(leg(checklist(slow), 'rim').why).toMatch(/workMs 2\.1 \(budget 1\.5\)/);
     const untimed = all().map((r) => (r.step === 'climb' ? { ...r, frameMs: undefined } : r));
     expect(leg(checklist(untimed), 'climb').why).toMatch(/frameMs/);
     const flat = all().map((r) => (r.step === 'nebula' ? { ...r, parallax: { predicted: 140, measured: 60 } } : r));
@@ -78,25 +78,26 @@ describe('the spec’s route', () => {
     const nebulaOnly = all().map((r) => (r.step === 'system' ? { ...r, parallax: { predicted: 0, measured: 0 } } : r));
     expect(checklist(nebulaOnly).ok).toBe(true); // (lane 1's measures are the nebula step's alone)
   });
-  it('judges the Expanse’s time taking sectors in against its budget, and shows its whole update unjudged', () => {
-    // (universe/budget.js's expanseMs is the time a frame for taking sectors in: the whole update does more)
+  it('judges the Expanse’s whole update, the median over the frames a row times, against its budget, and shows its time taking sectors in unjudged', () => {
+    // (the plan's bound, universe/budget.js's expanseMs, on lane 2's workMs; takeMs is about 0 once a step's sectors are in, so it judges nothing)
     const busy = all().map((r) => (r.step === 'old-rim' ? { ...r, workMs: 26.5 } : r));
-    expect(leg(checklist(busy), 'rim')).toMatchObject({ ok: true, why: '' });
-    const unread = all().map((r) => (r.step === 'old-rim' ? { ...r, takeMs: undefined } : r));
-    expect(leg(checklist(unread), 'rim').why).toMatch(/takeMs none/);
+    expect(leg(checklist(busy), 'rim')).toMatchObject({ ok: false, why: 'old-rim: workMs 26.5 (budget 1.5)' });
     const unworked = all().map((r) => (r.step === 'old-rim' ? { ...r, workMs: undefined } : r));
-    expect(leg(checklist(unworked), 'rim').why).toMatch(/workMs none/); // (recorded still)
+    expect(leg(checklist(unworked), 'rim').why).toMatch(/workMs none/);
+    const taking = all().map((r) => (r.step === 'old-rim' ? { ...r, takeMs: 2.1 } : r));
+    expect(leg(checklist(taking), 'rim')).toMatchObject({ ok: true, why: '' });
+    const older = all().map((r) => (r.step === 'old-rim' ? { ...r, takeMs: null } : r)); // (a tree whose Expanse has no takeMs)
+    expect(leg(checklist(older), 'rim')).toMatchObject({ ok: true, why: '' });
   });
-  it('leaves the far layer’s pops unjudged at life and events, whose bodies teleport the ship next to things', () => {
-    // (life goes to five places, one ten million out; events' wormhole throws the ship 44 to 62 sectors)
-    expect(MEASURES.pops.skip).toEqual(['life', 'events']);
+  it('judges the far layer’s pops on every step on the universe’s page, life and events too', () => {
+    // (a wormhole's throw is the visitor's; life's teleports are red the same at 4f88ff3b6, and named so)
+    expect(MEASURES.pops.skip).toBeUndefined();
     const thrown = all().map((r) => (r.step === 'life' ? { ...r, pops: 117.51 } : r.step === 'events' ? { ...r, pops: 118 } : r));
-    expect(checklist(thrown).ok).toBe(true);
-    expect(leg(checklist(thrown), 'extras').why).toBe('');
+    expect(checklist(thrown).ok).toBe(false);
+    expect(leg(checklist(thrown), 'events').why).toBe('events: pops 118');
+    expect(leg(checklist(thrown), 'extras').why).toBe('life: pops 117.51');
     const flown = all().map((r) => (r.step === 'kinds' ? { ...r, pops: 6 } : r));
     expect(leg(checklist(flown), 'things').why).toMatch(/kinds: pops 6/);
-    const lost = all().map((r) => (r.step === 'life' ? { ...r, map: 'FAIL', pops: 120 } : r));
-    expect(leg(checklist(lost), 'extras').why).toBe('life: map FAIL'); // (its other measures judged still)
   });
 });
 
@@ -192,12 +193,13 @@ describe('the tables', () => {
   it('prints every row, with — where its page carries no measure', () => {
     const lines = rowLines([row('start'), row('ground'), row('nebula')]);
     expect(lines).toHaveLength(3);
-    expect(lines[0]).toMatch(/^start\s+universe\s+ok\s+errors 0 .*pops 0 .*workMs 0\.6 takeMs 0\.3\/1\.5 .*map ok .*nearest 2000 .*next 6\.7/);
+    expect(lines[0]).toMatch(/^start\s+universe\s+ok\s+errors 0 .*pops 0 .*workMs 0\.6\/1\.5 takeMs 0\.3 .*map ok .*nearest 2000 .*next 6\.7/);
     expect(lines[0]).not.toMatch(/parallax/);
     expect(lines[1]).toMatch(/^ground\s+fly\s+ok\s+errors 0 pops — /);
     expect(lines[2]).toMatch(/parallax \{"predicted":140,"measured":133\} roll .* inside 0\.82/);
     expect(rowLines([{ ...row('climb'), ok: false, frameMs: undefined }])[0]).toMatch(/FAIL .*frameMs none/);
-    expect(rowLines([row('life', { pops: 117.51 })])[0]).toMatch(/^life\s+universe\s+ok\s+errors 0 pops — workMs/);
+    expect(rowLines([row('life', { pops: 117.51 })])[0]).toMatch(/^life\s+universe\s+ok\s+errors 0 pops 117\.51 workMs/);
+    expect(rowLines([row('old-rim', { takeMs: null })])[0]).toMatch(/workMs 0\.6\/1\.5 takeMs none /);
   });
   it('prints the checklist leg by leg, in the spec’s words, then whether it passed', () => {
     const lines = checklistLines(checklist(['start', 'old-rim'].map((s) => row(s)), { only: ['start', 'old-rim'] }));
