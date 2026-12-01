@@ -20,15 +20,18 @@
 //
 // What it fetches, and when. Lane 3's hand-off: resolve the visited places in
 // view, not the whole list. So a known place whose sector isn't at hand is
-// fetched only when its sector comes within the view's range, or, at the
-// universe level, when it is among the nearest past the range (pinned to the
-// rim: done item 7, "out to everything you know"). While the search box holds
-// a query it takes the rest too: spec F's search covers every place you know,
-// and the search is the visitor's own ask. At the universe level the nearest
-// gargantuans past the loaded sectors are fetched as well. One sector at a
-// time, nearest first; last in the pool's queue (CHARTED.queue) and only
-// while the pool's `expanse` workers have nothing else, so lane 2's loads and
-// lane 3's picks never wait behind it but for one build already under way.
+// fetched only when its sector comes within the ask's pool (chartQuery's: the
+// view's range, and past CHARTED.widest the ask made there), or, at the
+// universe level, when it is among the nearest past that (done item 7, "out
+// to everything you know"). What it has found it draws by the view's own
+// range, however far the chart pulls out: that asks the pool nothing. While
+// the search box holds a query it takes the rest too: spec F's search covers
+// every place you know, and the search is the visitor's own ask. At the
+// universe level the nearest gargantuans past the loaded sectors are fetched
+// as well. One sector at a time, nearest first; last in the pool's queue
+// (CHARTED.queue) and only while the pool's `expanse` workers have nothing
+// else, so lane 2's loads and lane 3's picks never wait behind it but for one
+// build already under way.
 //
 // It goes on by itself as each sector lands, and as each chunk at hand is
 // done, not once a second: a search over a few hundred sectors is the sum of
@@ -55,17 +58,19 @@
 //   | 'dock', id }) is visited, and its system with it
 // named(ids): the ids newly named in flight, known by name when knowable
 // rows(q) → { rows, known, rim, left } for q = { focus, range, level,
-//   search, key } (chart/generated.js's chartQuery; in range as pick.js's
-//   offFocus has it, how far across but by the line at the system level,
-//   so a place far above or below inside the chart's circle is in it):
-//   rows, at most CHARTED.max, the view's own places then the known in
+//   search, key, pool } (chart/generated.js's chartQuery; in range as
+//   pick.js's offFocus has it, how far across but by the line at the system
+//   level, so a place far above or below inside the chart's circle is in it;
+//   pool: { focus, range }, what its pool may be asked for, q's own if none):
+//   rows, at most CHARTED.max, the view's own places then the known found in
 //   range (gargantuans, then the higher mark, then the newer); known, every
 //   known place found, newest first; rim, at the universe level, the
-//   nearest `rim` known past the range; left, the table's ids not found yet
-//   that can still be: at hand, or in a sector the pool can be asked for
-//   now (none with no pool, none in a sector waiting out a failed ask), so
-//   the nav map's search says "Nothing by that name" once nothing more can
-//   come. The same key within CHARTED.every gives back the same answer.
+//   nearest `rim` known found past the range; left, the table's ids not
+//   found yet that can still be: at hand, or in a sector the pool can be
+//   asked for now (none with no pool, none in a sector waiting out a failed
+//   ask), so the nav map's search says "Nothing by that name" once nothing
+//   more can come. The same key within CHARTED.every gives back the same
+//   answer.
 // debug: { known(), cap, pending(), asked(), ms(), settleMs(), answers(),
 //   flush(), hold(on), know(ids, how) → Promise<number> }
 //   ms(): the median of an answer's whole cost on the main thread, the
@@ -89,10 +94,14 @@ const HELD = Object.freeze({ rows: Object.freeze([]), known: Object.freeze([]), 
 const NONE = Object.freeze([]);
 const len = (a, b) => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2);
 const finite3 = (a) => Array.isArray(a) && a.length >= 3 && Number.isFinite(a[0]) && Number.isFinite(a[1]) && Number.isFinite(a[2]);
-const sound = (q) => q != null && finite3(q.focus) && Number.isFinite(q.range) && q.range > 0 && LEVELS.has(q.level);
-// (whether anything of a sector can be within the range, as pick.js's offFocus takes it: its middle across,
-// less half its column's diagonal; at the system level its middle by the line, less half its cube's)
-const reaches = (mid, q) => offFocus(mid, q.focus, q.level) - (q.level === 'system' ? HALF_DIAGONAL : HALF_ACROSS) <= q.range;
+const disc = (d) => d != null && finite3(d.focus) && Number.isFinite(d.range) && d.range > 0;
+const sound = (q) => disc(q) && LEVELS.has(q.level) && (q.pool == null || disc(q.pool));
+// (what the pool may be asked for: chartQuery's pool, the view's own under CHARTED.widest and the ask made
+// at it past it; an ask without one, its own range)
+const poolOf = (q) => q.pool ?? q;
+// (whether anything of a sector can be within range of focus, as pick.js's offFocus takes it: its middle
+// across, less half its column's diagonal; at the system level its middle by the line, less half its cube's)
+const reaches = (mid, { focus, range }, level) => offFocus(mid, focus, level) - (level === 'system' ? HALF_DIAGONAL : HALF_ACROSS) <= range;
 const byId = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 function median(list) {
@@ -225,12 +234,15 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
     const can = pooled();
     const now = clock();
     const by = groups();
-    // (the rim's: the nearest sectors past the range holding a place you know, found or not, so it never creeps on)
+    const pool = poolOf(q);
+    const near = (mid) => reaches(mid, pool, q.level);
+    // (the rim's: the nearest sectors past the pool's range holding a place you know, found or not, so it
+    // never creeps on; past CHARTED.widest that is in view, where what they hold is drawn)
     let rims = null;
     if (q.level === 'universe' && rim > 0) {
       const out = [];
-      for (const g of by.values()) if (!reaches(g.mid, q)) out.push(g);
-      out.sort((a, b) => len(a.mid, q.focus) - len(b.mid, q.focus) || byId(a.key, b.key));
+      for (const g of by.values()) if (!near(g.mid)) out.push(g);
+      out.sort((a, b) => len(a.mid, pool.focus) - len(b.mid, pool.focus) || byId(a.key, b.key));
       rims = new Set(out.slice(0, rim).map((g) => g.key));
     }
     for (const g of by.values()) {
@@ -243,15 +255,15 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
         continue;
       }
       if (!can || !fresh(g.key, now)) continue;
-      const cat = reaches(g.mid, q) ? 0 : rims?.has(g.key) ? 1 : q.search ? 3 : -1;
+      const cat = near(g.mid) ? 0 : rims?.has(g.key) ? 1 : q.search ? 3 : -1;
       if (cat >= 0) want.set(g.key, { key: g.key, cube: g.cube, mid: g.mid, ids, giants: null, cat });
     }
     if (q.level === 'universe' && can) {
-      for (const c of giantSectors(q.focus)) {
+      for (const c of giantSectors(pool.focus)) {
         const id = spaceId(c, { wonder: 3 });
         const key = sectorKey(...c);
         const mid = sectorCentre(...c);
-        if (found.has(id) || gone.has(id) || !missing(id) || !fresh(key, now) || !reaches(mid, q)) continue;
+        if (found.has(id) || gone.has(id) || !missing(id) || !fresh(key, now) || !near(mid)) continue;
         let g = want.get(key);
         if (!g) want.set(key, (g = { key, cube: c, mid, ids: [], giants: null, cat: 2 }));
         g.ids.push(id);
@@ -260,7 +272,7 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
       }
     }
     const order = [...want.values()];
-    for (const g of order) g.d = len(g.mid, q.focus);
+    for (const g of order) g.d = len(g.mid, pool.focus);
     order.sort((a, b) => a.cat - b.cat || a.d - b.d || byId(a.key, b.key));
     for (const g of order) keys.add(g.key);
     return { hand, want: order, keys };

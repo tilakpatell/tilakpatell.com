@@ -90,22 +90,47 @@ describe('generated places on the chart', () => {
     expect(keys.size).toBe(1);
     const sweep = new Set(Array.from({ length: 41 }, (_, i) => chartQuery({ ...v, range: 98000 * (1 + i / 2000) }).key));
     expect(sweep.size).toBe(1);
-    for (const range of [300, 777, 5000, 8000, 99999, 250001, 437000, 3e6])
+    for (const range of [300, 777, 5000, 8000, 99999, 250001, 437000, 3e6, 12e6, CAMERA.reach])
       for (const focus of [[0, 0, 0], [123456, -400, -7890], [-4.8e6, 3e4, 3.6e5], [range * 0.13, range * 0.37, -range * 0.12]]) {
         const q = chartQuery({ ...v, focus, range });
         expect(Math.hypot(...focus.map((f, i) => f - q.focus[i])) + range, `${range} ${focus}`).toBeLessThanOrEqual(q.range);
       }
   });
-  // (the nav map's camera pulls out to camera.js's reach, four hundred sectors a range; an ask that
-  // went with it would hand the pool every sector you know a place in, hundreds, where at the widest
-  // the ask was built and timed for it hands it those within 31)
-  it('asks past the widest view it was built for as it does there, however far the chart pulls out', () => {
+  // (the nav map's camera pulls out to camera.js's reach, four hundred sectors a range; an ask of the pool that
+  // went with it would hand it every sector you know a place in, hundreds, where at the widest the ask was
+  // built and timed for it hands it those within 31. What the scene has found already is drawn by the view's
+  // own range: that costs nothing)
+  it('asks the pool past the widest view it was built for as it does there, however far the chart pulls out', () => {
     const v = { focus: [123456, 0, -7890], range: CHARTED.widest, yaw: 0, pitch: 0, follow: true };
     const q = chartQuery(v);
-    expect(q).toMatchObject({ level: 'universe', range: CHARTED.widest * (1 + CHARTED.near) });
-    for (const range of [CHARTED.widest * 1.01, 12e6, CAMERA.reach]) expect(chartQuery({ ...v, range }), `${range}`).toEqual(q);
-    expect(chartQuery({ ...v, range: CAMERA.reach }, { search: true }).key).toBe(`${q.key}|search`);
-    expect(chartQuery({ ...v, range: CHARTED.widest / 2 }).key).not.toBe(q.key);
+    expect(q).toMatchObject({ level: 'universe', range: CHARTED.widest * (1 + CHARTED.near), pool: { focus: q.focus, range: CHARTED.widest * (1 + CHARTED.near) } });
+    for (const range of [CHARTED.widest * 1.01, 12e6, CAMERA.reach]) {
+      const far = chartQuery({ ...v, range });
+      expect(far.pool, `${range}`).toEqual(q.pool);
+      expect(far.range, `${range}`).toBeGreaterThanOrEqual(range * (1 + CHARTED.near));
+      for (const focus of [[0, 0, 0], [5e6, -4e4, 2.2e6], [-3.3e7, 0, 1.1e7]]) expect(chartQuery({ ...v, focus, range }).pool, `${range} ${focus}`).toEqual(chartQuery({ ...v, focus }).pool);
+    }
+    for (const range of [12e6, CAMERA.reach]) expect(chartQuery({ ...v, range }).key, `${range}`).not.toBe(q.key); // (a new answer, drawn at once; the pool's ask the same)
+    expect(chartQuery({ ...v, range: CAMERA.reach }, { search: true }).key).toBe(`${chartQuery({ ...v, range: CAMERA.reach }).key}|search`);
+    for (const range of [300, 120000, CHARTED.widest / 2]) {
+      const near = chartQuery({ ...v, range });
+      expect(near.pool, `${range}`).toEqual({ focus: near.focus, range: near.range });
+    }
+  });
+  // (a drag moves the focus by a share of the view a pixel: on a grid the view's own share, a drag across the
+  // far chart asks again as often as one across the widest, where one on the widest's grid asked every few px)
+  it('asks again on a drag as often at every range, past the widest too', () => {
+    const asks = (range) => {
+      const keys = new Set();
+      for (let i = 0; i <= 400; i++) keys.add(chartQuery({ focus: [range * (0.1234 + (i * 0.6) / 400), 0, range * 0.2], range, yaw: 0, pitch: 0, follow: false }).key);
+      return keys.size;
+    };
+    const quarter = (q) => 2 ** (q / 4); // (the ask's own steps: a quarter of a doubling)
+    const widest = asks(quarter(86));
+    expect(quarter(86)).toBeLessThan(CHARTED.widest);
+    expect(widest).toBe(4);
+    for (const q of [94, 102]) expect(asks(quarter(q)), `${quarter(q)}`).toBe(widest);
+    expect(quarter(102)).toBeLessThanOrEqual(CAMERA.reach);
   });
   it('asks again at once when a search begins, and says so in the ask', () => {
     const v = { focus: [1000, 0, 2000], range: 100000, yaw: 0, pitch: 0, follow: true };

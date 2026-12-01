@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseSpaceId } from '../../src/lib/space/address.js';
-import { FAR, WIDEST, fillTable, mapStep, onChart, pastWidest, pressTurns, underWidest, widest } from './endless-map.mjs';
+import { sectorCentre } from '../../src/lib/space/address.js';
+import { FAR, OUT, RIM, WIDEST, fillTable, mapStep, onChart, pastAsk, pastWidest, pressTurns, underWidest, widest } from './endless-map.mjs';
 
 // A page as the map step sees one: the scene's chart (__universeDebug.charted)
 // and lane 2's sectors, run in Node. A zoom (a key, or the wheel's turns)
@@ -9,9 +10,9 @@ import { FAR, WIDEST, fillTable, mapStep, onChart, pastWidest, pressTurns, under
 // once-a-second ask does; the `still` presses (by their count) move nothing,
 // as at the range's widest, though the map's ask still brings an answer. The chart pulls out to
 // 48,000,000 (camera.js's reach); `asks(range)` is what the scene has pending and in flight once a zoom
-// to that range is answered. What a page.evaluate hands back goes through JSON, as it does from
-// a browser.
-function fakePage({ known = [], cap = 12, sectors = {}, answer = 1, tick = 0, mapOpen = false, still = [], range = 120000, asks = null } = {}) {
+// to that range is answered, and with `drain` each poll after it lands the first of what is pending, as the
+// pool would. What a page.evaluate hands back goes through JSON, as it does from a browser.
+function fakePage({ known = [], cap = 12, sectors = {}, answer = 1, tick = 0, mapOpen = false, still = [], range = 120000, asks = null, drain = false, drawn = [] } = {}) {
   const world = { answers: 0, keys: [], wheel: [], range, table: [...known], told: [], open: mapOpen, pending: [], flight: null };
   const zoom = (f) => {
     world.range = Math.min(48000000, world.range * f);
@@ -42,7 +43,12 @@ function fakePage({ known = [], cap = 12, sectors = {}, answer = 1, tick = 0, ma
   // (the star chart says its range on .navmap-chart, as NavChart.jsx's data-range: it has no range rings)
   const doc = {
     querySelectorAll: () => [],
-    querySelector: (sel) => (sel === '.navmap-chart' ? { dataset: { level: world.range < 250000 ? 'neighbourhood' : 'universe', range: String(Math.round(world.range)) }, getBoundingClientRect: () => ({ left: 100, top: 50, width: 600, height: 600 }) } : null),
+    querySelector: (sel) =>
+      sel === '.navmap-chart'
+        ? { dataset: { level: world.range < 250000 ? 'neighbourhood' : 'universe', range: String(Math.round(world.range)) }, getBoundingClientRect: () => ({ left: 100, top: 50, width: 600, height: 600 }) }
+        : drawn.some((id) => sel === `.navmap-places > li[data-id="${id}"]`)
+          ? {}
+          : null,
   };
   const stub = () => {
     vi.stubGlobal('window', win);
@@ -63,6 +69,10 @@ function fakePage({ known = [], cap = 12, sectors = {}, answer = 1, tick = 0, ma
       for (let i = 0; i < 40; i++) {
         if (fn(arg)) return true;
         world.answers += tick;
+        if (drain && world.pending.length) {
+          world.pending.shift();
+          world.flight = world.pending[0] ?? null;
+        }
       }
       throw new Error('Timeout 30000ms exceeded.');
     },
@@ -171,6 +181,52 @@ describe('the chart out to its widest', () => {
     expect(world.keys).toEqual(['+', '+', '+']);
     const stuck = fakePage({ range: 7e6, still: [1, 2, 3, 4, 5, 6] });
     await expect(underWidest(stuck.page)).resolves.toMatchObject({ ok: false });
+  });
+});
+
+// (the cap on the pool's ask, seen: every other place the check knows is within four sectors of Ledex, so an
+// ask that went out with the chart would ask for nothing more there either)
+describe('a place you know past the widest ask', () => {
+  const key = (id) => id.split(':').slice(0, 2).join(':');
+  const across = (id) => {
+    const [, x, z] = /^E:(-?\d+),(-?\d+)/.exec(id).map(Number);
+    return Math.hypot(...[0, 2].map((i) => sectorCentre(x, 0, z)[i])); // (from the focus round Ledex: the origin, on every grid out there)
+  };
+  it('is 40 sectors out, past three the rim takes first, all past the widest ask and inside a view of 7,000,000', () => {
+    const half = (120000 * Math.SQRT2) / 2; // (half a sector's column across: sceneChart.js's reaches)
+    expect(RIM).toHaveLength(3);
+    expect(Object.isFrozen(RIM)).toBe(true);
+    expect(new Set(RIM.map(key)).size).toBe(3);
+    for (const id of RIM) expect(across(id) - half, id).toBeGreaterThan(WIDEST * 1.25);
+    expect(across(OUT)).toBeGreaterThan(Math.max(...RIM.map(across)));
+    expect(across(OUT)).toBeGreaterThan(4.8e6);
+    expect(across(OUT) + half).toBeLessThan(7e6);
+  });
+  it('is never asked for out past the widest: the rim’s three are, and a press past it asks nothing new', async () => {
+    const rim = (r) => (r > 6e6 ? { pending: RIM.map(key), flight: key(RIM[0]) } : { pending: [], flight: null });
+    const { page, world } = fakePage({ range: 2.2e6, asks: rim, drain: true });
+    const r = await pastAsk(page);
+    expect(r).toMatchObject({ ok: true, told: 4, asked: false, drawn: false, first: { pending: RIM.map(key), asked: key(RIM[0]) }, past: { same: true, key: '+' } });
+    expect([...r.seen].sort()).toEqual(RIM.map(key).sort());
+    expect(world.told).toEqual([[...RIM, OUT]]);
+    expect(world.wheel.filter(([w]) => w === 'wheel')).toHaveLength(3);
+    expect(r.range).toBeGreaterThan(6e6);
+  });
+  it('says so when it is asked for, as an ask that went out with the chart would', async () => {
+    const all = (r) => (r > WIDEST ? { pending: [...RIM, OUT].map(key), flight: key(RIM[0]) } : { pending: [], flight: null });
+    const { page } = fakePage({ range: 2.2e6, asks: all, drain: true });
+    await expect(pastAsk(page)).resolves.toMatchObject({ ok: true, asked: true });
+    // (seen only in flight, between the reads: still said)
+    const flown = (r) => (r > WIDEST ? { pending: [], flight: key(OUT) } : { pending: [], flight: null });
+    await expect(pastAsk(fakePage({ range: 2.2e6, asks: flown }).page)).resolves.toMatchObject({ asked: true, seen: [key(OUT)] });
+    // (or found between the polls, and drawn: the chart draws every place the scene has found in its range)
+    await expect(pastAsk(fakePage({ range: 2.2e6, drawn: [OUT] }).page)).resolves.toMatchObject({ ok: true, asked: true, drawn: true, seen: [] });
+    await expect(pastAsk(fakePage({ range: 2.2e6, drawn: [RIM[0]] }).page)).resolves.toMatchObject({ asked: false, drawn: false });
+  });
+  it('is not ok when the wheel brings no answer, or the chart never settles', async () => {
+    await expect(pastAsk(fakePage({ range: 2.2e6, answer: 0 }).page)).resolves.toMatchObject({ ok: false, answered: false });
+    const stuck = (r) => (r > 6e6 ? { pending: RIM.map(key), flight: key(RIM[0]) } : { pending: [], flight: null });
+    await expect(pastAsk(fakePage({ range: 2.2e6, asks: stuck }).page)).resolves.toMatchObject({ ok: false, answered: true, settled: false, past: null });
   });
 });
 

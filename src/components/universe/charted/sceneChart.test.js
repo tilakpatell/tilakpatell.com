@@ -191,6 +191,26 @@ describe('the scene’s chart', () => {
       expect(chart.debug.pending(), `${range}`).toEqual(['E:21,0']);
     }
   });
+  // (what it has found is drawn where it is however far the chart pulls out: the cap is on what the pool is
+  // asked for, and a place found by a search or an ask before costs the pool nothing to draw)
+  it('pulled out to the camera’s reach, draws a place you know it has found far off, asking the pool nothing for it', async () => {
+    const store = fresh();
+    const key = sectorKey(84, 0, 0); // (about 10,000,000 from the focus: past the widest ask's 3,750,000)
+    if (!answers.has(key)) answers.set(key, sectorJob({ type: 'sector', key: 'test', universe: UNIVERSE, sx: 84, sy: 0, sz: 0 }).answer);
+    const [s] = answers.get(key).sector.systems;
+    await store.set(KNOWN.table, s.id, { how: 'visited', t: 1 });
+    const { chart, workers, later } = make({ store, rim: CHARTED.rim });
+    await chart.ready;
+    await settle(chart, chartQuery(stageView({ focus: mid, range: 3e6 }), { search: true })); // (found by a search)
+    expect(workers.request).toHaveBeenCalledTimes(1);
+    later(CHARTED.every);
+    const got = chart.rows(chartQuery(stageView({ focus: mid, range: CAMERA.reach })));
+    expect(got.known.map((r) => r.id)).toEqual([s.id]);
+    expect(got.rows.map((r) => r.id)).toContain(s.id);
+    expect(got.rim).toEqual([]); // (in the view: drawn where it is, not held at the edge)
+    expect(workers.request).toHaveBeenCalledTimes(1);
+    expect(chart.debug.pending()).toEqual([]);
+  });
   // (spec F: search covers every visited and named place, not only those a view has reached)
   it('finds a known place outside the range by name once a searching ask settles, and draws it only in range', async () => {
     const store = fresh();

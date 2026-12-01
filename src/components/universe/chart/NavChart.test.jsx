@@ -4,6 +4,7 @@ import NavChart from './NavChart';
 import { CHART, levelOf, project, toFrame, unproject, zoomBy } from './projection';
 import { ZOOM_STEP } from './input';
 import { HAND_MARKS, liveMarks, markById, navOpen } from './marks';
+import { CAMERA } from './camera';
 import { placeMarks } from './place';
 import { chartRow, generatedMarks, mergeMarks } from './generated';
 import { generatedMarks as planetMarks } from '../places/genMarks';
@@ -334,17 +335,28 @@ describe('what moves, drawn, and the core over the generated places', () => {
     const point = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={liveMarks({ ship, cameFrom: { id: 'wormhole:3', at: [9000, 0, 0] } })} />);
     expect(point).toMatch(/data-id="came:wormhole:3"[^>]*><span class="navmap-place navmap-eventname"/);
   });
-  // (a wormhole throws you 30 to 80 sectors: past the chart's widest range, and off the stage)
+  // (a wormhole throws you 30 to 80 sectors: off the stage at the open view and at 3,000,000, the mini-map's
+  // widest; the nav map pulls out to 48,000,000, camera.js's reach, and there the throw is on the stage)
   it('pins the way back to the stage’s edge after a throw, and the pick keeps its name beside it', () => {
+    const marks = [...HAND_MARKS, ...liveMarks({ ship, cameFrom: { id: 'E:40,-3:w12', at: [5e6, 0, -3.6e5] } })];
     for (const range of [CHART.range.open, CHART.range.max]) {
-      const html = renderToStaticMarkup(<NavChart view={stageView({ range })} frame={frame} marks={[...HAND_MARKS, ...liveMarks({ ship, cameFrom: { id: 'E:40,-3:w12', at: [5e6, 0, -3.6e5] } })]} pick="marvel" />);
+      const html = renderToStaticMarkup(<NavChart view={stageView({ range })} frame={frame} marks={marks} pick="marvel" />);
       expect(onEdge(at(html, 'E:40,-3:w12')), String(range)).toBe(true);
       expect(li(html, 'marvel')).toContain('data-pick');
       expect(li(html, 'marvel')).not.toContain('data-quiet');
     }
+    const out = stageView({ range: CAMERA.reach });
+    const p = project(out, [5e6, 0, -3.6e5]);
+    const { x, y } = toFrame(frame, [p.u, p.v]);
+    const html = renderToStaticMarkup(<NavChart view={out} frame={frame} marks={marks} pick="marvel" />);
+    expect(p.inside).toBe(true);
+    expect(onEdge(at(html, 'E:40,-3:w12'))).toBe(false);
+    expect(at(html, 'E:40,-3:w12')[0]).toBeCloseTo((x / frame.w) * 100, 6);
+    expect(at(html, 'E:40,-3:w12')[1]).toBeCloseTo((y / frame.h) * 100, 6);
   });
-  // (done item 7: past the widest range, the nearest places you know are pinned to the edge, as the way back is)
-  it('pins a place you know past the widest range to the stage’s edge, and the pick keeps its name', () => {
+  // (done item 7: the nearest places you know past the scene's ask are pinned to the edge, as the way back is;
+  // one 40 sectors out is off the stage at 3,000,000)
+  it('pins a place you know past the scene’s ask to the stage’s edge, and the pick keeps its name', () => {
     const known = chartRow({ id: 'E:40,-3:0', place: 'system', kind: 'star', name: 'Okonkwo', type: 'Yellow star system', at: [4.8e6, 0, -3.6e5], color: '#ffd27a', reach: 80, cube: [40, 0, -3] }, { how: 'visited' });
     const wide = stageView({ range: CHART.range.max });
     expect(renderToStaticMarkup(<NavChart view={wide} frame={frame} marks={generatedMarks([known])} />)).not.toContain('data-id="E:40,-3:0"');
@@ -465,7 +477,7 @@ describe('the thinning, with the generated places giving way', () => {
     expect(li(html, 'dock')).not.toContain('data-quiet');
   });
   // (a region of the Expanse is its name and a wash on the plane: it has no light of its own to hide one under)
-  it('hides a generated place under a region’s name, never under the dot a region hasn’t', () => {
+  it('hides no generated place under a region’s name, or under the dot a region hasn’t', () => {
     const area = { id: 'area:R:1,0', kind: 'area', name: 'The Pale Reach', at: atPx(frame.cx, frame.cy), priority: 72, color: '#bfe6ff', levels: ['system'], shape: 'dot', pickable: false };
     const html = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={[area, gen('E:0,0:1:1', frame.cx, frame.cy)]} />);
     expect(li(html, 'E:0,0:1:1')).not.toContain('data-under');

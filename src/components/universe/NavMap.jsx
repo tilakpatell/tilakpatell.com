@@ -8,8 +8,9 @@ import { LENGTH } from './scale';
 import { STAGE } from './chart/stage';
 import { HAND_MARKS, liveMarks, navOpen, presetOf, presetView } from './chart/marks';
 import { chartRow, generatedMarks, mergeMarks } from './chart/generated';
-import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, listOf, markFor, panelBack, pickedOf, timesFor } from './chart/navList';
+import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, listOf, markFor, pickedOf, timesFor } from './chart/navList';
 import { useCharted } from './chart/useCharted';
+import { useWide } from './chart/useWide';
 import { isPlaceId } from './places/ids';
 import { chartKey } from './chart/input';
 import { useChartView } from './chart/useChartView';
@@ -45,7 +46,7 @@ import './navmap.css';
 // over it on glass (chart/useStageFrame.js measures what they leave clear).
 // The dialog fills the window, and the chart's last tool puts the side panel
 // away so the chart has all of it (`wide`), till a place is picked or searched
-// for, a kind chosen or the list shown (chart/navList.js's panelBack). The ship
+// for, a kind chosen or the list shown (chart/useWide.js). The ship
 // on it is the one you fly, drawn as itself (chart/shipShapes.js).
 // It's centred on the ship wherever it is, zoomed from a
 // system out to everything (the wheel, a pinch, + − 0, its buttons), moved
@@ -100,8 +101,9 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const [times, setTimes] = useState({});
   const [copied, setCopied] = useState(null); // the place whose link was just copied
   const [mode, setMode] = useState(() => (narrowNow() ? 'list' : 'chart')); // (a phone shows one: the list or the chart)
-  // the chart given the whole dialog, the side panel put away (a pick, a search, a kind or the list brings it back)
-  const [wide, setWide] = useState(false);
+  // the chart given the whole dialog, the side panel put away (a pick, a search, a kind or the list brings it
+  // back: they speak only there, and a place you know off the chart's ask lights nothing on it)
+  const [wide, setWide] = useWide({ pick, query, kind, mode });
   // (whose ship it is, as the page keeps it: the chart draws that ship; it can't change while the map is up)
   const [shipKind] = useState(() => parseShip(local.get(SHIP_KEY)));
   const [hover, setHover] = useState(null); // the place whose row in the list is under the pointer, lit on the chart
@@ -131,11 +133,6 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   useEffect(() => {
     side.current?.scrollTo?.({ top: 0 });
   }, [pick]);
-  // and the panel back, if the chart had the whole dialog: for a pick, a search, a kind or the list, which
-  // speak only there (a place you know off the chart's ask lights nothing on it)
-  useEffect(() => {
-    if (panelBack({ pick, query, kind, mode })) setWide(false);
-  }, [pick, query, kind, mode]);
   // a generated place picked whose sector the scene hasn't got: fetched, once (lane 3's
   // fetch, kept among its four); when it lands, the next look finds it and the card fills
   useEffect(() => {

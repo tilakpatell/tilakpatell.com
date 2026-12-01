@@ -29,8 +29,9 @@
 //   rows the scene keeps for the view), queue (the pool's priority for the
 //   chart's sector asks: after every other job), below (the lowest hand-made
 //   pickable mark's priority), rim (the places you know past the range,
-//   pinned to the rim), widest (the widest view the scene is asked for, the
-//   one this lane timed: pulled out past it, the chart asks as it does there) }
+//   pinned to the rim), widest (the widest view the scene's pool is asked
+//   for, the one this lane timed: pulled out past it, the chart asks the
+//   pool as it does there) }
 // chartRow(dest, { chart, how }) → ChartRow | null: its id lane 3's
 //   canonicalPlace's, and null for an id that names no place
 // levelsOf(row) → the chart levels it shows at
@@ -39,12 +40,15 @@
 // generatedMarks(rows, { pinned }) → marks, one a canonical id, the first
 //   kept; a row whose id names no place is left out
 // mergeMarks(...lists) → marks, the first of each id kept
-// chartQuery(view, { search }) → { focus, range, level, search, key } | null:
+// chartQuery(view, { search }) → { focus, range, level, search, key, pool } | null:
 //   range is how far across it reaches round focus, as the chart's circle
 //   (a height never takes a place off it), and by the straight line at the
-//   system level (the scene's side reads it so: charted/pick.js's offFocus);
-//   past CHARTED.widest, the ask made at it (so a view wider than 3,000,000
-//   holds the places within 3,750,000 of its focus, not all it shows)
+//   system level (the scene's side reads it so: charted/pick.js's offFocus):
+//   what is drawn. pool: { focus, range }, what the scene may ask its pool
+//   for (charted/sceneChart.js's plan): the same under CHARTED.widest, and
+//   past it the ask made at it, round the focus on the widest's grid (so a
+//   view wider than 3,000,000 fetches the places within 3,750,000 of its
+//   focus, and draws every one it has found that it shows)
 // nextAsk(last: { key, at }, view, now, { search }) → a query, or null
 // capGenerated(list, n) → every hand-made row and the first n generated
 // groupOf(d) → the side panel's group: a generated system's is 'system'
@@ -128,20 +132,24 @@ export function mergeMarks(...lists) {
 export function chartQuery(view, { search = false } = {}) {
   if (!view || !finite3(view.focus) || !Number.isFinite(view.range) || !(view.range > 0)) return null;
   const level = levelOf(view.range);
-  // (past CHARTED.widest the ask is the one made there: the chart pulls out
-  // to camera.js's reach, four hundred sectors a range, and an ask that went
-  // with it would hand the pool every sector holding a place you know)
-  const range = Math.min(view.range, CHARTED.widest);
-  // (the grid is the rounded range's, a quarter of a doubling a step, so a
-  // zoom a little either way moves neither the focus nor the key)
+  const at = round(view.focus, view.range);
+  const on = search === true;
+  const key = `${level}|${at.focus.join(',')}|${at.q}${on ? '|search' : ''}`;
+  // (past CHARTED.widest the pool is asked as it is there: the chart pulls out to camera.js's reach, four
+  // hundred sectors a range, and an ask that went with it would hand the pool every sector holding a place
+  // you know. What the scene has found is still drawn by the view's own range, which costs it nothing)
+  const wide = view.range > CHARTED.widest ? round(view.focus, CHARTED.widest) : at;
+  return { focus: at.focus, range: at.range, level, search: on, key, pool: { focus: wide.focus, range: wide.range } };
+}
+
+// (the grid is the rounded range's, a quarter of a doubling a step, so a zoom a little either way moves
+// neither the focus nor the key, and a drag asks again as often a pixel at every range)
+function round(focus, range) {
   const q = Math.round(Math.log2(range) * 4);
   const rounded = 2 ** (q / 4);
   const step = rounded * CHARTED.near;
   // (+ 0 turns -0 into 0, so a key never spells one place two ways)
-  const focus = [0, 1, 2].map((i) => Math.round(view.focus[i] / step) * step + 0);
-  const on = search === true;
-  const key = `${level}|${focus.join(',')}|${q}${on ? '|search' : ''}`;
-  return { focus, range: Math.max(range, rounded) * (1 + CHARTED.near), level, search: on, key };
+  return { q, focus: [0, 1, 2].map((i) => Math.round(focus[i] / step) * step + 0), range: Math.max(range, rounded) * (1 + CHARTED.near) };
 }
 
 export function nextAsk(last, view, now, { search = false } = {}) {
