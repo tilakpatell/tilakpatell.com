@@ -340,13 +340,14 @@ const KIND_R = { world: 7, moon: 5, wonder: 6, station: 5 };
 // (from far out a place is a far light, small on a great deal of space; close in, it has its size)
 const FAR_SIZE = { universe: 0.62, neighbourhood: 0.8, system: 1 };
 // the Expanse's named regions (chart/regionMarks.js), each a wash of its colour on the plane, as wide as it is
+// (one that stands for a wider stretch, from far out, is washed as wide as that: its own size, farRegions.js's)
 function paintAreas(g, view, placed, lightOf, radius) {
-  if (!(radius > 6)) return;
   const flat = Math.max(0.3, Math.cos(view.pitch));
   g.globalCompositeOperation = 'lighter';
   for (const p of placed) {
     if (p.mark.kind !== 'area') continue;
-    const r = Math.min(radius, 1400);
+    const r = Math.min(Math.max(radius, p.size * 1.25), 1400);
+    if (!(r > 6)) continue;
     g.globalAlpha = 0.5 * lightOf(p);
     g.drawImage(sprite('wash', p.mark.color), p.x - r, p.y - r * flat, r * 2, r * 2 * flat);
   }

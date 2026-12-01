@@ -99,6 +99,19 @@ describe('the nav map’s chart', () => {
   });
 });
 
+describe('the chart pulled far out', () => {
+  it('names the Expanse’s regions across the stage, none of them twice, none of them a place to pick', () => {
+    const html = draw({ view: stageView({ range: 6000000 }) });
+    const areas = html.match(/<li[^>]*data-kind="area"[^>]*>/g) ?? [];
+    expect(areas.length).toBeGreaterThan(8);
+    const ids = areas.map((t) => /data-id="([^"]+)"/.exec(t)[1]);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(areas.filter((t) => !t.includes('data-quiet')).length).toBeGreaterThan(3); // (some named, the crowd thinned)
+    // closer in there are none of the lattice's: the ship's own ring is the scene's to give
+    expect(draw({}).match(/data-kind="area"/g)).toBeNull();
+  });
+});
+
 describe('the ship you fly, on the chart', () => {
   const ship = { x: 0, y: 0, z: 0, heading: 0 };
   it('is drawn as itself: the crew’s ship, or a plain fighter', () => {

@@ -33,6 +33,13 @@ The owner, of the endless universe’s map and its sectors: it looks like garbag
 - **The chart can have all of it.** Its last tool puts the side panel away (`NavMap.jsx`’s `wide`); on a phone the stage takes the panel’s room. A place picked brings the panel, and its card, back.
 - **The ship is the ship you fly** (`chart/shipShapes.js`): the Falcon, the X-wing, Rick’s cruiser or the RV, seen from above, lying on the plane with its nose the way it is heading and its engines lit; a plain fighter for a ship the chart doesn’t know. It turns in the plane’s own turn (`planeAngle`), and flattens by half as much as the plane does, so it still reads as itself seen from low over it. Whose ship it is comes from where the page keeps it (`crews.js`’s `SHIP_KEY`), read as the map opens.
 
+## A larger scale (1 December, the owner: so the scale is larger)
+
+- **The chart pulls out to four hundred sectors a range** (`camera.js`’s `reach`, 48,000,000; it stopped at 3,000,000, twenty-five). The mini-map’s scale keeps its own limit. The grid’s squares go on up to 625 sectors.
+- **It opens wider** (`stage.js`’s `open`, 2.2 times what the hand-made places need): the first look is the portfolio’s universe as a knot of lights with the Expanse’s named regions all round it.
+- **The regions are named across the whole stage** (`chart/farRegions.js`). `regionMarks.js` names the two regions each way round the ship, which from far out is one small knot of names. Past 900,000 the chart names the regions in sight on a lattice of them that coarsens as it pulls out (every second, fourth, eighth…), about nine across the stage’s middle, each washed in its kind’s colour as wide as the stretch it stands for. The lattice is the world’s, so the same regions are named wherever the chart is dragged, and their ids are `regionMarks.js`’s, so none is on the chart twice.
+- This is the map’s scale alone: no place has moved and no trip is longer. Spreading the places themselves further apart is a change to the universe (`layout.js`, `neighbourhoods.js`, the trip times and their tests), not to its chart.
+
 ## Consequences
 
 - The spec’s “0.375-power family” no longer describes the nav map; it still describes the mini-map.
