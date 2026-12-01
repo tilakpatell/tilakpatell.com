@@ -794,3 +794,81 @@ All three in `arrival/firstMinute.js` (420 lines before, 436 after), each test s
 - The rows on fresh pages (the phone’s, Start over’s) are taken once their 27 sectors are in, as lane 2’s `start` row is.
 - After Start over, `#/universe` is opened as a page of its own (the address replaced and the page reloaded), not by a hash change from the front door its reload left: there the front door’s own move to the universe came after the check’s, and made the page again under it.
 - Lane 3’s own `link` step shoots into lane 3’s folder; its `card.jpg` was put back after each run.
+
+## Task 11: the whole route, in the spec’s order, and its checklist
+
+- **`scripts/lib/endless-route.mjs`** (new, 167 lines, imports nothing): `ROUTE`, the spec’s nine legs in its order, each `{ leg, says, steps }` in the spec’s words; `SWEEPS` (`kinds`, then `events`); `EXTRAS`, every other step, judged as one more leg, `extras`; `LANES`, whose plan each step is; `PAGE` and `pageOf(step)` (`dive`, `ground` and `weigh` on the flight’s page, `mini` and `flat` with 3D off, `terminal` its own, every other the universe’s); `NEXT_SPEED` (300, `SHIP.pulse`, pinned by the test); `MEASURES`, each with the pages it’s judged on, its bound and its judge (lane 1’s three judged at `nebula` alone); `order(only)`; `checklist(rows, { only })`; `missing(known, names)`; `prepFor(step, { route })`; `rowOf` and `nextOf`; `runSteps(names, deps)`, the runner; and `rowLines` and `checklistLines`, the two tables. `endless-route.test.mjs` (15 tests): the plan’s five, and a step’s every row judged, a step the check doesn’t know named with its lane, what the route does between steps, a row from lane 2’s read, the runner on fake steps (each row’s `ok` and `errors`, a row recorded where a step left none, a bare row off the universe’s page, a throw that goes on or stops), and the two tables.
+- **`scripts/lib/endless-rows.mjs`** (new, 69 lines): `rowsOf({ page, fail, quality })` → `{ read, record, rows }`. Lane 2’s `read` and Task 10’s `record(name, p)` moved out of the check whole, lane 2’s rule kept (a pop over 4 px, fewer than three places within 9,000, none within 6,000 or the ship off the chart fails the step there and then), with the new columns beside them: `page`, `frameMs` (the median of 10 drawn frames’ wall time, each either side of `__universe().frames(1)`), `next` (`nearest / NEXT_SPEED`, to 0.1 s) and `workBudget` (`universeBudget({ detail: quality }).expanseMs`: 1, 1.5 or 2). Each record also pushes the checklist’s row. `endless-rows.test.mjs` (3 tests) on a fake page.
+- **`scripts/lib/nebula-shots.mjs`** (new, 173 lines): lane 1’s three measures, moved out of `scripts/nebula-check.mjs` as they were (`measureNebulae(page, { width, height, verdict, keep })`, `hideAround`, `showAround`), so the check and the route share one copy. `nebula-check.mjs` calls it (267 lines before, 131 after) and prints and writes what it did.
+- **The `nebula` step** (`nebulaStep`, `scripts/lib/endless-first.mjs`, 641 lines before, 689 after): a page of its own with reduced motion and kept frames, as `nebula-check.mjs` opens it, the route’s page parked; the three measures, each failed as lane 1’s check fails it; `nebula.jpg` at in-nebula with the HUD back; its row there with `parallax`, `roll` and `inside` beside lane 2’s columns (`nebulaRow`). Three new tests in `endless-first.test.mjs` (21 now).
+- **Every step’s row.** `portal` (`portalStep`), lane 3’s `link` and lane 4b’s `arrival` record theirs on their own pages, a line each. The runner records one on the route’s page after a step that ends there and left none (`kinds`, `act`, `events`, `life`, `fights`, `travel`, `dock`, `pick`, `map`, `back`, `gas`), and a bare `{ step, page, map: '—' }` for `dive`, `ground`, `weigh`, `mini`, `flat` and `terminal`. Every row a step left gets its `ok` (whether a fail came while it ran) and its `errors` (the page errors meanwhile). The runner resets the far layer’s pops as each step begins on the route’s page.
+- **`scripts/universe-endless-check.mjs`** (761 lines before, 772 after): the steps are one table, `STEPS`, in the script’s own order; `--route` runs `order(--only)` instead, `start` first, `weigh` last when named. Before a step on its own page, `--route` brings the page back into space where a step before parked or left it (`inSpace`), and puts the ship back at `E:1,0`, its 27 sectors in, before `life` and `fights` (`inSpace(what, true)`), where lane 6b found the whole run stopping at `life` after `events`’ wormhole had thrown the ship 62 sectors out with no system held by a side round it. A name in `order()` or `--only` the check has no step for stops the run before the page loads, naming the lane whose plan it is. Every run ends with the rows and the checklist, cut to `--only`; `--route` exits 1 unless the checklist passes too.
+
+### In the browser
+
+On the lab server (port 5194, `npx vite --config lab/4c/vite.lab.config.mjs`), on 2026-12-01, at a load of 5 to 7.5 with another lane’s checks beside it.
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5194 --route --only start,old-rim,boundary
+```
+
+From 00:49 to 01:04, exit 1 on the checklist alone, with no FAIL line, no console or page errors, and every row `map: ok`:
+
+```
+row       start      universe  ok    errors 0 pops 0 workMs 1/1.5 map ok frameMs 2073.3 within9 6 nearest 1266.7 next 4.2
+row       start      universe  ok    errors 0 pops 0 workMs 0.6/1.5 map ok frameMs 1487.3 within9 6 nearest 776.58 next 2.6
+row       old-rim    universe  ok    errors 0 pops 0 workMs 1/1.5 map ok frameMs 638.3 within9 15 nearest 3599.92 next 12
+row       boundary   universe  ok    errors 0 pops 0 workMs 2.3/1.5 map ok frameMs 551.6 within9 10 nearest 4617.65 next 15.4
+arrival     ok       starts at the arrival: arrival not run
+rim         ok       crosses the old rim
+boundary    FAIL     crosses a sector boundary: boundary: workMs 2.3 (budget 1.5)
+system      not run  enters a generated system
+…           not run  (nebula, gargantuan, climb, land, return, things, events, extras)
+checklist FAIL
+```
+
+The first `start` row is the phone’s (390 × 844 with touch, two scenes drawing at once), the second the desktop’s. `rim` is `ok` and `arrival` is `ok` with “arrival not run”, as the plan expects, but `boundary` fails on `workMs`: 2.3 ms the frame its row was read, against mid’s 1.5. The plan expected the run to exit 0. See below.
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5194 --route --only nebula,portal,link,arrival
+```
+
+From 01:04 to 01:28, the new rows on pages of their own, in the route’s order (`start`, `arrival`, `nebula`, `portal`, `link`). Exit 1 on the checklist alone, again with no FAIL line and no console or page errors:
+
+```
+arrival   bloom at 21.32 s of the scene's clock (492 s of the wall's; the first pick due 20 to 40 s in), gentle and not big, 1 registered
+nebula    lane 1’s three: parallax ok {"predicted":148,"measured":150.7,"pixels":[47947,54615]}; roll ok {"turn":30,"cloud":30,"cloudShare":0.029}; inside ok {"share":0.995}
+portal    the cruiser out in Rick’s dimension at 1471,-134,-66957, 104 s of the wall’s from the page’s start; no line, no crossing
+row       start      universe  ok    errors 0 pops 0 workMs 1.1/1.5 map ok frameMs 824.5 within9 6 nearest 858.52 next 2.9
+row       arrival    universe  ok    errors 0 pops 0 workMs 0.5/1.5 map ok frameMs 909.3 within9 6 nearest 757.05 next 2.5
+row       nebula     universe  ok    errors 0 pops 0 workMs 7.5/1.5 map ok frameMs 994.8 within9 10 nearest 2700 next 9 parallax {"predicted":148,"measured":150.7} roll {"stars":30,"cloud":30} inside 0.99
+row       portal     universe  ok    errors 0 pops 0 workMs 5/1.5 map ok frameMs 911 within9 13 nearest 46.53 next 0.2
+row       link       universe  ok    errors 0 pops 0 workMs 3.6/1.5 map ok frameMs 1053 within9 13 nearest 426.7 next 1.4
+arrival     ok       starts at the arrival: start not run
+nebula      FAIL     flies into a nebula: nebula: workMs 7.5 (budget 1.5)
+extras      FAIL     every other step: portal: workMs 5 (budget 1.5); link: workMs 3.6 (budget 1.5); resume not run; … map not run
+checklist FAIL
+```
+
+Lane 1’s three pass at mid on the route: the cloud’s centroid moved 150.7 px against its projection’s 148, the cloud turned 30° with the picture, and the fog covers 99.5 % of the frame in the Cradle. The `nebula` row is at in-nebula, 2,700 from the Cradle’s middle, with ten places within 9,000 and the ship on the chart (`nebula.jpg`). The `portal` row is in Rick’s dimension, and lane 4b’s `arrival` row, recorded on its page once the gentle event (a bloom at 21.32 s) had come, is at the arrival. Lane 3’s `link` row is at Lithialsur with its card up.
+
+```
+CHROMIUM=… CHROME=… node scripts/nebula-check.mjs --url http://localhost:5194 --quality mid --out lab/4c/t11-nebula-check.json
+```
+
+Exit 0 on the shared measures: parallax 148 and 150.7, roll 30° and 30°, inside 0.995, the same numbers as the route’s step (reduced motion holds the scene still). Lane 1 ran it at `high`; this is its first run at `mid` that this lane knows of.
+
+### What the checklist found: the Expanse’s time, one frame at a time
+
+The checklist judges lane 2’s `workMs`, the Expanse’s whole `update()` on the last frame drawn (`expanse.js`’s `lastMs`), against `expanseMs`. Only the inbox loop is held to that budget; the rest of the update isn’t. In software GL here it is over mid’s 1.5 on most rows read soon after sectors came in. Lane 6b’s mid run in this container had 1.8, 1.3, 2, 2.4 and 1.6 at `start`, `old-rim`, `boundary`, `system` and `climb`, Task 10’s had 2.0 at `system` and 9.4 and 7.1 at a resume’s reloads, and these runs had 2.3 at `boundary` and 7.5, 5 and 3.6 on the fresh pages of `nebula`, `portal` and `link`. The bound is as the plan wrote it, not loosened. So Task 12’s whole route will be red on `workMs` on most legs in this container. Whether that is judged on a real chip, or on a median over the frames a row times rather than on one frame, is for the coordinator. Every other measure held on every row.
+
+### Where it differs from the plan
+
+- The runner and the row live in two new modules, `endless-route.mjs`’s `runSteps` and `endless-rows.mjs`’s `rowsOf`, so the check stays under 800 lines (772).
+- The `nebula` step’s measures are lane 1’s own code, moved to `scripts/lib/nebula-shots.mjs` and called by `nebula-check.mjs` too, not a second copy; the step itself is in `endless-first.mjs`, as the plan says.
+- Lane 3’s `link` records its row at the planet with its card up, before it goes on to the place that isn’t there, rather than just before its page closes.
+- Without `--route`, lane 3’s `link` and its run again over a save are one step, one row, after `mini`, and `nebula` follows it; the script’s own order is otherwise as it was.
+- With `--route`, a step that throws fails and the route goes on, so one red step doesn’t end hours of route; without it, the run stops there as it did.
+- A step on the universe’s page that left no row (one that failed before recording on a page of its own) gets none from the runner, and the checklist says `<step>: no row`.
+- `--only` names the check doesn’t know stop the run too, as `order()`’s do.
+- Lane 3’s `card.jpg` and Task 10’s `arrival.jpg` and `arrival-phone.jpg`, shot again by these runs, were put back.

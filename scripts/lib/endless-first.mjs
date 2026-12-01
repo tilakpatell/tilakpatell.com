@@ -82,14 +82,29 @@
 //
 // Before it parks the route's own page, it shoots that page as
 // `arrival-first.jpg` while it's still where it started, at the arrival (the
-// `start` step's page, run first): a desktop's first look.
+// `start` step's page, run first): a desktop's first look. Its row is
+// recorded on its own page, once the cruiser is out (or the wait is over).
 //
-// portalStep({ page, freshPage, quiet, base, quality, fail, shots }) → { at, wall } | undefined
+// portalStep({ page, freshPage, quiet, record, base, quality, fail, shots }) → { at, wall } | undefined
+//
+// `nebula` (lane 1's, which no lane had added to the route): on a page of its
+// own (it holds poses, and a held pose stays held), the scene's clock held by
+// reduced motion and the route's page parked, opened as nebula-check.mjs opens
+// it (the ship and its model, the canvas shown, 2 s), the bar, panel and HUD
+// hidden round the canvas: lane 1's three measures (./nebula-shots.mjs:
+// parallax and roll at veil-side, inside at in-nebula), each failed as lane
+// 1's check fails it; then shown again, shot as `nebula.jpg` at in-nebula, and
+// its row recorded there with the three beside lane 2's columns (nebulaRow).
+//
+// nebulaStep({ freshPage, quiet, record, waitOn, fail, base, quality, evidence, measure }) → nothing
+// nebulaRow(measured) → { parallax: { predicted, measured }, roll: { stars, cloud }, inside }: the checklist's
+//   three (./endless-route.mjs's MEASURES), null for a measure that wasn't made
 
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toSystem } from './navmap.mjs';
+import { hideAround, measureNebulae, showAround } from './nebula-shots.mjs';
 
 const WALL = 120000; // (a wait on the wall's clock, and the cap on one on the scene's: ms)
 const CLOCK = 30; // (the cap on a wait on the scene's clock: s)
@@ -588,7 +603,7 @@ async function shootArrival(page, shots) {
   return true;
 }
 
-export async function portalStep({ page = null, freshPage, quiet, base, quality, fail, shots }) {
+export async function portalStep({ page = null, freshPage, quiet, record, base, quality, fail, shots }) {
   if (page) await shootArrival(page, shots);
   await quiet(); // (the route's own page parked: one scene drawn at a time)
   const p = await freshPage({ 'tp-universe-ship': '"cruiser"' });
@@ -630,11 +645,44 @@ export async function portalStep({ page = null, freshPage, quiet, base, quality,
     });
     mkdirSync(shots, { recursive: true });
     await p.screenshot({ path: join(shots, 'portal.jpg'), type: 'jpeg', quality: 80 });
+    await record('portal', p);
     if (!there) return fail(`portal: the cruiser never came out in Rick’s dimension (at ${at})`);
     const after = await p.evaluate(() => ({ line: window.__universeDebug.first.line(), lane: window.__universeDebug.first.lane() }));
     if (!gave || after.line || after.lane) return fail(`portal: the arrival didn’t give way (${JSON.stringify(after)})`);
     console.log(`portal    the cruiser out in Rick’s dimension at ${at}, ${wall} s of the wall’s from the page’s start; no line, no crossing`);
     return { at, wall };
+  } finally {
+    await p.context().close();
+  }
+}
+
+// the nebula step's page: 1280 × 720 as the route's, the scene's clock held still (nebula-check.mjs's context)
+const NEBULA_PAGE = { reducedMotion: 'reduce' };
+const shown = () => window.__universeDebug.renderer.domElement.parentElement?.dataset.gl === 'on';
+
+export const nebulaRow = ({ parallax, roll, inside } = {}) => ({
+  parallax: parallax ? { predicted: parallax.predicted, measured: parallax.measured } : null,
+  roll: roll ? { stars: roll.turn, cloud: roll.cloud } : null,
+  inside: inside ? inside.share : null,
+});
+
+export async function nebulaStep({ freshPage, quiet, record, waitOn, fail, base, quality, evidence = EVIDENCE, measure = measureNebulae }) {
+  await quiet(); // (the route's own page parked: one scene drawn at a time)
+  const p = await freshPage({}, NEBULA_PAGE);
+  await p.addInitScript(() => (window.__tpKeepFrames = true)); // (its frames kept readable, as nebula-check.mjs's)
+  try {
+    await p.goto(`${base}/?quality=${quality}#/universe`, LOAD);
+    if (!(await waitOn(p, upNow, null, UP))) return fail('nebula: the map never came up');
+    if (!(await waitOn(p, shown, null, UP))) return fail('nebula: the canvas was never shown');
+    await p.waitForTimeout(2000); // (as nebula-check.mjs waits before its first shot)
+    await p.evaluate(() => window.__universeDebug.farStars.pops()); // (its row's pops counted from here)
+    await hideAround(p);
+    const m = await measure(p, { width: 1280, height: 720, verdict: (name, ok, detail) => ok || fail(`nebula: ${name} ${JSON.stringify(detail)}`) });
+    await showAround(p);
+    await shoot(p, evidence, 'nebula.jpg');
+    const row = nebulaRow(m);
+    console.log(`nebula    lane 1’s three: ${Object.entries(m).map(([k, { ok, ...v }]) => `${k} ${ok ? 'ok' : 'FAIL'} ${JSON.stringify(v)}`).join('; ')}`);
+    await record('nebula', p, row);
   } finally {
     await p.context().close();
   }

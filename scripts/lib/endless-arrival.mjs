@@ -10,9 +10,9 @@
 // gives up, failing, at 60 s of the scene's clock or 20 minutes of the
 // wall's, whichever comes first, which holds the whole minute at one frame
 // a second. Both clocks are printed when it ends, and it's shot
-// (`arrival.jpg`). It is the check's one long wait.
+// (`arrival.jpg`), and its row recorded there. It is the check's one long wait.
 //
-// arrivalStep({ freshPage, quiet, base, quality, fail, shots }) → { kind, clock, wall } | undefined
+// arrivalStep({ freshPage, quiet, record, base, quality, fail, shots }) → { kind, clock, wall } | undefined
 
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,7 +20,7 @@ import { ARRIVAL, EVENTS } from '../../src/components/universe/director.js';
 
 const WALL = 20 * 60 * 1000; // (the wall's cap, ms)
 
-export async function arrivalStep({ freshPage, quiet, base, quality, fail, shots }) {
+export async function arrivalStep({ freshPage, quiet, record, base, quality, fail, shots }) {
   await quiet(); // (the route's own page parked: one scene drawn at a time)
   const p = await freshPage();
   const t0 = Date.now();
@@ -62,6 +62,7 @@ export async function arrivalStep({ freshPage, quiet, base, quality, fail, shots
     const wall = Math.round((Date.now() - t0) / 1000);
     mkdirSync(shots, { recursive: true });
     await p.screenshot({ path: join(shots, 'arrival.jpg'), type: 'jpeg', quality: 80 });
+    await record('arrival', p); // (its row on its own page, lane 4c's ./endless-rows.mjs)
     if (!first) return fail(`arrival: no event by ${scene} s of the scene's clock (${wall} s of the wall's)`);
     const row = EVENTS[first.kind];
     const gentle = Boolean(row?.gentle) && !row.big && !first.big;

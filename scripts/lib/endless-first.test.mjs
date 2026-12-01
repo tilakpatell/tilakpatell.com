@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FAR_SAVE, LINK_SAVE, NEAR_SAVE, capped, inUpperHalf, lineProblems, linkProblems, linkWithSave, miniStep, outOfOpen, promptSaid, seedOf, whichOpen } from './endless-first.mjs';
+import { FAR_SAVE, LINK_SAVE, NEAR_SAVE, capped, inUpperHalf, lineProblems, linkProblems, linkWithSave, miniStep, nebulaRow, nebulaStep, outOfOpen, promptSaid, seedOf, whichOpen } from './endless-first.mjs';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -142,15 +142,18 @@ describe('the saves the steps seed', () => {
 // a fresh page as the steps off the route's page see one: its storage seeded, its address, what it reads
 function freshPages(reads = () => ({})) {
   const made = [];
-  const freshPage = vi.fn(async (more = {}) => {
+  const freshPage = vi.fn(async (more = {}, opts = {}) => {
     const page = {
       more,
+      opts,
       urls: [],
       shots: [],
       closed: false,
       goto: async (url) => page.urls.push(url),
       evaluate: async () => reads(page),
       screenshot: async ({ path }) => page.shots.push(path),
+      addInitScript: async () => {},
+      waitForTimeout: async () => {},
       context: () => ({ close: async () => (page.closed = true) }),
     };
     made.push(page);
@@ -231,5 +234,57 @@ describe('a link with a save behind it', () => {
     expect(linkProblems({ id: 'marvel', start: 'sel' }, { start: 'sel', saved: true })).toEqual([]);
     expect(linkProblems({ id: 'marvel', start: 'sel' }, { start: 'resume', saved: true })).toEqual(['started as resume, not sel']);
     expect(linkProblems({ id: 'aurelia', start: 'link' }, { start: 'link', saved: false })).toEqual(['no save behind it']);
+  });
+});
+
+// lane 1's three measures as nebula-shots.mjs's measureNebulae gives them (nebula-check.json's, at high)
+const MEASURED = { parallax: { ok: true, predicted: 148, measured: 151.7, pixels: [106256, 110232] }, roll: { ok: true, turn: 30, cloud: 30, cloudShare: 0.054 }, inside: { ok: true, share: 0.994 } };
+const measuring = (m = MEASURED) =>
+  vi.fn(async (p, { verdict }) => {
+    for (const [name, { ok, ...detail }] of Object.entries(m)) verdict(name, ok, detail);
+    return m;
+  });
+
+describe('the nebula step', () => {
+  const dir = () => mkdtempSync(join(tmpdir(), 'endless-first-'));
+  it('measures on a page of its own, held still, and records lane 1’s three beside lane 2’s row there', async () => {
+    const evidence = dir();
+    const { freshPage, made } = freshPages();
+    const record = vi.fn(async () => {});
+    const fail = vi.fn();
+    const quiet = vi.fn();
+    const measure = measuring();
+    await nebulaStep({ freshPage, quiet, record, waitOn: async () => true, fail, base: 'http://x', quality: 'mid', evidence, measure });
+    expect(quiet).toHaveBeenCalled();
+    expect(made).toHaveLength(1);
+    expect(made[0].opts).toEqual({ reducedMotion: 'reduce' }); // (the scene's clock held, as nebula-check.mjs holds it)
+    expect(made[0].urls).toEqual(['http://x/?quality=mid#/universe']);
+    expect(measure).toHaveBeenCalledWith(made[0], expect.objectContaining({ width: 1280, height: 720 }));
+    expect(record).toHaveBeenCalledWith('nebula', made[0], { parallax: { predicted: 148, measured: 151.7 }, roll: { stars: 30, cloud: 30 }, inside: 0.994 });
+    expect(made[0].shots).toEqual([join(evidence, 'nebula.jpg')]);
+    expect(made[0].closed).toBe(true);
+    expect(fail).not.toHaveBeenCalled();
+    rmSync(evidence, { recursive: true });
+  });
+  it('fails a measure lane 1’s check fails, and records it still; and a page that never came up', async () => {
+    const evidence = dir();
+    const { freshPage, made } = freshPages();
+    const record = vi.fn(async () => {});
+    const fail = vi.fn();
+    const flat = { ...MEASURED, parallax: { ok: false, predicted: 148, measured: 60, pixels: [40, 50] } };
+    await nebulaStep({ freshPage, quiet: vi.fn(), record, waitOn: async () => true, fail, base: 'http://x', quality: 'mid', evidence, measure: measuring(flat) });
+    expect(fail.mock.calls.map((c) => c[0])).toEqual(['nebula: parallax {"predicted":148,"measured":60,"pixels":[40,50]}']);
+    expect(record).toHaveBeenCalledWith('nebula', made[0], expect.objectContaining({ parallax: { predicted: 148, measured: 60 } }));
+    fail.mockClear();
+    record.mockClear();
+    await nebulaStep({ freshPage, quiet: vi.fn(), record, waitOn: async () => false, fail, base: 'http://x', quality: 'mid', evidence, measure: measuring() });
+    expect(fail.mock.calls.map((c) => c[0])).toEqual(['nebula: the map never came up']);
+    expect(record).not.toHaveBeenCalled();
+    expect(made.every((p) => p.closed)).toBe(true);
+    rmSync(evidence, { recursive: true });
+  });
+  it('keeps the checklist’s three from lane 1’s measures, and none it didn’t make', () => {
+    expect(nebulaRow(MEASURED)).toEqual({ parallax: { predicted: 148, measured: 151.7 }, roll: { stars: 30, cloud: 30 }, inside: 0.994 });
+    expect(nebulaRow({ parallax: MEASURED.parallax })).toEqual({ parallax: { predicted: 148, measured: 151.7 }, roll: null, inside: null });
   });
 });
