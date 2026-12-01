@@ -14,8 +14,10 @@
 // same ways on, and no modes: `listKey` (its list's key), `kit` ({ label,
 // key, note }: what Loadout is there, the Hangar), `orbit` (its word for the
 // way back up); `onModes` null leaves that one out.
+// `emotes` ([{ id, name }]) and `onEmote(id)`: the emotes as buttons, for a
+// touch screen, which has no key to hold for the wheel.
 
-export default function WorldTab({ world, place, found = 0, places = 0, done = 0, quests = 0, jobs = 0, quest = null, hero = '', onList = null, onJobs = null, onModes = null, onLoadout = null, onOrbit, listKey = 'Q', kit = null, orbit = 'Back to orbit' }) {
+export default function WorldTab({ world, place, found = 0, places = 0, done = 0, quests = 0, jobs = 0, quest = null, hero = '', onList = null, onJobs = null, onModes = null, onLoadout = null, onOrbit, listKey = 'Q', kit = null, orbit = 'Back to orbit', emotes = null, onEmote = null }) {
   return (
     <div className="fm-world">
       <section className="fm-set" aria-label="Where you are">
@@ -77,6 +79,18 @@ export default function WorldTab({ world, place, found = 0, places = 0, done = 0
         <button type="button" className="fm-btn fm-primary" onClick={onOrbit}>
           {orbit}
         </button>
+        {emotes?.length > 0 && onEmote && (
+          <>
+            <h3 className="fm-h fm-world-sub">Emote</h3>
+            <div className="fm-world-acts">
+              {emotes.map((e) => (
+                <button key={e.id} type="button" className="fm-chip" onClick={() => onEmote(e.id)}>
+                  {e.name}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </section>
     </div>
   );

@@ -11,6 +11,8 @@ import { filmFor } from '../../../lib/bf2017/films';
 import { loadingTips } from '../../../lib/bf2017/strings';
 import '../../../lib/bf2017/fonts.css';
 import { usePrepareWait } from '../../worlds/usePrepareWait';
+import { CORE, FIGHT, FIGHT_MS, labelsFor, thumbsOut } from './thumbs';
+import './thumbs.css';
 
 // (shorter names for the thumbs)
 // (a touch button's word: by the card, else by the kind it plays as)
@@ -20,14 +22,17 @@ const touchWord = (id) => TOUCH[id] ?? TOUCH[kindOf(id)] ?? ABILITIES[id].name;
 // A world's 3D (scene.js, a world module on the world runtime:
 // ./module.js) and the controls over it on a
 // touch screen: a stick on the left to walk (pushed all the way, you run),
-// the rest of the screen to look round, and buttons for jumping and for
-// whatever's to hand (E on a keyboard). While the 3D loads the box says
-// so; without 3D, a note that the world needs it.
+// the rest of the screen to look round, and under the right thumb the
+// attack and the jump, the fight's five out only for a fight (./thumbs.js:
+// `fight` is the page's word that one is on), and one button with the
+// prompt's own words while there is something to do (E on a keyboard).
+// While the 3D loads the box says so; without 3D, a note that the world
+// needs it.
 
 // A world outside the galaxy (the Rick and Morty planets) hands in its own
 // `site` (made whole), `missionSpec`, and its books of `models`, `rides`,
 // `props`, `scatter` and `figures` (scene.js's header) in place of `system`.
-export default function SurfaceView({ system = null, site = null, mission = null, missionSpec = null, models = null, rides = null, props: built = null, scatter = null, figures = null, ship, hero = null, loadout, build = null, found, done, compass, net = null, handle, onEvent, onLive = null, effects = null, skillFx = null, frozen = false }) {
+export default function SurfaceView({ system = null, site = null, mission = null, missionSpec = null, models = null, rides = null, props: built = null, scatter = null, figures = null, ship, hero = null, loadout, build = null, found, done, compass, net = null, handle, onEvent, onLive = null, effects = null, skillFx = null, frozen = false, fight = false }) {
   const saber = Boolean(hero && heroById(hero.id)?.weapon === 'saber');
   // (the hero's own two abilities, on the buttons: abilityRules.js)
   const powers = abilitiesOf(hero ? heroSpec(hero) : null);
@@ -44,6 +49,18 @@ export default function SurfaceView({ system = null, site = null, mission = null
   const reduced = useReducedMotion();
   // the lock-on (./surfaceLockOn.js): whether it's on, for the Lock button
   const [lockOn, setLockOn] = useState(false);
+  // what E does now and where the landing has got to, for the touch screen's one button for it (the page draws the words for a keyboard)
+  const [doing, setDoing] = useState(null);
+  const [phase, setPhase] = useState('landing');
+  // the fight's buttons (./thumbs.js): when one was last pressed, and how many are held
+  const [foughtAt, setFoughtAt] = useState(-Infinity);
+  const [held, setHeld] = useState(0);
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!Number.isFinite(foughtAt)) return undefined;
+    const t = setTimeout(() => setTick((n) => n + 1), FIGHT_MS + 60); // (looked at again once the eight seconds are up)
+    return () => clearTimeout(t);
+  }, [foughtAt]);
   // (a hero picked goes on in the world as it is: scene.js's setHero; another
   // mission is another world, made again)
   const { host, on, meant, rt, progress } = useWorld(surfaceModule, {
@@ -52,6 +69,8 @@ export default function SurfaceView({ system = null, site = null, mission = null
     rebuild: `${missionSpec?.id ?? mission ?? 'explore'}${site?.district ? `@${site.district}` : ''}`,
     onEvent: (e) => {
       if (e.type === 'lockOn') setLockOn(e.on);
+      else if (e.type === 'prompt') setDoing(e.text ?? null);
+      else if (e.type === 'phase') setPhase(e.phase);
       events.current?.(e);
     },
   });
@@ -144,9 +163,45 @@ export default function SurfaceView({ system = null, site = null, mission = null
     e.preventDefault();
     view.current?.input?.lockOn?.();
   };
-  const release = (name) => (e) => {
-    e.preventDefault();
-    view.current?.input?.release(name);
+  // the right thumb's buttons (./thumbs.js): each by the scene's own name for
+  // it, held or tapped as the scene takes it; a fight's button pressed brings
+  // the fight's set out, and keeps it out while it's held
+  const SCENE = { guard: saber ? 'block' : 'aim' };
+  const HELD = new Set(['fire', 'power', ...(saber ? ['guard'] : [])]);
+  const out = thumbsOut({ now: performance.now(), foughtAt, held, lockOn, fight });
+  const words = labelsFor({ saber, power: touchWord(powers.power), second: touchWord(powers.second) });
+  const thumb = (id, set) => {
+    const name = SCENE[id] ?? id;
+    const fights = id !== 'jump';
+    const shown = set === 'core' || out;
+    return (
+      <TouchButton
+        key={id}
+        className="surface-thumb"
+        data-id={id}
+        data-set={set}
+        tabIndex={shown ? undefined : -1}
+        aria-hidden={shown ? undefined : true}
+        onPress={(e) => {
+          e.preventDefault();
+          view.current?.input?.press(name);
+          if (!fights) return;
+          setFoughtAt(performance.now());
+          if (HELD.has(id)) setHeld((n) => n + 1);
+        }}
+        onRelease={
+          HELD.has(id)
+            ? () => {
+                view.current?.input?.release(name);
+                setHeld((n) => Math.max(0, n - 1));
+                setFoughtAt(performance.now());
+              }
+            : null
+        }
+      >
+        {words[id]}
+      </TouchButton>
+    );
   };
 
   return (
@@ -165,57 +220,22 @@ export default function SurfaceView({ system = null, site = null, mission = null
           <div className="surface-stick" onPointerDown={stickDown} onPointerMove={stickMove} onPointerUp={stickUp} onPointerCancel={stickUp} aria-hidden="true">
             <span ref={knob} />
           </div>
-          <div className={saber ? 'surface-buttons surface-buttons-saber' : 'surface-buttons surface-buttons-gun'}>
-            {saber ? (
-              <button type="button" className="surface-btn surface-btn-throw" onPointerDown={press('throw')} onContextMenu={(e) => e.preventDefault()}>
-                Throw
-              </button>
-            ) : (
-              <button type="button" className="surface-btn surface-btn-throw" onPointerDown={press('throw')} onContextMenu={(e) => e.preventDefault()}>
-                Vent
-              </button>
+          <div className="surface-thumbs" data-fight={out || undefined}>
+            {CORE.map((id) => thumb(id, 'core'))}
+            {FIGHT.map((id) => thumb(id, 'fight'))}
+            {/* what E does, as its own button, the prompt's words on it: there only while there is something to do */}
+            {doing && phase !== 'landing' && phase !== 'leaving' && (
+              <TouchButton className="surface-use" onPress={press('act')}>
+                {doing}
+              </TouchButton>
             )}
-            {saber ? (
-              <button type="button" className="surface-btn surface-btn-block" onPointerDown={press('block')} onPointerUp={release('block')} onPointerCancel={release('block')} onPointerLeave={release('block')} onContextMenu={(e) => e.preventDefault()}>
-                Block
-              </button>
-            ) : (
-              <button type="button" className="surface-btn surface-btn-aim" onPointerDown={press('aim')} onContextMenu={(e) => e.preventDefault()}>
-                Aim
-              </button>
-            )}
-            <button type="button" className="surface-btn surface-btn-power" onPointerDown={press('power')} onPointerUp={release('power')} onPointerCancel={release('power')} onPointerLeave={release('power')} onContextMenu={(e) => e.preventDefault()}>
-              {touchWord(powers.power)}
-            </button>
-            <button type="button" className="surface-btn surface-btn-power" onPointerDown={press('second')} onContextMenu={(e) => e.preventDefault()}>
-              {touchWord(powers.second)}
-            </button>
-            <button type="button" className="surface-btn surface-btn-dodge" onPointerDown={press('dodge')} onContextMenu={(e) => e.preventDefault()}>
-              Dodge
-            </button>
-            <button type="button" className="surface-btn" onPointerDown={press('jump')} onContextMenu={(e) => e.preventDefault()}>
-              Jump
-            </button>
-            <button type="button" className="surface-btn surface-btn-act" onPointerDown={press('act')} onContextMenu={(e) => e.preventDefault()}>
-              Use
-            </button>
-            <button type="button" className="surface-btn" onPointerDown={press('run')} onPointerUp={release('run')} onPointerCancel={release('run')} onPointerLeave={release('run')} onContextMenu={(e) => e.preventDefault()}>
-              Run
-            </button>
-            <button type="button" className="surface-btn surface-btn-fire" onPointerDown={press('fire')} onPointerUp={release('fire')} onPointerCancel={release('fire')} onPointerLeave={release('fire')} onContextMenu={(e) => e.preventDefault()}>
-              {saber ? 'Swing' : 'Fire'}
-            </button>
-            {/* (last, so the rest keep their places: under Run, in Dodge's
-                column) a tap, the last emote again; held, the wheel, a slide
-                off it toward one and let go */}
-            <button type="button" className="surface-btn surface-btn-emote" onPointerDown={press('emote')} onPointerUp={release('emote')} onPointerCancel={release('emote')} onContextMenu={(e) => e.preventDefault()} aria-haspopup="menu">
-              Emote
-            </button>
-            {/* the lock-on (L on a keyboard): the camera kept on the one you're squared up to; on by itself near a hostile */}
-            <TouchButton className="surface-btn surface-btn-lock" aria-pressed={lockOn} data-on={lockOn || undefined} onPress={toggleLock}>
-              Lock
-            </TouchButton>
           </div>
+          {/* the lock-on (L on a keyboard) comes on by itself near a hostile: its button is there only to let go */}
+          {lockOn && (
+            <TouchButton className="surface-unlock" aria-pressed="true" aria-label="Locked on: let go" onPress={toggleLock}>
+              Unlock
+            </TouchButton>
+          )}
         </div>
       )}
     </WorldHost>

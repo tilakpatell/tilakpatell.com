@@ -713,6 +713,11 @@ export default function Universe({ ask = false }) {
           onShip={pickShip}
           online={online}
           onOnline={() => window.dispatchEvent(new CustomEvent('tp:pilot'))}
+          // (a touch screen's: the view and Rick's portal gun aren't thumb buttons while flying, the menu's Settings tab has them)
+          acts={[
+            { label: 'Change view', note: 'the cockpit, or behind the ship', run: () => map.current.seat?.() },
+            { label: 'Rick’s portal gun', note: 'a portal ahead, to his dimension or home', run: () => map.current.portalGun?.() },
+          ]}
         />
       )}
       {panelNow && panelOf(false)}

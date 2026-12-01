@@ -284,6 +284,14 @@
     align-content: center;
   }
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-cluster .hud-vitals-block > .hud-line { flex-direction: row; justify-content: center; gap: 5px; }
+  /* (quiet, on a phone on its side: the nav's height is nothing there, so this row starts at the screen's top, where the
+     flight menu's chip is, 112 px wide at 14 px in: the shields go beside the chip, on its line, not under it) */
+  @media (max-height: 500px) {
+    :root .universe-page[data-quiet]:not(.galaxy-page) .universe-map[data-ship]:not(.galaxy-map) .universe-cluster .hud-vitals-block {
+      top: calc(env(safe-area-inset-top, 0px) + 14px);
+      left: calc(env(safe-area-inset-left, 0px) + 134px);
+    }
+  }
   /* multiplayer: beside the shields, its card and its news opening down */
   :root .universe-page:not(.galaxy-page):has(.universe-map[data-ship]:not(.galaxy-map)) .universe-online:not([data-floating]) {
     top: var(--hud-row-t);
