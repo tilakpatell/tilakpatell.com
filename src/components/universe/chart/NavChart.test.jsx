@@ -4,6 +4,7 @@ import NavChart from './NavChart';
 import { project, toFrame } from './projection';
 import { HAND_MARKS, markById } from './marks';
 import { stageFrame, stageView } from './stage';
+import { SHIP_SHAPES } from './shipShapes';
 
 const frame = stageFrame({ w: 1220, h: 880 }, { top: 110, right: 340 });
 const view = stageView({ range: 120000 });
@@ -95,6 +96,36 @@ describe('the nav map’s chart', () => {
     expect(draw({ readout: 'Sector 0, 0, 0' })).toContain('A square: 1/10 sector');
     expect(draw({ view: stageView({ range: 400 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 1/1,000 sector');
     expect(draw({ view: stageView({ range: 3000000 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 5 sectors');
+  });
+});
+
+describe('the ship you fly, on the chart', () => {
+  const ship = { x: 0, y: 0, z: 0, heading: 0 };
+  it('is drawn as itself: the crew’s ship, or a plain fighter', () => {
+    for (const kind of ['falcon', 'xwing', 'cruiser', 'rv']) {
+      const html = draw({ ship, shipKind: kind });
+      expect(tags(html, 'navmap-ship')[0]).toContain(`data-ship="${kind}"`);
+      expect(html).toContain(`<path d="${SHIP_SHAPES[kind].hull}" class="navmap-ship-hull"`);
+    }
+    const plain = draw({ ship });
+    expect(tags(plain, 'navmap-ship')[0]).toContain('data-ship="plain"');
+    expect(plain).toContain(`<path d="${SHIP_SHAPES.plain.hull}" class="navmap-ship-hull"`);
+  });
+  it('lies on the plane with its nose the way it’s heading, turned with the chart', () => {
+    const flat = Math.cos(view.pitch);
+    const html = draw({ ship, shipKind: 'falcon' });
+    expect(html).toContain(`<g transform="scale(1 ${+flat.toFixed(3)})">`); // (its ring flattened as the plane is)
+    expect(html).toContain(`<g transform="scale(1 ${+Math.sqrt(flat).toFixed(3)})">`); // (the ship by half as much)
+    expect(html).toContain('<g transform="rotate(-90) scale(1.5)">'); // (heading 0 is −z: up the plane)
+    expect(draw({ ship: { ...ship, heading: -Math.PI / 2 }, shipKind: 'falcon' })).toContain('<g transform="rotate(0) scale(1.5)">');
+    expect(draw({ ship, shipKind: 'falcon', view: stageView({ range: 120000, yaw: Math.PI / 2 }) })).toContain('<g transform="rotate(0) scale(1.5)">');
+    // looking straight down, it isn't flattened at all
+    expect(draw({ ship, shipKind: 'falcon', view: stageView({ range: 120000, pitch: 0 }) })).toContain('<g transform="scale(1 1)">');
+  });
+  it('has its ring and its engines’ glow', () => {
+    const html = draw({ ship, shipKind: 'xwing' });
+    expect(tags(html, 'navmap-ship-halo')).toHaveLength(1);
+    expect(tags(html, 'navmap-ship-engine')).toHaveLength(SHIP_SHAPES.xwing.engines.length);
   });
 });
 

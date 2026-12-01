@@ -216,6 +216,8 @@ export const CHART_WORDS = {
   zoomOut: 'Zoom out',
   toShip: 'Back to the ship',
   flat: 'Look straight down',
+  wide: 'Expand the chart',
+  narrow: 'Bring the panel back',
   tilt: 'Tip the chart back up',
   squares: (n) => `A square: ${n === 1 ? '1 sector' : n > 1 ? `${n} sectors` : `1/${Math.round(1 / n).toLocaleString('en-US')} sector`}`,
   fit: 'Show everything',

@@ -27,6 +27,12 @@ The owner, of the endless universe’s map and its sectors: it looks like garbag
 - **A far place is a far light.** A place’s light is 0.62 of its size at the universe’s zoom and 0.8 at the neighbourhood’s; one whose name has thinned out is half that again, on no stem.
 - **A crowd of generated planets is not drawn.** A system’s planets are a few thousand units from one another; on a true scale a sector across, the hundred and twenty round the ship (`places/genMarks.js`) were a heap of lights on one spot. A generated place within 54 px of one already named is left off the chart altogether till the chart is close enough for it to stand apart, so from far out there are a few, far apart, and the rest come in one by one as it closes on them. A hand-made place in a crowd keeps a small light: it is one of the portfolio’s. The place picked is never let go of.
 
+## The whole window, and your own ship on it (1 December, the owner: expand the map, and let us see our ship as a ship on it)
+
+- **The dialog fills the window.** It was held to 1,220 × 880; on a bigger screen the chart was a panel with the map behind it showing round its edges. Space wants the room.
+- **The chart can have all of it.** Its last tool puts the side panel away (`NavMap.jsx`’s `wide`); on a phone the stage takes the panel’s room. A place picked brings the panel, and its card, back.
+- **The ship is the ship you fly** (`chart/shipShapes.js`): the Falcon, the X-wing, Rick’s cruiser or the RV, seen from above, lying on the plane with its nose the way it is heading and its engines lit; a plain fighter for a ship the chart doesn’t know. It turns in the plane’s own turn (`planeAngle`), and flattens by half as much as the plane does, so it still reads as itself seen from low over it. Whose ship it is comes from where the page keeps it (`crews.js`’s `SHIP_KEY`), read as the map opens.
+
 ## Consequences
 
 - The spec’s “0.375-power family” no longer describes the nav map; it still describes the mini-map.
