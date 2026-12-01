@@ -380,13 +380,10 @@ export default function Universe({ ask = false }) {
     return true;
   };
 
-  // Dived into a generated planet: the hand-off to the planet flight's page.
-  // The page's fade comes up in the cloud you dove through, and a moment on
-  // (landPlan's) the route goes, with the planet's row and that cloud in its
-  // state. Should the scene give up before the route was asked for (the page
-  // never went), the fade lifts and the ship flies on; once asked, the router
-  // is on its way to the flight's page and the page stays covered till it
-  // comes. A turn-back from a giant is the scene's own line.
+  // Dived into a generated planet: the hand-off to the planet flight's page. The page's fade comes up in the cloud you dove
+  // through, and a moment on (landPlan's) the route goes, with the planet's row and that cloud in its state. Should the scene
+  // give up before the route was asked for (the page never went), the fade lifts and the ship flies on; once asked, the router is
+  // on its way to the flight's page and the page stays covered till it comes. A turn-back from a giant is the scene's own line.
   const landed = (e) => {
     setDiving((was) => divingNow(was, e));
     const a = landAction(e, { asked: asked.current });
