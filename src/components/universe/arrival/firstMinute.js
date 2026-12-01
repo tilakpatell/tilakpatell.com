@@ -83,7 +83,14 @@
 //   Expanse's built bodies ([{ id, at, r }]), here() the generated place the ship is at, shown()
 //   whether the canvas is shown (its box's data-gl is 'on'), wall() the page's seconds, now() the
 //   shared clock (a save's t), view() the canvas and its open part (parks.js's View). `state` is the
-//   scene's: ship, clock, held, flown, dive, crash, jump, auto, kind, at, yaw
+//   scene's: ship, clock, held, flown, dive, crash, jump, auto, kind, at, yaw, carryT and arrived.
+//   carryT is the shared clock the scene's carry by a moving place goes on from (places/carry.js):
+//   held at now() while a resume waits to settle, and set to it as the settle parks the ship off a
+//   body, so the motion the settle catches up on isn't carried as well; and the time a save's t and
+//   debug.offset() read, the ship's place being for the carry's time, not the clock's. arrived is a
+//   trip's end, a new { id } each time: a settle that moves the ship ends one at the place, which lane
+//   3's here() prefers, as its own keeps the system a still ship was in before the settle, and
+//   carries the ship only by the place it's at
 // straightIn(): a resume starts with the camera behind the ship, not swooping in from the home
 //   overview, which from millions out would cross the universe in a blur; the arrival, a pick and a
 //   link frame as before
@@ -168,9 +175,12 @@ export function createFirstMinute({
   };
 
   const placeOf = (s) => here() ?? s.at ?? null;
+  // (the shared clock's time the ship's place is for: each frame carries it to the time the frame before had, then
+  // moves the clock on, so a save's t and the offset read are the carry's, else the clock)
+  const timeOf = (s) => s?.carryT ?? now();
   const unsafe = (s) => !s?.ship || Boolean(s.held || s.dive || s.crash || s.jump) || onFoot() || frozen() || !clearToResume(s.ship, bodies(), places?.solids?.() ?? []);
   const unsettled = () => settling && plan?.settled === null;
-  const write = (ship, place, t = now()) => {
+  const write = (ship, place, t = timeOf(st)) => {
     if (!shared || restarting || !ship) return false;
     const w = whereOf(ship, { place, t });
     if (!w || !writeSaved(saves, w)) return false;
@@ -256,6 +266,9 @@ export function createFirstMinute({
       return;
     }
     if (!shifted) {
+      // (the scene's carry by a moving place held at the clock till then: the saved spot is by the planet as it was,
+      // and from the page's start the carry would move the ship again by all the settle catches up on)
+      s.carryT = now();
       const d = places?.find?.(plan.place) ?? null;
       if (d) {
         shifted = true;
@@ -263,6 +276,7 @@ export function createFirstMinute({
         const b = d.moving ? atTime(d, plan.saved.t) : null;
         if (a && b) {
           s.ship = { ...s.ship, x: s.ship.x + a[0] - b[0], y: s.ship.y + a[1] - b[1], z: s.ship.z + a[2] - b[2] };
+          s.arrived = { id: plan.place }; // (a trip's end there: lane 3's here() keeps the system a still ship came in at)
           put = spot(s.ship);
           plan.settled = 'moved';
         } else plan.settled = 'kept';
@@ -278,6 +292,8 @@ export function createFirstMinute({
     const p = places?.park?.(hit.id, [s.ship.x, s.ship.z]) ?? null;
     if (!p) return;
     s.ship = { ...s.ship, ...p };
+    s.carryT = now();
+    s.arrived = { id: hit.id };
     put = spot(s.ship);
     plan.settled = 'parked';
   };
@@ -289,7 +305,7 @@ export function createFirstMinute({
     lastShip.y = ship.y;
     lastShip.z = ship.z;
     lastShip.heading = ship.heading;
-    lastShip.t = now();
+    lastShip.t = timeOf(st);
   };
   const saveStep = (s) => {
     if (!shared || restarting) return;
@@ -338,7 +354,7 @@ export function createFirstMinute({
       if (!s || !id) return null;
       const hand = destinationById(id);
       const d = hand ? null : (places?.resolve?.(id) ?? null);
-      const at = hand ? hand.at : d ? atTime(d, now()) : null;
+      const at = hand ? hand.at : d ? atTime(d, timeOf(st)) : null;
       return at ? [s.x - at[0], s.y - at[1], s.z - at[2]] : null;
     },
     save: () => save(),
