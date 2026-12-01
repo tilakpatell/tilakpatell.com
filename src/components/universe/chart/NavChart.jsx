@@ -9,6 +9,7 @@ import { SECTOR, parseSpaceId } from '../../../lib/space/address';
 import { STAGE, gridSteps, horizonAt, lightAt, northOf, stageDust, stageFrame, stageGrid } from './stage';
 import { paintStage } from './paint';
 import { planeAngle, shipShape } from './shipShapes';
+import { farRegionMarks } from './farRegions';
 import ChartTools from './ChartTools';
 import { CHART_WORDS } from '../words';
 
@@ -45,6 +46,7 @@ const REGION_SPACING = 0.08;
 const DEFAULT_FRAME = stageFrame();
 // (the ship's own size by how far out the chart is: a little bigger close in, where it's among the stations)
 const SHIP_SIZE = { system: 1.7, neighbourhood: 1.5, universe: 1.35 };
+const SHIP_FAR = 2000000; // (pulled out past this it's smaller again: a ship among regions, not over them)
 const OUT_UP = 70; // (navmap.css's .navmap-out: how far up from the stage's foot the way out sits, over the bar)
 
 const pct = (frame, x, y) => ({ left: `${(x / frame.w) * 100}%`, top: `${(y / frame.h) * 100}%` });
@@ -68,7 +70,7 @@ const sectorName = (sector, here) => (here ? CHART_WORDS.sector(sector) : sector
 // with no name: the chart reads from the focus outward.
 // quietOf(placed, keep, lightOf) → the ids of the places left unnamed.
 const THIN = 54;
-const FAINT = 0.55;
+const FAINT = 0.7;
 function quietOf(placed, keep, lightOf) {
   const named = [];
   const quiet = new Set();
@@ -131,7 +133,8 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
     const p = project(view, m.at);
     return p.inside && !toFrame(frame, [p.u, p.v]).edge;
   };
-  const shown = marks.filter(onStage);
+  // (pulled far out, the regions across the whole stage, past the ship's own ring of them: farRegions.js)
+  const shown = [...marks, ...farRegionMarks(view, new Set(marks.map((m) => m.id)))].filter(onStage);
   const options = {
     level,
     // (home is always on the chart: at the edge, the way back, when it's far; close in on it, the sun says it)
@@ -235,7 +238,7 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
               </g>
               {/* (the ship lies on it too, turning in the plane's own turn; it flattens by half as much as the plane does, so it still reads as itself seen from low over it) */}
               <g transform={`scale(1 ${+Math.sqrt(flat).toFixed(3)})`}>
-                <g transform={`rotate(${+planeAngle(ship.heading, view.yaw).toFixed(2)}) scale(${SHIP_SIZE[level] ?? 1})`}>
+                <g transform={`rotate(${+planeAngle(ship.heading, view.yaw).toFixed(2)}) scale(${view.range > SHIP_FAR ? 1.05 : (SHIP_SIZE[level] ?? 1)})`}>
                   <path d="M12 0 L62 -17 A64 64 0 0 1 62 17 Z" className="navmap-ship-beam" />
                   {hull.engines.map(([x, y]) => (
                     <circle key={`${x},${y}`} cx={x} cy={y} r="3.2" className="navmap-ship-engine" />

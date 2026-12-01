@@ -6,6 +6,7 @@ import { mapSectorOf } from './layout';
 import { sectorAt } from '../../lib/space/address';
 import { LENGTH } from './scale';
 import { STAGE } from './chart/stage';
+import { levelOf } from './chart/projection';
 import { HAND_MARKS, liveMarks, markById, openView, presetOf, presetView } from './chart/marks';
 import { chartKey } from './chart/input';
 import { useChartView } from './chart/useChartView';
@@ -80,7 +81,12 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const side = useRef(null);
   const close = useRef(null);
   const search = useRef(null);
-  const [open] = useState(() => openView(now?.ship));
+  // (it opens wider than the places need: the hand-made universe a knot of lights with the Expanse's named
+  // regions all round it, so the first look says how much space there is; in the Curve, close in, as it was)
+  const [open] = useState(() => {
+    const v = openView(now?.ship);
+    return levelOf(v.range) === 'universe' ? { ...v, range: v.range * STAGE.open } : v;
+  });
   const { frame, covers } = useStageFrame(box);
   const chart = useChartView(box, { open, ship: now?.ship ?? null, frame });
   const preset = presetOf(chart.view);

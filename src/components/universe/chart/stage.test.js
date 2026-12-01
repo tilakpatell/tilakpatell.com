@@ -49,7 +49,7 @@ describe('the nav map’s stage', () => {
     expect(gridSteps(1000000)).toMatchObject({ coarse: SECTOR * 5, fine: SECTOR, sectors: 1 });
     expect(gridSteps(3000000).coarse).toBe(SECTOR * 25);
     let last = Infinity;
-    for (const range of [3000000, 1200000, 500000, 250000, 120000, 60000, 20000, 9000, 2000, 300]) {
+    for (const range of [48000000, 12000000, 3000000, 1200000, 500000, 250000, 120000, 60000, 20000, 9000, 2000, 300]) {
       const g = gridSteps(range);
       expect((STAGE.span * range) / g.coarse).toBeLessThanOrEqual(STAGE.squares);
       expect(g.coarse).toBeLessThanOrEqual(last); // (closing in never coarsens it)
@@ -136,7 +136,7 @@ describe('the nav map’s stage', () => {
     expect(shift).toBeGreaterThan(0);
     expect(shift).toBeLessThan(20);
     // every zoom has them, from a system to everything
-    for (const range of [300, 4000, 60000, 1200000, 3000000]) {
+    for (const range of [300, 4000, 60000, 1200000, 3000000, 48000000]) {
       const n = stageDust(stageView({ range }), frame).length;
       expect(n).toBeGreaterThan(100);
       expect(n).toBeLessThan(6000);
