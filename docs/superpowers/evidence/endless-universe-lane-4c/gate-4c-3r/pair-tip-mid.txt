@@ -1,0 +1,92 @@
+start     {"at":[821,272,376],"start":"arrival","sector":"E:0,0","loaded":27,"built":[],"workMs":0.6,"discs":214,"calls":95,"tris":518681,"around":{"count":6,"nearest":811.211126967987},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":1255.4,"next":2.7,"workBudget":1.5}
+system    {"at":[10110,-3713,13227],"start":"arrival","sector":"E:0,0","loaded":27,"built":["E:0,0:19"],"workMs":1.4,"discs":222,"calls":41,"tris":149441,"around":{"count":15,"nearest":1073.0218295179038},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":654.6,"next":3.6,"workBudget":1.5}
+nebula    lane 1’s three: parallax ok {"predicted":148,"measured":150.7,"pixels":[47947,54615]}; roll ok {"turn":30,"cloud":30,"cloudShare":0.029}; inside ok {"share":0.995}
+nebula    {"at":[-57479,175,292351],"start":"arrival","sector":"E:0,2","loaded":36,"built":[],"workMs":1.5,"discs":82,"calls":29,"tris":42901,"around":{"count":10,"nearest":2699.9999999999955},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":425.8,"next":9,"workBudget":1.5,"parallax":{"predicted":148,"measured":150.7},"roll":{"stars":30,"cloud":30},"inside":0.995}
+dive      E:1,0:256:1: #/fly/e:1,0:256:1?at=0.0000,-10.5247,90.0000; handed off by 3.11 s in, the route by 4.66 s in; the flight up over the spot (started 0.00 m from it), its ground under the ship
+ground    set down 25 m from where L was pressed, 2.50 m over the ground; walked 2 m and 300 m off (depth 6), the feet on the ground; back in
+back      #/universe/E:1,0:256:1: parked in E:1,0:256:1's orbit, facing it
+back      {"at":[67685,7969,1981],"start":"link","sector":"E:1,0","loaded":36,"built":[],"workMs":1.3,"discs":277,"calls":42,"tris":129141,"around":{"count":17,"nearest":705.0842564649772},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":741.8,"next":2.4,"workBudget":1.5}
+events    30 kinds: hunt, destroyer, council, roadblock, distress, convoy, comet, supernova, flare, rift, leviathan, meteors, bounty, remover, minefield, escort, eclipse, battle, stranded, treasure, wormhole, trader, waylay, smuggler, derelict, stormfront, cometpass, tidal, migration, bloom
+event     hunt       ok   out: true, side: own, at 69158,7978,3623, here {"system":"E:1,0:256","holder":"rickmorty","core":false}, registered at 69158,7978,3623
+event     destroyer  ok   out: true, side: own, at 69158,7978,3623, here {"system":"E:1,0:256","holder":"rickmorty","core":false}, registered at 69158,7978,3623
+event     council    ok   out: true, side: rickmorty, at 69158,7978,3623, here {"system":"E:1,0:256","holder":"rickmorty","core":false}, registered at 69158,7978,3623
+event     roadblock  ok   out: true, side: own, at 69158,7978,3623, here {"system":"E:1,0:256","holder":"rickmorty","core":false}, registered at 69158,7978,3623
+event     distress   ok   out: true, side: own, at 69158,7978,3623, here {"system":"E:1,0:256","holder":"rickmorty","core":false}, registered at 69158,7978,3623
+event     convoy     ok   out: true, side: own, at 69158,7978,3623, here {"system":"E:1,0:256","holder":"rickmorty","core":false}, registered at 69107,7979,3554
+event     comet      ok   out: true, side: own, at 69158,7978,3623, here {"system":"E:1,0:256","holder":"rickmorty","core":false}, registered at 69158,7978,3623
+event     supernova  ok   out: true, side: own, at 69158,7978,3623, here {"system":"E:1,0:256","holder":"rickmorty","core":false}, registered at 45600,300,14400
+event     flare      ok   out: true, side: own, at 69158,7978,3623, here {"system":"E:1,0:256","holder":"rickmorty","core":false}, registered at 67231,7978,1441
+event     rift       ok   out: true, side: own, at 69158,7978,3623, here {"system":"E:1,0:256","holder":"rickmorty","core":false}, registered at 69144,7978,3589
+event     rift       thrown to E:1,0:19, parked at 96008,11457,11141
+event     leviathan  ok   out: true, side: own, at 95031,11457,10946, here {"system":"E:1,0:19","holder":"starwars","core":false}, registered at 95031,11457,10946
+event     meteors    ok   out: true, side: own, at 95031,11457,10946, here {"system":"E:1,0:19","holder":"starwars","core":false}, registered at 95031,11457,10946
+event     bounty     ok   out: true, side: own, at 95031,11457,10946, here {"system":"E:1,0:19","holder":"starwars","core":false}, registered at 95031,11457,10946
+event     remover    ok   out: false, side: own, at 180724,600,-149458, here {"system":null,"holder":null,"core":true}, registered at 180724,600,-149458
+event     minefield  ok   out: true, side: own, at 176711,-6449,-156105, here {"system":"E:1,-1:167","holder":"breakingbad","core":false}, registered at 176711,-6449,-156105
+event     escort     ok   out: true, side: own, at 176711,-6449,-156105, here {"system":"E:1,-1:167","holder":"breakingbad","core":false}, registered at 176711,-6449,-156105
+event     eclipse    ok   out: true, side: own, at 175175,-5213,-158649, here {"system":"E:1,-1:167","holder":"breakingbad","core":false}, registered at 175175,-5213,-158649, across E:1,-1:167
+event     battle     ok   out: true, side: own, at 175175,-6449,-155677, here {"system":"E:1,-1:167","holder":"breakingbad","core":false}, registered at 175175,-6449,-156446
+event     battle     fight one lowrider lowrider lowrider on a freighter with xwing xwing, fight two's freighter 324 from its, both listed
+event     stranded   ok   out: true, side: own, at 174970,-6449,-155684, here {"system":"E:1,-1:167","holder":"breakingbad","core":false}, registered at 174492,-6619,-156359
+event     treasure   ok   out: true, side: own, at 174970,-6449,-155684, here {"system":"E:1,-1:167","holder":"breakingbad","core":false}, registered at 175386,-6637,-156224
+event     wormhole   ok   out: true, side: own, at 174970,-6449,-155684, here {"system":"E:1,-1:167","holder":"breakingbad","core":false}, registered at 175003,-6449,-155815
+event     wormhole   thrown 44.6 sectors, from E:1,-1 to 41,5,-20, came from wormhole:3 (A wormhole)
+event     trader     ok   out: true, side: starwars, at 4930453,602150,-2332916, here {"system":"E:41,-19,5:163","holder":null,"core":false}, registered at 4930527,601957,-2332842
+event     trader     picked E:41,-19,5:w10163 (Queei Exchange), jumped there from 4,000 off, docked
+event     waylay     ok   out: true, side: own, at 4929087,601756,-2334283, here {"system":"E:41,-19,5:163","holder":null,"core":false}, registered at 4929087,601756,-2334283
+event     waylay     marked, jumped for E:41,-19,5:209:0 (27711 off), pulled out 5634 short, interdicted, still on the map with nothing docked
+event     smuggler   ok   out: true, side: own, at 4953457,610399,-2335308, here {"system":"E:41,-19,5:209","holder":null,"core":false}, registered at 4953572,610396,-2335322
+event     smuggler   a madrigal running, 2 of isb after it
+event     derelict   ok   out: true, side: own, at 4953358,603846,-2334689, here {"system":null,"holder":null,"core":false}, registered at 4953042,603846,-2332714
+event     derelict   at 4953042,603846,-2332714, from 400 off: awake, 2 weequay out of it, the shields at 94.5
+event     stormfront ok   out: true, side: own, at 4954058,610399,-2334126, here {"system":"E:41,-19,5:209","holder":null,"core":false}, registered at 4954400,610453,-2335038
+event     stormfront in it at 4954408,610452,-2335030: the shields at 99.4, the HUD scrambled, “An ion storm front: your shields are draining”
+event     cometpass  ok   out: true, side: own, at 4953666,610399,-2334640, here {"system":"E:41,-19,5:209","holder":null,"core":false}, registered at 4953703,610458,-2334611
+event     cometpass  its head 279 off, its closest 72.7 off your path and 19.8 ahead; then 147 off, 24 shards of ice
+event     tidal      ok   out: false, side: own, at 27957,200,-22016, here {"system":null,"holder":null,"core":true}, registered at 25920,200,-21060
+event     tidal      2249.3 off its hole, pulled at k 0.25 to 2248.6 off; 16 rocks and 1 ship dragged in
+event     migration  ok   out: true, side: own, at 28499,2304,-14826, here {"system":"E:0,0:66","holder":"starwars","core":false}, registered at 36417,293,-3304
+event     migration  13 of them, 13 on their way, up to 972 long, sharing their matrices: true; looked at their middle 15772 off, the nearest 14044 off
+event     bloom      ok   out: true, side: own, at 28499,2304,-14826, here {"system":"E:0,0:66","holder":"starwars","core":false}, registered at 28525,2308,-14595
+event     bloom      45 glowing things, their middle 233 off, the first’s colour 3.02 at its brightest
+events    {"at":[28499,2304,-14826],"start":"link","sector":"E:0,0","loaded":27,"built":["E:0,0:66"],"workMs":1.1,"discs":230,"calls":46,"tris":119121,"around":{"count":17,"nearest":1244.7464463649437},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":524.1,"next":4.1,"workBudget":1.5}
+link      E:1,0:0:0: started at Lithialsur, its card up
+link      {"at":[130497,416,-4660],"start":"link","sector":"E:1,0","loaded":28,"built":[],"workMs":1.2,"discs":35,"calls":40,"tris":92201,"around":{"count":13,"nearest":325.8487716848687},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":1075.8,"next":1.1,"workBudget":1.5}
+link      /universe/marvel over a save: sel, at 180859,600,-149512 (marvel), not resumed
+link      /universe/aurelia over a save: link, at -13262,135,-16834 (no place), not resumed
+link      /universe/E:1,0:0:0 over a save: link, at 130351,427,-4690 (E:1,0:0:0), not resumed
+travel    E:1,0:0 by super: parked at 131792,416,-4335
+travel    E:1,0:0: {"map":"ok"}
+travel    E:2,0:0 by hyper: parked at 208458,-333,-47247
+travel    E:2,0:0: {"map":"ok"}
+travel    E:1,0:0:0 by super: parked and carried 30 s
+travel    {"at":[130473,440,-4613],"start":"resume","sector":"E:1,0","loaded":36,"built":["E:1,0:0"],"workMs":1.3,"discs":321,"calls":35,"tris":85359,"around":{"count":14,"nearest":283.75578605447487},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":607,"next":0.9,"workBudget":1.5}
+pick      Ledex tagged, and a click flies there
+pick      {"at":[130523,416,-3066],"start":"resume","sector":"E:1,0","loaded":36,"built":["E:1,0:0"],"workMs":1.1,"discs":315,"calls":53,"tris":196285,"around":{"count":16,"nearest":1268.7938716604867},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":979.9,"next":4.2,"workBudget":1.5}
+gas       E:1,0:0:0: turned back, and out of its air for 30 frames (at 1.02 of its air's top at the nearest)
+gas       {"at":[130350,442,-4552],"start":"resume","sector":"E:1,0","loaded":36,"built":["E:1,0:0"],"workMs":1.1,"discs":321,"calls":41,"tris":124669,"around":{"count":13,"nearest":279.26890826787064},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":718.4,"next":0.9,"workBudget":1.5}
+row       start      universe  ok    errors 0 pops 0 workMs 0.6/1.5 map ok frameMs 1255.4 within9 6 nearest 811.21 next 2.7
+row       system     universe  ok    errors 0 pops 0 workMs 1.4/1.5 map ok frameMs 654.6 within9 15 nearest 1073.02 next 3.6
+row       nebula     universe  ok    errors 0 pops 0 workMs 1.5/1.5 map ok frameMs 425.8 within9 10 nearest 2700 next 9 parallax {"predicted":148,"measured":150.7} roll {"stars":30,"cloud":30} inside 0.99
+row       dive       fly       ok    errors 0 pops — workMs — map — frameMs — within9 — nearest — next —
+row       ground     fly       ok    errors 0 pops — workMs — map — frameMs — within9 — nearest — next —
+row       back       universe  ok    errors 0 pops 0 workMs 1.3/1.5 map ok frameMs 741.8 within9 17 nearest 705.08 next 2.4
+row       events     universe  ok    errors 0 pops 0 workMs 1.1/1.5 map ok frameMs 524.1 within9 17 nearest 1244.75 next 4.1
+row       link       universe  ok    errors 0 pops 0 workMs 1.2/1.5 map ok frameMs 1075.8 within9 13 nearest 325.85 next 1.1
+row       travel     universe  ok    errors 0 pops 0 workMs 1.3/1.5 map ok frameMs 607 within9 14 nearest 283.76 next 0.9
+row       pick       universe  ok    errors 0 pops 0 workMs 1.1/1.5 map ok frameMs 979.9 within9 16 nearest 1268.79 next 4.2
+row       gas        universe  ok    errors 0 pops 0 workMs 1.1/1.5 map ok frameMs 718.4 within9 13 nearest 279.27 next 0.9
+arrival     ok       starts at the arrival: arrival not run
+rim         not run  crosses the old rim
+boundary    not run  crosses a sector boundary
+system      ok       enters a generated system
+nebula      ok       flies into a nebula
+gargantuan  not run  reaches a gargantuan
+climb       not run  climbs 50,000 units straight up
+land        ok       lands on a generated planet
+return      ok       returns
+things      not run  forces every kind of thing … once
+events      ok       … and every event once
+extras      ok       every other step: portal not run; resume not run; home not run; mini not run; act not run; flat not run; dock not run; terminal not run; life not run; fights not run; map not run
+checklist ok
+ok

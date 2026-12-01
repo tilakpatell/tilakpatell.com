@@ -13,6 +13,19 @@ async function reach(entry) {
   }
   return [...seen].map((f) => f.slice(ROOT.length));
 }
+// the packages a source reaches by static imports ('three' for 'three/examples/…', '@scope/name' whole)
+async function packages(entry) {
+  const out = new Set();
+  for (const f of await reach(entry)) {
+    const text = uncomment(readFileSync(ROOT + f, 'utf8'));
+    for (const m of [...text.matchAll(FROM), ...text.matchAll(SIDE_EFFECT)]) {
+      const spec = m[2];
+      if (spec.startsWith('.') || spec.startsWith('/')) continue;
+      out.add(spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]);
+    }
+  }
+  return [...out];
+}
 const GENERATOR = /^src\/components\/expanse\/gen\/(space|sector|systems|things|stations|tables|names|keepOuts|grid|job|catalogue|gargantuans|finder|companions)\.js$|^src\/components\/expanse\/gen\/extras\/[^/]+\.js$|^src\/components\/universe\/places\/(resolve|cards)\.js$|^src\/components\/universe\/things\/(cards|rules)\.js$|^src\/components\/universe\/gargantuans\/rules\.js$|^src\/components\/universe\/charted\/(pick|sceneChart)\.js$/;
 
 // (nav.js itself; ⌘K, preloaded on every page; the home page's lower half, which reaches nav.js
@@ -39,5 +52,32 @@ describe('the universe’s page', () => {
   it('reaches neither the resolver nor the cards', async () => {
     const files = await reach('src/pages/Universe.jsx');
     expect(files.filter((f) => /places\/(resolve|cards)\.js$/.test(f))).toEqual([]);
+  });
+});
+
+describe('the arrival’s pure half reaches no three.js and no React', () => {
+  // (lane 4c: each runs in Node, and its test runs before its drawing half)
+  it.each([
+    'src/components/expanse/gen/arrivalGiant.js',
+    'src/components/universe/arrival/parks.js',
+    'src/components/universe/arrival/where.js',
+    'src/components/universe/arrival/start.js',
+  ])('%s', async (entry) => {
+    expect((await packages(entry)).filter((p) => p === 'three' || p === 'react' || p.startsWith('react-'))).toEqual([]);
+  });
+  it('would see three.js where a file reaches it', async () => {
+    // (the drawn Expanse's near layer: so the walk above can fail)
+    expect(await packages('src/components/expanse/scene/near.js')).toContain('three');
+  });
+});
+
+describe('the saved position reaches no generator, so the pages that read it load none', () => {
+  // (lane 4c: the flat map and the nav map's Home read where the ship was left. Not lane 3's it.each above,
+  // which also holds that each entry reaches nav.js: where.js doesn't)
+  it.each([
+    'src/components/universe/arrival/where.js',
+    'src/components/universe/FlatMap.jsx',
+  ])('%s reaches none of it', async (entry) => {
+    expect((await reach(entry)).filter((f) => GENERATOR.test(f))).toEqual([]);
   });
 });

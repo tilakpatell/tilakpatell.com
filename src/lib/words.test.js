@@ -158,7 +158,8 @@ describe('the shell and the universe map', () => {
   // (components/universe/words.js is not on the list: it still says “the hyperdrive’s range”.
   // The ships' names the scene says on foot moved there from scene.js, and the
   // words for landing on a generated planet and walking on it were written
-  // there first, so each of those is read alone)
+  // there first, as were the arrival's line and the nav map's way home, so
+  // each of those is read alone)
   const MAP_WORDS = 'components/universe/words.js';
   // one `export const NAME = …` of a file, to the line that ends it (its
   // `;`), with every other line blanked, so a hit's line is the file's
@@ -182,7 +183,7 @@ describe('the shell and the universe map', () => {
     expect(hits, say(MAP_WORDS, hits)).toEqual([]);
   });
 
-  it.each(['LAND_WORDS', 'FOOT_WORDS'])('says %s in no retired word, with curly quotes', (name) => {
+  it.each(['LAND_WORDS', 'FOOT_WORDS', 'ARRIVAL_WORDS', 'NAV'])('says %s in no retired word, with curly quotes', (name) => {
     const words = userStrings(only(MAP_WORDS, name));
     expect(words.length).toBeGreaterThan(0);
     const hits = retiredIn(words, MAP_WORDS);

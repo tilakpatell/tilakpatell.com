@@ -8,6 +8,7 @@ import { addBodies } from './systems';
 import { fullSector } from './space';
 import { PLANET_SIZE } from './catalogue';
 import { ARRIVAL_BASE, ARRIVAL_MAX, GARGANTUAN, GARGANTUAN_FORMS, checkGargantuan, formOf, gargantuanKeeps, gargantuanOf, gargantuanSectors, hasGargantuan, residuesOf } from './gargantuans';
+import { ARRIVAL_GIANT } from './arrivalGiant';
 
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const near = (r) => { const out = []; for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) for (let z = -r; z <= r; z++) out.push([x, y, z]); return out; };
@@ -78,7 +79,7 @@ describe('gargantuans', () => {
   });
   it('holds the arrival’s at w4, one at most, in the core of the shared universe only, and keeps the core off it', () => {
     expect(ARRIVAL_BASE).toBe(4);
-    expect(fullSector(UNIVERSE, 0, 0, 0, { lattice: false }).extras.arrival).toEqual([]);
+    expect(fullSector(UNIVERSE, 0, 0, 0, { lattice: false }).extras.arrival.map((r) => r.name)).toEqual([ARRIVAL_GIANT.name]);
     expect(fullSector(UNIVERSE, 0, 0, 0, { lattice: false }).extras.gargantuan).toEqual([]);
     const row = checkGargantuan({ kind: 'hole', gargantuan: true, name: 'Test', at: [30000, 0, 30000], size: 4000, body: 400, axis: [0, 1, 0], light: [1, 0, 0], colors: ['#000000', '#ffffff'], seed: 7n });
     const s = fullSector(UNIVERSE, 0, 0, 0, { arrivals: [row] });

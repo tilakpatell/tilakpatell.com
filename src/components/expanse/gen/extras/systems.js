@@ -7,6 +7,10 @@
 // FIELDS, COMETS, RIGS: the lists (w20000 +, w30000 +, w40000 +)
 // tailOf(row, t) → { dir, length }: a comet's tail, pointing from its star, longest at
 //   perihelion (its full `tail` within 2 q, a share 0.15 of it at most past 13.3 q)
+// A comet keeps off a gargantuan's solid parts (ctx.keeps) by the sphere round its star that its
+//   whole path and tail fit in, and off a clearing (ctx.clearings, the arrival's sight in the shared
+//   core: space.js's fullSector) by its path itself, its size and tail on: a comet turned away
+//   renumbers every comet after it in the sector, so one goes only where its path meets the clearing
 
 import { SECTOR } from '../../../../lib/space/address.js';
 import { KEEP_OUTS, clearOfKeepOuts } from '../keepOuts';
@@ -69,6 +73,26 @@ function crowded(systems, sys, span) {
   return false;
 }
 
+// (every point of the ellipse clear of the sphere k by r: n points even in eccentric anomaly E, kept a·π/n further
+// off, since a point on the ellipse moves at most a for a radian of E, so none is further than that from one of them)
+function pathClear(path, k, r, n = 64) {
+  const { focus, q, e, peri, normal } = path;
+  const a = q / (1 - e);
+  const b = a * Math.sqrt(1 - e * e);
+  const side = [normal[1] * peri[2] - normal[2] * peri[1], normal[2] * peri[0] - normal[0] * peri[2], normal[0] * peri[1] - normal[1] * peri[0]];
+  const min = k.r + r + (a * Math.PI) / n;
+  for (let i = 0; i < n; i++) {
+    const E = (2 * Math.PI * i) / n;
+    const x = a * (Math.cos(E) - e);
+    const y = b * Math.sin(E);
+    const dx = focus[0] + x * peri[0] + y * side[0] - k.at[0];
+    const dy = focus[1] + x * peri[1] + y * side[1] - k.at[1];
+    const dz = focus[2] + x * peri[2] + y * side[2] - k.at[2];
+    if (dx * dx + dy * dy + dz * dz < min * min) return false;
+  }
+  return true;
+}
+
 function cometsOf(ctx) {
   const out = [];
   for (const sys of ctx.systems) {
@@ -96,6 +120,7 @@ function cometsOf(ctx) {
     if (!inCube(sys.at, ctx.origin, span)) continue;
     if (crowded(ctx.systems, sys, span)) continue;
     if ((ctx.keeps ?? []).some((g) => Math.hypot(g.at[0] - sys.at[0], g.at[1] - sys.at[1], g.at[2] - sys.at[2]) < g.r + span + size)) continue;
+    if ((ctx.clearings ?? []).some((g) => Math.hypot(g.at[0] - sys.at[0], g.at[1] - sys.at[1], g.at[2] - sys.at[2]) < g.r + span + size && !pathClear(path, g, size + tail))) continue;
     out.push({ kind: 'comet', name, at: pathAt(path, 0), size, system: sys.id, star: [...sys.at], path, tail, extent: Q, seed });
   }
   return out;

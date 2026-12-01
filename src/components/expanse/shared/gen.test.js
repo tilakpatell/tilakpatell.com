@@ -11,6 +11,7 @@ import * as extrasSystems from '../gen/extras/systems';
 import * as paths from '../gen/paths';
 import * as extrasStars from '../gen/extras/stars';
 import * as gargantuans from '../gen/gargantuans';
+import * as arrivalGiant from '../gen/arrivalGiant';
 import * as finder from '../gen/finder';
 import * as extent from '../gen/extent';
 import * as job from '../gen/job';
@@ -34,10 +35,11 @@ const GEN = [
   'GARGANTUAN_FORMS', 'GARGANTUAN', 'gargantuanSectors', 'formOf', 'gargantuanKeeps', 'ARRIVAL_BASE', 'ARRIVAL_MAX', 'ARRIVAL_GARGANTUANS', 'checkGargantuan',
   'CATALOGUE', 'solidOf', 'rowSolids', 'fleetLayout', 'discRadius', 'PLANET_SIZE', 'EXTRA_HIGH', 'EXTRA_LISTS', 'kindsIn', 'nearestOfKind',
   'sectorJob', 'withMoons', 'rngOf', 'clearOfKeepOuts',
+  'ARRIVAL_GIANT', 'ARRIVAL_SIGHT', 'arrivalClearings', 'HOME_KEEP',
 ];
 const LIGHT = ['orbitAt', 'moonAt', 'spaceTime', 'extentOf'];
 const FACE = [
-  [gen, [space, seed, genOrbits, systems, things, tables, stations, extent, catalogue, extras, paths, extrasSystems, companions, extrasStars, gargantuans, finder, job, keepOuts], GEN],
+  [gen, [space, seed, genOrbits, systems, things, tables, stations, extent, catalogue, extras, paths, extrasSystems, companions, extrasStars, gargantuans, arrivalGiant, finder, job, keepOuts], GEN],
   [orbits, [genOrbits, extent], LIGHT],
 ];
 

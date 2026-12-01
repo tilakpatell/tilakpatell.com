@@ -19,7 +19,9 @@
 // rowSolids, fleetLayout, discRadius, PLANET_SIZE (catalogue.js); EXTRA_HIGH (things.js);
 // EXTRA_LISTS (extras/index.js); kindsIn, nearestOfKind (finder.js); sectorJob,
 // withMoons (job.js: a sector as the worker makes it, and its moons put back);
-// clearOfKeepOuts (keepOuts.js: whether a body there touches no hand-made place)
+// clearOfKeepOuts, HOME_KEEP (keepOuts.js: whether a body there touches no hand-made place, and
+// the radius kept clear round home); ARRIVAL_GIANT, ARRIVAL_SIGHT, arrivalClearings
+// (arrivalGiant.js: lane 4c's giant in the core, and its line of sight from home)
 
 export { UNIVERSE, hash64, rngOf, universeOf } from '../gen/seed';
 export { fullSector, placeIn, placeOf } from '../gen/space';
@@ -38,4 +40,5 @@ export { wormholeExit } from '../gen/extras/stars';
 export { ARRIVAL_BASE, ARRIVAL_GARGANTUANS, ARRIVAL_MAX, GARGANTUAN, GARGANTUAN_FORMS, checkGargantuan, formOf, gargantuanKeeps, gargantuanSectors } from '../gen/gargantuans';
 export { kindsIn, nearestOfKind } from '../gen/finder';
 export { sectorJob, withMoons } from '../gen/job';
-export { clearOfKeepOuts } from '../gen/keepOuts';
+export { HOME_KEEP, clearOfKeepOuts } from '../gen/keepOuts';
+export { ARRIVAL_GIANT, ARRIVAL_SIGHT, arrivalClearings } from '../gen/arrivalGiant';

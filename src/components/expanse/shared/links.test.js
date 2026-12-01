@@ -11,7 +11,9 @@ import { addBodies } from '../gen/systems';
 // where it is): each digest below was taken on main at b676d71f5, with the
 // same code as `digest` here. A change that moves, renames or renumbers one
 // of main's places fails this; one that adds a new kind of row needs its own
-// list, never a change to these.
+// list, never a change to these. So the arrival's list (w4, lane 4c's Tempest),
+// which main left empty in every sector, is held by its own test below and
+// left out of `extras`: main's list rows hash as they did.
 const MAIN = {
   'E:0,0': { systems: '113:058430df10fc012b', planets: '433:00e4ce8de916cc17', moons: '776:e6a317964e0540ba', stations: '50:187434ea9b7e194d', things: '7942:21751a2c744657cc', extras: '64:67d8794d05471008', wonders: '0:4f53cda18c2baa0c' },
   'E:1,0': { systems: '276:1e83246db3f7c95d', planets: '1091:90dedef0180fad31', moons: '1891:a36ed50544a8002f', stations: '87:3183f747b9c06b28', things: '7957:6e23075e67158a66', extras: '249:14b8f9e3eab76c9f', wonders: '0:4f53cda18c2baa0c' },
@@ -41,7 +43,7 @@ function digest(s) {
     const t = thingRow(s, i);
     rows.things.push([t.id, t.kind, t.name, r(t.at)]);
   }
-  for (const [list, lr] of Object.entries(s.extras ?? {})) for (const e of lr) rows.extras.push([list, e.id, e.kind, e.name, r(e.at)]);
+  for (const [list, lr] of Object.entries(s.extras ?? {})) if (list !== 'arrival') for (const e of lr) rows.extras.push([list, e.id, e.kind, e.name, r(e.at)]);
   for (const w of s.wonders ?? []) rows.wonders.push([w.id, w.kind, w.name, r(w.at)]);
   return Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, hash(v)]));
 }
@@ -52,5 +54,10 @@ describe('a shared link opens what it did on main', () => {
     const s = addBodies(fullSector(UNIVERSE, Number(sx), Number(sy), Number(sz)));
     expect(s.id).toBe(key);
     expect(digest(s)).toEqual(MAIN[key]);
+  }, 60000);
+  it('adds the arrival’s one giant at w4 in the shared core, where main had none, and nothing elsewhere', () => {
+    const arrival = (sx, sy, sz) => (fullSector(UNIVERSE, sx, sy, sz, { lattice: false }).extras.arrival ?? []).map((e) => [e.id, e.kind, e.name, r(e.at)]);
+    expect(arrival(0, 0, 0)).toEqual([['E:0,0:w4', 'giant', 'Tempest', [-50000, -3500, -20000]]]);
+    for (const [sx, sy, sz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 1, 0]]) expect(arrival(sx, sy, sz)).toEqual([]);
   }, 60000);
 });

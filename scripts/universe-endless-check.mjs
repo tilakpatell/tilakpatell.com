@@ -6,7 +6,7 @@
 // ship comes in, and that the ship climbs 50,000 straight up and is never
 // turned back.
 //
-//   node scripts/universe-endless-check.mjs [--quality mid|low] [--url http://127.0.0.1:5173] [--only a,b] [--events a,b] [--shots dir]
+//   node scripts/universe-endless-check.mjs [--quality mid|low] [--url http://127.0.0.1:5173] [--route] [--only a,b] [--events a,b] [--shots dir]
 //
 // Steps, each waited for on a condition, never a time: `start` (the default
 // start with a ship), `old-rim` (from inside where the rim was to past it, on
@@ -30,9 +30,14 @@
 // generated planet starts there, and its card is on the flight menu's Map
 // tab: a ship flying, the page is quiet and its side panel put away; a link
 // to a planet that isn't there has its card go, no wait for ever), `flat`
-// (the same with 3D off: a plain card, never a wait for ever) and `terminal`
+// (the same with 3D off: a plain card, never a wait for ever), `terminal`
 // (`fly E:9,0:0`, its one sector made on the terminal's page, timed at 4×
-// CPU throttling). `dock` also waits for the Hangar the dock opens on its
+// CPU throttling) and `portal` (lane 4c's: Rick's cruiser out of the
+// cockpit's portal). Lane 4c's too (./lib/endless-first.mjs): `start` sees
+// the arrival on a desktop and a phone, `home` (after `pick`) jumps home in
+// one press, and after `portal` `resume` (a reload by a system and by a
+// planet, then Start over), `mini` (the saved ship with 3D off) and `link`
+// with a save. `dock` also waits for the Hangar the dock opens on its
 // shipyard (flying, the flight menu's Shipyard page, as market-check.mjs has
 // it) and for it to stay shut after Escape. `events` (lane 4b's) forces each kind of event where a
 // check forces it (the scene's events.debug.spotFor: out in generated space
@@ -67,20 +72,33 @@
 // the nearest giant flown at: the ship turned back out of its air with its
 // line, and the page stays). `weigh` runs only when `--only` names it: what a
 // phone downloads to fly a generated planet and then walk it, in MB.
-// `--only a,b` runs `start` and then only the steps named. Each records the
-// pops (the far layer's: a disc from nothing to whole in a frame), the
-// Expanse's own time a frame, the draw calls and triangles, the places within
-// 9,000 and the nearest (generated, and the site's own stations, worlds and
-// wonders), the page's errors, and, the nav map opened with M, whether the
-// ship is on its chart (lane 6a's shipOnChart: `map`, 'ok' or 'FAIL', at each
-// leg of `travel` too).
+// `nebula` (lane 1's three measures, ./lib/nebula-shots.mjs) runs on a page
+// of its own. `--only a,b` runs `start` and then only the steps named.
+// `--route` runs every lane's steps in the spec's order instead
+// (./lib/endless-route.mjs's order(): its nine legs, every thing and event,
+// then the rest), its own page brought back into space between steps where
+// one before parked or left it, and the ship put back at E:1,0 before `life`
+// and `fights`; a step that throws fails, and the route goes on. Each step
+// records a row on the page it ran on (./lib/endless-rows.mjs): the pops (the
+// far layer's: a disc from nothing to whole in a frame), the Expanse's own
+// time a frame against its budget, the draw calls and triangles, the places
+// within 9,000 and the nearest (generated, and the site's own stations,
+// worlds and wonders), the frame's time, the time to the nearest at the pulse
+// drive, the page's errors, and, the nav map opened with M, whether the ship
+// is on its chart (lane 6a's shipOnChart: `map`, 'ok' or 'FAIL', at each leg
+// of `travel` too). Every run ends with the rows and the spec's checklist,
+// leg by leg, cut to `--only` (but `start`, which every run runs).
 //
 // Exit 1 on a pop over 4 px, an error, a step that never arrives, fewer than
 // three places within 9,000 or none within 6,000 (the spec's numbers), the
 // ship pushed back down on the climb or off the nav map's chart, or a median
-// of the chart's over 4 ms. The Expanse's time is printed, not
-// judged: headless Chromium draws in software here, so it says little of a
-// real chip (its budget is universe/budget.js's `expanseMs`).
+// of the chart's over 4 ms; with `--route`, also unless every leg of the
+// checklist it ran passes. A step that records no row of its own gets one
+// from the runner after it, judged by the checklist alone, so a run without
+// `--route` exits on its steps as before. Only the checklist judges the
+// Expanse's time, its whole update over the frames a row times (its budget
+// is universe/budget.js's `expanseMs`): headless Chromium draws in software
+// here, so it says little of a real chip.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -91,9 +109,12 @@ import { chromium } from 'playwright-core';
 import { findChromium } from './lib/chromium.mjs';
 import { arrivalStep } from './lib/endless-arrival.mjs';
 import { fightsStep } from './lib/endless-fights.mjs';
+import { homeStep, linkWithSave, menuCard as openMenuCard, miniStep, nebulaStep, portalStep, resumeStep, startArrival } from './lib/endless-first.mjs';
 import { flownLeg } from './lib/endless-flown.mjs';
 import { bodyFinder, gasStep } from './lib/endless-gas.mjs';
 import { mapStep, onChart } from './lib/endless-map.mjs';
+import { checklist, checklistLines, missing, order, prepFor, rowLines, runSteps } from './lib/endless-route.mjs';
+import { rowsOf } from './lib/endless-rows.mjs';
 import { actStep, kindsStep } from './lib/endless-things.mjs';
 import { flySteps } from './lib/fly-steps.mjs'; // planet flight
 
@@ -104,6 +125,7 @@ const arg = (name, fallback) => {
 };
 const QUALITY = arg('quality', 'mid');
 const ONLY = arg('only', null)?.split(',') ?? null;
+const ROUTE_RUN = process.argv.includes('--route');
 const KINDS_ASKED = arg('events', null)?.split(',').filter(Boolean) ?? null;
 const SHOTS = join(ROOT, arg('shots', 'lab/universe/endless-events'));
 const runs = (name) => !ONLY || ONLY.includes(name);
@@ -146,6 +168,7 @@ await ctx.addInitScript((q) => {
   window.localStorage.setItem('tp-quality', q);
   window.localStorage.setItem('tp-universe-ship', '"falcon"');
   window.__tpKeepFrames = true;
+  const t = window.location.hash.startsWith('#/universe') && setInterval(() => ((window.__universeDebug?.renderer.domElement.parentElement ?? window.document.querySelector('[data-gl]'))?.dataset.gl === 'on' ? clearInterval(t) : (window.__glOff = window.performance.now() / 1000)), 250); // (the canvas last seen hidden: lib/endless-first.mjs)
 }, QUALITY);
 const page = await ctx.newPage();
 const errors = [];
@@ -157,42 +180,20 @@ const fail = (what) => {
   failed++;
   console.log(`FAIL ${what}`);
 };
+// a step's row, on the page it ran on (the route's, or one of its own): lib/endless-rows.mjs
+const { record, rows } = rowsOf({ page, fail, quality: QUALITY });
 const until = (fn, arg, timeout = 240000) =>
   page
     .waitForFunction(fn, arg, { timeout, polling: 500 })
     .then(() => true)
     .catch(() => false);
-const read = () =>
-  page.evaluate(() => {
-    const d = window.__universeDebug;
-    const ex = d.expanse;
-    const s = d.state.ship;
-    const here = s ? [s.x, s.y, s.z] : [0, 0, 0];
-    // (the places round the ship: the generated ones, and the site's own, its stations, worlds and wonders)
-    const around = ex.around(here, 9000);
-    const own = [...d.planets.map((p) => p.group.position.toArray()), ...d.wonders.map((w) => w.at)];
-    for (const p of own) {
-      const dist = Math.hypot(p[0] - here[0], p[1] - here[1], p[2] - here[2]);
-      if (dist <= 9000) around.count++;
-      around.nearest = Math.min(around.nearest, dist);
-    }
-    return { at: here.map(Math.round), sector: ex.sector(), loaded: ex.loaded().length, built: [...ex.built()], workMs: +ex.workMs().toFixed(2), discs: d.farStars.discs.count(), calls: d.renderer.info.render.calls, tris: d.renderer.info.render.triangles, around, pops: d.farStars.pops() };
-  });
 const step = async (name, go, arrived, arg) => {
   await page.evaluate(() => window.__universeDebug.farStars.pops()); // (counted from here)
   if (go) await page.evaluate(go, arg);
   const ok = await until(arrived);
   if (!ok) return fail(`${name}: never arrived`);
   await page.waitForTimeout(1500);
-  const r = await read();
-  const seen = await onChart(page); // (and the ship on the nav map's chart: lib/endless-map.mjs)
-  r.map = seen.map;
-  console.log(`${name.padEnd(9)} ${JSON.stringify(r)}`);
-  if (seen.why) fail(`${name}: ${seen.why}`);
-  if (r.pops.px > 4) fail(`${name}: a pop of ${Math.round(r.pops.px)} px`);
-  if (r.around.count < 3) fail(`${name}: ${r.around.count} places within 9,000 (want 3)`);
-  if (r.around.nearest > 6000) fail(`${name}: the nearest place is ${Math.round(r.around.nearest)} off (want 6,000 or less)`);
-  return r;
+  return record(name);
 };
 
 // A trip to a generated place, waited for till the ship is still at the
@@ -314,8 +315,8 @@ const EVIDENCE = join(ROOT, 'docs/superpowers/evidence/endless-universe-lane-3')
 const PLOTTING = 'Plotting a course…';
 const FLAT = 'Out in the endless universe. Fly here in 3D.';
 // a page of its own, as a fresh visitor with a ship (and anything else set before it loads)
-const freshPage = async (more = {}) => {
-  const c = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+const freshPage = async (more = {}, opts = {}) => {
+  const c = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, ...opts });
   await c.addInitScript(
     ([q, more]) => {
       window.localStorage.setItem('tp-intro', '1');
@@ -344,20 +345,8 @@ const quiet = async () => {
   parked = true;
   await page.goto('about:blank');
 };
-// A ship flying, the page is quiet: no side panel, its card on the flight menu's Map tab. The menu opened
-// (Escape, once the scene has nothing to back out of: pressed only while it's shut, as again it shuts) and
-// that tab picked; whether its card came. Offline the open menu holds the scene still, so it's opened last.
-const menuCard = async (p) => {
-  const open = () => Boolean(window.document.querySelector('.hud-pause'));
-  for (let i = 0; i < 3 && !(await p.evaluate(open)); i++) {
-    await p.keyboard.press('Escape');
-    await waitOn(p, open, null, 30000);
-  }
-  const tab = p.locator('.hud-pause [role="tab"][data-tab="map"]');
-  if (!(await tab.waitFor({ timeout: 30000 }).then(() => true, () => false))) return false;
-  await tab.click();
-  return waitOn(p, () => Boolean(window.document.querySelector('.hud-pause .universe-panel')), null, 60000);
-};
+// (a ship flying, the page is quiet: a card is on the flight menu's Map tab, opened last: ./lib/endless-first.mjs)
+const menuCard = (p) => openMenuCard(p, { waitOn });
 const linkStep = async () => {
   const id = 'E:1,0:0:0';
   await quiet();
@@ -367,6 +356,8 @@ const linkStep = async () => {
   if (!(await waitOn(p, (id) => Boolean(window.__universeDebug?.places.resolve(id)), id))) return fail(`link: ${id} never found`);
   const name = await p.evaluate((id) => window.__universeDebug.places.resolve(id).name, id);
   if (!(await waitOn(p, (id) => window.__universe?.().place === id, id))) return fail(`link: never at ${id}`);
+  // (its row first, lane 4c's: the menu open offline holds the scene still and takes no M, so the nav map wouldn't open)
+  await record('link', p);
   if (!(await menuCard(p))) return fail('link: no card (the flight menu’s Map tab never came)');
   const carded = ([id, name]) => window.document.querySelector('.hud-pause .universe-panel .universe-title')?.textContent === name && window.__universe().place === id;
   if (!(await waitOn(p, carded, [id, name], 60000))) return fail(`link: at ${id}, but no card for ${name} on the menu’s Map tab`);
@@ -668,11 +659,13 @@ const travelStep = async () => {
 // into a generated system for a body of a kind (`dive`'s and `gas`'s, lane 5b's: ./lib/endless-gas.mjs)
 const { findBody } = bodyFinder({ page, until });
 // The route's own page back in the universe, in E:1,0 with its 27 sectors in, where a step
-// before left it parked (a fresh page's step) or on another page: whether it came
-const inSpace = async (what) => {
-  if (await page.evaluate(() => window.location.hash.startsWith('#/universe'))) return true;
-  parked = false;
-  await page.goto(`${base}/?quality=${QUALITY}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+// before left it parked (a fresh page's step) or on another page; `again`, put back there
+// wherever it is (--route's, before `life` and `fights`): whether it came
+const inSpace = async (what, again = false) => {
+  const on = await page.evaluate(() => window.location.hash.startsWith('#/universe'));
+  if (on && !again) return true;
+  if (!on) parked = false;
+  if (!on) await page.goto(`${base}/?quality=${QUALITY}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
   const up = await until(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, 300000);
   if (!up) fail(`${what}: the map never came back up`);
   else await page.evaluate(() => window.__universeDebug.teleport(61000, 0, 0, -Math.PI / 2, 0));
@@ -685,26 +678,33 @@ const inSpace = async (what) => {
 const flightSteps = flySteps({ page, until, fail, inSpace, findBody, browser, base, quality: QUALITY, errors, park: () => (parked = true), root: ROOT });
 // planet flight: end
 
-try {
-  await page.goto(`${base}/?quality=${QUALITY}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
-  if (!(await until(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, 300000))) throw new Error('the map never came up');
-  const loaded27 = () => window.__universeDebug.expanse.loaded().length >= 27;
-  await step('start', null, loaded27);
-  if (runs('old-rim')) await step('old-rim', () => window.__universeDebug.teleport(47000, 0, 0, -Math.PI / 2, 0), () => window.__universeDebug.state.ship.x >= 46000 && window.__universeDebug.expanse.loaded().length >= 27);
-  if (runs('boundary')) await page.evaluate(() => window.__universeDebug.teleport(53000, 0, 0, -Math.PI / 2, 0));
-  if (runs('boundary')) await step('boundary', () => window.__universeDebug.teleport(61000, 0, 0, -Math.PI / 2, 0), () => window.__universeDebug.expanse.sector() === 'E:1,0' && window.__universeDebug.expanse.loaded().length >= 27);
-  if (runs('system')) await step(
-    'system',
-    () => {
-      const d = window.__universeDebug;
-      const s = d.state.ship;
-      const n = d.expanse.nearestSystem([s.x, s.y, s.z]);
-      const a = n.system.at;
-      d.teleport(a[0], a[1] + n.system.reach * 0.3, a[2] + n.system.reach * 0.8, 0, -0.25);
-    },
-    () => window.__universeDebug.expanse.built().size > 0,
-  );
-  if (runs('climb')) {
+const loaded27 = () => window.__universeDebug.expanse.loaded().length >= 27;
+let saved = null; // (the resume's save, for lane 3's link run again over it)
+// Every step, in the script's own order (a run without --route keeps it): each records its row through
+// `record`, or the runner records one after it (./lib/endless-route.mjs's runSteps)
+const STEPS = {
+  start: async () => {
+    if (runs('start')) await startArrival({ page, freshPage, record, waitOn, fail, base, quality: QUALITY }); // (lane 4c's: a first visit's arrival)
+    await step('start', null, loaded27);
+  },
+  'old-rim': () => step('old-rim', () => window.__universeDebug.teleport(47000, 0, 0, -Math.PI / 2, 0), () => window.__universeDebug.state.ship.x >= 46000 && window.__universeDebug.expanse.loaded().length >= 27),
+  boundary: async () => {
+    await page.evaluate(() => window.__universeDebug.teleport(53000, 0, 0, -Math.PI / 2, 0));
+    await step('boundary', () => window.__universeDebug.teleport(61000, 0, 0, -Math.PI / 2, 0), () => window.__universeDebug.expanse.sector() === 'E:1,0' && window.__universeDebug.expanse.loaded().length >= 27);
+  },
+  system: () =>
+    step(
+      'system',
+      () => {
+        const d = window.__universeDebug;
+        const s = d.state.ship;
+        const n = d.expanse.nearestSystem([s.x, s.y, s.z]);
+        const a = n.system.at;
+        d.teleport(a[0], a[1] + n.system.reach * 0.3, a[2] + n.system.reach * 0.8, 0, -0.25);
+      },
+      () => window.__universeDebug.expanse.built().size > 0,
+    ),
+  climb: async () => {
     // the climb: 5,000 at a time, never pushed back down
     let lowest = Infinity;
     for (let y = 5000; y <= 50000; y += 5000) {
@@ -715,9 +715,9 @@ try {
     }
     if (lowest < 0) fail(`climb: pushed back down by ${Math.round(-lowest)}`);
     await step('climb', null, loaded27);
-  }
-  if (runs('map')) await mapStep({ page, fail, until, shots: SHOTS }); // (lane 6b's: ./lib/endless-map.mjs)
-  if (runs('gargantuan')) {
+  },
+  map: () => mapStep({ page, fail, until, shots: SHOTS }), // (lane 6b's: ./lib/endless-map.mjs)
+  gargantuan: async () => {
     // a gargantuan (lane 4a's): the nearest in the 3 × 3 × 3, from 15,000 past its edge, till its mesh is up
     const giant = await page.evaluate(() => {
       const s = window.__universeDebug.state.ship;
@@ -729,42 +729,60 @@ try {
         }
       return best;
     });
-    if (!giant) fail('gargantuan: none in the 3 × 3 × 3');
-    else {
-      const shown = (id) => {
-        let on = false;
-        window.__universeDebug.scene.traverse((o) => {
-          if (o.name === `gargantuan:${id}` && o.visible) on = true;
-        });
-        return on;
-      };
-      const r = await step(
-        'gargantuan',
-        (g) => window.__universeDebug.teleport(g.at[0], g.at[1], g.at[2] + g.size + 15000, 0, 0),
-        () => window.__universeDebug.expanse.loaded().length >= 27,
-        giant,
-      );
-      if (r && !(await until(shown, giant.id, 120000))) fail(`gargantuan: ${giant.kind} ${giant.id} never built near`);
-      else if (r) console.log(`          ${giant.kind} ${giant.id} built, ${Math.round(giant.d)} off at the start`);
-    }
-  }
-  if (runs('kinds')) await kindsStep({ page, until, fail }); // (lane 4a's: ./lib/endless-things.mjs)
-  if (runs('act')) await actStep({ page, until, fail });
-  if (runs('events')) await eventsStep();
-  if (runs('life')) await lifeStep();
-  if (runs('fights')) await fightsStep({ page, fail, until, shots: SHOTS });
-  if (runs('travel')) await travelStep();
-  if (runs('dock')) await dockStep();
-  if (runs('pick')) await pickStep();
-  if (runs('link')) await linkStep();
-  if (runs('flat')) await flatStep();
-  if (runs('terminal')) await terminalStep();
-  if (runs('dive')) await flightSteps.dive(); // planet flight
-  if (runs('ground')) await flightSteps.ground(); // planet flight
-  if (runs('back')) await flightSteps.back(); // planet flight
-  if (ONLY?.includes('weigh')) await flightSteps.weigh(); // planet flight
-  if (runs('gas')) await gasStep({ page, until, fail, inSpace, findBody });
-  if (runs('arrival')) await arrivalStep({ freshPage, quiet, base, quality: QUALITY, fail, shots: SHOTS });
+    if (!giant) return fail('gargantuan: none in the 3 × 3 × 3');
+    const shown = (id) => {
+      let on = false;
+      window.__universeDebug.scene.traverse((o) => {
+        if (o.name === `gargantuan:${id}` && o.visible) on = true;
+      });
+      return on;
+    };
+    const r = await step('gargantuan', (g) => window.__universeDebug.teleport(g.at[0], g.at[1], g.at[2] + g.size + 15000, 0, 0), () => window.__universeDebug.expanse.loaded().length >= 27, giant);
+    if (r && !(await until(shown, giant.id, 120000))) fail(`gargantuan: ${giant.kind} ${giant.id} never built near`);
+    else if (r) console.log(`          ${giant.kind} ${giant.id} built, ${Math.round(giant.d)} off at the start`);
+  },
+  kinds: () => kindsStep({ page, until, fail }), // (lane 4a's: ./lib/endless-things.mjs)
+  act: () => actStep({ page, until, fail }),
+  events: eventsStep,
+  life: lifeStep,
+  fights: () => fightsStep({ page, fail, until, shots: SHOTS }),
+  travel: travelStep,
+  dock: dockStep,
+  pick: pickStep,
+  home: () => homeStep({ page, step, until, fail }), // (lane 4c's: ./lib/endless-first.mjs)
+  flat: flatStep,
+  terminal: terminalStep,
+  portal: () => portalStep({ page, freshPage, quiet, record, base, quality: QUALITY, fail, shots: SHOTS }), // (lane 4c's: ./lib/endless-first.mjs)
+  resume: async () => (saved = await resumeStep({ quiet, freshPage, record, waitOn, menuCard, fail, base, quality: QUALITY })),
+  mini: () => miniStep({ freshPage, quiet, waitOn, base, quality: QUALITY, fail }),
+  link: async () => {
+    await linkStep();
+    await linkWithSave({ freshPage, quiet, waitOn, menuCard, base, quality: QUALITY, fail, saved }); // (lane 3's, again with a save behind it)
+  },
+  nebula: () => nebulaStep({ freshPage, quiet, record, waitOn, fail, base, quality: QUALITY }), // (lane 1's: ./lib/endless-first.mjs)
+  dive: flightSteps.dive, // planet flight
+  ground: flightSteps.ground, // planet flight
+  back: flightSteps.back, // planet flight
+  weigh: flightSteps.weigh, // planet flight
+  gas: () => gasStep({ page, until, fail, inSpace, findBody }),
+  arrival: () => arrivalStep({ freshPage, quiet, record, base, quality: QUALITY, fail, shots: SHOTS }),
+};
+const wanted = (s) => s === 'start' || (s === 'weigh' ? Boolean(ONLY?.includes('weigh')) : runs(s));
+const NAMES = ROUTE_RUN ? ['start', ...order(ONLY).filter((s) => s !== 'start'), ...(ONLY?.includes('weigh') ? ['weigh'] : [])] : Object.keys(STEPS).filter(wanted);
+// (the route's own page in the universe, with a scene: a row can be read off it)
+const onRoute = () => page.evaluate(() => window.location.hash.startsWith('#/universe') && Boolean(window.__universeDebug?.farStars));
+const before = async (name) => {
+  const prep = prepFor(name, { route: ROUTE_RUN });
+  if (prep) await inSpace(name, prep === 'e10');
+  if (await onRoute().catch(() => false)) await page.evaluate(() => window.__universeDebug.farStars.pops()); // (a row's pops are its own step's)
+};
+
+try {
+  const lost = [...missing(Object.keys(STEPS)), ...missing(Object.keys(STEPS), ONLY ?? [])];
+  if (lost.length) throw new Error(`no such step in the check: ${lost.map((m) => (m.lane ? `${m.step} (lane ${m.lane}’s plan)` : m.step)).join(', ')}`);
+  await page.goto(`${base}/?quality=${QUALITY}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  if (!(await until(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, 300000))) throw new Error('the map never came up');
+  await runSteps(NAMES, { steps: STEPS, before, onRoute, record, fail, failed: () => failed, errors, rows, stop: !ROUTE_RUN });
 } catch (e) {
   fail(String(e.message ?? e));
 } finally {
@@ -772,5 +790,7 @@ try {
   await browser.close();
   server?.kill();
 }
-console.log(failed ? `${failed} failed` : 'ok');
-process.exit(failed ? 1 : 0);
+const list = checklist(rows, { only: ONLY });
+for (const line of [...rowLines(rows).map((l) => `row       ${l}`), ...checklistLines(list)]) console.log(line);
+console.log(failed ? `${failed} failed` : ROUTE_RUN && !list.ok ? 'the checklist failed' : 'ok');
+process.exit(failed || (ROUTE_RUN && !list.ok) ? 1 : 0);

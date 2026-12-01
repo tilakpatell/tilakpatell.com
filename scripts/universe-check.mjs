@@ -25,7 +25,10 @@
 // density, luminance contrast) of each shot beside them. --baseline writes to
 // lab/universe/baseline/<tier> (taken on main before any later change).
 // Headless Chromium draws in software, so its frame times compare only with
-// each other. Exit 1 if a pose throws or a shot is blank.
+// each other. Every page starts at the arrival (arrival/firstMinute.js), its
+// crossing flying a minute or more before the pose is held; the hold ends it,
+// so each pose's `crossing` (the group still flying) is null. Exit 1 if a
+// pose throws, a shot is blank or a crossing still flies.
 import { spawn } from 'node:child_process';
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -44,6 +47,8 @@ const POSES = ['overview', 'falcon-sun', 'middleearth-limb', 'rickmorty', 'gamin
 const ENDLESS = ['old-rim', 'above-core', 'expanse-system', 'expanse-station'];
 // (and the nebulae's, lane 1's: inside the Cradle, and 20,000 off the Veil; named only, likewise)
 const NEBULA_POSES = ['in-nebula', 'veil-side'];
+// (and the first minute's, lane 4c's: the arrival, parked as a desktop's first visit is; named only, likewise)
+const FIRST = ['arrival'];
 const TIERS = ['high', 'mid', 'low'];
 
 const args = {};
@@ -62,7 +67,7 @@ const FRAMES = Math.max(3, Number(args.frames) || 20);
 const DPR = Number(args.dpr) > 0 ? Number(args.dpr) : 1;
 const LEVEL = args.level === undefined ? null : Math.max(0, Math.floor(Number(args.level)));
 for (const t of tiers) if (!TIERS.includes(t)) throw new Error(`no tier ${t} (high, mid, low or all)`);
-for (const p of poses) if (!POSES.includes(p) && !ENDLESS.includes(p) && !NEBULA_POSES.includes(p)) throw new Error(`no pose ${p} (${[...POSES, ...ENDLESS, ...NEBULA_POSES].join(', ')})`);
+for (const p of poses) if (!POSES.includes(p) && !ENDLESS.includes(p) && !NEBULA_POSES.includes(p) && !FIRST.includes(p)) throw new Error(`no pose ${p} (${[...POSES, ...ENDLESS, ...NEBULA_POSES, ...FIRST].join(', ')})`);
 const outFor = (tier) => (args.baseline ? join(ROOT, 'lab/universe/baseline', tier) : args.out && tiers.length === 1 ? resolve(ROOT, args.out) : join(ROOT, 'lab/universe', tier));
 
 // ── the server: the dev server, as autopilot-check.mjs starts its preview ──
@@ -256,12 +261,14 @@ for (const tier of tiers) {
         }
         const sorted = [...times].sort((a, b) => a - b);
         const r1 = (v) => Number(v.toFixed(1));
+        // (the arrival's crossing, arrival/firstMinute.js: a held pose ends it, so none should be flying now)
+        const crossing = window.__universeDebug.first?.lane?.() ?? null;
         // the ship's box on screen (scene.js's DEV hook, where it has one)
         const shipPx = u.shipPx?.() ?? null;
         // (how sharp the scene was drawn, and post.js's finish: brought up or not, its samples)
         const post = window.__universeDebug.post;
         const drawn = { canvas: renderer.getPixelRatio(), scene: post ? Number(post.ratio.toFixed(3)) : null, finish: post?.finish ?? null };
-        return { calls, triangles, ...(draws ? { draws: Object.fromEntries([...draws].sort()) } : {}), shipPx, drawn, frameMs: r1(times.reduce((s, v) => s + v, 0) / times.length), frameMsMedian: r1(sorted[Math.floor(n / 2)]), memory: { ...renderer.info.memory } };
+        return { calls, triangles, ...(draws ? { draws: Object.fromEntries([...draws].sort()) } : {}), shipPx, drawn, crossing, frameMs: r1(times.reduce((s, v) => s + v, 0) / times.length), frameMsMedian: r1(sorted[Math.floor(n / 2)]), memory: { ...renderer.info.memory } };
       }, [FRAMES, Boolean(args.draws)]);
       // the picture alone: the page's bar, panel and HUD hidden (they'd be
       // half the shot, and in its metrics), the map's own canvas (the
@@ -314,6 +321,8 @@ for (const tier of tiers) {
       await writeFile(join(out, `${name}.webp`), await sharp(png).webp({ quality: 88 }).toBuffer());
       report.poses[name] = { ...numbers, metrics, ...(args.lock ? { lock, overlay: marks, hud } : {}), errors: [...new Set(errors)].slice(0, 5) };
       if (metrics.dominantColorShare > 0.98) fail(`${tier} ${name}: the canvas is blank (${metrics.dominantColorShare} one colour)`);
+      // (what a pose measures mustn't hang on how long the page took to draw: the arrival's crossing ends as it's held)
+      if (numbers.crossing !== null) fail(`${tier} ${name}: the arrival's crossing (group ${numbers.crossing}) still flies at the held pose`);
       // (the bracket's distance in the map's units: only where the lock's held and its bracket is drawn)
       if (lock?.held && marks?.some((m) => m.c === 'universe-lock' && m.on) && hud.lockUnits !== null) {
         if (!/^\d+(\.\d)?$/.test(hud.lockDist ?? '') || Math.abs(Number(hud.lockDist) - hud.lockUnits) > 1) fail(`${tier} ${name}: the lock says ${hud.lockDist}, ${hud.lockUnits.toFixed(1)} units off`);

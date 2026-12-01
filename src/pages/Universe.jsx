@@ -524,12 +524,11 @@ export default function Universe({ ask = false }) {
     }
   };
 
-  // off from the nav map: with a ship, it flies (or jumps) there, and a
-  // station or a world is picked too, so the panel shows it; without one
-  // (or with the 3D off), the camera takes you to a station or a world
+  // off from the nav map: with a ship, it flies (or jumps) there, and a station or a world is picked too, so the panel
+  // shows it; without one (or with the 3D off), the camera takes you to a station or a world
   // (true if the ship's flying there; false with no ship or the 3D off, when the camera goes instead)
-  const travel = (id, d, { tour: onTour = false } = {}) => {
-    setDrive(d);
+  const travel = (id, d, { tour: onTour = false, keep = false } = {}) => {
+    if (!keep) setDrive(d); // (the nav map's Home jumps, and leaves the drive picked as it was)
     setCharting(false);
     audioContext(); // inside the press, so the jump and the engine can sound
     if (!onTour) stopTour();
@@ -641,6 +640,7 @@ export default function Universe({ ask = false }) {
       <UniverseMap
         key={pocket.word}
         universe={pocket.universe}
+        pocket={pocket.pocket}
         selected={selected}
         onSelect={select}
         onOpen={(id) => go(byId(id))}
@@ -757,7 +757,7 @@ export default function Universe({ ask = false }) {
             onDrive={setDrive}
             selected={selected ?? place}
             live={map.current.live}
-            onTravel={(id, d) => travel(id, d)}
+            onTravel={(id, d, o) => travel(id, d, o)}
             onEnter={enterDest}
             onTour={startTour}
             onWhole={() => {

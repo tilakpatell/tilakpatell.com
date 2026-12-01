@@ -18,6 +18,7 @@ import { useStageFrame } from './chart/useStageFrame';
 import { SHIP_KEY, parseShip } from './crews';
 import { local } from '../../lib/hooks';
 import NavChart from './chart/NavChart';
+import HomeOffer from './chart/HomeOffer';
 import { CHART_WORDS, FLY_PAST, JAMMED, NAV, PICK_A_SHIP, jumpState } from './words';
 import './navmap.css';
 
@@ -412,6 +413,8 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
                 </>
               )}
             </div>
+            {/* (Home, lane 4c's, under the status, not in it: on a phone's chart the status has all of a 95 px panel) */}
+            {flying && <HomeOffer ship={now.ship} canFly={canFly} hyper={hyper} onHome={() => onTravel('home', 'hyper', { keep: true })} />}
 
             {/* the drives */}
             <div className="navmap-drives" role="radiogroup" aria-label="Drive">

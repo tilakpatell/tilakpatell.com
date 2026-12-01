@@ -1,0 +1,95 @@
+{
+  "tier": "mid",
+  "viewport": [
+    1280,
+    720
+  ],
+  "dpr": 1,
+  "level": null,
+  "poses": {
+    "overview": {
+      "calls": 92,
+      "triangles": 518581,
+      "shipPx": {
+        "w": 0,
+        "h": 0,
+        "box": [
+          640,
+          601,
+          640,
+          602
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 1548.9,
+      "frameMsMedian": 1564.9,
+      "memory": {
+        "geometries": 399,
+        "textures": 174
+      },
+      "metrics": {
+        "colorBuckets": 204,
+        "colorEntropyBits": 1.38,
+        "edgeDensity": 0.097,
+        "luminance": {
+          "mean": 10.3,
+          "p5": 0,
+          "p95": 76.4,
+          "contrast": 76.4
+        },
+        "dominantColorShare": 0.865
+      },
+      "errors": []
+    },
+    "falcon-sun": {
+      "calls": 78,
+      "triangles": 504453,
+      "shipPx": {
+        "w": 296,
+        "h": 148,
+        "box": [
+          480,
+          329,
+          776,
+          477
+        ]
+      },
+      "drawn": {
+        "canvas": 1,
+        "scene": 0.6,
+        "finish": {
+          "up": true,
+          "samples": 2,
+          "cap": null
+        }
+      },
+      "frameMs": 1575,
+      "frameMsMedian": 1554.7,
+      "memory": {
+        "geometries": 403,
+        "textures": 173
+      },
+      "metrics": {
+        "colorBuckets": 510,
+        "colorEntropyBits": 7.42,
+        "edgeDensity": 0.364,
+        "luminance": {
+          "mean": 101.1,
+          "p5": 8.4,
+          "p95": 193.6,
+          "contrast": 185.1
+        },
+        "dominantColorShare": 0.057
+      },
+      "errors": []
+    }
+  }
+}
