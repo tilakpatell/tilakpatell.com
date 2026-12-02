@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { createSaves } from '../../../runtime/saves';
 import { cover } from '../flight';
@@ -87,5 +88,28 @@ describe('the arrival framed for the open part under main’s quiet HUD', () => 
     r.env.view = THUMBS;
     r.tick(3);
     expect(xyz(r.state.ship)).toEqual(xyz(flown));
+  });
+});
+
+// The line on a desktop under main's quiet HUD: the HUD's prompt says it, in the band main's first-flight hint shares
+// (hud.css), and the hint, drawn after the prompt, lay over it on every first visit (the endless check's `start` and
+// `resume`, and a shot kept up for it). The scene marks a word on the HUD a moment a note, and the hint gives way
+// while one is up. Read from their source, as the scene's wiring is pinned elsewhere (sceneLanding.test.js).
+describe('the line, over main’s first-flight hint', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  it('is marked a note on the HUD’s prompt by the scene', () => {
+    const scene = read('../scene.js');
+    const a = scene.indexOf('const placePrompt = () => {');
+    expect(a).toBeGreaterThan(0);
+    const prompt = scene.slice(a, scene.indexOf('\n  };\n', a));
+    expect(prompt).toMatch(/else if \(state\.note && wall\(\) < state\.note\.until && !onFoot\(\)\) \{\n\s+text = state\.note\.text;\n\s+plain = 'note';/);
+    expect(prompt).toMatch(/\bnote: plain === 'note'/);
+  });
+  it('has the first-flight hint give way on a desktop while a note is up', () => {
+    const css = read('../hud.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const a = css.indexOf('@media (pointer: fine) and (min-width: 768px) {');
+    expect(a).toBeGreaterThan(0);
+    const desk = css.slice(a, css.indexOf('\n}\n', a));
+    expect(desk).toMatch(/\.universe-page:not\(\.galaxy-page\):has\(\.universe-prompt\[data-note\]\[data-on\]\) \.universe-hint-fly \{ visibility: hidden; \}/);
   });
 });

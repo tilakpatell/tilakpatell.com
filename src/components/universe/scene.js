@@ -4624,13 +4624,13 @@ export async function create(canvas, ctx) {
     if (!el) return;
     let text = '';
     let say = null; // (a line someone says to you, { name, line }: nothing for G to do)
-    let plain = false; // (a word on the HUD: nothing for G to do either)
+    let plain = false; // (a word on the HUD: nothing for G to do either; 'note', one up a moment, which main's first-flight hint gives way to: hud.css)
     let cap = 'G'; // (the key the prompt's for)
     const info = onFoot() ? foot.info() : null;
     if (props.frozen) text = '';
     else if (state.note && wall() < state.note.until && !onFoot()) {
       text = state.note.text;
-      plain = true;
+      plain = 'note';
     } else if (info && foot.phase === 'walk' && info.emote?.open) {
       text = EMOTES.map((id, i) => `${i + 1} ${id}`).join(' · ');
       plain = true;
@@ -4673,9 +4673,7 @@ export async function create(canvas, ctx) {
       key.textContent = cap;
       el.replaceChildren(key, document.createTextNode(text));
     } else el.textContent = text;
-    el.toggleAttribute('data-on', Boolean(text));
-    el.toggleAttribute('data-say', Boolean(say));
-    el.toggleAttribute('data-plain', plain);
+    for (const [k, on] of Object.entries({ on: text, say, plain, note: plain === 'note' })) el.toggleAttribute(`data-${k}`, Boolean(on));
     // (which key: a touch screen leaves J's line out, the Jump button saying it)
     if (text && !plain && !say) el.dataset.key = cap;
     else delete el.dataset.key;

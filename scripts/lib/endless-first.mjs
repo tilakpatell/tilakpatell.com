@@ -13,7 +13,8 @@
 //   - the line ("The home system…"), for FIRST.line s from no earlier than
 //     the canvas was last seen hidden (the route's init script keeps that,
 //     window.__glOff, read once the canvas is shown: shownLine); while it's
-//     live, the HUD's prompt says it
+//     live, the HUD's prompt says it, with no first-flight hint over it
+//     (main's quiet HUD puts the two in one band on a desktop)
 //   - the crossing flying in front of the home system, the first minute's
 //     lane (traffic's group of the arrival's, a member alive)
 //   - Tempest known by name on the nav map's chart
@@ -174,9 +175,11 @@ export function lineProblems(line, { text, secs, tOff } = {}) {
 
 // what the page saw of the HUD's prompt while the line was live (lineSeen's watch): the scene fills it on the frame
 // after the one that noted the line, so a frame drawn while it's live must say it; with none drawn then (software GL
-// under load, a frame past its 6 s), there's nothing to judge
-export function promptSaid({ live, seen = false, drawn = false }) {
+// under load, a frame past its 6 s), there's nothing to judge; `under`: the first-flight hint was drawn over the prompt
+// as it said it (main's quiet HUD puts the two in one band on a desktop: hud.css)
+export function promptSaid({ live, seen = false, drawn = false, under = false }) {
   if (!live) return { dom: 'over when read', problem: null };
+  if (seen && under) return { dom: 'in the HUD’s prompt, under the first-flight hint', problem: 'the first-flight hint lay over it, so it couldn’t be read' };
   if (seen) return { dom: 'in the HUD’s prompt', problem: null };
   if (drawn) return { dom: 'not in the HUD’s prompt', problem: 'a frame was drawn while it was live, and the HUD’s prompt didn’t say it' };
   return { dom: 'no frame drawn while it was live, so not looked for', problem: null };
@@ -211,7 +214,8 @@ const shoot = async (p, evidence, name) => {
 // The first minute's line, watched in the page from the look that first finds it (a frame in software can take
 // seconds, and the line lasts 6): that look keeps the line, the page's time and the init script's `__glOff`, and each
 // look after notes whether the HUD's prompt says it, or a frame was drawn while it was live without it, till one of
-// them or till it's over (`key`: this watch's, so a watch before it isn't read)
+// them or till it's over (`key`: this watch's, so a watch before it isn't read); and, the prompt saying it, whether
+// the first-flight hint, shown, lies over it (`under`: drawn after it, the hint is on top)
 const lineWatch = (key) => {
   const d = window.__universeDebug;
   const now = window.performance.now() / 1000;
@@ -220,11 +224,16 @@ const lineWatch = (key) => {
   if (w?.key !== key) {
     const line = d.first.line();
     if (!line) return false;
-    w = window.__lineWatch = { key, line, now, glOff: window.__glOff ?? null, f0: f, seen: false, drawn: false };
+    w = window.__lineWatch = { key, line, now, glOff: window.__glOff ?? null, f0: f, seen: false, drawn: false, under: false };
   }
   const live = now < w.line.until;
-  if (window.document.querySelector('.universe-prompt')?.textContent === w.line.text) w.seen = true;
-  else if (live && f !== w.f0) w.drawn = true; // (a frame since the first look, while it's live, and the prompt without it)
+  const prompt = window.document.querySelector('.universe-prompt');
+  if (prompt?.textContent === w.line.text) {
+    w.seen = true;
+    const box = (e) => (e?.getBoundingClientRect && window.getComputedStyle(e).visibility !== 'hidden' ? e.getBoundingClientRect() : null);
+    const [a, b] = [box(prompt), box(window.document.querySelector('.universe-hint-fly'))];
+    if (a && b?.width && b.height && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) w.under = true;
+  } else if (live && f !== w.f0) w.drawn = true; // (a frame since the first look, while it's live, and the prompt without it)
   return w.seen || w.drawn || !live;
 };
 
