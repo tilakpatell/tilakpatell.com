@@ -6,6 +6,7 @@ import { beaconsOf, makeSector } from './sector';
 import { UNIVERSE, sectorSeedOf, universeOf } from './seed';
 import { addBodies } from './systems';
 import { fullSector } from './space';
+import { thingRow } from './things';
 import { PLANET_SIZE } from './catalogue';
 import { ARRIVAL_BASE, ARRIVAL_MAX, GARGANTUAN, GARGANTUAN_FORMS, checkGargantuan, formOf, gargantuanKeeps, gargantuanOf, gargantuanSectors, hasGargantuan, residuesOf } from './gargantuans';
 import { ARRIVAL_GIANT } from './arrivalGiant';
@@ -77,7 +78,7 @@ describe('gargantuans', () => {
       expect(clearOfKeepOuts(at, 9 * s.things.size[i], keeps)).toBe(true);
     }
   });
-  it('holds the arrival’s at w4, one at most, in the core of the shared universe only, and keeps the core off it', () => {
+  it('holds the arrival’s at w4, one at most, in the core of the shared universe only, and keeps the core’s systems off it', () => {
     expect(ARRIVAL_BASE).toBe(4);
     expect(fullSector(UNIVERSE, 0, 0, 0, { lattice: false }).extras.arrival.map((r) => r.name)).toEqual([ARRIVAL_GIANT.name]);
     expect(fullSector(UNIVERSE, 0, 0, 0, { lattice: false }).extras.gargantuan).toEqual([]);
@@ -85,11 +86,6 @@ describe('gargantuans', () => {
     const s = fullSector(UNIVERSE, 0, 0, 0, { arrivals: [row] });
     expect(s.extras.arrival[0]).toMatchObject({ id: spaceId([0, 0, 0], { wonder: 4 }), at: row.at });
     for (const sys of s.systems.slice(s.legacy.systems)) expect(len(sys.at, row.at)).toBeGreaterThanOrEqual(row.size + 2000 + sys.reach - 1e-6);
-    const keeps = gargantuanKeeps(row);
-    for (let i = 0; i < s.things.count; i++) {
-      const at = [0, 1, 2].map((k) => s.origin[k] + s.things.at[3 * i + k]);
-      expect(clearOfKeepOuts(at, 9 * s.things.size[i], keeps)).toBe(true);
-    }
     expect(fullSector(universeOf('marble'), 0, 0, 0, { lattice: false }).extras.arrival).toEqual([]);
     // (at most one a sector, spec C: the core holds no generated one, so the arrival's one is the most it may hold)
     expect(ARRIVAL_MAX).toBe(1);
@@ -97,6 +93,23 @@ describe('gargantuans', () => {
     // (and the arrival's keeps the appended systems off it whatever the options: their ids don't depend on them)
     const sys = (o) => fullSector(UNIVERSE, 0, 0, 0, { arrivals: [row], ...o }).systems.map((x) => [x.id, x.at]);
     expect(sys({ things: false })).toEqual(sys({}));
+  });
+  it('keeps a core’s lattice off the arrival’s, but the shared core’s, which is main’s and keeps four things in Tempest', () => {
+    // (main made the shared core's lattice before Tempest came, and live links name its slots, so it keeps off nothing
+    // there, space.js's latticeKeeps: an ice and three rocks stand in Tempest's solid part, two of them in its body. A
+    // link to one parks beside the giant, places/park.js's. A pocket's core given the giant keeps its lattice off it)
+    const keeps = gargantuanKeeps(ARRIVAL_GIANT);
+    const inKeep = (s) => {
+      const out = [];
+      for (let i = 0; i < s.things.count; i++) if (!clearOfKeepOuts([0, 1, 2].map((k) => s.origin[k] + s.things.at[3 * i + k]), 9 * s.things.size[i], keeps)) out.push(thingRow(s, i).id);
+      return out;
+    };
+    expect(inKeep(fullSector(UNIVERSE, 0, 0, 0))).toEqual(['E:0,0:w2644', 'E:0,0:w2645', 'E:0,0:w2665', 'E:0,0:w3045']);
+    expect(inKeep(fullSector(UNIVERSE, 0, 0, 0, { arrivals: [], clearings: [] }))).toEqual(['E:0,0:w2644', 'E:0,0:w2645', 'E:0,0:w2665', 'E:0,0:w3045']);
+    for (const u of [universeOf('marble'), universeOf('ab')]) {
+      expect(inKeep(fullSector(u, 0, 0, 0)).length, String(u)).toBeGreaterThan(0); // (so the check below means something)
+      expect(inKeep(fullSector(u, 0, 0, 0, { arrivals: [ARRIVAL_GIANT] })), String(u)).toEqual([]);
+    }
   });
   it('finds the nearest of a form without making a sector', () => {
     const got = gargantuanSectors(UNIVERSE, [0, 0, 0], { form: 'arc', n: 2 });

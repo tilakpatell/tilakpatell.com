@@ -27,7 +27,14 @@
 //   only { place, reach, deep, src: { row } }, so a row round the ship does)
 // parkPlace(dest, from: [x, z], t) → Park | null, where Park is { x, y, z,
 //   heading, offset: [dx, dy, dz] } and offset is the park less where the
-//   place is at t
+//   place is at t. A park in one of dest.solids (its sector's gargantuan's
+//   solid parts, resolve.js's) goes out of it, as the ship's step would push
+//   it onto the skin wherever it went in, away from the place: level, out
+//   from the part's middle through the place as seen from above (through
+//   the park, for a part that doesn't hold the place), facing the place and
+//   the part, to where the autopilot's clearPark leaves a stop by a solid it
+//   steers round (clearOf its radius, at the park's height; the scene hands
+//   it the giant's), so a trip there stops where a link starts
 // followPark(dest, park, t) → the park at t: the same offset and heading
 // placeSpace(space, dest) → space with the place among its goals ({ id, at,
 //   r, reach }, at its own copy of where it is, which a trip moves in place);
@@ -102,11 +109,35 @@ export function parkPlace(dest, from, t) {
     if (!best || score > best.score) best = { score, dx, dz };
   }
   const [ox, oy, oz] = offsetOf([best.dx, best.dz], d, dest.deep);
-  const x = at[0] + ox;
-  const y = at[1] + oy;
-  const z = at[2] + oz;
+  const { x, y, z, heading } = outOfSolids({ x: at[0] + ox, y: at[1] + oy, z: at[2] + oz, heading: headingTo(-best.dx, -best.dz) }, at, dest.solids ?? []);
   // (the offset as the park less the place, so the park is the place plus it exactly)
-  return { x, y, z, heading: headingTo(-best.dx, -best.dz), offset: [x - at[0], y - at[1], z - at[2]] };
+  return { x, y, z, heading, offset: [x - at[0], y - at[1], z - at[2]] };
+}
+
+// (out along one level line, past every part on it: a line leaves each part's circle at its height once, so a hulk's
+// overlapping spheres down its spine, or an arc's down its band, are passed in as many steps as there are parts at most)
+const holding = (p, solids) => solids.find((k) => Math.hypot(p[0] - k.at[0], p[1] - k.at[1], p[2] - k.at[2]) < k.r + SHIP.radius);
+function outOfSolids(park, at, solids) {
+  const start = [park.x, park.y, park.z];
+  if (!holding(start, solids)) return park;
+  const held = holding(at, solids);
+  const o = held ?? holding(start, solids);
+  let v = held ? [at[0] - o.at[0], at[2] - o.at[2]] : [park.x - o.at[0], park.z - o.at[2]];
+  if (Math.hypot(...v) < 1e-6) v = [park.x - o.at[0], park.z - o.at[2]];
+  if (Math.hypot(...v) < 1e-6) v = [1, 0];
+  const l = Math.hypot(...v);
+  v = [v[0] / l, v[1] / l];
+  let p = start;
+  for (let n = 0, k = o; k && n < solids.length; n++, k = holding(p, solids)) {
+    // (where the line leaves clearOf k's radius round its middle, at the park's height, as clearPark measures it)
+    const c = [k.at[0] - o.at[0], k.at[2] - o.at[2]];
+    const b = v[0] * c[0] + v[1] * c[1];
+    const w2 = clearOf(k.r) ** 2 - (park.y - k.at[1]) ** 2;
+    const t = b + Math.sqrt(Math.max(0, b * b - (c[0] * c[0] + c[1] * c[1] - w2)));
+    p = [o.at[0] + v[0] * t, park.y, o.at[2] + v[1] * t];
+  }
+  const h = Math.hypot(at[0] - p[0], at[2] - p[2]);
+  return { x: p[0], y: p[1], z: p[2], heading: h > 1e-6 ? headingTo(at[0] - p[0], at[2] - p[2]) : park.heading };
 }
 
 export function followPark(dest, park, t) {

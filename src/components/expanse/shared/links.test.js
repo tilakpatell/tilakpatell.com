@@ -55,9 +55,10 @@ describe('a shared link opens what it did on main', () => {
     expect(s.id).toBe(key);
     expect(digest(s)).toEqual(MAIN[key]);
   }, 60000);
-  it('adds the arrival’s one giant at w4 in the shared core, where main had none, and nothing elsewhere', () => {
-    const arrival = (sx, sy, sz) => (fullSector(UNIVERSE, sx, sy, sz, { lattice: false }).extras.arrival ?? []).map((e) => [e.id, e.kind, e.name, r(e.at)]);
-    expect(arrival(0, 0, 0)).toEqual([['E:0,0:w4', 'giant', 'Tempest', [-50000, -3500, -20000]]]);
-    for (const [sx, sy, sz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 1, 0]]) expect(arrival(sx, sy, sz)).toEqual([]);
+  it.each(Object.keys(MAIN))('%s: the arrival’s one giant at w4 in the shared core, where main had none, and nothing elsewhere', (key) => {
+    // (every sector the digests hold, as `extras` leaves the arrival's list out of each)
+    const [, sx, sz, sy = '0'] = /^E:(-?\d+),(-?\d+)(?:,(-?\d+))?$/.exec(key);
+    const arrival = (fullSector(UNIVERSE, Number(sx), Number(sy), Number(sz), { lattice: false }).extras.arrival ?? []).map((e) => [e.id, e.kind, e.name, r(e.at)]);
+    expect(arrival).toEqual(key === 'E:0,0' ? [['E:0,0:w4', 'giant', 'Tempest', [-50000, -3500, -20000]]] : []);
   }, 60000);
 });
