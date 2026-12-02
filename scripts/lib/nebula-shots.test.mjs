@@ -10,11 +10,12 @@ afterEach(() => vi.unstubAllGlobals());
 // and a shot drawing the Veil's cloud, an ellipse 4,000 by 2,000 in its own plane (times `size`), bright in its middle
 // and fading to its rim, over a black sky. `rides`: the cloud a picture riding the camera instead, the same ellipse
 // fixed in the frame's middle. In the nebula, the fog over the top `fog` of the frame. `far`: the veil-side pose that
-// far off, not 8,000. `stuck`: a view the roll's turn doesn't take (its quaternion's multiply does nothing).
+// far off, not 8,000. `stuck`: a view the roll's turn doesn't take (its quaternion's multiply does nothing). `lags`: the
+// share of the camera's move since its pose that the cloud keeps up with across its plane (none: a place, still).
 const W = 640;
 const H = 360;
 const F = 360;
-function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = false } = {}) {
+function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = false, lags = 0 } = {}) {
   const camera = new THREE.PerspectiveCamera((2 * Math.atan(H / 2 / F) * 180) / Math.PI, W / H, 1, 1e7);
   const veil = new THREE.Object3D();
   veil.name = 'deep-veil';
@@ -24,6 +25,7 @@ function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = fals
   const view = { target: new THREE.Vector3(), quat: new THREE.Quaternion(), dist: 8000 };
   if (stuck) view.quat.multiply = () => view.quat;
   let pose = null;
+  let eye = null; // (the camera where its pose put it)
   const POSES = {
     'veil-side': () => view.target.copy(veil.position), // (face on, 8,000 off)
     'in-nebula': () => view.target.copy(veil.position).add(new THREE.Vector3(0, 0, 8000)), // (the camera at its middle)
@@ -33,6 +35,7 @@ function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = fals
     camera.position.copy(view.target).addScaledVector(fwd, -view.dist);
     camera.quaternion.copy(view.quat);
     camera.updateMatrixWorld();
+    eye ??= camera.position.clone();
   };
   const cloudAt = (x, y) => {
     let u;
@@ -45,8 +48,8 @@ function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = fals
       const dir = new THREE.Vector3((x + 0.5 - W / 2) / F, (H / 2 - y - 0.5) / F, -1).applyQuaternion(camera.quaternion);
       const t = (veil.position.z - camera.position.z) / dir.z;
       if (!(t > 0)) return 0;
-      u = camera.position.x + dir.x * t - veil.position.x;
-      v = camera.position.y + dir.y * t - veil.position.y;
+      u = camera.position.x + dir.x * t - veil.position.x - lags * (camera.position.x - eye.x);
+      v = camera.position.y + dir.y * t - veil.position.y - lags * (camera.position.y - eye.y);
     }
     const r2 = (u / (4000 * size)) ** 2 + (v / (2000 * size)) ** 2;
     return r2 < 1 ? 160 * (1 - r2) : 0;
@@ -68,6 +71,7 @@ function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = fals
     __universe: () => ({
       pose: (name) => {
         pose = name;
+        eye = null;
         view.quat.identity();
         view.dist = name === 'veil-side' ? far : 8000;
         POSES[name]();
@@ -115,6 +119,16 @@ describe('lane 1’s three measures', () => {
     expect(out.parallax.measured).toBeLessThan(1);
     expect(out.roll.cloud).toBe(0);
     expect(out.inside.share).toBeCloseTo(0.3, 2);
+  });
+  it('fail a parallax off by more than 10 % of the predicted and more than 8 px', async () => {
+    // (a cloud keeping up with a fifth of the camera's 2,500: it moves 2,000 × 360 / 8,000 = 90 px of the 112.5)
+    const { out } = await measured(nebulaPage({ lags: 0.2 }));
+    expect(out.parallax.predicted).toBeCloseTo(112.5, 0);
+    expect(out.parallax.measured).toBeCloseTo(90, 0);
+    const off = Math.abs(out.parallax.measured - out.parallax.predicted);
+    expect(off).toBeGreaterThan(8);
+    expect(off).toBeGreaterThan(0.1 * out.parallax.predicted);
+    expect(out.parallax.ok).toBe(false);
   });
   it('throw on a shot of the wrong size', async () => {
     await expect(measureNebulae(nebulaPage(), { width: 1280, height: 720 })).rejects.toThrow('a shot of 640 × 360');

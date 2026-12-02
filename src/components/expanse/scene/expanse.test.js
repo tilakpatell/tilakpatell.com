@@ -177,10 +177,22 @@ describe('the endless space round the camera', () => {
   });
 
   it('times its whole update on its budget’s own clock, taking sectors in and the rest (the endless check’s workMs)', async () => {
+    // (the near systems, after the taking, cost 5 ms of the stubbed clock each frame)
+    let clock = 0;
+    const real = createNear.getMockImplementation();
+    createNear.mockImplementationOnce((...args) => {
+      const near = real(...args);
+      const update = near.update;
+      near.update = (...a) => {
+        clock += 5;
+        return update(...a);
+      };
+      return near;
+    });
     const { pool, ex, frame } = setup({ ...universeBudget({ detail: 'high' }), expanseMs: 2.5 });
     frame(0, 0, 0);
     await pool.flush(); // (three come back at once)
-    let clock = 0;
+    clock = 0;
     vi.spyOn(performance, 'now').mockImplementation(() => clock++); // (a millisecond a look)
     try {
       frame(0, 0, 0);
@@ -189,7 +201,7 @@ describe('the endless space round the camera', () => {
       expect(taking).toBeGreaterThan(2.5); // (the budget's time, and the rest of the update after it)
       frame(0, 0, 0); // (the third)
       frame(0, 0, 0); // (and nothing left to take)
-      expect(ex.workMs()).toBeGreaterThan(0);
+      expect(ex.workMs()).toBeGreaterThanOrEqual(5); // (the near systems' 5 ms, after the taking, timed too)
       expect(ex.workMs()).toBeLessThan(taking);
       expect(ex.takeMs).toBeUndefined(); // (its time taking sectors in alone is no figure of its: 0 on every row the check read)
     } finally {

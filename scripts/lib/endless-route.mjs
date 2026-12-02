@@ -20,7 +20,9 @@
 //   names is { ok: null, why: 'not run' }, but `start` is always asked for (the check runs it first, whatever
 //   `--only` names); one that ran fails on a step with no row, a row with ok false, or a measure judged on its page
 //   out of its bound (a missing one too), and its `why` names the step, the measure and the value; a step `only` cut from a leg that ran is named `<step> not run` and doesn't fail it. Overall ok
-//   when a leg ran and every leg that ran is ok
+//   when a leg ran and every leg that ran is ok. A step with a row marked `own: false` (start's where `--only`
+//   doesn't name it: startArrival skipped, its row lane 2's alone) is named `<step>’s own checks not run`, and isn't
+//   failed for it either
 // missing(known, names = order()) → [{ step, lane }]: names the check has no step for
 // prepFor(step, { route }) → 'space' | 'e10' | null: what `--route` does with its own page before a step: back
 //   into the universe where a step before parked it or left it ('space'), and the ship back at E:1,0, its 27
@@ -108,8 +110,9 @@ export function checklist(rows, { only = null } = {}) {
     const run = steps.filter(asked);
     if (!run.length) return { leg, says, ok: null, why: 'not run' };
     const wrong = [...new Set(run.flatMap((s) => faults(s, rows.filter((r) => r.step === s))))];
+    const bare = run.filter((s) => rows.some((r) => r.step === s && r.own === false)).map((s) => `${s}’s own checks not run`);
     const cut = steps.filter((s) => !asked(s)).map((s) => `${s} not run`);
-    return { leg, says, ok: wrong.length === 0, why: [...wrong, ...cut].join('; ') };
+    return { leg, says, ok: wrong.length === 0, why: [...wrong, ...bare, ...cut].join('; ') };
   });
   const ran = legs.filter((l) => l.ok !== null);
   return { legs, ok: ran.length > 0 && ran.every((l) => l.ok) };

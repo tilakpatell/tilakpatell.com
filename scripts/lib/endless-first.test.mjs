@@ -97,24 +97,28 @@ describe('the line, from when it could be seen', () => {
 });
 
 // the route's page from its start: the wall's clock `step` s a look; the init script's interval keeping `__glOff` at
-// each tick till the host's data-gl is 'on' (from `on` s), as it clears itself there; the first minute's line from
-// `line` s, and the HUD's prompt saying it; `hint`, the first-flight hint's box and its visibility (none: the old fake,
-// a prompt with words and no box); `fit`, the prompt's scrollWidth and clientWidth (none: the old fake, no layout)
+// each tick till the host's data-gl is 'on' (from `on` s), as it clears itself there; a frame drawn between each look;
+// the first minute's line from `line` s, and the HUD's prompt saying it till it's over (`secs` on), empty again after;
+// `hint`, the first-flight hint's box and its visibility (none: the old fake, a prompt with words and no box); `fit`,
+// the prompt's scrollWidth and clientWidth (none: the old fake, no layout)
 const PROMPT_BOX = { left: 400, top: 567, right: 856, bottom: 600, width: 456, height: 33 }; // (a desktop's, measured under main's quiet HUD)
 function glPage({ on, line, text, secs = 6, step = 0.25, hint = null, fit = null, scene = 0 }) {
   let now = 0;
   const host = { dataset: { gl: 'loading' } };
-  const prompt = () => ({ textContent: now >= line ? text : '', ...(hint ? { getBoundingClientRect: () => PROMPT_BOX } : {}), ...(fit ?? {}) });
+  const live = () => now >= line && now < line + secs;
+  const prompt = () => ({ textContent: live() ? text : '', ...(hint ? { getBoundingClientRect: () => PROMPT_BOX } : {}), ...(fit ?? {}) });
   const hintEl = hint && { getBoundingClientRect: () => hint.box, visibility: hint.visibility ?? 'visible' };
+  const render = { frame: 0 };
   const win = {
     performance: { now: () => now * 1000 },
-    __universeDebug: { renderer: { domElement: { parentElement: host }, info: { render: { frame: 0 } } }, first: { line: () => (now >= line ? { text, from: line, until: line + secs } : null) } },
+    __universeDebug: { renderer: { domElement: { parentElement: host }, info: { render } }, first: { line: () => (now >= line ? { text, from: line, until: line + secs } : null) } },
     document: { querySelector: (sel) => (sel === '.universe-hint-fly' ? hintEl : prompt()) },
     getComputedStyle: (e) => ({ visibility: e.visibility ?? 'visible' }),
   };
   return {
     evaluate: async (fn, arg) => {
       now += step;
+      render.frame++;
       if (now >= on) host.dataset.gl = 'on';
       else win.__glOff = now;
       vi.stubGlobal('window', now >= scene ? win : { ...win, __universeDebug: undefined }); // (a fresh page's: no scene till `scene` s)
@@ -140,8 +144,9 @@ describe('the line on the route’s page, from when the canvas could be seen', (
     expect(said).toMatchObject({ tOff: 59.75, dom: 'in the HUD’s prompt', problems: [] });
   });
   it('looks for it in the HUD’s prompt from the look that first finds it, frames seconds apart as in software', async () => {
-    // (a look 2.5 s after the last: the line, 6 s long, is still live at the first look that finds it, and over by
-    // the third)
+    // (a look 2.5 s after the last, a frame drawn between each: the line, 60.5 to 66.5 s, is live at the first look
+    // that finds it, 62.5 s, and over, the prompt empty, by the third, 67.5 s; a watch begun after a look of its own
+    // to read the line and the time would first look at the prompt then, find it empty, and see nothing)
     const said = await shownLine(glPage({ on: 60, line: 60.5, text, step: 2.5 }), { text, secs: 6, waitOn: polls });
     expect(said).toMatchObject({ tOff: 57.5, dom: 'in the HUD’s prompt', problems: [] });
   });

@@ -87,7 +87,7 @@
 // drive, the page's errors, and, the nav map opened with M, whether the ship
 // is on its chart (lane 6a's shipOnChart: `map`, 'ok' or 'FAIL', at each leg
 // of `travel` too). Every run ends with the rows and the spec's checklist,
-// leg by leg, cut to `--only` (but `start`, which every run runs).
+// leg by leg, cut to `--only` (but `start`, which every run runs; unnamed, its own checks are said not run).
 //
 // Exit 1 on a pop over 4 px, an error, a step that never arrives, fewer than
 // three places within 9,000 or none within 6,000 (the spec's numbers), the
@@ -187,13 +187,13 @@ const until = (fn, arg, timeout = 240000) =>
     .waitForFunction(fn, arg, { timeout, polling: 500 })
     .then(() => true)
     .catch(() => false);
-const step = async (name, go, arrived, arg) => {
+const step = async (name, go, arrived, arg, more = {}) => {
   await page.evaluate(() => window.__universeDebug.farStars.pops()); // (counted from here)
   if (go) await page.evaluate(go, arg);
   const ok = await until(arrived);
   if (!ok) return fail(`${name}: never arrived`);
   await page.waitForTimeout(1500);
-  return record(name);
+  return record(name, page, more);
 };
 
 // A trip to a generated place, waited for till the ship is still at the
@@ -685,7 +685,7 @@ let saved = null; // (the resume's save, for lane 3's link run again over it)
 const STEPS = {
   start: async () => {
     if (runs('start')) await startArrival({ page, freshPage, record, waitOn, fail, base, quality: QUALITY }); // (lane 4c's: a first visit's arrival)
-    await step('start', null, loaded27);
+    await step('start', null, loaded27, null, runs('start') ? {} : { own: false }); // (else its row is lane 2's alone, and the checklist says so)
   },
   'old-rim': () => step('old-rim', () => window.__universeDebug.teleport(47000, 0, 0, -Math.PI / 2, 0), () => window.__universeDebug.state.ship.x >= 46000 && window.__universeDebug.expanse.loaded().length >= 27),
   boundary: async () => {

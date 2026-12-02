@@ -63,6 +63,17 @@ describe('the spec’s route', () => {
     expect(leg(checklist([row('start'), row('old-rim')], { only: ['old-rim'] }), 'arrival')).toMatchObject({ ok: true, why: 'arrival not run' });
     expect(leg(checklist([row('old-rim')], { only: ['old-rim'] }), 'arrival')).toMatchObject({ ok: false, why: 'start: no row; arrival not run' });
   });
+  it('names start’s own checks not run where --only didn’t name it: its row is lane 2’s alone', () => {
+    // (startArrival skipped, `own: false`: no line, crossing, Tempest or phone judged, only the row step('start') read)
+    const bare = checklist([row('start', { own: false }), row('old-rim')], { only: ['old-rim'] });
+    expect(leg(bare, 'arrival')).toMatchObject({ ok: true, why: 'start’s own checks not run; arrival not run' });
+    expect(bare.ok).toBe(true); // (named, as a step --only cut is, and not failed for it)
+    expect(checklistLines(bare)[0]).toMatch(/^arrival\s+ok\s+starts at the arrival: start’s own checks not run; arrival not run$/);
+    const far = checklist([row('start', { own: false, nearest: 7000 }), row('old-rim')], { only: ['old-rim'] });
+    expect(leg(far, 'arrival')).toMatchObject({ ok: false, why: 'start: nearest 7000; start’s own checks not run; arrival not run' });
+    // (asked for, its own checks ran: its rows say nothing of it)
+    expect(leg(checklist([row('start'), row('start'), row('old-rim')], { only: ['start', 'old-rim'] }), 'arrival')).toMatchObject({ ok: true, why: 'arrival not run' });
+  });
   it('judges a step only on what its page can carry', () => {
     expect(['dive', 'ground', 'mini', 'flat', 'terminal'].map(pageOf)).toEqual(['fly', 'fly', 'flat', 'flat', 'terminal']);
     expect(pageOf('back')).toBe('universe');
