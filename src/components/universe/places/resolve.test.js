@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ARRIVAL_GIANT, UNIVERSE, fullSector, gargantuanKeeps, gargantuanSectors, moonAt, orbitAt, thingRow, universeOf } from '../../expanse/shared/gen';
 import { addBodies } from '../../expanse/gen/systems';
-import { SHIP, clearOf } from '../ship';
+import { SHIP, clearOf, clearPark } from '../ship';
+import { ARRIVAL_ID } from '../arrival/parks';
 import { FURTHEST, atTime, canonicalPlace, isPlaceId } from './ids';
 import { parkPlace } from './park';
 import { lookupOf, resolvePlace } from './resolve';
@@ -75,35 +76,48 @@ describe('the resolver', () => {
     expect(lookupOf({ t: 0, sectors: new Map(), build: false }).park('E:1,0:0', [0, 0])).toBeNull();
     expect(lookupOf({ t: 0 }).park('nonsense', [0, 0])).toBeNull();
   });
-  it('hands a place its sector’s gargantuan’s solid parts, and parks a link to one of main’s places in Tempest beside it', () => {
-    // (main is live, and four of its lattice things in the shared core are in the arrival's giant's solid part, lane 4c's
-    // Tempest: kept, as live links name them. A link starts at the place's park, and the ship's step pushed a park in
-    // the solid out onto its skin, thousands from a rock in the star. So the park is out past it, park.js's)
+  it('hands a place its sector’s gargantuan’s solid parts, and parks every place of main’s by Tempest where a trip there stops', () => {
+    // (main is live, and seven of its places in the shared core are in or by the arrival's giant, lane 4c's Tempest:
+    // kept, as live links name them. A link starts at the place's park, and a trip stops where the autopilot's
+    // clearPark leaves its stop, out of the ring round each part it steers by (clearOf its radius, at the stop's
+    // height): the scene hands it the giant's. So every park, from any way in, is one clearPark leaves be)
     const core = addBodies(fullSector(UNIVERSE, 0, 0, 0));
     const solids = gargantuanKeeps(ARRIVAL_GIANT);
     const ids = [...core.systems.flatMap((x) => [x.id, ...x.planets.flatMap((q) => [q.id, ...q.moonList.map((m) => m.id)])]), ...core.stations.map((st) => st.id), ...Object.values(core.extras).flatMap((rows) => rows.map((e) => e.id))];
     for (let i = 0; i < core.things.count; i++) ids.push(thingRow(core, i).id);
     expect(ids.length).toBeGreaterThan(9000); // (every place main makes there, and Tempest)
     const inSolid = (k) => solids.some((o) => len([k.x, k.y, k.z], o.at) < o.r + SHIP.radius);
-    const pushed = [];
+    // (from home, from the arrival's side, from the far side of the giant, and from either flank)
+    const froms = [[0, 0], [-37529, -19635], [-100000, -20000], [-50000, 100000], [-50000, -100000]];
+    const pushed = new Set();
+    const moved = [];
+    const off = [];
     for (const id of ids) {
       const d = resolvePlace(id, { t: 0, sectors: [core], build: false });
-      const park = parkPlace(d, [0, 0], 0);
-      expect(inSolid(park), id).toBe(false);
-      const plain = parkPlace({ ...d, solids: [] }, [0, 0], 0);
-      if (!inSolid(plain)) {
-        expect(park, id).toEqual(plain);
-        continue;
+      for (const from of froms) {
+        const park = parkPlace(d, from, 0);
+        expect(inSolid(park), id).toBe(false);
+        const stop = clearPark(park, d.solids);
+        if (len([stop.x, stop.y, stop.z], [park.x, park.y, park.z]) > 1e-6) moved.push(`${id} from ${from}`);
+        const plain = parkPlace({ ...d, solids: [] }, from, 0);
+        if (len([park.x, park.y, park.z], [plain.x, plain.y, plain.z]) === 0) continue;
+        pushed.add(id);
+        // (level with it, out from the giant's middle through it as seen from above, a unit past where the autopilot
+        // leaves a stop; Tempest's own the way in it was, as its middle is the giant's)
+        const [o] = solids;
+        const thru = id === ARRIVAL_ID ? [plain.x, plain.z] : [d.at[0], d.at[2]];
+        const u = Math.hypot(thru[0] - o.at[0], thru[1] - o.at[2]);
+        const wide = Math.sqrt(clearOf(o.r) ** 2 - (plain.y - o.at[1]) ** 2) + 1;
+        const want = [o.at[0] + ((thru[0] - o.at[0]) / u) * wide, plain.y, o.at[2] + ((thru[1] - o.at[2]) / u) * wide];
+        if (len([park.x, park.y, park.z], want) > 1e-6) off.push(`${id} from ${from}`);
       }
-      pushed.push(id);
-      // (level with it, out from the giant's middle through it as seen from above, where the autopilot leaves a stop)
-      const [o] = solids;
-      const u = Math.hypot(d.at[0] - o.at[0], d.at[2] - o.at[2]);
-      const wide = Math.sqrt(clearOf(o.r) ** 2 - (d.at[1] - o.at[1]) ** 2);
-      expect([park.x, park.y, park.z]).toEqual([expect.closeTo(o.at[0] + ((d.at[0] - o.at[0]) / u) * wide, 6), d.at[1], expect.closeTo(o.at[2] + ((d.at[2] - o.at[2]) / u) * wide, 6)]);
     }
-    // (an ice and three rocks: no change may add to them unseen)
-    expect(pushed.sort()).toEqual(['E:0,0:w2644', 'E:0,0:w2645', 'E:0,0:w2665', 'E:0,0:w3045']);
+    // (none a trip stops short of, or past; and each moved one where it should be)
+    expect(moved).toEqual([]);
+    expect(off).toEqual([]);
+    // (three rocks and an ice in the giant's solid part, two ices in the ring round it, and Tempest: no change
+    // may add to them unseen)
+    expect([...pushed].sort()).toEqual(['E:0,0:w2644', 'E:0,0:w2645', 'E:0,0:w2646', 'E:0,0:w2665', 'E:0,0:w3045', 'E:0,0:w3046', ARRIVAL_ID]);
     expect(resolvePlace('E:0,0:w2645', { t: 0, sectors: [core], build: false }).solids).toEqual(solids);
     // (a sector with a generated one hands its parts; one with none, none)
     const [c] = gargantuanSectors(UNIVERSE, [0, 0, 0]);
@@ -111,7 +125,7 @@ describe('the resolver', () => {
     expect(resolvePlace(g.id, { t: 0 }).solids).toEqual(gargantuanKeeps(g));
     expect(s.extras.gargantuan).toEqual([]);
     expect(resolvePlace(sys.id, { t: 0 }).solids).toEqual([]);
-  }, 60000);
+  }, 120000);
   it('resolves in the universe it’s given', () => {
     expect(resolvePlace('E:1,0:0', { t: 0, universe: universeOf('marble') }).name).not.toBe(sys.name);
   });

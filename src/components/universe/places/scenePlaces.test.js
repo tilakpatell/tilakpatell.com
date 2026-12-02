@@ -11,6 +11,7 @@ import { resolvePlace } from './resolve';
 import { followPark, parkPlace } from './park';
 import { hereZone } from './around';
 import { createScenePlaces } from './scenePlaces';
+import { addBodies } from '../../expanse/gen/systems';
 
 const s = fullSector(UNIVERSE, 1, 0, 0);
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -199,6 +200,26 @@ describe('the scene’s generated places', () => {
       expect(p.here()?.id, `t ${t}`).toBe(found.q.id);
     }
     expect(len(xyz(ship), xyz(followPark(found.d, found.k, 600)))).toBeLessThan(1);
+  });
+  it('arrives at a place by Tempest at its park, out where the giant moved it, and leaves it flying off', () => {
+    // (lane 4c's arrival giant moved the park of main's Liamvex out past the ring the autopilot keeps round it: a trip
+    // there stops there and a link starts there, and the arrival is what the first minute saves on)
+    const core = addBodies(fullSector(UNIVERSE, 0, 0, 0));
+    const near = new Map([['0,0,0', core]]);
+    const d = resolvePlace('E:0,0:w2646', { t: 0, sectors: near, build: false });
+    const k = parkPlace(d, [0, 0], 0);
+    expect(len(xyz(k), d.at)).toBeGreaterThan(500); // (out past the ring, not at reach + 16)
+    const { p, events, tick } = make({ sectors: near });
+    tick({ ...k, speed: 0 }, { arrived: { id: d.id } });
+    expect(p.here()?.id).toBe(d.id);
+    expect(events.filter((e) => e.what === 'arrive').map((e) => e.id)).toEqual([d.id]);
+    // (its zone goes out with the park: in at its own park distance + 8 round it, out at + 14)
+    const zone = hereZone(p.around().find((r) => r.id === d.id));
+    tick({ ...k, x: k.x + zone.out - 1, speed: 20 });
+    expect(p.here()?.id).toBe(d.id);
+    tick({ ...k, x: k.x + zone.out + 1, speed: 20 });
+    expect(p.here()?.id ?? null).not.toBe(d.id);
+    expect(events.filter((e) => e.what === 'leave').map((e) => e.id)).toEqual([d.id]);
   });
   it('resolves from its loaded sectors, and never makes a sector itself', async () => {
     const doctored = {

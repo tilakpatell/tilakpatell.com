@@ -46,7 +46,9 @@
 //   round the sun-to-giant line (radians) and of the distance; `lane` is the crossing's (traffic's column
 //   in front of the home system: { at, span, lift, speed })
 // ARRIVAL_FRAME = { w, h, rect }: a desktop at 1280 × 720 under the site's 76 px bar, for a park made
-//   before the scene has measured its canvas
+//   before the scene has measured its canvas, and universe-check's `arrival` pose (poses.js). Not a flying
+//   desktop's under main's quiet HUD, whose bar is the flight's 56 px (menu.css's --nav-h): the first minute
+//   makes the park again for that open part once the canvas is measured (firstMinute.js)
 // View = { w, h, rect }: the canvas in CSS px and cover()'s open part, as scene.js's measure makes
 //   state.rect. One with no rect, or under 2 px either way (not measured yet), is ARRIVAL_FRAME
 // ARRIVAL_ID: the giant's place id, the core's w4 ('E:0,0:w4', lane 4a's arrival list)

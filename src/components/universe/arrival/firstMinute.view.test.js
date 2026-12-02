@@ -54,7 +54,7 @@ function rig() {
       first.update(0.5, state);
     }
   };
-  return { first, env, state, traffic, tick };
+  return { first, env, state, traffic, progress, tick };
 }
 
 describe('the arrival framed for the open part under main’s quiet HUD', () => {
@@ -78,6 +78,24 @@ describe('the arrival framed for the open part under main’s quiet HUD', () => 
     r.tick();
     expect(r.traffic.cross.mock.calls.map((c) => c[0])).toEqual([arrivalLane(loading, QUIET), arrivalLane(shown, THUMBS)]);
     expect(r.first.debug.lane()).not.toBe(old);
+  });
+  it('leaves a crossing past half way flying across the old view, as the arrival is made again', () => {
+    // (a desktop's window resized or a phone turned in the first 20 s: ended, it vanished in mid-flight, and
+    // crossStep lays one again only while it hasn't passed in front of the home system)
+    const r = rig();
+    const { turn, near } = r.first.debug.plan().arrival;
+    r.env.view = QUIET;
+    r.tick(4);
+    const old = r.first.debug.lane();
+    expect(old).not.toBeNull();
+    r.progress.set(old, 0.6);
+    r.env.view = THUMBS;
+    r.tick(3);
+    const shown = arrivalPark({ turn, near, view: THUMBS });
+    for (const k of ['x', 'y', 'z', 'heading']) expect(r.state.ship[k], k).toBeCloseTo(shown.ship[k], 9);
+    expect(r.traffic.end).not.toHaveBeenCalled();
+    expect(r.first.debug.lane()).toBe(old);
+    expect(r.traffic.cross).toHaveBeenCalledTimes(1);
   });
   it('moves nothing for a change once the stick’s taken', () => {
     const r = rig();

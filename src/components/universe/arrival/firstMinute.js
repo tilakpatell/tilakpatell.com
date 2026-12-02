@@ -19,7 +19,8 @@
 //   that resize and before the first frame is shown, so the park is made
 //   again there for the screen it's on, with the same two draws; and again
 //   whenever the open part changes while the arrival is as it was (never
-//   flown, not held, on its park), its crossing laid again across it. With
+//   flown, not held, on its park), its crossing laid again across it
+//   unless it is past half way (then it flies on across the old lane). With
 //   main's quiet HUD a flying ship has no sheet, so a phone's first measure
 //   is the whole height under the bar, and the thumbs take the foot only as
 //   the canvas is shown
@@ -250,7 +251,8 @@ export function createFirstMinute({
   };
 
   // the arrival made again for the canvas once it's measured, and again as its open part changes while the arrival is
-  // as it was; a crossing flying across the view before is ended, and crossStep lays it again across this one
+  // as it was; a crossing flying across the view before is ended, and crossStep lays it again across this one, unless
+  // it's past half way (crossStep lays none then, so ended it would vanish in mid-flight: it flies on, the old lane)
   const sameView = (a, b) => Boolean(a && b) && a.w === b.w && a.h === b.h && ['x', 'y', 'w', 'h', 'sx', 'sy'].every((k) => a.rect?.[k] === b.rect?.[k]);
   const remakeStep = (s) => {
     if (kept || plan.kind !== 'arrival') return;
@@ -265,7 +267,9 @@ export function createFirstMinute({
     laneView = v;
     s.ship = { ...s.ship, ...arrival.ship };
     s.yaw = -arrival.ship.heading;
-    if (flying() !== null) traffic.end(lane);
+    const k = flying();
+    if (crossed || (k !== null && k >= 0.5)) return;
+    if (k !== null) traffic.end(lane);
     lane = null;
   };
 

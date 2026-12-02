@@ -275,7 +275,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       const at = [ship.x, ship.y, ship.z];
       const outOf = (id) => {
         const r = rowOf(id);
-        return !r || r.park == null || len(at, r.at) > hereZone(r).out;
+        return !r || r.park == null || len(at, r.zoneAt ?? r.at) > hereZone(r).out;
       };
       if (opens && outOf(opens.id)) opens = null;
 

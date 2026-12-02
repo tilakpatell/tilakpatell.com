@@ -13,8 +13,12 @@
 // its terminator), facing the planet, the camera just behind it: the day
 // side toward the camera, which is how a visitor should arrive.
 // The arrival's pose (FIRST_POSES, named only) is where a new pilot is
-// parked on a desktop (arrival/parks.js's arrivalPark at ARRIVAL_FRAME, no
-// turn, its distance as made), framed as the chase camera frames it:
+// parked on a desktop before the canvas is measured (arrival/parks.js's
+// arrivalPark at ARRIVAL_FRAME, under the site's 76 px bar, no turn, its
+// distance as made). It is not a flying desktop's under main's quiet HUD,
+// whose bar is the flight's 56 px: the first minute makes the park again
+// for that once the canvas is measured, a little further down the frame.
+// Framed as the chase camera frames it:
 // CHASE.dist behind and above the ship, looking CHASE.tilt down along the
 // nose. A held pose ends the arrival's crossing (arrival/firstMinute.js), so
 // it's measured without one, however long the page took to draw.
@@ -76,7 +80,8 @@ export const ENDLESS_POSES = {
 };
 let stationPose = null; // (made once, when asked: never at import, which every scene load pays for)
 export const ENDLESS_POSE_NAMES = Object.keys(ENDLESS_POSES);
-// and the first minute's (lane 4c), named only likewise: the arrival, parked as a desktop's first visit is
+// and the first minute's (lane 4c), named only likewise: the arrival, parked for ARRIVAL_FRAME (the frame before the
+// canvas is measured, not the quiet HUD's: above)
 export const FIRST_POSES = { arrival: { first: true } };
 export const FIRST_POSE_NAMES = Object.keys(FIRST_POSES);
 
@@ -123,7 +128,7 @@ function endlessPose(name, p) {
   return { name, system: s.id, at, heading, ...chase(at, heading, { look: s.at }) };
 }
 
-// the arrival on a desktop, the camera where the chase camera has it at rest: CHASE.dist back along the view,
+// the arrival on a desktop as parked before the canvas is measured, the camera where the chase camera has it at rest: CHASE.dist back along the view,
 // which looks CHASE.tilt down along the nose (made when asked: nothing at import)
 function firstPose(name) {
   const { ship } = arrivalPark({ view: ARRIVAL_FRAME });

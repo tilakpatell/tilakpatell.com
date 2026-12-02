@@ -47,7 +47,8 @@ const POSES = ['overview', 'falcon-sun', 'middleearth-limb', 'rickmorty', 'gamin
 const ENDLESS = ['old-rim', 'above-core', 'expanse-system', 'expanse-station'];
 // (and the nebulae's, lane 1's: inside the Cradle, and 20,000 off the Veil; named only, likewise)
 const NEBULA_POSES = ['in-nebula', 'veil-side'];
-// (and the first minute's, lane 4c's: the arrival, parked as a desktop's first visit is; named only, likewise)
+// (and the first minute's, lane 4c's: the arrival, parked as a desktop's is before its canvas is measured, under the
+// site's 76 px bar, not the quiet HUD's 56 (poses.js); named only, likewise)
 const FIRST = ['arrival'];
 const TIERS = ['high', 'mid', 'low'];
 
