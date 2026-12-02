@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fullSector, orbitAt, UNIVERSE } from '../../expanse/shared/gen';
 import { planetTraits } from '../places/cards';
 import { SURVEY_KEY, addSurvey, hazardOf, loadSurveys, promptOf, saveSurveys, surveyPay, verbAt } from '../../../lib/space/planetPlay.js';
+import { THINGS } from '../words';
 import { createLedger } from './rules';
 import { createThingPlay } from './index';
 
@@ -54,6 +55,34 @@ describe('playing a planet', () => {
     const calls = scene.split('\n').filter((line) => line.includes('thingPlay.update('));
     expect(calls).toHaveLength(1);
     expect(calls[0]).toMatch(/thingPlay\.update\(state, dt, state\.spaceT\);/);
+  });
+
+  // (the scene has one note, and a resume by a planet would have its key cut the first minute's line, "Back where you
+  // left off…", short, or the line cut the key, said once: while a note that mustn't be cut is up, the key waits)
+  it('holds a new planet’s key while the scene’s note is not to be cut, and says it once that’s down', () => {
+    const said = [];
+    let held = true;
+    const play = createThingPlay({ sectors: () => [sector], pay: () => {}, say: (t) => said.push(t), noteHeld: () => held });
+    const at = orbitAt(p, 0);
+    const state = { ship: { x: at[0] + p.radius * 2, y: at[1], z: at[2] }, clock: 0, shield: 100 };
+    play.update(state, 0.3, 0);
+    expect(play.near()).toMatchObject({ id: p.id, verb: 'survey' }); // (in reach, and E works all the while)
+    play.update(state, 0.3, 0);
+    expect(said).toEqual([]);
+    held = false;
+    play.update(state, 0.3, 0);
+    expect(said).toEqual([THINGS.prompt('survey', p.name)]);
+    play.update(state, 0.3, 0);
+    expect(said).toHaveLength(1); // (said once)
+    // (out of reach before the note is down: owed no more)
+    const gone = [];
+    let up = true;
+    const away = createThingPlay({ sectors: () => [sector], pay: () => {}, say: (t) => gone.push(t), noteHeld: () => up });
+    away.update(state, 0.3, 0);
+    away.update({ ...state, ship: { x: at[0] + p.radius * 40 + 2000, y: at[1], z: at[2] } }, 0.3, 0);
+    up = false;
+    away.update({ ...state, ship: { x: at[0] + p.radius * 40 + 2000, y: at[1], z: at[2] } }, 0.3, 0);
+    expect(gone).toEqual([]);
   });
 
   it('asks for the anomaly once it’s surveyed, and for nothing after', () => {

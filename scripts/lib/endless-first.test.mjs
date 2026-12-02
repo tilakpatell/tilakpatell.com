@@ -90,17 +90,21 @@ describe('the line, from when it could be seen', () => {
     expect(promptSaid({ live: true, seen: true, under: true })).toEqual({ dom: 'in the HUD’s prompt, under the first-flight hint', problem: 'the first-flight hint lay over it, so it couldn’t be read' });
     expect(promptSaid({ live: true, seen: true, under: false })).toEqual({ dom: 'in the HUD’s prompt', problem: null });
   });
+  it('fails a prompt that cuts it short (a phone held upright: one line, an ellipsis, in a box narrower than it)', () => {
+    expect(promptSaid({ live: true, seen: true, cut: true })).toEqual({ dom: 'in the HUD’s prompt, cut short', problem: 'the HUD’s prompt cut it short, so it couldn’t be read whole' });
+    expect(promptSaid({ live: true, seen: true, cut: false })).toEqual({ dom: 'in the HUD’s prompt', problem: null });
+  });
 });
 
 // the route's page from its start: the wall's clock `step` s a look; the init script's interval keeping `__glOff` at
 // each tick till the host's data-gl is 'on' (from `on` s), as it clears itself there; the first minute's line from
 // `line` s, and the HUD's prompt saying it; `hint`, the first-flight hint's box and its visibility (none: the old fake,
-// a prompt with words and no box)
+// a prompt with words and no box); `fit`, the prompt's scrollWidth and clientWidth (none: the old fake, no layout)
 const PROMPT_BOX = { left: 400, top: 567, right: 856, bottom: 600, width: 456, height: 33 }; // (a desktop's, measured under main's quiet HUD)
-function glPage({ on, line, text, secs = 6, step = 0.25, hint = null }) {
+function glPage({ on, line, text, secs = 6, step = 0.25, hint = null, fit = null, scene = 0 }) {
   let now = 0;
   const host = { dataset: { gl: 'loading' } };
-  const prompt = () => ({ textContent: now >= line ? text : '', ...(hint ? { getBoundingClientRect: () => PROMPT_BOX } : {}) });
+  const prompt = () => ({ textContent: now >= line ? text : '', ...(hint ? { getBoundingClientRect: () => PROMPT_BOX } : {}), ...(fit ?? {}) });
   const hintEl = hint && { getBoundingClientRect: () => hint.box, visibility: hint.visibility ?? 'visible' };
   const win = {
     performance: { now: () => now * 1000 },
@@ -113,7 +117,7 @@ function glPage({ on, line, text, secs = 6, step = 0.25, hint = null }) {
       now += step;
       if (now >= on) host.dataset.gl = 'on';
       else win.__glOff = now;
-      vi.stubGlobal('window', win);
+      vi.stubGlobal('window', now >= scene ? win : { ...win, __universeDebug: undefined }); // (a fresh page's: no scene till `scene` s)
       return fn(arg);
     },
   };
@@ -153,6 +157,18 @@ describe('the line on the route’s page, from when the canvas could be seen', (
     expect(clear).toMatchObject({ dom: 'in the HUD’s prompt', problems: [] });
     const none = await shownLine(glPage({ on: 60, line: 60.5, text, hint: { box: { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 } } }), { text, secs: 6, waitOn: polls });
     expect(none).toMatchObject({ dom: 'in the HUD’s prompt', problems: [] }); // (display: none, a box of nothing)
+  });
+  it('fails one the HUD’s prompt cuts short, and passes one it holds whole', async () => {
+    // (a phone held upright, 390 × 844: the line one line of 456 px in a box of 358, measured in Chromium)
+    const cut = await shownLine(glPage({ on: 60, line: 60.5, text, fit: { scrollWidth: 456, clientWidth: 358 } }), { text, secs: 6, waitOn: polls });
+    expect(cut.dom).toBe('in the HUD’s prompt, cut short');
+    expect(cut.problems).toEqual([expect.stringMatching(/^the HUD’s prompt cut it short, so it couldn’t be read whole \(live from /)]);
+    const whole = await shownLine(glPage({ on: 60, line: 60.5, text, fit: { scrollWidth: 334, clientWidth: 334 } }), { text, secs: 6, waitOn: polls });
+    expect(whole).toMatchObject({ dom: 'in the HUD’s prompt', problems: [] });
+  });
+  it('waits for the scene on a page of its own, where it comes after the look begins', async () => {
+    const said = await shownLine(glPage({ on: 60, line: 60.5, text, scene: 30 }), { text, secs: 6, waitOn: polls });
+    expect(said).toMatchObject({ dom: 'in the HUD’s prompt', problems: [] });
   });
   it('names a line that never came once the canvas was shown', async () => {
     const said = await shownLine(glPage({ on: 1, line: Infinity, text }), { text, secs: 6, waitOn: polls });

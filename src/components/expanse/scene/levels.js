@@ -5,7 +5,9 @@
 // hands over to the next over the last fifth of the way, as farStars.js's
 // places do, so nothing pops. Pure: no three.js.
 //
-// FAR (scene.js's far plane), FADE (the share of the way a hand-over takes)
+// FAR (scene.js's far plane), FADE (the share of the way a hand-over takes), THING_DISC (how far
+//   the far layer draws a lattice thing as a disc: nearThings.js's, kept here, where it's pure, so the
+//   universe reads it through expanse/shared/levels.js)
 // levelWeights(dist, { reach, far = FAR }) → { full, disc, speck }, summing
 //   to 1: full and disc are the same body at the same size, so their
 //   hand-over is a crossfade; the disc and the speck's is the one a visitor
@@ -25,6 +27,7 @@
 
 export const FAR = 45000;
 export const FADE = 0.2;
+export const THING_DISC = 20000;
 const REAL_REACHES = 20; // (farStars.js's: a place is real within this many of its reaches)
 const REAL_LEAST = 1500;
 

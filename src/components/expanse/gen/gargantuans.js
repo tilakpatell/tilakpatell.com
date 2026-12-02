@@ -19,7 +19,9 @@
 //   five of the core's six face neighbours is empty), of the legacy systems by their reach +
 //   size + 2,000, of the legacy wonders by their size + size and of the beacons by 3,000 + size
 // gargantuanKeeps(row) → [{ at, r }]: its solid parts as spheres, which the appended systems'
-//   neighbours, the lattice and the lists keep off
+//   neighbours, the lattice and the lists keep off; but in the shared universe's core the lattice is
+//   main's, kept whole (space.js's latticeKeeps), and four of its things are in the arrival's giant's:
+//   E:0,0:w2644, w2645, w2665 and w3045
 // arcPoints(row, step) → [[x, y, z]]: points along a ringworld arc's band
 // ARRIVAL_BASE (w4), ARRIVAL_MAX (1), ARRIVAL_GARGANTUANS ([ARRIVAL_GIANT], lane 4c's hand-placed
 //   supergiant, arrivalGiant.js): the arrival's, in the shared universe's core. One at most, so the

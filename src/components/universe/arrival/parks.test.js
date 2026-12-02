@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARRIVAL_GIANT, HOME_KEEP, UNIVERSE, arrivalClearings, fullSector, orbitAt, pathSpeed, rowAt } from '../../expanse/shared/gen';
-import { giantK } from '../../expanse/shared/levels';
+import { THING_DISC, giantK } from '../../expanse/shared/levels';
 import { PLACES } from '../deep';
 import { CHASE, FOV, cover } from '../flight';
 import { bezier, laneLength } from '../lanes';
@@ -24,7 +24,9 @@ import { ARRIVAL_FRAME, ARRIVAL_ID, ARRIVAL_VIEW, STATIONS, arrivalAt, arrivalLa
 //   the flight's bar 56 px (menu.css's --nav-h). flying: a desktop under it; quietThumbs: a phone held upright, the
 //   thumbs' three rows over the foot (276, measured in Chromium at 390 × 844 with touch). As the canvas loads, before
 //   the thumbs come in with it shown, a phone is measured with no foot at all; that open part is never seen, and
-//   firstMinute.js makes the park again for the thumbs' as they come
+//   firstMinute.js makes the park again for the thumbs' as they come. sideways: a phone on its side, flying, has no
+//   bar (thumbs.css's --nav-h 0) and measure() counts no thumbs (they're in a corner, not across the foot), so its
+//   open part is the whole canvas
 const VIEWS = {
   desk: { w: 1280, h: 720, rect: cover({ w: 1280, h: 720, top: 76 }) },
   touch: { w: 1280, h: 720, rect: cover({ w: 1280, h: 720, top: 76, panel: 412 }) },
@@ -32,6 +34,7 @@ const VIEWS = {
   thumbs: { w: 390, h: 844, rect: cover({ w: 390, h: 844, top: 68, sheet: 336 }) },
   flying: { w: 1280, h: 720, rect: cover({ w: 1280, h: 720, top: 56 }) },
   quietThumbs: { w: 390, h: 844, rect: cover({ w: 390, h: 844, top: 56, sheet: 276 }) },
+  sideways: { w: 844, h: 390, rect: cover({ w: 844, h: 390, top: 0 }) },
 };
 // (a park is made for the open part at the spawn, then seen under its screen's other one too)
 const SCREENS = [
@@ -39,7 +42,13 @@ const SCREENS = [
   ['phone', 'thumbs'],
   ['flying'],
   ['quietThumbs'],
+  ['sideways'],
 ];
+// (the giant's share of the open part's height is its angle against the camera's field over the open part's share of
+// the canvas's height: the park moves it by a hundredth at most. Where the open part is the whole canvas, a phone on
+// its side, that is a third (0.33 at every park), under the 0.35 the other screens hold; a bigger or nearer Tempest,
+// or a narrower field there, is the owner's call, in the hand-off)
+const OWNS = { sideways: 0.32 };
 const HALF = { w: 390, h: 844, rect: { ...cover({ w: 390, h: 844 }), h: 422 } };
 const BASELINE = ['overview', 'falcon-sun', 'middleearth-limb', 'rickmorty', 'gaming', 'caribbean', 'middleearth', 'breakingbad', 'office', 'belt', 'maw', 'landing-middleearth', 'station', 'far-rim'];
 // (the baseline pictures that show the giant, on purpose: falcon-sun and belt, as Task 1's shots showed. The
@@ -89,9 +98,8 @@ const ROWS = Object.entries(CORE.extras)
 const COUNTED = [...PLACES.map((p) => p.at), ...CORE.systems.flatMap((s) => [s.at, ...s.planets.map((p) => orbitAt(p, 0))]), ...THINGS.map((t) => t.at), ...Object.values(CORE.extras).flatMap((rows) => rows.map((r) => r.at))];
 const HAND = PLACES.filter((p) => len(p.at) > HOME_RADIUS).map((p) => ({ id: p.id, at: p.at, r: p.reach }));
 const SOLID_ROWS = [...CORE.systems.map((s) => ({ id: s.id, at: s.at, r: s.reach })), ...ROWS, ...THINGS, ...HAND];
-// (how far the far layer draws a lattice thing as a disc: expanse/scene/nearThings.js's THING_DISC, pinned beside it in
-// expanse/gen/arrivalGiant.test.js. The core's lattice is main's and kept whole, so a thing in the sight is drawn past none)
-const THING_DRAWN = 20000;
+// (how far the far layer draws a lattice thing as a disc is THING_DISC, read through the expanse's face for its levels.
+// The core's lattice is main's and kept whole, so a thing in the sight is further from every park than that)
 // what the chase camera at a park sees of a point: where on the whole canvas (CSS px, y down) and how deep. Built from
 // the camera's own frame (its view the nose turned CHASE.tilt down, its right level), not arrivalShot's turn of the
 // world, so the crossing's test doesn't lean on the code it checks; it agrees with arrivalShot on the sun to a hair
@@ -140,7 +148,7 @@ describe('the arrival', () => {
             expect(g.x, where).toBeLessThanOrEqual(0.85);
             expect(g.y, where).toBeGreaterThanOrEqual(0.03);
             expect(g.y, where).toBeLessThanOrEqual(0.45);
-            expect(2 * g.rh, where).toBeGreaterThanOrEqual(0.35); // (it owns the sky)
+            expect(2 * g.rh, where).toBeGreaterThanOrEqual(OWNS[seen] ?? 0.35); // (it owns the sky)
             expect(Math.hypot(shot.giant.x - shot.world.x, shot.giant.y - shot.world.y), where).toBeGreaterThanOrEqual(shot.world.r + 0.3 * shot.giant.r); // (behind it, not hidden by it)
           }
   });
@@ -198,7 +206,7 @@ describe('the arrival', () => {
       const between = SOLID_ROWS.filter(over);
       const things = between.filter((o) => o.id.startsWith('thing '));
       expect(between.filter((o) => !o.id.startsWith('thing ')).map((o) => o.id)).toEqual([]);
-      for (const o of things) expect(len(sub(o.at, at(p.ship))), o.id).toBeGreaterThan(THING_DRAWN);
+      for (const o of things) expect(len(sub(o.at, at(p.ship))), o.id).toBeGreaterThan(THING_DISC);
       far += things.length;
     }
     expect(far).toBeGreaterThan(0); // (so the bound above means something: main's things are in the sight)

@@ -27,7 +27,12 @@
 // - the line, "The home system…" or "Back where you left off…", for 6 s
 //   from the first frame the canvas is shown, not from the spawn: in
 //   software, and on a slow phone, the canvas is held behind the loading
-//   veil for seconds to a minute after the scene starts
+//   veil for seconds to a minute after the scene starts. The scene has one
+//   note, so a thing's key (things/index.js's noteHeld) waits while the line
+//   is still to come or up; and the crews' "out into deep space" waits for
+//   it too, and at an arrival till the ship is out past the home keep-out
+//   (expanse's HOME_KEEP): the park is in the open, but the home system is
+//   below it
 // - Tempest marked as named on the nav map's chart (lane 6b's
 //   charted.named) once the core's sector is at hand: a place by the nose
 //   is tagged only within about 11,700, and the giant is 54,000 off
@@ -53,7 +58,11 @@
 //   until then). The dive's hand-over to the planet's page writes the last
 //   ship that passed all of those, with the planet as its place (lane 5b's
 //   hand-on), at the shared clock's time it passed them, so a resume by the
-//   moving planet puts its offset back. None in a pocket universe
+//   moving planet puts its offset back. So does the page going, or the
+//   scene, with nothing but `frozen` in the way: main's flight menu, opened
+//   offline, freezes the scene, and a reload, a closed tab or a phone's
+//   switch of apps with it open would else resume up to 5 s of flight back.
+//   None in a pocket universe
 // - the cadence looks every LOOK s of wall clock, not every frame: here()
 //   and the guards make small lists and walk every generated body, so they
 //   are asked a few times a second. The last ship that passed is one
@@ -81,6 +90,7 @@
 //   rand = Math.random, win, doc, takeArrival }) → {
 //   start({ sel, link }) → Start (spawn()'s second argument), started(ship), update(dt, state),
 //   heard(e), straightIn() → boolean, portalDue(state) → boolean, save(reason) → boolean,
+//   lineUp() → boolean, deepHeld(ship) → boolean,
 //   debug: { plan(), arrival(), saved(), lane(), line(), offset(), save(reason) }, dispose() }
 //   saves: rt.saves; shared: the shared universe, not a pocket; places: lane 3's scenePlaces (park,
 //   find, fetch, missing, resolve, solids); traffic: traffic.js's (null under reduced motion); events:
@@ -97,6 +107,8 @@
 //   trip's end, a new { id } each time: a settle that moves the ship ends one at the place, which lane
 //   3's here() prefers, as its own keeps the system a still ship was in before the settle, and
 //   carries the ship only by the place it's at
+// lineUp(): the line still to come or on screen (the scene's note is its); deepHeld(ship): the crews'
+//   'deep' event held, while the line is up and, at an arrival, with the ship within HOME_KEEP of home
 // straightIn(): a resume starts with the camera behind the ship, not swooping in from the home
 //   overview, which from millions out would cross the universe in a blur; the arrival, a pick and a
 //   link frame as before
@@ -108,6 +120,7 @@
 
 import { takeArrival as takeArrivalNow } from '../../../lib/arrival';
 import { RESTARTING } from '../../../lib/restart';
+import { HOME_KEEP } from '../../expanse/shared/gen';
 import { mapSectorOf } from '../layout';
 import { destinationById } from '../nav';
 import { atTime, isPlaceId } from '../places/ids';
@@ -184,7 +197,7 @@ export function createFirstMinute({
   // (the shared clock's time the ship's place is for: each frame carries it to the time the frame before had, then
   // moves the clock on, so a save's t and the offset read are the carry's, else the clock)
   const timeOf = (s) => s?.carryT ?? now();
-  const unsafe = (s) => !s?.ship || Boolean(s.held || s.dive || s.crash || s.jump) || onFoot() || frozen() || !clearToResume(s.ship, bodies(), places?.solids?.() ?? []);
+  const unsafe = (s, still = frozen()) => !s?.ship || Boolean(s.held || s.dive || s.crash || s.jump) || onFoot() || still || !clearToResume(s.ship, bodies(), places?.solids?.() ?? []);
   const unsettled = () => settling && plan?.settled === null;
   const write = (ship, place, t = timeOf(st)) => {
     if (!shared || restarting || !ship) return false;
@@ -197,8 +210,15 @@ export function createFirstMinute({
     if (!st || unsafe(st) || unsettled()) return false;
     return write(st.ship, placeOf(st));
   };
+  // as the page goes or the scene does: frozen and nothing else in the way, the scene holds the ship and the cadence
+  // writes nothing, so the last ship that passed every guard is written, unless a write since holds it already
+  const saveGoing = () => {
+    if (save() || !st || !lastShip || !frozen() || unsafe(st, false) || unsettled()) return;
+    if (!last || lastShip.when > last.when) write(lastShip, lastShip.place, lastShip.t);
+  };
 
-  // the line: where you are, once the canvas can be seen
+  // the line: where you are, once the canvas can be seen; up from the spawn till it's down
+  const lineUp = () => wantLine || (line !== null && wall() < line.until);
   const lineStep = (s) => {
     if (!wantLine) return;
     if (s.held || portal) {
@@ -314,13 +334,15 @@ export function createFirstMinute({
   };
 
   // the cadence: a look every LOOK s, before here() and the guards are asked
-  const keep = (ship) => {
-    lastShip ??= { x: 0, y: 0, z: 0, heading: 0, t: 0 };
+  const keep = (ship, place, when) => {
+    lastShip ??= { x: 0, y: 0, z: 0, heading: 0, t: 0, place: null, when: 0 };
     lastShip.x = ship.x;
     lastShip.y = ship.y;
     lastShip.z = ship.z;
     lastShip.heading = ship.heading;
     lastShip.t = timeOf(st);
+    lastShip.place = place;
+    lastShip.when = when;
   };
   const saveStep = (s) => {
     if (!shared || restarting) return;
@@ -333,7 +355,7 @@ export function createFirstMinute({
       return;
     }
     if (unsafe(s)) return;
-    keep(s.ship);
+    keep(s.ship, place, w);
     if (unsettled()) return;
     if (place !== last.place) write(s.ship, place);
     else if (w - last.when >= WHERE.every && Math.hypot(s.ship.x - last.at[0], s.ship.y - last.at[1], s.ship.z - last.at[2]) >= WHERE.moved) write(s.ship, place);
@@ -345,9 +367,9 @@ export function createFirstMinute({
     portal = { sector: next, until: wall() + PORTAL };
     invalidate();
   };
-  const onHide = () => save();
+  const onHide = () => saveGoing();
   const onHidden = () => {
-    if (doc?.hidden) save();
+    if (doc?.hidden) saveGoing();
   };
   const onRestart = () => {
     restarting = true;
@@ -426,6 +448,8 @@ export function createFirstMinute({
       if (st && !unsafe(st) && !unsettled()) write(st.ship, e.id ?? placeOf(st));
     },
     straightIn: () => plan?.kind === 'resume',
+    lineUp,
+    deepHeld: (ship) => lineUp() || (plan?.kind === 'arrival' && Boolean(ship) && Math.hypot(ship.x, ship.y, ship.z) < HOME_KEEP),
     portalDue(state) {
       if (!portal) return false;
       stamp();
@@ -441,7 +465,7 @@ export function createFirstMinute({
     save,
     debug,
     dispose() {
-      save();
+      saveGoing();
       win?.removeEventListener?.('tp:arrive', onArrive);
       win?.removeEventListener?.('pagehide', onHide);
       win?.removeEventListener?.(RESTARTING, onRestart);

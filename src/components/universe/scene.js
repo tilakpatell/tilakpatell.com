@@ -927,7 +927,7 @@ export async function create(canvas, ctx) {
       return null;
     }
   };
-  const thingPlay = createThingPlay({ sectors: () => expanse.sectors().values(), pay: (what, n) => pay(what, n), say: (text) => (state.note = { text, until: wall() + 3.5 }), travelling: () => Boolean(state.auto || state.jump), universe, reduced, stow, store: localStore(), reap, follow: (row, lead) => events.follow(row, lead), thrown: (row) => events.setCameFrom(row), trap: (row) => events.happen('derelict', state.ship, { force: true, at: row.at }) });
+  const thingPlay = createThingPlay({ sectors: () => expanse.sectors().values(), pay: (what, n) => pay(what, n), say: (text) => (state.note = { text, until: wall() + 3.5 }), travelling: () => Boolean(state.auto || state.jump), universe, reduced, stow, store: localStore(), reap, follow: (row, lead) => events.follow(row, lead), thrown: (row) => events.setCameFrom(row), trap: (row) => events.happen('derelict', state.ship, { force: true, at: row.at }), noteHeld: () => first.lineUp() });
   // and the big things, the Maw and the big stars, as landmarks on the sky, upright in the world (landmarks.js)
   const landmarks = createLandmarks(map, { skyFar: SKY_FAR });
   await breathe();
@@ -3829,8 +3829,8 @@ export async function create(canvas, ctx) {
         play.later.splice(play.later.indexOf(l), 1);
         l.run();
       }
-      // out into deep space, and coming up on its wonders
-      if (!state.deepSaid && openness(live.x, live.y, live.z) > 0.6) {
+      // out into deep space (not while the first minute's line is up, nor at the arrival over the home system), and coming up on its wonders
+      if (!state.deepSaid && !first.deepHeld(live) && openness(live.x, live.y, live.z) > 0.6) {
         state.deepSaid = true;
         emit({ type: 'event', id: 'deep' });
       }

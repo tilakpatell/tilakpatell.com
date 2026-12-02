@@ -123,7 +123,8 @@ describe('the arrival’s giant', () => {
     const before = fullSector(UNIVERSE, 0, 0, 0, { arrivals: [], clearings: [] });
     expect(core.things.count).toBe(before.things.count);
     expect(core.things).toEqual(before.things);
-    // (what arrival/parks.test.js leans on: a thing in the sight further from a park than this draws no disc there)
+    // (the far layer's reach for a lattice thing, which arrival/parks.test.js reads through expanse/shared/levels.js:
+    // every thing in the sight is further from every park than this, so none is drawn on the giant's disc there)
     expect(THING_DISC).toBe(20000);
   });
   it('changes no other sector, nor a pocket’s core', () => {

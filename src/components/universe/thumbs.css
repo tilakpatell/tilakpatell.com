@@ -149,6 +149,10 @@
     translate: none;
   }
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-prompt { overflow: hidden; text-overflow: ellipsis; }
+  /* (a word on the HUD a moment, the first minute's line among them, wraps rather than end in an ellipsis: upright at
+     390 × 844 the arrival's line is 456 px in the 358 left it, and its last words say where you are. It grows up
+     from the grid, its corners the hint's) */
+  :root .universe-map[data-ship]:not(.galaxy-map) .universe-prompt[data-note] { white-space: normal; border-radius: 14px; }
   :root .universe-map[data-ship]:not(.galaxy-map):has(.universe-jump, .universe-wayin:not([hidden])) .universe-prompt { bottom: calc(var(--thumbs-over) + 52px); }
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-prompt[data-key='J'] { display: none; }
   /* what you've just earned: level with them, over the open part to their left */

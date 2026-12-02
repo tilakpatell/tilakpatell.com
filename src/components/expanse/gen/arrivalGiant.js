@@ -1,7 +1,8 @@
 // The arrival's giant: one supergiant placed by hand in the core of the
 // shared universe, the backdrop a first visit arrives to (lane 4c), and the
-// line of sight to it from home, which the core's generated content keeps
-// clear. Pure (no three.js).
+// line of sight to it from home, which the core's lists and appended
+// systems keep clear; main's lattice, kept whole there, keeps off neither
+// the giant nor its sight (below). Pure (no three.js).
 //
 // Why one, and why in the core: every new pilot starts in the Core, at the
 // home system's edge facing the stations (the neighbourhoods design), and
@@ -19,8 +20,18 @@
 // between a park and it would stand on its disc. The home keep-out (8,000)
 // holds the rest; from just inside it, a chain of spheres along the line to
 // the giant's middle, each as wide as the giant's disc seen from home plus
-// `widen` and `pad`, which the lattice and the lists keep off (space.js's
-// fullSector, its `clearings`), a comet by its path.
+// `widen` and `pad`, which the lists keep off (space.js's fullSector, its
+// `clearings`), a comet by its path, and the appended systems as below.
+//
+// Why main's lattice doesn't: it was made before the giant came, and live
+// links name its slots, so the shared core keeps it whole (space.js's
+// latticeKeeps). 21 of its things stand in the sight, none drawn on the
+// disc from a park (each that stands on it is further off than the far
+// layer draws a thing: arrival/parks.test.js), and four in the giant's
+// solid part, E:0,0:w2644, w2645, w2665 and w3045, the second and the
+// last in its body (gargantuans.test.js). A link or a trip to one parks
+// beside the giant (universe/places/park.js). A core that isn't main's,
+// given the giant and its sight, keeps its lattice off both.
 //
 // Why the appended systems keep off them less the pad: the core's systems
 // are darted from one rng, so a dart turned away moves every system after

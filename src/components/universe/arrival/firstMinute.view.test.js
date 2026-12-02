@@ -130,4 +130,13 @@ describe('the line, over main’s first-flight hint', () => {
     const desk = css.slice(a, css.indexOf('\n}\n', a));
     expect(desk).toMatch(/\.universe-page:not\(\.galaxy-page\):has\(\.universe-prompt\[data-note\]\[data-on\]\) \.universe-hint-fly \{ visibility: hidden; \}/);
   });
+  // (on a touch screen the prompt sits over the thumbs' grid, one line with an ellipsis in a box the grid's inset and the
+  // edge leave: at 390 × 844 the arrival's line, 456 px, had 358, and a phone never read Tempest's name. A note wraps)
+  it('lets a note wrap on a touch screen, so a phone reads the line whole', () => {
+    const css = read('../thumbs.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const a = css.indexOf('@media (pointer: coarse) {');
+    expect(a).toBeGreaterThan(0);
+    const touch = css.slice(a, css.indexOf('\n}\n', a));
+    expect(touch).toMatch(/:root \.universe-map\[data-ship\]:not\(\.galaxy-map\) \.universe-prompt\[data-note\] \{[^}]*white-space: normal;[^}]*\}/);
+  });
 });

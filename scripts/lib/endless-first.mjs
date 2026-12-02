@@ -21,7 +21,9 @@
 //   - Tempest's place on screen, once the chase camera has stopped easing in
 //     (two frames within a pixel): inside the open part, in its upper half
 //   - shot as `arrival.jpg`; then on a phone held upright (390 × 844 with
-//     touch) on a page of its own beside the route's: the open part is a
+//     touch) on a page of its own beside the route's: the line, in the HUD's
+//     prompt and not cut short there (its start isn't judged against the
+//     canvas: no init script keeps the time on that page); the open part is a
 //     flying phone's (main's quiet HUD: under the flight's bar, the sheet
 //     put away, the thumbs' grid over the foot, within 8 px), the park made
 //     again for it (not a desktop's, nor the one for the canvas loading), and
@@ -176,10 +178,12 @@ export function lineProblems(line, { text, secs, tOff } = {}) {
 // what the page saw of the HUD's prompt while the line was live (lineSeen's watch): the scene fills it on the frame
 // after the one that noted the line, so a frame drawn while it's live must say it; with none drawn then (software GL
 // under load, a frame past its 6 s), there's nothing to judge; `under`: the first-flight hint was drawn over the prompt
-// as it said it (main's quiet HUD puts the two in one band on a desktop: hud.css)
-export function promptSaid({ live, seen = false, drawn = false, under = false }) {
+// as it said it (main's quiet HUD puts the two in one band on a desktop: hud.css); `cut`: the prompt's box was
+// narrower than the line, which it then ends in an ellipsis (a phone held upright, one line: thumbs.css)
+export function promptSaid({ live, seen = false, drawn = false, under = false, cut = false }) {
   if (!live) return { dom: 'over when read', problem: null };
   if (seen && under) return { dom: 'in the HUD’s prompt, under the first-flight hint', problem: 'the first-flight hint lay over it, so it couldn’t be read' };
+  if (seen && cut) return { dom: 'in the HUD’s prompt, cut short', problem: 'the HUD’s prompt cut it short, so it couldn’t be read whole' };
   if (seen) return { dom: 'in the HUD’s prompt', problem: null };
   if (drawn) return { dom: 'not in the HUD’s prompt', problem: 'a frame was drawn while it was live, and the HUD’s prompt didn’t say it' };
   return { dom: 'no frame drawn while it was live, so not looked for', problem: null };
@@ -215,7 +219,8 @@ const shoot = async (p, evidence, name) => {
 // seconds, and the line lasts 6): that look keeps the line, the page's time and the init script's `__glOff`, and each
 // look after notes whether the HUD's prompt says it, or a frame was drawn while it was live without it, till one of
 // them or till it's over (`key`: this watch's, so a watch before it isn't read); and, the prompt saying it, whether
-// the first-flight hint, shown, lies over it (`under`: drawn after it, the hint is on top)
+// the first-flight hint, shown, lies over it (`under`: drawn after it, the hint is on top), and whether the prompt's
+// box is narrower than its words (`cut`)
 const lineWatch = (key) => {
   const d = window.__universeDebug;
   const now = window.performance.now() / 1000;
@@ -224,7 +229,7 @@ const lineWatch = (key) => {
   if (w?.key !== key) {
     const line = d.first.line();
     if (!line) return false;
-    w = window.__lineWatch = { key, line, now, glOff: window.__glOff ?? null, f0: f, seen: false, drawn: false, under: false };
+    w = window.__lineWatch = { key, line, now, glOff: window.__glOff ?? null, f0: f, seen: false, drawn: false, under: false, cut: false };
   }
   const live = now < w.line.until;
   const prompt = window.document.querySelector('.universe-prompt');
@@ -233,6 +238,7 @@ const lineWatch = (key) => {
     const box = (e) => (e?.getBoundingClientRect && window.getComputedStyle(e).visibility !== 'hidden' ? e.getBoundingClientRect() : null);
     const [a, b] = [box(prompt), box(window.document.querySelector('.universe-hint-fly'))];
     if (a && b?.width && b.height && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) w.under = true;
+    if (prompt.scrollWidth > prompt.clientWidth + 1) w.cut = true;
   } else if (live && f !== w.f0) w.drawn = true; // (a frame since the first look, while it's live, and the prompt without it)
   return w.seen || w.drawn || !live;
 };
@@ -253,8 +259,9 @@ async function lineSeen(p, { text, secs, waitOn, shown = false }) {
   return { line, dom, problems, ...(shown ? { tOff } : {}) };
 }
 
-// (the canvas shown: its host's data-gl 'on', the box the route's init script watches)
-const shown = () => window.__universeDebug.renderer.domElement.parentElement?.dataset.gl === 'on';
+// (the canvas shown: its host's data-gl 'on', the box the route's init script watches; on a page of its own the scene
+// comes after the look begins)
+const shown = () => window.__universeDebug?.renderer.domElement.parentElement?.dataset.gl === 'on';
 
 // The line on the route's page, from when the canvas could be seen: the host's data-gl waited for to be 'on' first
 // (the page's own wait, UP), where the init script's interval clears itself, so `__glOff` is then its last tick that
@@ -291,16 +298,20 @@ const giantStill = (id) => {
   return false;
 };
 
-// The arrival on a phone held upright, on a page of its own beside the route's: up, the canvas shown, and its
-// open part where the scene's ease left it
+// The arrival on a phone held upright, on a page of its own beside the route's: the line looked for in the HUD's
+// prompt from when the canvas could be seen (no init script keeps `__glOff` on such a page, so its start isn't judged
+// against the canvas, as the route's page's is), then up, the canvas shown, and its open part where the scene's ease
+// left it
 const phoneUp = () => {
   const d = window.__universeDebug;
   return typeof window.__universe === 'function' && Boolean(window.__universe().ship) && Boolean(d?.state?.model) && Boolean(d.first?.plan?.()) && d.renderer.domElement.parentElement?.dataset.gl === 'on' && d.state.rect === d.state.rectTo;
 };
-async function phoneArrival({ freshPage, record, waitOn, fail, base, quality, evidence }) {
+async function phoneArrival({ freshPage, record, waitOn, fail, base, quality, evidence, words }) {
   const p = await freshPage({}, PHONE);
   try {
     await p.goto(`${base}/?quality=${quality}#/universe`, LOAD);
+    const said = (await waitOn(p, shown, null, UP)) ? await lineSeen(p, { ...words, waitOn }) : { line: null, problems: ['the canvas was never shown'] };
+    for (const why of said.problems) fail(`start: on a phone, the line: ${why}`);
     if (!(await waitOn(p, phoneUp, null, UP))) return fail('start: on a phone, the map never came up');
     await p.evaluate(() => window.__universeDebug.farStars.pops()); // (its row's pops counted from here)
     const r = await p.evaluate(
@@ -338,7 +349,7 @@ async function phoneArrival({ freshPage, record, waitOn, fail, base, quality, ev
     if (out.length) fail(`start: on a phone, outside the open part: ${out.join(', ')}`);
     await shoot(p, evidence, 'arrival-phone.jpg');
     await waitOn(p, () => window.__universeDebug.expanse.loaded().length >= 27, null, SLOW); // (its row once the 3 × 3 × 3 is in)
-    console.log(`start     on a phone held upright (${r.view.w} × ${r.view.h}, inner ${r.inner.join(' × ')}): the open part ${JSON.stringify(r.view.rect)}, ${open ? 'the thumbs’' : 'not the thumbs’'}; the park ${Math.round(r.dist)} off the sun, made again for it (${fix(r.remade)} off, ${fix(r.desk)} off a desktop’s); outside it: ${out.join(', ') || 'nothing'}`);
+    console.log(`start     on a phone held upright (${r.view.w} × ${r.view.h}, inner ${r.inner.join(' × ')}): the line ${said.line ? `from ${said.line.from.toFixed(2)} to ${said.line.until.toFixed(2)} s, ${said.dom}` : 'never'}; the open part ${JSON.stringify(r.view.rect)}, ${open ? 'the thumbs’' : 'not the thumbs’'}; the park ${Math.round(r.dist)} off the sun, made again for it (${fix(r.remade)} off, ${fix(r.desk)} off a desktop’s); outside it: ${out.join(', ') || 'nothing'}`);
     await record('start', p);
     return r.view.rect;
   } finally {
@@ -379,7 +390,7 @@ export async function startArrival({ page, freshPage, record, waitOn, fail, base
   await shoot(page, evidence, 'arrival.jpg');
   const at = g ? `${Math.round(g.x)}, ${Math.round(g.y)} by ${g.by}, ${((g.y - g.rect.y) / g.rect.h).toFixed(2)} down the open part` : 'not found';
   console.log(`start     the arrival ${a.sun} from the sun; the line “${said.line?.text}” ${said.line ? `from ${said.line.from.toFixed(2)} to ${said.line.until.toFixed(2)} s (the canvas last seen hidden at ${said.tOff?.toFixed(2)} s), ${said.dom}` : 'never'}; the crossing ${lane ? `group ${lane.id}, ${lane.alive} flying at t ${lane.t}` : 'never'}; Tempest named: ${named}, on screen at ${at}`);
-  await phoneArrival({ freshPage, record, waitOn, fail, base, quality, evidence });
+  await phoneArrival({ freshPage, record, waitOn, fail, base, quality, evidence, words });
 }
 
 // A save, a reload of /universe and the page back up: the save as stored, and the plan, the ship and the save the new

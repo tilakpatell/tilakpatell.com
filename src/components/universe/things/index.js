@@ -5,7 +5,7 @@
 // sectors the Expanse has loaded and the ship, and says what happened. It
 // stores only the planets you've surveyed: what's been paid is for the visit.
 //
-// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap })
+// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld })
 //   → { update(state, dt, t), press(state) → boolean,
 //   near() → { id, kind, verb } | null, surveys() → the planets surveyed (ids, newest last), ledger }
 //   store: a localStorage-like store for the surveys' log (lib/space/planetPlay.js), or none
@@ -13,6 +13,8 @@
 //     harvest.js); reap.ready() → whether there's a hold to take it
 //   sectors() → an iterable of loaded sectors; pay(what, n) the scene's earning (EARN keys);
 //   say(text) a note on screen; travelling() → true mid-trip (a wormhole throws only by hand)
+//   noteHeld() → true while the scene's one note is another's not to be cut (lane 4c's first minute's
+//   line): a new thing's key waits, and is said once it's down, if the thing is still in reach
 //   follow(row, lead) → boolean: a beacon's first press a visit hands its row and its lead to the
 //   events (lane 4b's: what it leads to, beside it); true, and the event's own note stands for this one's
 //   thrown(row): a wormhole's row as it throws you (lane 4b's: where you came in from, for the map)
@@ -38,7 +40,7 @@ const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 export function createThingPlay({
   sectors, pay, say = () => {}, travelling = () => false, universe, reduced = false, stow = null,
-  follow = null, thrown = null, trap = null, store = null, reap = null,
+  follow = null, thrown = null, trap = null, store = null, reap = null, noteHeld = () => false,
 } = {}) {
   const ledger = createLedger();
   // (the planets round the ship: their traits, made when one is first in orbit range)
@@ -57,6 +59,7 @@ export function createThingPlay({
   let braveFor = 0;
   let looked = 0;
   let near = null; // { id, kind, row, reach }
+  let owed = null; // (the id of the thing in reach whose key is still to be said)
   let inTail = null;
   let tailFor = 0;
 
@@ -162,8 +165,13 @@ export function createThingPlay({
         looked = LOOK;
         const was = near?.id ?? null;
         look(ship, t);
-        // (a new thing in reach: the key, said once)
-        if (near && near.id !== was) say(THINGS.prompt(verbOf(near), near.row.name));
+        // (a new thing in reach: the key, said once; while the note is held, once it's down)
+        if (near && near.id !== was) owed = near.id;
+        if (near?.id !== owed) owed = null;
+        if (owed !== null && !noteHeld()) {
+          owed = null;
+          say(THINGS.prompt(verbOf(near), near.row.name));
+        }
       }
       let draining = false;
       let tail = null;
