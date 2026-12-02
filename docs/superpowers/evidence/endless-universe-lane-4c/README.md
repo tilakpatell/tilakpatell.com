@@ -1764,3 +1764,54 @@ The lane (`da5688236`) merged into the session branch at `112eeca35`, which had 
 - **Sizes and rules.** `scene.js` 6,253 lines, the session branch’s 6,273 less the lane’s 20; `pages/Universe.jsx` 799 (a comment reflowed for the lane’s one line); `universe-endless-check.mjs` 796 (both sides’ steps made it 808, so the flight menu’s `menuCard` went to `lib/endless-first.mjs`, under a test); `firstMinute.test.js` 786, the quiet HUD’s two tests beside it in `firstMinute.view.test.js`.
 
 The pictures of the merge are `after-main/`: `arrival.jpg` (a desktop under the flight’s bar), `arrival-phone.jpg` (the thumbs’ open part, the park made again for it) and `home.jpg` (home by one press, the side panel back at a place with a market). The lane’s own pictures in this folder are as it took them.
+
+## On the branch with `main`’s map and HUD
+
+The merge (`aad1e92e9`) seen in the browser where the lane meets `main`’s quiet HUD and full-window nav map, and its one fix (`425b6d9b7`). At `mid` on a dev server (`npx vite --port 5196 --strictPort`), one Chromium at a time; each side alone, where a step was red, from a scratch worktree under `/dev/shm` on 5197 or 5198 (`node_modules` a link to this checkout’s, a Vite cache of its own, removed after). The pictures the runs shot over in this folder were put back; five are kept in `after-merge/`.
+
+**The line under `main`’s first-flight hint (fixed).** On a desktop, flying, the quiet HUD puts its first-flight hint (the keys, till the first launch) in the prompt’s band and draws it after the prompt, so the line lay under it on every first visit, and “Back where you left off…” on a resume. The merge’s own checks only asked whether the prompt said it. Now the scene marks a note on the prompt (`data-note`), `hud.css` has the hint give way while one is up, and `start` and `resume` fail a line the hint lies over. Its four tests were seen failing against `aad1e92e9`, and the fixed check on `aad1e92e9` (5198):
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5198 --only start
+```
+
+exits 1: “start: the line: the first-flight hint lay over it, so it couldn’t be read (live from 77.86 to 81.71 s of the page’s)”. On a phone the hint is apart from the line, which is cut short with an ellipsis, as on the lane alone. `after-merge/arrival-line.jpg` is the line on the quiet HUD with the hint away.
+
+**The first minute’s steps, before the fix:**
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5196 --only start,map,pick,home,portal,resume,mini,link,nebula
+```
+
+Exit 1, no page error. `start`: the arrival 868 from the sun, the line in the prompt from 67.93 to 73.93 s (the hint not yet looked for), the crossing flying, Tempest named and 0.25 down the open part; on a phone the thumbs’ open part `{ y: 56, h: 512 }` and the park made again for it, 1,405 off the sun and 0.00 off its own. `map`: the universe level at first, the neighbourhood by four presses of + (25 systems of 56 generated marks), answers a median of 2.35 ms at the neighbourhood and 0.7 ms at the universe level (bound 4), the table 2,000 of 2,000, nothing asked past 3,000,000. `pick`: Ledex tagged and flown to. `home`: one press from 360,000 out, the jump, the map shut. `portal`: Rick’s cruiser 57 s in, no line, no crossing. `resume`: by Ledex 0.00 off the save and kept, by its planet 0.001 off the pilot’s offset, then Start over: no save, a first visit’s arrival. `mini`: with 3D off the saved ship pinned 9.6 million out, unpinned by home. Red: `link`’s third link over a save, “/universe/E:1,0:0:0 with a save: never there”, and the checklist on `nebula`’s `workMs`, 1.6 on the median against 1.5. `--only link` again: exit 0.
+
+**After the fix:**
+
+```
+CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5196 --only resume,link
+CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5196 --route --only start,old-rim,boundary,home
+CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality low --url http://localhost:5196 --only start
+CHROMIUM=… CHROME=… node scripts/universe-endless-check.mjs --quality mid --url http://localhost:5196 --only nebula,mini
+```
+
+| run | exit | seen |
+|---|---|---|
+| `resume,link` at `mid` | 0, the checklist ok | “Back where you left off: Ledex” in the prompt, clear of the hint; the planet 0.002 off; Start over a first visit; over a save marvel a pick, aurelia and `E:1,0:0:0` links, none resumed, the planet’s card on the flight menu’s Map tab; `workMs` 0.7 to 1.4 |
+| the short route at `mid` | 0, ok | the arrival 975 from the sun, the line from 63.64 to 69.64 s in the prompt, clear; Tempest 0.25 down; the phone’s park 1,244 off the sun, 0.00 off its own, 399.95 off a desktop’s; `old-rim`, `boundary` and `home` ok; `workMs` 0.6 to 0.9 |
+| `start` at `low`, a desktop and a phone | 0, ok | 937 from the sun, the line from 29.76 to 35.76 s, clear; Tempest 0.25 down; the phone’s park 1,374 off the sun, 0.00 off its own, 441.59 off a desktop’s, nothing outside the open part; `workMs` 0.6 against 1 |
+| `nebula,mini` at `mid` | 0, the checklist failed on `nebula`’s `workMs`, 1.6 | lane 1’s three (148 px predicted, 150.4 measured; 30° and 30°; 99.5 % in fog); `mini` as before |
+
+`nebula`’s `workMs` was 1.6 on the median twice on the merge, and 1.5 on the lane alone (`da5688236`, 5197) straight after, on the budget. The lane’s own gate had 1.5 in its pair and 1.9 in its whole route at `mid` (above), so the merge’s 1.6, 0.1 ms over, is inside the lane’s own spread; the bound is as the plan wrote it. `link` to `E:1,0:0:0` over a save was red once in three runs, as lane 3’s link to the same planet is now and then on both sides (“What it comes to”, above).
+
+**Home on `main`’s full-window nav map**, by a probe (`lab/`, ignored), the map opened far out (961,893). A desktop (1280 × 720): the chart the whole dialog (1,254 × 694), “Fly home” 289 × 44 under the ship’s status in the side panel; `wide` puts the panel and Home away and brings them back; one press, the jump home and the map shut (`after-merge/home-map.jpg`). A phone (390 × 844): the list first; on the chart (348 × 388) Home under the status beneath it (`after-merge/home-phone.jpg`); `wide` gives the chart 621 px and puts Home away; one press, home. No page error on either.
+
+```
+BASE=http://localhost:5196 QUALITY=mid node scripts/navmap-check.mjs endless
+BASE=http://localhost:5196 QUALITY=mid node scripts/navmap-check.mjs phone
+```
+
+`endless` 42 of 42, exit 0: the chart’s last tool puts the side panel away and a search brings it back in 0.8 s; the panel 205 px at 390 × 844 and 95 px at 360 × 640, the status’s 57 px wholly in each. `phone` 10 of 10, exit 0.
+
+**Seen and left.** `main`’s first-flight hint lies over whatever the prompt says: on a first visit the J prompt (“Jump · Mesnomserux”) is under it, as at `112eeca35` alone (“Jump · Idia”, under the hint 4 s after the canvas showed, a probe there); the cluster’s J button says the same. While the line is up, Tempest isn’t drawn yet in software GL here, as on the lane alone; it is by the end of `start` (`after-merge/arrival-low.jpg`). `scene.js` is 6,251 lines, two under the merge’s 6,253.
+
+`after-merge/`: `arrival-line.jpg` (the line at `mid`, the hint away), `arrival-low.jpg` (a desktop at `low`, Tempest above), `arrival-phone-low.jpg` (a phone at `low`, the park for the thumbs’ open part), `home-map.jpg` and `home-phone.jpg` (Home’s one press on the full-window map, a desktop and a phone).
