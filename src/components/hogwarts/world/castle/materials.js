@@ -95,7 +95,10 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
         // (each block a shade of its own, a block the size the ashlar’s are: from across the lake,
         // where the scan’s courses are a pixel, the wall still reads as built of stones)
         const block = hash13(floor(p.mul(vec3(0.8, 1.6, 0.8))), uniforms.uSeed).sub(0.5).mul(0.16 * blocks);
-        const dark = float(1).sub(foot).sub(grime.mul(0.16)).sub(smoothstep(0.55, 0.9, streak).mul(0.14 * streaks)).add(block);
+        // (and a mottle a few metres across, between the block and the grime: on a long curtain wall from the
+        // lawn it is what keeps the scan’s rows from lining up into a repeat every two and a half metres)
+        const mottle = noise(p.mul(vec3(0.31, 0.47, 0.31)).add(vec3(17.3, 0, 5.1)), uniforms.uSeed).mul(0.1 * blocks);
+        const dark = float(1).sub(foot).sub(grime.mul(0.16)).sub(smoothstep(0.55, 0.9, streak).mul(0.14 * streaks)).add(block).add(mottle);
         const c = d.rgb.mul(dark).mul(mix(float(1), float(0.72), uniforms.uWet));
         const up = smoothstep(0.55, 0.85, normalWorld.y).mul(uniforms.uSnow).mul(snowy);
         return mix(c, vec3(0.86, 0.88, 0.92), up.mul(smoothstep(0.2, 0.5, grime.add(0.25))));

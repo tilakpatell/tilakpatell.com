@@ -87,6 +87,31 @@ const POSES = [
       H.view([18, 96, 52], [-14, 78, 12]);
     },
   },
+  // the long east curtain wall from the lawn by day: where a scan’s repeat would show if anything did
+  {
+    id: 'wall',
+    visit: 'sorted',
+    go: () => {
+      const H = window.__HOGWARTS__;
+      H.time(13);
+      H.place(128, -84, 0);
+      H.view([128, H.world.grounds.groundAt(128, -84) + 1.7, -84], [78, 52, -76]);
+    },
+  },
+  // the far castle from a boat at night past the far cut’s line (300 m on high), six frames a metre apart
+  // across the line of sight: the thin spires and the lit windows looked at for crawl
+  {
+    id: 'drift',
+    visit: 'sorted',
+    go: () => {
+      const H = window.__HOGWARTS__;
+      H.time(21.5);
+      H.place(30, 445, 0);
+      H.view([6, 1.6, 300], [-8, 70, -40]);
+    },
+    frames: [0, 1, 2, 3, 4, 5].map((k) => [6 + k, 1.6, 300]),
+    look: [-8, 70, -40],
+  },
 ];
 
 const picked = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -149,6 +174,12 @@ try {
         const style = await page.addStyleTag({ content: 'header, nav, .hud, .hw-hud, [class*="hud"], .guide-fab, .tier-chip { visibility: hidden !important; }' });
         await page.waitForTimeout(400);
         await page.screenshot({ path: `${shots}/${label}-${tier}-${pose.id}.png`, timeout: 180000 });
+        // (a drift: the same look from each of its eyes in turn, a picture each, two frames drawn between)
+        for (const [i, eye] of (pose.frames ?? []).entries()) {
+          await page.evaluate(([at, look]) => window.__HOGWARTS__.view(at, look), [eye, pose.look]);
+          await page.waitForTimeout(2500);
+          await page.screenshot({ path: `${shots}/${label}-${tier}-${pose.id}-${i}.png`, timeout: 180000 });
+        }
         await style.evaluate((el) => el.remove());
         const r = { tier, pose: pose.id, draws: row.draws ?? s.calls, ktris: row.ktris, calls: s.calls, triangles: s.triangles, p50: row.p50, p95: row.p95 };
         rows.push(r);
