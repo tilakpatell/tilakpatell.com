@@ -33,7 +33,7 @@
 
 import * as THREE from 'three';
 import { SHIELD, SPELLS, at, cast as castRule, kindsFor, newBolt, newWand, pick, release, shieldOf, spellById, spellByKey, stepBolt } from '../rules/spells';
-import { createBolt, createCards, createDome, createFigure, createLights } from './glow';
+import { createBolt, createCards, createDome, createFigure, createLights, createOrb } from './glow';
 import { SHAPES } from './silhouettes';
 import { createSpellSounds } from './spellSounds';
 import { wandGeometry } from './props';
@@ -51,7 +51,17 @@ const RUN = 4.5; // s the Patronus runs
 const PULL = 0.7; // s Accio takes
 const GRAVITY = 9.81;
 
-const col = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
+// a colour at a strength, kept: asked for again it is the same one (the trail asks many times a
+// frame), the strength told apart to a twentieth
+const COLS = new Map();
+const col = (hex, k = 1) => {
+  let by = COLS.get(hex);
+  if (!by) COLS.set(hex, (by = new Map()));
+  const step = Math.round(k * 20);
+  let c = by.get(step);
+  if (!c) by.set(step, (c = new THREE.Color(hex).multiplyScalar(step / 20)));
+  return c;
+};
 
 export function createWand({ rt, scene, camera, house, houseName = 'gryffindor', learnt = [], floorAt = () => 0, tell = () => {}, feel = null, people = () => [], wood } = {}) {
   let wand = newWand({ house: houseName, learnt });
@@ -73,8 +83,24 @@ export function createWand({ rt, scene, camera, house, houseName = 'gryffindor',
   grip.add(wandMesh);
   const tipLocal = new THREE.Vector3(0, 0, 0.255).applyEuler(wandMesh.rotation);
   scene.add(grip);
-  const tipLight = new THREE.PointLight(0xfff1c9, 0, 16, 2);
+  const tipLight = new THREE.PointLight(0xfff1c9, 0, 24, 1.8);
   scene.add(tipLight);
+  // (Lumos has a body: ./glow.js’s orb at the tip; and the shield its own light on the ground round you:
+  // both always in the scene, so nothing lit is rebuilt as they come and go)
+  const orb = createOrb('#fff1c9');
+  scene.add(orb.group);
+  let orbK = 0;
+  const domeLight = new THREE.PointLight(0xcfe6ff, 0, 9, 1.8);
+  scene.add(domeLight);
+  // the bolts’ looks, kept by colour and used again: a new one each cast would be a new shader each cast
+  const boltViews = new Map();
+  const takeBolt = (colour) => boltViews.get(colour)?.pop() ?? Object.assign(createBolt(colour), { colour });
+  const giveBolt = (view) => {
+    if (!boltViews.has(view.colour)) boltViews.set(view.colour, []);
+    boltViews.get(view.colour).push(view);
+  };
+  const boltAt = new THREE.Vector3();
+  const struck = new THREE.Vector3();
   let move = null; // { kind: 'flick' | 'push', t }
   const tip = new THREE.Vector3();
   const eye = new THREE.Vector3();
@@ -112,7 +138,7 @@ export function createWand({ rt, scene, camera, house, houseName = 'gryffindor',
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const b = Math.random() * Math.PI - Math.PI / 2;
-      cards.spawn({ p: [p.x ?? p[0], p.y ?? p[1], p.z ?? p[2]], v: [Math.cos(a) * Math.cos(b) * speed, Math.sin(b) * speed + 0.3, Math.sin(a) * Math.cos(b) * speed], life: life * (0.6 + Math.random() * 0.6), size: size * (0.7 + Math.random() * 0.6), colour, drag: 2.5, grow: 0.5 });
+      cards.spawn({ p, v: [Math.cos(a) * Math.cos(b) * speed, Math.sin(b) * speed + 0.3, Math.sin(a) * Math.cos(b) * speed], life: life * (0.6 + Math.random() * 0.6), size: size * (0.7 + Math.random() * 0.6), colour, drag: 2.5, grow: 0.5 });
     }
   };
 
@@ -178,7 +204,7 @@ export function createWand({ rt, scene, camera, house, houseName = 'gryffindor',
       case 'fizzle':
         sounds.fizzle();
         say(e.say);
-        for (let i = 0; i < 5; i++) cards.spawn({ p: tip.toArray(), v: [(Math.random() - 0.5) * 0.3, 0.5, (Math.random() - 0.5) * 0.3], life: 0.9, size: 0.08, colour: col('#8a8a8a', 0.4), grow: 2, drag: 1 });
+        for (let i = 0; i < 5; i++) cards.spawn({ p: tip, v: [(Math.random() - 0.5) * 0.3, 0.5, (Math.random() - 0.5) * 0.3], life: 0.9, size: 0.08, colour: col('#8a8a8a', 0.4), grow: 2, drag: 1 });
         break;
       case 'light':
         // (the light itself is stepped below; a burst of it as it comes)
@@ -228,9 +254,10 @@ export function createWand({ rt, scene, camera, house, houseName = 'gryffindor',
       case 'bolt': {
         const to = point ?? [eye.x + aim.x * 30, eye.y + aim.y * 30, eye.z + aim.z * 30];
         const b = newBolt(spell, tip.toArray(), to, 'me');
-        const view = createBolt(spell.colour);
+        const view = takeBolt(spell.colour);
+        view.set(1);
         scene.add(view.group);
-        bolts.push({ b, view, light: lights.take(), colour: col(spell.colour, 2.5) });
+        bolts.push({ b, view, light: lights.take(), colour: col(spell.colour, 2.5), haze: col(spell.colour, 0.45) });
         feel?.punch?.(1.5);
         break;
       }
@@ -246,7 +273,7 @@ export function createWand({ rt, scene, camera, house, houseName = 'gryffindor',
         break;
       case 'wisp':
         say('Only a silver mist. You haven’t learnt that one yet.');
-        for (let i = 0; i < 30; i++) cards.spawn({ p: tip.toArray(), v: [aim.x * 1.5 + (Math.random() - 0.5), aim.y * 1.5 + Math.random() * 0.4, aim.z * 1.5 + (Math.random() - 0.5)], life: 1.6, size: 0.12, colour: col('#e6f2ff', 1.4), grow: 3, drag: 1.2 });
+        for (let i = 0; i < 30; i++) cards.spawn({ p: tip, v: [aim.x * 1.5 + (Math.random() - 0.5), aim.y * 1.5 + Math.random() * 0.4, aim.z * 1.5 + (Math.random() - 0.5)], life: 1.6, size: 0.12, colour: col('#e6f2ff', 1.4), grow: 3, drag: 1.2 });
         break;
       case 'flash':
         if (point) sparkle(point, c, 14, 1.4);
@@ -371,15 +398,18 @@ export function createWand({ rt, scene, camera, house, houseName = 'gryffindor',
 
     // the tip’s light: Lumos, and the flash of any cast
     flash = Math.max(0, flash - dt * 5);
-    const lumos = wand.lit ? 3.2 : 0;
+    const lumos = wand.lit ? 11 : 0;
+    orbK += ((wand.lit ? 1 : 0) - orbK) * Math.min(1, dt * 9);
+    orb.group.position.copy(tip);
+    orb.set(Math.max(orbK, flash * 0.5), t);
     tipLight.position.copy(tip);
-    tipLight.intensity = lumos + flash * 4;
+    tipLight.intensity = lumos * orbK + flash * 7;
     if (flash > 0.01 && !wand.lit) tipLight.color.copy(flashColour).multiplyScalar(0.5);
     else tipLight.color.set(0xfff1c9);
-    if (wand.lit && Math.random() < dt * 30) cards.spawn({ p: tip.toArray(), v: [0, 0.05, 0], life: 0.25, size: 0.07, colour: col('#fff1c9', 2.2), grow: 0.3 });
+    if (wand.lit && Math.random() < dt * 30) cards.spawn({ p: tip, v: [0, 0.05, 0], life: 0.25, size: 0.07, colour: col('#fff1c9', 2.2), grow: 0.3 });
     if (move && move.t < 0.35) {
       const sp = spellById(active);
-      cards.spawn({ p: tip.toArray(), v: [(Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.2], life: 0.4, size: 0.05, colour: col(sp.colour, 2.4), grow: -0.5, drag: 3 });
+      cards.spawn({ p: tip, v: [(Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.2], life: 0.4, size: 0.05, colour: col(sp.colour, 2.4), grow: -0.5, drag: 3 });
     }
 
     stepThings(dt);
@@ -391,7 +421,10 @@ export function createWand({ rt, scene, camera, house, houseName = 'gryffindor',
     domeLeft = Math.max(0, domeLeft - dt);
     ripple = Math.min(2, ripple + dt * 3);
     dome.mesh.position.set(eye.x, eye.y - 0.4, eye.z);
-    dome.set({ alpha: domeLeft > 0 ? Math.min(1, domeLeft * 4) * (shieldOf(wand) === 'beat' ? 1 : 0.6) : 0, ripple });
+    const domeK = domeLeft > 0 ? Math.min(1, domeLeft * 4) * (shieldOf(wand) === 'beat' ? 1 : 0.6) : 0;
+    dome.set({ alpha: domeK, ripple });
+    domeLight.position.copy(dome.mesh.position);
+    domeLight.intensity = domeK * 5 + (ripple < 1 ? (1 - ripple) * 8 : 0);
 
     cards.update(dt, camera);
     readout -= dt;
@@ -470,36 +503,38 @@ export function createWand({ rt, scene, camera, house, houseName = 'gryffindor',
       const was = bo.b.p;
       const r = stepBolt(bo.b, dt, bodies);
       bo.b = r.bolt;
-      const p = new THREE.Vector3(...bo.b.p);
+      const p = boltAt.set(bo.b.p[0], bo.b.p[1], bo.b.p[2]);
       bo.view.group.position.copy(p);
       bo.view.group.lookAt(p.x + bo.b.v[0], p.y + bo.b.v[1], p.z + bo.b.v[2]);
       if (bo.light) {
         bo.light.position.copy(p);
         bo.light.color.copy(bo.colour).multiplyScalar(0.4);
-        bo.light.intensity = 3;
-        bo.light.distance = 8;
+        bo.light.intensity = 9;
+        bo.light.distance = 13;
       }
       // the trail behind it
       for (let k = 0; k < 3; k++) {
         const f = k / 3;
         // (and a fainter, wider haze round the line)
-        if (k === 0) cards.spawn({ p: [...bo.b.p], v: [0, 0, 0], life: 0.25, size: 0.4, colour: bo.colour.clone().multiplyScalar(0.18), grow: 0.5, drag: 0 });
-        cards.spawn({ p: [was[0] + (bo.b.p[0] - was[0]) * f, was[1] + (bo.b.p[1] - was[1]) * f, was[2] + (bo.b.p[2] - was[2]) * f], v: [(Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4], life: 0.35, size: 0.09, colour: bo.colour, grow: -0.4, drag: 3 });
+        if (k === 0) cards.spawn({ p: bo.b.p, life: 0.3, size: 0.7, colour: bo.haze, grow: 0.5, drag: 0 });
+        cards.spawn({ p: [was[0] + (bo.b.p[0] - was[0]) * f, was[1] + (bo.b.p[1] - was[1]) * f, was[2] + (bo.b.p[2] - was[2]) * f], v: [(Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4], life: 0.35, size: 0.15, colour: bo.colour, grow: -0.4, drag: 3 });
       }
       if (r.hit) {
-        sparkle(r.hit.p, bo.colour, 24, 3, 0.5, 0.08);
+        // where it lands: sparks thrown out, and a burst of its colour that swells and is gone
+        sparkle(r.hit.p, bo.colour, 36, 4, 0.6, 0.13);
+        cards.spawn({ p: r.hit.p, life: 0.32, size: 1.1, colour: bo.colour, grow: 5, drag: 0 });
         sounds.hit(r.hit.how);
         tell('bolt', { spell: bo.b.spell, on: r.hit.id, how: r.hit.how, by: bo.b.owner });
         if (r.hit.how === 'back' || (r.hit.id === 'me' && r.hit.how === 'blocked')) {
           ripple = 0;
-          dome.set({ alpha: 1, ripple: 0, at: new THREE.Vector3(...r.hit.p).sub(dome.mesh.position) });
+          dome.set({ alpha: 1, ripple: 0, at: struck.set(r.hit.p[0], r.hit.p[1], r.hit.p[2]).sub(dome.mesh.position) });
         }
         if (r.hit.id === 'me' && r.hit.how === 'hit') feel?.trauma?.(0.6);
         if (r.hit.how !== 'back') bo.b = { ...bo.b, life: 0 };
       }
       if (bo.b.life <= 0) {
         scene.remove(bo.view.group);
-        bo.view.dispose();
+        giveBolt(bo.view);
         lights.give(bo.light);
         bolts.splice(i, 1);
       }
@@ -617,7 +652,9 @@ export function createWand({ rt, scene, camera, house, houseName = 'gryffindor',
       cards.dispose();
       lights.dispose();
       dome.dispose();
-      scene.remove(dome.mesh, grip, tipLight);
+      orb.dispose();
+      for (const list of boltViews.values()) for (const v of list) v.dispose();
+      scene.remove(dome.mesh, grip, tipLight, orb.group, domeLight);
       wandMesh.geometry.dispose();
       sounds.dispose();
     },

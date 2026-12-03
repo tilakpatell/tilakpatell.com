@@ -22,6 +22,7 @@ import { createCrowd } from '../../cast/crowd';
 import { CROWD, figure } from '../../cast/figures';
 import { hullGeometry } from './flotilla';
 import { STEPS, stairY } from './sets';
+import { shapes } from './build';
 
 
 
@@ -110,12 +111,87 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
     const z = M.z0 + (i / treads) * (M.z1 - M.z0);
     K.box('ashlar', 0, H.y, z + (M.z1 - M.z0) / treads / 2, 7 - i * 0.05, ((i + 1) / treads) * M.rise, (M.z1 - M.z0) / treads);
   }
+  const B = shapes(K);
+  const hallMid = (H.z0 + H.z1) / 2;
+  const hallLen = H.z1 - H.z0;
+  const crimson = K.paint('#7a1420', { rough: 0.95 });
+  const marbleRun = M.z1 - M.z0;
   for (const side of [-1, 1]) {
-    for (let i = 0; i < treads; i += 2) {
-      const z = M.z0 + (i / treads) * (M.z1 - M.z0);
-      K.cyl('ashlar', side * 3.6, H.y + (i / treads) * M.rise, z, 0.07, 0.09, 0.9, { seg: 8 });
+    // the balustrade: a turned baluster a tread, the rail on them, a newel at the foot with its stone ball
+    for (let i = 0; i < treads; i++) {
+      const z = M.z0 + ((i + 0.5) / treads) * marbleRun;
+      const y = H.y + ((i + 1) / treads) * M.rise;
+      K.cyl('ashlar', side * 3.6, y, z, 0.05, 0.08, 0.3, { seg: 8 });
+      B.ball('ashlar', side * 3.6, y + 0.4, z, 0.09, { sy: 1.5, seg: 8 });
+      K.cyl('ashlar', side * 3.6, y + 0.5, z, 0.07, 0.05, 0.36, { seg: 8 });
     }
-    K.box('ashlar', side * 3.6, H.y + M.rise / 2 + 0.85, (M.z0 + M.z1) / 2, 0.22, 0.14, M.z1 - M.z0 + 0.4, { rx: -Math.atan2(M.rise, M.z1 - M.z0) });
+    K.box('ashlar', side * 3.6, H.y + M.rise / 2 + 0.9, (M.z0 + M.z1) / 2 + 0.3, 0.26, 0.16, Math.hypot(marbleRun, M.rise), { rx: -Math.atan2(M.rise, marbleRun) });
+    K.box('ashlar', side * 3.6, H.y, M.z0 - 0.3, 0.6, 1.5, 0.6);
+    K.box('ashlar', side * 3.6, H.y + 1.5, M.z0 - 0.3, 0.74, 0.12, 0.74);
+    B.ball('ashlar', side * 3.6, H.y + 1.9, M.z0 - 0.3, 0.3, { seg: 12 });
+    // the hall’s long walls: a plinth, engaged shafts on their bases, capitals, pointed arches sprung between them, a string course
+    const wx = side * (H.x1 - 0.02);
+    K.box('ashlar', wx - side * 0.12, H.y, hallMid, 0.3, 0.7, hallLen);
+    K.box('ashlar', wx - side * 0.08, H.y + 8.4, hallMid, 0.2, 0.3, hallLen);
+    const bays = 5;
+    const bay = hallLen / bays;
+    for (let k = 0; k <= bays; k++) {
+      const z = H.z0 + k * bay;
+      K.box('ashlar', wx - side * 0.25, H.y, z, 0.6, 1.0, 0.7);
+      B.cyl('ashlar', wx - side * 0.2, H.y + 3.5, z, 0.2, 0.22, 5.0, 'y', { seg: 10 });
+      B.cyl('ashlar', wx - side * 0.2, H.y + 6.15, z, 0.34, 0.2, 0.3, 'y', { seg: 10 });
+      K.box('ashlar', wx - side * 0.2, H.y + 6.3, z, 0.7, 0.14, 0.7);
+      if (k === bays) continue;
+      // (a pointed arch: two arcs struck from the far springing, meeting over the bay’s middle)
+      for (const e of [0, 1]) B.ring('ashlar', wx - side * 0.12, H.y + 6.44, z + (e ? 0 : bay), bay, 0.13, 'x', { seg: 10, tube: 5, arc: Math.PI / 3, turn: (side > 0) === Boolean(e) ? 0 : (Math.PI * 2) / 3 });
+      // the wall inside the arch a shade darker, so the arcade stands off it
+      K.box('stonedark', wx - side * 0.03, H.y + 0.7, z + bay / 2, 0.08, 5.6, bay - 0.6);
+    }
+  }
+  // the runner up the marble stair: crimson, a gold edge either side, lying on every tread
+  for (let i = 0; i < treads; i++) {
+    const depth = marbleRun / treads;
+    const z = M.z0 + (i + 0.5) * depth;
+    const y = H.y + ((i + 1) / treads) * M.rise;
+    B.box(crimson, 0, y + 0.012, z, 2.6, 0.024, depth + 0.02);
+    B.box(crimson, 0, y - M.rise / treads / 2, z - depth / 2 - 0.012, 2.6, M.rise / treads, 0.024);
+    for (const e of [-1, 1]) B.box('gold', e * 1.22, y + 0.016, z, 0.07, 0.026, depth + 0.02);
+  }
+  B.box(crimson, 0, H.y + 0.012, M.z0 - 2.2, 2.6, 0.024, 4.4);
+  // over the stair’s head, a tall window of three lights and its tracery, the night blue in it
+  const wy = H.y + M.rise + 2.2;
+  const moonGlass = K.glow('#5a78c8', 0.75);
+  for (const e of [-1, 0, 1]) {
+    B.box(moonGlass, e * 1.5, wy + 2.4, H.z1 - 0.02, 1.2, 4.8, 0.04);
+    B.ring('ashlar', e * 1.5, wy + 4.8, H.z1 - 0.05, 0.6, 0.09, 'z', { seg: 12, tube: 5, arc: Math.PI });
+    B.box(moonGlass, e * 1.5, wy + 4.95, H.z1 - 0.02, 0.9, 0.55, 0.04);
+    for (const y of [1.2, 2.4, 3.6]) B.box('iron', e * 1.5, wy + y, H.z1 - 0.06, 1.2, 0.04, 0.04);
+    B.box('iron', e * 1.5, wy + 2.4, H.z1 - 0.06, 0.04, 4.8, 0.04);
+  }
+  for (const e of [-2.25, -0.75, 0.75, 2.25]) B.box('ashlar', e, wy + 2.6, H.z1 - 0.1, 0.24, 5.4, 0.3);
+  B.box('ashlar', 0, wy - 0.12, H.z1 - 0.14, 5.2, 0.24, 0.4);
+  // the four houses’ banners hung down the end wall either side of it (cloth in each one’s two colours)
+  const banners = [['#7f0909', '#d3a625'], ['#1a472a', '#aaaaaa'], ['#0e1a40', '#946b2d'], ['#ecb939', '#372e29']];
+  [-7, -4.6, 4.6, 7].forEach((x, i) => {
+    const [robe, trim] = banners[i];
+    B.rod('iron', [x - 0.9, H.y + 11, H.z1 - 0.2], [x + 0.9, H.y + 11, H.z1 - 0.2], 0.04);
+    B.box(K.paint(robe, { rough: 0.95 }), x, H.y + 8.1, H.z1 - 0.2, 1.6, 5.8, 0.04);
+    B.box(K.paint(trim, { rough: 0.9 }), x, H.y + 8.1, H.z1 - 0.23, 0.36, 5.8, 0.03);
+    B.box(K.paint(trim, { rough: 0.9 }), x, H.y + 5.25, H.z1 - 0.23, 1.6, 0.14, 0.03);
+    B.box(K.paint(robe, { rough: 0.95 }), x, H.y + 5.05, H.z1 - 0.2, 1.13, 1.13, 0.04, { rz: Math.PI / 4 });
+  });
+  // a wheel of candles hung on chains over the hall’s middle
+  const ring = [0, H.y + 8.2, 73];
+  B.ring('iron', ring[0], ring[1], ring[2], 2.2, 0.07, 'y', { seg: 28, tube: 6 });
+  B.ring('iron', ring[0], ring[1] - 0.12, ring[2], 2.2, 0.03, 'y', { seg: 28, tube: 4 });
+  for (let i = 0; i < 4; i++) B.rod('iron', [ring[0] + Math.cos(i * 1.571 + 0.4) * 2.2, ring[1], ring[2] + Math.sin(i * 1.571 + 0.4) * 2.2], [ring[0], H.y + H.h - 0.9, ring[2]], 0.02, { seg: 4 });
+  const flame = K.glow('#ffd58a', 3.6);
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const [cx, cz] = [ring[0] + Math.cos(a) * 2.2, ring[2] + Math.sin(a) * 2.2];
+    B.cyl('iron', cx, ring[1] + 0.09, cz, 0.09, 0.05, 0.04, 'y', { seg: 6 });
+    B.cyl('wax', cx, ring[1] + 0.26, cz, 0.035, 0.04, 0.3, 'y', { seg: 6 });
+    B.ball(flame, cx, ring[1] + 0.47, cz, 0.035, { sy: 2, seg: 6 });
   }
   doors(K, { at: [H.x1 - 0.05, H.y, 72], ry: -Math.PI / 2, w: 4.6, h: 7.2, open: 0 });
   // (the light from the Great Hall under its doors and at their meeting)
@@ -161,31 +237,34 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
   // no moon down here, and only a little through the doors)
   const warm = new THREE.HemisphereLight(0xffb27a, 0x3a2414, 1.6);
   warm.position.set(0, 20, 30);
-  const hallLamp = new THREE.PointLight(0xffc488, 30, 26, 1.6);
-  hallLamp.position.set(0, H.y + 7, 74);
+  const hallLamp = new THREE.PointLight(0xffc488, 75, 30, 1.5);
+  hallLamp.position.set(0, H.y + 7.6, 73);
   const quayLamp = new THREE.PointLight(0xffa860, 60, 28, 1.4);
   quayLamp.position.set(2, Q.y + 3.5, -4);
   group.add(warm, hallLamp, quayLamp);
   K.build(group);
 
   let t = 0;
-  const climbAt = [];
+  // (the climbers’ places, written in place each frame: nothing made in the loop)
+  const climbAt = climbers.map((c) => ({ at: [c.x, stairY(c.z), c.z], yaw: 0 }));
   return {
     group,
     ready: Promise.all([crowd.ready, hagrid.ready, mcg.ready]),
     step(dt, { camera } = {}) {
       t += dt;
       for (const f of fires) f.step(dt);
-      climbAt.length = 0;
-      for (const c of climbers) {
+      let lead = 0;
+      for (let i = 0; i < climbers.length; i++) {
+        const c = climbers[i];
         c.z += c.v * dt;
         if (c.z > S.z1 - 1) c.z -= 44;
-        climbAt.push({ at: [c.x, stairY(c.z), c.z], yaw: 0 });
+        climbAt[i].at[1] = stairY(c.z);
+        climbAt[i].at[2] = c.z;
+        lead = Math.max(lead, c.z + 3);
       }
       crowd.move(climbAt);
       crowd.step(dt, { camera });
       // Hagrid a few steps ahead of the first of them, his lantern going up into the dark
-      const lead = Math.max(...climbers.map((c) => c.z)) + 3;
       hagrid.group.position.set(0.2, stairY(lead), lead);
       hagrid.tick(dt);
       mcg.tick(dt);

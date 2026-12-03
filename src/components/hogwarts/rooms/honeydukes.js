@@ -27,7 +27,7 @@ const PINK = '#f0cfc8';
 const PAINT = '#a8344e'; // the shop’s woodwork, a raspberry gloss
 const SHELF = '#b07a48'; // the shelves, honey-coloured oak
 
-const LAMP = 22; // a lamp’s light: the shop is the brightest room in the village
+const LAMP = 13; // a lamp’s light: the shop is the brightest room in the village, but its colours are its own, not the lamps’
 
 const SWEET = {
   frog: { at: [-3.5, 2.2], label: 'A Chocolate Frog' },
