@@ -55,7 +55,7 @@ vi.mock('../lib/three/light/passes.js', () => ({
   }),
 }));
 
-const { adapterLimits, buildPostProcessing, composerGlow, createWebGPU, isFallback, keepSpriteGeometry, RAISED_LIMITS } = await import('./webgpu');
+const { adapterLimits, buildPostProcessing, composerGlow, composerSizes, createWebGPU, isFallback, keepSpriteGeometry, RAISED_LIMITS } = await import('./webgpu');
 const { mipBias, setMipState } = await import('../lib/three/mipBias');
 
 const fakeCanvas = () => ({ addEventListener: vi.fn(), removeEventListener: vi.fn() });
@@ -265,6 +265,28 @@ describe('buildPostProcessing', () => {
     const tsl = { max: Math.max, vec4: (v, a) => [...v.list, a] };
     const out = composerGlow(tsl, { rgb: rgb(0.1, 0.4, 0.2) });
     expect(out.map((v) => +v.toFixed(6))).toEqual([0.3, 1.2, 0.6, 1.2]);
+  });
+  it('sizes a bloom node’s buffers as UnrealBloomPass sizes its own: halved with a round, not a floor', () => {
+    // (a stand-in with BloomNode's buffers: each remembers the size it was set)
+    const target = () => ({ size: null, setSize(w, h) { this.size = [w, h]; } });
+    const blur = () => ({ invSize: { value: { at: null, set(x, y) { this.at = [x, y]; } } } });
+    const glow = { _renderTargetBright: target(), _renderTargetsHorizontal: [target(), target(), target()], _renderTargetsVertical: [target(), target(), target()], _separableBlurMaterials: [blur(), blur(), blur()], setSize: vi.fn() };
+    expect(composerSizes(glow)).toBe(glow);
+    // a 724 px canvas at a ratio of 1.25: 905 rows, 453 at a round and 452 at a floor
+    glow.setSize(1600, 905);
+    expect(glow._renderTargetBright.size).toEqual([800, 453]);
+    expect(glow._renderTargetsHorizontal.map((t) => t.size)).toEqual([[800, 453], [400, 227], [200, 114]]);
+    expect(glow._renderTargetsVertical.map((t) => t.size)).toEqual([[800, 453], [400, 227], [200, 114]]);
+    expect(glow._separableBlurMaterials.map((m) => m.invSize.value.at)).toEqual([[1 / 800, 1 / 453], [1 / 400, 1 / 227], [1 / 200, 1 / 114]]);
+    // (an even size is the same either way)
+    glow.setSize(1280, 800);
+    expect(glow._renderTargetsVertical.map((t) => t.size)).toEqual([[640, 400], [320, 200], [160, 100]]);
+  });
+  it('leaves a bloom node without those buffers as it is', () => {
+    const own = vi.fn();
+    const other = { setSize: own };
+    expect(composerSizes(other).setSize).toBe(own);
+    expect(composerSizes(null)).toBeNull();
   });
 });
 

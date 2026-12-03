@@ -68,6 +68,35 @@ export function composerGlow(tsl, glow) {
   return tsl.vec4(g, tsl.max(g.r, tsl.max(g.g, g.b)));
 }
 
+// A bloom node's buffers at the sizes the composer's bloom has. Both halve
+// the picture and halve again, UnrealBloomPass with Math.round and BloomNode
+// with Math.floor: on an odd height (905 rows, a 724 px canvas at a ratio of
+// 1.25) their half-size buffers are a row apart, 453 and 452, and the bright
+// pass reads the picture between two of its rows at a place that drifts down
+// the frame differently in each. A light a pixel thin and just over the
+// threshold is halved under it by one and glows in the other (the Death
+// Star's far deck strips, 3.2 against its look's 2.2: no halo on the
+// composer, a full one here). Asked for with the composer's glow
+// (`composer: true`); a bloom node without these buffers (another three) is
+// left as it is.
+export function composerSizes(glow) {
+  const levels = glow?._renderTargetsHorizontal;
+  if (!glow?._renderTargetBright || !Array.isArray(levels) || !Array.isArray(glow._renderTargetsVertical) || !Array.isArray(glow._separableBlurMaterials)) return glow;
+  glow.setSize = function (width, height) {
+    let w = Math.round(width / 2);
+    let h = Math.round(height / 2);
+    this._renderTargetBright.setSize(w, h);
+    for (let i = 0; i < levels.length; i++) {
+      this._renderTargetsHorizontal[i].setSize(w, h);
+      this._renderTargetsVertical[i].setSize(w, h);
+      this._separableBlurMaterials[i]?.invSize.value.set(1 / w, 1 / h); // (made at the node's setup)
+      w = Math.round(w / 2);
+      h = Math.round(h / 2);
+    }
+  };
+  return glow;
+}
+
 // the chain as data → a PostProcessing graph; `ready` resolves once the
 // nodes are loaded, and render() draws nothing until then. A chain with any
 // of the game light's passes goes to buildLitPost.
@@ -96,7 +125,7 @@ export function buildPostProcessing(renderer, passes) {
       } else if (p.kind === 'bloom') {
         if (!node) throw new Error('a bloom pass needs a render pass first');
         const glow = bloomMod.bloom(node, p.strength ?? BLOOM.strength, p.radius ?? BLOOM.radius, p.threshold ?? BLOOM.threshold);
-        node = node.add(p.composer ? composerGlow(tsl, glow) : glow);
+        node = node.add(p.composer ? composerGlow(tsl, composerSizes(glow)) : glow);
       } else if (p.kind === 'output') {
         // (the output transform is the renderer's own on this backend)
       } else if (p.kind === 'shader') throw new Error('a shader pass needs the webgl backend');
