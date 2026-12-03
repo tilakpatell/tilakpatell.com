@@ -23,6 +23,11 @@
 //     (the fields of a planet's row a look reads)
 //   (a moon's row with mined: true is drawn mined out: stripped darker, its workings' cuts lit)
 //   planetSwatch(p) → planetLook(planetRowOf(p)).swatch, kept on the sector's row (a WeakMap)
+//   rogueLookRow(thing, type) → the row a rogue world's look reads: the lattice's row (or a
+//     middle-layer wonder's: id, seed, size) and its type, its traits' where it has them
+//   rogueTypeOf(seed) → 'rock' | 'ice' | 'desert' | 'gas': the type of a rogue with no traits (a
+//     middle-layer wonder's), from its seed
+//   rogueSwatch(id, seed, type) → its look's swatch, the last 256 kept by id and seed
 
 import { fold } from './hash64.js';
 import { seeded } from '../seeded.js';
@@ -41,6 +46,24 @@ const SALT = 0xa4c6e208;
 
 export const planetRowOf = (p) => ({ id: p.id.toLowerCase(), type: p.type, seed: String(p.seed), radius: p.radius, moons: typeof p.moons === 'number' ? p.moons : (p.moons?.length ?? 0), rings: Boolean(p.rings) });
 export const moonRowOf = (m, p) => ({ id: m.id.toLowerCase(), type: m.type, seed: String(m.seed), radius: m.radius, parent: p.id.toLowerCase(), ...(m.mined ? { mined: true } : {}) });
+// (a rogue world: no system, no moons, no rings; `rogue` seeds its colours by its own id, variety.js)
+export const rogueLookRow = (thing, type) => ({ id: String(thing.id).toLowerCase(), type, seed: String(thing.seed), radius: thing.size, moons: 0, rings: false, rogue: true });
+const ROGUE_SALT = 0x51ed270b;
+export function rogueTypeOf(seed) {
+  const x = seeded(fold(BigInt(seed)) ^ ROGUE_SALT)();
+  return x < 0.4 ? 'rock' : x < 0.7 ? 'ice' : x < 0.8 ? 'desert' : 'gas';
+}
+const rogueSwatches = new Map();
+export function rogueSwatch(id, seed, type) {
+  const key = `${id}|${seed}`;
+  let c = rogueSwatches.get(key);
+  if (!c) {
+    c = planetLook(rogueLookRow({ id, seed, size: 1 }, type)).swatch;
+    if (rogueSwatches.size >= 256) rogueSwatches.delete(rogueSwatches.keys().next().value);
+    rogueSwatches.set(key, c);
+  }
+  return c;
+}
 const swatches = new WeakMap();
 export function planetSwatch(p) {
   let c = swatches.get(p);

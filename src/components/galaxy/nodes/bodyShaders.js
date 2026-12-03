@@ -18,9 +18,10 @@
 // textureGrad with its slopes taken before it (the skin already did; the
 // scans now do too): WGSL samples only in uniform control flow.
 //
-//   surfaceFrag(family, slots, { skin, glow, uniforms, defines }) → the colour node (vec3)
+//   surfaceFrag(family, slots, { skin, glow, fine, uniforms, defines }) → the colour node (vec3)
 //     (glow: a number, the skin's wet part glowing that many times its colour,
-//     an orbit map's lava: ../bodySkin.js's withSkin(frag, { glow }))
+//     an orbit map's lava: ../bodySkin.js's withSkin(frag, { glow });
+//     fine: an orbit map's land grained as fine as the pixel, its SKIN_FINE)
 //   shieldFrag(uniforms) → the colour node (vec3): uShield, uTime, uHit, uHitAt
 //   noiseWith, inscatter: re-exported, as the original re-exported NOISE and ATMO
 //
@@ -31,6 +32,7 @@ import { Fn, If, abs, acos, atan, cameraPosition, clamp, cross, dFdx, dFdy, dot,
 import { noiseWith } from '../../../lib/three/noiseNodes';
 import { inscatter } from '../../../lib/three/atmosphereNodes';
 import { FAMILY_SURFACES, cratersWith, spinY, whirl } from './bodyFamilies';
+import { SKIN_FINE } from '../bodySkin';
 
 export { noiseWith, inscatter };
 
@@ -170,7 +172,15 @@ function skin(g, P, s, sk) {
   const { u, flags } = g;
   const k = u.uSkinMix;
   If(k.greaterThan(0.0), () => {
-    const c = skinAt(u.uSkinColor, sk, sk.uv, 0.0, u.uSkinK.x).toVar();
+    // (an orbit map's lookup, moved in wide bends always and finely once a texel is a few pixels wide: ../bodySkin.js's skinJit)
+    let uv = sk.uv;
+    if (g.fine) {
+      const q = P.mul(SKIN_FINE.at);
+      const r = P.mul(SKIN_FINE.warpAt);
+      const bend = vec2(g.n.noise(r.add(1.3)), g.n.noise(r.add(6.1))).add(vec2(g.n.noise(r.mul(2.7).add(4.4)), g.n.noise(r.mul(2.7).add(8.2))).mul(0.4)).mul(SKIN_FINE.warp);
+      uv = sk.uv.add(bend.add(vec2(g.n.noise(q.add(3.1)), g.n.noise(q.add(9.7))).mul(g.fade(SKIN_FINE.at).mul(SKIN_FINE.jitter))).mul(u.uSkinTexel)).toVar();
+    }
+    const c = skinAt(u.uSkinColor, sk, uv, 0.0, u.uSkinK.x).toVar();
     s.alb.assign(mix(s.alb, c.rgb, k));
     // (the game’s smoothness, kept in the alpha: its seas are the smooth part)
     if (flags.SKIN_SEAS) s.wet.assign(mix(s.wet, smoothstep(u.uSkinK.w.sub(0.06), u.uSkinK.w.add(0.06), c.a), k));
@@ -180,9 +190,21 @@ function skin(g, P, s, sk) {
     let gr = vec3(0.0);
     if (flags.SKIN_NORMAL) {
       // the map’s tilt along the map’s east and north (east: the way u grows)
-      const nm = skinAt(u.uSkinNormal, sk, sk.uv, 0.0, u.uSkinK.x).xyz.mul(2.0).sub(1.0).toVar();
+      const nm = skinAt(u.uSkinNormal, sk, uv, 0.0, u.uSkinK.x).xyz.mul(2.0).sub(1.0).toVar();
       const east = normalize(vec3(P.z, 0.0, P.x.negate()).add(vec3(1e-5, 0.0, 0.0))).toVar();
       gr = east.mul(nm.x).add(cross(P, east).mul(nm.y).mul(u.uSkinK.z)).negate().mul(u.uSkinK.y);
+    }
+    if (g.fine) {
+      // the land under an orbit map's texels, grained as fine as the pixel (../bodySkin.js's SKIN_FINE)
+      const fineK = g.fade(SKIN_FINE.f).mul(float(1.0).sub(smoothstep(u.uSkinK.w.sub(0.06), u.uSkinK.w.add(0.06), c.a))).toVar();
+      const grv = vec3(gr).toVar();
+      If(fineK.greaterThan(0.0), () => {
+        fineK.mulAssign(float(0.7).add(g.n.noise(P.mul(SKIN_FINE.patch).add(4.7)).mul(0.3)));
+        const fine = g.n.fbmd(P.mul(SKIN_FINE.f).add(17.3), g.octs(SKIN_FINE.f), 0.55).toVar();
+        grv.addAssign(fine.yzw.mul(u.uBump.mul(SKIN_FINE.f * SKIN_FINE.relief)).mul(fineK));
+        s.alb.mulAssign(float(1.0).add(fine.x.mul(SKIN_FINE.colour).mul(fineK).mul(k)));
+      });
+      gr = grv;
     }
     s.grad.assign(mix(s.grad, gr, k));
   });
@@ -204,7 +226,7 @@ function skinClouds(g, P, s, thick, sk) {
 
 // relief, clouds, sunlight (one or two suns), the sea’s glint, a faint
 // light on the night side, the look’s own light, then the haze
-export function surfaceFrag(family, slots, { skin: painted = false, glow = null, uniforms: u, defines = {} } = {}) {
+export function surfaceFrag(family, slots, { skin: painted = false, glow = null, fine = false, uniforms: u, defines = {} } = {}) {
   // (each #define a flag that’s true: the GLSL’s are empty strings)
   const flags = Object.fromEntries(Object.keys(defines).map((k) => [k, true]));
   const n = noiseWith(u.uSeed, { octaves: Number(defines.FBM_OCT ?? FBM_OCT) });
@@ -229,7 +251,7 @@ export function surfaceFrag(family, slots, { skin: painted = false, glow = null,
     const octs = (f) => clamp(log2(float(0.45).div(gFoot.mul(f))).add(u.uNearOct), 1.0, u.uMaxOct.add(u.uNearOct));
     // 1 while a pattern of frequency f is resolved here, fading to 0 before it’d alias
     const fade = (f) => float(1.0).sub(smoothstep(0.1, 0.45, gFoot.mul(f)));
-    const g = { u, n, pal, palList, flags, gFoot, gNight, gSunObj, octs, fade, craters, glow };
+    const g = { u, n, pal, palList, flags, gFoot, gNight, gSunObj, octs, fade, craters, glow, fine: Boolean(fine) && Boolean(u.uSkinTexel) };
     // (the slopes a branch reads its textures with, taken out here)
     const sk = painted ? skinUvs(P) : null;
     const at = 'DETAIL' in flags ? detailAt(g, P) : null;
