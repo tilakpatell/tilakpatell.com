@@ -10,7 +10,9 @@
 // of the clip from the instance morph texture (blended between the two
 // nearest, at its own pace and offset), so a table breathes and shifts and
 // nobody moves in unison, and nothing is swapped a frame. A table cheers by
-// moving its places onto the cheer’s mesh.
+// moving its places onto the cheer’s mesh. Each place is drawn from one of
+// three cuts by how far it is from the eye: near (its picture), far, and
+// distant (half the far one’s triangles), the finer two baked when first wanted.
 //
 //   decimate(geometry, cell) → geometry   (pure geometry: the clusters of a
 //     cell, each a vertex at their mean, a seam’s two sides kept apart by
@@ -138,6 +140,11 @@ const CUT_NEAR = { low: 0, mid: 3200, high: 3800, ultra: 7000 };
 // (within the next table but one: at 7.5 m and 4,500 the hall's crowd alone
 // came to 415,000 triangles on high, half the room's budget)
 const NEAR = 6; // m
+// and past DISTANT metres, the far end of a hall: a figure there is a few dozen pixels high, and is cut to
+// half the far cut again (its paint at its vertices as the far cut’s is). Most of the hall’s school is that
+// far from wherever you stand in it, so this is where its triangles were going.
+const CUT_DISTANT = { low: 0, mid: 0, high: 450, ultra: 1300 };
+const DISTANT = 15; // m
 const RELOD = 0.4; // s between looks at who is near
 const cuts = new Map(); // `${body}|${triangles}` → Promise<[geometry]> (each skinned mesh’s, cut)
 
@@ -341,7 +348,7 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
   const group = new THREE.Group();
   group.name = 'hogwarts:crowd';
   const frames = FRAMES[tier] ?? FRAMES.high;
-  const lods = [{ lod: 'far', triangles: CUT[tier] ?? CUT.high, permissive: true }, ...((CUT_NEAR[tier] ?? 0) ? [{ lod: 'near', triangles: CUT_NEAR[tier], permissive: false }] : [])];
+  const lods = [{ lod: 'far', triangles: CUT[tier] ?? CUT.high, permissive: true }, ...((CUT_NEAR[tier] ?? 0) ? [{ lod: 'near', triangles: CUT_NEAR[tier], permissive: false }] : []), ...((CUT_DISTANT[tier] ?? 0) ? [{ lod: 'distant', triangles: CUT_DISTANT[tier], permissive: true }] : [])];
   // each place: its body, where it is in its clip and how fast it goes
   // through it (no two breathe together), what it is doing, how near the eye
   const places = spots.map((s, i) => {
@@ -362,8 +369,8 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
     let n = 0;
     set.slots.length = 0;
     for (const p of places) {
-      // (a place drawn near, if its near set has come; else far)
-      const at = p.lod === 'near' && sets.has(`${body}|${clip}|near`) ? 'near' : 'far';
+      // (a place drawn near or distant, if that set has come; else far)
+      const at = p.lod !== 'far' && sets.has(`${body}|${clip}|${p.lod}`) ? p.lod : 'far';
       if (p.body !== body || p.doing !== clip || at !== lod) continue;
       q.setFromAxisAngle(up, p.yaw ?? 0);
       // (sat: the baked hips put on the seat, turned as the place faces)
@@ -455,11 +462,11 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
       relayout();
     }
   };
-  const nearAsked = new Set();
-  const askNear = (body) => {
-    if (nearAsked.has(body) || !lods.some((l) => l.lod === 'near')) return;
-    nearAsked.add(body);
-    want(body, 'near').catch(() => {});
+  const asked = new Set(); // `${body}|${lod}`: the near and distant cuts, baked when a place first wants one
+  const ask = (body, lod) => {
+    if (asked.has(`${body}|${lod}`) || !lods.some((l) => l.lod === lod)) return;
+    asked.add(`${body}|${lod}`);
+    want(body, lod).catch(() => {});
   };
   const ready = (async () => {
     for (const body of [...new Set(places.map((p) => p.body))]) await want(body, 'far');
@@ -515,8 +522,9 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
         group.updateWorldMatrix(true, false);
         group.worldToLocal(eye.copy(ctx.camera.position));
         for (const p of places) {
-          const lod = Math.hypot(p.at[0] - eye.x, p.at[2] - eye.z) < NEAR ? 'near' : 'far';
-          if (lod === 'near') askNear(p.body);
+          const d = Math.hypot(p.at[0] - eye.x, p.at[2] - eye.z);
+          const lod = d < NEAR ? 'near' : d > DISTANT && lods.some((l) => l.lod === 'distant') ? 'distant' : 'far';
+          if (lod !== 'far') ask(p.body, lod);
           if (lod !== p.lod) {
             p.lod = lod;
             back = true;
