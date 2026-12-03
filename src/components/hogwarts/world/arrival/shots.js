@@ -185,8 +185,9 @@ export function shotFor(beat, k, { anchors = ANCHORS_A, route = routeOf(anchors.
     case 'squid': {
       const p = route.at(244);
       const [sx, sz] = squidAt(route);
-      const at = [p.x + p.tz * 34, w + 1.4, p.z - p.tx * 34 + 6];
-      const look = [lerp(p.x, sx, 0.55), w + lerp(5, 9, smooth(t)), lerp(p.z, sz, 0.55)];
+      // (off to the left and astern of them, so the castle they are making for stands over the boats and the arm)
+      const at = [p.x + p.tz * 26 - p.tx * 38, w + 1.4, p.z - p.tx * 26 - p.tz * 38];
+      const look = [lerp(p.x, sx, 0.4) + p.tx * 30, w + lerp(6, 11, smooth(t)), lerp(p.z, sz, 0.4) + p.tz * 30];
       return { at, look, fov: 50 };
     }
     // under the cliff: the castle towering overhead, then the look coming down to the ivy and the dark under it
