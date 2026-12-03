@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RiArrowLeftLine, RiArrowRightLine, RiCloseLine, RiEyeLine, RiFlashlightFill, RiLinkM, RiListUnordered, RiRadarLine, RiRocket2Fill, RiRouteLine, RiSearchLine, RiSpeedUpFill } from 'react-icons/ri';
 import { CHART_VIEWS, DESTINATIONS, DRIVES, KINDS, destinationById, distanceTo, driveById, formatDistance, formatTime, goalOf, legOf, speedWord } from './nav';
@@ -11,7 +11,8 @@ import { chartRow, generatedMarks, mergeMarks } from './chart/generated';
 import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, lawLines, listOf, markFor, pickedOf, timesFor } from './chart/navList';
 import { useCharted } from './chart/useCharted';
 import { useWide } from './chart/useWide';
-import { isPlaceId } from './places/ids';
+import { canonicalPlace, isPlaceId } from './places/ids';
+import { spotPick, spotRow } from './chart/spot';
 import { chartKey } from './chart/input';
 import { useChartView } from './chart/useChartView';
 import { useStageFrame } from './chart/useStageFrame';
@@ -79,9 +80,13 @@ import './navmap.css';
 // With no scene there are none.
 // The generated planets round the ship come with where() too (`generated`,
 // places/genMarks.js, through chart/marks.js's liveMarks), each in its own
-// look's colour with its traits' tags, and the Expanse's regions round it by
-// name: a planet the chart's answer has as well is one mark, where()'s,
-// which gives way to the core as every generated place does.
+// look's colour with its traits' tags: a planet the chart's answer has as
+// well is one mark, where()'s, which gives way to the core as every
+// generated place does.
+// The Expanse has no names of its own on the chart: it goes on for ever, so
+// the open plane is what's picked. A click on no place picks the star system
+// of the sector under the hand (chart/spot.js), a card and a sight like any
+// place's, its course plotted while the scene finds it.
 
 const ICONS = { hyper: RiFlashlightFill, super: RiSpeedUpFill, cruise: RiRocket2Fill };
 // a phone's width (the stylesheet's own): the list first, the chart a tap away
@@ -115,8 +120,8 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const side = useRef(null);
   const close = useRef(null);
   const search = useRef(null);
-  // (it opens wider than the places need: the hand-made universe a knot of lights with the Expanse's named
-  // regions all round it, so the first look says how much space there is; in the Curve, close in, as it was)
+  // (it opens wider than the places need: the hand-made universe a knot of lights with the Expanse's open
+  // plane all round it, so the first look says how much space there is; in the Curve, close in, as it was)
   const [open] = useState(() => navOpen(now?.ship));
   const { frame, covers } = useStageFrame(box);
   const chart = useChartView(box, { open, ship: now?.ship ?? null, frame });
@@ -126,7 +131,11 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // the generated places: those in view, the ones you know, the nearest you know past the range
   const searching = query.trim() !== '';
   const charted = useCharted({ chart: sceneChart, view: chart.view, ship: now?.ship ?? null, search: searching });
-  const { rowOf, more } = charted;
+  const { more } = charted;
+  // (a spot picked on the open plane is a light row of its own till the scene has found its system: chart/spot.js)
+  const [spot, setSpot] = useState(null);
+  const chartedRow = charted.rowOf;
+  const rowOf = useCallback((id) => chartedRow(id) ?? (spot && spot.id === canonicalPlace(id) ? spot : null), [chartedRow, spot]);
   const found = useMemo(() => ({ place: (id) => rowOf(id) ?? lookup.place?.(id) ?? null }), [rowOf, lookup]); // (and what the scene has)
   const dest = (id) => destinationById(id, lookup) ?? rowOf(id);
   const picked = pick ? pickedOf(pick, { look: lookup, rowOf }) : null;
@@ -241,12 +250,22 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
     onTravel(id, drive);
   };
 
+  // anywhere on the open chart is somewhere to go: a click on no place picks the star system of the sector
+  // under it (chart/spot.js), found by the scene as a place far off is; a second click there goes
+  const pickSpot = (at) => {
+    const id = spotPick(at, charted.marks);
+    if (!id) return;
+    setSpot(spotRow(id));
+    setHover(null);
+    choose(id);
+  };
+
   const goingTo = now?.going ? dest(now.going.id) : null;
   const course = picked && !at(picked.id) ? picked : goingTo;
   // (drawn to the place, or to the portal or gate on the way to it)
   const courseTo = course && now?.ship ? (dest(legOf(now.ship, course.id))?.at ?? course.at) : null;
   // the marks: the hand-made, the live (the way back before a place in view that's it too; then the
-  // regions and the planets round the ship, theirs before the chart's own of the same planet), the
+  // planets round the ship, theirs before the chart's own of the same planet), the
   // generated, and a generated pick that's none of them, kept on the chart
   const moving = useMemo(() => liveMarks(now), [now]);
   const pickMark = picked?.generated && !charted.marks.some((m) => m.id === picked.id) ? generatedMarks([chartRow(picked)]) : NO_MARKS;
@@ -390,6 +409,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
             onChoose={choose}
             onGo={go}
             onRegion={(id) => chart.goTo(presetView(id, now?.ship))}
+            onSpot={flying && fetchPlace ? pickSpot : null}
             out={out && { ...out, icon: <RiArrowLeftLine className="h-3.5 w-3.5" aria-hidden="true" /> }}
             frame={frame}
             covers={covers}

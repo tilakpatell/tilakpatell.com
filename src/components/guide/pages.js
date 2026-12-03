@@ -26,7 +26,7 @@ const ARMS = [
 const fly = () => [
   ['W S', 'Throttle'],
   ['A D', 'Roll (or turn: flight settings)'],
-  ['← →', 'Swing the nose'],
+  ['← →', 'Swing the nose (a tap nudges it)'],
   ['↑ ↓', 'Nose up and down (all the way over, if you hold it)'],
   ['Space / Shift', 'Boost (the pulse drive, out in the open)'],
   ['hold F', 'Fire'],
@@ -34,7 +34,7 @@ const fly = () => [
   ['T / Q', 'Next / previous target'],
   ['Z', 'Scan: what’s in your scanner’s reach, charted and paid for at the next station (the universe map)'],
   ['V', 'Cockpit or chase camera'],
-  ['Drag', 'Fly like a stick'],
+  ['Drag', 'With a mouse, point the nose: it comes round as far as you drag, onto a star to jump to'],
 ];
 
 const WALK = [
