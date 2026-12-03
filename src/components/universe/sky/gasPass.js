@@ -1,0 +1,148 @@
+// The regions' gas, made into a sky where the ship is: ./gas.js's bodies
+// marched by the nebulae's own field (./shaders.js's gasFrag) into a small
+// cube, a face a frame, so six frames make a sky and no frame pays for one.
+// Two cubes: the one shown and the one being made; when the new is whole
+// the look eases across to it over a second (./index.js's setGas), and only
+// then can the next be started. A jump's sky is finished at once, behind
+// the tunnel's dark (finish).
+//
+// createGasPass({ renderer, small, level, tier }) → {
+//   textures() → { a, b, mix }: the sky eased from (a) and to (b), mix 0 … 1
+//   want(gas): the gas a sky should be made of (gasFor's); made when its key is not the shown one's
+//   step(dt) → true while there is making or easing left: one face, or a little of the ease
+//   finish(): what is wanted made whole now and shown with no ease
+//   prepare() → Promise: its shader linking ahead
+//   dispose() }
+// LIGHT → how bright the gas is on the sky, of the nebulae's own light
+
+import * as THREE from 'three';
+import { precompile } from '../../../lib/three/renderer';
+import { nebulaBudget } from '../nebula/budget';
+import { FORM_INDEX, seedOf } from '../nebula/rules';
+import { FIELD } from '../nebula/shaders';
+import { ABSORB, EMIT } from '../nebula/tone';
+import { formUniforms, volumeTexture } from '../nebula/uniforms';
+import { createCubeDraw, cubeTarget } from './cube';
+import { GAS_MOST, gasSize } from './gas';
+import { gasFrag } from './shaders';
+
+// the sky's gas is a backdrop to the map's own nebulae, which are places:
+// fainter than they are, so a nebula you can fly into still stands out of it
+export const LIGHT = 0.55;
+// steps through a body (a face is drawn once and kept, so it can afford them)
+const STEPS = 16;
+const EASE = 1; // seconds from the old sky to the new
+
+export function createGasPass({ renderer = null, small = false, level = null, tier = level } = {}) {
+  const size = gasSize({ small, level });
+  const volume = volumeTexture(nebulaBudget(small ? 'low' : tier).volume);
+  const list = (make) => Array.from({ length: GAS_MOST }, make);
+  const uniforms = {
+    uVolume: { value: volume },
+    ...formUniforms(),
+    uTime: { value: 0 }, // (no clock: the same place is the same sky)
+    uEmit: { value: EMIT * LIGHT },
+    uAbsorb: { value: ABSORB },
+    uCount: { value: 0 },
+    uBody: { value: list(() => new THREE.Vector4(0, 0, 0, 1)) },
+    uKind: { value: list(() => new THREE.Vector4()) },
+    uTraits: { value: list(() => new THREE.Vector4(1, 0, 0, 0)) },
+    uC0: { value: list(() => new THREE.Color(0)) },
+    uC1: { value: list(() => new THREE.Color(0)) },
+    uC2: { value: list(() => new THREE.Color(0)) },
+  };
+  // (8 bits in sRGB, as the galaxy's baked sky: the dark end keeps its steps fine)
+  const made = { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace };
+  const draw = createCubeDraw({ size, fragmentShader: gasFrag(FIELD), uniforms, defines: { GAS_MOST, GAS_STEPS: STEPS }, ...made });
+  const cubes = [draw.target, cubeTarget(size, made)];
+
+  let gone = false;
+  let front = 0; // the cube shown (eased to)
+  let from = 0; // the cube eased from
+  let mix = 1;
+  let shown = null; // the key of the sky in the front cube
+  let wanted = null; // gasFor's answer, the latest asked for
+  let making = null; // { gas, face }: the back cube, part made
+
+  const load = (gas) => {
+    const n = Math.min(GAS_MOST, gas.bodies.length);
+    uniforms.uCount.value = n;
+    for (let i = 0; i < n; i++) {
+      const b = gas.bodies[i];
+      uniforms.uBody.value[i].set(b.centre[0], b.centre[1], b.centre[2], b.r);
+      const s = seedOf(b.seed);
+      uniforms.uKind.value[i].set(s[0], s[1], s[2], FORM_INDEX[b.form] ?? 0);
+      uniforms.uTraits.value[i].set(b.fine, b.dust, b.glow, 0);
+      uniforms.uC0.value[i].set(b.colours[0]);
+      uniforms.uC1.value[i].set(b.colours[1]);
+      uniforms.uC2.value[i].set(b.colours[2]);
+    }
+  };
+  const pending = () => Boolean(wanted) && wanted.key !== shown && wanted.key !== making?.gas.key;
+  const face = (r) => {
+    // (the uniforms are the making's own: nothing else draws with them between its faces)
+    draw.face(r, making.face, cubes[1 - front]);
+    making.face += 1;
+  };
+  const swap = (eased) => {
+    from = eased ? front : 1 - front;
+    front = 1 - front;
+    mix = eased ? 0 : 1;
+    shown = making.gas.key;
+    making = null;
+  };
+  const start = () => {
+    making = { gas: wanted, face: 0 };
+    load(wanted);
+  };
+
+  return {
+    size,
+    textures: () => ({ a: cubes[from].texture, b: cubes[front].texture, mix }),
+    want(gas) {
+      if (gone || !gas) return;
+      wanted = gas;
+    },
+    step(dt = 0, r = renderer) {
+      if (gone || !r) return false;
+      if (making) {
+        // (a sky no longer wanted is dropped part made, and the wanted one begun in its place)
+        if (wanted.key !== making.gas.key && wanted.key !== shown) start();
+        face(r);
+        if (making.face >= 6) swap(true);
+        return true;
+      }
+      if (mix < 1) {
+        mix = Math.min(1, mix + Math.max(0, dt) / EASE);
+        return true;
+      }
+      if (pending()) {
+        start();
+        face(r);
+        return true;
+      }
+      return false;
+    },
+    finish(r = renderer) {
+      if (gone || !r) return;
+      mix = 1;
+      from = front;
+      if (making && wanted.key !== making.gas.key) making = null;
+      if (!making && pending()) start();
+      if (!making) return;
+      while (making.face < 6) face(r);
+      swap(false);
+    },
+    prepare(r = renderer) {
+      if (gone || !r) return Promise.resolve();
+      return precompile(r, draw.scene, draw.camera, draw.scene, draw.target);
+    },
+    dispose() {
+      if (gone) return;
+      gone = true;
+      draw.dispose();
+      cubes[1].dispose();
+      volume.dispose();
+    },
+  };
+}

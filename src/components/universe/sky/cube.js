@@ -5,7 +5,9 @@
 // frame; the renderer is left as it was found.
 //
 // createCubeDraw({ size, fragmentShader, uniforms, defines, type, colorSpace })
-//   → { target, texture, material, scene, camera, face(renderer, i) (i 0 … 5), dispose() }
+//   → { target, texture, material, scene, camera, face(renderer, i, into = target) (i 0 … 5), dispose() }
+// cubeTarget(size, { type, colorSpace }) → a cube to draw into (a second one for a draw
+//   that keeps the last while it makes the next: `into`)
 // keep(renderer, draw) → draw run with the renderer set for a bake (clearing,
 //   no tone mapping, no headset), its target and settings put back after
 
@@ -44,9 +46,12 @@ const whole = () => {
   return triangle;
 };
 
-export function createCubeDraw({ size, fragmentShader, uniforms = {}, defines = {}, type = THREE.UnsignedByteType, colorSpace = THREE.NoColorSpace }) {
-  // (no mipmaps: the sky's only ever magnified; no depth: one triangle a face)
-  const target = new THREE.WebGLCubeRenderTarget(size, { type, colorSpace, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
+// (no mipmaps: the sky's only ever magnified; no depth: one triangle a face)
+export const cubeTarget = (size, { type = THREE.UnsignedByteType, colorSpace = THREE.NoColorSpace } = {}) =>
+  new THREE.WebGLCubeRenderTarget(size, { type, colorSpace, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
+
+export function createCubeDraw({ size, fragmentShader, uniforms = {}, defines = {}, type, colorSpace }) {
+  const target = cubeTarget(size, { type, colorSpace });
   const material = skyMaterial({ vertexShader: FACE_VERT, fragmentShader, uniforms: { ...uniforms, uFace: { value: new THREE.Matrix3() } }, defines, blending: THREE.NoBlending });
   const mesh = new THREE.Mesh(whole(), material);
   mesh.frustumCulled = false;
@@ -60,11 +65,11 @@ export function createCubeDraw({ size, fragmentShader, uniforms = {}, defines = 
     material,
     scene,
     camera,
-    face(renderer, i) {
+    face(renderer, i, into = target) {
       if (gone || !renderer) return;
       keep(renderer, () => {
         material.uniforms.uFace.value.copy(FACES[i]);
-        renderer.setRenderTarget(target, i);
+        renderer.setRenderTarget(into, i);
         renderer.render(scene, camera);
       });
     },

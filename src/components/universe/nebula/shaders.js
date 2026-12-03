@@ -12,7 +12,8 @@
 // envelope is rules.js's envelope, line for line
 import { VORTEX } from './rules';
 
-const FIELD = /* glsl */ `
+// (exported: the sky's gas is marched by this same field, ../sky/gasPass.js)
+export const FIELD = /* glsl */ `
 precision highp sampler3D;
 uniform sampler3D uVolume;
 uniform vec4 uForms[5];

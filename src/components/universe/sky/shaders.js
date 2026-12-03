@@ -15,6 +15,8 @@
 // FACE_VERT, FACES[6] → a cube's face drawn as one triangle (./cube.js)
 // fieldsFrag(noise), lookFrag(noise) → the fragment sources; `noise` is the
 //   galaxy sky's own (hash3, fbm4, fbm7), handed in by ../mapSky.js
+// gasFrag(field) → the regions' gas marched from a place (./gasPass.js);
+//   `field` is the nebula renderer's own (../nebula/shaders.js's FIELD)
 
 import * as THREE from 'three';
 
@@ -260,4 +262,69 @@ void main() {
   c = sRGBTransferOETF(vec4(c, 1.0)).rgb + n / 255.0;
   gl_FragColor = vec4(sRGBTransferEOTF(vec4(max(c, 0.0), 1.0)).rgb, 1.0);
   #include <colorspace_fragment>
+}`;
+
+// The regions' gas as it lies from a place: for each way out, each body of
+// gas the way crosses (./gas.js: nearest first, written round the place) is
+// stepped through, its light added and what is behind it dimmed by how much
+// of it the way crosses (Beer–Lambert, per radius of gas, so a body's
+// picture is the same however far it is; its dust takes the blue first).
+// The field is the nebulae's own, so the gas on the sky is the gas of the
+// map, its density raised to the body's own power (space-3d's falloff: the
+// same noise a haze at 1 and filaments at 3). No clock and no dice: the
+// same place is the same sky on every machine.
+// Out: the light, and in alpha how much gas lies that way.
+export const gasFrag = (field) => /* glsl */ `
+${field}
+uniform int uCount;
+uniform vec4 uBody[GAS_MOST];   // its middle less the place, and its radius (sectors)
+uniform vec4 uKind[GAS_MOST];   // its seed, and its form
+uniform vec4 uTraits[GAS_MOST]; // how fine, how dusty, how bright
+uniform vec3 uC0[GAS_MOST];
+uniform vec3 uC1[GAS_MOST];
+uniform vec3 uC2[GAS_MOST];
+uniform float uEmit;
+uniform float uAbsorb;
+varying vec3 vDir;
+void main() {
+  vec3 rd = normalize(vDir);
+  vec3 light = vec3(0.0);
+  vec3 trans = vec3(1.0);
+  float jitter = nebJitter(gl_FragCoord.xy);
+  for (int i = 0; i < GAS_MOST; i++) {
+    if (i >= uCount || trans.g < 0.02) break;
+    vec3 c = uBody[i].xyz;
+    float r = uBody[i].w;
+    float b = dot(rd, c);
+    float h2 = b * b - (dot(c, c) - r * r);
+    if (h2 <= 0.0) continue;
+    float sq = sqrt(h2);
+    float t0 = max(b - sq, 0.0);
+    float t1 = b + sq;
+    if (t1 <= t0) continue;
+    int form = int(uKind[i].w + 0.5);
+    float dt = (t1 - t0) / float(GAS_STEPS);
+    float dtR = dt / r;
+    float t = t0 + dt * jitter;
+    for (int s = 0; s < GAS_STEPS; s++) {
+      vec3 p = (rd * t - c) / r;
+      vec3 f = nebField(form, p, uKind[i].xyz, 1.0);
+      // (raised to its power, and made up for what the power takes)
+      float gas = pow(f.x, uTraits[i].x) * (0.6 + 0.7 * uTraits[i].x);
+      float dust = f.z * uTraits[i].y * 3.0;
+      float sigma = gas * uAbsorb + dust;
+      float a = 1.0 - exp(-sigma * dtR);
+      vec3 col = nebColour(form, p, f, uC0[i], uC1[i], uC2[i]) * uEmit * uTraits[i].z;
+      light += trans * a * col * (gas / max(sigma, 1e-4)) * uAbsorb;
+      trans *= exp(-(gas * uAbsorb + dust * vec3(0.62, 0.95, 1.5)) * dtR);
+      t += dt;
+    }
+  }
+  // (the cube holds no more than 1: eased under it whole, its colour kept)
+  float top = max(light.r, max(light.g, light.b));
+  if (top > 0.7) light *= (0.7 + 0.3 * (1.0 - exp(-(top - 0.7) / 0.3))) / top;
+  // half a step of its 8 bits either way before they round, against banding in the dark
+  float n = nebJitter(gl_FragCoord.yx + 17.0) - 0.5;
+  light = sRGBTransferEOTF(vec4(max(sRGBTransferOETF(vec4(light, 1.0)).rgb + n / 255.0, 0.0), 1.0)).rgb;
+  gl_FragColor = vec4(light, 1.0 - dot(trans, vec3(0.3333)));
 }`;
