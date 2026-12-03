@@ -35,6 +35,7 @@ import { roomEnv, wearEnv } from '../parts/env';
 import { createGhost, GHOSTS } from '../../cast/ghosts';
 import { SAVE } from '../../rules/save';
 import { noticeOf, sleep, waiting } from '../../rules/post';
+import { picture } from './dress';
 
 export const NOTICES = [
   { title: 'Flying lessons', text: 'First years, Thursday, on the lawn. Madam Hooch will not be lending anyone her own broom.' },
@@ -299,6 +300,8 @@ export function commonRoom(spec) {
     group.name = `room:${spec.id}`;
     const kit = createRoomKit({ house, tier });
     const parts = spec.make(kit, { tier, renderer, props, group, rt, tell, toast, place: (at, yaw) => ctx.place?.(at, yaw), enter: (id) => ctx.enter?.(id), lesson: ctx.lesson ?? null }) ?? {};
+    // (the bare walls a room leaves for pictures hung with the kit’s picture(): the paintings lane paints them)
+    for (const h of [...(spec.hangs ?? []), ...(parts.hangs ?? [])]) picture(kit, h);
     const statics = kit.build(group);
     const live = [...(parts.live ?? [])];
     const fires = (parts.fires ?? []).map((f) => createFire({ tier, ...f }));

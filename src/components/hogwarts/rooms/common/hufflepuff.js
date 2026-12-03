@@ -206,7 +206,7 @@ export default commonRoom({
       const no = {};
       const n = 14;
       for (let i = 0; i < n; i++) if (near((i + 0.5) * ((Math.PI * 2) / n), a + Math.PI, 0.85)) no[i] = { none: true };
-      ringWalls(kit, { r: ALCOVE, n, h: 2.2, thick: 0.6, mat: 'plaster', at: c, open: no });
+      ringWalls(kit, { r: ALCOVE, n, h: 2.2, thick: 0.6, mat: earth, at: c, open: no });
       const cap = new THREE.SphereGeometry(ALCOVE + 0.35, 20, 6, 0, Math.PI * 2, 0, Math.PI / 2);
       cap.scale(1, 0.8 / (ALCOVE + 0.35), 1);
       inward(cap);

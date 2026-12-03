@@ -147,7 +147,8 @@ export default commonRoom({
   full: 0.95,
   exposure: 1.5,
   shade: 0x2a140c,
-  hangs: [-2.15, 2.15, -1.25, 1.2].map((a) => ({ at: at3(a, R - 0.02, 2.6), ry: a + Math.PI, w: 1.0, h: 0.8 })),
+  // (for the paintings lane: two on the chimney breast either side of its flue, one between the bays and the hole)
+  hangs: [{ at: [-1.4, 4.1, -R + 1.12], ry: 0, w: 0.9, h: 0.8 }, { at: [1.4, 4.1, -R + 1.12], ry: 0, w: 0.9, h: 0.8 }, { at: at3(1.05, R - 0.02, 2.6), ry: 1.05 + Math.PI, w: 1.0, h: 0.8 }],
   poses: {
     hearth: { at: [0, 1.5, 1.6], look: [0, 1.2, -R] },
     bays: { at: [0, 1.5, -1.5], look: [0, 1.6, R] },

@@ -127,7 +127,8 @@ export default commonRoom({
   full: 0.85,
   exposure: 1.45,
   shade: 0x08140f,
-  hangs: [-8, -5.2, 4.2, 7].map((x) => ({ at: [x, 1.9, -L + 0.02], ry: 0, w: 1.0, h: 1.2 })),
+  // (for the paintings lane: the north wall over the panelling, clear of the sconces, the passage and the cabinet)
+  hangs: [-6.6, -0.6, 4.2, 7].map((x) => ({ at: [x, 2.05, -L + 0.02], ry: 0, w: 1.0, h: 1.1 })),
   poses: {
     lake: { at: [-3, 1.5, -2], look: [3, 1.6, L] },
     nearLake: { at: [2.4, 1.5, 2.6], look: [2.4, 1.6, L + 1] },
