@@ -342,7 +342,7 @@ export default function RedBook() {
     );
   else
     card = (
-      <div className="redbook-card" data-open={open || undefined} data-tour="redbook">
+      <div className="redbook-card" data-open={open || undefined}>
         {touch && (
           <button type="button" className="redbook-card-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             {open ? 'Less' : 'Read the page'}
