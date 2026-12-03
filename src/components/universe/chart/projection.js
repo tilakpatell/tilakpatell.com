@@ -61,7 +61,8 @@ const wrap = (a) => {
   return w + 0;
 };
 // (the nav map's camera pulls out much further than the mini-map's scale has any use for: camera.js's reach)
-const clampRange = (r, view) => clamp(r, CHART.range.min, view && camera(view) ? CAMERA.reach : CHART.range.max);
+// (and closes in further: camera.js's close, where a station and a world have their sizes beside the ship)
+const clampRange = (r, view) => (view && camera(view) ? clamp(r, CAMERA.close, CAMERA.reach) : clamp(r, CHART.range.min, CHART.range.max));
 
 export function createView(partial = {}) {
   return {

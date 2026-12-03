@@ -5,7 +5,7 @@ import { chartRow, generatedMarks } from './generated';
 import { horizonOf } from './camera';
 import { project, toFrame } from './projection';
 import { stageFrame, stageView } from './stage';
-import { spotAt, spotPick, spotRow } from './spot';
+import { spotAt, spotNear, spotPick, spotRow } from './spot';
 
 const frame = stageFrame({ w: 1200, h: 800 });
 const view = (over = {}) => stageView({ focus: [5 * SECTOR, 3800, 4 * SECTOR], range: 2000000, ...over });
@@ -64,6 +64,15 @@ describe('the place a spot picks', () => {
     expect(spotPick([SECTOR * 0.49, 500, -SECTOR * 0.49], [star('E:0,0:3', [100, 0, 100])])).toBeNull();
     expect(spotPick([2 ** 27 * SECTOR, 0, 0])).toBeNull();
     for (const bad of [null, [], [NaN, 0, 4], [1, 2]]) expect(spotPick(bad)).toBeNull();
+  });
+  it('calls a spot near when it is in the ship’s own sector of the plane, whatever their heights', () => {
+    const ship = { x: 5 * SECTOR + 100, y: 9000, z: 4 * SECTOR - 200 };
+    expect(spotNear([5 * SECTOR - 30000, 0, 4 * SECTOR + 40000], ship)).toBe(true);
+    expect(spotNear([6 * SECTOR, 0, 4 * SECTOR], ship)).toBe(false);
+    expect(spotNear([100, 0, -100], { x: 0, y: 0, z: 140 })).toBe(true); // (the Core's sector: no system to pick, the ship's to drive in)
+    expect(spotNear([100, 0, -100], null)).toBe(false);
+    expect(spotNear(null, ship)).toBe(false);
+    expect(spotNear([NaN, 0, 0], ship)).toBe(false);
   });
 });
 
