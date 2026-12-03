@@ -6,16 +6,20 @@
 // speed. A hop as you get on (the eye rising to the seat), the wind in your
 // ears that rises with the pace, motes of the air streaming past, and down
 // again where you land: you step off and the broom lies at your feet for the
-// next time (E, or Accio from anywhere in 20 m).
+// next time (E, or Accio from anywhere in 20 m). The view follows the broom
+// a moment behind (its turn and its bank), so a bank is felt, not snapped.
+// Given the air (play/air.js’s airspaceOf), it flies the whole of it: the
+// castle and the landmarks to their heights, the crowns, the edge’s wind,
+// a dive that gathers speed.
 //
 // The walk’s yaw looks along (−sin, −cos), the camera’s way; the flight’s
 // faces (sin, cos). A broom’s yaw is the walk’s plus a half turn.
 //
-//   BROOM_KEYS → the codes the broom binds beside the walk’s (Space, C)
+//   BROOM_KEYS → the codes the broom binds beside the walk’s (Space, C, B)
 //   inputOf(snapshot, touch) → rules/flight.js’s input (and `catch`, E)
-//   createBroom({ rt, scene, camera, house, floorAt, level, solids, bounds, feel, reduced })
+//   createBroom({ rt, scene, camera, house, floorAt, level, solids, bounds, space, feel, reduced })
 //     → { mount(at, walkYaw), show(rider, dt), step(dt, snapshot, touch),
-//         riding, rider, landed, dispose() }
+//         riding, rider, landedY (the height you last came down at), dispose() }
 //   step() flies the broom by the keys and says what happened: null, or
 //   { landed: [x, z], yaw } as you come down onto the floor (the walk takes
 //   over there); show() draws a rider something else flies (the match).
@@ -24,7 +28,7 @@ import * as THREE from 'three';
 import { BROOM, mount as mountRider, stepBroom } from '../rules/flight';
 import { makeProp } from './props';
 
-export const BROOM_KEYS = { rise: ['Space'], sink: ['KeyC'] };
+export const BROOM_KEYS = { rise: ['Space'], sink: ['KeyC'], broom: ['KeyB'] }; // (B: your broom called, and down again: play/air.js)
 
 const EYE = 0.78; // m over the seat: a first-year sitting up
 const BACK = 0.12; // and this far behind it
@@ -33,6 +37,7 @@ const FOV_GAIN = 14; // degrees the view opens flat out
 const LOOK = 0.0032; // radians a pixel of drag
 const LOOK_BACK = 1.6; // how quickly a free look comes home (1/s)
 const STICK_FAST = 0.92; // the stick pushed past this is flat out
+const LAG = 7; // how quickly the view comes round to the broom’s heading and bank (1/s)
 
 export function inputOf(snap, touch = { x: 0, y: 0 }) {
   const on = (name) => Boolean(snap?.action?.(name));
@@ -102,7 +107,7 @@ function createWind(rt) {
   };
 }
 
-export function createBroom({ rt, scene, camera, house, floorAt = () => 0, level = -Infinity, solids = [], bounds = null, feel = null, reduced = false, cards = null } = {}) {
+export function createBroom({ rt, scene, camera, house, floorAt = () => 0, level = -Infinity, solids = [], bounds = null, space = null, feel = null, reduced = false, cards = null } = {}) {
   let rider = null;
   let driven = null; // a bot’s input, in place of the keys’ (drive())
   let hop = 0; // s into the hop up
@@ -121,10 +126,15 @@ export function createBroom({ rt, scene, camera, house, floorAt = () => 0, level
   group.add(broom);
   group.visible = false;
   scene.add(group);
-  const solidsOf = solids.map((s) => (s.at ? { x: s.at[0], z: s.at[1], r: s.r } : s));
-  // the floor to the broom: the ground, or the water’s top (you skim a lake, you don’t land in it)
-  const floor = (x, z) => Math.max(floorAt(x, z), level + 0.2);
-  const wet = (x, z) => floorAt(x, z) < level - 0.25;
+  const solidsOf = space ? space.solids : solids.map((s) => (s.at ? { x: s.at[0], z: s.at[1], r: s.r } : s));
+  // the floor to the broom: the ground, or the water’s top (you skim a lake, you don’t land in it); the air’s, given one
+  const floor = space ? space.floor : (x, z) => Math.max(floorAt(x, z), level + 0.2);
+  const wet = space ? () => false : (x, z) => floorAt(x, z) < level - 0.25;
+  const flying = space ? { floorAt: floor, solids: solidsOf, steep: space.steep, edge: space.edge, glide: true } : { floorAt: floor, solids: solidsOf };
+  let landedY = null;
+  const view = new THREE.Quaternion(); // (the view as it is, a moment behind the broom)
+  const want = new THREE.Quaternion();
+  let viewSet = false;
 
   const e = new THREE.Euler(0, 0, 0, 'YXZ');
   const eye = new THREE.Vector3();
@@ -151,7 +161,12 @@ export function createBroom({ rt, scene, camera, house, floorAt = () => 0, level
     }
     camera.position.copy(eye);
     e.set(-0.1 - r.lean * 0.35 + lookPitch, r.yaw + Math.PI + lookYaw, reduced ? 0 : -r.bank * 0.45 + (r.roll ?? 0), 'YXZ');
-    camera.quaternion.setFromEuler(e);
+    want.setFromEuler(e);
+    // (a moment behind: none under reduced motion, nor in a tumble, which is the tumble’s own)
+    if (!viewSet || reduced || r.roll) view.copy(want);
+    else view.slerp(want, 1 - Math.exp(-LAG * dt));
+    viewSet = true;
+    camera.quaternion.copy(view);
     // the view opens with the pace, the wind rises with it
     const k = Math.min(1, r.spd / BROOM.top);
     if (feel?.setBaseFov) feel.setBaseFov(baseFov + (reduced ? 0 : FOV_GAIN * k));
@@ -191,6 +206,9 @@ export function createBroom({ rt, scene, camera, house, floorAt = () => 0, level
     set rider(r) {
       rider = r;
     },
+    get landedY() {
+      return landedY;
+    },
     // up you get: from where you stand, facing the walk’s way
     mount([x, z], walkYaw) {
       rider = mountRider({ x, y: floor(x, z), z, yaw: walkYaw + Math.PI });
@@ -198,6 +216,7 @@ export function createBroom({ rt, scene, camera, house, floorAt = () => 0, level
       fromEye = camera.position.clone();
       hop = 0;
       lookYaw = lookPitch = 0;
+      viewSet = false;
       wind.start();
       show(rider, 0);
       return rider;
@@ -213,12 +232,9 @@ export function createBroom({ rt, scene, camera, house, floorAt = () => 0, level
       if (!rider) return null;
       const drag = snap?.pointer?.drag;
       if (drag && (drag.dx || drag.dy)) this.look(drag.dx, drag.dy);
-      rider = stepBroom(rider, driven ?? inputOf(snap, touch), dt, {
-        floorAt: floor,
-        solids: solidsOf,
-      });
-      // inside the world’s edge
-      if (bounds) {
+      rider = stepBroom(rider, driven ?? inputOf(snap, touch), dt, flying);
+      // inside the world’s edge (the air’s is its wind, in the rules)
+      if (bounds && !space) {
         const p = rider.p;
         const x = Math.max(bounds.x0, Math.min(bounds.x1, p[0]));
         const z = Math.max(bounds.z0, Math.min(bounds.z1, p[2]));
@@ -233,6 +249,7 @@ export function createBroom({ rt, scene, camera, house, floorAt = () => 0, level
             p: [rider.p[0], floor(rider.p[0], rider.p[2]) + BROOM.clear, rider.p[2]],
           };
         else {
+          landedY = rider.p[1];
           const out = {
             landed: [rider.p[0], rider.p[2]],
             yaw: rider.yaw - Math.PI,

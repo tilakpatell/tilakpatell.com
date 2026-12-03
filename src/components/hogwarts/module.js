@@ -89,6 +89,7 @@ import { createGrounds } from './world/grounds';
 import { KEYS, createWalker } from './play/walk';
 import { WAND_KEYS, createWand } from './play/wandfx';
 import { BROOM_KEYS, createBroom } from './play/broom';
+import { airspaceOf, createFlight } from './play/air';
 import { createQuidditch } from './play/snitch';
 import { createCards } from './play/glow';
 import { createSaid } from './play/said';
@@ -217,8 +218,10 @@ export default {
     let lastY = null;
     // (the castle’s standing parts once; the gates, which open and shut, each frame)
     const castleWalls = solidsOf([...(grounds.castle?.colliders ?? []), ...(grounds.landmarks?.colliders ?? [])]);
+    // (the air a broom flies, play/air.js; a flat top you came down on is stood on after)
+    const space = airspaceOf(grounds, { level: 0 });
     const ground = {
-      floorAt: (x, z) => grounds.groundAt(x, z, lastY),
+      floorAt: (x, z) => space.standOn(x, z) ?? grounds.groundAt(x, z, lastY),
       level: 0,
       bounds: BOUNDS,
       solids: [],
@@ -288,42 +291,15 @@ export default {
     // pool of their own (the wand's is busy with its own sparks)
     const air = createCards({ count: 400, parent: scene });
     for (const o of scene.children) if (o === air.mesh || o === air.group) carried.add(o);
-    const broom = createBroom({ rt, scene, camera, house, floorAt, level: 0, solids: castleWalls, bounds: { x0: BOUNDS.x0 - 150, x1: BOUNDS.x1 + 150, z0: BOUNDS.z0 - 150, z1: BOUNDS.z1 + 150 }, feel, reduced, cards: air });
+    const broom = createBroom({ rt, scene, camera, house, space, feel, reduced, cards: air });
     // (a match on the grounds’ pitch, its stands’ tiers the crowd’s seats: world/grounds/pitch.js; the stage only if there’s none)
     const said = createSaid({ rt, camera, tell });
     const pitchAt = placeById('pitch').at;
     const quidditch = createQuidditch({ rt, scene, camera, house, broom, cards: air, feel, tier, tell, said, pitch: grounds.pitch ?? null, stage: { at: [pitchAt[0], grounds.groundAt(pitchAt[0], pitchAt[1]) + 0.15, pitchAt[1]], yaw: 0 } });
-    const BROOM_REACH = 2.4; // m: near enough the broom on the ground to get on it
-    const broomThing = () => wand.things.get('broom');
-    const nearBroom = () => {
-      const th = broomThing();
-      if (!th || broom.riding || th.held || th.gone || rooms.room) return false;
-      const p = th.object.position;
-      return Math.hypot(p.x - walker.state.x, p.z - walker.state.z) <= BROOM_REACH;
-    };
-    const fly = () => {
-      if (broom.riding || rooms.room) return;
-      const th = broomThing();
-      if (th) {
-        th.object.visible = false;
-        th.gone = true;
-      }
-      broom.mount([walker.state.x, walker.state.z], walker.state.yaw);
-      tell('broom', { riding: true });
-      tell('toast', { text: 'W to go, A and D to bank, Space up, C down, Shift flat out.' });
-    };
-    // down again: off you get, and the broom lies where you landed
-    const landed = ([x, z], yaw) => {
-      walker.place([x, z], yaw);
-      const th = broomThing();
-      if (th) {
-        th.object.position.set(x + Math.cos(yaw) * 0.9, floorAt(x, z) + 0.12, z - Math.sin(yaw) * 0.9);
-        th.object.rotation.y = yaw;
-        th.object.visible = true;
-        th.gone = false;
-      }
-      tell('broom', { riding: false });
-    };
+    // (flying wherever you like, play/air.js: the broom on the lawn and where it lies when you land, your own on B
+    // once the lesson’s flown, the rings and the hats)
+    const flight = createFlight({ rt, scene, house, broom, wand, walker, school, tell, space, floorAt, cards: air, inside: () => Boolean(rooms.room), reduced });
+    const { fly, landed, nearBroom } = flight;
     // (Buckbeak's ride goes out over the lake and round the castle, high over its towers)
     const lakeAt = placeById('lake').at;
     const places = { lake: [lakeAt[0], 0, lakeAt[1]], castle: [0, 120, -50] };
@@ -602,6 +578,7 @@ export default {
         lastY = ground.floorAt(s.x, s.z);
         const out = grounds.step(dt, { at: broom.riding ? null : [s.x, lastY, s.z], act: act && !busy, awake });
         act = false;
+        flight.step(dt, input, { busy: Boolean(fixed) || lessons.holds || quidditch.playing });
         // (the one prompt: the broom at your feet before the grounds' doors, none while you fly)
         const prompt = broom.riding ? null : nearBroom() ? { label: 'The broom', verb: 'Fly', key: 'E' } : nearBoard() ? { label: 'The notice board', verb: 'Read', key: 'E' } : nearRoad() ? road.door : out.prompt ? { label: out.prompt.name, verb: out.prompt.verb, key: out.prompt.key } : null;
         if ((prompt?.label ?? null) !== (shown?.label ?? null) || (prompt?.verb ?? null) !== (shown?.verb ?? null)) {
@@ -676,6 +653,9 @@ export default {
         else if (name in touch) touch[name] = down;
       },
       fly,
+      // (B, the Menu's Fly and the touch button: your broom called, or on it, down gently)
+      summon: () => flight.summon(),
+      flight,
       practice: () => {
         if (!broom.riding) fly();
         quidditch.start({ practice: true });
@@ -705,6 +685,7 @@ export default {
         quidditch.dispose();
         lessons.dispose();
         broom.dispose();
+        flight.dispose();
         air.dispose();
         grounds.dispose();
         post?.dispose?.();
@@ -786,6 +767,7 @@ export default {
         },
         hear: (type, data) => tell(type, data),
         fly: () => world.fly(),
+        air: () => flight.state(),
         practice: () => world.practice(),
         match: (n) => world.match(n),
         lesson: (id) => world.lesson(id),

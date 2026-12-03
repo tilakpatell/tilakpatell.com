@@ -566,3 +566,31 @@ The first download on a first visit on `high` is 9.8 MB as before (`scripts/hogw
 - The hut’s timber and the paddock’s fence (`world/grounds/hut.js`): they wear the wood scan, fetched once you are within 220 m of the hut (the arrival’s boats already fetch it on a first visit). Up close the grain shows faintly under the timber’s dark tone: a smaller gain than the stones’. ![](g3-paddock-day-high.webp) ![](g3-paddock-dusk-high.webp) ![](g3-hut-day-high.webp) ![](g3-hut-dusk-high.webp)
 - Low outdoors: the wand’s practice set by where you start (a dozen props) was drawn from the south shore half a kilometre off, and the Willow’s limbs and fronds (never culled) round no tree past where its trunk’s model stops being drawn. Things the wand can take are not drawn past 150 m (`play/wandfx.js`), and the Willow’s own parts go where its trunk does. Ground deep under the water was already left out on low. ![](g3-lawn-low.webp) ![](g3-shore-low.webp) ![](g3-lawn-high.webp) ![](g3-shore-high.webp)
 - Close to the ground on `high`, unchanged in this pass: the lawn underfoot, a path’s edge by the forest, the south shore, a stone’s foot, the fence. ![](g3-close-lawn-high.webp) ![](g3-close-path-high.webp) ![](g3-close-shore-high.webp) ![](g3-close-circle-high.webp) ![](g3-close-fence-high.webp)
+
+## Flying throughout the grounds (2026-12-03)
+
+The broom out of the lesson and over the whole place: `play/air.js` (the air a broom flies, your broom on B, the rings and the hats), `rules/airspace.js` (the castle’s parts stood up to their heights, the landmarks to theirs, where a figure stands on a flat top, the edge), `rules/courses.js` (two ring courses, three hats) and `rules/flight.js` (solids with heights and spires, landing on flat tops only, a tumble off a wall or into the ground, a dive that gathers speed, the edge’s wind, a gentle `settle`). Measured with `scripts/hogwarts-check.mjs lawn airCastle airLake airVillage` (the three air poses are new in `scripts/lib/hogwarts-poses.mjs`), 1440×900, the pace held, software GL: frame times compare run with run only.
+
+| tier | pose | draws | k tris | programs | textures | geometries |
+| --- | --- | --- | --- | --- | --- | --- |
+| high | the lawn, mid-afternoon | 129 | 907 | 112 | 82 | 110 |
+| high | over the castle, from a broom | 91 | 872 | 119 | 88 | 114 |
+| high | along the lake, from a broom | 94 | 691 | 127 | 89 | 117 |
+| high | up the arm to the village, from a broom | 73 | 1049 | 130 | 90 | 120 |
+| low | the lawn, mid-afternoon | 45 | 64 | 57 | 24 | 61 |
+| low | over the castle, from a broom | 29 | 49 | 57 | 24 | 60 |
+| low | along the lake, from a broom | 52 | 56 | 62 | 25 | 71 |
+| low | up the arm to the village, from a broom | 29 | 43 | 66 | 31 | 75 |
+
+Every air pose is inside the outside budget (400 draws and 1.4 M triangles on high, 220 and 450 k on low). What flight adds to a frame: one draw for every ring of both courses (an instanced torus, 15 rings) and one for the three hats; spray and mist ride on the cards and the fog already there. Nothing is fetched: the hat is built from code (`play/props.js`), so the download is as it was.
+
+| | |
+| --- | --- |
+| ![Over the castle](air-castle.webp) | ![Along the lake](air-lake.webp) |
+| Over the castle’s roofs from a broom, two of the towers course’s rings beside the spires. | Along the Black Lake toward the cliff, the lake run’s first ring low on the water. |
+| ![Up the arm to the village](air-village.webp) | ![Landed on a wall walk](air-wallwalk.webp) |
+| Up the arm toward Hogsmeade: on the grounds the village is only its field (the village is a room, below). | Landed on the wall walk by the Astronomy Tower (`settle`, B), the broom lying at your feet, the hat there found. |
+| ![The towers course](air-course-towers.webp) | ![The lake run](air-course-lake.webp) |
+| The towers course: in over the courtyard, between the Headmaster’s tower and the Grand Staircase. | The lake run’s rings, low over the water toward the end rock. |
+| ![Coming down on the Entrance Hall’s roof](air-roof.webp) | ![In the edge’s wind](air-edge.webp) |
+| Coming down on the Entrance Hall’s battlemented roof. | Past the grounds’ edge, the wind turning you home and the mist thickening. |
