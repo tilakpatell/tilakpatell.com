@@ -19,21 +19,23 @@
 //   room.word(text): the password or the riddle’s answer typed into the HUD’s card
 
 import * as THREE from 'three';
-import { GALLERIES, LANDINGS, STAIRS, createStairs, endOf, stepStairs } from '../rules/staircases';
+import { LANDINGS, STAIRS, createStairs, endOf, stepStairs } from '../rules/staircases';
 import { FAT_LADY, FRAMES, REACH, fatLady, hangs, passing, trick, wander } from '../rules/portraits';
 import { KNOCKER, answer as answerRiddle, knock, riddleFor } from '../rules/riddles';
 import { LINES } from '../rules/lines';
 import { SHAFT, areaOf, frameAt, landingAt, spawnAt, stairEnds } from './plan/staircase';
 import { countOf, createRoomKit } from './kit';
 import { createPortraits } from './portraits';
-import { createFire } from './parts/fire';
 import { createWindows } from './parts/glass';
+import { createFlames, createWashes } from './parts/light';
+import { doors as greatDoors } from './parts/furniture';
+import { cresset } from './hallShell';
+import { doorway, stairGeometry, stairShaft } from './stairShell';
 import { roomEnv, wearEnv } from './parts/env';
 import { ROOM_ORIGIN } from './origin';
 
 const H = SHAFT.half;
 const TOP = SHAFT.floor * SHAFT.floors + 2; // m: the shaft’s ceiling
-const N_TREADS = 18;
 const CLIMB = 1.4; // m a second along a stair
 const EYE = 1.45;
 
@@ -53,117 +55,6 @@ export const ROOM_NAMES = {
   hufflepuff: 'The barrels',
   kitchens: 'The fruit bowl',
 };
-
-// ── the stair, built once a unit long (z 0 to 1) and a floor high: stretched to its run
-function shear(g, k) {
-  // (y gains k for every unit of z: the flight’s slope, whatever its run)
-  g.applyMatrix4(new THREE.Matrix4().set(1, 0, 0, 0, 0, 1, k, 0, 0, 0, 1, 0, 0, 0, 0, 1));
-  return g;
-}
-function stairGeometry() {
-  const rise = SHAFT.floor;
-  const treads = [];
-  for (let i = 0; i < N_TREADS; i++) {
-    const g = new THREE.BoxGeometry(1.8, 0.2, 1 / N_TREADS);
-    g.translate(0, (rise * (i + 1)) / N_TREADS - 0.1, (i + 0.5) / N_TREADS);
-    treads.push(g);
-  }
-  // the soffit under the treads and the two stringers, sloped with the flight
-  const soffit = shear(new THREE.BoxGeometry(1.8, 0.3, 1).translate(0, -0.2, 0.5), rise);
-  const strings = [-0.95, 0.95].map((x) => shear(new THREE.BoxGeometry(0.16, 0.7, 1).translate(x, 0, 0.5), rise));
-  const stone = mergeAll([...treads, soffit, ...strings]);
-  // the rails: a post every sixth of the way and a handrail a metre over the treads, either side
-  const iron = [];
-  for (const x of [-0.92, 0.92]) {
-    for (let i = 0; i <= 6; i++) iron.push(new THREE.CylinderGeometry(0.025, 0.025, 1, 6).translate(x, 0.5 + (rise * i) / 6, i / 6));
-    iron.push(shear(new THREE.BoxGeometry(0.06, 0.06, 1).translate(x, 1.0, 0.5), rise));
-  }
-  return { stone, iron: mergeAll(iron) };
-}
-function mergeAll(geos) {
-  const out = new THREE.BufferGeometry();
-  let n = 0;
-  let idx = 0;
-  for (const g of geos) {
-    n += g.attributes.position.count;
-    idx += g.index.count;
-  }
-  const pos = new Float32Array(n * 3);
-  const nor = new Float32Array(n * 3);
-  const uvs = new Float32Array(n * 2);
-  const index = new Uint32Array(idx);
-  let v = 0;
-  let k = 0;
-  for (const g of geos) {
-    pos.set(g.attributes.position.array, v * 3);
-    nor.set(g.attributes.normal.array, v * 3);
-    uvs.set(g.attributes.uv.array, v * 2);
-    for (let i = 0; i < g.index.count; i++) index[k++] = g.index.array[i] + v;
-    v += g.attributes.position.count;
-    g.dispose();
-  }
-  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  out.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-  out.setIndex(new THREE.BufferAttribute(index, 1));
-  out.computeVertexNormals();
-  return out;
-}
-
-// ── the shaft: walls, the ground floor, the landings, the galleries, the doorways
-function doorway(kit, { y, z, side, w = 1.6, h = 2.8, open = false }) {
-  const inX = side === 'w' ? 1 : -1;
-  const wx = side === 'w' ? -H : H;
-  // an arch of dressed stone proud of the wall, the door dark oak in it (or the dark beyond, open)
-  kit.box('ashlar', wx + inX * 0.12, y, z - w / 2 - 0.25, 0.3, h + 0.3, 0.25);
-  kit.box('ashlar', wx + inX * 0.12, y, z + w / 2 + 0.25, 0.3, h + 0.3, 0.25);
-  kit.box('ashlar', wx + inX * 0.12, y + h, z, 0.3, 0.45, w + 0.75);
-  kit.box(open ? kit.paint('#0c0a08') : 'darkoak', wx + inX * 0.05, y, z, 0.1, h, w);
-  if (!open) kit.box('iron', wx + inX * 0.12, y + h * 0.48, z + w * 0.3, 0.06, 0.08, 0.08);
-}
-
-function shaft(kit) {
-  // the four walls the full height, the ground floor’s flags, the ceiling high up
-  kit.box('stonedark', -H - 0.5, 0, 0, 1, TOP, H * 2 + 2);
-  kit.box('stonedark', H + 0.5, 0, 0, 1, TOP, H * 2 + 2);
-  kit.box('stonedark', 0, 0, -H - 0.5, H * 2, TOP, 1);
-  kit.box('stonedark', 0, 0, H + 0.5, H * 2, TOP, 1);
-  kit.box('flags', 0, -0.3, 0, H * 2, 0.3, H * 2);
-  kit.box('stonedark', 0, TOP, 0, H * 2 + 2, 0.6, H * 2 + 2);
-  // the floors’ string courses round the walls, a band of ashlar at each landing’s height
-  for (let f = 1; f < SHAFT.floors; f++) {
-    const y = f * SHAFT.floor - 0.6;
-    kit.box('ashlar', -H + 0.1, y, 0, 0.2, 0.3, H * 2);
-    kit.box('ashlar', H - 0.1, y, 0, 0.2, 0.3, H * 2);
-    kit.box('ashlar', 0, y, -H + 0.1, H * 2, 0.3, 0.2);
-    kit.box('ashlar', 0, y, H - 0.1, H * 2, 0.3, 0.2);
-  }
-  // every landing: its slab on a corbel, a low wall at its open corners, its doorway
-  for (const l of LANDINGS) {
-    const p = landingAt(l.id);
-    const [x0, x1, z0, z1] = p.rect;
-    const cx = (x0 + x1) / 2;
-    const cz = (z0 + z1) / 2;
-    if (l.floor > 0) {
-      kit.box('ashlar', cx, p.at[1] - 0.45, cz, x1 - x0, 0.45, z1 - z0);
-      // (the corbel under it, stepped back into the wall)
-      const wx = l.side === 'w' ? x0 + 0.6 : x1 - 0.6;
-      kit.box('stone', wx, p.at[1] - 2.2, cz, 1.2, 1.75, 2.4);
-      const inner = l.side === 'w' ? x1 : x0;
-      for (const zz of [z0 + 0.4, z1 - 0.4]) kit.box('ashlar', inner - (l.side === 'w' ? 0.12 : -0.12), p.at[1], zz, 0.24, 0.95, 0.8);
-    }
-  }
-  // the galleries across: the fourth floor’s bridge and the seventh’s corridor (the ground floor is floor)
-  for (const [a] of GALLERIES) {
-    const p = landingAt(a);
-    if (p.floor === 0) continue;
-    const z = p.at[2];
-    kit.box('ashlar', 0, p.at[1] - 0.45, z, H * 2 - 2 * SHAFT.platform.deep + 0.2, 0.45, SHAFT.gallery);
-    for (const s of [-1, 1]) kit.box('ashlar', 0, p.at[1], z + s * (SHAFT.gallery / 2 - 0.12), H * 2 - 2 * SHAFT.platform.deep, 0.95, 0.24);
-    // (a pier under the bridge’s middle, down to the floor below’s string course)
-    kit.box('stone', 0, p.at[1] - 3.2, z, 1.2, 2.75, SHAFT.gallery - 0.4);
-  }
-}
 
 // the doors each landing opens on, placed along its wall
 function doorsOf(l) {
@@ -190,14 +81,13 @@ function build(rt, ctx = {}) {
   const group = new THREE.Group();
   group.name = 'room:staircase';
   const kit = createRoomKit({ house, tier });
-  shaft(kit);
+  const shell = stairShaft(kit, { top: TOP });
 
   // the doorways (the ground floor’s east wall has four; the great doors in the south wall)
   const doorSpots = LANDINGS.flatMap((l) => doorsOf(l).map((d) => ({ ...d, landing: l.id, y: l.floor * SHAFT.floor })));
   for (const d of doorSpots) if (d.key !== 'gryffindor' && d.key !== 'kitchens' && d.key !== 'hufflepuff') doorway(kit, { y: d.y, z: d.z, side: d.side, open: d.key === 'requirement' });
   // the great doors out to the grounds, in the south wall
-  kit.box('ashlar', 0, 0, H - 0.15, 5.6, 6.4, 0.3);
-  kit.box('darkoak', 0, 0, H - 0.3, 4.4, 5.8, 0.12);
+  greatDoors(kit, { at: [0, 0, H - 0.5], ry: Math.PI, w: 4.4, h: 7, open: 0 });
   // the barrels by Hufflepuff’s (a stack in the ground floor’s north-east corner)
   for (let r = 0; r < 3; r++) for (let c = 0; c < 4 - r; c++) kit.cyl('board', H - 0.55, r * 0.62, 8 + c * 0.66 - (3 - r) * 0.1 + r * 0.33, 0.31, 0.31, 0.62, { rz: Math.PI / 2, seg: 10 });
 
@@ -207,46 +97,72 @@ function build(rt, ctx = {}) {
   const lady = landingAt('7w');
   frameSpots.push({ id: 'fatlady', at: [-H + 0.08, lady.at[1] + 1.45, lady.at[2]], ry: Math.PI / 2, w: 1.5, h: 2.3, subject: 'fatlady' });
   frameSpots.push({ id: 'fruit', at: [H - 0.08, 1.7, 3], ry: -Math.PI / 2, w: 1.0, h: 0.8, subject: 'empty' });
-  const portraits = createPortraits({ frames: frameSpots, kit, renderer });
+  // (and the walls hung with the rest of them, floor on floor: they sleep, and say nothing)
+  const hung = FRAMES.map((id) => pstate.at[id]).filter(Boolean);
+  const extras = [];
+  let hi = 0;
+  for (let f = 0; f < SHAFT.floors; f++)
+    for (const [wall, list] of [['n', [-10, -8, -4, 0, 4, 8, 10]], ['s', [-10, -8, -4, 0, 4, 8, 10]], ['w', [-10.2, -1.2, 1.4, 10.2]], ['e', [-10.2, -1.2, 1.4, 10.2]]])
+      for (const u of list) {
+        const k = hi++;
+        const r = (n) => (Math.sin(k * 12.9898 + n * 78.233) * 43758.5453) % 1;
+        if (Math.abs(r(1)) < 0.34) continue;
+        // (clear of the pilasters, the windows, the great doors and the landings’ own walls)
+        const w = 0.7 + Math.abs(r(2)) * 0.6;
+        const h = w * (1.1 + Math.abs(r(3)) * 0.4);
+        const y = f * SHAFT.floor + 1.5 + Math.abs(r(4)) * 1.3;
+        const uu = u + 2 + r(5) * 0.5;
+        if ((wall === 'n' || wall === 's') && (y > 10 || (wall === 's' && f === 0 && Math.abs(uu) < 4))) continue;
+        if ((wall === 'w' || wall === 'e') && LANDINGS.some((l) => l.side === wall && l.floor === f && Math.abs(landingAt(l.id).at[2] - uu) < 4.6)) continue;
+        if (wall === 'e' && f === 0) continue;
+        const at = wall === 'n' ? [uu, y, -H + 0.08] : wall === 's' ? [uu, y, H - 0.08] : wall === 'w' ? [-H + 0.08, y, uu] : [H - 0.08, y, uu];
+        extras.push({ id: `hung:${k}`, at, ry: { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }[wall], w, h, subject: hung[k % hung.length] });
+      }
+  const portraits = createPortraits({ frames: [...frameSpots, ...extras], kit, renderer });
+  for (const c of shell.torches) cresset(kit, c);
 
   const statics = kit.build(group);
 
-  // the stairs: two meshes each (the stone flight and its iron rails), moved every frame they swing
+  // the stairs: two meshes each (the stone flight and its coping), moved every frame they swing
   const geo = stairGeometry();
   const stoneMat = kit.mat('ashlar');
-  const ironMat = kit.mat('iron');
+  const copeMat = kit.mat('freestone');
   const flights = new Map();
   for (const s of STAIRS) {
     const g = new THREE.Group();
     g.name = `stair:${s.id}`;
     const a = new THREE.Mesh(geo.stone, stoneMat);
-    const b = new THREE.Mesh(geo.iron, ironMat);
-    a.castShadow = b.castShadow = tier !== 'low';
-    a.receiveShadow = true;
+    const b = new THREE.Mesh(geo.coping, copeMat);
     g.add(a, b);
     group.add(g);
     flights.set(s.id, g);
   }
 
-  // the light: torches by every doorway (their flames; real light in a few), tall windows high in the end walls
-  const torchAt = LANDINGS.map((l) => {
-    const p = landingAt(l.id);
-    return [p.at[0] + (l.side === 'w' ? 0.5 : -0.5) - (l.side === 'w' ? 1.0 : -1.0), p.at[1] + 2.4, p.at[2] + 1.6];
-  });
-  const lit = { low: 0, mid: 4, high: 8, ultra: 10 }[tier] ?? 4;
-  const fires = torchAt.map((at, i) => createFire({ at, w: 0.22, h: 0.4, tongues: 2, tier, light: i % Math.max(1, Math.ceil(torchAt.length / Math.max(1, lit))) === 0 && lit > 0 }));
-  for (const f of fires) group.add(f.group);
-  const windows = createWindows(
-    [0, 1, 2, 3].flatMap((i) => [
-      { at: [-6 + i * 4, 12 + (i % 2) * 9, -H + 0.02], w: 1.8, h: 6.5, ry: 0 },
-      { at: [-6 + i * 4, 16 + (i % 2) * 9, H - 0.02], w: 1.8, h: 6.5, ry: Math.PI },
-    ]),
-    { renderer },
-  );
+  // the light: a cresset either side of every landing’s doors, their fires one draw and their wash on the
+  // stone another, a real lamp at a few of them; tall windows high in the end walls
+  const flames = createFlames(shell.torches.map((c) => [c.at[0], c.at[1] - 0.02, c.at[2]]));
+  const washes = createWashes(shell.torches.map((c) => ({ at: [c.side * (H - 0.34), c.at[1] + 0.7, c.at[2]], ry: c.side > 0 ? -Math.PI / 2 : Math.PI / 2, w: 2.6, h: 3.6 })));
+  washes.set({ k: 0.5 });
+  // (a lamp a floor, the side changing floor by floor, and both sides of the Entrance Hall)
+  const lit = { low: 0, mid: 5, high: 10, ultra: 12 }[tier] ?? 5;
+  const order = ['0w', '0e', ...Array.from({ length: SHAFT.floors - 1 }, (_, i) => `${i + 1}${i % 2 ? 'w' : 'e'}`), '7e', '4w', '2e'].filter((id) => landingAt(id));
+  const POWER = 62;
+  const lamps = [];
+  for (const id of order.slice(0, lit)) {
+    const p = landingAt(id);
+    const lamp = new THREE.PointLight(0xffa860, POWER, 26, 1.5);
+    lamp.position.set(p.at[0] + (p.side === 'w' ? 1.2 : -1.2), p.at[1] + 2.7, p.at[2]);
+    lamp.userData.phase = lamps.length * 2.1;
+    lamps.push(lamp);
+    group.add(lamp);
+  }
+  const fires = [{ step: (dt) => { lampT += dt; for (const l of lamps) l.intensity = POWER * (0.9 + 0.06 * Math.sin(lampT * 7.9 + l.userData.phase) + 0.04 * Math.sin(lampT * 14.3 + l.userData.phase * 2)); }, dispose() {} }, flames, washes];
+  let lampT = 0;
+  const windows = createWindows(shell.windows);
   windows.set({ day: 0, dusk: 0.15 });
-  // (the torches’ warmth everywhere a little, so the far walls read as stone and not as night)
-  const hemi = new THREE.HemisphereLight(0xffdcb4, 0x3a3026, 1.15);
-  group.add(windows.group, portraits.group, hemi);
+  // (the torches’ warmth a little everywhere, so the far walls read as stone and the well as depth, not as night)
+  const hemi = new THREE.HemisphereLight(0xffc890, 0x4a3424, lit ? 0.75 : 1.2);
+  group.add(windows.group, portraits.group, flames.mesh, washes.mesh, hemi);
   // the gilt and the iron catch the torches: the room’s little reflection, as the hall’s
   let env = null;
   let gone = false;
@@ -256,7 +172,7 @@ function build(rt, ctx = {}) {
       env = tex;
       const mats = new Set();
       group.traverse((o) => o.material && [o.material].flat().forEach((mm) => mats.add(mm)));
-      wearEnv([...mats].filter((mm) => mm.metalness > 0.3), env, 1);
+      wearEnv([...mats].filter((mm) => mm.metalness > 0.3), env, 0.8);
     })
     .catch(() => {});
 
@@ -427,6 +343,7 @@ function build(rt, ctx = {}) {
   const room = {
     id: 'staircase',
     name: 'The Grand Staircase',
+    exposure: 1.85,
     group,
     statics,
     spawn: { at: [spawn.at[0] + 3, 0, spawn.at[1]], yaw: -Math.PI / 2 },
@@ -462,7 +379,7 @@ function build(rt, ctx = {}) {
         say('peeves', 'Peeves', LINES.peeves.stairs);
       }
       placeFlights();
-      for (const f of fires) f.step(dt);
+      for (const f of fires) f.step?.(dt);
       if (ride) {
         ride.t += dt;
         let k = Math.min(1, ride.t / ride.dur);
@@ -534,7 +451,7 @@ function build(rt, ctx = {}) {
       gone = true;
       env?.dispose();
       geo.stone.dispose();
-      geo.iron.dispose();
+      geo.coping.dispose();
       portraits.dispose();
       windows.dispose();
       for (const f of fires) f.dispose();
