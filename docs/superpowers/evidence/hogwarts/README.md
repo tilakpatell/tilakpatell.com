@@ -238,3 +238,64 @@ One container, one after the other, `node scripts/hogwarts-check.mjs lawn pitch 
 What was trimmed: the castle’s fine work (the windows’ surrounds, mullions and sills, the string courses, the corbels, the buttresses’ set-offs, the walls’ loops) is a mesh of its own (`castle:fine`), drawn only within 175 m of the castle’s middle (the Owlery’s by its own distance) and into no shadow cascade; on `low` the pitch’s towers, the greenhouses and the boathouse are left out (low’s castle, the far cut, draws the kit’s own greenhouses and boathouse, as main’s low does), a landmark past 280 m is not drawn, and every other model is fetched and drawn from half as far. The `low` rows are the mean of two runs each, main and this lane alternating; `high` was not touched by that round.
 
 Which kind of cost the rest is: the lawn again at a quarter of the pixels (`VIEW=320x200`) is 468 ms on main and 571 ms here on `high`, 22 ms and 38 ms on `low`. The gap is about the same milliseconds at either size (103 against 133 on `high`; measured before the last round on `low`, which then took the triangles out), so it is the triangles’ cost, not the pixels’: a software renderer pays for every vertex, a graphics chip barely notices these, and the frame stays inside the design’s ceiling.
+
+## The cast whole, and the hall inside its budget (2026-12-03, pull request #1397)
+
+Lane 1’s second slice. The method for the figures: a bare page that loads one model on a classic renderer with one light (no world, no ink line, no shadows), so a fault that shows there is the model’s and one that only shows in the world is the world’s; then the same figure in the world, close, on `high`, `mid` and `low`.
+
+### What the torn figures were
+
+| test | what it showed |
+| --- | --- |
+| `high`, the ink hull off | still torn: not the hull |
+| `high`, `?skip=shadows` | still torn: not the shadows |
+| `high`, the `lo` cut | whole: the `hq` and `mid` cuts themselves |
+| the cuts’ edges | every shared edge runs opposite ways in its two triangles: wound consistently, so not the winding (#1388’s reading) |
+| normals against faces, Hagrid’s `hq` | 3,955 of 13,962 triangles have a corner normal facing away from its own face (`lo`: 291 of 2,496) |
+| the same after `cast/normals.js` | 59 |
+| skin weights along edges, Hagrid’s `mid` | 756 of 23,919 edges change by half or more from one end to the other, most between a shoulder and a thigh; Gimli of the Road’s cast: 30 of 37,539 |
+| the crowd’s body, cut to 1,500 triangles, in plain grey | sound; with its picture on, shredded: the cut crosses the atlas’s seams |
+
+- **Normals smooth to a crease** (`cast/normals.js`): the models’ normals were averaged by place alone, so where a coat’s outside and its lining share a point, or a seam is pleated back on itself, faces looking opposite ways shared a normal that pointed anywhere. Each corner now takes the faces round its place within 72° of its own.
+- **The skin’s cliffs worn down** (`cast/skin.js`): a place whose weights differ from a neighbour’s by more than 0.12 is moved toward its neighbours’ mean until none does. At 0.3 the seated coat was still gashed.
+- **The far crowd’s paint at its vertices** (`cast/paint.js`): a far body draws a colour a vertex, read from its picture made small; the near cut (within 6 m) keeps its seams and its picture.
+- **The ink hull without folded triangles** (`cast/normals.js`’s `facing`): a triangle folded under its neighbours has its back to the eye, and pushed out it lay on the cloth as a black shard.
+
+| | |
+| --- | --- |
+| Hagrid’s `hq` cut in plain grey under one light: the models’ normals above, made again below | ![](cast-normals.webp) |
+| Seated in the boat on `high`: `main` before, the branch after | ![](cast-seated-high.webp) |
+| Seated in the boat on `mid`: before, after | ![](cast-seated-mid.webp) |
+| The hall’s crowd on `low`: before above, after below | ![](cast-crowd-low.webp) |
+| The hall’s crowd on `high`: before above, after below | ![](cast-crowd-high.webp) |
+| The loaded hall on `high`, after | ![](cast-hall-high.webp) |
+
+Left: seated on `high`, the lower back of Hagrid’s coat still shows a few jagged wedges. The pleats and the heat weights are made on the desktop (Blender, a GPU), which the container cannot run; what is done here is done as a figure loads.
+
+### The Great Hall, loaded (`high`, the staff sat and all four of the crowd’s bodies drawn)
+
+| | triangles in the frame | the crowd’s | the figures’ |
+| --- | ---: | ---: | ---: |
+| before | 828,578 | 326,780 | 141,561 |
+| after | 405,233 | 196,200 | 91,552 |
+| a room’s budget | 800,000 | | |
+
+The far body is 900 triangles on `high` (1,500), 700 on `mid` (1,100) and 500 on `low` (700): it carries its paint at its vertices, so it needs no triangles to hold an atlas together. Figures take the middle cut on `high`; the fine one is `ultra`’s. A skinned mesh has a sphere wide enough for any pose it takes (`REACH`), so it is culled from the main pass, the shadow passes and the mirror alike; it was drawn in all of them wherever it stood.
+
+### What a visit to the hall leaves
+
+Programs three holds (`renderer.info.memory.programs`) on the lawn after one, two and three visits to the Great Hall with its people in it, `high`:
+
+| | one | two | three |
+| --- | ---: | ---: | ---: |
+| before | 114 | 127 | 136 |
+| after | 114 | 114 | 114 |
+
+The shadow pass keeps a record of every object it has drawn, tied to the light’s own material and the template’s geometry, neither of which goes when a figure does: eight skinned vertex stages a visit, one a member of staff. A figure’s meshes now dispatch `dispose` and its bones’ texture goes with it. The measure’s `lawnTwice` row holds it: the lawn after two more visits against the lawn before them, failed over the design’s 12 % (`held` 127 → 129 on `high`, 48 → 50 on `low`). The older `programs` column counts GL’s `createProgram` less `deleteProgram`, and on WebGL 2 three (0.186.1) never calls the second (`WebGLBackend.destroyProgram` drops its record only), so that column only grows (118 → 194 over the same two visits) whatever is held.
+
+The arrival’s sets are let go four seconds after a ride ends (`arrivalLater.js`): on `low`, in the common room after the Sorting, 87 geometries, 49 textures and 72 held programs before; 56, 44 and 48 after.
+
+### Tried and not landed
+
+- **`wear()`’s triplanar reads behind their weights** (`lib/three/coreNodes.js`, shared): each of the three reads behind `weight > 0.004`, the slopes taken once outside. The lawn on `high` at 640 × 400: 732.5 ms a frame before, 711.7 after. Three per cent is inside a software renderer’s spread from run to run, and the earlier warning held (a `grad` read inside a branch costs about what it saves here). It wants a real chip before shared code changes for it.
+- **A caster list for the shadow cascades**: what casts on the lawn is already short, about 40,000 triangles (the castle 27,000, a few pines and rocks; the ground and the blades cast nothing), and the figures are culled per cascade now.
