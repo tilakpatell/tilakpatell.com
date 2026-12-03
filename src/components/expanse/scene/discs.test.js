@@ -4,6 +4,7 @@ import { fullSector } from '../gen/space';
 import { UNIVERSE } from '../gen/seed';
 import { THING_KINDS } from '../gen/things';
 import { orbitAt } from '../gen/orbits';
+import { rogueSwatch, rogueTypeOf } from '../../../lib/space/planetLook';
 import { createDiscs, pickDiscs } from './discs';
 
 const planet = (id, type, at) => ({ id, name: id, type, radius: 30, color: '#888888', at, orbit: 400, moons: 0, rings: false, seed: 1n });
@@ -84,6 +85,25 @@ describe('the discs fed', () => {
     createDiscs(w, { budget: { discs: 100 } }).feed([HAND], [391800, 0, -22000], 0);
     expect(w.got.filter((d) => d.r === 400 * 0.15)).toHaveLength(0); // (the pulsar, 60 across, 1,200 off: a mesh within 1,800)
     expect(w.got.filter((d) => d.r === 400 * 0.12)).toHaveLength(1); // (the derelict, 48 across, 2,200 off: past its 1,440, a disc)
+  });
+
+  // a rogue world's ball wears its own generated look (rogues.js): its disc is
+  // that look's colour, so one gives way to the other without a change
+  it('colours a rogue world’s disc as the look it is built with', () => {
+    const rogue = (seed) => addBodies({ id: 'E:5,0', origin: [400000, 0, 0], systems: [], wonders: [{ id: 'E:5,0:w7', kind: 'rogue', at: [392000, 0, -22000], size: 400, ...(seed == null ? {} : { seed }) }] });
+    const discOf = (sector) => {
+      const w = writer();
+      createDiscs(w, { budget: { discs: 100 } }).feed([sector], [392000, 0, -2000], 0);
+      expect(w.got).toHaveLength(1);
+      return w.got[0];
+    };
+    const a = discOf(rogue(5n));
+    const hex = rogueSwatch('E:5,0:w7', 5n, rogueTypeOf(5n));
+    expect(a.c.map((v) => Math.round(v * 255))).toEqual([1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)));
+    expect(discOf(rogue(6n)).c).not.toEqual(a.c);
+    // (one with no seed to make a look from keeps the kind's own brown)
+    expect(discOf(rogue(null)).c).not.toEqual(a.c);
+    expect(discOf(rogue(null)).r).toBe(a.r);
   });
 
   it('draws the lattice’s things past where they are meshes, to THING_DISC, fading', () => {
