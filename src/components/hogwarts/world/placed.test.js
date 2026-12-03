@@ -10,7 +10,8 @@ describe('the grounds’ hero props', () => {
       expect(p.at.every(Number.isFinite)).toBe(true);
     }
     const hut = PLACED.find((p) => p.model === 'hagrid-hut');
-    expect(hut.at).toEqual(placeById('hut').at);
+    // (its middle behind its door, which is the place)
+    expect(Math.hypot(hut.at[0] - placeById('hut').at[0], hut.at[1] - placeById('hut').at[1])).toBeLessThan(8);
     expect(PLACED.filter((p) => p.model === 'greenhouse')).toHaveLength(3);
   });
 

@@ -48,12 +48,12 @@ export function createLandmarks({ house = null, materials, ground, tier = 'high'
   const w = placeById('willow').at;
   // (the knot faces the castle, up the slope)
   const willow = createWillow({ house, at: [w[0], ground(w[0], w[1]), w[1]], face: Math.atan2(0 - w[0], -50 - w[1]), tier });
-  const hut = createHut({ house, materials, ground, tier });
+  const hut = createHut({ house, materials, ground, tier, model: true });
   const greenhouses = createGreenhouses({ house, materials, ground, tier });
   const pitch = createPitch({ house, materials, ground, tier });
   const forest = createForest({ house, materials, ground, tier });
-  const bridge = createBridge({ bridge: castle?.bridge ?? null, materials, ground, tier });
-  const station = createStation({ house, materials, ground, tier, renderer });
+  const bridge = createBridge({ bridge: castle?.bridge ?? null, materials, ground, tier, model: true });
+  const station = createStation({ house, materials, ground, tier, renderer, model: true });
   // the signpost at the road’s end: a post, its arm pointing on up the road to the village
   const sign = createMesh();
   {

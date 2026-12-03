@@ -29,6 +29,7 @@
 
 import { archOutline } from './mesh';
 import { TONES } from './materials';
+import { bayAt, dressBox, dressRound, roundel, windowAt } from './relief';
 import { CASTLE_FLOOR } from '../../rules/places';
 
 const TAU = Math.PI * 2;
@@ -45,20 +46,12 @@ function lowestUnder(ctx, x, z, r) {
 
 // the windows round a tower: a row at each height, `per` of them, staggered row to row
 function towerWindows(ctx, { at, r, rows, per, w, h, voids = false }) {
-  const m = ctx.mesh;
   rows.forEach((y, i) => {
     for (let k = 0; k < per; k++) {
       const a = ((k + (i % 2) * 0.5) / per) * TAU + 0.3;
       const pos = [at[0] + Math.sin(a) * (r + 0.04), y, at[2] + Math.cos(a) * (r + 0.04)];
-      m.lit(voids ? 0 : 0.05 + ctx.rng() * 0.9);
-      m.tone(voids ? TONES.iron : TONES.glass);
-      m.shape(voids ? 'iron' : 'glass', { at: pos, turn: a, outline: archOutline(w, h, { pointed: true, segs: ctx.far ? 2 : 3 }) });
-      m.lit(0);
-      if (!ctx.far) {
-        // (a sill under it, and a hood over its head, in the pale stone)
-        m.tone(TONES.pale);
-        m.box('ashlar', { at: [at[0] + Math.sin(a) * (r + 0.12), y - 0.25, at[2] + Math.cos(a) * (r + 0.12)], size: [w + 0.5, 0.25, 0.3], turn: a });
-      }
+      // (set into the wall: relief.js’s surround, its mullion and its sill; a void’s is an owl’s way in, unglazed)
+      windowAt(ctx, { at: pos, turn: a, w, h, lit: voids ? 0 : 0.05 + ctx.rng() * 0.9, glass: voids ? 'iron' : 'glass', tone: voids ? TONES.iron : TONES.glass, lights: voids ? 1 : undefined, segs: 3 });
     }
   });
 }
@@ -113,6 +106,8 @@ export function tower(ctx, s) {
     m.tone(TONES.pale);
     m.ring('ashlar', { at: [at[0], base + s.h * 0.62, at[2]], r: s.r + 0.18, h: 0.45, sides, cap: false });
   }
+  // (and its dressing: a battered foot, a course under each row of windows)
+  if (!ctx.far) dressRound(m, { at, r: s.r, h: s.h, sides, rows: s.windows?.rows ?? [] });
   if (s.windows) towerWindows(ctx, { at, r: s.r, rows: s.windows.rows.map((y) => base + y), per: s.windows.per, w: s.windows.w ?? 1.2, h: s.windows.h ?? 2.6, voids: s.windows.voids });
   const top = base + s.h;
   const roof = s.roof ?? 'cone';
@@ -156,20 +151,13 @@ function facesOf(s, h) {
 
 // windows along a flat face: rows of `per`, evenly spaced, on the face’s plane
 function faceWindows(ctx, face, base, { rows, per, w = 1.3, h = 2.8, pointed = true }) {
-  const m = ctx.mesh;
-  const c = Math.cos(face.turn);
+    const c = Math.cos(face.turn);
   const s = Math.sin(face.turn);
   for (const y of rows)
     for (let k = 0; k < per; k++) {
       const u = (k - (per - 1) / 2) * (face.width / per);
       const pos = [face.at[0] + u * c + s * 0.04, base + y, face.at[1] - u * s + c * 0.04];
-      m.tone(TONES.glass).lit(0.05 + ctx.rng() * 0.9);
-      m.shape('glass', { at: pos, turn: face.turn, outline: archOutline(w, h, { pointed, segs: ctx.far ? 2 : 3 }) });
-      m.lit(0);
-      if (!ctx.far) {
-        m.tone(TONES.pale);
-        m.box('ashlar', { at: [pos[0] + s * 0.1, base + y - 0.25, pos[2] + c * 0.1], size: [w + 0.5, 0.25, 0.3], turn: face.turn });
-      }
+      windowAt(ctx, { at: pos, turn: face.turn, w, h, pointed, lit: 0.05 + ctx.rng() * 0.9, segs: 3 });
     }
 }
 
@@ -277,6 +265,8 @@ export function square(ctx, s) {
   }
   m.tone(tone);
   m.box(s.stone ?? 'ashlar', { at: [s.at[0], base, s.at[1]], size: [s.w, s.h, d], turn, top: s.roof !== 'gable' });
+  // (its dressing: a plinth course, string courses under the windows, a cornice, buttresses up its corners)
+  if (!ctx.far) dressBox(m, { at: [s.at[0], base, s.at[1]], w: s.w, d, h: s.h, turn, rows: s.windows?.rows ?? [], buttress: !s.turrets && Math.min(s.w, d) > 9, cornice: s.roof !== 'gable' });
   if (s.windows) for (const f of facesOf(s, s.h)) if (!s.windows.faces || s.windows.faces.includes(f.name)) faceWindows(ctx, f, base, { ...s.windows, per: f.width === s.w ? (s.windows.per ?? 2) : (s.windows.side ?? s.windows.per ?? 2) });
   const top = base + s.h;
   const roof = s.roof ?? 'pyramid';
@@ -304,8 +294,11 @@ export function square(ctx, s) {
   if (s.bay)
     for (const f of facesOf(s, s.h))
       if (s.bay.faces.includes(f.name)) {
-        m.tone(TONES.iron);
-        m.shape('iron', { at: [f.at[0] + Math.sin(f.turn) * 0.05, base + s.bay.y, f.at[1] + Math.cos(f.turn) * 0.05], turn: f.turn, outline: archOutline(s.bay.w, s.bay.h, { pointed: true, segs: 3 }) });
+        const bay = { at: [f.at[0] + Math.sin(f.turn) * 0.05, base + s.bay.y, f.at[1] + Math.cos(f.turn) * 0.05], turn: f.turn, w: s.bay.w, h: s.bay.h };
+        if (ctx.far) {
+          m.tone(TONES.iron);
+          m.shape('iron', { ...bay, outline: archOutline(s.bay.w, s.bay.h, { pointed: true, segs: 3 }) });
+        } else bayAt(m, bay);
       }
 }
 
@@ -324,6 +317,9 @@ function dial(ctx, f, y, r) {
   m.shape('glass', { at, turn: f.turn, outline: circle(r) });
   m.lit(0);
   if (!ctx.far) {
+    // (a stone moulding round the dial, standing out of the wall)
+    m.tone(TONES.pale);
+    roundel(m, { at, turn: f.turn, r: r + 0.5, fw: 0.5, depth: 0.45 });
     m.tone(TONES.iron);
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * TAU;
@@ -369,18 +365,8 @@ export function hall(ctx, s) {
       }
       if (i < n && s.windows) {
         const [wx, wz] = P(u + bay / 2, side * (s.w / 2 + 0.04));
-        if (!ctx.far) {
-          m.tone(TONES.pale);
-          m.shape('ashlar', { at: [wx, base + s.windows.sill, wz], turn: faceTurn, out: 0.02, outline: archOutline(s.windows.w + 0.9, s.windows.h + 0.6, { pointed: true, segs: 4 }) });
-        }
-        m.tone(TONES.glass).lit(0.05 + ctx.rng() * 0.9);
-        m.shape('glass', { at: [wx, base + s.windows.sill + 0.3, wz], turn: faceTurn, out: 0.06, outline: archOutline(s.windows.w, s.windows.h, { pointed: true, segs: ctx.far ? 2 : 4 }) });
-        m.lit(0);
-        if (!ctx.far) {
-          // (the tracery’s mullion down the middle, so a great window reads as glazed in lights)
-          m.tone(TONES.pale);
-          m.box('ashlar', { at: [wx + Math.sin(faceTurn) * 0.1, base + s.windows.sill + 0.3, wz + Math.cos(faceTurn) * 0.1], size: [0.22, s.windows.h * 0.8, 0.12], turn: faceTurn });
-        }
+        // (a great window between its buttresses: three lights, a transom, the outer lights’ own arches in its head)
+        windowAt(ctx, { at: [wx, base + s.windows.sill + 0.3, wz], turn: faceTurn, w: s.windows.w, h: s.windows.h, lights: 3, transom: true, depth: 0.5, fw: 0.36, lit: 0.05 + ctx.rng() * 0.9, segs: 5 });
       }
     }
   }
@@ -390,9 +376,7 @@ export function hall(ctx, s) {
     for (const side of [1, -1]) {
       const [ex, ez] = P((side * s.len) / 2 + side * 0.04, 0);
       const t = turn + (side * Math.PI) / 2;
-      m.tone(TONES.glass).lit(0.05 + ctx.rng() * 0.6);
-      m.shape('glass', { at: [ex, base + s.ends.window.sill, ez], turn: t, out: 0.04, outline: archOutline(s.ends.window.w, s.ends.window.h, { pointed: true, segs: ctx.far ? 2 : 5 }) });
-      m.lit(0);
+      windowAt(ctx, { at: [ex, base + s.ends.window.sill, ez], turn: t, w: s.ends.window.w, h: s.ends.window.h, lights: 3, transom: true, depth: 0.6, fw: 0.42, lit: 0.05 + ctx.rng() * 0.6, segs: 6 });
     }
   // dormers along the roof: small gabled windows up its slopes
   if (s.dormers && !ctx.far) {
@@ -407,10 +391,8 @@ export function hall(ctx, s) {
         m.tone(tone);
         m.box('ashlar', { at: [dx, y, dz], size: [2, 2.6, 2.4], turn });
         gable(ctx, { at: [dx, y + 2.6, dz], len: 2.4, w: 2, h: 1.3, turn: turn + Math.PI / 2, overhang: 0.25, tone });
-        m.tone(TONES.glass).lit(0.1 + ctx.rng() * 0.85);
         const ft = side > 0 ? turn : turn + Math.PI;
-        m.shape('glass', { at: [dx + Math.sin(ft) * 1.22, y + 0.3, dz + Math.cos(ft) * 1.22], turn: ft, outline: archOutline(0.9, 1.8, { pointed: true, segs: 2 }) });
-        m.lit(0);
+        windowAt(ctx, { at: [dx + Math.sin(ft) * 1.22, y + 0.3, dz + Math.cos(ft) * 1.22], turn: ft, w: 0.9, h: 1.8, lights: 1, depth: 0.16, fw: 0.12, lit: 0.1 + ctx.rng() * 0.85, segs: 2 });
       }
   }
 }

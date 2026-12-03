@@ -41,7 +41,7 @@ export function onBridge(at, { from, to } = BRIDGES.covered) {
   return off <= ON && Math.abs(at[1] - deck) < 2.5 ? t : null;
 }
 
-export function createBridge({ bridge = null, materials, ground, tier = 'high' } = {}) {
+export function createBridge({ bridge = null, materials, ground, tier = 'high', model = false } = {}) {
   const group = new THREE.Group();
   group.name = 'grounds:stone-circle';
   const m = createMesh();
@@ -49,7 +49,8 @@ export function createBridge({ bridge = null, materials, ground, tier = 'high' }
   const [cx, cz] = CIRCLE.at;
   const colliders = [];
   // the ring: eleven stones, each a rough slab a little out of true, one lying where it fell
-  const n = 11;
+  // (none where the scanned stones stand: world/placed.js rings them, and what the walk goes round is theirs)
+  const n = model ? 0 : 11;
   const R = 9;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + 0.2;

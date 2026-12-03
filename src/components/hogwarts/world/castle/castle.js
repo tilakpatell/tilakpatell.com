@@ -26,6 +26,7 @@ import { CASTLE_FLOOR, placeById } from '../../rules/places';
 import { seeded } from '../../../../lib/seeded';
 
 const MATS = ['ashlar', 'rubble', 'slate', 'lead', 'glass', 'timber', 'iron', 'pane'];
+const MODELLED = new Set(['glasshouse', 'boathouse']);
 const PERIOD = 4.2; // s a swing there and back: a pendulum about four metres long
 const SWING = 0.16; // radians each way
 const HYSTERESIS = 25; // m: the swap back to near waits this much closer, so it never flickers on the line
@@ -45,7 +46,8 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
   // the castle, every part but the covered bridge, a mesh a material
   const mesh = createMesh();
   const ctx = { mesh, ground, far: false, rng: seeded(7) };
-  for (const p of PLAN) if (p.kind !== 'covered') PARTS[p.kind](ctx, p);
+  // (the greenhouses and the boathouse are models, stood by world/placed.js; the far castle keeps its own of them)
+  for (const p of PLAN) if (p.kind !== 'covered' && !MODELLED.has(p.kind)) PARTS[p.kind](ctx, p);
   const geometries = mesh.geometries();
   let triangles = 0;
   for (const name of MATS) {

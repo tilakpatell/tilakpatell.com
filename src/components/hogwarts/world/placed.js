@@ -12,8 +12,11 @@
 //   createPlaced({ load, tier, ground, onMesh }) → { group, colliders: [{ kind, at, … }], ready, dispose() }
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { fileOf, tierFor } from './heroes';
 import { placeById } from '../rules/places';
+import { partById } from './castle/plan';
+import { STATION_MODELS } from './grounds/station';
 
 const at = (id) => placeById(id).at;
 const E = Math.PI / 2;
@@ -36,17 +39,65 @@ export function ringOf([cx, cz], n, r, seed = 5) {
 // The greenhouses’ row (their middle at the place’s, a gap of 22 m), each
 // turned so its length runs north–south and its door end faces the castle
 const [GX, GZ] = at('greenhouses');
+const BOATHOUSE = partById('boathouse');
+// (y: a height of its own where it isn’t the ground’s; solid: false where what the walk goes round is another file’s)
 export const PLACED = [
-  { model: 'hagrid-hut', at: at('hut'), yaw: E, box: [12, 15] },
-  { model: 'willow', at: at('willow'), yaw: 0.7, r: 2.6 },
-  ...[-22, 0, 22].map((dx) => ({ model: 'greenhouse', at: [GX + dx, GZ - 1], yaw: E, box: [24, 12] })),
+  // (its door, on the model’s front, to the door’s place: the hut’s middle a little behind it)
+  { model: 'hagrid-hut', at: [at('hut')[0] - 6.4, at('hut')[1]], yaw: E, solid: false },
+  { model: 'willow', at: at('willow'), yaw: 0.7, solid: false },
+  // (the third is walked into: its walls are castle/plan.js’s)
+  ...[-22, 0, 22].map((dx) => ({ model: 'greenhouse', at: [GX + dx, GZ - 1], yaw: E, box: [24, 12], solid: dx !== 0 })),
   ...ringOf(at('stone-circle'), 11, 10).map((p) => ({ model: 'standing-stone', ...p, r: 0.9 })),
-  // (its length along the platform’s, the flat the terrain levels for it)
-  { model: 'station', at: at('station'), yaw: -1.15, box: [26, 12] },
+  // the boathouse at the cliff’s foot, its boat arch to the lake, its slip running back to the stair’s foot
+  { model: 'boathouse', at: [BOATHOUSE.at[0], BOATHOUSE.at[1] + 2], y: -0.35, yaw: 0, box: [12, 18], solid: false },
+  // the station’s house behind its platform, and the Express at it (grounds/station.js’s frame)
+  { model: 'station', at: [STATION_MODELS.house.at[0], STATION_MODELS.house.at[2]], y: STATION_MODELS.house.at[1], yaw: STATION_MODELS.house.yaw, solid: false },
+  { model: 'express-engine', at: [STATION_MODELS.engine.at[0], STATION_MODELS.engine.at[2]], y: STATION_MODELS.engine.at[1], yaw: STATION_MODELS.engine.yaw, solid: false },
+  ...STATION_MODELS.coaches.map((c) => ({ model: 'express-coach', at: [c.at[0], c.at[2]], y: c.at[1], yaw: c.yaw, solid: false })),
 ];
 
 // metres from a prop its light cut takes over (three’s LOD switches it as it draws)
 export const NEAR = 70;
+
+// A model as a mesh a material: its parts baked where they stand and merged by the material they wear, so
+// a carriage of ninety parts is the two or three draws its materials are. (An attribute not every part has
+// is let go, so the merge never fails on one.)
+export function flatten(scene) {
+  scene.updateMatrixWorld(true);
+  const by = new Map();
+  scene.traverse((m) => {
+    if (!m.isMesh || m.isSkinnedMesh) return;
+    const g = m.geometry.clone().applyMatrix4(m.matrixWorld);
+    if (!by.has(m.material)) by.set(m.material, []);
+    by.get(m.material).push(g);
+  });
+  const out = [];
+  for (const [material, list] of by) {
+    const shared = Object.keys(list[0].attributes).filter((k) => list.every((g) => g.attributes[k] && g.attributes[k].itemSize === list[0].attributes[k].itemSize));
+    const indexed = list.every((g) => g.index);
+    const same = list.map((g) => {
+      const h = indexed ? g : g.toNonIndexed();
+      for (const k of Object.keys(h.attributes)) if (!shared.includes(k)) h.deleteAttribute(k);
+      h.morphAttributes = {};
+      return h;
+    });
+    // (parts packed differently, a quantised uv beside a float one: each such attribute as plain floats)
+    for (const k of shared) {
+      const kinds = new Set(same.map((g) => `${g.attributes[k].array.constructor.name}:${g.attributes[k].normalized}:${g.attributes[k].isInterleavedBufferAttribute ? 1 : 0}`));
+      if (kinds.size === 1 && !same[0].attributes[k].isInterleavedBufferAttribute) continue;
+      for (const g of same) {
+        const a = g.attributes[k];
+        const f = new Float32Array(a.count * a.itemSize);
+        for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
+        g.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize));
+      }
+    }
+    const geometry = same.length === 1 ? same[0] : mergeGeometries(same, false);
+    for (const g of [...list, ...same]) if (g !== geometry) g.dispose();
+    if (geometry) out.push({ geometry, material });
+  }
+  return out;
+}
 
 export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} }) {
   const group = new THREE.Group();
@@ -62,16 +113,18 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
   const frame = (p) => {
     const [x, z] = p.at;
     const o = new THREE.Object3D();
-    o.position.set(x, ground(x, z) - 0.05, z);
+    o.position.set(x, p.y ?? ground(x, z) - 0.05, z);
     o.rotation.set(p.tilt ?? 0, p.yaw ?? 0, 0, 'YXZ');
     o.scale.setScalar(p.s ?? 1);
     o.updateMatrix();
     return o.matrix;
   };
+  const made = [];
   const dress = (m) => {
     m.castShadow = shadows;
     m.receiveShadow = shadows;
     onMesh(m);
+    return m;
   };
   const ready = Promise.all(
     models.map((name) => {
@@ -81,27 +134,27 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
       return Promise.all(cuts.map((c) => Promise.resolve(load(fileOf(name, c))).catch(() => null)))
         .then((got) => {
           if (gone || !got[0]?.scene) return;
-          // (a model stood many times, the stones: its light cut, each mesh instanced, a draw however many)
+          const flat = got.map((g) => (g?.scene ? flatten(g.scene) : null));
+          for (const f of flat) for (const part of f ?? []) made.push(part.geometry);
+          // (a model stood many times, the stones: its light cut, a mesh a material instanced, a draw however many)
           if (many) {
-            got[0].scene.updateMatrixWorld(true);
-            got[0].scene.traverse((m) => {
-              if (!m.isMesh) return;
-              const inst = new THREE.InstancedMesh(m.geometry, m.material, mine.length);
-              mine.forEach((p, i) => inst.setMatrixAt(i, frame(p).clone().multiply(m.matrixWorld)));
+            for (const { geometry, material } of flat[0]) {
+              const inst = new THREE.InstancedMesh(geometry, material, mine.length);
+              mine.forEach((p, i) => inst.setMatrixAt(i, frame(p)));
               inst.instanceMatrix.needsUpdate = true;
               inst.computeBoundingSphere();
               dress(inst);
               group.add(inst);
-            });
+            }
             return;
           }
           for (const p of mine) {
             const lod = new THREE.LOD();
             lod.applyMatrix4(frame(p));
-            got.forEach((g, i) => {
-              if (!g?.scene) return;
-              const o = g.scene.clone(true);
-              o.traverse((m) => m.isMesh && dress(m));
+            flat.forEach((f, i) => {
+              if (!f) return;
+              const o = new THREE.Group();
+              for (const { geometry, material } of f) o.add(dress(new THREE.Mesh(geometry, material)));
               lod.addLevel(o, i === 0 ? 0 : NEAR);
             });
             group.add(lod);
@@ -111,14 +164,15 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
     }),
   );
   // what the walk goes round: a box turned with each, or a circle
-  const colliders = PLACED.map((p, i) => (p.box ? { id: `placed-${i}`, kind: 'box', at: p.at, w: p.box[0] * (p.s ?? 1), d: p.box[1] * (p.s ?? 1), turn: p.yaw ?? 0 } : { id: `placed-${i}`, kind: 'circle', at: p.at, r: (p.r ?? 1) * (p.s ?? 1) }));
+  const colliders = PLACED.filter((p) => p.solid !== false).map((p, i) => (p.box ? { id: `placed-${i}`, kind: 'box', at: p.at, w: p.box[0] * (p.s ?? 1), d: p.box[1] * (p.s ?? 1), turn: p.yaw ?? 0 } : { id: `placed-${i}`, kind: 'circle', at: p.at, r: (p.r ?? 1) * (p.s ?? 1) }));
   return {
     group,
     colliders,
     ready,
     dispose() {
       gone = true;
-      // (the models’ geometry and materials are the loader’s, shared)
+      // (the merged geometry is this file’s; the models’ materials are the loader’s, shared)
+      for (const g of made) g.dispose();
       group.removeFromParent();
     },
   };

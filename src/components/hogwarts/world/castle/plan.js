@@ -42,7 +42,7 @@ export const CLOCK = { at: [74, -40], w: 13, h: 54, face: { y: 43, r: 4.8, faces
 export const PLAN = [
   // the south range along the cliff: the Great Hall, its two towers at the west end, the Entrance Hall at the east
   { kind: 'hall', id: 'great-hall', at: [-12, 11], len: 70, w: 22, h: 24, roof: { h: 20 }, windows: { n: 7, w: 3.2, h: 14, sill: 5.5 }, ends: { window: { w: 7, h: 15, sill: 4.5 } }, dormers: 5 },
-  { kind: 'square', id: 'entrance-hall', at: [37, 8], w: 26, d: 30, h: 28, roof: 'battlement', turrets: { r: 2.8, h: 35, cone: 9 }, windows: { rows: [7, 15, 22], per: 3, side: 3, w: 1.6, h: 3.6 } },
+  { kind: 'square', id: 'entrance-hall', at: [37, 8], w: 26, d: 30, h: 28, roof: 'battlement', turrets: { r: 2.8, h: 35, cone: 9 }, windows: { rows: [13.5, 21.5], per: 3, side: 3, w: 1.6, h: 3.6 } },
   { kind: 'tower', id: 'sw-tower', at: [-55, 6], r: 8, h: 56, roof: 'both', cone: { h: 24 }, windows: { rows: [10, 18, 26, 34, 42, 50], per: 6 } },
   { kind: 'tower', id: 'sw-turret', at: [-61, 26], r: 4.5, h: 38, cone: { h: 15 }, windows: { rows: [12, 22], per: 4 }, tone: 'old' },
   { kind: 'tower', id: 'se-tower', at: [58, 24], r: 6, h: 46, cone: { h: 19 }, windows: { rows: [10, 20, 30, 40], per: 5 }, tone: 'pale' },

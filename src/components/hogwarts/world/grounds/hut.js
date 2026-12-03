@@ -101,7 +101,7 @@ function createSmoke({ at, count = 9 }) {
   };
 }
 
-export function createHut({ house = null, materials, ground, tier = 'high' } = {}) {
+export function createHut({ house = null, materials, ground, tier = 'high', model = false } = {}) {
   const group = new THREE.Group();
   group.name = 'grounds:hut';
   const [hx, hz] = HUT.at;
@@ -114,46 +114,49 @@ export function createHut({ house = null, materials, ground, tier = 'high' } = {
   const turn = faces + Math.PI / sides;
   const P = (a, r, y) => [hx + Math.sin(a) * r, base + y, hz + Math.cos(a) * r];
 
-  // the walls: eight faces of rough stone on a plinth into the ground
-  m.tone(STONE.map((v) => v * 0.8));
-  m.ring('rubble', { at: [hx, base - 1, hz], r: HUT.r + 0.25, h: 1.4, sides, from: turn, to: turn + Math.PI * 2 });
-  m.tone(STONE);
-  m.ring('rubble', { at: [hx, base, hz], r: HUT.r, h: 3.3, sides, from: turn, to: turn + Math.PI * 2 });
-  // the roof: a tall cone of shingles, flared at its eave, a cap of lead at its point
-  const R = HUT.r + 0.9;
-  const prof = [];
-  for (let i = 0; i <= 6; i++) {
-    const t = i / 6;
-    prof.push([Math.max(0.001, R * Math.pow(1 - t, 1.12)), 3.1 + 5.2 * t]);
-  }
-  m.tone(SHINGLE);
-  m.lathe('slate', { at: [hx, base, hz], profile: prof, sides: 16 });
-  m.tone(TONES.lead);
-  m.lathe('lead', { at: [hx, base + 8.1, hz], profile: [[0.25, 0], [0.12, 0.5], [0.001, 1.1]], sides: 6 });
-  // the chimney up its north-west side, through the roof
   const ca = faces + Math.PI * 0.8;
   const [cx, , cz] = P(ca, HUT.r - 0.6, 0);
-  m.tone(STONE.map((v) => v * 0.9));
-  m.box('rubble', { at: [cx, base, cz], size: [1.3, 7.9, 1.3], turn: ca });
-  m.tone(TONES.plinth);
-  m.box('rubble', { at: [cx, base + 7.9, cz], size: [1.5, 0.3, 1.5], turn: ca });
-  // the windows: small, deep-set, lit early (someone is always in)
-  for (const off of [-1.1, 1.3, 2.4]) {
-    const a = faces + off;
-    m.tone(TONES.glass).lit(0.04 + rng() * 0.08);
-    m.shape('glass', { at: P(a, HUT.r * Math.cos(Math.PI / sides) + 0.04, 1.2), turn: a, outline: archOutline(0.8, 1.2, { pointed: false, segs: 3 }) });
-    m.lit(0);
+  // (where the hut’s model stands, world/placed.js, the shell is its: the walls, the roof, the chimney, the windows, the crossbow)
+  if (!model) {
+    // the walls: eight faces of rough stone on a plinth into the ground
+    m.tone(STONE.map((v) => v * 0.8));
+    m.ring('rubble', { at: [hx, base - 1, hz], r: HUT.r + 0.25, h: 1.4, sides, from: turn, to: turn + Math.PI * 2 });
+    m.tone(STONE);
+    m.ring('rubble', { at: [hx, base, hz], r: HUT.r, h: 3.3, sides, from: turn, to: turn + Math.PI * 2 });
+    // the roof: a tall cone of shingles, flared at its eave, a cap of lead at its point
+    const R = HUT.r + 0.9;
+    const prof = [];
+    for (let i = 0; i <= 6; i++) {
+      const t = i / 6;
+      prof.push([Math.max(0.001, R * Math.pow(1 - t, 1.12)), 3.1 + 5.2 * t]);
+    }
+    m.tone(SHINGLE);
+    m.lathe('slate', { at: [hx, base, hz], profile: prof, sides: 16 });
+    m.tone(TONES.lead);
+    m.lathe('lead', { at: [hx, base + 8.1, hz], profile: [[0.25, 0], [0.12, 0.5], [0.001, 1.1]], sides: 6 });
+    // the chimney up its north-west side, through the roof
+    m.tone(STONE.map((v) => v * 0.9));
+    m.box('rubble', { at: [cx, base, cz], size: [1.3, 7.9, 1.3], turn: ca });
+    m.tone(TONES.plinth);
+    m.box('rubble', { at: [cx, base + 7.9, cz], size: [1.5, 0.3, 1.5], turn: ca });
+    // the windows: small, deep-set, lit early (someone is always in)
+    for (const off of [-1.1, 1.3, 2.4]) {
+      const a = faces + off;
+      m.tone(TONES.glass).lit(0.04 + rng() * 0.08);
+      m.shape('glass', { at: P(a, HUT.r * Math.cos(Math.PI / sides) + 0.04, 1.2), turn: a, outline: archOutline(0.8, 1.2, { pointed: false, segs: 3 }) });
+      m.lit(0);
+      m.tone(TONES.oak);
+      m.box('timber', { at: P(a, HUT.r * Math.cos(Math.PI / sides) + 0.12, 1.12), size: [1.1, 0.12, 0.25], turn: a });
+    }
+    // the crossbow over the door: its stock across, its bow, its string
+    const da = faces;
+    const above = (u, y, out = 0.25) => P(da, HUT.r * Math.cos(Math.PI / sides) + out, y).map((v, i) => v + (i === 0 ? Math.cos(da) * u : i === 2 ? -Math.sin(da) * u : 0));
     m.tone(TONES.oak);
-    m.box('timber', { at: P(a, HUT.r * Math.cos(Math.PI / sides) + 0.12, 1.12), size: [1.1, 0.12, 0.25], turn: a });
+    m.beam('timber', above(-0.7, 3.0), above(0.7, 3.0), 0.12, 0.1);
+    m.beam('timber', above(0.4, 2.55), above(0.55, 3.45), 0.07);
+    m.tone(TONES.iron);
+    m.beam('iron', above(0.42, 2.6, 0.32), above(0.53, 3.4, 0.32), 0.015);
   }
-  // the crossbow over the door: its stock across, its bow, its string
-  const da = faces;
-  const above = (u, y, out = 0.25) => P(da, HUT.r * Math.cos(Math.PI / sides) + out, y).map((v, i) => v + (i === 0 ? Math.cos(da) * u : i === 2 ? -Math.sin(da) * u : 0));
-  m.tone(TONES.oak);
-  m.beam('timber', above(-0.7, 3.0), above(0.7, 3.0), 0.12, 0.1);
-  m.beam('timber', above(0.4, 2.55), above(0.55, 3.45), 0.07);
-  m.tone(TONES.iron);
-  m.beam('iron', above(0.42, 2.6, 0.32), above(0.53, 3.4, 0.32), 0.015);
   // the woodpile against the south wall, and a chopping block
   const wa = faces - 1.9;
   const [wx, , wz] = P(wa, HUT.r + 0.9, 0);

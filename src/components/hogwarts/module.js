@@ -104,6 +104,7 @@ import { BEATS, PARTS } from './rules/arrival';
 import { createNight } from './play/night';
 import { createSchool } from './play/school';
 import { createNoticeBoard, noticesFor } from './world/noticeBoard';
+import { createLandmarkPlay } from './world/landmarkPlay';
 import { createCurfew } from './play/curfew';
 import { createPresence } from './play/presence';
 import { createCardSpots } from './play/cards';
@@ -249,18 +250,7 @@ export default {
     const wand = createWand({ rt, scene, camera, house, houseName: school.house, floorAt, tell, feel, learnt: school.learnt });
     const carried = new Set(scene.children.filter((o) => !mine.has(o)));
     wand.place(practiceSet({ at: start.at, yaw: start.yaw, floorAt, house, rt }));
-    // (and two stones on the slope below the Whomping Willow, out of its reach, for its knot: quest 7)
-    const willowAt = placeById('willow').at;
-    for (const [i, [dx, dz]] of [
-      [16, 6],
-      [17.5, 3.5],
-    ].entries()) {
-      const object = makeProp('stone', { house, rt });
-      const x = willowAt[0] + dx;
-      const z = willowAt[1] + dz;
-      object.position.set(x, floorAt(x, z), z);
-      wand.add({ id: `willow-stone-${i + 1}`, kind: 'stone', object, r: 0.25, mid: 0.13 });
-    }
+    const marks = createLandmarkPlay({ grounds, wand, walker, feel, tell, houseOf: () => school.house ?? arrival.save.house ?? 'gryffindor', makeStone: () => makeProp('stone', { house, rt }), floorAt });
 
     // the notice board (Lane F, world/noticeBoard.js): to the right of where
     // you come up from the boats, past the practice set, turned to face you
@@ -524,21 +514,6 @@ export default {
     const known = (at) => Boolean(at) && (PARTS.includes(at) || BEATS.some((x) => x.id === at));
     if (known(props.at) || !arrival.save.arrived) arrival.start(known(props.at) ? props.at : null);
 
-    // a stone come down on the Willow’s knot (Leviosa’s and let go, or thrown): it stills the tree
-    const stoneWas = new Map();
-    const knot = () => {
-      const w = grounds.willow;
-      if (!w) return;
-      for (const th of wand.things.values()) {
-        if (th.kind !== 'stone' || th.held || th.gone || !th.object) continue;
-        const p = th.object.position;
-        const was = stoneWas.get(th.id);
-        stoneWas.set(th.id, p.y);
-        const falling = was != null && was - p.y > 0.002;
-        if (falling && Math.hypot(p.x - w.knot[0], p.z - w.knot[2]) < w.KNOT_R && Math.abs(p.y - w.knot[1]) < 1.2) grounds.landmarks.knock();
-      }
-    };
-
     const world = {
       ready: rt.gfx?.compile?.(scene, camera),
       resize(w, h) {
@@ -617,15 +592,7 @@ export default {
         }
         if (out.toast) tell('toast', { text: out.toast });
         if (out.enter) enter(out.enter.room, { from: out.enter.from });
-        // what the landmarks did: the Willow’s clout throws you clear (and costs a point of your house’s),
-        // the forest’s fog turns you about, and what the term counts goes to the page
-        if (out.throw) {
-          walker.place([s.x + out.throw[0], s.z + out.throw[1]], s.yaw);
-          feel.trauma(0.6);
-        }
-        if (out.turn) walker.place(out.turn.to, out.turn.yaw);
-        for (const e of out.events ?? []) tell(e.type, e.type === 'points' ? { ...e, house: school.house ?? arrival.save.house ?? 'gryffindor' } : e);
-        knot();
+        marks.after(out, s);
       },
       draw(f) {
         const r = f?.renderer ?? renderer;
@@ -768,8 +735,7 @@ export default {
         time: (h) => grounds.setHour(parseAt(h) ?? Number(h)),
         // (Lane A’s: s seconds into the first night’s dusk)
         dusk: (sec) => grounds.setHour(ARRIVE + sec / 60),
-        // (the Willow’s knot struck, as a stone come down on it would)
-        knot: () => grounds.landmarks?.knock(),
+        knot: marks.knock,
         cast: (spell, at) => wand.cast(spell, at),
         wand: () => wand.state(),
         curfew: () => curfew.state(),

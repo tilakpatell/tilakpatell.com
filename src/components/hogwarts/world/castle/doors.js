@@ -22,6 +22,7 @@
 import * as THREE from 'three';
 import { createMesh, archOutline } from './mesh';
 import { TONES } from './materials';
+import { portal } from './relief';
 import { DOORS } from './plan';
 import { hasRoom as registered } from '../../rooms/index';
 
@@ -66,8 +67,8 @@ export function createDoors({ materials, ground, doors = DOORS, hasRoom = regist
     const y = yOf(d);
     const fx = Math.sin(d.faces);
     const fz = Math.cos(d.faces);
-    mesh.tone(TONES.pale);
-    mesh.shape('ashlar', { at: [d.at[0] - fx * 0.05, y, d.at[1] - fz * 0.05], turn: d.faces, outline: archOutline(d.w + 1.1, d.h + 0.7, { pointed: true, segs: 4 }) });
+    // (a portal in orders stepping in to the leaves, on plinths, over steps: relief.js; a small door has fewer)
+    portal(mesh, { at: [d.at[0] - fx * 0.05, y, d.at[1] - fz * 0.05], turn: d.faces, w: d.w, h: d.h, orders: d.w > 3 ? 3 : 2, depth: d.w > 4 ? 1.2 : d.w > 3 ? 0.8 : 0.45, steps: d.plain ? 0 : d.w > 3 ? 3 : 1 });
     mesh.tone([0.008, 0.007, 0.006]);
     mesh.shape('iron', { at: [d.at[0] - fx * 0.02, y, d.at[1] - fz * 0.02], turn: d.faces, outline: archOutline(d.w, d.h, { pointed: true, segs: 4 }) });
   }
@@ -81,10 +82,26 @@ export function createDoors({ materials, ground, doors = DOORS, hasRoom = regist
 
   // the leaves: one oak leaf with its iron straps, a unit square, instanced at each door’s size
   const leafMesh = createMesh();
-  leafMesh.tone(TONES.oak);
-  leafMesh.box('timber', { at: [0.5, 0, 0], size: [1, 1, 1] });
+  // (boards side by side, each its own shade of oak and a hair proud or shy of its neighbours, so the
+  // joints between them catch the light; ledges across the back of the face; strap hinges with a row
+  // of studs; a ring to pull it by on its free edge)
+  const BOARDS = 6;
+  for (let i = 0; i < BOARDS; i++) {
+    const k = [0.92, 1.06, 0.84, 1.0, 0.9, 1.08][i];
+    leafMesh.tone(TONES.oak.map((v) => v * k));
+    leafMesh.box('timber', { at: [(i + 0.5) / BOARDS, 0, 0], size: [1 / BOARDS - 0.012, 1, 0.8 + (i % 2) * 0.2] });
+  }
+  leafMesh.tone(TONES.oak.map((v) => v * 0.7));
+  for (const v of [0.02, 0.96]) leafMesh.box('timber', { at: [0.5, v, 0], size: [1, 0.035, 1.3] });
   leafMesh.tone(TONES.iron);
-  for (const v of [0.18, 0.5, 0.82]) leafMesh.box('timber', { at: [0.42, v - 0.025, 0.52], size: [0.8, 0.05, 0.08] });
+  for (const v of [0.16, 0.5, 0.84]) {
+    leafMesh.box('timber', { at: [0.4, v - 0.02, 0], size: [0.8, 0.04, 1.5] });
+    // (the strap’s splayed end, and its studs)
+    leafMesh.box('timber', { at: [0.83, v - 0.035, 0], size: [0.06, 0.07, 1.5] });
+    for (const u of [0.1, 0.3, 0.5, 0.7]) leafMesh.box('timber', { at: [u, v - 0.012, 0], size: [0.03, 0.024, 1.9] });
+  }
+  leafMesh.box('timber', { at: [0.9, 0.42, 0], size: [0.05, 0.05, 1.8] });
+  leafMesh.box('timber', { at: [0.9, 0.36, 0], size: [0.07, 0.012, 2.1] });
   const leafGeo = leafMesh.geometries().timber;
   const leaves = [];
   for (const d of doors)

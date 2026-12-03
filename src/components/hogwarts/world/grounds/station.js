@@ -103,7 +103,21 @@ function createSteam({ from, count = 8 }) {
   };
 }
 
-export function createStation({ house = null, materials, ground, tier = 'high', renderer = null } = {}) {
+// where the station’s models stand (world/placed.js): the house behind the platform, its front to the line,
+// and the Express at the platform, the engine at the south end, three carriages behind: [x, y, z] and a yaw each
+export const STATION_MODELS = (() => {
+  const y = STATION_AT.y;
+  const on = (u, v, h) => [at(u, v)[0], y + h, at(u, v)[1]];
+  const rail = 0.35 - TOP;
+  const eu = LEN / 2 - 10;
+  return {
+    house: { at: on(-6, W / 2 + 5.6, TOP - 0.12), yaw: Math.atan2(-ACROSS[0], -ACROSS[1]) },
+    engine: { at: on(eu - 2, TRACK, rail), yaw: yawAlong },
+    coaches: [0, 1, 2].map((c) => ({ at: on(eu - 22 - c * 20.5, TRACK, rail), yaw: yawAlong - Math.PI / 2 })),
+  };
+})();
+
+export function createStation({ house = null, materials, ground, tier = 'high', renderer = null, model = false } = {}) {
   const group = new THREE.Group();
   group.name = 'grounds:station';
   const y = STATION_AT.y;
@@ -147,45 +161,48 @@ export function createStation({ house = null, materials, ground, tier = 'high', 
   m.box('glass', { at: [sig[0], sig[1] + 5.2, sig[2]], size: [0.32, 0.32, 0.32] });
   m.lit(0);
 
-  // the station house on the lake side, its canopy over the platform
   const hu = -6;
-  m.tone(TONES.old);
-  m.box('rubble', { at: P(hu, TOP, W / 2 + 3.4), size: [6.2, 4.2, 14], turn: yawAlong });
-  // (its roof a gable along the platform: two slopes of slate and stone ends)
-  {
-    const [x0, , z0] = P(hu - 7.4, 0, W / 2 + 3.4);
-    const [x1, , z1] = P(hu + 7.4, 0, W / 2 + 3.4);
-    const eave = y + TOP + 4.2;
-    const out = (k, s) => [ACROSS[0] * k * s, ACROSS[1] * k * s];
-    const [ax, az] = out(1, 3.6);
-    m.tone(TONES.slate);
-    m.quad('slate', [x0 + ax, eave - 0.3, z0 + az], [x1 + ax, eave - 0.3, z1 + az], [x1, eave + 2.4, z1], [x0, eave + 2.4, z0]);
-    m.quad('slate', [x1 - ax, eave - 0.3, z1 - az], [x0 - ax, eave - 0.3, z0 - az], [x0, eave + 2.4, z0], [x1, eave + 2.4, z1]);
+  // (where the models stand, world/placed.js: the house and its canopy are the model’s, and the Express is)
+  if (!model) {
+    // the station house on the lake side, its canopy over the platform
     m.tone(TONES.old);
-    m.tri('rubble', [x0 + ax * 0.86, eave, z0 + az * 0.86], [x0, eave + 2.3, z0], [x0 - ax * 0.86, eave, z0 - az * 0.86]);
-    m.tri('rubble', [x1 - ax * 0.86, eave, z1 - az * 0.86], [x1, eave + 2.3, z1], [x1 + ax * 0.86, eave, z1 + az * 0.86]);
-    // its chimney
-    m.box('rubble', { at: P(hu + 5, TOP + 4.2, W / 2 + 4.6), size: [0.9, 3.6, 0.9], turn: yawAlong });
-  }
-  // its door and its windows to the platform, lit
-  m.tone(TONES.oak);
-  m.shape('timber', { at: P(hu, TOP, W / 2 + 0.36), turn: yawAlong - Math.PI / 2, outline: archOutline(1.3, 2.5, { pointed: false, segs: 3 }) });
-  for (const du of [-4, 3.5]) {
-    m.tone([1, 1, 1]).lit(0.03 + Math.abs(du) * 0.01);
-    m.shape('glass', { at: P(hu + du, TOP + 1, W / 2 + 0.36), turn: yawAlong - Math.PI / 2, outline: archOutline(1.1, 1.6, { pointed: false, segs: 3 }) });
-    m.lit(0);
-  }
-  // the canopy: posts along the platform, a roof sloping back to the house
-  m.tone(TONES.timber);
-  for (let u = hu - 12; u <= hu + 12; u += 4) m.box('timber', { at: P(u, TOP, -0.6), size: [0.2, 3.3, 0.2], turn: yawAlong });
-  {
-    const a = P(hu - 12.5, TOP + 3.3, -1.3);
-    const b = P(hu + 12.5, TOP + 3.3, -1.3);
-    const c = P(hu + 12.5, TOP + 4.1, W / 2 + 0.3);
-    const d = P(hu - 12.5, TOP + 4.1, W / 2 + 0.3);
-    m.tone(TONES.slate);
-    m.quad('slate', d, c, b, a, { u: 25, v: 5 });
-    m.quad('slate', a, b, c, d, { u: 25, v: 5 });
+    m.box('rubble', { at: P(hu, TOP, W / 2 + 3.4), size: [6.2, 4.2, 14], turn: yawAlong });
+    // (its roof a gable along the platform: two slopes of slate and stone ends)
+    {
+      const [x0, , z0] = P(hu - 7.4, 0, W / 2 + 3.4);
+      const [x1, , z1] = P(hu + 7.4, 0, W / 2 + 3.4);
+      const eave = y + TOP + 4.2;
+      const out = (k, s) => [ACROSS[0] * k * s, ACROSS[1] * k * s];
+      const [ax, az] = out(1, 3.6);
+      m.tone(TONES.slate);
+      m.quad('slate', [x0 + ax, eave - 0.3, z0 + az], [x1 + ax, eave - 0.3, z1 + az], [x1, eave + 2.4, z1], [x0, eave + 2.4, z0]);
+      m.quad('slate', [x1 - ax, eave - 0.3, z1 - az], [x0 - ax, eave - 0.3, z0 - az], [x0, eave + 2.4, z0], [x1, eave + 2.4, z1]);
+      m.tone(TONES.old);
+      m.tri('rubble', [x0 + ax * 0.86, eave, z0 + az * 0.86], [x0, eave + 2.3, z0], [x0 - ax * 0.86, eave, z0 - az * 0.86]);
+      m.tri('rubble', [x1 - ax * 0.86, eave, z1 - az * 0.86], [x1, eave + 2.3, z1], [x1 + ax * 0.86, eave, z1 + az * 0.86]);
+      // its chimney
+      m.box('rubble', { at: P(hu + 5, TOP + 4.2, W / 2 + 4.6), size: [0.9, 3.6, 0.9], turn: yawAlong });
+    }
+    // its door and its windows to the platform, lit
+    m.tone(TONES.oak);
+    m.shape('timber', { at: P(hu, TOP, W / 2 + 0.36), turn: yawAlong - Math.PI / 2, outline: archOutline(1.3, 2.5, { pointed: false, segs: 3 }) });
+    for (const du of [-4, 3.5]) {
+      m.tone([1, 1, 1]).lit(0.03 + Math.abs(du) * 0.01);
+      m.shape('glass', { at: P(hu + du, TOP + 1, W / 2 + 0.36), turn: yawAlong - Math.PI / 2, outline: archOutline(1.1, 1.6, { pointed: false, segs: 3 }) });
+      m.lit(0);
+    }
+    // the canopy: posts along the platform, a roof sloping back to the house
+    m.tone(TONES.timber);
+    for (let u = hu - 12; u <= hu + 12; u += 4) m.box('timber', { at: P(u, TOP, -0.6), size: [0.2, 3.3, 0.2], turn: yawAlong });
+    {
+      const a = P(hu - 12.5, TOP + 3.3, -1.3);
+      const b = P(hu + 12.5, TOP + 3.3, -1.3);
+      const c = P(hu + 12.5, TOP + 4.1, W / 2 + 0.3);
+      const d = P(hu - 12.5, TOP + 4.1, W / 2 + 0.3);
+      m.tone(TONES.slate);
+      m.quad('slate', d, c, b, a, { u: 25, v: 5 });
+      m.quad('slate', a, b, c, d, { u: 25, v: 5 });
+    }
   }
   colliders.push({ id: 'station', kind: 'box', at: at(hu, W / 2 + 3.4), w: 14, d: 6.4, turn: yawAlong + Math.PI / 2 });
 
@@ -201,49 +218,51 @@ export function createStation({ house = null, materials, ground, tier = 'high', 
     colliders.push({ id: 'lamp', kind: 'circle', at: [x, z], r: 0.25 });
   }
 
-  // the train at the platform: the engine at the south end, smokebox to the buffers, three carriages behind
   const engineU = LEN / 2 - 10;
   const Tp = (u, h, v = 0) => P(u, h - TOP + 0.35, TRACK + v);
-  paint.tone(BLACK);
-  paint.box('paint', { at: Tp(engineU - 2, 0.6), size: [2.9, 0.8, 15], turn: yawAlong });
-  paint.tone(SCARLET);
-  // (the boiler: a cylinder along the line, as beams round it)
-  for (let k = 0; k < 14; k++) {
-    const a0 = (k / 14) * Math.PI * 2;
-    const a1 = ((k + 1) / 14) * Math.PI * 2;
-    const ring = (a, u) => {
-      const [x, , z] = Tp(u, 0);
-      return [x + ACROSS[0] * Math.cos(a) * 1.15, y + 2.55 + Math.sin(a) * 1.15, z + ACROSS[1] * Math.cos(a) * 1.15];
-    };
-    paint.quad('paint', ring(a1, engineU + 4.5), ring(a0, engineU + 4.5), ring(a0, engineU - 4), ring(a1, engineU - 4));
-  }
-  paint.tone(BLACK);
-  paint.box('paint', { at: Tp(engineU + 4.6, 1.3), size: [2.5, 2.6, 0.4], turn: yawAlong });
-  paint.box('paint', { at: Tp(engineU + 3.2, 3.6), size: [0.9, 1.6, 0.9], turn: yawAlong });
-  paint.tone(BRASS);
-  paint.box('paint', { at: Tp(engineU + 0.5, 3.6), size: [0.8, 0.7, 0.8], turn: yawAlong });
-  paint.tone(SCARLET);
-  paint.box('paint', { at: Tp(engineU - 6.2, 1.3), size: [2.9, 3.2, 3.6], turn: yawAlong });
-  paint.tone(BLACK);
-  paint.box('paint', { at: Tp(engineU - 6.2, 4.5), size: [3.1, 0.25, 3.9], turn: yawAlong });
-  for (let k = 0; k < 4; k++) for (const v of [-1.15, 1.15]) paint.box('paint', { at: Tp(engineU + 2.8 - k * 2.3, 0.2, v), size: [0.3, 1.8, 1.8], turn: yawAlong });
-  // the carriages, scarlet with a cream band, windows down their sides lit at night
-  for (let c = 0; c < 3; c++) {
-    const cu = engineU - 18 - c * 20.5;
-    paint.tone(SCARLET);
-    paint.box('paint', { at: Tp(cu, 1.0), size: [2.8, 3.0, 19.5], turn: yawAlong });
-    paint.tone(CREAM);
-    paint.box('paint', { at: Tp(cu, 2.0, 0), size: [2.84, 0.9, 19.3], turn: yawAlong });
+  if (!model) {
+    // the train at the platform: the engine at the south end, smokebox to the buffers, three carriages behind
     paint.tone(BLACK);
-    paint.box('paint', { at: Tp(cu, 4.0), size: [2.9, 0.3, 19.7], turn: yawAlong });
-    for (const end of [-8, 8]) for (const v of [-1, 1]) paint.box('paint', { at: Tp(cu + end, 0.15, v * 0.9), size: [0.25, 0.9, 0.9], turn: yawAlong });
-    for (let w = 0; w < 8; w++)
-      for (const side of [-1, 1]) {
-        const [x, , z] = Tp(cu - 8.4 + w * 2.4, 0, side * 1.43);
-        m.tone([1, 1, 1]).lit(0.05 + ((w * 7 + c * 3) % 10) * 0.05);
-        m.box('glass', { at: [x, y - TOP + 2.35, z], size: [0.9, 0.75, 0.04], turn: yawAlong });
-        m.lit(0);
-      }
+    paint.box('paint', { at: Tp(engineU - 2, 0.6), size: [2.9, 0.8, 15], turn: yawAlong });
+    paint.tone(SCARLET);
+    // (the boiler: a cylinder along the line, as beams round it)
+    for (let k = 0; k < 14; k++) {
+      const a0 = (k / 14) * Math.PI * 2;
+      const a1 = ((k + 1) / 14) * Math.PI * 2;
+      const ring = (a, u) => {
+        const [x, , z] = Tp(u, 0);
+        return [x + ACROSS[0] * Math.cos(a) * 1.15, y + 2.55 + Math.sin(a) * 1.15, z + ACROSS[1] * Math.cos(a) * 1.15];
+      };
+      paint.quad('paint', ring(a1, engineU + 4.5), ring(a0, engineU + 4.5), ring(a0, engineU - 4), ring(a1, engineU - 4));
+    }
+    paint.tone(BLACK);
+    paint.box('paint', { at: Tp(engineU + 4.6, 1.3), size: [2.5, 2.6, 0.4], turn: yawAlong });
+    paint.box('paint', { at: Tp(engineU + 3.2, 3.6), size: [0.9, 1.6, 0.9], turn: yawAlong });
+    paint.tone(BRASS);
+    paint.box('paint', { at: Tp(engineU + 0.5, 3.6), size: [0.8, 0.7, 0.8], turn: yawAlong });
+    paint.tone(SCARLET);
+    paint.box('paint', { at: Tp(engineU - 6.2, 1.3), size: [2.9, 3.2, 3.6], turn: yawAlong });
+    paint.tone(BLACK);
+    paint.box('paint', { at: Tp(engineU - 6.2, 4.5), size: [3.1, 0.25, 3.9], turn: yawAlong });
+    for (let k = 0; k < 4; k++) for (const v of [-1.15, 1.15]) paint.box('paint', { at: Tp(engineU + 2.8 - k * 2.3, 0.2, v), size: [0.3, 1.8, 1.8], turn: yawAlong });
+    // the carriages, scarlet with a cream band, windows down their sides lit at night
+    for (let c = 0; c < 3; c++) {
+      const cu = engineU - 18 - c * 20.5;
+      paint.tone(SCARLET);
+      paint.box('paint', { at: Tp(cu, 1.0), size: [2.8, 3.0, 19.5], turn: yawAlong });
+      paint.tone(CREAM);
+      paint.box('paint', { at: Tp(cu, 2.0, 0), size: [2.84, 0.9, 19.3], turn: yawAlong });
+      paint.tone(BLACK);
+      paint.box('paint', { at: Tp(cu, 4.0), size: [2.9, 0.3, 19.7], turn: yawAlong });
+      for (const end of [-8, 8]) for (const v of [-1, 1]) paint.box('paint', { at: Tp(cu + end, 0.15, v * 0.9), size: [0.25, 0.9, 0.9], turn: yawAlong });
+      for (let w = 0; w < 8; w++)
+        for (const side of [-1, 1]) {
+          const [x, , z] = Tp(cu - 8.4 + w * 2.4, 0, side * 1.43);
+          m.tone([1, 1, 1]).lit(0.05 + ((w * 7 + c * 3) % 10) * 0.05);
+          m.box('glass', { at: [x, y - TOP + 2.35, z], size: [0.9, 0.75, 0.04], turn: yawAlong });
+          m.lit(0);
+        }
+    }
   }
   colliders.push({ id: 'train', kind: 'box', at: at(engineU - 30, TRACK), w: 3, d: 82, turn: yawAlong });
 
