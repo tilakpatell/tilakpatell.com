@@ -18,7 +18,7 @@ function fakeFace() {
     PARTY: { falcon: [{ id: 'chewie', name: 'Chewie', tall: 2.28, src: { url: '/chewie.glb' } }], rv: [{ id: 'walt', name: 'Walt', tall: 1.79, src: { url: '/walt.glb' } }] },
     SHIP_KEY: 'tp-universe-ship',
     parseShip: (id) => (id === 'rv' || id === 'falcon' ? id : null),
-    loadPartyFigure: vi.fn(async () => fig),
+    loadCrewFigure: vi.fn(async () => fig),
     builtFigure: vi.fn(() => stood),
   };
   return { fig, stood, face, load: vi.fn(async () => face) };
@@ -43,7 +43,7 @@ describe('the flight’s walker, drawn', () => {
     expect(box.min.y).toBeCloseTo(0, 6);
     await settle();
     expect(walker.kind).toBe('falcon');
-    expect(face.loadPartyFigure).toHaveBeenCalledWith(face.PARTY.falcon[0]);
+    expect(face.loadCrewFigure).toHaveBeenCalledWith(face.PARTY.falcon[0]);
     expect(face.builtFigure).not.toHaveBeenCalled();
     expect(stand.visible).toBe(false);
     // (the figure, in the map's units, scaled back to metres)
@@ -214,7 +214,7 @@ describe('the flight’s walker, drawn', () => {
     // (gone before its figure came: the figure is freed as it comes)
     const b = fakeFace();
     let give;
-    b.face.loadPartyFigure = vi.fn(() => new Promise((r) => (give = r)));
+    b.face.loadCrewFigure = vi.fn(() => new Promise((r) => (give = r)));
     const late = createWalker(root, { footing, load: b.load });
     late.begin();
     await settle();
@@ -225,12 +225,12 @@ describe('the flight’s walker, drawn', () => {
     expect(root.children).toHaveLength(0);
   });
 
-  // (the face loads none the cast makes, the cruiser's Rick: null, so a figure built in code)
+  // (a model that won't load, or none to be had: null, so a figure built in code)
   it('stands a figure built in code where the crew’s own can’t be had, as the universe’s landing does', async () => {
     for (const fails of [async () => null, async () => Promise.reject(new Error('no model')), async () => ({ model: null })]) {
       const root = new THREE.Group();
       const { face, stood, load } = fakeFace();
-      face.loadPartyFigure = vi.fn(fails);
+      face.loadCrewFigure = vi.fn(fails);
       const walker = createWalker(root, { footing: createFooting(SPEC, flat()), load });
       walker.begin();
       await settle();

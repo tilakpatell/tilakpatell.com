@@ -31,6 +31,15 @@ describe('loadTextures', () => {
   });
 });
 
+describe('loadTextures, for one who draws no planet', () => {
+  it('loads only the maps it is asked for, and tells their share alone', async () => {
+    const told = [];
+    const T = await loadTextures({ level: 'high', only: ['plates', 'hull'], onStep: (k) => told.push(k) });
+    expect(Object.keys(T).sort()).toEqual(['hull', 'plates', 'small']);
+    expect(told).toEqual([0.5, 1]);
+  });
+});
+
 describe('mapSwapper: a planet’s near maps put on in place of its own', () => {
   const tex = (o = {}) => Object.assign(new THREE.Texture(), { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 }, o);
   const planet = (map) => {
