@@ -335,3 +335,18 @@ Not yet the table after all four lanes: the rooms’ and the village’s had not
 | low | 8.1 | 10 | 14.1 | 48 |
 
 On `high` the boot slice is over the design’s 10 MB (16.6; 8.1 on `low`) since the castle lane’s models landed: the one failure of the run. `held` on the lawn goes 220 → 222 on `high` and 98 → 100 on `low` over two more visits to the hall.
+
+### What the boot slice fetches on `high` (a first visit, the address to the boats; `<LABEL>.json`’s `boot`)
+
+16.6 MB against the design’s 10 (8.1 on `low`). By folder, heaviest first:
+
+| | MB | |
+| --- | ---: | --- |
+| `/kit/naturemega` | 4.9 | the kit’s files are a family each: `giantpine.glb` 1.2 MB for the one giant pine the forest plants, `birch.glb` 1.2, `commontree.glb` 0.8, `pine.glb` 0.6, `bush.glb` 0.4, `flower.glb` 0.3 |
+| `/cc0/galaxy` | 5.3 | the ground’s and the kit’s scans at 1K, colour and relief: needles 1.0, gravel 0.8, grass 0.7, bark 0.7, rock 0.6, stone 0.5, tiles, metal, wood |
+| `/cc0/castle` | 1.6 | ashlar, rubble, slate |
+| `/models/middleearth/cast` | 1.9 | the crowd’s four stand-in bodies and their clips (the platform, the boats) |
+| `/models/hogwarts/cast` | 0.7 | Hagrid and the first-years’ own |
+| `/models/hogwarts/hall` | 0.5 | the Sorting Hat, fetched at the station for the last beat |
+
+Not brought down here. The two that would do it are assets’ work, a pull request of their own: the kit’s families cut to a file a model (the grounds plant nine of its models; about 3 MB), and the scans fetched small first with the 1K set after the first frame (about 3 MB). The Hat can wait for the steps (the village lane’s `world/arrival/`). The measure fails the run at 10 MB until then.

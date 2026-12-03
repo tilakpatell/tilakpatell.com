@@ -131,7 +131,7 @@ try {
       const mine = new Map();
       page.on('response', (r) => {
         const u = new URL(r.url());
-        if (u.origin !== new URL(base).origin || SOURCE.test(u.pathname) || r.status() >= 300) return;
+        if (u.protocol === 'blob:' || u.origin !== new URL(base).origin || SOURCE.test(u.pathname) || r.status() >= 300) return;
         const said = Number(r.headers()['content-length']);
         const keep = (n) => {
           mine.set(u.pathname, n);
@@ -199,7 +199,11 @@ try {
         console.log(`${tier.padEnd(5)} ${pose.id.padEnd(11)} draws ${String(run.draws).padStart(4)}  tris ${String(run.ktris).padStart(5)}k  progs ${String(run.progs).padStart(3)}  held ${String(run.kept).padStart(3)}  tex ${String(run.textures).padStart(4)}  p50 ${String(run.p50).padStart(6)} ms  max ${String(run.max).padStart(6)}  >50 ${String(run.over50).padStart(3)}  links ${run.links}  mid ${run.mid}  main ${run.main} ms  ratio ${run.ratio} L${run.level}${failed ? `  (${failed})` : ''}`);
       }
       // (the boot slice: a first visit, from the address to the boats on the lake)
-      if (visit === 'first' && stood.some((p) => p.id === 'boats')) boot = sum(mine);
+      if (visit === 'first' && stood.some((p) => p.id === 'boats')) {
+        boot = sum(mine);
+        // (and what it was, heaviest first, for whoever has to bring it down)
+        report.boot = { ...(report.boot ?? {}), [tier]: [...mine.entries()].sort((a, b) => b[1] - a[1]).map(([url, bytes]) => ({ url, kb: Math.round(bytes / 1024) })) };
+      }
       await ctx.close();
     }
     const d = downloadOf({ tier, boot, walked: poses.length === POSES.length ? sum(fetched) : null });
