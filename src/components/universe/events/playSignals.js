@@ -52,6 +52,9 @@
 // (a burst), `reduced` (no blink); and, read when wanted, `side()` (the
 // scene's holder-aware side), `emit` (the crew's lines), `deed(what)`,
 // `pay(what, n)`, `note(text)` (the HUD's), `prepare(o)` (the scene's warm),
+// `stowCache(at, key)` → the hold's line for the cache's goods, or null (the
+// scene's: market/events.js's cacheYield into the crew's hold), `deal(station)`
+// → the line for the trader's deal, or null (market/events.js's dealAt),
 // `solids()` (the frame's), `pick(id)` → whether it picked it (the scene's:
 // J goes there; not over a trip or a pick of your own),
 // `setCameFrom(o)` (the events', sceneEvents.js's).
@@ -78,7 +81,7 @@ const LOST = 1.4; // the burst where it went (the escort's)
 
 export function createSignalsPlay(deps) {
   const { group, hunters = null, traffic = null, npcs = null, pieces = null, universe = UNIVERSE, burn = () => {}, reduced = false } = deps;
-  const { side: sideNow, emit = () => {}, deed = () => {}, pay = () => {}, note = () => {}, prepare = () => {}, solids = () => SOLIDS, pick = () => false, setCameFrom = () => {} } = deps;
+  const { side: sideNow, emit = () => {}, deed = () => {}, pay = () => {}, note = () => {}, prepare = () => {}, solids = () => SOLIDS, pick = () => false, setCameFrom = () => {}, stowCache = () => null, deal = () => null } = deps;
 
   const on = new Map(); // kind → { id, kind, name, at, big, from, side, rule, run }
   let n = 0;
@@ -183,7 +186,9 @@ export function createSignalsPlay(deps) {
         if (who && live && hunters) hunters.pack(who, live, { size: STRANDED.pack, ace: false });
       } else if (e.type === 'opened') {
         pay('found', e.pay);
-        note(EVENT.cache);
+        // (and its goods into the hold: the market's, now and then the area's rare)
+        const got = stowCache(s.at, `${s.id}:${Math.round(s.at?.x ?? s.at?.[0] ?? 0)},${Math.round(s.at?.z ?? s.at?.[2] ?? 0)}`);
+        note(got ? `${EVENT.cache}. ${got}` : EVENT.cache);
         end(s.kind);
       } else if (e.type === 'gone') end(s.kind);
     }
@@ -226,7 +231,9 @@ export function createSignalsPlay(deps) {
     const who = NPCS[plan.npc];
     const k = npcs.add(who, plan.at);
     register('trader', ship, plan.station.at, { n: k, age: 0 });
-    note(EVENT.trader(who.name, plan.station.name));
+    // (and the deal's real: the station pays well for one good a while, market/events.js)
+    const offer = deal(plan.station);
+    note(offer ? `${EVENT.trader(who.name, plan.station.name)}. ${offer}` : EVENT.trader(who.name, plan.station.name));
     return true;
   };
 

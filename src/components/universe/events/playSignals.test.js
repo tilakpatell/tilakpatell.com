@@ -208,6 +208,19 @@ describe('a treasure signal', () => {
     expect(shown(r.group)).toEqual([]);
   });
 
+  it('puts the cache’s goods in the hold as it opens, said with the cache', () => {
+    const r = rig({ rand: () => 0.9 });
+    r.deps = { ...r.deps, stowCache: vi.fn(() => 'Into the hold: 2 components.') };
+    r.p = createSignalsPlay(r.deps);
+    r.p.start('treasure', r.ship, r.ctx());
+    const [run] = r.p.running();
+    r.to(run.at);
+    r.fly(3);
+    expect(r.deps.stowCache).toHaveBeenCalledTimes(1);
+    expect(r.deps.stowCache.mock.calls[0][0]).toEqual(run.at);
+    expect(r.deps.note).toHaveBeenLastCalledWith(`${EVENT.cache}. Into the hold: 2 components.`);
+  });
+
   it('brings its guards with a guarded one, and puts the cache where it’s told', () => {
     const r = rig({ rand: () => 0.1 });
     r.p.start('treasure', r.ship, r.ctx({ at: [0, 0, -100], force: true }));
@@ -350,6 +363,15 @@ describe('a trader', () => {
     expect(run).toMatchObject({ kind: 'trader', name: EVENT.name.trader, big: false, at: station.at });
     expect(r.p.busy).toBe(false);
     expect(r.p.start('trader', r.ship, r.ctx({ zones: [station] }))).toBe(false); // (one at a time)
+  });
+
+  it('makes the deal real: the station it picks pays well for a good, said with the hail', () => {
+    const r = hails();
+    r.deps = { ...r.deps, deal: vi.fn(() => 'They’re paying well for spice there, for 10 minutes') };
+    r.p = createSignalsPlay(r.deps);
+    expect(r.p.start('trader', r.ship, r.ctx({ zones: [station] }))).toBe(true);
+    expect(r.deps.deal).toHaveBeenCalledWith({ id: station.id, name: station.name, at: station.at });
+    expect(r.deps.note).toHaveBeenCalledWith(`${EVENT.trader(NPCS.lando.name, station.name)}. They’re paying well for spice there, for 10 minutes`);
   });
 
   it('is over once the merchant’s gone, or after the most it lasts', () => {
