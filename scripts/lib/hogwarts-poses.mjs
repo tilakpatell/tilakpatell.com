@@ -71,14 +71,17 @@ export const POSES = [
     name: 'Hogsmeade’s street',
     where: 'outside',
     visit: 'sorted',
+    // (the village is gone into as a room is, rooms/hogsmeade.js, and stood in at its own named view of the street)
     go: () => {
       const H = window.__HOGWARTS__;
       H.view(null);
       H.time(16);
-      H.go('hogsmeade');
-      const g = H.world.grounds.groundAt(665, -625);
-      H.view([640, g + 1.7, -600], [690, g + 3, -650]);
+      return H.room('hogsmeade').then(() => {
+        H.view('street');
+        return true;
+      });
     },
+    until: () => window.__HOGWARTS__.state().room === 'hogsmeade',
   },
   {
     id: 'pitch',
@@ -87,6 +90,8 @@ export const POSES = [
     visit: 'sorted',
     go: () => {
       const H = window.__HOGWARTS__;
+      // (out of the village first)
+      if (H.state().room) H.world.out();
       H.view(null);
       H.time(14);
       H.go('pitch');
