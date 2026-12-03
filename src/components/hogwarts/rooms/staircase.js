@@ -144,7 +144,7 @@ function build(rt, ctx = {}) {
   const washes = createWashes(shell.torches.map((c) => ({ at: [c.side * (H - 0.34), c.at[1] + 0.7, c.at[2]], ry: c.side > 0 ? -Math.PI / 2 : Math.PI / 2, w: 2.6, h: 3.6 })));
   washes.set({ k: 0.5 });
   // (a lamp a floor, the side changing floor by floor, and both sides of the Entrance Hall)
-  const lit = { low: 0, mid: 5, high: 10, ultra: 12 }[tier] ?? 5;
+  const lit = { low: 0, mid: 4, high: 8, ultra: 12 }[tier] ?? 4;
   const order = ['0w', '0e', ...Array.from({ length: SHAFT.floors - 1 }, (_, i) => `${i + 1}${i % 2 ? 'w' : 'e'}`), '7e', '4w', '2e'].filter((id) => landingAt(id));
   const POWER = 62;
   const lamps = [];

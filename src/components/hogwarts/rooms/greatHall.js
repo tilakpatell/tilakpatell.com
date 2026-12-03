@@ -268,10 +268,6 @@ function build(rt, ctx = {}) {
   ]);
   const flames = createFlames(shell.cressets.map((c) => [c.at[0], c.at[1] - 0.02, c.at[2]]));
   const tapersLit = createFlames(tapers, { w: 0.05, h: 0.11 });
-  // (the high table’s own light: its candles, as one warm lamp over the middle of it)
-  const high = tier === 'low' ? null : new THREE.PointLight(0xffb070, 20, 16, 1.8);
-  // (out over the table’s front edge: nearer the gold chair, its gilt burnt white)
-  high?.position.set(0, HALL.dais.height + 2.6, plan.staffZ + 2.6);
   const washes = createWashes(shell.cressets.map((c) => ({ at: [c.side * (W - 0.16), c.at[1] + 0.7, c.at[2]], ry: c.side > 0 ? -Math.PI / 2 : Math.PI / 2, w: 3.2, h: 4.4 })));
   const fires = firesAt.map((at) => createFire({ at, w: 1.6, h: 1.25, tongues: 5, tier }));
   const trees = christmas(plan, { load: opts.load ?? ((url) => rt?.assets?.gltf?.(url)) });
@@ -282,7 +278,6 @@ function build(rt, ctx = {}) {
   const daylight = new THREE.DirectionalLight(0xdfe6f0, 0);
   daylight.position.set(-20, 30, 6);
   group.add(ware.group, hourglasses.group, candles.group, ceiling.group, banners.group, windows.group, pools.mesh, shades.mesh, flames.mesh, tapersLit.mesh, washes.mesh, trees.group, hemi, daylight, daylight.target);
-  if (high) group.add(high);
   let gone = false;
   const folk = opts.people === false ? null : people(rt, plan, { tier });
   if (folk) {
