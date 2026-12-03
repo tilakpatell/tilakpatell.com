@@ -338,6 +338,9 @@ function paintDust(g, dust) {
 }
 
 const KIND_R = { world: 7, moon: 5, wonder: 6, station: 5 };
+// (a hand-made world's or station's own radius, of its reach: layout.js's REACH is about 1.9 of its size, its moons
+// and rings out to there. Close in, it's drawn that big: bigger than the ship beside it, as it is)
+const BODY = 0.52;
 // (from far out a place is a far light, small on a great deal of space; close in, it has its size)
 const FAR_SIZE = { universe: 0.62, neighbourhood: 0.8, system: 1 };
 // the Expanse's named regions (chart/regionMarks.js), each a wash of its colour on the plane, as wide as it is
@@ -469,10 +472,24 @@ function paintMarks(g, view, placed, dim, lightOf, level, minor) {
       g.lineTo(x, y + 4);
       g.stroke();
     } else {
-      const r = (KIND_R[mark.kind] ?? (mark.generated ? 3.6 : 5)) * k;
+      const dot = (KIND_R[mark.kind] ?? (mark.generated ? 3.6 : 5)) * k;
+      // (its own size once the chart is close enough to show it, a light of its kind before)
+      const own = mark.generated || !KIND_R[mark.kind] || mark.kind === 'wonder' ? 0 : p.size * BODY;
+      const r = Math.max(dot, mark.kind === 'station' ? own / 1.2 : own);
+      // (its glow keeps to a light's size: round a body drawn big it's a rim, not a fog over the chart)
+      const glow = Math.min(r * 3.2, r + 28);
       g.globalCompositeOperation = 'lighter';
-      g.drawImage(sprite('halo', mark.color), x - r * 3.2, y - r * 3.2, r * 6.4, r * 6.4);
+      g.drawImage(sprite('halo', mark.color), x - glow, y - glow, glow * 2, glow * 2);
       g.globalCompositeOperation = 'source-over';
+      // (how far its moons and rings reach, once that's well wider than its light)
+      if (own > dot * 1.6 && p.size > r + 6) {
+        g.strokeStyle = tint(mark.color, 0.22);
+        g.setLineDash([2, 5]);
+        g.beginPath();
+        g.ellipse(x, y, p.size, p.size * flat, 0, 0, TAU);
+        g.stroke();
+        g.setLineDash([]);
+      }
       if (mark.kind === 'station') {
         // a station: a diamond, lit from its upper left
         g.fillStyle = mark.color;

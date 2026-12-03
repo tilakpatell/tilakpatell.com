@@ -347,4 +347,15 @@ export const CHART_WORDS = {
   cameFrom: 'Where you came from',
   holder: (name) => `${PLACE.facts.held} ${PLACE.held(name)}`,
   looking: 'Still looking through the places you know…',
+  // the helm (chart/helm.js): the ship driven across the chart; what its bar says, and why it can't be driven
+  helm: {
+    keys: 'W A S D to drive',
+    drive: 'or the arrows drive the ship across the chart, and a click on it sends the ship there;',
+    under: 'Under way',
+    none: '',
+    foot: 'Back in the ship to drive it',
+    down: 'The ship is down',
+    jumping: 'Mid-jump',
+    jammed: 'Jammed: the helm is held',
+  },
 };

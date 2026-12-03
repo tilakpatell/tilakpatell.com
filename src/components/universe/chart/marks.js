@@ -21,9 +21,9 @@
 //   (a pilot, a fight, the traffic, an event, the way back): no place of the
 //   core's, no region and no generated place
 // presetView(id, ship), presetOf(view), openView(ship)
-// navOpen(ship) → the view the nav map opens on: openView's, STAGE.open times
-//   wider at the universe level (the hand-made universe a knot of lights with
-//   the Expanse's named regions round it); in the Curve, close in, as it was
+// OPEN, navOpen(ship) → the view the nav map opens on: close in on the ship, at
+//   the map's scale, as wide as it takes to have the nearest place on the
+//   stage; with no ship, everything, STAGE.open times wider than openView's
 
 import { STAGE } from './stage';
 import { CHART_VIEWS, DESTINATIONS } from '../nav';
@@ -158,7 +158,28 @@ export function openView(ship) {
   return createView({ ...LENS, focus, range: curveFrom(focus) <= SECTORS.rickmorty.edge ? CHART_VIEWS.rickmorty.r : Math.max(CHART.range.open, CHART_VIEWS.all.r), follow: true });
 }
 
+// The nav map opens close in on the ship, at the map's own scale: near
+// enough that the ship (helm.js's shipLength: as long as a station is wide)
+// is a ship among what's round it, a station its size, a world or the sun
+// well over it. Opened on everything, the ship was a marker bigger than a
+// neighbourhood and the map a knot of lights under it. It opens as near as
+// OPEN.near when the ship is at a place (helm.js's SHIP_AT: the ship a
+// station's width there), and wider the further the nearest one is
+// (OPEN.room times as far: the place inside the stage, not on its edge), so
+// there's always somewhere on the stage to drive to, out to OPEN.far, and
+// no wider: the ship is what the map opens on, big enough to see and drive.
+// The Universe chip is the way out to everything. With no ship
+// there's none to size the map by: everything, STAGE.open times wider than
+// the hand-made places need, the Expanse's regions round them.
+export const OPEN = Object.freeze({ near: 210, far: 2400, room: 1.15, pad: 60 });
 export function navOpen(ship) {
   const v = openView(ship);
-  return levelOf(v.range) === 'universe' ? { ...v, range: v.range * STAGE.open } : v;
+  if (!v.follow) return levelOf(v.range) === 'universe' ? { ...v, range: v.range * STAGE.open } : v;
+  // (how far the nearest place's edge is, across the plane: the sun too, the home system's middle)
+  let gap = Infinity;
+  for (const m of HAND_MARKS) {
+    if (!m.pickable && m.kind !== 'sun') continue;
+    gap = Math.min(gap, Math.hypot(m.at[0] - v.focus[0], m.at[2] - v.focus[2]) - (m.reach ?? 0));
+  }
+  return { ...v, range: Math.min(OPEN.far, Math.max(OPEN.near, Math.max(0, gap) * OPEN.room + OPEN.pad)) };
 }

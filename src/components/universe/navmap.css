@@ -213,6 +213,18 @@
 .navmap-ship-ring { fill: none; stroke: rgb(159 216 255 / 0.6); stroke-width: 1; stroke-dasharray: 2 5; vector-effect: non-scaling-stroke; }
 .navmap-ship-halo { fill: rgb(159 216 255 / 0.12); stroke: rgb(159 216 255 / 0.5); stroke-width: 1; vector-effect: non-scaling-stroke; animation: navmap-ping 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes navmap-ping { from { transform: scale(0.5); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+/* the ship in 3D (chart/ShipModel.jsx): a small canvas over the stage, riding a little over its shadow on the plane,
+   lit round its edge so it stands off the dark; under way at the helm, its wake behind it and its ring held still */
+.navmap-ship3d { position: absolute; z-index: 0; pointer-events: none; filter: drop-shadow(0 0 6px rgb(159 216 255 / 0.55)) drop-shadow(0 2px 3px rgb(0 0 0 / 0.5)); animation: navmap-ride 2.6s ease-in-out infinite; }
+@keyframes navmap-ride { 50% { translate: 0 -2px; } }
+.navmap-ship3d canvas { display: block; width: 100%; height: 100%; }
+.navmap-chart[data-driving] .navmap-ship3d { animation: none; }
+.navmap-ship-shadow { fill: rgb(0 2 8 / 0.5); filter: blur(3px); }
+.navmap-ship[data-model] .navmap-ship-halo { fill: rgb(159 216 255 / 0.08); }
+.navmap-ship[data-driving] .navmap-ship-halo { animation: none; opacity: 0.6; }
+.navmap-ship-wake { fill: rgb(143 224 255 / 0.5); filter: blur(2.5px); animation: navmap-engine 0.5s ease-in-out infinite; }
+.navmap-helm { flex: 0 1 auto; color: rgb(207 233 255 / 0.78); }
+.navmap-helm[data-driving] { border-color: rgb(143 224 255 / 0.55); color: #cfe9ff; }
 .navmap-pilot { fill: #7dff9a; stroke: #04120a; stroke-width: 1; filter: drop-shadow(0 0 3px #7dff9a); }
 
 /* The places: a dot each, a button round it, and its name on whichever
@@ -428,7 +440,8 @@
   .navmap-chart::after { background: repeating-linear-gradient(0deg, rgb(159 216 255 / 0.022) 0 1px, transparent 1px 3px); }
   .navmap-bar { position: static; max-width: none; flex-wrap: wrap; justify-content: space-between; }
   .navmap-readout { flex: 1 1 12rem; padding: 0.3rem 0.6rem; white-space: normal; }
-  .navmap-scale { display: none; } /* (a phone's bar has the room for where the ship is and the tools, no more) */
+  .navmap-scale,
+  .navmap-helm { display: none; } /* (a phone's bar has the room for where the ship is and the tools, no more) */
   .navmap-side { grid-column: auto; }
   .navmap-title, .navmap-head .navmap-kicker { text-shadow: none; }
   .navmap-side { padding: 0.75rem; gap: 0.6rem; }
@@ -453,6 +466,8 @@
   .navmap-course,
   .navmap-sight path,
   .navmap-ship-engine,
+  .navmap-ship3d,
+  .navmap-ship-wake,
   .navmap-ship-halo,
   .navmap-place[aria-current='location'] .navmap-dot { animation: none; }
 }

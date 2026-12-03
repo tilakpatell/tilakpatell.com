@@ -253,6 +253,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       escape: () => view.current?.escape?.() ?? false,
       whole: () => view.current?.whole?.() ?? false,
       travel: (id, d) => view.current?.travel?.(id, d) ?? false,
+      moveTo: (pose) => view.current?.moveTo?.(pose) ?? false, // (the nav map's helm: the ship put where it was driven to)
       where: () => view.current?.where?.() ?? null,
       crossNow: () => view.current?.crossNow?.(),
       // (what a touch screen's thumbs gave up to the flight menu: the cockpit's view, and Rick's portal gun)
