@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUDGET, POSES, budgetFor, leftBehind, overBudget, rowOf, tableOf } from './hogwarts-poses.mjs';
+import { BUDGET, POSES, budgetFor, downloadOf, downloadTable, leftBehind, overBudget, rowOf, tableOf } from './hogwarts-poses.mjs';
 
 describe('the poses Hogwarts is measured at', () => {
   it('are the design’s six and the arrival’s station, each named once', () => {
@@ -51,5 +51,17 @@ describe('what a visit to a room leaves behind', () => {
   it('skips a tier with one of the two rows missing or unread', () => {
     expect(leftBehind([row('lawnAfter', 'high', 114, 86, 70)])).toEqual([]);
     expect(leftBehind([row('lawnAfter', 'high', null, 86, 70), row('lawnTwice', 'high', 400, 86, 70)])).toEqual([]);
+  });
+});
+
+describe('the download against the design’s', () => {
+  it('rounds to a tenth of a megabyte and says nothing under the table', () => {
+    const d = downloadOf({ tier: 'high', boot: 6.24 * 1048576, walked: 20 * 1048576 });
+    expect(d).toMatchObject({ bootMB: 6.2, walkedMB: 20, over: [] });
+  });
+  it('names the slice that is over, and leaves an unwalked one a dash', () => {
+    const d = downloadOf({ tier: 'low', boot: 11 * 1048576 });
+    expect(d.over).toEqual(['low: the boot slice fetched 11 MB, over 10']);
+    expect(downloadTable([d]).split('\n')[2]).toBe('| low | 11 | 10 | – | 48 |');
   });
 });

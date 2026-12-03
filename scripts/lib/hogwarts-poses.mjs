@@ -10,6 +10,7 @@
 //   budgetFor(where, tier) → { draws, tris }
 //   rowOf({ tier, pose, row, held, … }) → a run’s record
 //   overBudget(run) → what is over, as sentences (none: [])
+//   DOWNLOAD: { boot, walked } MB; downloadOf({ tier, boot, walked }) → its MB and what is over; downloadTable(rows)
 //   leftBehind(runs) → what two more visits to the Great Hall left held, over the design’s 12 %, as sentences
 //   tableOf(runs) → the evidence README’s table, Markdown
 //
@@ -156,6 +157,24 @@ export const POSES = [
     },
   },
 ];
+
+// The design’s download (§2), in MB: the boot slice (the arrival, the grounds round the castle,
+// the three friends and Hagrid) and the whole world walked.
+export const DOWNLOAD = { boot: 10, walked: 48 };
+const mb = (bytes) => Math.round((bytes / 1048576) * 10) / 10;
+// what a tier fetched, against the design’s: { tier, boot, walked } in bytes (null: not walked
+// this run) → { tier, bootMB, walkedMB, over: sentences }
+export function downloadOf({ tier, boot = null, walked = null }) {
+  const over = [];
+  if (boot != null && boot > DOWNLOAD.boot * 1048576) over.push(`${tier}: the boot slice fetched ${mb(boot)} MB, over ${DOWNLOAD.boot}`);
+  if (walked != null && walked > DOWNLOAD.walked * 1048576) over.push(`${tier}: the poses walked fetched ${mb(walked)} MB, over ${DOWNLOAD.walked}`);
+  return { tier, bootMB: boot == null ? null : mb(boot), walkedMB: walked == null ? null : mb(walked), over };
+}
+export function downloadTable(rows) {
+  const lines = ['| tier | the boot slice, MB | of | every pose walked, MB | of |', '| --- | ---: | ---: | ---: | ---: |'];
+  for (const r of rows) lines.push(`| ${r.tier} | ${r.bootMB ?? '–'} | ${DOWNLOAD.boot} | ${r.walkedMB ?? '–'} | ${DOWNLOAD.walked} |`);
+  return lines.join('\n');
+}
 
 // The design’s memory target (§2): after a tour, within 12 % of what was held before it.
 export const KEPT = 0.12;
