@@ -647,28 +647,25 @@ What changed, in `src/components/hogwarts/rooms/paintings/` and `rules/paintings
 - **The other rooms**: the Great Hall’s ends hung with four tapestries, twenty portraits up between its windows and the stretch by the dais hung close (81 pictures, 0 before), armour either side of the doors; Charms 52 (3 flat before), Defence 41 (3) and two suits of armour, the kitchens 43 (1), the library’s walls over the stacks 96 (0) and two marble busts, the Potions dungeon 8 plates (0), Ravenclaw 4 charts and maps (0), Gryffindor 6 (4), Slytherin 6 (4); Hufflepuff’s 3 and the Room of Requirement’s 7 are painted now where they were flat.
 - **Low only gets cheaper**: low hangs the rooms’ old pictures painted, none of the new walls, no armour or busts; the staircase hangs 56 (65 before) in one atlas, one draw.
 
-Measured with `node scripts/hogwarts-room-shots.mjs room:view …` (software GL, 1280 × 800, the hour 16:00, each view held 7–12 s; the room’s own draws and thousands of triangles, `info()`). Before is the branch’s base, after the branch.
+Measured with `node scripts/hogwarts-room-shots.mjs room:view …` (software GL, 1280 × 800, the hour 16:00, each view held 7–12 s; the room’s own draws and thousands of triangles, `info()`). On `high`, before is `main` at 97eff1ac (with #1417’s kit and pictures) and after is this branch merged with it, shot one after the other; the `low` rows were shot against the branch’s first base, 1cd6e3ff, before the merge.
 
 | room · view | tier | before: draws / k tris | after |
 | --- | --- | --- | --- |
-| greatHall · doors | high | 75 / 343 | 85 / 384 |
-| greatHall · hourglasses | high | 80 / 390 | 87 / 406 |
-| greatHall · dais | high | 80 / 398 | 90 / 482 |
-| staircase · shaft | high | 46 / 91 | 54 / 217 |
-| staircase · fourth | high | 46 / 91 | 54 / 217 |
-| staircase · top | high | 46 / 91 | 54 / 217 |
-| gryffindor · hearth | high | 48 / 51 | 43 / 51 |
-| gryffindor · stairs | high | 48 / 51 | 43 / 51 |
-| slytherin · hearth | high | 44 / 44 | 39 / 45 |
-| ravenclaw · room | high | 35 / 47 | 39 / 48 |
-| hufflepuff · room | high | 45 / 47 | 42 / 48 |
-| library · aisle | high | 21 / 206 | 28 / 223 |
-| library · stacks | high | 21 / 206 | 28 / 223 |
-| potions · benches | high | 36 / 106 | 39 / 106 |
-| charms · class | high | 26 / 30 | 24 / 39 |
-| defence · platform | high | 27 / 14 | 28 / 27 |
-| kitchens · tables | high | 35 / 141 | 39 / 146 |
-| requirement · corridor | high | 28 / 5 | 19 / 4 |
+| greatHall · doors | high | 85 / 398 | 91 / 395 |
+| greatHall · dais | high | 86 / 423 | 94 / 463 |
+| staircase · shaft | high | 48 / 94 | 58 / 220 |
+| staircase · fourth | high | 48 / 94 | 58 / 220 |
+| staircase · top | high | 48 / 94 | 58 / 220 |
+| gryffindor · hearth | high | 47 / 52 | 49 / 52 |
+| slytherin · hearth | high | 41 / 45 | 43 / 45 |
+| ravenclaw · room | high | 38 / 48 | 43 / 48 |
+| hufflepuff · room | high | 44 / 47 | 46 / 48 |
+| library · aisle | high | 23 / 209 | 30 / 226 |
+| potions · benches | high | 40 / 107 | 44 / 108 |
+| charms · class | high | 23 / 32 | 27 / 40 |
+| defence · platform | high | 24 / 16 | 31 / 28 |
+| kitchens · tables | high | 37 / 144 | 42 / 149 |
+| requirement · corridor | high | 18 / 5 | 21 / 5 |
 | greatHall · doors | low | 75 / 178 | 75 / 178 |
 | staircase · shaft | low | 46 / 94 | 46 / 93 |
 | charms · class | low | 25 / 18 | 18 / 18 |
