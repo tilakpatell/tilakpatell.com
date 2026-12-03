@@ -808,11 +808,13 @@ export async function create(canvas, ctx) {
     prepare: (o) => sendAndWarm(o), dress: (look, o, build) => landing.dress(look, o, build), // (both declared further down)
     keyed: import.meta.env.DEV,
     onSector: (id) => {
-      if (!inExpanse(id) || id === 'E:0,0') return;
-      const text = chartSector(id) ?? regionNote(id) ?? id; // (charted whatever is said)
-      // (the law's word on crossing the line, wantedNote's, and where a black hole threw you, stay up)
+      const out = inExpanse(id) && id !== 'E:0,0';
+      const charted = out ? chartSector(id) : null; // (charted whatever is said)
+      // (the law's word on crossing the line, wantedNote's, and where a black hole threw you, stay up; the sector
+      // before is kept with them, so an area crossed into under one is named at the next line)
       if (state.note?.keep && state.note.until > wall()) return;
-      state.note = { text, until: wall() + 3.5 };
+      if (out) state.note = { text: charted ?? regionNote(id, state.sectorWas) ?? id, until: wall() + 3.5 };
+      state.sectorWas = id; // (a major area is named once, crossing into it: regionOf.js)
     },
   });
   const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id) => flyInto(id), open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), prepare: (o) => warm(o), model: () => state.model, begin: (id) => { powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down)

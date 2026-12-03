@@ -15,6 +15,8 @@
 .mw-hud-bottom { bottom: 0; justify-content: center; padding-bottom: max(clamp(1rem, 4vh, 2.2rem), env(safe-area-inset-bottom, 0px)); } /* clear of a phone's home bar */
 .mw-eyebrow { margin: 0; color: #ffd9a4; font: 600 0.78rem/1 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
 .mw-title { margin: 0.45rem 0 0; color: #fff4e2; font: 400 clamp(1.7rem, 1.1rem + 2.4vw, 3rem)/1.05 'Yatra One', Georgia, serif; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55); }
+/* the raga the room is in, and when it is sung: why the sky is as it is */
+.mw-raga { margin: 0.4rem 0 0; color: #ffe2b8; font: 600 0.92rem/1.3 var(--font-mono); letter-spacing: 0.02em; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
 .mw-help { max-width: 34rem; margin: 0.7rem 0 0; padding: 0.5rem 0.75rem; border-radius: 8px; background: rgba(20, 14, 30, 0.55); color: #fbead2; font-size: 0.88rem; line-height: 1.4; backdrop-filter: blur(6px); }
 .mw-chip { flex: none; min-height: 40px; padding: 0 0.9rem; border: 1px solid rgba(255, 228, 190, 0.45); border-radius: 999px; background: rgba(20, 14, 30, 0.5); color: #fff1dc; font-size: 0.85rem; backdrop-filter: blur(6px); }
 .mw-chip:hover { background: rgba(40, 26, 50, 0.7); }

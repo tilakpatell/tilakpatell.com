@@ -17,15 +17,21 @@
 .tb2-ripple text { font: 700 13px/1 var(--font-sans); fill: #fff6e1; paint-order: stroke; stroke: rgba(20, 12, 6, 0.75); stroke-width: 3px; }
 @keyframes tb2-ripple { 0% { transform: scale(0.4); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
 .tb2-caption { min-height: 1.4em; margin-top: 0.4rem; text-align: center; font-size: 0.82rem; color: var(--muted); }
-.tb2-pads { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.45rem; }
+/* the bols laid out as their keys are: two rows of the keyboard, the home row and three above it */
+.tb2-pads { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0.4rem; }
+.tb2-pads .tabla-pad { grid-row: var(--row); grid-column: var(--col); }
 .tb2-pads .tabla-pad { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; min-height: 54px; padding: 0.35rem 0.25rem; }
 .tb2-pads .tabla-pad::before { content: ''; position: absolute; left: 8px; right: 8px; top: 5px; height: 2px; border-radius: 2px; background: var(--border-strong); opacity: 0.7; }
 .tb2-pads .tabla-pad[data-drum='dayan']::before { background: #b77a3f; }
 .tb2-pads .tabla-pad[data-drum='bayan']::before { background: #7b8fa6; }
 .tb2-pads .tabla-pad[data-drum='dayan bayan']::before { background: linear-gradient(90deg, #b77a3f 50%, #7b8fa6 50%); }
 .tb2-pads .tabla-pad:active { transform: translateY(1px); }
-@media (max-width: 1023px) { .tb2-pads { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-@media (max-width: 639px) { .tb2-pads { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tb2-pads .palette-kbd { display: none; } }
+/* on a phone there are no keys: four across, the commonest bols first, each big enough for a thumb */
+@media (max-width: 639px) { .tb2-pads { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tb2-pads .tabla-pad { grid-row: auto; grid-column: auto; order: var(--n); min-height: 58px; } .tb2-pads .palette-kbd { display: none; } }
+/* the keys for the theka's controls, shown where there is a keyboard to press them on */
+.tb2-keys { display: inline-flex; align-items: center; gap: 0.25rem; }
+.tb2-keys-in { margin-left: 0.4rem; }
+@media (max-width: 639px), (hover: none) { .tb2-keys, .tb2-withkeys { display: none; } }
 .tb2-grid .taal-beat[data-tihai] { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); border-style: dashed; }
 .tb2-grid .taal-beat[data-tihai][data-now] { background: color-mix(in srgb, var(--accent) 26%, var(--surface)); border-style: solid; }
 @media (prefers-reduced-motion: reduce) { .tb2-drum[data-struck], .tb2-ripple { animation: none; } }
@@ -36,6 +42,14 @@
 .sn2-inlay-leaf { fill: #efe5cc; opacity: 0.62; }
 .sn2-inlay-dot { fill: #efe5cc; opacity: 0.7; }
 .sn2-fret[data-out] > path:first-of-type { opacity: 0.5; }
+/* the fret chosen to be moved, of the player's own */
+.sn2-fret[data-sel] > path:first-of-type { stroke: #ffd27a; stroke-width: 4.6; opacity: 1; filter: drop-shadow(0 0 3px rgba(255, 210, 122, 0.9)); }
+.sn2-labels > span[data-sel] { color: var(--accent-text); opacity: 1; text-decoration: underline; text-underline-offset: 0.25em; }
+.sn2-labels > span[data-open] { font-style: italic; }
+.fret-bench { display: grid; gap: 0.6rem; padding: 0.85rem 1rem; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.fret-bench-on { font-size: 0.9rem; font-weight: 600; color: var(--text); }
+.fret-bench-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; }
+.fret-bench .seg > button:disabled { opacity: 0.45; cursor: default; }
 .sn2-chikari-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
 .sn2-slider { display: flex; flex: 1 1 220px; align-items: center; gap: 0.75rem; min-width: 0; font-size: 0.875rem; color: var(--text-body); }
 .sn2-slider > span:first-child { min-width: 4.2rem; }
