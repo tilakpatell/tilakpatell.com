@@ -239,6 +239,18 @@ What was trimmed: the castle’s fine work (the windows’ surrounds, mullions a
 
 Which kind of cost the rest is: the lawn again at a quarter of the pixels (`VIEW=320x200`) is 468 ms on main and 571 ms here on `high`, 22 ms and 38 ms on `low`. The gap is about the same milliseconds at either size (103 against 133 on `high`; measured before the last round on `low`, which then took the triangles out), so it is the triangles’ cost, not the pixels’: a software renderer pays for every vertex, a graphics chip barely notices these, and the frame stays inside the design’s ceiling.
 
+### The first download, after #1386
+
+What the world fetches up to fifteen seconds after its first frame, from a cold cache, by the network’s own log (asset files only, the page’s code left out; headless, the lawn’s start). Before #1386 none of the grounds’ models existed, so their share was nothing.
+
+| visit | tier | #1386 as merged: all assets | of which the grounds’ models | after: all assets | of which the grounds’ models |
+| --- | --- | ---: | ---: | ---: | ---: |
+| returning (the lawn) | high | 14.4 MB | 3.70 MB | 11.7 MB | 0.95 MB |
+| first (the arrival) | high | 15.4 MB | 0 | 15.4 MB | 0 |
+| returning (the lawn) | low | 3.2 MB | 0 | 3.2 MB | 0 |
+
+What #1386 fetched at the lawn: the boathouse’s middle cut (1.41) and light cut (0.59), the pitch’s towers (0.70), the Willow’s middle (0.46) and light cut (0.16), the greenhouses (0.25), the boats (0.13), the stones. What was wrong: both cuts of a model were fetched as soon as it was within 470 m. Now a model’s light cut is fetched within 330 m (the boathouse and its boats, under their cliff, within 200 m) and its middle cut only within 150 m; nothing is drawn past 320 m. What is left at the lawn is the towers’ and the greenhouses’ light cuts, both in sight from the start. On a first visit the grounds’ models are not fetched at all during the arrival; the rest of that download (the cast, the trees’ kit, the ground’s scans) is other lanes’.
+
 ## The cast whole, and the hall inside its budget (2026-12-03, pull request #1397)
 
 Lane 1’s second slice. The method for the figures: a bare page that loads one model on a classic renderer with one light (no world, no ink line, no shadows), so a fault that shows there is the model’s and one that only shows in the world is the world’s; then the same figure in the world, close, on `high`, `mid` and `low`.
