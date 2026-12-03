@@ -476,3 +476,7 @@ Hagrid at the push-off on `high`, `main` before #1388’s winding and now:
 He is whole but for a few pale wedges low on the coat (the cuts’ own, in the handoff). He reads dark because he is seen from behind with his lantern beyond him at night: that is the shot’s staging and its light (the village lane’s `world/arrival/`), not the figure’s surface; and the boat still sits in the strand to its gunwale at this beat.
 
 Hogsmeade’s street as the sixth pose now stands in it (`high`): ![](frame-all-hogsmeade.webp)
+
+### The boot slice with every cut in (`main` at c121a3753 and this branch, 2026-12-03)
+
+A first visit on `high`, the address to the boats, by the network’s log (`node scripts/hogwarts-check.mjs station boats`): **9.8 MB**, under the design’s 10, and the run passes its line. From 16.6 with the castle’s lane first merged: the castle’s grounds models by distance (#1398), the nature kit as the grounds use it (this pull request, 3.0), the Sorting Hat with its beat (#1385, 0.46), the castle’s scans when the castle is first in reach (#1401, 1.6). What it is now: the kit 1.9, the crowd’s four stand-in bodies and their clips 1.9, the ground’s and the trees’ scans 5.3, the cast on stage 0.7.
