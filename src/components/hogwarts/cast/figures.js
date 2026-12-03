@@ -22,7 +22,8 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { createAnimator } from '../../../lib/three/animator';
 import { faceAhead, forFigure, heading } from '../../../lib/three/clipLibrary';
 import { inkHull } from '../../../lib/three/inkNodes';
-import { rewind } from './winding';
+import { creased, facing } from './normals';
+import { even } from './skin';
 
 // (Lane B’s folder, which has nothing in it until its first figures land: built
 // here from its parts so the pack check doesn’t ask the install for a folder
@@ -112,17 +113,41 @@ async function made(name, g, files) {
   const scene = g?.scene;
   const hips = scene?.getObjectByName('Hips');
   if (!hips?.parent) return null;
-  // (every triangle wound the way its normals face, once, in the model as loaded: winding.js says why)
+  // (its normals made again, smooth to a crease, once, in the model as loaded: normals.js says why)
   scene.traverse((o) => {
     const g = o.geometry;
-    if (!g?.index || !g.attributes.normal || g.userData.rewound) return;
-    const flat = (at) => {
-      const out = new Float32Array(at.count * 3);
-      for (let i = 0; i < at.count; i++) out.set([at.getX(i), at.getY(i), at.getZ(i)], i * 3);
-      return out;
-    };
-    if (rewind(flat(g.attributes.position), flat(g.attributes.normal), g.index.array)) g.index.needsUpdate = true;
-    g.userData.rewound = true;
+    const nrm = g?.attributes.normal;
+    if (!g?.index || !nrm || g.userData.creased) return;
+    const pos = g.attributes.position;
+    const flat = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      flat[i * 3] = pos.getX(i);
+      flat[i * 3 + 1] = pos.getY(i);
+      flat[i * 3 + 2] = pos.getZ(i);
+    }
+    const made = creased(flat, g.index.array);
+    // (back into the model’s own packed normals: a byte an axis is enough for a toy’s paint)
+    for (let i = 0; i < nrm.count; i++) if (made[i * 3] || made[i * 3 + 1] || made[i * 3 + 2]) nrm.setXYZ(i, made[i * 3], made[i * 3 + 1], made[i * 3 + 2]);
+    nrm.needsUpdate = true;
+    g.userData.creased = true;
+    // (and its skin’s cliffs worn down, so a coat sat down in is not pulled into spikes: skin.js)
+    const sj = g.attributes.skinIndex;
+    const sw = g.attributes.skinWeight;
+    if (!o.isSkinnedMesh || !sj || !sw) return;
+    const joints = new Uint16Array(sj.count * 4);
+    const weights = new Float32Array(sw.count * 4);
+    for (let i = 0; i < sj.count; i++)
+      for (let k = 0; k < 4; k++) {
+        joints[i * 4 + k] = sj.getComponent(i, k);
+        weights[i * 4 + k] = sw.getComponent(i, k);
+      }
+    if (!even(flat, g.index.array, joints, weights, { bones: o.skeleton.bones.length })) return;
+    for (let i = 0; i < sj.count; i++) {
+      sj.setXYZW(i, joints[i * 4], joints[i * 4 + 1], joints[i * 4 + 2], joints[i * 4 + 3]);
+      sw.setXYZW(i, weights[i * 4], weights[i * 4 + 1], weights[i * 4 + 2], weights[i * 4 + 3]);
+    }
+    sj.needsUpdate = true;
+    sw.needsUpdate = true;
   });
   scene.updateMatrixWorld(true);
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
@@ -147,6 +172,29 @@ async function made(name, g, files) {
   const top = (crown ? crown.getWorldPosition(new THREE.Vector3()).y : box.max.y) - ground;
   if (!(top > 0.1)) return null;
   return { name, scene, own, up, hipsY: hips.position.y, ahead: own.walk ? heading(own.walk, up) : null, top, ground };
+}
+
+// The geometry a figure’s ink hull draws: the figure’s own vertices, without
+// the triangles folded under their neighbours (normals.js’s `facing` says
+// why). Made once a geometry and kept on it, so every clone’s hull shares it.
+function hullOf(g) {
+  if (g.userData.hull) return g.userData.hull;
+  const pos = g.attributes.position;
+  const ink = g.attributes.inkNormal;
+  if (!g.index || !ink) return g;
+  const flat = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    flat[i * 3] = pos.getX(i);
+    flat[i * 3 + 1] = pos.getY(i);
+    flat[i * 3 + 2] = pos.getZ(i);
+  }
+  const hull = new THREE.BufferGeometry();
+  for (const name of Object.keys(g.attributes)) hull.setAttribute(name, g.attributes[name]);
+  hull.setIndex(new THREE.BufferAttribute(facing(flat, ink.array, g.index.array), 1));
+  hull.boundingSphere = g.boundingSphere;
+  hull.boundingBox = g.boundingBox;
+  g.userData.hull = hull;
+  return hull;
 }
 
 export const forgetFigures = () => {
@@ -198,7 +246,12 @@ export function figure(name, { rt = null, height = heightOf(name), seed = 0, ink
     model.scale.setScalar(k);
     model.position.y = -tpl.ground * k;
     group.add(model);
-    if (ink && !material) materials.add(inkHull(model, INK / k));
+    if (ink && !material) {
+      materials.add(inkHull(model, INK / k));
+      model.traverse((o) => {
+        if (o.userData.ink) o.geometry = hullOf(o.geometry);
+      });
+    }
     const anim = createAnimator(model, { clips: tpl.own, hipsY: tpl.hipsY, up: tpl.up, key: `hogwarts:${name}:${k.toFixed(2)}`, seed, unit: k });
     const strides = anim.loco?.strides ?? {};
     st = { model, anim, materials, walkV: strides.walk?.speed ?? 0.9 * k, runV: strides.run?.speed ?? 2.6 * k };
