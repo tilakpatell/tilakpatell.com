@@ -7,17 +7,31 @@
 // walls; Esc is the way out (the kit’s Exit says so), and E at one of its
 // doors goes on into the next room or out.
 //
+// A room is seen by its own light, not the hour outside: the host puts out every light
+// outside it, rights its hemisphere lights (their sky is toward where they stand in the
+// world), turns off the look’s bounce of the lawn, and sets the look’s full light and the
+// exposure (a room’s `full`, `exposure` and `shade` say otherwise; the defaults 1.2, 1.6
+// and a warm dark). The grounds’ next relight puts theirs back.
+//
 //   ROOM_ORIGIN: [x, y, z]   (rooms/index.js’s, Lane C’s, when it lands)
 //   LOCAL: { id: { name, load } } the rooms this lane has made, until the registry lists them
 //   solidsOf(colliders) → [{ at, r }]: circles for the walk (a box laid as a row of them)
-//   createRoomHost({ rt, scene, camera, house, tier, reduced, outside, lights, tell, load, context })
+//   createRoomHost({ rt, scene, camera, house, tier, reduced, outside, lights, tell, load, context, lesson })
 //     → { enter(id, { at, yaw, props, walk, from }) → Promise<room>, back() → bool, leave(), room, id,
 //         step(dt, input, touch) → bool, place(at, yaw), walk(at, yaw), word(text), dispose() }
 //     outside: the grounds’ objects hidden while in a room; lights: the grounds’ lights, dimmed
 //     context() → props every room is built with (the house, the Sorting’s password, the hour)
 //     out() → the world’s way out to the grounds (a room’s great doors)
+//     lesson(id, { p, yaw }) → a lesson started where a classroom sets it out (p in the world), Lane E’s;
+//       left out, a classroom’s lesson door says the lesson isn’t on
 //     tell('room', { id, name } | null) as one is entered or left; tell('near', { door } | null) at a door inside
 //     back(): out of a room gone into from another, back into that one at the door you took; false if none
+//
+// A room may stand in the world instead (`origin`: [x, y, z], where its own
+// frame’s origin goes; the Astronomy Tower’s top on the far castle’s
+// gallery), and then the grounds stay up round it: everything the walk and
+// the doors read is offset by where it stands, and frame([x, z]) gives the
+// room’s own coordinates back (the Map’s).
 //
 // A room’s module (its default export) has build(rt, ctx) → room, or a
 // Promise of one; ctx: { house, tier, renderer, props, from, leave(), say(text),
@@ -50,6 +64,13 @@ export const LOCAL = {
   ravenclaw: { name: 'The Ravenclaw common room', load: () => import('./common/ravenclaw.js') },
   hufflepuff: { name: 'The Hufflepuff common room', load: () => import('./common/hufflepuff.js') },
   kitchens: { name: 'The kitchens', load: () => import('./kitchens.js') },
+  library: { name: 'The library', load: () => import('./library.js') },
+  potions: { name: 'The Potions dungeon', load: () => import('./potions.js') },
+  charms: { name: 'The Charms classroom', load: () => import('./charms.js') },
+  defence: { name: 'The Defence Against the Dark Arts classroom', load: () => import('./defence.js') },
+  requirement: { name: 'The Room of Requirement', load: () => import('./requirement.js') },
+  owlery: { name: 'The Owlery', load: () => import('./owlery.js') },
+  astronomy: { name: 'The top of the Astronomy Tower', load: () => import('./astronomy.js') },
   // Hogsmeade (Lane F): the village as an outdoor set, three insides, the Shack and the passage to it
   hogsmeade: { name: 'Hogsmeade', hub: true, load: () => import('./hogsmeade.js') },
   honeydukes: { name: 'Honeydukes', load: () => import('./honeydukes.js') },
@@ -85,7 +106,7 @@ export function solidsOf(colliders = []) {
 
 const NEAR = 2.2; // m from a door’s middle, beyond its own reach, its prompt shows
 
-export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduced = false, outside = [], lights = [], tell = () => {}, load = (id) => LOCAL[id]?.load?.(), context = () => ({}), out: out_ = null }) {
+export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduced = false, outside = [], lights = [], tell = () => {}, load = (id) => LOCAL[id]?.load?.(), context = () => ({}), out: out_ = null, lesson = null }) {
   let room = null;
   let id = null;
   let walker = null;
@@ -97,41 +118,107 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     else host.leave();
   };
   let wasFog = null;
-  const lit = new Map();
   let near = null;
   let gone = false;
   let entering = 0;
+  let arriving = null;
 
+  // (every light outside the room is put out, not turned down to nothing: a light at no strength is still
+  // in every material’s loop, and the grounds’ sun would still draw its shadow maps for a room no sun reaches)
+  const dark = new Set();
   const hideOutside = (hide) => {
     for (const o of outside) if (o) o.visible = !hide;
-    for (const l of lights) {
-      if (!l) continue;
-      if (hide) {
-        lit.set(l, l.intensity);
-        l.intensity = 0;
-      } else if (lit.has(l)) l.intensity = lit.get(l);
-    }
     if (hide) {
+      const inRoom = (o) => {
+        for (let p = o; p; p = p.parent) if (p === room?.group) return true;
+        return false;
+      };
+      const put = (l) => {
+        if (!l?.isLight || !l.visible || inRoom(l)) return;
+        l.visible = false;
+        dark.add(l);
+      };
+      for (const l of lights) put(l);
+      scene.traverse?.(put);
       wasFog = scene.fog;
       scene.fog = room?.fog ?? null;
-    } else if (wasFog) scene.fog = wasFog;
+    } else {
+      for (const l of dark) l.visible = true;
+      dark.clear();
+      if (wasFog) scene.fog = wasFog;
+      if (bounceWas != null) house.uniforms.uLookBounce.value.y = bounceWas;
+      bounceWas = null;
+    }
+  };
+  // (the look bounces the grounds’ green up onto whatever is low over the ground and faces sideways or down;
+  // a room stands far under the ground, so every wall in it took the lawn’s colour: off while a room is up)
+  let bounceWas = null;
+  // a room’s own light to measure by (the house look’s “full light” and the exposure it is seen at: the
+  // grounds set theirs by the hour, and a room gone into at noon was judged by the sun; theirs comes
+  // back with the grounds’ next relight)
+  const FULL = new Color(1, 1, 1);
+  const lightRoom = (r, outdoor) => {
+    // (an outdoor set, the village’s street, is seen by the grounds’ own hour: only its shade is its own)
+    if (outdoor) return house?.set?.({ shadow: new Color(r.shade ?? 0x2e2219) });
+    house?.set?.({ shadow: new Color(r.shade ?? 0x34261b) });
+    house?.light?.({ ambient: { color: FULL, intensity: r.full ?? 1.2 } });
+    const bounce = house?.uniforms?.uLookBounce?.value;
+    if (bounce && bounceWas == null) {
+      bounceWas = bounce.y;
+      bounce.y = 0;
+    }
+    const renderer = rt?.gfx?.renderer;
+    if (renderer) renderer.toneMappingExposure = r.exposure ?? 1.6;
   };
 
+  // where a room’s own frame stands in the world: its `at`, or far below the grounds
+  // (`origin`, not `at`: the staircase has an at(landing) of its own)
+  const originOf = (r) => (Array.isArray(r?.origin) ? r.origin : ROOM_ORIGIN);
   // (read every step: a room whose floor moves under you, the staircase’s, changes them as you go)
   const worldOf = (r) => {
-    const fixed = solidsOf(r.colliders);
+    const o = originOf(r);
+    const shift = (list) => (o[0] || o[2] ? list.map((c) => ({ ...c, at: [c.at[0] + o[0], c.at[1] + o[2]] })) : list);
+    const fixed = shift(solidsOf(r.colliders));
     return {
-      floorAt: (x, z) => ROOM_ORIGIN[1] + (r.floorAt?.(x, z) ?? 0),
+      floorAt: (x, z) => o[1] + (r.floorAt?.(x - o[0], z - o[2]) ?? 0),
       get level() {
-        return r.level == null ? -Infinity : ROOM_ORIGIN[1] + r.level;
+        return r.level == null ? -Infinity : o[1] + r.level;
       },
       get bounds() {
-        return r.bounds ?? null;
+        const b = r.bounds ?? null;
+        return b && (o[0] || o[2]) ? { x0: b.x0 + o[0], x1: b.x1 + o[0], z0: b.z0 + o[2], z1: b.z1 + o[2] } : b;
       },
       get solids() {
-        return r.solidsNow?.() ?? fixed;
+        const now = r.solidsNow?.();
+        return now ? shift(now) : fixed;
       },
     };
+  };
+  let hidden = false;
+
+  // A room comes in over its first frames, not in one: three makes a mesh’s shader in the frame it is first
+  // drawn, and a room shown whole made seventy in one frame (the door froze for seconds). On WebGPU the
+  // runtime’s pipeline guard already holds a mesh out of the frame until its shader lands; on the WebGL 2
+  // backend nothing does, so here the room’s meshes are shown PER_FRAME a frame, the largest first (the
+  // walls and the floor are there at once, the small things follow within a second).
+  const PER_FRAME = 3;
+  const nextFrame = () => new Promise((done) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => done()) : setTimeout(done, 0)));
+  const sizeOf = (o) => {
+    const g = o.geometry;
+    return g ? ((g.index ? g.index.count : (g.attributes?.position?.count ?? 0)) / 3) * (o.isInstancedMesh ? o.count : 1) : 0;
+  };
+  const comeIn = async (r) => {
+    const held = [];
+    r.group.traverse((o) => (o.isMesh || o.isPoints || o.isLine) && o.visible && held.push(o));
+    if (held.length <= PER_FRAME) return;
+    held.sort((p, q) => sizeOf(q) - sizeOf(p));
+    for (const o of held) o.visible = false;
+    for (let i = 0; i < held.length; i += PER_FRAME) {
+      // (left while it was coming in: everything as it was, for whoever disposes it)
+      if (room !== r) return held.forEach((o) => (o.visible = true));
+      for (const o of held.slice(i, i + PER_FRAME)) o.visible = true;
+      await nextFrame();
+    }
   };
 
   const host = {
@@ -160,30 +247,58 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
         leave: () => host.back() || host.leave(),
         say: (text) => tell('toast', { text }),
         tell,
-        place: (to, turn) => walker?.place(to, turn),
+        place: (to, turn) => {
+          const o = originOf(room);
+          walker?.place([to[0] + o[0], to[1] + o[2]], turn);
+        },
         hold: (on) => (host.hold = Boolean(on)),
         // (on through a door of the room’s own making, Esc coming back; or out to the grounds)
         enter: (to) => host.enter(to, { from: roomId }).catch(() => tell('toast', { text: `${to === 'kitchens' ? 'The kitchens' : 'That way'} is locked. Not today.` })),
         out: () => out(),
+        // (a classroom’s spot, in its own frame, given to the lessons in the world’s)
+        lesson: lesson ? (lessonId, p, turn = 0) => {
+          const o = originOf(room);
+          lesson(lessonId, { p: [p[0] + o[0], p[1] + o[1], p[2] + o[2]], yaw: turn });
+        } : null,
       };
       const built = await def.build(rt, ctx);
       if (gone || ticket !== entering) {
         built?.dispose?.();
         return null;
       }
+      const stood = originOf(built);
+      built.group.position.set(...stood);
+      built.group.traverse?.((l) => l.isHemisphereLight && l.position.set(-stood[0], Math.abs(stood[1]) + 1000, -stood[2]));
       // (gone in from another room: remember where, so Esc goes back to it; a hub starts afresh)
       if (LOCAL[roomId]?.hub) behind.length = 0;
       else if (room && from) behind.push({ id, at: walker ? [walker.state.x, walker.state.z] : null, yaw: walker?.state.yaw ?? 0 });
       if (room) host.leave({ quiet: true, keep: true });
       room = built;
       id = roomId;
-      room.group.position.set(...ROOM_ORIGIN);
+      // (stood where it goes and its hemisphere lights righted above, before it was warmed: a hemisphere light’s
+      // sky is toward where it stands in the world, and a room stands two kilometres under the grounds, so left
+      // where the room put it its sky was the floor’s and every floor went unlit)
+      const o = stood;
       scene.add(room.group);
       house?.adopt?.(room.group);
-      // (the look’s shade a room’s own warm dark, not the grounds’ night blue; the world’s relight puts it back outside)
-      house?.set?.({ shadow: new Color(room.shade ?? 0x2e2219) });
-      hideOutside(true);
-      const spawn = at ? { at, yaw: yaw ?? 0 } : { at: [room.spawn.at[0], room.spawn.at[2]], yaw: yaw ?? room.spawn.yaw ?? 0 };
+      if (rt?.gfx?.backend === 'nodes-webgl') comeIn(room);
+      // (what comes into a room after it is built — a teacher’s model, an elf, a body’s far cut, a card laid in
+      // it — has a material of its own that the look was never put on, and stood grey beside what had it: the
+      // look is put on whatever has arrived, once a second; adopt takes each material once)
+      clearInterval(arriving);
+      arriving = house?.adopt ? setInterval(() => room?.group && house.adopt(room.group), 1000) : null;
+      // (the look’s shade a room’s own warm dark, not the grounds’ night blue; the world’s relight puts it
+      // back outside. A room standing in the world keeps the grounds, their light and their fog)
+      if (!Array.isArray(room.origin)) {
+        if (hidden) hideOutside(false);
+        hideOutside(true);
+        lightRoom(room, Boolean(LOCAL[roomId]?.hub));
+        hidden = true;
+      } else if (hidden) {
+        hideOutside(false);
+        hidden = false;
+      }
+      const spawn = at ? { at, yaw: yaw ?? 0 } : { at: [room.spawn.at[0] + o[0], room.spawn.at[2] + o[2]], yaw: yaw ?? room.spawn.yaw ?? 0 };
       walker = walk ? createWalker({ camera, world: worldOf(room), at: spawn.at, yaw: spawn.yaw, reduced }) : null;
       near = null;
       tell('near', { door: null });
@@ -200,6 +315,11 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     leave({ quiet = false, keep = false } = {}) {
       if (!keep) behind.length = 0;
       if (!room) return;
+      clearInterval(arriving);
+      arriving = null;
+      // (the renderer keeps what it made for a mesh, its shadow pass’s among it, until the mesh itself says it is
+      // gone: its geometry and its material let go of are not enough. Told while the room is still whole)
+      room.group?.traverse?.((o) => o.isMesh && o.dispatchEvent({ type: 'dispose' }));
       room.dispose?.();
       room.group?.removeFromParent();
       room = null;
@@ -207,7 +327,8 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
       walker = null;
       host.hold = false;
       near = null;
-      hideOutside(false);
+      if (hidden) hideOutside(false);
+      hidden = false;
       if (!quiet) {
         tell('near', { door: null });
         tell('room', null);
@@ -230,6 +351,11 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     word(text) {
       room?.word?.(text);
     },
+    // a point in the world in the room’s own frame (the Map’s, and the doors’)
+    frame([x, z]) {
+      const o = originOf(room);
+      return [x - o[0], z - o[2]];
+    },
     // (a room gone into without walking, the arrival’s: walk in it from here)
     walk(at, yaw = 0) {
       if (!room) return;
@@ -241,16 +367,30 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
       if (!room) return false;
       if (walker && !host.hold) {
         walker.step(dt, input, touch);
-        const s = walker.state;
+        const [x, z] = host.frame([walker.state.x, walker.state.z]);
+        // (the nearest door in reach: on a landing a room’s door and the stairs’ feet stand close together)
         let door = null;
-        for (const d of doorsOf(room)) if (Math.hypot(s.x - d.at[0], s.z - d.at[1]) < (d.r ?? 1.5) + NEAR) door = d;
+        // (a door in reach wins over a room’s things to use, as the list had it; among either, the nearest)
+        const inReach = (list) => {
+          let best = Infinity;
+          let found = null;
+          for (const d of list) {
+            const dist = Math.hypot(x - d.at[0], z - d.at[1]);
+            if (dist < (d.r ?? 1.5) + NEAR && dist - (d.r ?? 1.5) < best) {
+              best = dist - (d.r ?? 1.5);
+              found = d;
+            }
+          }
+          return found;
+        };
+        door = inReach(room.doors ?? []) ?? inReach(doorsOf(room).filter((d) => String(d.id).startsWith('spot:')));
         if ((door?.id ?? null) !== (near?.id ?? null) || (door && door.name !== near?.name)) {
           near = door;
           tell('near', { door: door && (door.act || door.to !== 'out' || door.verb) ? { label: door.name, verb: door.verb ?? null, room: door.to ?? null } : null });
         }
         if (pressed('act')) host.act();
       }
-      room.step?.(dt, { camera, input, at: walker ? [walker.state.x, walker.state.z] : null });
+      room.step?.(dt, { camera, input, at: walker ? host.frame([walker.state.x, walker.state.z]) : null, hold: (on) => (host.hold = Boolean(on)) });
       return true;
     },
     dispose() {

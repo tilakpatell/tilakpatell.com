@@ -13,13 +13,14 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
-import { clamp, mix, normalWorldGeometry, normalize, positionWorld, pow, smoothstep, texture, uniform, uv, vec3 } from 'three/tsl';
+import { attribute, clamp, mix, normalWorldGeometry, normalize, positionWorld, pow, smoothstep, texture, uniform, uv, vec3 } from 'three/tsl';
 import { canvasTexture, hot } from '../../../../lib/three/canvasTexture';
 import { wear } from '../../../../lib/three/coreNodes';
 import { onColor } from '../../../../lib/three/hookNodes';
 import { flagsCanvas, leadedCanvas, noiseCanvas, settsCanvas, slateCanvas } from './canvases';
 
 const SNOW = new THREE.Color('#eef2f7');
+const WHITE = new THREE.Color(1, 1, 1);
 
 export function createVillageMaterials({ tier = 'high', renderer = null, scans = {}, atlases = {} } = {}) {
   const made = [];
@@ -87,14 +88,24 @@ export function createVillageMaterials({ tier = 'high', renderer = null, scans =
     signs: make({ color: 0xffffff, map: signs, roughness: 0.7, side: THREE.DoubleSide }),
     // (the fascia catches the shop’s light at night)
     fascia: make({ color: 0xffffff, map: fascia, emissiveMap: fascia, emissive: new THREE.Color(0xffd8a0), emissiveIntensity: 0, roughness: 0.6 }),
-    lamp: new MeshBasicNodeMaterial({ color: hot(0xffb460, 0.2) }),
+    // what a shop shows behind its glass: each thing its own colour, lit by the shop as the light goes
+    show: make({ color: 0xffffff, vertexColors: true, roughness: 0.6 }),
+    // the glass over a display: clear, a little of the street on it
+    pane: make({ color: 0xa8bcc4, transparent: true, opacity: 0.14, roughness: 0.05, depthWrite: false }),
+    // the snow’s thickness (roofs, sills, drifts) and the icicles under the eaves: there once the snow is
+    drift: make({ color: 0xeef2f7, roughness: 0.95 }),
+    ice: make({ color: 0xcfe2f2, transparent: true, opacity: 0.72, roughness: 0.08, emissive: new THREE.Color(0x26323c) }),
+    lamp: new MeshBasicNodeMaterial({ color: hot(0xffb460, 0.2), transparent: true, opacity: 0.9, side: THREE.DoubleSide }),
+    mantle: new MeshBasicNodeMaterial({ color: hot(0xfff0c8, 0.2) }),
     // a warm pool of light on the ground, thrown by a window or a lamp: soft-edged, added on
     pool: new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4 }),
   };
   const poolK = uniform(0);
   const rr = uv().sub(0.5).mul(2).length();
   mats.pool.colorNode = vec3(1, 0.62, 0.3).mul(pow(smoothstep(0, 1, rr).oneMinus(), 2).mul(poolK).mul(0.55));
-  for (const m of [mats.lamp, mats.pool]) {
+  const showK = uniform(0.1);
+  mats.show.emissiveNode = attribute('color', 'vec3').mul(showK);
+  for (const m of [mats.lamp, mats.mantle, mats.pool]) {
     m.userData.noHouse = true;
     made.push(m);
   }
@@ -111,8 +122,12 @@ export function createVillageMaterials({ tier = 'high', renderer = null, scans =
         mats.goods.emissiveIntensity = 0.1 + windows * 0.6;
         mats.fascia.emissiveIntensity = windows * 0.22;
         poolK.value = windows;
+        showK.value = 0.06 + windows * 0.62;
       }
-      if (lamps != null) mats.lamp.color.copy(lampBase).multiplyScalar(0.25 + lamps * 3.2);
+      if (lamps != null) {
+        mats.lamp.color.copy(lampBase).multiplyScalar(0.25 + lamps * 1.6);
+        mats.mantle.color.copy(lampBase).lerp(WHITE, 0.5).multiplyScalar(0.3 + lamps * 5);
+      }
     },
     dispose() {
       for (const m of made) m.dispose();

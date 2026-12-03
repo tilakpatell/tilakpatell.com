@@ -21,112 +21,90 @@ import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { createRoomKit, countOf, instanced } from './kit';
 import { HALL, hallPlan } from './plan/greatHall';
 import { createCandles } from './candles';
+import { dressHall, urlOf, waxOf } from './hallModels';
 import { createCeiling, skyAt } from './ceiling';
 import { createHourglasses } from './hourglasses';
 import { createBanners } from './banners';
-import { archPanel, createWindows } from './parts/glass';
+import { createWindows } from './parts/glass';
+import { createFlames, createPools, createShades, createWashes } from './parts/light';
+import { cresset, hallShell } from './hallShell';
 import { createFire } from './parts/fire';
 import { roomEnv, wearEnv } from './parts/env';
-import { bench, chair, doors, fireplace, lectern, stool, table, throne } from './parts/furniture';
+import { bench, chair, fireplace, lectern, stool, table, throne } from './parts/furniture';
 import { createCrowd } from '../cast/crowd';
 import { CROWD, figure } from '../cast/figures';
 
 const W = HALL.width / 2;
 const L = HALL.length / 2;
 
-function architecture(kit, plan) {
-  const { wall, dais } = HALL;
-  // the floor in great flags; the dais and its three steps
-  kit.box('flags', 0, -0.3, 0, HALL.width + 2, 0.3, HALL.length + 2);
-  kit.box('flags', 0, 0, -L + (L + dais.z) / 2 - 0.5, HALL.width, dais.height, L + dais.z + 1);
-  for (let i = 0; i < dais.steps; i++) {
-    const h = dais.height * (1 - (i + 1) / dais.steps) + 1e-3;
-    if (h > 0.01) kit.box('ashlar', 0, 0, dais.z + 0.2 + i * 0.4 + 0.2, HALL.width - 1, h, 0.4);
+// a branched candlestick: a stem on a foot, arms out to cups, a candle in each; → where the flames are
+function candelabrum(kit, { at, arms = 5, h = 0.6, spread = 0.26, mat = 'gold' }) {
+  const [x, y, z] = at;
+  const flames = [];
+  kit.cyl(mat, x, y, z, h * 0.16, h * 0.2, h * 0.05, { seg: 12 });
+  kit.cyl(mat, x, y + h * 0.05, z, h * 0.035, h * 0.06, h * 0.75, { seg: 8 });
+  kit.add(mat, new THREE.SphereGeometry(h * 0.07, 8, 6), { at: [x, y + h * 0.45, z] });
+  for (let i = 0; i < arms; i++) {
+    const k = arms === 1 ? 0 : i / (arms - 1) - 0.5;
+    const ax = x + k * 2 * spread;
+    const top = y + h * (0.86 - Math.abs(k) * 0.24);
+    if (Math.abs(k) > 1e-3) kit.add(mat, new THREE.TorusGeometry(Math.abs(k) * spread, h * 0.02, 5, 10, Math.PI), { at: [x + k * spread, y + h * 0.62, z], rz: Math.PI });
+    if (Math.abs(k) > 1e-3) kit.cyl(mat, ax, y + h * 0.62, z, h * 0.018, h * 0.018, top - 0.03 - (y + h * 0.62), { seg: 6 });
+    kit.cyl(mat, ax, top - 0.03, z, h * 0.05, h * 0.03, 0.03, { seg: 8 });
+    kit.cyl('wax', ax, top, z, 0.016, 0.018, 0.16, { seg: 6 });
+    flames.push([ax, top + 0.16, z]);
   }
-  // the long walls, broken by the windows: below them, between them, above them
-  const bays = plan.windows.filter((w) => w.side > 0).map((w) => w.z);
-  for (const side of [-1, 1]) {
-    const x = side * (W + 0.5);
-    const win = plan.windows.find((w) => w.side === side);
-    kit.box('stone', x, 0, 0, 1, win.y, HALL.length);
-    kit.box('stone', x, win.y + win.h, 0, 1, wall - win.y - win.h + 0.6, HALL.length);
-    let z0 = -L;
-    for (const z of bays) {
-      const a = z - win.w / 2;
-      kit.box('stone', x, win.y, (z0 + a) / 2, 1, win.h, a - z0);
-      // the reveal: deep stone either side of the glass
-      kit.box('ashlar', side * (W + 0.05), win.y, a - 0.15, 0.3, win.h, 0.3);
-      kit.box('ashlar', side * (W + 0.05), win.y, z + win.w / 2 + 0.15, 0.3, win.h, 0.3);
-      kit.box('ashlar', side * (W + 0.05), win.y - 0.25, z, 0.5, 0.25, win.w + 0.6);
-      z0 = z + win.w / 2;
-    }
-    kit.box('stone', x, win.y, (z0 + L) / 2, 1, win.h, L - z0);
-    // the stone round each light’s pointed head, filling the bay’s corners
-    for (const z of bays) kit.add('stone', archPanel(win.w, win.h, 0.98), { at: [x, win.y, z], ry: side > 0 ? -Math.PI / 2 : Math.PI / 2 });
-    // the shafts between the bays, up to the vault’s springing, their capitals and the springers
-    for (let i = 0; i <= bays.length; i++) {
-      const z = i < bays.length ? bays[i] - 3.2 : bays.at(-1) + 3.2;
-      kit.box('ashlar', side * (W - 0.2), 0, z, 0.55, wall, 0.55);
-      kit.box('ashlar', side * (W - 0.25), wall - 0.4, z, 0.8, 0.4, 0.8);
-    }
-    // the panelling below the sills: oak, in bays of stiles, a moulded rail along its top
-    kit.box('oak', side * (W - 0.04), 0, 0, 0.08, 3.1, HALL.length - 0.2);
-    kit.box('darkoak', side * (W - 0.1), 3.05, 0, 0.18, 0.14, HALL.length - 0.2);
-    kit.box('darkoak', side * (W - 0.08), 0, 0, 0.14, 0.22, HALL.length - 0.2);
-    for (let z = -L + 0.8; z < L; z += 1.25) kit.box('darkoak', side * (W - 0.09), 0.22, z, 0.06, 2.83, 0.09);
-    // the cornice where the enchantment begins
-    kit.box('ashlar', side * (W - 0.1), wall - 0.05, 0, 0.5, 0.35, HALL.length);
-  }
-  // the end walls up into the vault: the dais end round the great window, the doors’ end round the doors
-  const g = plan.great;
-  for (const [z, open] of [
-    [-L - 0.5, g],
-    [L + 0.5, { x: 0, w: HALL.doors.width + 1.6, h: HALL.doors.height + 0.2, y: 0 }],
-  ]) {
-    const side = (HALL.width - open.w) / 2;
-    kit.box('stone', -W + side / 2, 0, z, side, HALL.peak + 1, 1);
-    kit.box('stone', W - side / 2, 0, z, side, HALL.peak + 1, 1);
-    kit.box('stone', 0, 0, z, open.w, open.y, 1);
-    kit.box('stone', 0, open.y + open.h, z, open.w, HALL.peak + 1 - open.y - open.h, 1);
-  }
-  kit.add('stone', archPanel(g.w, g.h, 0.98), { at: [0, g.y, -L - 0.5] });
-  // the great window’s mullions and transom, and its tracery wheel
-  for (const x of [-g.w / 4, 0, g.w / 4]) kit.box('ashlar', x, g.y, -L + 0.1, 0.22, g.h - 1.6, 0.3);
-  kit.box('ashlar', 0, g.y + g.h * 0.45, -L + 0.1, g.w, 0.22, 0.3);
-  kit.add('ashlar', new THREE.TorusGeometry(1.5, 0.12, 6, 28), { at: [0, g.y + g.h - 2.2, -L + 0.1] });
-  // the doors at the hall’s foot
-  doors(kit, { at: [0, 0, L - 0.05], ry: Math.PI, w: HALL.doors.width, h: HALL.doors.height + 1.2, open: 0 });
+  return flames;
 }
 
-function furnish(kit, plan) {
+// the house tables, their benches and the staff’s chairs, in a kit of their
+// own: what stands until the models are in (./hallModels.js), then hidden
+function standIns(kit, plan) {
   const { table: t, bench: b } = HALL;
   for (const tb of plan.tables) table(kit, { at: [tb.x, 0, (tb.z0 + tb.z1) / 2], len: tb.z1 - tb.z0, w: t.width, top: t.top });
   for (const bn of plan.benches) bench(kit, { at: [bn.x, 0, (bn.z0 + bn.z1) / 2], len: bn.z1 - bn.z0, seat: b.top });
-  // the high table across the dais, its cloth to the floor on the hall’s side
+  for (const s of plan.staff) if (!s.gold) chair(kit, { at: [s.at[0], HALL.dais.height, s.at[2]], ry: 0, back: 1.4 });
+}
+
+function furnish(kit, plan) {
+  // the high table across the dais, its cloth falling in folds to the floor on the hall’s side, a gold hem
   const y = HALL.dais.height;
   table(kit, { at: [0, y, plan.staffZ], ry: Math.PI / 2, len: 17.4, w: 1.2, top: 0.8 });
-  kit.box(kit.paint('#4a1426', { rough: 0.9 }), 0, y + 0.06, plan.staffZ + 0.62, 17.4, 0.74, 0.04);
-  kit.box(kit.paint('#c9a24a', { rough: 0.5, metal: 0.6 }), 0, y + 0.72, plan.staffZ + 0.64, 17.4, 0.06, 0.05);
-  for (const s of plan.staff) {
-    if (s.gold) throne(kit, { at: [s.at[0], y, s.at[2]], ry: 0 });
-    else chair(kit, { at: [s.at[0], y, s.at[2]], ry: 0, back: 1.4 });
+  const cloth = new THREE.PlaneGeometry(17.5, 0.76, 220, 4);
+  const cp = cloth.attributes.position;
+  for (let i = 0; i < cp.count; i++) {
+    const hang = 0.5 - cp.getY(i) / 0.76; // 0 at the table’s edge … 1 at the hem
+    cp.setZ(i, (Math.sin(cp.getX(i) * 9.5) * 0.045 + Math.sin(cp.getX(i) * 23) * 0.012) * (0.25 + hang * 0.75));
   }
+  cloth.computeVertexNormals();
+  kit.add(kit.paint('#5a1730', { rough: 0.92, side: THREE.DoubleSide }), cloth, { at: [0, y + 0.44, plan.staffZ + 0.66] });
+  kit.box(kit.paint('#5a1730', { rough: 0.92 }), 0, y + 0.8, plan.staffZ, 17.5, 0.012, 1.3);
+  kit.box(kit.paint('#c9a24a', { rough: 0.45, metal: 0.7 }), 0, y + 0.07, plan.staffZ + 0.7, 17.5, 0.05, 0.02);
+  // two branched candlesticks on it, and a tall iron stand of candles at each end of the dais
+  const lit = [];
+  for (const x of [-4.75, 4.75]) lit.push(...candelabrum(kit, { at: [x, y + 0.812, plan.staffZ + 0.1], arms: 5, h: 0.62, mat: 'gold' }));
+  for (const x of [-9, 9]) lit.push(...candelabrum(kit, { at: [x, y, plan.staffZ + 1.9], arms: 7, h: 2.3, spread: 0.42, mat: 'iron' }));
+  // (the Headmaster’s gold chair; the others are the stand-ins’ and the models’)
+  for (const s of plan.staff) if (s.gold) throne(kit, { at: [s.at[0], y, s.at[2]], ry: 0 });
   lectern(kit, { at: plan.lectern.at, ry: 0 });
   // the fireplaces (their fires are lit by the room)
-  return plan.fire.map((f) => fireplace(kit, { at: f.at, ry: f.yaw, w: 2.6, h: 2.6 }));
+  return { fires: plan.fire.map((f) => fireplace(kit, { at: f.at, ry: f.yaw, w: 2.6, h: 2.6 })), lit };
 }
 
 // the plates and goblets laid at every place; filled at the feast
 function tableware(plan, { tier }) {
   const group = new THREE.Group();
   const places = plan.seats.filter((_, i) => tier !== 'low' || i % 2 === 0);
+  // (on low the ware turns on fewer sides and the knives and forks are left in the kitchens: nobody on a
+  // device that draws low sits close enough to count a goblet’s sides)
+  const low = tier === 'low';
   const toTable = (s) => {
     const t = plan.tables.find((x) => x.house === s.house);
     const dir = Math.sign(t.x - s.at[0]);
     return { x: s.at[0] + dir * 0.62, z: s.at[2], dir };
   };
   const top = HALL.table.top;
-  const plateGeo = new THREE.CylinderGeometry(0.13, 0.1, 0.018, 18);
+  const plateGeo = new THREE.CylinderGeometry(0.13, 0.1, 0.018, low ? 7 : 10);
   const gobletGeo = new THREE.LatheGeometry(
     [
       [0.0, 0],
@@ -138,7 +116,7 @@ function tableware(plan, { tier }) {
       [0.05, 0.19],
       [0.046, 0.19],
     ].map(([r, y]) => new THREE.Vector2(r, y)),
-    12,
+    low ? 6 : 9,
   );
   const gold = new MeshStandardNodeMaterial({ color: new THREE.Color('#d2a94c'), roughness: 0.3, metalness: 1 });
   const plates = instanced(plateGeo, gold, places.map((s) => ({ at: [toTable(s).x, top + 0.009, toTable(s).z] })));
@@ -155,18 +133,28 @@ function tableware(plan, { tier }) {
   const dishGeo = new THREE.SphereGeometry(0.22, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
   const roast = new MeshStandardNodeMaterial({ color: 0xffffff, roughness: 0.6 });
   const roasts = instanced(dishGeo, roast, dishes, { colours: ['#8a4a22', '#b06a2a', '#c8a050', '#6a3a1a'] });
+  // what is always on the tables: a knife and a fork at each place, a bowl at every third, tall jugs down the middle
+  const silver = new MeshStandardNodeMaterial({ color: new THREE.Color('#b9bcc2'), roughness: 0.32, metalness: 1 });
+  const knife = new THREE.BoxGeometry(0.014, 0.004, 0.2);
+  const cutlery = instanced(knife, silver, (low ? [] : places).flatMap((s) => { const p = toTable(s); return [{ at: [p.x + p.dir * 0.02, top + 0.004, p.z - 0.17], ry: 0.08 }, { at: [p.x + p.dir * 0.02, top + 0.004, p.z + 0.36], ry: -0.06 }]; }));
+  const bowlGeo = new THREE.LatheGeometry([[0.0, 0.004], [0.06, 0.004], [0.075, 0.012], [0.11, 0.07], [0.115, 0.075], [0.1, 0.07], [0.065, 0.02], [0, 0.016]].map(([r, y]) => new THREE.Vector2(r, y)), low ? 6 : 9);
+  const pewter = new MeshStandardNodeMaterial({ color: new THREE.Color('#8f9296'), roughness: 0.42, metalness: 0.9 });
+  const bowls = instanced(bowlGeo, pewter, places.filter((_, i) => i % 3 === 0).map((s) => { const p = toTable(s); return { at: [p.x + p.dir * 0.3, top, p.z + 0.05] }; }));
+  const jugGeo = new THREE.LatheGeometry([[0, 0], [0.07, 0], [0.085, 0.02], [0.1, 0.12], [0.085, 0.22], [0.055, 0.3], [0.06, 0.36], [0.075, 0.38], [0.065, 0.38], [0.05, 0.36]].map(([r, y]) => new THREE.Vector2(r, y)), low ? 7 : 10);
+  const jugs = instanced(jugGeo, gold, plan.tables.flatMap((t) => { const out = []; for (let z = t.z0 + 2.8; z < t.z1 - 1; z += 2.6) out.push({ at: [t.x + (Math.round(z) % 2 ? 0.08 : -0.08), top, z] }); return out; }));
+  const always = [cutlery, bowls, jugs];
   const feast = [heaps, juices, roasts];
   for (const m of feast) m.visible = false;
-  group.add(plates, goblets, ...feast);
+  group.add(plates, goblets, ...always, ...feast);
   return {
     group,
     feast(on) {
       for (const m of feast) m.visible = Boolean(on);
     },
     dispose() {
-      for (const m of [plates, goblets, ...feast]) m.dispose?.();
-      for (const g of [plateGeo, gobletGeo, heapGeo, juiceGeo, dishGeo]) g.dispose();
-      for (const m of [gold, food, juice, roast]) m.dispose();
+      for (const m of [plates, goblets, ...always, ...feast]) m.dispose?.();
+      for (const g of [plateGeo, gobletGeo, heapGeo, juiceGeo, dishGeo, knife, bowlGeo, jugGeo]) g.dispose();
+      for (const m of [gold, food, juice, roast, silver, pewter]) m.dispose();
     },
   };
 }
@@ -263,8 +251,18 @@ function build(rt, ctx = {}) {
   const group = new THREE.Group();
   group.name = 'room:greatHall';
   const kit = createRoomKit({ house, tier });
-  architecture(kit, plan);
-  const firesAt = furnish(kit, plan);
+  const shell = hallShell(kit, plan);
+  for (const c of shell.cressets) cresset(kit, c);
+  const { fires: firesAt, lit: tapers } = furnish(kit, plan);
+  const stand = createRoomKit({ house, tier });
+  standIns(stand, plan);
+  const standGroup = new THREE.Group();
+  standGroup.name = 'hall:stand-ins';
+  stand.build(standGroup);
+  const load = opts.load ?? ((url) => rt?.assets?.gltf?.(url));
+  // (on low the kit’s own tables, benches and chairs stay: the models are a hundred thousand triangles the
+  // device was put on low not to draw, and a fifth of the hall’s frame there)
+  const dressed = tier === 'low' ? { group: new THREE.Group(), ready: Promise.resolve(false), dispose() {} } : dressHall({ plan, load, tier });
   const ware = tableware(plan, { tier });
   const hourglasses = createHourglasses({ spots: plan.hourglasses, kit, tier });
   stool(kit, { at: plan.stool.at });
@@ -274,18 +272,41 @@ function build(rt, ctx = {}) {
   const hang = (cup) => createBanners(cup ? plan.banners.map((s) => ({ ...s, house: cup })) : plan.banners, { renderer, w: plan.banners[0].w, h: plan.banners[0].h });
   let banners = hang(opts.cup ?? null);
   let cupFor = opts.cup ?? null;
-  const windows = createWindows(
-    [...plan.windows.map((w) => ({ at: [w.side * (W + 0.02), w.y, w.z], w: w.w, h: w.h, ry: w.side > 0 ? -Math.PI / 2 : Math.PI / 2 })), { at: [0, plan.great.y, -L - 0.02], w: plan.great.w, h: plan.great.h, ry: 0 }],
-    { renderer },
-  );
+  const windows = createWindows(shell.glass);
+  // what the light does that no shadow is cast to say: the moon through the east windows lying on the
+  // flags, the dark under the tables, the cressets’ fires and their wash up the stone
+  const east = plan.windows.filter((w) => w.side < 0);
+  const pools = createPools(east.map((w) => ({ at: [-W + w.y * 0.62, 0.02, w.z + 1.1], w: w.w, h: w.h, ry: Math.PI / 2, lean: 0.62, lights: 2 })));
+  const shades = createShades([
+    ...plan.tables.map((t) => ({ at: [t.x, 0, (t.z0 + t.z1) / 2], w: 3.5, d: t.z1 - t.z0 + 1.2 })),
+    { at: [0, HALL.dais.height, plan.staffZ - 0.3], w: 19, d: 3.4 },
+    ...plan.hourglasses.map((h) => ({ at: h.at, w: 2.4, d: 2.4 })),
+    { at: [plan.lectern.at[0], HALL.dais.height, plan.lectern.at[2]], w: 1.5, d: 1.5 },
+  ]);
+  const flames = createFlames(shell.cressets.map((c) => [c.at[0], c.at[1] - 0.02, c.at[2]]));
+  const tapersLit = createFlames(tapers, { w: 0.05, h: 0.11 });
+  const washes = createWashes(shell.cressets.map((c) => ({ at: [c.side * (W - 0.16), c.at[1] + 0.7, c.at[2]], ry: c.side > 0 ? -Math.PI / 2 : Math.PI / 2, w: 3.2, h: 4.4 })));
   const fires = firesAt.map((at) => createFire({ at, w: 1.6, h: 1.25, tongues: 5, tier }));
   const trees = christmas(plan, { load: opts.load ?? ((url) => rt?.assets?.gltf?.(url)) });
   // the room’s own light: the candles’ warmth from above, the stone’s cool bounce from below
-  const hemi = new THREE.HemisphereLight(0xe8d4b8, 0x262628, 0.38);
+  // (the candles are the light: warm on what faces up to them, a dimmer warmth up under the roof)
+  // (on low, with no lamps hung in the field, the fill is all the light there is: paler, so stone stays stone)
+  const hemi = tier === 'low' ? new THREE.HemisphereLight(0xffe9d2, 0x6a5a4c, 0.9) : new THREE.HemisphereLight(0xffc888, 0x5a3c24, 0.5);
   const daylight = new THREE.DirectionalLight(0xdfe6f0, 0);
   daylight.position.set(-20, 30, 6);
-  group.add(ware.group, hourglasses.group, candles.group, ceiling.group, banners.group, windows.group, trees.group, hemi, daylight, daylight.target);
+  group.add(standGroup, dressed.group, ware.group, hourglasses.group, candles.group, ceiling.group, banners.group, windows.group, pools.mesh, shades.mesh, flames.mesh, tapersLit.mesh, washes.mesh, trees.group, hemi, daylight, daylight.target);
   let gone = false;
+  // (the models in: the stand-ins go, and the house’s look goes on the models)
+  dressed.ready.then((ok) => {
+    if (!ok || gone) return;
+    standGroup.visible = false;
+    house?.adopt?.(dressed.group);
+  });
+  // (and on ultra the candles’ wax a model’s, its drips down every one of them)
+  if (urlOf('candle', tier))
+    Promise.resolve(load(urlOf('candle', tier)))
+      .then((gltf) => !gone && gltf?.scene && candles.wax(waxOf(gltf)))
+      .catch(() => {});
   const folk = opts.people === false ? null : people(rt, plan, { tier });
   if (folk) {
     group.add(folk.group);
@@ -302,16 +323,22 @@ function build(rt, ctx = {}) {
       env = tex;
       const mats = new Set();
       group.traverse((o) => o.material && [o.material].flat().forEach((m) => mats.add(m)));
-      wearEnv([...mats].filter((m) => m.metalness > 0.3), env, 1);
+      wearEnv([...mats].filter((m) => m.metalness > 0.3), env, 0.7);
       wearEnv([...mats].filter((m) => m.metalness <= 0.3 && !m.userData.noHouse), env, 0.25);
     })
     .catch(() => {});
 
+  let upNow = 0;
+  const DAY_FILL = new THREE.Color(0xf0eee6);
   let points = opts.points ?? {};
   hourglasses.jump(points);
   const room = {
     id: 'greatHall',
     name: 'The Great Hall',
+    // (the exposure the host sees the hall at: the night’s, stopped down as the day comes in at the windows)
+    get exposure() {
+      return 1.6 - upNow * 0.5;
+    },
     group,
     plan,
     // (the registry’s shapes, rooms/index.js: circles the walk goes round, the dais and its steps as floors)
@@ -331,7 +358,8 @@ function build(rt, ctx = {}) {
     poses: {
       doors: { at: [0, 1.55, L - 2.5], look: [0, 4.2, -L + 4] },
       aisle: { at: [-4.4, 1.5, 4], look: [0, 3.6, -L + 2] },
-      dais: { at: [2.4, HALL.dais.height + 1.9, plan.staffZ - 1.4], look: [0, 2.4, L - 6] },
+      // (between Snape’s chair and the Headmaster’s, over their heads: behind Hagrid there is only Hagrid)
+      dais: { at: [-1.9, HALL.dais.height + 2.2, plan.staffZ - 1.4], look: [0, 2.2, L - 6] },
       ceiling: { at: [0, 1.5, 6], look: [0, 18, -8] },
       hourglasses: { at: [0, 1.6, L - 9], look: [-6.4, 2.6, L - 1.6] },
       stool: { at: [0, 1.3, plan.stool.at[2] + 5], look: [0, 1.6, plan.stool.at[2] - 6] },
@@ -373,10 +401,16 @@ function build(rt, ctx = {}) {
         const up = Math.max(0, Math.min(1, (sky.sun.dir[1] + 0.05) / 0.4));
         const dusk = Math.max(0, 1 - Math.abs(sky.sun.dir[1]) / 0.2) * (sky.sun.dir[1] > -0.2 ? 1 : 0);
         windows.set({ day: up * (1 - (sky.rain ?? 0) * 0.4), dusk: dusk * 0.6 });
-        daylight.intensity = up * 1.2;
+        // (the moon’s light on the flags by night, the sun’s by day, none under rain)
+        pools.set({ k: (0.16 + up * 0.14) * (1 - (sky.rain ?? 0)), colour: up > 0.5 ? '#ffe9c4' : '#8fa6d8' });
+        // (by day the windows are the light: a pale fill, the fires’ wash on the stone gone faint, the eye stopped down)
+        daylight.intensity = up * 0.4;
+        washes.set({ k: 1 - up * 0.65 });
+        upNow = up;
         // (by day the candles burn low; at night they are the light)
         candles.set({ dim: 1 - up * 0.45 });
-        hemi.intensity = 0.55 + up * 0.5;
+        hemi.color.set(tier === 'low' ? 0xffe9d2 : 0xffc888).lerp(DAY_FILL, up);
+        hemi.intensity = (tier === 'low' ? 0.9 : 0.5) + up * 0.25;
       }
     },
     info: () => ({ ...countOf(group), candles: candles.count, hourglasses: hourglasses.shown(), crowd: folk?.crowd.info() ?? null }),
@@ -389,9 +423,12 @@ function build(rt, ctx = {}) {
       hourglasses.dispose();
       banners.dispose();
       windows.dispose();
+      for (const x of [pools, shades, flames, tapersLit, washes]) x.dispose();
       for (const f of fires) f.dispose();
       trees.dispose();
       ware.dispose();
+      dressed.dispose();
+      stand.dispose();
       kit.dispose();
       group.removeFromParent();
     },

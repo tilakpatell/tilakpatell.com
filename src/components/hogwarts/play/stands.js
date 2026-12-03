@@ -1,8 +1,8 @@
 // The match’s crowd, and the stands and hoops it needs until the pitch’s own
 // are built (the grounds’ lane draws the pitch: world/grounds/pitch.js).
-// The crowd is cards: one instanced quad a person, cut to a head and
-// shoulders in the shader, in a house’s colours, every one bobbing on its
-// own phase and an arm up and waving on half of them; `cheer(k)` lifts the
+// The crowd is people: one instanced figure a person (a robe, shoulders, a
+// scarf, a head, a hat on some), in a house’s colours, every one bobbing on
+// its own phase and an arm up and waving on half of them; `cheer(k)` lifts the
 // whole stand (a goal), and it settles again on its own. The commentator’s
 // box is on the first long stand, where his bubble goes.
 //
@@ -21,8 +21,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { abs, float, instancedBufferAttribute, length, max, mix, positionLocal, sin, smoothstep, step, time, uniform, uv, varying, vec2, vec3 } from 'three/tsl';
+import { attribute, float, instancedBufferAttribute, mix, normalLocal, positionLocal, sin, step, time, uniform, varying, vec3 } from 'three/tsl';
 import { PITCH } from '../rules/quidditch';
+import { release } from '../world/arrival/build';
 
 // the houses’ colours, robe and trim (the crowd’s scarves and the drapes)
 export const COLOURS = {
@@ -65,32 +66,92 @@ function paint(g, colour) {
   return p;
 }
 
-// the stand-ins: a timber tower of tiers, its drapes and its pointed roof
-// in the house’s colours; and the six hoops, gold on their posts
+// the stand-ins: a timber tower on braced legs, its tiers railed, the front
+// hung with the house’s colours in stripes cut to points, a pitched roof of
+// the same stripes between two turrets with pennants, a banner down the back
 function standGeometry(colours) {
   const parts = [];
   const [robe, trim] = colours;
+  const OAK = '#5a4330';
+  const DARK = '#3e2e22';
+  const box = (w, h, d, x, y, z, colour, rz = 0, rx = 0) => {
+    const g = new THREE.BoxGeometry(w, h, d);
+    if (rz) g.rotateZ(rz);
+    if (rx) g.rotateX(rx);
+    parts.push(paint(g.translate(x, y, z), colour));
+  };
+  const back = -TIERS * 2.2;
+  // the legs, and the braces crossed between them (front, back and down each side)
+  const legs = [-WIDE / 2, -WIDE / 4, 0, WIDE / 4, WIDE / 2];
+  for (const x of legs) {
+    box(0.4, 4.2, 0.4, x, 2.1, 0.9, DARK);
+    box(0.45, TALL + 2, 0.45, x, (TALL + 2) / 2, back, DARK);
+  }
+  for (let k = 0; k + 1 < legs.length; k++) {
+    const mx = (legs[k] + legs[k + 1]) / 2;
+    const span = legs[k + 1] - legs[k];
+    const a = Math.atan2(3.6, span);
+    for (const s of [-1, 1]) box(Math.hypot(span, 3.6), 0.18, 0.14, mx, 2.0, 0.8, OAK, s * a);
+  }
+  for (const x of [-WIDE / 2, WIDE / 2]) {
+    const a = Math.atan2(3.6, -back + 0.9);
+    for (const s of [-1, 1]) box(0.14, 0.18, Math.hypot(-back + 0.9, 3.6), x, 2.0, (back + 0.9) / 2, OAK, 0, s * a);
+    // the stair up the side, and the boarded side stepping back with the tiers
+    for (let i = 0; i < TIERS; i++) box(0.16, 2.6 * (TIERS - i) + 0.6, 2.2, x, 4 + i * 2.6 + (2.6 * (TIERS - i) + 0.6) / 2 - 0.3, -i * 2.2 - 1.1 + 0.0, OAK);
+  }
   for (let i = 0; i < TIERS; i++) {
     const y = 4 + i * 2.6;
-    // each tier a step back and up
-    parts.push(paint(new THREE.BoxGeometry(WIDE, 0.4, 2.4).translate(0, y, -i * 2.2), '#5a4330'));
-    parts.push(paint(new THREE.BoxGeometry(WIDE, 2.6, 0.2).translate(0, y + 1.3, -i * 2.2 - 1.2), '#4a3626'));
+    const z = -i * 2.2;
+    // each tier a step back and up: its boards, the bench, the riser behind, a rail on posts before it
+    box(WIDE, 0.3, 2.4, 0, y, z, OAK);
+    box(WIDE - 0.6, 0.12, 0.5, 0, y + 0.55, z - 0.7, '#6a5038');
+    box(WIDE, 2.6, 0.2, 0, y + 1.3, z - 1.2, '#4a3626');
+    box(WIDE, 0.1, 0.1, 0, y + 1.05, z + 1.1, DARK);
+    for (let x = -WIDE / 2; x <= WIDE / 2 + 0.01; x += WIDE / 10) box(0.1, 1.0, 0.1, x, y + 0.6, z + 1.1, DARK);
+    // (a strip of the house’s cloth along each rail)
+    box(WIDE, 0.5, 0.05, 0, y + 0.55, z + 1.17, i % 2 ? trim : robe);
   }
-  // the drape down the front, the house’s colour, its trim along the top
-  parts.push(paint(new THREE.BoxGeometry(WIDE, 3.8, 0.15).translate(0, 1.9, 1.1), robe));
-  parts.push(paint(new THREE.BoxGeometry(WIDE, 0.35, 0.18).translate(0, 3.7, 1.12), trim));
-  // the legs and the back
-  for (const x of [-WIDE / 2, 0, WIDE / 2]) parts.push(paint(new THREE.BoxGeometry(0.5, TALL + 2, 0.5).translate(x, (TALL + 2) / 2, -TIERS * 2.2), '#3e2e22'));
-  parts.push(paint(new THREE.BoxGeometry(WIDE, TALL + 2, 0.3).translate(0, (TALL + 2) / 2, -TIERS * 2.2 - 0.3), '#4a3626'));
-  // a banner down the back, the house's
-  parts.push(paint(new THREE.BoxGeometry(WIDE * 0.3, TALL * 0.8, 0.1).translate(0, TALL * 0.55, -TIERS * 2.2 - 0.5), robe));
-  parts.push(paint(new THREE.BoxGeometry(WIDE * 0.3, 0.5, 0.12).translate(0, TALL * 0.95, -TIERS * 2.2 - 0.5), trim));
-  // the roof, a long tent in the colour
-  const roof = new THREE.CylinderGeometry(0.01, 1, 1, 4, 1)
-    .rotateY(Math.PI / 4)
-    .scale(WIDE * 0.75, 4, TIERS * 2.2 * 0.8)
-    .translate(0, TALL + 4, -TIERS * 1.1);
-  parts.push(paint(roof, robe));
+  // the drape down the front: stripes of the two colours, each a little proud of the next, cut to points at the foot
+  const stripes = 11;
+  const sw = WIDE / stripes;
+  for (let k = 0; k < stripes; k++) {
+    const x = -WIDE / 2 + sw * (k + 0.5);
+    const c = k % 2 ? trim : robe;
+    box(sw, 3.4, 0.08, x, 2.3, 1.14 + (k % 2) * 0.05, c);
+    box(sw * 0.707, sw * 0.707, 0.08, x, 0.6, 1.14 + (k % 2) * 0.05, c, Math.PI / 4);
+  }
+  box(WIDE + 0.2, 0.3, 0.2, 0, 4.05, 1.16, trim);
+  // the back wall and the banner down it
+  box(WIDE, TALL + 2, 0.3, 0, (TALL + 2) / 2, back - 0.3, '#4a3626');
+  box(WIDE * 0.3, TALL * 0.8, 0.1, 0, TALL * 0.55, back - 0.5, robe);
+  box(WIDE * 0.3, 0.5, 0.12, 0, TALL * 0.95, back - 0.5, trim);
+  box(WIDE * 0.14, TALL * 0.5, 0.12, 0, TALL * 0.55, back - 0.56, trim);
+  // the roof: a pitched tent in stripes, its ridge along the stand, on posts over the top tier
+  const eave = TALL + 2.2;
+  const ridge = eave + 3.4;
+  const half = (-back + 2.4) / 2;
+  const zc = back / 2 + 0.6;
+  const pitch = Math.atan2(ridge - eave, half);
+  const run = Math.hypot(ridge - eave, half) + 0.3;
+  for (let k = 0; k < stripes; k++) {
+    const x = -WIDE / 2 + sw * (k + 0.5);
+    const c = k % 2 ? robe : trim;
+    for (const s of [-1, 1]) box(sw + 0.02, 0.1, run, x, (eave + ridge) / 2, zc + s * (half / 2), c, 0, s * pitch);
+  }
+  box(WIDE + 0.6, 0.2, 0.2, 0, ridge + 0.05, zc, trim);
+  for (const x of legs) box(0.3, eave - (4 + (TIERS - 1) * 2.6), 0.3, x, (eave + 4 + (TIERS - 1) * 2.6) / 2, 1.0 - (TIERS - 1) * 2.2, DARK);
+  // the turrets at its ends: a drum, a pointed cap, a pole and a pennant flying
+  for (const s of [-1, 1]) {
+    const x = s * (WIDE / 2 + 0.2);
+    parts.push(paint(new THREE.CylinderGeometry(1.5, 1.7, 3.2, 8).translate(x, eave + 0.4, back + 0.6), s > 0 ? robe : trim));
+    parts.push(paint(new THREE.CylinderGeometry(1.75, 1.75, 0.3, 8).translate(x, eave + 2.1, back + 0.6), s > 0 ? trim : robe));
+    parts.push(paint(new THREE.ConeGeometry(1.9, 4.6, 8).translate(x, eave + 4.5, back + 0.6), s > 0 ? robe : trim));
+    parts.push(paint(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 5).translate(x, eave + 8.0, back + 0.6), DARK));
+    const flag = new THREE.BufferGeometry();
+    flag.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.5, 0, 0, -0.5, 0, 2.4, 0, 0.3, 0, -0.5, 0, 0, 0.5, 0, 2.4, 0, 0.3], 3));
+    flag.computeVertexNormals();
+    parts.push(paint(flag.translate(x, eave + 8.7, back + 0.6), s > 0 ? trim : robe));
+  }
   return mergeGeometries(parts);
 }
 // the grass: an oval a little past the stands, the line round the pitch and
@@ -119,43 +180,77 @@ function hoopsGeometry() {
   for (const end of [-1, 1])
     for (const h of PITCH.hoops) {
       const x = end * PITCH.hoopX;
-      parts.push(paint(new THREE.CylinderGeometry(0.12, 0.16, h.y - h.r, 8).translate(x, (h.y - h.r) / 2, h.z), '#b48a3c'));
-      parts.push(paint(new THREE.TorusGeometry(h.r, 0.1, 6, 28).rotateY(Math.PI / 2).translate(x, h.y, h.z), '#e0b04a'));
+      const foot = h.y - h.r;
+      // the post on its stone foot, tapering up, a collar where the hoop sits on it; the hoop itself, round in section
+      parts.push(paint(new THREE.CylinderGeometry(0.42, 0.55, 0.5, 10).translate(x, 0.25, h.z), '#8a8478'));
+      parts.push(paint(new THREE.CylinderGeometry(0.2, 0.3, 0.5, 10).translate(x, 0.75, h.z), '#a37c34'));
+      parts.push(paint(new THREE.CylinderGeometry(0.1, 0.17, foot - 1, 10).translate(x, 1 + (foot - 1) / 2, h.z), '#b48a3c'));
+      for (const y of [foot * 0.35, foot * 0.68]) parts.push(paint(new THREE.TorusGeometry(0.15, 0.04, 5, 10).rotateX(Math.PI / 2).translate(x, y, h.z), '#e0b04a'));
+      parts.push(paint(new THREE.SphereGeometry(0.2, 10, 8).translate(x, foot - 0.05, h.z), '#e0b04a'));
+      parts.push(paint(new THREE.TorusGeometry(h.r, 0.11, 8, 36).rotateY(Math.PI / 2).translate(x, h.y, h.z), '#e0b04a'));
+      parts.push(paint(new THREE.TorusGeometry(h.r, 0.125, 6, 36, 0.5).rotateZ(-Math.PI / 2 - 0.25).rotateY(Math.PI / 2).translate(x, h.y, h.z), '#f2cc6a'));
     }
   return mergeGeometries(parts);
 }
 
-// The crowd’s cards: a head and shoulders cut from the quad, an arm up on
-// half of them, waving; each bobs on its own phase, higher the louder it is
+// One of the crowd, built: a robe sat on a bench, shoulders, a scarf, a
+// head, a hat on some and an arm up on others. Each vertex says which part
+// it is (`part`: 0 the robe, 1 the head, 2 the scarf, 3 the arm, 4 the hat)
+// so one instanced mesh can dress, wave and hat each of them differently.
+const SHOULDER = [0.2, 0.6, 0];
+const CROWN = [0, 0.97, 0];
+export function spectatorGeometry({ spare = false } = {}) {
+  const parts = [];
+  const tag = (g, part) => {
+    const p = g.index ? g.toNonIndexed() : g;
+    for (const name of Object.keys(p.attributes)) if (name !== 'position' && name !== 'normal') p.deleteAttribute(name);
+    p.setAttribute('part', new THREE.BufferAttribute(new Float32Array(p.attributes.position.count).fill(part), 1));
+    parts.push(p);
+  };
+  const seg = spare ? 5 : 7;
+  tag(new THREE.CylinderGeometry(0.17, 0.25, 0.6, seg, 1, true).translate(0, 0.3, 0), 0);
+  tag(new THREE.SphereGeometry(0.2, seg, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.45, 0.8).translate(0, 0.6, 0), 0);
+  tag(new THREE.CylinderGeometry(0.115, 0.13, 0.08, seg, 1, true).translate(0, 0.7, 0), 2);
+  tag(new THREE.SphereGeometry(0.125, seg, spare ? 4 : 5).translate(0, 0.84, 0), 1);
+  tag(new THREE.BoxGeometry(0.075, 0.42, 0.075).translate(0.24, 0.83, 0), 3);
+  tag(new THREE.ConeGeometry(0.15, 0.34, seg).translate(0, 1.1, 0), 4);
+  if (!spare) tag(new THREE.CylinderGeometry(0.2, 0.2, 0.02, seg).translate(0, 0.94, 0), 4);
+  return mergeGeometries(parts);
+}
+
+// The crowd’s look: each of them in a house’s colours, bobbing on their own
+// phase, higher the louder it is; an arm up and waving on half of them,
+// folded away on the rest; a pointed hat on a third. Shaded by which way a
+// face of them looks, in the light there is.
 function crowdMaterial(u, a) {
-  const m = new MeshBasicNodeMaterial({ side: THREE.DoubleSide });
-  // (each card's own: read a card at a time, not a corner at a time)
+  const m = new MeshBasicNodeMaterial();
   const phase = instancedBufferAttribute(a.phase, 'float');
   const arm = instancedBufferAttribute(a.arm, 'float');
   const colour = instancedBufferAttribute(a.colour, 'vec3');
-  // the bob, done to the quad (in the vertex stage), louder with the cheer
+  const trim = instancedBufferAttribute(a.trim, 'vec3');
+  const part = attribute('part', 'float');
+  const isArm = step(2.5, part).mul(step(part, 3.5));
+  const isHat = step(3.5, part);
+  const hat = step(0.66, phase.mul(7.13).fract());
+  // the bob, louder with the cheer; on their feet when it is loudest
   const bob = sin(time.mul(float(3).add(u.cheer.mul(6))).add(phase.mul(6.283)))
-    .mul(float(0.06).add(u.cheer.mul(0.45)))
+    .mul(float(0.05).add(u.cheer.mul(0.4)))
     .max(0);
-  m.positionNode = positionLocal.add(vec3(0, bob, 0));
-  const vPhase = varying(phase);
-  const vArm = varying(arm);
-  const p = uv();
-  const head = step(length(p.sub(vec2(0.5, 0.8))), float(0.15));
-  const body = step(length(p.sub(vec2(0.5, 0.26)).mul(vec2(1 / 0.36, 1 / 0.42))), float(1));
-  // the arm, from the shoulder up, swinging with the cheer
-  const sway = sin(time.mul(7).add(vPhase.mul(6.283))).mul(u.cheer.mul(0.08).add(0.01));
-  const ax = abs(p.x.sub(float(0.8).add(sway.mul(p.y.sub(0.5).max(0)).mul(3))));
-  const armOn = step(ax, float(0.055))
-    .mul(smoothstep(0.42, 0.46, p.y))
-    .mul(step(p.y, float(0.98)))
-    .mul(vArm);
-  const shape = max(max(head, body), armOn);
-  m.opacityNode = shape;
-  m.alphaTest = 0.5;
-  // the colour: the instance’s (robe or scarf), the head a face, all in the light there is
-  const faceOn = head.mul(step(float(0.2), vPhase.fract()));
-  m.colorNode = mix(varying(colour), vec3(0.85, 0.66, 0.52), faceOn).mul(u.shade);
+  // the arm swings about the shoulder, and is folded into it on those who keep theirs down; a hat not worn is folded into the crown
+  const sway = sin(time.mul(7).add(phase.mul(6.283))).mul(u.cheer.mul(0.5).add(0.12));
+  const shoulder = vec3(...SHOULDER);
+  const crown = vec3(...CROWN);
+  const up = positionLocal.y.sub(SHOULDER[1]).max(0);
+  const waved = positionLocal.add(vec3(sway.mul(up), 0, sway.mul(up).mul(0.4)));
+  const armAt = mix(shoulder, waved, arm);
+  const hatAt = mix(crown, positionLocal, hat);
+  m.positionNode = mix(mix(positionLocal, armAt, isArm), hatAt, isHat).add(vec3(0, bob, 0));
+  const isHead = step(0.5, part).mul(step(part, 1.5));
+  const isScarf = step(1.5, part).mul(step(part, 2.5));
+  const skin = mix(vec3(0.85, 0.66, 0.52), vec3(0.55, 0.38, 0.27), step(0.7, phase.mul(3.7).fract()));
+  const base = mix(mix(colour, skin, isHead), trim, isScarf);
+  const light = normalLocal.y.mul(0.28).add(normalLocal.z.mul(0.2)).add(0.72);
+  m.colorNode = varying(base).mul(light).mul(u.shade);
   m.fog = true;
   return m;
 }
@@ -218,15 +313,17 @@ export function createStands({ house = null, tier = 'high', pitch = null, standI
   // the crowd: so many to a row by the tier, each a card facing the middle
   const per = tier === 'low' ? 12 : tier === 'mid' ? 20 : 28;
   const n = rows.length * per;
-  const quad = new THREE.PlaneGeometry(0.62, 1.05).translate(0, 0.52, 0);
+  const quad = spectatorGeometry({ spare: tier === 'low' });
   const phase = new Float32Array(n);
   const arm = new Float32Array(n);
   const colour = new Float32Array(n * 3);
+  const trimOf = new Float32Array(n * 3);
   const u = { cheer: uniform(0), shade: uniform(0.6) };
   const attrs = {
     phase: new THREE.InstancedBufferAttribute(phase, 1),
     arm: new THREE.InstancedBufferAttribute(arm, 1),
     colour: new THREE.InstancedBufferAttribute(colour, 3),
+    trim: new THREE.InstancedBufferAttribute(trimOf, 3),
   };
   const crowd = new THREE.InstancedMesh(quad, undefined, n);
   const m4 = new THREE.Matrix4();
@@ -252,6 +349,9 @@ export function createStands({ house = null, tier = 'high', pitch = null, standI
       const pick = rand();
       c.setStyle(pick < 0.55 ? robe : pick < 0.85 ? trim : ['#5a6a7a', '#7a5a4a', '#4a4a52'][Math.floor(rand() * 3)], THREE.SRGBColorSpace);
       colour.set([c.r, c.g, c.b], i * 3);
+      // (the scarf: the house’s other colour, whatever they came in)
+      c.setStyle(pick < 0.55 ? trim : robe, THREE.SRGBColorSpace);
+      trimOf.set([c.r, c.g, c.b], i * 3);
       i++;
     }
   }
@@ -278,6 +378,7 @@ export function createStands({ house = null, tier = 'high', pitch = null, standI
       u.cheer.value = cheer;
     },
     dispose() {
+      release(group);
       group.removeFromParent();
       for (const d of disposables) d.dispose?.();
     },

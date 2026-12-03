@@ -7,8 +7,10 @@
 // in the field, breathing with it.
 //
 //   placeCandles(count, box, { seed }) → [[x, y, z, phase]]  (pure)
-//   createCandles({ count, box, tier, seed }) → { group, lights, count, step(dt), set({ dim }), dispose() }
+//   createCandles({ count, box, tier, seed }) → { group, lights, count, step(dt), set({ dim }), wax(geometry), dispose() }
 //     dim: 0…1, how brightly they burn (lower by day; out for the dark)
+//     wax: a model's wax in place of the plain cylinder (./hallModels.js's
+//       waxOf), sized to it: its drips down every candle in the field
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
@@ -82,7 +84,8 @@ export function createCandles({ count, box, tier = 'high', seed = 11 }) {
   waxGeo.translate(0, WAX_H / 2, 0);
   waxGeo.setAttribute('aSpot', spot);
   const wax = new MeshStandardNodeMaterial({ color: new THREE.Color('#efe4cc'), roughness: 0.55, metalness: 0 });
-  wax.emissiveNode = vec3(1.0, 0.62, 0.3).mul(smoothstep(0.55, 1.0, uv().y).mul(0.45).mul(uDim));
+  // (warm toward its top, read off its height: a model's wax has no UVs to say)
+  wax.emissiveNode = vec3(1.0, 0.62, 0.3).mul(smoothstep(WAX_H * 0.55, WAX_H, positionGeometry.y).mul(0.45).mul(uDim));
   wax.positionNode = bob(positionLocal);
 
   // the flame: a teardrop, bright at the root, narrowing to the tip
@@ -126,8 +129,9 @@ export function createCandles({ count, box, tier = 'high', seed = 11 }) {
   const lights = [];
   const points = { low: 0, mid: 3, high: 6, ultra: 8 }[tier] ?? 4;
   for (let i = 0; i < points; i++) {
-    const z = box.z[0] + ((i + 0.5) / points) * (box.z[1] - box.z[0]);
-    const l = new THREE.PointLight(0xffc48a, 30, 24, 1.4);
+    // (the first hangs nearer the dais end: the high table is lit by the field, with no lamp of its own)
+    const z = box.z[0] + ((i + (i ? 0.5 : 0.25)) / points) * (box.z[1] - box.z[0]);
+    const l = new THREE.PointLight(0xffb878, 70, 34, 1.7);
     l.position.set(i % 2 ? 3.6 : -3.6, box.y[0] - 0.2, z);
     l.userData.base = l.intensity;
     l.userData.phase = i * 1.7;
@@ -148,6 +152,17 @@ export function createCandles({ count, box, tier = 'high', seed = 11 }) {
     set({ dim: d = dim } = {}) {
       dim = Math.max(0, Math.min(1, d));
       uDim.value = dim;
+    },
+    wax(geometry) {
+      const g = geometry.clone();
+      g.computeBoundingBox();
+      const b = g.boundingBox;
+      const r = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2;
+      g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
+      g.scale(WAX_R / r, WAX_H / (b.max.y - b.min.y), WAX_R / r);
+      g.setAttribute('aSpot', spot);
+      meshes[0].geometry.dispose();
+      meshes[0].geometry = g;
     },
     dispose() {
       for (const m of meshes) {

@@ -19,7 +19,7 @@
 // (the touch stick), enter(roomId, from) and leave() (a room in and out; a
 // door does it itself), and `scene`, `walker`, `grounds` for the checks. In
 // development, window.__HOGWARTS__ = { state(), place(x, z, yaw), view(at, look),
-// go(placeId), time(hour), term(week), dusk(s), world }.
+// go(placeId), time(hour), term(week), dusk(s), world, camera }.
 //
 // The term (play/school.js, Lane F) keeps the week, the points and the
 // quests and hears everything the world tells the page; the notice board
@@ -93,17 +93,20 @@ import { createQuidditch } from './play/snitch';
 import { createCards } from './play/glow';
 import { createSaid } from './play/said';
 import { createLessons } from './play/lessons';
-import { practiceSet } from './play/props';
+import { makeProp, practiceSet } from './play/props';
 import { createFeel } from '../../lib/three/feel';
 import { ARRIVE, parseAt } from './rules/clock';
 import { HALF, placeById } from './rules/places';
 import { ROOMS } from './rooms/index';
 import { ROOM_ORIGIN as ROOM_AT, LOCAL, createRoomHost } from './rooms/host';
 import { createArrival } from './world/arrival';
+import { arrivalLater } from './arrivalLater';
 import { BEATS, PARTS } from './rules/arrival';
 import { createNight } from './play/night';
 import { createSchool } from './play/school';
 import { createNoticeBoard, noticesFor } from './world/noticeBoard';
+import { createRoad } from './world/hogsmeade/road';
+import { createLandmarkPlay } from './world/landmarkPlay';
 import { createCurfew } from './play/curfew';
 import { createPresence } from './play/presence';
 import { createCardSpots } from './play/cards';
@@ -186,7 +189,7 @@ const RUN = 3.6; // m/s on foot past which a run is heard down a corridor
 export default {
   id: 'hogwarts',
   shading: 'nodes',
-  mb: 23,
+  mb: 35,
   label: 'Hogwarts: the castle on its crag over the Black Lake, its grounds, the lake and the forest’s edge',
   async create(rt, props = {}) {
     const reduced = Boolean(props.reduced);
@@ -199,7 +202,7 @@ export default {
     camera.position.set(start.at[0], 60, start.at[1]);
 
     const before = new Set(scene.children);
-    const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1 });
+    const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1, skip: String(props.skip ?? '').split(',').filter(Boolean) });
     // (what the grounds stand in the scene: hidden under a room, shown on the arrival's lake)
     const outside = scene.children.filter((o) => !before.has(o) && !o.isLight);
     const lights = scene.children.filter((o) => !before.has(o) && o.isLight);
@@ -212,7 +215,7 @@ export default {
     // a stair’s step near the height you were at); a room has its own (rooms/host.js)
     let lastY = null;
     // (the castle’s standing parts once; the gates, which open and shut, each frame)
-    const castleWalls = solidsOf(grounds.castle?.colliders ?? []);
+    const castleWalls = solidsOf([...(grounds.castle?.colliders ?? []), ...(grounds.landmarks?.colliders ?? [])]);
     const ground = {
       floorAt: (x, z) => grounds.groundAt(x, z, lastY),
       level: 0,
@@ -249,6 +252,7 @@ export default {
     const wand = createWand({ rt, scene, camera, house, houseName: school.house, floorAt, tell, feel, learnt: school.learnt });
     const carried = new Set(scene.children.filter((o) => !mine.has(o)));
     wand.place(practiceSet({ at: start.at, yaw: start.yaw, floorAt, house, rt }));
+    const marks = createLandmarkPlay({ grounds, wand, walker, feel, tell, houseOf: () => school.house ?? arrival.save.house ?? 'gryffindor', makeStone: () => makeProp('stone', { house, rt }), floorAt });
 
     // the notice board (Lane F, world/noticeBoard.js): to the right of where
     // you come up from the boats, past the practice set, turned to face you
@@ -274,7 +278,7 @@ export default {
       me: () => {
         const inRoom = Boolean(rooms.room && rooms.walker);
         const w = inRoom ? rooms.walker.state : walker.state;
-        const [x, z] = inRoom ? fromRoom(rooms.id, [w.x, w.z]) : [w.x, w.z];
+        const [x, z] = inRoom ? fromRoom(rooms.id, rooms.frame([w.x, w.z])) : [w.x, w.z];
         return { x, z, yaw: w.yaw + (inRoom ? frameYaw(rooms.id) : 0), moving: w.speed > 0.3, inside: inRoom ? rooms.id : null };
       },
     });
@@ -284,10 +288,10 @@ export default {
     const air = createCards({ count: 400, parent: scene });
     for (const o of scene.children) if (o === air.mesh || o === air.group) carried.add(o);
     const broom = createBroom({ rt, scene, camera, house, floorAt, level: 0, solids: castleWalls, bounds: { x0: BOUNDS.x0 - 150, x1: BOUNDS.x1 + 150, z0: BOUNDS.z0 - 150, z1: BOUNDS.z1 + 150 }, feel, reduced, cards: air });
-    // (a match on the pitch's place on the lawn, until the grounds' second task builds its hoops and stands there)
+    // (a match on the grounds’ pitch, its stands’ tiers the crowd’s seats: world/grounds/pitch.js; the stage only if there’s none)
     const said = createSaid({ rt, camera, tell });
     const pitchAt = placeById('pitch').at;
-    const quidditch = createQuidditch({ rt, scene, camera, house, broom, cards: air, feel, tier, tell, said, stage: { at: [pitchAt[0], grounds.groundAt(pitchAt[0], pitchAt[1]) + 0.15, pitchAt[1]], yaw: 0 } });
+    const quidditch = createQuidditch({ rt, scene, camera, house, broom, cards: air, feel, tier, tell, said, pitch: grounds.pitch ?? null, stage: { at: [pitchAt[0], grounds.groundAt(pitchAt[0], pitchAt[1]) + 0.15, pitchAt[1]], yaw: 0 } });
     const BROOM_REACH = 2.4; // m: near enough the broom on the ground to get on it
     const broomThing = () => wand.things.get('broom');
     const nearBroom = () => {
@@ -338,9 +342,14 @@ export default {
     let busy = false; // (a room loading: the doors wait)
     // (the prompt's own button: the broom at your feet before the grounds' doors)
     const nearBoard = () => !broom.riding && !rooms.room && board.near(walker.state.x, walker.state.z);
+    // (the road to Hogsmeade, world/hogsmeade/road.js: a fingerpost where it leaves the grounds, the village’s door)
+    const road = createRoad({ rt, ground: (x, z) => grounds.groundAt(x, z), tier });
+    scene.add(road.group);
+    const nearRoad = () => !broom.riding && !rooms.room && road.near(walker.state.x, walker.state.z);
     const go = () => {
       if (nearBroom()) fly();
       else if (nearBoard()) tell('board', {});
+      else if (nearRoad()) enter(road.door.room);
       else act = true;
     };
 
@@ -505,10 +514,14 @@ export default {
       if (type === 'patronus') dementors.patronus();
     };
 
-    // the arrival (Lane D, world/arrival.js) on the grounds' lake
-    const beforeArrival = new Set(scene.children);
-    const arrival = createArrival({ rt, scene, camera, house, tier, reduced, anchors: ANCHORS_C, heightAt: (x, z) => grounds.groundAt(x, z), sky: grounds.sky, lake: outside, hide: [], rooms, tell, saves: rt.saves, night: () => grounds.setHour(ARRIVAL_NIGHT), dim: () => {} });
-    arrivalOwn = new Set(scene.children.filter((o) => !beforeArrival.has(o)));
+    // the arrival (Lane D, world/arrival.js) on the grounds' lake: its sets built when it is first played, not at
+    // every boot (arrivalLater.js: a visitor already sorted never sees them)
+    const arrival = arrivalLater(() => {
+      const beforeArrival = new Set(scene.children);
+      const made = createArrival({ rt, scene, camera, house, tier, reduced, anchors: ANCHORS_C, heightAt: (x, z) => grounds.groundAt(x, z), sky: grounds.sky, lake: outside, hide: [], rooms, tell, saves: rt.saves, night: () => grounds.setHour(ARRIVAL_NIGHT), dim: () => {} });
+      arrivalOwn = new Set(scene.children.filter((o) => !beforeArrival.has(o)));
+      return made;
+    }, rt.saves);
     const known = (at) => Boolean(at) && (PARTS.includes(at) || BEATS.some((x) => x.id === at));
     if (known(props.at) || !arrival.save.arrived) arrival.start(known(props.at) ? props.at : null);
 
@@ -521,6 +534,8 @@ export default {
       step(dt, input) {
         const pressed = (name) => (KEYS[name] ?? CLOAK_KEYS[name] ?? []).some((c) => input?.pressed?.has?.(c));
         const awake = Boolean(input?.pressed?.size || input?.pointer?.drag);
+        // (a ride over: its sets are let go a few seconds on, arrivalLater.js)
+        if (!arrival.active) arrival.idle(dt);
         // (the arrival on its rails: the grounds go on round it, the walk waits)
         if (arrival.active) {
           arrival.step(dt, (name) => (name === 'skip' ? input?.pressed?.has?.('Enter') : pressed(name)));
@@ -533,7 +548,9 @@ export default {
           if (pressed('menu')) world.leave();
           else rooms.step(dt, input, touch, pressed);
           if (pressed('cloak')) wear(!cloaked);
-          grounds.pass(dt);
+          // (a room standing in the world, the Astronomy Tower’s top: the grounds go on round it)
+          if (Array.isArray(rooms.room.origin)) grounds.step(dt, { at: null, act: false, awake });
+          else grounds.pass(dt);
           night.step(dt);
           school.step(dt, hours());
           nightWatch(dt);
@@ -583,17 +600,18 @@ export default {
         const out = grounds.step(dt, { at: broom.riding ? null : [s.x, lastY, s.z], act: act && !busy, awake });
         act = false;
         // (the one prompt: the broom at your feet before the grounds' doors, none while you fly)
-        const prompt = broom.riding ? null : nearBroom() ? { label: 'The broom', verb: 'Fly', key: 'E' } : nearBoard() ? { label: 'The notice board', verb: 'Read', key: 'E' } : out.prompt ? { label: out.prompt.name, verb: out.prompt.verb, key: out.prompt.key } : null;
+        const prompt = broom.riding ? null : nearBroom() ? { label: 'The broom', verb: 'Fly', key: 'E' } : nearBoard() ? { label: 'The notice board', verb: 'Read', key: 'E' } : nearRoad() ? road.door : out.prompt ? { label: out.prompt.name, verb: out.prompt.verb, key: out.prompt.key } : null;
         if ((prompt?.label ?? null) !== (shown?.label ?? null) || (prompt?.verb ?? null) !== (shown?.verb ?? null)) {
           shown = prompt;
           tell('near', { door: prompt });
         }
         if (out.toast) tell('toast', { text: out.toast });
         if (out.enter) enter(out.enter.room, { from: out.enter.from });
+        marks.after(out, s);
       },
       draw(f) {
         const r = f?.renderer ?? renderer;
-        if (!rooms.room) grounds.beforeDraw(r);
+        if (!rooms.room || Array.isArray(rooms.room.origin)) grounds.beforeDraw(r);
         if (post) post.render();
         else r?.render(scene, camera);
       },
@@ -605,7 +623,8 @@ export default {
         return rooms.room ? rooms.id : null;
       },
       anchor: () => camera.position.toArray(),
-      lowerQuality() {},
+      // (the pace’s step: the runtime draws the picture softer, the grounds let go of the mirror and the blades)
+      lowerQuality: (level) => grounds.lower(level),
       update() {},
       attached() {
         const was = held ?? [];
@@ -664,7 +683,8 @@ export default {
       bubble: (el) => said.bubble(el),
       lesson,
       lessons,
-      pick: (n) => lessons.pick(n),
+      // (a choice on the HUD's card: a room's that asked, the Room of Requirement's, else the lesson's)
+      pick: (n) => (rooms.room?.pick ? rooms.room.pick(n) : lessons.pick(n)),
       broom,
       quidditch,
       dispose() {
@@ -672,6 +692,7 @@ export default {
         arrival.dispose();
         rooms.dispose();
         board.dispose();
+        road.dispose();
         dementors.dispose();
         presence.dispose();
         cardSpots.dispose();
@@ -696,9 +717,11 @@ export default {
       const roomView = (name) => {
         const p = rooms.room?.poses?.[name];
         if (!p) return null;
-        rooms.walker?.place([p.at[0], p.at[2]], 0);
-        camera.position.set(p.at[0] + ROOM_AT[0], p.at[1] + ROOM_AT[1], p.at[2] + ROOM_AT[2]);
-        camera.lookAt(p.look[0] + ROOM_AT[0], p.look[1] + ROOM_AT[1], p.look[2] + ROOM_AT[2]);
+        // (a room standing in the world has its own origin: the Astronomy Tower's top)
+        const o = Array.isArray(rooms.room.origin) ? rooms.room.origin : ROOM_AT;
+        rooms.walker && (rooms.walker.place([p.at[0] + o[0], p.at[2] + o[2]], 0));
+        camera.position.set(p.at[0] + o[0], p.at[1] + o[1], p.at[2] + o[2]);
+        camera.lookAt(p.look[0] + o[0], p.look[1] + o[1], p.look[2] + o[2]);
         rooms.hold = true;
         return p;
       };
@@ -710,6 +733,8 @@ export default {
       window.__HOGWARTS__ = {
         world,
         renderer,
+        // (the eye itself, for a check that looks at one figure from where no walk or ride stands)
+        camera,
         state,
         place: (x, z, yaw) => {
           fixed = null;
@@ -732,6 +757,7 @@ export default {
         time: (h) => grounds.setHour(parseAt(h) ?? Number(h)),
         // (Lane A’s: s seconds into the first night’s dusk)
         dusk: (sec) => grounds.setHour(ARRIVE + sec / 60),
+        knot: marks.knock,
         cast: (spell, at) => wand.cast(spell, at),
         wand: () => wand.state(),
         curfew: () => curfew.state(),

@@ -14,6 +14,9 @@ describe('findChromium', () => {
   it('takes the newest Playwright Chromium on Linux', () => {
     const exists = (p) => p.includes('chromium-1194');
     expect(findChromium({ env: {}, platform: 'linux', exists, list: () => ['chromium-1100', 'chromium-1194', 'ffmpeg-1'] })).toBe('/opt/pw-browsers/chromium-1194/chrome-linux/chrome');
+    // (a newer Playwright’s unpacks to chrome-linux64)
+    const newer = (p) => p.endsWith('chromium-1243/chrome-linux64/chrome');
+    expect(findChromium({ env: {}, platform: 'linux', exists: newer, list: () => ['chromium-1243'] })).toBe('/opt/pw-browsers/chromium-1243/chrome-linux64/chrome');
   });
 });
 
