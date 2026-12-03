@@ -4,7 +4,7 @@
 // round the wall with their feet to the stove; Slytherin’s a low stone room
 // with a round port into the lake; Ravenclaw’s a turret room of tall
 // windows, the mountains in every one; Hufflepuff’s round and earthy, the
-// quilts patchwork and a copper warming-pan by every bed. Five four-posters
+// quilts each a different colour and a copper warming-pan by every bed. Five four-posters
 // in each: yours the one by the window, your trunk open at its foot.
 // Sleeping in it moves the term on (./shared.js’s bed); the trunk says
 // what you have; the stair goes back down.
@@ -74,8 +74,10 @@ function round(house, { r, h, wall, roof }) {
         kit.add('roofoak', cone);
         for (let i = 0; i < 12; i++) {
           const a = (i * Math.PI * 2) / 12;
-          const len = Math.hypot(r, roof);
-          kit.box('darkoak', Math.sin(a) * r * 0.5, h + roof / 2 - len / 2 + 0.05, Math.cos(a) * r * 0.5, 0.16, len, 0.2, { ry: a, rx: -Math.atan2(r, roof) });
+          // (a rafter from the wall’s head to the apex: stood up, leant in toward the middle, set at its midpoint)
+          const g = new THREE.BoxGeometry(0.14, Math.hypot(r, roof), 0.18);
+          g.rotateX(Math.atan2(r, roof));
+          kit.add('darkoak', g, { at: [Math.sin(a) * r * 0.5, h + roof / 2, Math.cos(a) * r * 0.5], ry: a + Math.PI });
         }
         // the stove in the middle, its pipe up into the cone
         kit.cyl('iron', 0, 0, 0, 0.42, 0.5, 0.9, { seg: 16 });
@@ -94,7 +96,7 @@ function round(house, { r, h, wall, roof }) {
       const tapers = [];
       angles.forEach((a, i) => {
         const [x, z] = bedAt(a, 1.65);
-        fourPoster(kit, { at: [x, 0, z], ry: a + Math.PI, hangings: main, quilt: house === 'hufflepuff' ? null : second, carved: house === 'hufflepuff' ? 'oak' : 'darkoak' });
+        fourPoster(kit, { at: [x, 0, z], ry: a + Math.PI, hangings: main, quilt: house === 'hufflepuff' ? ['#8a4a2a', '#5a6a2a', '#7a3a3a', '#3a5a6a', '#8a6a2a'][i] : second, carved: house === 'hufflepuff' ? 'oak' : 'darkoak' });
         const [tx, tz] = bedAt(a, 3.05);
         trunk(kit, { at: [tx, 0, tz], ry: a + Math.PI, open: a === mine, colour: ['#4a2e1c', '#2a2a2e', '#5a3a22', '#3a2a1a', '#6a3a20'][i] });
         const [cx, cz] = bedAt(a + 0.34, 0.6);
@@ -152,7 +154,7 @@ function slytherin() {
     spawn: { at: [0, 0, L - 0.8], yaw: 0 },
     bed: [xs[4], -L + 2.9],
     bedName: 'Your four-poster, hung in green',
-    light: { hemi: [0x7ac0a0, 0x0c100c, 0.6], points: [[W - 0.5, 1.6, -L + 1, 0x5ad89a, 5], [-1, 2.3, 0, 0x58d890, 4]] },
+    light: { hemi: [0x7ac0a0, 0x0c100c, 0.42], points: [[W - 0.5, 1.6, -L + 1, 0x5ad89a, 5], [-W + 1, 1.9, 0, 0xffb070, 4], [-1, 2.3, 0, 0x58d890, 3]] },
     full: 0.9,
     shade: 0x0e1a16,
     poses: { beds: { at: [-W + 1, 1.5, L - 0.8], look: [W, 1.2, -L] } },

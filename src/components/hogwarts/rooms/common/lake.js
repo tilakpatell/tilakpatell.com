@@ -22,7 +22,7 @@ export function lakeMaterial(uSquid) {
   // (the water seen along the ray: up is the surface’s light, down the dark of the deep)
   const az = atan(d.z, d.x);
   const el = d.y;
-  const depth = mix(vec3(0.01, 0.06, 0.05), vec3(0.1, 0.38, 0.3), smoothstep(-0.7, 0.6, el));
+  const depth = mix(vec3(0.01, 0.06, 0.03), vec3(0.09, 0.36, 0.2), smoothstep(-0.7, 0.6, el));
   const shafts = smoothstep(0.55, 0.95, mx_fractal_noise_float(vec3(az.mul(6), el.mul(0.5), time.mul(0.08)), 2).mul(0.5).add(0.5)).mul(smoothstep(-0.2, 0.7, el)).mul(0.3);
   const caustic = mx_fractal_noise_float(vec3(az.mul(14), el.mul(9), time.mul(0.25)), 3).mul(0.5).add(0.5);
   const light = smoothstep(0.6, 0.88, caustic).mul(smoothstep(-0.1, 0.6, el)).mul(0.25);

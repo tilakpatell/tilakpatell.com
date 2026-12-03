@@ -149,7 +149,7 @@ export default commonRoom({
   dorm: { at: [-OUT - 0.9, 0], to: 'hufflepuffDorm', name: 'A round door, to the dormitory' },
   boardAt: [2.4, R - 1.3],
   ghostPath: [[-3, 0], [0, 3], [3, 0], [0, -3]],
-  light: { hemi: [0xffe6b0, 0x3a2a14, 1.0], points: [[0, 1.2, -OUT + 0.5, 0xff9a4a, 10], [0, 2.6, 0, 0xffd090, 6], [OUT, 2.2, 0, 0xffc070, 4], [-OUT, 2.2, 0, 0xffc070, 4], [0, 2.4, 3.5, 0xfff0c8, 4]] },
+  light: { hemi: [0xffe6b0, 0x3a2a14, 1.0], points: [[0, 1.0, -OUT + 1.2, 0xff9a4a, 6], [0, 2.6, 0, 0xffd090, 6], [OUT, 2.2, 0, 0xffc070, 4], [-OUT, 2.2, 0, 0xffc070, 4], [0, 2.4, 3.5, 0xfff0c8, 4]] },
   full: 1.3,
   exposure: 1.6,
   shade: 0x3a2814,
@@ -175,7 +175,9 @@ export default commonRoom({
     dome.scale(1, DOME / (R + 0.4), 1);
       inward(dome);
     dome.translate(0, H, 0);
-    kit.add('plaster', dome);
+    // (earth, not plaster: a warm brown with the grain of packed soil and stone in it)
+    const earth = kit.paint('#9a7a52', { rough: 1, scan: 'rock', metres: 1.6, strength: 0.6 });
+    kit.add(earth, dome);
     const BEAMS = 12;
     for (let i = 0; i < BEAMS; i++) {
       const a = (i * Math.PI * 2) / BEAMS;
@@ -209,7 +211,7 @@ export default commonRoom({
       cap.scale(1, 0.8 / (ALCOVE + 0.35), 1);
       inward(cap);
       cap.translate(c[0], 2.2, c[1]);
-      kit.add('plaster', cap);
+      kit.add(earth, cap);
       for (let k = 0; k < 6; k++) kit.box('oak', c[0], 2.35, c[1], 0.14, 0.16, ALCOVE * 2 + 0.4, { ry: (k * Math.PI) / 6 });
     }
     // a band of honey wood round the middle, waist high, and a shelf over it with pots on it
@@ -244,10 +246,11 @@ export default commonRoom({
     roundDoor(kit, { at: on3(ds, 0, 0.5, 0.95), ry: ds.ry, r: 0.75 });
     // copper lamps on the beams, copper pans on hooks, pots: on the shelves and hung, trailing
     const copper = kit.paint('#b8733a', { rough: 0.35, metal: 0.85 });
-    for (const [x, z] of [[-3, 2], [3, 2], [0, 0], [0, 3.8], [sc[0], sc[1]], [dc[0], dc[1]]]) {
-      kit.cyl('iron', x, H - 0.55, z, 0.01, 0.01, 0.8, { seg: 4 });
-      kit.cyl(copper, x, H - 0.8, z, 0.12, 0.2, 0.25, { seg: 10 });
-      kit.cyl(kit.glow('#ffd28a', 1.4), x, H - 0.85, z, 0.1, 0.1, 0.06, { seg: 10 });
+    // (hung high: the ceiling is low, and a lamp at eye height is a lamp in your face)
+    for (const [x, z] of [[-3, 1.5], [3, 1.5], [0, -1], [sc[0], sc[1]], [dc[0], dc[1]]]) {
+      kit.cyl('iron', x, H - 0.1, z, 0.01, 0.01, 0.6, { seg: 4 });
+      kit.cyl(copper, x, H - 0.35, z, 0.1, 0.17, 0.22, { seg: 10 });
+      kit.cyl(kit.glow('#ffd28a', 1.4), x, H - 0.4, z, 0.08, 0.08, 0.05, { seg: 10 });
     }
     for (let i = 0; i < 5; i++) {
       const a = LOBES.hearth + (i - 2) * 0.3;
@@ -285,8 +288,12 @@ export default commonRoom({
     const flats = [];
     const day = (props.hour ?? 14) > 7 && (props.hour ?? 14) < 19 ? 1 : 0;
     if (typeof document !== 'undefined') {
-      const helga = flat(paintHelga(), { renderer, w: 0.9, h: 1.17, at: [hc[0], 1.75 + 0.6, hc[1] - ALCOVE + 0.12], ry: 0 });
-      kit.box('gold', hc[0], 1.7, hc[1] - ALCOVE + 0.06, 1.1, 1.37, 0.05);
+      // (Helga on the alcove’s side wall by the hearth, turned to the room)
+      const ha = LOBES.hearth - 0.95;
+      const [hx, hz] = polar(ha, ALCOVE - 0.08, hc);
+      const [fx, fz] = polar(ha, ALCOVE - 0.03, hc);
+      const helga = flat(paintHelga(), { renderer, w: 0.8, h: 1.04, at: [hx, 1.45, hz], ry: ha + Math.PI });
+      kit.box('gold', fx, 0.83, fz, 0.98, 1.24, 0.05, { ry: ha });
       flats.push(helga);
       const grassCanvas = paintGrass(512, { day });
       for (const a of WINDOWS) {
@@ -355,7 +362,7 @@ export default commonRoom({
         },
         {
           id: 'helga',
-          at: [hc[0] - 0.9, hc[1] - 0.4],
+          at: polar(LOBES.hearth - 0.95, ALCOVE - 1.0, hc),
           r: 1.0,
           verb: 'Wave to',
           name: 'Helga’s portrait',
