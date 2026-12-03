@@ -700,3 +700,36 @@ The first half of `docs/superpowers/specs/2026-12-03-hogwarts-spellbook-and-duel
 - The duelling club with found spells on 1, 2 and 3 (the objective lists them): Vinculum on its way down the stage, slow and green, its two strands coiling, the wand’s tip in Nightshade. ![](club-vinculum.webp)
 
 What it costs: a page is one mesh in the room it hangs in (at most one a room), sharing a material per spell colour; a found spell’s look in a duel is drawn in the duel’s card pool and the bolt it already had, so no draw is added outdoors or in a room. Nothing is added to the first download: the spellbook is its own lazy chunk, and the rest is in Hogwarts’ chunk.
+
+## The houses, PR 1: four common rooms unlike each other (2026-12-03)
+
+Spec: `docs/superpowers/specs/2026-12-03-hogwarts-houses-design.md`. Software GL, 1280x800, each room gone into from the lawn and stood at three views worked out the same way from its own plan (`scripts/hogwarts-common-shots.mjs`: from the door across the room, halfway to the fire looking at it, up from the middle), held 9 s, then measured; the close-ups at the room's own `near*` views. `main` at 8ed834cb before, this branch after (`main` merged in). Each sheet is before on top, after under it, the same three views.
+
+What made the four one room in four colours, walked before: three of them the same ring of 28 stone runs (`roundWalls`) and a flat or hemispherical ceiling; the same `fireplace()` on the far wall of every one; one light recipe (a hemisphere and the fire's orange) differing only in tint; the same sofa, armchair, low table, rug and board; no sound; the bed a spot in the floor plan.
+
+- Gryffindor: a round tower room, small and crowded, under a cone of timber rafters with an iron wheel of candles; an inglenook in a chimney breast with settles and a fender; deep bays in a thick wall with seats and the grounds sixty metres down in them; two stairs winding up the wall. ![](houses7-gryffindor-high.webp) The fender at arm's length: ![](houses7-gryffindor-nearFender-high.webp)
+- Slytherin: long and low (22 × 9 m), a carved oak coffered ceiling on corbels, the whole south wall lake glass (fish, an eel, weed, the squid; knock and it comes), the lake's light moving on the floor and the ceiling, a carved chimneypiece with silver serpents, carved chairs, chess, a cabinet of old silver. ![](houses7-slytherin-high.webp) The glass and the ceiling close: ![](houses7-slytherin-nearLake-high.webp) ![](houses7-slytherin-nearCeiling-high.webp)
+- Ravenclaw: an octagon, tall arched windows with the mountains and the lake far below in them, bookcases in every pier, the star dome ribbed in bronze, a slim marble hearth, a telescope, a window seat, Rowena's statue. ![](houses7-ravenclaw-high.webp) A pier's books by a window: ![](houses7-ravenclaw-nearBooks-high.webp)
+- Hufflepuff: a clover, a low round middle under an earthen dome on oak beams with roots in it and three round alcoves off it (a brick oven-hearth with a copper hood and a kettle; a sofa nook and a dresser; the round dormitory doors), round windows at the grass, pots everywhere. ![](houses7-hufflepuff-high.webp) A window at the grass: ![](houses7-hufflepuff-nearPlants-high.webp)
+- The dormitories, one each, from their door: ![](houses7-gryffindorDorm-door-high.webp) ![](houses7-slytherinDorm-door-high.webp) ![](houses7-ravenclawDorm-door-high.webp) ![](houses7-hufflepuffDorm-door-high.webp)
+- On `low`, from the door: ![](houses7-rooms-low.webp)
+
+Draws and thousands of triangles, the frame as the renderer counts it (the room, the HUD's minimap and the ghost):
+
+| room | view | high before | high after | low after |
+| --- | --- | --- | --- | --- |
+| Gryffindor | door / hearth / up | 51/39, 49/56, 43/38 | 71/71, 58/65, 43/50 | 61/71, 49/65, 39/50 |
+| Slytherin | door / hearth / up | 51/32, 44/48, 36/36 | 72/78, 56/62, 44/48 | 63/78, 47/62, 36/51 |
+| Ravenclaw | door / hearth / up | 53/60, 51/60, 47/59 | 56/106, 55/106, 48/97 | 48/104, 48/104, 41/96 |
+| Hufflepuff | door / hearth / up | 53/35, 45/41, 41/34 | 63/63, 54/49, 47/48 | 52/63, 44/49, 38/48 |
+| the dormitories | door | (new) | 39–50 / 21–25 | 32–42 / 21–25 |
+
+Every room is under the design's 300 draws and 800k triangles. Low is cheaper in draws (fewer lights, no scans); its triangles are the same as high's (see below).
+
+Not done, with why:
+
+- The Hufflepuff quilts are each one colour, not patchwork: a patchwork wants a painted texture per quilt and the kit's beds take a colour; one canvas shared by all of them is a later pass.
+- Low draws the same triangles as high (Ravenclaw's 100k is its thousand books and the star dome): the books have no tier yet (`parts/shelves.js` is shared with the library); low is still a third of the budget.
+- The view from a window is painted along the ray (sky, ridge, lake, grounds), not the real terrain and castle: drawing the grounds into a room standing two kilometres under them would cost the room's whole budget.
+- The rooms' sounds are made on the bus and were heard only as code here (no audio in a headless check); their timing is tested (`sound.test.js`).
+- The common rooms' hanging points are `picture()` calls (the paintings lane paints them); none of the pictures in them is this lane's. The pictures here were taken just before two last changes (the hanging points made `picture()` calls, and earth on the Hufflepuff alcoves' walls), which they do not show.
