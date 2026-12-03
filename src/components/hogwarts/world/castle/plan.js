@@ -60,9 +60,14 @@ export const PLAN = [
   { kind: 'square', id: 'defence', at: [-38, -96], w: 13, h: 54, roof: 'pyramid', spire: 18, windows: { rows: [10, 22, 34], per: 2 }, tone: 'old' },
   { kind: 'square', id: 'north-range', at: [-4, -100], w: 30, d: 16, h: 22, roof: 'gable', ridge: 8, windows: { rows: [6, 13], per: 5, side: 2 } },
   { kind: 'tower', id: 'headmaster', at: [26, -80], r: 6.5, h: 66, cone: { h: 24 }, windows: { rows: [12, 24, 36, 48, 58], per: 5 }, tone: 'pale' },
+  // the Entrance Hall’s porch over the great doors, on its east front
+  { kind: 'porch', id: 'great-porch', at: [50.05, 8], turn: E, w: 5, h: 9 },
   // the courtyard: the clock tower on its east side, the fountain in its middle
   { kind: 'square', id: 'clock-tower', at: CLOCK.at, w: CLOCK.w, h: CLOCK.h, roof: 'pyramid', spire: 14, windows: { rows: [7, 40], per: 1 }, clock: CLOCK.face, bay: CLOCK.bay },
   { kind: 'fountain', id: 'fountain', at: [44, -52], r: 4.2 },
+  // (and its cloister: a walk under a lean-to along the east wall’s inner face and the north wall’s)
+  { kind: 'arcade', id: 'cloister-east', from: [70.2, -104], to: [80.5, -50], side: -1 },
+  { kind: 'arcade', id: 'cloister-north', from: [34.8, -85.2], to: [54.8, -105.2], side: -1 },
   // the skyline’s turrets
   { kind: 'tower', id: 'turret-a', at: [-18, -44], r: 3.2, h: 54, cone: { h: 13 }, windows: { rows: [20, 32], per: 3, w: 0.8, h: 1.8 } },
   { kind: 'tower', id: 'turret-b', at: [16, -44], r: 2.8, h: 46, cone: { h: 11 }, windows: { rows: [26], per: 3, w: 0.8, h: 1.8 } },
@@ -141,6 +146,14 @@ export function footprints(plan = PLAN) {
     else if (p.kind === 'wall') {
       const L = Math.hypot(p.to[0] - p.from[0], p.to[1] - p.from[1]);
       out.push({ id: p.id, kind: 'box', at: [(p.from[0] + p.to[0]) / 2, (p.from[1] + p.to[1]) / 2], w: L, d: p.thick ?? 2.2, turn: Math.atan2(p.to[0] - p.from[0], p.to[1] - p.from[1]) - Math.PI / 2 });
+    } else if (p.kind === 'porch') {
+      // (its two turrets, either side of the doors)
+      const c = Math.cos(p.turn ?? 0);
+      const s = Math.sin(p.turn ?? 0);
+      for (const side of [1, -1]) {
+        const u = side * ((p.w + 3.4) / 2 + 0.9);
+        out.push({ id: `${p.id}:turret`, kind: 'circle', at: [p.at[0] + u * c + 0.9 * s, p.at[1] - u * s + 0.9 * c], r: 1.8 });
+      }
     } else if (p.kind === 'gatehouse') {
       const c = Math.cos(p.turn ?? 0);
       const s = Math.sin(p.turn ?? 0);

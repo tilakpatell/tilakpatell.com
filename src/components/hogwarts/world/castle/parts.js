@@ -22,6 +22,8 @@
 //   glasshouse  glass over an iron frame on a low wall
 //   fountain  a basin, a pedestal, a bowl
 //   boathouse a stone shed over the water, its boat arch to the lake
+//   porch     a frontispiece over a great door, a turret either side
+//   arcade    a cloister walk along a wall: arches under a lean-to
 //
 // `ctx`: { mesh, ground(x, z), far (the far silhouette’s cut: fewer
 // sides, no merlons, sills or buttress steps), rng() }. Materials are named:
@@ -812,4 +814,106 @@ export function boathouse(ctx, s) {
     }
 }
 
-export const PARTS = { tower, square, hall, wall, viaduct, covered, stair, gatehouse, glasshouse, fountain, boathouse };
+// The Entrance Hall’s porch: a frontispiece standing out of the wall over the great doors, a great
+// window in it under its own gable, an octagonal turret either side of the doors under a small spire.
+// `at` is the doors’ middle on the wall’s face, `turn` the way they face.
+export function porch(ctx, s) {
+  const m = ctx.mesh;
+  const base = s.base ?? CASTLE_FLOOR;
+  const turn = s.turn ?? 0;
+  const c = Math.cos(turn);
+  const sn = Math.sin(turn);
+  const P = (u, o) => [s.at[0] + u * c + o * sn, s.at[1] - u * sn + o * c];
+  const tone = TONES[s.tone ?? 'pale'];
+  const span = s.w + 3.4;
+  const top = s.top ?? 19;
+  const from = s.h + 1.5;
+  // the frontispiece over the doors’ arch, on a corbelled foot
+  const [fx, fz] = P(0, 0.7);
+  m.tone(tone);
+  m.box('ashlar', { at: [fx, base + from, fz], size: [span, top - from, 1.4], turn, bottom: true });
+  gable(ctx, { at: [fx, base + top, fz], len: 1.4, w: span, h: span * 0.42, turn: turn - Math.PI / 2, overhang: 0.35, tone });
+  if (!ctx.far) {
+    const [a0, a1] = [P(-span / 2, 1.4), P(span / 2, 1.4)];
+    corbelTable(m, { from: a0, to: a1, y: base + from + 0.2, out: [sn, c], tone });
+    m.tone(TONES.lead);
+    const [px, pz] = P(0, 0.7);
+    m.lathe('lead', { at: [px, base + top + span * 0.42 - 0.2, pz], profile: [[0.22, 0], [0.12, 0.5], [0.24, 0.8], [0.04, 1.9], [0.001, 2.6]], sides: 6 });
+  }
+  const [wx, wz] = P(0, 1.44);
+  windowAt(ctx, { at: [wx, base + from + 1.6, wz], turn, w: Math.min(3.6, s.w * 0.72), h: top - from - 2.6, lights: 3, transom: true, depth: 0.5, fw: 0.36, lit: 0.05 + ctx.rng() * 0.5, segs: 5 });
+  // the turrets either side, eight-sided, their spires over the frontispiece’s eaves
+  for (const side of [1, -1]) {
+    const [tx, tz] = P(side * (span / 2 + 0.9), 0.9);
+    tower(ctx, { at: [tx, tz], base, r: 1.55, h: top + 3, roof: 'cone', cone: { h: 6.5, flare: 1.15, overhang: 0.35 }, sides: 8, tone: s.tone ?? 'pale', windows: { rows: [7, 13, 18.5], per: 2, w: 0.5, h: 1.5 } });
+  }
+}
+
+// A cloister walk along a wall: a lean-to of slate on an arcade of pointed arches, flagged underfoot.
+// `from`/`to` run along the wall’s face ([x, z]); `side` is which hand the walk lies to, walking from → to.
+export function arcade(ctx, s) {
+  if (ctx.far) return;
+  const m = ctx.mesh;
+  const base = s.base ?? CASTLE_FLOOR;
+  const [x0, z0] = s.from;
+  const [x1, z1] = s.to;
+  const L = Math.hypot(x1 - x0, z1 - z0);
+  const dir = [(x1 - x0) / L, (z1 - z0) / L];
+  const side = s.side ?? 1;
+  const nrm = [dir[1] * side, -dir[0] * side];
+  const depth = s.depth ?? 4.2;
+  const h = s.h ?? 4.8;
+  const turn = Math.atan2(dir[0], dir[1]) - Math.PI / 2;
+  const at = (t, o, y) => [x0 + dir[0] * t + nrm[0] * o, base + y, z0 + dir[1] * t + nrm[1] * o];
+  const bays = Math.max(1, Math.round(L / (s.bay ?? 3.9)));
+  const bay = L / bays;
+  const spring = h - 2.1;
+  // the flags, a step up from the court
+  m.tone(TONES.old);
+  m.box('rubble', { at: at(L / 2, depth / 2, -0.25), size: [L, 0.4, depth + 0.5], turn });
+  for (let i = 0; i <= bays; i++) {
+    // a pier, its base and its impost
+    m.tone(TONES.pale);
+    m.box('ashlar', { at: at(i * bay, depth, 0.15), size: [0.62, spring - 0.15, 0.62], turn });
+    m.tone(TONES.plinth);
+    m.box('ashlar', { at: at(i * bay, depth, 0.15), size: [0.86, 0.5, 0.86], turn });
+    m.tone(TONES.pale);
+    m.box('ashlar', { at: at(i * bay, depth, spring - 0.1), size: [0.84, 0.2, 0.84], turn });
+    if (i === bays) break;
+    // the arch over the bay: its two ribs to the point, the spandrels filled up to the wall-plate, both faces
+    const a = at(i * bay + 0.3, depth, spring + 0.1);
+    const b = at((i + 1) * bay - 0.3, depth, spring + 0.1);
+    const apex = at((i + 0.5) * bay, depth, h - 0.55);
+    m.beam('ashlar', a, apex, 0.3, 0.5);
+    m.beam('ashlar', b, apex, 0.3, 0.5);
+    m.tone(TONES.stone);
+    for (const o of [depth + 0.2, depth - 0.2]) {
+      const A = at(i * bay, o, spring + 0.1);
+      const B = at((i + 1) * bay, o, spring + 0.1);
+      const X = at((i + 0.5) * bay, o, h - 0.55);
+      const TA = at(i * bay, o, h - 0.3);
+      const TB = at((i + 1) * bay, o, h - 0.3);
+      const TX = at((i + 0.5) * bay, o, h - 0.3);
+      for (const tri of [[A, X, TA], [X, TX, TA], [B, TB, X], [X, TB, TX]]) {
+        m.tri('ashlar', tri[0], tri[1], tri[2]);
+        m.tri('ashlar', tri[0], tri[2], tri[1]);
+      }
+    }
+  }
+  // the wall-plate over the arches, and the lean-to on it: slate from the wall down to an eave past the piers
+  m.tone(TONES.pale);
+  m.box('ashlar', { at: at(L / 2, depth, h - 0.3), size: [L + 0.6, 0.45, 0.7], turn });
+  m.tone(TONES.slate);
+  const r0 = at(0, 0, h + 2.1);
+  const r1 = at(L, 0, h + 2.1);
+  const e0 = at(0, depth + 0.6, h + 0.05);
+  const e1 = at(L, depth + 0.6, h + 0.05);
+  const slant = Math.hypot(depth + 0.6, 2.05);
+  for (const q of [[e0, e1, r1, r0], [e1, e0, r0, r1]]) m.quad('slate', ...q, { u: L, v: slant });
+  m.tone(TONES.lead);
+  m.beam('lead', r0, r1, 0.3, 0.2);
+  m.tone(TONES.timber);
+  for (let i = 0; i <= bays; i++) m.beam('timber', at(i * bay, 0.1, h + 1.85), at(i * bay, depth + 0.5, h - 0.05), 0.16, 0.2);
+}
+
+export const PARTS = { tower, square, hall, wall, viaduct, covered, stair, gatehouse, glasshouse, fountain, boathouse, porch, arcade };
