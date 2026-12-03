@@ -10,7 +10,9 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { abs, float, fract, mix, mx_fractal_noise_float, positionWorld, sin, smoothstep, time, uniform, uv, vec3 } from 'three/tsl';
 import { HOUSES } from '../../rules/sorting';
-import { fireplace } from '../parts/furniture';
+import { chair, fireplace, table } from '../parts/furniture';
+import { PROFILES, course, shaft } from '../parts/stone';
+import { bookpile, candlestick, cushion, picture, sconce } from './dress';
 import { commonRoom, lowTable, sofa } from './shared';
 import { createBanners } from '../banners';
 
@@ -83,7 +85,7 @@ export default commonRoom({
       z0 = z + 1.5;
     }
     // the hearth under its carved mantel, serpents in silver along the lintel
-    const fireAt = fireplace(kit, { at: [-W + 0.5, 0, 0], ry: Math.PI / 2, w: 3, h: 2.4, mat: 'stonedark' });
+    const fireAt = fireplace(kit, { at: [-W + 0.5, 0, 0], ry: Math.PI / 2, w: 3, h: 2.4, mat: 'stonedark', dress: 'ashlar' });
     for (let i = 0; i < 9; i++) kit.box(kit.paint(SILVER, { rough: 0.3, metal: 0.9 }), -W + 0.72, 2.75 + Math.sin(i * 1.1) * 0.12, -1.6 + i * 0.4, 0.06, 0.12, 0.36);
     // black leather drawn up to it, and by the lake
     sofa(kit, { at: [-5.2, 0, -1.8], ry: 0, cloth: '#141816', len: 2.4 });
@@ -98,6 +100,27 @@ export default commonRoom({
       kit.cyl(kit.glow('#7cffb0', 1.6), x, 2.95, z, 0.16, 0.22, 0.3, { seg: 10 });
       kit.cyl('iron', x, 3.22, z, 0.24, 0.12, 0.08, { seg: 10 });
     }
+    // the dungeon’s bones: a shaft against the wall under every rib, a string along the walls at the vault’s foot
+    for (let i = -3; i <= 3; i++) for (const z of [-L + 0.2, L - 0.2]) kit.add('ashlar', shaft(0.17, H - 0.45, { base: 0.5, cap: 0.45, seg: 10 }), { at: [i * 2.6, 0, z] });
+    kit.add('ashlar', course(PROFILES.string, W * 2), { at: [-W, H - 0.9, -L], ry: 0 });
+    kit.add('ashlar', course(PROFILES.string, W * 2), { at: [W, H - 0.9, L], ry: Math.PI });
+    // green flames in iron brackets down the long walls, silver sticks on the tables, high-backed chairs at chess by the glass
+    const tapers = [
+      ...[-6.5, -1.3, 3.9].flatMap((x) => [sconce(kit, { at: [x, 2.2, -L + 0.06], ry: 0 }), sconce(kit, { at: [x, 2.2, L - 0.06], ry: Math.PI })]),
+      candlestick(kit, { at: [-5.2, 0.455, 0.1], h: 0.2, mat: 'pewter' }),
+      candlestick(kit, { at: [3, 0.455, -2.2], h: 0.2, mat: 'pewter' }),
+      candlestick(kit, { at: [5.6, 0.8, 2.6], h: 0.26, mat: 'pewter' }),
+    ];
+    table(kit, { at: [5.6, 0, 2.6], ry: 0, len: 1.5, w: 0.9, top: 0.78 });
+    chair(kit, { at: [5.6, 0, 1.55], ry: 0, back: 1.5 });
+    chair(kit, { at: [5.6, 0, 3.65], ry: Math.PI, back: 1.5 });
+    // (the board and its men, mid-game)
+    kit.box(kit.paint('#d8d4c4', { rough: 0.5 }), 5.6, 0.78, 2.6, 0.5, 0.02, 0.5);
+    for (let i = 0; i < 14; i++) kit.cyl(kit.paint(i % 2 ? '#101412' : '#e4e0d0', { rough: 0.35 }), 5.6 - 0.19 + ((i * 3) % 7) * 0.063, 0.8, 2.6 - 0.19 + ((i * 5) % 7) * 0.063, 0.012, 0.022, 0.05 + (i % 3) * 0.02, { seg: 6 });
+    for (const [x, z, ry, tones] of [[-2.2, -L + 0.07, 0, ['#26302c', '#101410']], [1.4, -L + 0.07, 0, ['#2c3a34', '#141a14']], [-4.6, L - 0.07, Math.PI, ['#303a30', '#161a12']], [3.6, L - 0.07, Math.PI, ['#22302c', '#0e1210']]]) picture(kit, { at: [x, 2.3, z], ry, w: 1.0, h: 1.3, tones });
+    cushion(kit, { at: [-4.5, 0.62, -1.75], ry: 0.2, colour: GREEN, s: 0.38 });
+    cushion(kit, { at: [2.3, 0.62, -3.35], ry: -0.3, colour: SILVER, s: 0.38 });
+    bookpile(kit, { at: [-5.45, 0.455, -0.1], n: 3, seed: 5 });
     // the bare wall you came in through, and the dormitory passage
     kit.box('stonedark', W - 0.4, 0, L - 1.6, 0.2, 2.6, 1.6);
     kit.box(kit.paint('#0c100c'), 0, 0, L - 0.02, 1.6, 2.4, 0.06);
@@ -123,6 +146,9 @@ export default commonRoom({
       fires: [{ at: fireAt, w: 1.6, h: 1.2, tongues: 5, colour: '#ff8a3c' }],
       board: { w: 1.75, h: 1.12, at: [W - 2.4, 1.62, -L + 0.12], ry: 0 },
       rug: { colours: [GREEN, SILVER, '#101410'], r: 2.2, at: [-5.2, 0.01, 0] },
+      tapers,
+      flame: '#6affa0',
+      shades: [{ kind: 'box', at: [5.6, 2.6], w: 1.2, d: 2.6 }],
       live: [
         {
           // (the squid’s pass: across the windows over twelve seconds, every so often)
