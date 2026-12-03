@@ -128,6 +128,8 @@
 }
 .welcome-alt { margin-top: clamp(0.9rem, 2.4vh, 1.25rem); color: var(--muted); font-size: var(--fs-sm); line-height: 1.6; }
 .welcome-alt .link { position: relative; color: var(--text); font-weight: 600; }
+/* (the way in for reading, kept in one piece: a narrow window breaks the line before it) */
+.welcome-read { display: inline-block; }
 /* a thumb gets 44 px round the one-line link, as the house's controls do */
 @media (pointer: coarse) { .welcome-alt .link::after { content: ''; position: absolute; inset: -12px -6px; } }
 .welcome :focus-visible { outline: 2px solid var(--saber); outline-offset: 3px; }
@@ -261,7 +263,6 @@
 .launch-tour-art .art-faint { opacity: 0.55; }
 .launch-tour-art .art-trail { stroke: var(--saber); stroke-linecap: round; stroke-dasharray: 18 10; }
 .launch-tour-art .art-sun { fill: color-mix(in srgb, var(--saber) 30%, transparent); stroke: var(--saber); stroke-width: 1.5; }
-.launch-tour-art .art-planet { fill: color-mix(in srgb, var(--text) 8%, transparent); stroke: color-mix(in srgb, var(--text) 55%, transparent); stroke-width: 1.5; }
 .launch-tour-art .art-mark { fill: var(--saber); }
 .launch-tour-art .art-dot { fill: color-mix(in srgb, var(--text) 70%, transparent); }
 .launch-tour-title { font-size: var(--fs-display-3); font-stretch: 115%; font-weight: 680; letter-spacing: -0.025em; line-height: 1.05; text-wrap: balance; }
