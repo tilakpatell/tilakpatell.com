@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { ROOM_ORIGIN, createRoomHost, solidsOf } from './host';
+import { countOf } from './kit';
 
 // a room as a room module builds one: a group, a spawn, walls, a door
 const roomOf = (extra = {}) => ({
@@ -98,5 +99,19 @@ describe('the room host', () => {
     expect(c).toHaveLength(4);
     for (const s of c) expect(s.r).toBe(0.5);
     expect(Math.min(...c.map((s) => s.at[0]))).toBeCloseTo(-1.5, 5);
+  });
+});
+
+describe('a room’s count', () => {
+  it('counts what draws: nothing hidden, nor anything under it', () => {
+    const root = new THREE.Group();
+    const shown = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+    const trees = new THREE.Group();
+    trees.visible = false;
+    trees.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1)));
+    root.add(shown, trees);
+    expect(countOf(root)).toEqual({ draws: 1, triangles: 12 });
+    trees.visible = true;
+    expect(countOf(root)).toEqual({ draws: 2, triangles: 24 });
   });
 });

@@ -96,7 +96,7 @@ function tableware(plan, { tier }) {
     return { x: s.at[0] + dir * 0.62, z: s.at[2], dir };
   };
   const top = HALL.table.top;
-  const plateGeo = new THREE.CylinderGeometry(0.13, 0.1, 0.018, 18);
+  const plateGeo = new THREE.CylinderGeometry(0.13, 0.1, 0.018, 10);
   const gobletGeo = new THREE.LatheGeometry(
     [
       [0.0, 0],
@@ -108,7 +108,7 @@ function tableware(plan, { tier }) {
       [0.05, 0.19],
       [0.046, 0.19],
     ].map(([r, y]) => new THREE.Vector2(r, y)),
-    12,
+    9,
   );
   const gold = new MeshStandardNodeMaterial({ color: new THREE.Color('#d2a94c'), roughness: 0.3, metalness: 1 });
   const plates = instanced(plateGeo, gold, places.map((s) => ({ at: [toTable(s).x, top + 0.009, toTable(s).z] })));
@@ -129,10 +129,10 @@ function tableware(plan, { tier }) {
   const silver = new MeshStandardNodeMaterial({ color: new THREE.Color('#b9bcc2'), roughness: 0.32, metalness: 1 });
   const knife = new THREE.BoxGeometry(0.014, 0.004, 0.2);
   const cutlery = instanced(knife, silver, places.flatMap((s) => { const p = toTable(s); return [{ at: [p.x + p.dir * 0.02, top + 0.004, p.z - 0.17], ry: 0.08 }, { at: [p.x + p.dir * 0.02, top + 0.004, p.z + 0.36], ry: -0.06 }]; }));
-  const bowlGeo = new THREE.LatheGeometry([[0.0, 0.004], [0.06, 0.004], [0.075, 0.012], [0.11, 0.07], [0.115, 0.075], [0.1, 0.07], [0.065, 0.02], [0, 0.016]].map(([r, y]) => new THREE.Vector2(r, y)), 14);
+  const bowlGeo = new THREE.LatheGeometry([[0.0, 0.004], [0.06, 0.004], [0.075, 0.012], [0.11, 0.07], [0.115, 0.075], [0.1, 0.07], [0.065, 0.02], [0, 0.016]].map(([r, y]) => new THREE.Vector2(r, y)), 9);
   const pewter = new MeshStandardNodeMaterial({ color: new THREE.Color('#8f9296'), roughness: 0.42, metalness: 0.9 });
   const bowls = instanced(bowlGeo, pewter, places.filter((_, i) => i % 3 === 0).map((s) => { const p = toTable(s); return { at: [p.x + p.dir * 0.3, top, p.z + 0.05] }; }));
-  const jugGeo = new THREE.LatheGeometry([[0, 0], [0.07, 0], [0.085, 0.02], [0.1, 0.12], [0.085, 0.22], [0.055, 0.3], [0.06, 0.36], [0.075, 0.38], [0.065, 0.38], [0.05, 0.36]].map(([r, y]) => new THREE.Vector2(r, y)), 14);
+  const jugGeo = new THREE.LatheGeometry([[0, 0], [0.07, 0], [0.085, 0.02], [0.1, 0.12], [0.085, 0.22], [0.055, 0.3], [0.06, 0.36], [0.075, 0.38], [0.065, 0.38], [0.05, 0.36]].map(([r, y]) => new THREE.Vector2(r, y)), 10);
   const jugs = instanced(jugGeo, gold, plan.tables.flatMap((t) => { const out = []; for (let z = t.z0 + 2.8; z < t.z1 - 1; z += 2.6) out.push({ at: [t.x + (Math.round(z) % 2 ? 0.08 : -0.08), top, z] }); return out; }));
   const always = [cutlery, bowls, jugs];
   const feast = [heaps, juices, roasts];
@@ -269,8 +269,9 @@ function build(rt, ctx = {}) {
   const flames = createFlames(shell.cressets.map((c) => [c.at[0], c.at[1] - 0.02, c.at[2]]));
   const tapersLit = createFlames(tapers, { w: 0.05, h: 0.11 });
   // (the high table’s own light: its candles, as one warm lamp over the middle of it)
-  const high = tier === 'low' ? null : new THREE.PointLight(0xffb070, 26, 16, 1.8);
-  high?.position.set(0, HALL.dais.height + 2.1, plan.staffZ + 0.9);
+  const high = tier === 'low' ? null : new THREE.PointLight(0xffb070, 20, 16, 1.8);
+  // (out over the table’s front edge: nearer the gold chair, its gilt burnt white)
+  high?.position.set(0, HALL.dais.height + 2.6, plan.staffZ + 2.6);
   const washes = createWashes(shell.cressets.map((c) => ({ at: [c.side * (W - 0.16), c.at[1] + 0.7, c.at[2]], ry: c.side > 0 ? -Math.PI / 2 : Math.PI / 2, w: 3.2, h: 4.4 })));
   const fires = firesAt.map((at) => createFire({ at, w: 1.6, h: 1.25, tongues: 5, tier }));
   const trees = christmas(plan, { load: opts.load ?? ((url) => rt?.assets?.gltf?.(url)) });

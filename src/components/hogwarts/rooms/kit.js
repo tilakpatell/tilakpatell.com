@@ -227,13 +227,18 @@ export function instanced(geometry, material, transforms, { colours = null, shad
 export function countOf(root) {
   let draws = 0;
   let triangles = 0;
-  root.traverse((o) => {
-    if (!o.isMesh || !o.visible) return;
-    const g = o.geometry;
-    const tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
-    const n = o.isInstancedMesh ? o.count : 1;
-    draws += Array.isArray(o.material) ? o.material.length : 1;
-    triangles += tris * n;
-  });
+  // (what is hidden draws nothing, nor does anything under it: the hall’s trees outside Christmas week)
+  const visit = (o) => {
+    if (!o.visible) return;
+    if (o.isMesh) {
+      const g = o.geometry;
+      const tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
+      const n = o.isInstancedMesh ? o.count : 1;
+      draws += Array.isArray(o.material) ? o.material.length : 1;
+      triangles += tris * n;
+    }
+    for (const c of o.children) visit(c);
+  };
+  visit(root);
   return { draws, triangles };
 }
