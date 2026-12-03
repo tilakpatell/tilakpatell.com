@@ -30,7 +30,7 @@ export const VIEWS = {
   extras: FRONT,
   // the paint and the parts
   paint: HOME_VIEW,
-  booster: FLANK,
+  booster: { ...FLANK, lift: 0.1 }, // (lower: a booster's often slung under a wing or the hull)
   thrusters: { ...FLANK, yaw: Math.PI / 2 - 0.25 },
   guns: UNDER,
   secondary: UNDER,
