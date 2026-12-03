@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { RING, regionMarks } from './regionMarks';
+import { AREA_COLOURS, RING, regionMarks } from './regionMarks';
 import { liveMarks } from './marks';
 import { generatedRegion } from '../../../lib/space/regions';
 import { SECTOR } from '../../../lib/space/address';
 
 describe('the Expanse’s regions on the chart', () => {
+  it('wears the kinds’ colours it always did (they are the gas’s now, lib/space/gas.js)', () => {
+    expect(AREA_COLOURS).toEqual({ deep: '#8a93b8', ice: '#bfe6ff', reef: '#c08cff', grave: '#b8a98a', cradle: '#ffd38a', haven: '#ff8a7a', forge: '#ffb45a' });
+  });
+
   it('names the generated regions round the ship, each over its middle', () => {
     const ship = { x: 40 * SECTOR, y: 0, z: -20 * SECTOR };
     const marks = regionMarks(ship);

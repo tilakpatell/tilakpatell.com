@@ -8,12 +8,14 @@
 // regionMarks(ship) → [Mark]: { id: 'area:R:rx,rz', kind: 'area', name, at, priority, color, levels, shape, pickable: false }
 
 import { REGION_SIZE, generatedRegion, regionBlock } from '../../../lib/space/regions';
+import { KIND_COLOURS } from '../../../lib/space/gas';
 import { SECTOR, sectorAt } from '../../../lib/space/address';
 import { neighbourhoodInSector } from '../neighbourhoods';
 
 export const RING = 2;
 const LEVELS = Object.freeze(['neighbourhood', 'universe']);
-export const AREA_COLOURS = Object.freeze({ deep: '#8a93b8', ice: '#bfe6ff', reef: '#c08cff', grave: '#b8a98a', cradle: '#ffd38a', haven: '#ff8a7a', forge: '#ffb45a' });
+// (the kinds' colours are the gas's, lib/space/gas.js: the sky wears the ones the chart does)
+export const AREA_COLOURS = KIND_COLOURS;
 
 export function regionMarks(ship) {
   if (!ship || !Number.isFinite(ship.x) || !Number.isFinite(ship.z)) return [];
