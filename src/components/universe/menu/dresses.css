@@ -340,6 +340,23 @@
 @media (max-width: 640px), (max-height: 520px) {
   .fm:is([data-dress='falcon'], [data-dress='rv']) .hud-pause-panel::after { display: none; }
   .fm[data-dress='xwing'] .hud-pause-head::after { display: none; }
+  /* the tab bar (the kit's, pause.css: every tab on it, a picture over its word): each dress keeps its material and
+     gives up what made a tab wider than a sixth of the screen (the plates' slant, the brackets, the tape's tilt, the
+     tiles' 76 px) */
+  .fm[data-dress] .hud-pause-tabs { gap: 4px; padding-bottom: 0; }
+  .fm[data-dress] .hud-pause-tab { width: auto; height: auto; padding: 6px 2px 5px; font-size: 0.7rem; letter-spacing: 0.02em; transform: none; }
+  .fm[data-dress='falcon'] .hud-pause-tab { clip-path: none; border: 1px solid rgb(0 0 0 / 0.55); border-radius: 3px; }
+  .fm[data-dress='falcon'] .hud-pause-tab[aria-selected='true'] { border-color: rgb(255 179 71 / 0.5); }
+  .fm[data-dress='xwing'] .hud-pause-tab { border: 1px solid rgb(127 178 255 / 0.18); background: rgb(3 13 28 / 0.9); }
+  .fm[data-dress='xwing'] .hud-pause-tab::before,
+  .fm[data-dress='xwing'] .hud-pause-tab::after { content: none; }
+  .fm[data-dress='xwing'] .hud-pause-tab[aria-selected='true'] { border-color: #ff9f4a; background: rgb(3 13 28 / 0.9); box-shadow: inset 0 0 14px rgb(127 178 255 / 0.25); }
+  .fm[data-dress='cruiser'] .hud-pause-tab { box-shadow: none; }
+  /* (the lab's tiles keep their element symbol for a picture) */
+  .fm[data-dress='rv'] .hud-pause-tab { grid-template-rows: none; box-shadow: none; }
+  .fm[data-dress='rv'] .hud-pause-tab-icon { display: none; }
+  .fm[data-dress='rv'] .hud-pause-tab-mark { font-size: 1.25rem; }
+  .fm[data-dress='rv'] .hud-pause-head { padding-top: 0.9rem; }
 }
 
 /* how each opens */

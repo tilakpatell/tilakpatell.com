@@ -59,6 +59,9 @@ import './navmap.css';
 // few times a second while it's open.
 // On a phone it opens on the list, the places by kind, with the chart a tap
 // away: a chart a phone wide has no room for every name or every finger.
+// Flying, it's the flight menu's Map tab instead (`embedded`: drawn in
+// place, the tab's whole body, the menu's frame its frame): no dialog of its
+// own, so no cross, no focus taken and no Escape, which are the menu's.
 //
 // The generated places, out in the endless universe, are the scene's: the
 // map asks its chart (the handle's `chart`, chart/useCharted.js) for those
@@ -91,7 +94,7 @@ const sectorOfShip = (ship) => (ship ? mapSectorOf(ship.x, ship.y ?? 0, ship.z) 
 const NO_LOOK = Object.freeze({}); // (no scene: the hand-made places alone)
 const NO_MARKS = Object.freeze([]);
 
-export default function NavMap({ where, drive, onDrive, selected = null, live = false, onTravel, onEnter, onWhole, onTour, onClose, chart: sceneChart = null, look = null, fetchPlace = null }) {
+export default function NavMap({ where, drive, onDrive, selected = null, live = false, onTravel, onEnter, onWhole, onTour, onClose, chart: sceneChart = null, look = null, fetchPlace = null, embedded = false }) {
   // (the scene's lookup, for anything that parks or times: it never fetches)
   const lookup = look ?? NO_LOOK;
   const [now, setNow] = useState(() => where?.() ?? null);
@@ -140,19 +143,21 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
     if (!pick || !fetchPlace || !isPlaceId(pick) || lookup.place?.(pick)) return;
     fetchPlace(pick);
   }, [pick, fetchPlace, lookup]);
-  // the focus in, and back where it was on the way out; Escape closes
+  // the focus in, and back where it was on the way out; Escape closes (in the menu, both are the menu's)
   useEffect(() => {
+    if (embedded) return undefined;
     const was = document.activeElement;
     close.current?.focus();
     return () => {
       if (was instanceof HTMLElement && document.contains(was)) was.focus();
     };
-  }, []);
+  }, [embedded]);
   // and + − 0 zoom the chart and bring it back to the ship (never while typing in the search)
   const { zoomIn, zoomOut, back } = chart;
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') {
+        if (embedded) return;
         e.preventDefault();
         e.stopPropagation();
         onClose();
@@ -166,7 +171,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose, zoomIn, zoomOut, back]);
+  }, [onClose, zoomIn, zoomOut, back, embedded]);
   // the ship, a few times a second
   useEffect(() => {
     if (!where) return undefined;
@@ -298,9 +303,11 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const groups = groupsOf(list);
   const holder = flying ? holderLine(now.holder) : null;
 
-  return createPortal(
-    <div className="navmap dark-scope" role="dialog" aria-modal="true" aria-labelledby="navmap-title" data-mode={mode} data-wide={wide || undefined} style={{ '--pick': picked?.color ?? '#9fd8ff' }}>
-      <div className="navmap-frame dialog">
+  // (a dialog over the page, or the menu's tab: a region of it, the menu the dialog)
+  const frame_ = embedded ? { role: 'region', 'data-embedded': '' } : { role: 'dialog', 'aria-modal': 'true' };
+  const drawn = (
+    <div className="navmap dark-scope" {...frame_} aria-labelledby="navmap-title" data-mode={mode} data-wide={wide || undefined} style={{ '--pick': picked?.color ?? '#9fd8ff' }}>
+      <div className={embedded ? 'navmap-frame' : 'navmap-frame dialog'}>
         <header className="navmap-head">
           <div>
             <p className="navmap-kicker">{NAV.kicker}</p>
@@ -320,9 +327,11 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
                 <RiRouteLine className="h-4 w-4" aria-hidden="true" /> <span>{FLY_PAST.short}</span>
               </button>
             )}
-            <button ref={close} type="button" className="navmap-close" onClick={onClose} aria-label="Close the nav map">
-              <RiCloseLine className="h-5 w-5" aria-hidden="true" />
-            </button>
+            {!embedded && (
+              <button ref={close} type="button" className="navmap-close" onClick={onClose} aria-label="Close the nav map">
+                <RiCloseLine className="h-5 w-5" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </header>
 
@@ -520,8 +529,8 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
           </aside>
         </div>
       </div>
-    </div>,
-    document.body,
+    </div>
   );
+  return embedded ? drawn : createPortal(drawn, document.body);
 }
 

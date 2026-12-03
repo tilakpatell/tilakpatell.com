@@ -180,6 +180,33 @@ export default function Universe({ ask = false }) {
   const menuOn = useRef(false); // (for Escape's listener, made once a change of what it reads)
   menuOn.current = menuOk;
   const { openMenu, closeMenu, openShip } = menu;
+  // the nav map's door (M, J with nowhere picked, the corner's button): flying, the menu on its Map tab, which is the
+  // nav map (and again, back to flying); with no ship, the nav map's own dialog
+  const onChart = menu.open && menu.tab === 'map';
+  const toMap = () => {
+    if (!menuOn.current) setCharting((o) => !o);
+    else if (onChart) closeMenu();
+    else openMenu('map');
+  };
+  const toMapNow = useRef(toMap); // (for the scene's events, which keep their first render's closure)
+  toMapNow.current = toMap;
+  // a trip asked for in the menu (its map's go, a delivery's Fly there): the map is frozen under the menu, and a
+  // frozen scene takes no trip (trips.js). So the menu shuts, and the trip is made once the scene has heard (its
+  // props reach it in the map's own effect, which runs before this one)
+  const afterMenu = useRef(null);
+  useEffect(() => {
+    if (menu.open) return;
+    const run = afterMenu.current;
+    afterMenu.current = null;
+    run?.();
+  }, [menu.open]);
+  const fromMenu =
+    (fn) =>
+    (...a) => {
+      audioContext(); // (inside the press, so the trip can sound: it's made a moment after it)
+      afterMenu.current = () => fn(...a);
+      closeMenu();
+    };
   useFlightMode(quiet && !leaving);
   const timer = useRef(0);
   const asked = useRef(false); // (a dive's route asked of the router: past that, a give-up leaves the page covered)
@@ -485,7 +512,7 @@ export default function Universe({ ask = false }) {
       onward.current = null;
       stopTour();
     }
-    if (e.type === 'map') setCharting((o) => !o);
+    if (e.type === 'map') toMapNow.current();
     else if (e.type === 'crossing') {
       // into a Rick portal (the gun's, or a sector's): his portal jump over
       // the map from the goo filling the view, and the ship out the far side
@@ -593,37 +620,59 @@ export default function Universe({ ask = false }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [leaving, diving, selected, select, stopTour, openMenu]);
 
-  // the side panel (UniversePanel.jsx): beside the map, or, flying, the flight menu's Map tab, whose
-  // buttons shut the menu as they go (`inMenu`: no tuck, it isn't beside anything)
-  const panelOf = (inMenu) => {
-    const shut = (fn) => (fn && inMenu ? (...a) => (closeMenu(), fn(...a)) : fn);
+  // the nav map (NavMap.jsx): flying, the flight menu's Map tab (`inMenu`: drawn in the tab, and going
+  // anywhere from it shuts the menu); with no ship, a dialog of its own
+  const navMap = (inMenu) => {
+    const shut = (fn) => (inMenu ? fromMenu(fn) : fn);
+    return (
+      <Suspense fallback={inMenu ? <p className="fm-muted fm-map-wait" role="status">Unrolling the chart…</p> : null}>
+        <NavMap
+          embedded={inMenu}
+          where={map.current.live ? map.current.where : null}
+          chart={map.current.live ? map.current.chart : null}
+          look={map.current.live ? map.current.look : null}
+          fetchPlace={map.current.live ? map.current.fetchPlace : null}
+          drive={drive}
+          onDrive={setDrive}
+          selected={selected ?? place}
+          live={map.current.live}
+          onTravel={shut((id, d, o) => travel(id, d, o))}
+          onEnter={shut(enterDest)}
+          onTour={shut(startTour)}
+          onWhole={shut(() => {
+            setCharting(false);
+            whole();
+          })}
+          onClose={() => setCharting(false)}
+        />
+      </Suspense>
+    );
+  };
+  // the side panel (UniversePanel.jsx), beside the map: with no ship, or docked
+  const panelOf = () => {
     return (
       <UniversePanel
         universe={universe}
         wonder={wonderDest ?? cardRow(place, found, mapState)}
         docked={docked}
         at={at}
-        onFly={shut(ship ? (id) => travel(id, drive) : null)}
+        onFly={ship ? (id) => travel(id, drive) : null}
         onSelect={select}
-        onEnter={shut(enter)}
-        onWhole={shut(whole)}
+        onEnter={enter}
+        onWhole={whole}
         leaving={Boolean(leaving)}
         ship={ship}
         loadout={loadout}
         build={build}
-        onShip={shut(pickShip)}
-        onHangar={
-          inMenu
-            ? () => openShip('shipyard')
-            : () => {
-                setHangarTab('shipyard');
-                setYard(true);
-              }
-        }
-        onClassic={shut(() => switchTo('classic'))}
-        tucked={inMenu ? false : tucked}
-        onTuck={inMenu ? null : tuck}
-        onNav={shut(() => setCharting(true))}
+        onShip={pickShip}
+        onHangar={() => {
+          setHangarTab('shipyard');
+          setYard(true);
+        }}
+        onClassic={() => switchTo('classic')}
+        tucked={tucked}
+        onTuck={tuck}
+        onNav={toMap}
       />
     );
   };
@@ -661,8 +710,8 @@ export default function Universe({ ask = false }) {
         net={online.client}
         onEvent={onEvent}
         drive={drive}
-        charting={charting || phone}
-        onMap={() => setCharting((o) => !o)}
+        charting={charting || phone || onChart}
+        onMap={toMap}
         onLand={enter}
         onCrash={crashInto}
         startAt={wonder ?? place}
@@ -721,7 +770,7 @@ export default function Universe({ ask = false }) {
           fx={skillFx}
           route="/universe"
           where="universe"
-          map={panelOf(true)}
+          map={onChart ? navMap(true) : null}
           controls={controls}
           onControls={setControls}
           shipName={crew?.ship ?? ''}
@@ -736,7 +785,9 @@ export default function Universe({ ask = false }) {
           onApply={applyDraft}
           onSell={sellPart}
           onShip={pickShip}
-          onFly={(id) => travel(id, drive)}
+          onFly={fromMenu((id) => travel(id, drive))}
+          mapKey
+          paused={!online.on}
           online={online}
           onOnline={() => window.dispatchEvent(new CustomEvent('tp:pilot'))}
           // (a touch screen's: the view and Rick's portal gun aren't thumb buttons while flying, the menu's Settings tab has them)
@@ -746,29 +797,8 @@ export default function Universe({ ask = false }) {
           ]}
         />
       )}
-      {panelNow && panelOf(false)}
-      {charting && !leaving && (
-        <Suspense fallback={null}>
-          <NavMap
-            where={map.current.live ? map.current.where : null}
-            chart={map.current.live ? map.current.chart : null}
-            look={map.current.live ? map.current.look : null}
-            fetchPlace={map.current.live ? map.current.fetchPlace : null}
-            drive={drive}
-            onDrive={setDrive}
-            selected={selected ?? place}
-            live={map.current.live}
-            onTravel={(id, d, o) => travel(id, d, o)}
-            onEnter={enterDest}
-            onTour={startTour}
-            onWhole={() => {
-              setCharting(false);
-              whole();
-            }}
-            onClose={() => setCharting(false)}
-          />
-        </Suspense>
-      )}
+      {panelNow && panelOf()}
+      {charting && !leaving && navMap(false)}
       {phone && !leaving && (
         <Suspense fallback={null}>
           <PhoneOverlay onClose={() => setPhone(false)} onUnlock={unlockPhone} />
