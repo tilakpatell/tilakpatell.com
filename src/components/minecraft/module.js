@@ -18,6 +18,7 @@
 // The world adds: look(dx, dy), press(name, down) (forward…, jump, sneak,
 // attack, use), stick(x, y), scroll(dir), select(slot), click(where) on a
 // screen, closeScreen(), icon(item) → a picture's URL, start(), pause(on),
+// turnView() (behind the player or their eyes: 'ui' carries `seen`),
 // newWorld(seed), toTitle(), tune() (the ?debug panel's groups), online(() =>
 // link | null) (the others online in your world: rules/online.js), and `game`,
 // `scene`, `debug` for the checks; in development, view(name) and settled()
@@ -38,6 +39,7 @@ import { createRegistry } from '../worlds/registry.js';
 import { holdWorld, keepWorld, openWorld, randomSeed } from './worlds.js';
 import { createSounds } from './sounds.js';
 import { stepOf } from './rules/online.js';
+import { VIEW_CODE, isFirst, otherView } from '../../lib/viewMode';
 
 export { SAVE, SAVE_VERSION };
 
@@ -52,7 +54,7 @@ export const KEYS = {
   inventory: ['KeyE'],
   drop: ['KeyQ'],
   debug: ['F3'],
-  view: ['F5'],
+  view: ['F5', VIEW_CODE],
   pause: ['Escape'],
   ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [`slot${n}`, [`Digit${n}`]])),
 };
@@ -138,6 +140,12 @@ export default {
     let g = null;
     const sounds = createSounds(); // what the sim's events sound like (./sounds.js)
     let mode = 'title';
+    // the game's own eyes, as the game itself opens (the owner's word: this one is the game, so its
+    // default is the game's, not the site's third person); F5 or V is from behind you (rules/view.js)
+    let seen = 'first';
+    const turnView = () => {
+      seen = otherView(seen);
+    };
     let held = false; // a development view, held still (VIEWS)
     let others = null; // () => the link to the others online (the page's, through online())
     let screen = null;
@@ -290,6 +298,7 @@ export default {
         ready,
         screen: screen ? screenView(screen) : null,
         death: mode === 'dead' ? death : null,
+        seen,
       };
       const k = JSON.stringify(ui);
       if (k !== lastUi) {
@@ -409,6 +418,7 @@ export default {
         if (playing) {
           if (pressed(snap, 'pause')) mode = 'pause';
           if (pressed(snap, 'inventory')) openScreen(2);
+          if (pressed(snap, 'view')) turnView();
           for (let n = 1; n <= 9; n++) if (pressed(snap, `slot${n}`)) g.inventory.selected = n - 1;
           if (pressed(snap, 'drop')) dropHeld(g, snap.action('sprint'));
           p.yaw -= look.dx * SENSITIVITY;
@@ -470,7 +480,7 @@ export default {
       },
       draw(frame) {
         take(frame?.renderer ?? rt.gfx.renderer);
-        scene.sync(g, mode === 'play' || mode === 'dead' || SCREENS.has(mode) ? acc / TICK : 1, mode === 'title' ? [] : (others?.()?.list() ?? []));
+        scene.sync(g, mode === 'play' || mode === 'dead' || SCREENS.has(mode) ? acc / TICK : 1, mode === 'title' ? [] : (others?.()?.list() ?? []), { first: isFirst(seen) || mode === 'title' });
         scene.render(renderer);
       },
       wants: () => true,
@@ -529,6 +539,8 @@ export default {
         mode = 'play';
         persist();
       },
+      // the key's turn (F5 or V), for a button: behind the player, or their eyes ('ui' says which)
+      turnView,
       pause(on) {
         if (on && mode === 'play') mode = 'pause';
         else if (!on && mode === 'pause') mode = 'play';

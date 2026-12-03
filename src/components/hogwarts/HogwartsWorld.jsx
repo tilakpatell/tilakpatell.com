@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useMediaQuery, useReducedMotion } from '../../lib/hooks';
 import { WorldHost, useWorld } from '../../runtime';
-import { Bubble, Hud, Letterbox, Menu, MenuItem, Objective, Prompt, QuestList, Stick, Toast, TouchButton, letterbox } from '../../runtime/hud';
+import { Bubble, Hud, Letterbox, Menu, MenuItem, Objective, Prompt, QuestList, Stick, Toast, TouchButton, ViewItem, letterbox } from '../../runtime/hud';
 import { wayOut } from '../worlds/worlds';
 import hogwartsModule from './module';
 import { ROOM } from './rules/online';
@@ -97,6 +97,8 @@ export default function HogwartsWorld() {
   const [spell, setSpell] = useState('lumos');
   const [wheel, setWheel] = useState(false);
   const [riding, setRiding] = useState(false);
+  const [wings, setWings] = useState(false); // (your own broom, to call with B: play/air.js)
+  const [coursing, setCoursing] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [said, setSaid] = useState(null);
   const [next, setNext] = useState(1);
@@ -104,6 +106,7 @@ export default function HogwartsWorld() {
   // the night’s (Lane F): who half sees you, the cloak, the dementors’ cold, the cut back to bed
   const [watched, setWatched] = useState(null);
   const [cloaked, setCloaked] = useState(false);
+  const [seen, setSeen] = useState('third'); // (behind you, or your own eyes: play/you.js)
   const [cold, setCold] = useState(0);
   const [cut, setCut] = useState(0);
   // Hogsmeade’s (Lane F): the binder of cards, the card just found, a butterbeer’s warmth
@@ -161,9 +164,16 @@ export default function HogwartsWorld() {
     } else if (e.type === 'word') setWord(e.title ? e : null);
     else if (e.type === 'wheel') setWheel(e.open);
     else if (e.type === 'broom') setRiding(e.riding);
+    else if (e.type === 'wings') setWings(Boolean(e.on));
+    else if (e.type === 'course') {
+      // (a ring course’s line, written straight in like the match’s; only its coming and going re-renders)
+      setCoursing(Boolean(e.name));
+      if (e.name && line.current) line.current.textContent = e.text;
+    }
     else if (e.type === 'objective') setObjective(e.text);
     else if (e.type === 'watched') setWatched(e.k > 0 ? e : null);
     else if (e.type === 'cloak') setCloaked(Boolean(e.on));
+    else if (e.type === 'view') setSeen(e.seen);
     else if (e.type === 'cold') setCold(e.k);
     else if (e.type === 'cut') setCut((n) => n + 1);
     else if (e.type === 'card') setNewCard(e.id);
@@ -305,7 +315,7 @@ export default function HogwartsWorld() {
                 <span className="hogwarts-brand-eyebrow">{room ? 'Hogwarts' : 'The shore of the Black Lake'}</span>
                 <span className="hogwarts-brand-name">{room ? room.name : 'Hogwarts'}</span>
               </p>
-              {playing ? <Objective ref={line} className="hogwarts-objective" /> : (objective ?? term?.objective?.text) && <Objective className="hogwarts-objective" text={objective ?? term.objective.text} />}
+              {playing || coursing ? <Objective ref={line} className="hogwarts-objective" /> : (objective ?? term?.objective?.text) && <Objective className="hogwarts-objective" text={objective ?? term.objective.text} />}
             </>
           )
         }
@@ -314,6 +324,7 @@ export default function HogwartsWorld() {
             <div className="hogwarts-tools">
             {!onRide && <PointsChip ref={chip} house={term?.house ?? 'gryffindor'} />}
             <Menu className="hogwarts-menu" way={wayOut(pathname)} players={{ available: trav.available, on: trav.on, count: trav.count, allies: trav.allies, onJoin: trav.join }} noun="students" lore={STUDENTS_LORE} todo={{ onOpen: () => setList(true), done: term?.done ?? 0, total: term?.total ?? 0 }}>
+              {!onRide && <ViewItem view={seen} onToggle={() => api()?.turnView?.()} />}
               {!onRide && term?.leaving && <MenuItem onClick={holdFeast}>The leaving feast</MenuItem>}
               {!onRide && (
                 <MenuItem onClick={() => map.current?.open()} aria-keyshortcuts="M">
@@ -330,7 +341,11 @@ export default function HogwartsWorld() {
               {!onRide && [term?.list?.find((q) => q.id === 'hogsmeade')].some((q) => q?.open || q?.done) && !room && <MenuItem onClick={() => api()?.enter('tunnel')}>The passage under the Willow</MenuItem>}
               {!onRide && term?.cloak && <MenuItem onClick={() => api()?.cloak?.()} aria-keyshortcuts="I">{cloaked ? 'Take the cloak off' : 'Put the cloak on'}</MenuItem>}
               {/* (the broom and the classes are the shore's, until the term's lane sends you to them in their rooms) */}
-              {!onRide && !room && !riding && <MenuItem onClick={() => api()?.fly()}>Fly</MenuItem>}
+              {!onRide && !room && !riding && wings && (
+                <MenuItem onClick={() => api()?.summon()} aria-keyshortcuts="B">
+                  Fly
+                </MenuItem>
+              )}
               {!onRide && !room && <MenuItem onClick={() => api()?.lesson('flying')}>The flying lesson</MenuItem>}
               {!onRide &&
                 !room &&
@@ -373,6 +388,11 @@ export default function HogwartsWorld() {
               <TouchButton size={52} onPress={() => press('sink', true)} onRelease={() => press('sink', false)} aria-label="Down">
                 Down
               </TouchButton>
+              {!playing && (
+                <TouchButton size={52} onPress={() => api()?.summon()} aria-label="Come down and get off">
+                  Land
+                </TouchButton>
+              )}
             </>
           ) : (
             <>
@@ -383,6 +403,11 @@ export default function HogwartsWorld() {
               <TouchButton size={52} onPress={() => setWheel((w) => !w)} aria-label="Spells">
                 Spells
               </TouchButton>
+              {wings && (
+                <TouchButton size={52} onPress={() => api()?.summon()} aria-label="Call your broom and fly">
+                  Broom
+                </TouchButton>
+              )}
             </>
           )
         }

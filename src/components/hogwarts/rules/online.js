@@ -20,8 +20,9 @@
 //   studentsOf(list, at, most) → the nearest of them, `most` at most
 
 import { HALF } from './places';
+import { EDGE } from './airspace';
 
-const FLY_MARGIN = 150; // (module.js gives the broom this much past the grounds' edge)
+const FLY_MARGIN = EDGE.hard - HALF; // (the broom flies this far past the grounds' edge at most: rules/airspace.js)
 export const ROOM = Object.freeze({ motion: true, bound: Math.ceil(HALF + FLY_MARGIN) });
 export const GROUNDS = 'grounds';
 export const MOST = 8; // students drawn at once: three draws each

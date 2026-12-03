@@ -36,6 +36,7 @@ import { createDust } from '../../../lib/three/dust';
 import { createImpacts, impactGroups } from '../../../lib/impact';
 import { createVehicleFeel, feelGroups as rideFeelGroups } from '../../../lib/vehicleFeel';
 import { createSpring, springGroups } from '../../../lib/spring';
+import { easeView, eyesPose, hidden, mixPose } from '../../../lib/viewMode';
 import { createGhosts } from '../../middleearth/shared/ghosts';
 import { ghostFigure, ghostPose } from './ghosts';
 
@@ -51,6 +52,9 @@ const CAM = {
   robot: { dist: 21, height: 9, look: 7.5, side: 2.6, fov: 58 },
   vehicle: { dist: 25, height: 8.5, look: 3, side: 0, fov: 64 },
 };
+// (hand: out of his own eyes (V): how high his optics are, and the cab's
+// seat as a truck, each a little ahead so nothing of him is in the way)
+const EYES = { robot: { up: ROBOT.height - 0.9, ahead: 0.8 }, vehicle: { up: 3.1, ahead: 1.6 } };
 
 export async function createGame(canvas, { tier = 'high', onLost } = {}) {
   const B = budget(tier);
@@ -369,7 +373,7 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
   };
 
   // ── the camera ──
-  const cam = { pos: new THREE.Vector3(0, 20, -30), look: new THREE.Vector3(), fov: CAM.robot.fov, ready: false };
+  const cam = { pos: new THREE.Vector3(0, 20, -30), look: new THREE.Vector3(), fov: CAM.robot.fov, ready: false, k: 0 };
   const want = new THREE.Vector3();
   const lookAt = new THREE.Vector3();
   const blocked = (world, x0, y0, z0, x1, y1, z1) => {
@@ -423,8 +427,21 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
     cam.ready = true;
     const speedFov = p.mode === 'vehicle' ? Math.min(10, Math.abs(p.speed) * 0.18) : 0;
     cam.fov += (c.fov + speedFov - cam.fov) * Math.min(1, dt * 4);
-    camera.position.copy(cam.pos);
-    camera.lookAt(cam.look);
+    // out of his own eyes (V, lib/viewMode): the blend from behind him to
+    // his optics, where he isn't drawn; while he changes it steps back out
+    // to watch (the aim is the shots' own: sim's aimPitch)
+    cam.k = easeView(cam.k, Boolean(view.first) && !(p.shifting > 0), dt);
+    player.root.visible = !hidden(cam.k);
+    if (cam.k > 0) {
+      const e = p.mode === 'vehicle' ? EYES.vehicle : EYES.robot;
+      const eyes = eyesPose([p.x, p.y + e.up, p.z], view.yaw, view.pitch + 0.08, { ahead: e.ahead, reach: 12 });
+      const at = mixPose({ pos: cam.pos.toArray(), look: cam.look.toArray() }, eyes, cam.k);
+      camera.position.fromArray(at.pos);
+      camera.lookAt(at.look[0], at.look[1], at.look[2]);
+    } else {
+      camera.position.copy(cam.pos);
+      camera.lookAt(cam.look);
+    }
     if (heroLight) {
       heroLight.position.copy(cam.pos).lerp(player.root.position, 0.55);
       heroLight.position.y += 5;

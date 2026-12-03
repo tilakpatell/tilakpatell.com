@@ -49,3 +49,46 @@ describe('the surface’s first person', () => {
     expect(camera.position.length()).toBe(0);
   });
 });
+
+describe('the surface’s first person, for a figure that isn’t the 2017 game’s', () => {
+  const other = () => {
+    const model = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.6, 0.3), new THREE.MeshBasicMaterial());
+    body.position.y = 0.8;
+    model.add(body);
+    model.position.set(3, 2, -4);
+    model.updateMatrixWorld(true);
+    return { model, rig: 'own' };
+  };
+
+  it('hides the whole of it and looks out from its eyes’ height, with no poses', () => {
+    const camera = new THREE.PerspectiveCamera();
+    const fv = createFirstView({ camera });
+    const fig = other();
+    expect(fv.toggle(fig)).toBe(true);
+    expect(fig.model.visible).toBe(false);
+    expect(fv.place(fig, 0, 0)).toBe(true);
+    expect(camera.position.x).toBeCloseTo(3);
+    expect(camera.position.y).toBeGreaterThan(2 + 1.3);
+    expect(camera.position.y).toBeLessThan(2 + 1.6);
+    expect(camera.position.z).toBeGreaterThan(-4);
+    fv.pose(fig, { gun: 'e11' }); // (nothing to play: it has no first-person poses)
+    expect(fv.toggle(fig)).toBe(false);
+    expect(fig.model.visible).toBe(true);
+  });
+
+  it('follows it as it walks, and stays behind it in a seat or on a phone', () => {
+    const camera = new THREE.PerspectiveCamera();
+    const fv = createFirstView({ camera });
+    const fig = other();
+    fv.toggle(fig);
+    fig.model.position.x = 9;
+    fig.model.updateMatrixWorld(true);
+    fv.place(fig, 0, 0);
+    expect(camera.position.x).toBeCloseTo(9);
+    fv.leave(fig);
+    expect(fv.toggle(fig, { seated: true })).toBe(false);
+    expect(createFirstView({ camera, phone: true }).toggle(fig)).toBe(false);
+    expect(fig.model.visible).toBe(true);
+  });
+});

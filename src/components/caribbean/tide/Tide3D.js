@@ -4,7 +4,9 @@
 // lit by the sky they sit under. Captain Jack Sparrow (also Meshy's, rigged,
 // with an idle clip) stands at the Black Pearl's helm, and the title screen
 // looks over his shoulder. Your ship, he and the navy load first; the rest
-// arrive while you sail and appear when they land.
+// arrive while you sail and appear when they land. While she sails,
+// view.first (V, lib/viewMode) is the sea from the helm, out of his eyes:
+// her wheel and her bow ahead, the look still swung to a broadside.
 //
 // render(g, ms, view) draws one frame of a game: it reads g and g.events and
 // changes neither. Everyone else online sailing this sea (view.travellers,
@@ -25,6 +27,7 @@ import { WHEEL_AHEAD, createCaptain, makeWheel } from './captain';
 import { createArm } from './arm';
 import { bendArm } from './bend';
 import { LOOK } from './look';
+import { easeView, hidden, mixPose } from '../../../lib/viewMode';
 
 const BASE = '/games/caribbean';
 const FIRST = ['pearl', 'navy', 'jack']; // what a game can't start without
@@ -219,7 +222,8 @@ export async function createTide3D(canvas, { soft = false, alive = () => true, o
     const body = createCaptain(figure, src, { wheel });
     // where the title screen stands (on the main deck ahead of him, looking aft: the captain to the right of
     // the picture, the stern lantern and the sky behind) and what it looks at
-    return { body, eye: new THREE.Vector3(x - 5.0, deck + 2.5, 0.9), gaze: new THREE.Vector3(x + 2, deck + 2.25, -1.9), sight: new THREE.Vector3(x - 40, deck + tall * 0.92, 0), ahead: new THREE.Vector3() };
+    // (and `helm`: his own eyes, a step back so the wheel is clear of the lens, for the view from the helm)
+    return { body, figure, helm: new THREE.Vector3(x + 0.3, deck + tall * 0.92, 0), eye: new THREE.Vector3(x - 5.0, deck + 2.5, 0.9), gaze: new THREE.Vector3(x + 2, deck + 2.25, -1.9), sight: new THREE.Vector3(x - 40, deck + tall * 0.92, 0), ahead: new THREE.Vector3() };
   };
   // a point on the sea (rules.js's x, y), a little over the water, in the world
   const seaPoint = (p, out) => out.set(p.x, sea.height(p.x, p.y) + 4, p.y);
@@ -490,7 +494,7 @@ export async function createTide3D(canvas, { soft = false, alive = () => true, o
   };
 
   // ── the camera: behind the ship, swung by `look` to face a broadside ──
-  const cam = { yaw: 0, look: 0, x: 0, z: 0, set: false, t: 0, deck: 1 }; // deck: 1 on the quarterdeck (the title), 0 in the chase view
+  const cam = { yaw: 0, look: 0, x: 0, z: 0, set: false, t: 0, deck: 1, k: 0 }; // deck: 1 on the quarterdeck (the title), 0 in the chase view; k: 1 at the helm (V)
   const target = new THREE.Vector3();
   const deckAt = new THREE.Vector3();
   const deckTo = new THREE.Vector3();
@@ -532,6 +536,22 @@ export async function createTide3D(canvas, { soft = false, alive = () => true, o
       deckTo.copy(helm.captain.gaze).applyMatrix4(helm.tilt.matrixWorld);
       camera.position.lerp(deckAt, onDeck);
       target.lerp(deckTo, onDeck);
+    }
+    // From the helm (V): the chase above blended to the captain's own eyes,
+    // on the deck as it rolls, looking where her bow points and swung by the
+    // same `look` to a broadside. He isn't drawn from in there; his wheel is.
+    // Going down, or with no captain aboard yet, it is the chase's.
+    cam.k = easeView(cam.k, Boolean(view.first && helm?.captain) && !p.sunk, dt);
+    if (helm?.captain) {
+      helm.captain.figure.visible = !hidden(cam.k);
+      if (cam.k > 0) {
+        deckAt.copy(helm.captain.helm).applyMatrix4(helm.tilt.matrixWorld);
+        // (hand: the swing stops short of abeam, 1.35 rad: further round, the poop deck behind him is all there is to see)
+        const a = p.a + clamp(cam.look, -1.35, 1.35);
+        const to = mixPose({ pos: camera.position.toArray(), look: target.toArray() }, { pos: deckAt.toArray(), look: [deckAt.x + Math.cos(a) * 60, deckAt.y - 4, deckAt.z + Math.sin(a) * 60] }, cam.k);
+        camera.position.fromArray(to.pos);
+        target.fromArray(to.look);
+      }
     }
     camera.lookAt(target);
     // a kick of the lens on a broadside, and the deck shaking under a hit

@@ -11,6 +11,7 @@ import { capturePointer } from '../../../lib/pointer';
 import { useVoiced } from '../../../lib/useVoiced';
 import { CHAPTERS, DIFFICULTY, MARK, WAVES, bossTell, cycle, dodge, lockTarget, newGame, pilot, punch, setInput, startChapter, step } from './rules';
 import { VOICE } from './voicelines';
+import { VIEW_CODE, VIEW_ROW, VIEW_WORDS } from '../../../lib/viewMode';
 import './thinkmark.css';
 
 const sfx = () => import('../../../lib/sfx');
@@ -76,6 +77,19 @@ export default function ThinkMark({ fallback, onResult = null }) {
   const sync = useCallback((extra = {}) => {
     const g = game.current;
     setUi((u) => ({ ...u, phase: g.phase, chapter: g.chapter, hp: g.mark.hp, combo: g.mark.combo, score: g.score, objective: g.phase === 'play' ? objective(g) : '', boss: g.boss ? { name: g.boss.name, hp: g.boss.hp, max: g.boss.max, open: bossTell(g.boss)?.open } : null, ...extra }));
+  }, []);
+
+  // V, or the thumb's button: out of his eyes and back (lib/viewMode; the
+  // scene blends the camera and stops drawing him), said where the lines
+  // are, for a moment (a line of the story's waits for the game to clear it)
+  const first = useRef(false);
+  const viewSaid = useRef(0);
+  const turnView = useCallback(() => {
+    first.current = !first.current;
+    const key = `view:${first.current}:${game.current.t}`;
+    setUi((u) => ({ ...u, line: { who: 'View', text: VIEW_WORDS[first.current ? 'first' : 'third'], key } }));
+    clearTimeout(viewSaid.current);
+    viewSaid.current = setTimeout(() => setUi((u) => (u.line?.key === key ? { ...u, line: null } : u)), 2400);
   }, []);
 
   const focus = useCallback(() => stage.wrap.current?.querySelector('.hq-screen')?.focus({ preventScroll: true }), [stage.wrap]);
@@ -283,7 +297,8 @@ export default function ThinkMark({ fallback, onResult = null }) {
           if (!title) handle(events);
         }
       }
-      view.render(g, paused ? 0 : real);
+      // (the title's flight and a chapter's card are watched from behind him)
+      view.render(g, paused ? 0 : real, first.current && !title && g.phase === 'play');
       if (!title) drawHud(hud.current, g, view, fxState.current, real, live);
       else hud.current?.getContext('2d')?.clearRect(0, 0, hud.current.width, hud.current.height);
     },
@@ -324,6 +339,11 @@ export default function ThinkMark({ fallback, onResult = null }) {
       return;
     }
     if (paused) return;
+    if (e.code === VIEW_CODE) {
+      e.preventDefault();
+      if (!e.repeat) turnView();
+      return;
+    }
     if (['w', 'a', 's', 'd', 'c', ' ', 'shift', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) {
       e.preventDefault();
       keys.current.add(k);
@@ -395,6 +415,7 @@ export default function ThinkMark({ fallback, onResult = null }) {
       e.stopPropagation();
       capturePointer(e);
       if (which === 'dodge') dodge(game.current);
+      else if (which === 'view') turnView();
       else held.current[which] = true;
     },
     onPointerUp: () => (held.current[which] = false),
@@ -417,7 +438,7 @@ export default function ThinkMark({ fallback, onResult = null }) {
       fallback={fallback}
       className="tm-game"
       accent="#ffd23a"
-      label="Think, Mark! You are Invincible, flying over the city. W, A, S and D fly, Space climbs, C dives, Shift boosts; the arrow keys or dragging the mouse turn the camera. J or a click punches whatever you're locked on to, K or a right-click dodges, Tab changes target. On a touch screen, the left of the screen steers, dragging on the right turns the camera and a tap punches, with buttons to dodge, climb and dive."
+      label="Think, Mark! You are Invincible, flying over the city. W, A, S and D fly, Space climbs, C dives, Shift boosts; the arrow keys or dragging the mouse turn the camera. J or a click punches whatever you're locked on to, K or a right-click dodges, Tab changes target, V looks out of his eyes or from behind him. On a touch screen, the left of the screen steers, dragging on the right turns the camera and a tap punches, with buttons to dodge, climb and dive, and one for the view."
       screenProps={{
         onPointerDown,
         onPointerMove,
@@ -468,6 +489,9 @@ export default function ThinkMark({ fallback, onResult = null }) {
           </button>
           <button type="button" className="tm-touch-btn tm-touch-dodge" {...touchButton('dodge')}>
             Dodge
+          </button>
+          <button type="button" className="tm-touch-btn tm-touch-view" {...touchButton('view')}>
+            View
           </button>
         </div>
       )}
@@ -568,6 +592,9 @@ export default function ThinkMark({ fallback, onResult = null }) {
                   <kbd>K</kbd> or right-click: dodge
                 </li>
                 <li>Drag or arrows: look</li>
+                <li>
+                  <kbd>{VIEW_ROW[0]}</kbd> {VIEW_ROW[1].toLowerCase()}
+                </li>
               </ul>
               <div className="mt-4 flex flex-wrap justify-center gap-2.5">
                 <button type="button" className="btn btn-primary" onClick={() => begin(0, { fresh: true })}>
