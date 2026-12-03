@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { MAW, pullAt } from './maw';
+import { MAW, pullAt, wellOf } from './maw';
 import { createPulls } from './pullScene';
 
 // What pulls the ship each frame (pullScene.js), in Node: the Maw's gravity,
@@ -61,5 +61,44 @@ describe('the tide beside the Maw', () => {
       expect(pulls.k).toBe(0);
       expect(pulls.maw).toBeNull();
     }
+  });
+});
+
+describe('a generated black hole’s pull', () => {
+  const well = wellOf({ id: 'E:1,3,1:w3', at: [400000, -2000, 130000], r: 450, axis: [0, 1, 0] });
+  const by = (d) => ({ x: well.at[0] + d, y: well.at[1], z: well.at[2], heading: 0, pitch: 0, speed: 0 });
+
+  it('moves the ship by the well it’s in, as the Maw’s moves it, and says whose it is', () => {
+    const tide = vi.fn(() => ({ v: [1, 0, 0], k: 0.5 }));
+    const pulls = createPulls(new THREE.Group(), { tide, wells: () => [well] });
+    const ship = by(0.6 * well.reach);
+    const g = pullAt(ship.x, ship.y, ship.z, well);
+    const s = pulls.step(ship, { dt: DT });
+    expect(s.x).toBeCloseTo(ship.x + g.v[0] * DT, 9);
+    expect(s.z).toBeCloseTo(ship.z + g.v[2] * DT, 9);
+    expect(pulls.k).toBeCloseTo(g.k, 12);
+    expect(pulls.maw.well).toBe(well);
+    expect(tide).not.toHaveBeenCalled(); // (a tide never adds to a black hole's own pull)
+  });
+
+  it('has the ship by the hardest of two, leaves it be out of reach, and pulls nothing while off', () => {
+    const other = wellOf({ id: 'E:1,3,1:w48', at: [well.at[0] + 0.7 * well.reach, well.at[1], well.at[2]], r: 80, axis: [0, 1, 0] });
+    const pulls = createPulls(new THREE.Group(), { wells: () => [well, other] });
+    const ship = by(0.7 * well.reach + 0.5 * other.capture); // (deep in the small one's, in the edge of the big one's)
+    pulls.step(ship, { dt: DT });
+    expect(pulls.maw.well).toBe(other);
+    const out = by(3 * well.reach);
+    expect(pulls.step(out, { dt: DT })).toEqual(out);
+    expect(pulls.maw).toBeNull();
+    expect(pulls.step(ship, { dt: DT, off: true })).toBe(ship);
+    expect(pulls.k).toBe(0);
+  });
+
+  it('is the Maw’s alone where the Maw pulls', () => {
+    const wells = vi.fn(() => [well]);
+    const pulls = createPulls(new THREE.Group(), { wells });
+    pulls.step(at(0.6 * MAW.reach), { dt: DT });
+    expect(pulls.maw.well).toBe(MAW);
+    expect(wells).not.toHaveBeenCalled();
   });
 });
