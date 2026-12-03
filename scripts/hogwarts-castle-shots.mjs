@@ -140,6 +140,8 @@ POSES.push(
   stand('lanternNight', 21.5, [57.5, 46.2, 13.8], [53.8, 47, 11.4]),
   stand('vane', 15, [-76, 207, -78], [-82, 205.5, -86]),
   stand('footClose', 14, [101, null, 33], [94.5, 44.5, 26]),
+  // (on the curtain wall’s walk by the Astronomy Tower, where a broom lands: its merlons and its paving at arm’s length)
+  stand('wallWalk', 14, [-106, 61.8, -67.5], [-94, 59.6, -76.4]),
 );
 
 const picked = process.argv.slice(2).filter((a) => !a.startsWith('--'));

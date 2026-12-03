@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRIDGES, CLOCK, DOORS, LAMPS, PLAN, floorAt, floors, footprints, partById } from './plan';
+import { BRIDGES, CLOCK, DOORS, LAMPS, PLAN, floorAt, floors, footprints, partById, spans } from './plan';
 import { PARTS } from './parts';
 import { CASTLE_FLOOR, placeById } from '../../rules/places';
 import { heightAt } from '../terrain';
@@ -141,6 +141,29 @@ describe('the castle’s plan', () => {
         expect(inside(l.foot), l.id).toBe(false);
         expect(l.at[1] - l.foot[1]).toBeGreaterThan(2.5);
       } else expect(l.foot[1]).toBeGreaterThan(l.at[1]);
+    }
+  });
+
+  it('gives a broom the bridges’ solids: the viaduct’s piers to its deck, the covered bridge’s roof over its way', () => {
+    const all = spans();
+    const piers = all.filter((s) => s.id.startsWith('viaduct:pier'));
+    const roof = all.filter((s) => s.id.startsWith('covered-bridge:roof'));
+    expect(piers.length).toBeGreaterThan(8);
+    expect(roof.length).toBe(6);
+    const deck = floors().find((f) => f.id === 'viaduct');
+    for (const s of piers) {
+      // (under the deck, never through it: you walk the deck and fly the arches)
+      const h = floorAt([deck], s.x, s.z, s.y1 + 1.3);
+      expect(h).not.toBeNull();
+      expect(s.y1).toBeLessThan(h - 1);
+      expect(s.y0).toBe(-Infinity);
+    }
+    const way = floors().find((f) => f.id === 'covered-bridge');
+    for (const s of roof) {
+      const h = floorAt([way], s.x, s.z, s.y0 - 2.5);
+      // (the walk under it clear: a figure 1.8 m tall stands under its roof)
+      expect(s.y0 - h).toBeGreaterThan(2.4);
+      expect(s.y1).toBeGreaterThan(s.y0 + 1.5);
     }
   });
 });

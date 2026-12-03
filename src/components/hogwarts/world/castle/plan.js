@@ -32,6 +32,8 @@
 //     the few whose light the stone and the leaves round them take (materials.js); LAMP_CAP; LAMP_LIT (when they light)
 //   footprints() → [{ id, kind: 'circle', at, r } | { id, kind: 'box', at, w, d, turn }]: what you can’t walk through
 //   floors() → [{ id, line: [[x, y, z], …], width }]: what you walk on that isn’t the ground (bridges, stairs)
+//   spans() → [{ id, x, z, w, d, turn, y0, y1 }]: the bridges’ solids a broom meets that the plan’s outlines
+//     don’t give (rules/airspace.js’s box shape): the viaduct’s piers up to its deck, the covered bridge’s roof
 //   floorAt(floors, x, z, y) → the deck or step under a point near that height, or null
 
 import { CASTLE_FLOOR, placeById } from '../../rules/places';
@@ -252,6 +254,42 @@ export function floors(plan = PLAN) {
     else if (p.kind === 'jetty') out.push({ id: p.id, line: [[p.from[0], p.y ?? 0.6, p.from[1]], [p.to[0], p.y ?? 0.6, p.to[1]]], width: (p.width ?? 2.2) - 0.2 });
   }
   out.push({ id: 'covered-bridge', line: [BRIDGES.covered.from, BRIDGES.covered.to], width: 3 });
+  return out;
+}
+
+// The bridges’ solids for a broom: each of the viaduct’s piers (as parts.js’s viaduct stands them: one each
+// span, its width across the deck and a little more) from below the ground to the deck’s underside, the arches
+// between them left open to fly through; and the covered bridge’s roof in six lengths down its slope, from
+// its eaves to its ridge, the way under it open. Pure: the same numbers the builder lays them by.
+export function spans(plan = PLAN) {
+  const out = [];
+  for (const p of plan) {
+    if (p.kind === 'viaduct') {
+      const [x0, y0, z0] = p.from;
+      const [x1, y1, z1] = p.to;
+      const L = Math.hypot(x1 - x0, z1 - z0);
+      const n = Math.max(1, Math.round(L / (p.span ?? 12)));
+      const w = p.width ?? 5;
+      const turn = Math.atan2(x1 - x0, z1 - z0) - Math.PI / 2;
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        out.push({ id: `${p.id}:pier:${i}`, x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t, w: p.pier ?? 2.4, d: w + 0.6, turn, y0: -Infinity, y1: y0 + (y1 - y0) * t - 1.3 });
+      }
+    } else if (p.kind === 'covered') {
+      const [x0, y0, z0] = p.from;
+      const [x1, y1, z1] = p.to;
+      const L = Math.hypot(x1 - x0, z1 - z0);
+      const turn = Math.atan2(x1 - x0, z1 - z0) - Math.PI / 2;
+      const H = p.height ?? 3.2;
+      const k = 6;
+      for (let i = 0; i < k; i++) {
+        const t = (i + 0.5) / k;
+        // (a length’s floor at its lower end, so the roof is solid all along a slope)
+        const deck = Math.min(y0 + (y1 - y0) * (i / k), y0 + (y1 - y0) * ((i + 1) / k));
+        out.push({ id: `${p.id}:roof:${i}`, x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t, w: L / k + 0.2, d: (p.width ?? 3.6) + 1.4, turn, y0: deck + H - 0.2, y1: deck + H + 2.2 + Math.abs(y1 - y0) / k });
+      }
+    }
+  }
   return out;
 }
 
