@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVE_GRACE, FIRST_DRAW_WAIT, after, arrival, covers, escapeWay, readyLine, readPath, routeNote, routeOf, visitOf, wayLabel, waysIn } from './rules';
+import { ARRIVE_GRACE, FIRST_DRAW_WAIT, after, arrival, covers, escapeWay, readyLine, introNote, readPath, visitOf, wayLabel, waysIn } from './rules';
 import { FLY_BRIEF, cardsFor } from './cards';
 import { ASKED } from '../tour/brief';
 
@@ -69,18 +69,9 @@ describe('the launch', () => {
     expect(readyLine({ state: 'none' })).toBe('');
   });
 
-  it('lists the intro’s parts, and only the tour and the universe with reduced motion', () => {
-    expect(routeOf().map((r) => r.id)).toEqual(['tour', 'crawl', 'cockpit', 'universe']);
-    expect(routeOf({ reduced: true }).map((r) => r.id)).toEqual(['tour', 'universe']);
-  });
-
-  it('has a one-word name for each part, for a phone', () => {
-    for (const r of routeOf()) expect(r.short).toMatch(/^[A-Z][a-z]+$/);
-  });
-
   it('says how long the intro is, and sound only where it has any', () => {
-    expect(routeNote()).toEqual(['About a minute', 'best with sound on', 'skip any part']);
-    expect(routeNote({ reduced: true }).join(' ')).not.toMatch(/sound/);
+    expect(introNote()).toMatch(/minute.*sound/);
+    expect(introNote({ reduced: true })).not.toMatch(/sound/);
   });
 
   it('opens the reading ways in on the classic site, and no other', () => {

@@ -50,6 +50,7 @@ import { TAB_KEY, readTab } from '../components/hangar/hangarRules';
 import { useSkills } from '../components/hangar/skills/useSkills';
 import FlightMenu from '../components/universe/menu/FlightMenu';
 import { useFlightMenu, useFlightMode } from '../components/universe/menu/useFlightMenu';
+import { flightQuiet } from '../components/universe/menu/dress';
 import { useControls } from '../components/universe/useControls';
 // a bump's and a crash's thud, by the hit law (lib/impact.js)
 const knockLaw = createImpacts();
@@ -279,8 +280,9 @@ export default function Galaxy() {
   };
   // the quiet HUD (docs/superpowers/specs/2026-11-18-quiet-hud-design.md), as on the universe map: flying in the drawn galaxy, the
   // side panel, the site's nav, the corner's tools and the keys card go, and the flight menu (Esc) has them
-  const [drawing, setDrawing] = useState(false); // (the 3D drawing: GalaxyView's onLive)
-  const quiet = Boolean(ship) && drawing;
+  // (from the loading on, menu/dress.js's flightQuiet: the panel and the nav were up over "Plotting a course" and went as the galaxy came)
+  const [drawn, setDrawn] = useState('loading'); // (how far the 3D has got: GalaxyView's onLive)
+  const quiet = flightQuiet(ship, drawn);
   const [controls, setControls] = useControls();
   const menuOk = quiet && !leaving && !choosing && !mapOpen && !jumping && !intro && !yard;
   const menu = useFlightMenu({ enabled: menuOk });
@@ -650,7 +652,7 @@ export default function Galaxy() {
         quiet={quiet}
         controls={controls}
         onControls={setControls}
-        onLive={setDrawing}
+        onLive={setDrawn}
         hangar={yard}
         onHangar={jumping ? null : openYard}
         onEvent={onEvent}
@@ -728,6 +730,8 @@ export default function Galaxy() {
           onShip={pickShip}
           online={online}
           onOnline={() => window.dispatchEvent(new CustomEvent('tp:pilot'))}
+          // (a touch screen's: the view isn't a thumb button while flying, the menu's Settings tab has it)
+          acts={[{ label: 'Change view', note: 'the cockpit, or behind the ship', run: () => view.current.seat?.() }]}
         />
       )}
       {!quiet && galaxyPanel(false)}

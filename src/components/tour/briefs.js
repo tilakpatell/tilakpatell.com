@@ -137,7 +137,7 @@ export const BRIEFS = {
     {
       id: 'hello',
       title: 'Down on the surface',
-      text: `${ABOUT['/galaxy/surface']} The button with your name on it, top right, picks who you play.`,
+      text: `${ABOUT['/galaxy/surface']} Esc opens the menu: Loadout, on its World tab, picks who you play.`,
     },
     {
       id: 'move',

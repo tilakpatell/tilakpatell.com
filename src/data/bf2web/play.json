@@ -563,6 +563,19 @@
         "movies/",
         "films/"
       ]
+    },
+    "r1084-c600739c": {
+      "site": "sites/r1084-c600739c/",
+      "export": "web/",
+      "uiData": "sites/r1084-c600739c/ui-data/",
+      "exportAllow": [
+        "fonts/",
+        "strings/",
+        "svg/",
+        "textures/",
+        "movies/",
+        "films/"
+      ]
     }
   }
 }

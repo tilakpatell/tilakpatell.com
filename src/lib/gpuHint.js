@@ -16,8 +16,12 @@
 //   chipName(renderer) → the chip's name, read out of ANGLE's string
 //   osOf({ ua, platform }) → 'windows' | 'mac' | 'linux' | 'chromeos' | 'android' | 'ios' | 'other'
 //   browserOf(ua) → 'edge' | 'chrome' | 'firefox' | 'safari' | 'other'
+//   whereOf(navigator) → { os, browser }: the two, off the page's navigator
 //   gpuHint({ renderer, software, phone, os, kept }) → null | { chip, os }
-//     (kept: the chip whose hint was dismissed, HINT_KEY)
+//     (kept: the chip already told, HINT_KEY)
+//   HINT: the note's words, one sentence and the way to the steps (the
+//     site's toast says them once a chip: components/worlds/WorldGate.jsx;
+//     the steps are kept in Settings, About this device)
 
 export const HINT_KEY = 'tp-gpu-hint';
 export const FLAG = 'force-high-performance-gpu'; // (chrome://flags/#… and edge://flags/#…: Chrome's own advice for a laptop's card)
@@ -68,6 +72,13 @@ export function browserOf(ua = '') {
   if (/Safari\//.test(ua)) return 'safari';
   return 'other';
 }
+
+export function whereOf(nav = typeof navigator !== 'undefined' ? navigator : {}) {
+  const ua = nav?.userAgent ?? '';
+  return { os: osOf({ ua, platform: nav?.userAgentData?.platform ?? '' }), browser: browserOf(ua) };
+}
+
+export const HINT = { title: 'Drawing on the built-in graphics', text: 'If this computer has a graphics card too, the worlds run far better on it.', how: 'How', ms: 10000 };
 
 export function gpuHint({ renderer = '', software = false, phone = false, os = 'other', kept = null } = {}) {
   if (phone || software || (os !== 'windows' && os !== 'linux')) return null;

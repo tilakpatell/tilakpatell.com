@@ -82,20 +82,6 @@ export function readyLine(map) {
   return '';
 }
 
-// The intro's parts as the welcome lists them (`short` where there's no room
-// for the whole title: a phone, four across)
-export function routeOf({ reduced = false } = {}) {
-  const tour = { id: 'tour', title: 'A quick tour', short: 'Tour', text: 'How the site works, in five cards' };
-  const universe = { id: 'universe', title: 'The universe', short: 'Universe', text: 'Fly a ship to my pages and worlds' };
-  if (reduced) return [tour, universe];
-  return [
-    tour,
-    { id: 'crawl', title: 'Opening crawl', short: 'Crawl', text: 'Half a minute, Star Wars style' },
-    { id: 'cockpit', title: 'A cockpit', short: 'Cockpit', text: 'Pick a ride, then launch' },
-    universe,
-  ];
-}
-
-// What the intro asks of a visitor, over its parts: how long, and that any
-// of it can be skipped (with reduced motion it's the tour alone, and silent)
-export const routeNote = ({ reduced = false } = {}) => (reduced ? ['Half a minute', 'skip any part'] : ['About a minute', 'best with sound on', 'skip any part']);
+// What the intro asks of a visitor, said once under the welcome's buttons:
+// how long it is, and sound (with reduced motion it's the tour alone, silent)
+export const introNote = ({ reduced = false } = {}) => (reduced ? 'A half-minute intro' : 'A one-minute intro, best with sound on');

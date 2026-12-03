@@ -56,11 +56,16 @@
   pointer-events: auto;
 }
 
-/* (the site's bar stays over the planet, as on the galaxy's surface: the
-   top row starts under it) */
+/* (the top row starts under the site's bar, or, quiet, under the menu's
+   chip, which has that corner: --nav-h is the chip's line then) */
 .rm-hud .hud-top {
   top: calc(var(--nav-h, 64px) + 4px);
 }
+/* Quiet (RmSurface.jsx's data-quiet, as the galaxy's ground): the top row's
+   buttons are the ground menu's. They stay in the page, not drawn: the
+   Hangar's button is H's door (HangarPanel's doorAt), and the row's measure
+   reads no height from them. */
+.rm-surface[data-quiet] .rm-hud .hud-tools { display: none; }
 /* (the landing's title has the screen to itself: the HUD comes in after) */
 .rm-surface[data-phase='landing'] .rm-hud {
   opacity: 0;

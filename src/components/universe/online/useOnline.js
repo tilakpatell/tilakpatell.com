@@ -6,6 +6,7 @@ import { cleanName, randomCallsign } from './names';
 import { isFlight } from './where';
 import { LOADOUT_KEY, STOCK_LOADOUT, readLoadouts } from '../outfit';
 import { useEconomy } from '../EconomyProvider';
+import { tiersOf } from '../ships/tiers';
 
 // Going online, for the whole site (OnlineProvider.jsx holds it, so the
 // link stays up from page to page): whether you are (asked once on the
@@ -101,6 +102,11 @@ export function useInWorld(up = true) {
   useEffect(() => (up && enterWorld ? enterWorld() : undefined), [up, enterWorld]);
 }
 
+const wornTiers = (worn) => {
+  const [hold, scanner] = worn ? worn.split(':').map(Number) : [];
+  return worn ? { hold, scanner } : null;
+};
+
 export function useOnlineState(where) {
   const [name, setName] = useState(() => cleanName(local.get(NAME_KEY)));
   const [on, setOn] = useState(() => local.get(ONLINE_KEY) === 'on' && Boolean(name));
@@ -118,6 +124,10 @@ export function useOnlineState(where) {
   }, []);
   const { economy, version: wallet, marks } = useEconomy({ ask: false });
   const level = economy?.level ?? 1;
+  // (the tiers the crew's hull wears, its pods and dish, for the others to see: ships/looks.js's
+  // SHOWS_FROM; said as 'hold:scanner', the same string while they're the same)
+  const worn = economy && kind ? (({ hold, scanner }) => `${hold}:${scanner}`)(tiersOf((key) => economy.owns(key), kind)) : '';
+  const tiers = wornTiers(worn);
   const [marked, setMarked] = useState(0); // bumps when a standing or an oath changes
   useEffect(() => {
     const bump = () => setMarked((n) => n + 1);
@@ -161,8 +171,8 @@ export function useOnlineState(where) {
   useEffect(() => {
     if (!on) setFollowing(null);
   }, [on]);
-  const latest = useRef({ name, kind, loadout, build, looks, where });
-  latest.current = { name, kind, loadout, build, looks, where };
+  const latest = useRef({ name, kind, loadout, build, looks, where, tiers });
+  latest.current = { name, kind, loadout, build, looks, where, tiers };
   // who you are, once you've gone online (the module that has it comes with the link)
   const [me, setMe] = useState(null);
   const [, setMeChanged] = useState(0); // (bumped when it changes, for a render)
@@ -269,8 +279,8 @@ export function useOnlineState(where) {
 
   // (marks() is read here, not each render: it counts up the war's points)
   useEffect(() => {
-    client?.setProfile({ name, kind, loadout, build, looks, where, level, marks: marks() });
-  }, [client, name, kind, loadout, build, looks, where, level, marks, wallet, marked]);
+    client?.setProfile({ name, kind, loadout, build, looks, where, level, tiers: wornTiers(worn), marks: marks() });
+  }, [client, name, kind, loadout, build, looks, where, level, worn, marks, wallet, marked]);
 
   const keepName = (callsign) => {
     const next = cleanName(callsign) ?? name ?? randomCallsign();
