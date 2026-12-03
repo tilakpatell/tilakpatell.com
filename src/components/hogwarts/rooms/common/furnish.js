@@ -1,0 +1,117 @@
+// The common rooms’ and the dormitories’ own furniture, beyond what all of
+// them share (./shared.js): a school trunk, a pouffe, a window seat, a
+// four-poster with its curtains hung on a rail and a quilt on it, a carved
+// high-backed chair, a round-topped door, a stack of barrels, a pot of
+// something growing. Built into a room’s kit as static pieces.
+//
+//   trunk(kit, { at, ry, open, colour }) → [x, y, z]: the trunk’s middle (a lid up when open)
+//   pouffe(kit, { at, cloth, r })   seat(kit, { at, ry, w, cloth }) (a window seat’s cushion on a stone ledge)
+//   fourPoster(kit, { at, ry, hangings, quilt, len, w, carved }) → [x, z]: the foot’s middle
+//   carvedChair(kit, { at, ry, cloth })
+//   roundDoor(kit, { at, ry, r, wood }) a round door in a wall (its middle at `at`, facing out along ry)
+//   pot(kit, { at, s, clay }) → [x, y, z]: the soil’s middle (for the plant’s leaves)
+
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { frame } from '../parts/furniture';
+
+const soft = (w, h, d, r = 0.06) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2 - 0.005, h / 2 - 0.005, d / 2 - 0.005));
+
+export function trunk(kit, { at, ry = 0, open = false, colour = '#4a2e1c' }) {
+  const f = frame(kit, { at, ry });
+  const hide = kit.paint(colour, { rough: 0.7, scan: 'adobe', metres: 0.5, strength: 0.3 });
+  f.add(hide, soft(0.9, 0.42, 0.5, 0.03), { y: 0.21 });
+  // brass corners, two leather straps round it, the lock on the front
+  for (const x of [-0.44, 0.44]) for (const z of [-0.24, 0.24]) f.box('brass', x, 0, z, 0.05, 0.44, 0.05);
+  for (const x of [-0.24, 0.24]) f.box('darkoak', x, 0, 0, 0.07, 0.43, 0.515);
+  f.box('brass', 0, 0.3, 0.255, 0.1, 0.1, 0.02);
+  if (open) {
+    // (the lid up against its stay, the inside lined; a jumper folded in it, a book)
+    f.add(hide, soft(0.9, 0.06, 0.5, 0.02), { y: 0.65, z: -0.47, rx: -1.75 });
+    f.box(kit.paint('#8a7a5a', { rough: 0.95 }), 0, 0.42, 0, 0.84, 0.005, 0.44);
+    f.add(kit.paint('#5a1a16', { rough: 0.95 }), soft(0.36, 0.08, 0.28, 0.03), { x: -0.18, y: 0.38 });
+    f.box(kit.paint('#2a3a5a', { rough: 0.6 }), 0.2, 0.34, 0.02, 0.22, 0.06, 0.3, { ry: 0.3 });
+  } else f.add(hide, soft(0.92, 0.08, 0.52, 0.03), { y: 0.42 });
+  return [at[0], at[1] + 0.45, at[2]];
+}
+
+export function pouffe(kit, { at, cloth = '#7a1c22', r = 0.3 }) {
+  const fab = kit.paint(cloth, { rough: 0.95, scan: 'adobe', metres: 0.5, strength: 0.25 });
+  const g = new THREE.SphereGeometry(r, 16, 10);
+  g.scale(1, 0.62, 1);
+  kit.add(fab, g, { at: [at[0], at[1] + r * 0.6, at[2]] });
+  kit.add('darkoak', new THREE.TorusGeometry(r * 0.92, 0.025, 6, 20).rotateX(Math.PI / 2), { at: [at[0], at[1] + 0.06, at[2]] });
+}
+
+export function seat(kit, { at, ry = 0, w = 1.2, cloth = '#7a1c22', d = 0.5 }) {
+  const f = frame(kit, { at, ry });
+  f.box('freestone', 0, 0, 0, w, 0.44, d);
+  f.add(kit.paint(cloth, { rough: 0.95, scan: 'adobe', metres: 0.5, strength: 0.25 }), soft(w - 0.06, 0.1, d - 0.04, 0.04), { y: 0.49 });
+}
+
+// a four-poster: turned posts, a panelled head, the curtains on a rail round the tester (drawn back at the
+// foot, hanging full at the head), a valance, a quilt in the house’s colour turned down over the sheet
+export function fourPoster(kit, { at, ry = 0, hangings = '#7a1c22', quilt = null, len = 2.1, w = 1.3, h = 2.3, carved = 'darkoak' }) {
+  const f = frame(kit, { at, ry });
+  const cloth = kit.paint(hangings, { rough: 0.95, scan: 'adobe', metres: 0.6, strength: 0.3, side: THREE.DoubleSide });
+  f.box(carved, 0, 0.22, 0, w, 0.22, len);
+  f.add(kit.paint('#ebe4d4', { rough: 0.95 }), soft(w - 0.08, 0.2, len - 0.1, 0.06), { y: 0.54, z: 0.02 });
+  f.add(kit.paint(quilt ?? hangings, { rough: 0.95, scan: 'adobe', metres: 0.5, strength: 0.35 }), soft(w - 0.02, 0.06, len * 0.66, 0.03), { y: 0.66, z: len * 0.16 });
+  f.add(kit.paint('#f3eee2', { rough: 0.95 }), soft(w - 0.36, 0.14, 0.38, 0.06), { y: 0.72, z: -len / 2 + 0.3 });
+  // the posts, turned; the head panelled to the tester
+  for (const x of [-w / 2, w / 2]) for (const z of [-len / 2, len / 2]) {
+    f.cyl(carved, x, 0, z, 0.05, 0.05, h, { seg: 8 });
+    f.add(carved, new THREE.SphereGeometry(0.07, 8, 6), { x, y: 0.75, z });
+    f.add(carved, new THREE.SphereGeometry(0.06, 8, 6), { x, y: h + 0.04, z });
+  }
+  f.box(carved, 0, 0.44, -len / 2, w, 1.1, 0.06);
+  f.box(carved, 0, 1.56, -len / 2, w, 0.08, 0.08);
+  // the tester and its valance, the curtains
+  f.box(carved, 0, h - 0.08, 0, w + 0.1, 0.08, len + 0.1);
+  for (const [x, z, ww, dd] of [[0, -len / 2 - 0.03, w + 0.12, 0.03], [0, len / 2 + 0.03, w + 0.12, 0.03], [-w / 2 - 0.03, 0, 0.03, len + 0.12], [w / 2 + 0.03, 0, 0.03, len + 0.12]]) f.box(cloth, x, h - 0.38, z, ww, 0.3, dd);
+  for (const x of [-w / 2 + 0.02, w / 2 - 0.02]) {
+    for (const [z, d] of [[len / 2 - 0.16, 0.28], [-len / 2 + 0.45, 0.8]]) {
+      // (gathered: three folds side by side)
+      for (let k = 0; k < 3; k++) f.cyl(cloth, x + (k - 1) * 0.02, 0.15, z + (k - 1) * d * 0.3, 0.035 + d * 0.06, 0.05 + d * 0.06, h - 0.5, { seg: 8 });
+    }
+  }
+  return f.to(0, len / 2 + 0.4);
+}
+
+// a high-backed chair carved in dark oak, its seat in leather
+export function carvedChair(kit, { at, ry = 0, cloth = '#1a1e1a', mat = 'darkoak' }) {
+  const f = frame(kit, { at, ry });
+  for (const x of [-0.24, 0.24]) {
+    f.box(mat, x, 0, 0.22, 0.06, 0.48, 0.06);
+    f.box(mat, x, 0, -0.22, 0.06, 1.45, 0.07);
+    f.add(mat, new THREE.ConeGeometry(0.05, 0.16, 8), { x, y: 1.53, z: -0.22 });
+  }
+  f.add(kit.paint(cloth, { rough: 0.6, scan: 'adobe', metres: 0.4, strength: 0.3 }), soft(0.56, 0.08, 0.52, 0.03), { y: 0.48 });
+  // the back: a frame and a carved panel in it, a crest rail over it
+  f.box(mat, 0, 0.6, -0.22, 0.46, 0.06, 0.05);
+  f.box(mat, 0, 1.32, -0.22, 0.5, 0.12, 0.06);
+  f.box(mat, 0, 0.66, -0.235, 0.36, 0.64, 0.025);
+  for (let i = 0; i < 3; i++) f.add(mat, new THREE.TorusGeometry(0.07, 0.014, 5, 12), { y: 0.82 + i * 0.16, z: -0.215 });
+  f.box(mat, 0, 0.12, 0, 0.46, 0.04, 0.04);
+}
+
+export function roundDoor(kit, { at, ry = 0, r = 0.95, wood = 'oak', ring = 'brass' }) {
+  const f = frame(kit, { at, ry });
+  const planks = 6;
+  for (let i = 0; i < planks; i++) {
+    const x = -r + ((i + 0.5) * 2 * r) / planks;
+    const tall = 2 * Math.sqrt(Math.max(0, r * r - x * x)) - 0.04;
+    f.box(i % 2 ? wood : 'board', x, -tall / 2, 0, (2 * r) / planks - 0.015, tall, 0.08);
+  }
+  f.add('darkoak', new THREE.TorusGeometry(r + 0.04, 0.06, 6, 32), { z: 0.03 });
+  f.add(ring, new THREE.SphereGeometry(0.07, 10, 8), { z: 0.08 });
+  f.add('iron', new THREE.BoxGeometry(2 * r * 0.8, 0.05, 0.02), { y: r * 0.35, z: 0.05 });
+  f.add('iron', new THREE.BoxGeometry(2 * r * 0.8, 0.05, 0.02), { y: -r * 0.35, z: 0.05 });
+}
+
+export function pot(kit, { at, s = 1, clay = '#a0582e' }) {
+  const mat = kit.paint(clay, { rough: 0.9, scan: 'adobe', metres: 0.4, strength: 0.3 });
+  kit.add(mat, new THREE.LatheGeometry([[0.09, 0], [0.12, 0.03], [0.15, 0.2], [0.17, 0.22], [0.165, 0.25]].map(([r, y]) => new THREE.Vector2(r * s, y * s)), 12), { at });
+  kit.cyl(kit.paint('#3a2a1c', { rough: 1 }), at[0], at[1] + 0.2 * s, at[2], 0.145 * s, 0.145 * s, 0.03 * s, { seg: 12 });
+  return [at[0], at[1] + 0.23 * s, at[2]];
+}
