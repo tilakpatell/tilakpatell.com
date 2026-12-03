@@ -22,9 +22,9 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshLambertNodeMaterial } from 'three/webgpu';
-import { Fn, cameraPosition, dot, float, length, max, mix, normalize, positionWorld, pow, reflect, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
-import { noiseWith } from '../../../lib/three/noiseNodes';
-import { HALF, LAKE } from './terrain';
+import { Fn, cameraPosition, dot, float, length, mat2, max, mix, normalize, positionWorld, pow, reflect, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { DROWNED, HALF, LAKE } from './terrain';
+import { mirrorDue, waterPoints, waterSeen } from '../rules/mirror';
 
 export const REFLECTED = 2;
 export const SQUID_EVERY = 170; // s between the arm’s risings
@@ -57,6 +57,67 @@ export function squidAt(t) {
 // the screen. Its own picture and its own texture node, set once: three’s
 // reflector node swaps its node’s texture as it draws, and on the world
 // runtime’s chain the water went on sampling the empty picture it started with.
+// The water’s ripple as a picture, made once: a height that tiles (every
+// wave a whole number of cycles across it, the crests a little sharp, as
+// wind draws them) and its two slopes beside it. The water read its ripple
+// from twelve evaluations of a noise a pixel, more than anything else in
+// the frame when the lake fills the view; two reads of this, at two sizes
+// sliding across one another, give the same broken surface, and a far
+// stretch of water takes its smaller copies and does not glitter.
+//   rippleData(size) → Uint8Array RGBA: slope along x, slope along z (0.5: level), height, 255
+const WAVES = [
+  [3, 1, 1],
+  [-2, 4, 0.8],
+  [5, -3, 0.55],
+  [7, 6, 0.36],
+  [-9, 4, 0.3],
+  [11, -8, 0.2],
+  [13, 9, 0.16],
+  [-17, 5, 0.12],
+  [19, -14, 0.08],
+];
+export function rippleData(size = 256) {
+  const h = new Float32Array(size * size);
+  let top = 0;
+  for (let j = 0; j < size; j++)
+    for (let i = 0; i < size; i++) {
+      let v = 0;
+      WAVES.forEach(([kx, kz, amp], n) => {
+        const a = ((kx * i + kz * j) / size) * Math.PI * 2 + n * 1.7;
+        // (half a smooth swell, half a crest that comes to an edge)
+        v += amp * (0.5 * Math.sin(a) + 0.5 * (1 - 2 * Math.abs(Math.sin(a * 0.5 + n))));
+      });
+      h[j * size + i] = v;
+      top = Math.max(top, Math.abs(v));
+    }
+  const at = (i, j) => h[((j + size) % size) * size + ((i + size) % size)] / top;
+  const px = new Uint8Array(size * size * 4);
+  const K = size / 34; // (a slope of one a full swing of the byte)
+  for (let j = 0; j < size; j++)
+    for (let i = 0; i < size; i++) {
+      const k = (j * size + i) * 4;
+      const sx = (at(i + 1, j) - at(i - 1, j)) * K;
+      const sz = (at(i, j + 1) - at(i, j - 1)) * K;
+      px[k] = Math.round(255 * Math.min(1, Math.max(0, 0.5 + 0.5 * sx)));
+      px[k + 1] = Math.round(255 * Math.min(1, Math.max(0, 0.5 + 0.5 * sz)));
+      px[k + 2] = Math.round(255 * (0.5 + 0.5 * at(i, j)));
+      px[k + 3] = 255;
+    }
+  return px;
+}
+function createRipple(size = 256) {
+  const t = new THREE.DataTexture(rippleData(size), size, size, THREE.RGBAFormat, THREE.UnsignedByteType);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+}
+const TURN = mat2(0.8, -0.6, 0.6, 0.8);
+const BACK = mat2(0.8, 0.6, -0.6, 0.8); // (TURN’s other way: a turned read’s slope put back in the world’s frame)
+
 function createMirror({ scale = 0.5 } = {}) {
   const target = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: true });
   const map = texture(target.texture);
@@ -138,13 +199,16 @@ const DEEP = new THREE.Color(0.012, 0.02, 0.018);
 const BODY = new THREE.Color(0.035, 0.05, 0.035);
 const SHALLOW = new THREE.Color(0.12, 0.13, 0.09);
 
-export function createLake({ camera = null, sky = null, groundMap = null, tier = 'high', reflection = tier === 'high' || tier === 'ultra' } = {}) {
-  // the sheet: over the loch’s length, 16 m a vertex (flat: the waves are in its normal)
+export function createLake({ camera = null, sky = null, groundMap = null, land = null, tier = 'high', reflection = tier === 'high' || tier === 'ultra' } = {}) {
+  // the sheet: over the loch’s length, 16 m a vertex (flat: the waves are in its normal); on low 100 m,
+  // since everything it shows is worked out a pixel at a time and a flat sheet’s vertices only cost
+  // (it was 21,000 triangles of the boat ride’s frame on low, more than the far castle)
   const x0 = -1400;
   const x1 = 700;
   const z0 = -600;
   const z1 = 700;
-  const geometry = new THREE.PlaneGeometry(x1 - x0, z1 - z0, Math.round((x1 - x0) / 16), Math.round((z1 - z0) / 16));
+  const span = tier === 'low' ? 100 : 16;
+  const geometry = new THREE.PlaneGeometry(x1 - x0, z1 - z0, Math.round((x1 - x0) / span), Math.round((z1 - z0) / span));
   geometry.rotateX(-Math.PI / 2);
   geometry.translate((x0 + x1) / 2, LAKE, (z0 + z1) / 2);
 
@@ -156,24 +220,36 @@ export function createLake({ camera = null, sky = null, groundMap = null, tier =
     uSun: uniform(new THREE.Vector3(0, 1, 0)),
     uSunCol: uniform(new THREE.Color(1, 0.9, 0.8)),
     uGlint: uniform(1),
-    uSeed: uniform(new THREE.Vector3(5.3, 1.7, 9.1)),
+    uMirror: uniform(1), // (0: the mirror’s picture let go of, under the pace; the sky’s colour in its place)
   };
-  const { noise } = noiseWith(u.uSeed, { octaves: 2 });
+  const rippleMap = createRipple();
+  const ripple = texture(rippleMap);
   const mirror = reflection ? createMirror() : null;
+  // (where the water is, for whether the mirror has anything to show this frame: rules/mirror.js)
+  const water = mirror && land ? waterPoints((x, z) => land.heightAt(x, z), { x0, x1, z0, z1, level: LAKE }) : null;
+  const view = new THREE.Frustum();
+  const viewM = new THREE.Matrix4();
+  let frame = 0;
+  let fresh = false;
+  let mirroring = true;
+  const drawn = { frames: 0, mirrors: 0 };
 
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
   const colour = Fn(() => {
     const p = positionWorld.xz;
     const t = u.uTime;
     // the ripple: two drifting noises on the wind, their slopes the normal’s tilt
-    const q1 = p.mul(0.09).add(u.uWind.mul(t.mul(0.05)));
-    const q2 = p.mul(0.31).sub(u.uWind.mul(t.mul(0.12))).add(vec2(13, 7));
-    const e = 0.4;
-    const h = (q) => noise(vec3(q, t.mul(0.06)), u.uSeed);
-    const a0 = h(q1);
-    const a1 = h(q2);
-    const sx = h(q1.add(vec2(e, 0))).sub(a0).add(h(q2.add(vec2(e, 0))).sub(a1).mul(0.6));
-    const sz = h(q1.add(vec2(0, e))).sub(a0).add(h(q2.add(vec2(0, e))).sub(a1).mul(0.6));
+    // two reads of the ripple, a broad one going with the wind and a fine one turned across it going
+    // against, and a third, very broad and slow, for where the wind is on the water and where it is not
+    // (cat’s paws: a loch is ruffled in patches, glass between them, and the glass is where the castle stands in it)
+    const drift = u.uWind.mul(t);
+    const r1 = ripple.sample(p.mul(1 / 17).add(drift.mul(0.021)));
+    const r2 = ripple.sample(TURN.mul(p).mul(1 / 5.3).sub(drift.mul(0.052)));
+    const gust = smoothstep(0.38, 0.66, ripple.sample(BACK.mul(p).mul(1 / 210).add(drift.mul(0.0016))).z);
+    const slope = r1.xy.sub(0.5).add(BACK.mul(r2.xy.sub(0.5)).mul(0.7)).mul(mix(0.16, 0.62, gust)).toVar();
+    const sx = slope.x;
+    const sz = slope.y;
+    const a1 = r2.z.mul(2).sub(1);
     const toEye = cameraPosition.sub(positionWorld);
     const dist = length(toEye);
     // (calmer far off: the ripple would only sparkle in the pixels, and a far loch is a mirror)
@@ -182,14 +258,17 @@ export function createLake({ camera = null, sky = null, groundMap = null, tier =
     const view = normalize(toEye);
     const fres = pow(max(dot(n, view), 0).oneMinus(), 5).mul(0.92).add(0.06);
     const r = reflect(view.negate(), n);
-    const skyCol = sky ? sky.colourAt(vec3(r.x, max(r.y, 0.02), r.z)) : mix(vec3(0.4, 0.45, 0.5), vec3(0.2, 0.35, 0.6), r.y);
+    // (the sky the water gives back: on high the mirror’s picture has it, clouds and all, so the sum
+    // behind it is the plain one; without a mirror the clouded one, but on low)
+    const up = vec3(r.x, max(r.y, 0.02), r.z);
+    const skyCol = !sky ? mix(vec3(0.4, 0.45, 0.5), vec3(0.2, 0.35, 0.6), r.y) : mirror || tier === 'low' ? sky.plainAt(up) : sky.colourAt(up);
     let above = skyCol;
     if (mirror) {
       // (the mirror’s picture, shifted by the ripple: the castle’s lights break into streaks down the water)
       const m = mirror.map.sample(mirror.uv.add(vec2(sx.mul(0.4), sz).mul(rough).mul(0.05)));
       // (a peaty loch gives back four fifths of what stands over it, its colour a little drained)
       const back = mix(vec3(dot(m.rgb, vec3(0.2126, 0.7152, 0.0722))), m.rgb, 0.8).mul(0.8);
-      above = mix(skyCol, back, m.a.max(0).min(1));
+      above = mix(skyCol, back, m.a.max(0).min(1).mul(u.uMirror));
     }
     // how deep it stands, from the ground map (none known past the ground: deep)
     const inside = p.x.greaterThan(-HALF).and(p.x.lessThan(HALF)).and(p.y.greaterThan(-HALF)).and(p.y.lessThan(HALF));
@@ -201,7 +280,9 @@ export function createLake({ camera = null, sky = null, groundMap = null, tier =
     // a thin pale line where it laps the strand
     const lap = smoothstep(0.25, 0.0, depth).mul(smoothstep(0.1, 0.6, a1.mul(0.5).add(0.5)));
     c.assign(mix(c, vec3(0.6, 0.62, 0.6).mul(u.uLight), lap.mul(0.35)));
-    const alpha = smoothstep(0.0, 0.35, depth).mul(mix(0.86, 0.98, fres));
+    let alpha = smoothstep(0.0, 0.35, depth).mul(mix(0.86, 0.98, fres));
+    // (on low the water is whole from two metres down: the ground under DROWNED is not drawn there, terrain.js)
+    if (tier === 'low') alpha = mix(alpha, float(1), smoothstep(DROWNED - 1.6, DROWNED - 1, depth));
     return vec4(c, alpha);
   });
   material.colorNode = colour();
@@ -257,6 +338,15 @@ export function createLake({ camera = null, sky = null, groundMap = null, tier =
     mesh,
     target,
     mirror,
+    // (frames asked for and mirrors drawn, for the checks)
+    drawn,
+    // the mirror kept or let go of (the pace’s, through grounds.lower)
+    mirrored(on) {
+      if (on === mirroring) return;
+      mirroring = on;
+      fresh = false;
+      u.uMirror.value = on ? 1 : 0;
+    },
     squid,
     set(light, { wind = 0.3, rain = 0 } = {}) {
       const { az, el, colour: c } = light.sun;
@@ -274,7 +364,16 @@ export function createLake({ camera = null, sky = null, groundMap = null, tier =
     },
     // the mirror’s picture for this frame, drawn before the frame’s chain (the module’s draw calls it)
     reflect(renderer, scene, cam = camera) {
-      if (!mirror || !renderer || !cam || !mesh.visible) return;
+      if (!mirror || !renderer || !cam || !mesh.visible || !mirroring) return;
+      drawn.frames += 1;
+      // (only with water in view, and on high every other frame: the picture kept from the last)
+      cam.updateMatrixWorld();
+      view.setFromProjectionMatrix(viewM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
+      const seen = water ? waterSeen(water, view.planes, { level: LAKE }) : true;
+      const due = mirrorDue(frame++, tier, seen, fresh);
+      fresh = seen;
+      if (!due) return;
+      drawn.mirrors += 1;
       mirror.draw(renderer, scene, cam);
     },
     update(dt) {
@@ -299,6 +398,7 @@ export function createLake({ camera = null, sky = null, groundMap = null, tier =
     dispose() {
       geometry.dispose();
       material.dispose();
+      rippleMap.dispose();
       arm.geometry.dispose();
       armMat.dispose();
       ring.geometry.dispose();

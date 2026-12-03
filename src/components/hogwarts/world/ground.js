@@ -27,11 +27,11 @@
 
 import * as THREE from 'three';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
-import { abs, cameraPosition, cameraViewMatrix, dot, float, length, mat2, mix, normalWorldGeometry, normalize, positionLocal, positionWorld, pow, select, sin, smoothstep, texture, uniform, uniformArray, vec2, vec3, vec4 } from 'three/tsl';
+import { If, abs, cameraPosition, cameraViewMatrix, dFdx, dFdy, dot, float, length, mat2, mix, normalWorldGeometry, normalize, positionLocal, positionWorld, pow, select, sin, smoothstep, texture, uniform, uniformArray, vec2, vec3, vec4 } from 'three/tsl';
 import { createGroundMap } from '../../../lib/three/groundmapNodes';
 import { loadScan, scanOf } from '../../../lib/three/scansNodes';
 import { onColor, onNormal, onPosition } from '../../../lib/three/hookNodes';
-import { HALF, LAKE, SKIRT, noise2 } from './terrain';
+import { DROWNED, HALF, LAKE, SKIRT, noise2 } from './terrain';
 
 export const CELL = 200; // m
 export const FAR_STEP = { low: 20, mid: 10, high: 10, ultra: 10 };
@@ -39,7 +39,8 @@ export const NEAR_STEP = { low: 4, mid: 2, high: 2, ultra: 1 };
 const SINK = 40; // m a far vertex under a built cell drops
 
 const C = (hex) => new THREE.Color(hex).toArray(); // linear
-const LAWN = [C(0x34482a), C(0x4c6a30), C(0x6e8a40)];
+// (the lawns a Highland summer’s: lighter and a little yellower than they were, which read as a dark, even green in full sun)
+const LAWN = [C(0x52692f), C(0x66813a), C(0x8aa452)];
 const FOREST = C(0x2e2e1e);
 const NEEDLES = C(0x4a3a26);
 const HEATHER = [C(0x5a3c4c), C(0x7a5266)];
@@ -47,9 +48,12 @@ const BRACKEN = C(0x7a5a30);
 const MOORGRASS = C(0x6a6640);
 const ROCK = C(0x6e6a62);
 const SHINGLE = C(0x7a7266);
-const WET = C(0x4a453c);
-const SILT = C(0x2e2a20);
+// (the strand at the water and the bed under it a little lighter: at dusk the shore at your feet was a black band)
+const WET = C(0x5a544a);
+const SILT = C(0x443e32);
 const DIRT = C(0x7c6a4c);
+// the hills past the ground’s edge, where the map has no paint: heather and moor grass from a way off
+const HILL = [C(0x5c4a50), C(0x66663e)];
 
 const mixTo = (o, a, b, t) => {
   o[0] = a[0] + (b[0] - a[0]) * t;
@@ -71,7 +75,8 @@ export function paintFor(land) {
     land.coverAt(x, z, cv);
     const n = noise2(x / 41, z / 41, 3) * 0.5 + noise2(x / 9, z / 9, 7) * 0.25;
     // the lawn
-    const t = clamp01(0.5 + n + (h - 20) / 90);
+    // (the low lawns by the pitch and the greenhouses not the darkest of the three: the height leans it, the noise decides)
+    const t = clamp01(0.5 + n * 1.3 + (h - 20) / 160);
     if (t < 0.5) mixTo(out, LAWN[0], LAWN[1], t * 2);
     else mixTo(out, LAWN[1], LAWN[2], (t - 0.5) * 2);
     let grass = 1;
@@ -168,6 +173,13 @@ const FAR = 140; // m: gone by here
 const TURN = mat2(0.8, -0.6, 0.6, 0.8);
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
 const HUE = 0.3;
+// How finely a scan is read where the ground runs away from the eye. The
+// scans are detail over the ground map’s paint, gone by FAR metres, and at
+// the site’s sixteen each read of one is sixteen: on the pitch, a level
+// lawn seen along its length, that was two fifths of the frame (measured:
+// 959 ms a frame at sixteen, 729 at four, 527 at one). Four on high; the
+// sixteen stays on ultra.
+export const SCAN_ANISO = { mid: 2, high: 4, ultra: 16 };
 
 export function createGroundMaterial({ house = null, groundMap, coverMap, tier = 'high', sink = false }) {
   const raw = house ? house.material({ color: 0xffffff }) : new MeshLambertNodeMaterial({ color: 0xffffff });
@@ -200,13 +212,23 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, tier =
 
   const scans = tier !== 'low';
   const u = {};
+  const aniso = SCAN_ANISO[tier] ?? 4;
+  const softened = []; // [texture, the anisotropy it had]
+  let gone = false;
   if (scans)
     for (const [key, role] of Object.entries(ROLES)) {
       u[key] = { map: texture(blank(146, 146, 146)), normal: texture(blank(128, 128, 255)), k: uniform(new THREE.Vector3(0.5, 0.573, 0)) };
       const row = scanOf(role);
       if (!row) continue;
       loadScan(role).then((got) => {
-        if (!got) return;
+        if (!got || gone) return;
+        // (the scans are the page’s, shared with every world: put back as they were on leaving)
+        for (const t of [got.map, got.normalMap]) {
+          if (!t || !(t.anisotropy > aniso)) continue;
+          softened.push([t, t.anisotropy]);
+          t.anisotropy = aniso;
+          t.needsUpdate = true;
+        }
         u[key].map.value = got.map;
         if (got.normalMap) u[key].normal.value = got.normalMap;
         u[key].k.value.set(1 / (row.metres ?? 2), Math.pow(row.mean ?? 0.8, 2.2), got.normalMap ? 1 : 0);
@@ -215,49 +237,92 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, tier =
     }
   const near = () => smoothstep(NEAR, FAR, length(positionWorld.sub(cameraPosition))).oneMinus();
   const steepOf = () => smoothstep(0.3, 0.55, normalize(normalWorldGeometry).y.oneMinus());
-  const flat = (key, xz) => {
-    const { map, k } = u[key];
-    const a = map.sample(xz.mul(k.x)).rgb;
-    const b = map.sample(TURN.mul(xz).mul(k.x.mul(0.37))).rgb;
-    const s = mix(a, a.mul(b).div(k.y.max(0.05)), 0.5).div(k.y.max(0.05));
-    return mix(vec3(dot(s, LUMA)), s, HUE);
-  };
-  const tri = (key, p) => {
-    const { map, k } = u[key];
+  // A point reads only the scans it wears. Every scan at every size on every
+  // pixel was thirty reads a pixel and three fifths of the frame (measured:
+  // docs/superpowers/evidence/hogwarts/README.md): a lawn a hundred metres
+  // off read the cliff's rock six times to multiply by nought. So each read
+  // but the lawn's, which nearly every point wears, sits behind the weight
+  // it is mixed by, and since a read inside a branch has no neighbours to
+  // take its mip level from, the slopes of the ground's position across the
+  // screen are taken once, before any branch, and handed to each read in one
+  // (`grad`). The lawn's own reads stay outside any branch and take theirs
+  // from their neighbours, which is the cheaper read where there is a choice.
+  const CUT = 0.004;
+  const slopes = () => ({ dx: dFdx(positionWorld.xz).toVar(), dy: dFdy(positionWorld.xz).toVar(), px: dFdx(positionWorld).toVar(), py: dFdy(positionWorld).toVar() });
+  const weights = () => {
     const w = pow(abs(normalize(normalWorldGeometry)), vec3(4)).toVar();
     w.divAssign(w.x.add(w.y).add(w.z));
-    const q = p.mul(k.x);
-    const s = map.sample(q.zy).rgb.mul(w.x).add(map.sample(q.xz).rgb.mul(w.y)).add(map.sample(q.xy).rgb.mul(w.z)).div(k.y.max(0.05));
-    return mix(vec3(dot(s, LUMA)), s, HUE);
+    return w;
+  };
+  // (a flat scan at its own size and, turned, at a third of it, multiplied: no tile repeats on a lawn; `s` a size over it all)
+  // (`g`: the slopes, for a read inside a branch; none for one outside)
+  const flat = (key, g = null, s = 1) => {
+    const { map, k } = u[key];
+    const xz = positionWorld.xz;
+    const ka = k.x.mul(s);
+    const kb = ka.mul(0.37);
+    const a = (g ? map.sample(xz.mul(ka)).grad(g.dx.mul(ka), g.dy.mul(ka)) : map.sample(xz.mul(ka))).rgb;
+    const b = (g ? map.sample(TURN.mul(xz).mul(kb)).grad(TURN.mul(g.dx).mul(kb), TURN.mul(g.dy).mul(kb)) : map.sample(TURN.mul(xz).mul(kb))).rgb;
+    const c = mix(a, a.mul(b).div(k.y.max(0.05)), 0.5).div(k.y.max(0.05));
+    return mix(vec3(dot(c, LUMA)), c, HUE);
+  };
+  // (the rock from three sides by the slope's facing; `s` a size and `shift` a slide of the point it is read at)
+  const tri = (key, g, w, s = 1, shift = null) => {
+    const { map, k } = u[key];
+    const ks = k.x.mul(s);
+    const q = (shift ? positionWorld.mul(s).add(shift) : positionWorld.mul(s)).mul(k.x);
+    const gx = g.px.mul(ks);
+    const gy = g.py.mul(ks);
+    const c = map.sample(q.zy).grad(gx.zy, gy.zy).rgb.mul(w.x).add(map.sample(q.xz).grad(gx.xz, gy.xz).rgb.mul(w.y)).add(map.sample(q.xy).grad(gx.xy, gy.xy).rgb.mul(w.z)).div(k.y.max(0.05));
+    return mix(vec3(dot(c, LUMA)), c, HUE);
   };
 
   onColor(
     m,
     (d) => {
       const xz = positionWorld.xz;
-      let c = d.rgb.mul(groundMap.groundColour(xz));
+      const c = d.rgb.mul(groundMap.groundColour(xz)).toVar();
+      // (past the map’s edge its last row of paint was drawn out over every hill behind it, in stripes; there the
+      // hills take a moor’s colour of their own, heather below and moor grass above, in bands that follow the slope)
+      const past = smoothstep(-30, 90, abs(xz.x).max(abs(xz.y)).sub(HALF));
+      const band = sin(positionWorld.y.mul(0.045).add(xz.x.mul(0.011)).add(xz.y.mul(0.007))).mul(0.5).add(0.5);
+      c.assign(mix(c, d.rgb.mul(mix(vec3(...HILL[0]), vec3(...HILL[1]), band)), past));
       if (scans) {
-        const cv = coverAt(xz);
-        const detail = flat('grass', xz).toVar();
-        detail.assign(mix(detail, flat('floor', xz), smoothstep(0.3, 0.8, cv.x)));
-        detail.assign(mix(detail, flat('way', xz), smoothstep(0.2, 0.7, cv.z)));
-        const rocky = steepOf().max(cv.w.mul(0.8));
-        // (the rock at its own size and at a third of it turned, multiplied: no tile repeats on a cliff)
-        const rock = tri('steep', positionWorld).mul(tri('steep', positionWorld.mul(0.33).add(vec3(17.3, 5.1, 9.7)))).mul(0.95);
-        detail.assign(mix(detail, rock, rocky));
-        c = c.mul(mix(vec3(1), detail, near().mul(0.85)));
+        const cv = coverAt(xz).toVar();
+        const g = slopes();
+        const w = weights();
+        const close = near().toVar();
+        const rocky = steepOf().max(cv.w.mul(0.8)).toVar();
+        const wooded = smoothstep(0.3, 0.8, cv.x).toVar();
+        const worn = smoothstep(0.2, 0.7, cv.z).toVar();
+        const detail = flat('grass').toVar();
+        If(close.greaterThan(CUT), () => {
+          If(wooded.greaterThan(CUT), () => {
+            detail.assign(mix(detail, flat('floor', g), wooded));
+          });
+          If(worn.greaterThan(CUT), () => {
+            detail.assign(mix(detail, flat('way', g), worn));
+          });
+          // (the rock at its own size and at a third of it turned, multiplied: no tile repeats on a cliff)
+          If(rocky.greaterThan(CUT), () => {
+            const rock = tri('steep', g, w).mul(tri('steep', g, w, 0.33, vec3(17.3, 5.1, 9.7))).mul(0.95);
+            detail.assign(mix(detail, rock, rocky));
+          });
+        });
+        c.mulAssign(mix(vec3(1), detail, close.mul(0.85)));
         // (a cliff seen from across the water: the rock’s scan at seven times its size, never faded,
         // and its strata, so a crag reads as rock at any distance and not as a grey slope)
-        const big = tri('steep', positionWorld.mul(0.14));
-        const strata = sin(positionWorld.y.mul(0.85).add(big.x.mul(3))).mul(0.12).add(1);
-        c = c.mul(mix(vec3(1), big.mul(strata).mul(1.05), rocky.mul(0.85)));
+        If(rocky.greaterThan(CUT), () => {
+          const big = tri('steep', g, w, 0.14);
+          const strata = sin(positionWorld.y.mul(0.85).add(big.x.mul(3))).mul(0.12).add(1);
+          c.mulAssign(mix(vec3(1), big.mul(strata).mul(1.05), rocky.mul(0.85)));
+        });
         // (and the lawns the same way: the grass’s scan at five times its size, never faded, so a lawn
         // a hundred metres off is mown turf in patches and not a flat green)
-        const sward = flat('grass', xz.mul(0.2));
-        c = c.mul(mix(vec3(1), sward, float(1).sub(rocky).mul(smoothstep(0.3, 0.8, cv.x).oneMinus()).mul(0.6)));
+        c.mulAssign(mix(vec3(1), flat('grass', null, 0.2), float(1).sub(rocky).mul(wooded.oneMinus()).mul(0.6)));
       }
       // the wet: darker; the snow: lying on what is level and above the water, thin where it is steep
-      c = c.mul(mix(float(1), float(0.78), uWet));
+      c.mulAssign(mix(float(1), float(0.78), uWet));
       const level = smoothstep(0.72, 0.9, normalize(normalWorldGeometry).y);
       const dry = smoothstep(0.2, 0.9, positionWorld.y);
       const drift = smoothstep(-0.4, 0.5, groundMap.groundGrass(xz).add(level).sub(0.6));
@@ -271,28 +336,52 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, tier =
       m,
       (normal) => {
         const xz = positionWorld.xz;
-        const cv = coverAt(xz);
-        const read = (key) => u[key].normal.sample(xz.mul(u[key].k.x)).xyz.mul(2).sub(1).mul(u[key].k.z);
-        const t = mix(mix(read('grass'), read('floor'), smoothstep(0.3, 0.8, cv.x)), read('way'), smoothstep(0.2, 0.7, cv.z));
-        const k = near().mul(near()).mul(steepOf().oneMinus()).mul(0.5).mul(uSnow.oneMinus());
-        const flatN = cameraViewMatrix.mul(vec4(t.x.mul(k), 0, t.y.mul(k), 0)).xyz;
+        const cv = coverAt(xz).toVar();
+        const g = slopes();
+        const close = near().toVar();
+        const steep = steepOf().toVar();
+        const n = normalize(normalWorldGeometry).toVar();
+        const bent = vec3(0).toVar(); // (what the scans add to the normal, in the view's frame)
+        // the lawns’, the forest floor’s and the ways’ relief on what is level, close up
+        const k = close.mul(close).mul(steep.oneMinus()).mul(0.5).mul(uSnow.oneMinus()).toVar();
+        const unpacked = (texel, key) => texel.xyz.mul(2).sub(1).mul(u[key].k.z);
+        const t = unpacked(u.grass.normal.sample(xz.mul(u.grass.k.x)), 'grass').toVar();
+        If(k.greaterThan(CUT), () => {
+          const read = (key) => unpacked(u[key].normal.sample(xz.mul(u[key].k.x)).grad(g.dx.mul(u[key].k.x), g.dy.mul(u[key].k.x)), key);
+          const wooded = smoothstep(0.3, 0.8, cv.x);
+          const worn = smoothstep(0.2, 0.7, cv.z);
+          If(wooded.greaterThan(CUT), () => {
+            t.assign(mix(t, read('floor'), wooded));
+          });
+          If(worn.greaterThan(CUT), () => {
+            t.assign(mix(t, read('way'), worn));
+          });
+        });
+        bent.addAssign(cameraViewMatrix.mul(vec4(t.x.mul(k), 0, t.y.mul(k), 0)).xyz);
         // the rock’s relief on what is steep, triplanar (Ben Golus’s whiteout blend), near at its own
         // size and, never faded, at seven times it, so a cliff takes the light as broken rock
-        const n = normalize(normalWorldGeometry);
-        const w = pow(abs(n), vec3(4)).toVar();
-        w.divAssign(w.x.add(w.y).add(w.z));
-        const udn = (p, s) => {
-          const unpack = (at) => u.steep.normal.sample(at).xyz.mul(2).sub(1).mul(u.steep.k.z);
-          const q = p.mul(u.steep.k.x);
-          const tx = unpack(q.zy);
-          const ty = unpack(q.xz);
-          const tz = unpack(q.xy);
-          return normalize(vec3(tx.xy.mul(s).add(n.zy), n.x).zyx.mul(w.x).add(vec3(ty.xy.mul(s).add(n.xz), n.y).xzy.mul(w.y)).add(vec3(tz.xy.mul(s).add(n.xy), n.z).mul(w.z)));
-        };
-        const rocky = steepOf().max(cv.w.mul(0.8)).mul(uSnow.mul(0.6).oneMinus());
-        const rockN = udn(positionWorld, near().mul(0.9)).add(udn(positionWorld.mul(0.14), float(0.7))).sub(n.mul(2));
-        const steepN = cameraViewMatrix.mul(vec4(rockN.mul(rocky), 0)).xyz;
-        return normalize(normal.add(flatN).add(steepN));
+        const rocky = steep.max(cv.w.mul(0.8)).mul(uSnow.mul(0.6).oneMinus()).toVar();
+        If(rocky.greaterThan(CUT), () => {
+          const w = weights();
+          const udn = (size, s) => {
+            const ks = u.steep.k.x.mul(size);
+            const q = positionWorld.mul(ks);
+            const gx = g.px.mul(ks);
+            const gy = g.py.mul(ks);
+            const unpack = (at, ax, ay) => u.steep.normal.sample(at).grad(ax, ay).xyz.mul(2).sub(1).mul(u.steep.k.z);
+            const tx = unpack(q.zy, gx.zy, gy.zy);
+            const ty = unpack(q.xz, gx.xz, gy.xz);
+            const tz = unpack(q.xy, gx.xy, gy.xy);
+            return normalize(vec3(tx.xy.mul(s).add(n.zy), n.x).zyx.mul(w.x).add(vec3(ty.xy.mul(s).add(n.xz), n.y).xzy.mul(w.y)).add(vec3(tz.xy.mul(s).add(n.xy), n.z).mul(w.z)));
+          };
+          // (each less the slope’s own normal: with no relief a read gives that back, so past the scans’ reach the near one is nought and is not read)
+          const rockN = udn(0.14, float(0.7)).sub(n).toVar();
+          If(close.greaterThan(CUT), () => {
+            rockN.addAssign(udn(1, close.mul(0.9)).sub(n));
+          });
+          bent.addAssign(cameraViewMatrix.mul(vec4(rockN.mul(rocky), 0)).xyz);
+        });
+        return normalize(normal.add(bent));
       },
       'grounds:relief',
       nodes,
@@ -309,6 +398,11 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, tier =
       }
     },
     dispose() {
+      gone = true;
+      for (const [t, was] of softened.splice(0)) {
+        t.anisotropy = was;
+        t.needsUpdate = true;
+      }
       m.dispose();
     },
   };
@@ -337,9 +431,12 @@ export function farGeometry(land, { tier = 'high' } = {}) {
       pos[k + 2] = lines[j];
     }
   const idx = new Uint32Array((n - 1) * (n - 1) * 6);
+  // (on low, a cell of the grid with all of it deep under the water is left out: the water hides it)
+  const drowned = tier === 'low' ? (i, j) => underAll(land, lines[i], lines[j], lines[i + 1], lines[j + 1]) : () => false;
   let q = 0;
   for (let j = 0; j < n - 1; j++)
     for (let i = 0; i < n - 1; i++) {
+      if (drowned(i, j)) continue;
       const a = j * n + i;
       idx[q++] = a;
       idx[q++] = a + n;
@@ -350,10 +447,22 @@ export function farGeometry(land, { tier = 'high' } = {}) {
     }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.setIndex(new THREE.BufferAttribute(q < idx.length ? idx.slice(0, q) : idx, 1));
   g.computeVertexNormals();
   g.computeBoundingSphere();
   return g;
+}
+
+// whether the land over a rectangle lies DROWNED metres under the water or
+// deeper everywhere in it, read every 5 m (the land’s own samples are 4 m
+// apart, and the water’s depth is read off a map of them)
+const DEEP = LAKE - DROWNED;
+export function underAll(land, x0, z0, x1, z1) {
+  const nx = Math.max(1, Math.ceil((x1 - x0) / 5));
+  const nz = Math.max(1, Math.ceil((z1 - z0) / 5));
+  for (let b = 0; b <= nz; b++)
+    for (let a = 0; a <= nx; a++) if (land.heightAt(x0 + ((x1 - x0) * a) / nx, z0 + ((z1 - z0) * b) / nz) >= DEEP) return false;
+  return true;
 }
 
 // A near cell: (i, j) of the ground’s CELL-metre cells from its north-west
@@ -398,9 +507,13 @@ export function* cellJob(land, i, j, { tier = 'high', exact = null } = {}) {
     if (b % 10 === 9) yield;
   }
   const idx = new Uint32Array((n - 1) * (n - 1) * 6);
+  // (on low, as the far ground: a square all deep under the water is left out, its four corners and its middle read)
+  const low = tier === 'low';
+  const y = (a, b) => pos[(b * n + a) * 3 + 1];
   let q = 0;
   for (let b = 0; b < n - 1; b++)
     for (let a = 0; a < n - 1; a++) {
+      if (low && Math.max(y(a, b), y(a + 1, b), y(a, b + 1), y(a + 1, b + 1), field(x0 + (a + 0.5) * step, z0 + (b + 0.5) * step)) < DEEP) continue;
       const p = b * n + a;
       idx[q++] = p;
       idx[q++] = p + n;
@@ -412,7 +525,7 @@ export function* cellJob(land, i, j, { tier = 'high', exact = null } = {}) {
   yield;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.setIndex(new THREE.BufferAttribute(q < idx.length ? idx.slice(0, q) : idx, 1));
   g.computeVertexNormals();
   g.computeBoundingSphere();
   return g;

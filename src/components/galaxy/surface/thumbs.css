@@ -1,0 +1,118 @@
+/* A touch screen's buttons on a world's ground (SurfaceView.jsx; the rules
+   are ./thumbs.js). Under the right thumb, in its arc from the corner: the
+   attack, the one large button, and the jump beside it, always there; the
+   fight's five in a ring round them, out for a fight and put away after
+   (in their places, not drawn, so nothing under the thumb moves when they
+   come); what E does as one pill over them, the prompt's own words on it,
+   only while there is something to do. It was a grid of eleven round
+   buttons, 198 by 268 px, up all the time. Sizes are the HUD kit's three
+   (76, 60 to 64, 52); every place is from the corner, inside a notch's safe
+   area. Glass at 0.5 under a word, never blurred. */
+
+.surface-thumbs {
+  position: absolute;
+  right: env(safe-area-inset-right, 0px);
+  bottom: env(safe-area-inset-bottom, 0px);
+  width: 0;
+  height: 0;
+  /* (how high the set that's out reaches, for what sits over it: the pill, the page's notes) */
+  --thumbs-top: 106px;
+}
+.surface-thumbs[data-fight] { --thumbs-top: 250px; }
+
+.surface-thumb {
+  position: absolute;
+  right: var(--r);
+  bottom: var(--b);
+  width: var(--s, 52px);
+  height: var(--s, 52px);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--ring, rgba(255, 255, 255, 0.4));
+  border-radius: 50%;
+  background: rgba(6, 8, 14, 0.5);
+  color: var(--ink, #fff);
+  font: 650 0.7rem/1.1 var(--font-sans);
+  letter-spacing: 0.01em;
+  text-transform: none;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity var(--t-base) ease, scale var(--t-base) ease, visibility 0s;
+}
+.surface-thumb:active { background: color-mix(in srgb, var(--ring, #fff) 38%, rgba(6, 8, 14, 0.5)); }
+
+/* always there */
+.surface-thumb[data-id='fire'] { --s: 76px; --r: 18px; --b: 30px; --ring: #ff6a5a; --ink: #ffd2ca; font-size: 0.84rem; }
+.surface-thumb[data-id='jump'] { --s: 60px; --r: 110px; --b: 34px; }
+/* the fight's ring: the guard and the dodge close in, the two abilities and the throw (or the vent) outside them */
+.surface-thumb[data-id='guard'] { --s: 60px; --r: 98px; --b: 108px; --ring: #ffe08a; --ink: #ffeec0; }
+.surface-thumb[data-id='dodge'] { --s: 60px; --r: 18px; --b: 122px; --ring: #b8ffd0; --ink: #dafff0; }
+.surface-thumb[data-id='power'] { --r: 22px; --b: 198px; --ring: #c8b4ff; --ink: #e6dcff; }
+.surface-thumb[data-id='second'] { --r: 98px; --b: 184px; --ring: #c8b4ff; --ink: #e6dcff; }
+.surface-thumb[data-id='throw'] { --r: 168px; --b: 140px; --ring: #9fd0ff; --ink: #cfe6ff; }
+.surface-thumbs:not([data-fight]) .surface-thumb[data-set='fight'] {
+  opacity: 0;
+  visibility: hidden;
+  scale: 0.8;
+  pointer-events: none;
+  transition: opacity var(--t-base) ease, scale var(--t-base) ease, visibility 0s var(--t-base);
+}
+
+/* what E does: the prompt, as the button itself */
+.surface-use {
+  position: absolute;
+  right: 18px;
+  bottom: calc(var(--thumbs-top) + 14px);
+  width: max-content;
+  max-width: min(17rem, calc(100vw - 36px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  min-height: 48px;
+  height: auto;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--accent, #ffd36a);
+  border-radius: 999px;
+  background: rgba(6, 8, 14, 0.82);
+  color: var(--accent, #ffd36a);
+  font: 650 0.9rem/1.25 var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: center;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: bottom var(--t-base) ease;
+}
+.surface-use:active { background: color-mix(in srgb, var(--accent, #ffd36a) 30%, rgba(6, 8, 14, 0.82)); }
+
+/* the lock-on's way out, in the left column over your health and stamina
+   (along the foot beside them on a phone on its side): there only while
+   it's on */
+.surface-unlock {
+  position: absolute;
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  bottom: calc(266px + env(safe-area-inset-bottom, 0px));
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid #7fd0ff;
+  border-radius: 999px;
+  background: rgba(6, 8, 14, 0.78);
+  color: #d6f0ff;
+  font: 600 0.78rem/1.2 var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+  pointer-events: auto;
+  touch-action: none;
+}
+@media (max-height: 500px) {
+  .surface-unlock { left: calc(344px + env(safe-area-inset-left, 0px)); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surface-thumb, .surface-use { transition: none; }
+}

@@ -1,0 +1,301 @@
+import { describe, expect, it } from 'vitest';
+import { ORBIT_MAP_SIZE, PLANE_WINDOW, RELIEF_GAIN, bakeOrbitMap, groundColour, orbitMapSize } from './orbitMap';
+import { planetField } from './field';
+import { chartedAt } from './generated';
+import { SLOPE_STEP, sphereField } from './sphereField';
+import { dirOfUv, uvOfDir } from './sphere';
+import { planetSpecOf as specWith } from './planetSpec';
+import { MOONS, lookupOf, randomDirs, randomSystems } from './fixtures/generated';
+import { PLANETS, planetSpecOf } from './fixtures/expanse.js';
+
+// the fifty's orbit maps, recorded on the code before the biomes' tints ('tints nothing on the fifty')
+const FIFTY_ORBIT = 'ef4f74fa';
+
+const rows = randomSystems(40, 6).flat();
+const lookup = lookupOf(rows);
+const round = rows.filter((r) => ['rock', 'ice', 'ocean', 'forest'].includes(r.type)).slice(0, 4).map((r) => specWith(r.id, { expanse: lookup }));
+
+describe('bakeOrbitMap', () => {
+  // (its twin: the universe's budget.test.js, 'holds the numbers the lanes read', pins its
+  // planetMap to the same literal; neither imports the other, across the island's edge)
+  it('is 256 × 128 RGBA unless asked, and 512 × 256 on high and up', () => {
+    const m = bakeOrbitMap(round[0], { width: 32, height: 16 });
+    expect(m.rgba).toHaveLength(32 * 16 * 4);
+    expect(m.biome).toHaveLength(32 * 16);
+    expect(ORBIT_MAP_SIZE).toEqual({ low: [256, 128], mid: [256, 128], high: [512, 256], ultra: [512, 256] });
+    expect(orbitMapSize('high')).toEqual({ width: 512, height: 256 });
+    expect(orbitMapSize('nonsense')).toEqual({ width: 256, height: 128 });
+  });
+
+  it('is the same bytes twice', () => {
+    const a = bakeOrbitMap(round[1], { width: 48, height: 24 });
+    expect(a.relief).toBeInstanceOf(Uint8Array);
+    expect(a).toEqual(bakeOrbitMap(round[1], { width: 48, height: 24 }));
+  });
+
+  it('shows what the ground shows: each texel is the flight’s ground at the chart’s middle there', () => {
+    const W = 64, H = 32;
+    for (const spec of round) {
+      const m = bakeOrbitMap(spec, { width: W, height: H });
+      for (let k = 0; k < 12; k++) {
+        const i = (k * 37) % W, j = (k * 11 + 3) % H;
+        const g = planetField(chartedAt(spec, dirOfUv((i + 0.5) / W, (j + 0.5) / H)));
+        const s = SLOPE_STEP;
+        const gx = (g.heightAt(s, 0) - g.heightAt(-s, 0)) / (2 * s), gz = (g.heightAt(0, s) - g.heightAt(0, -s)) / (2 * s);
+        const want = groundColour(spec, { h: g.heightAt(0, 0), slope: 1 - 1 / Math.hypot(1, gx, gz), tint: g.tintAt(0, 0) });
+        const at = (j * W + i) * 4;
+        expect([...m.rgba.slice(at, at + 3)], `${spec.id} ${i},${j}`).toEqual(want.rgb);
+        expect(m.rgba[at + 3]).toBe(want.water ? 0 : 255);
+        expect(m.biome[j * W + i]).toBe(g.biomeAt(0, 0));
+      }
+    }
+  });
+
+  it('leans the land toward its tint over the accent’s patches, under the rock', () => {
+    // (a forest's ground: its accent's patches cover most of the land, so a tint under them would not show)
+    const palette = { low: '#457121', high: '#90b13d', rock: '#31492a', accent: '#67d02d', deep: '#4b681f', hLow: 17, hHigh: 565, rockAt: 0.55, accentCover: 0.62 };
+    const spec = { ...round[0], ground: { palette } };
+    const tint = [200, 40, 90, 1];
+    expect(groundColour(spec, { h: 300, slope: 0, tint }).rgb).toEqual([200, 40, 90]);
+    // (half way: between the land's own colour and the tint, in every channel)
+    const half = groundColour(spec, { h: 300, slope: 0, tint: [200, 40, 90, 0.5] }).rgb;
+    const bare = groundColour(spec, { h: 300, slope: 0 }).rgb;
+    for (let k = 0; k < 3; k++) {
+      expect(half[k]).toBeGreaterThan(Math.min(bare[k], tint[k]));
+      expect(half[k]).toBeLessThan(Math.max(bare[k], tint[k]));
+    }
+    // (a cliff is its rock, whatever the biome)
+    expect(groundColour(spec, { h: 300, slope: 1, tint }).rgb).toEqual(groundColour(spec, { h: 300, slope: 1 }).rgb);
+  });
+
+  it('tints a round planet’s land by its biomes, as the ground is tinted', () => {
+    const W = 64, H = 32;
+    let land = 0, tinted = 0;
+    for (const spec of round) {
+      const m = bakeOrbitMap(spec, { width: W, height: H });
+      const f = sphereField(spec);
+      let own = 0;
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+        const at = (j * W + i) * 4;
+        if (m.rgba[at + 3] === 0) continue;
+        land++;
+        const plain = groundColour(spec, f.sample(dirOfUv((i + 0.5) / W, (j + 0.5) / H))).rgb;
+        if (plain.some((v, c) => v !== m.rgba[at + c])) own++;
+      }
+      expect(own, spec.id).toBeGreaterThan(0);
+      tinted += own;
+    }
+    expect(tinted).toBeGreaterThan(land / 4);
+  });
+
+  it('has no seam where it wraps: its last column meets its first as any two neighbours meet', () => {
+    const W = 128, H = 64;
+    const m = bakeOrbitMap(round[2], { width: W, height: H });
+    const px = (i, j) => [...m.rgba.slice((j * W + i) * 4, (j * W + i) * 4 + 3)];
+    const apart = (a, b) => Math.max(...a.map((v, c) => Math.abs(v - b[c])));
+    let inner = 0, wrap = 0;
+    for (let j = 0; j < H; j++) {
+      for (let i = 1; i < W; i++) inner = Math.max(inner, apart(px(i - 1, j), px(i, j)));
+      wrap = Math.max(wrap, apart(px(W - 1, j), px(0, j)));
+    }
+    expect(wrap).toBeLessThanOrEqual(inner + 8);
+  });
+
+  it('bakes every kind of spec and never throws: the fifty, a moon, a gas giant', () => {
+    const gas = specWith(rows.find((r) => r.type === 'gas').id, { expanse: lookup });
+    const moon = specWith(MOONS[0].id, { expanse: MOONS });
+    for (const spec of [...PLANETS.map((p) => planetSpecOf(p.id)), moon, gas]) {
+      const m = bakeOrbitMap(spec, { width: 16, height: 8 });
+      expect(m.rgba, spec.id).toHaveLength(16 * 8 * 4);
+    }
+  });
+
+  // The fifty's bakes as they were before the biomes' tints (FNV-1a over every byte of each
+  // planet's colour, biome and relief, 16 × 8): their specs have no round ground, so no tint
+  it('tints nothing on the fifty', () => {
+    let h = 0x811c9dc5;
+    for (const { id } of PLANETS) {
+      const m = bakeOrbitMap(planetSpecOf(id), { width: 16, height: 8 });
+      for (const bytes of [m.rgba, m.biome, m.relief]) for (let i = 0; i < bytes.length; i++) h = Math.imul(h ^ bytes[i], 0x01000193);
+    }
+    expect(PLANETS).toHaveLength(50);
+    expect((h >>> 0).toString(16).padStart(8, '0')).toBe(FIFTY_ORBIT);
+  });
+
+  it('shows sea where an ocean world has it, and land too', () => {
+    const ocean = rows.filter((r) => r.type === 'ocean').map((r) => specWith(r.id, { expanse: lookup }))[0] ?? round.find((s) => s.water);
+    const m = bakeOrbitMap(ocean, { width: 64, height: 32 });
+    let wet = 0;
+    for (let k = 3; k < m.rgba.length; k += 4) if (m.rgba[k] === 0) wet++;
+    expect(wet).toBeGreaterThan(0);
+    expect(wet).toBeLessThan(64 * 32);
+  });
+});
+
+// the relief: the ground's slope as a normal map's tilt, R east and G north, as the
+// galaxy's skins keep theirs (128 flat; under 128 where the ground rises that way)
+const tilt = (byte) => (128 - byte) / 127;
+const clamp1 = (v) => Math.min(1, Math.max(-1, v));
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = (a) => {
+  const l = Math.hypot(...a);
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+// P walked a angle along the great circle toward t (t a unit tangent at P)
+const walk = (P, t, a) => norm(add(P.map((v) => v * Math.cos(a)), t, Math.sin(a)));
+
+// SKIN_FRAG's skinUv (the galaxy's bodySkin.js), copied as text: bodySkin.test.js's
+// 'reads the map where the bake lays it' holds the shader to this very line
+const skinUv = (P) => [Math.atan2(P[2], -P[0]) / 6.2831853, 1 - Math.acos(Math.min(1, Math.max(-1, P[1]))) / 3.14159265];
+const round1 = (u) => ((u % 1) + 1) % 1;
+
+describe('the relief', () => {
+  it('is flat on a gas giant', () => {
+    for (const type of ['gas', 'ringed']) {
+      const row = rows.find((r) => r.type === type) ?? rows.find((r) => r.type === 'gas');
+      const m = bakeOrbitMap(specWith(row.id, { expanse: lookup }), { width: 16, height: 8 });
+      expect(m.relief).toHaveLength(16 * 8 * 4);
+      for (let k = 0; k < 16 * 8; k++) expect([...m.relief.slice(k * 4, k * 4 + 4)], `${type} ${k}`).toEqual([128, 128, 128, 255]);
+    }
+  });
+
+  it('is the height’s slope as a normal’s tilt, east and north, wrapping round', () => {
+    const W = 64, H = 32;
+    const spec = round[0];
+    const R = spec.round.radius;
+    const f = sphereField(spec);
+    const m = bakeOrbitMap(spec, { width: W, height: H });
+    expect(m.relief).toHaveLength(W * H * 4);
+    const h = (i, j) => f.sample(dirOfUv((((i % W) + W) % W + 0.5) / W, (j + 0.5) / H)).h;
+    let east = 0;
+    const cols = [0, 1, 17, 31, 46, 62, 63];
+    for (const j of [0, 1, 9, 16, 22, 30, 31]) {
+      const lat = Math.PI / 2 - ((j + 0.5) / H) * Math.PI;
+      const dE = (2 * Math.PI * R * Math.max(Math.cos(lat), 1e-3)) / W;
+      const dN = (Math.PI * R) / H;
+      for (const i of cols) {
+        const gE = (h(i + 1, j) - h(i - 1, j)) / (2 * dE);
+        const gN = j === 0 ? (h(i, 0) - h(i, 1)) / dN : j === H - 1 ? (h(i, j - 1) - h(i, j)) / dN : (h(i, j - 1) - h(i, j + 1)) / (2 * dN);
+        const at = (j * W + i) * 4;
+        expect(Math.abs(tilt(m.relief[at]) - clamp1(gE * RELIEF_GAIN)), `east at ${i},${j}`).toBeLessThanOrEqual(1 / 127);
+        expect(Math.abs(tilt(m.relief[at + 1]) - clamp1(gN * RELIEF_GAIN)), `north at ${i},${j}`).toBeLessThanOrEqual(1 / 127);
+        expect([m.relief[at + 2], m.relief[at + 3]]).toEqual([128, 255]);
+        if (gE * RELIEF_GAIN > 2 / 127) {
+          expect(m.relief[at], `rises east at ${i},${j}`).toBeLessThan(128);
+          east++;
+        }
+      }
+    }
+    expect(east).toBeGreaterThan(0);
+  });
+
+  it('lights a ridge as a ridge: the skin’s decode gives +∇h', () => {
+    const W = 64, H = 32;
+    const spec = round[0];
+    const R = spec.round.radius;
+    const f = sphereField(spec);
+    const m = bakeOrbitMap(spec, { width: W, height: H });
+    const hAt = (d) => f.sample(d).h;
+    // the texel tilted most east–west, and the one tilted most north–south, away from the poles
+    for (const axis of [0, 1]) {
+      let best = null;
+      for (let j = 0; j < H; j++) {
+        if (Math.abs(90 - ((j + 0.5) / H) * 180) > 60) continue;
+        for (let i = 0; i < W; i++) {
+          const at = (j * W + i) * 4;
+          const t = Math.abs(tilt(m.relief[at + axis]));
+          if (!best || t > best.t) best = { i, j, t, at };
+        }
+      }
+      expect(best.t).toBeGreaterThan(0.1);
+      const P = dirOfUv((best.i + 0.5) / W, (best.j + 0.5) / H);
+      // as SKIN_FRAG decodes it (bodySkin.js), uSkinK.y = uSkinK.z = 1:
+      //   g = -(east * n.x + cross(P, east) * n.y * uSkinK.z) * uSkinK.y;
+      const n = [m.relief[best.at] / 127.5 - 1, m.relief[best.at + 1] / 127.5 - 1];
+      const east = norm([P[2], 0, -P[0]]);
+      const north = cross(P, east);
+      const g = add(east.map((v) => -v * n[0]), north, -n[1]);
+      // the ground's own gradient, from point samples one texel either way along the sphere
+      const aE = (2 * Math.PI * Math.cos(((best.j + 0.5) / H - 0.5) * Math.PI)) / W;
+      const aN = Math.PI / H;
+      const dhE = (hAt(walk(P, east, aE)) - hAt(walk(P, east, -aE))) / (2 * aE * R);
+      const dhN = (hAt(walk(P, north, aN)) - hAt(walk(P, north, -aN))) / (2 * aN * R);
+      const grad = add(east.map((v) => v * dhE), north, dhN);
+      expect(dot(g, grad), `axis ${axis}`).toBeGreaterThan(0);
+      expect(dot(g, axis ? north : east) * (axis ? dhN : dhE), `axis ${axis}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('lays its texels where the skin reads them', () => {
+    // the four ways round the equator, then the poles (whose u is any)
+    for (const d of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) {
+      const [u, v] = uvOfDir(d);
+      const s = skinUv(d);
+      expect(Math.abs(round1(s[0]) - u), `${d}`).toBeLessThan(1e-8);
+      expect(Math.abs(s[1] - (1 - v)), `${d}`).toBeLessThan(1e-8);
+    }
+    expect(skinUv([0, 1, 0])[1]).toBeCloseTo(1, 8);
+    expect(skinUv([0, -1, 0])[1]).toBeCloseTo(0, 8);
+    for (const d of randomDirs(200, 3)) {
+      const [u, v] = uvOfDir(d);
+      if (Math.min(u, 1 - u) < 1e-6) continue;
+      const s = skinUv(d);
+      expect(Math.abs(round1(s[0]) - u), `${d}`).toBeLessThan(1e-8);
+      expect(Math.abs(s[1] - (1 - v)), `${d}`).toBeLessThan(1e-8);
+    }
+    // a 64 × 32 bake's texel (i, j) is read from the skin's texture column i, row 31 − j
+    const W = 64, H = 32;
+    for (let j = 0; j < H; j++) {
+      for (let i = 0; i < W; i++) {
+        const s = skinUv(dirOfUv((i + 0.5) / W, (j + 0.5) / H));
+        expect([Math.floor(round1(s[0]) * W), Math.floor(s[1] * H)], `${i},${j}`).toEqual([i, H - 1 - j]);
+      }
+    }
+  });
+
+  it('reads a plane’s window one-sided at its edges, where it does not wrap', () => {
+    const W = 32, H = 16;
+    const spec = PLANETS.map((p) => planetSpecOf(p.id)).find((s) => !s.round && s.type !== 'gas' && s.type !== 'ringed');
+    const g = planetField(spec);
+    const m = bakeOrbitMap(spec, { width: W, height: H });
+    const xOf = (i) => ((i + 0.5) / W - 0.5) * PLANE_WINDOW;
+    const zOf = (j) => ((j + 0.5) / H - 0.5) * (PLANE_WINDOW / 2);
+    const dE = PLANE_WINDOW / W, dN = PLANE_WINDOW / (2 * H);
+    for (const [i, j] of [[0, 3], [W - 1, 3], [7, 0], [7, H - 1], [12, 8]]) {
+      const hx = (k) => g.heightAt(xOf(k), zOf(j));
+      const hz = (k) => g.heightAt(xOf(i), zOf(k));
+      const gE = i === 0 ? (hx(1) - hx(0)) / dE : i === W - 1 ? (hx(i) - hx(i - 1)) / dE : (hx(i + 1) - hx(i - 1)) / (2 * dE);
+      const gN = j === 0 ? (hz(0) - hz(1)) / dN : j === H - 1 ? (hz(j - 1) - hz(j)) / dN : (hz(j - 1) - hz(j + 1)) / (2 * dN);
+      const at = (j * W + i) * 4;
+      expect(Math.abs(tilt(m.relief[at]) - clamp1(gE * RELIEF_GAIN)), `east at ${i},${j}`).toBeLessThanOrEqual(1 / 127);
+      expect(Math.abs(tilt(m.relief[at + 1]) - clamp1(gN * RELIEF_GAIN)), `north at ${i},${j}`).toBeLessThanOrEqual(1 / 127);
+    }
+  });
+});
+
+describe('the lava', () => {
+  // every lava planet's bake writes its lava at one red, 0.672 in linear light (its water's
+  // colour mixed 0.6 toward its glow). Its twin: the galaxy's bodySkin.test.js, 'lifts an
+  // orbit map’s lava over the bloom', holds the orbit skin's glow against this literal
+  it('bakes every lava planet’s lava at one red', () => {
+    const more = randomSystems(80, 6).flat();
+    const lava = more.filter((r) => r.type === 'lava').slice(0, 3).map((r) => specWith(r.id, { expanse: lookupOf(more) }));
+    expect(lava).toHaveLength(3);
+    const linear = (b) => {
+      const c = b / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    for (const spec of lava) {
+      const m = bakeOrbitMap(spec, { width: 64, height: 32 });
+      let wet = 0;
+      for (let k = 0; k < 64 * 32; k++) {
+        if (m.rgba[k * 4 + 3] !== 0) continue;
+        wet++;
+        expect(Math.abs(linear(m.rgba[k * 4]) - 0.672), `${spec.id} ${k}`).toBeLessThanOrEqual(0.002);
+      }
+      expect(wet, spec.id).toBeGreaterThan(0);
+    }
+  });
+});

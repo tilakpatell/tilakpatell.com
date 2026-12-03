@@ -28,13 +28,17 @@
 //   pathAt(x, z) → metres to the nearest path’s middle, and PATHS: the worn
 //     ways ([{ id, width, points: [[x, z], …] }]), painted into the ground
 //   slopeAt(x, z) → rise over run
-//   LAKE, LOCH (the spine), FLATS, SKIRT (how far past the ground’s edge the land is drawn)
+//   LAKE, LOCH (the spine), FLATS, SKIRT (how far past the ground’s edge the land is drawn),
+//     DROWNED (how deep the bed lies where the low tier’s water hides it and its ground is not drawn)
 
 import { CASTLE_FLOOR, HALF, placeById } from '../rules/places';
 
 export const LAKE = 0;
 export { HALF }; // (the ground’s half-width, rules/places.js’s: the land is laid out over it)
 export const SKIRT = 1300; // m past the middle the land runs, under the far hills (ground.js draws to here)
+// (on low the water is opaque from two metres down, lake.js, and the ground a metre under that is left out
+// of its meshes, ground.js: the bed the boats cross was a third of what the ride drew, and none of it showed)
+export const DROWNED = 3; // m under the water
 
 const at = (id) => placeById(id).at;
 

@@ -27,7 +27,7 @@ const PINK = '#f0cfc8';
 const PAINT = '#a8344e'; // the shop’s woodwork, a raspberry gloss
 const SHELF = '#b07a48'; // the shelves, honey-coloured oak
 
-const LAMP = 22; // a lamp’s light: the shop is the brightest room in the village
+const LAMP = 13; // a lamp’s light: the shop is the brightest room in the village, but its colours are its own, not the lamps’
 
 const SWEET = {
   frog: { at: [-3.5, 2.2], label: 'A Chocolate Frog' },
@@ -216,7 +216,9 @@ function build(rt, ctx = {}) {
     [1.5, H - 0.3, -3.0],
     [-4.2, H - 0.3, 2.6],
   ].map((at) => lamp(kit, group, { at, tier, k: LAMP, colour: '#ffd6a0', distance: 11 }));
-  const hemi = new THREE.HemisphereLight(0xfff0e4, 0x6a4a40, 1.6);
+  // (the bounce a fill, not the light: since the host turned the rooms’ hemispheres the right way up it falls
+  // on the floor and the counters too, and at 1.6 it washed the shop flat; on low it is the only light)
+  const hemi = new THREE.HemisphereLight(0xfff0e4, 0x6a4a40, tier === 'low' ? 1.6 : 0.75);
   group.add(hemi);
   kit.build(group);
 
@@ -245,6 +247,8 @@ function build(rt, ctx = {}) {
 
   const out = {
     id: 'honeydukes',
+    // (the exposure the room is seen at, under the rooms’ host: its lamps and its sky light are its own and bright)
+    exposure: 0.56,
     name: 'Honeydukes',
     group,
     spawn: { at: [room.door[0], 0, room.door[1] - 0.6], yaw: 0 },

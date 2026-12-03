@@ -20,9 +20,14 @@ const FILES = [
   ...list('components/tour/', /\.jsx?$/),
   ...list('components/feed/', /\.jsx$/),
   ...['Home', 'Experience', 'Projects', 'Resume', 'Contact', 'Travel', 'Changes', 'Terminal'].map((p) => `pages/${p}.jsx`),
-  ...['UniversePanel', 'UniverseMap', 'NavMap', 'Hangar', 'FlightSettings', 'StartChoice'].map((f) => `components/universe/${f}.jsx`),
+  ...['UniversePanel', 'UniverseMap', 'NavMap', 'MiniMap', 'Hangar', 'FlightSettings', 'StartChoice'].map((f) => `components/universe/${f}.jsx`),
   ...list('components/universe/online/', /\.jsx$/),
-  'components/cockpit/Welcome.jsx', // a first visit's one question
+  ...list('components/universe/chart/', /\.jsx$/), // the nav map's chart
+  ...list('components/universe/places/', /\.jsx$/), // a generated place's card
+  ...list('components/universe/events/', /\.js$/), // the events out there, and the crews' lines for them
+  ...list('components/universe/menu/', /\.jsx$/), // the flight menu's tabs
+  ...list('components/launch/', /\.jsx?$/), // the front door's welcome, quick tour and arrival
+  ...list('components/universe/landing/', /\.js$/), // the scene's landings
   'components/universe/nav.js',
   'components/universe/scene.js',
 ];
@@ -148,6 +153,42 @@ describe('the shell and the universe map', () => {
   it.each(FILES.filter((f) => !PENDING.has(f) && !ELSEWHERE.has(f)))('%s uses no retired word', (path) => {
     const hits = found(path);
     expect(hits, say(path, hits)).toEqual([]);
+  });
+
+  // (components/universe/words.js is not on the list: it still says “the hyperdrive’s range”.
+  // The ships' names the scene says on foot moved there from scene.js, and the
+  // words for landing on a generated planet and walking on it were written
+  // there first, as were the arrival's line and the nav map's way home, so
+  // each of those is read alone)
+  const MAP_WORDS = 'components/universe/words.js';
+  // one `export const NAME = …` of a file, to the line that ends it (its
+  // `;`), with every other line blanked, so a hit's line is the file's
+  const only = (path, name) => {
+    let inside = false;
+    return read(path)
+      .split('\n')
+      .map((line) => {
+        if (line.startsWith(`export const ${name} = `)) inside = true;
+        const keep = inside ? line : '';
+        if (inside && /;\s*$/.test(line)) inside = false;
+        return keep;
+      })
+      .join('\n');
+  };
+
+  it('names the crew’s ships in no retired word', () => {
+    const names = userStrings(only(MAP_WORDS, 'SHIP_NAMES'));
+    expect(names.length).toBeGreaterThan(0);
+    const hits = retiredIn(names, MAP_WORDS);
+    expect(hits, say(MAP_WORDS, hits)).toEqual([]);
+  });
+
+  it.each(['LAND_WORDS', 'FOOT_WORDS', 'ARRIVAL_WORDS', 'NAV'])('says %s in no retired word, with curly quotes', (name) => {
+    const words = userStrings(only(MAP_WORDS, name));
+    expect(words.length).toBeGreaterThan(0);
+    const hits = retiredIn(words, MAP_WORDS);
+    expect(hits, say(MAP_WORDS, hits)).toEqual([]);
+    for (const w of words) expect(w.text, `${MAP_WORDS}:${w.line}`).not.toMatch(/['"]/);
   });
 
   it.each([...PENDING])('%s is still pending (take it off the list once it’s clean)', (path) => {

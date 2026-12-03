@@ -1,9 +1,12 @@
 /* The tour's offer on a first arrival, and the note offering to carry one on
    (TourHost.jsx): the house .notice, bottom left, clear of the guide's button
-   and the universe panel (right); at the top on a phone, clear of the
-   panel's sheet and the buttons along the bottom, and on the map only when
-   the window is too short for it over the corner buttons (up top on the map
-   it covers the crew's line: guide/routes.js). Over the map it wears the
+   and the universe panel (right). On a phone's map it's at the top, clear of
+   the panel's sheet and the buttons along the bottom; on a phone's classic
+   pages it stays at the foot, narrowed to sit beside the guide's button, so
+   the first thing a newcomer reads is the page's title and not the offer
+   over it. On a wide map it's at the top only when the window is too short
+   for it over the corner buttons (up top on the map it covers the crew's
+   line: guide/routes.js). Over the map it wears the
    map's dark glass (.dark-scope, and the panel's own fill). */
 .tour-offer {
   position: fixed;
@@ -76,9 +79,13 @@ body:has(.universe-page) .tour-offer { bottom: calc(128px + env(safe-area-inset-
   body:has(.universe-page) .tour-offer-pick { min-height: 40px; padding: 0.4rem 0.55rem; }
   body:has(.universe-page) .tour-offer-pick-label { font-size: var(--fs-xs); }
   body:has(.universe-page) .tour-offer-pick-time { font-size: 0.72rem; }
+  /* (over Rick's portal gun too, which sits over those buttons in a ship: universe/desk.css) */
+  body:has(.universe-portalgun) .tour-offer { bottom: calc(156px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 767px) {
-  .tour-offer, body:has(.universe-page) .tour-offer { top: calc(var(--nav-h) + 8px); bottom: auto; }
+  body:has(.universe-page) .tour-offer { top: calc(var(--nav-h) + 8px); bottom: auto; }
+  /* (the guide's button: 44px and its 16px from the edge, and a gap) */
+  body:not(:has(.universe-page)) .tour-offer { width: min(360px, calc(100vw - 32px - 56px)); }
 }
 /* (a map window too short for it over the corner buttons: about 128 + its own
    height + the nav, a laptop at 200%) */

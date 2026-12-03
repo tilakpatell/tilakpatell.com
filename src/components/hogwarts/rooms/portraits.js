@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { attribute, texture, uv } from 'three/tsl';
 import { canvasTexture } from '../../../lib/three/canvasTexture';
+import { sweep } from './parts/stone';
 import { SUBJECTS } from '../rules/portraits';
 
 const GRID = 4;
@@ -306,17 +307,17 @@ export function paintAtlas({ size = 1024 } = {}) {
   return c;
 }
 
-// the gilt frame round a canvas: four mitred bars and a thin inner slip, into the kit
+// the gilt frame round a canvas: a moulded section carried round it, mitred at the corners
+// (a hollow, a roll and a bead, the frame’s width by the picture’s size), a dark back behind
+const SECTION = [[-0.06, 0], [1, 0], [1, 0.28], [0.82, 0.5], [0.6, 0.3], [0.34, 0.56], [0.12, 0.34], [-0.06, 0.4]];
 function gilt(kit, { at, ry, w, h }) {
-  const t = 0.12;
-  const c = Math.cos(ry);
-  const s = Math.sin(ry);
-  // (local x along the wall, z out of it)
-  const put = (x, y, z, bw, bh, bd) => kit.box('gold', at[0] + x * c + z * s, at[1] + y, at[2] - x * s + z * c, bw, bh, bd, { ry });
-  put(0, h / 2, 0.03, w + t * 2, t, 0.08);
-  put(0, -h / 2 - t, 0.03, w + t * 2, t, 0.08);
-  put(-w / 2 - t / 2, -h / 2, 0.03, t, h, 0.08);
-  put(w / 2 + t / 2, -h / 2, 0.03, t, h, 0.08);
+  const t = Math.min(0.2, 0.09 + Math.max(w, h) * 0.05);
+  const a = w / 2;
+  const b = h / 2;
+  // (round from the middle of the foot, so no corner is the line’s end)
+  const path = [[0, -b], [-a, -b], [-a, b], [a, b], [a, -b], [0, -b]];
+  kit.add('gold', sweep(path, SECTION.map(([o, z]) => [o * t, z * t])), { at, ry });
+  kit.add(kit.paint('#1a140e', { rough: 1 }), new THREE.BoxGeometry(w + t * 2, h + t * 2, 0.02), { at: [at[0] - Math.sin(ry) * 0.012, at[1], at[2] - Math.cos(ry) * 0.012], ry });
 }
 
 export function createPortraits({ frames, kit, renderer = null }) {

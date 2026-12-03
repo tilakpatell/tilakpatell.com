@@ -159,7 +159,8 @@ function build(rt, ctx = {}) {
     [-3.0, H - 0.3, 2.6],
     [3.2, H - 0.3, 3.4],
   ].map((at) => lamp(kit, group, { at, tier, k: LAMP, colour: '#ffc488', distance: 11 }));
-  const hemi = new THREE.HemisphereLight(0xffe4c0, 0x5a3e28, 1.25);
+  // (the bounce a fill under the lamps and the fire, as Honeydukes’: on low it is the only light)
+  const hemi = new THREE.HemisphereLight(0xffe4c0, 0x5a3e28, tier === 'low' ? 1.25 : 0.6);
   group.add(hemi);
   kit.build(group);
 
@@ -213,6 +214,8 @@ function build(rt, ctx = {}) {
   let t = 0;
   const out = {
     id: 'broomsticks',
+    // (the exposure the room is seen at, under the rooms’ host: its lamps and its sky light are its own and bright)
+    exposure: 0.6,
     name: 'The Three Broomsticks',
     group,
     spawn: { at: [room.door[0], 0, room.door[1] - 0.6], yaw: 0 },

@@ -5,3 +5,5 @@
 export { STALE_MS, createLimiter } from '../online/protocol';
 export { cleanName } from '../online/names';
 export { isMate } from '../online/mates';
+// (and the things to do together, by name, for a list of them outside the universe: ⌘K's)
+export { EXPANSIONS } from '../online/expansions/registry';

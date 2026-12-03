@@ -84,6 +84,10 @@ const FILE = [
   [-3.4, 31.5],
   [2.7, 35],
 ];
+const HANG = 0.24; // m: the lantern hangs this far out ahead of its pole, off the arm
+// the jetty's light on Hagrid's back at the push off: metres astern of the lead boat, metres up, its power
+const ASTERN = [3.0, 2.6, 11];
+const mix1 = (a, b, k) => a + (b - a) * k;
 const CREW = [
   [-0.32, 0.55],
   [0.32, 0.5],
@@ -110,8 +114,9 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
     return m;
   });
   // the lanterns: a warm glass box on each pole (instanced) and its flame as a soft card
-  const glassGeo = new THREE.BoxGeometry(0.16, 0.22, 0.16);
-  const glass = new MeshBasicNodeMaterial({ color: new THREE.Color(1.0, 0.62, 0.3).multiplyScalar(3.2), fog: false });
+  // (the glass: six panes widening upward, inside the cage the boat’s own parts hang off the pole’s arm)
+  const glassGeo = new THREE.CylinderGeometry(0.1, 0.07, 0.22, 6, 1, true);
+  const glass = new MeshBasicNodeMaterial({ color: new THREE.Color(1.0, 0.62, 0.3).multiplyScalar(3.2), fog: false, side: THREE.DoubleSide });
   glass.userData.noHouse = true;
   const lamps = new THREE.InstancedMesh(glassGeo, glass, n);
   lamps.frustumCulled = false;
@@ -176,7 +181,7 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
     const c = Math.cos(boats[b].yaw);
     const s = Math.sin(boats[b].yaw);
     const lx = 0;
-    const lz = -LEN * 0.42 * k;
+    const lz = -(LEN * 0.42 + HANG) * k;
     return [boats[b].x + lx * c + lz * s, boats[b].y + 1.32 * k, boats[b].z - lx * s + lz * c];
   };
   const crewAt = [];
@@ -224,6 +229,17 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
         const [lx, ly, lz] = lantern(l.userData.boat);
         l.position.set(lx, ly + 0.05, lz);
         l.intensity = l.userData.power * (0.86 + 0.1 * Math.sin(t * 8.3 + l.userData.boat) + 0.04 * Math.sin(t * 19 + l.userData.boat * 2));
+      }
+      // (at the push off the eye is on the jetty astern of Hagrid with his lantern beyond him, and his back
+      // went black: the second boat's light, not yet wanted out on the water, stands in for the jetty's
+      // lanterns behind him, up and astern, low and warm, and goes back to its boat as they gather way)
+      const astern = lights[1] ? 1 - Math.min(1, Math.max(0, (lead - 12) / 10)) : 0;
+      if (astern > 0) {
+        const h = boats[0];
+        const l = lights[1];
+        v.set(h.x + Math.sin(h.yaw) * ASTERN[0], h.y + ASTERN[1], h.z + Math.cos(h.yaw) * ASTERN[0]);
+        l.position.lerp(v, astern * astern * (3 - 2 * astern));
+        l.intensity = mix1(l.intensity, ASTERN[2], astern);
       }
       uFlick.value = 0.9 + 0.1 * Math.sin(t * 9.1);
       // Hagrid in the lead, a little aft of the middle, facing the bow
@@ -279,7 +295,20 @@ function createParts(kit, { LEN, BEAM, DEPTH }) {
     box(w, 0.05, 0.24, 0, DEPTH * 0.62, z);
   box(0.07, 0.42, 0.09, 0, DEPTH + 0.12, -LEN / 2 + 0.02, -0.25);
   bits.push(new THREE.CylinderGeometry(0.025, 0.03, 1.1, 6).translate(0, DEPTH + 0.45, -LEN * 0.42));
-  box(0.04, 0.04, 0.28, 0, DEPTH + 0.98, -LEN * 0.42 - 0.12);
+  box(0.04, 0.04, 0.34, 0, DEPTH + 0.98, -LEN * 0.42 - 0.14);
+  // the lantern’s cage hung off the arm’s end: a hook, a cap, six bars round the glass, a dish under it
+  const lz = -LEN * 0.42 - HANG;
+  bits.push(new THREE.CylinderGeometry(0.008, 0.008, 0.12, 4).translate(0, DEPTH + 0.92, lz));
+  bits.push(new THREE.ConeGeometry(0.14, 0.1, 6).translate(0, DEPTH + 0.88, lz));
+  bits.push(new THREE.CylinderGeometry(0.085, 0.05, 0.035, 6).translate(0, DEPTH + 0.595, lz));
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    bits.push(new THREE.CylinderGeometry(0.007, 0.007, 0.24, 4).translate(Math.cos(a) * 0.092, DEPTH + 0.72, lz + Math.sin(a) * 0.092));
+  }
+  // a painter coiled in the bows, and the rowlocks
+  bits.push(new THREE.TorusGeometry(0.16, 0.025, 5, 12).rotateX(Math.PI / 2).translate(0, DEPTH * 0.5, -LEN * 0.3));
+  bits.push(new THREE.TorusGeometry(0.11, 0.025, 5, 12).rotateX(Math.PI / 2).translate(0.02, DEPTH * 0.5 + 0.04, -LEN * 0.3));
+  for (const x of [-1, 1]) bits.push(new THREE.TorusGeometry(0.05, 0.012, 4, 8, Math.PI).translate(x * (BEAM / 2 - 0.09), DEPTH + 0.02, 0.1).rotateY(0));
   // two oars shipped along the thwarts
   for (const x of [-0.42, 0.42]) bits.push(new THREE.CylinderGeometry(0.022, 0.022, 2.6, 5).rotateX(Math.PI / 2).translate(x, DEPTH * 0.66, 0.1));
   const clean = (g) => {

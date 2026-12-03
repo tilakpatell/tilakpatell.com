@@ -73,7 +73,7 @@ import { PARKED } from '../foot';
 import { WEAPONS, arsenalOf, byCode, fan } from '../weapons';
 import { POSITIONS } from '../layout';
 import { byId } from '../universes';
-import { STALE_MS, sample } from './protocol';
+import { STALE_MS, TRIP_HOLD_MS, sample } from './protocol';
 import { UNIVERSE } from './where';
 import { howToDraw } from './pilotsRules';
 import { distText, fontPx, keepIn, tagMode } from './tagRules';
@@ -212,7 +212,7 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
     }
     // (what the tag last showed, so it's written only on a change; its size
     // measured at the start of the next update, before anything's written)
-    return { kind, hull: hullKey(hull), loadout: STOCK_LOADOUT, model, tag, bits, bubble, name: '', at: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), shown: false, pose: null, mode: null, seen: { x: 0, z: 0 }, parked: false, under: null, ally: false, safe: false, threat: 0, tagOn: null, tagName: null, tagShown: {}, tagW: 90, tagH: 22, quipW: 0, quipH: 0, measure: true };
+    return { kind, hull: hullKey(hull), loadout: STOCK_LOADOUT, model, tag, bits, bubble, name: '', at: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), shown: false, pose: null, mode: null, seen: { x: 0, y: 0, z: 0 }, parked: false, under: null, ally: false, safe: false, threat: 0, tagOn: null, tagName: null, tagShown: {}, tagW: 90, tagH: 22, quipW: 0, quipH: 0, measure: true };
   };
 
   // bolts from the others' guns: only drawn (a hit is the shooter's to call)
@@ -321,12 +321,14 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
           sh = build(p.id, p.kind, view?.tags ?? null, p.build ?? null);
           ships.set(p.id, sh);
         }
-        if (sh.loadout !== p.loadout) {
-          // (what they fitted: a new loadout's a new object, so only then)
+        if (sh.loadout !== p.loadout || sh.tiers !== p.tiers) {
+          // (what they fitted, and the tiers their hull wears: new objects when they change, so only then)
           const was = sh.loadout;
+          const wore = sh.tiers;
           sh.loadout = p.loadout;
+          sh.tiers = p.tiers;
           if (was.paint !== p.loadout.paint) sh.model.paint(paintById(p.loadout.paint));
-          if (PARTS_SLOTS.some((slot) => was[slot] !== p.loadout[slot])) sh.model.outfit(p.loadout); // (in the paint it wears)
+          if (PARTS_SLOTS.some((slot) => was[slot] !== p.loadout[slot]) || (wore?.hold ?? 1) !== (p.tiers?.hold ?? 1) || (wore?.scanner ?? 1) !== (p.tiers?.scanner ?? 1)) sh.model.outfit(p.loadout, p.tiers ?? null); // (in the paint it wears)
         }
         const s = sample(p.snaps, now);
         // down on a planet, their crew out: parked where they came down
@@ -341,8 +343,16 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
         sh.shown = on;
         // (for flying to them: where they are now, while they're flying here, near or far)
         sh.pose = flying ? { x: s.x, y: s.y, z: s.z, heading: s.heading, name: p.name } : null;
+        // (and for a trip to them through a gap in what's heard: where they
+        // were last seen, TRIP_HOLD_MS; never once they've come down or hidden)
+        if (flying) {
+          sh.held = sh.pose;
+          sh.heldAt = now;
+        } else if (down || s?.hidden) sh.held = null;
+        sh.trip = sh.pose ?? (sh.held && now - sh.heldAt <= TRIP_HOLD_MS ? sh.held : null);
         if (flying) {
           sh.seen.x = s.x;
+          sh.seen.y = s.y;
           sh.seen.z = s.z;
         }
         sh.name = p.name; // (for the lock's bracket, whether or not their tag's showing)
@@ -583,11 +593,11 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
     get count() {
       return live + ghosts.size;
     },
-    // everyone flying here, near or far, for the chart: [{ id, name, x, z,
+    // everyone flying here, near or far, for the chart: [{ id, name, x, y, z,
     // mode ('ship' | 'blip'), ally }], allies too
     get chart() {
       const out = [];
-      for (const [id, sh] of ships) if (sh.mode) out.push({ id, name: sh.name, x: sh.seen.x, z: sh.seen.z, mode: sh.mode, ally: sh.ally });
+      for (const [id, sh] of ships) if (sh.mode) out.push({ id, name: sh.name, x: sh.seen.x, y: sh.seen.y, z: sh.seen.z, mode: sh.mode, ally: sh.ally });
       return out;
     },
     // where a pilot was last drawn (for the pop as they go down)
@@ -601,7 +611,7 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
     // (pilotGoal.js). Only ever a pilot already in the room
     pose(id) {
       const sh = ships.get(id);
-      return sh?.pose ?? null;
+      return sh?.trip ?? null;
     },
 
     dispose() {

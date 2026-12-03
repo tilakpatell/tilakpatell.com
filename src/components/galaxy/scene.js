@@ -131,6 +131,7 @@ import { createPickupFx } from './pickupFx';
 import { createRadar } from '../../lib/combat/flight/radar';
 import { createFrame, distText, fillFlight } from '../../runtime/hud/flight/frame.js';
 import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
+import { createSteady } from '../../runtime/hud/steady';
 import { armsView, arsenalOf, chargeFor, createArmory, createGalaxyPowers, createRounds, createUniqueArms, difficultyOf, fan, picksFor } from '../universe/shared/flying';
 import { shotPunch } from './gunRules';
 import { CADENCE, createGuns, pace } from '../../lib/combat/flight/guns';
@@ -1512,6 +1513,10 @@ export async function create(canvas, ctx) {
   const eyeLine = new THREE.Vector3();
   const aimDir = [0, 0, 0];
   const aimOpts = { keep: null, dirs: null }; // (the sky's stars' bearings are the ones it looks along, not worked out again every frame)
+  // (held steady, runtime/hud/steady.js: a star once the nose rests on it, not each one a turn sweeps past, so the
+  // jump's mark and J agree on one name; let go a moment after the nose leaves it)
+  const aimSteady = createSteady();
+  let aimHeld = null; // (what starAhead last said of the star shown)
   const aimAt = (ship) => {
     const was = state.aim?.id ?? null;
     let dir = null;
@@ -1528,7 +1533,11 @@ export async function create(canvas, ctx) {
     }
     aimOpts.keep = was;
     aimOpts.dirs = sky.beacons;
-    state.aim = dir ? starAhead(state.sys, dir, aimOpts) : null;
+    const under = dir ? starAhead(state.sys, dir, aimOpts) : null;
+    if (!ship) aimSteady.reset();
+    const shown = ship ? aimSteady.step(performance.now() / 1000, under?.id ?? null) : null;
+    if (under && under.id === shown) aimHeld = under;
+    state.aim = shown ? (aimHeld?.id === shown ? aimHeld : { id: shown }) : null;
     const id = state.aim?.id ?? null;
     if (id === was) return;
     emit({ type: 'aim', id });

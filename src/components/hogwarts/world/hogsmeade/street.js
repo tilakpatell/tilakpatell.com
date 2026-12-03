@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { SHACK, VILLAGE } from '../../rules/hogsmeade';
 import { EDGE, HERE, S, SITES, lamps, streetFrame, terrainAt } from './layout';
 import { cellOf } from './lettering';
+import { drift, lantern } from './dress';
 
 const [UX, UZ] = HERE.axis;
 // a flat strip of the street’s frame: along a0…a1, across c0…c1, at height y,
@@ -151,6 +152,11 @@ export function buildStreet(bk, M, { tier = 'high' } = {}) {
     F.add(M.flags, strip(EDGE.a0 + 6, EDGE.a1 - 2, s > 0 ? kerb + 0.18 : -half - 1.2, s > 0 ? half + 1.2 : -kerb - 0.18, 0.1));
     // (the kerb: a run of long stones the length of the street)
     for (let a = EDGE.a0 + 6; a < EDGE.a1 - 2; a += 1.6) sbox(F, M.stone, a + 0.8, s * (kerb + 0.09), -0.05, 0.2, 0.17, 1.56, { tint: '#9c968c' });
+    // (the snow shovelled off the pavements, heaped along the kerb)
+    for (let a = EDGE.a0 + 9, k = 0; a < EDGE.a1 - 4; a += 3.1 + ((k * 7) % 5) * 0.5, k++) {
+      const [x, z] = S(a, s * (kerb - 0.25 - ((k * 3) % 4) * 0.06));
+      drift(F, M, x, 0, z, 0.7 + ((k * 5) % 4) * 0.16, { sx: 1, sz: 0.4, h: 0.13 + ((k * 3) % 5) * 0.03, ry: streetYaw + Math.PI / 2 });
+    }
   }
   // the lane down to the Hog’s Head, cobbled and narrow
   const hh = SITES.find((b) => b.id === 'hogshead');
@@ -164,13 +170,11 @@ export function buildStreet(bk, M, { tier = 'high' } = {}) {
     const [x, z] = l.at;
     F.box(M.stone, x, 0.05, z, 0.42, 0.3, 0.42, { tint: '#8c867c' });
     F.cyl(M.iron, x, 0.3, z, 0.055, 0.075, 2.9, { seg: 8 });
-    F.box(M.iron, x, 3.15, z, 0.36, 0.05, 0.36);
-    F.box(M.lamp, x, 3.2, z, 0.26, 0.42, 0.26);
-    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) F.box(M.iron, x + dx * 0.14, 3.2, z + dz * 0.14, 0.03, 0.42, 0.03);
-    F.add(M.iron, new THREE.ConeGeometry(0.28, 0.26, 4).rotateY(Math.PI / 4).translate(0, 0.13, 0), { at: [x, 3.62, z] });
-    F.cyl(M.iron, x, 3.86, z, 0.03, 0.03, 0.12, { seg: 6 });
-    F.add(M.pool, new THREE.PlaneGeometry(7, 7).rotateX(-Math.PI / 2), { at: [x, 0.16, z] });
-    lit.push([x, 3.4, z]);
+    F.cyl(M.iron, x, 0.3, z, 0.1, 0.13, 0.5, { seg: 8 });
+    F.cyl(M.iron, x, 0.8, z, 0.11, 0.11, 0.05, { seg: 8 });
+    F.add(M.pool, new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2), { at: [x, 0.16, z] });
+    lit.push(lantern(F, M, x, 3.2, z));
+    drift(F, M, x, 0.1, z, 0.55, { h: 0.2 });
   }
 
   // the arch over the way in from the station: two stone piers, an oak beam, the name hung under it

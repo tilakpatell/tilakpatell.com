@@ -22,6 +22,7 @@
 import * as THREE from 'three';
 import { createMesh, archOutline } from './mesh';
 import { TONES } from './materials';
+import { portal } from './relief';
 import { DOORS } from './plan';
 import { hasRoom as registered } from '../../rooms/index';
 
@@ -32,7 +33,8 @@ const SPEED = 1.6; // of the way a second
 
 export function promptFor(door, { open = 0, hasRoom = registered } = {}) {
   if (door.kind === 'room') return { key: 'E', verb: 'Go in', name: door.name, locked: !hasRoom(door.room) };
-  return { key: 'E', verb: open > 0.5 ? 'Close' : 'Open', name: door.name, locked: false };
+  // (a gate is opened and shut where it stands; one you go through to be inside says so while it’s shut)
+  return { key: 'E', verb: open > 0.5 ? 'Close' : (door.shut ?? 'Open'), name: door.name, locked: false };
 }
 
 export function nearestDoor(doors, x, z, y = null) {
@@ -65,8 +67,9 @@ export function createDoors({ materials, ground, doors = DOORS, hasRoom = regist
     const y = yOf(d);
     const fx = Math.sin(d.faces);
     const fz = Math.cos(d.faces);
-    mesh.tone(TONES.pale);
-    mesh.shape('ashlar', { at: [d.at[0] - fx * 0.05, y, d.at[1] - fz * 0.05], turn: d.faces, outline: archOutline(d.w + 1.1, d.h + 0.7, { pointed: true, segs: 4 }) });
+    // (a portal in orders stepping in to the leaves, on plinths, over steps: relief.js; a small door has fewer)
+    // (a door in a model’s own wall, the hut’s, a glasshouse’s, the boathouse’s, has that wall’s frame, not a portal)
+    if (!d.plain) portal(mesh, { at: [d.at[0] - fx * 0.05, y, d.at[1] - fz * 0.05], turn: d.faces, w: d.w, h: d.h, orders: d.w > 3 ? 3 : 2, depth: d.w > 4 ? 1.2 : d.w > 3 ? 0.8 : 0.45, steps: d.w > 3 ? 3 : 1 });
     mesh.tone([0.008, 0.007, 0.006]);
     mesh.shape('iron', { at: [d.at[0] - fx * 0.02, y, d.at[1] - fz * 0.02], turn: d.faces, outline: archOutline(d.w, d.h, { pointed: true, segs: 4 }) });
   }
@@ -80,10 +83,28 @@ export function createDoors({ materials, ground, doors = DOORS, hasRoom = regist
 
   // the leaves: one oak leaf with its iron straps, a unit square, instanced at each door’s size
   const leafMesh = createMesh();
-  leafMesh.tone(TONES.oak);
-  leafMesh.box('timber', { at: [0.5, 0, 0], size: [1, 1, 1] });
-  leafMesh.tone(TONES.iron);
-  for (const v of [0.18, 0.5, 0.82]) leafMesh.box('timber', { at: [0.42, v - 0.025, 0.52], size: [0.8, 0.05, 0.08] });
+  // (boards side by side, each its own shade of oak and a hair proud or shy of its neighbours, so the
+  // joints between them catch the light; ledges across the back of the face; strap hinges with a row
+  // of studs; a ring to pull it by on its free edge)
+  const BOARDS = 6;
+  for (let i = 0; i < BOARDS; i++) {
+    const k = [0.92, 1.06, 0.84, 1.0, 0.9, 1.08][i];
+    // (a weathered oak a shade lighter than the house’s darkest, so its grain reads in the porch’s shade)
+    leafMesh.tone(TONES.oak.map((v) => v * k * 1.45));
+    leafMesh.box('timber', { at: [(i + 0.5) / BOARDS, 0, 0], size: [1 / BOARDS - 0.012, 1, 0.8 + (i % 2) * 0.2] });
+  }
+  leafMesh.tone(TONES.oak.map((v) => v * 1.0));
+  for (const v of [0.02, 0.96]) leafMesh.box('timber', { at: [0.5, v, 0], size: [1, 0.035, 1.3] });
+  // (the straps’ iron a dark grey, not black: it must read as metal against the oak, not as a hole in it)
+  leafMesh.tone(TONES.iron.map((v) => v * 2.4));
+  for (const v of [0.16, 0.5, 0.84]) {
+    leafMesh.box('timber', { at: [0.4, v - 0.02, 0], size: [0.8, 0.04, 1.5] });
+    // (the strap’s splayed end, and its studs)
+    leafMesh.box('timber', { at: [0.83, v - 0.035, 0], size: [0.06, 0.07, 1.5] });
+    for (const u of [0.1, 0.3, 0.5, 0.7]) leafMesh.box('timber', { at: [u, v - 0.012, 0], size: [0.03, 0.024, 1.9] });
+  }
+  leafMesh.box('timber', { at: [0.9, 0.42, 0], size: [0.05, 0.05, 1.8] });
+  leafMesh.box('timber', { at: [0.9, 0.36, 0], size: [0.07, 0.012, 2.1] });
   const leafGeo = leafMesh.geometries().timber;
   const leaves = [];
   for (const d of doors)

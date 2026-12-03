@@ -1,20 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { WorldHost, useWorld } from '../../runtime';
 import universeModule from './module';
-import { local, useMediaQuery, useReducedMotion } from '../../lib/hooks';
-import { CONTROLS_KEY, readControls } from './controls';
-import { useEconomy } from './EconomyProvider';
+import { useMediaQuery, useReducedMotion } from '../../lib/hooks';
+import { useWallet, useWalletValue } from './useWallet';
+import { coreOf, tiersOf } from './ships/tiers';
 import FlightSettings from './FlightSettings';
 import Hangar from './Hangar';
 import { UNIVERSES } from './universes';
 import { ORDER, keyStep } from './layout';
-import MiniMap from './MiniMap';
+import FlatMap from './FlatMap';
 import GuideCue from '../guide/GuideCue';
 import { askBrief } from '../tour/brief';
 import LoadingVeil from '../worlds/LoadingVeil';
+import { crewById } from './crews';
+import { loadStages } from './loadSteps';
+import { forgetMap, mapDrawing, mapLoading, mapProgress, mapReady } from '../../lib/mapReady';
+import { settle } from '../../lib/settle';
 import { RiShieldLine } from 'react-icons/ri';
 import PowerBar from './PowerBar';
-import { Abilities, FlightHud, Prompt, Reticle } from '../../runtime/hud';
+// (the kit's parts by their files, not its index: the index brings the
+// Battlefront screens and their records, 260 KB of JSON parsed before the
+// map's first frame and never used on it; the kit's two sheets the index
+// would have brought, brought here)
+import '../../runtime/hud/hud.css';
+import '../../runtime/hud/cluster.css';
+import Abilities from '../../runtime/hud/Abilities.jsx';
+import FlightHud from '../../runtime/hud/flight/FlightHud.jsx';
+import Prompt from '../../runtime/hud/Prompt.jsx';
+import Reticle from '../../runtime/hud/Reticle.jsx';
 import { PROMPT as LOOK_PROMPT } from '../../runtime/look';
 
 // The map: the 3D scene (scene.js and planets.js, a world module on the
@@ -33,7 +46,7 @@ import { PROMPT as LOOK_PROMPT } from '../../runtime/look';
 // the way into the Shipyard (Hangar.jsx, the button; the yard is the
 // page's) and a line on how to fly until you do. While the
 // 3D loads the box says so (3D first: never the flat map in the meantime);
-// if 3D is off, fails or is lost, the flat MiniMap takes the box. Online,
+// if 3D is off, fails or is lost, the flat map (FlatMap.jsx) takes the box. Online,
 // the other pilots' callsigns ride over their ships (the scene moves them).
 // The map button (and M) opens the nav map (the page's: NavMap.jsx); `drive`
 // is the one picked there, how the ship goes anywhere it's sent, and
@@ -45,14 +58,25 @@ const FOOT_ABILITIES = [
   { slot: 'second', key: 'V' },
 ];
 
-export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, universe = null, skillFx = null, powerPicks = null }) {
+export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, quiet = false, controls, onControls, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, universe = null, pocket = false, skillFx = null, powerPicks = null, onLive = null }) {
   const labels = useRef({});
   const tags = useRef(null);
   const stick = useRef(null);
   const abilitiesEl = useRef(null); // the crew member's abilities on foot, as a touch screen's buttons (in the cluster on a desktop)
   const powers = useRef(null); // the crew's two powers' tiles in it (PowerBar.jsx; the scene writes them: powers.js)
   const touch = useMediaQuery('(pointer: coarse)');
-  const { economy } = useEconomy({ ask: false }); // (the wallet a bounty's paid off from)
+  const { economy, market, record } = useWallet({ ask: false }); // (the wallet a bounty's paid off from, and the market beside it)
+  // the crew's tiers, Mk I to V, as the wallet owns them (ships/tiers.js): Mk I everywhere till it's loaded
+  // (ownedAt says what it owns changed, and only that: a kill's credits, a scan or a load in the hold
+  // re-render nothing here, where each used to re-render the map, its panel and every face on it)
+  const ownedAt = useWalletValue((w) => w.economy?.ownedAt ?? -1, { ask: false });
+  const tiers = useMemo(() => (ownedAt >= 0 && economy && ship ? tiersOf(economy.owns, ship) : null), [economy, ownedAt, ship]);
+  // the crew's hold is the wallet's cargo, so a Mk IV or Mk V takes its rares from it
+  useEffect(() => {
+    if (!economy) return undefined;
+    economy.setCargo(market && ship ? market.cargo(ship, coreOf(economy, ship).hold) : null);
+    return () => economy.setCargo(null);
+  }, [economy, market, ship, tiers]);
   const hud = useRef(null);
   const siegeEl = useRef(null); // the Citadel's siege (siege.js)
   const prompt = useRef(null);
@@ -67,14 +91,10 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const [footHint, setFootHint] = useState(false);
   // the place's name as you come down on a planet (landings.js)
   const [arrive, setArrive] = useState(null);
-  const [controls, setControlsState] = useState(() => readControls(local.get(CONTROLS_KEY)));
+  // (the flight settings are the page's, kept there: the flight menu's Settings tab changes them too)
+  const setControls = onControls;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aim, setAim] = useState(null); // (the star the nose is on: the scene's word, aim.js; { id, name })
-  const setControls = (c) => {
-    const next = readControls(c);
-    setControlsState(next);
-    local.set(CONTROLS_KEY, next);
-  };
   // (the settings and the hangar sit in the same place: one at a time)
   const openSettings = useCallback(
     (on) => {
@@ -93,7 +113,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const events = useRef(onEvent);
   events.current = onEvent;
   const reduced = useReducedMotion();
-  const { host, on, meant, rt, progress } = useWorld(universeModule, {
+  const flier = crewById(ship) ?? null; // (whose ship the loading screen says is coming)
+  const { host, on, meant, rt, progress, status } = useWorld(universeModule, {
     near: '0px', // (made once its box is in view, as useScene had it)
     props: {
       universe, // (the Expanse's seed: a pocket universe's, or the shared one; read once, the map is keyed on it)
@@ -103,6 +124,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       loadout,
       build,
       tune,
+      tiers,
       skillFx, // (the skill tree's effects and the powers picked: hangar/skills's, the page's)
       powerPicks,
       controls,
@@ -111,6 +133,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       abilities: abilitiesEl,
       powers,
       wallet: economy,
+      market,
+      record,
       hud,
       siege: siegeEl,
       net,
@@ -161,10 +185,52 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     [rt],
   );
 
+  // how far the map has got, for the launch (components/launch, through
+  // lib/mapReady): its full-page cover stays up until the map is made, and
+  // its card over the map until it's drawing (at once when there's nothing
+  // to wait for: 3D held, off or failed, the flat map). The runtime draws
+  // nothing while the page is covered, so a map made under the cover waits
+  // at 'ready' (begun) to be uncovered; made means its shaders too (its
+  // `ready`), which on a low tier the runtime begins it without. Gone with
+  // the page.
+  useEffect(() => {
+    if (!meant || on) {
+      mapDrawing();
+      return undefined;
+    }
+    mapLoading();
+    if (status !== 'ready') return undefined;
+    let live = true;
+    const made = rt?.current?.module === universeModule ? rt.current.world?.ready : null;
+    settle(made, 20000).then(() => live && mapReady());
+    return () => {
+      live = false;
+    };
+  }, [meant, on, status, rt]);
+  useEffect(() => {
+    if (meant && !on) mapProgress(progress.value, progress.step);
+  }, [meant, on, progress.value, progress.step]);
+  useEffect(() => forgetMap, []);
+
   useEffect(() => {
     setFlown(false);
     setOnFoot(false);
   }, [ship]);
+  // the ship's own model on its way as soon as the ship's known, beside the
+  // map's code rather than after it, so the first frame has it (./shipLoad.js;
+  // the scene takes it; a garage build has none)
+  useEffect(() => {
+    if (meant && ship && !build) import('./shipLoad').then((m) => m.shipAhead(ship), () => {});
+  }, [meant, ship, build]);
+  // and the one the cockpit seats you in, while you sit there: a replay keeps
+  // flying its ship until the flash (pages/Universe's tp:board), and the
+  // model it comes out in is ready by then rather than fetched from it
+  useEffect(() => {
+    if (!meant) return undefined;
+    const board = (e) => typeof e.detail?.ship === 'string' && import('./shipLoad').then((m) => m.shipAhead(e.detail.ship), () => {});
+    window.addEventListener('tp:board', board);
+    return () => window.removeEventListener('tp:board', board);
+  }, [meant]);
   // the first flight's basics (components/tour), as the ship's under you
   useEffect(() => {
     if (ship && on) askBrief('/universe/fly');
@@ -194,8 +260,20 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       travel: (id, d) => view.current?.travel?.(id, d) ?? false,
       where: () => view.current?.where?.() ?? null,
       crossNow: () => view.current?.crossNow?.(),
+      // (what a touch screen's thumbs gave up to the flight menu: the cockpit's view, and Rick's portal gun)
+      seat: () => view.current?.seat?.(),
+      portalGun: () => view.current?.portalGun?.(),
+      // (the generated places: one found from the scene's sectors, one fetched off the main thread, those round the ship)
+      place: (id) => view.current?.place?.(id) ?? null,
+      fetchPlace: (id) => view.current?.fetchPlace?.(id) ?? Promise.resolve(null),
+      nearby: (max) => view.current?.nearby?.(max) ?? [],
+      chart: (q) => view.current?.chart?.(q) ?? null, look: { place: (id) => view.current?.look?.place(id) ?? null, park: (id, from) => view.current?.look?.park(id, from) ?? null }, // (what the nav map's chart shows of them, and lane 3's lookup, which never fetches)
     };
   }, [handle, on, view]);
+  // whether a scene runs to find a link's place: live, still loading, or flat (3D off, failed or lost)
+  useEffect(() => {
+    onLive?.(meant ? (on ? 'live' : 'loading') : 'flat');
+  }, [onLive, on, meant]);
 
   const focusable = selected ?? ORDER[0];
   const onKeyDown = (e) => {
@@ -222,7 +300,31 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       {meant ? (
         <>
           {/* (until the map is drawing: everything sent to the graphics chip first, so it flies smoothly from its first frame) */}
-          <LoadingVeil className="universe-loading" shown={!on} progress={progress.value} step={progress.step} title="Charting the universe" />
+          {/* (drawn, the bar runs on to the end as the veil fades, by its own
+              transition: the map comes in a step or two before the last of the
+              prepare's, and the bar stood at 32 or 45% as it went) */}
+          {/* (with a ship: whose it is, pictured (the flight menu's portrait, on black: universe.css), the wait's
+              stages, and the keys for the first minute, read while there's nothing else to do) */}
+          <LoadingVeil
+            className="universe-loading"
+            shown={!on}
+            progress={on ? 1 : progress.value}
+            step={progress.step}
+            title="Charting the universe"
+            kicker={flier ? `${flier.ship} · ${flier.label}` : ''}
+            art={flier ? <img className="universe-loading-ship" src={`/menu/ships/${ship}.webp`} alt="" width="480" height="260" decoding="async" /> : null}
+            stages={loadStages(Boolean(flier))}
+            hint={
+              flier ? (
+                <>
+                  <span className="universe-loading-keys">
+                    <kbd className="hud-cap">W</kbd> <kbd className="hud-cap">S</kbd> throttle · arrows steer · <kbd className="hud-cap">M</kbd> the map · <kbd className="hud-cap">Esc</kbd> the menu
+                  </span>
+                  <span className="universe-loading-touch">Drag to fly · the map and the rest are in the menu, top left</span>
+                </>
+              ) : null
+            }
+          />
           <ul className="universe-labels" aria-label="Universes" onKeyDown={onKeyDown}>
             {UNIVERSES.map((u) => (
               <li key={u.id}>
@@ -253,8 +355,9 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
           {/* the corner's tools: the flight settings, the Hangar's door and
               the nav map (no box of its own on a desktop, where each keeps
               its place; on a phone, flying, a row along the top) */}
-          <div className="universe-tools">
-            {ship && on && !onFoot && <FlightSettings controls={controls} onChange={setControls} open={settingsOpen} onOpen={openSettings} />}
+          {/* (quiet, flying: put away, the flight menu has them; the Hangar's door stays in the page as H's, hidden: HangarPanel's doorAt) */}
+          <div className="universe-tools" data-quiet={quiet || undefined}>
+            {ship && on && !onFoot && !quiet && <FlightSettings controls={controls} onChange={setControls} open={settingsOpen} onOpen={openSettings} />}
             {ship && on && !onFoot && canFit && <Hangar open={hangar} onOpen={openHangar} />}
             {on && onMap && (
               <button type="button" className="universe-navmap-btn" data-ship={ship ? '' : undefined} onClick={onMap} aria-label="Nav map" title="Nav map (M)" aria-keyshortcuts="M">
@@ -278,6 +381,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 crosshair={<Reticle className="universe-foot-reticle" state={onFoot ? reticle : null} />}
                 stickRef={stick}
                 className="universe-cluster"
+                quiet={quiet}
                 foot={onFoot}
                 vitalsIcon={<RiShieldLine aria-hidden="true" />}
                 armsKeys
@@ -293,7 +397,17 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 }
                 after={
                   <>
-                    <p ref={prompt} className="universe-prompt" aria-live="polite" />
+                    <p
+                      ref={prompt}
+                      className="universe-prompt"
+                      aria-live="polite"
+                      onClick={(e) => {
+                        // (a touch screen has no E: there the line of a thing or a planet near enough does what E does, thumbs.css lets a finger at it)
+                        if (e.currentTarget.dataset.key !== 'E') return;
+                        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
+                        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'e' }));
+                      }}
+                    />
                     {/* (hidden until the crew are down on a planet with a world: the scene says when, and what it's called) */}
                     <button ref={enterBtn} type="button" className="universe-wayin" hidden onClick={() => view.current?.enter?.()}>
                       <span className="universe-wayin-label" />
@@ -352,14 +466,14 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 <p className="universe-hint universe-hint-fly">
                   <span className="universe-hint-keys">
                     {/* the five keys that matter in the first minute; the guide has the rest */}
-                    <kbd>W</kbd> <kbd>S</kbd> throttle, arrows steer, <kbd>Space</kbd> boost, <kbd>F</kbd> fire, fly down into a planet’s air to go into its world
+                    <kbd>W</kbd> <kbd>S</kbd> throttle, arrows steer, <kbd>Space</kbd> boost, <kbd>F</kbd> fire, fly down into a planet’s air to go into its world{quiet ? <>, <kbd>Esc</kbd> the menu</> : null}
                     <GuideCue />
                   </span>
                   {/* (a phone held upright is told it flies better on its side: the page can't turn it) */}
                   <span className="universe-hint-touch">
                     Drag to fly<span className="universe-hint-more"> · hold Fire and Boost · fly down into a planet’s air to go in</span>
                     <span className="universe-hint-turn"> · Turn the phone on its side for more room</span>
-                    <GuideCue touch />
+                    <GuideCue touch menu={quiet} />
                   </span>
                 </p>
               )}
@@ -368,7 +482,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         </>
       ) : (
         <div className="universe-flat">
-          <MiniMap selected={selected} onSelect={onSelect} />
+          <FlatMap selected={selected} onSelect={onSelect} shared={!pocket} />
         </div>
       )}
     </WorldHost>

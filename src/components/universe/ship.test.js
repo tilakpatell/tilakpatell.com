@@ -1,12 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE, GOALS, OPEN_SPACE, OVERDRIVE, PLANETS, SHIP, SOLIDS, SPACE, STARTS, autopilot, boostAt, brakeAt, ceilingAt, clearPark, crashLoud, driveAt, forward, holdReach, inTrench, noseOf, orbiting, parkAt, spawn, startAt, step, turnAt } from './ship';
+import { CORE_CAP, EDGE, GOALS, OPEN_SPACE, PULSE_CAP, pulsedSpace, OVERDRIVE, PLANETS, SHIP, SOLIDS, SPACE, STARTS, autopilot, boostAt, brakeAt, ceilingAt, clearPark, crashLoud, driveAt, forward, holdReach, inTrench, isGoal, noseOf, orbiting, parkAt, spawn, startAt, step, turnAt } from './ship';
 import { DEEP, WONDERS, easeOpen, gapAlong, trenchBand } from './deep';
 import { MAW } from './maw';
 import { NOSE, UP, fromAngles, rotate } from './orient';
 import { HOME_RADIUS, ORDER, POSITIONS, REACH, SECTORS, SUN, sectorOf } from './layout';
 
 const inMain = (at) => sectorOf(...at) === 'main';
+// where a trip to a place starts: from the home system's edge for one in the
+// Core, and for one out in its neighbourhood (neighbourhoods.js), the way a
+// jump leaves you, a few thousand out from it on the side home is, facing it
+// (from home it's a jump, nav.js: free flight there is minutes)
+const NEAR_OUT = 6000;
+const outside = (at) => sectorOf(...at).startsWith('E:'); // (out in the Expanse: a neighbourhood)
+const startFor = (id, ship = spawn(null)) => {
+  const at = GOALS[id]?.at;
+  if (!at || !outside(at)) return ship;
+  const l = Math.hypot(at[0], at[2]);
+  const x = at[0] - (at[0] / l) * NEAR_OUT;
+  const z = at[2] - (at[2] / l) * NEAR_OUT;
+  return { ...ship, x, y: at[1] + (ship.y - SHIP.height), z, heading: Math.atan2(-(at[0] - x), -(at[2] - z)) };
+};
 import { byId } from './universes';
+import { NEIGHBOURHOODS } from './neighbourhoods';
 import { ENTRY, LANDABLE, airTop } from './entry';
 import { sunFor } from './lighting';
 
@@ -374,7 +389,7 @@ describe('the pulse drive near a place: no wall to hit', () => {
   it('flies in on super speed from deep space and parks at a station, as it did', () => {
     for (const [from, to] of [
       ['glacia', 'contact'],
-      ['twins', 'home'],
+      ['wanderer', 'home'],
       ['aurelia', 'contact'],
     ]) {
       let s = { ...spawn(null), ...parkAt(from) };
@@ -416,8 +431,8 @@ describe('the pulse drive near a place: no wall to hit', () => {
 
   it('parks in a nebula at a low frame rate too', () => {
     for (const dt of [1 / 30, 1 / 45]) {
-      let s = { ...spawn(null), x: 0, z: 2600, heading: Math.PI };
       const id = 'veil';
+      let s = startFor(id);
       const park = parkAt(id, [s.x, s.z]);
       let done = false;
       for (let t = 0; t < 120 && !done; t += dt) {
@@ -750,12 +765,8 @@ describe('where a new ship starts', () => {
   // each start, from sides all the way round it
   const every = STARTS.flatMap((s, i) => Array.from({ length: 16 }, (_, k) => ({ s, at: startAt(draws((i + 0.5) / STARTS.length, k / 16)) })));
 
-  it('can be at the home system, or off any fandom planet or any wonder but the Maw', () => {
-    const ids = STARTS.map((s) => s.id);
-    expect(ids).toContain('sun');
-    for (const id of ORDER) expect(ids.includes(id), id).toBe(byId(id).kind !== 'core');
-    // (the Rick and Morty sector's are through its portal: nobody starts there; nor in a portal)
-    for (const w of WONDERS) expect(ids.includes(w.id), w.id).toBe(w.id !== MAW.id && w.kind !== 'portal' && inMain(w.at));
+  it('is round the home system, in the Core, where the site’s own stations are', () => {
+    expect(STARTS.map((s) => s.id)).toEqual(['sun']);
   });
 
   it('is clear of everything, at no universe yet, out of the Maw’s pull and facing what it starts by', () => {
@@ -854,7 +865,7 @@ describe('autopilot', () => {
 
   it('flies from the edge to every universe without hitting anything', () => {
     for (const id of ORDER) {
-      let s = spawn(null);
+      let s = startFor(id);
       const park = parkAt(id, [s.x, s.z]);
       let done = false;
       let bumps = 0;
@@ -874,7 +885,7 @@ describe('autopilot', () => {
   it('flies down (or up) to a universe from high above (or below) the map, level with it', () => {
     for (const id of ORDER) {
       for (const y of [12, -12]) {
-        let s = { ...spawn(null), y };
+        let s = startFor(id, { ...spawn(null), y });
         const park = parkAt(id, [s.x, s.z]);
         let done = false;
         for (let t = 0; t < 150 && !done; t += 1 / 60) {
@@ -913,7 +924,7 @@ describe('autopilot', () => {
     // (a wonder in the Rick and Morty sector flown to from its Citadel, the Citadel from its sun)
     for (const w of WONDERS) {
       const o = SECTORS.rickmorty.origin;
-      const from = inMain(w.at) ? spawn(ORDER[0]) : { ...spawn(null), ...parkAt(w.id === 'citadel' ? 'curvesun' : 'citadel', [o[0], o[2] + 500]), speed: 0 };
+      const from = outside(w.at) ? startFor(w.id) : inMain(w.at) ? spawn(ORDER[0]) : { ...spawn(null), ...parkAt(w.id === 'citadel' ? 'curvesun' : 'citadel', [o[0], o[2] + 500]), speed: 0 };
       const { s, top } = trip(from, w.id, 200);
       expect(top, w.id).toBeGreaterThan(SHIP.boost * 2); // on the pulse drive out there
       const g = GOALS[w.id];
@@ -931,7 +942,7 @@ describe('autopilot', () => {
 
   it('takes over from upside down and nose down, and parks the right way up', () => {
     for (const id of [ORDER[0], ORDER.at(-1)]) {
-      let s = { ...spawn(null), pitch: -1.2, bank: Math.PI - 0.2, speed: SHIP.cruise };
+      let s = startFor(id, { ...spawn(null), pitch: -1.2, bank: Math.PI - 0.2, speed: SHIP.cruise });
       const park = parkAt(id, [s.x, s.z]);
       let done = false;
       for (let t = 0; t < 150 && !done; t += 1 / 60) {
@@ -950,22 +961,30 @@ describe('autopilot', () => {
   it('has nowhere to go for anything that is not a place', () => {
     expect(parkAt('nope')).toBeNull();
     expect(autopilot(spawn(null), 'nope').done).toBe(true);
+    // (GOALS is a plain object: a word on its prototype is no goal)
+    for (const id of ['constructor', 'toString', 'hasOwnProperty', '__proto__']) {
+      expect([isGoal(id), parkAt(id), autopilot(spawn(null), id).done], id).toEqual([false, null, true]);
+    }
+    expect(isGoal('marvel')).toBe(true);
   }, LONG);
 
-  it('flies from one universe to the next all the way round', () => {
-    let s = spawn(ORDER[0]);
-    for (let i = 1; i <= ORDER.length; i++) {
-      const id = ORDER[i % ORDER.length];
-      const park = parkAt(id, [s.x, s.z]);
-      let done = false;
-      // (the longest leg, from the Caribbean out to Invincible at the end of the spiral, takes the best part of 225 seconds of free flight on the map spread to six, scale.js's SPREAD: the jump, nav.js, is the quick way)
-      for (let t = 0; t < 255 && !done; t += 1 / 60) {
-        const a = autopilot(s, id, park);
-        done = a.done;
-        s = step(s, a.input, 1 / 60).ship;
-        expect(inside(s), `${id} at ${t.toFixed(2)}s`).toBe(false);
+  it('flies from one place to the next all the way round the Core, and round each neighbourhood', () => {
+    // (between neighbourhoods it's the jump, nav.js: hundreds of thousands apart)
+    const rounds = [ORDER.filter((id) => byId(id).kind === 'core'), ...NEIGHBOURHOODS.map((n) => [...Object.keys(n.members), ...Object.keys(n.landmarks)])].filter((r) => r.length > 1);
+    for (const round of rounds) {
+      let s = { ...spawn(null), ...parkAt(round[0]), speed: 0 };
+      for (let i = 1; i <= round.length; i++) {
+        const id = round[i % round.length];
+        const park = parkAt(id, [s.x, s.z]);
+        let done = false;
+        for (let t = 0; t < 120 && !done; t += 1 / 60) {
+          const a = autopilot(s, id, park);
+          done = a.done;
+          s = step(s, a.input, 1 / 60).ship;
+          expect(inside(s), `${id} at ${t.toFixed(2)}s`).toBe(false);
+        }
+        expect(done, id).toBe(true);
       }
-      expect(done, id).toBe(true);
     }
   }, LONG);
 });
@@ -1014,7 +1033,7 @@ describe('open space', () => {
     expect(Math.abs(s.y - 30000)).toBeLessThan(5);
   });
   it('flies the autopilot’s trips in the open universe too: from the edge to a universe, and the takeover from upside down', () => {
-    for (const [id, from] of [[ORDER[0], spawn(null)], [ORDER.at(-1), { ...spawn(null), pitch: -1.2, bank: Math.PI - 0.2, speed: SHIP.cruise }]]) {
+    for (const [id, from] of [[ORDER[0], spawn(null)], [ORDER.at(-1), startFor(ORDER.at(-1), { ...spawn(null), pitch: -1.2, bank: Math.PI - 0.2, speed: SHIP.cruise })]]) {
       let s = from;
       const park = parkAt(id, [s.x, s.z]);
       let done = false;
@@ -1087,5 +1106,75 @@ describe('open space', () => {
       expect(fromMiddle(s)).toBeGreaterThanOrEqual(RM.edge + 2 - 1e-6);
     }
     expect(edge).toBe(1); // (one word of the wall, not one a frame while it slides off the ball)
+  });
+});
+
+describe('the ship’s tiers in flight', () => {
+  // far out in the open universe, nothing near, the drive all the way open
+  const far = { ...spawn(null), x: 4e6, y: 3e5, z: -4e6, heading: 0, speed: 0 };
+  const flat = (k, seconds, input = {}) => {
+    let ship = far;
+    const space = pulsedSpace(OPEN_SPACE, k);
+    for (let t = 0; t < seconds; t += 1 / 30) ship = step(ship, { throttle: 1, boost: true, ...input }, 1 / 30, [], space).ship;
+    return ship;
+  };
+
+  it('flies the pulse drive at 300 as it comes, and four times that at Mk V, as quickly', () => {
+    expect(pulsedSpace(OPEN_SPACE, 1)).toBe(OPEN_SPACE);
+    expect(flat(1, 20).speed).toBeCloseTo(SHIP.pulse, 0);
+    expect(flat(4, 20).speed).toBeCloseTo(SHIP.pulse * 4, 0);
+  });
+
+  it('holds a pulse past what any ship has to its cap', () => {
+    expect(PULSE_CAP).toEqual([0.9, 4.5]);
+    expect(flat(99, 30).speed).toBeCloseTo(SHIP.pulse * 4.5, 0);
+    expect(flat(Number.NaN, 20).speed).toBeCloseTo(SHIP.pulse, 0);
+  });
+
+  it('stops in about the room it always did, let go of the boost', () => {
+    const room = (k) => {
+      let ship = flat(k, 30);
+      const from = ship.z;
+      const space = pulsedSpace(OPEN_SPACE, k);
+      for (let t = 0; t < 30 && ship.speed > 1; t += 1 / 30) ship = step(ship, { throttle: -1 }, 1 / 30, [], space).ship;
+      return Math.abs(ship.z - from);
+    };
+    expect(room(4)).toBeLessThan(room(1) * 1.6);
+  });
+
+  it('comes up on a place at Mk V as it does at Mk I', () => {
+    // flat out at a planet from far off: as fast, within half again, at each
+    // distance in from 200 to the surface (full throttle into one is a crash
+    // at any tier; what matters is that the tier is all spent out in the open)
+    const p = PLANETS[0];
+    const speedsIn = (k) => {
+      let ship = { ...spawn(null), x: p.at[0], y: p.at[1], z: p.at[2] + p.reach + 20000, heading: 0, speed: SHIP.pulse * k };
+      const space = pulsedSpace(OPEN_SPACE, k);
+      const at = {};
+      for (let t = 0; t < 200; t += 1 / 60) {
+        const d = Math.hypot(ship.x - p.at[0], ship.y - p.at[1], ship.z - p.at[2]) - p.reach;
+        for (const mark of [200, 100, 50, 20]) if (d < mark && !(mark in at)) at[mark] = ship.speed;
+        if (d < 20) break;
+        ship = step(ship, { throttle: 1, boost: true }, 1 / 60, [], space).ship;
+      }
+      return at;
+    };
+    const mk1 = speedsIn(1);
+    const mk5 = speedsIn(4);
+    for (const mark of [200, 100, 50, 20]) expect(mk5[mark], `at ${mark}`).toBeLessThan(mk1[mark] * 1.5 + 2);
+  });
+
+  it('boosts harder on better engines, in a fight as well as out', () => {
+    const s = { ...spawn(null), y: SHIP.ceiling - 6 };
+    expect(fly(s, { throttle: 1, boost: true, interdicted: true, tune: { core: { engines: 1.32 } } }, 5, []).ship.speed).toBeCloseTo(SHIP.boost * 1.32, 1);
+    expect(fly(s, { throttle: 1, tune: { core: { engines: 1.32 } } }, 4, []).ship.speed).toBeCloseTo(SHIP.cruise * 1.32, 1);
+    expect(fly(s, { throttle: 1, boost: true, interdicted: true, tune: { core: { engines: 9 } } }, 5, []).ship.speed).toBeCloseTo(SHIP.boost * CORE_CAP.engines[1], 1);
+  });
+
+  it('flies as it always did with no core', () => {
+    const s = { ...spawn(null), y: SHIP.ceiling - 6 };
+    const a = fly(s, { throttle: 1, boost: true, turn: 0.5 }, 3, []).ship;
+    const b = fly(s, { throttle: 1, boost: true, turn: 0.5, tune: { core: { engines: 1, agility: 1 } } }, 3, []).ship;
+    expect(b).toEqual(a);
   });
 });

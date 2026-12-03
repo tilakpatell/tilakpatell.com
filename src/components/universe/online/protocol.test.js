@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAMAGE_MAX, FLAG, FLOOD, GUARD, NAME_MAX, PACK_MAX, PUNCH_MAX, RATES, STALE_MS, aimedAt, allyStep, cleanName, createLimiter, hitCounts, hunterHitCounts, randomCallsign, readAlly, readCursor, readFoot, readHello, readHit, readHunterHit, readPack, readPose, readRam, readShot, ramCounts, RAM_MAX, sample, writeCursor, writeFactions, writeFoot, writeLooksWire, writePack, writePose, writeShot } from './protocol';
+import { DAMAGE_MAX, FLAG, FLOOD, GUARD, NAME_MAX, PACK_MAX, PACK_NEAR, PUNCH_MAX, RATES, STALE_MS, aimedAt, allyStep, cleanName, createLimiter, hitCounts, hunterHitCounts, randomCallsign, readAlly, readCursor, readFoot, readHello, readHit, readHunterHit, readPack, readPose, readRam, readShot, ramCounts, RAM_MAX, readTiersWire, sample, writeCursor, writeFactions, writeFoot, writeLooksWire, writePack, writePose, writeShot, writeTiersWire } from './protocol';
 import { STOCK_LOADOUT, writeOutfit } from '../outfit';
 import { CONTACT } from '../../../lib/combat/contact';
 import { STOCK_BUILD, writeBuild } from '../shipyard/build';
@@ -51,6 +51,16 @@ describe('readHello', () => {
     expect(h.factions).toEqual(NO_FACTIONS);
     expect(h).toMatchObject({ name: 'Old Timer', kind: 'falcon', kills: 2, where: '/universe' });
   });
+  it('reads the tiers a hull wears, Mk I for an older build or junk, never past Mk V', () => {
+    expect(readHello({ n: 'Old Timer' }).tiers).toEqual({ hold: 1, scanner: 1 });
+    expect(readHello({ n: 'A', t: [3, 5] }).tiers).toEqual({ hold: 3, scanner: 5 });
+    expect(readHello({ n: 'A', t: [9, 2.5] }).tiers).toEqual({ hold: 1, scanner: 1 });
+    expect(readHello({ n: 'A', t: 'h5' }).tiers).toEqual({ hold: 1, scanner: 1 });
+    expect(writeTiersWire({ hold: 1, scanner: 1 })).toBe(null);
+    expect(writeTiersWire(null)).toBe(null);
+    expect(writeTiersWire({ hold: 3, scanner: 1, engines: 5 })).toEqual([3, 1]);
+    expect(readTiersWire(writeTiersWire({ hold: 5, scanner: 4 }))).toEqual({ hold: 5, scanner: 4 });
+  });
   it('lv is clamped and f is whitelisted', () => {
     expect(readHello({ n: 'A', lv: 99 }).level).toBe(11);
     expect(readHello({ n: 'A', lv: 7 }).level).toBe(7);
@@ -78,11 +88,11 @@ describe('readHello', () => {
   });
 
   it('reads a hello and cleans it', () => {
-    expect(readHello({ n: ' Ace ', k: 'xwing', c: 3, w: '/middle-earth' })).toEqual({ name: 'Ace', kind: 'xwing', loadout: STOCK_LOADOUT, build: null, looks: null, kills: 3, where: '/middle-earth', level: 1, factions: NO_FACTIONS });
+    expect(readHello({ n: ' Ace ', k: 'xwing', c: 3, w: '/middle-earth' })).toEqual({ name: 'Ace', kind: 'xwing', loadout: STOCK_LOADOUT, build: null, looks: null, kills: 3, where: '/middle-earth', level: 1, factions: NO_FACTIONS, tiers: { hold: 1, scanner: 1 } });
   });
   it('drops an unknown ship and bad kills', () => {
-    expect(readHello({ n: 'A', k: '<img>', c: -5, w: 'javascript:alert(1)' })).toEqual({ name: 'A', kind: null, loadout: STOCK_LOADOUT, build: null, looks: null, kills: 0, where: null, level: 1, factions: NO_FACTIONS });
-    expect(readHello({ n: '', k: null, c: 'lots' })).toEqual({ name: 'Pilot', kind: null, loadout: STOCK_LOADOUT, build: null, looks: null, kills: 0, where: null, level: 1, factions: NO_FACTIONS });
+    expect(readHello({ n: 'A', k: '<img>', c: -5, w: 'javascript:alert(1)' })).toEqual({ name: 'A', kind: null, loadout: STOCK_LOADOUT, build: null, looks: null, kills: 0, where: null, level: 1, factions: NO_FACTIONS, tiers: { hold: 1, scanner: 1 } });
+    expect(readHello({ n: '', k: null, c: 'lots' })).toEqual({ name: 'Pilot', kind: null, loadout: STOCK_LOADOUT, build: null, looks: null, kills: 0, where: null, level: 1, factions: NO_FACTIONS, tiers: { hold: 1, scanner: 1 } });
   });
   it('reads the paint job and parts fitted, and only ones it knows', () => {
     const l = { ...STOCK_LOADOUT, paint: 'sith', booster: 'portal', guns: 'fusion', fins: 'fins' };
@@ -461,7 +471,9 @@ describe('the hunters after a pilot', () => {
       [5, 'tie', 1e9, 0, 0, 1e9, 'fast', 0, 1e9],
       [5, 'tie', 0, 0, 0, 0, 0, 0, 1], // the same one twice
     ]);
-    expect(got).toEqual([{ id: 5, kind: 'tie', x: 90000, y: 0, z: 0, vx: 80, vy: 0, vz: 0, hp: 99 }]);
+    // (a billion out is somewhere now: the endless universe has no edge, and
+    // its pilot's last pose, PACK_NEAR, is what keeps a hunter honest)
+    expect(got).toEqual([{ id: 5, kind: 'tie', x: 1e9, y: 0, z: 0, vx: 80, vy: 0, vz: 0, hp: 99 }]);
   });
   it('reads hunters anywhere in the spread universe', () => {
     expect(readPack([[1, 'tie', 20000, 0, -70000, 0, 0, 0, 1]])[0]).toMatchObject({ x: 20000, z: -70000 });
@@ -486,6 +498,40 @@ describe('the hunters after a pilot', () => {
   it('has a share of messages for both', () => {
     expect(RATES.pack).toBeTruthy();
     expect(RATES.hhit).toBeTruthy();
+  });
+});
+
+describe('a pack out in the endless universe', () => {
+  const far = [1.2e8, 4e7, -3e7]; // (a hundred million out, forty million up)
+  const from = { x: far[0], y: far[1], z: far[2] };
+  const at = (dx, dy = 0, dz = 0, id = 1) => [id, 'tie', far[0] + dx, far[1] + dy, far[2] + dz, 0, 0, 0, 1];
+  it('keeps a hunter where it is, however far out and however high', () => {
+    expect(readPack([[1, 'tie', ...far, 0, 0, 0, 1]])[0]).toMatchObject({ x: far[0], y: far[1], z: far[2] });
+    expect(readPack([[1, 'tie', 0, 50000, 0, 0, 0, 0, 1]])[0].y).toBe(50000); // (above home, past the old ±1,300)
+    expect(readPack([[1, 'tie', 0, -50000, 0, 0, 0, 0, 1]])[0].y).toBe(-50000);
+    // and through the wire, to the hundredth
+    expect(readPack(JSON.parse(JSON.stringify(writePack([[1, 'tie', far[0] + 0.123, far[1], far[2], 0, 0, 0, 1]]))))[0].x).toBe(far[0] + 0.12);
+  });
+  it('clamps a hunter past the universe’s reach, as a shot is', () => {
+    expect(readPack([[1, 'tie', 1e13, 0, 0, 0, 0, 0, 1]])[0].x).toBe(1e12);
+    expect(readPack([[1, 'tie', 0, -1e13, 0, 0, 0, 0, 1]])[0].y).toBe(-1e12);
+    expect(readPack([[1, 'tie', 0, 0, Infinity, 0, 0, 0, 1]])).toEqual([]); // (no number at all)
+  });
+  it('leaves out a hunter too far from its pilot’s last pose to be after them', () => {
+    expect(readPack([at(300)], from)).toHaveLength(1);
+    expect(readPack([at(5000)], from)).toEqual([]);
+    // (in three dimensions: straight up is as far as straight out)
+    expect(readPack([at(0, 5000)], from)).toEqual([]);
+    expect(readPack([at(0, 0, -300)], from)).toHaveLength(1);
+    // just inside and just past
+    expect(readPack([at(PACK_NEAR - 1, 0, 0, 1), at(PACK_NEAR + 1, 0, 0, 2)], from).map((h) => h.id)).toEqual([1]);
+    // the rest of the pack is kept
+    expect(readPack([at(5000, 0, 0, 1), at(20, 0, 0, 2), at(-40, 10, 0, 3)], from).map((h) => h.id)).toEqual([2, 3]);
+  });
+  it('reads an older pilot’s pack, near home, as before', () => {
+    const old = [[7, 'tie', 10.12, -2, 30, 19, 0, -1.3, 1]];
+    expect(readPack(old)).toEqual([{ id: 7, kind: 'tie', x: 10.12, y: -2, z: 30, vx: 19, vy: 0, vz: -1.3, hp: 1 }]);
+    expect(readPack(old, { x: 0, y: 0, z: 0 })).toEqual(readPack(old));
   });
 });
 

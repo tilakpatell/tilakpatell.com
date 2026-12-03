@@ -10,7 +10,8 @@
 // decision 9.
 //
 // The rules are pure and tested: FAR, isFar, impostorFor (how many points a
-// fight is and how fast it flickers), fightLabel (the chart’s name for it)
+// fight is and how fast it flickers), fightLabel (the chart’s name for it,
+// fightLabel(at, near) for one out at a generated system, events/fightsOut.js)
 // and pickFightNode (which waypoint the next skirmish is at).
 // createFarFights draws them: a small pool of Points, one a fight, made once
 // and sharing one material, so a frame allocates nothing and costs a draw
@@ -68,13 +69,16 @@ export function impostorFor({ size = 0, bolts = 0 } = {}) {
   };
 }
 
-// what the chart calls a fight at `at`: by its region (whose name already
-// reads “Near Middle-earth”, or “The home system”), or out in the void
-export function fightLabel(at) {
+// what the chart calls a fight at `at`: near the generated system it burns
+// above (`near`, its name: events/fightsOut.js's), else by its region (whose
+// name already reads “Near Middle-earth”, or “The home system”), or out in
+// the void
+export function fightLabel(at, near = null) {
+  if (near) return `Fighting near ${near}`;
   const r = regionAt(...xyz(at));
   if (!r) return 'Fighting in the void';
   if (r.name.startsWith('Near ')) return `Fighting near ${r.name.slice(5)}`;
-  return `Fighting in ${r.name[0].toLowerCase()}${r.name.slice(1)}`;
+  return `Fighting in ${r.name.replace(/^The /, 'the ')}`; // (“in the home system”, “in Earthside”)
 }
 
 // where the next skirmish is: a node (a ramp or a beacon) of the region

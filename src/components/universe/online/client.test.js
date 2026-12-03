@@ -91,7 +91,7 @@ describe('createClient', () => {
   it('each sees the other, by name and ship', async () => {
     const { a, b } = await pair();
     expect(a.snapshot().status).toBe('online');
-    expect(a.snapshot().peers).toEqual([{ id: 'B', name: 'Rick', kind: 'cruiser', loadout: STOCK_LOADOUT, build: null, looks: null, kills: 0, where: '/universe', level: 1, factions: { side: 'rickmorty', standing: null, war: null, oath: null, rank: null }, ally: 'none', blocked: false, mate: false }]);
+    expect(a.snapshot().peers).toEqual([{ id: 'B', name: 'Rick', kind: 'cruiser', loadout: STOCK_LOADOUT, build: null, looks: null, kills: 0, where: '/universe', level: 1, factions: { side: 'rickmorty', standing: null, war: null, oath: null, rank: null }, tiers: { hold: 1, scanner: 1 }, ally: 'none', blocked: false, mate: false }]);
     expect(b.snapshot().peers[0].name).toBe('Han');
   });
 
@@ -132,6 +132,19 @@ describe('createClient', () => {
     // another ship, another universe's standing
     a.setProfile({ kind: 'rv' });
     expect(b.peers.get('A').factions).toMatchObject({ side: 'breakingbad', standing: null }); // (nothing to say of it: none sent)
+  });
+
+  it('shows each the tiers the other’s hull wears, and a change of them', async () => {
+    const { a, b, seen } = await pair();
+    expect(b.peers.get('A').tiers).toEqual({ hold: 1, scanner: 1 });
+    a.setProfile({ tiers: { hold: 4, scanner: 3, engines: 5 } });
+    expect(b.peers.get('A').tiers).toEqual({ hold: 4, scanner: 3 });
+    // the same again is no news
+    const before = seen.b.length;
+    a.setProfile({ tiers: { hold: 4, scanner: 3 } });
+    expect(seen.b.length).toBe(before);
+    a.setProfile({ tiers: null });
+    expect(b.peers.get('A').tiers).toEqual({ hold: 1, scanner: 1 });
   });
 
   it('shows each the garage build the other flies, and a change of it', async () => {

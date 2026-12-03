@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createSaves } from '../../runtime/saves';
 import {
+  BY_DANGER,
+  DANGER_PAY,
   EARN,
   LEVELS,
   LOG_MAX,
@@ -18,6 +20,7 @@ import {
 } from './economy';
 import { CATALOG } from './catalog';
 import { LOADOUT_KEY } from './outfit';
+import { tierItem } from './ships/tiers';
 import { GARAGE_KEY, HULL_KEY } from './shipyard/build';
 
 // a localStorage in memory, the shape saves.js reads and writes
@@ -128,6 +131,21 @@ describe('earning', () => {
     });
   });
 
+  it('pays a fight more where it’s dangerous, and the xp the same anywhere', () => {
+    const { econ } = fresh();
+    expect(econ.earn('killHunter', 1, { danger: 1 })).toMatchObject({ credits: Math.round(EARN.killHunter.credits * (1 + DANGER_PAY)), xp: EARN.killHunter.xp });
+    expect(econ.earn('killPirate', 2, { danger: 0.5 }).credits).toBe(Math.round(EARN.killPirate.credits * 2 * 1.75));
+    expect(econ.earn('rescued', 1, { danger: 0 }).credits).toBe(EARN.rescued.credits);
+    // (held to 0…1; junk is the Core's)
+    expect(econ.earn('killHunter', 1, { danger: 9 }).credits).toBe(Math.round(EARN.killHunter.credits * (1 + DANGER_PAY)));
+    expect(econ.earn('killHunter', 1, { danger: NaN }).credits).toBe(EARN.killHunter.credits);
+    // a place found, data sold or a quest pays the same anywhere
+    expect(econ.earn('found', 1, { danger: 1 }).credits).toBe(EARN.found.credits);
+    expect(econ.earn('data', 1, { danger: 1 }).credits).toBe(EARN.data.credits);
+    expect(BY_DANGER).toContain('killAce');
+    expect(BY_DANGER).not.toContain('questDone');
+  });
+
   it('killing civilians earns nothing', () => {
     const { econ } = fresh();
     expect(econ.earn('killCivil')).toEqual({
@@ -172,6 +190,26 @@ describe('earning', () => {
     // the record is a copy
     r.bySide.starwars.killHunter = 99;
     expect(econ.record().bySide.starwars.killHunter).toBe(1);
+  });
+
+  it('counts each change to what’s owned, and nothing else, for a reader that only cares what’s fitted', () => {
+    const { econ } = fresh({ [PILOT_KEY]: { v: 2, data: { credits: 1000 } } });
+    const at = econ.ownedAt;
+    econ.earn('found');
+    econ.spend(10);
+    econ.credit(10, 'ore');
+    expect(econ.ownedAt).toBe(at);
+    const part = { id: 'srb', key: 'part:booster:srb', price: 100, needs: {} };
+    econ.buy(part);
+    expect(econ.ownedAt).toBe(at + 1);
+    econ.grant([part.key]); // (owned already: nothing changed)
+    expect(econ.ownedAt).toBe(at + 1);
+    econ.grant(['part:booster:afterburner']);
+    expect(econ.ownedAt).toBe(at + 2);
+    econ.sell(part);
+    expect(econ.ownedAt).toBe(at + 3);
+    expect(econ.checkout([{ ...part, price: 5000 }]).ok).toBe(false); // (nothing bought: nothing changed)
+    expect(econ.ownedAt).toBe(at + 3);
   });
 
   it('tells its listeners, until they stop listening', () => {
@@ -616,5 +654,68 @@ describe('selling, checking out and the log (save v2)', () => {
   it('reads a log back, dropping junk entries', () => {
     const { econ } = fresh({ [PILOT_KEY]: { v: 2, data: { log: [{ t: 1, kind: 'buy', what: 'part:booster:srb', n: 400 }, { kind: 'steal', n: 9 }, 'x', null] } } });
     expect(econ.log).toEqual([{ t: 1, kind: 'buy', what: 'part:booster:srb', n: 400 }]);
+  });
+});
+
+describe('the ships’ tiers in the wallet', () => {
+  // (a hold, as lane 2's: what it has, and what's taken from it)
+  const hold = (have) => {
+    const took = [];
+    return {
+      took,
+      has: (goods) => Object.entries(goods).every(([id, n]) => (have[id] ?? 0) >= n),
+      take: (goods) => took.push(goods),
+    };
+  };
+  const rich = (credits, opts) => fresh({ [PILOT_KEY]: { v: 2, data: { credits } } }, opts);
+
+  it('needs the tier before it', () => {
+    const { econ } = rich(5000);
+    expect(econ.canBuy(tierItem('falcon', 'engines', 3))).toEqual({ ok: false, why: 'locked:previous' });
+    expect(econ.checkout([tierItem('falcon', 'engines', 2), tierItem('falcon', 'engines', 3)]).ok).toBe(true);
+    expect(econ.owns('tier:falcon:engines:3')).toBe(true);
+    expect(econ.credits).toBe(2800);
+  });
+
+  it('locks Mk IV without its rares, and with no hold at all', () => {
+    const { econ } = rich(20000);
+    econ.checkout([tierItem('rv', 'pulse', 2), tierItem('rv', 'pulse', 3)]);
+    expect(econ.canBuy(tierItem('rv', 'pulse', 4))).toEqual({ ok: false, why: 'locked:goods' });
+    econ.setCargo(hold({ exotic: 1 }));
+    expect(econ.canBuy(tierItem('rv', 'pulse', 4))).toEqual({ ok: false, why: 'locked:goods' });
+  });
+
+  it('takes the rares from the hold as it buys, once, and only if it all goes through', () => {
+    const cargo = hold({ exotic: 2 });
+    const { econ } = rich(20000, { cargo });
+    econ.checkout([tierItem('rv', 'pulse', 2), tierItem('rv', 'pulse', 3)]);
+    expect(econ.checkout([tierItem('rv', 'pulse', 4), tierItem('rv', 'pulse', 5)]).ok).toBe(false);
+    expect(cargo.took).toEqual([]);
+    expect(econ.checkout([tierItem('rv', 'pulse', 4)]).ok).toBe(true);
+    expect(cargo.took).toEqual([{ exotic: 2 }]);
+    expect(econ.owns('tier:rv:pulse:4')).toBe(true);
+  });
+
+  it('never sells a tier back', () => {
+    const { econ } = rich(600);
+    econ.buy(tierItem('xwing', 'hold', 2));
+    expect(econ.canSell(tierItem('xwing', 'hold', 2))).toEqual({ ok: false, why: 'tier' });
+    expect(econ.sell(tierItem('xwing', 'hold', 2))).toBe(false);
+    expect(econ.owns('tier:xwing:hold:2')).toBe(true);
+    expect(econ.credits).toBe(0);
+  });
+});
+
+describe('credits in for goods sold', () => {
+  it('pays whole credits, counts them earned, gives no xp and logs why', () => {
+    const { econ } = fresh();
+    expect(econ.credit(120, 'spice')).toBe(true);
+    expect(econ.credits).toBe(120);
+    expect(econ.earned).toBe(120);
+    expect(econ.xp).toBe(0);
+    expect(econ.log.at(-1)).toMatchObject({ kind: 'credit', what: 'spice', n: 120 });
+    expect(econ.credit(0)).toBe(false);
+    expect(econ.credit(1.5)).toBe(false);
+    expect(econ.credits).toBe(120);
   });
 });

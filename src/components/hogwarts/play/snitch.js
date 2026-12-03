@@ -28,6 +28,7 @@ import { PITCH, lineFor, newMatch, playersAt, quaffleAt, result, stepMatch } fro
 import { inputOf } from './broom';
 import { makeProp } from './props';
 import { COLOURS, createStands } from './stands';
+import { release } from '../world/arrival/build';
 
 export const SNITCH_POINTS_TO_HOUSE = 10; // what catching it in a match is worth to the Cup
 const READOUT = 0.25; // s between the scores to the HUD
@@ -188,6 +189,7 @@ export function createQuidditch({ rt, scene, camera, house, houseName = 'gryffin
     root.traverse((o) => {
       if (o.isMesh && o.geometry && !o.geometry.userData?.shared) o.geometry.dispose();
     });
+    release(root);
     scene.remove(root);
     root = null;
     view = null;

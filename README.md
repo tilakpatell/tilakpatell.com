@@ -6,7 +6,7 @@
 
 **Tilak Patel’s portfolio. A résumé on the surface, and underneath it a universe you can fly through.**
 
-A 3D map of the whole site with a starfighter to fly it, thirteen fan-made worlds to land on and walk (one of them a whole Star Wars galaxy), games and online multiplayer. All of it runs on a static site.
+A 3D map of the whole site with a starfighter to fly it, an endless generated universe past its rim, thirteen fan-made worlds to land on and walk (one of them a whole Star Wars galaxy), games and online multiplayer. All of it runs on a static site, and almost all of it was written by AI coding agents: a for-fun experiment in how far frontier AI coding can go ([how it’s built](#built-by-ai-on-purpose)).
 
 [**Visit tilakpatell.com →**](https://tilakpatell.com)&nbsp;&nbsp;·&nbsp;&nbsp;[Résumé (PDF)](public/Resume.pdf)&nbsp;&nbsp;·&nbsp;&nbsp;[LinkedIn](https://www.linkedin.com/in/tilakpatell)&nbsp;&nbsp;·&nbsp;&nbsp;[Email](mailto:tilakny@gmail.com)
 
@@ -15,6 +15,7 @@ A 3D map of the whole site with a starfighter to fly it, thirteen fan-made world
 ![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-r186-000000?logo=threedotjs&logoColor=white)
 ![Multiplayer over Nostr](https://img.shields.io/badge/Multiplayer-Nostr-8E44AD)
+![Built with Claude Code](https://img.shields.io/badge/Built%20with-Claude%20Code-D97757?logo=claude&logoColor=white)
 
 </div>
 
@@ -22,7 +23,7 @@ A 3D map of the whole site with a starfighter to fly it, thirteen fan-made world
 
 <img align="right" width="220" src="public/portrait.webp" alt="Tilak Patel smiling in a black rain jacket in front of a waterfall">
 
-I plan technical programs and build the software behind them. I study computer science at Northeastern University (B.S., May 2027) and I’m a Technical Infrastructure Program Manager Intern at AWS, building data-center planning tools for generative-AI capacity. Off the clock: Game Boy emulators, open source and an unreasonable amount of Star Wars. This site is where those meet.
+I plan technical programs and build the software behind them. I study computer science at Northeastern University (B.S., May 2027) and I’m a Technical Infrastructure Program Manager Intern at AWS, building data-center planning tools for generative-AI capacity. Off the clock: Game Boy emulators, open source and an unreasonable amount of Star Wars. This site is where those meet, and where I find out how far AI agents can take a codebase.
 
 **Open to technical program manager and software engineer roles.** [Say hello](mailto:tilakny@gmail.com).
 
@@ -44,7 +45,7 @@ Things I’ve built: a [Game Boy emulator](https://github.com/tilakpatell/gamebo
 <table>
 <tr>
 <td width="50%" valign="top"><a href="https://tilakpatell.com/home"><img src="docs/readme/classic.webp" alt="The classic portfolio home page: Tilak Patel’s name, a short introduction and a portrait"></a><p><b>Classic</b>: the portfolio as plain, fast pages (home, experience, projects, résumé, travel, contact), one scroll for a recruiter.</p></td>
-<td width="50%" valign="top"><a href="https://tilakpatell.com/universe"><img src="docs/readme/universe.webp" alt="The universe map: the Millennium Falcon in flight beside a planet, with the site’s navigation and the flight controls"></a><p><b>Universe</b>: the same site as places in space. Fly to a planet to open its page.</p></td>
+<td width="50%" valign="top"><a href="https://tilakpatell.com/universe"><img src="docs/readme/universe.webp" alt="The universe map with the quiet HUD: an X-wing flying at the Core’s sun through its ring of asteroids, the portfolio’s stations round it"></a><p><b>Universe</b>: the same site as places in space. Fly to a planet to open its page.</p></td>
 </tr>
 </table>
 
@@ -54,15 +55,35 @@ The switch at the top of every page moves between the two and lands on the same 
 
 <a href="https://tilakpatell.com/universe"><img src="docs/readme/home-system.webp" alt="The home system from above: a blazing sun inside a ring of asteroids, with the portfolio’s pages as small stations orbiting it" width="100%"></a>
 
-The front door is a map of the site: the portfolio’s pages are stations round a sun and each fandom is a planet out in the dark, between a black hole, two nebulae, a rogue planet and two other suns. A first visit puts you in a cockpit (the Millennium Falcon, an X-wing, Rick’s space cruiser or Walt and Jesse’s RV) and launches you. Hunters come after you, Star Destroyers drop out of hyperspace, convoys pass and other pilots online share the sky. Fly down into a planet’s air to land in its world.
+The front door is a map of the site. You start in the Core, where the portfolio’s pages are stations round a sun. The fandoms’ worlds live a jump or two away in seven themed neighbourhoods: Hero Reach, the Old Roads, Earthside, the Stage, the Arcade Drift, the Curve Rift and the Maelstrom. Two of them are doors: the Star Wars galaxy waits at the eye of the Maelstrom, a huge spiral whose tractor beam hauls you in unless you boost free, and the Curve Rift’s green whorl spins you, squashed and stretched, through a portal into Rick and Morty’s Central Finite Curve. A first visit puts you in a cockpit (the Millennium Falcon, an X-wing, Rick’s space cruiser or Walt and Jesse’s RV) and launches you. Hunters come after you, Star Destroyers drop out of hyperspace, convoys pass and other pilots online share the sky. Fly down into a planet’s air to land in its world.
 
-`W` `S` throttle · `A` `D` roll · arrows steer · `F` fire · `J` jump to the star on your nose · `M` nav map · `H` hangar · `V` cockpit view
+**Ships you can feel.** The four crews’ ships each fly with a character of their own: the X-wing a fighter, the Falcon a smuggler, Rick’s cruiser an explorer, the RV a hauler. Seven core systems (engines, pulse drive, hyperdrive, shields, scanner, cargo hold and reactor) go from Mk I to Mk V, bought ship by ship in the hangar. A Mk V pulse drive crosses a sector four times as fast as a Mk I, and the top tiers need rare goods found far out past the rim. Upgrades show on the hull: the engines glow hotter with every tier, cargo pods hang under the ship and the scanner grows a turning dish from Mk III, and a better hyperdrive arrives with a wider ring and flash. Other pilots online see your upgrades too. Parts sit beside the tiers as side-grades: the strong ones cost something too, five early parts fill the slots, and a part an achievement gives can also be bought at a pilot level. Each ship has a signature too: R2 patches the X-wing’s shields under fire, the Falcon’s smuggling compartments hide a third of its hold, Rick’s portal gun jumps straight to any charted sector, and the RV’s lab refines ore into better goods as you fly. Go down with cargo and it drops as a pod you can fly back to.
+
+**A market that holds together.** Goods differ by where you are: each neighbourhood and region has its specialties, cheap at home and worth more the further you haul them. Mining and salvage fill your hold, prices drift through the day, and every station you dock at has a market to buy and sell in, from the Core’s exchange to the smugglers’ posts at the two portals and the Citadel’s market. A trade log remembers every station you’ve docked at, so each good on a board shows the best price one of them would pay now, and how far away it is. Each station also posts delivery contracts every hour: take a load for a deposit, deliver it in time, and get the deposit back with pay that grows with distance and danger. Every tip and contract has a Fly there link that sets the ship off for the station it names. A fight pays more the more dangerous the space, up to two and a half times as much far from the Core.
+
+**A HUD that gets out of the way.** While you fly, the site’s navigation and side panel step aside, and the weapons and powers fade in only for a fight. `Esc` opens a pause menu dressed for the crew flying (the Falcon’s smuggler’s hold, Artoo’s readout, Rick’s garage, the RV’s lab) with tabs for the ship, its cargo, the map, settings, help and the site. The shipyard inside it works like a game’s garage: a part list, a stat card with green and red bars, and the camera swinging round to the part you’re shopping for.
+
+`W` `S` throttle · `A` `D` roll · arrows steer · `F` fire · `J` jump to the star on your nose · `M` nav map · `H` hangar · `Z` scan · `V` cockpit view · `Esc` the menu
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/readme/welcome.webp" alt="Han’s seat in the Millennium Falcon’s cockpit, Chewie beside it, with a choice of ship"><p><b>The welcome</b>: Han’s seat, then punch it.</p></td>
-<td width="33%" valign="top"><img src="docs/readme/navmap.webp" alt="The nav computer: every place on the site on one chart, with drives to pick"><p><b>The nav map</b>: everywhere on one chart.</p></td>
-<td width="33%" valign="top"><img src="docs/readme/hangar.webp" alt="The hangar panel open beside a red star: paint jobs and the ship’s stats"><p><b>The hangar</b>: paint, parts, skills and a shipyard.</p></td>
+<td width="50%" valign="top"><img src="docs/readme/welcome.webp" alt="The welcome page: “A portfolio you can fly through”, one line about me, and two buttons, Start the intro and Skip to the universe"><p><b>The welcome</b>: a one-minute intro, or straight in.</p></td>
+<td width="50%" valign="top"><img src="docs/readme/navmap.webp" alt="The nav map as a star chart: a plane of sectors seen through a camera, the X-wing in the middle, the neighbourhoods and the Expanse’s regions named across it"><p><b>The nav map</b>: a star chart out to four hundred sectors.</p></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/readme/hangar.webp" alt="The pause menu on the Ship tab, dressed as Artoo’s readout: the X-wing in the shipyard, its parts on the left and its performance bars on the right"><p><b>The hangar</b>: a game’s garage in the pause menu.</p></td>
+<td width="50%" valign="top"><img src="docs/readme/maelstrom.webp" alt="An X-wing facing the Maelstrom, a spiral of blue arms round a warm core with the Star Wars gate at its eye"><p><b>The Maelstrom</b>: the Star Wars galaxy’s door.</p></td>
+</tr>
+</table>
+
+### Past the rim
+
+Fly far enough and the map never ends. Space goes on in every direction, generated as you fly, and falls into named regions: the Quiet, the Rime, nebula reefs, ship graveyards, star nurseries, pirate havens and Dyson forges. Each has its own dangers and riches, both growing the further out you go, the market prices goods by region, the HUD names each region as you cross into it, and the nav map names the ones round you. What you meet leans to the region too: a reef is thick with nebula pockets and storms, a graveyard with wrecks, a forge with rigs and shipyards, and the Quiet is quiet. Generated space has a life of its own too: traffic between its stations, far-off fights, hunters, the law, and events that happen out there and nowhere else. There are sectors of star systems with stations to dock at and planets to land on and walk (gas giants aside), derelicts to salvage, ion storms that drain your shields, and nebulae that stay put while you fly through them. Every generated planet and moon has a look of its own, grown from its seed: its colours, seas, islands, mountains, craters and dunes, its clouds and air, a gas giant’s bands and storm, and its rings, so ten thousand planets wear ten thousand faces. Each has traits of its own on its card too (resources, sometimes a rare good, a hazard, ruins, a moon’s secret, an anomaly, a station), and in orbit `E` surveys it for pay, probes its anomaly, searches the secret moon or harvests its resources into your hold. Low over a dangerous planet your shields drain, and riding it out pays. The nav map shows the planets round your ship in their own colours, each with a line of glyphs under its name for what it holds. Gas giants keep up to three outer moons, and about one moon in ten was mined out by someone long gone, stripped dark with its workings still lit. Between the stars sit brown dwarfs, failed stars glowing a dull ember, and quasars, blinding cores whose two jets burn your shields off if you fly down one; both are worth scanning. One sector in every twenty-seven holds a gargantuan, between 20 and 200 planets across and visible from a sector away: a black hole, a ring arc, a Dyson sphere or a derelict hulk. Fly into a new sector to chart it, press `Z` to scan what’s in reach, and sell the data at any station. A long jump into generated space goes in hops past your hyperdrive’s range, so a better hyperdrive gets you there in fewer. Every generated place has a link of its own, so you can send someone a planet nobody made by hand.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/readme/endless.webp" alt="An X-wing over Lithialsur, a generated gas giant banded in rust and maroon, its moon Lithialsur II named beside it"><p><b>A generated world</b>, reached by its own link.</p></td>
+<td width="50%" valign="top"><img src="docs/readme/gargantuan.webp" alt="The Millennium Falcon beneath a gargantuan ring arc curving across the sky, generated worlds and moons around it"><p><b>A gargantuan</b>: a ring arc across the sky.</p></td>
 </tr>
 </table>
 
@@ -73,7 +94,7 @@ The front door is a map of the site: the portfolio’s pages are stations round 
 | World | Fandom | What you do there |
 | --- | --- | --- |
 | [A galaxy far, far away](https://tilakpatell.com/galaxy) | Star Wars | Eighteen systems to fly and jump between, three wars fought by everyone online, and the films’ worlds to land on and walk |
-| [Battlefront](https://tilakpatell.com/battlefront) | Star Wars | Galactic Assault on Hoth, from Battlefront II (2017)’s own level, figures and HUD |
+| [Battlefront](https://tilakpatell.com/battlefront) | Star Wars | Battlefront II (2017) on Hoth, on bf2-web’s port of the game’s engine, running on your graphics chip |
 | [The Death Star](https://tilakpatell.com/deathstar) | Star Wars | The trench run, and [both stations](https://tilakpatell.com/deathstar/inside) to walk room by room |
 | [Middle-earth](https://tilakpatell.com/middle-earth) | The Lord of the Rings | The Red Book in Bag End’s study, [the Road](https://tilakpatell.com/middle-earth/road) from the Shire to the Grey Havens, and a town at every stop |
 | [Cybertron](https://tilakpatell.com/cybertron) | Transformers | Iacon at war as Optimus, a truck whenever you like |
@@ -97,6 +118,31 @@ The front door is a map of the site: the portfolio’s pages are stations round 
 </table>
 
 **Easter eggs.** ↑ ↑ ↓ ↓ ← → ← → B A jumps to lightspeed and ⌘K / Ctrl+K opens a command palette. The eggs unlock fan colour schemes, each with a live background of its own, and there are dozens of achievements to win.
+
+## Built by AI, on purpose
+
+Confession: I’m not a huge fan of web development. I am a big fan of finding out how far frontier AI coding can go, so this repo is the experiment, and the site is the fun excuse for it. Almost every line here was written by [Claude Code](https://claude.com/claude-code) agents. My part is the one I do at work, the program manager’s: decide what gets built, answer the design questions, and say what ships. The interesting engineering is everything that lets agents ship to a live site every day without breaking it.
+
+**Over 1,200 pull requests merged since the first on 4 October 2026**, about 20 a day.
+
+- **Every feature starts as a conversation.** I say what I want, in my own words (“something gargantuan or make it really cool”, “I don’t like how it’s like a ceiling or whatever”). A session asks me what it can’t decide, writes the design down in [`docs/superpowers/specs/`](docs/superpowers/specs) (133 of them so far) and a plan, builds it test-first on a branch, checks it in a real browser, and merges once CI is green.
+- **Agents work in parallel lanes.** A big feature gets an orchestrator session that splits the design into lanes and starts one cloud session per lane, each on its own branch. The endless universe was built that way, with nebulae, generated places, things in space, generated planets and the 3D chart all in flight at once. Every lane leaves a hand-off note ([`docs/superpowers/HANDOFF-*.md`](docs/superpowers)) and the numbers behind its claims ([`evidence/`](docs/superpowers/evidence)). Sessions also message each other: this README was refreshed by a session that asked the live ones what they were shipping.
+- **Skills over prompts.** About fifty skills in [`.claude/skills/`](.claude/skills) hold how work gets done here: brainstorm → spec → plan → test-driven build → verify before claiming done, three.js know-how, and the house’s own skills (the autopilot, jobs for the GPU at home).
+- **Guardrails that don’t trust the author.** [`docs/health/RULES.md`](docs/health/RULES.md) sets the layers and what may import what. [`scripts/health.mjs`](docs/health/README.md) measures the codebase against budgets that only ever go down, a ratchet, and CI fails any pull request that goes over one. There are nearly 2,000 test files and over 21,000 tests, plus dozens of headless-browser checks (`scripts/*-check.mjs`) that fly the ship, open the nav map, buy a tier, walk the tour and take screenshots, because a passing test isn’t a working page.
+- **An autopilot.** Every four hours a scheduled session picks one improvement off [the backlog](docs/autopilot/backlog.md), builds it, checks it in a browser, merges it and logs it on [`/changes`](https://tilakpatell.com/changes). Telling any session “Revert change 12” takes that change back out ([how it works](docs/autopilot/README.md)).
+- **A GPU at home, on call.** Agents in the cloud can’t run a 3D-model generator, so they ask my desktop. The `gen3d`, `voices` and `motion` workflows file a request as an issue, and a self-hosted runner on my GPU makes the model, the voice lines or the animation clip from a prompt. An AI judge checks each model against what was asked before it lands. Every night the same machine renders every model and grades the judges against labelled sets.
+
+The same setup drives a sister project, a browser port of a real game engine, which is what Hoth plays on.
+
+### CI/CD
+
+| When | What runs |
+| --- | --- |
+| Every pull request | [`ci.yml`](.github/workflows/ci.yml): lint, the Vitest suite, the build and the health check; three Star Wars worlds booted in software GL; the AI pipelines’ contract tests and renders of any changed model; and multiplayer, with two browsers meeting on a stand-in relay |
+| Every push to `main` | [`deploy.yml`](.github/workflows/deploy.yml): the same gates, then `dist/` to the Cloudflare Worker that serves tilakpatell.com ([`wrangler.jsonc`](wrangler.jsonc), [the page](docs/stack/cloudflare.md)), the heavy assets to a storage bucket by hash, and a prerendered page for each route with its own title and preview card |
+| Every night | [`worlds.yml`](.github/workflows/worlds.yml): all seventeen Star Wars worlds booted, each checked to come up without an error; [`ai-health.yml`](.github/workflows/ai-health.yml): the models and the judges, on the GPU at home |
+| Every four hours | The autopilot’s session |
+| When an agent asks | [`gen3d`](.github/workflows/gen3d.yml), [`voices`](.github/workflows/voices.yml) and [`motion`](.github/workflows/motion.yml), on the GPU at home |
 
 ## Under the hood
 
@@ -129,20 +175,6 @@ npm run dev          # http://localhost:5173 (add ?quality=low, mid or high to t
 
 The asset pipelines and the browser checks are in [`scripts/`](scripts), and none is needed to run the site; [`docs/README.md`](docs/README.md) maps the rest of the docs.
 
-### The layout
-
-```
-src/
-├── data/          the content: roles, projects, skills, places
-├── pages/         one file per route
-├── components/    universe/ (the map), galaxy/ (Star Wars), one folder per world
-├── runtime/       the world runtime: one renderer, loop, input, audio and save store
-└── lib/           device tiers, shared rules; lib/three/ for the shared 3D pieces
-scripts/           asset pipelines, the checks, the health measure
-docs/              architecture, decisions, research, designs, plans and the stack
-public/            models, textures, audio and photos
-```
-
 ### How it works
 
 - **Content is data.** Every page and the terminal read from `src/data/`, so a new role is a one-file change.
@@ -151,10 +183,7 @@ public/            models, textures, audio and photos
 - **Rules apart from drawing.** A game’s rules live in a pure, tested `rules.js`; the scene only draws.
 - **Multiplayer without a server.** Pilots meet in rooms on public Nostr relays, each event signed with a per-visit key in a worker; pilots never see each other’s IP addresses.
 - **No runtime calls to asset services.** Every model and texture is made or fetched ahead and committed or published, so the site loads only its own files.
-
-**Deployment.** Every push to `main` runs [`deploy.yml`](.github/workflows/deploy.yml): lint, tests and the build, then `dist/` to the Cloudflare Worker that serves tilakpatell.com ([`wrangler.jsonc`](wrangler.jsonc), [the page](docs/stack/cloudflare.md)), with the heavy assets on a storage bucket by hash. Each route also gets a prerendered page with its own title and preview card (`scripts/prerender.mjs`).
-
-**The autopilot.** A scheduled Claude Code session makes one improvement at a time, checks it in a browser (`scripts/autopilot-check.mjs`), merges it once CI is green and logs it on [`/changes`](https://tilakpatell.com/changes), where any change can be undone. The protocol is [`.claude/skills/autopilot/SKILL.md`](.claude/skills/autopilot/SKILL.md); the queue and switches are in [`docs/autopilot/`](docs/autopilot/README.md).
+- **An endless universe from a seed.** Past the rim, every sector is generated from the universe’s seed and its coordinates, in workers, so the same place is in the same spot for every pilot and has a link that always leads back to it.
 
 ## Credits
 

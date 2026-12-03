@@ -12,6 +12,8 @@ import { float, sin, time, vec3, attribute } from 'three/tsl';
 import { HOUSES } from '../../rules/sorting';
 import { bookcase, chair, fireplace, table } from '../parts/furniture';
 import { commonRoom, roundWalls } from './shared';
+import { createBooks } from '../parts/shelves';
+import { bookpile, candlestick, chandelier, railRound, sconce } from './dress';
 import { createWindows } from '../parts/glass';
 import { figure } from '../../cast/figures';
 
@@ -98,7 +100,17 @@ export default commonRoom({
       }
     }
     // bookcases between them, a hearth, the tables to work at
-    for (const a of [-1.25, 1.25, 2.85, -2.85]) bookcase(kit, { at: [Math.sin(a) * (R - 0.45), 0, Math.cos(a) * (R - 0.45)], ry: a + Math.PI, w: 2, h: 3.4 });
+    const shelves = [-1.25, 1.25, 2.85, -2.85].flatMap((a) => bookcase(kit, { at: [Math.sin(a) * (R - 0.45), 0, Math.cos(a) * (R - 0.45)], ry: a + Math.PI, w: 2, h: 3.4 }));
+    const books = createBooks(shelves, { seed: 41, fill: 0.9 });
+    group.add(books.mesh);
+    // candles to read by: sticks down the tables, brackets by the hearth; books left open and piled; a ring of them under the dome
+    const tapers = [
+      ...[-3, 3].flatMap((x) => [candlestick(kit, { at: [x - 0.9, 0.76, 0] }), candlestick(kit, { at: [x + 0.9, 0.76, 0] })]),
+      ...[-2.3, 2.3].map((x) => sconce(kit, { at: [x, 2.3, -R + 0.75], ry: 0 })),
+      ...chandelier(kit, { at: [0, H - 1.4, 0], r: 1.5, n: 12, drop: 1.4, mat: 'brass' }),
+    ];
+    for (const [x, z, n, seed] of [[-3.3, 0.2, 3, 2], [3.4, -0.15, 4, 7], [-2.4, -0.2, 2, 9], [2.6, 0.25, 2, 14]]) bookpile(kit, { at: [x, 0.76, z], n, seed });
+    railRound(kit, { r: R - 0.02, y: 3.9, mat: kit.paint(BRONZE, { rough: 0.4, metal: 0.8 }) });
     const fireAt = fireplace(kit, { at: [0, 0, -R + 0.5], ry: 0, w: 2.8, h: 2.4, mat: 'ashlar' });
     for (const x of [-3, 3]) {
       table(kit, { at: [x, 0, 0], ry: 0, len: 3, w: 1.1, top: 0.76, mat: 'oak' });
@@ -143,9 +155,11 @@ export default commonRoom({
       fires: [{ at: fireAt, w: 1.5, h: 1.2, tongues: 4 }],
       board: { w: 1.75, h: 1.12, at: [-3.4, 1.62, R - 0.8], ry: Math.PI + 0.37 },
       rug: { colours: ['#18204a', BRONZE, '#0e1430'], r: 4.2, at: [0, 0.01, 0] },
+      tapers,
       live: [
         {
           dispose() {
+            books.dispose();
             dome.dispose();
             domeMat.dispose();
             sky.dispose();

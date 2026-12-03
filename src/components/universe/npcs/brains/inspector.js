@@ -2,8 +2,8 @@
 // the law pulling you over, as a script (lib/ai/tree: a sequence the brain
 // resumes where it was each frame). It comes in ahead of you, off your
 // wing, and tells you to cut your engines (its hello). Hold still (under
-// NPC.hold) for NPC.scan seconds and it scans you: clean (your heat under
-// NPC.wanted, and no old grudge) and it says so and goes; wanted, and it
+// NPC.hold) for NPC.scan seconds and it scans you: clean (no bounty on you
+// that's known here, and no old grudge) and it says so and goes; wanted, and it
 // says so, calls its faction in (a `busted` event: the scene sends the
 // pack) and fights you itself. Fly off (further than NPC.ignore for a
 // moment), or keep it waiting past NPC.patience, and it's the same, with a
@@ -44,9 +44,10 @@ const SCRIPT = sequence(
     bb.held = Math.abs(you.speed ?? 0) < NPC.hold ? bb.held + dt : 0;
     bb.away = apart(me.pos, you) > NPC.ignore || Math.abs(you.speed ?? 0) > NPC.run ? bb.away + dt : 0;
     if (bb.held >= NPC.scan) {
-      // (and a pilot the law already wants, standing.js's world.wanted, on every scan)
+      // (a pilot the law here knows, world.wanted: a bounty heard in this
+      // sector, wanted.js; what you've shot down lately is no business of a scan)
       const mem = me.memory ?? {};
-      const wanted = Boolean(world.wanted) || (world.heat ?? 0) >= NPC.wanted || (mem.grudge ?? 0) > 0 || (mem.shot ?? 0) > 0;
+      const wanted = Boolean(world.wanted) || (mem.grudge ?? 0) > 0 || (mem.shot ?? 0) > 0;
       bb.out = wanted ? turn('busted') : { leave: true, say: 'clean' };
       return DONE;
     }

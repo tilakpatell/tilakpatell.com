@@ -7,7 +7,6 @@ import { ABOUT } from './abouts';
 import { C137 } from './c137';
 import { BRIEFED } from '../tour/brief';
 import { BRIEFS } from '../tour/briefs';
-import { WALKED } from '../tour/chapters/player';
 import { DIAL } from '../rickmorty/world/dimensions/destinations';
 import { EPISODES } from '../rickmorty/adventure/episodes';
 
@@ -38,14 +37,6 @@ describe('which guide a page gets', () => {
     expect(guideFor('/c-137').key).toBe('/c-137');
     expect(guideFor('/c-137/citadel').key).toBe('/c-137/citadel');
     expect(guideFor('/c-137/squanch/deeper')).toBe(null);
-  });
-
-  it('gives the Battlefront world its own on every level and mode, with its keys: Space a hero’s jump', () => {
-    for (const p of ['/battlefront', '/battlefront/hoth', '/battlefront/hoth/galacticAssault']) expect(guideFor(p)?.key, p).toBe('/battlefront');
-    const rows = PAGES['/battlefront'].keys.flatMap((g) => g.rows);
-    expect(rows.find(([k]) => k === 'Space')?.[1]).toMatch(/jump/i);
-    expect(rows.find(([k]) => k === 'double Space')?.[1]).toMatch(/dodge/i);
-    expect(guideFor('/battlefront/hoth/galacticAssault/deeper')).toBe(null);
   });
 
   it('keeps C-137’s keys and tips in a file of their own', () => {
@@ -98,6 +89,24 @@ describe('which guide a page gets', () => {
     expect(tip).toMatch(/Bird World, Gear World and Pluto/);
     expect(tip).toMatch(/meter/);
     expect(tip).toMatch(/back at the portal/);
+  });
+
+  it('tells a planet page’s Esc and look as they are: Esc takes off on Gazorpazorp, the portal is the way out elsewhere, and a click holds the mouse', () => {
+    const rows = PAGES['/c-137/planet'].keys[0].rows;
+    const does = (k) => rows.find(([keys]) => keys === k)?.[1] ?? '';
+    expect(does('Esc')).toMatch(/Gazorpazorp/);
+    expect(does('Esc')).toMatch(/portal/);
+    // (both engines look as C-137 does: runtime/look.js, the pointer held after a click)
+    expect(rows.some(([k]) => k === 'Drag')).toBe(false);
+    const look = C137.keys[0].rows.find(([k]) => k === 'Click, then the mouse');
+    expect(rows).toContainEqual(look);
+  });
+
+  it('says only the planets you walk into count on C-137’s list: Gazorpazorp keeps its own', () => {
+    const tip = C137.tips.find(([where]) => where === 'The planets')?.[1] ?? '';
+    const counts = tip.split(/(?<=\.)\s/).find((s) => /counts on this list/.test(s)) ?? '';
+    expect(counts).toMatch(/walk into/);
+    expect(tip).toMatch(/Gazorpazorp keeps its own/);
   });
 
   it('tips the story on the Citadel’s page: its step heads the line, and the cruiser ends it', () => {
@@ -229,7 +238,6 @@ describe('what C-137’s copy says of the portal gun and the story', () => {
     const told = {
       about: ABOUT['/c-137'],
       tip: C137.tips.find(([where]) => where === 'The portal gun')?.[1] ?? '',
-      tour: WALKED.find((w) => w.id === 'walk-c137').stops[0].text,
       brief: BRIEFS['/c-137'].find((s) => s.id === 'goal').text,
     };
     for (const [where, text] of Object.entries(told)) {

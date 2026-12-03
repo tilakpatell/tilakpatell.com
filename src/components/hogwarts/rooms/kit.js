@@ -7,7 +7,7 @@
 // What moves or repeats in hundreds (candles, owls, jars, books) is
 // instanced by the room itself; what the walk can’t pass is a collider.
 //
-//   MATS: { name: { colour, scan, metres, strength, rough, metal, glow } }
+//   MATS: { name: { colour, scan, from, metres, strength, normal, rough, metal } }
 //   createRoomKit({ tier }) → kit (the house’s look goes on when the room’s group is adopted)
 //     kit.mat(name) → the material (made once a kit; a scan worn when it loads)
 //     kit.paint(hex, opts) → a plain material in the look, by colour (cloth, paint)
@@ -18,6 +18,8 @@
 //     kit.solid(x, z, r) → a circle the walk can’t enter (A’s walk takes circles)
 //     kit.wall(x0, z0, x1, z1, r) → a run of circles along a line
 //     kit.build(group) → { meshes, draws, triangles }: the buckets merged and added
+//       (on low, where no scan is worn, a scanned surface takes a baked tint at its vertices instead:
+//       parts/tint.js; its big boxes are cut into cells a few metres across so a wall has more than four corners)
 //     kit.colliders → [{ at: [x, z], r }]
 //     kit.materials() → every material the kit made (for the room’s reflection, parts/env.js)
 //     kit.dispose() → the merged geometry and the materials freed
@@ -29,6 +31,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import { loadCore, wear } from '../../../lib/three/coreNodes';
+import { tintAt, tintColours } from './parts/tint';
 
 // The castle’s surfaces. Colours are the albedo under the scan (sRGB); a
 // scan’s detail is centred on its mean, so the colour is what the eye reads.
@@ -37,10 +40,18 @@ export const MATS = {
   stonedark: { colour: '#55565a', scan: 'stone', metres: 2.6, strength: 0.6 },
   stonewarm: { colour: '#857c70', scan: 'stone', metres: 2.2, strength: 0.6 },
   ashlar: { colour: '#8e8c88', scan: 'stone', metres: 1.6, strength: 0.5 },
-  flags: { colour: '#5f5d5a', scan: 'tiles', metres: 2.2, strength: 0.7 },
+  // (the castle’s own coursed blocks and its rough stacked stone: public/cc0/castle/, the walls’ scans outside)
+  masonry: { colour: '#9c8d77', scan: 'ashlar', from: 'castle', metres: 2.5, strength: 0.8, normal: 1 },
+  masonrydark: { colour: '#5f5b55', scan: 'ashlar', from: 'castle', metres: 2.5, strength: 0.8, normal: 1 },
+  rubble: { colour: '#7b756b', scan: 'rubble', from: 'castle', metres: 2.5, strength: 0.8, normal: 1 },
+  // (dressed stone is smooth, and wears no scan: on the mouldings, shafts and tracery a scan read three ways at
+  // every pixel was a fifth of the Great Hall’s frame for a grain nobody could see)
+  freestone: { colour: '#b5a58b', rough: 0.85 },
+  flags: { colour: '#6b655c', scan: 'tiles', metres: 2.2, strength: 0.7 },
   rock: { colour: '#55524c', scan: 'rock', metres: 3, strength: 0.75 },
   oak: { colour: '#5c3e27', scan: 'wood', metres: 1.4, strength: 0.6, rough: 0.7 },
   darkoak: { colour: '#3a2719', scan: 'wood', metres: 1.4, strength: 0.6, rough: 0.65 },
+  roofoak: { colour: '#2f1e12', scan: 'wood', metres: 2.2, strength: 0.55, rough: 0.8 },
   board: { colour: '#7a5a3a', scan: 'wood', metres: 1.2, strength: 0.65, rough: 0.8 },
   iron: { colour: '#2c2b29', scan: 'metal', metres: 0.8, strength: 0.5, rough: 0.55, metal: 0.7 },
   brass: { colour: '#b08a3e', rough: 0.35, metal: 0.95 },
@@ -52,7 +63,15 @@ export const MATS = {
   parchment: { colour: '#d9c9a3', rough: 0.9 },
 };
 
+const CASTLE = { base: '/cc0/castle', index: { ashlar: { arm: true }, rubble: { arm: true }, slate: { arm: true } } };
+
 const TIER_SCANS = { low: false, mid: true, high: true, ultra: true };
+// (what a scan would have given a surface, where none is worn: how far its tint goes either way, from the scan’s
+// own strength, and how dark a wall’s foot goes; wood keeps its foot, and metal is too small to need either)
+// (a first try at a fifth of the scan’s strength didn’t show under low’s light at all: half of it does)
+const tintOf = (spec) => (spec.scan === 'metal' ? null : { amp: Math.min(0.34, (spec.strength ?? 0.6) * 0.5), foot: spec.scan === 'wood' ? 0 : 0.3 });
+// (a box’s cells on low, when its surface is tinted: about three metres, eight at most a side)
+const cells = (d) => Math.min(8, Math.max(1, Math.round(d / 3)));
 
 export function createRoomKit({ tier = 'high' } = {}) {
   const mats = new Map();
@@ -66,11 +85,15 @@ export function createRoomKit({ tier = 'high' } = {}) {
   const make = (spec) => {
     const m = new MeshStandardNodeMaterial({ color: new THREE.Color(spec.colour), roughness: spec.rough ?? 0.92, metalness: spec.metal ?? 0 });
     owned.add(m);
+    if (spec.scan && TIER_SCANS[tier] === false && tintOf(spec)) {
+      m.vertexColors = true;
+      m.userData.tint = tintOf(spec);
+    }
     if (spec.scan && TIER_SCANS[tier] !== false)
-      loadCore(spec.scan)
+      loadCore(spec.scan, spec.from === 'castle' ? CASTLE : undefined)
         .then((scan) => {
           if (gone || !scan) return;
-          wear(m, scan, { metres: spec.metres ?? 2, strength: spec.strength ?? 0.6, normal: 0.85 });
+          wear(m, scan, { metres: spec.metres ?? 2, strength: spec.strength ?? 0.6, normal: spec.normal ?? 0.85, ...(spec.mean ? { mean: spec.mean } : {}) });
           m.needsUpdate = true;
         })
         .catch(() => {});
@@ -121,7 +144,7 @@ export function createRoomKit({ tier = 'high' } = {}) {
       return kit;
     },
     box(m, x, y, z, w, h, d, { ry = 0, rx = 0, rz = 0 } = {}) {
-      const g = new THREE.BoxGeometry(w, h, d);
+      const g = kit.resolve(m).userData.tint ? new THREE.BoxGeometry(w, h, d, cells(w), cells(h), cells(d)) : new THREE.BoxGeometry(w, h, d);
       g.translate(0, h / 2, 0);
       return kit.add(m, g, { at: [x, y, z], ry, rx, rz });
     },
@@ -144,6 +167,7 @@ export function createRoomKit({ tier = 'high' } = {}) {
       let draws = 0;
       let triangles = 0;
       for (const [mat, geos] of buckets) {
+        if (mat.userData.tint) for (const x of geos) tint(x, mat.userData.tint);
         const g = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
         for (const x of geos) if (x !== g) x.dispose();
         if (!g) continue;
@@ -188,6 +212,16 @@ function clean(out) {
   return out;
 }
 
+// a piece’s tint at its vertices, where it stands in the room (a wall’s foot is the piece’s own lowest point),
+// and the piece a shade of its own, from where its middle is
+function tint(g, { amp, foot }) {
+  g.computeBoundingBox();
+  const { min, max } = g.boundingBox;
+  const k = tintAt((min.x + max.x) * 0.85 + 3, (min.y + max.y) * 0.85, (min.z + max.z) * 0.85, { amp: amp * 0.5 });
+  const colours = tintColours(g.attributes.position.array, g.attributes.normal.array, { amp, foot: max.y - min.y > 2 ? foot : 0, from: min.y, k });
+  g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+}
+
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
@@ -219,13 +253,18 @@ export function instanced(geometry, material, transforms, { colours = null, shad
 export function countOf(root) {
   let draws = 0;
   let triangles = 0;
-  root.traverse((o) => {
-    if (!o.isMesh || !o.visible) return;
-    const g = o.geometry;
-    const tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
-    const n = o.isInstancedMesh ? o.count : 1;
-    draws += Array.isArray(o.material) ? o.material.length : 1;
-    triangles += tris * n;
-  });
+  // (what is hidden draws nothing, nor does anything under it: the hall’s trees outside Christmas week)
+  const visit = (o) => {
+    if (!o.visible) return;
+    if (o.isMesh) {
+      const g = o.geometry;
+      const tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
+      const n = o.isInstancedMesh ? o.count : 1;
+      draws += Array.isArray(o.material) ? o.material.length : 1;
+      triangles += tris * n;
+    }
+    for (const c of o.children) visit(c);
+  };
+  visit(root);
   return { draws, triangles };
 }

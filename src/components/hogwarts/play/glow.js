@@ -6,8 +6,11 @@
 // Patronus: a silhouette that runs). Everything over 1 in colour, so the
 // house bloom haloes it; nothing in the fog, so a glow far off is still a glow.
 //
-//   createCards({ count, parent }) → { spawn(card), update(dt, camera), clear(), dispose() }
+//   createCards({ count, parent, dark }) → { spawn(card), update(dt, camera), clear(), dispose() }
+//     dark: cards that take light away (a card’s colour is how much of each channel it
+//     takes), for smoke and the cold round a dementor; added light can only ever pale
 //   createBolt(colour) → { group, set(alpha), dispose() }
+//   createOrb(colour) → { group, set(level, t), dispose() }: Lumos, a bead and its ball of glow
 //   createDome({ radius, colour }) → { mesh, set({ alpha, ripple, at }), dispose() }
 //   createLights(scene, n) → { take(), give(light), dispose() }: a fixed set,
 //     so a light coming and going never changes how many the scene has (on
@@ -16,11 +19,12 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { abs, dot, float, normalView, positionLocal, positionViewDirection, pow, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { abs, dot, float, normalView, positionLocal, positionViewDirection, pow, smoothstep, time, uniform, uv, vec3 } from 'three/tsl';
 
 // a soft round card’s colour: hot in the middle, nothing at the edge
-function cardMaterial(gain = 2.4) {
-  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+function cardMaterial(gain = 2.4, dark = false) {
+  // (dark: what is behind kept by one less the card’s colour, so a card darkens what it lies over)
+  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: dark ? THREE.SubtractiveBlending : THREE.AdditiveBlending, premultipliedAlpha: dark });
   const d = uv().sub(0.5).length().mul(2);
   const f = pow(smoothstep(1, 0, d), 1.8);
   m.colorNode = vec3(f.mul(gain));
@@ -29,8 +33,8 @@ function cardMaterial(gain = 2.4) {
   return m;
 }
 
-export function createCards({ count = 256, parent = null } = {}) {
-  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), cardMaterial(), count);
+export function createCards({ count = 256, parent = null, dark = false } = {}) {
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), dark ? cardMaterial(1, true) : cardMaterial(), count);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
   mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
@@ -49,13 +53,22 @@ export function createCards({ count = 256, parent = null } = {}) {
     // { p: [x, y, z], v, life, size, grow (a second), colour: THREE.Color, drag, rise }
     spawn(c) {
       if (live.length >= count) live.shift();
-      const card = free.pop() ?? {};
-      card.p = [c.p[0], c.p[1], c.p[2]];
-      card.v = c.v ? [c.v[0], c.v[1], c.v[2]] : [0, 0, 0];
+      // (a card is made once and used again: its place, its way and its colour are copied into it, so
+      // the caller’s may be a point, a list or a scratch colour, and nothing is made for a card after its first)
+      const card = free.pop() ?? { p: [0, 0, 0], v: [0, 0, 0], colour: new THREE.Color() };
+      if (c.p.isVector3) c.p.toArray(card.p);
+      else {
+        card.p[0] = c.p[0];
+        card.p[1] = c.p[1];
+        card.p[2] = c.p[2];
+      }
+      card.v[0] = c.v ? c.v[0] : 0;
+      card.v[1] = c.v ? c.v[1] : 0;
+      card.v[2] = c.v ? c.v[2] : 0;
       card.life = card.max = c.life ?? 0.5;
       card.size = c.size ?? 0.1;
       card.grow = c.grow ?? 0;
-      card.colour = c.colour;
+      card.colour.copy(c.colour);
       card.drag = c.drag ?? 1.5;
       card.rise = c.rise ?? 0;
       live.push(card);
@@ -127,8 +140,9 @@ export function createBolt(colour) {
   sheath.opacityNode = rim.mul(0.9).add(0.25).mul(alpha);
   sheath.fog = false;
   core.opacity = 1;
-  const inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.3, 4, 8).rotateX(Math.PI / 2), core);
-  const outer = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.45, 4, 10).rotateX(Math.PI / 2), sheath);
+  // (a bolt you can see cross a lawn: a hand’s length of white heat, its sheath a forearm’s, drawn out behind)
+  const inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.5, 4, 8).rotateX(Math.PI / 2), core);
+  const outer = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.8, 4, 12).rotateX(Math.PI / 2).translate(0, 0, -0.12), sheath);
   group.add(outer, inner);
   group.renderOrder = 6;
   return {
@@ -157,11 +171,13 @@ export function createDome({ radius = 1.2, colour = '#cfe6ff' } = {}) {
   const rim = pow(float(1).sub(abs(dot(normalView, positionViewDirection))), 2.5);
   const u = uv();
   // (faint: from inside it the dome is all round you, and a bright grid would be a cage)
-  const lines = pow(abs(u.x.mul(Math.PI * 36).sin()), 160).add(pow(abs(u.y.mul(Math.PI * 18).sin()), 160)).mul(0.07);
+  const lines = pow(abs(u.x.mul(Math.PI * 36).sin()), 160).add(pow(abs(u.y.mul(Math.PI * 18).sin()), 160)).mul(0.12);
   // (the ripple: a ring at its radius round the struck point, in the dome’s own frame)
   const dist = positionLocal.normalize().sub(at).length();
   const ring = smoothstep(0.18, 0, abs(dist.sub(ripple))).mul(smoothstep(2, 0.6, ripple));
-  const glow = rim.mul(1.2).add(lines).add(ring.mul(1.6)).add(0.035);
+  // (a slow shimmer over it, so it is a thing of light and not a wire cage)
+  const shimmer = u.y.mul(9).add(u.x.mul(14)).add(time.mul(1.7)).sin().mul(0.5).add(0.5).mul(0.05);
+  const glow = rim.mul(1.7).add(lines).add(ring.mul(1.8)).add(shimmer).add(0.045);
   m.colorNode = vec3(c.r, c.g, c.b).mul(glow).mul(alpha).mul(1.4);
   m.opacityNode = glow.mul(alpha).clamp(0, 1);
   m.fog = false;
@@ -179,6 +195,45 @@ export function createDome({ radius = 1.2, colour = '#cfe6ff' } = {}) {
     dispose() {
       mesh.geometry.dispose();
       m.dispose();
+    },
+  };
+}
+
+// Lumos: a light with a body, at the wand’s tip. A white-hot bead and a ball
+// of glow round it, brightest through its middle and gone at its edge
+// whichever way it is looked at (a sphere, not a card: it sits in the world,
+// in front of what is behind it and behind what is in front).
+export function createOrb(colour = '#fff1c9') {
+  const c = new THREE.Color(colour);
+  const group = new THREE.Group();
+  const level = uniform(0);
+  const bead = new MeshBasicNodeMaterial({ color: new THREE.Color(1, 1, 1).lerp(c, 0.3).multiplyScalar(6) });
+  bead.fog = false;
+  const halo = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const through = pow(abs(dot(normalView, positionViewDirection)), 2.6);
+  halo.colorNode = vec3(c.r, c.g, c.b).mul(through).mul(level).mul(1.5);
+  halo.opacityNode = through.mul(level).mul(0.7);
+  halo.fog = false;
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), bead);
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), halo);
+  const wide = new THREE.Mesh(glow.geometry, halo);
+  wide.scale.setScalar(1.7);
+  group.add(core, glow, wide);
+  group.renderOrder = 6;
+  group.visible = false;
+  return {
+    group,
+    // k: 0 out, 1 lit; it breathes a little while it is
+    set(k, t = 0) {
+      group.visible = k > 0.01;
+      level.value = k * (0.9 + 0.1 * Math.sin(t * 7.3));
+      core.scale.setScalar(0.6 + k * 0.6);
+    },
+    dispose() {
+      core.geometry.dispose();
+      glow.geometry.dispose();
+      bead.dispose();
+      halo.dispose();
     },
   };
 }

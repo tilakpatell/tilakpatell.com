@@ -3,7 +3,6 @@ import { RiShieldLine } from 'react-icons/ri';
 import { local, useMediaQuery, useReducedMotion } from '../../lib/hooks';
 import { WorldHost, useWorld } from '../../runtime';
 import galaxyModule from './module';
-import { CONTROLS_KEY, readControls } from '../universe/controls';
 import FlightSettings from '../universe/FlightSettings';
 import Hangar from '../universe/Hangar';
 import { SYSTEMS, goalsOf, lightYears, systemById } from './systems';
@@ -19,6 +18,7 @@ import StarfighterHud from './StarfighterHud';
 import LoadingVeil from '../worlds/LoadingVeil';
 import BattleEnd from './BattleEnd';
 import KeysCard from './KeysCard';
+import { FLOWN_KEY, hasFlown, keysUp } from './keyRows';
 import { FlightHud, GameIcon } from '../../runtime/hud';
 import { PowerBar } from '../universe/shared/powerBar';
 
@@ -38,7 +38,7 @@ import { PowerBar } from '../universe/shared/powerBar';
 // While the 3D loads the box says so; without 3D, a note
 // that the galaxy needs it, and the panel and the map still work.
 
-export default function GalaxyView({ system, here, handle, holo = null, ship, loadout, build = null, tune = null, net = null, frozen, onEvent, onArrive, onAt, onBoard, onCrash, onMap, oath = null, found = [], course = null, hangar = false, onHangar = null, skillFx = null, powerPicks = null }) {
+export default function GalaxyView({ system, here, handle, holo = null, quiet = false, controls, onControls, onLive = null, ship, loadout, build = null, tune = null, net = null, frozen, onEvent, onArrive, onAt, onBoard, onCrash, onMap, oath = null, found = [], course = null, hangar = false, onHangar = null, skillFx = null, powerPicks = null }) {
   const labels = useRef({});
   const stars = useRef({});
   const [aim, setAim] = useState(null); // the star the nose is on
@@ -47,15 +47,16 @@ export default function GalaxyView({ system, here, handle, holo = null, ship, lo
   const buffs = useRef(null); // (the row of effects over it)
   const powers = useRef(null); // (the crew's ship powers' bar, inside it: the scene writes that too)
   const hud = useRef(null);
-  const [flown, setFlown] = useState(false);
+  // (flown here before, on this device: the keys card and the line on how to fly wait to be asked for)
+  const [flown, setFlownState] = useState(() => hasFlown(local.get(FLOWN_KEY)));
+  const setFlown = useCallback(() => {
+    setFlownState(true);
+    local.set(FLOWN_KEY, true);
+  }, []);
   const [keysOpen, setKeysOpen] = useState(false); // (the keys card, over the first flight and again from its chip)
-  const [controls, setControlsState] = useState(() => readControls(local.get(CONTROLS_KEY)));
+  // (the flight settings are the page's, kept there: the flight menu's Settings tab changes them too)
+  const setControls = onControls;
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const setControls = (c) => {
-    const next = readControls(c);
-    setControlsState(next);
-    local.set(CONTROLS_KEY, next);
-  };
   // (the flight settings and the Shipyard's door are in the same corner: one at a time, the yard opened by its key as well as by its button)
   const openSettings = useCallback(
     (on) => {
@@ -100,7 +101,7 @@ export default function GalaxyView({ system, here, handle, holo = null, ship, lo
       onCrash,
     },
     onEvent: (e) => {
-      if (e.type === 'launch') setFlown(true);
+      if (e.type === 'launch') setFlown();
       if (e.type === 'aim') {
         setAim(e.id);
         return;
@@ -108,11 +109,14 @@ export default function GalaxyView({ system, here, handle, holo = null, ship, lo
       events.current?.(e);
     },
   });
+  // (how far the 3D has got, for the page, as the universe map says it: 'loading', 'live', or 'flat' with none; the quiet HUD is a flight's)
+  useEffect(() => {
+    onLive?.(meant ? (on ? 'live' : 'loading') : 'flat');
+  }, [onLive, meant, on]);
   // the scene itself, while it's the world on the runtime: its own calls (jump, goTo, fire…)
   const view = { get current() { return rt?.current?.module === galaxyModule ? rt.current.world.scene : null; } };
   // (the war's battle here as the scene has it, for the line over the galaxy and its end card)
   const warInfo = useCallback(() => (rt?.current?.module === galaxyModule ? (rt.current.world.scene?.warInfo?.() ?? null) : null), [rt]);
-  useEffect(() => setFlown(false), [ship]);
 
   // The universe map's jump in holds its tunnel for the galaxy
   // (hyperspace3d/timeline.js's handJump): let go once the galaxy has drawn,
@@ -145,6 +149,7 @@ export default function GalaxyView({ system, here, handle, holo = null, ship, lo
       starfighter: (id, o) => view.current?.starfighter?.(id, o) ?? false, // (a space level's Starfighter Assault here: ?battle=starfighter)
       escape: () => view.current?.escape?.() ?? false,
       dive: () => view.current?.dive?.() ?? false,
+      seat: () => view.current?.seat?.(), // (the cockpit's view: a touch screen's, from the flight menu)
       host: () => host.current,
     };
   }, [handle, on]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -160,9 +165,9 @@ export default function GalaxyView({ system, here, handle, holo = null, ship, lo
   const courseSys = course && course !== hereSys.id ? systemById(course) : null;
   const jump = (id) => view.current?.jump?.(id);
   const onPower = (slot) => view.current?.power?.(slot);
-  // (the card is open over the first flight, and from its chip after; the chip shuts it either way)
-  const showKeys = !flown || keysOpen;
-  const closeKeys = useCallback(() => (setFlown(true), setKeysOpen(false)), []);
+  // (the card is open over the first flight on this device, and from its chip after; the chip shuts it either way)
+  const showKeys = keysUp({ flown, asked: keysOpen });
+  const closeKeys = useCallback(() => (setFlown(), setKeysOpen(false)), [setFlown]);
   const toggleKeys = () => (showKeys ? closeKeys() : setKeysOpen(true));
 
   // the touch buttons (FlightHud's grid, as the universe map's: the held ones keep the finger till it lifts)
@@ -230,6 +235,7 @@ export default function GalaxyView({ system, here, handle, holo = null, ship, lo
             <FlightHud
               flying={Boolean(ship)}
               hudRef={hud}
+              quiet={quiet}
               stickRef={stick}
               vitalsIcon={<RiShieldLine className="fc-shield-icon" aria-hidden="true" />}
               speedIcon={<GameIcon name="hud:speed" className="fc-speed-icon" />}
@@ -244,9 +250,11 @@ export default function GalaxyView({ system, here, handle, holo = null, ship, lo
                 </>
               }
               after={
-                <button type="button" className="galaxy-mapbtn" onClick={onMap}>
-                  Galaxy map
-                </button>
+                !quiet && (
+                  <button type="button" className="galaxy-mapbtn" onClick={onMap}>
+                    Galaxy map
+                  </button>
+                )
               }
               jump={jumpTo}
               controls={buttons}
@@ -254,19 +262,22 @@ export default function GalaxyView({ system, here, handle, holo = null, ship, lo
           )}
           {ship && on && (
             <>
-              <FlightSettings controls={controls} onChange={setControls} open={settingsOpen} onOpen={openSettings} />
+              {/* (quiet: the settings, the keys and the map's button are the flight menu's; the Hangar's door stays, hidden, as H's) */}
+              {!quiet && <FlightSettings controls={controls} onChange={setControls} open={settingsOpen} onOpen={openSettings} />}
               {onHangar && <Hangar open={hangar} onOpen={onHangar} />}
-              <button type="button" className="galaxy-keysbtn" onClick={toggleKeys} aria-expanded={showKeys}>
-                Keys
-              </button>
-              <KeysCard open={showKeys} onClose={closeKeys} />
+              {!quiet && (
+                <button type="button" className="galaxy-keysbtn" onClick={toggleKeys} aria-expanded={showKeys}>
+                  Keys
+                </button>
+              )}
+              {!quiet && <KeysCard open={showKeys} onClose={closeKeys} />}
               {!flown && (
                 <p className="universe-hint galaxy-hint">
                   <span className="universe-hint-keys">
-                    <kbd>W</kbd> <kbd>S</kbd> throttle, <kbd>A</kbd> <kbd>D</kbd> roll, arrows to steer, <kbd>Space</kbd> boost, hold <kbd>F</kbd> to fire, <kbd>G</kbd> your crew’s power and <kbd>X</kbd> the big one once it’s charged, <kbd>V</kbd> cockpit. The named stars are other systems: put the nose on one and <kbd>J</kbd> to jump, or <kbd>M</kbd> for the galaxy map
+                    <kbd>W</kbd> <kbd>S</kbd> throttle, <kbd>A</kbd> <kbd>D</kbd> roll, arrows to steer, <kbd>Space</kbd> boost, hold <kbd>F</kbd> to fire, <kbd>G</kbd> your crew’s power and <kbd>X</kbd> the big one once it’s charged, <kbd>V</kbd> cockpit. The named stars are other systems: put the nose on one and <kbd>J</kbd> to jump, or <kbd>M</kbd> for the galaxy map{quiet ? <>; <kbd>Esc</kbd> the menu</> : null}
                     <GuideCue />
                   </span>
-                  <span className="universe-hint-touch">Drag to fly, hold Boost and Fire, tap your crew’s power; point at a star and tap Jump to go to lightspeed<GuideCue touch /></span>
+                  <span className="universe-hint-touch">Drag to fly, hold Boost and Fire, tap your crew’s power; point at a star and tap Jump to go to lightspeed<GuideCue touch menu={quiet} /></span>
                 </p>
               )}
             </>

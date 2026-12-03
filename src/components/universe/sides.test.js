@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AHEAD_OF, SECTOR_SIDES, SIDES, allKinds, crewAt, factionsOf, kindsOf, namesOf, pick, sideAt, sideFor, sideOf, squadKinds, wingOf } from './sides';
+import { AHEAD_OF, SECTOR_SIDES, SIDES, allKinds, crewAt, factionsOf, kindsOf, lawAt, namesOf, pick, sideAt, sideFor, sideOf, squadKinds, wingOf } from './sides';
 import { SECTORS } from './layout';
 import { CREWS } from './crews';
 import { TROOPS } from './foot';
@@ -165,5 +165,56 @@ describe('whose space it is', () => {
       expect(SIDES[side], side).toBeTruthy();
     }
     expect(sideAt(null, 'main')).toBeNull();
+  });
+});
+
+describe('sides with a holder', () => {
+  const crews = [...CREWS.map((c) => c.id), null];
+  const sectors = ['main', ...Object.keys(SECTOR_SIDES)];
+  const holders = [
+    { id: 'empire', side: 'starwars', lawful: true, own: false },
+    { id: 'federation', side: 'rickmorty', lawful: true, own: false },
+    { id: 'dea', side: 'breakingbad', lawful: true, own: false },
+    { id: 'independent', side: null, lawful: false, own: false },
+    { id: 'E:3,-2:f1', side: null, lawful: true, own: true },
+  ];
+
+  it('give every crew in every sector what they gave before when nobody holds the space', () => {
+    expect(CREWS.length).toBe(4);
+    for (const crew of crews) {
+      for (const sector of sectors) {
+        expect(sideAt(crew, sector, null), `${crew} ${sector}`).toBe(sideAt(crew, sector));
+        expect(crewAt(crew, sector, null), `${crew} ${sector}`).toBe(crewAt(crew, sector));
+      }
+      expect(sideAt(crew, undefined, null), `${crew}`).toBe(sideAt(crew));
+      expect(crewAt(crew, undefined, null), `${crew}`).toBe(crewAt(crew));
+    }
+  });
+
+  it('let a sector of the map’s own win over any holder, and a holder with a side win over the crew', () => {
+    for (const crew of crews) {
+      for (const holder of holders) {
+        for (const [sector, side] of Object.entries(SECTOR_SIDES)) expect(sideAt(crew, sector, holder), `${crew} ${sector} ${holder.id}`).toBe(SIDES[side]);
+        const side = sideAt(crew, 'main', holder);
+        expect(side, `${crew} ${holder.id}`).toBe(holder.side ? SIDES[holder.side] : sideFor(crew));
+        // (the traffic is set by crew: the holder's side's first, or the crew itself where it's its own)
+        const traffic = crewAt(crew, 'main', holder);
+        if (side) expect(sideFor(traffic), `${crew} ${holder.id}`).toBe(side);
+        if (!side || sideFor(crew) === side) expect(traffic, `${crew} ${holder.id}`).toBe(crew);
+      }
+    }
+  });
+
+  it('put the law of whoever holds the space on you, nobody’s where it’s nobody’s', () => {
+    for (const crew of crews) {
+      expect(lawAt(crew), `${crew}`).toBe(sideFor(crew));
+      expect(lawAt(crew, null), `${crew}`).toBe(sideFor(crew));
+      for (const holder of holders) {
+        const law = lawAt(crew, holder);
+        if (!holder.lawful) expect(law, `${crew} ${holder.id}`).toBeNull();
+        else if (holder.side) expect(law, `${crew} ${holder.id}`).toBe(SIDES[holder.side]);
+        else expect(law, `${crew} ${holder.id}`).toBe(sideFor(crew));
+      }
+    }
   });
 });

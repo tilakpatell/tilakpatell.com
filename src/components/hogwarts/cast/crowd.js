@@ -10,7 +10,9 @@
 // of the clip from the instance morph texture (blended between the two
 // nearest, at its own pace and offset), so a table breathes and shifts and
 // nobody moves in unison, and nothing is swapped a frame. A table cheers by
-// moving its places onto the cheer’s mesh.
+// moving its places onto the cheer’s mesh. Each place is drawn from one of
+// three cuts by how far it is from the eye: near (its picture), far, and
+// distant (half the far one’s triangles), the finer two baked when first wanted.
 //
 //   decimate(geometry, cell) → geometry   (pure geometry: the clusters of a
 //     cell, each a vertex at their mean, a seam’s two sides kept apart by
@@ -31,6 +33,8 @@ import { MeshoptSimplifier } from 'three/examples/jsm/libs/meshopt_simplifier.mo
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { createAnimator } from '../../../lib/three/animator';
 import { heightOf, loadFigure } from './figures';
+import { creased } from './normals';
+import { colours } from './paint';
 
 export async function cut(geometry, triangles, { permissive = true } = {}) {
   const index = geometry.index;
@@ -114,6 +118,8 @@ export function bakePose(root) {
       }
       g.setAttribute('uv', new THREE.BufferAttribute(u, 2));
     }
+    // (a far body’s paint, a colour a vertex: paint.js)
+    if (src.attributes.color) g.setAttribute('color', src.attributes.color);
     if (src.index) g.setIndex(Array.from(src.index.array));
     parts.push({ g, material: o.material });
   });
@@ -126,11 +132,19 @@ const FRAMES = { low: 4, mid: 6, high: 8, ultra: 10 };
 // the triangles a figure in the crowd is cut to, by the tier: across the
 // hall (its seams let go), and within NEAR metres of the eye (its seams kept,
 // so a face at the next table is a face)
-const CUT = { low: 700, mid: 1100, high: 1500, ultra: 2600 };
+// (the far cut carries its paint at its vertices, paint.js, so it no longer
+// needs triangles to hold an atlas together: at 1,500 the hall’s 218 places
+// were 327,000 triangles on high, two fifths of the room’s budget)
+const CUT = { low: 500, mid: 700, high: 900, ultra: 2600 };
 const CUT_NEAR = { low: 0, mid: 3200, high: 3800, ultra: 7000 };
 // (within the next table but one: at 7.5 m and 4,500 the hall's crowd alone
 // came to 415,000 triangles on high, half the room's budget)
 const NEAR = 6; // m
+// and past DISTANT metres, the far end of a hall: a figure there is a few dozen pixels high, and is cut to
+// half the far cut again (its paint at its vertices as the far cut’s is). Most of the hall’s school is that
+// far from wherever you stand in it, so this is where its triangles were going.
+const CUT_DISTANT = { low: 0, mid: 0, high: 450, ultra: 1300 };
+const DISTANT = 15; // m
 const RELOD = 0.4; // s between looks at who is near
 const cuts = new Map(); // `${body}|${triangles}` → Promise<[geometry]> (each skinned mesh’s, cut)
 
@@ -192,13 +206,46 @@ export function forgetCrowds() {
   bakes.clear();
   cuts.clear();
 }
+// the paint’s picture made small and read back (once a picture), then each vertex’s colour from it
+const PAINT = 128; // texels a side: each the mean of the paint round it
+const pictures = new WeakMap(); // image → { data, width, height } | null
+function painted(g, map) {
+  const image = map?.image;
+  const uv = g.attributes.uv;
+  if (!image || !uv || typeof document === 'undefined') return g;
+  if (!pictures.has(image)) {
+    let read = null;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = PAINT;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(image, 0, 0, PAINT, PAINT);
+      read = ctx.getImageData(0, 0, PAINT, PAINT);
+    } catch {
+      read = null; // (a picture the canvas can’t draw: the body keeps its atlas)
+    }
+    pictures.set(image, read);
+  }
+  const read = pictures.get(image);
+  if (!read) return g;
+  const flat = new Float32Array(uv.count * 2);
+  for (let i = 0; i < uv.count; i++) {
+    flat[i * 2] = uv.getX(i);
+    // (a picture loaded turned over reads from its foot)
+    flat[i * 2 + 1] = map.flipY ? 1 - uv.getY(i) : uv.getY(i);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colours(flat, read.data, read.width, read.height), 3));
+  return g;
+}
+
 async function cutFigure(tpl, triangles, permissive) {
   const key = `${tpl.name}|${triangles}|${permissive}`;
   if (!cuts.has(key)) {
     const meshes = [];
     tpl.scene.traverse((o) => o.isSkinnedMesh && meshes.push(o));
     const share = triangles / Math.max(1, meshes.length);
-    cuts.set(key, Promise.all(meshes.map((m) => cut(m.geometry, share, { permissive }))));
+    // (a cut that crossed the atlas’s seams carries its paint at its vertices: paint.js)
+    cuts.set(key, Promise.all(meshes.map((m) => cut(m.geometry, share, { permissive }).then((g) => (permissive && g !== m.geometry ? painted(g, m.material?.map) : g)))));
   }
   return cuts.get(key);
 }
@@ -252,7 +299,9 @@ async function bakeClip(tpl, { base = null, play = null }, { frames, height, tri
     const baked = bakePose(model);
     if (!baked) break;
     const g = baked.geometry.scale(k, k, k).translate(0, -tpl.ground * k, 0);
-    g.computeVertexNormals();
+    // (the same normals a figure has, smooth to a crease: three’s own are by vertex alone, and a cut
+    // body’s vertex can sit on a fold)
+    g.setAttribute('normal', new THREE.BufferAttribute(creased(g.attributes.position.array, g.index.array), 3));
     g.computeBoundingSphere();
     // (where the hips sit in the baked figure: a sat one’s are well behind its feet)
     if (seat == null && hips) {
@@ -275,7 +324,7 @@ function morphOf(baked) {
   if (morphs.has(baked)) return morphs.get(baked);
   const [first, ...rest] = baked.frames.map((f) => f.geometry);
   const g = new THREE.BufferGeometry();
-  for (const name of ['position', 'normal', 'uv']) if (first.attributes[name]) g.setAttribute(name, first.attributes[name]);
+  for (const name of ['position', 'normal', 'uv', 'color']) if (first.attributes[name]) g.setAttribute(name, first.attributes[name]);
   g.setIndex(first.index);
   const deltas = (name) =>
     rest.map((f) => {
@@ -299,7 +348,7 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
   const group = new THREE.Group();
   group.name = 'hogwarts:crowd';
   const frames = FRAMES[tier] ?? FRAMES.high;
-  const lods = [{ lod: 'far', triangles: CUT[tier] ?? CUT.high, permissive: true }, ...((CUT_NEAR[tier] ?? 0) ? [{ lod: 'near', triangles: CUT_NEAR[tier], permissive: false }] : [])];
+  const lods = [{ lod: 'far', triangles: CUT[tier] ?? CUT.high, permissive: true }, ...((CUT_NEAR[tier] ?? 0) ? [{ lod: 'near', triangles: CUT_NEAR[tier], permissive: false }] : []), ...((CUT_DISTANT[tier] ?? 0) ? [{ lod: 'distant', triangles: CUT_DISTANT[tier], permissive: true }] : [])];
   // each place: its body, where it is in its clip and how fast it goes
   // through it (no two breathe together), what it is doing, how near the eye
   const places = spots.map((s, i) => {
@@ -320,8 +369,8 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
     let n = 0;
     set.slots.length = 0;
     for (const p of places) {
-      // (a place drawn near, if its near set has come; else far)
-      const at = p.lod === 'near' && sets.has(`${body}|${clip}|near`) ? 'near' : 'far';
+      // (a place drawn near or distant, if that set has come; else far)
+      const at = p.lod !== 'far' && sets.has(`${body}|${clip}|${p.lod}`) ? p.lod : 'far';
       if (p.body !== body || p.doing !== clip || at !== lod) continue;
       q.setFromAxisAngle(up, p.yaw ?? 0);
       // (sat: the baked hips put on the seat, turned as the place faces)
@@ -367,7 +416,7 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
   };
 
   const templates = new Map(); // body → template
-  const mats = new Map(); // body → the crowd’s material for it
+  const mats = new Map(); // `${body}|${flat}` → the crowd’s material for it
   // a body doing its clips at a cut, baked (or taken from the shared bakes) and drawn
   const want = async (body, lod) => {
     const tpl = templates.get(body) ?? (await loadFigure(body, rt));
@@ -383,14 +432,17 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
       const how = doing === 'idle' ? { base: name, play: null } : { base: sit ? clips.idle : null, play: name };
       const baked = await bakeShared(tpl, how, { frames, height: h, triangles: spec.triangles, permissive: spec.permissive }).catch(() => null);
       if (!baked?.frames?.length || gone || sets.has(key)) continue;
-      if (!mats.has(body)) {
+      // (a far body draws its vertices’ colours, a near one its picture: two materials a body at most)
+      const flat = Boolean(baked.frames[0].geometry.attributes.color);
+      const mat = `${body}|${flat}`;
+      if (!mats.has(mat)) {
         const src = baked.frames[0].material;
-        const m = new MeshStandardNodeMaterial({ map: src?.map ?? null, color: src?.color ?? new THREE.Color(0xffffff), roughness: 0.85, metalness: 0 });
+        const m = new MeshStandardNodeMaterial({ map: flat ? null : (src?.map ?? null), vertexColors: flat, color: src?.color ?? new THREE.Color(0xffffff), roughness: 0.85, metalness: 0 });
         materials.add(m);
-        mats.set(body, m);
+        mats.set(mat, m);
       }
       const cap = Math.max(2, places.filter((p) => p.body === body).length + 1);
-      const mesh = new THREE.InstancedMesh(morphOf(baked), mats.get(body), cap);
+      const mesh = new THREE.InstancedMesh(morphOf(baked), mats.get(mat), cap);
       // (no influences of its own: the instances’ come from the texture, and the
       // targets are relative, so the base needs none either. An array here
       // the node renderer makes a uniform array of that the texture’s path
@@ -410,11 +462,11 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
       relayout();
     }
   };
-  const nearAsked = new Set();
-  const askNear = (body) => {
-    if (nearAsked.has(body) || !lods.some((l) => l.lod === 'near')) return;
-    nearAsked.add(body);
-    want(body, 'near').catch(() => {});
+  const asked = new Set(); // `${body}|${lod}`: the near and distant cuts, baked when a place first wants one
+  const ask = (body, lod) => {
+    if (asked.has(`${body}|${lod}`) || !lods.some((l) => l.lod === lod)) return;
+    asked.add(`${body}|${lod}`);
+    want(body, lod).catch(() => {});
   };
   const ready = (async () => {
     for (const body of [...new Set(places.map((p) => p.body))]) await want(body, 'far');
@@ -470,8 +522,9 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
         group.updateWorldMatrix(true, false);
         group.worldToLocal(eye.copy(ctx.camera.position));
         for (const p of places) {
-          const lod = Math.hypot(p.at[0] - eye.x, p.at[2] - eye.z) < NEAR ? 'near' : 'far';
-          if (lod === 'near') askNear(p.body);
+          const d = Math.hypot(p.at[0] - eye.x, p.at[2] - eye.z);
+          const lod = d < NEAR ? 'near' : d > DISTANT && lods.some((l) => l.lod === 'distant') ? 'distant' : 'far';
+          if (lod !== 'far') ask(p.body, lod);
           if (lod !== p.lod) {
             p.lod = lod;
             back = true;

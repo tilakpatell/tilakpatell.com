@@ -8,7 +8,7 @@
 // the swap.
 //
 //   createCastle({ house, tier, ground }) → {
-//     group (the near castle), far (the far castle’s mesh), bridge: { group, frame },
+//     group (the near castle, in a holder others may show or hide), far (the far castle’s mesh, the same), mirror (the far castle again, for the lake’s mirror), bridge: { group, frame },
 //     materials, colliders (plan.js’s footprints), floors (its decks and stairs), doors (plan.js’s DOORS),
 //     update(dt, camera, { hour, night, snow, wet }), near (whether the near castle is the one drawn),
 //     stats: { near: triangles, far: triangles, draws }, ready, dispose() }
@@ -26,8 +26,12 @@ import { CASTLE_FLOOR, placeById } from '../../rules/places';
 import { seeded } from '../../../../lib/seeded';
 
 const MATS = ['ashlar', 'rubble', 'slate', 'lead', 'glass', 'timber', 'iron', 'pane'];
+const MODELLED = new Set(['glasshouse', 'boathouse']);
 const PERIOD = 4.2; // s a swing there and back: a pendulum about four metres long
 const SWING = 0.16; // radians each way
+const FINE = 175; // m from the castle’s middle within which its fine work is drawn
+const SHADOW_NEAR = 190; // m from the castle’s middle within which it casts
+const FETCH_PAST = 90; // m past the near castle’s reach at which its scans are asked for
 const HYSTERESIS = 25; // m: the swap back to near waits this much closer, so it never flickers on the line
 
 export function handAngles(hour) {
@@ -44,8 +48,13 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
 
   // the castle, every part but the covered bridge, a mesh a material
   const mesh = createMesh();
-  const ctx = { mesh, ground, far: false, rng: seeded(7) };
-  for (const p of PLAN) if (p.kind !== 'covered') PARTS[p.kind](ctx, p);
+  // (the fine work, the windows’ surrounds and mullions, the string courses, the corbels and the buttresses’
+  // set-offs, in a mesh of its own: drawn only from within FINE metres, where it is more than a pixel, and into
+  // no shadow cascade, where it was most of the castle’s triangles three times over)
+  const fineMesh = createMesh();
+  const ctx = { mesh, fine: fineMesh, ground, far: false, rng: seeded(7) };
+  // (the greenhouses and the boathouse are models, stood by world/placed.js; the far castle keeps its own of them)
+  for (const p of PLAN) if (p.kind !== 'covered' && !MODELLED.has(p.kind)) PARTS[p.kind](ctx, p);
   const geometries = mesh.geometries();
   let triangles = 0;
   for (const name of MATS) {
@@ -61,6 +70,19 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
     triangles += g.attributes.position.count / 3;
   }
 
+  const fine = new THREE.Group();
+  fine.name = 'castle:fine';
+  const fineGeos = fineMesh.geometries();
+  for (const [name, g] of Object.entries(fineGeos)) {
+    const m = new THREE.Mesh(g, materials[name]);
+    m.name = `castle:fine:${name}`;
+    m.castShadow = false;
+    m.receiveShadow = shadows;
+    fine.add(m);
+    triangles += g.attributes.position.count / 3;
+  }
+  group.add(fine);
+  let fineOn = true;
   // the covered bridge, in its own group from its west gate, turned and tilted to the stone circle
   const spec = PLAN.find((p) => p.kind === 'covered');
   const frame = coveredFrame(spec);
@@ -125,18 +147,40 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
   const farTriangles = far.mesh.geometry.attributes.position.count / 3;
 
   const centre = placeById('castle').at;
+  const OWLERY = placeById('owlery').at;
   const reach = FAR[tier] ?? FAR.high;
-  let near = reach > 0;
+  let near = reach > 0 && materials.loaded;
   let t = 0;
   const show = () => {
     group.visible = near;
     far.mesh.visible = !near;
   };
+  // (what the grounds put in the scene, and what others show and hide whole, the arrival on its lake and a
+  // room while you are in it: the choice of near or far is made one level in, so showing the castle again
+  // never brings back the one put away. On low, the arrival’s boats drew both, the near castle’s 134,000
+  // triangles over the far one’s 12,000)
+  const holder = new THREE.Group();
+  holder.name = 'hogwarts:castle:near';
+  holder.add(group);
+  const farHolder = new THREE.Group();
+  farHolder.name = 'hogwarts:castle:far-holder';
+  farHolder.add(far.mesh);
+  // the castle the lake mirrors: the far castle’s one draw, always (grounds.js puts it on the mirror’s
+  // layer alone). The near castle, mirrored, was drawn a second time every frame for a picture the
+  // water ripples to pieces.
+  const mirror = new THREE.Mesh(far.mesh.geometry, far.mesh.material);
+  mirror.name = 'hogwarts:castle:mirror';
+  // and it casts only from near by: the cascades reach sixty metres from the eye, and from the lawn it
+  // was drawn into each of them for shadows that fall nowhere in them
+  const casters = [];
+  group.traverse((o) => o.isMesh && o.castShadow && casters.push(o));
+  let casting = true;
   show();
 
   return {
-    group,
-    far: far.mesh,
+    group: holder,
+    far: farHolder,
+    mirror,
     bridge: { group: bridge, frame, from: spec.from, to: spec.to },
     materials,
     colliders: footprints(),
@@ -153,7 +197,20 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
       materials.set({ night, snow, wet });
       if (camera && reach > 0) {
         const d = Math.hypot(camera.position.x - centre[0], camera.position.z - centre[1]);
-        const want = near ? d < reach : d < reach - HYSTERESIS;
+        // (the stone’s scans, the first time the castle is in reach: by the eye’s whole distance, since the
+        // arrival’s station stands far under the grounds, over which it would otherwise count as near)
+        if (!materials.loaded && Math.hypot(d, camera.position.y - CASTLE_FLOOR) < reach + FETCH_PAST) materials.fetch();
+        // (the Owlery stands off on its knoll: its fine work by its own distance)
+        const dOwl = Math.hypot(camera.position.x - OWLERY[0], camera.position.z - OWLERY[1]);
+        const wantFine = Math.min(d, dOwl + FINE - 120) < (fineOn ? FINE + HYSTERESIS : FINE);
+        if (wantFine !== fineOn) fine.visible = fineOn = wantFine;
+        const cast = d < (casting ? SHADOW_NEAR + HYSTERESIS : SHADOW_NEAR);
+        if (cast !== casting) {
+          casting = cast;
+          for (const o of casters) o.castShadow = cast;
+        }
+        // (and the near castle only once its stone is in: the far cut carries until then, so it never stands bare)
+        const want = materials.loaded && (near ? d < reach : d < reach - HYSTERESIS);
         if (want !== near) {
           near = want;
           show();
@@ -172,6 +229,7 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
     },
     dispose() {
       for (const g of Object.values(geometries)) g.dispose();
+      for (const g of Object.values(fineGeos)) g.dispose();
       bridge.traverse((o) => o.geometry?.dispose());
       handGeo.hour.dispose();
       handGeo.minute.dispose();

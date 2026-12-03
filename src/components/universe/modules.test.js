@@ -1,7 +1,8 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { CREWS } from './crews';
 import { PARTS, STOCK_LOADOUT } from './outfit';
-import { buildModules } from './modules';
+import { OWN_LOOKS, buildModules } from './modules';
 import { ENGINES } from './shipModels';
 
 const SHIPS = CREWS.map((c) => c.id);
@@ -35,8 +36,8 @@ describe('the parts bolted on', () => {
     }
   });
 
-  it('draws a part that borrows another’s look the way that one is drawn', () => {
-    for (const p of PARTS.filter((q) => q.look)) {
+  it('draws a part that borrows another’s look the way that one is drawn, unless it has a model of its own', () => {
+    for (const p of PARTS.filter((q) => q.look && !OWN_LOOKS[q.slot]?.includes(q.id))) {
       const own = buildModules('falcon', { ...STOCK_LOADOUT, [p.slot]: p.id }, ENGINES.falcon);
       const looks = buildModules('falcon', { ...STOCK_LOADOUT, [p.slot]: p.look }, ENGINES.falcon);
       expect(meshes(own.group), p.id).toBe(meshes(looks.group));
@@ -45,6 +46,55 @@ describe('the parts bolted on', () => {
       expect(own.boosterColor, p.id).toBe(looks.boosterColor);
       own.dispose();
       looks.dispose();
+    }
+  });
+
+  it('gives the parts with a model of their own one unlike the look they borrow', () => {
+    const shape = (m) => {
+      const out = [];
+      m.group.traverse((o) => o.isMesh && out.push(o.geometry.attributes.position.count));
+      return out.join(',');
+    };
+    for (const [slot, ids] of Object.entries(OWN_LOOKS)) {
+      for (const id of ids) {
+        const p = PARTS.find((q) => q.slot === slot && q.id === id);
+        expect(p, `${slot} ${id}`).toBeTruthy();
+        // (a look of its own slot's: drawn there before; a gun's look on the secondary or ordnance line is a launcher of its own now)
+        if (!p.look || !PARTS.some((q) => q.slot === slot && q.id === p.look)) continue;
+        const own = buildModules('xwing', { ...STOCK_LOADOUT, [slot]: id }, ENGINES.xwing);
+        const looks = buildModules('xwing', { ...STOCK_LOADOUT, [slot]: p.look }, ENGINES.xwing);
+        expect(shape(own), `${slot} ${id}`).not.toBe(shape(looks));
+        own.dispose();
+        looks.dispose();
+      }
+    }
+    // and each launcher on the ordnance line its own kind
+    const kinds = OWN_LOOKS.ordnance.map((id) => {
+      const m = buildModules('falcon', { ...STOCK_LOADOUT, ordnance: id }, ENGINES.falcon);
+      const out = shape(m);
+      m.dispose();
+      return out;
+    });
+    expect(new Set(kinds).size).toBe(kinds.length);
+  });
+
+  it('settles every part on the hull it’s given, the same each time', () => {
+    for (const kind of SHIPS) {
+      // (a block of a hull round the middle, wider than any hardpoint, to settle on)
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.24), new THREE.MeshBasicMaterial());
+      const ship = new THREE.Group();
+      ship.add(hull);
+      const all = { booster: 'srb', thrusters: 'rcs', guns: 'twin', shields: 'fastcharge', fins: 'fins' };
+      const a = buildModules(kind, all, ENGINES[kind]);
+      ship.add(a.group);
+      const before = a.group.children.map((h) => h.position.toArray());
+      a.seat(hull);
+      const after = a.group.children.map((h) => h.position.toArray());
+      a.seat(hull); // (again: from where it was built, so nothing moves twice)
+      expect(a.group.children.map((h) => h.position.toArray())).toEqual(after);
+      expect(after).not.toEqual(before);
+      for (const at of [...a.nozzles, ...a.muzzles]) for (const v of at) expect(Number.isFinite(v)).toBe(true);
+      a.dispose();
     }
   });
 
@@ -58,5 +108,41 @@ describe('the parts bolted on', () => {
     const fusion = buildModules('cruiser', { ...STOCK_LOADOUT, guns: 'fusion' }, ENGINES.cruiser);
     expect(fusion.muzzles).toHaveLength(1);
     expect(fusion.muzzles[0][2]).toBeLessThan(0); // (out front: the nose is −z)
+  });
+});
+
+describe('the tiers that show on the hull', () => {
+  const holder = (m, name) => m.group.children.find((c) => c.name === name) ?? null;
+  it('wears nothing for a tier under Mk III', () => {
+    for (const kind of SHIPS) {
+      const m = buildModules(kind, STOCK_LOADOUT, ENGINES[kind], { tiers: { hold: 2, scanner: 2 } });
+      expect(meshes(m.group)).toBe(0);
+      m.dispose();
+    }
+  });
+
+  it('wears cargo pods from the hold’s Mk III and a dish from the scanner’s, on every ship', () => {
+    for (const kind of SHIPS) {
+      const m = buildModules(kind, STOCK_LOADOUT, ENGINES[kind], { tiers: { hold: 3, scanner: 3 } });
+      expect(meshes(holder(m, 'cargo')), kind).toBe(2);
+      expect(meshes(holder(m, 'scanner')), kind).toBe(2);
+      m.dispose();
+    }
+  });
+
+  it('grows them at Mk V, and turns the dish as it flies', () => {
+    const size = (tier) => {
+      const m = buildModules('falcon', STOCK_LOADOUT, ENGINES.falcon, { tiers: { hold: tier, scanner: tier } });
+      const g = holder(m, 'cargo').children[0].geometry;
+      g.computeBoundingBox();
+      const dish = holder(m, 'scanner').children[1];
+      const before = dish.rotation.y;
+      m.update(0.5, {});
+      const turned = dish.rotation.y !== before;
+      m.dispose();
+      return { len: g.boundingBox.max.z - g.boundingBox.min.z, turned };
+    };
+    expect(size(5).len).toBeCloseTo(size(3).len * 1.4, 5);
+    expect(size(3).turned).toBe(true);
   });
 });

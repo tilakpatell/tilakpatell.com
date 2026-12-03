@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
-import { attribute, float, length, mx_fractal_noise_float, normalView, smoothstep, time, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { attribute, cameraPosition, float, length, mx_fractal_noise_float, normalView, positionWorld, smoothstep, time, uniform, uv, vec2, vec3 } from 'three/tsl';
 
 const BANKS = { low: 10, mid: 22, high: 36, ultra: 44 };
 
@@ -32,9 +32,14 @@ export function createMist({ route, water = 0, tier = 'high', seed = 5 } = {}) {
   mat.userData.noHouse = true;
   const a = attribute('aMist', 'vec2');
   const p = uv().sub(0.5);
-  const edge = smoothstep(0.5, 0.1, length(p.mul(vec2(1, 2.2))));
   const n1 = mx_fractal_noise_float(vec3(uv().mul(vec2(2.5, 1.2)).add(a.x), time.mul(0.03).add(a.x)), 3).mul(0.5).add(0.5);
-  mat.colorNode = uMoon.mul(edge.mul(n1).mul(0.11).mul(uThick)).mul(float(0.7).add(a.y.mul(0.6)));
+  // (its top edge broken by its own noise, so the banks don't share one straight line along the water)
+  const edge = smoothstep(0.5, 0.1, length(vec2(p.x, p.y.add(n1.sub(0.5).mul(0.3))).mul(vec2(1, 2.2))));
+  // (the far banks stack at the horizon, all at one height: added up they made one bright flat band over the
+  // water, so each fades with its distance from the eye, and right at the eye too, where it filled the frame)
+  const far = length(positionWorld.sub(cameraPosition));
+  const fade = smoothstep(240, 80, far).mul(smoothstep(3, 14, far));
+  mat.colorNode = uMoon.mul(edge.mul(n1).mul(0.11).mul(uThick).mul(fade)).mul(float(0.7).add(a.y.mul(0.6)));
   const mesh = new THREE.InstancedMesh(geo, mat, n);
   mesh.frustumCulled = false;
   mesh.renderOrder = 8;
@@ -186,7 +191,7 @@ export function createSquid({ at = [0, 0, 0], toward = [1, 0], beads = 46, reach
 // in, a curtain of ivy hanging over it that the lanterns catch, and broken
 // rock heaped along the water either side. `at`: the mouth’s middle at the
 // water [x, z]; it faces +z, the way the boats come.
-export function createCliff({ at = [0, 0], water = 0, kit, strands = 70 } = {}) {
+export function createCliff({ at = [0, 0], water = 0, kit, strands = 70, tier = 'high' } = {}) {
   const group = new THREE.Group();
   group.name = 'arrival:cliff';
   const [cx, cz] = at;
@@ -222,10 +227,26 @@ export function createCliff({ at = [0, 0], water = 0, kit, strands = 70 } = {}) 
   mouth.position.set(cx, water - 0.4, cz - 2.6);
   const deep = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   deep.userData.noHouse = true;
-  deep.colorNode = vec3(1.0, 0.5, 0.2).mul(smoothstep(0.5, 0.0, length(uv().sub(vec2(0.5, 0.25))))).mul(0.5);
+  deep.colorNode = vec3(1.0, 0.5, 0.2).mul(smoothstep(0.5, 0.0, length(uv().sub(vec2(0.5, 0.25))))).mul(1.1);
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(4, 3), deep);
   glow.position.set(cx, water + 0.9, cz - 2.5);
   group.add(mouth, glow);
+  // a brazier burning on the rock either side of the mouth: the crag was black against a black sky, and
+  // the way in could not be seen until the boats were under it (their light real but on a phone)
+  const flame = kit.glow('#ffb050', 3.4);
+  for (const e of [-1, 1]) {
+    const bx = cx + e * 6.6;
+    const by = water + 2.6;
+    kit.cyl('iron', bx, by - 1.5, cz + 1.2, 0.05, 0.08, 1.5, { seg: 6 });
+    kit.cyl('iron', bx, by, cz + 1.2, 0.34, 0.16, 0.3, { seg: 8, open: true });
+    kit.add(flame, new THREE.ConeGeometry(0.2, 0.7, 6).translate(0, 0.35, 0), { at: [bx, by + 0.12, cz + 1.2] });
+    kit.add(flame, new THREE.ConeGeometry(0.12, 0.45, 5).translate(0, 0.22, 0), { at: [bx + 0.1, by + 0.12, cz + 1.3] });
+    if (tier !== 'low') {
+      const l = new THREE.PointLight(0xff9a48, 160, 40, 1.6);
+      l.position.set(bx, by + 0.6, cz + 2.4);
+      group.add(l);
+    }
+  }
   // the ivy: strands hung from the lip, leaves cut from noise, lit by the lanterns
   const ivyGeo = new THREE.PlaneGeometry(0.45, 1);
   ivyGeo.translate(0, -0.5, 0);

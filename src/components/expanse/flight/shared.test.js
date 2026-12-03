@@ -70,7 +70,7 @@ const hoth = { id: 'hoth', pois: [{ id: 'echo-base', name: 'Echo Base', at: [120
 const low = (extra = {}) => ({ x: 0, y: 20, z: 0, pitch: 0, yaw: 0, roll: 0, speed: 60, ...extra });
 const snap = (pressed = [], held = []) => ({ pressed: new Set(pressed), action: (name) => held.includes(name) });
 
-function world({ durable = true, loader = fakeLoader(), online = fakeOnline(), groundAt = () => 0, spec = hoth } = {}) {
+function world({ durable = true, loader = fakeLoader(), online = fakeOnline(), groundAt = () => 0, spec = hoth, signIn = async () => 'me', net } = {}) {
   const draw = fakeDraw();
   const told = [];
   let respawned = 0;
@@ -84,7 +84,8 @@ function world({ durable = true, loader = fakeLoader(), online = fakeOnline(), g
     durable: durable ? {} : null,
     makeLoader: () => loader,
     makeOnline: () => online,
-    signIn: async () => 'me',
+    signIn,
+    ...(net ? { net } : {}),
     ...draw,
   });
   shared.join('Alpha');
@@ -308,5 +309,92 @@ describe('the other pilots', () => {
     await flush();
     w.shared.join(null);
     expect(w.online.left).toBe(true);
+  });
+});
+
+describe('a world nothing may be built on', () => {
+  const generated = { id: 'e:3,-2:0:1', pois: [], buildable: false };
+
+  it('says so, and places nothing, kept or not', async () => {
+    const w = world({ spec: generated });
+    await flush();
+    w.shared.step(0.016, low(), snap(['KeyB']));
+    await flush();
+    expect(w.loader.placed).toHaveLength(0);
+    expect(w.toasts()).toEqual(['Nothing can be built on this world.']);
+    expect(w.draw.structures.size).toBe(0);
+  });
+
+  it('writes nothing to the durable world: no sign-in, nothing to take down, nothing held of its own', async () => {
+    let asked = 0;
+    const w = world({ spec: generated, signIn: async () => (asked++, 'me') });
+    await flush();
+    w.shared.step(0.016, low(), snap(['KeyX']));
+    await flush();
+    expect(asked).toBe(0);
+    expect(w.loader.placed).toHaveLength(0);
+    expect(w.loader.removed).toHaveLength(0);
+    expect(w.shared.prompt(low())).toMatchObject({ build: false, unbuild: false, kept: false });
+    expect(w.shared.built()).toEqual([]);
+  });
+
+  // (the owner's rule: nothing a visitor did is lost; a turret stored on such a world before it
+  // became read-only is still drawn there, and still stands)
+  it('still shows what was built there before, and a hit on it writes nothing', async () => {
+    const w = world({ spec: generated });
+    await flush();
+    w.loader.emit({ type: 'add', entity: { id: ID, type: 'turret', owner: 'someone', x: 0, y: 0, z: 0, hp: 100, metadata: {} } });
+    expect(w.draw.structures.has(ID)).toBe(true);
+    w.shared.step(0.016, low(), snap());
+    expect(w.loader.updates).toBeGreaterThan(0);
+    expect(w.loader.damaged).toEqual([]);
+  });
+
+  it('keeps the room: shots still go out', async () => {
+    const w = world({ spec: generated });
+    await flush();
+    w.shared.step(0.016, low(), snap([], ['fire']));
+    expect(w.online.sent.some(([t]) => t === 'shot')).toBe(true);
+  });
+});
+
+describe('the room it joins', () => {
+  // what the world asked of its makers
+  function asked(opts) {
+    const got = { online: null, loader: null };
+    const shared = createSharedWorld({
+      parent: null,
+      palette: [],
+      groundAt: () => 0,
+      durable: {},
+      signIn: async () => 'me',
+      makeLoader: (o) => ((got.loader = o), fakeLoader()),
+      makeOnline: (o) => ((got.online = o), fakeOnline()),
+      ...fakeDraw(),
+      ...opts,
+    });
+    shared.join('Alpha');
+    shared.dispose();
+    return got;
+  }
+
+  it('joins the room of its chart, and keeps what is built under the planet', () => {
+    const spec = { id: 'e:1,0:3:2', pois: [], buildable: false };
+    const got = asked({ spec, net: 'e_1c0_3_2_k4c7' });
+    expect(got.online.planetId).toBe('e_1c0_3_2_k4c7');
+    expect(got.loader.planetId).toBe('e:1,0:3:2');
+    // (with no chart named, the planet's own room: Hoth's is Hoth's)
+    expect(asked({ spec: hoth }).online.planetId).toBe('hoth');
+    expect(asked({ spec }).online.planetId).toBe('e_1c0_3_2');
+  });
+
+  // (online.js hears a hint only in its own room's tags: one in the planet's would be dropped)
+  it('names the cell of a built hint in the room’s own tags', async () => {
+    const w = world({ net: 'hoth_k1c2' });
+    await flush();
+    w.shared.step(0.016, low(), snap(['KeyB']));
+    await flush();
+    expect(w.online.sent).toContainEqual(['built', ID, 'hoth_k1c2/0,0']);
+    expect(w.loader.placed).toHaveLength(1);
   });
 });

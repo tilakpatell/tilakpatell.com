@@ -13,10 +13,12 @@
 // the browser back its turn, so the page never freezes.
 //
 //   createGrounds(rt, { scene, camera, tier, house, hour, week, day, rate, onBuild, skip }) → Promise<{
-//     step(dt, { at: [x, y, z], act, awake }) → { prompt, enter, toast }   (a door’s prompt, a room to go into, a line to show)
+//     step(dt, { at: [x, y, z], act, awake }) → { prompt, enter, toast, events, throw, turn }   (a door’s or a
+//       landmark’s prompt, a room to go into, a line to show; what the term counts, a Willow’s throw, the forest’s turn about)
 //     beforeDraw(renderer)   called by the module’s draw before its chain renders (the lake’s mirror)
 //     groundAt(x, z, y) → the height a figure stands at there (the ground, or a deck or a stair near y)
-//     colliders() → what can’t be walked through (plan.js’s footprints, the shut gates)
+//     colliders() → what can’t be walked through (plan.js’s footprints, the landmarks’, the shut gates)
+//     landmarks, pitch (for play/snitch.js), willow ({ knot, KNOT_R, book })
 //     places, hour, light, weather, clock,
 //     setHour(h), setWeek(w), setRate(k),
 //     passes: the post chain for rt.gfx.post (hooks.js’s chainFor),
@@ -46,12 +48,19 @@ import { createWeather } from './weather';
 import { createAmbience } from './ambience';
 import { chainFor, gradeNode, tierOf } from './hooks';
 import { createCastle } from './castle/castle';
+import { createPlaced } from './placed';
 import { createDoors } from './castle/doors';
-import { floorAt } from './castle/plan';
+import { DOORS, floorAt } from './castle/plan';
+import { createLandmarks } from './landmarks';
 
 const LIGHT_EVERY = 0.1; // s between the light’s updates (a world minute is a real second: no one sees a tenth of it)
-const BLADES = { mid: { side: 160, size: 38 }, high: { side: 220, size: 44 }, ultra: { side: 240, size: 46 } };
+// (the grass close round you: many fine blades, each a tapering three triangles bent over at the tip and standing
+// in tufts, where it was a quarter as many flat triangles nine centimetres wide, which read as a field of spikes.
+// 100,000 blades on high is 300,000 triangles of the 1,400,000 the design gives the grounds)
+const BLADES = { mid: { side: 200, size: 28 }, high: { side: 316, size: 34 }, ultra: { side: 380, size: 38 } };
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
+// the pace’s steps at which a part of the grounds is let go of (grounds.lower)
+export const SHED = { mirror: 2, blades: 3 };
 
 // The kit’s models with every packed vertex attribute widened to floats:
 // the MegaKit’s files are meshopt-quantized (positions as 16-bit triples,
@@ -90,7 +99,8 @@ async function runSliced(job, ms = 30) {
 }
 
 export async function createGrounds(rt, { scene, camera, tier = 'high', house = null, hour = ARRIVE, week = 1, day = 0, rate = 1, onBuild = () => {}, skip = [] } = {}) {
-  // (`skip`: parts left out, for the checks that measure what each costs: 'reflection', 'blades', 'shadows', or a pass of the chain by its kind)
+  // (`skip`: parts left out, for the checks that measure what each costs: 'reflection', 'blades', 'shadows', 'scans'
+  // (the ground’s photo scans), a pass of the chain by its kind, or a thing not drawn: 'ground', 'scatter', 'canopy', 'castle', 'lake', 'sky')
   const off = new Set(skip);
   const T = { ...tierOf(tier) };
   if (off.has('reflection')) T.reflection = false;
@@ -115,8 +125,9 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   await breathe();
 
   // the far ground, and the near cells’ material
-  const farMat = createGroundMaterial({ house, groundMap: maps.groundMap, coverMap: maps.coverMap, tier, sink: true });
-  const nearMat = createGroundMaterial({ house, groundMap: maps.groundMap, coverMap: maps.coverMap, tier });
+  const soil = off.has('scans') ? 'low' : tier;
+  const farMat = createGroundMaterial({ house, groundMap: maps.groundMap, coverMap: maps.coverMap, tier: soil, sink: true });
+  const nearMat = createGroundMaterial({ house, groundMap: maps.groundMap, coverMap: maps.coverMap, tier: soil });
   const farMesh = new THREE.Mesh(farGeometry(land, { tier }), farMat.material);
   farMesh.name = 'hogwarts:ground';
   farMesh.receiveShadow = T.shadows > 0;
@@ -128,7 +139,9 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   const wind = createWind({ strength: 0.45 });
   const kits = new Map();
   const kitFor = (tint, pack = null) => {
-    const kit = pack ?? 'naturemega';
+    // (the nature kit as the grounds use it: sixteen of its models, cut out by scripts/hogwarts-kit.mjs.
+    // The kit’s own files are a family each, and a first visit fetched 4.9 MB of them for these)
+    const kit = pack ?? 'hogwarts';
     const key = `${kit}|${tint ? JSON.stringify(tint) : ''}`;
     if (!kits.has(key)) kits.set(key, loadKit(kit, { house, wind: { time: windTime }, tint, ...(rt?.gfx?.backend === 'webgpu' ? { load: loadWide } : {}) }));
     return kits.get(key);
@@ -149,9 +162,16 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   since = performance.now();
   const castle = createCastle({ house, tier, ground: heightAt });
   scene.add(castle.group, castle.far);
-  castle.far.layers.enable(REFLECTED);
-  castle.group.traverse((o) => o.isMesh && o.layers.enable(REFLECTED));
-  const doors = createDoors({ materials: castle.materials, ground: heightAt });
+  // (the lake mirrors the castle’s light silhouette, castle.mirror, never the near one)
+  scene.add(castle.mirror);
+  castle.mirror.layers.set(REFLECTED);
+  // the hut, the Willow, the greenhouses, the stone circle and the station, where the films put them
+  const placed = createPlaced({ load: (url) => rt.assets.gltf(url), tier, ground: heightAt, onMesh: (o) => o.layers.enable(REFLECTED) });
+  scene.add(placed.group);
+  // the landmarks (grounds/): the Willow, the hut, the greenhouses’ insides, the pitch, the forest’s edge, the bridge’s sway, the station
+  const landmarks = createLandmarks({ house, materials: castle.materials, ground: heightAt, tier, castle, renderer });
+  scene.add(landmarks.group);
+  const doors = createDoors({ materials: castle.materials, ground: heightAt, doors: [...DOORS, ...landmarks.doors] });
   scene.add(doors.group);
   mark('castle', since);
   await breathe();
@@ -168,7 +188,7 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   hemi.layers.enable(REFLECTED);
   if (!scene.fog) scene.fog = new THREE.FogExp2(0x9aa4b0, 0.0015);
   const daylight = createDaylight({ scene, renderer, house, sky, sun, hemi });
-  const lake = createLake({ camera, sky, groundMap: maps.groundMap, tier, reflection: T.reflection });
+  const lake = createLake({ camera, sky, groundMap: maps.groundMap, land, tier, reflection: T.reflection });
   scene.add(lake.mesh, lake.squid);
   if (lake.target) scene.add(lake.target);
   const uNight = uniform(0);
@@ -177,12 +197,13 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   const weather = createWeather(renderer, { tier, outputs: [has('ao') && 'normal', has('traa') && 'velocity'].filter(Boolean), groundMap: maps.groundMap });
   scene.add(weather.group);
   const ambience = createAmbience(rt);
+  for (const [name, things] of Object.entries({ ground: [farMesh, cells.group], scatter: [scatter.group], canopy: [canopy.mesh], castle: [castle.group, castle.far], lake: [lake.mesh], sky: [sky.mesh] })) if (off.has(name)) for (const o of things) o.visible = false;
 
   // the grass close round you, on mid and up
   let blades = null;
   if (T.blades && BLADES[tier]) {
     const patch = BLADES[tier];
-    const grass = createGrass({ ground: maps.groundMap, wind, side: patch.side, size: patch.size, height: 0.42, width: 0.09, root: 0.72, near: 4.5, faceCamera: true });
+    const grass = createGrass({ ground: maps.groundMap, wind, side: patch.side, size: patch.size, height: 0.24, width: 0.028, root: 0.6, near: 1.2, faceCamera: true, shape: 'blade', tufts: true });
     grass.mesh.name = 'hogwarts:blades';
     const noise = wind.uniforms.uWindNoise;
     // (a little greyed, in slow lighter and darker patches, here and there gone dry, as the Road’s are)
@@ -218,7 +239,8 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
     const made = import('../../../lib/three/light/sun')
       .then(async ({ castCascades }) => {
         if (unlit) return;
-        const c = await castCascades(sun, null, { tier, filter: null, video: { shadowDistance: T.shadows, cascades: 2 } });
+        // (the far cascade every fourth frame, the near one every frame: lib/three/light/sun.js’s cadence; the sun moves a degree in four minutes)
+        const c = await castCascades(sun, null, { tier, filter: null, cadence: true, video: { shadowDistance: T.shadows, cascades: 2 } });
         if (unlit) c?.dispose();
         else cascades = c;
       })
@@ -233,13 +255,19 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   let w = weatherAt({ week: termWeek, day, hour });
   let l = lightAt(hour, { week: termWeek, day, weather: w });
   let sinceLight = Infinity;
+  let forestFog = 0; // (the forest’s fog closing round you, 0…1: landmarks.js’s)
   let cold = 0; // (the dementors’ cold, 0…1: the module’s, from Lane F’s rules/dementors.js)
   const relight = () => {
     const h = hourOf(clock);
     const d = Math.floor(clock.t / 24);
     w = weatherAt({ week: termWeek, day: d, hour: h });
     l = lightAt(h, { week: termWeek, day: d, weather: w });
-    daylight.set(l, { cold });
+    // (in the forest the haze thickens and darkens toward the pines’ green-black as it closes)
+    if (forestFog > 0.01) {
+      const k = forestFog;
+      const dim = 0.35 + 0.65 * (1 - k);
+      daylight.set({ ...l, fog: { colour: l.fog.colour.map((v, i) => v * dim + [0.02, 0.03, 0.025][i] * (1 - dim)), density: l.fog.density * (1 + 14 * k * k) } }, { cold });
+    } else daylight.set(l, { cold });
     lake.set(l, { wind: w.wind, rain: w.rain });
     weather.set(w, l);
     sky.wind(0.6 + w.wind);
@@ -256,6 +284,7 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
 
   const clockTower = placeById('clock-tower').at;
   let adoptIn = 1;
+  let lastAt = null;
   return {
     passes,
     get hour() {
@@ -271,6 +300,10 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
       return clock;
     },
     places: PLACES,
+    // (the landmarks’: the pitch for Quidditch, the Willow’s knot for a stone to still it)
+    landmarks,
+    pitch: landmarks.pitch,
+    willow: landmarks.willow,
     // (the sky, for the arrival’s moon over the Astronomy Tower)
     sky,
     land,
@@ -306,10 +339,17 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
       // (a deck or a stair’s step near your height is what you stand on, over the ground or cut into it)
       return floorAt(castle.floors, x, z, y) ?? g;
     },
-    colliders: () => [...castle.colliders, ...doors.colliders()],
+    colliders: () => [...castle.colliders, ...placed.colliders, ...landmarks.colliders, ...doors.colliders()],
     // (before the frame’s chain draws: the lake’s mirror, on high)
     beforeDraw(renderer) {
       lake.reflect(renderer ?? rt?.gfx?.renderer, scene, camera);
+    },
+    // Under the pace (lib/three/pace, through the runtime: a step is the picture drawn softer), what the
+    // grounds can let go of without building a shader again: the lake’s mirror from the second step (the
+    // water takes the sky’s colour instead), the blades from the third. A step back brings them back.
+    lower(level = 0) {
+      lake.mirrored(level < SHED.mirror);
+      if (blades) blades.grass.mesh.visible = level < SHED.blades;
     },
     step(dt, { at = null, act = false, awake = false } = {}) {
       const was = clock.t;
@@ -347,7 +387,18 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
         adoptIn = 1;
         house.adopt(scene);
       }
-      return doors.step(dt, { at, act });
+      // the landmarks, then the doors: a door’s prompt before a landmark’s, one E for whichever is nearer
+      if (at) placed.near(at[0], at[2]);
+      const marks = landmarks.step(dt, { at, act, camera, speed: at ? Math.hypot(at[0] - (lastAt?.[0] ?? at[0]), at[2] - (lastAt?.[2] ?? at[2])) / Math.max(dt, 1e-3) : 0, wind: w.wind });
+      lastAt = at;
+      if (Math.abs(marks.fog - forestFog) > 0.01) {
+        forestFog = marks.fog;
+        sinceLight = Infinity;
+      }
+      if (marks.whoosh) ambience.whoosh?.(marks.whoosh);
+      if (marks.creak) ambience.creak?.(marks.creak);
+      const door = doors.step(dt, { at, act: act && !marks.prompt });
+      return { prompt: door.prompt ?? marks.prompt, enter: door.enter ?? marks.enter, toast: door.toast ?? marks.toast, events: marks.events, throw: marks.throw, turn: marks.turn };
     },
     stats() {
       return { timings, cells: cells.built, wanted: cells.wanted, scatter: scatter.stats, castle: { ...castle.stats, near: castle.near }, canopy: canopy.triangles, weather: weather.stats(), ambience: ambience.stats(), hour: hourOf(clock), week: termWeek };
@@ -366,6 +417,8 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
       nearMat.dispose();
       maps.dispose();
       castle.dispose();
+      placed.dispose();
+      landmarks.dispose();
       doors.dispose();
       lake.dispose();
       sky.dispose();

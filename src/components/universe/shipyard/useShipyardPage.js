@@ -16,9 +16,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { local } from '../../../lib/hooks';
-import { useEconomy } from '../EconomyProvider';
+import { useWallet, useWalletValue } from '../useWallet';
 import { droppedParts, loadoutOf } from '../outfit';
 import { applyYardDraft, keepBuild, keepLoadouts, keepTune, readSaves } from './yardPage';
+import { coreOf } from '../ships/tiers';
 
 const NOTE_MS = 3200;
 const NO_TUNE = Object.freeze({}); // (one object for no tune, so what depends on it isn't rebuilt)
@@ -41,11 +42,17 @@ export function useShipyardPage({ ship, unlocked = [] }) {
   const setTune = (t) => {
     if (ship) setTunes(keepTune(local, tunes, ship, t));
   };
-  const loadout = useMemo(() => loadoutOf(loadouts, ship, unlocked, build, tune), [loadouts, ship, unlocked, build, tune]);
+  const { economy } = useWallet();
+  // (the parts flown: as many as the plant runs, with the reactor's tier the wallet owns for this crew)
+  // (ownedAt says what it owns changed, and only that: on the wallet's every change this made a new
+  // loadout, the same parts in a new object, which the page then told the scene and the other pilots,
+  // each kill re-rendering the page twice over)
+  // (and a part an achievement gives, flown when it's bought instead)
+  const ownedAt = useWalletValue((w) => w.economy?.ownedAt ?? -1);
+  const loadout = useMemo(() => loadoutOf(loadouts, ship, unlocked, build, tune, coreOf(ownedAt >= 0 ? economy : null, ship, build), economy ? (k) => economy.owns(k) : null), [loadouts, ship, unlocked, build, tune, economy, ownedAt]);
   const dropped = useMemo(() => (ship ? droppedParts(loadouts[ship], loadout) : []), [loadouts, ship, loadout]); // (what the plant can't run)
 
   const [yard, setYard] = useState(false);
-  const { economy } = useEconomy();
   const [yardNote, setYardNote] = useState(null);
   const sayYard = (text) => setYardNote({ text, n: Date.now() });
   useEffect(() => {

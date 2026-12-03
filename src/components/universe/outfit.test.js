@@ -34,6 +34,7 @@ import {
   writeOutfit,
 } from './outfit';
 import { WEAPONS } from './weapons';
+import { coreStats } from './ships/profiles';
 
 const SHIPS = CREWS.map((c) => c.id);
 const NONE = []; // (no achievements yet)
@@ -73,6 +74,7 @@ describe('the parts', () => {
 
   it('borrow only the look of a part of their own slot (a weapon line’s, of a gun) that has one of its own', () => {
     const borrowers = PARTS.filter((p) => p.look);
+    // (the parts lane's five, the ion drive to the canards, have models of their own now: modules.js's OWN_LOOKS)
     expect(borrowers.map((p) => p.id).sort()).toEqual(['council', 'crystal', 'darkmatter', 'energon', 'flak', 'incom', 'ion', 'missiles', 'mk2', 'seismic', 'vamonos']);
     for (const p of borrowers) {
       const from = partById(['secondary', 'ordnance'].includes(p.slot) ? 'guns' : p.slot, p.look);
@@ -149,7 +151,7 @@ describe('what a loadout does', () => {
   });
 
   it('says what each part does, in words', () => {
-    expect(partEffects(partById('booster', 'srb'))).toEqual(['Boost +25%', 'Acceleration +20%']);
+    expect(partEffects(partById('booster', 'srb'))).toEqual(['Boost +25%', 'Acceleration +20%', 'Agility −5%']);
     expect(partEffects(partById('guns', 'fusion'))).toEqual(['Fire rate −50%', '3× on hunters']);
     expect(partEffects(partById('shields', 'reinforced'))).toEqual(['Damage taken −20%', 'Recharge −15%']);
     expect(partEffects(partById('booster', STOCK))).toEqual([]);
@@ -385,5 +387,60 @@ describe('the skill tree on the ship (hangar/skills’ fx)', () => {
     const plain = statsOf('xwing', STOCK_LOADOUT);
     expect(plain.armorGame).toBe(1);
     expect(plain.jump).toBe(1);
+  });
+});
+
+describe('the ship’s tiers on its stats', () => {
+  it('is today’s ship with no core, to the last number', () => {
+    const today = statsOf('falcon', STOCK_LOADOUT);
+    expect(statsOf('falcon', STOCK_LOADOUT, null, null, {}, null)).toEqual(today);
+    expect(today).not.toHaveProperty('core');
+    expect(today).toMatchObject({ armor: 1, jump: 1, capacity: 9, boost: 1, agility: 1 });
+  });
+
+  it('takes the shields, the recharge and the reactor from the core', () => {
+    const core = coreStats('falcon', { shields: 5, reactor: 5, hyperdrive: 5 });
+    const s = statsOf('falcon', STOCK_LOADOUT, null, null, {}, core);
+    expect(s.armor).toBeCloseTo(1 / (1.1 * 2), 9);
+    expect(s.capacity).toBe(15);
+    expect(s.jump).toBeCloseTo(0.9 * 0.6, 9);
+    expect(s.core).toEqual({ engines: core.engines, agility: core.agility });
+  });
+
+  it('lets a bigger reactor run what the plant alone could not', () => {
+    const hungry = { ...STOCK_LOADOUT, booster: 'portal', guns: 'fusion' };
+    expect(fits('rv', hungry)).toBe(false);
+    expect(fits('rv', hungry, null, null, coreStats('rv', { reactor: 5 }))).toBe(true);
+    expect(equip('rv', { ...STOCK_LOADOUT, booster: 'portal' }, 'guns', 'fusion', ['showmewhatyougot', 'onestand']).ok).toBe(false);
+    expect(equip('rv', { ...STOCK_LOADOUT, booster: 'portal' }, 'guns', 'fusion', ['showmewhatyougot', 'onestand'], null, null, coreStats('rv', { reactor: 5 })).ok).toBe(true);
+    const saved = { rv: hungry };
+    expect(loadoutOf(saved, 'rv', ['showmewhatyougot', 'onestand'], null, null, coreStats('rv', { reactor: 5 }))).toMatchObject({ booster: 'portal', guns: 'fusion' });
+  });
+
+  it('reads the engines and the agility into the read-out', () => {
+    const plain = Object.fromEntries(readout('xwing', STOCK_LOADOUT).map((r) => [r.id, r.value]));
+    const fast = Object.fromEntries(readout('xwing', STOCK_LOADOUT, null, null, coreStats('xwing', { engines: 5 })).map((r) => [r.id, r.value]));
+    expect(fast.speed).toBeCloseTo(plain.speed * 1.1 * 1.32, 9);
+    expect(fast.agility).toBeCloseTo(plain.agility * 1.12, 9);
+  });
+});
+
+describe('the parts as side-grades', () => {
+  it('gives the strong parts a cost as well as a gain', () => {
+    for (const [slot, id, k] of [['booster', 'portal', 'agility'], ['booster', 'afterburner', 'agility'], ['thrusters', 'racing', 'level'], ['thrusters', 'vector', 'boost'], ['shields', 'vibranium', 'accel']]) expect(partById(slot, id)[k], id).toBeLessThan(0);
+    expect(partById('shields', 'fastcharge').armor).toBeGreaterThan(1);
+  });
+
+  it('has a part in every slot that needs no achievement, two in most', () => {
+    for (const slot of ['booster', 'thrusters', 'guns', 'shields', 'fins']) expect(partsFor(slot).filter((p) => p.id !== STOCK && !p.achievement).length, slot).toBeGreaterThanOrEqual(2);
+  });
+
+  it('opens an achievement’s part to whoever bought it', () => {
+    const portal = partById('booster', 'portal');
+    expect(isOpen(portal, NONE)).toBe(false);
+    expect(isOpen(portal, NONE, (k) => k === 'part:booster:portal')).toBe(true);
+    expect(equip('xwing', STOCK_LOADOUT, 'booster', 'portal', NONE, null, null, null, (k) => k === 'part:booster:portal')).toMatchObject({ ok: true });
+    expect(loadoutOf({ xwing: { booster: 'portal' } }, 'xwing', NONE, null, null, null, (k) => k === 'part:booster:portal').booster).toBe('portal');
+    expect(loadoutOf({ xwing: { booster: 'portal' } }, 'xwing', NONE).booster).toBe(STOCK);
   });
 });

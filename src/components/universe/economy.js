@@ -25,12 +25,26 @@
 // owned, so nobody loses what they had. Pure (no three.js, no DOM), so it's
 // tested in Node.
 //
-// createEconomy({ saves, achievements, standingOf, rankOf, skillOf, later, cancel })
-//   → { credits, xp, level, owned, spent, earned, earn(what, n, { side }),
+// A ship's tier (ships/tiers.js) is an item too: it needs the tier before it
+// (`needs.owns`, a key owned) and, from Mk IV, goods from the hold
+// (`needs.goods`, { id: n }), which the wallet asks its cargo for ({ has(goods),
+// take(goods) }: the hold's, set with setCargo once the hold is made; with
+// none, a need for goods is never met). checkout takes the goods only once
+// everything in the list can be bought. A tier is never sold back.
+//
+// createEconomy({ saves, achievements, standingOf, rankOf, skillOf, cargo, later, cancel })
+//   → { credits, xp, level, owned, spent, earned, earn(what, n, { side, danger }),
 //   canBuy(item), buy(item), checkout(items), canSell(item), sell(item), log,
-//   spend(n), owns(id), grant(ids), record(), on(fn) → off, flush() }
+//   spend(n), credit(n, why), owns(id), ownedAt, grant(ids), setCargo(cargo), record(), on(fn) → off, flush() }
+// (ownedAt: a count that moves each time what's owned does, a buy, a sale or
+// a grant: what a reader that only cares what's fitted watches, so a kill's
+// credits don't re-render it; useWallet.js's useWalletValue)
 // deedToEarn(deed) → an EARN key or null; earnNote(earned) → { text, level }
 // or null; goodStanding(level) → boolean
+// A fight's pay (BY_DANGER) is scaled by where it's earned: its credits ×
+// (1 + DANGER_PAY × danger), the area's danger 0…1 (market/areas.js's areaOf),
+// so a hunter downed far out pays up to two and a half times one at the Core.
+// The xp isn't, so a pilot levels as fast anywhere.
 
 import { RANKS } from '../galaxy/ranks';
 import { CREWS } from './crews';
@@ -43,7 +57,7 @@ export const PILOT_KEY = 'tp-pilot';
 const VERSION = 2; // (1 → 2: the log, empty to start)
 export const SELL_BACK = 0.6; // what a part sold back pays, of its price
 export const LOG_MAX = 30;
-const LOG_KINDS = ['earn', 'buy', 'sell', 'spend'];
+const LOG_KINDS = ['earn', 'buy', 'sell', 'spend', 'credit'];
 // What selling an item pays back: three fifths of its price, in whole credits.
 export const refundOf = (item) => Math.floor((Number.isInteger(item?.price) && item.price > 0 ? item.price : 0) * SELL_BACK);
 // a v1 save is the same shape, with no log yet (v0 or junk isn't migrated:
@@ -69,7 +83,13 @@ export const EARN = {
   found: { credits: 30, xp: 6 },
   standingUp: { credits: 100, xp: 25 }, // a good standing level reached
   allyMade: { credits: 25, xp: 10 },
+  data: { credits: 5, xp: 1 }, // (exploration data sold at a dock, in fives: a credit of data a credit, and a fifth as much xp; explore/record.js)
 };
+// (the spec's section 2, "Combat and events": what's earned in a fight, or
+// for saving someone from one; not a place found, data sold, a quest or a war)
+export const BY_DANGER = Object.freeze(['killHunter', 'killAce', 'killCapital', 'killPirate', 'rescued', 'helped', 'hunterHelped']);
+export const DANGER_PAY = 1.5;
+const dangerOf = (what, v) => (BY_DANGER.includes(what) && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
 // What a deed (standing.js's, as the scene notes it) pays, as an EARN key,
 // or null. Only the deeds that help pay: hurting the law, the ordinary ships
 // or the pirates' pride costs standing and earns nothing, and a capital
@@ -197,6 +217,7 @@ export function createEconomy({
   standingOf = () => null,
   rankOf = () => null,
   skillOf = () => false,
+  cargo: cargoIn = null,
   later = (fn, ms) => setTimeout(fn, ms),
   cancel = (h) => clearTimeout(h),
   now = () => Date.now(),
@@ -218,6 +239,8 @@ export function createEconomy({
   };
   const listeners = new Set();
   let pending = null;
+  let cargo = cargoIn;
+  let ownedAt = 0;
 
   const write = () => {
     pending = null;
@@ -264,8 +287,17 @@ export function createEconomy({
   const isItem = (item) => isObject(item) && isId(item.id) && Number.isInteger(item.price) && item.price >= 0;
   // what an item is owned as: its key, or its id when it has none
   const idOf = (item) => (isId(item.key) ? item.key : item.id);
-  // the first need not met, or null
-  const lock = (needs) => {
+  // whether the hold has these goods ({ id: n }, whole counts), by its own say
+  const hasGoods = (goods) => isObject(goods) && Boolean(cargo) && cargo.has(goods) === true;
+  // goods needed by a list, summed (two tiers each needing a rare need both)
+  const goodsOf = (items) => {
+    const sum = {};
+    for (const item of items) for (const [id, n] of Object.entries(item?.needs?.goods ?? {})) sum[id] = (sum[id] ?? 0) + count(n);
+    return sum;
+  };
+  // the first need not met, or null (`coming`: what's earlier in the same
+  // checkout, owned by the time this is: Mk II and Mk III bought together)
+  const lock = (needs, coming = null) => {
     if (!isObject(needs)) return null;
     if (needs.achievement != null) {
       const have = achievements();
@@ -282,16 +314,18 @@ export function createEconomy({
       if (!rankMet(side, rankOf(side), id)) return 'rank';
     }
     if (needs.skill != null && skillOf(needs.skill) !== true) return 'skill';
+    if (needs.owns != null && !owned.has(needs.owns) && !coming?.has(needs.owns)) return 'previous';
+    if (needs.goods != null && !hasGoods(needs.goods)) return 'goods';
     return null;
   };
 
   // A lock comes before the price: there's no saving up for what you
   // can't have yet, so the hangar says what it needs first. (A plain
   // function, not a method, so buy works handed about on its own.)
-  const canBuy = (item) => {
+  const canBuy = (item, coming = null) => {
     if (!isItem(item)) return { ok: false, why: 'invalid' };
     if (item.stock === true || owns(idOf(item))) return { ok: false, why: 'owned' };
-    const locked = lock(item.needs);
+    const locked = lock(item.needs, coming);
     if (locked) return { ok: false, why: `locked:${locked}` };
     if (credits < item.price) return { ok: false, why: 'credits' };
     return { ok: true, why: null };
@@ -307,7 +341,7 @@ export function createEconomy({
     const seen = new Set();
     let running = 0;
     for (const item of items) {
-      const can = canBuy(item);
+      const can = canBuy(item, seen);
       if (!can.ok) return { ok: false, why: can.why, item, total };
       if (seen.has(idOf(item))) return { ok: false, why: 'owned', item, total };
       seen.add(idOf(item));
@@ -315,12 +349,16 @@ export function createEconomy({
       if (running > credits) return { ok: false, why: 'credits', item, total };
     }
     if (!items.length) return { ok: true, why: null, item: null, total: 0 };
+    const goods = goodsOf(items);
+    if (Object.keys(goods).length && !hasGoods(goods)) return { ok: false, why: 'locked:goods', item: items.find((i) => i?.needs?.goods), total };
+    for (const item of items) if (isObject(item.needs?.goods)) cargo.take(item.needs.goods);
     for (const item of items) {
       credits -= item.price;
       spent += item.price;
       owned.add(idOf(item));
       note('buy', idOf(item), item.price);
     }
+    ownedAt += 1;
     changed();
     return { ok: true, why: null, item: null, total };
   };
@@ -330,6 +368,7 @@ export function createEconomy({
   const canSell = (item) => {
     if (!isItem(item)) return { ok: false, why: 'invalid' };
     if (item.stock === true || idOf(item) === STOCK) return { ok: false, why: 'stock' };
+    if (item.kind === 'tier') return { ok: false, why: 'tier' };
     if (!owned.has(idOf(item))) return { ok: false, why: 'notOwned' };
     return { ok: true, why: null };
   };
@@ -371,9 +410,10 @@ export function createEconomy({
       const k = count(n);
       if (!known(EARN, what) || !k) return { credits: 0, xp: 0, levelUp: null };
       const rate = known(SIDE_RATES, side) ? SIDE_RATES[side] : 1;
+      const where = 1 + DANGER_PAY * dangerOf(what, opts?.danger);
       const was = levelOf(xp);
       const got = {
-        credits: Math.round(EARN[what].credits * k * rate),
+        credits: Math.round(EARN[what].credits * k * rate * where),
         xp: Math.round(EARN[what].xp * k * rate),
       };
       credits += got.credits;
@@ -389,7 +429,7 @@ export function createEconomy({
       changed();
       return { ...got, levelUp: now > was ? now : null };
     },
-    canBuy,
+    canBuy: (item) => canBuy(item), // (one argument: handed to a map, its index is no checkout)
     buy: (item) => checkout([item]).ok,
     checkout,
     canSell,
@@ -397,6 +437,7 @@ export function createEconomy({
       if (!canSell(item).ok) return false;
       const back = refundOf(item);
       owned.delete(idOf(item));
+      ownedAt += 1;
       credits += back;
       note('sell', idOf(item), back);
       changed();
@@ -405,6 +446,17 @@ export function createEconomy({
     // (a copy, newest last)
     get log() {
       return log.map((e) => ({ ...e }));
+    },
+    // credits in for something sold that the wallet never owned (goods at a
+    // station, market/trade.js): whole credits, earned but no xp, `why` on
+    // the log
+    credit(n, why = 'credits') {
+      if (!Number.isInteger(n) || n <= 0) return false;
+      credits += n;
+      earned += n;
+      note('credit', typeof why === 'string' && why ? why : 'credits', n);
+      changed();
+      return true;
     },
     // credits spent on something that isn't kept (a bounty paid off,
     // wanted.js): whole credits, and only what you have
@@ -417,11 +469,19 @@ export function createEconomy({
       return true;
     },
     owns,
+    get ownedAt() {
+      return ownedAt;
+    },
+    setCargo(next) {
+      cargo = next ?? null;
+    },
     grant(ids) {
       if (!Array.isArray(ids)) return;
       const before = owned.size;
       for (const id of ids) if (isId(id)) owned.add(id);
-      if (owned.size !== before) changed();
+      if (owned.size === before) return;
+      ownedAt += 1;
+      changed();
     },
     record,
     on(fn) {

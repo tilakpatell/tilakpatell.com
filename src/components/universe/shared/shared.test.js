@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { FROM, SIDE_EFFECT, resolve, uncomment } from '../../../../scripts/health/graph.mjs';
 import * as online from './online';
 import * as flying from './flying';
 import * as room from './room';
@@ -8,23 +11,79 @@ import * as powerBar from './powerBar';
 import * as fit from './fit';
 import * as space from './space';
 import * as capitals from './capitals';
+import * as menu from './menu';
+import * as foot from './foot';
+import * as crew from './crew';
 
 // The universe's face: exactly these names and nothing else
 const FACE = [
-  [online, ['STALE_MS', 'cleanName', 'createLimiter', 'isMate']],
+  [online, ['EXPANSIONS', 'STALE_MS', 'cleanName', 'createLimiter', 'isMate']],
   [flying, ['BUILT_KINDS', 'POWERS', 'armsView', 'arsenalOf', 'blastPunch', 'chargeFor', 'createArmory', 'difficultyOf', 'createGalaxyPowers', 'createPowerTiles', 'createPowers', 'createRounds', 'createUniqueArms', 'fan', 'gainPower', 'picksFor', 'powerOn', 'powersView', 'pressPower', 'retunePowers', 'steer', 'stepPowers', 'turnToward']],
   [room, ['joinAsVisitor']],
-  [hangar, ['LINES', 'POWERS', 'POWER_ICONS', 'POWER_KEYS', 'SHIP_WEAPONS', 'SKILL_NODES', 'STOCK_LOADOUT', 'ShipyardBody', 'armsView', 'arsenalOf', 'createArmory', 'crewById', 'picksFor', 'powersOf', 'useYard']],
-  [wallet, ['EARN', 'LEVELS', 'TITLES', 'createPayLedger', 'tellSkills', 'useEarn', 'useEconomy']],
+  [hangar, ['LINES', 'POWERS', 'POWER_ICONS', 'POWER_KEYS', 'SHIP_WEAPONS', 'SKILL_NODES', 'STOCK_LOADOUT', 'ShipyardBody', 'armsView', 'arsenalOf', 'createArmory', 'crewById', 'partsSheet', 'picksFor', 'powersOf', 'shipSheet', 'signatureLine', 'systemRows', 'useYard']],
+  [wallet, ['EARN', 'LEVELS', 'TITLES', 'createPayLedger', 'tellSkills', 'useEarn', 'useEconomy', 'useWallet', 'useWalletValue']],
   [powerBar, ['PowerBar']],
   [fit, ['statsOf', 'useShipyardPage']],
-  [space, ['PLACES', 'SECTORS', 'SECTOR_RADIUS', 'sectorOf']],
+  [space, ['PALETTE', 'PLACES', 'SECTORS', 'SECTOR_RADIUS', 'mapSectorOf', 'sectorOf', 'tint']],
   [capitals, ['HULLS', 'SUBSYSTEMS', 'TURRETS']],
+  [menu, ['GroundMenu', 'readGroundTab', 'useFlightMode']],
 ];
 
 describe('universe/shared', () => {
   it.each(FACE.map(([mod, names], i) => [i, mod, names]))('face %i lends exactly its names', (_, mod, names) => {
     expect(Object.keys(mod).sort()).toEqual([...names].sort());
     for (const n of names) expect(['function', 'object', 'number']).toContain(typeof mod[n]);
+  });
+});
+
+// The faces a landing borrows: the walk, its camera and its words (light),
+// and the crew's figures (heavy, for a lazy import), with a string among them
+// (SHIP_KEY), so they're held here rather than by FACE's types
+const LANDING = [
+  [foot, ['CAM', 'FOOT', 'FOOT_FOV', 'FOOT_WORDS', 'LAND_WORDS', 'METRE', 'SHIP_NAMES', 'chaseView', 'createJump', 'easeView', 'motionOf', 'person', 'walk']],
+  [crew, ['PARTY', 'SHIP_KEY', 'builtFigure', 'loadPartyFigure', 'parseShip']],
+];
+
+const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
+// every file a source reaches by static imports (an import() is another chunk, later)
+async function reach(entry) {
+  const seen = new Set([ROOT + entry]);
+  for (const f of seen) {
+    const text = uncomment(readFileSync(f, 'utf8'));
+    for (const m of [...text.matchAll(FROM), ...text.matchAll(SIDE_EFFECT)]) for (const to of await resolve(m[2], f)) if (/\.jsx?$/.test(to)) seen.add(to);
+  }
+  return [...seen].map((f) => f.slice(ROOT.length));
+}
+
+describe('universe/shared, for a landing', () => {
+  it('the landing’s faces lend exactly their names', () => {
+    for (const [mod, names] of LANDING) {
+      expect(Object.keys(mod).sort()).toEqual([...names].sort());
+      for (const n of names) expect(mod[n]).toBeDefined();
+    }
+  });
+
+  it('the crew face never reaches footScene', async () => {
+    const files = await reach('src/components/universe/shared/crew.js');
+    // (it reaches the figures, so the check means something)
+    expect(files).toContain('src/components/universe/footFigures.js');
+    expect(files.filter((f) => f.endsWith('universe/footScene.js'))).toEqual([]);
+  });
+
+  // (one art: the Meshy cast and the classic wardrobe's gear draw in a toon ramp, as
+  // scripts/health/art-mix.mjs reads one, and stay footScene's)
+  it('the crew face reaches no toon ramp', async () => {
+    const files = await reach('src/components/universe/shared/crew.js');
+    const ramp = /\bMeshToonMaterial\b|\bgradientMap\b/;
+    expect(files.filter((f) => ramp.test(uncomment(readFileSync(ROOT + f, 'utf8'))))).toEqual([]);
+    // (the looks' data it reads, but not the cast, nor the gear that dresses a figure)
+    expect(files).toContain('src/components/rickmorty/wardrobe/looks.js');
+    expect(files.filter((f) => /rickmorty\/(portal\/(meshyCast|toonCore)|wardrobe\/(wear|wearCore|gear))\.js$/.test(f))).toEqual([]);
+  });
+
+  it('the walk’s face stays light', async () => {
+    const files = await reach('src/components/universe/shared/foot.js');
+    expect(files).toContain('src/components/universe/foot.js');
+    expect(files.filter((f) => /universe\/(footScene|footFigures|crewFigures|scene)\.js$/.test(f))).toEqual([]);
   });
 });

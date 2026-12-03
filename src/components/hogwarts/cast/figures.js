@@ -8,7 +8,8 @@
 // drawn in code.
 //
 //   STAND_IN: { name: middle-earth figure }    HEIGHTS: { name: metres }
-//   manifest(rt) → Promise<{ name: { file, height? } }>  (Lane B’s cast.json, or {})
+//   manifest(rt) → Promise<{ name: entry }>  (Lane B’s cast.json’s figures: height, cuts, clips, hipsY; or {})
+//   cutOf(entry, tier) → the file of Lane B’s cut for the tier (hq on high, the plain on mid, lo on low)
 //   heightOf(name) → metres
 //   loadFigure(name, rt) → Promise<template | null>
 //   figure(name, { rt, height, seed, ink, material }) → { group, ready, set({ base, speed }),
@@ -22,6 +23,8 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { createAnimator } from '../../../lib/three/animator';
 import { faceAhead, forFigure, heading } from '../../../lib/three/clipLibrary';
 import { inkHull } from '../../../lib/three/inkNodes';
+import { creased, facing } from './normals';
+import { even } from './skin';
 
 // (Lane B’s folder, which has nothing in it until its first figures land: built
 // here from its parts so the pack check doesn’t ask the install for a folder
@@ -73,8 +76,8 @@ export function manifest(rt) {
     listed = Promise.resolve(typeof fetch === 'function' ? fetch(`${OWN}/cast.json`) : null)
       .then((r) => (r?.ok ? r.json() : {}))
       .then((j) => {
-        // (a list of { name, file }, or a map of name → entry, bare or under `figures`
-        // as Lane B writes it: { height, cuts: { hq, mid, lo }, clips: { idle, walk, run }, hipsY })
+        // (Lane B writes { about, figures: { name: { height, cuts, clips, hipsY, tint } } };
+        // a list of { name, file } is read too)
         const list = Array.isArray(j) ? j : Array.isArray(j?.figures) ? j.figures : null;
         if (list) return Object.fromEntries(list.filter((e) => e?.name).map((e) => [e.name, e]));
         if (j?.figures && typeof j.figures === 'object') return j.figures;
@@ -86,33 +89,76 @@ export function manifest(rt) {
 }
 
 const templates = new Map();
-// (Lane B’s three cuts: the high one for high and ultra, the low one for low)
-export const cutFor = (rt) => ({ ultra: 'hq', high: 'hq', mid: 'mid', low: 'lo' })[rt?.quality?.tier ?? 'high'] ?? 'mid';
+// (the three cuts: the middle one on high and mid, the low one on low, the
+// fine one kept for ultra. On high the fine cut was twice the triangles for a
+// figure a few hundred pixels tall, the staff at the high table 115,000 of a
+// room’s 800,000, and its seated cloth is the least whole of the three)
+export const cutFor = (rt) => ({ ultra: 'hq', high: 'mid', mid: 'mid', low: 'lo' })[rt?.quality?.tier ?? 'high'] ?? 'mid';
 
 export function loadFigure(name, rt) {
   if (templates.has(name)) return templates.get(name);
   const p = manifest(rt)
     .then((list) => {
       const own = list[name];
-      // (the cut for the device’s detail, and the figure’s own idle, walk and run beside it)
-      if (own) return { model: `${OWN}/${own.cuts?.[cutFor(rt)] ?? own.cuts?.mid ?? own.file ?? `${name}.glb`}`, clips: LOCO.map((c) => (own.clips?.[c] ? `${OWN}/${own.clips[c]}` : null)) };
+      if (own) return { model: `${OWN}/${cutOf(own, rt?.quality?.tier) ?? own.file ?? `${name}.glb`}`, clips: LOCO.map((c) => (own.clips?.[c] ? `${OWN}/${own.clips[c]}` : null)), entry: own };
       const me = STAND_IN[name] ?? 'hobbit';
-      return { model: `${ME}/${me}.glb`, clips: LOCO.map((c) => `${ME}/${me}-${c}.glb`) };
+      return { model: `${ME}/${me}.glb`, clips: LOCO.map((c) => `${ME}/${me}-${c}.glb`), entry: null };
     })
-    .then(({ model, clips }) => Promise.all([model, ...clips].map((u) => (u ? Promise.resolve(rt?.assets?.gltf?.(u)).catch(() => null) : null))))
-    .then(([g, ...files]) => made(name, g, files))
+    .then(({ model, clips, entry }) => Promise.all([model, ...clips].map((u) => (u ? Promise.resolve(rt?.assets?.gltf?.(u)).catch(() => null) : null))).then((files) => [entry, ...files]))
+    .then(([entry, g, ...files]) => made(name, g, files, entry))
     .catch(() => null);
   templates.set(name, p);
   p.then((t) => !t && templates.get(name) === p && templates.delete(name));
   return p;
 }
 
-async function made(name, g, files) {
+// Lane B’s cut for the device’s detail (cutFor’s rule): hq on ultra, the plain one on high and mid, lo on low
+export const cutOf = (entry, tier = 'high') => (entry?.cuts ? (entry.cuts[cutFor({ quality: { tier } })] ?? entry.cuts.mid ?? null) : null);
+
+async function made(name, g, files, entry = null) {
   const scene = g?.scene;
   const hips = scene?.getObjectByName('Hips');
   if (!hips?.parent) return null;
+  // (its normals made again, smooth to a crease, once, in the model as loaded: normals.js says why)
+  scene.traverse((o) => {
+    const g = o.geometry;
+    const nrm = g?.attributes.normal;
+    if (!g?.index || !nrm || g.userData.creased) return;
+    const pos = g.attributes.position;
+    const flat = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      flat[i * 3] = pos.getX(i);
+      flat[i * 3 + 1] = pos.getY(i);
+      flat[i * 3 + 2] = pos.getZ(i);
+    }
+    const made = creased(flat, g.index.array);
+    // (back into the model’s own packed normals: a byte an axis is enough for a toy’s paint)
+    for (let i = 0; i < nrm.count; i++) if (made[i * 3] || made[i * 3 + 1] || made[i * 3 + 2]) nrm.setXYZ(i, made[i * 3], made[i * 3 + 1], made[i * 3 + 2]);
+    nrm.needsUpdate = true;
+    g.userData.creased = true;
+    // (and its skin’s cliffs worn down, so a coat sat down in is not pulled into spikes: skin.js)
+    const sj = g.attributes.skinIndex;
+    const sw = g.attributes.skinWeight;
+    if (!o.isSkinnedMesh || !sj || !sw) return;
+    const joints = new Uint16Array(sj.count * 4);
+    const weights = new Float32Array(sw.count * 4);
+    for (let i = 0; i < sj.count; i++)
+      for (let k = 0; k < 4; k++) {
+        joints[i * 4 + k] = sj.getComponent(i, k);
+        weights[i * 4 + k] = sw.getComponent(i, k);
+      }
+    if (!even(flat, g.index.array, joints, weights, { bones: o.skeleton.bones.length })) return;
+    for (let i = 0; i < sj.count; i++) {
+      sj.setXYZW(i, joints[i * 4], joints[i * 4 + 1], joints[i * 4 + 2], joints[i * 4 + 3]);
+      sw.setXYZW(i, weights[i * 4], weights[i * 4 + 1], weights[i * 4 + 2], weights[i * 4 + 3]);
+    }
+    sj.needsUpdate = true;
+    sw.needsUpdate = true;
+  });
   scene.updateMatrixWorld(true);
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
+  // (Lane B gives the hips’ height that stands a clip’s soles on the floor: the bone’s own sinks them a little)
+  const hipsY = entry?.hipsY ?? hips.position.y;
   const own = {};
   LOCO.forEach((c, i) => {
     const a = files[i]?.animations?.[0];
@@ -121,7 +167,7 @@ async function made(name, g, files) {
   // (a figure of the shared rig without its own walk takes the library’s, fitted to its hips)
   if (!own.idle || !own.walk) {
     const key = `hogwarts:${name}`;
-    const got = await Promise.all(LOCO.map((c) => forFigure(c, { hipsY: hips.position.y, up, key }).catch(() => null)));
+    const got = await Promise.all(LOCO.map((c) => forFigure(c, { hipsY, up, key }).catch(() => null)));
     LOCO.forEach((c, i) => {
       if (!own[c] && got[i]) own[c] = got[i];
     });
@@ -133,7 +179,53 @@ async function made(name, g, files) {
   const crown = scene.getObjectByName('head_end') ?? scene.getObjectByName('Head');
   const top = (crown ? crown.getWorldPosition(new THREE.Vector3()).y : box.max.y) - ground;
   if (!(top > 0.1)) return null;
-  return { name, scene, own, up, hipsY: hips.position.y, ahead: own.walk ? heading(own.walk, up) : null, top, ground };
+  return { name, scene, own, up, hipsY, ahead: own.walk ? heading(own.walk, up) : null, top, ground, height: entry?.height ?? null };
+}
+
+// A skinned mesh’s reach: a sphere round it as it stands, grown to hold it
+// sat, reaching or mid-stride (its bones turn inside the figure; what
+// carries it across the ground is its group). Measured once a geometry, as
+// first posed, and shared by every figure and hull drawn from it.
+const REACH = 1.8;
+function reachOf(o) {
+  const g = o.geometry;
+  if (g.userData.reach) return g.userData.reach;
+  if (!o.isSkinnedMesh) {
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    return g.boundingSphere;
+  }
+  o.computeBoundingSphere();
+  const s = o.boundingSphere;
+  if (!s || !(s.radius > 0) || !Number.isFinite(s.radius)) return null;
+  const reach = s.clone();
+  reach.radius *= REACH;
+  g.userData.reach = reach;
+  if (g.userData.hull) g.userData.hull.userData.reach = reach;
+  return reach;
+}
+
+// The geometry a figure’s ink hull draws: the figure’s own vertices, without
+// the triangles folded under their neighbours (normals.js’s `facing` says
+// why). Made once a geometry and kept on it, so every clone’s hull shares it.
+function hullOf(g) {
+  if (g.userData.hull) return g.userData.hull;
+  const pos = g.attributes.position;
+  const ink = g.attributes.inkNormal;
+  if (!g.index || !ink) return g;
+  const flat = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    flat[i * 3] = pos.getX(i);
+    flat[i * 3 + 1] = pos.getY(i);
+    flat[i * 3 + 2] = pos.getZ(i);
+  }
+  const hull = new THREE.BufferGeometry();
+  for (const name of Object.keys(g.attributes)) hull.setAttribute(name, g.attributes[name]);
+  hull.setIndex(new THREE.BufferAttribute(facing(flat, ink.array, g.index.array), 1));
+  hull.boundingSphere = g.boundingSphere;
+  hull.boundingBox = g.boundingBox;
+  if (g.userData.reach) hull.userData.reach = g.userData.reach;
+  g.userData.hull = hull;
+  return hull;
 }
 
 export const forgetFigures = () => {
@@ -159,7 +251,7 @@ export function moveFor(speed, walk, run) {
   return 1;
 }
 
-export function figure(name, { rt = null, height = heightOf(name), seed = 0, ink = (rt?.quality?.tier ?? 'high') !== 'low', material = null } = {}) {
+export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.quality?.tier ?? 'high') !== 'low', material = null } = {}) {
   const group = new THREE.Group();
   group.name = `hogwarts:${name}`;
   let st = null;
@@ -178,18 +270,31 @@ export function figure(name, { rt = null, height = heightOf(name), seed = 0, ink
         if ('metalness' in o.material) o.material.metalness = 0;
       }
       materials.add(o.material);
-      o.frustumCulled = false; // (a skinned mesh’s bounds don’t follow its pose)
       o.castShadow = !material;
     });
-    const k = height / Math.max(tpl.top, 1e-3);
+    // (the height asked for, else Lane B’s for its figure, else the cast’s as this lane reads it)
+    const k = (height ?? tpl.height ?? heightOf(name)) / Math.max(tpl.top, 1e-3);
     model.scale.setScalar(k);
     model.position.y = -tpl.ground * k;
     group.add(model);
-    if (ink && !material) materials.add(inkHull(model, INK / k));
+    if (ink && !material) {
+      materials.add(inkHull(model, INK / k));
+      model.traverse((o) => {
+        if (o.userData.ink) o.geometry = hullOf(o.geometry);
+      });
+    }
     const anim = createAnimator(model, { clips: tpl.own, hipsY: tpl.hipsY, up: tpl.up, key: `hogwarts:${name}:${k.toFixed(2)}`, seed, unit: k });
     const strides = anim.loco?.strides ?? {};
     st = { model, anim, materials, walkV: strides.walk?.speed ?? 0.9 * k, runV: strides.run?.speed ?? 2.6 * k };
     anim.update(0);
+    // (out of the frame, out of the draw, in every pass: a skinned mesh’s own bounds don’t
+    // follow its pose, so each is given a sphere wide enough for any pose it takes)
+    model.updateMatrixWorld(true);
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.boundingSphere = reachOf(o);
+      o.frustumCulled = Boolean(o.boundingSphere);
+    });
     return true;
   });
   const frame = { forward: new THREE.Vector3(), up: new THREE.Vector3() };
@@ -235,6 +340,16 @@ export function figure(name, { rt = null, height = heightOf(name), seed = 0, ink
       if (!st) return;
       st.anim.dispose();
       for (const m of st.materials) m.dispose?.();
+      // (and each mesh says it has gone: the renderer keeps a record of an object in every pass
+      // it was drawn in, and a shadow pass’s is tied to the light’s material and the template’s
+      // geometry, neither of which goes with the figure. Its bones’ texture with it.)
+      const bones = new Set();
+      st.model.traverse((o) => {
+        if (!o.isMesh) return;
+        if (o.skeleton) bones.add(o.skeleton);
+        o.dispatchEvent({ type: 'dispose' });
+      });
+      for (const b of bones) b.dispose();
       st = null;
     },
   };

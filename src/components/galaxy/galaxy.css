@@ -86,7 +86,7 @@
   z-index: 1;
   left: 50%;
   bottom: 76px;
-  translate: calc(-50% - (var(--panel-w) + 24px) / 2) 0;
+  translate: var(--galaxy-mid, calc(-50% - (var(--panel-w) + 24px) / 2)) 0;
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
@@ -134,6 +134,21 @@
 .galaxy-mapbtn:hover { background: rgb(20 50 90 / 0.88); }
 .galaxy-mapbtn:focus-visible { outline: 2px solid #7fd6ff; outline-offset: 2px; }
 .galaxy-page .universe-comms { top: calc(var(--nav-h) + 56px); }
+/* Quiet (flying: the nav put away, the menu's chip alone on the top line).
+   The war's line (.galaxy-warhud, below) takes that line, in the band it
+   always had right of the chip, and the crew's line sits under the chip,
+   where the universe map has it. They were measured against the 76 px nav
+   (the war's line at a fixed 4.6rem, the crew's at nav-h + 56px under the
+   Galaxy map chip): with the nav's height 56 in flight and that chip gone,
+   the war's stage row lay 12 px over the crew's card (measured in Chromium
+   at 1366 × 768: its foot at 124, the card's top at 112). A desktop's: a
+   phone has its own places for both (the foot of this sheet's war rules).
+   Not the Starfighter Assault's line ([data-sf]), which hangs from its own
+   HUD. */
+@media (min-width: 768px) {
+  .galaxy-page[data-quiet] .galaxy-warhud:not([data-sf]) { top: calc(env(safe-area-inset-top, 0px) + 14px); }
+  .galaxy-page[data-quiet] .universe-comms { top: calc(var(--nav-h) + 12px); }
+}
 .galaxy-flat { padding: 2rem; max-width: 32rem; color: var(--muted); }
 
 /* the card */
@@ -608,7 +623,7 @@
   z-index: 1;
   left: 50%;
   bottom: 128px;
-  translate: calc(-50% - (var(--panel-w) + 24px) / 2) 0;
+  translate: var(--galaxy-mid, calc(-50% - (var(--panel-w) + 24px) / 2)) 0; /* (flying, the middle of the cluster’s band: flight.css) */
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
@@ -634,7 +649,7 @@
   font: 700 0.76rem var(--font-mono);
 }
 .galaxy-land:hover { background: rgb(14 30 60 / 0.85); }
-@keyframes galaxy-land-in { from { opacity: 0; translate: calc(-50% - (var(--panel-w) + 24px) / 2) 8px; } }
+@keyframes galaxy-land-in { from { opacity: 0; translate: var(--galaxy-mid, calc(-50% - (var(--panel-w) + 24px) / 2)) 8px; } }
 @media (max-width: 760px) { .galaxy-land { translate: -50% 0; bottom: calc(var(--sheet-h) + 70px); } }
 
 /* going down: the air glowing round the ship, white-hot, then the ground's */
@@ -704,7 +719,7 @@
 /* the war's line over the galaxy (WarHud.jsx): the battle here in a pill, and
    under it while you're in it the stage it's at, with a short bar for each of
    its objectives; two rows, clear of the crew's line below (.galaxy-page
-   .universe-comms, nav-h + 56px, which slides in from 6px higher); centred in
+   .universe-comms, nav-h + 56px, at the left now, sliding in from the side); centred in
    the band between the galaxy map button (136px in) and the side panel (24px
    off it), so its stage and bars never run under either: on a narrow screen
    the stage's words are cut short instead */
@@ -719,7 +734,7 @@
    (rgb 252 252 255); the mark the bar's 48 px shape, here the words' height; each objective's bar the game's 176 × 40 (4.4 : 1),
    its track the About To Lose bar's white at alpha 0.25, its fill the Tickets Lost fill's at 0.85. The words stop at 0.85 rem, the
    line at 1.2 and the mark at the line's height: any taller and the row's foot runs into the crew's line (.galaxy-page
-   .universe-comms, nav-h + 56 px, sliding in from 6 px higher). Measured in Chromium (lab's shot script, the page's 76 px nav):
+   .universe-comms, nav-h + 56 px; it slid in from 6 px higher when this was measured, and slides in from the side now). Measured in Chromium (lab's shot script, the page's 76 px nav):
    the foot at 125 px against the slide-in's 126 and the line's 132, at 1,600 × 900, 1,920 × 1,080 and 2,560 × 1,440 alike (the
    words reach their stop above 850 px high). Glass at 0.78, RULES.md's floor */
 .galaxy-warhud-stage { display: flex; align-items: center; gap: 0.5rem; padding: 0.1rem 0.65rem; border-radius: 999px; background: rgb(2 6 16 / 0.78); color: rgb(252 252 255); font-family: var(--font-bf-hud, var(--font-mono)); font-weight: 500; font-size: clamp(0.7rem, 1.67vmin, 0.85rem); line-height: 1.2; letter-spacing: 0.05em; text-transform: uppercase; }
@@ -742,7 +757,9 @@ html:not([data-mode='dark']) :is(.galaxy-warhud-line, .galaxy-warhud-stage) { ba
    stage's words were cut to nothing: the HUD goes under the crew's line,
    the whole width, as the Citadel siege's does) */
 @media (max-width: 767px) {
-  .galaxy-warhud { top: calc(var(--nav-h, 68px) + 150px); left: 50%; max-width: calc(100% - 2rem); font-size: 0.7rem; }
+  /* (180 under the nav's line, not 150: the crew's card starts 56 under it and is 66 px a line and a half, 106 at three lines and
+     128 at four, as a phone's width wraps them, so at 150 a three-line card ran 12 px over this) */
+  .galaxy-warhud { top: calc(var(--nav-h, 68px) + 180px); left: 50%; max-width: calc(100% - 2rem); font-size: 0.7rem; }
   .galaxy-warhud-bar { width: 1.32rem; height: 0.3rem; }
 }
 

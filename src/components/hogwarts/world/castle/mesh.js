@@ -8,8 +8,9 @@
 //   uv      metres along the surface (a slate is the same size on every roof)
 //   color   the part’s tone, multiplied into the material’s (weathering, a
 //           darker plinth, a paler tower), linear
-//   aLit    a window’s threshold (glass only): it lights when the night is
-//           past it, so the castle comes on one window at a time
+//   aLit    a window’s threshold: its glass lights when the night is past
+//           it, so the castle comes on one window at a time; on stone, the
+//           threshold of the window whose light falls on it (0: none does)
 //
 //   createMesh() → {
 //     tone(rgb) / lit(k)    the tone and threshold the next faces take
@@ -259,7 +260,8 @@ export function createMesh() {
         g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
         g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
         g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3));
-        if (b.lit.some((v) => v !== 0)) g.setAttribute('aLit', new THREE.Float32BufferAttribute(b.lit, 1));
+        // (always there, so a material that reads it finds it on every geometry it is put on)
+        g.setAttribute('aLit', new THREE.Float32BufferAttribute(b.lit, 1));
         g.computeBoundingSphere();
         g.computeBoundingBox();
         out[mat] = g;

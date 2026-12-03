@@ -62,8 +62,44 @@ export function furniture(kind, { house = null, w = 1.4, d = 0.7, h = 0.8, colou
     parts.push(box(w, 0.06, d, 0, h, 0, colour), ...legs(w, d, h, '#4a321f'));
     if (kind === 'bench') parts.push(box(w, 0.04, d * 0.9, 0, h * 0.35, 0, '#4a321f'));
   } else if (kind === 'platform') {
-    // the duelling stage: a long table, its runner down the middle
-    parts.push(box(w, 0.12, d, 0, h, 0, colour), box(w * 0.98, 0.01, d * 0.4, 0, h + 0.065, 0, '#7a1f1f'), ...legs(w, d, h, '#4a321f'));
+    // the duelling stage. Seen down its length a table and a red strip read as one flat shape laid
+    // on the grass, so it is built as a raised stage: its top a lip over a skirt set in all round,
+    // dark just under the lip and a dark ground round its foot (the shadow a low tier draws none
+    // of), two steps up at each end, a post at each corner; and a runner the length of it with a
+    // pattern (a border inside its gold edges, bands across, a gold lozenge in each), so the eye
+    // reads its length in the rhythm going away. One merged mesh still: one draw.
+    const top = 0.1;
+    const lip = 0.07;
+    const iw = w - lip * 2;
+    const id = d - lip * 2;
+    const sk = h - top; // the skirt’s height, the ground to under the lip
+    parts.push(box(w, top, d, 0, h - top / 2, 0, colour));
+    for (let z = -d / 2 + 0.45; z < d / 2 - 0.2; z += 0.45) parts.push(box(w * 0.996, 0.004, 0.012, 0, h + 0.002, z, '#3a2616'));
+    for (const sx of [-1, 1]) parts.push(box(0.03, sk - 0.07, id, (sx * iw) / 2, (sk - 0.07) / 2, 0, '#4a1414'), box(0.032, 0.07, id, (sx * iw) / 2, sk - 0.035, 0, '#160606'));
+    for (const sz of [-1, 1]) parts.push(box(iw, sk - 0.07, 0.03, 0, (sk - 0.07) / 2, (sz * id) / 2, '#4a1414'), box(iw, 0.07, 0.032, 0, sk - 0.035, (sz * id) / 2, '#160606'));
+    // (the ground darkened round its foot: half sunk, so a slope under it doesn’t show its edge)
+    parts.push(box(w + 0.5, 0.06, d + 0.5, 0, 0, 0, '#1b1a12'));
+    // the steps up at each end, and a post at each corner with a gold cap
+    for (const sz of [-1, 1]) {
+      for (let s = 0; s < 2; s++) {
+        const rise = (sk * (s + 1)) / 3;
+        parts.push(box(iw * 0.6, rise, 0.28, 0, rise / 2, sz * (d / 2 + 0.28 * (2 - s) - 0.14), s ? '#4e3622' : '#46301e'));
+      }
+      for (const sx of [-1, 1]) parts.push(box(0.1, h + 0.28, 0.1, (sx * (w - 0.05)) / 2, (h + 0.28) / 2, (sz * (d - 0.05)) / 2, '#3e2a1a'), box(0.13, 0.05, 0.13, (sx * (w - 0.05)) / 2, h + 0.3, (sz * (d - 0.05)) / 2, '#b08a3a'));
+    }
+    // the runner: red the length of it, a darker border inside its gold edges, bands across and a lozenge in each
+    const rw = w * 0.56;
+    const rl = d - 0.3;
+    const ry = h + 0.006;
+    parts.push(box(rw, 0.008, rl, 0, ry, 0, '#7a1f1f'));
+    for (const sx of [-1, 1]) parts.push(box(0.05, 0.002, rl, sx * (rw / 2 - 0.07), ry + 0.005, 0, '#4f1212'), box(0.03, 0.012, rl, (sx * rw) / 2, ry + 0.004, 0, '#b08a3a'));
+    for (const sz of [-1, 1]) parts.push(box(rw, 0.012, 0.03, 0, ry + 0.004, (sz * rl) / 2, '#b08a3a'));
+    const band = 0.84;
+    for (let z = -rl / 2 + band / 2; z < rl / 2 - 0.2; z += band) {
+      parts.push(box(rw - 0.2, 0.002, 0.05, 0, ry + 0.005, z - band / 2 + 0.06, '#4f1212'));
+      parts.push(paint(new THREE.BoxGeometry(0.2, 0.003, 0.2).rotateY(Math.PI / 4).translate(0, ry + 0.006, z), '#c9a04a'));
+      parts.push(paint(new THREE.BoxGeometry(0.11, 0.004, 0.11).rotateY(Math.PI / 4).translate(0, ry + 0.007, z), '#6a1717'));
+    }
   } else if (kind === 'wardrobe') {
     parts.push(box(w, h, d, 0, h / 2, 0, colour), box(w * 1.06, 0.08, d * 1.08, 0, h + 0.04, 0, '#3e2a1a'), box(0.02, h * 0.9, 0.02, 0, h / 2, d / 2 + 0.01, '#2a1c12'));
     for (const x of [-0.06, 0.06]) parts.push(box(0.03, 0.12, 0.04, x, h * 0.55, d / 2 + 0.02, '#b08a3a'));

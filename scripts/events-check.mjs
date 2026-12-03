@@ -2,13 +2,15 @@
 // A browser check of the director's flare, rift and leviathans (scene.js). With the
 // dev server up (npx vite --port 5173) and Chrome at $CHROME:
 //   OUT=/tmp/shots node scripts/events-check.mjs [cruiser|xwing|falcon|rv]
+// (BASE says which server, http://localhost:5173 by default; QUALITY the tier, low by default)
 // It asks the director for each in turn and checks the scene plays it out:
 // the rift opens and takes the ship through, the flare goes, the leviathans pass,
 // the meteors come (and pop when shot), a bounty hunter comes alone.
 import { chromium } from 'playwright-core';
 
 const out = process.env.OUT ?? '.';
-const URL = 'http://localhost:5173/?quality=low#/universe';
+const BASE = (process.env.BASE ?? 'http://localhost:5173').replace(/\/$/, '');
+const URL = `${BASE}/?quality=${process.env.QUALITY ?? 'low'}#/universe`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
 const errors = [];
 const problems = [];
@@ -60,6 +62,10 @@ if (riftAt) {
   check(await dbg(() => !window.__universeDebug.pieces.riftAt), 'the rift closed behind it');
 } else console.log('no rift:', await flags());
 
+// (the rift can throw you 300,000 out, and a flare is the nearest star's within 30,000, the
+// map's or a generated system's (events/playExisting.js): till the events have the zones round
+// where it threw you, a system among them, there's none to flare there. Without the events, any)
+await page.waitForFunction(() => { const e = window.__universeDebug.events; return !e?.zones || e.zones().some((z) => z.what === 'system'); }, null, { timeout: 90000 }).catch(() => {});
 await dbg(() => window.__universeDebug.director.soon('flare'));
 await page.waitForFunction(() => window.__universeDebug.pieces.flareGoing, null, { timeout: 30000 }).catch(() => {});
 check(await dbg(() => window.__universeDebug.pieces.flareGoing), 'a flare is going');
@@ -81,11 +87,14 @@ const popped = await dbg(() => {
 });
 check(popped, 'a bolt through a rock pops it');
 await page.screenshot({ path: `${out}/meteors.png`, timeout: 120000 });
+await dbg(() => window.__universeDebug.meteors.clear()); // (rocks still flying hold the director busy, scene.js's `busy`: off with them before the next)
 
 await dbg(() => window.__universeDebug.director.soon('bounty'));
 await page.waitForFunction(() => window.__universeDebug.hunters.targets.length > 0, null, { timeout: 30000 }).catch(() => {});
 const hunter = await dbg(() => window.__universeDebug.hunters.targets.map((t) => t.kind));
-check(hunter.length === 1 && ['slave1', 'phoenixperson', 'tieadvanced'].includes(hunter[0]), `a bounty hunter alone: ${JSON.stringify(hunter)}`);
+// (every side's bounty hunters, sides.js's role 'bounty', and Vader's TIE Advanced: the rift leaves the ship in any sector)
+const BOUNTY = ['slave1', 'ig2000', 'houndstooth', 'punishingone', 'phoenixperson', 'krombopulos', 'cousins', 'tieadvanced'];
+check(hunter.length === 1 && BOUNTY.includes(hunter[0]), `a bounty hunter alone: ${JSON.stringify(hunter)}`);
 await dbg(() => window.__universeDebug.hunters.clear()); // (the hunters hold the director busy: off with them before the last one)
 
 // (last: a pass holds the director busy for a good while)
