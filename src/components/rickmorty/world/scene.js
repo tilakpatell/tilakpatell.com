@@ -23,8 +23,9 @@
 // view() has it) and rickall ({ game, aim, hide }, for the house to draw),
 // talk ({ id, n, hold, x, z }: Morty's word to someone, while it plays; his
 // head turns to them, and theirs to him), emote (lib/emote.js's readEmote
-// of his: played on him once) and bolts, boltHits (his shots in flight,
-// ./rmShots.js's, and where any ended this frame) }.
+// of his: played on him once), bolts, boltHits (his shots in flight,
+// ./rmShots.js's, and where any ended this frame) and first (V: out of his
+// eyes, or from the cruiser's seat, rather than from behind) }.
 //
 // Morty's body: his feet paced to the ground he covers, tucked up in a jump
 // (./living.js's stepMotion, locomotion.js), a glance about now and then
@@ -62,6 +63,7 @@ import { buildDiner } from './interiors/diner';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { applyEmote } from '../../../lib/emote';
 import { EYES as EYE_H, createGlance, stepMotion } from './living';
+import { easeView, eyesPose, hidden, mixPose } from '../../../lib/viewMode';
 import { createFeel, feelGroups } from '../../../lib/three/feel';
 import { wireImpacts } from '../../../lib/three/impacts';
 import { createImpacts, impactGroups } from '../../../lib/impact';
@@ -147,6 +149,7 @@ const MODELS = ['smith-house', 'school', 'arcade', 'roy-cabinet', 'shoneys', 'li
 const MORTY_H = 1.7; // how tall Morty stands here
 const SAUCER = 2.4; // the cruiser's height (it's 3.8 m across): cruiser3d.js's saucer, bigger
 const K = SAUCER / TALL; // and its measurements to match
+const SEAT_UP = 0.55; // (hand: the pilot's eyes over the cruiser's middle, from the seat (V), m)
 // how far round the camera may swing (radians) to get out from behind a piece of furniture
 const SWING = [0.5, 1, 1.5, 2, 2.6];
 const ROOM_LIGHT = { sun: [0xfff1dc, 0.7], hemi: [0xfff4e6, 0x8a7a68, 1.7], fog: null, background: 0x15110d };
@@ -359,7 +362,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
   const hotspots = new Map(HOTSPOTS.map((h) => [h.id, h]));
 
   // ── the camera ──
-  const cam = { at: new THREE.Vector3(), look: new THREE.Vector3(), area: null, flying: null };
+  const cam = { at: new THREE.Vector3(), look: new THREE.Vector3(), area: null, flying: null, k: 0 };
   const want = { at: new THREE.Vector3(), look: new THREE.Vector3() };
   // how far from the head to the camera it can go before it's inside a
   // building or a tree (outdoors, and at a place outdoors what stands there:
@@ -557,7 +560,8 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     mortyY = groundY + (m.y ?? 0);
     eyeY = groundY + standY;
     ghosts.update(state.travellers ?? [], t, dt);
-    morty.group.visible = !state.flying;
+    // (out of his own eyes, V, he isn't drawn: the blend the camera made of it, below, a frame on)
+    morty.group.visible = !state.flying && !hidden(cam.k);
     // (his figure's units to the world's: its own scale, kept before the squash first moves it)
     const mk = (morty.group.userData.unsquashed ??= morty.group.scale.y) || 1;
     if (m.land > 0 && m !== landed) {
@@ -596,7 +600,8 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     // the cruiser: in the street only; its pilot only while flying; its
     // height eased over the step its floor makes at a roof's edge
     const c = state.cruiser;
-    cruiser.visible = outdoors && !!c;
+    // (flown from its seat, V, it isn't drawn either: nothing of it in the way)
+    cruiser.visible = outdoors && !!c && !(state.flying && hidden(cam.k));
     if (c && outdoors) {
       craftY = jump ? c.y : craftY + (c.y - craftY) * Math.min(1, dt * (c.y > craftY ? 10 : 4));
       const bob = Math.sin(t * 2.2) * (state.flying ? 0.12 : 0.05);
@@ -702,8 +707,23 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     cam.look.lerp(want.look, ease);
     cam.area = area;
     cam.flying = !!state.flying;
-    camera.position.copy(cam.at);
-    camera.lookAt(cam.look);
+    // out of Morty's eyes, or from the cruiser's seat (V, lib/viewMode): the
+    // blend from behind to there, looking where the walking camera's yaw and
+    // lift point (its lift at rest is a level look) or along the cruiser's
+    // nose. Total Rickall's aim and an emote are watched from behind.
+    cam.k = easeView(cam.k, Boolean(state.first) && !state.sight && !state.emote, dt);
+    if (cam.k > 0) {
+      const from =
+        state.flying && c && outdoors
+          ? eyesPose([c.x, cruiser.position.y + SEAT_UP, c.z], c.yaw, clamp((c.vy ?? 0) * 0.03, -0.22, 0.22) - 0.06, { ahead: 0.3 })
+          : eyesPose([m.x, mortyY + EYE_H, m.z], (state.camYaw ?? behindYaw(m.face ?? 0)) + Math.PI, 0.17 - (state.camPitch ?? 0.17));
+      const at = mixPose({ pos: cam.at.toArray(), look: cam.look.toArray() }, from, cam.k);
+      camera.position.fromArray(at.pos);
+      camera.lookAt(at.look[0], at.look[1], at.look[2]);
+    } else {
+      camera.position.copy(cam.at);
+      camera.lookAt(cam.look);
+    }
     feel.update(dt, camera);
 
     // the sun's shadows follow whoever you are

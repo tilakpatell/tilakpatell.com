@@ -1,4 +1,4 @@
-import { RiFullscreenExitLine, RiFullscreenLine, RiPauseLine } from 'react-icons/ri';
+import { RiEyeLine, RiFullscreenExitLine, RiFullscreenLine, RiPauseLine } from 'react-icons/ri';
 import { PlayersChip } from '../../../runtime/hud';
 import { CHAPTERS } from './rules';
 
@@ -13,7 +13,9 @@ const LORE = {
 // callout, the chart, the deck (guns and hull), the thumbs on touch and the
 // tools. Its moving numbers are written by the game's frame loop straight
 // into the elements it hands over in `hud` (and `chart`), not through React.
-export default function TideHud({ hud, chart, ui, callout, phase, touch, picking, trav, full, onPause, onFull, hold, trim }) {
+// Among the tools, the view: from the helm or astern of her (V; a phone has
+// no key for it).
+export default function TideHud({ hud, chart, ui, callout, phase, touch, picking, trav, full, onPause, onFull, hold, trim, first, onView }) {
   const running = phase === 'running';
   const chapter = CHAPTERS[ui.chapter];
   return (
@@ -119,6 +121,11 @@ export default function TideHud({ hud, chart, ui, callout, phase, touch, picking
 
       <div className="g3-tools">
         <PlayersChip className="dt-players" count={trav.count} allies={trav.allies} on={trav.on} onJoin={trav.join} available={trav.available} lore={LORE} />
+        {running && (
+          <button type="button" className="g3-tool" onClick={onView} aria-label="Look from the helm" aria-pressed={first} aria-keyshortcuts="V">
+            <RiEyeLine aria-hidden="true" />
+          </button>
+        )}
         {running && (
           <button type="button" className="g3-tool" onClick={onPause} aria-label="Pause">
             <RiPauseLine aria-hidden="true" />
