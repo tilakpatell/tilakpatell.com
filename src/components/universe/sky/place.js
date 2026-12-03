@@ -66,7 +66,9 @@ export function spaceLightAt(point) {
   // (the heart's light comes up from a sector in from home, so the Core is lit as it was)
   const d = Math.hypot(HEART[0] - x, HEART[1] - y, HEART[2] - z);
   const kh = 1 - smooth(0, HEART_OUT - SECTOR, d);
-  const sum = kf + kh;
+  // (at the heart its gold is all there is; a region's own light fills in as it falls away)
+  const kr = kf * (1 - kh);
+  const sum = kr + kh;
   if (sum <= 0) return { colour: [...GOLD], k: 0 };
-  return { colour: [0, 1, 2].map((i) => (field.colour[i] * kf + GOLD[i] * kh) / sum), k: Math.min(1, sum) };
+  return { colour: [0, 1, 2].map((i) => (field.colour[i] * kr + GOLD[i] * kh) / sum), k: Math.min(1, sum) };
 }
