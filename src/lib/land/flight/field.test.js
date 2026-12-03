@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { planetField } from './field';
+import { fieldKey, planetField } from './field';
+import { sphereField } from './sphereField';
+import { tintAt } from './biomeTint';
+import { chartOf } from './sphere';
+import { roundSpec } from './fixtures/generated';
 import { TYPE_BIOMES } from './planetSpec';
 import { PLANETS, planetSpecOf } from './fixtures/expanse.js';
 import { WORLDS } from './planetTables';
@@ -83,5 +87,59 @@ describe('planetField', () => {
   it('digs the pits', () => {
     const g = planetField(planetSpecOf('tatooine'));
     expect(g.heightAt(2800, -1900)).toBeLessThan(g.heightAt(2800 + 120, -1900) - 25);
+  });
+});
+
+describe('planetField on a round planet', () => {
+  const spec = roundSpec({ type: 'ice', kind: 'ridges', radius: 18000 });
+  const g = planetField(spec);
+  const R = spec.round.radius;
+
+  it('reads the sphere through the chart: its middle is the spot', () => {
+    expect(g.heightAt(0, 0)).toBe(sphereField(spec).heightAt(spec.round.at));
+  });
+
+  it('comes round to the same ground after 2πR, any way it flies', () => {
+    for (const a of [0, 0.7, 2, 3.9, 5.5]) for (const d of [10, 2500, 41000]) {
+      const [ux, uz] = [Math.cos(a), Math.sin(a)];
+      const k = d + 2 * Math.PI * R;
+      expect(g.heightAt(ux * k, uz * k)).toBeCloseTo(g.heightAt(ux * d, uz * d), 6);
+    }
+  });
+
+  it('is finite and gentle out to three turns, the far side included', () => {
+    const rnd = seeded(13);
+    for (let i = 0; i < 1500; i++) {
+      const d = rnd() * 3 * Math.PI * R, a = rnd() * Math.PI * 2;
+      const [x, z] = [Math.cos(a) * d, Math.sin(a) * d];
+      const h = g.heightAt(x, z);
+      expect(Number.isFinite(h)).toBe(true);
+      const b = rnd() * Math.PI * 2;
+      expect(Math.abs(g.heightAt(x + Math.cos(b) * 4, z + Math.sin(b) * 4) - h)).toBeLessThanOrEqual(60);
+    }
+    for (let k = 0; k < 16; k++) expect(Number.isFinite(g.heightAt(Math.cos(k) * Math.PI * R, Math.sin(k) * Math.PI * R))).toBe(true);
+  });
+
+  it('tints its ground through the chart, by the biomes there; a plane planet’s field has no tint', () => {
+    expect(g.tintAt(0, 0)).toEqual(tintAt(spec, spec.round.at));
+    const chart = chartOf(spec.round.at, R);
+    for (const [x, z] of [[1200, -300], [-25000, 8000], [Math.PI * R * 0.7, 0]]) expect(g.tintAt(x, z)).toEqual(tintAt(spec, chart.toDir(x, z)));
+    expect(planetField(planetSpecOf('hoth')).tintAt).toBeUndefined();
+  });
+
+  it('reads a point’s height and its tint from one climate, as each alone reads them', () => {
+    const rnd = seeded(29);
+    for (let i = 0; i < 300; i++) {
+      const [x, z] = [(rnd() - 0.5) * 60000, (rnd() - 0.5) * 60000];
+      expect(g.groundAt(x, z)).toEqual({ h: g.heightAt(x, z), tint: g.tintAt(x, z) });
+    }
+    // (by the POI too, where its pad levels the land)
+    expect(g.groundAt(0, 0).h).toBe(g.heightAt(0, 0));
+    expect(planetField(planetSpecOf('hoth')).groundAt).toBeUndefined();
+  });
+
+  it('keys a round field by its spot, a plane one by its id', () => {
+    expect(fieldKey(planetSpecOf('hoth'))).toBe('hoth');
+    expect(fieldKey(spec)).not.toBe(fieldKey({ ...spec, round: { ...spec.round, at: [0, 1, 0] } }));
   });
 });

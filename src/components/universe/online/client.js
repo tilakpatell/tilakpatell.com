@@ -32,6 +32,25 @@
 // mute is for the visit: nothing's saved, no alliance ends, they're told
 // nothing.
 //
+// A party (partyLink.js, which this hands the room, admit, the peers and
+// each hello): up to eight pilots by invite, one leading, remembered in this
+// browser (`party`, partyStore.js's store, as `allies` comes in), its chat
+// sealed for each mate (the room's seal and open), and quick chat for
+// everyone. Your hello names your party (`pt`) and the epoch you hold it at
+// (`pe`), and a party joined or left, or a new epoch, is said in a hello at
+// once, so your mates see you in it straight away, and one of it ahead of
+// you (or behind) can tell you the roster at once. A member here is a mate
+// (peer.mate: mates.js’s isMate, spared as an ally is).
+//
+// Expansions (expansions/link.js, which this hands the room and admit as it
+// does the party's link): every pack in expansions/registry.js, a scavenger
+// hunt, tag, a ready check, pings, each its own action on the room with its
+// rules apart. This tells the link of each hello, each going, a second gone
+// and any change of your own place or party; `x` is its face for the page
+// (snapshot, act, sense, poke), and a line a pack has over a pilot comes from
+// quip(id) when no quick-chat line is showing, so whatever draws one draws
+// the other.
+//
 // The hunters after you are yours to fly (hunters.js), and the others see
 // them: while someone's in the same place, where they are goes out a few
 // times a second (pack), each pilot's come in as peer.hunters ({ at, list })
@@ -39,8 +58,9 @@
 // told to you (hunterHit → a 'hunterHit' event, once it's checked: they'd
 // just fired, and were close to it), so a friend can shoot one off your tail.
 //
-// createClient({ name, kind, loadout, build, looks, where, level, marks, allies }) → { selfId, factions, on(fn) → off, snapshot() (with `away`: the saved allies who aren't here, { id, name, seen }),
-//   setProfile({ name, kind, loadout, build, looks, where, level, marks }) (level: the
+// createClient({ name, kind, loadout, build, looks, where, level, marks, tiers, allies, party }) → { selfId, factions, on(fn) → off, snapshot() (with `away`: the saved allies who aren't here, { id, name, seen }; `party`: partyLink.js's snapshot(), { party, invites, follow }),
+//   setProfile({ name, kind, loadout, build, looks, where, level, marks, tiers }) (tiers: the
+//   ship's, { hold, scanner }, the hull's pods and dish for the others to see; level: the
 //   wallet's; marks: its marks(), your standing and oath, read into factions
 //   for the side of the ship you fly: relations.js's factionsFrom), pose(ship, { hidden, boost, safe,
 //   shield, lane }), poseOf(peerId) (where they were last seen, for the roster), foot(crew | null) (your crew on foot, protocol.js's writeFoot;
@@ -54,7 +74,11 @@
 //   asked for only when it's time to send), hunterHit(peerId, hunterId,
 //   damage), helped(peerId, what) (their shot took one of yours down),
 //   ally(peerId, 'ask' | 'accept' | 'decline' | 'end'), block(peerId, on),
-//   peers, takeShots(), leave() }
+//   party (partyLink.js's api: start, invite, accept, decline, leave, remove,
+//   promote, summon, say, quip, setFollow), quip(id) (the quick-chat line over
+//   a pilot now, yours too, or a pack's label over them, or null), x
+//   (expansions/link.js's: snapshot(), act(id, name, …args), sense(sensor),
+//   poke(id)), peers, takeShots(), leave() }
 // Events, to on(fn): { type: 'status' }, { type: 'roster' }, { type: 'feed',
 // text, tone }, { type: 'hit', from, damage }, { type: 'rammed', from, into,
 // at } (they flew into you: the closing speed believed, and where they
@@ -66,16 +90,23 @@
 // with siege.js's readSiege), { type: 'war', from, msg } (another pilot's
 // word on the galaxy's war, from anywhere: tally.js's readTally), { type:
 // 'fight', from, msg } (another pilot's on the battle where you are), {
-// type: 'allied', id } (an alliance made with them).
+// type: 'allied', id } (an alliance made with them), and the party's:
+// { type: 'party' }, { type: 'chat', line }, { type: 'summon', from, name,
+// where }, { type: 'quip', id, text } (partyLink.js), and { type: 'x', id }
+// (a pack's state changed: expansions/link.js).
 
 import { readBuildWire, writeBuild } from '../shipyard/build';
 import { EVERYONE, readLooks, writeLook } from '../../rickmorty/wardrobe/looks';
-import { APP_ID, CURSOR_MS, DAMAGE, DAMAGE_MAX, FLAG, FOOT_MS, GUARD, PACK_MS, POSE_MS, PUNCH_MAX, ROOM, allyStep, cleanName, createLimiter, hitCounts, hunterHitCounts, readAlly, readCursor, readFoot, readHello, readHit, readHunterHit, readPack, readPose, readRam, readShot, ramCounts, writeCursor, writeFactions, writeFoot, writeLooksWire, writePack, writePose, writeShot, WALK_MS, readWalk, writeWalk } from './protocol';
+import { APP_ID, CURSOR_MS, DAMAGE, DAMAGE_MAX, FLAG, FOOT_MS, GUARD, PACK_MS, POSE_MS, PUNCH_MAX, ROOM, allyStep, cleanName, createLimiter, hitCounts, hunterHitCounts, readAlly, readCursor, readFoot, readHello, readHit, readHunterHit, readPack, readPose, readRam, readShot, ramCounts, readTiersWire, writeCursor, writeFactions, writeFoot, writeLooksWire, writePack, writePose, writeShot, writeTiersWire, WALK_MS, readWalk, writeWalk } from './protocol';
 import { UNIVERSE, isFlight, placeName } from './where';
 import { STOCK_LOADOUT, readLoadout, writeOutfit } from '../outfit';
 import { readSiege } from '../siege';
 import { readTally } from '../tally';
 import { NO_FACTIONS, factionsFrom } from './relations';
+import { createPartyLink } from './partyLink';
+import { createExpansionLink } from './expansions/link';
+import { EXPANSIONS } from './expansions/registry';
+import { isMate } from './mates';
 import { sideOf } from '../sides';
 
 const SNAPS = 12; // poses kept per pilot
@@ -85,13 +116,14 @@ const SHOT_GAP = 100; // ms between shots sent (the fastest guns, the X-wing's, 
 const PILOTS = 32; // pilots kept track of, at most (each one flying sends ten bundles a second)
 const HEARTBEAT_MS = 15000; // a hello this often, so a pilot sitting still isn't dropped
 const QUIET_MS = 45000; // nothing from a pilot this long: they're gone
+const X_TICK_MS = 1000; // the expansions' clock: a pack's countdowns and beacons are counted in seconds
 const ALLY_AGAIN_MS = 60000; // after you turn someone down, how long before they may ask again
 // your level as it goes out (the wallet's: 1 till it's loaded)
 const levelOf = (lv) => (Number.isInteger(lv) && lv >= 1 ? lv : 1);
 const loadRoom = () => import('./nostr').then((m) => ({ joinRoom: m.joinAsVisitor }));
 
-export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build = null, looks = null, where = UNIVERSE, level = 1, marks = null, allies = null, load = loadRoom, now = () => performance.now() }) {
-  const self = { id: null, name: cleanName(name) ?? 'Pilot', kind, loadout: readLoadout(loadout), build: build ? readBuildWire(writeBuild(build)) : null, looks: looks ? readLooks(looks) : null, kills: 0, where, level: levelOf(level), marks, factions: factionsFrom(sideOf(kind), marks) };
+export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build = null, looks = null, where = UNIVERSE, level = 1, marks = null, tiers = null, allies = null, party = null, expansions = EXPANSIONS, load = loadRoom, now = () => performance.now() }) {
+  const self = { id: null, name: cleanName(name) ?? 'Pilot', kind, loadout: readLoadout(loadout), build: build ? readBuildWire(writeBuild(build)) : null, looks: looks ? readLooks(looks) : null, kills: 0, where, level: levelOf(level), tiers: readTiersWire(writeTiersWire(tiers)), marks, factions: factionsFrom(sideOf(kind), marks) };
   const peers = new Map();
   const listeners = new Set();
   let status = 'connecting'; // connecting | online | failed | left
@@ -109,6 +141,8 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
   let lastCursor = -Infinity;
   let cursorLater = 0; // the last pointer of a quick move, sent once the gap's up
   let heartbeat = 0;
+  let xTimer = 0;
+  let x = null; // the expansions' link (made after the party's, which tells it of a party changed)
   let shots = [];
 
   const emit = (e) => {
@@ -125,12 +159,35 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
     const as = allies?.madeAs?.(id) ?? null;
     return !as || as === (self.id ?? '').slice(0, 16);
   };
+  // the party your last hello named, and the epoch: a change of either is said at once
+  const fieldKey = (pt) => `${pt.pt ?? ''}:${pt.pe ?? ''}`;
+  let saidParty = fieldKey({});
   const hello = () => {
     const f = writeFactions(self.factions);
-    return { n: self.name, k: self.kind, p: self.loadout.paint, o: writeOutfit(self.loadout), ...(self.build ? { b: writeBuild(self.build) } : {}), ...writeLooksWire(self.looks), c: self.kills, w: self.where, lv: self.level, ...(f ? { f } : {}) };
+    const t = writeTiersWire(self.tiers);
+    const pt = link.helloField();
+    saidParty = fieldKey(pt);
+    return { n: self.name, k: self.kind, p: self.loadout.paint, o: writeOutfit(self.loadout), ...(self.build ? { b: writeBuild(self.build) } : {}), ...writeLooksWire(self.looks), c: self.kills, w: self.where, lv: self.level, ...(f ? { f } : {}), ...(t ? { t } : {}), ...pt };
   };
+  // the party’s side; a party joined or left, or its new epoch, is said in a hello now, not at the next heartbeat
+  const link = createPartyLink({
+    self,
+    peers,
+    feed,
+    roster,
+    now,
+    store: party,
+    emit(e) {
+      emit(e);
+      if (e.type === 'party' && send && fieldKey(link.helloField()) !== saidParty) send.hi(hello());
+      if (e.type === 'party') x?.self();
+    },
+  });
+  // the expansions' side (a party's pack reads the party as the link has it now)
+  x = createExpansionLink({ self, peers, party: () => link.snapshot().party, feed, emit, now, list: expansions });
   const same = (a, b) => Object.keys(STOCK_LOADOUT).every((slot) => a[slot] === b[slot]);
   const sameBuild = (a, b) => (a ? writeBuild(a).join() : '') === (b ? writeBuild(b).join() : '');
+  const tiersKey = (t) => String(writeTiersWire(t) ?? '');
   const factionsKey = (f) => JSON.stringify(writeFactions(f));
   const looksKey = (l) => (l ? JSON.stringify(EVERYONE.map((who) => (l[who] ? writeLook(l[who]) : null))) : ''); // (a peer’s may have one cast’s and not the other’s)
 
@@ -148,6 +205,7 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
         kills: 0, // the ones this browser saw
         where: null,
         level: 1, // (theirs, as they say: it only labels them)
+        tiers: { hold: 1, scanner: 1 }, // (the tiers their hull wears: Mk I till they say)
         factions: NO_FACTIONS,
         ally: 'none',
         blocked,
@@ -164,6 +222,10 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
         ramAt: -Infinity, // their last ram on you that counted
         rammedByMeAt: -Infinity, // your last ram on them
         declinedAt: -Infinity,
+        mate: false, // in your party and here (partyLink.js's)
+        pt: null, // the party their hello names
+        pe: null, // and the epoch they hold it at
+        quip: null, // their last quick-chat line: { text, at }
         seen: now(),
         limit: createLimiter(),
       };
@@ -208,6 +270,8 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
     p.hunters = null;
     p.cur = null;
     p.shots.length = 0;
+    link.blocked(p, on, muted);
+    if (on) x.gone(p.id);
     roster();
   };
 
@@ -232,6 +296,8 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
     peers.delete(p.id);
     if (allies?.isAlly(p.id)) allies.seenAlly(p.id, p.name);
     if (p.name && !p.blocked) feed(`${p.name} went offline`, 'info');
+    link.gone(p);
+    x.gone(p.id);
     roster();
   };
   // anyone gone quiet is gone (a missed goodbye, or a tab that froze)
@@ -260,6 +326,9 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
     const siege = action('siege');
     const war = action('war');
     const fight = action('fight');
+    link.wire({ action, admit });
+    x.wire({ action, admit });
+    link.setCrypt(typeof r.seal === 'function' && typeof r.open === 'function' ? { seal: r.seal, open: r.open } : null);
     send = {
       pack: (data) => pack.send(data).catch(() => {}),
       hhit: (data, to) => hhit.send(data, { target: to }).catch(() => {}),
@@ -293,7 +362,7 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
       if (!p) return;
       const first = p.name === null;
       const was = p.where;
-      const changed = first || p.name !== h.name || p.kind !== h.kind || !same(p.loadout, h.loadout) || !sameBuild(p.build, h.build) || looksKey(p.looks) !== looksKey(h.looks) || p.where !== h.where || p.level !== h.level || factionsKey(p.factions) !== factionsKey(h.factions);
+      const changed = first || p.name !== h.name || p.kind !== h.kind || !same(p.loadout, h.loadout) || !sameBuild(p.build, h.build) || looksKey(p.looks) !== looksKey(h.looks) || p.where !== h.where || p.level !== h.level || factionsKey(p.factions) !== factionsKey(h.factions) || tiersKey(p.tiers) !== tiersKey(h.tiers);
       // (their own count of their kills isn't taken: p.kills is what this browser saw)
       p.name = h.name;
       p.kind = h.kind;
@@ -302,6 +371,7 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
       p.looks = h.looks;
       p.where = h.where;
       p.level = h.level;
+      p.tiers = h.tiers;
       p.factions = h.factions;
       if (was !== p.where) p.cur = null; // (a pointer is only good on the page it was on)
       if (first) feed(`${p.name} came online`, 'join');
@@ -316,6 +386,8 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
         allies.seenAlly(peerId, p.name);
         if (p.ally === 'none' && madeWithMe(peerId)) setAlly(p, 'ask');
       }
+      link.hello(p, data, first);
+      x.peer(p.id);
       if (changed) roster();
     };
     pose.onMessage = (data, { peerId }) => {
@@ -392,7 +464,8 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
       emit({ type: 'rammed', from: peerId, into, at: p.pose });
     };
     pack.onMessage = (data, { peerId }) => {
-      const list = readPack(data);
+      // (read against where they were last seen: a hunter nowhere near them isn't theirs)
+      const list = readPack(data, peers.get(peerId)?.pose ?? null);
       const p = list && admit('pack', peerId);
       if (!p) return;
       p.hunters = list.length ? { at: now(), list } : null;
@@ -461,7 +534,9 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
     heartbeat = setInterval(() => {
       send?.hi(hello());
       sweep();
+      link.tick();
     }, HEARTBEAT_MS);
+    xTimer = setInterval(() => x.tick(), X_TICK_MS);
   };
 
   const setStatus = (s) => {
@@ -497,6 +572,12 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
       return self.factions;
     },
     peers,
+    // your party: partyLink.js's api
+    party: link.api,
+    // the quick-chat line over a pilot now (yours too), or null: for wherever they're drawn
+    quip: (id) => link.quipOf(id) ?? x.labelOf(id),
+    // the expansions: expansions/link.js's face for the page
+    x: { snapshot: () => x.snapshot(), act: (id, name, ...args) => x.act(id, name, ...args), sense: (sensor) => x.sense(sensor), poke: (id) => x.poke(id) },
     on(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
@@ -504,30 +585,35 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
     // for the page: who's here, as plain data
     snapshot() {
       const list = [];
-      for (const p of peers.values()) if (p.name !== null) list.push({ id: p.id, name: p.name, kind: p.kind, loadout: p.loadout, build: p.build, looks: p.looks, kills: p.kills, where: p.where, level: p.level, factions: p.factions, ally: p.ally, blocked: p.blocked });
+      for (const p of peers.values()) if (p.name !== null) list.push({ id: p.id, name: p.name, kind: p.kind, loadout: p.loadout, build: p.build, looks: p.looks, kills: p.kills, where: p.where, level: p.level, factions: p.factions, tiers: p.tiers, ally: p.ally, blocked: p.blocked, mate: p.mate });
       list.sort((a, b) => a.name.localeCompare(b.name));
       // (saved allies who aren't here, newest seen first)
       const away = (allies?.allies() ?? []).filter((a) => !peers.get(a.id)?.name).map(({ id, name, seen }) => ({ id, name, seen }));
-      return { status, self: { name: self.name, kind: self.kind, loadout: self.loadout, kills: self.kills, where: self.where, level: self.level, factions: self.factions }, peers: list, away };
+      return { status, self: { name: self.name, kind: self.kind, loadout: self.loadout, kills: self.kills, where: self.where, level: self.level, factions: self.factions }, peers: list, away, party: link.snapshot(), x: x.snapshot() };
     },
-    setProfile({ name: n = self.name, kind: k = self.kind, loadout: l = self.loadout, build: b = self.build, looks: lk = self.looks, where: w = self.where, level: lv = self.level, marks: m = self.marks } = {}) {
+    setProfile({ name: n = self.name, kind: k = self.kind, loadout: l = self.loadout, build: b = self.build, looks: lk = self.looks, where: w = self.where, level: lv = self.level, marks: m = self.marks, tiers: tr = self.tiers } = {}) {
       const clean = cleanName(n) ?? self.name;
       const fit = readLoadout(l);
       const hull = b ? readBuildWire(writeBuild(b)) : null;
       const dressed = lk ? readLooks(lk) : null;
       const level = levelOf(lv);
       const factions = factionsFrom(sideOf(k), m);
+      const worn = readTiersWire(writeTiersWire(tr));
       self.marks = m;
-      if (clean === self.name && k === self.kind && same(fit, self.loadout) && sameBuild(hull, self.build) && looksKey(dressed) === looksKey(self.looks) && w === self.where && level === self.level && factionsKey(factions) === factionsKey(self.factions)) return;
+      if (tiersKey(worn) === tiersKey(self.tiers) && clean === self.name && k === self.kind && same(fit, self.loadout) && sameBuild(hull, self.build) && looksKey(dressed) === looksKey(self.looks) && w === self.where && level === self.level && factionsKey(factions) === factionsKey(self.factions)) return;
       self.level = level;
+      self.tiers = worn;
       self.factions = factions;
       self.looks = dressed;
       self.name = clean;
       self.kind = k;
       self.loadout = fit;
       self.build = hull;
+      const moved = w !== self.where;
       self.where = w;
       if (!k) me = null;
+      // (your own packs first: what a pilot answers to the hello finds them already told)
+      if (moved) x.self();
       send?.hi(hello());
       roster();
     },
@@ -639,7 +725,7 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
     // a bolt of yours hit them: tell them (they take it off their own shields)
     hit(id, damage = DAMAGE) {
       const p = peers.get(id);
-      if (!send || !p || p.blocked || p.ally === 'ally') return;
+      if (!send || !p || p.blocked || isMate(p)) return;
       p.hitByMeAt = now();
       send.hit({ d: Math.min(DAMAGE_MAX, Math.max(1, Math.round(damage))) }, id);
     },
@@ -647,7 +733,7 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
     // hard as they believe it: protocol.js's ramCounts)
     ram(id, into) {
       const p = peers.get(id);
-      if (!send || !p || p.blocked || p.ally === 'ally') return;
+      if (!send || !p || p.blocked || isMate(p)) return;
       p.rammedByMeAt = now();
       send.ram({ v: Math.round(Math.max(0, into) * 100) / 100 }, id);
     },
@@ -684,7 +770,10 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
       status = 'left';
       clearTimeout(cursorLater);
       clearInterval(heartbeat);
+      clearInterval(xTimer);
       offAllies?.();
+      x.dispose();
+      link.dispose(); // (your party's kept for next time: leaving the room isn't leaving it)
       // (the saved allies here were last seen now)
       for (const p of peers.values()) if (allies?.isAlly(p.id)) allies.seenAlly(p.id, p.name);
       listeners.clear();

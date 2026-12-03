@@ -4,6 +4,7 @@ import { heightOn } from './sample';
 import { leafOf } from './quadtree';
 import { planetField } from './field';
 import { planetSpecOf } from './planetSpec';
+import { roundSpec } from './fixtures/generated';
 
 const bare = { clutter: [], pois: [] };
 const n = 9;
@@ -133,6 +134,35 @@ describe('makeLeaf', () => {
     expect(trunks).toBeGreaterThan(0);
     const unknown = { ...kashyyyk, clutter: [{ kind: 'dragon', perKm2: 900 }] };
     expect(makeLeaf(unknown, leafOf(6, 3, 3), { n, field: f }).clutter.length).toBe(0);
+  });
+
+  it('carries the biome’s tint on a round planet, none on a plane', () => {
+    const spec = roundSpec({ type: 'forest', kind: 'continents' });
+    const field = planetField(spec);
+    // (a coarse leaf, 8 km a side, so it spans more than one biome)
+    const leaf = leafOf(1, 0, -1);
+    const m = makeLeaf(spec, leaf, { n, field });
+    expect(m.tints).toBeInstanceOf(Uint8Array);
+    expect(m.tints.length).toBe((n * n + ring) * 4);
+    const bytes = (v) => [...m.tints.subarray(v * 4, v * 4 + 4)];
+    // a grid vertex's: the field's tint there, its pull a byte
+    const seen = new Set();
+    for (let iz = 0; iz < n; iz++)
+      for (let ix = 0; ix < n; ix++) {
+        const [r, g, b, k] = field.tintAt(leaf.x0 + ix * m.step, leaf.z0 + iz * m.step);
+        expect(bytes(iz * n + ix)).toEqual([r, g, b, Math.round(k * 255)]);
+        seen.add(bytes(iz * n + ix).join());
+      }
+    // (and not one tint across the leaf: the biomes blend over it)
+    expect(seen.size).toBeGreaterThan(1);
+    // a skirt vertex's: its edge vertex's, the one straight over it
+    const top = new Map();
+    for (let v = 0; v < n * n; v++) top.set(`${m.positions[v * 3]},${m.positions[v * 3 + 2]}`, v);
+    for (let v = n * n; v < n * n + ring; v++) expect(bytes(v)).toEqual(bytes(top.get(`${m.positions[v * 3]},${m.positions[v * 3 + 2]}`)));
+    // the fifty's plane ground has none, and a field without tints gives none
+    const hoth = planetSpecOf('hoth');
+    expect(makeLeaf(hoth, leafOf(6, 3, 3), { n, field: planetField(hoth) }).tints).toBeNull();
+    expect(makeLeaf(bare, leafOf(6, 0, 0), { n, field: { heightAt: () => 5 } }).tints).toBeNull();
   });
 
   describe('a city: towers on a lot grid', () => {

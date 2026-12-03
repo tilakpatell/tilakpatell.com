@@ -1,0 +1,9 @@
+{
+  "defines": {},
+  "uniforms": [
+    "uHigh",
+    "uLow"
+  ],
+  "vertexShader": "\n      varying vec3 vDir;\n      void main() {\n        vDir = normalize(position);\n        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n      }",
+  "fragmentShader": "\n      uniform vec3 uLow;\n      uniform vec3 uHigh;\n      varying vec3 vDir;\n      void main() {\n        float t = smoothstep(-0.02, 0.45, vDir.y);\n        gl_FragColor = vec4(mix(uLow, uHigh, t), 1.0);\n        #include <colorspace_fragment>\n      }"
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adoptable, madeFor, recoverNow, sameProps } from './useWorld';
+import { adoptable, madeFor, recoverNow, sameProps, wants3D, watchNear } from './useWorld';
 
 // A page mounting a module finds a world of that module already on the
 // runtime: one handed over to it (adopt it), or one made for something else
@@ -42,6 +42,63 @@ describe('when a page mounts its world again after a loss', () => {
   });
 });
 
+// A page with its world below the fold (`near`): the world is made once its
+// box comes within the margin of the viewport, as lib/three/useScene's
+// scenes were, and stays made; with no margin, or no IntersectionObserver
+// to ask, at once.
+describe('a world made when its box comes near', () => {
+  const fakeIO = () => {
+    const made = [];
+    class IO {
+      constructor(fn, opts) {
+        this.fn = fn;
+        this.opts = opts;
+        this.off = false;
+        made.push(this);
+      }
+      observe(el) {
+        this.el = el;
+      }
+      disconnect() {
+        this.off = true;
+      }
+    }
+    return { IO, made };
+  };
+  it('no margin: near at once, nothing watched', () => {
+    const { IO, made } = fakeIO();
+    const seen = [];
+    watchNear({}, null, () => seen.push(true), { IO });
+    expect(seen).toEqual([true]);
+    expect(made).toEqual([]);
+  });
+  it('no IntersectionObserver: near at once', () => {
+    const seen = [];
+    watchNear({}, '0px', () => seen.push(true), { IO: undefined });
+    expect(seen).toEqual([true]);
+  });
+  it('a margin: near the first time the box is within it, then no longer watched', () => {
+    const { IO, made } = fakeIO();
+    const el = {};
+    const seen = [];
+    watchNear(el, '100% 0px', () => seen.push(true), { IO });
+    expect(made[0].opts).toEqual({ rootMargin: '100% 0px' });
+    expect(made[0].el).toBe(el);
+    made[0].fn([{ isIntersecting: false }]);
+    expect(seen).toEqual([]);
+    made[0].fn([{ isIntersecting: true }]);
+    expect(seen).toEqual([true]);
+    expect(made[0].off).toBe(true);
+  });
+  it('let go before it came near: nothing said', () => {
+    const { IO, made } = fakeIO();
+    const seen = [];
+    const stop = watchNear({}, '0px', () => seen.push(true), { IO });
+    stop();
+    expect(made[0].off).toBe(true);
+  });
+});
+
 // (the page's props reach its world's update() only when one changed: a
 // page that re-renders eight times a second with the same props, as
 // Battlefront's does for its HUD, asked its world for a fresh frame each time)
@@ -62,5 +119,15 @@ describe('whether a page’s props are the ones its world has', () => {
     expect(sameProps({ a: 1 }, { a: 1, b: undefined })).toBe(false);
     expect(sameProps({ a: 1 }, null)).toBe(false);
     expect(sameProps({ a: NaN }, { a: NaN })).toBe(true);
+  });
+});
+
+describe('whether a page draws in 3D', () => {
+  it('a page with its own 3D switch decides alone; every other page still asks the site', () => {
+    expect(wants3D(true, true)).toBe(true);
+    expect(wants3D(true, false)).toBe(false);
+    expect(wants3D(true, false, true)).toBe(true);
+    expect(wants3D(false, true, true)).toBe(false);
+    expect(wants3D(false, true)).toBe(false);
   });
 });

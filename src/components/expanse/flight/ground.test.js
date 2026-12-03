@@ -30,6 +30,14 @@ describe('an answer the ground takes', () => {
     expect(wholeAnswer(far, 9)).toBe(false);
     expect(wholeAnswer(null, 9)).toBe(false);
   });
+
+  it('is whole with its tints: four bytes a vertex, or none', () => {
+    const verts = 81 + 32;
+    expect(wholeAnswer({ ...answerFor(msg), tints: null }, 9)).toBe(true);
+    expect(wholeAnswer({ ...answerFor(msg), tints: new Uint8Array(verts * 4) }, 9)).toBe(true);
+    expect(wholeAnswer({ ...answerFor(msg), tints: new Uint8Array(verts * 4 - 4) }, 9)).toBe(false);
+    expect(wholeAnswer({ ...answerFor(msg), tints: new Float32Array(verts * 4) }, 9)).toBe(false);
+  });
 });
 
 describe('the ground when a leaf goes wrong', () => {
@@ -79,10 +87,10 @@ describe('the ground when a leaf goes wrong', () => {
   });
 });
 
-// a runtime with the fake pool answering by itself, a turn later
-function fakeRt() {
+// a runtime with the fake pool answering by itself, a turn later (`answer`: the pool's, answerFor's by default)
+function fakeRt({ answer } = {}) {
   const renderer = { toneMapping: 0, toneMappingExposure: 1, shadowMap: { enabled: true }, render() {} };
-  const workers = fakeWorkers();
+  const workers = fakeWorkers(answer ? { answer } : {});
   const request = workers.request.bind(workers);
   workers.request = (name, msg) => {
     const p = request(name, msg);
@@ -129,6 +137,88 @@ describe('the ground in three.js', () => {
     ground.dispose();
     expect(ground.stats().geometries).toBe(0);
     expect(ground.stats().clutter).toBe(0);
+  });
+});
+
+describe('a generated planet’s ground', () => {
+  // a round forest of the Expanse, and its leaves' answers with a tint a vertex (bytes by vertex)
+  const forest = planetSpecOf('e:1,0:3:2');
+  const tinted = (m) => {
+    const a = answerFor(m);
+    const tints = new Uint8Array((a.positions.length / 3) * 4);
+    for (let i = 0; i < tints.length; i++) tints[i] = (i + m.leaf.d * 31) % 251;
+    return { ...a, tints };
+  };
+  const leavesOf = async (scene, ground) => {
+    for (let i = 0; i < 300; i++) {
+      ground.update({ x: 10, z: 10 });
+      await flush();
+      const s = ground.stats();
+      if (s.leaves && !s.flying && !s.pending) break;
+    }
+    const meshes = [];
+    scene.traverse((o) => o.isMesh && !o.isInstancedMesh && o.material.name === 'flight-ground' && meshes.push(o));
+    return meshes;
+  };
+
+  it('tints a generated planet’s ground and no roster planet’s', async () => {
+    expect(forest.round).toBeTruthy();
+    const scene = new THREE.Scene();
+    // (every answer the pool gave a leaf: one may be asked again)
+    const answers = new Map();
+    const answer = (m) => {
+      const a = tinted(m);
+      answers.set(m.key, [...(answers.get(m.key) ?? []), a.tints]);
+      return a;
+    };
+    const ground = createGround(scene, { rt: fakeRt({ answer }), spec: forest, tier: 'mid', palette: STRIP });
+    const meshes = await leavesOf(scene, ground);
+    expect(meshes.length).toBeGreaterThan(0);
+    for (const mesh of meshes) {
+      const a = mesh.geometry.attributes.aTint;
+      // the worker's bytes as they came, four a vertex, read as 0…1
+      expect(answers.get(mesh.name)).toContain(a.array);
+      expect(a.itemSize).toBe(4);
+      expect(a.normalized).toBe(true);
+      expect(a.count).toBe(mesh.geometry.attributes.position.count);
+      expect(mesh.material.defines.BIOME).toBe('');
+    }
+    // (a leaf that came without tints leans nowhere, never toward black)
+    ground.dispose();
+    const bare = new THREE.Scene();
+    const plain = createGround(bare, { rt: fakeRt(), spec: forest, tier: 'mid', palette: STRIP });
+    for (const mesh of await leavesOf(bare, plain)) expect([...new Set(mesh.geometry.attributes.aTint.array)]).toEqual([0]);
+    plain.dispose();
+
+    const roster = new THREE.Scene();
+    const hoth = createGround(roster, { rt: fakeRt({ answer: tinted }), spec: { ...planetSpecOf('hoth'), id: 'h' }, tier: 'mid', palette: STRIP });
+    const flat = await leavesOf(roster, hoth);
+    expect(flat.length).toBeGreaterThan(0);
+    for (const mesh of flat) {
+      expect(mesh.geometry.attributes.aTint).toBeUndefined();
+      expect(mesh.material.defines.BIOME).toBeUndefined();
+    }
+    hoth.dispose();
+  });
+
+  it('dresses a generated planet’s trees in its accent', () => {
+    const colourOf = (spec) => {
+      const scene = new THREE.Scene();
+      const ground = createGround(scene, { rt: fakeRt(), spec, tier: 'mid', palette: STRIP });
+      const c = scene.getObjectByName('flight-trunk').material.color.clone();
+      ground.dispose();
+      return c;
+    };
+    // the accent the ground wears (an ocean's is its land's, not its sea's)
+    expect(colourOf(forest).equals(new THREE.Color(forest.ground.palette.accent))).toBe(true);
+    const own = { ...forest, ground: { ...forest.ground, palette: { ...forest.ground.palette, accent: '#123456' } } };
+    expect(colourOf(own).equals(new THREE.Color('#123456'))).toBe(true);
+    // the fifty and the seeded worlds' plane ground keep their trees in the high
+    for (const id of ['kashyyyk', 'e:1,0:0:1']) {
+      const spec = planetSpecOf(id);
+      expect(spec.round, id).toBeFalsy();
+      expect(colourOf(spec).equals(new THREE.Color(spec.palette.high)), id).toBe(true);
+    }
   });
 });
 

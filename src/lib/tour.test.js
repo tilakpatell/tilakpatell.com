@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   AUDIENCES,
   SHELL_STOPS,
+  TOUR_MINUTES,
+  TOUR_TIMES,
   WAIT_MS,
   chapterReady,
   clearOf,
   compose,
   isLightRoute,
   litBox,
+  offerFirst,
   offerHere,
   parseTourLink,
   placeCard,
@@ -255,19 +258,19 @@ describe('a tour’s plan', () => {
     const tours = fixture();
     const u = planFor(tours, 'recruiter', 'universe', '/universe/marvel');
     expect(u[0]).toMatchObject({ id: 'shell', path: '/universe' });
-    expect(u[0].stops.map((s) => s.id)).toEqual(['panel', 'view', 'search', 'menu', 'guide', 'resume']);
+    expect(u[0].stops.map((s) => s.id)).toEqual(['view', 'search', 'menu']);
     expect(u.slice(1).map((c) => c.id)).toEqual(['home', 'projects', 'hood', 'end']);
     const c = planFor(tours, 'recruiter', 'classic', '/resume');
     expect(c[0].path).toBe('/resume');
-    expect(c[0].stops.map((s) => s.id)).toEqual(['pages', 'view', 'search', 'menu', 'guide', 'resume']);
+    expect(c[0].stops.map((s) => s.id)).toEqual(['view', 'search', 'menu']);
     expect(planFor(tours, 'player', 'classic', '/c-137')[0]).toMatchObject({ path: '/home' });
-    expect(planFor(tours, 'player', 'universe', '/universe')[0].stops.map((s) => s.id)).toEqual(['view', 'search', 'menu', 'resume']);
+    expect(planFor(tours, 'player', 'universe', '/universe')[0].stops.map((s) => s.id)).toEqual(['search', 'menu']);
   });
 
-  it('takes the shell’s stops the spec gives each audience', () => {
-    expect(SHELL_STOPS.player).toEqual(['view', 'search', 'menu', 'resume']);
-    expect(shellStopsFor('recruiter', 'universe')).toContain('panel');
-    expect(shellStopsFor('recruiter', 'classic')).toContain('pages');
+  it('keeps the shell to the switch and search, the menu standing in on a phone', () => {
+    expect(SHELL_STOPS.player).toEqual(['search', 'menu']);
+    expect(shellStopsFor('recruiter', 'universe')).toEqual(['view', 'search', 'menu']);
+    expect(shellStopsFor('recruiter', 'classic')).toEqual(shellStopsFor('recruiter', 'universe'));
     expect(shellStopsFor('mixed', 'classic')).toEqual(shellStopsFor('recruiter', 'classic'));
     for (const a of ['recruiter', 'player', 'mixed']) for (const v of ['universe', 'classic']) expect(shellStopsFor(a, v)).not.toContain('hello'), expect(shellStopsFor(a, v)).not.toContain('done');
   });
@@ -410,5 +413,26 @@ describe('whether you’re on a chapter’s page', () => {
     expect(samePage('/universe/marvel', '/universe')).toBe(false);
     expect(samePage('/terminal', '/home')).toBe(false);
     expect(samePage('/home', '/changes')).toBe(false);
+  });
+});
+
+describe('how long each tour takes', () => {
+  it('says it the same everywhere: minutes for the offer, words for the guide and the palette', () => {
+    expect(Object.keys(TOUR_MINUTES)).toEqual(AUDIENCES);
+    expect(TOUR_TIMES).toEqual({ recruiter: 'About 2 minutes', player: 'About 3 minutes', mixed: 'About 4 minutes' });
+  });
+
+  it('keeps every tour under five minutes, the whole one the longest', () => {
+    expect(Math.max(...Object.values(TOUR_MINUTES))).toBe(TOUR_MINUTES.mixed);
+    expect(TOUR_MINUTES.mixed).toBeLessThan(5);
+  });
+});
+
+describe('the tour the offer leads with', () => {
+  it('is the one for the view the visitor chose, never the longest', () => {
+    expect(offerFirst('classic')).toBe('recruiter');
+    expect(offerFirst('universe')).toBe('player');
+    expect(offerFirst(tourFor('/home'))).toBe('recruiter');
+    expect(offerFirst(tourFor('/'))).toBe('player');
   });
 });

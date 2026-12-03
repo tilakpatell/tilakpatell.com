@@ -126,6 +126,60 @@ describe('travellers', () => {
     b.leave();
   });
 
+  it('an ally of yours (the roster’s, by the same key) is marked in list()', async () => {
+    const load = fakeRelay();
+    const now = () => 1000;
+    const allies = new Set();
+    const a = createTravellers({ town: 'bree', name: 'Rosie', load, now });
+    const b = createTravellers({ town: 'bree', name: 'Fatty', load, now, ally: (id) => allies.has(id) });
+    await settle();
+    await settle();
+    a.pose({ x: 1, z: 2, face: 0, speed: 3 });
+    const [rosie] = b.list();
+    expect(rosie.ally).toBe(false);
+    allies.add(rosie.id);
+    expect(b.list()[0].ally).toBe(true);
+    // (a world without the site's link: no one's an ally)
+    const c = createTravellers({ town: 'bree', name: 'Nob', load, now });
+    await settle();
+    a.pose({ x: 1, z: 2, face: 0, speed: 3 }, {}, { force: true });
+    expect(c.list()[0].ally).toBe(false);
+    a.leave();
+    b.leave();
+    c.leave();
+  });
+
+  it('a quick-chat line of theirs (the site’s, by the same key) rides on list()’s rows while it shows', async () => {
+    const load = fakeRelay();
+    const now = () => 1000;
+    const said = new Map();
+    const a = createTravellers({ town: 'bree', name: 'Rosie', load, now });
+    const b = createTravellers({ town: 'bree', name: 'Fatty', load, now, quip: (id) => said.get(id) ?? null });
+    await settle();
+    await settle();
+    a.pose({ x: 1, z: 2, face: 0, speed: 3 });
+    const [rosie] = b.list();
+    expect(rosie.quip).toBeNull();
+    said.set(rosie.id, 'On my way');
+    expect(b.list()[0].quip).toBe('On my way');
+    // (asked each time: once it's old, the site says null, and so does the row)
+    said.delete(rosie.id);
+    expect(b.list()[0].quip).toBeNull();
+    // (only a line is a line)
+    said.set(rosie.id, 7);
+    expect(b.list()[0].quip).toBeNull();
+    said.set(rosie.id, '');
+    expect(b.list()[0].quip).toBeNull();
+    // (a world without the site's link: no one says anything)
+    const c = createTravellers({ town: 'bree', name: 'Nob', load, now });
+    await settle();
+    a.pose({ x: 1, z: 2, face: 0, speed: 3 }, {}, { force: true });
+    expect(c.list()[0].quip).toBeNull();
+    a.leave();
+    b.leave();
+    c.leave();
+  });
+
   it('a hidden traveller takes no place', async () => {
     const load = fakeRelay();
     const now = () => 1000;
@@ -166,6 +220,72 @@ describe('travellers', () => {
     a.pose({ x: 1, z: 2, face: 0, speed: 0 });
     b.pose({ x: 5, z: 5, face: 0, speed: 0 });
     expect(b.list()).toHaveLength(1);
+    a.leave();
+    b.leave();
+  });
+});
+
+describe('how far off a traveller stands', () => {
+  it('is metres from where you last said you were, by the id they have in the room', async () => {
+    const load = fakeRelay();
+    let t = 1000;
+    const now = () => t;
+    const a = createTravellers({ town: 'bree', name: 'Rosie', load, now });
+    const b = createTravellers({ town: 'bree', name: 'Fatty', load, now });
+    await settle();
+    await settle();
+    expect(a.near('t2')).toBe(Infinity); // (you haven't said where you are)
+    a.pose({ x: 0, z: 0, face: 0, speed: 0 });
+    expect(a.near('t2')).toBe(Infinity); // (nor have they)
+    b.pose({ x: 3, z: 4, face: 0, speed: 0 });
+    expect(a.near('t2')).toBe(5);
+    expect(b.near('t1')).toBe(5);
+    expect(a.near('nobody')).toBe(Infinity);
+    a.leave();
+    b.leave();
+  });
+
+  it('is out of reach indoors, in another area, and for anyone hidden', async () => {
+    const load = fakeRelay();
+    let t = 1000;
+    const now = () => t;
+    const blocked = new Set();
+    const a = createTravellers({ town: 'c-137', name: 'Morty', load, now, hidden: (id) => blocked.has(id) });
+    const b = createTravellers({ town: 'c-137', name: 'Summer', load, now });
+    await settle();
+    await settle();
+    a.pose({ x: 0, z: 0, face: 0, speed: 0 }, { area: 'street' });
+    b.pose({ x: 1, z: 0, face: 0, speed: 0 }, { area: 'street' });
+    expect(a.near('t2')).toBe(1);
+    t += 2000;
+    b.pose({ x: 1, z: 0, face: 0, speed: 0 }, { area: 'arcade' });
+    expect(a.near('t2')).toBe(Infinity);
+    t += 2000;
+    b.pose({ x: 1, z: 0, face: 0, speed: 0 }, { area: 'street', inside: true });
+    expect(a.near('t2')).toBe(Infinity);
+    t += 2000;
+    b.pose({ x: 1, z: 0, face: 0, speed: 0 }, { area: 'street' });
+    expect(a.near('t2')).toBe(1);
+    t += 2000;
+    a.pose({ x: 0, z: 0, face: 0, speed: 0 }, { area: 'street', inside: true });
+    expect(a.near('t2')).toBe(Infinity);
+    t += 2000;
+    a.pose({ x: 0, z: 0, face: 0, speed: 0 }, { area: 'street' });
+    blocked.add('t2');
+    expect(a.near('t2')).toBe(Infinity);
+    a.leave();
+    b.leave();
+  });
+
+  it('counts the height between you where people jump and fly', async () => {
+    const load = fakeRelay();
+    const a = createTravellers({ town: 'hq', name: 'Peter', load, motion: true });
+    const b = createTravellers({ town: 'hq', name: 'Tony', load, motion: true });
+    await settle();
+    await settle();
+    a.pose({ x: 0, z: 0, y: 0, face: 0, speed: 0 });
+    b.pose({ x: 0, z: 3, y: 4, face: 0, speed: 0 });
+    expect(a.near('t2')).toBe(5);
     a.leave();
     b.leave();
   });
@@ -247,5 +367,15 @@ describe('steps with an emote and how you move', () => {
     expect(b.list()[0].motion).toBeNull();
     a.leave();
     b.leave();
+  });
+});
+
+describe('who they fly as', () => {
+  it('rides in the trailing object as a short id, and an older reader passes it over', () => {
+    const step = writeStep({ x: 1, z: 2, face: 0, speed: 50, y: 30 }, { motion: true, area: 'city', hero: 'omniman' });
+    expect(step[step.length - 1]).toEqual({ h: 'omniman' });
+    expect(readStep(step, 4000).hero).toBe('omniman');
+    expect(readStep(writeStep({ x: 1, z: 2, face: 0 }, { hero: 'Not An Id!' }))).not.toHaveProperty('hero');
+    expect(readStep(writeStep({ x: 1, z: 2, face: 0 }))).not.toHaveProperty('hero');
   });
 });

@@ -1,7 +1,17 @@
-import { describe, expect, it } from 'vitest';
-import { bezier, clearance, dockScale, dockable, flybyLane, laneBetween, laneDock, laneLength, meteorLane, tangent } from './lanes';
-import { SHIP, parkAt, spawn } from './ship';
-import { MAP_RADIUS, ORDER } from './layout';
+/* global process */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { PORT_NEAR, bezier, clearance, convoyLane, dockScale, dockable, flybyLane, laneBetween, laneDepart, laneDock, laneLength, laneLocal, laneNear, meteorLane, noseFrame, portLane, tangent } from './lanes';
+import { SHIP, SOLIDS, forward, noseOf, parkAt, spawn } from './ship';
+import { MAP_RADIUS, ORDER, POSITIONS, REACH, UNIVERSE_RADIUS } from './layout';
+import { PLACES } from './deep';
+import { entryPoint } from './hunterRules';
+import { MINE, minefieldLane } from './minefield';
+import { RIFT_R, riftSpot } from './nav';
+import { UNIVERSE, bodiesAt, fullSector, rowSolids } from '../expanse/shared/gen';
+import { BUDGET } from './budget';
+import { trafficHere } from './events/life';
+import { zonesAround } from './events/zones';
 
 // the same "random" every run
 const seeded = (seed = 1) => () => {
@@ -44,7 +54,7 @@ describe('everyday traffic', () => {
     const rand = seeded(3);
     for (let n = 0; n < 50; n++) {
       const pts = laneBetween(rand);
-      if (pts) for (const p of [pts[0], pts[2]]) expect(Math.hypot(p[0], p[2])).toBeLessThan(MAP_RADIUS + 24);
+      if (pts) for (const p of [pts[0], pts[2]]) expect(Math.hypot(p[0], p[2])).toBeLessThan(UNIVERSE_RADIUS + 24); // (the worlds are out in their neighbourhoods)
       const big = laneBetween(rand, { high: true });
       if (big) expect(laneLength(big)).toBeGreaterThan(MAP_RADIUS);
     }
@@ -253,5 +263,265 @@ describe('coming in to land, and launching', () => {
     expect(dockScale('out', 0.05)).toBeGreaterThan(0);
     expect(dockScale('out', 0.5)).toBe(1);
     expect(dockScale(null, 0.99)).toBe(1);
+  });
+});
+
+// Twelve level ships (heading k × 0.52, y k × 40 − 200), three of them
+// beside a home planet at the disc's height and the rest out over the map,
+// and what every lane maker gives each for a seeded rand of its own: written
+// once from the code as it was before lanes came along the 3D nose, so a
+// level ship's lanes are pinned to the last bit (-0 kept as '-0': JSON drops
+// its sign, and toEqual tells it from 0)
+const LEVEL = new URL('./fixtures/lanes-level.json', import.meta.url);
+const levelShips = () =>
+  Array.from({ length: 12 }, (_, k) => {
+    const by = k >= 4 && k <= 6 ? ORDER[k - 4] : null;
+    const [x, z] = by ? [POSITIONS[by][0] + REACH[by] + 24, POSITIONS[by][2] + 6] : [Math.cos(k * 1.3) * (400 + k * 300), Math.sin(k * 1.3) * (400 + k * 300)];
+    return { x, y: k * 40 - 200, z, heading: k * 0.52, pitch: 0, bank: 0, speed: k * 25 };
+  });
+const levelLanes = () => {
+  const docks = PLACES.filter(dockable);
+  return levelShips().map((ship, k) => {
+    const r = (j) => seeded(1000 + k * 32 + j);
+    const place = PLACES[(k * 5) % PLACES.length];
+    const dock = docks[(k * 3) % docks.length];
+    const out = {
+      near: laneNear(ship, r(0)),
+      convoy: convoyLane(ship, r(1)),
+      meteors: meteorLane(ship, r(2)),
+      cross: flybyLane(ship, r(3), { cross: true }),
+      pass: flybyLane(ship, r(4), { cross: false }),
+      rift: riftSpot(ship, r(5)),
+      mines: minefieldLane(ship, r(6)),
+      local: laneLocal(place, r(7), { high: k % 2 === 1 }),
+      depart: laneDepart(place, r(8)),
+      dockIn: laneDock(dock, r(9)),
+      dockOut: laneDock(dock, r(10), { out: true }),
+    };
+    [{ ahead: true, lead: k * 10 }, {}, { portal: true }].forEach((mode, j) => {
+      out[`entry${j}`] = [0, 1, 2, 3].map((i) => entryPoint(ship, i, 4, { ...mode, rand: r(11 + j * 4 + i), solids: SOLIDS }));
+    });
+    return out;
+  });
+};
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const xyz = (p) => (Array.isArray(p) ? p : [p.x, p.y, p.z]);
+const off = (p, s) => [xyz(p)[0] - (s.x ?? s[0]), xyz(p)[1] - (s.y ?? s[1]), xyz(p)[2] - (s.z ?? s[2])];
+const mid = ([a, b]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+// how much of the way from the ship to p is along its nose (1: dead ahead)
+const noseShare = (s, p) => dot(off(p, s), noseOf(s)) / Math.hypot(...off(p, s));
+// ships climbing all but straight up on the pulse drive (and one diving, a
+// hundred million out, and one climbing gently), far out where nothing
+// hand-made is
+const CLIMBING = [
+  ...Array.from({ length: 5 }, (_, k) => ({ x: 3e5 + k * 7000, y: 5e4 - k * 9000, z: -2e5, heading: k * 1.1, pitch: 1.5, bank: k * 0.3, speed: SHIP.pulse })),
+  { x: 1e8, y: 2e7, z: -3e7, heading: 2.2, pitch: -1.5, bank: -0.4, speed: SHIP.pulse },
+  { x: -4e5, y: 9e4, z: 6e5, heading: -0.6, pitch: 0.7, bank: 0.5, speed: SHIP.pulse },
+];
+const keepSign = (k, v) => (Object.is(v, -0) ? '-0' : v);
+const readSign = (k, v) => (v === '-0' ? -0 : v);
+
+describe('in three dimensions', () => {
+  it('gives a level ship exactly the lanes, spots and packs it always has', () => {
+    // (written once, from the code before the 3D nose; never rewritten)
+    if (!existsSync(LEVEL) && process.env.LANES_WRITE) writeFileSync(LEVEL, `${JSON.stringify(levelLanes(), keepSign)}\n`);
+    const want = JSON.parse(readFileSync(LEVEL, 'utf8'), readSign);
+    expect(want).toHaveLength(12);
+    expect(levelLanes()).toEqual(want);
+  });
+
+  it('knows ahead, right and up: for a level ship exactly from forward(), for a pitched one along its nose', () => {
+    for (let k = 0; k < 12; k++) {
+      const [fx, fz] = forward(k * 0.52);
+      expect(noseFrame({ heading: k * 0.52, pitch: 0 })).toEqual({ f: [fx, 0, fz], r: [-fz, 0, fx], u: [0, 1, 0] });
+    }
+    for (const heading of [0, 0.52, 2.6, -1.9]) {
+      const ship = { heading, pitch: 1.4, bank: 0.7 };
+      const { f, r, u } = noseFrame(ship);
+      expect(f).toEqual(noseOf(ship));
+      for (const [a, b] of [[f, r], [f, u], [r, u]]) expect(Math.abs(dot(a, b))).toBeLessThan(1e-12);
+      for (const v of [f, r, u]) expect(Math.hypot(...v)).toBeCloseTo(1, 12);
+      expect(r[1]).toBe(0); // (its right stays level, whatever its roll)
+      expect(u[1]).toBeGreaterThan(0); // (and its top is up, not down)
+      // all but straight up, its right is the level one's
+      const [fx, fz] = forward(heading);
+      expect(noseFrame({ heading, pitch: 1.5705 }).r).toEqual([-fz, 0, fx]);
+    }
+  });
+
+  it('puts lanes, spots and packs ahead along a climbing or diving nose, all but straight up too, on the pulse drive', () => {
+    for (const [k, ship] of CLIMBING.entries()) {
+      for (let j = 0; j < 8; j++) {
+        const r = () => seeded(500 + k * 40 + j);
+        const near = laneNear(ship, r());
+        const convoy = convoyLane(ship, r());
+        const cross = flybyLane(ship, r(), { cross: true });
+        const meteors = meteorLane(ship, r());
+        const mines = minefieldLane(ship, r());
+        const rift = riftSpot(ship, r());
+        const ahead = [0, 1, 2, 3].map((i) => entryPoint(ship, i, 4, { ahead: true, rand: r() }));
+        const portal = [0, 1, 2, 3].map((i) => entryPoint(ship, i, 4, { portal: true, rand: r() }));
+        const behind = [0, 1, 2, 3].map((i) => entryPoint(ship, i, 4, { rand: r() }));
+        const front = { near: [near?.[0]], convoy: [convoy?.[0]], cross: [cross && bezier(cross, 0.5)], meteors: [meteors && mid(meteors)], mines: [mines && mid(mines)], rift: [rift], ahead, portal };
+        for (const [name, ps] of Object.entries(front)) {
+          for (const p of ps) {
+            expect(p, `${name} ${k} ${j}`).toBeTruthy();
+            expect(noseShare(ship, p), `${name} ${k} ${j}`).toBeGreaterThan(0.5);
+          }
+        }
+        for (const p of behind) expect(noseShare(ship, p), `behind ${k} ${j}`).toBeLessThan(-0.5);
+        // a flyby passes as close beside a climbing ship as beside a level one
+        const pass = flybyLane(ship, r(), { cross: false });
+        let closest = Infinity;
+        for (let i = 0; i <= 100; i++) closest = Math.min(closest, Math.hypot(...off(bezier(pass, i / 100), ship)));
+        expect(closest, `pass ${k} ${j}`).toBeGreaterThan(0.7);
+        expect(closest, `pass ${k} ${j}`).toBeLessThan(2.4);
+      }
+    }
+  });
+
+  it('clears whatever solid it is given by its own margin, level or climbing, or gives nothing', () => {
+    const clearOfAll = (gap) => (p, solids) => solids.every((o) => Math.hypot(...off(o.at, xyz(p))) >= o.r + gap - 1e-9);
+    const MAKERS = {
+      near: [(s, rand, solids) => laneNear(s, rand, solids), (o) => bezier(o, 0.5), (o, solids) => clearance(o, solids) > 2],
+      convoy: [(s, rand, solids) => convoyLane(s, rand, solids), (o) => bezier(o, 0.5), (o, solids) => clearance(o, solids) > 1.5],
+      meteors: [(s, rand, solids) => meteorLane(s, rand, solids), mid, (o, solids) => clearance([o[0], mid(o), o[1]], solids) > 6],
+      cross: [(s, rand, solids) => flybyLane(s, rand, { cross: true }, solids), (o) => bezier(o, 0.5), (o, solids) => clearance(o, solids) > 0.6],
+      pass: [(s, rand, solids) => flybyLane(s, rand, { cross: false }, solids), (o) => bezier(o, 0.5), (o, solids) => clearance(o, solids) > 0.6],
+      mines: [(s, rand, solids) => minefieldLane(s, rand, solids), mid, (o, solids) => clearance([o[0], mid(o), o[1]], solids) > MINE.clear],
+      rift: [(s, rand, solids) => riftSpot(s, rand, solids), (p) => p, clearOfAll(RIFT_R + 6)],
+      ahead: [(s, rand, solids) => entryPoint(s, 0, 4, { ahead: true, rand, solids }), xyz, clearOfAll(2)],
+      behind: [(s, rand, solids) => entryPoint(s, 0, 4, { rand, solids }), xyz, clearOfAll(2)],
+      portal: [(s, rand, solids) => entryPoint(s, 0, 4, { portal: true, rand, solids }), xyz, clearOfAll(2)],
+    };
+    const ships = [{ x: 9000, y: 0, z: -9000, heading: 0.9, pitch: 0, speed: 40 }, CLIMBING[0], CLIMBING[5]];
+    // a moon (r 30) or a rock (r 3) put where each would have gone: how many
+    // still came, clear of it
+    const made = { 30: {}, 3: {} };
+    for (const r of [30, 3]) {
+      for (const [name, [make, middle, clears]] of Object.entries(MAKERS)) {
+        made[r][name] = 0;
+        for (const [k, ship] of ships.entries()) {
+          for (let j = 0; j < 6; j++) {
+            const seed = 900 + k * 10 + j;
+            const was = make(ship, seeded(seed), SOLIDS);
+            expect(was, `${name} ${k} ${j}`).toBeTruthy(); // (nothing's there yet)
+            const solids = [...SOLIDS, { id: 'E:1,0:0:0', at: middle(was), r }];
+            const now = make(ship, seeded(seed), solids);
+            if (!now) continue;
+            made[r][name] += 1;
+            expect(clears(now, solids), `${name} ${k} ${j}: r ${r}`).toBe(true);
+          }
+        }
+      }
+    }
+    // (round a place, the same)
+    const rounds = {
+      local: [(p, rand, solids) => laneLocal(p, rand, {}, solids), (o, solids) => clearance(o, solids) > 0.6],
+      depart: [(p, rand, solids) => laneDepart(p, rand, {}, solids), (o, solids) => clearance(o, solids) > 0.6],
+      dock: [(p, rand, solids) => laneDock(p, rand, {}, solids), (o, solids, p) => clearance(o, solids.filter((s) => s.id !== p.id && !s.id.startsWith(`${p.id}-`))) > 0.6],
+    };
+    for (const [name, [make, clears]] of Object.entries(rounds)) {
+      made[30][name] = 0;
+      for (const [k, place] of PLACES.filter(dockable).slice(0, 6).entries()) {
+        const seed = 700 + k;
+        const was = make(place, seeded(seed), SOLIDS);
+        if (!was) continue;
+        const solids = [...SOLIDS, { id: 'E:1,0:0:0', at: bezier(was, 0.5), r: 30 }];
+        const now = make(place, seeded(seed), solids);
+        if (!now) continue;
+        made[30][name] += 1;
+        expect(clears(now, solids, place), `${name} ${place.id}`).toBe(true);
+      }
+    }
+    // a rift, a pack and a minefield always find room past a moon, and a
+    // lane round a place nearly always; the lanes that pass close by you
+    // can't get round one that near (nothing flies), but they get round a
+    // rock, all but the one passing right beside you, which it's in the way of
+    for (const name of ['rift', 'ahead', 'behind', 'portal', 'mines']) expect(made[30][name], name).toBe(ships.length * 6);
+    expect(made[30].local + made[30].depart + made[30].dock).toBeGreaterThan(12);
+    for (const name of ['near', 'convoy', 'meteors', 'cross', 'mines', 'rift']) expect(made[3][name], name).toBe(ships.length * 6);
+  });
+});
+
+describe('between ports', () => {
+  // two of E:1,0's systems, at a moment of the shared clock: one with a
+  // station and six planets, one with a station, a rig (out past its reach),
+  // a fleet at anchor, a shipyard and its planets; the solids are what the
+  // scene would have built there (star, planets, moons, the station, the
+  // fleet's ships, the rig and the shipyard)
+  const T = 4321;
+  let systemsOf = [];
+  beforeAll(() => {
+    const sector = fullSector(UNIVERSE, 1, 0, 0);
+    systemsOf = ['E:1,0:4', 'E:1,0:11'].map((id) => {
+      const sys = sector.systems.find((x) => x.id === id);
+      const zones = zonesAround(new Map([[sector.id, sector]]), sys.at);
+      const { ports } = trafficHere({ zones, at: sys.at, crew: 'xwing', budget: BUDGET.mid, t: T });
+      const rows = Object.values(sector.extras).flat().filter((row) => row.system === id);
+      const solids = [
+        ...bodiesAt(sys, T).map((b) => ({ id: b.id, at: b.at, r: b.r })),
+        ...sector.stations.filter((st) => st.system === id).map((st) => ({ id: st.id, at: st.at, r: st.size })),
+        ...rows.flatMap((row) => rowSolids(row)),
+      ];
+      return { sys, ports, solids };
+    });
+  }, 120000);
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const along = (p, v, d) => {
+    const l = Math.hypot(...v);
+    return { x: p[0] + (v[0] / l) * d, y: p[1] + (v[1] / l) * d, z: p[2] + (v[2] / l) * d };
+  };
+
+  it('runs from beside one port to beside another, clear of everything there by 1', () => {
+    let tried = 0;
+    let made = 0;
+    for (const { ports, solids } of systemsOf) {
+      expect(ports.length).toBeGreaterThan(5);
+      for (const [i, a] of ports.entries()) {
+        for (const [j, b] of ports.entries()) {
+          if (i === j) continue;
+          tried += 1;
+          const lane = portLane(a, b, null, seeded(300 + i * 16 + j), solids);
+          if (!lane) continue;
+          made += 1;
+          const [p0, , p2] = lane.pts;
+          expect(Math.hypot(...sub(p0, a.at)), `${a.id} to ${b.id}`).toBeGreaterThanOrEqual(a.reach + 6 - 1e-9);
+          expect(Math.hypot(...sub(p0, a.at)), `${a.id} to ${b.id}`).toBeLessThanOrEqual(a.reach + 16 + 1e-9);
+          expect(Math.hypot(...sub(p2, b.at)), `${a.id} to ${b.id}`).toBeGreaterThanOrEqual(b.reach + 6 - 1e-9);
+          expect(Math.hypot(...sub(p2, b.at)), `${a.id} to ${b.id}`).toBeLessThanOrEqual(b.reach + 16 + 1e-9);
+          // (looked at every unit or so of the way, not every fortieth of it)
+          expect(clearance(lane.pts, solids, Math.ceil(laneLength(lane.pts))), `${a.id} to ${b.id}`).toBeGreaterThan(1);
+          expect(lane.k0).toBeNull(); // (no ship to be seen by)
+        }
+      }
+    }
+    // (nearly every pair finds a way round the star and the planets between)
+    expect(made / tried).toBeGreaterThan(0.9);
+  });
+
+  it('starts a group where the ship will see it: near, but not on top of it, and nowhere when the ship is far off', () => {
+    let seen = 0;
+    for (const { ports, solids } of systemsOf) {
+      for (let k = 0; k + 1 < ports.length; k++) {
+        const [a, b] = [ports[k], ports[k + 1]];
+        const lane = portLane(a, b, null, seeded(77 + k), solids);
+        if (!lane) continue;
+        const middle = bezier(lane.pts, 0.5);
+        // (square to the lane's own plane, so the middle is its nearest point)
+        const normal = cross(sub(lane.pts[1], lane.pts[0]), sub(lane.pts[2], lane.pts[0]));
+        const near = along(middle, normal, 120);
+        const here = portLane(a, b, near, seeded(77 + k), solids);
+        expect(here.pts).toEqual(lane.pts);
+        const d = Math.hypot(...sub(bezier(here.pts, here.k0), [near.x, near.y, near.z]));
+        expect(d, `${a.id} to ${b.id}`).toBeGreaterThanOrEqual(PORT_NEAR[0]);
+        expect(d, `${a.id} to ${b.id}`).toBeLessThanOrEqual(PORT_NEAR[1]);
+        expect(portLane(a, b, along(middle, normal, 5000), seeded(77 + k), solids).k0).toBeNull();
+        seen += 1;
+      }
+    }
+    expect(seen).toBeGreaterThan(8);
+    expect(PORT_NEAR).toEqual([60, 300]);
   });
 });

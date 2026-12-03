@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { useDocumentTitle, useMediaQuery } from '../lib/hooks';
-import { PLANETS, planetSpecOf } from '../components/expanse/flight/planets';
+import { useDocumentTitle, useMediaQuery, useReducedMotion } from '../lib/hooks';
+import { PLANETS, flightRoute } from '../components/expanse/flight/planets';
+import { LEAVE_FADE } from '../components/expanse/flight/landing';
+import { universePathFor } from '../lib/view';
 import { WorldHost, useWorld } from '../runtime';
-import { useOnline } from '../components/universe/online/useOnline';
+import { useInWorld, useOnline } from '../components/universe/online/useOnline';
+import { isMate } from '../components/universe/online/mates';
 import { wayOut } from '../components/worlds/worlds';
 import FlightHud from '../components/expanse/flight/FlightHud';
 import flightModule from '../components/expanse/flight/module';
@@ -17,23 +20,51 @@ const NEXT = NEXT_IDS.map((id) => PLANETS.find((p) => p.id === id));
 // A planet from low over its ground (/fly/hoth): the ship over an endless,
 // streamed land, Echo Base flat among Hoth's ridges; /fly alone is Hoth.
 // An unknown planet is the site's 404.
+//
+// A link may name a spot (?at=<lat>,<lon>,<bearing>): the flight starts low
+// over it, on the chart of its cell, in that chart's room. The universe sends
+// one when you dive into a planet, with the planet's row and the colour of the
+// cloud you dove through in the history's state (never stored): the row so no
+// sector is made to find it, and the cloud so the page comes in under it.
+//
+// On a generated planet the ship lands, you get out and walk, and take off
+// again: the module tells the page what the HUD offers ('landing') and when
+// the ship has left the air ('leave'). Then the cover comes up, in the
+// cloud's colour or the sky's, and the page goes back to that planet's orbit
+// in the universe (lib/view.js's universePathFor).
 export default function Fly() {
   const { planet } = useParams();
+  // (the router's location, never the window's: under the HashRouter the window's search is empty)
+  const { search, state } = useLocation();
+  const row = state?.row ?? null;
   // (/fly alone is Hoth: where the tours and the map send you)
-  const spec = useMemo(() => planetSpecOf(planet ?? 'hoth'), [planet]);
-  if (!spec) return <NotFound />;
-  // (a new planet is a new world: the key builds it again)
-  return <Flight key={spec.id} spec={spec} />;
+  const route = useMemo(() => flightRoute(planet, { search, state: { row } }), [planet, search, row]);
+  if (!route) return <NotFound />;
+  // (a colour, or none: a state edited by hand is no style)
+  const cover = typeof state?.cover === 'string' && COLOUR.test(state.cover) ? state.cover : null;
+  // (a new planet, or a new spot on one, is a new world: the key builds it again)
+  return <Flight key={`${route.spec.id}${search}`} spec={route.spec} landing={route.landing} from={state?.from === 'universe' ? 'universe' : null} cover={cover} />;
 }
 
-function Flight({ spec }) {
+const COLOUR = /^#[0-9a-f]{6}$/i;
+
+// `spec` is the one the page flies and shows (charted where it lands: the
+// map's places are where the ground's are), `landing` where it starts, `from`
+// where it was entered from and `cover` the colour it comes in under
+function Flight({ spec, landing, from, cover }) {
   useDocumentTitle(`${spec.name} · Planet flight`);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const [toast, setToast] = useState(null);
   const numbers = useRef({});
-  const [props] = useState(() => ({ spec }));
+  const [props] = useState(() => ({ spec, landing, from }));
+  // (the cover comes up as you leave, then the page goes, LEAVE_FADE seconds on: at once with
+  // motion calmed, on the site or the system, as the universe's landing reads it)
+  const [leaving, setLeaving] = useState(false);
+  const reduced = useReducedMotion();
+  // what the landing offers the HUD (module.js's 'landing'), set only when it changes
+  const [offer, setOffer] = useState(null);
 
   const onEvent = useCallback((e) => {
     if (e.type === 'hud') {
@@ -42,24 +73,49 @@ function Flight({ spec }) {
       if (n.alt) n.alt.textContent = String(Math.max(0, Math.round(e.alt)));
     } else if (e.type === 'toast') setToast({ key: Date.now(), text: e.text, bad: true });
     // (the shared world's prompt: a render only when what it says changes)
-    else if (e.type === 'shared') setShared((was) => (was && was.build === e.build && was.unbuild === e.unbuild && was.others === e.others ? was : e));
+    else if (e.type === 'shared') setShared((was) => (was && was.build === e.build && was.unbuild === e.unbuild && was.others === e.others && was.allies === e.allies ? was : e));
+    else if (e.type === 'landing') setOffer((was) => (was && JSON.stringify(was) === JSON.stringify(e) ? was : e));
+    else if (e.type === 'leave') setLeaving(true);
   }, []);
-  const { host, status, rt } = useWorld(flightModule, { props, onEvent });
+  const { host, status, meant, rt } = useWorld(flightModule, { props, onEvent });
   const api = useCallback(() => (rt?.current?.module === flightModule ? rt.current.world : null), [rt]);
   const [shared, setShared] = useState(null);
   // the other pilots, while you're online (the site's switch and callsign, as the towns'); the roster's blocks aren't shown
   const online = useOnline();
+  useInWorld(); // (the other pilots are ships over the planet: no page pointers over the canvas)
   const callsign = online?.on ? (online.name ?? null) : null;
   const blocked = useRef(null);
   blocked.current = (id) => online?.client?.peers?.get(id)?.blocked === true || Boolean(online?.isBlocked?.(id));
+  // (and your allies and party mates, as the site's link has them now: an
+  // alliance made or a party joined in flight shows at once)
+  const allied = useRef(null);
+  allied.current = (id) => isMate(online?.client?.peers?.get(id));
+  // (and what each has just said: the site's quick chat, over their wedge)
+  const quipOf = useRef(null);
+  quipOf.current = (id) => online?.client?.quip?.(id) ?? null;
   useEffect(() => {
-    if (status === 'on') api()?.shared?.join(callsign, (id) => blocked.current(id));
+    if (status === 'on')
+      api()?.shared?.join(
+        callsign,
+        (id) => blocked.current(id),
+        (id) => allied.current(id),
+        (id) => quipOf.current(id),
+      );
   }, [status, callsign, api]);
   const mapProps = useMemo(() => ({ spec, source: api }), [spec, api]);
+  useEffect(() => {
+    if (!leaving) return undefined;
+    const go = setTimeout(() => navigate(universePathFor(pathname), { state: { from: 'fly' } }), reduced ? 0 : LEAVE_FADE * 1000);
+    return () => clearTimeout(go);
+  }, [leaving, reduced, navigate, pathname]);
 
   return (
     <div className="pt-[var(--nav-h)]">
       <WorldHost world={{ host }} className="fly-stage">
+        {/* (in from the universe, the cloud you dove through until the world is on, and only while it's
+            coming: one that failed, was lost or can't be drawn here leaves the page under it seen; up
+            again as you leave) */}
+        <div className="fly-cover" aria-hidden="true" style={{ background: cover ?? spec.palette.skyHigh ?? spec.palette.high }} data-on={(from === 'universe' && meant && status !== 'on') || leaving ? '' : undefined} />
         {status !== 'on' && <p className="fly-loading">Coming down over {spec.name}…</p>}
         <FlightHud
           name={spec.name}
@@ -78,6 +134,8 @@ function Flight({ spec }) {
           }}
           online={online ? { on: Boolean(callsign), onJoin: () => online.goOnline(online.suggest()) } : null}
           map={mapProps}
+          landing={offer}
+          onLanding={(what) => api()?.landing?.[what]?.()}
         />
       </WorldHost>
     </div>

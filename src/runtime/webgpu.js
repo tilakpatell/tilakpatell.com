@@ -27,12 +27,30 @@ import * as THREE from 'three';
 import { settle } from '../lib/settle';
 import { BLOOM } from '../lib/three/bloom';
 import { NODE_PASSES, temporal } from '../lib/three/light/post';
+import { watchTextures } from './textureWatch';
 import { setMipState } from '../lib/three/mipBias';
 import { guardPipelines } from '../lib/three/pipelineGuard';
 import { makeGfx } from './gfx';
 import { createJitter } from '../lib/three/jitter';
 
 export const hasWebGPU = () => typeof navigator !== 'undefined' && Boolean(navigator.gpu);
+
+// Every THREE.Sprite draws the one geometry three makes with the first
+// (Sprite.js's own), and the node renderer never makes its buffers again
+// once it is disposed: a group given back with every geometry in it freed
+// (lib/three's disposeTree, a Road stage left behind) took it with the
+// sprite it held, and every sprite still drawn was left on buffers
+// destroyed. On WebGPU each frame's submit then failed (the Road froze on
+// one frame past Ithilien, under the Phial's glow and Orodruin's). It is
+// three's, kept for the page, so it is never freed.
+export function keepSpriteGeometry() {
+  const shared = new THREE.Sprite().geometry;
+  if (!shared.userData.kept) {
+    shared.dispose = () => {};
+    shared.userData.kept = true;
+  }
+  return shared;
+}
 
 // What a bloom pass adds on this backend: the glow the WebGL backend's
 // UnrealBloomPass adds, so a world's bloom is the same on either. BloomNode
@@ -66,7 +84,7 @@ export function buildPostProcessing(renderer, passes) {
     scenePass?.dispose?.();
   };
   const ready = Promise.all([import('three/webgpu'), import('three/tsl'), import('three/addons/tsl/display/BloomNode.js')]).then(([webgpu, tsl, bloomMod]) => {
-    post = new webgpu.PostProcessing(renderer);
+    post = new (webgpu.RenderPipeline ?? webgpu.PostProcessing)(renderer);
     let node = null;
     for (const p of passes) {
       if (p.kind === 'render') {
@@ -128,6 +146,10 @@ export function buildLitPost(renderer, passes) {
     get passes() {
       return passes;
     },
+    // (the built chain's parts, its bloom for a world's own controls: none till ready)
+    get parts() {
+      return chain?.parts ?? null;
+    },
     render: () => chain?.pipeline.render(),
     setSize: () => {},
     compile: () => settle(ready, 4000),
@@ -167,7 +189,10 @@ export const isFallback = (adapter, device = null) => Boolean(device?.adapterInf
 // (hdr, lane H1: a half-float canvas, which three configures with the
 // 'extended' tone-mapping mode, so an HDR display shows the chain's range)
 export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneMapping = THREE.NeutralToneMapping, exposure = 1, forceWebGL = false, reversedDepth = null, temporal = true, hdr = false, invalidate = null } = {}) {
-  const { WebGPURenderer } = await import('three/webgpu');
+  const { WebGPURenderer, NodeMaterialObserver } = await import('three/webgpu');
+  keepSpriteGeometry();
+  // (a texture a world slides along its surface is drawn where it is: ./textureWatch.js)
+  watchTextures(NodeMaterialObserver);
   // A device is made with its adapter's own limits where the defaults are
   // tighter than the chip: a post chain's five colour targets cost more a
   // sample than the default 32 bytes on some chains, and a chip that can

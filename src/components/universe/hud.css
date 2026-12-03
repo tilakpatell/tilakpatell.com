@@ -12,9 +12,9 @@
 .galaxy-page {
   /* the screen's edge for anything flush to it, inside a notch's safe area */
   --hud-edge: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
-  /* a sheet over the live map: dark glass, no blur (blurring a live map
-     costs frames every frame) */
-  --hud-sheet-bg: rgb(6 8 16 / 0.93);
+  /* a sheet over the live map: the colour's own dark glass (styles/
+     dialogs.css), no blur (blurring a live map costs frames every frame) */
+  --hud-sheet-bg: var(--glass);
   /* the one amber for a warning: short of power, a dropped part, a note */
   --hud-warn: #ffb35c;
   --hud-warn-tint: #ffdca0;
@@ -30,7 +30,6 @@
 .universe-hint kbd,
 .universe-keys kbd,
 .universe-keymap kbd,
-.universe-arms-keys kbd,
 .universe-tour kbd,
 .universe-portalgun kbd,
 .universe-wayin-key {
@@ -47,20 +46,54 @@
   text-align: center;
 }
 
-/* A sheet that opens from a button in the corner: flight settings, the
-   hangar. The ship's engine tints its edge. */
-.universe-settings,
-.universe-hangar {
+/* A sheet that opens from a button in the corner: the flight settings. The
+   ship's engine tints its edge; its corners, glass and shadow are the
+   colour's, and the colour dresses it as a .dialog (styles/dialogs.css). */
+.universe-settings {
   border: 1px solid color-mix(in srgb, var(--engine, #e8eefc) 35%, transparent);
-  border-radius: 14px;
+  border-radius: var(--r-card);
   background: var(--hud-sheet-bg);
   color: var(--text);
-  box-shadow: 0 18px 40px rgb(0 0 0 / 0.45);
+  box-shadow: var(--shadow-dialog);
 }
 
-/* A sentence over the map: the first-flight hint, a multiplayer note. */
-.universe-hint,
-.universe-online-note {
+/* The flight cluster (the HUD kit's: runtime/hud/cluster.css), in the
+   galaxy's place and glass, so the two read as one: bottom centre of the
+   space between the corner's buttons (the settings', the shipyard's and the
+   multiplayer pill, 176px) and the panel. (The galaxy's page is a universe
+   page too: flight.css places its own.) */
+.universe-page:not(.galaxy-page) {
+  --hud-cluster-left: 176px;
+  --hud-cluster-right: calc(var(--panel-w, 0px) + 24px);
+}
+/* (what sits bottom centre over it, a desktop's: the scene's prompt, the way
+   into a world and the jump, each where it was or over the cluster's
+   measured height, whichever is higher; a touch screen keeps its own places) */
+@media (pointer: fine) and (min-width: 768px) {
+  .universe-page:not(.galaxy-page) .universe-prompt { bottom: max(72px, calc(var(--hud-pad-b, 12px) + 20px + var(--hud-cluster-h, 0px))); }
+  .universe-page:not(.galaxy-page) .universe-wayin { bottom: max(116px, calc(var(--hud-pad-b, 12px) + 64px + var(--hud-cluster-h, 0px))); }
+  .universe-page:not(.galaxy-page) .universe-jump { bottom: max(150px, calc(var(--hud-pad-b, 12px) + 98px + var(--hud-cluster-h, 0px))); }
+  /* (the first-flight line and the keys on foot share its band: over it too) */
+  .universe-page:not(.galaxy-page) .universe-hint { bottom: max(24px, calc(var(--hud-pad-b, 12px) + 20px + var(--hud-cluster-h, 0px))); }
+  /* flying, all of it where it is with the panel put away, the panel open
+     or not: the panel stops above it instead (universe.css) */
+  .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) { --hud-cluster-right: 24px; }
+  .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) :is(.universe-prompt, .universe-wayin, .universe-jump, .universe-earn) { translate: calc(-50% - 12px) 0; }
+  .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) .universe-hint { right: 36px; }
+  /* (what you've just earned, over the prompt as it says, so over the cluster too: at 112px it lay in the cluster's middle; the
+     cluster's height is on the page, FlightHud's) */
+  .universe-page:not(.galaxy-page) .universe-earn { bottom: max(112px, calc(var(--hud-pad-b, 12px) + 60px + var(--hud-cluster-h, 0px))); }
+}
+/* (a line of the scene's, a word on the HUD a moment or a key's, is said in the first-flight hint's band, and the
+   hint, drawn after it, lay over it; on a phone held upright the two and the Jump button stacked three deep over the
+   ship. The hint gives way while a line's up, and comes back after. Not for J's, which isn't drawn where the hint is:
+   menu/menu.css's, and thumbs.css's) */
+.universe-page:not(.galaxy-page):has(.universe-prompt[data-on]:not([data-key='J'])) .universe-hint-fly { visibility: hidden; }
+
+/* A sentence over the map: the first-flight hint. (A multiplayer note wears
+   the online corner’s glass instead, the colour’s, as the pill it rises
+   over: online/online.css.) */
+.universe-hint {
   border-radius: 14px;
   background: rgb(3 4 10 / 0.85);
 }
@@ -77,7 +110,7 @@
    shipyard's hull. Columns come from each one's own rule. */
 .universe-seg,
 .universe-hangar-slots,
-.universe-yard-hull { display: grid; border: 1px solid rgb(255 255 255 / 0.2); border-radius: 8px; overflow: hidden; }
+.universe-yard-hull { display: grid; border: 1px solid color-mix(in srgb, var(--text) 20%, transparent); border-radius: min(var(--r-btn), 8px); overflow: hidden; }
 :is(.universe-seg, .universe-hangar-slots, .universe-yard-hull) button { min-height: 34px; color: var(--muted); font-size: 0.78rem; transition: background-color 0.15s, color 0.15s; }
 :is(.universe-seg, .universe-hangar-slots, .universe-yard-hull) button:hover { color: var(--text); }
 :is(.universe-seg, .universe-hangar-slots, .universe-yard-hull) button[aria-pressed='true'] { background: color-mix(in srgb, var(--engine, #e8eefc) 22%, transparent); color: var(--text); }
@@ -96,5 +129,30 @@
 }
 :is(.universe-back, .universe-online-link, .universe-settings-reset):hover { color: var(--text); text-decoration: underline; }
 
-/* The X on a sheet: round, as multiplayer's card has it. */
-.universe-settings-close { border-radius: 999px; }
+/* The X on a sheet: the colour's pill, as multiplayer's card has it. */
+.universe-settings-close { border-radius: var(--r-btn); }
+
+/* a generated place's name tag (places/placeTags.js): the pilots' tag's
+   pill and face, in the nav map's blue, its top-left set by transform */
+.universe-place-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(3 4 10 / 0.6);
+  color: #9fd8ff;
+  font-family: var(--font-mono);
+  font-size: max(0.8rem, 12px);
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.universe-place-tag[data-on] { display: flex; }
+.universe-place-tag b { font-weight: 500; }
+.universe-place-tag small { font-size: 1em; opacity: 0.8; }

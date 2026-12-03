@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { VISIT_KEYS, forgetVisit } from './restart';
+import { describe, expect, it, vi } from 'vitest';
+import { RESTARTING, VISIT_KEYS, forgetVisit, restartSite } from './restart';
 
 // a stand-in for localStorage: the calls forgetVisit makes, over a Map
 const storage = (entries) => {
@@ -42,5 +42,30 @@ describe('starting the site over', () => {
       }),
     ).not.toThrow();
     expect(() => forgetVisit(null)).not.toThrow();
+  });
+
+  it('forgets where the ship was left, and says it is starting over before it forgets anything', () => {
+    const s = storage({ 'tp-universe-where': '{"v":1,"data":{}}', 'tp-universe-ship': '"cruiser"', 'tp-achievements': '["konami"]' });
+    forgetVisit(s);
+    expect(s.keys()).toEqual(['tp-achievements']);
+    expect(VISIT_KEYS).toContain('tp-universe-where');
+    const log = [];
+    const local = { removeItem: (k) => log.push(`forget ${k}`) };
+    vi.stubGlobal('window', {
+      localStorage: local,
+      dispatchEvent: (e) => log.push(`said ${e.type}`),
+      history: { replaceState: () => log.push('home') },
+      location: { pathname: '/', search: '', reload: () => log.push('reload') },
+    });
+    vi.stubGlobal('document', { documentElement: { dataset: {} } });
+    try {
+      restartSite();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(RESTARTING).toBe('tp:restart');
+    expect(log[0]).toBe('said tp:restart');
+    expect(log).toContain('forget tp-universe-where');
+    expect(log.at(-1)).toBe('reload');
   });
 });

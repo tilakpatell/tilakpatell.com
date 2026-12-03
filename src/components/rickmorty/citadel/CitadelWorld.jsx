@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAchievements } from '../../Achievements';
 import { audioContext } from '../../../lib/audio';
 import { use3D } from '../../../lib/gpu';
-import { local, useFrameLoop, useInView, useMediaQuery, usePageVisible } from '../../../lib/hooks';
-import { readPad, typing } from '../../games/pad';
+import { local, useInView, useMediaQuery, usePageVisible } from '../../../lib/hooks';
+import { keptOver } from '../../../lib/kept';
+import { WorldHost, useWorld } from '../../../runtime';
+import { Objective } from '../../../runtime/hud';
+import { readPad, stirs, typing } from '../../games/pad';
 import { Bubble, Convo, QuestList, Stick } from '../../middleearth/towns/TownHud';
 import { keyDown, keyUp, moveOf } from '../../middleearth/towns/keys';
 import { drawMap } from '../../middleearth/towns/map';
@@ -26,17 +29,26 @@ import '../../middleearth/towns/bree/bree.css';
 import Wardrobe from '../wardrobe/Wardrobe';
 import { useLooks } from '../wardrobe/useLooks';
 import './citadel.css';
+import RmEarnNote from '../RmEarnNote';
+import { useAdventure } from '../adventure/useAdventure';
+import { EPISODES } from '../adventure/episodes';
+import EpisodeCard from '../adventure/EpisodeCard';
+import { ENTER, asksCard, atDoor, sayNews, storyLead } from './storyline';
+import { useUnder } from './useUnder';
+import { useRmEarn } from '../useRmEarn';
+import { seedsOf } from '../earn';
 import GuideCue from '../../guide/GuideCue';
 import { useTravellers } from '../../middleearth/towns/useTravellers';
 import LoadingVeil from '../../worlds/LoadingVeil';
-import { throttled } from '../../worlds/loadingSteps';
+import citadelModule from './module';
 
 // The Citadel of Ricks, the world: walk in through the portal as Rick
 // C-137 and play the five scenes there (Morty Day Care, Simple Rick's,
 // the Council, Vote Morty, and getting to the cruiser). The concourse is
 // in ./layout.js, the story in ./story.js, the drawing in ./scene.js;
 // this is the walking, the HUD, the talk, the herd, the line and the Cop
-// Ricks. Without 3D, the scenes are listed as cards.
+// Ricks, and the story's step over the line and an episode's card
+// (../adventure/, ./storyline.js). Without 3D, the scenes are listed as cards.
 
 const DONE = 'tp-citadel-done';
 const AT = 'tp-citadel-at';
@@ -93,31 +105,64 @@ function useSaid(who, text) {
 }
 
 // (`leaveLabel`: what the hangar's way out says; the page knows where it goes)
-export default function CitadelWorld({ onLeave, leaveLabel = 'Back to C-137' }) {
+// (`frozen`: the page's Hangar is open over it; `onHangar(tab?)` opens it, and
+// then C and the chip that was the Wardrobe's are the Hangar's)
+export default function CitadelWorld({ onLeave, leaveLabel = 'Back to C-137', frozen = false, onHangar = null }) {
   const three = use3D();
   const [done, setDone] = useState(() => {
     const d = local.get(DONE, []);
     return citadelProgress(Array.isArray(d) ? d : []).done;
   });
   const prog = citadelProgress(done);
+  const doneRef = useRef(done);
+  doneRef.current = done;
   const [gl, setGl] = useState('loading'); // loading | on | failed | lost
   const { unlock } = useAchievements();
+  // (a quest done pays into the one wallet, once: useRmEarn's ledger knows what the save had)
+  const { earn, note: earned } = useRmEarn(() => seedsOf('citadel', done));
+  // the Rick and Morty adventure (../adventure/) told it's here (again if the
+  // story comes to its door while it's open: a tab, a jump), and each step the
+  // Citadel takes (outside the updater, which React may run twice); what it says
+  // back waits, added to (StrictMode feeds twice, the second to nothing)
+  const { feed, state: storyAt, keepUnsaid } = useAdventure();
+  const [news, setNews] = useState([]);
+  const newsRef = useRef(news);
+  newsRef.current = news;
+  const tell = useCallback(
+    (e) => {
+      const out = feed(e);
+      if (out.length) setNews((n) => [...n, ...out]);
+    },
+    [feed],
+  );
+  const heardNews = useCallback((k, keep = []) => setNews((n) => [...keep, ...n.slice(k)]), []); // (`keep`: what's said later, first in line: a card behind its line)
+  const door = atDoor(storyAt);
+  useEffect(() => {
+    tell(ENTER);
+  }, [tell, door]);
+  // (left before it was said: Rick out by the way home under his feet; C-137 says it)
+  useEffect(() => () => newsRef.current.length && keepUnsaid(newsRef.current), [keepUnsaid]);
   const complete = useCallback(
     (id) => {
+      const taken = !doneRef.current.includes(id) && citadelProgress([...doneRef.current, id]).done.includes(id);
       setDone((d) => {
         if (d.includes(id)) return d;
-        const next = citadelProgress([...d, id]).done;
+        // (kept over what another tab's kept since, not over this page's copy)
+        const next = citadelProgress(keptOver(local.get(DONE, []), d, [id])).done;
         local.set(DONE, next);
         return next;
       });
+      earn('citadel', id);
       if (SEAL[id]) unlock(SEAL[id]);
+      if (taken) tell({ type: 'citadel', id });
     },
-    [unlock],
+    [unlock, earn, tell],
   );
   const world = three.on && gl !== 'failed' && gl !== 'lost';
   return (
     <section className="shire-world citadel-world" aria-labelledby="citadel-title" data-mode={world ? '3d' : 'cards'}>
-      {world ? <World prog={prog} done={done} complete={complete} gl={gl} setGl={setGl} onLeave={onLeave} leaveLabel={leaveLabel} /> : <Cards prog={prog} three={three} gl={gl} retry={() => setGl('loading')} />}
+      <RmEarnNote note={earned} />
+      {world ? <World prog={prog} done={done} complete={complete} gl={gl} setGl={setGl} onLeave={onLeave} leaveLabel={leaveLabel} frozen={frozen} onHangar={onHangar} news={news} heardNews={heardNews} /> : <Cards prog={prog} three={three} gl={gl} retry={() => setGl('loading')} />}
     </section>
   );
 }
@@ -125,12 +170,10 @@ export default function CitadelWorld({ onLeave, leaveLabel = 'Back to C-137' }) 
 // others online on the concourse (middleearth/towns/useTravellers), as Ricks from other dimensions
 const ROOM = { bound: 160, motion: true };
 
-function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel }) {
-  const [prep, setPrep] = useState({ value: 0, step: 'load' }); // (how far it's got sending itself to the graphics chip)
+function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, onHangar, news, heardNews }) {
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const trav = useTravellers('citadel', gl === 'on', ROOM);
   const [box, inView] = useInView({ rootMargin: '0px', threshold: 0.3 });
-  const canvas = useRef(null);
   const map = useRef(null);
   const api = useRef(null);
   const sim = useRef(null);
@@ -186,76 +229,101 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel }) {
   }, []);
   useEffect(() => {
     if (!toast) return undefined;
-    const t = setTimeout(() => setToast(null), 4600);
+    const t = setTimeout(() => setToast(null), toast.name ? 5600 : 4600); // (a story line stays up as long as C-137 keeps one)
     return () => clearTimeout(t);
   }, [toast]);
 
-  // the world: made once
+  // the world: the runtime's (./module.js), made once; the page's frame
+  // (below) is handed in as `frame`, set while the Citadel is live
+  const frame = useRef(null);
+  const view = useWorld(citadelModule, { props: { looks: looksRef.current, frame } });
+  const status = view.status;
+  const hostBox = view.host; // (the world's box, where the canvas was)
+  const made = view.world.current;
+  // (the runtime's status is the last world's until this one's mount
+  // reports: a world that failed before, then Retry, read as failed again)
+  const heard = useRef(false);
+  if (status === 'loading' || status === 'ready' || status === 'on') heard.current = true;
   useEffect(() => {
-    let dead = false;
-    const fit = () => {
-      const c = canvas.current;
-      if (!c || !api.current) return;
-      const r = c.getBoundingClientRect();
-      api.current.resize(Math.round(r.width), Math.round(r.height));
-    };
-    import('./scene')
-      .then(({ createCitadelWorld }) => {
-        if (dead || !canvas.current) return null;
-        return createCitadelWorld(canvas.current, { onLost: () => !dead && setGl('lost'), looks: looksRef.current });
-      })
-      .then(async (a) => {
-        if (!a) return;
-        if (dead) {
-          a.dispose();
-          return;
-        }
-        api.current = a;
-        a.tune?.(); // (behind ?debug: the shake's numbers)
-        a.setLooks?.(looksRef.current); // (a look picked while it loaded)
-        // (cue: something for the people to react to, as the world would say it: { type: 'seen', id } …)
-        if (import.meta.env.DEV) window.__CITADEL__ = { api: a, sim: sim.current, complete, down: () => liftRef.current?.down(true), up: () => liftRef.current?.up(), cue: (c) => sim.current?.cues.push(c), emote: (id) => sim.current && (sim.current.emote = { id, at: sim.current.t }) }; // for the QA scripts
-        fit();
-        // everything on the graphics chip before it's shown, behind the loading screen
-        await a.prepare?.(throttled(setPrep), { alive: () => !dead });
-        if (dead) return;
-        setGl('on');
-        // left in Mortytown last time: back down the lift
-        if (sim.current.autoDown) {
-          sim.current.autoDown = false;
-          liftRef.current?.down(true);
-        }
-        // a first visit: through the portal
-        if (sim.current.fresh) {
-          sim.current.fresh = false;
-          a.fx('portal');
-          sounds().then((x) => x.portal());
-          clip('portalGun');
-        }
-      })
-      .catch((e) => {
-        if (import.meta.env.DEV) console.error(e);
-        if (!dead) setGl('failed');
-      });
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
-    if (canvas.current) ro?.observe(canvas.current);
+    if (!heard.current) return;
+    if (status === 'failed') setGl('failed');
+    else if (status === 'lost') setGl('lost');
+  }, [status, setGl]);
+  useEffect(() => {
+    const a = made?.api;
+    // (only the runtime's current world, and this page's: a planet changed to
+    // is still drawing as the old one this render, which the mount lets go)
+    const rt = view.rt;
+    if (!a || status !== 'on' || api.current === a || rt?.current?.world !== made || rt.current.module !== citadelModule) return;
+    api.current = a;
+    a.tune?.(); // (behind ?debug: the shake's numbers)
+    a.setLooks?.(looksRef.current); // (a look picked while it loaded)
+    // (cue: something for the people to react to, as the world would say it: { type: 'seen', id } …)
+    if (import.meta.env.DEV) window.__CITADEL__ = { api: a, sim: sim.current, complete, enter: (id) => enterRef.current?.(id), down: () => liftRef.current?.down(true), up: () => liftRef.current?.up(), cue: (c) => sim.current?.cues.push(c), emote: (id) => sim.current && (sim.current.emote = { id, at: sim.current.t }) }; // for the QA scripts
+    setGl('on');
+    // left in Mortytown last time: back down the lift
+    if (sim.current.autoDown) {
+      sim.current.autoDown = false;
+      liftRef.current?.down(true);
+    }
+    // a first visit: through the portal
+    if (sim.current.fresh) {
+      sim.current.fresh = false;
+      a.fx('portal');
+      sounds().then((x) => x.portal());
+      clip('portalGun');
+    }
+  }, [made, status, setGl, complete, view.rt]);
+  useEffect(() => {
     const s = sim.current;
     return () => {
-      dead = true;
-      ro?.disconnect();
       // out of a room (or the hangar) on to the concourse
       const at = s.mode === 'inside' ? (s.room === 'factory' ? FACTORY_DOOR : COUNCIL_DOOR) : s.mode === 'lift' ? LIFT_AT : s.h;
       local.set(AT, { x: at.x, z: at.z, face: at.face, where: s.mode === 'lift' ? 'concourse' : s.where });
       s.air?.stop();
       s.siren?.stop();
-      api.current?.dispose();
       api.current = null;
+      if (import.meta.env.DEV && window.__CITADEL__?.sim === s) delete window.__CITADEL__; // (gone with its page)
     };
-  }, [setGl, complete]);
+  }, []);
 
   // live: on, on screen, and not in a hidden tab (the hum and siren stop too)
   const showing = usePageVisible();
-  const live = gl === 'on' && inView && showing;
+  const live = gl === 'on' && inView && showing && !frozen;
+  const hasHangar = Boolean(onHangar);
+  // where the top row ends, for the toast on a phone: under it however tall the line runs (./citadel.css)
+  const topRow = useRef(null);
+  useUnder(topRow, '--citadel-under', hud.mode === 'walk');
+
+  // the story (../adventure/): the visit's episode card, asked for once the world's
+  // live (seen, not timed out in a hidden tab) and only in an episode with a step
+  // here (asking takes it: ./storyline.js); the world holds while it's up
+  const story = useAdventure();
+  const { intro } = story;
+  const [card, setCard] = useState(null);
+  const closeCard = useCallback(() => setCard(null), []);
+  const cardRef = useRef(card);
+  cardRef.current = card;
+  const asks = asksCard(story.state);
+  useEffect(() => {
+    if (!live || !asks) return;
+    const n = intro();
+    if (n != null) setCard(n);
+  }, [live, asks, intro]);
+  // (Mortytown on its way down, built the first time: the lift waits for it, and so does the story's news)
+  const [townLoading, setTownLoading] = useState(false);
+  // what the story said back, once the world's live, the toast before it
+  // has gone (the scene's own ending first, or Mortytown's arrival) and
+  // Mortytown isn't on its way: an episode's closing line, named and kept up
+  // as long as C-137 keeps one, and then the next one's card, kept in the
+  // queue till the line's gone (./storyline.js's sayNews)
+  useEffect(() => {
+    if (!news.length || !live || toast || townLoading) return;
+    const { line, card: next, keep } = sayNews(news);
+    heardNews(news.length, keep);
+    if (line) setToast({ text: line.text, name: line.who, at: Date.now() });
+    if (next != null) setCard(next);
+  }, [news, live, toast, townLoading, heardNews]);
 
   // the concourse's hum, while it's on screen
   useEffect(() => {
@@ -317,7 +385,7 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel }) {
   // ── the lift down to Mortytown, and back up ──
   // (Mortytown is built the first time: the lift waits for it)
   const liftRef = useRef(null);
-  const [townLoading, setTownLoading] = useState(false);
+  const enterRef = useRef(null); // (for the QA scripts' hook: E at a spot)
   const goDown = useCallback(
     async () => {
       const s = sim.current;
@@ -436,6 +504,7 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel }) {
     },
     [onLeave, say, later, complete, outside, goDown, goUp],
   );
+  enterRef.current = enter;
 
   // a reply picked, or on to the next line
   const talkOnward = useCallback(
@@ -601,7 +670,7 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel }) {
     };
     // pointing at a slice: from the middle of the view, where the wheel is
     const aim = (e) => {
-      const r = s.wheel.open ? canvas.current?.getBoundingClientRect() : null;
+      const r = s.wheel.open ? hostBox.current?.getBoundingClientRect() : null;
       if (r) s.wheel.aim((e.clientX - (r.left + r.width / 2)) / WHEEL_R, (e.clientY - (r.top + r.height / 2)) / WHEEL_R);
     };
     window.addEventListener('keydown', down);
@@ -613,7 +682,7 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel }) {
       window.removeEventListener('pointermove', aim);
       s.wheel.cancel();
     };
-  }, [live, pickEmote]);
+  }, [live, pickEmote, hostBox]);
   // the HUD's emote button: a tap strikes the last again; held, the wheel opens and stays for a pick
   const emoteDown = (e) => {
     e.preventDefault();
@@ -645,7 +714,7 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel }) {
           e.preventDefault();
           enter(s.near);
         } else if (k === 'm' || k === 'M') setList((v) => !v);
-        else if (k === 'c' || k === 'C') {
+        else if ((k === 'c' || k === 'C') && !hasHangar) {
           e.preventDefault();
           s.keys.clear();
           setWardrobe(true);
@@ -675,22 +744,24 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel }) {
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
-  }, [live, near, enter, talkOnward, drop, leaveRoom, leaveHearing]);
+  }, [live, near, enter, talkOnward, drop, leaveRoom, leaveHearing, hasHangar]);
 
-  // ── every frame ──
-  useFrameLoop((ms) => {
+  // ── every frame (the runtime's: the module's draw runs it while live) ──
+  const tick = (ms) => {
     const a = api.current;
     if (!a || a.lost) return;
     const s = sim.current;
     const p = progRef.current;
     const fast = import.meta.env.DEV ? (s.speedup ?? 1) : 1;
-    const dt = Math.min(0.05, ms / 1000) * fast;
+    const still = cardRef.current != null; // (an episode's card is up: drawn, but no clock, herd, line, Cop Rick or Loco moves on, nor does he)
+    const dt = still ? 0 : Math.min(0.05, ms / 1000) * fast;
     s.t += dt;
     const k = s.keys;
     const held = (name) => k.has(name);
     const raw = readPad();
     const before = s.padBefore ?? {};
     s.padBefore = raw ?? {};
+    if (still && stirs(raw, before)) closeCard(); // (a pad's press or push is the first move too)
     const pad = wardrobeRef.current ? null : raw; // (the wardrobe's open over him: the pad's for it)
     const pressed = (b) => pad?.[b] && !before[b];
     const red = p.mood === 'red';
@@ -768,7 +839,7 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel }) {
     // the Cop Ricks, on red alert
     s.chased = false;
     if (red) {
-      const ev = stepWatchers(s.watchers, s.h, dt, COPS, { colliders: COLLIDERS, walls: WALLS, ring: false, push: pushCop, active: s.mode === 'walk' });
+      const ev = stepWatchers(s.watchers, s.h, dt, COPS, { colliders: COLLIDERS, walls: WALLS, ring: false, push: pushCop, active: s.mode === 'walk' && !still });
       for (const e of ev) {
         if (e.type === 'seen') {
           a.fx('seen');
@@ -789,7 +860,7 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel }) {
     if (s.escapeT != null) s.escapeT += dt;
 
     // the Locos, down in Mortytown
-    if (s.where === 'mortytown' && s.mode === 'walk' && huntOpen(p)) {
+    if (s.where === 'mortytown' && s.mode === 'walk' && huntOpen(p) && !still) {
       const pushLoco = (x, z, r) => townWalker.push(x, z, r);
       for (const e of stepHunt(s.hunt, s.h, dt, { push: pushLoco })) {
         if (e.type === 'found') {
@@ -958,9 +1029,8 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel }) {
       s.cues = [];
     } catch (err) {
       if (import.meta.env.DEV) console.error(err);
-      a.dispose();
       api.current = null;
-      setGl('failed');
+      setGl('failed'); // (the world goes with the page's World: useWorld lets it go)
       return;
     }
 
@@ -980,7 +1050,18 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel }) {
     }
     if (++s.frame % 4 === 0) drawMap(map.current, s.where === 'mortytown' ? { scale: TOWN_MAP, h: s.h, markers, base: drawTown } : { scale: MAP_SCALE, h: s.h, markers, night: red, base: drawConcourse(p) });
     if (s.frame % 120 === 0 && s.mode === 'walk') local.set(AT, { x: s.h.x, z: s.h.z, face: s.h.face, where: s.where });
-  }, live);
+  };
+  const tickRef = useRef(tick);
+  tickRef.current = tick;
+  // (live: the frame handed to the world, and the runtime's loop woken for it)
+  useEffect(() => {
+    if (!live) return undefined;
+    frame.current = (ms, now) => tickRef.current(ms, now);
+    view.rt?.invalidate();
+    return () => {
+      frame.current = null;
+    };
+  }, [live, view.rt]);
 
   // the world's own pointer: drag to look round
   const drag = useRef(null);
@@ -1035,30 +1116,35 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel }) {
   const locosNow = huntOpen(prog);
   const townObjective = !locosNow ? (done.includes('locos') ? 'Mortytown’s quiet, for tonight. The lift up is at the west end.' : 'Mortytown. Cop Morty will have a job for you once the day care’s sorted. The lift up is at the west end.') : hud.following ? 'Walk them to Cop Morty, outside Morty Mart. At a walk: run, and they’ll slink off.' : 'Find the Locos. They hide where a Morty hides: down an alley, behind a bin.';
   const objective = inTown ? townObjective : red && hud.chased ? 'Run! Get out of his sight: round the core, behind a kiosk or a planter.' : herding ? 'Herd the Mortys back through the gate, into the pen: come at them from the far side.' : prog.objective;
+  const lead = storyLead(story.state, { town: inTown }); // (the story's step over the line, while it's one played here)
   return (
     <div ref={box} className="shire-stage citadel-stage" data-touch={touch || undefined} data-mode={mode} data-mood={prog.mood} data-room={inside ? hud.room : undefined}>
-      <canvas ref={canvas} className="shire-canvas" data-on={gl === 'on' || undefined} aria-label="The Citadel of Ricks in 3D: a terrace over a city of pale green towers under a great dome, a column of green portal fluid at its middle, crowded with Ricks and Mortys, and Rick C-137 walking through it" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
-      <LoadingVeil shown={gl === 'loading'} progress={prep.value} step={prep.step} title="Opening a portal to the Citadel" />
+      <WorldHost world={view} className="shire-canvas citadel-canvas" data-on={gl === 'on' || undefined} onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
+      <LoadingVeil shown={gl === 'loading'} progress={view.progress.value} step={view.progress.step} title="Opening a portal to the Citadel" />
       {townLoading && <p className="shire-loading">Taking the lift down to Mortytown…</p>}
 
       {walking && (
-        <div className="shire-hud shire-hud-top">
+        <div ref={topRow} className="shire-hud shire-hud-top">
           <div className="shire-brand">
             <h1 id="citadel-title" className="shire-title">
               {inTown ? 'Mortytown' : 'The Citadel of Ricks'}
             </h1>
-            <p className="shire-objective" aria-live="polite">
-              <span aria-hidden="true">◆</span> {objective}
-            </p>
+            <Objective className="shire-objective" glyph="◆" text={<>{lead && <b className="citadel-objective-story">{lead}</b>}{objective}</>} />
           </div>
           <div className="shire-side">
             <canvas ref={map} className="shire-map" width="150" height="150" aria-hidden="true" />
             <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
               <b>{done.length}</b> of {QUESTS.length} done {!touch && <kbd>M</kbd>}
             </button>
-            <button type="button" className="shire-chip" onClick={() => setWardrobe(true)} aria-haspopup="dialog">
-              Wardrobe {!touch && <kbd>C</kbd>}
-            </button>
+            {onHangar ? (
+              <button type="button" className="shire-chip rm-hangar-btn" onClick={() => onHangar()} aria-haspopup="dialog" aria-keyshortcuts="H" aria-label="Hangar: the crew’s looks, and the cruiser’s arms, powers, skills and shipyard">
+                Hangar {!touch && <kbd>H</kbd>}
+              </button>
+            ) : (
+              <button type="button" className="shire-chip" onClick={() => setWardrobe(true)} aria-haspopup="dialog">
+                Wardrobe {!touch && <kbd>C</kbd>}
+              </button>
+            )}
             <button type="button" className="shire-chip citadel-emote-chip" onPointerDown={emoteDown} onPointerUp={emoteUp} onClick={(e) => e.detail === 0 && pickEmote(sim.current.wheel.choose(sim.current.wheel.last))} aria-haspopup="menu" aria-expanded={wheel.open} title={touch ? 'Tap to emote again; hold for the wheel' : 'Tap B to emote again; hold it for the wheel'}>
               Emote {!touch && <kbd>B</kbd>}
             </button>
@@ -1090,10 +1176,12 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel }) {
       {!walking && <h1 id="citadel-title" className="sr-only">The Citadel of Ricks</h1>}
 
       {toast && (
-        <p className="shire-toast" data-bad={toast.bad || undefined} role="status" key={toast.at}>
-          {toast.text}
+        <p className="shire-toast" data-bad={toast.bad || undefined} data-story={toast.name ? '' : undefined} role="status" key={toast.at}>
+          {toast.name && <b>{toast.name}</b>} {toast.text}
         </p>
       )}
+
+      {card != null && <EpisodeCard episode={EPISODES[card]} n={card + 1} onDone={closeCard} />}
 
       {bubble && walking && <Bubble ref={bubbleRef} name={bubble.name} line={bubble.line} />}
 

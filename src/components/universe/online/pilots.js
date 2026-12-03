@@ -32,7 +32,8 @@
 //   the pilots flying, and the hunters after them) }
 // view: { project(x, y, z, out) (to the canvas: out.x, out.y in px and
 // out.z, the depth), tags (the element the tags go in), locked (the pilot
-// the guns are locked on, whose name the lock shows instead; footOn, the
+// the guns are locked on, whose name the lock shows instead: their tag’s up
+// only while they’ve a line to show, which the lock doesn’t; footOn, the
 // planet you're down on, if you are: the crews there have tags of their own),
 // me (your ship, for how far off they are; the camera's depth without it),
 // factions (yours: client.js's, for whose side each of them is on),
@@ -44,7 +45,13 @@
 // (set as text only: it's theirs), the distance, their level and their
 // rank, coloured by how they stand to you (relations.js: data-relation),
 // kept inside the tags box; a click on one is a `tp:pilot` window event
-// with their id, for the roster (Online.jsx) to open on them.
+// with their id, for the roster (Online.jsx) to open on them. Over it, what
+// they've just said, while it shows (client.quip(id): quick chat, a set
+// line): quipBubble.js's bubble, set each frame the tag's drawn and written
+// only when the line changes, and measured with the tag (it’s out of the
+// tag’s flow), so all of it is kept inside the box. An ally and a mate in
+// your party are one (mates.js’s isMate): the ally green, spared by the
+// guns, on the HUD’s markers.
 
 import { writeBuild } from '../shipyard/build';
 import * as THREE from 'three';
@@ -59,11 +66,13 @@ import { PARKED } from '../foot';
 import { WEAPONS, arsenalOf, byCode, fan } from '../weapons';
 import { POSITIONS } from '../layout';
 import { byId } from '../universes';
-import { STALE_MS, sample } from './protocol';
+import { STALE_MS, TRIP_HOLD_MS, sample } from './protocol';
 import { UNIVERSE } from './where';
 import { howToDraw } from './pilotsRules';
 import { distText, fontPx, keepIn, tagMode } from './tagRules';
 import { relation } from './relations';
+import { isMate } from './mates';
+import { quipEl, quipLine, setQuip } from './quipBubble';
 import { RANKS } from '../../galaxy/ranks';
 import { gltfLoader } from '../../../lib/three/gltf';
 
@@ -117,7 +126,7 @@ const R = new THREE.Vector3();
 // stays up from one system to the next)
 export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fleet = null, kinds = {} } = {}) {
   const place = typeof here === 'function' ? here : () => here;
-  const ships = new Map(); // peer id → { kind, loadout, model, tag, at, vel, shown, ally }
+  const ships = new Map(); // peer id → { kind, loadout, model, tag, bubble, at, vel, shown, ally }
   // the hunters after the others: `${peer id}:${hunter id}` → { owner, hunter,
   // kind, type, model, at, prev, vel, hp, hurt, hitAt, goneUntil, seen, target }
   const ghosts = new Map();
@@ -178,6 +187,7 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
     }
     let tag = null;
     let bits = null;
+    let bubble = null;
     if (tags) {
       tag = document.createElement('span');
       tag.className = 'universe-tag';
@@ -186,14 +196,16 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
       bits = { name: document.createElement('b'), dist: document.createElement('small'), level: document.createElement('em'), rank: document.createElement('span') };
       bits.rank.className = 'universe-tag-rank';
       line.append(bits.name, bits.dist, bits.level);
-      tag.append(line, bits.rank, document.createElement('i'));
+      // (the bubble’s placed above the tag, so it doesn’t change the tag’s size: it’s measured on its own)
+      bubble = quipEl(document);
+      tag.append(line, bits.rank, document.createElement('i'), bubble);
       tag.title = 'Show in the roster';
       tag.addEventListener('click', () => window.dispatchEvent(new CustomEvent('tp:pilot', { detail: { id } })));
       tags.append(tag);
     }
     // (what the tag last showed, so it's written only on a change; its size
     // measured at the start of the next update, before anything's written)
-    return { kind, hull: hullKey(hull), loadout: STOCK_LOADOUT, model, tag, bits, name: '', at: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), shown: false, pose: null, mode: null, seen: { x: 0, z: 0 }, parked: false, under: null, ally: false, safe: false, threat: 0, tagOn: null, tagName: null, tagShown: {}, tagW: 90, tagH: 22, measure: true };
+    return { kind, hull: hullKey(hull), loadout: STOCK_LOADOUT, model, tag, bits, bubble, name: '', at: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), shown: false, pose: null, mode: null, seen: { x: 0, y: 0, z: 0 }, parked: false, under: null, ally: false, safe: false, threat: 0, tagOn: null, tagName: null, tagShown: {}, tagW: 90, tagH: 22, quipW: 0, quipH: 0, measure: true };
   };
 
   // bolts from the others' guns: only drawn (a hit is the shooter's to call)
@@ -268,13 +280,21 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
       const peers = client?.peers ?? new Map();
       const at = place();
       // (every read before any write: a read after one makes the browser lay the page out again)
-      const boxW = view?.tags?.clientWidth ?? 0;
-      const boxH = view?.tags?.clientHeight ?? 0;
+      // (and only with someone here to tag: read with nobody online, as most
+      // frames are, it laid the page out again for nothing)
+      const anyone = peers.size > 0;
+      const boxW = anyone ? (view?.tags?.clientWidth ?? 0) : 0;
+      const boxH = anyone ? (view?.tags?.clientHeight ?? 0) : 0;
       for (const sh of ships.values()) {
         if (!sh.measure || !sh.tagOn) continue;
         sh.measure = false;
         sh.tagW = sh.tag.offsetWidth;
         sh.tagH = sh.tag.offsetHeight;
+        // (a line’s bubble too: its width, and how far it stands over the
+        // tag’s top, the gap included, for keepIn to keep all of it in view)
+        const quiet = sh.bubble.hidden;
+        sh.quipW = quiet ? 0 : sh.bubble.offsetWidth;
+        sh.quipH = quiet ? 0 : Math.max(0, -sh.bubble.offsetTop);
       }
       const away = (p) => (p.where ?? UNIVERSE) !== at; // (somewhere else: gone off into a world, or another system)
       // (spread out, on the universe map, once the scene says where you are)
@@ -297,12 +317,14 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
           sh = build(p.id, p.kind, view?.tags ?? null, p.build ?? null);
           ships.set(p.id, sh);
         }
-        if (sh.loadout !== p.loadout) {
-          // (what they fitted: a new loadout's a new object, so only then)
+        if (sh.loadout !== p.loadout || sh.tiers !== p.tiers) {
+          // (what they fitted, and the tiers their hull wears: new objects when they change, so only then)
           const was = sh.loadout;
+          const wore = sh.tiers;
           sh.loadout = p.loadout;
+          sh.tiers = p.tiers;
           if (was.paint !== p.loadout.paint) sh.model.paint(paintById(p.loadout.paint));
-          if (PARTS_SLOTS.some((slot) => was[slot] !== p.loadout[slot])) sh.model.outfit(p.loadout); // (in the paint it wears)
+          if (PARTS_SLOTS.some((slot) => was[slot] !== p.loadout[slot]) || (wore?.hold ?? 1) !== (p.tiers?.hold ?? 1) || (wore?.scanner ?? 1) !== (p.tiers?.scanner ?? 1)) sh.model.outfit(p.loadout, p.tiers ?? null); // (in the paint it wears)
         }
         const s = sample(p.snaps, now);
         // down on a planet, their crew out: parked where they came down
@@ -317,12 +339,20 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
         sh.shown = on;
         // (for flying to them: where they are now, while they're flying here, near or far)
         sh.pose = flying ? { x: s.x, y: s.y, z: s.z, heading: s.heading, name: p.name } : null;
+        // (and for a trip to them through a gap in what's heard: where they
+        // were last seen, TRIP_HOLD_MS; never once they've come down or hidden)
+        if (flying) {
+          sh.held = sh.pose;
+          sh.heldAt = now;
+        } else if (down || s?.hidden) sh.held = null;
+        sh.trip = sh.pose ?? (sh.held && now - sh.heldAt <= TRIP_HOLD_MS ? sh.held : null);
         if (flying) {
           sh.seen.x = s.x;
+          sh.seen.y = s.y;
           sh.seen.z = s.z;
         }
         sh.name = p.name; // (for the lock's bracket, whether or not their tag's showing)
-        sh.ally = p.ally === 'ally';
+        sh.ally = isMate(p); // (an ally, or a mate in your party)
         sh.safe = on && Boolean(s.safe);
         sh.threat = on && !sh.ally && now - p.hitAt < THREAT_MS ? 1 : 0;
         const g = sh.model.group;
@@ -363,8 +393,12 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
         // the tag over them
         const tag = sh.tag;
         if (!tag) continue;
+        // (a line’s read first: the pilot the guns are locked on keeps their
+        // tag while they’ve one, else it’d be lost, the lock’s bracket
+        // showing only their name)
+        const said = quipLine(client?.quip?.(p.id));
         // (parked, over the ship, unless you're down there with them: their crew have tags then)
-        let show = (on && view.locked !== p.id) || (down && view.footOn !== down.planet);
+        let show = (on && (view.locked !== p.id || said !== null)) || (down && view.footOn !== down.planet);
         let mode = null;
         let pos = null;
         let dist = 0;
@@ -376,7 +410,7 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
           const me = view.me;
           dist = me ? Math.hypot(x - me.x, y - me.y, z - me.z) : spot.z;
           mode = tagMode(dist, { ally: sh.ally });
-          pos = spot.z > 0.3 && mode.mode ? keepIn(spot.x, spot.y, sh.tagW, sh.tagH, boxW, boxH) : null;
+          pos = spot.z > 0.3 && mode.mode ? keepIn(spot.x, spot.y, Math.max(sh.tagW, sh.quipW), sh.tagH + sh.quipH, boxW, boxH) : null;
           show = Boolean(pos);
         }
         if (show !== sh.tagOn) {
@@ -424,6 +458,8 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
         tag.style.setProperty('--fade', mode.fade.toFixed(2));
         tag.style.setProperty('--font', `${fontPx(mode.scale)}px`);
         tag.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0) scale(${Math.ceil(mode.scale * 1000) / 1000})`;
+        // (a line come or gone changes what’s kept in view: measured again)
+        if (setQuip(sh.bubble, said)) sh.measure = true;
       }
       // the hunters after them: where each pilot last said, flown on from there
       if (fleet) {
@@ -541,8 +577,8 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
       for (const g of ghosts.values()) if (clock >= g.goneUntil) out.push(g.target);
       return out;
     },
-    // your allies flying here (wherever they are on screen: the HUD puts
-    // the ones off it at the edge)
+    // your allies and party mates flying here (wherever they are on
+    // screen: the HUD puts the ones off it at the edge)
     get mates() {
       const out = [];
       for (const [id, sh] of ships) if (sh.shown && sh.ally) out.push({ id, name: sh.name, at: sh.at });
@@ -553,11 +589,11 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
     get count() {
       return live + ghosts.size;
     },
-    // everyone flying here, near or far, for the chart: [{ id, name, x, z,
+    // everyone flying here, near or far, for the chart: [{ id, name, x, y, z,
     // mode ('ship' | 'blip'), ally }], allies too
     get chart() {
       const out = [];
-      for (const [id, sh] of ships) if (sh.mode) out.push({ id, name: sh.name, x: sh.seen.x, z: sh.seen.z, mode: sh.mode, ally: sh.ally });
+      for (const [id, sh] of ships) if (sh.mode) out.push({ id, name: sh.name, x: sh.seen.x, y: sh.seen.y, z: sh.seen.z, mode: sh.mode, ally: sh.ally });
       return out;
     },
     // where a pilot was last drawn (for the pop as they go down)
@@ -571,7 +607,7 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
     // (pilotGoal.js). Only ever a pilot already in the room
     pose(id) {
       const sh = ships.get(id);
-      return sh?.pose ?? null;
+      return sh?.trip ?? null;
     },
 
     dispose() {

@@ -1,7 +1,9 @@
 import { Link as RouterLink } from 'react-router-dom';
-import { RiArrowLeftLine, RiCheckLine } from 'react-icons/ri';
+import { RiArrowLeftLine, RiCheckLine, RiHome4Line } from 'react-icons/ri';
+import { homeLink } from '../adventure/ways';
 import { progress } from './rules';
 import { WAY_HOME, hereHint, inLine } from './planetMode';
+import { toastLife } from './toastSlot';
 
 // The world's title (Dimension C-137, or the planet Morty's landed on) and its
 // toast, which ./RmWorld.jsx's HUD shows too; and without 3D, the places as
@@ -19,11 +21,12 @@ export function Title({ name = null }) {
   );
 }
 
-// a toast: something done, someone talking, or a no
+// a toast: something done, someone talking (fading over its own life: a
+// long line stays up longer), or a no
 export function Toast({ toast }) {
   if (!toast) return null;
   return (
-    <div className="rm-toast" data-kind={toast.kind ?? 'note'} data-bad={toast.bad || undefined} role="status" key={toast.at}>
+    <div className="rm-toast" data-kind={toast.kind ?? 'note'} data-bad={toast.bad || undefined} role="status" key={toast.at} style={toast.kind === 'say' ? { animationDuration: `${toastLife(toast)}ms` } : undefined}>
       {toast.kind === 'done' && (
         <span className="rm-toast-tick" aria-hidden="true">
           <RiCheckLine />
@@ -58,12 +61,14 @@ export default function Cards({ done, openPlace, three, gl, toast, retry, planet
         <div>
           <Title name={planet?.name} />
           <p className="lead mt-4 max-w-[60ch]">{planet ? `A planet in the Rick and Morty sector of the universe map. ${planet.note}` : 'Rick and Morty’s neighbourhood: the Smith house, Rick’s garage lab, Harry Herpson High, and through the portal, Blips and Chitz.'}</p>
+          {/* (the cards reach a handful of the toys: the rest needs the 3D) */}
+          {!planet && <p className="mt-3 max-w-[60ch] text-sm text-muted">The story, Rick’s portal gun and most of the things to do are in the 3D world.</p>}
         </div>
         <p className="rm-cards-count">
           <b>{prog.count}</b> of {prog.total} things done
         </p>
       </div>
-      {three.can && (
+      {three.can ? (
         <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
           {gl === 'lost'
             ? `The graphics chip reset, so here’s ${here} as ${as}.`
@@ -83,6 +88,9 @@ export default function Cards({ done, openPlace, three, gl, toast, retry, planet
             {three.on ? 'Try 3D again' : three.held ? 'Load the 3D' : 'Turn 3D on'}
           </button>
         </p>
+      ) : (
+        // (no WebGL at all: nothing to turn on)
+        <p className="mt-3 text-sm text-muted">{`This browser has no 3D graphics, so here’s ${here} as ${as}.`}</p>
       )}
       <div className="rm-cards-toast">
         <Toast toast={toast} />
@@ -101,6 +109,9 @@ export default function Cards({ done, openPlace, three, gl, toast, retry, planet
             <div className="rm-card-acts">
               <RouterLink to={`/universe/${planet.id}`} replace className="rm-card-btn">
                 <RiArrowLeftLine aria-hidden="true" /> {WAY_HOME}
+              </RouterLink>
+              <RouterLink to={homeLink(planet).to} state={homeLink(planet).state} className="rm-card-btn">
+                <RiHome4Line aria-hidden="true" /> {homeLink(planet).label}
               </RouterLink>
             </div>
           </li>

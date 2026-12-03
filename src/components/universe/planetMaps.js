@@ -3,10 +3,12 @@
 // and the finer set a planet wears near (nearMaps.js), swapped in place.
 //
 //   mapFile(name, level) → the file for a planet map at lib/detail's level
-//   loadTextures({ small, level }) → the textures (any that fail are just missing)
+//   loadTextures({ small, level, onStep }) → the textures (any that fail are just missing;
+//     onStep(k) hears the share of them in, 0 to 1, for the map's loading screen)
 //   mapsOf(id), nearSet(id, level) → a planet's maps, and the finer ones it wears near
 //   mapSwapper(group, T, names) → swap(T2 | null)
 
+import * as THREE from 'three';
 import { MAP_SLOTS, loadTexture } from '../../lib/three/textures';
 import { detailLevel } from '../../lib/detail';
 import K8_BAKED from '../../../public/textures/universe/k8.json';
@@ -18,39 +20,56 @@ const BASE = '/textures/universe/';
 // graphics card (lib/detail's 'ultra'), so a planet filling the screen and
 // the Milky Way behind it stay sharp as the camera comes in. The fandoms'
 // own maps are baked by scripts/build-fandom-planets.mjs (Middle-earth,
-// Breaking Bad, the Caribbean, C-137, the Office, Music, Marvel) at all
-// three sizes; Earth's, the sun's and the sky's by
+// Breaking Bad, the Caribbean, C-137, the Office, Music, Marvel's Earth-616,
+// Hogwarts' world) at all three sizes, and Cronenberg World's coasts; Earth's, the sun's and the sky's by
 // scripts/build-universe-textures.py (--hq for the -hq set); Cybertron's and
-// Invincible's by their own scripts (Invincible's relief with an -hq;
-// Cybertron's is 2048 on high and up, 1024 below).
+// Invincible's by their own scripts (Invincible's at all three sizes and an
+// -xl; Cybertron's 2048 on high and up, 1024 below, and an -xl worn near;
+// `wide`: its standard copy is twice the other planets', so a desktop starts
+// on the half and wears the 2048 near, as the others wear their -hq).
 // 'sky-glow' is the Milky Way's light only, baked from the 8K sky by
 // scripts/bake-universe-sky.mjs; the map lights with it and draws
 // galaxy/sky.js's sky. 'sky' itself, with its stars, is the Earth's.
 const map = (names, opts) => names.map((n) => [n, opts]);
 const MAPS = Object.fromEntries([
-  ...map(['music', 'middleearth', 'marvel', 'breakingbad', 'caribbean', 'office', 'rickmorty'], { sm: true, hq: true, xl: true, colour: true }),
+  ...map(['music', 'middleearth', 'marvel', 'breakingbad', 'caribbean', 'office', 'rickmorty', 'potter', 'invincible'], { sm: true, hq: true, xl: true, colour: true }),
   ...map(['middleearth-clouds', 'rickmorty-clouds', 'earth', 'earth-night', 'sun'], { sm: true, hq: true, colour: true }),
-  ...map(['middleearth-normal', 'office-normal', 'breakingbad-normal', 'caribbean-clouds', 'earth-clouds'], { sm: true, hq: true, colour: false }),
-  ...map(['caribbean-normal', 'invincible-normal'], { sm: false, hq: true, colour: false }),
-  ...map(['transformers-normal'], { sm: true, hq: false, colour: false }),
-  ...map(['middleearth-night', 'breakingbad-night', 'transformers', 'invincible', 'invincible-night', 'sky-glow'], { sm: true, hq: false, colour: true }),
+  ...map(['middleearth-normal', 'office-normal', 'breakingbad-normal', 'caribbean-clouds', 'earth-clouds', 'potter-clouds'], { sm: true, hq: true, colour: false }),
+  ...map(['caribbean-normal', 'invincible-normal', 'potter-normal'], { sm: false, hq: true, colour: false }),
+  ...map(['transformers-normal'], { sm: true, hq: false, wide: true, colour: false }),
+  ...map(['transformers'], { sm: true, hq: false, xl: true, wide: true, colour: true }),
+  ...map(['middleearth-night', 'breakingbad-night', 'invincible-night', 'sky-glow'], { sm: true, hq: false, colour: true }),
   ...map(['breakingbad-clouds', 'invincible-clouds'], { sm: true, hq: false, colour: false }),
-  ...map(['middleearth-glow', 'caribbean-night', 'rickmorty-glow', 'invincible-glow', 'plates', 'hull'], { sm: false, hq: false, colour: true }),
-  ...map(['plates-normal', 'plates-rough', 'hull-normal', 'hull-rough', 'paper-normal', 'transformers-glow-sm', 'middleearth-rough', 'office-rough', 'breakingbad-rough', 'caribbean-rough', 'earth-rough', 'rickmorty-rough', 'invincible-rough'], { sm: false, hq: false, colour: false }),
+  ...map(['middleearth-glow', 'caribbean-night', 'rickmorty-night', 'invincible-glow', 'potter-night', 'potter-glow', 'marvel-night', 'office-night', 'plates', 'hull'], { sm: false, hq: false, colour: true }),
+  ...map(['plates-normal', 'plates-rough', 'hull-normal', 'hull-rough', 'transformers-glow-sm', 'middleearth-rough', 'office-rough', 'breakingbad-rough', 'caribbean-rough', 'earth-rough', 'rickmorty-rough', 'invincible-rough', 'potter-rough', 'marvel-rough', 'cronenberg-land'], { sm: false, hq: false, colour: false }),
 ]);
 
 export const MAP_NAMES = Object.keys(MAPS);
+
+// A cloud map is read round where its clouds have turned to (the ground's
+// shadows, planetShading.js's groundHooks: u less the turn), so it wraps;
+// set as it's loaded, before it's first sent up, as the chip keeps the
+// wrapping it was sent with (clamped, its last column smeared into stripes
+// along the latitudes past the turn). wrapRound(name, texture) → texture
+export function wrapRound(name, t) {
+  if (t && name.endsWith('-clouds')) t.wrapS = THREE.RepeatWrapping;
+  return t;
+}
 
 // The file for a map at a detail level (lib/detail): on a strong card the
 // `-xl` (4096, KTX2: a quarter of the memory raw would take) where there is
 // one, else the `-hq` copy where there is one; the standard file on a
 // desktop; the `-sm` half on a phone or a weak device where there is one.
 // `xl: false` passes over the -xl (what ultra wears from the start: the -xl
-// is only ever worn near, nearMaps.js).
-export function mapFile(name, level = 'high', { xl: big = true } = {}) {
-  const { sm = true, hq = false, xl = false } = MAPS[name] ?? {};
+// is only ever worn near, nearMaps.js). `far: true` is what a planet wears
+// from across the map: on a desktop a `wide` map's half (Cybertron's two
+// 2048 maps were 1 MB of the front door's first load, on a planet a few
+// pixels across from the home system), the same file otherwise.
+export function mapFile(name, level = 'high', { xl: big = true, far = false } = {}) {
+  const { sm = true, hq = false, xl = false, wide = false } = MAPS[name] ?? {};
   if (level === 'ultra' && xl && big) return `${name}-xl.ktx2`;
-  const suffix = level === 'ultra' ? (hq ? '-hq' : '') : level === 'high' ? '' : sm ? '-sm' : '';
+  const half = sm && (level === 'mid' || level === 'low' || (level === 'high' && far && wide));
+  const suffix = level === 'ultra' ? (hq ? '-hq' : '') : half ? '-sm' : '';
   return `${name}${suffix}.webp`;
 }
 
@@ -75,7 +94,8 @@ export function mapsOf(id) {
 // set is the -xl colour maps (the -hq it wears already the fallback); a
 // desktop's, the -hq copies; a weak card's desktop, the standard ones over
 // its -sm. Nothing on low. At ultra a map baked at 8192 (`k8`) is asked
-// for first, its -xl the fallback.
+// for first, its -xl the fallback. Cybertron's `wide` maps start a desktop
+// on their half, so its near set there is the standard 2048.
 export function nearSet(id, level, { k8 = K8 } = {}) {
   const set = finerSet(id, level);
   if (level !== 'ultra') return set;
@@ -86,7 +106,7 @@ export function nearSet(id, level, { k8 = K8 } = {}) {
 }
 function finerSet(id, level) {
   if (level === 'low') return [];
-  const far = (name) => mapFile(name, level, { xl: false });
+  const far = (name) => mapFile(name, level, { xl: false, far: true });
   const files = (name) => (level === 'ultra' ? [mapFile(name, 'ultra'), mapFile(name, 'ultra', { xl: false })] : [mapFile(name, level === 'mid' ? 'high' : 'ultra', { xl: false })]);
   return mapsOf(id)
     .map((name) => ({ name, colour: MAPS[name].colour, files: [...new Set(files(name))].filter((f) => f !== far(name)) }))
@@ -94,23 +114,25 @@ function finerSet(id, level) {
     .map(({ name, colour, files: [file, fallback] }) => ({ name, file, ...(fallback ? { fallback } : {}), colour }));
 }
 
-export async function loadTextures({ small = false, level = small ? 'mid' : detailLevel() } = {}) {
+export async function loadTextures({ small = false, level = small ? 'mid' : detailLevel(), onStep = null } = {}) {
   const T = { small }; // (and whether this is a phone, for the builders)
   const get = async (name, file, colour, fallback = null) => {
     try {
       // (decoded off the main thread, as sharp as the device's tier allows,
       // and shared with any other scene that wants the same map)
-      T[name] = await loadTexture(BASE + file, { color: colour });
+      T[name] = wrapRound(name, await loadTexture(BASE + file, { color: colour }));
     } catch {
       // missing: the standard file where a sharper set was asked for, else whoever wanted it does without
       if (fallback) await get(name, fallback, colour);
     }
   };
+  const all = Object.entries(MAPS);
+  let done = 0;
   await Promise.all(
-    Object.entries(MAPS).map(([name, { colour }]) => {
-      const file = mapFile(name, level, { xl: false });
+    all.map(([name, { colour }]) => {
+      const file = mapFile(name, level, { xl: false, far: true });
       const standard = mapFile(name, 'high');
-      return get(name, file, colour, file !== standard ? standard : null);
+      return get(name, file, colour, file !== standard ? standard : null).then(() => onStep?.(++done / all.length));
     }),
   );
   return T;
@@ -133,12 +155,18 @@ export function mapSwapper(group, T, names) {
       const old = holder?.[key];
       const t = old && by.get(old);
       if (!t) return;
+      // (the wrapping, the colour space and the sharpness are read as a
+      // texture's sent to the chip, which nearMaps did before this: one that
+      // differs is sent again, or it never reaches the picture. Loaded as the
+      // planet's own were, none differs, and nothing is sent twice)
+      const stale = t.wrapS !== old.wrapS || t.wrapT !== old.wrapT || t.colorSpace !== old.colorSpace || t.anisotropy !== old.anisotropy;
       t.wrapS = old.wrapS;
       t.wrapT = old.wrapT;
       t.repeat.copy(old.repeat);
       t.offset.copy(old.offset);
       t.colorSpace = old.colorSpace;
       t.anisotropy = old.anisotropy;
+      if (stale) t.needsUpdate = true;
       holder[key] = t;
       swapped.push([holder, key, old]);
     };

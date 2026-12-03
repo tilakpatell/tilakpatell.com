@@ -8,7 +8,7 @@
 // createCarry() → { add(n) → whole points to pay now }: the war's points
 //   come in fractions (a fighter's a tenth of one), and the wallet pays
 //   whole ones, so the rest is carried till it makes one.
-// createPayQueue() → { pay(what, n, side) → earnings, attach(economy) →
+// createPayQueue() → { pay(what, n, side, { danger }) → earnings, attach(economy) →
 //   earnings }: the wallet loads in its own chunk, after the page, so what's
 //   earned before it's there is kept and paid when it's attached. Each
 //   returns the earnings paid just then (economy.earn's), for the HUD's note.
@@ -48,14 +48,14 @@ export function createCarry() {
 export function createPayQueue() {
   let wallet = null;
   const owed = [];
-  const earn = ([what, n, side]) => wallet.earn(what, n, { side });
+  const earn = ([what, n, side, danger]) => wallet.earn(what, n, danger === undefined ? { side } : { side, danger });
   return {
-    pay(what, n = 1, side = null) {
+    pay(what, n = 1, side = null, { danger } = {}) {
       if (!wallet) {
-        owed.push([what, n, side]);
+        owed.push([what, n, side, danger]);
         return [];
       }
-      return [earn([what, n, side])];
+      return [earn([what, n, side, danger])];
     },
     attach(economy) {
       wallet = economy ?? null;

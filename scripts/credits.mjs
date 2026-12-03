@@ -103,7 +103,7 @@ const kitsBy = new Map();
 for (const k of await kits()) if (k.licence === 'CC0-1.0') kitsBy.set(k.by, [...(kitsBy.get(k.by) ?? []), k]);
 const kitLines = [...kitsBy].map(
   ([by, list]) =>
-    `**Kits:** ${link(by, list[0].url)}'s ${and(list.map((k) => `*${k.title}* (${k.models} models)`))}, under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): trees, plants, rocks, space props and farm animals for the worlds, in [\`public/kit\`](public/kit) (brought in by [\`scripts/kit/import.mjs\`](scripts/kit/README.md)).`,
+    `**Kits:** ${link(by, list[0].url)}'s ${and(list.map((k) => `*${k.title}* (${k.models} models)`))}, under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): trees, plants, rocks, space props, farm animals, a city's streets and tenements and its street lamps, traffic lights and signs for the worlds, in [\`public/kit\`](public/kit) (brought in by [\`scripts/kit/import.mjs\`](scripts/kit/README.md)).`,
 );
 
 // ── photos ──
@@ -210,7 +210,7 @@ md.push(
   '## Data and imagery',
   '',
   "- **Earth's globe:** NASA Earth Observatory's Blue Marble Next Generation, Black Marble 2016, cloud and GEBCO images (public domain).",
-  "- **The universe map's planets and sun:** [Solar System Scope](https://www.solarsystemscope.com/textures/)'s maps (CC BY 4.0), recoloured for Music's and Marvel's gas giants and laid under the Death Star's plates. The other fandoms' planets (Middle-earth from Tolkien's own map, New Mexico, the Caribbean, C-137, the Office's crumpled letterhead) are made in code by `scripts/build-fandom-planets.mjs`.",
+  "- **The universe map's planets and sun:** [Solar System Scope](https://www.solarsystemscope.com/textures/)'s maps (CC BY 4.0) for Earth, its night lights (which Marvel's Earth-616 and C-137's Earth wear too) and the sun, and laid under the Death Star's plates. The other fandoms' planets (Middle-earth from Tolkien's own map, New Mexico, the Caribbean, Scranton's Pennsylvania, Hogwarts' world, the music room's giant, and Earth-616 and C-137's Earth on Natural Earth's coasts, public domain, via world-atlas) are made in code by `scripts/build-fandom-planets.mjs`.",
   "- **The universe map's Milky Way:** [ESO/S. Brunier](https://www.eso.org/public/images/eso0932a/)'s all-sky panorama (CC BY 4.0), its stars taken out for the sky's own (`scripts/bake-universe-sky.mjs`).",
   "- **The Travel page's dotted globe:** Natural Earth's 1:50m country outlines (public domain), via [world-atlas](https://github.com/topojson/world-atlas).",
   '- **The GitHub snapshot on the home page:** GitHub\'s public API, read at build time.',

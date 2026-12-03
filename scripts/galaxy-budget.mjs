@@ -19,9 +19,10 @@ export const baselineOf = (list, id, district = null) => (district ? null : (lis
 
 // What a world's models are counted as: every .glb, .ktx2 and .bin it
 // fetches (lane D2: a level pack's maps and cells weigh as its meshes do),
-// and whether the public bucket served any of them.
+// and whether the public bucket served any of them: R2's own domain, or
+// Supabase Storage's public path, where the bucket was until 2026-10-21.
 export const MODEL_FILE = /\.(glb|ktx2|bin)(\?|$)/;
-export const BUCKET_URL = /\/storage\/v1\/object\/public\//;
+export const BUCKET_URL = /^https:\/\/assets\.tilakpatell\.com\/|\/storage\/v1\/object\/public\//;
 
 // The models row when the bucket serves the world, as a visitor gets it
 // (VITE_ASSET_BASE set): the row's megabytes were written for a dev server
@@ -62,3 +63,23 @@ export const overBy = (r, l) =>
     r.glbMB > l.mb && `models ${r.glbMB} MB > ${l.mb}`,
     r.p95 > l.frame && `frame p95 ${r.p95} ms > ${l.frame.toFixed(1)}`,
   ].filter(Boolean);
+
+// How bright a world's shot came out: each channel's mean, 0 to 1, and the
+// share of its pixels clipped white (every channel at 250 or more), from its
+// raw pixels (`channels` a pixel: 3 or 4). Reported beside the shot, not
+// held: the cloud cannot fetch a job's pictures, so the log carries this
+// much of one (a world drawn white, or a stop dark, says so here).
+export function shotLevels(px, channels) {
+  const n = Math.floor((px?.length ?? 0) / channels);
+  if (!n) return null;
+  const sum = [0, 0, 0];
+  let white = 0;
+  for (let i = 0; i < n; i++) {
+    const o = i * channels;
+    sum[0] += px[o];
+    sum[1] += px[o + 1];
+    sum[2] += px[o + 2];
+    if (px[o] >= 250 && px[o + 1] >= 250 && px[o + 2] >= 250) white++;
+  }
+  return { mean: sum.map((s) => s / n / 255), white: white / n };
+}

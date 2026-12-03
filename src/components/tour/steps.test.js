@@ -5,11 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { HELLO, SHELL_STOPS, TOURS, textOf } from './steps';
 import { BRIEFS } from './briefs';
 import { END } from './chapters/shared';
-import { WALKED } from './chapters/player';
-import { isLightRoute, shellStopsFor } from '../../lib/tour';
+import { FIRST_WORLDS } from './chapters/player';
+import { TOUR_MINUTES, isLightRoute, shellStopsFor } from '../../lib/tour';
 import { WORLDS, WORLD_MB } from '../worlds/worlds';
 import { ACHIEVEMENTS } from '../Achievements';
-import { ABOUT } from '../guide/abouts';
 
 const SRC = join(import.meta.dirname, '../..');
 
@@ -34,15 +33,17 @@ const ROUTES = [...readFileSync(join(SRC, 'App.jsx'), 'utf8').matchAll(/<Route p
 const routed = (to) => ROUTES.some((path) => matchPath({ path, end: true }, to.split(/[?#]/)[0]));
 
 // the things a phone folds into the menu (steps.js's header)
-const FOLDED = new Set(['pages', 'search', 'colours', 'terminal', 'resume']);
-// the shell's own marks, which the view tours use (every other mark is an audience stop's)
-const SHELL_MARKS = new Set(['view', 'ships', 'panel', 'navmap', 'guide', 'pages', 'terminal', 'search', 'colours', 'resume', 'menu']);
+const FOLDED = new Set(['pages', 'search']);
 
 const AUDIENCES = ['recruiter', 'player', 'mixed'];
 const VIEWS = ['universe', 'classic'];
-// the spec's minutes (8, B5): the hiring tour under 5, the player's under 8, the whole under 12
-const BUDGET = { recruiter: 5 * 60, player: 11 * 60, mixed: 15 * 60 }; // the player's and the whole with the walk through the worlds
-const SHELL = { stops: 5, words: 60 }; // the allowance for the view's tour, prepended by planFor
+// The minutes each may take, half a minute over what lib/tour's TOUR_MINUTES
+// says (2, 3 and 4): the spec's were 5, 8 and 12, and the tours had grown to
+// 5, 10 and 12 (docs/decisions/2026-12-03-the-tours-are-two-to-four-minutes.md)
+const BUDGET = Object.fromEntries(Object.entries(TOUR_MINUTES).map(([a, m]) => [a, m * 60 + 30]));
+const SHELL = { stops: 2, words: 45 }; // the allowance for the view's tour, prepended by planFor: the switch and search
+// a view's tour is under a minute: a card either side of four things lit at most
+const VIEW_STOPS = 7; // (search and the menu stand in for each other, so six show)
 
 // every way a stop's text can read: the shortcut, a phone or not, a ship or not
 const CTXS = [
@@ -83,6 +84,17 @@ describe('the view tours', () => {
     }
   });
 
+  it('is short: six cards on a screen at most, read in the minute it says', () => {
+    for (const name of VIEWS) {
+      expect(TOURS[name].length, name).toBeLessThanOrEqual(VIEW_STOPS);
+      // (search and the menu never both show)
+      const shown = TOURS[name].filter((s) => s.id !== 'menu');
+      const secs = shown.reduce((t, s) => t + words(s) / 3, 0); // (the reading alone, at the house's three words a second)
+      expect(secs, `${name}: ${Math.round(secs)} s`).toBeLessThanOrEqual(45);
+      expect(textOf(TOURS[name][0], ctx), name).toMatch(/under a minute/);
+    }
+  });
+
   it('says the shortcut this device uses', () => {
     const search = TOURS.classic.find((s) => s.at === 'search');
     expect(textOf(search, { key: 'Ctrl K' })).toContain('Ctrl K');
@@ -107,10 +119,10 @@ describe('the marks in the pages', () => {
     for (const s of ats) expect(names.has(s.at), `data-tour="${s.at}" (${s.id})`).toBe(true);
   });
 
-  it('has no mark a stop doesn’t use, but the shell’s own', () => {
+  it('has no mark a stop doesn’t use', () => {
     // (a world's basics light its own marks: briefs.js)
-    const used = new Set([...AUDIENCES.flatMap((a) => allStops(TOURS[a])), ...Object.values(BRIEFS).flat()].map((s) => s.at));
-    for (const n of marked()) if (!SHELL_MARKS.has(n)) expect(used.has(n), `data-tour="${n}" is lit by no stop`).toBe(true);
+    const used = new Set([...VIEWS.flatMap((v) => TOURS[v]), ...AUDIENCES.flatMap((a) => allStops(TOURS[a])), ...Object.values(BRIEFS).flat()].map((s) => s.at));
+    for (const n of marked()) expect(used.has(n), `data-tour="${n}" is lit by no stop`).toBe(true);
   });
 });
 
@@ -133,9 +145,18 @@ describe('the audience tours', () => {
       }
   });
 
-  it('has the spec’s chapters, the shell (the view’s tour) being the first', () => {
-    expect(TOURS.recruiter.length + 1).toBe(8);
-    expect(TOURS.player.length + 1).toBe(9 + WALKED.length); // the achievements folded into the checklist (spec 8, B3); then the walk through the worlds
+  it('has few chapters, the shell (the view’s tour) being the first', () => {
+    expect(TOURS.recruiter.length + 1).toBe(7);
+    expect(TOURS.player.length + 1).toBe(6);
+    expect(TOURS.mixed.length + 1).toBe(10);
+  });
+
+  it('shows a dozen cards at most in the two short ones, and never loads a world', () => {
+    for (const name of AUDIENCES) {
+      const cards = 1 + SHELL.stops + seen(TOURS[name], false).flatMap(stopsOf).length;
+      expect(cards, `${name}: ${cards} cards`).toBeLessThanOrEqual(name === 'mixed' ? 16 : 12);
+      for (const c of versions(TOURS[name])) expect(c.world, `${name}/${c.id}`).toBeUndefined();
+    }
   });
 
   it('stays where the last chapter was for the end cards', () => {
@@ -257,7 +278,7 @@ describe('the audience tours', () => {
     for (const id of todos) expect(ids.has(id), `todo ${id}`).toBe(true);
   });
 
-  it('reads in the spec’s minutes: words ÷ 3 a second, 4 s a stop and 3 s a chapter, with the shell’s allowance', () => {
+  it('reads in the minutes it says: words ÷ 3 a second, 4 s a stop and 3 s a chapter, with the shell’s allowance', () => {
     const shell = SHELL.words / 3 + SHELL.stops * 4 + 3;
     const times = {};
     for (const name of AUDIENCES) {
@@ -270,63 +291,59 @@ describe('the audience tours', () => {
 });
 
 describe('the player’s worlds', () => {
-  const galaxy = TOURS.player.find((c) => c.id === 'galaxy');
   const worlds = TOURS.player.find((c) => c.id === 'worlds');
-  const offered = (c) => c.stops.flatMap((s) => (s.actions ?? []).map((a) => a.to)).filter(Boolean);
-  const cards = [...galaxy.stops, ...worlds.stops.slice(1)];
 
-  it('has every world on the map once, Star Wars’ in the galaxy’s chapter and the rest a card each', () => {
-    expect([...offered(galaxy), ...offered(worlds)].sort()).toEqual(WORLDS.map((w) => w.to).sort());
-    expect(offered(worlds)).toEqual(WORLDS.filter((w) => w.from !== 'Star Wars').map((w) => w.to));
+  it('counts the worlds as the map has them', () => {
+    expect(worlds.stops[0].title).toContain(`${WORLDS.length} worlds`);
   });
 
-  it('counts the worlds as the worlds chapter says', () => {
-    const n = { 13: 'Thirteen', 14: 'Fourteen', 15: 'Fifteen' }[offered(worlds).length];
-    expect(worlds.stops[0].title).toContain(n);
+  it('offers three to start with, each a world on the map, and no card for the rest', () => {
+    expect(worlds.stops).toHaveLength(2);
+    const offered = worlds.stops[1].actions.map((a) => a.to);
+    expect(offered).toEqual(FIRST_WORLDS);
+    expect(offered).toHaveLength(3);
+    for (const to of offered) expect(WORLDS.some((w) => w.to === to), to).toBe(true);
   });
 
-  it('opens each card with the guide’s line on the world, under 25 words on a phone too', () => {
-    for (const s of cards) {
-      const to = s.actions[0].to;
-      expect(ABOUT[to], to).toBeTruthy();
-      expect(textOf(s, ctx).startsWith(ABOUT[to]), to).toBe(true);
-      expect(most(s), `${to}: ${most(s)} words`).toBeLessThan(25);
+  it('says a world’s download on a phone’s button where it’s more than a megabyte, and never on a computer’s', () => {
+    for (const a of worlds.stops[1].actions) {
+      const name = WORLDS.find((w) => w.to === a.to).label;
+      const mb = WORLD_MB[a.to];
+      expect(labelOf(a, { ...ctx, touch: false }), a.to).toBe(name);
+      expect(labelOf(a, { ...ctx, touch: true }), a.to).toBe(mb > 1 ? `${name} · ${mb} MB` : name);
     }
-  });
-
-  it('says the download on a phone where it’s more than a megabyte', () => {
-    for (const s of cards) {
-      const mb = WORLD_MB[s.actions[0].to];
-      if (mb > 1) expect(textOf(s, { ...ctx, touch: true }), s.id).toContain(`${mb} MB`);
-      expect(textOf(s, ctx), s.id).not.toMatch(/MB/);
-    }
+    // (one of the three opens at once anywhere: drawn in code)
+    expect(worlds.stops[1].actions.some((a) => WORLD_MB[a.to] <= 1)).toBe(true);
   });
 
   it('takes its Flying chapter from the map’s own basics', () => {
     expect(TOURS.player[0]).toMatchObject({ id: 'flying', path: '/universe', brief: '/universe/fly' });
     expect(TOURS.player[0].stops).toBeUndefined();
   });
+
+  it('stays on the map from its first chapter to its last', () => {
+    for (const c of TOURS.player) expect(c.path ?? '/universe', c.id).toBe('/universe');
+  });
 });
 
 describe('the whole tour', () => {
-  it('is the hiring tour from Home to Under the hood, the player’s from the galaxy to the colours, and one end', () => {
+  it('is the hiring tour from Home to Under the hood, the player’s from the worlds to the checklist, and one end', () => {
     const ids = (list, from, to) => list.slice(list.findIndex((c) => c.id === from), list.findIndex((c) => c.id === to) + 1).map((c) => c.id);
-    expect(TOURS.mixed.map((c) => c.id)).toEqual([...ids(TOURS.recruiter, 'home', 'hood'), ...ids(TOURS.player, 'galaxy', 'colours'), 'end']);
+    expect(TOURS.mixed.map((c) => c.id)).toEqual([...ids(TOURS.recruiter, 'home', 'hood'), ...ids(TOURS.player, 'worlds', 'checklist'), 'end']);
   });
 });
 
-describe('the universe’s button on a phone', () => {
-  it('says the download once worlds.js measures it', () => {
-    const terminal = TOURS.recruiter.find((c) => c.id === 'hood').phone.flatMap((c) => c.stops).flatMap((s) => s.actions ?? []).find((a) => a.to === '/universe');
-    expect(labelOf(terminal, { ...ctx, mb: { '/universe': 6 } })).toBe('Open the universe map · 6 MB');
-    expect(labelOf(terminal, { ...ctx, mb: {} })).toBe('Open the universe map');
+describe('the hiring tour', () => {
+  it('goes to light pages only: never the map, on a computer or a phone', () => {
+    for (const c of versions(TOURS.recruiter)) {
+      expect(c.heavy, c.id).toBeUndefined();
+      if (c.path !== null) expect(c.path, c.id).not.toMatch(/^\/universe/);
+    }
   });
-});
 
-describe('the hiring tour’s ships', () => {
-  it('says whether you have one', () => {
-    const s = own(TOURS.recruiter).find((x) => x.at === 'ships');
-    expect(textOf(s, { ...ctx, ship: null })).toMatch(/^Pick a ship/);
-    expect(textOf(s, { ...ctx, ship: 'The X-wing' })).toMatch(/^Your ship/);
+  it('ends with the PDF, the email and LinkedIn a click away', () => {
+    const end = TOURS.recruiter.at(-1).stops[0];
+    expect(end.actions.filter((a) => a.href)).toHaveLength(3);
+    expect(end.actions.find((a) => a.download)).toBeTruthy();
   });
 });

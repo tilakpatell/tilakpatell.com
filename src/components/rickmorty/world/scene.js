@@ -2,15 +2,16 @@
 // the rooms (registered in AREA_BUILDERS below) and the alien street (in LAZY,
 // built the first time it's entered), Morty
 // walking about as the rigged Meshy Morty, and Rick's space cruiser, parked
-// in the driveway or flown with Morty at the wheel. Toon-shaded and inked
-// like the show (portal/toon.js), on lib/stage3d's renderer with
+// in the driveway or flown with Morty at the wheel. Toon-shaded like the
+// show (portal/toon.js: flat colour, one step of shadow), a clean line round
+// the cast only and no film grade (./look.js), on lib/stage3d's renderer with
 // lib/device's budget, drawn less sharp while frames come late
 // (lib/three/pace).
 //
 // It draws what the component hands it each frame and decides nothing;
 // ./rules.js has the rules.
 //
-// createRmWorld(canvas, { onLost }) resolves to { render(state, ms),
+// createRmWorld(rt, { looks, track }) resolves to { render(state, ms),
 // resize(w, h), dispose(), lost, fx(type, data), act(area, name, ...args),
 // info(), ensureArea(id), hasArea(id), loading() (how many loads are still
 // going: an area being built, a figure being fetched), project(x, y, z) }, where state is
@@ -34,21 +35,22 @@
 // without it walk as they always did).
 
 import * as THREE from 'three';
-import { createStage, disposeTree } from '../../../lib/stage3d';
+import { createStage, disposeTree } from '../stage';
 import { createHouse, shadowFor } from '../../../lib/three/house';
 import { budget, device } from '../../../lib/device';
 import { createPace } from '../../../lib/three/pace';
-import { InkPass, toon, toonify } from '../portal/toon';
+import { toon, toonify } from '../portal/toon';
 import { createMeshyCast } from '../portal/meshyCast';
 import { createGhosts } from '../../middleearth/towns/ghosts';
 import { groundWorld } from '../../../lib/three/groundwork';
 import { defaultLook } from '../wardrobe/looks';
 import { bodyAsset, bodyKind, dress, withWardrobe } from '../wardrobe/wear';
 import { CANS, CREW, TALL, glassDome } from '../cruiser3d';
-import { ARCADE, AREAS, BUILDINGS, CEILING, CRUISER, FURNITURE, HOTSPOTS, LINKS, MORTY, OUTDOOR, ROAD, TREES, behindYaw, supportAt, wallsIn } from './rules';
+import { ARCADE, AREAS, BUILDINGS, CEILING, CRUISER, FURNITURE, HOTSPOTS, LINKS, MORTY, OUTDOOR, ROAD, TREES, behindYaw, camBlocked, supportAt, wallsIn } from './rules';
 import { gentleRamp, kitMaterials } from './kit';
 import { ROAD_Y, STREET_LIGHT, buildStreet } from './street';
 import { ANNEX_LIGHT, ANNEX_SKY, STREET_SKY, SUN_DIR, makeSky } from './sky';
+import { houseSky } from './houseSky';
 import { createFx, portalMaterial } from './fx';
 import { createBoltMeshes } from '../../../lib/three/combat/bolts';
 import { buildArcade } from './arcade';
@@ -64,7 +66,7 @@ import { createFeel, feelGroups } from '../../../lib/three/feel';
 import { wireImpacts } from '../../../lib/three/impacts';
 import { createImpacts, impactGroups } from '../../../lib/impact';
 import { createSpring, springGroups } from '../../../lib/spring';
-import { BLOOMS } from './look';
+import { BLOOMS, CAST_INK, PLAIN } from './look';
 
 export { kitMaterials };
 
@@ -73,9 +75,9 @@ export { kitMaterials };
 // ground, intensity], fog: [colour, near, far] | null, background }, dispose?,
 // actions?: { [name]: (...args) => any } } (or a promise of one). actions are
 // what the component can ask of an area once it's built, through
-// api.act(area, name, ...args) (the arcade's setBoard(best)). noInk is for what never stands in front of
-// anything inked (a sky, glows, marks on the floor): what the ink can't see,
-// it outlines what's behind straight through. Its group is drawn at the area's own place in
+// api.act(area, name, ...args) (the arcade's setBoard(best)). noInk is what the
+// street's ground-light bake passes by (a sky, glows, marks on the floor).
+// Its group is drawn at the area's own place in
 // rules.js's AREAS and shown only while Morty is there. An area with no
 // builder gets a plain lit room (or, outdoors, plain ground under a sky).
 // The kit: { renderer, models (the toon-painted GLBs by name), cast, need(names,
@@ -157,11 +159,11 @@ const TMP = new THREE.Vector3();
 const EAR_DIR = new THREE.Vector3(); // (the way the camera looks, for where a knock is heard from)
 
 // looks: the wardrobe's ({ rick, morty }): Morty's is the one he wears here
-export async function createRmWorld(canvas, { onLost, looks = null } = {}) {
+export async function createRmWorld(rt, { looks = null, track: stages = null } = {}) {
   const dev = device();
   const tier = dev.tier;
   const fit = budget();
-  const stage = createStage(canvas, { shadows: true, fov: 55, near: 0.3, far: 1000, exposure: 1.05, bloom: BLOOMS.street, onLost });
+  const stage = createStage(rt, { shadows: true, fov: 55, near: 0.3, far: 1000, exposure: 1.05, bloom: BLOOMS.street, autoReset: false, track: stages }); // (counted over the whole frame, every pass)
   // the shake (lib/three/feel: trauma², still under reduced motion) and the
   // knocks (a hard landing, the cruiser's bump) by the hit law, a thud where
   // it was, heard from the camera
@@ -193,15 +195,13 @@ export async function createRmWorld(canvas, { onLost, looks = null } = {}) {
   // each area's sky light, and fog the colour of the sky where there's fog
   const house = createHouse();
   house.sky({ low: STREET_SKY.low, high: STREET_SKY.top, below: 1, sunDir: SUN_DIR });
-  stage.grade({ contrast: 0.06, saturation: 1.12, vignette: 0.12, grain: 0.008, shadow: [0, 0.004, 0.012], high: [0.012, 0.008, 0] });
-  renderer.info.autoReset = false; // counted over the whole frame, every pass
-  const big = Math.min(window.screen?.width ?? 1280, window.screen?.height ?? 800) >= 700;
+  stage.grade(PLAIN);
 
   // ── light ──
   const hemi = new THREE.HemisphereLight(0xd6f0ff, 0x6a9a4a, 1.3);
   const sun = new THREE.DirectionalLight(0xfff3df, 2.4);
   const sunDir = SUN_DIR; // (the sky's sun is where the light comes from)
-  sun.castShadow = renderer.shadowMap.enabled;
+  sun.castShadow = stage.shadows; // (the stage's, not the shared renderer's as it stands between frames)
   sun.shadow.mapSize.set(fit.shadowMap, fit.shadowMap);
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 160 });
   sun.shadow.bias = -0.0005;
@@ -216,7 +216,7 @@ export async function createRmWorld(canvas, { onLost, looks = null } = {}) {
   // ── the models and the cast ──
   const loader = gltfLoader();
   // (figures out of view aren't drawn: a skinned mesh's bounds don't follow its pose)
-  const cast = createMeshyCast(withWardrobe({ cull: true })); // (any body the wardrobe has, for Morty)
+  const cast = createMeshyCast(withWardrobe({ cull: true, ink: CAST_INK })); // (any body the wardrobe has, for Morty; the show's line round each)
   // what's still coming (an area being built, a figure being fetched), counted
   // so the QA scripts can wait till a place has all it loads: api.loading()
   let loads = 0;
@@ -245,7 +245,7 @@ export async function createRmWorld(canvas, { onLost, looks = null } = {}) {
   const models = new Map(loaded);
 
   // ── the areas ──
-  const kit = { renderer, models, cast, need, track, mats, tier, camera, fit, portal: portalMaterial };
+  const kit = { renderer, models, cast, need, track, mats, tier, camera, fit, portal: portalMaterial, adopt: (o) => house.adopt(o) };
   const areas = {};
   // an area's builder (a lazy one's fetched first), and if it fails, or its
   // chunk won't load, a plain one in its place; null if the world's been
@@ -358,18 +358,12 @@ export async function createRmWorld(canvas, { onLost, looks = null } = {}) {
   const marks = [...fx.marks];
   const hotspots = new Map(HOTSPOTS.map((h) => [h.id, h]));
 
-  // the ink: none on the effects, the exhaust or what each area leaves out
-  // (its sky), and thinning out into the distance as the show draws its
-  // backgrounds, with no line along the horizon
-  const unInked = {};
-  const ink = new InkPass(scene, camera, { hide: () => unInked[shown] ?? glows, width: big ? 1.35 : 1.05, fade: [110, 300] });
-  stage.composer.insertPass(ink, 1);
-
   // ── the camera ──
   const cam = { at: new THREE.Vector3(), look: new THREE.Vector3(), area: null, flying: null };
   const want = { at: new THREE.Vector3(), look: new THREE.Vector3() };
   // how far from the head to the camera it can go before it's inside a
-  // building or a tree (outdoors), or through a wall or into the furniture
+  // building or a tree (outdoors, and at a place outdoors what stands there:
+  // ./rules.js's camBlocked), or through a wall or into the furniture
   // (indoors), as a share
   const solid = { street: BUILDINGS, annex: [ARCADE] };
   const parked = { x: 0, z: 0, on: false }; // the cruiser, while it stands in the street
@@ -390,10 +384,11 @@ export async function createRmWorld(canvas, { onLost, looks = null } = {}) {
     return false;
   };
   // what's at (x, y, z): 0 nothing, 1 something, 2 the parked cruiser (which
-  // the camera can rise over), 3 a piece of furniture (which it can swing round)
+  // the camera can rise over), 3 a piece of furniture or a place's trunk,
+  // privy or the like (which it can swing round)
   const blocked = (area, x, y, z) => {
     if ((solid[area] ?? []).some((b) => y < b.roof + 0.5 && Math.abs(x - b.x) < b.w / 2 + 0.35 && Math.abs(z - b.z) < b.d / 2 + 0.35)) return 1;
-    if (inPiece(area, x, y, z)) return 3;
+    if (inPiece(area, x, y, z) || camBlocked(area, x, y, z)) return 3;
     if (area !== 'street') return 0;
     if (TREES.some((tr) => y < 8 * tr.s && Math.hypot(x - tr.x, z - tr.z) < 0.45 * tr.s + 0.35)) return 1;
     if (!parked.on) return 0;
@@ -444,7 +439,6 @@ export async function createRmWorld(canvas, { onLost, looks = null } = {}) {
       return false;
     }
     for (const [k, a] of Object.entries(areas)) a.group.visible = k === id;
-    unInked[id] ??= [fx.group, ...glows, ...(areas[id].noInk ?? [])];
     const L = areas[id].light ?? (OUTDOOR.includes(id) ? ANNEX_LIGHT : ROOM_LIGHT);
     sun.color.set(L.sun[0]);
     sun.intensity = L.sun[1];
@@ -462,7 +456,7 @@ export async function createRmWorld(canvas, { onLost, looks = null } = {}) {
     scene.background = L.background != null ? new THREE.Color(L.background) : null;
     // the house look follows the area's light (and takes on whatever's
     // been built or brought in since: patched once each)
-    const sky = id === 'street' ? STREET_SKY : OUTDOOR.includes(id) ? ANNEX_SKY : null;
+    const sky = houseSky(id, areas[id], { outdoor: OUTDOOR, street: STREET_SKY, annex: ANNEX_SKY });
     if (sky) house.sky({ low: sky.low, high: sky.top, below: 1 });
     house.light({ sun, hemi });
     house.set({ shadow: shadowFor({ hemiSky: hemi.color.getHex(), hemi: hemi.intensity }), fogMix: L.fog && sky ? 1 : 0 });
@@ -526,7 +520,7 @@ export async function createRmWorld(canvas, { onLost, looks = null } = {}) {
 
   // ── each frame ──
   // (up as well as down, as the universe's: a step is the composer's
-  // buffers made again, not the canvas, lib/stage3d)
+  // buffers made again, not the canvas, ../stage)
   const pace = createPace();
   const pending = []; // effects asked for, for the next frame
   let sharp = 1;
@@ -543,9 +537,11 @@ export async function createRmWorld(canvas, { onLost, looks = null } = {}) {
     const s = pace.frame(now);
     if (s !== null) {
       sharp = s;
-      stage.scale(s); // (made with the next frame the stage draws: lib/stage3d)
+      stage.scale(s); // (made with the next frame the stage draws: ../stage)
     }
-    const dt = Math.min(0.1, ms / 1000);
+    // (held: something's open over the world that it waits for, the list of
+    // things to do say; it's drawn, but nothing in it moves on)
+    const dt = state.held ? 0 : Math.min(0.1, ms / 1000);
     t += dt;
     const area = state.area ?? 'street';
     if (area !== shown && !showArea(area)) return;
@@ -637,7 +633,7 @@ export async function createRmWorld(canvas, { onLost, looks = null } = {}) {
     if (fx.pin.visible) {
       fx.pin.position.x = spot.x;
       fx.pin.position.z = spot.z;
-      fx.pin.userData.y = 2.3;
+      fx.pin.userData.y = 2.3 + (spot.y ?? 0);
     }
 
     // the camera: behind Morty at the component's yaw, chasing the cruiser,
@@ -732,7 +728,11 @@ export async function createRmWorld(canvas, { onLost, looks = null } = {}) {
 
   const fire = (type, d) => {
     const m = morty.group.position;
-    if (type === 'done') fx.burst(m.x, m.y + 2.1, m.z, 110, 4.5);
+    // (a task done in flight bursts over the cruiser he's in, not where he got in)
+    if (type === 'done') {
+      const o = cam.flying ? cruiser.position : m;
+      fx.burst(o.x, o.y + 2.1, o.z, 110, 4.5);
+    }
     else if (type === 'portal') {
       const p = d.at ?? { x: m.x, z: m.z };
       fx.openPortal(p.x, p.z, 0);
@@ -785,7 +785,7 @@ export async function createRmWorld(canvas, { onLost, looks = null } = {}) {
     ground: import.meta.env.DEV ? floorLight : null, // for the QA scripts
     house: import.meta.env.DEV ? house : null, // for the QA scripts
     render,
-    prepare: stage.prepare, // (everything sent to the graphics chip before it's seen: lib/stage3d)
+    prepare: stage.prepare, // (everything sent to the graphics chip before it's seen: ../stage)
     resize: stage.resize,
     fx: fxEvent,
     // a knock of `force` at [x, y, z] (the hit law: a thud, and its shake); a shake of its own
@@ -820,6 +820,9 @@ export async function createRmWorld(canvas, { onLost, looks = null } = {}) {
     get lost() {
       return stage.lost;
     },
+    // (the module's: the renderer held the stage's way round a frame, the
+    // governor's level, the canvas's ratio)
+    stage,
     dispose() {
       if (stage.disposed) return;
       floorLight?.dispose();
@@ -829,7 +832,6 @@ export async function createRmWorld(canvas, { onLost, looks = null } = {}) {
       for (const o of models.values()) if (o && !o.parent) disposeTree(o);
       fx.dispose();
       bolts.dispose();
-      ink.dispose(); // (the composer doesn't free its passes)
       glowMat.dispose();
       saucer?.traverse((o) => o.userData.glass?.dispose());
       cast.dispose();

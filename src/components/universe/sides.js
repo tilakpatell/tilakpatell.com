@@ -26,10 +26,21 @@
 //   each of wanted.js's RESPONSE units (cop, enforcer, heavy, medic).
 // A troop: foot.js's TROOPS row by kind, with the gun it holds (gunplay.js's
 //   GUNS) or null, and the figure it's drawn as (footScene.js's troopLook: a
-//   Meshy cast kind, a model of its own, or built; the cast's own kind if none).
+//   Meshy cast kind, a model of its own, the 2017 game's body (gameTroop),
+//   or built; the cast's own kind if none).
 
 // a weighted pick from [[id, weight]…]
+import { bodyOf, cutsOf } from '../../lib/cast/bodies';
 import { pacedAll } from './ship';
+
+// A troop on the 2017 game's own body: its row of the site's one cast table
+// (lib/cast/bodies.js: the file, the game's skeleton, the cuts, of which a
+// landing draws the light one, committed), and the look built here that it
+// stands in as until that has come (footScene.js's troopFig)
+const gameTroop = (kind, built) => {
+  const row = bodyOf(kind);
+  return { url: row.url, rig: row.rig, pack: row.pack ?? null, cuts: cutsOf(row), built };
+};
 
 const weighted = (list, rand) => {
   let r = rand() * list.reduce((s, [, w]) => s + w, 0);
@@ -101,12 +112,11 @@ const STARWARS = {
   capital: 'navy', // what the Star Destroyer launches
   capitalShip: 'destroyer', // (the model the director's capital ship jumps in as)
   leviathan: 'purrgil',
-  // the Empire on the ground: stormtroopers and scout troopers (the
-  // galaxy's rigged figures, public/models/galaxy/troops: on the shared
-  // skeleton, so they walk on the borrowed clips and react on the library's,
-  // as Albuquerque's do), and a probe droid that hangs back and calls more
-  // in (built: footScene.js's LOOKS)
-  troops: { stormtrooper: { gun: 'rifle', figure: { url: '/models/galaxy/troops/stormtrooper.glb' } }, scout: { gun: 'blaster', figure: { url: '/models/galaxy/troops/scouttrooper.glb' } }, probe: { gun: null, figure: { built: 'probe' } } },
+  // the Empire on the ground: stormtroopers and scout troopers (the 2017
+  // game's, on its skeleton, so they walk, aim, flinch and fall on its own
+  // clips as the galaxy's do: gameTroop), and a probe droid that hangs back
+  // and calls more in (built: footScene.js's LOOKS)
+  troops: { stormtrooper: { gun: 'rifle', figure: gameTroop('stormtrooper', 'stormtrooper') }, scout: { gun: 'blaster', figure: gameTroop('scouttrooper', 'scout') }, probe: { gun: null, figure: { built: 'probe' } } },
   squads: (n) => (n < 1 ? ['stormtrooper', 'stormtrooper', 'probe'] : n < 3 ? ['stormtrooper', 'stormtrooper', 'scout'] : ['stormtrooper', 'scout', 'scout', 'probe']),
   ahead: { tie: 3, tieadvanced: 1, tiebomber: 1, gunboat: 1 },
 };
@@ -269,15 +279,21 @@ export const sideOf = (crewId) => sideFor(crewId)?.id ?? null;
 // Whose space it is where the ship is: a sector of the map that's one
 // side's own (layout.js's SECTORS: the Rick and Morty sector is the Rick and
 // Morty side's) has that side's hunters, traffic and goings-on, whoever's
-// flying; anywhere else, the crew's own side's. sideAt(crewId, sector) → a
-// side; crewAt(crewId, sector) → the crew whose side that is (the traffic
-// is set by crew: traffic.js setCrew), the crew itself where it's its own
+// flying; then a generated system held by one of the sides' factions
+// (events/holder.js's holder, null for nobody's) has its side's; anywhere
+// else, the crew's own side's. sideAt(crewId, sector, holder) → a side;
+// crewAt(crewId, sector, holder) → the crew whose side that is (the traffic
+// is set by crew: traffic.js setCrew), the crew itself where it's its own.
+// lawAt(crewId, holder) → whose law is on you: nobody's (null) where the
+// holder is lawless, the holder's side's where it has one, else the crew's
+// own (the Rick and Morty pocket's law is the crew's, as ever: no holder)
 export const SECTOR_SIDES = { rickmorty: 'rickmorty' };
-export const sideAt = (crewId, sector = 'main') => SIDES[SECTOR_SIDES[sector]] ?? sideFor(crewId);
-export const crewAt = (crewId, sector = 'main') => {
-  const side = SIDES[SECTOR_SIDES[sector]];
+export const sideAt = (crewId, sector = 'main', holder = null) => SIDES[SECTOR_SIDES[sector]] ?? SIDES[holder?.side] ?? sideFor(crewId);
+export const crewAt = (crewId, sector = 'main', holder = null) => {
+  const side = sideAt(crewId, sector, holder);
   return !side || sideFor(crewId) === side ? crewId : side.crews[0];
 };
+export const lawAt = (crewId, holder = null) => (holder && !holder.lawful ? null : (SIDES[holder?.side] ?? sideFor(crewId)));
 
 const sidesOf = (sideId) => (sideId ? [SIDES[sideId]].filter(Boolean) : ALL);
 // the hunters' factions (hunterRules.js's shape) and kinds: one side's, or every side's (null: for another pilot's hunters, whoever they are)

@@ -1,0 +1,538 @@
+// The nav map's stage, painted: one 2D canvas under the chart's names. Deep
+// space behind (a haze of colour and three layers of stars that slide past
+// one another as the chart turns), then the plane of sectors, which has no
+// edge: its light is brightest under the focus and it runs out to a glow
+// along its horizon, its grid (the squares, a finer one under them) fading
+// with the distance; the focus's sector lit and named in its corner; the
+// rings round the home system, the belt and the Curve; a small needle for
+// north; then every place: its stem and the foot it stands on, and the place
+// itself as a light of its own kind (a world a lit bead, a station a
+// diamond, a system a star with its reach round it, a nebula a cloud, a
+// black hole its disc, a portal its ring), the far ones first and fainter.
+// What goes where is stage.js's and place.js's; this only draws it, and
+// draws nothing where there's no canvas to draw on (a server, a browser
+// with no 2D context).
+//
+// paintStage(canvas, { frame, view, grid, dust, level, minor, regions, placed, dim, clear, horizon, north, lightOf, areaRadius, sectorName })
+//   (dust: stage.js's stageDust; level: the chart's, which says how small a far place's light is; minor: the ids
+//   of the places whose names have thinned out, each a smaller light on no stem; a placed one `under` another's
+//   name or dot, place.js's, is drawn not at all, as its button isn't)
+//   (clear: the boxes of the places' names, [{ x0, y0, x1, y1 }]: no sector's
+//   name is written on one; horizon: the page's y the plane ends at, or null;
+//   north: the way north points on the page; lightOf(placed) → 0…1, how
+//   bright a place is for how far off it is; areaRadius: how wide a named
+//   region of the Expanse is on the stage, in pixels)
+
+const TAU = Math.PI * 2;
+const INK = { top: '#040817', foot: '#01030a', line: '126, 196, 255', major: '168, 222, 255', text: '176, 220, 255', warm: '255, 214, 150' };
+
+// a small seeded generator (the same sky every time it's opened)
+const seeded = (seed) => {
+  let s = seed;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+};
+
+// (every sheet is made by the stage's own document: `doc`, set as each painting begins)
+let doc = null;
+const sheet = (w, h) => {
+  const c = doc.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+};
+
+// ── the sky, made once ──
+let sky = null;
+function skyOf() {
+  if (sky) return sky;
+  const TILE = 512;
+  const layer = (seed, count, bright, big) => {
+    const c = sheet(TILE, TILE);
+    const g = c.getContext('2d');
+    const rand = seeded(seed);
+    for (let i = 0; i < count; i++) {
+      const x = rand() * TILE;
+      const y = rand() * TILE;
+      const b = bright * (0.35 + rand() * 0.65);
+      const warm = rand();
+      g.fillStyle = `rgba(${warm > 0.82 ? '255, 226, 190' : warm < 0.3 ? '178, 205, 255' : '226, 236, 255'}, ${b.toFixed(3)})`;
+      const r = rand() < big ? 1.15 : 0.6;
+      g.beginPath();
+      g.arc(x, y, r, 0, TAU);
+      g.fill();
+      if (r > 1 && rand() < 0.35) {
+        const halo = g.createRadialGradient(x, y, 0, x, y, 5);
+        halo.addColorStop(0, `rgba(190, 215, 255, ${(b * 0.4).toFixed(3)})`);
+        halo.addColorStop(1, 'rgba(190, 215, 255, 0)');
+        g.fillStyle = halo;
+        g.fillRect(x - 5, y - 5, 10, 10);
+      }
+    }
+    return c;
+  };
+  // the haze: a few soft clouds of colour, drawn big and blurred by their own gradients
+  const haze = sheet(256, 256);
+  const g = haze.getContext('2d');
+  const rand = seeded(90210);
+  const CLOUDS = ['24, 72, 150', '70, 40, 150', '14, 104, 122', '120, 44, 110', '30, 60, 140', '150, 84, 30'];
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 9; i++) {
+    const x = 20 + rand() * 216;
+    const y = 20 + rand() * 216;
+    const r = 50 + rand() * 80;
+    const cloud = g.createRadialGradient(x, y, 0, x, y, r);
+    const col = CLOUDS[i % CLOUDS.length];
+    cloud.addColorStop(0, `rgba(${col}, ${(0.14 + rand() * 0.12).toFixed(3)})`);
+    cloud.addColorStop(0.55, `rgba(${col}, 0.045)`);
+    cloud.addColorStop(1, `rgba(${col}, 0)`);
+    g.fillStyle = cloud;
+    g.fillRect(0, 0, 256, 256);
+  }
+  sky = { tile: TILE, haze, layers: [{ c: layer(271828, 260, 0.5, 0.02), slide: 0.035 }, { c: layer(314159, 150, 0.72, 0.08), slide: 0.07 }, { c: layer(161803, 46, 0.95, 0.5), slide: 0.12 }] };
+  return sky;
+}
+
+// ── the lights, one a colour and kind, kept ──
+const sprites = new Map();
+function sprite(kind, color) {
+  const key = `${kind}|${color}`;
+  const had = sprites.get(key);
+  if (had) return had;
+  const S = 128;
+  const c = sheet(S, S);
+  const g = c.getContext('2d');
+  const m = S / 2;
+  const glow = (r, stops) => {
+    const grad = g.createRadialGradient(m, m, 0, m, m, r);
+    for (const [at, col, a] of stops) grad.addColorStop(at, tint(col, a));
+    g.fillStyle = grad;
+    g.fillRect(0, 0, S, S);
+  };
+  if (kind === 'wash') {
+    glow(m, [[0, color, 0.2], [0.5, color, 0.11], [0.85, color, 0.03], [1, color, 0]]);
+  } else if (kind === 'halo') {
+    glow(m, [[0, color, 0.7], [0.22, color, 0.3], [0.55, color, 0.08], [1, color, 0]]);
+  } else if (kind === 'sun') {
+    glow(m, [[0, '#ffffff', 1], [0.1, '#fff4d6', 1], [0.2, color, 0.75], [0.5, color, 0.16], [1, color, 0]]);
+  } else if (kind === 'star') {
+    glow(m, [[0, '#ffffff', 1], [0.07, '#ffffff', 0.95], [0.16, color, 0.6], [0.42, color, 0.13], [1, color, 0]]);
+    // (four fine rays, as a lens gives a bright point)
+    g.globalCompositeOperation = 'lighter';
+    for (const [dx, dy] of [[1, 0], [0, 1]]) {
+      const ray = g.createLinearGradient(m - dx * m, m - dy * m, m + dx * m, m + dy * m);
+      ray.addColorStop(0, tint(color, 0));
+      ray.addColorStop(0.5, tint('#ffffff', 0.85));
+      ray.addColorStop(1, tint(color, 0));
+      g.fillStyle = ray;
+      g.fillRect(dx ? 0 : m - 0.75, dy ? 0 : m - 0.75, dx ? S : 1.5, dy ? S : 1.5);
+    }
+  } else if (kind === 'cloud') {
+    const rand = seeded(4099 + color.length * 131 + color.charCodeAt(1) * 7 + color.charCodeAt(3));
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 7; i++) {
+      const x = m + (rand() - 0.5) * m * 0.9;
+      const y = m + (rand() - 0.5) * m * 0.7;
+      const r = m * (0.3 + rand() * 0.32);
+      const puff = g.createRadialGradient(x, y, 0, x, y, r);
+      puff.addColorStop(0, tint(color, 0.3));
+      puff.addColorStop(0.5, tint(color, 0.1));
+      puff.addColorStop(1, tint(color, 0));
+      g.fillStyle = puff;
+      g.fillRect(0, 0, S, S);
+    }
+  }
+  sprites.set(key, c);
+  return c;
+}
+
+// '#rrggbb' or '#rgb' (or anything else, as it is) at an alpha
+const hexes = new Map();
+function rgbOf(color) {
+  const had = hexes.get(color);
+  if (had) return had;
+  let out = '159, 216, 255';
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color ?? '');
+  if (m) {
+    const h = m[1].length === 3 ? [...m[1]].map((ch) => ch + ch).join('') : m[1];
+    out = `${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)}`;
+  }
+  hexes.set(color, out);
+  return out;
+}
+const tint = (color, a) => `rgba(${rgbOf(color)}, ${a})`;
+
+const poly = (g, points, close = false) => {
+  if (points.length < 2) return false;
+  g.beginPath();
+  g.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) g.lineTo(points[i][0], points[i][1]);
+  if (close) g.closePath();
+  return true;
+};
+
+function paintSky(g, frame, view) {
+  const { w, h } = frame;
+  const { tile, haze, layers } = skyOf();
+  const back = g.createLinearGradient(0, 0, 0, h);
+  back.addColorStop(0, INK.top);
+  back.addColorStop(1, INK.foot);
+  g.fillStyle = back;
+  g.fillRect(0, 0, w, h);
+  // (the haze, far bigger than the stage, sliding a little as the chart turns and tips)
+  const big = Math.max(w, h) * 1.7;
+  g.globalCompositeOperation = 'lighter';
+  g.imageSmoothingEnabled = true;
+  g.drawImage(haze, (w - big) / 2 - Math.sin(view.yaw) * w * 0.08, (h - big) / 2 + (view.pitch - 0.74) * h * 0.12, big, big);
+  for (const { c, slide } of layers) {
+    const ox = (((-view.yaw * slide * tile * 4) % tile) + tile) % tile;
+    const oy = (((view.pitch * slide * tile * 2) % tile) + tile) % tile;
+    for (let x = ox - tile; x < w; x += tile) for (let y = oy - tile; y < h; y += tile) g.drawImage(c, x, y);
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+
+const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+
+function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sectorName }) {
+  const { w, h } = frame;
+  // the plane's own light: brightest under the focus, and a glow along the horizon it runs out to
+  // (the horizon is above the stage unless the chart is tipped right over: its glow comes down from the top)
+  const line = horizon === null ? -h : Math.max(-h * 0.22, horizon);
+  const glow = g.createLinearGradient(0, line, 0, line + h * 0.8);
+  glow.addColorStop(0, 'rgba(110, 160, 255, 0.42)');
+  glow.addColorStop(0.2, 'rgba(70, 120, 240, 0.2)');
+  glow.addColorStop(1, 'rgba(40, 90, 200, 0)');
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = glow;
+  g.fillRect(0, Math.max(0, line), w, h);
+  g.save();
+  g.translate(frame.cx, frame.cy);
+  g.scale(1.5, Math.max(0.3, Math.cos(view.pitch)));
+  const pool = g.createRadialGradient(0, 0, 0, 0, 0, frame.r * 1.3);
+  pool.addColorStop(0, 'rgba(70, 140, 255, 0.15)');
+  pool.addColorStop(1, 'rgba(40, 90, 200, 0)');
+  g.fillStyle = pool;
+  g.beginPath();
+  g.arc(0, 0, frame.r * 1.3, 0, TAU);
+  g.fill();
+  g.restore();
+  g.globalCompositeOperation = 'source-over';
+  if (horizon !== null && horizon > 0) {
+    // (the horizon itself, in sight: a line of light where the plane ends and the sky begins)
+    const edge = g.createLinearGradient(0, 0, w, 0);
+    edge.addColorStop(0, `rgba(${INK.major}, 0)`);
+    edge.addColorStop(0.5, `rgba(${INK.major}, 0.5)`);
+    edge.addColorStop(1, `rgba(${INK.major}, 0)`);
+    g.fillStyle = edge;
+    g.fillRect(0, horizon - 0.5, w, 1);
+  }
+
+  // the focus's sector, lit
+  const here = grid.cells.find((c) => c.here);
+  if (here && poly(g, here.corners, true)) {
+    g.fillStyle = 'rgba(96, 170, 255, 0.07)';
+    g.fill();
+  }
+
+  // the grid: a few strokes, each for the lines about as bright as one another
+  g.lineCap = 'round';
+  const INKS = [[INK.line, 0.15, 1], [INK.line, 0.24, 1], [INK.major, 0.4, 1.15]];
+  for (let weight = 0; weight < 3; weight++) {
+    const [ink, most, width] = INKS[weight];
+    for (let b = 1; b <= 5; b++) {
+      g.beginPath();
+      let any = false;
+      for (const l of grid.lines) {
+        if (l.weight !== weight || Math.min(5, Math.ceil(l.alpha * 5)) !== b) continue;
+        g.moveTo(l.x0, l.y0);
+        g.lineTo(l.x1, l.y1);
+        any = true;
+      }
+      if (!any) continue;
+      g.strokeStyle = `rgba(${ink}, ${((b / 5) * most).toFixed(3)})`;
+      g.lineWidth = width;
+      g.stroke();
+    }
+  }
+  if (here && poly(g, here.corners, true)) {
+    g.strokeStyle = `rgba(${INK.major}, 0.62)`;
+    g.lineWidth = 1.4;
+    g.stroke();
+  }
+
+  // the sectors named in their corners: the focus's, and close in the ones round it
+  g.font = `500 10.5px ${monoOf()}`;
+  g.textBaseline = 'alphabetic';
+  for (const c of grid.cells) {
+    const text = sectorName(c.at, c.here);
+    const box = { x0: c.x + 3, y0: c.y - 16, x1: c.x + 9 + g.measureText(text).width, y1: c.y - 2 };
+    if (clear.some((b) => meets(b, box))) continue;
+    g.fillStyle = `rgba(${INK.text}, ${(c.here ? 0.95 : 0.3 + 0.3 * c.alpha).toFixed(3)})`;
+    g.fillText(text, c.x + 6, c.y - 5);
+  }
+
+  // the rings round the home system, the belt and the Curve
+  for (const r of regions) {
+    if (!poly(g, r.points, true)) continue;
+    if (r.id === 'home') {
+      g.fillStyle = 'rgba(255, 200, 120, 0.055)';
+      g.fill();
+      g.strokeStyle = `rgba(${INK.warm}, 0.5)`;
+      g.lineWidth = 1;
+      g.setLineDash([]);
+    } else if (r.id === 'belt') {
+      g.strokeStyle = 'rgba(190, 176, 150, 0.26)';
+      g.lineWidth = 5;
+      g.setLineDash([1, 5]);
+    } else {
+      g.strokeStyle = `rgba(${INK.major}, 0.42)`;
+      g.lineWidth = 1.25;
+      g.setLineDash([3, 6]);
+    }
+    g.stroke();
+  }
+  g.setLineDash([]);
+
+  // which way is north, in the clear part's corner: a ring and a needle that turns with the chart
+  const cx = frame.box.x0 + 30;
+  const cy = frame.box.y0 + 34;
+  g.strokeStyle = `rgba(${INK.major}, 0.35)`;
+  g.lineWidth = 1;
+  g.beginPath();
+  g.arc(cx, cy, 12, 0, TAU);
+  g.stroke();
+  g.strokeStyle = `rgba(${INK.major}, 0.95)`;
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.moveTo(cx - north[0] * 4, cy - north[1] * 4);
+  g.lineTo(cx + north[0] * 12, cy + north[1] * 12);
+  g.stroke();
+  g.lineWidth = 1;
+  g.fillStyle = `rgba(${INK.text}, 0.9)`;
+  g.textAlign = 'center';
+  g.fillText('N', cx + north[0] * 21, cy + north[1] * 21 + 4);
+  g.textAlign = 'left';
+}
+
+let mono = null;
+function monoOf() {
+  if (mono) return mono;
+  const set = doc.defaultView?.getComputedStyle?.(doc.documentElement).getPropertyValue('--font-mono').trim() ?? '';
+  mono = set || 'ui-monospace, monospace';
+  return mono;
+}
+
+// the stars strewn through space (stage.js's stageDust): points, the brightest with a little light round them
+function paintDust(g, dust) {
+  g.globalCompositeOperation = 'lighter';
+  for (const d of dust) {
+    g.fillStyle = `rgba(${d.warm ? '255, 226, 190' : '200, 222, 255'}, ${Math.min(1, d.alpha).toFixed(3)})`;
+    if (d.r < 0.9) g.fillRect(d.x - d.r, d.y - d.r, d.r * 2, d.r * 2);
+    else {
+      g.beginPath();
+      g.arc(d.x, d.y, d.r, 0, TAU);
+      g.fill();
+    }
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+
+const KIND_R = { world: 7, moon: 5, wonder: 6, station: 5 };
+// (from far out a place is a far light, small on a great deal of space; close in, it has its size)
+const FAR_SIZE = { universe: 0.62, neighbourhood: 0.8, system: 1 };
+// the Expanse's named regions (chart/regionMarks.js), each a wash of its colour on the plane, as wide as it is
+// (one that stands for a wider stretch, from far out, is washed as wide as that: its own size, farRegions.js's)
+function paintAreas(g, view, placed, lightOf, radius) {
+  const flat = Math.max(0.3, Math.cos(view.pitch));
+  g.globalCompositeOperation = 'lighter';
+  for (const p of placed) {
+    if (p.mark.kind !== 'area') continue;
+    const r = Math.min(Math.max(radius, p.size * 1.25), 1400);
+    if (!(r > 6)) continue;
+    g.globalAlpha = 0.5 * lightOf(p);
+    g.drawImage(sprite('wash', p.mark.color), p.x - r, p.y - r * flat, r * 2, r * 2 * flat);
+  }
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+}
+
+function paintMarks(g, view, placed, dim, lightOf, level, minor) {
+  const flat = Math.max(0.3, Math.cos(view.pitch));
+  const far = FAR_SIZE[level] ?? 1;
+  // (a place whose name has thinned out is a small far light among the named ones: no stem, half the size)
+  const small = (p) => (minor?.has(p.id) ? 0.5 : 1);
+  // (a place's light gives out with the distance, as the plane's does; one filtered out goes faint)
+  const shine = (p) => (dim?.has(p.id) ? 0.3 : 1) * lightOf(p);
+  // the stems, and the foot each stands on (none for a place hidden under another's name or dot: lane 6b's)
+  for (const p of placed) {
+    if (p.under || Math.hypot(p.x - p.footX, p.y - p.footY) < 1.5 || minor?.has(p.id)) continue;
+    const up = p.y < p.footY;
+    const fade = shine(p);
+    const stem = g.createLinearGradient(p.footX, p.footY, p.x, p.y);
+    stem.addColorStop(0, tint(p.mark.color, 0.12 * fade));
+    stem.addColorStop(1, tint(p.mark.color, 0.6 * fade));
+    g.strokeStyle = stem;
+    g.lineWidth = 1;
+    g.setLineDash(up ? [] : [2, 3]);
+    g.beginPath();
+    g.moveTo(p.footX, p.footY);
+    g.lineTo(p.x, p.y);
+    g.stroke();
+    g.setLineDash([]);
+    g.strokeStyle = tint(p.mark.color, 0.4 * fade);
+    g.beginPath();
+    g.ellipse(p.footX, p.footY, 3.4, 3.4 * flat, 0, 0, TAU);
+    g.stroke();
+  }
+  // the places, the far ones first
+  // (the near ones bigger, the far ones smaller, and all of them by how far out the chart is)
+  const near = (p) => (1 + Math.max(-0.6, Math.min(0.7, p.depth * 0.34))) * far * small(p);
+  for (const p of [...placed].sort((a, b) => a.depth - b.depth)) {
+    const { mark, x, y } = p;
+    const shape = mark.shape ?? 'dot';
+    if (shape === 'pilot' || shape === 'fight' || shape === 'traffic' || shape === 'event') continue; // (the SVG's: they move)
+    if (p.under) continue; // (hidden under another's name or dot, as its button is, till the list lights it)
+    const k = near(p);
+    g.globalAlpha = shine(p);
+    if (shape === 'sun') {
+      // (the home sun: its own size once the chart is close enough to show it, a warm light before)
+      const r = Math.max(26 * far, p.size * 3.2);
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(sprite('sun', '#ffb347'), x - r, y - r, r * 2, r * 2);
+      g.globalCompositeOperation = 'source-over';
+    } else if (shape === 'cloud') {
+      const r = Math.max(20 * far, p.size * 1.25);
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(sprite('cloud', mark.color), x - r, y - r * 0.85, r * 2, r * 1.7);
+      g.globalCompositeOperation = 'source-over';
+    } else if (shape === 'hole') {
+      const r = Math.max(9 * far, p.size);
+      g.strokeStyle = 'rgba(255, 176, 112, 0.34)';
+      g.setLineDash([2, 4]);
+      g.beginPath();
+      g.ellipse(x, y, r, r * flat, 0, 0, TAU);
+      g.stroke();
+      g.setLineDash([]);
+      const d = Math.max(7, r * 0.5);
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(sprite('halo', '#ff9a4a'), x - d * 2.2, y - d * 2.2, d * 4.4, d * 4.4);
+      g.globalCompositeOperation = 'source-over';
+      g.strokeStyle = '#ffc48a';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.ellipse(x, y, d, d * 0.36, -0.3, 0, TAU);
+      g.stroke();
+      g.fillStyle = '#000';
+      g.beginPath();
+      g.arc(x, y, d * 0.42, 0, TAU);
+      g.fill();
+      g.lineWidth = 1;
+    } else if (shape === 'star') {
+      // (a system: its reach round it once that's wider than its light)
+      if (p.size > 13) {
+        g.fillStyle = tint(mark.color, 0.05);
+        g.strokeStyle = tint(mark.color, 0.3);
+        g.beginPath();
+        g.ellipse(x, y, p.size, p.size * flat, 0, 0, TAU);
+        g.fill();
+        g.stroke();
+      }
+      const r = (mark.generated ? 9 : 12) * k;
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(sprite('star', mark.color), x - r, y - r, r * 2, r * 2);
+      g.globalCompositeOperation = 'source-over';
+    } else if (shape === 'portal') {
+      const r = Math.max(8, p.size) * k;
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(sprite('halo', mark.color), x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8);
+      g.globalCompositeOperation = 'source-over';
+      g.strokeStyle = tint(mark.color, 0.95);
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(x, y, r, 0, TAU);
+      g.stroke();
+      g.lineWidth = 1;
+      g.strokeStyle = tint(mark.color, 0.6);
+      g.beginPath();
+      g.arc(x, y, r * 0.55, 0.4, 0.4 + Math.PI * 1.2);
+      g.stroke();
+    } else if (mark.kind === 'area') {
+      continue; // (a region of the Expanse: its wash on the plane and its name are the mark)
+    } else if (mark.kind === 'region') {
+      // (a part of space's name: a small tick where it stands, its words the mark; no words, no tick)
+      if (p.side === null) continue;
+      g.strokeStyle = `rgba(${INK.warm}, 0.75)`;
+      g.beginPath();
+      g.moveTo(x - 4, y);
+      g.lineTo(x + 4, y);
+      g.moveTo(x, y - 4);
+      g.lineTo(x, y + 4);
+      g.stroke();
+    } else {
+      const r = (KIND_R[mark.kind] ?? (mark.generated ? 3.6 : 5)) * k;
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(sprite('halo', mark.color), x - r * 3.2, y - r * 3.2, r * 6.4, r * 6.4);
+      g.globalCompositeOperation = 'source-over';
+      if (mark.kind === 'station') {
+        // a station: a diamond, lit from its upper left
+        g.fillStyle = mark.color;
+        g.beginPath();
+        g.moveTo(x, y - r * 1.2);
+        g.lineTo(x + r * 1.2, y);
+        g.lineTo(x, y + r * 1.2);
+        g.lineTo(x - r * 1.2, y);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+        g.stroke();
+      } else {
+        // a world: a bead, lit from its upper left, a thin line of light round it
+        const bead = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+        bead.addColorStop(0, '#ffffff');
+        bead.addColorStop(0.3, mark.color);
+        bead.addColorStop(1, tint(mark.color, 0.55));
+        g.fillStyle = bead;
+        g.beginPath();
+        g.arc(x, y, r, 0, TAU);
+        g.fill();
+        g.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        g.lineWidth = 0.8;
+        g.stroke();
+        g.lineWidth = 1;
+      }
+    }
+  }
+  g.globalAlpha = 1;
+}
+
+function paintLens(g, frame) {
+  const { w, h } = frame;
+  // the corners fall off, and the top and the foot darken a little for what's over them
+  const edge = g.createRadialGradient(frame.cx, frame.cy, Math.min(w, h) * 0.35, frame.cx, frame.cy, Math.hypot(w, h) * 0.72);
+  edge.addColorStop(0, 'rgba(1, 3, 10, 0)');
+  edge.addColorStop(1, 'rgba(1, 3, 10, 0.78)');
+  g.fillStyle = edge;
+  g.fillRect(0, 0, w, h);
+}
+
+export function paintStage(canvas, { frame, view, grid, dust = [], level = 'system', minor = null, regions = [], placed = [], dim = null, clear = [], horizon = null, north = [0, -1], lightOf = () => 1, areaRadius = 0, sectorName = String }) {
+  if (!canvas?.ownerDocument || !frame) return;
+  doc = canvas.ownerDocument;
+  const dpr = Math.min(2, doc.defaultView?.devicePixelRatio || 1);
+  const W = Math.round(frame.w * dpr);
+  const H = Math.round(frame.h * dpr);
+  if (!W || !H) return;
+  if (canvas.width !== W) canvas.width = W;
+  if (canvas.height !== H) canvas.height = H;
+  const g = canvas.getContext('2d');
+  if (!g) return;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  paintSky(g, frame, view);
+  paintAreas(g, view, placed, lightOf, areaRadius);
+  paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sectorName });
+  paintDust(g, dust);
+  paintMarks(g, view, placed, dim, lightOf, level, minor);
+  paintLens(g, frame);
+}

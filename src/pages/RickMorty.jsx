@@ -8,8 +8,12 @@ import MeeseeksBox from '../components/rickmorty/MeeseeksBox';
 import PlumbusFactory from '../components/rickmorty/PlumbusFactory';
 import PortalHero from '../components/rickmorty/PortalHero';
 import RmWorld from '../components/rickmorty/world/RmWorld';
+import RmEarnNote from '../components/rickmorty/RmEarnNote';
+import HangarAboard from '../components/hangar/HangarAboard';
+import { useHangarAboard } from '../components/hangar/useHangarAboard';
+import { crewById } from '../components/universe/crews';
 import { DIMENSIONS } from '../components/rickmorty/dimensions';
-import { isPlanet } from '../components/rickmorty/world/dimensions/destinations';
+import { DIAL, isPlanet } from '../components/rickmorty/world/dimensions/destinations';
 import PortalPanic from '../components/rickmorty/portal/PortalPanic';
 import { BethFace, JerryFace, MortyFace, RickFace, SummerFace } from '../components/rickmorty/Faces';
 import '../components/rickmorty/rickmorty.css';
@@ -19,6 +23,8 @@ import { useAchievements } from '../components/Achievements';
 import { useFun } from '../fun/FunProvider';
 import { audioContext } from '../lib/audio';
 import { useDocumentTitle } from '../lib/hooks';
+
+const CRUISER = crewById('cruiser')?.ship ?? 'The space cruiser';
 
 const FAMILY = [
   { id: 'portal', name: 'Rick Sanchez', role: 'Scientist, grandfather, the smartest man in the universe', line: 'Wubba lubba dub dub. (It means he’s in great pain.)', Face: RickFace, color: '#97ce4c' },
@@ -59,18 +65,19 @@ const BOARD = [
 ];
 
 // What a look through the page's portal gun is, and how to get there for real:
-// a planet's on the universe map, the Citadel's a page of its own, C-137's
-// here, and anywhere else is on the dial of Rick's gun in the world above.
-function LookNote({ d }) {
+// a planet's on the universe map (and the sector's four on the dial too, once
+// the story's there), the Citadel's a page of its own, C-137's here, and
+// anywhere else is on the dial of Rick's gun in the 3D world above, as the story opens it.
+export function LookNote({ d }) {
   if (isPlanet(d.id))
     return (
       <>
-        That’s only a look. {d.name} is a planet on the universe map, out in the Rick and Morty sector: <Link className="underline underline-offset-2" to={`/universe/${d.id}`}>land on it</Link> and you’re in it.
+        That’s only a look. {d.name} is a planet on the universe map, out in the Rick and Morty sector: <Link className="underline underline-offset-2" to={`/universe/${d.id}`}>land on it</Link> and you’re in it{DIAL.some((x) => x.id === d.id) ? ', or, after episode 10 (or on Free roam), dial it on Rick’s portal gun in the 3D world at the top of the page' : ''}.
       </>
     );
   if (d.id === 'citadel') return 'That’s only a look. Enter the Citadel to walk it.';
   if (d.id === 'c137') return 'That’s only a look: you’re in C-137 already.';
-  return 'That’s only a look. To go, dial it on Rick’s portal gun in the world at the top of the page.';
+  return 'That’s only a look. To go, dial it on Rick’s portal gun in the 3D world at the top of the page, once the story opens it (or Free roam, in Things to do, opens every place).';
 }
 
 // Dimension C-137: the Smiths' neighbourhood to walk about in 3D first, then
@@ -81,6 +88,9 @@ export default function RickMorty() {
   useDocumentTitle('Dimension C-137');
   const { getSchwifty } = useFun();
   const { notify } = useAchievements();
+  // the Hangar (the crew's looks, the cruiser's arms, powers, skills and
+  // shipyard), its door the street's chip: H, or C on the crew
+  const aboard = useHangarAboard('cruiser');
   const [dim, setDim] = useState(0);
   const [fired, setFired] = useState(0);
   const d = DIMENSIONS[dim];
@@ -106,7 +116,9 @@ export default function RickMorty() {
   return (
     <div className="relative rm-page">
       <GalaxyBackdrop />
-      <RmWorld />
+      <RmWorld frozen={aboard.yard.yard} onHangar={aboard.open} cruiser={aboard.stats} loadout={aboard.yard.loadout} skillFx={aboard.fx} powerPicks={aboard.picks} />
+      <HangarAboard yard={aboard.yard} tab={aboard.tab} onTab={aboard.setTab} shipName={CRUISER} doorAt=".rm-hangar-btn" />
+      <RmEarnNote note={aboard.yard.yardNote} />
       <CruiserFlight />
       <section className="shell relative z-10 grid items-center gap-10 pb-16 pt-[calc(var(--nav-h)+36px)] md:pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16" aria-labelledby="rm-title">
         <figure className="rm-hero m-0">

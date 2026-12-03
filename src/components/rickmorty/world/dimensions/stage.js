@@ -10,16 +10,31 @@
 //
 // stage(kit, id, opts) → { R, d, A, cx, cz, P(dx, dz) (a spot in the world
 // from the place's middle), figure(kind, at), people(), done(light, update),
-// hunt(on), calm() } (and the NPC behaviour below: anyone placed with `ai`)
+// hunt(on), calm(), power({ glow }), freeze({ splash }), sequence({ lamps }), climb({ stairs }),
+// taken(), picked(), grant(game, done, state) } (and the NPC behaviour below: anyone
+// placed with `ai`; and a place run on power, below; whichever game a place
+// runs, its `meter` action is the HUD's readout of it: ../games/meter.js)
 
 import * as THREE from 'three';
-import { makeSky } from '../sky';
+import { STREET_SKY, makeSky } from '../sky';
 import { BOX, ceilings, makeRoom, tiledPaint, wallLine } from '../interiors/shell';
 import { at, speckle } from '../kit';
 import { RIGGED } from '../../portal/meshyCast';
 import { destinationById } from './destinations';
+import { nameOf } from './names';
 import { createNpcs } from '../npc';
 import { attend } from '../living';
+import { TUNING as POWER, newPower, powerNews, powerReadout, stepPower } from '../games/power';
+import { curse, dealNews, dealReadout, newDeal, stepDeal } from '../games/deal';
+import { freezeEyes, freezeNews, freezeReadout, jumpSplashes, moving, newFreeze, stepFreeze } from '../games/freeze';
+import { findNews, findReadout, newFind, pickOurs, stepFind } from '../games/find';
+import { litSets, newSequence, runningOrder, sequenceNews, sequenceReadout, stepSequence } from '../games/sequence';
+import { climbNews, climbReadout, moods, newClimb, poseTime, stairPose, stepClimb } from '../games/climb';
+import { cheerTask, newCheer, stepCheer } from '../games/cheer';
+import { TRIS, WORLDS } from './worlds';
+import { BLOCKS } from './blocks';
+import { outskirtsOf } from './outskirts';
+import { groundSize, roomFog, surround, wallOpenings, watchOf } from './surround';
 
 // a speckled paint for a floor or the ground
 export const specks = (base, specks, seed = 7, n = 1600, size = 2) => (g, w, h) => speckle(g, w, h, { base, specks, n, size, seed });
@@ -31,14 +46,22 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   const { x: cx, z: cz } = d.centre;
   const P = (dx, dz) => [cx + dx, cz + dz];
   let sky = null;
+  // the world round it (./worlds.js): what stands round it, who's about
+  const world = WORLDS[id] ?? null;
+  let groundOut = null; // (with a world, the ground's laid once its reach is known: at done())
 
   if (d.kind === 'outdoor') {
     sky = makeSky(560, d.sky);
     R.group.add(sky.dome);
     R.noInk.push(sky.dome);
-    // the ground, out well past the box to the horizon's fog
+    // the ground, out well past the box to the horizon's fog (and past the fog, with a world round it)
     const mat = tiledPaint(kit.mats, `c137-${id}-ground`, 256, groundTile, ground ?? specks('#7a9a52', ['#6a8a46', '#8aaa5e']), { color: 0xffffff });
-    R.tiled.add(BOX, mat, at(cx, -0.05, cz, 0, A.x1 - A.x0 + 260, 0.1, A.z1 - A.z0 + 260));
+    groundOut = (reach) => {
+      const [gw, gd] = groundSize(d, reach);
+      R.tiled.add(BOX, mat, at(cx, -0.05, cz, 0, gw, 0.1, gd));
+      groundOut = null;
+    };
+    if (!world) groundOut(null);
   } else {
     const H = d.ceiling;
     const mat = tiledPaint(kit.mats, `c137-${id}-floor`, 256, floorTile, floor ?? specks('#bfb6a6', ['#b0a796', '#cbc3b4']), { color: 0xffffff });
@@ -46,10 +69,17 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     ceilings(R, [[A.x0 - 0.2, A.x1 + 0.2, A.z0 - 0.2, A.z1 + 0.2]], H, ceiling);
     const w = { color: wall, skirt, h: wallH ?? H, ...(dado && { dado }) };
     const F = R.fixed;
-    wallLine(R, F, [A.x0, A.z0 - 0.2], [A.x0, A.z1 + 0.2], { ...w, into: [1, 0] });
-    wallLine(R, F, [A.x1, A.z0 - 0.2], [A.x1, A.z1 + 0.2], { ...w, into: [-1, 0] });
-    wallLine(R, F, [A.x0 - 0.2, A.z0], [A.x1 + 0.2, A.z0], { ...w, into: [0, 1] });
-    wallLine(R, F, [A.x0 - 0.2, A.z1], [A.x1 + 0.2, A.z1], { ...w, into: [0, -1] });
+    // (with windows where its world has them: the world outside shows through)
+    wallLine(R, F, [A.x0, A.z0 - 0.2], [A.x0, A.z1 + 0.2], { ...w, into: [1, 0] }, wallOpenings(world, 'w', d));
+    wallLine(R, F, [A.x1, A.z0 - 0.2], [A.x1, A.z1 + 0.2], { ...w, into: [-1, 0] }, wallOpenings(world, 'e', d));
+    wallLine(R, F, [A.x0 - 0.2, A.z0], [A.x1 + 0.2, A.z0], { ...w, into: [0, 1] }, wallOpenings(world, 'n', d));
+    wallLine(R, F, [A.x0 - 0.2, A.z1], [A.x1 + 0.2, A.z1], { ...w, into: [0, -1] }, wallOpenings(world, 's', d));
+    // and a sky out there, for a room with a world outside
+    if (world?.outside === 'ground') {
+      sky = makeSky(560, world.sky);
+      R.group.add(sky.dome);
+      R.noInk.push(sky.dome);
+    }
   }
 
   // ── the portal home, turned to the camera, shrinking away while the camera's on it ──
@@ -82,20 +112,283 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // ── the people who do something (../npc.js): the place's brains ──
   const N = createNpcs({ id, area: A, solids: d.solids, words: { caught: d.caught, spotted: d.spotted } });
 
+  // what a place's game says has happened, said through the render state as
+  // the hunters say it (won: its task done, with its achievement if it has
+  // one; lost: caught, back at the way in, which calms the place and starts
+  // it afresh): the game, marked told once its loss is said
+  const told = (news, game, { task, who, lost, unlock = null }, state) => {
+    if (news === 'done') state.emit?.('done', { area: id, task, unlock });
+    if (news !== 'caught') return game;
+    state.emit?.('caught', { area: id, who, text: lost });
+    return { ...game, told: true };
+  };
+  // and a place's achievement handed over once while its task is done (done
+  // before its game was built: the vat's, the cable studio's; or won over the
+  // page: Get Schwifty's; or a duel's, won or done before: its hunter's
+  // `hunt.duel`; or a task's own, however it was done: the place's
+  // `achieve`), said as a win
+  const granted = new Set();
+  const grant = ({ task, unlock = null }, done, state) => {
+    if (!done || !unlock || granted.has(task) || state.fading) return;
+    granted.add(task);
+    state.emit?.('done', { area: id, task, unlock });
+  };
+
+  // ── a place run on power (../games/power.js, place.js's `power`): its run,
+  // stepped in the place's own update; its spots tell it (`power-take`,
+  // `power-give`); it says what's happened through the render state as the
+  // hunters do (won: the task done; lost: caught, back at the way in, which
+  // calms the place and starts it afresh). Idle once its task's done. The
+  // builder may hand it a glow to light with the charge (`power({ glow })`). ──
+  const pw = d.power;
+  const fresh = () => newPower({ need: pw.need, charge: pw.s });
+  let run = pw ? fresh() : null;
+  let asked = {};
+  let glow = null;
+  const powered = (t, dt, state) => {
+    const done = (state.done ?? []).includes(pw.task);
+    if (!done && !state.fading) {
+      run = stepPower(run, asked, dt);
+      asked = {};
+      run = told(powerNews(run, { done, fading: false }), run, pw, state);
+    }
+    if (!glow) return;
+    const share = done || run.phase !== 'run' ? (run.phase === 'lost' ? 0 : 1) : run.charge / run.max;
+    const blink = run.phase === 'run' && share < POWER.low ? 0.65 + 0.35 * Math.sin(t * 10) : 1;
+    glow.material.color.setScalar(Math.max(0.15, share) * blink);
+  };
+
+  // ── a place run on a deal (../games/deal.js, place.js's `deal`): each of
+  // its things' spots queues a use (`deal-<id>`: two presses in one frame
+  // are both kept), stepped in the place's own update and said as power's
+  // run is. Dealt afresh, curses and all, whenever the place calms. ──
+  const dl = d.deal;
+  const dealt = () => newDeal({ items: dl.items, need: dl.need, looks: dl.looks, bad: Array.isArray(dl.bad) ? dl.bad : curse(dl.items, dl.bad, Math.random) });
+  let deal = dl ? dealt() : null;
+  let used = [];
+  const dealing = (state) => {
+    const done = (state.done ?? []).includes(dl.task);
+    if (done || state.fading) {
+      used = [];
+      return;
+    }
+    for (const u of used.splice(0)) deal = stepDeal(deal, { use: u });
+    deal = told(dealNews(deal, { done, fading: false }), deal, dl, state);
+  };
+
+  // ── a place run on a freeze (../games/freeze.js, place.js's `freeze`):
+  // stepped in the place's own update on Morty's own motion (the render
+  // state's), its spot's press the jump in (`freeze-in`, with the builder's
+  // splash); said as power's run is, the win with its achievement; its
+  // lookouts turned where the game says the buyers' eyes are. (Its task done
+  // before the game was built, its achievement is handed over on the visit.) ──
+  const fz = d.freeze;
+  let still = fz ? newFreeze() : null;
+  let jumped = false;
+  let splash = null;
+  let finished = false; // (its task done: the vat's just a vat to jump in)
+  const freezing = (dt, state) => {
+    const done = (state.done ?? []).includes(fz.task);
+    finished = done;
+    grant(fz, done, state);
+    if (!done && !state.fading) {
+      still = stepFreeze(still, { moving: moving(state.morty), jumped }, dt);
+      still = told(freezeNews(still, { done, fading: false }), still, fz, state);
+    }
+    jumped = false;
+    N.lookout(done ? null : freezeEyes(still));
+  };
+
+  // ── a place run on a find (../games/find.js, place.js's `find`): each
+  // candidate's spot queues a use (`find-<id>`), stepped at no time in the
+  // place's own update, then the clock; said as power's run is, the win
+  // with its achievement. Ours dealt afresh whenever the place calms. ──
+  const fd = d.find;
+  const sought = () => newFind({ items: fd.items, ours: fd.ours ?? pickOurs(fd.items, Math.random), s: fd.s, cost: fd.cost });
+  let search = fd ? sought() : null;
+  let asks = [];
+  const finding = (dt, state) => {
+    const done = (state.done ?? []).includes(fd.task);
+    if (done || state.fading) {
+      asks = [];
+      return;
+    }
+    for (const u of asks.splice(0)) {
+      search = stepFind(search, { use: u }, 0);
+      // (a wrong one taken: the time it cost is heard as well as seen)
+      if (search.events.some((e) => e.type === 'wrong')) state.emit?.('miss', { area: id });
+    }
+    search = stepFind(search, {}, dt);
+    search = told(findNews(search, { done, fading: false }), search, fd, state);
+  };
+
+  // ── a place run on a sequence (../games/sequence.js, place.js's
+  // `sequence`): each set's spot queues a use (`sequence-<id>`), its start
+  // spot a start (`sequence-start`), stepped at no time in the place's own
+  // update, then the clock; said as power's run is, the win with its
+  // achievement, a set gone dark heard as a find's wrong pick is, a set used
+  // before the countdown answered with the place's `early`. Its running
+  // order dealt afresh whenever the place calms; the builder's lamps
+  // (`sequence({ lamps })`: a set's id to its glow) lit as their sets go on,
+  // and every one once its task's done. With `before`, its countdown waits
+  // for the place's collect (the `collected` it's told: Heist-Con's crew). ──
+  const sq = d.sequence;
+  const aired = () => newSequence({ items: sq.items, order: sq.order ?? runningOrder(sq.items, sq.need, Math.random), s: sq.s, start: Boolean(sq.start), ready: !sq.before });
+  let airing = sq ? aired() : null;
+  let switched = [];
+  let lamps = null;
+  let woundUp = false; // (its task done: no meter, even with no start spot; set in the update, people in or not)
+  const labels = Object.fromEntries(d.hotspots.map((h) => [h.id, h.label]));
+  const sequencing = (dt, state) => {
+    const done = (state.done ?? []).includes(sq.task);
+    grant(sq, done, state);
+    // (`hunt`: the place's hunters after him while the clock runs, home when it stops: Gear World's police)
+    if (sq.hunt) {
+      const on = !done && airing.phase === 'run';
+      if (N.hunting !== on) N.hunt(on);
+    }
+    if (lamps) {
+      const lit = litSets(airing, done);
+      for (const [set, lamp] of Object.entries(lamps)) lamp.material.color.setScalar(lit.includes(set) ? 1 : 0.15);
+    }
+    if (done || state.fading) {
+      switched = [];
+      return;
+    }
+    for (const press of switched.splice(0)) {
+      airing = stepSequence(airing, press, 0);
+      if (airing.events.some((e) => e.type === 'dark')) state.emit?.('miss', { area: id });
+      // (the clock started where the place has hunters on it: they've heard)
+      if (sq.spotted && airing.events.some((e) => e.type === 'start')) state.emit?.('spotted', { area: id, who: null, text: sq.spotted });
+      // (a set used before the countdown says so, over its own line; before the place's say-so, what it's waiting on)
+      if (sq.early && airing.events.some((e) => e.type === 'early')) state.emit?.('note', { area: id, text: sq.before && !airing.ready ? sq.before : sq.early });
+      // (the start before the place's collect is in says so, over its own line: Heist-Con's crew)
+      if (sq.before && airing.events.some((e) => e.type === 'wait')) state.emit?.('note', { area: id, text: sq.before });
+    }
+    airing = stepSequence(airing, {}, dt);
+    airing = told(sequenceNews(airing, { done, fading: false }), airing, sq, state);
+  };
+
+  // ── a place run on a climb (../games/climb.js, place.js's `climb`): its
+  // ledges stood on however high (../rules.js), stepped in the place's own
+  // update on Morty's own position, as the freeze is; said as power's run is,
+  // the win with its achievement, a fall from high said as a note. Dealt
+  // afresh whenever the place calms, so its stairs keep still for their lag
+  // again. The builder's stairs (`climb({ stairs })`: a stair's id to its
+  // figure) are posed by their mood, and sway at rest once the task's done. ──
+  const cb = d.climb;
+  const ledges = cb ? d.solids.filter((s) => s.ledge).map((s) => ({ ...s, kind: s.r != null ? 'circle' : 'box' })) : [];
+  const foot = cb ? (d.hotspots.find((h) => h.id === cb.foot) ?? null) : null;
+  const climbed = () => newClimb({ ledges, stairs: cb.stairs, top: cb.top, foot: foot && { x: foot.x, z: foot.z }, picks: cb.picks ?? [] });
+  let ascent = cb ? climbed() : null;
+  let picking = []; // (things picked up at their spots, `climb-pick-<id>`, taken one a frame)
+  let stairs = null;
+  let shown = 0; // (the time they're posed at: the game's, running on through a bite, ../games/climb.js's poseTime)
+  let topped = false; // (its task done: the ledges are just ledges; set in the update, people in or not)
+  // a stair goblin as its stair's mood has it: still at rest; a shiver, a fast
+  // shake a little wider; the bite, two snaps down and round; or, the task
+  // done, a slow sway (its group's own turn and size kept as its rest)
+  const pose = (g, p, t) => {
+    if (!g) return;
+    const rest = (g.userData.rest ??= { ry: g.rotation.y, s: g.scale.x });
+    let ry = rest.ry;
+    let wide = 1;
+    let tall = 1;
+    if (!p) ry += 0.05 * Math.sin(1.5 * t);
+    else if (p.mood === 'shiver') {
+      const w = Math.sin(18 * Math.PI * p.k);
+      ry += 0.12 * w;
+      wide = 1 + 0.04 * Math.abs(w);
+    } else if (p.mood === 'bite') {
+      tall = 1 - 0.18 * Math.abs(Math.sin(2 * Math.PI * p.k));
+      ry += 0.25 * Math.sin(4 * Math.PI * p.k);
+    }
+    g.rotation.y = ry;
+    g.scale.set(rest.s * wide, rest.s * tall, rest.s * wide);
+  };
+  const climbing = (t, dt, state) => {
+    const done = (state.done ?? []).includes(cb.task);
+    grant(cb, done, state);
+    if (done || state.fading) picking = [];
+    if (!done && !state.fading) {
+      // (a stair whose figure never stood, its model not loaded, is unseen: it never bites)
+      ascent = stepClimb(ascent, { morty: state.morty, pick: picking.shift() ?? null, tame: cb.stairs.filter((st) => !stairs?.[st.id]).map((st) => st.id) }, dt);
+      if (cb.fell && ascent.events.some((e) => e.type === 'fell')) state.emit?.('note', { area: id, text: cb.fell });
+      ascent = told(climbNews(ascent, { done, fading: false }), ascent, cb, state);
+    }
+    shown = poseTime(shown, ascent, dt);
+    if (stairs) cb.stairs.forEach((st, i) => pose(stairs[st.id], done ? null : stairPose({ ...ascent, t: shown }, i), t));
+  };
+
+  // ── a place whose song is played over the page (place.js's `rhythm`):
+  // its achievement handed over once its task's done; and any place's crowd
+  // cheering its game won (../games/cheer.js): its gatherings hop on a beat
+  // a while from the frame the game's task is done (the show's, once it
+  // closes), started afresh whenever the place calms ──
+  const rh = d.rhythm;
+  const duellist = d.people.find((p) => p.ai?.hunt?.duel) ?? null;
+  const du = duellist?.ai.hunt.duel ?? null; // (a duel's: its `unlock` handed over once its task's done)
+  const ach = d.achieve ? { task: d.achieve, unlock: d.achieve } : null; // (a task's own, however it's done: place.js's `achieve`)
+  const gameTask = cheerTask(d); // (its game's, or its duel's: ../games/cheer.js)
+  let cheer = newCheer();
+
+  // ── the place's hunters after Morty (`hunt(on)`: the ring stepped into,
+  // the last pod freed). A duel called with no duellist stood, his model not
+  // loaded, has nobody to come: he's told to reload, once, after the line
+  // that called him (checked once the cast's in: one still on its way may
+  // yet come; and never once the duel's won) ──
+  const unloaded = duellist && `${d.say[duellist.id]?.who ?? nameOf(duellist.who ?? duellist.id)} didn’t load: reload the page for the fight.`;
+  let called = false;
+  const hunt = (on = true) => {
+    N.hunt(on);
+    called = on && Boolean(du);
+  };
+
+  // (calmed: its people home, and its game started afresh)
+  const calm = () => {
+    N.calm();
+    called = false;
+    if (pw) {
+      run = fresh();
+      asked = {};
+    }
+    if (dl) {
+      deal = dealt();
+      used = [];
+    }
+    if (fz) {
+      still = newFreeze();
+      jumped = false;
+    }
+    if (fd) {
+      search = sought();
+      asks = [];
+    }
+    if (sq) {
+      airing = aired();
+      switched = [];
+    }
+    if (cb) {
+      ascent = climbed();
+      picking = [];
+    }
+    cheer = newCheer();
+  };
+
   // one of the cast at (x, z) facing `face`, `h` tall (its own height if not
   // given), gone once `until` is done and till `after` is (`when(state)`, if
   // given, says instead); with `ai`, someone who does something (above);
   // `person`: one of the place's people, who turns their head to Morty as he
   // comes up and talks with their hands when he talks to them (../living.js's
   // attend); null if it won't load
-  const make = (kind, { x, z, face = 0, h = null, y = 0, until = null, after = null, when = null, onPlace = null, ai = null, id = kind, who = null, person = false }) => {
+  const make = (kind, { x, z, face = 0, h = null, y = 0, until = null, after = null, when = null, onPlace = null, ai = null, id = kind, who = null, name = null, person = false }) => {
     const c = kit.cast?.make?.(kind);
     if (!c) return null;
     if (h) c.group.scale.setScalar(h / c.height);
     c.group.position.set(x, y, z);
     c.group.rotation.y = face + Math.PI / 2;
     R.group.add(c.group);
-    const n = ai ? N.add(c, { x, z, y, face, ai, id, who }) : null;
+    const n = ai ? N.add(c, { x, z, y, face, ai, id, who, name }) : null;
     const b = person ? {} : null;
     R.tick((t, dt, state) => {
       const done = state?.done ?? [];
@@ -111,39 +404,145 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     return c;
   };
   const placed = [];
+  let cast = false; // the place's people stood (./done, below)
   // things to place once their models are in: [kind, at] pairs (`at.onPlace(c)`: told when it's stood)
   const figure = (kind, spot) => placed.push([kind, spot]);
   // the place's people and its crowd, from ./destinations.js (`extras`:
   // what the crowd stands with, as `when` for a crowd that runs off; `who`:
   // more for a person by id, say a `when` of their own)
   const people = ({ extras = {}, who = {} } = {}) => {
-    for (const p of d.people) figure(p.who ?? p.id, { x: p.x, z: p.z, y: p.y ?? 0, face: p.face, until: p.until, after: p.after, ai: p.ai ?? null, id: p.id, who: d.say[p.id]?.who ?? null, person: true, ...(who[p.id] ?? {}) });
-    for (const [i, e] of d.extras.entries()) figure(e.kind, { x: e.x, z: e.z, y: e.y ?? 0, face: e.face, h: e.h ?? null, ai: e.ai ?? null, id: `${e.kind}-${i}`, ...extras });
+    for (const p of d.people) figure(p.who ?? p.id, { x: p.x, z: p.z, y: p.y ?? 0, face: p.face, until: p.until, after: p.after, ai: p.ai ?? null, id: p.id, who: d.say[p.id]?.who ?? null, name: nameOf(p.who ?? p.id), person: true, ...(who[p.id] ?? {}) });
+    for (const [i, e] of d.extras.entries()) figure(e.kind, { x: e.x, z: e.z, y: e.y ?? 0, face: e.face, h: e.h ?? null, ai: e.ai ?? null, id: `${e.kind}-${i}`, name: nameOf(e.kind), ...extras });
   };
 
   const done = (light, update) => {
+    // the world round it, drawn before the room kit builds; a failure leaves the place as it was
+    let round = null;
+    if (world) {
+      const fogFar = (d.kind === 'room' ? world.fog?.[2] : light?.fog?.[2]) ?? 300;
+      try {
+        const laid = outskirtsOf(d, world, { tier: kit.fit?.tier ?? kit.tier ?? 'high', fogFar, tris: TRIS });
+        groundOut?.(laid.reach);
+        const fog = d.kind === 'room' ? (world.fog ?? roomFog(d, world, fogFar)) : null;
+        if (fog) light = { ...light, fog };
+        round = surround({ R, d, kit, blocks: BLOCKS[id] ?? [] }, world, laid);
+      } catch (e) {
+        groundOut?.(null);
+        if (import.meta.env.DEV) console.warn('stage: no world round', id, e);
+      }
+    }
     const area = R.build({
       light,
       update: (t, dt, state, camera) => {
         sky?.update(t, camera);
+        // (a game waits for the place's people: no clock runs, no look is
+        // taken, before there's anyone there to see him; but one whose task's
+        // done shows no meter while they're on the way)
+        if (airing && state) woundUp = (state.done ?? []).includes(sq.task);
+        if (ascent && state) topped = (state.done ?? []).includes(cb.task);
+        if (run && state && cast) powered(t, dt, state);
+        if (deal && state && cast) dealing(state);
+        if (still && state && cast) freezing(dt, state);
+        if (search && state && cast) finding(dt, state);
+        if (airing && state && cast) sequencing(dt, state);
+        if (ascent && state && cast) climbing(t, dt, state);
+        if (rh && state) grant(rh, (state.done ?? []).includes(rh.task), state);
+        if (du && state) grant(du, (state.done ?? []).includes(du.task), state);
+        // (a duel called with nobody to come: said once the cast's in, behind what's being said)
+        if (called && cast && state) {
+          called = false;
+          if (!(state.done ?? []).includes(du.task) && !N.npcs.some((n) => n.ai.hunt?.duel)) state.emit?.('note', { area: id, text: unloaded, after: true });
+        }
+        if (ach && state) grant(ach, (state.done ?? []).includes(ach.task), state);
+        if (round && gameTask && state) {
+          cheer = stepCheer(cheer, { done: (state.done ?? []).includes(gameTask), t });
+          if (cheer.hop) round.actions.hop();
+        }
+        // (its crowd turns to Morty while the place hunts him)
+        if (round && state) round.actions.turn(watchOf(world, { hunting: N.hunting || N.npcs.some((n) => n.hunting), morty: state.morty }));
         update?.(t, dt, state, camera);
       },
     });
     // the cast, fetched behind the scenes and stood in place as each arrives
     const kinds = [...new Set(placed.map(([k]) => k))];
+    cast = !kinds.length;
     if (kinds.length)
       kit.track(
         Promise.all(kinds.map((k) => load([k]))).then(() => {
           for (const [k, spot] of placed) make(k, spot);
+          cast = true; // (stood, or left out if one wouldn't load: the game goes on either way)
         }),
       );
     // (every place settles when Morty leaves it: its hunters go home. A
     // builder adds its own actions to these. `npcs`: where everyone is, for
     // the QA scripts; `fire`, `bodies` and `hit`: Morty's shot in a duel,
     // where it aims, what it can hit, and what it did when it landed.)
-    area.actions = { calm: N.calm, npcs: N.list, fire: N.fire, bodies: N.bodies, hit: N.hit };
+    // (a place run on power, a deal, a freeze, a find, a sequence or a climb: its spots, where its game is for the
+    // checks, its meter for the HUD, and, in development, a way for the
+    // checks to set it)
+    area.actions = { calm, npcs: N.list, fire: N.fire, bodies: N.bodies, hit: N.hit };
+    // (the sky the house look fogs it into: its own, not Blips and Chitz's; a room's outside's)
+    if (d.kind === 'outdoor') area.skyLook = d.sky ?? STREET_SKY;
+    else if (world?.outside === 'ground') area.skyLook = world.sky ?? STREET_SKY;
+    // (its crowd's doings: a hop on a beat, a turn to look, how many stand)
+    if (round) Object.assign(area.actions, round.actions);
+    if (run)
+      Object.assign(area.actions, {
+        'power-take': () => (asked.take = true),
+        'power-give': () => (asked.give = true),
+        power: () => ({ phase: run.phase, charge: run.charge, max: run.max, need: run.need, delivered: run.delivered, carrying: run.carrying }),
+        meter: () => powerReadout(run),
+        ...(import.meta.env.DEV && { setPower: (patch) => (run = { ...run, ...patch }) }),
+      });
+    if (deal)
+      Object.assign(area.actions, {
+        ...Object.fromEntries(dl.items.map((u) => [`deal-${u}`, () => used.push(u)])),
+        deal: () => ({ phase: deal.phase, need: deal.need, looks: deal.looks, left: deal.left, seen: { ...deal.seen }, taken: [...deal.taken], last: deal.last }),
+        meter: () => dealReadout(deal, dl.words),
+        ...(import.meta.env.DEV && { setDeal: (patch) => (deal = { ...deal, ...patch }) }),
+      });
+    if (still)
+      Object.assign(area.actions, {
+        'freeze-in': () => {
+          // (the vat splashes for a jump that takes him in, or any once its task's done)
+          if (jumpSplashes(still, { done: finished })) splash?.();
+          jumped = true;
+        },
+        freeze: () => ({ phase: still.phase, eyes: still.eyes, left: still.left, len: still.len, beat: still.beat }),
+        // (whether a jump in now would take him, so the vat's long line isn't said before a catch's)
+        'freeze-takes': () => jumpSplashes(still, { done: finished }),
+        meter: () => freezeReadout(still),
+        ...(import.meta.env.DEV && { setFreeze: (patch) => (still = { ...still, ...patch }) }),
+      });
+    if (search)
+      Object.assign(area.actions, {
+        ...Object.fromEntries(fd.items.map((u) => [`find-${u}`, () => asks.push(u)])),
+        // (never ours: the checks set it, a player finds it)
+        find: () => ({ phase: search.phase, left: search.left, len: search.len, heard: [...search.heard], wrong: [...search.wrong], last: search.last }),
+        meter: () => findReadout(search, fd.tells),
+        ...(import.meta.env.DEV && { setFind: (patch) => (search = { ...search, ...patch }) }),
+      });
+    if (airing)
+      Object.assign(area.actions, {
+        ...Object.fromEntries(sq.items.map((u) => [`sequence-${u}`, () => switched.push({ use: u })])),
+        'sequence-start': () => switched.push({ start: true }),
+        ...(sq.before && { collected: () => switched.push({ ready: true }) }),
+        sequence: () => ({ phase: airing.phase, order: [...airing.order], on: airing.on, left: airing.left, len: airing.len, last: airing.last, ready: airing.ready }),
+        meter: () => sequenceReadout(woundUp ? null : airing, labels, sq.words),
+        // (in development, the builder's lamps by set too: lit 1, dark 0.15)
+        ...(import.meta.env.DEV && { setSequence: (patch) => (airing = { ...airing, ...patch }), lamps: () => Object.fromEntries(Object.entries(lamps ?? {}).map(([u, l]) => [u, l.material.color.r])) }),
+      });
+    if (ascent)
+      Object.assign(area.actions, {
+        ...Object.fromEntries((cb.picks ?? []).map((u) => [`climb-pick-${u}`, () => picking.push(u)])),
+        climb: () => ({ phase: ascent.phase, t: ascent.t, on: ascent.on, stand: ascent.stand, near: ascent.near, moods: moods(ascent), picked: [...ascent.picked] }),
+        meter: () => climbReadout(topped ? null : ascent, cb.words),
+        ...(import.meta.env.DEV && { setClimb: (patch) => (ascent = { ...ascent, ...patch }) }),
+      });
     return area;
   };
-  return { R, d, A, cx, cz, P, figure, people, done, hunt: N.hunt, npcs: N.npcs, calm: N.calm };
+  // (`taken()`: what a deal's had off the shelves this run, for the builder to take away;
+  // `picked()`: what a climb's had picked up this run, Bird World's crystals, for it to hide)
+  return { R, d, A, cx, cz, P, figure, people, done, hunt, npcs: N.npcs, calm, power: (o) => (glow = o.glow ?? null), freeze: (o) => (splash = o.splash ?? null), sequence: (o) => (lamps = o.lamps ?? null), climb: (o) => (stairs = o.stairs ?? null), taken: () => deal?.taken ?? [], picked: () => ascent?.picked ?? [], grant };
 
 }

@@ -1,0 +1,270 @@
+// What every room is built from (the design’s §4.4 and §4.14): the castle’s
+// surfaces as materials on the house look, the photo-scanned stone, flags,
+// oak and iron worn over them in the world (lib/three/coreNodes’ triplanar
+// scans, so a box needs no UVs to look like masonry), and a builder that
+// takes a room’s static boxes, cylinders and shapes and bakes them, merged,
+// one mesh a material: a room of a few hundred pieces is a few dozen draws.
+// What moves or repeats in hundreds (candles, owls, jars, books) is
+// instanced by the room itself; what the walk can’t pass is a collider.
+//
+//   MATS: { name: { colour, scan, from, metres, strength, normal, rough, metal } }
+//   createRoomKit({ tier }) → kit (the house’s look goes on when the room’s group is adopted)
+//     kit.mat(name) → the material (made once a kit; a scan worn when it loads)
+//     kit.paint(hex, opts) → a plain material in the look, by colour (cloth, paint)
+//     kit.glow(hex, k) → an unlit material for flames and lit glass
+//     kit.box(mat, x, y, z, w, h, d, { ry, rx, rz }) (y: the box’s foot)
+//     kit.cyl(mat, x, y, z, r0, r1, h, { seg, ry, rx, rz, open }) (y: the foot)
+//     kit.add(mat, geometry, { at, ry, rx, rz, scale }) (the geometry is the kit’s from then on)
+//     kit.solid(x, z, r) → a circle the walk can’t enter (A’s walk takes circles)
+//     kit.wall(x0, z0, x1, z1, r) → a run of circles along a line
+//     kit.build(group) → { meshes, draws, triangles }: the buckets merged and added
+//       (on low, where no scan is worn, a scanned surface takes a baked tint at its vertices instead:
+//       parts/tint.js; its big boxes are cut into cells a few metres across so a wall has more than four corners)
+//     kit.colliders → [{ at: [x, z], r }]
+//     kit.materials() → every material the kit made (for the room’s reflection, parts/env.js)
+//     kit.dispose() → the merged geometry and the materials freed
+//   instanced(geometry, material, transforms, { colours }) → THREE.InstancedMesh
+//     transforms: [{ at: [x, y, z], ry, rx, rz, s }]
+//   countOf(object) → { draws, triangles }: what a group draws, for the budgets
+
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
+import { loadCore, wear } from '../../../lib/three/coreNodes';
+import { tintAt, tintColours } from './parts/tint';
+
+// The castle’s surfaces. Colours are the albedo under the scan (sRGB); a
+// scan’s detail is centred on its mean, so the colour is what the eye reads.
+export const MATS = {
+  stone: { colour: '#77787a', scan: 'stone', metres: 2.6, strength: 0.6 },
+  stonedark: { colour: '#55565a', scan: 'stone', metres: 2.6, strength: 0.6 },
+  stonewarm: { colour: '#857c70', scan: 'stone', metres: 2.2, strength: 0.6 },
+  ashlar: { colour: '#8e8c88', scan: 'stone', metres: 1.6, strength: 0.5 },
+  // (the castle’s own coursed blocks and its rough stacked stone: public/cc0/castle/, the walls’ scans outside)
+  masonry: { colour: '#9c8d77', scan: 'ashlar', from: 'castle', metres: 2.5, strength: 0.8, normal: 1 },
+  masonrydark: { colour: '#5f5b55', scan: 'ashlar', from: 'castle', metres: 2.5, strength: 0.8, normal: 1 },
+  rubble: { colour: '#7b756b', scan: 'rubble', from: 'castle', metres: 2.5, strength: 0.8, normal: 1 },
+  // (dressed stone is smooth, and wears no scan: on the mouldings, shafts and tracery a scan read three ways at
+  // every pixel was a fifth of the Great Hall’s frame for a grain nobody could see)
+  freestone: { colour: '#b5a58b', rough: 0.85 },
+  flags: { colour: '#6b655c', scan: 'tiles', metres: 2.2, strength: 0.7 },
+  rock: { colour: '#55524c', scan: 'rock', metres: 3, strength: 0.75 },
+  oak: { colour: '#5c3e27', scan: 'wood', metres: 1.4, strength: 0.6, rough: 0.7 },
+  darkoak: { colour: '#3a2719', scan: 'wood', metres: 1.4, strength: 0.6, rough: 0.65 },
+  roofoak: { colour: '#2f1e12', scan: 'wood', metres: 2.2, strength: 0.55, rough: 0.8 },
+  board: { colour: '#7a5a3a', scan: 'wood', metres: 1.2, strength: 0.65, rough: 0.8 },
+  iron: { colour: '#2c2b29', scan: 'metal', metres: 0.8, strength: 0.5, rough: 0.55, metal: 0.7 },
+  brass: { colour: '#b08a3e', rough: 0.35, metal: 0.95 },
+  gold: { colour: '#d4ac4f', rough: 0.28, metal: 1 },
+  pewter: { colour: '#8d8f92', rough: 0.4, metal: 0.9 },
+  slate: { colour: '#3b3f45', scan: 'rock', metres: 1.4, strength: 0.5 },
+  plaster: { colour: '#c8bca6', scan: 'concrete', metres: 2, strength: 0.4 },
+  wax: { colour: '#efe6d2', rough: 0.6 },
+  parchment: { colour: '#d9c9a3', rough: 0.9 },
+};
+
+const CASTLE = { base: '/cc0/castle', index: { ashlar: { arm: true }, rubble: { arm: true }, slate: { arm: true } } };
+
+const TIER_SCANS = { low: false, mid: true, high: true, ultra: true };
+// (what a scan would have given a surface, where none is worn: how far its tint goes either way, from the scan’s
+// own strength, and how dark a wall’s foot goes; wood keeps its foot, and metal is too small to need either)
+// (a first try at a fifth of the scan’s strength didn’t show under low’s light at all: half of it does)
+const tintOf = (spec) => (spec.scan === 'metal' ? null : { amp: Math.min(0.34, (spec.strength ?? 0.6) * 0.5), foot: spec.scan === 'wood' ? 0 : 0.3 });
+// (a box’s cells on low, when its surface is tinted: about three metres, eight at most a side)
+const cells = (d) => Math.min(8, Math.max(1, Math.round(d / 3)));
+
+export function createRoomKit({ tier = 'high' } = {}) {
+  const mats = new Map();
+  const buckets = new Map(); // material → [geometry]
+  const owned = new Set(); // materials the kit made (freed with it)
+  const colliders = [];
+  const merged = [];
+  let gone = false;
+
+  // (the house’s look goes on when the room’s group is adopted: the scan first, the look last)
+  const make = (spec) => {
+    const m = new MeshStandardNodeMaterial({ color: new THREE.Color(spec.colour), roughness: spec.rough ?? 0.92, metalness: spec.metal ?? 0 });
+    owned.add(m);
+    if (spec.scan && TIER_SCANS[tier] === false && tintOf(spec)) {
+      m.vertexColors = true;
+      m.userData.tint = tintOf(spec);
+    }
+    if (spec.scan && TIER_SCANS[tier] !== false)
+      loadCore(spec.scan, spec.from === 'castle' ? CASTLE : undefined)
+        .then((scan) => {
+          if (gone || !scan) return;
+          wear(m, scan, { metres: spec.metres ?? 2, strength: spec.strength ?? 0.6, normal: spec.normal ?? 0.85, ...(spec.mean ? { mean: spec.mean } : {}) });
+          m.needsUpdate = true;
+        })
+        .catch(() => {});
+    return m;
+  };
+
+  const kit = {
+    colliders,
+    tier,
+    mat(name) {
+      if (!mats.has(name)) {
+        const spec = MATS[name];
+        if (!spec) throw new Error(`no material ${name}`);
+        mats.set(name, make(spec));
+      }
+      return mats.get(name);
+    },
+    paint(hex, { rough = 0.9, metal = 0, side = THREE.FrontSide, scan = null, metres = 1, strength = 0.4 } = {}) {
+      const key = `paint:${hex}:${rough}:${metal}:${side}:${scan}`;
+      if (!mats.has(key)) {
+        const m = scan ? make({ colour: hex, scan, metres, strength, rough, metal }) : new MeshStandardNodeMaterial({ color: new THREE.Color(hex), roughness: rough, metalness: metal, side });
+        m.side = side;
+        owned.add(m);
+        mats.set(key, m);
+      }
+      return mats.get(key);
+    },
+    glow(hex, k = 1, { transparent = false, opacity = 1, additive = false } = {}) {
+      const key = `glow:${hex}:${k}:${transparent}:${opacity}:${additive}`;
+      if (!mats.has(key)) {
+        const m = new MeshBasicNodeMaterial({ color: new THREE.Color(hex).multiplyScalar(k), transparent: transparent || additive, opacity, depthWrite: !additive && !transparent, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, fog: false });
+        m.userData.noHouse = true;
+        owned.add(m);
+        mats.set(key, m);
+      }
+      return mats.get(key);
+    },
+    // (a material by name, or one already made)
+    resolve(m) {
+      return typeof m === 'string' ? kit.mat(m) : m;
+    },
+    add(m, geometry, { at = [0, 0, 0], ry = 0, rx = 0, rz = 0, scale = 1 } = {}) {
+      const mat = kit.resolve(m);
+      const sc = Array.isArray(scale) ? scale : [scale, scale, scale];
+      geometry.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(...sc)));
+      if (!buckets.has(mat)) buckets.set(mat, []);
+      buckets.get(mat).push(clean(geometry));
+      return kit;
+    },
+    box(m, x, y, z, w, h, d, { ry = 0, rx = 0, rz = 0 } = {}) {
+      const g = kit.resolve(m).userData.tint ? new THREE.BoxGeometry(w, h, d, cells(w), cells(h), cells(d)) : new THREE.BoxGeometry(w, h, d);
+      g.translate(0, h / 2, 0);
+      return kit.add(m, g, { at: [x, y, z], ry, rx, rz });
+    },
+    cyl(m, x, y, z, r0, r1, h, { seg = 12, ry = 0, rx = 0, rz = 0, open = false } = {}) {
+      const g = new THREE.CylinderGeometry(r0, r1, h, seg, 1, open);
+      g.translate(0, h / 2, 0);
+      return kit.add(m, g, { at: [x, y, z], ry, rx, rz });
+    },
+    solid(x, z, r) {
+      colliders.push({ at: [x, z], r });
+      return kit;
+    },
+    wall(x0, z0, x1, z1, r = 0.35) {
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      const n = Math.max(1, Math.ceil(len / r));
+      for (let i = 0; i <= n; i++) colliders.push({ at: [x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n], r });
+      return kit;
+    },
+    build(group, { shadows = tier !== 'low', receive = true } = {}) {
+      let draws = 0;
+      let triangles = 0;
+      for (const [mat, geos] of buckets) {
+        if (mat.userData.tint) for (const x of geos) tint(x, mat.userData.tint);
+        const g = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+        for (const x of geos) if (x !== g) x.dispose();
+        if (!g) continue;
+        g.computeBoundingSphere();
+        const mesh = new THREE.Mesh(g, mat);
+        mesh.castShadow = shadows && !mat.userData.noHouse;
+        mesh.receiveShadow = receive && !mat.userData.noHouse;
+        mesh.matrixAutoUpdate = false;
+        mesh.updateMatrix();
+        group.add(mesh);
+        merged.push(g);
+        draws++;
+        triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
+      }
+      buckets.clear();
+      return { draws, triangles };
+    },
+    materials: () => [...owned],
+    dispose() {
+      gone = true;
+      for (const g of merged) g.dispose();
+      for (const geos of buckets.values()) for (const g of geos) g.dispose();
+      for (const m of owned) m.dispose();
+      merged.length = 0;
+      buckets.clear();
+    },
+  };
+  return kit;
+}
+
+// one shape for the merge: an index, a position, a normal and a uv, nothing else
+function clean(out) {
+  if (!out.index) {
+    const n = out.attributes.position.count;
+    out.setIndex([...Array(n).keys()]);
+  }
+  for (const k of Object.keys(out.attributes)) if (!['position', 'normal', 'uv'].includes(k)) out.deleteAttribute(k);
+  if (!out.attributes.normal) out.computeVertexNormals();
+  if (!out.attributes.uv) out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(out.attributes.position.count * 2), 2));
+  out.morphAttributes = {};
+  out.clearGroups();
+  return out;
+}
+
+// a piece’s tint at its vertices, where it stands in the room (a wall’s foot is the piece’s own lowest point),
+// and the piece a shade of its own, from where its middle is
+function tint(g, { amp, foot }) {
+  g.computeBoundingBox();
+  const { min, max } = g.boundingBox;
+  const k = tintAt((min.x + max.x) * 0.85 + 3, (min.y + max.y) * 0.85, (min.z + max.z) * 0.85, { amp: amp * 0.5 });
+  const colours = tintColours(g.attributes.position.array, g.attributes.normal.array, { amp, foot: max.y - min.y > 2 ? foot : 0, from: min.y, k });
+  g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+}
+
+const _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _e = new THREE.Euler();
+const _p = new THREE.Vector3();
+const _s = new THREE.Vector3();
+
+export function instanced(geometry, material, transforms, { colours = null, shadows = false } = {}) {
+  const mesh = new THREE.InstancedMesh(geometry, material, Math.max(1, transforms.length));
+  mesh.count = transforms.length;
+  transforms.forEach((t, i) => {
+    _e.set(t.rx ?? 0, t.ry ?? 0, t.rz ?? 0, 'YXZ');
+    _q.setFromEuler(_e);
+    _p.set(...t.at);
+    const s = t.s ?? 1;
+    _s.set(...(Array.isArray(s) ? s : [s, s, s]));
+    mesh.setMatrixAt(i, _m.compose(_p, _q, _s));
+    if (colours) mesh.setColorAt(i, new THREE.Color(colours[i % colours.length]));
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.castShadow = shadows;
+  mesh.computeBoundingSphere();
+  return mesh;
+}
+
+// what a group draws (meshes visible, instanced counted once a draw, their
+// triangles times their instances): the room’s budget, measured the way
+// renderer.info counts it, near enough to say in a test
+export function countOf(root) {
+  let draws = 0;
+  let triangles = 0;
+  // (what is hidden draws nothing, nor does anything under it: the hall’s trees outside Christmas week)
+  const visit = (o) => {
+    if (!o.visible) return;
+    if (o.isMesh) {
+      const g = o.geometry;
+      const tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
+      const n = o.isInstancedMesh ? o.count : 1;
+      draws += Array.isArray(o.material) ? o.material.length : 1;
+      triangles += tris * n;
+    }
+    for (const c of o.children) visit(c);
+  };
+  visit(root);
+  return { draws, triangles };
+}

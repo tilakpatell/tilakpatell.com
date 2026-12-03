@@ -7,31 +7,35 @@ The WebAssembly modules (Rapier, the Basis transcoder, meshopt) and the site’s
 
 WebAssembly is the browser’s own, not a package, and so has no row; its page is [webassembly.md](webassembly.md) (Rapier’s two builds, the Basis transcoder, the meshopt decoder).
 
+Cloudflare (the DNS, the Worker that serves the site, and wrangler, run with `npx` by the deploy) is no package either; its page is [cloudflare.md](cloudflare.md), with what it costs.
+
+Cloudflare R2, the bucket the raw city packs are kept in, is S3’s API signed by `scripts/r2-packs.mjs` with Node’s own `crypto`, not a package, and so has no row; its page is [../assets/city-packs.md](../assets/city-packs.md).
+
 <!-- census:start -->
 | package | version | page | files |
 | --- | --- | --- | --- |
-| `three` | ^0.186.1 | [three.md](three.md) | 681 |
-| `react` | ^19.3.0 | [react.md](react.md) | 315 |
-| `sharp` | ^0.35.5 | [assets-pipeline.md](assets-pipeline.md) | 89 |
-| `react-router-dom` | ^7.18.4 | [react.md](react.md) | 84 |
-| `playwright-core` | ^1.56.0 | [testing.md](testing.md) | 82 |
+| `three` | ^0.186.1 | [three.md](three.md) | 822 |
+| `react` | ^19.3.0 | [react.md](react.md) | 350 |
+| `react-router-dom` | ^7.18.4 | [react.md](react.md) | 91 |
+| `sharp` | ^0.35.5 | [assets-pipeline.md](assets-pipeline.md) | 91 |
+| `playwright-core` | ^1.56.0 | [testing.md](testing.md) | 84 |
 | `react-icons` | ^5.7.0 | [react.md](react.md) | 72 |
-| `@gltf-transform/core` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 66 |
-| `meshoptimizer` | ^1.3.0 | [assets-pipeline.md](assets-pipeline.md) | 63 |
+| `@gltf-transform/core` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 67 |
+| `meshoptimizer` | ^1.3.0 | [assets-pipeline.md](assets-pipeline.md) | 67 |
 | `@gltf-transform/extensions` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 62 |
-| `@gltf-transform/functions` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 55 |
-| `react-dom` | ^19.3.0 | [react.md](react.md) | 26 |
-| `vite` | ^8.3.2 | [build.md](build.md) | 24 |
-| `@fontsource/luckiest-guy` | ^5.3.0 | [fonts.md](fonts.md) | 6 |
-| `@fontsource/cinzel` | ^5.3.0 | [fonts.md](fonts.md) | 5 |
+| `@gltf-transform/functions` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 57 |
+| `react-dom` | ^19.3.0 | [react.md](react.md) | 30 |
+| `vite` | ^8.3.2 | [build.md](build.md) | 25 |
+| `@fontsource/luckiest-guy` | ^5.3.0 | [fonts.md](fonts.md) | 8 |
+| `@fontsource/cinzel` | ^5.3.0 | [fonts.md](fonts.md) | 7 |
 | `@supabase/supabase-js` | ^2.117.3 | [supabase.md](supabase.md) | 5 |
 | `@fontsource/press-start-2p` | ^5.3.0 | [fonts.md](fonts.md) | 4 |
+| `@noble/secp256k1` | ^3.2.0 | [multiplayer-nostr.md](multiplayer-nostr.md) | 3 |
 | `@dimforge/rapier3d` | 0.21.0 | [physics-rapier.md](physics-rapier.md) | 2 |
 | `@dimforge/rapier3d-simd` | 0.21.0 | [physics-rapier.md](physics-rapier.md) | 2 |
 | `@fontsource/bebas-neue` | ^5.3.0 | [fonts.md](fonts.md) | 2 |
 | `@fontsource/courier-prime` | ^5.3.0 | [fonts.md](fonts.md) | 2 |
 | `@fontsource/orbitron` | ^5.3.0 | [fonts.md](fonts.md) | 2 |
-| `@noble/secp256k1` | ^3.2.0 | [multiplayer-nostr.md](multiplayer-nostr.md) | 2 |
 | `fflate` | ^0.8.3 | [assets-pipeline.md](assets-pipeline.md) | 2 |
 | `@fontsource-variable/archivo` | ^5.3.0 | [fonts.md](fonts.md) | 1 |
 | `@fontsource/cinzel-decorative` | ^5.3.0 | [fonts.md](fonts.md) | 1 |

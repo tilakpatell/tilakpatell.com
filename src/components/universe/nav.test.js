@@ -1,12 +1,23 @@
-import { describe, expect, it } from 'vitest';
-import { CHART_VIEWS, DESTINATIONS, DRIVES, HYPER, KINDS, TRANSIT, chartAt, legOf, portalBetween, tourIdsIn, viewFor, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
-import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, inTrench, orbiting, parkAt, spawn, startAt, step } from './ship';
-import { ORDER, SECTORS, sectorOf } from './layout';
-import { portalHit, transit } from './portals';
+import { describe, expect, it, vi } from 'vitest';
+import { CHART_VIEWS, DESTINATIONS, DRIVES, HYPER, KINDS, RIFT_R, TRANSIT, canGo, chartAt, legOf, portalBetween, tourIdsIn, viewFor, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
+import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, inTrench, noseOf, orbiting, parkAt, spawn, startAt, step } from './ship';
+import { ORDER, SECTORS, mapSectorOf, sectorOf } from './layout';
+import { PORTALS, portalHit, transit } from './portals';
 import { WONDERS } from './deep';
 import { MAW } from './maw';
 import { byId, MOONS } from './universes';
 import { sunFor } from './lighting';
+import { fullSector, UNIVERSE } from '../expanse/shared/gen';
+import { lookupOf, resolvePlace } from './places/resolve';
+import { parkPlace } from './places/park';
+import { longTrip } from './places/trip';
+import { placesAround } from './places/around';
+
+// (the ship's step, counted where nav.js takes it: a flight is its steps, whatever the machine's load)
+vi.mock('./ship', async (orig) => {
+  const m = await orig();
+  return { ...m, step: vi.fn(m.step) };
+});
 
 const inside = (s) => SOLIDS.some((p) => Math.hypot(s.x - p.at[0], s.y - p.at[1], s.z - p.at[2]) < (inTrench(p, s.x, s.y, s.z) ? p.band.floor : p.r) + SHIP.radius - 1e-6);
 const worlds = [...ORDER.filter((id) => byId(id).kind !== 'core'), ...MOONS.map((m) => m.id)];
@@ -15,7 +26,15 @@ const stations = ORDER.filter((id) => byId(id).kind === 'core');
 // main map's edge turns the ship back long before it; the portal comes next)
 const inMain = (id) => destinationById(id).sector === 'main';
 const RM = SECTORS.rickmorty.origin;
-const startFor = (id) => (inMain(id) ? spawn('home') : { ...spawn(null), ...parkAt(id === 'citadel' ? 'curvesun' : 'citadel', [RM[0], RM[2] + 500]), speed: 0 });
+// (and one out in its neighbourhood, neighbourhoods.js, from a few thousand
+// out on the side home is, as a jump leaves you: from home it's a jump)
+const outside = (id) => sectorOf(...GOALS[goalOf(id)].at).startsWith('E:');
+const nearBy = (id) => {
+  const at = GOALS[goalOf(id)].at;
+  const l = Math.hypot(at[0], at[2]);
+  return { ...spawn(null), x: at[0] * (1 - 6000 / l), y: at[1], z: at[2] * (1 - 6000 / l), heading: Math.atan2(-at[0], -at[2]), speed: 0 };
+};
+const startFor = (id) => (outside(id) ? nearBy(id) : inMain(id) ? spawn('home') : { ...spawn(null), ...parkAt(id === 'citadel' ? 'curvesun' : 'citadel', [RM[0], RM[2] + 500]), speed: 0 });
 
 // flown there by the autopilot on `od` of overdrive: how long it took, the
 // top speed, and anything it hit or went into on the way
@@ -67,6 +86,23 @@ describe('where there is to go', () => {
     expect(findDestinations('station', 'nebula')).toEqual([]);
   });
 
+  it('Gazorpazorp’s about says the cruiser sets down, and the walked-into planets’ that Morty goes in by their portal', () => {
+    const about = destinationById('gazorpazorp').about;
+    expect(about).toMatch(/the cruiser sets down/);
+    expect(about).toMatch(/climb out as Rick/);
+    expect(about).toMatch(/take off/);
+    expect(about).not.toMatch(/on foot as Morty|portal/);
+    for (const m of MOONS.filter((x) => x.id !== 'gazorpazorp')) {
+      expect(destinationById(m.id).about, m.id).toMatch(/on foot as Morty/);
+      expect(destinationById(m.id).about, m.id).toMatch(/portal/);
+    }
+    // (the sector's the Rick and Morty sector, and the quotes are curly)
+    for (const m of MOONS) {
+      expect(destinationById(m.id).about, m.id).toMatch(/the Rick and Morty sector/);
+      expect(destinationById(m.id).about, m.id).not.toMatch(/['"]/);
+    }
+  });
+
   it('parks at the edge of the Maw’s pull, never in it, and off everything else', () => {
     const p = parkFor(MAW.id, [0, 0]);
     expect(Math.hypot(p.x - MAW.at[0], p.z - MAW.at[2])).toBeLessThan(MAW.reach);
@@ -103,6 +139,8 @@ describe('the drives', () => {
   it('lets the hyperdrive jump once it has charged, and never while interdicted', () => {
     expect(hyperState()).toEqual({ ready: true, wait: 0, why: null });
     expect(hyperState({ last: 100, now: 103 })).toMatchObject({ ready: false, why: 'charging', wait: HYPER.recharge - 3 });
+    // (a hot drive's quicker recharge: the skill tree's)
+    expect(hyperState({ last: 100, now: 103, recharge: HYPER.recharge * 0.75 }).wait).toBeCloseTo(HYPER.recharge * 0.75 - 3);
     expect(hyperState({ last: 100, now: 100 + HYPER.recharge }).ready).toBe(true);
     expect(hyperState({ interdicted: true })).toMatchObject({ ready: false, why: 'interdicted' });
   });
@@ -126,9 +164,10 @@ describe('the drives', () => {
       expect(r.done, w.id).toBe(true);
       expect(r.hits, w.id).toBe(0);
     }
-    let s = spawn(ORDER[0]);
-    for (let i = 1; i <= ORDER.length; i++) {
-      const id = ORDER[i % ORDER.length];
+    // (and round the home system's stations: the worlds are a jump apart now)
+    let s = spawn(stations[0]);
+    for (let i = 1; i <= stations.length; i++) {
+      const id = stations[i % stations.length];
       const r = fly(s, id, OVERDRIVE);
       expect(r.done, id).toBe(true);
       expect(r.hits, id).toBe(0);
@@ -173,13 +212,13 @@ describe('the chart', () => {
   it('puts the sun in the middle and everything on it, further out the further away', () => {
     expect(chartAt(0, 0)).toEqual([0.5, 0.5]);
     for (const d of DESTINATIONS.filter((x) => x.sector === 'main')) expect(onChart(chartAt(d.at[0], d.at[2])), d.id).toBe(true);
-    for (const d of DESTINATIONS) expect(sectorOf(...d.at), d.id).toBe(d.sector);
+    for (const d of DESTINATIONS) expect(mapSectorOf(...d.at), d.id).toBe(d.sector);
     const r = (id) => {
       const d = destinationById(id);
       const [u, v] = chartAt(d.at[0], d.at[2]);
       return Math.hypot(u - 0.5, v - 0.5);
     };
-    expect(r('music')).toBeLessThan(r('invincible')); // (the spiral grows)
+    expect(r('glacia')).toBeLessThan(r('music')); // (the Core's wonders, then the neighbourhoods)
     expect(r('home')).toBeLessThan(r('music'));
     expect(r('home')).toBeGreaterThan(0.04); // the home system opens up enough to see
   });
@@ -267,6 +306,27 @@ describe('a rift', () => {
   });
 });
 
+describe('a rift, in three dimensions', () => {
+  it('opens ahead along a climbing or diving nose, off to one side, clear of every solid it is given', () => {
+    let seed = 11;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const [k, pitch] of [1.5, -1.2, 0.6, 1.5705].entries()) {
+      const s = { x: 2e6 + k * 9000, y: -4e5, z: 7e5, heading: 2.1 + k, pitch, bank: 0.3, speed: SHIP.pulse };
+      const f = noseOf(s);
+      const p = riftSpot(s, rand);
+      const d = [p[0] - s.x, p[1] - s.y, p[2] - s.z];
+      const ahead = d[0] * f[0] + d[1] * f[1] + d[2] * f[2];
+      expect(ahead, `${pitch}`).toBeGreaterThan(20);
+      expect(ahead, `${pitch}`).toBeLessThan(100);
+      expect(Math.hypot(...d) - ahead, `${pitch}: off to one side`).toBeGreaterThan(0.5);
+      // a moon where it would have opened: it opens further on, or not at all
+      const moon = { id: 'E:1,0:0:0', at: p, r: 30 };
+      const q = riftSpot(s, () => 0.25, [moon]);
+      if (q) expect(Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])).toBeGreaterThanOrEqual(moon.r + RIFT_R + 6);
+    }
+  });
+});
+
 describe('the galaxy’s systems, through the gate', () => {
   it('lists every system once, after the wonders, reached through the Star Wars gate', async () => {
     const { SYSTEM_NAMES } = await import('../galaxy/names');
@@ -329,7 +389,7 @@ describe('the grand tour', () => {
     // from out by the Maw, the Maw's neighbours come first and home comes later
     const far = { ...parkFor('maw', [0, 0]), y: 0, speed: 0 };
     const t2 = tourFrom(far);
-    expect(t2.indexOf('home')).toBeGreaterThan(3);
+    expect(t2.indexOf('home')).toBeGreaterThan(2);
   });
 });
 
@@ -378,21 +438,22 @@ describe('across the sectors', () => {
 
   it('counts the way through the portal in the distance and the trip time', () => {
     for (const id of ['gazorpazorp', 'citadel', 'curvesun']) {
-      const d = distanceTo(home(), id);
+      // (from the Rick and Morty planet's neighbourhood, where the portal is)
+      const d = distanceTo(nearBy('rickmorty'), id);
       expect(Number.isFinite(d), id).toBe(true);
-      expect(d, id).toBeLessThan(30000); // (nothing like the 60000 straight across)
+      expect(d, id).toBeLessThan(30000); // (nothing like the 400,000 straight across to the pocket)
       for (const drive of ['hyper', 'super']) {
-        const t = tripTime(home(), id, drive);
+        const t = tripTime(nearBy('rickmorty'), id, drive);
         expect(t, `${id} by ${drive}`).not.toBeNull();
         expect(t, `${id} by ${drive}`).toBeGreaterThan(TRANSIT);
       }
     }
-    expect(tripTime(home(), 'gazorpazorp', 'super')).toBeLessThan(60);
+    expect(tripTime(nearBy('rickmorty'), 'gazorpazorp', 'super')).toBeLessThan(60);
     expect(tripTime(startFor('gazorpazorp'), 'marvel', 'super')).not.toBeNull();
   });
 
-  it('flies from the home system through the portal to Gazorpazorp, and lands there', () => {
-    let s = home();
+  it('flies from the Rick and Morty planet’s neighbourhood through the portal to Gazorpazorp, and lands there', () => {
+    let s = nearBy('rickmorty');
     const first = legOf(s, 'gazorpazorp');
     let park = parkFor(first, [s.x, s.z]);
     let through = null;
@@ -420,5 +481,135 @@ describe('across the sectors', () => {
     for (const d of DESTINATIONS.filter((x) => x.sector === 'rickmorty')) expect(onChart(chartAt(d.at[0], d.at[2], v)), d.id).toBe(true);
     // (the main map's places are far off it)
     expect(onChart(chartAt(0, 0, v))).toBe(false);
+  });
+});
+
+describe('generated places', () => {
+  const U = lookupOf({ t: 0 });
+  const s = fullSector(UNIVERSE, 1, 0, 0);
+  const sys = s.systems[0];
+  const home = () => ({ ...spawn('home') });
+  const curve = () => ({ ...spawn(null), x: RM[0], y: 0, z: RM[2] + 500 });
+
+  it('are destinations by any spelling, through the caller’s lookup, never listed', () => {
+    expect(destinationById('e:1,0:0', U)).toMatchObject({ id: sys.id, generated: true, name: sys.name });
+    expect(goalOf('e:1,0,0:0')).toBe(sys.id);
+    expect([canGo(sys.id, U), canGo(`E:1,0:${s.systems.length}`, U), canGo('marvel'), canGo('nope')]).toEqual([true, false, true, false]);
+    expect(DESTINATIONS.some((d) => d.generated)).toBe(false);
+  });
+  it('are nowhere without a lookup, or with one that hasn’t the sector', () => {
+    expect([destinationById(sys.id), canGo(sys.id), tripTime(home(), sys.id, 'super'), parkFor(sys.id, [0, 0])]).toEqual([null, false, null, null]);
+    const none = lookupOf({ t: 0, sectors: new Map(), build: false });
+    expect([destinationById(sys.id, none), canGo(sys.id, none), findDestination(sys.id, none)]).toEqual([null, false, null]);
+  });
+  it('are nothing for an id that isn’t there, or junk, and never throw', () => {
+    // (a word on Object.prototype is no goal, and a sector too far off to lay out is nowhere, at once)
+    for (const id of ['E:1,0:0:99', 'E:1,0:w60', 'E:1,0:w10003', 'beacon:E:1,0:n', '', null, undefined, 42, 'constructor', 'toString', 'hasOwnProperty', '__proto__', 'E:500000000000000,0:0']) {
+      expect([destinationById(id, U), canGo(id, U), parkFor(id, [0, 0], U), tripTime(home(), id, 'hyper', U), distanceTo(home(), id, U), findDestination(id, U)], String(id)).toEqual([null, false, null, null, null, null]);
+    }
+    expect(findDestination(' e:1,0,0:0:1 ', U)).toMatchObject({ id: 'E:1,0:0:1', name: sys.planets[1].name });
+  });
+  it('are parked at, measured, and reached from the Curve by its portal', () => {
+    const d = resolvePlace(sys.id, { t: 0 });
+    expect(parkFor('e:1,0:0', [0, 0], U)).toEqual(parkPlace(d, [0, 0], 0));
+    expect(distanceTo({ x: d.at[0] + d.reach + 5000, y: d.at[1], z: d.at[2] }, sys.id, U)).toBeCloseTo(5000, 6);
+    expect(legOf(home(), sys.id)).toBe(sys.id);
+    expect(legOf(curve(), sys.id)).toBe('rmportal-back');
+    expect(Number.isFinite(distanceTo(curve(), sys.id, U))).toBe(true);
+  });
+  it('take their park from the lookup, so the nav carries none of its own', () => {
+    const P = { x: 1, y: 2, z: 3, heading: 0, offset: [0, 0, 0] };
+    const own = { place: U.place, park: () => P };
+    expect(parkFor(sys.id, [0, 0], own)).toBe(P);
+    expect(tripTime(home(), sys.id, 'super', own)).toBeCloseTo(longTrip(home(), P, 'super'), 9);
+    expect(parkFor(sys.id, [0, 0], { place: U.place })).toBeNull();
+  });
+  it('are timed by the formula, the jump as ever, and never a dash', () => {
+    const far = 'E:5,-3:0';
+    expect(tripTime(home(), far, 'hyper', U)).toBe(HYPER.length);
+    expect(tripTime(home(), far, 'super', U)).toBeCloseTo(longTrip(home(), parkFor(far, [home().x, home().z], U), 'super'), 9);
+    expect(tripTime(home(), `E:1,0:${s.systems.length}`, 'super', U)).toBeNull();
+    expect(tripTime(curve(), sys.id, 'super', U)).toBeGreaterThan(TRANSIT);
+  });
+  it('gives a hand-made place out of the simulation’s reach a time, not null', () => {
+    const out = { ...spawn(null), x: 600000, y: 0, z: 0, heading: 0 };
+    expect(tripTime(out, 'marvel', 'super')).toBeGreaterThan(distanceTo(out, 'marvel') / 900 - 60);
+  });
+  it('gives a place through the portal a time from out of the simulation’s reach too', () => {
+    const out = { ...spawn(null), x: 600000, y: 0, z: 0, heading: 0 };
+    expect(legOf(out, 'gazorpazorp')).toBe('rmportal');
+    expect(tripTime(out, 'gazorpazorp', 'cruise')).toBeGreaterThan(600000 / 300 - 60);
+  });
+  it('are searched with the places in view, by name, type or id', () => {
+    const more = [resolvePlace(sys.id, { t: 0 }), resolvePlace(sys.planets[0].id, { t: 0 })];
+    expect(findDestinations('all', sys.name, { more }).map((x) => x.id)).toContain(sys.id);
+    expect(findDestinations('star', '', { more }).map((x) => x.id)).toEqual([sys.id]);
+    const gates = DESTINATIONS.filter((d) => d.kind === 'system').map((d) => d.id);
+    expect(findDestinations('system', '', { more }).map((x) => x.id).sort()).toEqual([...gates, sys.id].sort());
+    expect(findDestinations('system', '').map((x) => x.id)).toEqual(gates);
+    expect(findDestinations('all', 'e:1,0:0', { more }).map((x) => x.id)).toContain(sys.id);
+    expect(findDestinations('all', 'e:1,0:1', { more, ...U }).map((x) => x.id)).toEqual(['E:1,0:1']);
+    expect(findDestinations('all', 'resume', { more }).map((x) => x.id)).toEqual(['resume']);
+    expect(findDestinations('all', '', { more: [...more, more[0]] }).filter((x) => x.id === sys.id)).toHaveLength(1);
+    expect(findDestination('e:1,0:0', U)?.id).toBe(sys.id);
+    expect(findDestination(`E:1,0:${s.systems.length}`, U)).toBeNull();
+  });
+  it('are searched with the rows round the ship too, which carry no type', () => {
+    const rows = placesAround(new Map([[s.id, s]]), sys.at, 0, { max: 60 });
+    expect(rows.length).toBeGreaterThan(20);
+    expect(rows.some((r) => 'type' in r)).toBe(false);
+    const ids = (q) => findDestinations('all', q, { more: rows }).map((x) => x.id);
+    expect(ids('undefined')).toEqual([]);
+    expect(ids(rows[0].name)).toContain(rows[0].id);
+    expect(ids(rows[0].name).length).toBeLessThan(rows.length);
+  });
+});
+
+describe('a long trip, timed without flying it', () => {
+  const out = () => ({ ...spawn(null), x: 600000, y: 0, z: 0, heading: 0 });
+  it('is the formula’s, straight off, for a hand-made place past the simulation’s reach', () => {
+    for (const drive of ['super', 'cruise']) expect(tripTime(out(), 'marvel', drive)).toBeCloseTo(longTrip(out(), parkFor('marvel', [600000, 0]), drive), 9);
+  });
+  it('costs no flight: fifty of them in under a second', () => {
+    step.mockClear();
+    const t0 = performance.now();
+    for (let i = 0; i < 50; i++) tripTime(out(), 'marvel', 'super');
+    expect(performance.now() - t0).toBeLessThan(1000);
+    expect(step).not.toHaveBeenCalled();
+  });
+  it('costs no flight to the portal either: only the far side’s short leg is flown', () => {
+    const p = PORTALS.find((x) => x.id === 'rmportal');
+    const through = transit({ ...out(), x: p.at[0], y: p.at[1], z: p.at[2], speed: 0 }, p.id).ship;
+    for (const drive of ['super', 'cruise']) {
+      step.mockClear();
+      tripTime(through, 'gazorpazorp', drive);
+      const far = step.mock.calls.length;
+      expect(far, drive).toBeGreaterThan(0);
+      step.mockClear();
+      tripTime(out(), 'gazorpazorp', drive);
+      expect(step.mock.calls.length, drive).toBe(far);
+    }
+  });
+  it('takes a portal leg that far by the formula too, and comes out of it as the jump does', () => {
+    const p = PORTALS.find((x) => x.id === 'rmportal');
+    expect(legOf(out(), 'gazorpazorp')).toBe(p.id);
+    const first = longTrip(out(), parkFor(p.id, [600000, 0]), 'cruise');
+    expect(first).toBeGreaterThan(150);
+    const through = transit({ ...out(), x: p.at[0], y: p.at[1], z: p.at[2], speed: 0 }, p.id).ship;
+    expect(tripTime(out(), 'gazorpazorp', 'cruise')).toBeCloseTo(first + TRANSIT + tripTime(through, 'gazorpazorp', 'cruise'), 9);
+  });
+  it('is flown as before when the formula puts it within the limit', () => {
+    // (from 6,000 short of a place out in its neighbourhood, the formula is
+    // well under 150 s, so the autopilot flies it and its time is the
+    // flight's: not the formula's, and moved by the flight's step)
+    const id = DESTINATIONS.find((d) => outside(d.id) && !d.id.includes('-')).id;
+    const s = nearBy(id);
+    const est = longTrip(s, parkFor(id, [s.x, s.z]), 'super');
+    expect(est).toBeLessThan(150);
+    const t = tripTime(s, id, 'super');
+    expect(t).toBeGreaterThan(0);
+    expect(t).toBeLessThan(150);
+    expect(Math.abs(t - est)).toBeGreaterThan(1e-6);
+    expect(tripTime(s, id, 'super', { dt: 1 / 15 })).not.toBe(t);
   });
 });

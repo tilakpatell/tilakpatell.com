@@ -2,6 +2,8 @@ import { ABOUT } from './abouts';
 import { GUIDES, guideKeyFor } from './routes';
 import { CYBERTRON_KEYS, CYBERTRON_TOUCH } from './cybertron';
 import { TRIBUTE_KEYS, TRIBUTE_PAD, TRIBUTE_TOUCH } from './mario64';
+import { C137 } from './c137';
+import { HOGWARTS_KEYS, HOGWARTS_TOUCH } from './hogwarts';
 
 // What the guide says about each page: a line on what it is, its controls
 // (`keys` for a keyboard, `touch` for a phone; each a list of groups, a group
@@ -12,26 +14,26 @@ import { TRIBUTE_KEYS, TRIBUTE_PAD, TRIBUTE_TOUCH } from './mario64';
 // the portfolio pages run into one another (components/feed)
 const FEED_TIP = ['Keep scrolling', 'The classic site’s six pages run into one another: reach the end of one and the next begins. After the sixth, the end.'];
 
-// flying, on either map: `guns` are the rows after Fire that only one map
-// has (the universe map's weapons; the galaxy's crew powers)
-const fly = (guns) => [
+// flying, on either map: the same keys in every ship, the arms among them
+// (universe/weapons.js's lines and universe/shipPowers.js's powers, on the
+// universe map and in the galaxy alike)
+const ARMS = [
+  ['R / 1 2 3', 'Weapons: blaster, secondary, heavy ordnance (Shift+R back)'],
+  ['G', 'Your crew’s power: Force Focus, Never tell me the odds, the portal gun or Magnets'],
+  ['X', 'The big one, once your kills have charged it: a torpedo salvo, Chewie on the guns, the death ray or Say my name'],
+];
+const fly = () => [
   ['W S', 'Throttle'],
   ['A D', 'Roll (or turn: flight settings)'],
   ['← →', 'Swing the nose'],
   ['↑ ↓', 'Nose up and down (all the way over, if you hold it)'],
   ['Space / Shift', 'Boost (the pulse drive, out in the open)'],
   ['hold F', 'Fire'],
-  ...guns,
+  ...ARMS,
   ['T / Q', 'Next / previous target'],
+  ['Z', 'Scan: what’s in your scanner’s reach, charted and paid for at the next station (the universe map)'],
   ['V', 'Cockpit or chase camera'],
   ['Drag', 'Fly like a stick'],
-];
-// the universe map's armory (universe/weapons.js)
-const WEAPONS = [['R / 1 2 3', 'Weapons: blaster, spread, heavy ordnance (Shift+R back)']];
-// the galaxy's crew powers (universe/shipPowers.js): no weapons to switch there
-const POWERS = [
-  ['G', 'Your crew’s power: Force Focus, Never tell me the odds, the portal gun or Magnets'],
-  ['X', 'The big one, once your kills have charged it: a torpedo salvo, Chewie on the guns, the death ray or Say my name'],
 ];
 
 const WALK = [
@@ -103,8 +105,9 @@ export const PAGES = {
   '/universe': {
     about: ABOUT['/universe'],
     keys: [
-      { label: 'Flying', rows: [...fly(WEAPONS), ['hold S', 'Drop out of a lane'], ['hold W', 'Carry on through a junction'], ['M', 'The nav map: pick a place and a drive'], ['J', 'Jump to the place picked'], ['E / Enter', 'Land or dock where you are'], ['H', 'The hangar: paint and parts'], ['O', 'Flight settings'], ['Esc', 'Back out to the whole universe']] },
-      { label: 'On foot', rows: [['W A S D', 'Walk'], ['Q E', 'Step sideways'], ['Shift', 'Run'], ['Space', 'Jump'], ['Click, then the mouse', 'Look round (Esc lets go)'], ['F / Click', 'Fire'], ['X', 'Play the other one of your crew'], ['B', 'Rick’s next gadget: the portal gun, the freeze ray, the shrink ray'], ['V', 'Out of their eyes'], ['G', 'Through a door, or back into the ship'], ['Enter', 'Into the planet’s page']] },
+      { label: 'Flying', rows: [...fly(), ['hold S', 'Drop out of a lane'], ['hold W', 'Carry on through a junction'], ['M', 'The nav map: pick a place and a drive'], ['J', 'Jump to the place picked'], ['P', 'Rick’s portal gun: a portal ahead to his dimension (or home); fly into it'], ['E / Enter', 'Land or dock where you are'], ['H', 'The Hangar: crew, arms, powers and the shipyard'], ['C', 'The Hangar, on your crew'], ['O', 'Flight settings'], ['Esc', 'Back out to the whole universe']] },
+      { label: 'On foot', rows: [['W A S D', 'Walk'], ['Q E', 'Step sideways'], ['Shift', 'Run'], ['Space', 'Jump'], ['Click, then the mouse', 'Look round (Esc lets go)'], ['F / Click', 'Fire (held, the gun keeps firing at its own pace: bursts and pellets as it has them, the gun picked in the Hangar’s Arms)'], ['R', 'Vent the gun’s heat (overheated, hit the sweet spot)'], ['G', 'Through a door, or back into the ship; anywhere else, your crew member’s ability: Rick’s portal hop, Morty’s and Jesse’s sprint, Walt’s fulminate, Han’s detonite charge, Chewie’s leap, Luke’s Force push, Artoo’s booster rockets (held)'], ['V', 'Their second: an overcharge (no heat and a harder shot), a medpack, Luke’s repulse or Artoo’s patch-up'], ['X', 'Play the other one of your crew'], ['B', 'Rick’s next gadget: the portal gun, the freeze ray, the shrink ray'], ['P', 'Out of their eyes, and back'], ['Enter', 'Into the planet’s page']] },
+      { label: 'On the nav map', rows: [['+ − 0', 'Zoom in, out, back to the ship'], ['Drag', 'Move the chart'], ['Shift and drag', 'Tilt and turn it (a right drag too); Look straight down puts it back']] },
     ],
     touch: [
       {
@@ -112,9 +115,10 @@ export const PAGES = {
           ['Drag', 'Fly, anywhere on the map'],
           ['↑ ↓', 'Hold to pull the nose up and down'],
           ['Tap', 'A planet, station or wonder to fly there; a hunter to lock on'],
+          ['Two fingers on the nav map', 'Pinch to zoom; turn or slide them to turn and tilt it'],
         ],
       },
-      { label: 'The buttons', rows: [['Boost', 'Hold to go fast'], ['Fire', 'Shoot'], ['View', 'The cockpit'], ['Hangar', 'Paint and parts (the wrench)'], ['Flight settings', 'How it all feels (the sliders)']] },
+      { label: 'The buttons', rows: [['Boost', 'Hold to go fast'], ['Fire', 'Shoot'], ['Weapon', 'The next of your three guns'], ['Power', 'Your crew’s power'], ['Big one', 'Once your kills have charged it'], ['The two arrows', 'The nose, up and down'], ['Menu', 'Everything else: the ship and the Hangar, the map, settings (the cockpit’s view and Rick’s portal gun are there), help and the site’s pages']] },
     ],
     tips: [
       ['Pick a ship', 'Rick and Morty’s cruiser, Luke and Artoo’s X-wing, Han and Chewie’s Falcon or Walt and Jesse’s RV. Each crew has a word about every place. No ship? Pick a place and the camera flies there.'],
@@ -123,6 +127,7 @@ export const PAGES = {
       ['Deep space', 'Between the worlds are the wonders: a ringed gas giant, an ice giant, two other suns with their own worlds, a black hole, two nebulae, the Citadel of Ricks, a pulsar, a binary star, a rogue planet and a wreck field round a white dwarf, with a rim of ice round the edge of the map. The crew have a word about each.'],
       ['Mind the planets', 'Fly down into a planet’s air and you’re straight into its world; come in boosting and you crash into it. Brush a station and you bounce off.'],
       ['Hunted', 'Now and then someone comes after you, sooner if you’ve been shooting. The guns lock on: shoot at the pip ahead of them and the shots bend home. Lose your shields and you’re back at the nearest place.'],
+      ['Wanted', 'Shooting down what came for you is never a crime. Shooting down an ordinary ship or one of the law’s patrols going about its business is, if anyone sees it; so is firing on an inspector, running from one, or shooting down the police. Stars bring the police and a bounty stays on your head. It all belongs to the sector you’re in: cross into the next and the chase stays behind, though a big bounty is heard next door, and the biggest everywhere. Land or dock with no stars on you to pay it off; go down with the law on you and it takes what it can. The nav map says where there’s a price on you.'],
       ['The Citadel of Ricks', 'Knock out the four shield generators, then only heavy ordnance hurts the core. Everyone online shares the siege.'],
       ['Happenings', 'A Star Destroyer drops out of hyperspace and launches fighters, someone calls for help with pirates on their tail, a convoy goes by, a star flares and rattles the ship, a rift opens ahead (fly in and it drops you elsewhere on the map), and something enormous swims past: purrgil, or a Cromulon. Rocks cross your path (shoot or steer round them), and now and then a bounty hunter comes for you: Boba Fett in Slave I, or Phoenixperson.'],
       ['The black hole', 'The one thing out there you don’t come back from. On its far side is a friend’s universe; Back brings you home.'],
@@ -131,13 +136,13 @@ export const PAGES = {
   },
   '/galaxy': {
     about: ABOUT['/galaxy'],
-    keys: [{ label: 'Flying', rows: [...fly(POWERS), ['M', 'The galaxy map: plot a course'], ['J', 'Jump to lightspeed, to the star on your nose, or else to the course you plotted'], ['E / Enter', 'Land on the planet (or board the Death Star)'], ['H', 'The shipyard: build, paint and parts'], ['O', 'Flight settings']] }, { label: 'On the galaxy map', rows: [['M / Esc', 'Close the galaxy map'], ['/', 'Find a system'], ['J', 'Jump to the course you plotted'], ['+ − 0', 'Zoom in, out, the whole galaxy; drag to pan']] }],
-    touch: [{ rows: [['Drag', 'Fly'], ['Tap', 'A star’s name to plot a course'], ['Jump', 'Lightspeed, to the star on your nose'], ['Power', 'Your crew’s power'], ['Big one', 'Once your kills have charged it'], ['Shipyard', 'Open the shipyard in the panel: build, paint and parts']] }],
+    keys: [{ label: 'Flying', rows: [...fly(), ['M', 'The galaxy map: plot a course'], ['J', 'Jump to lightspeed, to the star on your nose, or else to the course you plotted'], ['E / Enter', 'Land on the planet (or board the Death Star)'], ['H', 'The Hangar: crew, arms, powers and the shipyard'], ['C', 'The Hangar, on your crew'], ['O', 'Flight settings']] }, { label: 'On the galaxy map', rows: [['M / Esc', 'Close the galaxy map'], ['/', 'Find a system'], ['J', 'Jump to the course you plotted'], ['+ − 0', 'Zoom in, out, the whole galaxy; drag to pan']] }],
+    touch: [{ rows: [['Drag', 'Fly'], ['Tap', 'A star’s name to plot a course'], ['Jump', 'Lightspeed, to the star on your nose'], ['Weapon', 'The next of your three guns'], ['Power', 'Your crew’s power'], ['Big one', 'Once your kills have charged it'], ['Shipyard', 'Open the shipyard in the panel: build, paint and parts']] }],
     tips: [
       ['Jumping', 'Turn the nose toward a star and its name comes up; press J, or fly out of the system toward it. A course plotted on the galaxy map (M) stays on your flight HUD, and J with the nose on no star jumps to it. The map filters by era or film, and its layers switch off what you don’t need.'],
       ['Ship powers', 'Each crew has its own. Luke slows time and Artoo locks four torpedoes; Han corkscrews out of trouble and Chewie takes the quad guns; Rick portals onto a tail and fires the death ray; Walt and Jesse’s magnet drags fighters into a ball, then the crystal goes off. The big one charges as you shoot them down.'],
       ['Pickups', 'A fighter you shoot down now and then leaves one behind (an ace or a capital ship always), floating for 25 seconds: fly through it. A repair kit gives back 40 deflectors, Overcharge a faster boost, Rapid fire quicker guns, a bubble shield takes the next 60 damage, and a power cell charges the big one a quarter and cuts the crew power’s cooldown. The effects show over the cluster, and each pickup is a cyan dot on the radar. A jump, a crash or a landing loses them all.'],
-      ['The shipyard', 'H, or the wrench in the corner: the same shipyard as on the universe map, and what you fit there is on the ship in both. The secondary and ordnance lines fire on the universe map only; here the crew’s powers take their place.'],
+      ['The shipyard', 'H, or the wrench in the corner: the same shipyard as on the universe map, and what you fit there is on the ship in both.'],
       ['Missions', 'Each system has one. The trench run and boarding the Death Star are playable now; the rest are briefings for games still being built. Watch for the tractor beam at Alderaan.'],
       ['Out there', 'Each system is open 2,400 out from its planet, with three to six places to find in it: a derelict, a comet, a beacon, an outpost. Well out from everything, holding Boost opens the drive into super speed; it eases off again coming up on anything.'],
       ['Online', 'The other pilots in the same system are there with you, in their own ships. The galaxy map shows how many are where.'],
@@ -152,7 +157,7 @@ export const PAGES = {
           ['W A S D', 'Walk (the way the camera faces); on a ride, throttle and steer'],
           ['Shift', 'Run (or boost)'],
           ['Space', 'Jump'],
-          ['Click, then the mouse', 'Look round (Esc lets go; the Menu’s Look: Drag to drag instead)'],
+          ['Click, then the mouse', 'Look round (Esc lets go; the menu’s Settings has drag instead)'],
           ['Scroll', 'Zoom'],
           ['E', 'Talk, ride (and get off), go in, get in the ship'],
           ['F / Left button', 'Fire your blaster (bursts and pellets as the gun has them); with a lightsaber, a stroke on release: strokes chain, and held is the heavy one, which breaks shields'],
@@ -163,32 +168,34 @@ export const PAGES = {
           ['G', 'Your hero’s first power: a Force push (a Jedi), a choke (Vader, Maul), lightning held (the Emperor), or a thermal detonator (anyone else)'],
           ['V', 'The second: a Force pull, a repulse, a rage or a rush (the hero’s own, as the panel says); or the overcharge: no heat and a harder shot for a while'],
           ['Q', 'Things to do'],
+          ['J', 'Jobs, in free roam: bounties, salvage, courier runs, speeder runs and patrols, paid every time (a new board once one’s done)'],
           ['Tab', 'Swap to your crewmate'],
           ['L', 'Lock on: the camera stays on the one you’re squared up to (L again lets go)'],
           ['B', 'Hold for the emote wheel (a hero from the 2017 game does its own four)'],
           ['P', 'Out of your own eyes, and back (a figure from the 2017 game, on foot, on a computer)'],
+          ['Esc', 'The menu: the world and the ways on, settings, help and the site’s pages'],
         ],
       },
     ],
     touch: [
       {
         rows: [
-          ['Stick', 'Walk'],
+          ['Stick', 'Walk; pushed all the way, run'],
           ['Drag', 'Look round'],
+          ['Fire', 'Hold to fire (Swing, with a lightsaber: held, the heavy stroke); it brings the fight’s buttons out, which go eight seconds after the fight'],
           ['Jump', 'Jump'],
-          ['Use', 'Talk, ride, go in, get in the ship'],
-          ['Run', 'Hold to run'],
-          ['Fire', 'Hold to fire (Swing, with a lightsaber: held, the heavy stroke)'],
-          ['Throw / Vent', 'Throw the lightsaber, or vent a gun’s heat'],
-          ['Block / Aim', 'Hold to block with the lightsaber, or toggle the sights'],
-          ['Push / Bomb, Pull / Charge', 'The Force, or the detonator and the overcharge'],
-          ['Dodge', 'A roll'],
-          ['Lock', 'Lock on: the camera stays on the one you’re squared up to (on by itself when an enemy comes close)'],
+          ['The words over them', 'What there is to do here, when there is something: talk, ride, go in, get in the ship'],
+          ['Block / Aim', 'In a fight: hold to block with the lightsaber, or toggle the sights'],
+          ['Dodge', 'In a fight: a roll'],
+          ['Push / Bomb, Pull / Charge', 'In a fight: the Force, or the detonator and the overcharge'],
+          ['Throw / Vent', 'In a fight: throw the lightsaber, or vent a gun’s heat'],
+          ['Unlock', 'The lock-on comes on by itself when an enemy comes close (the camera stays on them): this lets go'],
+          ['Menu', 'The world and the ways on, the emotes, settings and help'],
         ],
       },
     ],
     tips: [
-      ['Play as', 'The button with your name on it, top right: pick who you play as (Luke, Leia, Han, Chewie, Ahsoka, Boba Fett); for a Jedi the blade’s colour, the hilt and the stance (single, double, dual, crossguard); for the rest the gun (the galaxy’s and others’) and two mods on it; and three perks for anyone, Battlefront’s star cards in spirit.'],
+      ['Play as', 'Loadout, on the menu’s World tab (Esc, or Menu in the top corner): pick who you play as (Luke, Leia, Han, Chewie, Ahsoka, Boba Fett); for a Jedi the blade’s colour, the hilt and the stance (single, double, dual, crossguard); for the rest the gun (the galaxy’s and others’) and two mods on it; and three perks for anyone, Battlefront’s star cards in spirit.'],
       ['The fight', 'Enemies show their health over their heads; the one you’re squared up to wears a ring and is named at the bottom, and your strokes step in to them. Blocking spends your guard: broken, you stagger. A duellist’s guard is the white line over his health: his blade turns your strokes until it breaks. Guns heat up; vent early or ride the lock.'],
       ['The places', 'The compass names the places from the films until you’ve found them, with what the crew have to say about each.'],
       ['Galactic assault', 'On Hoth, Geonosis, Scarif and Endor, a battle for the command posts (from the system’s mission page). Pick a side and a post to deploy at; stand in a post with more of yours than theirs and it turns; take every post of the phase and the next begins. Down, you deploy again for one of your side’s reinforcements.'],
@@ -236,10 +243,14 @@ export const PAGES = {
           ['Space', 'Fire'],
           ['B', 'Build a turret on the ground under you (low and slow)'],
           ['X', 'Take down your own turret, within 30 m'],
+          ['L', 'Land, on a planet you came down to from the universe: low and slow, on the nearest flat ground'],
+          ['T', 'Take off, back out to orbit of that planet'],
         ],
       },
+      { label: 'Landed', rows: [['G', 'Get out, and back in by the ship'], ['T', 'Take off to orbit'], ['Shift / R', 'Lift off and fly on']] },
+      { label: 'On foot', rows: [['W S / ↑ ↓', 'Walk and back up'], ['A D / ← →', 'Turn'], ['Q E', 'Step aside'], ['Shift', 'Run'], ['Space', 'Jump']] },
     ],
-    touch: [{ rows: [['Stick', 'Fly: up is the nose down, to the side a bank'], ['+ −', 'Faster and slower'], ['Minimap', 'Tap it for the planet map; drag to look about, pinch to zoom, tap for a waypoint'], ['Build', 'A turret on the ground under you']] }],
+    touch: [{ rows: [['Stick', 'Fly: up is the nose down, to the side a bank; on foot, walk'], ['+ −', 'Faster and slower; landed, + lifts off and flies on'], ['Minimap', 'Tap it for the planet map; drag to look about, pinch to zoom, tap for a waypoint'], ['Build', 'A turret on the ground under you'], ['Land', 'The button at the foot, low and slow'], ['Get out', 'And get back in, by the ship'], ['Take off', 'Back out to orbit']] }],
     tips: [
       ['The ground', 'Made as you fly, from the planet’s seed: the same planet is the same land every time, however far you go.'],
       ['Echo Base', 'On Hoth, straight ahead from where you start: a flat field the snow eases into.'],
@@ -251,33 +262,6 @@ export const PAGES = {
     ],
   },
   // planet flight: end
-  '/battlefront': {
-    keys: [
-      {
-        label: 'On foot',
-        rows: [
-          ['W A S D / ← ↑ ↓ →', 'Walk'],
-          ['Shift', 'Run'],
-          ['Ctrl / Z / C', 'Crouch, while held'],
-          ['Space', 'Jump, as a hero (a trooper keeps to the ground)'],
-          ['double Space', 'Dodge: a roll the way you’re going'],
-          ['Click, then the mouse', 'Look round (Esc lets go)'],
-        ],
-      },
-      {
-        label: 'Fighting',
-        rows: [
-          ['Left button', 'Fire; a saber hero strikes, and the Emperor’s lightning runs while it is held'],
-          ['Right button', 'Aim down the sights; a saber hero holds up the blade to block'],
-          ['Q E F / 1 2 3', 'The three abilities (a grenade leaves the hand when you let go)'],
-          ['R', 'Vent the gun’s heat'],
-          ['hold E', 'Use: a gate’s panel, a bomb'],
-        ],
-      },
-      { label: 'The battle', rows: [['Enter', 'Deploy'], ['Tab', 'The scoreboard, while held']] },
-    ],
-    tips: [['Heroes', 'In Galactic Assault, once you have 4,000 Battle Points, the deploy screen offers your side’s heroes: each on its own health, gun or saber and three abilities, wearing the three star cards you picked for it in the Collection.']],
-  },
   '/deathstar/inside': {
     about: ABOUT['/deathstar/inside'],
     keys: [
@@ -369,7 +353,11 @@ export const PAGES = {
           ['C', 'Down (and land)'],
           ['Shift', 'Flat out: past about 430 km/h the air breaks with a boom'],
           ['Drag / ← ↑ ↓ →', 'Look round'],
-          ['J / F / Click', 'Punch (a little way off, he lunges)'],
+          ['J / F / Click', 'Punch (a little way off, he lunges); held, he takes hold of a foe or a car, and lets go to throw it'],
+          ['Space, over a foe', 'Dive onto them, from 30 m up or more: the higher, the harder'],
+          ['Shift, on the ground', 'Block a swing; the punch after it counts double'],
+          ['C, on the ground', 'Pound the street: a ring that floors the small ones and rocks the big'],
+          ['G, in the air', 'Your power, flying as Eve (a wall, or a mend), Omni-Man (the line) or Thragg (the shout); Mark has none'],
           ['E', 'Go in at a place (Cecil, at the GDA, has a job)'],
           ['T', 'The time of day'],
           ['R', 'Take the radio’s call (a chase, a photo, Eve’s race)'],
@@ -407,14 +395,73 @@ export const PAGES = {
       ['Things your father said', 'Every card does something.'],
     ],
   },
+  '/hogwarts': {
+    about: ABOUT['/hogwarts'],
+    keys: HOGWARTS_KEYS,
+    touch: HOGWARTS_TOUCH,
+    tips: [
+      ['The shore', 'You come in on the shingle as the light goes, the castle lit across the water. The jetty and its boats are down the shingle on your right: walk out to them.'],
+      ['Still being built', 'The boats, the Sorting, the castle’s rooms, the wand, the broom and the Map come as the world is made; Things to do, in the Menu, will hold the term’s quests.'],
+    ],
+  },
   '/middle-earth': {
     about: ABOUT['/middle-earth'],
+    keys: [
+      {
+        label: 'In the study',
+        rows: [
+          ['← →', 'Turn the pages'],
+          ['L', 'Look round the study, or back to the book'],
+          ['W', 'Look out of the window, or back to the book'],
+          ['B', 'Back to the book'],
+          ['R', 'Put on the Ring, or take it off'],
+          ['F', 'With the Ring in your hand: cast it into the fire'],
+          ['P', 'Look into the Palantír, or look away'],
+          ['Esc', 'The Menu; or look away, put the Ring down, back to the book'],
+        ],
+      },
+    ],
     tips: [
-      ['The map', 'Pick a place and the camera flies down to it. The map button takes you back up. A wax seal marks each place you’ve won.'],
+      ['The Red Book', 'Touch what stands up on a page: three to five things on each answer. Play it opens that place’s game; Walk it starts the Road there.'],
+      ['The Palantír', 'The smoke parts on the Eye of Sauron, and it follows where you look. Hold it long and it speaks to you; longer, and it sees you.'],
+      ['The study', 'Bilbo’s study answers too: stir the fire, snuff a candle, draw Sting, blow smoke rings, take down a book. The round door opens on the Road, the map on the wall on the map.'],
+      ['The window', 'Out of the round window: Gandalf at the gate, and over him Eru’s light and the Valar in the stars. Point at each to hear who they are.'],
+      ['The One Ring', 'Touch it on the desk to take it up: put it on, or cast it into the fire and watch the letters come up on it.'],
+      ['The Ring', 'In the study, it shows the moon-letters and one hidden thing on every page, until the Eye comes for it.'],
+      ['The map', 'Middle-earth’s map, from the Menu or the stone: pick a place and the camera flies down to it. A wax seal marks each place you’ve won.'],
       ['The Doors of Durin', 'Move your pointer over the cliff to light the lines, or call the moon. Then say the word: read the arch.'],
       ['The bridge', 'Face the Balrog. Raise the staff (Space) as the whip falls; strike the bridge (Enter) with it right over the deep for a perfect.'],
       ['Gorgoroth', 'Hold to walk (Space or →). Let go when the Eye’s light comes close: standing still, the elven cloaks hide you. Rest before the Ring gets too heavy.'],
       ['The Ring', 'Hold it to the fire to read it, put it on (Esc takes it off), or cast it in.'],
+    ],
+  },
+  '/middle-earth/road': {
+    about: ABOUT['/middle-earth/road'],
+    keys: [
+      {
+        label: 'On the Road',
+        rows: [
+          ['W / ↑', 'Walk on'],
+          ['S / ↓', 'Step back'],
+          ['Shift', 'Run'],
+          ['Space', 'Let the road walk itself, or stop it'],
+          ['Drag', 'Look about'],
+          ['E', 'Do what the card asks (hold it when it says hold)'],
+          ['A, D', 'In turn, when the card asks for a rhythm'],
+          ['T', 'A word with whoever walks beside you'],
+          ['Enter', 'Next (with reduced motion), or carry on'],
+          ['1 … 9, 0', 'The first ten stages'],
+          ['L', 'The last lore card again'],
+          ['Esc', 'The Menu'],
+        ],
+      },
+    ],
+    touch: [{ label: 'On the Road', rows: [['Walk', 'Hold to walk on'], ['Run', 'Hold to run'], ['Drag', 'Look about'], ['A dot', 'Go to that stage']] }],
+    tips: [
+      ['The road walks itself', 'Leave the keys and it walks on, stopping where something happens. Space turns it off and on.'],
+      ['Your part', 'At some moments the road stops and a card asks you to act: press, hold, keep a rhythm or choose a word. Leave it, and the company does it after a while.'],
+      ['The stages', 'Each dot along the foot is a stage: press one to go there. A long press or a right click on one you’ve passed opens its lore.'],
+      ['Coming back', 'It keeps your place. Come back and it offers to carry on from where you were.'],
     ],
   },
   '/middle-earth/place': {
@@ -447,9 +494,10 @@ export const PAGES = {
     tips: [
       ['Swinging', 'Let go on the upswing for a perfect release. Hold on with nothing to catch for web wings. Race the swing tour’s rings round the compound.'],
       ['The stones', 'Win a building’s game and its stone hangs over the door. The Space Stone opens a portal over the helipad: walk under it to Titan.'],
+      ['A link to each game', 'Each game has an address of its own, #/avengers/ and its building: workshop, lawn, training, range, operations, lab, gate or hangar. It opens at once over the compound; Esc or Back closes it.'],
       ['Other players', 'See other players goes online: everyone else on the compound shows as a hologram with their name over them.'],
       ['The gate: Thwip!', 'Spider-Man, late for school. Hold to web the wall ahead and swing, let go to fly; let go on the upswing for a perfect. Grab Peter’s backpacks, beat the bell, keep off the street.'],
-      ['Without 3D', 'The compound is drawn from the air, and its pins open each game in its simple version.'],
+      ['Without 3D', 'The compound is drawn from the air. Pick a pin to find its building on the ops board below, where Play opens its game.'],
     ],
   },
   '/scranton': {
@@ -518,31 +566,7 @@ export const PAGES = {
       ['Others online', 'Other drivers show as ghost Azteks.'],
     ],
   },
-  '/c-137': {
-    about: ABOUT['/c-137'],
-    keys: [
-      { label: 'Walking', rows: [['W A S D / ← ↑ ↓ →', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump'], ['Click, then the mouse', 'Look round (Esc lets go)'], ['E', 'Doors, the cruiser, the games, the portal gun on Rick’s bench'], ['P', 'The portal gun, from anywhere'], ['M', 'Things to do']] },
-      { label: 'In the cruiser', rows: [['W A S D', 'Fly'], ['Space', 'Climb'], ['Shift', 'Drop'], ['E', 'Land (slow, over open ground)']] },
-      { label: 'Portal panic', rows: [['W A S D', 'Move'], ['Mouse', 'Aim: the gun fires on its own'], ['F', 'Auto-fire off (then hold the mouse to fire)'], ['Space / Shift', 'Portal-dash'], ['1 2 3', 'Take a gadget'], ['P', 'Pause']] },
-      { label: 'Total Rickall', rows: [['Mouse', 'Aim (click first to hold the pointer)'], ['E', 'Remember the one in the crosshair'], ['F / Click', 'Shoot them'], ['Tab', 'Lock on: the crosshair stays on them as you move'], ['Esc', 'Stop the game']] },
-      { label: 'Through the portal', rows: [['E', 'Talk, take, look, free: whatever the prompt says'], ['F', 'Fire, in a fight (Evil Rick’s lair, the Blood Dome)'], ['Tab', 'Lock on, in a fight: Morty turns to face them'], ['Run', 'From whoever’s after you: the map shows them red']] },
-    ],
-    touch: [
-      { rows: [['Stick', 'Walk, or fly'], ['Swipe', 'Look round'], ['Tap', 'Jump, climb, drop and act, on their buttons'], ['Portal gun', 'Its button at the top: pick where the garage portal goes']] },
-      { label: 'Total Rickall', rows: [['Swipe', 'Aim'], ['Tap', 'Shoot the one in the crosshair (or Remember and Shoot, on their buttons)'], ['Lock', 'The crosshair stays on them as you move']] },
-      { label: 'Through the portal', rows: [['Tap', 'The star fires, in a fight'], ['Lock', 'Face whoever you’re fighting (on by itself when they come close)']] },
-    ],
-    tips: [
-      ['The portal gun', 'It’s on Rick’s bench in the garage: E there, or P (its button on a phone) anywhere, and pick a place. Then step through the portal on the garage’s west wall: twenty-six places from the show, and Blips and Chitz. Everyone in them does something; some of them come for you, and caught, you’re back at the door. Three slips to spot, a ticket to find, a cell to open, a ring to step into.'],
-      ['The planets', 'Gazorpazorp, Planet Squanch, Bird World and the rest of the show’s planets are on the universe map, in the Rick and Morty sector (through the green portal beside the Rick and Morty planet): land on one and you’re in it. What you do there counts on this list (M) too.'],
-      ['Portal panic', 'Three waves in each of four dimensions; a gadget from Rick’s bench after each, and a boss to portal on. Rick, Morty or Pickle Rick. A controller works too.'],
-      ['Total Rickall', 'Pick up the egg on the living-room bookcase. A parasite only ever leaves good memories of itself, so shoot the ones nobody remembers a bad day with, and nobody else.'],
-      ['The Meeseeks box', 'Press the button and give him a task. Give him one he can’t do and he gets help.'],
-      ['Interdimensional cable', 'Turn the dial.'],
-      ['A look through', 'Past the street, the page’s Fire the portal gun button shows you another dimension. It’s only a look: the gun that takes you is Rick’s, on his bench (P).'],
-      ['The Smiths', 'Four of them are site colours. Jerry can ask.'],
-    ],
-  },
+  '/c-137': { about: ABOUT['/c-137'], ...C137 },
   // a Rick and Morty planet, landed on from the universe map (/c-137/<id>)
   '/c-137/planet': {
     about: 'A planet from the show, landed on from the universe map. Gazorpazorp is a whole world: the cruiser sets down and you climb out as Rick, Morty beside you. The others you walk into as Morty, through a portal, with something to do.',
@@ -552,12 +576,13 @@ export const PAGES = {
           ['W A S D / ← ↑ ↓ →', 'Walk'],
           ['Shift', 'Run'],
           ['Space', 'Jump'],
-          ['Drag', 'Look round'],
+          ['Click, then the mouse', 'Look round (Esc lets go)'],
           ['E', 'Talk, take, ride, get in the cruiser: whatever the prompt says'],
           ['F', 'Fire the portal gun (on a planet the cruiser landed on)'],
           ['M', 'Things to do'],
           ['B', 'Hold for the emote wheel'],
-          ['Esc', 'Back to the cruiser and up to space'],
+          ['H', 'The Hangar: the crew’s looks, and the cruiser’s arms, powers, skills and shipyard (C, on a small planet, opens it on the crew)'],
+          ['Esc', 'On Gazorpazorp, the menu: the world, Back to space, the Hangar, settings and help (on a planet you walked into, the portal behind you is the way out)'],
         ],
       },
       {
@@ -578,12 +603,13 @@ export const PAGES = {
       ['Run', 'Some of the people here come for you. Caught, you’re back where you came in.'],
       ['Rides', 'Where the cruiser set down there’s something to ride: the rock sled on Gazorpazorp. E at it gets on; a hover rides over water as well as sand.'],
       ['A minute', 'On Planet Squanch and the Purge Planet, once it goes wrong, get back through the portal inside a minute.'],
+      ['The games', 'Bird World, Gear World and Pluto each have a game, with its meter in the corner: the crystals, the city’s cogs, the king’s ear. Lose and you’re back at the portal to try again.'],
       ['The list', 'On a planet you walked into, what you do counts on Dimension C-137’s list of things to do too.'],
     ],
   },
   '/c-137/citadel': {
     about: ABOUT['/c-137/citadel'],
-    keys: [{ rows: [...WALK, ['1 2 3 4', 'Answer'], ['Space', 'Drop a wafer (Simple Rick’s)'], ['Esc', 'Leave a scene']] }],
+    keys: [{ rows: [...WALK, ['1 2 3 4', 'Answer'], ['Space', 'Drop a wafer (Simple Rick’s)'], ['Esc', 'Leave a scene'], ['H', 'The Hangar: the crew’s looks, and the cruiser’s arms, powers, skills and shipyard'], ['C', 'The Hangar, on the crew']] }],
     touch: [{ rows: [...WALK_TOUCH, ['Tap', 'The prompt, and the answers']] }],
     tips: [
       ['Morty Day Care', 'Six Mortys are loose. They run from you, so come at them from the far side and drive them through the gate.'],
@@ -591,6 +617,7 @@ export const PAGES = {
       ['The Council', 'Answer the way C-137 would. Grovelling gets you held in contempt.'],
       ['Election day', 'Once the first three are done: hear out three voters, then vote at Candidate Morty’s booth.'],
       ['Red alert', 'The Cop Ricks see in a cone and hear you running. The core, the kiosks and the planters hide you; the benches don’t. Get to the hangar.'],
+      ['The story', 'The Citadel is episode 10 of the story: its step heads the line at the top, and getting away in the cruiser ends it.'],
     ],
   },
   '/dot-matrix': {

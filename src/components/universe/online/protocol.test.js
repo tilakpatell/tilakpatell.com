@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAMAGE_MAX, FLAG, FLOOD, GUARD, NAME_MAX, PACK_MAX, PUNCH_MAX, RATES, STALE_MS, aimedAt, allyStep, cleanName, createLimiter, hitCounts, hunterHitCounts, randomCallsign, readAlly, readCursor, readFoot, readHello, readHit, readHunterHit, readPack, readPose, readRam, readShot, ramCounts, RAM_MAX, sample, writeCursor, writeFactions, writeFoot, writeLooksWire, writePack, writePose, writeShot } from './protocol';
+import { DAMAGE_MAX, FLAG, FLOOD, GUARD, NAME_MAX, PACK_MAX, PACK_NEAR, PUNCH_MAX, RATES, STALE_MS, aimedAt, allyStep, cleanName, createLimiter, hitCounts, hunterHitCounts, randomCallsign, readAlly, readCursor, readFoot, readHello, readHit, readHunterHit, readPack, readPose, readRam, readShot, ramCounts, RAM_MAX, readTiersWire, sample, writeCursor, writeFactions, writeFoot, writeLooksWire, writePack, writePose, writeShot, writeTiersWire } from './protocol';
 import { STOCK_LOADOUT, writeOutfit } from '../outfit';
 import { CONTACT } from '../../../lib/combat/contact';
 import { STOCK_BUILD, writeBuild } from '../shipyard/build';
@@ -51,6 +51,16 @@ describe('readHello', () => {
     expect(h.factions).toEqual(NO_FACTIONS);
     expect(h).toMatchObject({ name: 'Old Timer', kind: 'falcon', kills: 2, where: '/universe' });
   });
+  it('reads the tiers a hull wears, Mk I for an older build or junk, never past Mk V', () => {
+    expect(readHello({ n: 'Old Timer' }).tiers).toEqual({ hold: 1, scanner: 1 });
+    expect(readHello({ n: 'A', t: [3, 5] }).tiers).toEqual({ hold: 3, scanner: 5 });
+    expect(readHello({ n: 'A', t: [9, 2.5] }).tiers).toEqual({ hold: 1, scanner: 1 });
+    expect(readHello({ n: 'A', t: 'h5' }).tiers).toEqual({ hold: 1, scanner: 1 });
+    expect(writeTiersWire({ hold: 1, scanner: 1 })).toBe(null);
+    expect(writeTiersWire(null)).toBe(null);
+    expect(writeTiersWire({ hold: 3, scanner: 1, engines: 5 })).toEqual([3, 1]);
+    expect(readTiersWire(writeTiersWire({ hold: 5, scanner: 4 }))).toEqual({ hold: 5, scanner: 4 });
+  });
   it('lv is clamped and f is whitelisted', () => {
     expect(readHello({ n: 'A', lv: 99 }).level).toBe(11);
     expect(readHello({ n: 'A', lv: 7 }).level).toBe(7);
@@ -78,11 +88,11 @@ describe('readHello', () => {
   });
 
   it('reads a hello and cleans it', () => {
-    expect(readHello({ n: ' Ace ', k: 'xwing', c: 3, w: '/middle-earth' })).toEqual({ name: 'Ace', kind: 'xwing', loadout: STOCK_LOADOUT, build: null, looks: null, kills: 3, where: '/middle-earth', level: 1, factions: NO_FACTIONS });
+    expect(readHello({ n: ' Ace ', k: 'xwing', c: 3, w: '/middle-earth' })).toEqual({ name: 'Ace', kind: 'xwing', loadout: STOCK_LOADOUT, build: null, looks: null, kills: 3, where: '/middle-earth', level: 1, factions: NO_FACTIONS, tiers: { hold: 1, scanner: 1 } });
   });
   it('drops an unknown ship and bad kills', () => {
-    expect(readHello({ n: 'A', k: '<img>', c: -5, w: 'javascript:alert(1)' })).toEqual({ name: 'A', kind: null, loadout: STOCK_LOADOUT, build: null, looks: null, kills: 0, where: null, level: 1, factions: NO_FACTIONS });
-    expect(readHello({ n: '', k: null, c: 'lots' })).toEqual({ name: 'Pilot', kind: null, loadout: STOCK_LOADOUT, build: null, looks: null, kills: 0, where: null, level: 1, factions: NO_FACTIONS });
+    expect(readHello({ n: 'A', k: '<img>', c: -5, w: 'javascript:alert(1)' })).toEqual({ name: 'A', kind: null, loadout: STOCK_LOADOUT, build: null, looks: null, kills: 0, where: null, level: 1, factions: NO_FACTIONS, tiers: { hold: 1, scanner: 1 } });
+    expect(readHello({ n: '', k: null, c: 'lots' })).toEqual({ name: 'Pilot', kind: null, loadout: STOCK_LOADOUT, build: null, looks: null, kills: 0, where: null, level: 1, factions: NO_FACTIONS, tiers: { hold: 1, scanner: 1 } });
   });
   it('reads the paint job and parts fitted, and only ones it knows', () => {
     const l = { ...STOCK_LOADOUT, paint: 'sith', booster: 'portal', guns: 'fusion', fins: 'fins' };
@@ -171,7 +181,7 @@ describe('poses', () => {
     expect(p.x).toBe(54000);
     expect(p.z).toBe(-70000);
     expect(p.speed).toBe(4000);
-    expect(readPose([0, 1e9, 0, 0, 0, 0, 0, 0, 0]).y).toBe(1300); // (the height is as it was)
+    expect(readPose([0, 1e9, 0, 0, 0, 0, 0, 0, 0]).y).toBe(62000); // (the height clamp is gone: sectorless poses reach SEC_FAR up)
   });
   it('carries the sector out in the Expanse, with x and z from its middle, and reads one without as the authored map', () => {
     const out = writePose({ ...ship, x: 185184.78, y: 5, z: -121500 });
@@ -190,6 +200,30 @@ describe('poses', () => {
     expect(readPose([1, 2, 3, 0, 0, 0, 5, 0, 2, 100, 'main']).sec).toBeUndefined();
     // (an Expanse pose is kept near its own sector)
     expect(readPose([1e9, 0, 0, 0, 0, 0, 0, 0, 0, 100, 'E:1,0']).x).toBe(120000 + 62000);
+  });
+  it('carries the sector in 3D, and a two-number pose from an older build reads as before', () => {
+    const out = writePose({ ...ship, x: 185184.78, y: 70000, z: -121500 });
+    expect(out[10]).toBe('E:2,-1,1');
+    expect(out[1]).toBeCloseTo(-50000, 1);
+    const p = readPose(out);
+    expect(p.y).toBeCloseTo(70000, 1);
+    expect(p.sec).toBe('E:2,-1,1');
+    expect(readPose(writePose({ ...ship, y: 50000 })).y).toBe(50000);
+    expect(readPose(writePose({ ...ship, y: 50000 })).sec).toBeUndefined();
+    const old = readPose([1, 2, 3, 0, 0, 0, 5, 0, 2, 100, 'E:2,-1']);
+    expect([old.x, old.y, old.z]).toEqual([240001, 2, -119997]);
+    expect(readPose([1, 2, 3, 0, 0, 0, 5, 0, 2, 100, 'E:1,0,x']).sec).toBeUndefined();
+    expect(readPose([1, 2, 3, 0, 0, 0, 5, 0, 2, 100, 'X:1,0']).sec).toBeUndefined();
+  });
+  it('writes a pose whose position isn’t a number without throwing (its sector key parses as none), and that pose doesn’t read', () => {
+    const out = writePose({ ...ship, x: Infinity });
+    expect(out).toHaveLength(10); // (no sector on it)
+    expect(readPose(out)).toBeNull();
+  });
+  it('reads a shot from far out, held to its pilot', () => {
+    const from = { x: 500000, y: 0, z: 0, speed: 0 };
+    expect(readShot([500000, 0, 0, 1, 0, 0], from)).not.toBeNull();
+    expect(readShot([501000, 0, 0, 1, 0, 0], from)).toBeNull();
   });
   it('says when a pilot is riding a lane, and an old pose says they are not', () => {
     expect(FLAG.lane).toBe(8);
@@ -288,8 +322,11 @@ describe('shots', () => {
   });
   it('carries the weapon, and reads an unknown one as the blaster', () => {
     expect(readShot(writeShot({ x: 1, y: 2, z: 3 }, [0, 0, -20], 2)).w).toBe(2);
-    expect(readShot([1, 2, 3, 0, 0, -20, 7]).w).toBe(0);
+    expect(readShot([1, 2, 3, 0, 0, -20, 15]).w).toBe(0);
     expect(readShot([1, 2, 3, 0, 0, -20, 'x']).w).toBe(0);
+  });
+  it('carries the skill tree’s four by their own codes', () => {
+    for (const w of [7, 8, 9, 10]) expect(readShot([1, 2, 3, 0, 0, -20, w]).w).toBe(w);
   });
 
   it('a shot code past the table reads as the blaster', () => {
@@ -307,7 +344,7 @@ describe('shots', () => {
   it('reads a shot fired anywhere in the spread universe', () => {
     const s = readShot(writeShot({ x: 45000, y: 0, z: -70000 }, [0, 0, -20]));
     expect(s.p).toEqual([45000, 0, -70000]);
-    expect(readShot([1e9, 0, 0, 0, 0, -20]).p[0]).toBe(90000);
+    expect(readShot([1e13, 0, 0, 0, 0, -20]).p[0]).toBe(1e12); // (the bound is 1e12 now, not FAR)
   });
 });
 
@@ -339,6 +376,10 @@ describe('rams', () => {
     expect(ramCounts(peer({ ramAt: 900 }), me, 8, 900 + CONTACT.cool * 1000)).toBe(8);
     expect(ramCounts(peer(), null, 8, 1000)).toBeNull();
   });
+  it('ignores a mate in your party, as it does an ally (mates.js)', () => {
+    expect(ramCounts(peer({ mate: true }), me, 8, 1000)).toBeNull();
+    expect(ramCounts(peer({ mate: false }), me, 8, 1000)).toBe(8);
+  });
 });
 
 describe('hits', () => {
@@ -357,6 +398,10 @@ describe('hits', () => {
     expect(hitCounts(peer({ ally: 'ally' }), me, 1200)).toBe(false);
     expect(hitCounts(peer({ blocked: true }), me, 1200)).toBe(false);
     expect(hitCounts(peer(), me, 1000 + GUARD.shotWindow + 1)).toBe(false);
+  });
+  it('ignores a mate in your party, as it does an ally (mates.js)', () => {
+    expect(hitCounts(peer({ mate: true }), me, 1200)).toBe(false);
+    expect(hitCounts(peer({ mate: false }), me, 1200)).toBe(true);
   });
   it('ignores a hit from a shot that went nowhere near you', () => {
     const wide = { p: [5, 0, 0], v: [0, 0, -18], at: 1000 }; // fired off to the side
@@ -426,7 +471,9 @@ describe('the hunters after a pilot', () => {
       [5, 'tie', 1e9, 0, 0, 1e9, 'fast', 0, 1e9],
       [5, 'tie', 0, 0, 0, 0, 0, 0, 1], // the same one twice
     ]);
-    expect(got).toEqual([{ id: 5, kind: 'tie', x: 90000, y: 0, z: 0, vx: 80, vy: 0, vz: 0, hp: 99 }]);
+    // (a billion out is somewhere now: the endless universe has no edge, and
+    // its pilot's last pose, PACK_NEAR, is what keeps a hunter honest)
+    expect(got).toEqual([{ id: 5, kind: 'tie', x: 1e9, y: 0, z: 0, vx: 80, vy: 0, vz: 0, hp: 99 }]);
   });
   it('reads hunters anywhere in the spread universe', () => {
     expect(readPack([[1, 'tie', 20000, 0, -70000, 0, 0, 0, 1]])[0]).toMatchObject({ x: 20000, z: -70000 });
@@ -451,6 +498,40 @@ describe('the hunters after a pilot', () => {
   it('has a share of messages for both', () => {
     expect(RATES.pack).toBeTruthy();
     expect(RATES.hhit).toBeTruthy();
+  });
+});
+
+describe('a pack out in the endless universe', () => {
+  const far = [1.2e8, 4e7, -3e7]; // (a hundred million out, forty million up)
+  const from = { x: far[0], y: far[1], z: far[2] };
+  const at = (dx, dy = 0, dz = 0, id = 1) => [id, 'tie', far[0] + dx, far[1] + dy, far[2] + dz, 0, 0, 0, 1];
+  it('keeps a hunter where it is, however far out and however high', () => {
+    expect(readPack([[1, 'tie', ...far, 0, 0, 0, 1]])[0]).toMatchObject({ x: far[0], y: far[1], z: far[2] });
+    expect(readPack([[1, 'tie', 0, 50000, 0, 0, 0, 0, 1]])[0].y).toBe(50000); // (above home, past the old ±1,300)
+    expect(readPack([[1, 'tie', 0, -50000, 0, 0, 0, 0, 1]])[0].y).toBe(-50000);
+    // and through the wire, to the hundredth
+    expect(readPack(JSON.parse(JSON.stringify(writePack([[1, 'tie', far[0] + 0.123, far[1], far[2], 0, 0, 0, 1]]))))[0].x).toBe(far[0] + 0.12);
+  });
+  it('clamps a hunter past the universe’s reach, as a shot is', () => {
+    expect(readPack([[1, 'tie', 1e13, 0, 0, 0, 0, 0, 1]])[0].x).toBe(1e12);
+    expect(readPack([[1, 'tie', 0, -1e13, 0, 0, 0, 0, 1]])[0].y).toBe(-1e12);
+    expect(readPack([[1, 'tie', 0, 0, Infinity, 0, 0, 0, 1]])).toEqual([]); // (no number at all)
+  });
+  it('leaves out a hunter too far from its pilot’s last pose to be after them', () => {
+    expect(readPack([at(300)], from)).toHaveLength(1);
+    expect(readPack([at(5000)], from)).toEqual([]);
+    // (in three dimensions: straight up is as far as straight out)
+    expect(readPack([at(0, 5000)], from)).toEqual([]);
+    expect(readPack([at(0, 0, -300)], from)).toHaveLength(1);
+    // just inside and just past
+    expect(readPack([at(PACK_NEAR - 1, 0, 0, 1), at(PACK_NEAR + 1, 0, 0, 2)], from).map((h) => h.id)).toEqual([1]);
+    // the rest of the pack is kept
+    expect(readPack([at(5000, 0, 0, 1), at(20, 0, 0, 2), at(-40, 10, 0, 3)], from).map((h) => h.id)).toEqual([2, 3]);
+  });
+  it('reads an older pilot’s pack, near home, as before', () => {
+    const old = [[7, 'tie', 10.12, -2, 30, 19, 0, -1.3, 1]];
+    expect(readPack(old)).toEqual([{ id: 7, kind: 'tie', x: 10.12, y: -2, z: 30, vx: 19, vy: 0, vz: -1.3, hp: 1 }]);
+    expect(readPack(old, { x: 0, y: 0, z: 0 })).toEqual(readPack(old));
   });
 });
 

@@ -4,8 +4,10 @@
 // them, staggered ring to ring), over a wraparound console of switches,
 // little screens and dials, the two yokes, and the hyperdrive levers between
 // the seats (click them to go). Out of the glass, a desert planet under two
-// suns. Going: the levers go forward, Chewie roars, the stars stretch into
-// lines, the blue tunnel, and the flash.
+// suns. You're Han: the game's own (./pilot.js), your hands on the yoke.
+// Going: you lean in and push the levers home, Chewie's hand on them with
+// yours, he roars, the stars stretch into lines, the blue tunnel, the jump
+// presses you back into the seat, and the flash.
 //
 // The cockpit's floor is y = 0; the canopy's axis runs down −z at x = 0,
 // between the seats. Units are metres.
@@ -14,8 +16,14 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { blinkers, consoleMaps, consoleMat, glassMat, glowSprite, plated, platingMaps, rng, roundedBox, screen, tubeAlong } from '../kit';
 import { hyperspace, planet, sky } from '../space';
-import { loadCrew, nudge, prefetchCrew } from '../crew';
-import { clamp01, smooth } from '../timeline';
+import { loadCrew, loadGameCrew, nudge, nudgeWorld, prefetchGameCrew } from '../crew';
+import { clamp01, plan as planOf, smooth } from '../timeline';
+import { loadPilot } from '../pilot';
+import { falconHands } from '../hands';
+import { falconDetail } from './falconDetail';
+import { reach } from '../../../lib/three/ik';
+import { shadowRadius } from '../levels';
+import { dimmer } from '../dim';
 import { loadTexture } from '../../../lib/three/textures';
 
 const EYE = [-0.42, 1.16, 0.3];
@@ -33,6 +41,14 @@ const SUNS = [
 
 // the launch: the stars stretch until SNAP (ms), then the tunnel
 const SNAP = 2150;
+// how far ahead of the seats the hyperdrive levers' pedestal stands, and your
+// yoke's handles: in reach of the game's Han, sat back, and leaning in
+const LEVER_Z = -0.3;
+const YOKE_Z = -0.24;
+// a palm over a knob, not in it
+const PAW_LIFT = new THREE.Vector3(0.012, 0.035, 0);
+const PALM_LIFT = new THREE.Vector3(-0.02, 0.03, 0);
+const PLAN = planOf('falcon');
 
 const coneR = (u) => R0 + (R1 - R0) * u;
 const coneZ = (u) => Z0 + (Z1 - Z0) * u;
@@ -43,7 +59,8 @@ const conePoint = (u, a, inset = 0) => {
 };
 
 export function prefetch() {
-  prefetchCrew(['chewie', 'chewie-sit']);
+  prefetchGameCrew('chewie');
+  prefetchGameCrew('han');
 }
 
 // a box from a to b, `w` wide and `d` deep, its width lying along `side`
@@ -232,24 +249,28 @@ function numbers(g, w, h, t) {
   g.globalAlpha = 1;
 }
 
-export async function build({ rich, coarse, renderer }) {
+export async function build({ rich, level, coarse, renderer, reduced = false, pilot: seated = false }) {
   const inside = new THREE.Group();
   const outside = new THREE.Group();
   const r = rng(7);
+  // you, as the game's Han (./pilot.js), fetched beside everything else; not
+  // at the lowest level, which has the cockpit as it was
+  const pilotLoad = seated && level?.id !== 'low' ? loadPilot('han', { eye: EYE, hips: [-0.42, 0.56, 0.36] }).catch(() => null) : null;
 
   // ── materials ──
   const hullMaps = platingMaps({ base: '#8f8b82', cols: 5, rows: 4, seed: 12, grime: 0.45, scuffs: 70 });
   const darkMaps = platingMaps({ base: '#4a4b4d', cols: 3, rows: 2, seed: 4, grime: 0.3, rivets: false });
   const hull = plated(hullMaps, { rx: 3, ry: 2, metalness: 0.3 });
   const darkHull = plated(darkMaps, { rx: 2, ry: 2, metalness: 0.45, color: 0xd8d8d8 });
-  const frameMat = plated(darkMaps, { rx: 6, ry: 6, metalness: 0.7, color: 0xc4c6ca, bump: 0.3 });
+  const frameMat = plated(darkMaps, { rx: 6, ry: 6, metalness: 0.6, color: 0xb8babd, bump: 0.3 });
   const trim = new THREE.MeshStandardMaterial({ color: 0x2b2c2f, roughness: 0.5, metalness: 0.7 });
   const black = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.7, metalness: 0.3 });
-  const chrome = new THREE.MeshStandardMaterial({ color: 0xd9dce0, roughness: 0.2, metalness: 1 });
+  // (brushed, not a mirror: a polished one caught the jump's light as a white bar)
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.34, metalness: 1 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9, metalness: 0 });
   const redPlastic = new THREE.MeshStandardMaterial({ color: 0x9c2219, roughness: 0.35, metalness: 0 });
   const leather = new THREE.MeshStandardMaterial({ color: 0x5b4636, roughness: 0.72, metalness: 0 });
-  const faces = [0, 1, 2, 3, 4].map((k) => consoleMat(consoleMaps({ w: 512, h: 320, seed: 30 + k, base: k % 2 ? '#2c2d30' : '#34322e', lit: 0.3 + k * 0.04 }), { glow: 1.5 }));
+  const faces = [0, 1, 2, 3, 4].map((k) => consoleMat(consoleMaps({ w: 512, h: 320, seed: 30 + k, base: k % 2 ? '#2c2d30' : '#34322e', lit: 0.3 + k * 0.04 }), { glow: 1.25 }));
 
   // ── the canopy ──
   const frame = new THREE.Mesh(canopyFrame(), frameMat);
@@ -354,6 +375,11 @@ export async function build({ rich, coarse, renderer }) {
       togs.push(new THREE.Matrix4().compose(onFace(k, u0 + (i - (n - 1) / 2) * 0.021, v, 0.004), q.clone().multiply(flip), new THREE.Vector3(1, 1, 1)));
     }
   }
+  // the finer things (./falconDetail.js): rivets, conduit, knobs, and the
+  // overhead banks' switches, drawn with these
+  const detail = falconDetail({ cone: { point: conePoint, z: coneZ, r: coneR, glass: GLASS, r0: R0, z0: Z0 }, onFace, faceQuat, overhead: over.children, mats: { trim, black } });
+  inside.add(detail.group);
+  togs.push(...detail.toggles);
   const toggles = new THREE.InstancedMesh(togGeo, chrome, togs.length);
   togs.forEach((m, i) => toggles.setMatrixAt(i, m));
   inside.add(toggles);
@@ -371,46 +397,56 @@ export async function build({ rich, coarse, renderer }) {
   inside.add(lights.mesh);
 
   // ── the yokes ──
+  // (yours out on a long column, its handles where Han's hands are, sat back:
+  // his seat is further back than Chewie's)
   const yokes = new THREE.Group();
+  const grips = { left: new THREE.Vector3(), right: new THREE.Vector3() };
   for (const sx of [-0.42, 0.42]) {
+    const z = sx < 0 ? YOKE_Z : -0.48;
     const col = tubeAlong(
       [
         [sx, 0.84, -0.6],
-        [sx, 0.85, -0.5],
+        [sx, 0.85, z - 0.02],
       ],
       0.018,
       { segs: 2, radial: 12 },
     );
     const bar = tubeAlong(
       [
-        [sx - 0.13, 0.96, -0.48],
-        [sx - 0.13, 0.88, -0.49],
-        [sx - 0.08, 0.85, -0.5],
-        [sx + 0.08, 0.85, -0.5],
-        [sx + 0.13, 0.88, -0.49],
-        [sx + 0.13, 0.96, -0.48],
+        [sx - 0.13, 0.96, z],
+        [sx - 0.13, 0.88, z - 0.01],
+        [sx - 0.08, 0.85, z - 0.02],
+        [sx + 0.08, 0.85, z - 0.02],
+        [sx + 0.13, 0.88, z - 0.01],
+        [sx + 0.13, 0.96, z],
       ],
       0.012,
       { segs: 40, radial: 10 },
     );
-    yokes.add(new THREE.Mesh(col, trim), new THREE.Mesh(bar, black));
+    // (a collar where the column meets the console, and a hub at the bar)
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.04, 0.05, 16).rotateX(Math.PI / 2), black);
+    collar.position.set(sx, 0.84, -0.6);
+    const hub = new THREE.Mesh(roundedBox(0.07, 0.05, 0.05, 0.012), trim);
+    hub.position.set(sx, 0.855, z - 0.02);
+    yokes.add(new THREE.Mesh(col, trim), new THREE.Mesh(bar, black), collar, hub);
     for (const gx of [-0.13, 0.13]) {
       const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.07, 12), rubber);
-      grip.position.set(sx + gx, 0.93, -0.48);
+      grip.position.set(sx + gx, 0.93, z);
       const button = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.01, 8), redPlastic);
-      button.position.set(sx + gx, 0.968, -0.48);
+      button.position.set(sx + gx, 0.968, z);
       yokes.add(grip, button);
+      if (sx < 0) grips[gx < 0 ? 'left' : 'right'].set(sx + gx, 0.925, z + 0.005);
     }
   }
   inside.add(yokes);
 
   // ── the hyperdrive levers, between the seats ──
   const pedestal = new THREE.Mesh(roundedBox(0.22, 0.86, 0.3, 0.03), darkHull);
-  pedestal.position.set(0, 0.43, -0.5);
+  pedestal.position.set(0, 0.43, LEVER_Z);
   inside.add(pedestal);
   const pedTop = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.28), faces[2]);
   pedTop.rotation.x = -Math.PI / 2 + 0.3;
-  pedTop.position.set(0, 0.87, -0.5);
+  pedTop.position.set(0, 0.87, LEVER_Z);
   inside.add(pedTop);
   const slotMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 1 });
   const levers = [];
@@ -418,11 +454,11 @@ export async function build({ rich, coarse, renderer }) {
   for (let i = 0; i < 3; i++) {
     const x = -0.045 + i * 0.045;
     const slot = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.004, 0.12), slotMat);
-    slot.position.set(x, 0.875, -0.5);
+    slot.position.set(x, 0.875, LEVER_Z);
     slot.rotation.x = 0.3;
     inside.add(slot);
     const pivot = new THREE.Group();
-    pivot.position.set(x, 0.86, -0.5);
+    pivot.position.set(x, 0.86, LEVER_Z);
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.007, 0.15, 10), chrome);
     arm.position.y = 0.075;
     const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.034, 14), i === 1 ? redPlastic : black);
@@ -435,12 +471,12 @@ export async function build({ rich, coarse, renderer }) {
   }
   // an easy thing to hit: a box round all three
   const hitBox = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.24), new THREE.MeshBasicMaterial({ visible: false }));
-  hitBox.position.set(0, 0.97, -0.44);
+  hitBox.position.set(0, 0.97, LEVER_Z + 0.06);
   inside.add(hitBox);
   // a ring of light round their base, so the eye finds them
   const leverRing = new THREE.Mesh(new THREE.RingGeometry(0.08, 0.084, 48), new THREE.MeshBasicMaterial({ color: '#ffb35c', toneMapped: false, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
   leverRing.rotation.x = -Math.PI / 2 + 0.3;
-  leverRing.position.set(0, 0.879, -0.5);
+  leverRing.position.set(0, 0.879, LEVER_Z);
   leverRing.scale.set(1.25, 1.6, 1);
   inside.add(leverRing);
 
@@ -483,22 +519,68 @@ export async function build({ rich, coarse, renderer }) {
   // he leans in over the console, his arm out to the levers with yours,
   // and his head comes round to the stars: `launch`, 0…1, set each frame)
   const launch = { k: 0 };
-  const chewie = await loadCrew('chewie', {
-    clip: 'sit',
-    height: 2.28,
-    hips: [0.52, 0.6, 0.06],
-    rough: 0.95,
-    pose: (b) => {
-      const k = launch.k;
-      nudge(b.Spine01, -0.08 + k * 0.22, 0, -k * 0.06);
-      nudge(b.Spine02, k * 0.1, 0, 0);
-      nudge(b.Head, -0.05 - k * 0.12, 0.12 - k * 0.3, 0);
-      // the left arm (toward the middle of the console) forward and down to the levers
-      nudge(b.LeftArm, -k * 1.1, k * 0.25, k * 0.2);
-      nudge(b.LeftForeArm, -k * 0.35, 0, 0);
-    },
-  });
+  // (the 2017 game's own Chewbacca, sat at the controls by the game's
+  // driver's clip; the cockpit's Meshy one stands in if he won't load. The
+  // same lean, look and reach on either: on the game's skeleton, about the
+  // cockpit's own directions, as its bones' axes are not Meshy's)
+  const across = new THREE.Vector3(1, 0, 0); // (to his right: he faces −z)
+  const up = new THREE.Vector3(0, 1, 0);
+  const seatAt = { height: 2.28, hips: [0.52, 0.6, 0.06] };
+  // a lever's knob, where it is now (its pivot's turn this frame)
+  const knobAt = (i, out) => {
+    levers[i].updateWorldMatrix(true, false);
+    return out.set(0, 0.16, 0).applyMatrix4(levers[i].matrixWorld);
+  };
+  // (his hand on the right-hand lever, yours on the other two: his palm over
+  // its knob, the wrist short of it back along his arm)
+  const paw = new THREE.Vector3();
+  const pawShoulder = new THREE.Vector3();
+  const PAW_POLE = new THREE.Vector3(-0.5, -1, 0.3);
+  const chewie =
+    (await loadGameCrew('chewie', {
+      ...seatAt,
+      // (the X-34 driver's clip sits him a quarter turn from the way he
+      // stands: a quarter back, and he faces down −z, to the window)
+      clip: 'ride.landspeeder',
+      face: Math.PI / 2,
+      pose: (b) => {
+        const k = launch.k;
+        // (a turn about `across` that's less than nothing leans him forward, over the console:
+        // hunched from the small of his back, as a Wookiee sits under that roof, or his head is
+        // at the headrest's height and out of the pilot's sight; his head lifted back to the window)
+        nudgeWorld(b.Spine, across, -0.3);
+        nudgeWorld(b.Spine1, across, -(0.3 + k * 0.22));
+        nudgeWorld(b.Spine2, across, -(k * 0.1));
+        nudgeWorld(b.Head, up, 0.12 - k * 0.3);
+        nudgeWorld(b.Head, across, 0.4 - k * 0.12);
+        // the left arm (toward the middle of the console) out to the levers,
+        // his palm on the right-hand knob as they go home (two-bone IK)
+        if (k > 0.001 && b.LeftArm) {
+          knobAt(2, paw).add(PAW_LIFT);
+          b.LeftArm.getWorldPosition(pawShoulder);
+          paw.add(pawShoulder.sub(paw).setLength(0.1));
+          reach(b.LeftArm, b.LeftForeArm, b.LeftHand, paw, PAW_POLE, k);
+        }
+      },
+    })) ??
+    (await loadCrew('chewie', {
+      clip: 'sit',
+      ...seatAt,
+      rough: 0.95,
+      pose: (b) => {
+        const k = launch.k;
+        nudge(b.Spine01, -0.08 + k * 0.22, 0, -k * 0.06);
+        nudge(b.Spine02, k * 0.1, 0, 0);
+        nudge(b.Head, -0.05 - k * 0.12, 0.12 - k * 0.3, 0);
+        // the left arm (toward the middle of the console) forward and down to the levers
+        nudge(b.LeftArm, -k * 1.1, k * 0.25, k * 0.2);
+        nudge(b.LeftForeArm, -k * 0.35, 0, 0);
+      },
+    }));
   if (chewie) inside.add(chewie.group);
+  // and you: Han, his hands on your yoke
+  const pilot = await pilotLoad;
+  if (pilot) inside.add(pilot.group);
 
   // ── light ──
   const hemi = new THREE.HemisphereLight(0x8fa4c8, 0x2a2018, 0.35);
@@ -513,7 +595,10 @@ export async function build({ rich, coarse, renderer }) {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
+    // (the level's map, ./levels.js; softened over the same width at any size)
+    const map = level?.shadows || 1024;
+    key.shadow.mapSize.set(map, map);
+    key.shadow.radius = shadowRadius(level);
     const c = key.shadow.camera;
     c.left = -1.6;
     c.right = 1.6;
@@ -528,9 +613,9 @@ export async function build({ rich, coarse, renderer }) {
       if (o.isMesh && o !== glass && o !== nose) o.receiveShadow = true;
     });
     // he throws a shadow on the console, but takes none (fur and shadow maps
-    // make speckles)
-    if (chewie)
-      chewie.group.traverse((o) => {
+    // make speckles); and so do your arms
+    for (const who of [chewie, pilot])
+      who?.group.traverse((o) => {
         if (!o.isMesh) return;
         o.castShadow = true;
         o.receiveShadow = false;
@@ -551,7 +636,7 @@ export async function build({ rich, coarse, renderer }) {
   inside.add(jump, jump.target);
 
   // ── outside: the desert planet and its two suns ──
-  const space = sky({ seed: 11, nebula: ['#23356a', '#5b2a5e'], band: [0.6, 1, -0.2] });
+  const space = sky({ seed: 11, nebula: ['#23356a', '#5b2a5e'], band: [0.6, 1, -0.2], count: Math.round(5200 * (level?.stars ?? 1)) });
   outside.add(space.group);
   const small = coarse || Math.min(window.innerWidth, window.innerHeight) < 600;
   // (decoded off the main thread, and shared with the universe map's planets)
@@ -560,6 +645,8 @@ export async function build({ rich, coarse, renderer }) {
   world.group.position.set(820, -820, -1900);
   world.body.rotation.set(0.3, 2.2, 0.15);
   outside.add(world.group);
+  // (faded with the suns as the jump takes them, not gone in a frame)
+  const dimWorld = dimmer(world.group);
   const suns = SUNS.map((d, i) => {
     const s = glowSprite(i ? '#ffd9a8' : '#fff4dc', i ? 150 : 210, 1);
     s.position.set(...d).normalize().multiplyScalar(1500);
@@ -569,13 +656,20 @@ export async function build({ rich, coarse, renderer }) {
   const sunHalo = glowSprite('#ffcf8f', 900, 0.22);
   sunHalo.position.copy(suns[0].position);
   outside.add(sunHalo);
-  const hyper = hyperspace({ count: rich ? 2200 : 1300 });
+  const hyper = hyperspace({ count: level?.streaks ?? (rich ? 2200 : 1300) });
   outside.add(hyper.group);
+  // the brighter sun, for the lens's glare (scene.js): as bright as it's drawn
+  const glare = { at: suns[0].position, color: '#fff3dc', k: 1, size: 0.013 };
 
   // the cockpit, as it stands still
   let leverK = 0;
+  const palmA = new THREE.Vector3();
+  const palmB = new THREE.Vector3();
+  const leftHand = { at: grips.left, w: 1 };
+  const rightHand = { at: new THREE.Vector3().copy(grips.right), w: 1 };
   const jumpColor = new THREE.Color();
   const glassLight = new THREE.Color();
+  const blue = new THREE.Color(0.55, 0.75, 1.3);
 
   return {
     inside,
@@ -586,29 +680,42 @@ export async function build({ rich, coarse, renderer }) {
     hfov: 88,
     vmin: 56,
     vmax: 96,
-    exposure: 1.05,
     envIntensity: 0.6,
-    bloom: [0.6, 0.45, 0.8],
     flash: '#eef5ff',
     glance: -0.75, // over at Chewie
     rumble: 1,
+    glare,
     triggers: [hitBox, ...leverHit],
+    // (out of Han's eyes, where he's sat: scene.js)
+    ...(pilot ? { eyeAt: (out) => pilot.eyeAt(out) } : {}),
     resize(w, h, px) {
       hyper.resize(w, h, px);
       space.set({ px });
     },
     launch() {},
     update(dt, t, { launching, t: lt, throttle }) {
-      for (const s of screens) s.tick(t);
+      // (the screens drawn again till the jump's light washes them out)
+      if (!launching || throttle < 0.3) for (const s of screens) s.tick(t);
       lights.tick(t);
-      // the levers: pushed forward in the first moments of the launch
-      const want = launching ? smooth(lt / 380) : 0;
+      // the levers: your hand on them, then pushed home (../hands.js)
+      const moves = falconHands(PLAN, lt, { launching });
+      leverK += (moves.push - leverK) * Math.min(1, dt * 18);
+      levers.forEach((l, i) => (l.rotation.x = 0.45 - leverK * (0.95 + i * 0.04)));
       // (Chewie in over them a moment ahead of you, and easing back once the ship's away)
       launch.k += ((launching ? smooth((lt + 500) / 900) * (1 - smooth((lt - 6000) / 3000)) : 0) - launch.k) * Math.min(1, dt * 3);
       chewie?.update(dt);
+      // you: both hands on the yoke, the right off it to the levers and back,
+      // over the console in an arc; leaning in with it (not with reduced motion)
+      if (pilot) {
+        const k = moves.reach;
+        knobAt(0, palmA);
+        knobAt(1, palmB);
+        palmA.add(palmB).multiplyScalar(0.5).add(PALM_LIFT);
+        rightHand.at.lerpVectors(grips.right, palmA, k).y += 0.07 * Math.sin(Math.PI * k);
+        pilot.set({ lean: reduced ? 0 : moves.lean, left: leftHand, right: rightHand });
+        pilot.update(dt);
+      }
       world.spin(dt);
-      leverK += (want - leverK) * Math.min(1, dt * 18);
-      levers.forEach((l, i) => (l.rotation.x = 0.45 - leverK * (0.95 + i * 0.04)));
       leverRing.material.opacity = launching ? Math.max(0, leverRing.material.opacity - dt * 3) : 0.18 + 0.14 * Math.sin(t * 2.4);
 
       // the jump: stars, the tunnel, its light on everything inside
@@ -618,19 +725,24 @@ export async function build({ rich, coarse, renderer }) {
       const pre = launching ? 1 - smooth((throttle - 0.3) / 0.35) : 1;
       hyper.update(dt, t, { throttle: launching ? throttle : 0, tunnel, shown: 1 });
       space.set({ fade: 0.15 + 0.85 * pre });
+      if (launching) dimWorld(pre);
       world.group.visible = pre > 0.01;
       for (const s of suns) s.material.opacity = pre;
       sunHalo.material.opacity = 0.22 * pre;
+      glare.k = pre;
       const k = hyper.light(jumpColor, { throttle: launching ? throttle : 0, tunnel });
       jump.color.copy(jumpColor);
-      jump.intensity = (k > 0 ? 1.6 : 0) + snap * 6;
+      // (the jump's light on everything inside: enough to turn it blue, not
+      // so much that the brushed metal goes white)
+      jump.intensity = (k > 0 ? 1.1 : 0) + snap * 3.5;
       key.intensity = 2.4 * (0.3 + 0.7 * pre);
-      glassLight.setRGB(1, 0.95, 0.88).lerp(new THREE.Color(0.55, 0.75, 1.3), clamp01(tunnel + throttle * 0.3));
+      glassLight.setRGB(1, 0.95, 0.88).lerp(blue, clamp01(tunnel + throttle * 0.3));
       glassM.userData.setLight?.(glassLight);
       panelGlow.intensity = 0.9 + (launching ? 0.6 * Math.sin(t * 40) * Math.min(1, throttle * 3) : 0);
     },
     dispose() {
       chewie?.dispose();
+      pilot?.dispose();
       renderer.shadowMap.enabled = false;
       tex?.dispose();
       togGeo.dispose();

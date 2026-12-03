@@ -3,7 +3,12 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import RmWorld from '../components/rickmorty/world/RmWorld';
 import { planetPage } from '../components/rickmorty/world/planetMode';
 import { isBigPlanet } from '../components/rickmorty/world/dimensions/destinations';
+import { homeLink } from '../components/rickmorty/adventure/ways';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
+import RmEarnNote from '../components/rickmorty/RmEarnNote';
+import HangarAboard from '../components/hangar/HangarAboard';
+import { useHangarAboard } from '../components/hangar/useHangarAboard';
+import { crewById } from '../components/universe/crews';
 import { useDocumentTitle } from '../lib/hooks';
 
 // (a big planet is the galaxy's surface engine: its code comes only for one)
@@ -22,21 +27,28 @@ export default function RmPlanet() {
   const page = planetPage(planet);
   useDocumentTitle(page?.name ?? 'Dimension C-137');
   const navigate = useNavigate();
+  // the Hangar, its door the world's own (the chip on a small planet, the
+  // button on a big one); on a big one C is the foot's block, so only H opens it
+  const aboard = useHangarAboard('cruiser');
   const space = page?.space;
   // (out to space in the planet's place in the history, so Back from the map doesn't land him on it again)
   const leave = useCallback(() => navigate(space, { replace: true }), [navigate, space]);
   if (!page) return <Navigate to="/c-137" replace />;
   const big = isBigPlanet(page.id);
+  // (a planet walked into has its Home in the HUD; a whole world's is here)
+  const home = big ? homeLink(page) : null;
   return (
     <div className="relative">
       <h1 className="sr-only">{page.name}</h1>
       {big ? (
         <Suspense fallback={null}>
-          <RmSurface id={page.id} onLeave={leave} />
+          <RmSurface id={page.id} onLeave={leave} frozen={aboard.yard.yard} onHangar={aboard.open} skillFx={aboard.fx} />
         </Suspense>
       ) : (
-        <RmWorld start={page.id} onLeave={leave} />
+        <RmWorld start={page.id} onLeave={leave} frozen={aboard.yard.yard} onHangar={aboard.open} cruiser={aboard.stats} />
       )}
+      <HangarAboard yard={aboard.yard} tab={aboard.tab} onTab={aboard.setTab} shipName={crewById('cruiser')?.ship ?? ''} doorAt=".rm-hangar-btn" crewKey={!big} />
+      <RmEarnNote note={aboard.yard.yardNote} />
       <section className="shell relative z-10 py-10 md:py-14" aria-label={`About ${page.name}`}>
         <p className="eyebrow">The Rick and Morty sector</p>
         <p className="lead mt-3 max-w-[62ch]">
@@ -46,6 +58,11 @@ export default function RmPlanet() {
           <Link to={space} replace className="btn btn-primary">
             Back to space
           </Link>
+          {home && (
+            <Link to={home.to} state={home.state} className="btn btn-ghost">
+              {home.label}
+            </Link>
+          )}
           <Link to="/" className="btn btn-ghost">
             Back to the site
           </Link>

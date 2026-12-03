@@ -15,9 +15,12 @@
 //   the nose within the cone (the galaxy's starAhead), of those far enough
 //   off to be stars (past farStars.js's realAt: one nearer is somewhere to
 //   fly to); `keep`, the one it had, is kept a little longer, so the aim
-//   doesn't flick between two close ones
+//   doesn't flick between two close ones. A hand-made place in the cone
+//   always wins: a generated target (gen: true, lane 3's) is aimed at only
+//   with none in it, and then the nearest of them, `keep` while it's in the
+//   cone (the hand-made worlds stay one jump away)
 // jumpPhase(jump, { aligned, age, input }) → 'align' | 'spool' | 'cancel'
-// nameShows({ k, station, picked, viewAll, onFoot, noseDot }) → whether a
+// nameShows({ id, k, station, picked, viewAll, onFoot, noseDot }) → whether a
 //   place's name shows: all of them with the whole map in view (or no
 //   ship); else one that's itself (k < 1: farStars.js's kOf), picked, aimed
 //   at or gone to; else, flying, a star within NAME_CONE of the nose
@@ -30,6 +33,7 @@ import { SUN } from './layout';
 import { isGoal } from './ship';
 import { WONDERS, reachOf } from './deep';
 import { starAhead } from '../galaxy/systems';
+import { NEIGHBOURHOODS, NEIGHBOURHOOD_OF } from './neighbourhoods';
 
 const AIM_CONE = 0.06; // radians either side of the nose
 const STICK = 0.012; // how much nearer another must be to take the aim
@@ -44,19 +48,72 @@ const ALL = [
   ),
 ].filter((t) => t.at && isGoal(t.id));
 
-export const aimTargets = (sector, at) => ALL.filter((t) => t.sector === sector && t.id !== at).map(({ id, at: where, reach }) => ({ id, at: where, reach }));
+// (the map asks every frame: each sector's list, without the place you're
+// at, made once and kept; read, never written)
+const targetLists = new Map(); // sector → (the place you're at → list)
+export const aimTargets = (sector, at) => {
+  let bySector = targetLists.get(sector);
+  if (!bySector) targetLists.set(sector, (bySector = new Map()));
+  let list = bySector.get(at);
+  if (!list) bySector.set(at, (list = ALL.filter((t) => t.sector === sector && t.id !== at).map(({ id, at: where, reach }) => ({ id, at: where, reach }))));
+  return list;
+};
 
+// (the ways to each, written over from call to call: starAhead reads them
+// and keeps none, and they were a record and a list a place every frame)
+const dirs = [];
+const pool = [];
+const realArg = { reach: 0 }; // (realAt's question, kept)
+const nl = (v) => Math.hypot(v[0], v[1], v[2]) || 1;
 export function aimFrom(from, nose, targets, keep = null) {
-  const dirs = [];
+  const made = handMade(from, nose, targets, keep);
+  if (made) return made;
+  // (a generated one: the nearest in the cone, the one it had while it's in it)
+  const cos = Math.cos(AIM_CONE);
+  const len = nl(nose);
+  let best = null;
+  let bestL = Infinity;
   for (const t of targets) {
+    if (!t.gen) continue;
+    const dx = t.at[0] - from[0];
+    const dy = t.at[1] - from[1];
+    const dz = t.at[2] - from[2];
+    const l = Math.hypot(dx, dy, dz) || 1;
+    const c = (dx * nose[0] + dy * nose[1] + dz * nose[2]) / (l * len);
+    if (c < cos) continue;
+    if (t.reach != null) {
+      realArg.reach = t.reach;
+      if (l < realAt(realArg)) continue;
+    }
+    const score = t.id === keep ? -1 : l;
+    if (score < bestL) {
+      bestL = score;
+      best = { id: t.id, angle: Math.acos(Math.min(1, c)) };
+    }
+  }
+  return best;
+}
+function handMade(from, nose, targets, keep) {
+  let n = 0;
+  for (const t of targets) {
+    if (t.gen) continue;
     const dx = t.at[0] - from[0];
     const dy = t.at[1] - from[1];
     const dz = t.at[2] - from[2];
     const l = Math.hypot(dx, dy, dz) || 1;
     // (only a star: a place near enough to be itself is somewhere to fly to)
-    if (t.reach != null && l < realAt({ reach: t.reach })) continue;
-    dirs.push({ id: t.id, dir: [dx / l, dy / l, dz / l] });
+    if (t.reach != null) {
+      realArg.reach = t.reach;
+      if (l < realAt(realArg)) continue;
+    }
+    const d = pool[n] ?? (pool[n] = { id: null, dir: [0, 0, 0] });
+    d.id = t.id;
+    d.dir[0] = dx / l;
+    d.dir[1] = dy / l;
+    d.dir[2] = dz / l;
+    dirs[n++] = d;
   }
+  dirs.length = n;
   return starAhead(null, nose, { within: AIM_CONE, keep, stick: STICK, dirs });
 }
 
@@ -66,8 +123,15 @@ export function jumpPhase(jump, { aligned, age, input }) {
   return aligned > JUMP.aligned || age > JUMP.align ? 'spool' : 'align';
 }
 
-export function nameShows({ k, station, picked, viewAll, onFoot, noseDot }) {
-  if (viewAll || picked || k < 1) return true;
+// A neighbourhood far off is a few stars in one spot (neighbourhoods.js):
+// only its first world names it there, the rest when you're close, or picked
+const SPEAKS = new Set(NEIGHBOURHOODS.map((n) => Object.keys(n.members)[0]));
+export const crowded = (id, k) => k >= 1 && Boolean(NEIGHBOURHOOD_OF[id]) && !SPEAKS.has(id);
+
+export function nameShows({ id = null, k, station, picked, viewAll, onFoot, noseDot }) {
+  if (picked) return true;
+  if (crowded(id, k)) return false;
+  if (viewAll || k < 1) return true;
   if (station || onFoot) return false;
   return noseDot > Math.cos(NAME_CONE);
 }
