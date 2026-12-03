@@ -25,7 +25,7 @@ import { KNOCKER, answer as answerRiddle, knock, riddleFor } from '../rules/ridd
 import { LINES } from '../rules/lines';
 import { BARRELS, newTaps, tap as tapBarrel } from '../rules/barrels';
 import { SHAFT, areaOf, frameAt, landingAt, spawnAt, stairEnds } from './plan/staircase';
-import { countOf, createRoomKit } from './kit';
+import { countOf, createRoomKit, tinted } from './kit';
 import { createPortraits } from './portraits';
 import { createWindows } from './parts/glass';
 import { createFlames, createWashes } from './parts/light';
@@ -128,6 +128,9 @@ function build(rt, ctx = {}) {
   const geo = stairGeometry();
   const stoneMat = kit.mat('ashlar');
   const copeMat = kit.mat('freestone');
+  // (the tint the kit's stone takes: on low the flights were the one plain stone in the shaft)
+  tinted(geo.stone, stoneMat);
+  tinted(geo.coping, copeMat);
   const flights = new Map();
   for (const s of STAIRS) {
     const g = new THREE.Group();
