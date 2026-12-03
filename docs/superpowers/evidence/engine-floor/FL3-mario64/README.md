@@ -69,6 +69,29 @@ All runs `CAP=on VIEW=800x500@1`, classic from a worktree of `origin/main` (`f97
 
 **Where it stands.** At Low the node renderer is no slower on the main thread (4.0–4.4 ms against 3.6–4.4) and its frames are twice as fast (median 156–193 ms against 327–348; worst 1 % 340–370 against 651–746). At High, the probe’s journey has the main thread 0.7 ms a frame slower on the node renderer (4.5–5.6 against 3.9–5.1, seven and four runs) and the median frame slower (1451–1653 ms against 1073–1171) with the worst 1 % mixed; the steady-state measure has it faster on both. A frame at High is 7 to 12 frames of the probe’s journey in software, where the “GPU” is the CPU, so neither says what the 740M or the 5090 will. **The gate at High is the owner’s machines’ to settle; this pull request is not merged on it.**
 
+## After `main` again (2026-12-03)
+
+The branch had stood since 2026-10-16; `main` (`648d493f3`, 2,777 commits on) was merged in, three conflicts, each both sides kept (the module’s header comment, `runtime/webgpu.js`’s `composerGlow` beside `keepSpriteGeometry`, the test’s imports). Two things `main` had moved under the port:
+
+1. **The others online.** `main` gave the tribute its ghosts through `middleearth/shared/ghosts`, the towns’ GLSL rim, which the node renderer passes over and the closure must not reach (`shading.test.js` failed on it). They are drawn with `ghostsOf.js` and `ghostNodes.js`’ material, as Hogwarts and Minecraft draw theirs.
+2. **The chain’s name.** `main` builds the plain chain on three r186’s `RenderPipeline`; the test’s mock of `three/webgpu` answers to that name.
+
+Read again in the cloud container, on SwiftShader:
+
+```bash
+node docs/superpowers/evidence/perf/tools/glsl-closure.mjs src/components/mario64/module.js   # 80 files reached, 0 with GLSL
+node scripts/twin-parity.mjs mario64                                                           # the four cases as above, to the decimal
+node scripts/gpu-parity.mjs /dot-matrix/64 --before cfe1a4365 --view grounds,castle,bobomb
+```
+
+| view | webgl leg (nodes-webgl) | result |
+| --- | --- | --- |
+| grounds | 38.13 dB, 0.12 % off | pass |
+| castle | 39.65 dB, 0.07 % off | pass |
+| bobomb | 38.67 dB, 0.13 % off | pass |
+
+Each passes the line (32 dB, under 2 % off) and each is 10 to 17 dB under October’s reading against the same before pictures; what in `main`’s 2,777 commits moved the node picture that far was not looked for. The frames were not measured again: the tables above are October’s. `npm run lint`, `npm test` (23,221 passed), `npm run build` and `node scripts/health.mjs --check --skip build` (within budget) are green.
+
 ## The WebGPU rows
 
 Empty: the container has no WebGPU device (Chromium’s only adapter is a fallback, which `runtime/webgpu.js` refuses). The owner’s laptop and desktop fill them:
