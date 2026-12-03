@@ -98,13 +98,16 @@ export function surround(m, { at, turn, outline, fw = 0.22, depth = 0.35, splay 
 }
 
 export function windowAt(ctx, { at, turn, w, h, pointed = true, lights = w > 2.4 ? 3 : w > 1.05 ? 2 : 1, transom = h > 6, depth = Math.min(0.45, 0.2 + w * 0.12), fw = Math.min(0.34, 0.14 + w * 0.06), lit = null, glass = 'glass', tone = TONES.glass, segs = 4 }) {
-  const m = ctx.mesh;
+  const pane = ctx.mesh;
   const outline = archOutline(w, h, { pointed, segs: ctx.far ? 2 : segs });
-  if (lit != null) m.lit(lit);
-  m.tone(tone);
-  m.shape(glass, { at, turn, outline, out: 0.03 });
-  m.lit(0);
+  if (lit != null) pane.lit(lit);
+  pane.tone(tone);
+  pane.shape(glass, { at, turn, outline, out: 0.03 });
+  pane.lit(0);
   if (ctx.far) return;
+  // (the stone round the pane is fine work: laid apart where the builder keeps a mesh for it, ctx.fine,
+  // which castle.js draws only from near by and never into a shadow)
+  const m = ctx.fine ?? ctx.mesh;
   const { L } = frameOf(at, turn);
   m.tone(TONES.pale);
   // (what the window’s own light falls on when it is lit: its reveal and its sill; the mullions stay

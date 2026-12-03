@@ -221,3 +221,20 @@ The lane’s last numbers (head `5beb17050`, the same poses): on `high` the grea
 After lane 1’s frame (#1388) was merged in (head `26539bbc6`), the same poses: on `high` the great doors 108 draws and 1,201,382 triangles, the south shore at dusk 124 and 1,076,070, the castle from the lake 127 and 857,966, the lawn at night 107 and 1,076,995, the pitch’s stands 125 and 1,142,181; on `low` the doors 54 and 153,819, the lake 86 and 214,027, the stands 80 and 368,082. The lake still mirrors the castle’s light cut and the boathouse under `rules/mirror.js`.
 
 The castle’s share of the lawn’s frame, by `scripts/hogwarts-check.mjs lawn` with and without `SKIP=castle` (`high`, 640 × 400, software GL, about eight frames a run, so a coarse figure): 1,029 ms a frame with it and 805 ms without, 145 draws and 1,207 k triangles against 123 and 913 k. The castle is about 22 % of the frame here, 22 draws and 294 k triangles a frame (the view and the cascades within 190 m). Lane 1 measured about 12 % for main’s castle before this lane’s relief; on a software renderer triangles cost as pixels do, so the share on a graphics chip will be nearer theirs. The stone’s reads are unchanged by this lane.
+
+### Against main, back to back
+
+One container, one after the other, `node scripts/hogwarts-check.mjs lawn pitch shore`, `VIEW=640x400`, software GL (a frame’s median; a run is a handful of frames, so a figure moves by several per cent between runs). Main is `184e2513a` (lane 1’s frame merged); “first” is this lane before the trims below, “trimmed” after them.
+
+| pose | tier | main: p50 ms | first: p50 ms | trimmed: p50 ms | over main | triangles, main → trimmed |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| the lawn | high | 817 | 1,061 | 950 | +16 % | 892 k → 1,009 k |
+| the south shore at dusk | high | 1,169 | 1,220 | 1,233 | +5 % | 1,000 k → 1,071 k |
+| the pitch in a match | high | 839 | 864 | 863 | +3 % | 893 k → 1,083 k |
+| the lawn | low | 53 | 101 | 71 | +33 % | 74 k → 171 k |
+| the south shore at dusk | low | 78 | 92 | 89 | +14 % | 83 k → 120 k |
+| the pitch in a match | low | 80 | 126 | 66 | −17 % | 82 k → 99 k |
+
+What was trimmed: the castle’s fine work (the windows’ surrounds, mullions and sills, the string courses, the corbels, the buttresses’ set-offs, the walls’ loops) is a mesh of its own (`castle:fine`), drawn only within 175 m of the castle’s middle (the Owlery’s by its own distance) and into no shadow cascade; on `low` the pitch’s towers are left out and every model is fetched and drawn from half as far.
+
+Which kind of cost the rest is: the lawn again at a quarter of the pixels (`VIEW=320x200`) is 468 ms on main and 571 ms here on `high`, 22 ms and 38 ms on `low`. The gap is about the same milliseconds at either size (103 against 133 on `high`, 17 against 18 on `low`), so it is the triangles’ cost, not the pixels’: a software renderer pays for every vertex, a graphics chip barely notices these, and the frame stays inside the design’s ceiling.

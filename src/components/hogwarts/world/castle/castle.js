@@ -29,6 +29,7 @@ const MATS = ['ashlar', 'rubble', 'slate', 'lead', 'glass', 'timber', 'iron', 'p
 const MODELLED = new Set(['glasshouse', 'boathouse']);
 const PERIOD = 4.2; // s a swing there and back: a pendulum about four metres long
 const SWING = 0.16; // radians each way
+const FINE = 175; // m from the castle’s middle within which its fine work is drawn
 const SHADOW_NEAR = 190; // m from the castle’s middle within which it casts
 const HYSTERESIS = 25; // m: the swap back to near waits this much closer, so it never flickers on the line
 
@@ -46,7 +47,11 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
 
   // the castle, every part but the covered bridge, a mesh a material
   const mesh = createMesh();
-  const ctx = { mesh, ground, far: false, rng: seeded(7) };
+  // (the fine work, the windows’ surrounds and mullions, the string courses, the corbels and the buttresses’
+  // set-offs, in a mesh of its own: drawn only from within FINE metres, where it is more than a pixel, and into
+  // no shadow cascade, where it was most of the castle’s triangles three times over)
+  const fineMesh = createMesh();
+  const ctx = { mesh, fine: fineMesh, ground, far: false, rng: seeded(7) };
   // (the greenhouses and the boathouse are models, stood by world/placed.js; the far castle keeps its own of them)
   for (const p of PLAN) if (p.kind !== 'covered' && !MODELLED.has(p.kind)) PARTS[p.kind](ctx, p);
   const geometries = mesh.geometries();
@@ -64,6 +69,19 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
     triangles += g.attributes.position.count / 3;
   }
 
+  const fine = new THREE.Group();
+  fine.name = 'castle:fine';
+  const fineGeos = fineMesh.geometries();
+  for (const [name, g] of Object.entries(fineGeos)) {
+    const m = new THREE.Mesh(g, materials[name]);
+    m.name = `castle:fine:${name}`;
+    m.castShadow = false;
+    m.receiveShadow = shadows;
+    fine.add(m);
+    triangles += g.attributes.position.count / 3;
+  }
+  group.add(fine);
+  let fineOn = true;
   // the covered bridge, in its own group from its west gate, turned and tilted to the stone circle
   const spec = PLAN.find((p) => p.kind === 'covered');
   const frame = coveredFrame(spec);
@@ -128,6 +146,7 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
   const farTriangles = far.mesh.geometry.attributes.position.count / 3;
 
   const centre = placeById('castle').at;
+  const OWLERY = placeById('owlery').at;
   const reach = FAR[tier] ?? FAR.high;
   let near = reach > 0;
   let t = 0;
@@ -167,6 +186,10 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
       materials.set({ night, snow, wet });
       if (camera && reach > 0) {
         const d = Math.hypot(camera.position.x - centre[0], camera.position.z - centre[1]);
+        // (the Owlery stands off on its knoll: its fine work by its own distance)
+        const dOwl = Math.hypot(camera.position.x - OWLERY[0], camera.position.z - OWLERY[1]);
+        const wantFine = Math.min(d, dOwl + FINE - 120) < (fineOn ? FINE + HYSTERESIS : FINE);
+        if (wantFine !== fineOn) fine.visible = fineOn = wantFine;
         const cast = d < (casting ? SHADOW_NEAR + HYSTERESIS : SHADOW_NEAR);
         if (cast !== casting) {
           casting = cast;
@@ -191,6 +214,7 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
     },
     dispose() {
       for (const g of Object.values(geometries)) g.dispose();
+      for (const g of Object.values(fineGeos)) g.dispose();
       bridge.traverse((o) => o.geometry?.dispose());
       handGeo.hour.dispose();
       handGeo.minute.dispose();

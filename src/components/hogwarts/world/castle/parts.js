@@ -127,7 +127,7 @@ export function tower(ctx, s) {
     m.ring('ashlar', { at: [at[0], base + s.h * 0.62, at[2]], r: s.r + 0.18, h: 0.45, sides, cap: false });
   }
   // (and its dressing: a battered foot, a course under each row of windows)
-  if (!ctx.far) dressRound(m, { at, r: s.r, h: s.h, sides, rows: s.windows?.rows ?? [] });
+  if (!ctx.far) dressRound(ctx.fine ?? m, { at, r: s.r, h: s.h, sides, rows: s.windows?.rows ?? [] });
   // an upper stage wider than the shaft, jettied out on a splayed course of corbels: the head of a tower
   // that was built up later, which is most of what tells one tower from the next against the sky
   const stage = s.stage ?? null;
@@ -246,7 +246,7 @@ function boxParapet(ctx, s, top, tone) {
     if (!ctx.far) {
       merlonRun(ctx, a, b, top + 1.1, tone);
       // (corbels under the band the parapet stands on, along this face)
-      corbelTable(m, { from: [a[0], a[1]], to: [b[0], b[1]], y: top - 1, out: [Math.sin(t), Math.cos(t)], tone });
+      corbelTable(ctx.fine ?? m, { from: [a[0], a[1]], to: [b[0], b[1]], y: top - 1, out: [Math.sin(t), Math.cos(t)], tone });
     }
   }
   m.tone(TONES.lead);
@@ -327,7 +327,7 @@ export function square(ctx, s) {
   m.tone(tone);
   m.box(s.stone ?? 'ashlar', { at: [s.at[0], base, s.at[1]], size: [s.w, s.h, d], turn, top: s.roof !== 'gable' });
   // (its dressing: a plinth course, string courses under the windows, a cornice, buttresses up its corners)
-  if (!ctx.far) dressBox(m, { at: [s.at[0], base, s.at[1]], w: s.w, d, h: s.h, turn, rows: s.windows?.rows ?? [], buttress: !s.turrets && Math.min(s.w, d) > 9, cornice: s.roof !== 'gable' });
+  if (!ctx.far) dressBox(ctx.fine ?? m, { at: [s.at[0], base, s.at[1]], w: s.w, d, h: s.h, turn, rows: s.windows?.rows ?? [], buttress: !s.turrets && Math.min(s.w, d) > 9, cornice: s.roof !== 'gable' });
   if (s.windows) for (const f of facesOf(s, s.h)) if (!s.windows.faces || s.windows.faces.includes(f.name)) faceWindows(ctx, f, base, { ...s.windows, per: f.width === s.w ? (s.windows.per ?? 2) : (s.windows.side ?? s.windows.per ?? 2) });
   const top = base + s.h;
   const roof = s.roof ?? 'pyramid';
@@ -418,7 +418,7 @@ function dial(ctx, f, y, r) {
   if (!ctx.far) {
     // (a stone moulding round the dial, standing out of the wall)
     m.tone(TONES.pale);
-    roundel(m, { at, turn: f.turn, r: r + 0.5, fw: 0.5, depth: 0.45 });
+    roundel(ctx.fine ?? m, { at, turn: f.turn, r: r + 0.5, fw: 0.5, depth: 0.45 });
     m.tone(TONES.iron);
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * TAU;
@@ -480,7 +480,7 @@ export function hall(ctx, s) {
     if (!ctx.far) {
       const ft = side > 0 ? turn : turn + Math.PI;
       const out = [Math.sin(ft), Math.cos(ft)];
-      corbelTable(m, { from: a, to: b, y: base + s.h + 0.1, out, tone });
+      corbelTable(ctx.fine ?? m, { from: a, to: b, y: base + s.h + 0.1, out, tone });
       m.tone(tone);
       const mid = P(0, v + side * 0.3);
       m.box('ashlar', { at: [mid[0], base + s.h + 0.1, mid[1]], size: [s.len, 0.9, 0.45], turn });
@@ -550,7 +550,7 @@ export function wall(ctx, s) {
   m.tone(tone);
   m.box(s.stone ?? 'ashlar', { at: [mid[0], base, mid[1]], size: [L, s.h, thick], turn });
   // (its dressing: a battered foot, buttresses, arrow loops, corbels under the battlement)
-  if (!ctx.far) dressWall(m, { from: s.from, to: s.to, base, h: s.h, thick, tone });
+  if (!ctx.far) dressWall(ctx.fine ?? m, { from: s.from, to: s.to, base, h: s.h, thick, tone });
   if (s.battlement !== false && !ctx.far) {
     const c = Math.cos(turn);
     const sn = Math.sin(turn);
@@ -963,7 +963,7 @@ export function porch(ctx, s) {
   gable(ctx, { at: [fx, base + top, fz], len: 1.4, w: span, h: span * 0.42, turn: turn - Math.PI / 2, overhang: 0.35, tone });
   if (!ctx.far) {
     const [a0, a1] = [P(-span / 2, 1.4), P(span / 2, 1.4)];
-    corbelTable(m, { from: a0, to: a1, y: base + from + 0.2, out: [sn, c], tone });
+    corbelTable(ctx.fine ?? m, { from: a0, to: a1, y: base + from + 0.2, out: [sn, c], tone });
     m.tone(TONES.lead);
     const [px, pz] = P(0, 0.7);
     m.lathe('lead', { at: [px, base + top + span * 0.42 - 0.2, pz], profile: [[0.22, 0], [0.12, 0.5], [0.24, 0.8], [0.04, 1.9], [0.001, 2.6]], sides: 6 });

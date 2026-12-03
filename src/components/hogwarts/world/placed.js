@@ -161,7 +161,11 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
   // million triangles; on low the light one always)
   const nearCut = (name) => tierFor(name, tier === 'ultra' ? 'ultra' : tier === 'low' ? 'low' : 'mid');
   const farCut = (name) => tierFor(name, 'low');
-  const models = [...new Set(PLACED.map((p) => p.model))];
+  // (on low the pitch’s towers are left out, a hundred and sixty thousand triangles of them, and everything is
+  // fetched and drawn from nearer by)
+  const low = tier === 'low';
+  const here = low ? PLACED.filter((p) => p.model !== 'stand') : PLACED;
+  const models = [...new Set(here.map((p) => p.model))];
   const frame = (p) => {
     const [x, z] = p.at;
     const o = new THREE.Object3D();
@@ -181,7 +185,7 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
   // A model is fetched when you first come within LOAD_AT metres of where one of it stands, not when the
   // world opens: the station and the Express, the hut and the stones are no part of the first download.
   const fetchModel = (name) => {
-    const mine = PLACED.filter((q) => q.model === name);
+    const mine = here.filter((q) => q.model === name);
     const many = mine.length > 2;
     const cuts = many ? [farCut(name)] : [...new Set([nearCut(name), farCut(name)])];
     return Promise.all(cuts.map((c) => Promise.resolve(load(fileOf(name, c))).catch(() => null)))
@@ -207,7 +211,7 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
             near.add(dress(inst, { cast: mine.length < 8 && mine[0].cast !== false, mirror: false }));
           }
           set.addLevel(near, 0);
-          set.addLevel(new THREE.Object3D(), GONE_SET);
+          set.addLevel(new THREE.Object3D(), low ? GONE_SET * 0.45 : GONE_SET);
           group.add(set);
           return;
         }
@@ -223,7 +227,7 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
             lod.addLevel(o, i === 0 ? 0 : NEAR);
           });
           // (and past GONE metres nothing: the station is not drawn from the castle, nor the hut from the pitch)
-          lod.addLevel(new THREE.Object3D(), GONE);
+          lod.addLevel(new THREE.Object3D(), low ? GONE * 0.5 : GONE);
           group.add(lod);
         }
       })
@@ -233,13 +237,13 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
   const loading = [];
   const near = (x, z, within) => {
     for (const name of [...waiting]) {
-      if (!PLACED.some((p) => p.model === name && Math.hypot(p.at[0] - x, p.at[1] - z) < within)) continue;
+      if (!here.some((p) => p.model === name && Math.hypot(p.at[0] - x, p.at[1] - z) < within)) continue;
       waiting.delete(name);
       loading.push(fetchModel(name));
     }
   };
   // what the walk goes round: a box turned with each, or a circle
-  const colliders = PLACED.filter((p) => p.solid !== false).map((p, i) => (p.box ? { id: `placed-${i}`, kind: 'box', at: p.at, w: p.box[0] * (p.s ?? 1), d: p.box[1] * (p.s ?? 1), turn: p.yaw ?? 0 } : { id: `placed-${i}`, kind: 'circle', at: p.at, r: (p.r ?? 1) * (p.s ?? 1) }));
+  const colliders = here.filter((p) => p.solid !== false).map((p, i) => (p.box ? { id: `placed-${i}`, kind: 'box', at: p.at, w: p.box[0] * (p.s ?? 1), d: p.box[1] * (p.s ?? 1), turn: p.yaw ?? 0 } : { id: `placed-${i}`, kind: 'circle', at: p.at, r: (p.r ?? 1) * (p.s ?? 1) }));
   return {
     group,
     colliders,
@@ -248,7 +252,7 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
       return Promise.all(loading);
     },
     // each frame’s where-you-are (grounds.js): what has come into reach is fetched
-    near: (x, z) => near(x, z, LOAD_AT),
+    near: (x, z) => near(x, z, low ? LOAD_AT * 0.5 : LOAD_AT),
     dispose() {
       gone = true;
       // (the merged geometry is this file’s; the models’ materials are the loader’s, shared)
