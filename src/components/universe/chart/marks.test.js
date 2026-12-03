@@ -131,7 +131,7 @@ describe('what moves, in 3D', () => {
     expect([...moving(now), ...point].filter((m) => !isLive(m))).toEqual([]);
     const rows = ['system', 'station', 'planet', 'moon', 'thing'].map((place, i) => chartRow({ id: `E:1,0:${i}`, place, kind: place === 'system' ? 'star' : place, name: 'Okonkwo', type: 'x', at: [1, 2, 3], color: '#fff', reach: 80, cube: [1, 0, 0] }));
     expect([...HAND_MARKS, ...generatedMarks(rows)].filter(isLive)).toEqual([]);
-    // (nor are the planets round the ship that liveMarks hands after what moves; and the Expanse round it has no names: no mark is a region's)
+    // (nor are the planets round the ship that liveMarks hands after what moves; and the Expanse's few names are areaMarks.js's: no mark here is a region's)
     const still = liveMarks({ ship, generated: [{ id: 'E:1,0:0:0', name: 'Ost', at: [1, 2, 3], color: '#88aa66', tags: [] }] });
     expect(still.map((m) => m.kind)).toEqual(['world']);
     expect(still.filter(isLive)).toEqual([]);

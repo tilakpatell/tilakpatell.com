@@ -519,6 +519,31 @@ Hagrid at the push off, the second boat’s light stood astern of him on `high`:
 
 The station on `high`, taken apart (each part hidden in turn at the station pose, `lab`’s breakdown, one run): the whole frame 2,096 ms; the station set hidden 580 ms (97 → 19 draws, 150k → 2k triangles); its twelve lights alone off 1,800 ms. So the station set is about three quarters of the frame, its lights about a fifth of that, and the rest its geometry and fill: no one part to cut.
 
+### The village and the arrival, third pass (`claude/hogwarts-arrival-3`, 2026-12-03)
+
+Before is `main` at 72a7d581, after is this branch. Counts are `scripts/hogwarts-check.mjs station hogsmeade`, software GL at 1440x900, the two runs one after the other on the same machine: a frame’s time here is for comparing the runs (about 30 ms of noise on low), never a frame rate. The pictures are taken with the camera held still at the same route time on both (left before, right after); the check’s own pictures are not, since a faster frame carries the ride further in the same seconds.
+
+| tier | pose | draws | k tris | p50 ms |
+| --- | --- | --- | --- | --- |
+| high | station | 97 → 98 | 143 → 141 | 2,124 → 1,274 |
+| high | Hogsmeade | 53 → 50 | 400 → 343 | 2,575 → 2,241 |
+| low | station | 52 → 51 | 55 → 55 | 282 → 216 |
+| low | Hogsmeade | 41 → 41 | 80 → 80 | 234 → 227 |
+
+The station on `high`, the wide held at 1 s (a part-by-part probe, each part hidden in turn, one run: the frame 1,955 ms; the set’s solid surfaces 1,383 of it, of which the ground, the bank, the hills and the pines 676; its eleven lights 257; the steam 233). What each cut gave, the same probe: the far set lit by the night alone (no lamp reaches it, so its surfaces no longer loop over the point lights), no scan worn on it, and drawn after the platform and the train so what they hide of it is never shaded; the lamp lights four where there were six, put on the cut at the lamps each shot looks along (−32 and 28 lit nothing seen in the wide); the canopy’s own light gone (the lamp at 28 lights its underside); the face light on Hagrid alone; the steam’s per-pixel fractal noise read from a 64 × 64 tile made in code. Together 1,955 → 1,280 ms at the held wide and 2,122 → 1,512 ms in Hagrid’s close. ![](v3-station.webp) ![](v3-hagrid-close.webp) On `low`, 306 → 221 ms held: ![](v3-station-low.webp)
+
+Hogsmeade: the houses’ geometry had gone 119k → 176k triangles in #1408 (the end walls’ shop windows full of goods 31k of it, the casements’ iron opening lights 10k), and the shadow pass draws most of it twice. The casements’ opening lights, transoms and drips and the goods on the end walls’ shelves are now merged apart in a near zone a pair of houses facing each other across the street (42k triangles in all, three materials a zone) and put away past 24 m from a zone’s bounds (28 m to come back, so it never flickers). The windows themselves, their frames in depth and the end walls’ bays stand at every distance. The street pose, unchanged: ![](v3-street.webp) Low builds no near pieces and is as it was: ![](v3-street-low.webp) Where the zone up the street comes on (along −71, 3×): a few specks of goods in a window already lit. ![](v3-street-near.webp)
+
+Hagrid at the push off on `mid`, which has no second light to lend: a warm lift on his coat over the same stretch (as much as that light gives a surface facing it, a little more at his edges), on his own materials’ node twins. ![](v3-pushoff-mid.webp)
+
+The reflection seen coming and going at the push off: on the path down the bank the castle’s windows lie in the water; at the push off the lake’s mist was put on whole with the boats and hid them. It is now thin at the push off and gathers over the glide’s first eight seconds (43 s on `high`): ![](v3-pushoff-mirror.webp)
+
+The grounds’ pieces on the boat ride (the coordinator’s check): the arrival hid every top-level piece the grounds stand (module.js’s `outside`) under the station and set every one visible again on the lake, whatever the grounds had chosen for it. It now remembers each one’s own choice when it hides it and gives that back. Measured on `main` at 74817d679 (the castle already guarding its own near and far) against this branch, the station played first and then the boats: the same pieces hidden on both (the squid and five pieces the grounds put away in their own step) and the same counts, `low` 121,660 triangles and 84 draws on both, `high` 1,076k and 1,081k (a frame’s noise, the mirror drawn every other frame). Nothing else in the list was being forced on; the change keeps it that way.
+
+Close-ups for the texture bar on `high` (the platform and a carriage’s side; the engine and the station house; Honeydukes’ front and its inside; the Three Broomsticks and the Hog’s Head inside, after the rooms’ kit change of #1417): ![](v3-close-platform-train.webp) ![](v3-close-engine-house.webp) ![](v3-close-front-honeydukes.webp) ![](v3-close-broomsticks-hogshead.webp) What falls short and is not fixed here: the engine’s and the carriages’ sides are one painted colour with a highlight, no panelling, rivets or roughness to them (the train is built in code a material a colour; a scan worn on it would put back the fill this pass took out, and the cast lane’s Express may replace it); the village’s plaster and its painted doors and fascia boards read flat at a few metres; inside, the shops’ walls, the counters and the Hog’s Head’s fireplace are flat colour under the lamps, where the floors and the station’s stone read as materials. Each is a material pass of its own (a painted-metal and a plaster surface with a normal and a roughness of their own), not a small change. The shops against `main` just before #1417 (the rooms’ kit change): all three read much warmer and more saturated after it, the floors’ planks better, but the Three Broomsticks’ and the Hog’s Head’s walls and bar go a flatter, stronger orange (reported to the rooms lane: the kit can be opted out per room).
+
+The stair at 124 s: the shot ran on up at its own pace through the last of the first-years and into Hagrid’s back; it now eases to a stop three metres behind the last of them (`shots.test.js` holds it there). ![](v3-stair.webp)
+
 ### The rooms, second pass: the hall of hidden things dressed, low’s tint, the hall’s distant crowd (2026-12-03)
 
 Measured with the poses of `scripts/hogwarts-check.mjs` and four more (the Room of Requirement’s hall of hidden things and its corridor at their named views, the library’s aisle, the Great Hall from its doors at 21:30), each stood at until what the room draws had held still for 16 s (a room comes in a few meshes a frame, and in software a frame is two or three seconds on `high`: at the script’s six seconds a room is half shown), then measured for eight. Software GL, 1440x900, `main` at b16594d6 against this branch, one run after the other. A frame’s time here is for comparing the two runs only (about 30 ms of noise on `low`; on `high` eight seconds is three or four frames, so its times move more), never a frame rate.
@@ -633,6 +658,38 @@ Short of the bar and not done here:
 - **Judged fine on the walk**: the Owlery, the kitchens, Potions, the library, the hall of hidden things, the four common rooms (their pictures aside), the Shack (its boarded windows are boards with the night behind, not paint) and the passage under the Willow. The Astronomy Tower's top is about a million triangles on `high` before and after: the grounds and the castle round it, not the room.
 - **Hagrid’s hut** (the grounds lane’s room, built from the same kit; `main` at 1cd6e3ff against this branch): `high` 40 → 44 draws, 4,000 triangles both, 1,310 → 1,064 ms; `low` 35 → 35 draws, 238 → 233 ms. ![](rooms3-hut-high.webp) ![](rooms3-hut-low.webp)
 
+## Flying throughout the grounds (2026-12-03)
+
+The broom out of the lesson and over the whole place: `play/air.js` (the air a broom flies, your broom on B, the rings and the hats), `rules/airspace.js` (the castle’s parts stood up to their heights, the landmarks to theirs, where a figure stands on a flat top, the edge), `rules/courses.js` (two ring courses, three hats) and `rules/flight.js` (solids with heights and spires, landing on flat tops only, a tumble off a wall or into the ground, a dive that gathers speed, the edge’s wind, a gentle `settle`). Measured with `scripts/hogwarts-check.mjs lawn airCastle airLake airVillage` (the three air poses are new in `scripts/lib/hogwarts-poses.mjs`), 1440×900, the pace held, software GL: frame times compare run with run only.
+
+| tier | pose | draws | k tris | programs | textures | geometries |
+| --- | --- | --- | --- | --- | --- | --- |
+| high | the lawn, mid-afternoon | 129 | 907 | 112 | 82 | 110 |
+| high | over the castle, from a broom | 91 | 872 | 119 | 88 | 114 |
+| high | along the lake, from a broom | 94 | 691 | 127 | 89 | 117 |
+| high | up the arm to the village, from a broom | 73 | 1049 | 130 | 90 | 120 |
+| low | the lawn, mid-afternoon | 45 | 64 | 57 | 24 | 61 |
+| low | over the castle, from a broom | 29 | 49 | 57 | 24 | 60 |
+| low | along the lake, from a broom | 52 | 56 | 62 | 25 | 71 |
+| low | up the arm to the village, from a broom | 29 | 43 | 66 | 31 | 75 |
+
+Every air pose is inside the outside budget (400 draws and 1.4 M triangles on high, 220 and 450 k on low). What flight adds to a frame: one draw for every ring of both courses (an instanced torus, 15 rings) and one for the three hats; spray and mist ride on the cards and the fog already there. Nothing is fetched: the hat is built from code (`play/props.js`), so the download is as it was.
+
+| | |
+| --- | --- |
+| ![Over the castle](air-castle.webp) | ![Along the lake](air-lake.webp) |
+| Over the castle’s roofs from a broom, two of the towers course’s rings beside the spires. | Along the Black Lake toward the cliff, the lake run’s first ring low on the water. |
+| ![Up the arm to the village](air-village.webp) | ![Landed on a wall walk](air-wallwalk.webp) |
+| Up the arm toward Hogsmeade: on the grounds the village is only its field (the village is a room, below). | Landed on the wall walk by the Astronomy Tower (`settle`, B), the broom lying at your feet, the hat there found. |
+| ![The towers course](air-course-towers.webp) | ![The lake run](air-course-lake.webp) |
+| The towers course: in over the courtyard, between the Headmaster’s tower and the Grand Staircase. | The lake run’s rings, low over the water toward the end rock. |
+| ![Coming down on the Entrance Hall’s roof](air-roof.webp) | ![In the edge’s wind](air-edge.webp) |
+| Coming down on the Entrance Hall’s battlemented roof. | Past the grounds’ edge, the wind turning you home and the mist thickening. |
+
+In third person (#1427, merged in): the rider on the broom, seen from behind, over the courtyard at about 90 m, a ring of the towers course on the left.
+
+![Flying in third person](air-third-person.webp)
+
 ## The spellbook and the spells you find (2026-12-03)
 
 The first half of `docs/superpowers/specs/2026-12-03-hogwarts-spellbook-and-duels-design.md`. Pictures from `node scripts/hogwarts-spellbook-shots.mjs` (software GL, 1280 × 800, `high`), booted with a save that has four spells found, the Nightshade light on the wand and the first dark spell’s achievement.
@@ -643,6 +700,39 @@ The first half of `docs/superpowers/specs/2026-12-03-hogwarts-spellbook-and-duel
 - The duelling club with found spells on 1, 2 and 3 (the objective lists them): Vinculum on its way down the stage, slow and green, its two strands coiling, the wand’s tip in Nightshade. ![](club-vinculum.webp)
 
 What it costs: a page is one mesh in the room it hangs in (at most one a room), sharing a material per spell colour; a found spell’s look in a duel is drawn in the duel’s card pool and the bolt it already had, so no draw is added outdoors or in a room. Nothing is added to the first download: the spellbook is its own lazy chunk, and the rest is in Hogwarts’ chunk.
+
+## The houses, PR 1: four common rooms unlike each other (2026-12-03)
+
+Spec: `docs/superpowers/specs/2026-12-03-hogwarts-houses-design.md`. Software GL, 1280x800, each room gone into from the lawn and stood at three views worked out the same way from its own plan (`scripts/hogwarts-common-shots.mjs`: from the door across the room, halfway to the fire looking at it, up from the middle), held 9 s, then measured; the close-ups at the room's own `near*` views. `main` at 8ed834cb before, this branch after (`main` merged in). Each sheet is before on top, after under it, the same three views.
+
+What made the four one room in four colours, walked before: three of them the same ring of 28 stone runs (`roundWalls`) and a flat or hemispherical ceiling; the same `fireplace()` on the far wall of every one; one light recipe (a hemisphere and the fire's orange) differing only in tint; the same sofa, armchair, low table, rug and board; no sound; the bed a spot in the floor plan.
+
+- Gryffindor: a round tower room, small and crowded, under a cone of timber rafters with an iron wheel of candles; an inglenook in a chimney breast with settles and a fender; deep bays in a thick wall with seats and the grounds sixty metres down in them; two stairs winding up the wall. ![](houses7-gryffindor-high.webp) The fender at arm's length: ![](houses7-gryffindor-nearFender-high.webp)
+- Slytherin: long and low (22 × 9 m), a carved oak coffered ceiling on corbels, the whole south wall lake glass (fish, an eel, weed, the squid; knock and it comes), the lake's light moving on the floor and the ceiling, a carved chimneypiece with silver serpents, carved chairs, chess, a cabinet of old silver. ![](houses7-slytherin-high.webp) The glass and the ceiling close: ![](houses7-slytherin-nearLake-high.webp) ![](houses7-slytherin-nearCeiling-high.webp)
+- Ravenclaw: an octagon, tall arched windows with the mountains and the lake far below in them, bookcases in every pier, the star dome ribbed in bronze, a slim marble hearth, a telescope, a window seat, Rowena's statue. ![](houses7-ravenclaw-high.webp) A pier's books by a window: ![](houses7-ravenclaw-nearBooks-high.webp)
+- Hufflepuff: a clover, a low round middle under an earthen dome on oak beams with roots in it and three round alcoves off it (a brick oven-hearth with a copper hood and a kettle; a sofa nook and a dresser; the round dormitory doors), round windows at the grass, pots everywhere. ![](houses7-hufflepuff-high.webp) A window at the grass: ![](houses7-hufflepuff-nearPlants-high.webp)
+- The dormitories, one each, from their door: ![](houses7-gryffindorDorm-door-high.webp) ![](houses7-slytherinDorm-door-high.webp) ![](houses7-ravenclawDorm-door-high.webp) ![](houses7-hufflepuffDorm-door-high.webp)
+- On `low`, from the door: ![](houses7-rooms-low.webp)
+
+Draws and thousands of triangles, the frame as the renderer counts it (the room, the HUD's minimap and the ghost):
+
+| room | view | high before | high after | low after |
+| --- | --- | --- | --- | --- |
+| Gryffindor | door / hearth / up | 51/39, 49/56, 43/38 | 71/71, 58/65, 43/50 | 61/71, 49/65, 39/50 |
+| Slytherin | door / hearth / up | 51/32, 44/48, 36/36 | 72/78, 56/62, 44/48 | 63/78, 47/62, 36/51 |
+| Ravenclaw | door / hearth / up | 53/60, 51/60, 47/59 | 56/106, 55/106, 48/97 | 48/104, 48/104, 41/96 |
+| Hufflepuff | door / hearth / up | 53/35, 45/41, 41/34 | 63/63, 54/49, 47/48 | 52/63, 44/49, 38/48 |
+| the dormitories | door | (new) | 39–50 / 21–25 | 32–42 / 21–25 |
+
+Every room is under the design's 300 draws and 800k triangles. Low is cheaper in draws (fewer lights, no scans); its triangles are the same as high's (see below).
+
+Not done, with why:
+
+- The Hufflepuff quilts are each one colour, not patchwork: a patchwork wants a painted texture per quilt and the kit's beds take a colour; one canvas shared by all of them is a later pass.
+- Low draws the same triangles as high (Ravenclaw's 100k is its thousand books and the star dome): the books have no tier yet (`parts/shelves.js` is shared with the library); low is still a third of the budget.
+- The view from a window is painted along the ray (sky, ridge, lake, grounds), not the real terrain and castle: drawing the grounds into a room standing two kilometres under them would cost the room's whole budget.
+- The rooms' sounds are made on the bus and were heard only as code here (no audio in a headless check); their timing is tested (`sound.test.js`).
+- The common rooms' hanging points are `picture()` calls (the paintings lane paints them); none of the pictures in them is this lane's. The pictures here were taken just before two last changes (the hanging points made `picture()` calls, and earth on the Hufflepuff alcoves' walls), which they do not show.
 
 ## Hogwarts VII 1/2, part one: the whole staff on the roster (2026-12-03)
 

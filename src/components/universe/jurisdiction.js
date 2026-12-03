@@ -3,8 +3,8 @@
 // Curve, a pocket reached by portal, is one of its own that neighbours
 // nothing. A pirate haven (lib/space/regions.js's `haven`) is lawless:
 // nothing counts there, and nobody comes. A sector of the Core or a
-// neighbourhood goes by that place's name; one out in the Expanse, which has
-// no names, by its own number as the chart reads it. Pure, tested in Node.
+// neighbourhood goes by that place's name; one out in the Expanse, where only
+// a major area has one, by its own number as the chart reads it. Pure, tested in Node.
 //
 // jurisdictionAt(x, y, z) → { key, cube: [sx, sy, sz] | null, name, lawless }
 // jurisdictionOf(key) → the same for a key kept in storage, or null
