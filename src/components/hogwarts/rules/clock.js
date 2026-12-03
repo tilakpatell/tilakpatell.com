@@ -115,8 +115,8 @@ const MOON = [0.62, 0.7, 0.95];
 // the haze by the sun’s height: a dark blue night, the blue hour, a dusk
 // still warm low down, the gold of a low sun, a pale Highland day
 const FOG = [
-  [-0.4, [0.012, 0.018, 0.04]],
-  [-0.2, [0.03, 0.045, 0.1]],
+  [-0.4, [0.022, 0.034, 0.075]],
+  [-0.2, [0.04, 0.06, 0.13]],
   [-0.08, [0.12, 0.13, 0.26]],
   [0.0, [0.5, 0.36, 0.4]],
   [0.08, [0.82, 0.6, 0.46]],
@@ -158,8 +158,8 @@ export function light(hour, { week = 1, day = 0, weather = null } = {}) {
     moon: { az: moon.az, el: moon.el, phase: moon.phase * (1 - cloud * 0.85) },
     stars: clamp01((-el - 0.08) / 0.2) * (1 - cloud),
     pall: { amount: 0, from: [1, 0.2, 0] },
-    // (the eye opens a little at night, as the Road’s does)
-    exposure: 1 + 0.45 * smooth(clamp01((0.05 - el) / 0.35)),
+    // (the eye opens at night, further than the Road’s: a night to walk about in)
+    exposure: 1 + 0.8 * smooth(clamp01((0.05 - el) / 0.35)),
     murk,
     cloud,
     windows: windowsAt(hour, week),
@@ -196,13 +196,29 @@ export function keyLight(l) {
   if (day > 0 || night === 0) return { dir: [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)], colour: [...colour], intensity: 2.4 * day, moon: false };
   const mel = Math.max(0.35, l.moon.el);
   const maz = l.moon.el > 0.1 ? l.moon.az : az + Math.PI;
-  return { dir: [Math.sin(maz) * Math.cos(mel), Math.sin(mel), Math.cos(maz) * Math.cos(mel)], colour: [...MOON], intensity: 0.6 * night, moon: true };
+  return { dir: [Math.sin(maz) * Math.cos(mel), Math.sin(mel), Math.cos(maz) * Math.cos(mel)], colour: [...MOON], intensity: MOONLIGHT * night, moon: true };
 }
+// (a full moon’s light on the grounds: enough that a lawn, a roof and a face have a lit side and a dark one)
+export const MOONLIGHT = 1.5;
 
 export const skyLight = (l) => 0.4 + l.ambient * 1.8;
 
+// The colour the sky lights the ground by. By day the haze’s own. At night
+// the haze is nearly black, and a sky light of its colour left everything
+// the moon did not reach at nought: the lawn at your feet, the figures on
+// the platform, the far side of every tower. So the night’s sky light is a
+// dim blue of its own (the starlight and the moon’s glow in the air), less
+// under cloud, never the haze’s black.
+const NIGHT_SKY = [0.16, 0.22, 0.4];
+export function skyColour(l) {
+  const night = smooth(clamp01((-l.sun.el - 0.02) / 0.2));
+  const k = night * (0.55 + 0.45 * Math.min(1, l.moon.phase * 1.5)) * (1 - 0.4 * (l.cloud ?? 0));
+  return l.fog.colour.map((v, i) => Math.max(v, NIGHT_SKY[i] * k));
+}
+
 const VIOLET = [0.195, 0.147, 0.687];
-export const SHADE = { day: 0.28, least: 0.085, sun: 0.7, moon: 0.9 };
+// (moon: a moonlit night’s shade about half its lit side, so the moon’s side of a thing reads)
+export const SHADE = { day: 0.28, least: 0.085, sun: 0.7, moon: 0.5 };
 export function shadeOf(l, key = keyLight(l)) {
   const sky = l.fog.colour;
   const lean = key.moon ? 0.12 : 0.35;

@@ -100,6 +100,7 @@ import { HALF, placeById } from './rules/places';
 import { ROOMS } from './rooms/index';
 import { ROOM_ORIGIN as ROOM_AT, LOCAL, createRoomHost } from './rooms/host';
 import { createArrival } from './world/arrival';
+import { arrivalLater } from './arrivalLater';
 import { BEATS, PARTS } from './rules/arrival';
 import { createNight } from './play/night';
 import { createSchool } from './play/school';
@@ -199,7 +200,7 @@ export default {
     camera.position.set(start.at[0], 60, start.at[1]);
 
     const before = new Set(scene.children);
-    const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1 });
+    const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1, skip: String(props.skip ?? '').split(',').filter(Boolean) });
     // (what the grounds stand in the scene: hidden under a room, shown on the arrival's lake)
     const outside = scene.children.filter((o) => !before.has(o) && !o.isLight);
     const lights = scene.children.filter((o) => !before.has(o) && o.isLight);
@@ -505,10 +506,14 @@ export default {
       if (type === 'patronus') dementors.patronus();
     };
 
-    // the arrival (Lane D, world/arrival.js) on the grounds' lake
-    const beforeArrival = new Set(scene.children);
-    const arrival = createArrival({ rt, scene, camera, house, tier, reduced, anchors: ANCHORS_C, heightAt: (x, z) => grounds.groundAt(x, z), sky: grounds.sky, lake: outside, hide: [], rooms, tell, saves: rt.saves, night: () => grounds.setHour(ARRIVAL_NIGHT), dim: () => {} });
-    arrivalOwn = new Set(scene.children.filter((o) => !beforeArrival.has(o)));
+    // the arrival (Lane D, world/arrival.js) on the grounds' lake: its sets built when it is first played, not at
+    // every boot (arrivalLater.js: a visitor already sorted never sees them)
+    const arrival = arrivalLater(() => {
+      const beforeArrival = new Set(scene.children);
+      const made = createArrival({ rt, scene, camera, house, tier, reduced, anchors: ANCHORS_C, heightAt: (x, z) => grounds.groundAt(x, z), sky: grounds.sky, lake: outside, hide: [], rooms, tell, saves: rt.saves, night: () => grounds.setHour(ARRIVAL_NIGHT), dim: () => {} });
+      arrivalOwn = new Set(scene.children.filter((o) => !beforeArrival.has(o)));
+      return made;
+    }, rt.saves);
     const known = (at) => Boolean(at) && (PARTS.includes(at) || BEATS.some((x) => x.id === at));
     if (known(props.at) || !arrival.save.arrived) arrival.start(known(props.at) ? props.at : null);
 
@@ -605,7 +610,8 @@ export default {
         return rooms.room ? rooms.id : null;
       },
       anchor: () => camera.position.toArray(),
-      lowerQuality() {},
+      // (the pace’s step: the runtime draws the picture softer, the grounds let go of the mirror and the blades)
+      lowerQuality: (level) => grounds.lower(level),
       update() {},
       attached() {
         const was = held ?? [];
