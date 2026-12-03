@@ -22,6 +22,13 @@
 - Pioneer is GPL 3: its ideas are used and credited in `CREDITS.md`; a routine ported from its source goes in a file of its own under that licence’s notice. space-3d is Unlicense.
 - Before done: `npm run lint`, `npm test`, `npm run build`, `node scripts/health.mjs --check --skip build`.
 
+## As built
+
+- `jumpTo(point, { done })` is called at the jump’s arrival (the flash, 1.2 s in), not at its spool: the park is only known then, and every crew’s jump is dark there. It takes no `dark`. A leap of half a sector in a frame is a jump too.
+- The band takes the galaxy sky’s noise and seed as arguments (`sky.noise`, `sky.seed`, off the sky `mapSky.js` already makes, so no new file reaches into the galaxy, and the galaxy sky’s node twin keeps the same surface: the option, the seed, and an empty noise); its grain is its own (`sky/grain.js`: two scales in one map and one read, the coarsest worked out live, where the first draft took three reads). It has no `setRatio`.
+- A cube’s face is one triangle drawn with the face’s matrix (`sky/cube.js`), shared by the fields and the gas; the gas pass has `shown()` and `prepare()`.
+- The gas march takes its steps at their middles with no jitter (a jittered start wove a pattern across a cube stretched six times), 24 a body.
+
 ## Review Focus
 
 - **A pilot who resumes far from home.** The first sky must be the place’s, not home’s: `createMapSky` takes the start’s place, and its test starts three sectors out.

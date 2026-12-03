@@ -84,14 +84,14 @@ The sky’s gas at a place is the regions’ bodies (A) marched from that place,
 
 `createMapSky` makes the stars and the band, bakes the fields where it baked the cube (under the intro, through `prepFrame`), and gains `update(camLocal, dt)`: the vantage and the gas for the camera’s place in the map, eased, set at once under reduced motion. 
 
-**A jump loads the sky.** The page’s jump is dark over the map from 450 ms in until its tunnel ends at 1,950 (`hyperspace3d/timeline.js`), and a hold keeps it in the tunnel (`holdJump`, as the galaxy holds it while a system is built). When a jump spools, the scene calls `jumpTo(point, { dark })` with where it will come out: the gas of that place is drawn into the back cube at once, and once the view is dark the band’s two cubes are drawn again in place, a face a frame, eighteen faces in all. `Universe.jsx` takes a hold on `jump` and lets it go when the scene says the sky is ready (`{ type: 'sky' }`), or after two and a half seconds whatever happens, so the tunnel clears onto the finished sky of the place. `scene.js` calls it where it already moves the sky to the camera.
+**A jump loads the sky.** The scene already puts the ship where it comes out under the jump’s flash, 1.2 seconds in (`HYPER.flash`), with the tunnel covering the view until 1,950 ms (`hyperspace3d/timeline.js`). At that moment it calls `jumpTo(point, { done })` with the real park. From then the band’s two cubes are drawn again in place for that place’s drift, a face a frame, twelve in all (none when the jump is under half a sector from where they were last made), the gas of the place beside them, and `done` is called once both are in. `Universe.jsx` takes a hold on the tunnel at `jump` (`holdJump`, as the galaxy holds it while a system is built) and lets it go when the scene says `{ type: 'sky' }`, or after two and a half seconds whatever happens, so the tunnel clears onto the finished sky. Any other leap of half a sector or more in a frame (a portal, a rift) is taken for a jump too, with no hold. *(As built: the first draft made the sky from 450 ms into the jump, at a guessed park; the crews’ other jumps, Rick’s portal and the RV’s Blue Sky, are only surely dark at their flash, and the park is only known at the arrival.)*
 
 ### F. The light (`lighting.js`)
 
 `lightAt(point, { space })`, `space` being `place.js`’s light there, passed as `nova` is now:
 
-- the ambient goes `0.35 k` of the way to the colour and is `1 + 0.25 k` as strong;
-- the map’s own cool fill (the one used when no second star counts) goes `0.3 k` of the way to it; a second star’s fill is left alone;
+- the ambient goes `0.45 k` of the way to the colour and is `1 + 0.25 k` as strong (first `0.35 k`: at the heart the hull stayed slate blue against a gold sky, so both leans went up a tenth, still under half);
+- the map’s own cool fill (the one used when no second star counts) goes `0.4 k` of the way to it; a second star’s fill is left alone;
 - the key is not touched, and a nebula’s tint is laid over this as now.
 
 With `k` at 0, as it is all through the Core, the numbers are today’s to the last digit, and a test says so.
@@ -132,6 +132,6 @@ A region’s kind already decides what its sectors make, and now its gas too. On
 - **The look drifts at home.** The colour maths is `BAKE_FRAG`’s moved, not rewritten, and the regions’ light is faint from the Core. The home poses are compared before and after; a drift past those tints is a bug in the move.
 - **Gas everywhere is mud.** A sky lit from every side is grey. The Quiet is the commonest kind and has all but none, far gas thins, and the gas’s strength is one number; the check’s pictures decide it.
 - **A stale sky.** Between two makings the gas does not shift as the ship moves. The bodies are a hundred thousand units and more across, and a ship at the pulse drive covers a few thousand between makings, so the step is under a degree; if it shows, the makings come closer together.
-- **A long jump’s load.** Eighteen faces in the tunnel’s dark is about a second of a middling chip, and the hold lets a slow one take up to two and a half. A ship that crosses sectors on the pulse drive alone keeps the band it left with until its next jump.
+- **A long jump’s load.** Twelve faces and the gas’s six in the tunnel’s dark is about a second of a middling chip, and the hold lets a slow one take up to two and a half. A ship that crosses sectors on the pulse drive alone keeps the band it left with until its next jump.
 - **Eight bits a field.** A threshold spans about sixty steps of a field, and the fields are dithered as the cube is now. If steps show in the faint band, the cubes go to half floats where the chip can draw to them.
 - **A weak chip.** A sky pixel costs three more texture reads and six more of the grain map than now, and one frame in a few draws a face of the gas. If the low tier’s frame time moves, the added octaves are left off there and the gas’s steps are fewer.
