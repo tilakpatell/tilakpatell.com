@@ -85,6 +85,9 @@ const FILE = [
   [2.7, 35],
 ];
 const HANG = 0.24; // m: the lantern hangs this far out ahead of its pole, off the arm
+// the jetty's light on Hagrid's back at the push off: metres astern of the lead boat, metres up, its power
+const ASTERN = [3.0, 2.6, 11];
+const mix1 = (a, b, k) => a + (b - a) * k;
 const CREW = [
   [-0.32, 0.55],
   [0.32, 0.5],
@@ -226,6 +229,17 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
         const [lx, ly, lz] = lantern(l.userData.boat);
         l.position.set(lx, ly + 0.05, lz);
         l.intensity = l.userData.power * (0.86 + 0.1 * Math.sin(t * 8.3 + l.userData.boat) + 0.04 * Math.sin(t * 19 + l.userData.boat * 2));
+      }
+      // (at the push off the eye is on the jetty astern of Hagrid with his lantern beyond him, and his back
+      // went black: the second boat's light, not yet wanted out on the water, stands in for the jetty's
+      // lanterns behind him, up and astern, low and warm, and goes back to its boat as they gather way)
+      const astern = lights[1] ? 1 - Math.min(1, Math.max(0, (lead - 12) / 10)) : 0;
+      if (astern > 0) {
+        const h = boats[0];
+        const l = lights[1];
+        v.set(h.x + Math.sin(h.yaw) * ASTERN[0], h.y + ASTERN[1], h.z + Math.cos(h.yaw) * ASTERN[0]);
+        l.position.lerp(v, astern * astern * (3 - 2 * astern));
+        l.intensity = mix1(l.intensity, ASTERN[2], astern);
       }
       uFlick.value = 0.9 + 0.1 * Math.sin(t * 9.1);
       // Hagrid in the lead, a little aft of the middle, facing the bow

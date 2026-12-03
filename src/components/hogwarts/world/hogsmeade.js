@@ -148,7 +148,7 @@ export async function createHogsmeade(rt, ctx = {}) {
     hemi.intensity = L.hemi.intensity;
     fog.color.setRGB(...L.fog.colour, THREE.SRGBColorSpace);
     fog.density = L.fog.density;
-    mv.set({ snow: now.snow, windows: L.windows, lamps: L.lamps });
+    mv.set({ snow: now.snow, windows: L.windows, lamps: L.lamps, sky: { low: L.horizon, high: L.zenith } });
     for (const m of snowy) m.visible = now.snow > 0.3;
     lampK = L.lamps;
     lightLamps(null, 0);

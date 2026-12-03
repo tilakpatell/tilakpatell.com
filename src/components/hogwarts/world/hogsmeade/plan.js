@@ -12,6 +12,7 @@
 //   TONES: { tone: { plaster, paint, stone } } the colours a house is (sRGB hex)
 //   planHouse(site) → { w, d, ground, upper, eaves, ridge, overhang, pitch, door: { x, w, h, double },
 //     bays: [{ x, w }], small: [{ x }], casements: [{ x, y, w, h, lit }], sides: [{ x?, z, side, y, lit }],
+//     ends: [{ side, items: [{ kind: 'bay' | 'window' | 'door' | 'casement', z, w }] }] (each end wall’s ground floor, z along it),
 //     dormers: [{ x, w }], gable: { w } | null, chimneys: [{ x, z, top }], sign: { x, y }, sag, shear, tone }
 
 export const TONES = {
@@ -36,6 +37,21 @@ function seeded(id) {
     h ^= h << 5;
     return ((h >>> 0) % 10000) / 10000;
   };
+}
+
+function endOf(rnd, d, side, pub) {
+  const front = d / 2 - 0.6;
+  const items = [];
+  if (d >= 9) {
+    const w = Math.min(3, Math.max(1.6, d * 0.26));
+    items.push({ kind: 'bay', z: front - w / 2, w });
+  } else items.push({ kind: 'window', z: front - 0.65, w: 1.3 });
+  const last = items[0];
+  const back = pub || rnd() > 0.45 ? { kind: 'door', w: 1.05 } : { kind: 'casement', w: 0.9 };
+  const room = last.z - last.w / 2 - (-d / 2 + 0.5);
+  const gap = Math.min(0.6 + rnd() * 0.9, Math.max(0.35, room - back.w - 0.1));
+  items.push({ ...back, z: last.z - last.w / 2 - gap - back.w / 2 });
+  return { side, items };
 }
 
 export function planHouse(site) {
@@ -90,6 +106,10 @@ export function planHouse(site) {
   for (const s of ends.slice(0, Math.max(1, site.chimney))) chimneys.push({ x: s * (w / 2 - 0.75), z: -0.4 - rnd() * 0.6, top: ridge + 1.0 + rnd() * 0.6 });
   // the sign hangs off a bracket beside the door, over the pavement
   const sign = { x: door.w / 2 + 0.9 + (bays.length > 1 ? 0 : 0.2), y: ground + 0.55 };
+  // each end wall’s ground floor, as the street sees it coming along: a window toward the front (a bay on a
+  // deep house, a plain one on a shallow), and behind it a side door or a casement (a number of their own,
+  // so the rest of the house is drawn as it was)
+  const walls = shack ? [] : [-1, 1].map((side) => endOf(seeded(`${site.id}:${side}`), d, side, pub));
   return {
     w,
     d,
@@ -104,6 +124,7 @@ export function planHouse(site) {
     small,
     casements,
     sides,
+    ends: walls,
     dormers,
     gable,
     chimneys,
