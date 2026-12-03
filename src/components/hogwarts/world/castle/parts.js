@@ -25,6 +25,7 @@
 //   porch     a frontispiece over a great door, a turret either side
 //   arcade    a cloister walk along a wall: arches under a lean-to
 //   jetty     boards on posts out over the water
+//   paving    flagstones down the terrain’s worn ways named (PATHS), each its own size, shade and set
 //
 // `ctx`: { mesh, ground(x, z), far (the far silhouette’s cut: fewer
 // sides, no merlons, sills or buttress steps), rng() }. Materials are named:
@@ -33,6 +34,7 @@
 import { archOutline } from './mesh';
 import { TONES } from './materials';
 import { bayAt, corbelTable, dressBox, dressRound, dressWall, roundel, windowAt } from './relief';
+import { grotesque, paving, vane } from './dressing';
 import { CASTLE_FLOOR } from '../../rules/places';
 
 const TAU = Math.PI * 2;
@@ -87,6 +89,9 @@ function cone(ctx, { at, r, h, flare = 1.35, overhang = 0.7, sides, finial = tru
   if (finial && !ctx.far) {
     m.tone(TONES.lead);
     m.lathe('lead', { at: [at[0], at[1] + h - 0.3, at[2]], profile: [[0.28, 0], [0.18, 0.5], [0.3, 0.9], [0.05, 2.4], [0.001, 3.4]], sides: 6 });
+    // (a great tower’s finial carries a vane: a rod, the four quarters’ arms, and an arrow with a pierced tail, each
+    // turned its own way, as if the wind up there were never one)
+    if (r > 5.5) vane(ctx.fine ?? m, [at[0], at[1] + h + 3.0, at[2]], (at[0] * 0.37 + at[2] * 0.91) % TAU);
     // (a band of lead where the bell meets the spire)
     m.lathe('lead', { at: [at[0], at[1] + h * 0.2, at[2]], profile: [[R * Math.pow(0.8, flare) + 0.06, 0], [R * Math.pow(0.78, flare) + 0.06, h * 0.02]], sides });
   }
@@ -106,6 +111,7 @@ function cone(ctx, { at, r, h, flare = 1.35, overhang = 0.7, sides, finial = tru
     }
   }
 }
+
 
 export function tower(ctx, s) {
   const m = ctx.mesh;
@@ -284,7 +290,7 @@ function pyramid(ctx, { at, w, d, h, turn = 0, overhang = 0.5 }) {
 
 // a gabled roof over a box: two slopes of slate along its length (u), its
 // gable ends in stone rising to the ridge
-function gable(ctx, { at, len, w, h, turn = 0, overhang = 0.7, ends = 'ashlar', tone = TONES.stone, under = false }) {
+function gable(ctx, { at, len, w, h, turn = 0, overhang = 0.7, ends = 'ashlar', tone = TONES.stone, under = false, underTone = TONES.oak }) {
   const m = ctx.mesh;
   const c = Math.cos(turn);
   const sn = Math.sin(turn);
@@ -299,7 +305,7 @@ function gable(ctx, { at, len, w, h, turn = 0, overhang = 0.7, ends = 'ashlar', 
   m.quad('slate', P(L, -W, -drop), P(-L, -W, -drop), P(-L, 0, h), P(L, 0, h), { u: 2 * L, v: slant });
   if (under) {
     // (boarded underneath, for a roof you walk under and look up into: a slope has one side otherwise)
-    m.tone(TONES.oak);
+    m.tone(underTone);
     m.quad('timber', P(L, W, -drop), P(-L, W, -drop), P(-L, 0, h - 0.06), P(L, 0, h - 0.06), { u: 2 * L, v: slant });
     m.quad('timber', P(-L, -W, -drop), P(L, -W, -drop), P(L, 0, h - 0.06), P(-L, 0, h - 0.06), { u: 2 * L, v: slant });
   }
@@ -461,6 +467,9 @@ export function hall(ctx, s) {
         const [bx2, bz2] = P(u, side * (s.w / 2 + 0.55));
         m.box('ashlar', { at: [bx2, base + s.h * 0.55, bz2], size: [1.2, s.h * 0.45 + 1.2, 1.1], turn });
         m.lathe('ashlar', { at: [bx2, base + s.h + 1.2, bz2], profile: [[0.75, 0], [0.55, 0.4], [0.001, 3.6]], sides: 4 });
+        // (a grotesque spouting off each buttress’s head, under its pinnacle, the gutter behind the parapet into it)
+        const [gx, gz] = P(u, side * (s.w / 2 + 1.1));
+        grotesque(ctx.fine ?? m, { at: [gx, base + s.h - 0.7, gz], turn: faceTurn, tone, k: ((i * 7 + (side > 0 ? 3 : 0)) % 10) / 10 });
       }
       if (i < n && s.windows) {
         const [wx, wz] = P(u + bay / 2, side * (s.w / 2 + 0.04));
@@ -700,6 +709,12 @@ export function coveredFrame({ from, to }) {
   return { yaw: Math.atan2(-dz, dx), pitch: Math.atan2(to[1] - from[1], run), len: Math.hypot(run, to[1] - from[1]) };
 }
 
+// (the covered bridge’s oak, weathered a silvered grey-brown by a century of the wind off the loch: far lighter
+// than the house’s darkest, so walking it, under its own roof and in its shade all day, its posts, braces and
+// boards read as wood and not as one black)
+const DECK = TONES.timber.map((v, c) => v * [2.0, 2.8, 3.7][c]);
+const FRAME = TONES.oak.map((v, c) => v * [3.4, 5.0, 7.0][c]);
+
 export function covered(ctx, s) {
   const m = ctx.mesh;
   const { yaw, pitch, len: L } = coveredFrame(s);
@@ -713,12 +728,12 @@ export function covered(ctx, s) {
     const k = u / L;
     return [s.from[0] + (s.to[0] - s.from[0]) * k, s.from[1] + (s.to[1] - s.from[1]) * k, s.from[2] + (s.to[2] - s.from[2]) * k];
   };
-  m.tone(TONES.timber);
+  m.tone(DECK);
   m.box('timber', { at: [L / 2, -0.35, 0], size: [L, 0.35, w], turn: 0 });
   for (let i = 0; i <= posts; i++) {
     const u = i * step;
     for (const side of [1, -1]) {
-      m.tone(TONES.oak);
+      m.tone(FRAME);
       // (far off, every other post: a post is under a pixel there, and the bridge was the far castle’s dearest part)
       if (!ctx.far || i % 2 === 0) m.box('timber', { at: [u, 0, (side * w) / 2], size: [0.28, H, 0.28] });
       if (i < posts && !ctx.far) {
@@ -732,16 +747,16 @@ export function covered(ctx, s) {
       const [gx, gy, gz] = along(u);
       const drop = gy - ctx.ground(gx, gz);
       if (drop > 0.6) {
-        m.tone(TONES.oak);
+        m.tone(FRAME);
         for (const side of [1, -1]) m.box('timber', { at: [u, -drop - 0.8, side * (w / 2 - 0.3)], size: [0.4, drop + 0.5, 0.4] });
         m.box('timber', { at: [u, -1.2, 0], size: [0.3, 0.3, w], turn: 0 });
         if (drop > 6 && !ctx.far) for (const side of [1, -1]) m.beam('timber', [u, -1.2, side * (w / 2 - 0.3)], [u, -drop * 0.6, -side * (w / 2 - 0.3)], 0.2);
       }
     }
   }
-  m.tone(TONES.oak);
+  m.tone(FRAME);
   if (!ctx.far) for (let i = 0; i <= posts; i += 2) m.box('timber', { at: [i * step, H, 0], size: [0.22, 0.25, w + 0.3] });
-  gable(ctx, { at: [L / 2, H + 0.2, 0], len: L, w: w + 0.4, h: 1.5, turn: 0, overhang: 0.5, ends: 'timber', tone: TONES.timber, under: true });
+  gable(ctx, { at: [L / 2, H + 0.2, 0], len: L, w: w + 0.4, h: 1.5, turn: 0, overhang: 0.5, ends: 'timber', tone: DECK, under: true, underTone: FRAME });
   if (!ctx.local) m.frame(null);
 }
 
@@ -1080,4 +1095,4 @@ export function jetty(ctx, s) {
   }
 }
 
-export const PARTS = { tower, square, hall, wall, viaduct, covered, stair, gatehouse, glasshouse, fountain, boathouse, porch, arcade, jetty };
+export const PARTS = { tower, square, hall, wall, viaduct, covered, stair, gatehouse, glasshouse, fountain, boathouse, porch, arcade, jetty, paving };

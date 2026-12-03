@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRIDGES, CLOCK, DOORS, PLAN, floorAt, floors, footprints, partById } from './plan';
+import { BRIDGES, CLOCK, DOORS, LAMPS, PLAN, floorAt, floors, footprints, partById } from './plan';
 import { PARTS } from './parts';
 import { CASTLE_FLOOR, placeById } from '../../rules/places';
 import { heightAt } from '../terrain';
@@ -112,5 +112,35 @@ describe('the castle’s plan', () => {
     expect(floorAt(decks, mid[0], mid[2], mid[1])).toBeCloseTo(mid[1], 3);
     expect(floorAt(decks, mid[0], mid[2], heightAt(mid[0], mid[2]))).toBeNull();
     expect(floorAt(decks, mid[0] + 30, mid[2], mid[1])).toBeNull();
+  });
+
+  it('hangs a lantern at each door and gate, clear of the way through it and of every wall', () => {
+    const doors = new Set(LAMPS.map((l) => l.door));
+    for (const id of ['great-doors', 'courtyard-door', 'viaduct-gate', 'bridge-gate', 'boathouse']) expect(doors.has(id), id).toBe(true);
+    expect(doors.has('greenhouse-door')).toBe(false);
+    // (only the ones by the doors you go in at light their stone: the shader pays for each)
+    expect(LAMPS.filter((l) => l.pool).length).toBeLessThanOrEqual(6);
+    const feet = footprints();
+    const inside = ([x, , z]) =>
+      feet.some((f) => {
+        if (f.kind === 'circle') return Math.hypot(x - f.at[0], z - f.at[1]) < f.r - 0.3;
+        const c = Math.cos(f.turn);
+        const s = Math.sin(f.turn);
+        const dx = x - f.at[0];
+        const dz = z - f.at[1];
+        return Math.abs(dx * c - dz * s) < f.w / 2 - 0.3 && Math.abs(dx * s + dz * c) < f.d / 2 - 0.3;
+      });
+    for (const l of LAMPS) {
+      const d = DOORS.find((o) => o.id === l.door);
+      const fx = Math.sin(d.faces);
+      const fz = Math.cos(d.faces);
+      // (beside the opening, never in front of it)
+      const across = Math.abs((l.at[0] - d.at[0]) * -fz + (l.at[2] - d.at[1]) * fx);
+      expect(across, l.id).toBeGreaterThan(d.w / 2 + 0.3);
+      if (l.kind === 'post') {
+        expect(inside(l.foot), l.id).toBe(false);
+        expect(l.at[1] - l.foot[1]).toBeGreaterThan(2.5);
+      } else expect(l.foot[1]).toBeGreaterThan(l.at[1]);
+    }
   });
 });

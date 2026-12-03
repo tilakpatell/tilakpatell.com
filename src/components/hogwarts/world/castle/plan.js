@@ -27,6 +27,9 @@
 //   BRIDGES: the viaduct’s and the covered bridge’s ends, [x, y, z]
 //   CLOCK: the clock tower’s faces and its pendulum’s bay (for the hands and the swing)
 //   DOORS: [{ id, place, at: [x, z], y, faces, w, h, leaves, room?, kind: 'room' | 'gate' }]
+//   LAMPS: [{ id, door, kind: 'post' | 'bracket', at: [x, y, z] (the lantern’s middle), foot: [x, y, z] (a post’s
+//     foot, or where a bracket meets the wall), turn, pool }]: the lanterns at the doors and the gates; `pool`
+//     the few whose light the stone and the leaves round them take (materials.js); LAMP_CAP; LAMP_LIT (when they light)
 //   footprints() → [{ id, kind: 'circle', at, r } | { id, kind: 'box', at, w, d, turn }]: what you can’t walk through
 //   floors() → [{ id, line: [[x, y, z], …], width }]: what you walk on that isn’t the ground (bridges, stairs)
 //   floorAt(floors, x, z, y) → the deck or step under a point near that height, or null
@@ -74,6 +77,8 @@ export const PLAN = [
   // the courtyard: the clock tower on its east side, the fountain in its middle
   { kind: 'square', id: 'clock-tower', at: CLOCK.at, w: CLOCK.w, h: CLOCK.h, roof: 'pyramid', spire: 19, windows: { rows: [7, 40], per: 1 }, clock: CLOCK.face, bay: CLOCK.bay },
   { kind: 'fountain', id: 'fountain', at: [44, -52], r: 4.2 },
+  // (its flagged ways, the door to the fountain, round it and on to the cloister: terrain.js’s worn ways of those names)
+  { kind: 'paving', id: 'courtyard-paving', ways: ['courtyard', 'fountain', 'cloister'] },
   // (and its cloister: a walk under a lean-to along the east wall’s inner face and the north wall’s)
   { kind: 'arcade', id: 'cloister-east', from: [70.2, -104], to: [80.5, -50], side: -1 },
   { kind: 'arcade', id: 'cloister-north', from: [34.8, -85.2], to: [54.8, -105.2], side: -1 },
@@ -155,6 +160,40 @@ export const DOORS = [
   door('owlery', { at: [-30, -262.4], y: 50, faces: S, w: 1.6, h: 3, leaves: 1, room: 'owlery' }),
   door('greenhouse-door', { at: [150, 29], y: null, faces: Math.PI, w: 1.8, h: 2.6, shut: 'Go in', plain: true }),
 ].map((d) => ({ ...d, name: placeById(d.place)?.door ?? d.id }));
+
+// The lanterns at the doors and gates, lit first of anything on the castle at dusk. A great door has an
+// iron standard either side of its steps, a gate a bracket either side of its arch on both its faces, the
+// boathouse one bracket by its door. Pure, so a test can hold them clear of the ways through.
+const LANTERN = 0.58; // m from a lantern’s middle to the top of its cap: a post’s foot is this and its height under it
+function lampsFor(d) {
+  const fx = Math.sin(d.faces);
+  const fz = Math.cos(d.faces);
+  // (u along the wall, to the door’s right looking at it; o out from it toward where you stand)
+  const P = (u, y, o) => [d.at[0] - fz * u + fx * o, y, d.at[1] + fx * u + fz * o];
+  const y = d.y ?? 0;
+  const out = [];
+  if (d.plain) return out;
+  if (d.kind === 'room' && d.w > 3) {
+    // (standards beyond the bottom step, either side of the way in: a portal’s steps run out about half its width)
+    const o = d.w > 4 ? 3.6 : 3.1;
+    const u = d.w / 2 + (d.w > 4 ? 0.9 : 0.7);
+    for (const side of [1, -1]) out.push({ kind: 'post', foot: P(side * u, y, o), at: P(side * u, y + 3.05, o), turn: d.faces, pool: true });
+  } else if (d.kind === 'gate') {
+    // (either side of the arch, on its lintel block’s two faces, 1.7 m off the gate’s line)
+    for (const face of [1, -1])
+      for (const side of [1, -1]) {
+        // (on the gatehouse towers’ drums, which stand about 2 m off the gate’s line there)
+        const u = side * (d.w / 2 + 0.75);
+        const h = y + Math.min(d.h * 0.62, 4.6);
+        out.push({ kind: 'bracket', foot: P(u, h + 0.45, face * 2.0), at: P(u, h, face * 2.75), turn: face > 0 ? d.faces : d.faces + Math.PI, pool: false });
+      }
+  } else if (d.id === 'boathouse') out.push({ kind: 'bracket', foot: P(-(d.w / 2 + 0.9), y + 3.05, 0.05), at: P(-(d.w / 2 + 0.9), y + 2.6, 0.62), turn: d.faces, pool: true });
+  return out.map((l, i) => ({ id: `${d.id}:${i}`, door: d.id, ...l }));
+}
+export const LAMPS = DOORS.flatMap(lampsFor);
+export const LAMP_CAP = LANTERN;
+// (the night’s share at which the lanterns are lit: the first thing on the castle at dusk, before any window)
+export const LAMP_LIT = 0.04;
 
 // What a figure walks into: each standing part’s outline on the ground
 export function footprints(plan = PLAN) {
