@@ -1,10 +1,9 @@
 // Minecraft, the scene: the terrain's sections (scene/chunks.js) in the one
 // block material's three passes (scene/nodes.js) over the pack's texture
 // array (scene/atlasTexture.js), under the sky (scene/sky.js), seen from
-// behind the player (the site's third person: rules/view.js, with you a
-// Steve in his skin's colours) or from their eyes at 70° as the game's
-// default (sync's `first`, the module's F5 or V; the two blended,
-// lib/viewMode). sync(g, alpha) puts the
+// the player's eyes at 70° as the game's default, or from behind them
+// (rules/view.js, with you a Steve in his skin's colours; sync's `first`,
+// the module's F5 or V; the two blended, lib/viewMode). sync(g, alpha) puts the
 // camera between the last two ticks, so it's smooth at any frame rate;
 // under water the fog closes in blue, as the game's does. The others online
 // in your world (sync's `travellers`, ../rules/online.js) walk it as pale

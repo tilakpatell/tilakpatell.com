@@ -53,7 +53,7 @@ export function makeSteve() {
   };
 }
 
-// You, from behind (the site's third person: rules/view.js): the same six
+// You, from behind (F5 or V: rules/view.js): the same six
 // boxes in the default skin's flat colours, his hair, sleeves and shoes
 // each a box more, no texture to fetch. The tribute's blocks are their own
 // light and so is he: light(sun) dims his colours with the day, as theirs

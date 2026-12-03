@@ -140,8 +140,9 @@ export default {
     let g = null;
     const sounds = createSounds(); // what the sim's events sound like (./sounds.js)
     let mode = 'title';
-    // behind the player, where every world opens; F5 or V is the game's own eyes (rules/view.js)
-    let seen = 'third';
+    // the game's own eyes, as the game itself opens (the owner's word: this one is the game, so its
+    // default is the game's, not the site's third person); F5 or V is from behind you (rules/view.js)
+    let seen = 'first';
     const turnView = () => {
       seen = otherView(seen);
     };

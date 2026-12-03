@@ -1,5 +1,5 @@
-// Minecraft, the two views: behind the player (the site's third person,
-// where the tribute opens) and out of their eyes (the game's own, F5 or V).
+// Minecraft, the two views: out of the player's eyes (the game's own, where
+// the tribute opens, as the game does) and behind them (F5 or V).
 // Behind is the game's F5 lifted a little: the camera back along the look
 // and up along the look's own up, aimed at the point the reach ends on, so
 // the crosshair is still over the block the eye's ray picks and the
