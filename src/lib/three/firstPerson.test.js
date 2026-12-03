@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { canFirstPerson, eyeOf, hideHead } from './firstPerson';
+import { canFirstPerson, canLookOut, eyeOf, eyeOver, eyeUp, hideAll, hideHead } from './firstPerson';
 
 // a 2017 figure: a Head bone 1.6 m up, a body, a head and hair as their own meshes
 const figure = () => {
@@ -47,5 +47,44 @@ describe('first person', () => {
     expect([face.visible, hair.visible]).toEqual([true, true]);
     // (a figure with nothing apart: nothing hidden)
     expect(() => hideHead({ model: new THREE.Group() })()).not.toThrow();
+  });
+});
+
+describe('seeing out of a figure that isn’t the 2017 game’s', () => {
+  // a figure of another rig: a box 1.6 m tall on its feet, stood somewhere
+  const other = () => {
+    const model = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.6, 0.3), new THREE.MeshBasicMaterial());
+    body.position.y = 0.8;
+    model.add(body);
+    model.position.set(5, 3, 1);
+    return { model, rig: 'own' };
+  };
+  it('is for any figure with a model, on foot, on a computer', () => {
+    expect(canLookOut(other())).toBe(true);
+    expect(canLookOut(other(), { phone: true })).toBe(false);
+    expect(canLookOut(other(), { seated: true })).toBe(false);
+    expect(canLookOut({ rig: 'own' })).toBe(false);
+    expect(canLookOut(null)).toBe(false);
+  });
+  it('finds its eyes near the top of it, over its feet wherever it stands', () => {
+    const fig = other();
+    const up = eyeUp(fig);
+    expect(up).toBeGreaterThan(1.3);
+    expect(up).toBeLessThan(1.6);
+    const eye = eyeOver(fig, up, new THREE.Vector3(0, 0, 1), new THREE.Vector3());
+    expect(eye.x).toBeCloseTo(5);
+    expect(eye.y).toBeCloseTo(3 + up);
+    expect(eye.z).toBeGreaterThan(1);
+    expect(eyeUp({ model: new THREE.Group() })).toBe(0);
+    expect(eyeOver(null, 1, new THREE.Vector3())).toBe(null);
+  });
+  it('hides the whole of it and puts it back', () => {
+    const fig = other();
+    const back = hideAll(fig);
+    expect(fig.model.visible).toBe(false);
+    back();
+    expect(fig.model.visible).toBe(true);
+    expect(() => hideAll(null)()).not.toThrow();
   });
 });

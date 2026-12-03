@@ -14,6 +14,7 @@ import { newTalk, talkNode, talkOn } from '../../middleearth/towns/talk';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../../middleearth/towns/walker';
 import { useTravellers } from '../../middleearth/towns/useTravellers';
 import { alliesText } from '../../../runtime/hud';
+import { VIEW_CODE, VIEW_WORDS } from '../../../lib/viewMode';
 import { ASKS, CAST, COLLIDERS, DOORS, HOOP, JIM, LINES, NAMES, OFFICE_ARRIVE, P, RACKS, ROOMS, SPOKEN, SPOTS, THINGS, WALLS, WAREHOUSE, WH_ARRIVE, WORLD, inLot, inWarehouse, rect, roomAt, seatOf, spot, validAt } from './layout';
 import { SHOUTS } from './shouts';
 import { CALL_COUNT, CHILI, CONVOS, FIRE, HOOPS, JELLO, QUESTS, SEAL, SPEAKERS, callOf, fireLeft, meterAt, newChili, newHoops, officeProgress, shoot, stepChili, stepHoops } from './story';
@@ -37,6 +38,8 @@ const FactCheck = lazy(() => import('../FactCheck'));
 // Without 3D, the jobs are cards.
 
 const DONE = 'tp-office-done';
+// (hand: how far the camera tilts, behind Jim and out of his eyes (V), where below its rest is a look up)
+const TILT = { low: 0.02, high: 0.62, eyesLow: -0.6, eyesHigh: 0.9 };
 const AT = 'tp-office-at';
 const clip = (id, o) => import('../../../lib/clips').then((c) => c.playClip(id, o)).catch(() => null);
 const sfx = () => import('../../../lib/sfx');
@@ -125,6 +128,16 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
     toastTurn.current += 1;
     setToast({ text, bad, at: Date.now() });
   }, []);
+  // V, or its chip: out of Jim's eyes and back, while he walks (lib/viewMode;
+  // the scene blends the camera and stops drawing him)
+  const [first, setFirst] = useState(false);
+  const turnView = useCallback(() => {
+    const s = sim.current;
+    if (!s || s.mode !== 'walk') return;
+    s.first = !s.first;
+    setFirst(s.first);
+    say(VIEW_WORDS[s.first ? 'first' : 'third']);
+  }, [say]);
   // who has the floor: a toast with someone speaking in it (and the clip
   // before it), which whoever's near waits out before saying their line
   const [floor, setFloor] = useState(0);
@@ -526,6 +539,7 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
           if (s.near) enter(s.near);
           else lookAt(s.thing);
         } else if (k === 'm' || k === 'M') setList((v) => !v);
+        else if (e.code === VIEW_CODE && !e.repeat) turnView();
         return;
       }
       if (s.mode === 'hoops') {
@@ -547,7 +561,7 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
-  }, [live, enter, talkOnward, leaveTalk, lookAt, throwBall, leaveHoops]);
+  }, [live, enter, talkOnward, leaveTalk, lookAt, throwBall, leaveHoops, turnView]);
 
 
   // ── every frame ──
@@ -567,6 +581,11 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
     const runners = [];
     const ambling = [];
 
+    // out of his eyes (V) the tilt is his look, up as well as down; back
+    // behind him (the key, or a talk or a job's begun) it's the walking camera's again
+    const eyes = Boolean(s.first) && s.mode === 'walk';
+    if (s.eyes && !eyes) s.pitch = Math.max(TILT.low, Math.min(TILT.high, s.pitch));
+    s.eyes = eyes;
     if (s.mode === 'walk') {
       let fwd = (held('up') ? 1 : 0) - (held('down') ? 1 : 0) - s.stick.y;
       let side = (held('right') ? 1 : 0) - (held('left') ? 1 : 0) + s.stick.x;
@@ -606,14 +625,15 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
         const floor = r === 'lot' ? 'asphalt' : r === 'warehouse' || r === 'stairs' ? 'concrete' : r === 'hallway' || r === 'men' || r === 'women' || r === 'lobby' ? 'tile' : 'carpet';
         sounds().then((x) => x.step?.(floor, s.h.running));
       }
-      const room = a.suggestYaw;
+      // (out of his eyes the yaw is his look, and stays where he puts it)
+      const room = s.eyes ? null : a.suggestYaw;
       if (room != null && s.t - s.dragAt > 1.2) {
         let d = room - s.yaw;
         d = Math.atan2(Math.sin(d), Math.cos(d));
         s.yaw += d * Math.min(1, dt * 2.4);
         s.roomAt = s.t;
       }
-      if (s.h.speed > 0.5 && s.t - s.dragAt > 1.2 && s.t - (s.roomAt ?? -9) > 1.4) {
+      if (!s.eyes && s.h.speed > 0.5 && s.t - s.dragAt > 1.2 && s.t - (s.roomAt ?? -9) > 1.4) {
         let d = behindYaw(s.h.face) - s.yaw;
         d = Math.atan2(Math.sin(d), Math.cos(d));
         s.yaw += d * Math.min(1, dt * 1.8);
@@ -813,6 +833,7 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
           deskCam: s.deskCam,
           camYaw: s.yaw,
           camPitch: s.pitch,
+          first: s.first,
           camDist: touch ? 3.8 : 3.4,
           snapCam: s.snap,
           ballAt,
@@ -872,7 +893,7 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
       const d = drag.current;
       if (!d || d.id !== e.pointerId) return;
       s.yaw -= (e.clientX - d.x) * 0.0065;
-      s.pitch = Math.max(0.02, Math.min(0.62, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' ? 0.004 : 0)));
+      s.pitch = Math.max(s.eyes ? TILT.eyesLow : TILT.low, Math.min(s.eyes ? TILT.eyesHigh : TILT.high, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' || s.eyes ? 0.004 : 0)));
       d.x = e.clientX;
       d.y = e.clientY;
       s.dragAt = s.t;
@@ -942,6 +963,10 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
             <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
               <b>{done.length}</b> of {QUESTS.length} done {!touch && <kbd>M</kbd>}
             </button>
+            {/* the view (V): it says the one it's in, and a press goes to the other */}
+            <button type="button" className="shire-chip" onClick={turnView} aria-pressed={first} aria-keyshortcuts="V" aria-label={`View: ${VIEW_WORDS[first ? 'first' : 'third']}`}>
+              {VIEW_WORDS[first ? 'first' : 'third']} {!touch && <kbd>V</kbd>}
+            </button>
             <Visitors trav={trav} />
             {hud.carry === 'chili' && (
               <div className="shire-meter dm-slosh" role="meter" aria-label="How close the chili is to spilling" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(hud.slosh * 100)}>
@@ -975,7 +1000,7 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
         </div>
       )}
 
-      {gl === 'on' && walking && !hud.moved && !here && !thingHere && <p className="shire-hint">{touch ? 'Drag the stick to walk, push it all the way to run. Swipe the view to look round.' : 'W A S D or the arrows to walk, Shift to run. Drag to look round. E to do things, M for the list.'}<GuideCue touch={touch} /></p>}
+      {gl === 'on' && walking && !hud.moved && !here && !thingHere && <p className="shire-hint">{touch ? 'Drag the stick to walk, push it all the way to run. Swipe the view to look round.' : 'W A S D or the arrows to walk, Shift to run. Drag to look round. E to do things, M for the list, V for Jim’s eyes.'}<GuideCue touch={touch} /></p>}
 
       {node && mode === 'talk' && (
         <Convo
