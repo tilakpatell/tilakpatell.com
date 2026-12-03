@@ -252,3 +252,20 @@ describe('where you are: a place, a lane or the void', () => {
     expect(REGIONS.length).toBeGreaterThan(1);
   });
 });
+
+describe('the director in a region', () => {
+  const count = (got, id) => got.filter((g) => g.e === id).length;
+  it('brings what the region makes likelier: comets in the Rime, hunts and bounties in a pirate haven', () => {
+    const side = SIDES.starwars;
+    const ice = run(createDirector({ rand: seeded(5) }), 20000, { side, zone: 'void', region: { kind: 'ice', danger: 0.2 } });
+    const haven = run(createDirector({ rand: seeded(5) }), 20000, { side, zone: 'void', region: { kind: 'haven', danger: 0.6 } });
+    expect(count(ice, 'comet')).toBeGreaterThan(count(haven, 'comet') * 2);
+    expect(count(haven, 'bounty')).toBeGreaterThan(count(ice, 'bounty') * 1.5);
+  });
+  it('is as it was with no region', () => {
+    const side = SIDES.starwars;
+    const a = run(createDirector({ rand: seeded(9) }), 4000, { side });
+    const b = run(createDirector({ rand: seeded(9) }), 4000, { side, region: null });
+    expect(b).toEqual(a);
+  });
+});
