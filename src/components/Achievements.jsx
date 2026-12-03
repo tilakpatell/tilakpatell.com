@@ -311,6 +311,10 @@ export const ACHIEVEMENTS = {
   'hp-patronus': { name: 'Expecto Patronum', desc: 'Drove the dementors off the shore of the Black Lake' },
   'hp-head': { name: 'Head of house', desc: 'Did everything there is to do in a term at Hogwarts, and won your house the Cup' },
   'hp-cards': { name: 'Collector', desc: 'Found all twenty Chocolate Frog cards at Hogwarts and in Hogsmeade' },
+  // (the broom’s, play/air.js: the two ring courses and the three hats only a broom reaches)
+  'hp-lake-run': { name: 'Skimmer', desc: 'Flew the lake run’s rings at Hogwarts, end to end, low over the water' },
+  'hp-towers': { name: 'Round the towers', desc: 'Flew the ring course round the castle’s towers at Hogwarts' },
+  'hp-hats': { name: 'Lost property', desc: 'Found the three first-years’ hats the wind took up where only a broom reaches' },
   // (the spellbook’s: hogwarts/rules/unlocks.js says what each opens)
   'hp-dark': { name: 'Forbidden reading', desc: 'Found a dark spell hidden at Hogwarts' },
   'hp-dark-all': { name: 'The whole shelf', desc: 'Found all seven dark spells hidden at Hogwarts' },
