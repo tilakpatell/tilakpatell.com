@@ -37,8 +37,8 @@
 //   targets: a battle's second fight's attackers, while nothing's after you
 //     (the first's are the scene's skirmish's); bodies: both fights' (shipHits),
 //   fights() → [{ id, at: [x, y, z], size, hot, near?, label? }]: the
-//     skirmish, a battle's second fight ('battle'), the war's front, and the
-//     three nearest fights out past FAR
+//     skirmish, a battle's second fight ('battle'), and the three nearest
+//     fights out past FAR
 //     among every system of the sectors loaded round the ship, so there's
 //     one to see in most directions (looked for again each OUT_EVERY; none
 //     while a pose is held, in the core, or with reduced motion), each
@@ -63,12 +63,11 @@
 // `side()` (the scene's holder-aware side), `later` (the existing play's
 // queue), `look` (lane 3's lookup: where autopilot's headed), `reduced`,
 // `rand`; and, read when wanted, `state()`, `emit`, `note(text)` (the
-// HUD's), `front()`, `solids()` (the frame's), `spaceT()` (the shared clock, s).
+// HUD's), `solids()` (the frame's), `spaceT()` (the shared clock, s).
 
 import * as THREE from 'three';
 import { EVENTS } from '../director';
 import { FAR, fightLabel, pickFightNode } from '../farFights';
-import { ZONE as FRONT_ZONE } from '../front';
 import { destinationById } from '../nav';
 import { regionAt } from '../regions';
 import { SOLIDS } from '../ship';
@@ -96,7 +95,7 @@ const systemsOf = (ctx) => (ctx?.zones ?? []).filter((z) => z.what === 'system')
 export function createFarPlay(deps) {
   const { skirmishes = null, hunters = null, pieces, leviathans, meteors, pops, burn, crashFx, deed, camLocal, expanse = null, side: sideNow, later, look = null, reduced = false, rand = Math.random } = deps;
   const { group = null, fleet = null, makeFight = createSkirmishes } = deps;
-  const { state, emit, note = () => {}, front = () => null, solids = () => SOLIDS, spaceT = () => 0 } = deps;
+  const { state, emit, note = () => {}, solids = () => SOLIDS, spaceT = () => 0 } = deps;
   const popDir = new THREE.Vector3();
   const ahead = [0, 0, 0];
   let ctxNow = null; // (the last ctx: whose space and what's round the ship, as the events' step had them)
@@ -273,15 +272,12 @@ export function createFarPlay(deps) {
     return outs;
   };
 
-  // the fights going on (a skirmish, the war's front, the fights out), as
-  // the far fights' impostors and the chart see them (the front's battle is
-  // drawn within its own ZONE.near)
+  // the fights going on (a skirmish, a battle's second fight, the fights
+  // out), as the far fights' impostors and the chart see them
   const fightsNow = () => {
     const list = [];
     const sk = skirmishes?.active && skirmishes.info;
     if (sk?.freighter) list.push({ id: 'skirmish', at: sk.freighter.at, size: 1 + sk.hunters.length + sk.escort.length, hot: sk.over ? 0.15 : Math.min(1, sk.hunters.length / 4), ...(at ? { label: fightLabel(sk.freighter.at, at.name) } : {}) });
-    const w = front()?.where();
-    if (w) list.push({ id: 'front', at: w.at, size: 40, hot: 0.7, near: FRONT_ZONE.near });
     const two = battle && second?.active && second.info;
     if (two?.freighter) list.push({ id: 'battle', at: two.freighter.at, size: 1 + two.hunters.length + two.escort.length, hot: two.over ? 0.15 : Math.min(1, two.hunters.length / 4) });
     for (const f of outsNow()) if (!(sk && at?.id === f.id)) list.push(f); // (the one a skirmish is at: the skirmish is it)

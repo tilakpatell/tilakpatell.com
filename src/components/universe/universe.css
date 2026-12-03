@@ -388,7 +388,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   from { opacity: 0; }
 }
 
-/* flying: the steering ring, Boost (touch screens), the first-flight hint */
+/* flying: the steering ring, Boost (touch screens), the hint (the keys on foot) */
 .universe-stick {
   position: absolute;
   left: 0;
@@ -912,11 +912,6 @@ body:has(.universe-panel) .guide-btn { display: none; }
 /* (the hint's key caps are hud.css's .hud-kbd) */
 .universe-hint-touch,
 .universe-keys-touch { display: none; }
-/* the first flying hint says what the open panel's keys already do: on a
-   desktop it shows only with the panel put away or a place's card in it */
-@media (min-width: 768px) and (pointer: fine) {
-  .universe-page:not([data-tucked], [data-card]) .universe-hint-fly { display: none; }
-}
 @media (pointer: coarse) {
   .universe-boost,
   .universe-fire,
@@ -1235,8 +1230,8 @@ body:has(.universe-panel) .guide-btn { display: none; }
      the sheet, the settings and hangar ones 110px), and clear of the climb
      and dive buttons on the right: at 92px it sat over the weapon button */
   .universe-hint { left: var(--hud-edge); right: 90px; bottom: calc(var(--sheet-h) + 226px); /* (over the power tiles, which are over the Weapon button) */ max-width: none; translate: none; padding: 0.4rem 0.7rem; border-radius: 12px; white-space: normal; font-size: 0.78rem; line-height: 1.4; }
-  /* on foot, above the way in (s+156) rather than on it */
-  .universe-hint:not(.universe-hint-fly) { bottom: calc(var(--sheet-h) + 212px); }
+  /* on foot, above the way in (s+156) rather than on it (the class twice: its weight against the galaxy's own, flight.css) */
+  .universe-hint.universe-hint { bottom: calc(var(--sheet-h) + 212px); }
   .universe-settings-btn { left: var(--hud-edge); bottom: calc(var(--sheet-h) + 66px); }
   .universe-settings { left: var(--hud-edge); bottom: calc(var(--sheet-h) + 120px); width: min(312px, calc(100% - 24px)); max-height: calc(100% - var(--sheet-h) - var(--nav-h, 68px) - 136px); }
   .universe-hangar-btn { left: calc(var(--hud-edge) + 50px); bottom: calc(var(--sheet-h) + 66px); }

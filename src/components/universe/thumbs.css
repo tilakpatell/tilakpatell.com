@@ -7,8 +7,7 @@
    The right thumb has one grid (.universe-thumbs: the powers, the portal
    gun, the climbs, View, the way out, Weapon, Fire and Boost), in the corner
    of the open map. The left thumb has the rest of the bottom: a drag
-   anywhere steers, so nothing sits there but the first-flight hint, which
-   says so. What the right thumb may press next (the jump, the way in) and
+   anywhere steers, so nothing sits there. What the right thumb may press next (the jump, the way in) and
    the line about it sit over the grid, at its measured height (--thumbs-h,
    --thumbs-w: UniverseMap.jsx writes them on the page). On a phone, flying,
    the status and the tools make one row along the top: the shields and
@@ -29,8 +28,6 @@
 /* (no box of their own: each part placed against the map, as it was) */
 .universe-thumbs,
 .universe-tools { display: contents; }
-/* (the portrait phone's word about turning it: off unless it's held upright) */
-.universe-hint-turn { display: none; }
 
 @media (pointer: coarse) {
   /* where the grid goes: the open map's bottom right corner (left of the
@@ -167,7 +164,7 @@
     margin-inline: auto;
     translate: none;
   }
-  /* the first-flight hint (and the keys on foot): over the grid, a row over
+  /* the hint (the keys on foot): over the grid, a row over
      what the right thumb may press next (a tablet's corner column leaves too
      little room beside it; on a phone it goes low in the open part, where
      the drag it asks for goes: below) */
@@ -211,12 +208,6 @@
      which the first drag does: Universe.jsx) */
   :root .universe-page:not(.galaxy-page):not([data-tucked]) .universe-map .universe-thumbs { display: none; }
   :root .universe-page:not(.galaxy-page):not([data-tucked]) .universe-map[data-ship]:not(.galaxy-map) .universe-hint { right: 50%; }
-}
-/* (upright, the hint's column is narrow: the drag and the word about
-   turning it, the rest left to the prompt over a planet and the guide) */
-@media (pointer: coarse) and (max-width: 767px) and (min-height: 501px) and (orientation: portrait) {
-  .universe-hint-turn { display: inline; }
-  .universe-hint-more { display: none; }
 }
 /* (a phone on its side: the panel at the side, never a sheet, and the
    narrower of it; the grid at the very corner while it's put away) */
@@ -326,7 +317,7 @@
   :root .universe-page:not(.galaxy-page):has(.universe-map[data-ship]:not(.galaxy-map)) .universe-tour { top: calc(var(--hud-top) + var(--comms-h, 0px) + 36px); bottom: auto; }
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-arrive { top: calc(var(--hud-top) + var(--comms-h, 0px) + 36px); }
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-siege { top: calc(var(--hud-top) + var(--comms-h, 0px) + 84px); }
-  /* the first-flight hint: low in the open part left of the grid */
+  /* the hint (the keys on foot): low in the open part left of the grid */
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-hint {
     left: var(--hud-edge);
     right: calc(var(--thumbs-r) + var(--thumbs-w, 0px) + 12px);

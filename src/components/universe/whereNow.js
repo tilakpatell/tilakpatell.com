@@ -2,20 +2,20 @@
 // the ship is and which way it points, where it's going and how, whether
 // the hyperdrive's charged, and what's round it: the other pilots online
 // and the traffic (each at its height), the far fights, the events going
-// on, whose space it is, where you came in from far away, the crew's war,
+// on, whose space it is, where you came in from far away,
 // the generated place it's at, docked or not, with the shared clock, and the
 // generated planets round it.
 // Out of scene.js, and pure: it reads what the scene hands it.
 //
-// createWhere({ state, wall, onFoot, pilots, traffic, front, places, events,
+// createWhere({ state, wall, onFoot, pilots, traffic, places, events,
 //   holder, label, generated }) → () → Where
 //   state: the scene's own (ship, at, jump, auto, then, crash, interdicted,
 //     hyperAt, stats, fights, spaceT), read at each ask
 //   wall() → seconds, the hyperdrive's clock; onFoot() → boolean
 //   pilots: { chart }, online/pilots.js's; traffic: { chart }, traffic.js's,
 //     or null (with reduced motion there's none)
-//   front() → the crew's war (front.js) or null; holder() → whose space it
-//     is (events' setHolder) or null: thunks, as the scene reassigns both
+//   holder() → whose space it is (events' setHolder) or null: a thunk, as
+//     the scene reassigns it
 //   places: lane 3's scenePlaces (here(), docked()), or null
 //   events: lane 4b's sceneEvents (running(), cameFrom()), or null
 //   label(at) → a far fight's name when it has none of its own (the scene
@@ -27,13 +27,13 @@
 //   via? } | null, foot, crashed, interdicted, hyper: nav.js's hyperState,
 //   pilots: [{ id, name, x, y, z }], farFights: [{ id, x, y, z, label }],
 //   events: [{ id, kind, name, x, y, z, big }], holder: { id, name, side } |
-//   null, cameFrom: { id, name, at, key } | null, front, place: id | null,
+//   null, cameFrom: { id, name, at, key } | null, place: id | null,
 //   docked, t, traffic: [{ id, kind, x, y, z }], generated: [{ id, name, at,
 //   color, tags }] }, every point in the map's frame.
 
 import { HYPER, hyperState } from './nav';
 
-export function createWhere({ state, wall, onFoot, pilots, traffic = null, front = () => null, places = null, events = null, holder = () => null, label = () => '', generated = () => [] }) {
+export function createWhere({ state, wall, onFoot, pilots, traffic = null, places = null, events = null, holder = () => null, label = () => '', generated = () => [] }) {
   return function where() {
     const s = state.ship;
     const leg = state.jump ? { id: state.jump.id, drive: 'hyper' } : state.auto ? { id: state.auto.id, drive: (state.auto.od ?? 1) > 1 ? 'super' : 'cruise' } : null;
@@ -54,7 +54,6 @@ export function createWhere({ state, wall, onFoot, pilots, traffic = null, front
       events: events ? events.running().map((r) => ({ id: r.id, kind: r.kind, name: r.name, x: r.at[0], y: r.at[1], z: r.at[2], big: r.big })) : [],
       holder: h && { id: h.id, name: h.name, side: h.side },
       cameFrom: events ? events.cameFrom() : null,
-      front: front()?.where() ?? null, // (the crew's war)
       // (the generated place it's at, docked or not, and the shared clock)
       place: places?.here()?.id ?? null,
       docked: places ? places.docked() : null,

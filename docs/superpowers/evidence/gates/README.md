@@ -24,9 +24,9 @@ The far shot caught the picket’s hail on the comms (the Falcon’s).
 | view | draw calls before | after | triangles before | after |
 | --- | --: | --: | --: | --: |
 | far | 48 | 39 | 49,763 | 59,729 |
-| mid | 69 | 50 | 82,264 | 115,099 |
-| near | 60 | 50 | 81,462 | 138,385 |
-| side | 73 | 54 | 94,400 | 142,871 |
+| mid | 69 | 50 | 82,264 | 115,091 |
+| near | 60 | 52 | 81,462 | 125,106 |
+| side | 73 | 67 | 94,400 | 148,919 |
 
 Draw calls fall at every view; triangles rise, and that is the fleet. Counted from its own meshes: the gate (stars, systems’ marks, gas, mouth, light) is 5 draws and 100 triangles (52 on a small device). The fleet is 11 draws however many ships: 10 for the Star Destroyer’s parts, instanced, and 1 for the light a ship comes out as. Its triangles are 9,211 a ship: 46,055 for the five on station (27,633 for the three a small device keeps), and 9,211 more for each ship out of the mouth while it is there (up to three; one on a small device). Before, the place had two Star Destroyers of the same model (18,422 triangles) in 20 draws.
 
@@ -39,7 +39,7 @@ Draw calls fall at every view; triangles rise, and that is the fleet. Counted fr
 | near, 1.6 radii | ![](before/rift-near.jpg) | ![](after/rift-near.jpg) |
 | its far end, 5 radii | ![](before/back-mid.jpg) | ![](after/back-mid.jpg) |
 
-What comes out of it, from Rick’s cruiser:
+What comes out of it, from Rick’s cruiser (9 radii off; 50 and 51 draw calls, 249,614 and 251,026 triangles, the Rick and Morty sector’s standing ships among them):
 
 | | |
 | --- | --- |
@@ -47,12 +47,14 @@ What comes out of it, from Rick’s cruiser:
 
 | view | draw calls before | after |
 | --- | --: | --: |
-| far | 39 | 47 |
-| mid | 38 | 40 |
+| far | 39 | 45 |
+| mid | 38 | 42 |
 | near | 36 | 38 |
 | its far end | 61 | 61 |
 
 A portal is three draws, as it was: its haze, its gobs of goo (one instanced mesh, 46 of them, 18 on a small device) and its face. The Curve Rift’s extra calls are what is coming out of it: a draw a thing (six at once at most, three on a small device, and three more in a rush that an oddity asks for) and one ship of the fleet’s at a time (four draws or fewer). A thing is 108 to 532 triangles, its outline included. None of it is built or drawn till the camera is within 9,000 units of the portal, and nothing comes out of the far end.
+
+The “after” pictures and numbers are the second taking (2026-12-03, later the same day): the owner had the war’s front and the first-flight hint taken off the map, and the first taking showed both (the hint in every view, the front’s amber glow and name over the portal from Rick’s cruiser, where its battle was 15 to 19 more draw calls). The “before” pictures still show the hint, as the map then did. The numbers move a little with the moment a view is taken at: the side view caught a ship coming out of the gate’s mouth (its light, and what was in sight behind it), where the first taking’s 54 did not.
 
 ## Near the gates
 
