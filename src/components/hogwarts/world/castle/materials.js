@@ -163,8 +163,10 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   const slateMap = texture(blank(131, 131, 131));
   const slateNormal = texture(blank(128, 128, 255));
   const slateK = uniform(new THREE.Vector3(1 / 3, 0.74 ** 2.2, 0));
-  // (slate: a dull sheen dry, a sky-bright one wet; its blue-grey in the highlight)
-  const slate = lambert({ color: 0xffffff }, sheen(0.09, 0.32, 22, 70, vec3(0.9, 0.95, 1.05)));
+  // (slate: a faint broad sheen dry, a sky-bright one wet; its blue-grey in the highlight. Dry it is kept
+  // faint: the slates’ relief is read off a scan that repeats every three metres, and a stronger highlight
+  // showed each repeat as a band down the Great Hall’s roof)
+  const slate = lambert({ color: 0xffffff }, sheen(0.03, 0.3, 10, 60, vec3(0.9, 0.95, 1.05)));
   if (scans) {
     onColor(
       slate,
