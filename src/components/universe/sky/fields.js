@@ -1,0 +1,53 @@
+// The sky's shapes: the galaxy's noise (clouds, lanes, dust, knots, threads)
+// drawn into two cubes with no colour in them, for ./shaders.js's look to
+// colour every frame. Twelve faces make them; made whole under the intro,
+// and again a face a frame behind a jump's dark (../mapSky.js), read at the
+// drift of the place the ship will come out at.
+//
+// fieldSize({ small, level }) → a face's side in pixels (0.6 of the galaxy's
+//   baked sky's a tier: with the gas's two cubes, the pixels of the one cube
+//   these replace)
+// createFields({ size, seed, noise }) → { a, b (cube textures), size,
+//   face(renderer, i, drift) (i 0 … 11: a's six, then b's), all(renderer, drift),
+//   prepare(renderer) → Promise, dispose() }
+
+import { precompile } from '../../../lib/three/renderer';
+import { createCubeDraw } from './cube';
+import { fieldsFrag } from './shaders';
+
+const SIZE = { ultra: 1216, high: 928, mid: 608, low: 304 };
+export const fieldSize = ({ small = false, level = null } = {}) => (small ? SIZE.low : (SIZE[level] ?? SIZE.mid));
+
+export const FIELD_FACES = 12;
+
+export function createFields({ size, seed = 0, noise }) {
+  // (one seed and one drift between the two: they are one sky)
+  const shared = { uSeed: { value: seed }, uDrift: { value: [0, 0, 0] } };
+  const fragmentShader = fieldsFrag(noise);
+  const cubes = [createCubeDraw({ size, fragmentShader, uniforms: shared }), createCubeDraw({ size, fragmentShader, uniforms: shared, defines: { FIELD_B: 1 } })];
+  let gone = false;
+  const face = (renderer, i, drift = [0, 0, 0]) => {
+    if (gone || !renderer) return;
+    shared.uDrift.value = [drift[0], drift[1], drift[2]];
+    cubes[i < 6 ? 0 : 1].face(renderer, i % 6);
+  };
+  return {
+    a: cubes[0].texture,
+    b: cubes[1].texture,
+    size,
+    face,
+    all(renderer, drift) {
+      for (let i = 0; i < FIELD_FACES; i++) face(renderer, i, drift);
+    },
+    // both shaders linking now, in the background, so the first face is a
+    // draw and not a wait (the noise is seven octaves deep through a twist)
+    prepare(renderer) {
+      if (gone || !renderer) return Promise.resolve();
+      return Promise.all(cubes.map((c) => precompile(renderer, c.scene, c.camera, c.scene, c.target))).then(() => {});
+    },
+    dispose() {
+      gone = true;
+      for (const c of cubes) c.dispose();
+    },
+  };
+}

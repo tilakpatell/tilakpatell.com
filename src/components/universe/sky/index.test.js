@@ -1,0 +1,96 @@
+import * as THREE from 'three';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../../lib/three/renderer', () => ({ precompile: vi.fn(() => Promise.resolve()) }));
+const { LOOK, createBand, fieldSize } = await import('./index');
+const { fakeRenderer } = await import('./fixtures/renderer');
+
+const band = (over = {}) => createBand({ small: true, seed: 12, noise: '', grain: new THREE.Texture(), ...over });
+
+describe('the map’s sky', () => {
+  it('is black until its shapes are made, twelve faces, and leaves the renderer as it was', () => {
+    const r = fakeRenderer();
+    const b = band({ renderer: r });
+    const u = b.mesh.material.uniforms;
+    expect(u.uLit.value).toBe(0);
+    expect(u.uSeed.value).toBe(12);
+    expect(u.uTexel.value).toBeCloseTo(2 / fieldSize({ small: true }), 10);
+    b.bake([1, 0, 2]);
+    expect(r.render).toHaveBeenCalledTimes(12);
+    expect(r.scene.children[0].material.uniforms.uDrift.value).toEqual([1, 0, 2]);
+    expect(u.uLit.value).toBe(1);
+    expect(r.target).toBe(r.before);
+    expect(r.autoClear).toBe(false);
+    expect(r.toneMapping).toBe(THREE.ACESFilmicToneMapping);
+    b.dispose();
+  });
+
+  it('makes a face at a time, lit only once the twelfth is there', () => {
+    const r = fakeRenderer();
+    const b = band({ renderer: r });
+    for (let i = 0; i < 11; i++) b.bakeFace(i);
+    expect(r.render).toHaveBeenCalledTimes(11);
+    expect(b.mesh.material.uniforms.uLit.value).toBe(0);
+    b.bakeFace(11);
+    expect(b.mesh.material.uniforms.uLit.value).toBe(1);
+    // (made again behind a jump: it stays lit, the old shapes showing till the new are in)
+    b.bakeFace(0, [3, 0, 0]);
+    expect(b.mesh.material.uniforms.uLit.value).toBe(1);
+    b.dispose();
+  });
+
+  it('is told where it is seen from, its gas and how deep its dark is', () => {
+    const b = band();
+    const u = b.mesh.material.uniforms;
+    b.setVantage({ core: [0, 0, -1], near: 0.6, side: 0.2, inside: 0.5 });
+    expect(u.uCore.value.toArray()).toEqual([0, 0, -1]);
+    expect([u.uNear.value, u.uSide.value, u.uInside.value]).toEqual([0.6, 0.2, 0.5]);
+    const a = new THREE.CubeTexture();
+    const c = new THREE.CubeTexture();
+    b.setGas(a, c, 0.25);
+    expect([u.uGasA.value, u.uGasB.value, u.uGasMix.value, u.uGas.value]).toEqual([a, c, 0.25, 1]);
+    b.setGas(null, null, 0);
+    expect([u.uGasA.value, u.uGas.value]).toEqual([null, 0]);
+    b.setDeep(5);
+    expect(u.uDeep.value).toBe(2);
+    b.setDeep(-1);
+    expect(u.uDeep.value).toBe(0);
+    b.dispose();
+  });
+
+  it('rides behind everything, never culled, its finer grain off on the weakest tier', () => {
+    const small = band();
+    expect(small.mesh.renderOrder).toBe(-20);
+    expect(small.mesh.frustumCulled).toBe(false);
+    expect(small.mesh.material.side).toBe(THREE.BackSide);
+    expect(small.mesh.material.defines.SKY_FINE).toBeUndefined();
+    const high = band({ small: false, level: 'high' });
+    expect(high.mesh.material.defines.SKY_FINE).toBe(1);
+    expect(high.mesh.material.defines.FINE_DUST).toBe(`${LOOK.fineDust}`);
+    expect(high.mesh.material.defines.GAS_EDGE).toBe('6.0');
+    small.dispose();
+    high.dispose();
+  });
+
+  it('does nothing once disposed, or with no renderer', async () => {
+    const r = fakeRenderer();
+    const b = band({ renderer: r });
+    const spy = vi.spyOn(b.mesh.material, 'dispose');
+    b.dispose();
+    b.dispose();
+    expect(spy).toHaveBeenCalledTimes(1);
+    b.bake();
+    b.bakeFace(0);
+    await b.prepare();
+    b.setVantage({ core: [0, 1, 0], near: 1, side: 1, inside: 1 });
+    b.setGas(new THREE.CubeTexture(), null, 1);
+    expect(r.render).not.toHaveBeenCalled();
+    expect(b.mesh.material.uniforms.uNear.value).toBe(0.3);
+    expect(b.mesh.material.uniforms.uGas.value).toBe(0);
+    const none = band();
+    none.bake();
+    await none.prepare();
+    expect(none.mesh.material.uniforms.uLit.value).toBe(0);
+    none.dispose();
+  });
+});

@@ -1,0 +1,116 @@
+// The map's sky: the galaxy's band and its heart, seen from where the ship
+// is. Its shapes are baked (./fields.js: noise, no colour) and its colour is
+// worked out every frame (./shaders.js), so it is sharp under the map's
+// narrow lens whatever the cubes' size, and what depends on the place (how
+// near the heart is and which way, the regions' gas) changes as you fly
+// without a bake. The live stars stay galaxy/sky.js's (createSky with
+// `band: false`); ../mapSky.js puts the two together and feeds this.
+//
+// createBand({ renderer, small, level, seed, noise, grain }) → { mesh,
+//   prepare() → Promise, bake(drift), bakeFace(i, drift) (i 0 … 11),
+//   setVantage({ core, near, side, inside }), setGas(a, b, mix), setDeep(k), dispose() }
+//   seed, noise and grain are the galaxy sky's own (its seed for the home
+//   system, its GLSL noise, its tiling grain map), handed in so this world
+//   reaches into no other; black until the first bake
+
+import * as THREE from 'three';
+import { FIELD_FACES, createFields, fieldSize } from './fields';
+import { SKY_VERT, lookFrag, skyMaterial } from './shaders';
+
+export { fieldSize } from './fields';
+
+const SKY_R = 5200; // (galaxy/sky.js's: inside the camera's far plane, outside everything else)
+
+// how much finer grain a stretched field takes before its threshold (the
+// dust's and the lanes'; the rest by their own, in the shader), how sharply
+// the gas's thin edge is cut and how far the grain wears it
+export const LOOK = Object.freeze({ fineDust: 0.3, gasEdge: 6, gasWear: 1.4 });
+
+const glsl = (n) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
+
+export function createBand({ renderer = null, small = false, level = null, seed = 0, noise = '', grain = null } = {}) {
+  const size = fieldSize({ small, level });
+  const fields = createFields({ size, seed, noise });
+  const geometry = new THREE.SphereGeometry(SKY_R, 64, 32);
+  const defines = { FINE_DUST: glsl(LOOK.fineDust), GAS_EDGE: glsl(LOOK.gasEdge), GAS_WEAR: glsl(LOOK.gasWear) };
+  // (the finer grain is nine more reads a pixel: not on the weakest tier,
+  // whose pixels are few enough that its cube is hardly stretched)
+  if (!small && level !== 'low') defines.SKY_FINE = 1;
+  const material = skyMaterial({
+    vertexShader: SKY_VERT,
+    fragmentShader: lookFrag(noise),
+    defines,
+    uniforms: {
+      uFieldA: { value: fields.a },
+      uFieldB: { value: fields.b },
+      uGasA: { value: null },
+      uGasB: { value: null },
+      uGasMix: { value: 0 },
+      uGas: { value: 0 },
+      uGrain: { value: grain },
+      uCore: { value: new THREE.Vector3(1, 0, 0) },
+      uNear: { value: 0.3 },
+      uSide: { value: 0 },
+      uInside: { value: 0 },
+      uSeed: { value: seed },
+      uTexel: { value: 2 / size },
+      uLit: { value: 0 },
+      uDeep: { value: 0 },
+    },
+    side: THREE.BackSide,
+    depthTest: true,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.renderOrder = -20;
+  mesh.frustumCulled = false;
+  const u = material.uniforms;
+  let gone = false;
+  let drawn = 0; // (faces made so far: lit once all twelve have been, the first time)
+
+  const bakeFace = (i, drift = [0, 0, 0], r = renderer) => {
+    if (gone || !r) return;
+    fields.face(r, i, drift);
+    drawn = Math.min(FIELD_FACES, drawn + 1);
+    if (drawn >= FIELD_FACES) u.uLit.value = 1;
+  };
+
+  return {
+    mesh,
+    prepare(r = renderer) {
+      if (gone || !r) return Promise.resolve();
+      return fields.prepare(r);
+    },
+    // the shapes, whole: twelve faces at once (under the intro)
+    bake(drift = [0, 0, 0], r = renderer) {
+      if (gone || !r) return;
+      for (let i = 0; i < FIELD_FACES; i++) bakeFace(i, drift, r);
+    },
+    // one of them (behind a jump's dark, a face a frame)
+    bakeFace,
+    setVantage({ core, near, side, inside }) {
+      if (gone) return;
+      u.uCore.value.set(core[0], core[1], core[2]);
+      u.uNear.value = near;
+      u.uSide.value = side;
+      u.uInside.value = inside;
+    },
+    // the regions' gas (./gasPass.js's two cubes and how far between them); none: no gas
+    setGas(a, b, mix = 0) {
+      if (gone) return;
+      u.uGasA.value = a ?? null;
+      u.uGasB.value = b ?? a ?? null;
+      u.uGasMix.value = mix;
+      u.uGas.value = a ? 1 : 0;
+    },
+    setDeep(k) {
+      u.uDeep.value = Math.max(0, Math.min(2, k));
+    },
+    dispose() {
+      if (gone) return;
+      gone = true;
+      fields.dispose();
+      geometry.dispose();
+      material.dispose();
+    },
+  };
+}
