@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { forgetShip, shipMounted, shipPending, whenShipReady } from './shipReady';
+import { forgetShip, onShipState, shipComing, shipMounted, shipPending, shipState, whenShipReady } from './shipReady';
 
 afterEach(() => {
   forgetShip();
@@ -70,5 +70,39 @@ describe('waiting for the ship you fly to be whole (shipReady)', () => {
     shipMounted('xwing');
     await vi.advanceTimersByTimeAsync(10);
     expect(got).toBe(null);
+  });
+});
+
+describe('what the map last said about the ship (shipState)', () => {
+  it('is nothing with no map, then the ship coming, then whole', () => {
+    expect(shipState()).toBe(null);
+    shipPending('xwing');
+    expect(shipState()).toEqual({ kind: 'xwing', whole: false });
+    shipMounted('xwing');
+    expect(shipState()).toEqual({ kind: 'xwing', whole: true });
+    forgetShip();
+    expect(shipState()).toBe(null);
+  });
+
+  it('tells a listener every change, until it stops listening', () => {
+    const heard = [];
+    const off = onShipState((s) => heard.push(s));
+    shipPending('falcon');
+    shipMounted('falcon');
+    off();
+    shipPending('rv');
+    expect(heard).toEqual([
+      { kind: 'falcon', whole: false },
+      { kind: 'falcon', whole: true },
+    ]);
+  });
+
+  it('says a ship is coming from the change until it’s whole, and never with no map', () => {
+    expect(shipComing(null, 'xwing')).toBe(false);
+    expect(shipComing({ kind: 'xwing', whole: false }, 'xwing')).toBe(true);
+    expect(shipComing({ kind: 'xwing', whole: true }, 'xwing')).toBe(false);
+    // (picked in the menu, the map still on the last one: it's coming)
+    expect(shipComing({ kind: 'falcon', whole: true }, 'xwing')).toBe(true);
+    expect(shipComing({ kind: 'falcon', whole: true }, null)).toBe(false);
   });
 });
