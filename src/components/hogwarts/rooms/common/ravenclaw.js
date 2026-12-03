@@ -82,12 +82,16 @@ function telescope(kit, { at, ry }) {
 // the hearth: a slim surround of white marble, a moulded shelf, a small grate of coals
 function marbleHearth(kit, { at, ry }) {
   const f = frame(kit, { at, ry });
-  const marble = kit.paint('#e8e4dc', { rough: 0.3 });
+  // (marble: a faint grey veining over its white, from a scan read lightly)
+  const marble = kit.paint('#ddd8ce', { rough: 0.3, scan: 'concrete', metres: 0.8, strength: 0.25 });
   f.box(marble, -0.75, 0, 0, 0.3, 1.2, 0.3);
   f.box(marble, 0.75, 0, 0, 0.3, 1.2, 0.3);
   f.box(marble, 0, 1.2, 0, 1.9, 0.3, 0.3);
   f.box(marble, 0, 1.5, 0.04, 2.1, 0.06, 0.42);
-  f.box(kit.paint('#14100e', { rough: 1 }), 0, 0, -0.2, 1.2, 1.2, 0.1);
+  const soot = kit.paint('#14100e', { rough: 1 });
+  f.box(soot, 0, 0, -0.2, 1.2, 1.2, 0.1);
+  for (const x of [-0.6, 0.6]) f.box(soot, x, 0, -0.05, 0.02, 1.2, 0.3);
+  f.box(soot, 0, 1.18, -0.05, 1.2, 0.02, 0.3);
   f.box('iron', 0, 0.12, -0.05, 0.8, 0.28, 0.3);
   f.box('freestone', 0, 0, 0.35, 2.1, 0.04, 0.6);
   const coal = kit.glow('#ff6a2a', 1.3);

@@ -50,7 +50,7 @@ function chimneypiece(kit, { at, ry }) {
     for (let i = 0; i < 9; i++) f.add('masonrydark', new THREE.TorusGeometry(0.17, 0.05, 6, 14).rotateX(Math.PI / 2), { x: x * (w / 2 + 0.3), y: 0.15 + i * 0.15, z: 0.38, ry: i * 0.6 });
   }
   f.box('masonrydark', 0, h + 0.2, 0, w + 1.6, 0.55, 0.78);
-  f.add('freestone', course(PROFILES.cornice, w + 1.9), { x: -(w + 1.9) / 2, y: h + 0.75, z: 0.3 });
+  f.add('masonrydark', course(PROFILES.cornice, w + 1.9), { x: -(w + 1.9) / 2, y: h + 0.75, z: 0.3 });
   // the serpents along the frieze: two, their bodies a wave of silver scales meeting at a boss
   for (const side of [-1, 1]) {
     for (let i = 0; i < 16; i++) {
@@ -130,6 +130,7 @@ export default commonRoom({
   hangs: [-8, -5.2, 4.2, 7].map((x) => ({ at: [x, 1.9, -L + 0.02], ry: 0, w: 1.0, h: 1.2 })),
   poses: {
     lake: { at: [-3, 1.5, -2], look: [3, 1.6, L] },
+    nearLake: { at: [2.4, 1.5, 2.6], look: [2.4, 1.6, L + 1] },
     hearth: { at: [-2, 1.5, 0], look: [-W, 1.4, 0] },
     length: { at: [W - 1.4, 1.6, 0], look: [-W, 1.3, 0] },
     nearCeiling: { at: [0, 2.2, 0], look: [1.5, H, 0.8] },
@@ -230,11 +231,12 @@ export default commonRoom({
       for (const dx of [-PANE / 4, 0, PANE / 4]) kit.box('brass', x + dx, SILL, L + 0.45, 0.05, HEAD - SILL - 0.3, 0.05);
       kit.box('brass', x, (SILL + HEAD) / 2, L + 0.45, PANE, 0.05, 0.05);
     }
-    const shine = caustics({ from: L, axis: 'z', reach: 4.5, k: 0.2 });
+    const shine = caustics({ from: L, axis: 'z', reach: 4.5, k: 0.14 });
+    const dim = caustics({ from: L, axis: 'z', reach: 3.5, k: 0.07 });
     for (const y of [0.012, H - 0.12]) {
       const g = new THREE.PlaneGeometry(W * 2, L * 2);
       geos.push(g);
-      const m = new THREE.Mesh(g, shine);
+      const m = new THREE.Mesh(g, y < 1 ? shine : dim);
       m.rotation.x = y < 1 ? -Math.PI / 2 : Math.PI / 2;
       m.position.set(0, y, 0);
       m.renderOrder = 2;
@@ -266,6 +268,7 @@ export default commonRoom({
             for (const g of geos) g.dispose();
             lake.dispose();
             shine.dispose();
+            dim.dispose();
             banners.dispose();
             sound.dispose();
           },

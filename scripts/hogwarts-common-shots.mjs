@@ -100,11 +100,15 @@ try {
         rt?.quality?.hold?.(36e5);
       });
       for (const id of rooms) {
-        await page.evaluate((room) => {
-          const H = window.__HOGWARTS__;
-          if (H.state().room) H.world.out();
-          return H.room(room);
-        }, id);
+        const went = await page
+          .evaluate((room) => {
+            const H = window.__HOGWARTS__;
+            if (H.state().room) H.world.out();
+            return H.room(room);
+          }, id)
+          .then(() => true)
+          .catch((e) => (console.log("threw", id, String(e).split("\n").slice(0, 3).join(" | ")), false));
+        if (!went) continue;
         await page.waitForFunction(
           (room) => window.__HOGWARTS__.state().room === room,
           id,

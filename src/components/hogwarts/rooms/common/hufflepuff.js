@@ -123,7 +123,7 @@ function dresser(kit, { at, ry }) {
   const plate = kit.paint('#e8dcc0', { rough: 0.4 });
   const blue = kit.paint('#3a5a8a', { rough: 0.4 });
   for (const y of [1.28, 1.73]) for (let i = 0; i < 6; i++) f.add(i % 2 ? blue : plate, new THREE.CylinderGeometry(0.11, 0.11, 0.015, 16).rotateX(Math.PI / 2 - 0.15), { x: -0.62 + i * 0.25, y: y + 0.11, z: -0.08 });
-  for (let i = 0; i < 5; i++) f.cyl(YELLOW, -0.5 + i * 0.25, 1.06, 0.0, 0.035, 0.03, 0.08, { seg: 8 });
+  for (let i = 0; i < 5; i++) f.cyl(kit.paint(YELLOW, { rough: 0.4 }), -0.5 + i * 0.25, 1.06, 0.0, 0.035, 0.03, 0.08, { seg: 8 });
 }
 
 export default commonRoom({
