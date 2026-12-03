@@ -47,7 +47,7 @@ describe('the room kit', () => {
     expect(meshes(group)[0].material).toBe(kit.mat('stone'));
   });
 
-  it('tints the dressed stone on low, uncut, and a flight the kit does not merge', () => {
+  it('tints the dressed stone, uncut, and a flight the kit does not merge; faintly where scans are worn', () => {
     const kit = createRoomKit({ tier: 'low' });
     kit.box('freestone', 0, 0, 0, 12, 1, 1);
     const group = new THREE.Group();
@@ -58,9 +58,10 @@ describe('the room kit', () => {
     expect(kit.mat('freestone').vertexColors).toBe(true);
     const flight = tinted(new THREE.BoxGeometry(1.8, 3, 6), kit.mat('ashlar'));
     expect(flight.attributes.color.count).toBe(flight.attributes.position.count);
-    // (on high nothing is tinted: the scans are worn)
+    // (on high, under the scan, the same tint at under half the strength; metal takes none)
     const high = createRoomKit({ tier: 'high' });
-    expect(tinted(new THREE.BoxGeometry(1, 1, 1), high.mat('ashlar')).attributes.color).toBeUndefined();
-    expect(high.mat('freestone').vertexColors).toBe(false);
+    expect(high.mat('ashlar').userData.tint.amp).toBeLessThan(kit.mat('ashlar').userData.tint.amp / 2);
+    expect(tinted(new THREE.BoxGeometry(1, 1, 1), high.mat('ashlar')).attributes.color).toBeTruthy();
+    expect(high.mat('iron').vertexColors).toBe(false);
   });
 });

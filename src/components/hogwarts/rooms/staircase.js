@@ -127,7 +127,7 @@ function build(rt, ctx = {}) {
   const geo = stairGeometry();
   const stoneMat = kit.mat('ashlar');
   const copeMat = kit.mat('freestone');
-  // (on low, the tint the kit's stone takes: the flights were the one plain stone in the shaft)
+  // (the tint the kit's stone takes: on low the flights were the one plain stone in the shaft)
   tinted(geo.stone, stoneMat);
   tinted(geo.coping, copeMat);
   const flights = new Map();

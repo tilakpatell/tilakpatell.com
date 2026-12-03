@@ -21,8 +21,9 @@
 //       (where scans are worn, a piece of a scanned material whose every face is square to the world's axes, a wall,
 //       a floor, a board, goes to the material's square twin, which reads its scan once a pixel, not three times:
 //       coreNodes' `single`; anything curved, sloped or turned off the square keeps the three)
-//       (on low, where no scan is worn, a scanned surface takes a baked tint at its vertices instead:
-//       parts/tint.js; its big boxes are cut into cells a few metres across so a wall has more than four corners)
+//       (a stone or wooden surface takes a baked tint at its vertices, parts/tint.js: on low, where no scan is worn,
+//       in its place; on the others, fainter, under the scan, so its repeat doesn't band a long wall; its big boxes
+//       are cut into cells a few metres across so a wall has more than four corners)
 //     kit.colliders → [{ at: [x, z], r }]
 //     kit.materials() → every material the kit made (for the room’s reflection, parts/env.js)
 //     kit.dispose() → the merged geometry and the materials freed
@@ -50,8 +51,8 @@ export const MATS = {
   rubble: { colour: '#7b756b', scan: 'rubble', from: 'castle', metres: 2.5, strength: 0.8, normal: 1 },
   // (dressed stone is smooth, and wears no scan: on the mouldings, shafts and tracery a scan read three ways at
   // every pixel was a fifth of the Great Hall’s frame for a grain nobody could see)
-  // (on low it takes a lighter tint than the scanned stone, uncut: it is the most of the Grand Staircase and the
-  // Great Hall's stone, and plain it read as a drawing of stone beside the tinted walls)
+  // (it takes a lighter tint than the scanned stone, uncut: it is the most of the Grand Staircase and the Great
+  // Hall's stone, and plain on low it read as a drawing of stone beside the tinted walls)
   freestone: { colour: '#b5a58b', rough: 0.85, tint: { amp: 0.16, foot: 0.12, cells: false } },
   flags: { colour: '#6b655c', scan: 'tiles', metres: 2.2, strength: 0.7 },
   rock: { colour: '#55524c', scan: 'rock', metres: 3, strength: 0.75 },
@@ -76,7 +77,15 @@ const TIER_SCANS = { low: false, mid: true, high: true, ultra: true };
 // own strength, and how dark a wall’s foot goes; wood keeps its foot, and metal is too small to need either)
 // (a first try at a fifth of the scan’s strength didn’t show under low’s light at all: half of it does)
 const tintOf = (spec) => spec.tint ?? (!spec.scan || spec.scan === 'metal' ? null : { amp: Math.min(0.34, (spec.strength ?? 0.6) * 0.5), foot: spec.scan === 'wood' ? 0 : 0.3 });
-// (a box’s cells on low, when its surface is tinted: about three metres, eight at most a side)
+// (where the scans are worn, the same tint at under half the strength: a scan of a metre or two repeats across a
+// long wall in bands, and a mottle a few metres across under it breaks the repeat, a colour a vertex, no read)
+const UNDER_SCAN = 0.45;
+const tintFor = (spec, tier) => {
+  const t = tintOf(spec);
+  if (!t || TIER_SCANS[tier] === false) return t;
+  return { ...t, amp: t.amp * UNDER_SCAN, foot: t.foot * 0.6 };
+};
+// (a box’s cells, when its surface is tinted: about three metres, eight at most a side)
 const cells = (d) => Math.min(8, Math.max(1, Math.round(d / 3)));
 
 export function createRoomKit({ tier = 'high' } = {}) {
@@ -92,9 +101,9 @@ export function createRoomKit({ tier = 'high' } = {}) {
   const make = (spec, { single = false } = {}) => {
     const m = new MeshStandardNodeMaterial({ color: new THREE.Color(spec.colour), roughness: spec.rough ?? 0.92, metalness: spec.metal ?? 0 });
     owned.add(m);
-    if (TIER_SCANS[tier] === false && tintOf(spec)) {
+    if (tintFor(spec, tier)) {
       m.vertexColors = true;
-      m.userData.tint = tintOf(spec);
+      m.userData.tint = tintFor(spec, tier);
     }
     if (spec.scan && TIER_SCANS[tier] !== false) {
       if (!single) square.set(m, { spec, twin: null });
@@ -243,7 +252,7 @@ export function isSquare(g) {
 }
 
 // a piece's tint, for one the kit doesn't merge (the Grand Staircase's flights, which swing): as the kit's own
-// pieces take it at build, where the material takes one (on low), its geometry tinted in place
+// pieces take it at build, where the material takes one, its geometry tinted in place
 export function tinted(g, material) {
   if (material?.userData?.tint) tint(g, material.userData.tint);
   return g;
