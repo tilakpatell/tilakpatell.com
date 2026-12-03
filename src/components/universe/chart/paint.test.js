@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HAND_MARKS } from './marks';
-import { paintStage } from './paint';
+import { bodyReach, closeness, paintStage } from './paint';
 import { placeMarks } from './place';
 import { horizonAt, lightAt, northOf, stageDust, stageFrame, stageGrid, stageView } from './stage';
 
@@ -62,6 +62,40 @@ describe('the nav map’s painter', () => {
     expect(stage.drawImage).toBeGreaterThan(0); // (the stars, and each place's light)
     expect(stage.fillText).toBeGreaterThan(0); // (a sector's name, north's N)
     expect(made[0].g.font).toContain('JetBrains Mono'); // (the page's own mono)
+  });
+  // (bigger than life, as the ship is: a station more than a world, since a station is the ship's own kind of size)
+  it('draws a hand-made world, moon or station its own size, bigger than life, and nothing else', () => {
+    const world = bodyReach({ kind: 'world' }, 100);
+    expect(world).toBeGreaterThan(50);
+    expect(bodyReach({ kind: 'moon' }, 100)).toBe(world);
+    expect(bodyReach({ kind: 'station' }, 100)).toBeGreaterThan(world);
+    for (const mark of [{ kind: 'wonder' }, { kind: 'world', generated: true }, { kind: 'region' }, { kind: 'sun' }]) expect(bodyReach(mark, 100)).toBe(0);
+  });
+  it('shows a place for what it is as the chart comes close: not at a light’s size, all of it at twice where it starts', () => {
+    expect(closeness(0)).toBe(0);
+    expect(closeness(8)).toBe(0);
+    const a = closeness(12);
+    expect(a).toBeGreaterThan(0);
+    expect(a).toBeLessThan(1);
+    expect(closeness(15)).toBeGreaterThan(a);
+    expect(closeness(18)).toBe(1);
+    expect(closeness(400)).toBe(1);
+  });
+  it('paints a station as a wheel and a world as a globe close in, and as lights from far', () => {
+    const frame = stageFrame({ w: 900, h: 600 });
+    const marks = HAND_MARKS.filter((m) => m.kind === 'station' || m.kind === 'world');
+    const painted = (range, focus) => {
+      const view = stageView({ range, focus });
+      const { doc, made } = fakeDocument();
+      paintStage(doc.createElement('canvas'), { frame, view, grid: stageGrid(view, frame), dust: [], level: 'system', placed: placeMarks(view, marks, frame, {}), horizon: horizonAt(view, frame), north: northOf(view), lightOf: () => 1 });
+      return made[0].calls;
+    };
+    const home = HAND_MARKS.find((m) => m.id === 'home').at;
+    const world = HAND_MARKS.find((m) => m.kind === 'world' && m.reach > 150).at;
+    const far = painted(4000, home);
+    const near = painted(210, home);
+    expect(near.ellipse ?? 0).toBeGreaterThan(far.ellipse ?? 0); // (the wheels' rims)
+    expect(painted(600, world).clip ?? 0).toBeGreaterThan(painted(40000, world).clip ?? 0); // (the globe, cut to its disc)
   });
   // (lane 6b: a generated place under a hand-made name or dot, or a live mark's name, is hidden till the list
   // lights it, so no light of it is drawn on the words or the dot over it)

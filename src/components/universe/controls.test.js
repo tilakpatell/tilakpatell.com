@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CONTROLS, DEAD, DEFAULTS, STICK, dragSteers, keyAxes, keyFlies, readControls, stickInput } from './controls';
+import { CONTROLS, DEAD, DEFAULTS, KEY_EASE, POINT, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, pointBy, pointInput, pointStep, readControls, stickInput } from './controls';
+import { OPEN_SPACE, noseOf, spawn, step } from './ship';
 
 describe('the flying settings', () => {
   it('start as they come, and come back that way from anything unreadable', () => {
@@ -132,5 +133,158 @@ describe('a drag as a stick', () => {
   it('steers on a phone or a tablet, and not on a laptop or a desktop', () => {
     expect(dragSteers({ fine: false })).toBe(true); // a finger first: the drag is the stick
     expect(dragSteers({ fine: true })).toBe(false); // a mouse or a trackpad first: the keys fly it
+  });
+});
+
+describe('the arrows as a stick pushed over, not thrown', () => {
+  const held = (seconds, c = DEFAULTS, dt = 1 / 120) => {
+    const mem = { turn: 0, climb: 0 };
+    let sum = 0;
+    let last = 0;
+    for (let t = 0; t < seconds - 1e-9; t += dt) {
+      last = easeKeys(mem, { throttle: 0, turn: 1, climb: 0, roll: 0 }, dt, c).turn;
+      sum += last * dt;
+    }
+    return { sum, last };
+  };
+
+  it('starts a turn at a fifth of the stick and has all of it in a third of a second', () => {
+    const mem = { turn: 0, climb: 0 };
+    const first = easeKeys(mem, { throttle: 1, turn: 1, climb: -1, roll: 1 }, 1 / 60, DEFAULTS);
+    expect(first.turn).toBeGreaterThanOrEqual(KEY_EASE.from);
+    expect(first.turn).toBeLessThan(KEY_EASE.from + 0.01);
+    expect(first.climb).toBeCloseTo(-first.turn, 9);
+    // (the throttle and the roll are as the keys gave them)
+    expect(first.throttle).toBe(1);
+    expect(first.roll).toBe(1);
+    expect(held(KEY_EASE.over).last).toBeGreaterThan(0.97);
+    expect(held(2).last).toBe(1);
+  });
+
+  it('makes a tap a nudge: a fifth of what it turned, a tenth of a second held', () => {
+    // (the stick’s seconds: the angle is the ship’s rate times this)
+    expect(held(0.1).sum).toBeLessThan(0.1 * 0.25);
+    expect(held(0.05).sum).toBeLessThan(0.05 * 0.22);
+    // and a held key gives up a fifth of a second, once
+    expect(1 - held(1).sum).toBeLessThan(0.2);
+  });
+
+  it('is nothing the moment the key is up, and starts again the other way', () => {
+    const mem = { turn: 0, climb: 0 };
+    for (let i = 0; i < 60; i++) easeKeys(mem, { throttle: 0, turn: 1, climb: 0, roll: 0 }, 1 / 60, DEFAULTS);
+    expect(easeKeys(mem, { throttle: 0, turn: 0, climb: 0, roll: 0 }, 1 / 60, DEFAULTS).turn).toBe(0);
+    for (let i = 0; i < 60; i++) easeKeys(mem, { throttle: 0, turn: 1, climb: 0, roll: 0 }, 1 / 60, DEFAULTS);
+    const back = easeKeys(mem, { throttle: 0, turn: -1, climb: 0, roll: 0 }, 1 / 60, DEFAULTS).turn;
+    expect(back).toBeLessThan(0);
+    expect(back).toBeGreaterThan(-KEY_EASE.from - 0.01);
+  });
+
+  it('is a setting: off, a key is the whole stick at once; longer, it takes longer', () => {
+    expect(CONTROLS.ease.min).toBe(0);
+    expect(DEFAULTS.ease).toBe(1);
+    expect(readControls({ ease: 0 }).ease).toBe(0);
+    expect(held(1 / 60, { ...DEFAULTS, ease: 0 }).last).toBe(1);
+    expect(held(KEY_EASE.over, { ...DEFAULTS, ease: 2 }).last).toBeLessThan(0.5);
+    // (settings kept from before it was one fly as they come)
+    expect(held(1 / 60, { turn: 1 }).last).toBeLessThan(0.25);
+  });
+
+  it('comes out the same at any frame rate', () => {
+    expect(held(0.2, DEFAULTS, 1 / 30).sum).toBeCloseTo(held(0.2, DEFAULTS, 1 / 144).sum, 2);
+  });
+});
+
+describe('a mouse drag pointing the nose', () => {
+  const PX = 0.001; // radians a pixel
+  it('is the mouse’s and the trackpad’s on a laptop or a desktop, never a touch’s, nor a phone’s', () => {
+    expect(dragAims('mouse', { fine: true })).toBe(true);
+    expect(dragAims('pen', { fine: true })).toBe(true);
+    expect(dragAims('touch', { fine: true })).toBe(false);
+    expect(dragAims('mouse', { fine: false })).toBe(false);
+  });
+
+  it('adds the angle the pointer moved: right is right, up is up, more with the sensitivity', () => {
+    const a = pointBy(null, 100, -50, PX, DEFAULTS);
+    expect(a.yaw).toBeCloseTo(0.1, 9);
+    expect(a.pitch).toBeCloseTo(0.05, 9);
+    expect(a.held).toBe(true);
+    pointBy(a, 100, 0, PX, { ...DEFAULTS, drag: 2 });
+    expect(a.yaw).toBeCloseTo(0.3, 9);
+  });
+
+  it('turns over when inverted, points only left and right with the drag set to the throttle, and never winds up', () => {
+    expect(pointBy(null, 0, -50, PX, { ...DEFAULTS, invert: true }).pitch).toBeCloseTo(-0.05, 9);
+    const level = pointBy(null, 80, -50, PX, { ...DEFAULTS, dragUp: 'speed' });
+    expect(level.yaw).toBeCloseTo(0.08, 9);
+    expect(level.pitch).toBe(0);
+    const far = pointBy(null, 9000, 9000, PX, DEFAULTS);
+    expect(far.yaw).toBe(POINT.most);
+    expect(far.pitch).toBe(-POINT.most);
+  });
+
+  it('asks for the whole stick far off and less as it closes', () => {
+    expect(pointInput({ yaw: 1, pitch: -1 })).toEqual({ turn: 1, climb: -1 });
+    const near = pointInput({ yaw: 0.05, pitch: 0 });
+    expect(near.turn).toBeCloseTo(0.05 * POINT.gain, 9);
+    expect(near.climb).toBe(0);
+    expect(pointInput(null)).toEqual({ turn: 0, climb: 0 });
+    expect(pointInput(null, { rate: -2, tipRate: 2 })).toEqual({ turn: 0, climb: 0 });
+  });
+
+  it('asks for less the faster the nose is already coming round, so it arrives and doesn’t swing past', () => {
+    // (coming right at 1 rad/s: the ship's rate is the nose going left)
+    const closing = pointInput({ yaw: 0.1, pitch: 0.1 }, { rate: -1, tipRate: 1 });
+    expect(closing.turn).toBeCloseTo(0.1 * POINT.gain - POINT.damp, 9);
+    expect(closing.climb).toBeCloseTo(0.1 * POINT.gain - POINT.damp, 9);
+  });
+
+  // the ship flown by a drag through ship.js's own step, out in the open
+  const fly = (yaw, pitch, c = DEFAULTS, { seconds = 3, release = 0.1 } = {}) => {
+    let ship = { ...spawn(null, { x: 0, y: 50000, z: 0, heading: 0 }), speed: 3 };
+    let aim = pointBy(null, yaw / PX, -pitch / PX, PX, { ...DEFAULTS, invert: false });
+    const dt = 1 / 60;
+    let most = 0;
+    for (let t = 0; t < seconds; t += dt) {
+      if (aim && t >= release) aim.held = false;
+      const p = pointInput(aim, ship);
+      ship = step(ship, { throttle: 1, turn: p.turn, climb: p.climb, roll: 0, turnRate: c.turn, pitchRate: c.pitch, level: 0 }, dt, [], OPEN_SPACE).ship;
+      aim = pointStep(aim, ship, dt);
+      most = Math.max(most, Math.acos(Math.min(1, -noseOf(ship)[2])));
+    }
+    return { ship, aim, most };
+  };
+
+  it('ends the nose where the pointer said, and is done', () => {
+    const { ship, aim, most } = fly(0.3, 0);
+    // (heading grows turning left: a drag to the right is −0.3)
+    expect(ship.heading).toBeCloseTo(-0.3, 2);
+    expect(Math.abs(ship.pitch)).toBeLessThan(0.005);
+    expect(most).toBeLessThan(0.3 * 1.03); // (never past it on the way, to speak of)
+    expect(aim).toBe(null);
+    const up = fly(0, 0.2);
+    expect(up.ship.pitch).toBeCloseTo(0.2, 2);
+    expect(Math.abs(up.ship.heading)).toBeLessThan(0.005);
+  });
+
+  it('gets there at the settings’ extremes too', () => {
+    for (const k of [CONTROLS.turn.min, CONTROLS.turn.max]) {
+      const { ship, most } = fly(0.3, 0, { ...DEFAULTS, turn: k, pitch: k }, { seconds: 4 });
+      expect(ship.heading, `steering ${k}`).toBeCloseTo(-0.3, 2);
+      expect(most, `steering ${k}`).toBeLessThan(0.3 * 1.05);
+    }
+  });
+
+  it('carries on while held, finishes let go, and gives up on a turn it can’t make', () => {
+    const a = pointBy(null, 500, 0, PX, DEFAULTS);
+    const still = { rate: 0, tipRate: 0 };
+    for (let i = 0; i < 600; i++) expect(pointStep(a, still, 1 / 60)).toBe(a); // (held: for as long as it is)
+    a.held = false;
+    let left = a;
+    let frames = 0;
+    while (left && frames < 1000) {
+      left = pointStep(left, still, 1 / 60);
+      frames++;
+    }
+    expect(frames / 60).toBeCloseTo(POINT.after, 1);
   });
 });
