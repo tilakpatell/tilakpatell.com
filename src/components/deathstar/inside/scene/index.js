@@ -49,7 +49,8 @@ import { CAMERA, cameraPose, wallHits } from './camera';
 import { createCinematics } from './cinematics';
 import { colliderFor } from './fall';
 import { loadPerson, motionOf, playerKind, standIn } from './figures';
-import { createGhosts } from '../../../middleearth/shared/ghosts';
+import { createGhostsOf } from '../../../middleearth/shared/ghostsOf';
+import { ghostNodeMaterial } from '../../../middleearth/shared/ghostNodes';
 import { floorOf } from '../rules/online';
 import { createFx } from './fx';
 import { createKit } from './kit';
@@ -191,10 +192,13 @@ export function createScene(renderer, { tier = 'high', small = false, station = 
   // rules/online.js), as the Middle-earth towns show theirs: each a pale
   // trooper, the station's plainest figure (the capsule a model that
   // didn't load stands in as, so a ghost downloads nothing), with their
-  // name over them, at the height over the room's lowest floor they sent
+  // name over them, at the height over the room's lowest floor they sent.
+  // The pale and its rim of light in nodes (ghostNodes.js): the station is
+  // on the node renderer, which passes over the towns' GLSL rim
   const GHOST_TALL = 1.83; // (a trooper's height, figures.js's PEOPLE)
   let here = null; // (the room you're in: everyone listed is in it too)
-  const others = createGhosts({
+  const others = createGhostsOf({
+    paint: ghostNodeMaterial,
     height: () => floorOf(here ? layout.rooms.get(here) : null),
     make: () => {
       const p = standIn('stormtrooper', GHOST_TALL);
