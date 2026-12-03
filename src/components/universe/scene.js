@@ -136,6 +136,7 @@ import { areaOf, regionNote } from './regionOf'; // (the market's areaOf, with t
 import { distanceOf } from './market/areas';
 import { harvest } from './market/harvest';
 import { DEAL, cacheYield, dealAt } from './market/events';
+import { regenOf, wearAfter } from './ships/repairs';
 import { EXPLORE, FOOT_WORDS, HOLD, MARKET, SHIP_NAMES, SIGNS, THINGS } from './words';
 import { GOODS } from './market/goods';
 import { MINED_OUT, WORKS, yieldOf } from './market/yields';
@@ -921,6 +922,12 @@ export async function create(canvas, ctx) {
     return r.said;
   };
   reap.ready = () => Boolean(props.market && state.kind);
+  // the hull's wear (ships/repairs.js), the crew's, kept by the market beside its hold: worn
+  // quietly, hit by hit (nothing on the page needs telling till the dock's repair shows it)
+  const wearNow = () => (props.market && state.kind ? props.market.wearOf(state.kind) : 0);
+  const wear = (by) => {
+    if (props.market && state.kind) props.market.setWear(state.kind, wearAfter(wearNow(), by), { quiet: true });
+  };
   // a treasure cache opened (events/playSignals.js): its goods into the hold, now and then the area's rare
   const stowCache = (at, key) => {
     const market = props.market;
@@ -3146,6 +3153,7 @@ export async function create(canvas, ctx) {
   // ── Shot down: the hunters' lasers (or another pilot's, `by`) took the
   // last of the shields ──
   const startDestroyed = (by = null, rammed = false) => {
+    wear({ down: true }); // (shot down: the hull badly worn, till it's repaired)
     powers.cancel();
     unique.clear();
     guns.clear(); // (what's in flight goes with you: it can't score once you're down)
@@ -3194,7 +3202,9 @@ export async function create(canvas, ctx) {
     if (state.crash || !state.ship) return;
     if (!by && powers.mods.ghost) return; // (Never tell me the odds: nothing of the game's lands)
     if (by && state.clock < state.safeUntil) return;
+    const before = state.shield;
     state.shield = Math.max(0, state.shield - damage * state.stats.armor * (by ? 1 : state.stats.armorGame)); // (less, with plating fitted; and the skill tree's against the game's own)
+    wear({ damage: before - state.shield }); // (the hull a little worn by it: ships/repairs.js)
     state.hurtNow = (state.hurtNow ?? 0) + damage; // (the director's intensity: what you've taken this frame)
     state.hitAt = state.clock;
     state.hurt = 1;
@@ -3840,7 +3850,8 @@ export async function create(canvas, ctx) {
     if (live) {
       // shields come back once you've been out of trouble a while
       thingPlay.update(state, dt, state.spaceT);
-      if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen);
+      // (slower on a worn hull, till it's repaired at a dock: ships/repairs.js)
+      if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen * regenOf(wearNow()));
       // (the X-wing's R2 patches them under fire: signatures/)
       else if (state.core?.signature === 'xwing' && state.shield > 0 && state.shield < 100) state.shield = Math.min(100, state.shield + dt * r2Patch({ tier: state.tiers.shields ?? 1, since: state.clock - state.hitAt, clock: state.clock }));
       labTick(dt);
