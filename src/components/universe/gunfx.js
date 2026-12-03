@@ -230,6 +230,8 @@ export function createGunFx({ parent, unit = 1, ground, light = null }) {
   const api = {
     // a shot leaving the gun at `at`, along `dir`; spec: GUNS[kind].flash ({ color, size (m) })
     flash(at, dir, spec = { color: '#ffd36b', size: 0.2 }) {
+      // (a pose with no flash says so with null, the lightsaber's: gunplay.js; none is drawn. It threw, and a frame that throws takes the world down)
+      if (!spec) return;
       const f = flashes[nf++ % flashes.length];
       const c = new THREE.Color(spec.color);
       f.size = spec.size * unit * (0.85 + Math.random() * 0.3);

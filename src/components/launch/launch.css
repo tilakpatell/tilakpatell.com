@@ -118,30 +118,15 @@
   line-height: 1;
   text-wrap: balance;
 }
-/* (two lines of it on a laptop and up, so it's as wide as the title over it) */
 .welcome-text { max-width: min(60ch, var(--clear)); margin-top: clamp(0.9rem, 3vh, 1.6rem); color: var(--text-body); font-size: var(--fs-lead); line-height: 1.5; }
 
-/* the intro: a line saying what it asks, then its parts, a hairline with a
-   mark at each */
-.welcome-intro { max-width: min(max(780px, 61 * var(--u)), var(--clear)); margin-top: clamp(1.1rem, 4.4vh, 2.5rem); }
-.welcome-note { display: flex; flex-wrap: wrap; gap: 0.15rem 0.5rem; color: var(--muted); font-size: var(--fs-xs); line-height: 1.4; }
-.welcome-note b { color: var(--text); font-weight: 650; }
-/* (the dot after each but the last, so a line that wraps never starts on one) */
-.welcome-note > :not(:last-child)::after { content: '·'; margin-left: 0.5rem; color: var(--muted); font-weight: 400; }
-.welcome-route { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: clamp(0.8rem, 2vh, 1.1rem); list-style: none; }
-.welcome-route-short { display: none; }
-.welcome-route li { position: relative; display: grid; align-content: start; gap: 0.2rem; padding: 1rem 1.25rem 0 0; border-top: 1px solid var(--border-strong); }
-.welcome-route li::before { content: ''; position: absolute; top: -4px; left: 0; width: 7px; height: 7px; border-radius: 50%; background: #04050a; box-shadow: 0 0 0 1.5px var(--border-strong); }
-.welcome-route li:first-child::before { background: var(--saber); box-shadow: 0 0 0 4px color-mix(in srgb, var(--saber) 22%, transparent); }
-.welcome-route-title { color: var(--text); font-size: var(--fs-md); font-weight: 650; }
-.welcome-route-text { color: var(--muted); font-size: var(--fs-xs); line-height: 1.45; }
 
 .welcome-buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: clamp(1.25rem, 4.5vh, 2.5rem); }
 /* (the big buttons at the frame's scale, where they're .btn-lg's size at all) */
 @media (min-width: 640px) {
   .welcome .btn-lg { min-height: clamp(50px, 3.9 * var(--u), 64px); padding-inline: clamp(1.45rem, 1.8 * var(--u), 2.1rem); }
 }
-.welcome-alt { margin-top: clamp(0.75rem, 2vh, 1.1rem); color: var(--muted); font-size: var(--fs-sm); }
+.welcome-alt { margin-top: clamp(0.9rem, 2.4vh, 1.25rem); color: var(--muted); font-size: var(--fs-sm); line-height: 1.6; }
 .welcome-alt .link { position: relative; color: var(--text); font-weight: 600; }
 /* a thumb gets 44 px round the one-line link, as the house's controls do */
 @media (pointer: coarse) { .welcome-alt .link::after { content: ''; position: absolute; inset: -12px -6px; } }
@@ -152,9 +137,17 @@
 .welcome:not([data-keys]) .btn:focus-visible { outline: none; }
 .welcome:not([data-keys]) .btn-primary:focus-visible:not(:hover)::after { transform: scaleX(0); animation: none; }
 
-/* whose worlds these are: the foot of the window, quiet, read by whoever
-   wants it (and by a screen reader in its place after the buttons) */
-.welcome-fine { --pad: var(--col-pad); position: relative; width: min(calc(min(var(--col-w), 100%) - 2 * var(--pad)), var(--clear)); margin: 0 auto 0 calc((100% - min(var(--col-w), 100%)) / 2 + var(--pad)); padding-top: 0.9rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.75rem; line-height: 1.55; animation: welcome-rise 0.7s 420ms var(--ease-out) both; } /* (0.75 rem: under the shell's floor on purpose, the small print it is) */
+/* whose worlds these are: one quiet line at the foot of the window, which
+   opens on the whole of it for whoever wants it (a details; a screen reader
+   meets it in its place after the buttons) */
+.welcome-fine { --pad: var(--col-pad); position: relative; width: min(calc(min(var(--col-w), 100%) - 2 * var(--pad)), var(--clear)); margin: 0 auto 0 calc((100% - min(var(--col-w), 100%)) / 2 + var(--pad)); color: var(--muted); font-size: 0.75rem; line-height: 1.55; animation: welcome-rise 0.7s 420ms var(--ease-out) both; } /* (0.75 rem: under the shell's floor on purpose, the small print it is) */
+.welcome-fine summary { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 36px; cursor: pointer; list-style: none; }
+.welcome-fine summary::-webkit-details-marker { display: none; }
+.welcome-fine summary::after { content: ''; width: 5px; height: 5px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; rotate: -45deg; transition: rotate var(--t-fast) ease; }
+.welcome-fine[open] summary::after { rotate: 45deg; }
+.welcome-fine summary:hover { color: var(--text-body); }
+.welcome-fine p { max-width: 80ch; padding-bottom: 0.5rem; }
+@media (pointer: coarse) { .welcome-fine summary { min-height: 44px; } }
 
 .welcome-on-touch { display: none; }
 @media (pointer: coarse) {
@@ -189,18 +182,10 @@
   @keyframes welcome-sun { from { opacity: 0; transform: translateY(4vmax); } }
 }
 @media (max-width: 640px) {
-  /* a phone: a step down, and the route's parts by one word each, so four
-     of them sit on a line with room between */
+  /* a phone: a step down */
   .welcome-main { padding-block: clamp(4px, 2.5svh, 24px); }
   .welcome-title { margin-top: 0.6rem; }
   .welcome-text { margin-top: 0.85rem; font-size: var(--fs-md); line-height: 1.5; }
-  .welcome-intro { margin-top: clamp(1rem, 3.5svh, 1.75rem); }
-  /* (the route under it says whose line it is: on one line without its name) */
-  .welcome-note b { display: none; }
-  .welcome-route li { padding: 0.75rem 0.5rem 0 0; }
-  .welcome-route-title { font-size: var(--fs-sm); line-height: 1.3; }
-  .welcome-route-long, .welcome-route-text { display: none; }
-  .welcome-route-short { display: inline; }
   .welcome-alt { line-height: 1.7; }
   .welcome-buttons { gap: 0.6rem; margin-top: clamp(1rem, 3.5svh, 1.75rem); }
   .welcome-buttons .btn { flex: 1 1 100%; }
@@ -229,19 +214,10 @@
    bottom, so the small print is in the first screenful too */
 @media (max-height: 760px) {
   .welcome-main { padding-block: clamp(8px, 3vh, 28px); }
-  .welcome-intro { margin-top: clamp(1rem, 3.4vh, 1.75rem); }
-  .welcome-buttons { margin-top: clamp(1.1rem, 3.6vh, 1.9rem); }
-  .welcome .launch-ready { margin-top: clamp(0.75rem, 2.2vh, 1.1rem); }
-}
-/* a short window (a laptop at 125% or 150%): tighter, and the notes go */
-@media (max-height: 600px) and (min-width: 641px) {
-  .welcome-route-text { display: none; }
-  .welcome-route li { padding-top: 0.75rem; }
 }
 /* very short (a laptop at 200%, a phone on its side): the route goes too,
    and the buttons sit side by side where they fit */
 @media (max-height: 420px) {
-  .welcome-intro { display: none; }
   .welcome-text { margin-top: 0.6rem; font-size: var(--fs-md); line-height: 1.45; }
   .welcome-buttons { margin-top: 1rem; }
   .welcome-buttons .btn { flex: 0 1 auto; }

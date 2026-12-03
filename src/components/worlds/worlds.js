@@ -56,6 +56,12 @@ export const needsGpu = (pathname) => NEEDS_GPU.some((to) => pathname === to || 
 export const worldAt = (pathname) =>
   WORLDS.filter((w) => pathname === w.to || pathname.startsWith(`${w.to}/`)).reduce((best, w) => (best && best.to.length >= w.to.length ? best : w), null);
 
+// Where the visitor flies or walks in 3D with the instruments at the
+// screen's foot: every world, and the universe map (the front door and
+// /universe/…), flown as the galaxy is. What the shell says over one (its
+// toast, the graphics note) goes in one place on all of them.
+export const flownAt = (pathname) => Boolean(worldAt(pathname)) || pathname === '/' || pathname === '/universe' || pathname.startsWith('/universe/');
+
 // The way out of a world, for the view the visitor is in (the glossary's
 // last row): "Universe map", back to this world's place on the map, or
 // "Classic site", to the pages, for one who reads the site as pages. For a

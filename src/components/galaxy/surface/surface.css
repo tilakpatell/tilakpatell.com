@@ -81,6 +81,23 @@
 /* (the count on the page's glass, as a chip: over snow its shadow alone went) */
 .surface-count { display: inline-block; margin: 0.3rem 0 0; padding: 0.15rem 0.5rem; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 4px; background: var(--glass); font-size: 0.78rem; color: rgba(242, 239, 232, 0.86); }
 
+/* Quiet (the page's data-quiet, while the 3D draws: the site's nav put away
+   as over a flight, html[data-flight], and the corner's buttons the ground
+   menu's, GroundMenu.jsx). The menu's chip has the top left corner, as on
+   the maps, and where you are sits under it; the count of places comes for
+   a moment as you land and as it changes, then goes (the World tab has it). */
+.surface-page[data-quiet] :is(.surface-count, .surface-comes) { animation: surface-count 7s ease both; } /* (.surface-comes: another world's count, in its own drawing: the Rick and Morty planets' objective) */
+@keyframes surface-count {
+  0%, 86% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) { .surface-page[data-quiet] :is(.surface-count, .surface-comes) { animation: none; } }
+/* (the band the nav left is the compass's, on the chip's line, where the
+   screen is wide enough for both: the chip ends 126 px in, and the compass
+   is 54vw wide in the middle, so from 640 px its end is clear of it; and a
+   quest you're on has the corner the buttons had) */
+@media (min-width: 640px) { .surface-page[data-quiet] .surface-compass { top: calc(env(safe-area-inset-top, 0px) + 14px); } }
+
 /* the compass: a bar along the top, the places slid along it */
 .surface-compass {
   position: absolute;
@@ -305,30 +322,6 @@
   background: rgba(255, 255, 255, 0.32);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4);
 }
-.surface-buttons {
-  position: absolute;
-  right: calc(18px + env(safe-area-inset-right, 0px));
-  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
-  display: grid;
-  grid-template-columns: repeat(2, 64px);
-  gap: 12px;
-  pointer-events: auto;
-}
-.surface-btn {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(6, 8, 14, 0.45);
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: 600;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.surface-btn-act { grid-row: span 2; align-self: center; border-color: var(--accent); color: var(--accent); }
-.surface-btn:active { background: rgba(255, 255, 255, 0.2); }
 
 @keyframes surface-in { from { opacity: 0; transform: translate(-50%, 6px); } }
 @keyframes surface-found { from { opacity: 0; transform: translateX(24px); } }
@@ -370,6 +363,45 @@
 .surface-page .universe-line { background: var(--glass); border: 1px solid var(--line); border-left: 3px solid var(--who); }
 @media (pointer: coarse) {
   .surface-page .universe-comms { bottom: auto; top: calc(var(--nav-h, 64px) + 128px); }
+}
+/* A touch screen (measured in Chromium as a touch phone, 390 × 844 and
+   844 × 390). Its buttons are ./thumbs.css's: two under the right thumb, the
+   fight's ring round them for a fight, and what E does as a button of its
+   own, so the page draws no prompt there. Who's talking and what you've
+   found are words, never buttons: a tap goes through them, and upright they
+   sit over the height the fight's ring reaches (250 px). On its side, the
+   compass is narrower, so its end stops short of the thumb's corner. */
+@media (pointer: coarse) {
+  .surface-talk, .surface-toast { pointer-events: none; }
+}
+@media (pointer: coarse) and (max-width: 640px) {
+  .surface-talk { bottom: calc(330px + env(safe-area-inset-bottom, 0px)); }
+  .surface-toast { bottom: calc(330px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  .surface-compass { width: min(560px, 46vw); }
+}
+
+/* Quiet, on a desktop, a tablet or a phone on its side: the crew's line
+   where the maps have it, top left under the menu's chip (universe.css's
+   .universe-comms; galaxy.css's "Quiet"), the same card in the same place
+   in the air and on the ground, not along the foot (nor, on a phone on its
+   side, across the middle of the top, where it lay over the crosshair:
+   measured at 844 × 390, the card at 184 to 256 and the crosshair at 195).
+   That place is where you are, which gives way while a line is up and comes
+   back after; a mission's card under it (the chase's) moves down out of its
+   way for as long. The people of the world still speak at the foot
+   (.surface-talk), as subtitles. A phone upright keeps the card under its
+   compass (above). */
+@media (min-width: 768px), (pointer: coarse) and (orientation: landscape) {
+  .surface-page[data-quiet] .universe-comms { top: calc(var(--nav-h, 64px) + 12px); bottom: auto; justify-content: flex-start; }
+  .surface-page[data-quiet] .surface-where { transition: opacity var(--t-base) ease, visibility 0s; }
+  .surface-page[data-quiet]:has(.universe-line) .surface-where { opacity: 0; visibility: hidden; transition: opacity var(--t-base) ease, visibility 0s var(--t-base); }
+  .surface-page[data-quiet] .chase-hud { transition: translate var(--t-base) ease; }
+  .surface-page[data-quiet]:has(.universe-line) .chase-hud { translate: 0 64px; } /* (a three-line card ends 180 px down, the chase's card starts at 126) */
+}
+@media (prefers-reduced-motion: reduce) {
+  .surface-page[data-quiet] :is(.surface-where, .chase-hud) { transition: none; }
 }
 
 /* the quest you're on (or the way to the list of things to do) */
@@ -455,7 +487,6 @@
 .surface-toast[data-kind='equipped'] .surface-toast-title::before { content: 'Equipped · '; }
 .surface-toast[data-kind='failed'] { border-top-color: #ff6a5a; }
 .surface-toast[data-kind='failed'] .surface-toast-title::before { content: 'Not loaded · '; color: #ff8a7a; }
-.surface-btn-fire { border-color: #ff6a5a; color: #ffb0a0; }
 
 @media (max-width: 640px) {
   .surface-quest { top: calc(var(--nav-h, 64px) + 118px); right: auto; left: 16px; width: calc(100vw - 32px); }
@@ -512,6 +543,8 @@
 /* (on a phone it keeps the untracked chip's place, under the compass: the
    rule above came after the phone's, and put the panel over the count) */
 @media (max-width: 640px) { .surface-quest-on { top: calc(var(--nav-h, 64px) + 118px); } }
+/* (quiet, on a screen wide enough for it beside the compass: the corner itself) */
+@media (min-width: 900px) { .surface-page[data-quiet] .surface-quest-on { top: calc(env(safe-area-inset-top, 0px) + 14px); } }
 .chase-par { font-size: 0.74rem; color: rgba(242, 239, 232, 0.72); }
 .chase-start {
   position: absolute;
@@ -888,10 +921,6 @@
   .surface-heroes .surface-hero-actions { grid-template-columns: 1fr 1fr; }
   .surface-heroes .surface-hero-summary { grid-column: 1 / -1; }
 }
-.surface-btn-throw { border-color: #9fd0ff; color: #cfe6ff; }
-.surface-btn-block { border-color: #ffe08a; color: #ffeec0; }
-.surface-buttons-saber { grid-template-columns: repeat(3, 60px); }
-.surface-buttons-saber .surface-btn { width: 60px; height: 60px; }
 
 /* the fight (the scene's 'combat' event): the kit's cluster on foot (runtime/
    hud: your health, the gun and its heat), as the universe map's planets have
@@ -916,6 +945,21 @@
 @media (pointer: coarse), (max-width: 767px) {
   .surface-fight { position: absolute; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 6px; justify-items: center; transform: translateX(-50%); }
   .surface-cluster .surface-lock { position: absolute; left: 50%; top: calc(var(--nav-h, 64px) + 56px); width: min(300px, 70vw); transform: translateX(-50%); }
+}
+/* A touch screen: the abilities are the thumb's own buttons (./thumbs.css),
+   so their tiles, with a keyboard's keys on them, aren't drawn (they lay
+   across the stick and the buttons). Your health sits over the stick, clear
+   of it, and a Jedi's stamina over that; on a phone on its side, where the
+   left edge is where you are, the two go along the foot beside the stick. */
+@media (pointer: coarse) {
+  .surface-cluster .hud-abilities { display: none; }
+  .surface-cluster .hud-vitals-block { bottom: calc(158px + env(safe-area-inset-bottom, 0px)); }
+  .surface-fight { left: calc(12px + env(safe-area-inset-left, 0px)); bottom: calc(218px + env(safe-area-inset-bottom, 0px)); transform: none; justify-items: start; }
+  .surface-meter-block { min-width: 120px; }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  .surface-cluster .hud-vitals-block { left: calc(160px + env(safe-area-inset-left, 0px)); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); }
+  .surface-fight { left: calc(216px + env(safe-area-inset-left, 0px)); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); }
 }
 .surface-meter-block.is-broken .hud-label { color: #ff8a7a; animation: surface-blink 0.4s steps(2) infinite; }
 .surface-meter-block.is-broken .surface-guard > span { background: #ff4a3d; }
@@ -946,16 +990,7 @@
 @keyframes surface-parry { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.8); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.05); } 100% { opacity: 0; transform: translate(-50%, -14px) scale(1); } }
 .surface-hurt { position: absolute; z-index: 1; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(255, 40, 30, 0.45) 100%); animation: surface-hurt 0.45s ease-out forwards; }
 @keyframes surface-hurt { from { opacity: 1; } to { opacity: 0; } }
-.surface-buttons-saber { grid-template-columns: repeat(3, 58px); }
-.surface-buttons-saber .surface-btn, .surface-buttons-gun .surface-btn { width: 58px; height: 58px; font-size: 0.7rem; }
-.surface-buttons-gun { grid-template-columns: repeat(3, 58px); }
-.surface-btn-power { border-color: #c8b4ff; color: #e6dcff; }
-.surface-btn-dodge { border-color: #b8ffd0; color: #dafff0; }
-.surface-btn-aim.is-on { background: rgba(255, 255, 255, 0.25); }
-.surface-btn-emote { border-color: #ffd36a; color: #fff0c4; }
 /* the lock-on (the kit's TouchButton, skinned as the rest): lit while it's on */
-.surface-btn-lock { border-color: #7fd0ff; color: #d6f0ff; font: inherit; font-size: 0.7rem; font-weight: 600; letter-spacing: normal; text-transform: none; }
-.surface-btn-lock[data-on] { background: rgba(127, 208, 255, 0.3); }
 /* the emote wheel (B held; the Emote button on a phone): the five round the
    middle of the view, as C-137's and the Citadel's are, in this page's dark
    glass, the one pointed at lit in the world's colour */

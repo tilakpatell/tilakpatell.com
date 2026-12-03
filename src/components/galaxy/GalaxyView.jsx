@@ -109,9 +109,9 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
       events.current?.(e);
     },
   });
-  // (whether the 3D is drawing, for the page: the quiet HUD is a flight's)
+  // (how far the 3D has got, for the page, as the universe map says it: 'loading', 'live', or 'flat' with none; the quiet HUD is a flight's)
   useEffect(() => {
-    onLive?.(Boolean(meant && on));
+    onLive?.(meant ? (on ? 'live' : 'loading') : 'flat');
   }, [onLive, meant, on]);
   // the scene itself, while it's the world on the runtime: its own calls (jump, goTo, fire…)
   const view = { get current() { return rt?.current?.module === galaxyModule ? rt.current.world.scene : null; } };
@@ -149,6 +149,7 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
       starfighter: (id, o) => view.current?.starfighter?.(id, o) ?? false, // (a space level's Starfighter Assault here: ?battle=starfighter)
       escape: () => view.current?.escape?.() ?? false,
       dive: () => view.current?.dive?.() ?? false,
+      seat: () => view.current?.seat?.(), // (the cockpit's view: a touch screen's, from the flight menu)
       host: () => host.current,
     };
   }, [handle, on]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -276,7 +277,7 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
                     <kbd>W</kbd> <kbd>S</kbd> throttle, <kbd>A</kbd> <kbd>D</kbd> roll, arrows to steer, <kbd>Space</kbd> boost, hold <kbd>F</kbd> to fire, <kbd>G</kbd> your crew’s power and <kbd>X</kbd> the big one once it’s charged, <kbd>V</kbd> cockpit. The named stars are other systems: put the nose on one and <kbd>J</kbd> to jump, or <kbd>M</kbd> for the galaxy map{quiet ? <>; <kbd>Esc</kbd> the menu</> : null}
                     <GuideCue />
                   </span>
-                  <span className="universe-hint-touch">Drag to fly, hold Boost and Fire, tap your crew’s power; point at a star and tap Jump to go to lightspeed<GuideCue touch /></span>
+                  <span className="universe-hint-touch">Drag to fly, hold Boost and Fire, tap your crew’s power; point at a star and tap Jump to go to lightspeed<GuideCue touch menu={quiet} /></span>
                 </p>
               )}
             </>

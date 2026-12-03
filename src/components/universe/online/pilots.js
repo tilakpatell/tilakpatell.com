@@ -317,12 +317,14 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
           sh = build(p.id, p.kind, view?.tags ?? null, p.build ?? null);
           ships.set(p.id, sh);
         }
-        if (sh.loadout !== p.loadout) {
-          // (what they fitted: a new loadout's a new object, so only then)
+        if (sh.loadout !== p.loadout || sh.tiers !== p.tiers) {
+          // (what they fitted, and the tiers their hull wears: new objects when they change, so only then)
           const was = sh.loadout;
+          const wore = sh.tiers;
           sh.loadout = p.loadout;
+          sh.tiers = p.tiers;
           if (was.paint !== p.loadout.paint) sh.model.paint(paintById(p.loadout.paint));
-          if (PARTS_SLOTS.some((slot) => was[slot] !== p.loadout[slot])) sh.model.outfit(p.loadout); // (in the paint it wears)
+          if (PARTS_SLOTS.some((slot) => was[slot] !== p.loadout[slot]) || (wore?.hold ?? 1) !== (p.tiers?.hold ?? 1) || (wore?.scanner ?? 1) !== (p.tiers?.scanner ?? 1)) sh.model.outfit(p.loadout, p.tiers ?? null); // (in the paint it wears)
         }
         const s = sample(p.snaps, now);
         // down on a planet, their crew out: parked where they came down
