@@ -5,19 +5,21 @@
 // three pixels (so a fighter far off still glints as it turns away).
 //
 // And behind each, its exhaust: a flame out of the nozzle along the ship's
-// own stern, a thin body of light (thick through its middle, nothing at its
-// skin, so it's a jet from any side and not a painted cone), paler at its
-// root, fluttering, a few nozzles long idling and a ship's length at full
-// throttle, longer boosting (flameLength). Every flame on the map is one more
-// draw. The glow is what you see from dead astern, where a flame is end-on;
-// the flame is what you see from anywhere else. The ship you fly has none:
-// its plumes are trail.js's, laid along where it's been (`flame: false`).
+// own stern, a body of light looked through and not a skin (flameFrag): a
+// soft sheath in its colour, no wider than the nozzle, cooling as it's drawn
+// out to a point and shivering, a white-hot heart a third as wide, and the
+// diamonds a hard jet stands in itself; a few nozzles long idling and most of
+// a ship's length at full throttle, longer boosting (flameLength). Every
+// flame on the map is one more draw, the ship you fly's and its boosters'
+// among them (`flame: false` for none; a handle's `power` for a booster that
+// only burns as you boost).
 //
 // The engines sit under the ship (ENGINE_CAP): no glow brighter at its
 // hottest than 0.8, below a lit hull's 1 and the bloom's threshold, so the
 // ship is the brightest thing in its own picture and not its exhaust; and
 // the hero's plumes (trail.js, capped by capPlume) never longer than 0.6 of
-// the ship. The boost adds size and length, never brightness.
+// the ship. The boost adds size and length, never brightness. One thing is
+// over it: the flame's heart (FLAME_HEART), a third of a nozzle wide.
 //
 // HERO_ENGINES: { [kind]: [{ at: [x, y, z], r, colour }] }: the ships you
 //   fly, in BUILT units inside their pivot (from where their plumes leave)
@@ -38,7 +40,8 @@
 //   (MAX_STRETCH) is the cap, with { cap: { length, peak } } for the trail
 // enginePeak([r, g, b]) → an engine's luminance at its centre, glow and core
 // flameLength(throttle, boost) → a flame's length, in its nozzle's radii, pure
-// createEngines({ parent, max }) → { add(kind, object, { size, list, aft, flame }) →
+// FLAME_HEART: how hot a flame's heart is
+// createEngines({ parent, max, steps }) → { add(kind, object, { size, list, aft, flame }) →
 //   handle, set(handle, { throttle, boost }), remove(handle), update(t,
 //   camera, viewport), count, dispose }: `object` is what the engines ride
 //   on (their places are in its space), `parent` where the one mesh is drawn;
@@ -131,53 +134,107 @@ export function glowSize(throttle, boost, min = 0.004, r = 1) {
 // full throttle, an afterburner boosting
 export const flameLength = (throttle, boost) => 2.2 + 6.5 * Math.max(0, Math.min(1, throttle)) + 7 * Math.max(0, Math.min(1, boost));
 
-// The flame's shape, a unit of it: round the z axis from the nozzle (z 0,
-// radius 1) to its tip (z 1), swelling a little as it leaves and drawn out
-// to a point.
+// The flame's heart, alone, is hotter than the cap: a third of a nozzle wide,
+// over the bloom's threshold, so a jet has a white-hot middle and glows as one
+// (the owner's later word: an exhaust has to look like an exhaust). Its
+// sheath, and the wide glow round the nozzle, stay under ENGINE_CAP.
+export const FLAME_HEART = 2.1;
+
+// The room a flame is drawn in, in its own units: a nozzle's radius across
+// (x, y) and its whole length along z, 0 at the nozzle and 1 at its tip. The
+// flame is the light in that room, not a skin round it: the shader looks
+// through the room along each pixel's line of sight and adds up what's there
+// (flameFrag), so it's a jet from the side, a bright mouth from dead astern
+// and right from anywhere between.
+const ROOM = 1.5; // half the room's width, in nozzle radii
+const ROOM_BACK = -0.06;
 function flameGeometry() {
-  const N = 12;
-  const pts = Array.from({ length: N + 1 }, (_, i) => {
-    const u = i / N;
-    return new THREE.Vector2(Math.max(0, (1 - u) ** 0.8 * (1 + 0.28 * Math.sin(Math.PI * Math.min(1, u * 2.4)))), u);
-  });
-  return new THREE.LatheGeometry(pts, 10).rotateX(Math.PI / 2);
+  return new THREE.BoxGeometry(ROOM * 2, ROOM * 2, 1 - ROOM_BACK).translate(0, 0, (1 + ROOM_BACK) / 2);
 }
 
 const FLAME_VERT = /* glsl */ `
-uniform float uTime;
 varying vec3 vColour;
-varying float vAlong;
-varying float vFace;
+varying vec3 vAt;
+varying vec3 vEye;
+varying float vLong;
+varying float vSeed;
 void main() {
   vColour = instanceColor;
-  vAlong = position.z;
-  float id = float(gl_InstanceID);
-  // it flutters: longer and shorter, and a ripple running down it
-  vec3 p = position;
-  p.z *= 1.0 + 0.09 * sin(uTime * 31.0 + id * 5.1) + 0.05 * sin(uTime * 17.3 + id * 2.3);
-  p.xy *= 1.0 + 0.07 * sin(uTime * 43.0 - position.z * 11.0 + id * 1.7);
-  vec4 mv = modelViewMatrix * instanceMatrix * vec4(p, 1.0);
-  // (long and thin: its normal through the inverse of its own stretch)
-  vec3 sq = vec3(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz), dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz));
-  vec3 n = normalize(normalMatrix * (mat3(instanceMatrix) * (normal / max(sq, vec3(1e-12)))));
-  vFace = abs(dot(n, normalize(-mv.xyz)));
-  gl_Position = projectionMatrix * mv;
+  mat4 m = modelMatrix * instanceMatrix;
+  vAt = position;
+  // (the eye in the flame's own room: one inverse a corner, eight corners a flame)
+  vEye = (inverse(m) * vec4(cameraPosition, 1.0)).xyz;
+  // how many nozzles long it is
+  vLong = length(instanceMatrix[2].xyz) / max(length(instanceMatrix[0].xyz), 1e-6);
+  vSeed = float(gl_InstanceID) * 1.618;
+  gl_Position = projectionMatrix * viewMatrix * m * vec4(position, 1.0);
 }`;
 
-const FLAME_FRAG = /* glsl */ `
+const flameFrag = (steps) => /* glsl */ `
 uniform float uTime;
 varying vec3 vColour;
-varying float vAlong;
-varying float vFace;
+varying vec3 vAt;
+varying vec3 vEye;
+varying float vLong;
+varying float vSeed;
+
+// the light at a point of the room: (its sheath, its heart, the sheath's new fire)
+vec3 flame(vec3 p) {
+  float z = p.z;
+  if (z < 0.0 || z > 1.0) return vec3(0.0);
+  float zr = z * vLong; // nozzle radii from the nozzle
+  // its edge: a little wider just out of the nozzle, then drawn out to a
+  // point, shivering as it goes
+  float shiver = 1.0 + 0.06 * sin(zr * 2.3 - uTime * 31.0 + vSeed) + 0.045 * sin(zr * 5.1 - uTime * 47.0 + vSeed * 2.0);
+  float edge = (0.8 + 0.15 * sin(min(1.0, z * 3.0) * 3.14159)) * pow(1.0 - z, 0.65) * shiver;
+  float q = length(p.xy) / max(edge, 1e-3);
+  // (soft all the way out: fire has no skin)
+  float sheath = exp(-q * q * 2.2) * pow(1.0 - z, 0.6);
+  // the heart: a third as wide, burnt out before the flame is
+  float heart = exp(-q * q * 10.0) * pow(max(0.0, 1.0 - z * 1.3), 1.3);
+  // the diamonds a hard-driven jet stands in itself: one every 2.4 nozzle
+  // radii, each fainter than the last, none in a pilot light
+  float beat = pow(0.5 + 0.5 * cos(6.2832 * (zr - 1.3) / 2.4), 6.0) * exp(-zr / 6.0) * smoothstep(3.0, 6.0, vLong);
+  // (and none past the flame's own end: the last of them isn't a spark left behind it)
+  heart += exp(-q * q * 4.5) * beat * 0.9 * smoothstep(0.95, 0.5, z);
+  // (and how much of the sheath is fresh out of the nozzle, for its colour)
+  return vec3(sheath, heart, sheath * (1.0 - z) * (1.0 - z));
+}
+
 void main() {
-  // thick through its middle and nothing at its skin: a body of light
-  float body = pow(vFace, 1.7);
-  float along = pow(max(0.0, 1.0 - vAlong), 1.3);
-  // the rings a hard-driven jet stands in its own exhaust, running back
-  float rings = 0.82 + 0.18 * sin(vAlong * 24.0 - uTime * 26.0);
+  vec3 rd = normalize(vAt - vEye);
+  // the stretch of this pixel's line of sight that is inside the room
+  vec3 inv = 1.0 / (abs(rd) + 1e-6) * sign(rd + 1e-9);
+  vec3 a = (vec3(-${ROOM.toFixed(2)}, -${ROOM.toFixed(2)}, ${ROOM_BACK.toFixed(2)}) - vEye) * inv;
+  vec3 b = (vec3(${ROOM.toFixed(2)}, ${ROOM.toFixed(2)}, 1.0) - vEye) * inv;
+  vec3 lo = min(a, b);
+  vec3 hi = max(a, b);
+  float t0 = max(max(lo.x, lo.y), max(lo.z, 0.0));
+  float t1 = min(hi.x, min(hi.y, hi.z));
+  if (t1 <= t0) discard;
+  float dt = (t1 - t0) / ${steps.toFixed(1)};
+  // (each pixel starts a different way into its first step: steps a few samples wide never show as bands)
+  float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec3 p = vEye + rd * (t0 + dt * jitter);
+  vec3 lit = vec3(0.0);
+  for (int i = 0; i < ${steps}; i++) {
+    lit += flame(p);
+    p += rd * dt;
+  }
+  // (a step's length in nozzle radii: the room is its flame's length deep)
+  vec3 stride = rd * dt;
+  lit *= length(vec3(stride.xy, stride.z * vLong));
+  // light through fire: thin at its skin, full through its middle, and no
+  // more than full however far down it the look is
+  float body = 1.0 - exp(-lit.x * 2.0);
+  float hot = 1.0 - exp(-lit.y * 2.2);
   float level = max(vColour.r, max(vColour.g, vColour.b));
-  float core = smoothstep(0.45, 1.0, vFace) * pow(max(0.0, 1.0 - vAlong), 3.0) * ${CORE.toFixed(2)} * level;
-  gl_FragColor = vec4(vColour * body * along * rings + vec3(core), 1.0);
+  vec3 tint = vColour / max(level, 1e-4);
+  // (fire cools as it goes: its own colour out of the nozzle, deeper and dimmer down its tail)
+  vec3 flameColour = vColour * mix(tint * 0.7, vec3(1.0), clamp(lit.z / max(lit.x, 1e-4) * 1.6, 0.0, 1.0));
+  // (the heart goes with how hard it burns: none to speak of idling)
+  vec3 heart = mix(tint, vec3(1.0), 0.72) * hot * ${FLAME_HEART.toFixed(2)} * smoothstep(0.08, 0.6, level);
+  gl_FragColor = vec4(flameColour * body + heart, 1.0);
 }`;
 
 // (three declares instanceMatrix and instanceColor for an instanced mesh's shader)
@@ -221,9 +278,9 @@ void main() {
 
 const AFT = [0, 0, -1]; // (a model's nose is +z: glbFleet.js)
 const AHEAD = new THREE.Vector3(0, 0, 1); // the flame's own axis
-const FLAME_R = 0.85; // a flame's root, of its nozzle's glow
 
-export function createEngines({ parent, max = 256 } = {}) {
+// (`steps`: how many samples the look through a flame takes; fewer on a phone)
+export function createEngines({ parent, max = 256, steps = 12 } = {}) {
   const geo = new THREE.PlaneGeometry(2, 2);
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
@@ -243,7 +300,9 @@ export function createEngines({ parent, max = 256 } = {}) {
   parent?.add(mesh);
   // the exhausts, one draw for every flame
   const flameGeo = flameGeometry();
-  const flameMat = new THREE.ShaderMaterial({ vertexShader: FLAME_VERT, fragmentShader: FLAME_FRAG, uniforms: { uTime: mat.uniforms.uTime }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  // (the room's near walls are what's drawn, so a hull in front of a flame hides it and the
+  // engine a flame comes out of doesn't: its far wall is inside the nozzle, behind the engine's own face)
+  const flameMat = new THREE.ShaderMaterial({ vertexShader: FLAME_VERT, fragmentShader: flameFrag(Math.max(4, Math.round(steps))), uniforms: { uTime: mat.uniforms.uTime }, side: THREE.FrontSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const flames = new THREE.InstancedMesh(flameGeo, flameMat, max);
   flames.count = 0;
   flames.frustumCulled = false;
@@ -265,14 +324,16 @@ export function createEngines({ parent, max = 256 } = {}) {
     flames,
     add(kind, object, { list = null, size = null, aft = AFT, flame = true } = {}) {
       // (`long`: the ship's own length in its units, for the cap on its flames)
-      const h = { kind, object, list: list ?? enginesFor(kind, size), throttle: 0.4, boost: 0, aft, flame, long: size?.z ?? 1 };
+      const h = { kind, object, list: list ?? enginesFor(kind, size), throttle: 0.4, boost: 0, power: 1, aft, flame, long: size?.z ?? 1 };
       live.add(h);
       return h;
     },
-    set(h, { throttle = h?.throttle, boost = h?.boost } = {}) {
+    // (`power`: all of it, 0 to 1: a booster that only burns as you boost is out till then)
+    set(h, { throttle = h?.throttle, boost = h?.boost, power = h?.power } = {}) {
       if (!h) return;
       h.throttle = Math.max(0, Math.min(1, throttle));
       h.boost = Math.max(0, Math.min(1, boost));
+      h.power = Math.max(0, Math.min(1, power));
     },
     remove(h) {
       live.delete(h);
@@ -290,7 +351,7 @@ export function createEngines({ parent, max = 256 } = {}) {
       let nf = 0;
       for (const h of live) {
         const o = h.object;
-        if (!o.parent || !o.visible || !h.list.length) continue;
+        if (!o.parent || !o.visible || !h.list.length || h.power < 0.01) continue;
         // (anywhere up the tree hidden: none of it)
         let shown = true;
         for (let a = o.parent; a && shown; a = a.parent) shown = a.visible;
@@ -310,12 +371,12 @@ export function createEngines({ parent, max = 256 } = {}) {
           mesh.setMatrixAt(n, m4);
           // (how hard it burns: a third at idle, all of it at full throttle, more boosting)
           col.set(e.colour).multiplyScalar(burn(h.throttle, h.boost));
-          // (no brighter than the cap, however hard it burns)
-          col.multiplyScalar(Math.min(1, ENGINE_CAP.luminance / Math.max(1e-6, enginePeak([col.r, col.g, col.b]))));
+          // (no brighter than the cap, however hard it burns; and only as much of that as it's lit)
+          col.multiplyScalar(Math.min(1, ENGINE_CAP.luminance / Math.max(1e-6, enginePeak([col.r, col.g, col.b]))) * h.power);
           mesh.setColorAt(n, col);
           n++;
           if (h.flame && nf < max) {
-            const r = e.r * s * FLAME_R;
+            const r = e.r * s;
             flames.setMatrixAt(nf, m4.compose(p, turn, sc.set(r, r, Math.min(r * long, most))));
             flames.setColorAt(nf, col);
             nf++;

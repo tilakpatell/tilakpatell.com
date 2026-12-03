@@ -32,6 +32,7 @@ import { abs, attribute, clamp, cross, float, length as lengthOf, max, select, s
 import { swirl } from '../../lib/three/portalFxNodes';
 import { createFleet } from './glbFleet';
 import { flareMap, glowMap } from '../../lib/three/glowMaps';
+import { boltGeometry, boltMaterials } from '../../lib/three/bolts';
 import { SOLIDS, forward } from './ship';
 import { RIFT_R, riftSpot } from './nav';
 import { createEjection } from './cmeNodes';
@@ -162,8 +163,8 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
     parent.add(m);
     return m;
   });
-  const boltGeo = keep(new THREE.CylinderGeometry(0.07, 0.07, 1.8, 6).rotateX(Math.PI / 2));
-  const boltMats = Object.fromEntries(Object.entries(BOLT_COLOR).map(([k, c]) => [k, keep(new MeshBasicNodeMaterial({ color: new THREE.Color(...c), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }))]));
+  const boltGeo = keep(boltGeometry(0.07, 1.8)); // (lib/three/bolts: a hot core in its own glow)
+  const boltMats = Object.fromEntries(Object.entries(BOLT_COLOR).map(([k, c]) => [k, boltMaterials(new THREE.Color(...c), MeshBasicNodeMaterial).map(keep)]));
   const boltMeshes = Array.from({ length: 12 }, () => {
     const m = new THREE.Mesh(boltGeo, boltMats.destroyer);
     m.visible = false;

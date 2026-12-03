@@ -123,6 +123,7 @@ import { createRelativeDraw } from './relative';
 import { orbits } from './stationOrbits';
 import { createFlare, flareWeight, occluded } from '../../lib/three/flare';
 import { exposureFor, sunShareOf } from '../../lib/three/exposure';
+import { boltGeometry, boltMaterials, tintBolt } from '../../lib/three/bolts';
 import { houseOn } from '../../lib/three/house';
 import { houseGroups } from '../../lib/three/houseTuning';
 import { createFeel, feelGroups } from '../../lib/three/feel';
@@ -199,7 +200,7 @@ import { createWingmen } from './wingmen';
 import { createSkirmishes } from './skirmishes';
 import { createBelt, createDust } from './belt';
 import { createTrail } from './trail';
-import { ENGINES, LENGTH, SHIP_MODELS, buildShip } from './shipModels';
+import { BUILT, ENGINES, LENGTH, SHIP_MODELS, buildShip } from './shipModels';
 import { takeShip } from './shipLoad';
 import { swapFlare } from './shipSwap';
 import { HERO_ENGINES, capPlume, createEngines } from './engines';
@@ -556,6 +557,9 @@ export async function create(canvas, ctx) {
   // light that runs out round a place as you arrive
   let plumes = []; // { trail, at: where its engine is, inside the ship's pivot }
   const nozzle = new THREE.Vector3();
+  const astern = new THREE.Vector3();
+  const toEye = new THREE.Vector3();
+  const shipAt = new THREE.Vector3();
   const setPlumes = (kind, engines) => {
     burst.clear();
     for (const pl of plumes) {
@@ -574,16 +578,26 @@ export async function create(canvas, ctx) {
       return { trail, at: new THREE.Vector3(...at) };
     });
   };
-  // the boosters' exhausts (modules.js's nozzles), lit only as it boosts
+  // the boosters' exhausts (modules.js's nozzles), lit only as it boosts: a
+  // flame out of each (engines.js, the same as every engine's) and a plume
+  // behind it
   let boosterPlumes = [];
+  let boosterEngine = null;
   const BOOSTER_PLUME = { width: 0.014, life: 0.32, length: 0.24, wobble: 0 };
+  const BOOSTER_R = 0.02; // a booster's nozzle, in the pivot's units (an engine's is 0.03)
   const setBoosterPlumes = (nozzles = [], color = null) => {
     for (const pl of boosterPlumes) {
       map.remove(pl.trail.mesh);
       pl.trail.dispose();
     }
     boosterPlumes = [];
+    if (boosterEngine) engines.remove(boosterEngine);
+    boosterEngine = null;
     if (!color) return;
+    if (nozzles.length && state.model) {
+      boosterEngine = engines.add('booster', state.model.pivot, { list: nozzles.map((at) => ({ at, r: BOOSTER_R, colour: color })), aft: [0, 0, 1], size: { z: BUILT } });
+      engines.set(boosterEngine, { throttle: 1, power: 0 });
+    }
     boosterPlumes = nozzles.map((at) => {
       const trail = createTrail(BOOSTER_PLUME);
       trail.setColors(color, '#fff6e2');
@@ -596,14 +610,19 @@ export async function create(canvas, ctx) {
     if (!m) return;
     m.group.updateMatrixWorld(true);
     const flame = m.modules?.flame ?? 1;
+    // (a plume is a ribbon turned to face you: from the side a streak, from dead astern
+    // a soft ball over the engines. So it fades as you come round behind, where the
+    // flames, which are lit all the way through, are what's seen)
+    const seen = smoothstep(0.45, 0.85, astern.setFromMatrixColumn(m.pivot.matrixWorld, 2).normalize().cross(toEye.setFromMatrixPosition(camera.matrixWorld).sub(shipAt.setFromMatrixPosition(m.pivot.matrixWorld)).normalize()).length());
     for (const pl of plumes) {
       map.worldToLocal(m.pivot.localToWorld(nozzle.copy(pl.at)));
-      pl.trail.update(dt, t, nozzle, amount, camLocal, 1 + (stretch - 1) * flame);
+      pl.trail.update(dt, t, nozzle, amount * seen, camLocal, 1 + (stretch - 1) * flame);
     }
     for (const pl of boosterPlumes) {
       map.worldToLocal(m.pivot.localToWorld(nozzle.copy(pl.at)));
-      pl.trail.update(dt, t, nozzle, boosting, camLocal, 1 + boosting);
+      pl.trail.update(dt, t, nozzle, boosting * seen, camLocal, 1 + boosting);
     }
+    if (boosterEngine) engines.set(boosterEngine, { throttle: 1, boost: boosting, power: boosting });
   };
   // a boost lighting: the burst at the engines, a flare of the bloom and a
   // kick of the camera's lens (not with reduced motion)
@@ -628,8 +647,9 @@ export async function create(canvas, ctx) {
   camera.add(streak.lines);
 
   // shots: a few glowing bolts, flown by lib/combat/flight/guns.js
-  const boltGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.6, 6).rotateX(Math.PI / 2); // (long: they're quick)
-  const boltMat = new THREE.MeshBasicMaterial({ color: '#ff4a3d', toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const boltGeo = boltGeometry(0.011, 0.8); // (long: they're quick; lib/three/bolts: a white-hot core in its own glow)
+  const boltMat = boltMaterials(new THREE.Color('#ff4a3d').multiplyScalar(6));
+  const boltTint = new THREE.Color();
   const guns = createGuns({ count: BOLTS, point: () => new THREE.Vector3() });
   const bolts = guns.bolts.map((b) => {
     const m = new THREE.Mesh(boltGeo, boltMat);
@@ -1056,7 +1076,7 @@ export async function create(canvas, ctx) {
   const fleet = createFleet(); // the ships that are models, shared
   // every ship's engines alight with its throttle, yours, the traffic's and
   // the hunters', as one draw (engines.js)
-  const engines = createEngines({ parent: map });
+  const engines = createEngines({ parent: map, steps: small ? 8 : 12 }); // (a flame's samples along each line of sight: fewer on a weak device)
   let heroEngine = null;
   const traffic = reduced ? null : createTraffic(map, { small, fleet, engines });
   const pops = createCrash(map);
@@ -2163,7 +2183,7 @@ export async function create(canvas, ctx) {
   const dress = () => {
     if (!state.kind) return;
     state.model?.paint(coat());
-    boltMat.color.set(coat().bolt ?? BOLT_COLOR[state.kind] ?? '#ff4a3d').multiplyScalar(4); // hot enough to bloom
+    tintBolt(boltMat, boltTint.set(coat().bolt ?? BOLT_COLOR[state.kind] ?? '#ff4a3d').multiplyScalar(6)); // (as hot as the fleets' bolts: lib/three/bolts' shells are worked out for that)
     const heavy = arsenalOf(state.kind).heavy;
     rounds.setColor(heavy);
     const look = PLUME[state.kind] ?? PLUME.falcon;
@@ -2183,12 +2203,15 @@ export async function create(canvas, ctx) {
   // (the cruiser's own model has its engines in its two exhaust cans, read off it once it's
   // mounted, `cans`: the ring round the stand-in's rim is five lights on the model's bare hull)
   let cans = null;
+  // (its flames, engines.js: a hero's nose is −z inside its pivot, so they burn out along +z,
+  // and it's BUILT long there, which is what the cap on a flame's length is a share of)
+  const HERO_FLAME = { aft: [0, 0, 1], size: { z: BUILT } };
   const heroEngines = (kind) => engineList(state.build ? state.model.engines.map((at) => ({ at, r: 0.03, colour: '#ffc080' })) : kind === 'cruiser' && cans ? cans : (HERO_ENGINES[kind] ?? HERO_ENGINES.cruiser), state.tiers.engines ?? 1);
   // (the same one draw: the hero's engines taken out and put back at the tier)
   const tierLook = () => {
     if (!state.kind || !state.model || heroEngine === null) return;
     engines.remove(heroEngine);
-    heroEngine = engines.add(state.kind, state.model.pivot, { list: heroEngines(state.kind), flame: false });
+    heroEngine = engines.add(state.kind, state.model.pivot, { list: heroEngines(state.kind), ...HERO_FLAME });
   };
   // The crew's tiers (the page's, from the wallet): only its numbers change
   const tiersKey = (t) => JSON.stringify(t ?? {});
@@ -2405,7 +2428,7 @@ export async function create(canvas, ctx) {
     performance.mark?.('universe:ship-stand-in', { detail: kind }); // (scripts/ship-load-check.mjs: how long the stand-in was seen)
     const standInAt = performance.now();
     // its engines' glow (a garage build's where its own exhausts are)
-    heroEngine = engines.add(kind, state.model.pivot, { list: heroEngines(kind), flame: false });
+    heroEngine = engines.add(kind, state.model.pivot, { list: heroEngines(kind), ...HERO_FLAME });
     if (state.build) setPlumes(kind, state.model.engines); // (its own engines)
     refit();
     dress();
