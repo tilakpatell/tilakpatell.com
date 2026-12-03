@@ -151,8 +151,19 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
   const reach = FAR[tier] ?? FAR.high;
   let near = reach > 0 && materials.loaded;
   let t = 0;
+  // Which castle is drawn is kept on holders inside the two things the world is handed, not on those
+  // things themselves: the arrival and the rooms put the whole of the grounds away and bring it back by
+  // each top-level thing’s `visible`, and brought back both castles at once (on low the near castle,
+  // which low never draws: a hundred thousand triangles from a boat on the lake).
+  const inner = new THREE.Group();
+  inner.name = 'castle:near';
+  inner.add(...group.children);
+  group.add(inner);
+  const farHolder = new THREE.Group();
+  farHolder.name = 'hogwarts:castle:far';
+  farHolder.add(far.mesh);
   const show = () => {
-    group.visible = near;
+    inner.visible = near;
     far.mesh.visible = !near;
   };
   // the castle the lake mirrors: the far castle’s one draw, always (grounds.js puts it on the mirror’s
@@ -169,7 +180,7 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
 
   return {
     group,
-    far: far.mesh,
+    far: farHolder,
     mirror,
     bridge: { group: bridge, frame, from: spec.from, to: spec.to },
     materials,
