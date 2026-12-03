@@ -17,13 +17,15 @@
 //   pumpkinGeometry(seed) → a ribbed pumpkin, one metre across (pure but for three)
 
 import * as THREE from 'three';
-import { MeshBasicNodeMaterial } from 'three/webgpu';
+import { MeshBasicNodeMaterial, MeshLambertNodeMaterial } from 'three/webgpu';
 import { attribute, float, length, smoothstep, uniform, uv, vec2 } from 'three/tsl';
 import { archOutline, createMesh } from '../castle/mesh';
 import { TONES } from '../castle/materials';
 import { placeById } from '../../rules/places';
 import { registerRoom } from '../../rooms/index';
 import { seeded } from '../../../../lib/seeded';
+import { wear } from '../../../../lib/three/coreNodes';
+import { loadScan } from '../../../../lib/three/scansNodes';
 
 const DOOR = placeById('hut');
 export const HUT = {
@@ -34,6 +36,7 @@ export const HUT = {
 };
 export const PADDOCK = { at: placeById('paddock').at, r: 16, gate: Math.PI / 2 }; // (its gate toward the hut)
 const PUMPKINS = placeById('pumpkins').at;
+const WOOD_AT = 220; // m from the hut its timber’s scan is fetched
 
 // the room is the grounds’ own: registered here, loaded when its door is gone through
 registerRoom('hut', { name: 'Hagrid’s hut', load: () => import('./hutRoom.js') });
@@ -189,8 +192,31 @@ export function createHut({ house = null, materials, ground, tier = 'high', mode
   }
 
   const geometries = m.geometries();
+  // the timber in the wood’s scan: the castle’s timber is its tone alone, and the fence’s posts and
+  // rails, walked along at arm’s length, read as smooth brown boxes (the scan is the one the boats
+  // and the village wear, fetched as you come near the hut; on low its tone alone, as before)
+  let wood = null;
+  if (tier !== 'low') {
+    const opts = { vertexColors: true, roughness: 0.9 };
+    const blank = (v, n = v) => {
+      const t = new THREE.DataTexture(Uint8Array.from([v, v, n, 255]), 1, 1);
+      t.needsUpdate = true;
+      return t;
+    };
+    wood = wear(house ? house.material(opts) : new MeshLambertNodeMaterial(opts), { map: blank(146), normalMap: blank(128, 255) }, { metres: 0.9, strength: 0.85, normal: 1, mean: 0.78 });
+  }
+  let fetched = !wood;
+  const fetchWood = () => {
+    fetched = true;
+    loadScan('wood').then((got) => {
+      const u = wood?.userData.core;
+      if (!got || !u) return;
+      u.uCoreMap.value = got.map;
+      if (got.normalMap) u.uCoreNormal.value = got.normalMap;
+    });
+  };
   for (const [name, g] of Object.entries(geometries)) {
-    const mesh = new THREE.Mesh(g, materials[name]);
+    const mesh = new THREE.Mesh(g, name === 'timber' && wood ? wood : materials[name]);
     mesh.castShadow = mesh.receiveShadow = tier !== 'low';
     mesh.name = `hut:${name}`;
     group.add(mesh);
@@ -252,9 +278,12 @@ export function createHut({ house = null, materials, ground, tier = 'high', mode
     colliders,
     step(dt, camera, { wind = 0.4 } = {}) {
       smoke.step(dt, camera, wind);
+      // (the wood’s scan fetched once you are within a furlong or so of the hut, not as the world opens)
+      if (!fetched && camera && Math.hypot(camera.position.x - hx, camera.position.z - hz) < WOOD_AT) fetchWood();
     },
     dispose() {
       for (const g of Object.values(geometries)) g.dispose();
+      wood?.dispose();
       pumpkinGeo.dispose();
       stemGeo.dispose();
       logGeo.dispose();

@@ -19,7 +19,7 @@
 
 import * as THREE from 'three';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
-import { abs, attribute, cos, floor, fract, mix, positionLocal, sin, smoothstep, step, uniform, uv, vec3 } from 'three/tsl';
+import { abs, attribute, cos, float, floor, fract, mix, positionLocal, sin, smoothstep, step, uniform, uv, vec3 } from 'three/tsl';
 import { loadCore, wear } from '../../../../lib/three/coreNodes';
 import { createMesh } from '../castle/mesh';
 import { WILLOW, limbAngles, newWillow, stepWillow } from '../../rules/willow';
@@ -83,12 +83,20 @@ function frondMaterial(house, uTime) {
   const id = floor(k);
   const rand = fract(sin(id.mul(12.9898).add(phase.mul(78.233))).mul(43758.5453));
   const sway = sin(u.y.mul(6).add(id.mul(1.7))).mul(0.12);
-  const strand = smoothstep(0.34, 0.14, abs(fract(k).sub(0.5).add(sway)));
+  const across = abs(fract(k).sub(0.5).add(sway)); // 0 on a strand’s line, 0.5 between
+  // the leaves: each strand a chain of narrow leaves, every leaf widest at its middle and pinched where
+  // the next begins (the strand was cut into dashes of one width, and a curtain of them read close
+  // to as a dotted grid laid flat), each strand’s leaves their own length and offset
+  const leaf = fract(u.y.mul(rand.mul(10).add(20)).add(rand.mul(3)));
+  const width = sin(leaf.mul(Math.PI)).mul(0.17).add(0.04);
+  const strand = smoothstep(width.add(0.05), width, across);
   const hangs = step(along, rand.mul(0.55).add(0.45));
-  const leafy = smoothstep(0.15, 0.45, fract(u.y.mul(26).add(rand.mul(3)))).mul(0.6).add(0.4);
-  m.opacityNode = strand.mul(hangs).mul(leafy).mul(smoothstep(0, 0.04, u.y.oneMinus().oneMinus()));
-  m.colorNode = mix(vec3(0.1, 0.15, 0.05), vec3(0.36, 0.4, 0.13), along.mul(0.7).add(rand.mul(0.3)));
-  return m;
+  m.opacityNode = strand.mul(hangs).mul(smoothstep(0, 0.04, u.y));
+  // its colour: dark at the top and yellower to the tips as before, but each strand a shade of its own,
+  // a leaf lighter along its midrib and darker to its edges, so the curtain takes the light leaf by leaf
+  const tone = mix(vec3(0.1, 0.15, 0.05), vec3(0.36, 0.4, 0.13), along.mul(0.7).add(rand.mul(0.3)));
+  const rib = smoothstep(width, float(0), across).mul(0.45).add(0.65);
+  m.colorNode = tone.mul(rib).mul(rand.mul(0.5).add(0.75));  return m;
 }
 export function createWillow({ house = null, at, face = 0, tier = 'high' } = {}) {
   const group = new THREE.Group();
@@ -135,11 +143,12 @@ export function createWillow({ house = null, at, face = 0, tier = 'high' } = {})
   group.add(bones);
   const roots = limbs.map((l, i) => [Math.sin(l.yaw) * 0.7, CROWN + 0.55 * Math.sin(i * 1.7), Math.cos(l.yaw) * 0.7]);
 
-  // the fronds: three hanging from each of the drooping bones, crossed pairs of cards
+  // the fronds: three hanging from each of the drooping bones, three cards crossed
   const card = new THREE.PlaneGeometry(1, 1).translate(0, -0.5, 0);
-  const cross = card.clone().rotateY(Math.PI / 2);
+  // (three cards a frond, a sixth of a turn apart: crossed pairs showed one card edge-on as a line from
+  // a quarter of the views round the tree)
   const frondGeo = new THREE.BufferGeometry();
-  const merged = [card, cross].map((g) => g.toNonIndexed());
+  const merged = [card, card.clone().rotateY(Math.PI / 3), card.clone().rotateY((Math.PI * 2) / 3)].map((g) => g.toNonIndexed());
   for (const name of ['position', 'normal', 'uv']) {
     const parts = merged.map((g) => g.attributes[name].array);
     const all = new Float32Array(parts.reduce((s, a) => s + a.length, 0));
@@ -256,7 +265,6 @@ export function createWillow({ house = null, at, face = 0, tier = 'high' } = {})
       for (const g of Object.values(geometries)) g.dispose();
       bone.dispose();
       card.dispose();
-      cross.dispose();
       frondGeo.dispose();
       bark.dispose();
       fronds.material.dispose();
