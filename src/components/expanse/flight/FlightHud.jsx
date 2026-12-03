@@ -27,8 +27,10 @@ import FlightMap from './FlightMap';
 //   <FlightHud name way planets onPlanet toast numbers touch onStick onThrottle map shared onShared online landing onLanding />
 //   shared: { build, unbuild, others, allies } | null; onShared('build' | 'unbuild'); online: { on, onJoin }
 //   landing: { phase, can: { land, out, in, takeoff, leave }, back: { dist } | null, ship } | null;
-//   onLanding('land' | 'out' | 'board' | 'takeoff')
-export default function FlightHud({ name, way, planets = [], onPlanet, toast, numbers, touch = false, onStick, onThrottle, map = null, shared = null, onShared, online = null, landing = null, onLanding }) {
+//   onLanding('land' | 'out' | 'board' | 'takeoff');
+//   harvest: { onClick } | null, walking a generated planet: H Harvest, beside boarding (the
+//   ships session's: the page's useGroundHarvest, the one market)
+export default function FlightHud({ name, way, planets = [], onPlanet, toast, numbers, touch = false, onStick, onThrottle, map = null, shared = null, onShared, online = null, landing = null, onLanding, harvest = null }) {
   const phase = landing?.phase ?? 'fly';
   const can = landing?.can ?? {};
   const take = shared?.unbuild ? <Prompt k="X" verb="Take down" thing="your turret" touch={touch} onClick={() => onShared('unbuild')} /> : null;
@@ -39,7 +41,10 @@ export default function FlightHud({ name, way, planets = [], onPlanet, toast, nu
     const own = build(take) ?? take;
     prompt = can.land && !(shared?.build && shared?.unbuild) ? press('L', FOOT_WORDS.land, 'land', build(null) ?? take) : own;
   } else if (phase === 'down') prompt = press('G', FOOT_WORDS.out, 'out', press('T', FOOT_WORDS.takeoff, 'takeoff'));
-  else if (phase === 'walk' && can.in) prompt = press('G', FOOT_WORDS.in(landing.ship), 'board');
+  else if (phase === 'walk') {
+    const reap = harvest ? <Prompt k="H" verb={FOOT_WORDS.harvest} thing={name} touch={touch} onClick={harvest.onClick} /> : null;
+    prompt = can.in ? press('G', FOOT_WORDS.in(landing.ship), 'board', reap) : reap;
+  }
   const back = phase === 'walk' && landing?.back ? FOOT_WORDS.back(landing.ship, far(landing.back.dist)) : null;
   return (
     <Hud

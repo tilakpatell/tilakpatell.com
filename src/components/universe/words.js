@@ -83,6 +83,7 @@ export const FOOT_WORDS = {
   takeoff: 'Take off',
   back: (ship, m) => `${ship ?? 'The ship'} · ${m}`,
   walk: 'Walk',
+  harvest: 'Harvest', // (a generated planet's resources into the hold: useGroundHarvest)
 };
 
 // A Rick and Morty sector planet's way in and out, as its card and the nav
