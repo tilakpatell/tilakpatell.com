@@ -94,6 +94,7 @@ import { METER_OFF } from './games/meter';
 import { chaseCalls, chaseGoal, chaseReadout, chaseStart, newChase, shaken, stepChase } from './games/chase';
 import { FRICTION, coneFor } from '../../../lib/combat/aim';
 import { createLockOn } from '../../../lib/combat/lockOn';
+import { SEAT_WORDS, VIEW_CODE, VIEW_WORDS } from '../../../lib/viewMode';
 import { stepRmLockOn } from './rmLockOn';
 import { MORTY_BEST } from './roy/rules';
 import { POSTERS_READ, saved } from './saved';
@@ -264,6 +265,8 @@ const crowdOf = (run) => {
 };
 
 const PITCH = 0.17; // the walking camera's lift, as the scene has it
+// (hand: how far the lift goes, behind him and out of his eyes (V), where below its rest is a look up)
+const LIFT = { low: -0.1, eyes: -1, high: 0.95 };
 const FADE_MS = 260;
 const CLIMB_MS = 480; // down the hatch or up the ladder: a slower fade
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
@@ -1246,8 +1249,19 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     },
     [complete, say, later, earn],
   );
+  // V, or its chip: out of Morty's eyes (from the cruiser's seat) and back
+  // (lib/viewMode; the scene blends the camera and stops drawing him). A
+  // fight is fought from behind him, so there the key waits.
+  const [first, setFirst] = useState(false);
+  const turnView = useCallback(() => {
+    const s = sim.current;
+    if (!s || s.duel || s.rickall) return;
+    s.first = !s.first;
+    setFirst(s.first);
+    say({ kind: 'note', text: (s.flying ? SEAT_WORDS : VIEW_WORDS)[s.first ? 'first' : 'third'] });
+  }, [say]);
   const fns = useRef({});
-  fns.current = { act, go, shoot: shootRickall, landRickall, stop: stopRickall, start: startRickall, end: endRickall, npc, fire, landDuel, gun: openDial };
+  fns.current = { act, go, shoot: shootRickall, landRickall, stop: stopRickall, start: startRickall, end: endRickall, npc, fire, landDuel, gun: openDial, view: turnView };
 
   // ── the world: made by the runtime, kept while something's open over it ──
   const status = view.status;
@@ -1424,6 +1438,12 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         fns.current.gun();
         return;
       }
+      // V: out of his eyes, or from the cruiser's seat, and back
+      if (e.code === VIEW_CODE && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        if (!e.repeat) fns.current.view();
+        return;
+      }
       // Tab, in a fight: the lock-on (./rmLockOn.js), as the Lock button
       if ((s.duel || s.rickall) && e.key === 'Tab' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
@@ -1555,6 +1575,11 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     }
     s.emote = keepEmote(s.emote, s.t, { moving: (s.m.speed ?? 0) > 0.4, acted: s.acted || s.jump || s.flying || s.fading });
     s.acted = false;
+    // out of his eyes (V) the lift is his look, up as well as down; back
+    // behind him (the key, or a fight's begun) it's the walking camera's again
+    const eyes = Boolean(s.first) && !s.duel && !s.rickall;
+    if (s.eyes && !eyes) s.pitch = Math.max(LIFT.low, s.pitch);
+    s.eyes = eyes;
 
     if (s.flying) {
       let throttle = (k.has('up') ? 1 : 0) - (k.has('down') ? 1 : 0) - s.stick.y;
@@ -1649,8 +1674,9 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         } else if (d < 4.5 && s.t - s.landedAt > 12 && s.t > 6) shipTalk('hello');
         else if (d < 14 && s.t > 30) shipTalk('idle');
       }
-      // the camera drifts round behind him as he walks, unless it's just been turned
-      if (s.m.speed > 0.5 && s.t - s.dragAt > 1.4) {
+      // the camera drifts round behind him as he walks, unless it's just been
+      // turned (out of his eyes it's his look, and stays where he puts it)
+      if (!s.eyes && s.m.speed > 0.5 && s.t - s.dragAt > 1.4) {
         const d = behindYaw(s.m.face) - s.yaw;
         s.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 1.6);
         s.pitch += (PITCH - s.pitch) * Math.min(1, dt * 0.8);
@@ -1783,6 +1809,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
           cruiser: s.c,
           camYaw: s.yaw,
           camPitch: s.pitch,
+          first: s.first && !s.duel,
           near: s.view,
           done: doneRef.current,
           fed: s.fed,
@@ -1911,7 +1938,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       onTurn: (dx, dy) => {
         const s = sim.current;
         s.yaw -= dx;
-        s.pitch = Math.max(-0.1, Math.min(0.95, s.pitch + dy));
+        s.pitch = Math.max(s.eyes ? LIFT.eyes : LIFT.low, Math.min(LIFT.high, s.pitch + dy));
         s.dragAt = s.t;
       },
       onButton: (which, down) => {
@@ -1954,7 +1981,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       // (slower over someone in Total Rickall's sights: aim.js's friction)
       const k = s.rickall?.aim ? FRICTION : 1;
       s.yaw -= (e.clientX - d.x) * 0.0065 * k;
-      s.pitch = Math.max(-0.1, Math.min(0.95, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' || s.rickall ? 0.004 : 0) * k));
+      s.pitch = Math.max(s.eyes ? LIFT.eyes : LIFT.low, Math.min(LIFT.high, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' || s.rickall || s.eyes ? 0.004 : 0) * k));
       d.x = e.clientX;
       d.y = e.clientY;
       s.dragAt = s.t;
@@ -2049,6 +2076,8 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         onStickStart={onStickStart}
         stopRickall={stopRickall}
         onToggleList={() => setList((v) => !v)}
+        view={first ? 'first' : 'third'}
+        onView={turnView}
         onWardrobe={() => setWardrobe(true)}
         onHangar={onHangar ? () => onHangar() : null}
         clusterRef={clusterRef}

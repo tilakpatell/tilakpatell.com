@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import GuideCue from '../guide/GuideCue';
 import { capturePointer } from '../../lib/pointer';
-import { GAP, Hud, Menu, MenuItem, Prompt } from '../../runtime/hud';
+import { GAP, Hud, Menu, MenuItem, Prompt, ViewItem } from '../../runtime/hud';
 import { wayOut } from '../worlds/worlds';
 import { PALETTES, PALETTE_ORDER } from './dither';
 import { cartInfo } from './found';
@@ -31,7 +31,7 @@ function Heart({ full }) {
   );
 }
 
-export default function DotMatrixHud({ touch, gl, hud, sim, palette, setPalette, musicOn, setMusicOn, trav, list, setList, banner, moved, prompt, act, dialog, shown, setShown, closeDialog, padRef, onPad, padUp, button }) {
+export default function DotMatrixHud({ touch, gl, hud, sim, palette, setPalette, musicOn, setMusicOn, trav, list, setList, banner, first, turnView, moved, prompt, act, dialog, shown, setShown, closeDialog, padRef, onPad, padUp, button }) {
   const { pathname } = useLocation();
   const p = progress(sim.current.g);
   // where the stats box ends, measured (the frame's --hud-under is the
@@ -97,6 +97,7 @@ export default function DotMatrixHud({ touch, gl, hud, sim, palette, setPalette,
               <MenuItem keep onClick={() => setMusicOn((v) => !v)} aria-pressed={musicOn}>
                 Music {musicOn ? 'on' : 'off'}
               </MenuItem>
+              <ViewItem view={first ? 'first' : 'third'} onToggle={turnView} />
             </Menu>
           </>
         }
@@ -104,7 +105,7 @@ export default function DotMatrixHud({ touch, gl, hud, sim, palette, setPalette,
           <>
             {!moved && !dialog && !prompt && gl === 'on' && (
               <p className="dm-hint">
-                {touch ? 'Pad to walk · A jumps · B talks, reads and plays · drag to turn' : 'Arrows or WASD walk · Space jumps · X talks, reads and plays · Q E turn'}
+                {touch ? 'Pad to walk · A jumps · B talks, reads and plays · drag to turn' : 'Arrows or WASD walk · Space jumps · X talks, reads and plays · Q E turn · V first person'}
                 <GuideCue touch={touch} />
               </p>
             )}

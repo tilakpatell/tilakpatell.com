@@ -21,6 +21,10 @@
 // universe: T or the Menu's Take off, or, entered from the universe
 // (props.from), climbing out of the air.
 //
+// V goes from the chase camera to the cockpit and back, and on foot from
+// over the walker's shoulder to out of their eyes (lib/viewMode; the Menu's
+// item does the same, through ./viewNews.js). Every flight opens behind.
+//
 // It tells the page through rt.events:
 //   'hud' { speed, alt } (ten times a second at most)
 //   'toast' { text } (a crash, a build, the landing's lines)
@@ -51,6 +55,8 @@ import { inputOf } from './keys';
 import { createFlightLanding } from './landing';
 import { createFooting } from './footing';
 import { createWalker, noWalker } from './walker';
+import { firstNow, listen as onView, setFirst, turn as turnView } from './viewNews';
+import { SEAT_WORDS, VIEW_CODE, VIEW_WORDS } from '../../../lib/viewMode';
 import { canonicalId } from '../../../lib/space/planetIds';
 import { SHIP_NAMES } from '../../universe/shared/foot';
 
@@ -230,6 +236,10 @@ export default {
     // waits on them; where nobody gets out, none is made, readied or drawn)
     const walker = walkable ? createWalker(view.scene, { footing, warm: (o) => (house.adopt(o), rt.gfx?.compile?.(o, view.camera, view.scene)) }) : noWalker();
     const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null });
+    // the view, behind at every start; a turn of it (V, or the Menu's item) said in the toast,
+    // in the ship's words or the walker's
+    setFirst(false);
+    const unView = onView(() => tell('toast', { text: (landing.phase === 'walk' ? VIEW_WORDS : SEAT_WORDS)[firstNow() ? 'first' : 'third'] }));
     // the keys bound for the phase, the walker shown or put away, as the phase changes
     let phase = null;
     const sync = () => {
@@ -314,6 +324,9 @@ export default {
       },
       step(dt, snap) {
         sync();
+        // (V in any phase: a press is read off the snapshot, as the landing reads its own)
+        if (snap?.pressed?.has?.(VIEW_CODE)) turnView();
+        view.seat(firstNow());
         // after a crash, back up 200 m over the ground drawn, never under it:
         // where that isn't in yet, the ship holds still a frame and asks again
         if (down) {
@@ -359,7 +372,7 @@ export default {
         const at = rt.origin?.at ?? [0, 0, 0];
         if (w) {
           walker.update(dt, w, at, me);
-          view.look(walker.view(dt, w, at, me));
+          view.look(walker.view(dt, w, at, me, firstNow()));
         }
         view.place(ship, at, dt);
         fall(at, dt);
@@ -394,6 +407,7 @@ export default {
         gone = true;
         if (typeof window !== 'undefined' && window.__FLIGHT__ === world) delete window.__FLIGHT__;
         unOrigin();
+        unView();
         rt.input.unbind();
         walker.dispose();
         shared.dispose();

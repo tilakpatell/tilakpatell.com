@@ -63,4 +63,41 @@ describe('the flight’s camera', () => {
     expect(projected(view.camera)).toBe(true);
     view.dispose();
   });
+
+  it('flies from the seat on V: under the canopy, down the nose, banking with the ship, the ship not drawn', () => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    const banked = { ...ship, pitch: 0.2, roll: 0.5 };
+    view.place(banked, at, 0);
+    const chased = view.camera.position.clone();
+    const level = view.camera.quaternion.clone();
+    expect(view.ship.visible).toBe(true);
+    view.seat(true);
+    // (a second on: the blend is all the way there)
+    view.place(banked, at, 1);
+    view.place(banked, at, 1 / 30);
+    expect(view.ship.visible).toBe(false);
+    expect(view.camera.position.distanceTo(view.ship.position)).toBeLessThan(2);
+    expect(view.camera.fov).toBe(62);
+    // (the lens is the ship's own frame: its nose, and its roll)
+    const q = view.camera.quaternion;
+    expect(Math.abs(q.dot(view.ship.quaternion))).toBeCloseTo(1, 6);
+    // on foot the parked ship is drawn again, and back in it the seat is where it was left
+    view.look({ pos: [1, 2, 3], look: [1, 2, -5], up: [0, 1, 0] });
+    view.place(banked, at, 1 / 30);
+    expect(view.ship.visible).toBe(true);
+    expect(view.camera.position.toArray()).toEqual([1, 2, 3]);
+    view.look(null);
+    view.place(banked, at, 1 / 30);
+    expect(view.ship.visible).toBe(false);
+    // and the chase again, just as it was
+    view.seat(false);
+    view.place(banked, at, 1);
+    view.place(banked, at, 1);
+    view.place(banked, at, 1);
+    expect(view.ship.visible).toBe(true);
+    expect(view.camera.position.distanceTo(chased)).toBeLessThan(1e-3);
+    expect(Math.abs(view.camera.quaternion.dot(level))).toBeCloseTo(1, 6);
+    expect(view.camera.up.toArray()).toEqual([0, 1, 0]);
+    view.dispose();
+  });
 });

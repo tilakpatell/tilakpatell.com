@@ -8,11 +8,14 @@
 // round it where they are, and the camera where the walker's view is, with
 // the universe's lens on foot (FOOT_FOV), its near plane well inside the
 // 0.35 m the walker's camera may stand over the ground; `look(null)` gives the
-// chase back.
+// chase back. `seat(true)` flies it from the cockpit instead (V,
+// lib/viewMode): the camera under the canopy, looking down the nose and
+// banking as the ship does, the ship itself not drawn; the chase is worked
+// out all the while, so `seat(false)` eases back to it where it would be.
 //
 //   createFlightScene({ spec, palette }) → { scene, camera, sun, hemi, ship
 //     (the Object3D), sky (the dome), place(ship, at, dt), look(view | null),
-//     resize(w, h), dispose() }
+//     seat(on), resize(w, h), dispose() }
 
 import * as THREE from 'three';
 import { forwardOf } from './flightRules';
@@ -21,6 +24,7 @@ import { withLife } from './lifeScene';
 import { withOccurrences } from './occurrenceScene';
 import { skyOf } from './weather';
 import { FOOT_FOV } from '../../universe/shared/foot';
+import { easeView, hidden, mixPose } from '../../../lib/viewMode';
 
 const SKY_R = 40000; // m: inside the camera's far plane, round the camera
 const FOV = 62; // the chase's lens
@@ -28,6 +32,8 @@ const FOV = 62; // the chase's lens
 // the ground (walker.js's GROUND_CLEAR), so on foot the near plane is well inside that, its
 // corners too, or the ground in front of the lens is cut away (the galaxy's walk draws from 0.12)
 const NEAR = { chase: 1, foot: 0.1 };
+// (hand: the pilot's eyes, in the ship's own metres: under the canopy, its nose down −z)
+const SEAT = [0, 0.8, -0.9];
 export const FOG = { near: 1500, far: 21000 }; // m: the far ground melts into the sky before the last leaves end
 
 // the sky: the horizon colour below, a gradient to the zenith above
@@ -213,6 +219,10 @@ export function createFlightScene({ spec, palette }) {
   let primed = false;
   let clock = 0; // s, the clouds' drift
   let foot = null; // the walker's view, while on foot
+  let seated = false; // from the cockpit (V)
+  let seatK = 0; // the blend: 0 the chase, 1 the seat
+  const seatAt = new THREE.Vector3();
+  const seatUp = new THREE.Vector3();
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
   const lens = (fov, near) => {
     if (camera.fov === fov && camera.near === near) return;
@@ -237,6 +247,10 @@ export function createFlightScene({ spec, palette }) {
       ship.position.set(x, y, z);
       euler.set(s.pitch, s.yaw, -s.roll);
       ship.quaternion.setFromEuler(euler);
+      // (the seat's blend runs on foot too: back in the ship, the view is the one it was left in;
+      // out of it, the parked ship is a thing to walk round, and drawn)
+      seatK = easeView(seatK, seated, dt);
+      ship.visible = Boolean(foot) || !hidden(seatK);
       if (foot) {
         camera.position.fromArray(foot.pos);
         camera.up.fromArray(foot.up);
@@ -253,6 +267,15 @@ export function createFlightScene({ spec, palette }) {
         camera.position.copy(eye);
         camera.up.set(0, 1, 0);
         look.set(x + fx * 40, y + fy * 40 + 2, z + fz * 40);
+        // from the seat: the chase above blended to the pilot's eyes, the
+        // lens banking with the ship
+        if (seatK > 0) {
+          seatAt.fromArray(SEAT).applyQuaternion(ship.quaternion).add(ship.position);
+          const to = mixPose({ pos: eye.toArray(), look: look.toArray() }, { pos: seatAt.toArray(), look: [seatAt.x + fx * 40, seatAt.y + fy * 40, seatAt.z + fz * 40] }, seatK);
+          camera.position.fromArray(to.pos);
+          camera.up.lerp(seatUp.set(0, 1, 0).applyQuaternion(ship.quaternion), seatK * seatK * (3 - 2 * seatK)).normalize();
+          look.fromArray(to.look);
+        }
         camera.lookAt(look);
         lens(FOV, NEAR.chase);
       }
@@ -266,6 +289,10 @@ export function createFlightScene({ spec, palette }) {
     // on foot: the camera at the walker's view (less the origin) from the next place; null, the chase again
     look(view) {
       foot = view;
+    },
+    // from the cockpit, or the chase again
+    seat(on) {
+      seated = Boolean(on);
     },
     // the origin moved: what's kept between frames moves with it
     shift([dx, , dz]) {
