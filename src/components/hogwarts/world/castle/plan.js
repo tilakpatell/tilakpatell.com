@@ -127,7 +127,8 @@ export const DOORS = [
   door('courtyard-door', { at: [13.2, -24], faces: E, w: 3.2, h: 5.6, room: 'staircase' }),
   door('viaduct-gate', { at: [BRIDGES.viaduct.from[0] - 3, BRIDGES.viaduct.from[2] + 2.3], faces: across(BRIDGES.viaduct) + Math.PI, w: 5.2, h: 7.4 }),
   door('bridge-gate', { at: [BRIDGES.covered.from[0] + 3, BRIDGES.covered.from[2] + 0.7], faces: across(BRIDGES.covered) + Math.PI, w: 4, h: 5.6 }),
-  door('boathouse', { at: [-25, 47.4], y: 1.2, faces: Math.PI, w: 2, h: 3, leaves: 1, room: 'boathouse', plain: true }),
+  // (in the arched gable at the back of the boathouse’s model, at the stair’s foot: its own stone frame round it)
+  door('boathouse', { at: [-25, 47.85], y: 1.2, faces: Math.PI, w: 2, h: 3, leaves: 1, room: 'boathouse' }),
   door('owlery', { at: [-30, -262.4], y: 50, faces: S, w: 1.6, h: 3, leaves: 1, room: 'owlery' }),
   door('greenhouse-door', { at: [150, 29], y: null, faces: Math.PI, w: 1.8, h: 2.6, shut: 'Go in', plain: true }),
 ].map((d) => ({ ...d, name: placeById(d.place)?.door ?? d.id }));

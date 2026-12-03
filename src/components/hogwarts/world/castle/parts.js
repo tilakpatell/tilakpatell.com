@@ -758,6 +758,24 @@ export function stair(ctx, s) {
       m.tone(TONES.iron);
       m.box('iron', { at: [at[0], y + 2.9, at[2]], size: [0.72, 0.1, 0.72] });
     }
+  // a newel pier at every landing on the open side, capped, and a flag of a landing under it: the stair is
+  // the way from the castle to the water, and reads from the lake as a line of piers up the cliff
+  if (!ctx.far)
+    for (let i = 0; i < s.points.length; i++) {
+      const [x, y, z] = s.points[i];
+      const [ax, , az] = s.points[Math.max(0, i - 1)];
+      const [bx, , bz] = s.points[Math.min(s.points.length - 1, i + 1)];
+      const turn = Math.atan2(bx - ax, bz - az) - Math.PI / 2;
+      const off = (s.open ?? 1) * (w / 2 + 0.25);
+      const at = [x + Math.sin(turn) * off, y - 0.3, z + Math.cos(turn) * off];
+      m.tone(TONES.old);
+      m.box('rubble', { at: [x, y - 0.5, z], size: [w + 0.5, 0.5, w + 0.5], turn });
+      m.tone(TONES.stone);
+      m.box('ashlar', { at, size: [0.62, 1.75, 0.62], turn });
+      m.tone(TONES.pale);
+      m.box('ashlar', { at: [at[0], y + 1.45, at[2]], size: [0.82, 0.18, 0.82], turn });
+      m.lathe('ashlar', { at: [at[0], y + 1.63, at[2]], profile: [[0.34, 0], [0.001, 0.5]], sides: 4 });
+    }
   for (let i = 1; i < s.points.length; i++) {
     const [x0, y0, z0] = s.points[i - 1];
     const [x1, y1, z1] = s.points[i];
@@ -792,6 +810,9 @@ export function stair(ctx, s) {
       const q = side > 0 ? [A, B, [B[0], B[1] + 1.1, B[2]], [A[0], A[1] + 1.1, A[2]]] : [B, A, [A[0], A[1] + 1.1, A[2]], [B[0], B[1] + 1.1, B[2]]];
       m.quad('ashlar', ...q);
     }
+    m.tone(TONES.pale);
+    if (!ctx.far) m.beam('ashlar', [a[0], a[1] + 1.16, a[2]], [b[0], b[1] + 1.16, b[2]], 0.66, 0.14);
+    m.tone(TONES.stone);
     m.quad('ashlar', [a[0] - sn * 0.25, a[1] + 1.1, a[2] - c * 0.25], [a[0] + sn * 0.25, a[1] + 1.1, a[2] + c * 0.25], [b[0] + sn * 0.25, b[1] + 1.1, b[2] + c * 0.25], [b[0] - sn * 0.25, b[1] + 1.1, b[2] - c * 0.25]);
   }
 }
