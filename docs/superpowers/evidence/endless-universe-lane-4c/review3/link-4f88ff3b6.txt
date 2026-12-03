@@ -1,0 +1,20 @@
+start     {"at":[327,0,-62],"start":null,"sector":"E:0,0","loaded":27,"built":[],"workMs":0.9,"discs":215,"calls":91,"tris":518287,"around":{"count":6,"nearest":206.42630149732076},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":1309.7,"next":0.7,"workBudget":1.5}
+link      E:1,0:0:0: started at Lithialsur, its card up
+link      {"at":[130638,391,-4123],"start":null,"sector":"E:1,0","loaded":32,"built":[],"workMs":1.7,"discs":35,"calls":39,"tris":85995,"around":{"count":13,"nearest":241.9587889745265},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":1262.2,"next":0.8,"workBudget":1.5}
+FAIL link: page.reload: net::ERR_ABORTED; maybe frame was detached?
+row       start      universe  ok    errors 0 pops 0 workMs 0.9/1.5 map ok frameMs 1309.7 within9 6 nearest 206.43 next 0.7
+row       link       universe  FAIL  errors 0 pops 0 workMs 1.7/1.5 map ok frameMs 1262.2 within9 13 nearest 241.96 next 0.8
+arrival     ok       starts at the arrival: arrival not run
+rim         not run  crosses the old rim
+boundary    not run  crosses a sector boundary
+system      not run  enters a generated system
+nebula      not run  flies into a nebula
+gargantuan  not run  reaches a gargantuan
+climb       not run  climbs 50,000 units straight up
+land        not run  lands on a generated planet
+return      not run  returns
+things      not run  forces every kind of thing … once
+events      not run  … and every event once
+extras      FAIL     every other step: link: failed; link: workMs 1.7 (budget 1.5); portal not run; resume not run; home not run; mini not run; act not run; flat not run; travel not run; dock not run; pick not run; terminal not run; life not run; fights not run; gas not run; map not run
+checklist FAIL
+1 failed

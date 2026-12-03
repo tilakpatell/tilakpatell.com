@@ -1,0 +1,27 @@
+{
+  "plain": {
+    "key": "galaxy-ground",
+    "defines": {
+      "STANDARD": ""
+    },
+    "vertex": "4c04f3ae780d35575e5c61e31a3fcb5f9740546a",
+    "fragment": "11d506df7ce5dbf3cfd3be85544b325ebfd0a315"
+  },
+  "map": {
+    "key": "galaxy-ground:map",
+    "defines": {
+      "STANDARD": ""
+    },
+    "vertex": "4c04f3ae780d35575e5c61e31a3fcb5f9740546a",
+    "fragment": "e7ed8137dda859ffb2627b2cab66931f4591f1aa"
+  },
+  "splat": {
+    "key": "galaxy-ground:splat",
+    "defines": {
+      "STANDARD": "",
+      "SPLAT": ""
+    },
+    "vertex": "4c04f3ae780d35575e5c61e31a3fcb5f9740546a",
+    "fragment": "71e454d057ed2aedf991c842e12cf1ef55142fd6"
+  }
+}

@@ -23,6 +23,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { createAnimator } from '../../../lib/three/animator';
 import { faceAhead, forFigure, heading } from '../../../lib/three/clipLibrary';
 import { inkHull } from '../../../lib/three/inkNodes';
+import { rewind } from './winding';
 
 // (Lane B’s folder, which has nothing in it until its first figures land: built
 // here from its parts so the pack check doesn’t ask the install for a folder
@@ -114,6 +115,18 @@ async function made(name, g, files, entry = null) {
   const scene = g?.scene;
   const hips = scene?.getObjectByName('Hips');
   if (!hips?.parent) return null;
+  // (every triangle wound the way its normals face, once, in the model as loaded: winding.js says why)
+  scene.traverse((o) => {
+    const g = o.geometry;
+    if (!g?.index || !g.attributes.normal || g.userData.rewound) return;
+    const flat = (at) => {
+      const out = new Float32Array(at.count * 3);
+      for (let i = 0; i < at.count; i++) out.set([at.getX(i), at.getY(i), at.getZ(i)], i * 3);
+      return out;
+    };
+    if (rewind(flat(g.attributes.position), flat(g.attributes.normal), g.index.array)) g.index.needsUpdate = true;
+    g.userData.rewound = true;
+  });
   scene.updateMatrixWorld(true);
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
   // (Lane B gives the hips’ height that stands a clip’s soles on the floor: the bone’s own sinks them a little)

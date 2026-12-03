@@ -12,7 +12,8 @@
 //   (n sold +, bought −), empty(id, t), isEmpty(id, t), salvage(id),
 //   salvaged(id), shock(stationId, good, mul, until), shockOf(stationId, good,
 //   t), pod() → the cargo pod or null, setPod(pod | null), know(station, t),
-//   known() → [station] (newest first), changed(), on(fn) → off, flush() }
+//   known() → [station] (newest first), jobs() → [job] (contracts.js's, the
+//   deliveries taken on), addJob(job), dropJob(id), changed(), on(fn) → off, flush() }
 //   (the pod: signatures/pod.js's, one at a time, kept in tp-market)
 // SHIPS_KEY, MARKET_KEY, EMPTY_FOR (ms a field stays empty), KEEP (the most of each kept),
 // KNOWN_KEEP (the most stations known; the oldest docked at dropped)
@@ -67,6 +68,12 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
     const k = Number.isFinite(s?.t) ? readKnown(s, s.t) : null;
     if (k && k.stationId === id) known[id] = k;
   }
+  // the deliveries taken on (contracts.js's jobs), a few at most
+  const readJob = (j) =>
+    isObject(j) && typeof j.id === 'string' && typeof j.to === 'string' && typeof j.good === 'string' && [j.n, j.deposit, j.pay, j.until].every(Number.isFinite)
+      ? { id: j.id, from: typeof j.from === 'string' ? j.from : null, to: j.to, toLabel: typeof j.toLabel === 'string' ? j.toLabel.slice(0, 60) : null, good: j.good, n: Math.floor(j.n), deposit: Math.floor(j.deposit), pay: Math.floor(j.pay), until: j.until }
+      : null;
+  let jobs = (Array.isArray(raw.jobs) ? raw.jobs : []).map(readJob).filter(Boolean).slice(0, 8);
   let pod = readPod(raw.pod);
   if (pod && !pod.lots.length) pod = null;
   const shocks = new Map();
@@ -76,7 +83,7 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
   const write = () => {
     pending = null;
     saves?.set(SHIPS_KEY, Object.fromEntries(Object.entries(holds).map(([crew, lots]) => [crew, { hold: lots.map((l) => ({ ...l, from: { ...l.from } })) }])));
-    saves?.set(MARKET_KEY, { yours: keepLast(yours, KEEP), emptied: keepLast(emptied, KEEP), salvaged: [...salvagedSet].slice(-KEEP), pod, known: keepLast(known, KNOWN_KEEP) });
+    saves?.set(MARKET_KEY, { yours: keepLast(yours, KEEP), emptied: keepLast(emptied, KEEP), salvaged: [...salvagedSet].slice(-KEEP), pod, known: keepLast(known, KNOWN_KEEP), jobs });
   };
   const changed = () => {
     if (saves && pending === null) {
@@ -146,6 +153,19 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
       const keep = keepLast(known, KNOWN_KEEP);
       for (const id of Object.keys(known)) if (!keep[id]) delete known[id];
       changed();
+    },
+    jobs: () => jobs.map((j) => ({ ...j })),
+    addJob(job) {
+      const j = readJob(job);
+      if (!j || jobs.some((x) => x.id === j.id)) return false;
+      jobs = [...jobs, j].slice(-8);
+      changed();
+      return true;
+    },
+    dropJob(id) {
+      const was = jobs.length;
+      jobs = jobs.filter((j) => j.id !== id);
+      if (jobs.length !== was) changed();
     },
     known: () => Object.values(known).sort((a, b) => b.t - a.t).map((s) => ({ ...s, sector: [...s.sector], area: { ...s.area } })),
     changed,

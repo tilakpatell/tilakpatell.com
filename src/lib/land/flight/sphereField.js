@@ -14,7 +14,8 @@
 //
 //   CLIMATE_SPHERE → the climate's noise; SLOPE_STEP → metres between slope samples
 //   sphereField(spec) → { heightAt(dir), biomeAt(dir), climateAt(dir) → [t, m],
-//     sample(dir) → { h, slope (1 − normal.y), biome } } (cached by spec)
+//     sample(dir) → { h, slope (1 − normal.y), biome },
+//     groundAt(dir) → { h: heightAt(dir), w: the biomes' weights it was made with } } (cached by spec)
 
 import { groundOf } from './characters.js';
 import { noise3For } from './fnl.js';
@@ -60,21 +61,22 @@ function build(spec) {
   const ground = groundOf({ ...character, wet: Boolean(spec.water) }, seed + 3, R);
   const hills = noise3For(seed + 5, { frequency: 1 / 700, octaves: 5 });
   const detail = noise3For(seed + 6, { frequency: 1 / 70, octaves: 3 });
-  const raw = (dir) => {
-    const w = weightsAt(biomes, ...climateAt(dir));
+  const weightsOf = (dir) => weightsAt(biomes, ...climateAt(dir));
+  const rawWith = (dir, w) => {
     const [x, y, z] = [dir[0] * R, dir[1] * R, dir[2] * R];
     const hl = (hills(x, y, z) * 0.5 + 0.5) * HILLS * rough;
     let h = ground(dir).h + detail(x, y, z) * 3;
     for (let i = 0; i < w.length; i++) if (w[i] > 0) h += w[i] * (biomes[i].base + biomes[i].rough * hl);
     return h;
   };
+  const raw = (dir) => rawWith(dir, weightsOf(dir));
 
   const pads = (spec.pois ?? []).map((p) => {
     const edge = p.edge ?? Math.max(8, p.r * 0.6);
     return { dir: p.dir, r: p.r, edge, reach: (p.r + edge) / R, h: raw(p.dir) };
   });
-  const heightAt = (dir) => {
-    let h = raw(dir);
+  // the land at dir, the places levelled in
+  const levelled = (dir, h) => {
     for (const p of pads) {
       // (a cheap test first: the chord is shorter than the arc)
       const dx = dir[0] - p.dir[0], dy = dir[1] - p.dir[1], dz = dir[2] - p.dir[2];
@@ -85,6 +87,12 @@ function build(spec) {
     }
     return soft(h);
   };
+  const heightAt = (dir) => levelled(dir, raw(dir));
+  // (the height and its weights from one read of the climate: a leaf's vertex wants both, ./biomeTint.js)
+  const groundAt = (dir) => {
+    const w = weightsOf(dir);
+    return { h: levelled(dir, rawWith(dir, w)), w };
+  };
   const biomeAt = (dir) => heaviest(weightsAt(biomes, ...climateAt(dir)));
   const sample = (dir) => {
     const h = heightAt(dir);
@@ -94,7 +102,7 @@ function build(spec) {
     const gz = (heightAt(c.toDir(0, s)) - heightAt(c.toDir(0, -s))) / (2 * s);
     return { h, slope: 1 - 1 / Math.hypot(1, gx, gz), biome: biomeAt(dir) };
   };
-  return { heightAt, biomeAt, climateAt, sample };
+  return { heightAt, biomeAt, climateAt, sample, groundAt };
 }
 
 const fields = new WeakMap();

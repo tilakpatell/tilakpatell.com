@@ -15,7 +15,8 @@
 //
 // paintStage(canvas, { frame, view, grid, dust, level, minor, regions, placed, dim, clear, horizon, north, lightOf, areaRadius, sectorName })
 //   (dust: stage.js's stageDust; level: the chart's, which says how small a far place's light is; minor: the ids
-//   of the places whose names have thinned out, each a smaller light on no stem)
+//   of the places whose names have thinned out, each a smaller light on no stem; a placed one `under` another's
+//   name or dot, place.js's, is drawn not at all, as its button isn't)
 //   (clear: the boxes of the places' names, [{ x0, y0, x1, y1 }]: no sector's
 //   name is written on one; horizon: the page's y the plane ends at, or null;
 //   north: the way north points on the page; lightOf(placed) → 0…1, how
@@ -362,9 +363,9 @@ function paintMarks(g, view, placed, dim, lightOf, level, minor) {
   const small = (p) => (minor?.has(p.id) ? 0.5 : 1);
   // (a place's light gives out with the distance, as the plane's does; one filtered out goes faint)
   const shine = (p) => (dim?.has(p.id) ? 0.3 : 1) * lightOf(p);
-  // the stems, and the foot each stands on
+  // the stems, and the foot each stands on (none for a place hidden under another's name or dot: lane 6b's)
   for (const p of placed) {
-    if (Math.hypot(p.x - p.footX, p.y - p.footY) < 1.5 || minor?.has(p.id)) continue;
+    if (p.under || Math.hypot(p.x - p.footX, p.y - p.footY) < 1.5 || minor?.has(p.id)) continue;
     const up = p.y < p.footY;
     const fade = shine(p);
     const stem = g.createLinearGradient(p.footX, p.footY, p.x, p.y);
@@ -390,6 +391,7 @@ function paintMarks(g, view, placed, dim, lightOf, level, minor) {
     const { mark, x, y } = p;
     const shape = mark.shape ?? 'dot';
     if (shape === 'pilot' || shape === 'fight' || shape === 'traffic' || shape === 'event') continue; // (the SVG's: they move)
+    if (p.under) continue; // (hidden under another's name or dot, as its button is, till the list lights it)
     const k = near(p);
     g.globalAlpha = shine(p);
     if (shape === 'sun') {

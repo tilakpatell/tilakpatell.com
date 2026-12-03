@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OPEN_SPACE, PARK_GAP, SOLIDS, autopilot, clearOf, forward, spawn, step } from '../ship';
+import { OPEN_SPACE, PARK_GAP, SOLIDS, autopilot, clearOf, clearPark, forward, spawn, step } from '../ship';
 import { UNIVERSE, extentOf, fullSector, thingRow } from '../../expanse/shared/gen';
 import { atTime } from './ids';
 import { resolvePlace } from './resolve';
@@ -65,6 +65,55 @@ describe('parking at a generated place', () => {
       for (const p of sys.planets) expect(Math.abs(r - p.orbit)).toBeGreaterThanOrEqual(extentOf(p) + PARK_GAP.deep + 40 - 1e-6);
     }
   });
+  it('parks a place in a gargantuan’s solid part out past it, level with the place, facing it and the part', () => {
+    // (the ship's step pushes a park in a solid out onto its skin wherever it went in, away from the place: main's
+    // lattice has rocks inside the arrival's giant, and a link to one parked the ship in it. Out level, as a thing's
+    // park is, from the part's middle through the place as seen from above, so the part is ahead of the ship; and a
+    // unit past where the autopilot's clearPark leaves a stop by a solid it steers round, clearOf at that height, so
+    // a trip there stops where a link starts: the trips below)
+    const d = resolvePlace(thingRow(s, 0).id, { t: 0 });
+    const plain = parkPlace(d, [0, 0], 0);
+    const solid = { at: [d.at[0] - 300, d.at[1] + 400, d.at[2]], r: 1000 }; // (the place 500 from its middle, below it)
+    const park = parkPlace({ ...d, solids: [solid] }, [0, 0], 0);
+    expect(at(park)).toEqual([expect.closeTo(solid.at[0] + Math.sqrt(clearOf(1000) ** 2 - 400 ** 2) + 1, 6), d.at[1], expect.closeTo(solid.at[2], 6)]);
+    expect(faces(park, d.at)).toBeGreaterThan(0.99);
+    expect(park.offset).toEqual([park.x - d.at[0], park.y - d.at[1], park.z - d.at[2]]);
+    expect(clearPark(park, [solid])).toEqual(park);
+    // (a part the park is clear of, or none, changes nothing)
+    expect(parkPlace({ ...d, solids: [{ at: [d.at[0] + 5000, d.at[1], d.at[2]], r: 1000 }] }, [0, 0], 0)).toEqual(plain);
+    expect(parkPlace({ ...d, solids: [] }, [0, 0], 0)).toEqual(plain);
+    // (out of one part into the next, on along the same line and out of that one too, whichever comes first in the list:
+    // a hulk's spheres overlap down its spine)
+    const spine = { at: [solid.at[0] + 1300, d.at[1], solid.at[2]], r: 500 };
+    for (const parts of [[solid, spine], [spine, solid]]) {
+      const two = parkPlace({ ...d, solids: parts }, [0, 0], 0);
+      expect(at(two)).toEqual([expect.closeTo(spine.at[0] + clearOf(500) + 1, 6), d.at[1], expect.closeTo(solid.at[2], 6)]);
+      expect(faces(two, d.at)).toBeGreaterThan(0.99);
+      expect(clearPark(two, parts)).toEqual(two);
+    }
+  });
+  it('parks a place in the ring the autopilot keeps clear round a part, outside the part itself, out past the ring too', () => {
+    // (Liamvex and Serude, main's, are outside Tempest's solid part but inside the ring clearPark keeps a trip's stop
+    // out of: a trip there stopped hundreds off the park a link starts at, and never counted as at it)
+    const d = resolvePlace(thingRow(s, 0).id, { t: 0 });
+    const p = parkDistance(d);
+    const solid = { at: [d.at[0] - 1100, d.at[1], d.at[2]], r: 1000 }; // (clearOf(1000) is 1,301.15: every way in is in its ring)
+    expect(1100 + p).toBeLessThan(clearOf(1000));
+    for (const from of [[0, 0], [d.at[0] + 9000, d.at[2]], [d.at[0] - 9000, d.at[2]], [d.at[0], d.at[2] + 9000]]) {
+      const park = parkPlace({ ...d, solids: [solid] }, from, 0);
+      expect(at(park), String(from)).toEqual([expect.closeTo(solid.at[0] + clearOf(1000) + 1, 6), d.at[1], expect.closeTo(solid.at[2], 6)]);
+      expect(faces(park, d.at)).toBeGreaterThan(0.99);
+      expect(clearPark(park, [solid])).toEqual(park);
+    }
+    // (one with a way in clear of the ring parks there, not on it, whichever way the ship comes from: on it, the park
+    // could land in the place itself)
+    const edge = { at: [d.at[0] - (clearOf(1000) - p / 2), d.at[1], d.at[2]], r: 1000 };
+    for (const from of [[0, 0], [d.at[0] - 9000, d.at[2]], [d.at[0], d.at[2] + 9000]]) {
+      const park = parkPlace({ ...d, solids: [edge] }, from, 0);
+      expect(clearPark(park, [edge]), String(from)).toEqual(park);
+      expect(len(at(park), d.at)).toBeCloseTo(p, 6);
+    }
+  });
   it('keeps its offset as the place goes round', () => {
     const d = resolvePlace(s.systems[1].planets[0].id, { t: 0 });
     const park = parkPlace(d, [0, 0], 0);
@@ -94,5 +143,38 @@ describe('parking at a generated place', () => {
     }
     expect(done).toBe(true);
     expect(len(at(ship), at(park))).toBeLessThan(0.6);
+  });
+  it.each([
+    ['a rock in its body', 'E:0,0:w2645'],
+    ['an ice in the ring round it', 'E:0,0:w2646'],
+    ['another ice in the ring round it', 'E:0,0:w3046'],
+    ['Tempest itself', 'E:0,0:w4'],
+  ])('flies to %s, one of main’s places by Tempest, and stops at its park beside the giant, where a link to it starts', (_, id) => {
+    // (the scene hands the giant's solid part, nearThings.js's, to the ship's step and to the autopilot as a solid to
+    // steer round, whose clearPark moves a stop in its ring out to clearOf at the stop's height. A park there was
+    // never where the trip stopped, nor where a link started)
+    const d = resolvePlace(id, { t: 0 });
+    const giant = d.solids[0];
+    // (level with it, 2,000 out past the ring, as the browser's probe flew it; to Tempest, from home's side)
+    const h = Math.hypot(d.at[0] - giant.at[0], d.at[2] - giant.at[2]);
+    const u = h > 1 ? [(d.at[0] - giant.at[0]) / h, (d.at[2] - giant.at[2]) / h] : [1, 0];
+    const r0 = Math.sqrt(clearOf(giant.r) ** 2 - (d.at[1] - giant.at[1]) ** 2) + 2000;
+    let ship = { ...spawn(null), x: giant.at[0] + u[0] * r0, y: d.at[1], z: giant.at[2] + u[1] * r0 };
+    const park = parkPlace(d, [ship.x, ship.z], 0);
+    const space = placeSpace(OPEN_SPACE, d);
+    const solid = { id: 'E:0,0:w4', at: giant.at, r: giant.r, reach: giant.r * 1.2 }; // (as nearThings.js hands a gargantuan's parts)
+    let done = false;
+    for (let t = 0; t < 240 && !done; t += 1 / 30) {
+      const a = autopilot(ship, d.id, park, space, 1, null, [solid]);
+      done = a.done;
+      ship = step(ship, a.input, 1 / 30, [...SOLIDS, solid], space).ship;
+    }
+    expect(done).toBe(true);
+    expect(len(at(ship), at(park))).toBeLessThan(0.6);
+    expect(len(at(ship), giant.at)).toBeGreaterThan(giant.r);
+    // (level with the place, the giant ahead: not under it, where the chase camera sees none of it)
+    expect(park.y).toBe(d.at[1]);
+    expect(faces(park, d.at)).toBeGreaterThan(0.99);
+    expect(faces(park, giant.at)).toBeGreaterThan(0.99);
   });
 });

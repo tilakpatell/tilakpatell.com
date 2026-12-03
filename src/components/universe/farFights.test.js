@@ -170,3 +170,21 @@ describe('createFarFights', () => {
     ff.dispose();
   });
 });
+
+describe('a far fight out at a generated system', () => {
+  it('is named for the system it burns near', () => {
+    expect(fightLabel([1.2e6, 4e4, -3e5], 'Okonkwo')).toBe('Fighting near Okonkwo');
+    expect(fightLabel({ x: 1.2e6, y: 4e4, z: -3e5 }, 'Okonkwo')).toBe('Fighting near Okonkwo');
+  });
+
+  it('is named as it was without one', () => {
+    const me = POSITIONS.middleearth;
+    for (const near of [undefined, null, '']) {
+      expect(fightLabel(me, near)).toBe('Fighting in the Old Roads');
+      expect(fightLabel(POSITIONS.office, near)).toBe('Fighting in Earthside');
+      expect(fightLabel(WONDERS.find((w) => w.id === 'maw').at, near)).toBe('Fighting near the Maw');
+      expect(fightLabel([0, 0, 0], near)).toBe('Fighting in the home system');
+      expect(fightLabel([0, 0, 200000], near)).toBe('Fighting in the void');
+    }
+  });
+});

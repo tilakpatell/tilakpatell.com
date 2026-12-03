@@ -4,53 +4,59 @@
 // the flight can be lifted out without the Expanse noticing.
 //
 //   EXPANSE → the thirteen Expanse rows the roster flies, in sector order
-//   expanseRow(id) → any Expanse planet's or moon's row, or null (a typed /fly/e:… URL
-//     reaches past the thirteen, as it always has; any layer of the space, through
-//     the generator's placeOf)
+//   expanseRow(id) → any Expanse planet's, moon's or rogue world's row, or null (a typed
+//     /fly/e:… URL reaches past the thirteen, as it always has; any layer of the space,
+//     through the generator's placeOf). A rogue is a lattice thing of kind 'rogue', its
+//     type its traits' (gen/catalogue.js): a rocky one lands, a gas one is its cloud deck,
+//     as a gas giant is. Any other wonder is null.
 //   moonRowOf(planet, systemRow, k) → the row of a planet's k-th moon (its moonList's), or null
+//     (./rows.js's, lent on)
 //   PLANETS → the fifty, { id, name, type, seed }
-//   planetSpecOf(id) → the planet's spec, or null
+//   planetSpecOf(id, { row = null }) → the planet's spec, or null. `row` is one the universe
+//     sent with its route (the history's state): kept, and flown, only when it has a row's
+//     shape (./rows.js's isRow) and names the same place as `id`; anything else is the
+//     generator's. The last few kept (KEPT) answer expanseRow before the generator is
+//     asked, so a planet the universe sent you to is flown, lived on and happened on
+//     without a sector being made.
+//   flightRoute(planet, { search, state }) → { spec, landing } | null: the page's route read,
+//     the router's search and state (never the window's: the app is under a HashRouter).
+//     `landing` is where it starts (lib/land/flight/arrival.js's landingOf: null with no
+//     spot it can read), and `spec` the one spec the page flies and shows, charted where it
+//     lands, so the map's places are where the ground's are. Null is the 404.
 //   lifeOf(spec) → what lives on it
 //   occurrencesOf(spec), eventsOf(spec) → what is there to find, and what happens
 
 import { makeSector } from '../gen/sector.js';
 import { placeOf } from '../gen/space.js';
 import { UNIVERSE } from '../gen/seed.js';
-import { parseSpaceId } from '../../../lib/space/address.js';
+import { traitsOf } from '../gen/catalogue.js';
+import { parseSpaceId, sameSpaceId } from '../../../lib/space/address.js';
 import { canonicalId } from '../../../lib/land/flight/expanse';
 import { planetSpecOf as specWith, planetsOf } from '../../../lib/land/flight/planetSpec';
 import { lifeFor } from '../../../lib/land/flight/lifeTables';
 import { occurrencesFor } from '../../../lib/land/flight/occurrences';
 import { eventsFor } from '../../../lib/land/flight/eventTables';
+import { landingOf, readSpot } from '../../../lib/land/flight/arrival';
+// (the rows are their own light file, which the universe reads through the flight's face)
+import { isRow, moonRowOf, rogueRowOf, rowOf, systemRowOf } from './rows';
+
+export { moonRowOf };
 
 const EXPANSE_COUNT = 13;
 // the order the roster takes them in: sectors round home
 const SECTORS = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1]];
-// a system as the tables read it: who holds it, how busy, how dangerous
-const systemRowOf = (s) => ({ faction: s.faction ? { id: s.faction.id } : null, traffic: s.traffic, hazard: s.hazard ?? null });
-
-// a planet and its system as plain data: what the tables read, and no more
-const rowOf = (p, s) => ({
-  id: p.id.toLowerCase(),
-  name: p.name,
-  type: p.type,
-  seed: String(p.seed),
-  radius: p.radius,
-  moons: typeof p.moons === 'number' ? p.moons : (p.moons?.length ?? 0),
-  rings: Boolean(p.rings),
-  system: systemRowOf(s),
-});
-
-export function moonRowOf(p, system, k) {
-  const m = p.moonList?.[k];
-  if (!m) return null;
-  return { id: `${p.id.toLowerCase()}:${k}`, name: m.name, type: m.type, seed: String(m.seed), radius: m.radius, system, parent: p.id.toLowerCase() };
-}
+const KEPT = 16;
+const kept = new Map(); // canonical id → a row the universe sent, the most recent last
 
 export function expanseRow(id) {
   const canon = canonicalId(id);
   if (!canon) return null;
+  if (kept.has(canon)) return kept.get(canon);
   const a = parseSpaceId(canon);
+  if (a.wonder !== undefined) {
+    const thing = placeOf(UNIVERSE, canon);
+    return thing?.kind === 'thing' && thing.row.kind === 'rogue' ? rogueRowOf(thing.row, traitsOf(thing.row).type) : null;
+  }
   const place = placeOf(UNIVERSE, a.moon === undefined ? canon : canon.slice(0, canon.lastIndexOf(':')));
   if (place?.kind !== 'planet') return null;
   const s = place.sector.systems[a.system];
@@ -68,7 +74,27 @@ function expanseRows() {
 
 export const EXPANSE = expanseRows();
 export const PLANETS = planetsOf(EXPANSE);
-export const planetSpecOf = (id) => specWith(id, { expanse: expanseRow });
+
+function keep(id, row) {
+  const canon = canonicalId(id);
+  if (!canon || !isRow(row) || !sameSpaceId(row.id, canon)) return;
+  kept.delete(canon);
+  kept.set(canon, { ...row, id: canon });
+  while (kept.size > KEPT) kept.delete(kept.keys().next().value);
+}
+
+export function planetSpecOf(id, { row = null } = {}) {
+  if (row !== null) keep(id, row);
+  return specWith(id, { expanse: expanseRow });
+}
+
+export function flightRoute(planet, { search = '', state = null } = {}) {
+  const base = planetSpecOf(planet ?? 'hoth', { row: state?.row ?? null });
+  if (!base) return null;
+  const landing = landingOf(base, readSpot(search));
+  return { spec: landing?.spec ?? base, landing };
+}
+
 export const lifeOf = (spec) => lifeFor(spec, { expanse: expanseRow });
 export const occurrencesOf = (spec) => occurrencesFor(spec, null, { expanse: expanseRow });
 export const eventsOf = (spec) => eventsFor(spec, null, { expanse: expanseRow });

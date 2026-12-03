@@ -12,7 +12,7 @@
 // the part that's left: a lens shift, which the scene applies with
 // camera.setViewOffset(w, h, -sx, -sy, w, h).
 
-import { easeOut } from '../../lib/three/renderer';
+import { easeOut } from '../../lib/ease';
 import { HOME_RADIUS, POSITIONS, REACH } from './layout';
 import { byId } from './universes';
 
@@ -172,4 +172,34 @@ export function crashPlan(universe, { reduced }) {
 // friend's universe, deep.js's `beyond`). Straight there with reduced motion.
 export function beyondPlan({ reduced }) {
   return { mode: 'beyond', delay: reduced ? 0 : 4000 };
+}
+
+// Diving into a generated planet: the scene hands off behind the cloud, the
+// page's fade comes up in the cloud's colour, and this long after it the
+// route goes to the planet flight's page (at once with reduced motion).
+export function landPlan({ reduced } = {}) {
+  return { delay: reduced ? 0 : 350 };
+}
+
+// What the page does with a landing's word (the scene's { type: 'land' }): a
+// hand-off leaves for its route, the page's fade coming up in the cloud's
+// colour (white when it gave none); a give-up thaws the page, but only while
+// the route hasn't been asked for. Once it has, the router is on its way to
+// the planet flight's page, and the page stays covered till that comes.
+// Anything else (a turn-back is the scene's own line) is nothing.
+export function landAction(e, { asked = false } = {}) {
+  if (e?.type !== 'land') return null;
+  if (e.what === 'hand') return typeof e.to === 'string' ? { leave: { id: e.id, mode: 'dive', colour: e.colour ?? '#ffffff' }, to: e.to, state: e.state ?? null } : null;
+  if (e.what === 'cancel') return asked ? null : { thaw: true };
+  return null;
+}
+
+// The generated planet the scene is diving into, after its word e (was, the
+// one before): from the dive's beginning till its hand-off, where the page
+// is leaving, or a give-up. Meanwhile the page keeps its flight menu shut
+// and Escape to itself, as a hand-made dive is leaving from the start.
+export function divingNow(was, e) {
+  if (e?.type !== 'land') return was;
+  if (e.what === 'begin') return e.id ?? was;
+  return e.what === 'hand' || e.what === 'cancel' ? null : was;
 }

@@ -1,4 +1,6 @@
 import { useEconomy } from '../EconomyProvider';
+import { GOODS } from '../market/goods';
+import { MARKET } from '../words';
 import { headOf } from '../../hangar/hangarHead';
 
 // The flight menu's Cargo tab: the money and the hold. The credits (one purse
@@ -8,11 +10,14 @@ import { headOf } from '../../hangar/hangarHead';
 // economy and exploration session's shipSheet's: `hold` is its
 // { used, room, goods } (the market's goods, { id, name, n }), `explored` its
 // { sectors, systems, surveyed, furthest } and `data` the scans not sold yet.
+// Under the hold, the deliveries taken on (the market's jobs(): { id, to,
+// toLabel, good, n, pay, until }), each as the Market tab says it, with a way
+// there (onFly(to): the page's travel) where the page can fly to it.
 
 const HOLD = 12; // (the slots drawn while there's no sheet to say the room)
 const n = (v) => (Number.isFinite(v) ? Math.round(v).toLocaleString('en-GB') : '0');
 
-export default function CargoTab({ hold = null, explored = null, data = 0 }) {
+export default function CargoTab({ hold = null, explored = null, data = 0, jobs = [], onFly = null, now = Date.now() }) {
   const { economy } = useEconomy();
   const r = economy?.record?.() ?? null;
   const head = headOf(r);
@@ -67,6 +72,27 @@ export default function CargoTab({ hold = null, explored = null, data = 0 }) {
         </div>
         {!goods.length && <p className="fm-text fm-muted">Nothing in the hold. What you pick up and buy to trade is kept here.</p>}
       </section>
+      {jobs.length > 0 && (
+        <section className="fm-jobs" aria-label="Deliveries">
+          <h3 className="fm-h">Deliveries</h3>
+          <ul>
+            {jobs.map((j) => {
+              const left = Math.max(0, Math.ceil((j.until - now) / 60000));
+              return (
+                <li key={j.id} className="fm-job" data-late={left === 0 || undefined}>
+                  <span className="fm-job-what">{MARKET.onJob(j, GOODS[j.good]?.name ?? j.good, left)}</span>
+                  {j.pay > 0 && <span className="fm-muted">pays {n(j.pay)} cr</span>}
+                  {onFly && (
+                    <button type="button" className="fm-chip fm-job-go" onClick={() => onFly(j.to)}>
+                      Fly there
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVE, DAY, HOUR, dayOf, daylight, hourOf, keyLight, light, moonAt, newClock, parseAt, setHour, shadeOf, step, strikes, sunAt, windowsAt } from './clock';
+import { ARRIVE, DAY, HOUR, dayOf, daylight, hourOf, keyLight, light, moonAt, newClock, parseAt, setHour, shadeOf, skyColour, step, strikes, sunAt, windowsAt } from './clock';
 
 // ride the clock a world day at a frame a second
 const ride = (c, seconds, dt = 1) => {
@@ -101,6 +101,20 @@ describe('the light', () => {
     const night = keyLight(light(1));
     expect(night.moon).toBe(true);
     expect(night.intensity).toBeGreaterThan(0.4);
+  });
+
+  it('lights the night by a sky that is not the haze’s black', () => {
+    const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    const night = light(23);
+    // (the first night: a full moon, the sky light several times the haze)
+    expect(lum(skyColour(night))).toBeGreaterThan(lum(night.fog.colour) * 3);
+    expect(skyColour(night)[2]).toBeGreaterThan(skyColour(night)[0] * 1.8);
+    // (by day it is the haze’s own, as it was)
+    const noon = light(12.5);
+    expect(skyColour(noon)).toEqual(noon.fog.colour);
+    // (and the moon’s side of a thing is brighter than its shade)
+    const key = keyLight(night);
+    expect((lum(key.colour) * key.intensity) / Math.PI).toBeGreaterThan(lum(shadeOf(night)) * 1.4);
   });
 
   it('greys and thickens under cloud, and hides the stars', () => {

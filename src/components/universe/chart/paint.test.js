@@ -63,4 +63,24 @@ describe('the nav map’s painter', () => {
     expect(stage.fillText).toBeGreaterThan(0); // (a sector's name, north's N)
     expect(made[0].g.font).toContain('JetBrains Mono'); // (the page's own mono)
   });
+  // (lane 6b: a generated place under a hand-made name or dot, or a live mark's name, is hidden till the list
+  // lights it, so no light of it is drawn on the words or the dot over it)
+  it('paints no light, and no stem, for a place hidden under another', () => {
+    const frame = stageFrame({ w: 900, h: 600 });
+    const view = stageView({ range: 120000 });
+    const mark = { id: 'E:0,0:1:1', kind: 'world', name: 'Ost', at: [3000, 2500, 0], priority: 20, color: '#8a6', levels: ['neighbourhood'], shape: 'dot', pickable: true, generated: true };
+    const [p] = placeMarks(view, [mark], frame, {});
+    const painted = (placed) => {
+      const { doc, made } = fakeDocument();
+      paintStage(doc.createElement('canvas'), { frame, view, grid: stageGrid(view, frame), dust: [], level: 'neighbourhood', placed, horizon: horizonAt(view, frame), north: northOf(view), lightOf: () => 1 });
+      return made[0].calls;
+    };
+    const none = painted([]);
+    const shown = painted([p]);
+    expect(shown.drawImage).toBeGreaterThan(none.drawImage ?? 0); // (its light)
+    expect(shown.lineTo).toBeGreaterThan(none.lineTo ?? 0); // (its stem: it stands above the plane)
+    const hidden = painted([{ ...p, under: true }]);
+    expect(hidden.drawImage ?? 0).toBe(none.drawImage ?? 0);
+    expect(hidden.lineTo ?? 0).toBe(none.lineTo ?? 0);
+  });
 });

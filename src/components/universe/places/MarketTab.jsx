@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useEconomy } from '../EconomyProvider';
 import { STATION_TYPES } from '../market/stations';
-import { boardOf, buyGood, jettison, sellGood, stationFor } from '../market/trade';
+import { PLACE_MARKETS, boardOf, buyGood, jettison, placeMarket, sellGood, stationFor } from '../market/trade';
+import { accept, deliverAt, lapse, offersAt } from '../market/contracts';
+import { GOODS } from '../market/goods';
 import { tipsFor } from '../market/tips';
 import { coreOf } from '../ships/tiers';
 import { MARKET } from '../words';
@@ -11,8 +13,12 @@ import { MARKET } from '../words';
 // takes a little off the next one there (market/prices.js), and the prices
 // drift with the hours. The rules are market/trade.js's. Docked, the station
 // goes in the trade log (store.js's know), and each good shows the best one
-// you've docked at would pay for it now, and how far (market/tips.js).
-export default function MarketTab({ dest = null, station: given = null, crew }) {
+// you've docked at would pay for it now, and how far (market/tips.js). Its
+// delivery contracts are under the goods (market/contracts.js): a load to take
+// to another station for a deposit and pay; one due here is delivered as you
+// dock, or with its button once the goods are aboard. Given `onFly` (the
+// card's: the page's travel), a tip and a job elsewhere each have a way there.
+export default function MarketTab({ dest = null, station: given = null, crew, onFly = null }) {
   const { economy, market, version } = useEconomy();
   const [said, setSaid] = useState(null);
   // (a generated station's trade from its place; a hand-made place's handed in: trade.js's placeMarket)
@@ -20,10 +26,17 @@ export default function MarketTab({ dest = null, station: given = null, crew }) 
     const s = given ?? stationFor(dest);
     return s.label || !dest?.name ? s : { ...s, label: dest.name };
   }, [given, dest]);
-  // (into the trade log, as docked here: its name and where, for the tips at the other stations)
+  // (into the trade log, as docked here: its name and where, for the tips at the other stations;
+  // the late jobs dropped, and any due here delivered)
   useEffect(() => {
-    market?.know(station);
-  }, [market, station]);
+    if (!market) return;
+    market.know(station);
+    const t = Date.now();
+    lapse(market, t);
+    const room = economy && crew ? coreOf(economy, crew).hold : 0;
+    const done = deliverAt({ market, economy, crew, room, station, t });
+    if (done.length) setSaid(MARKET.delivered(done.reduce((n, d) => n + d.paid, 0)));
+  }, [market, economy, crew, station]);
   const room = useMemo(() => (version >= 0 && crew ? coreOf(economy, crew).hold : 0), [economy, crew, version]);
   const rows = useMemo(() => (version >= 0 && market && crew ? boardOf({ market, economy, station, crew, room, t: Date.now() }) : []), [market, economy, station, crew, room, version]);
   // (each good from where the oldest of it held was got, as it would sell: else from here)
@@ -33,6 +46,8 @@ export default function MarketTab({ dest = null, station: given = null, crew }) 
     return tipsFor({ market, station, goods: rows.map((r) => ({ id: r.id, from: lots.find((l) => l.good === r.id)?.from })), t: Date.now() });
   }, [market, station, crew, room, rows, version]);
   if (!market || !economy || !crew) return <p className="mt-4 text-sm text-muted">{MARKET.opening}</p>;
+  // the stations a contract can send you to: those you've docked at, and the hand-made places' markets
+  const places = [...market.known(), ...Object.keys(PLACE_MARKETS).map(placeMarket)].filter((p, i, all) => p && all.findIndex((q) => q?.stationId === p.stationId) === i);
   const hold = market.hold(crew, room);
   const args = { market, economy, station, crew, room, t: Date.now() };
   const buy = (r) => {
@@ -43,6 +58,16 @@ export default function MarketTab({ dest = null, station: given = null, crew }) 
     const s = sellGood({ ...args, good: r.id, n });
     setSaid(s.ok ? MARKET.sold(s.n, r.name, s.got) : MARKET.why[s.why]);
   };
+  const take = (o) => {
+    const r = accept({ ...args, offer: o, station });
+    setSaid(r.ok ? MARKET.took(o, GOODS[o.good].name) : MARKET.jobWhy[r.why]);
+  };
+  const deliver = () => {
+    const done = deliverAt({ ...args, station });
+    setSaid(done.length ? MARKET.delivered(done.reduce((n, d) => n + d.paid, 0)) : MARKET.jobWhy.short);
+  };
+  const jobs = market.jobs();
+  const offers = offersAt({ market, station, places, t: args.t });
   const dump = (r) => {
     const n = jettison({ ...args, good: r.id, n: 1 });
     setSaid(n ? MARKET.dumped(r.name) : null);
@@ -61,7 +86,12 @@ export default function MarketTab({ dest = null, station: given = null, crew }) 
               {r.name}
               {r.have > 0 && <b> × {r.have}</b>}
             </span>
-            {tips[r.id] && <span className="universe-market-tip">{MARKET.tip(tips[r.id])}</span>}
+            {tips[r.id] && (
+              <span className="universe-market-tip">
+                {MARKET.tip(tips[r.id])}
+                {onFly && <FlyThere to={tips[r.id].stationId} label={tips[r.id].label} onFly={onFly} />}
+              </span>
+            )}
             {/* (what it pays, then what it costs: a board's bid and ask, on one line beside the name) */}
             <span className="universe-market-acts">
               <button type="button" className="chip" disabled={!r.canSell} onClick={() => sell(r, 1)}>
@@ -86,9 +116,48 @@ export default function MarketTab({ dest = null, station: given = null, crew }) 
           </li>
         ))}
       </ul>
+      {(jobs.length > 0 || offers.length > 0) && (
+        <div className="universe-market-jobs">
+          <h4>{MARKET.jobs}</h4>
+          <ul>
+            {jobs.map((j) => (
+              <li key={j.id} data-job={j.id}>
+                <span>{MARKET.onJob(j, GOODS[j.good]?.name ?? j.good, Math.max(0, Math.ceil((j.until - args.t) / 60000)))}</span>
+                {j.to === station.stationId ? (
+                  <button type="button" className="chip" disabled={hold.count(j.good) < j.n} onClick={deliver}>
+                    {MARKET.deliver(j.deposit + j.pay)}
+                  </button>
+                ) : (
+                  onFly && <FlyThere to={j.to} label={j.toLabel} onFly={onFly} chip />
+                )}
+              </li>
+            ))}
+            {offers.map((o) => (
+              <li key={o.id} data-offer={o.id}>
+                <span>
+                  {MARKET.offer(o, GOODS[o.good].name)}
+                  <small>{MARKET.offerTerms(o)}</small>
+                </span>
+                <button type="button" className="chip" onClick={() => take(o)}>
+                  {MARKET.take}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <p className="mt-2 text-sm text-muted" role="status" aria-live="polite">
         {said ?? ''}
       </p>
     </section>
+  );
+}
+
+// the way to a station a tip or a job names: the card's own travel there (a jump, hops past the drive's range)
+function FlyThere({ to, label, onFly, chip = false }) {
+  return (
+    <button type="button" className={chip ? 'chip universe-market-fly' : 'universe-market-fly'} onClick={() => onFly(to)} aria-label={MARKET.flyTo(label)}>
+      {MARKET.flyThere}
+    </button>
   );
 }

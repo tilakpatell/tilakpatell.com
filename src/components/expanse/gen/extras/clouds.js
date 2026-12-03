@@ -18,6 +18,7 @@ import { hash64, int, range, rngOf } from '../seed';
 import { THING_NEAR } from '../things';
 import { tint } from '../../../universe/shared/space';
 import { dartIn, loopOf, nameIn, placedOf, quickSeed, roomFor } from './place';
+import { shapeCount } from './region';
 
 export const CLOUDS = Object.freeze({
   remnant: { base: 10, max: 2, count: [1, 2], size: [2500, 6000] },
@@ -36,7 +37,7 @@ function scatter(ctx, made, list, { show = false, extent = () => 0, make }) {
   if (ctx.core) return [];
   const t = CLOUDS[list];
   const rng = rngFor(ctx, list);
-  const n = int(rng, ...t.count);
+  const n = shapeCount(ctx, list, int(rng, ...t.count), t.max); // (as many as its region makes: region.js)
   const placed = placedOf(made);
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -91,7 +92,7 @@ function storms(ctx, made) {
   if (ctx.core) return [];
   const t = CLOUDS.storm;
   const rng = rngFor(ctx, 'storm');
-  const n = int(rng, ...t.count);
+  const n = shapeCount(ctx, 'storm', int(rng, ...t.count), t.max);
   const placed = placedOf(made);
   const hazards = ctx.systems.filter((s) => s.hazard === 'storm');
   const out = [];

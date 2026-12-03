@@ -290,6 +290,15 @@ body:has(.universe-panel) .guide-btn { display: none; }
 .universe-market-rows { display: grid; gap: 0.4rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
 .universe-market-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.1rem 0.5rem; }
 .universe-market-name { grid-row: 1; grid-column: 1; min-width: 0; color: var(--text); font-size: 0.85rem; }
+.universe-market-jobs { margin-top: 0.9rem; }
+.universe-market-fly { margin-left: 0.4rem; padding: 0; border: 0; background: none; color: var(--accent, var(--text)); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.universe-market-fly.chip { margin-left: 0; padding: 0.15rem 0.55rem; text-decoration: none; }
+.universe-market-jobs h4 { margin: 0 0 0.4rem; color: var(--muted); font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+.universe-market-jobs ul { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.universe-market-jobs li { display: flex; align-items: center; gap: 0.5rem; color: var(--text); font-size: 0.8rem; }
+.universe-market-jobs li > span { flex: 1 1 0; min-width: 0; }
+.universe-market-jobs small { display: block; color: var(--muted); font-size: 0.72rem; }
+.universe-market-jobs .chip { padding: 0.15rem 0.55rem; font-size: 0.75rem; white-space: nowrap; }
 .universe-market-tip { grid-row: 2; grid-column: 1 / -1; color: var(--muted); font-size: 0.72rem; } /* (the trade log's best price known, under the row) */
 .universe-market-acts { grid-row: 1; grid-column: 2; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.3rem; }
 .universe-market-acts .chip { padding: 0.15rem 0.55rem; font-size: 0.75rem; white-space: nowrap; }

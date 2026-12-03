@@ -440,7 +440,8 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
       emit({ type: 'rammed', from: peerId, into, at: p.pose });
     };
     pack.onMessage = (data, { peerId }) => {
-      const list = readPack(data);
+      // (read against where they were last seen: a hunter nowhere near them isn't theirs)
+      const list = readPack(data, peers.get(peerId)?.pose ?? null);
       const p = list && admit('pack', peerId);
       if (!p) return;
       p.hunters = list.length ? { at: now(), list } : null;

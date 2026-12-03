@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { approach, damp } from './ease';
+import { approach, damp, easeOut } from './ease';
 
 describe('damp', () => {
   it('is 1 − e^(−k·dt)', () => {
@@ -19,5 +19,11 @@ describe('approach', () => {
   it('moves a towards b by damp(k, dt)', () => {
     expect(approach(0, 1, 10, 0.1)).toBeCloseTo(1 - Math.exp(-1), 9);
     expect(approach(2, 2, 10, 0.1)).toBe(2);
+  });
+});
+
+describe('easeOut', () => {
+  it('eases out as the site’s CSS does, from nought to one', () => {
+    expect([easeOut(-1), easeOut(0), easeOut(0.5), easeOut(1), easeOut(2)]).toEqual([0, 0, 1 - 2 ** -5, 1, 1]);
   });
 });
