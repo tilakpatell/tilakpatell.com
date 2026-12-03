@@ -647,12 +647,14 @@ export default {
         info: () => ({ ...drawn, room: g.you.room, mode }),
       };
       let calm = { count: -1, frames: 0 }; // (the meshes counted last frame, and for how many frames)
+      let run = null; // (the view whose scene has yet to run on: world.settled runs it)
       // A named view for scripts/gpu-parity.mjs: the game made again on a
-      // fixed seed and you put at the view’s spot, the scene run on a couple
-      // of seconds of its own clock a step at a time (its rooms built a frame
-      // at a time, its lamps eased up), then held: no step taken and its
-      // clock stopped, so the people, the doors, the glows and the ripples
-      // stand still for the picture whatever frames come after.
+      // fixed seed and you put at the view’s spot, and held: no step taken
+      // and its clock stopped. Once everything it shows has come in, the
+      // scene is run on a couple of seconds of its own clock a step at a
+      // time (its lamps eased up, its people moved on) and held again, so
+      // the people, the doors, the glows and the ripples stand still for
+      // the picture whatever frames come after.
       world.view = async (name) => {
         const v = VIEWS[name];
         if (!v) throw new Error(`no view ${name}`);
@@ -669,20 +671,31 @@ export default {
         mode = 'play';
         mapOpen = false;
         calm = { count: -1, frames: 0 };
-        for (let i = 0; i < VIEW_RUN; i++) {
-          g.time += STEP;
-          view.sync(g, 1, { yaw: look.yaw, pitch: look.pitch, view: v.view, aim: false });
-        }
+        run = v;
       };
       // settled once nothing has come into the scene for VIEW_CALM frames:
-      // the figures, the Falcon and the windows’ ships load behind the view
+      // the figures, the Falcon and the windows’ ships load behind the view.
+      // The scene’s run comes only then, and once: a trooper whose model
+      // landed part-way through a run taken at once had moved on by what
+      // was left of it, one landing after it not at all, and which it was
+      // went by how long the page had been loading (the bay’s three stood
+      // differently in the classic and the node pictures).
       world.settled = () => {
         let n = 0;
         view.scene.traverse((o) => {
           if (o.isMesh || o.isPoints) n += 1;
         });
         calm = n === calm.count ? { count: n, frames: calm.frames + 1 } : { count: n, frames: 0 };
-        return calm.frames >= VIEW_CALM;
+        if (calm.frames < VIEW_CALM) return false;
+        if (!run) return true;
+        const v = run;
+        run = null;
+        for (let i = 0; i < VIEW_RUN; i++) {
+          g.time += STEP;
+          view.sync(g, 1, { yaw: look.yaw, pitch: look.pitch, view: v.view, aim: false });
+        }
+        calm = { count: -1, frames: 0 };
+        return false;
       };
     }
     return world;
