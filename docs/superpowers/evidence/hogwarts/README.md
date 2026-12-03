@@ -59,3 +59,36 @@ The pictures (960 × 600, WebP, here):
 - `c2-station.webp`: Hogsmeade station at noon, the scarlet train (a stand-in until the cast lane’s Express) at the platform
 - `c2-forest.webp`: the forest’s edge at night, the lanterns lit down the path
 - `c2-hutroom.webp`: inside Hagrid’s hut, the fire and the kettle
+
+## Lane 2: the castle outside and the landmarks, in relief
+
+Measured on 2026-12-03 in a cloud container: headless Chromium on software GL (SwiftShader), 960 × 600, `/hogwarts?at=lawn` with a save that has seen the arrival, the camera put by the development hook’s `view` over the ground at each pose, `renderer.info` read after five seconds. Main is `f78a9910b`, shot the same way from its own checkout. A frame’s triangles are everything it draws: the view, the sun’s cascades and the lake’s mirror.
+
+| pose | main: draws | main: triangles | this lane: draws | this lane: triangles |
+| --- | ---: | ---: | ---: | ---: |
+| the great doors, from the lawn (noon) | 112 | 798,459 | 105 | 805,377 |
+| the great doors, close | 107 | 742,499 | 115 | 842,336 |
+| the great doors at night | 112 | 788,595 | 121 | 912,876 |
+| the lawn at dusk | 139 | 763,881 | 157 | 940,148 |
+| the viaduct | 150 | 930,971 | 154 | 997,142 |
+| the pitch’s stands | 107 | 641,391 | 153 | 901,986 |
+| Hagrid’s hut | 74 | 980,421 | 110 | 1,040,946 |
+| the station | 61 | 877,433 | 102 | 653,408 |
+| the south shore at dusk | 110 | 781,771 | 154 | 853,959 |
+| the Owlery (the most this lane saw) | | | 96 | 1,041,102 |
+| the design’s ceiling (§2) | 400 | 1,400,000 | 400 | 1,400,000 |
+
+On `low` the same poses draw at most 109 times and 379,665 triangles (the pitch’s stands; the ceiling is 220 and 450,000).
+
+What it cost on the way, and what brought it back: with the models in and nothing trimmed the pitch’s view was 1,415,541 triangles and the Owlery’s 1,389,810; the station was 680 draws while each carriage was its ninety parts. Merging a model’s parts by material took the station to 157 draws; mirroring the far castle’s one draw in place of the near castle, casting from the castle only within 190 m and from a model’s near cut only, and not drawing a set of models past 420 m took the pitch to 892,865.
+
+The pairs (main on the left, this lane on the right; WebP, here):
+
+- `l2-doorsclose-noon.webp`, `l2-doors-noon.webp`: the great doors: a portal in orders over steps, boarded leaves on strap hinges, windows in surrounds with mullions and sills, a plinth course and string courses
+- `l2-doors-night.webp`: the same at night: the lit windows’ mullions dark against the pane, their reveals and sills warm
+- `l2-lawn-dusk.webp`: the castle from the lawn at dusk
+- `l2-viaduct-noon.webp`: the viaduct: its piers run to the deck, the arches ringed in voussoirs (and the slivers at their feet gone)
+- `l2-stands-noon.webp`: the pitch: pleated canvas, gored roofs, a timber tower in each gap
+- `l2-hut-noon.webp`: Hagrid’s hut, the model in place of the octagon
+- `l2-station-noon.webp`: the station: the brick house and the Express in place of the boxes
+- `l2-shore-dusk.webp`: across the lake at dusk, the mirror now the castle’s light cut
