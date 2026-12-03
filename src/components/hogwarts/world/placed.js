@@ -14,6 +14,8 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { dot, float, mix, smoothstep, texture, uv, vec3 } from 'three/tsl';
 import { fileOf, tierFor } from './heroes';
 import { placeById } from '../rules/places';
 import { partById } from './castle/plan';
@@ -48,7 +50,7 @@ export const PLACED = [
   { model: 'hagrid-hut', at: [at('hut')[0] - 6.4, at('hut')[1]], yaw: E, solid: false },
   { model: 'willow', at: at('willow'), yaw: 0.7, solid: false },
   // (the third is walked into: its walls are castle/plan.js’s)
-  ...[-22, 0, 22].map((dx) => ({ model: 'greenhouse', at: [GX + dx, GZ - 1], yaw: E, box: [24, 12], solid: dx !== 0 })),
+  ...[-22, 0, 22].map((dx) => ({ model: 'greenhouse', at: [GX + dx, GZ - 1], yaw: E, box: [24, 12], solid: dx !== 0, glass: true, cast: false })),
   ...ringOf(at('stone-circle'), 11, 10).map((p) => ({ model: 'standing-stone', ...p, r: 0.9 })),
   // the boathouse at the cliff’s foot, its boat arch to the lake, its slip running back to the stair’s foot
   { model: 'boathouse', at: [BOATHOUSE.at[0], BOATHOUSE.at[1] + 2], y: -0.35, yaw: 0, box: [12, 18], solid: false, mirror: true },
@@ -72,6 +74,31 @@ export const GONE_SET = 420;
 // A model as a mesh a material: its parts baked where they stand and merged by the material they wear, so
 // a carriage of ninety parts is the two or three draws its materials are. (An attribute not every part has
 // is let go, so the merge never fails on one.)
+// A glasshouse’s model paints its glass and its iron in one picture: the glass is the pale of it, the iron
+// the dark. Its material again with the pale let through, so the benches and the plants inside are seen
+// through the panes and the frame stays solid. (No depth is written: what is inside was drawn before it.)
+const glazedOf = new WeakMap();
+export function glazed(material) {
+  if (!material?.map) return material;
+  if (glazedOf.has(material)) return glazedOf.get(material);
+  const m = new MeshStandardNodeMaterial();
+  for (const k of ['map', 'emissiveMap', 'roughnessMap', 'metalnessMap', 'normalMap']) m[k] = material[k] ?? null;
+  m.color.copy(material.color);
+  m.emissive.copy(material.emissive ?? m.emissive);
+  // (the model lights its panes from within: a third of that, or they glare at noon)
+  m.emissiveIntensity = (material.emissiveIntensity ?? 1) * 0.35;
+  m.roughness = material.roughness ?? 1;
+  m.metalness = material.metalness ?? 0;
+  m.side = THREE.DoubleSide;
+  m.transparent = true;
+  m.depthWrite = false;
+  const pale = smoothstep(0.3, 0.55, dot(texture(material.map, uv()).rgb, vec3(0.3, 0.5, 0.2)));
+  m.opacityNode = mix(float(1), float(0.34), pale);
+  m.name = `${material.name}:glazed`;
+  glazedOf.set(material, m);
+  return m;
+}
+
 const floats = (a) => {
   const f = new Float32Array(a.count * a.itemSize);
   for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
@@ -153,6 +180,8 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
       .then((got) => {
         if (gone || !got[0]?.scene) return;
         const flat = got.map((g) => (g?.scene ? flatten(g.scene) : null));
+        // (a glasshouse’s panes are seen through)
+        if (mine[0].glass) for (const f of flat) for (const part of f ?? []) part.material = glazed(part.material);
         for (const f of flat) for (const part of f ?? []) made.push(part.geometry);
         // (a model stood many times, the stones: its light cut, a mesh a material instanced, a draw however many)
         if (many) {

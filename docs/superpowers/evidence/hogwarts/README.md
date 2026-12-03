@@ -92,3 +92,6 @@ The pairs (main on the left, this lane on the right; WebP, here):
 - `l2-hut-noon.webp`: Hagrid’s hut, the model in place of the octagon
 - `l2-station-noon.webp`: the station: the brick house and the Express in place of the boxes
 - `l2-shore-dusk.webp`: across the lake at dusk, the mirror now the castle’s light cut
+- `l2-cloister-noon.webp` (both this lane’s): the cloister along the courtyard’s east wall, and inside greenhouse three through its panes
+
+Later slices (the porch over the great doors, the cloister, the walls’ buttresses, loops and corbels, lead hips and lucarnes) took the great doors from the lawn to 122 draws and 995,736 triangles and the courtyard to 117 and 1,067,175; the most this lane has seen on `high` is the courtyard looking at the clock tower, 132 and 1,151,055. A model is fetched when you first come within 470 m of it: from the lawn the hut, the stone circle, the station’s house and the Express (6.4 MB) are not fetched until walked toward.
