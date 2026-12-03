@@ -297,5 +297,41 @@ The arrival’s sets are let go four seconds after a ride ends (`arrivalLater.js
 
 ### Tried and not landed
 
-- **`wear()`’s triplanar reads behind their weights** (`lib/three/coreNodes.js`, shared): each of the three reads behind `weight > 0.004`, the slopes taken once outside. The lawn on `high` at 640 × 400: 732.5 ms a frame before, 711.7 after. Three per cent is inside a software renderer’s spread from run to run, and the earlier warning held (a `grad` read inside a branch costs about what it saves here). It wants a real chip before shared code changes for it.
+- **`wear()`’s triplanar reads behind their weights** (`lib/three/coreNodes.js`, shared): each of the three reads behind `weight > 0.004`, the slopes taken once outside. Measured twice each way on `high` at 640 × 400: the Great Hall 1,268 and 1,237 ms a frame plain, 1,365 and 1,335 branched (8 % slower); the lawn 898 and 869 plain, 818 and 848 branched (6 % faster). The earlier warning held: a `grad` read inside a branch costs about what the skipped reads save in software, and more where the worn surfaces fill the screen. It wants a real chip before shared code changes for it; a scan taken off a surface where it is not seen (the rooms lane’s plain stone) is the cut that works here.
 - **A caster list for the shadow cascades**: what casts on the lawn is already short, about 40,000 triangles (the castle 27,000, a few pines and rocks; the ground and the blades cast nothing), and the figures are culled per cascade now.
+
+### The table on this branch, lane 2 merged (`after-cast.json`, 1440 × 900)
+
+Not yet the table after all four lanes: the rooms’ and the village’s had not landed, and Hogsmeade’s pose still stands where `main` puts it.
+
+| tier | pose | draws | k tris | programs | held | textures | geometries | p50 ms | p95 ms | worst 1 % ms | max ms | over 50 ms | linked | mid-frame | main ms | ready s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| high | the arrival’s station | 72 | 52 | 39 | 61 | 50 | 47 | 1284 | 1529.5 | 1529.5 | 1530 | 6 | 1 | 0 | 6 | 29.1 |
+| high | the shore in the boat | 100 | 890 | 115 | 186 | 81 | 113 | 3975.8 | 3975.8 | 3975.8 | 3976 | 1 | 73 | 0 | 2133.6 | – |
+| high | the lawn, mid-afternoon | 144 | 911 | 102 | 156 | 69 | 105 | 2232.8 | 2257.5 | 2257.5 | 2258 | 3 | 13 | 0 | 31 | 87.4 |
+| high | the lawn, the first night | 147 | 1185 | 118 | 183 | 81 | 111 | 2285.7 | 2346.1 | 2346.1 | 2346 | 3 | 0 | 0 | 10.2 | – |
+| high | the south shore, dusk | 124 | 1051 | 135 | 206 | 84 | 122 | 3072.4 | 3072.4 | 3072.4 | 3072 | 2 | 0 | 0 | 13.3 | – |
+| high | Hogsmeade’s street | 49 | 601 | 138 | 210 | 85 | 123 | 2590.8 | 2794.4 | 2794.4 | 2794 | 3 | 0 | 0 | 9.2 | – |
+| high | the pitch in a match | 106 | 1052 | 144 | 218 | 85 | 146 | 1691.3 | 1786.8 | 1786.8 | 1787 | 4 | 0 | 0 | 13.1 | – |
+| high | the Great Hall | 76 | 148 | 169 | 251 | 98 | 160 | 2274.7 | 2297.5 | 2297.5 | 2298 | 3 | 0 | 0 | 5.9 | – |
+| high | the Grand Staircase | 135 | 27 | 234 | 269 | 118 | 173 | 1479.3 | 1665.5 | 1665.5 | 1666 | 5 | 0 | 0 | 4.9 | – |
+| high | the lawn again, the rooms left | 131 | 1152 | 236 | 220 | 115 | 142 | 2309 | 2367.5 | 2367.5 | 2368 | 3 | 0 | 0 | 9 | – |
+| high | the lawn, the Great Hall twice more | 137 | 1158 | 325 | 222 | 119 | 144 | 2154.6 | 2481.2 | 2481.2 | 2481 | 3 | 0 | 0 | 10.3 | – |
+| low | the arrival’s station | 47 | 21 | 28 | 44 | 28 | 48 | 261.4 | 314.2 | 321.4 | 321 | 30 | 0 | 0 | 3.6 | 13 |
+| low | the shore in the boat | 89 | 260 | 74 | 122 | 41 | 119 | 347.5 | 452.5 | 460.7 | 461 | 22 | 3 | 0 | 5.4 | – |
+| low | the lawn, mid-afternoon | 51 | 86 | 50 | 79 | 22 | 55 | 222.1 | 292.8 | 312.7 | 313 | 34 | 0 | 0 | 4.2 | 16.3 |
+| low | the lawn, the first night | 51 | 86 | 50 | 79 | 22 | 55 | 215.2 | 264.8 | 282 | 282 | 35 | 0 | 0 | 3.6 | – |
+| low | the south shore, dusk | 51 | 91 | 54 | 87 | 27 | 61 | 282.9 | 349 | 410.6 | 411 | 27 | 0 | 0 | 3.9 | – |
+| low | Hogsmeade’s street | 29 | 88 | 56 | 90 | 28 | 62 | 251.1 | 319.4 | 320.4 | 320 | 31 | 0 | 0 | 3 | – |
+| low | the pitch in a match | 49 | 84 | 60 | 96 | 28 | 80 | 254.1 | 324.8 | 326.7 | 327 | 32 | 0 | 0 | 3.5 | – |
+| low | the Great Hall | 59 | 182 | 88 | 133 | 56 | 109 | 435.3 | 763.7 | 763.7 | 764 | 17 | 0 | 0 | 5 | – |
+| low | the Grand Staircase | 82 | 11 | 134 | 143 | 55 | 109 | 205 | 262.1 | 341.7 | 342 | 37 | 0 | 0 | 3.2 | – |
+| low | the lawn again, the rooms left | 46 | 80 | 136 | 98 | 52 | 79 | 211.1 | 270.8 | 271.7 | 272 | 37 | 0 | 0 | 3.3 | – |
+| low | the lawn, the Great Hall twice more | 46 | 80 | 207 | 100 | 57 | 82 | 212 | 268.5 | 285.7 | 286 | 37 | 0 | 0 | 3.4 | – |
+
+| tier | the boot slice, MB | of | every pose walked, MB | of |
+| --- | ---: | ---: | ---: | ---: |
+| high | 16.6 | 10 | 36.6 | 48 |
+| low | 8.1 | 10 | 14.1 | 48 |
+
+On `high` the boot slice is over the design’s 10 MB (16.6; 8.1 on `low`) since the castle lane’s models landed: the one failure of the run. `held` on the lawn goes 220 → 222 on `high` and 98 → 100 on `low` over two more visits to the hall.
