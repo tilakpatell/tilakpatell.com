@@ -366,3 +366,32 @@ On `high` the boot slice is over the design’s 10 MB (16.6; 8.1 on `low`) since
 | `/models/hogwarts/hall` | 0.5 | the Sorting Hat, fetched at the station for the last beat |
 
 Not brought down here. The two that would do it are assets’ work, a pull request of their own: the kit’s families cut to a file a model (the grounds plant nine of its models; about 3 MB), and the scans fetched small first with the 1K set after the first frame (about 3 MB). The Hat can wait for the steps (the village lane’s `world/arrival/`). The measure fails the run at 10 MB until then.
+
+## The follow-up to the cast’s slice (2026-12-03)
+
+### The nature kit as the grounds use it
+
+The kit ships a family a file, and the grounds plant sixteen of its 116 models. `scripts/hogwarts-kit.mjs` writes those sixteen, each with its far cut, to `public/kit/hogwarts/` (the kit’s own files are not touched: the galaxy’s surfaces, the Road, the Expanse and Hogsmeade’s pines read them as they did), and the grounds’ scatter and shore load that pack. By the network’s log, a first visit on `high`, the address to the boats (`node scripts/hogwarts-check.mjs station boats shore`, 960 × 600):
+
+| | the kit’s files | the boot slice |
+| --- | ---: | ---: |
+| `main` (e98c32c85) | 4.9 MB | 14.8 MB |
+| with the grounds’ own pack | 1.9 MB | 11.8 MB |
+
+By file: `giantpine.glb` 1,242 → 335 KB (one giant pine of five), `birch.glb` 1,158 → 437, `commontree.glb` 770 → 293, `pine.glb` 564 → 339 (three of five), `bush.glb` 444 → 132, `flower.glb` 297 → 120, `grass.glb` 83 → 21, `pebble.glb` 116 → 59, `rock.glb` 157 → 126, `fern.glb` 69 → 61. The same view of the lakeside’s trees on the kit’s own files and on the grounds’ pack: 22 pools and 5,638 instances both times, 254 of 576,000 pixels different by more than a sixteenth (the wind and the clouds).
+
+![](kit-subset-trees.webp)
+
+What is left of the boot slice’s 11.8 MB: the scans 6.9 (the ground’s and the trees’ 5.3: needles 1.0, gravel 0.8, grass 0.7, bark 0.7, rock 0.6, stone 0.5, tiles, metal, wood; the castle’s 1.6), the crowd’s four stand-in bodies and their clips 1.9, the kit 1.9, the Hogwarts cast 0.7, the Sorting Hat 0.5. The scans small first was not done: it moves the 1K set to after the first frame and adds the small set’s bytes, and the design’s slice is by what is fetched for the arrival, not by when; it would look better on a log cut at the first frame and be worse on this one. What would bring it under 10: the Hat with its beat (0.46, on #1385 already) and the castle’s three scans fetched when the near castle is within its reach (1.6: nothing of it is drawn from the station or the boats; `world/castle/materials.js`, the castle lane’s), which leaves 9.75.
+
+### The Great Hall on main as it is (the rooms’ lane’s hall, the cast of #1397)
+
+No light in the rebuilt hall casts a shadow, so there is no shadow pass by night or by day. Loaded, on `high`: 557,625 triangles in the frame by day (the crowd 196,200, the figures 94,720); by night the same room read 460,425 with two of the crowd’s four bodies baked (99,000), so about 557,000 with all four: inside a room’s 800,000. On `low`, by night, all four bodies: 316,268 (the crowd 49,402 at 99 places).
+
+| | |
+| --- | --- |
+| by night, `high` | ![](hall-rebuilt-night-high.webp) |
+| by night, `low` | ![](hall-rebuilt-night-low.webp) |
+| by day, `high` | ![](hall-rebuilt-day-high.webp) |
+
+By night on `high` the far crowd reads grey. It is the light, not the paint: the far bodies’ colours are the same on both tiers (a mean of about 0.30, 0.20, 0.14, linear), and the room’s night light on `high` leaves them in shade (`rooms/greatHall.js`, the rooms lane’s).

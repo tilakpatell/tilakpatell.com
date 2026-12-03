@@ -139,7 +139,9 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   const wind = createWind({ strength: 0.45 });
   const kits = new Map();
   const kitFor = (tint, pack = null) => {
-    const kit = pack ?? 'naturemega';
+    // (the nature kit as the grounds use it: sixteen of its models, cut out by scripts/hogwarts-kit.mjs.
+    // The kit’s own files are a family each, and a first visit fetched 4.9 MB of them for these)
+    const kit = pack ?? 'hogwarts';
     const key = `${kit}|${tint ? JSON.stringify(tint) : ''}`;
     if (!kits.has(key)) kits.set(key, loadKit(kit, { house, wind: { time: windTime }, tint, ...(rt?.gfx?.backend === 'webgpu' ? { load: loadWide } : {}) }));
     return kits.get(key);
