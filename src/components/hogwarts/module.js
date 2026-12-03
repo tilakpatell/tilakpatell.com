@@ -19,7 +19,7 @@
 // (the touch stick), enter(roomId, from) and leave() (a room in and out; a
 // door does it itself), and `scene`, `walker`, `grounds` for the checks. In
 // development, window.__HOGWARTS__ = { state(), place(x, z, yaw), view(at, look),
-// go(placeId), time(hour), term(week), dusk(s), world }.
+// go(placeId), time(hour), term(week), dusk(s), world, camera }.
 //
 // The term (play/school.js, Lane F) keeps the week, the points and the
 // quests and hears everything the world tells the page; the notice board
@@ -528,6 +528,8 @@ export default {
       step(dt, input) {
         const pressed = (name) => (KEYS[name] ?? CLOAK_KEYS[name] ?? []).some((c) => input?.pressed?.has?.(c));
         const awake = Boolean(input?.pressed?.size || input?.pointer?.drag);
+        // (a ride over: its sets are let go a few seconds on, arrivalLater.js)
+        if (!arrival.active) arrival.idle(dt);
         // (the arrival on its rails: the grounds go on round it, the walk waits)
         if (arrival.active) {
           arrival.step(dt, (name) => (name === 'skip' ? input?.pressed?.has?.('Enter') : pressed(name)));
@@ -724,6 +726,8 @@ export default {
       window.__HOGWARTS__ = {
         world,
         renderer,
+        // (the eye itself, for a check that looks at one figure from where no walk or ride stands)
+        camera,
         state,
         place: (x, z, yaw) => {
           fixed = null;
