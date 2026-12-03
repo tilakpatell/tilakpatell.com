@@ -111,6 +111,7 @@ import { createCurfew } from './play/curfew';
 import { createPresence } from './play/presence';
 import { createOthers } from './play/others';
 import { createCardSpots } from './play/cards';
+import { createGrimoire } from './play/grimoire';
 import { createDementors, playNotes } from './world/grounds/dementors';
 import { drain, pull } from './rules/dementors';
 import { afterHours } from './rules/curfew';
@@ -252,6 +253,7 @@ export default {
     const mine = new Set(scene.children);
     const wand = createWand({ rt, scene, camera, house, houseName: school.house, floorAt, tell, feel, learnt: school.learnt });
     const carried = new Set(scene.children.filter((o) => !mine.has(o)));
+    const grimoire = createGrimoire({ rt, saves: rt.saves, tell, wand, room: () => rooms.room, where: () => ({ room: rooms.id ?? null, x: walker.state.x, z: walker.state.z, lit: Boolean(wand.state().lit) }), hours }); // (the spells you find: play/grimoire.js)
     wand.place(practiceSet({ at: start.at, yaw: start.yaw, floorAt, house, rt }));
     const marks = createLandmarkPlay({ grounds, wand, walker, feel, tell, houseOf: () => school.house ?? arrival.save.house ?? 'gryffindor', makeStone: () => makeProp('stone', { house, rt }), floorAt });
 
@@ -327,7 +329,7 @@ export default {
     // (Buckbeak's ride goes out over the lake and round the castle, high over its towers)
     const lakeAt = placeById('lake').at;
     const places = { lake: [lakeAt[0], 0, lakeAt[1]], castle: [0, 120, -50] };
-    const lessons = createLessons({ rt, scene, camera, house, houseName: school.house, wand, broom, walker, floorAt, tell, said, cards: air, feel, figure: null, fly, places });
+    const lessons = createLessons({ rt, scene, camera, house, houseName: school.house, wand, broom, walker, floorAt, tell, said, cards: air, feel, figure: null, fly, places, grimoire });
     // where a lesson is held: until the grounds and the rooms give each its
     // place, a stretch of the lawn by where you start; you're put there
     const STATION = { at: [start.at[0] + 2, start.at[1] + 5], yaw: -Math.PI / 2 };
@@ -474,6 +476,7 @@ export default {
       const s = rooms.room ? rooms.walker?.state : walker.state;
       const people = night.people();
       curfew.step(dt, { hour: hours() % 24, player: { x: v.me.x, z: v.me.z, inside: v.me.inside ?? null, cloak: cloaked, lit: Boolean(wand.state().lit), running: (s?.speed ?? 0) > RUN }, figures: people, house: school.house });
+      grimoire.step(dt);
       presence.step(dt, { room: rooms.id, origin: ROOM_AT, floorAt: rooms.room?.floorAt ?? (() => 0), people, night: v.night, filch: curfew.filch });
     };
     // (time on to an hour: the Menu’s “Wait for nightfall”; the clock only ever goes forward)
@@ -513,6 +516,7 @@ export default {
       if (type === 'school' || type === 'room') dress(type === 'room');
       if (type === 'room') cardSpots.dress(rooms.room, data?.id ?? null, { house: school.house, found: school.cards });
       if (type === 'patronus') dementors.patronus();
+      grimoire.hear(type, data);
     };
 
     // the arrival (Lane D, world/arrival.js) on the grounds' lake: its sets built when it is first played, not at
@@ -658,6 +662,7 @@ export default {
       out: () => leave(),
       rooms,
       wand,
+      grimoire,
       online: (get) => others.online(get), // (the page's room of the other students: HogwartsWorld.jsx)
       // the Marauder’s Map’s view of everyone (hud/MaraudersMap.jsx reads it every frame)
       map: () => night.view(),
@@ -701,6 +706,7 @@ export default {
         presence.dispose();
         others.dispose();
         cardSpots.dispose();
+        grimoire.dispose();
         wand.dispose();
         quidditch.dispose();
         lessons.dispose();

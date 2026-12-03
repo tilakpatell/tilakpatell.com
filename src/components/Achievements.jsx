@@ -311,6 +311,11 @@ export const ACHIEVEMENTS = {
   'hp-patronus': { name: 'Expecto Patronum', desc: 'Drove the dementors off the shore of the Black Lake' },
   'hp-head': { name: 'Head of house', desc: 'Did everything there is to do in a term at Hogwarts, and won your house the Cup' },
   'hp-cards': { name: 'Collector', desc: 'Found all twenty Chocolate Frog cards at Hogwarts and in Hogsmeade' },
+  // (the spellbook’s: hogwarts/rules/unlocks.js says what each opens)
+  'hp-dark': { name: 'Forbidden reading', desc: 'Found a dark spell hidden at Hogwarts' },
+  'hp-dark-all': { name: 'The whole shelf', desc: 'Found all seven dark spells hidden at Hogwarts' },
+  'hp-spells-all': { name: 'A full spellbook', desc: 'Found all ten spells hidden at Hogwarts, the light and the dark' },
+  'hp-club-dark': { name: 'Fighting dirty', desc: 'Won the duelling club at Hogwarts with a found spell landing the last round' },
 };
 
 const PAGES = ['/', '/experience', '/projects', '/travel', '/contact', '/terminal'];

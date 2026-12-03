@@ -47,6 +47,7 @@ export const HOGWARTS_KEYS = [
       ['7', 'Stupefy: stun, in a duel'],
       ['8', 'Protego: a shield for a second, that throws a spell back'],
       ['9', 'Expecto Patronum: once you’ve learnt it'],
+      ['1 2 3, in a duel', 'The spells you’ve found and carry: the spellbook, on the Menu'],
     ],
   },
   {
