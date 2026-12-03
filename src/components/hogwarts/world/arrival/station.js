@@ -1,33 +1,44 @@
 // Hogsmeade station at night (the design’s §4.2, beat one): the scarlet
 // engine standing at the platform with steam rolling off it along the
-// carriages, their windows lit; lamps on iron posts down the platform, the
-// trunks and the owls in their cages stacked by the carriages; the station
-// house with its sign; the dark hills behind and the village’s few lights up
-// the glen. The students streaming down the platform; and at its end,
-// Hagrid, his lantern held up, the brightest thing there.
+// carriages, their compartments lit; gas lamps down the platform, each with
+// its pool of light on the flags; trolleys of trunks and the owls in their
+// cages; the station house with its canopy, its clock and its lit windows;
+// the signal past the platform’s end, pines on the bank, the dark hills
+// behind and the village’s few lights up the glen. The students streaming
+// down the platform; and at its end, Hagrid, his lantern held up, the
+// brightest thing there.
 //
-// The train is a stand-in made here until the cast lane’s Express comes
-// (§4.10’s props; to be `public/models/hogwarts/props/express.glb`, the Hogwarts cast’s),
-// built from the kit’s pieces into the room kit’s merged meshes.
+// The set is drawn here in code and merged a material (./train.js the
+// engine and the carriages, ./platform.js what stands on the platform,
+// ./steam.js the steam); the cast lane’s Express (§4.10’s props) may still
+// replace the train. The night here is the set’s own: a cold light from the
+// sky and the moon behind the train for its edges, so the lamps’ warmth has
+// something to be warm against; the lamps nearest the camera’s way are real
+// lights (the tier’s count), and every lamp and lit window lays its pool on
+// the platform whether or not it has one.
 //
 // The set’s frame: the platform runs along +x, its edge at z 0.5, its top at
 // y 0 (the track bed below, on the −z side); Hagrid stands at its far end.
 //
 //   (its numbers: ./sets.js’s STATION)
-//   createStation({ rt, kit, tier, at }) → { group, step(dt, { camera, beat, since }), dispose() }
+//   createStation({ rt, kit, tier, at }) → { group, step(dt, { camera, beat, since }), info(), dispose() }
 
 import * as THREE from 'three';
-import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { attribute, float, fract, length, mix, mx_fractal_noise_float, smoothstep, time, uv, vec3, vec4, cameraProjectionMatrix, modelViewMatrix, positionGeometry } from 'three/tsl';
+import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
+import { length, smoothstep, uv, vec3 } from 'three/tsl';
 import { createCrowd } from '../../cast/crowd';
 import { CROWD, figure } from '../../cast/figures';
 import { canvasTexture } from '../../../../lib/three/canvasTexture';
 import { createRoomKit } from '../../rooms/kit';
 import { STATION } from './sets';
+import { seeded, shapes } from './build';
+import { CARRIAGE, ENGINE, buildCarriage, buildEngine, windowsOf } from './train';
+import { HOUSE, LAMP_H, buildBench, buildCage, buildCanopy, buildFence, buildHouse, buildLamp, buildPines, buildSignBoard, buildSignal, buildTrolley, buildTrunk } from './platform';
+import { createSteam } from './steam';
 
-
-const SCARLET = '#8a1414';
-const BLACK = '#141312';
+// how many of the lamps are real lights, nearest the camera’s way first
+const LIGHTS = { low: 2, mid: 4, high: 6, ultra: 8 };
+const LIT_FIRST = [16, 4, -20, 28, -8, -32, 40, -44];
 
 export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
   const group = new THREE.Group();
@@ -38,111 +49,172 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   const K = createRoomKit({ tier });
   void kit;
   const { platform: P, track: T } = STATION;
-  const box = (m, x, y, z, w, h, d, o) => K.box(m, x, y, z, w, h, d, o);
-  const cyl = (m, x, y, z, r0, r1, h, o) => K.cyl(m, x, y, z, r0, r1, h, o);
+  const S = shapes(K);
+  const rnd = seeded(17);
+  const own = []; // materials made here, freed here
+  const lit = (hex, k = 0.5, o = {}) => {
+    const c = new THREE.Color(hex);
+    const m = new MeshStandardNodeMaterial({ color: c, emissive: c.clone().multiplyScalar(k), roughness: o.rough ?? 0.85, metalness: o.metal ?? 0 });
+    own.push(m);
+    return m;
+  };
+  const glass = new MeshStandardNodeMaterial({ color: 0x9fb4b8, transparent: true, opacity: 0.2, roughness: 0.06, metalness: 0, depthWrite: false });
+  own.push(glass);
+  // a pool of light on the ground: a card whose glow falls off from its middle
+  const pool = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  pool.userData.noHouse = true;
+  const fall = smoothstep(0.5, 0.0, length(uv().sub(0.5)));
+  pool.colorNode = vec3(1.0, 0.63, 0.3).mul(fall.mul(fall)).mul(0.3);
+  own.push(pool);
 
-  // the ground, the platform and its coping, the track bed, the rails and sleepers
-  box(K.paint('#1b2219', { scan: 'grass', metres: 3, strength: 0.6, rough: 1 }), 0, -1.25, 20, 400, 0.3, 300);
-  box('flags', (P.x0 + P.x1) / 2, -P.height, (P.z0 + P.z1) / 2, P.x1 - P.x0, P.height, P.z1 - P.z0);
-  box('ashlar', (P.x0 + P.x1) / 2, -0.08, P.z0 + 0.25, P.x1 - P.x0, 0.12, 0.5);
-  box(K.paint('#2a2622', { scan: 'gravel', metres: 1.5, strength: 0.7 }), (P.x0 + P.x1) / 2, -1.2, T.z, P.x1 - P.x0 + 60, 0.22, 3.2);
-  for (const dz of [-0.72, 0.72]) box('iron', (P.x0 + P.x1) / 2, T.y + 0.02, T.z + dz, P.x1 - P.x0 + 60, 0.12, 0.08);
-  for (let x = P.x0 - 30; x < P.x1 + 30; x += 0.9) box('darkoak', x, T.y - 0.1, T.z, 0.26, 0.12, 2.4);
+  const M = {
+    red: K.paint('#b01818', { rough: 0.34, metal: 0.3 }),
+    red2: K.paint('#b01818', { rough: 0.34, metal: 0.3, side: THREE.DoubleSide }),
+    carRed: K.paint('#7e1518', { rough: 0.4, metal: 0.2 }),
+    black: K.paint('#17171a', { rough: 0.5, metal: 0.45 }),
+    soot: K.paint('#0b0b0c', { rough: 0.95 }),
+    steel: K.paint('#a3a6aa', { rough: 0.32, metal: 0.9 }),
+    brass: K.mat('brass'),
+    gold: K.mat('gold'),
+    copper: K.paint('#b46a3c', { rough: 0.3, metal: 0.95 }),
+    roof: K.paint('#2a2c31', { rough: 0.8 }),
+    roof2: K.paint('#1c1c20', { rough: 0.7, side: THREE.DoubleSide }),
+    coal: K.paint('#0e0e10', { rough: 0.55, metal: 0.2 }),
+    boards: K.mat('board'),
+    varnish: K.paint('#8a5a2e', { rough: 0.45 }),
+    glass,
+    lamp: K.glow('#fff0c4', 2.6),
+    fire: K.glow('#ff8a2a', 3.2),
+    fireglass: K.glow('#ff9a48', 0.9),
+    lampglass: K.glow('#ffc070', 1.25, { transparent: true, opacity: 0.85 }),
+    mantle: K.glow('#fff2c8', 4.2),
+    inside: {
+      floor: lit('#3a2a20', 0.35),
+      ceiling: lit('#e8d9b4', 0.7),
+      wood: lit('#8a5630', 0.55, { rough: 0.6 }),
+      dark: lit('#4a2c18', 0.4),
+      cloth: lit('#5c1f26', 0.55),
+      linen: lit('#e6dcc4', 0.6),
+      curtain: lit('#7a2028', 0.6),
+      brass: lit('#c79a4a', 0.5, { rough: 0.3, metal: 0.8 }),
+      trunk: lit('#5a3a22', 0.45),
+      pane: lit('#ffd9a0', 0.8),
+    },
+    iron: K.mat('iron'),
+    bench: K.paint('#5a4028', { rough: 0.75, scan: 'wood', metres: 0.8, strength: 0.5 }),
+    leather: K.paint('#5a3822', { rough: 0.68, scan: 'wood', metres: 0.5, strength: 0.25 }),
+    leather2: K.paint('#2f3b34', { rough: 0.7 }),
+    strap: K.paint('#2a1a10', { rough: 0.8 }),
+    owlWhite: K.paint('#e8e4da', { rough: 0.95 }),
+    owlTawny: K.paint('#8a6238', { rough: 0.95 }),
+    owlBarn: K.paint('#c9a877', { rough: 0.95 }),
+    owlEye: K.glow('#ffc94a', 1.2),
+    fence: K.paint('#b8b2a2', { rough: 0.85 }),
+    stone: K.mat('stonewarm'),
+    ashlar: K.mat('ashlar'),
+    slate: K.mat('slate'),
+    darkoak: K.mat('darkoak'),
+    doorPanel: K.paint('#2c4a38', { rough: 0.6 }),
+    frame: K.paint('#d6cfbd', { rough: 0.7 }),
+    window: K.glow('#ffb765', 1.5),
+    blind: K.glow('#d98a42', 0.8),
+    pot: K.paint('#9a5a3c', { rough: 0.9 }),
+    column: K.paint('#27382f', { rough: 0.5, metal: 0.5 }),
+    valance: K.paint('#cfc6ae', { rough: 0.8 }),
+    clockface: K.glow('#fff0cf', 1.5),
+    churn: K.paint('#8a8d90', { rough: 0.4, metal: 0.85 }),
+    bucket: K.paint('#a01c18', { rough: 0.5, metal: 0.3, side: THREE.DoubleSide }),
+    signBoard: K.paint('#1d3a2a', { rough: 0.6 }),
+    signalRed: K.paint('#b01c18', { rough: 0.5 }),
+    signalGreen: K.glow('#4dffb0', 2.2),
+    bark: K.paint('#2a2018', { rough: 1 }),
+    pine: K.paint('#14251b', { rough: 1 }),
+  };
 
-  // the engine: running plate, boiler, smokebox, chimney, dome, cab, wheels, buffers, tender
+  // the ground, the bank behind the track, the platform with its coping, its white edge and its ramp
+  const px = (P.x0 + P.x1) / 2;
+  const pw = P.x1 - P.x0;
+  const grass = K.paint('#1f2a1d', { scan: 'grass', metres: 3, strength: 0.6, rough: 1 });
+  K.box(grass, 0, -1.25, 20, 400, 0.3, 300);
+  K.box('stonedark', px, -1.2, T.z - 3.6, pw + 80, 1.75, 0.6);
+  K.box(grass, px, 0.5, T.z - 3.9 - 60, pw + 120, 0.2, 120);
+  K.box('flags', px, -P.height, (P.z0 + P.z1) / 2, pw, P.height, P.z1 - P.z0);
+  S.box('stonedark', px, -P.height / 2 - 0.06, P.z0 - 0.02, pw, P.height - 0.12, 0.06);
+  S.box('ashlar', px, -0.05, P.z0 + 0.32, pw, 0.12, 0.72);
+  S.box(M.frame, px, 0.012, P.z0 + 0.1, pw, 0.006, 0.14);
+  S.box('flags', P.x1 + 3, -P.height / 2 - 0.02, (P.z0 + P.z1) / 2, 6.2, 0.14, P.z1 - P.z0, { rz: -Math.atan2(P.height, 6) });
+  // the track: ballast with a shoulder, sleepers, chairs and the rails’ feet and heads
+  const ballast = K.paint('#33302b', { scan: 'gravel', metres: 1.5, strength: 0.7 });
+  const tx0 = P.x0 - 30;
+  const tx1 = P.x1 + 40;
+  S.box(ballast, (tx0 + tx1) / 2, T.y - 0.2, T.z, tx1 - tx0, 0.22, 3.3);
+  for (let x = tx0; x < tx1; x += 0.72) {
+    S.box('darkoak', x, T.y - 0.07, T.z, 0.26, 0.13, 2.5);
+    for (const dz of [-0.72, 0.72]) S.box(M.black, x, T.y + 0.005, T.z + dz, 0.2, 0.05, 0.3);
+  }
+  const railSteel = K.paint('#6f7276', { rough: 0.35, metal: 0.85 });
+  for (const dz of [-0.72, 0.72]) {
+    S.box(M.black, (tx0 + tx1) / 2, T.y + 0.02, T.z + dz, tx1 - tx0, 0.1, 0.03);
+    S.box(railSteel, (tx0 + tx1) / 2, T.y + 0.045, T.z + dz, tx1 - tx0, 0.04, 0.07);
+  }
+
+  // the train: the engine and its tender, and three carriages behind them
   const E = STATION.engine.front;
-  const by = T.y + 0.06; // the wheels’ foot
-  const red = K.paint(SCARLET, { rough: 0.38, metal: 0.25 });
-  const black = K.paint(BLACK, { rough: 0.55, metal: 0.4 });
-  const brass = 'brass';
-  box(black, E - 7.2, by + 1.05, T.z, 14.2, 0.32, 2.7);
-  box(red, E - 0.2, by + 0.75, T.z, 0.35, 0.9, 2.8);
-  for (const dz of [-0.8, 0.8]) cyl(brass, E + 0.15, by + 1.2, T.z + dz, 0.2, 0.2, 0.36, { rz: -Math.PI / 2, seg: 10 });
-  cyl(red, E - 6.4, by + 2.45, T.z, 0.92, 0.92, 7.4, { rz: -Math.PI / 2, seg: 24 });
-  for (const x of [-9.6, -7.6, -5.6, -3.6]) cyl(brass, E + x + 2, by + 2.45, T.z, 0.94, 0.94, 0.08, { rz: -Math.PI / 2, seg: 24 });
-  cyl(black, E - 1.6, by + 2.45, T.z, 0.98, 0.98, 1.5, { rz: -Math.PI / 2, seg: 24 });
-  cyl(black, E - 0.1, by + 2.45, T.z, 0.9, 0.9, 0.1, { rz: -Math.PI / 2, seg: 24 });
-  cyl(black, E - 1.0, by + 3.3, T.z, 0.3, 0.36, 1.15, { seg: 14 });
-  cyl(black, E - 1.0, by + 4.38, T.z, 0.4, 0.3, 0.16, { seg: 14 });
-  cyl(red, E - 4.6, by + 3.25, T.z, 0.38, 0.45, 0.62, { seg: 14 });
-  cyl(brass, E - 4.6, by + 3.85, T.z, 0.3, 0.38, 0.12, { seg: 14 });
-  cyl(brass, E - 7.6, by + 3.3, T.z, 0.12, 0.16, 0.42, { seg: 10 });
-  box(red, E - 11.7, by + 1.3, T.z, 3.0, 2.9, 2.8);
-  box(black, E - 11.7, by + 4.2, T.z, 3.4, 0.16, 3.1);
-  box(K.glow('#ffb46a', 1.6), E - 10.25, by + 2.8, T.z + 1.41, 0.9, 0.7, 0.02);
-  box(K.glow('#ffb46a', 1.6), E - 10.25, by + 2.8, T.z - 1.41, 0.9, 0.7, 0.02);
-  box(red, E - 16.2, by + 1.3, T.z, 5.4, 2.1, 2.7);
-  box(K.paint('#0d0d0d', { scan: 'rock', metres: 0.6, strength: 0.8, rough: 1 }), E - 16.2, by + 3.35, T.z, 5.0, 0.4, 2.4);
-  for (const side of [-1, 1]) {
-    for (const x of [-9.4, -7.2, -5.0]) {
-      cyl(red, E + x, by + 0.9, T.z + side * 1.18, 0.88, 0.88, 0.16, { rx: Math.PI / 2, seg: 22 });
-      cyl(black, E + x, by + 0.9, T.z + side * 1.24, 0.9, 0.9, 0.06, { rx: Math.PI / 2, seg: 22 });
-    }
-    for (const x of [-2.4, -1.0, -13.4, -15.4, -17.4]) cyl(black, E + x, by + 0.5, T.z + side * 1.15, 0.48, 0.48, 0.14, { rx: Math.PI / 2, seg: 16 });
-    box(K.paint('#9c9a94', { rough: 0.3, metal: 0.9 }), E - 7.2, by + 0.86, T.z + side * 1.34, 4.6, 0.12, 0.06);
-    // the gold lining down the boiler bands and the cab’s side
-    box('gold', E - 11.7, by + 1.55, T.z + side * 1.41, 2.7, 0.05, 0.02);
-    box('gold', E - 11.7, by + 3.95, T.z + side * 1.41, 2.7, 0.05, 0.02);
-  }
-  // the lamp on the buffer beam
-  box(K.glow('#fff1c8', 2.4), E + 0.05, by + 1.65, T.z, 0.18, 0.2, 0.2);
-
-  // the carriages: maroon under a black roof, every window lit
-  const CAR = 17.5;
-  const windowGlow = K.glow('#ffc078', 1.45);
-  const carRed = K.paint('#6e1414', { rough: 0.42, metal: 0.2 });
+  const by = T.y + 0.06; // the rail’s top
+  buildEngine(S.at(E, by, T.z), M);
+  const spills = []; // [x, z, w, d]: the light the windows lay on the platform
   for (let c = 0; c < 3; c++) {
-    const x1 = E - 19.4 - c * (CAR + 0.9);
-    const mid = x1 - CAR / 2;
-    box(carRed, mid, by + 0.95, T.z, CAR, 2.75, 2.8);
-    cyl(black, mid, by + 3.68, T.z, 1.48, 1.48, CAR + 0.1, { rz: -Math.PI / 2, seg: 18 });
-    box(black, mid, by + 0.55, T.z, CAR - 1, 0.4, 2.2);
-    for (const side of [-1, 1]) {
-      for (let w = 0; w < 8; w++) box(windowGlow, x1 - 1.6 - w * 2.05, by + 2.1, T.z + side * 1.405, 1.2, 0.9, 0.02);
-      box('gold', mid, by + 3.0, T.z + side * 1.405, CAR - 0.4, 0.05, 0.02);
-      box('gold', mid, by + 1.6, T.z + side * 1.405, CAR - 0.4, 0.05, 0.02);
-      for (const x of [x1 - 2, x1 - CAR + 2]) for (const dx of [-0.8, 0.8]) cyl(black, x + dx, by + 0.45, T.z + side * 1.1, 0.45, 0.45, 0.12, { rx: Math.PI / 2, seg: 14 });
-    }
+    const x1 = E - ENGINE.length - c * (CARRIAGE.length + CARRIAGE.gap);
+    buildCarriage(S.at(x1, by, T.z), M, rnd);
+    for (const x of windowsOf(x1)) spills.push([x, P.z0 + 1.25, 1.9, 2.6]);
   }
 
-  // the lamps down the platform, the trunks and the owls’ cages, the station house and its sign
-  const lampGlow = K.glow('#ffcf8a', 2.6);
+  // the lamps down the platform, the benches between them, the fence behind
+  const lampZ = P.z1 - 0.7;
   for (const x of STATION.lamps) {
-    cyl('iron', x, 0, P.z1 - 0.7, 0.07, 0.1, 3.4, { seg: 8 });
-    cyl('iron', x, 0, P.z1 - 0.7, 0.18, 0.22, 0.25, { seg: 8 });
-    box('iron', x, 3.35, P.z1 - 0.7, 0.36, 0.05, 0.36);
-    box(lampGlow, x, 3.0, P.z1 - 0.7, 0.24, 0.34, 0.24);
-    cyl('iron', x, 3.4, P.z1 - 0.7, 0.02, 0.24, 0.2, { seg: 4, ry: Math.PI / 4 });
+    buildLamp(S, M, x, lampZ);
+    spills.push([x, lampZ - 0.6, 8.5, 7.5], [x, lampZ - 0.2, 3.2, 3.2]);
   }
-  const leather = K.paint('#4b3020', { rough: 0.7, scan: 'wood', metres: 0.5, strength: 0.25 });
-  let s = 17;
-  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 22; i++) {
-    const x = -36 + i * 2.4 + rnd();
-    const z = 4.8 + rnd() * 1.4;
-    const h = 0.42 + rnd() * 0.1;
-    box(leather, x, 0, z, 0.9, h, 0.55, { ry: (rnd() - 0.5) * 0.4 });
-    box('brass', x, h - 0.02, z, 0.92, 0.04, 0.57, { ry: 0 });
-    if (rnd() > 0.55) box(leather, x + 0.05, h, z, 0.8, 0.38, 0.5, { ry: (rnd() - 0.5) * 0.5 });
-    if (rnd() > 0.7) {
-      cyl('brass', x, h + 0.02, z, 0.16, 0.18, 0.04, { seg: 12 });
-      K.add('brass', new THREE.SphereGeometry(0.17, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), { at: [x, h + 0.06, z] });
-    }
+  for (const x of [-38, -26, -14, 10]) buildBench(S, M, x, P.z1 - 0.62);
+  const H = HOUSE;
+  buildFence(S, M, P.x0, H.x - H.w / 2 - 1.2, P.z1 + 0.05);
+  buildFence(S, M, H.x + H.w / 2 + 1.2, P.x1, P.z1 + 0.05);
+  // trolleys of trunks and cages, and the trunks stood about waiting for them
+  for (const x of [-41, -29.5, -17, -4.5, 7]) buildTrolley(S, M, x, 5.25 + rnd() * 0.3, rnd);
+  for (let i = 0; i < 12; i++) {
+    const x = -46 + i * 4.9 + rnd() * 2.2;
+    if (STATION.lamps.some((l) => Math.abs(l - x) < 0.9)) continue;
+    const z = 5.7 + rnd() * 0.5;
+    const h = 0.36 + rnd() * 0.12;
+    const ry = (rnd() - 0.5) * 0.5;
+    buildTrunk(S, M, x, 0, z, 0.95, h, 0.56, ry, rnd() > 0.6 ? M.leather2 : M.leather);
+    if (rnd() > 0.5) buildTrunk(S, M, x + 0.04, h, z, 0.78, 0.3, 0.48, ry + (rnd() - 0.5) * 0.4, M.leather);
+    else if (rnd() > 0.4) buildCage(S, M, x, h, z, rnd);
   }
-  const house = { x: 30, z: 11, w: 13, d: 7, h: 4.4 };
-  box('stonewarm', house.x, 0, house.z, house.w, house.h, house.d);
-  for (const side of [-1, 1]) box('slate', house.x, house.h - 0.2, house.z + side * 1.9, house.w + 0.8, 0.22, 4.2, { rx: side * 0.62 });
-  for (const x of [-4, -1.2, 2.6, 5]) box(K.glow('#ffb86e', 1.3), house.x + x, 1.3, house.z - house.d / 2 - 0.02, 1, 1.4, 0.04);
-  box('darkoak', house.x + 0.8, 0, house.z - house.d / 2 - 0.03, 1.3, 2.4, 0.06);
-  cyl('stonedark', house.x + 4.5, house.h, house.z + 1, 0.4, 0.4, 2.2, { seg: 8 });
-  // the sign on its two posts: the station’s name, the site’s own lettering
-  for (const dx of [-1.5, 1.5]) cyl('darkoak', 2 + dx, 0, P.z1 - 0.4, 0.07, 0.07, 2.4, { seg: 6 });
+  // the station house under its roof, its canopy over the platform’s end, the clock
+  const house = buildHouse(S, M, H);
+  const canopy = buildCanopy(S, M, H);
+  for (const [x] of house.windows) spills.push([x, house.front - 1.5, 2.2, 3.2]);
+  for (const [x, , z] of canopy.hung) spills.push([x, z, 6.5, 5]);
+  // the running-in board on its posts: the station’s name, the site’s own lettering
+  const signAt = [2, P.z1 - 0.38];
+  buildSignBoard(S, M, signAt[0], signAt[1]);
   const signTex = typeof document === 'undefined' ? null : canvasTexture(paintSign('Hogsmeade'), rt?.gfx?.renderer ?? null, { wrap: false });
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.62), new MeshBasicNodeMaterial({ map: signTex, color: new THREE.Color(0.42, 0.4, 0.36), fog: false }));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.62), new MeshBasicNodeMaterial({ map: signTex, color: new THREE.Color(0.5, 0.48, 0.42), fog: false }));
   sign.material.userData.noHouse = true;
-  sign.position.set(2, 2.0, P.z1 - 0.47);
+  sign.position.set(signAt[0], 2.0, signAt[1] - 0.035);
   sign.rotation.y = Math.PI;
   group.add(sign);
+  // the signal past the platform’s end, pulled off for nobody; the pines on the bank and behind the house
+  buildSignal(S, M, P.x1 + 8, T.z - 2.6, T.y);
+  const pines = [];
+  const nPines = tier === 'low' ? 36 : 84;
+  for (let i = 0; i < nPines; i++) {
+    const back = i % 3 === 0;
+    pines.push(back ? [-60 + rnd() * 130, -1.1, 14 + rnd() * 34] : [-70 + rnd() * 160, 0.55, T.z - 6.5 - rnd() * rnd() * 40]);
+  }
+  buildPines(S, M, rnd, pines);
+  for (const [x, z, w, d] of spills) S.quad(pool, x, 0.02 + (w > 5 ? 0 : 0.004), z, w, d);
 
   // the hills behind, and the village’s windows up the glen
   for (const [x, z, r, h] of [
@@ -168,22 +240,45 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   village.frustumCulled = false;
   group.add(village);
 
-  // the steam: soft cards rising off the chimney and rolling along the platform under the carriages
-  const steam = createSteam({ at: [E - 1.0, by + 4.4, T.z], along: [E - 24, E - 2], ground: by + 0.3, z: T.z, tier });
+  // the steam: the chimney’s plume, the valves’ feather, the cocks blowing across the platform, the bank under the carriages
+  const steam = createSteam({
+    tier,
+    lamps: { x0: STATION.lamps[0], pitch: STATION.lamps[1] - STATION.lamps[0], y: LAMP_H, z: lampZ, x1: E - ENGINE.length + 4 },
+    vents: [
+      { at: [E + ENGINE.chimney[0], by + ENGINE.chimney[1], T.z], v: [-0.5, 2.6, 0.1], spread: 0.5, lift: 0.1, life: [7, 11], size: [0.7, 6.5], dense: 0.3, share: 4 },
+      { at: [E + ENGINE.valves[0], by + ENGINE.valves[1], T.z], v: [-0.2, 3.4, 0], spread: 0.35, lift: 0.3, life: [1.6, 2.6], size: [0.25, 2.2], dense: 0.2, share: 1 },
+      { at: [E + ENGINE.cocks[0], by + ENGINE.cocks[1], T.z + ENGINE.cocks[2]], v: [-0.25, 0.2, 1.7], spread: 0.4, lift: 0.16, life: [3, 5], size: [0.35, 2.6], dense: 0.15, share: 2 },
+      { at: [E - ENGINE.length - 20, by + 0.5, T.z + 1.0], v: [-0.1, 0.12, 0.55], spread: 0.3, lift: 0.07, life: [6, 10], size: [1.2, 4.2], dense: 0.16, share: 4, along: 44 },
+    ],
+  });
   group.add(steam.mesh);
 
-  // the lamps’ light: three real ones down the platform, the rest their glow
+  // the night’s own light, and the lamps’: the tier’s count of real ones, the fire in the cab, the canopy’s
+  const sky = new THREE.HemisphereLight(0x6b7fb5, 0x1a1c22, 1.35);
+  const moon = new THREE.DirectionalLight(0x9db4e6, 2.1);
+  moon.position.set(-30, 60, -70);
+  moon.target.position.set(0, 0, 0);
+  group.add(sky, moon, moon.target);
   const lights = [];
-  for (const x of [-20, 4, 28].slice(0, tier === 'low' ? 1 : 3)) {
-    const l = new THREE.PointLight(0xffc27a, 10, 18, 1.8);
-    l.position.set(x, 2.9, P.z1 - 0.7);
+  for (const x of LIT_FIRST.slice(0, LIGHTS[tier] ?? 4)) {
+    const l = new THREE.PointLight(0xffb469, 38, 17, 1.7);
+    l.position.set(x, LAMP_H - 0.25, lampZ - 0.15);
+    group.add(l);
+    lights.push(l);
+  }
+  const fire = new THREE.PointLight(0xff7a2a, tier === 'low' ? 0 : 12, 7, 1.6);
+  fire.position.set(E + ENGINE.cab[0], by + ENGINE.cab[1], T.z);
+  group.add(fire);
+  if (tier !== 'low') {
+    const l = new THREE.PointLight(0xffb469, 22, 15, 1.7);
+    l.position.set(H.x, H.canopy.y - 0.8, (H.canopy.z0 + house.front) / 2);
     group.add(l);
     lights.push(l);
   }
 
   // the students streaming down the platform toward Hagrid; Hagrid with his lantern up
   const walkers = [];
-  for (let i = 0; i < (tier === 'low' ? 10 : 22); i++) walkers.push({ x: -40 + i * 2.6 + rnd() * 1.6, z: 1.6 + rnd() * 3.0, v: 1.0 + rnd() * 0.25 });
+  for (let i = 0; i < (tier === 'low' ? 10 : 22); i++) walkers.push({ x: -40 + i * 2.6 + rnd() * 1.6, z: 1.3 + rnd() * 1.9, v: 1.0 + rnd() * 0.25 });
   const crowd = createCrowd({ rt, spots: walkers.map((w) => ({ at: [w.x, 0, w.z], yaw: Math.PI / 2 })), bodies: CROWD, clips: { idle: 'walk' }, tier, sit: false });
   group.add(crowd.group);
   const hagrid = figure('hagrid', { rt, seed: 11 });
@@ -191,33 +286,50 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   hagrid.group.position.set(...STATION.hagrid);
   hagrid.group.rotation.y = -Math.PI / 2 - 0.35;
   group.add(hagrid.group);
+  // his lantern: an iron frame round the flame’s glass, a ring to hold it by, its light
   const lantern = new THREE.Group();
-  const lanternGlass = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, 0.22), new MeshBasicNodeMaterial({ color: new THREE.Color(1, 0.7, 0.35).multiplyScalar(4), fog: false }));
-  lanternGlass.material.userData.noHouse = true;
-  const lanternLight = new THREE.PointLight(0xffb066, 16, 14, 1.7);
-  lantern.add(lanternGlass, lanternLight);
+  const LK = createRoomKit({ tier });
+  const LS = shapes(LK);
+  LS.cyl('iron', 0, -0.17, 0, 0.1, 0.11, 0.03, 'y', { seg: 8 });
+  LS.cyl('iron', 0, 0.16, 0, 0.05, 0.12, 0.07, 'y', { seg: 8 });
+  for (let i = 0; i < 4; i++) LS.rod('iron', [Math.cos(i * 1.571 + 0.785) * 0.1, -0.16, Math.sin(i * 1.571 + 0.785) * 0.1], [Math.cos(i * 1.571 + 0.785) * 0.1, 0.13, Math.sin(i * 1.571 + 0.785) * 0.1], 0.008, { seg: 4 });
+  LS.ring('iron', 0, 0.25, 0, 0.06, 0.008, 'z', { seg: 10, tube: 4 });
+  LS.cyl(LK.glow('#ffb45c', 2.2, { transparent: true, opacity: 0.9 }), 0, -0.01, 0, 0.085, 0.085, 0.28, 'y', { seg: 8, open: true });
+  LS.ball(LK.glow('#fff0c0', 5), 0, -0.04, 0, 0.04, { sy: 1.8, seg: 8 });
+  LK.build(lantern, { shadows: false });
+  const lanternLight = new THREE.PointLight(0xffb066, 30, 16, 1.6);
+  // (a lantern held up lights the face over it: a little of its light put where his face can take it)
+  const face = new THREE.PointLight(0xffb878, tier === 'low' ? 0 : 9, 7, 1.5);
+  face.position.set(STATION.hagrid[0] - 2.2, 2.7, STATION.hagrid[2] + 1.9);
+  group.add(face);
+  lantern.add(lanternLight);
   group.add(lantern);
-  K.build(group);
+  const built = K.build(group, { shadows: false });
   const hand = new THREE.Vector3();
   const inv = new THREE.Matrix4();
   let t = 0;
-  const walkAt = [];
+  // (the walkers’ places, written in place each frame: nothing made in the loop)
+  const spots = walkers.map((w) => ({ at: [w.x, 0, w.z], yaw: Math.PI / 2 }));
+  const base = lights.map((l) => l.intensity);
 
   return {
     group,
     lights,
     ready: Promise.all([crowd.ready, hagrid.ready]),
-    step(dt, { camera } = {}) {
+    info: () => ({ ...built, steam: steam.count, lights: lights.length + 2 }),
+    step(dt, { camera, beat } = {}) {
       t += dt;
-      steam.update(t);
-      for (const l of lights) l.intensity = 10 * (0.94 + 0.06 * Math.sin(t * 6 + l.position.x));
-      walkAt.length = 0;
-      for (const w of walkers) {
+      // (gas, not candles: the lamps breathe a little, the fire more)
+      for (let i = 0; i < lights.length; i++) lights[i].intensity = base[i] * (0.96 + 0.04 * Math.sin(t * 5.3 + i * 1.9));
+      if (fire.intensity) fire.intensity = 12 * (0.8 + 0.14 * Math.sin(t * 11.3) + 0.06 * Math.sin(t * 23.7));
+      for (let i = 0; i < walkers.length; i++) {
+        const w = walkers[i];
         w.x += w.v * dt;
-        if (w.x > STATION.hagrid[0] - 2.5) w.x -= 50;
-        walkAt.push({ at: [w.x, 0, w.z], yaw: Math.PI / 2 });
+        // (they turn off the platform short of Hagrid; in his close shot, short of the camera, so nobody walks across it)
+        if (w.x > (beat === 'hagrid' ? STATION.hagrid[0] - 7 : STATION.hagrid[0] - 2.5)) w.x -= 50;
+        spots[i].at[0] = w.x;
       }
-      crowd.move(walkAt);
+      crowd.move(spots);
       crowd.step(dt, { camera });
       hagrid.tick(dt);
       // the lantern in his hand, or held up where his hand would be before he has come
@@ -226,22 +338,22 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
         b.getWorldPosition(hand);
         inv.copy(group.matrixWorld).invert();
         hand.applyMatrix4(inv);
-        lantern.position.set(hand.x, hand.y - 0.22, hand.z);
+        lantern.position.set(hand.x, hand.y - 0.3, hand.z);
       } else lantern.position.set(STATION.hagrid[0] - 0.4, 2.3, STATION.hagrid[2] + 0.3);
-      lanternLight.intensity = 16 * (0.9 + 0.1 * Math.sin(t * 9.7));
+      lanternLight.intensity = 30 * (0.9 + 0.1 * Math.sin(t * 9.7));
     },
     dispose() {
       crowd.dispose();
       hagrid.dispose();
       steam.dispose();
       K.dispose();
+      LK.dispose();
+      for (const m of own) m.dispose();
       sign.geometry.dispose();
       sign.material.dispose();
       signTex?.dispose();
       villageGeo.dispose();
       villageMat.dispose();
-      lanternGlass.geometry.dispose();
-      lanternGlass.material.dispose();
       group.removeFromParent();
     },
   };
@@ -264,44 +376,4 @@ function paintSign(text) {
   g.textBaseline = 'middle';
   g.fillText(text.toUpperCase(), c.width / 2, c.height / 2 + 6);
   return c;
-}
-
-// Steam off the engine: cards rising from the chimney and spreading, and a
-// low rolling bank along the carriages, each on its own life, on the GPU.
-function createSteam({ at, along, ground, z, tier }) {
-  const n = { low: 30, mid: 60, high: 110, ultra: 140 }[tier] ?? 90;
-  const geo = new THREE.PlaneGeometry(1, 1);
-  const seeds = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) seeds.set([Math.random(), Math.random(), Math.random(), i < n * 0.6 ? 1 : 0], i * 4);
-  geo.setAttribute('aSteam', new THREE.InstancedBufferAttribute(seeds, 4));
-  const mat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-  mat.userData.noHouse = true;
-  const a = attribute('aSteam', 'vec4');
-  const life = fract(time.mul(mix(float(0.09), float(0.16), a.y)).add(a.x));
-  // from the chimney: up and drifting back; else along the train low, spreading
-  const chimney = vec3(float(at[0]).sub(life.mul(9).mul(a.z.add(0.5))), float(at[1]).add(life.mul(life.oneMinus().mul(2).add(5))), float(at[2]).add(a.z.sub(0.5).mul(life).mul(4)));
-  const low = vec3(mix(float(along[0]), float(along[1]), a.z), float(ground).add(life.mul(1.1)), float(z).add(life.mul(2.2)).add(a.y.mul(1.2)));
-  const centre = mix(low, chimney, a.w);
-  const size = mix(float(1.4), float(4.2), life).mul(mix(float(0.8), float(1.2), a.y));
-  const mv = modelViewMatrix.mul(vec4(centre, 1));
-  mat.vertexNode = cameraProjectionMatrix.mul(mv.add(vec4(positionGeometry.xy.mul(size), 0, 0)));
-  const r = length(uv().sub(0.5)).mul(2);
-  const puff = smoothstep(1, 0.15, r).mul(mx_fractal_noise_float(vec3(uv().mul(3).add(a.x.mul(10)), life), 3).mul(0.5).add(0.65));
-  const fade = smoothstep(0, 0.12, life).mul(smoothstep(1, 0.55, life));
-  mat.colorNode = vec3(0.62, 0.64, 0.7);
-  mat.opacityNode = puff.mul(fade).mul(mix(float(0.13), float(0.22), a.w));
-  const mesh = new THREE.InstancedMesh(geo, mat, n);
-  const ident = new THREE.Matrix4();
-  for (let i = 0; i < n; i++) mesh.setMatrixAt(i, ident);
-  mesh.frustumCulled = false;
-  mesh.renderOrder = 9;
-  return {
-    mesh,
-    update() {},
-    dispose() {
-      geo.dispose();
-      mat.dispose();
-      mesh.dispose?.();
-    },
-  };
 }

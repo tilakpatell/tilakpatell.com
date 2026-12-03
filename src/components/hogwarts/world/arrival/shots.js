@@ -143,11 +143,11 @@ export function shotFor(beat, k, { anchors = ANCHORS_A, route = routeOf(anchors.
     // the station (world/arrival/station.js: the platform runs along +x, the train on its −z side,
     // Hagrid at its far end by the engine)
     case 'station':
-      return { at: add(S, [lerp(-30, -24, smooth(t)), lerp(3.6, 3.0, t), lerp(9.5, 8.5, t)]), look: add(S, [lerp(6, 2, t), 2.4, -2.2]), fov: 46 };
+      return { at: add(S, [lerp(-18, -10, smooth(t)), lerp(4.6, 3.1, smooth(t)), lerp(10.5, 8.8, t)]), look: add(S, [lerp(9, 6, t), lerp(2.6, 2.1, t), -1.6]), fov: 46 };
     case 'hagrid':
       return { at: add(S, [lerp(11.6, 12.3, smooth(t)), 1.42, 4.7]), look: add(S, [17.2, 2.2, 2.2]), fov: 40 };
     case 'platform':
-      return { at: add(S, [lerp(-10, 7, smooth(t)), 1.5, 3.7]), look: add(S, [lerp(6, 18, smooth(t)), 1.7, 2.0]), fov: 50 };
+      return { at: add(S, [lerp(-10, 7, smooth(t)), 1.55, 4.3]), look: add(S, [lerp(6, 18, smooth(t)), 1.7, 2.0]), fov: 50 };
     // down the bank to the jetty, the castle across the water for the first time
     case 'path': {
       const at = [lerp(-20, -8, smooth(t)), 0, lerp(36, 22, smooth(t))];
