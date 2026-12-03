@@ -276,7 +276,8 @@ function build(rt, ctx = {}) {
   const trees = christmas(plan, { load: opts.load ?? ((url) => rt?.assets?.gltf?.(url)) });
   // the room’s own light: the candles’ warmth from above, the stone’s cool bounce from below
   // (the candles are the light: warm on what faces up to them, a dimmer warmth up under the roof)
-  const hemi = new THREE.HemisphereLight(0xffc888, 0x5a3c24, 0.5);
+  // (on low, with no lamps hung in the field, the fill is all the light there is: paler, so stone stays stone)
+  const hemi = tier === 'low' ? new THREE.HemisphereLight(0xffe9d2, 0x6a5a4c, 0.9) : new THREE.HemisphereLight(0xffc888, 0x5a3c24, 0.5);
   const daylight = new THREE.DirectionalLight(0xdfe6f0, 0);
   daylight.position.set(-20, 30, 6);
   group.add(ware.group, hourglasses.group, candles.group, ceiling.group, banners.group, windows.group, pools.mesh, shades.mesh, flames.mesh, tapersLit.mesh, washes.mesh, trees.group, hemi, daylight, daylight.target);
@@ -375,7 +376,7 @@ function build(rt, ctx = {}) {
         daylight.intensity = up * 1.2;
         // (by day the candles burn low; at night they are the light)
         candles.set({ dim: 1 - up * 0.45 });
-        hemi.intensity = 0.5 + up * 0.6;
+        hemi.intensity = (tier === 'low' ? 0.9 : 0.5) + up * 0.6;
       }
     },
     info: () => ({ ...countOf(group), candles: candles.count, hourglasses: hourglasses.shown(), crowd: folk?.crowd.info() ?? null }),

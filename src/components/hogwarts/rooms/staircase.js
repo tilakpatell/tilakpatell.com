@@ -161,7 +161,7 @@ function build(rt, ctx = {}) {
   const windows = createWindows(shell.windows);
   windows.set({ day: 0, dusk: 0.15 });
   // (the torches’ warmth a little everywhere, so the far walls read as stone and the well as depth, not as night)
-  const hemi = new THREE.HemisphereLight(0xffc890, 0x4a3424, lit ? 0.75 : 1.2);
+  const hemi = lit ? new THREE.HemisphereLight(0xffc890, 0x4a3424, 0.55) : new THREE.HemisphereLight(0xffe9d2, 0x6a5a4c, 1.1);
   group.add(windows.group, portraits.group, flames.mesh, washes.mesh, hemi);
   // the gilt and the iron catch the torches: the room’s little reflection, as the hall’s
   let env = null;

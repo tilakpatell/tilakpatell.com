@@ -7,6 +7,12 @@
 // walls; Esc is the way out (the kit’s Exit says so), and E at one of its
 // doors goes on into the next room or out.
 //
+// A room is seen by its own light, not the hour outside: the host puts out every light
+// outside it, rights its hemisphere lights (their sky is toward where they stand in the
+// world), turns off the look’s bounce of the lawn, and sets the look’s full light and the
+// exposure (a room’s `full`, `exposure` and `shade` say otherwise; the defaults 1.2, 1.6
+// and a warm dark). The grounds’ next relight puts theirs back.
+//
 //   ROOM_ORIGIN: [x, y, z]   (rooms/index.js’s, Lane C’s, when it lands)
 //   LOCAL: { id: { name, load } } the rooms this lane has made, until the registry lists them
 //   solidsOf(colliders) → [{ at, r }]: circles for the walk (a box laid as a row of them)
@@ -139,15 +145,27 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
       for (const l of dark) l.visible = true;
       dark.clear();
       if (wasFog) scene.fog = wasFog;
+      if (bounceWas != null) house.uniforms.uLookBounce.value.y = bounceWas;
+      bounceWas = null;
     }
   };
+  // (the look bounces the grounds’ green up onto whatever is low over the ground and faces sideways or down;
+  // a room stands far under the ground, so every wall in it took the lawn’s colour: off while a room is up)
+  let bounceWas = null;
   // a room’s own light to measure by (the house look’s “full light” and the exposure it is seen at: the
   // grounds set theirs by the hour, and a room gone into at noon was judged by the sun; theirs comes
   // back with the grounds’ next relight)
   const FULL = new Color(1, 1, 1);
-  const lightRoom = (r) => {
+  const lightRoom = (r, outdoor) => {
+    // (an outdoor set, the village’s street, is seen by the grounds’ own hour: only its shade is its own)
+    if (outdoor) return house?.set?.({ shadow: new Color(r.shade ?? 0x2e2219) });
     house?.set?.({ shadow: new Color(r.shade ?? 0x34261b) });
     house?.light?.({ ambient: { color: FULL, intensity: r.full ?? 1.2 } });
+    const bounce = house?.uniforms?.uLookBounce?.value;
+    if (bounce && bounceWas == null) {
+      bounceWas = bounce.y;
+      bounce.y = 0;
+    }
     const renderer = rt?.gfx?.renderer;
     if (renderer) renderer.toneMappingExposure = r.exposure ?? 1.6;
   };
@@ -230,6 +248,9 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
       id = roomId;
       const o = originOf(room);
       room.group.position.set(...o);
+      // (a hemisphere light’s sky is toward where it stands in the world, and a room stands two kilometres under
+      // the grounds: left where the room put it, its sky was the floor’s and every floor went unlit)
+      room.group.traverse?.((l) => l.isHemisphereLight && l.position.set(-o[0], Math.abs(o[1]) + 1000, -o[2]));
       scene.add(room.group);
       house?.adopt?.(room.group);
       // (the look’s shade a room’s own warm dark, not the grounds’ night blue; the world’s relight puts it
@@ -237,7 +258,7 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
       if (!Array.isArray(room.origin)) {
         if (hidden) hideOutside(false);
         hideOutside(true);
-        lightRoom(room);
+        lightRoom(room, Boolean(LOCAL[roomId]?.hub));
         hidden = true;
       } else if (hidden) {
         hideOutside(false);

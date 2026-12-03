@@ -41,6 +41,39 @@ describe('the room host', () => {
     expect(scene.fog).not.toBeNull();
   });
 
+  it('lights a room by its own light: outside lights put out, its hemisphere’s sky overhead, the lawn’s bounce off', async () => {
+    const group = new THREE.Group();
+    const fill = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
+    const lamp = new THREE.PointLight(0xffffff, 5);
+    group.add(fill, lamp);
+    const scene = new THREE.Scene();
+    const sun = new THREE.DirectionalLight(0xffffff, 3);
+    const boat = new THREE.PointLight(0xffffff, 9);
+    const off = new THREE.PointLight(0xffffff, 9);
+    off.visible = false;
+    scene.add(sun, boat, off);
+    const bounce = new THREE.Vector3(1.5, 0.5, 0.6);
+    const looks = [];
+    const house = { uniforms: { uLookBounce: { value: bounce } }, set: (o) => looks.push(o), light: (o) => looks.push(o) };
+    const renderer = { toneMappingExposure: 0.4 };
+    const host = createRoomHost({ rt: { gfx: { renderer } }, scene, camera: new THREE.PerspectiveCamera(), house, lights: [sun], load: async () => roomOf({ group, exposure: 1.9 }) });
+    await host.enter('test', { walk: false });
+    // (not turned down to nothing: a light at no strength is still in every material’s loop)
+    expect([sun.visible, boat.visible, off.visible]).toEqual([false, false, false]);
+    expect([fill.visible, lamp.visible]).toEqual([true, true]);
+    scene.updateMatrixWorld(true);
+    const at = fill.getWorldPosition(new THREE.Vector3());
+    expect(at.y).toBeGreaterThan(0);
+    expect([at.x, at.z]).toEqual([0, 0]);
+    expect(bounce.y).toBe(0);
+    expect(renderer.toneMappingExposure).toBe(1.9);
+    expect(looks.some((o) => o.ambient)).toBe(true);
+    host.leave();
+    // (what was out before stays out; the bounce is the grounds’ again)
+    expect([sun.visible, boat.visible, off.visible]).toEqual([true, true, false]);
+    expect(bounce.y).toBe(0.5);
+  });
+
   it('never takes a room’s own at(…) for where it stands (the staircase has one)', async () => {
     const { host } = hostWith(roomOf({ at: () => {} }));
     const room = await host.enter('test', { walk: false });
