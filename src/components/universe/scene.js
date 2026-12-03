@@ -210,6 +210,7 @@ import { NPCS, visitorsOf } from './npcs/index';
 import { tells } from './npcRules';
 import { createStanding } from './standing';
 import { createWanted } from './wanted';
+import { inThe, jurisdictionAt, jurisdictionOf } from './jurisdiction';
 import { createLaw } from './law';
 import { readBuildWire, readTune, tuneKey, writeBuild } from './shipyard/build';
 import { readLooks } from '../rickmorty/wardrobe/looks';
@@ -518,9 +519,9 @@ export async function create(canvas, ctx) {
   // key from the upper left.
   const key = new THREE.DirectionalLight('#fff8f0', 2.35);
   key.position.copy(LIGHT).multiplyScalar(50);
-  const fill = new THREE.DirectionalLight('#8ea2ff', 0.45);
+  const fill = new THREE.DirectionalLight('#8497e6', 0.36);
   fill.position.set(0.7, -0.4, -0.3).multiplyScalar(50);
-  const ambient = new THREE.AmbientLight('#b8c4ff', 0.4);
+  const ambient = new THREE.AmbientLight('#a9b6ea', 0.31);
   scene.add(key, fill, ambient);
   // the house look (lib/three/house) on the map's ships, stations and
   // landmarks: their shade the colour of the space light, as in every world.
@@ -776,8 +777,9 @@ export async function create(canvas, ctx) {
   const farStars = createFarStars(map, { places: FAR_STARS.map((p) => ({ ...p, group: planetOf[p.id]?.group ?? deep.groupOf(p.id) ?? null })), skyFar: SKY_FAR, slots: FAR_SLOTS, slotSize: spaceBudget.slotSize, discs: spaceBudget.discs });
   // the endless space (expanse/scene/expanse.js) round the camera, the site's own places kept clear; lane 4a's things drawn near
   const universe = typeof ctx.universe === 'bigint' ? ctx.universe : UNIVERSE;
+  const thingDrawers = createThingDrawers({ budget: () => spaceBudget, tier }); // (lane 4a's things drawn near; its black hole's lens: bend)
   const expanse = createExpanse(map, {
-    drawers: createThingDrawers({ budget: () => spaceBudget, tier }).drawers,
+    drawers: thingDrawers.drawers,
     universe,
     tier,
     workers: sectorPools(ctx.rt?.workers, spaceBudget),
@@ -788,6 +790,7 @@ export async function create(canvas, ctx) {
     prepare: (o) => sendAndWarm(o), dress: (look, o, build) => landing.dress(look, o, build), // (both declared further down)
     keyed: import.meta.env.DEV,
     onSector: (id) => {
+      if (state.note?.law && state.note.until > wall()) return; // (the law's word on crossing the line stays up: wantedNote)
       if (inExpanse(id) && id !== 'E:0,0') state.note = { text: chartSector(id) ?? regionNote(id) ?? `The Expanse · ${id}`, until: wall() + 3.5 };
     },
   });
@@ -1197,7 +1200,7 @@ export async function create(canvas, ctx) {
     const side = lawAt(state.kind, holderNow) ?? sideFor(state.kind);
     emit({ type: 'event', id: 'standing', sub: e.level, side: side?.id ?? null }); // (whose: a good level pays, for that universe)
     const who = { law: LAW_NAME[side?.law] ?? 'The law', civil: 'The ordinary ships', outlaw: 'The pirates' }[e.axis];
-    const word = { wanted: 'have you marked: wanted', suspect: 'are watching you', trusted: 'trust you', feared: 'fear you', hero: 'call you a hero', friend: 'call you a friend' }[e.level];
+    const word = { wanted: 'count you an enemy', suspect: 'are watching you', trusted: 'trust you', feared: 'fear you', hero: 'call you a hero', friend: 'call you a friend' }[e.level];
     if (word) state.note = { text: `${who} ${word}`, until: wall() + 5 };
   };
   // something worth paying for (economy.js's EARN): the page earns it into
@@ -1215,17 +1218,33 @@ export async function create(canvas, ctx) {
     pay(as, n);
     law?.crime(what, state.ship); // (and a crime, if it's one: wanted.js)
   };
-  // the law's chase (wanted.js, law.js): stars and a price on your head,
-  // the side's police sent by stars, bounty hunters by the bounty, paid off
+  // the law's chase (wanted.js, law.js): stars and a price on your head for
+  // a crime (never for a fight you didn't start), the sector's own, the
+  // side's police sent by stars, bounty hunters by the bounty, paid off
   // out of the wallet where you land
   const wanted = createWanted({ storage: remembered });
   const lawSaid = (e) => wantedNote(e);
+  // the sector the ship's in, for the law (jurisdiction.js): looked up four
+  // times a second, not every frame
+  let placeWas = null;
+  let placeAt = -Infinity;
+  const placeNow = () => {
+    if (!state.ship) return placeWas;
+    if (placeWas && state.clock - placeAt < 0.25) return placeWas;
+    placeAt = state.clock;
+    const j = jurisdictionAt(state.ship.x, state.ship.y ?? 0, state.ship.z);
+    if (j.key !== placeWas?.key) placeWas = j;
+    return placeWas;
+  };
+  // whose law is on you here: the holder's or the crew's (sides.js), and nobody's in a pirate haven
+  const lawHere = () => (placeNow()?.lawless ? null : lawAt(state.kind, holderNow));
   const law = hunters
     ? createLaw({
         wanted,
         hunters,
         traffic,
-        side: () => lawAt(state.kind, holderNow),
+        side: lawHere,
+        place: placeNow,
         difficulty: diff,
         bounty: (tier, ship) => {
           events.happen('bounty', ship, { force: true, hold: true }); // (past the zone and the calm; after the arrival's minute, a big one and a full budget)
@@ -1237,12 +1256,21 @@ export async function create(canvas, ctx) {
   // what the law's doing, on the HUD's note and from the crew (Comms: an
   // event, by what happened)
   const STAR = '★';
+  const sectorName = (key) => inThe(jurisdictionOf(key)?.name ?? key);
   const wantedNote = (e) => {
-    const note = (text, s = 4) => (state.note = { text, until: wall() + s });
+    const note = (text, s = 4) => (state.note = { text, until: wall() + s, law: true });
     if (e.type === 'wanted' && e.stars > e.was) {
-      note(`Wanted ${STAR.repeat(e.stars)}: ${wanted.bounty} ¢ on your head`);
+      note(`Wanted ${STAR.repeat(e.stars)} in ${sectorName(wanted.sectorKey)}: ${wanted.bounty} ¢ on your head`);
       emit({ type: 'event', id: 'wanted', sub: e.stars });
-    } else if (e.type === 'witness') note('A witness is running to the law: stop them, or get clear');
+    } else if (e.type === 'escaped') {
+      // (over the sector's line: its law stays behind, its bounty stays posted)
+      note(e.bounty ? `Out of ${sectorName(e.from)}: its law stays behind, ${e.bounty} ¢ still posted there` : `Out of ${sectorName(e.from)}: its law stays behind`, 5);
+      emit({ type: 'event', id: 'wanted', sub: 'lost' });
+    } else if (e.type === 'followed') note(`Your bounty is known in ${sectorName(e.key)} too: they’re still on you`, 5);
+    else if (e.type === 'entered') note(`${e.bounty} ¢ on your head in ${sectorName(e.key)}: its patrols know you`, 5);
+    else if (e.type === 'notice') note(e.reach === Infinity ? 'Most Wanted: your bounty is out in every sector' : 'Your bounty is out to the sectors next door', 5);
+    else if (e.type === 'fined') note(e.left ? `Brought in: −${e.amount} ¢ off your bounty, ${e.left} ¢ still owed` : `Brought in: −${e.amount} ¢, and your bounty is paid`, 5);
+    else if (e.type === 'witness') note('A witness is running to the law: stop them, or get clear');
     else if (e.type === 'silenced') note('No witnesses left', 2.5);
     else if (e.type === 'search') {
       note('Out of sight: they’re searching for you');
@@ -1255,6 +1283,14 @@ export async function create(canvas, ctx) {
     else if (e.type === 'hunter') note(e.tier >= 3 ? 'The price on your head has every hunter out' : 'A bounty hunter has come for your bounty', 3.5);
     else if (e.type === 'paid') note(`Bounty paid off: −${e.amount} ¢`);
     else if (e.type === 'owed') note(`A ${e.bounty} ¢ bounty on you: ${e.need} ¢ more to pay it off`, 4);
+  };
+  // what the nav map says of it (whereNow.js): the stars and the bounty
+  // known in this sector, a haven's no law, and the biggest bounties posted elsewhere
+  const lawWhere = () => {
+    const here = placeNow();
+    if (!here || (!wanted.sideId && !here.lawless)) return null;
+    const elsewhere = wanted.notices().filter((n) => !n.known).slice(0, 3).map((n) => ({ key: n.key, name: sectorName(n.key), bounty: n.bounty }));
+    return { stars: wanted.stars, bounty: wanted.bounty, lawless: Boolean(here.lawless), elsewhere };
   };
   const npcs = hunters ? createNpcs(map, { fleet, memory: npcMemory }) : null; // (the named characters: npcRules.js's brains)
   // the crew's war (front.js): its front out in deep space, a battle there
@@ -2783,7 +2819,8 @@ export async function create(canvas, ctx) {
   // a pirate on someone else, or a character who turned on you)
   const killed = (hh) => {
     if (!hh.faction) return;
-    // (one of the law's: a crime, and it pays nothing)
+    // (one of the police the law sent: a crime, and it pays nothing; the law's
+    // own fighters that came for you are a hunter like any other: law.js)
     if (law?.killed(hh.faction, state.ship)) {
       for (const e of standing.note('killHunter')) stood(e);
       return;
@@ -3190,7 +3227,7 @@ export async function create(canvas, ctx) {
     npcs?.clear();
     engine?.set({ speed: 0, boost: false, on: false });
     if (by) net?.down(by, rammed); // everyone hears who got you
-    law?.down(); // (the chase is over; the bounty isn't)
+    law?.down(props.wallet ?? null); // (the chase is over; brought down with the law on you, it takes what it can of the bounty)
     podDrop();
     emit({ type: 'destroyed' });
     retarget(650);
@@ -3513,19 +3550,36 @@ export async function create(canvas, ctx) {
   // or its shadow would fill the screen from a long way off and hide
   // everything round it; falling in after the ship, it's let go, and the
   // shadow takes the screen
+  // One lens: the Maw's, or out in the generated universe the black hole
+  // the camera's nearest (things/gargantuans.js's, the same drawing many
+  // times the size, its bending faded in with it), each out to the same
+  // share of its shadow (LENS_FAR, LENS_FRONT: the Maw's 3,500 and 625)
   const lensAt = new THREE.Vector3();
   const lensCam = new THREE.Vector3();
+  const lensView = new THREE.Vector3();
+  const lensN = new THREE.Vector3();
+  const lensFar = { at: new THREE.Vector3(), r: 0 };
+  const MAW_N = new THREE.Vector3(...DISK_N);
+  const LENS_FAR = 3500 / MAW.shadow;
+  const LENS_FRONT = 625 / MAW.shadow;
   const bend = () => {
-    const L = deep.lens?.();
+    const far = reduced ? null : thingDrawers.lens();
+    const L = far ? lensFar : deep.lens?.();
     if (!L || reduced) return post.lens(0, 0, 0);
+    if (far) {
+      lensFar.at.set(far.at[0], far.at[1], far.at[2]);
+      lensFar.r = far.r;
+      lensN.set(far.axis[0], far.axis[1], far.axis[2]);
+    } else lensN.copy(MAW_N);
+    const fade = far ? far.k : 1;
     map.localToWorld(lensAt.copy(L.at));
     const d = lensAt.distanceTo(camera.position);
-    const plunge = state.crash?.swallow ? plungeAt(state.crash.age) : 0;
+    const plunge = !far && state.crash?.swallow ? plungeAt(state.crash.age) : 0;
     if (d < L.r * 1.05) return post.lens(0.5, 0.5, 4, { front: 0, black: 9 }); // in past it: nothing but black
-    const front = Math.min(lensAt.clone().applyMatrix4(camera.matrixWorldInverse).z * -1 - L.r * 1.6, 625);
+    const front = Math.min(lensView.copy(lensAt).applyMatrix4(camera.matrixWorldInverse).z * -1 - L.r * 1.6, L.r * LENS_FRONT);
     lensAt.project(camera);
-    if (d > 3500 || lensAt.z > 1 || Math.abs(lensAt.x) > 1.6 || Math.abs(lensAt.y) > 1.6) return post.lens(0, 0, 0);
-    const z = L.r / (d * tanHalf) / 2; // (as a share of the canvas's height)
+    if (d > L.r * LENS_FAR || lensAt.z > 1 || Math.abs(lensAt.x) > 1.6 || Math.abs(lensAt.y) > 1.6) return post.lens(0, 0, 0);
+    const z = (L.r / (d * tanHalf) / 2) * fade; // (as a share of the canvas's height)
     const held = z / Math.sqrt(1 + (z / 0.3) ** 2);
     const r = held + (z - held) * plunge;
     // the shadow's edge on the canvas: the sphere's, pushed out by the bending
@@ -3533,8 +3587,8 @@ export async function create(canvas, ctx) {
     const edge = (S + Math.sqrt(S * S + 4 * r * r)) / 2;
     // turned the way its disk goes round, as seen from this side of it
     map.worldToLocal(lensCam.copy(camera.position)).sub(L.at);
-    const facing = Math.sign(lensCam.dot(new THREE.Vector3(...DISK_N))) || 1;
-    const twist = -(0.1 + 0.45 * state.pull + 1.6 * plunge) * facing;
+    const facing = Math.sign(lensCam.dot(lensN)) || 1;
+    const twist = -(0.1 + 0.45 * (far ? 0 : state.pull) + 1.6 * plunge) * facing;
     post.lens((lensAt.x + 1) / 2, (lensAt.y + 1) / 2, r, { front, twist, black: edge });
   };
 
@@ -3680,7 +3734,7 @@ export async function create(canvas, ctx) {
     npcWorld.hunters = live ? hunters.targets : [];
     npcWorld.heat = state.heat;
     npcWorld.shield = state.shield;
-    npcWorld.wanted = standing.wanted;
+    npcWorld.wanted = law ? law.known : standing.wanted; // (an inspector's scan finds a bounty that's known here, not what you've shot down)
     npcWorld.feared = standing.feared;
     npcWorld.friend = standing.friend;
     // (what's coming next, picked now, only while there's someone to tell you)
@@ -3788,7 +3842,7 @@ export async function create(canvas, ctx) {
     powers.frame(dt, live);
     unique.frame(dt);
     if (law) law.step(dt, live, { heat: state.heat });
-    else wanted.side(lawAt(state.kind, holderNow)?.id ?? null);
+    else (wanted.side(lawHere()?.id ?? null), wanted.sector(placeNow()));
     if (wingmen) helpFrom(dt, t, live);
     farFights.update(dt, state.fights, camera); // (what the far play has burning: events/playFar.js, in events.update)
     if (npcs) meet(dt, t, live);
@@ -5093,13 +5147,13 @@ export async function create(canvas, ctx) {
     const gunBusy = gunPortal.update(dt);
     const fxBusy = crashBusy || popBusy || gunBusy || Boolean(state.crash?.swallow);
     if (traffic) {
-      for (const e of traffic.update(dt, t, flying() && !state.crash && !state.dive ? state.ship : null, { fight: Boolean(hunters?.active), feared: standing.feared, wanted: standing.wanted || wanted.stars > 0, here: events.life(), solids: solidsNow })) {
+      for (const e of traffic.update(dt, t, flying() && !state.crash && !state.dive ? state.ship : null, { fight: Boolean(hunters?.active), feared: standing.feared, wanted: wanted.bounty > 0 || wanted.stars > 0, here: events.life(), solids: solidsNow })) {
         if (e.type === 'spotted') {
           law?.spotted(); // (the law's eyes on you: wanted.js)
-          // a patrol of the law going past has seen a wanted pilot: they come
-          // (once in a while), and the crew say so; with the law (law.js),
-          // it's the stars that bring them
-          if (hunters && state.ship && !state.crash && !hunters.active && state.clock - spottedAt > SPOTTED_EVERY && !wanted.stars) {
+          // a patrol of the law going past has known a pilot with a bounty
+          // on them here: they come (once in a while), and the crew say so;
+          // with the law (law.js), it's the stars that bring them
+          if (hunters && state.ship && !state.crash && !hunters.active && state.clock - spottedAt > SPOTTED_EVERY && !wanted.stars && wanted.bounty > 0) {
             spottedAt = state.clock;
             if (law) law.crime('busted', state.ship);
             else hunters.pack(e.faction, state.ship, { size: 2, ace: false, heat: state.heat });
@@ -5189,7 +5243,7 @@ export async function create(canvas, ctx) {
     const dockedNow = places.docked();
     if (dockedNow !== state.dockedAt) {
       state.dockedAt = dockedNow;
-      if (dockedNow) (sellData(dockedNow), checkHold(dockedNow));
+      if (dockedNow) (sellData(dockedNow), checkHold(dockedNow), law?.arrive(props.wallet ?? null)); // (and a bounty known here paid off, as at a hand-made place)
     }
     // a long jump's next hop, once the hyperdrive's charged and the ship's still where the last one left it
     if (state.hop && !state.jump && !state.auto && !state.pending && state.ship) {
@@ -6166,7 +6220,7 @@ export async function create(canvas, ctx) {
       return travel(id, drive);
     },
     ...places.handle, chart: (q) => charted.rows(q), // (the generated places: one found, or null and a 'found' event when its sector lands; one fetched; those round the ship; lane 3's lookup, which never fetches; and what the nav map's chart shows)
-    where: createWhere({ state, wall, onFoot, pilots, traffic, front: () => front, places, events, holder: () => holderNow, label: fightLabel, generated: () => planetsAround(expanse.sectors().values(), state.ship, state.spaceT, { surveyed: new Set(thingPlay.surveys()) }) }), // (what the nav map reads, four times a second: whereNow.js; the planets round the ship, places/genMarks.js)
+    where: createWhere({ state, wall, onFoot, pilots, traffic, front: () => front, places, events, holder: () => holderNow, label: fightLabel, generated: () => planetsAround(expanse.sectors().values(), state.ship, state.spaceT, { surveyed: new Set(thingPlay.surveys()) }), law: () => lawWhere() }), // (what the nav map reads, four times a second: whereNow.js; the planets round the ship, places/genMarks.js)
     // the whole map: the view pulls out while you keep the ship (false
     // without one; the page clears the selection instead)
     whole() {

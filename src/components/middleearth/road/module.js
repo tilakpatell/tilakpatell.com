@@ -46,6 +46,8 @@ import { createLamps } from './lamps';
 import { CASTS } from './stages/parts';
 import { createDoing } from './doing';
 import { createClear, tooNear } from './clear';
+import { createRiders } from './riders';
+import { stepOf } from './riders.rules';
 import { LINES } from './voicelines';
 import { ease as easePose } from './director';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
@@ -236,6 +238,20 @@ export default {
     const doing = createDoing({ stages: STAGES, beatsOf: BEATS_OF, lines: LINES, tell, say: (who, text) => ambience.say(who, text), clip: (id) => ambience.clip(id), reduced });
     doing.jumped(clock.s);
     let present = []; // the ids walking now, as the last frame had them
+    // the others riding the Road now (the page's room of them, handed in by
+    // online(): ./riders.rules.js), drawn on the verge of the stage you're in,
+    // on its land or on what its scene carries the walkers over it on
+    let others = null;
+    let stageNow = 0;
+    let rode = 0; // (their clock)
+    const riders = createRiders({
+      height: (x, z) => {
+        const ground = lands.heightAt(x, z);
+        const floor = scenes.floor(stageNow, x, z);
+        return floor == null ? ground : Math.max(ground, floor);
+      },
+    });
+    scene.add(riders.group);
     const look = { yaw: 0, pitch: 0 };
     // who walks with you: made as they join, gone as they leave
     const cast = new Map(); // id → walker
@@ -521,6 +537,11 @@ export default {
         relight();
         const here = frame(dt);
         report(here, dt);
+        // (where you are, to the others on the Road, and they here)
+        stageNow = here.index;
+        const room = others?.() ?? null;
+        room?.pose(...stepOf(here, clock.speed));
+        riders.update(room?.list() ?? [], here.local, (rode += dt), dt);
         lands.step();
         vision = stepVision(vision, dt, { on: visionOn || fxVision });
         road.uVision.value = vision.amount;
@@ -610,6 +631,11 @@ export default {
       get s() {
         return clock.s;
       },
+      // the page's room of the others riding (towns/useTravellers.js), as a
+      // getter: it comes and goes with the visitor's going online
+      online(get) {
+        others = typeof get === 'function' ? get : null;
+      },
       dispose() {
         save();
         rt.input?.unbind?.();
@@ -621,6 +647,7 @@ export default {
         if (shadowWas) Object.assign(renderer.shadowMap, shadowWas);
         if (exposureWas != null) renderer.toneMappingExposure = exposureWas;
         scatter.dispose();
+        riders.dispose();
         for (const k of kits.values()) k.dispose();
         sky.dispose();
         scenes.dispose();
