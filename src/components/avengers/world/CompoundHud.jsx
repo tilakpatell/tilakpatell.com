@@ -3,7 +3,7 @@ import { audioContext } from '../../../lib/audio';
 // the kit by its parts: its barrel (index.js) brings the Battlefront screens and their data
 import '../../../runtime/hud/hud.css';
 import Hud from '../../../runtime/hud/Hud.jsx';
-import Menu, { MenuItem } from '../../../runtime/hud/Menu';
+import Menu, { MenuItem, ViewItem } from '../../../runtime/hud/Menu';
 import Objective from '../../../runtime/hud/Objective';
 import Toast from '../../../runtime/hud/Toast';
 import Bubble from '../../../runtime/hud/Bubble';
@@ -19,7 +19,7 @@ import { clock, stoneFor, stoneLine } from './labels';
 // compound's own Stark glass (world.css skins the kit's parts): the title
 // and the objective, with the tour's clock under it while one's on; on the
 // right the map, the stones, the backpacks and one Menu (the buildings, the
-// settings, photo mode, the swing tour, the players, the site's guide and
+// settings, photo mode, the view, the swing tour, the players, the site's guide and
 // the way out); the doors' cards and the hints over the foot, and on a
 // phone the thumbs. ./CompoundWorld.jsx's frame loop writes the numbers that
 // change every frame straight into the elements it holds the refs of (no
@@ -30,7 +30,7 @@ const LORE = {
   on: 'Everyone else online here shows as a hologram: they can’t touch your games, nor you theirs',
 };
 
-export default function CompoundHud({ touch, gl, prog, hud, sim, enter, portal, trav, list, setList, tuning, setTuning, photo, photoMode, changePhoto, onSavePhoto, settings, changeSettings, tourMsg, welcome, pack, trick, styleRef, tourRef, map, bubble, bubbleRef, tourBest, styleBest, found, toTour, travel, onStick }) {
+export default function CompoundHud({ touch, gl, prog, hud, sim, enter, portal, trav, list, setList, tuning, setTuning, photo, photoMode, changePhoto, onSavePhoto, settings, changeSettings, first, turnView, tourMsg, welcome, pack, trick, styleRef, tourRef, map, bubble, bubbleRef, tourBest, styleBest, found, toTour, travel, onStick }) {
   const { pathname } = useLocation();
   const here = hud.near ? prog.places.find((p) => p.id === hud.near) : null;
   const herePortal = hud.portal && !here;
@@ -88,6 +88,7 @@ export default function CompoundHud({ touch, gl, prog, hud, sim, enter, portal, 
               <MenuItem onClick={() => photoMode(true)} title="Stop time, put the camera anywhere round him, and save a picture">
                 Photo {!touch && <kbd>P</kbd>}
               </MenuItem>
+              <ViewItem view={first ? 'first' : 'third'} onToggle={turnView} />
               <MenuItem className="cw-tour" onClick={toTour} title="Rings round the compound, against the clock: through the first red ring to start">
                 Swing tour {tourBest != null && <b>{clock(tourBest)}</b>}
               </MenuItem>

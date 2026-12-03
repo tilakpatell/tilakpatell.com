@@ -6,6 +6,7 @@ import { local, useFrameLoop, useInView, useMediaQuery } from '../../../lib/hook
 import { debugOn, debugPanel } from '../../../lib/debugPanel';
 import { readPad, typing } from '../../games/pad';
 import { fitCanvas } from '../../../runtime/hud';
+import { SEAT_WORDS, VIEW_CODE } from '../../../lib/viewMode';
 import Pollos from '../Pollos';
 import { rankFor } from '../metherria/rules';
 import { CAREER, readCareer } from './career';
@@ -33,7 +34,9 @@ import { throttled } from '../../worlds/loadingSteps';
 // Online (the site's own switch), everyone else driving Albuquerque shows as
 // a ghost Aztek, and you in theirs (the Middle-earth towns' travellers, a
 // room of its own: ../../middleearth/towns/useTravellers.js); in a place,
-// you're out of their sight till you're back in the car.
+// you're out of their sight till you're back in the car. V (or the Menu)
+// goes from the chase camera to the driver's seat and back (lib/viewMode;
+// the scene's ./seat.js); every visit opens behind the car.
 
 const Metherria = lazy(() => import('../metherria/Metherria'));
 const CasaTranquila = lazy(() => import('../casa/CasaTranquila'));
@@ -203,6 +206,14 @@ function World({ api, prog, snap, inside, enter, gl, setGl, announce, toast, set
       setToast({ text: 'Have an A1 day!', at: Date.now() });
     }, WASH.seconds * 1000);
   }, [api, setToast]);
+  // V, or the Menu's own item: into the driver's seat and back out behind the car
+  const [first, setFirst] = useState(false);
+  const turnView = useCallback(() => {
+    const s = sim.current;
+    s.first = !s.first;
+    setFirst(s.first);
+    setToast({ text: `${SEAT_WORDS[s.first ? 'first' : 'third']}.`, at: Date.now() });
+  }, [setToast]);
   // on to the next time of day: the sun runs round to it
   const nextTime = useCallback(() => {
     const a = api.current;
@@ -329,7 +340,7 @@ function World({ api, prog, snap, inside, enter, gl, setGl, announce, toast, set
   const live = gl === 'on' && inView && !inside;
   const near = hud.near;
   const acts = useRef(null);
-  acts.current = { near, enter, nextTime, runDelivery, throwPizza, washCar, recover };
+  acts.current = { near, enter, nextTime, runDelivery, throwPizza, washCar, recover, turnView };
   const liveRef = useRef(live);
   liveRef.current = live;
   // the engine starts with the first key or touch (a browser plays nothing before one)
@@ -370,6 +381,7 @@ function World({ api, prog, snap, inside, enter, gl, setGl, announce, toast, set
       if (key === 'b') a.recover();
       if (key === 'p') a.throwPizza();
       if (key === 'h') honk();
+      if (e.code === VIEW_CODE && !e.repeat) a.turnView();
       if (key === 'o') {
         setTuning((v) => !v);
         setList(false);
@@ -528,7 +540,7 @@ function World({ api, prog, snap, inside, enter, gl, setGl, announce, toast, set
     tv?.pose(stepOf(s.car));
     s.others = tv ? tv.list() : [];
     try {
-      a.render({ car: s.car, hank, traffic: s.traffic, t: s.t, heat: s.heat, near: at?.id ?? null, steer: s.steer, throttle, handbrake, slip, onRoad: surface !== 'sand', asphalt, bump, follow: set.camera, travellers: s.others }, ms);
+      a.render({ car: s.car, hank, traffic: s.traffic, t: s.t, heat: s.heat, near: at?.id ?? null, steer: s.steer, throttle, handbrake, slip, onRoad: surface !== 'sand', asphalt, bump, follow: set.camera, travellers: s.others, first: s.first }, ms);
     } catch {
       a.dispose();
       api.current = null;
@@ -595,7 +607,7 @@ function World({ api, prog, snap, inside, enter, gl, setGl, announce, toast, set
     <div ref={box} className="abq-world-stage" data-touch={touch || undefined}>
       <canvas ref={canvas} className="abq-world-canvas" data-on={gl === 'on' || undefined} aria-label="Albuquerque from above Walt’s Aztek: the desert, the Sandias, and the roads into town" role="img" />
       <LoadingVeil shown={gl === 'loading'} progress={prep.value} step={prep.step} title="Driving into Albuquerque" />
-      <AbqHud touch={touch} gl={gl} prog={prog} snap={snap} rank={rank} blue={blue} speedo={speedo} map={map} trav={trav} hud={hud} toast={toast} here={here} inside={inside} enter={enter} throwPizza={throwPizza} washCar={washCar} runDelivery={runDelivery} nextTime={nextTime} clock={clock} tuning={tuning} setTuning={setTuning} list={list} setList={setList} onStick={onStick} wake={wake} hand={hand} driving={driving} changeDriving={changeDriving} travel={travel} />
+      <AbqHud touch={touch} gl={gl} prog={prog} snap={snap} rank={rank} blue={blue} speedo={speedo} map={map} trav={trav} hud={hud} toast={toast} here={here} inside={inside} enter={enter} throwPizza={throwPizza} washCar={washCar} runDelivery={runDelivery} nextTime={nextTime} clock={clock} tuning={tuning} setTuning={setTuning} list={list} setList={setList} onStick={onStick} wake={wake} hand={hand} driving={driving} changeDriving={changeDriving} travel={travel} view={first ? 'first' : 'third'} turnView={turnView} />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { CYBERTRON_KEYS, CYBERTRON_TOUCH } from './cybertron';
 import { TRIBUTE_KEYS, TRIBUTE_PAD, TRIBUTE_TOUCH } from './mario64';
 import { C137 } from './c137';
 import { HOGWARTS_KEYS, HOGWARTS_TOUCH } from './hogwarts';
+import { SEAT_ROW, VIEW_ROW } from '../../lib/viewMode';
 
 // What the guide says about each page: a line on what it is, its controls
 // (`keys` for a keyboard, `touch` for a phone; each a list of groups, a group
@@ -107,7 +108,7 @@ export const PAGES = {
     keys: [
       { label: 'Flying', rows: [...fly(), ['hold S', 'Drop out of a lane'], ['hold W', 'Carry on through a junction'], ['M', 'The nav map: pick a place and a drive'], ['J', 'Jump to the place picked'], ['P', 'Rick’s portal gun: a portal ahead to his dimension (or home); fly into it'], ['E / Enter', 'Land or dock where you are'], ['H', 'The Hangar: crew, arms, powers and the shipyard'], ['C', 'The Hangar, on your crew'], ['O', 'Flight settings'], ['Esc', 'Back out to the whole universe']] },
       { label: 'On foot', rows: [['W A S D', 'Walk'], ['Q E', 'Step sideways'], ['Shift', 'Run'], ['Space', 'Jump'], ['Click, then the mouse', 'Look round (Esc lets go)'], ['F / Click', 'Fire (held, the gun keeps firing at its own pace: bursts and pellets as it has them, the gun picked in the Hangar’s Arms)'], ['R', 'Vent the gun’s heat (overheated, hit the sweet spot)'], ['G', 'Through a door, or back into the ship; anywhere else, your crew member’s ability: Rick’s portal hop, Morty’s and Jesse’s sprint, Walt’s fulminate, Han’s detonite charge, Chewie’s leap, Luke’s Force push, Artoo’s booster rockets (held)'], ['V', 'Their second: an overcharge (no heat and a harder shot), a medpack, Luke’s repulse or Artoo’s patch-up'], ['X', 'Play the other one of your crew'], ['B', 'Rick’s next gadget: the portal gun, the freeze ray, the shrink ray'], ['P', 'Out of their eyes, and back'], ['Enter', 'Into the planet’s page']] },
-      { label: 'On the nav map', rows: [['+ − 0', 'Zoom in, out, back to the ship'], ['Drag', 'Move the chart'], ['Shift and drag', 'Tilt and turn it (a right drag too); Look straight down puts it back']] },
+      { label: 'On the nav map', rows: [['W A S D / ← ↑ ↓ →', 'Drive the ship across the chart; it’s put where it stops, parked at a place it stops beside'], ['Click the chart', 'The ship flies itself there'], ['+ − 0', 'Zoom in, out, back to the ship'], ['Drag', 'Move the chart'], ['Shift and drag', 'Tilt and turn it (a right drag too); Look straight down puts it back']] },
     ],
     touch: [
       {
@@ -172,7 +173,7 @@ export const PAGES = {
           ['Tab', 'Swap to your crewmate'],
           ['L', 'Lock on: the camera stays on the one you’re squared up to (L again lets go)'],
           ['B', 'Hold for the emote wheel (a hero from the 2017 game does its own four)'],
-          ['P', 'Out of your own eyes, and back (a figure from the 2017 game, on foot, on a computer)'],
+          ['P', 'Out of your own eyes, and back (on foot, on a computer; a figure from the 2017 game holds its gun as the game does)'],
           ['Esc', 'The menu: the world and the ways on, settings, help and the site’s pages'],
         ],
       },
@@ -245,12 +246,13 @@ export const PAGES = {
           ['X', 'Take down your own turret, within 30 m'],
           ['L', 'Land, on a planet you came down to from the universe: low and slow, on the nearest flat ground'],
           ['T', 'Take off, back out to orbit of that planet'],
+          SEAT_ROW,
         ],
       },
       { label: 'Landed', rows: [['G', 'Get out, and back in by the ship'], ['T', 'Take off to orbit'], ['Shift / R', 'Lift off and fly on']] },
-      { label: 'On foot', rows: [['W S / ↑ ↓', 'Walk and back up'], ['A D / ← →', 'Turn'], ['Q E', 'Step aside'], ['Shift', 'Run'], ['Space', 'Jump']] },
+      { label: 'On foot', rows: [['W S / ↑ ↓', 'Walk and back up'], ['A D / ← →', 'Turn'], ['Q E', 'Step aside'], ['Shift', 'Run'], ['Space', 'Jump'], VIEW_ROW] },
     ],
-    touch: [{ rows: [['Stick', 'Fly: up is the nose down, to the side a bank; on foot, walk'], ['+ −', 'Faster and slower; landed, + lifts off and flies on'], ['Minimap', 'Tap it for the planet map; drag to look about, pinch to zoom, tap for a waypoint'], ['Build', 'A turret on the ground under you'], ['Land', 'The button at the foot, low and slow'], ['Get out', 'And get back in, by the ship'], ['Take off', 'Back out to orbit']] }],
+    touch: [{ rows: [['Menu', 'View: the chase camera or the cockpit; on foot, over the shoulder or through their eyes'], ['Stick', 'Fly: up is the nose down, to the side a bank; on foot, walk'], ['+ −', 'Faster and slower; landed, + lifts off and flies on'], ['Minimap', 'Tap it for the planet map; drag to look about, pinch to zoom, tap for a waypoint'], ['Build', 'A turret on the ground under you'], ['Land', 'The button at the foot, low and slow'], ['Get out', 'And get back in, by the ship'], ['Take off', 'Back out to orbit']] }],
     tips: [
       ['The ground', 'Made as you fly, from the planet’s seed: the same planet is the same land every time, however far you go.'],
       ['Echo Base', 'On Hoth, straight ahead from where you start: a flat field the snow eases into.'],
@@ -330,11 +332,12 @@ export const PAGES = {
           ['E', 'Starboard guns'],
           ['Click / Space', 'Fire the side you’re looking at (move the mouse to look)'],
           ['1 2 3', 'Pick a refit'],
+          ['V', 'Look from the helm, or from astern of her'],
           ['P', 'Pause'],
         ],
       },
     ],
-    touch: [{ label: 'Dead man’s tide', rows: [['Stick', 'Sail'], ['Tap', 'The buttons to fire each side']] }],
+    touch: [{ label: 'Dead man’s tide', rows: [['Stick', 'Sail'], ['Tap', 'The buttons to fire each side'], ['Eye', 'The button at the top: look from the helm, and back']] }],
     tips: [
       ['Dead man’s tide', 'You’re Jack Sparrow at the Black Pearl’s helm. Gold arcs on the water show what each side can reach. Sink the patrol, take the four chests, silence the fort (keep off the red rings), then the Flying Dutchman and the kraken. A controller works too.'],
       ['The captain’s effects', 'The compass points at what you want most: press it to want something else. Drink the rum, all of it. Press the jar of dirt until it tells you what’s inside.'],
@@ -353,6 +356,7 @@ export const PAGES = {
           ['C', 'Down (and land)'],
           ['Shift', 'Flat out: past about 430 km/h the air breaks with a boom'],
           ['Drag / ← ↑ ↓ →', 'Look round'],
+          VIEW_ROW,
           ['J / F / Click', 'Punch (a little way off, he lunges); held, he takes hold of a foe or a car, and lets go to throw it'],
           ['Space, over a foe', 'Dive onto them, from 30 m up or more: the higher, the harder'],
           ['Shift, on the ground', 'Block a swing; the punch after it counts double'],
@@ -375,13 +379,14 @@ export const PAGES = {
           ['J / Click', 'Punch'],
           ['K / Right-click', 'Dodge'],
           ['Tab', 'Next target'],
+          VIEW_ROW,
           ['P', 'Pause'],
         ],
       },
     ],
     touch: [
-      { label: 'The city', rows: [['Stick', 'Fly (on the left)'], ['Up', 'Up'], ['Down', 'Down'], ['Boost', 'Flat out'], ['Punch', 'Punch']] },
-      { label: 'Think, Mark!', rows: [['Stick', 'Left of the screen steers'], ['Drag', 'Right of the screen looks'], ['Tap', 'Punch'], ['Dodge', 'Dodge']] },
+      { label: 'The city', rows: [['Stick', 'Fly (on the left)'], ['Up', 'Up'], ['Down', 'Down'], ['Boost', 'Flat out'], ['Punch', 'Punch'], ['Menu', 'View: over the shoulder, or through his eyes']] },
+      { label: 'Think, Mark!', rows: [['Stick', 'Left of the screen steers'], ['Drag', 'Right of the screen looks'], ['Tap', 'Punch'], ['Dodge', 'Dodge'], ['View', 'Over the shoulder, or through his eyes']] },
     ],
     tips: [
       ['A pad', 'In the city: the left stick flies, the right stick looks, A goes up, B down, RT is flat out, X punches and Y goes in.'],
@@ -485,10 +490,10 @@ export const PAGES = {
       { label: 'On the ground', rows: [['W A S D / ← ↑ ↓ →', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump (at a wall: run up it)'], ['Drag', 'Look round'], ['E / Enter', 'Go in at a door'], ['M', 'Things to do: the buildings, with Go there'], ['Esc', 'Out of a game']] },
       { label: 'Swinging', rows: [['hold Space', 'In the air: web a roof edge, tree or mast and swing'], ['Right-click', 'Hold to swing, too'], ['Shift', 'In the air: zip'], ['Q', 'Launch to a perch'], ['T', 'A flip (or a twist, with a direction held)']] },
       { label: 'In the armour', rows: [['W A S D', 'Fly (it leans into its speed)'], ['Space', 'Climb'], ['Shift', 'Come down'], ['E', 'Step out, wherever you are']] },
-      { label: 'Anywhere', rows: [['O', 'Settings'], ['P', 'Photo mode: drag the camera round him, [ and ] for the lens']] },
+      { label: 'Anywhere', rows: [VIEW_ROW, ['O', 'Settings'], ['P', 'Photo mode: drag the camera round him, [ and ] for the lens']] },
     ],
     touch: [
-      { rows: [['Stick', 'Walk (all the way to run)'], ['Jump', 'Hold in the air to swing (at a wall: run up it)'], ['Zip', 'Zip'], ['Perch', 'Launch to a perch'], ['Trick', 'A flip in the air']] },
+      { rows: [['Stick', 'Walk (all the way to run)'], ['Jump', 'Hold in the air to swing (at a wall: run up it)'], ['Zip', 'Zip'], ['Perch', 'Launch to a perch'], ['Trick', 'A flip in the air'], ['Menu', 'View: over the shoulder, or through his eyes']] },
       { label: 'In the armour', rows: [['Stick', 'Fly'], ['Up', 'Hold to climb'], ['Down', 'Hold to come down'], ['Step out', 'Out of the armour']] },
     ],
     tips: [
@@ -502,8 +507,8 @@ export const PAGES = {
   },
   '/scranton': {
     about: ABOUT['/scranton'],
-    keys: [{ rows: [...WALK, ['1 2 3 4', 'Pick what to say'], ['Space / Enter', 'Go on (a talk), throw (paper toss)'], ['Esc', 'Leave a job']] }],
-    touch: [{ rows: [...WALK_TOUCH, ['Tap', 'The prompt, and what to say']] }],
+    keys: [{ rows: [...WALK, VIEW_ROW, ['1 2 3 4', 'Pick what to say'], ['Space / Enter', 'Go on (a talk), throw (paper toss)'], ['Esc', 'Leave a job']] }],
+    touch: [{ rows: [...WALK_TOUCH, ['Tap', 'The prompt, and what to say'], ['View', 'Its chip under the map: out of Jim’s eyes, and back']] }],
     tips: [
       ['The office from above', 'Further down: pick a desk to visit someone (on a phone, tap a name under the plan).'],
       ['The paper airplane', 'It glides down the page with you as you scroll.'],
@@ -553,11 +558,12 @@ export const PAGES = {
           ['T', 'The time of day'],
           ['P', 'Throw a pizza on the roof (at Walt’s house)'],
           ['H', 'The horn'],
+          ['V', 'Driver’s seat or chase camera'],
           ['O', 'Driving settings'],
         ],
       },
     ],
-    touch: [{ label: 'Driving', rows: [['Stick', 'Drive'], ['Slide', 'Hold into a turn: the handbrake']] }],
+    touch: [{ label: 'Driving', rows: [['Stick', 'Drive'], ['Slide', 'Hold into a turn: the handbrake'], ['Menu', 'View: the chase camera or the driver’s seat']] }],
     tips: [
       ['Walt’s Metherria', 'Cook to order, Papa’s style: take the ticket at the hatch, then work the stations along the bench. Every station is scored, and so is the wait. From day three Hank drops by (press H to hide the batch).'],
       ['The title card', 'Type a name and it becomes a Breaking Bad title card.'],
@@ -580,6 +586,7 @@ export const PAGES = {
           ['E', 'Talk, take, ride, get in the cruiser: whatever the prompt says'],
           ['F', 'Fire the portal gun (on a planet the cruiser landed on)'],
           ['M', 'Things to do'],
+          ['V', 'Third or first person (P, on Gazorpazorp)'],
           ['B', 'Hold for the emote wheel'],
           ['H', 'The Hangar: the crew’s looks, and the cruiser’s arms, powers, skills and shipyard (C, on a small planet, opens it on the crew)'],
           ['Esc', 'On Gazorpazorp, the menu: the world, Back to space, the Hangar, settings and help (on a planet you walked into, the portal behind you is the way out)'],
@@ -609,8 +616,8 @@ export const PAGES = {
   },
   '/c-137/citadel': {
     about: ABOUT['/c-137/citadel'],
-    keys: [{ rows: [...WALK, ['1 2 3 4', 'Answer'], ['Space', 'Drop a wafer (Simple Rick’s)'], ['Esc', 'Leave a scene'], ['H', 'The Hangar: the crew’s looks, and the cruiser’s arms, powers, skills and shipyard'], ['C', 'The Hangar, on the crew']] }],
-    touch: [{ rows: [...WALK_TOUCH, ['Tap', 'The prompt, and the answers']] }],
+    keys: [{ rows: [...WALK, VIEW_ROW, ['1 2 3 4', 'Answer'], ['Space', 'Drop a wafer (Simple Rick’s)'], ['Esc', 'Leave a scene'], ['H', 'The Hangar: the crew’s looks, and the cruiser’s arms, powers, skills and shipyard'], ['C', 'The Hangar, on the crew']] }],
+    touch: [{ rows: [...WALK_TOUCH, ['Tap', 'The prompt, and the answers'], ['View', 'Its chip under the map: out of Rick’s eyes, and back']] }],
     tips: [
       ['Morty Day Care', 'Six Mortys are loose. They run from you, so come at them from the far side and drive them through the gate.'],
       ['Simple Rick’s', 'Lay the next layer as the dispenser swings over the stack. What hangs over is cut off. Three good wafers.'],
@@ -629,13 +636,14 @@ export const PAGES = {
           ['Space / Z', 'Jump (hold to jump higher)'],
           ['X / Enter', 'Read a sign, play the Game Boy or the N64, go down a pipe'],
           ['Q E', 'Turn the camera'],
+          VIEW_ROW,
           ['Drag', 'Turn the island'],
           ['+ − / wheel', 'Zoom'],
           ['M', 'The cartridges, with hints'],
         ],
       },
     ],
-    touch: [{ rows: [['Pad', 'Walk'], ['A', 'Jump'], ['B', 'Read, play, go down'], ['Drag', 'Turn the island']] }],
+    touch: [{ rows: [['Pad', 'Walk'], ['A', 'Jump'], ['B', 'Read, play, go down'], ['Drag', 'Turn the island'], ['Menu', 'View: over the shoulder, or through his eyes']] }],
     tips: [
       ['The cartridges', 'Eight of them, each one a project of mine, hidden round the island.'],
       ['Mind', 'Jump on the walkers; walking into one hurts. A plant won’t come up while you stand on its pipe. Three hearts, and a “?” block gives one back.'],
@@ -692,11 +700,12 @@ export const PAGES = {
           ['1 – 9 / wheel', 'The hotbar'],
           ['E', 'The inventory and its 2 × 2 crafting'],
           ['Q', 'Drop one of what you hold (Ctrl Q: all)'],
+          ['V / F5', 'First or third person'],
           ['Esc', 'Pause'],
         ],
       },
     ],
-    touch: [{ rows: [['Stick', 'Walk'], ['Drag', 'Look'], ['Jump', 'Jump; swim up'], ['Sneak', 'Sneak']] }],
+    touch: [{ rows: [['Stick', 'Walk'], ['Drag', 'Look'], ['Jump', 'Jump; swim up'], ['Sneak', 'Sneak'], ['Pause', 'The game menu, and the view: first or third person']] }],
     tips: [
       ['The game itself', 'With the password, Minecraft 1.12.2 and 1.8.8 run right here (Eaglercraft): singleplayer worlds saved on this device, worlds to import and export, and Open to LAN for friends. Its controls are the game’s own.'],
       ['The tribute', 'Without it, the tribute built for this site: the keys above.'],
@@ -723,11 +732,13 @@ export const PAGES = {
   },
   '/music': {
     about: ABOUT['/music'],
-    keys: [{ label: 'The courtyard', rows: [['W A S D', 'Walk'], ['← →', 'Turn'], ['Drag', 'Look round'], ['E', 'Play the instrument you’re by']] }, { label: 'The sitar', rows: [['hold Space', 'A chikari roll']] }],
+    keys: [{ label: 'The courtyard', rows: [['W A S D', 'Walk'], ['← →', 'Turn'], ['Drag', 'Look round'], ['E', 'Sit down to the instrument you’re by'], ['Esc', 'Get up again']] }, { label: 'The sitar and the jal tarang', rows: [['1 to = , Q to ]', 'The frets, or the bowls, in order'], ['hold Space', 'A chikari roll']] }],
     touch: [{ label: 'The courtyard', rows: [...WALK_TOUCH, ['Tap', 'An instrument’s button to play it']] }],
     tips: [
-      ['Tune up', 'Pick a Sa and a raga (forty of them, or one of your own), then start the tanpura.'],
-      ['Play', 'Click the sitar’s frets, the harmonium’s keys or the tabla. Everything tunes to the same Sa. Record the room keeps what you play.'],
+      ['Tune up', 'Pick a Sa and a raga (nearly fifty of them, or one of your own), then start the tanpura.'],
+      ['The hour', 'The courtyard keeps the hour of the raga you tune to: dawn for Bhairav, the dead of night for Malkauns, rain for Megh. This hour’s raga picks one for the time it is where you are.'],
+      ['Play', 'Click the sitar’s frets, the harmonium’s keys, the tabla or the jal tarang’s bowls. Everything tunes to the same Sa. Record the room keeps what you play.'],
+      ['The codex', 'Kirtans of the Swaminarayan sant-poets: find one, read and hear it on Anirdesh, and tune the room to its raga.'],
     ],
   },
   '/terminal': {

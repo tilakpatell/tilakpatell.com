@@ -11,7 +11,8 @@
 // Into the village’s buckets (./buckets.js), in the house’s own frame
 // (x along the front, z out of it, y up from its ground).
 //
-//   buildHouse(bk, M, site, plan, { spare }) → { smoke: [[x, y, z]] the chimney tops in the set, sign }
+//   buildHouse(bk, M, site, plan, { spare, fine }) → { smoke: [[x, y, z]] the chimney tops in the set, sign }
+//     (fine: the buckets’ zone its near detail goes in, none: in with the rest)
 //     M: ./materials.js’s mats; site: ./layout.js’s
 
 import * as THREE from 'three';
@@ -93,6 +94,7 @@ function turned(F, [ox, oz], ry) {
       F.box(mat, hx, y, hz, w, h, d, { ...o, ry: (o.ry ?? 0) + ry });
       return T;
     },
+    fine: () => turned(F.fine?.() ?? F, [ox, oz], ry),
   };
   return T;
 }
@@ -114,16 +116,18 @@ function casement(F, M, { x, y, w, h, z, lit, tint, boarded = false, fine = true
   snowCap(F, M, x, y - 0.08, z + 0.15, w + 0.26, 0.3);
   if (!boarded) {
     if (fine) {
+      // (merged apart, in the house’s near zone: past a few dozen metres nobody can make them out)
+      const N = F.fine?.() ?? F;
       // (the drip over the head, throwing its shadow down the glass)
-      F.box(M.timber, x, y + h + 0.09, z + 0.16, w + 0.34, 0.07, 0.3);
+      N.box(M.timber, x, y + h + 0.09, z + 0.16, w + 0.34, 0.07, 0.3);
       const ty = y + h * 0.72;
-      F.box(M.timber, x, ty - 0.03, zf - 0.04, w, 0.06, D - 0.1);
+      N.box(M.timber, x, ty - 0.03, zf - 0.04, w, 0.06, D - 0.1);
       // the iron opening lights, one each side of the mullion, below the transom
       const lw = w / 2 - 0.03;
       for (const s of [-1, 1]) {
         const lx = x + s * (w / 4 + 0.015);
-        for (const sy of [y + 0.01, ty - 0.05]) F.box(M.iron, lx, sy, zg + 0.015, lw - 0.02, 0.025, 0.02);
-        for (const sx of [-1, 1]) F.box(M.iron, lx + (sx * (lw - 0.045)) / 2, y + 0.01, zg + 0.015, 0.025, ty - y - 0.04, 0.02);
+        for (const sy of [y + 0.01, ty - 0.05]) N.box(M.iron, lx, sy, zg + 0.015, lw - 0.02, 0.025, 0.02);
+        for (const sx of [-1, 1]) N.box(M.iron, lx + (sx * (lw - 0.045)) / 2, y + 0.01, zg + 0.015, 0.025, ty - y - 0.04, 0.02);
       }
     }
     F.add(lit ? M.glassLit : M.glassDark, glazing(w, h, x, y), { at: [x, y + h / 2, zg] });
@@ -165,7 +169,7 @@ function ruin(F, U, M, p) {
 // a shop’s bay window on a wall whose face is at z = front (x along it): a
 // stone riser, the painted frame, the glass full of goods (./dress.js),
 // glazing bars, a little slate roof, its light on the pavement at night
-function bay(F, M, { x, w, front, h, out = 0.48, tone, id, seed, snowSeed, spare, roof = true }) {
+function bay(F, M, { x, w, front, h, out = 0.48, tone, id, seed, snowSeed, spare, roof = true, goods = F }) {
   const sill = 0.6;
   const z1 = front + out;
   F.box(M.stone, x, 0, front + out / 2, w + 0.1, sill, out, { tint: tone.stone });
@@ -174,7 +178,7 @@ function bay(F, M, { x, w, front, h, out = 0.48, tone, id, seed, snowSeed, spare
   for (const s of [-1, 1]) F.box(M.paint, x + (s * w) / 2, sill, z1, 0.1, h, 0.1, { tint: tone.paint });
   const gw = w - 0.1;
   // (what the shop shows, built on its shelves behind the glass: ./dress.js; the bay’s cheeks glazed too)
-  display(F, M, { id, x, w: gw, y0: sill + 0.1, h: h - 0.05, back: front - 0.02, depth: out, seed, spare });
+  display(F, M, { id, x, w: gw, y0: sill + 0.1, h: h - 0.05, back: front - 0.02, depth: out, seed, spare, goods });
   for (const s of [-1, 1]) F.add(M.pane, quad(out, h, [0, 0, 1, 1]), { at: [x + (s * w) / 2, sill + h / 2 + 0.05, front + out / 2], ry: s * (Math.PI / 2) });
   // (the glazing bars: uprights every half metre or so, and a transom)
   const n = Math.max(2, Math.round(gw / 0.55));
@@ -204,19 +208,20 @@ function sideDoor(F, M, { x, w, front, tone }) {
 // back toward the front for one end and the other way for the other
 function endWall(F, M, p, e, { id, tone, spare }) {
   // (a side window is seen side on from the street: its goods the phone’s, a front row and a shelf)
+  // (the goods in a side window in the house’s near zone: the window itself is seen from far down the street)
   const L = F.local({ at: [(e.side * p.w) / 2, 0, 0], ry: (e.side * Math.PI) / 2 });
   for (const it of e.items) {
     const x = -e.side * it.z;
-    if (it.kind === 'bay') bay(L, M, { x, w: it.w, front: 0, h: Math.min(1.8, p.ground - 1.4), out: 0.36, tone, id, seed: id.length * 17 + Math.round(it.z * 5) + e.side, snowSeed: it.z * 5 + e.side, spare: true });
+    if (it.kind === 'bay') bay(L, M, { x, w: it.w, front: 0, h: Math.min(1.8, p.ground - 1.4), out: 0.36, tone, id, seed: id.length * 17 + Math.round(it.z * 5) + e.side, snowSeed: it.z * 5 + e.side, spare: true, goods: L.fine?.() ?? L });
     else if (it.kind === 'door') sideDoor(L, M, { x, w: it.w, front: 0, tone });
     else casement(L, M, { x, y: it.kind === 'window' ? 0.95 : 1.15, w: it.w, h: it.kind === 'window' ? 1.4 : 1.1, z: 0, lit: true, tint: tone.paint, fine: !spare });
   }
 }
 
-export function buildHouse(bk, M, site, p, { spare = false } = {}) {
+export function buildHouse(bk, M, site, p, { spare = false, fine = null } = {}) {
   const { w, d } = p;
   const base = new THREE.Matrix4().compose(new THREE.Vector3(site.at[0], site.ground ?? 0, site.at[1]), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), site.yaw), new THREE.Vector3(1, 1, 1));
-  const F = bk.frame(base);
+  const F = bk.frame(base, { fine });
   const tone = p.tone;
   const wood = p.shack ? M.shackwood : null;
   const walls = wood ?? M.stone;
@@ -237,7 +242,7 @@ export function buildHouse(bk, M, site, p, { spare = false } = {}) {
     }
     pos.needsUpdate = true;
   };
-  const U = bk.frame(base, { deform: bend });
+  const U = bk.frame(base, { deform: bend, fine });
 
   // ── the ground floor ──
   F.box(walls, 0, -0.3, 0, w + 0.24, 0.62, d + 0.24, { tint: tone.stone });

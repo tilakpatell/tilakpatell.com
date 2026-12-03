@@ -3,7 +3,7 @@ import { CHART_VIEWS, DESTINATIONS, destinationById } from '../nav';
 import { MOONS } from '../universes';
 import { SECTORS } from '../layout';
 import { levelOf } from './projection';
-import { HAND_MARKS, isLive, liveMarks, markById, navOpen, openView, presetOf, presetView, REGION_OF } from './marks';
+import { HAND_MARKS, OPEN, isLive, liveMarks, markById, navOpen, openView, presetOf, presetView, REGION_OF } from './marks';
 import { STAGE } from './stage';
 import { NEIGHBOURHOODS } from '../neighbourhoods';
 import { CHART_WORDS, EVENT } from '../words';
@@ -57,16 +57,32 @@ describe('the chart’s marks', () => {
     expect(home).toMatchObject({ focus: [0, 77, 0], range: CHART_VIEWS.home.r, follow: false });
     expect([presetOf(home), levelOf(home.range)]).toEqual(['home', 'system']);
   });
-  // (the view the nav map opens on, NavMap.jsx's and the tests': wider than the places need at the universe
-  // level, STAGE.open times, so the Expanse is round them; in the Curve, close in, as openView has it)
-  it('opens the nav map 2.2 times wider at the universe level, and in the Curve as it was', () => {
-    const [x, y, z] = markById('marvel').at;
-    expect(navOpen({ x, y, z })).toMatchObject({ focus: [x, y, z], range: openView({ x, y, z }).range * STAGE.open, follow: true });
-    expect(STAGE.open).toBe(2.2);
-    expect(levelOf(navOpen({ x, y, z }).range)).toBe('universe');
-    expect(navOpen(null)).toMatchObject({ focus: [0, 0, 0], range: CHART_VIEWS.all.r * STAGE.open, follow: false });
+  // (the view the nav map opens on: close in on the ship, at the map's scale, so the ship is a ship among
+  // what's round it; with no ship, everything, STAGE.open times wider than the places need)
+  it('opens the nav map close in on the ship: as near as it goes at a place, wider the further the nearest one is', () => {
+    const [x, y, z] = markById('home').at;
+    const at = navOpen({ x, y, z });
+    expect(at).toMatchObject({ focus: [x, y, z], range: OPEN.near, follow: true, lens: 'camera' });
+    expect(levelOf(at.range)).toBe('system');
+    // (out past the home system: wide enough for its nearest station to be on the stage, the ship still followed)
+    const out = navOpen({ x: 0, y: 0, z: 1200 });
+    const gap = Math.min(...HAND_MARKS.filter((m) => m.pickable).map((m) => Math.hypot(m.at[0], m.at[2] - 1200) - (m.reach ?? 0)));
+    expect(out.range).toBeGreaterThan(gap * 1.1); // (the nearest place inside the stage, not on its edge)
+    expect(out.range).toBeLessThan(OPEN.far);
+    expect(out.follow).toBe(true);
+    // (beside a world: wide enough for the world's middle, so it's a globe on the stage and not a wall across it)
+    const world = HAND_MARKS.find((m) => m.pickable && m.kind === 'world' && m.reach > 150);
+    const beside = navOpen({ x: world.at[0] + world.reach + 40, y: world.at[1], z: world.at[2] });
+    expect(beside.range).toBeGreaterThan((world.reach + 40) * 1.1);
+    expect(beside.range).toBeLessThan(OPEN.far);
+    // (and never wider than OPEN.far, however far the nearest hand-made place is)
+    expect(navOpen({ x: 9e6, y: 0, z: 9e6 }).range).toBe(OPEN.far);
     const o = SECTORS.rickmorty.origin;
-    expect(navOpen({ x: o[0] + 900, y: 0, z: o[2] })).toEqual(openView({ x: o[0] + 900, y: 0, z: o[2] }));
+    expect(navOpen({ x: o[0] + 900, y: 0, z: o[2] }).range).toBeLessThanOrEqual(OPEN.far);
+  });
+  it('opens on everything with no ship, 2.2 times wider than the places need', () => {
+    expect(STAGE.open).toBe(2.2);
+    expect(navOpen(null)).toMatchObject({ focus: [0, 0, 0], range: CHART_VIEWS.all.r * STAGE.open, follow: false });
   });
 });
 
@@ -115,7 +131,7 @@ describe('what moves, in 3D', () => {
     expect([...moving(now), ...point].filter((m) => !isLive(m))).toEqual([]);
     const rows = ['system', 'station', 'planet', 'moon', 'thing'].map((place, i) => chartRow({ id: `E:1,0:${i}`, place, kind: place === 'system' ? 'star' : place, name: 'Okonkwo', type: 'x', at: [1, 2, 3], color: '#fff', reach: 80, cube: [1, 0, 0] }));
     expect([...HAND_MARKS, ...generatedMarks(rows)].filter(isLive)).toEqual([]);
-    // (nor are the planets round the ship that liveMarks hands after what moves; and the Expanse round it has no names: no mark is a region's)
+    // (nor are the planets round the ship that liveMarks hands after what moves; and the Expanse's few names are areaMarks.js's: no mark here is a region's)
     const still = liveMarks({ ship, generated: [{ id: 'E:1,0:0:0', name: 'Ost', at: [1, 2, 3], color: '#88aa66', tags: [] }] });
     expect(still.map((m) => m.kind)).toEqual(['world']);
     expect(still.filter(isLive)).toEqual([]);
