@@ -93,6 +93,8 @@ export function createLandmarks({ house = null, materials, ground, tier = 'high'
     step(dt, { at = null, act = false, camera = null, speed = 0, wind = 0.4 } = {}) {
       const out = { prompt: null, toast: null, events: [], throw: null, turn: null, fog: 0, creak: 0, whoosh: 0, enter: null };
       const you = at ? [at[0], at[2]] : null;
+      // (the landmarks’ stone is the castle’s: its scans asked for when you come near one that wears it)
+      if (you && !materials.loaded && far.some(([, where]) => Math.hypot(you[0] - where[0], you[1] - where[1]) < 220)) materials.fetch?.();
       // (on low a landmark far off is not drawn: the hut from the lawn, the station from the castle)
       if (you && tier === 'low')
         for (const [part, where] of far) part.group.visible = Math.hypot(you[0] - where[0], you[1] - where[1]) < FAR_LOW;
