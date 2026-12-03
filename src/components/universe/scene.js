@@ -741,7 +741,7 @@ export async function create(canvas, ctx) {
   const curve = createCurve(map);
   const trenches = PLANETS.filter((p) => p.trench).map((p) => createTrench({ at: p.at, r: p.r, trench: p.trench }, { small }));
   for (const tr of trenches) map.add(tr.group);
-  // and a phone out past the belt that nothing mentions (phone.js)
+  // and a phone far out in the dark that nothing mentions (phone.js)
   const phone = createPhone();
   map.add(phone.group);
   // the supernovas, when the director sets one off
@@ -1450,7 +1450,7 @@ export async function create(canvas, ctx) {
     // once each: down is only our guess, and a ghost of one can come back
     // and go down again
     helped: createPayLedger(),
-    phoneNear: false, // at the phone out past the belt (phone.js)
+    phoneNear: false, // at the phone far out in the dark (phone.js)
     phoneIn: false, // flown right into it (it asks once, until you back off)
     deepSaid: false,
     trench: 0, // seconds down in the Death Star's trench
