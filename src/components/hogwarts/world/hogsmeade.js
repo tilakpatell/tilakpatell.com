@@ -63,11 +63,41 @@ export async function createHogsmeade(rt, ctx = {}) {
   const bk = createBuckets();
   const tops = [];
   for (const site of SITES) {
-    const built = buildHouse(bk, M, site, planHouse(site));
+    const built = buildHouse(bk, M, site, planHouse(site), { spare: tier === 'low' });
     tops.push(...built.smoke);
   }
   const street = buildStreet(bk, M, { tier });
   const stats = bk.build(group, { shadows: tier !== 'low' });
+  // (the snow’s thickness and the icicles are there once it has snowed, gone before)
+  const snowy = bk.meshes.filter((m) => m.material === M.drift || m.material === M.ice);
+  for (const m of snowy) m.castShadow = false;
+  // the lamps’ real light: a fixed few (the tier’s), moved to the lamps nearest whoever is looking,
+  // so the count the scene is lit by never changes
+  const lampLights = [];
+  for (let i = 0; i < ({ low: 0, mid: 3, high: 5, ultra: 7 }[tier] ?? 3); i++) {
+    const l = new THREE.PointLight(0xffb060, 0, 15, 1.7);
+    l.position.set(...(street.lamps[i % street.lamps.length] ?? [0, 3, 0]));
+    group.add(l);
+    lampLights.push(l);
+  }
+  const order = street.lamps.map((_, i) => i);
+  const near = new Float32Array(street.lamps.length);
+  let lampK = 0;
+  let sorted = 0;
+  const lightLamps = (camera, dt) => {
+    if (!lampLights.length) return;
+    // (looked at again a few times a second, not every frame; a light moves only when its lamp changes)
+    if (camera && (sorted -= dt) <= 0) {
+      sorted = 0.3;
+      for (let i = 0; i < near.length; i++) near[i] = (street.lamps[i][0] - camera.position.x + group.position.x) ** 2 + (street.lamps[i][2] - camera.position.z + group.position.z) ** 2;
+      order.sort((a, b) => near[a] - near[b]);
+      for (let i = 0; i < lampLights.length; i++) {
+        const at = street.lamps[order[i]];
+        if (at) lampLights[i].position.set(at[0], at[1], at[2]);
+      }
+    }
+    for (const l of lampLights) l.intensity = lampK * 34;
+  };
 
   const sky = createSky();
   group.add(sky.mesh);
@@ -118,6 +148,9 @@ export async function createHogsmeade(rt, ctx = {}) {
     fog.color.setRGB(...L.fog.colour, THREE.SRGBColorSpace);
     fog.density = L.fog.density;
     mv.set({ snow: now.snow, windows: L.windows, lamps: L.lamps });
+    for (const m of snowy) m.visible = now.snow > 0.3;
+    lampK = L.lamps;
+    lightLamps(null, 0);
     smoke.set({ colour: L.smoke });
     // (the house look measures shade by this light and takes its fog from this sky)
     house?.light?.({ sun: key, hemi });
@@ -155,6 +188,7 @@ export async function createHogsmeade(rt, ctx = {}) {
       if (gone) return;
       smoke.step(dt, c.camera ?? null);
       if (c.camera) pines.update(c.camera, dt);
+      lightLamps(c.camera ?? null, dt);
     },
     set(p = {}) {
       if (p.hour != null) now = { ...now, hour: p.hour };
@@ -162,7 +196,7 @@ export async function createHogsmeade(rt, ctx = {}) {
       else if (p.week != null) now = { ...now, snow: snowAt(p.week) };
       relight();
     },
-    info: () => ({ ...countOf(group), merged: stats, houses: SITES.length, lamps: street.lamps.length, puffs: smoke.mesh.count, hour: now.hour, snow: now.snow, scans: Object.keys(scans).length }),
+    info: () => ({ ...countOf(group), lights: lampLights.length, merged: stats, houses: SITES.length, lamps: street.lamps.length, puffs: smoke.mesh.count, hour: now.hour, snow: now.snow, scans: Object.keys(scans).length }),
     dispose() {
       gone = true;
       if (renderer && exposureWas != null) renderer.toneMappingExposure = exposureWas;

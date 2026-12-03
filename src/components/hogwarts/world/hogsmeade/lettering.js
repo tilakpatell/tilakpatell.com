@@ -351,7 +351,7 @@ const GOODS = {
     g.fill();
   },
 };
-const KIND = { honeydukes: 'honeydukes', post: 'post', scrivenshaft: 'scrivenshaft', gladrags: 'gladrags', zonkos: 'zonkos', dervish: 'dervish', tomes: 'tomes', puddifoot: 'puddifoot', spintwitches: 'spintwitches', broomsticks: 'pub', hogshead: 'pub', founders: 'plain' };
+export const KIND = { honeydukes: 'honeydukes', post: 'post', scrivenshaft: 'scrivenshaft', gladrags: 'gladrags', zonkos: 'zonkos', dervish: 'dervish', tomes: 'tomes', puddifoot: 'puddifoot', spintwitches: 'spintwitches', broomsticks: 'pub', hogshead: 'pub', founders: 'plain' };
 
 export function goodsAtlas() {
   const S = 256;
