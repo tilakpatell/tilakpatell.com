@@ -445,6 +445,10 @@ export default function Minecraft({ mode = 'page', onExit = null }) {
               <button type="button" className="mc-btn" onClick={resume} autoFocus>
                 Back to game
               </button>
+              {/* (F5 or V while playing; here for a phone, and for anyone who doesn't know the key) */}
+              <button type="button" className="mc-btn" onClick={() => api()?.turnView()}>
+                View: {ui.seen === 'first' ? 'first person' : 'third person'}
+              </button>
               <button type="button" className="mc-btn" onClick={() => api()?.toTitle()}>
                 Save and quit to title
               </button>

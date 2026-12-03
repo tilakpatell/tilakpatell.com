@@ -11,6 +11,8 @@ describe('the paint jobs', () => {
     expect(PAINTS.filter((p) => p.group === 'company').map((p) => p.id)).toEqual(THEME_ORDER);
     expect(PAINTS.filter((p) => p.group === 'fan').map((p) => p.id)).toEqual(FAN_THEMES.map((f) => f.id));
     expect(PAINTS.filter((p) => p.group === 'earned').map((p) => p.id)).toEqual(['rebel', 'imperial', 'redsquadron', 'citadel', 'pollos', 'huttgold']);
+    // (and the ones a world's achievement earns: Hogwarts' dark spells)
+    expect(PAINTS.filter((p) => p.group === 'world').map((p) => p.id)).toEqual(['nocturne']);
     expect(new Set(PAINTS.map((p) => p.id)).size).toBe(PAINTS.length);
   });
 
