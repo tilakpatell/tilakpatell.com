@@ -288,7 +288,12 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   ashlar.m.emissiveNode = lampOnto(spill);
   if (lampLight) {
     rubble.m.emissiveNode = lampOnto(null);
-    timber.emissiveNode = lampOnto(null);
+    // (and the timber the light thrown up off what is under it: a covered bridge’s roof and braces look down on
+    // its sunlit deck and the grass, which the look’s shade, the albedo times the shade’s colour, never sees, so
+    // they were one black; a share of the day’s full light by how far the face looks down, gone at night with it)
+    const ref = house ? house.uniforms.uLookRef : vec3(1, 1, 1);
+    const down = normalize(normalWorld).y.negate().max(0).mul(0.7).add(0.3);
+    timber.emissiveNode = lampOnto(diffuseColor.rgb.mul(ref).mul(down).mul(0.3));
   }
 
   // the glasshouses’ glass: pale green, thin, the sky through it
