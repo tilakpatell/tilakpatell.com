@@ -12,19 +12,27 @@ describe('the Expanse’s regions', () => {
 
   it('is the same region every time, and different regions differ', () => {
     expect(generatedRegion([30, 0, -12])).toEqual(generatedRegion([30, 0, -12]));
-    const names = new Set();
-    for (let x = -20; x <= 20; x++) for (let z = -20; z <= 20; z++) names.add(generatedRegion([x * 3, 0, z * 3]).name);
-    expect(names.size).toBeGreaterThan(800);
+    const ids = new Set();
+    const feels = new Set();
+    for (let x = -20; x <= 20; x++)
+      for (let z = -20; z <= 20; z++) {
+        const r = generatedRegion([x * 3, 0, z * 3]);
+        ids.add(r.id);
+        feels.add(`${r.kind} ${r.danger} ${r.richness}`);
+      }
+    expect(ids.size).toBe(41 * 41);
+    expect(feels.size).toBeGreaterThan(800);
   });
 
-  it('has every kind, the Quiet most and the forges fewest, and names each for what it is', () => {
+  it('has every kind, the Quiet most and the forges fewest, and gives none a name: the Expanse goes on without titles', () => {
     const count = Object.fromEntries(REGION_KINDS.map((k) => [k.id, 0]));
     for (let x = -40; x <= 40; x++) for (let z = -40; z <= 40; z++) count[generatedRegion([x * 3, 0, z * 3]).kind]++;
     for (const k of REGION_KINDS) expect(count[k.id], k.id).toBeGreaterThan(0);
     expect(count.deep).toBeGreaterThan(count.forge * 3);
     const r = generatedRegion([9, 0, 9]);
     expect(r.id).toBe('R:3,3');
-    expect(r.name).toMatch(new RegExp(`^The [A-Z][a-z]+ ${REGION_KINDS.find((k) => k.id === r.kind).noun}$`));
+    expect(Object.keys(r).sort()).toEqual(['danger', 'id', 'kind', 'richness']);
+    for (const k of REGION_KINDS) expect(Object.keys(k).sort(), k.id).toEqual(['danger', 'id', 'richness', 'weight']);
   });
 
   it('holds danger and richness to 0 … 1, more of both further out', () => {
