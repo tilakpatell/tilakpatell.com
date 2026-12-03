@@ -109,6 +109,7 @@ import { createRoad } from './world/hogsmeade/road';
 import { createLandmarkPlay } from './world/landmarkPlay';
 import { createCurfew } from './play/curfew';
 import { createPresence } from './play/presence';
+import { createOthers } from './play/others';
 import { createCardSpots } from './play/cards';
 import { createDementors, playNotes } from './world/grounds/dementors';
 import { drain, pull } from './rules/dementors';
@@ -524,6 +525,7 @@ export default {
     }, rt.saves);
     const known = (at) => Boolean(at) && (PARTS.includes(at) || BEATS.some((x) => x.id === at));
     if (known(props.at) || !arrival.save.arrived) arrival.start(known(props.at) ? props.at : null);
+    const others = createOthers({ scene, floorAt, rooms, origin: ROOM_AT, walker: () => walker.state, rider: () => broom.rider, away: () => arrival.active || quidditch.playing, keep: carried }); // (the other students online: play/others.js)
 
     const world = {
       ready: rt.gfx?.compile?.(scene, camera),
@@ -534,6 +536,7 @@ export default {
       step(dt, input) {
         const pressed = (name) => (KEYS[name] ?? CLOAK_KEYS[name] ?? []).some((c) => input?.pressed?.has?.(c));
         const awake = Boolean(input?.pressed?.size || input?.pointer?.drag);
+        others.step(dt);
         // (a ride over: its sets are let go a few seconds on, arrivalLater.js)
         if (!arrival.active) arrival.idle(dt);
         // (the arrival on its rails: the grounds go on round it, the walk waits)
@@ -655,6 +658,7 @@ export default {
       out: () => leave(),
       rooms,
       wand,
+      online: (get) => others.online(get), // (the page's room of the other students: HogwartsWorld.jsx)
       // the Marauder’s Map’s view of everyone (hud/MaraudersMap.jsx reads it every frame)
       map: () => night.view(),
       // the night’s: the cloak on and off (the page’s chip), and time on to an hour
@@ -695,6 +699,7 @@ export default {
         road.dispose();
         dementors.dispose();
         presence.dispose();
+        others.dispose();
         cardSpots.dispose();
         wand.dispose();
         quidditch.dispose();

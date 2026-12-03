@@ -5,6 +5,8 @@ import { WorldHost, useWorld } from '../../runtime';
 import { Bubble, Hud, Letterbox, Menu, MenuItem, Objective, Prompt, QuestList, Stick, Toast, TouchButton, letterbox } from '../../runtime/hud';
 import { wayOut } from '../worlds/worlds';
 import hogwartsModule from './module';
+import { ROOM } from './rules/online';
+import { useTravellers } from '../middleearth/shared/travellers';
 import SortingCard from './hud/SortingCard';
 import WandCard, { Scarf } from './hud/WandCard';
 import WordCard from './hud/WordCard';
@@ -50,6 +52,8 @@ const lineFor = (text) => Math.max(2800, 900 + text.length * 52);
 // from the Menu or with a tap of its disc; it reads the world’s night every
 // frame through `map()`, never through React.
 const SAID_FOR = 5000; // ms a commentator's line stays up
+// (the Menu's players line, in the school's words)
+const STUDENTS_LORE = { off: 'Go online, and see the other students here: each a pale figure in robes, their name over them', on: 'Every other student where you are, the grounds or the room you’re in: open your party to invite them, chat or say a quick line' };
 // the classes on the Menu, until the term's lane sends you to them in their rooms
 const LESSON_ITEMS = [
   ['charms', 'Charms: the feather'],
@@ -185,6 +189,13 @@ export default function HogwartsWorld() {
   const { host, status, rt } = useWorld(hogwartsModule, { props, onEvent });
   const api = useCallback(() => (rt?.current?.module === hogwartsModule ? rt.current.world : null), [rt]);
   const night = useCallback(() => api()?.map?.() ?? null, [api]);
+  // the other students online: the room is held here, and the world says
+  // where you are into it and draws them (play/others.js)
+  const trav = useTravellers('hogwarts', status === 'on', ROOM);
+  const travRef = trav.ref;
+  useEffect(() => {
+    if (status === 'on') api()?.online?.(() => travRef.current);
+  }, [status, api, travRef]);
   // the term as it stands when the world comes on (after that, its 'school' events)
   useEffect(() => {
     if (status !== 'on') return;
@@ -291,7 +302,7 @@ export default function HogwartsWorld() {
           <div ref={menu} className="hp-tools">
             <div className="hogwarts-tools">
             {!onRide && <PointsChip ref={chip} house={term?.house ?? 'gryffindor'} />}
-            <Menu className="hogwarts-menu" way={wayOut(pathname)} todo={{ onOpen: () => setList(true), done: term?.done ?? 0, total: term?.total ?? 0 }}>
+            <Menu className="hogwarts-menu" way={wayOut(pathname)} players={{ available: trav.available, on: trav.on, count: trav.count, allies: trav.allies, onJoin: trav.join }} noun="students" lore={STUDENTS_LORE} todo={{ onOpen: () => setList(true), done: term?.done ?? 0, total: term?.total ?? 0 }}>
               {!onRide && term?.leaving && <MenuItem onClick={holdFeast}>The leaving feast</MenuItem>}
               {!onRide && (
                 <MenuItem onClick={() => map.current?.open()} aria-keyshortcuts="M">

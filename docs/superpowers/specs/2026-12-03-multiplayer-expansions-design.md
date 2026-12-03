@@ -229,7 +229,7 @@ seconds.
   hunt”), opening the Play tab.
 - **Tag’s sensor** is `useTravellers`: it hands the link `near(id)` from its
   own room’s rows and your last step, and pokes the pack four times a second
-  while a game is on. All 29 worlds that use it play tag with no change.
+  while a game is on. Every world that uses it plays tag with no change.
 
 ### The wire, and older builds
 
@@ -241,10 +241,16 @@ places are can be read by anyone who can read the room.
 
 ### Reach (the second pull request)
 
-Hogwarts and the Road get the others as every world has them: Hogwarts
-through its runtime module’s `online()` with an area a room (as the Death
-Star’s inside does), the Road through `useTravellers`. Each gets the chip.
-Battlefront stays out: it is `bf2-web`’s engine, not the site’s.
+Hogwarts and the Road get the others as every world has them: the page
+holds the room (`useTravellers`) and hands it to the runtime module through
+its `online()`, as the Death Star’s inside does. At Hogwarts the grounds are
+one area and each room another (`hogwarts/rules/online.js`, drawn by
+`play/others.js`); on the Road a stage is an area and a rider’s place the
+metres along it, on the verge beside the company (`road/riders.rules.js`,
+drawn by `road/riders.js`). Both draw with the node renderer’s ghost
+(`ghostsOf.js`, `ghostNodes.js`) and a figure of a mesh or two, and keep to
+the nearest few. Each gets the chip, in its Menu. Battlefront stays out: it
+is `bf2-web`’s engine, not the site’s.
 
 ## Not in scope
 
