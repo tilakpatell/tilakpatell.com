@@ -27,7 +27,7 @@ const PINK = '#f0cfc8';
 const PAINT = '#a8344e'; // the shop’s woodwork, a raspberry gloss
 const SHELF = '#b07a48'; // the shelves, honey-coloured oak
 
-const LAMP = 22; // a lamp’s light: the shop is the brightest room in the village
+const LAMP = 13; // a lamp’s light: the shop is the brightest room in the village, but its colours are its own, not the lamps’
 
 const SWEET = {
   frog: { at: [-3.5, 2.2], label: 'A Chocolate Frog' },
@@ -245,6 +245,8 @@ function build(rt, ctx = {}) {
 
   const out = {
     id: 'honeydukes',
+    // (the exposure the room is seen at, under the rooms’ host: its lamps and its sky light are its own and bright)
+    exposure: 0.8,
     name: 'Honeydukes',
     group,
     spawn: { at: [room.door[0], 0, room.door[1] - 0.6], yaw: 0 },

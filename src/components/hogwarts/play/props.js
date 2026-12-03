@@ -90,16 +90,33 @@ function pumpkin(house, { size = 0.5 } = {}) {
 }
 
 function brazier(house) {
-  // an iron bowl on a post, the fire’s seat at its rim
-  const g = merged([
-    [new THREE.CylinderGeometry(0.05, 0.07, 1.1, 8).translate(0, 0.55, 0), '#24221f'],
-    [new THREE.CylinderGeometry(0.28, 0.16, 0.22, 12, 1, true).translate(0, 1.2, 0), '#2c2925'],
-    [new THREE.CylinderGeometry(0.17, 0.17, 0.03, 12).translate(0, 1.1, 0), '#2c2925'],
-    [new THREE.DodecahedronGeometry(0.1, 0).translate(0.04, 1.2, 0.02), '#3a2a20'],
-    [new THREE.DodecahedronGeometry(0.09, 0).translate(-0.06, 1.18, -0.03), '#33241b'],
-  ]);
+  // a wrought-iron fire basket on three splayed legs: a ring round them low down, the bowl’s rim
+  // and its bars, the grate with its coals; the fire’s seat at the rim
+  const IRON = '#24221f';
+  const parts = [];
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + 0.3;
+    const leg = new THREE.CylinderGeometry(0.022, 0.03, 1.2, 6).translate(0, 0.6, 0).rotateZ(0.17).rotateY(-a);
+    parts.push([leg.translate(Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3), IRON]);
+    parts.push([new THREE.SphereGeometry(0.045, 6, 5).scale(1, 0.5, 1).translate(Math.cos(a) * 0.3, 0.02, Math.sin(a) * 0.3), IRON]);
+  }
+  parts.push([new THREE.TorusGeometry(0.2, 0.014, 5, 16).rotateX(Math.PI / 2).translate(0, 0.45, 0), IRON]);
+  parts.push([new THREE.CylinderGeometry(0.3, 0.15, 0.26, 14, 1, true).translate(0, 1.2, 0), '#2c2925']);
+  parts.push([new THREE.CylinderGeometry(0.16, 0.16, 0.03, 14).translate(0, 1.08, 0), '#2c2925']);
+  parts.push([new THREE.TorusGeometry(0.3, 0.024, 6, 18).rotateX(Math.PI / 2).translate(0, 1.33, 0), IRON]);
+  parts.push([new THREE.TorusGeometry(0.225, 0.016, 5, 16).rotateX(Math.PI / 2).translate(0, 1.2, 0), IRON]);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    parts.push([new THREE.CylinderGeometry(0.012, 0.012, 0.3, 4).rotateZ(-0.5).rotateY(-a).translate(Math.cos(a) * 0.235, 1.2, Math.sin(a) * 0.235), IRON]);
+  }
+  // the coals heaped in it, the hot ones in the middle
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4;
+    const r = i < 3 ? 0.05 : 0.15;
+    parts.push([new THREE.DodecahedronGeometry(0.07 + (i % 3) * 0.015, 0).rotateY(a).translate(Math.cos(a) * r, 1.17 + (i < 3 ? 0.08 : 0.02), Math.sin(a) * r), i < 3 ? '#5a2a18' : '#2a1f1a']);
+  }
   const group = new THREE.Group();
-  group.add(mesh(g, house));
+  group.add(mesh(merged(parts), house));
   const seat = new THREE.Object3D();
   seat.position.set(0, 1.28, 0);
   group.add(seat);
@@ -108,21 +125,32 @@ function brazier(house) {
 }
 
 function chest(house) {
-  const box = merged([
-    [new THREE.BoxGeometry(0.8, 0.42, 0.5).translate(0, 0.21, 0), '#5a3c25'],
-    [new THREE.BoxGeometry(0.82, 0.05, 0.52).translate(0, 0.12, 0), '#2a2622'],
-    [new THREE.BoxGeometry(0.1, 0.12, 0.03).translate(0, 0.34, 0.26), '#b08a3a'],
-  ]);
-  const lidG = merged([
-    [new THREE.CylinderGeometry(0.25, 0.25, 0.8, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).scale(1, 0.5, 1).translate(0, 0, 0.25), '#6a4830'],
-    [new THREE.BoxGeometry(0.82, 0.04, 0.04).translate(0, 0.1, 0.25), '#2a2622'],
-  ]);
+  // planked oak in iron: bands round it, studs at the corners, a lock plate and its hasp, a ring at each end
+  const OAK = '#5a3c25';
+  const IRON = '#2a2622';
+  const body = [[new THREE.BoxGeometry(0.8, 0.42, 0.5).translate(0, 0.21, 0), OAK]];
+  for (const y of [0.14, 0.28]) body.push([new THREE.BoxGeometry(0.806, 0.008, 0.506).translate(0, y, 0), '#3a2617']);
+  for (const x of [-0.27, 0.27]) body.push([new THREE.BoxGeometry(0.06, 0.43, 0.52).translate(x, 0.215, 0), IRON]);
+  body.push([new THREE.BoxGeometry(0.84, 0.05, 0.54).translate(0, 0.025, 0), IRON]);
+  for (const x of [-1, 1]) {
+    for (const z of [-1, 1]) for (const y of [0.08, 0.36]) body.push([new THREE.SphereGeometry(0.018, 6, 4).translate(x * 0.27, y, z * 0.262), '#8a8478']);
+    body.push([new THREE.TorusGeometry(0.06, 0.012, 5, 10).rotateY(Math.PI / 2).translate(x * 0.415, 0.24, 0), IRON]);
+    body.push([new THREE.BoxGeometry(0.02, 0.05, 0.08).translate(x * 0.405, 0.3, 0), IRON]);
+  }
+  body.push([new THREE.BoxGeometry(0.12, 0.14, 0.02).translate(0, 0.33, 0.258), '#b08a3a']);
+  body.push([new THREE.CylinderGeometry(0.014, 0.014, 0.03, 8).rotateX(Math.PI / 2).translate(0, 0.32, 0.268), '#1c1a18']);
+  const lidParts = [
+    [new THREE.CylinderGeometry(0.25, 0.25, 0.8, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).scale(1, 0.5, 1).translate(0, 0, 0.25), '#6a4830'],
+    [new THREE.BoxGeometry(0.82, 0.04, 0.52).translate(0, 0.012, 0.25), IRON],
+    [new THREE.BoxGeometry(0.05, 0.1, 0.02).translate(0, 0.0, 0.512), '#b08a3a'],
+  ];
+  for (const x of [-0.27, 0.27]) lidParts.push([new THREE.CylinderGeometry(0.256, 0.256, 0.06, 14, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).scale(1, 0.5, 1).translate(x, 0, 0.25), IRON]);
   const group = new THREE.Group();
-  group.add(mesh(box, house));
+  group.add(mesh(merged(body), house));
   // the lid hinged along the back edge
   const lid = new THREE.Group();
   lid.position.set(0, 0.42, -0.25);
-  lid.add(mesh(lidG, house));
+  lid.add(mesh(merged(lidParts), house));
   group.add(lid);
   group.userData.parts = { lid };
   return group;
@@ -138,29 +166,82 @@ export function wandGeometry(wood = '#5a3d27') {
   ]);
 }
 
+// a broom’s tail: a bundle of birch twigs, each its own length and splay, bound twice in iron
+function twigBundle(z0 = -0.5, n = 26) {
+  const parts = [];
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.399;
+    const ring = Math.sqrt((i + 0.5) / n);
+    const len = 0.5 + ((i * 7) % 5) * 0.035;
+    const splay = ring * 0.26;
+    const g = new THREE.CylinderGeometry(0.004, 0.011, len, 4).translate(0, -len / 2, 0).rotateX(Math.PI / 2);
+    // (now along −z from the binding; splayed outward by where it sits in the bundle)
+    g.rotateX(Math.sin(a) * splay).rotateY(-Math.cos(a) * splay);
+    parts.push([g.translate(Math.cos(a) * ring * 0.035, Math.sin(a) * ring * 0.035, z0), i % 3 ? '#8a6a3a' : '#6e5230']);
+  }
+  parts.push([new THREE.CylinderGeometry(0.05, 0.042, 0.07, 10).rotateX(Math.PI / 2).translate(0, 0, z0 - 0.03), '#3a3a40']);
+  parts.push([new THREE.CylinderGeometry(0.066, 0.056, 0.035, 10).rotateX(Math.PI / 2).translate(0, 0, z0 - 0.16), '#3a3a40']);
+  return parts;
+}
+
+// the shaft: not a dowel, a length of ash with a bend in it, thicker at the tail, a knob at the handle’s end
+function shaftParts() {
+  const g = new THREE.CylinderGeometry(0.016, 0.023, 1.7, 8, 10).rotateX(Math.PI / 2).translate(0, 0, 0.2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const k = (p.getZ(i) + 0.65) / 1.7; // 0 the tail, 1 the handle
+    p.setY(i, p.getY(i) + Math.sin(k * Math.PI) * 0.035 + Math.max(0, k - 0.8) * 0.12);
+  }
+  g.computeVertexNormals();
+  return [
+    [g, '#6a4a2c'],
+    [new THREE.SphereGeometry(0.022, 8, 6).translate(0, 0.024, 1.05), '#4a321e'],
+    // the footrests: an iron stirrup either side, just ahead of the twigs
+    ...[-1, 1].map((x) => [new THREE.TorusGeometry(0.045, 0.007, 4, 10, Math.PI).rotateZ(Math.PI).rotateY(Math.PI / 2).translate(x * 0.03, -0.03, -0.3), '#3a3a40']),
+    [new THREE.CylinderGeometry(0.006, 0.006, 0.16, 4).rotateZ(Math.PI / 2).translate(0, -0.075, -0.3), '#3a3a40'],
+  ];
+}
+
 function broom(house) {
   // the shaft along +z (its handle forward), the twigs bound at the tail
-  const twigs = new THREE.ConeGeometry(0.16, 0.6, 10, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.85);
-  const p = twigs.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 + 0.15 * Math.sin(i * 1.7)));
-  return mesh(
-    merged([
-      [new THREE.CylinderGeometry(0.018, 0.022, 1.7, 8).rotateX(Math.PI / 2).translate(0, 0, 0.2), '#6a4a2c'],
-      [twigs, '#8a6a3a'],
-      [new THREE.CylinderGeometry(0.05, 0.05, 0.08, 10).rotateX(Math.PI / 2).translate(0, 0, -0.53), '#3a3a40'],
-      [new THREE.CylinderGeometry(0.04, 0.04, 0.05, 10).rotateX(Math.PI / 2).translate(0, 0, -0.6), '#3a3a40'],
-    ]),
-    house,
-  );
+  return mesh(merged([...shaftParts(), ...twigBundle()]), house);
+}
+
+// a wing of the Snitch: five feathers fanned from the root (at the origin, out along +x), each a
+// blade with a thickness and a spine, so it is a wing from any side and not a card
+function snitchWing() {
+  const parts = [];
+  for (let i = 0; i < 5; i++) {
+    const a = (i - 2) * 0.2;
+    const len = 0.17 - Math.abs(i - 2) * 0.022;
+    const f = new THREE.ConeGeometry(0.017, len, 5).rotateZ(-Math.PI / 2).scale(1, 0.14, 1).translate(len / 2 + 0.02, 0, 0);
+    f.rotateY(a).rotateX((i - 2) * 0.12);
+    parts.push(f);
+    parts.push(new THREE.CylinderGeometry(0.0016, 0.0022, len, 4).rotateZ(-Math.PI / 2).translate(len / 2 + 0.02, 0.002, 0).rotateY(a));
+  }
+  parts.push(new THREE.SphereGeometry(0.012, 6, 5).translate(0.018, 0, 0));
+  return mergeGeometries(parts.map((g) => {
+    const q = g.index ? g.toNonIndexed() : g;
+    for (const name of Object.keys(q.attributes)) if (name !== 'position' && name !== 'normal') q.deleteAttribute(name);
+    return q;
+  }));
 }
 
 function snitch() {
-  // gold that glows (over 1: the house bloom takes it), and two wings
+  // gold that glows (over 1: the house bloom takes it): the ball, the band round it and the
+  // sockets its wings sit in; and two wings of feathers
   const group = new THREE.Group();
   const gold = new MeshBasicNodeMaterial({ color: new THREE.Color(1, 0.78, 0.3).multiplyScalar(2.2) });
-  group.add(new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), gold));
-  const wingMat = new MeshBasicNodeMaterial({ color: new THREE.Color(1, 0.96, 0.85).multiplyScalar(1.4), transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false });
-  const wingG = new THREE.PlaneGeometry(0.16, 0.05).translate(0.09, 0, 0);
+  const dark = new MeshBasicNodeMaterial({ color: new THREE.Color(0.75, 0.5, 0.14).multiplyScalar(1.2) });
+  group.add(new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), gold));
+  const chase = mergeGeometries([
+    new THREE.TorusGeometry(0.0455, 0.0035, 5, 20),
+    new THREE.TorusGeometry(0.0455, 0.0025, 5, 20).rotateX(Math.PI / 2),
+    ...[-1, 1].map((x) => new THREE.TorusGeometry(0.014, 0.004, 5, 10).rotateY(Math.PI / 2).translate(x * 0.043, 0, 0)),
+  ]);
+  group.add(new THREE.Mesh(chase, dark));
+  const wingMat = new MeshBasicNodeMaterial({ color: new THREE.Color(1, 0.95, 0.8).multiplyScalar(1.5), side: THREE.DoubleSide });
+  const wingG = snitchWing().translate(0.03, 0, 0);
   const wings = [1, -1].map((s) => {
     const w = new THREE.Mesh(wingG, wingMat);
     w.scale.x = s;
@@ -176,8 +257,6 @@ function snitch() {
 // (`tint`). The cast lane’s students on the shared skeleton, seated, take
 // its place when they come.
 function rider(house, { tint = '#7f0909' } = {}) {
-  const shaft = new THREE.CylinderGeometry(0.018, 0.022, 1.7, 6).rotateX(Math.PI / 2).translate(0, 0, 0.2);
-  const twigs = new THREE.ConeGeometry(0.15, 0.55, 8, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.85);
   const robe = new THREE.ConeGeometry(0.3, 0.8, 10, 1, true).translate(0, 0.32, -0.3);
   const hem = new THREE.CylinderGeometry(0.305, 0.31, 0.07, 10, 1, true).translate(0, -0.05, -0.3);
   const shoulders = new THREE.SphereGeometry(0.17, 10, 6).scale(1.2, 0.7, 0.9).translate(0, 0.68, -0.28);
@@ -188,8 +267,8 @@ function rider(house, { tint = '#7f0909' } = {}) {
   const hands = [-0.05, 0.05].map((x) => [new THREE.SphereGeometry(0.04, 6, 4).translate(x, 0.04, 0.12), '#e0b896']);
   return mesh(
     merged([
-      [shaft, '#6a4a2c'],
-      [twigs, '#8a6a3a'],
+      ...shaftParts(),
+      ...twigBundle(-0.5, 14),
       [robe, '#1e1c22'],
       [hem, tint],
       [shoulders, '#1e1c22'],
@@ -238,6 +317,13 @@ function cauldron(house) {
       merged([
         [pot, '#1d1d1f'],
         [new THREE.TorusGeometry(0.36, 0.035, 6, 20).rotateX(Math.PI / 2).translate(0, 0.76, 0), '#2a2a2c'],
+        // (a lip turned out round the rim, a lug and a ring to lift it by at each side, a band round its belly)
+        [new THREE.TorusGeometry(0.39, 0.018, 5, 20).rotateX(Math.PI / 2).translate(0, 0.785, 0), '#1d1d1f'],
+        [new THREE.TorusGeometry(0.423, 0.012, 4, 22).rotateX(Math.PI / 2).translate(0, 0.44, 0), '#2a2a2c'],
+        ...[-1, 1].flatMap((x) => [
+          [new THREE.BoxGeometry(0.05, 0.06, 0.05).translate(x * 0.4, 0.66, 0), '#2a2a2c'],
+          [new THREE.TorusGeometry(0.07, 0.012, 5, 12).rotateY(Math.PI / 2).rotateZ(x * 0.5).translate(x * 0.46, 0.6, 0), '#2a2a2c'],
+        ]),
         ...[0, 1, 2].map((i) => [new THREE.CylinderGeometry(0.03, 0.04, 0.16, 6).translate(Math.cos((i * Math.PI * 2) / 3) * 0.26, 0.06, Math.sin((i * Math.PI * 2) / 3) * 0.26), '#1d1d1f']),
       ]),
       house,

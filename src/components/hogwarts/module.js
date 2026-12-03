@@ -105,6 +105,7 @@ import { BEATS, PARTS } from './rules/arrival';
 import { createNight } from './play/night';
 import { createSchool } from './play/school';
 import { createNoticeBoard, noticesFor } from './world/noticeBoard';
+import { createRoad } from './world/hogsmeade/road';
 import { createLandmarkPlay } from './world/landmarkPlay';
 import { createCurfew } from './play/curfew';
 import { createPresence } from './play/presence';
@@ -341,9 +342,14 @@ export default {
     let busy = false; // (a room loading: the doors wait)
     // (the prompt's own button: the broom at your feet before the grounds' doors)
     const nearBoard = () => !broom.riding && !rooms.room && board.near(walker.state.x, walker.state.z);
+    // (the road to Hogsmeade, world/hogsmeade/road.js: a fingerpost where it leaves the grounds, the village’s door)
+    const road = createRoad({ rt, ground: (x, z) => grounds.groundAt(x, z), tier });
+    scene.add(road.group);
+    const nearRoad = () => !broom.riding && !rooms.room && road.near(walker.state.x, walker.state.z);
     const go = () => {
       if (nearBroom()) fly();
       else if (nearBoard()) tell('board', {});
+      else if (nearRoad()) enter(road.door.room);
       else act = true;
     };
 
@@ -594,7 +600,7 @@ export default {
         const out = grounds.step(dt, { at: broom.riding ? null : [s.x, lastY, s.z], act: act && !busy, awake });
         act = false;
         // (the one prompt: the broom at your feet before the grounds' doors, none while you fly)
-        const prompt = broom.riding ? null : nearBroom() ? { label: 'The broom', verb: 'Fly', key: 'E' } : nearBoard() ? { label: 'The notice board', verb: 'Read', key: 'E' } : out.prompt ? { label: out.prompt.name, verb: out.prompt.verb, key: out.prompt.key } : null;
+        const prompt = broom.riding ? null : nearBroom() ? { label: 'The broom', verb: 'Fly', key: 'E' } : nearBoard() ? { label: 'The notice board', verb: 'Read', key: 'E' } : nearRoad() ? road.door : out.prompt ? { label: out.prompt.name, verb: out.prompt.verb, key: out.prompt.key } : null;
         if ((prompt?.label ?? null) !== (shown?.label ?? null) || (prompt?.verb ?? null) !== (shown?.verb ?? null)) {
           shown = prompt;
           tell('near', { door: prompt });
@@ -686,6 +692,7 @@ export default {
         arrival.dispose();
         rooms.dispose();
         board.dispose();
+        road.dispose();
         dementors.dispose();
         presence.dispose();
         cardSpots.dispose();

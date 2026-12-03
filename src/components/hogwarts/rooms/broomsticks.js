@@ -213,6 +213,8 @@ function build(rt, ctx = {}) {
   let t = 0;
   const out = {
     id: 'broomsticks',
+    // (the exposure the room is seen at, under the rooms’ host: its lamps and its sky light are its own and bright)
+    exposure: 0.85,
     name: 'The Three Broomsticks',
     group,
     spawn: { at: [room.door[0], 0, room.door[1] - 0.6], yaw: 0 },
