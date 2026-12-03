@@ -1,4 +1,4 @@
-/* global window, document */
+/* global window */
 // Hogwarts’ spellbook and the spells you find, pictured (docs/superpowers/
 // specs/2026-12-03-hogwarts-spellbook-and-duels-design.md): the spellbook’s
 // spells and its unlocks, a page hanging in the Shrieking Shack and the
