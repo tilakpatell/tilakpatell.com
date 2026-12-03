@@ -14,7 +14,7 @@
 //   t), pod() → the cargo pod or null, setPod(pod | null), know(station, t),
 //   known() → [station] (newest first), wearOf(crew) → 0…1, setWear(crew, w,
 //   { quiet }) (ships/repairs.js's hull wear, kept beside the hold; quiet:
-//   saved but not told, as a fight wears it hit by hit), jobs() → [job] (contracts.js's, the
+//   saved but not told), jobs() → [job] (contracts.js's, the
 //   deliveries taken on), addJob(job), dropJob(id), changed(), on(fn) → off, flush() }
 //   (the pod: signatures/pod.js's, one at a time, kept in tp-market)
 // SHIPS_KEY, MARKET_KEY, EMPTY_FOR (ms a field stays empty), KEEP (the most of each kept),
