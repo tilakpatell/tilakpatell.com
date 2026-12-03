@@ -13,15 +13,14 @@
 // draws nothing where there's no canvas to draw on (a server, a browser
 // with no 2D context).
 //
-// paintStage(canvas, { frame, view, grid, dust, level, minor, regions, placed, dim, clear, horizon, north, lightOf, areaRadius, sectorName })
+// paintStage(canvas, { frame, view, grid, dust, level, minor, regions, placed, dim, clear, horizon, north, lightOf, sectorName })
 //   (dust: stage.js's stageDust; level: the chart's, which says how small a far place's light is; minor: the ids
 //   of the places whose names have thinned out, each a smaller light on no stem; a placed one `under` another's
 //   name or dot, place.js's, is drawn not at all, as its button isn't)
 //   (clear: the boxes of the places' names, [{ x0, y0, x1, y1 }]: no sector's
 //   name is written on one; horizon: the page's y the plane ends at, or null;
 //   north: the way north points on the page; lightOf(placed) → 0…1, how
-//   bright a place is for how far off it is; areaRadius: how wide a named
-//   region of the Expanse is on the stage, in pixels)
+//   bright a place is for how far off it is)
 
 const TAU = Math.PI * 2;
 const INK = { top: '#040817', foot: '#01030a', line: '126, 196, 255', major: '168, 222, 255', text: '176, 220, 255', warm: '255, 214, 150' };
@@ -108,9 +107,7 @@ function sprite(kind, color) {
     g.fillStyle = grad;
     g.fillRect(0, 0, S, S);
   };
-  if (kind === 'wash') {
-    glow(m, [[0, color, 0.2], [0.5, color, 0.11], [0.85, color, 0.03], [1, color, 0]]);
-  } else if (kind === 'halo') {
+  if (kind === 'halo') {
     glow(m, [[0, color, 0.7], [0.22, color, 0.3], [0.55, color, 0.08], [1, color, 0]]);
   } else if (kind === 'sun') {
     glow(m, [[0, '#ffffff', 1], [0.1, '#fff4d6', 1], [0.2, color, 0.75], [0.5, color, 0.16], [1, color, 0]]);
@@ -340,22 +337,6 @@ function paintDust(g, dust) {
 const KIND_R = { world: 7, moon: 5, wonder: 6, station: 5 };
 // (from far out a place is a far light, small on a great deal of space; close in, it has its size)
 const FAR_SIZE = { universe: 0.62, neighbourhood: 0.8, system: 1 };
-// the Expanse's named regions (chart/regionMarks.js), each a wash of its colour on the plane, as wide as it is
-// (one that stands for a wider stretch, from far out, is washed as wide as that: its own size, farRegions.js's)
-function paintAreas(g, view, placed, lightOf, radius) {
-  const flat = Math.max(0.3, Math.cos(view.pitch));
-  g.globalCompositeOperation = 'lighter';
-  for (const p of placed) {
-    if (p.mark.kind !== 'area') continue;
-    const r = Math.min(Math.max(radius, p.size * 1.25), 1400);
-    if (!(r > 6)) continue;
-    g.globalAlpha = 0.5 * lightOf(p);
-    g.drawImage(sprite('wash', p.mark.color), p.x - r, p.y - r * flat, r * 2, r * 2 * flat);
-  }
-  g.globalAlpha = 1;
-  g.globalCompositeOperation = 'source-over';
-}
-
 function paintMarks(g, view, placed, dim, lightOf, level, minor) {
   const flat = Math.max(0.3, Math.cos(view.pitch));
   const far = FAR_SIZE[level] ?? 1;
@@ -456,8 +437,6 @@ function paintMarks(g, view, placed, dim, lightOf, level, minor) {
       g.beginPath();
       g.arc(x, y, r * 0.55, 0.4, 0.4 + Math.PI * 1.2);
       g.stroke();
-    } else if (mark.kind === 'area') {
-      continue; // (a region of the Expanse: its wash on the plane and its name are the mark)
     } else if (mark.kind === 'region') {
       // (a part of space's name: a small tick where it stands, its words the mark; no words, no tick)
       if (p.side === null) continue;
@@ -515,7 +494,7 @@ function paintLens(g, frame) {
   g.fillRect(0, 0, w, h);
 }
 
-export function paintStage(canvas, { frame, view, grid, dust = [], level = 'system', minor = null, regions = [], placed = [], dim = null, clear = [], horizon = null, north = [0, -1], lightOf = () => 1, areaRadius = 0, sectorName = String }) {
+export function paintStage(canvas, { frame, view, grid, dust = [], level = 'system', minor = null, regions = [], placed = [], dim = null, clear = [], horizon = null, north = [0, -1], lightOf = () => 1, sectorName = String }) {
   if (!canvas?.ownerDocument || !frame) return;
   doc = canvas.ownerDocument;
   const dpr = Math.min(2, doc.defaultView?.devicePixelRatio || 1);
@@ -530,7 +509,6 @@ export function paintStage(canvas, { frame, view, grid, dust = [], level = 'syst
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
   paintSky(g, frame, view);
-  paintAreas(g, view, placed, lightOf, areaRadius);
   paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sectorName });
   paintDust(g, dust);
   paintMarks(g, view, placed, dim, lightOf, level, minor);

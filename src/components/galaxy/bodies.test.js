@@ -559,7 +559,9 @@ describe('a body wearing an orbit map', () => {
     const cold = buildBody(look, { r: 40, orbit: { map: null, glow: false } });
     expect(surfaceOf(hot).fragmentShader).toContain(`* ${ORBIT_SKIN.glow.toFixed(1)}, k);`);
     expect(surfaceOf(hot).fragmentShader).not.toContain('s.emit *= 1.0 - k;');
-    expect(surfaceOf(cold).fragmentShader).toBe(surfaceFrag('lava', FAMILIES.lava.slots, { skin: true }));
+    // (an orbit map's land is grained as fine as the pixel: bodySkin.js's SKIN_FINE)
+    expect(surfaceOf(cold).fragmentShader).toBe(surfaceFrag('lava', FAMILIES.lava.slots, { skin: true, fine: true }));
+    expect(surfaceOf(hot).fragmentShader).toBe(surfaceFrag('lava', FAMILIES.lava.slots, { skin: true, fine: true, glow: ORBIT_SKIN.glow }));
     hot.dispose();
     cold.dispose();
   });
