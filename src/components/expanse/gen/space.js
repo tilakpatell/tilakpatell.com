@@ -49,6 +49,7 @@ import { STATION_BASE, stationsOf } from './stations';
 import { addBodies, localFactions, systemAt } from './systems';
 import { factionBand } from './tables';
 import { THING_BASE, thingRow, thingsOf } from './things';
+import { regionFor } from './extras/region';
 
 // (appended systems stay CUBE_HALF from the middle, each way: cube.js, a leaf, since lane 4a's
 // lists need it too and importing this file from them would be a cycle)
@@ -169,7 +170,8 @@ export function fullSector(universe, sx, sy, sz, { things = true, lattice = thin
     const d = Math.max(Math.abs(sx), Math.abs(sy), Math.abs(sz));
     // (the shared core's lattice is main's, made before the arrival's giant: live links name its slots, so it keeps off
     // neither the giant nor its sight, `latticeKeeps`; the lists and the appended systems keep off both)
-    const ctx = { sx, sy, sz, origin, seed, universe, systems: sector.systems, wonders: sector.wonders, beacons: sector.beacons, stations: sector.stations, outs, d, core: !d, gargantuan: g, arrivals: came, keeps: big.flatMap(gargantuanKeeps), clearings: clear, ...(shared ? { latticeKeeps: [] } : {}) };
+    // (region: the Expanse's region the sector's in, which shapes how much of each list it makes: extras/region.js)
+    const ctx = { sx, sy, sz, origin, seed, universe, systems: sector.systems, wonders: sector.wonders, beacons: sector.beacons, stations: sector.stations, outs, d, core: !d, gargantuan: g, arrivals: came, keeps: big.flatMap(gargantuanKeeps), clearings: clear, region: regionFor(sx, sy, sz), ...(shared ? { latticeKeeps: [] } : {}) };
     const made = thingsOf(ctx, extras, undefined, { lattice });
     sector.things = made.things;
     sector.extras = made.extras;

@@ -214,6 +214,7 @@ export const SIGNS = {
 };
 // a docked station's market (places/MarketTab.jsx)
 const credits = (n) => `${n.toLocaleString('en-GB')} ¢`;
+const POCKET_NAME = { curve: 'the Curve', starwars: 'the Star Wars galaxy' };
 export const MARKET = {
   title: 'Market',
   opening: 'The market’s opening…',
@@ -226,6 +227,20 @@ export const MARKET = {
   bought: (name, p) => `Bought one ${name.toLowerCase()} for ${credits(p)}.`,
   sold: (n, name, got) => `Sold ${n} ${name.toLowerCase()} for ${credits(got)}.`,
   dumped: (name) => `Dumped one ${name.toLowerCase()}.`,
+  // the delivery contracts (market/contracts.js)
+  jobs: 'Contracts',
+  offer: (o, name) => `${o.n} ${name.toLowerCase()} to ${o.toLabel ?? 'a station you know'}${o.toPocket ? `, in ${POCKET_NAME[o.toPocket] ?? 'another universe'}` : o.d === 0 ? ', this sector' : `, ${o.d} sector${o.d === 1 ? '' : 's'} off`}`,
+  offerTerms: (o) => `Pays ${credits(o.pay)} in ${o.minutes} min · a ${credits(o.deposit)} deposit, back on delivery`,
+  take: 'Take it',
+  flyThere: 'Fly there',
+  flyTo: (label) => `Fly to ${label ?? 'that station'}`,
+  took: (o, name) => `Loaded: ${o.n} ${name.toLowerCase()}. Deliver to ${o.toLabel ?? 'the station'} in ${o.minutes} minutes.`,
+  onJob: (j, name, left) => `${j.n} ${name.toLowerCase()} to ${j.toLabel ?? 'a station'} · ${left ? `${left} min left` : 'late'}`,
+  deliver: (paid) => `Deliver · ${credits(paid)}`,
+  delivered: (paid) => `Delivered: ${credits(paid)}, the deposit and the pay.`,
+  jobWhy: { shop: 'The market’s opening…', taken: 'You’ve taken that one already.', most: 'Three jobs at a time: deliver one first.', room: 'Not enough room in the hold.', credits: 'Not enough credits for the deposit.', short: 'The goods for it aren’t all aboard.' },
+  // the trade log's tip under a good: the best a station you've docked at pays now (market/tips.js)
+  tip: ({ sell, label, d, pocket }) => `${credits(sell)} at ${label ?? 'a station you know'}${pocket ? `, in ${POCKET_NAME[pocket] ?? 'another universe'}` : d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`}`,
   why: { shop: 'The market’s opening…', unsold: 'They don’t sell that here.', room: 'The hold’s full.', credits: 'Not enough credits.', none: 'Nothing of that to sell.' },
 };
 

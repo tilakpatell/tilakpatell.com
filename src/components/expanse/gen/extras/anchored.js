@@ -11,6 +11,7 @@ import { int, range } from '../seed';
 import { poleHeight } from '../stations';
 import { THING_NAMES } from '../tables';
 import { quickRng, quickSeed } from './place';
+import { shapeShare } from './region';
 
 export const FLEET = Object.freeze({ share: 0.5, size: [80, 220], ships: [3, 7] });
 export const YARD = Object.freeze({ share: 0.25, size: [120, 300] });
@@ -23,7 +24,7 @@ function fleetsOf(ctx) {
   for (const st of ctx.stations ?? []) {
     const seed = quickSeed(st.seed, 'fleet');
     const rng = quickRng(seed);
-    if (!(rng() < FLEET.share)) continue;
+    if (!(rng() < shapeShare(ctx, 'fleet', FLEET.share))) continue;
     const size = range(rng, ...FLEET.size);
     const ships = int(rng, ...FLEET.ships);
     const sys = systemOf(ctx, st);
@@ -41,7 +42,7 @@ function yardsOf(ctx) {
   for (const st of ctx.stations ?? []) {
     const seed = quickSeed(st.seed, 'yard');
     const rng = quickRng(seed);
-    if (!(rng() < YARD.share)) continue;
+    if (!(rng() < shapeShare(ctx, 'shipyard', YARD.share))) continue;
     const size = range(rng, ...YARD.size);
     const sys = systemOf(ctx, st);
     const h = poleHeight(sys, size);

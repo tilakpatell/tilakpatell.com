@@ -101,6 +101,8 @@
 // `events` is the table it picks from: EVENTS, unless a map brings only some
 // of them (the galaxy's roam.js opts in to what its scene can play)
 
+import { flavourOf } from './eventFlavour';
+
 export const ZONES = ['place', 'void'];
 const PLACE = ['place'];
 const VOID = ['void'];
@@ -208,12 +210,13 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
     last = id;
   };
   // the next event, picked by weight (more hunts the more trouble you've
-  // made, and on the way somewhere; tilted by the system's hazard and
+  // made, and on the way somewhere; and what the region you're in makes likelier, eventFlavour.js; tilted by the system's hazard and
   // what's round you), never the last one again, nor one just refused
-  const choose = (side, { heat = 0, travelling = false, calm = false, wanted = false, zone = null, big = false, hazard = null, near = [] } = {}) => {
+  const choose = (side, { heat = 0, travelling = false, calm = false, wanted = false, zone = null, big = false, hazard = null, near = [], region = null } = {}) => {
     const choices = Object.entries(events).filter(([id, e]) => fits(e, { side, zone, calm, big }) && id !== last && !(barred.get(id) > clock));
     if (!choices.length) return null;
-    const weight = (id, e) => e.weight * (1 + e.heat * Math.min(heat, 6) * 0.5) * (travelling && e.heat > 0 ? 2 : 1) * (wanted && e.heat > 0 ? 2 : 1) * tiltOf(id, { hazard, near });
+    const flavour = flavourOf(region);
+    const weight = (id, e) => e.weight * (1 + e.heat * Math.min(heat, 6) * 0.5) * (travelling && e.heat > 0 ? 2 : 1) * (wanted && e.heat > 0 ? 2 : 1) * tiltOf(id, { hazard, near }) * flavour(id, e);
     let r = rand() * choices.reduce((s, [id, e]) => s + weight(id, e), 0);
     for (const [k, e] of choices) if ((r -= weight(k, e)) <= 0) return k;
     return choices[choices.length - 1][0];
@@ -229,7 +232,7 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
     // pace: how much sooner things come (difficulty.js: harder, sooner);
     // big: a big event is running, so no other big one; hazard and near:
     // the system's hazard and what's round you, which tilt the pick
-    update(dt, { side, heat = 0, busy = false, travelling = false, calm = false, wanted = false, hurt = 0, zone = null, pace = 1, big = false, hazard = null, near = [] }) {
+    update(dt, { side, heat = 0, busy = false, travelling = false, calm = false, wanted = false, hurt = 0, zone = null, pace = 1, big = false, hazard = null, near = [], region = null }) {
       if (!side) return null;
       clock += dt;
       // the drama's intensity: up with what you take and what you shoot down, fading with time
@@ -266,7 +269,7 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
           told = null;
         }
       } else told = null;
-      id ??= choose(side, { heat, travelling, calm, wanted, zone, big, hazard, near });
+      id ??= choose(side, { heat, travelling, calm, wanted, zone, big, hazard, near, region });
       if (!id) return null;
       picked(id);
       nextAt = clock + (between(PACE.gap) / (1 + Math.min(heat, 6) * 0.25)) * (travelling ? 0.45 : 1) / Math.max(0.25, pace);

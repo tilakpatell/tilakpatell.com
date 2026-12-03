@@ -101,7 +101,7 @@
 // star lighting you, found among the Expanse's stars(): lighting's and the
 // generated ones), `travelling(ship)`, `solids()` (the frame's).
 
-import { sectorKey } from '../../../lib/space/address.js';
+import { sectorAt, sectorKey } from '../../../lib/space/address.js';
 import { bodiesAt, nearestOfKind, rowAt } from '../../expanse/shared/gen';
 import { universeBudget } from '../budget';
 import { EVENTS, createDirector, withWhere, zoneOf } from '../director';
@@ -110,6 +110,7 @@ import { ORDER, POSITIONS, mapSectorOf } from '../layout';
 import { STARS as LIT_STARS } from '../lighting';
 import { MAW } from '../maw';
 import { regionAt } from '../regions';
+import { regionOf } from '../regionOf';
 import { SIDES } from '../sides';
 import { byId } from '../universes';
 import { createHere } from './holder';
@@ -381,6 +382,8 @@ export function createSceneEvents(deps) {
       const list = runsNow();
       const id = director.update(dt, {
         zone: zoneNow(live),
+        // (the Expanse's region you're in, which tilts what comes: eventFlavour.js)
+        region: regionOf(sectorAt(live.x, live.y ?? 0, live.z)),
         hurt: hurtNow(),
         side: withWhere(side, where),
         heat: st.heat,
