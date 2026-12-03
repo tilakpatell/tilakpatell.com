@@ -85,6 +85,13 @@ As built, part two’s rooms are `rooms/staff/*.js` on `rooms/staff/shell.js` (a
 - The lessons with a classroom move there (Charms, Potions, the boggart, the duel, the Patronus); two new short lessons, rules pure and tested: **Transfiguration** (a match to a needle: hold and release in rhythm, the change shown by stages) and **Divination** (a teacup read: pick the shapes in the leaves; Trelawney is sure of doom whatever you pick).
 - What it earns uses what exists: house points (`rules/points.js`), the quests, and the site’s achievements (`hp-` ids through `tell('achievement')`): one for meeting every member of staff in their own room.
 
+As built, part three:
+
+- **Lessons**: `play/lessons.js`’s `start(id, at, world)` takes the room’s walk and floor; `module.js` gives the host `lesson` and steps lessons in the room branch.
+- **Doors**: `rooms/staff/lessonDoor.js`, on the Charms, Potions, Defence (the boggart, the Patronus), Transfiguration and Divination rooms.
+- **New lessons**: `play/lessons/transfiguration.js` and `divination.js` on `rules/transfiguration.js` and `rules/divination.js`.
+- **Earnings**: `play/school.js` hears `met` (a point the first time each, saved) and `lesson-in-room`. `Achievements.jsx` gains `hp-staff`, `hp-needle` and `hp-sight`.
+
 ## Limits kept
 
 - This world’s own words and design: no actor’s likeness, no film’s set, prop, costume or dialogue. Names are the books’, as the repo already uses them.
