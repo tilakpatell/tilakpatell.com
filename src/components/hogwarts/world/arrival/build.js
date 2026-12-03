@@ -5,7 +5,7 @@
 // their two ends. Each shape here goes into the kit’s buckets, so it is
 // merged with the rest of the set, one mesh a material.
 //
-//   shapes(kit, { at: [x, y, z] }) → {
+//   shapes(kit, { at: [x, y, z], round }) → {   (round: 1, or less for a phone’s set: fewer sides to every round thing)
 //     box(mat, cx, cy, cz, w, h, d, { rx, ry, rz })     a box by its middle
 //     cyl(mat, cx, cy, cz, r0, r1, len, axis, { seg, open, from, arc })  a cylinder by its middle, along 'x' | 'y' | 'z' (r0 at the + end)
 //     rod(mat, a, b, r, { seg, r1 })                     a cylinder from point a to point b
@@ -32,8 +32,11 @@ const _b = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 const AXIS = { x: [0, 0, -Math.PI / 2], y: [0, 0, 0], z: [Math.PI / 2, 0, 0] };
 
-export function shapes(kit, { at: origin = [0, 0, 0] } = {}) {
+export function shapes(kit, { at: origin = [0, 0, 0], round = 1 } = {}) {
   const [ox, oy, oz] = origin;
+  // (round: how round a round thing is, of what its builder asked: a phone’s set is the same shapes
+  // turned from fewer sides, never fewer than a pentagon’s)
+  const n = (seg, least = 5) => (round === 1 ? seg : Math.max(Math.min(seg, least), Math.round(seg * round)));
   const put = (mat, g, x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => {
     _e.set(rx, ry, rz, 'YXZ');
     _q.setFromEuler(_e);
@@ -49,14 +52,14 @@ export function shapes(kit, { at: origin = [0, 0, 0] } = {}) {
     },
     cyl(mat, cx, cy, cz, r0, r1, len, axis = 'y', { seg = 12, open = false, from = 0, arc = Math.PI * 2 } = {}) {
       const [rx, ry, rz] = AXIS[axis];
-      put(mat, new THREE.CylinderGeometry(r0, r1, len, seg, 1, open, from, arc), cx, cy, cz, rx, ry, rz);
+      put(mat, new THREE.CylinderGeometry(r0, r1, len, n(seg), 1, open, from, arc), cx, cy, cz, rx, ry, rz);
     },
     rod(mat, a, b, r, { seg = 6, r1 = r } = {}) {
       _a.set(...a);
       _b.set(...b);
       const len = _a.distanceTo(_b);
       if (len < 1e-5) return;
-      const g = new THREE.CylinderGeometry(r1, r, len, seg, 1);
+      const g = new THREE.CylinderGeometry(r1, r, len, n(seg, 4), 1);
       _q.setFromUnitVectors(UP, _b.clone().sub(_a).divideScalar(len));
       _p.copy(_a).add(_b).multiplyScalar(0.5);
       _p.x += ox;
@@ -67,17 +70,17 @@ export function shapes(kit, { at: origin = [0, 0, 0] } = {}) {
     },
     ring(mat, cx, cy, cz, R, r, axis = 'y', { seg = 24, tube = 6, arc = Math.PI * 2, turn = 0 } = {}) {
       // (a torus lies in xy, about z)
-      const g = new THREE.TorusGeometry(R, r, tube, seg, arc);
+      const g = new THREE.TorusGeometry(R, r, n(tube, 4), n(seg, 8), arc);
       if (turn) g.rotateZ(turn);
       const rot = { x: [0, Math.PI / 2, 0], y: [Math.PI / 2, 0, 0], z: [0, 0, 0] }[axis];
       put(mat, g, cx, cy, cz, ...rot);
     },
     ball(mat, cx, cy, cz, r, { sx = 1, sy = 1, sz = 1, seg = 12, top = false, rx = 0, ry = 0, rz = 0 } = {}) {
-      const g = new THREE.SphereGeometry(r, seg, Math.max(4, Math.round(seg * (top ? 0.4 : 0.7))), 0, Math.PI * 2, 0, top ? Math.PI / 2 : Math.PI);
+      const g = new THREE.SphereGeometry(r, n(seg), Math.max(3, Math.round(n(seg) * (top ? 0.4 : 0.7))), 0, Math.PI * 2, 0, top ? Math.PI / 2 : Math.PI);
       put(mat, g, cx, cy, cz, rx, ry, rz, [sx, sy, sz]);
     },
     cone(mat, cx, cy, cz, r, h, { seg = 8, ry = 0, rx = 0, rz = 0 } = {}) {
-      const g = new THREE.ConeGeometry(r, h, seg);
+      const g = new THREE.ConeGeometry(r, h, n(seg, 4));
       g.translate(0, h / 2, 0);
       put(mat, g, cx, cy, cz, rx, ry, rz);
     },
@@ -93,7 +96,7 @@ export function shapes(kit, { at: origin = [0, 0, 0] } = {}) {
     geo(mat, g, { at = [0, 0, 0], rx = 0, ry = 0, rz = 0, s = 1 } = {}) {
       put(mat, g, at[0], at[1], at[2], rx, ry, rz, s);
     },
-    at: (x, y, z) => shapes(kit, { at: [ox + x, oy + y, oz + z] }),
+    at: (x, y, z) => shapes(kit, { at: [ox + x, oy + y, oz + z], round }),
   };
   return S;
 }

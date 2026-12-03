@@ -480,3 +480,20 @@ Hogsmeade’s street as the sixth pose now stands in it (`high`): ![](frame-all-
 ### The boot slice with every cut in (`main` at c121a3753 and this branch, 2026-12-03)
 
 A first visit on `high`, the address to the boats, by the network’s log (`node scripts/hogwarts-check.mjs station boats`): **9.8 MB**, under the design’s 10, and the run passes its line. From 16.6 with the castle’s lane first merged: the castle’s grounds models by distance (#1398), the nature kit as the grounds use it (this pull request, 3.0), the Sorting Hat with its beat (#1385, 0.46), the castle’s scans when the castle is first in reach (#1401, 1.6). What it is now: the kit 1.9, the crowd’s four stand-in bodies and their clips 1.9, the ground’s and the trees’ scans 5.3, the cast on stage 0.7.
+
+### Lane 4, after: a phone’s station (pull request to follow #1385)
+
+`scripts/hogwarts-check.mjs`, software GL, 1440x900, run one after the other on the same machine (a frame’s time here moves by 30 ms from run to run, so only pairs are compared):
+
+| low | draws | k tris | p50 ms |
+| --- | --- | --- | --- |
+| the station, the first station file on today’s tree | 45 | 19 | 342 to 351 |
+| the station, `main` (03743c0e5 and after) | 89 | 118 | 467 to 479 |
+| the station, a phone’s cut | 52 | 55 | 364 to 406 |
+| the boat, `main` | 90 | 263 | 445 |
+| the boat, a phone’s cut | 101 | 268 | 442 |
+| the boat, nothing of the arrival drawn at all | 80 | 227 | 420 |
+
+The first station costs 342 ms on today’s tree, not the 252 of the first table: about 90 ms of the difference is not the station’s. On the boat the arrival’s own things (the boats, the bank’s lanterns, the cliff) are 41,000 of 268,000 triangles and nothing measurable of the frame. `high` was not measured (its runs did not finish in the time allowed under load).
+
+![](l4-station-low.webp) The push off, before ![](l4-pushoff-before.webp) and after ![](l4-pushoff-after.webp)

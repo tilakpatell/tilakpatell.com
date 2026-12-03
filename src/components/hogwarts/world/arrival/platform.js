@@ -129,10 +129,10 @@ export function buildTrolley(S, M, x, z, rnd) {
   if (rnd() > 0.25) buildCage(S, M, x - 0.1, y, z + (rnd() - 0.5) * 0.1, rnd);
 }
 
-export function buildFence(S, M, x0, x1, z) {
+export function buildFence(S, M, x0, x1, z, { pitch = 0.17 } = {}) {
   for (let x = x0; x <= x1 + 1e-3; x += 2.38) S.box(M.fence, x, 0.66, z + 0.05, 0.11, 1.32, 0.11);
   for (const y of [0.35, 0.95]) S.box(M.fence, (x0 + x1) / 2, y, z + 0.03, x1 - x0, 0.08, 0.04);
-  for (let x = x0 + 0.1; x < x1; x += 0.17) {
+  for (let x = x0 + 0.1; x < x1; x += pitch) {
     S.box(M.fence, x, 0.6, z, 0.075, 1.0, 0.022);
     S.cone(M.fence, x, 1.1, z, 0.053, 0.08, { seg: 4, ry: Math.PI / 4 });
   }

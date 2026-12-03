@@ -17,7 +17,7 @@
 //   ENGINE: { length } m, buffer beam to the tender’s back
 //   CARRIAGE: { length, gap, bays, pitch, first } and windowsOf(x1) → [x] the compartments’ windows
 //   buildEngine(S, M) (S: ./build.js’s shapes at the buffer beam on the rail; M: the materials)
-//   buildCarriage(S, M, rnd)
+//   buildCarriage(S, M, rnd, { spare })  (spare: a phone’s carriage, without its racks, trussing, springs and vents)
 
 import * as THREE from 'three';
 import { pierced } from './build';
@@ -30,6 +30,7 @@ const TAU = Math.PI * 2;
 
 // a spoked wheel on its axle’s end, about z: a tyre, a rim, spokes and a boss (and a balance weight on a driver)
 function wheel(S, M, x, y, z, r, side, { spokes = 12, paint = M.red, weight = false, turn = 0 } = {}) {
+  if (M.spare) spokes = Math.ceil(spokes / 2);
   S.ring(M.steel, x, y, z, r - 0.045, 0.045, 'z', { seg: 28, tube: 6 });
   S.ring(paint, x, y, z, r - 0.12, 0.05, 'z', { seg: 28, tube: 5 });
   S.cyl(paint, x, y, z, r * 0.2, r * 0.2, 0.2, 'z', { seg: 10 });
@@ -224,7 +225,7 @@ export function buildEngine(S, M) {
   S.ball(M.coal, tm + 0.5, 2.9, 0, 1, { sx: 2.5, sy: 0.62, sz: 1.2, seg: 10, top: true });
   let k = 7;
   const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < (M.spare ? 24 : 70); i++) {
     const u = rnd() * 2 - 1;
     const w = rnd() * 2 - 1;
     const r = 0.1 + rnd() * 0.14;
@@ -233,7 +234,7 @@ export function buildEngine(S, M) {
   }
 }
 
-export function buildCarriage(S, M, rnd) {
+export function buildCarriage(S, M, rnd, { spare = false } = {}) {
   const { carRed, black, steel, brass } = M;
   const C = CARRIAGE;
   const L = C.length;
@@ -246,8 +247,8 @@ export function buildCarriage(S, M, rnd) {
   S.box(black, mid, 0.93, 0, L - 0.1, 0.24, 2.6);
   for (const s of [-1, 1]) {
     const pts = [[-4.2, 0.82], [-6.4, 0.38], [-11.1, 0.38], [-13.3, 0.82]];
-    for (let i = 0; i < 3; i++) S.rod(black, [pts[i][0], pts[i][1], s * 0.95], [pts[i + 1][0], pts[i + 1][1], s * 0.95], 0.03);
-    for (const x of [-6.4, -11.1]) S.rod(black, [x, 0.38, s * 0.95], [x, 0.82, s * 0.95], 0.035);
+    if (!spare) for (let i = 0; i < 3; i++) S.rod(black, [pts[i][0], pts[i][1], s * 0.95], [pts[i + 1][0], pts[i + 1][1], s * 0.95], 0.03);
+    if (!spare) for (const x of [-6.4, -11.1]) S.rod(black, [x, 0.38, s * 0.95], [x, 0.82, s * 0.95], 0.035);
     S.box(black, -8.75, 0.56, s * 0.85, 1.7, 0.42, 0.55);
     S.box(M.boards, mid, 0.72, s * 1.5, L - 1.2, 0.04, 0.22); // the footboard
     for (const end of [0, -L]) buffer(S, M, end + (end ? 0.05 : -0.05), 1.08, s * 0.87, end ? -1 : 1);
@@ -258,11 +259,11 @@ export function buildCarriage(S, M, rnd) {
     for (const s of [-1, 1]) {
       S.box(black, bx, 0.5, s * 1.05, 3.1, 0.22, 0.08);
       for (const dx of [-1.15, 1.15]) {
-        S.cyl(steel, bx + dx, 0.46, s * 0.74, 0.46, 0.46, 0.13, 'z', { seg: 20 });
-        S.cyl(black, bx + dx, 0.46, s * 0.74, 0.36, 0.36, 0.15, 'z', { seg: 16 });
+        S.cyl(steel, bx + dx, 0.46, s * 0.74, 0.46, 0.46, 0.13, 'z', { seg: spare ? 10 : 20 });
+        S.cyl(black, bx + dx, 0.46, s * 0.74, 0.36, 0.36, 0.15, 'z', { seg: spare ? 8 : 16 });
         S.cyl(steel, bx + dx, 0.46, s * 0.74, 0.1, 0.1, 0.2, 'z', { seg: 8 });
         S.box(black, bx + dx, 0.46, s * 1.1, 0.26, 0.3, 0.14);
-        for (let k = 0; k < 3; k++) S.box(black, bx + dx, 0.68 + k * 0.03, s * 1.1, 0.9 - k * 0.18, 0.025, 0.09);
+        if (!spare) for (let k = 0; k < 3; k++) S.box(black, bx + dx, 0.68 + k * 0.03, s * 1.1, 0.9 - k * 0.18, 0.025, 0.09);
       }
     }
   }
@@ -272,8 +273,8 @@ export function buildCarriage(S, M, rnd) {
   }
 
   // the roof: a low arc with its ends, ventilators down the middle, rain strips
-  S.geo(M.roof, new THREE.CylinderGeometry(1.46, 1.46, L + 0.12, 20, 1, false, Math.PI, Math.PI), { at: [mid, top, 0], rz: -Math.PI / 2, s: [0.4, 1, 1] });
-  for (let x = -1.6; x > -L + 1; x -= 2.05) {
+  S.geo(M.roof, new THREE.CylinderGeometry(1.46, 1.46, L + 0.12, spare ? 8 : 20, 1, false, Math.PI, Math.PI), { at: [mid, top, 0], rz: -Math.PI / 2, s: [0.4, 1, 1] });
+  for (let x = -1.6; x > -L + 1 && !spare; x -= 2.05) {
     S.cyl(black, x, top + 0.6, 0.35, 0.07, 0.09, 0.1, 'y', { seg: 8 });
     S.ball(black, x, top + 0.66, 0.35, 0.1, { sy: 0.5, seg: 8 });
   }
@@ -340,17 +341,17 @@ export function buildCarriage(S, M, rnd) {
       S.box(I.cloth, x + d * 0.1, floor + 0.95, roomZ, 0.14, 0.86, roomW - 0.08, { rz: d * 0.1 });
       S.box(I.linen, x + d * 0.14, floor + 1.28, roomZ, 0.06, 0.24, roomW - 0.2, { rz: d * 0.1 });
       // the rack over it on its brackets, and now and then a trunk left on it
-      for (const dz of [-0.2, 0.05]) S.rod(I.brass, [x + d * (0.28 + dz * 0.6), 2.82, corridor + 0.06], [x + d * (0.28 + dz * 0.6), 2.82, W - 0.12], 0.014);
-      for (const z of [corridor + 0.25, W - 0.3]) S.rod(I.brass, [x + d * 0.04, 2.7, z], [x + d * 0.36, 2.82, z], 0.014);
+      if (!spare) for (const dz of [-0.2, 0.05]) S.rod(I.brass, [x + d * (0.28 + dz * 0.6), 2.82, corridor + 0.06], [x + d * (0.28 + dz * 0.6), 2.82, W - 0.12], 0.014);
+      if (!spare) for (const z of [corridor + 0.25, W - 0.3]) S.rod(I.brass, [x + d * 0.04, 2.7, z], [x + d * 0.36, 2.82, z], 0.014);
       if (rnd() > 0.6) S.box(I.trunk, x + d * 0.22, 2.97, roomZ + (rnd() - 0.5) * 0.7, 0.36, 0.26, 0.7);
     }
     if (i === C.bays) continue;
     const cx = x - C.pitch / 2;
     // the lamp in the ceiling, the curtains drawn back at the window, the corridor’s door
-    S.ball(M.lampglass, cx, top - 0.1, roomZ, 0.08, { seg: 8 });
-    S.cyl(I.brass, cx, top - 0.04, roomZ, 0.1, 0.07, 0.03, 'y', { seg: 10 });
+    S.ball(M.lampglass, cx, top - 0.1, roomZ, 0.08, { seg: spare ? 5 : 8 });
+    if (!spare) S.cyl(I.brass, cx, top - 0.04, roomZ, 0.1, 0.07, 0.03, 'y', { seg: 10 });
     for (const e of [-1, 1]) S.box(I.curtain, cx + e * (C.window / 2 + 0.02), (C.sill + C.head) / 2 + 0.02, W - 0.11, 0.2, C.head - C.sill + 0.12, 0.04);
-    S.rod(I.brass, [cx - C.window / 2 - 0.14, C.head + 0.06, W - 0.11], [cx + C.window / 2 + 0.14, C.head + 0.06, W - 0.11], 0.012);
+    if (!spare) S.rod(I.brass, [cx - C.window / 2 - 0.14, C.head + 0.06, W - 0.11], [cx + C.window / 2 + 0.14, C.head + 0.06, W - 0.11], 0.012);
     S.box(I.dark, cx, floor + 1.0, corridor + 0.03, 0.7, 1.9, 0.02);
     S.box(I.pane, cx, floor + 1.45, corridor + 0.045, 0.5, 0.8, 0.012);
   }

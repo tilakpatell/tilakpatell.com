@@ -121,6 +121,7 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
   let near = null;
   let gone = false;
   let entering = 0;
+  let arriving = null;
 
   // (every light outside the room is put out, not turned down to nothing: a light at no strength is still
   // in every material’s loop, and the grounds’ sun would still draw its shadow maps for a room no sun reaches)
@@ -281,6 +282,11 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
       scene.add(room.group);
       house?.adopt?.(room.group);
       if (rt?.gfx?.backend === 'nodes-webgl') comeIn(room);
+      // (what comes into a room after it is built — a teacher’s model, an elf, a body’s far cut, a card laid in
+      // it — has a material of its own that the look was never put on, and stood grey beside what had it: the
+      // look is put on whatever has arrived, once a second; adopt takes each material once)
+      clearInterval(arriving);
+      arriving = house?.adopt ? setInterval(() => room?.group && house.adopt(room.group), 1000) : null;
       // (the look’s shade a room’s own warm dark, not the grounds’ night blue; the world’s relight puts it
       // back outside. A room standing in the world keeps the grounds, their light and their fog)
       if (!Array.isArray(room.origin)) {
@@ -309,6 +315,8 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     leave({ quiet = false, keep = false } = {}) {
       if (!keep) behind.length = 0;
       if (!room) return;
+      clearInterval(arriving);
+      arriving = null;
       // (the renderer keeps what it made for a mesh, its shadow pass’s among it, until the mesh itself says it is
       // gone: its geometry and its material let go of are not enough. Told while the room is still whole)
       room.group?.traverse?.((o) => o.isMesh && o.dispatchEvent({ type: 'dispose' }));

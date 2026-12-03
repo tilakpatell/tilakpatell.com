@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { ROOM_ORIGIN, createRoomHost, solidsOf } from './host';
 import { countOf } from './kit';
@@ -116,6 +116,27 @@ describe('the room host', () => {
     const fast = createRoomHost({ rt: { gfx: { backend: 'webgpu' } }, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), house: null, load: async () => roomOf({ group: b.group }) });
     await fast.enter('test', { walk: false });
     expect(b.small.every((m) => m.visible)).toBe(true);
+  });
+
+  it('puts the look on what comes into a room after it is built, and stops once the room is left', async () => {
+    const group = new THREE.Group();
+    const adopted = [];
+    const house = { adopt: (root) => adopted.push(root.children.length), set() {}, light() {} };
+    const host = createRoomHost({ rt: null, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), house, load: async () => roomOf({ group }) });
+    vi.useFakeTimers();
+    try {
+      await host.enter('test', { walk: false });
+      const atBuild = adopted.length;
+      group.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1)));
+      vi.advanceTimersByTime(1000);
+      expect(adopted.length).toBe(atBuild + 1);
+      expect(adopted.at(-1)).toBe(1);
+      host.leave();
+      vi.advanceTimersByTime(3000);
+      expect(adopted.length).toBe(atBuild + 1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('never takes a room’s own at(…) for where it stands (the staircase has one)', async () => {

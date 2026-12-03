@@ -36,7 +36,7 @@ export function waySpots(anchors, n = 7) {
 export function createBank({ kit, anchors, heightAt = () => 0, tier = 'high' }) {
   const group = new THREE.Group();
   group.name = 'arrival:bank';
-  const S = shapes(kit);
+  const S = shapes(kit, { round: tier === 'low' ? 0.5 : 1 });
   const M = { iron: kit.mat('iron'), lampglass: kit.glow('#ffc070', 1.25, { transparent: true, opacity: 0.85 }), mantle: kit.glow('#fff2c8', 4.2) };
   const pool = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -4 });
   pool.userData.noHouse = true;
