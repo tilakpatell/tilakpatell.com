@@ -205,7 +205,7 @@ describe('the map', () => {
     expect(lightYears(a, b)).toBeGreaterThan(30000);
   });
   it("puts every other system's star in a sky of its own, none on top of another", () => {
-    for (const s of SYSTEMS) expect(Math.abs(liftOf(s)), s.id).toBeLessThan(1);
+    for (const s of SYSTEMS) expect(Math.abs(liftOf(s)), s.id).toBeLessThan(1.5);
     for (const from of SYSTEMS) {
       const ways = SYSTEMS.filter((s) => s !== from).map((s) => [s.id, courseTo(from, s)]);
       for (const [id, d] of ways) {

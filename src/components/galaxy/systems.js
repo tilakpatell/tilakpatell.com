@@ -1294,36 +1294,37 @@ export function bearing(from, to) {
   return [dx / l, 0, dz / l];
 }
 // How far above or below the galaxy's plane each system sits, in grid
-// squares: the disc's thickness, stretched a little, and the heights picked
-// so that from every system no two others' stars sit closer than about two
-// and a third degrees in its sky (systems.test.js), so pointing at one is
-// pointing at that one. (Picked again, all together, when the charted
-// worlds came: twice the systems, and a search over every height at once.)
+// squares: the disc's thickness, stretched (up to about one and a half), and
+// the heights picked so that from every system no two others' stars sit
+// closer than about two and a third degrees in its sky (systems.test.js), so
+// pointing at one is pointing at that one. (Picked again, all together, when
+// the worlds were set in the official map's squares: its core is crowded,
+// and from the rim the Core Worlds line up, so the disc's a little thicker.)
 const LIFT = {
-  tatooine: 0.98,
-  hoth: -0.84,
-  endor: -0.98,
-  yavin: 0.98,
-  alderaan: 0.98,
-  bespin: -0.37,
-  dagobah: -0.58,
-  mustafar: 0.75,
-  coruscant: -0.98,
-  naboo: -0.98,
-  kashyyyk: -0.8,
-  kamino: 0.33,
-  geonosis: -0.66,
-  scarif: 0.57,
-  nevarro: 0.8,
-  mandalore: -0.31,
-  lothal: 0.16,
-  sorgan: 0.93,
-  felucia: 0.98,
-  kessel: -0.43,
-  sullust: 0.98,
-  pillio: 0.36,
-  vardos: -0.39,
-  fondor: -0.98,
+  tatooine: 1.4,
+  hoth: -1.05,
+  endor: -1.06,
+  yavin: 1.39,
+  alderaan: 1.4,
+  bespin: -0.59,
+  dagobah: -0.73,
+  mustafar: -0.35,
+  coruscant: -1.29,
+  naboo: -1.2,
+  kashyyyk: -1.18,
+  kamino: 0.64,
+  geonosis: -0.96,
+  scarif: 0.53,
+  nevarro: 0.18,
+  mandalore: -0.9,
+  lothal: -0.07,
+  sorgan: 1.3,
+  felucia: 0.73,
+  kessel: -0.67,
+  sullust: 1.4,
+  pillio: -0.76,
+  vardos: -0.59,
+  fondor: -1.4,
   ...CHARTED_LIFT,
 };
 export const liftOf = (s) => LIFT[s.id] ?? s.lift ?? 0; // (an uncharted system's its own: wilds.js)
