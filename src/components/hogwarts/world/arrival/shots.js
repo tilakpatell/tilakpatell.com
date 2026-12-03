@@ -8,7 +8,7 @@
 //
 //   ANCHORS_A: the shore’s (Lane A’s rules/shore.js and the far castle) frame
 //   routeOf(points) → { length, at(m) → { x, z, tx, tz } }
-//   boatsAt(beat, k) → metres along the route the lead boat has come (k: 0…1 through the beat)
+//   boatsAt(beat, k, route) → metres along the route the lead boat has come (k: 0…1 through the beat), by the route’s own length
 //   shotFor(beat, k, { anchors, route, heightAt, reduced }) → { at: [x, y, z], look: [x, y, z], fov }
 //   moonFor(from, top, lift) → a direction: the moon set just over a tower’s top as seen from `from`
 //   squidAt(route) → [x, z]: where the squid’s arm breaks the water, off to the boats’ right
@@ -98,12 +98,17 @@ const BOATS = {
   squid: [226, 276],
   cliff: [372, 462],
 };
-export function boatsAt(beat, k) {
+// (the table above is in the metres of the first lane’s crossing; another lake’s way is shorter or
+// longer, and the boats keep their place through the beats by its share: on the grounds’ shorter
+// crossing the last beat’s metres ran off the route’s end, and the camera sat in the crag)
+const REF = routeOf(ANCHORS_A.route).length;
+export const along = (m, route) => (route ? (m * route.length) / REF : m);
+export function boatsAt(beat, k, route = null) {
   const b = BOATS[beat];
   if (!b) return beat === 'station' || beat === 'hagrid' || beat === 'platform' ? 0 : Infinity;
   // (the push off gathers way; the rest glide at an even pace)
   const e = beat === 'pushoff' ? ease(k) * 0.6 + k * 0.4 : k;
-  return lerp(b[0], b[1], e);
+  return along(lerp(b[0], b[1], e), route);
 }
 
 export function moonFor(from, top, lift = 0.07) {
@@ -115,7 +120,7 @@ export function moonFor(from, top, lift = 0.07) {
 }
 
 export function squidAt(route) {
-  const p = route.at(262);
+  const p = route.at(along(262, route));
   return [p.x - p.tz * 44, p.z + p.tx * 44];
 }
 
@@ -138,7 +143,7 @@ export function shotFor(beat, k, { anchors = ANCHORS_A, route = routeOf(anchors.
   const S = sets.station ?? [0, 0, 0];
   const H = sets.hall ?? [0, 0, 0];
   const P = sets.steps ?? [0, 0, 0];
-  const lead = boatsAt(beat, t);
+  const lead = boatsAt(beat, t, route);
   switch (beat) {
     // the station (world/arrival/station.js: the platform runs along +x, the train on its −z side,
     // Hagrid at its far end by the engine)
@@ -183,7 +188,7 @@ export function shotFor(beat, k, { anchors = ANCHORS_A, route = routeOf(anchors.
     // a wide from off to the left, low on the water: the boats crossing in the middle, the arm
     // rising beyond them, the castle over all
     case 'squid': {
-      const p = route.at(244);
+      const p = route.at(along(244, route));
       const [sx, sz] = squidAt(route);
       // (off to the left and astern of them, so the castle they are making for stands over the boats and the arm)
       const at = [p.x + p.tz * 26 - p.tx * 38, w + 1.4, p.z - p.tx * 26 - p.tz * 38];
@@ -193,9 +198,10 @@ export function shotFor(beat, k, { anchors = ANCHORS_A, route = routeOf(anchors.
     // under the cliff: the castle towering overhead, then the look coming down to the ivy and the dark under it
     case 'cliff': {
       const at = boat(lead - 8, -0.5, 1.15);
-      const up = [anchors.middle[0], 110, anchors.middle[2]];
+      // (not straight up the crag, which from under it at night is a black wall: the towers’ lit windows over its edge)
+      const up = [anchors.middle[0], anchors.middle[1] * 0.75, anchors.middle[2]];
       const mouth = [anchors.cave[0], w + 2.5, anchors.cave[1]];
-      const k = smooth(t * 1.6);
+      const k = smooth(t * 2.4);
       return { at, look: up.map((v, i) => lerp(v, mouth[i], k)), fov: 54 };
     }
     // the steps (world/arrival/sets.js’s STEPS: the boats in at the quay, the stair up +z through

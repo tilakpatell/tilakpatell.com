@@ -66,6 +66,23 @@ describe('the arrival’s camera', () => {
     expect(last).toBeLessThanOrEqual(route.length);
   });
 
+  it('keeps the boats on a shorter lake’s way to the end of the crossing', () => {
+    const short = routeOf([[38, 440], [34, 404], [26, 336], [14, 254], [0, 172], [-12, 112], [-20, 76]]);
+    expect(short.length).toBeLessThan(route.length);
+    let last = -1;
+    for (const beat of ['pushoff', 'glide', 'castle', 'squid', 'cliff'])
+      for (let k = 0; k <= 1.0001; k += 0.1) {
+        const m = boatsAt(beat, k, short);
+        expect(m).toBeGreaterThanOrEqual(last);
+        last = m;
+      }
+    // (still short of the route’s end as the last beat closes, and still moving through it)
+    expect(last).toBeLessThan(short.length);
+    expect(boatsAt('cliff', 1, short)).toBeGreaterThan(boatsAt('cliff', 0, short) + 20);
+    // the first lane’s own crossing is as it was
+    expect(boatsAt('castle', 1, route)).toBeCloseTo(boatsAt('castle', 1), 6);
+  });
+
   it('turns the look up to the castle as it comes up', () => {
     const a = shotFor('castle', 0, { route, sets });
     const b = shotFor('castle', 1, { route, sets });

@@ -28,7 +28,7 @@ import { sort } from '../rules/sorting';
 import { wandFor } from '../rules/wand';
 import { NAMES, say } from '../rules/lines';
 import { SAVE, blank, migrate, withArrival, withSorting } from '../rules/save';
-import { ANCHORS_A, boatsAt, moonFor, routeOf, shotFor, squidAt } from './arrival/shots';
+import { ANCHORS_A, along, boatsAt, moonFor, routeOf, shotFor, squidAt } from './arrival/shots';
 import { createFlotilla } from './arrival/flotilla';
 import { createBank } from './arrival/bank';
 import { createCliff, createMist, createSquid } from './arrival/water';
@@ -68,9 +68,9 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
   const flotilla = createFlotilla({ rt, kit, tier, route, water: anchors.water });
   const mist = createMist({ route, water: anchors.water, tier });
   const [qx, qz] = squidAt(route);
-  const across = route.at(262);
+  const across = route.at(along(262, route));
   const squid = createSquid({ at: [qx, anchors.water, qz], toward: [-across.tz, across.tx] });
-  const cliff = anchors.cave ? createCliff({ at: anchors.cave, water: anchors.water, kit }) : null;
+  const cliff = anchors.cave ? createCliff({ at: anchors.cave, water: anchors.water, kit, tier }) : null;
   // the lanterns down the bank to the jetty (their posts in the lake’s statics, below)
   const bank = createBank({ kit, anchors, heightAt, tier });
   bank.group.visible = false;
@@ -336,7 +336,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
       // the boats, the mist and the arm on the water
       if (part === 'boats' || part === 'path') {
         const span = Math.max(0.1, NEXT_AT[beat] - AT_OF[beat]);
-        const lead = beat === 'path' ? -6 : boatsAt(beat, Math.min(1, since / span));
+        const lead = beat === 'path' ? -6 : boatsAt(beat, Math.min(1, since / span), route);
         flotilla.place(Math.min(route.length, lead), t, camera, dt);
         mist.update(camera, t);
         bank.step(t);
