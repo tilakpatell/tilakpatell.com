@@ -21,6 +21,7 @@ import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { createRoomKit, countOf, instanced } from './kit';
 import { HALL, hallPlan } from './plan/greatHall';
 import { createCandles } from './candles';
+import { dressHall, urlOf, waxOf } from './hallModels';
 import { createCeiling, skyAt } from './ceiling';
 import { createHourglasses } from './hourglasses';
 import { createBanners } from './banners';
@@ -56,10 +57,16 @@ function candelabrum(kit, { at, arms = 5, h = 0.6, spread = 0.26, mat = 'gold' }
   return flames;
 }
 
-function furnish(kit, plan) {
+// the house tables, their benches and the staff’s chairs, in a kit of their
+// own: what stands until the models are in (./hallModels.js), then hidden
+function standIns(kit, plan) {
   const { table: t, bench: b } = HALL;
   for (const tb of plan.tables) table(kit, { at: [tb.x, 0, (tb.z0 + tb.z1) / 2], len: tb.z1 - tb.z0, w: t.width, top: t.top });
   for (const bn of plan.benches) bench(kit, { at: [bn.x, 0, (bn.z0 + bn.z1) / 2], len: bn.z1 - bn.z0, seat: b.top });
+  for (const s of plan.staff) if (!s.gold) chair(kit, { at: [s.at[0], HALL.dais.height, s.at[2]], ry: 0, back: 1.4 });
+}
+
+function furnish(kit, plan) {
   // the high table across the dais, its cloth falling in folds to the floor on the hall’s side, a gold hem
   const y = HALL.dais.height;
   table(kit, { at: [0, y, plan.staffZ], ry: Math.PI / 2, len: 17.4, w: 1.2, top: 0.8 });
@@ -77,10 +84,8 @@ function furnish(kit, plan) {
   const lit = [];
   for (const x of [-4.75, 4.75]) lit.push(...candelabrum(kit, { at: [x, y + 0.812, plan.staffZ + 0.1], arms: 5, h: 0.62, mat: 'gold' }));
   for (const x of [-9, 9]) lit.push(...candelabrum(kit, { at: [x, y, plan.staffZ + 1.9], arms: 7, h: 2.3, spread: 0.42, mat: 'iron' }));
-  for (const s of plan.staff) {
-    if (s.gold) throne(kit, { at: [s.at[0], y, s.at[2]], ry: 0 });
-    else chair(kit, { at: [s.at[0], y, s.at[2]], ry: 0, back: 1.4 });
-  }
+  // (the Headmaster’s gold chair; the others are the stand-ins’ and the models’)
+  for (const s of plan.staff) if (s.gold) throne(kit, { at: [s.at[0], y, s.at[2]], ry: 0 });
   lectern(kit, { at: plan.lectern.at, ry: 0 });
   // the fireplaces (their fires are lit by the room)
   return { fires: plan.fire.map((f) => fireplace(kit, { at: f.at, ry: f.yaw, w: 2.6, h: 2.6 })), lit };
@@ -246,6 +251,13 @@ function build(rt, ctx = {}) {
   const shell = hallShell(kit, plan);
   for (const c of shell.cressets) cresset(kit, c);
   const { fires: firesAt, lit: tapers } = furnish(kit, plan);
+  const stand = createRoomKit({ house, tier });
+  standIns(stand, plan);
+  const standGroup = new THREE.Group();
+  standGroup.name = 'hall:stand-ins';
+  stand.build(standGroup);
+  const load = opts.load ?? ((url) => rt?.assets?.gltf?.(url));
+  const dressed = dressHall({ plan, load, tier });
   const ware = tableware(plan, { tier });
   const hourglasses = createHourglasses({ spots: plan.hourglasses, kit, tier });
   stool(kit, { at: plan.stool.at });
@@ -277,8 +289,19 @@ function build(rt, ctx = {}) {
   const hemi = tier === 'low' ? new THREE.HemisphereLight(0xffe9d2, 0x6a5a4c, 0.9) : new THREE.HemisphereLight(0xffc888, 0x5a3c24, 0.5);
   const daylight = new THREE.DirectionalLight(0xdfe6f0, 0);
   daylight.position.set(-20, 30, 6);
-  group.add(ware.group, hourglasses.group, candles.group, ceiling.group, banners.group, windows.group, pools.mesh, shades.mesh, flames.mesh, tapersLit.mesh, washes.mesh, trees.group, hemi, daylight, daylight.target);
+  group.add(standGroup, dressed.group, ware.group, hourglasses.group, candles.group, ceiling.group, banners.group, windows.group, pools.mesh, shades.mesh, flames.mesh, tapersLit.mesh, washes.mesh, trees.group, hemi, daylight, daylight.target);
   let gone = false;
+  // (the models in: the stand-ins go, and the house’s look goes on the models)
+  dressed.ready.then((ok) => {
+    if (!ok || gone) return;
+    standGroup.visible = false;
+    house?.adopt?.(dressed.group);
+  });
+  // (and on ultra the candles’ wax a model’s, its drips down every one of them)
+  if (urlOf('candle', tier))
+    Promise.resolve(load(urlOf('candle', tier)))
+      .then((gltf) => !gone && gltf?.scene && candles.wax(waxOf(gltf)))
+      .catch(() => {});
   const folk = opts.people === false ? null : people(rt, plan, { tier });
   if (folk) {
     group.add(folk.group);
@@ -399,6 +422,8 @@ function build(rt, ctx = {}) {
       for (const f of fires) f.dispose();
       trees.dispose();
       ware.dispose();
+      dressed.dispose();
+      stand.dispose();
       kit.dispose();
       group.removeFromParent();
     },
