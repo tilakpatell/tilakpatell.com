@@ -316,6 +316,10 @@ export const ACHIEVEMENTS = {
   'hp-dark-all': { name: 'The whole shelf', desc: 'Found all seven dark spells hidden at Hogwarts' },
   'hp-spells-all': { name: 'A full spellbook', desc: 'Found all ten spells hidden at Hogwarts, the light and the dark' },
   'hp-club-dark': { name: 'Fighting dirty', desc: 'Won the duelling club at Hogwarts with a found spell landing the last round' },
+  'hp-duel': { name: 'Duellist', desc: 'Won a duel against another student at Hogwarts' },
+  'hp-duel-streak': { name: 'Champion of the club', desc: 'Won three duels against other students at Hogwarts in a row' },
+  'hp-duel-clean': { name: 'Clean hands', desc: 'Won a duel against another student at Hogwarts without a dark spell' },
+  'hp-duel-unbroken': { name: 'Unbroken', desc: 'Won a duel against another student at Hogwarts with your shield never broken and never hit' },
 };
 
 const PAGES = ['/', '/experience', '/projects', '/travel', '/contact', '/terminal'];

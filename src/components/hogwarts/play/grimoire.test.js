@@ -71,3 +71,18 @@ describe('the spells you find, composed', () => {
     expect(s.data().grimoire.light).toBe('nightshade');
   });
 });
+
+describe('duels between students, kept', () => {
+  it('the kit the duel pack needs, and each result once, with what it earned', () => {
+    const told = [];
+    const s = saves({ grimoire: { found: ['fulgur'] } });
+    const g = createGrimoire({ saves: s, tell: (t, d) => told.push([t, d]), hours: () => 23 });
+    g.dress({}, ['hp-duel']);
+    expect(g.kit()).toEqual({ k: ['fulgur'], night: true, title: 'Duellist' });
+    expect(g.duelled({ n: 7, won: true, dark: false, unbroken: false })).toBe(true);
+    expect(g.duelled({ n: 7, won: true, dark: false, unbroken: false })).toBe(false);
+    expect(s.data().duels.players).toEqual({ won: 1, lost: 0, streak: 1, best: 1 });
+    expect(told.filter(([t]) => t === 'achievement').map(([, d]) => d.id)).toEqual(['hp-duel', 'hp-duel-clean']);
+    expect(g.view().players.won).toBe(1);
+  });
+});

@@ -21,7 +21,9 @@
 //     rooms' usual place (ROOM_ORIGIN); keep: the set of what the host leaves
 //     up in a room (module.js's `carried`), which the group joins;
 //     online(get): the page's room of the others, as a getter (it comes and
-//     goes with going online); step(dt): once a frame, wherever you are
+//     goes with going online); step(dt): once a frame, wherever you are;
+//     where(id): where a student in your area stands, in the world, or null
+//     (a duel's line runs to them: play/duelists.js)
 
 import * as THREE from 'three';
 import { createGhostsOf } from '../../middleearth/shared/ghostsOf';
@@ -79,6 +81,7 @@ export function createOthers({ scene, floorAt, rooms, origin, walker, rider = ()
   let get = null;
   let indoors = false;
   let clock = 0;
+  let at = null; // (the area's frame as last stepped: its origin, the ground under it)
   const ghosts = createGhostsOf({ paint: ghostNodeMaterial, height: (x, z) => (indoors ? 0 : floorAt(x, z)), make: makeStudent, animate: sway, tag: 0.3, halo: 0.9 });
   scene.add(ghosts.group);
   keep?.add(ghosts.group);
@@ -95,8 +98,15 @@ export function createOthers({ scene, floorAt, rooms, origin, walker, rider = ()
       const link = get?.() ?? null;
       link?.pose(h, flags);
       indoors = Boolean(room);
+      at = o;
       ghosts.group.position.set(o?.[0] ?? 0, o?.[1] ?? 0, o?.[2] ?? 0);
       ghosts.update(studentsOf(link?.list() ?? [], h), (clock += dt), dt);
+    },
+    where(id) {
+      const p = (get?.()?.list() ?? []).find((r) => r.id === id);
+      if (!p) return null;
+      if (at) return [p.x + at[0], (p.y ?? 0) + at[1], p.z + at[2]];
+      return [p.x, floorAt(p.x, p.z) + (p.y ?? 0), p.z];
     },
     dispose() {
       scene.remove(ghosts.group);

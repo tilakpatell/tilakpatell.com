@@ -643,3 +643,14 @@ The first half of `docs/superpowers/specs/2026-12-03-hogwarts-spellbook-and-duel
 - The duelling club with found spells on 1, 2 and 3 (the objective lists them): Vinculum on its way down the stage, slow and green, its two strands coiling, the wand’s tip in Nightshade. ![](club-vinculum.webp)
 
 What it costs: a page is one mesh in the room it hangs in (at most one a room), sharing a material per spell colour; a found spell’s look in a duel is drawn in the duel’s card pool and the bolt it already had, so no draw is added outdoors or in a room. Nothing is added to the first download: the spellbook is its own lazy chunk, and the rest is in Hogwarts’ chunk.
+
+## Duels between students (2026-12-03)
+
+The second half of `docs/superpowers/specs/2026-12-03-hogwarts-spellbook-and-duels-design.md`. `node scripts/online-check.mjs --duel` puts Alpha and Bravo, two browsers, sorted, on the lawn five metres apart and facing. Alpha challenges Bravo from Play, in the party’s dialog. Bravo accepts from the notice. Alpha fires (a Vinculum first, then Stupefy) and Bravo shields now and then, until one has two rounds. Both must read the same result, mirrored, and each spellbook must have it in its record. On 2026-12-03 it passed both with the relays faked (`RELAY=fake`) and on the public relays (`BRIDGE=1 NODE_USE_ENV_PROXY=1` through the container’s proxy): 2–0 to Alpha, read so by both, one duel in each record, no page errors. The pictures are from the run on the public relays, in software, at 1280 × 800.
+
+- The challenge, on Bravo’s screen: the notice top centre, Accept or Decline. Nothing happens to anyone who hasn’t accepted. ![](duel-challenge-Bravo.webp)
+- Alpha’s side: the objective with the round, the score and the keys (the three carried spells on 1, 2 and 3), “Duelling” over Bravo, and Alpha’s Vinculum, its two green strands, reaching him. ![](duel-Alpha.webp)
+- Bravo’s side, a moment later: the round has gone to Alpha (the toast and the score), and Bravo’s own Vinculum, cast during the pause between rounds, was refused, as the rules say. ![](duel-Bravo.webp)
+- Over, on Alpha’s side. ![](duel-over-Alpha.webp)
+
+What it costs: a bolt is one draw while it flies (the club’s bolt), its trail in the spark pool the world already has. Nothing else is added, outdoors or in a room. The duel’s code is in Hogwarts’ chunk and the pack’s (the pack’s rules load with the site’s online code, as every pack’s do).
