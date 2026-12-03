@@ -33,13 +33,14 @@ describe('the castle’s mesh', () => {
     expect(g.attributes.color.count).toBe(36);
   });
 
-  it('marks a window’s threshold on its glass alone', () => {
+  it('marks a window’s threshold on its glass, and none on stone no window lights', () => {
     const m = createMesh();
     m.lit(0.4).shape('glass', { at: [0, 0, 0], outline: archOutline(1, 2) });
     m.lit(0).box('ashlar', { at: [0, 0, 0], size: [1, 1, 1] });
     const g = m.geometries();
     expect(g.glass.attributes.aLit.array.every((v) => Math.abs(v - 0.4) < 1e-6)).toBe(true);
-    expect(g.ashlar.attributes.aLit).toBeUndefined();
+    // (there on every geometry, so the stone’s material finds it: 0 where no window’s light falls)
+    expect(g.ashlar.attributes.aLit.array.every((v) => v === 0)).toBe(true);
   });
 
   it('draws a pointed arch: level sill, upright sides, its point on the middle at the top', () => {
