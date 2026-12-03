@@ -87,8 +87,9 @@ export function createCanopy({ land, house = null, tier = 'high', ring = null } 
       const p = positionWorld;
       const crowns = noise(p.mul(vec3(0.16, 0.25, 0.16)), uSeed).mul(0.5).add(0.5);
       const broad = noise(p.mul(0.02), uSeed).mul(0.5).add(0.5);
-      const dark = vec3(0.022, 0.045, 0.028);
-      const lit = vec3(0.05, 0.085, 0.045);
+      // (a pine wood from a way off: dark, and still green in daylight; it was near enough black to read as a hole in the hill)
+      const dark = vec3(0.034, 0.062, 0.038);
+      const lit = vec3(0.078, 0.125, 0.062);
       return d.rgb.mul(mix(dark, lit, crowns.mul(0.7).add(broad.mul(0.3)))).mul(float(1.6));
     },
     'canopy:crowns',

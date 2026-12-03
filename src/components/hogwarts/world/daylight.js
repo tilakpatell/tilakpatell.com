@@ -13,7 +13,7 @@
 //     dispose() }               the renderer’s exposure put back
 
 import * as THREE from 'three';
-import { keyLight, shadeOf, skyLight } from '../rules/clock';
+import { keyLight, shadeOf, skyColour, skyLight } from '../rules/clock';
 
 const GREEN = new THREE.Color(0x3d4a2c); // (the light up off the lawns and the forest, dimmed)
 const COLD = new THREE.Color(0.42, 0.44, 0.47); // (the shade the dementors drain it toward)
@@ -37,7 +37,8 @@ export function createDaylight({ scene, renderer = null, house = null, sky = nul
       sun.color.setRGB(...key.colour);
       sun.intensity = key.intensity;
       hemi.intensity = skyLight(l);
-      hemi.color.setRGB(...l.fog.colour);
+      // (the haze’s colour by day, a dim blue of its own by night: rules/clock.js’s skyColour)
+      hemi.color.setRGB(...skyColour(l));
       hemi.groundColor.copy(GREEN).multiplyScalar(0.45 + 0.55 * Math.min(1, Math.max(0, (l.sun.el + 0.1) / 0.4)));
       if (renderer) renderer.toneMappingExposure = base * l.exposure;
       if (scene.fog) {

@@ -39,7 +39,8 @@ export const NEAR_STEP = { low: 4, mid: 2, high: 2, ultra: 1 };
 const SINK = 40; // m a far vertex under a built cell drops
 
 const C = (hex) => new THREE.Color(hex).toArray(); // linear
-const LAWN = [C(0x34482a), C(0x4c6a30), C(0x6e8a40)];
+// (the lawns a Highland summer’s: lighter and a little yellower than they were, which read as a dark, even green in full sun)
+const LAWN = [C(0x465c30), C(0x5e7a38), C(0x86a050)];
 const FOREST = C(0x2e2e1e);
 const NEEDLES = C(0x4a3a26);
 const HEATHER = [C(0x5a3c4c), C(0x7a5266)];
@@ -47,9 +48,12 @@ const BRACKEN = C(0x7a5a30);
 const MOORGRASS = C(0x6a6640);
 const ROCK = C(0x6e6a62);
 const SHINGLE = C(0x7a7266);
-const WET = C(0x4a453c);
-const SILT = C(0x2e2a20);
+// (the strand at the water and the bed under it a little lighter: at dusk the shore at your feet was a black band)
+const WET = C(0x5a544a);
+const SILT = C(0x443e32);
 const DIRT = C(0x7c6a4c);
+// the hills past the ground’s edge, where the map has no paint: heather and moor grass from a way off
+const HILL = [C(0x5c4a50), C(0x66663e)];
 
 const mixTo = (o, a, b, t) => {
   o[0] = a[0] + (b[0] - a[0]) * t;
@@ -168,6 +172,13 @@ const FAR = 140; // m: gone by here
 const TURN = mat2(0.8, -0.6, 0.6, 0.8);
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
 const HUE = 0.3;
+// How finely a scan is read where the ground runs away from the eye. The
+// scans are detail over the ground map’s paint, gone by FAR metres, and at
+// the site’s sixteen each read of one is sixteen: on the pitch, a level
+// lawn seen along its length, that was two fifths of the frame (measured:
+// 959 ms a frame at sixteen, 729 at four, 527 at one). Four on high; the
+// sixteen stays on ultra.
+export const SCAN_ANISO = { mid: 2, high: 4, ultra: 16 };
 
 export function createGroundMaterial({ house = null, groundMap, coverMap, tier = 'high', sink = false }) {
   const raw = house ? house.material({ color: 0xffffff }) : new MeshLambertNodeMaterial({ color: 0xffffff });
@@ -200,13 +211,23 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, tier =
 
   const scans = tier !== 'low';
   const u = {};
+  const aniso = SCAN_ANISO[tier] ?? 4;
+  const softened = []; // [texture, the anisotropy it had]
+  let gone = false;
   if (scans)
     for (const [key, role] of Object.entries(ROLES)) {
       u[key] = { map: texture(blank(146, 146, 146)), normal: texture(blank(128, 128, 255)), k: uniform(new THREE.Vector3(0.5, 0.573, 0)) };
       const row = scanOf(role);
       if (!row) continue;
       loadScan(role).then((got) => {
-        if (!got) return;
+        if (!got || gone) return;
+        // (the scans are the page’s, shared with every world: put back as they were on leaving)
+        for (const t of [got.map, got.normalMap]) {
+          if (!t || !(t.anisotropy > aniso)) continue;
+          softened.push([t, t.anisotropy]);
+          t.anisotropy = aniso;
+          t.needsUpdate = true;
+        }
         u[key].map.value = got.map;
         if (got.normalMap) u[key].normal.value = got.normalMap;
         u[key].k.value.set(1 / (row.metres ?? 2), Math.pow(row.mean ?? 0.8, 2.2), got.normalMap ? 1 : 0);
@@ -260,6 +281,11 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, tier =
     (d) => {
       const xz = positionWorld.xz;
       const c = d.rgb.mul(groundMap.groundColour(xz)).toVar();
+      // (past the map’s edge its last row of paint was drawn out over every hill behind it, in stripes; there the
+      // hills take a moor’s colour of their own, heather below and moor grass above, in bands that follow the slope)
+      const past = smoothstep(-30, 90, abs(xz.x).max(abs(xz.y)).sub(HALF));
+      const band = sin(positionWorld.y.mul(0.045).add(xz.x.mul(0.011)).add(xz.y.mul(0.007))).mul(0.5).add(0.5);
+      c.assign(mix(c, d.rgb.mul(mix(vec3(...HILL[0]), vec3(...HILL[1]), band)), past));
       if (scans) {
         const cv = coverAt(xz).toVar();
         const g = slopes();
@@ -371,6 +397,11 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, tier =
       }
     },
     dispose() {
+      gone = true;
+      for (const [t, was] of softened.splice(0)) {
+        t.anisotropy = was;
+        t.needsUpdate = true;
+      }
       m.dispose();
     },
   };

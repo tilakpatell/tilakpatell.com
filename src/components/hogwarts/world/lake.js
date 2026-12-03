@@ -217,6 +217,7 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
     uSun: uniform(new THREE.Vector3(0, 1, 0)),
     uSunCol: uniform(new THREE.Color(1, 0.9, 0.8)),
     uGlint: uniform(1),
+    uMirror: uniform(1), // (0: the mirror’s picture let go of, under the pace; the sky’s colour in its place)
   };
   const rippleMap = createRipple();
   const ripple = texture(rippleMap);
@@ -227,6 +228,7 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
   const viewM = new THREE.Matrix4();
   let frame = 0;
   let fresh = false;
+  let mirroring = true;
   const drawn = { frames: 0, mirrors: 0 };
 
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
@@ -234,11 +236,14 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
     const p = positionWorld.xz;
     const t = u.uTime;
     // the ripple: two drifting noises on the wind, their slopes the normal’s tilt
-    // two reads of the ripple, a broad one going with the wind and a fine one turned across it going against
+    // two reads of the ripple, a broad one going with the wind and a fine one turned across it going
+    // against, and a third, very broad and slow, for where the wind is on the water and where it is not
+    // (cat’s paws: a loch is ruffled in patches, glass between them, and the glass is where the castle stands in it)
     const drift = u.uWind.mul(t);
-    const r1 = ripple.sample(p.mul(1 / 46).add(drift.mul(0.0105)));
-    const r2 = ripple.sample(TURN.mul(p).mul(1 / 12.5).sub(drift.mul(0.031)));
-    const slope = r1.xy.sub(0.5).add(BACK.mul(r2.xy.sub(0.5)).mul(0.6)).mul(0.9).toVar();
+    const r1 = ripple.sample(p.mul(1 / 17).add(drift.mul(0.021)));
+    const r2 = ripple.sample(TURN.mul(p).mul(1 / 5.3).sub(drift.mul(0.052)));
+    const gust = smoothstep(0.38, 0.66, ripple.sample(BACK.mul(p).mul(1 / 210).add(drift.mul(0.0016))).z);
+    const slope = r1.xy.sub(0.5).add(BACK.mul(r2.xy.sub(0.5)).mul(0.7)).mul(mix(0.16, 0.62, gust)).toVar();
     const sx = slope.x;
     const sz = slope.y;
     const a1 = r2.z.mul(2).sub(1);
@@ -260,7 +265,7 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
       const m = mirror.map.sample(mirror.uv.add(vec2(sx.mul(0.4), sz).mul(rough).mul(0.05)));
       // (a peaty loch gives back four fifths of what stands over it, its colour a little drained)
       const back = mix(vec3(dot(m.rgb, vec3(0.2126, 0.7152, 0.0722))), m.rgb, 0.8).mul(0.8);
-      above = mix(skyCol, back, m.a.max(0).min(1));
+      above = mix(skyCol, back, m.a.max(0).min(1).mul(u.uMirror));
     }
     // how deep it stands, from the ground map (none known past the ground: deep)
     const inside = p.x.greaterThan(-HALF).and(p.x.lessThan(HALF)).and(p.y.greaterThan(-HALF)).and(p.y.lessThan(HALF));
@@ -330,6 +335,13 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
     mirror,
     // (frames asked for and mirrors drawn, for the checks)
     drawn,
+    // the mirror kept or let go of (the pace’s, through grounds.lower)
+    mirrored(on) {
+      if (on === mirroring) return;
+      mirroring = on;
+      fresh = false;
+      u.uMirror.value = on ? 1 : 0;
+    },
     squid,
     set(light, { wind = 0.3, rain = 0 } = {}) {
       const { az, el, colour: c } = light.sun;
@@ -347,7 +359,7 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
     },
     // the mirror’s picture for this frame, drawn before the frame’s chain (the module’s draw calls it)
     reflect(renderer, scene, cam = camera) {
-      if (!mirror || !renderer || !cam || !mesh.visible) return;
+      if (!mirror || !renderer || !cam || !mesh.visible || !mirroring) return;
       drawn.frames += 1;
       // (only with water in view, and on high every other frame: the picture kept from the last)
       cam.updateMatrixWorld();

@@ -65,9 +65,11 @@ let server = null;
 let base = process.env.BASE;
 if (!base) {
   const { createServer } = await import('vite');
-  server = await createServer({ server: { host: '127.0.0.1', port: 5295, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
+  // (PORT: its own Vite’s, so two runs can stand side by side)
+  const port = Number(process.env.PORT ?? 5295);
+  server = await createServer({ server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
   await server.listen();
-  base = 'http://127.0.0.1:5295';
+  base = `http://127.0.0.1:${port}`;
 }
 const chrome = findChromium();
 if (!chrome) throw new Error('no Chromium (set CHROME=/path/to/chrome)');
@@ -135,6 +137,8 @@ try {
           rt?.quality?.reset?.();
           rt?.quality?.hold?.(36e5);
           rt?.gfx?.setRatio?.(rt.quality.ratioUnder(rt.current?.module?.ratio));
+          // (and the world told: what it let go of under the boot’s steps comes back)
+          rt?.current?.world?.lowerQuality?.(0);
         });
       const readyS = Math.round((Date.now() - t0) / 100) / 10;
       for (const pose of mine) {

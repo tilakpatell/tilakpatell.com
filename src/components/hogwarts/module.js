@@ -605,7 +605,8 @@ export default {
         return rooms.room ? rooms.id : null;
       },
       anchor: () => camera.position.toArray(),
-      lowerQuality() {},
+      // (the pace’s step: the runtime draws the picture softer, the grounds let go of the mirror and the blades)
+      lowerQuality: (level) => grounds.lower(level),
       update() {},
       attached() {
         const was = held ?? [];
