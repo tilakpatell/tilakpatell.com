@@ -151,6 +151,8 @@
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-prompt { overflow: hidden; text-overflow: ellipsis; }
   :root .universe-map[data-ship]:not(.galaxy-map):has(.universe-jump, .universe-wayin:not([hidden])) .universe-prompt { bottom: calc(var(--thumbs-over) + 52px); }
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-prompt[data-key='J'] { display: none; }
+  /* (E's line, a thing's or a planet's near enough to act on, is a finger's: a tap does what E does) */
+  :root .universe-map[data-ship]:not(.galaxy-map) .universe-prompt[data-key='E'] { padding-block: 0.6rem; border: 1px solid rgb(255 255 255 / 0.3); pointer-events: auto; cursor: pointer; }
   /* what you've just earned: level with them, over the open part to their left */
   :root .universe-page:not(.galaxy-page):has(.universe-map[data-ship]:not(.galaxy-map)) .universe-earn {
     left: var(--hud-edge);

@@ -48,7 +48,7 @@ export default function PlaceCard({ dest, docked = false, onFly = null, onHangar
       ) : (
         <p className="mt-4 text-sm text-muted">{PICK_A_SHIP}</p>
       )}
-      {docked && station && <MarketTab dest={dest} crew={crew} />}
+      {docked && station && <MarketTab dest={dest} crew={crew} onFly={onFly} />}
     </>
   );
 }
