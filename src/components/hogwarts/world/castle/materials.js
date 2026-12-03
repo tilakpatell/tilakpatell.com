@@ -38,7 +38,7 @@
 
 import * as THREE from 'three';
 import { MeshLambertNodeMaterial, MeshPhongNodeMaterial } from 'three/webgpu';
-import { abs, attribute, diffuseColor, cameraViewMatrix, cross, dot, float, floor, fract, max, mix, normalView, normalWorld, normalize, positionLocal, positionViewDirection, positionWorld, pow, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, attribute, cameraPosition, diffuseColor, cameraViewMatrix, cross, dot, float, floor, fract, max, mix, normalView, normalViewGeometry, normalWorld, normalize, positionLocal, positionViewDirection, positionWorld, pow, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { loadCore, wear } from '../../../../lib/three/coreNodes';
 import { onColor, onNormal } from '../../../../lib/three/hookNodes';
 import { noiseWith } from '../../../../lib/three/noiseNodes';
@@ -149,7 +149,22 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   const stone = (role, { metres, strength, normal }) => {
     // (dry stone is matte, its highlight nothing; rain lays a film on it that the sun and the moon catch)
     let m = lambert({ color: 0xffffff }, sheen(0, 0.22, 12, 48));
-    if (scans) m = wear(m, STAND, { metres, strength, normal, mean: 0.78 });
+    // (its repeat scattered, so a long curtain wall up close never shows the scan’s rows lining up every
+    // two and a half metres: coreNodes’ wear, `scatter`)
+    if (scans) {
+      m = wear(m, STAND, { metres, strength, normal, mean: 0.78, scatter: true });
+      // (and its relief eased within a few metres of the eye: at arm’s length in a half-lit porch the full
+      // relief threw each block’s bevels either side of the look’s turn from light to shade, a harsh speckle;
+      // from further off, where a block is a few pixels, the relief is all that reads it, so there it is whole)
+      onNormal(
+        m,
+        (n) => {
+          const near = smoothstep(2.5, 14, positionWorld.distance(cameraPosition));
+          return normalize(mix(normalViewGeometry, n, near.mul(0.45).add(0.55)));
+        },
+        'castle:relief',
+      );
+    }
     weathered(m);
     return { m, role };
   };
