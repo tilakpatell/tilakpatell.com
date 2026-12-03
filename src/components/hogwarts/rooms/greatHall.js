@@ -305,11 +305,17 @@ function build(rt, ctx = {}) {
     })
     .catch(() => {});
 
+  let upNow = 0;
+  const DAY_FILL = new THREE.Color(0xf0eee6);
   let points = opts.points ?? {};
   hourglasses.jump(points);
   const room = {
     id: 'greatHall',
     name: 'The Great Hall',
+    // (the exposure the host sees the hall at: the night’s, stopped down as the day comes in at the windows)
+    get exposure() {
+      return 1.6 - upNow * 0.5;
+    },
     group,
     plan,
     // (the registry’s shapes, rooms/index.js: circles the walk goes round, the dais and its steps as floors)
@@ -373,11 +379,15 @@ function build(rt, ctx = {}) {
         const dusk = Math.max(0, 1 - Math.abs(sky.sun.dir[1]) / 0.2) * (sky.sun.dir[1] > -0.2 ? 1 : 0);
         windows.set({ day: up * (1 - (sky.rain ?? 0) * 0.4), dusk: dusk * 0.6 });
         // (the moon’s light on the flags by night, the sun’s by day, none under rain)
-        pools.set({ k: (0.16 + up * 0.5) * (1 - (sky.rain ?? 0)), colour: up > 0.5 ? '#ffe9c4' : '#8fa6d8' });
-        daylight.intensity = up * 1.2;
+        pools.set({ k: (0.16 + up * 0.14) * (1 - (sky.rain ?? 0)), colour: up > 0.5 ? '#ffe9c4' : '#8fa6d8' });
+        // (by day the windows are the light: a pale fill, the fires’ wash on the stone gone faint, the eye stopped down)
+        daylight.intensity = up * 0.4;
+        washes.set({ k: 1 - up * 0.65 });
+        upNow = up;
         // (by day the candles burn low; at night they are the light)
         candles.set({ dim: 1 - up * 0.45 });
-        hemi.intensity = (tier === 'low' ? 0.9 : 0.5) + up * 0.6;
+        hemi.color.set(tier === 'low' ? 0xffe9d2 : 0xffc888).lerp(DAY_FILL, up);
+        hemi.intensity = (tier === 'low' ? 0.9 : 0.5) + up * 0.25;
       }
     },
     info: () => ({ ...countOf(group), candles: candles.count, hourglasses: hourglasses.shown(), crowd: folk?.crowd.info() ?? null }),
