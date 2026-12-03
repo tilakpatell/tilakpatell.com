@@ -107,13 +107,14 @@ function Live({ online, ship, afoot, onLeave }) {
         <section className="fm-set" aria-label="You">
           <h3 className="fm-h">Multiplayer</h3>
           {room.status === 'online' ? (
-            <>
+            // (one block: the number over its words on a wide menu, beside them where the columns stack)
+            <div className="fm-online-count">
               <p className="fm-big">{count}</p>
               <p className="fm-sub fm-online-status">
                 <span className="universe-online-dot" data-status="online" aria-hidden="true" />
                 {count === 1 ? 'pilot online: just you so far' : `pilots online${here ? ` · ${here} ${afoot ? 'down here with you' : 'here with you'}` : ''}`}
               </p>
-            </>
+            </div>
           ) : (
             <p className="fm-title fm-online-status" role="status">
               <span className="universe-online-dot" data-status={room.status} aria-hidden="true" />
