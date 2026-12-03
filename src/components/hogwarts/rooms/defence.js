@@ -14,6 +14,7 @@ import { commonRoom, lessonDoor } from './common/shared';
 import { createWindows } from './parts/glass';
 import { dressBox, picture, sconce, windowDress } from './common/dress';
 import { cresset } from './hallShell';
+import { teacher } from './staff/shell';
 
 const W = 9;
 const L = 13;
@@ -53,7 +54,7 @@ export default commonRoom({
     wardrobe: { at: [-3.2, 1.5, -5.6], look: [-6.6, 1.4, -9.6] },
     skeleton: { at: [2, 1.5, 6], look: [0, 6.6, -1] },
   },
-  make(kit, { renderer, group, toast, lesson }) {
+  make(kit, { renderer, group, toast, lesson, rt, tell, props, enter }) {
     // the room: stone, a high open roof of dark beams, flags underfoot
     kit.box('stone', -W - 0.5, 0, 0, 1, H, L * 2 + 2);
     kit.box('stone', 0, 0, -L - 0.5, W * 2, H, 1);
@@ -152,11 +153,15 @@ export default commonRoom({
     for (const [z, y, w, h, tones] of [[-6, 4.6, 1.2, 1.5, ['#2a3030', '#141412']], [0, 4.8, 1.5, 1.1, ['#34302a', '#181410']], [6, 4.6, 1.1, 1.4, ['#2c2a34', '#121016']]]) picture(kit, { at: [-W + 0.07, y, z], ry: Math.PI / 2, w, h, tones });
     let t = 0;
     let rattled = false;
+    // the professor, when the day has him here (rooms/staff/shell.js), and the way up to his office
+    const prof = teacher({ rt, who: 'lupin', at: [-2.6, 0, -L + 4.2], yaw: 0.3, spot: 'defence', props: { ...props, room: 'defence' }, tell, toast, talk: [-2.2, -L + 5.8], group });
     return {
       tapers,
       torches,
       lessons: { duel: { at: [0, STAGE.y, STAGE.z1 - 1.2], yaw: 0 }, boggart: { at: [WARDROBE[0], 0, WARDROBE[1] + 3.2], yaw: 0 } },
       doors: [
+        prof.door,
+        { id: 'office', at: [4.8, GALLERY.z + 4.0], r: 0.9, verb: 'Climb to', name: 'The Defence teacher’s office', act: () => enter?.('lupin-office') },
         lessonDoor({ id: 'duel', name: 'The duelling club', at: [0, STAGE.z1 + 1.2], spot: [0, STAGE.y, STAGE.z1 - 1.2], yaw: 0, teacher: 'The duelling club', lesson, toast }),
         lessonDoor({ id: 'boggart', name: 'The boggart', at: [WARDROBE[0] + 1.6, WARDROBE[1] + 2.6], spot: [WARDROBE[0], 0, WARDROBE[1] + 3.2], yaw: 0, teacher: 'Nobody', lesson, toast }),
         {
@@ -169,6 +174,7 @@ export default commonRoom({
         },
       ],
       live: [
+        prof.live,
         {
           step(dt) {
             t += dt;
