@@ -12,6 +12,7 @@ import { HOUSES } from '../../rules/sorting';
 import { fireplace } from '../parts/furniture';
 import { armchair, commonRoom, flat, lowTable, roundWalls, sofa } from './shared';
 import { instanced } from '../kit';
+import { bookpile, candlestick, cushion, picture, sconce } from './dress';
 
 const R = 8;
 const H = 3.4;
@@ -193,7 +194,16 @@ export default commonRoom({
         flats.push(w);
       }
     }
+    // candles in brackets round the wall and sticks on the tables, cushions on everything, pictures of fat still lifes
+    const tapers = [
+      ...[0.75, 1.75, 2.6, -2.6, -1.75, -0.75].map((a) => sconce(kit, { at: [Math.sin(a) * (R - 0.06), 2.05, Math.cos(a) * (R - 0.06)], ry: a + Math.PI })),
+      candlestick(kit, { at: [0.15, 0.455, -1.75], h: 0.18, mat: 'brass' }),
+    ];
+    for (const [x, y, z, ry, c] of [[-0.75, 0.62, -2.95, 0.2, BLACK], [0.7, 0.62, -2.9, -0.3, '#c98a2a'], [-3.4, 0.62, -2.35, 0.9, YELLOW], [3.35, 0.62, -2.4, -0.8, BLACK]]) cushion(kit, { at: [x, y, z], ry, colour: c, s: 0.4 });
+    for (const [a, w, h, tones] of [[2.15, 1.0, 0.7, ['#6a5a34', '#3a2c14']], [-2.15, 0.8, 0.8, ['#5a4a2a', '#2e2412']], [1.2, 0.7, 0.9, ['#54482a', '#2a2010']]]) picture(kit, { at: [Math.sin(a) * (R - 0.07), 2.45, Math.cos(a) * (R - 0.07)], ry: a + Math.PI, w, h, tones });
+    bookpile(kit, { at: [-0.2, 0.455, -1.95], n: 3, seed: 4 });
     return {
+      tapers,
       fires: [{ at: fireAt, w: 1.4, h: 1.1, tongues: 4 }],
       board: { w: 1.75, h: 1.12, at: [3.4, 1.62, R - 0.8], ry: Math.PI - 0.44 },
       rug: { colours: [YELLOW, BLACK, '#5a3a1a'], r: 2.6, at: [0, 0.01, -1.8] },
