@@ -67,3 +67,12 @@ export function ringSolids({ r, at = [0, 0], gaps = [], every = 0.7, pad = 0.35 
   }
   return out;
 }
+
+// a cone or a dome to be seen from inside: mirrored (its faces turned in) and its normals turned in with them,
+// so the room’s light falls on the side you see
+export function inward(geometry) {
+  geometry.scale(-1, 1, 1);
+  const n = geometry.attributes.normal;
+  if (n) for (let i = 0; i < n.array.length; i++) n.array[i] = -n.array[i];
+  return geometry;
+}
