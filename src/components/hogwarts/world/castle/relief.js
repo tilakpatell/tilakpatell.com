@@ -14,6 +14,7 @@
 //   portal(m, { at, turn, w, h, orders, depth, steps, mat })   a door’s orders, its jambs’ plinths and its steps
 //   dressBox(m, { at, w, d, h, turn, rows, buttress, cornice }) / dressRound(m, { at, r, h, sides, rows })
 //   bayAt(m, { at, turn, w, h }) / roundel(m, { at, turn, r, fw, depth })
+//   corbelTable(m, { from, to, y, out, tone }) / dressWall(m, { from, to, base, h, thick, tone })
 //   faced(m, mat, a, b, c, d, want)   a quad whose outside is toward `want`
 
 import { archOutline } from './mesh';
@@ -222,4 +223,61 @@ export function roundel(m, { at, turn, r, fw = 0.4, depth = 0.4, segs = 28, mat 
   const ring = Array.from({ length: segs + 1 }, (_, i) => [Math.cos((i / segs) * Math.PI * 2) * r, Math.sin((i / segs) * Math.PI * 2) * r]);
   // (surround() reads an outline from its second point: the first is a fan’s middle)
   surround(m, { at, turn, outline: [[0, 0], ...ring.reverse()], fw, depth, splay: fw * 0.5, mat });
+}
+
+// A corbel table: a row of small brackets under a parapet along a wall’s
+// top from one point to another ([x, z]), `out` the way they stand off the
+// wall ([dx, dz], a unit), a moulding run over them.
+export function corbelTable(m, { from, to, y, out, tone = TONES.stone, every = 0.95 }) {
+  const L = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  if (L < 1.2) return;
+  const turn = Math.atan2(to[0] - from[0], to[1] - from[1]) - Math.PI / 2;
+  const n = Math.max(2, Math.round(L / every));
+  m.tone(tone.map((v) => v * 0.9));
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n;
+    const x = from[0] + (to[0] - from[0]) * t + out[0] * 0.2;
+    const z = from[1] + (to[1] - from[1]) * t + out[1] * 0.2;
+    m.box('ashlar', { at: [x, y - 0.55, z], size: [0.32, 0.32, 0.4], turn });
+    m.box('ashlar', { at: [x + out[0] * 0.08, y - 0.23, z + out[1] * 0.08], size: [0.32, 0.23, 0.56], turn });
+  }
+  m.tone(tone);
+  m.box('ashlar', { at: [(from[0] + to[0]) / 2 + out[0] * 0.3, y, (from[1] + to[1]) / 2 + out[1] * 0.3], size: [L, 0.2, 0.6], turn });
+}
+
+// A curtain wall’s dressing: a battered foot, buttresses along both faces
+// each set off twice, an arrow loop in each bay between them (a slit in a
+// splayed surround), and a corbel table under its battlement on both sides.
+export function dressWall(m, { from, to, base, h, thick, tone = TONES.stone }) {
+  const L = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const turn = Math.atan2(to[0] - from[0], to[1] - from[1]) - Math.PI / 2;
+  const dir = [(to[0] - from[0]) / L, (to[1] - from[1]) / L];
+  const nrm = [Math.sin(turn), Math.cos(turn)];
+  const at = (t, side, off) => [from[0] + dir[0] * t + nrm[0] * side * off, from[1] + dir[1] * t + nrm[1] * side * off];
+  // (a terrace’s low wall is left plain)
+  if (h < 6) return;
+  const mid = at(L / 2, 1, 0);
+  m.tone(TONES.plinth);
+  m.box('ashlar', { at: [mid[0], base - 0.2, mid[1]], size: [L, 1.2, thick + 0.6], turn });
+  const bays = Math.max(1, Math.round(L / 8.5));
+  for (const side of [1, -1]) {
+    for (let i = 0; i <= bays; i++) {
+      const [x, z] = at((i / bays) * L, side, thick / 2 + 0.3);
+      m.tone(tone.map((v) => v * 0.95));
+      m.box('ashlar', { at: [x, base, z], size: [1.3, h * 0.5, 0.9], turn });
+      m.box('ashlar', { at: [x - nrm[0] * side * 0.15, base + h * 0.5, z - nrm[1] * side * 0.15], size: [1.1, h * 0.3, 0.6], turn });
+      m.tone(TONES.pale);
+      m.box('ashlar', { at: [x, base + h * 0.5, z], size: [1.4, 0.2, 0.95], turn });
+    }
+    for (let i = 0; i < bays; i++) {
+      const [x, z] = at(((i + 0.5) / bays) * L, side, thick / 2 + 0.02);
+      const facing = side > 0 ? turn : turn + Math.PI;
+      const outline = [[0, 0], [0.09, 0], [0.09, 1.9], [0, 2.02], [-0.09, 1.9], [-0.09, 0]];
+      m.tone(TONES.iron);
+      m.shape('iron', { at: [x, base + h * 0.42, z], turn: facing, outline, out: 0.02 });
+      m.tone(TONES.pale);
+      surround(m, { at: [x, base + h * 0.42, z], turn: facing, outline, fw: 0.2, depth: 0.16, splay: 0.14 });
+    }
+    corbelTable(m, { from: at(0, side, thick / 2), to: at(L, side, thick / 2), y: base + h - 0.25, out: [nrm[0] * side, nrm[1] * side], tone });
+  }
 }

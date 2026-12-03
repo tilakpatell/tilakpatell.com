@@ -29,7 +29,7 @@
 
 import { archOutline } from './mesh';
 import { TONES } from './materials';
-import { bayAt, dressBox, dressRound, roundel, windowAt } from './relief';
+import { bayAt, corbelTable, dressBox, dressRound, dressWall, roundel, windowAt } from './relief';
 import { CASTLE_FLOOR } from '../../rules/places';
 
 const TAU = Math.PI * 2;
@@ -84,6 +84,23 @@ function cone(ctx, { at, r, h, flare = 1.35, overhang = 0.7, sides, finial = tru
   if (finial && !ctx.far) {
     m.tone(TONES.lead);
     m.lathe('lead', { at: [at[0], at[1] + h - 0.3, at[2]], profile: [[0.28, 0], [0.18, 0.5], [0.3, 0.9], [0.05, 2.4], [0.001, 3.4]], sides: 6 });
+    // (a band of lead where the bell meets the spire)
+    m.lathe('lead', { at: [at[0], at[1] + h * 0.2, at[2]], profile: [[R * Math.pow(0.8, flare) + 0.06, 0], [R * Math.pow(0.78, flare) + 0.06, h * 0.02]], sides });
+  }
+  // a great tower’s cone carries lucarnes: four small gabled windows standing out of its bell
+  if (finial && !ctx.far && r > 5.5) {
+    const t = 0.16;
+    const rr = R * Math.pow(1 - t, flare);
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * TAU + 0.6;
+      const x = at[0] + Math.sin(a) * (rr - 0.35);
+      const z = at[2] + Math.cos(a) * (rr - 0.35);
+      const y = at[1] + h * t - 1.5;
+      m.tone(TONES.pale);
+      m.box('ashlar', { at: [x, y, z], size: [1.5, 2.4, 1.5], turn: a });
+      gable(ctx, { at: [x, y + 2.4, z], len: 1.5, w: 1.5, h: 1.1, turn: a - Math.PI / 2, overhang: 0.22, tone: TONES.pale });
+      windowAt(ctx, { at: [x + Math.sin(a) * 0.77, y + 0.5, z + Math.cos(a) * 0.77], turn: a, w: 0.7, h: 1.5, lights: 1, depth: 0.14, fw: 0.1, lit: 0.1 + ctx.rng() * 0.85, segs: 2 });
+    }
   }
 }
 
@@ -197,7 +214,11 @@ function boxParapet(ctx, s, top, tone) {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const t = Math.atan2(b[0] - a[0], b[1] - a[1]) - Math.PI / 2;
     m.box('ashlar', { at: [(a[0] + b[0]) / 2, top, (a[1] + b[1]) / 2], size: [L, 1.1, 0.5], turn: t });
-    if (!ctx.far) merlonRun(ctx, a, b, top + 1.1, tone);
+    if (!ctx.far) {
+      merlonRun(ctx, a, b, top + 1.1, tone);
+      // (corbels under the band the parapet stands on, along this face)
+      corbelTable(m, { from: [a[0], a[1]], to: [b[0], b[1]], y: top - 1, out: [Math.sin(t), Math.cos(t)], tone });
+    }
   }
   m.tone(TONES.lead);
   m.box('lead', { at: [s.at[0], top, s.at[1]], size: [s.w, 0.3, d], turn });
@@ -224,6 +245,11 @@ function pyramid(ctx, { at, w, d, h, turn = 0, overhang = 0.5 }) {
   if (!ctx.far) {
     m.tone(TONES.lead);
     m.lathe('lead', { at: [apex[0], apex[1] - 0.3, apex[2]], profile: [[0.25, 0], [0.12, 0.6], [0.001, 2.6]], sides: 6 });
+    // (a roll of lead up each hip, and the eave’s gutter round its foot)
+    for (let i = 0; i < 4; i++) {
+      m.beam('lead', corners[i], apex, 0.3, 0.3);
+      m.beam('lead', corners[i], corners[(i + 1) % 4], 0.3, 0.26);
+    }
   }
 }
 
@@ -414,6 +440,8 @@ export function wall(ctx, s) {
   }
   m.tone(tone);
   m.box(s.stone ?? 'ashlar', { at: [mid[0], base, mid[1]], size: [L, s.h, thick], turn });
+  // (its dressing: a battered foot, buttresses, arrow loops, corbels under the battlement)
+  if (!ctx.far) dressWall(m, { from: s.from, to: s.to, base, h: s.h, thick, tone });
   if (s.battlement !== false && !ctx.far) {
     const c = Math.cos(turn);
     const sn = Math.sin(turn);
