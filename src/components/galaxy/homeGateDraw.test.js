@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createHomeGate, paintUniverse } from './homeGateDraw';
+import { createHomeGate, paintSky, paintUniverse } from './homeGateDraw';
 import { HOME_GATE } from './homeGate';
+import { LOOK } from './look';
 import { UNIVERSES } from '../universe/shared/space';
 
 // a canvas that only counts what's drawn on it (Node has none)
 const fakeCanvas = (size) => {
   const calls = [];
   const ctx = new Proxy(
-    { createRadialGradient: () => ({ addColorStop() {} }) },
+    { createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }) },
     { get: (t, k) => (k in t ? t[k] : (...a) => void calls.push([k, ...a])), set: (t, k, v) => ((t[k] = v), true) },
   );
   return { width: size, height: size, calls, getContext: () => ctx };
@@ -21,14 +22,25 @@ describe('paintUniverse', () => {
     const fills = c.calls.filter(([k]) => k === 'fill').length;
     const empty = fakeCanvas(256);
     paintUniverse(empty.getContext('2d'), 256, []);
-    // (one more glow for each place than the empty universe's sky, stars and sun)
+    // (one more glow for each place than the empty universe's sun)
     expect(fills - empty.calls.filter(([k]) => k === 'fill').length).toBe(UNIVERSES.length);
-    expect(c.calls.filter(([k]) => k === 'stroke')).toHaveLength(1);
+    // (the stations' ring and the two faint ones the worlds lie between)
+    expect(c.calls.filter(([k]) => k === 'stroke')).toHaveLength(3);
   });
-  it('keeps every mark inside the mouth', () => {
-    const c = fakeCanvas(256);
-    paintUniverse(c.getContext('2d'), 256, UNIVERSES);
-    for (const [k, x, y, r] of c.calls) if (k === 'arc') expect(Math.hypot(x - 128, y - 128) + (r < 128 ? r : 0)).toBeLessThanOrEqual(128 + 1e-6);
+  it('keeps every mark inside the mouth, on both its layers', () => {
+    for (const paint of [paintUniverse, paintSky]) {
+      const c = fakeCanvas(256);
+      paint(c.getContext('2d'), 256, UNIVERSES);
+      const arcs = c.calls.filter(([k]) => k === 'arc');
+      expect(arcs.length).toBeGreaterThan(10);
+      for (const [, x, y, r] of arcs) expect(Math.hypot(x - 128, y - 128) + (r < 128 ? r : 0)).toBeLessThanOrEqual(128 + 1e-6);
+    }
+  });
+  it('paints the same sky every time', () => {
+    const [a, b] = [fakeCanvas(256), fakeCanvas(256)];
+    paintSky(a.getContext('2d'), 256);
+    paintSky(b.getContext('2d'), 256);
+    expect(a.calls).toEqual(b.calls);
   });
 });
 
@@ -85,6 +97,55 @@ describe('createHomeGate', () => {
     expect(small.group.children.find((o) => o.isPoints).geometry.attributes.position.count).toBeLessThan(pos.count);
     g.dispose();
     small.dispose();
+  });
+  it('lights whoever comes up to it, from beside the group, and goes out when it’s hidden', () => {
+    const g = make();
+    const cam = new THREE.PerspectiveCamera();
+    // (not in the group: a light that left the scene with it would change the count of lights, and every lit material would build again)
+    expect(g.light.isPointLight).toBe(true);
+    expect(g.light.parent).toBeNull();
+    let lights = 0;
+    g.group.traverse((o) => (lights += o.isLight ? 1 : 0));
+    expect(lights).toBe(0);
+    g.update(0, 0, cam);
+    expect(g.light.intensity).toBe(0);
+    g.place([10, 20, -30]);
+    g.update(0, 1 / 60, cam);
+    expect(g.light.position.toArray()).toEqual([10, 20, -30]);
+    expect(g.light.intensity).toBeGreaterThan(0);
+    expect(g.light.distance).toBeGreaterThan(HOME_GATE.reach * 3);
+    g.update(1, 1 / 60, cam, false);
+    expect(g.light.intensity).toBe(0);
+    g.dispose();
+  });
+  it('shows its glint from far off and lets the mouth’s own sun show up close, and keeps its corona a halo there', () => {
+    const g = make();
+    const cam = new THREE.PerspectiveCamera();
+    const part = (name) => g.group.children.find((o) => o.name === name);
+    g.place([0, 0, 0]);
+    cam.position.set(0, 0, 600);
+    g.update(0, 1 / 60, cam);
+    expect(part('glint').visible).toBe(true);
+    const far = part('corona').material.color.r;
+    cam.position.set(0, 0, 30);
+    g.update(0, 1 / 60, cam);
+    expect(part('glint').visible).toBe(false);
+    expect(part('corona').material.color.r).toBeLessThan(far * 0.6);
+    g.dispose();
+  });
+  it('has a core hot enough for the galaxy’s bloom on a ring that’s a colour, not a light', () => {
+    const g = make();
+    const cam = new THREE.PerspectiveCamera();
+    const part = (name) => g.group.children.find((o) => o.name === name);
+    const luma = (c) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
+    g.place([0, 0, 0]);
+    for (const t of [0, 1, 2, 3]) {
+      g.update(t, 1 / 60, cam);
+      // (look.js's bloom: only light over 1.4 glows; the lens rounds off what's over 0.8, so the body stays near 1)
+      expect(luma(part('core').material.color)).toBeGreaterThan(LOOK.bloom.threshold + 0.3);
+      expect(luma(part('ring').material.color)).toBeLessThan(LOOK.bloom.threshold - LOOK.bloom.knee);
+    }
+    g.dispose();
   });
   it('flashes as you go through, and lets go of everything it made', () => {
     const g = make();

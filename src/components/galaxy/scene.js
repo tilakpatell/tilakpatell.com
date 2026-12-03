@@ -302,7 +302,7 @@ export async function create(canvas, ctx) {
   scene.add(sky.group);
   // the gate home, the way back to the universe: one in every system (homeGate.js; placed as a system is entered)
   const homeGate = createHomeGate({ universes: UNIVERSES, small });
-  scene.add(homeGate.group);
+  scene.add(homeGate.group, homeGate.light);
   // ships jumping in and out along the lanes, streaks in the sky (skyStreaks.js): none on a low tier, nor with reduced motion
   const skyStreaks = tier === 'low' || reduced ? null : createSkyStreaks({ renderer });
   if (skyStreaks) scene.add(skyStreaks.group);
