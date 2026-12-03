@@ -101,6 +101,8 @@ export default function HogwartsWorld() {
   const [spell, setSpell] = useState('lumos');
   const [wheel, setWheel] = useState(false);
   const [riding, setRiding] = useState(false);
+  const [wings, setWings] = useState(false); // (your own broom, to call with B: play/air.js)
+  const [coursing, setCoursing] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [said, setSaid] = useState(null);
   const [next, setNext] = useState(1);
@@ -167,6 +169,12 @@ export default function HogwartsWorld() {
     } else if (e.type === 'word') setWord(e.title ? e : null);
     else if (e.type === 'wheel') setWheel(e.open);
     else if (e.type === 'broom') setRiding(e.riding);
+    else if (e.type === 'wings') setWings(Boolean(e.on));
+    else if (e.type === 'course') {
+      // (a ring course’s line, written straight in like the match’s; only its coming and going re-renders)
+      setCoursing(Boolean(e.name));
+      if (e.name && line.current) line.current.textContent = e.text;
+    }
     else if (e.type === 'objective') setObjective(e.text);
     else if (e.type === 'watched') setWatched(e.k > 0 ? e : null);
     else if (e.type === 'cloak') setCloaked(Boolean(e.on));
@@ -312,7 +320,7 @@ export default function HogwartsWorld() {
                 <span className="hogwarts-brand-eyebrow">{room ? 'Hogwarts' : 'The shore of the Black Lake'}</span>
                 <span className="hogwarts-brand-name">{room ? room.name : 'Hogwarts'}</span>
               </p>
-              {playing ? <Objective ref={line} className="hogwarts-objective" /> : (objective ?? term?.objective?.text) && <Objective className="hogwarts-objective" text={objective ?? term.objective.text} />}
+              {playing || coursing ? <Objective ref={line} className="hogwarts-objective" /> : (objective ?? term?.objective?.text) && <Objective className="hogwarts-objective" text={objective ?? term.objective.text} />}
             </>
           )
         }
@@ -338,7 +346,11 @@ export default function HogwartsWorld() {
               {!onRide && [term?.list?.find((q) => q.id === 'hogsmeade')].some((q) => q?.open || q?.done) && !room && <MenuItem onClick={() => api()?.enter('tunnel')}>The passage under the Willow</MenuItem>}
               {!onRide && term?.cloak && <MenuItem onClick={() => api()?.cloak?.()} aria-keyshortcuts="I">{cloaked ? 'Take the cloak off' : 'Put the cloak on'}</MenuItem>}
               {/* (the broom and the classes are the shore's, until the term's lane sends you to them in their rooms) */}
-              {!onRide && !room && !riding && <MenuItem onClick={() => api()?.fly()}>Fly</MenuItem>}
+              {!onRide && !room && !riding && wings && (
+                <MenuItem onClick={() => api()?.summon()} aria-keyshortcuts="B">
+                  Fly
+                </MenuItem>
+              )}
               {!onRide && !room && <MenuItem onClick={() => api()?.lesson('flying')}>The flying lesson</MenuItem>}
               {!onRide &&
                 !room &&
@@ -381,6 +393,11 @@ export default function HogwartsWorld() {
               <TouchButton size={52} onPress={() => press('sink', true)} onRelease={() => press('sink', false)} aria-label="Down">
                 Down
               </TouchButton>
+              {!playing && (
+                <TouchButton size={52} onPress={() => api()?.summon()} aria-label="Come down and get off">
+                  Land
+                </TouchButton>
+              )}
             </>
           ) : (
             <>
@@ -391,6 +408,11 @@ export default function HogwartsWorld() {
               <TouchButton size={52} onPress={() => setWheel((w) => !w)} aria-label="Spells">
                 Spells
               </TouchButton>
+              {wings && (
+                <TouchButton size={52} onPress={() => api()?.summon()} aria-label="Call your broom and fly">
+                  Broom
+                </TouchButton>
+              )}
             </>
           )
         }
