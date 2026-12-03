@@ -169,6 +169,7 @@ import { FAR_SLOTS, FAR_STARS, createFarStars } from './farStars';
 import { universeBudget } from './budget';
 import { createLandmarks } from './landmarks';
 import { createMapSky } from './mapSky';
+import { spaceLightAt } from './sky/place';
 import { expanseNebulae } from './nebula/expanse';
 import { aimFrom, jumpPhase, nameShows } from './aim';
 import { aligned, steerToward } from '../galaxy/space';
@@ -713,7 +714,8 @@ export async function create(canvas, ctx) {
 
   // the sky (mapSky.js): the galaxy's band, dust and stars as Kashyyyk sees
   // them, its clouds left out: every nebula is a place now (nebula/)
-  const { sky, followDrawn } = createMapSky(map, { renderer, small, level: device().detail, post, prepFrame });
+  const mapSky = createMapSky(map, { renderer, small, level: device().detail, post, prepFrame });
+  const { sky, followDrawn } = mapSky;
   await breathe();
 
   // deep space, out past the home system: its wonders, and the trench run
@@ -4264,6 +4266,8 @@ export async function create(canvas, ctx) {
       state.jump = null;
       const park = events.outOfJump(j, outOfJump(j)); // (behind a pilot as they are now, at a place where it is now; a waylaid jump short of it, events/playFights.js)
       arriveAt(park);
+      // (the sky of where it comes out, made behind the flash and the tunnel: the page holds the tunnel for it, mapSky.js)
+      mapSky.jumpTo([park.x, park.y, park.z], { done: () => emit({ type: 'sky' }) });
       hunters?.clear();
       meteors.clear();
       mines.clear();
@@ -4906,7 +4910,7 @@ export async function create(canvas, ctx) {
     for (let i = 0; i < nearest.length; i++) nearest[i].p.near(i < 2 ? nearest[i].d : 1e9);
     const nv = novae.nova();
     const nova = nv && nv.k > 0.05 ? { at: nv.at.toArray ? nv.at.toArray() : nv.at, colour: '#ffffff', strength: 3 * nv.k } : null;
-    const l = lightAt(camLocal.toArray(camAt), { nova, stars: expanse.stars() });
+    const l = lightAt(camLocal.toArray(camAt), { nova, stars: expanse.stars(), space: spaceLightAt(camAt) }); // (and the shade leans to the colour of the space you're in)
     litBy = l;
     // what metal reflects made again round the new key when the star that
     // lights you changes (a few ms, and only crossing from one star's
@@ -5287,6 +5291,7 @@ export async function create(canvas, ctx) {
     }
     bend();
     sky.group.position.copy(camLocal);
+    mapSky.update(camLocal, dt, { reduced }); // (the band, the heart and the regions' gas as they lie from here)
     const dustWant = !reduced && flying() && !onFoot() && state.view !== 'map' ? 0.35 + 0.65 * clamp01(Math.abs(state.ship.speed) / SHIP.cruise) : 0;
     dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
     dust.update(camLocal, dustAmount, drawnAt);
@@ -6317,7 +6322,7 @@ export async function create(canvas, ctx) {
       for (const tr of trenches) tr.dispose();
       phone.dispose();
       // (its cube's target: on the runtime's renderer, which outlives the map)
-      sky.dispose();
+      mapSky.dispose();
       novae.dispose();
       burst.clear();
       burst.dispose();

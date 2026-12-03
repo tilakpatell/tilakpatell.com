@@ -20,6 +20,7 @@ describe('the gas pass', () => {
     const before = p.textures();
     expect(before.a).toBe(before.b);
     expect(before.mix).toBe(1);
+    expect(p.shown()).toBe(null);
     expect(p.step(0.016)).toBe(false); // (nothing wanted: nothing drawn)
     p.want(gas('a'));
     for (let i = 0; i < 5; i++) expect(p.step(0.016)).toBe(true);
@@ -34,6 +35,7 @@ describe('the gas pass', () => {
     expect(after.b).toBe(r.faces[0].target.texture);
     expect(after.b).not.toBe(before.b);
     expect(after.mix).toBe(0);
+    expect(p.shown()).toBe('a');
     p.dispose();
   });
 

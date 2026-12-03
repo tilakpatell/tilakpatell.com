@@ -8,6 +8,7 @@
 //
 // createGasPass({ renderer, small, level, tier }) → {
 //   textures() → { a, b, mix }: the sky eased from (a) and to (b), mix 0 … 1
+//   shown() → the key of the sky in b (null before the first)
 //   want(gas): the gas a sky should be made of (gasFor's); made when its key is not the shown one's
 //   step(dt) → true while there is making or easing left: one face, or a little of the ease
 //   finish(): what is wanted made whole now and shown with no ease
@@ -99,6 +100,7 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
   return {
     size,
     textures: () => ({ a: cubes[from].texture, b: cubes[front].texture, mix }),
+    shown: () => shown,
     want(gas) {
       if (gone || !gas) return;
       wanted = gas;

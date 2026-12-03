@@ -1,26 +1,54 @@
-// The universe map's sky: the Star Wars galaxy's (galaxy/sky.js), its disc
-// and dust and its core, as Kashyyyk sees it (the core a third of the way
-// in: bright, not blinding), without its suns (the map has its own), the
-// other systems' stars to jump to, or its clouds: every nebula on the map
-// is a place now (./nebula/), so only what is truly at infinity rides the
-// camera. Turning with the map and riding with the camera, baked once into
-// a cube. Moved whole out of scene.js.
+// The universe map's sky: the Star Wars galaxy's, seen from where the ship
+// is. Its live stars are galaxy/sky.js's, as Kashyyyk has them (createSky
+// without its suns, the other systems' stars to jump to, its clouds or its
+// own baked band); its band, its heart and the regions' gas are ./sky/'s,
+// drawn from the ship's place: home is where Kashyyyk is in the galaxy, the
+// heart is a place you can fly at (./sky/place.js), and every region's gas
+// is on the sky where it really lies (./sky/gas.js). Turning with the map
+// and riding with the camera, as ever.
 //
-// createMapSky(parent, { renderer, small, level, post, prepFrame }) → { sky, followDrawn() → the post's ratio }
+// It follows the ship (update, every frame: the vantage eased, the gas made
+// again a face a frame as the place changes), and a jump loads it: the
+// band's shapes are made again for where the ship comes out, a face a
+// frame behind the jump's flash and tunnel, and the page holds the tunnel
+// until `done` (pages/Universe.jsx). Any other leap across the map (a
+// portal, a rift) is taken for a jump too.
+//
+// createMapSky(parent, { renderer, small, level, post, prepFrame, at }) → {
+//   sky, followDrawn() → the post's ratio,
+//   update(camLocal, dt, { reduced }), jumpTo([x, y, z], { done }), dispose() }
 
-import { createSky } from '../galaxy/sky';
+import { SECTOR } from '../../lib/space/address';
+import { SKY_NOISE, createSky, grainMap } from '../galaxy/sky';
 import { SYSTEMS } from '../galaxy/systems';
+import { createBand } from './sky';
+import { gasFor } from './sky/gas';
+import { createGasPass } from './sky/gasPass';
+import { vantageAt } from './sky/place';
 
-export function createMapSky(parent, { renderer = null, small = false, level = null, post, prepFrame = () => Promise.resolve() }) {
-  const sky = createSky({ small, level, renderer, beacons: false, clouds: false });
+// a leap: further in a frame than any flying goes, so a jump, a portal or a rift
+const LEAP = SECTOR / 2;
+// how far the ship flies before its gas is looked up again (the key is coarser still)
+const LOOK = 500;
+const FACES = 12; // the band's two cubes
+const EASE = 3; // the vantage's, a second
+const WAIT = 12; // frames a jump waits on the gas before it is finished at once
+
+const away = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+export function createMapSky(parent, { renderer = null, small = false, level = null, post, prepFrame = () => Promise.resolve(), at = [0, 0, 0] }) {
+  const sky = createSky({ small, level, renderer, beacons: false, clouds: false, band: false });
   sky.setSystem({ ...SYSTEMS.find((s) => s.id === 'kashyyyk'), suns: [] });
+  const band = createBand({ renderer, small, level, seed: sky.seed, noise: SKY_NOISE, grain: grainMap() });
+  const gas = createGasPass({ renderer, small, level });
   // (and deep: the galaxy's faint glow between taken toward black, its star
   // clouds kept, so it reads as space, not a lit grey; measured at the far
   // rim, the sky's middle grey 67 of 255 before: the map's lens, PR #1311)
   // (and past that, the whole sky dimmed to under half: the
   // universe is a dark place, its nebulae and its suns the light in it,
   // the owner's ask)
-  sky.setDeep(2);
+  band.setDeep(2);
+  sky.group.add(band.mesh);
   // (its stars sized in the pixels the post draws at, which the quality
   // softens over a canvas that keeps its size; told again when that moves:
   // the galaxy's drawnAt.js does the same, kept here rather than reached
@@ -36,11 +64,110 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
   };
   followDrawn();
   parent.add(sky.group);
-  // (the bake is the sky drawn six times over, one long job on the chip:
+
+  let gone = false;
+  let ready = false; // the shapes made once
+  let place = [at[0], at[1], at[2]]; // where the ship was last told to be
+  let bakedAt = place; // where the band's shapes were last made for
+  let lookedAt = null; // where the gas was last looked up from
+  let vantage = vantageAt(place);
+  let jump = null; // { point, done, face, gas, waited }
+  band.setVantage(vantage);
+
+  const showGas = () => {
+    const t = gas.textures();
+    band.setGas(t.a, t.b, t.mix);
+  };
+  // (the shapes are twelve faces of deep noise, one long job on the chip:
   // under the intro, in an idle moment and never in the cockpit's launch,
-  // as the map's other making is; ./prepFrame.js)
-  sky.prepare(renderer)
+  // as the map's other making is; ./prepFrame.js. For wherever the ship
+  // is by then: a pilot who comes back far from home sees that sky first)
+  Promise.all([band.prepare(), gas.prepare()])
     .then(() => prepFrame())
-    .then(() => sky.bake(renderer));
-  return { sky, followDrawn };
+    .then(() => {
+      if (gone) return;
+      vantage = vantageAt(place);
+      band.setVantage(vantage);
+      band.bake(vantage.drift);
+      bakedAt = place;
+      gas.want(gasFor(place));
+      gas.finish();
+      lookedAt = place;
+      showGas();
+      ready = true;
+    });
+
+  const jumpTo = (point, { done = null } = {}) => {
+    if (gone) return;
+    // (a jump on top of a jump: the first is let go, its page not left holding)
+    const before = jump?.done;
+    jump = null;
+    before?.();
+    const to = [point[0], point[1], point[2]];
+    if (!ready || !to.every(Number.isFinite)) {
+      // (before the first sky is made, that making is for wherever the ship is by then)
+      if (to.every(Number.isFinite)) place = to;
+      done?.();
+      return;
+    }
+    jump = { point: to, done, face: away(to, bakedAt) >= LEAP ? 0 : FACES, gas: gasFor(to), waited: 0 };
+  };
+
+  return {
+    sky,
+    followDrawn,
+    update(camLocal, dt = 0, { reduced = false } = {}) {
+      if (gone) return;
+      const cam = [camLocal.x, camLocal.y, camLocal.z];
+      if (!cam.every(Number.isFinite)) return;
+      if (ready && away(cam, place) >= LEAP && !(jump && away(jump.point, cam) < LEAP)) jumpTo(cam);
+      place = cam;
+      if (!ready) return;
+      const at = jump ? jump.point : cam;
+      const want = vantageAt(at);
+      if (jump || reduced) vantage = want;
+      else {
+        const k = 1 - Math.exp(-Math.max(0, dt) * EASE);
+        const core = vantage.core.map((v, i) => v + (want.core[i] - v) * k);
+        const l = Math.hypot(...core) || 1;
+        vantage = { core: core.map((v) => v / l), near: vantage.near + (want.near - vantage.near) * k, side: vantage.side + (want.side - vantage.side) * k, inside: vantage.inside + (want.inside - vantage.inside) * k, drift: want.drift };
+      }
+      band.setVantage(vantage);
+      if (jump) {
+        // a face of the shapes a frame, the gas beside it; all in, the jump is let go
+        if (jump.face < FACES) {
+          band.bakeFace(jump.face, want.drift);
+          jump.face += 1;
+          if (jump.face >= FACES) bakedAt = jump.point;
+        }
+        gas.want(jump.gas);
+        gas.step(dt);
+        if (jump.face >= FACES && (gas.shown() === jump.gas.key || ++jump.waited > WAIT)) {
+          gas.finish();
+          lookedAt = jump.point;
+          const { done } = jump;
+          jump = null;
+          done?.();
+        }
+      } else {
+        if (!lookedAt || away(cam, lookedAt) >= LOOK) {
+          gas.want(gasFor(cam));
+          lookedAt = cam;
+        }
+        gas.step(dt);
+      }
+      showGas();
+    },
+    jumpTo,
+    dispose() {
+      if (gone) return;
+      gone = true;
+      const done = jump?.done;
+      jump = null;
+      done?.();
+      band.dispose();
+      gas.dispose();
+      sky.dispose();
+    },
+  };
 }
