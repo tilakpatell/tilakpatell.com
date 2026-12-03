@@ -329,7 +329,6 @@ function build(rt, ctx = {}) {
     .catch(() => {});
 
   let upNow = 0;
-  let lookIn = 0;
   const DAY_FILL = new THREE.Color(0xf0eee6);
   let points = opts.points ?? {};
   hourglasses.jump(points);
@@ -372,12 +371,6 @@ function build(rt, ctx = {}) {
     },
     step(dt, ctx = {}) {
       folk?.step(dt, ctx);
-      // (the people come in over many seconds, a body’s far cut after its near, each with a material of its own:
-      // the look is put on whatever has arrived since, once a second; adopt takes each material once)
-      if (folk && (lookIn -= dt) <= 0) {
-        lookIn = 1;
-        house?.adopt?.(folk.group);
-      }
       candles.step(dt);
       hourglasses.step(dt);
       for (const f of fires) f.step(dt);
