@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { HOUSES } from '../../rules/sorting';
 import { armchair, commonRoom, lowTable, sofa } from './shared';
-import { ringSolids, ringWalls, onSide } from './plan';
+import { inward, onSide, ringSolids, ringWalls } from './plan';
 import { pouffe, seat, trunk } from './furnish';
 import { createView } from './view';
 import { createRoomSound } from './sound';
@@ -164,7 +164,7 @@ export default commonRoom({
     // the cone: boards on the inside, the rafters, a ring beam at the wall’s head, the boss
     const cone = new THREE.ConeGeometry(R + 0.3, ROOF, 32, 1, true);
     cone.translate(0, H + ROOF / 2, 0);
-    cone.scale(-1, 1, 1);
+    inward(cone);
     kit.add('roofoak', cone);
     kit.add('darkoak', new THREE.TorusGeometry(R - 0.05, 0.18, 6, 48).rotateX(Math.PI / 2), { at: [0, H - 0.1, 0] });
     const slope = Math.atan2(R, ROOF);

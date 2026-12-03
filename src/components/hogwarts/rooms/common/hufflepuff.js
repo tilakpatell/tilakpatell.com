@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { HOUSES } from '../../rules/sorting';
 import { armchair, commonRoom, flat, lowTable, sofa } from './shared';
 import { instanced } from '../kit';
-import { ringSolids, ringWalls, onSide } from './plan';
+import { inward, onSide, ringSolids, ringWalls } from './plan';
 import { pot, pouffe, roundDoor } from './furnish';
 import { createRoomSound } from './sound';
 import { paintGrass } from './view';
@@ -172,7 +172,8 @@ export default commonRoom({
     kit.cyl('flags', 0, -0.2, 0, R + 4.5, R + 4.5, 0.2, { seg: 32 });
     // the earthen dome over the middle, the beams to its crown, roots between them
     const dome = new THREE.SphereGeometry(R + 0.4, 32, 8, 0, Math.PI * 2, 0, Math.PI / 2);
-    dome.scale(-1, DOME / (R + 0.4), 1);
+    dome.scale(1, DOME / (R + 0.4), 1);
+      inward(dome);
     dome.translate(0, H, 0);
     kit.add('plaster', dome);
     const BEAMS = 12;
@@ -205,7 +206,8 @@ export default commonRoom({
       for (let i = 0; i < n; i++) if (near((i + 0.5) * ((Math.PI * 2) / n), a + Math.PI, 0.85)) no[i] = { none: true };
       ringWalls(kit, { r: ALCOVE, n, h: 2.2, thick: 0.6, mat: 'plaster', at: c, open: no });
       const cap = new THREE.SphereGeometry(ALCOVE + 0.35, 20, 6, 0, Math.PI * 2, 0, Math.PI / 2);
-      cap.scale(-1, 0.8 / (ALCOVE + 0.35), 1);
+      cap.scale(1, 0.8 / (ALCOVE + 0.35), 1);
+      inward(cap);
       cap.translate(c[0], 2.2, c[1]);
       kit.add('plaster', cap);
       for (let k = 0; k < 6; k++) kit.box('oak', c[0], 2.35, c[1], 0.14, 0.16, ALCOVE * 2 + 0.4, { ry: (k * Math.PI) / 6 });

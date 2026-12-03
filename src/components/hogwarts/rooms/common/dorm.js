@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { uniform } from 'three/tsl';
 import { HOUSES } from '../../rules/sorting';
 import { commonRoom, flat } from './shared';
-import { ringSolids, ringWalls } from './plan';
+import { inward, ringSolids, ringWalls } from './plan';
 import { fourPoster, trunk, pot } from './furnish';
 import { candlestick, sconce } from './dress';
 import { createView, paintGrass } from './view';
@@ -70,7 +70,7 @@ function round(house, { r, h, wall, roof }) {
         // under the cone: rafters from the wall’s head to a boss, boards between
         const cone = new THREE.ConeGeometry(r + 0.4, roof, 24, 1, true);
         cone.translate(0, h + roof / 2, 0);
-        cone.scale(-1, 1, 1);
+        inward(cone);
         kit.add('roofoak', cone);
         for (let i = 0; i < 12; i++) {
           const a = (i * Math.PI * 2) / 12;
@@ -86,7 +86,7 @@ function round(house, { r, h, wall, roof }) {
         const dome = new THREE.SphereGeometry(r + 0.2, 28, 8, 0, Math.PI * 2, 0, Math.PI / 2);
         dome.scale(1, roof / (r + 0.2), 1);
         dome.translate(0, h, 0);
-        dome.scale(-1, 1, 1);
+        inward(dome);
         kit.add('plaster', dome);
         for (let i = 0; i < 8; i++) kit.box('oak', 0, h + roof * 0.6, 0, 0.2, 0.22, r * 2, { ry: (i * Math.PI) / 8 });
       }
@@ -233,7 +233,8 @@ function ravenclaw() {
       kit.add('board', floor, { at: [0, -0.1, 0] });
       // a shallow ribbed dome of midnight blue
       const dome = new THREE.SphereGeometry(r / Math.cos(Math.PI / 8) + 0.3, 8, 6, Math.PI / 8, Math.PI * 2, 0, Math.PI / 2);
-      dome.scale(-1, 1.6 / (r + 0.3), 1);
+      dome.scale(1, 1.6 / (r + 0.3), 1);
+      inward(dome);
       dome.translate(0, H, 0);
       kit.add(kit.paint('#141c3a', { rough: 0.9 }), dome);
       const tapers = [];

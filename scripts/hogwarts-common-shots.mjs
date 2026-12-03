@@ -111,6 +111,10 @@ try {
           { timeout: 240000 },
         );
         await wait(page, 9000);
+        if (!(await page.evaluate(() => Boolean(window.__HOGWARTS__.world.rooms.room)))) {
+          console.log("lost", id, errors.splice(0));
+          continue;
+        }
         // the three views, from the room’s plan: its spawn, its Floo, its bounds
         const views = await page.evaluate(() => {
           const r = window.__HOGWARTS__.world.rooms.room;
