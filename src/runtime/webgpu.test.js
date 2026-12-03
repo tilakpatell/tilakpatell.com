@@ -33,8 +33,8 @@ vi.mock('three/webgpu', () => ({
       made.push(this);
     }
   },
-  // (the plain chain's graph: only whether it is let go is looked at)
-  PostProcessing: class {
+  // (the plain chain's graph, by three r186's name for it: only whether it is let go is looked at)
+  RenderPipeline: class {
     constructor(renderer) {
       this.renderer = renderer;
       this.render = vi.fn();
