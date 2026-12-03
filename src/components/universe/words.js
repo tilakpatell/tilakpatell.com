@@ -36,6 +36,13 @@ export const NAV = {
   homeJammed: 'Jumping home once you’ve shaken off the hunters', // (pressed while hunters jam it: JAMMED)
 };
 
+// The way home out of a pocket of space (the Curve, reached by portal): the
+// flight HUD's mark and U, as the galaxy's gate home has them.
+export const WAY_HOME = {
+  name: 'Home',
+  label: 'The portal home · back to the universe',
+};
+
 // The flight round every stop, nearest first (not "the tour": that is the
 // site's own tour of its pages).
 export const FLY_PAST = {

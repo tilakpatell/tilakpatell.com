@@ -147,7 +147,7 @@ import { worthOf } from './explore/values';
 import { placeMarket, stationFor } from './market/trade';
 import { parseSectorKey, parseSpaceId, sectorAt } from '../../lib/space/address.js';
 import { rowAt } from '../expanse/shared/gen';
-import { HYPER, destinationById, hyperState, parkFor, riftExit } from './nav';
+import { HYPER, destinationById, hyperState, parkFor, riftExit, wayHome as wayHomeOf } from './nav';
 import { pilotId } from './pilotGoal';
 import { FACTIONS, HUNTER_KINDS, NAMES, createHunters } from './hunters';
 import { ION } from './hunterRules';
@@ -4093,6 +4093,8 @@ export async function create(canvas, ctx) {
   // comes out, the hunters and the traffic left behind. A trip to the portal
   // is done there (the page takes a trip on through it on from here); a
   // trip anywhere else that went through it is dropped
+  // The way home from a pocket of space, for the HUD's mark and U (nav.js's wayHome: in the Curve, its portal home); none on foot
+  const wayHome = () => (onFoot() ? null : wayHomeOf(state.ship));
   const portalThrough = (id, out = transit(state.ship, id)) => {
     if (!out) return;
     const then = state.then;
@@ -5287,6 +5289,12 @@ export async function create(canvas, ctx) {
       portalGun();
       return;
     }
+    if (key === 'u' && wayHome()) {
+      // the way home out of a pocket of space (the Curve): to its portal and through, as U is the gate home in the galaxy
+      e.preventDefault();
+      if (!e.repeat) travel(wayHome());
+      return;
+    }
     if (key === 'm') {
       // the nav map (the page opens it); from the whole map in 3D, back to the ship
       heard();
@@ -6149,6 +6157,8 @@ export async function create(canvas, ctx) {
     travel(id, drive) {
       return travel(id, drive);
     },
+    // the way home from where the ship is (the HUD's mark and U: wayHome above), or null in the universe's own space
+    wayHome,
     ...places.handle, chart: (q) => charted.rows(q), // (the generated places: one found, or null and a 'found' event when its sector lands; one fetched; those round the ship; lane 3's lookup, which never fetches; and what the nav map's chart shows)
     where: createWhere({ state, wall, onFoot, pilots, traffic, front: () => front, places, events, holder: () => holderNow, label: fightLabel, generated: () => planetsAround(expanse.sectors().values(), state.ship, state.spaceT, { surveyed: new Set(thingPlay.surveys()) }) }), // (what the nav map reads, four times a second: whereNow.js; the planets round the ship, places/genMarks.js)
     // the whole map: the view pulls out while you keep the ship (false
