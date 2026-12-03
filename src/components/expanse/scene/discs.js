@@ -24,15 +24,15 @@
 //   where near.js builds the system. A gargantuan is giants.js's discs, at its true angular size
 //   out to 400,000, outside the room (there's one in every 3 × 3 × 3), and never a pop.
 
-import { discRadius, lookOf } from '../gen/catalogue';
+import { discRadius, lookOf, traitsOf } from '../gen/catalogue';
 import { companionAt, companionsOf } from '../gen/companions';
 import { rowAt } from '../gen/paths';
 import { THING_KINDS, THING_NEAR } from '../gen/things';
 import { giantK, giantParts } from './giants';
 import { orbitAt } from '../gen/orbits';
 import { FAR, levelWeights, planetShown } from './levels';
-import { planetSwatch } from '../../../lib/space/planetLook';
-import { MESH_NEAR, THING_DISC, thingsAround } from './nearThings';
+import { planetSwatch, rogueSwatch, rogueTypeOf } from '../../../lib/space/planetLook';
+import { MESH_NEAR, THING_DISC, latticeRow, thingsAround } from './nearThings';
 
 // how a middle-layer wonder looks as a disc (sectors.js's WONDER: a pulsar a
 // small bright ball, a derelict or a rogue world a dark one); a nebula is
@@ -42,6 +42,16 @@ const WONDER = {
   derelict: { color: '#2a2d33', r: 0.12 },
   rogue: { color: '#1e1a18', r: 0.5 },
 };
+// a rogue world's disc in its own look's colour (rogues.js builds it near in that look), kept by
+// its row: the lattice's, with its traits' type, or a wonder's, its type from its seed
+const rogueColours = new WeakMap();
+const rogueColour = (row, type) => {
+  let c = rogueColours.get(row);
+  if (!c) rogueColours.set(row, (c = rogueSwatch(row.id, row.seed, type(row))));
+  return c;
+};
+const latticeType = (row) => traitsOf(row).type ?? 'rock';
+const wonderType = (row) => rogueTypeOf(row.seed);
 const LUMPY = new Set(['rock', 'ice', 'derelict', 'outpost', 'relay', 'monolith', 'debris', 'rig', 'shipyard', 'fleet']);
 const STAR_LIFT = 2.2; // (a star's disc as bright as its speck's core)
 const THING_LIFT = 1.2;
@@ -207,8 +217,9 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false } = {}) {
         let lz = 0;
         let lift = 1;
         if (w.kind === 'thing' || w.kind === 'extra') {
-          const l = lookOf(w.kind === 'thing' ? THING_KINDS[w.row.things.kind[w.star]].kind : w.row.kind);
-          c = rgb(l.color);
+          const kind = w.kind === 'thing' ? THING_KINDS[w.row.things.kind[w.star]].kind : w.row.kind;
+          const l = lookOf(kind);
+          c = rgb(w.kind === 'thing' && kind === 'rogue' ? rogueColour(latticeRow(w.row, w.star), latticeType) : l.color);
           if (l.lit) {
             lx = -x;
             ly = -y;
@@ -227,7 +238,7 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false } = {}) {
           lz = w.star.at[2] - z;
         } else {
           const look = WONDER[w.row.kind];
-          c = rgb(look.color);
+          c = rgb(w.row.kind === 'rogue' && w.row.seed != null ? rogueColour(w.row, wonderType) : look.color);
           if (look.glow) lift = STAR_LIFT;
           else {
             lx = -x; // (lit from the way home, where the light of the middle is)
