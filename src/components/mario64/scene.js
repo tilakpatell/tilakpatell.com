@@ -38,7 +38,8 @@ import { canvasTexture } from './models/common';
 import { createMarioBody, easeFace, faceFor, lookFor } from './motion';
 import { splatMaterial } from './nodes';
 import { MATS } from './textures';
-import { createGhosts } from '../middleearth/shared/ghosts';
+import { createGhostsOf } from '../middleearth/shared/ghostsOf';
+import { ghostNodeMaterial } from '../middleearth/shared/ghostNodes';
 import { LIFT } from './online';
 import { ghostGeometry } from './models/ghost';
 
@@ -199,10 +200,13 @@ export function createScene(renderer, { small = false, post } = {}) {
   // another save, pale, with their name over him. The code-made Mario in one
   // piece (models/ghost.js: one draw, not his 39 parts'), made the first time
   // someone comes and shared by them all, so a ghost going frees none of it;
-  // their height comes lifted by LIFT, and goes down by it here
+  // their height comes lifted by LIFT, and goes down by it here. The pale
+  // and its rim of light in nodes (ghostNodes.js): this world is on the node
+  // renderer, which passes over the towns' GLSL rim
   let ghostShape = null;
-  const ghostPaint = new THREE.MeshBasicMaterial(); // (ghosts.js puts its pale one on)
-  const others = createGhosts({
+  const ghostPaint = new THREE.MeshBasicMaterial(); // (ghostsOf.js puts its pale one on)
+  const others = createGhostsOf({
+    paint: ghostNodeMaterial,
     height: () => -LIFT,
     make: () => {
       ghostShape ??= ghostGeometry();
