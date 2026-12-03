@@ -24,7 +24,9 @@ const BASE = '/textures/universe/';
 // Hogwarts' world) at all three sizes, and Cronenberg World's coasts; Earth's, the sun's and the sky's by
 // scripts/build-universe-textures.py (--hq for the -hq set); Cybertron's and
 // Invincible's by their own scripts (Invincible's at all three sizes and an
-// -xl; Cybertron's 2048 on high and up, 1024 below, and an -xl worn near).
+// -xl; Cybertron's 2048 on high and up, 1024 below, and an -xl worn near;
+// `wide`: its standard copy is twice the other planets', so a desktop starts
+// on the half and wears the 2048 near, as the others wear their -hq).
 // 'sky-glow' is the Milky Way's light only, baked from the 8K sky by
 // scripts/bake-universe-sky.mjs; the map lights with it and draws
 // galaxy/sky.js's sky. 'sky' itself, with its stars, is the Earth's.
@@ -34,8 +36,8 @@ const MAPS = Object.fromEntries([
   ...map(['middleearth-clouds', 'rickmorty-clouds', 'earth', 'earth-night', 'sun'], { sm: true, hq: true, colour: true }),
   ...map(['middleearth-normal', 'office-normal', 'breakingbad-normal', 'caribbean-clouds', 'earth-clouds', 'potter-clouds'], { sm: true, hq: true, colour: false }),
   ...map(['caribbean-normal', 'invincible-normal', 'potter-normal'], { sm: false, hq: true, colour: false }),
-  ...map(['transformers-normal'], { sm: true, hq: false, colour: false }),
-  ...map(['transformers'], { sm: true, hq: false, xl: true, colour: true }),
+  ...map(['transformers-normal'], { sm: true, hq: false, wide: true, colour: false }),
+  ...map(['transformers'], { sm: true, hq: false, xl: true, wide: true, colour: true }),
   ...map(['middleearth-night', 'breakingbad-night', 'invincible-night', 'sky-glow'], { sm: true, hq: false, colour: true }),
   ...map(['breakingbad-clouds', 'invincible-clouds'], { sm: true, hq: false, colour: false }),
   ...map(['middleearth-glow', 'caribbean-night', 'rickmorty-night', 'invincible-glow', 'potter-night', 'potter-glow', 'marvel-night', 'office-night', 'plates', 'hull'], { sm: false, hq: false, colour: true }),
@@ -59,11 +61,15 @@ export function wrapRound(name, t) {
 // one, else the `-hq` copy where there is one; the standard file on a
 // desktop; the `-sm` half on a phone or a weak device where there is one.
 // `xl: false` passes over the -xl (what ultra wears from the start: the -xl
-// is only ever worn near, nearMaps.js).
-export function mapFile(name, level = 'high', { xl: big = true } = {}) {
-  const { sm = true, hq = false, xl = false } = MAPS[name] ?? {};
+// is only ever worn near, nearMaps.js). `far: true` is what a planet wears
+// from across the map: on a desktop a `wide` map's half (Cybertron's two
+// 2048 maps were 1 MB of the front door's first load, on a planet a few
+// pixels across from the home system), the same file otherwise.
+export function mapFile(name, level = 'high', { xl: big = true, far = false } = {}) {
+  const { sm = true, hq = false, xl = false, wide = false } = MAPS[name] ?? {};
   if (level === 'ultra' && xl && big) return `${name}-xl.ktx2`;
-  const suffix = level === 'ultra' ? (hq ? '-hq' : '') : level === 'high' ? '' : sm ? '-sm' : '';
+  const half = sm && (level === 'mid' || level === 'low' || (level === 'high' && far && wide));
+  const suffix = level === 'ultra' ? (hq ? '-hq' : '') : half ? '-sm' : '';
   return `${name}${suffix}.webp`;
 }
 
@@ -88,7 +94,8 @@ export function mapsOf(id) {
 // set is the -xl colour maps (the -hq it wears already the fallback); a
 // desktop's, the -hq copies; a weak card's desktop, the standard ones over
 // its -sm. Nothing on low. At ultra a map baked at 8192 (`k8`) is asked
-// for first, its -xl the fallback.
+// for first, its -xl the fallback. Cybertron's `wide` maps start a desktop
+// on their half, so its near set there is the standard 2048.
 export function nearSet(id, level, { k8 = K8 } = {}) {
   const set = finerSet(id, level);
   if (level !== 'ultra') return set;
@@ -99,7 +106,7 @@ export function nearSet(id, level, { k8 = K8 } = {}) {
 }
 function finerSet(id, level) {
   if (level === 'low') return [];
-  const far = (name) => mapFile(name, level, { xl: false });
+  const far = (name) => mapFile(name, level, { xl: false, far: true });
   const files = (name) => (level === 'ultra' ? [mapFile(name, 'ultra'), mapFile(name, 'ultra', { xl: false })] : [mapFile(name, level === 'mid' ? 'high' : 'ultra', { xl: false })]);
   return mapsOf(id)
     .map((name) => ({ name, colour: MAPS[name].colour, files: [...new Set(files(name))].filter((f) => f !== far(name)) }))
@@ -123,7 +130,7 @@ export async function loadTextures({ small = false, level = small ? 'mid' : deta
   let done = 0;
   await Promise.all(
     all.map(([name, { colour }]) => {
-      const file = mapFile(name, level, { xl: false });
+      const file = mapFile(name, level, { xl: false, far: true });
       const standard = mapFile(name, 'high');
       return get(name, file, colour, file !== standard ? standard : null).then(() => onStep?.(++done / all.length));
     }),

@@ -10,7 +10,7 @@ import Comms from '../components/universe/Comms';
 import Online from '../components/universe/online/Online';
 import { useOnline } from '../components/universe/online/useOnline';
 import EarnNote from '../components/universe/EarnNote';
-import { useEarn } from '../components/universe/useEarn';
+import { usePay } from '../components/universe/useEarn';
 import { FIRST, parseSystem, systemById } from '../components/galaxy/systems';
 import { SITES, canLand } from '../components/galaxy/surface/sites';
 import { wayDown, waysDown } from '../components/galaxy/gameLevels';
@@ -141,7 +141,7 @@ export default function Galaxy() {
     return () => clearInterval(t);
   }, [asked, askedSide, current, setQuery]);
   // the wallet (economy.js): the war's points and wins pay into it, and an alliance made
-  const { pay, note: earned } = useEarn({ client: online.client });
+  const { pay, notes: earned } = usePay({ client: online.client });
   // the ship as it's fitted in the universe map's hangar: its paint and parts
   const { unlocked, unlock } = useAchievements();
   // the oath (allegiance.js): which war you fight in and the side you swore
@@ -666,7 +666,7 @@ export default function Galaxy() {
         course={course}
       />
       {crew && <Comms control={comms} crew={galaxyCrew(crew)} reduced={reduced} />}
-      <EarnNote note={yardNote ?? earned} />
+      <EarnNote note={yardNote} notes={earned} />
       {ship && !leaving && !quiet && (
         <Suspense fallback={null}>
           <HangarPanel

@@ -925,11 +925,12 @@ export async function create(canvas, ctx) {
     return r.said;
   };
   reap.ready = () => Boolean(props.market && state.kind);
-  // the hull's wear (ships/repairs.js), the crew's, kept by the market beside its hold: worn
-  // quietly, hit by hit (nothing on the page needs telling till the dock's repair shows it)
+  // the hull's wear (ships/repairs.js), the crew's, kept by the market beside its hold: told
+  // hit by hit, so a dock's Repair shows a hit taken while its Market is open (a change draws
+  // only what reads the wallet now, useWallet.js: nothing while you fly, the Market at a dock)
   const wearNow = () => (props.market && state.kind ? props.market.wearOf(state.kind) : 0);
   const wear = (by) => {
-    if (props.market && state.kind) props.market.setWear(state.kind, wearAfter(wearNow(), by), { quiet: true });
+    if (props.market && state.kind) props.market.setWear(state.kind, wearAfter(wearNow(), by));
   };
   // a treasure cache opened (events/playSignals.js): its goods into the hold, now and then the area's rare
   const stowCache = (at, key) => {
