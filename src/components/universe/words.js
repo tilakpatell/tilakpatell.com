@@ -114,6 +114,7 @@ export const SIGNS = {
 };
 // a docked station's market (places/MarketTab.jsx)
 const credits = (n) => `${n.toLocaleString('en-GB')} ¢`;
+const POCKET_NAME = { curve: 'the Curve', starwars: 'the Star Wars galaxy' };
 export const MARKET = {
   title: 'Market',
   opening: 'The market’s opening…',
@@ -126,6 +127,8 @@ export const MARKET = {
   bought: (name, p) => `Bought one ${name.toLowerCase()} for ${credits(p)}.`,
   sold: (n, name, got) => `Sold ${n} ${name.toLowerCase()} for ${credits(got)}.`,
   dumped: (name) => `Dumped one ${name.toLowerCase()}.`,
+  // the trade log's tip under a good: the best a station you've docked at pays now (market/tips.js)
+  tip: ({ sell, label, d, pocket }) => `${credits(sell)} at ${label ?? 'a station you know'}${pocket ? `, in ${POCKET_NAME[pocket] ?? 'another universe'}` : d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`}`,
   why: { shop: 'The market’s opening…', unsold: 'They don’t sell that here.', room: 'The hold’s full.', credits: 'Not enough credits.', none: 'Nothing of that to sell.' },
 };
 
