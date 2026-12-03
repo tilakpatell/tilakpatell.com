@@ -235,12 +235,32 @@ describe('the flight’s walker, drawn', () => {
       walker.begin();
       await settle();
       await settle();
-      expect(face.builtFigure).toHaveBeenCalledWith({ ...face.PARTY.falcon[0], src: { built: 'han' } });
+      // (dressed as the lead: the builder knows a Wookiee, and Han's look stands for anyone it doesn't)
+      expect(face.builtFigure).toHaveBeenCalledWith({ ...face.PARTY.falcon[0], src: { built: 'chewie' } });
       expect(stood.model.parent?.name).toBe('flight-walker-figure');
       expect(root.getObjectByName('flight-walker-stand-in').visible).toBe(false);
       walker.dispose();
       expect(stood.dispose).toHaveBeenCalledTimes(1);
     }
+  });
+
+  it('walks whoever else of the crew has a model before it builds one: the Falcon’s Han for its Chewie', async () => {
+    const root = new THREE.Group();
+    const { face, fig, load } = fakeFace();
+    const han = { id: 'han', name: 'Han', tall: 1.85, src: { url: '/han.glb' } };
+    const droid = { id: 'artoo', name: 'Artoo', tall: 1.09, src: { built: 'artoo' } };
+    face.PARTY.falcon.push(droid, han);
+    face.loadCrewFigure = vi.fn(async (who) => (who === han ? fig : null));
+    const walker = createWalker(root, { footing: createFooting(SPEC, flat()), load });
+    walker.begin();
+    await settle();
+    await settle();
+    // (the lead first, then the others with a model of their own: never one that is built anyway)
+    expect(face.loadCrewFigure.mock.calls.map(([who]) => who.id)).toEqual(['chewie', 'han']);
+    expect(face.builtFigure).not.toHaveBeenCalled();
+    expect(fig.model.parent?.name).toBe('flight-walker-figure');
+    expect(walker.kind).toBe('falcon');
+    walker.dispose();
   });
 
   it('stands in for good when the figure can’t be had', async () => {
