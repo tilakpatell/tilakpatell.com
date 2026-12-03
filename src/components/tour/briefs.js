@@ -34,53 +34,32 @@ const WALK_TOUCH = [
 export const BRIEFS = {
   // the map's first flight: asked for as a ship takes off under you
   '/universe/fly': [
+    // (three cards, where there were five: a visitor who has just taken off
+    // wants to fly; the roll, the jump, targets, the camera and the hangar
+    // are in the guide, which the last card points at)
     {
       id: 'hello',
       title: 'Flying',
       // (the player's tour shows these too, before a ship may be picked)
       text: ({ ship } = {}) =>
-        `${ship ? 'You’re flying.' : 'Pick a ship on the panel to fly it yourself.'} The stations round the sun are the site’s pages; the planets out in deep space are its worlds. Fly to any of them, or pick one on the panel and let the ship take you.`,
+        `${ship ? 'You’re flying.' : 'Pick a ship on the panel to fly it yourself.'} The stations round the sun are the site’s pages; the planets out in deep space are its worlds. Fly down into a planet’s air to land on it.`,
     },
     {
       id: 'fly',
       title: 'The stick',
-      text: 'Throttle up and steer; hold the nose up or down and you loop right over.',
+      text: 'Throttle up and steer. The worlds are far apart: boost in the open and the pulse drive takes over, or open the nav map and let the ship take you.',
       keys: [
         ['W S', 'Throttle'],
-        ['A D', 'Roll'],
         ['← ↑ ↓ →', 'Steer the nose'],
         ['Space / Shift', 'Boost'],
+        ['M', 'The nav map: pick a place and a drive'],
+        ['hold F', 'Fire'],
       ],
       touch: [
         ['Drag', 'Fly, anywhere on the map'],
-        ['↑ ↓', 'Hold to pull the nose up and down'],
         ['Boost', 'Hold to go fast'],
-      ],
-    },
-    {
-      id: 'go',
-      title: 'Getting about',
-      text: 'The worlds are far apart. Boost in the open and the pulse drive takes over, or open the nav map and let the ship take you.',
-      keys: [
-        ['M', 'The nav map: pick a place and a drive'],
-        ['J', 'Jump to the place picked'],
-        ['E / Enter', 'Land or dock where you are'],
-      ],
-      touch: [['Tap', 'A planet or station, to fly there']],
-    },
-    {
-      id: 'land',
-      title: 'Landing, and trouble',
-      text: 'Fly down into a planet’s air and you land on it; come in boosting and you crash into its page. Now and then someone comes after you: shoot at the pip ahead of them.',
-      keys: [
-        ['hold F', 'Fire'],
-        ['T', 'Next target'],
-        ['V', 'Cockpit or chase camera'],
-        ['H', 'The hangar: paint and parts'],
-      ],
-      touch: [
+        ['Tap', 'A planet or station, to fly there'],
         ['Fire', 'Shoot'],
-        ['View', 'The cockpit'],
       ],
     },
     help('the map'),

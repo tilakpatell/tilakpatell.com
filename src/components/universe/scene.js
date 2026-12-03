@@ -136,6 +136,7 @@ import { areaOf, regionNote } from './regionOf'; // (the market's areaOf, with t
 import { distanceOf } from './market/areas';
 import { harvest } from './market/harvest';
 import { DEAL, cacheYield, dealAt } from './market/events';
+import { regenOf, wearAfter } from './ships/repairs';
 import { EXPLORE, FOOT_WORDS, HOLD, MARKET, SHIP_NAMES, SIGNS, THINGS } from './words';
 import { GOODS } from './market/goods';
 import { MINED_OUT, WORKS, yieldOf } from './market/yields';
@@ -228,6 +229,7 @@ import { GUARD, STALE_MS } from './online/protocol';
 import { isMate } from './online/mates';
 import { createLook } from '../../runtime/look';
 import { reticleState } from '../../runtime/hud/reticle';
+import { createSteady } from '../../runtime/hud/steady';
 import { createAbilitiesWriter } from '../../runtime/hud/cluster.js';
 import { createRadar, radarHz } from '../../lib/combat/flight/radar';
 import { createFrame, distText, fillFlight } from '../../runtime/hud/flight/frame.js';
@@ -920,6 +922,12 @@ export async function create(canvas, ctx) {
     return r.said;
   };
   reap.ready = () => Boolean(props.market && state.kind);
+  // the hull's wear (ships/repairs.js), the crew's, kept by the market beside its hold: worn
+  // quietly, hit by hit (nothing on the page needs telling till the dock's repair shows it)
+  const wearNow = () => (props.market && state.kind ? props.market.wearOf(state.kind) : 0);
+  const wear = (by) => {
+    if (props.market && state.kind) props.market.setWear(state.kind, wearAfter(wearNow(), by), { quiet: true });
+  };
   // a treasure cache opened (events/playSignals.js): its goods into the hold, now and then the area's rare
   const stowCache = (at, key) => {
     const market = props.market;
@@ -960,6 +968,9 @@ export async function create(canvas, ctx) {
   // Jump button), and J jumps to it
   const aimSight = new THREE.Vector3();
   const aimNose = [0, 0, 0];
+  // (held steady, runtime/hud/steady.js: a star once the nose rests on it, not each one a turn sweeps past, so the
+  // jump's mark and J agree on one name rather than reading out the sky; let go a moment after the nose leaves it)
+  const aimSteady = createSteady();
   const aimAt = () => {
     const was = state.aim ?? null;
     const s = state.ship;
@@ -969,8 +980,9 @@ export async function create(canvas, ctx) {
       aimSight.set(s.x + nx * 6, s.y + ny * 6, s.z + nz * 6).sub(camLocal);
       if (aimSight.lengthSq() > 1e-6) aimSight.normalize().toArray(aimNose);
       const sector = mapSectorOf(s.x, s.y, s.z);
-      id = aimFrom([camLocal.x, camLocal.y, camLocal.z], aimNose, places.aimTargets(sector, state.at), was)?.id ?? null;
-    }
+      const under = aimFrom([camLocal.x, camLocal.y, camLocal.z], aimNose, places.aimTargets(sector, state.at), aimSteady.shown ?? was)?.id ?? null;
+      id = aimSteady.step(performance.now() / 1000, under);
+    } else aimSteady.reset();
     state.aim = id;
     if (id !== was) emit({ type: 'aim', id, name: id ? (destinationById(id, places.look)?.name ?? null) : null });
   };
@@ -3141,6 +3153,7 @@ export async function create(canvas, ctx) {
   // ── Shot down: the hunters' lasers (or another pilot's, `by`) took the
   // last of the shields ──
   const startDestroyed = (by = null, rammed = false) => {
+    wear({ down: true }); // (shot down: the hull badly worn, till it's repaired)
     powers.cancel();
     unique.clear();
     guns.clear(); // (what's in flight goes with you: it can't score once you're down)
@@ -3189,7 +3202,9 @@ export async function create(canvas, ctx) {
     if (state.crash || !state.ship) return;
     if (!by && powers.mods.ghost) return; // (Never tell me the odds: nothing of the game's lands)
     if (by && state.clock < state.safeUntil) return;
+    const before = state.shield;
     state.shield = Math.max(0, state.shield - damage * state.stats.armor * (by ? 1 : state.stats.armorGame)); // (less, with plating fitted; and the skill tree's against the game's own)
+    wear({ damage: before - state.shield }); // (the hull a little worn by it: ships/repairs.js)
     state.hurtNow = (state.hurtNow ?? 0) + damage; // (the director's intensity: what you've taken this frame)
     state.hitAt = state.clock;
     state.hurt = 1;
@@ -3835,7 +3850,8 @@ export async function create(canvas, ctx) {
     if (live) {
       // shields come back once you've been out of trouble a while
       thingPlay.update(state, dt, state.spaceT);
-      if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen);
+      // (slower on a worn hull, till it's repaired at a dock: ships/repairs.js)
+      if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen * regenOf(wearNow()));
       // (the X-wing's R2 patches them under fire: signatures/)
       else if (state.core?.signature === 'xwing' && state.shield > 0 && state.shield < 100) state.shield = Math.min(100, state.shield + dt * r2Patch({ tier: state.tiers.shields ?? 1, since: state.clock - state.hitAt, clock: state.clock }));
       labTick(dt);
