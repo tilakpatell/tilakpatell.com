@@ -6,6 +6,10 @@
 //   vadi       its most important note, samvadi the second, a fourth or fifth from it
 //   thaat      the parent scale it is classed under (null for a raga from the south)
 //   time       when it is sung (TIMES), first the tanpura's first string (FIRST_STRING)
+//
+// Checked in December 2026 against Tanarang, Swarganga, Raga Junglism,
+// Chandrakantha and ITC SRA's samay wheel. Where those split (Kafi's samvadi,
+// Hamsadhwani's vadi, Bageshri's hour) the commoner telling is kept.
 //   tune       where its notes sit away from just intonation (ratios over Sa)
 //   phrase     a phrase in it for the sitar to play, built on its pakad (its
 //              catch-phrase): X>Y a meend, X~ an andolan, X^Y a krintan, -
@@ -59,7 +63,7 @@ export const RAGAS = {
   // ── Bilawal ──
   bilawal: raga('Alhaiya Bilawal', 'Bilawal', 'SRGmPDnN', "S R G P D N S'", "S' N D n D P m G R S", 'D', 'G', 'morning', 'Pa', "G R G P - D N S' - | S' N D P - D n D P - m G m R S - -"),
   durga: raga('Durga', 'Bilawal', 'SRmPD', "S R m P D S'", "S' D P m R S", 'm', 'S', 'night', 'Pa', "S R m P D - | m P D S' - D P m R - S - -", 0.4),
-  deshkar: raga('Deshkar', 'Bilawal', 'SRGPD', "S G P D S'", "S' D P G P D P G R S", 'D', 'G', 'morning', 'Pa', "S G P D - P D S' - | D P G P D P - G R S - -", 0.4),
+  deshkar: raga('Deshkar', 'Bilawal', 'SRGPD', "S R G P D S'", "S' D P G P D P G R S", 'D', 'G', 'morning', 'Pa', "S G P D - P D S' - | D P G P D P - G R S - -", 0.4),
   hamsadhwani: raga('Hamsadhwani', 'Bilawal', 'SRGPN', "S R G P N S'", "S' N P G R S", 'S', 'P', 'evening', 'Pa', "N. S R G P - N S' - | S' N P G R - S - -", 0.38),
   bihag: raga('Bihag', 'Bilawal', 'SRGmMPDN', "N. S G m P N S'", "S' N D P M P G m G R S", 'G', 'N', 'night', 'Pa', "N. S G m P - | M P G m G - R S - -"),
   // ── Khamaj ──
@@ -73,14 +77,14 @@ export const RAGAS = {
   brindavani: raga('Brindavani Sarang', 'Kafi', 'SRmPnN', "N. S R m P N S'", "S' n P m R S", 'R', 'P', 'noon', 'Pa', "N. S R m P - N S' - | n P m R - S - -", 0.38),
   madhmad: raga('Madhmad Sarang', 'Kafi', 'SRmPn', "n. S R m P n S'", "S' n P m R S", 'R', 'P', 'noon', 'Pa', "n. S R m P - n P - | m R - S - -", 0.4),
   megh: raga('Megh', 'Kafi', 'SRmPn', "S R m P n S'", "S' n P m R S", 'S', 'P', 'monsoon', 'Pa', "S R>m - R P - m P n S' - | n P m R~ - S - -", 0.45),
-  miyanmalhar: raga('Miyan ki Malhar', 'Kafi', 'SRgmPDnN', "S R m R P m P n D N S'", "S' n P m P g m R S", 'm', 'S', 'monsoon', 'Pa', "R m R P - | m P n D N S' - | n P m P g~ m R S - -", 0.45),
+  miyanmalhar: raga('Miyan ki Malhar', 'Kafi', 'SRgmPDnN', "S R m R P m P n D N S'", "S' n D n P m P g m R S", 'P', 'S', 'monsoon', 'Pa', "R m R P - | m P n D N S' - | n P m P g~ m R S - -", 0.45),
   abhogi: raga('Abhogi', 'Kafi', 'SRgmD', "S R g m D S'", "S' D m g R S", 'm', 'S', 'night', 'Ma', "S R g m - D m - | g m g R S - -", 0.42),
   patdeep: raga('Patdeep', 'Kafi', 'SRgmPDN', "N. S g m P N S'", "S' N D P m g R S", 'P', 'S', 'afternoon', 'Pa', "N. S g m P - N S' - | N D P m g - R S - -", 0.4),
   // Jog has both Gas: shuddha going up, komal on the way home
   jog: raga('Jog', 'Kafi', 'SgGmPn', "S G m P n S'", "S' n P m G m g S", 'm', 'S', 'night', 'Pa', "S G m P - n P m G - | G m g S - n. S - -", 0.42),
   // Pilu, a light raga, borrows freely: both Gas and both Nis here (singers touch komal Dha too)
   pilu: raga('Pilu', 'Kafi', 'SRgGmPDnN', "N. S g m P N S'", "S' n D P m g R S", 'g', 'N', 'afternoon', 'Pa', "N. S g - R S N. - | N. S G m P - g R S N. S - -", 0.42),
-  bahar: raga('Bahar', 'Kafi', 'SRgmPDnN', "S g m P g m n D N S'", "S' n P m P g m R S", 'm', 'S', 'spring', 'Pa', "n. S g m - P g m - n D N S' - | n P m P g m R S - -", 0.4),
+  bahar: raga('Bahar', 'Kafi', 'SRgmPDnN', "N. S m P g m n D N S'", "S' n P m P g m R S", 'm', 'S', 'spring', 'Pa', "N. S m - P g m - n D N S' - | n P m P g m R S - -", 0.4),
   // ── Asavari ──
   asavari: raga('Asavari', 'Asavari', 'SRgmPdn', "S R m P d S'", "S' n d P m g R S", 'd', 'g', 'lateMorning', 'Pa', "S R m P - d m P - | m P g - R S - -", 0.45),
   jaunpuri: raga('Jaunpuri', 'Asavari', 'SRgmPdn', "S R m P d n S'", "S' n d P m g R S", 'd', 'g', 'lateMorning', 'Pa', "R m P - d n S' - | n d P - m g R S - -", 0.42),
@@ -94,7 +98,7 @@ export const RAGAS = {
   // ── Todi ──
   todi: raga('Miyan ki Todi', 'Todi', 'SrgMPdN', "S r g M d N S'", "S' N d P M g r S", 'd', 'g', 'lateMorning', 'Pa', "d. N. S r g - r g M d - | M g>r - S - -", 0.48, { tune: LOW }),
   multani: raga('Multani', 'Todi', 'SrgMPdN', "N. S g M P N S'", "S' N d P M g r S", 'P', 'S', 'afternoon', 'Pa', "N. S M g - M P - N S' - | d P M g - r S - -", 0.45),
-  gurjaritodi: raga('Gurjari Todi', 'Todi', 'SrgMdN', "S r g M d N S'", "S' N d M g r S", 'd', 'r', 'lateMorning', 'Ni', "S r g - r g M d - | N d M g - r g r S - -", 0.48, { tune: LOW }),
+  gurjaritodi: raga('Gurjari Todi', 'Todi', 'SrgMdN', "S r g M d N S'", "S' N d M g r S", 'd', 'r', 'lateMorning', 'Dha', "S r g - r g M d - | N d M g - r g r S - -", 0.48, { tune: LOW }),
   madhuvanti: raga('Madhuvanti', 'Todi', 'SRgMPDN', "N. S g M P N S'", "S' N D P M g R S", 'P', 'S', 'afternoon', 'Pa', "N. S g M P - N S' - | N D P M g - R S - -", 0.42),
   // ── Marwa ──
   marwa: raga('Marwa', 'Marwa', 'SrGMDN', "N. r G M D N r' S'", "r' N D M G r S", 'r', 'D', 'sunset', 'Ni', "N. r G M D - M G r - | N. D. r S - -", 0.45),
@@ -102,7 +106,7 @@ export const RAGAS = {
   sohini: raga('Sohini', 'Marwa', 'SrGMDN', "S G M D N S'", "S' r' S' N D G M D G r S", 'D', 'G', 'lateNight', 'Ni', "G M D N S' - r' S' - | N D G M D G - r S - -", 0.4),
   // ── Purvi ──
   purvi: raga('Purvi', 'Purvi', 'SrGmMPdN', "N. r G M P d N S'", "S' N d P M G m G r S", 'G', 'N', 'sunset', 'Pa', "N. r G M P - d P M G - | m G r S - -", 0.45),
-  puriyadhanashri: raga('Puriya Dhanashri', 'Purvi', 'SrGMPdN', "N. r G M P d N S'", "S' N d P M G r S", 'P', 'r', 'sunset', 'Pa', "N. r G M P - | M d P M G - M r G - r S - -", 0.42),
+  puriyadhanashri: raga('Puriya Dhanashri', 'Purvi', 'SrGMPdN', "N. r G M P d N S'", "S' N d P M G r S", 'P', 'S', 'sunset', 'Pa', "N. r G M P - | M d P M G - M r G - r S - -", 0.42),
   shree: raga('Shree', 'Purvi', 'SrGMPdN', "S r M P N S'", "S' N d P M G r S", 'r', 'P', 'sunset', 'Pa', "S r - r>P - P M G r - | G r S - -", 0.5),
   // Lalit with komal Dha, as it is sung today, is Purvi's; Bhatkhande's own, with shuddha Dha, was Marwa's
   lalit: raga('Lalit', 'Purvi', 'SrGmMdN', "N. r G m M d N S'", "S' N d M m G r S", 'm', 'S', 'dawn', 'Ma', "N. r G m - M m G - | M d M m G - r S - -", 0.45),

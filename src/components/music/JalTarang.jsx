@@ -86,6 +86,7 @@ export default function JalTarang({ onPlay }) {
     const i = bowlAt(e);
     if (i < 0) return;
     capturePointer(e);
+    svg.current?.focus({ preventScroll: true }); // the keys come with the stick
     stick.current = { id: e.pointerId, at: i, voice: strike(i) };
     // the stick left on the bowl goes into the water
     const held = stick.current;
@@ -125,6 +126,7 @@ export default function JalTarang({ onPlay }) {
         role="group"
         aria-label={`Jal tarang: ${set.length} bowls tuned to ${raga.name}, the lowest at the left`}
         tabIndex={0}
+        data-keys=""
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}

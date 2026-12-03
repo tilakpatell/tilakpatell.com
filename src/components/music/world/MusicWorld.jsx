@@ -177,11 +177,12 @@ export default function MusicWorld({ panel }) {
     setOpen(null);
     wrap.current?.focus({ preventScroll: true });
   }, []);
-  // focus comes to the panel as it opens
+  // Focus comes to the panel as it opens: to the instrument itself where it
+  // takes keys, so they play at once, and to the heading otherwise.
   useEffect(() => {
     if (!open) return;
     const el = document.getElementById(`mw-panel-${open}`);
-    el?.querySelector('h3')?.focus({ preventScroll: true });
+    (el?.querySelector('[data-keys]') ?? el?.querySelector('h3'))?.focus({ preventScroll: true });
   }, [open]);
 
   // ── each frame ──
@@ -376,8 +377,8 @@ export default function MusicWorld({ panel }) {
             hidden={open !== id}
             aria-labelledby={`mw-panel-${id}-title`}
             onKeyDown={(e) => {
-              // Esc goes back to the courtyard, except where an instrument uses it (the sitar's neck stops its string)
-              if (e.key === 'Escape' && !e.target.closest?.('.sitar-neck-svg')) {
+              // Esc goes back to the courtyard, unless an instrument used it up (the sitar's neck stops a sounding string first)
+              if (e.key === 'Escape') {
                 e.stopPropagation();
                 closePanel();
               }

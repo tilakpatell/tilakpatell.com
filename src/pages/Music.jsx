@@ -447,9 +447,11 @@ export default function Music() {
             Sitar
           </h2>
           <p className="lead mt-4 max-w-[60ch]">
-            Set the frets the way a player ties them: every swara from mandra Pa to taar Ga, a regular sitar’s Sa to taar Sa, Darbari’s (Ga
-            and Dha lower, ati komal), Bhairavi’s, the raga’s own, or your own. The raga’s notes are lit. Tap a fret to pluck it. Hold and slide along the
-            neck to glide between frets, or pull the string across the fret to bend it: meend.
+            A sitar has twenty frets, tied on with thread, over a main string open at mandra Ma. Up to Sa every note has its own; above it
+            one fret serves Re and komal Re, one Dha and komal Dha, and a player slides them for the raga. Here they are set for {raga.name}: leave
+            them as a sitar comes, set them another way, or move them yourself: slide a fret, tie it a shade lower, take it off, tie one on.
+            The raga’s notes are lit. Tap a fret to pluck it. Hold and slide along the neck to glide between frets, or pull the string across the
+            fret to bend it: meend.
           </p>
         </div>
         <div className="mt-8">
@@ -465,8 +467,8 @@ export default function Music() {
           <div className="max-w-[62ch] text-[0.95rem] leading-relaxed text-body">
             <h3 className="stretch-semi text-xl font-semibold text-ink">Real strokes, on every fret</h3>
             <p className="mt-3">
-              Each note is a real sitar: two strokes, the inward Da and the outward Ra, recorded and shifted along the neck so no fret is more than two
-              semitones from a recording, so the jawari’s buzz stays the instrument’s own. Play quickly and the strokes alternate, as the mizrab does. Meend
+              Each note is a real sitar: two strokes, the inward Da and the outward Ra, recorded and shifted along the neck so that from mandra Pa to taar Ga no
+              fret is more than two semitones from a recording, and the jawari’s buzz stays the instrument’s own. Play quickly and the strokes alternate, as the mizrab does. Meend
               and krintan move the note without a new stroke, as the left hand does.
             </p>
             <p className="mt-3">
@@ -482,7 +484,8 @@ export default function Music() {
             </p>
             <p className="mt-3">
               On a keyboard, 1 to = and Q to ] play the frets in order. Shift with a fret’s key moves to it without a new stroke (krintan), holding ↑ pulls
-              the note up to the raga’s next one (meend), Space strikes the chikari (hold it for a roll) and Esc stops the string.
+              the note up to the raga’s next one (meend), Space strikes the chikari (hold it for a roll) and Esc stops the string. With frets of your own, ← and →
+              choose a fret, Shift with them slides it, and Delete takes it off.
             </p>
             <p className="mt-3 text-sm text-muted">
               Sitar strokes by{' '}
@@ -545,7 +548,9 @@ export default function Music() {
               Tabla
             </h2>
             <p className="lead mt-4 max-w-[56ch]">
-              Every stroke has a name, a bol, and every taal is a cycle of them. These are real strokes, the right drum tuned to Sa and the left to Sa or Pa below, in tune with the tanpura.
+              Every stroke has a name, a bol, and every taal is a cycle of them. These are real strokes, each retuned from the note heard in it so
+              the right drum’s Na, Ta, Tin and Tun all ring at Sa, the left at Sa or Pa below, in tune with the tanpura. The bols are laid out as their
+              keys are; Space keeps the taal, T lands a tihai, − and = set the tempo.
             </p>
           </div>
           <figure className="music-photo music-photo-wide m-0">

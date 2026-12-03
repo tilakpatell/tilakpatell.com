@@ -7,6 +7,8 @@ import {
   chikariPlan,
   chikariSpeed,
   chikariSub,
+  fretAt,
+  fretEdges,
   fretForKey,
   fretOf,
   keyForFret,
@@ -21,7 +23,31 @@ import {
   tarabHz,
 } from './sitarRules';
 import { SITAR_VARIANTS } from './sitarSamples';
-import { ATI_KOMAL, CHROMATIC, FRET_SETS, NECK_HIGH, NECK_LOW, RAGAS, SWARA, customNotes, frets, saHz } from './tuning';
+import {
+  ATI_KOMAL,
+  CHROMATIC,
+  FRET_SETS,
+  NECK_HIGH,
+  NECK_LOW,
+  RAGAS,
+  SITAR_FRETS,
+  SITAR_NECK,
+  SWARA,
+  addFret,
+  canLower,
+  customNotes,
+  fretRatio,
+  frets,
+  fretsAsWritten,
+  lowerFret,
+  moveFret,
+  parseFrets,
+  removeFret,
+  saHz,
+  sitarFretsFor,
+  spareFrets,
+  writeFrets,
+} from './tuning';
 import { LAYA, TAALS } from './tablaRules';
 
 const semis = (r) => 12 * Math.log2(r);
@@ -52,12 +78,121 @@ describe('the frets', () => {
     for (const id of Object.keys(RAGAS)) for (const f of frets(id, { all: true })) expect(f.ratio >= NECK_LOW && f.ratio <= NECK_HIGH).toBe(true);
   });
 
-  it('can be set as a regular sitar comes: the shuddha notes and komal Ni, Sa to taar Sa', () => {
+  it('can be set as a sitar comes: twenty frets over a main string open at mandra Ma', () => {
     const list = frets('yaman', { set: 'regular' });
-    expect(list.map((f) => f.s).join('')).toBe('SRGmPDnNS');
-    expect(list[0]).toMatchObject({ s: 'S', oct: 0, ratio: 1 });
-    expect(list[list.length - 1]).toMatchObject({ s: 'S', oct: 1, ratio: 2 });
+    expect(list.length).toBe(21);
+    expect(list[0]).toMatchObject({ s: 'm', oct: -1, ratio: 2 / 3, open: true });
+    expect(list.slice(1).some((f) => f.open)).toBe(false);
+    // every note has a fret up to madhya Sa; above it one fret serves Re, one Dha
+    expect(list.filter((f) => f.oct === -1).map((f) => f.s).join('')).toBe('mMPdDnN');
+    expect(list.filter((f) => f.oct === 0).map((f) => f.s).join('')).toBe('SRgGmMPDnN');
+    expect(list.filter((f) => f.oct === 1).map((f) => f.s).join('')).toBe('SRGm');
     expect(list.some((f) => f.ati)).toBe(false);
+    // whatever the raga, as it comes is as it comes
+    expect(frets('bhairavi', { set: 'regular' }).map((f) => f.s).join('')).toBe(list.map((f) => f.s).join(''));
+  });
+
+  it('can be set for the raga as a player sets it: the shared frets slid to the komal notes', () => {
+    const of = (id) => writeFrets(sitarFretsFor(id));
+    // Yaman takes the frets as they come, but for the last: tivra Ma at the top
+    expect(of('yaman')).toBe("M. P. d. D. n. N. S R g G m M P D n N S' R' G' M'");
+    // Bhairavi: Re and Dha slid down, and the top two with them
+    expect(of('bhairavi')).toBe("M. P. d. D. n. N. S r g G m M P d n N S' r' g' m'");
+    // Bhairav: komal Re and Dha, shuddha Ga
+    expect(of('bhairav')).toBe("M. P. d. D. n. N. S r g G m M P d n N S' r' G' m'");
+    // a raga with both forms of a note keeps the fret where it comes
+    expect(sitarFretsFor('pilu').find((f) => f.oct === 1 && 'gG'.includes(f.s)).s).toBe('G');
+    // always twenty, rising, a semitone or more apart
+    for (const id of Object.keys(RAGAS)) {
+      const list = sitarFretsFor(id);
+      expect(list.length).toBe(20);
+      for (let i = 1; i < list.length; i++) expect(fretRatio(list[i]) / fretRatio(list[i - 1])).toBeGreaterThan(1.03);
+    }
+    // every note of the raga above Sa has a fret in the middle octave
+    for (const id of Object.keys(RAGAS)) {
+      const mid = new Set(frets(id, { set: 'sitar' }).filter((f) => f.oct === 0).map((f) => f.s));
+      for (const n of RAGAS[id].notes) expect(mid.has(n), `${id} ${n}`).toBe(true);
+    }
+  });
+
+  it('ties Darbari’s and Todi’s low notes where the raga plays them', () => {
+    const darbari = frets('darbari', { set: 'sitar' });
+    expect(new Set(darbari.filter((f) => f.ati).map((f) => f.s))).toEqual(new Set(['g', 'd']));
+    for (const f of darbari.filter((x) => x.ati)) expect(f.ratio / 2 ** f.oct).toBe(ATI_KOMAL[f.s]);
+    expect(new Set(frets('todi', { set: 'sitar' }).filter((f) => f.ati).map((f) => f.s))).toEqual(new Set(['r', 'g', 'd']));
+    expect(frets('yaman', { set: 'sitar' }).some((f) => f.ati)).toBe(false);
+  });
+
+  it('reads frets as they are written, and writes them back', () => {
+    expect(writeFrets(parseFrets(SITAR_FRETS))).toBe(SITAR_FRETS);
+    // in order along the neck, one to a note, nonsense left out
+    expect(writeFrets(parseFrets("S' P x S g_ S P. Q"))).toBe("P. S g_ P S'");
+    // nothing below the first fret or past the end of the neck
+    expect(parseFrets("m. G. N'")).toEqual([]);
+    // only Re, Ga and Dha can be tied lower than komal
+    expect(parseFrets('n_')[0].low).toBe(false);
+    expect(parseFrets('')).toEqual([]);
+  });
+
+  it('slides a fret a semitone, as far as the next fret and the ends of the neck', () => {
+    const list = parseFrets(SITAR_FRETS);
+    const re = list.findIndex((f) => f.s === 'R' && f.oct === 0);
+    // Re down to komal Re: the note next to it is free
+    expect(moveFret(list, re, -1)[re]).toMatchObject({ s: 'r', oct: 0 });
+    // Re up: komal Ga has a fret already
+    expect(moveFret(list, re, 1)).toBe(list);
+    // the first fret is at the bottom of the neck, the last has room above it
+    expect(moveFret(list, 0, -1)).toBe(list);
+    expect(moveFret(list, list.length - 1, 1).at(-1)).toMatchObject({ s: 'M', oct: 1 });
+    expect(moveFret(moveFret(list, list.length - 1, 1), list.length - 1, 1).at(-1)).toMatchObject({ s: 'M', oct: 1 });
+    // a fret tied low is back at its own note once slid
+    const low = lowerFret(parseFrets('S g P'), 1);
+    expect(low[1].low).toBe(true);
+    expect(moveFret(low, 1, 1)[1]).toMatchObject({ s: 'G', low: false });
+    // across the octave
+    expect(moveFret(parseFrets("D S'"), 1, -1)[1]).toMatchObject({ s: 'N', oct: 0 });
+    expect(moveFret(list, 99, 1)).toBe(list);
+  });
+
+  it('ties a fret lower than komal and back, takes one off, and ties one on', () => {
+    const list = parseFrets(SITAR_FRETS);
+    const ga = list.findIndex((f) => f.s === 'g');
+    expect(canLower(list[ga])).toBe(true);
+    expect(canLower(list.find((f) => f.s === 'P'))).toBe(false);
+    expect(fretRatio(lowerFret(list, ga)[ga])).toBe(ATI_KOMAL.g);
+    expect(lowerFret(lowerFret(list, ga), ga)[ga].low).toBe(false);
+    expect(lowerFret(list, 1)).toBe(list); // Pa has one place only
+    // off, and on again in its place
+    const off = removeFret(list, ga);
+    expect(off.length).toBe(19);
+    expect(spareFrets(off).some((f) => f.s === 'g' && f.oct === 0)).toBe(true);
+    expect(writeFrets(addFret(off, 'g', 0))).toBe(SITAR_FRETS);
+    // not twice on one note, not off the neck, and a neck keeps a few
+    expect(addFret(list, 'g', 0)).toBe(list);
+    expect(addFret(list, 'G', -1)).toBe(list);
+    let few = parseFrets('S R G m P');
+    few = removeFret(few, 0);
+    expect(few.length).toBe(SITAR_NECK.fewest);
+    expect(removeFret(few, 0)).toBe(few);
+    // a neck takes no more frets than there are keys, the open string counted
+    let full = list;
+    for (const f of spareFrets(list)) full = addFret(full, f.s, f.oct);
+    expect(full.length).toBe(SITAR_NECK.most);
+    expect(full.length + 1).toBeLessThanOrEqual(FRET_KEYS.length);
+    expect(spareFrets(list).length).toBeGreaterThan(3);
+  });
+
+  it('plays the frets the player tied on, and falls back to the older choice of notes', () => {
+    const mine = frets('yaman', { set: 'custom', list: "P. S R G M P D N S'" });
+    expect(mine[0].open).toBe(true);
+    expect(mine.slice(1).map((f) => f.s).join('')).toBe('PSRGMPDNS');
+    expect(mine.every((f) => f.inRaga || f.open)).toBe(true);
+    // too few written to be a neck: the older setting stands
+    expect(frets('yaman', { set: 'custom', list: 'S', custom: 'SGP' }).map((f) => f.s).join('')).toBe('PSGPSG');
+    // any setting can be written down to start from
+    expect(fretsAsWritten(frets('bhairavi', { set: 'sitar' }))).toBe(writeFrets(sitarFretsFor('bhairavi')));
+    expect(fretsAsWritten(frets('darbari', { set: 'darbari' }))).toContain('g_');
+    expect(parseFrets(fretsAsWritten(frets('yaman', { all: true }))).length).toBeLessThanOrEqual(SITAR_NECK.most);
   });
 
   it('can be set for Darbari, Ga and Dha tied on lower: ati komal', () => {
@@ -98,10 +233,41 @@ describe('the frets', () => {
         expect(list.length).toBeGreaterThan(0);
         expect(list.length).toBeLessThanOrEqual(FRET_KEYS.length);
         for (let i = 1; i < list.length; i++) expect(list[i].ratio).toBeGreaterThan(list[i - 1].ratio);
-        for (const f of list) expect(f.ratio >= NECK_LOW && f.ratio <= NECK_HIGH).toBe(true);
+        // a sitar's own neck runs from its open string to the last fret it can take
+        const [lo, hi] = FRET_SETS[set].sitar ? [SWARA.m / 2, SITAR_NECK.hi] : [NECK_LOW, NECK_HIGH];
+        for (const f of list) expect(f.ratio >= lo && f.ratio <= hi).toBe(true);
       }
     // an unknown setting falls back to all twelve, as before
     expect(frets('yaman', { set: 'nonsense', all: true }).length).toBe(22);
+  });
+
+  it('draws closer together up the neck, never too close to touch', () => {
+    for (const set of Object.keys(FRET_SETS)) {
+      const list = frets('yaman', { set, custom: CHROMATIC.join('') });
+      const even = fretEdges(list, 0);
+      const drawn = fretEdges(list, 0.3);
+      expect(drawn.length).toBe(list.length + 1);
+      expect(drawn[0]).toBe(0);
+      expect(drawn.at(-1)).toBe(1);
+      const widths = drawn.slice(1).map((e, i) => e - drawn[i]);
+      for (const w of widths) expect(w).toBeGreaterThan(0.7 / list.length - 1e-9);
+      // the last fret's stretch is shorter than the first's
+      const first = list[0].open ? 1 : 0;
+      expect(widths.at(-1)).toBeLessThan(widths[first]);
+      for (let i = 1; i < even.length; i++) expect(even[i] - even[i - 1]).toBeCloseTo(1 / list.length, 9);
+    }
+    // an octave up the string, a fret's stretch is half as long when drawn truly
+    const two = fretEdges([{ ratio: 1 }, { ratio: 2 ** (1 / 12) }, { ratio: 2 }, { ratio: 2 ** (13 / 12) }], 1);
+    expect((two[4] - two[3]) / (two[2] - two[1])).toBeCloseTo(0.5, 6);
+    expect(fretEdges([])).toEqual([0]);
+  });
+
+  it('finds the fret under a place along the neck', () => {
+    const edges = fretEdges(frets('yaman', { set: 'sitar' }));
+    expect(fretAt(edges, 0)).toBe(0);
+    expect(fretAt(edges, 1)).toBe(20);
+    expect(fretAt(edges, -1)).toBe(0);
+    for (let i = 0; i < 21; i++) expect(fretAt(edges, (edges[i] + edges[i + 1]) / 2)).toBe(i);
   });
 
   it('has a key for every fret', () => {
@@ -121,6 +287,11 @@ describe('the recordings', () => {
         const pick = sampleFor(f.ratio * s);
         expect(Math.abs(semis(pick.rate))).toBeLessThanOrEqual(2.05);
       }
+      // A sitar's own neck runs past that at both ends, the open string to the
+      // last fret it can take. Tuned as a sitar is, C to D, that is within the
+      // two semitones too; set far from there, the recordings at the ends are
+      // stretched further, never more than four.
+      for (const r of [SWARA.m / 2, SITAR_NECK.hi]) expect(Math.abs(semis(sampleFor(r * s).rate))).toBeLessThanOrEqual(i <= 2 ? 2.05 : 4.05);
     }
   });
 
