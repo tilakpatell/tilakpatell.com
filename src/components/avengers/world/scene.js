@@ -52,6 +52,8 @@ import { createCastBody, createLook, poseKit } from './castBody';
 import { centredClips } from './borrow';
 import { ARMOUR, CAST, CLERESTORY, CRATER, GAIT, HERO, MASTS, MAST_H, PARKED_JET, PORTAL, ROOF_LIGHTS, S, SUIT, TRICK, V, aimWeb, camRoom, findPerch, floorAt, gaitFor, photoView, swingArc, swingPose } from './rules';
 import { LOOK } from './look';
+import { easeView, hidden, mixPose } from '../../../lib/viewMode';
+import { eyesOf } from './view';
 import { SC, P3, cloudU, cloudy, weathered, matte, targetTexture } from './scene/kit';
 import { buildGround, buildWoods } from './scene/terrain';
 import { buildDoors, buildMarkers, buildSpacePortal } from './scene/doors';
@@ -801,7 +803,7 @@ export async function createCompoundWorld(rt, { calm = false } = {}) {
   let portalOpen = 0; // 0..1, opening
 
   // ── the camera ──
-  const A = { at: new THREE.Vector3(), look: new THREE.Vector3(), hx: 0, hz: 0, intro: calm ? 0 : 1, gait: 0, landed: 1, flash: 0, started: false, aim: null, aimN: 0, aimed: false, perch: null, hand: new THREE.Vector3(), dist: 0, fov: 52, punch: 0, floor: 0, ly: 0, arc: 0, lx: 0, lz: 0, bank: 0 };
+  const A = { at: new THREE.Vector3(), look: new THREE.Vector3(), hx: 0, hz: 0, intro: calm ? 0 : 1, gait: 0, landed: 1, flash: 0, started: false, aim: null, aimN: 0, aimed: false, perch: null, hand: new THREE.Vector3(), dist: 0, fov: 52, punch: 0, floor: 0, ly: 0, arc: 0, lx: 0, lz: 0, bank: 0, k: 0, eyes: new THREE.Vector3() };
   const swing = createSwing(scene, { calm });
   // the fov's punch through the house's feel (lib/three/feel.js): eased out
   // by its τ, and none under reduced motion; its numbers on ?debug
@@ -1118,8 +1120,9 @@ export async function createCompoundWorld(rt, { calm = false } = {}) {
     if (grass) {
       // thinned as the watchdog steps the graphics down when frames run late
       grass.density(engine.tier === 'high' ? 1 : engine.tier === 'medium' ? (small ? 1 : 0.45) : 0);
-      const fx = s.hero.x - camera.position.x;
-      const fz = s.hero.z - camera.position.z;
+      // (through his eyes the camera is where he is: by where it looks)
+      const fx = (A.k > 0 ? A.eyes.x : s.hero.x) - camera.position.x;
+      const fz = (A.k > 0 ? A.eyes.z : s.hero.z) - camera.position.z;
       const fl = Math.hypot(fx, fz) || 1;
       grass.update(s.hero.x + (fx / fl) * 6, s.hero.z + (fz / fl) * 6, clock);
     }
@@ -1251,6 +1254,18 @@ export async function createCompoundWorld(rt, { calm = false } = {}) {
     A.look.lerp(look, damp(14));
     camera.position.copy(A.at);
     camera.lookAt(A.look);
+    // through his eyes (V, lib/viewMode): the blend from behind him to his
+    // eyes, where neither he nor the armour on him is drawn; the swoop in
+    // keeps its own camera, and a photo its own and him in it
+    A.k = easeView(A.k, Boolean(s.first) && !(A.intro > 0) && !s.photo, dt);
+    const unseen = hidden(A.k) && !s.photo;
+    if (unseen) hero.visible = false;
+    if (armour) armour.root.visible = !(unseen && h.mode === 'suit');
+    if (A.k > 0) {
+      const at = mixPose({ pos: A.at.toArray(), look: A.look.toArray() }, eyesOf(h, yaw, s.camPitch ?? 0.2), A.k);
+      camera.position.fromArray(at.pos);
+      camera.lookAt(A.eyes.fromArray(at.look));
+    }
     A.bank += ((flying ? R.roll * 0.22 : 0) - A.bank) * damp(5);
     let intro = 0;
     if (A.intro > 0) {
@@ -1283,8 +1298,9 @@ export async function createCompoundWorld(rt, { calm = false } = {}) {
     // shadows ended in a straight line across the lawn, not far in front),
     // snapped to the shadow map's texels so they don't crawl
     const texel = (SHADOW * 2) / sun.shadow.mapSize.x;
-    let fx = A.look.x - camera.position.x;
-    let fz = A.look.z - camera.position.z;
+    const aim = A.k > 0 ? A.eyes : A.look;
+    let fx = aim.x - camera.position.x;
+    let fz = aim.z - camera.position.z;
     const fl = Math.hypot(fx, fz) || 1;
     fx = (fx / fl) * SHADOW * 0.45;
     fz = (fz / fl) * SHADOW * 0.45;

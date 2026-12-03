@@ -24,6 +24,7 @@ What was there (#1362, #1375, and [the star chart](2026-11-30-the-nav-map-is-a-s
 - From any zoom, anywhere on the nav map is one click from a course: the far chart is a plane to pick from, not a page to read.
 - The pick is a system, not the exact point: close in the nearest lit system of that sector, far out a sector’s first. A point in empty space is still flown to by hand.
 - A click in the Core’s own sector picks nothing: its places are hand-made, each with a button.
+- Merged with the helm (the same day, `2026-11-30-the-nav-map-is-a-star-chart.md`’s “The real ship, driven”), which also takes a click on the open plane: one click, two meanings by how far. In the ship’s own sector of the plane, and in the Core’s, the ship is driven to the point (`spot.js`’s `spotNear`); a sector further off is a jump, so the click picks its system as above. When the helm is held (on foot, mid-jump, jammed), a click picks wherever there is a system to pick. The systems of the ship’s own sector are picked by their own lights.
 - The plane’s pick is a pointer’s; the keyboard’s way to a generated place is still the search (a name, or an id in any spelling).
 - The market’s area kinds keep their words (`market/areas.js`’s `AREAS`: “Ship graveyard”, “The Quiet”), read by no screen today. A haven is still said to be lawless where the law is (`CHART_WORDS.law.lawless`): that is a rule, not a title.
 - `place.js` keeps its `cover` option, now unused by the nav map.
