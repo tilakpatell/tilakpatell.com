@@ -4,17 +4,20 @@ import { useMediaQuery } from '../../lib/hooks';
 import { capturePointer } from '../../lib/pointer';
 import { damp, holdChikari, onSitarChikari, onSitarPluck, pluck, warmNeck } from './sitar';
 import { CHIKARI, chikariLevel, chikariSpeed } from './sitarRules';
-import { fretForKey, fretOf, keyForFret, meendTarget, sameNote, tarabHz } from './sitarRules';
-import { CHROMATIC, FRET_SETS, customNotes, frets, isFretSet, ragaOf } from './tuning';
+import { fretAt, fretEdges, fretForKey, fretOf, keyForFret, meendTarget, sameNote, tarabHz } from './sitarRules';
+import { FRET_SETS, SITAR_NECK, customNotes, frets, fretsAsWritten, isFretSet, moveFret, parseFrets, ragaOf, removeFret, sitarFretsFor, writeFrets } from './tuning';
+import FretBench from './FretBench';
 import SwaraLabel from './SwaraLabel';
 import { useTuning } from './useTuning';
 import './music.css';
 import '../../styles/lazy/music.css';
 
 // The sitar, played on its frets, set the way a player sets them (tuning.js
-// FRET_SETS): every swara from mandra Pa to taar Ga, a regular sitar's Sa to
-// taar Sa, set for Darbari or Bhairavi, the raga's own, or the player's own
-// choice. The raga's notes are lit.
+// FRET_SETS): a sitar's own twenty over a main string open at mandra Ma, the
+// shared ones slid to the raga's notes or left as they come; every swara from
+// mandra Pa to taar Ga; set for Darbari or Bhairavi; the raga's own; or the
+// player's own, each fret slid, lowered, taken off or tied on (FretBench).
+// The raga's notes are lit, and the frets draw closer together up the neck.
 // Click or tap a fret to pluck it (Da and Ra in turn when you play quickly).
 // Hold and move along the neck to slide between frets without plucking again;
 // pull across it to bend the string over the fret: meend, up to a fourth.
@@ -25,7 +28,8 @@ import '../../styles/lazy/music.css';
 // its speed (play frets over it for a jhala); Esc stops the string. With auto
 // chikari on (the default), the right hand strikes the chikari in the rests
 // between the notes played here, following the music (the player's pulse, the
-// tabla's beat) or at a speed set below the neck.
+// tabla's beat) or at a speed set below the neck. With frets of your own, ← and
+// → choose a fret, Shift with them slides it, Delete takes it off.
 
 const NECK = { x0: 44, x1: 836, top: 96, bottom: 204 };
 const MAIN_Y = 132;
@@ -55,21 +59,30 @@ export default function SitarNeck({ onPlay }) {
   const idBase = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const uid = (name) => `${name}-${idBase}`;
   const [tuning, setTuning] = useTuning();
-  const fretSet = isFretSet(tuning.frets) ? tuning.frets : 'all';
+  const fretSet = isFretSet(tuning.frets) ? tuning.frets : 'sitar';
   const custom = customNotes(tuning.customFrets || ragaOf(tuning.raga).notes);
+  const fretList = tuning.fretList || '';
   const auto = tuning.autoChikari !== false;
   const follow = tuning.chikariFollow !== false;
   const speed = chikariSpeed(tuning.chikariSpeed);
   const level = chikariLevel(tuning.chikariLevel);
-  const list = useMemo(() => frets(tuning.raga, { set: fretSet, custom }), [tuning.raga, fretSet, custom]);
+  const list = useMemo(() => frets(tuning.raga, { set: fretSet, custom, list: fretList }), [tuning.raga, fretSet, custom, fretList]);
+  // the player's own frets, to be moved: the neck's list without its open string
+  const tied = useMemo(() => (fretSet === 'custom' ? parseFrets(fretList) : []), [fretSet, fretList]);
+  const mine = tied.length >= SITAR_NECK.fewest;
   const vertical = useMediaQuery('(max-width: 639px)');
   // the stretch of the neck on screen, in neck units (along the strings)
   const view = vertical ? { x: NECK.x0 - 30, w: NECK.x1 - NECK.x0 + 100 } : { x: 0, w: 1040 };
   const n = list.length;
-  const slot = (NECK.x1 - NECK.x0) / n;
-  const center = (i) => NECK.x0 + slot * (i + 0.5);
+  // closer together up the neck, as they are; less so on a phone, where every one must take a thumb
+  const edges = useMemo(() => fretEdges(list, vertical ? 0.12 : 0.3), [list, vertical]);
+  const left = (i) => NECK.x0 + (NECK.x1 - NECK.x0) * edges[i];
+  const center = (i) => (left(i) + left(i + 1)) / 2;
+  const open = list[0]?.open ? 1 : 0;
 
   const [lit, setLit] = useState(-1);
+  const [chosen, setChosen] = useState(-1); // of the player's own frets, the one being moved
+  const sel = mine && chosen < tied.length ? chosen : -1;
   const [pull, setPull] = useState(0);
   const [plucks, setPlucks] = useState(0);
   const [played, setPlayed] = useState([]); // the last few notes, for the notation strip
@@ -128,6 +141,13 @@ export default function SitarNeck({ onPlay }) {
       letGo();
     };
   }, []);
+  // a setting of your own kept from before frets could be moved one by one: tied on as it was
+  const legacy = fretSet === 'custom' && !mine;
+  useEffect(() => {
+    if (!legacy) return;
+    const from = parseFrets(fretsAsWritten(list));
+    setTuning({ fretList: writeFrets(from.length >= SITAR_NECK.fewest ? from : sitarFretsFor(tuning.raga)) });
+  }, [legacy, list, tuning.raga, setTuning]);
   // the frets change with the raga; let go of whatever was held
   useEffect(() => {
     press.current = null;
@@ -156,7 +176,20 @@ export default function SitarNeck({ onPlay }) {
     const r = svg.current.getBoundingClientRect();
     const x = vertical ? view.x + ((e.clientY - r.top) / r.height) * view.w : view.x + ((e.clientX - r.left) / r.width) * view.w;
     if (x < NECK.x0 - 12 || x > NECK.x1 + 12) return -1;
-    return Math.max(0, Math.min(n - 1, Math.floor((x - NECK.x0) / slot)));
+    return fretAt(edges, (x - NECK.x0) / (NECK.x1 - NECK.x0));
+  };
+
+  // the player's own frets, changed: kept as written, and the one chosen after
+  const retie = (next, pick) => {
+    setTuning({ frets: 'custom', fretList: writeFrets(next) });
+    setChosen(pick);
+  };
+  // a setting of your own starts from the frets on the neck now
+  const startOwn = () => {
+    if (mine) return setTuning({ frets: 'custom' });
+    const kept = parseFrets(fretList);
+    const from = kept.length >= SITAR_NECK.fewest ? kept : parseFrets(fretsAsWritten(list));
+    return retie(from.length >= SITAR_NECK.fewest ? from : sitarFretsFor(tuning.raga), -1);
   };
 
   const play = (i) => {
@@ -173,6 +206,8 @@ export default function SitarNeck({ onPlay }) {
     if (i < 0) return;
     e.preventDefault();
     capturePointer(e);
+    svg.current?.focus({ preventScroll: true }); // the keys come with the hand
+    if (mine) setChosen(i - open);
     const p = { id: e.pointerId, a0: across(e), i, handle: null };
     press.current = p;
     play(i)?.then((h) => {
@@ -211,8 +246,25 @@ export default function SitarNeck({ onPlay }) {
       return;
     }
     if (e.key === 'Escape') {
+      // Esc stops a sounding string and is used up; with nothing sounding it passes
+      // on (in the courtyard, back out of the panel)
+      if (lit < 0 && !keyHeld.current) return;
+      e.stopPropagation();
       damp();
       setLit(-1);
+      keyHeld.current = null;
+      return;
+    }
+    if (mine && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault();
+      const dir = e.key === 'ArrowLeft' ? -1 : 1;
+      if (e.shiftKey && sel >= 0) retie(moveFret(tied, sel, dir), sel);
+      else setChosen(Math.max(0, Math.min(tied.length - 1, sel + dir)));
+      return;
+    }
+    if (mine && sel >= 0 && (e.key === 'Delete' || e.key === 'Backspace')) {
+      e.preventDefault();
+      retie(removeFret(tied, sel), Math.min(sel, tied.length - 2));
       return;
     }
     const held = keyHeld.current;
@@ -261,13 +313,15 @@ export default function SitarNeck({ onPlay }) {
   const phoneHeight = `clamp(420px, ${n * 34}px, 92vh)`;
   const ragaName = ragaOf(tuning.raga).name;
   const lights = `${ragaName}’s notes are lit.`;
+  const own = `${n - open} frets over a main string open at mandra Ma`;
   const about = {
-    all: `${n} frets, mandra Pa to taar Ga. ${lights}`,
-    regular: `${n} frets, Sa to taar Sa, as a sitar usually comes: the shuddha notes and komal Ni. ${lights}`,
+    sitar: `${own}, as a sitar has. Above Sa one fret serves Re and komal Re, one Dha and komal Dha, and the top three likewise: here they are slid to ${ragaName}’s notes, as a player sets them. ${lights}`,
+    regular: `${own}, as a sitar comes: nothing slid, so a komal Re or Dha above Sa has no fret until you move one. ${lights}`,
+    all: `${n} frets, mandra Pa to taar Ga: more than a sitar has room for, and the easiest to find a note on. ${lights}`,
     darbari: `${n} frets set for Darbari: Ga and Dha tied on lower, ati komal (two lines under), for its slow andolan. ${lights}`,
     bhairavi: `${n} frets set for Bhairavi: komal Re, Ga, Dha and Ni. ${lights}`,
     raga: `${n} frets, set for ${ragaName}.`,
-    custom: `${n} frets of your own: tap a note to tie its fret on or take it off. ${lights}`,
+    custom: `${own}, yours to move: a sitar’s frets are tied on with thread and slide along the neck. Tap one, then slide it, lower it, or take it off. ${lights}`,
   };
 
   return (
@@ -279,8 +333,7 @@ export default function SitarNeck({ onPlay }) {
               key={id}
               type="button"
               aria-pressed={fretSet === id}
-              // a custom setting starts from the raga's frets
-              onClick={() => setTuning(id === 'custom' ? { frets: id, customFrets: custom } : { frets: id })}
+              onClick={() => (id === 'custom' ? startOwn() : setTuning({ frets: id }))}
             >
               {id === 'raga' ? `${ragaName}’s own` : set.name}
             </button>
@@ -288,18 +341,7 @@ export default function SitarNeck({ onPlay }) {
         </div>
         <p className="text-sm text-muted">{about[fretSet]}</p>
       </div>
-      {fretSet === 'custom' && (
-        <div className="seg seg-wrap mb-4" role="group" aria-label="Your frets: tap a note to tie its fret on or take it off">
-          {CHROMATIC.map((s) => {
-            const on = custom.includes(s);
-            return (
-              <button key={s} type="button" aria-pressed={on} onClick={() => setTuning({ customFrets: customNotes(on ? custom.replace(s, '') : custom + s) })}>
-                <SwaraLabel s={s} />
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {mine && <FretBench tied={tied} sel={sel} onChange={retie} ragaId={tuning.raga} ragaName={ragaName} />}
       <div className="sn2-chikari-bar mb-4" role="group" aria-label="Chikari">
         <span className="label">Chikari</span>
         <div className="seg">
@@ -348,8 +390,9 @@ export default function SitarNeck({ onPlay }) {
           viewBox={vertical ? `60 ${view.x} 180 ${view.w}` : `${view.x} 32 ${view.w} 236`}
           className="sitar-neck-svg sn2-svg"
           role="group"
-          aria-label={`Sitar with ${n} frets. Keys 1 to ${keyForFret(n - 1).toUpperCase()} play them in order; Shift with a key moves there without a new stroke; hold the up arrow for meend; space strikes the chikari, and held, rolls it; Escape stops the string.`}
+          aria-label={`Sitar with ${n - open} frets${open ? ' and its open string' : ''}. Keys 1 to ${keyForFret(n - 1).toUpperCase()} play them in order; Shift with a key moves there without a new stroke; hold the up arrow for meend; space strikes the chikari, and held, rolls it; Escape stops the string.${mine ? ' Left and right arrows choose a fret; Shift with them slides it; Delete takes it off.' : ''}`}
           tabIndex={0}
+          data-keys=""
           onKeyDown={onKey}
           onKeyUp={onKeyUp}
           onBlur={letGoOfSpace}
@@ -405,18 +448,18 @@ export default function SitarNeck({ onPlay }) {
             </g>
             <Inlay y={NECK.top + 7} />
             <Inlay y={NECK.bottom - 7} flip />
-            {/* the nut */}
-            <rect x={NECK.x0 - 10} y={NECK.top + 2} width="7" height={NECK.bottom - NECK.top - 4} rx="2" fill={`url(#${uid('sn2-bone')})`} />
+            {/* the nut: the open string's stretch, when the neck has one, is behind it */}
+            <rect x={open ? left(1) - 5 : NECK.x0 - 10} y={NECK.top + 2} width="7" height={NECK.bottom - NECK.top - 4} rx="2" fill={`url(#${uid('sn2-bone')})`} />
 
             {/* frets, one per note; the raga's notes are bright */}
             {list.map((f, i) => {
-              const fx = NECK.x0 + slot * (i + 1);
+              const fx = left(i + 1);
               return (
-                <g key={`${f.s}${f.oct}`} data-out={!f.inRaga || undefined} className="sn2-fret">
-                  <rect x={NECK.x0 + slot * i} y={NECK.top} width={slot} height={NECK.bottom - NECK.top} className="sn-slot" data-lit={lit === i || undefined} />
-                  <path d={`M${fx - 3} ${NECK.top + 4} Q${fx + 6} 150 ${fx - 3} ${NECK.bottom - 4}`} stroke={`url(#${uid('sn2-fret')})`} strokeWidth="3.2" fill="none" />
+                <g key={`${f.s}${f.oct}`} data-out={!f.inRaga || undefined} data-sel={(mine && sel === i - open) || undefined} className="sn2-fret">
+                  <rect x={left(i)} y={NECK.top} width={fx - left(i)} height={NECK.bottom - NECK.top} className="sn-slot" data-lit={lit === i || undefined} />
+                  {!f.open && <path d={`M${fx - 3} ${NECK.top + 4} Q${fx + 6} 150 ${fx - 3} ${NECK.bottom - 4}`} stroke={`url(#${uid('sn2-fret')})`} strokeWidth="3.2" fill="none" />}
                   {/* the silk thread that ties each fret on */}
-                  <path d={`M${fx - 4} ${NECK.top + 3} v4 M${fx - 4} ${NECK.bottom - 7} v4`} stroke="#d9cdb0" strokeWidth="2" opacity="0.7" />
+                  {!f.open && <path d={`M${fx - 4} ${NECK.top + 3} v4 M${fx - 4} ${NECK.bottom - 7} v4`} stroke="#d9cdb0" strokeWidth="2" opacity="0.7" />}
                 </g>
               );
             })}
@@ -439,6 +482,8 @@ export default function SitarNeck({ onPlay }) {
               style={vertical ? { top: `${((center(i) - view.x) / view.w) * 100}%` } : { left: `${((center(i) - view.x) / view.w) * 100}%` }}
               data-lit={lit === i || undefined}
               data-out={!f.inRaga || undefined}
+              data-sel={(mine && sel === i - open) || undefined}
+              data-open={f.open || undefined}
             >
               <SwaraLabel s={f.s} oct={f.oct} ati={f.ati} />
               {!vertical && <kbd className="sn2-key">{keyForFret(i).toUpperCase()}</kbd>}

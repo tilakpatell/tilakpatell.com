@@ -64,24 +64,26 @@ export const takeFor = (stroke, count) => {
 };
 
 // ── Tuning ─────────────────────────────────────────────────────────────────
-// The recordings' own pitches: the dayan rings at 315 Hz (its tun is a clean
-// 315; na and ta sound the drum's 2nd and 3rd harmonics over it), and the
-// bayan settles at 92 Hz after the stroke.
-export const DAYAN_REF = 315;
+// The recordings' own pitches, measured take by take. This dayan's first mode
+// rings at 315 Hz: its Tun, and most of its Tin. But the modes above it (557,
+// 838 and 1137 Hz, the ones Na and Ta sound) are the 2nd, 3rd and 4th
+// harmonics of 279 Hz, a whole tone lower, and that is the note heard in
+// them. Retuned as one drum, Na and Ta rang a whole tone under the Sa the Tun
+// was set to. So each take is retuned from the pitch heard in it, and all four
+// ring at Sa. The bayan settles at 92 Hz after the stroke.
+export const DAYAN_REF = 315; // the first mode: Tun
+export const DAYAN_SUR = 279; // the note of the modes above it: Na and Ta
 export const BAYAN_REF = 92;
+export const TAKE_PITCH = { na: 279.2, na_s: 284.5, na_o: 311.7, tas1: 277.1, tas2: 280.0, tas3: 279.7, tun1: 314.6, tun2: 315.5, tun3: 315.6 };
+// between the two, so no take is retuned further than it must be
+const DAYAN_MID = Math.sqrt(DAYAN_REF * DAYAN_SUR);
 
 const semis = (a, b) => 12 * Math.log2(a / b);
 
 // The dayan sounds Sa, in whichever octave sits closest to the drum as recorded
-// (so the retuning stays gentle): between about 220 and 470 Hz.
+// (so the retuning stays gentle): half an octave either side of it.
 export function dayanTarget(saHz) {
-  let best = saHz;
-  for (let k = -3; k <= 3; k++) {
-    const f = saHz * 2 ** k;
-    if (f < 220 || f > 470) continue;
-    if (Math.abs(semis(f, DAYAN_REF)) < Math.abs(semis(best, DAYAN_REF)) || best < 220 || best > 470) best = f;
-  }
-  return best;
+  return saHz * 2 ** Math.round(Math.log2(DAYAN_MID / saHz));
 }
 
 // The bayan isn't tuned as exactly, but a player sets it near Sa or Pa, low:
@@ -102,8 +104,33 @@ export function bayanTarget(saHz) {
   return best;
 }
 
-// The playback rate that retunes a stroke from its recorded pitch.
-export const rateFor = (drum, saHz) => (drum === 'dayan' ? dayanTarget(saHz) / DAYAN_REF : bayanTarget(saHz) / BAYAN_REF);
+// The playback rate that retunes a take from the pitch heard in it. A closed
+// stroke has no note of its own; it is the same skin, so it goes with Na.
+export const rateFor = (drum, saHz, take) => (drum === 'dayan' ? dayanTarget(saHz) / (TAKE_PITCH[take] ?? DAYAN_SUR) : bayanTarget(saHz) / BAYAN_REF);
+
+// ── The ring ───────────────────────────────────────────────────────────────
+// The recorded dayan is a dry one: its Na has fallen 40 dB in under a third
+// of a second, where a well-kept drum sings for a second. So under each open
+// stroke the drum's own modes ring on, modelled: the syahi (the black spot)
+// makes them whole-number multiples of Sa, and each stroke sounds a few.
+// [harmonic of Sa, level, seconds to fall 60 dB], strongest first heard.
+export const RING = {
+  na: [[2, 0.5, 1.5], [3, 1, 1.3], [4, 0.3, 0.8]], // the rim: the 3rd loudest
+  ta: [[2, 1, 1.2], [3, 0.22, 0.8]],
+  tin: [[1, 1, 1.5], [2, 0.4, 1.1], [3, 0.15, 0.7]], // between rim and black: the 1st with the 2nd over it
+  tun: [[1, 1, 1.9], [2, 0.1, 1.0]], // the open black: almost a pure note
+};
+// how loud the ring is under a stroke of full strength
+export const RING_LEVEL = 0.11;
+// A harder stroke brings up the higher modes, as it does on the skin.
+export function ringOf(stroke, vel = 0.9) {
+  const v = Math.min(1.2, Math.max(0.05, vel));
+  return (RING[stroke] || []).map(([mul, level, t60], k) => ({ mul, level: level * RING_LEVEL * v ** (1 + 0.5 * k), t60 }));
+}
+
+// How long a take's end is faded over, so one cut short in the recording
+// (the Ke takes stop 26 dB down) never ends on a click: seconds.
+export const fadeFor = (dur) => Math.min(0.03, dur * 0.25);
 
 // ── Taals ──────────────────────────────────────────────────────────────────
 // The beats (matras), how they group into sections (vibhag), the clap marks
@@ -115,7 +142,9 @@ export const TAALS = {
   rupak: { name: 'Rupak', vibhag: [3, 2, 2], marks: ['0', '1', '2'], bpm: 120, theka: ['Tin', 'Tin', 'Na', 'Dhi', 'Na', 'Dhi', 'Na'] },
   ektaal: { name: 'Ektaal', vibhag: [2, 2, 2, 2, 2, 2], marks: ['X', '0', '2', '0', '3', '4'], bpm: 80, theka: ['Dhin', 'Dhin', ['Dha', 'Ge'], ['Ti', 'Ra', 'Ki', 'Tak'], 'Tu', 'Na', 'Kat', 'Ta', ['Dha', 'Ge'], ['Ti', 'Ra', 'Ki', 'Tak'], 'Dhin', 'Na'] },
   keherwa: { name: 'Keherwa', vibhag: [4, 4], marks: ['X', '0'], bpm: 130, theka: ['Dha', 'Ge', 'Na', 'Ti', 'Na', 'Ke', 'Dhi', 'Na'] },
-  dadra: { name: 'Dadra', vibhag: [3, 3], marks: ['X', '0'], bpm: 140, theka: ['Dha', 'Dhi', 'Na', 'Dha', 'Ti', 'Na'] },
+  dadra: { name: 'Dadra', vibhag: [3, 3], marks: ['X', '0'], bpm: 140, theka: ['Dha', 'Dhi', 'Na', 'Dha', 'Tu', 'Na'] },
+  // the fourteen beats of thumri and of many kirtans; '-' is a beat left to ring
+  deepchandi: { name: 'Deepchandi', vibhag: [3, 4, 3, 4], marks: ['X', '2', '0', '3'], bpm: 110, theka: ['Dha', 'Dhin', '-', 'Dha', 'Dha', 'Tin', '-', 'Ta', 'Tin', '-', 'Dha', 'Dha', 'Dhin', '-'] },
 };
 
 // Laya: the theka at its own speed (thah), twice as many bols to a beat
@@ -145,6 +174,17 @@ export function accent(taal, beat) {
     at += len;
   }
   return 0.82;
+}
+
+// The bayan's lift: in a theka the heel of the left hand leans into the skin
+// after some strokes and the bass rises under the beat, most on sam. How far
+// the bayan rises after beat `beat`, in semitones (0 for none); `rand` is a
+// random source, so no two cycles lean alike.
+export function bayanLift(taal, beat, rand = Math.random) {
+  const a = accent(taal, beat);
+  if (a >= 1) return 2 + rand() * 0.8;
+  if (a > 0.9) return rand() < 0.6 ? 1 + rand() * 0.8 : 0;
+  return rand() < 0.22 ? 0.5 + rand() * 0.7 : 0;
 }
 
 // ── Tihai ──────────────────────────────────────────────────────────────────

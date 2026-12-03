@@ -28,7 +28,7 @@ export const NAV = {
   mode: 'Show the places as', // a phone's two ways to see them
   list: 'List',
   chart: 'Chart',
-  tap: 'Tap a place for its card. The list has every one by name.', // under a phone's chart
+  tap: 'Tap a place for its card, or anywhere on the open chart to set a course there. The list has every one by name.', // under a phone's chart
   // the one press that takes a pilot far out back to the Core: always the jump
   home: 'Fly home',
   homeTitle: 'Jump back to the home system',
@@ -350,6 +350,7 @@ export const CHART_WORDS = {
   height: (far, side) => (side === 0 ? 'Level with the disc' : `${far} ${side > 0 ? 'above' : 'below'} the disc`),
   keys: 'zoom in and out, 0 back to the ship',
   cameFrom: 'Where you came from',
+  spot: 'Star system', // (a spot picked on the open plane, till the scene has found its system: chart/spot.js)
   holder: (name) => `${PLACE.facts.held} ${PLACE.held(name)}`,
   // the law where the ship is (wanted.js: it's a sector's): the stars on
   // you and the bounty known here, a haven's no law, and where else there's a price on you
@@ -360,4 +361,15 @@ export const CHART_WORDS = {
     elsewhere: (list) => `Bounties elsewhere: ${list.map((n) => `${n.name} ${n.bounty.toLocaleString('en-US')} ¢`).join(', ')}`,
   },
   looking: 'Still looking through the places you know…',
+  // the helm (chart/helm.js): the ship driven across the chart; what its bar says, and why it can't be driven
+  helm: {
+    keys: 'W A S D to drive',
+    drive: 'or the arrows drive the ship across the chart, and a click on it sends the ship there;',
+    under: 'Under way',
+    none: '',
+    foot: 'Back in the ship to drive it',
+    down: 'The ship is down',
+    jumping: 'Mid-jump',
+    jammed: 'Jammed: the helm is held',
+  },
 };

@@ -161,6 +161,42 @@ export const POSES = [
       H.view([196, H.world.grounds.groundAt(196, -14) + 1.7, -14], [40, 70, -30]);
     },
   },
+  // from the air (play/air.js): a broom’s eye over the castle’s roofs, along the lake toward its cliff, and
+  // up the arm over the station to the village’s field, each where a walk never puts the camera
+  {
+    id: 'airCastle',
+    name: 'over the castle, from a broom',
+    where: 'outside',
+    visit: 'sorted',
+    go: () => {
+      const H = window.__HOGWARTS__;
+      H.time(15);
+      H.go('lawn');
+      H.view([60, 140, 60], [-40, 60, -60]);
+    },
+  },
+  {
+    id: 'airLake',
+    name: 'along the lake, from a broom',
+    where: 'outside',
+    visit: 'sorted',
+    go: () => {
+      const H = window.__HOGWARTS__;
+      H.time(15);
+      H.view([-60, 40, 330], [-20, 60, -40]);
+    },
+  },
+  {
+    id: 'airVillage',
+    name: 'up the arm to the village, from a broom',
+    where: 'outside',
+    visit: 'sorted',
+    go: () => {
+      const H = window.__HOGWARTS__;
+      H.time(15);
+      H.view([430, 120, -300], [665, 40, -625]);
+    },
+  },
 ];
 
 // The design’s download (§2), in MB: the boot slice (the arrival, the grounds round the castle,

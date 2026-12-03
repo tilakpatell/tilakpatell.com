@@ -34,6 +34,13 @@ export const TAB_ICONS = {
       <path d="M15.5 8.5l-2.2 4.8-4.8 2.2 2.2-4.8z" />
     </>,
   ),
+  // (two pilots, one behind the other's shoulder)
+  online: drawn(
+    <>
+      <circle cx="9" cy="8.5" r="3.2" />
+      <path d="M3 19.5c0-3.4 2.7-5.8 6-5.8s6 2.4 6 5.8M15.2 5.6a3.2 3.2 0 0 1 0 5.8M17.4 13.9c2.2.8 3.6 2.8 3.6 5.6" />
+    </>,
+  ),
   // (three sliders)
   settings: drawn(
     <>
