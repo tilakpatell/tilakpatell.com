@@ -11,12 +11,13 @@
 // Into the village’s buckets (./buckets.js), in the house’s own frame
 // (x along the front, z out of it, y up from its ground).
 //
-//   buildHouse(bk, M, site, plan) → { smoke: [[x, y, z]] the chimney tops in the set, sign }
+//   buildHouse(bk, M, site, plan, { spare }) → { smoke: [[x, y, z]] the chimney tops in the set, sign }
 //     M: ./materials.js’s mats; site: ./layout.js’s
 
 import * as THREE from 'three';
 import { metricUv } from './buckets';
 import { cellOf, fasciaRow } from './lettering';
+import { display, drift, snowCap, snowSlab } from './dress';
 
 const _v = new THREE.Vector3();
 
@@ -33,12 +34,14 @@ const pool = (w, d) => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2);
 
 // a roof slab: its top through the ridge line, `L` metres down the slope at
 // pitch `a`, `len` along the ridge; ry turns which way it falls (0: toward +z)
-function slab(F, mat, { len, L, a, at, ry = 0, t = 0.16, tint = null }) {
+function slab(F, mat, { len, L, a, at, ry = 0, t = 0.16, tint = null, snow = null }) {
   const g = new THREE.BoxGeometry(len, t, L);
   g.translate(0, -t / 2, L / 2);
   metricUv(g, { scale: 2 });
   g.rotateX(a);
   F.add(mat, g, { at, ry, tint });
+  // (the snow that lies on it, once it has snowed: ./dress.js)
+  if (snow) snowSlab(F, snow.M, { len, L, a, at, ry, t: snow.t ?? 0.2, icicles: snow.icicles, seed: snow.seed ?? 1 });
 }
 
 // a triangle of wall in the zy plane (a gable end), thickness along x
@@ -74,6 +77,7 @@ function casement(F, M, { x, y, w, h, z, lit, tint, boarded = false }) {
   for (const s of [-1, 1]) F.box(M.timber, x + (s * (w + 0.09)) / 2, y, z, 0.09, h, 0.14);
   F.box(M.timber, x, y, z, 0.05, h, 0.1);
   F.box(M.paint, x, y - 0.14, z + 0.05, w + 0.3, 0.06, 0.24, { tint });
+  snowCap(F, M, x, y - 0.08, z + 0.07, w + 0.26, 0.26);
   if (!boarded) {
     F.add(lit ? M.glassLit : M.glassDark, quad(w, h, [0, 0, 1, 1]), { at: [x, y + h / 2, z + 0.02] });
     return;
@@ -111,7 +115,7 @@ function ruin(F, U, M, p) {
   }
 }
 
-export function buildHouse(bk, M, site, p) {
+export function buildHouse(bk, M, site, p, { spare = false } = {}) {
   const { w, d } = p;
   const base = new THREE.Matrix4().compose(new THREE.Vector3(site.at[0], site.ground ?? 0, site.at[1]), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), site.yaw), new THREE.Vector3(1, 1, 1));
   const F = bk.frame(base);
@@ -166,7 +170,6 @@ export function buildHouse(bk, M, site, p) {
   if (p.shack) for (const s of [-1, 1]) F.box(M.shackwood, 0, D.h * 0.5, front + 0.14, D.w + 0.5, 0.18, 0.05, { rz: s * 0.55 });
 
   // the shop’s bays: a stone riser, the painted frame, the glass full of goods, mullions, a little roof
-  const cell = cellOf(site.id);
   const bayH = Math.min(2.0, p.ground - 1.3);
   const sill = 0.6;
   for (const b of p.bays) {
@@ -177,16 +180,15 @@ export function buildHouse(bk, M, site, p) {
     F.box(M.paint, b.x, sill + bayH, front + out / 2, b.w + 0.24, 0.2, out + 0.16, { tint: tone.paint });
     for (const s of [-1, 1]) F.box(M.paint, b.x + (s * b.w) / 2, sill, z1, 0.1, bayH, 0.1, { tint: tone.paint });
     const gw = b.w - 0.1;
-    const span = (b.x + b.w / 2) / w + 0.5;
-    const u0 = cell.u0 + (cell.u1 - cell.u0) * Math.max(0, span - b.w / w);
-    const u1 = cell.u0 + (cell.u1 - cell.u0) * Math.min(1, span);
-    F.add(M.goods, quad(gw, bayH, [u0, cell.v0, u1, cell.v1]), { at: [b.x, sill + bayH / 2 + 0.05, z1 - 0.02] });
-    for (const s of [-1, 1]) F.add(M.goods, quad(out, bayH, [cell.u0, cell.v0, cell.u0 + 0.05, cell.v1]), { at: [b.x + (s * b.w) / 2, sill + bayH / 2 + 0.05, front + out / 2], ry: s * (Math.PI / 2) });
+      // (what the shop shows, built on its shelves behind the glass: ./dress.js; the bay’s cheeks glazed too)
+    display(F, M, { id: site.id, x: b.x, w: gw, y0: sill + 0.1, h: bayH - 0.05, back: front - 0.02, depth: out, seed: site.id.length * 31 + Math.round(b.x * 7) + 5, spare });
+    for (const s of [-1, 1]) F.add(M.pane, quad(out, bayH, [0, 0, 1, 1]), { at: [b.x + (s * b.w) / 2, sill + bayH / 2 + 0.05, front + out / 2], ry: s * (Math.PI / 2) });
     // (the glazing bars: uprights every half metre or so, and a transom)
     const n = Math.max(2, Math.round(gw / 0.55));
     for (let i = 1; i < n; i++) F.box(M.paint, b.x - gw / 2 + (gw * i) / n, sill + 0.05, z1, 0.05, bayH, 0.05, { tint: tone.paint });
     F.box(M.paint, b.x, sill + bayH * 0.74, z1, gw, 0.05, 0.05, { tint: tone.paint });
-    slab(F, M.slate, { len: b.w + 0.3, L: (out + 0.25) / Math.cos(0.5), a: 0.5, at: [b.x, sill + bayH + 0.38, front] });
+    slab(F, M.slate, { len: b.w + 0.3, L: (out + 0.25) / Math.cos(0.5), a: 0.5, at: [b.x, sill + bayH + 0.38, front], snow: { M, t: 0.12, icicles: true, seed: b.x * 3 + w } });
+    drift(F, M, b.x, 0, front + out + 0.15, b.w * 0.55, { sz: 0.5, h: 0.22 + (Math.abs(b.x) % 0.1) });
     // the window’s light thrown out across the pavement at night
     F.add(M.pool, pool(b.w + 2.2, 3.2), { at: [b.x, 0.14, front + 1.5] });
   }
@@ -247,8 +249,8 @@ export function buildHouse(bk, M, site, p) {
   const run = depth / 2 + 0.1;
   const a = Math.atan2(ridge - p.eaves - 0.12, run);
   const L = (run + 0.55) / Math.cos(a);
-  slab(U, M.slate, { len, L, a, at: [0, ridge, zc], ry: 0 });
-  slab(U, M.slate, { len, L, a, at: [0, ridge, zc], ry: Math.PI });
+  slab(U, M.slate, { len, L, a, at: [0, ridge, zc], ry: 0, snow: { M, icicles: !p.shack, seed: w * 7 + d } });
+  slab(U, M.slate, { len, L, a, at: [0, ridge, zc], ry: Math.PI, snow: { M, seed: w * 3 + d } });
   // the ridge tiles, the barge boards at the gables, the gable ends
   U.box(M.slate, 0, ridge - 0.05, zc, len + 0.04, 0.16, 0.3, { tint: '#8a8a8a' });
   for (const sx of [-1, 1]) {
@@ -274,7 +276,7 @@ export function buildHouse(bk, M, site, p) {
     const zb = zc - 0.5;
     const glen = zf - zb + 0.5;
     const gl = (gw / 2 + 0.45) / Math.cos(a);
-    for (const s of [-1, 1]) slab(U, M.slate, { len: glen, L: gl, a, at: [0, gr, zb + glen / 2], ry: (s * Math.PI) / 2 });
+    for (const s of [-1, 1]) slab(U, M.slate, { len: glen, L: gl, a, at: [0, gr, zb + glen / 2], ry: (s * Math.PI) / 2, snow: { M, t: 0.16, seed: gw + s } });
     U.box(M.slate, 0, gr - 0.05, zb + glen / 2, 0.3, 0.16, glen + 0.04, { tint: '#8a8a8a' });
     // its gable wall, plaster in a frame, a window of three lights
     const s = new THREE.Shape();
@@ -301,7 +303,7 @@ export function buildHouse(bk, M, site, p) {
     U.box(upper, dm.x, yb - 0.3, zf - 0.9, dm.w, dh + 0.3, 1.8, { tint: p.shack ? '#7a6e5e' : tone.plaster });
     casement(U, M, { x: dm.x, y: yb + 0.12, w: dm.w * 0.55, h: dh * 0.6, z: zf, lit: true, tint: tone.paint });
     const dl = (dm.w / 2 + 0.2) / Math.cos(0.75);
-    for (const s of [-1, 1]) slab(U, M.slate, { len: 2.2, L: dl, a: 0.75, at: [dm.x, yb + dh + Math.tan(0.75) * (dm.w / 2 + 0.2) - 0.1, zf - 0.9], ry: (s * Math.PI) / 2, t: 0.12 });
+    for (const s of [-1, 1]) slab(U, M.slate, { len: 2.2, L: dl, a: 0.75, at: [dm.x, yb + dh + Math.tan(0.75) * (dm.w / 2 + 0.2) - 0.1, zf - 0.9], ry: (s * Math.PI) / 2, t: 0.12, snow: { M, t: 0.1, seed: dm.x + s } });
   }
   // the chimneys: stone stacks up through the roof, a cap, two pots
   const smoke = [];
@@ -310,6 +312,7 @@ export function buildHouse(bk, M, site, p) {
     const top = p.shack ? c.top - 0.9 : c.top;
     U.box(p.shack ? M.stone : M.stone, c.x, y0, c.z, 0.95, top - y0, 0.85, { tint: tone.stone });
     U.box(M.stone, c.x, top, c.z, 1.12, 0.14, 1.02, { tint: '#a29a8a' });
+    snowCap(U, M, c.x, top + 0.14, c.z, 1.0, 0.9, 0.09);
     if (!p.shack) {
       for (const s of [-1, 1]) U.cyl(M.pot, c.x + s * 0.2, top + 0.14, c.z, 0.11, 0.14, 0.42, { seg: 8 });
       _v.set(c.x + p.shear * (top - p.ground) * 0.18, top + 0.7, c.z).applyMatrix4(base);
@@ -332,6 +335,8 @@ export function buildHouse(bk, M, site, p) {
     for (const s of [-1, 1]) F.add(M.signs, quad(1.2, 0.6, [c.u0, c.v0, c.u1, c.v1]), { at: [sx + s * 0.04, sy + 0.44, front + 0.7], ry: (s * Math.PI) / 2 });
     sign = _v.set(sx, sy + 0.44, front + 0.7).applyMatrix4(base).toArray();
   }
+  // drifts blown up against the front’s foot, either side of the door
+  for (const sx of [-1, 1]) drift(F, M, sx * (w / 2 - 0.9), 0, front + 0.2, 1.3, { sz: 0.45, h: 0.3 });
   if (p.shack) ruin(F, U, M, p);
   return { smoke, sign };
 }

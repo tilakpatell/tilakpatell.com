@@ -25,6 +25,8 @@ describe('the places', () => {
       expect(Number.isFinite(d.faces)).toBe(true);
     }
     expect(placeById('great-doors')).toMatchObject({ door: 'The Great Hall', room: 'greatHall' });
+    // (the village is walked to from the grounds: the road’s own door, its verb the walk’s)
+    expect(placeById('road')).toMatchObject({ door: 'The road to Hogsmeade', room: 'hogsmeade', verb: 'Walk' });
   });
 
   it('stand on dry land, but for the lake’s own', () => {

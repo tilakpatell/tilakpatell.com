@@ -28,8 +28,10 @@ import { sort } from '../rules/sorting';
 import { wandFor } from '../rules/wand';
 import { NAMES, say } from '../rules/lines';
 import { SAVE, blank, migrate, withArrival, withSorting } from '../rules/save';
-import { ANCHORS_A, boatsAt, moonFor, routeOf, shotFor, squidAt } from './arrival/shots';
+import { ANCHORS_A, along, boatsAt, moonFor, routeOf, shotFor, squidAt } from './arrival/shots';
 import { createFlotilla } from './arrival/flotilla';
+import { createBank } from './arrival/bank';
+import { release } from './arrival/build';
 import { createCliff, createMist, createSquid } from './arrival/water';
 import { createStation } from './arrival/station';
 import { createSteps } from './arrival/steps';
@@ -48,6 +50,10 @@ const BLEND = 1.6; // s a shot eases into the next, where it doesn’t cut
 const CUTS = new Set(['station', 'hagrid', 'path', 'pushoff', 'glide', 'squid', 'cliff', 'boathouse', 'doors', 'hall', 'hat']);
 // the black between the parts: in at a beat’s start, out at its end (seconds)
 const FADES = { station: { in: 2.5 }, platform: { out: 1.4 }, path: { in: 1.2 }, cliff: { out: 3 }, boathouse: { in: 1.8 }, doors: { out: 1.2 }, hall: { in: 1.2 }, stool: { out: 0.6 }, hat: { in: 0.8 } };
+// the last of a part held in the black, the next part’s set already shown and the camera already at
+// its first frame: what the next part has to make on the chip (its shaders, its pictures) is made
+// where nobody can see a frame wait for it, not in the first seconds of the lake
+const HOLD = { platform: { s: 0.5, next: 'path' }, cliff: { s: 0.5, next: 'boathouse' } };
 const PART_OF = Object.fromEntries(BEATS.map((b) => [b.id, b.part]));
 const AT_OF = Object.fromEntries(BEATS.map((b) => [b.id, b.at]));
 const NEXT_AT = Object.fromEntries(BEATS.map((b, i) => [b.id, BEATS[i + 1]?.at ?? END]));
@@ -63,14 +69,17 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
   const flotilla = createFlotilla({ rt, kit, tier, route, water: anchors.water });
   const mist = createMist({ route, water: anchors.water, tier });
   const [qx, qz] = squidAt(route);
-  const across = route.at(262);
+  const across = route.at(along(262, route));
   const squid = createSquid({ at: [qx, anchors.water, qz], toward: [-across.tz, across.tx] });
-  const cliff = anchors.cave ? createCliff({ at: anchors.cave, water: anchors.water, kit }) : null;
+  const cliff = anchors.cave ? createCliff({ at: anchors.cave, water: anchors.water, kit, tier }) : null;
+  // the lanterns down the bank to the jetty (their posts in the lake’s statics, below)
+  const bank = createBank({ kit, anchors, heightAt, tier });
+  bank.group.visible = false;
   // the station and the steps, each at its own place
   const station = createStation({ rt, kit, tier, at: SETS.station });
   const steps = createSteps({ rt, kit, tier, at: SETS.steps });
   const hat = createHat({ kit, tier, load: rt?.assets?.gltf ? (url) => rt.assets.gltf(url) : null });
-  group.add(flotilla.group, mist.group, squid.group, station.group, steps.group, hat.group);
+  group.add(flotilla.group, mist.group, squid.group, station.group, steps.group, hat.group, bank.group);
   if (cliff) group.add(cliff.group);
   // (the cliff’s rock is the arrival’s own kit’s: merged on the lake with the rest of it)
   const statics = new THREE.Group();
@@ -91,6 +100,15 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
   veil.frustumCulled = false;
   veil.visible = false;
   scene.add(veil);
+
+  // (nothing of the ride is in the picture until one is playing: a visitor who has arrived before
+  // walks the grounds without the boats, the cliff’s rock or the Hat being drawn round them)
+  const away = () => {
+    flotilla.set({ visible: false });
+    for (const o of [mist.group, squid.group, station.group, steps.group, hat.group, bank.group, statics]) o.visible = false;
+    if (cliff) cliff.group.visible = false;
+  };
+  away();
 
   saves?.register?.({ ...SAVE, migrate });
   let save = migrate(saves?.get?.(SAVE.key, null));
@@ -119,6 +137,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
   let moonSet = null;
   let gone = false;
   let skippable = false;
+  let shownAhead = null; // the beat whose next part is already up, behind the black
 
   const show = (p) => {
     const onLake = p === 'station' ? false : p === 'boats' || p === 'path';
@@ -126,6 +145,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     for (const o of hide) if (o) o.visible = false;
     flotilla.set({ visible: onLake });
     statics.visible = onLake;
+    bank.group.visible = onLake;
     if (cliff) cliff.group.visible = onLake;
     // (no moon in the harbour, the stair or the Entrance Hall, and no sky: the torches light them)
     dim(p === 'steps' ? 0.12 : 1);
@@ -161,11 +181,14 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
         beat = e.id;
         since = 0;
         const p = partOf(e.id);
+        shownAhead = null;
         if (p !== part) {
           part = p;
           show(p);
           // (the hall’s school baked while the boats cross, so its benches are full as the doors open)
           if (p === 'boats' || p === 'steps') prebake(rt, CROWD, { idle: 'sit.idle', cheer: 'sit.cheer' }, { tier }).catch(() => {});
+          // (the Hat’s model asked for as the steps begin, or on going straight into the hall)
+          if (p === 'steps' || p === 'hall') hat.fetch();
           if (p === 'hall') enterHall();
           else if (hall) {
             rooms?.leave({ quiet: true });
@@ -200,6 +223,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     station.group.visible = false;
     steps.group.visible = false;
     statics.visible = false;
+    bank.group.visible = false;
     if (cliff) cliff.group.visible = false;
     dim(1);
     // (the shore as it was: its own boats back at the jetty; while you’re in the hall the room keeps it hidden)
@@ -226,7 +250,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     const span = NEXT_AT[beat] - AT_OF[beat];
     let k = 0;
     if (f.in) k = Math.max(k, 1 - since / f.in);
-    if (f.out) k = Math.max(k, 1 - (span - since) / f.out);
+    if (f.out) k = Math.max(k, 1 - (span - since - (HOLD[beat]?.s ?? 0)) / f.out);
     return Math.max(0, Math.min(1, k));
   };
 
@@ -234,7 +258,14 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     const span = Math.max(0.1, NEXT_AT[beat] - AT_OF[beat]);
     // (the Hat’s beat holds while the questions are put: its shot holds still with it)
     const k = beat === 'hat' ? Math.min(1, since / Math.max(0.1, ASK_AT - AT_OF.hat)) : since / span;
-    const want = shotFor(beat, k, { anchors, route, heightAt, sets: SETS, reduced });
+    const hold = HOLD[beat];
+    const held = hold && span - since < hold.s;
+    if (held && shownAhead !== beat) {
+      shownAhead = beat;
+      show(partOf(hold.next));
+      if (partOf(hold.next) === 'path') flotilla.place(-6, t, camera, 0);
+    }
+    const want = held ? shotFor(hold.next, 0, { anchors, route, heightAt, sets: SETS, reduced }) : shotFor(beat, k, { anchors, route, heightAt, sets: SETS, reduced });
     if (shot?.key !== beat) shot = { key: beat, from: lastPose, t: CUTS.has(beat) || !lastPose || reduced ? BLEND : 0 };
     shot.t += dt;
     const b = Math.min(1, shot.t / BLEND);
@@ -308,9 +339,10 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
       // the boats, the mist and the arm on the water
       if (part === 'boats' || part === 'path') {
         const span = Math.max(0.1, NEXT_AT[beat] - AT_OF[beat]);
-        const lead = beat === 'path' ? -6 : boatsAt(beat, Math.min(1, since / span));
+        const lead = beat === 'path' ? -6 : boatsAt(beat, Math.min(1, since / span), route);
         flotilla.place(Math.min(route.length, lead), t, camera, dt);
         mist.update(camera, t);
+        bank.step(t);
         mist.set({ thick: beat === 'castle' ? Math.max(0.35, 1 - since / 20) : 1 });
         // (the moon set over the Astronomy Tower from where the castle comes up, once)
         if (!moonSet && sky?.uniforms?.moonDir && (beat === 'glide' || beat === 'castle')) moonSet = moonFor(shotFor('castle', 0.6, { anchors, route }).at, anchors.crown, 0.05);
@@ -350,6 +382,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     dispose() {
       gone = true;
       flotilla.dispose();
+      bank.dispose();
       mist.dispose();
       squid.dispose();
       cliff?.dispose();
@@ -362,6 +395,8 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
       veil.geometry.dispose();
       veilMat.dispose();
       veil.removeFromParent();
+      release(group);
+      release(veil);
       group.removeFromParent();
     },
   };

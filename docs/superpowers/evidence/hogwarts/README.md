@@ -366,3 +366,19 @@ On `high` the boot slice is over the design’s 10 MB (16.6; 8.1 on `low`) since
 | `/models/hogwarts/hall` | 0.5 | the Sorting Hat, fetched at the station for the last beat |
 
 Not brought down here. The two that would do it are assets’ work, a pull request of their own: the kit’s families cut to a file a model (the grounds plant nine of its models; about 3 MB), and the scans fetched small first with the 1K set after the first frame (about 3 MB). The Hat can wait for the steps (the village lane’s `world/arrival/`). The measure fails the run at 10 MB until then.
+
+## Lane 4: the arrival, Hogsmeade and the play (pull request #1385)
+
+Shot through the development hook in the container (software GL, `high`, 960x540 or smaller); the numbers are `renderer.info`’s at the same frames.
+
+| what | before | after |
+| --- | --- | --- |
+| the platform (89 draws, 129k triangles; 103, 234k) | ![](l4-station-before.webp) | ![](l4-station-after.webp) |
+| the Entrance Hall (74, 125k; 106, 156k) | ![](l4-hall-before.webp) | ![](l4-hall-after.webp) |
+| the harbour (92, 143k; 130, 187k) | ![](l4-harbour-before.webp) | ![](l4-harbour-after.webp) |
+| Honeydukes’s front at night (the street 109, 453k; 116, 750k) | ![](l4-shop-before.webp) | ![](l4-shop-after.webp) |
+| Lumos on the lawn at night | ![](l4-lumos-before.webp) | ![](l4-lumos-after.webp) |
+
+After only: the station’s wide ![](l4-station-wide.webp) the way down to the boats (it looked at a wall before) ![](l4-path-after.webp) under the cliff (it was black before: the boats had run off their route) ![](l4-cliff-after.webp) the street under snow ![](l4-snow-after.webp) the road’s post on the grounds ![](l4-road.webp) the Sorting with the Hat’s model ![](l4-sorting.webp) Honeydukes under the rooms’ host ![](l4-honeydukes-room.webp)
+
+Counted in the final merge: Honeydukes in and out three times leaves 134 geometries, 93 textures and 203 programs after each; the Hog’s Head 95, 96, 96 textures. The Hat’s model is first asked for at the steps (no request through the station’s part). Shader links through a played ride from the platform into the lake: 60 under the black held at the platform’s end, 11 under black and 3 half veiled in the path’s first second, 3 with the picture showing.
