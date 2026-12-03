@@ -7,7 +7,10 @@ import { SWARA, ragaOf, swaraIn } from './tuning';
 
 // ── Which recording ────────────────────────────────────────────────────────
 // The recording nearest in pitch (there is one every fourth semitone), and the
-// playback rate that brings it to the note: never more than two semitones.
+// playback rate that brings it to the note: never more than two semitones
+// from mandra Pa to taar Ga. A sitar's own neck runs a little past both (its
+// open string below, its last frets above), and there the lowest or highest
+// recording is stretched further when Sa is set far from a sitar's own C to D.
 export function sampleFor(freq, stroke = 0) {
   let best = 0;
   let dist = Infinity;
@@ -32,6 +35,34 @@ export const sitarSaFor = (saHz) => (saHz * 2 <= 330 ? saHz * 2 : saHz);
 export const FRET_KEYS = '1234567890-=qwertyuiop[]';
 export const fretForKey = (key) => FRET_KEYS.indexOf(key.toLowerCase());
 export const keyForFret = (i) => FRET_KEYS[i] ?? '';
+
+// ── Where the frets sit ────────────────────────────────────────────────────
+// The edges of each fret's stretch of the neck, from 0 at the nut end to 1:
+// one more than there are frets. On a sitar the frets draw closer together up
+// the neck, since a note's place is set by the length of string left to
+// sound. Drawn truly, the top ones would be too close to touch, so `real`
+// (0 to 1) says how far towards the true spacing to go: 0 is even. An open
+// string takes a stretch of its own, behind the nut.
+export function fretEdges(list, real = 0.3) {
+  const n = list.length;
+  if (!n) return [0];
+  const k = Math.min(1, Math.max(0, real));
+  // the string a fret shortens: from the fret below it, or a semitone below the first
+  const gaps = list.map((f, i) => (f.open ? 0 : 1 / (i ? list[i - 1].ratio : f.ratio * 2 ** (-1 / 12)) - 1 / f.ratio));
+  const tied = list.filter((f) => !f.open).length || 1;
+  const sum = gaps.reduce((a, g) => a + g, 0) || 1;
+  const all = sum + (n - tied) * (sum / tied);
+  const edges = [0];
+  list.forEach((f, i) => edges.push(edges[i] + (1 - k) / n + (k * (f.open ? sum / tied : gaps[i])) / all));
+  edges[n] = 1;
+  return edges;
+}
+// the fret whose stretch a place along the neck (0 to 1) falls in
+export function fretAt(edges, at) {
+  let i = 0;
+  while (i < edges.length - 2 && at >= edges[i + 1]) i++;
+  return i;
+}
 
 // ── Meend ──────────────────────────────────────────────────────────────────
 // The next note of the raga above a ratio (in any octave): where a meend from
