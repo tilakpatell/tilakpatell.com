@@ -23,7 +23,6 @@ import { useRmEarn } from '../useRmEarn';
 import { seedsOf } from '../earn';
 import { GroundMenu, readGroundTab, useFlightMode } from '../../universe/shared/menu';
 import { WorldTab } from '../../galaxy/shared/hud';
-import { openParty } from '../../../lib/palette';
 
 // The planets' kit laid over the galaxy's books (the scene keeps the
 // galaxy's rocks and lamps, and the planets' own come first where both
@@ -294,8 +293,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
           sub={zone?.name ?? place?.name ?? site.place}
           stats={others > 0 ? [[others, others === 1 ? 'other here' : 'others here']] : []}
           online={online}
-          onOnline={online?.on ? () => openParty() : null}
-          keys={`1–4 change tab${site.quests.length ? ' · M things to do' : ''}${onHangar ? ' · H the Hangar' : ''}`}
+          keys={`1–5 change tab${site.quests.length ? ' · M things to do' : ''}${onHangar ? ' · H the Hangar' : ''}`}
           world={
             <WorldTab
               world={site.name}

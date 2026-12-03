@@ -344,6 +344,10 @@
      gives up what made a tab wider than a sixth of the screen (the plates' slant, the brackets, the tape's tilt, the
      tiles' 76 px) */
   .fm[data-dress] .hud-pause-tabs { gap: 4px; padding-bottom: 0; }
+  /* (seven tabs: a word wider than a seventh of the screen keeps its own width, “Settings” on any phone, and the
+     others share what's left, so no tab's word is cut short) */
+  .fm[data-dress] .hud-pause-tabs { grid-template-columns: repeat(var(--n, 6), minmax(min-content, 1fr)); }
+  .fm[data-dress] .hud-pause-tab-word { max-width: none; overflow: visible; } /* (its width is its tab's least: clipped, it had none) */
   .fm[data-dress] .hud-pause-tab { width: auto; height: auto; padding: 6px 2px 5px; font-size: 0.7rem; letter-spacing: 0.02em; transform: none; }
   .fm[data-dress='falcon'] .hud-pause-tab { clip-path: none; border: 1px solid rgb(0 0 0 / 0.55); border-radius: 3px; }
   .fm[data-dress='falcon'] .hud-pause-tab[aria-selected='true'] { border-color: rgb(255 179 71 / 0.5); }
@@ -357,6 +361,26 @@
   .fm[data-dress='rv'] .hud-pause-tab-icon { display: none; }
   .fm[data-dress='rv'] .hud-pause-tab-mark { font-size: 1.25rem; }
   .fm[data-dress='rv'] .hud-pause-head { padding-top: 0.9rem; }
+}
+/* a tablet, or a narrow window: seven tabs at a desktop's size want up to 995 px of a bar that has 560 to 940
+   (measured, each dress), and the last of them scrolled off the edge. So the tabs share the bar: closer set,
+   their letters closer, and under 820 px without the number a keyboard reads them by. The lab's tiles are a
+   fixed 76 px and fit as they are. The head gives the ship's name its width first, the X-wing's readout
+   put away as on a phone, and what's in the purse wraps beside it */
+@media (min-width: 641px) and (max-width: 1100px) and (min-height: 521px) {
+  .fm[data-dress]:not([data-dress='rv']) .hud-pause-tabs { gap: 4px; overflow: visible; }
+  .fm[data-dress]:not([data-dress='rv']) .hud-pause-tab { flex: 1 1 auto; justify-content: center; min-width: 0; padding-inline: clamp(0.3rem, 1.1vw, 0.9rem); font-size: clamp(0.78rem, 1.5vw, 0.92rem); letter-spacing: 0.06em; }
+  .fm[data-dress='falcon'] .hud-pause-tab { padding-inline: clamp(0.7rem, 1.6vw, 1.2rem); }
+  .fm[data-dress='xwing'] .hud-pause-head::after { display: none; }
+  .fm .fm-crew { flex: none; max-width: 55%; }
+  .fm .fm-head-stats { gap: 0.3rem 1rem; }
+}
+@media (min-width: 641px) and (max-width: 820px) and (min-height: 521px) {
+  .fm[data-dress]:not([data-dress='rv']) .hud-pause-tab-n { display: none; }
+}
+/* (on its side the bar is a rail down the left, pause.css: one column again) */
+@media (max-height: 520px) and (orientation: landscape) {
+  .fm[data-dress] .hud-pause-tabs { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* how each opens */

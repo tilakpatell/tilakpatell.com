@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useMediaQuery, useReducedMotion } from '../../lib/hooks';
 import { WorldHost, useWorld } from '../../runtime';
-import { Bubble, Hud, Letterbox, Menu, MenuItem, Objective, Prompt, QuestList, Stick, Toast, TouchButton, letterbox } from '../../runtime/hud';
+import { Bubble, Hud, Letterbox, Menu, MenuItem, Objective, Prompt, QuestList, Stick, Toast, TouchButton, ViewItem, letterbox } from '../../runtime/hud';
 import { wayOut } from '../worlds/worlds';
 import hogwartsModule from './module';
+import { ROOM } from './rules/online';
+import { useTravellers } from '../middleearth/shared/travellers';
 import SortingCard from './hud/SortingCard';
 import WandCard, { Scarf } from './hud/WandCard';
 import WordCard from './hud/WordCard';
@@ -18,6 +20,8 @@ import PointsChip from './hud/PointsChip';
 import Feast from './hud/Feast';
 import { useAchievements } from '../Achievements';
 import { parseWeek } from './rules/term';
+// the spellbook: the spells found, the duels, the unlocks (loaded when it’s first opened)
+const Spellbook = lazy(() => import('./hud/Spellbook'));
 import '@fontsource/cinzel/600.css';
 import '@fontsource/cinzel/700.css';
 import './hogwarts.css';
@@ -50,6 +54,8 @@ const lineFor = (text) => Math.max(2800, 900 + text.length * 52);
 // from the Menu or with a tap of its disc; it reads the world’s night every
 // frame through `map()`, never through React.
 const SAID_FOR = 5000; // ms a commentator's line stays up
+// (the Menu's players line, in the school's words)
+const STUDENTS_LORE = { off: 'Go online, and see the other students here: each a pale figure in robes, their name over them', on: 'Every other student where you are, the grounds or the room you’re in: open your party to invite them, chat or say a quick line' };
 // the classes on the Menu, until the term's lane sends you to them in their rooms
 const LESSON_ITEMS = [
   ['charms', 'Charms: the feather'],
@@ -91,6 +97,8 @@ export default function HogwartsWorld() {
   const [spell, setSpell] = useState('lumos');
   const [wheel, setWheel] = useState(false);
   const [riding, setRiding] = useState(false);
+  const [wings, setWings] = useState(false); // (your own broom, to call with B: play/air.js)
+  const [coursing, setCoursing] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [said, setSaid] = useState(null);
   const [next, setNext] = useState(1);
@@ -98,6 +106,7 @@ export default function HogwartsWorld() {
   // the night’s (Lane F): who half sees you, the cloak, the dementors’ cold, the cut back to bed
   const [watched, setWatched] = useState(null);
   const [cloaked, setCloaked] = useState(false);
+  const [seen, setSeen] = useState('third'); // (behind you, or your own eyes: play/you.js)
   const [cold, setCold] = useState(0);
   const [cut, setCut] = useState(0);
   // Hogsmeade’s (Lane F): the binder of cards, the card just found, a butterbeer’s warmth
@@ -108,7 +117,9 @@ export default function HogwartsWorld() {
   const [term, setTerm] = useState(null);
   const [cup, setCup] = useState(null);
   const chip = useRef(null);
-  const { unlock } = useAchievements();
+  const { unlock, unlocked } = useAchievements();
+  const [bookOpen, setBookOpen] = useState(false);
+  const [grim, setGrim] = useState(null); // (play/grimoire.js’s view: what’s found, carried, worn)
   const unlockRef = useRef(unlock);
   unlockRef.current = unlock;
   const [choices, setChoices] = useState(null);
@@ -153,12 +164,20 @@ export default function HogwartsWorld() {
     } else if (e.type === 'word') setWord(e.title ? e : null);
     else if (e.type === 'wheel') setWheel(e.open);
     else if (e.type === 'broom') setRiding(e.riding);
+    else if (e.type === 'wings') setWings(Boolean(e.on));
+    else if (e.type === 'course') {
+      // (a ring course’s line, written straight in like the match’s; only its coming and going re-renders)
+      setCoursing(Boolean(e.name));
+      if (e.name && line.current) line.current.textContent = e.text;
+    }
     else if (e.type === 'objective') setObjective(e.text);
     else if (e.type === 'watched') setWatched(e.k > 0 ? e : null);
     else if (e.type === 'cloak') setCloaked(Boolean(e.on));
+    else if (e.type === 'view') setSeen(e.seen);
     else if (e.type === 'cold') setCold(e.k);
     else if (e.type === 'cut') setCut((n) => n + 1);
     else if (e.type === 'card') setNewCard(e.id);
+    else if (e.type === 'grimoire') setGrim(e);
     else if (e.type === 'butterbeer') setWarm((n) => n + 1);
     else if (e.type === 'school') {
       setTerm(e);
@@ -185,6 +204,19 @@ export default function HogwartsWorld() {
   const { host, status, rt } = useWorld(hogwartsModule, { props, onEvent });
   const api = useCallback(() => (rt?.current?.module === hogwartsModule ? rt.current.world : null), [rt]);
   const night = useCallback(() => api()?.map?.() ?? null, [api]);
+  // the other students online: the room is held here, and the world says
+  // where you are into it and draws them (play/others.js)
+  const trav = useTravellers('hogwarts', status === 'on', ROOM);
+  const travRef = trav.ref;
+  useEffect(() => {
+    if (status === 'on') api()?.online?.(() => travRef.current);
+  }, [status, api, travRef]);
+  // the spellbook as the save has it, and the wand dressed in what the achievements have opened
+  useEffect(() => {
+    if (status !== 'on') return;
+    const g = api()?.grimoire;
+    if (g) setGrim(g.dress({}, unlocked));
+  }, [status, api, unlocked]);
   // the term as it stands when the world comes on (after that, its 'school' events)
   useEffect(() => {
     if (status !== 'on') return;
@@ -283,7 +315,7 @@ export default function HogwartsWorld() {
                 <span className="hogwarts-brand-eyebrow">{room ? 'Hogwarts' : 'The shore of the Black Lake'}</span>
                 <span className="hogwarts-brand-name">{room ? room.name : 'Hogwarts'}</span>
               </p>
-              {playing ? <Objective ref={line} className="hogwarts-objective" /> : (objective ?? term?.objective?.text) && <Objective className="hogwarts-objective" text={objective ?? term.objective.text} />}
+              {playing || coursing ? <Objective ref={line} className="hogwarts-objective" /> : (objective ?? term?.objective?.text) && <Objective className="hogwarts-objective" text={objective ?? term.objective.text} />}
             </>
           )
         }
@@ -291,7 +323,8 @@ export default function HogwartsWorld() {
           <div ref={menu} className="hp-tools">
             <div className="hogwarts-tools">
             {!onRide && <PointsChip ref={chip} house={term?.house ?? 'gryffindor'} />}
-            <Menu className="hogwarts-menu" way={wayOut(pathname)} todo={{ onOpen: () => setList(true), done: term?.done ?? 0, total: term?.total ?? 0 }}>
+            <Menu className="hogwarts-menu" way={wayOut(pathname)} players={{ available: trav.available, on: trav.on, count: trav.count, allies: trav.allies, onJoin: trav.join }} noun="students" lore={STUDENTS_LORE} todo={{ onOpen: () => setList(true), done: term?.done ?? 0, total: term?.total ?? 0 }}>
+              {!onRide && <ViewItem view={seen} onToggle={() => api()?.turnView?.()} />}
               {!onRide && term?.leaving && <MenuItem onClick={holdFeast}>The leaving feast</MenuItem>}
               {!onRide && (
                 <MenuItem onClick={() => map.current?.open()} aria-keyshortcuts="M">
@@ -303,11 +336,16 @@ export default function HogwartsWorld() {
               {!onRide && [term?.list?.find((q) => q.id === 'hogsmeade')].some((q) => q?.open || q?.done) && room?.id !== 'hogsmeade' && <MenuItem onClick={() => api()?.enter('hogsmeade')}>Hogsmeade</MenuItem>}
               {!onRide && <MenuItem onClick={() => api()?.wait?.(21.5)}>Wait for nightfall</MenuItem>}
               {!onRide && <MenuItem onClick={() => setBinderOpen(true)}>Chocolate Frog cards</MenuItem>}
+              {!onRide && <MenuItem onClick={() => setBookOpen(true)}>The spellbook</MenuItem>}
               {/* (the passage to the Shack from the Willow’s roots, until the grounds’ Willow stands to climb down by) */}
               {!onRide && [term?.list?.find((q) => q.id === 'hogsmeade')].some((q) => q?.open || q?.done) && !room && <MenuItem onClick={() => api()?.enter('tunnel')}>The passage under the Willow</MenuItem>}
               {!onRide && term?.cloak && <MenuItem onClick={() => api()?.cloak?.()} aria-keyshortcuts="I">{cloaked ? 'Take the cloak off' : 'Put the cloak on'}</MenuItem>}
               {/* (the broom and the classes are the shore's, until the term's lane sends you to them in their rooms) */}
-              {!onRide && !room && !riding && <MenuItem onClick={() => api()?.fly()}>Fly</MenuItem>}
+              {!onRide && !room && !riding && wings && (
+                <MenuItem onClick={() => api()?.summon()} aria-keyshortcuts="B">
+                  Fly
+                </MenuItem>
+              )}
               {!onRide && !room && <MenuItem onClick={() => api()?.lesson('flying')}>The flying lesson</MenuItem>}
               {!onRide &&
                 !room &&
@@ -350,6 +388,11 @@ export default function HogwartsWorld() {
               <TouchButton size={52} onPress={() => press('sink', true)} onRelease={() => press('sink', false)} aria-label="Down">
                 Down
               </TouchButton>
+              {!playing && (
+                <TouchButton size={52} onPress={() => api()?.summon()} aria-label="Come down and get off">
+                  Land
+                </TouchButton>
+              )}
             </>
           ) : (
             <>
@@ -360,6 +403,11 @@ export default function HogwartsWorld() {
               <TouchButton size={52} onPress={() => setWheel((w) => !w)} aria-label="Spells">
                 Spells
               </TouchButton>
+              {wings && (
+                <TouchButton size={52} onPress={() => api()?.summon()} aria-label="Call your broom and fly">
+                  Broom
+                </TouchButton>
+              )}
             </>
           )
         }
@@ -369,6 +417,11 @@ export default function HogwartsWorld() {
         {!onRide && <Night watched={watched} cloaked={cloaked} cold={cold} cut={cut} warm={warm} reduced={reduced} />}
         {newCard && !binderOpen && <Binder card={newCard} found={term?.cards ?? [newCard]} />}
         {binderOpen && <Binder found={term?.cards ?? []} onClose={() => setBinderOpen(false)} />}
+        {bookOpen && (
+          <Suspense fallback={null}>
+            <Spellbook view={grim} unlocked={unlocked} onCarry={(ids) => setGrim(api()?.grimoire?.carry(ids) ?? grim)} onDress={(pick) => setGrim(api()?.grimoire?.dress(pick, unlocked) ?? grim)} onClose={() => setBookOpen(false)} />
+          </Suspense>
+        )}
         {!onRide && <MaraudersMap ref={map} source={night} touch={touch} narrow={narrow} reduced={reduced} onOpen={() => unlock('hp-map')} />}
         {caption && <Bubble key={caption.key} name={caption.name} line={caption.text} className="hp-said" />}
         {ask != null && <SortingCard q={ask} tall={portrait} onAnswer={(i) => api()?.answer(i)} />}
