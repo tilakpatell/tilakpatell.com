@@ -47,6 +47,7 @@ export const FACE_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uSeed;
 uniform float uReach;
+uniform float uBurp;
 varying vec2 vUv;
 ${NOISE}
 void main() {
@@ -60,7 +61,9 @@ void main() {
   float lump = (rf_fbm(ring * 1.35 + vec2(uSeed * 3.1, t * 0.2)) - 0.5) * 0.2;
   float splash = pow(rf_noise(ring * 3.4 + vec2(uSeed, t * 0.16)), 4.0) * 0.17;
   float ripple = 0.011 * sin(a * 17.0 + t * 2.3) + 0.006 * sin(a * 29.0 - t * 3.4);
-  float d = r / (1.0 + lump + splash + ripple); // 0 at the eye, 1 at the lip
+  // (uBurp: 0 as something comes out of it, 1 once it has settled: the lip swells for it)
+  float swell = sin(uBurp * 3.14159) * 0.06;
+  float d = r / (1.0 + lump + splash + ripple + swell); // 0 at the eye, 1 at the lip
 
   // the swirl: goo going down a plughole. Three arms on a spiral that winds
   // tighter the nearer the eye (a turn of the log of the way in, so it keeps
@@ -108,6 +111,10 @@ void main() {
   float fleck = smoothstep(0.2, 0.08, length(f * vec2(0.4, 1.7))) * step(0.78, rf_hash(id + uSeed)) * smoothstep(0.34, 0.9, d) * smoothstep(1.0, 0.94, d);
   c = mix(c, rf_paint(RF_CORE) * 1.3, fleck);
 
+  // and a ring of light runs out from the eye with whatever came out, over the lip and off through the glow
+  float shock = exp(-pow((d - uBurp * 1.7) * 13.0, 2.0)) * (1.0 - uBurp);
+  c = mix(c, rf_paint(RF_CORE) * 1.7, shock * 0.85);
+
   // the lip itself: a pale band, a hot line on its very edge, a dark one outside to cut it from the glow
   c = mix(c, rf_paint(RF_PALE), smoothstep(0.885, 0.9, d) * 0.92);
   c = mix(c, rf_paint(RF_CORE) * 1.45, smoothstep(0.95, 0.985, d));
@@ -138,7 +145,7 @@ void main() {
   // and the glow it stands in: close, torn into soft rays, never a fog
   float out_ = max(d - 1.0, 0.0);
   float rays = rf_fbm(ring * 5.0 + vec2(t * 0.06, uSeed));
-  float glow = (exp(-out_ * 7.5) * 0.46 + exp(-out_ * 2.6) * 0.1 * (0.4 + 1.2 * rays)) * smoothstep(uReach, uReach * 0.78, r);
+  float glow = (exp(-out_ * 7.5) * 0.46 + exp(-out_ * 2.6) * 0.1 * (0.4 + 1.2 * rays) + shock * 0.7) * smoothstep(uReach, uReach * 0.78, r);
 
   float solid = max(inside, max(drop, line));
   vec3 col = c;

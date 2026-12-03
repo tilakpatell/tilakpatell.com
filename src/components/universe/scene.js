@@ -172,6 +172,7 @@ import { expanseNebulae } from './nebula/expanse';
 import { aimFrom, jumpPhase, nameShows } from './aim';
 import { aligned, steerToward } from '../galaxy/space';
 import { createSectorPortals } from './sectorPortals';
+import { createOddityScene } from './oddityScene';
 import { CROSS, GUN, gunHit, gunTransit } from './gunPortal';
 import { createGunPortal } from './gunPortalFx';
 import { createCurve } from './curve';
@@ -1282,6 +1283,8 @@ export async function create(canvas, ctx) {
   const SPOTTED_EVERY = 60; // seconds between the law's patrols reporting you (traffic.js's spotted)
   let spottedAt = -1e9;
   const pieces = createSetPieces(map, { small, fleet, solids: () => solidsNow });
+  // the odd things near the two great gates (oddityScene.js): what spills out of the Curve Rift's portal, and what the crew say of it and of the fleet at the hyperspace gate
+  const oddities = createOddityScene(map, { small, make: (kind) => fleet.make(kind), emit: (e) => emit(e), burp: () => sectorPortals.burp('rmportal'), portals: (points) => pieces.portals(points) });
   // the Federation's NX-5 Planet Remover, Rick's universe's (remover.js has
   // the rules, removerView.js draws it): one at a time, and the planets it's
   // removed (planet id → the clock it's back at)
@@ -5189,6 +5192,7 @@ export async function create(canvas, ctx) {
     places.update({ ship: state.ship, camera, t: state.spaceT, flying: flying() && !onFoot() && !state.dive && !props.frozen, nose: state.ship ? noseOf(state.ship) : null, going: state.jump?.id ?? state.auto?.id ?? state.pending?.id ?? null, arrived: state.arrived, held: state.held, aim: state.aim, picked: state.sel });
     first.update(dt, state);
     sectorPortals.update(t, camera);
+    oddities.update(t, camera, flying() && !onFoot() && !state.crash && !state.dive && !props.frozen ? state.ship : null);
     curve.update(t, sectorOf(camLocal.x, camLocal.y, camLocal.z) === 'rickmorty');
     sectorFleet.update(t, Boolean(state.ship) && sectorOf(state.ship.x, state.ship.y, state.ship.z) === 'rickmorty');
     // the Citadel's siege: rebuilt or patched up when it's time, what's left
@@ -6245,6 +6249,7 @@ export async function create(canvas, ctx) {
       places.dispose();
       charted.dispose();
       sectorPortals.dispose();
+      oddities.dispose();
       gunPortal.dispose();
       curve.dispose();
       sectorFleet.dispose();

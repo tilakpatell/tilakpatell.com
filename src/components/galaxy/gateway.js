@@ -8,40 +8,43 @@
 // they are on it (names.js SYSTEM_MARKS: Coruscant in the bright middle,
 // Tatooine out on the rim, Sorgan far out west).
 //
-// The gate is a station (gatewayFrame.js), built the way that galaxy
-// builds: one great ring of grey plate, deep as well as wide, a trench of
-// lights round its outer wall, its front stepped down to a throat that
-// slopes in to the mouth, hyperdrive nacelles slung outside it, a command
-// tower on its upper arc and one stretch never finished, wider across than
-// a fleet. What it holds open is the mouth: a sheet of hyperspace across its
-// middle that you look down into, a tunnel really there behind it, cloud and
-// starlight streaming away to a light at the far end that stands off to one
-// side as you come at it off its line. Fly at it and
-// you're hauled in and jump to lightspeed into the galaxy (the universe
-// map's scene and page do that: the place is a `portal`, universes.js).
+// The gate is the mouth of hyperspace itself, held open in the dark with no
+// frame round it: a great round window that turns to whoever is looking, a
+// tunnel behind it, cloud and starlight streaming away to a light at the far
+// end that stands off to one side as you come at it off its line; its edge
+// on fire, arcs crawling round it, a corona torn off it and the stars near
+// it drawn out into lines toward it. A fleet keeps it (the map's
+// gateFleet.js, hung beside it by planets.js): Star Destroyers on station,
+// and ships dropping out of it. Fly at it and you're hauled in and jump to
+// lightspeed into the galaxy (the universe map's scene and page do that:
+// the place is a `portal`, universes.js).
 //
-// buildGateway(r, { small, hull, face }) → { group, update(t, camera), dispose() }
-// r: the gate's radius (the place's own size: the station is that big, its
-// mouth gatewayPlan.js's MOUTH of it, and the ship is taken through a little
-// outside the frame, at THROUGH); the galaxy round it is a few times wider. hull: the map's plated metal, for the frame. face: the
-// way the station's front looks (toward home, where its visitors come from).
+// buildGateway(r, { small, face }) → { group, update(t, camera, flash), dispose() }
+// r: the gate's radius (the place's own size: its mouth is MOUTH of it, and
+// the ship is taken through at the place's reach, 1.45 of it); the galaxy
+// round it is a few times wider. face: the way the gate's front looks
+// (toward home, where its visitors come from): the tunnel runs away from
+// there, and the lane out that way is kept clear of stars. flash: 0 … 1, a
+// ship coming out of it this moment (the mouth flares).
+//
+// stand(group, face): turn a group so its +y is that front and its +z is up
+// (the fleet stands in the same frame).
 
 import * as THREE from 'three';
 import { SYSTEM_MARKS } from './names';
-import { buildFrame } from './gatewayFrame';
 import { CORONA_FRAG, DISC_FRAG, MOUTH_EDGE, MOUTH_FRAG, MOUTH_VERT, PLAIN_VERT, STAR_FRAG, STAR_VERT } from './gatewayGlsl';
-import { MOUTH } from './gatewayPlan';
+
+export const MOUTH = 0.74; // the mouth's radius, in gate radii
 
 const STARS = 16000;
 const STARS_SMALL = 5200;
 const DISC = 4.2; // the galaxy's radius, in gate radii
 const TILT = [0.52, 0, 0.18]; // seen at a slant, not edge on, nor flat
-const CANT = [0.16, -0.3]; // the station's front turned a little up and aside of `face`, so its ring is seen in the round
 const TURN = 0.018; // radians a second: a galaxy turning, slowly
-const FAR_END = 0.8; // how far off the mouth's middle its tunnel's far end stands when you come at it edge on, in its radii
-const CORONA = 2.6; // how far the mouth's light reaches, in its radii
+const FAR_END = 0.8; // how far off the mouth's middle its tunnel's far end stands when you come at it side on, in its radii
+const CORONA = 3; // how far the mouth's light reaches, in its radii
 const LANE = 1.5; // how wide the lane out from its front is kept clear of stars, in gate radii
-const CLEAR = 1.5; // and how far out the galaxy keeps clear of the gate, in gate radii (the frame reaches 1.42: gatewayPlan.js)
+const CLEAR = 1.5; // and how far out the galaxy keeps clear of the gate, in gate radii (where the ship is taken through, and a little)
 const WIND = 2.6; // an arm's angle is log(radius) × this, as the gas has it (gatewayGlsl.js)
 
 // the same numbers every visit (and for every pilot)
@@ -108,7 +111,7 @@ function starField(n, r, R) {
       z = -Math.sin(a) * k * R;
       y = gauss(rand) * R * 0.3;
     }
-    // (none inside the gate's frame: the mouth is the middle now, and stands clear)
+    // (none near the gate: the mouth is the middle now, and stands clear)
     const d = Math.hypot(x, y, z);
     if (d < r * CLEAR) {
       const out = (r * (CLEAR + rand() * 0.6)) / (d || 1);
@@ -128,21 +131,18 @@ function starField(n, r, R) {
   return { pos, col, size };
 }
 
-// The station stood in the map: its front (+y) along `face`, a little
-// canted, and the top of its ring (+z, where the tower is) up.
-function stand(frame, face) {
-  const front = new THREE.Vector3(...face).normalize();
-  const up = new THREE.Vector3(0, 1, 0);
-  const side = new THREE.Vector3().crossVectors(up, front);
-  if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
-  side.normalize();
-  front.applyAxisAngle(side, -CANT[0]).applyAxisAngle(up, CANT[1]).normalize();
-  const top = up.clone().addScaledVector(front, -up.dot(front)).normalize();
-  // (x, y and z of the frame: across, its front, its top)
-  frame.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(front, top), front, top));
+// A group stood in the map as the gate stands: its +y the gate's front
+// (along `face`, level), its +z up, its +x across.
+export function stand(group, face) {
+  const front = new THREE.Vector3(face[0], 0, face[2]);
+  if (front.lengthSq() < 1e-9) front.set(0, 0, 1);
+  front.normalize();
+  const top = new THREE.Vector3(0, 1, 0);
+  group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(front, top), front, top));
+  return group;
 }
 
-export function buildGateway(r, { small = false, hull = null, face = [0, 0, 1] } = {}) {
+export function buildGateway(r, { small = false, face = [0, 0, 1] } = {}) {
   const group = new THREE.Group();
   const made = [];
   const own = (x) => (made.push(x), x);
@@ -182,26 +182,31 @@ export function buildGateway(r, { small = false, hull = null, face = [0, 0, 1] }
   const mark = { pos: new Float32Array(marks.length * 3), col: new Float32Array(marks.length * 3), size: new Float32Array(marks.length) };
   const c = new THREE.Color();
   marks.forEach(([mx, mz, hex], i) => {
-    mark.pos.set([mx * R * 0.92, R * 0.012, mz * R * 0.92], i * 3);
+    // (one in the bright middle stands out to where the galaxy keeps clear of the mouth, the way it lies)
+    const out = Math.max(1, (r * CLEAR * 1.08) / (Math.hypot(mx, mz) * R * 0.92 || 1));
+    mark.pos.set([mx * R * 0.92 * out, R * 0.012, mz * R * 0.92 * out], i * 3);
     c.set(hex).multiplyScalar(2.4);
     mark.col.set([c.r, c.g, c.b], i * 3);
     mark.size[i] = r * 0.05;
   });
   spin.add(points(mark, starry(small ? 7 : 9)));
 
-  // the gate's frame: the ring station round the mouth, its front to whoever arrives
-  const frame = buildFrame(r, { small, hull });
-  stand(frame.group, face);
-  group.add(frame.group);
+  // the way the gate faces: the tunnel runs away from it, and the lane out along it is kept clear
+  const lane = stand(new THREE.Group(), face);
+  lane.name = 'gate-lane';
+  group.add(lane);
 
-  // the mouth: a sheet across the ring, in its plane, solid (it hides what's
-  // behind it, and an arm of stars crossing in front of it crosses in
-  // front), drawn in its own radii; and the light it throws, added, on a
-  // sheet that faces whoever's looking
+  // the mouth: a round sheet turned to whoever's looking, solid (it hides
+  // what's behind it, and a ship crossing in front of it crosses in front),
+  // drawn in its own radii; and its light round it, added, a hair nearer so
+  // the two never fight for the same depth
+  const gate = new THREE.Group();
+  gate.name = 'gate-face';
+  group.add(gate);
   const sheet = new THREE.Group();
-  sheet.quaternion.copy(frame.group.quaternion);
+  sheet.rotation.x = Math.PI / 2; // (the sheet's own +y is the way it looks: the camera's way)
   sheet.scale.setScalar(r * MOUTH);
-  group.add(sheet);
+  gate.add(sheet);
   const uEye = { value: new THREE.Vector3(0, 4, 0) };
   const mouth = new THREE.Mesh(
     own(new THREE.CircleGeometry(MOUTH_EDGE, small ? 48 : 96).rotateX(-Math.PI / 2)),
@@ -209,52 +214,47 @@ export function buildGateway(r, { small = false, hull = null, face = [0, 0, 1] }
   );
   mouth.name = 'gate-mouth';
   sheet.add(mouth);
-  const gate = new THREE.Group();
-  group.add(gate);
-  const uFace = { value: 1 };
   const coronaGeo = own(new THREE.PlaneGeometry(r * MOUTH * CORONA * 2, r * MOUTH * CORONA * 2));
-  // (glare, not a thing in the scene: it lies over whatever is there, so the mouth's own sheet doesn't cut it in two)
-  const corona = new THREE.Mesh(coronaGeo, shader({ fragmentShader: CORONA_FRAG, uniforms: { uPulse, uReach: { value: CORONA }, uFace }, depthTest: false }));
+  const corona = new THREE.Mesh(coronaGeo, shader({ fragmentShader: CORONA_FRAG, uniforms: { uT, uPulse, uReach: { value: CORONA } }, defines: { OCTAVES: 3, EDGE: MOUTH_EDGE.toFixed(3) } }));
+  corona.position.z = r * 0.012;
   corona.renderOrder = 2; // (over the galaxy's stars and gas: it is light in front of them)
   gate.add(corona);
 
   const toCamera = new THREE.Vector3();
   const here = new THREE.Vector3();
-  const parentQ = new THREE.Quaternion();
+  const front = new THREE.Vector3();
+  const aside = new THREE.Vector3();
+  const q = new THREE.Quaternion();
   return {
     group,
-    update(t, camera) {
+    update(t, camera, flash = 0) {
       spin.rotation.y = t * TURN;
       uT.value = t;
-      // a slow breath, with a quicker flutter on it
-      uPulse.value = 0.5 + 0.35 * Math.sin(t * 1.6) + 0.15 * Math.sin(t * 5.3);
-      frame.update(t);
-      // the mouth is drawn from where the camera stands, and its light faces it
-      if (camera) {
-        group.getWorldPosition(here);
-        toCamera.copy(camera.position).sub(here);
-        const d = toCamera.length();
-        // the lane out from the station's front, as the camera sees it
-        frame.group.updateWorldMatrix(true, false);
-        uLane.value.set(0, 1, 0).transformDirection(frame.group.matrixWorld).transformDirection(camera.matrixWorldInverse);
-        uGate.value.copy(here).applyMatrix4(camera.matrixWorldInverse);
-        if (d > 1e-3) {
-          gate.parent.getWorldQuaternion(parentQ);
-          gate.quaternion.copy(parentQ.invert()).multiply(camera.quaternion);
-          sheet.updateWorldMatrix(true, false);
-          const eye = sheet.worldToLocal(uEye.value.copy(camera.position));
-          const off = eye.length();
-          const side = Math.hypot(eye.x, eye.z);
-          // (edge on, the sheet throws next to nothing your way)
-          uFace.value = 0.2 + 0.8 * Math.min(1, (Math.abs(eye.y) / off) * 1.4);
-          // the tunnel's far end stands off to the side you come from, and stays in the window
-          const k = side > 1e-6 ? (FAR_END * (side / off)) / side : 0;
-          eye.set(eye.x * k, eye.y < 0 ? -off : off, eye.z * k);
-        }
-      }
+      // a slow breath, with a quicker flutter on it, and a flare as a ship comes out
+      uPulse.value = 0.5 + 0.35 * Math.sin(t * 1.6) + 0.15 * Math.sin(t * 5.3) + flash * 1.6;
+      if (!camera) return;
+      group.getWorldPosition(here);
+      toCamera.copy(camera.position).sub(here);
+      const d = toCamera.length();
+      // the lane out from the gate's front, as the camera sees it
+      lane.updateWorldMatrix(true, false);
+      front.set(0, 1, 0).transformDirection(lane.matrixWorld);
+      uLane.value.copy(front).transformDirection(camera.matrixWorldInverse);
+      uGate.value.copy(here).applyMatrix4(camera.matrixWorldInverse);
+      if (d < 1e-3) return;
+      // the mouth and its light face the camera
+      gate.parent.getWorldQuaternion(q);
+      gate.quaternion.copy(q.invert()).multiply(camera.quaternion);
+      // the tunnel runs away behind the gate's front, so its far end stands
+      // off the mouth's middle the way that looks from here: nowhere seen
+      // square on, FAR_END of the way to the edge from the side
+      toCamera.divideScalar(d);
+      aside.copy(toCamera).multiplyScalar(front.dot(toCamera)).sub(front);
+      sheet.updateWorldMatrix(true, false);
+      aside.applyQuaternion(sheet.getWorldQuaternion(q).invert());
+      uEye.value.set(aside.x * FAR_END, d / (r * MOUTH), aside.z * FAR_END);
     },
     dispose() {
-      frame.dispose();
       for (const x of made) x.dispose();
     },
   };

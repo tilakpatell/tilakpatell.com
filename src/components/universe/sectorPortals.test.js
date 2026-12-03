@@ -86,4 +86,32 @@ describe('the sector portals, drawn', () => {
     expect(gone).toBe(mats.length);
     expect(parent.children).toHaveLength(0);
   });
+
+  it('burps when something comes out of a portal: its lip swells, a ring runs out, and it settles', () => {
+    const parent = new THREE.Group();
+    const portals = createSectorPortals(parent);
+    const face = (id) => {
+      let u = null;
+      portals.group.getObjectByName(`portal-${id}`).traverse((o) => (u ??= o.material?.uniforms?.uBurp ?? null));
+      return u;
+    };
+    portals.update(10, null);
+    expect(face('rmportal').value).toBe(1); // (settled)
+    expect(portals.burp('rmportal')).toBe(true);
+    expect(portals.burp('nowhere')).toBe(false);
+    portals.update(10.1, null);
+    expect(face('rmportal').value).toBe(0);
+    expect(face('rmportal-back').value).toBe(1); // (only the one asked)
+    portals.update(10.5, null);
+    const half = face('rmportal').value;
+    expect(half).toBeGreaterThan(0.3);
+    expect(half).toBeLessThan(0.7);
+    // (another on its heels doesn't start it again)
+    portals.burp('rmportal');
+    portals.update(10.6, null);
+    expect(face('rmportal').value).toBeGreaterThan(half);
+    portals.update(12, null);
+    expect(face('rmportal').value).toBe(1);
+    portals.dispose();
+  });
 });

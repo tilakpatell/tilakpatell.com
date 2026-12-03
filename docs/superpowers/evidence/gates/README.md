@@ -1,11 +1,12 @@
 # The gate and the portal, drawn again. Evidence
 
-The Star Wars hyperspace gate and the Rick and Morty portal on the universe map, before and after their redesign on 3 December 2026 (the owner’s “redesign the Star Wars gate and Rick and Morty’s, much better”, then “make the Star Wars gate more Star Wars”, then “the Star Wars one looks weird, make it better; improve Rick and Morty’s even more”: the after shots are of that last round). What was built is in `docs/superpowers/HANDOFF-universe.md`, “The gate and the portal, drawn again”.
+The Star Wars hyperspace gate and the Rick and Morty portal on the universe map, before and after their redesign on 3 December 2026. The owner’s words, in order: “redesign the Star Wars gate and Rick and Morty’s, much better”; “make the Star Wars gate more Star Wars”; then, of the ring station that answered that, “the weird disc doesn’t look good, rather have Star Destroyers; I like the portal look but make it look amazing”, “have objects and ships and on-theme stuff coming out” and “if you go near that sector weird stuff and dialogue happens”. The after shots are of that last round. What was built is in `docs/superpowers/HANDOFF-universe.md`, “The gate and the portal, drawn again”.
 
 ## How
 
 - The dev server (`npx vite --port 5199 --host 127.0.0.1`), headless Chromium in software GL, 1280 × 720 at one pixel a pixel, the `high` tier, the Falcon.
 - Each view puts the camera a number of radii from the thing, so far round it and so far up, holds the map still with a pose, turns the grain off and draws nine frames. The gate’s views are taken from the home side, which its front faces; “side” is 72° round from square on. The before shots are `main` at `e510dc35` at the same views.
+- The two “what comes out” pictures are Rick’s cruiser held nine radii off the portal for fifty seconds, a frame kept every few.
 - Every picture was a PNG, made a JPEG at 80 (`convert <png> -quality 80 <jpg>`). Every one is under 1 MB.
 - The numbers are the renderer’s own for the whole frame (`renderer.info.render`), so they count everything in view, the traffic included, which differs from run to run.
 
@@ -18,14 +19,16 @@ The Star Wars hyperspace gate and the Rick and Morty portal on the universe map,
 | near, 1.3 radii | ![](before/gate-near.jpg) | ![](after/gate-near.jpg) |
 | side, 2.8 radii | ![](before/gate-side.jpg) | ![](after/gate-side.jpg) |
 
+The far shot caught the picket’s hail on the comms (the Falcon’s).
+
 | view | draw calls before | after | triangles before | after |
 | --- | --: | --: | --: | --: |
-| far | 48 | 54 | 49,763 | 98,140 |
-| mid | 69 | 74 | 82,264 | 116,570 |
-| near | 60 | 51 | 81,462 | 83,725 |
-| side | 73 | 82 | 94,400 | 120,320 |
+| far | 48 | 39 | 49,763 | 59,729 |
+| mid | 69 | 50 | 82,264 | 115,099 |
+| near | 60 | 50 | 81,462 | 138,385 |
+| side | 73 | 54 | 94,400 | 142,871 |
 
-The gate itself is 19 draws and 24,432 triangles (12,764 on a small device), 14 and 24,332 of them the station (12,712 small), counted from its own meshes.
+Draw calls fall at every view; triangles rise, and that is the fleet. Counted from its own meshes: the gate (stars, systems’ marks, gas, mouth, light) is 5 draws and 100 triangles (52 on a small device). The fleet is 11 draws however many ships: 10 for the Star Destroyer’s parts, instanced, and 1 for the light a ship comes out as. Its triangles are 9,211 a ship: 46,055 for the five on station (27,633 for the three a small device keeps), and 9,211 more for each ship out of the mouth while it is there (up to three; one on a small device). Before, the place had two Star Destroyers of the same model (18,422 triangles) in 20 draws.
 
 ## The portal
 
@@ -36,15 +39,25 @@ The gate itself is 19 draws and 24,432 triangles (12,764 on a small device), 14 
 | near, 1.6 radii | ![](before/rift-near.jpg) | ![](after/rift-near.jpg) |
 | its far end, 5 radii | ![](before/back-mid.jpg) | ![](after/back-mid.jpg) |
 
+What comes out of it, from Rick’s cruiser:
+
+| | |
+| --- | --- |
+| ![](after/rift-spill.jpg) | ![](after/rift-spill-2.jpg) |
+
 | view | draw calls before | after |
 | --- | --: | --: |
-| far | 39 | 39 |
-| mid | 38 | 38 |
-| near | 36 | 37 |
-| its far end | 61 | 75 |
+| far | 39 | 47 |
+| mid | 38 | 40 |
+| near | 36 | 38 |
+| its far end | 61 | 61 |
 
-A portal is three draws, as it was: its haze, its gobs of goo (one instanced mesh, 46 of them, 18 on a small device) and its face. The far end’s fourteen more, and the near view’s one, are the traffic in view.
+A portal is three draws, as it was: its haze, its gobs of goo (one instanced mesh, 46 of them, 18 on a small device) and its face. The Curve Rift’s extra calls are what is coming out of it: a draw a thing (six at once at most, three on a small device, and three more in a rush that an oddity asks for) and one ship of the fleet’s at a time (four draws or fewer). A thing is 108 to 532 triangles, its outline included. None of it is built or drawn till the camera is within 9,000 units of the portal, and nothing comes out of the far end.
+
+## Near the gates
+
+Flown in the real scene with Rick’s cruiser: at the hyperspace gate the picket hailed and Rick and Morty answered (“My business is none of yours. That’s my business.” “Rick, they’ve got, like, five of those things.”); at the portal the rush of things came out a second in. The rest of the oddities are held by `sectorOddities.test.js`, `oddityScene.test.js` and `oddityLines.test.js`: software GL draws a frame or two a second, too slow to sit through a nine-to-fifteen-second gap eight times.
 
 ## Checks
 
-`npm run lint`, `npm test`, `npm run build` and `node scripts/health.mjs --check --skip build` all pass; `glsl-sites` fell from 610 to 608.
+`npm run lint`, `npm test`, `npm run build` and `node scripts/health.mjs --check --skip build` all pass; `glsl-sites` is 608 (610 on `main`).

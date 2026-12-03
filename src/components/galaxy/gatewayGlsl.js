@@ -47,7 +47,7 @@ void main() {
 // however near (a galaxy's stars are far too many and too small to be discs).
 // The lane ships come in by is kept clear of them: the way out from the
 // gate's front (uGate its middle and uLane the way, both as the camera sees
-// them), uClear wide, so the station is not seen through a drift of stars.
+// them), uClear wide, so the mouth and its fleet are not seen through a drift of stars.
 export const STAR_VERT = /* glsl */ `
 attribute float aSize;
 attribute vec3 aColor;
@@ -153,6 +153,10 @@ vec3 gw_tunnel(vec2 p, float r, float t, float pulse) {
   vec3 mid = vec3(0.05, 0.25, 0.95);
   vec3 hot = vec3(0.6, 0.84, 1.0);
   vec3 col = mix(deep, mid, cloud * cloud) + hot * wisp * (0.06 + 0.6 * cloud);
+  // the cloud's crests lit pale, violet in its hollows, and rings of light running out along it
+  col += vec3(0.32, 0.6, 1.25) * smoothstep(0.58, 0.82, n) * 0.55;
+  col += vec3(0.1, 0.04, 0.3) * (1.0 - cloud) * smoothstep(0.25, 0.9, r) * 0.2;
+  col += mid * pow(0.5 + 0.5 * sin(z * 7.0 + t * 2.6 + n * 5.0), 14.0) * 0.35;
   // down the tunnel the wall is further off and dimmer, till the light at the end
   col *= 0.3 + 0.7 * smoothstep(0.08, 1.0, r);
   col += hot * streak * (0.45 + 1.5 * r);
@@ -161,16 +165,15 @@ vec3 gw_tunnel(vec2 p, float r, float t, float pulse) {
   return col;
 }`;
 
-// The mouth itself: a sheet across the middle of the ring, solid, so what is
-// behind it is behind it. It is a window on a tunnel: each point of it is
-// drawn by where a line of sight through it meets the tunnel's wall, so the
-// far end stands behind the sheet, off to the side you come at it from, and
-// the near wall slides across the far one as you go round. uEye: where the
-// tunnel is seen from, in the sheet's own space (its plane is y = 0, its
-// radius 1): the camera's distance off, and as far to one side as keeps the
-// far end in the window (gateway.js; a real tunnel seen from far to one side
-// shows only its wall). The sheet is cut a little wider than that (EDGE), out
-// to the ring that turns about it, and its edge flickers where the field gives out.
+// The mouth itself: a round sheet, solid, so what is behind it is behind it.
+// It is a window on a tunnel: each point of it is drawn by where a line of
+// sight through it meets the tunnel's wall, so the far end stands behind the
+// sheet, off its middle, and the near wall slides across the far one as it
+// moves. uEye: where the tunnel is seen from, in the sheet's own space (its
+// plane is y = 0, its radius 1): how far off, and how far to one side
+// (gateway.js sets that by where the camera stands round the gate). The
+// sheet is cut a little wider than its radius (EDGE) and its edge flickers,
+// where the field gives out.
 export const MOUTH_EDGE = 1.07;
 export const MOUTH_VERT = /* glsl */ `
 uniform vec3 uEye;
@@ -213,21 +216,44 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-// And the light it throws forward: a soft glare round the middle and a long
-// thin streak across it as a lens draws one, on a sheet that faces the
-// camera. uReach: this quad's half-width in mouth radii. uFace: how square
-// on the mouth is seen (edge on, it throws next to nothing your way).
+// And the light round it, on a sheet that faces the camera with it: a hot
+// rim where the mouth's edge burns, arcs crawling round it, a corona torn
+// into rays, the stars near it drawn out into lines toward it, and a long
+// thin streak across it as a lens draws one. uReach: this quad's half-width
+// in mouth radii.
 export const CORONA_FRAG = /* glsl */ `
+uniform float uT;
 uniform float uPulse;
 uniform float uReach;
-uniform float uFace;
 varying vec2 vUv;
+${NOISE}
 void main() {
-  vec2 p = (vUv * 2.0 - 1.0) * uReach;
+  vec2 p = (vUv * 2.0 - 1.0) * uReach / EDGE;
   float r = length(p);
-  float veil = exp(-r * r * 1.3) * 0.085 + exp(-r * 2.4) * 0.04;
-  float streak = exp(-abs(p.y) * 26.0) * exp(-abs(p.x) * 0.9) * 0.3 + exp(-abs(p.x) * 40.0) * exp(-abs(p.y) * 2.4) * 0.06;
-  vec3 col = vec3(0.2, 0.46, 1.0) * veil * (0.85 + uPulse * 0.3) + vec3(0.42, 0.66, 1.0) * streak;
-  gl_FragColor = vec4(col * uFace * smoothstep(uReach, uReach * 0.72, r), 1.0);
+  float a = atan(p.y, p.x);
+  float out_ = max(r - 1.0, 0.0);
+  vec2 ring = vec2(cos(a), sin(a));
+  float tear = gw_fbm(ring * 3.0 + vec2(uT * 0.12, -uT * 0.07));
+  float rays = gw_fbm(ring * 9.0 + vec2(-uT * 0.05, uT * 0.09));
+  // the rim: a thin line of fire on the edge, flickering round it
+  float rim = exp(-pow((r - 1.0) * 60.0, 2.0)) * (0.8 + 0.9 * tear);
+  // arcs: thin bright threads that wander just off the edge, there and gone
+  float wander = gw_fbm(ring * 11.0 + vec2(uT * 0.9, uT * 0.4)) - 0.5;
+  float arc = exp(-pow((r - 1.04 - wander * 0.13) * 120.0, 2.0)) * smoothstep(0.44, 0.6, gw_fbm(ring * 2.2 + vec2(-uT * 0.5, uT * 0.33)));
+  float corona = exp(-out_ * (6.5 - 3.0 * tear)) * (0.16 + 0.42 * rays) * step(1.0, r);
+  float veil = exp(-out_ * 1.7) * 0.05;
+  // starlight falling in: thin lines running toward the mouth, longer and quicker the nearer
+  float u = (a / 6.2831853 + 0.5) * 300.0;
+  float lane = floor(u);
+  float h = gw_hash1(lane);
+  float fall = fract(0.9 / (out_ + 0.3) * (0.4 + h * 0.5) + uT * (0.1 + h * 0.16) + h * 7.0);
+  float line = smoothstep(0.5, 0.0, abs(fract(u) - 0.5)) * smoothstep(0.0, 0.04, fall) * smoothstep(0.55, 0.04, fall) * step(0.8, gw_hash1(lane + 3.3)) * (0.4 + h);
+  line *= smoothstep(0.03, 0.25, out_) * exp(-out_ * 1.2);
+  float streak = exp(-abs(p.y) * 30.0) * exp(-abs(p.x) * 0.95) * 0.3 + exp(-abs(p.x) * 40.0) * exp(-abs(p.y) * 2.4) * 0.07;
+  vec3 col = vec3(0.7, 0.9, 1.5) * (rim + arc * 1.4) * (1.1 + uPulse * 0.5)
+    + vec3(0.2, 0.46, 1.0) * (corona + veil) * (0.85 + uPulse * 0.3)
+    + vec3(0.7, 0.86, 1.3) * line * 0.9
+    + vec3(0.42, 0.66, 1.0) * streak * (0.8 + uPulse * 0.3);
+  gl_FragColor = vec4(col * smoothstep(uReach / EDGE, uReach / EDGE * 0.72, r), 1.0);
   #include <colorspace_fragment>
 }`;

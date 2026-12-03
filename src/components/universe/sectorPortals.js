@@ -10,7 +10,9 @@
 // as you come round it.
 // Space scenery, so it's all shaders: no model.
 //
-// createSectorPortals(parent, { small }) → { group, update(t, camera), dispose() }
+// createSectorPortals(parent, { small }) → { group, update(t, camera), burp(id), dispose() }
+// burp(id): something has come out of that portal this moment (portalSpill.js):
+// its lip swells and a ring of light runs out of it.
 
 import * as THREE from 'three';
 import { PORTALS } from './portals';
@@ -20,6 +22,7 @@ const LIP = 0.92; // the lip's radius, in the portal's own (the face's lumps and
 const REACH = 1.95; // the face's quad, in lip radii: room for the drops it flings off
 const GOBS = 46;
 const GOBS_SMALL = 18;
+const BURP = 0.9; // seconds a burp takes, from the eye out through the glow
 
 // a gob's seed: [where in its fall it starts, its angle, how far off the plane, its size (lip radii)]
 function gobSeeds(n, seed) {
@@ -62,7 +65,8 @@ export function createSectorPortals(parent, { small = false } = {}) {
     };
     const r = p.show ?? p.r; // (the Curve Rift's is drawn far bigger than it takes you: deep.js)
     layer(shader({ fragmentShader: HAZE_FRAG, uniforms: { uSeed }, ...additive }), r * (p.show ? 5 : 8), 1); // (a big one's kept close: it sits in the dark, not lights it)
-    layer(shader({ fragmentShader: FACE_FRAG, uniforms: { uSeed, uReach: { value: REACH } }, defines: { DROPS: small ? 7 : 12 }, ...premultiplied }), r * 2 * LIP * REACH, 3);
+    const uBurp = { value: 1 }; // (settled)
+    layer(shader({ fragmentShader: FACE_FRAG, uniforms: { uSeed, uReach: { value: REACH }, uBurp }, defines: { DROPS: small ? 7 : 12 }, ...premultiplied }), r * 2 * LIP * REACH, 3);
 
     // the goo falling in: one ball, drawn once for every gob, each placed by the shader from its seed
     const n = small ? GOBS_SMALL : GOBS;
@@ -79,13 +83,17 @@ export function createSectorPortals(parent, { small = false } = {}) {
     g.add(gobs);
 
     group.add(g);
-    faces.push({ g, lopsided: Boolean(p.show), seed: i * 1.7 });
+    faces.push({ id: p.id, g, lopsided: Boolean(p.show), seed: i * 1.7, uBurp, burpAt: -Infinity });
   });
   const q = new THREE.Quaternion();
   return {
     group,
     update(t, camera) {
       uTime.value = t;
+      for (const f of faces) {
+        if (f.burpAt === null) f.burpAt = t; // (asked since the last frame: it starts now)
+        f.uBurp.value = Math.min(1, Math.max(0, (t - f.burpAt) / BURP));
+      }
       if (!camera) return;
       // always face the camera: undo the map's turn, then take the camera's
       group.getWorldQuaternion(q).invert().multiply(camera.quaternion);
@@ -94,6 +102,12 @@ export function createSectorPortals(parent, { small = false } = {}) {
         // (a big one lopsided, as the show draws them, and wobbling a little)
         if (lopsided) g.scale.set(1 + 0.04 * Math.sin(t * 1.1 + seed), 1.24 + 0.06 * Math.sin(t * 1.7 + seed), 1);
       }
+    },
+    burp(id) {
+      const f = faces.find((x) => x.id === id);
+      // (not over one still on its way out)
+      if (f && f.uBurp.value >= 1) f.burpAt = null;
+      return Boolean(f);
     },
     dispose() {
       parent.remove(group);

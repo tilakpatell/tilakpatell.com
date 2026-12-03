@@ -17,6 +17,7 @@
 // Rick's cruiser through a portal, the RV crystallising into Blue Sky.
 
 import { EVENT_LINES } from './events/lines';
+import { ODDITY_LINES } from './oddityLines';
 
 export const CREWS = [
   {
@@ -3172,7 +3173,7 @@ export function linesFor(crew, event, id, sub, more) {
   if (event === 'crashInto') return crew.crashInto?.[id] ?? crew.crash ?? null;
   if (event === 'event') {
     let f = crew.events?.[id];
-    const out = EVENT_LINES[crew.id]?.[id];
+    const out = EVENT_LINES[crew.id]?.[id] ?? ODDITY_LINES[crew.id]?.[id]; // (or one of the odd things near the gates: oddityLines.js)
     if (!f || (out && sub != null && !Array.isArray(f) && !Object.hasOwn(f, sub))) f = out;
     if (!f) return null;
     return Array.isArray(f) ? f : (f[sub] ?? f.any ?? Object.values(f)[0] ?? null);
