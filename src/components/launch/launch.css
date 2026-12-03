@@ -102,6 +102,7 @@
 .welcome-main > :nth-child(4) { animation-delay: 210ms; }
 .welcome-main > :nth-child(5) { animation-delay: 280ms; }
 .welcome-main > :nth-child(6) { animation-delay: 330ms; }
+.welcome-main > :nth-child(7) { animation-delay: 380ms; }
 @keyframes welcome-rise { from { opacity: 0; transform: translateY(12px); } }
 
 .welcome-name { display: flex; align-items: center; gap: 0.65rem; color: var(--text-body); font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0.01em; }
@@ -114,33 +115,39 @@
   font-stretch: 125%;
   font-weight: 680;
   letter-spacing: -0.035em;
-  line-height: 0.98;
+  line-height: 1;
   text-wrap: balance;
 }
-.welcome-text { max-width: min(48ch, var(--clear)); margin-top: clamp(0.75rem, 2.6vh, 1.4rem); color: var(--text-body); font-size: var(--fs-lead); line-height: 1.55; }
+.welcome-text { max-width: min(60ch, var(--clear)); margin-top: clamp(0.9rem, 3vh, 1.6rem); color: var(--text-body); font-size: var(--fs-lead); line-height: 1.5; }
 
-/* the intro's parts, a hairline with a mark at each */
-.welcome-route { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); max-width: min(max(780px, 61 * var(--u)), var(--clear)); margin-top: clamp(1rem, 4vh, 2.25rem); list-style: none; }
-.welcome-route li { position: relative; display: grid; align-content: start; gap: 0.2rem; padding: 1rem 1.25rem 0 0; border-top: 1px solid var(--border-strong); }
-.welcome-route li::before { content: ''; position: absolute; top: -4px; left: 0; width: 7px; height: 7px; border-radius: 50%; background: #04050a; box-shadow: 0 0 0 1.5px var(--border-strong); }
-.welcome-route li:first-child::before { background: var(--saber); box-shadow: 0 0 0 4px color-mix(in srgb, var(--saber) 22%, transparent); }
-.welcome-route-title { color: var(--text); font-size: var(--fs-md); font-weight: 650; }
-.welcome-route-text { color: var(--muted); font-size: var(--fs-xs); line-height: 1.45; }
 
 .welcome-buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: clamp(1.25rem, 4.5vh, 2.5rem); }
 /* (the big buttons at the frame's scale, where they're .btn-lg's size at all) */
 @media (min-width: 640px) {
   .welcome .btn-lg { min-height: clamp(50px, 3.9 * var(--u), 64px); padding-inline: clamp(1.45rem, 1.8 * var(--u), 2.1rem); }
 }
-.welcome-alt { margin-top: clamp(0.75rem, 2vh, 1.1rem); color: var(--muted); font-size: var(--fs-sm); }
+.welcome-alt { margin-top: clamp(0.9rem, 2.4vh, 1.25rem); color: var(--muted); font-size: var(--fs-sm); line-height: 1.6; }
 .welcome-alt .link { position: relative; color: var(--text); font-weight: 600; }
 /* a thumb gets 44 px round the one-line link, as the house's controls do */
 @media (pointer: coarse) { .welcome-alt .link::after { content: ''; position: absolute; inset: -12px -6px; } }
 .welcome :focus-visible { outline: 2px solid var(--saber); outline-offset: 3px; }
+/* The button that has the focus from the start draws no ring, and none of
+   its theme's hover (styles/feel.css), till a key is pressed (Opening.jsx's
+   data-keys): at rest it's the one filled button, which says enough. */
+.welcome:not([data-keys]) .btn:focus-visible { outline: none; }
+.welcome:not([data-keys]) .btn-primary:focus-visible:not(:hover)::after { transform: scaleX(0); animation: none; }
 
-/* whose worlds these are: the foot of the window, quiet, read by whoever
-   wants it (and by a screen reader in its place after the buttons) */
-.welcome-fine { --pad: var(--col-pad); position: relative; width: min(calc(min(var(--col-w), 100%) - 2 * var(--pad)), var(--clear)); margin: 0 auto 0 calc((100% - min(var(--col-w), 100%)) / 2 + var(--pad)); padding-top: 0.9rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.75rem; line-height: 1.55; animation: welcome-rise 0.7s 420ms var(--ease-out) both; } /* (0.75 rem: under the shell's floor on purpose, the small print it is) */
+/* whose worlds these are: one quiet line at the foot of the window, which
+   opens on the whole of it for whoever wants it (a details; a screen reader
+   meets it in its place after the buttons) */
+.welcome-fine { --pad: var(--col-pad); position: relative; width: min(calc(min(var(--col-w), 100%) - 2 * var(--pad)), var(--clear)); margin: 0 auto 0 calc((100% - min(var(--col-w), 100%)) / 2 + var(--pad)); color: var(--muted); font-size: 0.75rem; line-height: 1.55; animation: welcome-rise 0.7s 420ms var(--ease-out) both; } /* (0.75 rem: under the shell's floor on purpose, the small print it is) */
+.welcome-fine summary { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 36px; cursor: pointer; list-style: none; }
+.welcome-fine summary::-webkit-details-marker { display: none; }
+.welcome-fine summary::after { content: ''; width: 5px; height: 5px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; rotate: -45deg; transition: rotate var(--t-fast) ease; }
+.welcome-fine[open] summary::after { rotate: 45deg; }
+.welcome-fine summary:hover { color: var(--text-body); }
+.welcome-fine p { max-width: 80ch; padding-bottom: 0.5rem; }
+@media (pointer: coarse) { .welcome-fine summary { min-height: 44px; } }
 
 .welcome-on-touch { display: none; }
 @media (pointer: coarse) {
@@ -159,28 +166,27 @@
    The column takes its width and the words sit in the middle of the room
    they're given. */
 @media (max-width: 640px), (max-aspect-ratio: 9/10) {
+  /* (the room the title has: the window less the frame's padding and the column's) */
   .welcome,
-  .launch-arrive { --clear: 100%; --room: calc(100vw - 2 * var(--pad-l)); }
+  .launch-arrive { --clear: 100%; --room: calc(100vw - 2 * var(--pad-l) - 2 * var(--col-pad)); }
   .welcome-main { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; }
-  .welcome-horizon { position: relative; z-index: auto; inset: auto; flex: 1 0 calc(var(--band) + 28px); margin: 12px calc(-1 * max(20px, env(safe-area-inset-right))) calc(-1 * max(16px, env(safe-area-inset-bottom))) calc(-1 * var(--pad-l)); mask-image: linear-gradient(to bottom, transparent, #000 24px); }
+  /* the planet between the column and the small print, so the words sit
+     over it and the first screenful has it (the small print, read by
+     whoever wants it, under it, never adrift in the middle of a tall
+     window), its strip fading out at its foot rather than cut */
+  .welcome-horizon { position: relative; z-index: auto; inset: auto; order: 1; flex: 1 0 calc(var(--band) + 28px); margin: 12px calc(-1 * max(20px, env(safe-area-inset-right))) 8px calc(-1 * var(--pad-l)); mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 72%, transparent); }
+  .welcome-fine { order: 2; }
   /* (the disc's top is 11.7vmax under the sun's, its foot 66.3vmax over the sun's own) */
   .welcome-sun { top: auto; bottom: calc(var(--band) - 66.3vmax); right: auto; left: 50%; translate: -50% 0; }
   .welcome-sun::after { box-shadow: inset 0 2px 0 color-mix(in srgb, var(--saber) 55%, transparent), inset 0 14px 40px -18px color-mix(in srgb, var(--saber) 70%, transparent); }
   @keyframes welcome-sun { from { opacity: 0; transform: translateY(4vmax); } }
 }
 @media (max-width: 640px) {
-  /* a phone: the planet between the column and the small print, so the
-     first screenful has it (the small print, read by whoever wants it,
-     under it), its strip fading out at its foot rather than cut */
-  .welcome-horizon { order: 1; margin-bottom: 8px; mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 72%, transparent); }
-  .welcome-fine { order: 2; }
+  /* a phone: a step down */
   .welcome-main { padding-block: clamp(4px, 2.5svh, 24px); }
   .welcome-title { margin-top: 0.6rem; }
-  .welcome-text { margin-top: 0.75rem; font-size: var(--fs-md); line-height: 1.5; }
-  .welcome-route { margin-top: clamp(0.9rem, 3svh, 1.5rem); }
-  .welcome-route li { padding: 0.75rem 0.75rem 0 0; }
-  .welcome-route-title { font-size: var(--fs-sm); line-height: 1.3; }
-  .welcome-route-text { display: none; }
+  .welcome-text { margin-top: 0.85rem; font-size: var(--fs-md); line-height: 1.5; }
+  .welcome-alt { line-height: 1.7; }
   .welcome-buttons { gap: 0.6rem; margin-top: clamp(1rem, 3.5svh, 1.75rem); }
   .welcome-buttons .btn { flex: 1 1 100%; }
   .welcome-alt { text-align: center; }
@@ -209,15 +215,9 @@
 @media (max-height: 760px) {
   .welcome-main { padding-block: clamp(8px, 3vh, 28px); }
 }
-/* a short window (a laptop at 125% or 150%): tighter, and the notes go */
-@media (max-height: 600px) and (min-width: 641px) {
-  .welcome-route-text { display: none; }
-  .welcome-route li { padding-top: 0.75rem; }
-}
 /* very short (a laptop at 200%, a phone on its side): the route goes too,
    and the buttons sit side by side where they fit */
 @media (max-height: 420px) {
-  .welcome-route { display: none; }
   .welcome-text { margin-top: 0.6rem; font-size: var(--fs-md); line-height: 1.45; }
   .welcome-buttons { margin-top: 1rem; }
   .welcome-buttons .btn { flex: 0 1 auto; }
@@ -252,7 +252,6 @@
    as the tallest and the buttons under it don't move as the cards change;
    the one shown rises in each time it's dealt. */
 .launch-tour-main { --tour-w: min(max(780px, 61 * var(--u)), var(--clear)); }
-.launch-tour-count { margin-left: auto; padding-left: 1rem; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
 .launch-tour-main .welcome-name { max-width: var(--tour-w); }
 .launch-tour-deck { display: grid; max-width: var(--tour-w); margin-top: clamp(1rem, 4vh, 2.5rem); }
 .launch-tour-card { display: grid; grid-area: 1 / 1; grid-template-columns: minmax(120px, max(200px, 15.6 * var(--u))) minmax(0, 1fr); align-content: center; align-items: center; gap: clamp(1.25rem, 4vw, 3rem); visibility: hidden; }
@@ -267,11 +266,15 @@
 .launch-tour-art .art-dot { fill: color-mix(in srgb, var(--text) 70%, transparent); }
 .launch-tour-title { font-size: var(--fs-display-3); font-stretch: 115%; font-weight: 680; letter-spacing: -0.025em; line-height: 1.05; text-wrap: balance; }
 .launch-tour-text { max-width: 48ch; margin-top: 0.75rem; color: var(--text-body); font-size: var(--fs-lead); line-height: 1.55; }
-.launch-tour-keys { display: grid; gap: 0.5rem; margin-top: 1rem; color: var(--text-body); font-size: var(--fs-md); list-style: none; }
-.launch-tour-keys li { display: flex; align-items: center; gap: 0.75rem; }
-.launch-tour-caps { display: inline-flex; flex: none; gap: 0.25rem; min-width: 8em; }
+/* the keys: two columns the rows share, the caps' as wide as its widest
+   row and no wider, so each key sits beside what it does */
+.launch-tour-keys { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.5rem 1rem; margin-top: 1.1rem; color: var(--text-body); font-size: var(--fs-md); list-style: none; }
+.launch-tour-keys li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+.launch-tour-caps { display: inline-flex; gap: 0.25rem; }
 .launch-tour-after { max-width: 48ch; margin-top: 1rem; color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }
-.launch-tour-dots { display: flex; gap: 0.5rem; margin-top: clamp(1.25rem, 4vh, 2.25rem); }
+.launch-tour-progress { display: flex; align-items: center; gap: 0.9rem; margin-top: clamp(1.25rem, 4vh, 2.25rem); }
+.launch-tour-count { color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.launch-tour-dots { display: flex; gap: 0.5rem; }
 .launch-tour-dots span { width: 24px; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--text) 18%, transparent); transition: background-color var(--t-base) ease; }
 .launch-tour-dots span[data-seen] { background: color-mix(in srgb, var(--saber) 45%, transparent); }
 .launch-tour-dots span[data-on] { background: var(--saber); }
@@ -285,9 +288,8 @@
   .launch-tour-art { width: min(104px, 28vw, 15svh); }
   .launch-tour-text { margin-top: 0.5rem; font-size: var(--fs-md); line-height: 1.5; }
   .launch-tour-keys { margin-top: 0.75rem; }
-  .launch-tour-caps { min-width: 6rem; }
   .launch-tour-after { margin-top: 0.75rem; }
-  .launch-tour-dots { margin-top: clamp(0.9rem, 3svh, 1.5rem); }
+  .launch-tour-progress { margin-top: clamp(0.9rem, 3svh, 1.5rem); }
   /* (Back drops under Next only where Next's words need the row: a 320 px phone's last card) */
   .welcome-buttons.launch-tour-buttons .btn-primary { flex: 1 1 auto; }
   .welcome-buttons.launch-tour-buttons .btn-ghost { flex: 0 0 auto; }
@@ -308,7 +310,7 @@
   .launch-tour-text { margin-top: 0.4rem; font-size: var(--fs-md); line-height: 1.45; }
   .launch-tour-keys { gap: 0.25rem; margin-top: 0.5rem; }
   .launch-tour-after { margin-top: 0.5rem; }
-  .launch-tour-dots { margin-top: 0.75rem; }
+  .launch-tour-progress { margin-top: 0.75rem; }
   .launch-tour-buttons,
   .launch-tour-skips { display: inline-flex; vertical-align: middle; }
   .launch-tour-buttons { margin-top: 0.6rem; }

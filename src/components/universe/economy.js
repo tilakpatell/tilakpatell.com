@@ -33,11 +33,15 @@
 // everything in the list can be bought. A tier is never sold back.
 //
 // createEconomy({ saves, achievements, standingOf, rankOf, skillOf, cargo, later, cancel })
-//   → { credits, xp, level, owned, spent, earned, earn(what, n, { side }),
+//   → { credits, xp, level, owned, spent, earned, earn(what, n, { side, danger }),
 //   canBuy(item), buy(item), checkout(items), canSell(item), sell(item), log,
 //   spend(n), credit(n, why), owns(id), grant(ids), setCargo(cargo), record(), on(fn) → off, flush() }
 // deedToEarn(deed) → an EARN key or null; earnNote(earned) → { text, level }
 // or null; goodStanding(level) → boolean
+// A fight's pay (BY_DANGER) is scaled by where it's earned: its credits ×
+// (1 + DANGER_PAY × danger), the area's danger 0…1 (market/areas.js's areaOf),
+// so a hunter downed far out pays up to two and a half times one at the Core.
+// The xp isn't, so a pilot levels as fast anywhere.
 
 import { RANKS } from '../galaxy/ranks';
 import { CREWS } from './crews';
@@ -78,6 +82,11 @@ export const EARN = {
   allyMade: { credits: 25, xp: 10 },
   data: { credits: 5, xp: 1 }, // (exploration data sold at a dock, in fives: a credit of data a credit, and a fifth as much xp; explore/record.js)
 };
+// (the spec's section 2, "Combat and events": what's earned in a fight, or
+// for saving someone from one; not a place found, data sold, a quest or a war)
+export const BY_DANGER = Object.freeze(['killHunter', 'killAce', 'killCapital', 'killPirate', 'rescued', 'helped', 'hunterHelped']);
+export const DANGER_PAY = 1.5;
+const dangerOf = (what, v) => (BY_DANGER.includes(what) && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
 // What a deed (standing.js's, as the scene notes it) pays, as an EARN key,
 // or null. Only the deeds that help pay: hurting the law, the ordinary ships
 // or the pirates' pride costs standing and earns nothing, and a capital
@@ -396,9 +405,10 @@ export function createEconomy({
       const k = count(n);
       if (!known(EARN, what) || !k) return { credits: 0, xp: 0, levelUp: null };
       const rate = known(SIDE_RATES, side) ? SIDE_RATES[side] : 1;
+      const where = 1 + DANGER_PAY * dangerOf(what, opts?.danger);
       const was = levelOf(xp);
       const got = {
-        credits: Math.round(EARN[what].credits * k * rate),
+        credits: Math.round(EARN[what].credits * k * rate * where),
         xp: Math.round(EARN[what].xp * k * rate),
       };
       credits += got.credits;

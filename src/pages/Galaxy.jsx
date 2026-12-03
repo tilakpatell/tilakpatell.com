@@ -13,7 +13,10 @@ import EarnNote from '../components/universe/EarnNote';
 import { useEarn } from '../components/universe/useEarn';
 import { FIRST, parseSystem, systemById } from '../components/galaxy/systems';
 import { SITES, canLand } from '../components/galaxy/surface/sites';
-import { wayDown } from '../components/galaxy/gameLevels';
+import { wayDown, waysDown } from '../components/galaxy/gameLevels';
+import { WANTS, landChoice } from '../components/galaxy/landChoice';
+import LandChoice from '../components/galaxy/LandChoice.jsx'; // (named in full: landChoice.js is beside it)
+import { engineSupport, probeBrowser } from '../lib/bf2web/engineSupport.js';
 import { starfighterAt } from '../components/galaxy/surface/missions/starfighterMaps';
 import galaxyModule from '../components/galaxy/module';
 import surfaceModule from '../components/galaxy/surface/module';
@@ -47,6 +50,7 @@ import { TAB_KEY, readTab } from '../components/hangar/hangarRules';
 import { useSkills } from '../components/hangar/skills/useSkills';
 import FlightMenu from '../components/universe/menu/FlightMenu';
 import { useFlightMenu, useFlightMode } from '../components/universe/menu/useFlightMenu';
+import { flightQuiet } from '../components/universe/menu/dress';
 import { useControls } from '../components/universe/useControls';
 // a bump's and a crash's thud, by the hit law (lib/impact.js)
 const knockLaw = createImpacts();
@@ -211,6 +215,7 @@ export default function Galaxy() {
   const balk = useRef(0);
   useEffect(() => () => clearTimeout(balk.current), []);
   const [leaving, setLeaving] = useState(null); // { to } once you're on your way out of the page
+  const [choosing, setChoosing] = useState(null); // { id, crash } while a world's way down is asked (LandChoice.jsx)
   const [tucked, setTucked] = useState(() => local.get(PANEL_KEY) === 'tucked');
   const [intro, setIntro] = useState(() => {
     try {
@@ -235,10 +240,10 @@ export default function Galaxy() {
   // shuts it: otherwise the jump would stall behind it.
   const openYard = useCallback(
     (on) => {
-      if (on && (mapOpen || jumping || intro || leaving)) return;
+      if (on && (mapOpen || jumping || intro || leaving || choosing)) return;
       setYard(on);
     },
-    [setYard, mapOpen, jumping, intro, leaving],
+    [setYard, mapOpen, jumping, intro, leaving, choosing],
   );
   useEffect(() => {
     if (jumping && yard) setYard(false);
@@ -275,10 +280,11 @@ export default function Galaxy() {
   };
   // the quiet HUD (docs/superpowers/specs/2026-11-18-quiet-hud-design.md), as on the universe map: flying in the drawn galaxy, the
   // side panel, the site's nav, the corner's tools and the keys card go, and the flight menu (Esc) has them
-  const [drawing, setDrawing] = useState(false); // (the 3D drawing: GalaxyView's onLive)
-  const quiet = Boolean(ship) && drawing;
+  // (from the loading on, menu/dress.js's flightQuiet: the panel and the nav were up over "Plotting a course" and went as the galaxy came)
+  const [drawn, setDrawn] = useState('loading'); // (how far the 3D has got: GalaxyView's onLive)
+  const quiet = flightQuiet(ship, drawn);
   const [controls, setControls] = useControls();
-  const menuOk = quiet && !leaving && !mapOpen && !jumping && !intro && !yard;
+  const menuOk = quiet && !leaving && !choosing && !mapOpen && !jumping && !intro && !yard;
   const menu = useFlightMenu({ enabled: menuOk });
   const { openMenu, closeMenu, openShip } = menu;
   const menuOn = useRef(false);
@@ -307,15 +313,20 @@ export default function Galaxy() {
   // there's a surface to go down to; otherwise the scene puts you back
   const onCrash = useCallback(
     (id) => {
-      if (!id || !canLand(id) || leaving) return false;
-      // (a world bf2-web's engine plays: the engine's menu, and nothing of the surface fetched)
-      const { to, game } = wayDown(id);
-      if (!game) prefetchSurface();
+      if (!id || !canLand(id) || leaving || choosing) return false;
+      // (a world bf2-web's engine plays: which way down is asked once the crash has played, with neither side fetched
+      // yet; the scene puts the ship back off the planet meanwhile, which is where staying in orbit leaves it)
+      if (waysDown(id)) {
+        timer.current = setTimeout(() => setChoosing({ id, crash: true }), 700);
+        return false;
+      }
+      const { to } = wayDown(id);
+      prefetchSurface();
       setLeaving({ to, crash: true });
       timer.current = setTimeout(() => navigate(to), 700);
       return true;
     },
-    [leaving, navigate],
+    [leaving, choosing, navigate],
   );
   // Down onto the planet you're at, flown: the ship dives on it, the air
   // glows round it, and the runtime hands over to the surface's world,
@@ -334,9 +345,15 @@ export default function Galaxy() {
     (id, district = null, how = {}) => {
       if (!canLand(id) || leaving) return;
       audioContext();
+      // (a world bf2-web's engine plays has two ways down: asked side by side, unless the way is already said: a
+      // district, or how.free, is its open world)
+      if (!district && !how.free && waysDown(id)) {
+        setChoosing({ id });
+        return;
+      }
       const { to, game } = wayDown(id, district, how);
-      // (a world bf2-web's engine plays lands in the engine's menu: by the route, with no surface made or handed over;
-      // its free roam, how.free, is the surface's like any world's)
+      // (the engine's menu is reached by the route, with no surface made or handed over; the open world is the
+      // surface's like any world's)
       if (game) {
         leave(to, { land: true });
         return;
@@ -371,14 +388,45 @@ export default function Galaxy() {
     },
     [leave, leaving, navigate, ship, loadout, build, online.client, reduced, oathKept, skillFx.arms],
   );
+  // The way down picked (LandChoice.jsx): Battlefront by its route, through the landing's glow; the open world as any
+  // world's surface, made behind the loading screen and dived on. After a crash there is no ship to dive: either way
+  // goes by the route, through the crash's wash.
+  const pickWay = useCallback(
+    (way) => {
+      const asked = choosing;
+      if (!asked) return;
+      setChoosing(null);
+      const world = WANTS[way.id] === 'surface';
+      if (world && !asked.crash) {
+        land(asked.id, null, { free: true });
+        return;
+      }
+      if (world) prefetchSurface();
+      if (!asked.crash) {
+        leave(way.to, { land: true });
+        return;
+      }
+      setLeaving({ to: way.to, crash: true });
+      timer.current = setTimeout(() => navigate(way.to), 700);
+    },
+    [choosing, land, leave, navigate],
+  );
+  // a way meant (a pointer on its tile, the keys moved to it): that side's code comes ahead, and nothing of the other's
+  const wantWay = useCallback((way) => {
+    if (WANTS[way.id] === 'surface') {
+      prefetchSurface();
+      import('./GalaxySurface').catch(() => {});
+    } else import('./Battlefront').catch(() => {});
+  }, []);
+  // (whether this browser can run the engine at all, asked of the browser alone: no adapter is requested for a menu)
+  const choice = useMemo(() => (choosing ? landChoice(choosing.id, { name: systemById(choosing.id)?.name, runs: engineSupport(probeBrowser(window), { beforeIsolation: true, beforeAdapter: true }) }) : null), [choosing]);
+
   // near a planet you can land on: the surface's code, and its page's, come ahead
   useEffect(() => {
     if (!(at === 'planet' || at === 'cloudcity') || !canLand(current)) return;
-    // (a world bf2-web's engine plays: its launching page comes ahead instead)
-    if (wayDown(current).game) {
-      import('./Battlefront').catch(() => {});
-      return;
-    }
+    // (a world bf2-web's engine plays: neither way down is fetched until it is meant, wantWay; the open world never
+    // waits on Battlefront's, nor Battlefront on the surface's)
+    if (waysDown(current)) return;
     prefetchSurface();
     import('./GalaxySurface').catch(() => {});
   }, [at, current]);
@@ -600,11 +648,11 @@ export default function Galaxy() {
         skillFx={skillFx}
         powerPicks={powerPicks}
         net={online.client}
-        frozen={Boolean(leaving) || intro || yard || (menu.open && !online.on)}
+        frozen={Boolean(leaving) || Boolean(choosing) || intro || yard || (menu.open && !online.on)}
         quiet={quiet}
         controls={controls}
         onControls={setControls}
-        onLive={setDrawing}
+        onLive={setDrawn}
         hangar={yard}
         onHangar={jumping ? null : openYard}
         onEvent={onEvent}
@@ -626,7 +674,7 @@ export default function Galaxy() {
             onOpen={openYard}
             tab={hangarTab}
             onTab={setHangarTab}
-            enabled={yard || (!mapOpen && !jumping && !intro)}
+            enabled={yard || (!mapOpen && !jumping && !intro && !choosing)}
             ship={ship}
             shipName={crew?.ship ?? ''}
             live={live}
@@ -682,6 +730,8 @@ export default function Galaxy() {
           onShip={pickShip}
           online={online}
           onOnline={() => window.dispatchEvent(new CustomEvent('tp:pilot'))}
+          // (a touch screen's: the view isn't a thumb button while flying, the menu's Settings tab has it)
+          acts={[{ label: 'Change view', note: 'the cockpit, or behind the ship', run: () => view.current.seat?.() }]}
         />
       )}
       {!quiet && galaxyPanel(false)}
@@ -698,11 +748,12 @@ export default function Galaxy() {
           }}
         />
       )}
-      {ship && !leaving && !jumping && at && (at === 'planet' || at === 'cloudcity') && canLand(current) && (
+      {ship && !leaving && !choosing && !jumping && at && (at === 'planet' || at === 'cloudcity') && canLand(current) && (
         <button type="button" className="galaxy-land" onClick={() => land(current)}>
           <kbd>E</kbd> Land on {at === 'cloudcity' ? 'Cloud City' : sys.name}
         </button>
       )}
+      {choice && <LandChoice choice={choice} onPick={pickWay} onIntent={wantWay} onClose={() => setChoosing(null)} />}
       {exit && <div className="galaxy-exit" aria-hidden="true" />}
       {/* (the surface getting ready before the dive: Land's loading screen) */}
       <LoadingVeil shown={Boolean(leaving?.prep)} progress={landing.value} step={landing.step} title={`Preparing to land on ${sys.name}`} waiting={landingWait.waiting} onSkip={landingWait.onSkip} />

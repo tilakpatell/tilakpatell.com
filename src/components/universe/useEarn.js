@@ -14,8 +14,8 @@ const LEVEL_MS = 4500; // and a level reached, a while longer
 // Given the online client, an alliance made pays allyMade, once a pilot a
 // visit (made, ended and made again is still one).
 //
-// useEarn({ client }) → { pay(what, n = 1, side = null), note: { text,
-// level, n } | null }
+// useEarn({ client }) → { pay(what, n = 1, side = null, { danger }), note:
+// { text, level, n } | null } (danger: the area's, for a fight's pay)
 export function useEarn({ client = null } = {}) {
   const { economy } = useEconomy();
   const [queue] = useState(createPayQueue); // (earnRules.js: kept till the wallet's there)
@@ -46,8 +46,8 @@ export function useEarn({ client = null } = {}) {
   }, [economy, queue, show]);
 
   const pay = useCallback(
-    (what, n = 1, side = null) => {
-      for (const got of queue.pay(what, n, side)) show(got);
+    (what, n = 1, side = null, opts = {}) => {
+      for (const got of queue.pay(what, n, side, opts)) show(got);
     },
     [queue, show],
   );

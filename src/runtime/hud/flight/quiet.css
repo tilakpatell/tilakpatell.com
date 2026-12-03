@@ -96,3 +96,59 @@
   .universe-map:has(.fc-quiet:not([data-fight])) .universe-thumbs[data-quiet] :is(.universe-weapon, .hud-power) { opacity: 0; pointer-events: none; }
   .universe-thumbs[data-quiet]:not([data-awake]) :is(.universe-view, .universe-portalgun) { opacity: 0; pointer-events: none; }
 }
+
+/* A touch screen's thumbs, flying (measured in Chromium as a touch phone,
+   390 × 844 and 844 × 390, 2026-12-01). The corner had up to nine round
+   buttons in a fight (eleven on the screen with the menu's chip and the
+   jump), and the view and the portal gun came back with every touch, a
+   drag to steer among them, so they were never away. Now:
+   - the view and Rick's portal gun aren't thumb buttons while a ship flies:
+     they are the menu's (its Settings tab, "In flight"), a tap away and off
+     the screen. On foot the Switch keeps its place.
+   - the grid is three columns, not four: Boost in the corner, Fire beside
+     it, the nose's two over Boost, and for a fight the weapon over Fire and
+     the two powers over that.
+   - the nose's two are drawn as one rocker.
+   - the first-flight line stops short of the radar and the thumbs (upright
+     it lay under the radar, on its side across it and under Fire). */
+@media (pointer: coarse) {
+  :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] {
+    grid-template-columns: var(--touch-secondary) var(--touch-action) var(--touch-primary);
+    grid-template-rows: var(--touch-secondary) var(--touch-secondary) var(--touch-primary);
+    grid-template-areas:
+      'p2  p1     climb'
+      'out weapon climb'
+      '.   fire   boost';
+  }
+  :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] :is(.universe-view, .universe-portalgun) { display: none; }
+  :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climbs { gap: 0; }
+  :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climb { height: calc(var(--touch-secondary) + 4px); }
+  :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climb:first-child { border-radius: 16px 16px 0 0; border-bottom-color: rgb(255 255 255 / 0.14); }
+  :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climb:last-child { border-radius: 0 0 16px 16px; border-top: 0; }
+}
+@media (pointer: coarse) and (max-width: 767px) and (min-height: 501px) {
+  :root:root .universe-page[data-quiet] .universe-map[data-ship] .universe-hint.universe-hint {
+    left: var(--hud-edge, 12px);
+    right: 100px; /* (short of the nose's rocker, 64 px wide at the right edge) */
+    bottom: calc(226px + env(safe-area-inset-bottom, 0px)); /* (over the radar, whose top is 198 px up) */
+    max-width: none;
+    margin: 0;
+    translate: none;
+    text-align: left;
+    white-space: normal;
+  }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  :root:root .universe-page[data-quiet] .universe-map[data-ship] .universe-hint.universe-hint {
+    left: calc(160px + env(safe-area-inset-left, 0px)); /* (right of the radar) */
+    right: calc(var(--thumbs-r, 12px) + var(--thumbs-w, 0px) + 12px);
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    top: auto;
+    max-width: none;
+    margin: 0;
+    translate: none;
+    text-align: left;
+    white-space: normal;
+  }
+}
+

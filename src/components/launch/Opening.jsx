@@ -14,7 +14,10 @@ import './launch.css';
 // doesn't rise in again. A modal dialog, portalled outside #root: the page
 // behind it is inert while it's up (useLaunch's useFullPage). Esc skips a
 // first visit's welcome to the universe and takes a return's main way in;
-// on the tour it skips the intro.
+// on the tour it skips the intro. The main button has the focus from the
+// start, so Enter takes it, but its ring is drawn only once a key has been
+// pressed (data-keys, launch.css): a visitor with a mouse or a thumb never
+// asked for one.
 //
 // <Opening stage="welcome" | "tour" visit ways reduced map onPick tour={{ next, onDone, onSkipIntro, onCard }} />
 
@@ -26,6 +29,13 @@ export default function Opening({ stage, visit, ways, reduced = false, map, onPi
   useEffect(() => {
     if (frame.current) frame.current.scrollTop = 0;
   }, [stage]);
+  useEffect(() => {
+    const onKey = () => {
+      if (frame.current) frame.current.dataset.keys = '';
+    };
+    window.addEventListener('keydown', onKey, { once: true });
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   return createPortal(
     <div
       ref={frame}

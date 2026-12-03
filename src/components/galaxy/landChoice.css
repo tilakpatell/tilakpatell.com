@@ -1,0 +1,213 @@
+/* Which way down (LandChoice.jsx): over the galaxy as you land on a world
+   bf2-web's engine plays, Battlefront II and the open world side by side.
+   Drawn as the landing's mode menu is (surface/flow.css): a black field over
+   the flight (0.94 and more, never blurred: a blur over a canvas redrawn every
+   frame costs a frame), the ink white in every theme like type on a
+   photograph, the quiet words the dark theme's --muted (4.5:1 and more on
+   this black: dimmed by colour, never by fading). */
+.land-choice {
+  --land-ink: #f2f5f8;
+  --land-soft: #c9d0d7;
+  --land-muted: #a7afb9;
+  --land-line: rgb(242 245 248 / 0.2);
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  display: grid;
+  place-items: center;
+  padding: 24px 16px max(24px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--land-ink);
+  font-family: var(--font-bf-text, var(--font-sans));
+  /* (the game's Univers has no fi or fl of its own: the ligature draws blank) */
+  font-variant-ligatures: no-common-ligatures;
+  background: radial-gradient(120% 90% at 50% 10%, rgb(16 24 32 / 0.94), rgb(4 6 9 / 0.97) 70%);
+  animation: land-choice-in var(--t-base) ease-out both;
+}
+@keyframes land-choice-in {
+  from {
+    opacity: 0;
+  }
+}
+.land-choice-body {
+  width: min(1080px, 100%);
+}
+.land-choice-kicker {
+  margin: 0;
+  font: 600 var(--fs-xs) / 1.3 var(--font-bf-hud, var(--font-sans));
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--land-muted);
+}
+.land-choice-title {
+  margin: 4px 0 20px;
+  font: 700 var(--fs-title) / 1.1 var(--font-bf-hud, var(--font-sans));
+  letter-spacing: 0.04em;
+  color: inherit; /* (not the page's heading ink: this field is black in every theme) */
+}
+
+/* the two ways, side by side: each a tile the height of the other */
+.land-choice-ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.land-way {
+  display: flex;
+  min-height: clamp(280px, 52svh, 460px);
+  border: 1px solid var(--land-line);
+  background: #000; /* (the film's own black, so its frame doesn't show) */
+  transition:
+    border-color var(--t-fast) ease,
+    box-shadow var(--t-fast) ease;
+}
+.land-way[data-on],
+.land-way:hover,
+.land-way:focus-within {
+  border-color: var(--land-ink);
+}
+.land-way:focus-within {
+  box-shadow: 0 0 0 1px var(--land-ink);
+}
+.land-way-card {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+  padding: 20px 24px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* (the tile's frame shows where the keys are) */
+.land-way-card:focus-visible {
+  outline: none;
+}
+/* its picture: the film on the tile the keys are on, the other's poster,
+   quieter until it's the one; grey where the engine can't run */
+.land-way-card .land-way-film,
+.land-way-scrim {
+  position: absolute;
+  inset: 0;
+}
+.land-way-still {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.7);
+}
+.land-way[data-cant] .land-way-film {
+  filter: grayscale(1) brightness(0.55);
+}
+.land-way-scrim {
+  background: linear-gradient(to top, rgb(0 0 0 / 0.92), rgb(0 0 0 / 0.62) 42%, transparent 82%);
+}
+.land-way-card > :is(.land-way-title, .land-way-about, .land-way-state) {
+  position: relative;
+}
+.land-way-title {
+  font: 700 var(--fs-display-3) / 1.1 var(--font-bf-hud, var(--font-sans));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.land-way-about {
+  max-width: 44ch;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--land-soft);
+}
+.land-way-state {
+  font: 600 var(--fs-xs) / 1.4 var(--font-bf-hud, var(--font-sans));
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--land-muted);
+}
+
+/* the foot: the keys as the game prompts them (the house cap, in the game's
+   face and the line's ink) */
+.land-choice-keys {
+  --hud-key-face: var(--font-bf-hud, var(--font-mono));
+  --hud-key-weight: 700;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin: 16px 0 0;
+  font: 600 var(--fs-sm) / 1.3 var(--font-bf-hud, var(--font-sans));
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--land-muted);
+}
+.land-choice-key,
+.land-choice-stay {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.land-choice-stay {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.land-choice-stay:hover,
+.land-choice-stay:focus-visible {
+  color: var(--land-ink);
+}
+@media (pointer: coarse) {
+  .land-choice-stay {
+    min-height: 44px;
+  }
+}
+/* (no keys to press on a touch screen; Esc's prompt stays, it's a button) */
+@media (hover: none) and (pointer: coarse) {
+  .land-choice-key {
+    display: none;
+  }
+}
+/* a phone: one above the other, each still a thumb's height and more */
+@media (max-width: 640px) {
+  .land-choice {
+    place-items: start center;
+    padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+  }
+  .land-choice-title {
+    margin-bottom: 16px;
+  }
+  .land-choice-ways {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .land-way {
+    min-height: clamp(168px, 34svh, 280px);
+  }
+  .land-way-card {
+    padding: 16px;
+  }
+}
+/* a short, wide window (a phone on its side): the tiles give up height first */
+@media (max-height: 520px) and (min-width: 641px) {
+  .land-way {
+    min-height: 200px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .land-choice {
+    animation: none;
+  }
+}

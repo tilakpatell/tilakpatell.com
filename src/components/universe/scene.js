@@ -133,7 +133,9 @@ import { debugOn, debugPanel } from '../../lib/debugPanel';
 import { LEAN, OPEN_SPACE, PLANETS, SHIP, SOLIDS, autopilot, crashLoud, forward, headingTo, holdReach, isGoal, isPlace, noseOf, orbiting, parkAt, pulsedSpace, spawn, startAt, step } from './ship';
 import { coreStats } from './ships/profiles';
 import { SHOWS_FROM, engineList, jumpSize } from './ships/looks';
-import { areaOf } from './market/areas';
+import { areaOf, regionNote } from './regionOf'; // (the market's areaOf, with the Expanse's regions handed in)
+import { distanceOf } from './market/areas';
+import { harvest } from './market/harvest';
 import { EXPLORE, HOLD, SIGNS } from './words';
 import { GOODS } from './market/goods';
 import { MINED_OUT, WORKS, yieldOf } from './market/yields';
@@ -143,7 +145,7 @@ import { dropPod, nearPod, recoverInto } from './signatures/pod';
 import { hot } from '../../lib/three/canvasTexture';
 import { worthOf } from './explore/values';
 import { placeMarket, stationFor } from './market/trade';
-import { parseSectorKey, parseSpaceId } from '../../lib/space/address.js';
+import { parseSectorKey, parseSpaceId, sectorAt } from '../../lib/space/address.js';
 import { rowAt } from '../expanse/shared/gen';
 import { HYPER, destinationById, hyperState, parkFor, riftExit } from './nav';
 import { pilotId } from './pilotGoal';
@@ -252,6 +254,7 @@ import { spaceTime } from '../expanse/shared/gen';
 import { createScenePlaces } from './places/scenePlaces';
 import { createThingDrawers } from './things/drawers';
 import { createThingPlay } from './things';
+import { planetsAround } from './places/planetsAround';
 import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY } from './cabs';
 import { runtime } from '../../runtime';
 import { EARN, deedToEarn } from './economy';
@@ -792,7 +795,7 @@ export async function create(canvas, ctx) {
     prepare: (o) => sendAndWarm(o), // (declared further down)
     keyed: import.meta.env.DEV,
     onSector: (id) => {
-      if (inExpanse(id) && id !== 'E:0,0') state.note = { text: chartSector(id) ?? `The Expanse · ${id}`, until: wall() + 3.5 };
+      if (inExpanse(id) && id !== 'E:0,0') state.note = { text: chartSector(id) ?? regionNote(id) ?? `The Expanse · ${id}`, until: wall() + 3.5 };
     },
   });
   const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => warm(o), emit: (e) => emit(e), note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => size });
@@ -912,7 +915,27 @@ export async function create(canvas, ctx) {
     else if (press + 1 >= MINED_OUT) market.empty(id);
     return HOLD.stowed(got.map((g) => `${g.n} ${GOODS[g.good].name.toLowerCase()}`).join(', '));
   };
-  const thingPlay = createThingPlay({ sectors: () => expanse.sectors().values(), pay: (what, n) => pay(what, n), say: (text) => (state.note = { text, until: wall() + 3.5 }), travelling: () => Boolean(state.auto || state.jump), universe, reduced, stow });
+  // a generated planet's harvest from its orbit into the hold (market/harvest.js: one economy, the
+  // market's), counted a visit by its id as a field's presses are
+  const reap = ({ traits, id, sector }) => {
+    const market = props.market;
+    if (!market || !state.kind) return null;
+    const cube = [sector?.sx ?? 0, sector?.sy ?? 0, sector?.sz ?? 0];
+    const press = worked.get(id) ?? 0;
+    const r = harvest({ market, crew: state.kind, room: state.core.hold, traits, id, press, sector: cube, d: distanceOf(cube) });
+    if (r.got.length) worked.set(id, press + 1);
+    return r.said;
+  };
+  reap.ready = () => Boolean(props.market && state.kind);
+  // (the surveys' log: none in a private window, where the store throws)
+  const localStore = () => {
+    try {
+      return typeof window !== 'undefined' ? window.localStorage : null;
+    } catch {
+      return null;
+    }
+  };
+  const thingPlay = createThingPlay({ sectors: () => expanse.sectors().values(), pay: (what, n) => pay(what, n), say: (text) => (state.note = { text, until: wall() + 3.5 }), travelling: () => Boolean(state.auto || state.jump), universe, reduced, stow, store: localStore(), reap });
   // and the big things, the Maw and the big stars, as landmarks on the sky, upright in the world (landmarks.js)
   const landmarks = createLandmarks(map, { skyFar: SKY_FAR });
   await breathe();
@@ -941,10 +964,9 @@ export async function create(canvas, ctx) {
   // where you look (within NAME_CONE of the nose), where it's real, picked
   // or where you're going; on foot, only near or picked; with no ship (or
   // the whole map in view), all
-  // (it's asked for every name, every frame: the ship's nose worked out once
-  // for the way it's pointing, and one record handed to nameShows, not a
-  // nose and a record made for each name)
-  const nameIn = { k: 1, station: false, picked: false, viewAll: false, onFoot: false, noseDot: -1 };
+  // (asked for every name, every frame: the nose worked out once for the way it
+  // points, and one record handed to nameShows, not one made for each name)
+  const nameIn = { id: null, k: 1, station: false, picked: false, viewAll: false, onFoot: false, noseDot: -1 };
   const nameNose = { h: NaN, p: NaN, b: NaN, at: null };
   const namedNose = (s) => {
     const p = s.pitch || 0;
@@ -968,6 +990,7 @@ export async function create(canvas, ctx) {
       noseDot = (n[0] * dx + n[1] * dy + n[2] * dz) / (Math.sqrt(dx * dx + dy * dy + dz * dz) || 1);
     }
     nameIn.k = farStars.kOf(id) ?? landmarks.kOf(id) ?? 1;
+    nameIn.id = id; // (a far neighbourhood's worlds named by one: aim.js's crowded)
     nameIn.station = byId(id)?.kind === 'core';
     nameIn.picked = id === state.sel || id === state.aim || id === state.auto?.id || id === state.jump?.id;
     nameIn.viewAll = (!flying() && !onFoot()) || state.view === 'map';
@@ -1152,8 +1175,10 @@ export async function create(canvas, ctx) {
   };
   // something worth paying for (economy.js's EARN): the page earns it into
   // the wallet, for the universe you're in
+  // (with the danger where the ship is: a fight pays more far out, economy.js's BY_DANGER)
+  const dangerHere = () => (state.ship ? areaOf(sectorAt(state.ship.x, state.ship.y ?? 0, state.ship.z)).danger : 0);
   const pay = (what, n = 1) => {
-    if (what) emit({ type: 'earn', what, n, side: sideHere()?.id ?? null });
+    if (what) emit({ type: 'earn', what, n, side: sideHere()?.id ?? null, danger: dangerHere() });
   };
   // something you did: noted, and if it changed what you are, said; and
   // paid for, if it pays (`as`: what it pays as, when it's more than the
@@ -6409,6 +6434,7 @@ export async function create(canvas, ctx) {
         farFights: (state.fights ?? []).map((f) => ({ id: f.id, x: f.at[0], z: f.at[2], label: fightLabel(f.at) })), // (Fighting near …, for the nav map)
         front: front?.where() ?? null, // (the crew's war, for the nav map)
         place: places.here()?.id ?? null, docked: places.docked(), t: state.spaceT, // (the generated place it's at, docked or not, and the shared clock)
+        generated: planetsAround(expanse.sectors().values(), s, state.spaceT, { surveyed: new Set(thingPlay.surveys()) }), // (the generated planets round the ship, for the nav map: places/genMarks.js)
       };
     },
     // the whole map: the view pulls out while you keep the ship (false

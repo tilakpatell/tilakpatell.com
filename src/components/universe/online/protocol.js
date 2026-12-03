@@ -25,8 +25,10 @@
 //           on the site, lv: level (economy.js's, 1 to 11), f: factions
 //           { s: side (sides.js), st: { law, civil, outlaw } standing.js's
 //           level names, w: war, o: the side sworn to in it (galaxy/sides.js),
-//           r: rank on that side (galaxy/ranks.js) } or none; a build older
-//           than these sends neither: level 1, nobody's }  on joining, and on any change
+//           r: rank on that side (galaxy/ranks.js) } or none, t: [hold, scanner]
+//           the tiers the hull wears (ships/looks.js's SHOWS_FROM: its cargo pods
+//           and dish), or none at Mk I; a build older than these sends none of
+//           them: level 1, nobody's, Mk I }  on joining, and on any change
 //   pose  [x, y, z, heading, pitch, bank, speed, vy, flags, shields, sec?]  ten times a second while flying
 //         (sec: out in the Expanse, its sector, 'E:sx,sz' or, off the middle
 //         layer, 'E:sx,sz,sy', and x, y and z then from that sector's middle;
@@ -143,14 +145,29 @@ export const FAST = 5000;
 const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-// a hello: { name, kind, loadout, build, looks, kills, where }, or null if it
+// a hello: { name, kind, loadout, build, looks, kills, where, level, factions,
+// tiers }, or null if it
 // isn't one (a loadout is only ever outfit.js's ids, never a colour or a
 // shape: the factory's for anything else, or from a pilot whose site is
 // older than the hangar; a build only ever shipyard/parts.js's modules, or
 // null, the stock ship)
 export function readHello(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
-  return { name: cleanName(data.n) ?? 'Pilot', kind: parseShip(data.k), loadout: readOutfit(data.o, data.p), build: readBuildWire(data.b), looks: readLooksWire(data), kills: Math.floor(num(data.c, 0, 9999) ?? 0), where: cleanWhere(data.w), level: Math.floor(num(data.lv, 1, XP_LEVELS.length) ?? 1), factions: readFactions(data.f) };
+  return { name: cleanName(data.n) ?? 'Pilot', kind: parseShip(data.k), loadout: readOutfit(data.o, data.p), build: readBuildWire(data.b), looks: readLooksWire(data), kills: Math.floor(num(data.c, 0, 9999) ?? 0), where: cleanWhere(data.w), level: Math.floor(num(data.lv, 1, XP_LEVELS.length) ?? 1), factions: readFactions(data.f), tiers: readTiersWire(data.t) };
+}
+
+// The tiers a hull wears, for a hello's `t` ([hold, scanner], whole numbers 1
+// to 5), and back: nothing goes at Mk I (an older build's hello reads the same),
+// and anything else reads as Mk I, so a forged tier draws no more than Mk V's
+const WORN = ['hold', 'scanner'];
+const tierWire = (v) => (Number.isInteger(v) && v >= 1 && v <= 5 ? v : 1);
+export function writeTiersWire(tiers) {
+  const t = WORN.map((s) => tierWire(tiers?.[s]));
+  return t.some((v) => v > 1) ? t : null;
+}
+export function readTiersWire(t) {
+  const list = Array.isArray(t) ? t : [];
+  return Object.fromEntries(WORN.map((s, i) => [s, tierWire(list[i])]));
 }
 
 // A pilot's factions (relations.js's shape), for a hello's `f`: only what

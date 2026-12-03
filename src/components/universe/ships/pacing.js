@@ -21,12 +21,14 @@ import { TIER_PRICE } from './tiers';
 export const PLAY = Object.freeze({
   kills: [0.8, 1.1, 1.3, 1.5, 1.7], // hunters a minute, a fight in three: a better ship kills quicker
   killPay: (EARN.killHunter.credits + EARN.killPirate.credits) / 2,
-  danger: [1.15, 1.3, 1.5, 1.8, 2.1], // the region's pay (×(1 + 1.5 × danger)) where a tier's pilot works
+  danger: [1.15, 1.3, 1.5, 1.8, 2.1], // a fight's pay where a tier's pilot works (economy.js's ×(1 + DANGER_PAY × danger); the test holds it to the game's)
   systemsAt: [1.2, 2.4, 3, 3, 3], // systems scanned a minute: the scanner's reach, and the flying between
   planets: 3, // planets a system
   workAt: [2, 4, 8, 14, 24], // sectors from the Core a tier's pilot works
   specialty: 70, // a mid specialty's base
   runMinutes: [6, 6, 8, 10, 12], // a buy, a haul and a sale: longer hauls further out
+  chain: 55, // a made good's base (machinery's), bought where it's made and sold where it's needed
+  chainMinutes: [4, 4, 5, 5, 6], // the two stations near each other: the same sector, or the next
 });
 
 // a tier's play, or between two (a pilot part way through buying the next)
@@ -51,7 +53,9 @@ export function perMinute(tier, ship = 'neutral') {
   // (a hold sold at one station: each unit takes a step off the next, PRICE.step)
   const sold = Math.max(PRICE.floor, 1 - (PRICE.step * hold) / 2);
   const margin = PLAY.specialty * (haul * sold - PRICE.home * PRICE.spread);
-  const trade = (hold * margin) / at(PLAY.runMinutes, tier);
+  // (or along the chain, a maker to its buyer close by, no haul: the playtest's find; the better of the two)
+  const chain = PLAY.chain * (PRICE.need * sold - PRICE.make * PRICE.spread);
+  const trade = Math.max(hold * margin / at(PLAY.runMinutes, tier), hold * chain / at(PLAY.chainMinutes, tier));
   return { combat, explore, trade, mean: (combat + explore + trade) / 3 };
 }
 

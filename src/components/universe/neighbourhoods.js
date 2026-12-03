@@ -24,6 +24,8 @@
 // NEIGHBOURHOOD_OF: id (a world or a wonder) → its neighbourhood's id
 // memberAt(id) → [x, y, z] for a member or a landmark, null for anything else
 
+import { sectorAt } from '../../lib/space/address';
+
 export const NEIGHBOURHOODS = Object.freeze([
   {
     id: 'heroes',
@@ -91,6 +93,20 @@ export const NEIGHBOURHOOD_OF = Object.freeze(Object.fromEntries(NEIGHBOURHOODS.
 
 const BY_ID = new Map(NEIGHBOURHOODS.map((n) => [n.id, n]));
 export const neighbourhoodById = (id) => BY_ID.get(id) ?? null;
+
+// the neighbourhood whose worlds, landmarks or middle are in a sector ([sx, sy, sz]), or null
+// (light: what the chart and regionOf.js both ask, with no generator behind it)
+let owned = null;
+export function neighbourhoodInSector([sx, sy, sz]) {
+  if (!owned) {
+    owned = new Map();
+    for (const n of NEIGHBOURHOODS) {
+      for (const id of [...Object.keys(n.members), ...Object.keys(n.landmarks)]) owned.set(sectorAt(...memberAt(id)).join(','), n);
+      owned.set(sectorAt(...n.centre).join(','), n);
+    }
+  }
+  return owned.get(`${sx},${sy},${sz}`) ?? null;
+}
 
 export const offsetFrom = (n, [dx, dy, dz]) => [n.centre[0] + dx, n.centre[1] + dy, n.centre[2] + dz];
 

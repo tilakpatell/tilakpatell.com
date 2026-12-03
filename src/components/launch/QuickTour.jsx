@@ -54,23 +54,24 @@ export default function QuickTour({ next = 'crawl', map, onDone, onSkipIntro, on
 
   return (
     <div className="welcome-main launch-tour-main">
-      <p className="welcome-name">
-        A quick tour
-        <span className="launch-tour-count">
-          {i + 1} of {cards.length}
-        </span>
-      </p>
+      <p className="welcome-name">A quick tour</p>
       <div className="launch-tour-deck" aria-live="polite">
         {cards.map((c, n) => (
           <Card key={c.id} card={c} shown={n === i} touch={touch} />
         ))}
       </div>
 
-      <div className="launch-tour-dots" aria-hidden="true">
-        {cards.map((c, n) => (
-          <span key={c.id} data-on={n === i ? '' : undefined} data-seen={n < i ? '' : undefined} />
-        ))}
-      </div>
+      {/* (how far through: the marks, and the count beside them) */}
+      <p className="launch-tour-progress">
+        <span className="launch-tour-dots" aria-hidden="true">
+          {cards.map((c, n) => (
+            <span key={c.id} data-on={n === i ? '' : undefined} data-seen={n < i ? '' : undefined} />
+          ))}
+        </span>
+        <span className="launch-tour-count">
+          {i + 1} of {cards.length}
+        </span>
+      </p>
       <div className="welcome-buttons launch-tour-buttons">
         <button ref={go} type="button" className="btn btn-primary btn-lg" onClick={forward}>
           {last ? NEXT[next] : 'Next'} <IconGo className="h-4 w-4" aria-hidden="true" />
