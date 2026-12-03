@@ -113,15 +113,15 @@ export const PLAN = [
 
 // the doors that open (doors.js): where each stands, which way it faces
 // (yaw from +z), its size and its leaves, and what is through it
-const door = (id, o) => ({ id, place: o.place ?? id, at: o.at, y: o.y === undefined ? F : o.y, faces: o.faces, w: o.w, h: o.h, leaves: o.leaves ?? 2, room: o.room ?? null, kind: o.room ? 'room' : 'gate', ...(o.shut ? { shut: o.shut } : {}) });
+const door = (id, o) => ({ id, place: o.place ?? id, at: o.at, y: o.y === undefined ? F : o.y, faces: o.faces, w: o.w, h: o.h, leaves: o.leaves ?? 2, room: o.room ?? null, kind: o.room ? 'room' : 'gate', ...(o.shut ? { shut: o.shut } : {}), ...(o.plain ? { plain: true } : {}) });
 export const DOORS = [
   door('great-doors', { at: [50.2, 8], faces: E, w: 5, h: 9, room: 'greatHall' }),
   door('courtyard-door', { at: [13.2, -24], faces: E, w: 3.2, h: 5.6, room: 'staircase' }),
   door('viaduct-gate', { at: [BRIDGES.viaduct.from[0] - 3, BRIDGES.viaduct.from[2] + 2.3], faces: across(BRIDGES.viaduct) + Math.PI, w: 5.2, h: 7.4 }),
   door('bridge-gate', { at: [BRIDGES.covered.from[0] + 3, BRIDGES.covered.from[2] + 0.7], faces: across(BRIDGES.covered) + Math.PI, w: 4, h: 5.6 }),
-  door('boathouse', { at: [-25, 47.4], y: 1.2, faces: Math.PI, w: 2, h: 3, leaves: 1, room: 'boathouse' }),
+  door('boathouse', { at: [-25, 47.4], y: 1.2, faces: Math.PI, w: 2, h: 3, leaves: 1, room: 'boathouse', plain: true }),
   door('owlery', { at: [-30, -262.4], y: 50, faces: S, w: 1.6, h: 3, leaves: 1, room: 'owlery' }),
-  door('greenhouse-door', { at: [150, 29], y: null, faces: Math.PI, w: 1.8, h: 2.6, shut: 'Go in' }),
+  door('greenhouse-door', { at: [150, 29], y: null, faces: Math.PI, w: 1.8, h: 2.6, shut: 'Go in', plain: true }),
 ].map((d) => ({ ...d, name: placeById(d.place)?.door ?? d.id }));
 
 // What a figure walks into: each standing part’s outline on the ground

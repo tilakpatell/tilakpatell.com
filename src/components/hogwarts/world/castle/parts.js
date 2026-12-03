@@ -450,7 +450,22 @@ export function viaduct(ctx, s) {
     const g = Math.min(ctx.ground(px, pz), ctx.ground(px + c * w * 0.5, pz - sn * w * 0.5), ctx.ground(px - c * w * 0.5, pz + sn * w * 0.5));
     if (top - g > 0.3) {
       m.tone(TONES.pier);
-      m.box('rubble', { at: [px, g - 2, pz], size: [pierW, top - g + 2, w + 0.6], turn });
+      // (the pier runs on up between its arches to the deck’s underside, a pilaster proud of the spandrels:
+      // stopped at the springing, its corners stood out past the arches’ feet on a sloping deck)
+      const under = deck(u / L) - 1.3;
+      m.box('rubble', { at: [px, g - 2, pz], size: [pierW, under - g + 2, w + 0.6], turn });
+      if (!ctx.far) {
+        // its footing, a course wider; an impost where the arches spring; a refuge on the parapet over it
+        m.tone(TONES.plinth);
+        m.box('rubble', { at: [px, g - 2, pz], size: [pierW + 0.7, Math.min(3.2, top - g + 2), w + 1.3], turn });
+        m.tone(TONES.pale);
+        m.box('ashlar', { at: [px, top - 0.2, pz], size: [pierW + 0.35, 0.35, w + 0.95], turn });
+        m.tone(TONES.stone);
+        for (const side of [1, -1]) {
+          const [rx, , rz] = P(u, side * (w / 2 + 0.1), 0);
+          m.box('ashlar', { at: [rx, deck(u / L) - 0.4, rz], size: [pierW + 0.2, 1.75, 0.7], turn });
+        }
+      }
     }
   }
   // each span: the arch’s curve, the spandrels from it up to the deck’s underside, the soffit
@@ -477,6 +492,24 @@ export function viaduct(ctx, s) {
       }
       m.tone(TONES.plinth);
       m.quad('rubble', P(ua1, w / 2, ya1), P(ua0, w / 2, ya0), P(ua0, -w / 2, ya0), P(ua1, -w / 2, ya1));
+      if (!ctx.far) {
+        // the arch’s ring of voussoirs, proud of the spandrel on both faces
+        const R = r + 0.5;
+        const o0 = [cu + Math.cos(a0) * R, spring + Math.sin(a0) * R];
+        const o1 = [cu + Math.cos(a1) * R, spring + Math.sin(a1) * R];
+        m.tone(TONES.pale);
+        for (const side of [1, -1]) {
+          const v = side * (w / 2 + 0.14);
+          const q = side > 0 ? [P(ua0, v, ya0), P(ua1, v, ya1), P(o1[0], v, o1[1]), P(o0[0], v, o0[1])] : [P(ua1, v, ya1), P(ua0, v, ya0), P(o0[0], v, o0[1]), P(o1[0], v, o1[1])];
+          m.quad('ashlar', ...q);
+          // (and the ring’s own soffit lip and back, so it has a thickness)
+          const vi = (side * w) / 2;
+          const lip = side > 0 ? [P(ua1, v, ya1), P(ua0, v, ya0), P(ua0, vi, ya0), P(ua1, vi, ya1)] : [P(ua0, v, ya0), P(ua1, v, ya1), P(ua1, vi, ya1), P(ua0, vi, ya0)];
+          m.quad('ashlar', ...lip);
+          const back = side > 0 ? [P(o0[0], v, o0[1]), P(o1[0], v, o1[1]), P(o1[0], vi, o1[1]), P(o0[0], vi, o0[1])] : [P(o1[0], v, o1[1]), P(o0[0], v, o0[1]), P(o0[0], vi, o0[1]), P(o1[0], vi, o1[1])];
+          m.quad('ashlar', ...back);
+        }
+      }
     }
   }
   // the deck and its parapets

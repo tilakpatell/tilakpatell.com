@@ -58,16 +58,30 @@ export const PLACED = [
 
 // metres from a prop its light cut takes over (three’s LOD switches it as it draws)
 export const NEAR = 70;
+// metres from a prop past which it is not drawn at all (the haze has it by then)
+export const GONE = 620;
 
 // A model as a mesh a material: its parts baked where they stand and merged by the material they wear, so
 // a carriage of ninety parts is the two or three draws its materials are. (An attribute not every part has
 // is let go, so the merge never fails on one.)
+const floats = (a) => {
+  const f = new Float32Array(a.count * a.itemSize);
+  for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
+  return new THREE.BufferAttribute(f, a.itemSize);
+};
 export function flatten(scene) {
   scene.updateMatrixWorld(true);
   const by = new Map();
   scene.traverse((m) => {
     if (!m.isMesh || m.isSkinnedMesh) return;
-    const g = m.geometry.clone().applyMatrix4(m.matrixWorld);
+    const g = m.geometry.clone();
+    // (a cut’s positions are packed as integers the part’s own matrix unpacks: as plain floats first, or
+    // baking that matrix into them clamps the whole part away)
+    for (const k of ['position', 'normal', 'tangent']) {
+      const a = g.attributes[k];
+      if (a && (a.isInterleavedBufferAttribute || !(a.array instanceof Float32Array) || a.normalized)) g.setAttribute(k, floats(a));
+    }
+    g.applyMatrix4(m.matrixWorld);
     if (!by.has(m.material)) by.set(m.material, []);
     by.get(m.material).push(g);
   });
@@ -85,12 +99,7 @@ export function flatten(scene) {
     for (const k of shared) {
       const kinds = new Set(same.map((g) => `${g.attributes[k].array.constructor.name}:${g.attributes[k].normalized}:${g.attributes[k].isInterleavedBufferAttribute ? 1 : 0}`));
       if (kinds.size === 1 && !same[0].attributes[k].isInterleavedBufferAttribute) continue;
-      for (const g of same) {
-        const a = g.attributes[k];
-        const f = new Float32Array(a.count * a.itemSize);
-        for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
-        g.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize));
-      }
+      for (const g of same) g.setAttribute(k, floats(g.attributes[k]));
     }
     const geometry = same.length === 1 ? same[0] : mergeGeometries(same, false);
     for (const g of [...list, ...same]) if (g !== geometry) g.dispose();
@@ -120,10 +129,10 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
     return o.matrix;
   };
   const made = [];
-  const dress = (m) => {
-    m.castShadow = shadows;
+  const dress = (m, { cast = true, mirror = true } = {}) => {
+    m.castShadow = shadows && cast;
     m.receiveShadow = shadows;
-    onMesh(m);
+    if (mirror) onMesh(m);
     return m;
   };
   const ready = Promise.all(
@@ -143,7 +152,7 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
               mine.forEach((p, i) => inst.setMatrixAt(i, frame(p)));
               inst.instanceMatrix.needsUpdate = true;
               inst.computeBoundingSphere();
-              dress(inst);
+              dress(inst, { cast: mine.length < 8 });
               group.add(inst);
             }
             return;
@@ -154,9 +163,13 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
             flat.forEach((f, i) => {
               if (!f) return;
               const o = new THREE.Group();
-              for (const { geometry, material } of f) o.add(dress(new THREE.Mesh(geometry, material)));
+              // (only the near cut casts: the cascades reach sixty metres, and the light cut would be drawn
+              // into each of them for a shadow no one is near enough to see; only the light cut is mirrored)
+              for (const { geometry, material } of f) o.add(dress(new THREE.Mesh(geometry, material), { cast: i === 0, mirror: i === flat.length - 1 }));
               lod.addLevel(o, i === 0 ? 0 : NEAR);
             });
+            // (and past GONE metres nothing: the station is not drawn from the castle, nor the hut from the pitch)
+            lod.addLevel(new THREE.Object3D(), GONE);
             group.add(lod);
           }
         })

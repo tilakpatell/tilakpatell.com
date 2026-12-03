@@ -77,7 +77,7 @@ function sidesOf(outline) {
   return { pts, normals };
 }
 
-export function surround(m, { at, turn, outline, fw = 0.22, depth = 0.35, splay = 0.12, mat = 'ashlar', from = 0 }) {
+export function surround(m, { at, turn, outline, fw = 0.22, depth = 0.35, splay = 0.12, mat = 'ashlar', from = 0, glow = 0 }) {
   const { L, D } = frameOf(at, turn);
   const { pts, normals } = sidesOf(outline);
   for (let i = 0; i < pts.length - 1; i++) {
@@ -86,7 +86,10 @@ export function surround(m, { at, turn, outline, fw = 0.22, depth = 0.35, splay 
     const mid = [(n0[0] + n1[0]) / 2, (n0[1] + n1[1]) / 2];
     const P = (pt, n, k, o) => L(pt[0] + n[0] * k, pt[1] + n[1] * k, o);
     // the reveal, looking into the opening; the face; the splay back to the wall
+    // (the reveal is what a lit window’s light falls on: it carries the window’s threshold)
+    m.lit(glow);
     faced(m, mat, P(p, n0, 0, from), P(q, n1, 0, from), P(q, n1, 0, depth), P(p, n0, 0, depth), D(-mid[0], -mid[1], 0));
+    m.lit(0);
     faced(m, mat, P(p, n0, 0, depth), P(q, n1, 0, depth), P(q, n1, fw, depth), P(p, n0, fw, depth), D(0, 0, 1));
     faced(m, mat, P(p, n0, fw, depth), P(q, n1, fw, depth), P(q, n1, fw + splay, from), P(p, n0, fw + splay, from), D(mid[0], mid[1], 0.6));
   }
@@ -102,10 +105,15 @@ export function windowAt(ctx, { at, turn, w, h, pointed = true, lights = w > 2.4
   if (ctx.far) return;
   const { L } = frameOf(at, turn);
   m.tone(TONES.pale);
-  surround(m, { at, turn, outline, fw, depth, splay: fw * 0.6 });
+  // (what the window’s own light falls on when it is lit: its reveal and its sill; the mullions stay
+  // dark against the pane, which is how a lit window shows its lights)
+  const glow = glass === 'glass' ? (lit ?? 0) : 0;
+  surround(m, { at, turn, outline, fw, depth, splay: fw * 0.6, glow });
   // the sill: a slab thrown out under the opening, a thinner course under it
   const sw = w + 2 * fw + 0.3;
+  m.lit(glow);
   m.box('ashlar', { at: L(0, -0.24, (depth + 0.22) / 2), size: [sw, 0.24, depth + 0.22], turn });
+  m.lit(0);
   m.box('ashlar', { at: L(0, -0.42, (depth + 0.04) / 2), size: [sw - 0.3, 0.18, depth + 0.04], turn });
   // the mullions between its lights, each up to the arch over it, and a transom across a tall one
   const bar = Math.min(0.2, 0.08 + w * 0.03);

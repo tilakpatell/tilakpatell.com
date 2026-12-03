@@ -30,7 +30,7 @@ export const HUT = {
   at: [DOOR.at[0] - 5.6, DOOR.at[1]],
   r: 4.4,
   // (for castle/doors.js: the hut’s door, on its east face, to its one room)
-  door: { id: 'hut', place: 'hut', at: [DOOR.at[0] - 1.15, DOOR.at[1]], y: null, faces: DOOR.faces, w: 1.7, h: 2.7, leaves: 1, room: 'hut', kind: 'room', name: 'Hagrid’s hut' },
+  door: { id: 'hut', place: 'hut', at: [DOOR.at[0] - 1.15, DOOR.at[1]], y: null, faces: DOOR.faces, w: 1.7, h: 2.7, leaves: 1, room: 'hut', kind: 'room', name: 'Hagrid’s hut', plain: true },
 };
 export const PADDOCK = { at: placeById('paddock').at, r: 16, gate: Math.PI / 2 }; // (its gate toward the hut)
 const PUMPKINS = placeById('pumpkins').at;

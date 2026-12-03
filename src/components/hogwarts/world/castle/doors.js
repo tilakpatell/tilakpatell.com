@@ -68,7 +68,8 @@ export function createDoors({ materials, ground, doors = DOORS, hasRoom = regist
     const fx = Math.sin(d.faces);
     const fz = Math.cos(d.faces);
     // (a portal in orders stepping in to the leaves, on plinths, over steps: relief.js; a small door has fewer)
-    portal(mesh, { at: [d.at[0] - fx * 0.05, y, d.at[1] - fz * 0.05], turn: d.faces, w: d.w, h: d.h, orders: d.w > 3 ? 3 : 2, depth: d.w > 4 ? 1.2 : d.w > 3 ? 0.8 : 0.45, steps: d.plain ? 0 : d.w > 3 ? 3 : 1 });
+    // (a door in a model’s own wall, the hut’s, a glasshouse’s, the boathouse’s, has that wall’s frame, not a portal)
+    if (!d.plain) portal(mesh, { at: [d.at[0] - fx * 0.05, y, d.at[1] - fz * 0.05], turn: d.faces, w: d.w, h: d.h, orders: d.w > 3 ? 3 : 2, depth: d.w > 4 ? 1.2 : d.w > 3 ? 0.8 : 0.45, steps: d.w > 3 ? 3 : 1 });
     mesh.tone([0.008, 0.007, 0.006]);
     mesh.shape('iron', { at: [d.at[0] - fx * 0.02, y, d.at[1] - fz * 0.02], turn: d.faces, outline: archOutline(d.w, d.h, { pointed: true, segs: 4 }) });
   }
