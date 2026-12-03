@@ -14,7 +14,9 @@
 //   t), pod() → the cargo pod or null, setPod(pod | null), know(station, t),
 //   known() → [station] (newest first), wearOf(crew) → 0…1, setWear(crew, w,
 //   { quiet }) (ships/repairs.js's hull wear, kept beside the hold; quiet:
-//   saved but not told, as a fight wears it hit by hit), jobs() → [job] (contracts.js's, the
+//   saved but not told, as a fight wears it hit by hit), insuredOf(crew) →
+//   credits, insure(crew, worth), claim(crew) → the worth insured, cleared
+//   (sinks.js's: the hold insured at a dock, claimed when shot down), jobs() → [job] (contracts.js's, the
 //   deliveries taken on), addJob(job), dropJob(id), changed(), on(fn) → off, flush() }
 //   (the pod: signatures/pod.js's, one at a time, kept in tp-market)
 // SHIPS_KEY, MARKET_KEY, EMPTY_FOR (ms a field stays empty), KEEP (the most of each kept),
@@ -47,6 +49,8 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
   for (const [crew, s] of Object.entries(ships)) if (isObject(s)) holds[crew] = readHold(s.hold);
   const wear = {};
   for (const [crew, s] of Object.entries(ships)) if (isObject(s) && Number.isFinite(s.wear) && s.wear > 0) wear[crew] = Math.min(1, s.wear);
+  const insured = {};
+  for (const [crew, s] of Object.entries(ships)) if (isObject(s) && Number.isFinite(s.insured) && s.insured > 0) insured[crew] = Math.floor(s.insured);
   const yours = {};
   for (const [k, e] of Object.entries(isObject(raw.yours) ? raw.yours : {})) if (isObject(e) && Number.isFinite(e.n) && Number.isFinite(e.t)) yours[k] = { n: e.n, t: e.t };
   const emptied = {};
@@ -86,8 +90,8 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
 
   const write = () => {
     pending = null;
-    const crews = new Set([...Object.keys(holds), ...Object.keys(wear)]);
-    saves?.set(SHIPS_KEY, Object.fromEntries([...crews].map((crew) => [crew, { hold: (holds[crew] ?? []).map((l) => ({ ...l, from: { ...l.from } })), ...(wear[crew] > 0 ? { wear: wear[crew] } : {}) }])));
+    const crews = new Set([...Object.keys(holds), ...Object.keys(wear), ...Object.keys(insured)]);
+    saves?.set(SHIPS_KEY, Object.fromEntries([...crews].map((crew) => [crew, { hold: (holds[crew] ?? []).map((l) => ({ ...l, from: { ...l.from } })), ...(wear[crew] > 0 ? { wear: wear[crew] } : {}), ...(insured[crew] > 0 ? { insured: insured[crew] } : {}) }])));
     saves?.set(MARKET_KEY, { yours: keepLast(yours, KEEP), emptied: keepLast(emptied, KEEP), salvaged: [...salvagedSet].slice(-KEEP), pod, known: keepLast(known, KNOWN_KEEP), jobs });
   };
   // (saved a moment later; told to the listeners unless quiet)
@@ -167,6 +171,19 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
       if (next > 0) wear[crew] = next;
       else delete wear[crew];
       changed({ quiet });
+    },
+    insuredOf: (crew) => insured[crew] ?? 0,
+    insure(crew, worth) {
+      if (!Number.isFinite(worth) || worth <= 0) return;
+      insured[crew] = Math.floor(worth);
+      changed();
+    },
+    claim(crew) {
+      const was = insured[crew] ?? 0;
+      if (!was) return 0;
+      delete insured[crew];
+      changed();
+      return was;
     },
     jobs: () => jobs.map((j) => ({ ...j })),
     addJob(job) {
