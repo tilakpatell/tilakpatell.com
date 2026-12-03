@@ -76,6 +76,9 @@ export function createLandmarks({ house = null, materials, ground, tier = 'high'
   for (const [name, g] of Object.entries(signGeos)) signGroup.add(Object.assign(new THREE.Mesh(g, materials[name]), { castShadow: tier !== 'low', receiveShadow: true }));
   const parts = [willow, hut, greenhouses, pitch, forest, bridge, station];
   const far = [[hut, placeById('hut').at], [forest, placeById('forest-edge').at], [station, placeById('station').at], [pitch, placeById('pitch').at], [greenhouses, placeById('greenhouses').at]];
+  // (on low they begin put away: the arrival rides the lake without the grounds’ step, and from its boats
+  // drew every one of them across the water; the step below shows what you come within FAR_LOW metres of)
+  if (tier === 'low') for (const [part] of far) part.group.visible = false;
   for (const p of parts) group.add(p.group);
   group.add(signGroup);
   const colliders = [...willow.colliders, ...hut.colliders, ...greenhouses.colliders, ...pitch.colliders, ...bridge.colliders, ...station.colliders];
