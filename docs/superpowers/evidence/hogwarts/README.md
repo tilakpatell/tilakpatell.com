@@ -410,7 +410,7 @@ No light in the rebuilt hall casts a shadow, so there is no shadow pass by night
 | by night, `low` | ![](hall-rebuilt-night-low.webp) |
 | by day, `high` | ![](hall-rebuilt-day-high.webp) |
 
-By night on `high` the far crowd reads grey. It is the light, not the paint: the far bodies’ colours are the same on both tiers (a mean of about 0.30, 0.20, 0.14, linear), and the room’s night light on `high` leaves them in shade (`rooms/greatHall.js`, the rooms lane’s).
+The night pictures are on `main` with #1400 in (0572ca162). Before it the far crowd read grey by night on `high`: the hall took its people into the room’s look once, before the far bodies had been baked, so the late ones never had it (the paint was never at fault: the far bodies’ colours are the same on both tiers, a mean of about 0.30, 0.20, 0.14, linear). The hall now takes them in as they arrive. Loaded by night on `high` with three of the four bodies baked: 533,141 triangles in the frame, about 582,000 with the fourth.
 
 ### The whole table, all four lanes on main (`after-all.json`, 2026-12-03) against the before of #1388 (`before.json`)
 
