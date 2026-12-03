@@ -135,7 +135,7 @@ import { SHOWS_FROM, engineList, jumpSize } from './ships/looks';
 import { areaOf, regionNote } from './regionOf'; // (the market's areaOf, with the Expanse's regions handed in)
 import { distanceOf } from './market/areas';
 import { harvest } from './market/harvest';
-import { EXPLORE, FOOT_WORDS, HOLD, SHIP_NAMES, SIGNS } from './words';
+import { EXPLORE, FOOT_WORDS, HOLD, SHIP_NAMES, SIGNS, THINGS } from './words';
 import { GOODS } from './market/goods';
 import { MINED_OUT, WORKS, yieldOf } from './market/yields';
 import { sweep as scanSweep } from './explore/scan';
@@ -4655,6 +4655,12 @@ export async function create(canvas, ctx) {
     else if (!onFoot() && state.jump?.phase === 'align' && flying()) {
       text = `Coming round to jump · ${destinationById(state.jump.id, places.look)?.name ?? state.jump.name ?? ''}`;
       plain = true;
+    } else if (!onFoot() && flying() && !state.auto && !state.jump && !state.at && thingPlay.near()) {
+      // (a thing in space or a generated planet near enough to act on: E does it, things/index.js's
+      // press; nearer to hand than a star on the nose, so before J's line)
+      const near = thingPlay.near();
+      text = `${THINGS.verb[near.verb] ?? near.verb}${near.name ? ` · ${near.name}` : ''}`;
+      cap = 'E';
     } else if (!onFoot() && state.aim && !state.jump && flying()) {
       // (the star the nose is on: J jumps to it)
       text = `Jump · ${destinationById(state.aim, places.look)?.name ?? state.aim}`;
