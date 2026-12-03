@@ -3,11 +3,16 @@ import * as THREE from 'three';
 import { createOthers, makeStudent, sway } from './others';
 
 describe('a student, to the others', () => {
-  it('is one mesh, robes and a pointed hat, a first-year’s height', () => {
+  it('is one mesh, robes and a pointed hat, a first-year’s height, and a broom under one who flies', () => {
     const f = makeStudent();
     const meshes = [];
     f.group.traverse((o) => o.isMesh && meshes.push(o));
-    expect(meshes).toEqual([f.body]);
+    expect(meshes).toEqual([f.body, f.broom]);
+    expect(f.broom.visible).toBe(false);
+    sway(f, 0, { ride: true });
+    expect(f.broom.visible).toBe(true);
+    sway(f, 0, { moving: true });
+    expect(f.broom.visible).toBe(false);
     expect(f.top).toBeCloseTo(1.85);
     f.dispose();
   });

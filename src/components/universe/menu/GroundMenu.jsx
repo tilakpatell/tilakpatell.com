@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import PauseMenu from '../../../runtime/hud/PauseMenu.jsx';
 import '../../../runtime/hud/pause.css'; // (the kit's parts by their files, as FlightMenu.jsx takes them)
 import { crewById } from '../crews';
@@ -13,7 +14,8 @@ import './dresses.css';
 // The flight menu on the ground of a galaxy world (pages/GalaxySurface.jsx
 // owns its state): the same chip in the same corner, the same frame (the
 // HUD kit's PauseMenu) in the same dress, the crew's who flew you down
-// (dresses.css), and the same Settings, Help and Site tabs. In place of the
+// (dresses.css), and the same Online, Settings, Help and Site tabs (Online is
+// multiplayer: OnlineTab.jsx, loaded when it's first opened). In place of the
 // Ship, the Cargo and the Map there is one tab, the World: where you are,
 // what there is to do and the ways on, the page's own (`world`). The page's
 // own Esc opens it, once it has nothing else to back out of. With it, the
@@ -21,22 +23,28 @@ import './dresses.css';
 // (useFlightMode), and the corner's buttons are the World tab's.
 // The design: docs/superpowers/specs/2026-11-30-quiet-ground-design.md.
 //
-//   <GroundMenu open tab onTab onOpen onClose enabled ship route where only title sub stats world look online onOnline keys />
+//   <GroundMenu open tab onTab onOpen onClose enabled ship route where only title sub stats world look online keys />
 //   title, sub: the head's two lines (the world, the place); stats: [[value, words]] beside them;
 //   world: the World tab's body; look: the Settings tab's first column (how you look round), or null;
-//   where, only: whose models to credit (ModelCredits); online, onOnline(): as FlightMenu's;
+//   where, only: whose models to credit (ModelCredits); online: as FlightMenu's;
 //   keys: the foot's line of keys, the world's own (the galaxy's by default)
 // A world outside the galaxy that draws its ground wears it too (the Rick and
 // Morty planets, through universe/shared/menu.js).
 
+const OnlineTab = lazy(() => import('./OnlineTab'));
 const TABS = withIcons(GROUND_TABS);
 
-export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled = true, ship = null, route, where = 'galaxy-surface', only = null, title = '', sub = '', stats = [], world = null, look = null, online = null, onOnline = null, keys = '1–4 change tab · Q things to do · J jobs · H the controls' }) {
+export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled = true, ship = null, route, where = 'galaxy-surface', only = null, title = '', sub = '', stats = [], world = null, look = null, online = null, keys = '1–5 change tab · Q things to do · J jobs · H the controls' }) {
   const crew = crewById(ship);
   const names = crew ? Object.keys(crew.speakers).slice(0, 2) : [];
   const away = () => onClose?.();
   const body = {
     world,
+    online: (
+      <Suspense fallback={null}>
+        <OnlineTab online={online} onLeave={away} afoot />
+      </Suspense>
+    ),
     settings: (
       <SettingsTab
         first={
@@ -47,10 +55,7 @@ export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled 
             </section>
           )
         }
-        online={online}
-        onOnline={onOnline}
         onLeave={away}
-        afoot
       />
     ),
     help: <HelpTab route={route} onLeave={away} />,

@@ -912,7 +912,6 @@ export default function GalaxySurface() {
             ...(online.on ? [[(online.room?.peers ?? []).filter((x) => !x.blocked).length + 1, 'online']] : []),
           ]}
           online={online}
-          onOnline={() => window.dispatchEvent(new CustomEvent('tp:pilot'))}
           look={
             looking && looking.mode !== 'touch' ? (
               <section className="fm-set" aria-label="On foot">
