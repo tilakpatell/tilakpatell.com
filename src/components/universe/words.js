@@ -132,6 +132,8 @@ export const MARKET = {
   offer: (o, name) => `${o.n} ${name.toLowerCase()} to ${o.toLabel ?? 'a station you know'}${o.toPocket ? `, in ${POCKET_NAME[o.toPocket] ?? 'another universe'}` : o.d === 0 ? ', this sector' : `, ${o.d} sector${o.d === 1 ? '' : 's'} off`}`,
   offerTerms: (o) => `Pays ${credits(o.pay)} in ${o.minutes} min · a ${credits(o.deposit)} deposit, back on delivery`,
   take: 'Take it',
+  flyThere: 'Fly there',
+  flyTo: (label) => `Fly to ${label ?? 'that station'}`,
   took: (o, name) => `Loaded: ${o.n} ${name.toLowerCase()}. Deliver to ${o.toLabel ?? 'the station'} in ${o.minutes} minutes.`,
   onJob: (j, name, left) => `${j.n} ${name.toLowerCase()} to ${j.toLabel ?? 'a station'} · ${left ? `${left} min left` : 'late'}`,
   deliver: (paid) => `Deliver · ${credits(paid)}`,

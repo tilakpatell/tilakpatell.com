@@ -163,6 +163,15 @@ try {
     if (log.known.includes('home') && log.known.length >= 2) pass(`the trade log knows ${log.known.length} stations; Home's tips: ${JSON.stringify(log.tips.slice(0, 3))}`);
     else fail(`the trade log knows ${JSON.stringify(log.known)}`);
     await page.screenshot({ path: join(OUT, 'home.png') });
+    // a tip's way there: Fly there sets the ship off for the station it names
+    const fly = page.locator('.universe-market-tip .universe-market-fly').first();
+    if (await fly.count()) {
+      const label = await fly.getAttribute('aria-label');
+      await fly.click();
+      const going = await until(page, () => Boolean(window.__universeDebug.state.auto || window.__universeDebug.state.jump), null, 20000);
+      if (going) pass(`a tip's Fly there sets off: ${label}`);
+      else fail(`${label}: the ship didn't set off`);
+    } else fail('no Fly there on a tip at Home');
   } else fail('never parked at Home');
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
   else pass('no page errors');
