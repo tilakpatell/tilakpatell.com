@@ -7,14 +7,12 @@
 //   archShape(w, h, { point }) → THREE.Shape: a pointed-arch light, its foot at y 0 (pure geometry)
 //   archPanel(w, h, depth) → geometry: a slab of wall w × h with that arch cut through it,
 //     centred on its depth (the stone round a window, its spandrels filled)
-//   paintLeaded({ size, seed }) → canvas (in a browser)
-//   createWindows(spots, { renderer }) → { group, set({ day, dusk }), dispose() }
+//   createWindows(spots, { quarry }) → { group, set({ day, dusk }), dispose() }  (the lattice is drawn in the shader)
 //     spots: [{ at: [x, y, z] (the foot’s middle), w, h, ry }]
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { mix, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
-import { canvasTexture } from '../../../../lib/three/canvasTexture';
+import { abs, attribute, clamp, float, floor, fract, fwidth, hash, min, mix, smoothstep, step, uniform, uv, vec2, vec3 } from 'three/tsl';
 
 export function archShape(w, h, { point = 0.62 } = {}) {
   // two arcs meeting at the crown: the springing at h − w·point
@@ -55,70 +53,46 @@ export function archPanel(w, h, depth = 1, { point = 0.62, frame = 0.02 } = {}) 
   return g;
 }
 
-export function paintLeaded({ size = 256, seed = 3 } = {}) {
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size * 2;
-  const g = c.getContext('2d');
-  let s = seed;
-  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  // the quarries: diamonds, each pane its own pale tint
-  const q = size / 6;
-  for (let y = -q; y < c.height + q; y += q / 2)
-    for (let x = -q; x < size + q; x += q) {
-      const ox = ((y / (q / 2)) % 2) * (q / 2);
-      const v = 200 + rnd() * 50;
-      g.fillStyle = `rgb(${v * (0.9 + rnd() * 0.1)}, ${v * (0.93 + rnd() * 0.07)}, ${v})`;
-      g.beginPath();
-      g.moveTo(x + ox, y - q / 2);
-      g.lineTo(x + ox + q / 2, y);
-      g.lineTo(x + ox, y + q / 2);
-      g.lineTo(x + ox - q / 2, y);
-      g.closePath();
-      g.fill();
-    }
-  // the lead between them
-  g.strokeStyle = 'rgb(28, 26, 24)';
-  g.lineWidth = 3;
-  for (let k = -c.height; k < size + c.height; k += q) {
-    g.beginPath();
-    g.moveTo(k, 0);
-    g.lineTo(k + c.height, c.height);
-    g.stroke();
-    g.beginPath();
-    g.moveTo(k + c.height, 0);
-    g.lineTo(k, c.height);
-    g.stroke();
-  }
-  // the iron saddle bars across, every so often
-  g.lineWidth = 6;
-  for (let y = q * 2; y < c.height; y += q * 2.5) {
-    g.beginPath();
-    g.moveTo(0, y);
-    g.lineTo(size, y);
-    g.stroke();
-  }
-  return c;
-}
-
-export function createWindows(spots, { renderer = null } = {}) {
+// The leaded lattice drawn in the shader, in the window’s own metres (so a
+// quarry is the same size in a small light and a great one, and far off it
+// settles to its mean rather than shimmering): diamonds of old glass, each
+// its own tint and its own brightness, the lead between, an iron saddle bar
+// across every so often. At night a pane now and then catches the candles.
+export function createWindows(spots, { quarry = 0.16 } = {}) {
   const group = new THREE.Group();
   group.name = 'hogwarts:windows';
   // one unit light (1 wide, 2.6 high), scaled to each window
-  const geo = new THREE.ShapeGeometry(archShape(1, 2.6), 6);
+  const geo = new THREE.ShapeGeometry(archShape(1, 2.6), 8);
   const uDay = uniform(0);
   const uDusk = uniform(0);
-  const tex = typeof document === 'undefined' ? null : canvasTexture(paintLeaded(), renderer, { wrap: true });
   const mat = new MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false });
   mat.userData.noHouse = true;
-  // (the shape’s uv is its own units: x −0.5…0.5 across, y 0…2.6 up)
-  const lead = tex ? texture(tex, uv().mul(vec2(1.5, 0.75))).rgb : vec3(0.85);
-  const night = vec3(0.03, 0.045, 0.09).add(vec3(0.03, 0.045, 0.09).mul(uv().y.div(2.6)));
-  const day = vec3(0.86, 0.9, 0.96).mul(1.4);
-  const dusk = vec3(1.0, 0.62, 0.36).mul(1.2);
+  // (the shape’s uv is its own units: x −0.5…0.5 across, y 0…2.6 up; the instance’s size makes them metres)
+  const size = attribute('aSize', 'vec2');
+  const m = uv().mul(vec2(size.x, size.y.div(2.6)));
+  const a = m.x.div(quarry).add(m.y.div(quarry * 1.5));
+  const b = m.x.div(quarry).sub(m.y.div(quarry * 1.5));
+  const edge = min(min(fract(a), fract(a).oneMinus()), min(fract(b), fract(b).oneMinus()));
+  const wide = fwidth(a).add(fwidth(b));
+  const far = clamp(wide.mul(1.4).sub(0.35), 0, 1);
+  const lead = mix(smoothstep(float(0.07), float(0.07).add(wide.mul(0.7)), edge), float(0.78), far);
+  const bar = mix(smoothstep(float(0.035), float(0.05), abs(fract(m.y.div(0.92)).sub(0.5)).oneMinus().sub(0.5).abs()), float(0.94), far);
+  const cell = floor(a).add(floor(b).mul(57.0));
+  const h1 = hash(cell.add(11));
+  const h2 = hash(cell.add(71));
+  // old glass: most panes pale, a few green or amber, none quite the brightness of the next
+  const tint = mix(vec3(1, 1, 1), mix(vec3(0.78, 0.95, 0.8), vec3(1.0, 0.86, 0.6), step(0.5, h2)), smoothstep(0.72, 0.95, h1).mul(0.7));
+  const pane = mix(tint.mul(h2.mul(0.5).add(0.6)), vec3(0.85), far);
+  const up = uv().y.div(2.6);
+  const night = vec3(0.02, 0.034, 0.08).mul(up.mul(1.3).add(0.6));
+  const day = vec3(0.86, 0.9, 0.96).mul(1.5);
+  const dusk = vec3(1.0, 0.62, 0.36).mul(1.25);
   const sky = mix(mix(night, day, uDay), dusk, uDusk);
-  mat.colorNode = sky.mul(lead);
+  // (the candles in the glass by night: a warm glint in a pane here and there)
+  const glint = vec3(1.0, 0.62, 0.3).mul(smoothstep(0.9, 1.0, h1.mul(0.5).add(h2.mul(0.5)))).mul(0.05).mul(uDay.oneMinus()).mul(far.oneMinus());
+  mat.colorNode = sky.mul(pane).add(glint).mul(lead).mul(bar);
   const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
+  geo.setAttribute('aSize', new THREE.InstancedBufferAttribute(Float32Array.from(spots.flatMap((s) => [s.w, s.h])), 2));
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   spots.forEach((s, i) => {
@@ -139,7 +113,6 @@ export function createWindows(spots, { renderer = null } = {}) {
     dispose() {
       geo.dispose();
       mat.dispose();
-      tex?.dispose();
       mesh.dispose?.();
       group.removeFromParent();
     },

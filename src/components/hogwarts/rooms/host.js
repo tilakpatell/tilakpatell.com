@@ -112,24 +112,44 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     else host.leave();
   };
   let wasFog = null;
-  const lit = new Map();
   let near = null;
   let gone = false;
   let entering = 0;
 
+  // (every light outside the room is put out, not turned down to nothing: a light at no strength is still
+  // in every material’s loop, and the grounds’ sun would still draw its shadow maps for a room no sun reaches)
+  const dark = new Set();
   const hideOutside = (hide) => {
     for (const o of outside) if (o) o.visible = !hide;
-    for (const l of lights) {
-      if (!l) continue;
-      if (hide) {
-        lit.set(l, l.intensity);
-        l.intensity = 0;
-      } else if (lit.has(l)) l.intensity = lit.get(l);
-    }
     if (hide) {
+      const inRoom = (o) => {
+        for (let p = o; p; p = p.parent) if (p === room?.group) return true;
+        return false;
+      };
+      const put = (l) => {
+        if (!l?.isLight || !l.visible || inRoom(l)) return;
+        l.visible = false;
+        dark.add(l);
+      };
+      for (const l of lights) put(l);
+      scene.traverse?.(put);
       wasFog = scene.fog;
       scene.fog = room?.fog ?? null;
-    } else if (wasFog) scene.fog = wasFog;
+    } else {
+      for (const l of dark) l.visible = true;
+      dark.clear();
+      if (wasFog) scene.fog = wasFog;
+    }
+  };
+  // a room’s own light to measure by (the house look’s “full light” and the exposure it is seen at: the
+  // grounds set theirs by the hour, and a room gone into at noon was judged by the sun; theirs comes
+  // back with the grounds’ next relight)
+  const FULL = new Color(1, 1, 1);
+  const lightRoom = (r) => {
+    house?.set?.({ shadow: new Color(r.shade ?? 0x34261b) });
+    house?.light?.({ ambient: { color: FULL, intensity: r.full ?? 1.2 } });
+    const renderer = rt?.gfx?.renderer;
+    if (renderer) renderer.toneMappingExposure = r.exposure ?? 1.6;
   };
 
   // where a room’s own frame stands in the world: its `at`, or far below the grounds
@@ -215,8 +235,9 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
       // (the look’s shade a room’s own warm dark, not the grounds’ night blue; the world’s relight puts it
       // back outside. A room standing in the world keeps the grounds, their light and their fog)
       if (!Array.isArray(room.origin)) {
-        house?.set?.({ shadow: new Color(room.shade ?? 0x2e2219) });
-        if (!hidden) hideOutside(true);
+        if (hidden) hideOutside(false);
+        hideOutside(true);
+        lightRoom(room);
         hidden = true;
       } else if (hidden) {
         hideOutside(false);

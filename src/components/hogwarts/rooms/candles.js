@@ -127,7 +127,7 @@ export function createCandles({ count, box, tier = 'high', seed = 11 }) {
   const points = { low: 0, mid: 3, high: 6, ultra: 8 }[tier] ?? 4;
   for (let i = 0; i < points; i++) {
     const z = box.z[0] + ((i + 0.5) / points) * (box.z[1] - box.z[0]);
-    const l = new THREE.PointLight(0xffc48a, 30, 24, 1.4);
+    const l = new THREE.PointLight(0xffb878, 70, 34, 1.7);
     l.position.set(i % 2 ? 3.6 : -3.6, box.y[0] - 0.2, z);
     l.userData.base = l.intensity;
     l.userData.phase = i * 1.7;

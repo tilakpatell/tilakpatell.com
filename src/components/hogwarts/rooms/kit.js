@@ -7,7 +7,7 @@
 // What moves or repeats in hundreds (candles, owls, jars, books) is
 // instanced by the room itself; what the walk can’t pass is a collider.
 //
-//   MATS: { name: { colour, scan, metres, strength, rough, metal, glow } }
+//   MATS: { name: { colour, scan, from, metres, strength, normal, rough, metal } }
 //   createRoomKit({ tier }) → kit (the house’s look goes on when the room’s group is adopted)
 //     kit.mat(name) → the material (made once a kit; a scan worn when it loads)
 //     kit.paint(hex, opts) → a plain material in the look, by colour (cloth, paint)
@@ -37,10 +37,16 @@ export const MATS = {
   stonedark: { colour: '#55565a', scan: 'stone', metres: 2.6, strength: 0.6 },
   stonewarm: { colour: '#857c70', scan: 'stone', metres: 2.2, strength: 0.6 },
   ashlar: { colour: '#8e8c88', scan: 'stone', metres: 1.6, strength: 0.5 },
+  // (the castle’s own coursed blocks and its rough stacked stone: public/cc0/castle/, the walls’ scans outside)
+  masonry: { colour: '#8d877c', scan: 'ashlar', from: 'castle', metres: 2.5, strength: 0.8, normal: 1 },
+  masonrydark: { colour: '#5f5b55', scan: 'ashlar', from: 'castle', metres: 2.5, strength: 0.8, normal: 1 },
+  rubble: { colour: '#7b756b', scan: 'rubble', from: 'castle', metres: 2.5, strength: 0.8, normal: 1 },
+  freestone: { colour: '#a39b8c', scan: 'concrete', metres: 2.7, strength: 0.35, normal: 0.5 },
   flags: { colour: '#5f5d5a', scan: 'tiles', metres: 2.2, strength: 0.7 },
   rock: { colour: '#55524c', scan: 'rock', metres: 3, strength: 0.75 },
   oak: { colour: '#5c3e27', scan: 'wood', metres: 1.4, strength: 0.6, rough: 0.7 },
   darkoak: { colour: '#3a2719', scan: 'wood', metres: 1.4, strength: 0.6, rough: 0.65 },
+  roofoak: { colour: '#4a3220', scan: 'wood', metres: 2.2, strength: 0.55, rough: 0.8 },
   board: { colour: '#7a5a3a', scan: 'wood', metres: 1.2, strength: 0.65, rough: 0.8 },
   iron: { colour: '#2c2b29', scan: 'metal', metres: 0.8, strength: 0.5, rough: 0.55, metal: 0.7 },
   brass: { colour: '#b08a3e', rough: 0.35, metal: 0.95 },
@@ -51,6 +57,8 @@ export const MATS = {
   wax: { colour: '#efe6d2', rough: 0.6 },
   parchment: { colour: '#d9c9a3', rough: 0.9 },
 };
+
+const CASTLE = { base: '/cc0/castle', index: { ashlar: { arm: true }, rubble: { arm: true }, slate: { arm: true } } };
 
 const TIER_SCANS = { low: false, mid: true, high: true, ultra: true };
 
@@ -67,10 +75,10 @@ export function createRoomKit({ tier = 'high' } = {}) {
     const m = new MeshStandardNodeMaterial({ color: new THREE.Color(spec.colour), roughness: spec.rough ?? 0.92, metalness: spec.metal ?? 0 });
     owned.add(m);
     if (spec.scan && TIER_SCANS[tier] !== false)
-      loadCore(spec.scan)
+      loadCore(spec.scan, spec.from === 'castle' ? CASTLE : undefined)
         .then((scan) => {
           if (gone || !scan) return;
-          wear(m, scan, { metres: spec.metres ?? 2, strength: spec.strength ?? 0.6, normal: 0.85 });
+          wear(m, scan, { metres: spec.metres ?? 2, strength: spec.strength ?? 0.6, normal: spec.normal ?? 0.85, ...(spec.mean ? { mean: spec.mean } : {}) });
           m.needsUpdate = true;
         })
         .catch(() => {});
