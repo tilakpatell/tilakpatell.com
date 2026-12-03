@@ -684,7 +684,9 @@ Before (left) and after (right), the same view and hour:
 
 On low: ![](pictures/low-staircase-shaft.webp) ![](pictures/low-charms-class.webp) ![](pictures/low-greatHall-doors.webp)
 
-At arm’s length: the atlas’s cells as painted at 512 (`node scripts/hogwarts-paintings-preview.mjs`) ![](pictures/closeups-atlas.webp) ![](pictures/closeups-tapestries.webp); in the world, Hesper Quill a metre off ![](pictures/closeup-quill.webp), a tapestry at the hall’s door (shot before the tapestries’ faces were given their shading) ![](pictures/closeup-hall-tapestry.webp), the Entrance Hall’s armour ![](pictures/entrance-hall-armour.webp).
+At arm’s length: the atlas’s cells as painted at 512 (`node scripts/hogwarts-paintings-preview.mjs`) ![](pictures/closeups-atlas.webp) ![](pictures/closeups-tapestries.webp); in the world, Hesper Quill a metre off ![](pictures/closeup-quill.webp), a tapestry at the hall’s door (shot before the tapestries’ faces were given their shading) ![](pictures/closeup-hall-tapestry.webp), a suit of armour in the Entrance Hall at arm’s length ![](pictures/entrance-hall-armour.webp), a bust in the library ![](pictures/closeup-library-bust.webp), and Quill’s picture as painted at 1024, edges feathered ![](pictures/closeup-quill-painted.webp).
+
+After the coordinator’s review: a clipped shape’s edge in the painter is feathered (two soft lines of the form’s own colours along it), so no outline is a pixel staircase at 512; gilt frames wear the kit’s metal scan over their gold (rubbed rolls, dark hollows), the black frames the wood scan, the oak ones their grain, on mid and high (low keeps the plain gold); the armour wears the metal scan and the busts the stone scan, faintly.
 
 Not done, and why:
 

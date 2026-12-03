@@ -18,8 +18,9 @@ export function armour(kit, { at, ry = 0, halberd = true }) {
   if (kit.tier === 'low') return;
   const low = false;
   const seg = low ? 8 : 16;
-  const steel = kit.paint('#9a9ea4', { rough: 0.32, metal: 0.92 });
-  const dark = kit.paint('#2a2a2c', { rough: 0.6, metal: 0.6 });
+  // (the plates wear the kit’s metal scan: rubbed bright on the edges, dull in the hollows, never one flat grey)
+  const steel = kit.paint('#9a9ea4', { rough: 0.34, metal: 0.92, scan: 'metal', metres: 0.5, strength: 0.45 });
+  const dark = kit.paint('#2a2a2c', { rough: 0.6, metal: 0.6, scan: 'metal', metres: 0.5, strength: 0.4 });
   const c = Math.cos(ry);
   const s = Math.sin(ry);
   // (a point in the suit’s frame, x to its left, z out of its front, into the room’s)

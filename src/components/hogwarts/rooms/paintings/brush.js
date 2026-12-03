@@ -114,6 +114,20 @@ export function lay(g, rnd, { path = null, n = 400, box, len = 30, wid = 8, ang 
     dab(g, x, y, len * (0.6 + rnd() * 0.7), wid * (0.7 + rnd() * 0.6), ang(x, y) + (rnd() - 0.5) * 0.35, colour(x, y), a, rnd);
   }
   g.restore();
+  // (a clip’s edge is hard, a pixel staircase at arm’s length: a soft line of the form’s own colours along it,
+  // a couple of texels wide, feathers it into what is behind)
+  if (path) {
+    const px = 1 / Math.max(1e-6, Math.abs(g.getTransform?.().a ?? 1));
+    const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
+    g.beginPath();
+    path(g);
+    g.lineJoin = 'round';
+    for (const [w, k] of [[2.6, 0.18], [1.3, 0.32]]) {
+      g.lineWidth = w * px;
+      g.strokeStyle = css(mix(colour(cx, cy), colour(x0 + (x1 - x0) * 0.85, y0 + (y1 - y0) * 0.6), 0.5), k);
+      g.stroke();
+    }
+  }
 }
 
 // a rounded form lit from `light` (a direction in the picture, toward the light, and up out of it):

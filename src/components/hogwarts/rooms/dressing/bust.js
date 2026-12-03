@@ -13,8 +13,9 @@ export function bust(kit, { at, ry = 0, h = 1.15 }) {
   // (low only gets cheaper: no bust there)
   if (kit.tier === 'low') return;
   const seg = 20;
-  const marble = kit.paint('#e6e0d4', { rough: 0.38 });
-  const veined = kit.paint('#b8b0a2', { rough: 0.5 });
+  // (marble wears the kit’s stone scan, faintly: a grain and a vein, never one flat white)
+  const marble = kit.paint('#e6e0d4', { rough: 0.38, scan: 'stone', metres: 0.8, strength: 0.22 });
+  const veined = kit.paint('#b8b0a2', { rough: 0.5, scan: 'stone', metres: 1.0, strength: 0.35 });
   const c = Math.cos(ry);
   const s = Math.sin(ry);
   const P = (x, y, z) => [at[0] + c * x + s * z, at[1] + y, at[2] - s * x + c * z];
