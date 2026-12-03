@@ -75,9 +75,6 @@
   .universe-page:not(.galaxy-page) .universe-jump { bottom: max(150px, calc(var(--hud-pad-b, 12px) + 98px + var(--hud-cluster-h, 0px))); }
   /* (the first-flight line and the keys on foot share its band: over it too) */
   .universe-page:not(.galaxy-page) .universe-hint { bottom: max(24px, calc(var(--hud-pad-b, 12px) + 20px + var(--hud-cluster-h, 0px))); }
-  /* (J's line, the star the nose is on, is the strip's own mark there, lit and named (the quiet HUD's:
-     runtime/hud/flight/quiet.css): said once, as a touch screen's Jump button says it alone) */
-  .universe-page:not(.galaxy-page) .universe-map:has(.fc-quiet .fc-jump) .universe-prompt[data-key='J'] { display: none; }
   /* flying, all of it where it is with the panel put away, the panel open
      or not: the panel stops above it instead (universe.css) */
   .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) { --hud-cluster-right: 24px; }
@@ -90,7 +87,7 @@
 /* (a line of the scene's, a word on the HUD a moment or a key's, is said in the first-flight hint's band, and the
    hint, drawn after it, lay over it; on a phone held upright the two and the Jump button stacked three deep over the
    ship. The hint gives way while a line's up, and comes back after. Not for J's, which isn't drawn where the hint is:
-   above, and thumbs.css) */
+   menu/menu.css's, and thumbs.css's) */
 .universe-page:not(.galaxy-page):has(.universe-prompt[data-on]:not([data-key='J'])) .universe-hint-fly { visibility: hidden; }
 
 /* A sentence over the map: the first-flight hint. (A multiplayer note wears

@@ -88,6 +88,8 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 .fm-bar { position: relative; display: block; height: 6px; margin-top: 0.6rem; overflow: hidden; border-radius: 3px; background: var(--pause-slot); }
 .fm-bar > span { position: absolute; inset: 0; transform-origin: left; scale: var(--v, 0) 1; background: var(--pause-accent); }
 .fm-foot-keys { font: 500 0.78rem/1 var(--pause-num); }
+/* the classic site, from any tab: beside the way back to flying, the keys pushed to the far end */
+.fm-foot-classic { margin-right: auto; }
 @media (pointer: coarse) {
   .fm-foot-keys { display: none; } /* (keys a touch screen hasn't got) */
 }
@@ -311,10 +313,17 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
   .fm-pages-strip { flex-wrap: nowrap; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scrollbar-width: none; }
   .fm-pages-strip > * { flex: none; }
   .fm-points { margin-left: 0; }
+  /* (the kit puts a phone's foot away, the cross being the way back and the keys a keyboard's; the foot's Classic
+     site stays a press away from every tab, in a slim row of its own) */
+  .fm .hud-pause-foot:has(.fm-foot-classic) { display: flex; padding: 0.4rem 1rem; }
+  .fm .hud-pause-foot:has(.fm-foot-classic) > :not(.fm-foot-classic) { display: none; }
+  .fm .fm-foot-classic { flex: 1; justify-content: center; min-height: 44px; margin-right: 0; text-align: center; }
 }
-/* (on its side there's one line's height for it: the purse beside the name) */
+/* (on its side there's one line's height for it: the purse beside the name; and none for the foot's row, the Site
+   tab having the classic site a tap away) */
 @media (max-height: 520px) and (orientation: landscape) {
   .fm .hud-pause-head { flex-direction: row; align-items: center; justify-content: space-between; gap: 1rem; }
+  .fm .hud-pause-foot:has(.fm-foot-classic) { display: none; }
 }
 
 /* the deliveries taken on, under the hold: what, where and how long left, what it pays, and the way there */
@@ -326,3 +335,14 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 .fm-job-what { flex: 1; min-width: 12rem; color: var(--pause-ink); }
 .fm-job[data-late] .fm-job-what { color: var(--hud-warn, #ffb35c); }
 .fm-job-go { flex: none; }
+
+/* flying, the quiet HUD has no corner tools beside its strip (they're the menu's): the strip, and the lines over it,
+   in the window's middle, as the ship is (the panel's and the corner's room was kept either side before) */
+@media (pointer: fine) and (min-width: 768px) {
+  :root .universe-page[data-quiet]:not(.galaxy-page) { --hud-cluster-left: 24px; --hud-cluster-right: 24px; }
+  :root .universe-page[data-quiet]:not(.galaxy-page):has(.universe-map[data-ship]) :is(.universe-prompt, .universe-wayin, .universe-jump, .universe-earn) { translate: -50% 0; }
+  /* (the galaxy's foot is placed by its own two, galaxy/flight.css's: its notes and pickups with it) */
+  :root .galaxy-page[data-quiet]:has(.galaxy-map[data-ship]) { --fc-left: 24px; --fc-right: 24px; }
+}
+/* (J's line on the prompt says what the strip's jump mark does: one of them, the mark's) */
+.universe-page[data-quiet] .universe-prompt[data-key='J'] { display: none; }

@@ -6,7 +6,9 @@
 // Patronus: a silhouette that runs). Everything over 1 in colour, so the
 // house bloom haloes it; nothing in the fog, so a glow far off is still a glow.
 //
-//   createCards({ count, parent }) → { spawn(card), update(dt, camera), clear(), dispose() }
+//   createCards({ count, parent, dark }) → { spawn(card), update(dt, camera), clear(), dispose() }
+//     dark: cards that take light away (a card’s colour is how much of each channel it
+//     takes), for smoke and the cold round a dementor; added light can only ever pale
 //   createBolt(colour) → { group, set(alpha), dispose() }
 //   createOrb(colour) → { group, set(level, t), dispose() }: Lumos, a bead and its ball of glow
 //   createDome({ radius, colour }) → { mesh, set({ alpha, ripple, at }), dispose() }
@@ -20,8 +22,9 @@ import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { abs, dot, float, normalView, positionLocal, positionViewDirection, pow, smoothstep, time, uniform, uv, vec3 } from 'three/tsl';
 
 // a soft round card’s colour: hot in the middle, nothing at the edge
-function cardMaterial(gain = 2.4) {
-  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+function cardMaterial(gain = 2.4, dark = false) {
+  // (dark: what is behind kept by one less the card’s colour, so a card darkens what it lies over)
+  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: dark ? THREE.SubtractiveBlending : THREE.AdditiveBlending, premultipliedAlpha: dark });
   const d = uv().sub(0.5).length().mul(2);
   const f = pow(smoothstep(1, 0, d), 1.8);
   m.colorNode = vec3(f.mul(gain));
@@ -30,8 +33,8 @@ function cardMaterial(gain = 2.4) {
   return m;
 }
 
-export function createCards({ count = 256, parent = null } = {}) {
-  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), cardMaterial(), count);
+export function createCards({ count = 256, parent = null, dark = false } = {}) {
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), dark ? cardMaterial(1, true) : cardMaterial(), count);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
   mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);

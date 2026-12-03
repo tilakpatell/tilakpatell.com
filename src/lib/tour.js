@@ -12,11 +12,20 @@ import { isMapPath } from './view';
 export const TOUR_KEY = 'tp-tour'; // what readProgress reads; unset until the offer's made
 export const TOUR_EVENT = 'tp:tour';
 export const AUDIENCES = ['recruiter', 'player', 'mixed'];
-// what each is called wherever it's offered, and how long it takes (spec 3.1;
-// the minutes are steps.test.js's reading times rounded: 268, 596 and 725 s)
+// what each is called wherever it's offered, and how long it takes (the
+// minutes are steps.test.js's reading times, 138, 159 and 203 s, rounded,
+// the whole tour's up so it never takes longer than it said; they were 5,
+// 10 and 12 minutes until 2026-12-03, and nobody takes a twelve-minute tour
+// of a portfolio)
 export const TOUR_NAMES = { recruiter: 'The hiring tour', player: 'The player’s tour', mixed: 'The whole tour' };
-export const TOUR_MINUTES = { recruiter: 5, player: 10, mixed: 12 };
+export const TOUR_MINUTES = { recruiter: 2, player: 3, mixed: 4 };
 export const TOUR_TIMES = Object.fromEntries(AUDIENCES.map((a) => [a, `About ${TOUR_MINUTES[a]} minutes`]));
+
+// The tour a first arrival is offered first (the offer's main button): the
+// one for the view they chose. Whoever is reading the classic site came for
+// the work; whoever is on the map came to fly. The whole tour is the
+// longest, so it's never the one pressed without choosing.
+export const offerFirst = (view) => (view === 'universe' ? 'player' : 'recruiter');
 
 // Starts a tour from anywhere: ⌘K, the guide, the terminal, the offer, the
 // checklist. With no detail, the tour of the view you're in, as before; with
@@ -90,9 +99,10 @@ export const samePage = (pathname, path) => pathname === path || (FEED_PAGE.test
 // tour offers those with a button and ends there.
 export const LIGHT_ROUTES = /^\/(home|experience|projects(\/[^/]+)?|resume|contact|travel|terminal|changes|universe)$/;
 export const isLightRoute = (pathname) => LIGHT_ROUTES.test(pathname ?? '');
-// A chapter marked `world` is the exception: the player's tour walks into a
-// world (its `path`) and waits for it, its download gate included, since a
-// phone takes the whole tour too; a world kept light is toured as it is.
+// A chapter marked `world` is the exception the tour can still make: it
+// walks into a world (its `path`) and waits for it, its download gate
+// included. No tour has one since 2026-12-03 (a walk through eight worlds
+// was most of the player's ten minutes); a world is offered by a button.
 
 // The universe's on the map; the classic site's everywhere else, since the
 // nav, the guide and the switch it shows are on every page.
@@ -105,15 +115,16 @@ const FEED = /^\/(home|experience(\/[^/]+)?|projects|resume|contact|travel)$/;
 
 export const offerHere = (pathname, progress) => progress == null && (isMapPath(pathname) || FEED.test(pathname));
 
-// The shell's stops an audience tour opens with (the view's tour, cut down):
-// the hiring tour's way round each view, and the player's (whose map stops,
-// the panel, the ships and the nav map, belong to its Flying chapter). Not
-// the view tour's own hello and goodbye, which say "under a minute": an
-// audience opens with its own hello. The nav's stops and the menu's stand in
-// for each other by screen width; whichever isn't showing is dropped.
+// The shell's stops an audience tour opens with (the view's tour, cut down
+// to the two that reach everything else): the switch between the views, and
+// search. Not the view tour's own hello and goodbye: an audience opens with
+// its own hello. The nav's search and the menu's stand in for each other by
+// screen width; whichever isn't showing is dropped. The player's tour starts
+// on the map and leaves the switch out. A list for both views, or
+// { universe, classic } where they differ.
 export const SHELL_STOPS = {
-  recruiter: { classic: ['pages', 'view', 'search', 'menu', 'guide', 'resume'], universe: ['panel', 'view', 'search', 'menu', 'guide', 'resume'] },
-  player: ['view', 'search', 'menu', 'resume'],
+  recruiter: ['view', 'search', 'menu'],
+  player: ['search', 'menu'],
 };
 // (`shell`: the audience's shell stops if steps.js gives its own, as
 // chapters/shared.js does; this file's otherwise)
