@@ -254,3 +254,13 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 @media (pointer: coarse) {
   .fm-btn, .fm-chip { min-height: 44px; }
 }
+
+/* the deliveries taken on, under the hold: what, where and how long left, what it pays, and the way there */
+.fm-jobs { grid-column: -2; margin-top: -1rem; } /* (under the hold, where the goods are; one column on a phone: it follows) */
+.fm-cargo:has(.fm-jobs) { align-items: start; }
+@media (min-width: 768px) { .fm-cargo:has(.fm-jobs) .fm-money { grid-row: span 2; } }
+.fm-jobs ul { display: grid; gap: 0.4rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.fm-job { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; padding: 0.55rem 0.7rem; border: 1px solid var(--pause-line); border-radius: 10px; background: var(--pause-slot); }
+.fm-job-what { flex: 1; min-width: 12rem; color: var(--pause-ink); }
+.fm-job[data-late] .fm-job-what { color: var(--hud-warn, #ffb35c); }
+.fm-job-go { flex: none; }
