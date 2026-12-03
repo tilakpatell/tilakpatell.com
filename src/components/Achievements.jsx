@@ -311,6 +311,10 @@ export const ACHIEVEMENTS = {
   'hp-patronus': { name: 'Expecto Patronum', desc: 'Drove the dementors off the shore of the Black Lake' },
   'hp-head': { name: 'Head of house', desc: 'Did everything there is to do in a term at Hogwarts, and won your house the Cup' },
   'hp-cards': { name: 'Collector', desc: 'Found all twenty Chocolate Frog cards at Hogwarts and in Hogsmeade' },
+  // (the staff’s: play/school.js hears each meeting and each lesson in a classroom)
+  'hp-staff': { name: 'Known in the staff room', desc: 'Met every member of staff at Hogwarts in their own room' },
+  'hp-needle': { name: 'Matchstick to needle', desc: 'Turned a match into a needle in the Transfiguration classroom at Hogwarts' },
+  'hp-sight': { name: 'The Inner Eye', desc: 'Read your tea leaves well enough to pass in the Divination room at Hogwarts' },
   // (the spellbook’s: hogwarts/rules/unlocks.js says what each opens)
   'hp-dark': { name: 'Forbidden reading', desc: 'Found a dark spell hidden at Hogwarts' },
   'hp-dark-all': { name: 'The whole shelf', desc: 'Found all seven dark spells hidden at Hogwarts' },

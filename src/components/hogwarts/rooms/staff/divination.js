@@ -17,6 +17,7 @@ import { cushion } from '../common/dress';
 import { fireplace } from '../parts/furniture';
 import { instanced } from '../kit';
 import { teacher } from './shell';
+import { classDoor } from './lessonDoor';
 
 const R = 7;
 const H = 4.2;
@@ -51,7 +52,7 @@ export default commonRoom({
     fire: { at: [1.6, 1.5, -2.2], look: [-1.0, 1.0, -R + 1] },
     balls: { at: [-2.2, 1.6, 2.2], look: [-R + 0.6, 1.6, 4.2] },
   },
-  make(kit, { group, rt, tell, toast, props }) {
+  make(kit, { group, rt, tell, toast, props, lesson }) {
     // the round wall, its ceiling low and hung with cloth, the floor boards under rugs
     roundWalls(kit, { r: R, h: H, mat: 'stonewarm', gaps: [], segs: 24 });
     kit.cyl('board', 0, -0.3, 0, R + 0.4, R + 0.4, 0.3, { seg: 32 });
@@ -112,9 +113,10 @@ export default commonRoom({
     let look = 0;
     return {
       fires: [{ at: fireAt, w: 1.0, h: 0.8, tongues: 4 }],
-      lessons: { divination: { at: [TABLES[4][0] + 0.7, 0, TABLES[4][1] + 0.5], yaw: 0 } },
+      lessons: { divination: { at: [TABLES[4][0], 0, TABLES[4][1] + 0.72], yaw: 0 } },
       doors: [
         prof.door,
+        classDoor({ id: 'divination', subject: 'divination', name: 'Divination: the tea leaves', at: [TABLES[4][0] + 0.2, TABLES[4][1] + 1.2], spot: [TABLES[4][0], 0, TABLES[4][1] + 0.72], yaw: 0, teacher: 'Professor Trelawney', lesson, toast, props }),
         { id: 'ball', at: [-R + 1.6, 0.2], r: 1.0, verb: 'Look into', name: 'A crystal ball', act: () => toast(SEEN[look++ % SEEN.length]) },
       ],
       live: [

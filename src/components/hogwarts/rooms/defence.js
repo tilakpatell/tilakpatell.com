@@ -15,6 +15,7 @@ import { createWindows } from './parts/glass';
 import { dressBox, picture, sconce, windowDress } from './common/dress';
 import { cresset } from './hallShell';
 import { teacher } from './staff/shell';
+import { classDoor } from './staff/lessonDoor';
 
 const W = 9;
 const L = 13;
@@ -163,7 +164,8 @@ export default commonRoom({
         prof.door,
         { id: 'office', at: [4.8, GALLERY.z + 4.0], r: 0.9, verb: 'Climb to', name: 'The Defence teacher’s office', act: () => enter?.('lupin-office') },
         lessonDoor({ id: 'duel', name: 'The duelling club', at: [0, STAGE.z1 + 1.2], spot: [0, STAGE.y, STAGE.z1 - 1.2], yaw: 0, teacher: 'The duelling club', lesson, toast }),
-        lessonDoor({ id: 'boggart', name: 'The boggart', at: [WARDROBE[0] + 1.6, WARDROBE[1] + 2.6], spot: [WARDROBE[0], 0, WARDROBE[1] + 3.2], yaw: 0, teacher: 'Nobody', lesson, toast }),
+        classDoor({ id: 'boggart', subject: 'defence', name: 'The boggart', at: [WARDROBE[0] + 1.6, WARDROBE[1] + 2.6], spot: [WARDROBE[0], 0, WARDROBE[1] + 3.2], yaw: 0, teacher: 'Professor Lupin', lesson, toast, props }),
+        classDoor({ id: 'patronus', subject: 'defence', name: 'The Patronus', at: [-5.4, -5.0], spot: [-5.0, 0, -6.0], yaw: -Math.PI / 2, teacher: 'Professor Lupin', lesson, toast, props }),
         {
           id: 'wardrobe',
           at: [WARDROBE[0], WARDROBE[1] + 1.4],
