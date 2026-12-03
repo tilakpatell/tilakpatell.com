@@ -15,6 +15,7 @@ import {
   SA_NOTES,
   chikari,
   dayanHz,
+  getTuning,
   holdChikari,
   playPhrase,
   saHz,
@@ -28,6 +29,8 @@ import {
 import { useTuning } from '../components/music/useTuning';
 import SitarNeck from '../components/music/SitarNeck';
 import Harmonium from '../components/music/Harmonium.jsx'; // harmonium.js sits beside it, as tabla.js does below
+import JalTarang from '../components/music/JalTarang.jsx'; // (jalTarang.js likewise)
+import Codex from '../components/music/codex/Codex';
 import RagaBook from '../components/music/RagaBook';
 import MusicWorld from '../components/music/world/MusicWorld';
 import Tabla from '../components/music/Tabla.jsx'; // tabla.js sits beside it, and a case-blind disk (macOS) would pick that
@@ -332,7 +335,7 @@ export default function Music() {
 
   const onPlay = (instrument) => {
     used.current.add(instrument);
-    if (used.current.size === 3) unlock('jugalbandi');
+    if (['sitar', 'harmonium', 'tabla'].every((i) => used.current.has(i))) unlock('jugalbandi');
     if (instrument === 'sitar' && ++notes.current >= 8) unlock('raga');
   };
   // the raga's phrase, or other sargam in it (`text`: its aroha and avaroha, say)
@@ -341,7 +344,8 @@ export default function Music() {
     onPlay('sitar');
     notes.current += 8;
     unlock('raga');
-    const seconds = await playPhrase(tuning.raga, { text: typeof text === 'string' ? text : undefined });
+    // (the raga the room is in now: the codex tunes it and asks for its phrase in one press)
+    const seconds = await playPhrase(getTuning().raga, { text: typeof text === 'string' ? text : undefined });
     if (!seconds) return;
     setPhrase(true);
     setTimeout(() => setPhrase(false), seconds * 1000 + 400);
@@ -358,6 +362,8 @@ export default function Music() {
       );
     if (id === 'tabla') return <Tabla onPlay={onPlay} />;
     if (id === 'harmonium') return <Harmonium onPlay={onPlay} />;
+    if (id === 'jaltarang') return <JalTarang onPlay={onPlay} />;
+    if (id === 'codex') return <Codex onPhrase={play} playing={phrase} />;
     return (
       <div className="grid gap-6">
         <Tuning drone={drone} />
@@ -551,9 +557,46 @@ export default function Music() {
         </div>
       </section>
 
+      <section className="shell relative z-10 py-14 md:py-20" aria-labelledby="jaltarang-title">
+        <div className="relative">
+          <Waypoint top="0.9rem" />
+          <h2 id="jaltarang-title" className="title">
+            Jal tarang
+          </h2>
+          <p className="lead mt-4 max-w-[60ch]">
+            Waves on water: china bowls set out in an arc, each tuned to a note of {raga.name} by how much water is in it, and struck on the rim with a thin
+            stick. More water makes a bowl ring lower, so a player tunes the set with a jug before a raga and again for the next.
+          </p>
+          <p className="mt-4 max-w-[62ch] text-[0.95rem] leading-relaxed text-body">
+            Tap a bowl to strike it, or draw the stick along the arc for a run. Keep it pressed and the stick rests in the water, which wavers the note, as
+            players do for a touch of gamak. There are no recordings here: every bowl is its rim ringing in its own overtones, which are not harmonics, and
+            that is the glassy colour of the sound. On a keyboard, 1 to = and Q to ] strike the bowls in order.
+          </p>
+        </div>
+        <div className="mt-8">
+          <JalTarang onPlay={onPlay} />
+        </div>
+      </section>
+
+      <section className="shell relative z-10 py-14 md:py-20" aria-labelledby="codex-title">
+        <div className="relative">
+          <Waypoint top="0.9rem" />
+          <h2 id="codex-title" className="title scroll-mt-[calc(var(--nav-h)+24px)]">
+            Kirtan codex
+          </h2>
+          <p className="lead mt-4 max-w-[62ch]">
+            The Nand Santo, the sadhus who lived with Bhagwan Swaminarayan, were poets and musicians, and the kirtans they wrote are sung in ragas to this
+            day. Find one here, read it and hear it where it is kept, and tune the room to the raga it is sung in.
+          </p>
+        </div>
+        <div className="mt-8">
+          <Codex onPhrase={play} playing={phrase} />
+        </div>
+      </section>
+
       <PhotoCredits
         ids={['music-sitar', 'music-tanpura', 'music-tarab', 'music-harmonium', 'music-tabla']}
-        note="Freely licensed photos from Wikimedia Commons. The sitar, tanpura, harmonium and tabla play real recordings, credited above."
+        note="Freely licensed photos from Wikimedia Commons. The sitar, tanpura, harmonium and tabla play real recordings, credited above; the jal tarang is modelled."
       />
 
       {(pastHero || drone.on) && (

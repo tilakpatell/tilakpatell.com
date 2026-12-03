@@ -65,6 +65,7 @@ export const RAGAS = {
   // ── Khamaj ──
   khamaj: raga('Khamaj', 'Khamaj', 'SRGmPDnN', "S G m P D N S'", "S' n D P m G R S", 'G', 'N', 'night', 'Pa', "G m P D N S' - | n D P D m G - R S - -", 0.4),
   desh: raga('Desh', 'Khamaj', 'SRGmPDnN', "S R m P N S'", "S' n D P m G R G N. S", 'R', 'P', 'night', 'Pa', "R m P N S' - | n D P - D m G R - G N. S - -", 0.4),
+  kalavati: raga('Kalavati', 'Khamaj', 'SGPDn', "S G P D n S'", "S' n D P G S", 'P', 'S', 'night', 'Pa', "S G P D - n D P - | G P D n D - P G S - -", 0.4),
   // ── Kafi ──
   kafi: raga('Kafi', 'Kafi', 'SRgmPDn', "S R g m P D n S'", "S' n D P m g R S", 'P', 'S', 'night', 'Pa', "S R g m P - | m g R g>R S - -", 0.4),
   bageshri: raga('Bageshri', 'Kafi', 'SRgmPDn', "n. S g m D n S'", "S' n D m P D m g R S", 'm', 'S', 'night', 'Ma', "n. D. S m - D n D - | m g - R S - -", 0.45),
@@ -75,6 +76,11 @@ export const RAGAS = {
   miyanmalhar: raga('Miyan ki Malhar', 'Kafi', 'SRgmPDnN', "S R m R P m P n D N S'", "S' n P m P g m R S", 'm', 'S', 'monsoon', 'Pa', "R m R P - | m P n D N S' - | n P m P g~ m R S - -", 0.45),
   abhogi: raga('Abhogi', 'Kafi', 'SRgmD', "S R g m D S'", "S' D m g R S", 'm', 'S', 'night', 'Ma', "S R g m - D m - | g m g R S - -", 0.42),
   patdeep: raga('Patdeep', 'Kafi', 'SRgmPDN', "N. S g m P N S'", "S' N D P m g R S", 'P', 'S', 'afternoon', 'Pa', "N. S g m P - N S' - | N D P m g - R S - -", 0.4),
+  // Jog has both Gas: shuddha going up, komal on the way home
+  jog: raga('Jog', 'Kafi', 'SgGmPn', "S G m P n S'", "S' n P m G m g S", 'm', 'S', 'night', 'Pa', "S G m P - n P m G - | G m g S - n. S - -", 0.42),
+  // Pilu, a light raga, borrows freely: both Gas and both Nis here (singers touch komal Dha too)
+  pilu: raga('Pilu', 'Kafi', 'SRgGmPDnN', "N. S g m P N S'", "S' n D P m g R S", 'g', 'N', 'afternoon', 'Pa', "N. S g - R S N. - | N. S G m P - g R S N. S - -", 0.42),
+  bahar: raga('Bahar', 'Kafi', 'SRgmPDnN', "S g m P g m n D N S'", "S' n P m P g m R S", 'm', 'S', 'spring', 'Pa', "n. S g m - P g m - n D N S' - | n P m P g m R S - -", 0.4),
   // ── Asavari ──
   asavari: raga('Asavari', 'Asavari', 'SRgmPdn', "S R m P d S'", "S' n d P m g R S", 'd', 'g', 'lateMorning', 'Pa', "S R m P - d m P - | m P g - R S - -", 0.45),
   jaunpuri: raga('Jaunpuri', 'Asavari', 'SRgmPdn', "S R m P d n S'", "S' n d P m g R S", 'd', 'g', 'lateMorning', 'Pa', "R m P - d n S' - | n d P - m g R S - -", 0.42),
@@ -88,6 +94,7 @@ export const RAGAS = {
   // ── Todi ──
   todi: raga('Miyan ki Todi', 'Todi', 'SrgMPdN', "S r g M d N S'", "S' N d P M g r S", 'd', 'g', 'lateMorning', 'Pa', "d. N. S r g - r g M d - | M g>r - S - -", 0.48, { tune: LOW }),
   multani: raga('Multani', 'Todi', 'SrgMPdN', "N. S g M P N S'", "S' N d P M g r S", 'P', 'S', 'afternoon', 'Pa', "N. S M g - M P - N S' - | d P M g - r S - -", 0.45),
+  gurjaritodi: raga('Gurjari Todi', 'Todi', 'SrgMdN', "S r g M d N S'", "S' N d M g r S", 'd', 'r', 'lateMorning', 'Ni', "S r g - r g M d - | N d M g - r g r S - -", 0.48, { tune: LOW }),
   madhuvanti: raga('Madhuvanti', 'Todi', 'SRgMPDN', "N. S g M P N S'", "S' N D P M g R S", 'P', 'S', 'afternoon', 'Pa', "N. S g M P - N S' - | N D P M g - R S - -", 0.42),
   // ── Marwa ──
   marwa: raga('Marwa', 'Marwa', 'SrGMDN', "N. r G M D N r' S'", "r' N D M G r S", 'r', 'D', 'sunset', 'Ni', "N. r G M D - M G r - | N. D. r S - -", 0.45),
@@ -101,6 +108,7 @@ export const RAGAS = {
   lalit: raga('Lalit', 'Purvi', 'SrGmMdN', "N. r G m M d N S'", "S' N d M m G r S", 'm', 'S', 'dawn', 'Ma', "N. r G m - M m G - | M d M m G - r S - -", 0.45),
   // ── from the south ──
   kirwani: raga('Kirwani', null, 'SRgmPdN', "S R g m P d N S'", "S' N d P m g R S", 'P', 'S', 'night', 'Pa', "S R g m P - d N S' - | N d P m g - R S - -", 0.4),
+  charukeshi: raga('Charukeshi', null, 'SRGmPdn', "S R G m P d n S'", "S' n d P m G R S", 'P', 'S', 'lateMorning', 'Pa', "S R G m P - d n d P - | m G R - G m R S - -", 0.42),
 };
 
 // A raga of the player's own: its notes, and a phrase that runs up and down them.

@@ -723,11 +723,13 @@ export const PAGES = {
   },
   '/music': {
     about: ABOUT['/music'],
-    keys: [{ label: 'The courtyard', rows: [['W A S D', 'Walk'], ['← →', 'Turn'], ['Drag', 'Look round'], ['E', 'Play the instrument you’re by']] }, { label: 'The sitar', rows: [['hold Space', 'A chikari roll']] }],
+    keys: [{ label: 'The courtyard', rows: [['W A S D', 'Walk'], ['← →', 'Turn'], ['Drag', 'Look round'], ['E', 'Sit down to the instrument you’re by'], ['Esc', 'Get up again']] }, { label: 'The sitar and the jal tarang', rows: [['1 to = , Q to ]', 'The frets, or the bowls, in order'], ['hold Space', 'A chikari roll']] }],
     touch: [{ label: 'The courtyard', rows: [...WALK_TOUCH, ['Tap', 'An instrument’s button to play it']] }],
     tips: [
-      ['Tune up', 'Pick a Sa and a raga (forty of them, or one of your own), then start the tanpura.'],
-      ['Play', 'Click the sitar’s frets, the harmonium’s keys or the tabla. Everything tunes to the same Sa. Record the room keeps what you play.'],
+      ['Tune up', 'Pick a Sa and a raga (nearly fifty of them, or one of your own), then start the tanpura.'],
+      ['The hour', 'The courtyard keeps the hour of the raga you tune to: dawn for Bhairav, the dead of night for Malkauns, rain for Megh. This hour’s raga picks one for the time it is where you are.'],
+      ['Play', 'Click the sitar’s frets, the harmonium’s keys, the tabla or the jal tarang’s bowls. Everything tunes to the same Sa. Record the room keeps what you play.'],
+      ['The codex', 'Kirtans of the Swaminarayan sant-poets: find one, read and hear it on Anirdesh, and tune the room to its raga.'],
     ],
   },
   '/terminal': {
