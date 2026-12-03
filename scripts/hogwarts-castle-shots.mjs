@@ -1,0 +1,132 @@
+/* global window */
+// The castle from outside, stood at the four poses its skyline is judged
+// from (the far shore at dusk, a boat mid-lake at night, the lawn by day,
+// the great doors) and the arrival’s boats, on each tier asked for: a
+// picture with the HUD put away, the frame’s draws and triangles read after
+// a rendered frame with the pose held still, and the frame times’ spread.
+// The container draws in software: its times compare one run with the
+// next, never a claim about a real chip.
+//
+//   node scripts/hogwarts-castle-shots.mjs [pose ...]   (TIERS=high,low LABEL=before SHOTS=lab/castle SECS=6)
+import { chromium } from 'playwright-core';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { summarise } from './lib/perf-stats.mjs';
+import { recorder } from './lib/perf-recorder.mjs';
+import { findChromium, launchArgs, angleFor } from './lib/chromium.mjs';
+
+const POSES = [
+  { id: 'boats', visit: 'first', go: () => window.__HOGWARTS__.arrive('boats') },
+  {
+    id: 'shore',
+    visit: 'sorted',
+    go: () => {
+      const H = window.__HOGWARTS__;
+      H.time(19.2);
+      H.place(30, 445, 0);
+      H.view([30, H.world.grounds.groundAt(30, 445) + 1.7, 445], [-6, 70, -40]);
+    },
+  },
+  {
+    id: 'boatNight',
+    visit: 'sorted',
+    go: () => {
+      const H = window.__HOGWARTS__;
+      H.time(21.5);
+      H.place(30, 445, 0);
+      H.view([4, 1.6, 225], [-8, 62, -40]);
+    },
+  },
+  {
+    id: 'lawn',
+    visit: 'sorted',
+    go: () => {
+      const H = window.__HOGWARTS__;
+      H.time(15);
+      H.go('lawn');
+      H.view([196, H.world.grounds.groundAt(196, -14) + 1.7, -14], [40, 70, -30]);
+    },
+  },
+  {
+    id: 'doors',
+    visit: 'sorted',
+    go: () => {
+      const H = window.__HOGWARTS__;
+      H.time(16.5);
+      H.place(84, 10, Math.PI / 2);
+      H.view([84, H.world.grounds.groundAt(84, 10) + 1.7, 10], [40, 62, 2]);
+    },
+  },
+];
+
+const picked = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const poses = POSES.filter((p) => !picked.length || picked.includes(p.id));
+const tiers = (process.env.TIERS ?? 'high,low').split(',');
+const label = process.env.LABEL ?? 'shots';
+const shots = process.env.SHOTS ?? 'lab/castle';
+const secs = Number(process.env.SECS ?? 6);
+mkdirSync(shots, { recursive: true });
+const { createServer } = await import('vite');
+const port = Number(process.env.PORT ?? 5296);
+const server = await createServer({ server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
+await server.listen();
+const base = `http://127.0.0.1:${port}`;
+const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), uncapped: true }) });
+const rows = [];
+try {
+  for (const tier of tiers)
+    for (const visit of ['first', 'sorted']) {
+      const stood = poses.filter((p) => p.visit === visit);
+      if (!stood.length) continue;
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+      ctx.setDefaultNavigationTimeout(240000);
+      await ctx.addInitScript(
+        ([q, sorted]) => {
+          const set = (k, v) => window.localStorage.setItem(k, v);
+          set('tp-intro', '1');
+          set('tp-3d', 'on');
+          set('tp-sound', 'off');
+          set('tp-tour', 'skipped');
+          set('tp-worlds', JSON.stringify('load'));
+          set('tp-software', JSON.stringify('on'));
+          set('tp-quality', JSON.stringify(q));
+          if (sorted) set('tp-hogwarts', JSON.stringify({ v: 1, data: { arrived: 1, house: 'gryffindor', sorted: 1 } }));
+          window.__tpNoShaderChecks = true;
+        },
+        [tier, visit === 'sorted'],
+      );
+      await ctx.addInitScript(recorder);
+      const page = await ctx.newPage();
+      page.on('pageerror', (e) => console.log(`  page error: ${String(e).slice(0, 200)}`));
+      await page.goto(`${base}/?quality=${tier}#/hogwarts?at=${visit === 'first' ? 'station' : 'lawn'}`, { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => window.__HOGWARTS__ && window.__RUNTIME__?.status === 'on', null, { timeout: 600000 });
+      await page.evaluate(() => {
+        const rt = window.__RUNTIME__;
+        rt?.quality?.reset?.();
+        rt?.quality?.hold?.(36e5);
+        rt?.gfx?.setRatio?.(rt.quality.ratioUnder(rt.current?.module?.ratio));
+        rt?.current?.world?.lowerQuality?.(0);
+      });
+      for (const pose of stood) {
+        await page.evaluate(pose.go);
+        await page.waitForTimeout(9000);
+        const a = await page.evaluate(() => window.performance.now());
+        await page.waitForTimeout(secs * 1000);
+        const b = await page.evaluate(() => window.performance.now());
+        const data = await page.evaluate(() => window.__probe.take());
+        const row = summarise({ ...data, marks: [[pose.id, a], ['end', b]] })[0] ?? {};
+        const s = await page.evaluate(() => window.__HOGWARTS__.state());
+        const style = await page.addStyleTag({ content: 'header, nav, .hud, .hw-hud, [class*="hud"], .guide-fab, .tier-chip { visibility: hidden !important; }' });
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: `${shots}/${label}-${tier}-${pose.id}.png`, timeout: 180000 });
+        await style.evaluate((el) => el.remove());
+        const r = { tier, pose: pose.id, draws: row.draws ?? s.calls, ktris: row.ktris, calls: s.calls, triangles: s.triangles, p50: row.p50, p95: row.p95 };
+        rows.push(r);
+        console.log(JSON.stringify(r));
+      }
+      await ctx.close();
+    }
+} finally {
+  writeFileSync(`${shots}/${label}.json`, `${JSON.stringify(rows, null, 1)}\n`);
+  await browser.close();
+  await server.close();
+}

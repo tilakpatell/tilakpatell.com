@@ -27,6 +27,36 @@ describe('the castle’s plan', () => {
     expect(heightAt(hall.at[0], hall.at[1] + hall.w / 2 + 30)).toBeLessThan(CASTLE_FLOOR - 10);
   });
 
+  it('stands a skyline of clearly different heights, the Astronomy Tower well clear of the rest', () => {
+    const tops = PLAN.filter((p) => ['tower', 'square', 'hall'].includes(p.kind) && p.id !== 'owlery').map((p) => ({ id: p.id, top: topOf(p) + (p.kind === 'hall' ? p.roof.h : 0) }));
+    tops.sort((a, b) => b.top - a.top);
+    expect(tops[0].id).toBe('astronomy');
+    // (the highest a fifth again over the next: from across the lake it is the one tower that leads)
+    expect(tops[0].top - CASTLE_FLOOR).toBeGreaterThan(1.2 * (tops[1].top - CASTLE_FLOOR));
+    // (and off the middle: west of the Great Hall’s west end, not over the hall)
+    const hall = partById('great-hall');
+    expect(partById('astronomy').at[0]).toBeLessThan(hall.at[0] - hall.len / 2);
+    // (the rest in steps, not a row of equals: the eight highest at least four metres apart, one to the next)
+    for (let i = 1; i < 8; i++) expect(tops[i - 1].top - tops[i].top, tops[i].id).toBeGreaterThanOrEqual(4);
+    // (and of different girths: a squat drum and a needle among the great towers)
+    const radii = PLAN.filter((p) => p.kind === 'tower' && p.r >= 5).map((p) => p.r);
+    expect(Math.max(...radii) / Math.min(...radii)).toBeGreaterThan(1.4);
+  });
+
+  it('steps down the rock: wings rooted below the floor, their feet on the cliff', () => {
+    const low = PLAN.filter((p) => ['tower', 'square', 'wall'].includes(p.kind) && p.base != null && p.base < CASTLE_FLOOR - 4);
+    expect(low.length).toBeGreaterThanOrEqual(4);
+    for (const p of low) {
+      const [x, z] = p.at ?? [(p.from[0] + p.to[0]) / 2, (p.from[1] + p.to[1]) / 2];
+      // (the ground falls away under it: a plinth of rubble runs down from its base)
+      let lo = Infinity;
+      for (let a = 0; a < 8; a++) lo = Math.min(lo, heightAt(x + Math.sin(a) * 6, z + Math.cos(a) * 6));
+      expect(lo, p.id).toBeLessThan(p.base);
+      // (and it rises above the floor: seen from the lake, it is part of the castle, not of the rock)
+      expect(p.base + p.h, p.id).toBeGreaterThan(CASTLE_FLOOR);
+    }
+  });
+
   it('builds every standing part on the crag’s top, none buried', () => {
     for (const p of PLAN) {
       if (!['tower', 'square', 'hall'].includes(p.kind) || p.base != null) continue;
