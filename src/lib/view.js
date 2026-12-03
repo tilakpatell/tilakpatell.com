@@ -1,4 +1,5 @@
 import { MOONS, UNIVERSES, byId } from '../components/universe/universes';
+import { parseSpaceId, spaceId } from './space/address'; // planet flight
 
 // The two ways to look round the site: the universe (the map, where every
 // page is a place to fly to) and the classic site (the pages as pages). The
@@ -31,8 +32,22 @@ function placeFor(pathname) {
   return MOONS.find((m) => under(pathname, m.to)) ?? UNIVERSES.find((u) => under(pathname, u.to) || u.pages?.some((p) => under(pathname, p.to)));
 }
 
+// planet flight: begin
+// (a generated planet's flight goes back to that planet, in orbit; a rogue world's, to it)
+const FLOWN = /^\/fly\/(e:[^/?#]+)/i;
+const flownBack = (pathname) => {
+  const p = parseSpaceId(FLOWN.exec(pathname)?.[1] ?? '');
+  if (p?.wonder !== undefined) return `/universe/${spaceId([p.sx, p.sy, p.sz], { wonder: p.wonder })}`;
+  return p && p.planet !== undefined ? `/universe/${spaceId([p.sx, p.sy, p.sz], p.system, p.planet, ...(p.moon !== undefined ? [p.moon] : []))}` : null;
+};
+// planet flight: end
+
 // Where the universe button goes from a page: its place on the map, picked.
 export function universePathFor(pathname) {
+  // planet flight: begin
+  const back = flownBack(pathname);
+  if (back) return back;
+  // planet flight: end
   if (isMapPath(pathname)) return pathname === '/' ? '/universe' : pathname;
   const u = placeFor(pathname);
   return u ? `/universe/${u.id}` : '/universe';

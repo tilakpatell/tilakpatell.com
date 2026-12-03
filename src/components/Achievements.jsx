@@ -1,13 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { local, storage } from '../lib/hooks';
+import { keptOver } from '../lib/kept';
 import { useTheme } from '../theme/ThemeProvider';
 import { FAN_THEMES, THEMES, THEME_ORDER } from '../theme/themes';
 import { partsUnlockedBy } from './universe/outfit';
 import { paintsFor } from './universe/paint';
-import { useTouring } from './tour/useTouring';
+import { useCovered, useTouring } from './tour/useTouring';
 import Gif from './Gif';
-import { worldAt } from './worlds/worlds';
+import { flownAt } from './worlds/worlds';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const ACHIEVEMENTS = {
@@ -99,7 +100,7 @@ export const ACHIEVEMENTS = {
   squanch: { name: 'The wedding squanchers', desc: 'Raised a glass at Birdperson’s wedding and got out when the Federation came' },
   gazorp: { name: 'An exception for a Morty', desc: 'Knocked at the gate of the women’s city on Gazorpazorp' },
   birdworld: { name: 'The time of greeting', desc: 'Knocked at Birdperson’s door on Bird World' },
-  fantasy: { name: 'Mind the stairs', desc: 'Got the village’s help in Fantasy World, with a Meeseeks at the well' },
+  fantasy: { name: 'Mind the stairs', desc: 'Got past the Stair Goblins and up the beanstalk to the giants in Fantasy World' },
   microverse: { name: 'Batteries all the way down', desc: 'Met Zeep Xanflorp inside the battery of Rick’s car' },
   anatomy: { name: 'Pirates of the Pancreas', desc: 'Made it round Anatomy Park to the last ride' },
   needful: { name: 'Nothing is free', desc: 'Asked Mr. Needful what anything costs' },
@@ -114,18 +115,18 @@ export const ACHIEVEMENTS = {
   froopyland: { name: 'The ABC’s of Beth', desc: 'Found Tommy in Froopyland, past the Froopylanders' },
   nimbus: { name: 'He controls the police', desc: 'Approached Mr. Nimbus on his beach, past the Atlantean guard' },
   gromflomites: { name: 'Oh boy, here I go', desc: 'Opened Fart’s cell in the Gromflomite base without a guard seeing' },
-  heistcon: { name: 'The con is the heist', desc: 'Took a badge and recruited a crew for Miles Knightly at Heist-Con' },
+  heistcon: { name: 'The con is the heist', desc: 'Lifted all four booths at Heist-Con for Miles Knightly before the clock ran out' },
   snakeplanet: { name: 'Hsss', desc: 'Reached the snake rocket on Snake Planet without being bitten' },
   nuptia: { name: 'Love, scanned', desc: 'Took the test on Nuptia 4, and kept clear of the mythologs' },
   gloopynoops: { name: 'Visiting hours', desc: 'Visited Shrimply Pibbles at St. Gloopy Noops' },
   resort: { name: 'Out of the field', desc: 'Rode the Whirly Dirly at the Immortality Field Resort' },
-  schwifty: { name: 'I like what you got', desc: 'Took the mic at the Get Schwifty show' },
+  schwifty: { name: 'I like what you got', desc: 'Kept the heads’ meter up to the end of the song at the Get Schwifty show' },
   evilrick: { name: 'Close Rick-counters', desc: 'Freed the dome’s Mortys and beat Evil Rick in his lair' },
   evilmorty: { name: 'The one behind him', desc: 'Spoke to the Morty with the eyepatch before his yellow portal took him' },
   cronenberg: { name: 'Rick Potion #9', desc: 'Took the shovel and spoke to the Beth who stayed in Cronenberg World' },
   blooddome: { name: 'A man now', desc: 'Beat Hemorrhage in the Blood Dome' },
   prison: { name: 'Nine more seasons', desc: 'Sprang Rick from the Brainalyzer without a guard seeing' },
-  cablestudio: { name: 'Between takes', desc: 'Watched three channels being made at the cable studio' },
+  cablestudio: { name: 'Between takes', desc: 'Put the channels on air before the cable studio went live' },
   dream: { name: 'Scary Terry night', desc: 'Found three things in Mr. Goldenfold’s dream with Scary Terry on your heels' },
   agency: { name: 'Pickle Riiick', desc: 'Sprang Jaguar from his cell at the agency' },
   meeseeksgolf: { name: 'Caaan do', desc: 'Pressed the Meeseeks box on the golf course and got home before they got you' },
@@ -136,6 +137,12 @@ export const ACHIEVEMENTS = {
   balrog: { name: 'You shall not pass', desc: 'Held the Bridge of Khazad-dûm' },
   gorgoroth: { name: 'Unseen', desc: 'Crossed Gorgoroth without the Eye seeing you' },
   ringbearer: { name: 'Ring-bearer', desc: 'Cast the One Ring into the fire' },
+  palantir: { name: 'Seeing-stone', desc: 'Looked into the Palantír until the Eye looked back' },
+  lotrRoad: { name: 'The Road, ridden', desc: 'Walked the Ring’s road from Bag End to the Grey Havens' },
+  wraithworld: { name: 'The other world', desc: 'Wore the Ring in Bag End until a Nazgûl tore it away' },
+  redbook: { name: 'Westmarch scholar', desc: 'Found all fifteen things that show only under the Ring in the Red Book' },
+  ainur: { name: 'The Music of the Ainur', desc: 'Named every one of the Valar in the stars over Bag End' },
+  fireletters: { name: 'Fire-letters', desc: 'Cast the Ring into Bilbo’s fire and saw what came up on it' },
   mushrooms: { name: 'Shortcut to mushrooms', desc: 'Took ten of Farmer Maggot’s mushrooms from under his dogs’ noses' },
   smokerings: { name: 'Old Toby', desc: 'Blew three smoke rings through Gandalf’s' },
   fireworks: { name: 'The big one', desc: 'Kept the party cheering until Merry and Pippin lit the dragon' },
@@ -154,7 +161,7 @@ export const ACHIEVEMENTS = {
   votemorty: { name: 'Vote Morty', desc: 'Voted in the Citadel’s election (Candidate Morty won anyway)' },
   citadelout: { name: 'Get to the cruiser', desc: 'Got past Evil Morty’s Cop Ricks to the cruiser' },
   locos: { name: 'The Mortytown Locos', desc: 'Walked all three Locos to Cop Morty, outside Morty Mart' },
-  citadelfall: { name: 'Wubba lubba dub dub', desc: 'Helped bring down the Citadel of Ricks from the universe map' },
+  citadelfall: { name: 'The Citadel falls', desc: 'Helped bring down the Citadel of Ricks from the universe map' },
   remover: { name: 'It removes planets', desc: 'Shot down the Federation’s NX-5 Planet Remover before it fired' },
   rifted: { name: 'Through the rift', desc: 'Flew into a rift on the universe map and came out somewhere else' },
   grandtour: { name: 'Seen it all', desc: 'Toured every station, world and wonder on the universe map' },
@@ -204,7 +211,12 @@ export const ACHIEVEMENTS = {
   eagles: { name: 'The eagles are coming', desc: 'Flew out of the eruption with the eagles, at the end of all things' },
   orthanc: { name: 'Seeking my counsel', desc: 'Found the hidden way into Orthanc' },
   windlord: { name: 'Gwaihir the Windlord', desc: 'Whispered to a moth on the pinnacle of Orthanc, and flew from it on the Windlord' },
-  minastirith: { name: 'The city of the kings', desc: 'Found the hidden way into Minas Tirith' },
+  minastirith: { name: 'The city of the kings', desc: 'Came to Minas Tirith, the White City' },
+  sevengates: { name: 'The seven gates', desc: 'Galloped up through the seven levels of Minas Tirith on Shadowfax' },
+  guardofthecitadel: { name: 'A Guard of the Citadel', desc: 'Offered your service to Denethor, Steward of Gondor' },
+  beaconslit: { name: 'The beacons are lit', desc: 'Crept along the ledge past the guard and lit the beacon over the Citadel' },
+  siegeofgondor: { name: 'The siege of Gondor', desc: 'Brought down the siege-towers before one reached the first wall' },
+  callsforaid: { name: 'Gondor calls for aid', desc: 'Named the seven beacons, Amon Dîn to Halifirien, in the order they were lit' },
   kingreturns: { name: 'The Return of the King', desc: 'Lit the beacon, held the wall, and saw the White Tree flower in Minas Tirith' },
   edoras: { name: 'The court of Rohan', desc: 'Found the hidden way into Edoras' },
   rohanwillanswer: { name: 'And Rohan will answer', desc: 'Saw the beacon first from Meduseld, and rode out with the host of Rohan' },
@@ -236,6 +248,11 @@ export const ACHIEVEMENTS = {
   seismic: { name: 'Who you calling ugly?', desc: 'Caught every student Doc Seismic shook off the school roof, and put him down' },
   gda: { name: 'You look kinda dead', desc: 'Held the GDA’s hangar against the Mauler clones' },
   season: { name: 'We need to talk', desc: 'Flew the whole first season of the Graysons’ city, and went home to talk' },
+  truth: { name: 'Where I really come from', desc: 'Heard what Dad is, fought him over the Graysons’ city, and still had him' },
+  guardians: { name: 'Guardians of the Globe', desc: 'Met all eight Guardians on their plinths in their hall on the Graysons’ plaza' },
+  levy: { name: 'Every version of you', desc: 'Went through Angstrom Levy’s three portals over the Graysons’ city, and came home to put him down' },
+  sequids: { name: 'The Martian mission', desc: 'Carried the four astronauts to the ship on Mars, put the Sequids’ host down, and ran the gates home' },
+  beast: { name: 'Unworthy', desc: 'Took Battle Beast’s swing on the GDA’s pad, and hit him back until he left' },
   karman: { name: 'Neil Armstrong, eat your heart out', desc: 'Flew up out of the air over the Graysons’ city, into space' },
   moonwalk: { name: 'One small step', desc: 'Landed on the Moon as Invincible' },
   redplanet: { name: 'A long way from home', desc: 'Landed on Mars as Invincible' },
@@ -287,6 +304,13 @@ export const ACHIEVEMENTS = {
   stressrelief: { name: 'Stress relief', desc: 'Got out by the stairwell in Dwight’s fire drill' },
   hoops: { name: 'Office vs. warehouse', desc: 'Sank three free throws out of five in the warehouse' },
   bestboss: { name: 'Best Week in the Office', desc: 'Won a Dundie from Michael, in his office' },
+  // Hogwarts (hogwarts/): the term's (play/school.js) and the Map's
+  'hp-sorted': { name: 'Sorted', desc: 'Was sorted into a house at Hogwarts' },
+  'hp-map': { name: 'Up to no good', desc: 'Opened the Marauder’s Map with the words' },
+  'hp-snitch': { name: 'Seeker', desc: 'Caught the Snitch in a Quidditch match at Hogwarts' },
+  'hp-patronus': { name: 'Expecto Patronum', desc: 'Drove the dementors off the shore of the Black Lake' },
+  'hp-head': { name: 'Head of house', desc: 'Did everything there is to do in a term at Hogwarts, and won your house the Cup' },
+  'hp-cards': { name: 'Collector', desc: 'Found all twenty Chocolate Frog cards at Hogwarts and in Hogsmeade' },
 };
 
 const PAGES = ['/', '/experience', '/projects', '/travel', '/contact', '/terminal'];
@@ -322,14 +346,16 @@ export function AchievementProvider({ children }) {
   const { pathname } = useLocation();
   const { seen } = useTheme();
 
-  const notify = useCallback((title, desc = '', kind = 'note', gif = null, hangar = null) => {
-    setQueue((q) => [...q, { key: `${Date.now()}-${Math.random()}`, kind, title, desc, gif, hangar }]);
+  // (`more`: { icon, action: { label, run }, ms } for a note with one thing to press, up for `ms`: the graphics note, WorldGate.jsx)
+  const notify = useCallback((title, desc = '', kind = 'note', gif = null, hangar = null, more = null) => {
+    setQueue((q) => [...q, { key: `${Date.now()}-${Math.random()}`, kind, title, desc, gif, hangar, ...more }]);
   }, []);
 
   const unlock = useCallback(
     (id) => {
       if (!ACHIEVEMENTS[id] || unlockedRef.current.includes(id)) return;
-      const next = [...unlockedRef.current, id];
+      // (kept over what another tab's kept since, not over this page's copy)
+      const next = keptOver(local.get(KEY, []), unlockedRef.current, [id], (k) => Boolean(ACHIEVEMENTS[k]));
       unlockedRef.current = next;
       setUnlocked(next);
       local.set(KEY, next);
@@ -357,20 +383,25 @@ export function AchievementProvider({ children }) {
     if (THEME_ORDER.every((t) => seen.has(t))) unlock('cartographer');
   }, [seen, unlock]);
 
-  // (a toast waits while a tour runs: it'd sit over the tour's card)
+  // (a toast waits while a tour runs: it'd sit over the tour's card; and
+  // while the launch covers the page: it'd come and go under it)
   const touring = useTouring();
-  const toast = touring ? null : queue[0];
+  const covered = useCovered();
+  const toast = touring || covered ? null : queue[0];
+  const toastMs = toast ? (toast.ms ?? (toast.gif ? 7000 : 3800)) : 0;
+  const shut = useCallback(() => setQueue((q) => q.slice(1)), []);
   useEffect(() => {
     if (!toast) return undefined;
-    const t = setTimeout(() => setQueue((q) => q.slice(1)), toast.gif ? 7000 : 3800);
+    const t = setTimeout(shut, toastMs);
     return () => clearTimeout(t);
-  }, [toast]);
+  }, [toast, toastMs, shut]);
 
   const value = useMemo(() => ({ unlock, notify, unlocked }), [unlock, notify, unlocked]);
   // In a world the HUD's foot is the prompt, the thumbs and the instruments:
   // the toast goes top centre, under the nav, instead (the worlds' own
-  // toasts sit lower, under their top row).
-  const inWorld = Boolean(worldAt(pathname));
+  // toasts sit lower, under their top row). The universe map is flown as
+  // the galaxy is, its instruments at the foot too: the same place there.
+  const inWorld = flownAt(pathname);
   const themeId = toast?.kind.startsWith('theme:') ? toast.kind.slice(6) : null;
 
   return (
@@ -378,13 +409,18 @@ export function AchievementProvider({ children }) {
       {children}
       {/* taps pass through the toast to whatever is under it, except on its own controls */}
       {/* in language mode the toast reads plainly, and sits above the Back to English pill */}
-      <div className={`toast-host pointer-events-none fixed inset-x-0 ${inWorld ? 'top-[calc(var(--nav-h)+0.75rem)]' : 'bottom-5'} z-[var(--z-sheet)] flex justify-center px-4 [&_.toast_a]:pointer-events-auto [&_.toast_button]:pointer-events-auto`} aria-live="polite" data-in-world={inWorld || undefined}>
+      <div className={`toast-host pointer-events-none fixed inset-x-0 ${inWorld ? 'top-[calc(var(--nav-h)+0.75rem)] items-start' : 'bottom-5'} z-[var(--z-sheet)] flex justify-center px-4 [&_.toast_a]:pointer-events-auto [&_.toast_button]:pointer-events-auto`} aria-live="polite" data-in-world={inWorld || undefined}>
         {toast && (
           <div
             key={toast.key}
             className="toast notice ab-keep flex max-w-md items-center gap-3 px-4 py-3"
-            style={{ animationDuration: toast.gif ? '7s' : '3.8s' }}
+            style={{ animationDuration: `${toastMs}ms` }}
           >
+            {toast.icon && (
+              <span className="grid h-9 w-9 flex-none place-items-center rounded-full border border-line-strong text-lg text-accent-text" aria-hidden="true">
+                {toast.icon}
+              </span>
+            )}
             {toast.kind !== 'note' && (
               <span className="grid h-9 w-9 flex-none place-items-center rounded-full border border-line-strong">
                 <span className="h-3 w-3 rounded-full" style={{ background: themeId ? THEMES[themeId].swatch : 'var(--accent)' }} />
@@ -398,6 +434,18 @@ export function AchievementProvider({ children }) {
               {toast.hangar && <p className="mt-1 text-sm text-body">{toast.hangar}</p>}
               {toast.gif && <Gif name={toast.gif} eager />}
             </div>
+            {toast.action && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm flex-none"
+                onClick={() => {
+                  shut();
+                  toast.action.run();
+                }}
+              >
+                {toast.action.label}
+              </button>
+            )}
           </div>
         )}
       </div>

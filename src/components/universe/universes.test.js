@@ -3,17 +3,17 @@ import { matchPath } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { projectById } from '../../data/projects';
 import { WORLDS } from '../worlds/worlds';
-import { PLANETS } from '../rickmorty/world/dimensions/destinations';
+import { BIG, PLANETS } from '../rickmorty/world/dimensions/destinations';
 import { MOONS, MOON_IDS, UNIVERSES, byPath, contrast } from './universes';
 
 const app = readFileSync(new URL('../../App.jsx', import.meta.url), 'utf8');
 const ROUTES = [...app.matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1]).filter((p) => p !== '*');
 
 describe('the universes', () => {
-  it('are the site’s six pages and twelve fandoms, each with its own id', () => {
+  it('are the site’s six pages and thirteen fandoms, each with its own id', () => {
     expect(UNIVERSES.filter((u) => u.kind === 'core').map((u) => u.to)).toEqual(['/home', '/experience', '/projects', '/resume', '/contact', '/terminal']);
-    expect(UNIVERSES.filter((u) => u.kind === 'fandom')).toHaveLength(12);
-    expect(new Set(UNIVERSES.map((u) => u.id)).size).toBe(18);
+    expect(UNIVERSES.filter((u) => u.kind === 'fandom')).toHaveLength(13);
+    expect(new Set(UNIVERSES.map((u) => u.id)).size).toBe(19);
     for (const u of UNIVERSES) expect(u.place, u.id).toBeTruthy();
   });
 
@@ -32,7 +32,7 @@ describe('the universes', () => {
     expect(WORLDS.map((w) => w.to)).toEqual([
       ...['/galaxy', '/deathstar', '/deathstar/inside'],
       '/fly', // planet flight (scripts/flight-island.mjs removes this row)
-      ...['/music', '/middle-earth', '/cybertron', '/avengers', '/albuquerque', '/scranton', '/c-137', '/dot-matrix', '/dot-matrix/64', '/dot-matrix/minecraft', '/earth', '/caribbean', '/invincible'],
+      ...['/music', '/middle-earth', '/middle-earth/road', '/cybertron', '/avengers', '/albuquerque', '/scranton', '/c-137', '/dot-matrix', '/dot-matrix/64', '/dot-matrix/minecraft', '/earth', '/caribbean', '/invincible', '/hogwarts'],
     ]);
     expect(WORLDS[0]).toMatchObject({ to: '/galaxy', label: 'A galaxy far, far away', from: 'Star Wars' });
     expect(WORLDS[1]).toMatchObject({ to: '/deathstar', label: 'Death Star', from: 'Star Wars' });
@@ -63,6 +63,10 @@ describe('the Rick and Morty sector’s planets', () => {
     }
   });
 
+  it('know which of them is a whole world, as the C-137 game does (the map says how going in goes by it)', () => {
+    expect(MOONS.filter((m) => m.big).map((m) => m.id)).toEqual([...BIG]);
+  });
+
   it('know their worlds’ pages, and C-137 its own', () => {
     for (const m of MOONS) expect(byPath(m.to)?.id, m.to).toBe(m.id);
     expect(byPath('/c-137')?.id).toBe('rickmorty');
@@ -81,8 +85,8 @@ describe('the air round the fandoms’ planets', () => {
         expect(u.air.top, u.id).toBeLessThan(1.1);
       }
     }
-    // (paper has no air, nor a Game Boy's screen)
-    expect(UNIVERSES.find((u) => u.id === 'office').air).toBeNull();
+    // (a Game Boy's screen has no air; Scranton's country has its own)
+    expect(UNIVERSES.find((u) => u.id === 'office').air.colour).toMatch(/^#[0-9a-f]{6}$/i);
     expect(UNIVERSES.find((u) => u.id === 'gaming').air).toBeNull();
   });
 });

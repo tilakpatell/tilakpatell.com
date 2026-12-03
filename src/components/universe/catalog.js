@@ -9,8 +9,9 @@
 // (credits), needs, from, stock }. needs is any of { achievement (an id in
 // Achievements.jsx), level (economy.js's, 2…11), standing: { side (sides.js),
 // axis, level (standing.js's level names) }, rank: { side (galaxy/sides.js),
-// id (galaxy/ranks.js) } }. from is the universe an item belongs to
-// ('starwars', 'rickmorty', 'breakingbad', 'galaxy', or null for anyone's),
+// id (galaxy/ranks.js) }, skill (a node of the skill tree's, SKILL_NODES) }.
+// from is the universe an item belongs to ('starwars', 'rickmorty',
+// 'breakingbad', 'galaxy', 'universe' (the map's own worlds), or null for anyone's),
 // for the shop to group by. Stock is free, needs nothing and is always
 // owned. The key is the kind, slot and id together: an id alone isn't
 // enough ('portal' is a booster and a paint both).
@@ -71,24 +72,59 @@ const NEW = {
   'paint:paint:citadel': { price: 500, from: 'rickmorty', needs: { standing: { side: 'rickmorty', axis: 'law', level: 'trusted' } } },
   'paint:paint:pollos': { price: 500, from: 'breakingbad', needs: { standing: { side: 'breakingbad', axis: 'civil', level: 'hero' } } },
   'paint:paint:huttgold': { price: 1200, from: 'galaxy', needs: { level: 8 } },
-  'part:guns:incom': { price: 900, from: 'starwars', needs: { achievement: 'rebels' } },
+  'part:guns:incom': { price: 900, from: 'starwars' },
   'part:fins:council': { price: 700, from: 'rickmorty', needs: { level: 5 } },
   'part:thrusters:vamonos': { price: 450, from: 'breakingbad', needs: { level: 3 } },
   'part:secondary:flak': { needs: { level: 4 } },
+  // (the parts anyone can buy from early on: a side-grade in each slot)
+  'part:booster:iondrive': { needs: { level: 2 } },
+  'part:thrusters:gyro': { needs: { level: 2 } },
+  'part:guns:burst': { needs: { level: 3 } },
+  'part:shields:ablative': { needs: { level: 2 } },
+  'part:fins:canards': { needs: { level: 2 } },
   'part:ordnance:missiles': { needs: { level: 3 } },
   // (the ion burst lands no more a second than the scatter, and the Mk II
   // less than the stock rack: what they're worth is the harder hit, so
   // they're priced by hand, as the incom part is)
   'part:secondary:ion': { price: 700, from: 'starwars' },
   'part:ordnance:mk2': { price: 900, from: 'starwars' },
+  // (the skill tree's four, one from each universe: each sold only once its
+  // node is taken, and among the dearest there are)
+  'part:ordnance:seismic': { price: 1500, from: 'starwars', needs: { skill: 'u-seismic' } },
+  'part:secondary:darkmatter': { price: 1250, from: 'rickmorty', needs: { skill: 'u-darkmatter' } },
+  'part:ordnance:crystal': { price: 1250, from: 'breakingbad', needs: { skill: 'u-crystal' } },
+  'part:secondary:energon': { price: 1500, from: 'universe', needs: { skill: 'u-energon' } },
 };
+// the skill tree's nodes a need may name, as the tree names them (hangar/
+// skills/tree.js's: its test holds the two to each other)
+export const SKILL_NODES = { 'u-seismic': 'Seismic charge', 'u-darkmatter': 'Concentrated dark matter', 'u-crystal': 'Blue sky cluster', 'u-energon': 'Energon arc' };
 
 export const keyOf = (kind, slot, id) => `${kind}:${slot}:${id}`;
+
+// A part an achievement gives is sold too, at a pilot level (the achievement
+// still gives it free: grantsFor): the best of them later, so they're still
+// something to work toward. A module's or a paint's achievement stays its lock.
+export const PART_LEVEL = Object.freeze({
+  'part:booster:afterburner': 4,
+  'part:booster:repulsor': 5,
+  'part:booster:portal': 7,
+  'part:thrusters:racing': 3,
+  'part:thrusters:vector': 5,
+  'part:guns:fusion': 6,
+  'part:guns:incom': 5,
+  'part:shields:fastcharge': 4,
+  'part:shields:vibranium': 6,
+  'part:secondary:ion': 4,
+  'part:ordnance:mk2': 5,
+});
+// The parts these achievements give (their keys), for the wallet to grant.
+export const grantsFor = (unlocked) => (Array.isArray(unlocked) ? PARTS.filter((p) => p.achievement && unlocked.includes(p.achievement)).map((p) => keyOf('part', p.slot, p.id)) : []);
 
 const entry = (kind, slot, it, stock, price) => {
   const key = keyOf(kind, slot, it.id);
   const own = NEW[key];
-  const needs = { ...(it.achievement ? { achievement: it.achievement } : {}), ...(own?.needs ?? {}) };
+  const lockOf = it.achievement ? (kind === 'part' ? { level: PART_LEVEL[key] ?? 5 } : { achievement: it.achievement }) : {};
+  const needs = { ...lockOf, ...(own?.needs ?? {}) };
   return { key, id: it.id, kind, slot, name: it.name, price: stock ? 0 : (own?.price ?? price), needs: stock ? {} : needs, from: own?.from ?? null, stock };
 };
 
@@ -112,6 +148,18 @@ export function priceOf(keyOrId) {
   return found.length === 1 ? found[0].price : null;
 }
 
+// the rares a ship's Mk IV and Mk V need (ships/tiers.js's RARE_OF), with
+// where they're found: the market's goods (lane 2) are named the same
+const RARE_NAME = { exotic: 'exotic matter', voidcrystal: 'void crystal', relics: 'relics', silk: 'nebula silk' };
+export const GOOD_NAME = Object.freeze(
+  Object.fromEntries(
+    Object.entries(RARE_NAME).flatMap(([id, name]) => [
+      [id, `${name} (found 10 or more sectors out)`],
+      [`${id}-pure`, `pure ${name} (found 25 or more sectors out)`],
+    ]),
+  ),
+);
+
 // what being at each standing level is, as the start of a sentence
 const STANDING_VERB = { trusted: 'be trusted by', hero: 'be a hero to', friend: 'be a friend to', suspect: 'be a suspect to', wanted: 'be wanted by', feared: 'be feared by' };
 const an = (word) => (/^[aeiou]/i.test(word) ? 'an' : 'a');
@@ -131,6 +179,9 @@ function needSentences(needs) {
     // the first rank is anyone's who swears: say so, rather than name a rank nobody earns
     out.push(rank && rank !== ladder[0] ? `fly as ${an(rank.name)} ${rank.name} for ${side}` : `swear to ${side} in the galaxy`);
   }
+  if (needs.skill) out.push(`take “${SKILL_NODES[needs.skill] ?? 'its node'}” in the skill tree`);
+  if (needs.owns) out.push('fit the tier before it');
+  for (const [id, n] of Object.entries(needs.goods ?? {})) out.push(`bring ${n} ${GOOD_NAME[id] ?? 'of what it needs'}`);
   return out;
 }
 

@@ -1,0 +1,415 @@
+// Hogsmeade station at night (the design’s §4.2, beat one): the scarlet
+// engine standing at the platform with steam rolling off it along the
+// carriages, their compartments lit; gas lamps down the platform, each with
+// its pool of light on the flags; trolleys of trunks and the owls in their
+// cages; the station house with its canopy, its clock and its lit windows;
+// the signal past the platform’s end, pines on the bank, the dark hills
+// behind and the village’s few lights up the glen. The students streaming
+// down the platform; and at its end, Hagrid, his lantern held up, the
+// brightest thing there.
+//
+// The set is drawn here in code and merged a material (./train.js the
+// engine and the carriages, ./platform.js what stands on the platform,
+// ./steam.js the steam); the cast lane’s Express (§4.10’s props) may still
+// replace the train. The night here is the set’s own: a cold light from the
+// sky and the moon behind the train for its edges, so the lamps’ warmth has
+// something to be warm against; the lamps nearest the camera’s way are real
+// lights (the tier’s count), and every lamp and lit window lays its pool on
+// the platform whether or not it has one.
+//
+// The set’s frame: the platform runs along +x, its edge at z 0.5, its top at
+// y 0 (the track bed below, on the −z side); Hagrid stands at its far end.
+//
+//   (its numbers: ./sets.js’s STATION)
+//   createStation({ rt, kit, tier, at }) → { group, step(dt, { camera, beat, since }), info(), dispose() }
+
+import * as THREE from 'three';
+import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
+import { length, smoothstep, uv, vec3 } from 'three/tsl';
+import { createCrowd } from '../../cast/crowd';
+import { CROWD, figure } from '../../cast/figures';
+import { canvasTexture } from '../../../../lib/three/canvasTexture';
+import { createRoomKit } from '../../rooms/kit';
+import { STATION } from './sets';
+import { seeded, shapes, release } from './build';
+import { CARRIAGE, ENGINE, buildCarriage, buildEngine, windowsOf } from './train';
+import { HOUSE, LAMP_H, buildBench, buildCage, buildCanopy, buildFence, buildHouse, buildLamp, buildPines, buildSignBoard, buildSignal, buildTrolley, buildTrunk } from './platform';
+import { createSteam } from './steam';
+
+// how many of the lamps are real lights, nearest the camera’s way first
+const LIGHTS = { low: 1, mid: 4, high: 6, ultra: 8 };
+const LIT_FIRST = [16, 4, -20, 28, -8, -32, 40, -44];
+
+export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
+  const group = new THREE.Group();
+  group.name = 'arrival:station';
+  group.position.set(...at);
+  group.visible = false;
+  // (this set’s own pieces in a kit of their own, merged in its frame, so they come and go with it)
+  const K = createRoomKit({ tier });
+  void kit;
+  const { platform: P, track: T } = STATION;
+  const rnd = seeded(17);
+  // (a phone’s station: the same set with less of what is small or far, fewer lights and one pool a lamp)
+  const low = tier === 'low';
+  const S = shapes(K, { round: low ? 0.5 : 1 });
+  const own = []; // materials made here, freed here
+  const lit = (hex, k = 0.5, o = {}) => {
+    const c = new THREE.Color(hex);
+    const m = new MeshStandardNodeMaterial({ color: c, emissive: c.clone().multiplyScalar(k), roughness: o.rough ?? 0.85, metalness: o.metal ?? 0 });
+    own.push(m);
+    return m;
+  };
+  const glass = new MeshStandardNodeMaterial({ color: 0x9fb4b8, transparent: true, opacity: 0.2, roughness: 0.06, metalness: 0, depthWrite: false });
+  own.push(glass);
+  // a pool of light on the ground: a card whose glow falls off from its middle
+  const pool = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  pool.userData.noHouse = true;
+  const fall = smoothstep(0.5, 0.0, length(uv().sub(0.5)));
+  pool.colorNode = vec3(1.0, 0.63, 0.3).mul(fall.mul(fall)).mul(0.3);
+  own.push(pool);
+
+  const M = {
+    red: K.paint('#b01818', { rough: 0.34, metal: 0.3 }),
+    red2: K.paint('#b01818', { rough: 0.34, metal: 0.3, side: THREE.DoubleSide }),
+    carRed: K.paint('#7e1518', { rough: 0.4, metal: 0.2 }),
+    black: K.paint('#17171a', { rough: 0.5, metal: 0.45 }),
+    soot: K.paint('#0b0b0c', { rough: 0.95 }),
+    steel: K.paint('#a3a6aa', { rough: 0.32, metal: 0.9 }),
+    brass: K.mat('brass'),
+    gold: K.mat('gold'),
+    copper: K.paint('#b46a3c', { rough: 0.3, metal: 0.95 }),
+    roof: K.paint('#2a2c31', { rough: 0.8 }),
+    roof2: K.paint('#1c1c20', { rough: 0.7, side: THREE.DoubleSide }),
+    coal: K.paint('#0e0e10', { rough: 0.55, metal: 0.2 }),
+    boards: K.mat('board'),
+    varnish: K.paint('#8a5a2e', { rough: 0.45 }),
+    glass,
+    lamp: K.glow('#fff0c4', 2.6),
+    fire: K.glow('#ff8a2a', 3.2),
+    fireglass: K.glow('#ff9a48', 0.9),
+    lampglass: K.glow('#ffc070', 1.25, { transparent: true, opacity: 0.85 }),
+    mantle: K.glow('#fff2c8', 4.2),
+    inside: {
+      floor: lit('#3a2a20', 0.35),
+      ceiling: lit('#e8d9b4', 0.7),
+      wood: lit('#8a5630', 0.55, { rough: 0.6 }),
+      dark: lit('#4a2c18', 0.4),
+      cloth: lit('#5c1f26', 0.55),
+      linen: lit('#e6dcc4', 0.6),
+      curtain: lit('#7a2028', 0.6),
+      brass: lit('#c79a4a', 0.5, { rough: 0.3, metal: 0.8 }),
+      trunk: lit('#5a3a22', 0.45),
+      pane: lit('#ffd9a0', 0.8),
+    },
+    iron: K.mat('iron'),
+    bench: K.paint('#5a4028', { rough: 0.75, scan: 'wood', metres: 0.8, strength: 0.5 }),
+    leather: K.paint('#5a3822', { rough: 0.68, scan: 'wood', metres: 0.5, strength: 0.25 }),
+    leather2: K.paint('#2f3b34', { rough: 0.7 }),
+    strap: K.paint('#2a1a10', { rough: 0.8 }),
+    owlWhite: K.paint('#e8e4da', { rough: 0.95 }),
+    owlTawny: K.paint('#8a6238', { rough: 0.95 }),
+    owlBarn: K.paint('#c9a877', { rough: 0.95 }),
+    owlEye: K.glow('#ffc94a', 1.2),
+    fence: K.paint('#b8b2a2', { rough: 0.85 }),
+    stone: K.mat('stonewarm'),
+    ashlar: K.mat('ashlar'),
+    slate: K.mat('slate'),
+    darkoak: K.mat('darkoak'),
+    doorPanel: K.paint('#2c4a38', { rough: 0.6 }),
+    frame: K.paint('#d6cfbd', { rough: 0.7 }),
+    window: K.glow('#ffb765', 1.5),
+    blind: K.glow('#d98a42', 0.8),
+    pot: K.paint('#9a5a3c', { rough: 0.9 }),
+    column: K.paint('#27382f', { rough: 0.5, metal: 0.5 }),
+    valance: K.paint('#cfc6ae', { rough: 0.8 }),
+    clockface: K.glow('#fff0cf', 1.5),
+    churn: K.paint('#8a8d90', { rough: 0.4, metal: 0.85 }),
+    bucket: K.paint('#a01c18', { rough: 0.5, metal: 0.3, side: THREE.DoubleSide }),
+    signBoard: K.paint('#1d3a2a', { rough: 0.6 }),
+    signalRed: K.paint('#b01c18', { rough: 0.5 }),
+    signalGreen: K.glow('#4dffb0', 2.2),
+    bark: K.paint('#2a2018', { rough: 1 }),
+    pine: K.paint('#14251b', { rough: 1 }),
+  };
+
+  // On a phone a draw is dear and a shade of brown is not: the set’s six dozen paints are worn as two
+  // dozen (every black one black, every wood one wood, the glows three), so it is merged into fewer meshes.
+  if (low) {
+    M.spare = true;
+    const same = (to, ...names) => names.forEach((n) => (M[n] = M[to]));
+    same('black', 'soot', 'coal', 'iron', 'column', 'bark', 'strap');
+    same('steel', 'churn');
+    same('brass', 'gold', 'copper');
+    same('roof2', 'roof');
+    same('red2', 'red', 'bucket', 'signalRed');
+    same('bench', 'varnish', 'boards', 'leather', 'leather2', 'owlTawny', 'owlBarn', 'pot', 'darkoak');
+    same('frame', 'fence', 'valance', 'owlWhite');
+    same('signBoard', 'doorPanel');
+    same('mantle', 'lamp', 'clockface', 'owlEye');
+    same('window', 'fire', 'fireglass', 'blind');
+    const I = M.inside;
+    I.floor = I.dark = I.trunk = I.brass = I.wood;
+    I.linen = I.pane = I.ceiling;
+    I.curtain = I.cloth;
+  }
+
+  // the ground, the bank behind the track, the platform with its coping, its white edge and its ramp
+  const px = (P.x0 + P.x1) / 2;
+  const pw = P.x1 - P.x0;
+  const grass = K.paint('#1f2a1d', { scan: 'grass', metres: 3, strength: 0.6, rough: 1 });
+  K.box(grass, 0, -1.25, 20, 400, 0.3, 300);
+  K.box('stonedark', px, -1.2, T.z - 3.6, pw + 80, 1.75, 0.6);
+  K.box(grass, px, 0.5, T.z - 3.9 - 60, pw + 120, 0.2, 120);
+  K.box('flags', px, -P.height, (P.z0 + P.z1) / 2, pw, P.height, P.z1 - P.z0);
+  S.box('stonedark', px, -P.height / 2 - 0.06, P.z0 - 0.02, pw, P.height - 0.12, 0.06);
+  S.box('ashlar', px, -0.05, P.z0 + 0.32, pw, 0.12, 0.72);
+  S.box(M.frame, px, 0.012, P.z0 + 0.1, pw, 0.006, 0.14);
+  S.box('flags', P.x1 + 3, -P.height / 2 - 0.02, (P.z0 + P.z1) / 2, 6.2, 0.14, P.z1 - P.z0, { rz: -Math.atan2(P.height, 6) });
+  // the track: ballast with a shoulder, sleepers, chairs and the rails’ feet and heads
+  const ballast = K.paint('#33302b', { scan: 'gravel', metres: 1.5, strength: 0.7 });
+  const tx0 = P.x0 - 30;
+  const tx1 = P.x1 + 40;
+  S.box(ballast, (tx0 + tx1) / 2, T.y - 0.2, T.z, tx1 - tx0, 0.22, 3.3);
+  for (let x = tx0; x < tx1; x += 0.72) {
+    S.box('darkoak', x, T.y - 0.07, T.z, 0.26, 0.13, 2.5);
+    if (!low) for (const dz of [-0.72, 0.72]) S.box(M.black, x, T.y + 0.005, T.z + dz, 0.2, 0.05, 0.3);
+  }
+  const railSteel = K.paint('#6f7276', { rough: 0.35, metal: 0.85 });
+  for (const dz of [-0.72, 0.72]) {
+    S.box(M.black, (tx0 + tx1) / 2, T.y + 0.02, T.z + dz, tx1 - tx0, 0.1, 0.03);
+    S.box(railSteel, (tx0 + tx1) / 2, T.y + 0.045, T.z + dz, tx1 - tx0, 0.04, 0.07);
+  }
+
+  // the train: the engine and its tender, and three carriages behind them
+  const E = STATION.engine.front;
+  const by = T.y + 0.06; // the rail’s top
+  buildEngine(S.at(E, by, T.z), M);
+  const spills = []; // [x, z, w, d]: the light the windows lay on the platform
+  // (the camera never looks back down the train: the first carriage is the one in every shot, the second is
+  // caught at the wide’s edge, and a third was built and lit for nobody)
+  for (let c = 0; c < (low ? 1 : 2); c++) {
+    const x1 = E - ENGINE.length - c * (CARRIAGE.length + CARRIAGE.gap);
+    buildCarriage(S.at(x1, by, T.z), M, rnd, { spare: low });
+    if (!low) for (const x of windowsOf(x1)) spills.push([x, P.z0 + 1.25, 1.9, 2.6]);
+  }
+
+  // the lamps down the platform, the benches between them, the fence behind
+  const lampZ = P.z1 - 0.7;
+  for (const x of STATION.lamps) {
+    buildLamp(S, M, x, lampZ);
+    spills.push([x, lampZ - 0.6, 8.5, 7.5]);
+    if (!low) spills.push([x, lampZ - 0.2, 3.2, 3.2]);
+  }
+  for (const x of [-38, -26, -14, 10]) buildBench(S, M, x, P.z1 - 0.62);
+  const H = HOUSE;
+  buildFence(S, M, P.x0, H.x - H.w / 2 - 1.2, P.z1 + 0.05, { pitch: low ? 0.34 : 0.17 });
+  buildFence(S, M, H.x + H.w / 2 + 1.2, P.x1, P.z1 + 0.05, { pitch: low ? 0.34 : 0.17 });
+  // trolleys of trunks and cages, and the trunks stood about waiting for them
+  for (const x of low ? [-17, -4.5, 7] : [-41, -29.5, -17, -4.5, 7]) buildTrolley(S, M, x, 5.25 + rnd() * 0.3, rnd);
+  for (let i = low ? 6 : 0; i < 12; i++) {
+    const x = -46 + i * 4.9 + rnd() * 2.2;
+    if (STATION.lamps.some((l) => Math.abs(l - x) < 0.9)) continue;
+    const z = 5.7 + rnd() * 0.5;
+    const h = 0.36 + rnd() * 0.12;
+    const ry = (rnd() - 0.5) * 0.5;
+    buildTrunk(S, M, x, 0, z, 0.95, h, 0.56, ry, rnd() > 0.6 ? M.leather2 : M.leather);
+    if (rnd() > 0.5) buildTrunk(S, M, x + 0.04, h, z, 0.78, 0.3, 0.48, ry + (rnd() - 0.5) * 0.4, M.leather);
+    else if (rnd() > 0.4) buildCage(S, M, x, h, z, rnd);
+  }
+  // the station house under its roof, its canopy over the platform’s end, the clock
+  const house = buildHouse(S, M, H);
+  const canopy = buildCanopy(S, M, H);
+  if (!low) for (const [x] of house.windows) spills.push([x, house.front - 1.5, 2.2, 3.2]);
+  for (const [x, , z] of canopy.hung) spills.push([x, z, 6.5, 5]);
+  // the running-in board on its posts: the station’s name, the site’s own lettering
+  const signAt = [2, P.z1 - 0.38];
+  buildSignBoard(S, M, signAt[0], signAt[1]);
+  const signTex = typeof document === 'undefined' ? null : canvasTexture(paintSign('Hogsmeade'), rt?.gfx?.renderer ?? null, { wrap: false });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.62), new MeshBasicNodeMaterial({ map: signTex, color: new THREE.Color(0.5, 0.48, 0.42), fog: false }));
+  sign.material.userData.noHouse = true;
+  sign.position.set(signAt[0], 2.0, signAt[1] - 0.035);
+  sign.rotation.y = Math.PI;
+  group.add(sign);
+  // the signal past the platform’s end, pulled off for nobody; the pines on the bank and behind the house
+  buildSignal(S, M, P.x1 + 8, T.z - 2.6, T.y);
+  const pines = [];
+  const nPines = low ? 20 : 84;
+  for (let i = 0; i < nPines; i++) {
+    const back = i % 3 === 0;
+    pines.push(back ? [-60 + rnd() * 130, -1.1, 14 + rnd() * 34] : [-70 + rnd() * 160, 0.55, T.z - 6.5 - rnd() * rnd() * 40]);
+  }
+  buildPines(S, M, rnd, pines);
+  for (const [x, z, w, d] of spills) S.quad(pool, x, 0.02 + (w > 5 ? 0 : 0.004), z, w, d);
+
+  // the hills behind, and the village’s windows up the glen
+  for (const [x, z, r, h] of [
+    [-120, 140, 120, 46],
+    [40, 170, 150, 62],
+    [190, 120, 110, 38],
+    [-260, 60, 140, 52],
+    [300, -60, 130, 44],
+    [-60, -160, 160, 50],
+  ])
+    K.add(K.paint('#0f1412', { rough: 1 }), new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), { at: [x, -1, z], scale: [r, h, r * 0.7] });
+  const villageGeo = new THREE.PlaneGeometry(0.9, 0.9);
+  const villageMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  villageMat.userData.noHouse = true;
+  villageMat.colorNode = vec3(1, 0.62, 0.3).mul(smoothstep(0.5, 0.0, length(uv().sub(0.5)))).mul(2.2);
+  const village = new THREE.InstancedMesh(villageGeo, villageMat, 26);
+  const m4 = new THREE.Matrix4();
+  for (let i = 0; i < 26; i++) {
+    const a = rnd();
+    m4.makeTranslation(150 + a * 90, 14 + rnd() * 16 + a * 12, 70 + rnd() * 60);
+    village.setMatrixAt(i, m4);
+  }
+  village.frustumCulled = false;
+  group.add(village);
+
+  // the steam: the chimney’s plume, the valves’ feather, the cocks blowing across the platform, the bank under the carriages
+  const steam = createSteam({
+    tier,
+    lamps: { x0: STATION.lamps[0], pitch: STATION.lamps[1] - STATION.lamps[0], y: LAMP_H, z: lampZ, x1: E - ENGINE.length + 4 },
+    vents: [
+      { at: [E + ENGINE.chimney[0], by + ENGINE.chimney[1], T.z], v: [-0.5, 2.6, 0.1], spread: 0.5, lift: 0.1, life: [7, 11], size: [0.7, 6.5], dense: 0.3, share: 4 },
+      { at: [E + ENGINE.valves[0], by + ENGINE.valves[1], T.z], v: [-0.2, 3.4, 0], spread: 0.35, lift: 0.3, life: [1.6, 2.6], size: [0.25, 2.2], dense: 0.2, share: 1 },
+      { at: [E + ENGINE.cocks[0], by + ENGINE.cocks[1], T.z + ENGINE.cocks[2]], v: [-0.25, 0.2, 1.7], spread: 0.4, lift: 0.16, life: [3, 5], size: [0.35, 2.6], dense: 0.15, share: 2 },
+      { at: [E - ENGINE.length - 12, by + 0.5, T.z + 1.0], v: [-0.1, 0.12, 0.55], spread: 0.3, lift: 0.07, life: [6, 10], size: [1.2, 4.2], dense: 0.16, share: 4, along: 26 },
+    ],
+  });
+  group.add(steam.mesh);
+
+  // the night’s own light, and the lamps’: the tier’s count of real ones, the fire in the cab, the canopy’s
+  // (on a phone the moon’s share is the sky’s: every light is paid for at every pixel, and one that
+  // is switched off is paid for all the same, so the ones a phone does not have are not made)
+  const sky = new THREE.HemisphereLight(0x6b7fb5, 0x1a1c22, low ? 2.0 : 1.35);
+  group.add(sky);
+  if (!low) {
+    const moon = new THREE.DirectionalLight(0x9db4e6, 2.1);
+    moon.position.set(-30, 60, -70);
+    moon.target.position.set(0, 0, 0);
+    group.add(moon, moon.target);
+  }
+  const lights = [];
+  for (const x of LIT_FIRST.slice(0, LIGHTS[tier] ?? 4)) {
+    const l = new THREE.PointLight(0xffb469, 38, 17, 1.7);
+    l.position.set(x, LAMP_H - 0.25, lampZ - 0.15);
+    group.add(l);
+    lights.push(l);
+  }
+  const fire = low ? null : new THREE.PointLight(0xff7a2a, 12, 7, 1.6);
+  if (fire) {
+    fire.position.set(E + ENGINE.cab[0], by + ENGINE.cab[1], T.z);
+    group.add(fire);
+  }
+  if (!low) {
+    const l = new THREE.PointLight(0xffb469, 22, 15, 1.7);
+    l.position.set(H.x, H.canopy.y - 0.8, (H.canopy.z0 + house.front) / 2);
+    group.add(l);
+    lights.push(l);
+  }
+
+  // the students streaming down the platform toward Hagrid; Hagrid with his lantern up
+  const walkers = [];
+  for (let i = 0; i < (tier === 'low' ? 10 : 22); i++) walkers.push({ x: -40 + i * 2.6 + rnd() * 1.6, z: 1.3 + rnd() * 1.9, v: 1.0 + rnd() * 0.25 });
+  const crowd = createCrowd({ rt, spots: walkers.map((w) => ({ at: [w.x, 0, w.z], yaw: Math.PI / 2 })), bodies: CROWD, clips: { idle: 'walk' }, tier, sit: false });
+  group.add(crowd.group);
+  const hagrid = figure('hagrid', { rt, seed: 11 });
+  hagrid.set({ base: 'lantern' });
+  hagrid.group.position.set(...STATION.hagrid);
+  hagrid.group.rotation.y = -Math.PI / 2 - 0.35;
+  group.add(hagrid.group);
+  // his lantern: an iron frame round the flame’s glass, a ring to hold it by, its light
+  const lantern = new THREE.Group();
+  const LK = createRoomKit({ tier });
+  const LS = shapes(LK);
+  LS.cyl('iron', 0, -0.17, 0, 0.1, 0.11, 0.03, 'y', { seg: 8 });
+  LS.cyl('iron', 0, 0.16, 0, 0.05, 0.12, 0.07, 'y', { seg: 8 });
+  for (let i = 0; i < 4; i++) LS.rod('iron', [Math.cos(i * 1.571 + 0.785) * 0.1, -0.16, Math.sin(i * 1.571 + 0.785) * 0.1], [Math.cos(i * 1.571 + 0.785) * 0.1, 0.13, Math.sin(i * 1.571 + 0.785) * 0.1], 0.008, { seg: 4 });
+  LS.ring('iron', 0, 0.25, 0, 0.06, 0.008, 'z', { seg: 10, tube: 4 });
+  LS.cyl(LK.glow('#ffb45c', 2.2, { transparent: true, opacity: 0.9 }), 0, -0.01, 0, 0.085, 0.085, 0.28, 'y', { seg: 8, open: true });
+  LS.ball(LK.glow('#fff0c0', 5), 0, -0.04, 0, 0.04, { sy: 1.8, seg: 8 });
+  LK.build(lantern, { shadows: false });
+  const lanternLight = new THREE.PointLight(0xffb066, 30, 16, 1.6);
+  // (a lantern held up lights the face over it: a little of its light put where his face can take it)
+  if (!low) {
+    const face = new THREE.PointLight(0xffb878, 9, 7, 1.5);
+    face.position.set(STATION.hagrid[0] - 2.2, 2.7, STATION.hagrid[2] + 1.9);
+    group.add(face);
+  }
+  lantern.add(lanternLight);
+  group.add(lantern);
+  const built = K.build(group, { shadows: false });
+  const hand = new THREE.Vector3();
+  const inv = new THREE.Matrix4();
+  let t = 0;
+  // (the walkers’ places, written in place each frame: nothing made in the loop)
+  const spots = walkers.map((w) => ({ at: [w.x, 0, w.z], yaw: Math.PI / 2 }));
+  const base = lights.map((l) => l.intensity);
+
+  return {
+    group,
+    lights,
+    ready: Promise.all([crowd.ready, hagrid.ready]),
+    info: () => ({ ...built, steam: steam.count, lights: lights.length + 2 }),
+    step(dt, { camera, beat } = {}) {
+      t += dt;
+      // (gas, not candles: the lamps breathe a little, the fire more)
+      for (let i = 0; i < lights.length; i++) lights[i].intensity = base[i] * (0.96 + 0.04 * Math.sin(t * 5.3 + i * 1.9));
+      if (fire) fire.intensity = 12 * (0.8 + 0.14 * Math.sin(t * 11.3) + 0.06 * Math.sin(t * 23.7));
+      for (let i = 0; i < walkers.length; i++) {
+        const w = walkers[i];
+        w.x += w.v * dt;
+        // (they turn off the platform short of Hagrid; in his close shot, short of the camera, so nobody walks across it)
+        if (w.x > (beat === 'hagrid' ? STATION.hagrid[0] - 7 : STATION.hagrid[0] - 2.5)) w.x -= 50;
+        spots[i].at[0] = w.x;
+      }
+      crowd.move(spots);
+      crowd.step(dt, { camera });
+      hagrid.tick(dt);
+      // the lantern in his hand, or held up where his hand would be before he has come
+      const b = hagrid.bone('RightHand');
+      if (b) {
+        b.getWorldPosition(hand);
+        inv.copy(group.matrixWorld).invert();
+        hand.applyMatrix4(inv);
+        lantern.position.set(hand.x, hand.y - 0.3, hand.z);
+      } else lantern.position.set(STATION.hagrid[0] - 0.4, 2.3, STATION.hagrid[2] + 0.3);
+      lanternLight.intensity = 30 * (0.9 + 0.1 * Math.sin(t * 9.7));
+    },
+    dispose() {
+      crowd.dispose();
+      hagrid.dispose();
+      steam.dispose();
+      K.dispose();
+      LK.dispose();
+      for (const m of own) m.dispose();
+      sign.geometry.dispose();
+      sign.material.dispose();
+      signTex?.dispose();
+      villageGeo.dispose();
+      villageMat.dispose();
+      release(group);
+      group.removeFromParent();
+    },
+  };
+}
+
+// the station’s name, painted on a board: cream letters on dark green, a gold rule
+function paintSign(text) {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 192;
+  const g = c.getContext('2d');
+  g.fillStyle = '#1d3a2a';
+  g.fillRect(0, 0, c.width, c.height);
+  g.strokeStyle = '#c9a24a';
+  g.lineWidth = 8;
+  g.strokeRect(14, 14, c.width - 28, c.height - 28);
+  g.fillStyle = '#efe4c8';
+  g.font = '600 104px Cinzel, Georgia, serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(text.toUpperCase(), c.width / 2, c.height / 2 + 6);
+  return c;
+}

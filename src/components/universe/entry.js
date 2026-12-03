@@ -19,7 +19,7 @@
 
 import { facingAlong, rotate as about, vec } from './foot';
 import { NOSE, fromAngles, rotate } from './orient';
-import { PLANETS } from './ship';
+import { PLANETS, headingTo } from './ship';
 import { byId } from './universes';
 
 const { dot, cross, add, scale, len, unit } = vec;
@@ -223,4 +223,56 @@ export function fxAt(t) {
   const white = 0.85 * smooth(0.52 * G, 0.62 * G, t) * (1 - smooth(0.62 * G, 0.74 * G, t));
   const sky = smooth(0.1 * G, 0.7 * G, t);
   return { burn, cloud, white, sky, shake: Math.min(1, burn * 0.6 + cloud * 0.25), title: t >= 0.75 * G };
+}
+
+// Diving into a generated planet (a rocky planet or moon out in the endless
+// universe). It plays the same show as a fandom planet's entry, quicker:
+// the glide alone, `quick` times as fast, so it's T seconds from the air's
+// top to over the spot. At `hand` seconds, behind the cloud's white-out,
+// the route goes to the planet flight's page, which starts low over that
+// spot; the scene never sets the ship down itself. It never goes nearer
+// the ground than `hover` of the radius, and if the page hasn't gone
+// `giveUp` seconds after the hand-off (a frozen page, a lost event), the
+// ship is put back over the air, flying on.
+export const DIVE = {
+  T: 2.4, // seconds, the air's top to over the spot (the spec's two to three)
+  hand: 2.1, // seconds in: the route changes, behind the white-out (which peaks at 0.62 × ENTRY.glide / quick, 2.04 s)
+  quick: 1.4, // times as fast as a fandom planet's show
+  hover: 0.06, // of the radius: the lowest it goes
+  giveUp: 4, // seconds after the hand-off before it flies on
+};
+
+// The show's numbers t seconds into a dive: fxAt's, played `quick` times as
+// fast, so the white-out is at its thickest just before the hand-off
+export const diveFx = (t) => fxAt(t * DIVE.quick);
+
+// Where a dive comes down to: on ahead along the track, as an entry's
+// spot, with no lean to the day (the flight's sun is always up)
+export const diveSpot = ({ n, track, speed, R }) => entrySpot({ n, track, speed, R, light: null });
+
+// The way down, in the planet's frame, over the dive's T seconds: an
+// entry's glide from where it went in (nE, hE above the ground) to over the
+// spot (nS), levelling off at the hover, and held there at the end (never
+// the settle: the flight sets it down). { T, at(t) }, as entryPath's.
+export function divePath({ nE, hE, nS, R, track = null }) {
+  const hover = DIVE.hover * R;
+  const path = entryPath({ nE, hE, nS, hH: hover, rest: hover, R, track });
+  return { T: DIVE.T, at: (t) => path.at((Math.min(t, DIVE.T) * ENTRY.glide) / DIVE.T) };
+}
+
+// A ship turned back out of a body's air (a gas giant: there's no ground
+// under its clouds; a pocket universe's planets, which nothing lands on):
+// moved straight out from the body's middle to ENTRY.clear over the air's
+// top, turned to fly on outward, level, at the speed it had, and no longer
+// climbing or turning. `body` is { at, r }, as LANDABLE's planets are.
+export function turnBack(s, body) {
+  const off = add(posOf(s), body.at, -1);
+  const d = len(off);
+  // (right at the middle, out the way it came, or up)
+  const back = scale(velocityOf(s), -1);
+  const n = d > 1e-9 ? scale(off, 1 / d) : len(back) > 1e-9 ? unit(back) : [0, 1, 0];
+  const [x, y, z] = add(body.at, n, airTop(body) + ENTRY.clear);
+  // (level, straight out; over a pole, where any way is out, the way it was heading)
+  const heading = Math.hypot(n[0], n[2]) > 1e-6 ? headingTo(n[0], n[2]) : s.heading;
+  return { ...s, x, y, z, heading, pitch: 0, bank: 0, vy: 0, lift: 0, rate: 0, tipRate: 0, rollRate: 0 };
 }

@@ -12,7 +12,8 @@
 // key and below, as the map always had one. Deep space between the stars is never black: the key
 // is floored. Inside a nebula the ambient takes a quarter of its colour.
 //
-// STARS → [{ id, at, r, colour, strength, reach }]
+// STARS → [{ id, at, r, colour, strength, reach }]: the stars drawn
+// GLOWS → the same, for a neighbourhood's glow (`glow: true`); LIGHTS → both
 // weightOf(star, point) → its weight there
 // lightAt(point, { stars, nova }) → { key, fill: { id, dir (from the star
 //   toward the point, unit), colour (linear [r, g, b]), strength }, ambient }
@@ -29,6 +30,7 @@
 import { POSITIONS, SUN } from './layout';
 import { DEEP_SOLIDS, WONDERS } from './deep';
 import { SPREAD } from './scale';
+import { NEIGHBOURHOODS, offsetFrom } from './neighbourhoods';
 
 const solidAt = (id) => DEEP_SOLIDS.find((o) => o.id === id)?.at;
 
@@ -47,13 +49,21 @@ export const STARS = [
   ...WONDERS.filter((w) => w.kind === 'pulsar').map((w) => ({ id: w.id, at: w.at, r: w.r, colour: '#cfe6ff', strength: 0.3, reach: 3000 * SPREAD })),
   ...WONDERS.filter((w) => w.kind === 'graveyard').map((w) => ({ id: w.id, at: w.at, r: w.r, colour: w.color, strength: 0.25, reach: 2500 * SPREAD })),
 ];
+// a neighbourhood with no star of its own is lit by its glow (neighbourhoods.js):
+// a light alone, no star to flare or be eclipsed; LIGHTS is both, what lights a point
+export const GLOWS = NEIGHBOURHOODS.filter((n) => n.light).map((n) => ({ id: `glow:${n.id}`, at: offsetFrom(n, n.light.at), r: 50, colour: n.light.colour, strength: 0.8, reach: 7000 * SPREAD, glow: true }));
+export const LIGHTS = [...STARS, ...GLOWS];
 const HOME = STARS[0];
 const NEBULAE = WONDERS.filter((w) => w.kind === 'nebula');
 
 export const KEY = 2.35; // the key light's strength in the home system, as the map was always lit
 const FLOOR = 0.9; // and its least, out between the stars
-const FILL = { colour: '#8ea2ff', strength: 0.45 };
-const AMBIENT = { colour: '#b8c4ff', strength: 0.4 };
+// (the shade's light: the fill 0.45 and the ambient 0.4 till the sky's rework,
+// both a stronger violet; a rock's or a hull's far side came out a flat lilac.
+// A fifth less of each and nearer the sky's own blue, and a thing has a dark
+// side again, still read against black)
+const FILL = { colour: '#8497e6', strength: 0.36 };
+const AMBIENT = { colour: '#a9b6ea', strength: 0.31 };
 
 const smooth = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -94,7 +104,7 @@ function ranked(point, stars) {
   return list.sort((a, b) => b.w - a.w);
 }
 
-export function lightAt(point, { stars = STARS, nova = null } = {}) {
+export function lightAt(point, { stars = LIGHTS, nova = null } = {}) {
   const all = nova ? [...stars, { id: 'nova', at: nova.at, r: 1, colour: nova.colour, strength: nova.strength, reach: 4000 * SPREAD }] : stars;
   const [first, second] = ranked(point, all);
   const key = {
@@ -110,7 +120,7 @@ export function lightAt(point, { stars = STARS, nova = null } = {}) {
         { id: null, dir: unit([-key.dir[0], 0.6 - key.dir[1] * 0.5, -key.dir[2]]), colour: linear(FILL.colour), strength: FILL.strength };
   // the ambient, a quarter of the way toward the colour of a nebula you're in
   let ambient = linear(AMBIENT.colour).map((c) => c * AMBIENT.strength);
-  const neb = NEBULAE.find((w) => len(sub(point, w.at)) < w.r);
+  const neb = NEBULAE.find((w) => len(sub(point, w.at)) < (w.cloud ?? w.r)); // (in its gas: deep.js's cloud)
   if (neb) {
     const tint = linear(neb.colors[0]);
     ambient = ambient.map((c, i) => c * 0.75 + tint[i] * AMBIENT.strength * 0.25);
@@ -118,7 +128,7 @@ export function lightAt(point, { stars = STARS, nova = null } = {}) {
   return { key, fill, ambient };
 }
 
-export function sunFor(id, { positions = POSITIONS, stars = STARS } = {}) {
+export function sunFor(id, { positions = POSITIONS, stars = LIGHTS } = {}) {
   const p = positions[id];
   const [first] = ranked(p, stars);
   return unit(sub(first.s.at, p));

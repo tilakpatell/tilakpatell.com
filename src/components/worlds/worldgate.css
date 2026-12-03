@@ -9,10 +9,10 @@
   max-width: 30rem;
   margin-inline: auto;
   padding: 1rem 1.1rem 1.05rem;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--saber) 24%, rgb(255 255 255 / 0.16));
+  border-radius: min(var(--r-card), 14px);
   color: #e9edf3;
-  background: rgba(7, 9, 14, 0.94);
+  background: var(--glass); /* the colour's own dark: styles/dialogs.css */
   box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.55);
   animation: world-gate-in 0.35s var(--ease-out);
 }
@@ -70,12 +70,16 @@
 .world-unfit-text { line-height: 1.5; color: var(--muted); }
 .world-unfit-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
-/* the graphics hint (GpuHint.jsx): the gate's panel at the top, clear of
-   the install card and the pill at the foot */
-.world-gpu-hint { top: calc(var(--page-top, 4rem) + 8px); bottom: auto; }
-.world-gpu-steps { margin-top: 0.5rem; padding-left: 1.1rem; list-style: decimal; font-size: 0.85rem; line-height: 1.5; color: rgba(233, 237, 243, 0.8); }
+/* the graphics hint's steps (GpuHint.jsx): in the settings (About this
+   device) and on the card above, both the colour's own surfaces, so the
+   colour's inks. (It was a panel of the gate's over the world; the site's
+   toast says it now, WorldGate.jsx.) */
+.world-gpu-hint { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.world-gpu-title { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; font-weight: 600; }
+.world-gpu-title svg { flex: none; color: var(--accent-text); }
+.world-gpu-text { margin-top: 0.3rem; font-size: 0.8rem; line-height: 1.5; color: var(--muted); }
+.world-gpu-steps { margin-top: 0.5rem; padding-left: 1.1rem; list-style: decimal; font-size: 0.85rem; line-height: 1.5; color: var(--muted); }
+.world-gpu-hint .world-gpu-steps { font-size: 0.8rem; }
 .world-gpu-steps li + li { margin-top: 0.35rem; }
-.world-gpu-steps code { font: 500 0.8rem/1.4 var(--font-mono); overflow-wrap: anywhere; color: #fff; }
+.world-gpu-steps code { font: 500 0.8rem/1.4 var(--font-mono); overflow-wrap: anywhere; color: var(--text); }
 .world-gpu-copy { margin-top: 0.3rem; }
-.world-unfit .world-gpu-steps { color: var(--muted); }
-.world-unfit .world-gpu-steps code { color: var(--text); }

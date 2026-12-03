@@ -6,7 +6,8 @@
   display: grid;
   place-items: center;
   padding: 1.5rem;
-  background: radial-gradient(ellipse at center, rgb(6 8 16 / 0.72), rgb(2 3 8 / 0.94));
+  /* (--veil-at: where the card sits, for a veil whose card is off its middle: the universe map's) */
+  background: radial-gradient(ellipse at var(--veil-at, center), color-mix(in srgb, var(--glass-solid) 72%, transparent), color-mix(in srgb, var(--scrim-ink) 94%, transparent));
   color: #e9edf2;
   opacity: 1;
   transition: opacity 0.45s ease;
@@ -37,10 +38,17 @@
 .loading-veil-bar span {
   display: block;
   height: 100%;
-  background: var(--accent, #7fd4ff);
+  /* the HUD kit’s accent, or its blue: the veil is dark glass in every theme,
+     and a light page’s accent can be all but black on it (Bose’s) */
+  background: var(--hud-accent, #7fd4ff);
   transform-origin: left center;
   transition: transform 0.35s ease-out;
   will-change: transform;
+}
+/* (a dark island’s accent is drawn to read on the dark: the map’s pages keep
+   their system’s, their universe’s or the theme’s) */
+.dark-scope .loading-veil-bar span {
+  background: var(--accent);
 }
 .loading-veil-step,
 .loading-veil-line {
@@ -74,6 +82,46 @@
   .loading-veil-bar span {
     transition: none;
   }
+}
+
+/* A world's own (LoadingVeil.jsx's art, kicker, stages and hint): what's
+   coming, pictured over the title; the wait's parts in a row under the bar,
+   the one it's in lit; and a word for after. */
+.loading-veil-card.is-full { width: min(440px, 100%); }
+.loading-veil-art { display: grid; justify-items: center; }
+.loading-veil-art > * { display: block; width: min(320px, 82%); height: auto; max-height: 26vh; object-fit: contain; }
+.loading-veil-kicker {
+  margin: 0;
+  color: rgb(233 237 242 / 0.62);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.loading-veil-kicker + .loading-veil-title { margin-top: -0.35rem; font-size: 1.3rem; }
+.loading-veil-stages { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 0.4rem; margin: 0.1rem 0 0; padding: 0; list-style: none; }
+.loading-veil-stages li {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  color: rgb(233 237 242 / 0.42);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  transition: color 0.3s;
+}
+.loading-veil-stages li::before { content: ''; width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 50%; }
+.loading-veil-stages li[data-state='done'] { color: rgb(233 237 242 / 0.78); }
+.loading-veil-stages li[data-state='done']::before { background: currentColor; }
+.loading-veil-stages li[data-state='now'] { color: #fff; }
+.loading-veil-stages li[data-state='now']::before { border-color: var(--hud-accent, #7fd4ff); background: var(--hud-accent, #7fd4ff); box-shadow: 0 0 8px var(--hud-accent, #7fd4ff); animation: loading-veil-now 1s ease-in-out infinite alternate; }
+.dark-scope .loading-veil-stages li[data-state='now']::before { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+@keyframes loading-veil-now { to { opacity: 0.35; } }
+.loading-veil-hint { margin: 0.5rem 0 0; color: rgb(233 237 242 / 0.7); font-size: 0.8rem; line-height: 1.7; }
+@media (prefers-reduced-motion: reduce) {
+  .loading-veil-stages li { transition: none; }
+  .loading-veil-stages li[data-state='now']::before { animation: none; }
 }
 
 /* a film or a picture behind the card (`backdrop`): the veil's own gradient

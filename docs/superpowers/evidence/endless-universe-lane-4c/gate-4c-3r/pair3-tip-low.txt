@@ -1,0 +1,30 @@
+start     {"at":[782,253,285],"start":"arrival","sector":"E:0,0","loaded":27,"built":[],"workMs":0.7,"discs":213,"calls":94,"tris":518607,"around":{"count":6,"nearest":740.3518030105693},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":1533.5,"next":2.5,"workBudget":1}
+travel    E:1,0:0 by super: parked at 131792,416,-4335
+travel    E:1,0:0: {"map":"ok"}
+travel    E:2,0:0 by hyper: parked at 208458,-333,-47247
+travel    E:2,0:0: {"map":"ok"}
+FAIL travel: never parked at the planet E:1,0:0:0
+travel    {"at":[130945,391,-4165],"start":"arrival","sector":"E:1,0","loaded":36,"built":["E:1,0:0"],"workMs":1.1,"discs":318,"calls":47,"tris":136551,"around":{"count":14,"nearest":455.3703062888263},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":1621.4,"next":1.5,"workBudget":1}
+fights    3 out [{"id":"fight:E:1,0:239","label":"Fighting near Selenserel","size":10,"off":36861,"up":-36630},{"id":"fight:E:1,0:145","label":"Fighting near Pheseloali","size":13,"off":43303,"up":40027},{"id":"fight:E:1,0:71","label":"Fighting near Saexserae","size":8,"off":46654,"up":-9571}] {"system":null,"holder":"breakingbad","core":false}
+fights    skirmish at fight:E:1,0:239: {"side":"breakingbad","holder":"breakingbad","system":"E:1,0:239","hunters":["lowrider","lowrider","lowrider"],"escort":["saulcaddy","saulcaddy"],"listed":{"id":"skirmish","label":"Fighting near Selenserel"}}
+fights    {"at":[125417,-36630,-1268],"start":"arrival","sector":"E:1,0","loaded":36,"built":[],"workMs":1.1,"discs":349,"calls":56,"tris":51453,"around":{"count":12,"nearest":2325.5407890528422},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":465.6,"next":7.8,"workBudget":1}
+FAIL gas: no giant in E:1,0:239, E:1,0:108, E:1,0:48, E:1,0:108, E:1,0:171
+gas       {"at":[132219,-29123,-2649],"start":"arrival","sector":"E:1,0","loaded":36,"built":["E:1,0:171"],"workMs":1.6,"discs":335,"calls":42,"tris":134381,"around":{"count":13,"nearest":1036.1783103081398},"pops":{"count":1,"px":8.52162185551306},"map":"ok","page":"universe","frameMs":567.1,"next":3.5,"workBudget":1}
+row       start      universe  ok    errors 0 pops 0 workMs 0.7/1 map ok frameMs 1533.5 within9 6 nearest 740.35 next 2.5
+row       travel     universe  FAIL  errors 0 pops 0 workMs 1.1/1 map ok frameMs 1621.4 within9 14 nearest 455.37 next 1.5
+row       fights     universe  ok    errors 0 pops 0 workMs 1.1/1 map ok frameMs 465.6 within9 12 nearest 2325.54 next 7.8
+row       gas        universe  FAIL  errors 0 pops 8.52 workMs 1.6/1 map ok frameMs 567.1 within9 13 nearest 1036.18 next 3.5
+arrival     ok       starts at the arrival: arrival not run
+rim         not run  crosses the old rim
+boundary    not run  crosses a sector boundary
+system      not run  enters a generated system
+nebula      not run  flies into a nebula
+gargantuan  not run  reaches a gargantuan
+climb       not run  climbs 50,000 units straight up
+land        not run  lands on a generated planet
+return      not run  returns
+things      not run  forces every kind of thing … once
+events      not run  … and every event once
+extras      FAIL     every other step: travel: failed; travel: workMs 1.1 (budget 1); fights: workMs 1.1 (budget 1); gas: failed; gas: pops 8.52; gas: workMs 1.6 (budget 1); portal not run; resume not run; home not run; mini not run; act not run; link not run; flat not run; dock not run; pick not run; terminal not run; life not run; map not run
+checklist FAIL
+2 failed

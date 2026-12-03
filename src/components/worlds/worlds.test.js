@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEEDS_GPU, needsGpu, WORLD_MB, WORLDS, wayOut, worldAt } from './worlds';
+import { NEEDS_GPU, flownAt, needsGpu, WORLD_MB, WORLDS, wayOut, worldAt } from './worlds';
 
 describe('the worlds', () => {
   it('each say how much they download, so a phone can be asked first', () => {
@@ -18,6 +18,11 @@ describe('the worlds', () => {
     expect(worldAt('/')).toBeNull();
   });
 
+  it('counts the universe map with the worlds as somewhere flown, and no classic page', () => {
+    for (const p of ['/', '/universe', '/universe/starwars', '/galaxy', '/galaxy/hoth', '/galaxy/hoth/surface', '/avengers']) expect(flownAt(p), p).toBe(true);
+    for (const p of ['/home', '/experience', '/resume', '/changes', '/universes']) expect(flownAt(p), p).toBe(false);
+  });
+
   it('are the closest one when a world sits inside another’s address', () => {
     expect(worldAt('/dot-matrix/64').to).toBe('/dot-matrix/64');
     expect(worldAt('/dot-matrix/64/castle').to).toBe('/dot-matrix/64');
@@ -30,6 +35,7 @@ describe('the worlds', () => {
     expect(wayOut('/invincible', 'universe')).toEqual({ label: 'Universe map', to: '/universe/invincible' });
     expect(wayOut('/invincible', null)).toEqual({ label: 'Universe map', to: '/universe/invincible' });
     expect(wayOut('/invincible', 'home')).toEqual({ label: 'Classic site', to: '/home' });
+    expect(wayOut('/hogwarts', 'universe')).toEqual({ label: 'Universe map', to: '/universe/potter' });
   });
 
   // (the owner's word, 2026-10-13: the Star Wars worlds need a real GPU, their assets are so heavy)

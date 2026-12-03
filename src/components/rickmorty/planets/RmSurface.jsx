@@ -6,9 +6,9 @@ import AssaultHud from '../../galaxy/surface/AssaultHud';
 import { voiceFor } from '../../galaxy/surface/voicelines';
 import { useOnline } from '../../universe/online/useOnline';
 import { wayOut } from '../../worlds/worlds';
-import { toggleGuide } from '../../../lib/palette';
 import { Bubble, Exit, Hud, Menu, Objective, Prompt, QuestList, Toast, othersText } from '../../../runtime/hud';
-import { ACCENT, planetMission, planetSite } from '.';
+import { useAchievements } from '../../Achievements';
+import { ACCENT, planetAchievements, planetMission, planetSite } from '.';
 import { readBests, readDone, readFound, writeBest, writeDone, writeFound } from './saves';
 import { RIDES } from '../../galaxy/surface/rides';
 import { PROPS as GALAXY_PROPS, SCATTER as GALAXY_SCATTER } from '../../galaxy/surface/props';
@@ -18,6 +18,12 @@ import { PROPS as RM_PROPS, SCATTER as RM_SCATTER } from './props';
 import { RM_RIDES } from './rides';
 import '../../galaxy/surface/surface.css';
 import './planets.css';
+import RmEarnNote from '../RmEarnNote';
+import { useRmEarn } from '../useRmEarn';
+import { seedsOf } from '../earn';
+import { GroundMenu, readGroundTab, useFlightMode } from '../../universe/shared/menu';
+import { WorldTab } from '../../galaxy/shared/hud';
+import { openParty } from '../../../lib/palette';
 
 // The planets' kit laid over the galaxy's books (the scene keeps the
 // galaxy's rocks and lamps, and the planets' own come first where both
@@ -40,7 +46,15 @@ const CLIMB = 700; // ms after the cruiser's away before the page goes back to s
 // E does, who's talking, the things to do on M, the mission's own HUD and
 // the way back to space. None of the galaxy's war: no heroes, sides or
 // ranks. Saves are the planets' own (./saves.js).
-export default function RmSurface({ id, onLeave }) {
+// Quiet, as the galaxy's ground (docs/superpowers/specs/2026-11-30-quiet-ground-design.md):
+// while the 3D draws or is on its way the site's nav is put away, and the
+// top row's buttons (Back to space, Hangar, Menu) are the ground menu's,
+// the flight menu's own chip and frame in the cruiser's dress; Esc opens it
+// (it took off, with nothing between a slip of the finger and space).
+// (`frozen`: the page's Hangar is open over it; `onHangar(tab?)` opens it;
+// `skillFx`: the skill tree's, on the crew's perks on foot, as the galaxy's
+// worlds have it, but not in a battle)
+export default function RmSurface({ id, onLeave, frozen = false, onHangar = null, skillFx = null }) {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
   const site = useMemo(() => planetSite(id), [id]);
@@ -56,6 +70,14 @@ export default function RmSurface({ id, onLeave }) {
   // never waits on a render)
   const foundNow = useRef(found);
   const doneNow = useRef(done);
+  // (a place found and a quest done pay into the one wallet, once each)
+  const { earn, note: earned } = useRmEarn(() => [...seedsOf('found', found, id), ...seedsOf('quest', done, id)]);
+  // (and a place that's an achievement earns it as it's found, or on landing
+  // for a save that found it before: ./index.js's PLANET_ACHIEVE)
+  const { unlock } = useAchievements();
+  useEffect(() => {
+    for (const a of planetAchievements(id, found)) unlock(a);
+  }, [id, found, unlock]);
   const [phase, setPhase] = useState('landing');
   const [prompt, setPrompt] = useState(null);
   const [here, setHere] = useState(null);
@@ -79,6 +101,12 @@ export default function RmSurface({ id, onLeave }) {
     timers.current[key] = setTimeout(fn, ms);
   }, []);
   const [coarse] = useState(() => (typeof window !== 'undefined' ? (window.matchMedia?.('(pointer: coarse)').matches ?? false) : false));
+  const [drawn, setDrawn] = useState('loading'); // (how far the 3D has got: SurfaceView's onLive; 'flat' with none)
+  const quiet = drawn !== 'flat';
+  const [menu, setMenu] = useState({ open: false, tab: 'world' });
+  const openMenu = useCallback((tab) => setMenu((m) => ({ open: true, tab: readGroundTab(tab ?? m.tab) })), []);
+  const closeMenu = useCallback(() => setMenu((m) => ({ ...m, open: false })), []);
+  useFlightMode(quiet);
 
   // back to space, once: from the end of the cruiser's climb, or at once
   // when there's no 3D to climb in
@@ -129,6 +157,7 @@ export default function RmSurface({ id, onLeave }) {
         foundNow.current = [...foundNow.current, e.id];
         writeFound(id, foundNow.current);
         setFound(foundNow.current);
+        earn('found', e.id, id);
         say(`${place.name}. ${place.about}`);
       } else if (e.type === 'quest') setQuest(e.id ? e : null);
       else if (e.type === 'questDone' && e.id !== mission?.quest?.id) {
@@ -137,6 +166,7 @@ export default function RmSurface({ id, onLeave }) {
           doneNow.current = [...doneNow.current, e.id];
           writeDone(id, doneNow.current);
           setDone(doneNow.current);
+          earn('quest', e.id, id);
         }
         say(q?.reward ?? `${q?.name ?? 'Done'}.`);
       } else if (e.type === 'questFail' && e.id !== mission?.quest?.id) say(e.why === 'time' ? 'Out of time. Back to the start of it: try again.' : 'Try that again.', true);
@@ -153,25 +183,30 @@ export default function RmSurface({ id, onLeave }) {
         }
       } else if (e.type === 'leave') leave();
     },
-    [site, id, mission, leave, later, say],
+    [site, id, mission, leave, later, say, earn],
   );
 
-  // M for the things to do, H for the controls (the site's guide), Esc to
-  // shut the list, or else back to the cruiser and up
+  // M for the things to do, Esc to shut the list, or else the menu (quiet;
+  // with no 3D, and so no menu, back to the cruiser and up as it was). H is
+  // the Hangar's, and the controls are the site's guide, on ?
   useEffect(() => {
     const onKey = (e) => {
       const tag = e.target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (frozen) return;
       if (e.key === 'm' || e.key === 'M') setList((l) => !l);
-      else if (e.key === 'h' || e.key === 'H') toggleGuide();
       else if (e.key === 'Escape') {
         if (list) setList(false);
-        else takeOff();
+        else if (!quiet) takeOff();
+        else if (!e.defaultPrevented && !document.querySelector('[aria-modal="true"]')) {
+          e.preventDefault();
+          openMenu();
+        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [list, takeOff]);
+  }, [list, takeOff, frozen, quiet, openMenu]);
 
   if (!site) return null;
   const place = site.places.find((p) => p.id === here);
@@ -181,11 +216,12 @@ export default function RmSurface({ id, onLeave }) {
   const fighting = (mission?.kind === 'chase' || mission?.kind === 'assault') && chase && !chase.result;
   const accent = { '--accent': ACCENT, '--accent-text': ACCENT, '--btn-bg': ACCENT, '--btn-ink': '#03040a' };
   return (
-    <div className="dark-scope surface-page rm-surface" style={accent} data-phase={phase}>
+    <div className="dark-scope surface-page rm-surface" style={accent} data-phase={phase} data-quiet={quiet ? '' : undefined}>
+      <RmEarnNote note={earned} />
       <h1 className="sr-only">
         {site.name}: {site.place}
       </h1>
-      <SurfaceView site={site} missionSpec={mission} {...KIT} ship="cruiser" loadout={null} found={found} done={done} compass={compass} net={online?.client ?? null} handle={view} onEvent={onEvent} />
+      <SurfaceView site={site} missionSpec={mission} {...KIT} ship="cruiser" loadout={null} found={found} done={done} compass={compass} net={online?.client ?? null} handle={view} onEvent={onEvent} onLive={setDrawn} frozen={frozen || (menu.open && !online?.on)} skillFx={mission?.kind === 'assault' ? null : skillFx} />
 
       {/* the compass: the way to each place, the quest and the cruiser (the scene slides each mark by its data-id) */}
       <div className="surface-compass" ref={compass} aria-hidden="true">
@@ -219,22 +255,66 @@ export default function RmSurface({ id, onLeave }) {
           <>
             <p className="rm-hud-world">{site.name}</p>
             <p className="rm-hud-place">{zone?.name ?? place?.name ?? site.place}</p>
-            {phase !== 'landing' && !fighting && <Objective className="rm-objective" text={objective} />}
+            {/* (quiet, the count of places comes for a moment as you land and as it changes, as the galaxy's: surface.css; a quest's line stays) */}
+            {phase !== 'landing' && !fighting && <Objective key={quest ? 'quest' : `count|${unfound}`} className={quest ? 'rm-objective' : 'rm-objective surface-comes'} text={objective} />}
           </>
         }
         tools={
           <>
             <Exit label="Back to space" onLeave={takeOff} className="btn btn-ghost btn-sm rm-exit" />
+            {onHangar && (
+              <button type="button" className="btn btn-ghost btn-sm rm-exit rm-hangar-btn" onClick={() => onHangar()} aria-haspopup="dialog" aria-keyshortcuts="H" title="Hangar: the crew’s looks, and the cruiser’s arms, powers, skills and shipyard (H)">
+                Hangar
+              </button>
+            )}
             <Menu className="rm-menu" todo={site.quests.length ? { onOpen: () => setList(true), done: done.length, total: site.quests.length } : null} players={online ? { available: true, on: Boolean(online.on), count: others, onJoin: null } : null} way={wayOut(pathname)} />
           </>
         }
-        foot={prompt && phase !== 'landing' && phase !== 'leaving' ? <Prompt verb={prompt} className="rm-prompt" /> : null}
+        // (a touch screen has no E: there the prompt is the button itself, the view's own, with the thumb's)
+        foot={prompt && !coarse && phase !== 'landing' && phase !== 'leaving' ? <Prompt verb={prompt} className="rm-prompt" /> : null}
       >
         <Toast toast={toast} className="rm-toast" />
         {talk && <Bubble key={talk.n} className="rm-talk" name={talk.who} line={talk.text} voice={talk.voice ?? voiceFor(talk.who)} />}
         {list && <QuestList className="rm-list" title={`Things to do on ${site.name}`} quests={site.quests.map((q) => ({ id: q.id, name: q.name, done: done.includes(q.id), open: true, blurb: q.about }))} next={quest?.id} onClose={() => setList(false)} onGo={(q) => (view.current?.input?.('track', q.id), setList(false))} canGo={(q) => !q.done} />}
         {others > 0 && <p className="rm-others">{othersText(others)}</p>}
       </Hud>
+
+      {quiet && (
+        <GroundMenu
+          open={menu.open && !frozen}
+          tab={menu.tab}
+          onTab={(t) => setMenu((m) => ({ ...m, tab: readGroundTab(t) }))}
+          onOpen={openMenu}
+          onClose={closeMenu}
+          enabled={!frozen}
+          ship="cruiser"
+          route={pathname}
+          where="c-137"
+          title={site.name}
+          sub={zone?.name ?? place?.name ?? site.place}
+          stats={others > 0 ? [[others, others === 1 ? 'other here' : 'others here']] : []}
+          online={online}
+          onOnline={online?.on ? () => openParty() : null}
+          keys={`1–4 change tab${site.quests.length ? ' · M things to do' : ''}${onHangar ? ' · H the Hangar' : ''}`}
+          world={
+            <WorldTab
+              world={site.name}
+              place={zone?.name ?? place?.name ?? site.place}
+              found={site.places.length - unfound}
+              places={site.places.length}
+              done={done.length}
+              quests={site.quests.length}
+              quest={quest ? { name: quest.name, text: quest.text } : null}
+              listKey="M"
+              onList={site.quests.length ? () => (closeMenu(), setList(true)) : null}
+              kit={{ label: 'Hangar', key: 'H', note: 'the crew and the cruiser' }}
+              onLoadout={onHangar ? () => (closeMenu(), onHangar()) : null}
+              orbit="Back to space"
+              onOrbit={() => (closeMenu(), takeOff())}
+            />
+          }
+        />
+      )}
 
       {mission && mission.kind !== 'assault' && <ChaseHud view={chase} feed={chaseFeed} mission={mission} best={best} fresh={fresh} onAgain={() => view.current?.input?.('restart')} onBack={takeOff} />}
       {mission?.kind === 'assault' && <AssaultHud view={chase} feed={chaseFeed} mission={mission} best={best} fresh={fresh} onSide={(k) => view.current?.input?.('side', k)} sworn={null} onDeploy={(p) => view.current?.input?.('deploy', p)} onAgain={() => view.current?.input?.('restart')} onBack={takeOff} />}

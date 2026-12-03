@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { cellJob, farGeometry, underAll } from './ground';
+import { DROWNED, LAKE, heightAt } from './terrain';
+
+const land = { heightAt };
+const tris = (g) => g.index.count / 3;
+const built = (job) => {
+  let r;
+  do r = job.next();
+  while (!r.done);
+  return r.value;
+};
+// the highest point a triangle’s corners stand at
+const tops = (g) => {
+  const p = g.attributes.position.array;
+  const ix = g.index.array;
+  const out = [];
+  for (let t = 0; t < g.index.count; t += 3) out.push(Math.max(p[ix[t] * 3 + 1], p[ix[t + 1] * 3 + 1], p[ix[t + 2] * 3 + 1]));
+  return out;
+};
+
+describe('the ground under the water on low', () => {
+  it('leaves out of the far ground only what lies deep under the water, and only on low', () => {
+    const low = farGeometry(land, { tier: 'low' });
+    const mid = farGeometry(land, { tier: 'mid' });
+    const n = Math.sqrt(low.attributes.position.count);
+    expect(tris(low)).toBeLessThan(2 * (n - 1) * (n - 1) * 0.9);
+    const m = Math.sqrt(mid.attributes.position.count);
+    expect(tris(mid)).toBe(2 * (m - 1) * (m - 1));
+    // (everything still drawn on low that the water does not hide is there: no triangle near the surface went)
+    const full = farGeometry({ heightAt: (x, z) => Math.max(LAKE + 1, heightAt(x, z)) }, { tier: 'low' });
+    expect(tris(full)).toBe(2 * (n - 1) * (n - 1));
+  });
+
+  it('leaves out of a near cell over the lake its deep squares, and keeps every square near the surface', () => {
+    // (the cell the boats cross, south of the castle)
+    const low = built(cellJob(land, 3, 5, { tier: 'low' }));
+    const high = built(cellJob(land, 3, 5, { tier: 'high' }));
+    expect(tris(low)).toBeLessThan(50 * 50 * 2 * 0.7);
+    expect(tris(high)).toBe(100 * 100 * 2);
+    expect(Math.max(...tops(high))).toBeGreaterThan(LAKE - DROWNED);
+    // (a cell all of it deep has nothing left on low; one all of it at the surface keeps every square)
+    expect(tris(built(cellJob({ heightAt: () => LAKE - DROWNED - 1 }, 3, 5, { tier: 'low' })))).toBe(0);
+    expect(tris(built(cellJob({ heightAt: () => LAKE - 0.5 }, 3, 5, { tier: 'low' })))).toBe(50 * 50 * 2);
+  });
+
+  it('calls a rectangle drowned only when all of it is deep', () => {
+    expect(underAll({ heightAt: () => -10 }, 0, 0, 20, 20)).toBe(true);
+    expect(underAll({ heightAt: (x, z) => (x === 10 && z === 10 ? -1 : -10) }, 0, 0, 20, 20)).toBe(false);
+    expect(underAll({ heightAt: () => LAKE - DROWNED }, 0, 0, 20, 20)).toBe(false);
+  });
+});

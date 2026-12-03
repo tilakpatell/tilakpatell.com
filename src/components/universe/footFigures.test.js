@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { meshyRig } from '../../lib/three/meshyRig.fixture';
+import { bodyOf } from '../../lib/cast/bodies';
 import { closure, glslSites } from '../../runtime/shadingClosure';
 import * as figures from './footFigures';
 import * as classic from './footScene';
@@ -65,6 +66,19 @@ describe('footFigures, the crews’ figures without the ground', () => {
     expect(seen.undressed).toBe(1);
   });
 
+  it('loads a figure in its own model, wearing nothing, and none the cast makes', async () => {
+    // (the cast and the wardrobe draw in a toon ramp: a world of one art takes its figures plain)
+    expect(await figures.loadPlainFigure(figures.PARTY.cruiser[0])).toBeNull();
+    const walt = figures.PARTY.rv[0];
+    loader.urls.length = 0;
+    const fig = await figures.loadPlainFigure(walt);
+    expect(fig.model).toBeTruthy();
+    expect(typeof fig.update).toBe('function');
+    expect(loader.urls).toContain(walt.src.url);
+    const han = await figures.loadPlainFigure({ id: 'han', tall: 1.8, src: { built: 'han' } });
+    expect(han.model.isGroup).toBe(true);
+  });
+
   it('leaves the show’s own look as it is, and anyone built from shapes too', async () => {
     const { seen, wear } = wardrobe();
     const { loadParty, partyUrl } = figures.figuresWith(wear);
@@ -77,7 +91,42 @@ describe('footFigures, the crews’ figures without the ground', () => {
     expect(artoo.bones).toEqual({});
     expect(artoo.model.isGroup).toBe(true);
     expect(partyUrl(figures.PARTY.xwing[1])).toBe(null);
-    expect(partyUrl(figures.PARTY.falcon[1])).toBe('/models/galaxy/crew/han.glb');
+    // (Han is the game's, never a copy made on Rick's clips; Walt is the site's)
+    expect(partyUrl(figures.PARTY.falcon[1])).toBe(null);
+    expect(partyUrl(figures.PARTY.rv[0])).toBe('/models/albuquerque/walt.glb');
+  });
+
+  it('puts the Falcon’s and the X-wing’s people on the game’s bodies, from the one cast table', () => {
+    for (const [ship, id, kind] of [
+      ['falcon', 'chewie', 'chewie'],
+      ['falcon', 'han', 'han'],
+      ['xwing', 'luke', 'luke'],
+    ]) {
+      const spec = figures.PARTY[ship].find((s) => s.id === id);
+      const row = bodyOf(kind);
+      expect(row.source, kind).toBe('game');
+      expect(spec, id).toMatchObject({ rig: 'walrus', pack: row.pack, tall: row.tall, src: { url: row.url } });
+    }
+    // (nobody on the map's Star Wars side is a Meshy or a remaster figure where the game has one)
+    for (const spec of [...figures.PARTY.falcon, ...figures.PARTY.xwing]) expect(spec.src.url ?? '', spec.id).not.toMatch(/\/models\/(cockpit|galaxy\/crew|galaxy\/troops)\//);
+  });
+
+  it('stands a rigged figure on its soles, not the toes’ joint a few centimetres up inside the foot', () => {
+    const rig = (below) => {
+      const r = meshyRig();
+      r.model.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8 + below, 0.3).translate(0, (1.8 + below) / 2 - below, 0), new THREE.MeshStandardMaterial()));
+      return r;
+    };
+    // (the soles 3 cm under the toes' joint: on the ground now, where they were 3 cm under it)
+    const shod = figures.rigged(rig(0.03).model, {}, 1.8, [], { library: false });
+    shod.model.updateMatrixWorld(true);
+    expect(new THREE.Box3().setFromObject(shod.model).min.y).toBeCloseTo(0, 4);
+    // (something hanging well below the feet: stood on the toes' joint, as before)
+    const hung = figures.rigged(rig(0.5).model, {}, 1.8, [], { library: false });
+    hung.model.updateMatrixWorld(true);
+    expect(new THREE.Box3().setFromObject(hung.model).min.y).toBeLessThan(-0.3 * METRE);
+    shod.dispose?.();
+    hung.dispose?.();
   });
 
   it('builds a person from shapes the height asked, standing on the ground', () => {

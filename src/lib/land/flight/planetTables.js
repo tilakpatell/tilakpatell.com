@@ -18,9 +18,14 @@
 //
 //   WORLDS → worlds, in the roster's order (galaxy, sector, fandom)
 //   TYPE_BIOMES[type] → an Expanse planet's biomes; TYPE_LOOK[type] → { palette, clutter, soft }
+//   SEEDED_EXPANSE → the roster's thirteen [id, type]; familyOf(type) → a moon's type as a family
+//   WATER_LOOKS[kind] → { color, roughness, opacity, glow? }
+//   PLANE_CLIMATE → the plane planets' climate noise
+//   ROUND_ROUGH[family][biome] → a round biome's roughness; roundBiomes(family) → its biomes on a sphere
 //   expand(biomes, seed) → biomes with each scatter made island layers
 
 import { seeded } from '../../seeded.js';
+import { MOON_FAMILY, SEEDED_EXPANSE, familyOf } from '../../space/worldTables.js';
 
 // ── the layers, short ──
 const swell = (scale, height) => ({ type: 'swell', scale, height });
@@ -615,6 +620,37 @@ export const TYPE_LOOK = {
   ringed: look('bespin'),
   rock: look('geonosis', { clutter: clutter(['rock', 60], ['debris', 15]) }),
 };
+
+// (the thirteen seeded Expanse planets and the moons' families moved to lib/space/worldTables.js,
+// which the universe's looks read too)
+export { MOON_FAMILY, SEEDED_EXPANSE, familyOf };
+
+// the plane planets' climate: two low, warped noises over (x, z)
+export const PLANE_CLIMATE = { frequency: 0.00025, warp: 400 };
+
+// a planet's water as the flight draws it (expanse/flight/water.js) and its orbit map bakes it
+export const WATER_LOOKS = {
+  sea: { color: '#1f5a6e', roughness: 0.12, opacity: 0.86 },
+  lake: { color: '#2a4f5a', roughness: 0.16, opacity: 0.9 },
+  swamp: { color: '#2e3322', roughness: 0.35, opacity: 0.95 },
+  lava: { color: '#3a0c02', roughness: 0.6, opacity: 1, glow: '#ff4a0a' },
+};
+
+// ── a generated planet's round ground (sphereField.js): each template biome's roughness, how
+// much of the shared hills it wears, keyed by the ids TYPE_BIOMES gives ──
+export const ROUND_ROUGH = {
+  ice: { plains: 0.7, shelf: 0.3, range: 2.2, glacier: 0.8, valley: 0.6 },
+  desert: { jundland: 1.2, dunesea: 0.8, plateau: 0.6, chott: 0.25, wastes: 0.9 },
+  forest: { redwoods: 1, savannah: 0.6, range: 2.2, lakes: 0.4, desert: 0.7 },
+  lava: { fields: 1, volcanoes: 2, ash: 0.6, glass: 0.3 },
+  ocean: { islands: 1, volcano: 1.6, reef: 0.3, deep: 0.5 },
+  rock: { plains: 0.6, mesas: 1.2, badlands: 1.6, craters: 1 },
+};
+
+// a family's biomes on a sphere: where each sits in the climate, its base and roughness; no
+// plane relief and no scatter (the character makes the land)
+export const roundBiomes = (family) =>
+  (TYPE_BIOMES[family] ?? []).map((b) => ({ id: b.id, at: b.at, reach: b.reach, base: b.base ?? 0, rough: ROUND_ROUGH[family]?.[b.id] ?? 1, relief: [] }));
 
 const between = (rnd, [a, b]) => a + rnd() * (b - a);
 

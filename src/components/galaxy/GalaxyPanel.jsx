@@ -16,7 +16,7 @@ import { Film } from '../../runtime/hud';
 import { filmFor, tilesFor } from '../../lib/bf2017/films';
 import '../../lib/bf2017/fonts.css';
 import { landLine } from './surface/landLine';
-import { gameMenuFor } from './gameLevels';
+import { freeRoamOnly, waysDown } from './gameLevels';
 
 // Beside the galaxy (a bottom sheet on a phone): the system you're in, as
 // its card: the game's loading film of it (Battlefront II's, where the game
@@ -187,7 +187,7 @@ export default function GalaxyPanel({ system, at, ship, onShip, onHangar = null,
 
   if (tucked) {
     return (
-      <aside ref={panel} className="universe-panel galaxy-panel" data-tour="galaxy-panel" aria-label={system.name} data-tucked="">
+      <aside ref={panel} className="universe-panel galaxy-panel dialog overflow-y-auto" aria-label={system.name} data-tucked="">
         <button type="button" className="universe-untuck" onClick={() => toggle(false)} aria-expanded="false">
           <span className="eyebrow truncate" style={{ color: short && !toward ? '#ff8a80' : system.accent }}>
             {toward ? `Jumping to ${toward.name}…` : short ? 'Interdicted!' : system.name}
@@ -203,10 +203,13 @@ export default function GalaxyPanel({ system, at, ship, onShip, onHangar = null,
 
   const quote = system.quote;
   return (
-    <aside ref={panel} className="universe-panel galaxy-panel" data-tour="galaxy-panel" aria-label={system.name}>
-      <button type="button" className="universe-tuck" onClick={() => toggle(true)} aria-expanded="true" aria-label="Hide the panel" title="Hide the panel">
-        <RiSideBarFill className="h-4 w-4" aria-hidden="true" />
-      </button>
+    <aside ref={panel} className="universe-panel galaxy-panel dialog overflow-y-auto" aria-label={system.name}>
+      {/* (no tuck in the flight menu's Map tab, where it's put away by the menu: onTuck null) */}
+      {onTuck && (
+        <button type="button" className="universe-tuck" onClick={() => toggle(true)} aria-expanded="true" aria-label="Hide the panel" title="Hide the panel">
+          <RiSideBarFill className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
       <GuideLink className="universe-tuck universe-guide" />
       <p className="eyebrow">A galaxy far, far away</p>
       {toward && (
@@ -249,13 +252,14 @@ export default function GalaxyPanel({ system, at, ship, onShip, onHangar = null,
             <RiArrowDownLine className="h-4 w-4" aria-hidden="true" /> Land on {system.id === 'bespin' ? 'Cloud City' : system.name}
           </button>
         )}
-        {/* (what's played down there: the landing's menu, surface/modes.js) */}
-        {crew && onLand && landLine(system) && <p className="w-full text-xs text-muted">Down there: {landLine(system)}{gameMenuFor(system.id) ? '' : ' · Free roam'}</p>}
+        {/* (what's played down there: the landing's menu, surface/modes.js; on a world bf2-web's engine plays, the two
+            ways down Land asks between, side by side: LandChoice.jsx) */}
+        {crew && onLand && (waysDown(system.id) ? <p className="w-full text-xs text-muted">Down there: Battlefront II or the open world</p> : landLine(system) && <p className="w-full text-xs text-muted">Down there: {landLine(system)} · Free roam</p>)}
         {crew &&
           onLand &&
           districts.map((d) => (
-            <button key={d.id} type="button" className="btn btn-ghost" onClick={() => onLand(d.id)}>
-              <RiArrowDownLine className="h-4 w-4" aria-hidden="true" /> Land at {d.name}
+            <button key={d.id} type="button" className="btn btn-ghost" onClick={() => onLand(d.id, { free: freeRoamOnly(system.id) })}>
+              <RiArrowDownLine className="h-4 w-4" aria-hidden="true" /> {freeRoamOnly(system.id) ? 'Free roam at' : 'Land at'} {d.name}
             </button>
           ))}
         <button type="button" className={crew && onLand ? 'btn btn-ghost' : 'btn btn-primary'} onClick={onMap}>

@@ -1,0 +1,16 @@
+shots in lab/4c/r2/sector-before
+ok   autopilot to Gazorpazorp, from home
+ok   through the portal into the sector on the way
+     out at -23 20 -65599 · Through the portal: The Central Finite Curve · going on to gazorpazorp
+ok   going on to Gazorpazorp from the far side
+ok   at Gazorpazorp
+FAIL the nav map opens on the sector’s chart
+ok   landing on Gazorpazorp
+FAIL crew out on Gazorpazorp
+ok   autopilot to the Citadel
+FAIL at the Citadel
+ok   autopilot home
+FAIL back through into the main map
+     out at -392000 -198 -54788 · The Expanse · E:-3,0
+FAIL home
+no errors

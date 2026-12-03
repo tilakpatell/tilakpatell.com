@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { JUMP, aimFrom, aimTargets, jumpPhase, nameShows } from './aim';
+import { JUMP, aimFrom, aimTargets, crowded, jumpPhase, nameShows } from './aim';
+import { NEIGHBOURHOODS } from './neighbourhoods';
 import { HYPER, hyperState } from './nav';
 import { POSITIONS, SUN } from './layout';
 import { isGoal } from './ship';
@@ -17,9 +18,11 @@ describe('the aim', () => {
   const main = aimTargets('main', null);
 
   it('aims at the place nearest the nose within the cone', () => {
-    const nose = toward(from, POSITIONS.middleearth);
-    expect(aimFrom(from, nose, main)?.id).toBe('middleearth');
-    expect(aimFrom(from, turned(nose, 0.02), main)?.id).toBe('middleearth');
+    // (the Star Wars gate, alone in the Maelstrom: in a neighbourhood a little off one world is its neighbour)
+    const nose = toward(from, POSITIONS.starwars);
+    expect(aimFrom(from, nose, main)?.id).toBe('starwars');
+    expect(aimFrom(from, turned(nose, 0.02), main)?.id).toBe('starwars');
+    expect(aimFrom(from, toward(from, POSITIONS.middleearth), main)?.id).toBe('middleearth');
   });
 
   it('aims at nothing with nothing in the cone', () => {
@@ -44,6 +47,21 @@ describe('the aim', () => {
     const nose = [0, 0, -1];
     expect(aimFrom([0, 0, 0], nose, targets)?.id).toBe('a');
     expect(aimFrom([0, 0, 0], nose, targets, 'b')?.id).toBe('b');
+  });
+
+  it('takes a hand-made place in the cone over any generated one, then the nearer generated one', () => {
+    const nose = [0, 0, -1];
+    const home = { id: 'home', at: [Math.tan(0.04) * 30000, 0, -30000] };
+    const far = { id: 'E:1,0:0', at: [0, 0, -120000], gen: true };
+    const near = { id: 'E:0,0:5', at: [Math.tan(0.03) * 60000, 0, -60000], gen: true };
+    // (the generated star is dead ahead and home is off to the side, but still in the cone)
+    expect(aimFrom([0, 0, 0], nose, [far, home])?.id).toBe('home');
+    expect(aimFrom([0, 0, 0], nose, [far, near, home])?.id).toBe('home');
+    // (no hand-made place in the cone: the nearer generated one, not the one nearer the nose)
+    expect(aimFrom([0, 0, 0], nose, [far, near])?.id).toBe('E:0,0:5');
+    // (one it had stays while it's in the cone)
+    expect(aimFrom([0, 0, 0], nose, [far, near], 'E:1,0:0')?.id).toBe('E:1,0:0');
+    expect(aimFrom([0, 0, 0], [0, 1, 0], [far, near])).toBe(null);
   });
 
   it('never aims at where you are, nor the other sector', () => {
@@ -101,5 +119,44 @@ describe('whose name shows', () => {
   it('on foot, names only what is near or picked', () => {
     expect(nameShows({ ...base, onFoot: true, noseDot: 1 })).toBe(false);
     expect(nameShows({ ...base, onFoot: true, k: 0 })).toBe(true);
+  });
+});
+
+describe('aiming, frame after frame', () => {
+  it('hands back the same list of places for the same sector and the same place you are at (it is asked every frame)', () => {
+    const a = aimTargets('main', null);
+    expect(aimTargets('main', null)).toBe(a);
+    expect(aimTargets('main', a[0].id)).not.toBe(a);
+    expect(aimTargets('main', a[0].id)).toBe(aimTargets('main', a[0].id));
+    expect(aimTargets('main', a[0].id).some((t) => t.id === a[0].id)).toBe(false);
+  });
+
+  it('finds the same star ahead whether asked once or many times over (its records kept between calls)', () => {
+    const targets = aimTargets('main', null);
+    const t = targets.find((x) => x.reach != null) ?? targets[0];
+    const from = [t.at[0] + 50000, t.at[1], t.at[2]];
+    const nose = [-1, 0, 0];
+    const once = aimFrom(from, nose, targets)?.id ?? null;
+    for (let i = 0; i < 5; i++) aimFrom([0, 0, 0], [0, 0, -1], targets);
+    expect(aimFrom(from, nose, targets)?.id ?? null).toBe(once);
+  });
+});
+
+describe('a far neighbourhood’s names', () => {
+  const base = { k: 1, station: false, picked: false, viewAll: true, onFoot: false, noseDot: 1 };
+  it('names a far neighbourhood by its first world alone, even with the whole map in view', () => {
+    for (const n of NEIGHBOURHOODS) {
+      const [first, ...rest] = [...Object.keys(n.members), ...Object.keys(n.landmarks)];
+      expect(nameShows({ ...base, id: first }), first).toBe(true);
+      for (const id of rest) {
+        expect(crowded(id, 1), id).toBe(true);
+        expect(nameShows({ ...base, id }), id).toBe(false);
+        expect(nameShows({ ...base, id, k: 0.5 }), `${id} near`).toBe(true); // (close: every one named)
+        expect(nameShows({ ...base, id, picked: true }), `${id} picked`).toBe(true);
+      }
+    }
+    // (and a place in no neighbourhood as it always was)
+    expect(crowded('resume', 1)).toBe(false);
+    expect(crowded('maw', 1)).toBe(false);
   });
 });

@@ -12,18 +12,18 @@ export const ROWS = [
     wide: 44,
     ceiling: 10,
     people: [
-      // Evil Rick at his console till the Mortys are freed; then he comes for Morty, and the fight is the thing
-      { id: 'evilrick', dx: 0, dz: -12, face: S, ai: { watch: 12, bark: { r: 9, every: 14, lines: ['Another Morty. I’ve got hundreds. What’s one more?', 'Your Rick thinks he’s the smartest man in the universe. He isn’t even the smartest in this room.'] }, hunt: { speed: 2.4, catchR: 1.6, duel: { hp: 6, mortyHp: 3, task: 'evilrick', won: { who: 'Evil Rick', text: 'He goes down by his own console, and his eye flickers. A receiver, behind the ear. He was never the one in charge.' } }, line: 'Evil Rick’s fist finds your jaw. “Sit down, Morty. There’s a slot in the dome with your name on it.” You come round by the door.' } } },
-      // Evil Morty, sitting in his chair at the back with his arms crossed, till he's spoken to
+      // Evil Rick at his console till the Mortys are freed; then he comes for Morty, and the fight is the thing (its achievement handed over by the stage once he's down)
+      { id: 'evilrick', dx: 0, dz: -12, face: S, ai: { watch: 12, bark: { r: 9, every: 14, lines: ['Another Morty. I’ve got hundreds. What’s one more?', 'Your Rick thinks he’s the smartest man in the universe. He isn’t even the smartest in this room.'] }, hunt: { speed: 2.4, catchR: 1.6, duel: { hp: 7, mortyHp: 3, task: 'evilrick', unlock: 'evilrick', won: { who: 'Evil Rick', text: 'He goes down by his own console, and his eye flickers. A receiver, behind the ear. He was never the one in charge.' } }, line: 'Evil Rick’s fist finds your jaw. “Sit down, Morty. There’s a slot in the dome with your name on it.” You come round by the door.' } } },
+      // Evil Morty, sitting in his chair at the back with his arms crossed, till he's spoken to; he talks only once Evil Rick is down (his spot's `after`), and his achievement is the builder's to hand over
       { id: 'evilmorty', dx: 14, dz: -14, face: W, until: 'evilmorty', ai: { clip: 'sitcross', bark: { r: 6, every: 18, lines: ['(He watches you fight. He doesn’t get up.)', '(He says nothing. He’s counting something.)'] } } },
     ],
     // (the dome's Mortys in their pods are placed by the builder, which frees them one by one)
     spots: [
-      { id: 'pod1', dx: -15.4, dz: -8, label: 'A Morty in a pod', verb: 'Free', r: 1.4 },
-      { id: 'pod2', dx: -15.4, dz: -2, label: 'A Morty in a pod', verb: 'Free', r: 1.4 },
-      { id: 'pod3', dx: -15.4, dz: 4, label: 'A Morty in a pod', verb: 'Free', r: 1.4 },
-      { id: 'evilrick', dx: 0, dz: -10.4, label: 'Evil Rick', verb: 'Face him', r: 1.6 },
-      { id: 'evilmorty', dx: 12.4, dz: -14, label: 'A Morty with an eyepatch', verb: 'Talk', r: 1.6, until: 'evilmorty' },
+      { id: 'pod1', dx: -15.4, dz: -8, label: 'A Morty in a pod', verb: 'Free', r: 1.4, until: 'evilrick' },
+      { id: 'pod2', dx: -15.4, dz: -2, label: 'A Morty in a pod', verb: 'Free', r: 1.4, until: 'evilrick' },
+      { id: 'pod3', dx: -15.4, dz: 4, label: 'A Morty in a pod', verb: 'Free', r: 1.4, until: 'evilrick' },
+      { id: 'evilrick', dx: 0, dz: -10.4, label: 'Evil Rick', verb: 'Talk', r: 1.6, until: 'evilrick' },
+      { id: 'evilmorty', dx: 12.4, dz: -14, label: 'A Morty with an eyepatch', verb: 'Talk', r: 1.6, until: 'evilmorty', after: 'evilrick' },
       { id: 'domewall', dx: 0, dz: -16, label: 'The dome', verb: 'Look', r: 2.4 },
       { id: 'scarconsole', dx: 4, dz: -12.4, label: 'His console', verb: 'Look', r: 1.6 },
     ],
@@ -36,7 +36,7 @@ export const ROWS = [
       { id: 'crate-b', dx: 7, dz: 4, w: 2, d: 2 },
     ],
     tasks: [
-      { id: 'evilrick', name: 'Beat Evil Rick', hint: 'Dial Evil Rick’s lair on the portal gun, free three Mortys from the dome, and when he comes for you, fight: F fires, and he hits hard. Keep moving.' },
+      { id: 'evilrick', name: 'Beat Evil Rick', hint: 'Dial Evil Rick’s lair on the portal gun, free three Mortys from the dome, and when he comes for you, fight: F fires, and he hits hard. Keep moving.', touch: 'Dial Evil Rick’s lair on the portal gun, free three Mortys from the dome, and when he comes for you, fight: the star fires, and he hits hard. Keep moving.' },
       { id: 'evilmorty', name: 'Find out who was behind him', hint: 'Once Evil Rick is down, talk to the Morty with the eyepatch before he leaves.' },
     ],
     say: {
@@ -58,6 +58,7 @@ export const ROWS = [
   }),
   place(26, {
     id: 'cronenberg',
+    achieve: 'cronenberg',
     name: 'Cronenberg World',
     note: 'The dimension Rick and Morty left behind, after the love potion. Everyone’s a Cronenberg now, except the Smiths who stayed.',
     kind: 'outdoor',
@@ -86,12 +87,12 @@ export const ROWS = [
     ],
     solids: [
       { id: 'house', dx: -16, dz: -20, w: 14, d: 8 },
-      { id: 'graves', dx: -20, dz: -17.6, w: 3.6, d: 1.2 },
-      { id: 'car', dx: 16, dz: 12, w: 4.4, d: 2.2 },
-      { id: 'wall-a', dx: 6, dz: -20, w: 10, d: 1 },
+      { id: 'graves', dx: -20, dz: -17.6, w: 3.6, d: 1.2, h: 0.9 },
+      { id: 'car', dx: 16, dz: 12, w: 4.4, d: 2.2, h: 1.6 },
+      { id: 'wall-a', dx: 6, dz: -20, w: 10, d: 1, h: 2.5 },
       { id: 'post-a', dx: 4, dz: 6, r: 0.3 },
       { id: 'post-b', dx: -8, dz: 4, r: 0.3 },
-      { id: 'rubble', dx: 22, dz: -16, r: 2.4 },
+      { id: 'rubble', dx: 22, dz: -16, r: 2.4, h: 1.4 },
     ],
     tasks: [{ id: 'cronenberg', name: 'Visit the Smiths who stayed', hint: 'Land on Cronenberg World in the Rick and Morty sector, take the shovel, and talk to Beth at the house. The Cronenbergs come for anything that moves.' }],
     say: {
@@ -116,7 +117,7 @@ export const ROWS = [
     wide: 70,
     sky: { top: 0x6a3a1a, mid: 0xd88a4a, low: 0xffd8a0, sun: 0xffe8c0, clouds: 0, moons: 0 },
     people: [
-      { id: 'hemorrhage', dx: 0, dz: -8, face: S, ai: { watch: 12, bark: { r: 10, every: 14, lines: ['Who wants to go in the Blood Dome? Who wants to be a man?', 'The ring is the law. The law is the ring.'] }, hunt: { speed: 2.3, catchR: 1.7, duel: { hp: 5, mortyHp: 3, task: 'blooddome', won: { who: 'Hemorrhage', text: 'He drops to one knee and pulls the helmet off. Underneath, a tired bald man. “Fine,” he says. “You’re a man. Go and tell your sister.”' } }, line: 'Hemorrhage’s gauntlet puts you on the sand. “Not a man yet,” he says, not unkindly, and the Death Stalkers carry you back to the gate.' } } },
+      { id: 'hemorrhage', dx: 0, dz: -8, face: S, ai: { watch: 12, bark: { r: 10, every: 14, lines: ['Who wants to go in the Blood Dome? Who wants to be a man?', 'The ring is the law. The law is the ring.'] }, hunt: { speed: 2.3, catchR: 1.7, duel: { hp: 7, mortyHp: 3, task: 'blooddome', unlock: 'blooddome', won: { who: 'Hemorrhage', text: 'He drops to one knee and pulls the helmet off. Underneath, a tired bald man. “Fine,” he says. “You’re a man. Go and tell your sister.”' } }, line: 'Hemorrhage’s gauntlet puts you on the sand. “Not a man yet,” he says, not unkindly, and the Death Stalkers carry you back to the gate.' } } },
       { id: 'bsummer', who: 'summer', dx: -10, dz: -4, face: E, ai: { watch: 8, bark: { r: 5, every: 15, lines: ['Morty! Oh my god, this place is amazing. I killed a guy. It was fine.', 'If you fight him, don’t stand still. That’s the whole trick.'] } } },
     ],
     extras: [
@@ -127,7 +128,7 @@ export const ROWS = [
       { kind: 'armothy', dx: 14, dz: -14, face: S, ai: { watch: 8, bark: { r: 5, every: 16, lines: ['(It flexes. It has no mouth. It is very clear what it means.)'] } } },
     ],
     spots: [
-      { id: 'ring', dx: 0, dz: -2, label: 'The ring', verb: 'Step in', r: 2 },
+      { id: 'ring', dx: 0, dz: -2, label: 'The ring', verb: 'Step in', r: 2, until: 'blooddome' },
       { id: 'bsummer', dx: -10, dz: -4, label: 'Summer', verb: 'Talk', r: 1.6 },
       { id: 'armothy', dx: 14, dz: -11.4, label: 'Armothy', verb: 'Look', r: 1.8 },
       { id: 'bloodsign', dx: 0, dz: 14, label: 'A sign', verb: 'Read', r: 1.8 },
@@ -137,11 +138,11 @@ export const ROWS = [
       { id: 'post-b', dx: 8, dz: -16, r: 0.5 },
       { id: 'post-c', dx: -8, dz: 6, r: 0.5 },
       { id: 'post-d', dx: 8, dz: 6, r: 0.5 },
-      { id: 'wreck-a', dx: 24, dz: 10, w: 5, d: 2.4 },
-      { id: 'wreck-b', dx: -24, dz: -10, w: 4, d: 2.4 },
-      { id: 'sign', dx: 0, dz: 15.6, w: 2.4, d: 0.4 },
+      { id: 'wreck-a', dx: 24, dz: 10, w: 5, d: 2.4, h: 1.9 },
+      { id: 'wreck-b', dx: -24, dz: -10, w: 4, d: 2.4, h: 1.6 },
+      { id: 'sign', dx: 0, dz: 15.6, w: 2.4, d: 0.4, h: 2.6 },
     ],
-    tasks: [{ id: 'blooddome', name: 'Win in the Blood Dome', hint: 'Dial the Blood Dome on the portal gun, step into the ring, and beat Hemorrhage: F fires, and he hits hard. Don’t stand still.' }],
+    tasks: [{ id: 'blooddome', name: 'Win in the Blood Dome', hint: 'Dial the Blood Dome on the portal gun, step into the ring, and beat Hemorrhage: F fires, and he hits hard. Don’t stand still.', touch: 'Dial the Blood Dome on the portal gun, step into the ring, and beat Hemorrhage: the star fires, and he hits hard. Don’t stand still.' }],
     say: {
       ring: { who: 'Hemorrhage', text: '“A boy walks into my ring.” The Death Stalkers start to chant. “Then a boy fights.” He comes down off the gate.' },
       bsummer: { who: 'Summer', text: '“I live here now, kind of. It’s a whole thing. Rick’s doing a whole thing too, with an arm. Don’t ask.”' },
@@ -155,6 +156,7 @@ export const ROWS = [
   }),
   place(28, {
     id: 'prison',
+    achieve: 'prison',
     name: 'The Federation prison',
     note: 'Where the Galactic Federation keeps Rick, in the Brainalyzer, telling Cornvelious Daniel about the Szechuan sauce.',
     kind: 'room',
@@ -188,7 +190,7 @@ export const ROWS = [
       { id: 'crate-b', dx: 10, dz: -12, w: 2, d: 2 },
       { id: 'cells', dx: -18.6, dz: 12, w: 1.2, d: 10 },
     ],
-    tasks: [{ id: 'prison', name: 'Spring Rick from the Brainalyzer', hint: 'Dial the Federation prison on the portal gun, throw both green switches, and unstrap Rick without a guard seeing you. The pillars and crates are cover.' }],
+    tasks: [{ id: 'prison', name: 'Spring Rick from the Brainalyzer', hint: 'Dial the Federation prison on the portal gun, throw both green switches, and unstrap Rick without a guard catching you. The pillars and crates are cover.' }],
     say: {
       switch1: { who: null, text: 'A green switch. You throw it. Half the lights go out, and on the far wall a lock sings.' },
       switch2: { who: null, text: 'The other green switch. The rest of the lights go out and the Brainalyzer’s clamps click open. Rick says “Finally.”' },
@@ -224,14 +226,14 @@ export const ROWS = [
       { kind: 'realfakedoors', dx: 0, dz: -2, face: S, ai: { watch: 9, bark: { r: 6, every: 12, lines: ['Real fake doors! Come on down to Real Fake Doors! You can’t open them. That’s the point.', 'Need a fake door? We got real fake doors. Buy one, get a fake one free.'] } } },
     ],
     spots: [
-      { id: 'set-ants', dx: -18, dz: -7.4, label: 'Ants in my Eyes Johnson’s Electronics', verb: 'Watch', r: 1.8 },
-      { id: 'set-legs', dx: -4.5, dz: -9.4, label: 'Baby Legs and Regular Legs', verb: 'Watch', r: 1.8 },
-      { id: 'set-sneezy', dx: 8, dz: -9.4, label: 'Mr. Sneezy', verb: 'Watch', r: 1.8 },
-      { id: 'set-field', dx: 18, dz: -7.4, label: 'Gazorpazorpfield', verb: 'Watch', r: 1.8 },
-      { id: 'set-doors', dx: 0, dz: 0.6, label: 'Real Fake Doors', verb: 'Try a door', r: 1.8 },
-      { id: 'set-bits', dx: 8, dz: 8.6, label: 'Lil’ Bits', verb: 'Taste', r: 1.8 },
-      { id: 'set-shmlo', dx: -16, dz: 6.6, label: 'The shmlo show', verb: 'Watch', r: 1.8 },
-      { id: 'cablebooth', dx: -14, dz: 12.6, label: 'The control booth', verb: 'Look', r: 2 },
+      { id: 'set-ants', dx: -18, dz: -7.4, label: 'Ants in my Eyes Johnson’s Electronics', verb: 'Switch on', r: 1.8 },
+      { id: 'set-legs', dx: -4.5, dz: -9.4, label: 'Baby Legs and Regular Legs', verb: 'Switch on', r: 1.8 },
+      { id: 'set-sneezy', dx: 8, dz: -9.4, label: 'Mr. Sneezy', verb: 'Switch on', r: 1.8 },
+      { id: 'set-field', dx: 18, dz: -7.4, label: 'Gazorpazorpfield', verb: 'Switch on', r: 1.8 },
+      { id: 'set-doors', dx: 0, dz: 0.6, label: 'Real Fake Doors', verb: 'Switch on', r: 1.8 },
+      { id: 'set-bits', dx: 8, dz: 8.6, label: 'Lil’ Bits', verb: 'Switch on', r: 1.8 },
+      { id: 'set-shmlo', dx: -16, dz: 6.6, label: 'The shmlo show', verb: 'Switch on', r: 1.8 },
+      { id: 'cablebooth', dx: -14, dz: 12.6, label: 'The control booth', verb: 'Start the countdown', r: 2 },
     ],
     solids: [
       { id: 'set-a', dx: -18, dz: -13, w: 8, d: 3 },
@@ -240,11 +242,15 @@ export const ROWS = [
       { id: 'set-d', dx: 18, dz: -13, w: 8, d: 3 },
       { id: 'doors', dx: 0, dz: -4.5, w: 7, d: 1 },
       { id: 'bits', dx: 8, dz: 11, w: 4, d: 1.6 },
+      // the shmlo show's couch, and the on-air lamps' poles by it and by the counter (./cable.js's LAMPS)
+      { id: 'couch', dx: -16, dz: 8, w: 3, d: 1.2 },
+      { id: 'lamp-bits', dx: 8, dz: 12.2, r: 0.15 },
+      { id: 'lamp-shmlo', dx: -17.9, dz: 8, r: 0.15 },
       { id: 'booth', dx: -14, dz: 15, w: 8, d: 2 },
       { id: 'camera-a', dx: -10, dz: -4, r: 0.6 },
       { id: 'camera-b', dx: 10, dz: -4, r: 0.6 },
     ],
-    tasks: [{ id: 'cablestudio', name: 'Watch three channels', hint: 'Dial the cable studio on the portal gun, and watch three of the shows being made.' }],
+    tasks: [{ id: 'cablestudio', name: 'Put the channels on air', hint: 'Dial the cable studio, start the countdown at the control booth, then switch the sets on in the running order before the studio goes live; a wrong set turns them all dark.' }],
     say: {
       'set-ants': { who: null, text: 'Ants in my Eyes Johnson’s Electronics. He can’t see the prices, so everything is a dollar. A fridge is a dollar. He has no idea.' },
       'set-legs': { who: null, text: 'Baby Legs and Regular Legs, on the trail of the Killer Regular Legs. The chief says Baby Legs isn’t ready. Baby Legs says he was born ready, and also with these legs.' },
@@ -255,12 +261,13 @@ export const ROWS = [
       'set-shmlo': { who: null, text: 'Shmlonathan and Shmlangela have a shmlargument about the shmlo. You don’t follow it, but the audience does.' },
       cablebooth: { who: null, text: 'The control booth: a wall of screens, one for every channel in every dimension, and a Rick asleep in front of them with a bottle. Not ours.' },
     },
-    collect: { task: 'cablestudio', spots: ['set-ants', 'set-legs', 'set-sneezy'] },
-    goal: 'set-ants',
+    sequence: { task: 'cablestudio', start: 'cablebooth', early: 'The studio isn’t counting down yet: start it at the control booth.', items: ['set-ants', 'set-legs', 'set-sneezy', 'set-field', 'set-doors', 'set-bits', 'set-shmlo'], need: 5, s: 45, who: null, lost: 'The studio went live on dark sets: back to the door, and try the running order again.', unlock: 'cablestudio' },
+    goal: 'cablebooth',
     kinds: ['antsjohnson', 'babylegs', 'regularlegs', 'mrsneezy', 'gazorpazorpfield', 'shmlo', 'trunkperson', 'lilbits', 'tophatjones', 'realfakedoors'],
   }),
   place(30, {
     id: 'dream',
+    achieve: 'dream',
     name: 'Mr. Goldenfold’s dream',
     note: 'Inside Mr. Goldenfold’s head, three dreams down. Mrs. Pancakes is here, and so is Scary Terry.',
     kind: 'room',
@@ -300,6 +307,7 @@ export const ROWS = [
   }),
   place(31, {
     id: 'agency',
+    achieve: 'agency',
     name: 'The agency',
     note: 'The embassy where Pickle Rick fought his way out and met Jaguar. The guards are still jumpy.',
     kind: 'room',
@@ -336,7 +344,7 @@ export const ROWS = [
       { id: 'hole', dx: -16, dz: 14, r: 1.2 },
     ],
     tasks: [
-      { id: 'agency', name: 'Spring Jaguar', hint: 'Dial the agency on the portal gun, take the key off its hook, and unlock Jaguar’s cell without a guard seeing you. Pickle Rick is on the desk, being no help at all.' },
+      { id: 'agency', name: 'Spring Jaguar', hint: 'Dial the agency on the portal gun, take the key off its hook, and unlock Jaguar’s cell without a guard catching you. Pickle Rick is on the desk, being no help at all.' },
       { id: 'sewer', name: 'Run the sewer as Pickle Rick', hint: 'At the agency, go down the hole in the floor by the rats. Dodge the grates, squash the rats, pick up screws, and make the far drain.' },
     ],
     say: {
@@ -376,11 +384,11 @@ export const ROWS = [
       { id: 'golfcart', dx: 18, dz: 8, label: 'A golf cart', verb: 'Look', r: 2.2 },
     ],
     solids: [
-      { id: 'box', dx: 14, dz: -13.6, w: 1.2, d: 1.2 },
-      { id: 'cart', dx: 18, dz: 10, w: 3, d: 1.8 },
+      { id: 'box', dx: 14, dz: -13.6, w: 1.2, d: 1.2, h: 1.7 },
+      { id: 'cart', dx: 18, dz: 10, w: 3, d: 1.8, h: 1.9 },
       { id: 'tree-a', dx: -24, dz: 6, r: 1.2 },
       { id: 'tree-b', dx: 26, dz: -8, r: 1.2 },
-      { id: 'bunker', dx: 10, dz: -16, r: 3 },
+      { id: 'bunker', dx: 10, dz: -16, r: 3, h: 0.05 },
     ],
     tasks: [{ id: 'meeseeksgolf', name: 'Get the Meeseeks off Jerry', hint: 'Dial the Meeseeks’ golf course on the portal gun, and press the box to end it. Once you do, every Meeseeks on the course wants the next job to be you. Get home.' }],
     say: {
@@ -404,8 +412,9 @@ export const ROWS = [
     ceiling: 7,
     people: [
       { id: 'vrick', who: 'rick', dx: -6, dz: -8, face: E, ai: { watch: 10, bark: { r: 6, every: 12, lines: ['It’s a vat of fake acid, Morty. You jump in, you lie on the bottom, they leave. It’s elegant.', 'Don’t breathe through the straw where they can see you. That’s the one rule.'] } } },
-      { id: 'vgromflomite-a', who: 'gromflomite', dx: 6, dz: -8, face: W, ai: { watch: 8, bark: { r: 5, every: 15, lines: ['Where is the crystal, Sanchez? Nobody leaves till we have the crystal.'] } } },
-      { id: 'vgromflomite-b', who: 'gromflomite', dx: 8, dz: -4, face: W, ai: { watch: 8 } },
+      // (the buyers: their backs turned and their looks by turns, the game's: ../games/freeze.js)
+      { id: 'vgromflomite-a', who: 'gromflomite', dx: 6, dz: -8, face: W, ai: { watch: 8, lookout: true, bark: { r: 5, every: 15, lines: ['Where is the crystal, Sanchez? Nobody leaves till we have the crystal.'] } } },
+      { id: 'vgromflomite-b', who: 'gromflomite', dx: 8, dz: -4, face: W, ai: { watch: 8, lookout: true } },
     ],
     spots: [
       { id: 'vatrim', dx: 0, dz: -2, label: 'The vat', verb: 'Jump in', r: 2.2 },
@@ -420,20 +429,21 @@ export const ROWS = [
       { id: 'barrel-a', dx: 9, dz: 6, r: 0.6 },
       { id: 'barrel-b', dx: 10, dz: 4.4, r: 0.6 },
     ],
-    tasks: [{ id: 'vat', name: 'Fake your death in the vat', hint: 'Dial the vat of acid on the portal gun, talk to Rick, and jump in. Lie still.' }],
+    tasks: [{ id: 'vat', name: 'Fake your death in the vat', hint: 'Dial the vat of acid. Move while the Gromflomites’ backs are turned and keep still while they look; jump in behind their backs, then play dead.' }],
     say: {
       vrick: { who: 'Rick', text: '“Here’s the plan, Morty. We jump in, we lie at the bottom, we breathe through the straws, they think we dissolved, they leave. Don’t make the face. I know you’re going to make the face.”' },
       vatrim: { who: null, text: 'You jump. It’s warm and green and tastes of lime. You lie on the bottom with a straw in your mouth while fake bones float past. The Gromflomites peer in, say “gross”, and go. Rick says, muffled, “Told you.”' },
       vatcrystal: { who: null, text: 'The crystal everyone’s here about, in a glass case marked PROPERTY OF R. SANCHEZ, which is how Rick says “stolen”.' },
       vatbones: { who: null, text: 'Bones on a shelf by the vat, foam ones, painted. A little sign says BONES (FAKE) in Rick’s handwriting. He’s very proud of the bones.' },
     },
-    collect: { task: 'vat', spots: ['vrick', 'vatrim'] },
-    acts: { vatrim: 'splash' },
-    goal: 'vrick',
+    // (the game: play dead behind the buyers' backs, then in the vat; its win is the fake bones' achievement)
+    freeze: { task: 'vat', spot: 'vatrim', who: null, lost: 'A Gromflomite sees you move, and you’re marched back to the door.', unlock: 'vat' },
+    goal: 'vatrim',
     kinds: ['rick', 'gromflomite'],
   }),
   place(34, {
     id: 'dim35c',
+    achieve: 'dim35c',
     name: 'Dimension 35-C',
     note: 'The pilot’s forest of Mega Trees, where the seeds grow. Rick wanted them bad enough to send Morty up a tree.',
     kind: 'outdoor',
@@ -459,8 +469,8 @@ export const ROWS = [
       { id: 'tree-d', dx: -22, dz: 12, r: 2.4 },
       { id: 'tree-e', dx: 24, dz: 14, r: 2.6 },
       { id: 'tree-f', dx: 26, dz: -6, r: 2.2 },
-      { id: 'root-a', dx: 8, dz: -8, r: 1 },
-      { id: 'root-b', dx: -8, dz: 2, r: 1 },
+      { id: 'root-a', dx: 8, dz: -8, r: 1, h: 0.9 },
+      { id: 'root-b', dx: -8, dz: 2, r: 1, h: 0.9 },
     ],
     tasks: [{ id: 'dim35c', name: 'Pick three Mega Seeds', hint: 'Dial Dimension 35-C on the portal gun, and pick three Mega Seeds from the trees. The Federation patrols the forest; don’t let them get close.' }],
     say: {
@@ -513,9 +523,9 @@ export const ROWS = [
       { id: 'house-a', dx: -16, dz: -19, w: 9, d: 7 },
       { id: 'house-b', dx: 18, dz: -21, w: 9, d: 7 },
       { id: 'house-c', dx: 29, dz: 4, w: 7, d: 9 },
-      { id: 'hedge-a', dx: -8, dz: -22, w: 10, d: 1 },
-      { id: 'hedge-b', dx: 10, dz: 6, w: 1, d: 8 },
-      { id: 'mailbox', dx: -12, dz: -10, r: 0.4 },
+      { id: 'hedge-a', dx: -8, dz: -22, w: 10, d: 1, h: 1.8 },
+      { id: 'hedge-b', dx: 10, dz: 6, w: 1, d: 8, h: 1.8 },
+      { id: 'mailbox', dx: -12, dz: -10, r: 0.4, h: 1.7 },
       { id: 'tree-a', dx: -30, dz: 14, r: 1.6 },
       { id: 'tree-b', dx: 30, dz: 16, r: 1.6 },
     ],

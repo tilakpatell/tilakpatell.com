@@ -12,12 +12,13 @@ export const WORLDS = UNIVERSES.filter((u) => u.world).flatMap((u) => [{ to: u.t
 // A world on the world runtime (src/runtime) says the same in its module's
 // `mb` (its test checks they agree).
 export const WORLD_MB = {
-  '/universe': 6, // not a world (nothing gates it), but the map's own download, for the tour's "Open the universe map · N MB" on a phone: the planets' textures, the stations and ships, from /home at a phone's size (5.8 measured)
+  '/universe': 6, // not a world (nothing gates it), but the map's own download, for the tour's "Open the universe map · N MB" on a phone: the planets' textures, the stations and ships, from /home at a phone's size (5.7 MB measured 2026-10-21, lane C2: 6.9 before the Star Wars fleet's gen3d interceptor, 746 KB, and Meshy Slave I, 477 KB, gave way to the game's far copies, 16 KB each)
   '/caribbean': 16, // Dead Man's Tide's ships and sea creatures
-  '/invincible': 4, // the three HD figures and the city's three skies
+  '/invincible': 7, // the three HD figures and the city's three skies, and the street furniture and tenements (the Downtown City MegaKit's two tenements, its props and the Street Pack: 3.2 MB, 2026-10-22)
+  '/hogwarts': 35, // the install's pack as built: Lane D's 21.2 MB (the Middle-earth figures standing in for the castle's people until Lane B's land, 8.6; the physics' wasm the broom and the knockables bring, 6.4; the page) and the grounds' (the castle's three scans and the ground's four, 2.9, the weather's sheets; the MegaKit's grounds files were already in it); Lane G measures it from a walk; and the models as a visit on high fetches them (the grounds' hut, Willow, greenhouses, stones, boathouse, boats, station, Express and towers, 10.2, each when first come near; the Great Hall's, 1.6); the `hq` cuts are ultra's alone
   '/cybertron': 38, // Iacon at war's robots, Metroplex and the city's kit (the world at the top), and below it Roll out's cast, scanned ground, rocks and sky, the statues, and Optimus's transformation; and Rapier (1.7 MB) for Iacon's loose crates, on a computer that loads it (never a phone)
   '/avengers': 13, // the walkable compound's sky, scanned ground and trees, Spider-Man and the people from Sketchfab (each building's game more as you go in); and Rapier (1.7 MB) for the lawn's props, on a computer that loads it (never a phone)
-  '/c-137': 16, // about: the Smiths' street, the house, the school and Blips and Chitz, the Smiths and the cruiser; Portal panic's cast; the Citadel inside, its cast, the Council and the crowd's light copies (partly added up from the files). Mortytown is about 11 more, fetched when the lift goes down
+  '/c-137': 18, // about: the Smiths' street, the house, the school and Blips and Chitz, the Smiths and the cruiser; Portal panic's cast; the Citadel inside, its cast, the Council and the crowd's light copies (partly added up from the files); the town round the street, 2.3 more (Quaternius's street lights, signs, flowers, bushes and rocks, the bronze Reverse Giraffe, and the principal, a Meeseeks, a Gromflomite and a policeman walking it). Mortytown is about 11 more, fetched when the lift goes down
   '/albuquerque': 22, // the town's buildings, cars, the RV and the cast, and Metherria's cast and lab; and Rapier (1.7 MB) for the street's props, on a computer that loads it (never a phone)
   '/scranton': 5, // the office cast and set (the walkable office and the one from above share them)
   '/galaxy': 19, // (17 until the 2017 cast, phase 2: Hoth's models at a phone's level went from 18.1 to 19.3 MB with its troopers', pilots', droids' and tauntauns' light cuts and their packs, galaxy-check's measure; 10 until the 2017 heroes: a world with Luke and Vader adds their light cuts and the game's clip packs, 7 MB at mid, measured on Hoth when the light cuts carried 1024 maps; at 512 they are 0.6 and 0.7 MB, so the true figure is lower and 17 holds; at high their plain files, 1.9 and 2.4 MB) drawn in code (its planets, most of its ships), but for the big ships, the Death Star and its trench, Slave I and the Falcon; and down on a world, its models (its people, walkers, landmarks: a few MB a world); and Rapier (1.7 MB) for the loose crates by a site's stacks, on a computer that loads it (never a phone)
@@ -29,16 +30,15 @@ export const WORLD_MB = {
   // the rest 5.2 or less, an Expanse planet 1.5 at most: expanse/flight/landmarkFiles.test.js)
   '/fly': 22,
   // planet flight: end
-  '/deathstar/inside': 6, // aboard the station: the first room's kit and textures at phone size, and the cast it starts with (people, guns, the borrowed clips)
-  '/middle-earth': 1, // drawn in code too, but for two places on the map (under a tenth of an MB)
+  '/deathstar/inside': 6, // aboard the station: the first room's kit and textures at phone size, and the cast it starts with (people, guns, the borrowed clips) (3.8 MB measured 2026-10-21 at a phone's mid, lane C3, the cast on the game's bodies: 2.7 before; a Rebel's story start, the Falcon's crew on the heroes' light cuts, fetches 16.7 MB of models where it was 5.4, past this row's first room)
+  '/middle-earth/road': 27, // the Road ridden end to end on high, every file once: 26.1 MB, the boot 7.1 (lab/road/measure-ride.mjs, 2026-10-25)
+  '/middle-earth': 1, // the Red Book is drawn in code; Gandalf through its window is the cast’s model and its three clips, 0.52 MB, fetched the first time the window is looked through (the map hub’s two places are under a tenth of an MB)
   '/music': 7, // the music planet's courtyard: its instruments, chhatri, lamps and gaddi (Meshy models), sandstone, a dusk sky
   '/dot-matrix': 1, // drawn in code
   '/dot-matrix/64': 7, // the castle's and Bob-omb Ridge's texture sets at phone size, two skies, and Mario, the cast and the props (fan-made Sketchfab models, 2 MB)
   '/earth': 2, // NASA's globe at phone size, the stars and the plane
   '/dot-matrix/minecraft': 2, // drawn in code from the pack's tiles: the block strip, the skins and the sky's and HUD's sprites (under a tenth of an MB today)
-  '/battlefront': 13, // the game's sounds for Hoth, the whole set (src/data/bf2017/sounds.json: 112 names, 352 takes, 12.4 MB as encoded 2026-10-12). A first life asks for 7.0 MB of it (scripts/bf2017-sound-check.mjs, 245 files): the 241 one-shots fetched as the world starts (the blasters, the feet, the cues, the bed and its one-shots: 4.4 MB) and the four stems it streams (the loading intro and loop, a medium stem, the end of round: 2.6 MB); the abilities, the commanders' lines and the high and tension stems come when they are called for. The level pack streams by cell from the bucket and is the galaxy's packBytes, not counted here
-  // (Hoth's snow maps ride inside the 13: 0.25 MB at a phone's size, 1.5 on high, 4.6 on ultra: scripts/bf2017-snow.mjs)
-  // (the soldiers' LOD0 cuts, the snowtrooper's 18 MB and the Hoth trooper's 27, stream from the bucket near the eye under lib/three/walrusCuts' FULL_SHARE, 30 MB on high and 160 on ultra, none below; like the level pack, not counted here)
+  '/battlefront': 0, // bf2-web's engine: its own page and build, from the private bucket (cloudflare/play.js), not the site's files
 };
 
 // The worlds that need a real GPU (lib/fit's starWarsFit): the Star Wars
@@ -55,6 +55,12 @@ export const needsGpu = (pathname) => NEEDS_GPU.some((to) => pathname === to || 
 // and its own phone gate, not its parent's.
 export const worldAt = (pathname) =>
   WORLDS.filter((w) => pathname === w.to || pathname.startsWith(`${w.to}/`)).reduce((best, w) => (best && best.to.length >= w.to.length ? best : w), null);
+
+// Where the visitor flies or walks in 3D with the instruments at the
+// screen's foot: every world, and the universe map (the front door and
+// /universe/…), flown as the galaxy is. What the shell says over one (its
+// toast, the graphics note) goes in one place on all of them.
+export const flownAt = (pathname) => Boolean(worldAt(pathname)) || pathname === '/' || pathname === '/universe' || pathname.startsWith('/universe/');
 
 // The way out of a world, for the view the visitor is in (the glossary's
 // last row): "Universe map", back to this world's place on the map, or

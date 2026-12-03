@@ -2,8 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { BELT, POSITIONS, REACH, SUN } from './layout';
 import { MAW } from './maw';
 import { SHIP } from './ship';
-import { POSE_NAMES, poseFor } from './poses';
+import { ENDLESS_POSE_NAMES, FIRST_POSES, FIRST_POSE_NAMES, POSE_NAMES, poseFor } from './poses';
+import { RIM } from './layout';
+import { UNIVERSE, fullSector } from '../expanse/shared/gen';
 import { HOME_RADIUS } from './layout';
+import { WONDERS } from './deep';
+import { insideOf } from './nebula/rules';
+import { ARRIVAL_GIANT } from '../expanse/shared/gen';
+import { ARRIVAL_FRAME, STATIONS, arrivalPark, arrivalShot } from './arrival/parks';
+import { CHASE, FOV } from './flight';
 
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const len = (a) => Math.hypot(...a);
@@ -12,7 +19,7 @@ const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 
 describe('the fixed poses', () => {
   it('knows every pose the spec names', () => {
-    expect(POSE_NAMES).toEqual(['overview', 'falcon-sun', 'middleearth-limb', 'rickmorty', 'gaming', 'caribbean', 'middleearth', 'breakingbad', 'office', 'belt', 'maw', 'landing-middleearth', 'station', 'far-rim']);
+    expect(POSE_NAMES).toEqual(['overview', 'falcon-sun', 'middleearth-limb', 'rickmorty', 'gaming', 'caribbean', 'middleearth', 'breakingbad', 'office', 'belt', 'maw', 'landing-middleearth', 'station', 'far-rim', 'in-nebula', 'veil-side']);
     for (const name of POSE_NAMES) expect(poseFor(name)).toBeTruthy();
     expect(poseFor('nowhere')).toBeNull();
   });
@@ -94,5 +101,123 @@ describe('the fixed poses', () => {
     const to = norm(sub(POSITIONS[rim.toward], rim.at));
     expect(Math.hypot(...POSITIONS[rim.toward])).toBeGreaterThan(20000);
     expect(-Math.sin(rim.heading) * to[0] - Math.cos(rim.heading) * to[2]).toBeGreaterThan(0.99);
+  });
+});
+
+describe('the nebula poses', () => {
+  it('puts in-nebula inside the Cradle’s gas, the eye too', () => {
+    const p = poseFor('in-nebula');
+    const w = WONDERS.find((x) => x.id === 'cradle');
+    const cradle = { id: 'cradle', at: w.at, r: w.cloud, form: 'nursery' };
+    expect(insideOf([cradle], p.at).depth).toBeGreaterThan(0.5);
+    expect(insideOf([cradle], p.eye)).not.toBeNull();
+    expect(p.look).toEqual(w.at);
+  });
+  it('puts veil-side 20,000 off, the Veil right of the middle, still in view 5,000 to the right', () => {
+    const p = poseFor('veil-side');
+    const veil = WONDERS.find((w) => w.id === 'veil').at;
+    const view = norm(sub(p.look, p.eye));
+    const off = Math.acos(dot(view, norm(sub(veil, p.eye))));
+    expect(off).toBeGreaterThan(0.08);
+    expect(off).toBeLessThan(0.13);
+    // (right of the middle: the Veil on the view's right-hand side)
+    const right = norm([-view[2], 0, view[0]]);
+    expect(dot(right, norm(sub(veil, p.eye)))).toBeGreaterThan(0);
+    const moved = p.eye.map((v, i) => v + right[i] * 5000);
+    expect(Math.acos(dot(view, norm(sub(veil, moved))))).toBeLessThan(0.45); // (inside the lens's half-width at 16:9)
+  });
+});
+
+describe('the endless space’s poses', () => {
+  it('are measured on their own, the baseline’s fourteen left as they were', () => {
+    expect(ENDLESS_POSE_NAMES).toEqual(['old-rim', 'above-core', 'expanse-system', 'expanse-station']);
+    for (const n of ENDLESS_POSE_NAMES) expect(POSE_NAMES).not.toContain(n);
+  });
+
+  it('is past where the rim was, heading out; 50,000 above the core; in the first generated system past it', () => {
+    expect(poseFor('old-rim').at[0]).toBe(RIM.outer + 500);
+    expect(poseFor('above-core').at).toEqual([0, 50000, 0]);
+    const p = poseFor('expanse-system');
+    const s = fullSector(UNIVERSE, 1, 0, 0).systems[0];
+    expect(p.system).toBe(s.id);
+    expect(Math.hypot(...sub(p.at, s.at))).toBeLessThan(s.reach);
+  });
+});
+
+describe('the generated station’s pose (lane 3)', () => {
+  it('is parked at E:1,0’s first station, facing it, the same each time, and holds no sector', async () => {
+    const { UNIVERSE, fullSector, stationsOf } = await import('../expanse/shared/gen');
+    const { ENDLESS_POSES } = await import('./poses');
+    const st = stationsOf(fullSector(UNIVERSE, 1, 0, 0, { things: false }))[0];
+    const p = poseFor('expanse-station');
+    expect(p.station).toBe(st.id);
+    expect(Math.hypot(p.at[0] - st.at[0], p.at[2] - st.at[2])).toBeLessThanOrEqual(1.5 * st.size + 4 + 1e-6); // (level: the park is a ship's height above its middle)
+    const to = [st.at[0] - p.at[0], st.at[2] - p.at[2]];
+    const l = Math.hypot(...to);
+    expect((-Math.sin(p.heading) * to[0] - Math.cos(p.heading) * to[1]) / l).toBeGreaterThan(0.99);
+    expect(poseFor('expanse-station')).toEqual(p);
+    expect(Object.values(ENDLESS_POSES['expanse-station']).every((v) => !Array.isArray(v) || v.length === 3)).toBe(true);
+    expect(JSON.stringify(ENDLESS_POSES['expanse-station'])).not.toMatch(/systems|stations|planets/);
+  });
+});
+
+describe('the arrival’s pose (lane 4c)', () => {
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  // flight.js's project maths, from an eye looking at a point with y up, on a w × h canvas with the lens shift
+  const seen = (point, eye, look, { w, h, rect }) => {
+    const f = norm(sub(look, eye));
+    const r = norm(cross(f, [0, 1, 0]));
+    const u = cross(r, f);
+    const d = sub(point, eye);
+    const z = dot(d, f);
+    const t = Math.tan((FOV * Math.PI) / 360);
+    return { x: ((dot(d, r) / (z * t * (w / h)) + 1) / 2) * w + rect.sx, y: ((1 - dot(d, u) / (z * t)) / 2) * h + rect.sy, z };
+  };
+
+  it('is a desktop’s arrival, with no turn and its distance as made', () => {
+    const p = poseFor('arrival');
+    const { ship } = arrivalPark({ view: ARRIVAL_FRAME });
+    expect(p).toMatchObject({ name: 'arrival', arrival: true });
+    [ship.x, ship.y, ship.z].forEach((v, i) => expect(Math.abs(p.at[i] - v)).toBeLessThan(1e-9));
+    expect(Math.abs(p.heading - ship.heading)).toBeLessThan(1e-12);
+    expect(poseFor('arrival')).toEqual(p); // (the same each time)
+  });
+
+  it('frames it as the chase camera does: CHASE.dist behind and above the ship, looking CHASE.tilt down along the nose', () => {
+    const p = poseFor('arrival');
+    expect(len(sub(p.eye, p.at))).toBeCloseTo(CHASE.dist, 9);
+    const view = norm(sub(p.look, p.eye));
+    expect(Math.asin(-view[1])).toBeCloseTo(CHASE.tilt, 9);
+    const nose = [-Math.sin(p.heading), 0, -Math.cos(p.heading)];
+    expect(dot(norm([view[0], 0, view[2]]), nose)).toBeGreaterThan(1 - 1e-12);
+    expect(dot(norm(sub(p.at, p.eye)), view)).toBeGreaterThan(0.99); // (the ship ahead of the eye, in the middle of the view)
+  });
+
+  it('sees the sun, the giant and the stations where the arrival’s own shot has them, within 2% of the open part', () => {
+    const p = poseFor('arrival');
+    const shot = arrivalShot(arrivalPark({ view: ARRIVAL_FRAME }), ARRIVAL_FRAME);
+    const { rect } = ARRIVAL_FRAME;
+    const near = (a, b, what) => {
+      expect(Math.abs(a.x - b.x) / rect.w, `${what} across`).toBeLessThanOrEqual(0.02);
+      expect(Math.abs(a.y - b.y) / rect.h, `${what} down`).toBeLessThanOrEqual(0.02);
+    };
+    near(seen(SUN.at, p.eye, p.look, ARRIVAL_FRAME), shot.world, 'the sun');
+    near(seen(ARRIVAL_GIANT.at, p.eye, p.look, ARRIVAL_FRAME), shot.giant, 'the giant');
+    for (const id of STATIONS) near(seen(POSITIONS[id], p.eye, p.look, ARRIVAL_FRAME), shot.stations.find((s) => s.id === id), id);
+    // (and both in front of the eye, the sun low in the open part and the giant above it, as the arrival frames them)
+    const sun = seen(SUN.at, p.eye, p.look, ARRIVAL_FRAME);
+    const giant = seen(ARRIVAL_GIANT.at, p.eye, p.look, ARRIVAL_FRAME);
+    expect(sun.z).toBeGreaterThan(0);
+    expect(giant.z).toBeGreaterThan(0);
+    expect((sun.y - rect.y) / rect.h).toBeGreaterThan(0.55);
+    expect(giant.y).toBeLessThan(sun.y);
+  });
+
+  it('is a table of its own, named only: not one of the baseline’s or the endless space’s', () => {
+    expect(FIRST_POSE_NAMES).toEqual(['arrival']);
+    expect(Object.keys(FIRST_POSES)).toEqual(FIRST_POSE_NAMES);
+    expect(Object.values(FIRST_POSES.arrival).every((v) => v === null || typeof v !== 'object')).toBe(true); // (no rows held: the park is made when asked)
+    expect(POSE_NAMES).not.toContain('arrival');
+    expect(ENDLESS_POSE_NAMES).not.toContain('arrival');
   });
 });

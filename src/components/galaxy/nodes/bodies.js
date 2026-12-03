@@ -18,8 +18,8 @@
 //   flags, bump, clouds, atmo, shield, detail ([flat, steep] ground scans up
 //   close: detailScans) } }; the families and their slots and
 //   params are FAMILIES below
-// buildBody(look, { r = 40, small = false, tier }) → { group, radius, reach,
-//   update(t, camera), setSuns([{ dir, color }]), setDetail(k), set(name, value), dispose() }
+// buildBody(look, { r = 40, small = false, tier, load, orbit }) → { group, radius, reach,
+//   update(t, camera, step), setSuns([{ dir, color }]), setDetail(k), set(name, value), orbitIn(), dispose() }
 //   look: an id (or a LOOKS entry); radius: the solid sphere, = r; reach:
 //   how far it shows (atmosphere, shield); setDetail: how many octaves of
 //   noise the ground is worked to, 0…1 from 4 up to all it was built with (9,
@@ -29,6 +29,8 @@
 // A look the game painted wears its skin from orbit (look.skin, from
 // src/data/planetSkins.json; bodySkin.js): on tiers above low, its maps at the
 // tier's size, giving way to the procedural ground in the air (update's camera)
+// orbit: { map, glow }, a generated planet's or moon's own map from orbit,
+//   worn as ../bodies.js wears it (orbitIn(): how far it's in, 0…1)
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
@@ -39,7 +41,8 @@ import { detailLevel } from '../../../lib/detail';
 import { loadScan, scanOf } from '../surface/nodes/kit';
 import { forgetTexture, loadTexture } from '../../../lib/three/textures';
 import PLANET_SKINS from '../../../data/planetSkins.json';
-import { skinFile, skinMixAt } from '../bodySkin';
+import { ORBIT_SKIN, skinBytes, skinFile, skinMixAt, skinRelief } from '../bodySkin';
+import { CHARTED_LOOKS } from '../charted/looks';
 import { held } from '../surface/nodes/common';
 
 // each family's colour slots (uPal, in order) and params (uP0, uP1)
@@ -267,6 +270,8 @@ export const LOOKS = {
     pal: { base: '#9a4a30', dark: '#6a2e1e', bright: '#c07050', crack: '#4a1e14' },
     p: { craters: 0.8, maria: 0.4, cracks: 0 },
   },
+  // ── The charted worlds' (charted/looks.js: one copy for both renderers) ──
+  ...CHARTED_LOOKS,
 };
 
 // the game's skins, by look (scripts/bf2017-planets.mjs writes the file)
@@ -291,6 +296,18 @@ const blanks = () => {
     blank = { color: one(255, 255, 255), normal: one(128, 128, 255), none: one(0, 0, 0) };
   }
   return blank;
+};
+// an orbit map's colour or relief as a texture: round the planet, not over
+// the poles, mipmapped, as the painted skins' are
+const orbitTexture = (bytes, { width, height }, colorSpace) => {
+  const t = new THREE.DataTexture(bytes, width, height);
+  t.colorSpace = colorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
 };
 const SEG = { big: [128, 96], small: [64, 48], moon: [64, 48] };
 // at ultra (lib/budgets' terrain row, 2), the sphere twice as fine each
@@ -334,7 +351,7 @@ const params = (look) => {
   return [new THREE.Vector4(...v.slice(0, 4)), new THREE.Vector4(...v.slice(4, 8))];
 };
 
-export function buildBody(look, { r = 40, small = false, tier = typeof document !== 'undefined' ? detailLevel() : 'mid', load = loadTexture } = {}) {
+export function buildBody(look, { r = 40, small = false, tier = typeof document !== 'undefined' ? detailLevel() : 'mid', load = loadTexture, orbit = null } = {}) {
   const L = (typeof look === 'string' ? LOOKS[look] : look) ?? LOOKS['moon-grey'];
   const group = new THREE.Group();
   const made = [];
@@ -402,7 +419,9 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
   // it (not on a small body: the scans' rule, a scene short of power). Its
   // maps are shared by URL (lib/three/textures), and one body draws a planet
   const skin = !small && L.skin && skinFile(L.skin.color ?? L.skin.rings, tier) ? L.skin : null;
-  const painted = Boolean(skin?.color); // (a skin may be rings alone: Geonosis's)
+  // (a skin may be rings alone: Geonosis's; and under an orbit map the
+  // painted path is off, or the two would race for the skin's uniforms)
+  const painted = Boolean(skin?.color) && !orbit;
   const skinTex = []; // [{ url, texture }]: freed with the body
   let skinOn = 0; // (1 once its colour is in: until then the procedural look stands)
   let gone = false;
@@ -452,10 +471,43 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
     if (skin.clouds) take('clouds', false).then(into('uSkinClouds'));
   }
 
+  // an orbit map, as ../bodies.js wears it: the skin's flags from the start,
+  // the procedural look until it's in, its own textures, none for a body gone
+  const orbitTex = [];
+  let orbitOn = false;
+  let orbitMix = 0;
+  if (orbit) {
+    const b = blanks();
+    Object.assign(defines, { SKIN: '', SKIN_SEAS: '', SKIN_NORMAL: '' });
+    Object.assign(uniforms, {
+      uSkinColor: texture(b.color),
+      uSkinNormal: texture(b.normal),
+      uSkinClouds: texture(b.none),
+      uSkinMix: uniform(0),
+      uSkinK: uniform(new THREE.Vector4(1, ORBIT_SKIN.normal, 1, ORBIT_SKIN.seas)),
+      uSkinC: uniform(new THREE.Vector4(1, 0, 0, 0)),
+    });
+    Promise.resolve(orbit.map)
+      .then((map) => {
+        if (!map || gone) return;
+        const colour = orbitTexture(skinBytes(map), map, THREE.SRGBColorSpace);
+        orbitTex.push(colour);
+        uniforms.uSkinColor.value = colour;
+        const relief = skinRelief(map);
+        if (relief) {
+          const normal = orbitTexture(relief, map, THREE.NoColorSpace);
+          orbitTex.push(normal);
+          uniforms.uSkinNormal.value = normal;
+        }
+        orbitOn = true;
+      })
+      .catch(() => {}); // (a bake that failed: the procedural look stands)
+  }
+
   const geo = new THREE.SphereGeometry(r, ws, hs);
   // (unlit, its own light worked out in its colour; neither fogged nor tone mapped, as the GLSL)
   const mat = new MeshBasicNodeMaterial({ fog: false, toneMapped: false });
-  mat.colorNode = surfaceFrag(L.family, FAMILIES[L.family].slots, { skin: painted, uniforms, defines });
+  mat.colorNode = surfaceFrag(L.family, FAMILIES[L.family].slots, { skin: painted || Boolean(orbit), glow: orbit?.glow ? ORBIT_SKIN.glow : null, uniforms, defines });
   mat.uniforms = uniforms;
   mat.defines = defines;
   const surface = new THREE.Mesh(geo, mat);
@@ -528,7 +580,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
     radius: r,
     reach,
     // (the camera needn't be passed: the shaders know where it is)
-    update(t, camera) {
+    update(t, camera, step) {
       const dt = lastT === null ? 0 : Math.max(0, Math.min(0.1, t - lastT));
       lastT = t;
       shared.uTime.value = t;
@@ -544,7 +596,12 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
           shared.uAtmoP.value.z = atmoBase.density + (atmoSkin.density - atmoBase.density) * k;
         }
       }
+      // (an orbit map fades in on the frame's step where the caller hands one: the universe's
+      // orbit clock stands still with reduced motion and at a held pose, and on it alone a map
+      // would never come in; held to 0.1 s as the clock's step is)
+      if (orbitOn && orbitMix < 1) uniforms.uSkinMix.value = orbitMix = Math.min(1, orbitMix + (step == null ? dt : Math.max(0, Math.min(0.1, step))) / ORBIT_SKIN.fade);
     },
+    orbitIn: () => orbitMix,
     setSuns(suns = []) {
       const list = suns.length ? suns : [{ dir: new THREE.Vector3(1, 0.3, 0.4).normalize(), color: new THREE.Color(1.25, 1.2, 1.1) }];
       for (let i = 0; i < 2; i++) {
@@ -587,6 +644,8 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
         forgetTexture(url);
       }
       skinTex.length = 0;
+      for (const t of orbitTex) t.dispose();
+      orbitTex.length = 0;
     },
   };
 }

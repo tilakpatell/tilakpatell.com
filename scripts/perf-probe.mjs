@@ -1,4 +1,4 @@
-/* global window, document, WebGL2RenderingContext, WebGLRenderingContext, HTMLImageElement, HTMLCanvasElement, GPUDevice, GPURenderPassEncoder, GPURenderBundleEncoder */
+/* global window, document */
 // How smooth the worlds draw, measured in a real browser on the real
 // graphics chip: every frame's time, and what the graphics chip was sent in
 // it (shaders linked, pictures and buffers uploaded, draws and triangles),
@@ -29,6 +29,7 @@ import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { late, mdRow, playOf, summarise } from './lib/perf-stats.mjs';
 import { HEAVY } from './lib/perf-routes.mjs';
+import { hot, recorder } from './lib/perf-recorder.mjs';
 
 const argv = process.argv.slice(2);
 const profile = Boolean(process.env.PROFILE);
@@ -37,339 +38,6 @@ const out = process.env.OUT ?? '.';
 const quality = process.env.QUALITY ?? '';
 const gpu = ['webgl', 'webgpu'].includes(process.env.GPU) ? process.env.GPU : null;
 const [vw, vh, vdpr] = (process.env.VIEW ?? '1470x956@2').match(/(\d+)x(\d+)(?:@([\d.]+))?/).slice(1).map(Number);
-
-// ── what's recorded in the page ──
-// A rAF of its own (one a frame), the GL calls that cost (shader links,
-// uploads) counted and timed per frame, draws and triangles counted, and
-// the browser's long animation frames with the scripts in them.
-function recorder() {
-  const zero = () => ({ links: 0, compiles: 0, glMs: 0, drawMs: 0, tex: 0, texBytes: 0, buf: 0, bufBytes: 0, draws: 0, tris: 0, slow: '', sized: new Set(), main: 0, pipes: 0 });
-  let cur = zero();
-  // (mid: the shaders three made in the middle of a frame so far, as the
-  // frame guard counts them in development: lib/three/frameGuard.js)
-  // (the fields' order is scripts/lib/perf-stats.mjs's F)
-  const frames = []; // [t, links, texUploads, texMB, bufMB, draws, tris, glMs, drawMs, slow, mid, sizes, main, gpu, pipes, progs]
-  const stacks = new Map(); // a slow GL call's callers → ms
-  const loaf = [];
-  // (programs live: GL's made less deleted, and WebGPU's pipelines made,
-  // which three keeps for the page's life)
-  let glLive = 0;
-  let gpuMade = 0;
-  // (the chip's own time where the runtime keeps the G1 clock, lib/three/
-  // gpuTime: a 'nodes' world on WebGPU; null anywhere else, never 0)
-  const gpuNow = () => {
-    const clock = window.__RUNTIME__?.gpuClock;
-    return clock?.available ? (clock.last ?? null) : null;
-  };
-  // Every requestAnimationFrame callback timed: the main thread's share of a
-  // frame, whoever's loop it is (the runtime's, three's setAnimationLoop, a
-  // world's own), where a long frame's attribution (LoAF) says only that a
-  // frame was long. The recorder's own tick goes through the untouched one.
-  const raf = window.requestAnimationFrame.bind(window);
-  window.requestAnimationFrame = (cb) =>
-    raf((t) => {
-      const t0 = performance.now();
-      try {
-        return cb(t);
-      } finally {
-        cur.main += performance.now() - t0;
-      }
-    });
-  const tick = () => {
-    const c = cur;
-    frames.push([performance.now(), c.links, c.tex, c.texBytes / 1048576, c.bufBytes / 1048576, c.draws, c.tris, c.glMs, c.drawMs, c.slow, window.__tpGuardSlips ?? 0, c.sized.size, c.main, gpuNow(), c.pipes, glLive + gpuMade]);
-    cur = zero();
-    raf(tick);
-  };
-  raf(tick);
-  const timed = (proto, name, add) => {
-    const fn = proto[name];
-    if (typeof fn !== 'function') return;
-    proto[name] = function (...a) {
-      const t0 = performance.now();
-      try {
-        return fn.apply(this, a);
-      } finally {
-        const ms = performance.now() - t0;
-        cur.glMs += ms;
-        // (the slowest call of the frame, named: what a stall waited in)
-        if (ms > 20 && !cur.slow.includes(name)) cur.slow += `${name} ${Math.round(ms)}ms `;
-        // (who asked, for the slow ones: the stack's first frames outside three)
-        if (ms > 20) {
-          const at = (new Error().stack ?? '')
-            .split('\n')
-            .slice(2)
-            .map((l) => l.trim().replace(/^at /, '').replace(/\(?https?:\/\/[^/]+\//, '(').replace(/\?[^:)]*/, ''))
-            .filter((l) => !l.includes('recorder') && !l.includes('three.core') && !l.includes('deps/three.js'))
-            .slice(0, 3)
-            .join(' < ');
-          const key = `${name}: ${at}`;
-          stacks.set(key, (stacks.get(key) ?? 0) + ms);
-        }
-        add?.(a);
-      }
-    };
-  };
-  // (TRACE times the draws too: a draw whose shader is still linking waits
-  // for it, and that wait shows here; it costs a little on every draw)
-  const trace = Boolean(window.__probeTrace);
-  const counted = (proto, name, add) => {
-    const fn = proto[name];
-    if (typeof fn !== 'function') return;
-    // (add is called on the object called, so an encoder's counts can be its own)
-    proto[name] = trace
-      ? function (...a) {
-          add.call(this, a);
-          const t0 = performance.now();
-          try {
-            return fn.apply(this, a);
-          } finally {
-            cur.drawMs += performance.now() - t0;
-          }
-        }
-      : function (...a) {
-          add.call(this, a);
-          return fn.apply(this, a);
-        };
-  };
-  const side = (s) => (s ? [s.width ?? s.naturalWidth ?? s.videoWidth ?? 0, s.height ?? s.naturalHeight ?? s.videoHeight ?? 0] : [0, 0]);
-  const texBytes = (a) => {
-    // (target, level, internal, w, h, border, format, type, pixels) or (target, level, internal, format, type, source)
-    if (a.length >= 8 && typeof a[3] === 'number' && typeof a[4] === 'number') return a[3] * a[4] * 4;
-    const [w, h] = side(a[a.length - 1] instanceof HTMLImageElement || typeof a[a.length - 1] === 'object' ? a[a.length - 1] : null);
-    return w * h * 4;
-  };
-  const TRIANGLES = 4;
-  // (a WebGL canvas given a new width or height: its drawing buffer made
-  // again, which waits on the graphics chip, a stall with no GL call in it;
-  // counted once a canvas a frame)
-  const webgl = new WeakSet();
-  // (the kinds of context the page made, for a world off the runtime, which
-  // has no rt.gfx to say what it drew on)
-  const kinds = new Set();
-  const getContext = HTMLCanvasElement.prototype.getContext;
-  HTMLCanvasElement.prototype.getContext = function (type, ...a) {
-    const ctx = getContext.call(this, type, ...a);
-    if (ctx && /webgl/.test(type)) webgl.add(this);
-    if (ctx && /webgl|webgpu/.test(type)) kinds.add(type);
-    return ctx;
-  };
-  for (const k of ['width', 'height']) {
-    const d = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, k);
-    Object.defineProperty(HTMLCanvasElement.prototype, k, {
-      configurable: true,
-      enumerable: d.enumerable,
-      get() {
-        return d.get.call(this);
-      },
-      set(v) {
-        if (!webgl.has(this) || d.get.call(this) === v >>> 0) {
-          d.set.call(this, v);
-          return;
-        }
-        const t0 = performance.now();
-        d.set.call(this, v);
-        const ms = performance.now() - t0;
-        cur.sized.add(this);
-        cur.glMs += ms;
-        if (ms > 20) cur.slow += `canvas ${k} ${Math.round(ms)}ms `;
-      },
-    });
-  }
-  for (const C of [typeof WebGL2RenderingContext !== 'undefined' ? WebGL2RenderingContext : null, typeof WebGLRenderingContext !== 'undefined' ? WebGLRenderingContext : null]) {
-    if (!C) continue;
-    const p = C.prototype;
-    timed(p, 'linkProgram', () => (cur.links += 1));
-    timed(p, 'compileShader', () => (cur.compiles += 1));
-    timed(p, 'getProgramParameter');
-    timed(p, 'getShaderParameter');
-    timed(p, 'texImage2D', (a) => {
-      cur.tex += 1;
-      cur.texBytes += texBytes(a);
-    });
-    timed(p, 'texSubImage2D', (a) => {
-      // (target, level, x, y, w, h, format, type, pixels) or (target, level, x, y, format, type, source)
-      cur.tex += 1;
-      cur.texBytes += a.length >= 9 ? (a[4] || 0) * (a[5] || 0) * 4 : texBytes(a.slice(0, 2).concat(a.slice(4)));
-    });
-    timed(p, 'texImage3D', (a) => {
-      cur.tex += 1;
-      cur.texBytes += (a[3] || 0) * (a[4] || 0) * (a[5] || 1) * 4;
-    });
-    timed(p, 'texStorage2D', (a) => {
-      cur.tex += 1;
-      cur.texBytes += (a[3] || 0) * (a[4] || 0) * 4 * 1.33;
-    });
-    timed(p, 'compressedTexImage2D', (a) => {
-      cur.tex += 1;
-      cur.texBytes += a[6]?.byteLength ?? 0;
-    });
-    timed(p, 'compressedTexSubImage2D', (a) => {
-      cur.tex += 1;
-      cur.texBytes += a[8]?.byteLength ?? 0;
-    });
-    timed(p, 'generateMipmap');
-    timed(p, 'bufferData', (a) => {
-      cur.buf += 1;
-      cur.bufBytes += typeof a[1] === 'number' ? a[1] : (a[1]?.byteLength ?? 0);
-    });
-    timed(p, 'bufferSubData', (a) => {
-      cur.buf += 1;
-      cur.bufBytes += a[2]?.byteLength ?? 0;
-    });
-    timed(p, 'readPixels');
-    counted(p, 'drawElements', (a) => {
-      cur.draws += 1;
-      if (a[0] === TRIANGLES) cur.tris += a[1] / 3;
-    });
-    counted(p, 'drawArrays', (a) => {
-      cur.draws += 1;
-      if (a[0] === TRIANGLES) cur.tris += a[2] / 3;
-    });
-    counted(p, 'drawElementsInstanced', (a) => {
-      cur.draws += 1;
-      if (a[0] === TRIANGLES) cur.tris += (a[1] / 3) * a[4];
-    });
-    counted(p, 'drawArraysInstanced', (a) => {
-      cur.draws += 1;
-      if (a[0] === TRIANGLES) cur.tris += (a[2] / 3) * a[3];
-    });
-    counted(p, 'createProgram', () => (glLive += 1));
-    counted(p, 'deleteProgram', (a) => a[0] && (glLive -= 1));
-  }
-  // The same on WebGPU: pipelines made (each a shader build and a driver
-  // compile: a hitch when it comes in play, the every-world hand-off's item
-  // 1), draws and triangles from the pass encoders, and a render bundle's
-  // draws counted on every frame that executes it (encoded once, drawn each
-  // time). A pipeline's topology is kept so only triangle lists count as
-  // triangles, as GL's TRIANGLES does.
-  if (typeof GPUDevice !== 'undefined') {
-    const topology = new WeakMap(); // pipeline → its primitive topology
-    const using = new WeakMap(); // encoder → the topology of its pipeline
-    const inBundle = new WeakMap(); // bundle encoder, then bundle → { draws, tris }
-    const kept = (d) => d?.primitive?.topology ?? 'triangle-list';
-    for (const name of ['createRenderPipeline', 'createComputePipeline']) {
-      const fn = GPUDevice.prototype[name];
-      if (typeof fn !== 'function') continue;
-      GPUDevice.prototype[name] = function (d, ...a) {
-        cur.pipes += 1;
-        gpuMade += 1;
-        const t0 = performance.now();
-        const made = fn.call(this, d, ...a);
-        const ms = performance.now() - t0;
-        cur.glMs += ms;
-        if (ms > 20) cur.slow += `${name} ${Math.round(ms)}ms `;
-        if (name === 'createRenderPipeline') topology.set(made, kept(d));
-        return made;
-      };
-    }
-    for (const name of ['createRenderPipelineAsync', 'createComputePipelineAsync']) {
-      const fn = GPUDevice.prototype[name];
-      if (typeof fn !== 'function') continue;
-      GPUDevice.prototype[name] = function (d, ...a) {
-        cur.pipes += 1;
-        gpuMade += 1;
-        const made = fn.call(this, d, ...a);
-        if (name === 'createRenderPipelineAsync') made.then((pl) => topology.set(pl, kept(d))).catch(() => {});
-        return made;
-      };
-    }
-    const into = (counts, verts, instances) => {
-      counts.draws += 1;
-      counts.tris += (verts / 3) * (instances ?? 1);
-    };
-    const encoders = [typeof GPURenderPassEncoder !== 'undefined' ? GPURenderPassEncoder : null, typeof GPURenderBundleEncoder !== 'undefined' ? GPURenderBundleEncoder : null];
-    for (const E of encoders) {
-      if (!E) continue;
-      const q = E.prototype;
-      const bundle = E !== encoders[0];
-      const counts = (enc) => {
-        if (!bundle) return cur;
-        let c = inBundle.get(enc);
-        if (!c) inBundle.set(enc, (c = { draws: 0, tris: 0 }));
-        return c;
-      };
-      counted(q, 'setPipeline', function (a) {
-        using.set(this, topology.get(a[0]) ?? 'triangle-list');
-      });
-      for (const [name, verts, inst] of [
-        ['draw', 0, 1],
-        ['drawIndexed', 0, 1],
-      ]) {
-        counted(q, name, function (a) {
-          const c = counts(this);
-          if ((using.get(this) ?? 'triangle-list') === 'triangle-list') into(c, a[verts] || 0, a[inst]);
-          else c.draws += 1;
-        });
-      }
-      for (const name of ['drawIndirect', 'drawIndexedIndirect']) {
-        counted(q, name, function () {
-          counts(this).draws += 1;
-        });
-      }
-      if (bundle) {
-        const finish = q.finish;
-        q.finish = function (...a) {
-          const made = finish.apply(this, a);
-          inBundle.set(made, inBundle.get(this) ?? { draws: 0, tris: 0 });
-          return made;
-        };
-      }
-    }
-    if (encoders[0]) {
-      counted(encoders[0].prototype, 'executeBundles', (a) => {
-        for (const b of a[0] ?? []) {
-          const c = inBundle.get(b);
-          if (!c) continue;
-          cur.draws += c.draws;
-          cur.tris += c.tris;
-        }
-      });
-    }
-  }
-  try {
-    new PerformanceObserver((list) => {
-      for (const e of list.getEntries()) {
-        loaf.push({
-          t: e.startTime,
-          ms: Math.round(e.duration),
-          block: Math.round(e.blockingDuration ?? 0),
-          scripts: (e.scripts ?? [])
-            .filter((s) => s.duration > 8)
-            .map((s) => ({ ms: Math.round(s.duration), fn: s.sourceFunctionName || s.invoker || '', url: (s.sourceURL || '').replace(/^.*\/(src|node_modules)\//, '$1/').replace(/\?.*$/, ''), at: s.sourceCharPosition })),
-        });
-      }
-    }).observe({ type: 'long-animation-frame', buffered: true });
-  } catch {
-    /* no LoAF in this browser */
-  }
-  window.__probe = {
-    take() {
-      return { frames, loaf, kinds: [...kinds], origin: performance.timeOrigin, heap: performance.memory?.usedJSHeapSize ?? null, stacks: [...stacks.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8) };
-    },
-  };
-}
-
-// ── where a phase's main-thread time went (PROFILE=1): the heaviest
-// functions by self time, named with their file ──
-function hot(profile, top = 12) {
-  const self = new Map();
-  const byId = new Map(profile.nodes.map((n) => [n.id, n]));
-  const dt = profile.timeDeltas ?? [];
-  for (let i = 0; i < profile.samples.length; i++) {
-    const n = byId.get(profile.samples[i]);
-    if (!n) continue;
-    const { functionName, url, lineNumber } = n.callFrame;
-    if (functionName === '(idle)' || functionName === '(program)') continue;
-    const key = `${functionName || '(anon)'}@${(url || '').replace(/^.*\/(src|node_modules|deps)\//, '').replace(/\?.*$/, '')}:${lineNumber + 1}`;
-    self.set(key, (self.get(key) ?? 0) + (dt[i] ?? 0) / 1000);
-  }
-  return [...self.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, top)
-    .map(([k, ms]) => `${Math.round(ms)}ms ${k}`)
-    .join(' | ');
-}
 
 // ── the journeys ──
 // Each is (page, mark, h) => ..., h has the helpers. A phase runs from one
@@ -430,10 +98,49 @@ const JOURNEYS = {
     mark('end');
   },
   // planet flight: end
+  // a first visit's intro, from the address: the welcome, the crawl (CRAWL
+  // seconds of it, 12 by default, then skipped), the cockpit (INTRO_RIDE
+  // picks the vehicle: falcon, xwing, cruiser, rv) sat in and looked about,
+  // the launch through the flash, and the universe map it comes out on
+  async intro(page, mark) {
+    mark('load');
+    await page.goto(`${this.base}/${this.q}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.welcome .btn-primary', { timeout: 120000 });
+    mark('welcome');
+    await wait(page, 2500);
+    await page.click('.welcome .btn-primary');
+    mark('crawl');
+    await wait(page, Number(process.env.CRAWL ?? 12) * 1000);
+    await page.keyboard.press('Escape');
+    mark('board');
+    await page.waitForSelector('.cockpit', { timeout: 240000 });
+    if (process.env.INTRO_RIDE) {
+      const n = ['falcon', 'xwing', 'cruiser', 'rv'].indexOf(process.env.INTRO_RIDE) + 1;
+      if (n > 0) await page.keyboard.press(String(n));
+    }
+    await page.waitForSelector('.cockpit[data-ready]', { timeout: 240000 });
+    mark('seated');
+    await wait(page, 3000);
+    mark('look');
+    for (let i = 0; i <= 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      await page.mouse.move(vw / 2 + Math.cos(a) * vw * 0.35, vh / 2 + Math.sin(a) * vh * 0.25);
+      await wait(page, 120);
+    }
+    mark('launch');
+    await page.keyboard.press('Space');
+    await page.waitForSelector('.cockpit', { state: 'detached', timeout: 120000 });
+    mark('out');
+    await wait(page, 6000);
+    mark('end');
+  },
   async universe(page, mark) {
     mark('load');
     await page.goto(`${this.base}/${this.q}#/universe`, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship, null, { timeout: 180000 });
+    // (the ship is there as the map is made; the map is on screen when its
+    // box says so, data-gl="on" from useScene or useWorld alike: timed from
+    // the ship, a map on the runtime was measured behind its loading screen)
+    await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && document.querySelector('.universe-map')?.dataset.gl === 'on', null, { timeout: 300000 });
     mark('settle');
     await wait(page, 4000);
     mark('idle');
@@ -561,33 +268,6 @@ const JOURNEYS = {
     await hold(page, 'KeyW', 10000);
     mark('end');
   },
-  // Battlefront on Hoth, the heaviest world: the mode in the address skips
-  // the game's front end, the spawn screen's first open class is taken (a
-  // click, as a player deploys: the loop rests while that screen is up), then
-  // the round on foot. The game's screens are portalled to the page's body
-  // (screens/GameScreen.jsx), so the cell is waited for on its own, once the
-  // stage says it is at the spawn. /galaxy/hoth/surface is this same world
-  // now (it sends the visitor here, src/pages/GalaxyLanding.jsx), so it is
-  // measured once.
-  async battlefront(page, mark) {
-    mark('load');
-    await page.goto(`${this.base}/${this.q}#/battlefront/hoth/galacticAssault`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.bf-stage[data-bf-stage="spawn"]', { timeout: 300000 });
-    await page.waitForSelector('.bf-spawn-screen-cell[data-kind="class"]:not([aria-disabled])', { timeout: 60000 });
-    await page.click('.bf-spawn-screen-cell[data-kind="class"]:not([aria-disabled])');
-    await page.waitForFunction(() => document.querySelector('.bf-stage[data-bf-stage="field"]') && window.__battlefront?.view().player?.state === 'alive' && window.__battlefront.view().parked === false, null, { timeout: 120000 });
-    mark('settle');
-    await wait(page, 4000);
-    mark('idle');
-    await wait(page, 6000);
-    mark('move');
-    await hold(page, 'KeyW', 3000);
-    await hold(page, 'KeyA', 1500);
-    await page.keyboard.down('ShiftLeft');
-    await hold(page, 'KeyW', 3000);
-    await page.keyboard.up('ShiftLeft');
-    mark('end');
-  },
   avengers: worldPage('/avengers', { ready: (p) => p.waitForSelector('.cw-canvas[data-on]', { timeout: 300000 }) }),
   shire: worldPage('/middle-earth/shire'),
   // Middle-earth's map, the hub of its places: the opening flight skipped
@@ -627,6 +307,20 @@ const JOURNEYS = {
   invincible: worldPage('/invincible'),
   earth: worldPage('/earth'),
   minecraft: worldPage('/dot-matrix/minecraft'),
+  // the Road (/middle-earth/road) from Moria's first metre: the world up,
+  // then 40 s of the road walking itself (the save cleared first, so no
+  // resume card holds it)
+  async road(page, mark) {
+    mark('load');
+    await page.goto(`${this.base}/${this.q}#/middle-earth/road?at=moria`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__ROAD__ && window.__RUNTIME__?.status === 'on', null, { timeout: 300000 });
+    mark('settle');
+    await wait(page, 4000);
+    mark('walk');
+    await page.evaluate(() => window.__ROAD__.world.setAuto(true));
+    await wait(page, 40000);
+    mark('end');
+  },
   // Minecraft walked 200 blocks each way along x and z, a block every 100 ms
   // (a sprint's pace and more), so chunks keep arriving and going
   async minecraftWalk(page, mark) {
@@ -674,6 +368,36 @@ const JOURNEYS = {
     await hold(page, 'KeyW', 3000);
     await hold(page, 'KeyA', 1500);
     await hold(page, 'KeyW', 3000);
+    mark('end');
+  },
+  // Hogwarts (/hogwarts), already sorted so it opens on the grounds: the
+  // load, the lawn stood on and walked, the Great Hall gone into, and a
+  // match on the pitch (module.js's development hook, __HOGWARTS__;
+  // scripts/hogwarts-check.mjs stands at each fixed pose on each tier)
+  async hogwarts(page, mark) {
+    await page.addInitScript(() => window.localStorage.getItem('tp-hogwarts') ?? window.localStorage.setItem('tp-hogwarts', JSON.stringify({ v: 1, data: { arrived: 1, house: 'gryffindor', sorted: 1 } })));
+    mark('load');
+    await page.goto(`${this.base}/${this.q}#/hogwarts?at=lawn`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__HOGWARTS__ && window.__RUNTIME__?.status === 'on', null, { timeout: 600000 });
+    mark('settle');
+    await wait(page, 4000);
+    mark('lawn');
+    await wait(page, 6000);
+    mark('walk');
+    await page.mouse.click(vw / 2, vh / 2).catch(() => {});
+    await hold(page, 'KeyW', 3000);
+    await hold(page, 'KeyA', 1500);
+    await hold(page, 'KeyW', 3000);
+    mark('hall');
+    await page.evaluate(() => window.__HOGWARTS__.room('greatHall').then(() => true));
+    await wait(page, 8000);
+    mark('pitch');
+    await page.evaluate(() => {
+      window.__HOGWARTS__.world.out();
+      window.__HOGWARTS__.go('pitch');
+      window.__HOGWARTS__.match(1);
+    });
+    await wait(page, 10000);
     mark('end');
   },
   music: worldPage('/music'),
@@ -724,9 +448,10 @@ try {
     const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: vdpr || 1 });
     // (Vite's first transform of the whole site, on a busy machine, runs past Playwright's 30 s)
     ctx.setDefaultNavigationTimeout(240000);
-    await ctx.addInitScript(() => {
+    await ctx.addInitScript((firstVisit) => {
       const set = (k, v) => window.localStorage.setItem(k, v);
-      set('tp-intro', '1');
+      // (the intro's journey is a first visit: the intro not yet seen)
+      if (!firstVisit) set('tp-intro', '1');
       set('tp-start', '"universe"');
       set('tp-sound', 'off');
       set('tp-worlds', JSON.stringify('load'));
@@ -740,7 +465,7 @@ try {
       // a software GL, which it otherwise leaves out for the flat one)
       window.sessionStorage.setItem('tp-me-opening', '1');
       set('tp-map3d', 'force');
-    });
+    }, name === 'intro');
     if (trace) await ctx.addInitScript(() => (window.__probeTrace = true));
     await ctx.addInitScript(recorder);
     const page = await ctx.newPage();

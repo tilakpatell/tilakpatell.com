@@ -13,15 +13,16 @@ import { REPO } from '../contract/repo.mjs';
 const DIR = join(REPO, '.github', 'workflows');
 const FLOWS = Object.fromEntries(readdirSync(DIR).filter((f) => /\.ya?ml$/.test(f)).map((f) => [f, parse(readFileSync(join(DIR, f), 'utf8'))]));
 const gpu = (job) => [job['runs-on']].flat().includes('gpu');
-// the triggers only someone with write access to the repository can fire
-const TRUSTED_ONLY = ['workflow_dispatch', 'schedule'];
+// the triggers only someone with write access to the repository can fire (repository_dispatch: a POST to the
+// repository's dispatches endpoint, which takes a token with write access to it, as bf2-web's notify workflow holds)
+const TRUSTED_ONLY = ['workflow_dispatch', 'schedule', 'repository_dispatch'];
 const TRUSTED = /OWNER.*MEMBER.*COLLABORATOR|author_association/;
 
 describe('the workflows that use the desktop’s GPU', () => {
   const jobs = Object.entries(FLOWS).flatMap(([f, w]) => Object.entries(w.jobs).filter(([, j]) => gpu(j)).map(([name, j]) => [`${f} ${name}`, j, w]));
 
   it('are the ones expected', () => {
-    expect(jobs.map(([n]) => n).sort()).toEqual(['ai-health.yml gpu', 'bf2017-desktop.yml make', 'bf2017-desktop.yml stream', 'desktop-doctor.yml doctor', 'gen3d.yml make', 'motion.yml make', 'voices.yml make']);
+    expect(jobs.map(([n]) => n).sort()).toEqual(['ai-health.yml gpu', 'bf2017-desktop.yml make', 'bf2017-desktop.yml stream', 'bf2web.yml build', 'desktop-doctor.yml doctor', 'gen3d.yml make', 'motion.yml make', 'voices.yml make']);
   });
 
   it.each(jobs)('%s runs only on the self-hosted gpu runner, with a time limit', (name, job) => {
@@ -52,7 +53,10 @@ describe('the rest', () => {
     for (const f of ['gen3d.yml', 'voices.yml', 'motion.yml']) for (const name of ['queue', 'check']) expect(FLOWS[f].jobs[name]?.['runs-on'], `${f} ${name}`).toBe('ubuntu-latest');
   });
   it('and every job of CI, which runs on pull requests', () => {
-    for (const [name, job] of Object.entries(FLOWS['ci.yml'].jobs)) expect(job['runs-on'], name).toBe('ubuntu-latest');
+    // (one of GitHub's own Ubuntu images: the latest, or one pinned by its
+    // version where a tool has none for the latest yet, as the browser jobs
+    // are to 24.04 for Playwright; never a label list, never the desktop's)
+    for (const [name, job] of Object.entries(FLOWS['ci.yml'].jobs)) expect(job['runs-on'], name).toMatch(/^ubuntu-(latest|\d\d\.\d\d)$/);
   });
   it('never run a pull request’s code on the desktop', () => {
     for (const [f, w] of Object.entries(FLOWS)) {

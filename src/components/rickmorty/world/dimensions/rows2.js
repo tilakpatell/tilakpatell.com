@@ -2,6 +2,8 @@
 
 import { E, N, S, W, place } from './place';
 
+const low = (l) => l[0].toLowerCase() + l.slice(1);
+
 export const ROWS = [
   place(13, {
     id: 'simulation',
@@ -54,6 +56,7 @@ export const ROWS = [
   }),
   place(14, {
     id: 'storytrain',
+    achieve: 'storytrain',
     name: 'The Story Train',
     note: 'A carriage on the Story Train, the anthology going past the windows. Someone wants to see your ticket.',
     kind: 'room',
@@ -90,6 +93,7 @@ export const ROWS = [
   }),
   place(15, {
     id: 'fortress',
+    achieve: 'fortress',
     name: 'Rick Prime’s fortress',
     note: 'A cold hangar of Rick Prime’s, somewhere out past the Central Finite Curve. The Omega Device is here.',
     kind: 'room',
@@ -137,10 +141,10 @@ export const ROWS = [
     deep: 50,
     wide: 70,
     sky: { top: 0xff9ad8, mid: 0xffd0ec, low: 0xfff2c8, sun: 0xfff8e0, clouds: 1, moons: 0 },
-    people: [{ id: 'tommy', dx: 16, dz: -14, face: S, ai: { wander: [[16, -14], [20, -10], [14, -8], [11, -13]], speed: 0.9, pause: 3, watch: 8, bark: { r: 5, every: 16, lines: ['Beth? Is Beth with you? She said she’d come back.', 'I’ve been here a long time. The Froopylanders and I have an arrangement.'] } } }],
+    people: [{ id: 'tommy', dx: 16, dz: -14, face: S, ai: { wander: [[16, -14], [18, -12], [15, -11]], speed: 0.9, pause: 3, watch: 8, bark: { r: 5, every: 16, lines: ['Beth? Is Beth with you? She said she’d come back.', 'I’ve been here a long time. The Froopylanders and I have an arrangement.'] } } }],
     extras: [
       { kind: 'froopy-a', dx: -8, dz: 4, face: E, ai: { wander: [[-8, 4], [-3, 8], [-12, 10], [-14, 2]], speed: 1.2, pause: 1, hunt: { speed: 3.0, catchR: 1.2, near: 5, lose: 9 } } },
-      { kind: 'froopy-a', dx: 6, dz: 10, face: W, ai: { wander: [[6, 10], [12, 14], [2, 16], [-2, 9]], speed: 1.1, pause: 1.5, hunt: { speed: 3.0, catchR: 1.2, near: 5, lose: 9 } } },
+      { kind: 'froopy-a', dx: 6, dz: 10, face: W, ai: { wander: [[6, 10], [12, 14], [8, 15], [-2, 9]], speed: 1.1, pause: 1.5, hunt: { speed: 3.0, catchR: 1.2, near: 5, lose: 9 } } },
       { kind: 'froopy-b', dx: -20, dz: -8, face: E, ai: { wander: [[-20, -8], [-14, -14], [-24, -16], [-27, -4]], speed: 1.4, pause: 2, hunt: { speed: 3.3, catchR: 1.3, near: 6, lose: 10 } } },
       { kind: 'froopy-b', dx: 2, dz: -4, face: S, ai: { wander: [[2, -4], [8, -2], [4, 3], [-4, -2]], speed: 1.3, pause: 2, hunt: { speed: 3.3, catchR: 1.3, near: 6, lose: 10 } } },
     ],
@@ -151,12 +155,12 @@ export const ROWS = [
       { id: 'froopyhill', dx: 24, dz: -2, label: 'A candy hill', verb: 'Look', r: 2.4 },
     ],
     solids: [
-      { id: 'hill-a', dx: 24, dz: 6, r: 5 },
-      { id: 'hill-b', dx: -26, dz: 14, r: 4.5 },
-      { id: 'hill-c', dx: 10, dz: -20, r: 4 },
+      { id: 'hill-a', dx: 24, dz: 6, r: 5, h: 3.3 },
+      { id: 'hill-b', dx: -26, dz: 14, r: 4.5, h: 2.9 },
+      { id: 'hill-c', dx: 10, dz: -20, r: 4, h: 2.6 },
       { id: 'tree-a', dx: -10, dz: -10, r: 1.2 },
       { id: 'tree-b', dx: 14, dz: 6, r: 1.2 },
-      { id: 'sign', dx: -6, dz: 15.6, w: 1.8, d: 0.4 },
+      { id: 'sign', dx: -6, dz: 15.6, w: 1.8, d: 0.4, h: 2.5 },
     ],
     tasks: [{ id: 'froopyland', name: 'Find Tommy in Froopyland', hint: 'Dial Froopyland on the portal gun, and get to Tommy past the Froopylanders. They bite.' }],
     say: {
@@ -166,11 +170,13 @@ export const ROWS = [
       froopyhill: { who: null, text: 'A hill of candy pink, soft as a mattress. Beth used to roll down it. Something is watching from the top.' },
     },
     done: { tommy: 'froopyland' },
+    unlock: { tommy: 'froopyland' },
     caught: 'A Froopylander gets its teeth into your sleeve and the others come running. You bounce, twice, and come down back where the portal is.',
     kinds: ['tommy', 'froopy-a', 'froopy-b'],
   }),
   place(17, {
     id: 'nimbus',
+    achieve: 'nimbus',
     name: 'Mr. Nimbus’s beach',
     note: 'The shore where the land meets the sea. Mr. Nimbus controls the police, and he’s expecting Rick.',
     kind: 'outdoor',
@@ -191,9 +197,9 @@ export const ROWS = [
     ],
     solids: [
       { id: 'throne', dx: 0, dz: -16.6, w: 3.6, d: 2.4 },
-      { id: 'rock-a', dx: -22, dz: -12, r: 3 },
-      { id: 'rock-b', dx: 24, dz: -14, r: 3.4 },
-      { id: 'rock-c', dx: 26, dz: 12, r: 2 },
+      { id: 'rock-a', dx: -22, dz: -12, r: 3, h: 2.1 },
+      { id: 'rock-b', dx: 24, dz: -14, r: 3.4, h: 2.4 },
+      { id: 'rock-c', dx: 26, dz: 12, r: 2, h: 1.4 },
       { id: 'palm-a', dx: -18, dz: 12, r: 0.5 },
       { id: 'palm-b', dx: 20, dz: 14, r: 0.5 },
     ],
@@ -210,6 +216,7 @@ export const ROWS = [
   }),
   place(18, {
     id: 'gromflomites',
+    achieve: 'gromflomites',
     name: 'The Gromflomite base',
     note: 'Where the Federation keeps Fart, the being Krombopulos Michael was paid to kill. Guards on every walkway.',
     kind: 'room',
@@ -239,7 +246,7 @@ export const ROWS = [
       { id: 'crate-e', dx: 12, dz: 6, w: 2, d: 2 },
       { id: 'lockers', dx: -18.6, dz: -2, w: 1.2, d: 8 },
     ],
-    tasks: [{ id: 'gromflomites', name: 'Open Fart’s cell', hint: 'Dial the Gromflomite base on the portal gun, and reach the cell at the far end without a guard seeing you. Use the crates.' }],
+    tasks: [{ id: 'gromflomites', name: 'Open Fart’s cell', hint: 'Dial the Gromflomite base on the portal gun, and reach the cell at the far end without a guard catching you.' }],
     say: {
       kmichael: { who: 'Krombopulos Michael', text: 'Oh boy. Hi, Morty. Don’t mind me, I’m just here to kill a guy. A gas, technically. Look, if you got the cell open for me I’d be real grateful. I’d owe you a killing.' },
       fartcell: { who: 'Fart', text: 'The lock sings a note and the door slides. “Thank you, Morty.” Across the room, Krombopulos Michael says “Oh boy” and is already running.' },
@@ -262,23 +269,22 @@ export const ROWS = [
     ceiling: 8,
     people: [
       { id: 'miles', dx: -8, dz: -8, face: S, ai: { watch: 9, bark: { r: 6, every: 16, lines: ['You look like a kid who could be a crew member. Everybody’s somebody’s crew member.', 'The heist of the century, and it’s this: the heist is the con. The con is the heist.'] } } },
-      { id: 'heister-a1', who: 'heister-a', dx: 6, dz: 2, face: W, ai: { wander: [[6, 2], [12, 6], [4, 8]], speed: 0.8, pause: 4 } },
-      { id: 'heister-b1', who: 'heister-b', dx: -12, dz: 4, face: E, ai: { wander: [[-12, 4], [-6, 8], [-15, 9]], speed: 0.9, pause: 3 } },
+      { id: 'heister-a1', who: 'heister-a', dx: 6, dz: 2, face: W, ai: { wander: [[6, 2], [7.6, 2.8], [6.8, 3.8]], speed: 0.8, pause: 4, hunt: { speed: 2.6, catchR: 1.2, until: 'heistcon' } } },
+      { id: 'heister-b1', who: 'heister-b', dx: -7, dz: 3, face: E, ai: { wander: [[-7, 3], [-8.6, 3.8], [-7.8, 4.8]], speed: 0.9, pause: 3, hunt: { speed: 2.8, catchR: 1.2, until: 'heistcon' } } },
     ],
-    extras: [
-      { kind: 'heister-a', dx: 14, dz: -6, face: W, ai: { wander: [[14, -6], [10, -2], [16, 0]], speed: 0.7, pause: 5 } },
-      { kind: 'heister-b', dx: -16, dz: -4, face: E, ai: { wander: [[-16, -4], [-12, 0], [-18, 2]], speed: 0.7, pause: 5 } },
-      { kind: 'heister-a', dx: 2, dz: 10, face: N },
-      { kind: 'heister-b', dx: -4, dz: 10, face: N },
-      { kind: 'heistotron', dx: 0, dz: -12.6, face: S },
-    ],
+    // (no heister among them: the two in a heister's kind are the recruits)
+    extras: [{ kind: 'heistotron', dx: 0, dz: -12.6, face: S }],
     spots: [
       { id: 'miles', dx: -8, dz: -6.4, label: 'Miles Knightly', verb: 'Talk' },
-      { id: 'heister-a1', dx: 6, dz: 2, label: 'A heister', verb: 'Recruit', r: 1.6 },
-      { id: 'heister-b1', dx: -12, dz: 4, label: 'A cat burglar', verb: 'Recruit', r: 1.6 },
+      { id: 'heister-a1', dx: 6, dz: 2, label: 'A muscle', verb: 'Recruit', r: 1.6 },
+      { id: 'heister-b1', dx: -7, dz: 3, label: 'A cat burglar', verb: 'Recruit', r: 1.6 },
       { id: 'heistotron', dx: 0, dz: -9, label: 'Heistotron', verb: 'Look', r: 2 },
-      { id: 'heistbooth', dx: 14, dz: 10, label: 'A booth', verb: 'Look', r: 1.8 },
+      { id: 'heistbooth', dx: 14, dz: 10, label: 'The gadget booth', verb: 'Lift', r: 1.8 },
       { id: 'heistbadge', dx: -8, dz: 11.4, label: 'The badge table', verb: 'Take a badge', r: 1.6 },
+      { id: 'heistplan', dx: 6, dz: -10.6, label: 'Heistotron’s plan', verb: 'Start the job', r: 1.8 },
+      { id: 'heisthire', dx: -14, dz: 10, label: 'The hiring booth', verb: 'Lift', r: 1.8 },
+      { id: 'heistskull', dx: 14.6, dz: -10, label: 'The skull booth', verb: 'Lift', r: 1.8 },
+      { id: 'heistcars', dx: -14.6, dz: -10, label: 'The getaway booth', verb: 'Lift', r: 1.8 },
     ],
     solids: [
       { id: 'stage', dx: 0, dz: -14, w: 14, d: 4 },
@@ -288,21 +294,49 @@ export const ROWS = [
       { id: 'booth-d', dx: -17, dz: -10, w: 2, d: 4 },
       { id: 'badges', dx: -8, dz: 13, w: 3, d: 1 },
     ],
-    tasks: [{ id: 'heistcon', name: 'Assemble a crew', hint: 'Dial Heist-Con on the portal gun, take a badge, and recruit two heisters for Miles Knightly.' }],
+    tasks: [{ id: 'heistcon', name: 'Run the job at Heist-Con', hint: 'Dial Heist-Con on the portal gun, take a badge and recruit a muscle and a cat burglar for Miles Knightly, then start the job at Heistotron’s plan and lift from the four booths in the order the meter gives before the keynote ends, with your own crew after you.' }],
     say: {
       miles: { who: 'Miles Knightly', text: '“Kid. You in?” He doesn’t wait. “Get me a muscle and a cat burglar and we’ve got the start of something. Then we double-cross everyone. That’s the job.”' },
-      'heister-a1': { who: 'A heister', text: '“Muscle? Sure. I lift things. Sometimes they’re safes.” He hands you a card. It just says MUSCLE.' },
+      'heister-a1': { who: 'A muscle', text: '“Muscle? Sure. I lift things. Sometimes they’re safes.” He hands you a card. It just says MUSCLE.' },
       'heister-b1': { who: 'A cat burglar', text: '“Lasers, vents, roofs. I’m in if Knightly’s in. Tell him I want a bigger cut than last time.”' },
       heistotron: { who: null, text: 'Heistotron. A robot built to plan heists. Rick built it to beat Miles, then it heisted Rick’s plan to heist it. It’s giving the keynote.' },
       heistbooth: { who: null, text: 'A booth selling grappling hooks, glass cutters and a book called “Your Crew And You”. Everything is stolen as you watch.' },
       heistbadge: { who: null, text: 'A badge: HELLO MY NAME IS and a blank. You write MORTY, and somebody steals the pen.' },
+      heistplan: { who: null, text: 'Heistotron’s plan for the hall, taped to the edge of the stage: four booths circled in red, in an order of its own.' },
+      heisthire: { who: null, text: 'A board of crews for hire, and Miles Knightly’s name is scrawled across every card on it.' },
+      heistskull: { who: null, text: 'A crystal skull in a glass case, and the Zigerion minding it keeps a spare under the counter.' },
+      heistcars: { who: null, text: 'Getaway cars sold from a brochure, and somebody has left a set of keys on the counter.' },
     },
-    collect: { task: 'heistcon', spots: ['heistbadge', 'heister-a1', 'heister-b1'] },
-    goal: 'heistbadge',
+    // the crew first, which ticks nothing and opens the job (../games/sequence.js' `ready`); then the
+    // booths lifted in an order dealt each run, with the crew turned on him
+    collect: { task: 'heistcon', spots: ['heistbadge', 'heister-b1', 'heister-a1'], start: true },
+    sequence: {
+      task: 'heistcon',
+      start: 'heistplan',
+      items: ['heistbooth', 'heisthire', 'heistskull', 'heistcars'],
+      need: 4,
+      s: 45,
+      hunt: true,
+      who: null,
+      unlock: 'heistcon',
+      before: 'Miles won’t start the job without his crew: take a badge, then recruit a muscle and a cat burglar.',
+      early: 'The job hasn’t started yet: start it at Heistotron’s plan by the stage.',
+      spotted: 'Heistotron’s plan was a double-cross: it’s hypnotised your crew, and they’re coming for you.',
+      lost: 'The keynote ends and the lights come up before the job’s done: back to the door, and get Miles a crew again.',
+      words: {
+        next: (l, on, n) => `${on} of ${n} lifted: next, ${low(l)}`,
+        dark: (l) => `Wrong booth, and the Zigerions take it all back: start again with ${low(l)}`,
+        again: (l) => `That one’s lifted already: next, ${low(l)}`,
+      },
+      meter: { title: 'The job', label: 'Time', icon: 'safe' },
+    },
+    caught: 'Glassy-eyed, the recruit you signed up for Miles marches you back to the door and tears up your badge.',
+    goal: 'heistplan',
     kinds: ['miles', 'heister-a', 'heister-b', 'heistotron'],
   }),
   place(20, {
     id: 'snakeplanet',
+    achieve: 'snakeplanet',
     name: 'Snake Planet',
     note: 'A planet of snakes, with a space programme. Everything here is a snake, and most of them bite.',
     kind: 'outdoor',
@@ -326,11 +360,11 @@ export const ROWS = [
     ],
     solids: [
       { id: 'rocket', dx: 12, dz: -17, r: 2.4 },
-      { id: 'pad', dx: 18, dz: -18, w: 6, d: 4 },
-      { id: 'rock-a', dx: -24, dz: -12, r: 3 },
-      { id: 'rock-b', dx: 26, dz: 10, r: 2.6 },
-      { id: 'rock-c', dx: -6, dz: -16, r: 2.2 },
-      { id: 'sign', dx: -6, dz: 15.6, w: 1.8, d: 0.4 },
+      { id: 'pad', dx: 18, dz: -18, w: 6, d: 4, h: 0.45 },
+      { id: 'rock-a', dx: -24, dz: -12, r: 3, h: 2.3 },
+      { id: 'rock-b', dx: 26, dz: 10, r: 2.6, h: 2 },
+      { id: 'rock-c', dx: -6, dz: -16, r: 2.2, h: 1.7 },
+      { id: 'sign', dx: -6, dz: 15.6, w: 1.8, d: 0.4, h: 2.5 },
     ],
     tasks: [{ id: 'snakeplanet', name: 'Reach the snake rocket', hint: 'Land on Snake Planet in the Rick and Morty sector, and get to the rocket on the far side without being bitten. The snakes strike when you come close.' }],
     say: {
@@ -345,6 +379,7 @@ export const ROWS = [
   }),
   place(21, {
     id: 'nuptia',
+    achieve: 'nuptia',
     name: 'Nuptia 4',
     note: 'The couples’ retreat on a cliff over the clouds. The machine reads what you think of each other, and makes it.',
     kind: 'outdoor',
@@ -369,8 +404,8 @@ export const ROWS = [
       { id: 'njerry', dx: -8, dz: 2, label: 'Jerry', verb: 'Talk', r: 1.6 },
     ],
     solids: [
-      { id: 'machine', dx: 6, dz: -14, w: 4, d: 3 },
-      { id: 'dais', dx: 0, dz: -13.4, r: 1.6 },
+      { id: 'machine', dx: 6, dz: -14, w: 4, d: 3, h: 2.2 },
+      { id: 'dais', dx: 0, dz: -13.4, r: 1.6, h: 0.5 },
       { id: 'pillar-a', dx: -12, dz: -16, r: 0.8 },
       { id: 'pillar-b', dx: 12, dz: -16, r: 0.8 },
       { id: 'pillar-c', dx: -24, dz: 10, r: 0.8 },
@@ -400,6 +435,10 @@ export const ROWS = [
     people: [
       { id: 'glipglop', dx: 4, dz: -6, face: S, ai: { wander: [[4, -6], [10, -4], [8, 2], [0, -2]], speed: 0.9, pause: 4, watch: 7, bark: { r: 5, every: 16, lines: ['The Jerry’s with you? Good. We just need a small part of him. Trust me, I’m Dr. Glip-Glop.', 'Shrimply Pibbles freed a billion people. Jerry Smith watched a lot of television. Weigh it.'] } } },
       { id: 'gjerry', who: 'jerry', dx: -12, dz: 4, face: E, ai: { watch: 6, bark: { r: 4, every: 16, lines: ['Morty, they want my… they want a thing. I said I’d think about it. Tell them I’m still thinking.'] } } },
+      // (the doctors on their rounds before the theatre: they hunt whoever comes for Jerry's things, till he's had them back)
+      { id: 'gdoctor-a', who: 'glipglop', dx: -14, dz: -4, face: E, ai: { wander: [[-14, -4], [-16, -12], [-8, -12], [-8, -2]], speed: 1.1, pause: 1.5, hunt: { speed: 3.0, catchR: 1.3, near: 4.5, lose: 8, until: 'gloopynoops' } } },
+      { id: 'gdoctor-b', who: 'glipglop', dx: -14, dz: -7, face: E, ai: { wander: [[-14, -7], [14, -7]], speed: 0.9, pause: 2, hunt: { speed: 2.8, catchR: 1.3, near: 4.5, lose: 8, until: 'gloopynoops' } } },
+      { id: 'gdoctor-c', who: 'glipglop', dx: 14, dz: -4, face: W, ai: { wander: [[14, -4], [18, -12], [10, -14], [10, -2]], speed: 1.2, pause: 1.2, hunt: { speed: 3.2, catchR: 1.3, near: 4.5, lose: 8, until: 'gloopynoops' } } },
     ],
     extras: [
       { kind: 'gloopnurse', dx: -4, dz: 6, face: N, ai: { wander: [[-4, 6], [-10, 10], [6, 10], [2, 4]], speed: 0.8, pause: 3 } },
@@ -412,6 +451,7 @@ export const ROWS = [
       { id: 'gjerry', dx: -12, dz: 4, label: 'Jerry', verb: 'Talk', r: 1.6 },
       { id: 'reception', dx: 12, dz: 12, label: 'Reception', verb: 'Ask', r: 1.8 },
       { id: 'vending', dx: -18, dz: 12, label: 'A vending machine', verb: 'Look', r: 1.6 },
+      { id: 'jerrysthings', dx: 2.6, dz: -13.2, label: 'Jerry’s things', verb: 'Take back' },
     ],
     solids: [
       { id: 'bed', dx: 0, dz: -13.6, w: 3, d: 4 },
@@ -421,20 +461,29 @@ export const ROWS = [
       { id: 'bench-b', dx: -6, dz: 14, w: 3, d: 1 },
       { id: 'cart', dx: 8, dz: -2, w: 1.2, d: 1.6 },
     ],
-    tasks: [{ id: 'gloopynoops', name: 'Visit Shrimply Pibbles', hint: 'Dial St. Gloopy Noops on the portal gun, ask at reception, and visit Shrimply Pibbles in his bed.' }],
+    tasks: [{ id: 'gloopynoops', name: 'Take back what’s Jerry’s', hint: 'Dial St. Gloopy Noops, get past the doctors to the theatre at the end of the ward, visit Shrimply Pibbles and take back Jerry’s things, then get back through the portal before the clock runs out.' }],
     say: {
       glipglop: { who: 'Dr. Glip-Glop', text: '“The boy. Good. Your father is being very brave, by which I mean he hasn’t run yet.” He checks a clipboard that is also a screen. “Visiting hours are now.”' },
       shrimply: { who: 'Shrimply Pibbles', text: 'A soft voice from the bed. “Child. Whatever your father decides, tell him I understand. I have been many things to many people. I can be one more.”' },
       gjerry: { who: 'Jerry', text: '“I keep saying I’m thinking about it and they keep nodding. I don’t know how to say no to a hero, Morty. I don’t know how to say no to anyone.”' },
       reception: { who: 'The receptionist', text: '“Pibbles? Room one. Everyone’s here for Pibbles.” She points down the ward without looking up.' },
       vending: { who: null, text: 'A vending machine. Row C is Jerry Smith branded, already. Somebody was confident.' },
+      jerrysthings: { who: null, text: 'A bag by the bed tagged SMITH, J., with Rick’s chip still sewn into the lining of Jerry’s wallet.' },
+      // (the doctors' names, for a catch's word)
+      'gdoctor-a': { who: 'A doctor', text: 'A doctor on his rounds, looking for a Jerry.' },
+      'gdoctor-b': { who: 'A doctor', text: 'A doctor between the beds, his clipboard out.' },
+      'gdoctor-c': { who: 'A doctor', text: 'A doctor by the doors, scrubbed and waiting.' },
     },
-    collect: { task: 'gloopynoops', spots: ['reception', 'shrimply'] },
-    goal: 'reception',
+    // (the game: Shrimply visited and Jerry's things taken back, then thirty seconds to the portal, every doctor after him)
+    collect: { task: 'gloopynoops', spots: ['shrimply', 'jerrysthings'], escape: { s: 30 } },
+    goal: 'jerrysthings',
+    spotted: 'His eyes swing round on their stalks, and he’s coming for you.',
+    caught: 'He takes you kindly by the elbow and walks you back to the portal, and your visit starts over.',
     kinds: ['glipglop', 'jerry', 'gloopnurse', 'shrimply'],
   }),
   place(23, {
     id: 'resort',
+    achieve: 'resort',
     name: 'The Immortality Field Resort',
     note: 'A resort where nobody can die, inside the field. Risotto Groupon runs it, and he has plans for Rick.',
     kind: 'outdoor',
@@ -456,12 +505,12 @@ export const ROWS = [
       { id: 'poolbar', dx: -14, dz: -1.6, label: 'The pool bar', verb: 'Order', r: 2 },
     ],
     solids: [
-      { id: 'dirlycar', dx: 14, dz: -16, w: 3, d: 2 },
-      { id: 'dirly-pylon-a', dx: 20, dz: -20, r: 0.6 },
-      { id: 'dirly-pylon-b', dx: 8, dz: -22, r: 0.6 },
+      { id: 'dirlycar', dx: 14, dz: -16, w: 3, d: 2, h: 1.7 },
+      { id: 'dirly-pylon-a', dx: 20, dz: -20, r: 0.6, h: 1.2 },
+      { id: 'dirly-pylon-b', dx: 8, dz: -22, r: 0.6, h: 1 },
       { id: 'generator', dx: -16, dz: -18.4, r: 1.6 },
-      { id: 'pool', dx: -14, dz: 4, w: 12, d: 6 },
-      { id: 'bar', dx: -14, dz: -1.6, w: 5, d: 1.2 },
+      { id: 'pool', dx: -14, dz: 4, w: 12, d: 6, h: 0.3 },
+      { id: 'bar', dx: -14, dz: -1.6, w: 5, d: 1.2, h: 2.9 },
       { id: 'palm-a', dx: 22, dz: 8, r: 0.5 },
       { id: 'palm-b', dx: -26, dz: 2, r: 0.5 },
     ],
@@ -486,10 +535,13 @@ export const ROWS = [
     sky: { top: 0x1a1a4a, mid: 0x4a3a8a, low: 0xd86a4a, sun: 0xffb060, clouds: 0, moons: 0 },
     people: [{ id: 'watert', dx: -4, dz: -12, face: S, ai: { watch: 10, bark: { r: 6, every: 15, lines: ['You here to play, little man? The heads want a song. Give the heads a song.', 'My father was a block of ice. I became water. We all become something.'] } } }],
     extras: [
+      // (the head calls for a song, and its verdicts too: recorded in its own voice, as the show's end card shows them, ../games/Schwifty.jsx)
       { kind: 'cromulon', dx: 0, dz: -60, face: S, y: 10, h: 24, ai: { watch: 80, bark: { r: 70, every: 20, lines: ['SHOW ME WHAT YOU GOT.', 'I LIKE WHAT YOU GOT. GOOD JOB.', 'DISQUALIFIED.'] } } },
       { kind: 'cromulon', dx: -40, dz: -56, face: S + 0.3, y: 10, h: 24 },
       { kind: 'cromulon', dx: 40, dz: -58, face: S - 0.3, y: 10, h: 24 },
       { kind: 'icet', dx: 8, dz: -13, face: S },
+      { kind: 'cromulon', dx: -95, dz: -105, face: S + 0.6, y: 30, h: 40 },
+      { kind: 'cromulon', dx: 100, dz: -110, face: S - 0.6, y: 34, h: 44 },
     ],
     spots: [
       { id: 'watert', dx: -4, dz: -10.4, label: 'Water-T', verb: 'Talk' },
@@ -499,13 +551,13 @@ export const ROWS = [
       { id: 'amps', dx: -12, dz: -11, label: 'The amps', verb: 'Look', r: 1.8 },
     ],
     solids: [
-      { id: 'stage', dx: 0, dz: -14, w: 30, d: 6 },
-      { id: 'amp-a', dx: -12, dz: -13, w: 2, d: 1.6 },
-      { id: 'amp-b', dx: 12, dz: -13, w: 2, d: 1.6 },
+      { id: 'stage', dx: 0, dz: -14, w: 30, d: 6, h: 1 },
+      { id: 'amp-a', dx: -12, dz: -13, w: 2, d: 1.6, h: 2.6 },
+      { id: 'amp-b', dx: 12, dz: -13, w: 2, d: 1.6, h: 2.6 },
       { id: 'tower-a', dx: -20, dz: -16, r: 0.8 },
       { id: 'tower-b', dx: 20, dz: -16, r: 0.8 },
     ],
-    tasks: [{ id: 'schwifty', name: 'Get schwifty', hint: 'Dial the Get Schwifty show on the portal gun, talk to Water-T, and take the mic. The heads are watching.' }],
+    tasks: [{ id: 'schwifty', name: 'Get schwifty', hint: 'Dial the Get Schwifty show and take the mic: hit the notes on the beat, and keep the heads’ meter up to the end of the song.' }],
     say: {
       watert: { who: 'Water-T', text: '“The mic’s yours, kid. Don’t think. Nobody who ever thought about it got schwifty.” He nods at the heads filling the sky.' },
       mic: { who: null, text: 'You take the mic. You don’t think. “Oh yeah, you gotta get schwifty…” The heads lean in. One of them says, slowly, “I LIKE WHAT YOU GOT.”' },
@@ -513,8 +565,8 @@ export const ROWS = [
       heads: { who: null, text: 'Three heads the size of towns hang in the sky, their mouths open. One is humming. If they don’t like the song, the planet goes.' },
       amps: { who: null, text: 'The amps go to eleven, then to a number that isn’t one. Rick wired them. Somebody has written “schwifty” on one in marker.' },
     },
-    collect: { task: 'schwifty', spots: ['watert', 'mic'] },
-    goal: 'watert',
+    rhythm: { task: 'schwifty', spot: 'mic', unlock: 'schwifty' },
+    goal: 'mic',
     kinds: ['watert', 'cromulon', 'icet'],
   }),
 ];

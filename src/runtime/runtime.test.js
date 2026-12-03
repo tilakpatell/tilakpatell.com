@@ -365,6 +365,21 @@ describe('createRuntime', () => {
     expect(world.draw.mock.calls[1][0].dt).toBeCloseTo(0.016);
   });
 
+  it('a world at rest woken (invalidate) draws one frame for it, and one more only if asked during it', async () => {
+    const { rt, loop } = make();
+    let asked = false;
+    const world = fakeWorld({ wants: () => false, draw: vi.fn(() => asked && rt.invalidate()) });
+    await rt.mount({ id: 'a', create: () => world }, {}, fakeHost());
+    expect(loop.tick(16)).toBe(false);
+    rt.invalidate();
+    // (the frame the wake asked for is this one: no second after it; the
+    // universe map's eased orbits drew one step further for every wake)
+    expect(loop.tick(32)).toBe(false);
+    asked = true;
+    rt.invalidate();
+    expect(loop.tick(48)).toBe(true);
+  });
+
   it('dt is clamped to 50 ms', async () => {
     const { rt, loop } = make();
     const world = fakeWorld({ wants: () => true });
@@ -645,6 +660,37 @@ describe('createRuntime', () => {
     expect(makeBackend.mock.calls[3][0]).toBe('webgl');
   });
 
+  // (the owner's ruling on lane T2: no Star Wars world draws on the classic
+  // renderer, whatever its level; a module that says it brings a classic
+  // path is not taken at its word)
+  it('a nodes module is made on the node renderer at every quality level, and a change of level never remakes it on another', async () => {
+    const quality = { ...fakeQuality(), detail: 'high', retune: vi.fn((l) => (quality.detail = l)) };
+    const { rt, makeBackend } = make({ gpu: false, quality });
+    const surface = { id: 's', shading: 'nodes', classic: true, create: () => fakeWorld({ onQuality: vi.fn() }) }; // (a world that retunes in place)
+    await rt.mount(surface, {}, fakeHost());
+    for (const level of ['low', 'mid', 'high', 'ultra', 'low']) expect(rt.requality(level)).not.toBe('reload');
+    expect(makeBackend.mock.calls.map((c) => c[0])).toEqual(['nodes-webgl']);
+    for (const level of ['low', 'mid']) {
+      quality.detail = level;
+      await rt.mount({ ...surface, id: `s-${level}` }, {}, fakeHost());
+    }
+    expect(makeBackend.mock.calls.map((c) => c[0])).toEqual(['nodes-webgl']);
+  });
+
+  it('WebGPU at low and mid where the browser has it, and the node renderer over WebGL 2 where it will not start: never the classic renderer', async () => {
+    for (const detail of ['low', 'mid']) {
+      const quality = { ...fakeQuality(), detail };
+      const ok = make({ gpu: true, quality });
+      await ok.rt.mount({ id: 's', shading: 'nodes', classic: true, create: () => fakeWorld() }, {}, fakeHost());
+      expect(ok.makeBackend.mock.calls.map((c) => c[0])).toEqual(['webgpu']);
+      const makeBackend = vi.fn((kind) => (kind === 'webgpu' ? Promise.reject(new Error('no device')) : fakeBackend()));
+      const { rt } = make({ gpu: true, quality, makeBackend });
+      await rt.mount({ id: 's', shading: 'nodes', classic: true, create: () => fakeWorld() }, {}, fakeHost());
+      expect(makeBackend.mock.calls.map((c) => c[0])).toEqual(['webgpu', 'nodes-webgl']);
+      expect(rt.status).toBe('ready');
+    }
+  });
+
   it('settles on an even 30 when the frames stay under 50 fps with nothing left to lower, and starts at every beat', async () => {
     const loop = fakeLoop();
     loop.ctl.setCadence = vi.fn();
@@ -819,6 +865,21 @@ describe('createRuntime', () => {
     loop.tick(32);
     expect(rt.gfx.setRatio).toHaveBeenLastCalledWith(1.5 * 0.72);
     expect(plain.lowerQuality).toHaveBeenCalledWith(2);
+  });
+
+  it("a module that supersamples in its own passes is given a canvas of the screen's own pixels", async () => {
+    const quality = fakeQuality();
+    // (the least, 1.5, is the passes' to draw; the screen is 1×)
+    quality.ratioUnder = vi.fn((cap, { screen = false } = {}) => Math.min(cap ?? Infinity, screen ? 1 : 1.5));
+    const { rt, loop } = make({ quality });
+    const world = fakeWorld({ wants: () => true });
+    await rt.mount({ id: 'universe', ratio: 2, sharpness: 'own', canvas: 'screen', create: () => world }, {}, fakeHost());
+    expect(quality.ratioUnder).toHaveBeenLastCalledWith(2, { unscaled: true, screen: true });
+    expect(rt.gfx.setRatio).toHaveBeenLastCalledWith(1);
+    loop.tick(16);
+    // a module without it keeps the canvas it had, the least and all
+    await rt.mount({ id: 'galaxy', ratio: 1.5, sharpness: 'own', create: () => fakeWorld() }, {}, fakeHost());
+    expect(rt.gfx.setRatio).toHaveBeenLastCalledWith(1.5);
   });
 
   it("a module's ratio caps the sharpness it's drawn at", async () => {
@@ -1073,6 +1134,25 @@ describe('calibration switched off (the QA scripts: ?calibrate=off)', () => {
     await rt.mount({ id: 'a', create: () => fakeWorld() }, {}, fakeHost());
     await settled();
     expect(steps).toHaveLength(1);
+  });
+
+  it('keeps a level under the name a module calibrates as, where it gives one', async () => {
+    const kept = new Map();
+    vi.stubGlobal('localStorage', { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) });
+    try {
+      const { rt, quality } = make();
+      quality.setLevel = vi.fn();
+      await rt.mount({ id: 'galaxy', calibrateAs: 'galaxy-fsr', create: () => fakeWorld() }, {}, fakeHost());
+      await settled();
+      await rt.mount({ id: 'plain', create: () => fakeWorld() }, {}, fakeHost());
+      await settled();
+      const keys = Object.keys(JSON.parse(kept.get('tp-calibration')));
+      expect(keys.some((k) => k.includes('|galaxy-fsr|'))).toBe(true);
+      expect(keys.some((k) => k.includes('|galaxy|'))).toBe(false);
+      expect(keys.some((k) => k.includes('|plain|'))).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('skips the walk and leaves the world at its sharpest step', async () => {

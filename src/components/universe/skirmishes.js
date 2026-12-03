@@ -4,7 +4,7 @@
 // draw from); the hunters' lasers are in their faction's colour, the
 // escort's bolts in a Rebel's red or Birdperson's green.
 //
-// createSkirmishes(parent, { fleet, solids }) → { start(opts) → bool,
+// createSkirmishes(parent, { fleet, solids, rand, firstId }) → { start(opts) → bool,
 //   update(dt, t) → events, hit(from, to, damage), targets, active, over,
 //   info, clear(), dispose(), bodies (shipHits.js's: its hunters, foes, a
 //   ram on one a shot's hit; its escort, friends; its freighter, civil, and
@@ -21,8 +21,8 @@ import { createSkirmish } from './skirmish';
 const CIVIL_SIZE = { transport: 1.8, freighter: 0.7, saucer: 0.45, hauler: 0.9 };
 const BOLT = { xwing: [5.5, 0.6, 0.5], birdperson: [0.7, 5.5, 1.2] };
 
-export function createSkirmishes(parent, { fleet = createFleet(), solids = [] } = {}) {
-  const sk = createSkirmish({ solids });
+export function createSkirmishes(parent, { fleet = createFleet(), solids = [], rand = Math.random, firstId } = {}) {
+  const sk = createSkirmish({ solids, rand, firstId }); // (rand: a test's seeded one; firstId: a battle's second fight numbers its own apart)
   const pool = {}; // kind → models not in use
   const shown = new Map(); // a thing (a hunter, a wingman, the freighter) → its model
   const look = new THREE.Vector3();

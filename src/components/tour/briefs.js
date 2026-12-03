@@ -11,6 +11,7 @@
 
 import { ABOUT } from '../guide/abouts';
 import { CYBERTRON_TOUCH, cybertronRows } from '../guide/cybertron';
+import { HOGWARTS_KEYS, HOGWARTS_WALK } from '../guide/hogwarts';
 
 const help = (where) => ({
   id: 'help',
@@ -33,53 +34,32 @@ const WALK_TOUCH = [
 export const BRIEFS = {
   // the map's first flight: asked for as a ship takes off under you
   '/universe/fly': [
+    // (three cards, where there were five: a visitor who has just taken off
+    // wants to fly; the roll, the jump, targets, the camera and the hangar
+    // are in the guide, which the last card points at)
     {
       id: 'hello',
       title: 'Flying',
       // (the player's tour shows these too, before a ship may be picked)
       text: ({ ship } = {}) =>
-        `${ship ? 'You’re flying.' : 'Pick a ship on the panel to fly it yourself.'} The stations round the sun are the site’s pages; the planets out in deep space are its worlds. Fly to any of them, or pick one on the panel and let the ship take you.`,
+        `${ship ? 'You’re flying.' : 'Pick a ship on the panel to fly it yourself.'} The stations round the sun are the site’s pages; the planets out in deep space are its worlds. Fly down into a planet’s air to land on it.`,
     },
     {
       id: 'fly',
       title: 'The stick',
-      text: 'Throttle up and steer; hold the nose up or down and you loop right over.',
+      text: 'Throttle up and steer. The worlds are far apart: boost in the open and the pulse drive takes over, or open the nav map and let the ship take you.',
       keys: [
         ['W S', 'Throttle'],
-        ['A D', 'Roll'],
         ['← ↑ ↓ →', 'Steer the nose'],
         ['Space / Shift', 'Boost'],
+        ['M', 'The nav map: pick a place and a drive'],
+        ['hold F', 'Fire'],
       ],
       touch: [
         ['Drag', 'Fly, anywhere on the map'],
-        ['↑ ↓', 'Hold to pull the nose up and down'],
         ['Boost', 'Hold to go fast'],
-      ],
-    },
-    {
-      id: 'go',
-      title: 'Getting about',
-      text: 'The worlds are far apart. Boost in the open and the pulse drive takes over, or open the nav map and let the ship take you.',
-      keys: [
-        ['M', 'The nav map: pick a place and a drive'],
-        ['J', 'Jump to the place picked'],
-        ['E / Enter', 'Land or dock where you are'],
-      ],
-      touch: [['Tap', 'A planet or station, to fly there']],
-    },
-    {
-      id: 'land',
-      title: 'Landing, and trouble',
-      text: 'Fly down into a planet’s air and you land on it; come in boosting and you crash into its page. Now and then someone comes after you: shoot at the pip ahead of them.',
-      keys: [
-        ['hold F', 'Fire'],
-        ['T', 'Next target'],
-        ['V', 'Cockpit or chase camera'],
-        ['H', 'The hangar: paint and parts'],
-      ],
-      touch: [
+        ['Tap', 'A planet or station, to fly there'],
         ['Fire', 'Shoot'],
-        ['View', 'The cockpit'],
       ],
     },
     help('the map'),
@@ -136,7 +116,7 @@ export const BRIEFS = {
     {
       id: 'hello',
       title: 'Down on the surface',
-      text: `${ABOUT['/galaxy/surface']} The button with your name on it, top right, picks who you play.`,
+      text: `${ABOUT['/galaxy/surface']} Esc opens the menu: Loadout, on its World tab, picks who you play.`,
     },
     {
       id: 'move',
@@ -372,6 +352,38 @@ export const BRIEFS = {
     },
     help('the city'),
   ],
+  '/hogwarts': [
+    {
+      id: 'hello',
+      title: 'Hogwarts',
+      text: `${ABOUT['/hogwarts']} For now it’s the shore, the night you arrive: the rest comes as the world is made.`,
+    },
+    {
+      id: 'walk',
+      title: 'Walking',
+      text: 'W A S D walks, Shift runs, a drag looks round. The jetty and the boats are down the shingle on your right.',
+      keys: HOGWARTS_WALK.slice(0, 3),
+      touch: WALK_TOUCH,
+    },
+    {
+      id: 'wand',
+      title: 'The wand',
+      text: 'Your wand comes at the first lesson. Hold Q for the wheel of nine spells, or press 1 to 9 for one straight off.',
+      keys: HOGWARTS_KEYS.find((g) => g.label.startsWith('The wand')).rows.slice(0, 3),
+    },
+    {
+      id: 'broom',
+      title: 'The broom',
+      text: 'After the flying lesson the broom is yours: W to lean on and go, A D to bank, Space up and C down, Shift flat out.',
+      keys: HOGWARTS_KEYS.find((g) => g.label.startsWith('The broom')).rows.slice(0, 4),
+    },
+    {
+      id: 'goal',
+      title: 'What to go for',
+      text: 'The House Cup: every lesson, quest and Snitch earns your house points, and a spell cast at a person outside a duel loses them. The Marauder’s Map (M) comes after the first week.',
+    },
+    help('Hogwarts'),
+  ],
   '/middle-earth': [
     {
       id: 'hello',
@@ -379,18 +391,53 @@ export const BRIEFS = {
       text: ABOUT['/middle-earth'],
     },
     {
-      id: 'map',
-      title: 'The map',
-      text: 'Pick a place and the camera flies down to it; the map button takes you back up. A wax seal marks each place you’ve won.',
-      keys: [['Click', 'A place, to fly down to it']],
-      touch: [['Tap', 'A place, to fly down to it']],
+      id: 'book',
+      title: 'The Red Book',
+      text: 'Turn the pages from Bag End to the Havens. Touch what stands up on a page; Play it opens its chapter’s game, Walk it the Road.',
+      keys: [['← →', 'Turn the pages'], ['Click', 'Something on the page']],
+      touch: [['Swipe', 'Turn the pages'], ['Tap', 'Something on the page']],
     },
     {
       id: 'ring',
-      title: 'The Ring',
-      text: 'Hold it to the fire to read it, put it on (Esc takes it off), or cast it in.',
+      title: 'The Ring and the stone',
+      text: 'Put on the Ring (R) to see what is hidden, but not for long. Look into the Palantír (P) to go anywhere on the map.',
     },
     help('Middle-earth'),
+  ],
+  '/middle-earth/road': [
+    {
+      id: 'hello',
+      title: 'The Road',
+      text: ABOUT['/middle-earth/road'],
+    },
+    {
+      id: 'walk',
+      title: 'Walking',
+      text: 'Hold W to walk on, Shift to run, S to step back.',
+      keys: [['W', 'Walk on'], ['Shift', 'Run'], ['S', 'Step back']],
+      touch: [['Walk', 'Hold to walk on'], ['Run', 'Hold to run']],
+    },
+    {
+      id: 'look',
+      title: 'Looking',
+      text: 'Drag to look about; let go and the view comes back to the road.',
+      keys: [['Drag', 'Look about']],
+      touch: [['Drag', 'Look about']],
+    },
+    {
+      id: 'auto',
+      title: 'The road walks itself',
+      text: 'Leave the keys and it walks on at a walk, stopping where something happens. Space turns it off and on.',
+      keys: [['Space', 'Let the road walk']],
+    },
+    {
+      id: 'deeds',
+      title: 'Your part',
+      text: 'At some moments the road stops and a card asks you to act: press, hold, keep a rhythm or choose a word. T has a word with whoever walks beside you.',
+      keys: [['E', 'Do it'], ['A, D', 'A rhythm, in turn'], ['T', 'Talk']],
+      touch: [['Do it', 'The card’s button']],
+    },
+    help('the Road'),
   ],
   '/middle-earth/place': [
     {
@@ -559,7 +606,7 @@ export const BRIEFS = {
     {
       id: 'walk',
       title: 'Walking',
-      text: 'The Smiths’ house, the school and Blips and Chitz are along the street.',
+      text: 'The Smiths’ house, Rick’s garage, the school, Shoney’s and Dr. Wong’s office are along the street; Rick’s portal in the garage goes wherever his gun is dialled.',
       keys: [...WALK, ['Space', 'Jump']],
       touch: WALK_TOUCH,
     },
@@ -577,7 +624,7 @@ export const BRIEFS = {
     {
       id: 'goal',
       title: 'Where to start',
-      text: 'The portal gun’s on Rick’s bench in the garage: dial Blips and Chitz or one of twenty-six places from the show, then step through the portal on the west wall. Or take the cruiser up (E by it). The show’s planets are on the universe map: land on one and you’re in it.',
+      text: 'The story starts at Shoney’s, up the street: the line at the top says what’s next, and each episode opens more of the portal gun’s thirty-two places (Free roam, in Things to do, opens them all). The gun’s on Rick’s bench in the garage, its portal on the west wall. Or take the cruiser up (E by it). The show’s planets are on the universe map: land on one and you’re in it.',
       keys: [
         ['E', 'The portal gun, at Rick’s bench'],
         ['P', 'The portal gun, from anywhere'],

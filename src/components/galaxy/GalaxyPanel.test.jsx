@@ -21,6 +21,16 @@ describe('the system’s card', () => {
       expect(html, id).not.toContain('planets.svg');
     }
   });
+  it('lands on Hoth as on any world, and says the two ways down Land asks between; a district is its open world', () => {
+    const hoth = panel('hoth', { ship: 'xwing', onLand: noop, districts: [{ id: 'base', name: 'Echo Base' }] });
+    expect(hoth).toContain('Land on Hoth');
+    expect(hoth).toContain('Down there: Battlefront II or the open world');
+    expect(hoth).toContain('Free roam at Echo Base');
+    expect(hoth).not.toContain('Play Battlefront on Hoth');
+    const endor = panel('endor', { ship: 'xwing', onLand: noop });
+    expect(endor).toContain('Land on Endor');
+    expect(endor).not.toContain('Battlefront II or the open world');
+  });
   it('keeps the way to the Death Star in words, with a crew aboard', () => {
     const html = panel('yavin', { ship: 'falcon', at: 'yavin' });
     expect(html).toContain('Fly to the Death Star');

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { pushOut } from '../../middleearth/towns/walker';
 import { DESTINATIONS } from './dimensions/destinations';
+import { TOWN_TASKS } from './town/plan';
 import { createPress } from '../../../lib/press';
 import {
   AREAS,
@@ -50,6 +51,7 @@ import {
   WALLS,
   YARDS,
   areaAt,
+  camBlocked,
   canLand,
   collidersIn,
   solidIn,
@@ -57,6 +59,7 @@ import {
   CLIMB,
   CEILING,
   STOOP,
+  standable,
   FLY,
   OUTSKIRTS,
   dropAt,
@@ -65,6 +68,7 @@ import {
   grade,
   inArea,
   linkOpen,
+  hotspotsIn,
   nearHotspot,
   nearLink,
   newCruiser,
@@ -74,6 +78,7 @@ import {
   progress,
   ringWalls,
   stepCruiser,
+  cruiserOf,
   stepMorty,
   wallsIn,
 } from './rules';
@@ -190,8 +195,10 @@ const walk = (m, move, seconds, area = 'street', opts) => {
 
 // the built-in world, without the multiverse's destinations (./dimensions/destinations.test.js has those)
 const DEST = new Set(DESTINATIONS.map((d) => d.id));
-// (the rooms' own cast: not a destination's, and not the street's walkers, who roam and have no hotspot)
-const builtIn = (list) => list.filter((o) => !DEST.has(o.area) && !o.roams);
+// (the rooms' own cast: not a destination's, not the street's walkers, who
+// roam and have no hotspot, and not the town round the street's, which
+// ./town/plan.test.js has)
+const builtIn = (list) => list.filter((o) => !DEST.has(o.area) && !o.roams && !o.town);
 
 describe('C-137: the areas', () => {
   it('finds each area from its centre, and nothing between them', () => {
@@ -199,7 +206,9 @@ describe('C-137: the areas', () => {
     expect(areaAt(-200, 0)).toBe(null);
     expect(areaAt(200, 0)).toBe(null);
     expect(areaAt(-300, 50)).toBe(null);
-    expect(areaAt(0, 100)).toBe(null);
+    // (the town round the street runs out to its hedges, 150 m either side of the road)
+    expect(areaAt(0, 100)).toBe('street');
+    expect(areaAt(0, 200)).toBe(null);
     expect(areaAt(-300, 350)).toBe(null);
     expect(areaAt(-300, 450)).toBe(null);
     expect(areaAt(-300, 520)).toBe(null);
@@ -1416,14 +1425,46 @@ describe('C-137: the things to touch', () => {
     expect(nearHotspot('house', cable.x + 1.5, cable.z)).toBe(null);
   });
 
-  it('lets Morty stand close enough to every hotspot, and walk there from the way in', () => {
-    for (const h of HOTSPOTS) {
-      let found = false;
-      for (let dx = -h.r; dx <= h.r && !found; dx += 0.1) for (let dz = -h.r; dz <= h.r && !found; dz += 0.1) if (Math.hypot(dx, dz) <= h.r - 0.1 && free(h.area, h.x + dx, h.z + dz)) found = true;
-      expect(found, `${h.id} can be stood at`).toBe(true);
-      expect(canWalk(h.area, startOf(h.area), h, h.r - 0.1, { motorcade: !!h.until }), `${h.id} can be walked to`).toBe(true);
-    }
+  it('leaves out a spot gone for now (a crystal picked up), and only that one', () => {
+    const c = HOTSPOTS.find((h) => h.id === 'bcrystal-path');
+    expect(nearHotspot(c.area, c.x, c.z, []).id).toBe('bcrystal-path');
+    expect(nearHotspot(c.area, c.x, c.z, [], (id) => id === 'bcrystal-path')).toBe(null);
+    expect(nearHotspot(c.area, c.x, c.z, [], (id) => id === 'bcrystal-trees').id).toBe('bcrystal-path');
+    expect(nearHotspot(c.area, c.x, c.z, undefined, (id) => id === 'bcrystal-path')).toBe(null);
+    // (and gone for good once its task's done)
+    expect(nearHotspot(c.area, c.x, c.z, ['birdworld'])).toBe(null);
   });
+
+  it('a spot gone for now or past its until is not among the area’s map spots', () => {
+    const ids = (list) => list.map((h) => h.id);
+    const all = HOTSPOTS.filter((h) => h.area === 'birdworld');
+    expect(ids(hotspotsIn('birdworld'))).toEqual(ids(all));
+    // (nothing done yet: those there from the start, the crystals among them)
+    const start = ids(hotspotsIn('birdworld', []));
+    expect(start).toEqual(ids(all.filter((h) => present(h, []))));
+    expect(start).toContain('bcrystal-path');
+    // (one crystal picked up: that one's dot goes, and only that one)
+    expect(ids(hotspotsIn('birdworld', [], (id) => id === 'bcrystal-path'))).toEqual(start.filter((id) => id !== 'bcrystal-path'));
+    // (Bird World done: the crystals, there till it is, go with it)
+    const until = ids(all.filter((h) => h.until === 'birdworld'));
+    expect(until.length).toBeGreaterThan(0);
+    const after = ids(hotspotsIn('birdworld', ['birdworld']));
+    expect(after.length).toBeGreaterThan(0);
+    for (const id of until) expect(after, id).not.toContain(id);
+  });
+
+  // (the town round the street's, out to its hedges, ./town/plan.test.js walks to;
+  // a place's spots in a test of their own, so each runs well inside its limit)
+  for (const area of [...new Set(HOTSPOTS.filter((o) => !o.town).map((h) => h.area))]) {
+    it(`lets Morty stand close enough to every hotspot in ${area}, and walk there from the way in`, () => {
+      for (const h of HOTSPOTS.filter((o) => !o.town && o.area === area)) {
+        let found = false;
+        for (let dx = -h.r; dx <= h.r && !found; dx += 0.1) for (let dz = -h.r; dz <= h.r && !found; dz += 0.1) if (Math.hypot(dx, dz) <= h.r - 0.1 && free(h.area, h.x + dx, h.z + dz)) found = true;
+        expect(found, `${h.id} can be stood at`).toBe(true);
+        expect(canWalk(h.area, startOf(h.area), h, h.r - 0.1, { motorcade: !!h.until }), `${h.id} can be walked to`).toBe(true);
+      }
+    });
+  }
 
   it('lets Morty walk from the way in to the way out of every room', () => {
     for (const id of ROOM_IDS) expect(canWalk(id, link(WAY_IN[id]).arrive, link(WAY_OUT[id]), link(WAY_OUT[id]).r), id).toBe(true);
@@ -1635,11 +1676,11 @@ describe('C-137: the President, the Federation, the Oval Office and Shoney’s',
     }
     expect(MOTORCADE.map((c) => c.id)).toEqual(['limo', 'president', 'secretservice']);
     // gone once he's met: not there, not in the way, nothing to talk to
-    const standing = (done) => peopleIn('street', done).filter((p) => !p.roams).map((p) => p.id);
+    const standing = (done) => peopleIn('street', done).filter((p) => !p.roams && !p.town).map((p) => p.id);
     expect(standing([])).toEqual(['president', 'secretservice', 'agent1', 'agent2', 'agent3']);
     expect(standing(['president'])).toEqual(['agent1', 'agent2', 'agent3']);
     // the walkers roam the sidewalks, and are never in the way
-    for (const p of peopleIn('street', []).filter((p) => p.roams)) {
+    for (const p of peopleIn('street', []).filter((p) => p.roams && !p.town)) {
       expect(p.ai?.wander?.length, p.id).toBeGreaterThan(1);
       for (const [, z] of p.ai.wander) expect(Math.abs(z) > ROAD.w / 2 && Math.abs(z) < ROAD.w / 2 + ROAD.sidewalk, `${p.id} on the sidewalk`).toBe(true);
       expect(solidIn('street', {}).some((c) => c.id === p.id), p.id).toBe(false);
@@ -1666,7 +1707,7 @@ describe('C-137: the President, the Federation, the Oval Office and Shoney’s',
   });
 
   it('posts three Federation agents on the sidewalks, each with a word to say, and in the way', () => {
-    const agents = PEOPLE.filter((p) => p.who === 'fedagent' && p.area === 'street');
+    const agents = PEOPLE.filter((p) => p.who === 'fedagent' && p.area === 'street' && !p.town);
     expect(agents.map((p) => p.id)).toEqual(['agent1', 'agent2', 'agent3']);
     for (const a of agents) {
       expect(Math.abs(a.z), a.id).toBeGreaterThan(ROAD.w / 2);
@@ -1730,6 +1771,25 @@ describe('C-137: the President, the Federation, the Oval Office and Shoney’s',
 });
 
 describe('C-137: the people', () => {
+  it('leaves no one in the way where a dial place’s crowd started, once they roam; who stands still stays solid', () => {
+    let roamers = 0;
+    for (const d of DESTINATIONS) {
+      // (a step off the middle: pushOut can't tell which way to push a point dead on a circle's centre)
+      const near = (e, o) => Math.hypot(o.x - e.x, o.z - e.z) < 2.5;
+      for (const e of d.extras) {
+        if (!e.roams) {
+          expect(free(d.id, e.x + 0.1, e.z), `${d.id}: ${e.kind} stands still`).toBe(false);
+          continue;
+        }
+        // (where nothing else stands near)
+        if (d.solids.some((o) => near(e, o)) || d.people.some((o) => near(e, o)) || d.extras.some((o) => o !== e && !o.roams && near(e, o))) continue;
+        roamers += 1;
+        expect(free(d.id, e.x + 0.1, e.z), `${d.id}: ${e.kind} roams`).toBe(true);
+      }
+    }
+    expect(roamers).toBeGreaterThan(10);
+  });
+
   // whose hotspot each is
   const HOTSPOT_OF = { jerry: 'jerry', beth: 'beth', summer: 'summer', rick: 'rick', teacher: 'quiz', drwong: 'therapy' };
   // the people behind a desk, across it from their hotspot
@@ -2198,7 +2258,7 @@ describe('C-137: the cruiser', () => {
 
 describe('C-137: what there is to do', () => {
   it('lists the seventeen things, in order, each with a name and a hint', () => {
-    expect(TASKS.filter((t) => !DESTINATIONS.some((d) => d.tasks.includes(t))).map((t) => t.id)).toEqual(['cable', 'butter', 'meeseeks', 'plumbus', 'portalpanic', 'quiz', 'fly', 'president', 'oval', 'diner', 'portal', 'basement', 'mindblowers', 'roy', 'roy55', 'rickall', 'wong']);
+    expect(TASKS.filter((t) => !DESTINATIONS.some((d) => d.tasks.includes(t)) && !TOWN_TASKS.includes(t)).map((t) => t.id)).toEqual(['cable', 'butter', 'meeseeks', 'plumbus', 'portalpanic', 'quiz', 'fly', 'president', 'oval', 'diner', 'portal', 'basement', 'mindblowers', 'roy', 'roy55', 'rickall', 'wong']);
     // meeting the President comes before his office, which his portal needs
     expect(TASKS.findIndex((t) => t.id === 'president')).toBeLessThan(TASKS.findIndex((t) => t.id === 'oval'));
     expect(TASKS.find((t) => t.id === 'basement')).toEqual({ id: 'basement', name: 'Find Rick’s secret lab', hint: 'There’s a hatch in the garage floor.' });
@@ -2208,6 +2268,10 @@ describe('C-137: what there is to do', () => {
       expect(t.hint.length, t.id).toBeGreaterThan(10);
       expect(t.hint, t.id).not.toMatch(/!/);
     }
+  });
+
+  it('ticks the cruiser on its first chase won, as the fly task’s hint says', () => {
+    expect(TASKS.find((t) => t.id === 'fly')).toEqual({ id: 'fly', name: 'Fly the cruiser', hint: 'Board Rick’s space cruiser in the driveway, then fly it through the rings over the street with the Federation ship on your tail.' });
   });
 
   it('starts at the cable, and moves on as things are done, in whatever order', () => {
@@ -2458,5 +2522,140 @@ describe('C-137: the cruiser’s bump', () => {
   it('says how fast it came down onto a roof or the ground', () => {
     const c = stepCruiser({ ...newCruiser(), x: 0, z: 0, y: CRUISER.hover + 0.05, vy: -8 }, { lift: -1 }, DT);
     expect(c.bump).toBeGreaterThan(5);
+  });
+});
+
+describe('the cruiser on its loadout and the skill tree (the pages hand it statsOf’s numbers)', () => {
+  const stock = { boost: 1, accel: 1, cruise: 1, agility: 1 };
+  it('is the stock cruiser with stock numbers, or none', () => {
+    expect(cruiserOf(stock)).toEqual(CRUISER);
+    expect(cruiserOf(null)).toEqual(CRUISER);
+  });
+  it('takes the cruise and the boost on its top speed, the accel on its pick-up, the agility on its turn and climb', () => {
+    const k = cruiserOf({ boost: 1.2, accel: 1.15, cruise: 1.1, agility: 1.08 });
+    expect(k.top).toBeCloseTo(CRUISER.top * 1.2 * 1.1);
+    expect(k.accel).toBeCloseTo(CRUISER.accel * 1.15);
+    expect(k.turn).toBeCloseTo(CRUISER.turn * 1.08);
+    expect(k.climb).toBeCloseTo(CRUISER.climb * 1.08);
+    expect(k.hover).toBe(CRUISER.hover);
+    expect(k.ceiling).toBe(CRUISER.ceiling);
+  });
+  it('keeps a wild number to between 0.7 and 1.6 of stock', () => {
+    expect(cruiserOf({ boost: 3, cruise: 3, accel: 0.1, agility: Number.NaN }).top).toBeCloseTo(CRUISER.top * 1.6);
+    expect(cruiserOf({ boost: 3, cruise: 3, accel: 0.1 }).accel).toBeCloseTo(CRUISER.accel * 0.7);
+    expect(cruiserOf({ agility: Number.NaN }).turn).toBe(CRUISER.turn);
+  });
+  it('flies further in a second on faster numbers', () => {
+    let a = newCruiser();
+    let b = newCruiser();
+    const fast = cruiserOf({ boost: 1.3, cruise: 1.2, accel: 1.3 });
+    for (let i = 0; i < 60; i++) {
+      a = stepCruiser(a, { throttle: 1 }, 1 / 60);
+      b = stepCruiser(b, { throttle: 1 }, 1 / 60, fast);
+    }
+    expect(b.speed).toBeGreaterThan(a.speed);
+  });
+});
+
+describe('a place’s ledges', () => {
+  const PLACES = new Set(DESTINATIONS.map((d) => d.id));
+  const C137 = Object.keys(AREAS).filter((id) => !PLACES.has(id));
+
+  it('keeps C-137’s reach: nothing there is a ledge, and what’s too tall to jump onto stays in the way', () => {
+    expect(C137).toEqual(expect.arrayContaining(['street', 'house', 'upstairs', 'garage', 'school', 'arcade', 'basement', 'mindblowers', 'oval', 'diner', 'wong', 'annex']));
+    for (const area of C137) {
+      for (const c of collidersIn(area)) expect(c.ledge, `${area} ${c.id}`).toBeUndefined();
+      const solid = new Set(solidIn(area).map((c) => c.id));
+      for (const c of collidersIn(area).filter((o) => o.top != null && o.top > CLIMB)) expect(solid.has(c.id), `${area} ${c.id} (${c.top} m)`).toBe(true);
+    }
+  });
+
+  it('stands Morty on a ledge however high, under the ceiling, and on anything else only within his reach', () => {
+    expect(standable('street', { top: 1.5, ledge: true })).toBe(true);
+    expect(standable('street', { top: 20.9, ledge: true })).toBe(true);
+    expect(standable('street', { top: 1.5 })).toBe(false);
+    expect(standable('street', { top: 0.45 })).toBe(true);
+    expect(standable('street', { ledge: true })).toBe(false);
+    // (in the house a 1.2 m ledge leaves him 2.8 m to the top of his hair, under a 2.6 m ceiling)
+    expect(standable('house', { top: 1.2, ledge: true })).toBe(false);
+  });
+
+  it('leaves a place with no ledges as it was', () => {
+    const froopy = collidersIn('froopyland');
+    expect(froopy.length).toBeGreaterThan(0);
+    expect(froopy.some((c) => c.ledge || c.top != null)).toBe(false);
+    expect(solidIn('froopyland').map((c) => c.id)).toEqual(froopy.map((c) => c.id));
+  });
+});
+
+describe('a place’s solids, where they’re drawn', () => {
+  const at = (id, dx, dz) => ({ x: DESTINATIONS.find((d) => d.id === id).centre.x + dx, z: DESTINATIONS.find((d) => d.id === id).centre.z + dz });
+  // is (x, z) inside one of the area's colliders?
+  const held = (area, { x, z }) => collidersIn(area).some((c) => (c.kind === 'circle' ? Math.hypot(x - c.x, z - c.z) < c.r : Math.abs(x - c.x) < c.w / 2 && Math.abs(z - c.z) < c.d / 2));
+
+  it('stands the cable studio’s two lamp poles and the shmlo show’s couch in Morty’s way', () => {
+    // (the poles by the Lil' Bits counter and the couch, and the couch, as ./dimensions/cable.js draws them)
+    for (const [dx, dz] of [
+      [8, 12.2],
+      [-17.9, 8],
+      [-16, 8],
+      [-17.2, 8.4],
+      [-14.8, 7.6],
+    ])
+      expect(held('cablestudio', at('cablestudio', dx, dz)), `${dx}, ${dz}`).toBe(true);
+    // walked at from the booth's side, the couch stops him
+    const from = at('cablestudio', -16, 10.5);
+    const m = walk(newMorty(from), { x: 0, z: -1 }, 2, 'cablestudio');
+    expect(m.z).toBeGreaterThan(at('cablestudio', 0, 8.6).z);
+  });
+});
+
+describe('a place’s solids in the camera’s way', () => {
+  const place = (id) => DESTINATIONS.find((d) => d.id === id);
+  const solid = (area, id) => place(area).solids.find((o) => o.id === id);
+  // is any point on the line from a to b (sixteen steps, as the camera's clearance takes) blocked?
+  const hit = (area, a, b) => Array.from({ length: 16 }, (_, i) => (i + 1) / 16).some((k) => camBlocked(area, a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k));
+
+  it('gives a hit with a clay tower’s trunk between Morty’s head and the camera, up on its top', () => {
+    const crystal = HOTSPOTS.find((h) => h.id === 'bcrystal-west');
+    const trunk = solid('birdworld', 'tower-a-trunk');
+    // (his head over the crystal, a metre off the trunk; the camera 5.6 m back, past the trunk)
+    const head = { x: crystal.x, y: crystal.y + 1.75, z: crystal.z };
+    const dx = trunk.x - crystal.x;
+    const dz = trunk.z - crystal.z;
+    const l = Math.hypot(dx, dz);
+    const cam = { x: crystal.x + (dx / l) * 5.6, y: head.y + 0.95, z: crystal.z + (dz / l) * 5.6 };
+    expect(hit('birdworld', head, cam)).toBe(true);
+    // (turned away from it, the camera's clear)
+    expect(hit('birdworld', head, { x: crystal.x - (dx / l) * 5.6, y: cam.y, z: crystal.z - (dz / l) * 5.6 })).toBe(false);
+    // (the trunk's in the way at any height; the tower's top only below it)
+    expect(camBlocked('birdworld', trunk.x, 40, trunk.z)).toBe(true);
+    const top = solid('birdworld', 'tower-a');
+    expect(camBlocked('birdworld', top.x + 1.5, top.top - 1, top.z)).toBe(true);
+    expect(camBlocked('birdworld', top.x + 1.5, top.top + 1, top.z)).toBe(false);
+  });
+
+  it('stands Fantasy World’s privy in its way to its gable, and lets it look down over the well', () => {
+    const privy = solid('fantasy', 'privy');
+    expect(camBlocked('fantasy', privy.x, 2.4, privy.z)).toBe(true);
+    expect(camBlocked('fantasy', privy.x, 4, privy.z)).toBe(false);
+    const well = solid('fantasy', 'well');
+    expect(camBlocked('fantasy', well.x, 2, well.z)).toBe(true);
+    expect(camBlocked('fantasy', well.x, 4, well.z)).toBe(false);
+    // (and nothing out on the open square)
+    expect(camBlocked('fantasy', place('fantasy').arrive.x, 2.4, place('fantasy').arrive.z)).toBe(false);
+  });
+
+  it('passes over what’s drawn lower than it rides, outdoors, and leaves the rooms and C-137 as they were', () => {
+    // (the wedding's long table, at the camera's height behind Morty)
+    const table = solid('squanch', 'table');
+    expect(camBlocked('squanch', table.x, 2.2, table.z)).toBe(false);
+    expect(camBlocked('squanch', table.x, 0.6, table.z)).toBe(true);
+    // (a room's camera is in close under its ceiling: its solids aren't asked)
+    const couch = solid('cablestudio', 'couch');
+    expect(camBlocked('cablestudio', couch.x, 0.5, couch.z)).toBe(false);
+    expect(camBlocked('street', START.x, 1, START.z)).toBe(false);
+    // (every outdoor solid that says how tall it's drawn says so in metres, lower than a cottage)
+    for (const d of DESTINATIONS.filter((p) => p.kind === 'outdoor')) for (const o of d.solids.filter((s) => s.h != null)) expect(o.h > 0 && o.h < 4, `${d.id} ${o.id}`).toBe(true);
   });
 });

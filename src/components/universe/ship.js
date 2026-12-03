@@ -28,7 +28,9 @@
 // go through a planet (it bounces off) and is turned back at the edge of
 // the map; near the ceiling or the floor (SHIP.ceiling above or below the
 // disc) the nose comes round level in time for the speed it has, and past
-// them it's eased back in.
+// them it's eased back in. That's the authored map alone (SPACE); the open
+// universe (OPEN_SPACE) has no ceiling or floor anywhere, so it flies on up
+// or down for ever, and only the Rick and Morty pocket keeps a wall, a ball.
 //
 // Between the places (deep.js) it opens up: the boost becomes a pulse drive
 // (up to SHIP.pulse, easing back as it comes up on any place, so it never
@@ -56,13 +58,12 @@
 // anywhere it's eased down onto it (SHIP.settle), never braked at a flat
 // rate into a wall.
 
-import { DEEP, DEEP_SOLIDS, WONDERS, driveOpen, easeOpen, gapAlong, openness, reachOf, trenchBand } from './deep';
-import { BODIES, HOME_RADIUS, POSITIONS, REACH, SECTORS, SECTOR_RADIUS, SUN, sectorOf, sectorOut } from './layout';
+import { DEEP, DEEP_SOLIDS, WONDERS, driveOpen, easeOpen, gapAlong, openness, trenchBand } from './deep';
+import { BODIES, HOME_RADIUS, POSITIONS, REACH, SECTORS, SECTOR_RADIUS, SUN, sectorById, sectorOf, sectorOut } from './layout';
 import { MAW } from './maw';
-import { NOSE, UP, axisAngle, conj, fromAngles, mul, normalize, rotate, toAngles, turnToward } from './orient';
+import { NOSE, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate, toAngles, turnToward } from './orient';
 import { byId } from './universes';
 import { sunFor } from './lighting';
-import { REGIONS } from './regions';
 import { springStep } from '../../lib/spring';
 
 // (the speeds as they were till October 2026, cruise 5.5, boost 20 and the
@@ -145,6 +146,7 @@ export const EDGE = DEEP.edge;
 const ORBIT_IN = 8; // past a planet's reach: closer than this, you're at it
 const ORBIT_OUT = 14; // and you've left once you're this far
 const PARK = 4; // where autopilot stops, past the planet's reach
+export const PARK_GAP = { near: PARK, deep: PARK * 4, in: ORBIT_IN, out: ORBIT_OUT }; // these, and the deep stop, for a generated place (places/park.js)
 
 export const PLANETS = BODIES.map((id) => {
   const u = byId(id);
@@ -185,7 +187,10 @@ export const GOALS = {
   ...Object.fromEntries(WONDERS.filter((w) => w.solid === false).map((w) => [w.id, { id: w.id, at: w.at, r: w.r, reach: 0, deep: true }])),
   ...PLANET,
 };
-export const isGoal = (id) => Boolean(GOALS[id]);
+// (by GOALS' own keys: it's a plain object, and a word a visitor types,
+// 'constructor' say, is never its prototype's)
+export const goalAt = (id) => (Object.hasOwn(GOALS, id) ? GOALS[id] : null);
+export const isGoal = (id) => goalAt(id) !== null;
 
 // How far the pulse drive has opened up at (x, y, z), 0 … 1, going the way
 // `f` points (a unit vector; none: as it would be going straight at the
@@ -206,20 +211,31 @@ const HOME_BODIES = [...PLANETS.filter((p) => byId(p.id).kind === 'core').map((p
 // how much of the home system's own handling there is at (x, z): 1 in it
 // and out past it till deep space's drive is open all the way, then easing
 // to 0. There the boost gets going harder, and the autopilot comes in to
-// park quicker, to match the hops between stations (step, autopilot)
-export function homeAt(x, z) {
-  const out = (Math.sqrt(x * x + z * z) - DEEP.open) / DEEP.ramp;
+// park quicker, to match the hops between stations (step, autopilot).
+// homeAt measures it level, under the authored map's ceiling; homeAt3 (the
+// open universe's, with no ceiling) as a ball round the sun, so far above
+// or below home it's open space
+function homeFrom(d) {
+  const out = (d - DEEP.open) / DEEP.ramp;
   return out <= 0 ? 1 : out >= 1 ? 0 : 1 - out * out * (3 - 2 * out);
 }
-export function driveAlong(x, y, z, f = null) {
+export function homeAt(x, z) {
+  return homeFrom(Math.sqrt(x * x + z * z));
+}
+export function homeAt3(x, z, y = 0) {
+  return homeFrom(Math.sqrt(x * x + y * y + z * z));
+}
+// (`roof`: whether the home system's ceiling and floor count; `round`: home
+// as a ball, homeAt3)
+export function driveAlong(x, y, z, f = null, { roof = true, round = false } = {}) {
   const o = driveOpen(x, y, z, f);
-  const w = homeAt(x, z);
+  const w = round ? homeAt3(x, z, y) : homeAt(x, z);
   if (w <= 0) return o;
   // (the home system's ceiling and floor count too, going toward one: it
   // can't go faster than it could come level by them; its gap is how far
   // along the way it's going it would reach it)
   const up = f ? f[1] * (y < 0 ? -1 : 1) : 1;
-  let k = up > 0.02 ? easeOpen((ceilingAt(x, z) - Math.abs(y) - 8) / up, HOME_RAMP) : 1;
+  let k = roof && up > 0.02 ? easeOpen((ceilingAt(x, z) - Math.abs(y) - 8) / up, HOME_RAMP) : 1;
   for (const b of HOME_BODIES) k = Math.min(k, easeOpen(gapAlong(x, y, z, f, b.at, b.r + b.room), HOME_RAMP));
   return Math.min(o, 1 - w * (1 - k * HOME_TOP));
 }
@@ -251,7 +267,7 @@ export const turnAt = (speed) => {
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)); // to −π…π
-export const forward = (h) => [-Math.sin(h), -Math.cos(h)];
+export { forward };
 // the way the ship's nose points (and so the way it's flying), a unit vector
 export const noseOf = (s) => rotate(fromAngles(s.heading, s.pitch || 0, s.bank || 0), NOSE);
 // the heading that points along (dx, dz)
@@ -278,7 +294,7 @@ const away = (s, p) => {
 // from (`from`, or the camera's side of the map). A wonder out in deep space the same, further off (they're
 // big), level with its middle. Null for anywhere that isn't a goal.
 export function parkAt(id, from = [0, HOME_RADIUS]) {
-  const p = GOALS[id];
+  const p = goalAt(id);
   if (!p) return null;
   const deep = !PLANET[id];
   // a world is parked at on its day side (lighting.js), so it's seen lit,
@@ -309,25 +325,16 @@ export function parkAt(id, from = [0, HOME_RADIUS]) {
   return { x: best.x, y: p.at[1] + (deep ? 0 : SHIP.height), z: best.z, heading: best.heading };
 }
 
-// Where a new ship can start with nowhere picked, so the pilots joining
-// don't all turn up in one spot (online, on top of each other): round the
-// edge of the home system facing its middle, or out in deep space a way off
-// one of the fandoms' planets or one of the wonders, facing it. Never by the
-// Maw, whose pull would have a new ship before it had flown. Each is { id,
-// at, y, d }: what it starts off, the height it starts at, and how far from
-// its middle: out past its reach (so it isn't at it yet), and far enough
-// back from a big one to see all of it
-const startOff = (reach, r) => Math.max(reach * 1.15 + 12, r * 2.4);
+// Where a new ship can start with nowhere picked: round the edge of the
+// home system, in the Core, facing its middle (the sun, and the site's own
+// stations round it: a first-time visitor sees the résumé, the projects and
+// the rest before anything else), on a side of its own, so the pilots
+// joining online don't all turn up in one spot. The fandoms are out in
+// their neighbourhoods (neighbourhoods.js), a jump away. Each is { id, at,
+// y, d }: what it starts off, the height it starts at, and how far from
+// its middle.
 export const STARTS = [
   { id: 'sun', at: SUN.at, y: SHIP.height, d: HOME_RADIUS + 1.5 }, // (the home system's middle)
-  // (all in the main sector: the Rick and Morty sector is through its portal)
-  ...PLANETS.filter((p) => byId(p.id).kind !== 'core' && sectorOf(...p.at) === 'main').map((p) => ({ id: p.id, at: p.at, y: p.at[1] + SHIP.height, d: startOff(p.reach, p.r) })),
-  // (off a wonder: clear of its solid, which can reach past the wonder's own radius: a pulsar's glare)
-  ...WONDERS.filter((w) => w.id !== MAW.id && w.kind !== 'portal' && sectorOf(...w.at) === 'main').map((w) => ({ id: w.id, at: w.at, y: w.at[1], d: startOff(reachOf(w), w.solid === false ? 0 : (DEEP_SOLIDS.find((o) => o.id === w.id)?.r ?? w.r)) })),
-  // (and 60 off each region's beacon, regions.js, out among the places:
-  // since the spread they're a long way apart, and a new pilot starts out
-  // where the waypoints are, so the universe is peopled, not crowded)
-  ...REGIONS.slice(1).map((r) => ({ id: `beacon:${r.id}`, at: r.hub, y: r.hub[1], d: 60 })),
 ];
 // the near edge of the home system, facing its middle: where a ship starts
 // unless told otherwise
@@ -377,13 +384,60 @@ export function spawn(id, start = HOME_EDGE) {
 // drive, and how hard the brakes and coasting bite there; what's solid and
 // where the autopilot can go). Another map brings its own, the same shape
 // (the galaxy's star systems: galaxy/space.js), to step() and autopilot().
-export const SPACE = { edge: EDGE, ceilingAt, openness, driveAt, driveAlong, homeAt, boostAt, brakeAt, coastAt, approachAt, solids: SOLIDS, goals: GOALS };
+// `roof` is what turns it back above and below (none: it flies on up or
+// down for ever); a space with no `roof` key has its `ceilingAt` for one
+// (the galaxy's), and `ceilingAt` is also where things are placed under it
+export const SPACE = { edge: EDGE, ceilingAt, roof: ceilingAt, openness, driveAt, driveAlong, homeAt, boostAt, brakeAt, coastAt, approachAt, solids: SOLIDS, goals: GOALS };
+const roofOf = (space) => ('roof' in space ? space.roof : space.ceilingAt);
 // and the map with the Expanse past its edge (expanse/gen): nothing turns the
 // ship back at the main map's edge, it flies on out into the generated
-// sectors; the Rick and Morty sector stays a pocket, its edge a wall from
-// both sides (in through its portal, as ever)
-export const OPEN_SPACE = { ...SPACE, expanse: true };
+// sectors, and nothing above or below anywhere (home is a ball, homeAt3, and
+// its ceiling no longer closes the drive); the Rick and Morty sector stays a
+// pocket, its edge a ball and a wall from both sides (in through its
+// portal, as ever)
+const OPEN = { roof: false, round: true };
+export const OPEN_SPACE = {
+  ...SPACE,
+  expanse: true,
+  roof: null,
+  homeAt: homeAt3,
+  driveAlong: (x, y, z, f) => driveAlong(x, y, z, f, OPEN),
+  driveAt: (x, y, z) => driveAlong(x, y, z, null, OPEN),
+};
 const POCKET = SECTORS.rickmorty;
+
+// A ship's tiers (ships/profiles.js's coreStats). Its engines and its
+// agility come in on the tune (`input.tune.core`: { engines, agility }, 1
+// each as it comes), held to CORE_CAP, on top of what the parts do: the
+// boost, the cruise and the getting up to them times the engines, the turns
+// times the agility. Its pulse drive is the space's (pulsedSpace), so the
+// autopilot plans its stops on it too.
+export const CORE_CAP = { engines: [0.85, 1.5], agility: [0.85, 1.2] };
+const cored = (core) => ({
+  engines: clamp(Number.isFinite(core?.engines) ? core.engines : 1, ...CORE_CAP.engines),
+  agility: clamp(Number.isFinite(core?.agility) ? core.agility : 1, ...CORE_CAP.agility),
+});
+// The pulse drive a ship's tier gives, `k` times SHIP.pulse (held to
+// PULSE_CAP): a space whose open-space speed is that, and whose brakes and
+// coasting out in the open are k squared as hard, so it stops in about the
+// room it always did (the overdrive's rule). What the tier adds comes in by
+// the openness cubed, so where the drive's easing off for a place it's what
+// it always was there, and the ship still comes up on every place at the
+// speed it always did. The space itself for 1, or anything not a number.
+export const PULSE_CAP = [0.9, 4.5];
+export function pulsedSpace(space, k = 1) {
+  const m = Number.isFinite(k) ? clamp(k, ...PULSE_CAP) : 1;
+  if (m === 1) return space;
+  const pulse = SHIP.pulse * m;
+  const hard = (open) => 1 + (m * m - 1) * open;
+  return {
+    ...space,
+    pulse,
+    boostAt: (x, y, z, boost = SHIP.boost, open = space.driveAt(x, y, z)) => space.boostAt(x, y, z, boost, open) + (pulse - SHIP.pulse) * open ** 3,
+    brakeAt: (x, y, z, open = space.driveAt(x, y, z)) => space.brakeAt(x, y, z, open) * hard(open),
+    coastAt: (x, y, z, open = space.driveAt(x, y, z)) => space.coastAt(x, y, z, open) * hard(open),
+  };
+}
 
 // How far the ship carries on, boosting straight on, while hunters pull the
 // pulse drive down over `ramp` seconds (eased in, as the scene does it), till
@@ -417,11 +471,14 @@ export function step(s, input, dt, solids = SOLIDS, space = SPACE) {
   const roll = clamp(input.roll || 0, -1, 1);
   // what's fitted (held to what any fit can do)
   const tune = tuned(input.tune);
+  const core = cored(input.tune?.core);
   const surge = clamp(input.surge ?? 1, 1, 2);
-  const boost = SHIP.boost * tune.boost * surge;
-  const cruise = SHIP.cruise * tune.cruise;
-  const accelK = tune.accel * surge;
-  const agileK = tune.agility;
+  const boost = SHIP.boost * tune.boost * surge * core.engines;
+  const cruise = SHIP.cruise * tune.cruise * core.engines;
+  const accelK = tune.accel * surge * core.engines;
+  const agileK = tune.agility * core.agility;
+  // (the pulse drive's top, its push and its fall back past it: the space's, a tier's)
+  const pulse = space.pulse ?? SHIP.pulse;
   const turnK = clamp(input.turnRate ?? 1, 0.25, 3) * agileK;
   const pitchK = clamp(input.pitchRate ?? 1, 0.25, 3) * agileK;
   const rollK = clamp(input.rollRate ?? 1, 0.25, 3) * agileK;
@@ -455,7 +512,7 @@ export function step(s, input, dt, solids = SOLIDS, space = SPACE) {
     // start, all of it once it's a third of the way open: a hop between two
     // stations gets going straight away. Boosters fitted push the boost, not
     // the pulse drive, which is the same for everyone)
-    accel = input.boost ? (SHIP.accel * 1.8 * (1 + space.homeAt(s.x, s.z)) * accelK + (want > boost + 1 ? SHIP.pulseAccel * Math.min(1, open * 3) : 0)) * odK : SHIP.accel * (1 + near) * accelK; // (and up to the approach quicker)
+    accel = input.boost ? (SHIP.accel * 1.8 * (1 + space.homeAt(s.x, s.z, s.y)) * accelK + (want > boost + 1 ? SHIP.pulseAccel * (pulse / SHIP.pulse) * Math.min(1, open * 3) : 0)) * odK : SHIP.accel * (1 + near) * accelK; // (and up to the approach quicker)
   } else {
     // slowing. What the drive takes off, past what it allows the way it's
     // going (coming up on a place at pulse speed, turning toward one, held
@@ -465,7 +522,7 @@ export function step(s, input, dt, solids = SOLIDS, space = SPACE) {
     // pilot's slowing takes off (the brakes, or coasting): never less, over
     // the limit or not
     const over = Math.max(0, s.speed - limit);
-    const past = Math.max(1, s.speed / SHIP.pulse) ** 2;
+    const past = Math.max(1, s.speed / pulse) ** 2;
     const closing = dt > 0 ? Math.max(0, limit - next) / dt : 0;
     const drive = over > 0 || want >= next ? Math.min(SHIP.drop * past, over * SHIP.settle * past + 20) + closing : 0;
     const own = want >= next ? 0 : (throttle === 0 ? space.coastAt(s.x, s.y, s.z, open) : space.brakeAt(s.x, s.y, s.z, open)) * odK;
@@ -492,26 +549,36 @@ export function step(s, input, dt, solids = SOLIDS, space = SPACE) {
   if (spin > 1e-9) q = normalize(mul(q, axisAngle([tipRate / spin, rate / spin, -rollRate / spin], spin * dt)));
 
   // turned back at the edge: the nose comes round toward the middle (of
-  // the sector it's in: layout.js's SECTORS, each with an edge of its own;
-  // the main one's is space.edge)
-  const { sec, out } = sectorOut(s.x, s.z);
-  const [ox, , oz] = sec.origin;
+  // the sector it's in, by where it is in all three: layout.js's SECTORS,
+  // each with an edge of its own; the main one's is space.edge, level, and
+  // the Rick and Morty pocket's a ball round its middle, so over or under
+  // it is out of it; a position that isn't a number keys no sector, and
+  // reads as the main map's rather than throwing)
+  const sec = sectorById(sectorOf(s.x, s.y, s.z)) ?? SECTORS.main;
+  const [ox, oy, oz] = sec.origin;
+  const ball = sec.id === POCKET.id;
+  const out = Math.hypot(s.x - ox, ball ? s.y - oy : 0, s.z - oz);
   const edgeR = sec.id === 'main' ? (space.expanse ? Infinity : space.edge) : sec.edge;
   if (out > edgeR - 2) {
     const k = clamp((out - (edgeR - 2)) / 2, 0, 1);
     const f = rotate(q, NOSE);
     const level = Math.hypot(f[0], f[2]);
-    q = turnToward(q, [(-(s.x - ox) / out) * level, f[1], (-(s.z - oz) / out) * level], 2.2 * dt * k);
+    // (a ball's: straight back at its middle; a level edge's: level toward
+    // it, climbing or diving as it was)
+    const to = ball ? [-(s.x - ox) / out, -(s.y - oy) / out, -(s.z - oz) / out] : [(-(s.x - ox) / out) * level, f[1], (-(s.z - oz) / out) * level];
+    q = turnToward(q, to, 2.2 * dt * k);
   }
 
-  // the ceiling and the floor: going out toward one, the nose is never
+  // the ceiling and the floor, where the space has a roof (none: it flies
+  // on up or down for ever): going out toward one, the nose is never
   // steeper than it could still round out from by then at the speed it has
   // (so it comes round level in time), and past one it's pointed back in
+  const roof = roofOf(space);
   const y0 = s.y;
-  const ceiling = space.ceilingAt(s.x, s.z);
+  const ceiling = roof ? roof(s.x, s.z) : Infinity;
   const side = y0 < 0 ? -1 : 1;
   const room = ceiling - Math.abs(y0);
-  if (speed > 0.05) {
+  if (roof && speed > 0.05) {
     const f = rotate(q, NOSE);
     const steep = Math.asin(clamp(f[1] * side, -1, 1)); // how steeply it's going out
     const most = room <= 0 ? -0.2 : Math.acos(clamp(1 - (room * SHIP.round) / speed, -1, 1));
@@ -544,30 +611,30 @@ export function step(s, input, dt, solids = SOLIDS, space = SPACE) {
   let y = s.y + (f[1] * speed + lift) * dt;
   let z = s.z + f[2] * speed * dt;
   let v = speed;
-  const r = Math.hypot(x - ox, z - oz);
-  const ceil = space.ceilingAt(x, z);
-  let edge = s.edge && (r > edgeR - 1 || Math.abs(y) > ceil - 1); // clears once well back inside
+  const r = Math.hypot(x - ox, ball ? y - oy : 0, z - oz);
+  const ceil = roof ? roof(x, z) : Infinity;
+  // (out in the Expanse, the Rick and Morty pocket's edge is a wall, a ball: how far this frame lands from its middle)
+  const pocket = sec.expanse ? [x - POCKET.origin[0], y - POCKET.origin[1], z - POCKET.origin[2]] : null;
+  const pr = pocket ? Math.hypot(...pocket) : Infinity;
+  const wall = POCKET.edge + 2;
+  let edge = s.edge && (r > edgeR - 1 || Math.abs(y) > ceil - 1 || pr < wall + 1); // clears once well back inside, or off the pocket's wall
   if (r > edgeR) {
     x = ox + (x - ox) * (edgeR / r);
+    if (ball) y = oy + (y - oy) * (edgeR / r);
     z = oz + (z - oz) * (edgeR / r);
   }
   if (r > edgeR) {
     if (!edge) events.push({ type: 'edge' });
     edge = true;
   } else if (Math.abs(y) > ceil) edge = true; // (eased back from the ceiling or the floor without a word)
-  // (out in the Expanse, the Rick and Morty pocket's edge is a wall: kept
-  // off it, out along the line from its middle)
-  if (sec.expanse) {
-    const px = x - POCKET.origin[0];
-    const pz = z - POCKET.origin[2];
-    const pr = Math.hypot(px, pz);
-    const wall = POCKET.edge + 2;
-    if (pr < wall) {
-      x = POCKET.origin[0] + (pr > 1e-9 ? px / pr : 1) * wall;
-      z = POCKET.origin[2] + (pr > 1e-9 ? pz / pr : 0) * wall;
-      if (!edge) events.push({ type: 'edge' });
-      edge = true;
-    }
+  // (kept off the pocket's wall, out along the line from its middle)
+  if (pocket && pr < wall) {
+    const [px, py, pz] = pocket;
+    x = POCKET.origin[0] + (pr > 1e-9 ? px / pr : 1) * wall;
+    y = POCKET.origin[1] + (pr > 1e-9 ? py / pr : 0) * wall;
+    z = POCKET.origin[2] + (pr > 1e-9 ? pz / pr : 0) * wall;
+    if (!edge) events.push({ type: 'edge' });
+    edge = true;
   }
 
   // off a planet, never through it: out along the line from its middle,
@@ -635,7 +702,7 @@ export function orbiting(s, current) {
 // its brakes: the brakes all the way there count (harder where the drive's
 // open, between stations as out in deep space; weaker where something holds
 // the drive down, `hold`), not just where it is now
-// (`od`, the overdrive: a number, or what it is at (x, z) on the way)
+// (`od`, the overdrive: a number, or what it is at (x, z, y) on the way)
 function stopFrom(s, park, far, space = SPACE, od = 1, hold = null) {
   const N = 8;
   const py = park.y ?? SHIP.height;
@@ -646,7 +713,7 @@ function stopFrom(s, park, far, space = SPACE, od = 1, hold = null) {
     const [x, y, z] = [park.x + (s.x - park.x) * k, py + (s.y - py) * k, park.z + (s.z - park.z) * k];
     const h = hold ? clamp(hold(x, y, z), 0, 1) : 0;
     const o = space.driveAt(x, y, z) * (1 - h);
-    const odHere = typeof od === 'function' ? od(x, z) : od;
+    const odHere = typeof od === 'function' ? od(x, z, y) : od;
     v2 += 2 * 0.7 * space.brakeAt(x, y, z, o) * (odHere > 1 ? overdriveAt(o, 1 + (odHere - 1) * (1 - h)) ** 2 : 1) * step;
   }
   return Math.sqrt(v2);
@@ -659,11 +726,12 @@ const NO_SOLIDS = [];
 // its middle (as wide as it is at the stop's height, as the autopilot reads
 // a solid), to a unit past where the autopilot steers clear of it (so it
 // can settle there); facing the way it did. The stop itself when none has.
+export const clearOf = (r) => r + SHIP.radius + Math.max(1, r * 0.3) + 1; // how far off a moving solid's middle a stop is left be
 export function clearPark(park, moving) {
   let p = park;
   for (const o of moving) {
     const py = p.y ?? SHIP.height;
-    const need = o.r + SHIP.radius + Math.max(1, o.r * 0.3) + 1;
+    const need = clearOf(o.r);
     const dy = py - o.at[1];
     const rr = need * need - dy * dy;
     if (rr <= 0) continue;
@@ -724,14 +792,16 @@ export function autopilot(s, id, park = GOALS[id] && parkAt(id, [s.x, s.z]), spa
   // system, and the stop is planned for that, not for the overdrive's brakes
   // all the way in)
   const odMax = clamp(od, 1, OVERDRIVE);
-  const odFor = space.homeAt(park.x, park.z) >= 1 ? (x, z) => 1 + (odMax - 1) * (1 - space.homeAt(x, z)) : () => odMax;
-  od = odFor(s.x, s.z);
+  const odFor = space.homeAt(park.x, park.z, park.y ?? SHIP.height) >= 1 ? (x, z, y) => 1 + (odMax - 1) * (1 - space.homeAt(x, z, y)) : () => odMax;
+  od = odFor(s.x, s.z, s.y);
   const tx = park.x - s.x;
   const tz = park.z - s.z;
   const dist = Math.sqrt(tx * tx + tz * tz);
   // up or down to the planet's height (and no lower or higher than it can
-  // go here: the home system's floor and ceiling are near)
-  const ceil = space.ceilingAt(s.x, s.z) - 2;
+  // go here, where the space has a roof: the home system's floor and
+  // ceiling are near)
+  const roof = roofOf(space);
+  const ceil = roof ? roof(s.x, s.z) - 2 : Infinity;
   const ty = clamp(park.y ?? SHIP.height, -ceil, ceil) - s.y;
   if (dist < 0.4 && Math.abs(ty) < 0.4) {
     // there: stop, level off and turn to face it (nudged up or down the last little bit)
@@ -794,7 +864,7 @@ export function autopilot(s, id, park = GOALS[id] && parkAt(id, [s.x, s.z]), spa
     if (along < 0 || along > stopping + r) continue;
     const cross = ox * hz - oz * hx;
     const clear = r + SHIP.radius + Math.max(0.8, r * 0.2);
-    if (Math.abs(cross) > clear) continue;
+    if (Math.abs(cross) > clear || along > stopping + Math.sqrt(clear * clear - cross * cross)) continue; // (where it points comes within that before it could stop: not a giant beside it, ship.giant.test.js)
     danger = true;
     const side = Math.sign(cross) || 1;
     dx += -side * hz * 2.5;
@@ -802,9 +872,13 @@ export function autopilot(s, id, park = GOALS[id] && parkAt(id, [s.x, s.z]), spa
   }
   // the way to go: round what's in the way, and up or down to its height
   // on the way, mostly early (aiming at a point further up or down than it
-  // is), easing in
+  // is), easing in. Under a roof, no steeper than 1.2 radians; with none,
+  // nearly straight up or down (a stop far above or below is climbed to, not
+  // circled under: at 1.2, over it, its nose is never on the way, and it
+  // weaves round under it at cruise)
   const hl = Math.hypot(dx, dz) || 1;
-  const rise = clamp(Math.atan2(ty * 2.5 - (s.vy || 0) * 0.4, Math.max(dist, 1)), -1.2, 1.2);
+  const steepest = roof ? 1.2 : 1.5;
+  const rise = clamp(Math.atan2(ty * 2.5 - (s.vy || 0) * 0.4, Math.max(dist, 1)), -steepest, steepest);
   const dir = [(dx / hl) * Math.cos(rise), Math.sin(rise), (dz / hl) * Math.cos(rise)];
   const nose = rotate(fromAngles(s.heading, s.pitch || 0, s.bank || 0), NOSE);
   const off = Math.acos(clamp(nose[0] * dir[0] + nose[1] * dir[1] + nose[2] * dir[2], -1, 1));
@@ -816,7 +890,7 @@ export function autopilot(s, id, park = GOALS[id] && parkAt(id, [s.x, s.z]), spa
   // (the drive the way it's pointing: a place it's only flying past doesn't slow it)
   const open = (space.driveAlong ? space.driveAlong(s.x, s.y, s.z, nose) : space.driveAt(s.x, s.y, s.z)) * (1 - held);
   const odV = overdriveAt(open, odHeld);
-  const vmax = Math.min(stopFrom(s, park, far, space, odFor, hold), (0.9 + 1.5 * space.homeAt(s.x, s.z)) * odV * far + 0.3);
+  const vmax = Math.min(stopFrom(s, park, far, space, odFor, hold), (0.9 + 1.5 * space.homeAt(s.x, s.z, s.y)) * odV * far + 0.3);
   const brake = (off > 1.1 ? 0.15 : 1) * (danger ? 0.12 : 1);
   const limit = space.boostAt(s.x, s.y, s.z, SHIP.boost, open) * odV;
   const top = Math.min(vmax, limit) * brake;

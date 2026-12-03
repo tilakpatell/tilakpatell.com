@@ -8,6 +8,16 @@ export const PACK = {
     '/models/albuquerque/jesse.glb',
     '/models/albuquerque/jesse-lab.glb',
     '/models/wardrobe/portalgun.glb',
+    // (the town round the street's street lights, signs, flowers, bushes and rocks: world/town/scene.js)
+    '/models/quaternius/props/street.glb',
+    '/models/quaternius/nature/flowers.glb',
+    '/models/quaternius/nature/trees.glb',
+    '/models/quaternius/nature/rocks.glb',
+    // (and the dimensions' worlds' grass, mushrooms, city and space props: world/dimensions/surround.js's QUATERNIUS)
+    '/models/quaternius/nature/grass.glb',
+    '/models/quaternius/nature/mushrooms.glb',
+    '/models/quaternius/props/city.glb',
+    '/models/quaternius/props/space.glb',
     '/audio/clips/what-is-my-purpose.mp3',
     '/audio/clips/im-mr-meeseeks.mp3',
     '/audio/clips/wubba-lubba-dub-dub.mp3',

@@ -30,7 +30,6 @@ export const NPC = {
   run: 12 * PACE, // or faster than this for a moment (well past cruise: boosting)
   overtake: 6 * PACE, // how much faster than you one keeping up with you goes, to get alongside
   headOff: 8 * PACE, // and one cutting in ahead of you
-  wanted: 2.5, // heat (what you've shot down lately) at which an inspector's scan finds you wanted
   pass: 5, // seconds between a nemesis's passes
   jink: 1.4, // seconds in front of your nose before a nemesis jinks away
   summon: 0.6, // of its hull left, and a nemesis falls back and calls its friends in (its second phase)

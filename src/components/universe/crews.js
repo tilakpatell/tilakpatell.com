@@ -16,6 +16,8 @@
 // styles.js): the X-wing and the Falcon on the site's jump to lightspeed,
 // Rick's cruiser through a portal, the RV crystallising into Blue Sky.
 
+import { EVENT_LINES } from './events/lines';
+
 export const CREWS = [
   {
     id: 'cruiser',
@@ -842,6 +844,10 @@ export const CREWS = [
         ['morty', 'Rick, a guy in a cape just flew past us. Fast.'],
         ['rick', 'Viltrumites, Morty. Don’t make eye contact. Don’t make any contact.'],
       ],
+      potter: [
+        ['morty', 'Rick, there’s a castle down there, all lit up over a lake! And owls, Rick. So many owls.'],
+        ['rick', 'A school for wizards, Morty. Seven years of homework and the stairs move. Hard pass.'],
+      ],
     },
   },
   {
@@ -1588,6 +1594,10 @@ export const CREWS = [
         ['luke', 'Two of them, flying round it with no ships at all.'],
         ['r2', '[an alarmed, rising whistle]'],
       ],
+      potter: [
+        ['luke', 'A red train winding through the hills to a castle on a lake. That looks like a place to learn things.'],
+        ['r2', '[a hopeful, rising beep]'],
+      ],
     },
   },
   {
@@ -2293,6 +2303,10 @@ export const CREWS = [
       invincible: [
         ['han', 'A guy who punches through starships with his bare hands. Let’s not, Chewie.'],
         ['chewie', '[a worried moan]'],
+      ],
+      potter: [
+        ['han', 'They send the post by owl down there. And people say the Falcon’s unreliable.'],
+        ['chewie', '[a long, amused growl]'],
       ],
     },
   },
@@ -3110,6 +3124,10 @@ export const CREWS = [
         ['jesse', 'Yo, that dude just flew through a building.'],
         ['walt', 'Then we do not owe him money, Jesse. Keep it that way.'],
       ],
+      potter: [
+        ['jesse', 'Yo, Mr. White, there’s a whole castle down there on a lake. Is that a school?'],
+        ['walt', 'A boarding school with Potions on the timetable, Jesse. I would have run that department in a week.'],
+      ],
     },
   },
 ];
@@ -3140,6 +3158,10 @@ export const parseShip = (id) => (typeof id === 'string' && BY_ID.has(id) ? id :
 // something on 'foot' (by what: 'land', 'out', 'squad', 'kill' (`sub`: by
 // kind, or any), 'hurt', 'down', 'up', 'cleared', 'swap' (`sub`: who's
 // played now), 'far', 'nowhere' or 'in'). An exchange, or null.
+// An event out in the generated universe has its lines in events/lines.js,
+// read after the crew's own: where the crew's own row is keyed by `sub` and
+// has none for this one, the new event's of that id are said (the war
+// front's `battle` and a battle out there, said with `sub` 'out').
 export function linesFor(crew, event, id, sub, more) {
   if (!crew) return null;
   if (event === 'arrive') return crew.arrive[id] ?? null;
@@ -3149,7 +3171,9 @@ export function linesFor(crew, event, id, sub, more) {
   if (event === 'hunted') return crew.hunted?.[id] ?? null;
   if (event === 'crashInto') return crew.crashInto?.[id] ?? crew.crash ?? null;
   if (event === 'event') {
-    const f = crew.events?.[id];
+    let f = crew.events?.[id];
+    const out = EVENT_LINES[crew.id]?.[id];
+    if (!f || (out && sub != null && !Array.isArray(f) && !Object.hasOwn(f, sub))) f = out;
     if (!f) return null;
     return Array.isArray(f) ? f : (f[sub] ?? f.any ?? Object.values(f)[0] ?? null);
   }

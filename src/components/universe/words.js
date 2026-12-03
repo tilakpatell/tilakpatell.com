@@ -8,6 +8,16 @@
 // their own words; when one is next rewritten, it should read this.
 export const ABOUT = 'the stations round the sun are my pages, and the planets out in deep space are worlds I love';
 
+// The first minute (arrival/): the line a new pilot reads as they arrive in
+// the Core, parked at the home system's edge facing its stations
+// (arrival/parks.js), and a returning pilot's as they come back where they
+// left off; and the supergiant rising behind the home system, by name.
+export const ARRIVAL_WORDS = {
+  giant: 'Tempest', // (the arrival's supergiant: expanse/gen/arrivalGiant.js's row says the same)
+  here: 'The home system: my pages round the sun, with Tempest rising behind them',
+  back: (name) => (name ? `Back where you left off: ${name}` : 'Back where you left off'),
+};
+
 // The nav map, its views, and the way back from it to the 3D scene.
 export const NAV = {
   name: 'Nav map',
@@ -15,6 +25,15 @@ export const NAV = {
   view: 'Nav map view', // the chart's group, for a screen reader
   back: 'Universe view', // the button that closes it
   out: 'Out to the universe', // from a star system or the Curve back to the whole chart
+  mode: 'Show the places as', // a phone's two ways to see them
+  list: 'List',
+  chart: 'Chart',
+  tap: 'Tap a place for its card. The list has every one by name.', // under a phone's chart
+  // the one press that takes a pilot far out back to the Core: always the jump
+  home: 'Fly home',
+  homeTitle: 'Jump back to the home system',
+  homeWait: (s) => `Jumping home in ${s} s`, // (pressed while the jump charges)
+  homeJammed: 'Jumping home once you’ve shaken off the hunters', // (pressed while hunters jam it: JAMMED)
 };
 
 // The flight round every stop, nearest first (not "the tour": that is the
@@ -37,3 +56,308 @@ export const jumpState = (ready, wait) => (ready ? 'Jump: ready' : `Jump: chargi
 
 // No ship yet: the one way to say how to get one.
 export const PICK_A_SHIP = 'Pick a ship to fly out to it.';
+
+// The crew's ships by name, as the scene says them on foot: the parked ship's
+// label, and the prompt to get back in.
+export const SHIP_NAMES = { rv: 'The RV', cruiser: 'The cruiser', xwing: 'The X-wing', falcon: 'The Falcon' };
+
+// Landing: flying into a planet's air too fast, and the generated planets
+// that won't take you (a giant has no ground; nothing in a pocket universe
+// lands), then on the planet flight's page, climbing out of the air and
+// finding somewhere flat to set down.
+export const LAND_WORDS = {
+  hot: (name) => `Too fast to fly into ${name}: ease off the boost`,
+  gas: (name) => `${name} is a gas giant: there’s no ground under its clouds to come down on.`,
+  pocket: 'Nothing lands in a pocket universe. Its planets are there to look at.',
+  leaving: (name) => `Leaving ${name}’s air`,
+  rough: 'Too rough to set down here. Find flatter ground.',
+};
+
+// On foot: the prompts to set the ship down, get out, get back in and take
+// off, the way back to the parked ship (its name, from SHIP_NAMES, and how
+// far), and the touch stick's name while it walks.
+export const FOOT_WORDS = {
+  land: 'Land',
+  out: 'Get out',
+  in: (ship) => `Get back in ${ship?.replace(/^The /, 'the ') ?? 'the ship'}`,
+  takeoff: 'Take off',
+  back: (ship, m) => `${ship ?? 'The ship'} · ${m}`,
+  walk: 'Walk',
+};
+
+// A Rick and Morty sector planet's way in and out, as its card and the nav
+// map say it: a whole world (universes.js's `big`) is the cruiser's to land
+// on, the rest are walked into (the guide's planet page says the same).
+export const moonWay = (moon) =>
+  moon.big
+    ? 'It’s a whole world: the cruiser sets down and you climb out as Rick, Morty beside you; take off again and you’re back out in space.'
+    : 'Land on it and you’re straight into it, on foot as Morty, with something to do there; its own portal brings you back out to space.';
+
+// A generated place's card (places/cards.js): what each star, planet, moon,
+// station and thing out in the endless universe is called, the line about it,
+// its facts and its buttons, and the card a link shows before the scene has
+// found the place, or with no scene to find it.
+const count = (n, word) => (n ? `${n} ${word}${n === 1 ? '' : 's'}` : `no ${word}s`);
+// Lane 4a's things in space: what E does there, and what's said when it does.
+const LORE = [
+  'The signs say the stars here were moved, once, by hand.',
+  'A map, cut in stone, of a sky that hasn’t been seen for a million years.',
+  'Names, thousands of them, and the last one left unfinished.',
+  'A warning, repeated in seven scripts: do not wake the deep one.',
+  'A count of days that stops at the day this slab was set here.',
+  'Instructions for building a gate. Half the stone is missing.',
+  'A poem about the cold between the galaxies. It rhymes in no tongue you know.',
+  'The same face, over and over, smaller each time.',
+  'A record of a trade: one star for one song.',
+  'A list of worlds. Three of them are ones you’ve been to.',
+  'A promise to come back. It’s signed with a handprint of six fingers.',
+  'Nothing but a spiral, worn smooth by hands.',
+];
+export const THINGS = {
+  verb: { mine: 'Mine', salvage: 'Salvage', scan: 'Scan', follow: 'Follow the signal', hail: 'Hail', survey: 'Survey', probe: 'Probe the anomaly', search: 'Search the moon', harvest: 'Harvest' },
+  surveyed: (name, facts) => `Surveyed ${name}. ${facts.join(' · ')}.`,
+  probed: (name, id) => `${name}: ${{ gravity: 'the probe falls up and comes back heavier', timeslip: 'the probe comes back a day older than it left', mirror: 'the probe sends back pictures of a planet that isn’t here', song: 'the probe records the ground singing, the same twelve notes', ghostlight: 'the probe follows the lights and they follow it back' }[id]}. The readings are worth something.`,
+  searched: (name, kind) => `${name}: ${{ cache: 'a cache, sealed and still full', wreck: 'a wreck under the dust, its logs intact', signal: 'the signal’s source, a beacon older than anyone’s maps', machine: 'a machine, still running, that stops when you land' }[kind]}.`,
+  hazard: (name, h) => `Low over ${name}: ${PLACE.danger(h.id, h.level).toLowerCase()}. The shields are taking it.`,
+  braved: (name) => `You rode out ${name}’s worst. The readings are worth something.`,
+  prompt: (verb, name) => `E: ${THINGS.verb[verb]} · ${name}`,
+  did: ({ verb, pay, lore, leads, trap, name }) => {
+    if (verb === 'mine') return pay ? 'Ore aboard. Worth something at any station.' : 'You’ve taken all this field will give for now.';
+    if (verb === 'salvage') return !pay ? `Nothing left worth taking from ${name}.` : trap ? `Salvaged ${name}. Something on it has woken up.` : `Salvaged ${name}.`;
+    if (verb === 'scan') return lore !== undefined ? LORE[lore % LORE.length] : pay ? `Scanned ${name}: the logs are worth something.` : `Already scanned ${name}.`;
+    if (verb === 'follow') return leads === 'distress' ? 'A distress call. Somebody out here needs help.' : 'A signal with coordinates in it. Something’s hidden out there.';
+    return `${name} answers your hail.`;
+  },
+  tail: 'Through the comet’s tail: ice samples aboard.',
+  beam: (kind) => (kind === 'magnetar' ? 'A magnetar’s beam: your screens scramble.' : 'A pulsar’s beam sweeps over you: your screens scramble.'),
+  jet: 'Inside a quasar’s jet: the shields are burning off.',
+  thrown: (key) => `Through the wormhole. You’re in ${key}, a long way from where you were.`,
+};
+
+// the events out in the generated universe (director.js, events/): the
+// HUD's notes, and every event's name (`name`: what the registry lists and
+// the map shows, one for each of the director's thirty)
+export const EVENT = {
+  stranded: 'A distress beacon: someone’s stranded out there',
+  saved: 'They’re safe: they’ll remember it',
+  treasure: 'A signal: something worth finding',
+  cache: 'A cache, and it’s yours',
+  wormhole: 'A wormhole has opened: fly into it before it closes',
+  thrown: (n) => `Thrown ${n} sectors from where you were`,
+  trader: (who, where) => `${who} has a deal at ${where}: J to go`,
+  noTrader: 'No trader out here: nobody to deal with, or no station near',
+  waylaid: 'Pulled out of the jump: pirates',
+  smuggler: 'The law’s after a runner: help either side',
+  battle: (a, b) => `${a} and ${b} are fighting: pick a side`,
+  picked: (who) => `You’re with ${who}`,
+  derelict: 'The derelict’s powering up',
+  storm: 'An ion storm front: your shields are draining',
+  tidal: 'Caught in the pull: throttle up',
+  noHole: 'No black hole near: nothing to pull you in',
+  migration: 'A migration: give them room',
+  bloom: 'Something’s glowing out there',
+  noRoom: 'No room for it here: too much in the way',
+  name: {
+    hunt: 'Hunters',
+    destroyer: 'A capital ship',
+    council: 'The Council of Ricks',
+    roadblock: 'A DEA roadblock',
+    distress: 'Someone in trouble',
+    convoy: 'A convoy',
+    comet: 'A comet',
+    supernova: 'A supernova',
+    flare: 'A solar flare',
+    rift: 'A rift',
+    leviathan: 'Leviathans',
+    meteors: 'A meteor stream',
+    bounty: 'A bounty hunter',
+    remover: 'The Planet Remover',
+    minefield: 'A minefield',
+    escort: 'An escort',
+    eclipse: 'An eclipse',
+    waylay: 'Pirates',
+    stranded: 'A distress beacon',
+    battle: 'A battle',
+    derelict: 'A derelict',
+    wormhole: 'A wormhole',
+    cometpass: 'A comet, close',
+    stormfront: 'An ion storm front',
+    bloom: 'A bloom',
+    trader: 'A trader',
+    migration: 'A migration',
+    tidal: 'A black hole’s pull',
+    treasure: 'A signal',
+    smuggler: 'A smuggler',
+  },
+};
+
+// a long jump into generated space, in hops (explore/route.js): the HUD's note
+export const HOPS = {
+  going: (k, n, name) => `Hop ${k} of ${n}${name ? ` · ${name}` : ''}: past the hyperdrive’s range, it goes in hops.`,
+  last: (k, n) => `Hop ${k} of ${n}: the last.`,
+};
+// the scan, charting and the data bank (explore/): the HUD's notes
+export const EXPLORE = {
+  charted: (id, n) => `Sector charted · ${id} · +${n} data`,
+  scanned: ({ systems, things, surveyed, paid }) =>
+    paid ? `Scanned ${systems} system${systems === 1 ? '' : 's'} and ${things} thing${things === 1 ? '' : 's'}${surveyed ? ' · sector surveyed' : ''} · +${paid} data` : 'Scanned: nothing new in reach.',
+  charging: (s) => `Scanner charging · ${Math.ceil(s)} s`,
+  paid: (n) => `Exploration data sold · +${n.toLocaleString('en-GB')} ¢`,
+};
+// the ships' signatures and the cargo pod (signatures/): the HUD's notes
+export const SIGNS = {
+  portal: 'Portal gun: straight there.',
+  lab: (name) => `The lab: one more ${name.toLowerCase()}.`,
+  seized: (fine) => `Contraband found in the open and taken${fine ? `, and a fine of ${fine.toLocaleString('en-GB')} ¢` : ''}.`,
+  podTaken: (n, more) => `Cargo pod: ${n} aboard${more ? '; the hold’s full, the rest left in it' : ''}.`,
+  podLeft: 'Your cargo’s in a pod where you went down. Fly back to it and press E.',
+};
+// a docked station's market (places/MarketTab.jsx)
+const credits = (n) => `${n.toLocaleString('en-GB')} ¢`;
+const POCKET_NAME = { curve: 'the Curve', starwars: 'the Star Wars galaxy' };
+export const MARKET = {
+  title: 'Market',
+  opening: 'The market’s opening…',
+  type: (name) => `${name} station`,
+  hold: (used, room) => `Hold ${used} / ${room}`,
+  buy: (p) => `Buy · ${credits(p)}`,
+  sell: (p) => `Sell · ${credits(p)}`,
+  sellAll: 'Sell all',
+  dump: 'Dump one',
+  bought: (name, p) => `Bought one ${name.toLowerCase()} for ${credits(p)}.`,
+  sold: (n, name, got) => `Sold ${n} ${name.toLowerCase()} for ${credits(got)}.`,
+  dumped: (name) => `Dumped one ${name.toLowerCase()}.`,
+  // a trader's hail (market/events.js's dealAt): the station it points you to pays well for one good a while
+  deal: (name, minutes) => `They’re paying well for ${name.toLowerCase()} there, for ${minutes} minutes`,
+  // the delivery contracts (market/contracts.js)
+  jobs: 'Contracts',
+  offer: (o, name) => `${o.n} ${name.toLowerCase()} to ${o.toLabel ?? 'a station you know'}${o.toPocket ? `, in ${POCKET_NAME[o.toPocket] ?? 'another universe'}` : o.d === 0 ? ', this sector' : `, ${o.d} sector${o.d === 1 ? '' : 's'} off`}`,
+  offerTerms: (o) => `Pays ${credits(o.pay)} in ${o.minutes} min · a ${credits(o.deposit)} deposit, back on delivery`,
+  take: 'Take it',
+  flyThere: 'Fly there',
+  // the hull's wear and its repair at a dock (ships/repairs.js)
+  worn: (pct, slower) => `Hull ${pct}% worn: the shields come back ${slower}% slower`,
+  repair: (p) => `Repair · ${credits(p)}`,
+  repaired: (p) => `Repaired for ${credits(p)}: the hull’s sound again.`,
+  flyTo: (label) => `Fly to ${label ?? 'that station'}`,
+  took: (o, name) => `Loaded: ${o.n} ${name.toLowerCase()}. Deliver to ${o.toLabel ?? 'the station'} in ${o.minutes} minutes.`,
+  onJob: (j, name, left) => `${j.n} ${name.toLowerCase()} to ${j.toLabel ?? 'a station'} · ${left ? `${left} min left` : 'late'}`,
+  deliver: (paid) => `Deliver · ${credits(paid)}`,
+  delivered: (paid) => `Delivered: ${credits(paid)}, the deposit and the pay.`,
+  jobWhy: { shop: 'The market’s opening…', taken: 'You’ve taken that one already.', most: 'Three jobs at a time: deliver one first.', room: 'Not enough room in the hold.', credits: 'Not enough credits for the deposit.', short: 'The goods for it aren’t all aboard.' },
+  // the trade log's tip under a good: the best a station you've docked at pays now (market/tips.js)
+  tip: ({ sell, label, d, pocket }) => `${credits(sell)} at ${label ?? 'a station you know'}${pocket ? `, in ${POCKET_NAME[pocket] ?? 'another universe'}` : d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`}`,
+  why: { shop: 'The market’s opening…', unsold: 'They don’t sell that here.', room: 'The hold’s full.', credits: 'Not enough credits.', none: 'Nothing of that to sell.' },
+};
+
+// the hold (market/): what mining and salvage put in it, and when there's no room
+export const HOLD = {
+  stowed: (list) => `Into the hold: ${list}.`,
+  full: 'The hold’s full. Sell at a station, or dump something.',
+  minedOut: 'This field is mined out for now. Come back in a couple of hours.',
+  stripped: (name) => `${name ?? 'This wreck'} has been stripped already.`,
+  closed: 'The hold’s not ready yet.',
+  workedOut: 'Worked out here for now. Come back in a couple of hours.',
+};
+
+export const PLACE = {
+  star: { O: 'Blue giant', B: 'Blue giant', A: 'White star', F: 'Yellow-white star', G: 'Yellow star', K: 'Orange star', M: 'Red dwarf', 'white dwarf': 'White dwarf', neutron: 'Neutron star' },
+  system: (star) => `${star} system`,
+  planet: { rock: 'Rocky world', ice: 'Ice world', gas: 'Gas giant', lava: 'Lava world', ocean: 'Ocean world', desert: 'Desert world', forest: 'Forest world', ringed: 'Ringed giant' },
+  moon: { rocky: 'Rocky moon', icy: 'Icy moon' },
+  station: 'Station',
+  thing: { rock: 'Asteroid', ice: 'Ice shard', derelict: 'Derelict', rogue: 'Rogue planet', nebula: 'Nebula', pulsar: 'Pulsar', outpost: 'Abandoned outpost', beacon: 'Beacon', relay: 'Relay array', monolith: 'Monolith', field: 'Asteroid field', icefield: 'Ice field', comet: 'Comet', rig: 'Mining rig', fleet: 'Fleet at anchor', shipyard: 'Shipyard', pocket: 'Nebula', remnant: 'Supernova remnant', storm: 'Ion storm', herd: 'Leviathan herd', swarm: 'Swarm', debris: 'Battle debris', magnetar: 'Magnetar', protostar: 'Forming star', wormhole: 'Wormhole', hole: 'Black hole', arc: 'Ringworld arc', hulk: 'Derelict hulk', giant: 'Supergiant', dyson: 'Dyson swarm', dwarf: 'Brown dwarf', quasar: 'Quasar', default: 'Something in space' },
+  about: {
+    system: ({ star, planets, station, held, companions = [] }) => `${/^[aeiou]/i.test(star) ? 'An' : 'A'} ${[star.toLowerCase(), ...companions.map((c) => `${/^[aeiou]/i.test(c) ? 'an' : 'a'} ${c}`)].join(', ').replace(/, ([^,]*)$/, ' and $1')} with ${count(planets, 'planet')}${station ? ' and a station' : ''}, held by ${held}.`,
+    planet: ({ type, system, moons, rings }) => `${type} round ${system}, with ${count(moons, 'moon')}${rings ? ' and rings' : ''}.`,
+    moon: ({ type, planet, system }) => `${type} of ${planet}, round ${system}.`,
+    mined: ({ planet }) => `A moon of ${planet} mined out by someone long gone: its scars cut deep, a few of their rigs still lit.`,
+    station: ({ system, held }) => `A station over ${system}’s star, held by ${held}. Dock for the hangar and the shop.`,
+    rock: 'A drifting rock, pitted and slow.',
+    ice: 'A shard of ice, catching the light.',
+    derelict: 'A dead ship, drifting. Nobody aboard answers.',
+    rogue: 'A planet with no star of its own, dark and cold.',
+    nebula: 'A cloud of gas and dust. Not solid: fly right through it.',
+    pulsar: 'A dead star, spinning, its beams sweeping round.',
+    outpost: 'An outpost nobody runs any more. Some of it might still be worth taking.',
+    beacon: 'A beacon, blinking. Something out here is calling for someone.',
+    relay: 'A relay array, still listening. Worth a scan.',
+    monolith: 'A dark slab older than the stars round it, cut all over with signs.',
+    field: 'A drift of rock round the edge of a system. Shoot a rock for its ore.',
+    icefield: 'A drift of ice shards. Shoot one for what’s frozen inside.',
+    comet: 'A comet on its long way round, its tail pointing away from its star.',
+    rig: 'A mining rig on a big rock, its haulers coming and going.',
+    fleet: 'Ships at anchor, flying their colours. Hail them.',
+    shipyard: 'A hull going up in its scaffold, the cranes still working.',
+    pocket: 'A pocket of glowing gas. Fly in.',
+    remnant: 'The shell a star threw off when it blew. Fly through it.',
+    storm: 'An ion storm, drifting. Inside it the shields drain.',
+    herd: 'A herd of space leviathans going their own way.',
+    swarm: 'Glowing drifters that live in the nebula.',
+    debris: 'What’s left of an old battle. Salvage what you can.',
+    magnetar: 'A dead star with a field strong enough to scramble a ship’s screens.',
+    protostar: 'A star still forming in its disc of dust.',
+    wormhole: 'A tear in space. Fly in and it throws you far away, one way only.',
+    hole: 'A black hole, its disc burning round the dark.',
+    arc: 'A ringworld left unfinished: a band of land as wide as a world, curving round nothing.',
+    hulk: 'A dead ship the size of a moon.',
+    giant: 'A gas giant big enough to swallow a system, a storm turning on its face.',
+    dyson: 'A star wrapped in a swarm of collectors, most of its light caught.',
+    dwarf: 'A failed star, too small to burn: a dull red glow through bands of cloud.',
+    quasar: 'A black hole feeding so hard its core outshines a galaxy, two jets blazing from its poles. Keep out of the jets.',
+    default: 'Out here between the stars.',
+  },
+  held: (name) => name.replace(/^The /, 'the '), // (a faction's name mid-sentence)
+  hazard: { storm: 'Ion storms', pirates: 'Pirates', minefield: 'A minefield' },
+  traffic: (k) => (k >= 0.66 ? 'Busy' : k >= 0.33 ? 'Some' : 'Quiet'),
+  facts: { system: 'System', planet: 'Planet', planets: 'Planets', moons: 'Moons', rings: 'Rings', held: 'Held by', traffic: 'Traffic', hazard: 'Hazard', mined: 'Mined', resources: 'Resources', rare: 'Rare find', anomaly: 'Anomaly', ruins: 'Ruins', secret: 'A moon’s secret', station: 'Station', danger: 'Danger' },
+  good: { organics: 'Organics' },
+  anomaly: { gravity: 'Gravity runs wrong here', timeslip: 'Clocks drift in orbit', mirror: 'The sky shows another world', song: 'The ground sings on the radio', ghostlight: 'Lights move on the night side' },
+  secret: (moon, kind) => `${moon}: ${{ cache: 'a hidden cache', wreck: 'a buried wreck', signal: 'a signal from under the ice', machine: 'an old machine, still running' }[kind]}`,
+  danger: (id, level) => `${{ radiation: 'Radiation', quakes: 'Quakes', duststorms: 'Dust storms', heat: 'Heat', blizzards: 'Blizzards', cold: 'Deep cold', predators: 'Predators', spores: 'Spores', storms: 'Storms', crushing: 'Crushing winds', debris: 'Ring debris', pirates: 'Pirates' }[id]}${['', '', ', bad', ', deadly'][level] ?? ''}`,
+  mined: 'Stripped by someone long gone',
+  yes: 'Yes',
+  fly: 'Fly here',
+  dock: 'Dock here',
+  hangar: 'Hangar and shop',
+  docked: (name) => `Docked at ${name} · H for the hangar and shop`,
+  plotting: 'Plotting a course…', // (a link's card while the scene finds the place)
+  flat: 'Out in the endless universe. Fly here in 3D.', // (a link's card with 3D off, failed or lost: no scene runs to find it)
+};
+
+// The nav map's chart: its tools, its readout of where the ship is (its
+// sector, lib/space/address.js, and how far above or below the disc the
+// hand-made places sit in), its keys, and the way back's name (the wormhole,
+// or the point, a throw took you from). ("3D view" is retired: the chart
+// tilts and turns, and looks straight down again.) And the side panel's:
+// whose space the ship is in (lane 4b's holder, as a place's card says it),
+// what the law there has on you, and the search's line while the places you
+// know are still being found.
+export const CHART_WORDS = {
+  tools: 'Chart',
+  // (a generated planet's traits under its name: places/genMarks.js's glyphs)
+  tags: { surveyed: 'surveyed', anomaly: 'an anomaly', rare: 'a rare find', exotic: 'something strange', ruins: 'ruins', secret: 'a moon’s secret', station: 'a station', hazard: 'dangerous' },
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  toShip: 'Back to the ship',
+  flat: 'Look straight down',
+  wide: 'Expand the chart',
+  narrow: 'Bring the panel back',
+  tilt: 'Tip the chart back up',
+  squares: (n) => `A square: ${n === 1 ? '1 sector' : n > 1 ? `${n} sectors` : `1/${Math.round(1 / n).toLocaleString('en-US')} sector`}`,
+  fit: 'Show everything',
+  sector: ([sx, sy, sz]) => `Sector ${[sx, sy, sz].map((n) => String(n).replace('-', '−')).join(', ')}`,
+  height: (far, side) => (side === 0 ? 'Level with the disc' : `${far} ${side > 0 ? 'above' : 'below'} the disc`),
+  keys: 'zoom in and out, 0 back to the ship',
+  cameFrom: 'Where you came from',
+  holder: (name) => `${PLACE.facts.held} ${PLACE.held(name)}`,
+  // the law where the ship is (wanted.js: it's a sector's): the stars on
+  // you and the bounty known here, a haven's no law, and where else there's a price on you
+  law: {
+    wanted: (stars, bounty) => `Wanted ${'★'.repeat(stars)} in this sector${bounty ? `: ${bounty.toLocaleString('en-US')} ¢ on your head` : ''}`,
+    bounty: (bounty) => `${bounty.toLocaleString('en-US')} ¢ on your head in this sector`,
+    lawless: 'A pirate haven: nobody’s law runs here',
+    elsewhere: (list) => `Bounties elsewhere: ${list.map((n) => `${n.name} ${n.bounty.toLocaleString('en-US')} ¢`).join(', ')}`,
+  },
+  looking: 'Still looking through the places you know…',
+};

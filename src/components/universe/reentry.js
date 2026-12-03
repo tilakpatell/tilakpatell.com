@@ -382,9 +382,17 @@ export function createReentry({ small = false, reduced = false } = {}) {
   white.visible = false;
   white.renderOrder = 1000;
   // placed on the camera as it's drawn (shaken and all, by whatever shakes
-  // it), not as it was asked to be, so no shake can carry the lens through it
-  const whiteAt = new THREE.Matrix4().makeTranslation(0, 0, -WHITE_AT).multiply(new THREE.Matrix4().makeScale(WHITE_SIZE, WHITE_SIZE, 1));
-  white.onBeforeRender = (renderer, scene, camera) => white.matrixWorld.multiplyMatrices(camera.matrixWorld, whiteAt);
+  // it), not as it was asked to be, so no shake can carry the lens through it;
+  // and in front of its near plane, whatever that is (on foot it's 0.004, so
+  // WHITE_AT; flying in the universe it's 0.06 or more, which would cut it off)
+  const whiteAt = new THREE.Matrix4();
+  const whiteScale = new THREE.Matrix4();
+  white.onBeforeRender = (renderer, scene, camera) => {
+    const at = Math.max(WHITE_AT, camera.near * 2);
+    const k = (WHITE_SIZE / WHITE_AT) * at;
+    whiteAt.makeTranslation(0, 0, -at).multiply(whiteScale.makeScale(k, k, 1));
+    white.matrixWorld.multiplyMatrices(camera.matrixWorld, whiteAt);
+  };
   group.add(white);
 
   // scratch, so a frame makes nothing

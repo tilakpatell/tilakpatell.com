@@ -61,7 +61,7 @@ function fakeDraw() {
   const d = { structures: new Map(), aims: new Map(), peers: [], bolts: [] };
   return Object.assign(d, {
     makeStructures: () => ({ set: (e) => d.structures.set(e.id, e), remove: (id) => d.structures.delete(id), has: (id) => d.structures.has(id), aim: (id, y, p) => d.aims.set(id, [y, p]), draw: () => {}, count: () => d.structures.size, dispose: () => {} }),
-    makePeers: () => ({ draw: (list) => (d.peers = list), count: () => d.peers.length, dispose: () => {} }),
+    makePeers: () => ({ draw: (list, at, ally = () => false, quip = () => null) => ((d.peers = list), (d.allies = list.filter((p) => ally(p.id)).map((p) => p.id)), (d.quips = list.map((p) => quip(p.id)))), count: () => d.peers.length, dispose: () => {} }),
     makeBolts: () => ({ draw: (list) => (d.bolts = list), dispose: () => {} }),
   });
 }
@@ -70,7 +70,7 @@ const hoth = { id: 'hoth', pois: [{ id: 'echo-base', name: 'Echo Base', at: [120
 const low = (extra = {}) => ({ x: 0, y: 20, z: 0, pitch: 0, yaw: 0, roll: 0, speed: 60, ...extra });
 const snap = (pressed = [], held = []) => ({ pressed: new Set(pressed), action: (name) => held.includes(name) });
 
-function world({ durable = true, loader = fakeLoader(), online = fakeOnline(), groundAt = () => 0, spec = hoth } = {}) {
+function world({ durable = true, loader = fakeLoader(), online = fakeOnline(), groundAt = () => 0, spec = hoth, signIn = async () => 'me', net } = {}) {
   const draw = fakeDraw();
   const told = [];
   let respawned = 0;
@@ -84,7 +84,8 @@ function world({ durable = true, loader = fakeLoader(), online = fakeOnline(), g
     durable: durable ? {} : null,
     makeLoader: () => loader,
     makeOnline: () => online,
-    signIn: async () => 'me',
+    signIn,
+    ...(net ? { net } : {}),
     ...draw,
   });
   shared.join('Alpha');
@@ -241,10 +242,159 @@ describe('the other pilots', () => {
     expect(w.shared.pilots()).toEqual([]);
   });
 
+  it('count your allies among them on the prompt, as the roster has them now', async () => {
+    const w = world();
+    const allies = new Set(['b']);
+    w.shared.join(null);
+    w.shared.join('Alpha', () => false, (id) => allies.has(id));
+    await flush();
+    w.online.list = [
+      { id: 'b', name: 'Bravo', pose: { x: 1, y: 2, z: 3, pitch: 0, yaw: 0, roll: 0, speed: 100 } },
+      { id: 'c', name: 'Charlie', pose: { x: 9, y: 2, z: 3, pitch: 0, yaw: 0, roll: 0, speed: 100 } },
+    ];
+    expect(w.shared.prompt(low())).toMatchObject({ others: 2, allies: 1 });
+    // (an alliance made while you're both here counts at once)
+    allies.add('c');
+    expect(w.shared.prompt(low()).allies).toBe(2);
+  });
+
+  it('hand the drawing who of them is an ally, so their wedges wear the ally green', async () => {
+    const w = world();
+    w.shared.join(null);
+    w.shared.join('Alpha', () => false, (id) => id === 'b');
+    await flush();
+    w.online.list = [
+      { id: 'b', name: 'Bravo', pose: { x: 1, y: 2, z: 3, pitch: 0, yaw: 0, roll: 0, speed: 100 } },
+      { id: 'c', name: 'Charlie', pose: { x: 9, y: 2, z: 3, pitch: 0, yaw: 0, roll: 0, speed: 100 } },
+    ];
+    w.shared.draw([0, 0, 0]);
+    expect(w.draw.allies).toEqual(['b']);
+  });
+
+  it('hand the drawing what each of them has just said, as it hands who’s an ally', async () => {
+    const w = world();
+    const said = new Map([['c', 'Watch out']]);
+    w.shared.join(null);
+    w.shared.join(
+      'Alpha',
+      () => false,
+      () => false,
+      (id) => said.get(id) ?? null,
+    );
+    await flush();
+    w.online.list = [
+      { id: 'b', name: 'Bravo', pose: { x: 1, y: 2, z: 3, pitch: 0, yaw: 0, roll: 0, speed: 100 } },
+      { id: 'c', name: 'Charlie', pose: { x: 9, y: 2, z: 3, pitch: 0, yaw: 0, roll: 0, speed: 100 } },
+    ];
+    w.shared.draw([0, 0, 0]);
+    expect(w.draw.quips).toEqual([null, 'Watch out']);
+    // (asked each frame: a line said in flight shows at once)
+    said.set('b', 'Hello');
+    w.shared.draw([0, 0, 0]);
+    expect(w.draw.quips).toEqual(['Hello', 'Watch out']);
+  });
+
+  it('have no allies with no one to ask (joined as the older pages join)', async () => {
+    const w = world();
+    await flush();
+    w.online.list = [{ id: 'b', name: 'Bravo', pose: { x: 1, y: 2, z: 3, pitch: 0, yaw: 0, roll: 0, speed: 100 } }];
+    expect(w.shared.prompt(low())).toMatchObject({ others: 1, allies: 0 });
+    // (nor anything said)
+    w.shared.draw([0, 0, 0]);
+    expect(w.draw.quips).toEqual([null]);
+  });
+
   it('go when you leave the room', async () => {
     const w = world();
     await flush();
     w.shared.join(null);
     expect(w.online.left).toBe(true);
+  });
+});
+
+describe('a world nothing may be built on', () => {
+  const generated = { id: 'e:3,-2:0:1', pois: [], buildable: false };
+
+  it('says so, and places nothing, kept or not', async () => {
+    const w = world({ spec: generated });
+    await flush();
+    w.shared.step(0.016, low(), snap(['KeyB']));
+    await flush();
+    expect(w.loader.placed).toHaveLength(0);
+    expect(w.toasts()).toEqual(['Nothing can be built on this world.']);
+    expect(w.draw.structures.size).toBe(0);
+  });
+
+  it('writes nothing to the durable world: no sign-in, nothing to take down, nothing held of its own', async () => {
+    let asked = 0;
+    const w = world({ spec: generated, signIn: async () => (asked++, 'me') });
+    await flush();
+    w.shared.step(0.016, low(), snap(['KeyX']));
+    await flush();
+    expect(asked).toBe(0);
+    expect(w.loader.placed).toHaveLength(0);
+    expect(w.loader.removed).toHaveLength(0);
+    expect(w.shared.prompt(low())).toMatchObject({ build: false, unbuild: false, kept: false });
+    expect(w.shared.built()).toEqual([]);
+  });
+
+  // (the owner's rule: nothing a visitor did is lost; a turret stored on such a world before it
+  // became read-only is still drawn there, and still stands)
+  it('still shows what was built there before, and a hit on it writes nothing', async () => {
+    const w = world({ spec: generated });
+    await flush();
+    w.loader.emit({ type: 'add', entity: { id: ID, type: 'turret', owner: 'someone', x: 0, y: 0, z: 0, hp: 100, metadata: {} } });
+    expect(w.draw.structures.has(ID)).toBe(true);
+    w.shared.step(0.016, low(), snap());
+    expect(w.loader.updates).toBeGreaterThan(0);
+    expect(w.loader.damaged).toEqual([]);
+  });
+
+  it('keeps the room: shots still go out', async () => {
+    const w = world({ spec: generated });
+    await flush();
+    w.shared.step(0.016, low(), snap([], ['fire']));
+    expect(w.online.sent.some(([t]) => t === 'shot')).toBe(true);
+  });
+});
+
+describe('the room it joins', () => {
+  // what the world asked of its makers
+  function asked(opts) {
+    const got = { online: null, loader: null };
+    const shared = createSharedWorld({
+      parent: null,
+      palette: [],
+      groundAt: () => 0,
+      durable: {},
+      signIn: async () => 'me',
+      makeLoader: (o) => ((got.loader = o), fakeLoader()),
+      makeOnline: (o) => ((got.online = o), fakeOnline()),
+      ...fakeDraw(),
+      ...opts,
+    });
+    shared.join('Alpha');
+    shared.dispose();
+    return got;
+  }
+
+  it('joins the room of its chart, and keeps what is built under the planet', () => {
+    const spec = { id: 'e:1,0:3:2', pois: [], buildable: false };
+    const got = asked({ spec, net: 'e_1c0_3_2_k4c7' });
+    expect(got.online.planetId).toBe('e_1c0_3_2_k4c7');
+    expect(got.loader.planetId).toBe('e:1,0:3:2');
+    // (with no chart named, the planet's own room: Hoth's is Hoth's)
+    expect(asked({ spec: hoth }).online.planetId).toBe('hoth');
+    expect(asked({ spec }).online.planetId).toBe('e_1c0_3_2');
+  });
+
+  // (online.js hears a hint only in its own room's tags: one in the planet's would be dropped)
+  it('names the cell of a built hint in the room’s own tags', async () => {
+    const w = world({ net: 'hoth_k1c2' });
+    await flush();
+    w.shared.step(0.016, low(), snap(['KeyB']));
+    await flush();
+    expect(w.online.sent).toContainEqual(['built', ID, 'hoth_k1c2/0,0']);
+    expect(w.loader.placed).toHaveLength(1);
   });
 });

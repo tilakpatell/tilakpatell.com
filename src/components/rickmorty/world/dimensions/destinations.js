@@ -6,9 +6,10 @@
 // the garage.
 //
 // Ten of them are the planets of the universe map's Rick and Morty sector
-// (PLANETS), and aren't on the dial: you land on one from the map and come
-// out at its way in (#/c-137/<id>, planetStart), and its own portal
-// (isWayHome) takes you back out to the map, not to the garage.
+// (PLANETS): you land on one from the map and come out at its way in
+// (#/c-137/<id>, planetStart), and its own portal (isWayHome) takes you back
+// out to the map, not to the garage. Four of them (the adventure's) are on
+// the dial too, where they're a destination like any other.
 //
 // Pure: rules.js spreads these into AREAS, LINKS, PEOPLE, HOTSPOTS and
 // TASKS; RmWorld.jsx takes the names, what people say and what talking to
@@ -18,11 +19,13 @@ import { GARAGE_BACK } from './place';
 import { ROWS as ROWS1 } from './rows1';
 import { ROWS as ROWS2 } from './rows2';
 import { ROWS as ROWS3 } from './rows3';
+import { withBlocks } from './blocks';
 
 export { DEST_COL, DEST_X, GARAGE_BACK, destArea, destZ } from './place';
 
-// every place, in the dial's order (the rows' files, ./place.js's shape; the planets are off the dial)
-export const DESTINATIONS = [...ROWS1, ...ROWS2, ...ROWS3];
+// every place, in the dial's order (the rows' files, ./place.js's shape; the planets are off the dial),
+// each with its world's blocks among its solids (./blocks.js: what a gathering stands on)
+export const DESTINATIONS = withBlocks([...ROWS1, ...ROWS2, ...ROWS3]);
 
 export const destinationById = (id) => DESTINATIONS.find((d) => d.id === id) ?? null;
 
@@ -48,10 +51,47 @@ export const isWayHome = (link, id) => link?.id === `${id}-portal`;
 
 // ── the dial ──
 
-// the arcade, then every destination but the planets (an old setting for one is the arcade)
-export const DIAL = [{ id: 'annex', name: 'Blips and Chitz', note: 'An arcade on an alien street. Roy: A Life Well Lived is in the back.' }, ...DESTINATIONS.filter((d) => !isPlanet(d.id)).map(({ id, name, note }) => ({ id, name, note }))];
+// the arcade, then every destination but the planets (an old setting for one
+// is the arcade), then the adventure's five on the end: the Citadel (its own
+// page) and the four sector planets its story visits, dialled from the garage
+// as any destination is, with the portal home to the garage
+const row = ({ id, name, note }) => ({ id, name, note });
+export const DIAL = [
+  { id: 'annex', name: 'Blips and Chitz', note: 'An arcade on an alien street. Roy: A Life Well Lived is in the back.' },
+  ...DESTINATIONS.filter((d) => !isPlanet(d.id)).map(row),
+  { id: 'citadel', name: 'The Citadel', note: 'The Citadel of Ricks: every Rick there is, and a Council to keep them in line.', to: '/c-137/citadel' },
+  ...['birdworld', 'gearworld', 'pluto', 'squanch'].map((id) => row(destinationById(id))),
+];
 export const DIAL_KEY = 'tp-rm-dial';
-export const portalTarget = (dial) => (DIAL.some((d) => d.id === dial) ? dial : 'annex');
+// the places with a duel (a hunter's `hunt.duel`): Morty's bolts load as he gets there
+export const DUEL_PLACES = new Set(DESTINATIONS.filter((d) => d.people.some((p) => p.ai?.hunt?.duel)).map((d) => d.id));
+// (a climb's things to pick up, what starts a duel (the Blood Dome's ring, the lair's pods), and the crew a
+// collect `start`s a game with (Heist-Con's badge and recruits, who hunt him once the job's on): gone from
+// reach once used on this visit, back after a catch, the clock or the way home)
+export const PICKS = new Set(DESTINATIONS.flatMap((d) => [...(d.climb?.picks ?? []), ...(d.collect?.start ? d.collect.spots : []), ...(DUEL_PLACES.has(d.id) ? [...Object.keys(d.acts).filter((k) => d.acts[k] === 'fight'), ...(d.collect?.spots ?? [])] : [])]));
+// every game's own spots, by id (the deal's things, the find's people, the sequence's sets and its start,
+// power's two ends, a climb's picks, and the crew a collect `start`s it with): its place, its game, the
+// task that ends it, what the spot's press is once it has (it only says its line then: a look, or a
+// talk where someone stands), and for a deal's thing or a find's person, what the second press does
+// (the game's `take`), for the prompt (../planetMode.js's relabel)
+const gameSpots = (d) =>
+  [
+    ['deal', d.deal?.items],
+    ['find', d.find?.items],
+    ['sequence', d.sequence && [...d.sequence.items, ...(d.sequence.start ? [d.sequence.start] : [])]],
+    ['power', d.power && [d.power.from, d.power.to]],
+    ['climb', d.climb?.picks],
+    ['collect', d.collect?.start && d.collect.spots],
+  ].flatMap(([game, ids]) => (ids ?? []).map((id) => [id, { area: d.id, game, task: d[game].task, rest: d.people.some((p) => p.id === id) ? 'Talk' : 'Look', ...(d[game].take && { take: d[game].take }) }]));
+export const GAME_SPOTS = Object.fromEntries(DESTINATIONS.flatMap(gameSpots));
+// a dial place that's a page of its own (the Citadel), not an area of C-137's
+export const pageOf = (id) => DIAL.find((d) => d.id === id)?.to ?? null;
+// where the garage portal opens: the dial if it's on the dial and open (the
+// story's lock, when given), else the first open place, else Customs
+export function portalTarget(dial, open = () => true) {
+  if (DIAL.some((d) => d.id === dial) && open(dial)) return dial;
+  return DIAL.find((d) => open(d.id))?.id ?? 'customs';
+}
 export function readDial() {
   try {
     return portalTarget(localStorage.getItem(DIAL_KEY));
@@ -67,10 +107,14 @@ export function writeDial(id) {
   }
 }
 
-// the garage portal, sent where the dial is set; any other link as it is
+// the garage portal, sent where the dial is set (to a page, it carries the
+// page for RmWorld to go to); any other link as it is
 export function linkTarget(link, dial) {
   if (link.id !== 'garage-portal') return link;
-  const d = destinationById(portalTarget(dial));
+  const id = portalTarget(dial);
+  const page = pageOf(id);
+  if (page) return { ...link, page, label: `Through the portal to ${DIAL.find((d) => d.id === id).name}` };
+  const d = destinationById(id);
   return d ? { ...link, to: d.id, label: `Through the portal to ${d.name}`, arrive: d.arrive } : link;
 }
 

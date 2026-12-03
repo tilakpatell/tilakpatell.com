@@ -4,6 +4,7 @@ import { local, useDocumentTitle, useReducedMotion } from '../lib/hooks';
 import { CREWS, SHIP_KEY, crewById, parseShip } from '../components/universe/crews';
 import { CONTROLS_KEY, readControls } from '../components/universe/controls';
 import { LOADOUT_KEY, loadoutOf, readLoadouts } from '../components/universe/outfit';
+import { useWallet, useWalletValue } from '../components/universe/shared/wallet';
 import { HULL_KEY, TUNE_KEY, readHulls, readTunes } from '../components/universe/shipyard/build';
 import { useAchievements } from '../components/Achievements';
 import Comms from '../components/universe/Comms';
@@ -33,6 +34,9 @@ import DeployPanel from '../components/galaxy/surface/DeployPanel';
 import { ABILITIES, abilitiesOf } from '../components/galaxy/surface/abilityRules';
 import { GameIcon } from '../runtime/hud';
 import { HERO_KEY, heroById, heroSpec, loadoutLine, readHero, writeHero } from '../components/galaxy/heroes';
+import { keepHeroStyle, readCrewStyle } from '../components/galaxy/heroStyle';
+import { localSaves } from '../runtime/local';
+import { useSkills } from '../components/hangar/skills/useSkills';
 import { standInLine } from '../components/galaxy/surface/standIn';
 import HitMarker from '../components/galaxy/surface/HitMarker';
 import { reticleLock, reticleShape } from '../components/galaxy/surface/reticleFor';
@@ -40,6 +44,10 @@ import { missionOf } from '../components/galaxy/surface/missions';
 import { missionForMode } from '../components/galaxy/surface/modes';
 import { useModeMenu } from '../components/galaxy/surface/useModeMenu';
 import ModeMenu from '../components/galaxy/surface/ModeMenu';
+import WorldTab from '../components/galaxy/surface/WorldTab';
+import GroundMenu from '../components/universe/menu/GroundMenu';
+import { readGroundTab } from '../components/universe/menu/dress';
+import { useFlightMode } from '../components/universe/menu/useFlightMenu';
 import { sideFor, warSideOf } from '../components/galaxy/surface/missions/assault';
 import { deployPick } from '../components/galaxy/surface/missions/deployPick';
 import { SIDE_KEY, current as currentOath, readAllegiance, swear } from '../components/galaxy/allegiance';
@@ -49,12 +57,14 @@ import { groundEffects } from '../components/galaxy/siteWar';
 import { addPoints, addWin, warNow, warVersion } from '../components/galaxy/warState';
 import ModelCredits from '../components/ModelCredits';
 import EarnNote from '../components/universe/EarnNote';
-import { useEarn } from '../components/universe/useEarn';
+import { usePay } from '../components/universe/useEarn';
+import { EARN } from '../components/universe/economy';
 import { createCarry, createPayLedger } from '../components/universe/earnRules';
 import { wornFiles } from '../components/rickmorty/wardrobe/looks';
 import { useLooks } from '../components/rickmorty/wardrobe/useLooks';
 import { toggleGuide } from '../lib/palette';
-import { Menu, MenuItem, Prompt, Reticle, reticleState } from '../runtime/hud';
+import { RiHeartPulseLine } from 'react-icons/ri';
+import { Abilities, Arms, Cluster, Menu, MenuItem, Prompt, Reticle, Vitals, createFlightCluster, reticleState } from '../runtime/hud';
 import { wayOut } from '../components/worlds/worlds';
 import GuideCue from '../components/guide/GuideCue';
 import { EMOTES, wheelAngle } from '../lib/emote';
@@ -125,8 +135,18 @@ export default function GalaxySurface() {
   useDocumentTitle(site ? (mission ? `${mission.name} · ${sys.name}` : `${site.place} · ${sys.name}`) : 'A galaxy far, far away');
   const reduced = useReducedMotion();
   const [ship] = useState(() => parseShip(local.get(SHIP_KEY)) ?? 'xwing');
-  // who you play as down here (heroes.js), kept across worlds
-  const [hero, setHero] = useState(() => readHero(local.get(HERO_KEY), parseShip(local.get(SHIP_KEY)) ?? 'xwing'));
+  // the skill tree (the Hangar's): its unique guns opened, for the hero's hand; its ground branch on your perks, below
+  const { fx: skills } = useSkills();
+  // who you play as down here (heroes.js), kept across worlds, in the crew's own style (the Hangar's: heroStyle.js)
+  const [hero, setHero] = useState(() => readHero(local.get(HERO_KEY), parseShip(local.get(SHIP_KEY)) ?? 'xwing', readCrewStyle(localSaves(), local.get(HERO_KEY)), skills.arms));
+  // (the skill tree read again, once the wallet's in or a node's taken or reset: a unique gun kept, or put back as the hero's own)
+  const armsKey = skills.arms.join();
+  useEffect(() => {
+    setHero((h) => {
+      const again = readHero(local.get(HERO_KEY), parseShip(local.get(SHIP_KEY)) ?? 'xwing', readCrewStyle(localSaves(), local.get(HERO_KEY)), armsKey ? armsKey.split(',') : []);
+      return again.gun === h.gun ? h : { ...h, gun: again.gun };
+    });
+  }, [armsKey]);
   const [picking, setPicking] = useState(false);
   // (what's on in the world: the scene says so as a pick goes on, its
   // 'hero' event; a pick whose figure wouldn't load goes back to this)
@@ -138,6 +158,7 @@ export default function GalaxySurface() {
   const pickHero = (next) => {
     setHero(next);
     local.set(HERO_KEY, writeHero(next));
+    keepHeroStyle(localSaves(), next);
     setPicking(false);
   };
   const crew = crewById(ship);
@@ -174,6 +195,7 @@ export default function GalaxySurface() {
     const { next, keep } = deployPick(offer, heroNow.current, ship);
     setHero(next);
     if (keep) local.set(HERO_KEY, writeHero(next));
+    if (keep) keepHeroStyle(localSaves(), next);
     if (keep) lastClass.current = next;
     onLoan.current = !keep;
     view.current?.input?.('deploy', postId, offer);
@@ -182,10 +204,17 @@ export default function GalaxySurface() {
   // took while you were up, and the battle if you won it
   const posted = useRef(false);
   const build = useMemo(() => (ship && readHulls(local.get(HULL_KEY), CREWS.map((c) => c.id))[ship]) || null, [ship]);
+  // the skill tree's ground branch (the Hangar's), on your perks: not in the
+  // Battlefront battles, which stay as the game has them
+  const skillFx = BATTLES.has(mission?.kind) ? null : skills;
   const tune = useMemo(() => (ship && readTunes(local.get(TUNE_KEY), CREWS.map((c) => c.id))[ship]) || null, [ship]); // (the crew's own ship, tuned: its parts must still be ones its plant runs)
   // (the hero's two abilities by id, for the game's icons on the HUD's buttons)
   const powerIds = useMemo(() => abilitiesOf(hero ? heroSpec(hero) : null), [hero]);
-  const loadout = useMemo(() => loadoutOf(readLoadouts(local.get(LOADOUT_KEY), CREWS.map((c) => c.id)), ship, unlocked, build, tune), [ship, unlocked, build, tune]);
+  // (a part an achievement gives flies too when it's bought: the wallet's, read if a page has loaded it)
+  // (read by what's owned alone, ownedAt: a kill's credits change no part, and needn't re-render the page)
+  const { economy } = useWallet({ ask: false });
+  const ownedAt = useWalletValue((w) => w.economy?.ownedAt ?? -1, { ask: false });
+  const loadout = useMemo(() => loadoutOf(readLoadouts(local.get(LOADOUT_KEY), CREWS.map((c) => c.id)), ship, unlocked, build, tune, null, ownedAt >= 0 && economy ? (k) => economy.owns(k) : null), [ship, unlocked, build, tune, economy, ownedAt]);
   // online: the other pilots down here with you
   const online = useOnline();
   const { setKind, setLoadout, setBuild: tellBuild } = online;
@@ -198,7 +227,8 @@ export default function GalaxySurface() {
   const modes = useModeMenu({ system: id, phase, named: Boolean(params.get('mode') || params.get('mission')) });
   const playMode = (card, option = null) => {
     modes.setOpen(false);
-    if (card.id !== 'free') navigate(option?.to ?? card.to);
+    // (free roam from a mission is a way out of it: the world as it is)
+    if (card.id !== 'free' || mission) navigate(option?.to ?? card.to);
   };
   const [prompt, setPrompt] = useState(null);
   const [here, setHere] = useState(null);
@@ -208,7 +238,7 @@ export default function GalaxySurface() {
   const [done, setDone] = useState(() => readDone()[id] ?? []); // the quests done here
   // the wallet (economy.js): a place found and a quest done pay, the first
   // time only (what was found or done before this visit is paid for already)
-  const { pay, note: earned } = useEarn({ client: online.client });
+  const { pay, notes: earned } = usePay({ client: online.client });
   const [paid] = useState(() => createPayLedger([...found.map((x) => `found:${x}`), ...done.map((x) => `quest:${x}`)]));
   const payOnce = useCallback(
     (key, what) => {
@@ -221,13 +251,36 @@ export default function GalaxySurface() {
   const [warCarry] = useState(createCarry);
   const [quest, setQuest] = useState(null); // { id, name, text, left, shoot }
   const [list, setList] = useState(false); // the things-to-do list, open
+  const [jobs, setJobs] = useState([]); // free roam's board (scene.js's 'jobs' event: jobs.js's), paid each time
+  // (J opens the list at the board, under the world's quests: list is 'jobs' then)
+  const listBox = useRef(null);
+  const jobsHead = useRef(null);
+  useEffect(() => {
+    if (list === 'jobs' && listBox.current && jobsHead.current) listBox.current.scrollTop = jobsHead.current.offsetTop - 12;
+  }, [list]);
+  const openJobs = () => setList((l) => (l ? false : 'jobs'));
   const [health, setHealth] = useState(100);
   const [zone, setZone] = useState(null); // { id, name } inside somewhere
   const [fade, setFade] = useState(0); // a moment's black, going in or out
   const [aiming, setAiming] = useState(false);
   const [combat, setCombat] = useState(null); // the fight's numbers (scene.js's 'combat' event): guard or heat, abilities, the lock
+  // the cluster on foot, the kit's (runtime/hud's Cluster, Vitals and Arms), as the universe map's planets have it: your health, the gun in your hand and its heat
+  const cluster = useRef(null);
+  const clusterWriter = useMemo(() => createFlightCluster(), []);
   const [hitMark, setHitMark] = useState(null); // { n, kill }
   const [looking, setLooking] = useState(null); // the look's mode and lock (scene.js's 'look' event, runtime/look.js)
+  // The quiet HUD on the ground, as over a flight (docs/superpowers/specs/2026-11-30-quiet-ground-design.md): while the
+  // world's 3D draws or is on its way, the site's nav, the Multiplayer pill and the guide's corner are put away (useFlightMode), and the corner's
+  // buttons, the list's chips and the credits are the ground menu's (Esc, or its chip: GroundMenu.jsx, the flight menu's own frame)
+  const [drawn, setDrawn] = useState('loading'); // (how far the 3D has got: SurfaceView's onLive; 'flat' with none)
+  const quiet = drawn !== 'flat';
+  const [menu, setMenu] = useState({ open: false, tab: 'world' });
+  const menuOk = quiet && !leaving && !picking && !modes.open;
+  const openMenu = useCallback((tab) => setMenu((m) => ({ open: true, tab: readGroundTab(tab ?? m.tab) })), []);
+  const closeMenu = useCallback(() => setMenu((m) => ({ ...m, open: false })), []);
+  const menuOn = useRef(false);
+  menuOn.current = menuOk && !list;
+  useFlightMode(quiet && !leaving);
   const [hurtFlash, setHurtFlash] = useState(0);
   const [parryNote, setParryNote] = useState(0);
   // the emote wheel, as the scene says it is (its 'emote' event: open, the
@@ -394,7 +447,13 @@ export default function GalaxySurface() {
         };
         if (wasEmpty) next();
       } else if (e.type === 'quest') setQuest(e.id ? e : null);
-      else if ((e.type === 'questDone' || e.type === 'questFail') && e.id === mission?.quest?.id) {
+      else if (e.type === 'jobs') setJobs(e.list);
+      else if (e.type === 'questDone' && e.job) {
+        // (free roam's work: paid every time, and in no list of what's done)
+        pay('jobDone', e.pay ?? 1, 'galaxy');
+        setToast((t) => ({ title: e.name ?? 'Job done', text: `${e.reward ?? 'Paid.'} ${(e.pay ?? 1) * EARN.jobDone.credits} credits.`, n: (t?.n ?? 0) + 1, done: true }));
+        later('toast', 5000, () => setToast(null));
+      } else if ((e.type === 'questDone' || e.type === 'questFail') && e.id === mission?.quest?.id) {
         // (a quest mission's own quest: its card says how it went)
       } else if (e.type === 'questDone') {
         const q = site?.quests.find((x) => x.id === e.id);
@@ -545,25 +604,50 @@ export default function GalaxySurface() {
       }
       if (e.key === 'h' || e.key === 'H') toggleGuide();
       if (e.key === 'q' || e.key === 'Q') setList((l) => !l);
-      if (e.key === 'Escape') setList(false);
+      if (e.key === 'j' || e.key === 'J') setList((l) => (l ? false : 'jobs'));
+      if (e.key === 'Escape') {
+        // (the list first; then, with nothing else to back out of and no dialog up, the menu)
+        if (menuOn.current && !e.defaultPrevented && !document.querySelector('[aria-modal="true"]')) {
+          e.preventDefault();
+          openMenu();
+        } else setList(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [openMenu]);
 
   // the models on this world, for their credits (a person's crew figure as
-  // well as its catalogue model: a duellist of the same kind uses the latter), what the cruiser's crew carry out, and Luke, who walks out of the X-wing (kept, so the credits aren't drawn again with every change of the page)
-  const kinds = useMemo(() => (site ? [...[...site.things_all, ...site.scatter, ...site.rides].map((t) => surfaceUrl(t.kind)), ...site.life.flatMap((t) => [surfaceUrl(t.kind), ...(CREW[t.kind] ? filesOf(CREW[t.kind]) : [])]), ...(ship === 'cruiser' ? wornFiles(looks) : []), ...(ship === 'xwing' ? ['/models/galaxy/crew/luke.glb'] : []), ...(heroById(hero.id)?.src.url ? [heroById(hero.id).src.url] : [])] : []), [site, ship, looks, hero.id]);
+  // well as its catalogue model: a duellist of the same kind uses the latter), what the cruiser's crew carry out, and the game's Luke, Han and Chewie, who walk out of the X-wing and the Falcon (universe/footFigures.js's PARTY) (kept, so the credits aren't drawn again with every change of the page)
+  const kinds = useMemo(() => (site ? [...[...site.things_all, ...site.scatter, ...site.rides].map((t) => surfaceUrl(t.kind)), ...site.life.flatMap((t) => [surfaceUrl(t.kind), ...(CREW[t.kind] ? filesOf(CREW[t.kind]) : [])]), ...(ship === 'cruiser' ? wornFiles(looks) : []), ...(ship === 'xwing' ? filesOf(CREW.luke) : ship === 'falcon' ? [...filesOf(CREW.han), ...filesOf(CREW.chewie)] : []), ...(heroById(hero.id)?.src.url ? [heroById(hero.id).src.url] : [])] : []), [site, ship, looks, hero.id]);
+  // the abilities' tiles (the kit's Abilities, as the universe map's planets have them): G and V, the hero's own, the dodge and the emote
+  const abilitySlots = [
+    ['power', 'G', combat?.powers?.power ?? (combat?.saber ? 'Push' : 'Detonator'), powerIds.power],
+    ['second', 'V', combat?.powers?.second ?? (combat?.saber ? 'Pull' : 'Overcharge'), powerIds.second],
+    ['dodge', 'X', combat?.dashes != null ? `Dodge ×${combat.dashes}` : 'Dodge', null],
+    ['emote', 'B', 'Emote', null],
+  ].map(([slot, key, name, ability]) => ({ slot, key, name, icon: ability && ABILITIES[ability]?.name === name ? <GameIcon name={`ability:${ability}`} className="surface-game-icon" /> : null }));
+  // (the fight's on: a gun up or warm, a lock, a Jedi's stamina spent; the cluster's up for that, or while you're hurt)
+  const fighting = Boolean(combat && phase === 'walk' && (aiming || combat.lock || combat.broken || combat.locked || (combat.heat ?? 0) > 0.02 || (combat.guard ?? 1) < 0.99));
+  useEffect(() => {
+    clusterWriter.place(cluster.current, {
+      on: fighting || (phase === 'walk' && health < 100),
+      vitals: { value: health, max: 100, low: health < 35 },
+      arms: fighting && !combat.saber ? { name: combat.locked ? 'Overheated' : combat.hot ? `${combat.weapon}: overcharged` : combat.weapon, line: 'hand', heat: combat.hot ? 0 : (combat.heat ?? 0), locked: Boolean(combat.locked), vent: combat.vent ?? null } : null,
+      // (the abilities' cooldowns, in the tiles' order: G, V, the dodge, the emote)
+      abilities: fighting ? abilitySlots.map((a) => ({ left: combat.cool?.[a.slot] ?? 0, full: combat.cools?.[a.slot] ?? 1, on: false, held: a.slot === 'power' && Boolean(combat.powers?.hold) })) : null,
+    });
+  });
   if (!site) return <Navigate to={id ? `/galaxy/${id}` : '/galaxy'} replace />;
   const place = site.places.find((p) => p.id === here);
   const accent = { '--accent': sys.accent, '--accent-text': sys.accent, '--btn-bg': sys.accent, '--btn-ink': '#03040a' };
   const left = site.places.filter((p) => !found.includes(p.id)).length;
   return (
-    <div className="dark-scope surface-page" style={accent} data-phase={phase} data-leaving={leaving ? (leaving === 'fly' ? 'fly' : '') : undefined}>
+    <div className="dark-scope surface-page" style={accent} data-phase={phase} data-quiet={quiet ? '' : undefined} data-leaving={leaving ? (leaving === 'fly' ? 'fly' : '') : undefined}>
       <h1 className="sr-only">
         {sys.name}: {site.place}
       </h1>
-      <SurfaceView system={id} site={site.district ? site : null} mission={mission?.id ?? null} ship={ship} hero={hero} loadout={loadout} build={build} found={found} done={done} compass={compass} net={online.client} handle={view} onEvent={onEvent} effects={effects} />
+      <SurfaceView system={id} site={site.district ? site : null} mission={mission?.id ?? null} ship={ship} hero={hero} loadout={loadout} build={build} found={found} done={done} compass={compass} net={online.client} handle={view} onEvent={onEvent} onLive={setDrawn} effects={effects} skillFx={skillFx} frozen={menu.open && menuOk && !online.on} fight={fighting || Boolean(mission)} />
 
       {/* where you are, and how much of it you've found */}
       <div className="surface-where">
@@ -572,7 +656,8 @@ export default function GalaxySurface() {
           {sys.name}
         </Link>
         <p className="surface-place">{zone?.name ?? place?.name ?? site.place}</p>
-        <p className="surface-count">
+        {/* (quiet, the count comes for a moment as it changes and goes: surface.css; the World tab has it) */}
+        <p className="surface-count" key={`${left}|${phase === 'landing' ? 'down' : 'in'}`}>
           {left ? `${site.places.length - left} of ${site.places.length} places found` : `All ${site.places.length} places found`}
         </p>
       </div>
@@ -609,7 +694,8 @@ export default function GalaxySurface() {
       {mission?.kind === 'hvv' && <HvvHud view={chase} feed={chaseFeed} mission={mission} best={best} fresh={fresh} hero={hero?.id} onSide={(k) => view.current?.input?.('side', k)} onDeploy={() => view.current?.input?.('deploy')} onAgain={() => view.current?.input?.('restart')} onBack={goUp} />}
       {mission?.kind === 'blast' && <BlastHud view={chase} feed={chaseFeed} mission={mission} best={best} fresh={fresh} onSide={(k) => view.current?.input?.('side', k)} onDeploy={(pid) => view.current?.input?.('deploy', pid)} onAgain={() => view.current?.input?.('restart')} onBack={goUp} />}
 
-      {phase !== 'landing' && site.quests.length > 0 && !((mission?.kind === 'chase' || BATTLES.has(mission?.kind)) && chase && !chase.result) && (
+      {/* (quiet, only a quest you're on is shown: the list's and the jobs' chips are the World tab's, and Q and J) */}
+      {phase !== 'landing' && (quest || !quiet) && (site.quests.length > 0 || jobs.length > 0) && !((mission?.kind === 'chase' || BATTLES.has(mission?.kind)) && chase && !chase.result) && (
         <div className={quest ? 'surface-quest surface-quest-on' : 'surface-quest'}>
           {quest ? (
             <>
@@ -625,14 +711,23 @@ export default function GalaxySurface() {
               )}
             </>
           ) : (
-            <button type="button" className="surface-quest-open" onClick={() => setList((l) => !l)} aria-expanded={list}>
-              <kbd>Q</kbd> Things to do · {done.length}/{site.quests.length}
-            </button>
+            <div className="surface-quest-row">
+              {site.quests.length > 0 && (
+                <button type="button" className="surface-quest-open" onClick={() => setList((l) => !l)} aria-expanded={Boolean(list)}>
+                  <kbd>Q</kbd> Things to do · {done.length}/{site.quests.length}
+                </button>
+              )}
+              {jobs.length > 0 && (
+                <button type="button" className="surface-quest-open" onClick={openJobs} aria-expanded={Boolean(list)}>
+                  <kbd>J</kbd> Jobs · {jobs.length}
+                </button>
+              )}
+            </div>
           )}
         </div>
       )}
       {list && (
-        <div className="surface-list" role="dialog" aria-label="Things to do">
+        <div ref={listBox} className="surface-list" role="dialog" aria-label="Things to do">
           {/* (a way to shut it under the pointer and the thumb, beside Q and Esc) */}
           <div className="surface-list-head">
             <p className="surface-list-title">Things to do on {sys.name}</p>
@@ -640,27 +735,46 @@ export default function GalaxySurface() {
               Close
             </button>
           </div>
-          <ul>
-            {site.quests.map((q) => (
-              <li key={q.id} data-done={done.includes(q.id) ? '' : undefined}>
-                <button type="button" onClick={() => track(q.id)} disabled={done.includes(q.id)}>
-                  <b>{q.name}</b>
-                  <span>{done.includes(q.id) ? 'Done' : q.about}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {site.quests.length > 0 && (
+            <ul>
+              {site.quests.map((q) => (
+                <li key={q.id} data-done={done.includes(q.id) ? '' : undefined}>
+                  <button type="button" onClick={() => track(q.id)} disabled={done.includes(q.id)}>
+                    <b>{q.name}</b>
+                    <span>{done.includes(q.id) ? 'Done' : q.about}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {/* free roam's work (jobs.js): taken one at a time, paid every time, a new board once one's done */}
+          {jobs.length > 0 && (
+            <>
+              <p ref={jobsHead} className="surface-list-title surface-list-sub">
+                Jobs · paid every time
+              </p>
+              <ul>
+                {jobs.map((j) => (
+                  <li key={j.id} data-job={j.job}>
+                    <button type="button" onClick={() => track(j.id)} disabled={Boolean(quest)} title={quest ? 'Finish or drop the one you’re on first' : undefined}>
+                      <b>{j.name}</b>
+                      <span>{j.about}</span>
+                      <small className="surface-list-pay">{j.pay * EARN.jobDone.credits} credits</small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
       )}
-      {health < 100 && (
-        <div className="surface-health" role="meter" aria-label="Health" aria-valuenow={Math.round(health)} aria-valuemin={0} aria-valuemax={100}>
-          <span style={{ width: `${health}%` }} />
-        </div>
-      )}
-      {/* the fight: the stamina a Jedi's block and strikes spend (the game's: lib/combat/saber2017.js) or a gun's heat, the abilities and their cooldowns, the dodge's charges, who you're squared up to */}
-      {combat && phase === 'walk' && (aiming || combat.lock || combat.broken || combat.locked || (combat.heat ?? 0) > 0.02 || (combat.guard ?? 1) < 0.99) && (
-        <div className="surface-combat" aria-live="off">
-          {combat.lock && (
+      {/* the fight: the kit's cluster, as on the universe map's planets (your health; the gun in your hand and its heat, R to vent it), with the galaxy's own in its row: the stamina a Jedi's block and strikes spend (the game's: lib/combat/saber2017.js), the abilities and their cooldowns, the dodge's charges; who you're squared up to over it */}
+      <Cluster
+        rootRef={cluster}
+        className="surface-cluster"
+        label="On foot"
+        over={
+          fighting && combat.lock ? (
             <p className="surface-lock">
               <span className="surface-lock-name">{combat.lock.name}</span>
               <span className="surface-lock-bar" role="meter" aria-label="Target health" aria-valuenow={combat.lock.hp} aria-valuemin={0} aria-valuemax={combat.lock.max}>
@@ -668,41 +782,25 @@ export default function GalaxySurface() {
                 {combat.lock.shield > 0 && <i style={{ width: `${Math.min(100, combat.lock.shield * 34)}%` }} />}
               </span>
             </p>
-          )}
-          {combat.saber ? (
-            <div className={combat.broken ? 'surface-meter surface-guard is-broken' : 'surface-meter surface-guard'} role="meter" aria-label="Stamina" aria-valuenow={Math.round((combat.stamina ?? combat.guard ?? 1) * 100)} aria-valuemin={0} aria-valuemax={100}>
-              <span style={{ width: `${(combat.stamina ?? combat.guard ?? 1) * 100}%` }} />
-              <b>{combat.broken ? 'Out of stamina' : combat.stance}</b>
+          ) : null
+        }
+      >
+        <Vitals label="Health" icon={<RiHeartPulseLine aria-hidden="true" />} />
+        <Arms keys />
+        <div className="surface-fight">
+          {fighting && combat.saber && (
+            <div className={combat.broken ? 'hud-glass surface-meter-block is-broken' : 'hud-glass surface-meter-block'} role="meter" aria-label="Stamina" aria-valuenow={Math.round((combat.stamina ?? combat.guard ?? 1) * 100)} aria-valuemin={0} aria-valuemax={100}>
+              <div className="hud-line">
+                <span className="hud-label">{combat.broken ? 'Out of stamina' : combat.stance}</span>
+              </div>
+              <span className="surface-meter surface-guard">
+                <span style={{ width: `${(combat.stamina ?? combat.guard ?? 1) * 100}%` }} />
+              </span>
             </div>
-          ) : (
-            <div className={combat.locked ? 'surface-meter surface-heat is-locked' : combat.hot ? 'surface-meter surface-heat is-hot' : 'surface-meter surface-heat'} role="meter" aria-label="Heat" aria-valuenow={Math.round((combat.heat ?? 0) * 100)} aria-valuemin={0} aria-valuemax={100}>
-              <span style={{ width: `${(combat.heat ?? 0) * 100}%` }} />
-              {combat.vent != null && <i className="surface-vent" style={{ left: `${combat.vent * 100}%` }} />}
-              {combat.vent != null && <em className="surface-vent-sweet" />}
-              <b>{combat.locked ? 'Overheated: R to vent' : combat.hot ? `${combat.weapon}: overcharged` : combat.weapon}</b>
-            </div>
           )}
-          <ul className="surface-powers">
-            {[
-              ['G', combat.powers?.power ?? (combat.saber ? 'Push' : 'Detonator'), 'power', powerIds.power],
-              ['V', combat.powers?.second ?? (combat.saber ? 'Pull' : 'Overcharge'), 'second', powerIds.second],
-              ['X', combat.dashes != null ? `Dodge ×${combat.dashes}` : 'Dodge', 'dodge'],
-              ['B', 'Emote', 'emote'],
-            ].map(([key, name, slot, ability]) => {
-              const left = combat.cool?.[slot] ?? 0;
-              const full = combat.cools?.[slot] ?? 1;
-              return (
-                <li key={slot} className={left > 0 ? 'surface-power is-cooling' : 'surface-power'} style={{ '--k': left > 0 ? left / full : 0 }}>
-                  <kbd>{key}</kbd>
-                  {ability && ABILITIES[ability]?.name === name && <GameIcon name={`ability:${ability}`} className="surface-game-icon" />}
-                  <span>{name}</span>
-                  {left > 0.05 && !(slot === 'power' && combat.powers?.hold) && <small>{left.toFixed(left < 10 ? 1 : 0)}</small>}
-                </li>
-              );
-            })}
-          </ul>
+          {fighting && <Abilities slots={abilitySlots} />}
         </div>
-      )}
+      </Cluster>
       {hitMark && <HitMarker key={`hit-${hitMark.n}`} kill={hitMark.kill} />}
       {parryNote > 0 && (
         <p key={`parry-${parryNote}`} className="surface-parry" role="status">
@@ -740,7 +838,8 @@ export default function GalaxySurface() {
         </div>
       )}
       <div className="surface-door" aria-hidden="true" style={{ opacity: fade }} />
-      {prompt && phase !== 'landing' && phase !== 'leaving' && (
+      {/* (a touch screen has no E: there the prompt is the button itself, the view's: surface/thumbs.css) */}
+      {prompt && !coarse && phase !== 'landing' && phase !== 'leaving' && (
         <p className="surface-prompt" role="status">
           <kbd>E</kbd> {prompt}
         </p>
@@ -750,7 +849,7 @@ export default function GalaxySurface() {
           <b>{talk.who}</b> {talk.text}
         </p>
       )}
-      <EarnNote note={earned} />
+      <EarnNote notes={earned} />
       {toast && (
         <div key={`toast-${toast.n}`} className="surface-toast" data-done={toast.done ? '' : undefined} data-kind={toast.kind} role="status">
           <p className="surface-toast-title">{toast.title}</p>
@@ -771,7 +870,9 @@ export default function GalaxySurface() {
 
       {/* the corner: who you play as, the way back up, and the world's one
           Menu (the list, the controls in the site's guide, the way out of
-          the world); the site's own "?" stays the one button for the guide */}
+          the world); the site's own "?" stays the one button for the guide.
+          Quiet (the 3D drawing, or on its way), all of it is the ground menu's, below */}
+      {!quiet && (
       <div className="surface-corner">
         <button type="button" className="surface-help-btn" onClick={() => setPicking((p) => !p)} aria-expanded={picking} aria-haspopup="dialog" aria-label={`Loadout: ${heroById(hero.id)?.name ?? heroSpec(hero).name}`} title="Who you play as, and what's in your hand">
           <span className="surface-help-k" aria-hidden="true">
@@ -792,8 +893,63 @@ export default function GalaxySurface() {
         </Menu>
         <ModelCredits where="galaxy-surface" only={kinds} className="surface-credits-corner" />
       </div>
+      )}
+      {quiet && !leaving && (
+        <GroundMenu
+          open={menu.open && menuOk}
+          tab={menu.tab}
+          onTab={(t) => setMenu((m) => ({ ...m, tab: readGroundTab(t) }))}
+          onOpen={openMenu}
+          onClose={closeMenu}
+          enabled={menuOk}
+          ship={ship}
+          route={pathname}
+          only={kinds}
+          title={sys.name}
+          sub={zone?.name ?? place?.name ?? site.place}
+          stats={[
+            [heroSpec(hero).name, 'on foot'],
+            ...(online.on ? [[(online.room?.peers ?? []).filter((x) => !x.blocked).length + 1, 'online']] : []),
+          ]}
+          online={online}
+          onOnline={() => window.dispatchEvent(new CustomEvent('tp:pilot'))}
+          look={
+            looking && looking.mode !== 'touch' ? (
+              <section className="fm-set" aria-label="On foot">
+                <h3 className="fm-h">On foot</h3>
+                <label className="fm-toggle">
+                  <span>Click to lock the pointer</span>
+                  <input type="checkbox" role="switch" checked={looking.mode === 'lock'} onChange={(e) => view.current?.input?.('lookMode', e.target.checked ? 'lock' : 'drag')} />
+                </label>
+                <p className="fm-text fm-muted">Off, you drag to look round.</p>
+              </section>
+            ) : null
+          }
+          world={
+            <WorldTab
+              world={sys.name}
+              place={zone?.name ?? place?.name ?? site.place}
+              found={site.places.length - left}
+              places={site.places.length}
+              done={done.length}
+              quests={site.quests.length}
+              jobs={jobs.length}
+              quest={quest ? { name: quest.name, text: quest.text } : null}
+              hero={heroSpec(hero).name}
+              onList={site.quests.length > 0 ? () => (closeMenu(), setList(true)) : null}
+              onJobs={jobs.length > 0 ? () => (closeMenu(), setList('jobs')) : null}
+              onModes={() => (closeMenu(), modes.setOpen(true))}
+              onLoadout={() => (closeMenu(), setPicking(true))}
+              onOrbit={() => (closeMenu(), takeOff())}
+              // (a touch screen has no B to hold for the wheel, and no button for it among the thumb's: the emotes are here)
+              emotes={coarse && phase === 'walk' ? EMOTES.map((eid) => ({ id: eid, name: EMOTE_NAME[eid] })) : null}
+              onEmote={(eid) => (closeMenu(), view.current?.input?.('emote', eid))}
+            />
+          }
+        />
+      )}
       {modes.open && !picking && <ModeMenu place={sys.name} cards={modes.cards} onPick={playMode} onDeploy={() => setPicking(true)} onClose={() => modes.setOpen(false)} ask={modes.ask} onAsk={modes.setAsk} />}
-      {picking && <DeployPanel hero={hero} onChange={pickHero} onClose={() => setPicking(false)} system={id} era={eraOf(sys)} stoodIn={stood} />}
+      {picking && <DeployPanel hero={hero} onChange={pickHero} onClose={() => setPicking(false)} system={id} era={eraOf(sys)} stoodIn={stood} arms={skills.arms} />}
       {crew && talkCrew && <Comms control={comms} crew={talkCrew} reduced={reduced} />}
       {!leaving && <Online online={online} ship={ship} />}
       <div className="surface-fade" aria-hidden="true" />

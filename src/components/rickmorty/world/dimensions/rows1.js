@@ -1,6 +1,13 @@
 // The portal gun's dial, rows 0 to 12: Customs to the Vindicators' ship (./destinations.js joins the three files; ./place.js says what each field is).
 
 import { E, N, S, W, place } from './place';
+import { BEANSTALK } from './beanstalk';
+import { CLAY_TOWERS } from './claytowers';
+
+// (Bird World's crystals up on the clay towers' tops: ./claytowers.js)
+const TOP = CLAY_TOWERS.spots;
+// (a label in the middle of a line: Gear World's cogs)
+const low = (l) => l[0].toLowerCase() + l.slice(1);
 
 export const ROWS = [
   place(0, {
@@ -88,8 +95,8 @@ export const ROWS = [
       { id: 'tree-c', dx: -25, dz: 4, r: 2.6 },
       { id: 'arch-west', dx: 4, dz: -12.6, r: 0.3 },
       { id: 'arch-east', dx: 8, dz: -12.6, r: 0.3 },
-      { id: 'table', dx: 16, dz: -3.4, w: 5, d: 1.2 },
-      { id: 'suckulents', dx: -19, dz: 11, r: 1.4 },
+      { id: 'table', dx: 16, dz: -3.4, w: 5, d: 1.2, h: 0.82 },
+      { id: 'suckulents', dx: -19, dz: 11, r: 1.4, h: 1.8 },
     ],
     tasks: [{ id: 'squanch', name: 'Survive Birdperson’s wedding', hint: 'Land on Planet Squanch in the Rick and Morty sector, raise a glass at the wedding, and get back through the portal when the Federation arrives.' }],
     say: {
@@ -165,24 +172,38 @@ export const ROWS = [
       { id: 'unity', dx: 10, dz: -3, label: 'Unity', verb: 'Talk' },
       { id: 'door', dx: 1.4, dz: -11.4, label: 'Birdperson’s door', verb: 'Knock' },
       { id: 'crystals', dx: -12, dz: 4, label: 'The crystals', verb: 'Look', r: 2 },
+      // the crystals to pick up, in the order the map points at them (the climb, below)
+      { id: 'bcrystal-path', dx: 6, dz: 9, label: 'A crystal by the path', verb: 'Pick up', until: 'birdworld' },
+      { id: 'bcrystal-trees', dx: 24, dz: 14, label: 'A crystal by the trees', verb: 'Pick up', until: 'birdworld' },
+      { id: 'bcrystal-east', ...TOP['bcrystal-east'], label: 'The crystal on the east tower', verb: 'Pick up', r: 1, until: 'birdworld' },
+      { id: 'bcrystal-west', ...TOP['bcrystal-west'], label: 'The crystal on the west tower', verb: 'Pick up', r: 1, until: 'birdworld' },
+      { id: 'bcrystal-grass', dx: -24, dz: 8, label: 'A crystal in the long grass', verb: 'Pick up', until: 'birdworld' },
     ],
     solids: [
       { id: 'house', dx: 0, dz: -16, r: 4 },
-      { id: 'tower-a', dx: -22, dz: -15, r: 4 },
-      { id: 'tower-b', dx: 20, dz: -17, r: 4.5 },
+      // the clay towers: their drums, tops and trunks (./claytowers.js)
+      ...CLAY_TOWERS.solids,
       { id: 'tree-a', dx: -16, dz: 10, r: 1.2 },
       { id: 'tree-b', dx: 18, dz: 6, r: 1.2 },
-      { id: 'crystals', dx: -12, dz: 6, r: 1.2 },
+      { id: 'crystals', dx: -12, dz: 6, r: 1.2, h: 2.1 },
     ],
-    tasks: [{ id: 'birdworld', name: 'Visit Birdperson at home', hint: 'Land on Bird World in the Rick and Morty sector, and knock at Birdperson’s door.' }],
+    tasks: [{ id: 'birdworld', name: 'Pick up Bird World’s crystals', hint: 'Land on Bird World in the Rick and Morty sector, and pick up the crystals round Birdperson’s house: three in the grass, and one up each clay tower, where the clay crumbles.' }],
     say: {
       bbirdperson: { who: 'Birdperson', text: 'Morty. In my culture, this is the time of greeting. Welcome to my home.' },
       phoenixperson: { who: 'Phoenixperson', text: 'Birdperson is gone. There is only Phoenixperson now.' },
       unity: { who: 'Unity', text: 'Rick isn’t here? Good. I came to see Birdperson. We all get a little lonely, Morty.' },
       door: { who: null, text: 'Birdperson’s house. He doesn’t lock it. Nobody on Bird World does.' },
       crystals: { who: null, text: 'The crystals hum when you walk past them. It’s nice.' },
+      'bcrystal-path': { who: null, text: 'It hums in your hand and goes quiet in your pocket.' },
+      'bcrystal-trees': { who: null, text: 'A crystal the size of your fist, buzzing like a phone on silent.' },
+      'bcrystal-east': { who: null, text: 'The highest crystal on Bird World, still warm from the clay.' },
+      'bcrystal-west': { who: null, text: 'Grown right out of the clay up here, and it comes away clean.' },
+      'bcrystal-grass': { who: null, text: 'It sings one note as you lift it, and the grass leans after it.' },
     },
-    done: { door: 'birdworld' },
+    // the crystals picked up, every one, up the clay where it crumbles: the climb (../games/climb.js)
+    climb: { task: 'birdworld', top: null, foot: null, spot: null, picks: ['bcrystal-path', 'bcrystal-trees', 'bcrystal-east', 'bcrystal-west', 'bcrystal-grass'], stairs: CLAY_TOWERS.stairs, who: null, lost: 'The clay crumbled under you: a drum that cracks is about to go.', fell: 'A long way down, but the grass is soft.', words: { still: 'The clay’s holding: up you go', shiver: 'It’s cracking: off it before it crumbles', bite: 'It’s crumbling: wait till it holds', up: (m) => `${m} m up the clay`, found: (n, of) => `${n} of ${of} crystals found` }, meter: { title: 'Bird World’s crystals', label: 'Crystals', icon: 'gem' }, unlock: null },
+    goal: 'bcrystal-path',
+    // (the achievement stays on the knock)
     unlock: { door: 'birdworld' },
     kinds: ['birdperson', 'phoenixperson', 'unity', 'birdperson-house'],
   }),
@@ -203,28 +224,33 @@ export const ROWS = [
       { id: 'kingjellybean', dx: -13, dz: -6, label: 'King Jellybean', verb: 'Talk', until: 'fantasy' },
       { id: 'tavern', dx: -6, dz: -13, label: 'The Thirsty Step', verb: 'Look' },
       { id: 'giant', dx: 14, dz: -14, label: 'A giant', verb: 'Look' },
-      { id: 'goblins', dx: 9, dz: 8, label: 'Stair Goblins', verb: 'Look' },
+      { id: 'goblins', ...BEANSTALK.spots.goblins, label: 'Stair Goblins', verb: 'Look' },
+      // (up on the crown, level with the giants' cloud: its pin floats there)
+      { id: 'giants', ...BEANSTALK.spots.giants, label: 'The giants', verb: 'Talk' },
     ],
     solids: [
       { id: 'tavern', dx: -6, dz: -19, w: 11, d: 9 },
-      { id: 'well', dx: 5, dz: -1.4, r: 1.1 },
-      { id: 'privy', dx: -15.6, dz: -6, w: 1.7, d: 1.7 },
-      { id: 'beanstalk', dx: -22, dz: -19, r: 1.6 },
+      { id: 'well', dx: 5, dz: -1.4, r: 1.1, h: 2.9 },
+      { id: 'privy', dx: -15.6, dz: -3.5, w: 1.7, d: 1.7, h: 2.9 },
       { id: 'giant', dx: 16, dz: -20, r: 2.6 },
       { id: 'cottage-a', dx: -25, dz: -6, w: 7, d: 6 },
       { id: 'cottage-b', dx: -25, dz: 8, w: 7, d: 6 },
       { id: 'cottage-c', dx: 24, dz: 4, w: 7, d: 6 },
+      // the climb (./beanstalk.js): the Stair Goblins' treads, the landings, the shoots, the crown and the stalk's tip
+      ...BEANSTALK.solids,
     ],
-    tasks: [{ id: 'fantasy', name: 'Get the village’s help', hint: 'Dial Fantasy World on the portal gun in Rick’s garage, and ask the Meeseeks at the well.' }],
+    tasks: [{ id: 'fantasy', name: 'Climb the beanstalk to the giants', hint: 'Dial Fantasy World on the portal gun in Rick’s garage and go up the Stair Goblins by the tavern while they keep still, then climb the beanstalk to the giants.' }],
+    // past the stairs that bite and up the beanstalk to the giants: the climb (../games/climb.js)
+    climb: { task: 'fantasy', top: 'beanstalk', foot: 'goblins', spot: 'giants', stairs: BEANSTALK.stairs.map(({ id, steps }) => ({ id, steps })), who: null, lost: 'The stair bit you: one that shivers is about to bite.', fell: 'A long way down: back up the stairs, then.', unlock: 'fantasy' },
+    goal: 'goblins',
     say: {
-      fmeeseeks: { who: 'A Meeseeks', text: 'I’m Mr. Meeseeks! Look at me! The village needs a hand, and I’m the hand. Ooh, there. Done!' },
+      fmeeseeks: { who: 'A Meeseeks', text: 'Existence is pain to a Meeseeks, Morty. Give me something to do.' },
+      giants: { who: 'A giant', text: 'A little man, all the way up our beanstalk. Wipe your feet. And mind the edge: it’s cloud.' },
       kingjellybean: { who: 'King Jellybean', text: 'A visitor. Welcome to my kingdom, boy. Mind the stairs. Some of them bite.' },
       tavern: { who: null, text: 'The Thirsty Step. A note on the door: no stairs inside, by order of the stairs.' },
       giant: { who: null, text: 'Dale. He fell on his sword. It’s complicated.' },
       goblins: { who: null, text: 'Stair Goblins. They want you to go up them. Don’t go up them.' },
     },
-    done: { fmeeseeks: 'fantasy' },
-    unlock: { fmeeseeks: 'fantasy' },
     kinds: ['meeseeks', 'kingjellybean', 'thirstystep', 'giant', 'stairgoblin'],
   }),
   place(5, {
@@ -242,23 +268,26 @@ export const ROWS = [
     spots: [
       { id: 'zeep', dx: -1.5, dz: -5.2, label: 'Zeep Xanflorp', verb: 'Talk' },
       { id: 'kyle', dx: 6, dz: -1, label: 'Kyle', verb: 'Talk', until: 'microverse' },
-      { id: 'gooble', dx: -7, dz: 1, label: 'The gooble boxes', verb: 'Look' },
+      { id: 'gooble', dx: -7, dz: 1, label: 'The gooble boxes', verb: 'Use' },
       { id: 'battery', dx: 2, dz: -1, label: 'The Miniverse battery', verb: 'Look' },
+      { id: 'zeepcells', dx: -4.2, dz: -5.6, label: 'Zeep’s cells', verb: 'Take' },
     ],
     solids: [
       { id: 'battery', dx: 2, dz: -2.7, r: 1.2 },
       { id: 'console', dx: -1.5, dz: -6.6, w: 3.4, d: 0.9 },
       { id: 'gooble', dx: -8.8, dz: 1, w: 1.4, d: 4.4 },
     ],
-    tasks: [{ id: 'microverse', name: 'Meet the man inside the battery', hint: 'Dial the Microverse on the portal gun in Rick’s garage, and talk to Zeep at his console.' }],
+    tasks: [{ id: 'microverse', name: 'Power Zeep’s world', hint: 'Dial the Microverse. Carry Zeep’s cells from his console to the gooble boxes, one at a time, before the world’s charge runs down.' }],
     say: {
       zeep: { who: 'Zeep Xanflorp', text: 'You’re in the battery of your grandfather’s car, Morty. His car runs on my world, and my world runs on Kyle’s. It’s batteries all the way down.' },
       kyle: { who: 'Kyle', text: 'I made a universe to power ours. Now I find out ours is somebody’s power too. I’m going to go and live in a hut.' },
       gooble: { who: null, text: 'They stomp on them. The stomping makes the power. Slavery with extra steps.' },
       battery: { who: null, text: 'The Miniverse battery, glowing green. There’s a whole world in there making the power for this one.' },
+      zeepcells: { who: null, text: 'Charged cells from Zeep’s console. One at a time: they’re heavier than they look.' },
     },
-    done: { zeep: 'microverse' },
     unlock: { zeep: 'microverse' },
+    power: { task: 'microverse', from: 'zeepcells', to: 'gooble', need: 4, s: 25, who: 'zeep', lost: 'The world’s gone dark. Back to my console, and we start again.' },
+    goal: 'zeepcells',
     kinds: ['zeep', 'kyle'],
   }),
   place(6, {
@@ -273,6 +302,11 @@ export const ROWS = [
       { id: 'xenonbloom', dx: 2, dz: 7, face: N, ai: { watch: 9, bark: { r: 5, every: 18, lines: ['Welcome to Anatomy Park. Mind the pens, the hepatitis is moody today.', 'Pirates of the Pancreas is this way. It’s my favourite.'] } } },
       { id: 'poncho', dx: -9, dz: 1, face: E, ai: { wander: [[-9, 1], [-12, 4], [-6, 5], [-4, 0]], speed: 1.0, pause: 3, bark: { r: 4, every: 20, lines: ['Nothing in the bag. Don’t look in the bag.'] } } },
       { id: 'annie', dx: 7, dz: 2, face: W, ai: { watch: 8 } },
+      // the diseases that got out, hunting the park (the plague stays in its pen)
+      { id: 'loose-hepatitis', who: 'hepatitis', dx: -12, dz: -6, face: S, ai: { wander: [[-12, -6], [-16, -1], [-11, 2], [-5, -6]], speed: 1.2, pause: 1, hunt: { speed: 3.0, catchR: 1.3, near: 4.5, lose: 8 } } },
+      { id: 'loose-tuberculosis', who: 'tuberculosis', dx: 2, dz: -6, face: S, ai: { wander: [[2, -6], [-3, -2], [5, -2], [9, -6]], speed: 1.1, pause: 1.5, hunt: { speed: 2.8, catchR: 1.4, near: 4.5, lose: 8 } } },
+      { id: 'loose-gonorrhoea', who: 'gonorrhoea', dx: -6, dz: -2, face: E, ai: { wander: [[-6, -2], [10, -2], [10, 0], [-6, 0]], speed: 1.0, pause: 1, hunt: { speed: 2.7, catchR: 1.5, near: 4.5, lose: 8 } } },
+      { id: 'loose-ecoli', who: 'ecoli', dx: 13, dz: -5, face: W, ai: { wander: [[13, -5], [18, -8.5], [18, -2], [12, 1]], speed: 1.6, pause: 0.6, hunt: { speed: 3.4, catchR: 1.0, near: 4, lose: 7 } } },
     ],
     spots: [
       { id: 'xenonbloom', dx: 2, dz: 7, label: 'Dr. Xenon Bloom', verb: 'Talk' },
@@ -284,14 +318,20 @@ export const ROWS = [
       { id: 'plague', dx: 7, dz: -6.6, label: 'The bubonic plague', verb: 'Look', r: 2.2 },
       { id: 'ecoli', dx: 14, dz: -6.6, label: 'E. coli', verb: 'Look', r: 2.2 },
       { id: 'pancreas', dx: 16, dz: 3, label: 'Pirates of the Pancreas', verb: 'Ride' },
+      // the park map, in four pieces about the park
+      { id: 'mapkiosk', dx: -14, dz: 3.6, label: 'A piece of the park map', verb: 'Take' },
+      { id: 'mapspleen', dx: -3.5, dz: -5.4, label: 'A piece of the park map', verb: 'Take' },
+      { id: 'maprib', dx: 17.8, dz: -11.4, label: 'A piece of the park map', verb: 'Take' },
+      { id: 'mapboat', dx: 18.4, dz: 0.2, label: 'A piece of the park map', verb: 'Take' },
     ],
     solids: [
-      ...[-14, -7, 0, 7, 14].map((dx, n) => ({ id: `pen-${n}`, dx, dz: -10, w: 5.6, d: 3.6 })),
+      // (the pens run back to the wall, so there's no lane behind them the diseases can't follow)
+      ...[-14, -7, 0, 7, 14].map((dx, n) => ({ id: `pen-${n}`, dx, dz: -10.6, w: 5.6, d: 4.8 })),
       { id: 'kiosk', dx: -14, dz: 6, w: 2.2, d: 2.2 },
       { id: 'gate-west', dx: 16, dz: 0.6, r: 0.35 },
       { id: 'gate-east', dx: 16, dz: 5.4, r: 0.35 },
     ],
-    tasks: [{ id: 'anatomy', name: 'Ride Anatomy Park', hint: 'Dial Anatomy Park on the portal gun, and get round the park to Pirates of the Pancreas.' }],
+    tasks: [{ id: 'anatomy', name: 'Get the park map out of Ruben', hint: 'Dial Anatomy Park on the portal gun. Find the four pieces of the park map while the diseases hunt you, then get back through the portal before the clock runs out.' }],
     say: {
       xenonbloom: { who: 'Dr. Xenon Bloom', text: 'Welcome to Anatomy Park! The only theme park inside a human body. Keep your helmet on and your arms inside the bloodstream.' },
       poncho: { who: 'Poncho', text: 'Stay close, kid. The diseases are out, and I’ve seen this before. Different body, same mess.' },
@@ -302,9 +342,20 @@ export const ROWS = [
       plague: { who: null, text: 'The bubonic plague, the park’s oldest attraction. It doesn’t like the new ones.' },
       ecoli: { who: null, text: 'E. coli. It came in with lunch.' },
       pancreas: { who: null, text: 'Pirates of the Pancreas, the last ride. You sit in a little boat and float down the pancreatic duct. Everyone else ran.' },
+      'loose-hepatitis': { who: 'Hepatitis A', text: 'Hepatitis A, out of its pen and hungry.' },
+      'loose-tuberculosis': { who: 'Tuberculosis', text: 'Tuberculosis, coughing its way round the park.' },
+      'loose-gonorrhoea': { who: 'Gonorrhoea', text: 'Gonorrhoea, through the glass that was meant to hold it.' },
+      'loose-ecoli': { who: 'E. coli', text: 'E. coli, fast, and still hungry from lunch.' },
+      mapkiosk: { who: null, text: 'A piece of the park map, torn off the kiosk’s board.' },
+      mapspleen: { who: null, text: 'A piece of the park map, under the Spleen Mountain sign.' },
+      maprib: { who: null, text: 'A piece of the park map, caught on the last rib.' },
+      mapboat: { who: null, text: 'A piece of the park map, folded up in the little boat.' },
     },
-    done: { pancreas: 'anatomy' },
     unlock: { pancreas: 'anatomy' },
+    collect: { task: 'anatomy', spots: ['mapkiosk', 'mapspleen', 'maprib', 'mapboat'], escape: { s: 40 } },
+    goal: 'mapkiosk',
+    spotted: 'A disease has seen you. Run.',
+    caught: 'Caught. Back at the gate, and the map’s pieces blow back where they were.',
     kinds: ['xenonbloom', 'poncho', 'annie', 'hepatitis', 'gonorrhoea', 'tuberculosis', 'plague', 'ecoli'],
   }),
   place(7, {
@@ -318,23 +369,31 @@ export const ROWS = [
     people: [{ id: 'needful', dx: 0, dz: -3.6, face: S }],
     spots: [
       { id: 'needful', dx: 0, dz: -1.9, label: 'Mr. Needful', verb: 'Talk' },
-      { id: 'typewriter', dx: -4.6, dz: -2, label: 'A typewriter', verb: 'Look' },
-      { id: 'aftershave', dx: 4.6, dz: -2, label: 'Aftershave', verb: 'Look' },
-      { id: 'cream', dx: 4.6, dz: 1.5, label: 'Beauty cream', verb: 'Look' },
+      { id: 'typewriter', dx: -4.6, dz: -2, label: 'A typewriter', verb: 'Look over' },
+      { id: 'aftershave', dx: 4.6, dz: -2, label: 'Aftershave', verb: 'Look over' },
+      { id: 'cream', dx: 4.6, dz: 1.5, label: 'Beauty cream', verb: 'Look over' },
+      // (the clock and the mirror on the back wall, for sale too)
+      { id: 'shopclock', dx: -2.5, dz: -4.4, label: 'A clock', verb: 'Look over' },
+      { id: 'shopmirror', dx: 2.4, dz: -4.4, label: 'A mirror', verb: 'Look over' },
     ],
     solids: [
       { id: 'counter', dx: 0, dz: -2.8, w: 4, d: 0.7 },
       { id: 'shelf-west', dx: -5.9, dz: -0.5, w: 0.7, d: 7 },
       { id: 'shelf-east', dx: 5.9, dz: -0.5, w: 0.7, d: 7 },
     ],
-    tasks: [{ id: 'needful', name: 'Take something free from Mr. Needful', hint: 'Dial Needful Things on the portal gun, and ask Mr. Needful at the counter what anything costs.' }],
+    tasks: [{ id: 'needful', name: 'Take something free from Mr. Needful', hint: 'Dial Needful Things. All but one of the free things are cursed: look them over, three looks at most, and take the one that isn’t.' }],
     say: {
       needful: { who: 'Mr. Needful', text: 'Free. Everything here is free. Take the typewriter. It only costs you something you weren’t using.' },
       typewriter: { who: null, text: 'A typewriter that writes the truth about whoever owns it. Nobody keeps it long.' },
       aftershave: { who: null, text: 'Aftershave. Smells of success, and a little of everyone you let down to get it.' },
       cream: { who: null, text: 'Beauty cream. Works overnight. Only for the one night.' },
+      shopclock: { who: null, text: 'A clock that gains an hour whenever you’re happy and loses two when you’re not.' },
+      shopmirror: { who: null, text: 'A mirror that shows you a little better looking and a lot lonelier.' },
     },
-    done: { needful: 'needful' },
+    // (the game: five free things, a curse on all but one, dealt afresh each run: ../games/deal.js;
+    // every thing's line tells of a cost, so the clean one's look says to take it whatever its line says)
+    deal: { task: 'needful', items: ['typewriter', 'aftershave', 'cream', 'shopclock', 'shopmirror'], bad: 4, need: 1, looks: 3, who: 'needful', lost: 'Cursed, I’m afraid: back to the door with you, and choose again.', take: 'Take', words: { good: 'No curse on that one, whatever it says: once more to take it', bad: 'That one’s cursed: leave it be', blind: 'No looks left: once more to chance it', taken: (n, need) => `Taken ${n} of ${need}` } },
+    goal: 'needful',
     unlock: { needful: 'needful' },
     kinds: ['needful'],
   }),
@@ -347,20 +406,21 @@ export const ROWS = [
     wide: 22,
     ceiling: 4,
     people: [
-      { id: 'jerryreal', who: 'jerry', dx: -6.5, dz: 4.5, face: N, ai: { watch: 7, bark: { r: 4, every: 14, lines: ['Morty! Oh thank god. Tell them I’m your Jerry.', 'They have a TV here. It only shows one channel. It’s fine.'] } } },
+      { id: 'jerryreal', who: 'jerry', dx: -6.5, dz: 4.5, face: N, ai: { watch: 7, bark: { r: 4, every: 14, lines: ['Morty! Is it pick-up time? It feels like pick-up time.', 'They have a TV here. It only shows one channel. It’s fine.'] } } },
       { id: 'receptionist', who: 'rick', dx: 6.5, dz: 2.2, face: S, ai: { watch: 9 } },
       { id: 'jerrytv', who: 'jerry-cardigan', dx: -2, dz: -5, face: N },
+      // (the Jerrys standing still: with the two above, the candidates; one of them ours, dealt each run)
+      { id: 'jerrygown', who: 'jerry-gown', dx: -8.4, dz: -0.6, face: -0.4 },
+      { id: 'jerrytux', who: 'jerry-tux', dx: -4.4, dz: -6.2, face: -1.2 },
+      { id: 'jerrytrack', who: 'jerry-track', dx: 1.6, dz: -6.4, face: 1.2 },
+      { id: 'jerryrobe', who: 'jerry-robe', dx: 8.6, dz: -6.4, face: 2.6 },
     ],
     extras: [
       { kind: 'jerry-robe', dx: -8.5, dz: -3.5, face: 0, ai: { wander: [[-8.5, -3.5], [-7, -1], [-9, 1]], speed: 0.6, pause: 4 } },
       { kind: 'jerry-golf', dx: 2, dz: -1.6, face: W, ai: { wander: [[2, -1.6], [4, 0.5], [1, 1]], speed: 0.6, pause: 5 } },
       { kind: 'jerry-tux', dx: -5, dz: 1.5, face: 0.6, ai: { wander: [[-5, 1.5], [-3, 3.5], [-6, 3]], speed: 0.6, pause: 6 } },
       { kind: 'jerry-track', dx: 8.5, dz: -1.5, face: W, ai: { wander: [[8.5, -1.5], [8, 1], [6, -3]], speed: 0.6, pause: 7 } },
-      { kind: 'jerry-gown', dx: -8.4, dz: -0.6, face: -0.4 },
       { kind: 'jerry-golf', dx: 0.5, dz: 2.5, face: -2.2 },
-      { kind: 'jerry-robe', dx: 8.6, dz: -6.4, face: 2.6 },
-      { kind: 'jerry-tux', dx: -4.4, dz: -6.2, face: -1.2 },
-      { kind: 'jerry-track', dx: 1.6, dz: -6.4, face: 1.2 },
     ],
     spots: [
       { id: 'jerryreal', dx: -6.5, dz: 4.5, label: 'A Jerry by the door', verb: 'Talk' },
@@ -368,6 +428,10 @@ export const ROWS = [
       { id: 'ticket', dx: 3.5, dz: 4.8, label: 'The ticket machine', verb: 'Look' },
       { id: 'jerrytv', dx: -2, dz: -5, label: 'A Jerry at the TV', verb: 'Talk' },
       { id: 'ballpit', dx: 5, dz: -1.2, label: 'The ball pit', verb: 'Look', r: 2 },
+      { id: 'jerrygown', dx: -8.4, dz: -0.6, label: 'A Jerry in a hospital gown', verb: 'Talk' },
+      { id: 'jerrytux', dx: -4.4, dz: -6.2, label: 'A Jerry in a bow tie', verb: 'Talk' },
+      { id: 'jerrytrack', dx: 1.6, dz: -6.4, label: 'A Jerry in a tracksuit', verb: 'Talk' },
+      { id: 'jerryrobe', dx: 8.6, dz: -6.4, label: 'A Jerry in a bathrobe', verb: 'Talk' },
     ],
     solids: [
       { id: 'desk', dx: 6.5, dz: 3.1, w: 3.2, d: 0.8 },
@@ -377,16 +441,31 @@ export const ROWS = [
       { id: 'cot-a', dx: -8.5, dz: -5, w: 2, d: 1.1 },
       { id: 'cot-b', dx: -8.5, dz: -2, w: 2, d: 1.1 },
     ],
-    tasks: [{ id: 'jerryboree', name: 'Pick up the right Jerry', hint: 'Dial the Jerryboree on the portal gun, and find our Jerry: he’ll ask about Beth.' }],
+    tasks: [{ id: 'jerryboree', name: 'Pick up the right Jerry', hint: 'Dial the Jerryboree and talk to the Jerrys: ours offers you an apple, as he does at home, and a wrong pick costs time.' }],
     say: {
       jerryreal: { who: 'Jerry', text: 'Morty! Is Beth here? Tell her I’ve been good. I made a friend. He’s also me.' },
       receptionist: { who: 'The Jerryboree’s Rick', text: 'Drop-off or pick-up? Ticket, please. No ticket, no Jerry. Rules are rules.' },
       ticket: { who: null, text: 'Take a ticket. Rick forgot his.' },
       jerrytv: { who: 'A Jerry', text: 'Shh. It’s the one where the guy fixes the house. I’ve seen it four hundred times. It’s really good.' },
       ballpit: { who: null, text: 'The ball pit. A Jerry went in an hour ago. He’s fine. He says he’s fine.' },
+      jerrygown: { who: 'A Jerry', text: 'They said it was a check-up, and I’ve been in this gown since March.' },
+      jerrytux: { who: 'A Jerry', text: 'My Rick said we were going somewhere fancy, so I’ve been ready since Tuesday.' },
+      jerrytrack: { who: 'A Jerry', text: 'I’m training for something, and they’ll tell me what when I’m ready.' },
+      jerryrobe: { who: 'A Jerry', text: 'Every day’s a robe day in here, and nobody judges you for it.' },
     },
-    done: { jerryreal: 'jerryboree' },
-    unlock: { jerryreal: 'jerryboree' },
+    // (the game: six Jerrys, ours among them, dealt afresh each run; what he does is the meter's line: ../games/find.js)
+    find: {
+      task: 'jerryboree',
+      items: ['jerryreal', 'jerrytv', 'jerrygown', 'jerrytux', 'jerrytrack', 'jerryrobe'],
+      tells: { ours: 'He offers you an apple', jerryreal: 'He looks round for Beth', jerrytv: 'He turns back to his programme', jerrygown: 'He takes his own pulse', jerrytux: 'He straightens his bow tie', jerrytrack: 'He offers you a pear', jerryrobe: 'He ties his robe tighter' },
+      s: 45,
+      cost: 15,
+      take: 'Take him',
+      who: 'receptionist',
+      lost: 'Pick-up’s closed: back to the door, and find the right one this time.',
+      unlock: 'jerryboree',
+    },
+    goal: 'receptionist',
     kinds: ['jerry', 'rick', 'jerry-robe', 'jerry-golf', 'jerry-tux', 'jerry-track', 'jerry-gown', 'jerry-cardigan'],
   }),
   place(9, {
@@ -411,7 +490,7 @@ export const ROWS = [
       { id: 'siren', dx: -11, dz: -12, label: 'The purge siren', verb: 'Pull' },
     ],
     solids: [
-      { id: 'well', dx: 3, dz: -3.4, r: 1.1 },
+      { id: 'well', dx: 3, dz: -3.4, r: 1.1, h: 2.1 },
       { id: 'siren', dx: -11, dz: -13.4, r: 0.4 },
       { id: 'cottage-a', dx: -22, dz: -10, w: 7, d: 6 },
       { id: 'cottage-b', dx: -22, dz: 6, w: 7, d: 6 },
@@ -452,22 +531,36 @@ export const ROWS = [
       { id: 'flippynips', dx: 0, dz: -12, label: 'King Flippy Nips', verb: 'Talk' },
       { id: 'podium', dx: 0, dz: -7.6, label: 'The podium', verb: 'Speak' },
       { id: 'scroopy', dx: 11, dz: -2, label: 'Scroopy Noopers', verb: 'Talk' },
+      // the claims on the palace's banners, west to east (the deal, below)
+      { id: 'claim-growing', dx: -5.4, dz: -13.2, label: 'Pluto is growing', verb: 'Weigh up', r: 1.2 },
+      { id: 'claim-moons', dx: -2.2, dz: -13.2, label: 'Pluto has two moons', verb: 'Weigh up', r: 1.2 },
+      { id: 'claim-mines', dx: 2.2, dz: -13.2, label: 'Pluto has no mines', verb: 'Weigh up', r: 1.2 },
+      { id: 'claim-planet', dx: 5.4, dz: -13.2, label: 'Pluto is a planet', verb: 'Weigh up', r: 1.2 },
     ],
     solids: [
       { id: 'palace', dx: 0, dz: -19, w: 14, d: 8 },
-      { id: 'podium', dx: 0, dz: -9.2, w: 1.2, d: 0.8 },
-      { id: 'sign', dx: 12.6, dz: -2, w: 0.3, d: 1.6 },
+      { id: 'podium', dx: 0, dz: -9.2, w: 1.2, d: 0.8, h: 1.5 },
+      { id: 'sign', dx: 12.6, dz: -2, w: 0.3, d: 1.6, h: 2.4 },
       { id: 'house-a', dx: -20, dz: -8, r: 3 },
       { id: 'house-b', dx: -22, dz: 7, r: 3 },
       { id: 'house-c', dx: 21, dz: 8, r: 3 },
     ],
-    tasks: [{ id: 'pluto', name: 'Tell Pluto it’s a planet', hint: 'Land on Pluto in the Rick and Morty sector, and step up to the king’s podium.' }],
+    tasks: [{ id: 'pluto', name: 'Tell the king what’s true', hint: 'Land on Pluto in the Rick and Morty sector, and tell the king only the claims on his palace that are true: weigh up two at most, and Scroopy calls out a lie.' }],
     say: {
       flippynips: { who: 'King Flippy Nips', text: 'Pluto is a planet! The scientists say so. The scientists who work for me say so.' },
       podium: { who: null, text: 'You step up to the podium. “Pluto is a planet.” They cheer for a long, long time.' },
       scroopy: { who: 'Scroopy Noopers', text: 'Pluto’s shrinking, kid. They’re mining the core. Nobody wants to hear it.' },
+      'claim-growing': { who: null, text: 'Scroopy’s sign across the plain says otherwise, in red.' },
+      'claim-moons': { who: null, text: 'Two moons hang low over the palace, and the king has them counted every night.' },
+      'claim-mines': { who: null, text: 'Out past the plain the mine wheels are turning, all night long.' },
+      'claim-planet': { who: null, text: 'The king’s favourite, and the crowd mouths along before you’ve said it.' },
     },
-    done: { podium: 'pluto' },
+    // the claims weighed up (two checks) and told the king (../games/deal.js):
+    // the two true ones told is the task, a lie told is Scroopy's to call out
+    deal: { task: 'pluto', items: ['claim-growing', 'claim-moons', 'claim-mines', 'claim-planet'], bad: ['claim-growing', 'claim-mines'], need: 2, looks: 2, who: 'scroopy', lost: 'That’s a lie, kid, and the whole plain heard it: back to the portal with you.', take: 'Tell the king', words: { good: 'True: once more to tell the king', bad: 'Not true: leave it out', blind: 'No checks left: once more to chance it', taken: (n, need) => `Told the king ${n} of ${need}` }, meter: { title: 'The king’s ear', label: 'Checks', icon: 'crown' } },
+    // (the map's own point, once the game has nothing left to mark: the king, never a claim)
+    goal: 'flippynips',
+    // (the achievement stays on the podium)
     unlock: { podium: 'pluto' },
     kinds: ['flippynips', 'scroopy', 'plutonian-a', 'plutonian-b'],
   }),
@@ -479,7 +572,12 @@ export const ROWS = [
     deep: 50,
     wide: 70,
     sky: { top: 0x6a4a2a, mid: 0xc98a4a, low: 0xf2d39a, sun: 0xfff0c8, clouds: 1, moons: 0 },
-    people: [{ id: 'gearhead', dx: -7, dz: -7.2, face: S }],
+    people: [
+      { id: 'gearhead', dx: -7, dz: -7.2, face: S },
+      // the gear police, on their beats till the city turns (the sequence's `hunt`)
+      { id: 'gpolice-a', who: 'gromflomite', dx: -12, dz: 1, face: E, ai: { watch: 8, wander: [[-12, 1], [-5, -1], [-12, 4]], speed: 0.9, pause: 3, hunt: { speed: 2.6, catchR: 1.2, until: 'gearworld' } } },
+      { id: 'gpolice-b', who: 'gromflomite', dx: 12, dz: 0, face: W, ai: { watch: 8, wander: [[12, 0], [5, -2], [12, 3]], speed: 0.9, pause: 3, hunt: { speed: 2.8, catchR: 1.2, until: 'gearworld' } } },
+    ],
     extras: [
       { kind: 'gearperson-a', dx: 3, dz: -2, face: 2.4, ai: { wander: [[3, -2], [6, 3], [0, 5]], speed: 0.9, pause: 3 } },
       { kind: 'gearperson-b', dx: 12, dz: 2, face: W, ai: { wander: [[12, 2], [15, -3], [9, -4]], speed: 0.9, pause: 3 } },
@@ -488,7 +586,12 @@ export const ROWS = [
     ],
     spots: [
       { id: 'gearhead', dx: -7, dz: -7.2, label: 'Gearhead', verb: 'Talk' },
-      { id: 'cogs', dx: 9, dz: -8, label: 'The city’s gears', verb: 'Look', r: 2.5 },
+      // the cogs to wind, one by each tower of gears and the great wheel
+      { id: 'cogs', dx: 9, dz: -8, label: 'The great wheel', verb: 'Wind', r: 2.5 },
+      { id: 'gcog-nw', dx: -16, dz: -9, label: 'The north-west cogs', verb: 'Wind' },
+      { id: 'gcog-ne', dx: 15.5, dz: -10, label: 'The north-east cogs', verb: 'Wind' },
+      { id: 'gcog-se', dx: 17.5, dz: 5, label: 'The south-east cogs', verb: 'Wind' },
+      { id: 'gcog-sw', dx: -17.5, dz: 6, label: 'The south-west cogs', verb: 'Wind' },
     ],
     solids: [
       { id: 'shop', dx: -7, dz: -11.5, w: 8, d: 5 },
@@ -498,14 +601,26 @@ export const ROWS = [
       { id: 'tower-c', dx: 23, dz: 7, r: 4 },
       { id: 'tower-d', dx: -23, dz: 8, r: 4 },
     ],
-    tasks: [{ id: 'gearworld', name: 'Visit Gearhead', hint: 'Land on Gear World in the Rick and Morty sector, and say hello to Gearhead at his shop.' }],
+    tasks: [{ id: 'gearworld', name: 'Wind Gear World’s cogs', hint: 'Land on Gear World in the Rick and Morty sector, and wind the city’s cogs in the order the meter gives before the city runs down, with the gear police after you.' }],
     say: {
       gearhead: { who: 'Gearhead', text: 'Morty! Rick’s my best friend. Rick’s everyone’s best friend. That’s the problem with Rick.' },
       cogs: { who: null, text: 'The whole city turns. If one gear stops, everyone hears about it.' },
+      'gcog-nw': { who: null, text: 'A brass crank as tall as you, at the foot of a tower of gears.' },
+      'gcog-ne': { who: null, text: 'The tallest tower’s crank, worn smooth by gear people’s hands.' },
+      'gcog-se': { who: null, text: 'It clanks round once and the whole stack wakes up.' },
+      'gcog-sw': { who: null, text: 'The shortest tower’s crank, and the stiffest in the city.' },
+      // (the police's names, for a catch's word)
+      'gpolice-a': { who: 'A gear cop', text: 'A gear cop on his beat, in Federation blue.' },
+      'gpolice-b': { who: 'A gear cop', text: 'A gear cop by the square, watching who touches the cogs.' },
     },
-    done: { gearhead: 'gearworld' },
+    // the city's cogs wound in a running order dealt each run, the clock from
+    // the first one, the police after him while it runs (../games/sequence.js)
+    sequence: { task: 'gearworld', items: ['cogs', 'gcog-nw', 'gcog-ne', 'gcog-se', 'gcog-sw'], need: 4, s: 45, hunt: true, who: null, lost: 'The city ran down before every cog was wound: back to the portal, and wind them again.', spotted: 'The gear police heard the city turn, and they’re coming for you.', words: { next: (l, on, n) => `${on} of ${n} wound: next, ${low(l)}`, dark: (l) => `Wrong cog, and the city’s jammed: start again with ${low(l)}`, again: (l) => `That one’s turning already: next, ${low(l)}` }, meter: { title: 'The city’s cogs', label: 'Time', icon: 'cog' }, unlock: null },
+    caught: 'He clamps a hand on your shoulder and marches you back to the portal, and every cog stops.',
+    goal: 'cogs',
+    // (the achievement stays on Gearhead's hello)
     unlock: { gearhead: 'gearworld' },
-    kinds: ['gearhead', 'gearperson-a', 'gearperson-b'],
+    kinds: ['gearhead', 'gearperson-a', 'gearperson-b', 'gromflomite'],
   }),
   place(12, {
     id: 'vindicators',

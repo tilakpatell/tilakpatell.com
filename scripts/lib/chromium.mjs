@@ -33,7 +33,8 @@ export function findChromium({ env = process.env, platform = process.platform, e
   if (platform === 'win32') return WIN_BROWSERS.find(exists) ?? null;
   if (platform === 'darwin') return exists(MAC_PLAYWRIGHT) ? MAC_PLAYWRIGHT : null;
   const dirs = list(LINUX_BROWSERS).filter((d) => /^chromium-\d+$/.test(d));
-  return dirs.map((d) => `${LINUX_BROWSERS}/${d}/chrome-linux/chrome`).find(exists) ?? null;
+  // (Playwright’s older builds unpack to chrome-linux, its newer to chrome-linux64)
+  return dirs.flatMap((d) => [`${LINUX_BROWSERS}/${d}/chrome-linux/chrome`, `${LINUX_BROWSERS}/${d}/chrome-linux64/chrome`]).find(exists) ?? null;
 }
 
 const listDir = (dir) => {

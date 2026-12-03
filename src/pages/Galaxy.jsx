@@ -10,10 +10,13 @@ import Comms from '../components/universe/Comms';
 import Online from '../components/universe/online/Online';
 import { useOnline } from '../components/universe/online/useOnline';
 import EarnNote from '../components/universe/EarnNote';
-import { useEarn } from '../components/universe/useEarn';
+import { usePay } from '../components/universe/useEarn';
 import { FIRST, parseSystem, systemById } from '../components/galaxy/systems';
 import { SITES, canLand } from '../components/galaxy/surface/sites';
-import { wayDown } from '../components/galaxy/gameLevels';
+import { wayDown, waysDown } from '../components/galaxy/gameLevels';
+import { WANTS, landChoice } from '../components/galaxy/landChoice';
+import LandChoice from '../components/galaxy/LandChoice.jsx'; // (named in full: landChoice.js is beside it)
+import { engineSupport, probeBrowser } from '../lib/bf2web/engineSupport.js';
 import { starfighterAt } from '../components/galaxy/surface/missions/starfighterMaps';
 import galaxyModule from '../components/galaxy/module';
 import surfaceModule from '../components/galaxy/surface/module';
@@ -27,19 +30,28 @@ import { groundEffects } from '../components/galaxy/siteWar';
 import { mine, onWar, warNow } from '../components/galaxy/warState';
 import { SIDE_KEY, current as currentOath, readAllegiance, setTheatre, suggestSide, swear } from '../components/galaxy/allegiance';
 import { HERO_KEY, readHero } from '../components/galaxy/heroes';
+import { readCrewStyle } from '../components/galaxy/heroStyle';
+import { localSaves } from '../runtime/local';
 import { RANKS, rankOf } from '../components/galaxy/ranks';
 import GalaxyView from '../components/galaxy/GalaxyView';
 import GalaxyPanel from '../components/galaxy/GalaxyPanel';
 import { holdJump } from '../components/hyperspace3d/timeline';
 import HoloMap from '../components/galaxy/HoloMap';
+import { createHoloLink } from '../components/galaxy/holo/link';
 import { readFound } from '../components/galaxy/places';
 import GalaxyIntro from '../components/galaxy/GalaxyIntro';
 import '../components/galaxy/galaxy.css';
 import { thud } from '../lib/sfx';
 import { createImpacts } from '../lib/impact';
 
-// the Shipyard (the universe map's own), in its own chunk: opened with H
-const Shipyard = lazy(() => import('../components/universe/shipyard/Shipyard'));
+// the Hangar (the crew, the arms, the powers and the universe map's own shipyard), in its own chunk: opened with H, or C on the crew
+const HangarPanel = lazy(() => import('../components/hangar/HangarPanel'));
+import { TAB_KEY, readTab } from '../components/hangar/hangarRules';
+import { useSkills } from '../components/hangar/skills/useSkills';
+import FlightMenu from '../components/universe/menu/FlightMenu';
+import { useFlightMenu, useFlightMode } from '../components/universe/menu/useFlightMenu';
+import { flightQuiet } from '../components/universe/menu/dress';
+import { useControls } from '../components/universe/useControls';
 // a bump's and a crash's thud, by the hit law (lib/impact.js)
 const knockLaw = createImpacts();
 
@@ -129,7 +141,7 @@ export default function Galaxy() {
     return () => clearInterval(t);
   }, [asked, askedSide, current, setQuery]);
   // the wallet (economy.js): the war's points and wins pay into it, and an alliance made
-  const { pay, note: earned } = useEarn({ client: online.client });
+  const { pay, notes: earned } = usePay({ client: online.client });
   // the ship as it's fitted in the universe map's hangar: its paint and parts
   const { unlocked, unlock } = useAchievements();
   // the oath (allegiance.js): which war you fight in and the side you swore
@@ -181,6 +193,13 @@ export default function Galaxy() {
   // the ship as it's fitted, and the hull it flies: stock, or its garage build; and the Shipyard (H) that changes them, which is the
   // universe map's, with the same saves (shipyard/useShipyardPage.js)
   const { loadout, build, tune, garage, dropped, yard, setYard, applyDraft, sellPart, yardNote, live, yardSaves } = useShipyardPage({ ship, unlocked });
+  const { fx: skillFx, picks: powerPicks } = useSkills(); // (the skill tree's effects and the powers picked, the Hangar's: on the ship as its loadout is)
+  // the Hangar's tab, the one last used (this browser's: hangarRules.js's TAB_KEY)
+  const [hangarTab, setHangarTabState] = useState(() => readTab(local.get(TAB_KEY)));
+  const setHangarTab = useCallback((t) => {
+    setHangarTabState(t);
+    local.set(TAB_KEY, t);
+  }, []);
   useEffect(() => setLoadout(loadout), [setLoadout, loadout]);
   useEffect(() => tellBuild?.(build), [tellBuild, build]);
   const [at, setAt] = useState(null); // what in the system you're at (its planet, the Death Star…)
@@ -188,12 +207,15 @@ export default function Galaxy() {
   const [founds, setFounds] = useState(() => readFound(local.get(FOUND_KEY)));
   const found = founds[current] ?? [];
   const [mapOpen, setMapOpen] = useState(false);
+  // the map in 3D: what it and the scene share while it's open (components/galaxy/holo/link.js)
+  const [holo] = useState(createHoloLink);
   const [jumping, setJumping] = useState(null); // { to, phase } while a jump's on
   const [held, setHeld] = useState(null); // { to } while an Interdictor's gravity well holds you (galaxy/interdiction.js)
   const [balked, setBalked] = useState(false); // the hyperdrive asked for under the hold, for a moment
   const balk = useRef(0);
   useEffect(() => () => clearTimeout(balk.current), []);
   const [leaving, setLeaving] = useState(null); // { to } once you're on your way out of the page
+  const [choosing, setChoosing] = useState(null); // { id, crash } while a world's way down is asked (LandChoice.jsx)
   const [tucked, setTucked] = useState(() => local.get(PANEL_KEY) === 'tucked');
   const [intro, setIntro] = useState(() => {
     try {
@@ -218,10 +240,10 @@ export default function Galaxy() {
   // shuts it: otherwise the jump would stall behind it.
   const openYard = useCallback(
     (on) => {
-      if (on && (mapOpen || jumping || intro || leaving)) return;
+      if (on && (mapOpen || jumping || intro || leaving || choosing)) return;
       setYard(on);
     },
-    [setYard, mapOpen, jumping, intro, leaving],
+    [setYard, mapOpen, jumping, intro, leaving, choosing],
   );
   useEffect(() => {
     if (jumping && yard) setYard(false);
@@ -256,6 +278,18 @@ export default function Galaxy() {
     setTucked(on);
     local.set(PANEL_KEY, on ? 'tucked' : 'open');
   };
+  // the quiet HUD (docs/superpowers/specs/2026-11-18-quiet-hud-design.md), as on the universe map: flying in the drawn galaxy, the
+  // side panel, the site's nav, the corner's tools and the keys card go, and the flight menu (Esc) has them
+  // (from the loading on, menu/dress.js's flightQuiet: the panel and the nav were up over "Plotting a course" and went as the galaxy came)
+  const [drawn, setDrawn] = useState('loading'); // (how far the 3D has got: GalaxyView's onLive)
+  const quiet = flightQuiet(ship, drawn);
+  const [controls, setControls] = useControls();
+  const menuOk = quiet && !leaving && !choosing && !mapOpen && !jumping && !intro && !yard;
+  const menu = useFlightMenu({ enabled: menuOk });
+  const { openMenu, closeMenu, openShip } = menu;
+  const menuOn = useRef(false);
+  menuOn.current = menuOk;
+  useFlightMode(quiet && !leaving);
   const pickShip = (id) => {
     audioContext();
     setShip(id);
@@ -279,15 +313,20 @@ export default function Galaxy() {
   // there's a surface to go down to; otherwise the scene puts you back
   const onCrash = useCallback(
     (id) => {
-      if (!id || !canLand(id) || leaving) return false;
-      // (a world on the game's own level: its menu, and nothing of the surface fetched)
-      const { to, game } = wayDown(id);
-      if (!game) prefetchSurface();
+      if (!id || !canLand(id) || leaving || choosing) return false;
+      // (a world bf2-web's engine plays: which way down is asked once the crash has played, with neither side fetched
+      // yet; the scene puts the ship back off the planet meanwhile, which is where staying in orbit leaves it)
+      if (waysDown(id)) {
+        timer.current = setTimeout(() => setChoosing({ id, crash: true }), 700);
+        return false;
+      }
+      const { to } = wayDown(id);
+      prefetchSurface();
       setLeaving({ to, crash: true });
       timer.current = setTimeout(() => navigate(to), 700);
       return true;
     },
-    [leaving, navigate],
+    [leaving, choosing, navigate],
   );
   // Down onto the planet you're at, flown: the ship dives on it, the air
   // glows round it, and the runtime hands over to the surface's world,
@@ -303,11 +342,18 @@ export default function Galaxy() {
   const landing = usePrepareProgress(surfaceModule); // (the surface's prepare, for Land's loading screen)
   const landingWait = usePrepareWait(surfaceModule, landing, Boolean(leaving?.prep)); // (and why, once it holds)
   const land = useCallback(
-    (id, district = null) => {
+    (id, district = null, how = {}) => {
       if (!canLand(id) || leaving) return;
       audioContext();
-      const { to, game } = wayDown(id, district);
-      // (a world on the game's own level lands in the game's menu: by the route, with no surface made or handed over)
+      // (a world bf2-web's engine plays has two ways down: asked side by side, unless the way is already said: a
+      // district, or how.free, is its open world)
+      if (!district && !how.free && waysDown(id)) {
+        setChoosing({ id });
+        return;
+      }
+      const { to, game } = wayDown(id, district, how);
+      // (the engine's menu is reached by the route, with no surface made or handed over; the open world is the
+      // surface's like any world's)
       if (game) {
         leave(to, { land: true });
         return;
@@ -332,7 +378,7 @@ export default function Galaxy() {
         timer.current = setTimeout(() => dove.current?.(), DIVE_MAX); // (a dive that never ends still lands)
       };
       runtime()
-        .handover(surfaceModule, surfaceProps(id, { ship, loadout, build, net: online.client, reduced, effects: groundEffects(id, oathKept, Date.now()) }), host, { fade: 900, held: true, after, onBuilt })
+        .handover(surfaceModule, surfaceProps(id, { ship, loadout, build, net: online.client, reduced, effects: groundEffects(id, oathKept, Date.now()), crew: readCrewStyle(localSaves(), local.get(HERO_KEY)), arms: skillFx.arms }), host, { fade: 900, held: true, after, onBuilt })
         .catch(() => false)
         .then(() => after)
         .then(() => {
@@ -340,20 +386,48 @@ export default function Galaxy() {
           navigate(to); // (not handed over: the page makes its own)
         });
     },
-    [leave, leaving, navigate, ship, loadout, build, online.client, reduced, oathKept],
+    [leave, leaving, navigate, ship, loadout, build, online.client, reduced, oathKept, skillFx.arms],
   );
+  // The way down picked (LandChoice.jsx): Battlefront by its route, through the landing's glow; the open world as any
+  // world's surface, made behind the loading screen and dived on. After a crash there is no ship to dive: either way
+  // goes by the route, through the crash's wash.
+  const pickWay = useCallback(
+    (way) => {
+      const asked = choosing;
+      if (!asked) return;
+      setChoosing(null);
+      const world = WANTS[way.id] === 'surface';
+      if (world && !asked.crash) {
+        land(asked.id, null, { free: true });
+        return;
+      }
+      if (world) prefetchSurface();
+      if (!asked.crash) {
+        leave(way.to, { land: true });
+        return;
+      }
+      setLeaving({ to: way.to, crash: true });
+      timer.current = setTimeout(() => navigate(way.to), 700);
+    },
+    [choosing, land, leave, navigate],
+  );
+  // a way meant (a pointer on its tile, the keys moved to it): that side's code comes ahead, and nothing of the other's
+  const wantWay = useCallback((way) => {
+    if (WANTS[way.id] === 'surface') {
+      prefetchSurface();
+      import('./GalaxySurface').catch(() => {});
+    } else import('./Battlefront').catch(() => {});
+  }, []);
+  // (whether this browser can run the engine at all, asked of the browser alone: no adapter is requested for a menu)
+  const choice = useMemo(() => (choosing ? landChoice(choosing.id, { name: systemById(choosing.id)?.name, runs: engineSupport(probeBrowser(window), { beforeIsolation: true, beforeAdapter: true }) }) : null), [choosing]);
+
   // near a planet you can land on: the surface's code, and its page's, come ahead
   useEffect(() => {
     if (!(at === 'planet' || at === 'cloudcity') || !canLand(current)) return;
-    // (a world on the game's own level: the game's page and its screens come ahead instead)
-    if (wayDown(current).game) {
-      import('./Battlefront').catch(() => {});
-      import('../components/battlefront/screens/index.js').catch(() => {});
-      return;
-    }
+    // (a world bf2-web's engine plays: neither way down is fetched until it is meant, wantWay; the open world never
+    // waits on Battlefront's, nor Battlefront on the surface's)
+    if (waysDown(current)) return;
     prefetchSurface();
-    // (the route's own page first: GalaxyLanding.jsx, which asks for the surface's)
-    import('./GalaxyLanding').catch(() => {});
     import('./GalaxySurface').catch(() => {});
   }, [at, current]);
 
@@ -506,15 +580,58 @@ export default function Galaxy() {
       if (e.key !== 'Escape' || e.defaultPrevented || leaving) return;
       if (document.querySelector('[aria-modal="true"]')) return;
       if (view.current.escape()) e.preventDefault();
+      // (and with nothing to back out of, flying: the menu)
+      else if (menuOn.current) {
+        e.preventDefault();
+        openMenu();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [leaving]);
+  }, [leaving, openMenu]);
+
+  // the side panel (GalaxyPanel.jsx): beside the galaxy, or, flying, the flight menu's Map tab, whose buttons shut the menu as they go
+  const galaxyPanel = (inMenu) => {
+    const shut = (fn) => (fn && inMenu ? (...a) => (closeMenu(), fn(...a)) : fn);
+    return (
+          <GalaxyPanel
+            system={sys}
+            at={at}
+            ship={ship}
+            onShip={shut(pickShip)}
+            onHangar={
+              ship && !jumping
+                ? inMenu
+                  ? () => openShip('shipyard') // (in the menu, the Hangar is its Ship tab)
+                  : () => {
+                      setHangarTab('shipyard'); // (the panel's link says the shipyard: the Hangar opens on it)
+                      openYard(true);
+                    }
+                : null
+            }
+            onMap={shut(() => setMapOpen(true))}
+            onGo={shut((id) => view.current.goTo(id))}
+            onLeave={shut(() => leave('/universe/starwars', { jump: true }))}
+            found={found}
+            onBoard={shut((path) => leave(path))}
+            onLand={canLand(sys.id) ? shut((district, how) => land(sys.id, district, how)) : null}
+            districts={SITES[sys.id]?.districts ?? []}
+            tucked={inMenu ? false : tucked}
+            onTuck={inMenu ? null : tuck}
+            jumping={jumping}
+            held={held}
+            balked={balked}
+            oath={oath}
+            suggested={suggested}
+            onSwear={onSwear}
+          />
+    );
+  };
 
   // (every system's colour is light, readable on the dark page: so dark on a button)
   const accent = { '--accent': sys.accent, '--accent-text': sys.accent, '--btn-bg': sys.accent, '--btn-ink': '#03040a' };
   return (
-    <div className="dark-scope universe-page galaxy-page" style={accent} data-tucked={tucked ? '' : undefined} data-card="" data-leaving={leaving && !leaving.prep ? (leaving.land ? 'land' : leaving.crash ? 'crash' : 'fade') : undefined} data-jumping={jumping?.phase} data-held={held ? '' : undefined}>
+    <div className="dark-scope universe-page galaxy-page" style={accent} data-tucked={tucked || quiet ? '' : undefined} data-quiet={quiet ? '' : undefined} data-card="" data-leaving={leaving && !leaving.prep ? (leaving.land ? 'land' : leaving.crash ? 'crash' : 'fade') : undefined} data-jumping={jumping?.phase} data-held={held ? '' : undefined}>
       <h1 className="sr-only">A galaxy far, far away: {sys.name}</h1>
       <p className="sr-only" aria-live="polite">
         {jumping ? `Jumping to ${systemById(jumping.to)?.name ?? 'lightspeed'}` : held ? `Interdicted short of ${systemById(held.to)?.name ?? sys.name}: an Imperial Interdictor's gravity well holds you` : `In the ${sys.system ?? sys.name} system`}
@@ -523,12 +640,19 @@ export default function Galaxy() {
         system={wanted}
         here={current}
         handle={view}
+        holo={holo}
         ship={ship}
         loadout={loadout}
         build={build}
         tune={tune}
+        skillFx={skillFx}
+        powerPicks={powerPicks}
         net={online.client}
-        frozen={Boolean(leaving) || intro || yard}
+        frozen={Boolean(leaving) || Boolean(choosing) || intro || yard || (menu.open && !online.on)}
+        quiet={quiet}
+        controls={controls}
+        onControls={setControls}
+        onLive={setDrawn}
         hangar={yard}
         onHangar={jumping ? null : openYard}
         onEvent={onEvent}
@@ -542,13 +666,15 @@ export default function Galaxy() {
         course={course}
       />
       {crew && <Comms control={comms} crew={galaxyCrew(crew)} reduced={reduced} />}
-      <EarnNote note={yardNote ?? earned} />
-      {ship && !leaving && (
+      <EarnNote note={yardNote} notes={earned} />
+      {ship && !leaving && !quiet && (
         <Suspense fallback={null}>
-          <Shipyard
+          <HangarPanel
             open={yard}
             onOpen={openYard}
-            enabled={yard || (!mapOpen && !jumping && !intro)}
+            tab={hangarTab}
+            onTab={setHangarTab}
+            enabled={yard || (!mapOpen && !jumping && !intro && !choosing)}
             ship={ship}
             shipName={crew?.ship ?? ''}
             live={live}
@@ -557,7 +683,6 @@ export default function Galaxy() {
             dropped={dropped}
             onApply={applyDraft}
             onSell={sellPart}
-            hint="Secondary and ordnance fire on the universe map; here the crew’s powers take their place."
           />
         </Suspense>
       )}
@@ -572,29 +697,46 @@ export default function Galaxy() {
         </p>
       )}
       {!leaving && <Online online={online} ship={ship} />}
-      <GalaxyPanel
-        system={sys}
-        at={at}
-        ship={ship}
-        onShip={pickShip}
-        onHangar={ship && !jumping ? () => openYard(true) : null}
-        onMap={() => setMapOpen(true)}
-        onGo={(id) => view.current.goTo(id)}
-        onLeave={() => leave('/universe/starwars', { jump: true })}
-        found={found}
-        onBoard={(path) => leave(path)}
-        onLand={canLand(sys.id) ? (district) => land(sys.id, district) : null}
-        districts={SITES[sys.id]?.districts ?? []}
-        tucked={tucked}
-        onTuck={tuck}
-        jumping={jumping}
-        held={held}
-        balked={balked}
-        oath={oath}
-        suggested={suggested}
-        onSwear={onSwear}
-      />
-      {mapOpen && <HoloMap current={current} online={online} onJump={jumpTo} onCourse={setCourse} course={course} onClose={() => setMapOpen(false)} onLeave={() => leave('/universe/starwars', { jump: true })} oath={oath} oaths={oathKept.oaths} suggested={suggested} onSwear={onSwear} onTheatre={onTheatre} />}
+      {quiet && !leaving && (
+        <FlightMenu
+          open={menu.open}
+          tab={menu.tab}
+          onTab={menu.setTab}
+          onOpen={openMenu}
+          onClose={closeMenu}
+          enabled={menuOk}
+          ship={ship}
+          loadout={loadout}
+          build={build}
+          picks={powerPicks}
+          carry={skillFx?.carry}
+          fx={skillFx}
+          route="/galaxy"
+          where="galaxy"
+          map={galaxyPanel(true)}
+          controls={controls}
+          onControls={setControls}
+          shipName={crew?.ship ?? ''}
+          page={menu.page}
+          onPage={menu.setPage}
+          hangarTab={hangarTab}
+          onHangarTab={setHangarTab}
+          live={live}
+          lastBuild={garage[ship] || null}
+          saves={yardSaves}
+          dropped={dropped}
+          onApply={applyDraft}
+          onSell={sellPart}
+          onShip={pickShip}
+          paused={!online.on}
+          online={online}
+          onOnline={() => window.dispatchEvent(new CustomEvent('tp:pilot'))}
+          // (a touch screen's: the view isn't a thumb button while flying, the menu's Settings tab has it)
+          acts={[{ label: 'Change view', note: 'the cockpit, or behind the ship', run: () => view.current.seat?.() }]}
+        />
+      )}
+      {!quiet && galaxyPanel(false)}
+      {mapOpen && <HoloMap holo={holo} current={current} online={online} onJump={jumpTo} onCourse={setCourse} course={course} onClose={() => setMapOpen(false)} onLeave={() => leave('/universe/starwars', { jump: true })} oath={oath} oaths={oathKept.oaths} suggested={suggested} onSwear={onSwear} onTheatre={onTheatre} />}
       {intro && (
         <GalaxyIntro
           onDone={() => {
@@ -607,11 +749,12 @@ export default function Galaxy() {
           }}
         />
       )}
-      {ship && !leaving && !jumping && at && (at === 'planet' || at === 'cloudcity') && canLand(current) && (
+      {ship && !leaving && !choosing && !jumping && at && (at === 'planet' || at === 'cloudcity') && canLand(current) && (
         <button type="button" className="galaxy-land" onClick={() => land(current)}>
           <kbd>E</kbd> Land on {at === 'cloudcity' ? 'Cloud City' : sys.name}
         </button>
       )}
+      {choice && <LandChoice choice={choice} onPick={pickWay} onIntent={wantWay} onClose={() => setChoosing(null)} />}
       {exit && <div className="galaxy-exit" aria-hidden="true" />}
       {/* (the surface getting ready before the dive: Land's loading screen) */}
       <LoadingVeil shown={Boolean(leaving?.prep)} progress={landing.value} step={landing.step} title={`Preparing to land on ${sys.name}`} waiting={landingWait.waiting} onSkip={landingWait.onSkip} />

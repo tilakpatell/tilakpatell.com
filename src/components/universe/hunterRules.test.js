@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { hullOf } from '../../lib/combat/hulls';
+import { shotRadius } from '../../lib/combat/contact';
 import { BOMB, FACTIONS, FIGHT, HOLDOFF, HUNTER_KINDS, HUNTER_SENSES, LOSE, NAMES, SHIP_R, TRAITS, blocked, clearOf, createHunt, entryPoint, fightSpeed, hitRadius, packPlan, shipVelocity, slotsFor, turnRate, turnRateAt, turnToward } from './hunterRules';
 import { KINDS as GALAXY_KINDS, FACTIONS as GALAXY_FACTIONS } from '../galaxy/hunted';
 import { PACE, SHIP } from './ship';
@@ -566,6 +567,10 @@ describe('shooting them', () => {
     const past = (off) => hunt.hit({ x: h.pos.x - 3, y: h.pos.y + off, z: h.pos.z }, { x: h.pos.x + 3, y: h.pos.y + off, z: h.pos.z }, 1);
     expect(past(r + 0.02)).toBeNull();
     expect(past(r - 0.02)).toMatchObject({ down: true });
+  });
+
+  it('hitRadius is the bolt’s shotRadius of the kind’s size, for every kind', () => {
+    for (const type of Object.values(HUNTER_KINDS)) expect(hitRadius(type)).toBe(shotRadius(type.size));
   });
 
   it('takes a hit told to it by number (another pilot’s shot), and nothing for one it doesn’t have', () => {
@@ -1155,5 +1160,54 @@ describe('the hulls (the galaxy’s hulls design)', () => {
     Object.assign(g.pos, { x: 40, y: 3, z: -20 });
     Object.assign(g.prev, g.pos);
     expect(plain.hit({ x: 39, y: 3 + over, z: -20 }, { x: 41, y: 3 + over, z: -20 }, 0.01)).toMatchObject({ id: g.id });
+  });
+});
+
+describe('anywhere, at any height', () => {
+  // a pack after a ship circling at cruise, thirty seconds at 30 a second:
+  // how far off the furthest hunter got, how far below, and what it fired
+  const circle = (at) => {
+    const hunt = createHunt({ rand: seeded(17) });
+    const dt = 1 / 30;
+    let s = start({ ...at, speed: SHIP.cruise });
+    hunt.pack('empire', s, { size: 4, ace: false });
+    const seen = { far: 0, below: 0, shots: 0, hits: 0 };
+    for (let t = 0; t < 30; t += dt) {
+      const heading = s.heading + dt;
+      s = { ...s, heading, x: s.x - Math.sin(heading) * s.speed * dt, z: s.z - Math.cos(heading) * s.speed * dt };
+      for (const e of hunt.update(dt, s)) {
+        if (e.type === 'shot') seen.shots += 1;
+        else if (e.type === 'laser') seen.hits += 1;
+      }
+      for (const h of hunt.live) {
+        if (!h.alive) continue;
+        seen.far = Math.max(seen.far, Math.hypot(h.pos.x - s.x, h.pos.y - s.y, h.pos.z - s.z));
+        seen.below = Math.max(seen.below, s.y - h.pos.y);
+      }
+    }
+    return seen;
+  };
+
+  it('fights 50,000 above home and a hundred million out as it does at home: close by, level with you, and shooting', () => {
+    const home = circle({ x: 0, y: 0, z: 0 });
+    for (const at of [{ x: 0, y: 50000, z: 0 }, { x: 1e8, y: 2e7, z: -3e7 }]) {
+      const there = circle(at);
+      expect(there.far, `${at.x},${at.y},${at.z}`).toBeLessThan(400);
+      expect(there.below, `${at.x},${at.y},${at.z}`).toBeLessThan(1000);
+      expect(there.shots, `${at.x},${at.y},${at.z}`).toBeGreaterThan(10);
+      expect(there.hits, `${at.x},${at.y},${at.z}`).toBeGreaterThan(0);
+      expect(there.shots, `${at.x},${at.y},${at.z}`).toBeGreaterThan(home.shots * 0.5);
+    }
+  });
+
+  it('comes in behind a climbing ship, below it, and lays an ambush up ahead of it', () => {
+    const ship = start({ x: 1e8, y: 2e7, z: -3e7, heading: 0.8, pitch: 1.5, speed: SHIP.pulse });
+    const up = nose(ship);
+    const along = (p) => (p.x - ship.x) * up[0] + (p.y - ship.y) * up[1] + (p.z - ship.z) * up[2];
+    for (let i = 0; i < 4; i++) {
+      expect(along(entryPoint(ship, i, 4, { rand: seeded(i + 3) }))).toBeLessThan(-20);
+      expect(along(entryPoint(ship, i, 4, { ahead: true, rand: seeded(i + 3) }))).toBeGreaterThan(30);
+      expect(along(entryPoint(ship, i, 4, { portal: true, rand: seeded(i + 3) }))).toBeGreaterThan(5);
+    }
   });
 });

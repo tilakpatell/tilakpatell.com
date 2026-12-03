@@ -5,11 +5,13 @@ import { gpu, Hold3D } from '../../lib/gpu';
 import { device, storageFree, worldCheck } from '../../lib/device';
 import { local, storage } from '../../lib/hooks';
 import { byPath } from '../universe/universes';
-import { WORLD_MB, needsGpu, wayOut, worldAt } from './worlds';
+import { WORLD_MB, flownAt, needsGpu, wayOut, worldAt } from './worlds';
 import { FIT_KEY, readTry, starWarsFit } from '../../lib/fit';
 import UnfitCard from './UnfitCard';
-import { GpuHint } from './GpuHint';
-import { browserOf, gpuHint, HINT_KEY, osOf } from '../../lib/gpuHint';
+import { gpuHint, HINT, HINT_KEY, whereOf } from '../../lib/gpuHint';
+import { useAchievements } from '../Achievements';
+import { openSettings } from '../../lib/palette';
+import { IconChip } from '../icons';
 import { cardState, sizeText, usePack } from './usePack';
 import { InstallCard, InstallPill } from './InstallCard';
 import './worldgate.css';
@@ -58,34 +60,35 @@ const fitFor = (pathname) => {
   return starWarsFit({ gpu: gpu(), device: look(), tryAnyway: readTry(search, hash, local.get(FIT_KEY) ?? storage.get(FIT_KEY)) });
 };
 
-// (the system and the browser, for the graphics hint's steps)
-const where = () => {
-  const nav = typeof navigator !== 'undefined' ? navigator : {};
-  const ua = nav.userAgent ?? '';
-  return { os: osOf({ ua, platform: nav.userAgentData?.platform ?? '' }), browser: browserOf(ua) };
-};
-
 // (lib/gpuHint: a built-in chip drawing on Windows or Linux)
 const hintFor = () => {
   const g = gpu();
-  return gpuHint({ renderer: g.renderer, software: g.software, phone: device().phone, os: where().os });
+  return gpuHint({ renderer: g.renderer, software: g.software, phone: device().phone, os: whereOf().os });
 };
+// (the chip told this visit, for a browser whose storage keeps nothing: told once all the same)
+let toldNow = null;
 
 export default function WorldGate({ pathname, children }) {
   const [fit, setFit] = useState(() => fitFor(pathname));
   // (looked at after the first paint: gpu() makes a throwaway context; the
-  // chip told is kept, so the hint floats over a world once a chip, while
-  // the weak card below gives its steps whenever it is shown)
+  // weak card below gives the steps whenever it is shown)
   const [chipHint, setChipHint] = useState(null);
-  const [told, setTold] = useState(() => local.get(HINT_KEY));
   useEffect(() => setChipHint(hintFor()), []);
-  const hint = chipHint && chipHint.chip !== told ? chipHint : null;
-  const closeHint = () => {
-    if (!chipHint) return;
-    local.set(HINT_KEY, chipHint.chip);
-    setTold(chipHint.chip);
-  };
   useEffect(() => setFit(fitFor(pathname)), [pathname]);
+  // A built-in chip drawing where the visitor flies (a world, or the
+  // universe map: flownAt) is said once a chip, the same on all of them, as
+  // the site says anything: its one toast, a sentence, with the way to the
+  // steps, which Settings keeps (About this device). It was a panel of
+  // steps over the middle of the galaxy, and nothing on the map.
+  const { notify } = useAchievements();
+  const flown = flownAt(pathname);
+  useEffect(() => {
+    if (!chipHint || !flown || !fit.ok) return;
+    if (toldNow === chipHint.chip || local.get(HINT_KEY) === chipHint.chip) return;
+    toldNow = chipHint.chip;
+    local.set(HINT_KEY, chipHint.chip);
+    notify(HINT.title, HINT.text, 'note', null, null, { icon: <IconChip />, ms: HINT.ms, action: { label: HINT.how, run: () => openSettings({ at: 'device' }) } });
+  }, [chipHint, flown, fit.ok, notify]);
   // (let in at once: the write is for the rest of the visit, and a blocked
   // storage keeps nothing, which must not keep the card up)
   const tryAnyway = () => {
@@ -156,7 +159,7 @@ export default function WorldGate({ pathname, children }) {
     prompt = <InstallCard name={name} why={WHY[check.why] ?? WHY.phone} state={state} pack={p.pack} progress={p.progress} error={p.error} onInstall={p.install} onOpen={() => load()} onLight={light} onAlways={() => load(true)} />;
   } else if (held) {
     prompt = (
-      <aside className="world-gate" role="dialog" aria-modal="false" aria-labelledby="world-gate-title">
+      <aside className="world-gate dialog" role="dialog" aria-modal="false" aria-labelledby="world-gate-title">
         <button type="button" className="world-gate-x" aria-label="Keep it light" onClick={light}>
           <RiCloseLine aria-hidden="true" />
         </button>
@@ -183,14 +186,11 @@ export default function WorldGate({ pathname, children }) {
     prompt = <InstallPill state={state} pack={p.pack} progress={p.progress} onInstall={p.install} onClose={noOffer} />;
   }
 
-  if (!fit.ok) return <UnfitCard name={name ?? 'This world'} why={fit.why} way={wayOut(pathname)} onTry={tryAnyway} steps={fit.why === 'weak' && chipHint ? where() : null} />;
-  // (over a world only, once a chip: the classic pages draw little)
-  const gpuNote = world && hint ? <GpuHint chip={hint.chip} os={hint.os} browser={where().browser} onClose={closeHint} /> : null;
+  if (!fit.ok) return <UnfitCard name={name ?? 'This world'} why={fit.why} way={wayOut(pathname)} onTry={tryAnyway} steps={fit.why === 'weak' && chipHint ? whereOf() : null} />;
   return (
     <Hold3D.Provider value={hold}>
       {children}
       {prompt && createPortal(prompt, document.body)}
-      {gpuNote && createPortal(gpuNote, document.body)}
     </Hold3D.Provider>
   );
 }

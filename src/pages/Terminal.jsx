@@ -12,6 +12,7 @@ import { LIGHTSABER, QUOTES } from '../components/terminal/quotes';
 import { COUNTRY_COUNT, PLACES } from '../data/places';
 import { education, profile, skills } from '../data/profile';
 import { DESTINATIONS, findDestination } from '../components/universe/nav';
+import { resolvePlace } from '../components/universe/places/resolve';
 import { roles, fmtShortRange, fmtMonth } from '../data/roles';
 import { projects } from '../data/projects';
 import { local, useDocumentTitle } from '../lib/hooks';
@@ -463,7 +464,8 @@ export default function Terminal() {
       },
       fly: (arg) => {
         if (!arg) return [L("  fly where? Try 'universe' for the list.", 'err')];
-        const d = findDestination(arg);
+        // (a generated place's id is made here, its one sector, on this page alone: nav.js never carries the generator)
+        const d = findDestination(arg, { place: (id) => resolvePlace(id) });
         if (!d) return [L(`  ${arg}: nowhere on the map. Try 'universe' for the list.`, 'err')];
         setTimeout(() => navigate(d.via ? d.to : `/universe/${d.id}`), 400);
         return [L(`  ${d.via ? 'Through the gate to' : 'Setting course for'} ${d.name} (${d.type.toLowerCase()})…`, 'ok')];
@@ -642,7 +644,7 @@ export default function Terminal() {
   const tone = {
     sys: 'text-muted',
     ok: 'text-accent',
-    err: 'text-[#ff8a8a]',
+    err: 'text-[color:var(--danger)]',
     head: 'font-semibold text-ink',
     dim: 'text-muted',
     ascii: 'text-body',
@@ -655,8 +657,8 @@ export default function Terminal() {
       <p className="eyebrow">Imperial terminal</p>
       <h1 className="sr-only">Terminal</h1>
       <div
-        className="dark-scope mt-5 overflow-hidden rounded-card border border-line-strong shadow-2xl shadow-black/30"
-        style={{ background: 'var(--bg)' }}
+        className="dark-scope mt-5 overflow-hidden rounded-card border border-line-strong"
+        style={{ background: 'var(--bg)', boxShadow: 'var(--shadow-dialog)' }}
         onClick={() => inputRef.current?.focus({ preventScroll: true })}
       >
         <div className="flex items-center gap-3 border-b border-line px-4 py-2.5" style={{ background: 'var(--surface)' }}>
@@ -692,7 +694,6 @@ export default function Terminal() {
             </label>
             <input
               id="term-input"
-              data-tour="terminal-input"
               ref={inputRef}
               value={input}
               disabled={busy}

@@ -19,20 +19,26 @@
 //   through (as many as there are of them), and close behind them.
 // - A comet: a bright head in a glowing coma, a straight blue ion tail and a
 //   broader, curving dust tail, both streaming away from the sun, crossing
-//   the sky well away from you.
+//   the sky well away from you; or, handed a pass (events/sweeps.js's
+//   cometPass), on that, close.
 // - A solar flare: the nearest star swells and blazes over a few seconds,
 //   loops of plasma rising off it, then a coronal mass ejection, a cone of
 //   glowing filaments, runs out from it at you (cme.js), and through you (the
 //   scene takes the shields and scrambles the HUD as it passes: `arrives`).
 // - A rift: a tear in space ahead of you and off to one side, a swirling
 //   tunnel of blue-white light that opens, holds for a while and closes. Fly
-//   into it and the scene takes you out of it somewhere else on the map.
+//   into it and the scene takes you out of it somewhere else on the map. The
+//   one mesh is a wormhole's too (events/playSignals.js): asked, it holds
+//   open longer and larger, where it's told.
 //
 // createSetPieces(parent, { small, fleet, solids }) → { destroyer(ship, kind) → { hangar } | null, leave(), cleared(),
 //   destroyerHere, targets, solids (its hull: capitalRules.js's), hit(from, to, punch) → hit | null, drain() → events (capitalRules.js's),
 //   roadblock(ship, lead) → boolean, chopperHere,
-//   portals(points), comet(ship), flare(star, ship) → { arrives } | null,
-//   rift(ship) → boolean, riftAt, riftInside(ship), closeRift(),
+//   portals(points), comet(ship, { pass }) → { going, end() } (pass: { from, vel, life }, else today's crossing;
+//     going while it's this one flying, end() hides it if it is), flare(star, ship) → { arrives } | null,
+//   rift(ship, { solids, life, r, at }) → boolean (solids: what it keeps clear of, the
+//     `solids` thunk's unless given; life and r: how long it holds and its size, today's
+//     unless given; at: where, else riftSpot's, clear by its size), riftAt, riftInside(ship), closeRift(),
 //   update(dt, t, camera, ship) → busy, dispose() }
 // Everything is in `parent`'s space (the map's).
 
@@ -258,7 +264,7 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
   comet.add(ion, dust, coma, head);
   comet.visible = false;
   parent.add(comet);
-  const flight = { age: 0, life: 0, from: new THREE.Vector3(), vel: new THREE.Vector3() };
+  const flight = { age: 0, life: 0, from: new THREE.Vector3(), vel: new THREE.Vector3(), n: 0 };
 
   // the flare: the star's glare, its prominences and the ejection running
   // out from it (cme.js)
@@ -268,9 +274,9 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
   const riftMat = keep(new THREE.ShaderMaterial({ vertexShader: UV_VERT, fragmentShader: RIFT_FRAG, uniforms: { uT: { value: 0 }, uOpen: { value: 0 } }, transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide }));
   const rift = new THREE.Mesh(portalGeo, riftMat);
   rift.visible = false;
-  rift.userData.age = -1;
+  rift.userData = { age: -1, life: RIFT.life, r: RIFT.r }; // (this one's: today's, or a wormhole's)
   parent.add(rift);
-  const riftOpen = (age) => (age < RIFT.open ? age / RIFT.open : age < RIFT.life - RIFT.open ? 1 : Math.max(0, (RIFT.life - age) / RIFT.open));
+  const riftOpen = (age) => (age < RIFT.open ? age / RIFT.open : age < rift.userData.life - RIFT.open ? 1 : Math.max(0, (rift.userData.life - age) / RIFT.open));
 
   const q = new THREE.Quaternion();
   const cam = new THREE.Vector3();
@@ -404,14 +410,15 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
     },
 
     // a rift tears open ahead of you and to one side, at your height, if
-    // there's room for it clear of anything solid; false if not (or if one's
-    // already open)
-    rift(ship) {
+    // there's room for it clear of anything solid (what `solids` gives, grown
+    // by how much larger than today's it is); false if not (or if one's
+    // already open). Asked, it holds `life`, `r` across, at `at`
+    rift(ship, { solids: round = solids(), life = RIFT.life, r = RIFT.r, at = null } = {}) {
       if (rift.userData.age >= 0) return false;
-      const spot = riftSpot(ship);
+      const spot = at ?? riftSpot(ship, Math.random, r > RIFT.r ? round.map((o) => ({ ...o, r: o.r + r - RIFT.r })) : round);
       if (!spot) return false;
       rift.position.set(...spot);
-      rift.userData.age = 0;
+      rift.userData = { age: 0, life, r };
       rift.scale.setScalar(0.01);
       rift.visible = true;
       return true;
@@ -423,23 +430,39 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
     // the ship's in it (it's open enough, and the ship's inside its ring)
     riftInside(ship) {
       if (!rift.visible || riftOpen(rift.userData.age) < 0.9) return false;
-      return Math.hypot(ship.x - rift.position.x, ship.y - rift.position.y, ship.z - rift.position.z) < RIFT.r * 0.8;
+      return Math.hypot(ship.x - rift.position.x, ship.y - rift.position.y, ship.z - rift.position.z) < rift.userData.r * 0.8;
     },
     // close it now (the ship's been through)
     closeRift() {
-      if (rift.visible) rift.userData.age = Math.max(rift.userData.age, RIFT.life - RIFT.open);
+      if (rift.visible) rift.userData.age = Math.max(rift.userData.age, rift.userData.life - RIFT.open);
     },
 
-    // a comet across the sky, well away from you, crossing your view
-    comet(ship) {
-      const [fx, fz] = forward(ship.heading);
-      const side = Math.random() < 0.5 ? -1 : 1;
-      const ahead = 120 + Math.random() * 60;
-      flight.from.set(ship.x + fx * ahead + fz * side * 40, ship.y + 4 + Math.random() * 8, ship.z + fz * ahead - fx * side * 40);
-      flight.vel.set(-fz * side, -0.1, fx * side).normalize().multiplyScalar(9 + Math.random() * 4);
+    // a comet across the sky, well away from you, crossing your view; or on
+    // the pass it's handed. Its own while it's this one flying
+    comet(ship, { pass = null } = {}) {
+      if (pass) {
+        flight.from.set(...pass.from);
+        flight.vel.set(...pass.vel);
+      } else {
+        const [fx, fz] = forward(ship.heading);
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const ahead = 120 + Math.random() * 60;
+        flight.from.set(ship.x + fx * ahead + fz * side * 40, ship.y + 4 + Math.random() * 8, ship.z + fz * ahead - fx * side * 40);
+        flight.vel.set(-fz * side, -0.1, fx * side).normalize().multiplyScalar(9 + Math.random() * 4);
+      }
       flight.age = 0;
-      flight.life = 28;
+      flight.life = pass?.life ?? 28;
       comet.visible = true;
+      const n = (flight.n += 1);
+      const mine = () => comet.visible && flight.n === n;
+      return {
+        get going() {
+          return mine();
+        },
+        end() {
+          if (mine()) comet.visible = false;
+        },
+      };
     },
 
     // ship: yours ({ x, y, z, heading, speed }), for the capital ship's guns, or null
@@ -568,9 +591,9 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
         const open = riftOpen(age);
         riftMat.uniforms.uOpen.value = open;
         riftMat.uniforms.uT.value = t;
-        rift.scale.setScalar(RIFT.r * 2 * (0.3 + 0.7 * open));
+        rift.scale.setScalar(rift.userData.r * 2 * (0.3 + 0.7 * open));
         face(rift, camera);
-        if (age > RIFT.life) {
+        if (age > rift.userData.life) {
           rift.visible = false;
           rift.userData.age = -1;
         }

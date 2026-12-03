@@ -53,44 +53,34 @@ import { PLACES } from '../battleLines';
 import { systemById } from '../systems';
 import { readBuildWire, writeBuild } from '../../universe/shipyard/build';
 import * as THREE from 'three';
-import { PMREMGenerator } from 'three/webgpu';
-import { disposeTree, singlePass } from '../../../lib/three/renderer';
+import { disposeTree } from '../../../lib/three/renderer';
+import { looks } from './looks';
 import { nextFrame as breathe } from '../../../lib/three/gpuWork';
-import { twinScene } from '../../../lib/three/hookNodes';
 import { STEPS } from '../../../lib/three/pace';
 import { settle as settleWithin } from '../../../lib/settle';
 import { dropTransmission } from '../../../lib/three/glass';
 import { device } from '../../../lib/device';
 import { detailLevel } from '../../../lib/detail';
-import { createPost } from './nodes/post';
-import { SHIP_MODELS, buildShip, LENGTH } from '../../universe/shipModelsNodes';
 import { cloneScene, loadGLTF } from '../../../lib/three/gltfCache';
 import { paintById } from '../../universe/paint';
 import { readLoadout, STOCK_LOADOUT } from '../../universe/outfit';
 import { flybySound, gadgetSound, gunSound, impactSound, popSound, portalSound, shipEngine } from '../../universe/sounds';
-import { PARTY, loadPartyFigure } from './nodes/figures';
 import { bodiesFor, firstBody } from './standIn';
 import { GUNS, createGunplay } from '../../universe/gunplay';
-import { createGameFx } from '../../../lib/three/fx/gameFxNodes';
 import { createGunFx } from '../../universe/gunfx';
 import { spring } from '../../../lib/three/ik';
 import { METRE } from '../../universe/foot';
-import { createMeshyCast } from '../../rickmorty/portal/meshyCastNodes';
-import { withWardrobe } from '../../rickmorty/wardrobe/wearNodes';
 import { buildGalaxyShip } from '../fleet';
 import { audioContext } from '../../../lib/audio';
 import { SURFACE_MODELS } from './catalog';
-import { heightGrid, makeHeight } from './terrain';
-import { createMarks, groundMaterial, groundMesh } from './ground';
-import { createSky } from './nodes/sky';
-import { wearScanSet } from '../../../lib/three/scansNodes';
-import { createSkyFog } from './nodes/skyfog';
-import { createWater } from './nodes/water';
+import { HALF, heightGrid, makeHeight } from './terrain';
+import { createRoam, roamGround, roamOn } from './roam';
+import { createJobs } from './jobPlay';
+import { jobsOn } from './jobs';
+import { laidOn, regionsAround, waysideAt } from './wayside';
+import { createMarks, groundBuild, groundGeometry, groundMaterial, groundMesh } from './ground';
 import { lavaFilm } from './lavaFilm';
 import { floatPose } from './floats';
-import { createWeather } from './nodes/weather';
-import { createKit } from './nodes/kit';
-import { createHouse } from '../../../lib/three/houseNodes';
 import { adoptLater, exposureOf, groundPieces, lookOf } from './look';
 import { surfaceTuning, siteCode } from './tune';
 import { debugOn, debugPanel } from '../../../lib/debugPanel';
@@ -101,13 +91,8 @@ import { downAt } from './respawn';
 import { createSquash } from './squash';
 import { createKnocks, loosePlaces } from './knocks';
 import { wireImpacts } from '../../../lib/three/impacts';
-import { createDust } from '../../../lib/three/dustNodes';
-import { createGrass } from '../../../lib/three/grassNodes';
 import { amountsFor } from './amounts';
-import { createWind } from '../../../lib/three/windNodes';
-import { createGroundMap } from '../../../lib/three/groundmapNodes';
 import { groundPainter, mapAreaOf } from './groundPaint';
-import { floorShadow } from '../../../lib/three/groundingNodes';
 import { PROPS as GALAXY_PROPS, SCATTER as GALAXY_SCATTER } from './props';
 import { createPlacer } from './placer';
 import { createLevel, levelBusy, levelGround, levelPlaced } from './level';
@@ -129,9 +114,11 @@ import { createSaber, rootAt } from './saber';
 import { FORCE, forceAt, hitStop, pushVelocity } from './combatRules';
 import { createSaberSim, saberOf } from '../../../lib/combat/saber2017';
 import { incomingAt, met, swingingOf } from './duellists';
-import { heatShot, heatStep, spreadAt, vent, ventSpot, withMods } from './weaponRules';
+import { SHOT_FLOOR, heatShot, heatStep, spreadAt, vent, ventSpot, withMods } from './weaponRules';
+import { createHandArms } from './handArms';
+import { blastOf, throwOf as palmThrow } from '../../../lib/arms/behaviours';
 import { heroById, heroSpec, partyFor, refitOf, writeHero } from '../heroes';
-import { perkEffects } from '../perks';
+import { groundSkills, perkEffects, withGround } from '../perks';
 import { ABILITIES, GAME_HP, JET, SABER_THROWS, abilitiesOf, forceOf, hitOf, holdOf, jetStep, kindOf, newJet, takenOf, throwOf } from './abilityRules';
 import { createPowers } from './powers';
 import { SABER } from './saberRules';
@@ -149,17 +136,21 @@ import { createAssaultMission } from './missions/assaultScene';
 import { createHvvMission } from './missions/hvvScene';
 import { createBlastMission } from './missions/blastScene';
 import { RULES as ASSAULT } from './missions/assault';
-import { groundWorld } from '../../../lib/three/groundworkNodes';
 import { garrisonLife, garrisonProbe } from './garrison';
 import { createGround, landingFor } from './ground/index';
 import { standable } from './sites/validity';
-import { floraTint } from './flora';
+import { floraTint, livingRows } from './flora';
+import { coverAt } from './grass';
+import { createLiving, keepOf, shadeOf } from './living';
+import { createFlocks } from './flocks';
 import { footprintOf, impactOf, loadMaterials, tagOf } from '../../../lib/physics/materials';
 import { landingLook, printOf } from './impactLook';
-import { gameSite } from '../../../lib/three/gameLight';
+import { ONE_EXPOSURE, gameSite } from '../../../lib/three/gameLight';
 import { gameLightOf } from '../../../data/bf2017/light/index';
 import { createGameLit } from './gameLit';
 import { createPlayerBody } from './playerBody';
+import { createSitePhysics } from './sitePhysics';
+import { PICTURES, pictureFor } from './nodes/picture';
 import { segmentRay } from '../../../lib/physics/blast';
 import CAMERAS from '../../../data/bf2017/cameras.json';
 import { createSoldierMemo, soldierPose } from '../../../lib/three/camera/soldier';
@@ -192,7 +183,7 @@ const CAM = { dist: 4.8, up: 1.55, pitch: [-0.45, 1.15], far: 14, near: 2.2 };
 const REACH = 3.2; // metres: close enough to use something
 const ROLL_PIVOT = 0.55; // metres up from the feet: where a dodge's roll turns about (a tucked body's middle)
 const KEYS = { w: 'up', arrowup: 'up', s: 'down', arrowdown: 'down', a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right', shift: 'run', z: 'crouch', ' ': 'jump', e: 'act', enter: 'act', f: 'fire', r: 'throw', c: 'block', x: 'dodge', g: 'power', v: 'second', b: 'emote', p: 'view' };
-const FIRE_EVERY = 0.24; // seconds between shots
+const FIRE_EVERY = SHOT_FLOOR; // seconds between shots (lib/arms/handRules.js's: the universe map's planets shoot on the same)
 // the mission kinds fought as a battle, on assaultScene.js's interface
 // (missions/assault.js, and Heroes vs Villains and Blast: hvv.js, blast.js)
 const BATTLES = new Set(['assault', 'hvv', 'blast']);
@@ -221,6 +212,9 @@ const WHEEL_PX = 90; // the pointer this far from where it was when the wheel op
 
 export async function create(canvas, ctx) {
   const { reduced, rt } = ctx;
+  // (what it draws with: the twins and the game's light, ./looks/nodes.js)
+  const L = looks();
+  const { createPost, SHIP_MODELS, buildShip, LENGTH, PARTY, loadPartyFigure, createGameFx, createMeshyCast, withWardrobe, createSky, wearScanSet, createSkyFog, createWater, createWeather, createKit, createHouse, createDust, createGrass, createWind, createGroundMap, floorShadow, groundWorld, PMREMGenerator } = L;
   let props = ctx;
   let disposed = false;
   // every file this world asks for belongs to it (lib/assetLoad): leaving
@@ -244,7 +238,13 @@ export async function create(canvas, ctx) {
   // the before shots)
   const gameOff = import.meta.env.DEV && /[?&]gamelight=off\b/.test(window.location.search);
   const gameLight = gameOff || mission?.site?.sky || mission?.site?.light ? null : gameLightOf(own);
-  const site = gameSite(own, gameLight, 'clear');
+  // (one exposure for the sun, the sky and the lamps where the world draws in
+  // its record's picture: the record's lux and nits over
+  // the camera's k, as the stack lights the painted sky and the lamps
+  // (calibrate.js) and the Battlefront world its Hoth; elsewhere lane G's
+  // fitted rate, gameLight.js's)
+  const rate = gameLight && PICTURES[own.gameLight] ? ONE_EXPOSURE : undefined;
+  const site = gameSite(own, gameLight, 'clear', rate);
   // the models kinds are looked up in: the galaxy's, with a page's own book
   // laid over it (the Rick and Morty planets'), never written into it
   const models = ctx.models ? { ...SURFACE_MODELS, ...ctx.models } : SURFACE_MODELS;
@@ -267,7 +267,8 @@ export async function create(canvas, ctx) {
   const camera = new THREE.PerspectiveCamera(60, 1, 0.12, 16000);
   scene.add(camera);
   canvas.setAttribute('aria-hidden', 'true');
-  const post = createPost(renderer, scene, camera, { small });
+  // (the game's chain for the level, nodes/chain.js)
+  const post = createPost(renderer, scene, camera, { small, tier: level, backend: rt.gfx.backend });
   // the house look (lib/three/house: shade is a colour, never grey) over
   // everything lit, from the site's look (look.js); the fog stays the
   // surface's own (skyfog.js: the dome's very colour), so the house leaves
@@ -282,14 +283,11 @@ export async function create(canvas, ctx) {
   post.exposure(exposureOf(site));
   // (fogged in the sky's colour and in the look before its shaders are
   // made, so they're made once)
-  // (on the node renderer: a classic material with a hook on it swapped for
-  // the twin that holds the hook, lib/three/hookNodes, then the programs
-  // made through the runtime's compileAsync)
+  // (the programs made the renderer's way: the looks' compile)
   const warm = (root) => {
     skyFog.scene(root);
     adoptLater(house, root);
-    twinScene(root);
-    return rt.gfx.compile ? Promise.resolve(rt.gfx.compile(singlePass(root), camera, scene)).catch(() => {}) : Promise.resolve();
+    return L.compile(root, { renderer, rt, camera, scene, post });
   };
 
   const sky = createSky(site, { clouds: amounts.clouds });
@@ -316,6 +314,33 @@ export async function create(canvas, ctx) {
     sun.shadow.normalBias = 0.05;
   }
   scene.add(sun, sun.target);
+  // the game's light under it, at every level (nodes/stack.js: the sun's
+  // cascades, contact shadows, the level's volumes, the chain's record).
+  // Awaited before the first draw.
+  let stack = null;
+  // (your holder and your mate's, for the stack's contact shadows: tracked
+  // by whichever comes second, since the stack can land during one of the
+  // awaits before the two of you are made)
+  const held = [];
+  // (the world's picture: a page's, the site's, or the game's own where the
+  // world is under its light and the site has its records, nodes/picture.js;
+  // a site's `picture` that only names its file, lane P's, is read there)
+  const sitePicture = site.picture && typeof site.picture === 'object' ? site.picture : null;
+  const picture = ctx.picture ?? sitePicture ?? (gameLight ? pictureFor(own.gameLight).catch(() => null) : null);
+  // (the pack's volumes.json where it has one: Endor's has none, and a fetch
+  // the stack awaits only later must not reject unheard meanwhile)
+  const volumes = site.level ? Promise.resolve(L.levelJson(site.level, 'volumes.json')).catch(() => null) : null;
+  const stacking = L.createStack({ scene, renderer, camera, sun, site, tier: level, post, picture, volumes, dome: sky.mesh, skyFog })
+    .then((made) => {
+      if (disposed) return made?.dispose();
+      stack = made;
+      // (the stack draws the sun's shadow wherever the level does: a phone's too)
+      if (stack?.parts.cascades) renderer.shadowMap.enabled = true;
+      for (const h of held) stack?.track(h);
+    })
+    .catch((e) => {
+      if (import.meta.env.DEV) console.warn('surface light stack failed', e);
+    });
   // the shadow camera's right and up (it looks down the sun's way, up as three
   // turns it), for its focus to be snapped to whole texels along them (shadow.js)
   const SHADOW = { extent: 42, map: 2048 };
@@ -350,7 +375,7 @@ export async function create(canvas, ctx) {
   scene.environmentIntensity = 0.4;
   // the level's probe for it once it lands, its grade (high and ultra) and
   // its weathers, where the game lights this world
-  const gameLit = createGameLit({ light: gameLight, scene, sun, hemi, sky, house, post: post.on ? post : null, renderer, grade: !small && (level === 'high' || level === 'ultra'), fogFloor: own.fog?.density ?? 0, reframe });
+  const gameLit = createGameLit({ light: gameLight, scene, sun, hemi, sky, house, post: post.on ? post : null, renderer, grade: !small && (level === 'high' || level === 'ultra'), fogFloor: own.fog?.density ?? 0, rate, reframe });
 
   // (a frame's breath between the build's big steps: it's made behind the
   // dive, which goes on drawing meanwhile, and one long task stopped it)
@@ -358,13 +383,17 @@ export async function create(canvas, ctx) {
   // ── The land ──
   // (a world on the game's level: its heightmaps decoded first, so the grid
   // is the game's ground; any other world's ground is as it was)
-  const height = makeHeight(await levelGround(site.ground), { relief: amounts.relief });
+  // (free roam with no mission: no edge, the ground moving round you, its
+  // mountain rings breaking into ranges past them: roam.js)
+  const roaming = roamOn(site, mission);
+  const height = makeHeight(roaming ? roamGround(await levelGround(site.ground)) : await levelGround(site.ground), { relief: amounts.relief });
   // (and what the map itself places: its creatures, droids and vehicles where the game stood them)
   const placed = await levelPlaced(site);
   // (and the cells its pieces fill, which the world's own solid scatter keeps out of)
   const busy = await levelBusy(site);
   const inBusy = (x, z) => busy.size > 0 && busy.has(`${Math.floor(x / 128)},${Math.floor(z / 128)}`);
-  const grid = heightGrid(height, amounts.grid);
+  let grid = heightGrid(height, amounts.grid);
+  let paintGrid = grid;
   // (water you wade in: not lava, not cloud, and not a sea far under a
   // platform with nothing else under it, which you'd fall into)
   const wade = site.water && !site.noGround && site.water.kind !== 'clouds' && site.water.kind !== 'lava' ? site.water.level : null;
@@ -374,14 +403,17 @@ export async function create(canvas, ctx) {
   const avoid = [...site.places.map((p) => ({ at: p.at, r: p.flat?.r ?? p.r * 0.6 })), { at: site.land.at, r: 30 }];
   // (on a world drawn from the game's level, what the game places itself is left to it)
   const scattered = site.scatter.filter((s) => !(site.level && s.game)).map((s) => {
+    // (a row that says where each stands, a city's: city.js)
+    if (s.items) return { s, items: s.items.map((it) => ({ at: it.at, yaw: it.yaw ?? 0, scale: it.scale ?? 1, sink: s.sink ?? 0.1, stretch: it.stretch ?? 1, ...(it.box ? { box: it.box } : {}) })) };
     const items = [];
     const [r0, r1] = s.within ?? [20, site.reach];
+    const [cx, cz] = s.at ?? [0, 0]; // (a row round a place: its own clearing is still kept)
     let tries = 0;
     while (items.length < Math.round(s.n * amounts.scatter) && tries++ < s.n * 20 * Math.max(1, amounts.scatter)) {
       const a = r() * Math.PI * 2;
       const d = Math.sqrt(r0 * r0 + r() * (r1 * r1 - r0 * r0));
-      const x = Math.cos(a) * d;
-      const z = Math.sin(a) * d;
+      const x = cx + Math.cos(a) * d;
+      const z = cz + Math.sin(a) * d;
       if (avoid.some((v) => Math.hypot(x - v.at[0], z - v.at[1]) < v.r + (s.clear ?? 4))) continue;
       if (s.solid !== false && inBusy(x, z)) continue;
       if (s.flat && grid.normalAt(x, z)[1] < s.flat) continue;
@@ -397,13 +429,19 @@ export async function create(canvas, ctx) {
   // the house bounces it up onto everything low. None where there's no
   // ground (look.js's groundPieces).
   const pieces = groundPieces(site);
+  // (the cover, the bushes and the trees that stream round you, living.js;
+  // null where the rings above are laid once)
+  const live = livingRows(site);
+  const liveSeed = site.ground.seed ?? 1;
   let groundMap = null;
   if (pieces.map) {
     const shade = scattered.flatMap(({ s, items }) => {
       const canopy = s.canopy ?? SCATTER[s.kind]?.canopy; // (a kit tree's row says its own: flora.js)
       return canopy ? items.map((it) => ({ at: it.at, r: canopy * it.scale })) : [];
     });
-    const painter = groundPainter(site, grid, { shade });
+    if (live) shade.push(...shadeOf(live.trees, { level, seed: liveSeed, height: grid.heightAt, keep: keepOf({ site, heightAt: grid.heightAt, avoid, busy: inBusy, wade }), half: HALF }));
+    // (the grid it paints from read where it is now: the free roam moves it, roam.js)
+    const painter = groundPainter(site, { heightAt: (x, z) => paintGrid.heightAt(x, z), normalAt: (x, z, e) => paintGrid.normalAt(x, z, e) }, { shade });
     const mapSize = amounts.map;
     groundMap = createGroundMap({ area: mapAreaOf(), size: mapSize, heightSize: mapSize / 2, paint: painter.paint, height: painter.height });
     if (pieces.bounce) house.ground(groundMap);
@@ -428,7 +466,7 @@ export async function create(canvas, ctx) {
   if (!site.noGround) scene.add(ground);
   // (Mustafar's rivers flow with the game's lava film on high and ultra: lavaFilm.js)
   const lava = lavaFilm(site, { level, reduced });
-  const water = site.water ? createWater(site, sunDir, site.sky.suns?.[0]?.color ?? '#ffffff', { heightAt: site.noGround ? null : grid.heightAt, small, id: site.id, rings: amounts.rings, depthN: amounts.depthN, foam: amounts.splat, flow: lava?.texture, flipped: lava?.flipped }) : null;
+  const water = site.water ? createWater(site, sunDir, site.sky.suns?.[0]?.color ?? '#ffffff', { heightAt: site.noGround ? null : (x, z) => grid.heightAt(x, z), small, id: site.id, rings: amounts.rings, depthN: amounts.depthN, foam: amounts.splat, flow: lava?.texture, flipped: lava?.flipped }) : null;
   if (water) {
     scene.add(water.mesh);
     if (water.glow) scene.add(water.glow);
@@ -439,7 +477,7 @@ export async function create(canvas, ctx) {
     normalAt: site.noGround ? () => [0, 1, 0] : (x, z) => grid.normalAt(x, z),
     solids: createSolids(),
     floors: [...(site.floors ?? [])],
-    reach: site.reach,
+    reach: roaming ? Infinity : site.reach,
     water: wade,
     // (how deep the water can be before you're turned back: the lagoon on Kashyyyk)
     wadeMax: wade != null ? site.water.wadeMax : undefined,
@@ -479,6 +517,8 @@ export async function create(canvas, ctx) {
       levelEngine = physics;
       takeEngine?.(physics);
     },
+    // (its terrain layers on the surface's ground, lane Q2: the node renderer's)
+    ground: site.noGround ? null : ground,
     // (the map's placed lights rank by the camera; its probes go to the game light)
     camera,
     light: gameLight,
@@ -495,6 +535,64 @@ export async function create(canvas, ctx) {
     if (t.float && water?.height) put.then((o) => o && floaters.push({ o, x: o.position.x, z: o.position.z, yaw: t.yaw ?? 0, float: t.float }));
   }
   for (const { s, items } of scattered) placer.scatter(s.kind, items, { opts: s.opts, solid: s.solid ?? true, model: s.model ?? true, shadow: s.shadow !== false });
+  // and the living ground round you, laid as you go (living.js), in the
+  // placer's kit; nothing where your ship comes down (`clearings`, once known)
+  const clearings = [];
+  const living = live
+    ? createLiving({ rows: live, kitFor: placer.kitFor, level, seed: liveSeed, height: (x, z) => world.heightAt(x, z), keep: keepOf({ site, heightAt: (x, z) => world.heightAt(x, z), solids: world.solids, avoid, clearings, busy: inBusy, wade, ...(roaming ? { bound: Infinity, edge: Infinity } : {}) }), cover: site.grass ? (x, z) => coverAt(grid, site, x, z) : null, solids: world.solids })
+    : null;
+  if (living) {
+    scene.add(living.group);
+    living.fill(...site.land.at);
+  }
+  // the ground round you as you go, in the free roam (roam.js): the grid,
+  // its mesh, the walker's ground, the map and the look's square moved on
+  // one frame, the living ground laid on it again
+  const roam = roaming
+    ? createRoam({
+        height,
+        grid,
+        gridOpts: amounts.grid,
+        map: groundMap,
+        // (the mesh made over the move's frames, not on the frame it goes in)
+        build: groundBuild,
+        onGrid(next) {
+          paintGrid = next;
+        },
+        onMove(next, made) {
+          grid = next;
+          world.heightAt = next.heightAt;
+          const was = ground.geometry;
+          ground.geometry = made?.geometry ?? groundGeometry(next);
+          was.dispose();
+          gmat.uniforms.uCentre?.value.set(...next.centre);
+          marks.moveTo(...next.centre);
+          living?.relay();
+        },
+      })
+    : null;
+  // and what you come on out there (wayside.js): each region's place put in
+  // as it comes within sight, on the land's own height (the ground as it
+  // will be drawn when you get there), never taken back
+  const SIGHT = 1600;
+  const seen = new Set();
+  const came = []; // (what's been put in, for the dev hook)
+  let looked = null;
+  const comeOn = roaming
+    ? (x, z) => {
+        if (looked && Math.hypot(x - looked[0], z - looked[1]) < 100) return;
+        looked = [x, z];
+        for (const [rx, rz] of regionsAround(x, z, SIGHT)) {
+          const key = `${rx},${rz}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          for (const t of waysideAt(site, rx, rz, height)?.things ?? []) placer.put(laidOn(t, height)).then((o) => o && came.push({ kind: t.kind, at: t.at, o }));
+        }
+      }
+    : null;
+  // (and its biome's birds, over its places: flocks.js)
+  const flocks = createFlocks(site.air?.flocks, { heightAt: world.heightAt, reduced });
+  if (flocks) scene.add(flocks.group);
   // the grass round you (lib/three/grass, Bruno's: a triangle a blade, one
   // draw, the patch going with you), standing on the ground map and its
   // colour, where the site grows it
@@ -502,6 +600,8 @@ export async function create(canvas, ctx) {
     ? createGrass({ ground: groundMap, wind, side: amounts.grass.side, size: amounts.grass.size, height: site.grass.h?.[1] ?? 0.5, width: site.grass.w ?? 0.05, root: 0.35 })
     : null;
   if (grass) scene.add(grass.mesh);
+  const grassAt = new THREE.Vector3();
+  const grassAhead = new THREE.Vector3();
   // ?debug: the look, the grass and the wind on sliders, copied out as the
   // site's own blocks (lib/debugPanel, tune.js)
   // the feel: every knock's shake (state.shake, drained into it each frame:
@@ -545,7 +645,7 @@ export async function create(canvas, ctx) {
     } else gadgetSound(how, ev);
   };
   // (a walker or droideka falling goes up in lane F's blast: gameFx, made just below, by then)
-  const activity = createActivity({ parent: scene, world, warm, kit, color: site.accent, onShow: showSound, blast: (at, cls) => gameFx.explode(at, cls) });
+  const activity = createActivity({ parent: scene, world, warm, kit, color: site.accent, onShow: showSound, blast: (at, cls) => gameFx.explode(at, cls), tier });
   // (a battle fills the air with bolts: room for them)
   const blaster = createBlaster({ parent: scene, world, pool: BATTLES.has(mission?.kind) ? 72 : undefined });
   // the ground war: who holds which turf, and its soldiers, made round you as you go (ground/)
@@ -567,6 +667,9 @@ export async function create(canvas, ctx) {
     ground: (p) => ({ h: p.y - groundAt(world, p.x, p.z, p.y + 0.3), n: UP }),
     light: flare && { obj: flare, place: (p) => flare.position.copy(p) },
   });
+  // the skill tree's guns that do more than a bolt (handArms.js): the particle beam, the M60's climb, the gauntlet's charge
+  const handMuzzle = new V();
+  const hand = createHandArms({ parent: scene, muzzle: () => me()?.gp?.gun?.getObjectByName('muzzle')?.getWorldPosition(handMuzzle) ?? null });
   // and the same in the 2017 game's look where the bucket had it (lib/three/
   // fx/gameFx.js: its scorch and metal marks, burst, ring, chunks and Force
   // push); each part says whether it drew, and gunfx's own stands in where not
@@ -582,7 +685,9 @@ export async function create(canvas, ctx) {
   const _hips = new V();
   // (a quest mission's quest is the mission's own, not one of the world's)
   // (a quest keeps the enemies it was written with: the garrison dresses the world's people, not its fights)
-  const questOf = (id) => site.quests.find((q) => q.id === id) ?? (mission?.quest?.id === id ? mission.quest : null);
+  // (and free roam's work: jobPlay.js's board, made once you're down)
+  let jobs = null;
+  const questOf = (id) => site.quests.find((q) => q.id === id) ?? (mission?.quest?.id === id ? mission.quest : null) ?? jobs?.of(id) ?? null;
   // who gives each quest, with a mark over them till it's done
   const givers = [];
   const markMat = new THREE.SpriteMaterial({ map: (() => {
@@ -697,6 +802,7 @@ export async function create(canvas, ctx) {
   const landing = landingFor(site, mission ? null : ctx.effects, { standable: (p) => standable(site, p) && !world.solids.near(p[0], p[1], 9).some((o) => pushOut(o, p[0], p[1], 9)), seesThrough: (a, b) => lineClear(world.solids, a, b), posts: groundWar.posts, height: world.heightAt });
   groundWar.landed(landing.covert ? landing.at : null);
   const landAt = landing.at;
+  clearings.push({ at: landAt, r: 30 });
   const landY = groundAt(world, landAt[0], landAt[1]);
   const shipHolder = new THREE.Group(); // where it is
   const shipTilt = new THREE.Group(); // how it's tilted, coming down
@@ -743,7 +849,7 @@ export async function create(canvas, ctx) {
       })
       .catch(() => {});
   } else if (shipKind === 'cruiser') {
-    import('../../rickmorty/cruiser3dNodes')
+    L.loadCruiser()
       .then((mod) => mod.buildCruiser({ ink: 0.36 / 2.7 }))
       .then((c) => {
         if (!c) return;
@@ -770,7 +876,8 @@ export async function create(canvas, ctx) {
   const crewOf = PARTY[shipKind] ?? PARTY.xwing;
   let picked = ctx.hero ? writeHero(ctx.hero) : null; // (the choice as kept, to know a new one)
   let hero = ctx.hero ? heroSpec(ctx.hero) : null;
-  let perks = perkEffects(hero?.perks ?? []); // (galaxy/perks.js: the multipliers the hero's perks give)
+  let skillFx = ctx.skillFx ?? null; // (the skill tree's, the page's: hangar/skills's fx)
+  let perks = withGround(perkEffects(hero?.perks ?? []), groundSkills(skillFx)); // (galaxy/perks.js: the multipliers the hero's perks give, and the skill tree's ground branch on them)
   let spareSim = null; // (the dodge's engine for a hero with no saber: dodge())
   // (your mate carries their own two abilities too, where they're on the roster)
   const withAbilities = (s) => (s.abilities || !heroById(s.id)?.abilities ? s : { ...s, abilities: heroById(s.id).abilities });
@@ -779,6 +886,9 @@ export async function create(canvas, ctx) {
   // (a mission on foot starts you at its start, facing its way)
   const onFoot = Boolean(mission && !mission.ride);
   const spawnAt = onFoot ? [...mission.start] : [landAt[0] + out.x * (shipBox.w + 2.5), landAt[1] + out.z * (shipBox.w + 2.5)];
+  // free roam's work (jobs.js): anywhere dry, in reach, clear of what's built and not too steep
+  const jobOk = (p) => standable(site, p) && Math.hypot(p[0] - landAt[0], p[1] - landAt[1]) < world.reach - 40 && world.normalAt(p[0], p[1])[1] > 0.85 && !world.solids.near(p[0], p[1], 6).some((o) => pushOut(o, p[0], p[1], 6));
+  jobs = createJobs({ site, on: jobsOn(site, mission), effects: ctx.effects, home: spawnAt, ok: jobOk, emit });
   const you = walker(spawnAt[0], spawnAt[1], groundAt(world, ...spawnAt), onFoot ? mission.yaw : site.land.yaw + 0.5);
   const mateAt = [spawnAt[0] + out.x * 1.6, spawnAt[1] + out.z * 1.6];
   const mate = walker(mateAt[0], mateAt[1], groundAt(world, ...mateAt), you.yaw);
@@ -790,6 +900,8 @@ export async function create(canvas, ctx) {
   for (const p of people) {
     p.holder.visible = false;
     scene.add(p.holder);
+    held.push(p.holder);
+    stack?.track(p.holder);
   }
   // the gun's numbers (weaponRules.js), with the mods they picked and the hero's perks
   const weaponOf = (spec, fig) => {
@@ -902,12 +1014,19 @@ export async function create(canvas, ctx) {
   // you were, and your mate is whoever of the crew isn't them; the guard as
   // full as it was, of the new perks' most (a swap mid-fight refills
   // nothing); a mission, your health and where you are kept
+  // new skills (the page's): the perks' numbers again, the skill tree's on
+  // them (the gun in hand keeps its heat's until it's next drawn)
+  function setSkills(fx) {
+    skillFx = fx ?? null;
+    perks = withGround(perkEffects(hero?.perks ?? []), groundSkills(skillFx));
+    if (me().saber) me().saber.sim.scale = { blocked: 1 / perks.guard, recharge: perks.dodge };
+  }
   function setHero(choice) {
     const kept = writeHero(choice);
     if (kept === picked) return;
     picked = kept;
     hero = heroSpec(choice);
-    perks = perkEffects(hero.perks ?? []);
+    perks = withGround(perkEffects(hero.perks ?? []), groundSkills(skillFx));
     if (me().saber) me().saber.sim.scale = { blocked: 1 / perks.guard, recharge: perks.dodge };
     spareSim = null;
     const [lead1, mate1] = partyFor(hero, crewOf).map(withAbilities);
@@ -942,8 +1061,9 @@ export async function create(canvas, ctx) {
   let strode = 0;
   // ── The 2017 soldier's body (playerBody.js) ──
   // A level whose shapes are in a physics engine (lane P0's stream) hands it
-  // over through the handle's usePhysics; until then, and on a world with no
-  // level pack, a phone or a low tier, you walk on walker.js as ever.
+  // over through the handle's usePhysics; every other world makes its own
+  // from what it is walked on (sitePhysics.js, below). Until the engine is
+  // in, or for good if WebAssembly cannot start, you walk on walker.js.
   let body = null;
   let bodyPhysics = null;
   let bodyDrives = true;
@@ -980,6 +1100,27 @@ export async function create(canvas, ctx) {
     attachPhysics(physics);
   };
   if (levelEngine) takeEngine(levelEngine);
+  // ── Rapier on every world (sitePhysics.js) ──
+  // A world without the game's own shapes (no level pack) gets a Rapier
+  // world of the ground as drawn and the solids and floors it is walked on,
+  // in a ring of cells round you, at the level's gravity (level/index.js's)
+  let sitePhys = null;
+  if (!site.level)
+    import('../../../lib/physics/world.js')
+      .then(async ({ createPhysics, preload }) => {
+        // (the world's material grid with it, where the game has one: its colliders' tags, friction and bounce)
+        const [book] = await Promise.all([loadMaterials(site.materials?.level).catch(() => null), preload()]);
+        return { physics: await createPhysics({ gravity: -15.5 }), book };
+      })
+      .then(({ physics, book }) => {
+        if (disposed) return physics.dispose();
+        sitePhys = { physics, cells: createSitePhysics({ physics, world, materials: site.materials ?? null, book }) };
+        sitePhys.cells.update([landAt[0], landAt[1]]);
+        takeEngine(physics);
+      })
+      .catch((e) => {
+        if (import.meta.env.DEV) console.warn('surface physics failed: the walker stays', e);
+      });
   const bodyFor = (st) => {
     body?.dispose();
     return createPlayerBody({ physics: bodyPhysics, state: st, row: soldierBook.rows[soldierBook.default], world, drive: bodyDrives });
@@ -1014,6 +1155,7 @@ export async function create(canvas, ctx) {
     lock: null, // the enemy a stroke homes on
     cool: { power: -99, second: -99 }, // when each ability is ready again
     overcharge: -99, // until when the gun runs hot-free
+    palm: null, // the gauntlet's charge, let go and on its way out (handArms.js)
     sprint: -99, // until when you're sprinting (abilityRules.js's sprint)
     jet: newJet(), // the jetpack's tank, for a hero with one (the held lightning's too)
     rage: null, // { until, taken, shield }: a rage on you (powers.js)
@@ -1141,6 +1283,7 @@ export async function create(canvas, ctx) {
   const pointer = { x: 0, y: 0, x0: 0, y0: 0, id: null };
   const onKey = (down) => (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (props.frozen && down) return; // (the page's Hangar is open over the world: nothing moves; a key let go still is)
     const tag = e.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
     const k = KEYS[e.key.toLowerCase()];
@@ -1615,8 +1758,14 @@ export async function create(canvas, ctx) {
       if (e.go) emit({ type: 'go', to: e.go });
     }
   }
+  // (what a quest lays on the land as it's taken, once: a salvage job's wreck, jobs.js; never taken back, as the wayside's aren't)
+  const laid = new Set();
   function beginQuest(q) {
     if (!q || state.done.has(q.id) || state.quest) return;
+    if (q.props && !laid.has(q.id)) {
+      laid.add(q.id);
+      for (const t of q.props) placer.put(laidOn(t, world.heightAt));
+    }
     state.quest = startQuest(q);
     say(q.intro);
     effects(q.steps[0].start);
@@ -1642,7 +1791,8 @@ export async function create(canvas, ctx) {
         effects(q.end);
         state.done.add(q.id);
         say(q.done);
-        emit({ type: 'questDone', id: q.id, achievement: q.achievement ?? null });
+        emit({ type: 'questDone', id: q.id, achievement: q.achievement ?? null, ...(q.job ? { job: q.job, pay: q.pay, name: q.name, reward: q.reward } : {}) });
+        jobs.done(q, [me().st.x, me().st.z]);
         cheer(); // (the two of you, glad of it)
         if (q === mission?.quest) endMission('won');
       }
@@ -1774,7 +1924,7 @@ export async function create(canvas, ctx) {
     const z = state.zone;
     if (!z) return;
     state.zone = null;
-    world.reach = site.reach;
+    world.reach = roaming ? Infinity : site.reach;
     const [bx, bz] = z.back ?? z.door.at;
     const yaw = state.outside?.[2] ?? 0;
     putAt(me().st, bx, bz, yaw + Math.PI);
@@ -1833,8 +1983,36 @@ export async function create(canvas, ctx) {
   const boltOf = (p) => GUNS[weapon().kind]?.bolt ?? p.spec.bolt ?? '#ff3b30';
   // the eyes' line, scattered by the weapon (tighter down the sights)
   const scatter = (dir, w) => {
-    const sp = spreadAt(w, state.ads);
+    const sp = spreadAt(w, state.ads) * perks.spread; // (steady hands: the skill tree's)
     return dir.clone().add(new V((Math.random() - 0.5) * sp * 2, (Math.random() - 0.5) * sp * 2, (Math.random() - 0.5) * sp * 2)).normalize();
+  };
+  // a shot of yours along `dir`: a bolt; the particle beam's hit at once along the line (handArms.js draws it);
+  // the gauntlet's blast, let go at the charge it had (state.palm): the first in reach hit, harder for the charge, and thrown back
+  const shoot = (from, dir, w, color, muzzle, tag) => {
+    const k = state.palm;
+    if (!w.beam && k == null) return blaster.fire(from, dir, shootable(), color, w.range, muzzle, tag);
+    state.palm = null;
+    const hit = blaster.aim(from, dir, shootable(), w.range);
+    const b = k == null ? null : blastOf(w, k);
+    const t = hit.target;
+    if (t) struck(hit, b ? b.damage : (tag.damage ?? w.damage), { how: tag.how, push: tag.push });
+    if (b && t && !(assaultOn() && !t.ground)) on(t).knock(t, palmThrow(me().st, hit.at, b.push, b.lift));
+    if (b) {
+      // (a blast is short: with nothing in reach it's drawn a few metres out, not to the end of its reach)
+      const start = muzzle ?? from;
+      const end = t ? hit.at : start.clone().addScaledVector(dir, Math.min(6, hit.at.distanceTo(start)));
+      hand.blast(start, end, b.scale);
+      fx.flash(end, dir.clone().negate(), { color: '#bfefff', size: 0.4 * b.scale });
+    } else {
+      hand.beam(muzzle ?? from, hit.at);
+      if (t) fx.sparks(hit.at, UP, '#9dffb0', 3);
+    }
+    return hit;
+  };
+  // the M60's kick walking the aim up the longer it's held (handArms.js)
+  const climbed = (w) => {
+    const c = hand.climb(w, state.t, state.ads);
+    if (c) state.cam.pitch = clamp(state.cam.pitch - c, CAM.pitch[0], CAM.pitch[1]);
   };
   // a side chosen, and onto the field at one of its posts (from the HUD, or the dev hooks)
   function chooseSide(id) {
@@ -1886,7 +2064,7 @@ export async function create(canvas, ctx) {
   const camDir = new V();
   function fire() {
     const p = me().st;
-    if (state.t - state.firedAt < FIRE_EVERY) return;
+    if (state.t - state.firedAt < (hand.unfloored(weapon()) ? 0 : FIRE_EVERY)) return;
     // on a bike in a chase: its cannon, from the nose, where you're looking
     if (state.phase === 'ride' && chase) {
       if (state.t - state.firedAt < BIKE_FIRE_EVERY || !chase.running()) return;
@@ -1911,6 +2089,11 @@ export async function create(canvas, ctx) {
       }
       return;
     }
+    // the gauntlet: charging while F's down; let go, it's fired from stepSaber (state.palm)
+    if (w.charge && state.palm == null) {
+      hand.charge(state.t);
+      return;
+    }
     state.firedAt = state.t;
     camera.getWorldDirection(camDir);
     p.yaw = Math.atan2(camDir.x, camDir.z);
@@ -1930,7 +2113,8 @@ export async function create(canvas, ctx) {
       state.shot = { from, dir: camDir.clone() };
       return;
     }
-    const hit = blaster.fire(from, scatter(camDir, w), shootable(), boltOf(me()), w.range, null, { yours: true, how: w.kind, push: camDir.clone() });
+    const hit = shoot(from, scatter(camDir, w), w, boltOf(me()), null, { yours: true, how: w.kind, push: camDir.clone() });
+    climbed(w);
     groundWar.passed(from, hit.at); // (a soldier it went close by keeps its head down, and has a grudge)
     activity.heard({ x: from.x, z: from.z }, { x: from.x + camDir.x * 40, z: from.z + camDir.z * 40 }); // (the enemies hear it, and one it's aimed near knows)
     heardBy(from, { x: from.x + camDir.x * 40, z: from.z + camDir.z * 40 }); // (and the people about: actors.js's)
@@ -2382,6 +2566,13 @@ export async function create(canvas, ctx) {
       const w = weapon();
       state.heat = heatStep(state.heat, dt, w, state.t);
       stepBurst();
+      // (the gauntlet let go: fired at its charge, as a shot is; a shot that can't go now drops it)
+      const k = hand.step(state.t, w, Boolean(state.keys.fire || state.buttons.fire));
+      if (k != null && state.phase === 'walk') {
+        state.palm = k;
+        fire();
+        if (!state.shot) state.palm = null;
+      }
       if (state.throwQueued) ventGun();
       return;
     }
@@ -2449,17 +2640,20 @@ export async function create(canvas, ctx) {
     const o = state.shot;
     state.shot = null;
     const p = me();
-    if (!o || !p.gp) return;
+    // (nothing comes out of a blade: a Jedi whose lightsaber isn't in the hand yet, its model still on its way, has the hilt's
+    // pose and no saber, and a press of the attack then fired a bolt from the hilt)
+    if (!o || !p.gp || p.gp.spec.blade) return;
     const r = p.gp.fire();
     const w = weapon();
     const hot = state.t < state.overcharge;
     const n = w.pellets ?? 1;
     let hit = null;
     for (let i = 0; i < n; i++) {
-      const h = blaster.fire(o.from, scatter(o.dir, w), shootable(), hot ? '#ffffff' : boltOf(p), w.range, r.muzzle, { yours: true, damage: Math.max(1, Math.round((w.damage + (hot ? 1 : 0)) / (n > 1 ? 2 : 1))), how: w.kind, push: o.dir.clone() });
+      const h = shoot(o.from, scatter(o.dir, w), w, hot ? '#ffffff' : boltOf(p), r.muzzle, { yours: true, damage: Math.max(1, Math.round((w.damage + (hot ? 1 : 0)) / (n > 1 ? 2 : 1))), how: w.kind, push: o.dir.clone() });
       groundWar.passed(o.from, h.at);
       hit ??= h;
     }
+    climbed(w);
     activity.heard({ x: o.from.x, z: o.from.z }, { x: o.from.x + o.dir.x * 40, z: o.from.z + o.dir.z * 40 }); // (as for an unrigged shot in fire())
     heardBy(o.from, { x: o.from.x + o.dir.x * 40, z: o.from.z + o.dir.z * 40 });
     const spec = p.gp.spec;
@@ -3208,6 +3402,30 @@ export async function create(canvas, ctx) {
     return shown && !disposed;
   }
 
+  // What the level streams in after the warm-up (its cells' meshes, as you
+  // walk) has its programs made before it is drawn, not in the frame that
+  // first draws it: on the node renderer over WebGL 2 lane T's walk linked
+  // 82 programs mid-move, the worst frame 1.5 s (evidence/galaxy-engine/T/
+  // flip). Looked at every WARM_EVERY s; a change in the level's draws
+  // sends its root through the warm-up (compileAsync).
+  const WARM_EVERY = 1.5; // s
+  let warmClock = 0;
+  let warmedDraws = -1;
+  let warming = false;
+  function warmStreamed(dt) {
+    warmClock += dt;
+    if (warmClock < WARM_EVERY || warming || !gameLevel) return;
+    warmClock = 0;
+    const draws = gameLevel.stats().calls;
+    const root = draws !== warmedDraws ? scene.getObjectByName('level') : null;
+    if (!root) return;
+    warmedDraws = draws;
+    warming = true;
+    warm(root)
+      .catch(() => {})
+      .finally(() => (warming = false));
+  }
+
   // the world moving on by dt seconds
   function tick(dt) {
     // a hit holds the frame a moment: time runs slow through it
@@ -3217,6 +3435,10 @@ export async function create(canvas, ctx) {
     }
     state.t += dt;
     gameLit?.step(dt);
+    stack?.update(dt, camera);
+    gameLevel?.step(dt);
+    if (sitePhys) sitePhys.cells.update([me().st.x, me().st.z]);
+    warmStreamed(dt);
     // the jump's clock: whether you stood (or your ride did) as this step began
     state.jumpPress.ground(state.phase === 'ride' ? Boolean(state.riding?.state.grounded) : state.phase === 'walk' && me().st.grounded, dt);
     const t = state.t;
@@ -3249,6 +3471,7 @@ export async function create(canvas, ctx) {
       follow(dt);
       firstPerson();
       if (state.phase === 'walk' || state.phase === 'ride') {
+        if (!state.zone) jobs.ready([me().st.x, me().st.z]); // (outdoors: a room's floor is somewhere else)
         const tg = target();
         state.tg = tg;
         const text = tg?.text ?? null;
@@ -3432,17 +3655,31 @@ export async function create(canvas, ctx) {
     knockHits.update(dt);
     powers.step(dt); // (a choke, a rush, the arcs and rings: powers.js)
     fx.update(dt);
+    hand.frame(dt);
     gameFx.update(dt);
     spring(state.kick, dt, 240, 22);
     state.aim = Math.max(0, state.aim - dt / 2.5);
     life.update(dt, state.phase === 'walk' ? me().st : null, state.phase === 'walk' || state.phase === 'ride' ? me().st : camera.position);
     placer.update(t, dt, me().st);
+    roam?.update(me().st.x, me().st.z);
+    comeOn?.(me().st.x, me().st.z);
+    living?.update(me().st.x, me().st.z, camera, dt);
+    flocks?.update(dt);
     gameLevel?.update([me().st.x, me().st.z]);
     // (lane N4: the level's stream paused by its data budget, told the HUD as it begins and ends)
     if ((gameLevel?.paused?.() ?? false) !== detailPaused) emit({ type: 'detail', paused: (detailPaused = !detailPaused) });
     gameScatter?.update([me().st.x, me().st.z], dt);
     if (!reduced) kit.tick(dt);
-    grass?.update(me().st);
+    // (the grass's patch a little ahead of the eye, where the view lands, as the Shire's)
+    if (grass) {
+      camera.getWorldDirection(grassAhead).setY(0);
+      if (grassAhead.lengthSq() < 1e-6) grassAhead.set(0, 0, -1);
+      grassAt.set(me().st.x, 0, me().st.z).addScaledVector(grassAhead.normalize(), amounts.grass.size * 0.3);
+      // (none past the map's square: run on ahead of the free roam's move,
+      // the blades would stand at its edge's height)
+      grass.mesh.visible = !roam || Math.max(Math.abs(grassAt.x - roam.centre[0]), Math.abs(grassAt.z - roam.centre[1])) + amounts.grass.size / 2 < HALF;
+      grass.update(grassAt);
+    }
     wind.update(dt);
     stepDust(dt);
     storm(dt);
@@ -3593,7 +3830,7 @@ export async function create(canvas, ctx) {
     });
   if (import.meta.env.DEV)
     window.__surfaceScene = {
-      physics: () => gameLevel?.stats().physics ?? null,
+      physics: () => gameLevel?.stats().physics ?? (sitePhys ? { site: true, ...sitePhys.cells.stats() } : null),
       engine: () => gameLevel?.physics() ?? null, // (the level's Rapier world: the QA scripts' rays)
       scene,
       post,
@@ -3610,6 +3847,10 @@ export async function create(canvas, ctx) {
       // (the game's level's own share of the frame: its calls, triangles, lights and probe)
       level: () => (gameLevel ? { ...gameLevel.stats(), ready: gameLevel.ready(), progress: gameLevel.progress() } : null),
       surfaces: () => ({ level: surfaces?.level ?? null, print: groundPrint, picks: [...picks] }),
+      living: () => living?.stats ?? null,
+      roam: () => (roam ? { centre: roam.centre, moving: roam.moving, ...roam.stats } : null),
+      // (the wayside's things put in: each one's lowest point against the drawn ground under it)
+      wayside: () => came.map(({ kind, at, o }) => ({ kind, at: at.map(Math.round), y: +o.position.y.toFixed(2), low: +new THREE.Box3().setFromObject(o).min.y.toFixed(2), ground: +world.heightAt(...at).toFixed(2) })),
       solidsNear: (x, z, r = 60) => world.solids.near(x, z, r).map(({ type, x: sx, z: sz, r: sr, hw, hd, c, s, top, base, tag }) => ({ type, x: sx, z: sz, r: sr, hw, hd, c, s, top, base, tag })),
       shoot: (from, to) => blaster.fire(new V(...from), new V(...to).sub(new V(...from)).normalize(), [], boltOf(me()), 90, null, { yours: true, push: new V() }),
       // (a stroke now, as the button makes one, for the QA scripts: { heavy, dir, lock } as saber.js takes them)
@@ -3624,6 +3865,11 @@ export async function create(canvas, ctx) {
         get ground() {
           return lit;
         },
+        // (the node renderer's sun casts through its cascades: no floor to bake)
+        get cascaded() {
+          return Boolean(stack?.parts.cascades);
+        },
+        stack: () => stack,
       },
     };
 
@@ -3637,8 +3883,13 @@ export async function create(canvas, ctx) {
   const ready = (async () => {
     // (the props' scanned surfaces on before their shaders are made, so
     // they're made once)
-    await Promise.all([placer.ready.catch(() => {}), kit.ready.catch(() => {})]);
-    if (!disposed && !site.noGround) {
+    await Promise.all([placer.ready.catch(() => {}), kit.ready.catch(() => {}), stacking]);
+    // (the walls in, and where your ship came down: the living ground laid again round them, its models in before the floor's light is baked)
+    living?.refresh();
+    await living?.ready;
+    // (the floor's baked light where the sun has no cascades, low's: from
+    // mid up the sun casts through its cascades, nodes/stack.js)
+    if (!disposed && !site.noGround && !stack?.parts.cascades) {
       const R = 170;
       lit = groundWorld({
         renderer,
@@ -3647,7 +3898,7 @@ export async function create(canvas, ctx) {
         area: { x0: landAt[0] - R, z0: landAt[1] - R, w: R * 2, d: R * 2 },
         sun,
         // (what moves isn't baked: the folk and beasts about, the speeders)
-        skip: [sky.mesh, water?.mesh, water?.glow, water?.spray, weather?.group, weather?.mesh, camera, life.group, grass?.mesh, ...rides.map((x) => x.holder)].filter(Boolean),
+        skip: [sky.mesh, water?.mesh, water?.glow, water?.spray, weather?.group, weather?.mesh, camera, life.group, grass?.mesh, flocks?.group, ...rides.map((x) => x.holder)].filter(Boolean),
         movers: [...people.map((p) => ({ object: p.holder, size: [0.8, 0.8] })), ...life.actors.filter((a) => a.holder).map((a) => ({ object: a.holder, size: [1, 1] })), ...rides.map((x) => ({ object: x.holder, size: [1.4, 2.6] }))],
         shade: site.light.shade ?? site.light.ground ?? '#3a3028',
         height: world.heightAt,
@@ -3718,15 +3969,9 @@ export async function create(canvas, ctx) {
         await within(lit.bake(), 20000);
         if (!on()) return;
       }
-      // (the node renderer's: every program made, compileAsync, then one
-      // small draw through the post, so its passes are made too)
-      twinScene(scene);
-      onProgress?.(0.35, 'shaders');
-      if (rt.gfx.compile) await within(rt.gfx.compile(scene, camera, scene), 600000);
-      if (!on()) return;
-      onProgress?.(0.8, 'first draw');
-      post.render(64, 64);
-      onProgress?.(1, 'first draw');
+      // (every program made and one draw through the post, the renderer's
+      // way: the looks' prepareGpu)
+      await L.prepareGpu({ renderer, rt, scene, camera, post, within, on, onProgress });
     } finally {
       clearInterval(telling);
       offSkip?.();
@@ -3750,7 +3995,9 @@ export async function create(canvas, ctx) {
       props = next;
       for (const id of next.found ?? []) state.found.add(id);
       for (const id of next.done ?? []) state.done.add(id);
+      if (next.frozen) for (const k of Object.keys(state.keys)) state.keys[k] = false; // (nothing held while the Hangar's open)
       if (next.hero) setHero(next.hero);
+      if ((next.skillFx ?? null) !== skillFx) setSkills(next.skillFx);
     },
     setVisible(on) {
       shown = on;
@@ -3840,6 +4087,8 @@ export async function create(canvas, ctx) {
         if (!q || state.done.has(id)) return;
         state.tracked = id;
         if (!q.giver && !q.place && !state.quest) beginQuest(q);
+        // (a speeder run taken on the speeder: already on it)
+        if (state.quest?.id === id && state.riding) questEvent({ type: 'mount', kind: state.riding.kind });
       },
       // a side for the battle, and onto the field at one of its posts
       side: chooseSide,
@@ -3953,6 +4202,8 @@ export async function create(canvas, ctx) {
         else if (step?.type === 'reach') questEvent({ type: 'at', x: step.at[0], z: step.at[1], riding: state.riding?.kind ?? null });
         else if (step?.type === 'enter') questEvent({ type: 'enter', zone: step.zone });
         else if (step?.type === 'shoot') activity.kill(step.tag);
+        else if (step?.type === 'collect') for (let i = state.quest.count; i < step.n; i++) questEvent({ type: 'pickup', item: step.item });
+        else if (step?.type === 'ride') questEvent({ type: 'mount', kind: step.kind });
         ctx.invalidate();
         return state.quest;
       }
@@ -4063,8 +4314,19 @@ export async function create(canvas, ctx) {
       camInit = false;
       ctx.invalidate();
     },
+    // (the free roam's ground moved round you at once and the living ground
+    // laid on it, for the shots: a software GL draws a frame every few seconds)
+    roamNow() {
+      if (!import.meta.env.DEV || !roam) return null;
+      const p = me().st;
+      for (let i = 0; i < 4 && !roam.update(p.x, p.z, Infinity); i++);
+      p.y = groundAt(world, p.x, p.z, 1e4, 1e4);
+      living?.fill(p.x, p.z);
+      ctx.invalidate();
+      return { centre: roam.centre, ...roam.stats };
+    },
     // (for tests: where you are, what's going on)
-    debug: () => ({ surfaces: { level: surfaces?.level ?? null, print: groundPrint, picks: [...picks] }, sky: { zenith: '#' + sky.uniforms.uZenith.value.getHexString(), horizon: '#' + sky.uniforms.uHorizon.value.getHexString() }, site: site.id, ship: { at: shipHolder.position.toArray().map((v) => +v.toFixed(1)), y: +ship.group.position.y.toFixed(2), box: [+shipBox.w.toFixed(1), +shipBox.l.toFixed(1)], visible: ship.group.visible }, ms: state.ms, frames: state.frames, t: +state.t.toFixed(1), phase: state.phase, you: { ...me().st }, body: body ? { ready: body.ready, pose: body.pose } : null, here: state.here, found: [...state.found], prompt: state.prompt, riding: state.riding?.kind ?? null, rideY: state.riding ? +state.riding.state.y.toFixed(2) : null, quest: state.quest, zone: state.zone?.id ?? null, zoneOrigin: state.zone?.origin ?? null, health: state.health, off: state.off, mission: chase?.view() ?? assault?.view() ?? run, who: me().spec.id, saber: me().saber ? { lit: me().saber.lit, busy: me().saber.busy, thrown: me().saber.thrown, stance: me().saber.stance?.name ?? null, color: me().spec.saber?.color ?? null, ...me().saber.view(state.t) } : null, mate: other().spec.id, mods: me().spec.mods ?? [], heat: +state.heat.value.toFixed(2), locked: state.heat.locked, lock: state.lock?.spec.kind ?? null, lockGuard: state.lock?.guard ?? null, lockHp: state.lock?.hp ?? null, lockStagger: state.lock?.stagger != null ? +state.lock.stagger.toFixed(1) : null, weapon: me().weapon?.name ?? null, dodging: Boolean(state.dodge), bombs: state.bombs.length, powers: abilitiesOf(me().spec), force: powers.debug(), jet: +state.jet.fuel.toFixed(2), sprinting: state.t < state.sprint, fight: activity.debug(), people: life.debug(), net: { ...net.progress(), pool: assetPool().progress() }, rides: rides.map((x) => ({ kind: x.kind, at: [+x.state.x.toFixed(1), +x.state.z.toFixed(1)], built: Boolean(x.fig || x.body?.children.length) })) }),
+    debug: () => ({ surfaces: { level: surfaces?.level ?? null, print: groundPrint, picks: [...picks] }, sky: { zenith: '#' + sky.uniforms.uZenith.value.getHexString(), horizon: '#' + sky.uniforms.uHorizon.value.getHexString() }, site: site.id, ship: { at: shipHolder.position.toArray().map((v) => +v.toFixed(1)), y: +ship.group.position.y.toFixed(2), box: [+shipBox.w.toFixed(1), +shipBox.l.toFixed(1)], visible: ship.group.visible }, ms: state.ms, frames: state.frames, t: +state.t.toFixed(1), phase: state.phase, you: { ...me().st }, body: body ? { ready: body.ready, pose: body.pose } : null, here: state.here, found: [...state.found], prompt: state.prompt, riding: state.riding?.kind ?? null, rideY: state.riding ? +state.riding.state.y.toFixed(2) : null, quest: state.quest, questAt: state.quest ? stepTarget(questOf(state.quest.id)?.steps[state.quest.step], state.quest, actorAt) : null, zone: state.zone?.id ?? null, zoneOrigin: state.zone?.origin ?? null, health: state.health, off: state.off, mission: chase?.view() ?? assault?.view() ?? run, who: me().spec.id, saber: me().saber ? { lit: me().saber.lit, busy: me().saber.busy, thrown: me().saber.thrown, stance: me().saber.stance?.name ?? null, color: me().spec.saber?.color ?? null, ...me().saber.view(state.t) } : null, mate: other().spec.id, mods: me().spec.mods ?? [], heat: +state.heat.value.toFixed(2), locked: state.heat.locked, lock: state.lock?.spec.kind ?? null, lockGuard: state.lock?.guard ?? null, lockHp: state.lock?.hp ?? null, lockStagger: state.lock?.stagger != null ? +state.lock.stagger.toFixed(1) : null, weapon: me().weapon?.name ?? null, dodging: Boolean(state.dodge), bombs: state.bombs.length, powers: abilitiesOf(me().spec), force: powers.debug(), jet: +state.jet.fuel.toFixed(2), sprinting: state.t < state.sprint, fight: activity.debug(), people: life.debug(), net: { ...net.progress(), pool: assetPool().progress() }, rides: rides.map((x) => ({ kind: x.kind, at: [+x.state.x.toFixed(1), +x.state.z.toFixed(1)], built: Boolean(x.fig || x.body?.children.length) })) }),
     dispose() {
       disposed = true;
       gameLevel?.dispose();
@@ -4074,6 +4336,11 @@ export async function create(canvas, ctx) {
       body = null;
       lit?.dispose();
       gameLit?.dispose();
+      stack?.dispose();
+      // (the site's engine after the body that stood in it)
+      sitePhys?.cells.dispose();
+      sitePhys?.physics.dispose();
+      sitePhys = null;
       knocks?.dispose();
       knockHits.dispose();
       scene.remove(knockDust.mesh);
@@ -4107,6 +4374,8 @@ export async function create(canvas, ctx) {
       markMat.dispose();
       life.dispose();
       placer.dispose();
+      living?.dispose();
+      flocks?.dispose();
       grass?.dispose();
       wind.dispose();
       panel?.dispose();
@@ -4119,6 +4388,7 @@ export async function create(canvas, ctx) {
       }
       powers.dispose();
       fx.dispose();
+      hand.dispose();
       gameFx.dispose();
       cast?.dispose();
       ship.dispose();
