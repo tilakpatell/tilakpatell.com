@@ -7,6 +7,10 @@
 // sound, area, course }, 'hud' { health, coins, lives, stars, reds, air,
 // course }, 'fade' { on }, 'achievement' { id }.
 //
+// V (or the page's own button, press('view')) looks out of Mario's eyes and
+// back (rules/camera.js's stepEyes; lib/viewMode): the view is kept here,
+// behind him at every start, and said in 'ui' as `first`.
+//
 // The world adds: press(button, down), stick(x, y), zoom(), start(),
 // advance(), back(), pause(on), exitCourse(), setLook(look), setSound(on),
 // erase(), online(() => link | null) (the others online: ./online.js), and
@@ -19,6 +23,7 @@ import { SAVE, SAVE_VERSION, blank, clean, starTotal } from './rules/save';
 import { ZOOMS } from './rules/camera';
 import { createScene } from './scene';
 import { stepOf } from './online';
+import { VIEW_CODE } from '../../lib/viewMode';
 
 export const KEYS = {
   up: ['KeyW', 'ArrowUp'],
@@ -32,6 +37,7 @@ export const KEYS = {
   camL: ['KeyQ'],
   camR: ['KeyE'],
   zoom: ['KeyR'],
+  view: [VIEW_CODE],
   pause: ['Escape', 'KeyP'],
   enter: ['Enter', 'NumpadEnter'],
 };
@@ -83,6 +89,7 @@ export default {
     let loading = false;
     let others = null; // () => the link to the others online (the page's, through online())
     let gone = false; // (disposed: what's still on its way is dropped)
+    let first = false; // out of his eyes (V): behind him at every start
 
     rt.input.bind(KEYS);
     const touch = { x: 0, y: 0, held: new Set(), pressed: new Set() };
@@ -121,6 +128,7 @@ export default {
         sound: g.save.sound,
         area: g.areaId,
         course: c ? { id: c.id, name: c.name } : null,
+        first,
         loading,
       };
     }
@@ -161,6 +169,10 @@ export default {
         zoomp: pressed('zoom') || Boolean(tapped.y) || t.has('zoom'),
         camStick: pad?.rx ?? 0,
         camDrag: snap.pointer?.drag?.dx ?? 0,
+        // (the look's tilt, and the view itself: his eyes', rules/camera.js's stepEyes)
+        camStickY: pad?.ry ?? 0,
+        camDragY: snap.pointer?.drag?.dy ?? 0,
+        viewp: pressed('view') || t.has('view'),
         pause: pressed('pause') || Boolean(tapped.start),
       };
       touch.pressed.clear();
@@ -218,6 +230,8 @@ export default {
       },
       step(dt, snap) {
         const inp = inputOf(snap);
+        if (inp.viewp && g.mode === 'play') first = !first;
+        inp.first = first;
         if (inp.pause && (g.mode === 'play' || g.mode === 'pause')) {
           g.mode = g.mode === 'pause' ? 'play' : 'pause';
         }

@@ -1,0 +1,109 @@
+/* The spellbook (hud/Spellbook.jsx): the binder’s parchment (binder.css)
+   with tabs along its top, a ruled page of spells, each marked in its own
+   colour; a spell still to find, and a lock, dimmed by colour, not faded. */
+
+.hogwarts-book-tabs {
+  display: flex;
+  gap: 0.4rem;
+  border-bottom: 1px solid rgb(42 29 18 / 0.25);
+}
+.hogwarts-book-tab {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.9rem;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: none;
+  color: #5b4632;
+  font: 700 0.9rem/1 Cinzel, Georgia, serif;
+  cursor: pointer;
+}
+.hogwarts-book-tab[aria-selected='true'] {
+  background: rgb(246 236 210 / 0.9);
+  border-color: rgb(42 29 18 / 0.25);
+  color: #2a1d12;
+}
+.hogwarts-book-page {
+  overflow-y: auto;
+  padding: 0.2rem 0.2rem 0.6rem;
+}
+.hogwarts-book-group {
+  margin: 0.8rem 0 0.4rem;
+  font: 700 0.95rem/1.2 Cinzel, Georgia, serif;
+}
+.hogwarts-book-note,
+.hogwarts-book-record {
+  margin: 0.4rem 0;
+  font: italic 0.85rem/1.35 Georgia, serif;
+}
+.hogwarts-book-record {
+  font-style: normal;
+  font-size: 1rem;
+}
+.hogwarts-book-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.6rem;
+}
+.hogwarts-book-spell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: 8px;
+  border-left: 4px solid var(--spell, #5b4632);
+  background: rgb(246 236 210 / 0.85);
+}
+.hogwarts-book-spell[data-school='dark'] {
+  background: linear-gradient(rgb(42 29 18 / 0.08), rgb(42 29 18 / 0.14)), rgb(246 236 210 / 0.85);
+}
+.hogwarts-book-spell[data-missing],
+.hogwarts-book-spell[data-locked] {
+  border: 2px dashed rgb(42 29 18 / 0.35);
+  background: rgb(42 29 18 / 0.05);
+  color: #5b4632;
+}
+.hogwarts-book-spell p {
+  margin: 0;
+}
+.hogwarts-book-word {
+  font: 700 0.95rem/1.2 Cinzel, Georgia, serif;
+}
+.hogwarts-book-dot {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--spell, #5b4632);
+  box-shadow: 0 0 0 1px rgb(42 29 18 / 0.4);
+  vertical-align: baseline;
+}
+.hogwarts-book-kind {
+  font: italic 400 0.78rem/1.2 Georgia, serif;
+  color: #5b4632;
+}
+.hogwarts-book-does,
+.hogwarts-book-costs,
+.hogwarts-book-hint {
+  font: 0.8rem/1.35 Georgia, serif;
+}
+.hogwarts-book-hint {
+  font-style: italic;
+  color: #5b4632;
+}
+.hogwarts-book-carry {
+  align-self: flex-start;
+  margin-top: 0.2rem;
+}
+.hogwarts-book-carry[aria-pressed='true'] {
+  background: #2a1d12;
+  color: #f6ecd2;
+}
+@media (pointer: coarse) {
+  .hogwarts-book-tab {
+    min-height: 44px;
+  }
+}

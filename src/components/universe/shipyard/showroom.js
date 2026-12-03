@@ -20,14 +20,13 @@
 import * as THREE from 'three';
 import { pixelRatio } from '../../../lib/device';
 import { shownLoop } from '../../../lib/shownLoop';
-import { disposeTree, quiet, releaseContext } from '../../../lib/three/renderer';
-import { cloneScene, loadGLTF } from '../../../lib/three/gltfCache';
-import { dropTransmission } from '../../../lib/three/glass';
-import { CREW_INK, LENGTH, SHIP_MODELS, buildShip } from '../shipModels';
+import { releaseContext } from '../../../lib/three/renderer';
+import { LENGTH, buildShip } from '../shipModels';
 import { paintById } from '../paint';
 import { writeBuild } from './build';
 import { BUILD_SLOTS } from './parts';
-import { FPS, createFling, fitDistance, glowCopy, heroOf, pulseAt, yawFromDrag } from './showroomRules';
+import { FPS, createFling, fitDistance, glowCopy, pulseAt, yawFromDrag } from './showroomRules';
+import { dockLights, mountHero as mountOver, stageRenderer } from './shipStage';
 import { HOME_VIEW, easeAngle, easeTo, viewFor } from './showroomViews';
 
 const FOV = 30;
@@ -35,24 +34,12 @@ const FRAME = 0.8; // (closer than showroomRules' fit, a garage's framing: the v
 const PULSE_COLOR = new THREE.Color('#7cc8ff');
 
 export function createShowroom(canvas, { reduced = false, shift: shiftAt = 0 } = {}) {
-  let renderer;
-  try {
-    renderer = quiet(new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }));
-  } catch {
-    return null;
-  }
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.setClearColor(0x000000, 0);
+  // (the canvas's renderer, the dock's light and the real ship over the stand-in: ./shipStage.js, the nav map's too)
+  const renderer = stageRenderer(canvas);
+  if (!renderer) return null;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.01, 20);
-  scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x1a2030, 0.9));
-  const key = new THREE.DirectionalLight(0xfff6e8, 2.2);
-  key.position.set(-1.5, 2.2, 1.6);
-  const fill = new THREE.DirectionalLight(0x7cc8ff, 0.8);
-  fill.position.set(1.8, 0.4, 1.2);
-  const rim = new THREE.DirectionalLight(0xbfd8ff, 1.6);
-  rim.position.set(0.6, 1.2, -2.2);
-  scene.add(key, fill, rim);
+  scene.add(...dockLights());
   // the dock's floor: a dark disc with a faint grid, under the ship
   const R = LENGTH * 1.25;
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.04, LENGTH * 0.04, 64), new THREE.MeshStandardMaterial({ color: 0x141a26, roughness: 0.8, metalness: 0.2 }));
@@ -126,35 +113,13 @@ export function createShowroom(canvas, { reduced = false, shift: shiftAt = 0 } =
 
   // the real ship over the stand-in, once it's loaded (only if this is
   // still the ship shown); the stand-in until then, or if it never comes
-  const mountHero = (shown, kind, build) => {
-    const hero = heroOf(kind, build, SHIP_MODELS);
-    if (!hero) return;
-    const still = () => !gone && model === shown;
-    if (hero.glb)
-      loadGLTF(hero.glb)
-        .then((g) => {
-          const m = g && cloneScene(g);
-          if (!m) return;
-          dropTransmission(m); // (the Falcon's glass, without its extra pass)
-          if (!still() || !shown.mount(shown.dress ? shown.dress(m) : m)) return disposeTree(m);
-          dirty = true;
-          return undefined;
-        })
-        .catch(() => {});
-    else
-      import('../../rickmorty/cruiser3d')
-        .then((mod) => mod.buildCruiser({ ink: LENGTH / 2.7, crewInk: CREW_INK }))
-        .then((c) => {
-          if (!c) return;
-          if (!still() || !shown.mount(c.group, { update: c.update, dispose: c.dispose, ownGlow: true, tint: c.tint, setLooks: c.setLooks })) {
-            c.dispose();
-            disposeTree(c.group);
-            return;
-          }
-          dirty = true;
-        })
-        .catch(() => {});
-  };
+  const mountHero = (shown, kind, build) =>
+    mountOver(shown, kind, build, {
+      still: () => !gone && model === shown,
+      mounted: () => {
+        dirty = true;
+      },
+    });
   let gone = false;
 
   // turning: slowly on its own (unless motion's reduced), by a drag, by

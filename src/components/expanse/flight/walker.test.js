@@ -167,6 +167,38 @@ describe('the flight’s walker, drawn', () => {
     walker.dispose();
   });
 
+  it('looks out of their eyes when asked, the figure not drawn, and comes back over the shoulder', () => {
+    const root = new THREE.Group();
+    const footing = createFooting(SPEC, flat(12));
+    const walker = createWalker(root, { footing, load: () => new Promise(() => {}) });
+    const holder = root.getObjectByName('flight-walker');
+    const w = footing.stand(0, 0, 0);
+    const at = [0, 0, 0];
+    walker.begin();
+    const behind = walker.view(1 / 30, w, at);
+    expect(holder.visible).toBe(true);
+    // (a second on: at the eyes, the stand-in's own, a little ahead of the head, looking on the way it faces)
+    let v = null;
+    for (let i = 0; i < 30; i++) v = walker.view(1 / 30, w, at, undefined, true);
+    expect(holder.visible).toBe(false);
+    const { head, f } = footing.frame(w, 1.8);
+    expect(Math.hypot(v.pos[0] - head[0], v.pos[1] - head[1], v.pos[2] - head[2])).toBeLessThan(0.3);
+    expect((v.look[0] - v.pos[0]) * f[0] + (v.look[2] - v.pos[2]) * f[2]).toBeGreaterThan(5);
+    expect(Math.abs(v.look[1] - v.pos[1])).toBeLessThan(0.5);
+    // getting out in first person: at the eyes at once, and never a frame of the figure's back
+    walker.end();
+    expect(holder.visible).toBe(false);
+    walker.begin();
+    v = walker.view(1 / 30, w, at, undefined, true);
+    expect(holder.visible).toBe(false);
+    expect(Math.hypot(v.pos[0] - head[0], v.pos[2] - head[2])).toBeLessThan(0.3);
+    // and back
+    for (let i = 0; i < 60; i++) v = walker.view(1 / 30, w, at);
+    expect(holder.visible).toBe(true);
+    for (let i = 0; i < 3; i++) expect(v.pos[i]).toBeCloseTo(behind.pos[i], 2);
+    walker.dispose();
+  });
+
   it('keeps the camera over the ground behind', () => {
     // flat at 0, with a step 3 m high from 1 m behind the walker (who faces −z, so behind is +z):
     // the chase camera stands about 2.95 m over the walker's feet, so a 2 m step never reaches it

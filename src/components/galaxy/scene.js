@@ -106,7 +106,7 @@ import { loadModel } from '../universe/planets';
 import { lockSound, shieldSound, shipEngine } from '../universe/sounds';
 import { AIM, nose } from '../../lib/combat/flight/targeting';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
-import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragSteers, keyAxes, keyFlies, stickInput } from '../universe/controls';
+import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, pointBy, pointInput, pointStep, stickInput } from '../universe/controls';
 import { SIZE as PILOT_SIZE, createPilots } from '../universe/online/pilots';
 import { GUARD } from '../universe/online/protocol';
 import { paintById } from '../universe/paint';
@@ -147,7 +147,7 @@ import { FAR, PULSE, aligned, atGoal, makeSpace, parkBy, steerToward } from './s
 import { createFinds } from './places';
 import { asking } from './asking';
 import { jumpTime, routeBetween } from './routes';
-import { arrival, courseTo, jumpSeconds, kindsIn, lightYears, starAhead, systemById, wantsDeathStar } from './systems';
+import { AIM_HOLD, arrival, courseTo, jumpSeconds, kindsIn, lightYears, starAhead, systemById, wantsDeathStar } from './systems';
 import { starfighterAt } from './surface/missions/starfighterMaps';
 import { levelOf } from './surface/missions/starfighter';
 import { playerKit, tuneFor } from './surface/missions/starfighterKits';
@@ -397,6 +397,7 @@ export async function create(canvas, ctx) {
     at: null, // the goal it's at
     keys: {},
     stick: null,
+    point: null, // { yaw, pitch, held, left }: what a mouse drag has left to turn the nose (universe/controls.js's pointBy)
     drag: null,
     boostBtn: false,
     climbBtn: 0,
@@ -982,9 +983,25 @@ export async function create(canvas, ctx) {
   };
   // (in a Starfighter Assault you fly your side's kit on its game handling, held to what the galaxy's tune allows: missions/starfighterKits.js)
   const flightStats = () => (state.flightTune && war?.on?.starfighter ? { ...state.stats, ...state.flightTune } : state.stats);
-  const steering = () => {
+  // (the fine aim, universe/controls.js: the arrows eased in, so a tap nudges the nose; and what a mouse drag has left to turn)
+  const keyEase = { turn: 0, climb: 0 };
+  const pointOut = { turn: 0, climb: 0 };
+  const handsOff = () => {
+    keyEase.turn = keyEase.climb = 0;
+    state.point = null;
+  };
+  const steering = (dt) => {
     const c = controls();
-    let { throttle, turn, climb, roll } = keyAxes(state.keys, c);
+    let { throttle, turn, climb, roll } = easeKeys(keyEase, keyAxes(state.keys, c), dt, c);
+    const pt = state.point;
+    if (pt) {
+      // (an arrow key has its way back at once)
+      if (turn) pt.yaw = 0;
+      if (climb) pt.pitch = 0;
+      const p = pointInput(pt, state.ship, pointOut);
+      turn += p.turn;
+      climb += p.climb;
+    }
     climb += state.climbBtn;
     const st = state.stick;
     if (st?.on) {
@@ -1456,7 +1473,7 @@ export async function create(canvas, ctx) {
   // the chase view as in the cockpit; the jump then comes round onto it)
   const eyeLine = new THREE.Vector3();
   const aimDir = [0, 0, 0];
-  const aimOpts = { keep: null, dirs: null }; // (the sky's stars' bearings are the ones it looks along, not worked out again every frame)
+  const aimOpts = { keep: null, dirs: null, hold: AIM_HOLD }; // (the sky's stars' bearings are the ones it looks along, not worked out again every frame)
   // (held steady, runtime/hud/steady.js: a star once the nose rests on it, not each one a turn sweeps past, so the
   // jump's mark and J agree on one name; let go a moment after the nose leaves it)
   const aimSteady = createSteady();
@@ -1653,6 +1670,7 @@ export async function create(canvas, ctx) {
   const fly = (dt, t) => {
     if (state.crash) return crashing(dt);
     if (state.jump) {
+      handsOff(); // (not the hand's flying: the keys start again after it, and no drag is left over)
       jumpFrame(dt);
       shipToModel(dt, t, { throttle: 1 });
       return true;
@@ -1662,6 +1680,7 @@ export async function create(canvas, ctx) {
     // the big ships moving through (the capital, the Interdictor): solids for the step, and for the autopilot to steer round
     const moving = solidsWith(NO_SHIPS, pieces?.solids, interdictor?.solids);
     if (state.auto) {
+      handsOff();
       // (on super speed where it's wide open: space.js)
       const sp = state.auto.space ?? state.space;
       const a = autopilot(state.ship, state.auto.id, state.auto.park, sp, sp.overdriveAt ? sp.overdriveAt(state.ship.x, state.ship.y, state.ship.z) : 1, null, moving);
@@ -1671,7 +1690,7 @@ export async function create(canvas, ctx) {
         emit({ type: 'parked' });
       }
     } else {
-      input = steering();
+      input = steering(dt);
       // the nose follows the lock (sight.nudge: a nudge toward the lead,
       // as much as the lock-tracking setting allows, giving way to the stick)
       const n = sight.nudge(state.ship, input, powers.aim(controls()).track);
@@ -1691,6 +1710,7 @@ export async function create(canvas, ctx) {
     const before = state.ship;
     solidsNow = solidsWith(state.space.solids, moving);
     const { ship: stepped, events } = step(state.ship, state.held || war?.interdicted ? { ...input, interdicted: true } : input, dt, solidsNow, state.space);
+    if (state.point) state.point = pointStep(state.point, stepped, dt); // (a drag's aim, less what it turned)
     let ship = powers.afterStep(stepped, dt); // (Han's corkscrew: its sidestep)
     // the tractor beam (Alderaan's Death Star): drawn in, and harder the nearer
     const tr = state.world.tractor;
@@ -2395,7 +2415,7 @@ export async function create(canvas, ctx) {
       emit({ type: 'ready' });
     }
     if (props.frozen) return Boolean(state.crash?.through || (state.dive && !state.dive.done));
-    return !reduced || moving || shooting || fxBusy || worldBusy || adventuring || piloting || speedLines.busy || bolts.busy || flashes.busy || powers.busy || net?.peers.size > 0 || Boolean(state.model?.modules?.easing) || cabWas !== state.cabK || state.kick > 0 || state.flare > 1 || Boolean(state.stick?.on || state.jump);
+    return !reduced || moving || shooting || fxBusy || worldBusy || adventuring || piloting || speedLines.busy || bolts.busy || flashes.busy || powers.busy || net?.peers.size > 0 || Boolean(state.model?.modules?.easing) || cabWas !== state.cabK || state.kick > 0 || state.flare > 1 || Boolean(state.stick?.on || state.point || state.jump);
   }
   let dustAmount = 0;
   const cabFrame = (dt, t) => {
@@ -2504,6 +2524,7 @@ export async function create(canvas, ctx) {
   const onBlur = () => {
     held.clear();
     state.keys = {};
+    handsOff();
     state.boostBtn = false;
     state.climbBtn = 0;
     state.fireBtn = false;
@@ -2609,7 +2630,7 @@ export async function create(canvas, ctx) {
     const [x, y] = localXY(e);
     capturePointer(e, canvas);
     heard();
-    state.drag = { id: e.pointerId, x, y, moved: 0 };
+    state.drag = { id: e.pointerId, x, y, px: x, py: y, moved: 0 };
     ctx.invalidate();
   };
   const onMove = (e) => {
@@ -2617,15 +2638,27 @@ export async function create(canvas, ctx) {
     if (!d || d.id !== e.pointerId) return;
     const [x, y] = localXY(e);
     d.moved = Math.max(d.moved, Math.hypot(x - d.x, y - d.y));
-    if (d.moved < DRAG || !flying() || !steersByDrag) return;
-    if (!state.stick) takeover();
-    state.stick = { id: e.pointerId, x: d.x, y: d.y, dx: x - d.x, dy: y - d.y, on: true, pointer: e.pointerType };
-    placeStick();
+    if (d.moved < DRAG || !flying()) return;
+    if (steersByDrag) {
+      if (!state.stick) takeover();
+      state.stick = { id: e.pointerId, x: d.x, y: d.y, dx: x - d.x, dy: y - d.y, on: true, pointer: e.pointerType };
+      placeStick();
+    } else {
+      // a mouse drag points the nose (universe/controls.js's pointBy: it comes round by the angle the pointer
+      // moved), while the hand has the ship: a brush of the trackpad ends no trip and calls off no jump
+      const [px, py] = [d.px, d.py];
+      d.px = x;
+      d.py = y;
+      if (!dragAims(e.pointerType) || state.auto || state.jump || state.crash || state.dive || props.frozen) return;
+      if (!state.point) takeover();
+      state.point = pointBy(state.point, x - px, y - py, (2 * tanHalf) / size.h, controls());
+    }
     ctx.invalidate();
   };
   const endDrag = () => {
     state.drag = null;
     state.stick = null;
+    if (state.point) state.point.held = false; // (let go: it finishes the turn)
     placeStick();
   };
   const onUp = (e) => {
