@@ -23,6 +23,7 @@ import { abs, attribute, cos, float, floor, fract, mix, positionLocal, sin, smoo
 import { loadCore, wear } from '../../../../lib/three/coreNodes';
 import { createMesh } from '../castle/mesh';
 import { WILLOW, limbAngles, newWillow, stepWillow } from '../../rules/willow';
+import { GONE } from '../placed';
 
 export const KNOT_R = 0.9; // m round the knot a falling stone stills it from
 const SEGMENTS = [0.3, 0.27, 0.23, 0.2]; // each bone’s share of its limb
@@ -146,9 +147,10 @@ export function createWillow({ house = null, at, face = 0, tier = 'high' } = {})
   // the fronds: three hanging from each of the drooping bones, three cards crossed
   const card = new THREE.PlaneGeometry(1, 1).translate(0, -0.5, 0);
   // (three cards a frond, a sixth of a turn apart: crossed pairs showed one card edge-on as a line from
-  // a quarter of the views round the tree)
+  // a quarter of the views round the tree; low keeps its crossed pair)
   const frondGeo = new THREE.BufferGeometry();
-  const merged = [card, card.clone().rotateY(Math.PI / 3), card.clone().rotateY((Math.PI * 2) / 3)].map((g) => g.toNonIndexed());
+  const cards = tier === 'low' ? [card, card.clone().rotateY(Math.PI / 2)] : [card, card.clone().rotateY(Math.PI / 3), card.clone().rotateY((Math.PI * 2) / 3)];
+  const merged = cards.map((g) => g.toNonIndexed());
   for (const name of ['position', 'normal', 'uv']) {
     const parts = merged.map((g) => g.attributes[name].array);
     const all = new Float32Array(parts.reduce((s, a) => s + a.length, 0));
@@ -255,6 +257,9 @@ export function createWillow({ house = null, at, face = 0, tier = 'high' } = {})
     },
     colliders: [{ id: 'willow', kind: 'circle', at: [at[0], at[2]], r: 1.7 }],
     step(dt, { you = null, knot: struck = false } = {}) {
+      // (past where the trunk’s model stops being drawn, world/placed.js’s GONE, its limbs and fronds go
+      // too: their draws are never culled, and from the south shore they were drawn round no tree)
+      if (you) group.visible = Math.hypot(you[0] - at[0], you[1] - at[2]) < (tier === 'low' ? GONE * 0.5 : GONE);
       time += dt;
       uTime.value = time;
       state = stepWillow(state, dt, { you: you ? [you[0] - at[0], you[1] - at[2]] : null, knot: struck });
