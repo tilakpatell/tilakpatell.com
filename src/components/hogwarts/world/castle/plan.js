@@ -41,17 +41,17 @@ export const CLOCK = { at: [74, -40], w: 13, h: 54, face: { y: 43, r: 4.8, faces
 
 export const PLAN = [
   // the south range along the cliff: the Great Hall, its two towers at the west end, the Entrance Hall at the east
-  { kind: 'hall', id: 'great-hall', at: [-12, 11], len: 70, w: 22, h: 24, roof: { h: 20 }, windows: { n: 7, w: 3.2, h: 14, sill: 5.5 }, ends: { window: { w: 7, h: 15, sill: 4.5 } }, dormers: 5 },
+  { kind: 'hall', id: 'great-hall', at: [-12, 11], len: 70, w: 22, h: 24, roof: { h: 20 }, windows: { n: 7, w: 3.2, h: 14, sill: 5.5 }, ends: { window: { w: 7, h: 15, sill: 4.5 } }, dormers: 5, fleche: true },
   { kind: 'square', id: 'entrance-hall', at: [37, 8], w: 26, d: 30, h: 28, roof: 'battlement', turrets: { r: 2.8, h: 35, cone: 9 }, windows: { rows: [13.5, 21.5], per: 3, side: 3, w: 1.6, h: 3.6 } },
   { kind: 'tower', id: 'sw-tower', at: [-55, 6], r: 8, h: 56, roof: 'both', cone: { h: 24 }, windows: { rows: [10, 18, 26, 34, 42, 50], per: 6 } },
   { kind: 'tower', id: 'sw-turret', at: [-61, 26], r: 4.5, h: 38, cone: { h: 15 }, windows: { rows: [12, 22], per: 4 }, tone: 'old' },
-  { kind: 'tower', id: 'se-tower', at: [58, 24], r: 6, h: 46, cone: { h: 19 }, windows: { rows: [10, 20, 30, 40], per: 5 }, tone: 'pale' },
+  { kind: 'tower', id: 'se-tower', at: [58, 24], r: 6, h: 46, cone: { h: 19 }, stage: { from: 38, out: 0.9 }, windows: { rows: [10, 20, 30, 40], per: 5 }, tone: 'pale' },
   { kind: 'tower', id: 'stair-tower', at: [-14, 34], r: 3.6, h: 20, roof: 'both', cone: { h: 8 }, windows: { rows: [8, 14], per: 3, w: 0.8, h: 1.8 }, tone: 'old' },
   { kind: 'wall', id: 'terrace', from: [-58, 33], to: [-18, 36], h: 1.3, thick: 0.7, battlement: false },
   { kind: 'wall', id: 'terrace-east', from: [-10, 36], to: [50, 38], h: 1.3, thick: 0.7, battlement: false },
   // the middle: the Grand Staircase’s tower, Gryffindor’s, the west wing, Ravenclaw’s
   { kind: 'square', id: 'grand-staircase', at: [2, -24], w: 22, h: 72, roof: 'both', spire: 20, turrets: { r: 2.4, h: 79, cone: 9 }, windows: { rows: [10, 20, 30, 40, 50, 60], per: 3, w: 1.4, h: 3.2 } },
-  { kind: 'tower', id: 'gryffindor', at: [-34, -22], r: 7, h: 78, cone: { h: 27 }, windows: { rows: [12, 22, 32, 42, 52, 62, 70], per: 5 } },
+  { kind: 'tower', id: 'gryffindor', at: [-34, -22], r: 7, h: 78, cone: { h: 27 }, stage: { from: 60, out: 1.3 }, windows: { rows: [12, 22, 32, 42, 52, 62, 70], per: 5 } },
   { kind: 'square', id: 'west-wing', at: [-74, -12], w: 26, d: 20, h: 24, roof: 'gable', ridge: 9, windows: { rows: [6, 14], per: 4, side: 3, w: 1.3, h: 2.8 }, tone: 'old' },
   { kind: 'tower', id: 'ravenclaw', at: [-94, -32], r: 7.5, h: 66, roof: 'both', cone: { h: 22 }, windows: { rows: [14, 26, 38, 48, 58], per: 6 }, tone: 'pale' },
   // the north: the library’s range, the Astronomy Tower at the corner, the Defence tower, the north range, the Headmaster’s tower
@@ -59,7 +59,7 @@ export const PLAN = [
   { kind: 'tower', id: 'astronomy', at: [-82, -86], r: 8.5, h: 102, roof: 'both', cone: { h: 30 }, windows: { rows: [14, 28, 42, 56, 70, 84, 95], per: 4 } },
   { kind: 'square', id: 'defence', at: [-38, -96], w: 13, h: 54, roof: 'pyramid', spire: 18, windows: { rows: [10, 22, 34], per: 2 }, tone: 'old' },
   { kind: 'square', id: 'north-range', at: [-4, -100], w: 30, d: 16, h: 22, roof: 'gable', ridge: 8, windows: { rows: [6, 13], per: 5, side: 2 } },
-  { kind: 'tower', id: 'headmaster', at: [26, -80], r: 6.5, h: 66, cone: { h: 24 }, windows: { rows: [12, 24, 36, 48, 58], per: 5 }, tone: 'pale' },
+  { kind: 'tower', id: 'headmaster', at: [26, -80], r: 6.5, h: 66, cone: { h: 24 }, stage: { from: 46, out: 1.1 }, windows: { rows: [12, 24, 36, 48, 58], per: 5 }, tone: 'pale' },
   // the Entrance Hall’s porch over the great doors, on its east front
   { kind: 'porch', id: 'great-porch', at: [50.05, 8], turn: E, w: 5, h: 9 },
   // the courtyard: the clock tower on its east side, the fountain in its middle
@@ -71,7 +71,7 @@ export const PLAN = [
   // the skyline’s turrets
   { kind: 'tower', id: 'turret-a', at: [-18, -44], r: 3.2, h: 54, cone: { h: 13 }, windows: { rows: [20, 32], per: 3, w: 0.8, h: 1.8 } },
   { kind: 'tower', id: 'turret-b', at: [16, -44], r: 2.8, h: 46, cone: { h: 11 }, windows: { rows: [26], per: 3, w: 0.8, h: 1.8 } },
-  { kind: 'tower', id: 'turret-c', at: [-64, -50], r: 4, h: 60, cone: { h: 17 }, windows: { rows: [18, 30, 42], per: 3 }, tone: 'old' },
+  { kind: 'tower', id: 'turret-c', at: [-64, -50], r: 4, h: 60, cone: { h: 17 }, stage: { from: 50, out: 0.8 }, windows: { rows: [18, 30, 42], per: 3 }, tone: 'old' },
   { kind: 'tower', id: 'turret-d', at: [-104, -10], r: 3.5, h: 40, cone: { h: 13 }, windows: { rows: [16, 26], per: 3 } },
   { kind: 'tower', id: 'turret-e', at: [46, -86], r: 3, h: 44, cone: { h: 12 }, windows: { rows: [22, 30], per: 3, w: 0.8, h: 1.8 } },
   { kind: 'tower', id: 'turret-f', at: [-20, -114], r: 3.6, h: 50, cone: { h: 14 }, windows: { rows: [18, 32], per: 3 } },
@@ -91,6 +91,8 @@ export const PLAN = [
   { kind: 'covered', id: 'covered-bridge', from: BRIDGES.covered.from, to: BRIDGES.covered.to, width: 3.6, height: 3.2 },
   // the boathouse under the cliff and its stair up the face
   { kind: 'boathouse', id: 'boathouse', at: [-25, 55], len: 14, w: 9, h: 6, turn: -E, base: 1.2, jetty: 10 },
+  // (the jetty beside the boathouse’s arch, out into the lake: the boats lie along it, world/placed.js)
+  { kind: 'jetty', id: 'jetty', from: [-33.5, 62], to: [-33.5, 80], width: 2.2, y: 0.6 },
   {
     kind: 'stair',
     id: 'boathouse-stair',
@@ -109,7 +111,8 @@ export const PLAN = [
     ],
   },
   // the Owlery on its knoll
-  { kind: 'tower', id: 'owlery', at: [-30, -268], base: 50, r: 5.5, h: 20, cone: { h: 9, flare: 1.15 }, windows: { rows: [13, 16.5], per: 8, w: 1, h: 2.2, voids: true }, stone: 'rubble', tone: 'old' },
+  // (a tall thin drum, its loft jettied out and open to the wind on three rows of unglazed arches, under a steep cone)
+  { kind: 'tower', id: 'owlery', at: [-30, -268], base: 50, r: 5.5, h: 27, cone: { h: 15, flare: 1.25 }, stage: { from: 14, out: 1 }, windows: { rows: [6, 15.2, 19, 22.8], per: 8, w: 1.1, h: 2.5, voids: true }, stone: 'rubble', tone: 'old' },
   // the greenhouses below the south-east corner, in a row, their doors to the castle
   { kind: 'glasshouse', id: 'greenhouse-1', at: [128, 41], len: 24, w: 10, turn: -E },
   { kind: 'glasshouse', id: 'greenhouse-3', at: [150, 41], len: 24, w: 10, turn: -E, open: true },
@@ -183,6 +186,7 @@ export function floors(plan = PLAN) {
   for (const p of plan) {
     if (p.kind === 'viaduct') out.push({ id: p.id, line: [p.from, p.to], width: (p.width ?? 5) - 0.8 });
     else if (p.kind === 'stair') out.push({ id: p.id, line: p.points, width: (p.width ?? 2.4) - 0.2 });
+    else if (p.kind === 'jetty') out.push({ id: p.id, line: [[p.from[0], p.y ?? 0.6, p.from[1]], [p.to[0], p.y ?? 0.6, p.to[1]]], width: (p.width ?? 2.2) - 0.2 });
   }
   out.push({ id: 'covered-bridge', line: [BRIDGES.covered.from, BRIDGES.covered.to], width: 3 });
   return out;

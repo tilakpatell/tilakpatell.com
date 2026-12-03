@@ -56,6 +56,13 @@ export const PLACED = [
   { model: 'boathouse', at: [BOATHOUSE.at[0], BOATHOUSE.at[1] + 2], y: -0.35, yaw: 0, box: [12, 18], solid: false, mirror: true },
   // the pitch’s towers, one in each gap between its stands (too far apart and too many to cast: `cast: false`)
   ...towersAt().map((t) => ({ model: 'stand', at: t.at, yaw: t.yaw, r: 4.2, cast: false })),
+  // the first-years’ boats, moored along the jetty by the boathouse (castle/plan.js’s), each a little its own way
+  ...[
+    [-31.4, 66, 0.12],
+    [-35.7, 70, 3.2],
+    [-31.3, 74.5, -0.1],
+    [-35.8, 78, 3.0],
+  ].map(([x, z, yaw]) => ({ model: 'boat', at: [x, z], y: -0.12, yaw, solid: false, cast: false })),
   // the station’s house behind its platform, and the Express at it (grounds/station.js’s frame)
   { model: 'station', at: [STATION_MODELS.house.at[0], STATION_MODELS.house.at[2]], y: STATION_MODELS.house.at[1], yaw: STATION_MODELS.house.yaw, solid: false },
   { model: 'express-engine', at: [STATION_MODELS.engine.at[0], STATION_MODELS.engine.at[2]], y: STATION_MODELS.engine.at[1], yaw: STATION_MODELS.engine.yaw, solid: false },
