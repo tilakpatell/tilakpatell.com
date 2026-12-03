@@ -29,17 +29,18 @@ import './tour.css';
 // and the feed's page has its code; then the chapter's stops whose target
 // isn't on this screen drop out, as the view's tour's always have. Eight
 // seconds at most, then the chapter's cards show in the middle; but a
-// chapter marked `world` (the player's walk through the worlds) waits for
-// its world's download gate as long as it asks, the veil lifted so the
-// visitor can answer it, and says so on the card. A stop marked
-// `wait` waits (eight seconds too) for a target that mounts late. A stop's
+// chapter marked `world` waits for its world's download gate as long as it
+// asks, the veil lifted so the visitor can answer it, and says so on the
+// card (no tour has such a chapter now: lib/tour's note on LIGHT_ROUTES). A
+// stop marked `wait` waits (eight seconds too) for a target that mounts
+// late. A stop's
 // `actions` leave for a place, a link or another tour; a stop's `release`
 // lets ? or the palette's shortcut through, with the veil down, so you can
 // try them.
 
 const PAD = 6; // round the lit box's target
-// more than this many chapters or stops (the whole tour has twenty-odd) and
-// the row of dots is a slim bar instead
+// more than this many chapters or stops and the row of dots is a slim bar
+// instead (no tour has that many now: the whole one is ten chapters)
 const MAX_DOTS = 12;
 
 // a target counts if it's showing: not busy loading, not faded out
@@ -419,7 +420,8 @@ export default function Tour({ list, chapters, start, kind = 'tour', pathname, o
   const shown = waiting ? null : rowsFor(step, touch);
   const rows = Array.isArray(shown) ? shown : null;
   const actions = waiting ? [] : (step.actions ?? []).slice(0, 4);
-  const count = crosses ? `Chapter ${want.c + 1} of ${chapters.length}${ch ? ` · ${s + 1} of ${stops.length}` : ''}` : `${words.count} · ${s + 1} of ${stops.length}`;
+  // (a chapter of one stop, as most are, says only which chapter: “1 of 1” told nobody anything)
+  const count = crosses ? `Chapter ${want.c + 1} of ${chapters.length}${ch && stops.length > 1 ? ` · ${s + 1} of ${stops.length}` : ''}` : `${words.count} · ${s + 1} of ${stops.length}`;
   // an audience's dots are its chapters; a view's tour's and the basics', their stops
   const dots = crosses ? chapters.map((c, n) => ({ key: c.id, n })) : stops.map((x, n) => ({ key: x.id, n }));
   const dot = crosses ? want.c : s;
