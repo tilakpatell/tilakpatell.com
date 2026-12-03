@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { arrivalLater } from './arrivalLater';
+import { REST, arrivalLater } from './arrivalLater';
 
 const store = (data) => ({ register: vi.fn(), get: vi.fn(() => data) });
 const ride = () => {
@@ -43,5 +43,44 @@ describe('the arrival, built when it is first played', () => {
     expect(a.info()).toEqual({ part: 'boats' });
     a.dispose();
     expect(made[0].dispose).toHaveBeenCalled();
+  });
+  it('lets its sets go a few seconds after a ride ends, keeps the save, and builds again when asked', () => {
+    const made = [];
+    const make = vi.fn(() => {
+      const r = ride();
+      made.push(r);
+      return r;
+    });
+    const a = arrivalLater(make, store({ arrived: 0 }));
+    a.start(null);
+    a.step(1, () => false);
+    // (the ride ends: not yet, then gone)
+    a.idle(REST * 2);
+    expect(a.built).toBe(true);
+    made[0].active = false;
+    a.idle(REST / 2);
+    expect(made[0].dispose).not.toHaveBeenCalled();
+    expect(a.built).toBe(true);
+    a.idle(REST / 2);
+    expect(made[0].dispose).toHaveBeenCalledTimes(1);
+    expect(a.built).toBe(false);
+    expect(a.save).toBe(made[0].save);
+    // (nothing more is asked of the sets that have gone, at the world’s end either)
+    a.step(1, () => false);
+    a.idle(REST);
+    a.dispose();
+    expect(made[0].step).toHaveBeenCalledTimes(1);
+    expect(made[0].dispose).toHaveBeenCalledTimes(1);
+    // (the Menu’s “The arrival”: built again)
+    a.start('station');
+    expect(make).toHaveBeenCalledTimes(2);
+    expect(made[1].start).toHaveBeenCalledWith('station');
+  });
+  it('holds sets that were built for a jump and never ridden', () => {
+    const r = ride();
+    const a = arrivalLater(() => r, store({ arrived: 1 }));
+    a.jump('hall');
+    a.idle(REST * 3);
+    expect(r.dispose).not.toHaveBeenCalled();
   });
 });

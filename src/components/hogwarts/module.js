@@ -526,6 +526,8 @@ export default {
       step(dt, input) {
         const pressed = (name) => (KEYS[name] ?? CLOAK_KEYS[name] ?? []).some((c) => input?.pressed?.has?.(c));
         const awake = Boolean(input?.pressed?.size || input?.pointer?.drag);
+        // (a ride over: its sets are let go a few seconds on, arrivalLater.js)
+        if (!arrival.active) arrival.idle(dt);
         // (the arrival on its rails: the grounds go on round it, the walk waits)
         if (arrival.active) {
           arrival.step(dt, (name) => (name === 'skip' ? input?.pressed?.has?.('Enter') : pressed(name)));
