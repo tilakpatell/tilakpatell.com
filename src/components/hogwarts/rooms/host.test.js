@@ -92,6 +92,32 @@ describe('the room host', () => {
     expect(gone.sort()).toEqual(['cup', 'wall']);
   });
 
+  it('brings a room in a few meshes a frame on the WebGL 2 backend, the largest first, and all at once elsewhere', async () => {
+    const make = () => {
+      const group = new THREE.Group();
+      const small = Array.from({ length: 7 }, () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1)));
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1, 8, 8, 8));
+      const hidden = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+      hidden.visible = false;
+      group.add(...small, wall, hidden);
+      return { group, small, wall, hidden };
+    };
+    const a = make();
+    const scene = new THREE.Scene();
+    const slow = createRoomHost({ rt: { gfx: { backend: 'nodes-webgl' } }, scene, camera: new THREE.PerspectiveCamera(), house: null, load: async () => roomOf({ group: a.group }) });
+    await slow.enter('test', { walk: false });
+    expect(a.wall.visible).toBe(true);
+    expect(a.small.filter((m) => m.visible).length).toBe(2);
+    await new Promise((done) => setTimeout(done, 60));
+    expect(a.small.every((m) => m.visible)).toBe(true);
+    // (what the room itself had hidden stays hidden)
+    expect(a.hidden.visible).toBe(false);
+    const b = make();
+    const fast = createRoomHost({ rt: { gfx: { backend: 'webgpu' } }, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), house: null, load: async () => roomOf({ group: b.group }) });
+    await fast.enter('test', { walk: false });
+    expect(b.small.every((m) => m.visible)).toBe(true);
+  });
+
   it('never takes a room’s own at(…) for where it stands (the staircase has one)', async () => {
     const { host } = hostWith(roomOf({ at: () => {} }));
     const room = await host.enter('test', { walk: false });

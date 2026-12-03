@@ -195,6 +195,31 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
   };
   let hidden = false;
 
+  // A room comes in over its first frames, not in one: three makes a mesh’s shader in the frame it is first
+  // drawn, and a room shown whole made seventy in one frame (the door froze for seconds). On WebGPU the
+  // runtime’s pipeline guard already holds a mesh out of the frame until its shader lands; on the WebGL 2
+  // backend nothing does, so here the room’s meshes are shown PER_FRAME a frame, the largest first (the
+  // walls and the floor are there at once, the small things follow within a second).
+  const PER_FRAME = 3;
+  const nextFrame = () => new Promise((done) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => done()) : setTimeout(done, 0)));
+  const sizeOf = (o) => {
+    const g = o.geometry;
+    return g ? ((g.index ? g.index.count : (g.attributes?.position?.count ?? 0)) / 3) * (o.isInstancedMesh ? o.count : 1) : 0;
+  };
+  const comeIn = async (r) => {
+    const held = [];
+    r.group.traverse((o) => (o.isMesh || o.isPoints || o.isLine) && o.visible && held.push(o));
+    if (held.length <= PER_FRAME) return;
+    held.sort((p, q) => sizeOf(q) - sizeOf(p));
+    for (const o of held) o.visible = false;
+    for (let i = 0; i < held.length; i += PER_FRAME) {
+      // (left while it was coming in: everything as it was, for whoever disposes it)
+      if (room !== r) return held.forEach((o) => (o.visible = true));
+      for (const o of held.slice(i, i + PER_FRAME)) o.visible = true;
+      await nextFrame();
+    }
+  };
+
   const host = {
     // (the checks’ named views hold the camera where they put it: the walk doesn’t move it)
     hold: false,
@@ -240,19 +265,22 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
         built?.dispose?.();
         return null;
       }
+      const stood = originOf(built);
+      built.group.position.set(...stood);
+      built.group.traverse?.((l) => l.isHemisphereLight && l.position.set(-stood[0], Math.abs(stood[1]) + 1000, -stood[2]));
       // (gone in from another room: remember where, so Esc goes back to it; a hub starts afresh)
       if (LOCAL[roomId]?.hub) behind.length = 0;
       else if (room && from) behind.push({ id, at: walker ? [walker.state.x, walker.state.z] : null, yaw: walker?.state.yaw ?? 0 });
       if (room) host.leave({ quiet: true, keep: true });
       room = built;
       id = roomId;
-      const o = originOf(room);
-      room.group.position.set(...o);
-      // (a hemisphere light’s sky is toward where it stands in the world, and a room stands two kilometres under
-      // the grounds: left where the room put it, its sky was the floor’s and every floor went unlit)
-      room.group.traverse?.((l) => l.isHemisphereLight && l.position.set(-o[0], Math.abs(o[1]) + 1000, -o[2]));
+      // (stood where it goes and its hemisphere lights righted above, before it was warmed: a hemisphere light’s
+      // sky is toward where it stands in the world, and a room stands two kilometres under the grounds, so left
+      // where the room put it its sky was the floor’s and every floor went unlit)
+      const o = stood;
       scene.add(room.group);
       house?.adopt?.(room.group);
+      if (rt?.gfx?.backend === 'nodes-webgl') comeIn(room);
       // (the look’s shade a room’s own warm dark, not the grounds’ night blue; the world’s relight puts it
       // back outside. A room standing in the world keeps the grounds, their light and their fog)
       if (!Array.isArray(room.origin)) {
