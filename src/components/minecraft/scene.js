@@ -1,13 +1,16 @@
 // Minecraft, the scene: the terrain's sections (scene/chunks.js) in the one
 // block material's three passes (scene/nodes.js) over the pack's texture
 // array (scene/atlasTexture.js), under the sky (scene/sky.js), seen from
-// the player's eyes at 70° as the game's default. sync(g, alpha) puts the
+// behind the player (the site's third person: rules/view.js, with you a
+// Steve in his skin's colours) or from their eyes at 70° as the game's
+// default (sync's `first`, the module's F5 or V; the two blended,
+// lib/viewMode). sync(g, alpha) puts the
 // camera between the last two ticks, so it's smooth at any frame rate;
 // under water the fog closes in blue, as the game's does. The others online
 // in your world (sync's `travellers`, ../rules/online.js) walk it as pale
 // Steves (scene/others.js).
 //
-// createScene(rt, { manifest }) → { ready, camera, chunks, sync(g, alpha, travellers?),
+// createScene(rt, { manifest }) → { ready, camera, chunks, sync(g, alpha, travellers?, { first }?),
 //   render(renderer), resize, setRenderDistance, dispose }
 
 import * as THREE from 'three';
@@ -22,7 +25,9 @@ import { createDrops } from './scene/drops.js';
 import { createIcons } from './scene/icons.js';
 import { TINT_COLOURS, blockMaterial, setFrames } from './scene/nodes.js';
 import { createSky } from './scene/sky.js';
-import { ghostLight, lightGhosts, makeSteve, stride } from './scene/others.js';
+import { ghostLight, lightGhosts, makeSteve, ownSteve, stride } from './scene/others.js';
+import { NEAR, thirdPose } from './rules/view.js';
+import { easeView, hidden } from '../../lib/viewMode';
 import { ghostNodeMaterial } from '../middleearth/shared/ghostNodes';
 import { ABOVE } from './rules/online.js';
 import { createGhostsOf } from '../middleearth/shared/ghostsOf';
@@ -50,6 +55,12 @@ export function createScene(rt, { manifest }) {
   others.group.add(othersLight);
   scene.add(others.group);
   let othersAt = null;
+  // you, from behind: drawn only while the camera is out of your head
+  const me = ownSteve();
+  me.group.visible = false;
+  scene.add(me.group);
+  let viewK = null; // (the blend: 0 behind, 1 at the eyes; lib/viewMode)
+  const eyeAt = { x: 0, y: 0, z: 0 };
 
   const ready = (async () => {
     const map = (name) => pixels(`${MC}sprites/${name}.webp`).catch(() => null);
@@ -93,22 +104,52 @@ export function createScene(rt, { manifest }) {
     }
   }
 
-  function sync(g, alpha, travellers = []) {
+  function sync(g, alpha, travellers = [], { first = true } = {}) {
     const p = g.player;
     ground = g.gen?.height ?? null;
     // (their clock in seconds, from the game's ticks)
     const t = (g.ticks + alpha) / 20;
-    others.update(travellers, t, othersAt === null ? 0 : Math.max(0, Math.min(0.25, t - othersAt)));
+    const dt = othersAt === null ? 0 : Math.max(0, Math.min(0.25, t - othersAt));
+    others.update(travellers, t, dt);
     othersAt = t;
     const prev = g.prev ?? p;
     const eye = p.sneak ? EYE.sneak : EYE.stand;
-    camera.position.set(prev.x + (p.x - prev.x) * alpha, prev.y + (p.y - prev.y) * alpha + eye, prev.z + (p.z - prev.z) * alpha);
+    const fx = prev.x + (p.x - prev.x) * alpha;
+    const fy = prev.y + (p.y - prev.y) * alpha;
+    const fz = prev.z + (p.z - prev.z) * alpha;
+    camera.position.set(fx, fy + eye, fz);
     camera.rotation.set(p.pitch, p.yaw, 0);
+    // behind you, unless it's your eyes that were asked for: the camera
+    // eased between the two, and you drawn once it's clear of your head
+    viewK = easeView(viewK ?? (first ? 1 : 0), first, dt);
+    let shown = false;
+    if (viewK < 1) {
+      eyeAt.x = fx;
+      eyeAt.y = fy + eye;
+      eyeAt.z = fz;
+      const v = thirdPose(g.world, eyeAt, p.yaw, p.pitch);
+      const k = 1 - viewK * viewK * (3 - 2 * viewK);
+      camera.position.set(fx + (v.pos.x - fx) * k, eyeAt.y + (v.pos.y - eyeAt.y) * k, fz + (v.pos.z - fz) * k);
+      camera.up.set(v.up.x, v.up.y, v.up.z);
+      camera.lookAt(v.look.x, v.look.y, v.look.z);
+      camera.up.set(0, 1, 0);
+      shown = !hidden(viewK) && v.room > NEAR;
+    }
+    me.group.visible = shown;
+    if (shown) {
+      me.group.position.set(fx, fy, fz);
+      me.group.rotation.y = p.yaw + Math.PI;
+      const speed = Math.hypot(p.vx, p.vz) * 20;
+      stride(me, t, { moving: speed > 0.4, speed }, dt);
+      // (the arm goes at a block while it's being broken, three strokes a second)
+      me.strike(g.breaking ? 1 - ((t * 3) % 1) : 0);
+    }
     if (!materials) return;
     // the hour: the sky, and how much of the sky's light reaches the blocks
     sky.update(g.time + alpha, camera, distance * 16, g.ticks + alpha);
     const sun = sunBrightness(g.time + alpha);
     lightGhosts(othersLight, sun);
+    me.light(sun);
     for (const m of Object.values(materials)) {
       m.u.sun.value = sun;
       setFrames(m, anims, g.ticks);
@@ -146,6 +187,7 @@ export function createScene(rt, { manifest }) {
       camera.updateProjectionMatrix();
     },
     dispose() {
+      me.dispose();
       others.dispose();
       othersLight.dispose();
       chunks?.dispose();
