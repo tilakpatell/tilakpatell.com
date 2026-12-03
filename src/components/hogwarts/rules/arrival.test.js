@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASK_AT, ASK_WAIT, BEATS, END, PARTS, SKIP_TO, answerRide, canSkip, newRide, noInput, rideAt, skipRide, stepRide } from './arrival';
+import { ASK_AT, ASK_WAIT, BEATS, END, PARTS, SKIP_TO, answerRide, canSkip, excused, newRide, noInput, rideAt, skipRide, stepRide } from './arrival';
 import { LINES } from './lines';
 import { hatPicks } from './sorting';
 
@@ -118,5 +118,16 @@ describe('the arrival’s clock', () => {
     expect(events.filter((e) => e.type === 'answer').every((e) => e.by === 'you')).toBe(true);
     expect(seconds).toBeGreaterThan(180);
     expect(seconds).toBeLessThan(200);
+  });
+});
+
+describe('the feast’s night', () => {
+  it('excuses the curfew from the ride’s end while you stay in the Great Hall, and only then', () => {
+    expect(excused(false, { ended: true, room: 'greatHall' })).toBe(true);
+    expect(excused(true, { room: 'greatHall' })).toBe(true);
+    // (out of the hall, it is over, and coming back in is not the feast any more)
+    expect(excused(true, { room: 'staircase' })).toBe(false);
+    expect(excused(false, { room: 'greatHall' })).toBe(false);
+    expect(excused(false, { ended: true, room: null })).toBe(false);
   });
 });

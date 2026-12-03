@@ -106,7 +106,7 @@ import { ROOM_ORIGIN as ROOM_AT, LOCAL, createRoomHost } from './rooms/host';
 import { createArrival } from './world/arrival';
 import { arrivalLater } from './arrivalLater';
 import { landsInArrival } from './rules/save';
-import { BEATS, PARTS } from './rules/arrival';
+import { BEATS, PARTS, excused } from './rules/arrival';
 import { createNight } from './play/night';
 import { createSchool } from './play/school';
 import { createNoticeBoard, noticesFor } from './world/noticeBoard';
@@ -204,6 +204,8 @@ export default {
     const castleWalls = solidsOf([...(grounds.castle?.colliders ?? []), ...(grounds.landmarks?.colliders ?? [])]);
     // (the air a broom flies, play/air.js; a flat top you came down on is stood on after)
     const space = airspaceOf(grounds, { level: 0 });
+    // (what the camera behind a rider is kept out of: the air's towers, not the walk's walls where you took off)
+    const aloft = { floorAt: (x, z) => grounds.groundAt(x, z), solids: space.solids };
     const ground = {
       floorAt: (x, z) => space.standOn(x, z) ?? grounds.groundAt(x, z, lastY),
       level: 0,
@@ -430,11 +432,15 @@ export default {
       }
     };
     // the curfew where you are, and the watchers walking their rounds in the room you’re in
+    let feasted = false; // (excused the curfew: the arrival's end, while you stay in the hall: rules/arrival.js)
+    let riding = false;
     const nightWatch = (dt) => {
       const v = night.view();
       const s = rooms.room ? rooms.walker?.state : walker.state;
       const people = night.people();
-      curfew.step(dt, { hour: hours() % 24, player: { x: v.me.x, z: v.me.z, inside: v.me.inside ?? null, cloak: cloaked, lit: Boolean(wand.state().lit), running: (s?.speed ?? 0) > RUN }, figures: people, house: school.house });
+      feasted = excused(feasted, { ended: riding && !arrival.active, room: rooms.id ?? null });
+      riding = arrival.active;
+      if (!feasted) curfew.step(dt, { hour: hours() % 24, player: { x: v.me.x, z: v.me.z, inside: v.me.inside ?? null, cloak: cloaked, lit: Boolean(wand.state().lit), running: (s?.speed ?? 0) > RUN }, figures: people, house: school.house });
       grimoire.step(dt);
       presence.step(dt, { room: rooms.id, origin: ROOM_AT, floorAt: rooms.room?.floorAt ?? (() => 0), people, night: v.night, filch: curfew.filch });
     };
@@ -514,6 +520,7 @@ export default {
         if (!arrival.active) arrival.idle(dt);
         // (the arrival on its rails: the grounds go on round it, the walk waits)
         if (arrival.active) {
+          riding = true;
           eyeNow = false;
           arrival.step(dt, (name) => (name === 'skip' ? input?.pressed?.has?.('Enter') : pressed(name)));
           if (!rooms.room) grounds.step(dt, { at: null, act: false, awake });
@@ -557,13 +564,13 @@ export default {
           camera.lookAt(...fixed.look);
         } else if (quidditch.playing) {
           quidditch.step(dt, input, pad);
-          eyeNow = { seat: broom.seat, world: ground };
+          eyeNow = { seat: broom.seat, world: aloft };
         } else if (broom.riding) {
           const r = broom.step(dt, input, pad);
           if (r?.landed) {
             landed(r.landed, r.yaw);
             landedAt = r.landed;
-          } else eyeNow = { seat: broom.seat, world: ground };
+          } else eyeNow = { seat: broom.seat, world: aloft };
         } else if (!lessons.holds) {
           if (pressed('act') && !lessonAct) go();
           walker.step(dt, input, pad);

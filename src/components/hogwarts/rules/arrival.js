@@ -14,6 +14,7 @@
 //   canSkip(ride, arrived) → Enter may skip to the steps (once the arrival has been seen)
 //   skipRide(ride) → { ride, events }
 //   noInput() → seconds the whole arrival takes when nobody touches anything
+//   excused(was, { ended, room }) → whether the curfew lets you be: from the ride's end while you stay in the hall
 //
 // Events: { type: 'beat', id, part } as a beat opens; { type: 'line', who,
 // key } as someone speaks; { type: 'ask', q } as a question is put;
@@ -137,4 +138,14 @@ export function skipRide(ride) {
 
 export function noInput() {
   return ASK_AT + QUESTIONS.length * ASK_WAIT + (END - ASK_AT);
+}
+
+// The ride ends past midnight with you stood at your table in the Great Hall,
+// hours past the curfew (rules/curfew.js, 21:00), and Filch or his cat had
+// a first-year who had just been sorted within seconds: twenty points off
+// the new house and a walk to bed. The feast's night excuses you while you
+// stay in the hall; out of it, the curfew is the curfew.
+export function excused(was, { ended = false, room = null } = {}) {
+  if (room !== 'greatHall') return false;
+  return was || ended;
 }
