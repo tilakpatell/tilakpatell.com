@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { JUMP, aimFrom, aimTargets, crowded, jumpPhase, nameShows } from './aim';
+import { AIM_HOLD, JUMP, aimFrom, aimTargets, crowded, jumpPhase, nameShows } from './aim';
 import { NEIGHBOURHOODS } from './neighbourhoods';
 import { HYPER, hyperState } from './nav';
 import { POSITIONS, SUN } from './layout';
@@ -47,6 +47,23 @@ describe('the aim', () => {
     const nose = [0, 0, -1];
     expect(aimFrom([0, 0, 0], nose, targets)?.id).toBe('a');
     expect(aimFrom([0, 0, 0], nose, targets, 'b')?.id).toBe('b');
+  });
+
+  it('holds the one it had a little past the cone, till another is in it', () => {
+    const at = (a, id, gen) => ({ id, at: [Math.tan(a) * 10000, 0, -10000], ...(gen ? { gen } : {}) });
+    const nose = [0, 0, -1];
+    // (0.09 off the nose: past the cone that gets it, inside the one that keeps it)
+    for (const gen of [false, true]) {
+      const a = at(0.09, 'a', gen);
+      expect(aimFrom([0, 0, 0], nose, [a])).toBe(null);
+      expect(aimFrom([0, 0, 0], nose, [a], 'a')?.id).toBe('a');
+      expect(aimFrom([0, 0, 0], nose, [a], 'a')?.angle).toBeCloseTo(0.09, 6);
+      expect(aimFrom([0, 0, 0], nose, [at(AIM_HOLD + 0.01, 'a', gen)], 'a')).toBe(null);
+      // another in the cone takes it, whichever kind either is
+      for (const other of [false, true]) expect(aimFrom([0, 0, 0], nose, [a, at(-0.03, 'b', other)], 'a')?.id).toBe('b');
+    }
+    // (and one that isn't there any more is no aim at all)
+    expect(aimFrom([0, 0, 0], nose, [at(0.09, 'a')], 'gone')).toBe(null);
   });
 
   it('takes a hand-made place in the cone over any generated one, then the nearer generated one', () => {
