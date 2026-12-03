@@ -23,6 +23,7 @@ import { createWindows } from './parts/glass';
 import { archMould } from './parts/stone';
 import { createFlames, createShades, createWashes } from './parts/light';
 import { dressBox, picture, windowDress } from './common/dress';
+import { hangPictures } from './paintings/hung';
 
 const C = { w: 12, d: 2.2, h: 5 }; // the corridor: half its length, half its width, its height
 // (the rooms it becomes stand under the corridor, each on its own floor far below the last, so
@@ -152,6 +153,8 @@ function build(rt, ctx = {}) {
     for (const dx of [-0.6, 0.6]) kit.box('ashlar', x + dx, 0, C.d - 0.3, 0.2, 0.42, 0.42);
   }
   for (const [x, z, ry, w, h, tones] of [[-10, -C.d + 0.07, 0, 1.0, 1.3, ['#3a3a34', '#1e1c16']], [-5.6, -C.d + 0.07, 0, 1.3, 0.9, ['#4a4438', '#28221a']], [5.2, -C.d + 0.07, 0, 0.9, 1.2, ['#34383c', '#1a1a18']], [9.8, -C.d + 0.07, 0, 1.2, 0.9, ['#463c30', '#221c14']], [-9.6, C.d - 0.07, Math.PI, 1.1, 1.4, ['#3c3430', '#1c1814']], [9.4, C.d - 0.07, Math.PI, 1.0, 1.3, ['#30383a', '#161a1a']]]) picture(kit, { at: [x, 2.5, z], ry, w, h, tones });
+  const pictures = hangPictures(kit, { renderer, tier, rt, seed: 7 });
+  if (pictures) hall.add(pictures.group);
   kit.build(hall);
   // (the torches’ flames, their wash up the stone, and the dark under the benches)
   const torchAt = [[-8, -C.d], [8, -C.d], [-6, C.d], [6, C.d]];
@@ -308,6 +311,7 @@ function build(rt, ctx = {}) {
       tap.geometry.dispose();
       tapMat.dispose();
       tapestry?.dispose();
+      pictures?.dispose();
       ends.dispose();
       group.removeFromParent();
     },

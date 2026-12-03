@@ -101,6 +101,8 @@ export default commonRoom({
     ];
     for (const a of [-1.1, 1.1]) for (const side of [-1, 1]) curtain(kit, { at: [Math.sin(a + side * 0.115) * (R - 0.2), 5.7, Math.cos(a + side * 0.115) * (R - 0.2)], ry: a + Math.PI, w: 0.6, h: 3.5, colour: '#6e1a1e', side });
     for (const [a, y, w, h, tones] of [[-2.25, 2.6, 1.1, 0.8, ['#4a5560', '#2e3020']], [2.2, 2.7, 0.8, 1.05, ['#3a3028', '#1e1612']], [-0.72, 3.0, 0.9, 0.7, ['#59504a', '#30281c']], [-1.55, 2.5, 0.7, 0.9, ['#2e3a44', '#1c1a14']]]) picture(kit, { at: [Math.sin(a) * (R - 0.07), y, Math.cos(a) * (R - 0.07)], ry: a + Math.PI, w, h, tones });
+    // (and two more either side of the hearth, over the candles: the house’s old heads, looking down at the fire)
+    for (const a of [-2.55, 2.55]) picture(kit, { at: [Math.sin(a) * (R - 0.07), 3.4, Math.cos(a) * (R - 0.07)], ry: a + Math.PI, w: 0.9, h: 1.2, kinds: ['portrait'] });
     const shelves = bookcase(kit, { at: [Math.sin(-1.95) * (R - 0.42), 0, Math.cos(-1.95) * (R - 0.42)], ry: -1.95 + Math.PI, w: 2.2, h: 3 });
     const books = createBooks(shelves, { seed: 23, fill: 0.86 });
     group.add(books.mesh);

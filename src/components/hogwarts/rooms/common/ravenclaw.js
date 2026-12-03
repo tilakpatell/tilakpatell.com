@@ -13,7 +13,7 @@ import { HOUSES } from '../../rules/sorting';
 import { bookcase, chair, fireplace, table } from '../parts/furniture';
 import { commonRoom, roundWalls } from './shared';
 import { createBooks } from '../parts/shelves';
-import { bookpile, candlestick, chandelier, railRound, sconce } from './dress';
+import { bookpile, candlestick, chandelier, picture, railRound, sconce } from './dress';
 import { createWindows } from '../parts/glass';
 import { figure } from '../../cast/figures';
 
@@ -100,6 +100,8 @@ export default commonRoom({
       }
     }
     // bookcases between them, a hearth, the tables to work at
+    // (over each case of books, a chart of the sky or a map of somewhere far)
+    for (const a of [-1.25, 1.25, 2.85, -2.85]) picture(kit, { at: [Math.sin(a) * (R - 0.07), 4.5, Math.cos(a) * (R - 0.07)], ry: a + Math.PI, w: 1.5, h: 1.3, kinds: ['stars', 'map'] });
     const shelves = [-1.25, 1.25, 2.85, -2.85].flatMap((a) => bookcase(kit, { at: [Math.sin(a) * (R - 0.45), 0, Math.cos(a) * (R - 0.45)], ry: a + Math.PI, w: 2, h: 3.4 }));
     const books = createBooks(shelves, { seed: 41, fill: 0.9 });
     group.add(books.mesh);

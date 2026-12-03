@@ -33,6 +33,8 @@ import { roomEnv, wearEnv } from './parts/env';
 import { bench, chair, fireplace, lectern, stool, table, throne } from './parts/furniture';
 import { createCrowd } from '../cast/crowd';
 import { CROWD, figure } from '../cast/figures';
+import { hallPictures } from './hallPictures';
+import { hangPictures } from './paintings/hung';
 
 const W = HALL.width / 2;
 const L = HALL.length / 2;
@@ -266,6 +268,10 @@ function build(rt, ctx = {}) {
   const ware = tableware(plan, { tier });
   const hourglasses = createHourglasses({ spots: plan.hourglasses, kit, tier });
   stool(kit, { at: plan.stool.at });
+  // the pictures, the tapestries and the armour (./hallPictures.js), their frames into the kit
+  hallPictures(kit, { W, L, tier });
+  const pictures = hangPictures(kit, { renderer, tier, rt, seed: 56 });
+  if (pictures) group.add(pictures.group);
   const statics = kit.build(group);
   const candles = createCandles({ count: plan.candles.count, box: plan.candles.box, tier });
   const ceiling = createCeiling({ width: HALL.width, length: HALL.length, spring: HALL.wall + 0.3, rise: HALL.peak - HALL.wall, tier });
@@ -429,6 +435,7 @@ function build(rt, ctx = {}) {
       ware.dispose();
       dressed.dispose();
       stand.dispose();
+      pictures?.dispose();
       kit.dispose();
       group.removeFromParent();
     },

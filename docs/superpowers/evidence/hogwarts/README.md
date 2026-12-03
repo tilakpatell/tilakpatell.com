@@ -566,3 +566,67 @@ The first download on a first visit on `high` is 9.8 MB as before (`scripts/hogw
 - The hut’s timber and the paddock’s fence (`world/grounds/hut.js`): they wear the wood scan, fetched once you are within 220 m of the hut (the arrival’s boats already fetch it on a first visit). Up close the grain shows faintly under the timber’s dark tone: a smaller gain than the stones’. ![](g3-paddock-day-high.webp) ![](g3-paddock-dusk-high.webp) ![](g3-hut-day-high.webp) ![](g3-hut-dusk-high.webp)
 - Low outdoors: the wand’s practice set by where you start (a dozen props) was drawn from the south shore half a kilometre off, and the Willow’s limbs and fronds (never culled) round no tree past where its trunk’s model stops being drawn. Things the wand can take are not drawn past 150 m (`play/wandfx.js`), and the Willow’s own parts go where its trunk does. Ground deep under the water was already left out on low. ![](g3-lawn-low.webp) ![](g3-shore-low.webp) ![](g3-lawn-high.webp) ![](g3-shore-high.webp)
 - Close to the ground on `high`, unchanged in this pass: the lawn underfoot, a path’s edge by the forest, the south shore, a stone’s foot, the fence. ![](g3-close-lawn-high.webp) ![](g3-close-path-high.webp) ![](g3-close-shore-high.webp) ![](g3-close-circle-high.webp) ![](g3-close-fence-high.webp)
+
+## The castle’s pictures (2026-12-03, branch `claude/hogwarts-pictures-4`)
+
+The owner: “Make more pictures and stuff”, and “the textures and stuff has to be perfect”. The inside walls were bare: the only paintings were the Grand Staircase’s 65 (sixteen subjects, a head a few flat ellipses), and every other room had flat two-colour boxes in gilt frames.
+
+What changed, in `src/components/hogwarts/rooms/paintings/` and `rules/paintings.js`:
+
+- **Paintings painted in code** (`brush.js`, `heads.js`, `sitters.js`, `scenes.js`, `plates.js`, `tapestry.js`): form shaded by strokes laid along it, every stroke a few bristles of slightly different colour; faces with sockets, lidded eyes, a lit nose bridge, lips, cheeks and the lines of age; hair, beards, hats; cloth in folds; collars (ruff, lace, band, chain); grounds (dark glow, curtain, window, column); then varnish, dirt toward the frame, the canvas weave and craquelure. 137 invented subjects: 78 portraits (busts, half-lengths, full lengths, pairs, the staircase’s named few, a knight on a pony, a spaniel, a sleeper, the Fat Lady and her back), 12 landscapes, 8 still lifes, 4 hunts, 4 feasts (the monks at supper among them), 5 maps, 3 star charts, 10 botanical and 8 creature plates, 5 tapestries. No real painting copied, no one’s likeness.
+- **Sharp at arm’s length**: a picture within reach is a 512-texel cell of a 2048 atlas (16 to an atlas); one out of reach a 256 cell (64 to an atlas); low paints at half. The atlases are painted in a worker on an OffscreenCanvas (`atlas.js`, `paint.worker.js`, the runtime’s worker pool), a cell a turn on the main thread where there is none; nothing is downloaded and nothing is added at boot (the worker is 68 KB, loaded with a room).
+- **A draw or two an atlas**: each picture an instance of a plane (or an oval) reading its rectangle of its atlas; the frames (gilt, dark oak with a gilt slip, black, gilt oval, an iron rod for a tapestry) merged into the room’s kit.
+- **Hung so nothing repeats within sight**: `hang()` gives each spot the subject nearest its shape that is not hung within 8–12 m already; a crowded wall is cut by `salon()`.
+- **The Grand Staircase** (`rooms/stairPictures.js`): every bay of every floor hung floor to ceiling, 944 pictures on high (65 before), clear of the windows, the great doors, the landings’ doors and torches and the platforms’ corbels. The named sitters keep their frames; the wanderer still walks; Violet’s eyes follow you along the wall (two more cells, shown by which side of her you stand). Six suits of armour along the Entrance Hall’s north wall.
+- **The other rooms**: the Great Hall’s ends hung with four tapestries, twenty portraits up between its windows and the stretch by the dais hung close (81 pictures, 0 before), armour either side of the doors; Charms 52 (3 flat before), Defence 41 (3) and two suits of armour, the kitchens 43 (1), the library’s walls over the stacks 96 (0) and two marble busts, the Potions dungeon 8 plates (0), Ravenclaw 4 charts and maps (0), Gryffindor 6 (4), Slytherin 6 (4); Hufflepuff’s 3 and the Room of Requirement’s 7 are painted now where they were flat.
+- **Low only gets cheaper**: low hangs the rooms’ old pictures painted, none of the new walls, no armour or busts; the staircase hangs 56 (65 before) in one atlas, one draw.
+
+Measured with `node scripts/hogwarts-room-shots.mjs room:view …` (software GL, 1280 × 800, the hour 16:00, each view held 7–12 s; the room’s own draws and thousands of triangles, `info()`). Before is the branch’s base, after the branch.
+
+| room · view | tier | before: draws / k tris | after |
+| --- | --- | --- | --- |
+| greatHall · doors | high | 75 / 343 | 85 / 384 |
+| greatHall · hourglasses | high | 80 / 390 | 87 / 406 |
+| greatHall · dais | high | 80 / 398 | 90 / 482 |
+| staircase · shaft | high | 46 / 91 | 54 / 217 |
+| staircase · fourth | high | 46 / 91 | 54 / 217 |
+| staircase · top | high | 46 / 91 | 54 / 217 |
+| gryffindor · hearth | high | 48 / 51 | 43 / 51 |
+| gryffindor · stairs | high | 48 / 51 | 43 / 51 |
+| slytherin · hearth | high | 44 / 44 | 39 / 45 |
+| ravenclaw · room | high | 35 / 47 | 39 / 48 |
+| hufflepuff · room | high | 45 / 47 | 42 / 48 |
+| library · aisle | high | 21 / 206 | 28 / 223 |
+| library · stacks | high | 21 / 206 | 28 / 223 |
+| potions · benches | high | 36 / 106 | 39 / 106 |
+| charms · class | high | 26 / 30 | 24 / 39 |
+| defence · platform | high | 27 / 14 | 28 / 27 |
+| kitchens · tables | high | 35 / 141 | 39 / 146 |
+| requirement · corridor | high | 28 / 5 | 19 / 4 |
+| greatHall · doors | low | 75 / 178 | 75 / 178 |
+| staircase · shaft | low | 46 / 94 | 46 / 93 |
+| charms · class | low | 25 / 18 | 18 / 18 |
+| gryffindor · hearth | low | 48 / 52 | 43 / 52 |
+| library · aisle | low | 20 / 196 | 20 / 196 |
+
+Every room stays inside its 300 draws and 800,000 triangles. The Great Hall’s dais view’s rise is mostly the seated crowd, which differs run to run.
+
+Before (left) and after (right), the same view and hour:
+
+![](pictures/staircase-shaft.webp) ![](pictures/staircase-fourth.webp) ![](pictures/staircase-top.webp)
+![](pictures/greatHall-doors.webp) ![](pictures/greatHall-dais.webp) ![](pictures/greatHall-hourglasses.webp)
+![](pictures/charms-class.webp) ![](pictures/defence-platform.webp) ![](pictures/kitchens-tables.webp)
+![](pictures/library-aisle.webp) ![](pictures/library-stacks.webp) ![](pictures/potions-benches.webp)
+![](pictures/gryffindor-hearth.webp) ![](pictures/ravenclaw-room.webp) ![](pictures/slytherin-hearth.webp) ![](pictures/hufflepuff-room.webp) ![](pictures/requirement-corridor.webp)
+
+On low: ![](pictures/low-staircase-shaft.webp) ![](pictures/low-charms-class.webp) ![](pictures/low-greatHall-doors.webp)
+
+At arm’s length: the atlas’s cells as painted at 512 (`node scripts/hogwarts-paintings-preview.mjs`) ![](pictures/closeups-atlas.webp) ![](pictures/closeups-tapestries.webp); in the world, Hesper Quill a metre off ![](pictures/closeup-quill.webp), a tapestry at the hall’s door (shot before the tapestries’ faces were given their shading) ![](pictures/closeup-hall-tapestry.webp), the Entrance Hall’s armour ![](pictures/entrance-hall-armour.webp).
+
+Not done, and why:
+
+- No eyes that follow on more than one sitter, and no sitter asleep by night: each costs a cell in the named atlas, which holds fifteen of its sixteen already.
+- The faces are a painter’s simplification, better than the ellipses but not a portraitist’s; hands are only fingers round what is held.
+- Hufflepuff’s round room, low under its beams and ringed with sconces and windows, got no new pictures: no wall clear enough was found without moving its dressing.
+- The Grand Staircase’s 0e-a frame (Violet) hangs where the potions door on the Entrance Hall’s east wall stands; it did before, and moving the named frames is the staircase plan’s, which another pull request is changing.
+- No clocks, trophy cases or rugs beyond what the rooms had: the armour and the busts were done instead, few and well.

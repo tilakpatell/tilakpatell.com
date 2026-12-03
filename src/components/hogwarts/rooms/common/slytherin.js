@@ -118,6 +118,8 @@ export default commonRoom({
     kit.box(kit.paint('#d8d4c4', { rough: 0.5 }), 5.6, 0.78, 2.6, 0.5, 0.02, 0.5);
     for (let i = 0; i < 14; i++) kit.cyl(kit.paint(i % 2 ? '#101412' : '#e4e0d0', { rough: 0.35 }), 5.6 - 0.19 + ((i * 3) % 7) * 0.063, 0.8, 2.6 - 0.19 + ((i * 5) % 7) * 0.063, 0.012, 0.022, 0.05 + (i % 3) * 0.02, { seg: 6 });
     for (const [x, z, ry, tones] of [[-2.2, -L + 0.07, 0, ['#26302c', '#101410']], [1.4, -L + 0.07, 0, ['#2c3a34', '#141a14']], [-4.6, L - 0.07, Math.PI, ['#303a30', '#161a12']], [3.6, L - 0.07, Math.PI, ['#22302c', '#0e1210']]]) picture(kit, { at: [x, 2.3, z], ry, w: 1.0, h: 1.3, tones });
+    // (either side of the hearth, in black: a map of the lake and a plate of what lives in it)
+    for (const z of [-3.3, 3.3]) picture(kit, { at: [-W + 0.07, 2.3, z], ry: Math.PI / 2, w: 1.1, h: 1.2, kinds: ['map', 'creature'] });
     cushion(kit, { at: [-4.5, 0.62, -1.75], ry: 0.2, colour: GREEN, s: 0.38 });
     cushion(kit, { at: [2.3, 0.62, -3.35], ry: -0.3, colour: SILVER, s: 0.38 });
     bookpile(kit, { at: [-5.45, 0.455, -0.1], n: 3, seed: 5 });

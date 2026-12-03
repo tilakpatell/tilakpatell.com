@@ -15,6 +15,7 @@ import { LINES, NAMES } from '../rules/lines';
 import { PROFILES, course } from './parts/stone';
 import { chandelier, picture } from './common/dress';
 import { cresset } from './hallShell';
+import { hangWall } from './paintings/hung';
 
 const W = 10; // m from the middle to the long walls (the hall’s width over it)
 const L = 15;
@@ -88,7 +89,10 @@ export default commonRoom({
         kit.cyl(copper, side * (W - 0.12), 2.2 + (i % 2) * 0.8, z, r, r, 0.08, { rz: Math.PI / 2, seg: 14 });
       }
     // the painting of the fruit bowl, on the inside of the door
-    picture(kit, { at: [0, 1.8, L - 0.07], ry: Math.PI, w: 1.1, h: 0.9, tones: ['#5a4020', '#3a2812'] });
+    picture(kit, { at: [0, 1.8, L - 0.07], ry: Math.PI, w: 1.1, h: 0.9, subject: 's0', frame: 'oak' });
+    // (over the copper, both long walls: still lifes of what the kitchens cook, feasts, the odd cook in oils)
+    for (const sd of [-1, 1])
+      hangWall(kit, { id: `kitchens:${sd}`, at: [sd * (W - 0.07), 0, 0], ry: -sd * (Math.PI / 2), u0: -L + 1.5, u1: L - 1.5, v0: 4.7, v1: H - 0.6, seed: 17 + sd, min: 0.7, max: 1.8, gap: 0.35, kinds: ['stilllife', 'stilllife', 'feast', 'portrait', 'landscape'], fine: false });
     kit.cyl(kit.paint('#7cb83a'), 0.12, 1.55, L - 0.1, 0.09, 0.07, 0.16, { seg: 8 });
     // fires in iron baskets down both walls, rings of candles over the tables, a string course where the vault springs
     const torches = [-9, -3, 3, 9].flatMap((z) => [-1, 1].map((sd) => ({ at: [sd * (W - 0.75), 3.6, z], side: sd })));
