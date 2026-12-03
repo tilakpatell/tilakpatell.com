@@ -1,51 +1,161 @@
-// Walking the picture hall: your own two feet on its terrace, seen through
-// your own eyes, the popcorn in your hand, and whoever else is in there with
-// you, each a person with a tub of their own and their name over them
-// (./people.js).
+// Walking the picture hall as your own crew from the universe: the one who
+// steps out of the ship you fly there (./crew.js), walked with the universe's
+// own keys and paces (./hall.js's stride, on its FOOT) and seen with its own
+// camera, over the right shoulder or, with V, out of your own eyes
+// (universe/shared/foot.js's chaseView). A tub of popcorn rides in the right
+// hand. Whoever else is in is drawn the same way, as who they chose, with
+// their name over them and a light by it while they talk; until their figure
+// has loaded they're a plain person (./people.js).
 //
 // createHallWalk({ hall, camera, scene }) → { on, start(), stop(), look(dx, dy),
-//   stick(x, y), munch(), state(), others(list), talking(names), update(dt, t),
-//   dispose }
-// `hall` is the picture hall's group (./talkies.js): the floor plan
-// (./hall.js) is in its metres. state() is where you are, for the room
-// ({ x, z, face, moving }); others(list) is who the room says is there.
+//   stick(x, y), munch(), first() → bool, swap() → Promise, who() → { party,
+//   index, id, look } | null, state(), others(list), talking(names),
+//   update(dt, t), dispose }
+// `hall` is the picture hall's group (./talkies.js): the floor plan is in its
+// metres. state() is where you are, for the room ({ x, z, face, moving });
+// others(list) is who the room says is there, each row with `who` and `look`
+// where they've said.
 
 import * as THREE from 'three';
+import { local } from '../../lib/hooks';
 import { typing } from '../games/pad';
-import { EYE, START, headingOf, stepWalk } from './hall';
-import { createPeople } from './people';
+import { CAM, FOOT, FOOT_FOV, METRE, chaseView, createJump, easeView, motionOf } from '../universe/shared/foot';
+import { WHO_KEY, createCrew } from './crew';
+import { START, forwardOf, stride } from './hall';
+import { createPeople, nameTag } from './people';
 import { makeBucket } from './popcorn';
 
-const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', ShiftRight: 'run' };
+// the universe's keys on foot (its scene's FOOT_KEYS): A and D turn, Q and E step aside
+const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyQ: 'stepL', KeyE: 'stepR', ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump' };
 const MUNCH = 0.9; // seconds, the tub to your face and back
+const EASE = 12; // a second: the camera's follow, as the universe's borrowers have it
+const HAND = /right.?hand$|hand.?r$|r.?hand$|^hand_r|wrist.?r$|r.?wrist$/i;
+const UP = [0, 1, 0];
+const FILL = 0.55; // the plain light on everyone while you walk
+
+// a figure of the universe's, stood in the hall: its model in a holder scaled
+// from the map's units to metres, its right hand found for the tub
+function stand(fig, spec) {
+  const holder = new THREE.Group();
+  const body = new THREE.Group();
+  body.scale.setScalar(1 / METRE);
+  body.add(fig.model);
+  holder.add(body);
+  let hand = null;
+  fig.model.traverse((o) => {
+    if (!hand && o.isBone && HAND.test(o.name)) hand = o;
+  });
+  return { fig, spec, holder, body, hand, prevF: null };
+}
+
+// one frame of a stood figure: where, which way, how it's moving
+const forward = new THREE.Vector3();
+const up = new THREE.Vector3(0, 1, 0);
+function pose(s, dt, at, f, w) {
+  s.holder.position.set(at.x, at.y ?? 0, at.z);
+  // (a figure faces +z)
+  s.holder.rotation.y = Math.atan2(f[0], f[2]);
+  const { move, motion } = motionOf(w, s.prevF, dt);
+  s.prevF = w.f;
+  s.fig.update(dt, move, motion);
+  s.holder.updateMatrixWorld(true);
+  s.fig.after?.(dt, motion, { forward: forward.set(f[0], 0, f[2]).transformDirection(s.holder.parent.matrixWorld), up });
+  // (its stride's drop, in the map's units: the holder is in metres)
+  const drop = s.fig.loco?.drop ?? 0;
+  s.body.position.y = drop > 1e-7 ? -drop / METRE : 0;
+}
 
 export function createHallWalk({ hall, camera, scene }) {
   const disposables = [];
   const keep = (x) => (disposables.push(x), x);
-  const held = { f: 0, b: 0, l: 0, r: 0, run: 0 };
+  const crew = createCrew();
+  const held = { up: 0, down: 0, left: 0, right: 0, stepL: 0, stepR: 0, run: 0, jump: 0 };
+  const jump = createJump(); // (Space as a press: once a press, not again on every landing)
   const stickAt = { x: 0, y: 0 };
-  const h = { x: START.x, z: START.z, yaw: START.yaw, pitch: 0, moving: false };
+  let h = { x: START.x, z: START.z, yaw: START.yaw, y: 0, vy: 0, speed: 0, side: 0 };
+  const cam = { pitch: 0.18, first: false, prev: null };
   const v = new THREE.Vector3();
+  const v2 = new THREE.Vector3();
   let on = false;
-  let stride = 0;
+  let gone = false;
   let munching = 0;
+  let me = null; // your own figure, stood
+  let mine = null; // { party, index, id, look }
+  let asked = 0;
 
-  // the tub in your hand: it rides with the camera, low and to the right
-  const bucket = makeBucket({ keep });
-  bucket.scale.setScalar(0.8);
-  bucket.rotation.y = -Math.PI / 2; // (the name toward you)
+  // the tub: in your figure's hand over the shoulder, in your own out of your eyes
+  const tub = makeBucket({ keep });
+  tub.visible = false;
+  hall.add(tub);
+  const held0 = makeBucket({ keep });
+  held0.scale.setScalar(0.8);
+  held0.rotation.y = -Math.PI / 2; // (the name toward you)
   const hand = new THREE.Group();
-  hand.add(bucket);
+  hand.add(held0);
   hand.visible = false;
   camera.add(hand);
+
+  // a plain fill while you walk: the hall's own lights are the screen's
+  // colours and a red from behind, and a figure ought to read as its own.
+  // (No lamp to carry: on the polished floor one is a glare at your feet.)
+  const lamp = new THREE.AmbientLight(0xffffff, 0);
+  hall.add(lamp);
 
   const people = createPeople();
   people.group.visible = false;
   hall.add(people.group);
+  // the others, as the universe's figures: id → { key, s (stood, once loaded), to, tub }
+  const others = new Map();
+  const drop = (id) => {
+    const o = others.get(id);
+    if (!o) return;
+    others.delete(id);
+    o.gone = true;
+    if (o.s) {
+      hall.remove(o.s.holder);
+      o.s.fig.dispose?.();
+    }
+    if (o.tub) hall.remove(o.tub);
+    o.tag?.dispose();
+  };
+  let loud = new Set();
+  let rows = [];
+  // (the plain people are whoever has no figure of the universe's yet)
+  const plainly = () => people.set(rows.filter((row) => !others.get(row.id)?.s));
+
+  const wear = async () => {
+    const n = (asked += 1);
+    const next = await crew.mine().catch(() => null);
+    if (!next || gone || n !== asked) return;
+    const made = await crew.make(next.id, next.look).catch(() => null);
+    if (!made || gone || n !== asked) return made?.fig.dispose?.();
+    if (me) {
+      hall.remove(me.holder);
+      me.fig.dispose?.();
+    }
+    mine = next;
+    me = stand(made.fig, made.spec);
+    me.holder.visible = on && !cam.first;
+    hall.add(me.holder);
+  };
+
+  // a tub at a stood figure's right hand (or by its side, with no hand found), upright
+  const carry = (bucket, s, lift = 0) => {
+    if (s.hand) hall.worldToLocal(s.hand.getWorldPosition(v));
+    else v.set(0.28, (s.spec.tall ?? 1.8) * 0.5, 0.2).applyEuler(s.holder.rotation).add(s.holder.position);
+    bucket.position.set(v.x, v.y - 0.2 + lift, v.z);
+    bucket.rotation.y = s.holder.rotation.y;
+  };
 
   const onKey = (down) => (e) => {
+    if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (down && e.code === 'KeyV' && !e.repeat) {
+      api.first();
+      e.preventDefault();
+      return;
+    }
     const k = KEYS[e.code];
-    if (!k || typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!k) return;
     held[k] = down ? 1 : 0;
     e.preventDefault();
   };
@@ -53,7 +163,7 @@ export function createHallWalk({ hall, camera, scene }) {
   const keyUp = onKey(false);
   const letGo = () => Object.keys(held).forEach((k) => (held[k] = 0));
 
-  return {
+  const api = {
     get on() {
       return on;
     },
@@ -61,10 +171,14 @@ export function createHallWalk({ hall, camera, scene }) {
       if (on) return;
       on = true;
       // (a step to one side of the door or the other, so friends don't arrive inside each other)
-      Object.assign(h, { x: START.x + (Math.random() - 0.5) * 2.6, z: START.z - Math.random() * 0.8, yaw: START.yaw, pitch: 0, moving: false });
+      h = { x: START.x + (Math.random() - 0.5) * 2.6, z: START.z - Math.random() * 0.8, yaw: START.yaw, y: 0, vy: 0, speed: 0, side: 0 };
+      cam.prev = null;
+      jump.reset();
       scene.add(camera); // (so what the camera carries is drawn)
-      hand.visible = true;
       people.group.visible = true;
+      for (const o of others.values()) if (o.s) o.s.holder.visible = true;
+      if (me) me.holder.visible = !cam.first;
+      else wear();
       window.addEventListener('keydown', keyDown);
       window.addEventListener('keyup', keyUp);
       window.addEventListener('blur', letGo);
@@ -75,19 +189,26 @@ export function createHallWalk({ hall, camera, scene }) {
       letGo();
       stickAt.x = stickAt.y = 0;
       hand.visible = false;
+      tub.visible = false;
+      lamp.intensity = 0;
       people.group.visible = false;
+      if (me) me.holder.visible = false;
+      for (const o of others.values()) {
+        if (o.s) o.s.holder.visible = false;
+        if (o.tub) o.tub.visible = false;
+      }
       scene.remove(camera);
-      camera.rotation.order = 'XYZ';
+      camera.up.set(0, 1, 0);
       window.removeEventListener('keydown', keyDown);
       window.removeEventListener('keyup', keyUp);
       window.removeEventListener('blur', letGo);
     },
-    // a drag: the eyes turn with it
+    // a drag, as the universe's on foot: round with dx, up and down with dy
     look(dx, dy) {
-      h.yaw -= dx * 0.0042;
-      h.pitch = Math.max(-0.9, Math.min(0.9, h.pitch - dy * 0.0034));
+      h = { ...h, yaw: h.yaw - dx * 0.006 };
+      cam.pitch = Math.min(CAM.pitch[1], Math.max(CAM.pitch[0], cam.pitch + dy * 0.004));
     },
-    // the touch stick: right and forward, each −1…1
+    // the touch stick: right and forward, each −1…1 (forward walks, sideways turns)
     stick(x, y) {
       stickAt.x = x;
       stickAt.y = y;
@@ -95,36 +216,152 @@ export function createHallWalk({ hall, camera, scene }) {
     munch() {
       if (on && munching <= 0) munching = MUNCH;
     },
+    // V: out of your own eyes, or back over the shoulder
+    first() {
+      cam.first = !cam.first;
+      if (me) me.holder.visible = on && !cam.first;
+      return cam.first;
+    },
+    // the other of your ship's two
+    async swap() {
+      const now = await crew.mine().catch(() => null);
+      if (!now || now.party.length < 2) return;
+      local.set(WHO_KEY, now.index === 1 ? 0 : 1);
+      await wear();
+    },
+    who: () => mine,
+    get fov() {
+      return FOOT_FOV;
+    },
     // (the way you face, as the room says it: nought along +x, turning toward −z)
-    state: () => ({ x: h.x, z: h.z, face: Math.atan2(Math.cos(h.yaw), -Math.sin(h.yaw)), moving: h.moving }),
-    others: (list) => people.set(list),
-    talking: (names) => people.talking(names),
+    state: () => ({ x: h.x, z: h.z, face: Math.atan2(Math.cos(h.yaw), -Math.sin(h.yaw)), moving: Math.abs(h.speed) + Math.abs(h.side) > 0.2 * METRE }),
+    others(list) {
+      const seen = new Set();
+      rows = [];
+      for (const row of list ?? []) {
+        if (!row || !Number.isFinite(row.x) || !Number.isFinite(row.z)) continue;
+        seen.add(row.id);
+        const key = `${row.who ?? ''}|${row.name}|${row.look ? JSON.stringify(row.look) : ''}`;
+        let o = others.get(row.id);
+        if (o && o.key !== key) {
+          drop(row.id);
+          o = null;
+        }
+        if (!o) {
+          o = { key, s: null, to: row, tub: null, gone: false, x: row.x, z: row.z, face: row.face ?? 0, speed: 0 };
+          others.set(row.id, o);
+          // (who they are, once they've said: until then, and until it's loaded, a plain person)
+          if (row.who) {
+            const mineO = o;
+            crew
+              .make(row.who, row.look ?? null)
+              .then(({ fig, spec }) => {
+                if (mineO.gone || gone) return fig.dispose?.();
+                mineO.s = stand(fig, spec);
+                mineO.s.holder.visible = on;
+                mineO.tag = nameTag(mineO.to.name, spec.tall ?? 1.8);
+                mineO.s.holder.add(mineO.tag.group);
+                hall.add(mineO.s.holder);
+                mineO.tub = makeBucket({ keep });
+                mineO.tub.scale.setScalar(0.85);
+                hall.add(mineO.tub);
+                plainly();
+              })
+              .catch(() => {});
+          }
+        }
+        o.to = row;
+        rows.push(row);
+      }
+      for (const id of [...others.keys()]) if (!seen.has(id)) drop(id);
+      plainly();
+    },
+    talking(names) {
+      loud = new Set(names ?? []);
+      people.talking(names);
+    },
     update(dt, t) {
       if (!on) return;
-      const fwd = held.f - held.b + stickAt.y;
-      const right = held.r - held.l + stickAt.x;
-      const move = headingOf(h.yaw, Math.max(-1, Math.min(1, fwd)), Math.max(-1, Math.min(1, right)));
-      const next = stepWalk(h, { ...move, run: held.run === 1 }, dt);
-      Object.assign(h, next);
-      if (h.moving) stride += dt * (held.run ? 11 : 8);
-      const bob = h.moving ? Math.sin(stride) * 0.035 : 0;
+      jump.hold(held.jump === 1);
+      const input = {
+        move: Math.max(-1, Math.min(1, held.up - held.down + stickAt.y)),
+        turn: Math.max(-1, Math.min(1, held.right - held.left + stickAt.x)),
+        strafe: held.stepR - held.stepL,
+        run: held.run === 1 || Math.abs(stickAt.y) > 0.92,
+        press: jump.press,
+      };
+      h = stride(h, input, dt);
+      const f = forwardOf(h.yaw);
+      const w = { n: UP, f, speed: h.speed, side: h.side, h: h.y * METRE };
       hall.updateMatrixWorld();
-      camera.position.copy(hall.localToWorld(v.set(h.x, EYE + bob, h.z)));
-      camera.rotation.order = 'YXZ';
-      camera.rotation.set(h.pitch, h.yaw + hall.rotation.y, 0);
-      // the tub: swinging a little with your step, up to your face for a handful
+      if (me) {
+        pose(me, dt, h, f, w);
+        me.holder.visible = !cam.first;
+      }
+      // the camera: the universe's own on foot, in the hall's metres, eased
+      const tall = me?.spec.tall ?? 1.8;
+      const want = chaseView({ head: [h.x, h.y + tall * 0.92, h.z], n: UP, f, pitch: cam.pitch, first: cam.first, metre: 1 });
+      want.pos[1] = Math.max(0.3, want.pos[1]);
+      cam.prev = cam.first ? want : easeView(cam.prev, want, dt, EASE);
+      camera.position.copy(hall.localToWorld(v.fromArray(cam.prev.pos)));
+      camera.up.set(0, 1, 0);
+      camera.lookAt(hall.localToWorld(v2.fromArray(cam.prev.look)));
+      lamp.intensity = FILL;
+      // the tub: up to your face for a handful
       munching = Math.max(0, munching - dt);
-      const up = munching > 0 ? Math.sin((1 - munching / MUNCH) * Math.PI) : 0;
-      hand.position.set(0.3 - up * 0.2, -0.4 + up * 0.22 + Math.abs(Math.sin(stride * 0.5)) * (h.moving ? 0.012 : 0) + Math.sin(t * 1.3) * 0.003, -0.62 + up * 0.22);
-      hand.rotation.set(0.12 + up * 0.5, -0.25, 0.04 - up * 0.2);
-      people.update(dt, t, h);
+      const lift = munching > 0 ? Math.sin((1 - munching / MUNCH) * Math.PI) : 0;
+      hand.visible = cam.first;
+      tub.visible = Boolean(me) && !cam.first;
+      if (cam.first) {
+        hand.position.set(0.3 - lift * 0.2, -0.4 + lift * 0.22 + Math.sin(t * 1.3) * 0.003, -0.62 + lift * 0.22);
+        hand.rotation.set(0.12 + lift * 0.5, -0.25, 0.04 - lift * 0.2);
+      } else if (me) carry(tub, me, lift * 0.45);
+      // the others: eased to where the room says they are, moved as the pace they came at
+      const k = 1 - Math.exp(-dt * 9);
+      for (const o of others.values()) {
+        if (!o.s) continue;
+        const { to } = o;
+        const far = Math.hypot(to.x - o.x, to.z - o.z);
+        const px = o.x;
+        const pz = o.z;
+        if (far > 5) {
+          o.x = to.x;
+          o.z = to.z;
+        } else {
+          o.x += (to.x - o.x) * k;
+          o.z += (to.z - o.z) * k;
+        }
+        o.face += Math.atan2(Math.sin((to.face ?? 0) - o.face), Math.cos((to.face ?? 0) - o.face)) * k;
+        const pace = dt > 0 && far <= 5 ? Math.min(FOOT.run, (Math.hypot(o.x - px, o.z - pz) / dt) * METRE) : 0;
+        o.speed += (pace - o.speed) * Math.min(1, dt * 8);
+        const of = [Math.cos(o.face), 0, -Math.sin(o.face)];
+        pose(o.s, dt, { x: o.x, z: o.z, y: 0 }, of, { n: UP, f: of, speed: o.speed > 0.15 * METRE ? o.speed : 0, side: 0, h: 0 });
+        // (no one walks through the inside of a friend)
+        const near = Math.hypot(o.x - h.x, o.z - h.z) < 0.6 && cam.first;
+        o.s.holder.visible = !near;
+        o.tag?.talk(loud.has(to.name), t);
+        if (o.tub) {
+          o.tub.visible = !near;
+          carry(o.tub, o.s);
+        }
+      }
+      people.update(dt, t, cam.first ? h : null);
     },
     dispose() {
+      gone = true;
       this.stop();
       camera.remove(hand);
+      hall.remove(tub);
+      hall.remove(lamp);
+      for (const id of [...others.keys()]) drop(id);
+      if (me) {
+        hall.remove(me.holder);
+        me.fig.dispose?.();
+      }
       hall.remove(people.group);
       people.dispose();
       for (const d of disposables) d.dispose?.();
     },
   };
+  return api;
 }

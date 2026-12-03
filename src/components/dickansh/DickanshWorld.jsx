@@ -216,7 +216,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
           {mode === 'universe' && (
             <>
               <div className="dk-hud-bottom">
-                {!ex && focus !== 'friends' && !sheet && <p className="dk-hint">{walking ? 'WASD or the arrows to walk, Shift to hurry. Drag to look round. Tap for a handful. Esc to step out.' : hint}</p>}
+                {!ex && focus !== 'friends' && !sheet && <p className="dk-hint">{walking ? 'W and S walk, A and D turn, Q and E step aside. Shift runs, Space jumps, V is your own eyes. Drag to look, tap for a handful. Esc to step out.' : hint}</p>}
                 {focus === 'net' && sheet !== 'pc' && (
                   <button type="button" className="dk-btn" onClick={useComputer}>
                     Use the computer

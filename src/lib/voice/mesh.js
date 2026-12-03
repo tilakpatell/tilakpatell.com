@@ -22,7 +22,7 @@ import { ICE_SERVERS } from '../stream/protocol';
 export const MAX_VOICES = 6; // a mesh: each one more is a line to everyone
 const HELLO_MS = 4000;
 const GATHER_MS = 2500; // waited for the addresses before the handshake goes
-const RETRY_MS = 3000;
+const STALE_MS = 20000; // a call that hasn't taken by now is made again (a slow phone needs most of this)
 const AUDIO = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
 const LOUD = 0.045; // of full scale: talking, not breathing
 
@@ -166,8 +166,8 @@ export async function startVoice({ room, key, media = globalThis.navigator?.medi
   const met = (id) => {
     if (left || id === self || typeof id !== 'string') return;
     const line = lines.get(id);
-    // (a call that never took: tried again, after a while)
-    if (line && line.state === 'calling' && Date.now() - line.at > GATHER_MS + RETRY_MS * 2) drop(id);
+    // (a call that never took: made again, but not while it may yet take, or it never would)
+    if (line && line.state === 'calling' && Date.now() - line.at > STALE_MS) drop(id);
     if (lines.has(id) || lines.size >= max) return;
     if (self < id) call(id).catch(() => drop(id));
     else hello.send(1, { target: id }); // (so they know to call)

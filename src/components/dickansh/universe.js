@@ -99,6 +99,7 @@ function framePlane(w, h, gold) {
   return g;
 }
 
+const RIM = 1.2; // the red light from behind the island
 const DOC_AT = new THREE.Vector3(0, 9.5, -40);
 // the terraces: on the circle between the island and the near ring of
 // stills, under both, their fronts toward the side you arrive from. (Under:
@@ -130,7 +131,7 @@ export function build({ renderer, exhibits, doc, tribute }) {
   Object.assign(key.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 140 });
   key.shadow.normalBias = 0.04;
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0xff3020, 1.2);
+  const rim = new THREE.DirectionalLight(0xff3020, RIM);
   rim.position.set(-40, -10, -30);
   scene.add(rim);
 
@@ -383,6 +384,8 @@ export function build({ renderer, exhibits, doc, tribute }) {
   });
 
   let hover = -1;
+  let afoot = false;
+  let hush = 0; // (how far the red rim light has been turned down: 0 to 1)
   return {
     scene,
     pickables,
@@ -401,6 +404,11 @@ export function build({ renderer, exhibits, doc, tribute }) {
     hall: areas.talkies.group,
     screen: areas.talkies.screen,
     showing: (on) => areas.talkies.showing(on),
+    // someone's walking the hall: the red light from behind the island is
+    // turned well down, or every back turned to it is red, whatever it wears
+    afoot(on) {
+      afoot = Boolean(on);
+    },
     setPhotos: (list) => friends.setPhotos(list),
     // in front of the pages, far enough back to read all three
     docPose: () => ({ target: DOC_AT.clone(), camera: DOC_AT.clone().add(new THREE.Vector3(0, 0.4, DOC_SIZE.h * 1.22)) }),
@@ -409,6 +417,8 @@ export function build({ renderer, exhibits, doc, tribute }) {
     },
     update(dt, t) {
       nebula.material.uniforms.time.value = t;
+      hush += ((afoot ? 1 : 0) - hush) * Math.min(1, dt * 3);
+      rim.intensity = RIM * (1 - 0.85 * hush);
       friends.update(dt, t);
       for (const a of Object.values(areas)) a.update(dt, t);
       if (bandMat.map) bandMat.map.offset.x = (t * 0.012) % 1;

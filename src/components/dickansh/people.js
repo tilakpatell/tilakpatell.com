@@ -86,6 +86,33 @@ function nameTexture(name) {
   return t;
 }
 
+// a name over a figure of any kind, and the light by it while they talk:
+// nameTag(name, tall) → { group, talk(on, t), dispose }
+export function nameTag(name, tall = TOP) {
+  const tex = nameTexture(name || 'Friend');
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+  const geo = new THREE.SphereGeometry(0.035, 10, 8);
+  const lit = new THREE.MeshBasicMaterial({ color: 0x7dffa0, toneMapped: false });
+  const group = new THREE.Group();
+  const tag = new THREE.Sprite(mat);
+  tag.scale.set(0.96, 0.2, 1);
+  tag.position.y = tall + 0.24;
+  const light = new THREE.Mesh(geo, lit);
+  light.position.y = tall + 0.44;
+  light.visible = false;
+  group.add(tag, light);
+  return {
+    group,
+    talk(on, t) {
+      light.visible = on;
+      if (on) light.scale.setScalar(1 + Math.sin(t * 9) * 0.25);
+    },
+    dispose() {
+      for (const d of [tex, mat, geo, lit]) d.dispose();
+    },
+  };
+}
+
 function makePerson(g, shared, row) {
   const own = [];
   const keep = (x) => (own.push(x), x);

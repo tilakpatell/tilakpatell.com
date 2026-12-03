@@ -43,6 +43,9 @@ export default function HallHud({ view, exhibits, walking }) {
   const reel = useRef(null);
   const stage = useRef(null);
   const player = useRef(null);
+  const [who, setWho] = useState(null);
+  const whoRef = useRef(null);
+  const [eyes, setEyes] = useState(false);
   const showRef = useRef(null);
   showRef.current = show;
   const vid = show?.v ?? null;
@@ -68,7 +71,15 @@ export default function HallHud({ view, exhibits, walking }) {
       const v = view.current;
       if (!v) return;
       link0.current?.pose(v.walker());
-      v.others(link0.current?.list() ?? []);
+      // (each as who they've said they walk as: the party's word, by name)
+      const figs = party.current?.people();
+      v.others((link0.current?.list() ?? []).map((row) => ({ ...row, ...(figs?.get(row.name) ?? null) })));
+      const mine = v.who();
+      if (mine && mine.id !== whoRef.current?.id) {
+        whoRef.current = mine;
+        setWho(mine);
+        party.current?.hail();
+      }
     }, 100);
     const v = view.current;
     return () => {
@@ -90,6 +101,8 @@ export default function HallHud({ view, exhibits, walking }) {
         room: room.room,
         key: room.key,
         name: name ?? 'Friend',
+        // (who you walk as, said with your name: the others draw you as them)
+        me: () => view.current?.who() ?? null,
         onShow: setShow,
       });
       party.current = mine;
@@ -104,7 +117,7 @@ export default function HallHud({ view, exhibits, walking }) {
       setLines(0);
       setTalking(false);
     };
-  }, [trav.on, room, name]);
+  }, [trav.on, room, name, view]);
 
   const put = useCallback((next) => {
     setShow(next);
@@ -355,6 +368,18 @@ export default function HallHud({ view, exhibits, walking }) {
             {open ? 'Hide' : vid ? 'Voice and video · on' : 'Voice and video'}
           </button>
         </div>
+        {walking && (
+          <div className="dk-hall-row">
+            {who?.party.length > 1 && (
+              <button type="button" className="dk-chip" onClick={() => view.current?.swap()}>
+                Walk as {who.party[who.index === 1 ? 0 : 1].name}
+              </button>
+            )}
+            <button type="button" className="dk-chip" aria-pressed={eyes} onClick={() => setEyes(Boolean(view.current?.first()))}>
+              {eyes ? 'Over the shoulder' : 'Your own eyes'}
+            </button>
+          </div>
+        )}
         {open && trav.on && (
           <div className="dk-hall-row">
             {voice === 'on' ? (

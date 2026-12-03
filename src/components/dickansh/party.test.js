@@ -60,6 +60,24 @@ describe('the hall’s party', () => {
     b.leave();
   });
 
+  it('says who each walks as, and takes no nonsense for it', async () => {
+    const h = hub();
+    const key = await keyOf(1);
+    let mine = { id: 'rick', look: { body: 'rick', gear: {} } };
+    const a = joinParty({ join: h.join, room: 'r', key, name: 'Bunny', me: () => mine });
+    const b = joinParty({ join: h.join, room: 'r', key, name: 'Keshava', me: () => ({ id: '<script>', look: null }) });
+    await settle();
+    expect(b.people().get('Bunny')).toEqual({ who: 'rick', look: { body: 'rick', gear: {} } });
+    // (a name that is no one's: drawn as the plain person, not as what it says)
+    expect(a.people().size).toBe(0);
+    mine = { id: 'jesse', look: null };
+    a.hail();
+    await settle();
+    expect(b.people().get('Bunny')).toEqual({ who: 'jesse', look: null });
+    a.leave();
+    b.leave();
+  });
+
   it('tells a latecomer what’s on', async () => {
     const h = hub();
     const key = await keyOf(1);

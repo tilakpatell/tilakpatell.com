@@ -35,7 +35,6 @@ const WARP = 2.3; // seconds, into the portal
 const BLOOM = 0.32; // the glow's strength, only over what's brighter than white
 const ARRIVE = 1.6; // seconds of the field of view settling after it
 const FOV = 50;
-const WALK_FOV = 68; // wider on foot, as eyes are
 const VIEWS = {
   gate: { target: new THREE.Vector3(0, 3.6, 0), yaw: 0, pitch: 0.1, dist: 22, yawMax: 1.05, pitchMin: 0.0, pitchMax: 0.55, distMin: 8, distMax: 36 },
   universe: { target: new THREE.Vector3(0, 2.2, 0), yaw: 0.6, pitch: 0.34, dist: 50, yawMax: Infinity, pitchMin: 0.04, pitchMax: 1.25, distMin: 6, distMax: 95 },
@@ -126,7 +125,8 @@ export async function create(canvas, ctx) {
       walk.start();
       arrive = 0;
     } else walk.stop();
-    camera.fov = go ? WALK_FOV : FOV;
+    uni.afoot(go);
+    camera.fov = go ? walk.fov : FOV;
     camera.updateProjectionMatrix();
     el.style.cursor = '';
     tell({ type: 'walk', on: go });
@@ -314,6 +314,11 @@ export async function create(canvas, ctx) {
     walker: () => walk.state(),
     others: (list) => walk.others(list),
     talking: (names) => walk.talking(names),
+    // on foot: V's turn (your own eyes, or over the shoulder), the other of
+    // your ship's two, and who you are ({ party, index, id, look }, once loaded)
+    first: () => walk.first(),
+    swap: () => walk.swap(),
+    who: () => walk.who(),
     // a video on the hall's screen: `fn` gets the screen's four corners on
     // the page each frame (top left, top right, bottom right, bottom left,
     // in CSS px from the canvas's corner), or null while it's out of sight
@@ -327,7 +332,7 @@ export async function create(canvas, ctx) {
       Object.assign(cam, { yaw: goal.yaw, pitch: goal.pitch, dist: goal.dist });
       cam.target.copy(goal.target);
       arrive = 0;
-      camera.fov = walk.on ? WALK_FOV : FOV;
+      camera.fov = walk.on ? walk.fov : FOV;
       camera.updateProjectionMatrix();
     },
     get mode() {

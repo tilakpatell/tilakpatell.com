@@ -71,7 +71,11 @@ export function build({ kit, stills = [], poster }) {
   const disposables = [];
   const keep = (x) => (disposables.push(x), x);
   const r = rng(131);
-  const group = buildTerrace({ radius: RADIUS, kit, keep });
+  // (a floor you walk on, the camera low over it: a little less polish than
+  // the island's, or each light above is a glare at your feet)
+  const boards = keep(kit.floor.clone());
+  boards.roughness = 0.46;
+  const group = buildTerrace({ radius: RADIUS, kit: { ...kit, floor: boards }, keep });
   const time = { value: 0 };
   const matte = []; // painted wood, cloth and iron: one mesh, many colours
   const gilt = [];
@@ -242,7 +246,8 @@ export function build({ kit, stills = [], poster }) {
   group.add(brass);
 
   // the screen's own light on the seats
-  const glow = new THREE.PointLight(0xffb48a, 30, 30, 1.5);
+  // (near white: whoever walks under it keeps their own colours)
+  const glow = new THREE.PointLight(0xffe6d6, 18, 30, 1.5);
   glow.position.set(0, 5.2, -1.5);
   group.add(glow);
 
@@ -308,7 +313,7 @@ export function build({ kit, stills = [], poster }) {
         nextMat.map = stills[order[reel.next]];
         nextMat.opacity = reel.k;
       }
-      glow.intensity = 26 + 6 * Math.sin(t * 1.9) * Math.sin(t * 0.7);
+      glow.intensity = 18 + 4 * Math.sin(t * 1.9) * Math.sin(t * 0.7);
       bulbs.chase(t, 7, (n) => n % 4 < 2);
     },
     dispose() {
