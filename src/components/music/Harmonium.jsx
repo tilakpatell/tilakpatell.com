@@ -164,6 +164,7 @@ export default function Harmonium({ onPlay }) {
     if (k == null) return;
     e.preventDefault();
     capturePointer(e);
+    box.current?.focus({ preventScroll: true }); // the computer's keys come with the hand
     pointers.current.set(e.pointerId, k);
     start(k);
   };
@@ -354,6 +355,7 @@ export default function Harmonium({ onPlay }) {
         role="group"
         aria-label={`Harmonium keyboard. Computer keys Z to M play the lower octave, Q to U the upper; Space holds notes on. The ${set.labels === 'western' ? 'labels show each key’s name' : 'labels show each key’s swara'}.`}
         tabIndex={0}
+        data-keys=""
         data-span={span}
         onKeyDown={onKeyDown}
         onKeyUp={onKeyUp}

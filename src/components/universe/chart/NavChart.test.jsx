@@ -5,6 +5,7 @@ import { CHART, levelOf, project, toFrame, unproject, zoomBy } from './projectio
 import { ZOOM_STEP } from './input';
 import { HAND_MARKS, liveMarks, markById, navOpen, openView } from './marks';
 import { CAMERA } from './camera';
+import { AREAS, areaMarks } from './areaMarks';
 import { placeMarks } from './place';
 import { chartRow, generatedMarks, mergeMarks } from './generated';
 import { generatedMarks as planetMarks } from '../places/genMarks';
@@ -113,15 +114,39 @@ describe('the nav map’s chart', () => {
 });
 
 describe('the Expanse on the chart', () => {
-  // (it goes on for ever, so nothing out there is titled: no region's name, round the ship or across the stage)
-  it('has no names of its own, however far the chart pulls out', () => {
-    const ship = { x: 13 * 120000, y: 0, z: 120000, heading: 0 };
-    for (const range of [120000, 1e6, 6e6, CAMERA.reach]) {
-      const html = renderToStaticMarkup(<NavChart view={stageView({ focus: [ship.x, 0, ship.z], range })} frame={frame} marks={mergeMarks(HAND_MARKS, liveMarks({ ship }))} ship={ship} />);
-      expect(html, range).not.toContain('data-kind="area"');
-      expect(html, range).not.toContain('navmap-area');
+  const ship = { x: 13 * 120000, y: 0, z: 120000, heading: 0 };
+  const far = (range, props) => renderToStaticMarkup(<NavChart view={stageView({ focus: [ship.x, 0, ship.z], range })} frame={frame} marks={mergeMarks(HAND_MARKS, liveMarks({ ship }))} ship={ship} {...props} />);
+  const areas = (html) => html.match(/<li[^>]*data-kind="area"[^>]*>/g) ?? [];
+  // (it goes on for ever: a name on every stretch of it was a page of titles, so only its major areas have one)
+  it('names only its major areas: a few in sight however far the chart pulls out, none close in', () => {
+    for (const range of [3000, 120000]) expect(areas(far(range)), range).toHaveLength(0);
+    for (const range of [1e6, 6e6, CAMERA.reach]) {
+      const html = far(range);
+      const named = areas(html).filter((tag) => !tag.includes('data-quiet'));
+      expect(areas(html).length, range).toBeGreaterThan(0);
+      expect(named.length, range).toBeGreaterThan(0);
+      expect(named.length, range).toBeLessThanOrEqual(AREAS.most ** 2);
+      // (and each is one of areaMarks.js's, by its own name)
+      const ids = new Set(areaMarks(stageView({ focus: [ship.x, 0, ship.z], range })).map((m) => m.id));
+      for (const tag of areas(html)) expect(ids.has(/data-id="([^"]+)"/.exec(tag)[1]), tag).toBe(true);
     }
-    expect(liveMarks({ ship })).toEqual([]);
+    expect(liveMarks({ ship })).toEqual([]); // (the marks round the ship name none: areaMarks.js is the only source)
+  });
+  it('makes a major area’s name somewhere to go, when there’s a ship to send', () => {
+    expect(far(6e6, { onSpot: () => {} })).toContain('<button type="button" class="navmap-place navmap-region-btn navmap-area">');
+    const plain = far(6e6);
+    expect(plain).toContain('<span class="navmap-place navmap-region-btn navmap-area">');
+    expect(plain).not.toContain('<button type="button" class="navmap-place navmap-region-btn navmap-area">');
+  });
+  it('hides no place under a major area’s name: the stars you know stay on among them', () => {
+    const v = stageView({ focus: [ship.x, 0, ship.z], range: 2e6 });
+    const [area] = areaMarks(v);
+    const here = stageView({ focus: area.at, range: 2e6 });
+    const known = generatedMarks([chartRow({ id: 'E:40,-3:0', place: 'system', kind: 'star', name: 'Okonkwo', type: 'Yellow star system', at: [area.at[0] + 4000, 0, area.at[2]], color: '#ffd27a', reach: 80, cube: [40, 0, -3] }, { how: 'visited' })]);
+    const html = renderToStaticMarkup(<NavChart view={here} frame={frame} marks={known} />);
+    expect(li(html, area.id)).toContain('data-kind="area"');
+    expect(li(html, 'E:40,-3:0')).not.toBe('');
+    expect(li(html, 'E:40,-3:0')).not.toContain('data-under');
   });
   // (the open plane is what's picked instead: chart/spot.js, through NavMap.jsx's onSpot)
   it('offers its open plane as somewhere to go, when there’s a ship to send', () => {
