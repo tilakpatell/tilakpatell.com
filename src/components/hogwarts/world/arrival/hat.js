@@ -6,7 +6,8 @@
 // one made here stands until then, and where nothing can load it.
 //
 //   hatGeometry() → BufferGeometry (the brim, the slumped crown, its wrinkles, the rip of its mouth)
-//   createHat({ kit, load, tier }) → { group, place(room, origin), step(dt, { camera, under }), dispose() }
+//   createHat({ kit, load, tier }) → { group, fetch(), place(room, origin), step(dt, { camera, under }), dispose() }
+//     fetch(): ask for the model now (once); until it is in, the Hat made here stands
 //     load(url) → Promise<gltf>: the world’s loader (rt.assets.gltf)
 
 import * as THREE from 'three';
@@ -74,8 +75,13 @@ export function createHat({ kit, load = null, tier = 'high' }) {
   hatGroup.add(hat, mouth, brow);
   group.add(hatGroup);
   // the model in its place, the same size on the same stool (its foot on the stool, its face to the hall)
+  // (asked for by fetch(), when the part before the hall begins: at the station it is minutes from
+  // being seen, and half a megabyte of a first visit’s first download)
   let gone = false;
-  if (load)
+  let asked = false;
+  const fetchModel = () => {
+    if (asked || !load) return;
+    asked = true;
     Promise.resolve(load(fileOf('sorting-hat', tierFor('sorting-hat', tier))))
       .then((gltf) => {
         if (gone || !gltf?.scene) return;
@@ -83,6 +89,7 @@ export function createHat({ kit, load = null, tier = 'high' }) {
         hatGroup.add(gltf.scene.clone(true));
       })
       .catch(() => {});
+  };
 
   // the brim seen from under it: a sheet before the eye, dark felt but for the gap
   const uOn = uniform(0);
@@ -104,6 +111,7 @@ export function createHat({ kit, load = null, tier = 'high' }) {
   const fwd = new THREE.Vector3();
   return {
     group,
+    fetch: fetchModel,
     // on its stool before the high table, in the room’s frame stood at `origin`
     place(room, origin = [0, 0, 0]) {
       const s = room?.plan?.stool?.at ?? [0, 0, -18.6];

@@ -187,6 +187,8 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
           show(p);
           // (the hall’s school baked while the boats cross, so its benches are full as the doors open)
           if (p === 'boats' || p === 'steps') prebake(rt, CROWD, { idle: 'sit.idle', cheer: 'sit.cheer' }, { tier }).catch(() => {});
+          // (the Hat’s model asked for as the steps begin, or on going straight into the hall)
+          if (p === 'steps' || p === 'hall') hat.fetch();
           if (p === 'hall') enterHall();
           else if (hall) {
             rooms?.leave({ quiet: true });
