@@ -83,5 +83,6 @@ export function readyLine(map) {
 }
 
 // What the intro asks of a visitor, said once under the welcome's buttons:
-// how long it is, and sound (with reduced motion it's the tour alone, silent)
-export const introNote = ({ reduced = false } = {}) => (reduced ? 'A half-minute intro' : 'A one-minute intro, best with sound on');
+// how long it is, and sound (with reduced motion it's the tour alone, three
+// cards and silent)
+export const introNote = ({ reduced = false } = {}) => (reduced ? 'A three-card intro' : 'A one-minute intro, best with sound on');

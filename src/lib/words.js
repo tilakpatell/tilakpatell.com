@@ -40,6 +40,7 @@ export const WORDS = {
   // set lines anyone online can say over their ship (quips.js)
   party: 'Party',
   quickChat: 'Quick chat',
+  play: 'Play', // the party dialog's tab of things to do together (universe/online/expansions/)
   leader: 'leader', // the party's, who keeps its roster
   summon: 'Summon', // the leader calling the party to where they are
   followLeader: 'Follow the leader', // a member's switch: go where the leader goes

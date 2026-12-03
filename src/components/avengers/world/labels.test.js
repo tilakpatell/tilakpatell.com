@@ -36,7 +36,8 @@ describe('the stones’ labels', () => {
   });
   it('says only what is true: one figure on Titan, the Space Stone’s portal, stones won in 3D', () => {
     expect(read('../../../pages/Avengers.jsx')).not.toMatch(/army/);
-    expect(read('../../tour/chapters/player.js')).toMatch(/the Space Stone opens a portal to Titan/);
+    // (the player's tour only offers the compound now, by name: it says nothing of the stones or Titan to get wrong)
+    expect(read('../../tour/chapters/player.js')).not.toMatch(/Infinity Stone|Titan|army/);
     expect(read('./CompoundWorld.jsx')).not.toMatch(/wins an Infinity Stone back/);
   });
   it('says why the compound is drawn from the air, and offers only what leaves the site’s 3D setting as it is', () => {

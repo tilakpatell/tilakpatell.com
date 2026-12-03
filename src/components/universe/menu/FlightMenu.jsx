@@ -10,6 +10,8 @@ import { useSkills } from '../../hangar/skills/useSkills';
 import { headOf } from '../../hangar/hangarHead';
 import { shipSheet } from '../ships/sheet';
 import { coreOf } from '../ships/tiers';
+import { useView } from '../../ViewSwitch';
+import { WORDS } from '../../../lib/words';
 import Face from '../Faces';
 import { MENU_KEYS, MENU_TABS, dressFor } from './dress';
 import ShipTab from './ShipTab';
@@ -62,6 +64,7 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
   const sheet = open && crew ? shipSheet({ crew: ship, build, economy, hold: goods ? { goods } : hold, record }) : null;
   const pilots = online?.on ? (online.room?.peers ?? []).filter((x) => !x.blocked).length + 1 : null; // (as the corner counts them: you too)
   const away = () => onClose?.();
+  const { switchTo } = useView(); // (the classic site, a press away from every tab: the foot's)
   // a page of the Ship tab; a Hangar page is the one H opens next time
   const toPage = (p) => {
     onPage?.(p);
@@ -168,7 +171,14 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
           </p>
         </>
       }
-      foot={<span className="fm-muted fm-foot-keys">1–6 change tab · H the Hangar · I cargo · O settings</span>}
+      foot={
+        <>
+          <button type="button" className="fm-btn fm-foot-classic" onClick={() => (away(), switchTo('classic'))}>
+            {WORDS.classicSite}
+          </button>
+          <span className="fm-muted fm-foot-keys">1–6 change tab · H the Hangar · I cargo · O settings</span>
+        </>
+      }
     >
       {body[tab] ?? body.ship}
     </PauseMenu>

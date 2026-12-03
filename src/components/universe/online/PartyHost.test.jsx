@@ -262,3 +262,66 @@ describe('the calls’ live region', () => {
     expect(calls(region(tree))?.moving.where).toBe(BREE);
   });
 });
+
+describe('an expansion’s notice', () => {
+  // what PlayCalls is given (null when it isn’t drawn)
+  const play = (tree) => elements(tree).find((el) => 'onAct' in el.props)?.props ?? null;
+  const call = (acts) => ({ key: 'k', text: 'Bravo: meet here · Bree', acts });
+  const packs = (...views) => views.map((view, i) => ({ id: ['hunt', 'tag', 'ready', 'ping'][i], view }));
+  const withX = (x, more) => ({ ...online(more), x, xAct: H.xAct });
+  beforeEach(() => {
+    H.xAct = vi.fn(() => true);
+  });
+
+  it('shows each pack’s that has one, in the registry’s order, with whose it is', () => {
+    const mine = call([]);
+    const other = call([]);
+    const tree = run(withX(packs({ call: null }, {}, { call: mine }, { call: other })));
+    expect(play(tree).calls).toEqual([
+      { id: 'ready', call: mine },
+      { id: 'ping', call: other },
+    ]);
+    expect(play(run(withX(packs({ call: null }))))).toBeNull();
+    expect(play(run(online()))).toBeNull(); // (and an online with no packs at all)
+  });
+
+  it('waits for the party’s own calls, and while the dialog’s up', () => {
+    const x = packs({ call: call([]) });
+    const summon = { from: BRAVO, name: 'Bravo', where: BREE };
+    const tree = run(withX(x, { summon }));
+    expect(calls(tree)?.summon).toEqual(summon);
+    expect(play(tree)).toBeNull();
+    expect(play(run(withX(x)))).not.toBeNull();
+    window.dispatchEvent(new CustomEvent('tp:party', { detail: {} }));
+    expect(play(run(withX(x)))).toBeNull();
+  });
+
+  it('does a button’s act as the pack’s own', () => {
+    const tree = run(withX(packs({ call: call([]) })));
+    play(tree).onAct('ready', { label: 'Ready', name: 'answer', args: [1] });
+    expect(H.xAct).toHaveBeenCalledWith('ready', 'answer', 1);
+    expect(H.navigate).not.toHaveBeenCalled();
+  });
+
+  it('goes where a button says, after its pilot where you fly, and not somewhere no one can', () => {
+    const tree = run(withX(packs({ call: call([]) })));
+    const { onAct } = play(tree);
+    onAct('ping', { label: 'Go', go: BREE, goId: BRAVO, name: 'dismiss', args: [BRAVO] });
+    expect(H.xAct).toHaveBeenCalledWith('ping', 'dismiss', BRAVO);
+    expect(H.navigate).toHaveBeenCalledWith(BREE);
+    expect(H.follow).not.toHaveBeenCalled();
+    onAct('ping', { label: 'Go', go: '/universe', goId: BRAVO });
+    expect(H.follow).toHaveBeenCalledWith(BRAVO);
+    expect(H.navigate).toHaveBeenLastCalledWith('/universe');
+    H.navigate.mockClear();
+    onAct('ping', { label: 'Go', go: AWAY });
+    onAct('ping', { label: 'Go', go: 'javascript:alert(1)' });
+    expect(H.navigate).not.toHaveBeenCalled();
+  });
+
+  it('opens the dialog on Play when a button says to', () => {
+    const x = packs({ call: call([]) });
+    play(run(withX(x))).onAct('hunt', { label: 'Show', open: true });
+    expect(dialog(run(withX(x)))?.request).toEqual({ tab: 'play' });
+  });
+});

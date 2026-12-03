@@ -82,6 +82,8 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 .fm-bar { position: relative; display: block; height: 6px; margin-top: 0.6rem; overflow: hidden; border-radius: 3px; background: var(--pause-slot); }
 .fm-bar > span { position: absolute; inset: 0; transform-origin: left; scale: var(--v, 0) 1; background: var(--pause-accent); }
 .fm-foot-keys { font: 500 0.78rem/1 var(--pause-num); }
+/* the classic site, from any tab: beside the way back to flying, the keys pushed to the far end */
+.fm-foot-classic { margin-right: auto; }
 @media (pointer: coarse) {
   .fm-foot-keys { display: none; } /* (keys a touch screen hasn't got) */
 }
@@ -264,3 +266,14 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 .fm-job-what { flex: 1; min-width: 12rem; color: var(--pause-ink); }
 .fm-job[data-late] .fm-job-what { color: var(--hud-warn, #ffb35c); }
 .fm-job-go { flex: none; }
+
+/* flying, the quiet HUD has no corner tools beside its strip (they're the menu's): the strip, and the lines over it,
+   in the window's middle, as the ship is (the panel's and the corner's room was kept either side before) */
+@media (pointer: fine) and (min-width: 768px) {
+  :root .universe-page[data-quiet]:not(.galaxy-page) { --hud-cluster-left: 24px; --hud-cluster-right: 24px; }
+  :root .universe-page[data-quiet]:not(.galaxy-page):has(.universe-map[data-ship]) :is(.universe-prompt, .universe-wayin, .universe-jump, .universe-earn) { translate: -50% 0; }
+  /* (the galaxy's foot is placed by its own two, galaxy/flight.css's: its notes and pickups with it) */
+  :root .galaxy-page[data-quiet]:has(.galaxy-map[data-ship]) { --fc-left: 24px; --fc-right: 24px; }
+}
+/* (J's line on the prompt says what the strip's jump mark does: one of them, the mark's) */
+.universe-page[data-quiet] .universe-prompt[data-key='J'] { display: none; }

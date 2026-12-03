@@ -9,19 +9,21 @@ import { AWAY, UNIVERSE, isFlight, placeName } from './where';
 import { CHAT_MAX, PARTY_MAX } from './partyWire';
 import { SUMMON_GAP } from './partyLimits';
 import { QUIPS, QUIP_MS } from './quips';
+import PlayTab from './expansions/PlayTab';
 import './party.css';
 
 // The party's dialog, one for the whole site: opened by lib/palette's
 // openParty (the online corner's Party, ⌘K's "Party" and "Quick chat", a
 // world's players chip), heard and loaded the first time by PartyHost.jsx.
-// Three tabs, the house switch as a tablist: the Party (who's in it, who
+// Four tabs, the house switch as a tablist: the Party (who's in it, who
 // leads, where each of them is or that they're not online, the invites
 // waiting, Invite from those online, and the leader's Remove, Make leader and
 // Summon; a member's Follow the leader), the Chat (the party's lines this
 // visit and a field: sealed for each mate online, partyCrypt.js, so no one
-// else reads them) and Quick chat (the set lines, quips.js, over you for
-// anyone near). Offline, each tab is the corner's way online (Online.jsx's
-// Join). useOnline.js keeps the state; the link (partyLink.js) does what's
+// else reads them), Quick chat (the set lines, quips.js, over you for
+// anyone near) and Play (the expansions: a hunt, tag, a ready check, pings,
+// each a card of its own, expansions/PlayTab.jsx). Offline, each tab is the
+// corner's way online (Online.jsx's Join). useOnline.js keeps the state; the link (partyLink.js) does what's
 // asked of it, and says so back in its snapshot.
 //
 // A modal, as the settings sheet is: a scrim over the page, focus in on the
@@ -37,6 +39,7 @@ const TABS = [
   ['party', WORDS.party],
   ['chat', 'Chat'],
   ['quick', WORDS.quickChat],
+  ['play', WORDS.play],
 ];
 const pick = (tab) => (TABS.some(([id]) => id === tab) ? tab : 'party');
 const NO_PARTY = { party: null, invites: [], follow: false };
@@ -154,7 +157,7 @@ export function PartySheet({ online, request, onClose }) {
           <CloseButton onClick={onClose} />
         </div>
         <div id={`${ids}-panel`} role="tabpanel" aria-labelledby={`${ids}-${tab}`} className="party-body">
-          {tab === 'chat' ? <ChatTab online={online} /> : tab === 'quick' ? <QuickTab online={online} /> : <PartyTab online={online} onGo={onClose} />}
+          {tab === 'chat' ? <ChatTab online={online} /> : tab === 'quick' ? <QuickTab online={online} /> : tab === 'play' ? (Gate({ online }) ?? <PlayTab online={online} onGo={onClose} />) : <PartyTab online={online} onGo={onClose} />}
         </div>
       </div>
     </div>
