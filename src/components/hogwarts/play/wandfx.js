@@ -63,6 +63,8 @@ const col = (hex, k = 1) => {
   return c;
 };
 
+const THING_FAR = 150; // m from the eye past which a thing the wand can take is not drawn
+
 export function createWand({ rt, scene, camera, house, houseName = 'gryffindor', learnt = [], floorAt = () => 0, tell = () => {}, feel = null, people = () => [], wood } = {}) {
   let wand = newWand({ house: houseName, learnt });
   let t = 0;
@@ -354,9 +356,33 @@ export function createWand({ rt, scene, camera, house, houseName = 'gryffindor',
     tip.copy(tipLocal).applyMatrix4(grip.matrixWorld);
   }
 
+  // (a thing far off is not drawn: the practice set by where you start, a dozen props, was drawn from
+  // the south shore half a kilometre away, smaller than a pixel; only a thing hidden here is shown again)
+  let farCheck = 0;
+  const thingAt = new THREE.Vector3();
+  const hideFar = () => {
+    const eye = camera.position;
+    for (const th of things.values()) {
+      const o = th.object;
+      if (!o) continue;
+      const far = o.getWorldPosition(thingAt).distanceTo(eye) > THING_FAR;
+      if (far && o.visible) {
+        o.visible = false;
+        th.farHidden = true;
+      } else if (!far && th.farHidden) {
+        o.visible = true;
+        th.farHidden = false;
+      }
+    }
+  };
+
   function step(dt, input) {
     t += dt;
     wand = at(wand, t);
+    if ((farCheck -= dt) <= 0) {
+      farCheck = 0.5;
+      hideFar();
+    }
     // the keys: 1 to 9 a spell straight, F (or a click) the one on the wand, Q the wheel
     if (input) {
       for (const s of SPELLS) {

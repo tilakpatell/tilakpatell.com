@@ -21,7 +21,8 @@
 //   hq only for what is looked at close or across the whole lake)
 // drop: a RegExp on its parts’ names, those left out (a ground plate)
 // bare: [r, g, b]: its shape only, its paint and UVs let go; the world
-//   paints it by world position (a bark, a stone)
+//   paints it by world position (a bark, a stone): with `paint`, { role, metres },
+//   the ground’s scan of that role worn over it triplanar (world/placed.js)
 // below: a share of its height: what is wholly under it cut away (a plinth)
 // ground: a scan's patch of ground cut away round its footprint
 // recolour: { material, bands }: bands of its atlas repainted (a livery)
@@ -100,6 +101,7 @@ export const HEROES = {
     // its mound of roots cut away, where the lawn will be)
     // (linear: an old dark bark)
     bare: [0.1, 0.072, 0.05],
+    paint: { role: 'bark', metres: 1.4 },
     below: 0.08,
     cuts: { hq: { tris: 100000, tex: 0 }, mid: { tris: 40000, tex: 0 }, lo: { tris: 12000, tex: 0 } },
   },
@@ -195,6 +197,7 @@ export const HEROES = {
     // (its shape only: the scan's eleven tiles of photograph would be eleven
     // draws a ring; the world paints it with the cliff's rock)
     bare: [0.2, 0.19, 0.17],
+    paint: { role: 'rock', metres: 1.8 },
     // (the patch of field it was scanned standing in, cut away round it)
     ground: true,
     cuts: { mid: { tris: 4000, tex: 0 }, lo: { tris: 1200, tex: 0 } },
