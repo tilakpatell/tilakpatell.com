@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAchievements } from '../../Achievements';
-import { tellSkills, useEconomy } from '../../universe/shared/wallet';
+import { tellSkills, useWallet, useWalletValue } from '../../universe/shared/wallet';
 import { localSaves } from '../../../runtime/local';
-import { canTake, effectsOf, legendRank, pointsOf, readSkills, resetCost, withTaken } from './rules';
+import { LEGEND, canTake, effectsOf, legendRank, pointsOf, readSkills, resetCost, withTaken } from './rules';
 import { NODES } from './tree';
 import { MAX, SkillsContext } from './useSkills';
 import { POWERS_KEY, POWERS_VERSION, readPicks, setPick } from './powerPicks';
@@ -40,7 +40,11 @@ const write = (next) => {
 };
 
 export default function SkillsProvider({ children }) {
-  const { economy } = useEconomy({ ask: false }); // (its context moves on with every earning: this re-renders then)
+  // (the wallet's level and its legend rank, each read alone: the tree is made again when one of them
+  // moves, where every earning used to make it again, and re-render each page that flies by it)
+  const { economy } = useWallet({ ask: false });
+  const level = useWalletValue((w) => w.economy?.level ?? 1, { ask: false });
+  const legend = useWalletValue((w) => legendRank(w.economy?.xp ?? 0), { ask: false });
   const { unlocked } = useAchievements();
   const [saved, setSaved] = useState(readSaved);
 
@@ -56,17 +60,15 @@ export default function SkillsProvider({ children }) {
     };
   }, []);
 
-  const record = economy?.record?.() ?? null;
-  const level = record?.level ?? 1;
-  const xp = record?.xp ?? 0;
   const tree = useMemo(() => {
-    const points = pointsOf({ level, xp, achievements: unlocked });
+    // (the least xp of that legend rank: rules.js counts the rank from it, the same points as any xp within the rank)
+    const points = pointsOf({ level, xp: LEGEND.from + LEGEND.every * legend, achievements: unlocked });
     const ctx = { earned: points.earned, achievements: unlocked };
     const nodes = readSkills({ nodes: saved.nodes }, ctx);
     // (the wallet's told here, as the nodes are read, so the shipyard below draws its skill locks from these)
     tellSkills(nodes);
-    return { nodes, ctx, points, xp, fx: effectsOf(nodes) };
-  }, [level, xp, unlocked, saved.nodes]);
+    return { nodes, ctx, points, fx: effectsOf(nodes) };
+  }, [level, legend, unlocked, saved.nodes]);
 
   // (taken onto the save as it was, and only once the wallet's in: before
   // it, the levels' points aren't counted yet, and a save written then would
@@ -106,7 +108,7 @@ export default function SkillsProvider({ children }) {
     const spent = costOf(tree.nodes);
     return {
       nodes: tree.nodes,
-      points: { earned: tree.points.earned, spent, free: tree.points.earned - spent, max: MAX, legend: legendRank(tree.xp) },
+      points: { earned: tree.points.earned, spent, free: tree.points.earned - spent, max: MAX, legend: tree.points.legend },
       can: (id) => canTake(tree.nodes, id, tree.ctx),
       take,
       reset,

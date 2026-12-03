@@ -1,6 +1,8 @@
 // The flight's scene, apart from the ground: a sky dome in the planet's
-// colours, a sun and the sky's light, the ship as a code-built wedge, and the
-// chase camera behind it. Everything is drawn relative to the floating
+// colours, a sun and the sky's light, the ship, and the chase camera behind
+// it. The ship is a code-built wedge until the module hands it the one the
+// visitor flies round the map (`wear`: the universe's, through its face),
+// which then flies, lands and parks in the wedge's place. Everything is drawn relative to the floating
 // origin (rt.origin): the module hands `place` the ship in world metres and
 // the origin's `at`, so nothing the renderer sees is ever far from 0. On
 // foot, `look` hands it the walker's view instead (./walker.js's, already
@@ -15,7 +17,13 @@
 //
 //   createFlightScene({ spec, palette }) → { scene, camera, sun, hemi, ship
 //     (the Object3D), sky (the dome), place(ship, at, dt), look(view | null),
-//     seat(on), resize(w, h), dispose() }
+//     seat(on), wear(model, { scale, rest, chase }) → { fit(), off() }, resize(w, h),
+//     dispose() }
+//   wear: `model` (nose down −z, about its middle) drawn `scale` times its size in
+//     the wedge's place, its lowest point `rest` m under the ship's own (where the
+//     ground is once it's parked), the chase camera `chase` times as far behind it (a
+//     ship smaller than the wedge fills the picture as the wedge did); fit() again when
+//     its shape changes, off() the wedge and its chase back
 
 import * as THREE from 'three';
 import { forwardOf } from './flightRules';
@@ -34,6 +42,7 @@ const FOV = 62; // the chase's lens
 const NEAR = { chase: 1, foot: 0.1 };
 // (hand: the pilot's eyes, in the ship's own metres: under the canopy, its nose down −z)
 const SEAT = [0, 0.8, -0.9];
+const CHASE = { back: 26, up: 7 }; // m: the chase camera behind the ship and over it
 export const FOG = { near: 1500, far: 21000 }; // m: the far ground melts into the sky before the last leaves end
 
 // the sky: the horizon colour below, a gradient to the zenith above
@@ -209,8 +218,15 @@ export function createFlightScene({ spec, palette }) {
   const sunDir = new THREE.Vector3(0.55, 0.45, -0.7).normalize();
   sun.position.copy(sunDir).multiplyScalar(1000);
   scene.add(sun, sun.target);
-  const ship = shipModel({ hull: palette[1], wing: palette[2], canopy: palette[4], glow: palette[6] });
+  // (the ship's place, which `place` moves: the wedge in it, or the ship it wears)
+  const ship = new THREE.Group();
+  ship.name = 'flight-ship';
+  const wedge = shipModel({ hull: palette[1], wing: palette[2], canopy: palette[4], glow: palette[6] });
+  ship.add(wedge);
   scene.add(ship);
+  const box = new THREE.Box3();
+  const part = new THREE.Box3();
+  let chaseBy = 1; // (how far behind the chase sits, of CHASE: a worn ship's own)
   // (the POIs' buildings, streamed in round the ship: ./landmarkScene.js)
   const landmarks = createLandmarks(scene, { spec });
 
@@ -258,7 +274,7 @@ export function createFlightScene({ spec, palette }) {
         lens(FOOT_FOV, NEAR.foot);
       } else {
         const [fx, fy, fz] = forwardOf(s);
-        const want = new THREE.Vector3(x - fx * 26, y - fy * 26 + 7, z - fz * 26);
+        const want = new THREE.Vector3(x - fx * CHASE.back * chaseBy, y - fy * CHASE.back * chaseBy + CHASE.up * chaseBy, z - fz * CHASE.back * chaseBy);
         // (the camera lags a little, so a turn is felt; snapped on the first frame and after a jump)
         const k = primed && dt > 0 ? 1 - Math.exp(-dt * 6) : 1;
         if (!primed || eye.distanceTo(want) > 400) eye.copy(want);
@@ -285,6 +301,40 @@ export function createFlightScene({ spec, palette }) {
       sun.target.position.copy(ship.position);
       sun.position.copy(ship.position).addScaledVector(sunDir, 1000);
       landmarks.update(s, at, dt);
+    },
+    wear(model, { scale = 1, rest = 0, chase = 1 } = {}) {
+      const worn = new THREE.Group();
+      worn.name = 'flight-ship-worn';
+      worn.scale.setScalar(scale);
+      worn.add(model);
+      // (measured where it stands alone, level: the ship may be banked as it comes; by what
+      // shows of it, a stand-in put away left out, and not by a figure aboard, whose skin's
+      // own bounds are no guide)
+      const fit = () => {
+        worn.removeFromParent();
+        worn.position.set(0, 0, 0);
+        worn.updateMatrixWorld(true);
+        box.makeEmpty();
+        worn.traverseVisible((o) => {
+          if (!o.isMesh || o.isSkinnedMesh || !o.geometry) return;
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+          box.union(part.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+        });
+        if (Number.isFinite(box.min.y)) worn.position.y = -rest - box.min.y;
+        ship.add(worn);
+      };
+      fit();
+      wedge.visible = false;
+      chaseBy = chase;
+      return {
+        fit,
+        off() {
+          worn.removeFromParent();
+          worn.remove(model);
+          wedge.visible = true;
+          chaseBy = 1;
+        },
+      };
     },
     // on foot: the camera at the walker's view (less the origin) from the next place; null, the chase again
     look(view) {

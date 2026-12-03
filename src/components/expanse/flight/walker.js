@@ -7,11 +7,13 @@
 // the universe (the universe's crew face, universe/shared/crew.js, loaded
 // lazily the first time anyone gets out, so the flight's chunk carries no
 // figure), in the map's units scaled back to metres. The face lends each in
-// their own model and none in the toon the Meshy cast and the wardrobe draw
-// in (the flight keeps to one art), so, as the universe's landing stands one
-// in where a figure can't be had (footScene.js's load), a lead the cast
-// makes (the cruiser's Rick) or a model that isn't there is a figure built
-// in code. It moves as the universe moves its party (motionOf, then posed
+// their own model and the body the wardrobe has them in, plainly lit: the
+// cruiser's Rick is the Meshy cast's Rick, in the flight's light and not the
+// toon the map paints him in (the flight keeps to one art). Where the
+// lead's model can't be had, whoever else of the crew has one walks in
+// their place (the Falcon's Han for its Chewie), and only where none can is
+// it a figure built in
+// code. It moves as the universe moves its party (motionOf, then posed
 // after it's placed, its stride's drop taken off), at the walker's place
 // less the floating origin, turned the way it walks.
 //
@@ -101,8 +103,17 @@ export function createWalker(root, { footing, load = () => import('../../univers
       kind = face.parseShip(local.get(face.SHIP_KEY)) ?? 'falcon';
       lead = face.PARTY[kind]?.[0] ?? null;
       if (!lead) return;
-      const loaded = await face.loadPartyFigure(lead).catch(() => null);
-      const got = loaded?.model ? loaded : face.builtFigure({ ...lead, src: { built: lead.id === 'artoo' ? 'artoo' : 'han' } });
+      // the lead's own figure; where it can't be had, whoever else of the crew can be (the
+      // Falcon's Han for its Chewie), and only then one built in code, dressed as the lead
+      let got = null;
+      for (const who of [lead, ...face.PARTY[kind].filter((c) => c !== lead && !c.src?.built)]) {
+        const loaded = await face.loadCrewFigure(who).catch(() => null);
+        if (!loaded?.model) continue;
+        got = loaded;
+        lead = who;
+        break;
+      }
+      got ??= face.builtFigure({ ...lead, src: { built: lead.id } });
       if (!got?.model) return;
       if (gone) {
         got.dispose?.();

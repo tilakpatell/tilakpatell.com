@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { makeSector } from '../gen/sector.js';
 import { UNIVERSE } from '../gen/seed.js';
 import { SHADER_FAMILIES as FAMILIES } from './near.js';
-import { FLAG_SETS, lookDistance, planetLook, swatchOf } from '../../../lib/space/planetLook.js';
+import { FLAG_SETS, lookDistance, planetLook, rogueLookRow, rogueSwatch, rogueTypeOf, swatchOf } from '../../../lib/space/planetLook.js';
+import { rogueRowOf } from '../flight/rows.js';
 
 const rowOf = (p) => ({ id: p.id.toLowerCase(), name: p.name, type: p.type, seed: String(p.seed), radius: p.radius, moons: p.moons, rings: Boolean(p.rings) });
 
@@ -72,5 +73,38 @@ describe('planetLook', () => {
   it('gives a swatch between its own colours', () => {
     const l = looks.find((x) => x.family === 'gas');
     expect(swatchOf(l)).toMatch(HEX);
+  });
+
+  // a world adrift between the stars: its look in space is made from the row
+  // its ground is made from, so the two are one world
+  it('reads a rogue world as the flight does', () => {
+    const thing = { id: 'E:3,0:W4001', kind: 'rogue', name: 'Muviphi', seed: 77n, size: 44 };
+    const look = rogueLookRow(thing, 'ice');
+    const ground = rogueRowOf(thing, 'ice');
+    for (const k of Object.keys(look)) expect(ground[k], k).toEqual(look[k]);
+    expect(look).toEqual({ id: 'e:3,0:w4001', type: 'ice', seed: '77', radius: 44, moons: 0, rings: false, rogue: true });
+    expect(planetLook(look)).toEqual(planetLook(rogueLookRow(thing, 'ice')));
+    expect(planetLook(look).family).toBeTruthy();
+  });
+
+  it('gives a wonder’s rogue a type from its seed: mostly rock and ice, a few deserts and giants', () => {
+    const n = { rock: 0, ice: 0, desert: 0, gas: 0 };
+    for (let i = 1; i <= 2000; i++) n[rogueTypeOf(BigInt(i) * 7919n)]++;
+    expect(Object.values(n).reduce((a, b) => a + b)).toBe(2000);
+    for (const k of Object.keys(n)) expect(n[k], k).toBeGreaterThan(0);
+    expect(n.rock).toBeGreaterThan(n.ice);
+    expect(n.ice).toBeGreaterThan(n.gas);
+    expect(rogueTypeOf(12345n)).toBe(rogueTypeOf('12345'));
+  });
+
+  it('colours a rogue’s far disc as its look, so the disc gives way to a ball like it', () => {
+    const c = rogueSwatch('E:3,0:w4001', 77n, 'ice');
+    expect(c).toMatch(HEX);
+    expect(c).toBe(planetLook(rogueLookRow({ id: 'E:3,0:w4001', seed: 77n, size: 1 }, 'ice')).swatch);
+    // (its size is not its colour's business)
+    expect(c).toBe(planetLook(rogueLookRow({ id: 'E:3,0:w4001', seed: 77n, size: 90 }, 'ice')).swatch);
+    expect(rogueSwatch('E:3,0:w4001', 77n, 'ice')).toBe(c);
+    const others = new Set(Array.from({ length: 40 }, (_, i) => rogueSwatch(`E:3,0:w${5000 + i}`, BigInt(i + 1), 'rock')));
+    expect(others.size).toBeGreaterThan(20);
   });
 });

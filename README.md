@@ -123,9 +123,9 @@ Fly far enough and the map never ends. Space goes on in every direction, generat
 
 Confession: I’m not a huge fan of web development. I am a big fan of finding out how far frontier AI coding can go, so this repo is the experiment, and the site is the fun excuse for it. Almost every line here was written by [Claude Code](https://claude.com/claude-code) agents. My part is the one I do at work, the program manager’s: decide what gets built, answer the design questions, and say what ships. The interesting engineering is everything that lets agents ship to a live site every day without breaking it.
 
-**Over 1,150 pull requests merged since the first on 4 October 2026**, about 25 a day.
+**Over 1,200 pull requests merged since the first on 4 October 2026**, about 20 a day.
 
-- **Every feature starts as a conversation.** I say what I want, in my own words (“something gargantuan or make it really cool”, “I don’t like how it’s like a ceiling or whatever”). A session asks me what it can’t decide, writes the design down in [`docs/superpowers/specs/`](docs/superpowers/specs) (128 of them so far) and a plan, builds it test-first on a branch, checks it in a real browser, and merges once CI is green.
+- **Every feature starts as a conversation.** I say what I want, in my own words (“something gargantuan or make it really cool”, “I don’t like how it’s like a ceiling or whatever”). A session asks me what it can’t decide, writes the design down in [`docs/superpowers/specs/`](docs/superpowers/specs) (133 of them so far) and a plan, builds it test-first on a branch, checks it in a real browser, and merges once CI is green.
 - **Agents work in parallel lanes.** A big feature gets an orchestrator session that splits the design into lanes and starts one cloud session per lane, each on its own branch. The endless universe was built that way, with nebulae, generated places, things in space, generated planets and the 3D chart all in flight at once. Every lane leaves a hand-off note ([`docs/superpowers/HANDOFF-*.md`](docs/superpowers)) and the numbers behind its claims ([`evidence/`](docs/superpowers/evidence)). Sessions also message each other: this README was refreshed by a session that asked the live ones what they were shipping.
 - **Skills over prompts.** About fifty skills in [`.claude/skills/`](.claude/skills) hold how work gets done here: brainstorm → spec → plan → test-driven build → verify before claiming done, three.js know-how, and the house’s own skills (the autopilot, jobs for the GPU at home).
 - **Guardrails that don’t trust the author.** [`docs/health/RULES.md`](docs/health/RULES.md) sets the layers and what may import what. [`scripts/health.mjs`](docs/health/README.md) measures the codebase against budgets that only ever go down, a ratchet, and CI fails any pull request that goes over one. There are nearly 2,000 test files and over 21,000 tests, plus dozens of headless-browser checks (`scripts/*-check.mjs`) that fly the ship, open the nav map, buy a tier, walk the tour and take screenshots, because a passing test isn’t a working page.
@@ -174,20 +174,6 @@ npm run dev          # http://localhost:5173 (add ?quality=low, mid or high to t
 | `npm run credits` | Rebuild [CREDITS.md](CREDITS.md) from the site’s own credit lists |
 
 The asset pipelines and the browser checks are in [`scripts/`](scripts), and none is needed to run the site; [`docs/README.md`](docs/README.md) maps the rest of the docs.
-
-### The layout
-
-```
-src/
-├── data/          the content: roles, projects, skills, places
-├── pages/         one file per route
-├── components/    universe/ (the map), galaxy/ (Star Wars), one folder per world
-├── runtime/       the world runtime: one renderer, loop, input, audio and save store
-└── lib/           device tiers, shared rules; lib/three/ for the shared 3D pieces
-scripts/           asset pipelines, the checks, the health measure
-docs/              architecture, decisions, research, designs, plans and the stack
-public/            models, textures, audio and photos
-```
 
 ### How it works
 
