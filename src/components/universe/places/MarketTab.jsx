@@ -5,7 +5,8 @@ import { PLACE_MARKETS, boardOf, buyGood, jettison, placeMarket, sellGood, stati
 import { accept, deliverAt, lapse, offersAt } from '../market/contracts';
 import { GOODS } from '../market/goods';
 import { tipsFor } from '../market/tips';
-import { coreOf } from '../ships/tiers';
+import { coreOf, tiersOf } from '../ships/tiers';
+import { WEAR, repairCost } from '../ships/repairs';
 import { MARKET } from '../words';
 
 // A docked station's market: what it sells and buys, at what, and what's in
@@ -67,6 +68,14 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
     setSaid(done.length ? MARKET.delivered(done.reduce((n, d) => n + d.paid, 0)) : MARKET.jobWhy.short);
   };
   const jobs = market.jobs();
+  // the hull's wear (ships/repairs.js): repaired here for credits, by the ship's tiers
+  const worn = market.wearOf(crew);
+  const fix = repairCost(worn, tiersOf((key) => economy.owns(key), crew));
+  const repair = () => {
+    if (!fix || !economy.spend(fix)) return setSaid(MARKET.jobWhy.credits);
+    market.setWear(crew, 0);
+    setSaid(MARKET.repaired(fix));
+  };
   const offers = offersAt({ market, station, places, t: args.t });
   const dump = (r) => {
     const n = jettison({ ...args, good: r.id, n: 1 });
@@ -79,6 +88,14 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
         <span>{station.label ?? MARKET.type(STATION_TYPES[station.type].name)}</span>
         <span>{MARKET.hold(hold.used, hold.room)}</span>
       </div>
+      {worn > 0 && (
+        <p className="universe-market-repair">
+          <span>{MARKET.worn(Math.round(worn * 100), Math.round(WEAR.slows * worn * 100))}</span>
+          <button type="button" className="chip" disabled={economy.credits < fix} onClick={repair}>
+            {MARKET.repair(fix)}
+          </button>
+        </p>
+      )}
       <ul className="universe-market-rows">
         {rows.map((r) => (
           <li key={r.id} data-good={r.id}>
