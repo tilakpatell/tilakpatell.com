@@ -1,0 +1,1228 @@
+{
+ "view": {
+  "vw": 1440,
+  "vh": 900
+ },
+ "label": "after-all",
+ "secs": 8,
+ "extra": [],
+ "runs": [
+  {
+   "tier": "high",
+   "pose": "station",
+   "name": "the arrival’s station",
+   "where": "outside",
+   "readyS": 35.7,
+   "draws": 94,
+   "ktris": 138,
+   "progs": 41,
+   "kept": 65,
+   "textures": 50,
+   "geometries": 92,
+   "heapMB": 175,
+   "fps": 0.5,
+   "p50": 1912.2,
+   "p95": 2072.6,
+   "w1": 2072.6,
+   "max": 2073,
+   "over50": 4,
+   "over100": 4,
+   "main": 8.2,
+   "links": 0,
+   "mid": 0,
+   "texMB": 0,
+   "ratio": 1.25,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 21.51,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "high",
+   "pose": "boats",
+   "name": "the shore in the boat",
+   "where": "outside",
+   "readyS": null,
+   "draws": 109,
+   "ktris": 955,
+   "progs": 120,
+   "kept": 195,
+   "textures": 77,
+   "geometries": 159,
+   "heapMB": 197,
+   "fps": 0.2,
+   "p50": 4753.8,
+   "p95": 4753.8,
+   "w1": 4753.8,
+   "max": 4754,
+   "over50": 1,
+   "over100": 1,
+   "main": 3384.9,
+   "links": 76,
+   "mid": 0,
+   "texMB": 151,
+   "ratio": 1.25,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 21.5,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "high",
+   "pose": "lawn",
+   "name": "the lawn, mid-afternoon",
+   "where": "outside",
+   "readyS": 94.6,
+   "draws": 144,
+   "ktris": 914,
+   "progs": 106,
+   "kept": 163,
+   "textures": 78,
+   "geometries": 113,
+   "heapMB": 144,
+   "fps": 0.5,
+   "p50": 2113.4,
+   "p95": 2447.5,
+   "w1": 2447.5,
+   "max": 2448,
+   "over50": 3,
+   "over100": 3,
+   "main": 19.8,
+   "links": 12,
+   "mid": 0,
+   "texMB": 9.3,
+   "ratio": 1.25,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 15.01,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "high",
+   "pose": "lawnNight",
+   "name": "the lawn, the first night",
+   "where": "outside",
+   "readyS": null,
+   "draws": 134,
+   "ktris": 1132,
+   "progs": 113,
+   "kept": 172,
+   "textures": 84,
+   "geometries": 116,
+   "heapMB": 152,
+   "fps": 0.4,
+   "p50": 2374.4,
+   "p95": 2476,
+   "w1": 2476,
+   "max": 2476,
+   "over50": 3,
+   "over100": 3,
+   "main": 10.5,
+   "links": 0,
+   "mid": 0,
+   "texMB": 0,
+   "ratio": 1.25,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 21.51,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "high",
+   "pose": "shore",
+   "name": "the south shore, dusk",
+   "where": "outside",
+   "readyS": null,
+   "draws": 128,
+   "ktris": 1000,
+   "progs": 132,
+   "kept": 195,
+   "textures": 85,
+   "geometries": 127,
+   "heapMB": 154,
+   "fps": 0.3,
+   "p50": 2960.1,
+   "p95": 2960.1,
+   "w1": 2960.1,
+   "max": 2960,
+   "over50": 2,
+   "over100": 2,
+   "main": 14.4,
+   "links": 0,
+   "mid": 0,
+   "texMB": 0,
+   "ratio": 1.25,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 19.21,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "high",
+   "pose": "hogsmeade",
+   "name": "Hogsmeade’s street",
+   "where": "outside",
+   "readyS": null,
+   "draws": 51,
+   "ktris": 301,
+   "progs": 155,
+   "kept": 233,
+   "textures": 100,
+   "geometries": 151,
+   "heapMB": 199,
+   "fps": 0.3,
+   "p50": 3121,
+   "p95": 3121,
+   "w1": 3121,
+   "max": 3121,
+   "over50": 2,
+   "over100": 2,
+   "main": 179.7,
+   "links": 9,
+   "mid": 0,
+   "texMB": 47.2,
+   "ratio": 1.25,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 16.02,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "high",
+   "pose": "pitch",
+   "name": "the pitch in a match",
+   "where": "outside",
+   "readyS": null,
+   "draws": 104,
+   "ktris": 1170,
+   "progs": 173,
+   "kept": 202,
+   "textures": 90,
+   "geometries": 149,
+   "heapMB": 181,
+   "fps": 0.5,
+   "p50": 2200.1,
+   "p95": 2222.1,
+   "w1": 2222.1,
+   "max": 2222,
+   "over50": 4,
+   "over100": 4,
+   "main": 17.3,
+   "links": 0,
+   "mid": 0,
+   "texMB": 0,
+   "ratio": 1.25,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 14.01,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "high",
+   "pose": "greatHall",
+   "name": "the Great Hall",
+   "where": "room",
+   "readyS": null,
+   "draws": 39,
+   "ktris": 195,
+   "progs": 194,
+   "kept": 221,
+   "textures": 96,
+   "geometries": 154,
+   "heapMB": 201,
+   "fps": 0.4,
+   "p50": 2592.1,
+   "p95": 2604,
+   "w1": 2604,
+   "max": 2604,
+   "over50": 3,
+   "over100": 3,
+   "main": 143.2,
+   "links": 7,
+   "mid": 0,
+   "texMB": 7,
+   "ratio": 1.25,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 14.04,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "high",
+   "pose": "staircase",
+   "name": "the Grand Staircase",
+   "where": "room",
+   "readyS": null,
+   "draws": 55,
+   "ktris": 90,
+   "progs": 231,
+   "kept": 217,
+   "textures": 115,
+   "geometries": 161,
+   "heapMB": 218,
+   "fps": 0.7,
+   "p50": 1381.5,
+   "p95": 1786.1,
+   "w1": 1786.1,
+   "max": 1786,
+   "over50": 5,
+   "over100": 5,
+   "main": 4.8,
+   "links": 0,
+   "mid": 0,
+   "texMB": 0,
+   "ratio": 1.25,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 14.08,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "high",
+   "pose": "lawnAfter",
+   "name": "the lawn again, the rooms left",
+   "where": "outside",
+   "readyS": null,
+   "draws": 127,
+   "ktris": 1114,
+   "progs": 233,
+   "kept": 197,
+   "textures": 112,
+   "geometries": 144,
+   "heapMB": 221,
+   "fps": 0.4,
+   "p50": 2264.5,
+   "p95": 2458.4,
+   "w1": 2458.4,
+   "max": 2458,
+   "over50": 3,
+   "over100": 3,
+   "main": 13.7,
+   "links": 0,
+   "mid": 0,
+   "texMB": 0,
+   "ratio": 1.25,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 15.01,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "high",
+   "pose": "lawnTwice",
+   "name": "the lawn, the Great Hall twice more",
+   "where": "outside",
+   "readyS": null,
+   "draws": 127,
+   "ktris": 1114,
+   "progs": 282,
+   "kept": 197,
+   "textures": 114,
+   "geometries": 146,
+   "heapMB": 236,
+   "fps": 0.4,
+   "p50": 2341.9,
+   "p95": 2662.6,
+   "w1": 2662.6,
+   "max": 2663,
+   "over50": 3,
+   "over100": 3,
+   "main": 10.8,
+   "links": 0,
+   "mid": 0,
+   "texMB": 0,
+   "ratio": 1.25,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 15.01,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "low",
+   "pose": "station",
+   "name": "the arrival’s station",
+   "where": "outside",
+   "readyS": 14.6,
+   "draws": 89,
+   "ktris": 118,
+   "progs": 28,
+   "kept": 45,
+   "textures": 22,
+   "geometries": 90,
+   "heapMB": 234,
+   "fps": 2.4,
+   "p50": 427.5,
+   "p95": 520.5,
+   "w1": 520.5,
+   "max": 521,
+   "over50": 19,
+   "over100": 19,
+   "main": 3.7,
+   "links": 0,
+   "mid": 0,
+   "texMB": 0,
+   "ratio": 1,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 21.53,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "low",
+   "pose": "boats",
+   "name": "the shore in the boat",
+   "where": "outside",
+   "readyS": null,
+   "draws": 91,
+   "ktris": 266,
+   "progs": 75,
+   "kept": 126,
+   "textures": 35,
+   "geometries": 162,
+   "heapMB": 134,
+   "fps": 2.6,
+   "p50": 395.7,
+   "p95": 521.9,
+   "w1": 521.9,
+   "max": 522,
+   "over50": 20,
+   "over100": 20,
+   "main": 6,
+   "links": 2,
+   "mid": 0,
+   "texMB": 0,
+   "ratio": 1,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 21.53,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "low",
+   "pose": "lawn",
+   "name": "the lawn, mid-afternoon",
+   "where": "outside",
+   "readyS": 18,
+   "draws": 51,
+   "ktris": 89,
+   "progs": 55,
+   "kept": 86,
+   "textures": 24,
+   "geometries": 64,
+   "heapMB": 131,
+   "fps": 4.4,
+   "p50": 224,
+   "p95": 285,
+   "w1": 320.1,
+   "max": 320,
+   "over50": 34,
+   "over100": 34,
+   "main": 4,
+   "links": 0,
+   "mid": 0,
+   "texMB": 0,
+   "ratio": 1,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 15.05,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "low",
+   "pose": "lawnNight",
+   "name": "the lawn, the first night",
+   "where": "outside",
+   "readyS": null,
+   "draws": 51,
+   "ktris": 89,
+   "progs": 55,
+   "kept": 86,
+   "textures": 24,
+   "geometries": 64,
+   "heapMB": 107,
+   "fps": 4.3,
+   "p50": 226.3,
+   "p95": 290.8,
+   "w1": 304.9,
+   "max": 305,
+   "over50": 34,
+   "over100": 34,
+   "main": 4.2,
+   "links": 0,
+   "mid": 0,
+   "texMB": 0,
+   "ratio": 1,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 21.56,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "low",
+   "pose": "shore",
+   "name": "the south shore, dusk",
+   "where": "outside",
+   "readyS": null,
+   "draws": 60,
+   "ktris": 95,
+   "progs": 58,
+   "kept": 92,
+   "textures": 28,
+   "geometries": 70,
+   "heapMB": 110,
+   "fps": 3.4,
+   "p50": 283.6,
+   "p95": 334.9,
+   "w1": 399.5,
+   "max": 400,
+   "over50": 27,
+   "over100": 27,
+   "main": 3.6,
+   "links": 0,
+   "mid": 0,
+   "texMB": 0,
+   "ratio": 1,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 19.24,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "low",
+   "pose": "hogsmeade",
+   "name": "Hogsmeade’s street",
+   "where": "outside",
+   "readyS": null,
+   "draws": 41,
+   "ktris": 80,
+   "progs": 80,
+   "kept": 128,
+   "textures": 39,
+   "geometries": 96,
+   "heapMB": 136,
+   "fps": 3.6,
+   "p50": 274.3,
+   "p95": 350.5,
+   "w1": 379,
+   "max": 379,
+   "over50": 29,
+   "over100": 29,
+   "main": 2.7,
+   "links": 0,
+   "mid": 0,
+   "texMB": 0,
+   "ratio": 1,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 16.06,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "low",
+   "pose": "pitch",
+   "name": "the pitch in a match",
+   "where": "outside",
+   "readyS": null,
+   "draws": 47,
+   "ktris": 120,
+   "progs": 85,
+   "kept": 97,
+   "textures": 28,
+   "geometries": 88,
+   "heapMB": 131,
+   "fps": 3.8,
+   "p50": 262.6,
+   "p95": 341.3,
+   "w1": 353.8,
+   "max": 354,
+   "over50": 30,
+   "over100": 30,
+   "main": 3.3,
+   "links": 0,
+   "mid": 0,
+   "texMB": 0,
+   "ratio": 1,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 14.05,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "low",
+   "pose": "greatHall",
+   "name": "the Great Hall",
+   "where": "room",
+   "readyS": null,
+   "draws": 76,
+   "ktris": 264,
+   "progs": 126,
+   "kept": 151,
+   "textures": 57,
+   "geometries": 131,
+   "heapMB": 181,
+   "fps": 2.2,
+   "p50": 456.2,
+   "p95": 767.4,
+   "w1": 767.4,
+   "max": 767,
+   "over50": 18,
+   "over100": 18,
+   "main": 6.1,
+   "links": 7,
+   "mid": 0,
+   "texMB": 16.3,
+   "ratio": 1,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 14.11,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "low",
+   "pose": "staircase",
+   "name": "the Grand Staircase",
+   "where": "room",
+   "readyS": null,
+   "draws": 54,
+   "ktris": 90,
+   "progs": 142,
+   "kept": 109,
+   "textures": 54,
+   "geometries": 104,
+   "heapMB": 146,
+   "fps": 5.4,
+   "p50": 181.9,
+   "p95": 229.4,
+   "w1": 294.3,
+   "max": 294,
+   "over50": 42,
+   "over100": 42,
+   "main": 2.7,
+   "links": 0,
+   "mid": 0,
+   "texMB": 0,
+   "ratio": 1,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 14.2,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "low",
+   "pose": "lawnAfter",
+   "name": "the lawn again, the rooms left",
+   "where": "outside",
+   "readyS": null,
+   "draws": 45,
+   "ktris": 83,
+   "progs": 144,
+   "kept": 92,
+   "textures": 51,
+   "geometries": 87,
+   "heapMB": 147,
+   "fps": 4.2,
+   "p50": 236,
+   "p95": 327,
+   "w1": 334.2,
+   "max": 334,
+   "over50": 33,
+   "over100": 33,
+   "main": 3.6,
+   "links": 0,
+   "mid": 0,
+   "texMB": 0,
+   "ratio": 1,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 15.06,
+   "failed": null,
+   "errors": []
+  },
+  {
+   "tier": "low",
+   "pose": "lawnTwice",
+   "name": "the lawn, the Great Hall twice more",
+   "where": "outside",
+   "readyS": null,
+   "draws": 45,
+   "ktris": 83,
+   "progs": 240,
+   "kept": 92,
+   "textures": 53,
+   "geometries": 89,
+   "heapMB": 156,
+   "fps": 4.4,
+   "p50": 221,
+   "p95": 288.6,
+   "w1": 308.9,
+   "max": 309,
+   "over50": 35,
+   "over100": 35,
+   "main": 3.5,
+   "links": 0,
+   "mid": 0,
+   "texMB": 0,
+   "ratio": 1,
+   "level": 0,
+   "backend": "nodes-webgl",
+   "hour": 15.06,
+   "failed": null,
+   "errors": []
+  }
+ ],
+ "downloads": [
+  {
+   "tier": "high",
+   "bootMB": 11.4,
+   "walkedMB": 15.9,
+   "over": [
+    "high: the boot slice fetched 11.4 MB, over 10"
+   ]
+  },
+  {
+   "tier": "low",
+   "bootMB": 4,
+   "walkedMB": 6,
+   "over": []
+  }
+ ],
+ "boot": {
+  "high": [
+   {
+    "url": "/cc0/galaxy/needles/normal.webp",
+    "kb": 503
+   },
+   {
+    "url": "/cc0/galaxy/needles/color.webp",
+    "kb": 454
+   },
+   {
+    "url": "/kit/hogwarts/birch.glb",
+    "kb": 437
+   },
+   {
+    "url": "/cc0/galaxy/gravel/color.webp",
+    "kb": 413
+   },
+   {
+    "url": "/models/middleearth/cast/sam.glb",
+    "kb": 401
+   },
+   {
+    "url": "/cc0/galaxy/grass/normal.webp",
+    "kb": 399
+   },
+   {
+    "url": "/cc0/galaxy/bark/color.webp",
+    "kb": 380
+   },
+   {
+    "url": "/cc0/galaxy/gravel/normal.webp",
+    "kb": 365
+   },
+   {
+    "url": "/cc0/castle/ashlar/color.webp",
+    "kb": 350
+   },
+   {
+    "url": "/models/middleearth/cast/hobbit.glb",
+    "kb": 349
+   },
+   {
+    "url": "/models/middleearth/cast/merry.glb",
+    "kb": 344
+   },
+   {
+    "url": "/kit/hogwarts/pine.glb",
+    "kb": 339
+   },
+   {
+    "url": "/models/middleearth/cast/rosie.glb",
+    "kb": 336
+   },
+   {
+    "url": "/kit/hogwarts/giantpine.glb",
+    "kb": 335
+   },
+   {
+    "url": "/models/hogwarts/cast/hagrid.glb",
+    "kb": 327
+   },
+   {
+    "url": "/cc0/galaxy/grass/color.webp",
+    "kb": 323
+   },
+   {
+    "url": "/cc0/galaxy/tiles/color.webp",
+    "kb": 309
+   },
+   {
+    "url": "/cc0/castle/rubble/normal.webp",
+    "kb": 298
+   },
+   {
+    "url": "/kit/hogwarts/commontree.glb",
+    "kb": 293
+   },
+   {
+    "url": "/cc0/castle/rubble/color.webp",
+    "kb": 278
+   },
+   {
+    "url": "/models/hogwarts/cast/mcgonagall.glb",
+    "kb": 278
+   },
+   {
+    "url": "/cc0/galaxy/bark/normal.webp",
+    "kb": 277
+   },
+   {
+    "url": "/cc0/galaxy/rock/normal.webp",
+    "kb": 277
+   },
+   {
+    "url": "/cc0/galaxy/stone/color.webp",
+    "kb": 276
+   },
+   {
+    "url": "/cc0/castle/ashlar/normal.webp",
+    "kb": 275
+   },
+   {
+    "url": "/cc0/galaxy/rock/color.webp",
+    "kb": 271
+   },
+   {
+    "url": "/cc0/galaxy/stone/normal.webp",
+    "kb": 241
+   },
+   {
+    "url": "/cc0/galaxy/metal/color.webp",
+    "kb": 231
+   },
+   {
+    "url": "/cc0/galaxy/wood/color.webp",
+    "kb": 192
+   },
+   {
+    "url": "/cc0/castle/slate/color.webp",
+    "kb": 165
+   },
+   {
+    "url": "/kit/hogwarts/bush.glb",
+    "kb": 132
+   },
+   {
+    "url": "/kit/hogwarts/rock.glb",
+    "kb": 126
+   },
+   {
+    "url": "/kit/hogwarts/flower.glb",
+    "kb": 120
+   },
+   {
+    "url": "/cc0/castle/slate/normal.webp",
+    "kb": 106
+   },
+   {
+    "url": "/models/middleearth/cast/sam-idle.glb",
+    "kb": 68
+   },
+   {
+    "url": "/models/middleearth/cast/merry-idle.glb",
+    "kb": 67
+   },
+   {
+    "url": "/models/middleearth/cast/hobbit-idle.glb",
+    "kb": 67
+   },
+   {
+    "url": "/models/middleearth/cast/rosie-idle.glb",
+    "kb": 67
+   },
+   {
+    "url": "/cc0/castle/rubble/arm.webp",
+    "kb": 63
+   },
+   {
+    "url": "/kit/hogwarts/fern.glb",
+    "kb": 61
+   },
+   {
+    "url": "/kit/hogwarts/pebble.glb",
+    "kb": 59
+   },
+   {
+    "url": "/cc0/galaxy/metal/arm.webp",
+    "kb": 57
+   },
+   {
+    "url": "/cc0/galaxy/wood/normal.webp",
+    "kb": 52
+   },
+   {
+    "url": "/cc0/galaxy/gravel/arm.webp",
+    "kb": 50
+   },
+   {
+    "url": "/games/meshy/act-sit.cheer.glb",
+    "kb": 49
+   },
+   {
+    "url": "/cc0/galaxy/bark/arm.webp",
+    "kb": 43
+   },
+   {
+    "url": "/cc0/galaxy/needles/arm.webp",
+    "kb": 43
+   },
+   {
+    "url": "/public/textures/galaxy/bf2017/index.json",
+    "kb": 41
+   },
+   {
+    "url": "/cc0/castle/slate/arm.webp",
+    "kb": 34
+   },
+   {
+    "url": "/cc0/galaxy/stone/arm.webp",
+    "kb": 30
+   },
+   {
+    "url": "/models/middleearth/cast/sam-walk.glb",
+    "kb": 30
+   },
+   {
+    "url": "/models/middleearth/cast/hobbit-walk.glb",
+    "kb": 30
+   },
+   {
+    "url": "/models/middleearth/cast/merry-walk.glb",
+    "kb": 29
+   },
+   {
+    "url": "/models/middleearth/cast/rosie-walk.glb",
+    "kb": 29
+   },
+   {
+    "url": "/models/hogwarts/cast/mcgonagall-walk.glb",
+    "kb": 28
+   },
+   {
+    "url": "/public/cc0/galaxy/index.json",
+    "kb": 26
+   },
+   {
+    "url": "/models/middleearth/cast/hobbit-run.glb",
+    "kb": 25
+   },
+   {
+    "url": "/models/hogwarts/cast/mcgonagall-run.glb",
+    "kb": 25
+   },
+   {
+    "url": "/models/middleearth/cast/sam-run.glb",
+    "kb": 25
+   },
+   {
+    "url": "/models/middleearth/cast/rosie-run.glb",
+    "kb": 25
+   },
+   {
+    "url": "/models/middleearth/cast/merry-run.glb",
+    "kb": 25
+   },
+   {
+    "url": "/games/meshy/ual-lantern.glb",
+    "kb": 24
+   },
+   {
+    "url": "/models/hogwarts/cast/hagrid-idle.glb",
+    "kb": 23
+   },
+   {
+    "url": "/models/hogwarts/cast/mcgonagall-idle.glb",
+    "kb": 23
+   },
+   {
+    "url": "/cc0/galaxy/tiles/arm.webp",
+    "kb": 22
+   },
+   {
+    "url": "/kit/hogwarts/grass.glb",
+    "kb": 21
+   },
+   {
+    "url": "/cc0/castle/ashlar/arm.webp",
+    "kb": 21
+   },
+   {
+    "url": "/models/hogwarts/cast/hagrid-walk.glb",
+    "kb": 20
+   },
+   {
+    "url": "/games/meshy/ual-sit.idle.glb",
+    "kb": 19
+   },
+   {
+    "url": "/cc0/galaxy/grass/arm.webp",
+    "kb": 18
+   },
+   {
+    "url": "/games/meshy/ual-sit.enter.glb",
+    "kb": 17
+   },
+   {
+    "url": "/models/hogwarts/cast/hagrid-run.glb",
+    "kb": 16
+   },
+   {
+    "url": "/fonts/basic-script/BasicScript.woff",
+    "kb": 15
+   },
+   {
+    "url": "/cc0/galaxy/metal/normal.webp",
+    "kb": 11
+   },
+   {
+    "url": "/cc0/galaxy/tiles/normal.webp",
+    "kb": 11
+   },
+   {
+    "url": "/cc0/galaxy/wood/arm.webp",
+    "kb": 8
+   },
+   {
+    "url": "/cc0/galaxy/rock/arm.webp",
+    "kb": 8
+   },
+   {
+    "url": "/kit/hogwarts/index.json",
+    "kb": 7
+   },
+   {
+    "url": "/packs/index.json",
+    "kb": 6
+   },
+   {
+    "url": "/models/hogwarts/cast/cast.json",
+    "kb": 5
+   },
+   {
+    "url": "/icon.svg",
+    "kb": 0
+   }
+  ],
+  "low": [
+   {
+    "url": "/kit/hogwarts/birch.glb",
+    "kb": 437
+   },
+   {
+    "url": "/models/middleearth/cast/sam.glb",
+    "kb": 401
+   },
+   {
+    "url": "/models/middleearth/cast/hobbit.glb",
+    "kb": 349
+   },
+   {
+    "url": "/models/middleearth/cast/merry.glb",
+    "kb": 344
+   },
+   {
+    "url": "/kit/hogwarts/pine.glb",
+    "kb": 339
+   },
+   {
+    "url": "/models/middleearth/cast/rosie.glb",
+    "kb": 336
+   },
+   {
+    "url": "/kit/hogwarts/giantpine.glb",
+    "kb": 335
+   },
+   {
+    "url": "/kit/hogwarts/commontree.glb",
+    "kb": 293
+   },
+   {
+    "url": "/kit/hogwarts/bush.glb",
+    "kb": 132
+   },
+   {
+    "url": "/kit/hogwarts/rock.glb",
+    "kb": 126
+   },
+   {
+    "url": "/models/hogwarts/cast/mcgonagall.lo.glb",
+    "kb": 113
+   },
+   {
+    "url": "/models/hogwarts/cast/hagrid.lo.glb",
+    "kb": 105
+   },
+   {
+    "url": "/models/middleearth/cast/sam-idle.glb",
+    "kb": 68
+   },
+   {
+    "url": "/models/middleearth/cast/merry-idle.glb",
+    "kb": 67
+   },
+   {
+    "url": "/models/middleearth/cast/hobbit-idle.glb",
+    "kb": 67
+   },
+   {
+    "url": "/models/middleearth/cast/rosie-idle.glb",
+    "kb": 67
+   },
+   {
+    "url": "/games/meshy/act-sit.cheer.glb",
+    "kb": 49
+   },
+   {
+    "url": "/public/textures/galaxy/bf2017/index.json",
+    "kb": 41
+   },
+   {
+    "url": "/models/middleearth/cast/sam-walk.glb",
+    "kb": 30
+   },
+   {
+    "url": "/models/middleearth/cast/hobbit-walk.glb",
+    "kb": 30
+   },
+   {
+    "url": "/models/middleearth/cast/merry-walk.glb",
+    "kb": 29
+   },
+   {
+    "url": "/models/middleearth/cast/rosie-walk.glb",
+    "kb": 29
+   },
+   {
+    "url": "/models/hogwarts/cast/mcgonagall-walk.glb",
+    "kb": 28
+   },
+   {
+    "url": "/public/cc0/galaxy/index.json",
+    "kb": 26
+   },
+   {
+    "url": "/models/middleearth/cast/hobbit-run.glb",
+    "kb": 25
+   },
+   {
+    "url": "/models/hogwarts/cast/mcgonagall-run.glb",
+    "kb": 25
+   },
+   {
+    "url": "/models/middleearth/cast/sam-run.glb",
+    "kb": 25
+   },
+   {
+    "url": "/models/middleearth/cast/rosie-run.glb",
+    "kb": 25
+   },
+   {
+    "url": "/models/middleearth/cast/merry-run.glb",
+    "kb": 25
+   },
+   {
+    "url": "/games/meshy/ual-lantern.glb",
+    "kb": 24
+   },
+   {
+    "url": "/models/hogwarts/cast/hagrid-idle.glb",
+    "kb": 23
+   },
+   {
+    "url": "/models/hogwarts/cast/mcgonagall-idle.glb",
+    "kb": 23
+   },
+   {
+    "url": "/models/hogwarts/cast/hagrid-walk.glb",
+    "kb": 20
+   },
+   {
+    "url": "/games/meshy/ual-sit.idle.glb",
+    "kb": 19
+   },
+   {
+    "url": "/games/meshy/ual-sit.enter.glb",
+    "kb": 17
+   },
+   {
+    "url": "/models/hogwarts/cast/hagrid-run.glb",
+    "kb": 16
+   },
+   {
+    "url": "/fonts/basic-script/BasicScript.woff",
+    "kb": 15
+   },
+   {
+    "url": "/kit/hogwarts/index.json",
+    "kb": 7
+   },
+   {
+    "url": "/packs/index.json",
+    "kb": 6
+   },
+   {
+    "url": "/models/hogwarts/cast/cast.json",
+    "kb": 5
+   },
+   {
+    "url": "/icon.svg",
+    "kb": 0
+   }
+  ]
+ },
+ "failures": [
+  "high: the boot slice fetched 11.4 MB, over 10"
+ ],
+ "budget": {
+  "outside": {
+   "high": {
+    "draws": 400,
+    "tris": 1400000
+   },
+   "low": {
+    "draws": 220,
+    "tris": 450000
+   }
+  },
+  "room": {
+   "high": {
+    "draws": 300,
+    "tris": 800000
+   },
+   "low": {
+    "draws": 300,
+    "tris": 800000
+   }
+  }
+ }
+}
