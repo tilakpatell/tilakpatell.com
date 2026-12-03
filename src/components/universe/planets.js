@@ -27,7 +27,8 @@ import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { gltfLoader } from '../../lib/three/gltf';
 import { SWIRL_GLSL } from '../../lib/three/swirl';
 import { globeData } from '../travel/globe3d/data';
-import { facing, fit, glowMat, orbit, paint, rng, rounded } from './kit';
+import { facing, fit, glowMat, hull, orbit, paint, rng, rounded } from './kit';
+import { POSITIONS } from './layout';
 import { STATIONS } from './stations';
 import { RM_WORLDS } from './rmWorlds';
 import { buildGateway } from '../galaxy/gateway';
@@ -242,21 +243,24 @@ const BUILDERS = {
   starwars(p, { u, T }) {
     const r = u.size;
     // not a planet: the way into a galaxy far, far away (galaxy/gateway.js),
-    // the galaxy itself in miniature behind a hyperspace gate; the painted
+    // the galaxy itself in miniature round a hyperspace gate, its station
+    // plated as the map's are and its front turned toward home; the painted
     // sphere stays, unseen, for what a place needs one for
     p.body.material.visible = false;
-    const gate = buildGateway(r, { small: T.small });
+    const [hx, , hz] = POSITIONS[u.id];
+    const gate = buildGateway(r, { small: T.small, hull: (colour, o) => hull(T, colour, o), face: [-hx, 0, -hz] });
     p.group.add(gate.group);
     p.tick.push((t, camera) => gate.update(t, camera));
 
     // a Republic attack cruiser further out (the site owner's Meshy model,
     // when it comes; its nose is −x, so a quarter turn points it the way the
-    // orbit goes). Slave I is about too, as traffic (traffic.js)
-    const far = orbit(p.group, { radius: r * 1.38, tilt: 0.12, yaw: 0.8, speed: 0.14, phase: 4.1 });
+    // orbit goes). Slave I is about too, as traffic (traffic.js). All three
+    // go round outside the gate's frame (gatewayPlan.js: it reaches 1.41)
+    const far = orbit(p.group, { radius: r * 1.95, tilt: 0.12, yaw: 0.8, speed: 0.1, phase: 4.1 });
     p.orbits.push(far);
     // and two Star Destroyers on station round it (the site owner's model;
     // its nose is −z, the way an orbit's holder travels)
-    const guard = [orbit(p.group, { radius: r * 1.3, tilt: -0.1, yaw: 2.4, speed: 0.1, phase: 0.6 }), orbit(p.group, { radius: r * 1.34, tilt: 0.2, yaw: 4.0, speed: 0.09, phase: 3.3 })];
+    const guard = [orbit(p.group, { radius: r * 1.72, tilt: -0.1, yaw: 2.4, speed: 0.075, phase: 0.6 }), orbit(p.group, { radius: r * 1.82, tilt: 0.2, yaw: 4.0, speed: 0.068, phase: 3.3 })];
     p.orbits.push(...guard);
     p.slots = {
       cruiser: { holder: far.holder, size: r * 0.14, turn: [0, -Math.PI / 2, -0.1], sway: 0.08 },

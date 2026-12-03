@@ -731,7 +731,7 @@ export async function create(canvas, ctx) {
   const smashed = new Map(rockFields.map((f) => [f.id, new Map()]));
   map.add(deep.group);
   // the portals between the map's sectors (sectorPortals.js; flown through below: portalThrough)
-  const sectorPortals = createSectorPortals(map);
+  const sectorPortals = createSectorPortals(map, { small });
   const pulls = createPulls(map, { model: () => state.model, note: (text) => (state.note = { text, until: wall() + 3 }), emit: (e) => emit(e), through: (id) => cross(() => portalThrough(id)), reduced, tide: (s) => events.pull(s) });
   // and Rick's portal gun's, fired from the cruiser in flight (gunPortal.js; flown through below: gunThrough)
   const gunPortal = createGunPortal(map);

@@ -1,75 +1,57 @@
 // The portals between the map's sectors, drawn (portals.js has the numbers,
-// scene.js the transit): each a Rick portal as the show draws it, the C-137
-// page's swirl (rickmorty/swirl.js's portal()) always turned to the camera,
-// a wide green haze round it so it's seen from far off, and a slow ring of
-// sparks drifting in. Space scenery, so it's all shaders: no model.
+// scene.js the transit): each a Rick portal as the show draws it, at the
+// size of a moon, always turned to the camera. Its face is a cel in the
+// show's own greens (sectorPortalsGlsl.js): goo wound into a spiral down to
+// the light at the bottom, flecks riding in, a pale lip that lumps, ripples
+// and throws drops off; round it a close glow and a wide faint haze so it's
+// found from far off; and gobs of goo falling into it on a tightening
+// spiral, in front of it and behind, so it has depth as you come round it.
+// Space scenery, so it's all shaders: no model.
 //
-// createSectorPortals(parent) → { update(t, camera), dispose() }
+// createSectorPortals(parent, { small }) → { group, update(t, camera), dispose() }
 
 import * as THREE from 'three';
 import { PORTALS } from './portals';
-import { SWIRL_GLSL } from '../rickmorty/swirl';
+import { FACE_FRAG, GOB_FRAG, GOB_VERT, HAZE_FRAG, VERT } from './sectorPortalsGlsl';
 
-const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
-const SWIRL_FRAG = `
-uniform float uTime;
-uniform float uSeed;
-varying vec2 vUv;
-${SWIRL_GLSL}
-void main() {
-  vec4 c = portal((vUv * 2.0 - 1.0) * 1.3, uTime, 1.0, uSeed);
-  if (c.a < 0.004) discard;
-  gl_FragColor = vec4(c.rgb * 1.6, c.a);
-  #include <colorspace_fragment>
-}`;
-// the haze: soft, wide, breathing a little
-const HAZE_FRAG = `
-uniform float uTime;
-varying vec2 vUv;
-void main() {
-  float r = length(vUv * 2.0 - 1.0);
-  float a = (exp(-r * r * 5.0) * 0.55 + exp(-r * r * 18.0) * 0.4) * (0.85 + 0.15 * sin(uTime * 1.7));
-  gl_FragColor = vec4(vec3(0.35, 1.0, 0.45) * a, a);
-}`;
-// the sparks: a ring of flecks spiralling in
-const SPARK_FRAG = `
-uniform float uTime;
-varying vec2 vUv;
-float h(float n) { return fract(sin(n) * 43758.5453); }
-void main() {
-  vec2 o = vUv * 2.0 - 1.0;
-  float r = length(o);
-  float a = atan(o.y, o.x);
-  float c = 0.0;
-  for (int i = 0; i < 14; i++) {
-    float f = float(i);
-    float k = fract(h(f * 7.1) - uTime * (0.08 + h(f) * 0.06));
-    float rr = mix(0.35, 0.98, k);
-    float aa = h(f * 3.3) * 6.2832 + uTime * 0.6 + (1.0 - k) * 2.0;
-    vec2 p = vec2(cos(aa), sin(aa)) * rr;
-    c += exp(-dot(o - p, o - p) * 1600.0) * smoothstep(0.0, 0.3, k) * smoothstep(1.0, 0.8, k);
-  }
-  c *= smoothstep(1.0, 0.9, r);
-  gl_FragColor = vec4(vec3(0.75, 1.0, 0.6) * c, c);
-}`;
+const LIP = 0.92; // the lip's radius, in the portal's own (the face's lumps and splashes stand out past it)
+const REACH = 1.95; // the face's quad, in lip radii: room for the drops it flings off
+const GOBS = 46;
+const GOBS_SMALL = 18;
 
-export function createSectorPortals(parent) {
+// a gob's seed: [where in its fall it starts, its angle, how far off the plane, its size (lip radii)]
+function gobSeeds(n, seed) {
+  let s = (seed * 2654435761) >>> 0 || 1;
+  const rand = () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+  const out = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) out.set([rand(), rand(), rand(), 0.02 + rand() ** 3 * 0.055], i * 4);
+  return out;
+}
+
+export function createSectorPortals(parent, { small = false } = {}) {
   const group = new THREE.Group();
   group.name = 'sector-portals';
   parent.add(group);
   const owned = [];
   const own = (x) => (owned.push(x), x);
   const uTime = { value: 0 };
+  const OCTAVES = small ? 3 : 5;
   const premultiplied = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation };
-  const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false };
+  const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+  const shader = (o) => own(new THREE.ShaderMaterial({ vertexShader: VERT, side: THREE.DoubleSide, toneMapped: false, ...o, uniforms: { uTime, ...o.uniforms }, defines: { OCTAVES, ...o.defines } }));
   const plane = own(new THREE.PlaneGeometry(1, 1));
+  const ball = own(new THREE.IcosahedronGeometry(1, small ? 1 : 2));
   const faces = [];
   PORTALS.forEach((p, i) => {
     const g = new THREE.Group();
     g.name = `portal-${p.id}`;
     g.position.set(...p.at);
-    const layer = (frag, size, order, blend, extra = {}) => {
-      const m = new THREE.Mesh(plane, own(new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms: { uTime, ...extra }, side: THREE.DoubleSide, ...blend })));
+    const uSeed = { value: 2.3 + i * 1.7 };
+    const layer = (material, size, order) => {
+      const m = new THREE.Mesh(plane, material);
       m.scale.setScalar(size);
       m.renderOrder = order;
       m.frustumCulled = false;
@@ -77,9 +59,23 @@ export function createSectorPortals(parent) {
       return m;
     };
     const r = p.show ?? p.r; // (the Curve Rift's is drawn far bigger than it takes you: deep.js)
-    layer(HAZE_FRAG, r * (p.show ? 3.4 : 7), 1, additive); // (a big one's glow kept close: it sits in the dark, not lights it)
-    layer(SWIRL_FRAG, r * 2.4, 3, premultiplied, { uSeed: { value: 2.3 + i * 1.7 } });
-    layer(SPARK_FRAG, r * 3.2, 4, additive);
+    layer(shader({ fragmentShader: HAZE_FRAG, uniforms: { uSeed }, ...additive }), r * (p.show ? 5 : 8), 1); // (a big one's kept close: it sits in the dark, not lights it)
+    layer(shader({ fragmentShader: FACE_FRAG, uniforms: { uSeed, uReach: { value: REACH } }, defines: { DROPS: small ? 7 : 12 }, ...premultiplied }), r * 2 * LIP * REACH, 3);
+
+    // the goo falling in: one ball, drawn once for every gob, each placed by the shader from its seed
+    const n = small ? GOBS_SMALL : GOBS;
+    const geo = own(new THREE.InstancedBufferGeometry());
+    geo.index = ball.index;
+    geo.setAttribute('position', ball.getAttribute('position'));
+    geo.setAttribute('normal', ball.getAttribute('normal'));
+    geo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(gobSeeds(n, i + 1), 4));
+    geo.instanceCount = n;
+    const gobs = new THREE.Mesh(geo, shader({ vertexShader: GOB_VERT, fragmentShader: GOB_FRAG, side: THREE.FrontSide }));
+    gobs.scale.setScalar(r * LIP); // (the shader works in lip radii)
+    gobs.frustumCulled = false; // (its instances are placed in the shader: the ball's own bounds say nothing)
+    gobs.renderOrder = 2;
+    g.add(gobs);
+
     group.add(g);
     faces.push({ g, lopsided: Boolean(p.show), seed: i * 1.7 });
   });
