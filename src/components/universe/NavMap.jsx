@@ -91,10 +91,12 @@ import './navmap.css';
 // look's colour with its traits' tags: a planet the chart's answer has as
 // well is one mark, where()'s, which gives way to the core as every
 // generated place does.
-// The Expanse has no names of its own on the chart: it goes on for ever, so
-// the open plane is what's picked. A click on no place picks the star system
-// of the sector under the hand (chart/spot.js), a card and a sight like any
-// place's, its course plotted while the scene finds it.
+// The Expanse goes on for ever, so only its major areas have names on the
+// chart (chart/areaMarks.js: a few in sight at any zoom) and the open plane
+// is what's picked. A click on no place picks the star system of the sector
+// under the hand (chart/spot.js), a card and a sight like any place's, its
+// course plotted while the scene finds it; a major area's name picks the one
+// at its middle.
 
 const ICONS = { hyper: RiFlashlightFill, super: RiSpeedUpFill, cruise: RiRocket2Fill };
 // a phone's width (the stylesheet's own): the list first, the chart a tap away
@@ -301,6 +303,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // has no system to stand for it) the ship is driven there, by the helm; a sector further off is a jump, so a
   // click picks its star system (chart/spot.js), found by the scene as a place far off is, and a second click
   // there goes. What holds the helm leaves the pick, where there is one.
+  // (a major area's name is a click at its middle)
   const pickSpot = (at) => {
     const id = fetchPlace ? spotPick(at, charted.marks) : null;
     if (!helm.why && (!id || spotNear(at, now?.ship))) return helm.sail([at[0], at[2]]);

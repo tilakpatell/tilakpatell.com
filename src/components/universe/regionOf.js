@@ -4,16 +4,19 @@
 // (lib/space/regions.js), forever. Pure, tested in Node. Loading this
 // hands it to the market (market/areas.js's setRegions), and the scene
 // takes areaOf from here so it does; regionNote is what the HUD says on
-// crossing into a sector. The Core and the neighbourhoods have names; a
-// generated region has none (the Expanse goes on for ever, and nothing out
-// there is titled), so its sectors are said by their numbers, as the chart
-// reads them.
+// crossing into a sector. The Core and the neighbourhoods have names; of the
+// Expanse's generated regions only a major area has one (lib/space/regions.js:
+// one region in each block of 18 sectors a side, so a name is rare), said once
+// as the ship crosses into it; every other sector out there is said by its
+// number, as the chart reads it.
 //
 // regionOf([sx, sy, sz]) → { id, kind: 'core' | 'neighbourhood' | 'portal' | a region kind, name?, danger, richness }
 //   (the two portals' neighbourhoods, the Maelstrom and the Curve Rift, are kind 'portal': the market's;
-//   a generated region has no name)
-// regionNote(sectorKey) → 'Hero Reach · E:9,2' in a neighbourhood, 'Sector 4, 0, 1' out in the Expanse,
-//   or null for the Core and for no sector
+//   a generated region has a name only when it's a major area)
+// regionNote(sectorKey, from?) → 'Hero Reach · E:9,2' in a neighbourhood; out in the Expanse 'Sector 4, 0, 1',
+//   or 'The Dunara Graveyard · Sector 4, 0, 1' crossing into a major area from outside it (`from`: the
+//   sector the ship was in, so a flight through its nine sectors names it once); null for the Core and
+//   for no sector
 // areaOf: market/areas.js's, with these regions in
 
 import { generatedRegion } from '../../lib/space/regions';
@@ -39,12 +42,16 @@ export function regionOf(sector) {
   return generatedRegion(sector);
 }
 
-export function regionNote(key) {
+const GENERATED = /^R:/;
+export function regionNote(key, from = null) {
   const at = parseSectorKey(key);
   if (!at) return null;
   const r = regionOf(at);
   if (r.kind === 'core') return null;
-  return r.name ? `${r.name} · ${key}` : CHART_WORDS.sector(at);
+  if (!GENERATED.test(r.id)) return `${r.name} · ${key}`;
+  const was = parseSectorKey(from);
+  const inside = was !== null && regionOf(was).id === r.id;
+  return r.name && !inside ? `${r.name} · ${CHART_WORDS.sector(at)}` : CHART_WORDS.sector(at);
 }
 
 setRegions(regionOf);
