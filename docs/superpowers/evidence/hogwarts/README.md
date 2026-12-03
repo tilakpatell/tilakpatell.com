@@ -251,6 +251,19 @@ What the world fetches up to fifteen seconds after its first frame, from a cold 
 
 What #1386 fetched at the lawn: the boathouse’s middle cut (1.41) and light cut (0.59), the pitch’s towers (0.70), the Willow’s middle (0.46) and light cut (0.16), the greenhouses (0.25), the boats (0.13), the stones. What was wrong: both cuts of a model were fetched as soon as it was within 470 m. Now a model’s light cut is fetched within 330 m (the boathouse and its boats, under their cliff, within 200 m) and its middle cut only within 150 m; nothing is drawn past 320 m. What is left at the lawn is the towers’ and the greenhouses’ light cuts, both in sight from the start. On a first visit the grounds’ models are not fetched at all during the arrival; the rest of that download (the cast, the trees’ kit, the ground’s scans) is other lanes’.
 
+### The castle’s scans, out of a first visit’s boot
+
+The same log on main `03743c0e5` and with the castle’s three scans (`/cc0/castle`, 1.55 MB) fetched when the castle is first in reach rather than when the world opens:
+
+| visit | tier | main: all assets | of which the castle’s scans | this: all assets | of which the castle’s scans |
+| --- | --- | ---: | ---: | ---: | ---: |
+| first (the arrival) | high | 13.07 MB | 1.55 MB | 11.52 MB | 0 |
+| returning (the lawn) | high | 12.77 MB | 1.55 MB | 12.77 MB | 1.55 MB |
+| first (the arrival) | low | 5.54 MB | 0 | 5.54 MB | 0 |
+| returning (the lawn) | low | 3.21 MB | 0 | 3.21 MB | 0 |
+
+A returning visitor stands within the castle’s reach, so fetches them at once as before; the far cut is drawn until they are in and the near castle after, so it never stands in its stand-in grey. `l2-boot-noon.webp`: the lawn’s start at noon at the first frame and two seconds in, main above and this below.
+
 ## The cast whole, and the hall inside its budget (2026-12-03, pull request #1397)
 
 Lane 1’s second slice. The method for the figures: a bare page that loads one model on a classic renderer with one light (no world, no ink line, no shadows), so a fault that shows there is the model’s and one that only shows in the world is the world’s; then the same figure in the world, close, on `high`, `mid` and `low`.
@@ -382,6 +395,91 @@ Shot through the development hook in the container (software GL, `high`, 960x540
 After only: the station’s wide ![](l4-station-wide.webp) the way down to the boats (it looked at a wall before) ![](l4-path-after.webp) under the cliff (it was black before: the boats had run off their route) ![](l4-cliff-after.webp) the street under snow ![](l4-snow-after.webp) the road’s post on the grounds ![](l4-road.webp) the Sorting with the Hat’s model ![](l4-sorting.webp) Honeydukes under the rooms’ host ![](l4-honeydukes-room.webp)
 
 Counted in the final merge: Honeydukes in and out three times leaves 134 geometries, 93 textures and 203 programs after each; the Hog’s Head 95, 96, 96 textures. The Hat’s model is first asked for at the steps (no request through the station’s part). Shader links through a played ride from the platform into the lake: 60 under the black held at the platform’s end, 11 under black and 3 half veiled in the path’s first second, 3 with the picture showing.
+
+## The follow-up to the cast’s slice (2026-12-03)
+
+### The nature kit as the grounds use it
+
+The kit ships a family a file, and the grounds plant sixteen of its 116 models. `scripts/hogwarts-kit.mjs` writes those sixteen, each with its far cut, to `public/kit/hogwarts/` (the kit’s own files are not touched: the galaxy’s surfaces, the Road, the Expanse and Hogsmeade’s pines read them as they did), and the grounds’ scatter and shore load that pack. By the network’s log, a first visit on `high`, the address to the boats (`node scripts/hogwarts-check.mjs station boats shore`, 960 × 600):
+
+| | the kit’s files | the boot slice |
+| --- | ---: | ---: |
+| `main` (e98c32c85) | 4.9 MB | 14.8 MB |
+| with the grounds’ own pack | 1.9 MB | 11.8 MB |
+
+By file: `giantpine.glb` 1,242 → 335 KB (one giant pine of five), `birch.glb` 1,158 → 437, `commontree.glb` 770 → 293, `pine.glb` 564 → 339 (three of five), `bush.glb` 444 → 132, `flower.glb` 297 → 120, `grass.glb` 83 → 21, `pebble.glb` 116 → 59, `rock.glb` 157 → 126, `fern.glb` 69 → 61. The same view of the lakeside’s trees on the kit’s own files and on the grounds’ pack: 22 pools and 5,638 instances both times, 254 of 576,000 pixels different by more than a sixteenth (the wind and the clouds).
+
+![](kit-subset-trees.webp)
+
+What is left of the boot slice’s 11.8 MB: the scans 6.9 (the ground’s and the trees’ 5.3: needles 1.0, gravel 0.8, grass 0.7, bark 0.7, rock 0.6, stone 0.5, tiles, metal, wood; the castle’s 1.6), the crowd’s four stand-in bodies and their clips 1.9, the kit 1.9, the Hogwarts cast 0.7, the Sorting Hat 0.5. The scans small first was not done: it moves the 1K set to after the first frame and adds the small set’s bytes, and the design’s slice is by what is fetched for the arrival, not by when; it would look better on a log cut at the first frame and be worse on this one. What would bring it under 10: the Hat with its beat (0.46, on #1385 already) and the castle’s three scans fetched when the near castle is within its reach (1.6: nothing of it is drawn from the station or the boats; `world/castle/materials.js`, the castle lane’s), which leaves 9.75.
+
+### The Great Hall on main as it is (the rooms’ lane’s hall, the cast of #1397)
+
+No light in the rebuilt hall casts a shadow, so there is no shadow pass by night or by day. Loaded, on `high`: 557,625 triangles in the frame by day (the crowd 196,200, the figures 94,720); by night the same room read 460,425 with two of the crowd’s four bodies baked (99,000), so about 557,000 with all four: inside a room’s 800,000. On `low`, by night, all four bodies: 316,268 (the crowd 49,402 at 99 places).
+
+| | |
+| --- | --- |
+| by night, `high` | ![](hall-rebuilt-night-high.webp) |
+| by night, `low` | ![](hall-rebuilt-night-low.webp) |
+| by day, `high` | ![](hall-rebuilt-day-high.webp) |
+
+The night pictures are on `main` with #1400 in (0572ca162). Before it the far crowd read grey by night on `high`: the hall took its people into the room’s look once, before the far bodies had been baked, so the late ones never had it (the paint was never at fault: the far bodies’ colours are the same on both tiers, a mean of about 0.30, 0.20, 0.14, linear). The hall now takes them in as they arrive. Loaded by night on `high` with three of the four bodies baked: 533,141 triangles in the frame, about 582,000 with the fourth.
+
+### The whole table, all four lanes on main (`after-all.json`, 2026-12-03) against the before of #1388 (`before.json`)
+
+`main` at 03743c0e5 (the frame’s lane, the castle’s, the rooms’, the village’s, the cast’s slice) with this follow-up; the same script, 1440 × 900, the same poses but the sixth, which now stands in the village’s street (`room('hogsmeade')`, its `street` view) where it stood on an empty moor.
+
+| tier | pose | draws | k tris | textures | p50 ms before | p50 ms after | | held programs |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| high | the arrival’s station | 82 → 94 | 97 → 138 | 50 → 50 | 1539.6 | 1912.2 | 24 % | 65 |
+| high | the shore in the boat | 87 → 109 | 874 → 955 | 78 → 77 | 9866 | 4753.8 | -52 % | 195 |
+| high | the lawn, mid-afternoon | 161 → 144 | 780 → 914 | 71 → 78 | 4027.1 | 2113.4 | -48 % | 163 |
+| high | the lawn, the first night | 165 → 134 | 807 → 1132 | 71 → 84 | 4228.8 | 2374.4 | -44 % | 172 |
+| high | the south shore, dusk | 128 | 1000 | 85 | – | 2960.1 |  | 195 |
+| high | Hogsmeade’s street | 42 → 51 | 469 → 301 | 73 → 100 | 6365.3 | 3121 | -51 % | 233 |
+| high | the pitch in a match | 98 → 104 | 614 → 1170 | 72 → 90 | 8251.4 | 2200.1 | -73 % | 202 |
+| high | the Great Hall | 98 → 39 | 523 → 195 | 103 → 96 | 2444.2 | 2592.1 | 6 % | 221 |
+| high | the Grand Staircase | 168 → 55 | 109 → 90 | 97 → 115 | 1598.4 | 1381.5 | -14 % | 217 |
+| high | the lawn again, the rooms left | 165 → 127 | 849 → 1114 | 97 → 112 | 4359.3 | 2264.5 | -48 % | 197 |
+| high | the lawn, the Great Hall twice more | 127 | 1114 | 114 | – | 2341.9 |  | 197 |
+| low | the arrival’s station | 45 → 89 | 23 → 118 | 32 → 22 | 251.8 | 427.5 | 70 % | 45 |
+| low | the shore in the boat | 68 → 91 | 153 → 266 | 45 → 35 | 304 | 395.7 | 30 % | 126 |
+| low | the lawn, mid-afternoon | 67 → 51 | 114 → 89 | 34 → 24 | 222 | 224 | 1 % | 86 |
+| low | the lawn, the first night | 67 → 51 | 114 → 89 | 34 → 24 | 220 | 226.3 | 3 % | 86 |
+| low | the south shore, dusk | 60 | 95 | 28 | – | 283.6 |  | 92 |
+| low | Hogsmeade’s street | 27 → 41 | 103 → 80 | 35 → 39 | 251.3 | 274.3 | 9 % | 128 |
+| low | the pitch in a match | 54 → 47 | 103 → 120 | 34 → 28 | 316 | 262.6 | -17 % | 97 |
+| low | the Great Hall | 66 → 76 | 179 → 264 | 53 → 57 | 365 | 456.2 | 25 % | 151 |
+| low | the Grand Staircase | 88 → 54 | 32 → 90 | 47 → 54 | 209 | 181.9 | -13 % | 109 |
+| low | the lawn again, the rooms left | 65 → 45 | 113 → 83 | 44 → 51 | 220.5 | 236 | 7 % | 92 |
+| low | the lawn, the Great Hall twice more | 45 | 83 | 53 | – | 221 |  | 92 |
+
+| | the boot slice, MB | of | every pose walked, MB | of |
+| --- | ---: | ---: | ---: | ---: |
+| high | 11.4 | 10 | 15.9 | 48 |
+| low | 4 | 10 | 6 | 48 |
+
+What it says:
+
+- Outside on `high` a frame is about half what it was at every pose but the station: the lawn 4,027 → 2,113 ms, the boat 9,866 → 4,754, the pitch 8,251 → 2,200, the village 6,365 → 3,121, with more triangles drawn than before (the castle in relief, the blades, the village built).
+- **The station is dearer on both tiers** (1,540 → 1,912 ms on `high`, 252 → 428 on `low`: 45 draws and 23,000 triangles became 89 and 118,000 on `low`), and the boat on `low` (304 → 396). That is the rebuilt arrival, the village lane’s; on `low` it is the one place the world got slower.
+- **The Great Hall on `low` is dearer** (365 → 456 ms, 179,000 → 264,000 triangles): the rebuilt hall and its furniture. On `high` it is level (2,444 → 2,592) with a third of the draws.
+- Every pose is inside the design’s draws and triangles. Programs held on the lawn do not grow over two more visits to the hall (197 and 197 on `high`, 92 and 92 on `low`).
+- The download: every pose walked is 15.9 MB on `high` of the 48 allowed and 6 on `low`. The boot slice on `high` is 11.4 MB, the one failure of the run, 1.4 over: the castle’s three scans (1.6 MB), fetched at boot though nothing of the near castle is drawn before the lawn, are what is left to move (`world/castle/materials.js`).
+
+Hagrid at the push-off on `high`, `main` before #1388’s winding and now:
+
+| before | now |
+| --- | --- |
+| ![](frame-before-boats.webp) | ![](frame-all-boats.webp) |
+
+He is whole but for a few pale wedges low on the coat (the cuts’ own, in the handoff). He reads dark because he is seen from behind with his lantern beyond him at night: that is the shot’s staging and its light (the village lane’s `world/arrival/`), not the figure’s surface; and the boat still sits in the strand to its gunwale at this beat.
+
+Hogsmeade’s street as the sixth pose now stands in it (`high`): ![](frame-all-hogsmeade.webp)
+
+### The boot slice with every cut in (`main` at c121a3753 and this branch, 2026-12-03)
+
+A first visit on `high`, the address to the boats, by the network’s log (`node scripts/hogwarts-check.mjs station boats`): **9.8 MB**, under the design’s 10, and the run passes its line. From 16.6 with the castle’s lane first merged: the castle’s grounds models by distance (#1398), the nature kit as the grounds use it (this pull request, 3.0), the Sorting Hat with its beat (#1385, 0.46), the castle’s scans when the castle is first in reach (#1401, 1.6). What it is now: the kit 1.9, the crowd’s four stand-in bodies and their clips 1.9, the ground’s and the trees’ scans 5.3, the cast on stage 0.7.
 
 ### Lane 4, after: a phone’s station (pull request to follow #1385)
 

@@ -1,0 +1,469 @@
+{
+ "pack": "hogwarts",
+ "licence": "CC0-1.0",
+ "source": "Quaternius, Stylized Nature MegaKit (https://quaternius.com)",
+ "models": {
+  "Birch_3": {
+   "family": "birch",
+   "file": "birch.glb",
+   "parts": [
+    "bark",
+    "leaves"
+   ],
+   "tris": 5821,
+   "tris1": 1676,
+   "radius": 5.213,
+   "height": 12.927,
+   "trunk": 0.216,
+   "kind": "tree",
+   "tones": [
+    [
+     0.4167,
+     0.0554,
+     0
+    ],
+    [
+     0.5303,
+     0.0706,
+     0
+    ]
+   ]
+  },
+  "Bush_Common": {
+   "family": "bush",
+   "file": "bush.glb",
+   "parts": [
+    "leaves"
+   ],
+   "tris": 900,
+   "tris1": 360,
+   "radius": 1.372,
+   "height": 1.347,
+   "trunk": 0.85,
+   "kind": "bush",
+   "tones": [
+    [
+     0.3401,
+     0.0075,
+     0.0075
+    ],
+    [
+     0.4328,
+     0.0096,
+     0.0096
+    ]
+   ]
+  },
+  "Bush_Large": {
+   "family": "bush",
+   "file": "bush.glb",
+   "parts": [
+    "leaves"
+   ],
+   "tris": 864,
+   "tris1": 346,
+   "radius": 2.567,
+   "height": 2.834,
+   "trunk": 1.532,
+   "kind": "bush",
+   "tones": [
+    [
+     0.0411,
+     0.1346,
+     0
+    ],
+    [
+     0.0523,
+     0.1713,
+     0
+    ]
+   ]
+  },
+  "CommonTree_1": {
+   "family": "commontree",
+   "file": "commontree.glb",
+   "parts": [
+    "bark",
+    "leaves"
+   ],
+   "tris": 6265,
+   "tris1": 1853,
+   "radius": 3.144,
+   "height": 7.022,
+   "trunk": 0.791,
+   "kind": "tree",
+   "tones": [
+    [
+     0.0859,
+     0.1743,
+     0
+    ],
+    [
+     0.1093,
+     0.2218,
+     0
+    ]
+   ]
+  },
+  "Fern_1": {
+   "family": "fern",
+   "file": "fern.glb",
+   "parts": [
+    "leaves"
+   ],
+   "tris": 288,
+   "tris1": 71,
+   "radius": 1.938,
+   "height": 0.763,
+   "trunk": 0.412,
+   "kind": "plant"
+  },
+  "Flower_7_Group": {
+   "family": "flower",
+   "file": "flower.glb",
+   "parts": [
+    "leaves",
+    "leaves"
+   ],
+   "tris": 1078,
+   "tris1": 259,
+   "radius": 1.299,
+   "height": 1.698,
+   "trunk": 0.773,
+   "kind": "flower"
+  },
+  "GiantPine_3": {
+   "family": "giantpine",
+   "file": "giantpine.glb",
+   "parts": [
+    "bark",
+    "leaves"
+   ],
+   "tris": 7296,
+   "tris1": 2058,
+   "radius": 8.782,
+   "height": 12.816,
+   "trunk": 0.956,
+   "kind": "tree",
+   "tones": [
+    [
+     0.0411,
+     0.1346,
+     0
+    ],
+    [
+     0.0523,
+     0.1713,
+     0
+    ]
+   ]
+  },
+  "Grass_Common_Short": {
+   "family": "grass",
+   "file": "grass.glb",
+   "parts": [
+    "main"
+   ],
+   "tris": 155,
+   "tris1": 38,
+   "radius": 0.488,
+   "height": 1.312,
+   "trunk": 0.261,
+   "kind": "grass"
+  },
+  "Grass_Wispy_Short": {
+   "family": "grass",
+   "file": "grass.glb",
+   "parts": [
+    "main"
+   ],
+   "tris": 494,
+   "tris1": 123,
+   "radius": 0.896,
+   "height": 0.986,
+   "trunk": 0.214,
+   "kind": "grass"
+  },
+  "Pebble_Round_1": {
+   "family": "pebble",
+   "file": "pebble.glb",
+   "parts": [
+    "main"
+   ],
+   "tris": 136,
+   "tris1": 34,
+   "radius": 0.31,
+   "height": 0.088,
+   "trunk": 0.276,
+   "kind": "pebble"
+  },
+  "Pine_2": {
+   "family": "pine",
+   "file": "pine.glb",
+   "parts": [
+    "bark",
+    "leaves"
+   ],
+   "tris": 3648,
+   "tris1": 1026,
+   "radius": 3.875,
+   "height": 7.141,
+   "trunk": 0.287,
+   "kind": "tree",
+   "tones": [
+    [
+     0.0291,
+     0.0859,
+     0
+    ],
+    [
+     0.0371,
+     0.1093,
+     0
+    ]
+   ]
+  },
+  "Pine_4": {
+   "family": "pine",
+   "file": "pine.glb",
+   "parts": [
+    "bark",
+    "leaves"
+   ],
+   "tris": 3370,
+   "tris1": 1050,
+   "radius": 3.953,
+   "height": 10.001,
+   "trunk": 1.317,
+   "kind": "tree",
+   "tones": [
+    [
+     0.0291,
+     0.0859,
+     0
+    ],
+    [
+     0.0371,
+     0.1093,
+     0
+    ]
+   ]
+  },
+  "Pine_5": {
+   "family": "pine",
+   "file": "pine.glb",
+   "parts": [
+    "bark",
+    "leaves"
+   ],
+   "tris": 1646,
+   "tris1": 540,
+   "radius": 4.47,
+   "height": 8.489,
+   "trunk": 0.49,
+   "kind": "tree",
+   "tones": [
+    [
+     0.0291,
+     0.0859,
+     0
+    ],
+    [
+     0.0371,
+     0.1093,
+     0
+    ]
+   ]
+  },
+  "Rock_Big_1": {
+   "family": "rock",
+   "file": "rock.glb",
+   "parts": [
+    "main"
+   ],
+   "tris": 1736,
+   "tris1": 434,
+   "radius": 3.42,
+   "height": 4.453,
+   "trunk": 2.88,
+   "kind": "rock"
+  },
+  "Rock_Big_2": {
+   "family": "rock",
+   "file": "rock.glb",
+   "parts": [
+    "main"
+   ],
+   "tris": 1944,
+   "tris1": 486,
+   "radius": 4.095,
+   "height": 3.28,
+   "trunk": 3.286,
+   "kind": "rock"
+  },
+  "Rock_Medium_1": {
+   "family": "rock",
+   "file": "rock.glb",
+   "parts": [
+    "main"
+   ],
+   "tris": 342,
+   "tris1": 84,
+   "radius": 2.199,
+   "height": 1.989,
+   "trunk": 1.752,
+   "kind": "rock"
+  }
+ },
+ "materials": {
+  "Bark_Birch": {
+   "alpha": "opaque",
+   "leaf": false,
+   "wind": "tree",
+   "maps": {
+    "colour": "1024x1024",
+    "normal": "1024x1024"
+   }
+  },
+  "Bark_DeadTree": {
+   "alpha": "opaque",
+   "leaf": false,
+   "wind": "tree",
+   "maps": {
+    "colour": "1024x1024",
+    "normal": "1024x1024"
+   }
+  },
+  "Bark_NormalTree": {
+   "alpha": "opaque",
+   "leaf": false,
+   "wind": "tree",
+   "maps": {
+    "colour": "1024x1024",
+    "normal": "1024x1024"
+   }
+  },
+  "Bark_Pine": {
+   "alpha": "opaque",
+   "leaf": false,
+   "wind": "tree",
+   "maps": {
+    "colour": "1024x1024",
+    "normal": "1024x1024"
+   }
+  },
+  "Bark_TwistedTree": {
+   "alpha": "opaque",
+   "leaf": false,
+   "wind": "tree",
+   "maps": {
+    "colour": "1024x1024",
+    "normal": "1024x1024"
+   }
+  },
+  "Flowers": {
+   "alpha": "mask",
+   "leaf": true,
+   "wind": "shrub",
+   "maps": {
+    "colour": "512x498"
+   }
+  },
+  "Grass": {
+   "alpha": "opaque",
+   "leaf": false,
+   "wind": "shrub",
+   "maps": {
+    "colour": "512x512"
+   }
+  },
+  "Leaves": {
+   "alpha": "mask",
+   "leaf": true,
+   "wind": "shrub",
+   "maps": {
+    "colour": "512x512"
+   }
+  },
+  "Leaves_Birch": {
+   "alpha": "mask",
+   "leaf": true,
+   "wind": "tree",
+   "maps": {
+    "colour": "512x512"
+   }
+  },
+  "Leaves_CherryBlossom": {
+   "alpha": "mask",
+   "leaf": true,
+   "wind": "tree",
+   "maps": {
+    "colour": "512x512"
+   }
+  },
+  "Leaves_GiantPine": {
+   "alpha": "mask",
+   "leaf": true,
+   "wind": "tree",
+   "maps": {
+    "colour": "512x512"
+   }
+  },
+  "Leaves_NormalTree": {
+   "alpha": "mask",
+   "leaf": true,
+   "wind": "tree",
+   "maps": {
+    "colour": "512x512"
+   }
+  },
+  "Leaves_Pine": {
+   "alpha": "mask",
+   "leaf": true,
+   "wind": "tree",
+   "maps": {
+    "colour": "512x512"
+   }
+  },
+  "Leaves_TallThick": {
+   "alpha": "mask",
+   "leaf": true,
+   "wind": "tree",
+   "maps": {
+    "colour": "512x512"
+   }
+  },
+  "Leaves_TwistedTree": {
+   "alpha": "mask",
+   "leaf": true,
+   "wind": "tree",
+   "maps": {
+    "colour": "512x512"
+   }
+  },
+  "Mushrooms": {
+   "alpha": "opaque",
+   "leaf": false,
+   "wind": null,
+   "maps": {
+    "colour": "1024x1024"
+   }
+  },
+  "PathRocks": {
+   "alpha": "opaque",
+   "leaf": false,
+   "wind": null,
+   "maps": {
+    "colour": "1024x1024"
+   }
+  },
+  "Rocks": {
+   "alpha": "opaque",
+   "leaf": false,
+   "wind": null,
+   "maps": {
+    "colour": "1024x1024"
+   }
+  }
+ }
+}
