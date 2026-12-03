@@ -11,7 +11,7 @@
 // hides.
 //
 //   createGround(scene, { rt, spec, tier, palette, warn }) → { update(ship),
-//     heightUnder(x, z), stats() (groundCore's, and `geometries`: made and
+//     heightUnder(x, z), depthUnder(x, z), stats() (groundCore's, and `geometries`: made and
 //     not yet disposed), setTier(tier), materials, dispose() }
 
 import * as THREE from 'three';
@@ -39,8 +39,10 @@ export function siteOf(spec) {
   return { ground: { ...g, detailLook: { ...(g.detailLook ?? {}), ...SCAN_FADE } }, water: spec.water ?? null };
 }
 
+// (a generated planet's round ground leans toward its biomes' tints, each
+// leaf's vertices carrying them: lib/land/flight/biomeTint.js)
 function groundMaterial(spec, tier) {
-  const { material } = shadeGround(siteOf(spec), { small: tier === 'low', splat: tier === 'high' || tier === 'ultra' });
+  const { material } = shadeGround(siteOf(spec), { small: tier === 'low', splat: tier === 'high' || tier === 'ultra', biome: Boolean(spec.round) });
   material.name = 'flight-ground';
   return material;
 }
@@ -278,7 +280,11 @@ function three(scene, spec, tier, palette, kitsOf) {
   root.name = 'flight-ground';
   scene.add(root);
   const material = groundMaterial(spec, tier);
-  const colours = { rock: spec.palette.rock, spire: spec.palette.accent, debris: palette[4], trunk: spec.palette.high, hive: spec.palette.rock, crystal: spec.palette.accent, block: spec.palette.rock };
+  const biome = Boolean(spec.round);
+  // (a generated planet's trees in the accent its ground wears, so they aren't its ground's own
+  // high: an ocean's variety accent is its sea, a lava world's its glow; the fifty's in the high)
+  const trunk = biome ? siteOf(spec).ground.palette.accent ?? spec.palette.high : spec.palette.high;
+  const colours = { rock: spec.palette.rock, spire: spec.palette.accent, debris: palette[4], trunk, hive: spec.palette.rock, crystal: spec.palette.accent, block: spec.palette.rock };
   // a pool only for the kinds this planet names: one draw each
   const named = new Set((spec.clutter ?? []).flatMap((c) => c.kinds ?? [c.kind]));
   // (the facades lighter than the floor: Galactic City's pale stone and metal at dusk)
@@ -319,6 +325,9 @@ function three(scene, spec, tier, palette, kitsOf) {
       g.setAttribute('position', new THREE.BufferAttribute(a.positions, 3));
       g.setAttribute('normal', new THREE.BufferAttribute(a.normals, 3));
       g.setIndex(new THREE.BufferAttribute(a.indices, 1));
+      // (the biomes' tints, read 0…1, wrapped as they came: a Uint8BufferAttribute would copy
+      // them; a leaf that came without leans nowhere, never toward black)
+      if (biome) g.setAttribute('aTint', new THREE.BufferAttribute(a.tints ?? new Uint8Array((a.positions.length / 3) * 4), 4, true));
       let lo = Infinity, hi = -Infinity;
       for (const h of a.heights) {
         if (h < lo) lo = h;
@@ -405,6 +414,7 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, warn, kit
       sink.tick(ship);
     },
     heightUnder: (x, z) => core.heightUnder(x, z),
+    depthUnder: (x, z) => core.depthUnder(x, z),
     origin: (at) => core.origin(at),
     setTier: (t) => core.setTier(t),
     heroTower: (made) => sink.heroTower(made),

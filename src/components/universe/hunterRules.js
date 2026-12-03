@@ -79,6 +79,7 @@ import { hunterPose } from '../../lib/combat/pose';
 import { shotRadius } from '../../lib/combat/contact';
 import { factionsOf, kindsOf, namesOf } from './sides';
 import { PACE } from './ship';
+import { alongNose, noseFrame } from './lanes';
 import { belief, createSenses, sense } from '../../lib/ai/perception';
 import { confidence, createTokens } from '../../lib/ai/squad';
 import { consider, pick } from '../../lib/ai/utility';
@@ -238,7 +239,8 @@ export const ROLES = [
 
 // The way you're really going, in the map's space: along your nose at your
 // speed, climbing or falling as the ship says it is (ship.js's vy has the
-// lift near the ceiling in it)
+// parking nudge in it, and in a space with a roof, the galaxy's, the easing
+// back in past it: the universe has none, up or down)
 export function shipVelocity(s, out = [0, 0, 0]) {
   const n = nose(s);
   const v = s.speed || 0;
@@ -307,8 +309,16 @@ export function clearOf(p, solids, gap = 2) {
 // you; one after another out of a hangar (`from`: { x, y, z }); or waiting
 // round a point (`at`: { x, y, z }, the node you're coming off a lane at,
 // or where you've stopped: never in the lane itself). Never inside anything
-// solid.
+// solid. Behind, ahead and the portals are along the nose of a ship that's
+// climbing or diving: a level ship's places, laid along it (lanes.js).
 export function entryPoint(ship, i, n, { portal = false, from = null, ahead = false, lead = 0, at = null, rand = Math.random, solids = [] } = {}) {
+  if (ship.pitch && !at && !from) {
+    const [p] = alongNose(ship, [], (level) => {
+      const q = entryPoint(level, i, n, { portal, ahead, lead, rand });
+      return [[q.x, q.y, q.z]];
+    });
+    return clearOf({ x: p[0], y: p[1], z: p[2] }, solids);
+  }
   const fx = -Math.sin(ship.heading);
   const fz = -Math.cos(ship.heading);
   let p;
@@ -726,6 +736,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
       const around = allSolids();
       const fx = -Math.sin(ship.heading);
       const fz = -Math.cos(ship.heading);
+      const nose3 = ship.pitch ? noseFrame(ship).f : null; // (climbing or diving: they come on along your nose)
       kinds.forEach((kind, i) => {
         const type = KINDS[kind];
         const hs = skillOf(kind);
@@ -738,7 +749,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           pack,
           pos,
           prev: { ...pos }, // where it was at the start of the frame (a shot's tested against the whole way)
-          vel: { x: fx * v, y: 0, z: fz * v },
+          vel: nose3 ? { x: nose3[0] * v, y: nose3[1] * v, z: nose3[2] * v } : { x: fx * v, y: 0, z: fz * v },
           hp: type.hp,
           mode: 'set', // swinging out to come round ('set'), coming at you ('run'), or on your tail ('tail')
           clock: 0, // seconds in this mode

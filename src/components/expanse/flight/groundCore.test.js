@@ -89,6 +89,21 @@ describe('the ground on the page', () => {
     expect(sink.meshes.get(under).visible).toBe(true);
   });
 
+  it('says how deep the leaf shown under a point is, and −1 where none is', async () => {
+    const workers = fakeWorkers();
+    const core = createGroundCore({ workers, sink: fakeSink(), spec, tier: 'mid' });
+    expect(core.depthUnder(10, 10)).toBe(-1);
+    await settle(core, workers, { x: 10, z: 10 });
+    expect(core.depthUnder(10, 10)).toBe(MAX_DEPTH);
+    // (kilometres off, a coarser leaf: the one heightUnder reads, the fake ground 5 m plus its depth)
+    const far = core.depthUnder(10, 6000);
+    expect(far).toBeGreaterThanOrEqual(0);
+    expect(far).toBeLessThan(MAX_DEPTH);
+    expect(core.heightUnder(10, 6000)).toBe(5 + far);
+    // (past the ground asked for, nothing)
+    expect(core.depthUnder(900000, 900000)).toBe(-1);
+  });
+
   it('shows every leaf it wants once settled, and their clutter with them', async () => {
     const workers = fakeWorkers();
     const sink = fakeSink();

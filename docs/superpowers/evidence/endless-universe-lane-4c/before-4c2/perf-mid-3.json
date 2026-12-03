@@ -1,0 +1,414 @@
+{
+ "view": {
+  "vw": 1470,
+  "vh": 956,
+  "vdpr": 2
+ },
+ "machine": "",
+ "quality": "mid",
+ "gpu": "default",
+ "report": {
+  "universe": {
+   "route": "/universe",
+   "machine": "",
+   "quality": "mid",
+   "backend": "default",
+   "drawnOn": "webgl",
+   "rows": [
+    {
+     "phase": "load",
+     "secs": 177.2,
+     "frames": 4824,
+     "fps": 27.2,
+     "p50": 0.7,
+     "p95": 19.5,
+     "stdev": 10.4,
+     "p99": 1380.7,
+     "w1": 2871.7,
+     "max": 19033,
+     "over50": 102,
+     "over100": 77,
+     "main": 0,
+     "gpu": null,
+     "loafs": 105,
+     "block": 152404,
+     "links": 185,
+     "pipes": 0,
+     "progs": 184,
+     "mid": 0,
+     "texMB": 512.1,
+     "bufMB": 23.5,
+     "draws": 1,
+     "ktris": 8,
+     "sizes": 2,
+     "worst": [
+      {
+       "ms": 19033,
+       "links": 0,
+       "tex": 0,
+       "texMB": 0,
+       "bufMB": 0,
+       "glMs": 19015,
+       "drawMs": 0,
+       "slow": "readPixels@world-canvas 19015ms ",
+       "scripts": [
+        {
+         "ms": 19024,
+         "fn": "FrameRequestCallback",
+         "url": "",
+         "at": -1
+        }
+       ]
+      },
+      {
+       "ms": 9155,
+       "links": 0,
+       "tex": 0,
+       "texMB": 0,
+       "bufMB": 0,
+       "glMs": 9150,
+       "drawMs": 0,
+       "slow": "readPixels@world-canvas 9150ms ",
+       "scripts": [
+        {
+         "ms": 9153,
+         "fn": "FrameRequestCallback",
+         "url": "",
+         "at": -1
+        }
+       ]
+      },
+      {
+       "ms": 7790,
+       "links": 0,
+       "tex": 0,
+       "texMB": 0,
+       "bufMB": 0,
+       "glMs": 7778,
+       "drawMs": 0,
+       "slow": "readPixels@world-canvas 7778ms ",
+       "scripts": [
+        {
+         "ms": 7782,
+         "fn": "FrameRequestCallback",
+         "url": "",
+         "at": -1
+        }
+       ]
+      },
+      {
+       "ms": 4629,
+       "links": 0,
+       "tex": 0,
+       "texMB": 0,
+       "bufMB": 0,
+       "glMs": 4623,
+       "drawMs": 0,
+       "slow": "readPixels@world-canvas 4623ms ",
+       "scripts": [
+        {
+         "ms": 4625,
+         "fn": "FrameRequestCallback",
+         "url": "",
+         "at": -1
+        }
+       ]
+      },
+      {
+       "ms": 3883,
+       "links": 0,
+       "tex": 0,
+       "texMB": 0,
+       "bufMB": 0,
+       "glMs": 3868,
+       "drawMs": 0,
+       "slow": "readPixels@world-canvas 3868ms ",
+       "scripts": [
+        {
+         "ms": 3870,
+         "fn": "FrameRequestCallback",
+         "url": "",
+         "at": -1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "phase": "settle",
+     "secs": 4,
+     "frames": 1,
+     "fps": 0,
+     "p50": 0,
+     "p95": 0,
+     "stdev": 0,
+     "p99": 0,
+     "w1": null,
+     "max": 0,
+     "over50": 0,
+     "over100": 0,
+     "main": 89.5,
+     "gpu": null,
+     "loafs": 0,
+     "block": 0,
+     "links": 0,
+     "pipes": 0,
+     "progs": 184,
+     "mid": 0,
+     "texMB": 0.3,
+     "bufMB": 1,
+     "draws": 87,
+     "ktris": 481,
+     "sizes": 0,
+     "worst": []
+    },
+    {
+     "phase": "idle",
+     "secs": 6,
+     "frames": 2,
+     "fps": 0.3,
+     "p50": 3387.9,
+     "p95": 3387.9,
+     "stdev": 0,
+     "p99": 3387.9,
+     "w1": 3387.9,
+     "max": 3388,
+     "over50": 1,
+     "over100": 1,
+     "main": 21.4,
+     "gpu": null,
+     "loafs": 2,
+     "block": 72,
+     "links": 0,
+     "pipes": 0,
+     "progs": 184,
+     "mid": 0,
+     "texMB": 0.3,
+     "bufMB": 2.1,
+     "draws": 87,
+     "ktris": 481,
+     "sizes": 0,
+     "worst": [
+      {
+       "ms": 3388,
+       "links": 0,
+       "tex": 1,
+       "texMB": 0.3,
+       "bufMB": 1,
+       "glMs": 1,
+       "drawMs": 0,
+       "slow": "",
+       "scripts": [
+        {
+         "ms": 111,
+         "fn": "FrameRequestCallback",
+         "url": "",
+         "at": -1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "phase": "fly",
+     "secs": 17.1,
+     "frames": 7,
+     "fps": 0.4,
+     "p50": 2288.2,
+     "p95": 2621.6,
+     "stdev": 0,
+     "p99": 2621.6,
+     "w1": 2621.6,
+     "max": 2622,
+     "over50": 6,
+     "over100": 6,
+     "main": 23.4,
+     "gpu": null,
+     "loafs": 1,
+     "block": 276,
+     "links": 0,
+     "pipes": 0,
+     "progs": 184,
+     "mid": 0,
+     "texMB": 2.3,
+     "bufMB": 18.5,
+     "draws": 88,
+     "ktris": 481,
+     "sizes": 0,
+     "worst": [
+      {
+       "ms": 2622,
+       "links": 0,
+       "tex": 1,
+       "texMB": 0.3,
+       "bufMB": 2.3,
+       "glMs": 1,
+       "drawMs": 0,
+       "slow": "",
+       "scripts": []
+      },
+      {
+       "ms": 2376,
+       "links": 0,
+       "tex": 1,
+       "texMB": 0.3,
+       "bufMB": 3.1,
+       "glMs": 6,
+       "drawMs": 0,
+       "slow": "",
+       "scripts": []
+      },
+      {
+       "ms": 2288,
+       "links": 0,
+       "tex": 1,
+       "texMB": 0.3,
+       "bufMB": 2.3,
+       "glMs": 1,
+       "drawMs": 0,
+       "slow": "",
+       "scripts": []
+      },
+      {
+       "ms": 2214,
+       "links": 0,
+       "tex": 1,
+       "texMB": 0.3,
+       "bufMB": 3.1,
+       "glMs": 1,
+       "drawMs": 0,
+       "slow": "",
+       "scripts": []
+      },
+      {
+       "ms": 2180,
+       "links": 0,
+       "tex": 1,
+       "texMB": 0.3,
+       "bufMB": 2.3,
+       "glMs": 5,
+       "drawMs": 0,
+       "slow": "",
+       "scripts": []
+      }
+     ]
+    }
+   ],
+   "play": {
+    "phase": "play",
+    "secs": 23.1,
+    "frames": 9,
+    "fps": 0.4,
+    "p50": 2375.7,
+    "p95": 3387.9,
+    "stdev": 0,
+    "p99": 3387.9,
+    "w1": 3387.9,
+    "max": 3388,
+    "over50": 8,
+    "over100": 8,
+    "main": 23.4,
+    "gpu": null,
+    "loafs": 3,
+    "block": 348,
+    "links": 0,
+    "pipes": 0,
+    "progs": 184,
+    "mid": 0,
+    "texMB": 2.7,
+    "bufMB": 20.6,
+    "draws": 88,
+    "ktris": 481,
+    "sizes": 0,
+    "worst": [
+     {
+      "ms": 3388,
+      "links": 0,
+      "tex": 1,
+      "texMB": 0.3,
+      "bufMB": 1,
+      "glMs": 1,
+      "drawMs": 0,
+      "slow": "",
+      "scripts": [
+       {
+        "ms": 111,
+        "fn": "FrameRequestCallback",
+        "url": "",
+        "at": -1
+       }
+      ]
+     },
+     {
+      "ms": 2622,
+      "links": 0,
+      "tex": 1,
+      "texMB": 0.3,
+      "bufMB": 2.3,
+      "glMs": 1,
+      "drawMs": 0,
+      "slow": "",
+      "scripts": []
+     },
+     {
+      "ms": 2453,
+      "links": 0,
+      "tex": 1,
+      "texMB": 0.3,
+      "bufMB": 3.2,
+      "glMs": 11,
+      "drawMs": 0,
+      "slow": "",
+      "scripts": [
+       {
+        "ms": 288,
+        "fn": "onKeyDown",
+        "url": "src/components/universe/scene.js",
+        "at": 258899
+       },
+       {
+        "ms": 22,
+        "fn": "FrameRequestCallback",
+        "url": "",
+        "at": -1
+       }
+      ]
+     },
+     {
+      "ms": 2376,
+      "links": 0,
+      "tex": 1,
+      "texMB": 0.3,
+      "bufMB": 3.1,
+      "glMs": 6,
+      "drawMs": 0,
+      "slow": "",
+      "scripts": []
+     },
+     {
+      "ms": 2288,
+      "links": 0,
+      "tex": 1,
+      "texMB": 0.3,
+      "bufMB": 2.3,
+      "glMs": 1,
+      "drawMs": 0,
+      "slow": "",
+      "scripts": []
+     }
+    ]
+   },
+   "late": 0,
+   "errors": [],
+   "failed": null,
+   "secs": 210,
+   "readyS": 177.2,
+   "heapMB": 140,
+   "slips": {
+    "[frameGuard] shader compiled mid-frame (off-frame): MeshBasicMaterial \"PMREM.Background\" on Mesh": 1,
+    "[frameGuard] shader compiled mid-frame (off-frame): ShaderMaterial \"unspecified\" on Mesh": 1,
+    "[frameGuard] shader compiled mid-frame (off-frame): ShaderMaterial on Mesh": 1
+   }
+  }
+ }
+}

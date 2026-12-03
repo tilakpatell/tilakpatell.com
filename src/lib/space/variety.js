@@ -9,7 +9,8 @@
 // by the system, so two siblings of one family take different slots; the
 // table keeps every family's slots apart, so siblings of two families do
 // too. In the systems the roster's seeded planets sit in, the generated ones
-// take only the slots clear of their seeded siblings' template colours.
+// take only the slots clear of their seeded siblings' template colours. A
+// rogue world (a row with `rogue: true`) has none: its own id seeds its shuffle.
 //
 // Each aspect draws from its own stream (the planet's seed xor a salt), so a
 // new aspect never moves another.
@@ -118,10 +119,11 @@ for (const [id, type] of SEEDED_EXPANSE) {
   SEEDED_BY_SYSTEM.get(key).push(SEEDED_DOMINANT[type]);
 }
 
-// the planet's slot, from its id alone: [h, l] before the jitter
-function slotOf(id, family) {
-  const key = id.slice(0, id.lastIndexOf(':'));
-  const index = Number(id.slice(id.lastIndexOf(':') + 1));
+// the planet's slot, from its id alone: [h, l] before the jitter. A rogue world has no system
+// and no siblings: its own id keys the shuffle, and it takes the first slot of it
+function slotOf(id, family, alone = false) {
+  const key = alone ? id : id.slice(0, id.lastIndexOf(':'));
+  const index = alone ? 0 : Number(id.slice(id.lastIndexOf(':') + 1));
   const seededHere = SEEDED_BY_SYSTEM.get(key) ?? [];
   let slots = FAMILIES[family].slots;
   let at = index;
@@ -300,7 +302,7 @@ export function varietyOf(row) {
   const id = canonicalId(row.id) ?? String(row.id).toLowerCase();
   const family = row.type === 'ringed' ? 'ringed' : familyOf(row.type);
   const palRnd = streamOf(row, 'palette');
-  const slot = slotOf(id, family);
+  const slot = slotOf(id, family, row.rogue === true);
   const dominant = [wrapHue(slot[0] + (palRnd() * 2 - 1) * SLOT_JITTER.hue), slot[1] + (palRnd() * 2 - 1) * SLOT_JITTER.light];
   const palette = paletteOf(family, dominant, palRnd);
   const water = waterOf(family, palette, row);

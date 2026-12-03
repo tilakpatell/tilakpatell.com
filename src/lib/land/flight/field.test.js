@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { fieldKey, planetField } from './field';
 import { sphereField } from './sphereField';
+import { tintAt } from './biomeTint';
+import { chartOf } from './sphere';
 import { roundSpec } from './fixtures/generated';
 import { TYPE_BIOMES } from './planetSpec';
 import { PLANETS, planetSpecOf } from './fixtures/expanse.js';
@@ -116,6 +118,24 @@ describe('planetField on a round planet', () => {
       expect(Math.abs(g.heightAt(x + Math.cos(b) * 4, z + Math.sin(b) * 4) - h)).toBeLessThanOrEqual(60);
     }
     for (let k = 0; k < 16; k++) expect(Number.isFinite(g.heightAt(Math.cos(k) * Math.PI * R, Math.sin(k) * Math.PI * R))).toBe(true);
+  });
+
+  it('tints its ground through the chart, by the biomes there; a plane planet’s field has no tint', () => {
+    expect(g.tintAt(0, 0)).toEqual(tintAt(spec, spec.round.at));
+    const chart = chartOf(spec.round.at, R);
+    for (const [x, z] of [[1200, -300], [-25000, 8000], [Math.PI * R * 0.7, 0]]) expect(g.tintAt(x, z)).toEqual(tintAt(spec, chart.toDir(x, z)));
+    expect(planetField(planetSpecOf('hoth')).tintAt).toBeUndefined();
+  });
+
+  it('reads a point’s height and its tint from one climate, as each alone reads them', () => {
+    const rnd = seeded(29);
+    for (let i = 0; i < 300; i++) {
+      const [x, z] = [(rnd() - 0.5) * 60000, (rnd() - 0.5) * 60000];
+      expect(g.groundAt(x, z)).toEqual({ h: g.heightAt(x, z), tint: g.tintAt(x, z) });
+    }
+    // (by the POI too, where its pad levels the land)
+    expect(g.groundAt(0, 0).h).toBe(g.heightAt(0, 0));
+    expect(planetField(planetSpecOf('hoth')).groundAt).toBeUndefined();
   });
 
   it('keys a round field by its spot, a plane one by its id', () => {

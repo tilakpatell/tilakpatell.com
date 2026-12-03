@@ -279,15 +279,21 @@ export const sideOf = (crewId) => sideFor(crewId)?.id ?? null;
 // Whose space it is where the ship is: a sector of the map that's one
 // side's own (layout.js's SECTORS: the Rick and Morty sector is the Rick and
 // Morty side's) has that side's hunters, traffic and goings-on, whoever's
-// flying; anywhere else, the crew's own side's. sideAt(crewId, sector) → a
-// side; crewAt(crewId, sector) → the crew whose side that is (the traffic
-// is set by crew: traffic.js setCrew), the crew itself where it's its own
+// flying; then a generated system held by one of the sides' factions
+// (events/holder.js's holder, null for nobody's) has its side's; anywhere
+// else, the crew's own side's. sideAt(crewId, sector, holder) → a side;
+// crewAt(crewId, sector, holder) → the crew whose side that is (the traffic
+// is set by crew: traffic.js setCrew), the crew itself where it's its own.
+// lawAt(crewId, holder) → whose law is on you: nobody's (null) where the
+// holder is lawless, the holder's side's where it has one, else the crew's
+// own (the Rick and Morty pocket's law is the crew's, as ever: no holder)
 export const SECTOR_SIDES = { rickmorty: 'rickmorty' };
-export const sideAt = (crewId, sector = 'main') => SIDES[SECTOR_SIDES[sector]] ?? sideFor(crewId);
-export const crewAt = (crewId, sector = 'main') => {
-  const side = SIDES[SECTOR_SIDES[sector]];
+export const sideAt = (crewId, sector = 'main', holder = null) => SIDES[SECTOR_SIDES[sector]] ?? SIDES[holder?.side] ?? sideFor(crewId);
+export const crewAt = (crewId, sector = 'main', holder = null) => {
+  const side = sideAt(crewId, sector, holder);
   return !side || sideFor(crewId) === side ? crewId : side.crews[0];
 };
+export const lawAt = (crewId, holder = null) => (holder && !holder.lawful ? null : (SIDES[holder?.side] ?? sideFor(crewId)));
 
 const sidesOf = (sideId) => (sideId ? [SIDES[sideId]].filter(Boolean) : ALL);
 // the hunters' factions (hunterRules.js's shape) and kinds: one side's, or every side's (null: for another pilot's hunters, whoever they are)

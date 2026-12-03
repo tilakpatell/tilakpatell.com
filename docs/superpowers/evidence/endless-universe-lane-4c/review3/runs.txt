@@ -1,0 +1,16 @@
+13:42:08 load 3.81 4.62 4.27 start: tip cc55cafd3 with the working tree's changes
+13:42:10 load 3.81 4.62 4.27 server up
+14:10:57 load 3.75 3.65 4.68 route tip exit 1
+14:10:57 load 3.75 3.65 4.68 cleaned up
+14:11:48 load 1.50 3.03 4.41 start: tip cc55cafd3 with the working tree's changes
+14:11:57 load 1.46 3.00 4.39 worktree at 4f88ff3b636053e6816df1795aaef1412645d994
+14:12:00 load 1.50 2.98 4.38 servers up
+14:19:07 load 7.70 6.18 5.40 before: link row or exit
+14:19:12 load 7.56 6.18 5.40 tip: link row or exit
+14:19:12 load 7.56 6.18 5.40 pair done
+14:19:12 load 7.56 6.18 5.40 worktree removed
+14:19:12 load 7.56 6.18 5.40 cleaned up
+14:19:37 load 5.04 5.69 5.26 start: tip cc55cafd3 with the working tree's changes
+14:19:39 load 4.79 5.63 5.25 server up
+14:36:59 load 4.12 4.00 4.44 route tip exit 1
+14:37:00 load 4.12 4.00 4.44 cleaned up

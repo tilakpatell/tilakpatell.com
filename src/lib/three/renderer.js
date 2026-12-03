@@ -286,8 +286,9 @@ export function singlePass(root) {
 }
 
 // Easing the site already uses in CSS: cubic-bezier(0.16, 1, 0.3, 1) is
-// close to an exponential ease-out.
-export const easeOut = (t) => (t >= 1 ? 1 : t <= 0 ? 0 : 1 - 2 ** (-10 * t));
+// close to an exponential ease-out. (It lives in lib/ease.js, which reaches
+// no three.js, so pure files such as the universe's flight.js take it there.)
+export { easeOut } from '../ease';
 export const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 export const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
 

@@ -11,6 +11,7 @@ import { resolvePlace } from './resolve';
 import { followPark, parkPlace } from './park';
 import { hereZone } from './around';
 import { createScenePlaces } from './scenePlaces';
+import { addBodies } from '../../expanse/gen/systems';
 
 const s = fullSector(UNIVERSE, 1, 0, 0);
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -37,7 +38,7 @@ const fakePool = () => ({
   request: vi.fn(async (name, m) => sectorJob(m).answer),
   cancel: vi.fn(),
 });
-function make({ sectors, universe, workers, startAt, turn = 0, device = { tier: 'mid' } } = {}) {
+function make({ sectors, universe, workers, startAt, turn = 0, device = { tier: 'mid' }, named } = {}) {
   const shown = [];
   // (keyed as lane 2's chunk grid names a cell, not by the sector's id)
   const own = sectors ?? new Map([['1,0,0', universe ? fullSector(universe, 1, 0, 0) : s]]);
@@ -72,6 +73,7 @@ function make({ sectors, universe, workers, startAt, turn = 0, device = { tier: 
     tags: () => ({}),
     makeTags: () => ({ show: (list) => shown.push(list), dispose() {} }),
     frame: () => ({ w: 1280, h: 720 }),
+    named,
   });
   const tick = (ship, more = {}) => {
     camera = fakeCamera(ship, group);
@@ -199,6 +201,26 @@ describe('the scene’s generated places', () => {
     }
     expect(len(xyz(ship), xyz(followPark(found.d, found.k, 600)))).toBeLessThan(1);
   });
+  it('arrives at a place by Tempest at its park, out where the giant moved it, and leaves it flying off', () => {
+    // (lane 4c's arrival giant moved the park of main's Liamvex out past the ring the autopilot keeps round it: a trip
+    // there stops there and a link starts there, and the arrival is what the first minute saves on)
+    const core = addBodies(fullSector(UNIVERSE, 0, 0, 0));
+    const near = new Map([['0,0,0', core]]);
+    const d = resolvePlace('E:0,0:w2646', { t: 0, sectors: near, build: false });
+    const k = parkPlace(d, [0, 0], 0);
+    expect(len(xyz(k), d.at)).toBeGreaterThan(500); // (out past the ring, not at reach + 16)
+    const { p, events, tick } = make({ sectors: near });
+    tick({ ...k, speed: 0 }, { arrived: { id: d.id } });
+    expect(p.here()?.id).toBe(d.id);
+    expect(events.filter((e) => e.what === 'arrive').map((e) => e.id)).toEqual([d.id]);
+    // (its zone goes out with the park: in at its own park distance + 8 round it, out at + 14)
+    const zone = hereZone(p.around().find((r) => r.id === d.id));
+    tick({ ...k, x: k.x + zone.out - 1, speed: 20 });
+    expect(p.here()?.id).toBe(d.id);
+    tick({ ...k, x: k.x + zone.out + 1, speed: 20 });
+    expect(p.here()?.id ?? null).not.toBe(d.id);
+    expect(events.filter((e) => e.what === 'leave').map((e) => e.id)).toEqual([d.id]);
+  });
   it('resolves from its loaded sectors, and never makes a sector itself', async () => {
     const doctored = {
       ...s,
@@ -221,6 +243,19 @@ describe('the scene’s generated places', () => {
     await flush();
     expect(workers.request).not.toHaveBeenCalled();
     expect(events.filter((e) => e.what === 'found')).toEqual([]);
+  });
+  it('hands over a sector it has, loaded or fetched, by its key, and asks for nothing', async () => {
+    const workers = fakePool();
+    const { p } = make({ workers });
+    expect(p.sector('E:1,0')).toBe(s); // (loaded, under lane 2's own name for its cell)
+    expect(p.sector('E:9,0')).toBeNull();
+    expect(p.sector('E:1,0:0:0')).toBeNull(); // (a place's id is no sector's key)
+    expect(workers.request).not.toHaveBeenCalled();
+    await p.fetch('E:9,0:0');
+    expect(workers.request).toHaveBeenCalledTimes(1);
+    expect(p.sector('E:9,0')?.id).toBe('E:9,0');
+    expect(p.sector('E:8,0')).toBeNull();
+    expect(workers.request).toHaveBeenCalledTimes(1);
   });
   it('measures from the camera in the map’s own frame, turned as the map is after an arrival', () => {
     // (map.rotation.y = state.yaw, −heading after any arrival, spawn or pose: scene.js:1843, :2219;
@@ -340,6 +375,23 @@ describe('the scene’s generated places', () => {
       expect(shown.at(-1)).toEqual([]);
       tick({ ...park, speed: 0 }, { flying: false });
       expect(shown.at(-1)).toEqual([]);
+    });
+    // (lane 6b's scene chart knows a place by name once it has been shown)
+    it('names to `named` the places it newly tags, once each, none while held', () => {
+      const named = [];
+      const { tick } = make({ named: (ids) => named.push([...ids]) });
+      const ship = { ...park, speed: 0, heading: headingTo(-1, 0) };
+      const facing = { nose: [-1, 0, 0] };
+      tick(ship, facing);
+      expect(named).toHaveLength(1);
+      expect(named[0]).toContain(st.id);
+      tick(ship, facing);
+      tick(ship, { ...facing, held: true });
+      expect(named).toHaveLength(1);
+    });
+    it('hands the page its lookups as the scene’s handle names them, the one that never fetches among them', () => {
+      const { p } = make();
+      expect(p.handle).toEqual({ place: p.find, fetchPlace: p.fetch, nearby: p.nearby, look: p.look });
     });
     it('picks a thing far off where it shows, with the map turned', () => {
       const row = thingRow(s, 40);

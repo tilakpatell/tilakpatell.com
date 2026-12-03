@@ -8,6 +8,9 @@
 // its tail. Pure: paths as text, no imports.
 //
 // SHIP_SHAPES[kind] → { hull, trim, engines: [[x, y], …] }
+// HULL_REACH: the furthest any of them reaches from its middle, its engines'
+//   glow included (the cruiser's, 26.1), so a box that wide each way holds it
+//   turned any way
 // shipShape(kind) → that, or the plain fighter's
 // planeAngle(heading, yaw) → degrees, the way the nose points on the chart's
 //   plane as the chart is turned (ship.js: heading 0 is −z), before the
@@ -45,6 +48,8 @@ export const SHIP_SHAPES = Object.freeze({
     engines: [[-17, 0]],
   },
 });
+
+export const HULL_REACH = 27;
 
 export const shipShape = (kind) => (Object.hasOwn(SHIP_SHAPES, kind) ? SHIP_SHAPES[kind] : SHIP_SHAPES.plain);
 

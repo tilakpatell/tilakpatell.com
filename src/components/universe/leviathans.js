@@ -13,13 +13,26 @@
 // Nothing hurts them: a bolt into one is a hit the scene can mention
 // (`hit`), and that's all. One pass at a time (`busy`).
 //
-// createLeviathans(parent, { small }) → { pass(ship, who, rand) → 'purrgil' | 'cromulon' | 'bear' | null,
+// createLeviathans(parent, { small }) → { pass(ship, who, rand, solids) → 'purrgil' | 'cromulon' | 'bear' | null,
 //   update(dt, t, camera) → busy, hit(from, to) → boolean, busy, dispose() }
-// Everything is in `parent`'s space (the map's).
+// Everything is in `parent`'s space (the map's). A pod's or the bear's lane
+// keeps clear of `solids`: the map's, unless it's handed the frame's.
+//
+// PURRGIL: what a purrgil is made of, 1 unit long along −z (its nose at
+// −0.5), the pod's and a migration's (events/playHerds.js) alike: each part
+// { part, geo(seg) → BufferGeometry, mat: 'back' | 'belly' | 'eye', at, rot,
+// scale, phase } (seg(big, low): a phone's fewer segments); PURRGIL_COLOURS
+// its three colours
+// purrgilBody({ small }) → { back, belly, colours: { back, belly } }: a
+// purrgil merged to two geometries (kit.js's parts), its back (the body, head,
+// tail and flukes) and its belly (the belly and the four tentacles), the
+// eyes left off (a fiftieth of its length: a pixel or two from a herd's
+// nearest, and not worth a third draw call)
 
 import * as THREE from 'three';
+import { parts } from './kit';
 import { bezier, convoyLane, flybyLane, laneLength, laneNear, tangent } from './lanes';
-import { forward } from './ship';
+import { SOLIDS, forward } from './ship';
 
 const POD_MAX = 5;
 const PURRGIL_SPEED = 2.2; // map units a second
@@ -29,6 +42,36 @@ const BEAR_SPEED = 1.6; // map units a second
 const CROMULON = { far: 40, near: 24, ahead: 45, stop: 20, come: 6, talkFrom: 2.5, talkTo: 7, leave: 9, drift: 3, gone: 90 };
 
 const { PI, sin, cos } = Math;
+
+// ── a purrgil, 1 unit long along −z, its nose at −0.5 ──
+const bodyGeo = (seg) => new THREE.CapsuleGeometry(0.12, 0.52, seg(6, 3), seg(16, 10)).rotateX(PI / 2);
+const bellyGeo = (seg) => new THREE.CapsuleGeometry(0.085, 0.4, seg(5, 3), seg(12, 8)).rotateX(PI / 2);
+const headGeo = (seg) => new THREE.SphereGeometry(0.15, seg(16, 10), seg(12, 8));
+const tailGeo = (seg) => new THREE.ConeGeometry(0.09, 0.3, seg(10, 6)).rotateX(-PI / 2);
+const flukeGeo = () => new THREE.BoxGeometry(0.34, 0.025, 0.14);
+const tentacleGeo = (seg) => new THREE.CylinderGeometry(0.008, 0.03, 0.55, seg(6, 4)).translate(0, -0.275, 0).rotateX(-PI / 2);
+const eyeGeo = () => new THREE.SphereGeometry(0.022, 8, 6);
+export const PURRGIL = Object.freeze(
+  [
+    { part: 'body', geo: bodyGeo, mat: 'back' },
+    { part: 'belly', geo: bellyGeo, mat: 'belly', at: [0, -0.06, 0.02] },
+    { part: 'head', geo: headGeo, mat: 'back', at: [0, 0.01, -0.36], scale: [1, 0.9, 1.1] },
+    { part: 'tail', geo: tailGeo, mat: 'back', at: [0, 0, 0.5], rot: [PI, 0, 0] },
+    { part: 'flukes', geo: flukeGeo, mat: 'back', at: [0, 0, 0.62] },
+    ...[0, 1, 2, 3].map((i) => {
+      const a = (i / 4) * PI * 2 + PI / 4;
+      return { part: 'tentacle', geo: tentacleGeo, mat: 'belly', at: [cos(a) * 0.09, sin(a) * 0.07 - 0.02, 0.3], phase: i * 1.7 };
+    }),
+    ...[-1, 1].map((s) => ({ part: 'eye', geo: eyeGeo, mat: 'eye', at: [s * 0.11, 0.03, -0.42] })),
+  ].map(Object.freeze),
+);
+export const PURRGIL_COLOURS = Object.freeze({ back: '#4a3f8a', belly: '#b9b4d8', eye: '#7fd8ff' });
+
+export function purrgilBody({ small = false } = {}) {
+  const seg = (big, low) => (small ? low : big);
+  const merged = (mat) => parts(PURRGIL.filter((p) => p.mat === mat).map((p) => [p.geo(seg), p.at, p.rot, p.scale]));
+  return { back: merged('back'), belly: merged('belly'), colours: { back: PURRGIL_COLOURS.back, belly: PURRGIL_COLOURS.belly } };
+}
 
 // how close a segment from a to b passes the point c, at the nearest
 const segmentDistance = (a, b, c) => {
@@ -47,9 +90,9 @@ export function createLeviathans(parent, { small = false } = {}) {
   const made = [];
   const keep = (x) => (made.push(x), x);
   const seg = (big, low) => (small ? low : big);
-  const back = keep(new THREE.MeshStandardMaterial({ color: '#4a3f8a', roughness: 0.85, metalness: 0.05 }));
-  const belly = keep(new THREE.MeshStandardMaterial({ color: '#b9b4d8', roughness: 0.9 }));
-  const eye = keep(new THREE.MeshBasicMaterial({ color: '#7fd8ff', toneMapped: false }));
+  const back = keep(new THREE.MeshStandardMaterial({ color: PURRGIL_COLOURS.back, roughness: 0.85, metalness: 0.05 }));
+  const belly = keep(new THREE.MeshStandardMaterial({ color: PURRGIL_COLOURS.belly, roughness: 0.9 }));
+  const eye = keep(new THREE.MeshBasicMaterial({ color: PURRGIL_COLOURS.eye, toneMapped: false }));
   const stone = keep(new THREE.MeshStandardMaterial({ color: '#8a8277', roughness: 0.95 }));
   const dark = keep(new THREE.MeshStandardMaterial({ color: '#4e4841', roughness: 1 }));
   const pale = keep(new THREE.MeshStandardMaterial({ color: '#d8d2c4', roughness: 0.8 }));
@@ -57,41 +100,29 @@ export function createLeviathans(parent, { small = false } = {}) {
   const burnt = keep(new THREE.MeshStandardMaterial({ color: '#2a2224', roughness: 1 }));
   const button = keep(new THREE.MeshStandardMaterial({ color: '#111214', roughness: 0.4, metalness: 0.3 }));
 
-  // ── a purrgil, 1 unit long along −z, its nose at −0.5 ──
-  const bodyGeo = keep(new THREE.CapsuleGeometry(0.12, 0.52, seg(6, 3), seg(16, 10)).rotateX(PI / 2));
-  const bellyGeo = keep(new THREE.CapsuleGeometry(0.085, 0.4, seg(5, 3), seg(12, 8)).rotateX(PI / 2));
-  const headGeo = keep(new THREE.SphereGeometry(0.15, seg(16, 10), seg(12, 8)));
-  const tailGeo = keep(new THREE.ConeGeometry(0.09, 0.3, seg(10, 6)).rotateX(-PI / 2));
-  const flukeGeo = keep(new THREE.BoxGeometry(0.34, 0.025, 0.14));
-  const tentacleGeo = keep(new THREE.CylinderGeometry(0.008, 0.03, 0.55, seg(6, 4)).translate(0, -0.275, 0).rotateX(-PI / 2));
-  const eyeGeo = keep(new THREE.SphereGeometry(0.022, 8, 6));
+  // ── a purrgil (PURRGIL's parts, each geometry made once and shared by the pod) ──
+  const mats = { back, belly, eye };
+  const geos = new Map();
+  const geoOf = (p) => {
+    if (!geos.has(p.geo)) geos.set(p.geo, keep(p.geo(seg)));
+    return geos.get(p.geo);
+  };
   const purrgil = () => {
     const g = new THREE.Group();
-    const body = new THREE.Mesh(bodyGeo, back);
-    const under = new THREE.Mesh(bellyGeo, belly);
-    under.position.set(0, -0.06, 0.02);
-    const head = new THREE.Mesh(headGeo, back);
-    head.position.set(0, 0.01, -0.36);
-    head.scale.set(1, 0.9, 1.1);
-    const tail = new THREE.Mesh(tailGeo, back);
-    tail.position.set(0, 0, 0.5);
-    tail.rotation.x = PI;
-    const flukes = new THREE.Mesh(flukeGeo, back);
-    flukes.position.set(0, 0, 0.62);
     const tentacles = [];
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * PI * 2 + PI / 4;
-      const tn = new THREE.Mesh(tentacleGeo, belly);
-      tn.position.set(cos(a) * 0.09, sin(a) * 0.07 - 0.02, 0.3);
-      tn.userData.phase = i * 1.7;
-      tentacles.push(tn);
+    let flukes = null;
+    for (const p of PURRGIL) {
+      const m = new THREE.Mesh(geoOf(p), mats[p.mat]);
+      if (p.at) m.position.set(...p.at);
+      if (p.rot) m.rotation.set(...p.rot);
+      if (p.scale) m.scale.set(...p.scale);
+      if (p.part === 'tentacle') {
+        m.userData.phase = p.phase;
+        tentacles.push(m);
+      }
+      if (p.part === 'flukes') flukes = m;
+      g.add(m);
     }
-    const eyes = [-1, 1].map((s) => {
-      const e = new THREE.Mesh(eyeGeo, eye);
-      e.position.set(s * 0.11, 0.03, -0.42);
-      return e;
-    });
-    g.add(body, under, head, tail, flukes, ...tentacles, ...eyes);
     g.visible = false;
     return { group: g, tentacles, flukes, back: 0, side: 0, rise: 0, scale: 1, phase: 0 };
   };
@@ -188,11 +219,11 @@ export function createLeviathans(parent, { small = false } = {}) {
     // something passes: the side's leviathan (sides.js: the pod, the head
     // or the bear); null while one's already going, or when there's no
     // room for its lane
-    pass(ship, who, rand = Math.random) {
+    pass(ship, who, rand = Math.random, solids = SOLIDS) {
       if (pod.on || cromulon.on || bear.on) return null;
       const kind = who?.leviathan ?? null;
       if (kind === 'bear') {
-        const pts = convoyLane(ship, rand) ?? laneNear(ship, rand) ?? flybyLane(ship, rand, { cross: true });
+        const pts = convoyLane(ship, rand, solids) ?? laneNear(ship, rand, solids) ?? flybyLane(ship, rand, { cross: true }, solids);
         if (!pts) return null;
         bear.pts = pts;
         bear.len = laneLength(pts);
@@ -207,7 +238,7 @@ export function createLeviathans(parent, { small = false } = {}) {
       if (kind === 'purrgil') {
         // past you at a convoy's distance; beside a big planet, where that
         // lane would cut through it, across the space ahead instead
-        const pts = convoyLane(ship, rand) ?? laneNear(ship, rand) ?? flybyLane(ship, rand, { cross: true });
+        const pts = convoyLane(ship, rand, solids) ?? laneNear(ship, rand, solids) ?? flybyLane(ship, rand, { cross: true }, solids);
         if (!pts) return null;
         pod.pts = pts;
         pod.len = laneLength(pts);

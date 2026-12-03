@@ -176,3 +176,40 @@ describe('the law on the map', () => {
     expect(copSkill('nonsense', 1)).toBe('regular');
   });
 });
+
+// (the scene's law reads whose space it is: sides.js's lawAt, null in an
+// independent system's hold, where nobody's law runs)
+describe('whose law it is', () => {
+  it('changes with the space you cross, once each way, and keeps each side’s bounty', () => {
+    const store = {};
+    const storage = { get: (k, f) => store[k] ?? f, set: (k, v) => (store[k] = v) };
+    const wanted = createWanted({ storage });
+    const changes = [];
+    const side = wanted.side.bind(wanted);
+    wanted.side = (id) => {
+      if ((id ?? null) !== wanted.sideId) changes.push(id ?? null); // (it's called every step: only a change counts)
+      return side(id);
+    };
+    let law = SIDES.starwars;
+    const { hunters, traffic } = fakes();
+    const l = createLaw({ wanted, hunters, traffic, side: () => law, say: () => {} });
+    l.crime('shotLaw', ship());
+    expect(wanted.sideId).toBe('starwars');
+    const owed = wanted.bounty;
+    expect(owed).toBeGreaterThan(0);
+    expect(wanted.stars).toBeGreaterThan(0);
+    const was = changes.length;
+    for (let i = 0; i < 30; i++) l.step(0.1, ship());
+    law = null; // (into an independent system: nobody's law)
+    for (let i = 0; i < 30; i++) {
+      l.step(0.1, ship());
+      expect(wanted.stars).toBe(0);
+      expect(wanted.bounty).toBe(0);
+    }
+    law = SIDES.starwars; // (and back into the Empire's)
+    for (let i = 0; i < 30; i++) l.step(0.1, ship());
+    expect(changes.length - was).toBe(2);
+    expect(changes.slice(was)).toEqual([null, 'starwars']);
+    expect(wanted.bounty).toBe(owed);
+  });
+});

@@ -2,6 +2,7 @@
 // A browser look at the solar flare's ejection (setpieces.js's flare, cme.js).
 // With the dev server up (npx vite --port 5173):
 //   OUT=/tmp/shots node scripts/flare-check.mjs [xwing|falcon|cruiser|rv] [tag]
+// (BASE says which server, http://localhost:5173 by default)
 // It parks the ship off the home sun, faces it, asks the director for a flare
 // and takes a screenshot every few seconds while it plays out (flare-<tag>-<n>.png),
 // and checks the shockwave reaches the ship (the shields take it).
@@ -9,7 +10,8 @@ import { chromium } from 'playwright-core';
 
 const out = process.env.OUT ?? '.';
 const tag = process.argv[3] ?? 'now';
-const URL = 'http://localhost:5173/?quality=high#/universe';
+const BASE = (process.env.BASE ?? 'http://localhost:5173').replace(/\/$/, '');
+const URL = `${BASE}/?quality=high#/universe`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
 const errors = [];
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });

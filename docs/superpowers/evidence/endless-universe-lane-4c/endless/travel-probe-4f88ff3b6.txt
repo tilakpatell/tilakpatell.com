@@ -1,0 +1,18 @@
+went true
+parked true
+{"t":1796114467.8,"clock":8.27,"carryT":1796114465.81,"spaceT":1796114467.8,"place":"E:1,0:0:0","auto":null,"jump":false,"off":1.16,"speed":0,"start":null,"plan":null,"settled":null,"arrived":"E:1,0:0:0"}
+{"t":1796114470.06,"clock":8.32,"carryT":1796114467.8,"spaceT":1796114470.06,"place":"E:1,0:0:0","auto":null,"jump":false,"off":1.32,"speed":0,"start":null,"plan":null,"settled":null,"arrived":"E:1,0:0:0"}
+{"t":1796114474.45,"clock":8.42,"carryT":1796114472.52,"spaceT":1796114474.45,"place":"E:1,0:0:0","auto":null,"jump":false,"off":1.12,"speed":0,"start":null,"plan":null,"settled":null,"arrived":"E:1,0:0:0"}
+{"t":1796114476.73,"clock":8.47,"carryT":1796114474.45,"spaceT":1796114476.73,"place":"E:1,0:0:0","auto":null,"jump":false,"off":1.34,"speed":0,"start":null,"plan":null,"settled":null,"arrived":"E:1,0:0:0"}
+{"t":1796114480.35,"clock":8.57,"carryT":1796114478.86,"spaceT":1796114480.35,"place":"E:1,0:0:0","auto":null,"jump":false,"off":0.84,"speed":0,"start":null,"plan":null,"settled":null,"arrived":"E:1,0:0:0"}
+{"t":1796114483.91,"clock":8.67,"carryT":1796114482.07,"spaceT":1796114483.91,"place":"E:1,0:0:0","auto":null,"jump":false,"off":1.05,"speed":0,"start":null,"plan":null,"settled":null,"arrived":"E:1,0:0:0"}
+{"t":1796114486.16,"clock":8.72,"carryT":1796114483.91,"spaceT":1796114486.16,"place":"E:1,0:0:0","auto":null,"jump":false,"off":1.31,"speed":0,"start":null,"plan":null,"settled":null,"arrived":"E:1,0:0:0"}
+{"t":1796114490.3,"clock":8.82,"carryT":1796114488.33,"spaceT":1796114490.3,"place":"E:1,0:0:0","auto":null,"jump":false,"off":1.13,"speed":0,"start":null,"plan":null,"settled":null,"arrived":"E:1,0:0:0"}
+{"t":1796114492.32,"clock":8.87,"carryT":1796114490.3,"spaceT":1796114492.32,"place":"E:1,0:0:0","auto":null,"jump":false,"off":1.16,"speed":0,"start":null,"plan":null,"settled":null,"arrived":"E:1,0:0:0"}
+{"t":1796114494.76,"clock":8.92,"carryT":1796114492.32,"spaceT":1796114494.76,"place":"E:1,0:0:0","auto":null,"jump":false,"off":1.43,"speed":0,"start":null,"plan":null,"settled":null,"arrived":"E:1,0:0:0"}
+{"t":1796114498.7,"clock":9.02,"carryT":1796114496.96,"spaceT":1796114498.7,"place":"E:1,0:0:0","auto":null,"jump":false,"off":0.98,"speed":0,"start":null,"plan":null,"settled":null,"arrived":"E:1,0:0:0"}
+{"t":1796114500.51,"clock":9.07,"carryT":1796114498.7,"spaceT":1796114500.51,"place":"E:1,0:0:0","auto":null,"jump":false,"off":1.03,"speed":0,"start":null,"plan":null,"settled":null,"arrived":"E:1,0:0:0"}
+{"t":1796114502.67,"clock":9.12,"carryT":1796114500.51,"spaceT":1796114502.67,"place":"E:1,0:0:0","auto":null,"jump":false,"off":1.24,"speed":0,"start":null,"plan":null,"settled":null,"arrived":"E:1,0:0:0"}
+{"t":1796114504.89,"clock":9.17,"carryT":1796114502.67,"spaceT":1796114504.89,"place":"E:1,0:0:0","auto":null,"jump":false,"off":1.28,"speed":0,"start":null,"plan":null,"settled":null,"arrived":"E:1,0:0:0"}
+{"t":1796114508.86,"clock":9.27,"carryT":1796114507.14,"spaceT":1796114508.86,"place":"E:1,0:0:0","auto":null,"jump":false,"off":0.97,"speed":0,"start":null,"plan":null,"settled":null,"arrived":"E:1,0:0:0"}
+still false errors 0

@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { STAR_DESTROYER, destroyerSpot } from './setpieces';
+import * as THREE from 'three';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { STAR_DESTROYER, createSetPieces, destroyerSpot } from './setpieces';
 import { GOALS, SOLIDS, parkAt } from './ship';
 import { ORDER } from './layout';
+import { RIFT_R } from './nav';
 
 const clear = (spot) => SOLIDS.every((o) => Math.hypot(spot[0] - o.at[0], spot[1] - o.at[1], spot[2] - o.at[2]) > o.r + STAR_DESTROYER * 0.6);
 
@@ -29,5 +31,149 @@ describe('where the Star Destroyer drops in', () => {
       const p = destroyerSpot(ship, side, [planet]);
       expect(Math.hypot(p[0], p[1], p[2])).toBeGreaterThan(planet.r + STAR_DESTROYER * 0.6);
     }
+  });
+});
+
+describe('the rift', () => {
+  // (the set pieces' glow is drawn on a canvas: a stand-in, in Node)
+  const canvas = () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }) });
+  afterEach(() => vi.unstubAllGlobals());
+  const piecesWith = (solids) => {
+    vi.stubGlobal('document', { createElement: canvas });
+    return createSetPieces(new THREE.Group(), { fleet: { loaded: () => false, want() {}, make: () => null }, solids: () => solids });
+  };
+
+  it('opens clear of what is solid there now (the frame’s solids, not the map’s), and not at all with no room', () => {
+    // (far out, nowhere near the map's own solids, facing −z)
+    const ship = { x: 1e6, y: 0, z: 0, heading: 0 };
+    const open = piecesWith([]);
+    expect(open.rift(ship)).toBe(true);
+    expect(open.riftAt.distanceTo(new THREE.Vector3(ship.x, ship.y, ship.z))).toBeLessThan(100);
+    // a generated planet across the way, and a moon off to one side
+    const moon = { id: 'E:9,0:1:p1', at: [1e6 + 12, 0, -35], r: 3 };
+    for (let k = 0; k < 10; k++) {
+      const beside = piecesWith([moon]);
+      expect(beside.rift(ship)).toBe(true);
+      expect(beside.riftAt.distanceTo(new THREE.Vector3(...moon.at))).toBeGreaterThan(moon.r + RIFT_R);
+    }
+    expect(piecesWith([{ id: 'E:9,0:1:p0', at: [1e6, 0, -55], r: 200 }]).rift(ship)).toBe(false);
+    expect(SOLIDS.every((o) => Math.hypot(ship.x - o.at[0], ship.y - o.at[1], ship.z - o.at[2]) > o.r + 1000)).toBe(true);
+  });
+});
+
+describe('the rift’s life and size', () => {
+  const canvas = () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }) });
+  afterEach(() => vi.unstubAllGlobals());
+  const camera = new THREE.PerspectiveCamera();
+  // the set pieces in a group, the rift's mesh (the one at riftAt) and a clock to run them by
+  const made = (solids = []) => {
+    vi.stubGlobal('document', { createElement: canvas });
+    const group = new THREE.Group();
+    const p = createSetPieces(group, { fleet: { loaded: () => false, want() {}, make: () => null }, solids: () => solids });
+    const t = { now: 0 };
+    p.run = (s) => {
+      for (let k = 0; k < Math.round(s / 0.25); k++) p.update(0.25, (t.now += 0.25), camera);
+    };
+    p.mesh = () => group.children.find((c) => c.position === p.riftAt);
+    return p;
+  };
+  const ship = { x: 1e6, y: 0, z: 0, heading: 0 };
+  const off = (at, d) => ({ x: at.x + d, y: at.y, z: at.z, heading: 0 });
+
+  it('keeps today’s life and size unless asked', () => {
+    const p = made();
+    expect(p.rift(ship)).toBe(true);
+    p.run(10);
+    const at = p.riftAt.clone();
+    expect(p.mesh().scale.x).toBeCloseTo(RIFT_R * 2, 6);
+    expect(p.riftInside(off(at, RIFT_R * 0.8 - 0.1))).toBe(true);
+    expect(p.riftInside(off(at, RIFT_R * 0.8 + 0.1))).toBe(false);
+    p.run(9.5);
+    expect(p.riftAt).not.toBeNull();
+    p.run(1);
+    expect(p.riftAt).toBeNull();
+  });
+
+  it('holds open a minute, larger, where it’s told, and closes when it’s asked to', () => {
+    const p = made();
+    expect(p.rift(ship, { life: 60, r: 12, at: [1e6, 0, -170] })).toBe(true);
+    expect(p.riftAt.toArray()).toEqual([1e6, 0, -170]);
+    p.run(30);
+    const at = p.riftAt.clone();
+    expect(p.mesh().scale.x).toBeCloseTo(24, 6);
+    expect(p.riftInside(off(at, 9.5))).toBe(true);
+    expect(p.riftInside(off(at, 9.7))).toBe(false);
+    expect(p.rift(ship)).toBe(false); // (one at a time)
+    p.run(29.25);
+    expect(p.riftAt).not.toBeNull();
+    p.run(1);
+    expect(p.riftAt).toBeNull();
+    // (a rift after it is today's again)
+    expect(p.rift(ship)).toBe(true);
+    p.run(5);
+    expect(p.mesh().scale.x).toBeCloseTo(RIFT_R * 2, 6);
+    const q = made();
+    q.rift(ship, { life: 60, r: 12, at: [1e6, 0, -170] });
+    q.run(5);
+    q.closeRift();
+    q.run(1);
+    expect(q.riftAt).toBeNull();
+  });
+
+  it('opens a larger one clear of what’s solid by its own size, where it isn’t told', () => {
+    // (a moon the rift's own size would clear, 15.6 off its nearest spots, but not one of 12 with room to spare)
+    const moon = { id: 'E:9,0:1:p1', at: [1e6, 0, -45], r: 3 };
+    for (let k = 0; k < 10; k++) {
+      const p = made([moon]);
+      expect(p.rift(ship, { r: 12 })).toBe(true);
+      expect(p.riftAt.distanceTo(new THREE.Vector3(...moon.at))).toBeGreaterThan(moon.r + 12 + 6);
+    }
+  });
+});
+
+describe('a comet’s close pass', () => {
+  const canvas = () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }) });
+  afterEach(() => vi.unstubAllGlobals());
+  const camera = new THREE.PerspectiveCamera();
+  const made = () => {
+    vi.stubGlobal('document', { createElement: canvas });
+    const p = createSetPieces(new THREE.Group(), { fleet: { loaded: () => false, want() {}, make: () => null }, solids: () => [] });
+    p.run = (s) => {
+      for (let k = 0; k < Math.round(s / 0.25); k++) p.update(0.25, k * 0.25, camera);
+    };
+    return p;
+  };
+  const ship = { x: 1e6, y: 0, z: 0, heading: 0 };
+
+  it('flies the pass it’s handed, its own while it goes, and ends only its own', () => {
+    const p = made();
+    const pass = { from: [1e6 - 300, 40, -50], vel: [40, 0, 0], closest: [1e6 + 300, 40, -50], life: 30 };
+    const c = p.comet(ship, { pass });
+    expect(c.going).toBe(true);
+    p.run(5);
+    expect(p.cometAt.toArray().map((v) => +v.toFixed(6))).toEqual([1e6 - 300 + 200, 40, -50]);
+    p.run(10);
+    expect(p.cometAt.distanceTo(new THREE.Vector3(...pass.closest))).toBeLessThan(1e-6);
+    // (another comet takes it over: this one's over, and its end leaves the other be)
+    const d = p.comet(ship);
+    expect(c.going).toBe(false);
+    c.end();
+    expect(p.cometAt).not.toBeNull();
+    d.end();
+    expect(p.cometAt).toBeNull();
+    // (left to run, over at its life)
+    const e = p.comet(ship, { pass });
+    p.run(30.25);
+    expect(e.going).toBe(false);
+    expect(p.cometAt).toBeNull();
+  });
+
+  it('crosses well away from you, as today, unless handed a pass', () => {
+    const p = made();
+    p.comet(ship);
+    p.run(0.25);
+    const d = p.cometAt.distanceTo(new THREE.Vector3(ship.x, ship.y, ship.z));
+    expect(d).toBeGreaterThan(120);
+    expect(d).toBeLessThan(200);
   });
 });

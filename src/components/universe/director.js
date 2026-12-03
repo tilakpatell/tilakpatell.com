@@ -37,6 +37,35 @@
 // - eclipse: a dark moon crosses the sun that lights you, and the light
 //   dims through it (eclipse.js); only where there's a sun to cross
 //   (withWhere: not at a station, not in the galaxy's gate)
+// And out in the generated universe (events/: each needs something only
+// where you are can give, withWhere's `near`, so a side alone never meets
+// one and today's picks are as they were):
+// - waylay: pulled out of a jump by pirates ('jump')
+// - stranded: a distress beacon; reach the ship, hold off the pirates, be
+//   remembered for it
+// - battle: two sides fighting it out near you; pick one
+// - derelict: a wreck near you powers up and turns its guns on you
+//   ('derelict': one within reach)
+// - wormhole: a wormhole opens for a minute; fly in and it throws you far
+// - cometpass: a comet passes close, in a shower of ice
+// - stormfront: an ion storm front sweeps across your way, draining the
+//   shields
+// - bloom: a drift of glowing things (twice as likely in a nebula,
+//   NEAR_TILT)
+// - trader: a merchant hails you with a deal at a station near ('station',
+//   'merchant')
+// - migration: a herd of leviathans crosses, gargantuan-sized
+// - tidal: near a black hole, its pull drags at you and all round you
+//   ('blackhole')
+// - treasure: a signal that leads to a cache
+// - smuggler: the law after a runner ('police'); help either side
+// Each event says how big it is (`big`: two big ones never run at once),
+// whether it's `gentle` (an arrival's first minute brings only a gentle one
+// that isn't big: arrive), whether it `holds` the director while it plays
+// (the scene's busy) and how long it `lasts`, [least, most] seconds. A table
+// without those columns (the galaxy's own rows) reads them as false.
+// A system's hazard tilts what comes (HAZARD_TILT: a pirate system's
+// distress calls and waylays), and so does what's round you (NEAR_TILT).
 // Nothing happens in the first while, or while something else is going on;
 // then one comes along every minute or two, sooner the more trouble you've
 // been making (heat: what you've shot down lately, and `wanted`: the law
@@ -52,10 +81,21 @@
 // Where you are matters too (zoneOf: a place or the void; each event says
 // where it can happen, its `zones`): at a place the hunts, the distress
 // calls, the escorts; in the void the sights, the bounty hunter and a
-// convoy going by; the capital ships either.
+// convoy going by; the capital ships either. Out in the generated universe a
+// system is a place as a region is (zoneOf's systemAt: events/zones.js's,
+// over what's round the ship).
 //
-// createDirector({ rand, events }) → { update(dt, { side, heat, busy, travelling, calm, wanted, hurt, zone }) → event id or null, soon(id),
-//   foretell(side) → { id, in } | null (what's next, and in how long: then that's what comes), intensity }
+// createDirector({ rand, events }) → {
+//   update(dt, { side, heat, busy, travelling, calm, wanted, hurt, zone, pace, big, hazard, near }) → event id or null,
+//   soon(id), foretell(side) → { id, in } | null (what's next, and in how long: then that's what comes), intensity,
+//   arrive(seconds = ARRIVAL.gentle): the gentle minute, from now; arriving (a getter),
+//   allows(id, { side, zone, calm, big }) → whether it would bring that now (a caller starting one itself),
+//   noted(id): one came another way (a waylaid jump), and counts as the last,
+//   refused(id): the scene couldn't start what it just gave; something else comes RETRY.after on }
+// `big`: a big event is running; `hazard`: the system's (null, 'storm',
+// 'pirates', 'minefield'); `near`: what's round you (events/zones.js's
+// whereFor). A forced or foretold one that isn't allowed now (arriving and
+// not gentle, or big while a big one runs) waits until it is.
 // `side` is sides.js's (`has(need)` says what it can bring; withWhere adds
 // what the place you're at can), or null.
 // `events` is the table it picks from: EVENTS, unless a map brings only some
@@ -67,37 +107,74 @@ export const ZONES = ['place', 'void'];
 const PLACE = ['place'];
 const VOID = ['void'];
 const CAPITAL = ['place', 'void'];
+const BOTH = ['place', 'void'];
+// each event's needs, weight, heat and zones; then how big it is, whether
+// it's gentle, whether it holds the director and how long it lasts (s)
 export const EVENTS = {
-  hunt: { needs: 'hunt', weight: 3, heat: 1, zones: PLACE },
-  destroyer: { needs: 'destroyer', weight: 1.3, heat: 0.6, zones: CAPITAL },
-  council: { needs: 'council', weight: 1.5, heat: 0.6, zones: CAPITAL },
-  roadblock: { needs: 'roadblock', weight: 1.4, heat: 0.6, zones: CAPITAL },
-  distress: { needs: 'pirates', weight: 1.2, heat: 0, zones: PLACE },
-  convoy: { needs: null, weight: 1.3, heat: 0, zones: ['place', 'void'] },
-  comet: { needs: null, weight: 0.9, heat: 0, zones: VOID },
-  supernova: { needs: null, weight: 0.8, heat: 0, zones: VOID },
-  flare: { needs: null, weight: 0.9, heat: 0, zones: VOID },
-  rift: { needs: null, weight: 1.1, heat: 0, zones: VOID },
-  leviathan: { needs: 'leviathan', weight: 1.0, heat: 0, zones: VOID },
-  meteors: { needs: null, weight: 1.2, heat: 0, zones: PLACE },
-  bounty: { needs: 'bounty', weight: 1.0, heat: 0.8, zones: VOID },
-  remover: { needs: 'remover', weight: 1.1, heat: 0.5, zones: PLACE },
-  minefield: { needs: null, weight: 1.0, heat: 0.3, zones: ['place', 'void'] },
-  escort: { needs: 'pirates', weight: 1.1, heat: 0.4, zones: PLACE },
-  eclipse: { needs: 'sun', weight: 0.8, heat: 0, zones: PLACE },
+  hunt: { needs: 'hunt', weight: 3, heat: 1, zones: PLACE, big: true, gentle: false, holds: true, lasts: [40, 90] },
+  destroyer: { needs: 'destroyer', weight: 1.3, heat: 0.6, zones: CAPITAL, big: true, gentle: false, holds: true, lasts: [60, 120] },
+  council: { needs: 'council', weight: 1.5, heat: 0.6, zones: CAPITAL, big: true, gentle: false, holds: true, lasts: [40, 90] },
+  roadblock: { needs: 'roadblock', weight: 1.4, heat: 0.6, zones: CAPITAL, big: true, gentle: false, holds: true, lasts: [30, 70] },
+  distress: { needs: 'pirates', weight: 1.2, heat: 0, zones: PLACE, big: false, gentle: false, holds: true, lasts: [30, 60] },
+  convoy: { needs: null, weight: 1.3, heat: 0, zones: ['place', 'void'], big: false, gentle: true, holds: false, lasts: [20, 40] },
+  comet: { needs: null, weight: 0.9, heat: 0, zones: VOID, big: false, gentle: true, holds: false, lasts: [28, 28] },
+  supernova: { needs: null, weight: 0.8, heat: 0, zones: VOID, big: false, gentle: true, holds: false, lasts: [55, 70] },
+  flare: { needs: null, weight: 0.9, heat: 0, zones: VOID, big: false, gentle: false, holds: false, lasts: [8, 20] },
+  rift: { needs: null, weight: 1.1, heat: 0, zones: VOID, big: false, gentle: false, holds: false, lasts: [10, 20] },
+  leviathan: { needs: 'leviathan', weight: 1.0, heat: 0, zones: VOID, big: false, gentle: true, holds: true, lasts: [20, 45] },
+  meteors: { needs: null, weight: 1.2, heat: 0, zones: PLACE, big: false, gentle: false, holds: true, lasts: [15, 30] },
+  bounty: { needs: 'bounty', weight: 1.0, heat: 0.8, zones: VOID, big: true, gentle: false, holds: true, lasts: [30, 60] },
+  remover: { needs: 'remover', weight: 1.1, heat: 0.5, zones: PLACE, big: true, gentle: false, holds: true, lasts: [40, 80] },
+  minefield: { needs: null, weight: 1.0, heat: 0.3, zones: ['place', 'void'], big: false, gentle: false, holds: true, lasts: [20, 40] },
+  escort: { needs: 'pirates', weight: 1.1, heat: 0.4, zones: PLACE, big: true, gentle: false, holds: true, lasts: [60, 120] },
+  eclipse: { needs: 'sun', weight: 0.8, heat: 0, zones: PLACE, big: false, gentle: true, holds: true, lasts: [40, 60] },
+  // (out in the generated universe: each needs what only where you are has)
+  waylay: { needs: ['jump', 'pirates'], weight: 1.0, heat: 0.9, zones: BOTH, big: true, gentle: false, holds: true, lasts: [40, 90] },
+  stranded: { needs: ['open', 'pirates'], weight: 1.0, heat: 0.3, zones: BOTH, big: true, gentle: false, holds: true, lasts: [60, 150] },
+  battle: { needs: ['open'], weight: 0.9, heat: 0.5, zones: BOTH, big: true, gentle: false, holds: true, lasts: [60, 120] },
+  derelict: { needs: ['derelict'], weight: 0.9, heat: 0.6, zones: BOTH, big: true, gentle: false, holds: true, lasts: [40, 90] },
+  wormhole: { needs: ['open'], weight: 0.6, heat: 0, zones: VOID, big: false, gentle: false, holds: false, lasts: [60, 60] },
+  cometpass: { needs: ['open'], weight: 0.8, heat: 0, zones: BOTH, big: false, gentle: false, holds: true, lasts: [20, 40] },
+  stormfront: { needs: ['open'], weight: 0.8, heat: 0, zones: BOTH, big: true, gentle: false, holds: true, lasts: [30, 60] },
+  bloom: { needs: ['open'], weight: 0.8, heat: 0, zones: BOTH, big: false, gentle: true, holds: false, lasts: [30, 60] },
+  trader: { needs: ['open', 'merchant', 'station'], weight: 1.0, heat: 0, zones: BOTH, big: false, gentle: true, holds: false, lasts: [30, 60] },
+  migration: { needs: ['open'], weight: 0.6, heat: 0, zones: VOID, big: true, gentle: true, holds: false, lasts: [40, 80] },
+  tidal: { needs: ['blackhole'], weight: 1.2, heat: 0, zones: BOTH, big: true, gentle: false, holds: true, lasts: [30, 60] },
+  treasure: { needs: ['open'], weight: 0.9, heat: 0, zones: BOTH, big: false, gentle: false, holds: false, lasts: [60, 180] },
+  smuggler: { needs: ['open', 'police'], weight: 0.9, heat: 0.4, zones: BOTH, big: true, gentle: false, holds: true, lasts: [40, 90] },
 };
 // whether an event can happen where you are (an event with no `zones`, as
 // the galaxy's own, can happen anywhere; not told where you are, anything)
 const canBe = (e, zone) => !e.zones || !zone || e.zones.includes(zone);
 // where the ship is: in a region ('place': regions.js's regionAt, the home
-// system's among them), or out between them ('void')
-export const zoneOf = (s, { regionAt }) => (regionAt(s.x, s.y ?? 0, s.z) ? 'place' : 'void');
+// system's among them) or a generated system (systemAt(x, y, z), when the
+// caller has one: a system's reach and the link past it), or out between
+// them ('void')
+export const zoneOf = (s, { regionAt, systemAt = null }) => (regionAt(s.x, s.y ?? 0, s.z) || systemAt?.(s.x, s.y ?? 0, s.z) ? 'place' : 'void');
 // whether a side can have an event
-export const canHave = (side, e) => Boolean(side) && (e.needs === null || side.has(e.needs));
+// (an event's needs are one, or a list it needs all of)
+export const canHave = (side, e) => Boolean(side) && (e.needs === null || [].concat(e.needs).every((n) => side.has(n)));
 // the side, and where you are: what an event needs of the place rather than
 // the side (a sun to cross, for an eclipse: none at a station, where the
-// sun's behind the station, nor in the galaxy's gate)
-export const withWhere = (side, { sun = false, station = false, gate = false } = {}) => side && { ...side, has: (need) => (need === 'sun' ? Boolean(sun) && !station && !gate : side.has(need)) };
+// sun's behind the station, nor in the galaxy's gate; and what's round you,
+// `near`: events/zones.js's whereFor, the open, a jump, a station, a wreck)
+export const withWhere = (side, { sun = false, station = false, gate = false, near = [] } = {}) =>
+  side && { ...side, has: (need) => (need === 'sun' ? Boolean(sun) && !station && !gate : near.includes(need) || side.has(need)) };
+// what a system's hazard makes likelier, and what's round you (a weight's
+// multiplier; 1 for anything else): tiltOf(id, { hazard, near }) → number
+export const HAZARD_TILT = Object.freeze({
+  pirates: Object.freeze({ distress: 2, stranded: 2, waylay: 2, escort: 1.5, smuggler: 1.5 }),
+  storm: Object.freeze({ stormfront: 3 }),
+  minefield: Object.freeze({ minefield: 3 }),
+});
+export const NEAR_TILT = Object.freeze({ nebula: Object.freeze({ bloom: 2 }) });
+const tilt = (table, key, id) => (key && Object.hasOwn(table, key) && Object.hasOwn(table[key], id) ? table[key][id] : 1);
+export const tiltOf = (id, { hazard = null, near = [] } = {}) => near.reduce((k, n) => k * tilt(NEAR_TILT, n, id), tilt(HAZARD_TILT, hazard, id));
+// the arrival's first minute: gentle for this long, and its first event this soon (s)
+export const ARRIVAL = Object.freeze({ gentle: 60, first: [20, 40] });
+// a pick the scene couldn't start: the next comes this soon, and that one
+// isn't picked again for this long (s)
+export const RETRY = Object.freeze({ after: 4, bar: 30 });
 export const PACE = { first: [30, 50], gap: [45, 85] }; // seconds before the first, and between the rest
 export const INTENSITY = {
   hurt: 0.005, // a point of damage taken is worth this much
@@ -113,21 +190,34 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
   let clock = 0;
   let nextAt = between(PACE.first);
   let last = null;
+  let before = null; // (what was last before the last pick: refused puts it back)
   let forced = null;
   let told = null; // what's been foretold (an informant's word: foretell)
   let intensity = 0;
   let lastHeat = 0;
   let peaked = false;
   let relaxUntil = -Infinity;
+  let arriveUntil = -Infinity; // (the gentle minute's end: arrive)
+  const barred = new Map(); // refused id → till when it isn't picked
+  const arriving = () => clock <= arriveUntil;
+  // whether it waits now: a big one while a big one runs, and anything but
+  // a gentle one that isn't big in the arrival's minute (a row without the
+  // columns, the galaxy's own, is neither)
+  const waits = (e, big) => (big && e.big) || (arriving() && !(e.gentle && !e.big));
+  const fits = (e, { side, zone = null, calm = false, big = false }) => canHave(side, e) && canBe(e, zone) && !(calm && e.heat > 0) && !waits(e, big);
+  const picked = (id) => {
+    before = last;
+    last = id;
+  };
   // the next event, picked by weight (more hunts the more trouble you've
-  // made, and on the way somewhere), never the last one again
-  // (and what the region you're in makes likelier: eventFlavour.js)
-  const choose = (side, { heat = 0, travelling = false, calm = false, wanted = false, zone = null, region = null } = {}) => {
-    const choices = Object.entries(events).filter(([id, e]) => canHave(side, e) && canBe(e, zone) && id !== last && !(calm && e.heat > 0));
+  // made, and on the way somewhere; and what the region you're in makes likelier, eventFlavour.js; tilted by the system's hazard and
+  // what's round you), never the last one again, nor one just refused
+  const choose = (side, { heat = 0, travelling = false, calm = false, wanted = false, zone = null, big = false, hazard = null, near = [], region = null } = {}) => {
+    const choices = Object.entries(events).filter(([id, e]) => fits(e, { side, zone, calm, big }) && id !== last && !(barred.get(id) > clock));
     if (!choices.length) return null;
     const flavour = flavourOf(region);
-    const weight = (k, e) => e.weight * (1 + e.heat * Math.min(heat, 6) * 0.5) * (travelling && e.heat > 0 ? 2 : 1) * (wanted && e.heat > 0 ? 2 : 1) * flavour(k, e);
-    let r = rand() * choices.reduce((s, [k, e]) => s + weight(k, e), 0);
+    const weight = (id, e) => e.weight * (1 + e.heat * Math.min(heat, 6) * 0.5) * (travelling && e.heat > 0 ? 2 : 1) * (wanted && e.heat > 0 ? 2 : 1) * tiltOf(id, { hazard, near }) * flavour(id, e);
+    let r = rand() * choices.reduce((s, [id, e]) => s + weight(id, e), 0);
     for (const [k, e] of choices) if ((r -= weight(k, e)) <= 0) return k;
     return choices[choices.length - 1][0];
   };
@@ -139,8 +229,10 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
     // hunters (an ambush on the way); calm: your shields are low, so
     // nothing that comes after you (the hunts wait till they're back);
     // zone: where you are (zoneOf), and only what can happen there comes;
-    // pace: how much sooner things come (difficulty.js: harder, sooner)
-    update(dt, { side, heat = 0, busy = false, travelling = false, calm = false, wanted = false, hurt = 0, zone = null, region = null, pace = 1 }) {
+    // pace: how much sooner things come (difficulty.js: harder, sooner);
+    // big: a big event is running, so no other big one; hazard and near:
+    // the system's hazard and what's round you, which tilt the pick
+    update(dt, { side, heat = 0, busy = false, travelling = false, calm = false, wanted = false, hurt = 0, zone = null, pace = 1, big = false, hazard = null, near = [], region = null }) {
       if (!side) return null;
       clock += dt;
       // the drama's intensity: up with what you take and what you shoot down, fading with time
@@ -155,22 +247,31 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
         nextAt = Math.max(nextAt, clock + 12); // and a breather after it
         return null;
       }
-      if (forced && events[forced] && canHave(side, events[forced])) {
+      // (a forced one comes at once, once it may: not over a big one, nor
+      // in the arrival's minute unless it's gentle)
+      if (forced && events[forced] && canHave(side, events[forced]) && !waits(events[forced], big)) {
         const id = forced;
         forced = null;
         told = null;
-        last = id;
+        picked(id);
         nextAt = clock + between(PACE.gap);
         return id;
       }
       // travelling, the wait runs down faster
       if (travelling) nextAt -= dt * 1.2;
       if (clock < nextAt) return null;
-      // (one foretold comes as it was told, if it still can, wherever you are now)
-      const id = told && events[told] && canHave(side, events[told]) && !(calm && events[told].heat > 0) ? told : choose(side, { heat, travelling, calm, wanted, zone, region });
-      told = null;
+      // (one foretold comes as it was told, if it still can, wherever you
+      // are now; one that must wait for now waits, and something else comes)
+      let id = null;
+      if (told && events[told] && canHave(side, events[told]) && !(calm && events[told].heat > 0)) {
+        if (!waits(events[told], big)) {
+          id = told;
+          told = null;
+        }
+      } else told = null;
+      id ??= choose(side, { heat, travelling, calm, wanted, zone, big, hazard, near, region });
       if (!id) return null;
-      last = id;
+      picked(id);
       nextAt = clock + (between(PACE.gap) / (1 + Math.min(heat, 6) * 0.25)) * (travelling ? 0.45 : 1) / Math.max(0.25, pace);
       return id;
     },
@@ -188,6 +289,37 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
       if (!side) return null;
       told ??= forced ?? choose(side, opts);
       return told ? { id: told, in: Math.max(0, nextAt - clock) } : null;
+    },
+    // an arrival: for `seconds` from now only a gentle event that isn't big
+    // comes, and the first of them soon (ARRIVAL.first)
+    arrive(seconds = ARRIVAL.gentle) {
+      arriveUntil = clock + seconds;
+      nextAt = clock + between(ARRIVAL.first);
+    },
+    get arriving() {
+      return arriving();
+    },
+    // whether it would bring this one now, by the rules it chooses by (for
+    // a caller about to start one itself: the law's bounty)
+    allows(id, { side, zone = null, calm = false, big = false } = {}) {
+      return Boolean(events[id]) && fits(events[id], { side, zone, calm, big });
+    },
+    // one came another way (a waylaid jump): it counts as the last, and the
+    // next comes a whole gap on
+    noted(id) {
+      if (forced === id) forced = null;
+      if (told === id) told = null;
+      picked(id);
+      nextAt = clock + between(PACE.gap);
+    },
+    // the scene couldn't start what it just gave (no star for a flare, no
+    // port for an escort): it doesn't count, something else comes soon, and
+    // not that again for a while
+    refused(id) {
+      if (last === id) last = before;
+      if (told === id) told = null;
+      barred.set(id, clock + RETRY.bar);
+      nextAt = clock + RETRY.after;
     },
   };
 }

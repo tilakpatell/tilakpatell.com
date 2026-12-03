@@ -16,6 +16,8 @@
 // styles.js): the X-wing and the Falcon on the site's jump to lightspeed,
 // Rick's cruiser through a portal, the RV crystallising into Blue Sky.
 
+import { EVENT_LINES } from './events/lines';
+
 export const CREWS = [
   {
     id: 'cruiser',
@@ -3156,6 +3158,10 @@ export const parseShip = (id) => (typeof id === 'string' && BY_ID.has(id) ? id :
 // something on 'foot' (by what: 'land', 'out', 'squad', 'kill' (`sub`: by
 // kind, or any), 'hurt', 'down', 'up', 'cleared', 'swap' (`sub`: who's
 // played now), 'far', 'nowhere' or 'in'). An exchange, or null.
+// An event out in the generated universe has its lines in events/lines.js,
+// read after the crew's own: where the crew's own row is keyed by `sub` and
+// has none for this one, the new event's of that id are said (the war
+// front's `battle` and a battle out there, said with `sub` 'out').
 export function linesFor(crew, event, id, sub, more) {
   if (!crew) return null;
   if (event === 'arrive') return crew.arrive[id] ?? null;
@@ -3165,7 +3171,9 @@ export function linesFor(crew, event, id, sub, more) {
   if (event === 'hunted') return crew.hunted?.[id] ?? null;
   if (event === 'crashInto') return crew.crashInto?.[id] ?? crew.crash ?? null;
   if (event === 'event') {
-    const f = crew.events?.[id];
+    let f = crew.events?.[id];
+    const out = EVENT_LINES[crew.id]?.[id];
+    if (!f || (out && sub != null && !Array.isArray(f) && !Object.hasOwn(f, sub))) f = out;
     if (!f) return null;
     return Array.isArray(f) ? f : (f[sub] ?? f.any ?? Object.values(f)[0] ?? null);
   }
