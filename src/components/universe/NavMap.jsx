@@ -8,7 +8,7 @@ import { LENGTH } from './scale';
 import { STAGE } from './chart/stage';
 import { HAND_MARKS, liveMarks, navOpen, presetOf, presetView } from './chart/marks';
 import { chartRow, generatedMarks, mergeMarks } from './chart/generated';
-import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, listOf, markFor, pickedOf, timesFor } from './chart/navList';
+import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, lawLines, listOf, markFor, pickedOf, timesFor } from './chart/navList';
 import { useCharted } from './chart/useCharted';
 import { useWide } from './chart/useWide';
 import { isPlaceId } from './places/ids';
@@ -302,6 +302,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // the list, a group a kind (headed when there's more than one)
   const groups = groupsOf(list);
   const holder = flying ? holderLine(now.holder) : null;
+  const law = flying ? lawLines(now.law) : [];
 
   // (a dialog over the page, or the menu's tab: a region of it, the menu the dialog)
   const frame_ = embedded ? { role: 'region', 'data-embedded': '' } : { role: 'dialog', 'aria-modal': 'true' };
@@ -407,6 +408,11 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
                   <p className="navmap-kicker">Your ship</p>
                   <p className="navmap-where">{atName ? `At ${atName}` : here ? `${formatDistance(here.gap)} from ${here.d.name}` : 'Deep space'}</p>
                   {holder && <p className="navmap-meta navmap-holder">{holder}</p>}
+                  {law.map((line, i) => (
+                    <p key={line} className="navmap-meta navmap-law" data-warn={i === 0 && (now.law.stars > 0 || now.law.bounty > 0) ? true : undefined}>
+                      {line}
+                    </p>
+                  ))}
                   <p className="navmap-meta">
                     {now.foot ? 'You’re out on foot' : speedWord(now.ship.speed)}
                     {goingTo && !now.foot ? `, ${now.going.drive === 'hyper' ? 'jumping' : 'on the way'} to ${goingTo.name}` : ''}

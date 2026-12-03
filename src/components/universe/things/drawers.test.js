@@ -73,4 +73,44 @@ describe('lane 4a’s drawers', () => {
       d.dispose();
     }
   });
+  it('draws a black hole as the Maw is drawn, at its own size, its light faded in by its blend, and says where the light bends', () => {
+    const { drawers, lens } = createThingDrawers({ budget });
+    expect(lens()).toBeNull(); // (none made yet)
+    const hole = (id, at) => ({ id, kind: 'hole', gargantuan: true, at, size: 5000, body: 450, axis: [0, 0, 1], light: [1, 0, 0], colors: ['#ffb070', '#ffffff'], seed: 7n });
+    const near = hole('E:1,0,1:w3', [10, 20, 30]);
+    const further = hole('E:4,0,1:w3', [90000, 0, 0]);
+    const g = new THREE.Group();
+    const d = drawers.hole(g, {});
+    d.update([{ id: further.id, at: further.at, size: further.size, d: 30000, row: further }, { id: near.id, at: near.at, size: near.size, d: 9000, row: near }], cam, 12);
+    const parts = meshes(g).filter((m) => m.parent.parent?.name === `gargantuan:${near.id}` || m.parent.name === `gargantuan:${near.id}`);
+    // its shadow, the plate of bent light, the disk and the jets
+    expect(parts).toHaveLength(4);
+    const shadow = parts.find((m) => m.geometry.type === 'SphereGeometry');
+    expect(shadow.geometry.parameters.radius).toBe(near.body);
+    expect(shadow.material.color.getHex()).toBe(0);
+    const disk = parts.find((m) => m.geometry.type === 'RingGeometry');
+    expect(disk.geometry.parameters.outerRadius).toBe(near.size);
+    expect(disk.material.uniforms.uOuter.value).toBe(near.size);
+    expect(disk.material.uniforms.uTime.value).toBe(12); // (it swirls on the drawer's clock)
+    // the disk lies across the axis: its normal, +y turned by its tilt and the hole's frame, is the axis
+    g.updateMatrixWorld(true);
+    const n = new THREE.Vector3(0, 1, 0).transformDirection(disk.matrixWorld);
+    expect(Math.abs(n.dot(new THREE.Vector3(...near.axis)))).toBeCloseTo(1, 5);
+    // the shaders' light is faded by a constant blend, all the way in this near
+    const lit = parts.filter((m) => m.material.isShaderMaterial);
+    expect(lit).toHaveLength(3);
+    for (const m of lit) {
+      expect(m.material.blending).toBe(THREE.CustomBlending);
+      expect(m.material.blendSrc).toBe(THREE.ConstantAlphaFactor);
+      expect(m.material.blendAlpha).toBe(1);
+    }
+    // the lens is the nearest one's
+    expect(lens()).toMatchObject({ at: near.at, r: near.body, axis: near.axis, k: 1 });
+    d.update([{ id: further.id, at: further.at, size: further.size, d: 30000, row: further }], cam, 13);
+    expect(lens()).toMatchObject({ at: further.at, r: further.body });
+    d.update([], cam, 14);
+    expect(lens()).toBeNull();
+    d.dispose();
+    expect(g.children.length).toBe(0);
+  });
 });
