@@ -48,6 +48,9 @@ export async function duelCheck({ a, b, base, check, waitFor, out }) {
     'the duel on',
   );
   check(on === 'Bravo', 'the duel is on, Alpha against Bravo');
+  // (the chip: what the players chip, the Online tab's party line and the corner show of a pack)
+  const chip = await a.evaluate(() => window.__HOGWARTS_DUEL__?.()?.view?.chip ?? null);
+  check(/^Duel \d–\d · Bravo$/.test(chip ?? ''), `the duel's chip, for the Online tab's party line and the players chip (${chip})`);
   // Alpha fires; Bravo shields now and then; a picture from each side with a bolt in the air
   const until = Date.now() + 150000;
   let result = null;
