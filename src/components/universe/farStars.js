@@ -39,7 +39,8 @@
 // - `discs` bodies drawn as discs of their true size within the far plane:
 //   discs.begin(), push(x, y, z, r, cr, cg, cb, lx, ly, lz, alpha, key?, rough?) in the map's
 //   space (l: the way to its light, or nought for a star's own light; rough, 0 … 1: a rock's
-//   own lumps, from its seed, or 0 for a smooth ball), end(); sorted
+//   own lumps, from its seed, or 0 for a smooth ball; under nought, a giant's cloud bands
+//   across its turning, their seed the number's size), end(); sorted
 //   far to near, the nearest kept past capacity, written from the camera as last updated
 //   (so after update() in the frame). Nothing is made a frame.
 // - pops() → { count, px }: the discs that came from nothing to over half in one frame
@@ -124,9 +125,13 @@ const VERT = /* glsl */ `
   varying float vFocus;
   varying float vDisc;
   varying float vPx;
+  varying float vHalo;
   varying vec3 vLight;
+  varying vec3 vUp;
   void main() {
     vec3 p = position;
+    vHalo = 1.0;
+    vUp = vec3(0.0, 1.0, 0.0);
     vec3 color = aColor;
     float k = aK;
     float size = aSize;
@@ -156,6 +161,14 @@ const VERT = /* glsl */ `
       vDisc = 1.0;
       bright = aBright; // (a disc's: how rough it is, its seed, or nought)
       vLight = length(aLight) > 0.0 ? normalize((viewMatrix * modelMatrix * vec4(aLight, 0.0)).xyz) : vec3(0.0);
+      vUp = normalize((viewMatrix * modelMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); // (the map's up: a giant's bands lie across it)
+      // a sun (its own light, drawn as hot as a star's disc is) has a corona:
+      // its sprite wider than its body, by less as the body grows and by
+      // nothing past 240 pixels (a point's size has a top, and a sun that big
+      // has the lens's own glare)
+      float sun = length(aLight) > 0.0 ? 0.0 : smoothstep(1.7, 2.1, max(aColor.r, max(aColor.g, aColor.b)));
+      vHalo = 1.0 + 1.6 * sun * (1.0 - smoothstep(90.0, 240.0, size * uDpr));
+      size *= vHalo;
     }
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
     // (never cut by the far plane: on foot it's at the landing's sky,
@@ -190,27 +203,67 @@ const FRAG = /* glsl */ `
   varying float vFocus;
   varying float vDisc;
   varying float vPx;
+  varying float vHalo;
   varying vec3 vLight;
+  varying vec3 vUp;
   void main() {
     if (vK <= 0.0) discard;
     vec2 q = gl_PointCoord * 2.0 - 1.0;
     float r = length(q);
     if (r > 1.0) discard;
     if (vDisc > 0.5) {
+      // (a sun's sprite is wider than its body by vHalo: the body's own frame)
+      vec2 qd = q * vHalo;
+      float rd = r * vHalo;
+      float px = vPx / vHalo;
       // (a rock's lumps: its edge and its face pushed about by value noise, seeded by it)
       float edge = 1.0;
       vec3 bend = vec3(0.0);
       if (vBright > 0.0) {
-        vec2 s = q * 2.5 + vBright * 37.0;
-        edge = 0.82 + 0.18 * vn(vec2(atan(q.y, q.x) * 1.3, vBright * 11.0) * 2.0);
+        vec2 s = qd * 2.5 + vBright * 37.0;
+        edge = 0.82 + 0.18 * vn(vec2(atan(qd.y, qd.x) * 1.3, vBright * 11.0) * 2.0);
         bend = vec3(vn(s) - 0.5, vn(s + 5.2) - 0.5, 0.0) * 1.1;
       }
-      if (r > edge) discard;
-      float cover = clamp((edge - r) * vPx * 0.5, 0.0, 1.0) * vK;
-      float rr = r / edge;
-      vec3 n = normalize(vec3(q.x / edge, -q.y / edge, sqrt(max(0.0, 1.0 - rr * rr))) + bend);
-      float lit = dot(vLight, vLight) > 0.0 ? 0.04 + 0.96 * max(dot(n, vLight), 0.0) : 1.0;
-      gl_FragColor = vec4(vColor * lit * cover, cover);
+      // a sun's corona, past its limb: its own colour, falling off fast, gone by the sprite's edge
+      vec3 corona = vec3(0.0);
+      if (vHalo > 1.001) {
+        float t = max(rd - 1.0, 0.0) / (vHalo - 1.0);
+        corona = vColor / max(max(vColor.r, max(vColor.g, vColor.b)), 1e-4) * exp(-t * 4.5) * (1.0 - t) * 0.5 * (vHalo - 1.0) / 1.6 * vK;
+      }
+      if (rd > edge) {
+        if (vHalo <= 1.001) discard;
+        gl_FragColor = vec4(corona, 0.0);
+        return;
+      }
+      float cover = clamp((edge - rd) * px * 0.5, 0.0, 1.0) * vK;
+      float rr = rd / edge;
+      vec3 n = normalize(vec3(qd.x / edge, -qd.y / edge, sqrt(max(0.0, 1.0 - rr * rr))) + bend);
+      vec3 col = vColor;
+      float lit = 1.0;
+      if (dot(vLight, vLight) > 0.0) {
+        lit = 0.04 + 0.96 * max(dot(n, vLight), 0.0);
+        if (vBright < 0.0) {
+          // a giant's bands of cloud across the map's up, as its mesh has them (seeded by -vBright)
+          float lat = dot(n, vUp);
+          float ph = -vBright * 6.2831853;
+          // (each band's edge pushed about along it, so they're weather, not stripes)
+          float wave = vn(vec2(n.x * 5.0 + ph, lat * 9.0)) - 0.5;
+          lat += wave * 0.035;
+          float band = 0.5 + 0.5 * sin(lat * 28.27 + ph + 0.6 * sin(lat * 23.0 + ph));
+          float fine = 0.5 + 0.5 * sin(lat * 77.0 + ph * 3.0 + 1.4 * sin(lat * 31.0 - ph));
+          col *= mix(vec3(1.0), vec3(0.62, 0.42, 0.3), band * 0.7 + fine * 0.16);
+          // (and one great storm, a red oval in its southern belt)
+          vec2 eye = vec2(n.x - 0.28 + wave * 0.1, (lat + 0.3) * 2.3);
+          col = mix(col, vColor * vec3(0.86, 0.32, 0.2), exp(-dot(eye, eye) * 46.0) * 0.8);
+          // (and a breath of its air at the limb, on the lit side)
+          col += vColor * pow(1.0 - n.z, 3.0) * 0.35;
+        }
+      } else {
+        // its own light: brightest and whitest at its middle, dimmer and deeper toward its limb, as a sun's face is
+        lit = 0.4 + 0.6 * n.z;
+        col = mix(col * vec3(1.0, 0.78, 0.6), col + vec3(0.3) * max(col.r, max(col.g, col.b)), n.z * n.z);
+      }
+      gl_FragColor = vec4(col * lit * cover + corona * (1.0 - cover), cover);
       return;
     }
     // a star as a lens sees one: a tight white-hot core, a soft halo of its

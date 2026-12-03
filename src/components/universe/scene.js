@@ -518,9 +518,9 @@ export async function create(canvas, ctx) {
   // key from the upper left.
   const key = new THREE.DirectionalLight('#fff8f0', 2.35);
   key.position.copy(LIGHT).multiplyScalar(50);
-  const fill = new THREE.DirectionalLight('#8ea2ff', 0.45);
+  const fill = new THREE.DirectionalLight('#8497e6', 0.36);
   fill.position.set(0.7, -0.4, -0.3).multiplyScalar(50);
-  const ambient = new THREE.AmbientLight('#b8c4ff', 0.4);
+  const ambient = new THREE.AmbientLight('#a9b6ea', 0.31);
   scene.add(key, fill, ambient);
   // the house look (lib/three/house) on the map's ships, stations and
   // landmarks: their shade the colour of the space light, as in every world.
