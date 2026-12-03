@@ -370,7 +370,17 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 }
                 after={
                   <>
-                    <p ref={prompt} className="universe-prompt" aria-live="polite" />
+                    <p
+                      ref={prompt}
+                      className="universe-prompt"
+                      aria-live="polite"
+                      onClick={(e) => {
+                        // (a touch screen has no E: there the line of a thing or a planet near enough does what E does, thumbs.css lets a finger at it)
+                        if (e.currentTarget.dataset.key !== 'E') return;
+                        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
+                        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'e' }));
+                      }}
+                    />
                     {/* (hidden until the crew are down on a planet with a world: the scene says when, and what it's called) */}
                     <button ref={enterBtn} type="button" className="universe-wayin" hidden onClick={() => view.current?.enter?.()}>
                       <span className="universe-wayin-label" />
