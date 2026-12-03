@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { createStore } from './store';
+import { TABLES, createStore } from './store';
 
 const fakeSaves = () => {
   const m = new Map();
@@ -98,5 +98,60 @@ describe('the store', () => {
     expect(await s.read('nope', 'k')).toEqual({ ok: false, value: null });
     expect(await s.get('nope', 'k')).toBeNull();
     expect(await s.list('nope')).toEqual([]);
+  });
+});
+
+describe('a database of its own tables (the universe’s known places)', () => {
+  const own = (idb, more = {}) => createStore({ indexedDB: idb, name: 'tp-universe', tables: ['universe-known'], ...more });
+  it('holds its own tables and no other, in a fresh database and in memory', async () => {
+    for (const s of [own(new IDBFactory()), own(undefined)]) {
+      await s.ready;
+      expect(await s.set('universe-known', 'E:1,0:3', { how: 'visited', t: 5 })).toBe(true);
+      expect(await s.get('universe-known', 'E:1,0:3')).toEqual({ how: 'visited', t: 5 });
+      expect(await s.set('saves', 'minecraft:7', { seed: 7 })).toBe(false);
+      expect(await s.list('worlds')).toEqual([]);
+    }
+    expect(TABLES).toEqual(['saves', 'worlds', 'blobs']);
+  });
+  it('keeps what it holds across a second open, as tp-store does', async () => {
+    const idb = new IDBFactory();
+    await own(idb).set('universe-known', 'E:2,0:1', { how: 'named', t: 1 });
+    expect(await own(idb).get('universe-known', 'E:2,0:1')).toEqual({ how: 'named', t: 1 });
+  });
+  // (finding 2: a fourth table in tp-store would mean version 2, whose
+  // versionchange closes an older build's open tab and loses its writes)
+  it('leaves tp-store as it is: its version, its tables, and an older build’s open tab still writing', async () => {
+    const idb = new IDBFactory();
+    const old = createStore({ indexedDB: idb }); // (a minecraft tab of the build before, open all along)
+    expect(await old.ready).toBe('idb');
+    expect(await old.set('saves', 'minecraft:7', { seed: 7 })).toBe(true);
+    const mine = own(idb);
+    expect(await mine.ready).toBe('idb');
+    expect(await mine.set('universe-known', 'E:2,0:1', { how: 'named', t: 1 })).toBe(true);
+    expect(await old.set('saves', 'minecraft:7', { seed: 8 })).toBe(true);
+    expect(await old.get('saves', 'minecraft:7')).toEqual({ seed: 8 });
+    const db = await new Promise((ok, fail) => {
+      const req = idb.open('tp-store');
+      req.onsuccess = () => ok(req.result);
+      req.onerror = () => fail(req.error);
+    });
+    expect([db.version, [...db.objectStoreNames].sort()]).toEqual([1, ['blobs', 'saves', 'worlds']]);
+    db.close();
+  });
+  it('is never mirrored to the small keys, even handed a fallback', async () => {
+    const f = fakeSaves();
+    const s = own(undefined, { fallback: f });
+    await s.ready;
+    await s.set('universe-known', 'E:1,0:3', { how: 'visited', t: 5 });
+    expect([...f.m.keys()].some((k) => k.includes('universe-known') || k.includes('E:1,0:3'))).toBe(false);
+  });
+  it('reads nothing back from a fallback that holds tp-store’s rows, and never throws over them', async () => {
+    const f = fakeSaves();
+    await createStore({ fallback: f }).set('saves', 'minecraft:7', { seed: 7 }); // (tp-store in memory, mirrored)
+    const s = own(undefined, { fallback: f });
+    expect(await s.ready).toBe('memory');
+    expect(await s.list('saves')).toEqual([]);
+    expect(await s.list('universe-known')).toEqual([]);
+    expect(f.get('tp-store:minecraft:7')).toEqual({ seed: 7 });
   });
 });

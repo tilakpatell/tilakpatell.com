@@ -4,7 +4,7 @@ import { local, useDocumentTitle, useReducedMotion } from '../lib/hooks';
 import { audioContext } from '../lib/audio';
 import { byId } from '../components/universe/universes';
 import { parseId } from '../components/universe/layout';
-import { beyondPlan, crashPlan, enterPlan } from '../components/universe/flight';
+import { beyondPlan, crashPlan, divingNow, enterPlan, landAction, landPlan } from '../components/universe/flight';
 import { beyondOf, parseWonder } from '../components/universe/deep';
 import { DRIVE_KEY, destinationById, distanceTo, parseDrive, tourFrom } from '../components/universe/nav';
 import { FLY_PAST } from '../components/universe/words';
@@ -112,7 +112,7 @@ export default function Universe({ ask = false }) {
   const [docked, setDocked] = useState(null); // (the station the ship's docked at)
   const [at, setAt] = useState(null); // (and the hand-made place it's at)
   const reduced = useReducedMotion();
-  const map = useRef({ live: false, dive: () => 0, escape: () => false, whole: () => false, travel: () => false, where: () => null, place: () => null, fetchPlace: async () => null, nearby: () => [] }); // the 3D map, while it's drawing
+  const map = useRef({ live: false, dive: () => 0, escape: () => false, whole: () => false, travel: () => false, where: () => null, place: () => null, fetchPlace: async () => null, nearby: () => [], chart: () => null, look: null }); // the 3D map, while it's drawing
   const comms = useRef(null);
   const [ship, setShip] = useState(() => parseShip(local.get(SHIP_KEY)));
   const crew = crewById(ship);
@@ -152,6 +152,7 @@ export default function Universe({ ask = false }) {
   };
   const jumped = useRef(false); // the crew's had their say about a jump this visit
   const [leaving, setLeaving] = useState(null); // { id, mode } once Enter is pressed
+  const [diving, setDiving] = useState(null); // a generated planet the scene dives into, till its hand-off or a give-up (flight.js's divingNow)
   // the front door's choice, on a first arrival; never under the intro (the
   // welcome asks it, and a dialog hidden under the cover would take its focus)
   const [asking, setAsking] = useState(() => ask && !['covered', 'intro'].some((k) => k in document.documentElement.dataset));
@@ -173,14 +174,15 @@ export default function Universe({ ask = false }) {
   const panelNow = !quiet || siteTour || Boolean(docked) || Boolean(at && placeMarket(at));
   const tuckedNow = (tucked || !panelNow) && !siteTour;
   const [controls, setControls] = useControls(); // (the flight settings: the scene's, and the menu's Settings tab)
-  // the menu: over the flying, not over the nav map, the Hangar, the phone or the front door's choice
-  const menuOk = quiet && !leaving && !charting && !phone && !yard && !asking;
+  // the menu: over the flying, not over a dive, the nav map, the Hangar, the phone or the front door's choice
+  const menuOk = quiet && !leaving && !diving && !charting && !phone && !yard && !asking;
   const menu = useFlightMenu({ enabled: menuOk });
   const menuOn = useRef(false); // (for Escape's listener, made once a change of what it reads)
   menuOn.current = menuOk;
   const { openMenu, closeMenu, openShip } = menu;
   useFlightMode(quiet && !leaving);
   const timer = useRef(0);
+  const asked = useRef(false); // (a dive's route asked of the router: past that, a give-up leaves the page covered)
   const trip = useRef(null); // a jump out (jumps/jumpOut.js): this page gone first, its dark coming late changes nothing
   useEffect(
     () => () => {
@@ -378,6 +380,28 @@ export default function Universe({ ask = false }) {
     return true;
   };
 
+  // Dived into a generated planet: the hand-off to the planet flight's page. The page's fade comes up in the cloud you dove
+  // through, and a moment on (landPlan's) the route goes, with the planet's row and that cloud in its state. Should the scene
+  // give up before the route was asked for (the page never went), the fade lifts and the ship flies on; once asked, the router is
+  // on its way to the flight's page and the page stays covered till it comes. A turn-back from a giant is the scene's own line.
+  const landed = (e) => {
+    setDiving((was) => divingNow(was, e));
+    const a = landAction(e, { asked: asked.current });
+    if (a?.leave && !leaving) {
+      asked.current = false;
+      setCharting(false);
+      stopTour();
+      setLeaving(a.leave);
+      timer.current = setTimeout(() => {
+        asked.current = true;
+        navigate(a.to, { state: a.state });
+      }, landPlan({ reduced }).delay);
+    } else if (a?.thaw && leaving?.mode === 'dive' && leaving.id === e.id) {
+      clearTimeout(timer.current);
+      setLeaving(null);
+    }
+  };
+
   // the front door's choice: fly, or the home page; kept if asked to
   const start = (where, remember) => {
     if (remember) saveStart(where);
@@ -396,6 +420,7 @@ export default function Universe({ ask = false }) {
   // portal or the RV's Blue Sky: the scene has the ship out at the place
   // under its flash either way), through a gate, or something for the crew to say
   const onEvent = (e) => {
+    if (e.type === 'land') return landed(e);
     // (the hand-made place the ship is at, for a market on its card: market/trade.js's placeMarket)
     if (e.type === 'arrive') setAt(e.id);
     else if (e.type === 'depart') setAt((was) => (was === e.id ? null : was));
@@ -499,12 +524,11 @@ export default function Universe({ ask = false }) {
     }
   };
 
-  // off from the nav map: with a ship, it flies (or jumps) there, and a
-  // station or a world is picked too, so the panel shows it; without one
-  // (or with the 3D off), the camera takes you to a station or a world
+  // off from the nav map: with a ship, it flies (or jumps) there, and a station or a world is picked too, so the panel
+  // shows it; without one (or with the 3D off), the camera takes you to a station or a world
   // (true if the ship's flying there; false with no ship or the 3D off, when the camera goes instead)
-  const travel = (id, d, { tour: onTour = false } = {}) => {
-    setDrive(d);
+  const travel = (id, d, { tour: onTour = false, keep = false } = {}) => {
+    if (!keep) setDrive(d); // (the nav map's Home jumps, and leaves the drive picked as it was)
     setCharting(false);
     audioContext(); // inside the press, so the jump and the engine can sound
     if (!onTour) stopTour();
@@ -542,7 +566,7 @@ export default function Universe({ ask = false }) {
   // the window, since a click on the map leaves the focus where it was.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || leaving) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || leaving || diving) return;
       if (document.querySelector('[aria-modal="true"]')) return;
       if (tour.current) {
         // the tour first, and the trip it was on: the ship stays where it is
@@ -567,7 +591,7 @@ export default function Universe({ ask = false }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [leaving, selected, select, stopTour, openMenu]);
+  }, [leaving, diving, selected, select, stopTour, openMenu]);
 
   // the side panel (UniversePanel.jsx): beside the map, or, flying, the flight menu's Map tab, whose
   // buttons shut the menu as they go (`inMenu`: no tuck, it isn't beside anything)
@@ -605,7 +629,7 @@ export default function Universe({ ask = false }) {
   };
 
   const accent = universe ? { '--accent': universe.accent, '--accent-text': universe.accent, '--btn-bg': universe.accent } : undefined;
-  const fade = leaving?.mode === 'phone' ? SAFFRON : leaving?.mode === 'portal' ? PORTAL : leaving?.mode === 'beyond' ? '#000' : leaving?.mode === 'dive' || leaving?.mode === 'crash' ? byId(leaving.id).palette.base : undefined;
+  const fade = leaving?.colour ?? (leaving?.mode === 'phone' ? SAFFRON : leaving?.mode === 'portal' ? PORTAL : leaving?.mode === 'beyond' ? '#000' : leaving?.mode === 'dive' || leaving?.mode === 'crash' ? byId(leaving.id).palette.base : undefined);
 
   return (
     <div className="dark-scope universe-page" style={accent} data-leaving={leaving?.mode} data-card={universe ? '' : undefined} data-tucked={tuckedNow ? '' : undefined} data-quiet={quiet ? '' : undefined}>
@@ -616,6 +640,7 @@ export default function Universe({ ask = false }) {
       <UniverseMap
         key={pocket.word}
         universe={pocket.universe}
+        pocket={pocket.pocket}
         selected={selected}
         onSelect={select}
         onOpen={(id) => go(byId(id))}
@@ -711,6 +736,7 @@ export default function Universe({ ask = false }) {
           onApply={applyDraft}
           onSell={sellPart}
           onShip={pickShip}
+          onFly={(id) => travel(id, drive)}
           online={online}
           onOnline={() => window.dispatchEvent(new CustomEvent('tp:pilot'))}
           // (a touch screen's: the view and Rick's portal gun aren't thumb buttons while flying, the menu's Settings tab has them)
@@ -725,11 +751,14 @@ export default function Universe({ ask = false }) {
         <Suspense fallback={null}>
           <NavMap
             where={map.current.live ? map.current.where : null}
+            chart={map.current.live ? map.current.chart : null}
+            look={map.current.live ? map.current.look : null}
+            fetchPlace={map.current.live ? map.current.fetchPlace : null}
             drive={drive}
             onDrive={setDrive}
-            selected={selected}
+            selected={selected ?? place}
             live={map.current.live}
-            onTravel={(id, d) => travel(id, d)}
+            onTravel={(id, d, o) => travel(id, d, o)}
             onEnter={enterDest}
             onTour={startTour}
             onWhole={() => {

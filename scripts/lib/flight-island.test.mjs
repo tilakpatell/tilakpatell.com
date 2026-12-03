@@ -70,6 +70,23 @@ describe('check', () => {
     expect(x.unlisted).toEqual(['src/components/music/scene.js']);
     expect(x.missing).toEqual(['src/nowhere.js']);
   });
+
+  // (the universe's one way into the flight: a face on the island, outside its folders)
+  it('takes a row that imports the flight’s face as a reference', () => {
+    expect(inIsland('src/components/expanse/shared/flight.js')).toBe(true);
+    expect(inIsland('src/components/expanse/shared/flight.test.js')).toBe(true);
+    expect(inIsland('src/components/expanse/shared/gen.js')).toBe(false);
+    const file = 'src/components/universe/landing/x.js';
+    const run = (text) => check({ files: [...FILES, file].sort(), read: (f) => (f === file ? text : (TEXT[f] ?? null)) }, { ...island, rows: [...island.rows, file] });
+    const plain = run("import { createFlightLink } from '../../expanse/shared/flight';\nexport const link = createFlightLink({});\n");
+    expect(plain.unmarked.filter((u) => u.file === file)).toEqual([{ file, line: 1, text: "import { createFlightLink } from '../../expanse/shared/flight';" }]);
+    expect(plain.outsideImports).toEqual([]);
+    const marked = run("import { createFlightLink } from '../../expanse/shared/flight'; // planet flight\nexport const link = createFlightLink({}); // planet flight\n");
+    for (const k of ['unmarked', 'stale', 'outsideImports', 'crossWorld', 'broken']) expect(marked[k].filter((u) => u.file === file), k).toEqual([]);
+    expect(marked.unlisted).toEqual([]);
+    expect(marked.missing).toEqual([]);
+    expect(marked.counts.references).toBe(r.counts.references + 1);
+  });
 });
 
 describe('what check catches before a removal goes wrong', () => {

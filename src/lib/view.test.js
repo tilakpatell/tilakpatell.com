@@ -56,6 +56,25 @@ describe('switching to the universe', () => {
   });
 });
 
+// planet flight: begin
+describe('switching to the universe from a planet flight', () => {
+  it('sends a generated planet’s flight back to it in orbit', () => {
+    expect(universePathFor('/fly/e:1,0:0:1')).toBe('/universe/E:1,0:0:1');
+    expect(universePathFor('/fly/E:2,-3,1:0:0:1')).toBe('/universe/E:2,-3,1:0:0:1');
+    expect(universePathFor('/fly/e:-13,-19:0:1')).toBe('/universe/E:-13,-19:0:1');
+  });
+
+  it('goes back to the rogue in orbit', () => {
+    expect(universePathFor('/fly/e:1,0:w123')).toBe('/universe/E:1,0:w123');
+    expect(universePathFor('/fly/E:2,-3,1:W71')).toBe('/universe/E:2,-3,1:w71');
+  });
+
+  it('keeps the other flights’ way out as it was', () => {
+    for (const p of ['/fly', '/fly/hoth', '/fly/e:junk', '/fly/e:1,0:0', '/fly/e:1,0:wx']) expect(universePathFor(p), p).toBe('/universe/starwars');
+  });
+});
+// planet flight: end
+
 describe('switching to the classic site', () => {
   it('opens the page for the station you had picked', () => {
     expect(classicPathFor('/universe/experience')).toBe('/experience');

@@ -15,7 +15,7 @@ import { createQuality } from './quality';
 import { readFps } from './cadence';
 import { createPace } from '../lib/three/pace';
 import { createGpuTime } from '../lib/three/gpuTime';
-import { localSaves, worldStore, winOf } from './local';
+import { localSaves, universeStore, worldStore, winOf } from './local';
 import { createAssets } from './assets';
 import { createAudioBus } from './audio';
 import { createRuntime } from './runtime';
@@ -35,7 +35,7 @@ const videoNow = () => resolveVideo(readVideo(undefined, quality().level), { cei
 export { usePrepareProgress, useWorld } from './useWorld';
 export { default as WorldHost } from './WorldHost';
 export { fromScene } from './module';
-export { localSaves, worldStore };
+export { localSaves, universeStore, worldStore };
 export { installer } from './install';
 export { createLook, defaultMode, senseLook, SPIKE, RELOCK, TP_LOOK, PROMPT as LOOK_PROMPT } from './look';
 export { createDebug } from './debug';

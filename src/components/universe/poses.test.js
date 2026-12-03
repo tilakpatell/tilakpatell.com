@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { BELT, POSITIONS, REACH, SUN } from './layout';
 import { MAW } from './maw';
 import { SHIP } from './ship';
-import { ENDLESS_POSE_NAMES, POSE_NAMES, poseFor } from './poses';
+import { ENDLESS_POSE_NAMES, FIRST_POSES, FIRST_POSE_NAMES, POSE_NAMES, poseFor } from './poses';
 import { RIM } from './layout';
 import { UNIVERSE, fullSector } from '../expanse/shared/gen';
 import { HOME_RADIUS } from './layout';
 import { WONDERS } from './deep';
 import { insideOf } from './nebula/rules';
+import { ARRIVAL_GIANT } from '../expanse/shared/gen';
+import { ARRIVAL_FRAME, STATIONS, arrivalPark, arrivalShot } from './arrival/parks';
+import { CHASE, FOV } from './flight';
 
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const len = (a) => Math.hypot(...a);
@@ -155,5 +158,66 @@ describe('the generated station’s pose (lane 3)', () => {
     expect(poseFor('expanse-station')).toEqual(p);
     expect(Object.values(ENDLESS_POSES['expanse-station']).every((v) => !Array.isArray(v) || v.length === 3)).toBe(true);
     expect(JSON.stringify(ENDLESS_POSES['expanse-station'])).not.toMatch(/systems|stations|planets/);
+  });
+});
+
+describe('the arrival’s pose (lane 4c)', () => {
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  // flight.js's project maths, from an eye looking at a point with y up, on a w × h canvas with the lens shift
+  const seen = (point, eye, look, { w, h, rect }) => {
+    const f = norm(sub(look, eye));
+    const r = norm(cross(f, [0, 1, 0]));
+    const u = cross(r, f);
+    const d = sub(point, eye);
+    const z = dot(d, f);
+    const t = Math.tan((FOV * Math.PI) / 360);
+    return { x: ((dot(d, r) / (z * t * (w / h)) + 1) / 2) * w + rect.sx, y: ((1 - dot(d, u) / (z * t)) / 2) * h + rect.sy, z };
+  };
+
+  it('is a desktop’s arrival, with no turn and its distance as made', () => {
+    const p = poseFor('arrival');
+    const { ship } = arrivalPark({ view: ARRIVAL_FRAME });
+    expect(p).toMatchObject({ name: 'arrival', arrival: true });
+    [ship.x, ship.y, ship.z].forEach((v, i) => expect(Math.abs(p.at[i] - v)).toBeLessThan(1e-9));
+    expect(Math.abs(p.heading - ship.heading)).toBeLessThan(1e-12);
+    expect(poseFor('arrival')).toEqual(p); // (the same each time)
+  });
+
+  it('frames it as the chase camera does: CHASE.dist behind and above the ship, looking CHASE.tilt down along the nose', () => {
+    const p = poseFor('arrival');
+    expect(len(sub(p.eye, p.at))).toBeCloseTo(CHASE.dist, 9);
+    const view = norm(sub(p.look, p.eye));
+    expect(Math.asin(-view[1])).toBeCloseTo(CHASE.tilt, 9);
+    const nose = [-Math.sin(p.heading), 0, -Math.cos(p.heading)];
+    expect(dot(norm([view[0], 0, view[2]]), nose)).toBeGreaterThan(1 - 1e-12);
+    expect(dot(norm(sub(p.at, p.eye)), view)).toBeGreaterThan(0.99); // (the ship ahead of the eye, in the middle of the view)
+  });
+
+  it('sees the sun, the giant and the stations where the arrival’s own shot has them, within 2% of the open part', () => {
+    const p = poseFor('arrival');
+    const shot = arrivalShot(arrivalPark({ view: ARRIVAL_FRAME }), ARRIVAL_FRAME);
+    const { rect } = ARRIVAL_FRAME;
+    const near = (a, b, what) => {
+      expect(Math.abs(a.x - b.x) / rect.w, `${what} across`).toBeLessThanOrEqual(0.02);
+      expect(Math.abs(a.y - b.y) / rect.h, `${what} down`).toBeLessThanOrEqual(0.02);
+    };
+    near(seen(SUN.at, p.eye, p.look, ARRIVAL_FRAME), shot.world, 'the sun');
+    near(seen(ARRIVAL_GIANT.at, p.eye, p.look, ARRIVAL_FRAME), shot.giant, 'the giant');
+    for (const id of STATIONS) near(seen(POSITIONS[id], p.eye, p.look, ARRIVAL_FRAME), shot.stations.find((s) => s.id === id), id);
+    // (and both in front of the eye, the sun low in the open part and the giant above it, as the arrival frames them)
+    const sun = seen(SUN.at, p.eye, p.look, ARRIVAL_FRAME);
+    const giant = seen(ARRIVAL_GIANT.at, p.eye, p.look, ARRIVAL_FRAME);
+    expect(sun.z).toBeGreaterThan(0);
+    expect(giant.z).toBeGreaterThan(0);
+    expect((sun.y - rect.y) / rect.h).toBeGreaterThan(0.55);
+    expect(giant.y).toBeLessThan(sun.y);
+  });
+
+  it('is a table of its own, named only: not one of the baseline’s or the endless space’s', () => {
+    expect(FIRST_POSE_NAMES).toEqual(['arrival']);
+    expect(Object.keys(FIRST_POSES)).toEqual(FIRST_POSE_NAMES);
+    expect(Object.values(FIRST_POSES.arrival).every((v) => v === null || typeof v !== 'object')).toBe(true); // (no rows held: the park is made when asked)
+    expect(POSE_NAMES).not.toContain('arrival');
+    expect(ENDLESS_POSE_NAMES).not.toContain('arrival');
   });
 });

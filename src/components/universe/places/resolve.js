@@ -28,10 +28,15 @@
 //   mover, or null), moving (a planet, a moon or a mover), sector: 'main' (no
 //   generated place is in the Curve), key (its sector's key), cube: [sx, sy,
 //   sz], to: null, src: { row, system, planet } (the generator's rows, shared
-//   with its cache: read them, never write them) }
+//   with its cache: read them, never write them), solids: [{ at, r }] (its
+//   sector's gargantuan's solid parts, which park.js keeps a park out of, and
+//   out of the ring the autopilot keeps round each: main's lattice in the
+//   shared core has six things in or by the arrival's giant) }
+// sectorSolids(sector) → its gargantuan's solid parts (gargantuanKeeps over
+//   its gargantuan and arrival lists), made once a sector
 
 import { parseSpaceId } from '../../../lib/space/address.js';
-import { UNIVERSE, placeIn, placeOf, spaceTime } from '../../expanse/shared/gen';
+import { UNIVERSE, gargantuanKeeps, placeIn, placeOf, spaceTime } from '../../expanse/shared/gen';
 import { placeCard } from './cards';
 import { atTime, canonicalPlace } from './ids';
 import { parkPlace } from './park';
@@ -44,6 +49,18 @@ function sectorIn(sectors, key) {
   if (typeof list?.[Symbol.iterator] !== 'function') return null;
   for (const s of list) if (s?.id === key) return s;
   return null;
+}
+
+// (a gargantuan keeps whole inside its own sector, cube.js's CUBE_HALF, so only its own sector's can hold a place's park;
+// made once a sector, as an arc's parts are many. around.js's rows take them too, for where a place is here from)
+const solidsBy = new WeakMap();
+export function sectorSolids(sector) {
+  let got = solidsBy.get(sector);
+  if (!got) {
+    got = [...(sector.extras?.gargantuan ?? []), ...(sector.extras?.arrival ?? [])].flatMap(gargantuanKeeps);
+    solidsBy.set(sector, got);
+  }
+  return got;
 }
 
 export function resolvePlace(id, { universe = UNIVERSE, t = spaceTime(Date.now()), sectors = null, build = true } = {}) {
@@ -72,6 +89,7 @@ export function resolvePlace(id, { universe = UNIVERSE, t = spaceTime(Date.now()
     cube: [p.sx, p.sy, p.sz],
     to: null,
     src: { row: found.row, system: system ?? null, planet: planet ?? null },
+    solids: sectorSolids(found.sector),
   };
   dest.at = atTime(dest, t);
   dest.moving = found.kind === 'planet' || found.kind === 'moon' || dest.move !== null;

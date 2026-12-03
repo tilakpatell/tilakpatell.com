@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLIMATE_SPHERE, SLOPE_STEP, sphereField } from './sphereField';
 import { CHARACTERS } from './characters';
+import { weightsAt } from './biomes';
 import { angleBetween, chartOf, dirOfLatLon, dirOfUv } from './sphere';
 import { randomDirs, roundSpec } from './fixtures/generated';
 
@@ -51,6 +52,16 @@ describe('sphereField', () => {
     }
     expect(SLOPE_STEP).toBe(32);
     expect(CLIMATE_SPHERE.frequency).toBe(1.6);
+  });
+
+  it('answers a height with the biomes’ weights it was made with: groundAt(dir) is heightAt(dir) and the weights of climateAt(dir)', () => {
+    const spec = roundSpec({ type: 'forest', kind: 'continents' });
+    const f = sphereField(spec);
+    for (const d of [...randomDirs(80, 12), spec.pois[0].dir]) {
+      const { h, w } = f.groundAt(d);
+      expect(h).toBe(f.heightAt(d));
+      expect(w).toEqual(weightsAt(spec.biomes, ...f.climateAt(d)));
+    }
   });
 
   it('is colder at the poles than at the equator, on the whole', () => {

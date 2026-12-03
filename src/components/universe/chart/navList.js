@@ -1,0 +1,112 @@
+// The nav map's list rules, out of NavMap.jsx so a Node test pins them: what
+// it picks first, the card a pick shows (a generated place's light row while
+// the scene hasn't found it), each drive's time, the list and its groups, the
+// places you know after those in view, where the camera goes without a ship,
+// whose space the ship is in, and the mark a list or search pick shows on the
+// chart. Pure: nav.js, lane 3's ids, the words and the chart's marks, never
+// the generator (the scene finds the places, through the lookup it hands in).
+//
+// A lookup is lane 3's { place(id), park(id, from) } (the scene's places.look,
+// which never fetches), or {} with no scene: nav.js then finds the hand-made
+// places alone, and times a generated one as nothing ("—").
+//
+// firstPick(selected, { look, now }) → the page's pick, a hand-made place or
+//   any place id (canonical), unless the ship is there (now.at, now.place)
+// pickedOf(id, { look, rowOf }) → the place the scene has, else its light row
+//   with "Plotting a course…" and pending: true, else null
+// timesFor(ship, id, look) → { [drive]: seconds | null }, {} with no ship
+// listOf(kind, query, { more, look, marks }) → { found, list, shown }: list is
+//   found with at most CHARTED.list generated rows, shown the ids of all found;
+//   marks the chart's, whose generated places `more` hasn't (where()'s planets
+//   round the ship) are found after it, so the list has what the chart lights
+// dimOf(marks, kind, query, { more, look }) → the ids of the places on the
+//   chart the filter or the search leaves out, gone faint: every pickable
+//   mark but what moves (marks.js's isLive), the generated ones too, where()'s
+//   planets round the ship among them, judged as listOf judges them, so a
+//   place is listed or faint, never both; none with neither
+// groupsOf(list) → [{ id, name, places }], a group a kind with any places
+//   (generated systems under "Star systems")
+// moreOf(rows, known, ship) → the rows in view nearest the ship first (as
+//   given with no ship), then the known not among them, in their order
+// cameraGoes(d) → whether the camera takes you there without a ship: a
+//   hand-made station, world or system, never a wonder or a generated place
+// holderLine(holder) → "Held by …", or null
+// markFor(id, { merged, rowOf }) → the hand-made mark, else the chart's mark
+//   of that place, else a known place's light row made a mark, else null
+// panelBack({ pick, query, kind, mode }) → whether the side panel comes back
+//   when the chart has the whole dialog (NavMap.jsx's `wide`): for a place
+//   picked, a search, a kind chosen, or the list (a phone's, where the stage
+//   is hidden), each of which speaks only in the panel
+
+import { DRIVES, KINDS, destinationById, findDestinations, tripTime } from '../nav';
+import { canonicalPlace } from '../places/ids';
+import { CHART_WORDS, PLACE } from '../words';
+import { isLive, markById } from './marks';
+import { CHARTED, capGenerated, generatedMarks, groupOf } from './generated';
+
+const NONE = Object.freeze([]);
+const list = (a) => (Array.isArray(a) ? a : NONE);
+
+export function firstPick(selected, { look = {}, now = null } = {}) {
+  if (typeof selected !== 'string' || !selected) return null;
+  const id = destinationById(selected, look ?? {})?.id ?? canonicalPlace(selected);
+  if (id == null || id === now?.at || id === now?.place) return null;
+  return id;
+}
+
+export function pickedOf(id, { look = {}, rowOf = () => null } = {}) {
+  if (id == null) return null;
+  const d = destinationById(id, look ?? {});
+  if (d) return d;
+  const row = rowOf(id);
+  return row ? { ...row, about: PLACE.plotting, pending: true } : null;
+}
+
+export function timesFor(ship, id, look = {}) {
+  if (!ship || id == null) return {};
+  return Object.fromEntries(DRIVES.map((d) => [d.id, tripTime(ship, id, d.id, look ?? {})]));
+}
+
+const placesOf = (marks) => list(marks).filter((m) => m.pickable && !isLive(m));
+
+export function listOf(kind, query, { more = [], look = {}, marks = [] } = {}) {
+  const found = findDestinations(kind, query, { more: [...list(more), ...placesOf(marks).filter((m) => m.generated)], place: look?.place });
+  return { found, list: capGenerated(found, CHARTED.list), shown: new Set(found.map((d) => d.id)) };
+}
+
+export function dimOf(marks, kind, query, { more = [], look = {} } = {}) {
+  if (kind === 'all' && !String(query ?? '').trim()) return new Set();
+  const { shown } = listOf(kind, query, { more, look, marks });
+  return new Set(placesOf(marks).filter((m) => !shown.has(m.id)).map((m) => m.id));
+}
+
+export const groupsOf = (places) =>
+  KINDS.filter((g) => g.id !== 'all')
+    .map((g) => ({ ...g, places: places.filter((d) => groupOf(d) === g.id) }))
+    .filter((g) => g.places.length);
+
+const far = (ship, d) => Math.hypot(d.at[0] - ship.x, d.at[1] - (ship.y ?? 0), d.at[2] - ship.z);
+export function moreOf(rows, known, ship) {
+  const view = list(rows);
+  const near = ship && Number.isFinite(ship.x) && Number.isFinite(ship.z) ? [...view].sort((a, b) => far(ship, a) - far(ship, b)) : [...view];
+  const seen = new Set(view.map((d) => d.id));
+  return [...near, ...list(known).filter((d) => !seen.has(d.id))];
+}
+
+export const cameraGoes = (d) => Boolean(d) && d.generated !== true && d.kind !== 'wonder';
+
+export const holderLine = (holder) => (typeof holder?.name === 'string' && holder.name ? CHART_WORDS.holder(holder.name) : null);
+
+export function markFor(id, { merged = [], rowOf = () => null } = {}) {
+  if (id == null) return null;
+  const hand = markById(id);
+  if (hand) return hand;
+  const canon = canonicalPlace(id);
+  if (canon === null) return null;
+  const on = list(merged).find((m) => m.id === canon);
+  if (on) return on;
+  const row = rowOf(id);
+  return row ? (generatedMarks([row])[0] ?? null) : null;
+}
+
+export const panelBack = ({ pick = null, query = '', kind = 'all', mode = 'chart' } = {}) => pick != null || String(query ?? '').trim() !== '' || kind !== 'all' || mode === 'list';

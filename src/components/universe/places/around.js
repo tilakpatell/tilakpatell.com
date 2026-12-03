@@ -30,7 +30,9 @@
 // call costs most.
 //
 // Where you're at mirrors ship.js's orbiting, with a zone a place: in at its
-// park + 8, out at its park + 14 (PARK_GAP), measured from its middle. The
+// park + 8, out at its park + 14 (PARK_GAP), measured from its middle, or
+// from its park where its sector's gargantuan moved that out (park.js's
+// parkZone: a trip there stops there and a link starts there). The
 // smallest zone that holds the ship wins, and takes over the place it's at
 // only while it's under way or at a trip's end, so a moon going by a ship
 // parked at its planet doesn't take it.
@@ -43,13 +45,15 @@
 //   'extra' | 'wonder'), kind, name, at (where it is at t, its own array),
 //   r, reach, deep, color, move (cards.js's, by placeLook), also (a
 //   system's companions, [{ at, reach }], for the pick; absent without), dist (max(0,
-//   |cam − at| − reach)), park (parkDistance, or null), src: { row, system,
-//   planet } (the generator's rows: read them, never write them) }. A light
+//   |cam − at| − reach)), park (parkZone's park, or null), zoneAt (where its
+//   here-zone is from, where a gargantuan moved its park: else null, its
+//   middle), src: { row, system, planet } (the generator's rows: read them,
+//   never write them) }. A light
 //   destination: resolvePlace(row.id) gives its card.
 // placesAround(sectors, cam, t, { far, inside, max } = AROUND) → Row[],
 //   nearest dist first. sectors: a Map or any iterable of sectors; cam: [x,
 //   y, z] in the map's frame; t: the shared clock (spaceTime)
-// hereZone(row) → { in, out }, from the row's middle
+// hereZone(row) → { in, out }, from row.zoneAt, or the row's middle
 // orbitingPlace(ship, current, rows, prefer = null) → id | null, over the
 //   rows with a park. ship: { x, y, z, speed }. prefer (a trip just ended
 //   there) is it while its in holds the ship; else current stays within its
@@ -64,7 +68,8 @@ import { THING_KINDS, companionAt, companionsOf, lookOf, moonAt, orbitAt, thingR
 import { PARK_GAP } from '../ship';
 import { FAR, placeLook, placeReach, thingCardOf } from './cards';
 import { atTime } from './ids';
-import { parkDistance } from './park';
+import { parkZone } from './park';
+import { sectorSolids } from './resolve';
 
 export const AROUND = { far: FAR, inside: 1000, max: 600, underWay: 1 };
 
@@ -171,21 +176,22 @@ function nearestFirst(a, k, before) {
 const bases = new WeakMap(); // the generator's row → its base
 const things = new WeakMap(); // a sector → its lattice things' bases, by index
 
-function makeBase(place, row, system, planet) {
+// (solids, its sector's gargantuan's parts, for where it parks and is here from: park.js's parkZone)
+function makeBase(place, row, system, planet, solids) {
   const look = placeLook(place, row);
-  return { id: row.id, place, kind: look.kind, name: look.name, r: look.r, reach: look.reach, deep: look.deep, color: look.color, move: look.move, park: undefined, src: { row, system, planet } };
+  return { id: row.id, place, kind: look.kind, name: look.name, r: look.r, reach: look.reach, deep: look.deep, color: look.color, move: look.move, zone: undefined, solids, src: { row, system, planet } };
 }
 
-function baseOf(place, row, system = null, planet = null) {
+function baseOf(sector, place, row, system = null, planet = null) {
   let b = bases.get(row);
-  if (!b) bases.set(row, (b = makeBase(place, row, system, planet)));
+  if (!b) bases.set(row, (b = makeBase(place, row, system, planet, sectorSolids(sector))));
   return b;
 }
 
 function thingOf(sector, i) {
   let made = things.get(sector);
   if (!made) things.set(sector, (made = []));
-  return made[i] ?? (made[i] = makeBase('thing', thingRow(sector, i), null, null));
+  return made[i] ?? (made[i] = makeBase('thing', thingRow(sector, i), null, null, sectorSolids(sector)));
 }
 
 const sectorsOf = (sectors) => (!sectors ? [] : typeof sectors.values === 'function' ? sectors.values() : sectors);
@@ -193,7 +199,7 @@ const sectorsOf = (sectors) => (!sectors ? [] : typeof sectors.values === 'funct
 // A row from its base: at and d, where it is and how far its middle is,
 // when the scratch has them; parked, with its park (worked out once a body)
 function rowOf(b, cam, t, parked, at = null, d = -1) {
-  const r = { id: b.id, place: b.place, kind: b.kind, name: b.name, at, r: b.r, reach: b.reach, deep: b.deep, color: b.color, move: b.move, dist: 0, park: null, src: b.src };
+  const r = { id: b.id, place: b.place, kind: b.kind, name: b.name, at, r: b.r, reach: b.reach, deep: b.deep, color: b.color, move: b.move, dist: 0, park: null, zoneAt: null, src: b.src };
   // (a system's companions, where they are, so a click on one's disc picks the system: lane 4a's)
   if (b.place === 'system') {
     const cs = companionsOf(b.src.row);
@@ -203,19 +209,20 @@ function rowOf(b, cam, t, parked, at = null, d = -1) {
   const away = d >= 0 ? d : Math.sqrt((r.at[0] - cam[0]) ** 2 + (r.at[1] - cam[1]) ** 2 + (r.at[2] - cam[2]) ** 2);
   r.dist = Math.max(0, away - r.reach);
   if (parked) {
-    if (b.park === undefined) b.park = parkDistance(b);
-    r.park = b.park;
+    if (b.zone === undefined) b.zone = parkZone(b);
+    r.park = b.zone.park;
+    r.zoneAt = b.zone.at;
   }
   return r;
 }
 
 function nearRows(out, sector, sys, cam, t) {
-  out.push(rowOf(baseOf('system', sys, sys), cam, t, true));
+  out.push(rowOf(baseOf(sector, 'system', sys, sys), cam, t, true));
   for (const p of sys.planets) {
-    out.push(rowOf(baseOf('planet', p, sys), cam, t, true));
-    for (const m of p.moonList ?? []) out.push(rowOf(baseOf('moon', m, sys, p), cam, t, true));
+    out.push(rowOf(baseOf(sector, 'planet', p, sys), cam, t, true));
+    for (const m of p.moonList ?? []) out.push(rowOf(baseOf(sector, 'moon', m, sys, p), cam, t, true));
   }
-  for (const st of sector.stations ?? []) if (st.i === sys.i) out.push(rowOf(baseOf('station', st, sys), cam, t, true));
+  for (const st of sector.stations ?? []) if (st.i === sys.i) out.push(rowOf(baseOf(sector, 'station', st, sys), cam, t, true));
 }
 
 // a wonder or an extra: one that moves is where its card's mover has it
@@ -232,7 +239,7 @@ function addThing(place, si, a, b, row, cam, t, far, out = null) {
   const dz = at[2] - cam[2];
   const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
   if (d - reach > (card.far ?? far)) return;
-  if (out && place === EXTRA && lookOf(row.kind).disc === 0) out.push(rowOf(baseOf('extra', row), cam, t, true, [at[0], at[1], at[2]], d));
+  if (out && place === EXTRA && lookOf(row.kind).disc === 0) out.push(rowOf(baseOf(list[si], 'extra', row), cam, t, true, [at[0], at[1], at[2]], d));
   else add(place, si, a, b, 0, at[0], at[1], at[2], d);
 }
 
@@ -272,13 +279,13 @@ function keptRow(c, cam, t) {
   const d = mid[c];
   const place = code[c];
   if (place === THING) return rowOf(thingOf(sector, a), cam, t, true, at, d);
-  if (place === WONDER) return rowOf(baseOf('wonder', sector.wonders[a]), cam, t, true, at, d);
-  if (place === EXTRA) return rowOf(baseOf('extra', Object.values(sector.extras)[a][b]), cam, t, true, at, d);
+  if (place === WONDER) return rowOf(baseOf(sector, 'wonder', sector.wonders[a]), cam, t, true, at, d);
+  if (place === EXTRA) return rowOf(baseOf(sector, 'extra', Object.values(sector.extras)[a][b]), cam, t, true, at, d);
   const sys = sector.systems[a];
-  if (place === SYSTEM) return rowOf(baseOf('system', sys, sys), cam, t, true, at, d);
+  if (place === SYSTEM) return rowOf(baseOf(sector, 'system', sys, sys), cam, t, true, at, d);
   const p = sys.planets[b];
-  if (place === PLANET) return rowOf(baseOf('planet', p, sys), cam, t, false, at, d);
-  return rowOf(baseOf('moon', p.moonList[idx[c * 4 + 3]], sys, p), cam, t, false, at, d);
+  if (place === PLANET) return rowOf(baseOf(sector, 'planet', p, sys), cam, t, false, at, d);
+  return rowOf(baseOf(sector, 'moon', p.moonList[idx[c * 4 + 3]], sys, p), cam, t, false, at, d);
 }
 
 export function placesAround(sectors, cam, t, { far = AROUND.far, inside = AROUND.inside, max = AROUND.max } = {}) {
@@ -351,7 +358,8 @@ export function orbitingPlace(ship, current, rows, prefer = null) {
   for (const row of rows) {
     if (row.park == null) continue;
     const zone = hereZone(row);
-    const d = Math.hypot(ship.x - row.at[0], ship.y - row.at[1], ship.z - row.at[2]);
+    const c = row.zoneAt ?? row.at;
+    const d = Math.hypot(ship.x - c[0], ship.y - c[1], ship.z - c[2]);
     if (prefer != null && row.id === prefer && d < zone.in) return prefer;
     if (current != null && row.id === current && d < zone.out) stay = zone;
     if (d < zone.in && zone.in < bestIn) {

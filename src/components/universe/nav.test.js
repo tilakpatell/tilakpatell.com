@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { CHART_VIEWS, DESTINATIONS, DRIVES, HYPER, KINDS, TRANSIT, canGo, chartAt, legOf, portalBetween, tourIdsIn, viewFor, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
-import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, inTrench, orbiting, parkAt, spawn, startAt, step } from './ship';
+import { describe, expect, it, vi } from 'vitest';
+import { CHART_VIEWS, DESTINATIONS, DRIVES, HYPER, KINDS, RIFT_R, TRANSIT, canGo, chartAt, legOf, portalBetween, tourIdsIn, viewFor, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
+import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, inTrench, noseOf, orbiting, parkAt, spawn, startAt, step } from './ship';
 import { ORDER, SECTORS, mapSectorOf, sectorOf } from './layout';
-import { portalHit, transit } from './portals';
+import { PORTALS, portalHit, transit } from './portals';
 import { WONDERS } from './deep';
 import { MAW } from './maw';
 import { byId, MOONS } from './universes';
@@ -12,6 +12,12 @@ import { lookupOf, resolvePlace } from './places/resolve';
 import { parkPlace } from './places/park';
 import { longTrip } from './places/trip';
 import { placesAround } from './places/around';
+
+// (the ship's step, counted where nav.js takes it: a flight is its steps, whatever the machine's load)
+vi.mock('./ship', async (orig) => {
+  const m = await orig();
+  return { ...m, step: vi.fn(m.step) };
+});
 
 const inside = (s) => SOLIDS.some((p) => Math.hypot(s.x - p.at[0], s.y - p.at[1], s.z - p.at[2]) < (inTrench(p, s.x, s.y, s.z) ? p.band.floor : p.r) + SHIP.radius - 1e-6);
 const worlds = [...ORDER.filter((id) => byId(id).kind !== 'core'), ...MOONS.map((m) => m.id)];
@@ -300,6 +306,27 @@ describe('a rift', () => {
   });
 });
 
+describe('a rift, in three dimensions', () => {
+  it('opens ahead along a climbing or diving nose, off to one side, clear of every solid it is given', () => {
+    let seed = 11;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const [k, pitch] of [1.5, -1.2, 0.6, 1.5705].entries()) {
+      const s = { x: 2e6 + k * 9000, y: -4e5, z: 7e5, heading: 2.1 + k, pitch, bank: 0.3, speed: SHIP.pulse };
+      const f = noseOf(s);
+      const p = riftSpot(s, rand);
+      const d = [p[0] - s.x, p[1] - s.y, p[2] - s.z];
+      const ahead = d[0] * f[0] + d[1] * f[1] + d[2] * f[2];
+      expect(ahead, `${pitch}`).toBeGreaterThan(20);
+      expect(ahead, `${pitch}`).toBeLessThan(100);
+      expect(Math.hypot(...d) - ahead, `${pitch}: off to one side`).toBeGreaterThan(0.5);
+      // a moon where it would have opened: it opens further on, or not at all
+      const moon = { id: 'E:1,0:0:0', at: p, r: 30 };
+      const q = riftSpot(s, () => 0.25, [moon]);
+      if (q) expect(Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])).toBeGreaterThanOrEqual(moon.r + RIFT_R + 6);
+    }
+  });
+});
+
 describe('the galaxy’s systems, through the gate', () => {
   it('lists every system once, after the wonders, reached through the Star Wars gate', async () => {
     const { SYSTEM_NAMES } = await import('../galaxy/names');
@@ -535,5 +562,54 @@ describe('generated places', () => {
     expect(ids('undefined')).toEqual([]);
     expect(ids(rows[0].name)).toContain(rows[0].id);
     expect(ids(rows[0].name).length).toBeLessThan(rows.length);
+  });
+});
+
+describe('a long trip, timed without flying it', () => {
+  const out = () => ({ ...spawn(null), x: 600000, y: 0, z: 0, heading: 0 });
+  it('is the formula’s, straight off, for a hand-made place past the simulation’s reach', () => {
+    for (const drive of ['super', 'cruise']) expect(tripTime(out(), 'marvel', drive)).toBeCloseTo(longTrip(out(), parkFor('marvel', [600000, 0]), drive), 9);
+  });
+  it('costs no flight: fifty of them in under a second', () => {
+    step.mockClear();
+    const t0 = performance.now();
+    for (let i = 0; i < 50; i++) tripTime(out(), 'marvel', 'super');
+    expect(performance.now() - t0).toBeLessThan(1000);
+    expect(step).not.toHaveBeenCalled();
+  });
+  it('costs no flight to the portal either: only the far side’s short leg is flown', () => {
+    const p = PORTALS.find((x) => x.id === 'rmportal');
+    const through = transit({ ...out(), x: p.at[0], y: p.at[1], z: p.at[2], speed: 0 }, p.id).ship;
+    for (const drive of ['super', 'cruise']) {
+      step.mockClear();
+      tripTime(through, 'gazorpazorp', drive);
+      const far = step.mock.calls.length;
+      expect(far, drive).toBeGreaterThan(0);
+      step.mockClear();
+      tripTime(out(), 'gazorpazorp', drive);
+      expect(step.mock.calls.length, drive).toBe(far);
+    }
+  });
+  it('takes a portal leg that far by the formula too, and comes out of it as the jump does', () => {
+    const p = PORTALS.find((x) => x.id === 'rmportal');
+    expect(legOf(out(), 'gazorpazorp')).toBe(p.id);
+    const first = longTrip(out(), parkFor(p.id, [600000, 0]), 'cruise');
+    expect(first).toBeGreaterThan(150);
+    const through = transit({ ...out(), x: p.at[0], y: p.at[1], z: p.at[2], speed: 0 }, p.id).ship;
+    expect(tripTime(out(), 'gazorpazorp', 'cruise')).toBeCloseTo(first + TRANSIT + tripTime(through, 'gazorpazorp', 'cruise'), 9);
+  });
+  it('is flown as before when the formula puts it within the limit', () => {
+    // (from 6,000 short of a place out in its neighbourhood, the formula is
+    // well under 150 s, so the autopilot flies it and its time is the
+    // flight's: not the formula's, and moved by the flight's step)
+    const id = DESTINATIONS.find((d) => outside(d.id) && !d.id.includes('-')).id;
+    const s = nearBy(id);
+    const est = longTrip(s, parkFor(id, [s.x, s.z]), 'super');
+    expect(est).toBeLessThan(150);
+    const t = tripTime(s, id, 'super');
+    expect(t).toBeGreaterThan(0);
+    expect(t).toBeLessThan(150);
+    expect(Math.abs(t - est)).toBeGreaterThan(1e-6);
+    expect(tripTime(s, id, 'super', { dt: 1 / 15 })).not.toBe(t);
   });
 });

@@ -19,6 +19,7 @@ import { sectorKey } from '../../../../lib/space/address.js';
 import { beaconsOf } from '../sector';
 import { hash64, int, range, rngOf, sectorSeedOf } from '../seed';
 import { dartIn, nameIn, placedOf, quickSeed } from './place';
+import { shapeCount, shapeShare } from './region';
 
 export const STARS = Object.freeze({
   wormhole: { base: 8, max: 1, count: [1, 1], size: [60, 140] },
@@ -38,7 +39,7 @@ function scatter(ctx, made, list, make) {
   const rng = rngOf(hash64(ctx.seed, list));
   // (a rare list rolls for whether it has any first; the older lists, which have no chance,
   // draw exactly as they did)
-  const n = t.chance === undefined || rng() < t.chance ? int(rng, ...t.count) : 0;
+  const n = t.chance === undefined || rng() < shapeShare(ctx, list, t.chance) ? shapeCount(ctx, list, int(rng, ...t.count), t.max) : 0; // (its region's: region.js)
   const placed = placedOf(made);
   const out = [];
   for (let i = 0; i < n; i++) {

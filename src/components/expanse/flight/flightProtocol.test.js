@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { APP_ID, RATES, ROOM, flightLimiter, readBuilt, readGone, readHi, readHit, readPose, readShot, readEvent, writeEvent, writeHi, writePose, writeShot } from './flightProtocol';
-import { NET_CELL } from '../../../lib/net/cells';
+import { APP_ID, RATES, ROOM, flightLimiter, netKeyOf, readBuilt, readGone, readHi, readHit, readPose, readShot, readEvent, writeEvent, writeHi, writePose, writeShot } from './flightProtocol';
+import { NET_CELL, cellTag, parseTag } from '../../../lib/net/cells';
+import { fullSector } from '../gen/space.js';
+import { UNIVERSE } from '../gen/seed.js';
+import { PLANETS } from './planets';
 
 const ship = { x: 1200.123, y: 310.456, z: -800.789, pitch: 0.25, yaw: 7, roll: -0.5, speed: 300.004, flags: 2 };
 
@@ -124,5 +127,37 @@ describe('the flight’s events on the wire', () => {
 
   it('is rated at one every two seconds, three at once', () => {
     expect(RATES.event).toEqual([0.5, 3]);
+  });
+});
+
+describe('the room’s name', () => {
+  // generated planets and moons of a layer, as the generator names them, `n` at most
+  const idsOf = (sx, sy, sz, n) => fullSector(UNIVERSE, sx, sy, sz).systems.flatMap((s) => s.planets.flatMap((p) => [p.id, ...(p.moonList ?? []).map((m) => m.id)])).slice(0, n);
+
+  it('names a room by its planet and chart, in tags the cells read', () => {
+    const named = PLANETS.filter((p) => !p.id.startsWith('e:'));
+    expect(named).toHaveLength(37);
+    for (const p of named) expect(netKeyOf(p.id)).toBe(p.id);
+    expect(ROOM(netKeyOf('hoth'))).toBe('fly-v1:hoth');
+    expect(netKeyOf('e:1,0:0:1')).toBe('e_1c0_0_1');
+    expect(netKeyOf('E:1,0:0:1', '4,7')).toBe('e_1c0_0_1_k4c7');
+
+    // (the thirteen, and 200 more: the first layer's own after them)
+    const ids = [...new Set([...PLANETS.slice(37).map((p) => p.id), ...idsOf(1, 0, 0, 113), ...idsOf(2, 1, -3, 100)].map((id) => id.toLowerCase()))];
+    expect(ids.length).toBe(213);
+    const keys = [];
+    for (const [id, chart] of [...ids.flatMap((id) => [[id, null], [id, '4,7']]), ['e:-999999,-999999,-999999:9999:99:9', '99,99']]) {
+      const k = netKeyOf(id, chart);
+      expect(k.length, k).toBeLessThanOrEqual(64);
+      expect(parseTag(cellTag(k, '3,-2')), `${id} ${chart}`).toEqual({ planetId: k, cx: 3, cz: -2 });
+      keys.push(k);
+    }
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const id of ids.slice(0, 20)) {
+      expect(netKeyOf(id, '4,7')).not.toBe(netKeyOf(id, '4,8'));
+      expect(netKeyOf(id, '4,7')).not.toBe(netKeyOf(id));
+      // (either case is the one place)
+      expect(netKeyOf(id.toUpperCase(), '4,7')).toBe(netKeyOf(id.toLowerCase(), '4,7'));
+    }
   });
 });

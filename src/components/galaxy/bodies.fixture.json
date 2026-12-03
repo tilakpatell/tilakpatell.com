@@ -1,0 +1,57 @@
+{
+  "hoth": {
+    "defines": {
+      "CLOUDS": "",
+      "ATMO": ""
+    },
+    "fragment": "f21a780c6f3d314d219fac7f21002bd6de72d2ce",
+    "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
+  },
+  "mustafar": {
+    "defines": {
+      "CLOUDS": "",
+      "ATMO": ""
+    },
+    "fragment": "5365f480e8dbb83eeadf612d45ed162f7c80d64b",
+    "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
+  },
+  "moon-grey, small": {
+    "defines": {},
+    "fragment": "ccaaff1a099f15a8c3014dd1110535832b9ebf00",
+    "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
+  },
+  "bespin": {
+    "defines": {
+      "ATMO": "",
+      "SKIN": ""
+    },
+    "fragment": "b835f1381ceaa782c42f407b12b14063f8f4af50",
+    "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSkinC uSkinClouds uSkinColor uSkinK uSkinMix uSkinNormal uSunCol uSunDir uSunset uTime"
+  },
+  "a forest planet": {
+    "defines": {
+      "CLOUDS": "",
+      "ATMO": ""
+    },
+    "fragment": "840a7d7907a14fde85cd9f4fbdaaba83ea590f68",
+    "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
+  },
+  "a lava planet": {
+    "defines": {
+      "CLOUDS": "",
+      "ATMO": ""
+    },
+    "fragment": "5365f480e8dbb83eeadf612d45ed162f7c80d64b",
+    "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
+  },
+  "a rock planet": {
+    "defines": {},
+    "fragment": "ccaaff1a099f15a8c3014dd1110535832b9ebf00",
+    "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
+  },
+  "a rocky moon": {
+    "defines": {},
+    "fragment": "ccaaff1a099f15a8c3014dd1110535832b9ebf00",
+    "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
+  }
+}

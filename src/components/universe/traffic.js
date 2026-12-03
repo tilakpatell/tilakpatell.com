@@ -37,20 +37,45 @@
 // past a pilot the law wants (`wanted`) reports them: a `spotted` event, once
 // a group, for the scene to send the law after you.
 //
-// createTraffic(parent, { small, engines }) → { setCrew(id), update(dt, t, ship, { fight, feared, wanted }) → events,
+// createTraffic(parent, { small, engines }) → { setCrew(id), update(dt, t, ship, { fight, feared, wanted, here, solids }) → events,
 //   hit(from, to) → hit or null, near(p, r) → ships, bodies(p, r) → shipHits.js's bodies (the small
-//   ships), solids(p, r) → ship.js's solids (the big ones), convoy(ship, side), distress(ship, side) → the one in
-//   distress (an Object3D) or null, clear(), dispose() }
+//   ships), solids(p, r) → ship.js's solids (the big ones), convoy(ship, side, { ports, solids }) → boolean,
+//   convoyAt() → [x, y, z] | null, distress(ship, side) → the one in distress (an Object3D) or null,
+//   pulled(path, speed, side) → boolean (one dragged in by a black hole's tide), clear(), dispose(),
+//   chart → [{ id, kind, x, y, z }] (each group by its lead, for the nav map),
+//   cross(pts, { kinds, speed, event }) → group id | null (a column on the lane it's given: the arrival's),
+//   progress(id) → 0 to 1 | null (how far a group is: its run in, its lane and its run out), end(id) → boolean }
+// A convoy out in the generated universe flies between two of a system's
+// ports (events/life.js's, each { at, reach }) on lanes.js's portLane, from
+// the point of it nearest you; with no two whose lane comes near you, past
+// you as among the hand-made places (convoyLane, then laneNear), clear of
+// `solids` (the map's, unless it's given the frame's), its runs in and out
+// too, and wide enough for the escorts at its sides. It always has room,
+// whatever else is flying. convoyAt is where the newest one still flying is.
+// Out among the generated systems the scene hands update the traffic of the
+// system round you (`here`: events/life.js's trafficHere, the scene's
+// events.life(); null among the hand-made places, where all of the above
+// holds as it always has) and the frame's `solids`. Then the new groups are
+// the system's side's (`here.side`: the nearer system's between two, whoever
+// you fly with), their models asked for once a side; they come as often as
+// the system is busy (`here.gap`); LIFE.portShare of them fly between two of
+// its ports (`here.ports`, on portLane), fading in where you see the lane and
+// out beside the far port, never more than `here.cap` of them at once, and
+// the rest cross the space round you, clear of `solids`; and a patrol reports
+// a wanted pilot to the law in force there (`here.law`), to nobody where
+// there's none. Whose space it is changing clears nothing: what's flying
+// flies on. The flyby comes as ever, the system's side's and clear of `solids`.
 // Points are in `parent`'s space (the map's). `engines` (engines.js), when
 // given, lights each ship's engines, brighter as it runs from a fight.
 
 import * as THREE from 'three';
 import { createFleet } from './glbFleet';
-import { bezier, convoyLane, dockScale, dockable, flybyLane, laneDepart, laneDock, laneLength, laneLocal, laneNear, tangent } from './lanes';
+import { bezier, convoyLane, dockScale, dockable, flybyLane, laneDepart, laneDock, laneLength, laneLocal, laneNear, portLane, tangent } from './lanes';
 import { DEEP, PLACES, nearestPlace, openness } from './deep';
 import { HOME_RADIUS } from './layout';
 import { SOLIDS, pacedAll, PACE } from './ship';
-import { SIDES, sideFor } from './sides';
+import { SIDES, factionsOf, sideFor } from './sides';
+import { LIFE } from './events/life';
 
 // size: its length in map units, nose to tail (a traveller who isn't a ship
 // is his biggest side: Birdperson's wingspan, Meeseeks' height; shipFit.js);
@@ -99,8 +124,9 @@ export const TYPES = pacedAll({
 // whose traffic each crew meets (sides.js: the side's everyday ships and
 // its civilians, who guards a convoy, who calls for help); with no ship
 // picked, every side's
-const kindsFor = (side) => (side ? [...side.traffic, ...side.civil] : Object.values(SIDES).flatMap((s) => [...s.traffic, ...s.civil]));
+export const kindsFor = (side) => (side ? [...side.traffic, ...side.civil] : Object.values(SIDES).flatMap((s) => [...s.traffic, ...s.civil]));
 const ALL = [...new Set(kindsFor(null))];
+const FACTIONS = factionsOf(null); // (every side's: the law in force out there needn't be your side's)
 // how far a group flies straight in before its lane begins, and straight on
 // after it ends (ten seconds' worth, 30 to 90 map units): it comes from, and
 // goes to, well out of sight, so nobody pops into being or vanishes in front
@@ -111,18 +137,21 @@ const FLEE = { near: 70, faster: 0.9, ease: 1.2 }; // how near you a civil ship 
 export const SPOT = 32; // how near a patrol of the law must pass a wanted pilot to report them
 const PEEL = { from: 0.52, to: 0.88, roll: 0.95 }; // where along its lane a wing peels apart (past you), and how far each rolls
 const FADE_OVER = 8; // map units over which a ship whose run was cut short fades into sight (or out of it)
+const COLUMN = { out: 2.4, up: 0.6, weave: 0.5 }; // a convoy's escorts: how far out to the side of the column and up, and room for their weave
+const COLUMN_WIDE = Math.hypot(COLUMN.out, COLUMN.up) + COLUMN.weave; // (so how much further its runs keep off what's solid)
 
 // How far a straight run from `p` along the unit direction `u` can go, up to
-// `run`, before it would meet anything solid (and a unit short of it): the
-// runs before and after a lane aren't checked when the lane is, and from
-// beside a planet one could go straight through it
-function clearRun(p, u, run) {
+// `run`, before it would meet anything solid (and a unit short of it), kept
+// `wide` further off (a convoy's escorts fly to its sides): the runs before
+// and after a lane aren't checked when the lane is, and from beside a planet
+// one could go straight through it
+function clearRun(p, u, run, solids = SOLIDS, wide = 0) {
   let most = run;
-  for (const o of SOLIDS) {
+  for (const o of solids) {
     const mx = p[0] - o.at[0];
     const my = p[1] - o.at[1];
     const mz = p[2] - o.at[2];
-    const R = o.r + 1;
+    const R = o.r + 1 + wide;
     const b = mx * u[0] + my * u[1] + mz * u[2];
     const c = mx * mx + my * my + mz * mz - R * R;
     if (c < 0) return 0; // (it starts inside one's margin)
@@ -157,6 +186,38 @@ const stationBy = (ship) => {
   return gap < DEEP.near ? best : null;
 };
 
+// A convoy's run between two of a system's ports: the pairs whose straight
+// line passes nearest the ship tried first, the lane cut to start at its
+// point nearest the ship (portLane's k0), so it comes by where you are; null
+// when no pair's lane comes near enough to see
+const CONVOY_PAIRS = 4;
+const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+function segmentGap(a, b, p) {
+  const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const l2 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2] || 1;
+  const k = Math.min(1, Math.max(0, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1] + (p[2] - a[2]) * ab[2]) / l2));
+  const q = lerp3(a, b, k);
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+}
+function portRun(ports, ship, rand, solids) {
+  if (!ports || ports.length < 2) return null;
+  const at = [ship.x, ship.y ?? 0, ship.z];
+  const pairs = [];
+  for (let i = 0; i < ports.length; i++) for (let j = i + 1; j < ports.length; j++) pairs.push({ a: ports[i], b: ports[j], gap: segmentGap(ports[i].at, ports[j].at, at) });
+  pairs.sort((p, q) => p.gap - q.gap);
+  for (const { a, b } of pairs.slice(0, CONVOY_PAIRS)) {
+    const [from, to] = rand() < 0.5 ? [a, b] : [b, a];
+    const lane = portLane(from, to, ship, rand, solids);
+    if (!lane || lane.k0 === null) continue;
+    // (the quadratic from k0 on: de Casteljau's split)
+    const [p0, p1, p2] = lane.pts;
+    const q0 = lerp3(p0, p1, lane.k0);
+    const q1 = lerp3(p1, p2, lane.k0);
+    return [lerp3(q0, q1, lane.k0), q1, p2];
+  }
+  return null;
+}
+
 export function createTraffic(parent, { small = false, fleet = createFleet(), engines = null } = {}) {
   const rand = Math.random;
   const MAX = small ? 8 : 18; // groups at once
@@ -169,9 +230,17 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
   let nextFlyby = 14;
   let forced = null; // a kind asked for by soon()
   let forcedCross; // and how it should come
+  let wantedFor; // (out there: whose models were last asked for)
 
   const ready = (kind) => fleet.has(kind);
   const kinds = () => kindsFor(sideFor(crew)).filter(ready);
+  // out there: the system's side's, their models asked for once a side
+  const kindsHere = (here) => kindsFor(here.side).filter(ready);
+  const wantHere = (side) => {
+    if ((side?.id ?? null) === wantedFor) return;
+    wantedFor = side?.id ?? null;
+    if (side) fleet.want(kindsFor(side));
+  };
   const pick = (list) => {
     const total = list.reduce((s, k) => s + TYPES[k].weight, 0);
     let r = rand() * total;
@@ -208,8 +277,10 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
 
   // a group on a lane: in a loose wedge behind its leader, or (a convoy) in
   // a column, each one its own kind; `speed` for one that's slower than its
-  // kind (limping, in distress)
-  function spawn(kind, pts, flyby = false, { kinds, column = false, speed, event, dock = null } = {}) {
+  // kind (limping, in distress); `port`, one between two of a system's ports,
+  // fading in where its lane starts and out at its end, with no run in or
+  // out; its runs clear of `solids`
+  function spawn(kind, pts, flyby = false, { kinds, column = false, speed, event, dock = null, port = false, solids = SOLIDS } = {}) {
     const type = TYPES[kind];
     // the way it's heading where the lane starts and where it ends, and the
     // straight runs in and out, as far as they're clear (one coming in to
@@ -224,13 +295,15 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       for (let i = 0; i < 3; i++) v[i] /= l;
     }
     const run = runOf(speed ?? type.speed);
-    const runIn = dock === 'out' ? 0 : clearRun(pts[0], [-dirIn[0], -dirIn[1], -dirIn[2]], run);
-    const runOut = dock === 'in' ? 0 : clearRun(pts[2], dirOut, run);
-    const fadeIn = dock !== 'out' && runIn < run;
-    const fadeOut = dock !== 'in' && runOut < run;
+    const wide = column ? COLUMN_WIDE : 0;
+    const runIn = port || dock === 'out' ? 0 : clearRun(pts[0], [-dirIn[0], -dirIn[1], -dirIn[2]], run, solids, wide);
+    const runOut = port || dock === 'in' ? 0 : clearRun(pts[2], dirOut, run, solids, wide);
+    const fadeIn = port || (dock !== 'out' && runIn < run);
+    const fadeOut = port || (dock !== 'in' && runOut < run);
     // (one landing, launching or fading in by a planet comes alone: a wedge
-    // behind it would be inside the planet)
-    const alone = (dock || fadeIn || fadeOut) && !kinds;
+    // behind it would be inside the planet; a port lane's ends are beside its
+    // ports, clear of them)
+    const alone = !port && (dock || fadeIn || fadeOut) && !kinds;
     const n = kinds?.length ?? (alone ? 1 : Math.round(between(rand, type.crew[0], type.crew[1] + 0.49)));
     // a wing of fighters come past you peels apart behind you
     const peel = flyby && !column && !type.civil && !type.big && n >= 2;
@@ -255,7 +328,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
         // the sides (each the other side from the last) where they are in it:
         // at the front, in the middle and at the back
         const escort = !TYPES[k].civil;
-        offset = escort ? [(escorts++ % 2 ? 1 : -1) * 2.4, 0.6, -Math.max(0, back - 0.6)] : [0, 0, -back];
+        offset = escort ? [(escorts++ % 2 ? 1 : -1) * COLUMN.out, COLUMN.up, -Math.max(0, back - 0.6)] : [0, 0, -back];
         if (!escort) back += TYPES[k].size * 1.6 + 0.6;
       } else {
         // a loose wedge behind the leader: back, out to alternate sides, a little up or down
@@ -265,7 +338,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       return { kind: k, size: TYPES[k].size, model, offset, peelTo, roll, phase: rand() * 10, alive: true };
     });
     const len = laneLength(pts);
-    const g = { id: nextGroup++, kind, type, members, pts, len, runIn, runOut, total: len + runIn + runOut, t: 0, flyby, said: false, speed: speed ?? type.speed, event, dock, fadeIn, fadeOut, peel, flee: 0, weave: 0, k: 0, in: dirIn, out: dirOut };
+    const g = { id: nextGroup++, kind, type, members, pts, len, runIn, runOut, total: len + runIn + runOut, t: 0, flyby, said: false, speed: speed ?? type.speed, event, dock, port, fadeIn, fadeOut, peel, flee: 0, weave: 0, k: 0, in: dirIn, out: dirOut };
     live.push(g);
     return g;
   }
@@ -337,6 +410,22 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     live.splice(live.indexOf(g), 1);
   }
 
+  // the next everyday group out among the generated systems: see the top
+  function spawnHere(here, ship, solids, bigs) {
+    nextAt = clock + between(rand, here.gap[0], here.gap[1]);
+    const list = kindsHere(here);
+    if (!list.length || !ship) return;
+    let kind = pick(list);
+    if (TYPES[kind].big && bigs > 0) kind = pick(list.filter((k) => !TYPES[k].big));
+    const ports = live.filter((g) => g.port).length;
+    const pts = rand() < LIFE.portShare && ports < here.cap ? portRun(here.ports, ship, rand, solids) : null;
+    if (pts) spawn(kind, pts, false, { port: true, solids });
+    else {
+      const near = laneNear(ship, rand, solids);
+      if (near) spawn(kind, near, false, { solids });
+    }
+  }
+
   return {
     // the crew picked (or null): changes what flies, from now
     setCrew(id) {
@@ -353,15 +442,21 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     },
 
     // ship: the player's ship ({ x, y, z, heading, speed }) or null. Returns
-    // what happened: [{ type: 'traffic', kind }] as a group goes past you
-    update(dt, t, ship, { fight = false, feared = false, wanted = false } = {}) {
+    // what happened: [{ type: 'traffic', kind }] as a group goes past you.
+    // here: the system round you (out there), else null; solids: the frame's
+    update(dt, t, ship, { fight = false, feared = false, wanted = false, here = null, solids = SOLIDS } = {}) {
       clock += dt;
       const events = [];
-      // the law's own ships, in passing (the side's `law` faction's kinds)
+      if (here) wantHere(here.side);
+      // the law's own ships, in passing (the side's `law` faction's kinds;
+      // out there, the law in force's, or nobody's)
       const side = sideFor(crew);
-      const law = wanted && side?.law ? side.factions[side.law] : null;
+      const lawId = here ? here.law : side?.law;
+      const law = wanted && lawId ? (here ? FACTIONS[lawId] : side.factions[lawId]) : null;
       const bigs = live.filter((g) => g.type.big).length;
-      if (clock >= nextAt && live.length < MAX) {
+      if (here) {
+        if (clock >= nextAt && live.length < MAX) spawnHere(here, ship, solids, bigs);
+      } else if (clock >= nextAt && live.length < MAX) {
         nextAt = clock + between(rand, small ? 2.5 : 1, small ? 6 : 3);
         let kind = pick(kinds());
         if (TYPES[kind].big && bigs > 0) kind = pick(kinds().filter((k) => !TYPES[k].big));
@@ -387,11 +482,11 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       // now and then, something comes to you (only while you're flying)
       if (ship && clock >= nextFlyby) {
         nextFlyby = clock + between(rand, 10, 20);
-        const kind = forced ?? pick(kinds().filter((k) => TYPES[k].flyby));
-        const pts = flybyLane(ship, rand, forcedCross === undefined ? undefined : { cross: forcedCross });
+        const kind = forced ?? pick((here ? kindsHere(here) : kinds()).filter((k) => TYPES[k].flyby));
+        const pts = flybyLane(ship, rand, forcedCross === undefined ? undefined : { cross: forcedCross }, here ? solids : SOLIDS);
         forced = null;
         forcedCross = undefined;
-        if (pts) spawn(kind, pts, true);
+        if (pts && kind) spawn(kind, pts, true, { solids: here ? solids : SOLIDS });
       }
       for (const g of [...live]) {
         // the ordinary ships near you run from a fight (and settle once it's
@@ -406,7 +501,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
           const p = g.members.find((m) => m.alive)?.model.group.position;
           if (p && (p.x - ship.x) ** 2 + (p.y - ship.y) ** 2 + (p.z - ship.z) ** 2 < SPOT * SPOT) {
             g.spotted = true;
-            events.push({ type: 'spotted', kind: g.kind, faction: side.law });
+            events.push({ type: 'spotted', kind: g.kind, faction: lawId });
           }
         }
         g.flee += (run - g.flee) * Math.min(1, dt * FLEE.ease);
@@ -445,7 +540,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
           if (!m.alive) continue;
           const q = m.model.group.position;
           if ((q.x - p.x) ** 2 + (q.y - p.y) ** 2 + (q.z - p.z) ** 2 > r * r) continue;
-          out.push({ ref: m, kind: m.kind, civil: Boolean(TYPES[m.kind]?.civil), law: lawKinds.includes(m.kind) });
+          out.push({ ref: m, kind: m.kind, civil: Boolean(TYPES[m.kind]?.civil) && !g.outlaw, law: lawKinds.includes(m.kind) });
         }
       }
       return out;
@@ -464,13 +559,13 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
           if (!m.alive || type.big || m.size > 2) return;
           const q = m.model.group.position;
           if ((q.x - p.x) ** 2 + (q.y - p.y) ** 2 + (q.z - p.z) ** 2 > r * r) return;
-          const civil = Boolean(type.civil);
-          const side = civil ? 'civil' : lawKinds.includes(m.kind) ? 'law' : 'foe';
+          const civil = Boolean(type.civil) && !g.outlaw;
+          const side = civil ? 'civil' : lawKinds.includes(m.kind) && !g.outlaw ? 'law' : 'foe';
           const hit = () => {
             if (!m.alive) return null;
             const at = q.clone();
             down(m);
-            return { down: true, at, size: m.size, kind: m.kind, civil };
+            return { down: true, at, size: m.size, kind: m.kind, civil, outlaw: Boolean(g.outlaw) };
           };
           out.push({ key: `t:${g.id}:${i}`, id: `${g.id}:${i}`, kind: m.kind, at: q, size: m.size, side, hit });
         });
@@ -514,9 +609,10 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
           const ez = p.z - (from.z + sz * k);
           if (ex * ex + ey * ey + ez * ez < r * r) {
             // too big to bring down (a Star Destroyer, a corvette)
-            if (type.big || m.size > 2) return { kind: m.kind, at: p.clone(), size: m.size, glance: true, civil: Boolean(type.civil) };
+            const civil = Boolean(type.civil) && !g.outlaw;
+            if (type.big || m.size > 2) return { kind: m.kind, at: p.clone(), size: m.size, glance: true, civil, outlaw: Boolean(g.outlaw) };
             down(m);
-            return { kind: m.kind, at: p.clone(), size: m.size, civil: Boolean(type.civil) };
+            return { kind: m.kind, at: p.clone(), size: m.size, civil, outlaw: Boolean(g.outlaw) };
           }
         }
       }
@@ -524,10 +620,10 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     },
 
     // a convoy past you: a column of the ordinary ships of your universe
-    // (or of `family`'s) with an escort to either side. False when there's
-    // no clear way past
-    convoy(ship, side = sideFor(crew)) {
-      const pts = side && ship && convoyLane(ship, rand);
+    // (or of `family`'s) with an escort to either side; out there, between
+    // two of the system's `ports`. False when there's no clear way past
+    convoy(ship, side = sideFor(crew), { ports = null, solids = SOLIDS } = {}) {
+      const pts = side && ship && (portRun(ports, ship, rand, solids) ?? convoyLane(ship, rand, solids) ?? laneNear(ship, rand, solids));
       if (!pts) return false;
       const civil = side.civil;
       const n = 4 + Math.floor(rand() * 4);
@@ -535,8 +631,32 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       // (a long one has an escort in the middle too)
       if (n >= 6) freight.splice(3, 0, side.convoy.escort);
       const kinds = [side.convoy.escort, ...freight, side.convoy.escort];
-      spawn(kinds[1], pts, true, { kinds, column: true, speed: 3.6 * PACE, event: 'convoy' });
+      spawn(kinds[1], pts, true, { kinds, column: true, speed: 3.6 * PACE, event: 'convoy', solids }); // (its runs in and out clear of them too: a port lane ends just past its port)
       return true;
+    },
+
+    // a column on the lane it's given (lane 4c's crossing in front of the home
+    // system at the arrival: arrival/parks.js's arrivalLane), at `speed` a
+    // second: `kinds` in that order, or three of the crew's side's ordinary
+    // ships with its convoy's escort among them; with no side (no crew yet, or
+    // a ship of no side) four of every side's, so it never waits on the crew.
+    // It always has room, as a convoy does. Its id, or null with no lane
+    cross(pts, { kinds = null, speed, event = 'arrival' } = {}) {
+      if (!pts) return null;
+      const side = sideFor(crew);
+      const civil = side ? side.civil : Object.values(SIDES).flatMap((s) => s.civil);
+      const any = () => civil[Math.floor(rand() * civil.length)];
+      const list = kinds ?? (side ? [any(), any(), side.convoy.escort, any()] : [any(), any(), any(), any()]);
+      return spawn(list[0], pts, false, { kinds: list, column: true, speed, event }).id;
+    },
+
+    // where the newest convoy still flying is: its lead, or where it comes in from
+    convoyAt() {
+      const g = live.findLast((x) => x.event === 'convoy');
+      if (!g) return null;
+      const lead = g.members.find((m) => m.alive);
+      if (lead && g.grow !== undefined) return lead.model.group.position.toArray();
+      return [0, 1, 2].map((i) => g.pts[0][i] - g.in[i] * g.runIn);
     },
 
     // someone in distress across your bows (from your universe, or from
@@ -552,11 +672,13 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     // (escort.js): on `path` from where it drops in to where it jumps, no
     // run in or out, at `speed` (quicker running from a fight, as any).
     // { ship: what the pirates are after, arrived (it got to the end),
-    // kill() → where it went up, or null }; or null
-    escort(path, speed, side = sideFor(crew)) {
+    // kill() → where it went up, or null }; or null. An `outlaw` (a runner
+    // with the law after it: events/playFights.js's smuggler) is no ordinary
+    // ship to shoot down: its hit says so (civil false, outlaw true)
+    escort(path, speed, side = sideFor(crew), { outlaw = false } = {}) {
       if (!side) return null;
       const g = spawn(side.distress.civil, path, false, { kinds: [side.distress.civil], speed, event: 'escort' });
-      Object.assign(g, { runIn: 0, runOut: 0, total: g.len, fadeIn: false, fadeOut: false });
+      Object.assign(g, { runIn: 0, runOut: 0, total: g.len, fadeIn: false, fadeOut: false, outlaw });
       const m = g.members[0];
       return {
         ship: m.model.group,
@@ -570,6 +692,17 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
           return at;
         },
       };
+    },
+
+    // one of your universe's ordinary ships dragged in along `path` at
+    // `speed` (a black hole's tide: events/playSweeps.js), fading into sight
+    // where it starts and shrinking away at its end, as one landing does;
+    // false with no side
+    pulled(path, speed, side = sideFor(crew)) {
+      if (!side) return false;
+      const g = spawn(side.distress.civil, path, false, { kinds: [side.distress.civil], speed, event: 'tidal', dock: 'in' });
+      Object.assign(g, { runIn: 0, runOut: 0, total: g.len, fadeIn: true, fadeOut: false });
+      return true;
     },
 
     clear() {
@@ -587,7 +720,36 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
 
     // what's flying, for checking from a browser
     get groups() {
-      return live.map((g) => ({ id: g.id, kind: g.kind, event: g.event, flyby: g.flyby, dock: g.dock, fade: g.fadeIn || g.fadeOut, peel: g.peel, flee: +g.flee.toFixed(2), t: +g.t.toFixed(3), alive: g.members.filter((m) => m.alive).length, offsets: g.members.map((m) => m.offset), peels: g.members.map((m) => m.peelTo), ships: g.members.filter((m) => m.alive).map((m) => m.model.group.position.toArray()), lead: g.members.find((m) => m.alive)?.model.group.position.toArray().map((v) => +v.toFixed(2)) }));
+      return live.map((g) => ({ id: g.id, kind: g.kind, event: g.event, flyby: g.flyby, dock: g.dock, port: g.port, fade: g.fadeIn || g.fadeOut, peel: g.peel, flee: +g.flee.toFixed(2), t: +g.t.toFixed(3), alive: g.members.filter((m) => m.alive).length, offsets: g.members.map((m) => m.offset), peels: g.members.map((m) => m.peelTo), ships: g.members.filter((m) => m.alive).map((m) => m.model.group.position.toArray()), lead: g.members.find((m) => m.alive)?.model.group.position.toArray().map((v) => +v.toFixed(2)) }));
+    },
+
+    // how far the group with this id is along its flight (0 to 1: its run in,
+    // its lane and its run out, so half is the lane's middle when both runs are
+    // clear), or null when none flies (ended, flown its course, or cleared by a
+    // change of crew); one group, not the list `groups` makes
+    progress(id) {
+      const g = live.find((x) => x.id === id);
+      return g ? g.t : null;
+    },
+
+    // end the group with this id, its ships back in the pool (the file's own
+    // end(g), as clear() does to every group); false when none flies
+    end(id) {
+      const g = live.find((x) => x.id === id);
+      if (!g) return false;
+      end(g);
+      return true;
+    },
+
+    // what's flying, for the nav map: each group by its first ship still
+    // flying, in the map's frame (light: no arrays, four times a second)
+    get chart() {
+      const out = [];
+      for (const g of live) {
+        const lead = g.members.find((m) => m.alive)?.model.group.position;
+        if (lead) out.push({ id: g.id, kind: g.kind, x: lead.x, y: lead.y, z: lead.z });
+      }
+      return out;
     },
 
     get count() {

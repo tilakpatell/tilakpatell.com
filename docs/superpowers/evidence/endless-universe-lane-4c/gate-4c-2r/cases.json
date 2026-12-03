@@ -1,0 +1,268 @@
+{
+  "first": {
+    "wall": 184,
+    "plan": {
+      "kind": "arrival"
+    },
+    "spawned": {
+      "x": 750.85,
+      "y": 249.16,
+      "z": 321.74,
+      "heading": 1.166
+    },
+    "at": {
+      "x": 750.85,
+      "y": 249.16,
+      "z": 321.74,
+      "heading": 1.166
+    },
+    "sunDist": 854,
+    "line": {
+      "text": "The home system: my pages round the sun, with Tempest rising behind them",
+      "from": 130.88679999998212,
+      "until": 136.88679999998212
+    },
+    "glOn": 130.8646999999881,
+    "lag": 0.022,
+    "framesTo": 0,
+    "set": {
+      "text": "The home system: my pages round the sun, with Tempest rising behind them",
+      "wall": 132.953
+    },
+    "cleared": {
+      "text": "",
+      "wall": 138.487
+    },
+    "painted": 3,
+    "onScreen": 5.534,
+    "frameGapMedian": 1.6500000000000057,
+    "framesAroundLine": [
+      130.646,
+      132.829,
+      134.646,
+      136.613,
+      138.379,
+      140.029,
+      141.729,
+      143.362,
+      145.129
+    ],
+    "prompts": [
+      {
+        "text": "",
+        "wall": 4.322
+      },
+      {
+        "text": "The home system: my pages round the sun, with Tempest rising behind them",
+        "wall": 132.953
+      },
+      {
+        "text": "",
+        "wall": 138.487
+      },
+      {
+        "text": "JJump · Uniaso",
+        "wall": 141.826
+      }
+    ],
+    "crossing": {
+      "clock": 1.0660000000000005,
+      "wall": 166.11579999998213,
+      "id": 2
+    },
+    "crossAge": 1.066,
+    "before": {
+      "clock": 0.966,
+      "wall": 162.84
+    },
+    "born": {
+      "clock": 0,
+      "wall": 33.1965,
+      "kind": "arrival"
+    },
+    "named": {
+      "clock": 0.266,
+      "wall": 140.04979999998213,
+      "how": "named"
+    },
+    "groups": [
+      {
+        "id": 2,
+        "alive": 4,
+        "t": 0.003,
+        "lead": [
+          628.46,
+          223.33,
+          373.16
+        ]
+      }
+    ]
+  },
+  "resume": {
+    "wall": 194,
+    "seedAt": [
+      3000,
+      400,
+      3000
+    ],
+    "resumed": {
+      "x": 3000,
+      "y": 400,
+      "z": 3000,
+      "heading": 0.5
+    },
+    "line": {
+      "text": "Back where you left off",
+      "from": 104.32759999999404,
+      "until": 110.32759999999404
+    },
+    "wrote": {
+      "sector": [
+        0,
+        0,
+        0
+      ],
+      "at": [
+        3300,
+        400,
+        3000
+      ],
+      "heading": 0.5,
+      "place": null,
+      "t": 1796068830.785
+    },
+    "inside": {
+      "open": true,
+      "home": null
+    },
+    "past": {
+      "open": true,
+      "home": "Fly home"
+    },
+    "before": "{\"v\":1,\"data\":{\"sector\":[1,0,0],\"at\":[-60000,3000,0],\"heading\":0,\"place\":null,\"t\":1796068869.678}}",
+    "left": {
+      "atLoad": null,
+      "now": null,
+      "hash": "#/"
+    },
+    "again": {
+      "start": "arrival",
+      "saved": null,
+      "atLoad": null
+    },
+    "arrival": {
+      "x": 743.04,
+      "y": 246.49,
+      "z": 329.77,
+      "heading": 1.1531
+    }
+  },
+  "links": [
+    {
+      "id": "marvel",
+      "want": "sel",
+      "wall": 9,
+      "start": "sel",
+      "travel": false,
+      "saved": {
+        "sector": [
+          80,
+          0,
+          0
+        ],
+        "at": [
+          10,
+          0,
+          0
+        ],
+        "heading": 0,
+        "place": null,
+        "t": 1
+      },
+      "whereAtLoad": "{\"v\":1,\"data\":{\"sector\":[80,0,0],\"at\":[10,0,0],\"heading\":0,\"place\":null,\"t\":1}}",
+      "ship": [
+        180859,
+        600,
+        -149512
+      ],
+      "dest": [
+        180800,
+        600,
+        -149600
+      ]
+    },
+    {
+      "id": "aurelia",
+      "want": "link",
+      "wall": 10,
+      "start": "link",
+      "travel": false,
+      "saved": {
+        "sector": [
+          80,
+          0,
+          0
+        ],
+        "at": [
+          10,
+          0,
+          0
+        ],
+        "heading": 0,
+        "place": null,
+        "t": 1
+      },
+      "whereAtLoad": "{\"v\":1,\"data\":{\"sector\":[80,0,0],\"at\":[10,0,0],\"heading\":0,\"place\":null,\"t\":1}}",
+      "ship": [
+        -13262,
+        135,
+        -16834
+      ],
+      "dest": [
+        -13380,
+        135,
+        -17010
+      ]
+    },
+    {
+      "id": "E:1,0:0:0",
+      "want": "link",
+      "wall": 170,
+      "start": "link",
+      "travel": true,
+      "saved": {
+        "sector": [
+          80,
+          0,
+          0
+        ],
+        "at": [
+          10,
+          0,
+          0
+        ],
+        "heading": 0,
+        "place": null,
+        "t": 1
+      },
+      "whereAtLoad": "{\"v\":1,\"data\":{\"sector\":[80,0,0],\"at\":[10,0,0],\"heading\":0,\"place\":null,\"t\":1}}",
+      "ship": [
+        0,
+        0,
+        333
+      ],
+      "dest": [
+        130848,
+        390,
+        -4195
+      ],
+      "after": {
+        "x": 130608.83,
+        "y": 391.62,
+        "z": -4089.16,
+        "heading": -1.5708
+      }
+    }
+  ],
+  "errors": []
+}
