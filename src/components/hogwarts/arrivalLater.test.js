@@ -10,10 +10,10 @@ const ride = () => {
 describe('the arrival, built when it is first played', () => {
   it('builds nothing for a visitor who has arrived, and reads their save from the store', () => {
     const make = vi.fn(ride);
-    const a = arrivalLater(make, store({ house: 'hufflepuff', arrived: 1, password: 'fortuna' }));
+    const a = arrivalLater(make, store({ house: 'hufflepuff', arrived: 1, wand: 'holly' }));
     expect(a.built).toBe(false);
     expect(a.active).toBe(false);
-    expect(a.save).toMatchObject({ house: 'hufflepuff', arrived: 1, password: 'fortuna' });
+    expect(a.save).toMatchObject({ house: 'hufflepuff', arrived: 1, wand: 'holly' });
     // (a frame’s step, a skip, an answer and the end of the world ask nothing of sets that were never built)
     a.step(0.016, () => false);
     expect(a.skip()).toBe(false);
