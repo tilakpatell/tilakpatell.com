@@ -31,7 +31,7 @@ import { If, abs, cameraPosition, cameraViewMatrix, dFdx, dFdy, dot, float, leng
 import { createGroundMap } from '../../../lib/three/groundmapNodes';
 import { loadScan, scanOf } from '../../../lib/three/scansNodes';
 import { onColor, onNormal, onPosition } from '../../../lib/three/hookNodes';
-import { HALF, LAKE, SKIRT, noise2 } from './terrain';
+import { DROWNED, HALF, LAKE, SKIRT, noise2 } from './terrain';
 
 export const CELL = 200; // m
 export const FAR_STEP = { low: 20, mid: 10, high: 10, ultra: 10 };
@@ -431,9 +431,12 @@ export function farGeometry(land, { tier = 'high' } = {}) {
       pos[k + 2] = lines[j];
     }
   const idx = new Uint32Array((n - 1) * (n - 1) * 6);
+  // (on low, a cell of the grid with all of it deep under the water is left out: the water hides it)
+  const drowned = tier === 'low' ? (i, j) => underAll(land, lines[i], lines[j], lines[i + 1], lines[j + 1]) : () => false;
   let q = 0;
   for (let j = 0; j < n - 1; j++)
     for (let i = 0; i < n - 1; i++) {
+      if (drowned(i, j)) continue;
       const a = j * n + i;
       idx[q++] = a;
       idx[q++] = a + n;
@@ -444,10 +447,22 @@ export function farGeometry(land, { tier = 'high' } = {}) {
     }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.setIndex(new THREE.BufferAttribute(q < idx.length ? idx.slice(0, q) : idx, 1));
   g.computeVertexNormals();
   g.computeBoundingSphere();
   return g;
+}
+
+// whether the land over a rectangle lies DROWNED metres under the water or
+// deeper everywhere in it, read every 5 m (the land’s own samples are 4 m
+// apart, and the water’s depth is read off a map of them)
+const DEEP = LAKE - DROWNED;
+export function underAll(land, x0, z0, x1, z1) {
+  const nx = Math.max(1, Math.ceil((x1 - x0) / 5));
+  const nz = Math.max(1, Math.ceil((z1 - z0) / 5));
+  for (let b = 0; b <= nz; b++)
+    for (let a = 0; a <= nx; a++) if (land.heightAt(x0 + ((x1 - x0) * a) / nx, z0 + ((z1 - z0) * b) / nz) >= DEEP) return false;
+  return true;
 }
 
 // A near cell: (i, j) of the ground’s CELL-metre cells from its north-west
@@ -492,9 +507,13 @@ export function* cellJob(land, i, j, { tier = 'high', exact = null } = {}) {
     if (b % 10 === 9) yield;
   }
   const idx = new Uint32Array((n - 1) * (n - 1) * 6);
+  // (on low, as the far ground: a square all deep under the water is left out, its four corners and its middle read)
+  const low = tier === 'low';
+  const y = (a, b) => pos[(b * n + a) * 3 + 1];
   let q = 0;
   for (let b = 0; b < n - 1; b++)
     for (let a = 0; a < n - 1; a++) {
+      if (low && Math.max(y(a, b), y(a + 1, b), y(a, b + 1), y(a + 1, b + 1), field(x0 + (a + 0.5) * step, z0 + (b + 0.5) * step)) < DEEP) continue;
       const p = b * n + a;
       idx[q++] = p;
       idx[q++] = p + n;
@@ -506,7 +525,7 @@ export function* cellJob(land, i, j, { tier = 'high', exact = null } = {}) {
   yield;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.setIndex(new THREE.BufferAttribute(q < idx.length ? idx.slice(0, q) : idx, 1));
   g.computeVertexNormals();
   g.computeBoundingSphere();
   return g;

@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { BOGGART, THINGS, again, boggartBot, choices, choose, current, newBoggart } from '../../rules/boggart';
 import { spellById } from '../../rules/spells';
 import { makeProp } from '../props';
+import { makeDementor } from '../../world/grounds/dementors';
 import { createSpellSounds } from '../spellSounds';
 import { createVeil, frame, furniture } from './kit';
 
@@ -21,27 +22,18 @@ const STEP = 0.9; // m a wrong joke brings it on
 const OUT = 1.2; // s it takes to come out of the wardrobe
 
 // The boggart’s three shapes. It is a shape-shifter, not a person, so it
-// is drawn here: the dementor a tattered robe with nothing in it, the
+// is drawn here: the dementor the grounds’ own (world/grounds/dementors.js), the
 // spider a body and eight long knees; Snape is the cast lane’s figure
 // when there is one (the stand-in student in black until then).
 function shape(id, { house, rt, figure }) {
   const g = new THREE.Group();
   if (id === 'dementor') {
-    const cloak = new THREE.ConeGeometry(0.55, 2.4, 14, 6, true);
-    const p = cloak.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      // ragged at the hem, and narrowing to a hood
-      const y = p.getY(i);
-      const k = y < -0.9 ? 1 + 0.25 * Math.sin(i * 2.7) : 1;
-      p.setX(i, p.getX(i) * k);
-      p.setZ(i, p.getZ(i) * k);
-    }
-    cloak.computeVertexNormals();
-    cloak.translate(0, 1.6, 0);
-    const m = new THREE.Mesh(cloak, new THREE.MeshLambertMaterial({ color: '#16161a', side: THREE.DoubleSide }));
-    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 8), new THREE.MeshBasicMaterial({ color: '#000000' }));
-    hood.position.set(0, 2.75, 0.06);
-    g.add(m, hood);
+    // the grounds’ own dementor (the model, its rags stirring, its hands reaching): the
+    // cone and black ball it was read as a cut-out against the sky; it is moved in step()
+    const d = makeDementor({ house, rt });
+    g.add(d.group);
+    g.userData.figure = d;
+    g.userData.dementor = d;
   } else if (id === 'spider') {
     const mat = new THREE.MeshLambertMaterial({ color: '#2a2420' });
     const abdomen = new THREE.Mesh(new THREE.SphereGeometry(0.7, 14, 10).scale(1, 0.75, 1.2), mat);
@@ -210,6 +202,8 @@ export function create(ctx, at) {
         const want = home.clone().lerp(out(), k * k * (3 - 2 * k));
         thing.g.position.lerp(want, Math.min(1, dt * 6));
         if (thing.id === 'dementor') thing.g.position.y += 0.3 + Math.sin(t * 1.3) * 0.1;
+        // (out of the wardrobe’s dark, its hands coming up the nearer it is)
+        thing.g.userData.dementor?.set({ t, fade: k, reach: Math.min(1, (b.steps + k) / 3) });
         if (thing.id === 'dementor' && cards && Math.random() < dt * 30)
           cards.spawn({
             p: thing.g.position
