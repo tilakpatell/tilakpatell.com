@@ -100,6 +100,7 @@ import { HALF, placeById } from './rules/places';
 import { ROOMS } from './rooms/index';
 import { ROOM_ORIGIN as ROOM_AT, LOCAL, createRoomHost } from './rooms/host';
 import { createArrival } from './world/arrival';
+import { arrivalLater } from './arrivalLater';
 import { BEATS, PARTS } from './rules/arrival';
 import { createNight } from './play/night';
 import { createSchool } from './play/school';
@@ -505,10 +506,14 @@ export default {
       if (type === 'patronus') dementors.patronus();
     };
 
-    // the arrival (Lane D, world/arrival.js) on the grounds' lake
-    const beforeArrival = new Set(scene.children);
-    const arrival = createArrival({ rt, scene, camera, house, tier, reduced, anchors: ANCHORS_C, heightAt: (x, z) => grounds.groundAt(x, z), sky: grounds.sky, lake: outside, hide: [], rooms, tell, saves: rt.saves, night: () => grounds.setHour(ARRIVAL_NIGHT), dim: () => {} });
-    arrivalOwn = new Set(scene.children.filter((o) => !beforeArrival.has(o)));
+    // the arrival (Lane D, world/arrival.js) on the grounds' lake: its sets built when it is first played, not at
+    // every boot (arrivalLater.js: a visitor already sorted never sees them)
+    const arrival = arrivalLater(() => {
+      const beforeArrival = new Set(scene.children);
+      const made = createArrival({ rt, scene, camera, house, tier, reduced, anchors: ANCHORS_C, heightAt: (x, z) => grounds.groundAt(x, z), sky: grounds.sky, lake: outside, hide: [], rooms, tell, saves: rt.saves, night: () => grounds.setHour(ARRIVAL_NIGHT), dim: () => {} });
+      arrivalOwn = new Set(scene.children.filter((o) => !beforeArrival.has(o)));
+      return made;
+    }, rt.saves);
     const known = (at) => Boolean(at) && (PARTS.includes(at) || BEATS.some((x) => x.id === at));
     if (known(props.at) || !arrival.save.arrived) arrival.start(known(props.at) ? props.at : null);
 

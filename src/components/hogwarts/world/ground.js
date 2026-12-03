@@ -40,7 +40,7 @@ const SINK = 40; // m a far vertex under a built cell drops
 
 const C = (hex) => new THREE.Color(hex).toArray(); // linear
 // (the lawns a Highland summer’s: lighter and a little yellower than they were, which read as a dark, even green in full sun)
-const LAWN = [C(0x465c30), C(0x5e7a38), C(0x86a050)];
+const LAWN = [C(0x52692f), C(0x66813a), C(0x8aa452)];
 const FOREST = C(0x2e2e1e);
 const NEEDLES = C(0x4a3a26);
 const HEATHER = [C(0x5a3c4c), C(0x7a5266)];
@@ -75,7 +75,8 @@ export function paintFor(land) {
     land.coverAt(x, z, cv);
     const n = noise2(x / 41, z / 41, 3) * 0.5 + noise2(x / 9, z / 9, 7) * 0.25;
     // the lawn
-    const t = clamp01(0.5 + n + (h - 20) / 90);
+    // (the low lawns by the pitch and the greenhouses not the darkest of the three: the height leans it, the noise decides)
+    const t = clamp01(0.5 + n * 1.3 + (h - 20) / 160);
     if (t < 0.5) mixTo(out, LAWN[0], LAWN[1], t * 2);
     else mixTo(out, LAWN[1], LAWN[2], (t - 0.5) * 2);
     let grass = 1;

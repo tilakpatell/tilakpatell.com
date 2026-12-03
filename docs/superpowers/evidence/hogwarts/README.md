@@ -95,3 +95,51 @@ What it says:
 - **The lake’s mirror is drawn when there is water to see, and on `high` every other frame** (`rules/mirror.js`, `world/lake.js`): the water is known as a grid of points and the frame asks whether any is in view. On the lawn facing the castle it was a second drawing of the whole grounds for a picture nobody saw.
 - **The water’s ripple is a picture, read twice** (`world/lake.js`’s `rippleData`): it was twelve evaluations of a noise a pixel. And the sky the water gives back is the plain one where the mirror’s picture covers it.
 - **The far shadow cascade is drawn every fourth frame** (`lib/three/light/sun.js`’s cadence, asked for by `world/grounds.js`).
+- **The ground’s detail scans are read at an anisotropy of four on `high`** (`world/ground.js`’s `SCAN_ANISO`; sixteen on `ultra`). With the reads cut down the scans were still over half the frame wherever level ground runs away from the eye, and it was the sixteen: the pitch at 959 ms a frame at sixteen, 729 at four, 527 at one (the same view, `VIEW=640x400`).
+- **The arrival’s sets are built when it is first played** (`arrivalLater.js`): the station, the boats and the forty in them, the steps and the Hat were built at every boot. A visitor already sorted now stands on the lawn with 79 programs and 65 textures where there were 98 and 71, and in the Great Hall with 152,000 triangles where there were 523,000 (the arrival’s sets were being drawn under the room).
+- **Under the pace the grounds let go of the mirror, then the blades** (`world/grounds.js`’s `lower`, steps 2 and 3): the module’s `lowerQuality` did nothing until now.
+- **The bell is baked a slice a frame** (`world/ambience.js`): all at once it was 60 ms in the frame of the first key pressed.
+
+### After: the branch on 2026-12-03 (`after.json`), against the before
+
+The same script, the same poses, the same pixels.
+
+| tier | pose | draws | k tris | programs | textures | p50 ms before | p50 ms after | |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| high | the arrival’s station | 82 → 73 | 97 → 85 | 40 → 41 | 50 → 51 | 1539.6 | 1327.8 | −14 % |
+| high | the shore in the boat | 87 → 77 | 874 → 1013 | 101 → 97 | 78 → 79 | 9866 | 4175.4 | −58 % |
+| high | the lawn, mid-afternoon | 161 → 117 | 780 → 886 | 98 → 79 | 71 → 65 | 4027.1 | 2106.7 | −48 % |
+| high | the lawn, the first night | 165 → 112 | 807 → 884 | 101 → 80 | 71 → 65 | 4228.8 | 2061.7 | −51 % |
+| high | the south shore, dusk | 77 | 960 | 94 | 69 | – | 2915 |  |
+| high | Hogsmeade’s street | 42 → 28 | 469 → 586 | 112 → 97 | 73 → 70 | 6365.3 | 2380.4 | −63 % |
+| high | the pitch in a match | 98 → 94 | 614 → 876 | 108 → 104 | 72 → 71 | 8251.4 | 2552.9 | −69 % |
+| high | the Great Hall | 98 → 71 | 523 → 152 | 154 → 132 | 103 → 88 | 2444.2 | 2240.2 | −8 % |
+| high | the Grand Staircase | 168 → 132 | 109 → 26 | 225 → 186 | 97 → 92 | 1598.4 | 1544.4 | −3 % |
+| high | the lawn again, the rooms left | 165 → 115 | 849 → 906 | 237 → 188 | 97 → 89 | 4359.3 | 2134.7 | −51 % |
+| low | the arrival’s station | 45 → 45 | 23 → 23 | 29 → 29 | 32 → 32 | 251.8 | 247.4 | −2 % |
+| low | the shore in the boat | 68 → 68 | 153 → 153 | 62 → 62 | 45 → 46 | 304 | 310.4 | 2 % |
+| low | the lawn, mid-afternoon | 67 → 40 | 114 → 74 | 49 → 28 | 34 → 21 | 222 | 206.9 | −7 % |
+| low | the lawn, the first night | 67 → 40 | 114 → 74 | 49 → 28 | 34 → 21 | 220 | 206.7 | −6 % |
+| low | the south shore, dusk | 42 | 83 | 32 | 26 | – | 277.8 |  |
+| low | Hogsmeade’s street | 27 → 21 | 103 → 82 | 55 → 34 | 35 → 27 | 251.3 | 239.4 | −5 % |
+| low | the pitch in a match | 54 → 46 | 103 → 82 | 53 → 38 | 34 → 27 | 316 | 309.5 | −2 % |
+| low | the Great Hall | 66 → 58 | 179 → 121 | 94 → 69 | 53 → 51 | 365 | 334.1 | −8 % |
+| low | the Grand Staircase | 88 → 82 | 32 → 11 | 151 → 114 | 47 → 46 | 209 | 204.8 | −2 % |
+| low | the lawn again, the rooms left | 65 → 38 | 113 → 73 | 159 → 116 | 44 → 43 | 220.5 | 208 | −6 % |
+
+Outside on `high` a frame is half to a third of what it was, with fewer draws, programs and textures at every pose; the triangles are up where the new blades are (300,000 of them on `high`, inside the design’s 1,400,000). `low` was already cheap and is a little cheaper. The rooms are the rooms lane’s and are measured here only for what the frame’s changes did to them.
+
+| | before | after |
+| --- | --- | --- |
+| the arrival’s station | ![](frame-before-station.webp) | ![](frame-after-station.webp) |
+| the shore in the boat | ![](frame-before-boats.webp) | ![](frame-after-boats.webp) |
+| the lawn, the first night | ![](frame-before-lawn-night.webp) | ![](frame-after-lawn-night.webp) |
+| the lawn, mid-afternoon | ![](frame-before-lawn.webp) | ![](frame-after-lawn.webp) |
+
+### Not measured, and found on the way
+
+- **WebGPU.** No adapter comes up in the container’s headless Chromium (`GPU=webgpu node scripts/perf-probe.mjs hogwarts` never reaches the world), so TRAA’s and the ink line’s cost and the pipelines made late are for the owner’s desktop to read; “not assessed” is not a pass.
+- **A hitch over 50 ms** means nothing on a software renderer, where every frame is one. What stands in for it here: shaders linked while standing at a pose (0 to 14 once a pose has settled; 55 in the boat, as the arrival’s sets come in while the ride is already playing: the village lane’s), mid-frame compiles by the frame guard’s count (0 everywhere), and the main thread’s 3 to 18 ms.
+- **The main thread’s profile** (`PROFILE=1`): nothing of the world’s own over a millisecond a frame. Two things three’s node renderer does on WebGL 2 are the bulk of it: every kit pool’s instance matrices sent again whole each half second (410 KB a pool, `lib/three/kitNodes.js`), and a uniform buffer of an instanced mesh under a thousand instances sent again at every draw of it in every pass (about 95 a frame, 8 KB each).
+- **Entering a room** holds the frame for its build and its shaders’ links together (4.4 s here in the Great Hall, 2.9 s of it waiting on links): `rooms/host.js`, the rooms lane’s.
+- **A dark band across level ground from the air**, where the sun’s far cascade ends: there on `main` with or without the cadence, gone with `SKIP=shadows`; `lib/three/light/sun.js`’s.
