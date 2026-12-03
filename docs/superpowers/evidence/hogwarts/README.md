@@ -269,6 +269,8 @@ Lane 1’s second slice. The method for the figures: a bare page that loads one 
 | The hall’s crowd on `low`: before above, after below | ![](cast-crowd-low.webp) |
 | The hall’s crowd on `high`: before above, after below | ![](cast-crowd-high.webp) |
 | The loaded hall on `high`, after | ![](cast-hall-high.webp) |
+| The hall at night on `high`, after, #1386 merged (a far body is its paint’s flat colours: no face at that distance) | ![](cast-hall-night.webp) |
+| The platform on `high`, after | ![](cast-platform-high.webp) |
 
 Left: seated on `high`, the lower back of Hagrid’s coat still shows a few jagged wedges. The pleats and the heat weights are made on the desktop (Blender, a GPU), which the container cannot run; what is done here is done as a figure loads.
 
@@ -279,6 +281,8 @@ Left: seated on `high`, the lower back of Hagrid’s coat still shows a few jagg
 | before | 828,578 | 326,780 | 141,561 |
 | after | 405,233 | 196,200 | 91,552 |
 | a room’s budget | 800,000 | | |
+
+Those three rows are the branch before the castle lane’s furniture for the hall came in with #1386. With it merged, the same hall by day is 588,151 triangles in the frame (the room’s own 592,597, of which the crowd 196,200 and the figures 91,552), and at night, when its lamps cast and more of the castle’s people are in it, 826,787: 3 % over a room’s budget, where the same night on the old cast would be about 180,000 more. What is left of it is the room’s shadow pass and its furniture, the rooms lane’s and the castle lane’s.
 
 The far body is 900 triangles on `high` (1,500), 700 on `mid` (1,100) and 500 on `low` (700): it carries its paint at its vertices, so it needs no triangles to hold an atlas together. Figures take the middle cut on `high`; the fine one is `ultra`’s. A skinned mesh has a sphere wide enough for any pose it takes (`REACH`), so it is culled from the main pass, the shadow passes and the mirror alike; it was drawn in all of them wherever it stood.
 
