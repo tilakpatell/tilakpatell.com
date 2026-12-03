@@ -28,7 +28,7 @@ export const NAV = {
   mode: 'Show the places as', // a phone's two ways to see them
   list: 'List',
   chart: 'Chart',
-  tap: 'Tap a place for its card. The list has every one by name.', // under a phone's chart
+  tap: 'Tap a place for its card, or anywhere on the open chart to set a course there. The list has every one by name.', // under a phone's chart
   // the one press that takes a pilot far out back to the Core: always the jump
   home: 'Fly home',
   homeTitle: 'Jump back to the home system',
@@ -350,6 +350,7 @@ export const CHART_WORDS = {
   height: (far, side) => (side === 0 ? 'Level with the disc' : `${far} ${side > 0 ? 'above' : 'below'} the disc`),
   keys: 'zoom in and out, 0 back to the ship',
   cameFrom: 'Where you came from',
+  spot: 'Star system', // (a spot picked on the open plane, till the scene has found its system: chart/spot.js)
   holder: (name) => `${PLACE.facts.held} ${PLACE.held(name)}`,
   // the law where the ship is (wanted.js: it's a sector's): the stars on
   // you and the bounty known here, a haven's no law, and where else there's a price on you

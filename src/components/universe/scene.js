@@ -218,7 +218,7 @@ import { BUILT_KINDS, buildTraffic } from './trafficModels';
 import { entrySound, lockSound, shipEngine, wellSound } from './sounds';
 import { AIM, nose } from './targeting';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
-import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragSteers, keyAxes, keyFlies, stickInput } from './controls';
+import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, pointBy, pointInput, pointStep, stickInput } from './controls';
 import { byId } from './universes';
 import { SIZE as PILOT_SIZE, createPilots } from './online/pilots';
 import { arsenalOf, createArmory, fan } from './weapons';
@@ -792,7 +792,7 @@ export async function create(canvas, ctx) {
     keyed: import.meta.env.DEV,
     onSector: (id) => {
       if (state.note?.law && state.note.until > wall()) return; // (the law's word on crossing the line stays up: wantedNote)
-      if (inExpanse(id) && id !== 'E:0,0') state.note = { text: chartSector(id) ?? regionNote(id) ?? `The Expanse · ${id}`, until: wall() + 3.5 };
+      if (inExpanse(id) && id !== 'E:0,0') state.note = { text: chartSector(id) ?? regionNote(id) ?? id, until: wall() + 3.5 };
     },
   });
   const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id) => flyInto(id), open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), prepare: (o) => warm(o), model: () => state.model, begin: (id) => { powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down)
@@ -1443,6 +1443,7 @@ export async function create(canvas, ctx) {
     at: null, // the universe it's at
     keys: {},
     stick: null, // { id, x, y, dx, dy, on }
+    point: null, // { yaw, pitch, held, left }: what a mouse drag has left to turn the nose (controls.js's pointBy)
     boostBtn: false,
     climbBtn: 0, // the phone's nose-up (1) or nose-down (−1) button, held
     fireBtn: false, // the phone's fire button, held
@@ -2490,10 +2491,26 @@ export async function create(canvas, ctx) {
   const sight = createSight(state);
   const foeBuf = [];
   const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => powers.aim(controls()), tracks: (t) => Boolean(hunters?.targets.includes(t)) || performance.now() - state.lastShot < TRACK_AFTER_SHOT, foes: foeBuf };
-  const steering = () => {
+  // (the fine aim, controls.js: the arrows eased in, so a tap nudges the nose; and what a mouse drag has left to turn)
+  const keyEase = { turn: 0, climb: 0 };
+  const pointOut = { turn: 0, climb: 0 };
+  const handsOff = () => {
+    keyEase.turn = keyEase.climb = 0;
+    state.point = null;
+  };
+  const steering = (dt) => {
     const c = controls();
     const m = powers.mods; // (a power's hand on the stick: the death ray's heavy, the corkscrew's quick)
-    let { throttle, turn, climb, roll } = keyAxes(state.keys, c);
+    let { throttle, turn, climb, roll } = easeKeys(keyEase, keyAxes(state.keys, c), dt, c);
+    const pt = state.point;
+    if (pt) {
+      // (an arrow key has its way back at once)
+      if (turn) pt.yaw = 0;
+      if (climb) pt.pitch = 0;
+      const p = pointInput(pt, state.ship, pointOut);
+      turn += p.turn;
+      climb += p.climb;
+    }
     climb += state.climbBtn;
     const st = state.stick;
     if (st?.on) {
@@ -4282,6 +4299,7 @@ export async function create(canvas, ctx) {
     // the big ships moving through (the capital, the sector fleet, the big traffic): solids for the step, and for the autopilot to steer round
     if (!state.held) state.ship = places.carry(state.ship, state.carryT ?? state.spaceT, state.spaceT), (state.carryT = state.spaceT);
     const moving = solidsWith(NO_SHIPS, pieces.solids, sectorFleet.solids, traffic?.solids(state.ship, 12), expanse.solids(), places.solids());
+    if (state.jump || state.auto) handsOff(); // (not the hand's flying: the keys start again after it, and no drag is left over)
     if (state.jump?.phase === 'align') input = { throttle: state.ship.speed > SHIP.cruise ? 0 : 0.35, ...steerToward(state.ship, state.jump.dir) }; // (coming round onto it, easing off to cruise)
     else if (state.jump) input = { throttle: 1, boost: true }; // (spooling up: straight on, flat out)
     else if (state.auto) {
@@ -4297,7 +4315,7 @@ export async function create(canvas, ctx) {
         emit({ type: 'event', id: 'overdrive' });
       }
     } else {
-      input = steering();
+      input = steering(dt);
       input.tune = state.stats; // (what's fitted; the autopilot flies it as it came, so it stops where it means to)
       // the nose follows the lock (sight.nudge: a nudge toward the lead,
       // as much as the lock-tracking setting allows, giving way to the
@@ -4322,6 +4340,7 @@ export async function create(canvas, ctx) {
     const before = state.ship;
     solidsNow = solidsWith(siegeSt.down ? SOLIDS_OPEN : SOLIDS, moving);
     const { ship: steppedRaw, events: stepEvents } = step(state.ship, input, dt, solidsNow, state.flySpace);
+    if (state.point) state.point = pointStep(state.point, steppedRaw, dt); // (a drag's aim, less what it turned)
     const stepped = powers.afterStep(steppedRaw, dt); // (Han's corkscrew: its sidestep)
     // what pulls it (pullScene.js: the Maw, the Maelstrom's beam, the Rift's grab); held at a pose, nothing: every frame measured the same
     const ship = pulls.step(stepped, { boost: Boolean(input.boost), dt, now: state.clock, off: state.held || Boolean(state.jump || crossing) });
@@ -5308,7 +5327,7 @@ export async function create(canvas, ctx) {
     if (state.dive) return state.dive.generated || now - state.dive.start < DIVE_MS; // then the page takes over
     if (state.crash?.through) return true; // the crater glows on while the page washes out
     if (props.frozen) return false;
-    return !still() || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || bursting || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || cabWas !== state.cabK || Math.abs(state.fovBase - baseWant) > 0.01 || pulseAt || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.yawTo !== null || state.blend) || landing.fading();
+    return !still() || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || bursting || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || cabWas !== state.cabK || Math.abs(state.fovBase - baseWant) > 0.01 || pulseAt || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend) || landing.fading();
   }
 
   // ── Keys, while flying ──
@@ -5540,6 +5559,7 @@ export async function create(canvas, ctx) {
   const onBlur = () => {
     held.clear();
     state.keys = {};
+    handsOff();
     state.boostBtn = false;
     state.climbBtn = 0;
     state.fireBtn = false;
@@ -5607,7 +5627,7 @@ export async function create(canvas, ctx) {
     heard();
     state.vel = 0;
     const asks = onFoot() && e.pointerType === 'mouse' && looker.mode === 'lock' && !looker.locked && !looker.refused;
-    state.drag = { id: e.pointerId, x, y, yaw: state.yaw, moved: 0, lastX: x, lastT: performance.now(), asks };
+    state.drag = { id: e.pointerId, x, y, px: x, py: y, yaw: state.yaw, moved: 0, lastX: x, lastT: performance.now(), asks };
     ctx.invalidate();
   };
   const onMove = (e) => {
@@ -5619,11 +5639,21 @@ export async function create(canvas, ctx) {
       if (onFoot() && e.pointerType === 'mouse') {
         // on foot, a mouse drag looks about: the look's (above), not the map's
       } else if (flying()) {
-        // a stick wherever the press began (not on a laptop: dragSteers)
-        if (!steersByDrag) return;
-        if (!state.stick) takeover();
-        state.stick = { id: e.pointerId, x: d.x, y: d.y, dx: x - d.x, dy: y - d.y, on: true, pointer: e.pointerType };
-        placeStick();
+        // a stick wherever the press began; on a laptop or a desktop (dragSteers), a mouse drag points the nose
+        // instead (controls.js's pointBy: it comes round by the angle the pointer moved), while the hand has the
+        // ship: a brush of the trackpad ends no trip and calls off no jump
+        if (steersByDrag) {
+          if (!state.stick) takeover();
+          state.stick = { id: e.pointerId, x: d.x, y: d.y, dx: x - d.x, dy: y - d.y, on: true, pointer: e.pointerType };
+          placeStick();
+        } else {
+          const [px, py] = [d.px, d.py];
+          d.px = x;
+          d.py = y;
+          if (!dragAims(e.pointerType) || state.auto || state.jump || state.pending || state.crash || state.view === 'map') return;
+          if (!state.point) takeover();
+          state.point = pointBy(state.point, x - px, y - py, (2 * tanHalf) / size.h, controls());
+        }
       } else {
         const now = performance.now();
         state.yawTo = null;
@@ -5656,6 +5686,7 @@ export async function create(canvas, ctx) {
   const endDrag = () => {
     state.drag = null;
     state.stick = null;
+    if (state.point) state.point.held = false; // (let go: it finishes the turn)
     placeStick();
     canvas.style.cursor = 'grab';
   };

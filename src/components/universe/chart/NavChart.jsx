@@ -1,17 +1,16 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { destinationById } from '../nav';
-import { levelOf, project, toFrame, unproject } from './projection';
+import { levelOf, project, toFrame } from './projection';
 import { placeMarks, placeShip, ringOn } from './place';
 import { REGIONS, REGION_OF, isLive } from './marks';
-import { REGION_SIZE } from '../../../lib/space/regions';
-import { SECTOR, parseSpaceId } from '../../../lib/space/address';
+import { parseSpaceId } from '../../../lib/space/address';
 import { STAGE, gridSteps, horizonAt, lightAt, northOf, stageDust, stageFrame, stageGrid } from './stage';
 import { bodyReach, paintStage } from './paint';
 import { planeAngle, shipShape } from './shipShapes';
-import { farRegionMarks } from './farRegions';
 import { SHIP_RING, clearOf, glyphsOf, nameText, shipReach } from './clear';
 import { shipLength } from './helm';
 import ShipModel from './ShipModel';
+import { spotAt } from './spot';
 import ChartTools from './ChartTools';
 import { CHART_WORDS } from '../words';
 
@@ -44,9 +43,11 @@ import { CHART_WORDS } from '../words';
 // storm front, by its middle) hides those its name passes over and shows
 // them again behind it (lane 6b's evidence, "After the merge"). A live
 // mark's dot hides none: a pilot, the traffic, a fight, an event or the way
-// back on one only keeps its name off them. Nor does a region of the
-// Expanse, its name or the dot it hasn't: its name lies over the lights of
-// the places in it (a neighbourhood's is the core's, and hides one). Along the stage's
+// back on one only keeps its name off them. The Expanse has no names of
+// its own on the chart, only its places: the open plane is somewhere to go
+// instead (`onSpot`: a click on it, not on a place and not a drag's, hands
+// back the point under the hand, and NavMap.jsx sends the ship there where
+// it's near, or picks the star system of the sector there). Along the stage's
 // foot, a bar: where the ship is (its sector and height), how it's driven
 // across the chart (`helmNote`), what a square of the grid is, and the tools.
 // Pure placing: what's drawn where is projection.js's (camera.js's lens),
@@ -73,12 +74,9 @@ const at = (view, frame, p) => toFrame(frame, [project(view, p).u, project(view,
 const LABELS = { fight: 'navmap-fightname', event: 'navmap-eventname', came: 'navmap-eventname' };
 const labelOnly = (mark) => Object.hasOwn(LABELS, mark.kind) && !mark.pickable;
 // (the generated places give way to the hand-made core, hidden under its names and dots and every live
-// mark's name, never under the dot of what moves: `over` speaks for the dots, `cover` for the names; what
-// moves is marks.js's isLive. A region of the Expanse hides none: its wash and its name are the mark, and
-// the places you know stay on at the universe level among the regions' names)
+// mark's name, never under the dot of what moves: `over` speaks for the dots; what moves is marks.js's isLive)
 const yields = (mark) => mark.generated === true;
-const over = (mark) => !isLive(mark) && mark.kind !== 'area';
-const cover = (mark) => mark.kind !== 'area';
+const over = (mark) => !isLive(mark);
 const minus = (n) => String(n).replace('-', '−');
 const sectorName = (sector, here) => (here ? CHART_WORDS.sector(sector) : sector.map(minus).join(', '));
 // Names thin out where places crowd: one within THIN px of a place already
@@ -98,11 +96,10 @@ const sectorName = (sector, here) => (here ? CHART_WORDS.sector(sector) : sector
 // quietOf(placed, keep, lightOf, first) → { quiet, heap }: the ids of the
 //   places left unnamed, and of those among them that are faint or in a
 //   crowd of lights (thinned by a place, not by a part of space's name: a
-//   region of the Expanse, a neighbourhood, the home system or the Curve);
+//   neighbourhood, the home system or the Curve);
 //   `first` the pick and the place lit from the list, weighed before all
 const THIN = 54;
 const FAINT = 0.7;
-const LABEL = new Set(['area', 'region']);
 function quietOf(placed, keep, lightOf, first) {
   const named = [];
   const quiet = new Set();
@@ -117,13 +114,13 @@ function quietOf(placed, keep, lightOf, first) {
       heap.add(p.id);
     } else if (named.some((q) => thins(q, p))) {
       quiet.add(p.id);
-      if (named.some((q) => !LABEL.has(q.mark.kind) && thins(q, p))) heap.add(p.id);
+      if (named.some((q) => q.mark.kind !== 'region' && thins(q, p))) heap.add(p.id);
     } else named.push(p);
   }
   return { quiet, heap };
 }
 
-export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = [], ship = null, shipKind = null, course = null, front = null, onFront = null, frontTitle = '', frontOff = false, pick = null, here = null, hover = null, dim = null, onChoose, onGo, onRegion, out = null, tools = null, readout = null, handlers = {}, boxRef = null, dragging = false, shipLook = null, driving = false, onSail = null, helmNote = null }) {
+export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = [], ship = null, shipKind = null, course = null, front = null, onFront = null, frontTitle = '', frontOff = false, pick = null, here = null, hover = null, dim = null, onChoose, onGo, onRegion, onSpot = null, out = null, tools = null, readout = null, handlers = {}, boxRef = null, dragging = false, shipLook = null, driving = false, helmNote = null }) {
   const own = useRef(null);
   const box = boxRef ?? own;
   const canvas = useRef(null);
@@ -149,13 +146,6 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
   const shipScale = shipLong / HULL;
   const ring = Math.max(18, SHIP_RING * shipScale);
   const turn = ship ? planeAngle(ship.heading, view.yaw) : 0;
-  // (a click on the open chart sends the ship there: never one on a place, a name or a tool, which are their own)
-  const sail = (e) => {
-    if (!onSail || !ship || e.defaultPrevented || (e.target instanceof Element && e.target.closest('button, a, input'))) return;
-    const b = e.currentTarget.getBoundingClientRect();
-    const [x, , z] = unproject(view, [(e.clientX - b.left - frame.cx) / frame.r, (e.clientY - b.top - frame.cy) / frame.r]);
-    onSail([x, z]);
-  };
   // (the box round the ship that names keep off and the plane's writing goes round: its ring, or its hull where that's longer)
   const shipBox = shipAt ? { x: shipAt.x, y: shipAt.y, r: Math.max(ring, shipReach(shipScale) * (shipMesh ? 0.8 : 1)) } : null;
   const [fx, , fz] = view.focus;
@@ -171,14 +161,13 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
     const p = project(view, m.at);
     return p.inside && !toFrame(frame, [p.u, p.v]).edge;
   };
-  // (pulled far out, the regions across the whole stage, past the ship's own ring of them: farRegions.js)
-  const shown = [...marks, ...farRegionMarks(view, new Set(marks.map((m) => m.id)))].filter(onStage);
+  const shown = marks.filter(onStage);
   const measure = (() => {
     const el = box.current;
     const g = el ? (ruler.current ??= document.createElement('canvas').getContext('2d')) : null;
-    // (the home system's, the Curve's and the Expanse's regions' names are mono capitals, letter-spaced:
-    // navmap.css's .navmap-region-btn; the far regions' among them, which are `shown`'s, not `marks`')
-    const regions = new Set(shown.filter((m) => REGION_OF[m.id] || m.kind === 'area').map((m) => m.name));
+    // (the home system's, the Curve's and the neighbourhoods' names are mono capitals, letter-spaced:
+    // navmap.css's .navmap-region-btn)
+    const regions = new Set(shown.filter((m) => REGION_OF[m.id]).map((m) => m.name));
     if (!g) return (t) => (regions.has(t) ? t.length * 7.2 : t.length * 6.3) + NAME_PAD;
     const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const body = `${NAME_REM * root}px ${getComputedStyle(el).fontFamily}`;
@@ -200,7 +189,6 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
     pin: [...kept].filter((id) => id !== pick && id !== hover && id !== 'chart:home'),
     yields,
     over,
-    cover,
     text: nameText,
     measure,
     height: NAME_H,
@@ -237,7 +225,7 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
   const crowded = (p) => heap.has(p.id) && (p.mark.generated === true || parseSpaceId(p.mark.id) !== null);
   // (one unnamed keeps the side the first placing gave it, where a hover shows its name)
   const placed = all.filter((p) => !crowded(p)).map((p) => (quiet.has(p.id) ? { ...p, side: null, under: named.get(p.id).under } : named.get(p.id)));
-  const listed = placed.filter((p) => p.mark.pickable || REGION_OF[p.id] || labelOnly(p.mark) || p.mark.kind === 'area');
+  const listed = placed.filter((p) => p.mark.pickable || REGION_OF[p.id] || labelOnly(p.mark));
   // the rings round the home system, the belt and the Curve, where the plane's light reaches them
   const regions = REGIONS.filter((r) => r.levels.includes(level) && Math.hypot(r.centre[0] - fx, r.centre[2] - fz) + r.radius < STAGE.far * 0.6 * view.range).map((r) => ({ id: r.id, points: ringOn(view, r.centre, r.radius).map(([u, v]) => [frame.cx + u * frame.r, frame.cy + v * frame.r]) }));
   const courseAt = course && shipAt ? toFrame(frame, (({ u, v }) => [u, v])(project(view, course.to)), { pin: true }) : null;
@@ -248,16 +236,25 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
   useLayoutEffect(() => {
     // (the names' boxes, as wide as they show, and the ship's: what's written on the plane keeps clear of them)
     const clear = clearOf(placed, shipBox, { measure, height: NAME_H });
-    // (a named region of the Expanse lies on the plane as a wash of its colour, as wide as it is: chart/regionMarks.js)
-    const areaRadius = ((REGION_SIZE * SECTOR) / 2 / view.range) * frame.r;
-    paintStage(canvas.current, { frame, view, grid: stageGrid(view, frame), dust: stageDust(view, frame), level, minor: quiet, regions, placed, dim, clear, horizon: horizonAt(view, frame), north: northOf(view), lightOf, areaRadius, sectorName });
+    paintStage(canvas.current, { frame, view, grid: stageGrid(view, frame), dust: stageDust(view, frame), level, minor: quiet, regions, placed, dim, clear, horizon: horizonAt(view, frame), north: northOf(view), lightOf, sectorName });
   });
+
+  // a click on the open plane, on no place, tool or way out (a drag's click never gets here: useChartView.js
+  // swallows it; nor a keyboard's, which has no point under it): the spot under the hand, for NavMap.jsx to send
+  // the ship to or to pick the sector of
+  const spotClick = (e) => {
+    if (e.detail === 0 || (e.target instanceof Element && e.target.closest('button, a, .navmap-place'))) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    if (!(r.width > 0) || !(r.height > 0)) return;
+    const spot = spotAt(view, frame, [((e.clientX - r.left) / r.width) * frame.w, ((e.clientY - r.top) / r.height) * frame.h]);
+    if (spot) onSpot(spot);
+  };
 
   return (
     <div className="navmap-stage">
       {/* (data-focus: where the focus is drawn, in the stage's pixels: the browser checks measure the ship from it;
           data-range: how far a hand's width reaches, which they wait on a zoom by) */}
-      <div ref={box} className="navmap-chart" data-level={level} data-pitched={pitched || undefined} data-dragging={dragging || undefined} data-focus={`${+frame.cx.toFixed(1)},${+frame.cy.toFixed(1)}`} data-range={Math.round(view.range)} data-driving={driving || undefined} {...handlers} onClick={sail}>
+      <div ref={box} className="navmap-chart" data-level={level} data-pitched={pitched || undefined} data-dragging={dragging || undefined} data-focus={`${+frame.cx.toFixed(1)},${+frame.cy.toFixed(1)}`} data-range={Math.round(view.range)} data-driving={driving || undefined} data-spot={onSpot ? '' : undefined} {...handlers} onClick={onSpot ? spotClick : undefined}>
         <canvas ref={canvas} className="navmap-canvas" aria-hidden="true" />
         <svg className="navmap-svg" viewBox={`0 0 ${frame.w} ${frame.h}`} preserveAspectRatio="none" aria-hidden="true">
           {/* the crew's war (front.js): its sectors in a line, each in the colour of the side that holds it, and the front */}
@@ -361,8 +358,6 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
               <li key={mark.id} style={{ ...pct(frame, p.x, p.y), '--c': mark.color }} data-id={mark.id} data-kind={mark.kind === 'moon' ? 'world' : mark.kind} data-side={p.side ?? undefined} data-stem={stem} data-quiet={off} data-under={p.under || undefined} data-dim={dim?.has(mark.id) || undefined} data-hover={hover === mark.id || undefined} data-pick={pick === mark.id || undefined}>
                 {hidden ? null : labelOnly(mark) ? (
                   <span className={`navmap-place ${LABELS[mark.kind]}`}>{name}</span>
-                ) : mark.kind === 'area' ? (
-                  <span className="navmap-place navmap-region-btn navmap-area">{name}</span>
                 ) : REGION_OF[mark.id] ? (
                   <button type="button" className="navmap-place navmap-region-btn" onClick={() => onRegion?.(REGION_OF[mark.id])}>
                     {name}
