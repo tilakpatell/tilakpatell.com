@@ -20,7 +20,7 @@ import { STARS, along, caption, night } from '../../rules/stars';
 import { bookcase, chair, frame, table } from '../parts/furniture';
 import { armchair, commonRoom } from './shared';
 import { ringSolids, ringWalls, onSide } from './plan';
-import { seat } from './furnish';
+import { marbleMaterial, seat } from './furnish';
 import { createView } from './view';
 import { createRoomSound } from './sound';
 import { createBooks } from '../parts/shelves';
@@ -82,8 +82,8 @@ function telescope(kit, { at, ry }) {
 // the hearth: a slim surround of white marble, a moulded shelf, a small grate of coals
 function marbleHearth(kit, { at, ry }) {
   const f = frame(kit, { at, ry });
-  // (marble: a faint grey veining over its white, from a scan read lightly)
-  const marble = kit.paint('#ddd8ce', { rough: 0.3, scan: 'concrete', metres: 0.8, strength: 0.25 });
+  // (marble, polished and veined: ./furnish.js)
+  const marble = marbleMaterial();
   f.box(marble, -0.75, 0, 0, 0.3, 1.2, 0.3);
   f.box(marble, 0.75, 0, 0, 0.3, 1.2, 0.3);
   f.box(marble, 0, 1.2, 0, 1.9, 0.3, 0.3);
@@ -97,7 +97,7 @@ function marbleHearth(kit, { at, ry }) {
   const coal = kit.glow('#ff6a2a', 1.3);
   for (let i = 0; i < 6; i++) f.add(coal, new THREE.SphereGeometry(0.06, 6, 4), { x: (i / 5 - 0.5) * 0.6, y: 0.4, z: -0.05 + (i % 2) * 0.08, scale: [1.2, 0.6, 1] });
   const [x, z] = f.to(0, 0);
-  return [x, at[1] + 0.35, z];
+  return { fireAt: [x, at[1] + 0.35, z], marble };
 }
 
 export default commonRoom({
@@ -190,7 +190,7 @@ export default commonRoom({
     group.add(books.mesh);
     // the hearth on the north side, a bookcase over it to the springing, two blue chairs at it
     const hs = sides[HEARTH];
-    const fireAt = marbleHearth(kit, { at: on3(hs, 0, -0.15, 0), ry: hs.ry });
+    const { fireAt, marble: hearthMarble } = marbleHearth(kit, { at: on3(hs, 0, -0.15, 0), ry: hs.ry });
     const over = bookcase(kit, { at: on3(hs, 0, -0.24, 1.9), ry: hs.ry, w: 3.4, h: 3.2, shelves: 6 });
     const overBooks = createBooks(over, { seed: 77, fill: 0.92 });
     group.add(overBooks.mesh);
@@ -226,7 +226,7 @@ export default commonRoom({
     const [bx, bz] = onSide(ds, 1.9, -0.08);
     const sound = createRoomSound(rt, 'ravenclaw');
     // Rowena in white marble: one of the cast stood still in stone, her diadem in gold on her brow
-    const marble = new MeshStandardNodeMaterial({ color: new THREE.Color('#ece8e0'), roughness: 0.35, metalness: 0 });
+    const marble = marbleMaterial();
     const statue = figure('greylady', { rt, height: 2.3, ink: false, material: () => marble });
     statue.group.position.set(-6.0, 0.7, 0.9);
     statue.group.rotation.y = 1.2;
@@ -267,6 +267,7 @@ export default commonRoom({
             view.dispose();
             statue.dispose();
             marble.dispose();
+            hearthMarble.dispose();
             sound.dispose();
           },
         },
