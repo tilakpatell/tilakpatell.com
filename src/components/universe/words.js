@@ -227,6 +227,8 @@ export const MARKET = {
   bought: (name, p) => `Bought one ${name.toLowerCase()} for ${credits(p)}.`,
   sold: (n, name, got) => `Sold ${n} ${name.toLowerCase()} for ${credits(got)}.`,
   dumped: (name) => `Dumped one ${name.toLowerCase()}.`,
+  // a trader's hail (market/events.js's dealAt): the station it points you to pays well for one good a while
+  deal: (name, minutes) => `They’re paying well for ${name.toLowerCase()} there, for ${minutes} minutes`,
   // the delivery contracts (market/contracts.js)
   jobs: 'Contracts',
   offer: (o, name) => `${o.n} ${name.toLowerCase()} to ${o.toLabel ?? 'a station you know'}${o.toPocket ? `, in ${POCKET_NAME[o.toPocket] ?? 'another universe'}` : o.d === 0 ? ', this sector' : `, ${o.d} sector${o.d === 1 ? '' : 's'} off`}`,
