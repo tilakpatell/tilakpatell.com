@@ -71,6 +71,11 @@ describe('the chart’s marks', () => {
     expect(out.range).toBeGreaterThan(gap * 1.1); // (the nearest place inside the stage, not on its edge)
     expect(out.range).toBeLessThan(OPEN.far);
     expect(out.follow).toBe(true);
+    // (beside a world: wide enough for the world's middle, so it's a globe on the stage and not a wall across it)
+    const world = HAND_MARKS.find((m) => m.pickable && m.kind === 'world' && m.reach > 150);
+    const beside = navOpen({ x: world.at[0] + world.reach + 40, y: world.at[1], z: world.at[2] });
+    expect(beside.range).toBeGreaterThan((world.reach + 40) * 1.1);
+    expect(beside.range).toBeLessThan(OPEN.far);
     // (and never wider than OPEN.far, however far the nearest hand-made place is)
     expect(navOpen({ x: 9e6, y: 0, z: 9e6 }).range).toBe(OPEN.far);
     const o = SECTORS.rickmorty.origin;

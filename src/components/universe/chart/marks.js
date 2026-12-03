@@ -159,13 +159,13 @@ export function openView(ship) {
 }
 
 // The nav map opens close in on the ship, at the map's own scale: near
-// enough that the ship (helm.js's shipLength: as long as a station is wide)
-// is a ship among what's round it, a station its size, a world or the sun
-// well over it. Opened on everything, the ship was a marker bigger than a
+// enough that the ship (helm.js's shipLength: a piece on the board, SHIP_AS long)
+// is a ship among what's round it, a station near its size, a world or the
+// sun well over it. Opened on everything, the ship was a marker bigger than a
 // neighbourhood and the map a knot of lights under it. It opens as near as
-// OPEN.near when the ship is at a place (helm.js's SHIP_AT: the ship a
-// station's width there), and wider the further the nearest one is
-// (OPEN.room times as far: the place inside the stage, not on its edge), so
+// OPEN.near when the ship is at a place (helm.js's SHIP_AT), and wider the further the nearest one is
+// (OPEN.room times as far as its middle: the place inside the stage, not on its edge, and a world the ship
+// is beside a globe on the stage, not a wall across it), so
 // there's always somewhere on the stage to drive to, out to OPEN.far, and
 // no wider: the ship is what the map opens on, big enough to see and drive.
 // The Universe chip is the way out to everything. With no ship
@@ -177,9 +177,11 @@ export function navOpen(ship) {
   if (!v.follow) return levelOf(v.range) === 'universe' ? { ...v, range: v.range * STAGE.open } : v;
   // (how far the nearest place's edge is, across the plane: the sun too, the home system's middle)
   let gap = Infinity;
+  let reach = 0;
   for (const m of HAND_MARKS) {
     if (!m.pickable && m.kind !== 'sun') continue;
-    gap = Math.min(gap, Math.hypot(m.at[0] - v.focus[0], m.at[2] - v.focus[2]) - (m.reach ?? 0));
+    const g = Math.hypot(m.at[0] - v.focus[0], m.at[2] - v.focus[2]) - (m.reach ?? 0);
+    if (g < gap) [gap, reach] = [g, m.reach ?? 0];
   }
-  return { ...v, range: Math.min(OPEN.far, Math.max(OPEN.near, Math.max(0, gap) * OPEN.room + OPEN.pad)) };
+  return { ...v, range: Math.min(OPEN.far, Math.max(OPEN.near, (Math.max(0, gap) + reach) * OPEN.room + OPEN.pad)) };
 }

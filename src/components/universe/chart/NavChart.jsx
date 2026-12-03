@@ -6,7 +6,7 @@ import { REGIONS, REGION_OF, isLive } from './marks';
 import { REGION_SIZE } from '../../../lib/space/regions';
 import { SECTOR, parseSpaceId } from '../../../lib/space/address';
 import { STAGE, gridSteps, horizonAt, lightAt, northOf, stageDust, stageFrame, stageGrid } from './stage';
-import { paintStage } from './paint';
+import { bodyReach, paintStage } from './paint';
 import { planeAngle, shipShape } from './shipShapes';
 import { farRegionMarks } from './farRegions';
 import { SHIP_RING, clearOf, glyphsOf, nameText, shipReach } from './clear';
@@ -60,9 +60,10 @@ const NAME_PAD = 10;
 const REGION_REM = 0.6; // (.navmap-region-btn .navmap-name's size, and its 0.08em letter spacing)
 const REGION_SPACING = 0.08;
 const DEFAULT_FRAME = stageFrame();
-// (the ship's own size is helm.js's shipLength: by the map's scale, a station's width where the map opens, a marker far out.
+// (the ship's own size is helm.js's shipLength: by the map's scale, a piece on the board where the map opens, a marker far out.
 // shipShapes.js's outlines are HULL long; its ring is SHIP_RING at that size)
 const HULL = 46;
+const DOT = 6; // (chartLabels.js's dot: the least a name stands off its place's middle)
 const RIDE = 0.2; // (how far over the chart's plane the 3D ship rides, of its length: its shadow lies under it)
 const OUT_UP = 70; // (navmap.css's .navmap-out: how far up from the stage's foot the way out sits, over the bar)
 
@@ -203,6 +204,8 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
     text: nameText,
     measure,
     height: NAME_H,
+    // (a station or a world drawn at its own size, close in: its name stands off its edge, not on it)
+    radius: (p) => Math.max(DOT, bodyReach(p.mark, p.size)),
     avoid: shipBox ? [shipBox] : [],
     obstacles: [...covers, ...(out ? [{ x0: frame.cx - 95, y0: frame.h - OUT_UP - 34, x1: frame.cx + 95, y1: frame.h - OUT_UP }] : [])],
   };

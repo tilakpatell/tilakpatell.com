@@ -393,13 +393,6 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
             </button>
           </div>
           {viewChips}
-          <div className="navmap-kinds" role="group" aria-label="Show">
-            {KINDS.map((k) => (
-              <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => setKind(k.id)}>
-                {k.name}
-              </button>
-            ))}
-          </div>
           <label className="navmap-search">
             <RiSearchLine className="h-4 w-4" aria-hidden="true" />
             <span className="sr-only">Find a place</span>
@@ -537,6 +530,14 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
               </div>
             ) : (
               <div className="navmap-list-box">
+                {/* which kinds the list holds (and the chart keeps lit): with the list it sorts, not over the chart */}
+                <div className="navmap-kinds" role="group" aria-label="Show">
+                  {KINDS.map((k) => (
+                    <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => setKind(k.id)}>
+                      {k.name}
+                    </button>
+                  ))}
+                </div>
                 <p className="navmap-tap">{NAV.tap}</p>
                 {(kind !== 'all' || searching) && <p className="navmap-kicker">{`${list.length} ${list.length === 1 ? 'place' : 'places'}`}</p>}
                 {looking && <p className="navmap-meta navmap-looking">{CHART_WORDS.looking}</p>}

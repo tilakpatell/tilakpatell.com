@@ -15,8 +15,8 @@
 //
 // HELM
 // SHIP_AS, SHIP_AT, SHIP_EASE, SHIP_PX, shipLength(range, r) → how long the
-//   ship is drawn, in px, on a chart whose range is `r` px on the page: a
-//   station's width where the map opens at a place, a little bigger closer
+//   ship is drawn, in px, on a chart whose range is `r` px on the page:
+//   SHIP_AS map units where the map opens at a place, a little bigger closer
 //   in and a little smaller pulled out, between a marker's size and what the
 //   stage has room for
 // steerHeading({ up, down, left, right }, yaw) → the heading the keys ask
@@ -46,9 +46,11 @@ export const HELM = Object.freeze({
 });
 
 // The ship's size goes by the map's: where the map opens at a place (a range
-// of SHIP_AT) it's drawn as long as a station is wide (25 map units:
-// scale.js's stations are 84 to 97 ship lengths across), beside a station
-// its equal, under a world or the sun a small thing. From there it grows as
+// of SHIP_AT) it's drawn SHIP_AS map units long, a little over twice a
+// station's width (scale.js's stations are about 25 across): the piece on
+// the board, the first thing the eye finds and plainly the ship you fitted,
+// still a small thing under a world or the sun. As long as a station is wide
+// it was too small to be that. From there it grows as
 // the chart closes in and shrinks as it pulls out, but by the fourth root of
 // what the map does: held to the map's own scale it was a speck as soon as
 // the chart showed a whole system, and no ship to see or drive; a marker of
@@ -56,10 +58,10 @@ export const HELM = Object.freeze({
 // it would be a speck it's held at a marker's size, and close in at a size
 // the stage has room for. (A real ship is a hundredth of a station and would
 // be no pixel at all.)
-export const SHIP_AS = 25;
+export const SHIP_AS = 56;
 export const SHIP_AT = 210;
 export const SHIP_EASE = 0.25;
-export const SHIP_PX = Object.freeze({ min: 22, max: 104 });
+export const SHIP_PX = Object.freeze({ min: 36, max: 140 });
 export function shipLength(range, r = 400) {
   if (!(range > 0) || !(r > 0)) return SHIP_PX.max;
   return Math.max(SHIP_PX.min, Math.min(SHIP_PX.max, (SHIP_AS / SHIP_AT) * r * (SHIP_AT / range) ** SHIP_EASE));

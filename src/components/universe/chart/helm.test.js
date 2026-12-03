@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HELM, SHIP_AT, SHIP_PX, berthFor, helmCan, helmFrom, helmMoving, helmStep, helmTo, shipLength, steerHeading } from './helm';
+import { HELM, SHIP_AS, SHIP_AT, SHIP_PX, berthFor, helmCan, helmFrom, helmMoving, helmStep, helmTo, shipLength, steerHeading } from './helm';
 
 const run = (helm, input, seconds, dt = 1 / 60) => {
   let h = helm;
@@ -9,23 +9,25 @@ const run = (helm, input, seconds, dt = 1 / 60) => {
 const ship = { x: 10, y: 5, z: -20, heading: 0, speed: 3 };
 
 describe('the ship’s size on the chart', () => {
-  it('is as long as a station is wide where the map opens at a place, on a stage of any size', () => {
+  it('is a piece on the board where the map opens at a place: bigger than a station, not three of them, on a stage of any size', () => {
     // (a station is about 25 across, scale.js)
-    expect(shipLength(SHIP_AT, 400)).toBeCloseTo((25 / SHIP_AT) * 400);
-    expect(shipLength(SHIP_AT, 800)).toBeCloseTo((25 / SHIP_AT) * 800);
-    expect(shipLength(SHIP_AT, 200)).toBeCloseTo((25 / SHIP_AT) * 200);
+    expect(SHIP_AS).toBeGreaterThan(25);
+    expect(SHIP_AS).toBeLessThan(75);
+    expect(shipLength(SHIP_AT, 400)).toBeCloseTo((SHIP_AS / SHIP_AT) * 400);
+    expect(shipLength(SHIP_AT, 300)).toBeCloseTo((SHIP_AS / SHIP_AT) * 300);
+    expect(shipLength(SHIP_AT, 200)).toBeCloseTo((SHIP_AS / SHIP_AT) * 200);
   });
   it('goes by the map’s scale, gently: sixteen times as far out, half as long', () => {
     expect(shipLength(SHIP_AT * 16, 400)).toBeCloseTo(shipLength(SHIP_AT, 400) / 2);
-    expect(shipLength(SHIP_AT / 16, 400)).toBeCloseTo(shipLength(SHIP_AT, 400) * 2);
+    expect(shipLength(SHIP_AT / 4, 300)).toBeCloseTo(shipLength(SHIP_AT, 300) * Math.SQRT2);
     // (so it's still a ship to see when the chart shows a whole system, where the map's own scale had it a speck)
-    expect(shipLength(1000, 400)).toBeGreaterThan(30);
+    expect(shipLength(1000, 400)).toBeGreaterThan(50);
     // (and beside a station close in it's the smaller: the station grows as the map does)
-    expect(shipLength(40, 400)).toBeLessThan((25 / 40) * 400 * 0.5);
+    expect(shipLength(40, 400)).toBeLessThan((25 / 40) * 400 * 0.6);
   });
   it('is never bigger than the stage has room for, nor a speck: a marker far out', () => {
     expect(shipLength(1, 400)).toBe(SHIP_PX.max);
-    expect(shipLength(8000, 400)).toBe(SHIP_PX.min);
+    expect(shipLength(20000, 400)).toBe(SHIP_PX.min);
     expect(shipLength(4.8e7, 400)).toBe(SHIP_PX.min);
     expect(shipLength(0, 400)).toBe(SHIP_PX.max);
   });
