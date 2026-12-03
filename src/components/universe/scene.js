@@ -228,6 +228,7 @@ import { GUARD, STALE_MS } from './online/protocol';
 import { isMate } from './online/mates';
 import { createLook } from '../../runtime/look';
 import { reticleState } from '../../runtime/hud/reticle';
+import { createSteady } from '../../runtime/hud/steady';
 import { createAbilitiesWriter } from '../../runtime/hud/cluster.js';
 import { createRadar, radarHz } from '../../lib/combat/flight/radar';
 import { createFrame, distText, fillFlight } from '../../runtime/hud/flight/frame.js';
@@ -960,6 +961,9 @@ export async function create(canvas, ctx) {
   // Jump button), and J jumps to it
   const aimSight = new THREE.Vector3();
   const aimNose = [0, 0, 0];
+  // (held steady, runtime/hud/steady.js: a star once the nose rests on it, not each one a turn sweeps past, so the
+  // jump's mark and J agree on one name rather than reading out the sky; let go a moment after the nose leaves it)
+  const aimSteady = createSteady();
   const aimAt = () => {
     const was = state.aim ?? null;
     const s = state.ship;
@@ -969,8 +973,9 @@ export async function create(canvas, ctx) {
       aimSight.set(s.x + nx * 6, s.y + ny * 6, s.z + nz * 6).sub(camLocal);
       if (aimSight.lengthSq() > 1e-6) aimSight.normalize().toArray(aimNose);
       const sector = mapSectorOf(s.x, s.y, s.z);
-      id = aimFrom([camLocal.x, camLocal.y, camLocal.z], aimNose, places.aimTargets(sector, state.at), was)?.id ?? null;
-    }
+      const under = aimFrom([camLocal.x, camLocal.y, camLocal.z], aimNose, places.aimTargets(sector, state.at), aimSteady.shown ?? was)?.id ?? null;
+      id = aimSteady.step(performance.now() / 1000, under);
+    } else aimSteady.reset();
     state.aim = id;
     if (id !== was) emit({ type: 'aim', id, name: id ? (destinationById(id, places.look)?.name ?? null) : null });
   };
