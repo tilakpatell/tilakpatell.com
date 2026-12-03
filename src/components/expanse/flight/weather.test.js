@@ -91,13 +91,27 @@ describe('a planet’s weather and its sky', () => {
   });
 
   it('draws the dome as it did, with no look', () => {
-    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    const view = createFlightScene({ spec: planetSpecOf('cybertron'), palette: STRIP });
     const m = view.sky.material;
     expect(m.defines).toEqual(DOME.defines);
     expect(Object.keys(m.uniforms).sort()).toEqual(DOME.uniforms);
     expect(m.vertexShader).toBe(DOME.vertexShader);
     expect(m.fragmentShader).toBe(DOME.fragmentShader);
     view.dispose();
+  });
+
+  it('draws a galaxy world’s own suns, Tatooine’s two, and lights it from the first', () => {
+    for (const [id, n] of [['hoth', 1], ['tatooine', 2]]) {
+      const spec = planetSpecOf(id);
+      const view = createFlightScene({ spec, palette: STRIP });
+      const m = view.sky.material;
+      expect(m.defines, id).toEqual({ SKY_SUNS: '' });
+      expect(m.uniforms.uSunCount.value, id).toBe(n);
+      const [u] = spec.suns;
+      expect(view.sunDir.x).toBeCloseTo(Math.sin(u.az) * Math.cos(u.el), 5);
+      expect(view.sunDir.y).toBeCloseTo(Math.sin(u.el), 5);
+      view.dispose();
+    }
   });
 
   it('defines what a look asks', () => {

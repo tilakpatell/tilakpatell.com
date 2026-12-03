@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_TO_SITE, ONE_EXPOSURE, PROBE_TO_SITE, SKY_TO_SITE, exposureOf, gameSite, hexOf, lutShape, siteLightFrom, sunFromProbe, weatherEntry } from './gameLight';
+import { GAME_TO_SITE, ONE_EXPOSURE, PROBE_TO_SITE, SKY_TO_SITE, carried, exposureOf, gameSite, hexOf, lutShape, siteLightFrom, sunFromProbe, weatherEntry } from './gameLight';
 import hoth from '../../data/bf2017/light/hoth.json';
 
 // Hoth's sunny weather through the two constants: pinned, so a drift in the
@@ -205,5 +205,21 @@ describe('the records at one exposure', () => {
     const site = { id: 'hoth', gameLight: 'hoth', sky: {}, fog: {}, light: { sun: 2.6 } };
     expect(gameSite(site, hoth, 'clear', ONE_EXPOSURE).light.sun).toBeCloseTo(9.21, 2);
     expect(gameSite(site, hoth, 'clear').light.sun).toBe(HOTH_SUNNY.light.sun);
+  });
+});
+
+// (Tatooine's two suns: the game's record moves the first; the second goes with it)
+describe('a second sun under the game’s light', () => {
+  const dir = ({ az, el }) => [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)];
+  const angle = (a, b) => Math.acos(Math.min(1, dir(a).reduce((t, v, i) => t + v * dir(b)[i], 0)));
+
+  it('keeps its angle from the first, wherever the first is moved', () => {
+    const from = { az: 0.5, el: 0.3 };
+    const sun = { az: 0.66, el: 0.37 };
+    for (const to of [{ az: 1.9, el: 0.94 }, { az: -2, el: 0.1 }, { az: 0.5, el: 0.3 }]) {
+      const got = carried(from, to, sun);
+      expect(angle(to, got)).toBeCloseTo(angle(from, sun), 2);
+    }
+    expect(carried(from, from, sun)).toEqual(sun);
   });
 });

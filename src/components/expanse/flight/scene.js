@@ -74,6 +74,11 @@ const LOOK_PARS = /* glsl */ `
       uniform vec4 uMoons[3];
       uniform vec3 uMoonColours[3];
       uniform int uMoonCount;
+      #endif
+      #ifdef SKY_SUNS
+      uniform vec4 uSuns[3];
+      uniform vec3 uSunColours[3];
+      uniform int uSunCount;
       #endif`;
 const LOOK_MAIN = /* glsl */ `vec3 dir = normalize(vDir);
         vec3 c = mix(uLow, uHigh, t);
@@ -96,6 +101,15 @@ const LOOK_MAIN = /* glsl */ `vec3 dir = normalize(vDir);
           c = mix(c, uMoonColours[i] * (0.7 + 0.3 * sqrt(max(0.0, 1.0 - d * d))), 1.0 - smoothstep(0.92, 1.0, d));
         }
         #endif
+        #ifdef SKY_SUNS
+        // the world's own suns (Tatooine's two): a disc each, white-hot in the
+        // middle, and a glow round it that fades into the sky
+        for (int i = 0; i < 3; i++) {
+          if (i >= uSunCount) break;
+          float d = acos(clamp(dot(dir, uSuns[i].xyz), -1.0, 1.0)) / uSuns[i].w;
+          c += uSunColours[i] * (smoothstep(1.05, 0.9, d) * 1.6 + exp(-d * 0.55) * 0.22) * smoothstep(-0.05, 0.02, dir.y);
+        }
+        #endif
         #ifdef SKY_CLOUDS
         // a deck of cloud overhead: four octaves of value noise where the view meets it, drifting
         vec2 q = dir.xz / (dir.y + 0.12) * 1.4 + uTime * uDrift * vec2(1.0, 0.35);
@@ -113,8 +127,10 @@ const LOOK_MAIN = /* glsl */ `vec3 dir = normalize(vDir);
         #endif
         gl_FragColor = vec4(c, 1.0);`;
 
-// with a `look`, its clouds (SKY_CLOUDS), rings (SKY_RINGS) and moons
-// (SKY_MOONS) over the gradient; with none, the dome as it always was
+// with a `look`, its clouds (SKY_CLOUDS), rings (SKY_RINGS), moons
+// (SKY_MOONS) and suns (SKY_SUNS) over the gradient; with none, the dome as it always was
+// (a sun's { az, el } in radians, its ground's: skyDome.js's dirOf, x east of north by az, y up)
+const sunDirOf = ({ az, el }) => new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
 function skyDome(low, high, look = null) {
   const uniforms = { uLow: { value: new THREE.Color(low) }, uHigh: { value: new THREE.Color(high) } };
   const defines = {};
@@ -135,6 +151,13 @@ function skyDome(low, high, look = null) {
     uniforms.uMoons = { value: moons.map((m) => (m ? new THREE.Vector4(...m.dir, m.size) : new THREE.Vector4(0, 1, 0, 1))) };
     uniforms.uMoonColours = { value: moons.map((m) => new THREE.Color(m?.colour ?? '#000000')) };
     uniforms.uMoonCount = { value: Math.min(3, look.moons.length) };
+  }
+  if (look?.suns?.length) {
+    defines.SKY_SUNS = '';
+    const suns = [0, 1, 2].map((i) => look.suns[i]);
+    uniforms.uSuns = { value: suns.map((u) => (u ? new THREE.Vector4(...sunDirOf(u).toArray(), Math.max(0.006, u.size)) : new THREE.Vector4(0, 1, 0, 1))) };
+    uniforms.uSunColours = { value: suns.map((u) => new THREE.Color(u?.color ?? '#000000')) };
+    uniforms.uSunCount = { value: Math.min(3, look.suns.length) };
   }
   const fragmentShader = look ? SKY_FRAG.replace('varying vec3 vDir;', `varying vec3 vDir;${LOOK_PARS}`).replace('gl_FragColor = vec4(mix(uLow, uHigh, t), 1.0);', LOOK_MAIN) : SKY_FRAG;
   const material = new THREE.ShaderMaterial({
@@ -190,7 +213,10 @@ export function createFlightScene({ spec, palette }) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, NEAR.chase, SKY_R * 1.2);
   // (a generated planet's clouds, rings and moons too: ./weather.js)
-  const sky = skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], skyOf(spec));
+  // (a galaxy world's own suns, as its ground has them: drawn in the sky, and lighting it)
+  const suns = spec.suns?.length ? spec.suns : null;
+  const weather = skyOf(spec);
+  const sky = skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { ...(weather ?? {}), suns } : weather);
   scene.add(sky);
   // (a planet may have its own haze: Coruscant's dusk closes in sooner)
   scene.fog = new THREE.Fog(new THREE.Color(p.skyLow ?? p.low), spec.fog?.near ?? FOG.near, spec.fog?.far ?? FOG.far);
@@ -198,11 +224,15 @@ export function createFlightScene({ spec, palette }) {
   // (the sky's light strong enough that a mountain's face turned from the sun
   // still shows its rock: at 1.1 the Misty Mountains' shade was near black)
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(new THREE.Color(palette[5]).lerp(new THREE.Color('#ffffff'), 0.6), 2.2);
-  // low and to one side: long light across the ridges
-  const sunDir = new THREE.Vector3(0.55, 0.45, -0.7).normalize();
+  const sun = new THREE.DirectionalLight(new THREE.Color(suns ? suns[0].color : palette[5]).lerp(new THREE.Color('#ffffff'), suns ? 0.3 : 0.6), 2.2);
+  // low and to one side: long light across the ridges (or where the world's own sun is)
+  const sunDir = suns ? sunDirOf(suns[0]) : new THREE.Vector3(0.55, 0.45, -0.7).normalize();
   sun.position.copy(sunDir).multiplyScalar(1000);
   scene.add(sun, sun.target);
+  // (a second sun, Tatooine's: its own, weaker light from where it is)
+  const second = suns?.[1] ? new THREE.DirectionalLight(new THREE.Color(suns[1].color), 0.8) : null;
+  const secondDir = second ? sunDirOf(suns[1]) : null;
+  if (second) scene.add(second, second.target);
   const ship = shipModel({ hull: palette[1], wing: palette[2], canopy: palette[4], glow: palette[6] });
   scene.add(ship);
   // (the POIs' buildings, streamed in round the ship: ./landmarkScene.js)
@@ -261,6 +291,10 @@ export function createFlightScene({ spec, palette }) {
       if (sky.material.uniforms.uTime) sky.material.uniforms.uTime.value = clock;
       sun.target.position.copy(ship.position);
       sun.position.copy(ship.position).addScaledVector(sunDir, 1000);
+      if (second) {
+        second.target.position.copy(ship.position);
+        second.position.copy(ship.position).addScaledVector(secondDir, 1000);
+      }
       landmarks.update(s, at, dt);
     },
     // on foot: the camera at the walker's view (less the origin) from the next place; null, the chase again
