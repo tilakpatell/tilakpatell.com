@@ -4,9 +4,8 @@
 // sun, the home system's name, the Curve's), the rings round the home
 // system, the belt and the Curve, and the live marks from the scene's
 // where(): the other pilots, the far fights, the traffic, the events going
-// on and the way back, each at its own height; and with them the Expanse's
-// named regions round the ship (regionMarks.js) and the generated planets
-// round it (places/genMarks.js), which stay put. (The other generated places,
+// on and the way back, each at its own height; and with them the generated
+// planets round the ship (places/genMarks.js), which stay put. (The other generated places,
 // the scene's chart's, are generated.js's marks.)
 // And the chart's presets: the chips' views (CHART_VIEWS' names, middles and
 // ranges), which one a view is looking at, and the view the nav map opens on,
@@ -16,14 +15,14 @@
 // liveMarks(now) → marks from where()'s pilots[] and farFights[] ({ id, x,
 //   y, z }), traffic[] ({ id, kind, x, y, z }), events[] ({ id, kind, name,
 //   x, y, z, big }) and cameFrom ({ id, name, at, key }), in that order, then
-//   the regions round the ship and the planets of where()'s generated[]
+//   the planets of where()'s generated[]
 // isLive(mark) → whether it's one of what moves or passes among liveMarks()'s
 //   (a pilot, a fight, the traffic, an event, the way back): no place of the
-//   core's, no region and no generated place
+//   core's and no generated place
 // presetView(id, ship), presetOf(view), openView(ship)
 // navOpen(ship) → the view the nav map opens on: openView's, STAGE.open times
 //   wider at the universe level (the hand-made universe a knot of lights with
-//   the Expanse's named regions round it); in the Curve, close in, as it was
+//   the Expanse's open plane round it); in the Curve, close in, as it was
 
 import { STAGE } from './stage';
 import { CHART_VIEWS, DESTINATIONS } from '../nav';
@@ -32,7 +31,6 @@ import { byId } from '../universes';
 import { NEIGHBOURHOODS, neighbourhoodById } from '../neighbourhoods';
 import { canonicalPlace } from '../places/ids';
 import { CHART_WORDS } from '../words';
-import { regionMarks } from './regionMarks';
 import { CHART, createView, levelOf } from './projection';
 import { generatedMarks } from '../places/genMarks';
 
@@ -90,8 +88,8 @@ export const REGIONS = Object.freeze([
 // ship, as everything did before. An entry with no id, a second with the same
 // id, or one with no place in space is left out. The way back is a place
 // travel takes you to when its id is one (a wormhole), else only a mark.
-// After them, what's named round the ship but doesn't move: the Expanse's
-// regions and the generated planets of where()'s `generated`.
+// After them, what's named round the ship but doesn't move: the generated
+// planets of where()'s `generated`.
 export function liveMarks(now) {
   if (!now) return [];
   const shipY = Number.isFinite(now.ship?.y) ? now.ship.y : 0;
@@ -110,8 +108,6 @@ export function liveMarks(now) {
     ...each(now.traffic, 'traffic', () => ({ kind: 'traffic', name: '', priority: 10, color: '#9fd8ff', levels: ['system'], shape: 'traffic', pickable: false })),
     ...each(now.events, 'event', (e) => ({ kind: 'event', name: typeof e.name === 'string' ? e.name : '', priority: e.big ? 48 : 36, color: '#ffb347', levels: NEAR, shape: 'event', pickable: false })),
     ...wayBack(now.cameFrom),
-    // (the Expanse's named regions round the ship: regionMarks.js)
-    ...regionMarks(now.ship),
     // (the generated planets round the ship, in their own looks' colours, with their traits' tags: places/genMarks.js)
     ...generatedMarks(now.generated),
   ];
