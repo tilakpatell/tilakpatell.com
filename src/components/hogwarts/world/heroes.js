@@ -34,19 +34,6 @@ export const SUFFIX = { ultra: '.ultra', hq: '.hq', mid: '', lo: '.lo' };
 export const COMMIT_BYTES = 4 * 1024 * 1024;
 
 export const HEROES = {
-  castle: {
-    url: '/models/hogwarts/castle/castle.glb',
-    made: 'sketchfab',
-    from: 'castle-vox.glb',
-    uid: '8c5af96a404040c8b42ca628a3c7c867',
-    // (a voxel model: cut by class, not by its palette strip; scripts/hogwarts-castle.mjs)
-    voxel: { step: 0.05 },
-    what: 'Hogwarts on its crag, as the films lay it out: the Great Hall’s long roof along the cliff, the Grand Staircase and the round towers under slate cones, the clock tower’s courtyard, the Astronomy Tower highest, the viaduct, the covered bridge, the boathouse and its stair, the greenhouses and the Owlery',
-    size: { along: 'z', metres: 398 },
-    // (the far cut no lower: every window is a seam the simplifier keeps, and
-    // forced under 39,000 the Owlery goes)
-    cuts: { ultra: { tris: 300000, tex: 0 }, hq: { tris: 160000, tex: 0 }, mid: { tris: 70000, tex: 0 }, lo: { tris: 40000, tex: 0 } },
-  },
   'express-engine': {
     url: '/models/hogwarts/props/express-engine.glb',
     made: 'sketchfab',
@@ -111,7 +98,8 @@ export const HEROES = {
     size: { along: 'y', metres: 16 },
     // (its shape only, painted bark by the world: Meshy left it unpainted;
     // its mound of roots cut away, where the lawn will be)
-    bare: [0.34, 0.26, 0.19],
+    // (linear: an old dark bark)
+    bare: [0.1, 0.072, 0.05],
     below: 0.08,
     cuts: { hq: { tris: 100000, tex: 0 }, mid: { tris: 40000, tex: 0 }, lo: { tris: 12000, tex: 0 } },
   },
@@ -206,7 +194,7 @@ export const HEROES = {
     size: { along: 'y', metres: 3.6 },
     // (its shape only: the scan's eleven tiles of photograph would be eleven
     // draws a ring; the world paints it with the cliff's rock)
-    bare: [0.46, 0.45, 0.42],
+    bare: [0.2, 0.19, 0.17],
     // (the patch of field it was scanned standing in, cut away round it)
     ground: true,
     cuts: { mid: { tris: 4000, tex: 0 }, lo: { tris: 1200, tex: 0 } },

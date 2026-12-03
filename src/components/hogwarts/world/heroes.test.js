@@ -9,8 +9,8 @@ const manifest = JSON.parse(readFileSync(join(ROOT, 'public', 'models', 'hogwart
 
 describe('the hero models’ list', () => {
   it('names a cut’s file beside the plain one', () => {
-    expect(fileOf('castle', 'mid')).toBe('/models/hogwarts/castle/castle.glb');
-    expect(fileOf('castle', 'hq')).toBe('/models/hogwarts/castle/castle.hq.glb');
+    expect(fileOf('boathouse', 'mid')).toBe('/models/hogwarts/castle/boathouse.glb');
+    expect(fileOf('boathouse', 'hq')).toBe('/models/hogwarts/castle/boathouse.hq.glb');
     expect(fileOf('willow', 'lo')).toBe('/models/hogwarts/props/willow.lo.glb');
   });
 
@@ -21,9 +21,9 @@ describe('the hero models’ list', () => {
   });
 
   it('steps down to a tier the model has and the site can reach', () => {
-    expect(tierFor('castle', 'ultra')).toBe('ultra');
+    expect(tierFor('boathouse', 'ultra')).toBe('hq');
     expect(tierFor('boat', 'high')).toBe('mid');
-    expect(tierFor('castle', 'ultra', { has: (f) => !f.includes('.ultra') })).toBe('hq');
+    expect(tierFor('boathouse', 'ultra', { has: (f) => !f.includes('.hq') })).toBe('mid');
     expect(tierFor('boat', 'low')).toBe('lo');
   });
 

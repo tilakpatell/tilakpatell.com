@@ -6864,16 +6864,5 @@
     "where": "hogwarts",
     "as": "a standing stone",
     "file": "/models/hogwarts/props/standing-stone.glb"
-  },
-  "hogwarts-castle": {
-    "title": "Hogwarts School - No terrain",
-    "author": "Jzax",
-    "authorUrl": "https://sketchfab.com/jzaxjzax",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/hogwarts-school-no-terrain-8c5af96a404040c8b42ca628a3c7c867",
-    "where": "hogwarts",
-    "as": "Hogwarts on its crag",
-    "file": "/models/hogwarts/castle/castle.glb"
   }
 }
