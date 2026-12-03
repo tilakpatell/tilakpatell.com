@@ -1,6 +1,7 @@
 // The broom under you (the design’s §4.6): rules/flight.js flies it, this
-// draws it and sits you on it. First person, as the walk is (there is no
-// figure of you yet: the cast lane’s), so the camera is the rider’s eye just
+// draws it and sits you on it. The play is from the rider’s eye, as the
+// walk’s is (the picture is taken from behind you unless you ask for your
+// eyes: play/you.js, which sits your figure on `seat`), so the camera is the rider’s eye just
 // behind the handle: the shaft runs away ahead of you down the middle of the
 // view, the world banks with the broom and the field of view opens with the
 // speed. A hop as you get on (the eye rising to the seat), the wind in your
@@ -200,6 +201,8 @@ export function createBroom({ rt, scene, camera, house, floorAt = () => 0, level
     get riding() {
       return Boolean(rider);
     },
+    // (the broom as it's drawn: its seat at the group's origin)
+    seat: group,
     get rider() {
       return rider;
     },

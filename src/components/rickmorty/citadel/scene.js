@@ -30,6 +30,7 @@ import { LOOK, alarmGrade } from './look';
 import { PLAIN } from '../world/look';
 import { createFeel, feelGroups } from '../../../lib/three/feel';
 import { damp } from '../../../lib/ease';
+import { easeView, eyesPose, hidden, mixPose } from '../../../lib/viewMode';
 import { createMeshyCast } from '../portal/meshyCast';
 import { EDGE_BUILDINGS, buildConcourse } from './concourse';
 import { createCrowd } from './crowd';
@@ -41,6 +42,8 @@ import { COLLIDERS as TOWN_COLLIDERS, COP, LIFT, MORTYTOWN, ORIGIN as TOWN } fro
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // the buildings at the terrace's edge, which the camera keeps out of
 const EDGE = { from: 40.6, to: 46.6 };
+// (hand: out of Rick's eyes (V): how high they are, and the walking camera's lift at rest, a level look)
+const EYES = { up: 1.72, rest: 0.32 };
 
 // a box in its own frame: how far outside it (x, z) is (negative inside)
 function boxDist(b, x, z) {
@@ -202,7 +205,7 @@ export async function createCitadelWorld(rt, { looks = null, track = null } = {}
   };
   const figures = { camera, budget, view };
 
-  const A = { t: 0, mode: null, beat: null, room: null, where: null, cam: { at: V(0, 6, 40), look: V(0, 2, 30) }, suggest: null, mood: 'day', red: 0, near: [], nearAt: -1 };
+  const A = { t: 0, mode: null, beat: null, room: null, where: null, cam: { at: V(0, 6, 40), look: V(0, 2, 30) }, suggest: null, mood: 'day', red: 0, near: [], nearAt: -1, view: 0 };
   const FOG = { concourse: [0xe0b57a, 80, 360], mortytown: [0x9a7448, 22, 240] };
 
   // ── Mortytown, built the first time the lift goes down (./district.js,
@@ -348,6 +351,13 @@ export async function createCitadelWorld(rt, { looks = null, track = null } = {}
     frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     budget.frame();
     people.update(s, t, camera.position, figures);
+    // out of Rick's eyes (V, lib/viewMode), while he walks: the blend from
+    // behind him to there, where he isn't drawn. A talk, a room, the lift
+    // and the getaway have cameras of their own (out to them at once, as
+    // they cut), and an emote is watched from behind.
+    const first = Boolean(s.first) && s.mode === 'walk' && !s.emote;
+    A.view = first || A.mode === s.mode ? easeView(A.view, first, dt) : 0;
+    if (hidden(A.view) && people.rick) people.rick.group.visible = false;
     if (away) town.folk?.update(s, t, camera.position, figures);
     crowd.setMood(s.mood);
     if (!inside && !away) crowd.update(t, dt, { ...figures, rick: s.mode === 'walk' || s.mode === 'talk' ? h : null, cues: s.cues });
@@ -407,8 +417,16 @@ export async function createCitadelWorld(rt, { looks = null, track = null } = {}
     const ease = jump ? 1 : damp(s.mode === 'walk' ? 8.58 : 2.55, dt);
     A.cam.at.lerp(camAt, ease);
     A.cam.look.lerp(camLook, ease);
-    camera.position.copy(A.cam.at);
-    camera.lookAt(A.cam.look);
+    if (A.view > 0) {
+      // (the camera's yaw is where it sits round him: he looks the other way)
+      const eyes = eyesPose([h.x + ox, EYES.up + oy, h.z + oz], (s.camYaw ?? 0) + Math.PI, EYES.rest - (s.camPitch ?? EYES.rest));
+      const at = mixPose({ pos: A.cam.at.toArray(), look: A.cam.look.toArray() }, eyes, A.view);
+      camera.position.fromArray(at.pos);
+      camera.lookAt(at.look[0], at.look[1], at.look[2]);
+    } else {
+      camera.position.copy(A.cam.at);
+      camera.lookAt(A.cam.look);
+    }
     feel.update(dt, camera);
 
     fx.step(dt, t, { night: 0, day: 1 });

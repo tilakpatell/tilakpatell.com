@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useMediaQuery, useReducedMotion } from '../../lib/hooks';
 import { WorldHost, useWorld } from '../../runtime';
-import { Bubble, Hud, Letterbox, Menu, MenuItem, Objective, Prompt, QuestList, Stick, Toast, TouchButton, letterbox } from '../../runtime/hud';
+import { Bubble, Hud, Letterbox, Menu, MenuItem, Objective, Prompt, QuestList, Stick, Toast, TouchButton, ViewItem, letterbox } from '../../runtime/hud';
 import { wayOut } from '../worlds/worlds';
 import hogwartsModule from './module';
 import { ROOM } from './rules/online';
@@ -106,6 +106,7 @@ export default function HogwartsWorld() {
   // the night’s (Lane F): who half sees you, the cloak, the dementors’ cold, the cut back to bed
   const [watched, setWatched] = useState(null);
   const [cloaked, setCloaked] = useState(false);
+  const [seen, setSeen] = useState('third'); // (behind you, or your own eyes: play/you.js)
   const [cold, setCold] = useState(0);
   const [cut, setCut] = useState(0);
   // Hogsmeade’s (Lane F): the binder of cards, the card just found, a butterbeer’s warmth
@@ -172,6 +173,7 @@ export default function HogwartsWorld() {
     else if (e.type === 'objective') setObjective(e.text);
     else if (e.type === 'watched') setWatched(e.k > 0 ? e : null);
     else if (e.type === 'cloak') setCloaked(Boolean(e.on));
+    else if (e.type === 'view') setSeen(e.seen);
     else if (e.type === 'cold') setCold(e.k);
     else if (e.type === 'cut') setCut((n) => n + 1);
     else if (e.type === 'card') setNewCard(e.id);
@@ -322,6 +324,7 @@ export default function HogwartsWorld() {
             <div className="hogwarts-tools">
             {!onRide && <PointsChip ref={chip} house={term?.house ?? 'gryffindor'} />}
             <Menu className="hogwarts-menu" way={wayOut(pathname)} players={{ available: trav.available, on: trav.on, count: trav.count, allies: trav.allies, onJoin: trav.join }} noun="students" lore={STUDENTS_LORE} todo={{ onOpen: () => setList(true), done: term?.done ?? 0, total: term?.total ?? 0 }}>
+              {!onRide && <ViewItem view={seen} onToggle={() => api()?.turnView?.()} />}
               {!onRide && term?.leaving && <MenuItem onClick={holdFeast}>The leaving feast</MenuItem>}
               {!onRide && (
                 <MenuItem onClick={() => map.current?.open()} aria-keyshortcuts="M">

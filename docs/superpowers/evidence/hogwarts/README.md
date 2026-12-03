@@ -661,6 +661,10 @@ Every air pose is inside the outside budget (400 draws and 1.4 M triangles on hi
 | ![Coming down on the Entrance Hall’s roof](air-roof.webp) | ![In the edge’s wind](air-edge.webp) |
 | Coming down on the Entrance Hall’s battlemented roof. | Past the grounds’ edge, the wind turning you home and the mist thickening. |
 
+In third person (#1427, merged in): the rider on the broom, seen from behind, over the courtyard at about 90 m, a ring of the towers course on the left.
+
+![Flying in third person](air-third-person.webp)
+
 ## The spellbook and the spells you find (2026-12-03)
 
 The first half of `docs/superpowers/specs/2026-12-03-hogwarts-spellbook-and-duels-design.md`. Pictures from `node scripts/hogwarts-spellbook-shots.mjs` (software GL, 1280 × 800, `high`), booted with a save that has four spells found, the Nightshade light on the wand and the first dark spell’s achievement.

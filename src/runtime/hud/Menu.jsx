@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { onVoicesChange, setVoicesOn, voicesOn } from '../../lib/audio';
 import { openGuide } from '../../lib/palette';
+import { VIEW_WORDS, isFirst, viewOf } from '../../lib/viewMode';
 import PlayersChip from './PlayersChip';
 import { rendererReport } from '../backend';
 import { currentRuntime } from '../current';
@@ -87,6 +88,18 @@ export function MenuItem({ onClick, keep = false, children, ...rest }) {
   return (
     <button type="button" onClick={onClick} data-keep={keep || undefined} {...rest}>
       {children}
+    </button>
+  );
+}
+
+// A world's view in its Menu (lib/viewMode: behind the one you play, or out
+// of their eyes), for a phone and for anyone who doesn't know the key: the
+// item says the view it is in, and a tap goes to the other. `words`: a
+// ship's or a car's (SEAT_WORDS) where that is what you play.
+export function ViewItem({ view, onToggle, words = VIEW_WORDS, k = 'V' }) {
+  return (
+    <button type="button" data-keep aria-pressed={isFirst(view)} aria-keyshortcuts={k || undefined} onClick={onToggle}>
+      View · {words[viewOf(view)]}
     </button>
   );
 }
