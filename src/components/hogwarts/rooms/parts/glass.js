@@ -75,16 +75,16 @@ export function createWindows(spots, { quarry = 0.16 } = {}) {
   const edge = min(min(fract(a), fract(a).oneMinus()), min(fract(b), fract(b).oneMinus()));
   const wide = fwidth(a).add(fwidth(b));
   const far = clamp(wide.mul(1.4).sub(0.35), 0, 1);
-  const lead = mix(smoothstep(float(0.07), float(0.07).add(wide.mul(0.7)), edge), float(0.78), far);
+  const lead = mix(smoothstep(float(0.09), float(0.09).add(wide.mul(0.7)), edge), float(0.7), far);
   const bar = mix(smoothstep(float(0.035), float(0.05), abs(fract(m.y.div(0.92)).sub(0.5)).oneMinus().sub(0.5).abs()), float(0.94), far);
   const cell = floor(a).add(floor(b).mul(57.0));
   const h1 = hash(cell.add(11));
   const h2 = hash(cell.add(71));
   // old glass: most panes pale, a few green or amber, none quite the brightness of the next
   const tint = mix(vec3(1, 1, 1), mix(vec3(0.78, 0.95, 0.8), vec3(1.0, 0.86, 0.6), step(0.5, h2)), smoothstep(0.72, 0.95, h1).mul(0.7));
-  const pane = mix(tint.mul(h2.mul(0.5).add(0.6)), vec3(0.85), far);
+  const pane = mix(tint.mul(h2.mul(0.75).add(0.45)), vec3(0.82), far);
   const up = uv().y.div(2.6);
-  const night = vec3(0.02, 0.034, 0.08).mul(up.mul(1.3).add(0.6));
+  const night = vec3(0.03, 0.052, 0.12).mul(up.mul(1.2).add(0.55));
   const day = vec3(0.86, 0.9, 0.96).mul(1.5);
   const dusk = vec3(1.0, 0.62, 0.36).mul(1.25);
   const sky = mix(mix(night, day, uDay), dusk, uDusk);

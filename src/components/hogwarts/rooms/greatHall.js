@@ -36,22 +36,54 @@ import { CROWD, figure } from '../cast/figures';
 const W = HALL.width / 2;
 const L = HALL.length / 2;
 
+// a branched candlestick: a stem on a foot, arms out to cups, a candle in each; → where the flames are
+function candelabrum(kit, { at, arms = 5, h = 0.6, spread = 0.26, mat = 'gold' }) {
+  const [x, y, z] = at;
+  const flames = [];
+  kit.cyl(mat, x, y, z, h * 0.16, h * 0.2, h * 0.05, { seg: 12 });
+  kit.cyl(mat, x, y + h * 0.05, z, h * 0.035, h * 0.06, h * 0.75, { seg: 8 });
+  kit.add(mat, new THREE.SphereGeometry(h * 0.07, 8, 6), { at: [x, y + h * 0.45, z] });
+  for (let i = 0; i < arms; i++) {
+    const k = arms === 1 ? 0 : i / (arms - 1) - 0.5;
+    const ax = x + k * 2 * spread;
+    const top = y + h * (0.86 - Math.abs(k) * 0.24);
+    if (Math.abs(k) > 1e-3) kit.add(mat, new THREE.TorusGeometry(Math.abs(k) * spread, h * 0.02, 5, 10, Math.PI), { at: [x + k * spread, y + h * 0.62, z], rz: Math.PI });
+    if (Math.abs(k) > 1e-3) kit.cyl(mat, ax, y + h * 0.62, z, h * 0.018, h * 0.018, top - 0.03 - (y + h * 0.62), { seg: 6 });
+    kit.cyl(mat, ax, top - 0.03, z, h * 0.05, h * 0.03, 0.03, { seg: 8 });
+    kit.cyl('wax', ax, top, z, 0.016, 0.018, 0.16, { seg: 6 });
+    flames.push([ax, top + 0.16, z]);
+  }
+  return flames;
+}
+
 function furnish(kit, plan) {
   const { table: t, bench: b } = HALL;
   for (const tb of plan.tables) table(kit, { at: [tb.x, 0, (tb.z0 + tb.z1) / 2], len: tb.z1 - tb.z0, w: t.width, top: t.top });
   for (const bn of plan.benches) bench(kit, { at: [bn.x, 0, (bn.z0 + bn.z1) / 2], len: bn.z1 - bn.z0, seat: b.top });
-  // the high table across the dais, its cloth to the floor on the hall’s side
+  // the high table across the dais, its cloth falling in folds to the floor on the hall’s side, a gold hem
   const y = HALL.dais.height;
   table(kit, { at: [0, y, plan.staffZ], ry: Math.PI / 2, len: 17.4, w: 1.2, top: 0.8 });
-  kit.box(kit.paint('#4a1426', { rough: 0.9 }), 0, y + 0.06, plan.staffZ + 0.62, 17.4, 0.74, 0.04);
-  kit.box(kit.paint('#c9a24a', { rough: 0.5, metal: 0.6 }), 0, y + 0.72, plan.staffZ + 0.64, 17.4, 0.06, 0.05);
+  const cloth = new THREE.PlaneGeometry(17.5, 0.76, 220, 4);
+  const cp = cloth.attributes.position;
+  for (let i = 0; i < cp.count; i++) {
+    const hang = 0.5 - cp.getY(i) / 0.76; // 0 at the table’s edge … 1 at the hem
+    cp.setZ(i, (Math.sin(cp.getX(i) * 9.5) * 0.045 + Math.sin(cp.getX(i) * 23) * 0.012) * (0.25 + hang * 0.75));
+  }
+  cloth.computeVertexNormals();
+  kit.add(kit.paint('#5a1730', { rough: 0.92, side: THREE.DoubleSide }), cloth, { at: [0, y + 0.44, plan.staffZ + 0.66] });
+  kit.box(kit.paint('#5a1730', { rough: 0.92 }), 0, y + 0.8, plan.staffZ, 17.5, 0.012, 1.3);
+  kit.box(kit.paint('#c9a24a', { rough: 0.45, metal: 0.7 }), 0, y + 0.07, plan.staffZ + 0.7, 17.5, 0.05, 0.02);
+  // two branched candlesticks on it, and a tall iron stand of candles at each end of the dais
+  const lit = [];
+  for (const x of [-4.75, 4.75]) lit.push(...candelabrum(kit, { at: [x, y + 0.812, plan.staffZ + 0.1], arms: 5, h: 0.62, mat: 'gold' }));
+  for (const x of [-9, 9]) lit.push(...candelabrum(kit, { at: [x, y, plan.staffZ + 1.9], arms: 7, h: 2.3, spread: 0.42, mat: 'iron' }));
   for (const s of plan.staff) {
     if (s.gold) throne(kit, { at: [s.at[0], y, s.at[2]], ry: 0 });
     else chair(kit, { at: [s.at[0], y, s.at[2]], ry: 0, back: 1.4 });
   }
   lectern(kit, { at: plan.lectern.at, ry: 0 });
   // the fireplaces (their fires are lit by the room)
-  return plan.fire.map((f) => fireplace(kit, { at: f.at, ry: f.yaw, w: 2.6, h: 2.6 }));
+  return { fires: plan.fire.map((f) => fireplace(kit, { at: f.at, ry: f.yaw, w: 2.6, h: 2.6 })), lit };
 }
 
 // the plates and goblets laid at every place; filled at the feast
@@ -93,18 +125,28 @@ function tableware(plan, { tier }) {
   const dishGeo = new THREE.SphereGeometry(0.22, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
   const roast = new MeshStandardNodeMaterial({ color: 0xffffff, roughness: 0.6 });
   const roasts = instanced(dishGeo, roast, dishes, { colours: ['#8a4a22', '#b06a2a', '#c8a050', '#6a3a1a'] });
+  // what is always on the tables: a knife and a fork at each place, a bowl at every third, tall jugs down the middle
+  const silver = new MeshStandardNodeMaterial({ color: new THREE.Color('#b9bcc2'), roughness: 0.32, metalness: 1 });
+  const knife = new THREE.BoxGeometry(0.014, 0.004, 0.2);
+  const cutlery = instanced(knife, silver, places.flatMap((s) => { const p = toTable(s); return [{ at: [p.x + p.dir * 0.02, top + 0.004, p.z - 0.17], ry: 0.08 }, { at: [p.x + p.dir * 0.02, top + 0.004, p.z + 0.36], ry: -0.06 }]; }));
+  const bowlGeo = new THREE.LatheGeometry([[0.0, 0.004], [0.06, 0.004], [0.075, 0.012], [0.11, 0.07], [0.115, 0.075], [0.1, 0.07], [0.065, 0.02], [0, 0.016]].map(([r, y]) => new THREE.Vector2(r, y)), 14);
+  const pewter = new MeshStandardNodeMaterial({ color: new THREE.Color('#8f9296'), roughness: 0.42, metalness: 0.9 });
+  const bowls = instanced(bowlGeo, pewter, places.filter((_, i) => i % 3 === 0).map((s) => { const p = toTable(s); return { at: [p.x + p.dir * 0.3, top, p.z + 0.05] }; }));
+  const jugGeo = new THREE.LatheGeometry([[0, 0], [0.07, 0], [0.085, 0.02], [0.1, 0.12], [0.085, 0.22], [0.055, 0.3], [0.06, 0.36], [0.075, 0.38], [0.065, 0.38], [0.05, 0.36]].map(([r, y]) => new THREE.Vector2(r, y)), 14);
+  const jugs = instanced(jugGeo, gold, plan.tables.flatMap((t) => { const out = []; for (let z = t.z0 + 2.8; z < t.z1 - 1; z += 2.6) out.push({ at: [t.x + (Math.round(z) % 2 ? 0.08 : -0.08), top, z] }); return out; }));
+  const always = [cutlery, bowls, jugs];
   const feast = [heaps, juices, roasts];
   for (const m of feast) m.visible = false;
-  group.add(plates, goblets, ...feast);
+  group.add(plates, goblets, ...always, ...feast);
   return {
     group,
     feast(on) {
       for (const m of feast) m.visible = Boolean(on);
     },
     dispose() {
-      for (const m of [plates, goblets, ...feast]) m.dispose?.();
-      for (const g of [plateGeo, gobletGeo, heapGeo, juiceGeo, dishGeo]) g.dispose();
-      for (const m of [gold, food, juice, roast]) m.dispose();
+      for (const m of [plates, goblets, ...always, ...feast]) m.dispose?.();
+      for (const g of [plateGeo, gobletGeo, heapGeo, juiceGeo, dishGeo, knife, bowlGeo, jugGeo]) g.dispose();
+      for (const m of [gold, food, juice, roast, silver, pewter]) m.dispose();
     },
   };
 }
@@ -203,7 +245,7 @@ function build(rt, ctx = {}) {
   const kit = createRoomKit({ house, tier });
   const shell = hallShell(kit, plan);
   for (const c of shell.cressets) cresset(kit, c);
-  const firesAt = furnish(kit, plan);
+  const { fires: firesAt, lit: tapers } = furnish(kit, plan);
   const ware = tableware(plan, { tier });
   const hourglasses = createHourglasses({ spots: plan.hourglasses, kit, tier });
   stool(kit, { at: plan.stool.at });
@@ -225,6 +267,10 @@ function build(rt, ctx = {}) {
     { at: [plan.lectern.at[0], HALL.dais.height, plan.lectern.at[2]], w: 1.5, d: 1.5 },
   ]);
   const flames = createFlames(shell.cressets.map((c) => [c.at[0], c.at[1] - 0.02, c.at[2]]));
+  const tapersLit = createFlames(tapers, { w: 0.05, h: 0.11 });
+  // (the high table’s own light: its candles, as one warm lamp over the middle of it)
+  const high = tier === 'low' ? null : new THREE.PointLight(0xffb070, 26, 16, 1.8);
+  high?.position.set(0, HALL.dais.height + 2.1, plan.staffZ + 0.9);
   const washes = createWashes(shell.cressets.map((c) => ({ at: [c.side * (W - 0.16), c.at[1] + 0.7, c.at[2]], ry: c.side > 0 ? -Math.PI / 2 : Math.PI / 2, w: 3.2, h: 4.4 })));
   const fires = firesAt.map((at) => createFire({ at, w: 1.6, h: 1.25, tongues: 5, tier }));
   const trees = christmas(plan, { load: opts.load ?? ((url) => rt?.assets?.gltf?.(url)) });
@@ -233,7 +279,8 @@ function build(rt, ctx = {}) {
   const hemi = new THREE.HemisphereLight(0xffc888, 0x5a3c24, 0.5);
   const daylight = new THREE.DirectionalLight(0xdfe6f0, 0);
   daylight.position.set(-20, 30, 6);
-  group.add(ware.group, hourglasses.group, candles.group, ceiling.group, banners.group, windows.group, pools.mesh, shades.mesh, flames.mesh, washes.mesh, trees.group, hemi, daylight, daylight.target);
+  group.add(ware.group, hourglasses.group, candles.group, ceiling.group, banners.group, windows.group, pools.mesh, shades.mesh, flames.mesh, tapersLit.mesh, washes.mesh, trees.group, hemi, daylight, daylight.target);
+  if (high) group.add(high);
   let gone = false;
   const folk = opts.people === false ? null : people(rt, plan, { tier });
   if (folk) {
@@ -251,7 +298,7 @@ function build(rt, ctx = {}) {
       env = tex;
       const mats = new Set();
       group.traverse((o) => o.material && [o.material].flat().forEach((m) => mats.add(m)));
-      wearEnv([...mats].filter((m) => m.metalness > 0.3), env, 1);
+      wearEnv([...mats].filter((m) => m.metalness > 0.3), env, 0.7);
       wearEnv([...mats].filter((m) => m.metalness <= 0.3 && !m.userData.noHouse), env, 0.25);
     })
     .catch(() => {});
@@ -341,7 +388,7 @@ function build(rt, ctx = {}) {
       hourglasses.dispose();
       banners.dispose();
       windows.dispose();
-      for (const x of [pools, shades, flames, washes]) x.dispose();
+      for (const x of [pools, shades, flames, tapersLit, washes]) x.dispose();
       for (const f of fires) f.dispose();
       trees.dispose();
       ware.dispose();

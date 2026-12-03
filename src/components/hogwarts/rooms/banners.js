@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { float, instanceIndex, positionLocal, sin, time, vec3 } from 'three/tsl';
+import { float, instanceIndex, positionLocal, sin, texture, time, vec3, vec4 } from 'three/tsl';
 import { canvasTexture } from '../../../lib/three/canvasTexture';
 import { HOUSES } from '../rules/sorting';
 
@@ -232,7 +232,7 @@ export function paintBanner(house, { w = 256, h = 768 } = {}) {
 export function createBanners(spots, { renderer = null, w = 2, h = 6.5 } = {}) {
   const group = new THREE.Group();
   group.name = 'hogwarts:banners';
-  const geo = new THREE.PlaneGeometry(w, h, 1, 12);
+  const geo = new THREE.PlaneGeometry(w, h, 12, 12);
   // hung from the top edge
   geo.translate(0, -h / 2, 0);
   const made = [];
@@ -248,7 +248,11 @@ export function createBanners(spots, { renderer = null, w = 2, h = 6.5 } = {}) {
     const hang = positionLocal.y.negate().div(h);
     const ph = float(instanceIndex).mul(1.93);
     const sway = sin(time.mul(0.7).add(ph).add(positionLocal.y.mul(0.5))).mul(0.16).add(sin(time.mul(1.3).add(ph.mul(2))).mul(0.05));
-    mat.positionNode = positionLocal.add(vec3(sin(time.mul(0.4).add(ph)).mul(0.04).mul(hang), 0, sway.mul(hang)));
+    // the folds: the cloth gathers a little down its length, deeper toward its foot, and they travel in the draught
+    const fold = sin(positionLocal.x.mul(11 / w).add(ph).add(time.mul(0.5)).add(positionLocal.y.mul(0.35)));
+    mat.positionNode = positionLocal.add(vec3(sin(time.mul(0.4).add(ph)).mul(0.04).mul(hang), 0, sway.mul(hang).add(fold.mul(0.05 * w).mul(hang.mul(0.8).add(0.2)))));
+    // (their shade painted with them: the cloth’s normals stay the flat sheet’s)
+    if (tex) mat.colorNode = texture(tex).mul(vec4(vec3(fold.mul(0.16).add(0.86)), 1));
     const mesh = new THREE.InstancedMesh(geo, mat, list.length);
     const m4 = new THREE.Matrix4();
     list.forEach((s, i) => {
