@@ -1,7 +1,14 @@
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CLIPS } from '../../../../lib/three/clipLibrary';
-import { actOf, aimAngles, createPeople, createTrack, fallClip, hitClip, motionFrom } from './people';
+import { loadGame, loadPerson } from './figures';
+import { actOf, aimAngles, createPeople, createTrack, fallClip, hitClip, motionFrom, seedFor } from './people';
+
+// (the loaders as they are, watched: what people.js asks them for)
+vi.mock('./figures', async (original) => {
+  const real = await original();
+  return { ...real, loadGame: vi.fn(real.loadGame), loadPerson: vi.fn(real.loadPerson) };
+});
 
 const STEP = 1 / 30;
 const person = (id, kind, x, z, more = {}) => ({ id, kind, x, y: 0, z, yaw: 0, room: 'corr327', hp: 60, mode: 'routine', anim: 'idle', aim: null, ...more });
@@ -109,6 +116,17 @@ describe('how a person moves under its clips', () => {
   });
 });
 
+describe('where a person’s clips start', () => {
+  it('is a whole number of their id’s: the same for the same one, apart for the rest', () => {
+    const ids = ['bay-trooper-1', 'bay-trooper-2', 'bay-trooper-3', 'officer', 7, 8];
+    const seeds = ids.map(seedFor);
+    for (const n of seeds) expect(Number.isInteger(n) && n >= 0).toBe(true);
+    expect(new Set(seeds).size).toBe(ids.length);
+    expect(ids.map(seedFor)).toEqual(seeds);
+    expect(seedFor(7)).toBe(seedFor('7'));
+  });
+});
+
 describe('where a person aims, from where it faces', () => {
   it('is straight ahead for a mark in front at its own height', () => {
     const a = aimAngles({ x: 0, y: 1.4, z: 0 }, 0, { x: 0, y: 1.4, z: -10 });
@@ -187,6 +205,18 @@ describe('the people aboard, drawn', () => {
   const syncs = (people, crew, n = 6, at = eye, rooms = frame) => {
     for (let i = 0; i < n; i++) people.sync(crew, 1, at, rooms);
   };
+
+  it('asks for each figure with the seed of whose it is', () => {
+    const scene = new THREE.Scene();
+    const people = createPeople(scene, kit, { tier: 'high' });
+    loadGame.mockClear();
+    loadPerson.mockClear();
+    syncs(people, crewOf(person('tk-1', 'stormtrooper', 2, -3), person('tk-2', 'stormtrooper', 3, -3)));
+    const asked = [...loadGame.mock.calls, ...loadPerson.mock.calls].map(([, opts]) => opts.seed);
+    expect(asked.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(asked)).toEqual(new Set([seedFor('tk-1'), seedFor('tk-2')]));
+    people.dispose();
+  });
 
   it('builds the IT-O and the dianoga in code, each standing where the crew has it, facing its way', () => {
     const scene = new THREE.Scene();

@@ -237,10 +237,13 @@ export function createScene(renderer, { tier = 'high', small = false, station = 
 
   // ── the player ──
 
+  const YOU_SEED = 327;
+
   function becomes(kind) {
     if (kind === wanted) return;
     wanted = kind;
-    loadPerson(kind, { renderer })
+    // (their clips start where they always do: a fixed game is a fixed picture, people.js’s seedFor)
+    loadPerson(kind, { renderer, seed: YOU_SEED })
       .then((p) => {
         if (disposed || wanted !== kind) return p.dispose();
         person?.dispose();

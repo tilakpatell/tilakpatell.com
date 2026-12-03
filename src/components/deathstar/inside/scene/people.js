@@ -46,6 +46,7 @@
 //   createTrack() → { push(body, dt), at(alpha), speed(), velocity(out?), turn() }   pure: a body between
 //     its last two steps; dt: the frame’s time since the last push
 //   motionFrom(track, yaw) → figures.js’s motion   pure: the speed ahead and aside, and the turn
+//   seedFor(id) → a whole number   pure: where someone’s clips start, the same for the same id
 //   blocks(at, tall, camera, focus) → bool   pure: whether a body at `at` stands between the camera
 //     and the point it looks at you by (your chest), or has the camera inside it
 //   createPeople(scene, kit, { tier, renderer, adopt, layout }) → { sync(crew, alpha, cameraAt, rooms?), hear(events), figure(id), stage(id, how | null), handOf(id),
@@ -206,6 +207,17 @@ const _vel = { x: 0, z: 0 };
 export function motionFrom(track, yaw) {
   const v = track.velocity(_vel);
   return motionOf(v.x * Math.sin(yaw) - v.z * Math.cos(yaw), v.x * Math.cos(yaw) + v.z * Math.sin(yaw), -track.turn());
+}
+
+// Where someone’s clips start (the animator’s seed), from who they are: the
+// crew stand apart from one another and the same at every visit, so a fixed
+// game is a fixed picture (the parity views’, scripts/gpu-parity.mjs). A
+// number of the page’s own picking had the bay’s troopers mid-sway somewhere
+// else at every load, and no two pictures of them alike.
+export function seedFor(id) {
+  let h = 0x811c9dc5;
+  for (const c of String(id)) h = Math.imul(h ^ c.codePointAt(0), 0x01000193);
+  return h >>> 0;
 }
 
 // ── built in code ──
@@ -508,10 +520,10 @@ export function createPeople(scene, kit, { tier = 'high', renderer = null, adopt
   let disposed = false;
 
   // a loaded figure (the built ones are made at once, in follow)
-  async function figureFor(kind) {
+  async function figureFor(kind, seed) {
     const c = CAST[kind];
     // (the game’s body first where the cast names its row, figures.js’s loadGame, a droid on its own rig drawn as the surfaces’ are; one in a helmet built here wears the game’s armour, undyed; the site’s model below if it won’t come)
-    const game = c?.game && !disposed ? await loadGame(c.game, { kind, tall: c.tall, tint: c.tint ?? null, dye: c.helmet ? null : (c.dye ?? null) }) : null;
+    const game = c?.game && !disposed ? await loadGame(c.game, { kind, tall: c.tall, tint: c.tint ?? null, dye: c.helmet ? null : (c.dye ?? null), seed }) : null;
     if (game) return game.droid ? buildProp(kind, c.tall, game.droid) : game;
     // a model with no rig of the shared kind is one of the surfaces’ droids
     const g = c?.model && !PEOPLE[kind] ? await loadGltf(c.model, { renderer }) : null;
@@ -519,7 +531,7 @@ export function createPeople(scene, kit, { tier = 'high', renderer = null, adopt
       const copy = await loadGltf(c.model, { renderer, fresh: true });
       return buildProp(kind, c.tall, copy);
     }
-    const fig = await loadPerson(PEOPLE[kind] || !c ? kind : c.model, { tall: c?.tall, tint: c?.tint ?? null, dye: c?.dye ?? null, renderer, game: null });
+    const fig = await loadPerson(PEOPLE[kind] || !c ? kind : c.model, { tall: c?.tall, tint: c?.tint ?? null, dye: c?.dye ?? null, renderer, game: null, seed });
     fig.object.name = `person-${kind}`;
     if (c?.helmet === 'dstrooper' && !disposed) helmetOn(fig, (helmetShape ??= helmetGeometry()), mats);
     return fig;
@@ -542,7 +554,7 @@ export function createPeople(scene, kit, { tier = 'high', renderer = null, adopt
     staging.delete(p.id);
     const c = CAST[p.kind];
     if (c?.built) place(r, BUILT[c.built](c.tall, mats, kit));
-    else figureFor(p.kind).then((fig) => place(r, fig), (err) => console.error(`Aboard the Death Star: ${p.kind} didn’t load`, err));
+    else figureFor(p.kind, seedFor(p.id)).then((fig) => place(r, fig), (err) => console.error(`Aboard the Death Star: ${p.kind} didn’t load`, err));
     return r;
   }
 

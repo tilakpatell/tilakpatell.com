@@ -30,11 +30,13 @@
 //   motionOf(speed, side = 0, turn = 0) → { move, speed, side, turn }   pure: the animator’s motion for a
 //     body going `speed` m/s ahead, `side` m/s to its right, turning `turn` rad/s to its left
 //   playerKind({ side, hero, armour }) → kind   who the player is drawn as
-//   loadPerson(kind, { tall, tint, dye, renderer, game }) → Promise<person>
+//   loadPerson(kind, { tall, tint, dye, renderer, game, seed }) → Promise<person>
 //     kind: a PEOPLE key, or a model’s path; tall: metres (the kind’s own otherwise); tint: a colour
 //     multiplied into its materials; dye: dye.js’s { color, gain, keep, roughness }; game: the cast
-//     table’s row to try first (PEOPLE’s by default; null for none)
-//   loadGame(game, { kind, tall, tint, dye }) → Promise<person | { droid: { scene, animations } } | null>
+//     table’s row to try first (PEOPLE’s by default; null for none); seed: a whole number, where its
+//     clips start (anyone’s otherwise: people.js gives each of the crew their own, so they stand the
+//     same at every visit)
+//   loadGame(game, { kind, tall, tint, dye, seed }) → Promise<person | { droid: { scene, animations } } | null>
 //     the person on the game’s body (a droid on its own rig as a model, for people.js to draw as the
 //     surfaces’ droids are); null where it won’t load
 //     person: { object, kind, tall, hand, bones, play(name, opts), stop(layer, fade), base(name, opts),
@@ -370,7 +372,7 @@ function personOf({ object, kind, tall, hand, anim = null, bones = {}, owned, ri
 // A figure on the shared skeleton: scaled to `tall` from its skeleton at
 // rest (the top of the head to the toes), its feet on the origin, turned to
 // face −z, its materials finished (or dyed, or tinted) as its kind says.
-function rig(model, walkClips, { kind, tall, tint, dye, gloss, key }) {
+function rig(model, walkClips, { kind, tall, tint, dye, gloss, key, seed }) {
   const owned = [];
   model.traverse((o) => {
     if (!o.isMesh) return;
@@ -418,7 +420,7 @@ function rig(model, walkClips, { kind, tall, tint, dye, gloss, key }) {
   object.name = `person-${kind}`;
   object.add(turn);
   // one animator a figure; copies of one model at one height share its strides and its clips
-  const anim = hips && Object.keys(own).length ? createAnimator(model, { clips: own, hipsY, up: upLocal, key: `ds:${key}:${tall.toFixed(3)}`, seed: Math.floor(Math.random() * 1e6), unit: 1 }) : null;
+  const anim = hips && Object.keys(own).length ? createAnimator(model, { clips: own, hipsY, up: upLocal, key: `ds:${key}:${tall.toFixed(3)}`, seed, unit: 1 }) : null;
   return personOf({ object, kind, tall, hand: bones.RightHand ?? null, anim, bones, owned });
 }
 
@@ -447,16 +449,19 @@ export function standIn(kind, tall, tint) {
   return person;
 }
 
-export async function loadPerson(kind, { tall, tint = null, dye = null, renderer = null, game } = {}) {
+// (a figure nobody gave a seed: its clips start anywhere)
+const anySeed = () => Math.floor(Math.random() * 1e6);
+
+export async function loadPerson(kind, { tall, tint = null, dye = null, renderer = null, game, seed = anySeed() } = {}) {
   const who = PEOPLE[kind] ?? (typeof kind === 'string' && kind.startsWith('/') ? { url: kind, tall: BODY.h } : PEOPLE.stormtrooper);
   const height = tall ?? who.tall;
   // (the game’s body first, where there is one; the site’s model if it won’t come)
   const row = game === undefined ? who.game : game;
-  const own = row ? await loadGame(row, { kind, tall: height, tint, dye }) : null;
+  const own = row ? await loadGame(row, { kind, tall: height, tint, dye, seed }) : null;
   if (own && !own.droid) return own;
   const [gltf, clips] = await Promise.all([loadGltf(who.url, { renderer, fresh: true }), ownWalks().catch(() => ({}))]);
   if (!gltf?.scene) return standIn(kind, height, tint);
-  return rig(gltf.scene, clips ?? {}, { kind, tall: height, tint, dye, gloss: Boolean(who.gloss), key: who.url });
+  return rig(gltf.scene, clips ?? {}, { kind, tall: height, tint, dye, gloss: Boolean(who.gloss), key: who.url, seed });
 }
 
 // ── a person on the game's body ──
@@ -475,7 +480,7 @@ const FITTED = { 'sit.idle': 'seat', kneel: 'turn', crouch: 'turn', 'sit.ground'
 // back as { droid: { scene, animations } }, for people.js to draw as the
 // surfaces' droids are. null where the game has no body for the kind or it
 // won't load: the site's own model stands in.
-export async function loadGame(game, { kind = game, tall, tint = null, dye = null } = {}) {
+export async function loadGame(game, { kind = game, tall, tint = null, dye = null, seed = anySeed() } = {}) {
   if (bodyOf(game)?.rig === 'own') return loadGameDroid(game).then((droid) => droid && { droid });
   const finish = (mat) => {
     const c = dye ? dyed(mat, dye) : mat;
@@ -505,7 +510,7 @@ export async function loadGame(game, { kind = game, tall, tint = null, dye = nul
   faceAlongZ(model);
 
   const own = Object.fromEntries(Object.entries(body.clips).filter(([, c]) => !c.userData?.additive));
-  const anim = createAnimator(model, { clips: own, bones, unit: 1, seed: Math.floor(Math.random() * 1e6), key: `ds:${body.row.url}:${height.toFixed(3)}`, library: false });
+  const anim = createAnimator(model, { clips: own, bones, unit: 1, seed, key: `ds:${body.row.url}:${height.toFixed(3)}`, library: false });
   const has = (n) => Object.hasOwn(own, n);
   const fit = new THREE.Group(); // (a fitted pose's turn and lift, between the figure's turn and its model)
   fit.add(model);
