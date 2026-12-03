@@ -33,7 +33,7 @@ import { cresset } from './hallShell';
 import { doorway, stairGeometry, stairShaft } from './stairShell';
 import { roomEnv, wearEnv } from './parts/env';
 import { ROOM_ORIGIN } from './origin';
-import { roomName } from './index';
+import { STAFF_ROOMS } from './staff/index';
 
 const H = SHAFT.half;
 const TOP = SHAFT.floor * SHAFT.floors + 2; // m: the shaft’s ceiling
@@ -195,7 +195,7 @@ function build(rt, ctx = {}) {
 
   // a landing’s doors: its rooms, and the stairs at it as they stand now
   const doorFor = (d) => {
-    const name = ROOM_NAMES[d.key] ?? roomName(d.key) ?? d.key;
+    const name = ROOM_NAMES[d.key] ?? STAFF_ROOMS[d.key]?.name ?? d.key;
     if (d.key.startsWith('locked:')) {
       const words = d.key.slice(7);
       return { id: `door:${d.landing}:${d.z}`, at: d.at, r: 1.4, name: words.split('.')[0], verb: 'Try', act: () => toast(words) };
