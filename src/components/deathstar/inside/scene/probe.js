@@ -14,10 +14,15 @@
 //     release() puts the shared ones back and frees the copies
 //   probeRoom(renderer, group, at, { lamps }) → { envMap, dispose }   both at once; nothing
 //     without a renderer (a room built for a test or before the canvas)
+//
+// On the node renderer a room's copies also hold a node of the room's own for
+// the probe (applyProbe, below): without it every room drew the first room's.
 
 import * as THREE from 'three';
 import { CubeRenderTarget, PMREMGenerator } from 'three/webgpu';
+import { pmremTexture } from 'three/tsl';
 import { guardOf } from '../../../../lib/three/pipelineGuard';
+import { asNode } from '../../../../lib/three/hookNodes';
 
 // (the panels light nothing but themselves in the picture: a dim cool fill
 // keeps the walls from going black where no lamp reaches)
@@ -109,15 +114,34 @@ export function makeProbe(renderer, group, at, { lamps = [], size = 128, near = 
   };
 }
 
-function applyProbe(group, envMap) {
+// The node renderer builds a material's graph once for every material of its
+// shape: three keys a texture a material holds by its mapping alone
+// (RenderObject.getMaterialCacheKey), and the graph keeps the probe it was
+// first built with (EnvironmentNode's pmremTexture of that one texture). So
+// every room's deck drew the first room's reflection, and nothing at all once
+// that room's probe was freed (the bay's, taken again when the Falcon lands:
+// its deck was black, whatever its envMapIntensity). There (`node`), a node
+// of the room's own for its probe goes on each copy's twin (lib/three/
+// hookNodes: the node material the copy is drawn as, the same one whoever
+// swaps it in later), and is part of its key, so a room's copies are built
+// for the room's probe; `envMap` stays on the copy beside it, as what says
+// the strength is the material's own (envMapIntensity).
+function applyProbe(group, envMap, node = false) {
   const copies = new Map();
   const swapped = [];
+  const twins = [];
+  let own = null; // (the room's probe as a node: one for all its copies)
   group.traverse((o) => {
     if (!o.isMesh || !o.material?.userData?.reflect) return;
     let copy = copies.get(o.material);
     if (!copy) {
       copy = o.material.clone();
       copy.envMap = envMap;
+      const twin = node ? asNode(copy) : null;
+      if (twin?.isNodeMaterial) {
+        twin.envNode = own ??= pmremTexture(envMap);
+        if (twin !== copy) twins.push(twin);
+      }
       copies.set(o.material, copy);
     }
     swapped.push([o, o.material]);
@@ -126,24 +150,28 @@ function applyProbe(group, envMap) {
   return () => {
     for (const [o, shared] of swapped) o.material = shared;
     for (const c of copies.values()) c.dispose();
+    for (const t of twins) t.dispose();
+    own?.dispose();
     copies.clear();
     swapped.length = 0;
+    twins.length = 0;
   };
 }
 
 const NONE = { envMap: null, dispose() {} };
 
-export function probeRoom(renderer, group, at, { lamps = [] } = {}) {
+// (`make`: the picture's maker, a test's own in place of makeProbe)
+export function probeRoom(renderer, group, at, { lamps = [], make = makeProbe } = {}) {
   if (!renderer) return NONE;
   let probe = null;
   try {
-    probe = makeProbe(renderer, group, at, { lamps });
+    probe = make(renderer, group, at, { lamps });
   } catch {
     // a graphics chip that can’t draw into a half-float cube: the room is
     // drawn without its reflection rather than not at all
     return NONE;
   }
-  const release = applyProbe(group, probe.envMap);
+  const release = applyProbe(group, probe.envMap, Boolean(renderer.isWebGPURenderer));
   return {
     envMap: probe.envMap,
     dispose() {
