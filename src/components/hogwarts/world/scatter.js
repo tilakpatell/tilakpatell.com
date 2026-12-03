@@ -31,7 +31,7 @@ const PINES = { Leaves_Pine: { recolour: '#1c3020' }, Leaves_GiantPine: { recolo
 const UNDER = { Leaves: { recolour: '#26381f' } };
 const HEATHER = { Leaves: { recolour: '#6a3a5c' }, Flowers: { recolour: '#8a4a78' } };
 const STRAW = { Grass: { recolour: '#8a8456' } };
-const LAWN = { Grass: { recolour: '#4e6a34' } };
+const LAWN = { Grass: { recolour: '#5e7a38' } };
 const BIRCH = { Leaves_Birch: { recolour: '#6f8a3e' } };
 const OAK = { Leaves_NormalTree: { recolour: '#3e5a2a' }, Bark_NormalTree: { recolour: '#5a4c3e' } };
 const STONE = { Rocks: { recolour: '#5e5950' } };
@@ -51,7 +51,8 @@ export const ROWS = [
   { model: 'CommonTree_1', on: 'lakeside', per100: 0.08, clump: 2, spread: 9, scale: [1.1, 1.6], slope: 0.7, tint: OAK },
   { model: 'Bush_Large', on: 'lakeside', per100: 0.06, clump: 2, spread: 5, scale: [0.8, 1.2], slope: 0.7, tint: UNDER },
   // the lawns: grass and a few flowers, a lone oak here and there
-  { model: 'Grass_Common_Short', on: 'lawn', per100: 1.6, clump: 6, spread: 3, scale: [0.8, 1.3], slope: 0.6, kind: 'grass', tint: LAWN },
+  // (tussocks in the lawn, knee-high at most: at their full size among the fine blades they stood like reeds)
+  { model: 'Grass_Common_Short', on: 'lawn', per100: 2.2, clump: 6, spread: 3, scale: [0.3, 0.6], slope: 0.6, kind: 'grass', tint: LAWN },
   { model: 'Flower_7_Group', on: 'lawn', per100: 0.05, clump: 3, spread: 4, scale: [0.6, 0.9], slope: 0.5, kind: 'grass' },
   { model: 'CommonTree_1', on: 'lawn', per100: 0.014, clump: 1, spread: 1, scale: [1.3, 1.9], slope: 0.6, tint: OAK },
   { model: 'Birch_3', on: 'lawn', per100: 0.012, clump: 3, spread: 7, scale: [0.9, 1.3], slope: 0.7, tint: BIRCH },

@@ -38,8 +38,9 @@ export function createSky({ radius = 2500 } = {}) {
   };
   const { noise, hash13 } = noiseWith(u.seed, { octaves: 3 });
 
-  const colourAt = Fn(([d]) => {
-    const dir = normalize(d);
+  // the sky without its clouds, stars or discs: the gradient and the low sun’s glow, for what only
+  // tints (the lake’s water under its mirror, and all of it on low)
+  const plain = (dir) => {
     const up = max(dir.y, 0);
     const zenith = mix(vec3(NIGHT.r, NIGHT.g, NIGHT.b), vec3(DAY.r, DAY.g, DAY.b), u.day);
     const sky = mix(u.horizon, zenith, pow(up, 0.5)).toVar();
@@ -49,6 +50,15 @@ export function createSky({ radius = 2500 } = {}) {
     const side = pow(max(dot(normalize(vec3(dir.x, 0, dir.z)), normalize(vec3(u.sunDir.x, 0, u.sunDir.z))), 0), 3);
     sky.addAssign(u.sunCol.mul(pow(c, 6).mul(low.mul(0.6).add(0.1))));
     sky.addAssign(u.sunCol.mul(side.mul(low).mul(smoothstep(0.35, 0.0, dir.y)).mul(0.35)));
+    return { sky, c, low };
+  };
+  const plainAt = Fn(([d]) => {
+    const { sky } = plain(normalize(d));
+    return mix(sky, u.horizon, u.murk.mul(0.75));
+  });
+  const colourAt = Fn(([d]) => {
+    const dir = normalize(d);
+    const { sky, c, low } = plain(dir);
     // two layers of cloud, flattened onto a ceiling over the land, drifting with the wind
     const flat = dir.xz.div(max(dir.y, 0.05));
     const n1 = noise(vec3(flat.mul(0.8).add(u.windDir.mul(u.drift)), 0), u.seed);
@@ -105,6 +115,7 @@ export function createSky({ radius = 2500 } = {}) {
     mesh,
     uniforms: u,
     colourAt,
+    plainAt,
     set(light) {
       const { az, el, colour: c } = light.sun;
       dir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
