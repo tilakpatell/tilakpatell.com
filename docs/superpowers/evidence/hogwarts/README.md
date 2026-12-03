@@ -95,3 +95,5 @@ The pairs (main on the left, this lane on the right; WebP, here):
 - `l2-cloister-noon.webp` (both this lane’s): the cloister along the courtyard’s east wall, and inside greenhouse three through its panes
 
 Later slices (the porch over the great doors, the cloister, the walls’ buttresses, loops and corbels, lead hips and lucarnes) took the great doors from the lawn to 122 draws and 995,736 triangles and the courtyard to 117 and 1,067,175; the most this lane has seen on `high` is the courtyard looking at the clock tower, 132 and 1,151,055. A model is fetched when you first come within 470 m of it: from the lawn the hut, the stone circle, the station’s house and the Express (6.4 MB) are not fetched until walked toward.
+
+After the tower heads, the flèche, the Owlery’s loft, the bridge’s roof, the jetty and the boats: the lawn 130 draws and 909,634 triangles, the Owlery 96 and 1,063,711, the boathouse from the water 145 and 903,241, the south shore at dusk 155 and 895,562.
