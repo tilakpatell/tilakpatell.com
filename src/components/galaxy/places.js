@@ -25,7 +25,7 @@
 //   scale, track?, url, far, size, as }]> ([] where there's no level)
 // spaceGoals(sysId) → [{ id, name, hint, at, r: 0, reach, goal: true }]
 
-import { SYSTEMS, hazardsOf } from './systems';
+import { SYSTEMS, hazardsOf, systemById } from './systems';
 
 export const PLACES = {
   inner: 700, // from the planet: the moment round it is all within about 400
@@ -164,7 +164,7 @@ export function createFinds({ store = null } = {}) {
   };
   const found = readFound(read());
   const of = (sysId) => {
-    const sys = SYSTEMS.find((s) => s.id === sysId);
+    const sys = systemById(sysId); // (an uncharted one's too: wilds.js)
     return sys ? placesOf(sys).length : 0;
   };
   return {

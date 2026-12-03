@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import HoloSide from './HoloSide';
 import { systemById } from './systems';
+import { allWilds } from './wilds';
 import { warNow } from './warState';
 
 const NOW = 1_700_000_000_000;
@@ -34,5 +35,24 @@ describe('the galaxy map’s side panel', () => {
     expect(html).toContain('You are here');
     expect(html).toContain('Hoth');
     expect(html).not.toContain('planets.svg');
+  });
+  it('says an uncharted system is uncharted (or the official map’s sector), with its stars, its world and what it is, and no film, era or mission', () => {
+    const wilds = allWilds();
+    for (const sys of [wilds.find((s) => !s.listed), wilds.find((s) => s.listed && s.sector)]) {
+      const html = side(sys.id);
+      expect(html).toContain('Course plotted');
+      expect(html).toContain(sys.name.replace(/'/g, '&#x27;'));
+      expect(html).toContain(`${sys.listed ? sys.sector : 'Uncharted'} · ${sys.region} · Grid ${sys.grid}`);
+      expect(html).toContain('Jump to lightspeed');
+      expect(html).toContain(sys.facts.find(([k]) => k === 'Stars')[1]);
+      expect(html).not.toContain('Read its mission briefing');
+      expect(html).not.toContain('There now');
+    }
+  });
+  it('names an uncharted system you’re at the same way when nothing is picked', () => {
+    const here = allWilds().find((s) => !s.listed);
+    const html = side(null, here.id);
+    expect(html).toContain('You are here');
+    expect(html).toContain(`Uncharted · ${here.region}`);
   });
 });

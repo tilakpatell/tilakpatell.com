@@ -115,6 +115,8 @@ import { readBuildWire, readTune, tuneKey, writeBuild } from '../universe/shipya
 import { SHIP_INFO, buildGalaxyShip } from './fleet';
 import { ARRIVAL, HUNTER_GLB, createModels } from './models';
 import { createSky } from './sky';
+import { wildsSeen } from './skyBeacons';
+import { wildsNear } from './wilds';
 import { createSpeedLines } from './speedLines';
 import { T as JUMP_T } from '../hyperspace3d/timeline';
 import { DIVE, LAUNCH_KEY, diveAt, planDive } from './travel';
@@ -295,7 +297,7 @@ export async function create(canvas, ctx) {
   house = houseOn({ renderer, scene, sun: keys[0], ambient, toneMap: false, look: { fog: false } });
   let houseFrames = 0;
 
-  const sky = createSky({ small, level: device().detail, renderer });
+  const sky = createSky({ small, level: device().detail, renderer, wilds: (s) => wildsSeen(s, wildsNear) }); // (and the nearest uncharted systems' stars: wilds.js)
   scene.add(sky.group);
   // ships jumping in and out along the lanes, streaks in the sky (skyStreaks.js): none on a low tier, nor with reduced motion
   const skyStreaks = tier === 'low' || reduced ? null : createSkyStreaks({ renderer });
@@ -533,8 +535,8 @@ export async function create(canvas, ctx) {
     effectsNow(true);
     wingmen?.clear();
     respace();
-    // the suns' light
-    world.sunLights.forEach((s, i) => {
+    // the suns' light (a third, far out and small, is its sprite in the sky alone)
+    world.sunLights.slice(0, keys.length).forEach((s, i) => {
       keys[i].color.copy(s.color);
       keys[i].position.copy(s.dir).multiplyScalar(100);
     });

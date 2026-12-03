@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RiShieldLine } from 'react-icons/ri';
 import { local, useMediaQuery, useReducedMotion } from '../../lib/hooks';
 import { WorldHost, useWorld } from '../../runtime';
 import galaxyModule from './module';
 import FlightSettings from '../universe/FlightSettings';
 import Hangar from '../universe/Hangar';
-import { SYSTEMS, goalsOf, lightYears, systemById } from './systems';
+import { goalsOf, lightYears, systemById } from './systems';
 import { placesOf } from './places';
+import { skyOthers, wildsSeen } from './skyBeacons';
+import { wildsNear } from './wilds';
 import '../universe/universe.css';
 import './flight.css';
 import '../../lib/bf2017/fonts.css';
@@ -26,7 +28,8 @@ import { PowerBar } from '../universe/shared/powerBar';
 // ./module.js) and everything over it:
 // the names of what's in the system you're in (buttons: a click flies you
 // there), the other systems' names over their stars as the nose comes near
-// them (a click jumps you there) and, with the nose on one, the button to
+// them, the nearest uncharted ones' too (a click jumps you there) and,
+// with the nose on one, the button to
 // jump to it, the other pilots' callsigns, the targeting HUD and the stick ring
 // (the universe map's own, UniverseMap.jsx's classes, the scene moves them),
 // the flight HUD (the HUD kit's FlightHud, the universe map's own: the
@@ -159,7 +162,8 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
   const hereSys = systemById(here) ?? systemById('tatooine');
   // (and the places to find out in the open: by what they are till found, then by name)
   const goals = [...goalsOf(hereSys), ...placesOf(hereSys).map((p) => ({ id: p.id, kind: 'place', name: found.includes(p.id) ? p.name : p.hint }))];
-  const others = SYSTEMS.filter((s) => s !== hereSys);
+  // (the sky's stars, the same list it draws: skyBeacons.js)
+  const others = useMemo(() => skyOthers(hereSys, wildsSeen(hereSys, wildsNear)), [hereSys]);
   const aimed = aim && aim !== hereSys.id ? systemById(aim) : null;
   // (the course plotted on the map, if it's not where you are: a touch screen has no J for it, so a button, while no star's under the nose)
   const courseSys = course && course !== hereSys.id ? systemById(course) : null;
@@ -223,6 +227,7 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
                   >
                     <span className="galaxy-star-name">{o.name}</span>
                     <span className="galaxy-star-more">
+                      {o.wild && !o.listed ? 'Uncharted · ' : ''}
                       {lightYears(hereSys, o).toLocaleString('en-US')} ly · <kbd>J</kbd> to jump
                     </span>
                   </button>

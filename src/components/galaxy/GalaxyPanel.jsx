@@ -17,6 +17,7 @@ import { filmFor, tilesFor } from '../../lib/bf2017/films';
 import '../../lib/bf2017/fonts.css';
 import { landLine } from './surface/landLine';
 import { freeRoamOnly, waysDown } from './gameLevels';
+import { STAR_CLASSES, describeStars } from './wilds';
 
 // Beside the galaxy (a bottom sheet on a phone): the system you're in, as
 // its card: the game's loading film of it (Battlefront II's, where the game
@@ -27,7 +28,10 @@ import { freeRoamOnly, waysDown } from './gameLevels';
 // for the game it's going to be, or the way into the one that's here
 // already); what's here to fly to; and the way on (the galaxy map) and out
 // (back to the universe map). With no ship yet, the ships to fly first. Put
-// away (tucked), a slim bar naming where you are.
+// away (tucked), a slim bar naming where you are. An uncharted system
+// (wilds.js) has the same card without the films: in place of its era,
+// whether the galactic atlas lists it and its stars; no moment, no line, no
+// war and no mission.
 
 function Ships({ ship, onShip }) {
   return (
@@ -106,6 +110,23 @@ function Mission({ system }) {
   );
 }
 
+// an uncharted system's marks, where a film world's era and films are: listed
+// in the atlas or not, and its stars by class, the main one first
+function WildMarks({ system }) {
+  return (
+    <div className="galaxy-eras" aria-label="Chart and stars">
+      <span className="galaxy-era" style={{ '--era': system.accent }}>
+        {system.listed ? 'Listed in the galactic atlas' : 'Uncharted'}
+      </span>
+      {system.stars.map((k, i) => (
+        <span key={i} className="galaxy-film" data-now={i === 0 || undefined} title={STAR_CLASSES[k].name}>
+          {k}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 // the system's place in the war you fight in, and the oath when you're
 // nobody's and there's a battle on (WarCard.jsx)
 function SystemWarCard({ sys, oath, suggested, onSwear }) {
@@ -179,7 +200,9 @@ export default function GalaxyPanel({ system, at, ship, onShip, onHangar = null,
     refocus.current = false;
     panel.current?.querySelector('.universe-tuck, .universe-untuck')?.focus();
   }, [tucked]);
-  const era = eraById(eraOf(system));
+  const wild = Boolean(system.wild);
+  const era = wild ? null : eraById(eraOf(system));
+  const stars = wild ? describeStars(system.stars.map((kind) => ({ kind }))) : null; // (said in its about, as it's made; else a line of its own)
   const goals = goalsOf(system);
   const places = placesOf(system);
   const toward = jumping ? systemById(jumping.to) : null;
@@ -233,18 +256,22 @@ export default function GalaxyPanel({ system, at, ship, onShip, onHangar = null,
       <p className="galaxy-where">
         {[system.region, system.sector, system.grid && `Grid ${system.grid}`].filter(Boolean).join(' · ')}
       </p>
-      <div className="galaxy-eras" aria-label="Era and films">
-        <span className="galaxy-era" style={{ '--era': era.color }}>
-          {era.name} · {yearLabel(FILMS[system.moment.film].year)}
-        </span>
-        {filmsOf(system).map((f) => (
-          <span key={f.id} className="galaxy-film" data-now={f.id === system.moment.film || undefined} title={filmLabel(f.id)}>
-            {f.episode ?? f.title}
+      {wild ? (
+        <WildMarks system={system} />
+      ) : (
+        <div className="galaxy-eras" aria-label="Era and films">
+          <span className="galaxy-era" style={{ '--era': era.color }}>
+            {era.name} · {yearLabel(FILMS[system.moment.film].year)}
           </span>
-        ))}
-      </div>
+          {filmsOf(system).map((f) => (
+            <span key={f.id} className="galaxy-film" data-now={f.id === system.moment.film || undefined} title={filmLabel(f.id)}>
+              {f.episode ?? f.title}
+            </span>
+          ))}
+        </div>
+      )}
 
-      {oath && <SystemWarCard sys={system.id} oath={oath} suggested={suggested} onSwear={onSwear} />}
+      {oath && !wild && <SystemWarCard sys={system.id} oath={oath} suggested={suggested} onSwear={onSwear} />}
 
       <div className="mt-4 flex flex-wrap gap-2">
         {crew && onLand && (
@@ -281,15 +308,18 @@ export default function GalaxyPanel({ system, at, ship, onShip, onHangar = null,
         </>
       )}
 
-      <section className="galaxy-moment" aria-label="The moment">
-        <p className="galaxy-moment-film">{filmLabel(system.moment.film)}</p>
-        <h3 className="galaxy-moment-title">{system.moment.title}</h3>
-        <p className="galaxy-moment-text">{system.moment.text}</p>
-      </section>
+      {!wild && (
+        <section className="galaxy-moment" aria-label="The moment">
+          <p className="galaxy-moment-film">{filmLabel(system.moment.film)}</p>
+          <h3 className="galaxy-moment-title">{system.moment.title}</h3>
+          <p className="galaxy-moment-text">{system.moment.text}</p>
+        </section>
+      )}
 
       <p className="mt-4 text-sm leading-relaxed">{system.about}</p>
+      {stars && !system.about.includes(stars.line) && <p className="mt-2 text-sm leading-relaxed">{stars.line}</p>}
 
-      <Quote quote={quote} />
+      {quote && <Quote quote={quote} />}
 
       <dl className="galaxy-facts">
         {system.facts.map(([k, v]) => (
@@ -300,7 +330,7 @@ export default function GalaxyPanel({ system, at, ship, onShip, onHangar = null,
         ))}
       </dl>
 
-      <Mission system={system} />
+      {system.game && <Mission system={system} />}
 
       {crew && goals.length > 1 && (
         <section className="galaxy-here" aria-label="In this system">

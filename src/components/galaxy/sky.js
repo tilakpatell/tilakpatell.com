@@ -8,10 +8,11 @@
 // to one side, the other side all but empty. Three nebulae (nebulaeOf),
 // clouds of gas glowing in their own colours, with dark dust across them and
 // across the band. A field of stars, thickest along the band; and the
-// system's own star or stars, glaring, the way the light comes from (they
-// light the planet: bodies.js). And the other systems' stars, where they
-// really are from here (systems.js courseTo), brighter the nearer: point the
-// nose at one and you can jump to it (scene.js); the one picked pulses.
+// system's own star or stars (up to three), glaring, the way the light comes
+// from (they light the planet: bodies.js). And the other systems' stars,
+// where they really are from here (skyBeacons.js), brighter the nearer, the
+// nearest uncharted ones among them: point the nose at one and you can jump
+// to it (scene.js); the one picked pulses.
 // Everything rides with the camera, so it's always as far off.
 //
 // The galaxy itself (the band, its lanes and star clouds, the core and the
@@ -31,19 +32,22 @@
 // up at its sharpest level with the seam's wrap (no line where it joins). It
 // loads after the system's first bake, and the sky is baked again with it.
 //
-// createSky({ small, renderer, beacons, clouds }) → { group, setSystem(system), bake(renderer),
+// createSky({ small, renderer, beacons, clouds, wilds }) → { group, setSystem(system), bake(renderer),
 //   prepare(renderer) → Promise, update(camera, t), focus(id), beacons, sunDirs,
 //   setRatio(r), setDeep(k) (0 … 1 the dark between taken down, 1 … 2 the whole dimmed too), dispose() };
 //   setSystem then bake (with the renderer it was made with, unless given
 //   another); beacons: [{ id, dir }] (unit vectors), the other systems' stars
 //   (drawn unless `beacons: false`, for a sky borrowed where there's no jumping)
+//   wilds(system) → the uncharted systems its sky shows (skyBeacons.js's
+//   wildsSeen; none unless it's given: the galaxy's scene gives it)
 //   clouds: false bakes it without its nebulae (the universe map's: its
 //   nebulae are places, universe/nebula/); the galaxy keeps them
 
 import * as THREE from 'three';
 import { precompile } from '../../lib/three/renderer';
 import { tileFbm } from '../../lib/texture';
-import { RIM, SYSTEMS, coreBearing, courseTo, distance } from './systems';
+import { RIM, coreBearing } from './systems';
+import { BEACON_MOST, beaconsOf } from './skyBeacons';
 import { panoramaUrl } from './skyPanorama';
 import { skyLandmark } from './landmarks';
 
@@ -385,7 +389,7 @@ export const bakeSize = ({ small = false, level = null } = {}) => (small ? 512 :
 const STAR_COUNT = { ultra: 12000, high: 12000, mid: 7000, low: 3000 };
 export const starCount = ({ small = false, level = null } = {}) => (small ? 3000 : (STAR_COUNT[level] ?? TODAY));
 
-export function createSky({ small = false, level = null, renderer = null, beacons: showBeacons = true, clouds = true } = {}) {
+export function createSky({ small = false, level = null, renderer = null, beacons: showBeacons = true, clouds = true, wilds = null } = {}) {
   const group = new THREE.Group();
   group.renderOrder = -20;
   const made = [];
@@ -443,10 +447,10 @@ export function createSky({ small = false, level = null, renderer = null, beacon
   group.add(stars);
   made.push(starGeo, starMat);
 
-  // the system's suns (up to two)
+  // the system's suns (up to three)
   const sunGeo = new THREE.PlaneGeometry(2, 2);
   made.push(sunGeo);
-  const suns = [0, 1].map(() => {
+  const suns = [0, 1, 2].map(() => {
     const mat = new THREE.ShaderMaterial({ vertexShader: SUN_VERT, fragmentShader: SUN_FRAG, uniforms: { uColor: { value: new THREE.Color() } }, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
     const m = new THREE.Mesh(sunGeo, mat);
     m.frustumCulled = false;
@@ -458,8 +462,8 @@ export function createSky({ small = false, level = null, renderer = null, beacon
   });
   const sunDirs = [];
 
-  // the other systems' stars (all but the one you're in)
-  const nb = SYSTEMS.length - 1;
+  // the other systems' stars (all but the one you're in, and the nearest uncharted)
+  const nb = BEACON_MOST;
   const beaconGeo = new THREE.BufferGeometry();
   beaconGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nb * 3), 3));
   beaconGeo.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(nb), 1));
@@ -569,25 +573,23 @@ export function createSky({ small = false, level = null, renderer = null, beacon
         m.material.uniforms.uColor.value.set(s.color).multiplyScalar(2.2);
       });
       // the other systems: their stars where they are, the nearer the bigger
-      // and brighter (each in its own star's colour; two suns, a bit more)
+      // and brighter (each in its own star's colour; two suns, a bit more),
+      // the uncharted smaller and dimmer (skyBeacons.js)
       beacons.length = 0;
       focused = null;
       const bp = beaconGeo.attributes.position.array;
       const bs = beaconGeo.attributes.aSize.array;
       const bc = beaconGeo.attributes.aColor.array;
       const bf = beaconGeo.attributes.aFocus.array;
-      for (const o of SYSTEMS) {
-        if (o === sys) continue;
+      for (const o of beaconsOf(sys, showBeacons && wilds ? wilds(sys) : [])) {
         const i = beacons.length;
-        const dir = new THREE.Vector3(...courseTo(sys, o));
+        const dir = new THREE.Vector3(...o.dir);
         beacons.push({ id: o.id, dir });
         bp[i * 3] = dir.x * SKY_R * 0.97;
         bp[i * 3 + 1] = dir.y * SKY_R * 0.97;
         bp[i * 3 + 2] = dir.z * SKY_R * 0.97;
-        const d = distance(sys, o);
-        const near = 1 / (1 + d * 0.35);
-        bs[i] = 9 + 16 * near + (o.suns.length > 1 ? 3 : 0);
-        beaconColor.set(o.suns[0].color).lerp(new THREE.Color('#ffffff'), 0.25).multiplyScalar(1.1 + 2.4 * near);
+        bs[i] = o.size;
+        beaconColor.set(o.color).lerp(new THREE.Color('#ffffff'), o.white).multiplyScalar(o.gain);
         bc[i * 3] = beaconColor.r;
         bc[i * 3 + 1] = beaconColor.g;
         bc[i * 3 + 2] = beaconColor.b;
