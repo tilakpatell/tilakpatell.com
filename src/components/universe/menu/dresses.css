@@ -344,6 +344,10 @@
      gives up what made a tab wider than a sixth of the screen (the plates' slant, the brackets, the tape's tilt, the
      tiles' 76 px) */
   .fm[data-dress] .hud-pause-tabs { gap: 4px; padding-bottom: 0; }
+  /* (seven tabs: a word wider than a seventh of the screen keeps its own width, “Settings” on any phone, and the
+     others share what's left, so no tab's word is cut short) */
+  .fm[data-dress] .hud-pause-tabs { grid-template-columns: repeat(var(--n, 6), minmax(min-content, 1fr)); }
+  .fm[data-dress] .hud-pause-tab-word { max-width: none; overflow: visible; } /* (its width is its tab's least: clipped, it had none) */
   .fm[data-dress] .hud-pause-tab { width: auto; height: auto; padding: 6px 2px 5px; font-size: 0.7rem; letter-spacing: 0.02em; transform: none; }
   .fm[data-dress='falcon'] .hud-pause-tab { clip-path: none; border: 1px solid rgb(0 0 0 / 0.55); border-radius: 3px; }
   .fm[data-dress='falcon'] .hud-pause-tab[aria-selected='true'] { border-color: rgb(255 179 71 / 0.5); }
@@ -357,6 +361,10 @@
   .fm[data-dress='rv'] .hud-pause-tab-icon { display: none; }
   .fm[data-dress='rv'] .hud-pause-tab-mark { font-size: 1.25rem; }
   .fm[data-dress='rv'] .hud-pause-head { padding-top: 0.9rem; }
+}
+/* (on its side the bar is a rail down the left, pause.css: one column again) */
+@media (max-height: 520px) and (orientation: landscape) {
+  .fm[data-dress] .hud-pause-tabs { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* how each opens */
