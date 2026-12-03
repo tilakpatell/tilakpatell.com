@@ -99,7 +99,8 @@ export function surround(m, { at, turn, outline, fw = 0.22, depth = 0.35, splay 
 
 export function windowAt(ctx, { at, turn, w, h, pointed = true, lights = w > 2.4 ? 3 : w > 1.05 ? 2 : 1, transom = h > 6, depth = Math.min(0.45, 0.2 + w * 0.12), fw = Math.min(0.34, 0.14 + w * 0.06), lit = null, glass = 'glass', tone = TONES.glass, segs = 4 }) {
   const pane = ctx.mesh;
-  const outline = archOutline(w, h, { pointed, segs: ctx.far ? 2 : segs });
+  // (far off, a pane is a pixel or two: its head a single point, which still reads as a pointed window)
+  const outline = archOutline(w, h, { pointed, segs: ctx.far ? 1 : segs });
   if (lit != null) pane.lit(lit);
   pane.tone(tone);
   pane.shape(glass, { at, turn, outline, out: 0.03 });
