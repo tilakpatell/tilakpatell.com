@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { dot, float, mix, smoothstep, texture, uv, vec3 } from 'three/tsl';
+import { dot, float, max, mix, smoothstep, texture, uv, vec3 } from 'three/tsl';
 import { fileOf, tierFor } from './heroes';
 import { placeById } from '../rules/places';
 import { partById } from './castle/plan';
@@ -89,18 +89,24 @@ export function glazed(material) {
   if (!material?.map) return material;
   if (glazedOf.has(material)) return glazedOf.get(material);
   const m = new MeshStandardNodeMaterial();
-  for (const k of ['map', 'emissiveMap', 'roughnessMap', 'metalnessMap', 'normalMap']) m[k] = material[k] ?? null;
+  for (const k of ['map', 'roughnessMap', 'metalnessMap', 'normalMap']) m[k] = material[k] ?? null;
   m.color.copy(material.color);
-  m.emissive.copy(material.emissive ?? m.emissive);
-  // (the model lights its panes from within: a third of that, or they glare at noon)
-  m.emissiveIntensity = (material.emissiveIntensity ?? 1) * 0.35;
+  // (the model lights its panes from within at full strength whatever the hour, and across the lake at dusk
+  // the glasshouses were the brightest thing on a dark shore: none of that. The glass takes the scene’s light,
+  // bright at noon and dark at night, like everything round it)
+  m.emissive.setScalar(0);
   m.roughness = material.roughness ?? 1;
   m.metalness = material.metalness ?? 0;
   m.side = THREE.DoubleSide;
   m.transparent = true;
   // (its depth is written: the lake, drawn after it, showed through a glasshouse that wrote none)
   m.depthWrite = true;
-  const pale = smoothstep(0.3, 0.55, dot(texture(material.map, uv()).rgb, vec3(0.3, 0.5, 0.2)));
+  // (the pale of the glass is in the picture the model glowed with: read as its colour instead, so the
+  // day’s light makes it pale and the night leaves it dark)
+  const paint = texture(material.map, uv()).rgb;
+  const tint = material.emissiveMap ? max(paint, texture(material.emissiveMap, uv()).rgb.mul(0.85)) : paint;
+  m.colorNode = tint;
+  const pale = smoothstep(0.3, 0.55, dot(tint, vec3(0.3, 0.5, 0.2)));
   m.opacityNode = mix(float(1), float(0.34), pale);
   m.name = `${material.name}:glazed`;
   glazedOf.set(material, m);
