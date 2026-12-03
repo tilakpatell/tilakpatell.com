@@ -30,8 +30,7 @@ describe('the chart’s marks', () => {
   });
   it('makes the live marks from where(): pilots and far fights, level with the ship', () => {
     const now = { ship: { x: 0, y: 250, z: 0 }, pilots: [{ id: 'a1', name: 'Ace', x: 10, z: 20 }], farFights: [{ id: 'f1', x: 500, z: -500, label: 'Fighting near Ember' }, { id: 'bad', x: NaN, z: 0, label: 'x' }] };
-    // (and the Expanse's regions round the ship: regionMarks.test.js)
-    expect(liveMarks(now).filter((m) => m.kind !== 'area')).toEqual([
+    expect(liveMarks(now)).toEqual([
       expect.objectContaining({ id: 'pilot:a1', kind: 'pilot', name: '', at: [10, 250, 20], pickable: false }),
       expect.objectContaining({ id: 'fight:f1', kind: 'fight', name: 'Fighting near Ember', at: [500, 250, -500] }),
     ]);
@@ -73,9 +72,9 @@ describe('the chart’s marks', () => {
 
 describe('what moves, in 3D', () => {
   const ship = { x: 0, y: 250, z: 0 };
-  // (what moves, as liveMarks hands it: after it come the Expanse's regions round the ship and the generated
-  // planets round it, regionMarks.test.js's and places/genMarks.test.js's, which stay put)
-  const moving = (now) => liveMarks(now).filter((m) => m.kind !== 'area' && m.kind !== 'world');
+  // (what moves, as liveMarks hands it: after it come the generated planets round the ship,
+  // places/genMarks.test.js's, which stay put)
+  const moving = (now) => liveMarks(now).filter((m) => m.kind !== 'world');
   const ALL = ['system', 'neighbourhood', 'universe'];
   it('stands pilots and far fights at their own heights, and shows pilots at every level', () => {
     const m = moving({ ship, pilots: [{ id: 'a', x: 10, y: 3000, z: 20 }, { id: 'b', x: 1, z: 2 }], farFights: [{ id: 'f', x: 5, y: -800, z: 5, label: 'Fighting near Okonkwo' }] });
@@ -116,9 +115,9 @@ describe('what moves, in 3D', () => {
     expect([...moving(now), ...point].filter((m) => !isLive(m))).toEqual([]);
     const rows = ['system', 'station', 'planet', 'moon', 'thing'].map((place, i) => chartRow({ id: `E:1,0:${i}`, place, kind: place === 'system' ? 'star' : place, name: 'Okonkwo', type: 'x', at: [1, 2, 3], color: '#fff', reach: 80, cube: [1, 0, 0] }));
     expect([...HAND_MARKS, ...generatedMarks(rows)].filter(isLive)).toEqual([]);
-    // (nor are the regions and the planets round the ship that liveMarks hands after what moves)
-    const still = liveMarks({ ship, generated: [{ id: 'E:1,0:0:0', name: 'Ost', at: [1, 2, 3], color: '#88aa66', tags: [] }] }).filter((m) => m.kind === 'area' || m.kind === 'world');
-    expect(still.map((m) => m.kind)).toEqual(expect.arrayContaining(['area', 'world']));
+    // (nor are the planets round the ship that liveMarks hands after what moves; and the Expanse round it has no names: no mark is a region's)
+    const still = liveMarks({ ship, generated: [{ id: 'E:1,0:0:0', name: 'Ost', at: [1, 2, 3], color: '#88aa66', tags: [] }] });
+    expect(still.map((m) => m.kind)).toEqual(['world']);
     expect(still.filter(isLive)).toEqual([]);
   });
   it('reads a where() from before any of this, or a broken one, as nothing new', () => {
