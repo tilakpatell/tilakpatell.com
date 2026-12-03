@@ -74,7 +74,8 @@ export const PLACES = [
   { id: 'glen', name: 'The glen', kind: 'wild', at: [380, -350], r: 90 },
   { id: 'moor', name: 'The moor', kind: 'wild', at: [200, -590], r: 150 },
   { id: 'station', name: 'Hogsmeade station', kind: 'village', at: [546, -470], r: 30 },
-  { id: 'road', name: 'The road to Hogsmeade', kind: 'wild', at: [440, -390], r: 40 },
+  // (the way into the village: a signpost where the road leaves the grounds, “E Walk · The road to Hogsmeade”)
+  { id: 'road', name: 'The road to Hogsmeade', kind: 'wild', at: [440, -390], r: 40, door: 'The road to Hogsmeade', room: 'hogsmeade', verb: 'Walk', faces: -Math.PI / 4 },
   { id: 'hogsmeade', name: 'Hogsmeade', kind: 'village', at: [665, -625], r: 60 },
 ];
 
