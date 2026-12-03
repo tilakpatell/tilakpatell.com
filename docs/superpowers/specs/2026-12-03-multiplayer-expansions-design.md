@@ -142,9 +142,12 @@ own beacon (below), not by the link.
 
 The places a pack may name over the wire: the universe’s core pages and
 worlds and their inner pages (`universes.js`), Middle-earth’s chapters, and
-the galaxy’s map. `PLACES` (where-keys), `isPlace(where)`, and
-`pickPlaces(n, rand, not)`. A place that isn’t on the list is never read
-from the wire, so a pack can only send the party somewhere the site has.
+the galaxy’s map. `PLACES` (where-keys), `isPlace(where)`,
+`placeTitle(where)` (its name to head a row) and `pickPlaces(n, rand, not)`.
+A place that isn’t on the list is never read from the wire, so a pack can
+only send the party somewhere the site has. Each has a name no other has: of
+pages that share one, the first on the map stands for them all, so a list
+never says the same name twice.
 
 ### The four packs
 
@@ -153,42 +156,51 @@ Each is `online/expansions/<id>/` with `rules.js` (and its test), `index.js`
 
 **Scavenger hunt** (`hunt`, party). The leader starts one of 3, 5 or 8
 places, drawn by `pickPlaces`. `go { p, n, w: [places], s }`: the party,
-the hunt’s number (it only grows), the places and the seconds till it starts
-(5). A hunt runs ten minutes at most. Arriving at a place you haven’t found
-marks it yours and says `got { n, i }`. A member’s `got` is believed only
-while their own hello names that place (held ten seconds for the hello to
-come, then dropped), so nobody finds a place they aren’t in. The first to
-find them all wins; at time, whoever found most, then whoever found their
-last soonest. The leader says a beacon every five seconds, `st { p, n, w, a:
-seconds since it started, f: each member’s found bits }`, which catches up a
-late arrival and anyone a relay let down (finds are taken as a union: a find
-is never unsaid), and `end { n }` when it’s over or stopped. A new leader
-(the party’s own succession) carries the beacon on. Chip: “Hunt 2/5”. Call
-at the start: “Alpha started a scavenger hunt: 5 places · Open”. The panel
-lists the places, yours ticked, each with Go, and the scoreboard.
+the hunt’s id (a random number, so a hunt that has ended is known by it),
+the places and the seconds till it starts (5). A hunt runs ten minutes at
+most. A find is never claimed over the wire: everyone watching reads it from
+where a member’s own signed hello says they are, once the hunt is on, so
+nobody finds a place they aren’t in and there is no message to forge. The
+first to find them all wins; at time, whoever found most, then whoever found
+their last soonest. The leader says a beacon every five seconds, `st { p, n,
+w, a: seconds since it started, f: each member’s found bits }`, which catches
+up a late arrival and anyone a relay let down (finds are taken as a union: a
+find is never unsaid), and `end { p, n, r: [[pilot, how many found], …], x }`
+when it’s over or stopped (`x`), so the whole party reads one result; a mate
+who hears none fifteen seconds past the end works it out. A new leader (the
+party’s own succession) carries the beacon on. Chip: “Hunt 2/5”. Call at the
+start: “Alpha started a scavenger hunt: 5 places · Open”. The panel lists
+the places, yours ticked, each with Go, and the scoreboard.
 
 **Tag** (`tag`, place). In a world you walk with someone else in it, Play
 tag makes you it: `it { n }` (the game’s number). While you’re it, the world’s
 sensor says who is within 2.5 m; the nearest is sent `tag { n, to }`. Being
 tagged is yours to admit: if the tagger is who you hold as it and, by your
 own measure, within 4 m (or the world can’t say), you answer `it { n + 1 }`,
-and everyone who saw that tag believes you. So no one can be made it by a
-claim, and no one can take it who wasn’t tagged. No tag-backs for three
-seconds. Whoever is it says `it` again every five seconds as the beacon; no
-beacon for fifteen, or it leaving the place, ends the game for everyone
-there. Label: “It” over them. Chip: “You’re it” or “Bravo is it”.
+and everyone who saw that tag believes you. The two words come from two
+pilots and can cross on the way, so an `it` that arrives before its `tag` is
+kept three seconds and believed when the tag follows; and one from a new
+pilot is believed once whoever you held as it has been quiet seven seconds
+(the tag was lost on the way). So no one can be made it by a claim, and no
+one can take it who wasn’t tagged. No tag-backs for three seconds. Whoever
+is it says `it` again every five seconds as the beacon, and may end the game
+(`end { n }`); no beacon for fifteen, or it leaving the place, ends it for
+everyone there too. Label: “It” over them. Chip: “You’re it” or “Bravo is
+it”.
 
 **Ready check and votes** (`ready`, party). The leader asks `ask { p, n, k:
 'ready' }` or a vote on where to go next, `ask { p, n, k: 'vote', w: [two to
 four places] }`. Each mate answers once, `ans { n, a }` (ready or not; or a
 place’s index), from the notice or the panel. It closes when everyone here
-has answered or after thirty seconds; a vote is won by the most votes, the
-earlier place on a tie. Call: “Alpha asks: ready? · Ready · Not yet”, then
+has answered or after thirty seconds, and the leader says how it came out
+(`res { n, r }`), so the party reads one result; a vote is won by the most
+votes, the earlier place on a tie. Call: “Alpha asks: ready? · Ready · Not yet”, then
 “Everyone’s ready” or “The party chose Bree · Go”.
 
-**Pings** (`ping`, mates). Anyone to their allies and party: `ping { k, w }`,
-one of three set calls (Look here, Meet here, Need a hand) and where they
-are, at most one every five seconds. A mate elsewhere gets the call “Alpha:
+**Pings** (`ping`, mates). Anyone to their allies and party: `ping { k }`,
+one of three set calls (Look here, Meet here, Need a hand), at most one
+every five seconds; where the pinger is isn’t said but read from their own
+signed hello. A mate elsewhere gets the call “Alpha:
 meet here · Bree · Go” (Go is the roster’s: the page, and after them where
 you fly); everyone who draws the pinger sees the call over them for twenty
 seconds.
@@ -202,7 +214,9 @@ seconds.
   one”, “Only in a world you’re walking with someone”). Offline it’s the
   dialog’s way online, as the other tabs are. Panels load with the tab.
 - **Calls.** `PartyHost` already keeps a live region top centre for a
-  summons. A pack’s `call` shows there too, one at a time, a summons first;
+  summons. A pack’s `call` shows there too, one for each pack with something
+  to say (a mate’s ping isn’t kept back behind how the last hunt came out), a
+  summons first;
   its buttons are `xAct` calls, and “Go” and “Open” are the host’s own (to a
   place; to the Play tab).
 - **The players chip.** `src/lib/playNote.js` is a small store (`setPlayNote`,
@@ -247,13 +261,14 @@ Battlefront stays out: it is `bf2-web`’s engine, not the site’s.
   shape, wrong scope: none reach `step`); `send` goes out and is limited;
   `labelOf`, `sense`, `poke`; nothing after `dispose()`.
 - Each `rules.test.js`: the pack’s rules as written above, and each lie it
-  must turn away (a `got` from somewhere else, an `it` from someone never
+  must turn away (a find by someone who isn’t there, an `it` from someone never
   tagged, an `ask` or `end` from a member who doesn’t lead, a second answer).
 - `sim.test.js`: three clients’ links on one bus play each pack through.
 - `places.test.js`: every place is one `cleanWhere` takes and `placeName`
   names; `pickPlaces` gives distinct places and leaves out `not`.
-- `PlayTab.test.jsx`: offline, no party, a member, the leader; a pack’s card
-  says what it needs. `PartyDialog.test.jsx` gains the fourth tab.
+- `panels.test.jsx`: the Play tab’s cards, each pack’s panel drawn from views
+  its rules really make and pressed, and the notices. `PartyDialog.test.jsx`
+  gains the fourth tab, `PartyHost.test.jsx` the notices’ acts.
 - `PlayersChip` and `playNote`: the note after the count, none without one.
 - By hand and by `scripts/online-check.mjs` on the real relays (the steward
   runs it; CI doesn’t): two browsers in a party start a hunt and a ready

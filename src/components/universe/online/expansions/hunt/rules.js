@@ -26,7 +26,7 @@
 // Acts: start(size) and stop() (the leader), seen() (its notice).
 
 import { still } from '../define';
-import { pickPlaces, readPlaces } from '../places';
+import { pickPlaces, placeTitle, readPlaces } from '../places';
 import { AWAY, placeName } from '../../where';
 
 export const SIZES = Object.freeze([3, 5, 8]);
@@ -231,7 +231,7 @@ export function view(state, ctx) {
       on: hunt.on,
       start: hunt.start,
       ends: hunt.ends,
-      places: hunt.w.map((where, i) => ({ where, name: placeName(where), found: Boolean(mine & (1 << i)), here: where === ctx.me.where, reachable: where !== AWAY })),
+      places: hunt.w.map((where, i) => ({ where, name: placeTitle(where), found: Boolean(mine & (1 << i)), here: where === ctx.me.where, reachable: where !== AWAY })),
       board: ranking(hunt, ctx).map(row),
     },
     last: last && { total: last.total, stopped: last.stopped, winner: last.winner, board: last.board.map((b) => ({ ...b, you: b.id === ctx.me.id })) },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLACES, isPlace, pickPlaces, readPlaces } from './places';
+import { PLACES, isPlace, pickPlaces, placeTitle, readPlaces } from './places';
 import { cleanWhere, placeName } from '../where';
 
 // a rand that walks a list of numbers, round and round
@@ -19,9 +19,20 @@ describe('the places an expansion may name', () => {
     }
   });
 
-  it('hold the worlds, the pages inside them and Middle-earth’s chapters, and not the flight', () => {
-    for (const p of ['/experience', '/galaxy', '/deathstar/inside', '/hogwarts', '/middle-earth', '/middle-earth/bree', '/dot-matrix/64']) expect(isPlace(p)).toBe(true);
-    expect(isPlace('/fly')).toBe(false);
+  it('hold the worlds, the pages inside them and Middle-earth’s chapters', () => {
+    for (const p of ['/experience', '/galaxy', '/deathstar/inside', '/hogwarts', '/middle-earth', '/middle-earth/bree', '/dot-matrix']) expect(isPlace(p)).toBe(true);
+  });
+
+  it('have a name each that no other has: of pages that share one, the first on the map', () => {
+    const names = PLACES.map((p) => placeName(p).toLowerCase());
+    expect(new Set(names).size).toBe(names.length);
+    expect(isPlace('/dot-matrix/64')).toBe(false); // (“Dot Matrix” again)
+  });
+
+  it('head a row with a capital, whatever a sentence has', () => {
+    expect(placeName('/terminal')).toBe('the Terminal');
+    expect(placeTitle('/terminal')).toBe('The Terminal');
+    expect(placeTitle('/hogwarts')).toBe('Hogwarts');
   });
 
   it('know only their own', () => {

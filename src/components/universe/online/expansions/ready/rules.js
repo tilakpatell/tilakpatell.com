@@ -23,7 +23,7 @@
 // dismiss() (the result, seen).
 
 import { still } from '../define';
-import { readPlaces } from '../places';
+import { placeTitle, readPlaces } from '../places';
 import { placeName } from '../../where';
 
 export const ASK_MS = 30000;
@@ -151,7 +151,7 @@ export function view(state, ctx) {
   const mine = ask ? ask.answers[ctx.me.id] : undefined;
   let call = null;
   if (ask && mine === undefined) {
-    const acts = ask.k === 'ready' ? [{ label: 'Ready', name: 'answer', args: [1], primary: true }, { label: 'Not yet', name: 'answer', args: [0] }] : ask.w.map((w, i) => ({ label: placeName(w), name: 'answer', args: [i] }));
+    const acts = ask.k === 'ready' ? [{ label: 'Ready', name: 'answer', args: [1], primary: true }, { label: 'Not yet', name: 'answer', args: [0] }] : ask.w.map((w, i) => ({ label: placeTitle(w), name: 'answer', args: [i] }));
     call = { key: `ask:${ask.n}`, text: ask.k === 'ready' ? `${ask.name} asks: ready?` : `${ask.name} asks: where next?`, acts };
   } else if (last && !last.seen) {
     const { text, where } = outcome(last);

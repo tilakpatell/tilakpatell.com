@@ -136,7 +136,7 @@ describe('a vote', () => {
     const { ann, bob, cat, t } = three();
     ann.act('ask', 'vote', PLACES);
     t.deliver();
-    expect(bob.view().call.acts.map((a) => a.label)).toEqual(['a galaxy far, far away', 'Hogwarts', 'Earth']);
+    expect(bob.view().call.acts.map((a) => a.label)).toEqual(['A galaxy far, far away', 'Hogwarts', 'Earth']);
     expect(ann.view().call).not.toBeNull(); // (the leader votes too)
     ann.act('answer', 1);
     bob.act('answer', 1);

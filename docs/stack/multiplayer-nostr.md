@@ -14,7 +14,7 @@ The census row is in [README.md](README.md). The files that import it:
 - `src/components/universe/online/events.js`: the event shape.
 - `src/components/universe/online/partyCrypt.js`: a party’s chat, sealed for each member (`getSharedSecret`).
 
-Around them: `src/components/universe/online/client.js` (the site’s link, held by `OnlineProvider.jsx` above the pages), `src/components/universe/online/signer.worker.js` (signing and checking off the frames), and `scripts/online-check.mjs` (two browsers on the real relays).
+Around them: `src/components/universe/online/client.js` (the site’s link, held by `OnlineProvider.jsx` above the pages), `src/components/universe/online/expansions/link.js` (the expansions’ side of it: each pack’s words as the room action `x-<id>`, rate-limited for all of them together and for each pack and pilot), `src/components/universe/online/signer.worker.js` (signing and checking off the frames), and `scripts/online-check.mjs` (two browsers on the real relays).
 
 ## How the site uses it
 
