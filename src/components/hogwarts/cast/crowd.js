@@ -130,7 +130,10 @@ const FRAMES = { low: 4, mid: 6, high: 8, ultra: 10 };
 // the triangles a figure in the crowd is cut to, by the tier: across the
 // hall (its seams let go), and within NEAR metres of the eye (its seams kept,
 // so a face at the next table is a face)
-const CUT = { low: 700, mid: 1100, high: 1500, ultra: 2600 };
+// (the far cut carries its paint at its vertices, paint.js, so it no longer
+// needs triangles to hold an atlas together: at 1,500 the hall’s 218 places
+// were 327,000 triangles on high, two fifths of the room’s budget)
+const CUT = { low: 500, mid: 700, high: 900, ultra: 2600 };
 const CUT_NEAR = { low: 0, mid: 3200, high: 3800, ultra: 7000 };
 // (within the next table but one: at 7.5 m and 4,500 the hall's crowd alone
 // came to 415,000 triangles on high, half the room's budget)

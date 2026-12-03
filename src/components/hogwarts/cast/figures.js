@@ -88,8 +88,11 @@ export function manifest(rt) {
 }
 
 const templates = new Map();
-// (Lane B’s three cuts: the high one for high and ultra, the low one for low)
-export const cutFor = (rt) => ({ ultra: 'hq', high: 'hq', mid: 'mid', low: 'lo' })[rt?.quality?.tier ?? 'high'] ?? 'mid';
+// (the three cuts: the middle one on high and mid, the low one on low, the
+// fine one kept for ultra. On high the fine cut was twice the triangles for a
+// figure a few hundred pixels tall, the staff at the high table 115,000 of a
+// room’s 800,000, and its seated cloth is the least whole of the three)
+export const cutFor = (rt) => ({ ultra: 'hq', high: 'mid', mid: 'mid', low: 'lo' })[rt?.quality?.tier ?? 'high'] ?? 'mid';
 
 export function loadFigure(name, rt) {
   if (templates.has(name)) return templates.get(name);
@@ -174,6 +177,28 @@ async function made(name, g, files) {
   return { name, scene, own, up, hipsY: hips.position.y, ahead: own.walk ? heading(own.walk, up) : null, top, ground };
 }
 
+// A skinned mesh’s reach: a sphere round it as it stands, grown to hold it
+// sat, reaching or mid-stride (its bones turn inside the figure; what
+// carries it across the ground is its group). Measured once a geometry, as
+// first posed, and shared by every figure and hull drawn from it.
+const REACH = 1.8;
+function reachOf(o) {
+  const g = o.geometry;
+  if (g.userData.reach) return g.userData.reach;
+  if (!o.isSkinnedMesh) {
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    return g.boundingSphere;
+  }
+  o.computeBoundingSphere();
+  const s = o.boundingSphere;
+  if (!s || !(s.radius > 0) || !Number.isFinite(s.radius)) return null;
+  const reach = s.clone();
+  reach.radius *= REACH;
+  g.userData.reach = reach;
+  if (g.userData.hull) g.userData.hull.userData.reach = reach;
+  return reach;
+}
+
 // The geometry a figure’s ink hull draws: the figure’s own vertices, without
 // the triangles folded under their neighbours (normals.js’s `facing` says
 // why). Made once a geometry and kept on it, so every clone’s hull shares it.
@@ -193,6 +218,7 @@ function hullOf(g) {
   hull.setIndex(new THREE.BufferAttribute(facing(flat, ink.array, g.index.array), 1));
   hull.boundingSphere = g.boundingSphere;
   hull.boundingBox = g.boundingBox;
+  if (g.userData.reach) hull.userData.reach = g.userData.reach;
   g.userData.hull = hull;
   return hull;
 }
@@ -239,7 +265,6 @@ export function figure(name, { rt = null, height = heightOf(name), seed = 0, ink
         if ('metalness' in o.material) o.material.metalness = 0;
       }
       materials.add(o.material);
-      o.frustumCulled = false; // (a skinned mesh’s bounds don’t follow its pose)
       o.castShadow = !material;
     });
     const k = height / Math.max(tpl.top, 1e-3);
@@ -256,6 +281,14 @@ export function figure(name, { rt = null, height = heightOf(name), seed = 0, ink
     const strides = anim.loco?.strides ?? {};
     st = { model, anim, materials, walkV: strides.walk?.speed ?? 0.9 * k, runV: strides.run?.speed ?? 2.6 * k };
     anim.update(0);
+    // (out of the frame, out of the draw, in every pass: a skinned mesh’s own bounds don’t
+    // follow its pose, so each is given a sphere wide enough for any pose it takes)
+    model.updateMatrixWorld(true);
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.boundingSphere = reachOf(o);
+      o.frustumCulled = Boolean(o.boundingSphere);
+    });
     return true;
   });
   const frame = { forward: new THREE.Vector3(), up: new THREE.Vector3() };

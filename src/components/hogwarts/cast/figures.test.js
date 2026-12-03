@@ -34,7 +34,8 @@ describe('the cast’s figures', () => {
     expect(list.about).toBeUndefined();
     expect(cutFor({ quality: { tier: 'low' } })).toBe('lo');
     expect(cutFor({ quality: { tier: 'ultra' } })).toBe('hq');
-    expect(cutFor(null)).toBe('hq');
+    expect(cutFor({ quality: { tier: 'high' } })).toBe('mid');
+    expect(cutFor(null)).toBe('mid');
   });
 
   it('paces the feet as locomotion reads them: still, walking, running', () => {
