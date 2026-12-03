@@ -180,6 +180,8 @@
   cursor: grab;
   user-select: none;
 }
+/* (the open plane is somewhere to go: a click on it picks the star system of the sector under the hand, chart/spot.js) */
+.navmap-chart[data-spot] { cursor: crosshair; }
 .navmap-chart:active { cursor: grabbing; }
 /* along the stage's foot, clear of the side panel: where the ship is, on glass, and the chart's tools */
 .navmap-bar {
@@ -313,7 +315,6 @@
 /* the home system's and the Curve's names: a press opens them (their dot is the ring round them) */
 .navmap-region-btn { color: #ffd9a0; font-family: var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
 .navmap-region-btn .navmap-name { font-size: 0.6rem; }
-.navmap-area { color: var(--c); opacity: 0.72; pointer-events: none; } /* (a generated region's name: chart/regionMarks.js) */
 .navmap-out {
   position: absolute;
   left: 50%; /* (NavChart.jsx puts it under the middle of what the panels leave clear) */

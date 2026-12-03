@@ -1,7 +1,9 @@
 // The Expanse's regions: past the Core and the hand-made neighbourhoods,
 // space falls into regions of 3 × 3 sectors (on the level, every height
-// alike), each of a kind with a character of its own and a name, the same
-// every time, forever. Pure numbers, no world's: the universe's regionOf
+// alike), each of a kind with a character of its own, the same every time,
+// forever. A region has no name: the universe goes on without end, so
+// nothing out there is titled, and what a region is shows in what you meet
+// flying through it. Pure numbers, no world's: the universe's regionOf
 // (components/universe/regionOf.js) puts the Core and the neighbourhoods
 // first, and the market (its areas.js) reads what a region holds.
 //
@@ -14,21 +16,21 @@
 //   deep    the Quiet: almost nothing, and what there is, rare
 //   forge   a Dyson forge: someone's industry, the richest and rarest
 //
-// REGION_SIZE (sectors a side), REGION_KINDS ({ id, noun, weight, danger, richness })
+// REGION_SIZE (sectors a side), REGION_KINDS ({ id, weight, danger, richness })
 // regionBlock([sx, sy, sz]) → [rx, rz], the region a sector is in
-// generatedRegion([sx, sy, sz]) → { id: 'R:rx,rz', kind, name, danger, richness }
+// generatedRegion([sx, sy, sz]) → { id: 'R:rx,rz', kind, danger, richness }
 //   danger and richness 0 … 1: the kind's own, more the further out, and a little of its own
 
 export const REGION_SIZE = 3;
 
 export const REGION_KINDS = Object.freeze([
-  Object.freeze({ id: 'deep', noun: 'Quiet', weight: 3, danger: 0.1, richness: 0.2 }),
-  Object.freeze({ id: 'ice', noun: 'Rime', weight: 2, danger: 0.2, richness: 0.3 }),
-  Object.freeze({ id: 'reef', noun: 'Reef', weight: 2, danger: 0.2, richness: 0.35 }),
-  Object.freeze({ id: 'grave', noun: 'Graveyard', weight: 1.5, danger: 0.35, richness: 0.4 }),
-  Object.freeze({ id: 'cradle', noun: 'Nursery', weight: 1.5, danger: 0.2, richness: 0.45 }),
-  Object.freeze({ id: 'haven', noun: 'Haven', weight: 1, danger: 0.55, richness: 0.35 }),
-  Object.freeze({ id: 'forge', noun: 'Forge', weight: 0.6, danger: 0.3, richness: 0.6 }),
+  Object.freeze({ id: 'deep', weight: 3, danger: 0.1, richness: 0.2 }),
+  Object.freeze({ id: 'ice', weight: 2, danger: 0.2, richness: 0.3 }),
+  Object.freeze({ id: 'reef', weight: 2, danger: 0.2, richness: 0.35 }),
+  Object.freeze({ id: 'grave', weight: 1.5, danger: 0.35, richness: 0.4 }),
+  Object.freeze({ id: 'cradle', weight: 1.5, danger: 0.2, richness: 0.45 }),
+  Object.freeze({ id: 'haven', weight: 1, danger: 0.55, richness: 0.35 }),
+  Object.freeze({ id: 'forge', weight: 0.6, danger: 0.3, richness: 0.6 }),
 ]);
 const TOTAL = REGION_KINDS.reduce((s, k) => s + k.weight, 0);
 
@@ -41,16 +43,6 @@ function rand(rx, rz, salt) {
 }
 
 export const regionBlock = ([sx, , sz]) => [Math.floor(sx / REGION_SIZE), Math.floor(sz / REGION_SIZE)];
-
-// its name: a word made of two or three syllables, then what it is
-const FIRST = ['Var', 'Kes', 'Ol', 'Thra', 'Mir', 'Ash', 'Bel', 'Cor', 'Dun', 'Eld', 'Fen', 'Gal', 'Hol', 'Ith', 'Jor', 'Kal', 'Lur', 'Mor', 'Nym', 'Os', 'Pell', 'Quo', 'Rhy', 'Sel', 'Tor', 'Ul', 'Vey', 'Wyr', 'Xan', 'Yr', 'Zeph'];
-const MID = ['a', 'e', 'i', 'o', 'u', 'ae', 'io', 'ar', 'en', 'is', 'or'];
-const LAST = ['n', 'th', 'ra', 'x', 'sk', 'ne', 'mar', 'dor', 'lis', 'vane', 'tch', 'rn'];
-function nameOf(rx, rz, noun) {
-  const pick = (list, salt) => list[Math.floor(rand(rx, rz, salt) * list.length)];
-  const word = pick(FIRST, 11) + (rand(rx, rz, 12) < 0.55 ? pick(MID, 13) : '') + pick(LAST, 14);
-  return `The ${word} ${noun}`;
-}
 
 export function generatedRegion(sector) {
   const [rx, rz] = regionBlock(sector);
@@ -68,5 +60,5 @@ export function generatedRegion(sector) {
   const clamp = (v) => Math.min(1, Math.max(0, v));
   const danger = clamp(kind.danger + out / 40 + (rand(rx, rz, 2) - 0.5) * 0.2);
   const richness = clamp(kind.richness + out / 50 + (rand(rx, rz, 3) - 0.5) * 0.2);
-  return { id: `R:${rx},${rz}`, kind: kind.id, name: nameOf(rx, rz, kind.noun), danger, richness };
+  return { id: `R:${rx},${rz}`, kind: kind.id, danger, richness };
 }

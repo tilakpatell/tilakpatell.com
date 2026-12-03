@@ -18,15 +18,19 @@ describe('regionOf', () => {
         const r = regionOf(sectorAt(...memberAt(id)));
         expect(r.id, id).toBe(n.id);
         expect(r.name).toBe(n.name);
+        expect(regionNote(`E:${sectorAt(...memberAt(id))[0]},${sectorAt(...memberAt(id))[2]}`), id).toMatch(new RegExp(`^${n.name} · E:`));
         expect(r.kind).toBe(['maelstrom', 'rift'].includes(n.id) ? 'portal' : 'neighbourhood');
       }
     }
   });
 
-  it('is the Expanse’s generated region everywhere else, forever', () => {
+  it('is the Expanse’s generated region everywhere else, forever, a sector said by its number: it has no name', () => {
     expect(regionOf([40, 0, -77])).toEqual(generatedRegion([40, 0, -77]));
     expect(regionOf([1, 0, 0]).id).toMatch(/^R:/);
-    expect(regionNote('E:40,-77')).toBe(`${generatedRegion([40, 0, -77]).name} · E:40,-77`);
+    expect(regionOf([40, 0, -77]).name).toBeUndefined();
+    expect(regionNote('E:40,-77')).toBe('Sector 40, 0, −77');
+    expect(regionNote('E:40,-77,3')).toBe('Sector 40, 3, −77');
+    expect(regionNote('nowhere')).toBeNull();
   });
 
   it('is handed to the market: every region is an area it knows, with its danger and richness', () => {
