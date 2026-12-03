@@ -339,9 +339,11 @@ function PartyLine({ online }) {
   const on = party ? party.members.filter((m) => m.present).length : 0;
   const says = !party ? 'Not in a party' : `${lead?.you ? 'Your party' : `${lead?.name ?? 'Their'}’s party`} · ${on} of ${party.members.length} online`;
   const waits = [invites && `${invites} ${invites === 1 ? 'invite' : 'invites'}`, unread && `${unread} unread`].filter(Boolean).join(', ');
+  // (and what you're playing with them, if anything: the first of the expansions with a chip)
+  const playing = online.x?.find((pack) => pack.view.chip)?.view.chip ?? null;
   return (
     <div className="universe-online-party">
-      <span>{says}</span>
+      <span>{playing ? `${says} · ${playing}` : says}</span>
       <button type="button" className="universe-online-act" aria-haspopup="dialog" aria-label={waits ? `${WORDS.party}: ${waits}` : undefined} onClick={() => openParty()}>
         {WORDS.party}
         {waits && <span className="party-dot" aria-hidden="true" />}

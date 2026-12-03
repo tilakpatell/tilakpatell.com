@@ -65,6 +65,13 @@ import { tiersOf } from '../ships/tiers';
 // where }) till answerSummon(go) or SUMMON_MS: Go sets off after the leader
 // where you fly, and hands back where they called you, for the page to go to
 // (PartyHost.jsx).
+//
+// The expansions (expansions/link.js, through the link's `x`): `x` is its
+// snapshot, [{ id, name, blurb, scope, view }], one a pack in the registry's
+// order, read again whenever a pack's state, the roster or the party changes
+// ([] with no link); xAct(id, name, …args) is one of a pack's acts → whether
+// it was taken. The Play tab, the notices and the players chips read these
+// and nothing of any one pack.
 
 const ONLINE_KEY = 'tp-universe-online'; // 'on' once you've gone online
 const NAME_KEY = 'tp-universe-callsign';
@@ -77,6 +84,7 @@ const FOLLOW_MS = 60000; // a pilot to fly to, once the ship's in (follow): forg
 const CHAT_KEEP = 100; // the party's lines kept this visit
 const SUMMON_MS = 60000; // a summons not answered: let go after this
 const OFF = { status: 'off', self: null, peers: [], away: [] };
+const NO_X = []; // (the expansions with no link: none, and the same none each render)
 
 export const OnlineContext = createContext(null);
 export const useOnline = () => useContext(OnlineContext);
@@ -223,7 +231,7 @@ export function useOnlineState(where) {
         setClient(c);
         setRoom(c.snapshot());
         off = c.on((e) => {
-          if (e.type === 'status' || e.type === 'roster' || e.type === 'party') setRoom(c.snapshot());
+          if (e.type === 'status' || e.type === 'roster' || e.type === 'party' || e.type === 'x') setRoom(c.snapshot());
           else if (e.type === 'chat' && e.line) {
             const line = { ...e.line, key: heard.current++, seen: Date.now() };
             setChat((lines) => [...lines.slice(1 - CHAT_KEEP), line]);
@@ -351,6 +359,8 @@ export function useOnlineState(where) {
       }
     },
     quip: (i) => client?.party?.quip(i),
+    x: room.x ?? NO_X,
+    xAct: (id, name, ...args) => Boolean(client?.x?.act(id, name, ...args)),
     summon,
     answerSummon,
     followLeader: Boolean(room.party?.follow),

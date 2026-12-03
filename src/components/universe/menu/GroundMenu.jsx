@@ -6,6 +6,7 @@ import { GROUND_TABS, dressFor } from './dress';
 import SettingsTab from './SettingsTab';
 import HelpTab from './HelpTab';
 import SiteTab from './SiteTab';
+import { withIcons } from './tabIcons';
 import './menu.css';
 import './dresses.css';
 
@@ -27,6 +28,8 @@ import './dresses.css';
 //   keys: the foot's line of keys, the world's own (the galaxy's by default)
 // A world outside the galaxy that draws its ground wears it too (the Rick and
 // Morty planets, through universe/shared/menu.js).
+
+const TABS = withIcons(GROUND_TABS);
 
 export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled = true, ship = null, route, where = 'galaxy-surface', only = null, title = '', sub = '', stats = [], world = null, look = null, online = null, onOnline = null, keys = '1–4 change tab · Q things to do · J jobs · H the controls' }) {
   const crew = crewById(ship);
@@ -57,7 +60,7 @@ export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled 
     <PauseMenu
       open={open}
       tab={tab}
-      tabs={GROUND_TABS}
+      tabs={TABS}
       onTab={onTab}
       onOpen={onOpen}
       onClose={onClose}

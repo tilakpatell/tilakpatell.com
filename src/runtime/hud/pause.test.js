@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { menuKey, readTab, stepTab } from './pause.js';
+import { createScrollMemory, menuKey, readTab, scrollEdges, scrollSpot, stepTab } from './pause.js';
 
 const IDS = ['ship', 'cargo', 'map', 'settings', 'help', 'site'];
 const KEYS = { i: 'cargo', o: 'settings' };
@@ -57,5 +57,36 @@ describe('stepTab and readTab', () => {
     expect(readTab('help', IDS)).toBe('help');
     expect(readTab('shipyard', IDS)).toBe('ship');
     expect(readTab(null, IDS)).toBe('ship');
+  });
+});
+
+describe('the body’s scroll', () => {
+  it('keeps a tab’s scroll by the tab, and by its page where it has pages', () => {
+    expect(scrollSpot('help')).toBe('help');
+    expect(scrollSpot('ship', 'arms')).toBe('ship:arms');
+    expect(scrollSpot('ship', 'arms')).not.toBe(scrollSpot('ship', 'skills'));
+  });
+
+  it('starts a tab not seen at its top, and one seen where it was left', () => {
+    const m = createScrollMemory();
+    expect(m.read('cargo')).toBe(0);
+    m.save('help', 400);
+    expect(m.read('help')).toBe(400);
+    expect(m.read('cargo')).toBe(0); // (never where the last tab was)
+    m.save('help', -3);
+    expect(m.read('help')).toBe(0);
+    m.save('help', 120);
+    m.clear();
+    expect(m.read('help')).toBe(0);
+  });
+
+  it('says whether there’s more above and below what shows', () => {
+    expect(scrollEdges({ top: 0, height: 600, view: 600 })).toEqual({ less: false, more: false });
+    expect(scrollEdges({ top: 0, height: 1400, view: 600 })).toEqual({ less: false, more: true });
+    expect(scrollEdges({ top: 300, height: 1400, view: 600 })).toEqual({ less: true, more: true });
+    expect(scrollEdges({ top: 800, height: 1400, view: 600 })).toEqual({ less: true, more: false });
+    // (a pixel of rounding isn't more to read)
+    expect(scrollEdges({ top: 1, height: 601, view: 600 })).toEqual({ less: false, more: false });
+    expect(scrollEdges()).toEqual({ less: false, more: false });
   });
 });
