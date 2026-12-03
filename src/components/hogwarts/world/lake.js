@@ -23,7 +23,7 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshLambertNodeMaterial } from 'three/webgpu';
 import { Fn, cameraPosition, dot, float, length, mat2, max, mix, normalize, positionWorld, pow, reflect, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
-import { HALF, LAKE } from './terrain';
+import { DROWNED, HALF, LAKE } from './terrain';
 import { mirrorDue, waterPoints, waterSeen } from '../rules/mirror';
 
 export const REFLECTED = 2;
@@ -200,12 +200,15 @@ const BODY = new THREE.Color(0.035, 0.05, 0.035);
 const SHALLOW = new THREE.Color(0.12, 0.13, 0.09);
 
 export function createLake({ camera = null, sky = null, groundMap = null, land = null, tier = 'high', reflection = tier === 'high' || tier === 'ultra' } = {}) {
-  // the sheet: over the loch’s length, 16 m a vertex (flat: the waves are in its normal)
+  // the sheet: over the loch’s length, 16 m a vertex (flat: the waves are in its normal); on low 100 m,
+  // since everything it shows is worked out a pixel at a time and a flat sheet’s vertices only cost
+  // (it was 21,000 triangles of the boat ride’s frame on low, more than the far castle)
   const x0 = -1400;
   const x1 = 700;
   const z0 = -600;
   const z1 = 700;
-  const geometry = new THREE.PlaneGeometry(x1 - x0, z1 - z0, Math.round((x1 - x0) / 16), Math.round((z1 - z0) / 16));
+  const span = tier === 'low' ? 100 : 16;
+  const geometry = new THREE.PlaneGeometry(x1 - x0, z1 - z0, Math.round((x1 - x0) / span), Math.round((z1 - z0) / span));
   geometry.rotateX(-Math.PI / 2);
   geometry.translate((x0 + x1) / 2, LAKE, (z0 + z1) / 2);
 
@@ -277,7 +280,9 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
     // a thin pale line where it laps the strand
     const lap = smoothstep(0.25, 0.0, depth).mul(smoothstep(0.1, 0.6, a1.mul(0.5).add(0.5)));
     c.assign(mix(c, vec3(0.6, 0.62, 0.6).mul(u.uLight), lap.mul(0.35)));
-    const alpha = smoothstep(0.0, 0.35, depth).mul(mix(0.86, 0.98, fres));
+    let alpha = smoothstep(0.0, 0.35, depth).mul(mix(0.86, 0.98, fres));
+    // (on low the water is whole from two metres down: the ground under DROWNED is not drawn there, terrain.js)
+    if (tier === 'low') alpha = mix(alpha, float(1), smoothstep(DROWNED - 1.6, DROWNED - 1, depth));
     return vec4(c, alpha);
   });
   material.colorNode = colour();
