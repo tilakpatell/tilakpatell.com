@@ -10,6 +10,8 @@
 //
 //   CELLS: { subjectId | 'fatlady' | 'fatladyBack' | 'empty': [col, row] } on a 4 × 4 atlas
 //   paintAtlas({ size }) → canvas (in a browser)
+//   stillMaterial() → the one material of every still picture (the atlas painted once a page), or null with no page
+//   stillGeometry(w, h, pick) → a picture's plane, w × h, showing one subject's cell cropped to its shape
 //   createPortraits({ frames: [{ id, at, ry, w, h, subject }], kit, renderer }) → { group, show(frameId, subjectId | null), dispose() }
 //     (the frames’ gilt goes into `kit`, to be merged with the room’s statics)
 
@@ -305,6 +307,31 @@ export function paintAtlas({ size = 1024 } = {}) {
     g.restore();
   });
   return c;
+}
+
+// The still pictures in the rooms' frames (common/dress.js's picture): the atlas painted once a page and kept,
+// one material for them all, so every room's pictures are one draw of real brushwork. A picture's plane
+// takes a cell cropped to its own shape (the cells are square: a wide frame shows the cell's middle band,
+// never the cell squeezed). Null where there is no page to paint on.
+let still = null;
+export function stillMaterial() {
+  if (!still && typeof document !== 'undefined') {
+    const tex = canvasTexture(paintAtlas(), null, { wrap: false });
+    tex.colorSpace = THREE.SRGBColorSpace;
+    still = new MeshStandardNodeMaterial({ map: tex, roughness: 0.6, metalness: 0 });
+  }
+  return still;
+}
+// (the subjects a still picture is chosen from: the sitters, and the empty chair's room)
+const STILLS = [...SUBJECTS.map((s) => s.id), 'empty'];
+export function stillGeometry(w, h, pick = 0) {
+  const [col, row] = CELLS[STILLS[((pick % STILLS.length) + STILLS.length) % STILLS.length]];
+  const fu = Math.min(1, w / h);
+  const fv = Math.min(1, h / w);
+  const g = new THREE.PlaneGeometry(w, h);
+  const uvs = g.attributes.uv;
+  for (let i = 0; i < uvs.count; i++) uvs.setXY(i, (col + 0.5 + (uvs.getX(i) - 0.5) * fu) / GRID, (row + 0.5 + (uvs.getY(i) - 0.5) * fv) / GRID);
+  return g;
 }
 
 // the gilt frame round a canvas: a moulded section carried round it, mitred at the corners

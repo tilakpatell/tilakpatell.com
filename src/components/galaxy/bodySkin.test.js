@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FAMILIES, LOOKS, buildBody } from './bodies';
 import { surfaceFrag } from './bodyShaders';
-import { ORBIT_SKIN, SKIN_FRAG, skinBytes, skinFile, skinMixAt, skinRelief, withSkin } from './bodySkin';
+import { ORBIT_SKIN, SKIN_FINE, SKIN_FRAG, skinBytes, skinFile, skinMixAt, skinRelief, withSkin } from './bodySkin';
 
 // each family's surface shader as main drew it before the skins (sha-256,
 // first 16 hex): a planet without a skin compiles exactly what it did
@@ -216,6 +216,38 @@ describe('an orbit map as a skin', () => {
     expect(withSkin(plain, { glow: 3 })).toContain(' * 3.0, k);');
     // (and nothing else moves)
     expect(hot.replace('s.emit = mix(s.emit, c.rgb * smoothstep(uSkinK.w - 0.06, uSkinK.w + 0.06, c.a) * 3.5, k);', 's.emit *= 1.0 - k;')).toBe(withSkin(plain));
+  });
+
+  // an orbit map is a few hundred texels round its world: its land takes a
+  // grain as fine as the pixel, and a painted skin (and the glow) none of it
+  it('splices the fine grain only when asked', () => {
+    const plain = surfaceFrag('lush', FAMILIES.lush.slots);
+    expect(withSkin(plain, { fine: false })).toBe(withSkin(plain));
+    const fine = withSkin(plain, { fine: true });
+    expect(fine).not.toBe(withSkin(plain));
+    expect(fine).toContain('uniform vec2 uSkinTexel;');
+    expect(fine).toContain(`fbmd(P * ${SKIN_FINE.f.toFixed(1)} + 17.3, octs(${SKIN_FINE.f.toFixed(1)}), 0.55)`);
+    // (both lookups move together, or the relief would slide off its colour)
+    expect(fine.split('gSkinUv + skinJit(P)')).toHaveLength(3);
+    // (the grain is the land's: the map's smooth part, its water, keeps its glint)
+    expect(fine).toContain('float fineK = fade(');
+    expect(fine).toContain('(1.0 - smoothstep(uSkinK.w - 0.06, uSkinK.w + 0.06, c.a))');
+    // (and it goes with the glow, each leaving the other's lines alone)
+    const both = withSkin(plain, { fine: true, glow: 3.5 });
+    expect(both).toContain('uniform vec2 uSkinTexel;');
+    expect(both).not.toContain('s.emit *= 1.0 - k;');
+    expect(surfaceFrag('lush', FAMILIES.lush.slots, { skin: true, fine: true })).toBe(fine);
+  });
+
+  it('keeps the grain a detail, never a second map', () => {
+    // 256 texels round a world is a texel every 2π/256 of a radius: the grain starts about there
+    expect(SKIN_FINE.f).toBeGreaterThan(1 / ((2 * Math.PI) / 256) / 2);
+    expect(SKIN_FINE.colour).toBeLessThan(0.5);
+    expect(SKIN_FINE.jitter).toBeLessThanOrEqual(1);
+    // (the wide bends: a few texels at most, or the map would leave the ground it was baked from,
+    // and wider than the grain, or they would be noise and not a coast)
+    expect(SKIN_FINE.warp * 1.4).toBeLessThanOrEqual(8); // (of 256 round the smallest map: a thirtieth of the way round, at the very most)
+    expect(SKIN_FINE.warpAt).toBeLessThan(SKIN_FINE.f / 2);
   });
 
   // 0.672 is the red, in linear light, that every lava planet's bake writes
