@@ -106,7 +106,7 @@ if (run('desktop')) {
   });
   check(!squashed, 'the place list doesn’t run under the key hints');
 
-  // the chart: on the ship, at the neighbourhood's zoom (a system's in the Curve), its sector and height under it
+  // the chart: on the ship, close in at a system's zoom (marks.js's navOpen), its sector and height under it
   const level = () => page.$eval('.navmap-chart', (e) => e.dataset.level);
   const pitched = () => page.$eval('.navmap-chart', (e) => e.hasAttribute('data-pitched'));
   const near = async (dx, dy, px) => {
@@ -121,9 +121,8 @@ if (run('desktop')) {
     return false;
   };
   const opened = (await state(page)).ship;
-  const inCurve = Math.hypot(opened.x, opened.z + 66000) <= 6000;
   check(await until(() => near(0, 0, 3)), 'the chart opens on the ship, in its middle');
-  check((await level()) === (inCurve ? 'system' : 'neighbourhood'), `it opens at the ${inCurve ? 'system' : 'neighbourhood'}’s zoom (${await level()})`);
+  check((await level()) === 'system', `it opens close in on the ship, at a system’s zoom (${await level()})`);
   const readoutNow = await page.textContent('.navmap-readout');
   check(readoutNow.startsWith(sectorWords(opened)), `the readout says the ship’s sector and height (${readoutNow})`);
   const c = await page.$eval('.navmap-chart', (e) => {

@@ -660,3 +660,14 @@ Every air pose is inside the outside budget (400 draws and 1.4 M triangles on hi
 | The towers course: in over the courtyard, between the Headmaster’s tower and the Grand Staircase. | The lake run’s rings, low over the water toward the end rock. |
 | ![Coming down on the Entrance Hall’s roof](air-roof.webp) | ![In the edge’s wind](air-edge.webp) |
 | Coming down on the Entrance Hall’s battlemented roof. | Past the grounds’ edge, the wind turning you home and the mist thickening. |
+
+## The spellbook and the spells you find (2026-12-03)
+
+The first half of `docs/superpowers/specs/2026-12-03-hogwarts-spellbook-and-duels-design.md`. Pictures from `node scripts/hogwarts-spellbook-shots.mjs` (software GL, 1280 × 800, `high`), booted with a save that has four spells found, the Nightshade light on the wand and the first dark spell’s achievement.
+
+- The spellbook, from the Menu, on the binder’s parchment: the wheel’s nine as taught, then the found ones, school and dark, each with what it does in a duel, its price and where it was found, the rest with their hints; up to three carried onto 1, 2 and 3 for a duel. ![](spellbook-spells.webp)
+- Its unlocks: the wand’s lights and finish each achievement opens, the ship paint Nocturne in the shipyard, and the four achievements; a locked one says how to earn it. ![](spellbook-unlocks.webp)
+- A page in the Shrieking Shack (the pale one in the middle, the spell’s violet in it; the gold card on the left is a Chocolate Frog card), and the moment it’s read: its line under the spell’s name, a whisper and two low notes, the wand’s light the spell’s colour for five seconds. ![](find-page.webp) ![](find-read.webp)
+- The duelling club with found spells on 1, 2 and 3 (the objective lists them): Vinculum on its way down the stage, slow and green, its two strands coiling, the wand’s tip in Nightshade. ![](club-vinculum.webp)
+
+What it costs: a page is one mesh in the room it hangs in (at most one a room), sharing a material per spell colour; a found spell’s look in a duel is drawn in the duel’s card pool and the bolt it already had, so no draw is added outdoors or in a room. Nothing is added to the first download: the spellbook is its own lazy chunk, and the rest is in Hogwarts’ chunk.

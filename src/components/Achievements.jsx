@@ -315,6 +315,11 @@ export const ACHIEVEMENTS = {
   'hp-lake-run': { name: 'Skimmer', desc: 'Flew the lake run’s rings at Hogwarts, end to end, low over the water' },
   'hp-towers': { name: 'Round the towers', desc: 'Flew the ring course round the castle’s towers at Hogwarts' },
   'hp-hats': { name: 'Lost property', desc: 'Found the three first-years’ hats the wind took up where only a broom reaches' },
+  // (the spellbook’s: hogwarts/rules/unlocks.js says what each opens)
+  'hp-dark': { name: 'Forbidden reading', desc: 'Found a dark spell hidden at Hogwarts' },
+  'hp-dark-all': { name: 'The whole shelf', desc: 'Found all seven dark spells hidden at Hogwarts' },
+  'hp-spells-all': { name: 'A full spellbook', desc: 'Found all ten spells hidden at Hogwarts, the light and the dark' },
+  'hp-club-dark': { name: 'Fighting dirty', desc: 'Won the duelling club at Hogwarts with a found spell landing the last round' },
 };
 
 const PAGES = ['/', '/experience', '/projects', '/travel', '/contact', '/terminal'];
