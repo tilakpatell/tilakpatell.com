@@ -199,7 +199,7 @@ export default {
     camera.position.set(start.at[0], 60, start.at[1]);
 
     const before = new Set(scene.children);
-    const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1 });
+    const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1, skip: String(props.skip ?? '').split(',').filter(Boolean) });
     // (what the grounds stand in the scene: hidden under a room, shown on the arrival's lake)
     const outside = scene.children.filter((o) => !before.has(o) && !o.isLight);
     const lights = scene.children.filter((o) => !before.has(o) && o.isLight);

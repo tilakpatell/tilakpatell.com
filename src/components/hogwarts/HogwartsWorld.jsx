@@ -72,7 +72,8 @@ export default function HogwartsWorld() {
   // place to stand at on the grounds; ?week= the term’s week: module.js reads both)
   const narrow = useMediaQuery('(max-width: 639px)');
   // (?week= sets the term’s week for the visit; without it, the week the save has)
-  const [props] = useState(() => ({ reduced, at: params.get('at'), week: parseWeek(params) }));
+  // (?skip= leaves parts of the grounds out, for the checks that measure what each costs: world/grounds.js)
+  const [props] = useState(() => ({ reduced, at: params.get('at'), week: parseWeek(params), skip: params.get('skip') }));
   const [door, setDoor] = useState(null);
   const [toast, setToast] = useState(null);
   const [list, setList] = useState(false);

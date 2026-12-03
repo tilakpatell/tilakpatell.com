@@ -90,7 +90,8 @@ async function runSliced(job, ms = 30) {
 }
 
 export async function createGrounds(rt, { scene, camera, tier = 'high', house = null, hour = ARRIVE, week = 1, day = 0, rate = 1, onBuild = () => {}, skip = [] } = {}) {
-  // (`skip`: parts left out, for the checks that measure what each costs: 'reflection', 'blades', 'shadows', or a pass of the chain by its kind)
+  // (`skip`: parts left out, for the checks that measure what each costs: 'reflection', 'blades', 'shadows', 'scans'
+  // (the ground’s photo scans), a pass of the chain by its kind, or a thing not drawn: 'ground', 'scatter', 'canopy', 'castle', 'lake', 'sky')
   const off = new Set(skip);
   const T = { ...tierOf(tier) };
   if (off.has('reflection')) T.reflection = false;
@@ -115,8 +116,9 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   await breathe();
 
   // the far ground, and the near cells’ material
-  const farMat = createGroundMaterial({ house, groundMap: maps.groundMap, coverMap: maps.coverMap, tier, sink: true });
-  const nearMat = createGroundMaterial({ house, groundMap: maps.groundMap, coverMap: maps.coverMap, tier });
+  const soil = off.has('scans') ? 'low' : tier;
+  const farMat = createGroundMaterial({ house, groundMap: maps.groundMap, coverMap: maps.coverMap, tier: soil, sink: true });
+  const nearMat = createGroundMaterial({ house, groundMap: maps.groundMap, coverMap: maps.coverMap, tier: soil });
   const farMesh = new THREE.Mesh(farGeometry(land, { tier }), farMat.material);
   farMesh.name = 'hogwarts:ground';
   farMesh.receiveShadow = T.shadows > 0;
@@ -168,7 +170,7 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   hemi.layers.enable(REFLECTED);
   if (!scene.fog) scene.fog = new THREE.FogExp2(0x9aa4b0, 0.0015);
   const daylight = createDaylight({ scene, renderer, house, sky, sun, hemi });
-  const lake = createLake({ camera, sky, groundMap: maps.groundMap, tier, reflection: T.reflection });
+  const lake = createLake({ camera, sky, groundMap: maps.groundMap, land, tier, reflection: T.reflection });
   scene.add(lake.mesh, lake.squid);
   if (lake.target) scene.add(lake.target);
   const uNight = uniform(0);
@@ -177,6 +179,7 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   const weather = createWeather(renderer, { tier, outputs: [has('ao') && 'normal', has('traa') && 'velocity'].filter(Boolean), groundMap: maps.groundMap });
   scene.add(weather.group);
   const ambience = createAmbience(rt);
+  for (const [name, things] of Object.entries({ ground: [farMesh, cells.group], scatter: [scatter.group], canopy: [canopy.mesh], castle: [castle.group, castle.far], lake: [lake.mesh], sky: [sky.mesh] })) if (off.has(name)) for (const o of things) o.visible = false;
 
   // the grass close round you, on mid and up
   let blades = null;
@@ -218,7 +221,8 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
     const made = import('../../../lib/three/light/sun')
       .then(async ({ castCascades }) => {
         if (unlit) return;
-        const c = await castCascades(sun, null, { tier, filter: null, video: { shadowDistance: T.shadows, cascades: 2 } });
+        // (the far cascade every fourth frame, the near one every frame: lib/three/light/sun.js’s cadence; the sun moves a degree in four minutes)
+        const c = await castCascades(sun, null, { tier, filter: null, cadence: true, video: { shadowDistance: T.shadows, cascades: 2 } });
         if (unlit) c?.dispose();
         else cascades = c;
       })
