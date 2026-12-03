@@ -9,16 +9,21 @@
 // `userData.noHull` is left out whatever it wears.
 //
 //   solid(mesh) → whether its triangles count
-//   drawnTriangles(root, { scale = 1 }) → { positions, indices } | null: every
-//     solid mesh under `root` (an instanced one’s every copy, a LOD’s nearest
-//     level only), carried into the frame `root` sits in (its own place, turn
-//     and scale applied), times `scale`; null when there is nothing solid
-//   drawnHull(root, { scale, maxTris, name, property }) → Hull | null
-//   drawnPose(group, scale, out) → the pose a drawn group stands at
+//   drawnTriangles(root, { scale = 1, own = true }) → { positions, indices } |
+//     null: every solid mesh under `root` (an instanced one’s every copy, a
+//     LOD’s nearest level only), carried into the frame `root` sits in (its
+//     own place, turn and scale applied), times `scale`; with `own` false,
+//     into root’s own frame (its place, turn and scale left out: for a ship
+//     flying, whose group is wherever the ship is); null when there is
+//     nothing solid
+//   drawnHull(root, { scale, own, maxTris, name, property }) → Hull | null
+//   drawnPose(group, scale, out, prev) → the pose a drawn group stands at
 //     (lib/combat/pose.js’s { at0, at1, basis, scale }): its place and turn
 //     as it is drawn this frame, in its parent’s frame, at `scale` (the size
 //     the hull’s unit frame is drawn at). A hull tested at it is hit where
-//     the model is seen, whatever flies the model. `out` is reused when given.
+//     the model is seen, whatever flies the model. `out` is reused when
+//     given; `prev` ({ x, y, z }) is where it was a frame ago, so a ship
+//     crossing a bolt’s path between two frames is still met.
 
 import * as THREE from 'three';
 import { hullFromTriangles } from '../combat/hulls';
@@ -35,7 +40,7 @@ const INV = new THREE.Matrix4();
 const INST = new THREE.Matrix4();
 const V = new THREE.Vector3();
 
-export function drawnTriangles(root, { scale = 1 } = {}) {
+export function drawnTriangles(root, { scale = 1, own = true } = {}) {
   root.updateWorldMatrix(true, true);
   root.updateMatrix();
   INV.copy(root.matrixWorld).invert();
@@ -55,8 +60,9 @@ export function drawnTriangles(root, { scale = 1 } = {}) {
   const walk = (o) => {
     if (o.visible === false) return;
     if (solid(o)) {
-      // root’s own matrix × (the mesh’s place under root)
-      M.multiplyMatrices(INV, o.matrixWorld).premultiply(root.matrix);
+      // (root’s own matrix ×) the mesh’s place under root
+      M.multiplyMatrices(INV, o.matrixWorld);
+      if (own) M.premultiply(root.matrix);
       if (o.isInstancedMesh) {
         const each = M.clone();
         for (let i = 0; i < o.count; i++) {
@@ -77,17 +83,22 @@ export function drawnTriangles(root, { scale = 1 } = {}) {
   return indices.length ? { positions: Float32Array.from(positions), indices: Uint32Array.from(indices) } : null;
 }
 
-export function drawnHull(root, { scale = 1, maxTris = 1500, name = 'hull', property = 0 } = {}) {
-  const t = drawnTriangles(root, { scale });
+export function drawnHull(root, { scale = 1, own = true, maxTris = 1500, name = 'hull', property = 0 } = {}) {
+  const t = drawnTriangles(root, { scale, own });
   return t ? hullFromTriangles(t.positions, t.indices, { maxTris, name, property }) : null;
 }
 
-export function drawnPose(group, scale, out = { at0: [0, 0, 0], at1: [0, 0, 0], basis: new Float32Array(9), scale: 1 }) {
+export function drawnPose(group, scale, out = { at0: [0, 0, 0], at1: [0, 0, 0], basis: new Float32Array(9), scale: 1 }, prev = null) {
   const { x, y, z, w } = group.quaternion;
   const p = group.position;
   out.at0[0] = out.at1[0] = p.x;
   out.at0[1] = out.at1[1] = p.y;
   out.at0[2] = out.at1[2] = p.z;
+  if (prev) {
+    out.at0[0] = prev.x;
+    out.at0[1] = prev.y;
+    out.at0[2] = prev.z;
+  }
   const b = out.basis;
   // the turned x, y and z axes, a column each
   b[0] = 1 - 2 * (y * y + z * z);

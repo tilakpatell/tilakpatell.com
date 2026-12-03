@@ -61,9 +61,9 @@ export { FACTIONS, HUNTER_KINDS, NAMES };
 
 // (`factions` and `kinds` are these, unless another map brings its own: the
 // galaxy's Separatists and the Imperial remnant, galaxy/hunted.js)
-export function createHunters(parent, { small = false, fleet = createFleet(), factions = FACTIONS, kinds = HUNTER_KINDS, solids = [], engines = null, hulls = null } = {}) {
+export function createHunters(parent, { small = false, fleet = createFleet(), factions = FACTIONS, kinds = HUNTER_KINDS, solids = [], engines = null, hulls = null, graze = false } = {}) {
   // (`hulls`: galaxy/hulls.js's, the hunters' hit shapes for your shots: asked for as a pack comes)
-  const hunt = createHunt({ factions, kinds, solids, lasers: small ? 16 : 28, hulls });
+  const hunt = createHunt({ factions, kinds, solids, lasers: small ? 16 : 28, hulls, graze });
   const pool = {}; // kind → models not in use
   let difficulty = null; // (set: the `difficulty` below)
   const shown = new Set(); // the hunters with a model out

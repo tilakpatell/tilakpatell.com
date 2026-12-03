@@ -1138,11 +1138,11 @@ export async function create(canvas, ctx) {
   // where it struck, lying on the plating and riding with the ship, where a
   // pop alone is a ball of light in front of it. Made at the first hit.
   let hullScars = null;
-  const scarOn = (h, size = 0.5, life = 4) => {
+  const scarOn = (h, size = 0.5, life = 4, shield = false) => {
     if (!h.on || !h.normal || reduced) return;
     try {
       hullScars ??= createHullScars({ texture: scarTexture() });
-      hullScars.strike(h.on, h.at, h.normal, { size, life });
+      hullScars.strike(h.on, h.at, h.normal, { size, life, shield });
     } catch {
       /* (no canvas to draw the mark on: the pop stands alone) */
     }
@@ -1223,10 +1223,10 @@ export async function create(canvas, ctx) {
   const FACTIONS_ALL = factionsOf(null);
   // how hard the fight is (the flight setting: difficulty.js), now
   const diff = () => difficultyOf(controls().difficulty);
-  const hunters = reduced ? null : createHunters(map, { small, fleet, solids: () => solidsNow, factions: FACTIONS_ALL, kinds: kindsOf(null), engines, hulls: hitHulls }); // (every side's: another pilot's hunters, whoever they are)
+  const hunters = reduced ? null : createHunters(map, { small, fleet, solids: () => solidsNow, factions: FACTIONS_ALL, kinds: kindsOf(null), engines, hulls: hitHulls, graze: true }); // (every side's: another pilot's hunters, whoever they are)
   if (hunters) hunters.difficulty = diff;
   const wingmen = hunters ? createWingmen(map, { fleet, solids: () => solidsNow }) : null; // (friends in a long fight)
-  const skirmishes = hunters ? createSkirmishes(map, { fleet, solids: () => solidsNow }) : null; // (someone else's fight, out ahead)
+  const skirmishes = hunters ? createSkirmishes(map, { fleet, solids: () => solidsNow, hulls: hitHulls, graze: true }) : null; // (someone else's fight, out ahead)
   const farFights = createFarFights(map); // (and seen from afar, as flickering light: farFights.js)
   const npcMemory = {}; // what each character remembers of you this visit (npcRules.js)
   // your standing with the law, the ordinary ships and the pirates
@@ -1333,7 +1333,7 @@ export async function create(canvas, ctx) {
     const elsewhere = wanted.notices().filter((n) => !n.known).slice(0, 3).map((n) => ({ key: n.key, name: sectorName(n.key), bounty: n.bounty }));
     return { stars: wanted.stars, bounty: wanted.bounty, lawless: Boolean(here.lawless), elsewhere };
   };
-  const npcs = hunters ? createNpcs(map, { fleet, memory: npcMemory }) : null; // (the named characters: npcRules.js's brains)
+  const npcs = hunters ? createNpcs(map, { fleet, memory: npcMemory, hulls: hitHulls }) : null; // (the named characters: npcRules.js's brains)
   // the crew's war (front.js): its front out in deep space, a battle there
   // to fly into (the Star Wars crews' war is fought in the galaxy far, far
   // away instead: galaxy/gcw.js; Rick and Morty's and Breaking Bad's are here). Made for the crew's side, again if the crew changes; its
@@ -1387,12 +1387,12 @@ export async function create(canvas, ctx) {
   const mines = createMines(map, { small }); // (a minefield across your way)
   // what the director sets going, played (events/playExisting.js, with the escort, the eclipse and what's due a moment on, `play.later`; the far fights and the battle, playFar.js; the signals, playSignals.js; the waylay, the smuggler and the derelict, playFights.js; the storm front, the comet's pass and the tide, playSweeps.js), and every event with the director, what's round the ship and whose space it is (events/sceneEvents.js)
   const play = createExistingPlay({ group: map, hunters, traffic, pieces, leviathans, meteors, mines, novae, fleet, camera, burn, small, reduced, state: () => state, side: sideHere, emit: (e) => emit(e), hurt: (n) => hurt(n), deed, wall: () => wall(), travelling: (s) => travelling(s), leadOf: (s) => leadOf(s), hunts: () => hunts, hunted: () => (hunts += 1), litKey: () => litBy.key, onRemover: (s) => startRemover(s), onDestroyer: (ambush) => (capFight = { interdict: Boolean(ambush.interdict), said: new Set(), hurt: false }), remover: () => remover, places, stars: () => expanse.stars() });
-  const far = createFarPlay({ skirmishes, group: map, fleet, note: (text) => (state.note = { text, until: wall() + 4 }), hunters, pieces, leviathans, meteors, pops, burn, crashFx, deed, camLocal, expanse, side: sideHere, later: play.later, look: places.look, reduced, state: () => state, emit: (e) => emit(e), front: () => front, solids: () => solidsNow, spaceT: () => state.spaceT });
+  const far = createFarPlay({ skirmishes, group: map, fleet, hulls: hitHulls, note: (text) => (state.note = { text, until: wall() + 4 }), hunters, pieces, leviathans, meteors, pops, burn, crashFx, deed, camLocal, expanse, side: sideHere, later: play.later, look: places.look, reduced, state: () => state, emit: (e) => emit(e), front: () => front, solids: () => solidsNow, spaceT: () => state.spaceT });
   const events = createSceneEvents({ play, players: [far, createSignalsPlay({ group: map, hunters, traffic, npcs, pieces, universe, burn, reduced, side: sideHere, emit: (e) => emit(e), deed, pay, note: (text) => (state.note = { text, until: wall() + 4 }), prepare: (o) => sendAndWarm(o), solids: () => solidsNow, pick: (id) => { if (state.auto || state.jump || props.selected) return false; state.sel = id; props.onPick?.(id); return true; }, setCameFrom: (o) => events.setCameFrom(o), stowCache, deal: dealHere }), createFightsPlay({ hunters, traffic, places, side: sideHere, state: () => state, emit: (e) => emit(e), note: (text) => (state.note = { text, until: wall() + 4 }), flash: (p) => crashFx.arrive({ point: new THREE.Vector3(p.x, p.y, p.z), kind: state.kind, heading: p.heading, size: jumpSize(state.tiers.hyperdrive ?? 1) }), spaceT: () => state.spaceT, solids: () => solidsNow, group: map, bolts: () => powerBolts, hurt: (n) => hurt(n), burn, deed, prepare: (o) => sendAndWarm(o), reduced }), createSweepsPlay({ group: map, pieces, meteors, traffic, reduced, state: () => state, side: sideHere, emit: (e) => emit(e), note: (text) => (state.note = { text, until: wall() + 4 }), prepare: (o) => sendAndWarm(o), solids: () => solidsNow }), createHerdsPlay({ group: map, small, reduced, emit: (e) => emit(e), note: (text) => (state.note = { text, until: wall() + 4 }), prepare: (o) => sendAndWarm(o), solids: () => solidsNow })], hunters, expanse, places, device: device(), small, state: () => state, side: sideHere, busyElse: (live) => Boolean(law?.busy) || Boolean(hunters?.active) || pieces.destroyerHere || Boolean(remover) || leviathans.holds(live) || meteors.count > 0 || mines.count > 0 || state.view === 'map' || Boolean(props.charting) || Boolean(state.held) || Boolean(front?.near), setHolder: (h) => { holderNow = h; stockUp(); }, jumping: () => state.jump, atStation: () => Boolean(state.at && byId(state.at)?.kind === 'core'), inGate: () => state.at === 'starwars', hurtNow: () => state.hurtNow ?? 0, spaceT: () => state.spaceT, diff, standing, litKey: () => litBy.key, travelling: (s) => travelling(s), solids: () => solidsNow });
   const first = createFirstMinute({ saves: ctx.rt?.saves ?? null, shared: universe === UNIVERSE, places, traffic, events, charted, note: (text, secs) => (state.note = { text, until: wall() + secs }), invalidate: () => ctx.invalidate(), travel: (id, drive) => travel(id, drive), crew: (sector) => traffic?.setCrew(crewAt(state.kind, sector)), bodies: () => expanse.solids(), onFoot, frozen: () => props.frozen, here: () => places.here()?.id ?? null, shown: () => renderer.domElement.parentElement?.dataset.gl === 'on', wall: () => wall(), now: () => state.spaceT, view: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect }) }); // (the first minute and the saves: arrival/firstMinute.js; state, size, wall and travel are declared further down, and making it calls none of its thunks)
   let leviathanSaidAt = -1e9; // the crew's last word about shooting one
   // the other pilots, once online (with reduced motion too: they're people)
-  const pilots = createPilots(map, { T, colors: BOLT_COLOR, fleet: reduced ? null : fleet, kinds: HUNTER_KINDS });
+  const pilots = createPilots(map, { T, colors: BOLT_COLOR, fleet: reduced ? null : fleet, kinds: HUNTER_KINDS, hulls: hitHulls });
   // every other small ship, to fly into (shipHits.js; `front` is made later, read when swept)
   const shipHits = createShipHits({ sources: [() => hunters?.bodies, () => wingmen?.bodies, () => far.bodies, () => npcs?.count && npcs.bodies, () => pilots.bodies, () => traffic?.bodies(state.ship, 6 + wayNow), () => front?.bodies] });
   let wayNow = 0; // (how far the ship went this frame: a long frame's traffic is looked for along all of it)
@@ -2942,14 +2942,20 @@ export async function create(canvas, ctx) {
   };
   const hunterHits = foeHits((from, to, shot) => hunters?.hit(from, to, shot.punch ?? 1)); // (looked up at each hit)
   const farHits = foeHits((from, to, shot) => farHit(from, to, shot.punch ?? 1));
-  const frontHits = foeHits((from, to, shot) => frontHit(from, to, shot.warPunch ?? shot.punch ?? 1)); // (the cut on its objectives: a unique arm's)
+  const frontHits = foeHits((from, to, shot) => {
+    const h = frontHit(from, to, shot.warPunch ?? shot.punch ?? 1); // (the cut on its objectives: a unique arm's)
+    // on a capital ship's plating: the mark it leaves there (a ripple off its shield; an objective put out leaves it burning)
+    const w = h?.war;
+    if (w?.normal && (w.capital || w.shield || w.sub)) scarOn({ on: front.holderOf(w.on ?? w.id), at: h.at, normal: w.normal }, w.shield ? 0.9 : w.down ? 2 : 0.6, w.shield ? 0.5 : w.down ? 10 : 5, Boolean(w.shield));
+    return h;
+  });
   // another pilot: they're told, and it comes off their shields
   // (or one of the hunters after them: it's theirs, so they're told that too)
   const pilotHits = (from, to, shot) => {
     const ph = pilots.hit(from, to, shot.punch ?? 1);
     if (!ph) return null;
     state.hitMark = 1;
-    pilotShot(ph, shot.punch ?? 1, shot.damage, shotNormal(shot));
+    pilotShot(ph, shot.punch ?? 1, shot.damage, hitNormal(ph, shot));
     if (round) boom(round, ph.at, Boolean(ph.down));
     return ph;
   };

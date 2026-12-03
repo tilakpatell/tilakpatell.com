@@ -63,6 +63,24 @@ describe('a drawn model’s triangles', () => {
     for (const v of positions) expect(Math.abs(v)).toBeCloseTo(0.5, 4);
   });
 
+  it('are in the model’s own frame with `own` off, wherever it has flown to', () => {
+    const root = new THREE.Group();
+    root.add(box(1, 1, 1));
+    root.position.set(40, -7, 12);
+    root.rotation.set(0.5, 2, -1);
+    root.scale.setScalar(3);
+    const { positions } = drawnTriangles(root, { own: false });
+    for (const v of positions) expect(Math.abs(v)).toBeCloseTo(0.5, 4);
+    // and a hull made so, posed where the group is, is met where the model is drawn
+    const hull = drawnHull(root, { own: false });
+    const edge = new THREE.Vector3(0.45, 0, 0).applyMatrix4(root.matrix);
+    const out = new THREE.Vector3(0.45, 4, 0).applyMatrix4(root.matrix);
+    const past = new THREE.Vector3(0.6, 0, 0).applyMatrix4(root.matrix);
+    const pastOut = new THREE.Vector3(0.6, 4, 0).applyMatrix4(root.matrix);
+    expect(segmentHit(hull, drawnPose(root, 3), out, edge)).not.toBeNull();
+    expect(segmentHit(hull, drawnPose(root, 3), pastOut, past)).toBeNull();
+  });
+
   it('take `scale`, a hidden mesh not at all, and a glow not at all', () => {
     const root = new THREE.Group();
     root.add(box(1, 1, 1));
@@ -177,6 +195,16 @@ describe('the pose a drawn group stands at', () => {
     expect(segmentHit(hull, pose, [45, 4, 0], [55, 4, 0])).toBeNull();
     // down onto where it lay flat: only its thin edge is there now, 0.1 either side
     expect(segmentHit(hull, pose, [52, 5, 0], [52, -5, 0])).toBeNull();
+  });
+
+  it('starts the step where the ship was a frame ago, when told', () => {
+    const g = new THREE.Group();
+    g.position.set(4, 5, 6);
+    const pose = drawnPose(g, 1, undefined, { x: 1, y: 2, z: 3 });
+    expect(pose.at0).toEqual([1, 2, 3]);
+    expect(pose.at1).toEqual([4, 5, 6]);
+    // (and not when it isn't: a pose reused forgets the last one's)
+    expect(drawnPose(g, 1, pose).at0).toEqual([4, 5, 6]);
   });
 
   it('reuses the pose it is handed', () => {

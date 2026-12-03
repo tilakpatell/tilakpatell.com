@@ -26,7 +26,7 @@
 //   storage, emit, makeBattle, makeScene }) → null (the side has no war, or
 //   it isn't ready; `war` in place of the side's own, for the tests)
 //   or { update(dt, t, camera, camLocal, live) → { busy, hurt }, join(team),
-//   hit(from, to, damage), bodies (shipHits.js's), shapes(out) (the capital ships' hulls), targets, inZone, holdAt(x, y, z, f), near, joined, info, where(),
+//   hit(from, to, damage), bodies (shipHits.js's), shapes(out) (the capital ships' hulls), holderOf(id), targets, inZone, holdAt(x, y, z, f), near, joined, info, where(),
 //   goal(), win(team), dispose() }
 // Points are in `map`'s space.
 
@@ -177,7 +177,7 @@ export function createFront(map, { side, war: given = null, beacons = null, mode
       placeBeacon();
     }
     battleAt = spot();
-    battle = makeBattle({ war, attacker: state.attacker, at: battleAt, axis, perSide: perSide(tier), hulls: models?.hulls ?? null });
+    battle = makeBattle({ war, attacker: state.attacker, at: battleAt, axis, perSide: perSide(tier), hulls: models?.hulls ?? null, graze: true });
     joined = null;
     shown = false;
   };
@@ -286,6 +286,8 @@ export function createFront(map, { side, war: given = null, beacons = null, mode
       }
       return out;
     },
+    // the group a capital ship is drawn in, by its id (a hit's `on`, or its `id`), for a hit's mark
+    holderOf: (id) => draw.holderOf?.(id) ?? null,
     get targets() {
       return battle && joined !== null && zone !== 'out' ? battle.targets : [];
     },

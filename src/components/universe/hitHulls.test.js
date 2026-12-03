@@ -84,7 +84,7 @@ describe('the map’s hit shapes', () => {
     expect(fleet.stocked).toHaveLength(1);
   });
 
-  it('makes one kind a slice, each once', () => {
+  it('makes one kind a slice, each once, the last asked for first', () => {
     const fleet = fakeFleet();
     const s = slices();
     const hulls = createHitHulls({ fleet, idle: s.idle });
@@ -92,10 +92,11 @@ describe('the map’s hit shapes', () => {
     hulls.want(['kite']);
     s.run();
     expect(fleet.builds).toBe(1);
-    expect(hulls.get('kite')).toBeNull();
+    expect(hulls.get('kite')).not.toBeNull(); // (a ship that has just come in is nearer a shot than one asked for at the start)
+    expect(hulls.get('dart')).toBeNull();
     s.run();
     expect(fleet.builds).toBe(2);
-    expect(hulls.get('kite')).not.toBeNull();
+    expect(hulls.get('dart')).not.toBeNull();
     hulls.want(['dart', 'kite']);
     expect(s.jobs).toHaveLength(0);
   });
@@ -156,5 +157,21 @@ describe('the map’s hit shapes', () => {
     s.run();
     expect(fleet.builds).toBe(0);
     expect(hulls.get('dart')).toBeNull();
+  });
+
+  it('makes one for a kind wanted before there was anything of it to draw, once there is', () => {
+    const fleet = fakeFleet();
+    let here = false;
+    fleet.has = () => here;
+    const s = slices();
+    const hulls = createHitHulls({ fleet, idle: s.idle });
+    hulls.want(['dart']);
+    s.run();
+    expect(hulls.get('dart')).toBeNull();
+    expect(s.jobs.length).toBe(0); // (and nothing is asked while there is still nothing)
+    here = true;
+    expect(hulls.get('dart')).toBeNull(); // (not in the frame that asked)
+    s.run();
+    expect(hulls.get('dart').rays.count).toBeGreaterThan(0);
   });
 });

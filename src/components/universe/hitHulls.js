@@ -38,7 +38,8 @@ export function createHitHulls({ fleet, big = () => false, idle = later } = {}) 
     let m = null;
     try {
       m = fleet.make(kind);
-      const hull = drawnHull(m.group, { scale: m.fit ?? 1, maxTris: big(kind) ? HULL_TRIS.big : HULL_TRIS.small, name: kind });
+      // (own: false: in the model's own frame, wherever a ship that flew it before left its group)
+      const hull = drawnHull(m.group, { scale: m.fit ?? 1, own: false, maxTris: big(kind) ? HULL_TRIS.big : HULL_TRIS.small, name: kind });
       made.set(kind, { hull, model: Boolean(m.model) });
     } catch (e) {
       console.warn(`hull ${kind}: not made, the ship keeps its sphere (${e?.message ?? e})`);
@@ -70,7 +71,7 @@ export function createHitHulls({ fleet, big = () => false, idle = later } = {}) 
     if (dead) return;
     for (const kind of kinds) {
       if (typeof kind !== 'string' || kind.includes('/') || fresh(kind) || queue.includes(kind)) continue;
-      queue.push(kind);
+      queue.unshift(kind); // (the last asked for first: a hunter that has just come in is nearer a shot than the traffic asked for at the start)
     }
     if (queue.length && !busy) {
       busy = true;
@@ -82,7 +83,11 @@ export function createHitHulls({ fleet, big = () => false, idle = later } = {}) 
     want,
     get(kind) {
       const have = made.get(kind);
-      if (!have) return null;
+      if (!have) {
+        // (asked for before there was anything to draw of it: asked again now there is)
+        if (typeof kind === 'string' && !kind.includes('/') && fleet.has(kind)) want([kind]);
+        return null;
+      }
       // (the model came since: this hull is the stand-in’s, good until its own is made)
       if (!have.model && fleet.loaded(kind)) want([kind]);
       return have.hull;

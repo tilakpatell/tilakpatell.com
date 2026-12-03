@@ -95,7 +95,7 @@ const systemsOf = (ctx) => (ctx?.zones ?? []).filter((z) => z.what === 'system')
 
 export function createFarPlay(deps) {
   const { skirmishes = null, hunters = null, pieces, leviathans, meteors, pops, burn, crashFx, deed, camLocal, expanse = null, side: sideNow, later, look = null, reduced = false, rand = Math.random } = deps;
-  const { group = null, fleet = null, makeFight = createSkirmishes } = deps;
+  const { group = null, fleet = null, hulls = null, makeFight = createSkirmishes } = deps;
   const { state, emit, note = () => {}, front = () => null, solids = () => SOLIDS, spaceT = () => 0 } = deps;
   const popDir = new THREE.Vector3();
   const ahead = [0, 0, 0];
@@ -205,7 +205,7 @@ export function createFarPlay(deps) {
     const sides = battleSides(ctx?.side ?? sideNow());
     const plan = sides && battlePlan(ship, ctx?.rand ?? rand, ctx?.solids ?? solids(), sides);
     if (!plan) return false;
-    second ??= makeFight(group, { fleet, solids, rand, firstId: BATTLE_IDS });
+    second ??= makeFight(group, { fleet, solids, rand, firstId: BATTLE_IDS, hulls, graze: true });
     second.clear();
     if (!skirmishes.start(plan.one)) return false;
     if (!second.start(plan.two)) {
@@ -235,7 +235,8 @@ export function createFarPlay(deps) {
         emit({ type: 'event', id: 'picked' });
       }
     }
-    return { id: r.id, kind: r.kind, at: new THREE.Vector3(r.at.x, r.at.y, r.at.z), size: r.size, down: r.down };
+    // (normal: the way the plating it met faces, where the hit was on its hull)
+    return { id: r.id, kind: r.kind, at: new THREE.Vector3(r.at.x, r.at.y, r.at.z), size: r.size, down: r.down, ...(r.normal ? { normal: r.normal } : null) };
   };
   const endBattle = (clearFights = false) => {
     battle = null;

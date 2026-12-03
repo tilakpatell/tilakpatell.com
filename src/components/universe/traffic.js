@@ -72,7 +72,8 @@
 
 import * as THREE from 'three';
 import { createFleet } from './glbFleet';
-import { segmentHit } from '../../lib/combat/hulls';
+import { grazeHit } from '../../lib/combat/hulls';
+import { grazeRadius } from '../../lib/combat/contact';
 import { drawnPose } from '../../lib/three/drawnHull';
 import { bezier, convoyLane, dockScale, dockable, flybyLane, laneDepart, laneDock, laneLength, laneLocal, laneNear, portLane, tangent } from './lanes';
 import { DEEP, PLACES, nearestPlace, openness } from './deep';
@@ -635,7 +636,9 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
           const type = TYPES[m.kind];
           const hull = hulls?.get(m.kind) ?? null;
           // (its ball, the broad phase where it has a hull: wide enough to hold all of it)
-          const r = hull ? hull.radius * m.size + 0.12 : m.size * (type.big ? 0.3 : 0.6) + 0.12;
+          // (a small one is forgiven a bolt a hair off its plating: lib/combat/contact.js's grazeRadius)
+          const reach = type.big || m.size > 2 ? 0 : grazeRadius(m.size);
+          const r = hull ? hull.radius * m.size + 0.12 + reach : m.size * (type.big ? 0.3 : 0.6) + 0.12;
           const k = Math.min(1, Math.max(0, ((p.x - from.x) * sx + (p.y - from.y) * sy + (p.z - from.z) * sz) / ss));
           // (squares, not Math.hypot: every bolt, every ship, every frame)
           const ex = p.x - (from.x + sx * k);
@@ -643,7 +646,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
           const ez = p.z - (from.z + sz * k);
           if (ex * ex + ey * ey + ez * ez < r * r) {
             // its own shapes, where it's drawn: past a wing is a miss
-            const on = hull ? segmentHit(hull, drawnPose(m.model.group, drawnSize(m), POSE), from, to) : null;
+            const on = hull ? grazeHit(hull, drawnPose(m.model.group, drawnSize(m), POSE), from, to, reach) : null;
             if (hull && !on) continue;
             const where = on ? { on: m.model.group, normal: new THREE.Vector3(on.normal[0], on.normal[1], on.normal[2]) } : null;
             // too big to bring down (a Star Destroyer, a corvette): the shot lands on its plating
