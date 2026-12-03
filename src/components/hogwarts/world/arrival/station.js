@@ -37,7 +37,7 @@ import { HOUSE, LAMP_H, buildBench, buildCage, buildCanopy, buildFence, buildHou
 import { createSteam } from './steam';
 
 // how many of the lamps are real lights, nearest the camera’s way first
-const LIGHTS = { low: 2, mid: 4, high: 6, ultra: 8 };
+const LIGHTS = { low: 1, mid: 4, high: 6, ultra: 8 };
 const LIT_FIRST = [16, 4, -20, 28, -8, -32, 40, -44];
 
 export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
@@ -49,8 +49,10 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   const K = createRoomKit({ tier });
   void kit;
   const { platform: P, track: T } = STATION;
-  const S = shapes(K);
   const rnd = seeded(17);
+  // (a phone’s station: the same set with less of what is small or far, fewer lights and one pool a lamp)
+  const low = tier === 'low';
+  const S = shapes(K, { round: low ? 0.5 : 1 });
   const own = []; // materials made here, freed here
   const lit = (hex, k = 0.5, o = {}) => {
     const c = new THREE.Color(hex);
@@ -131,6 +133,27 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
     pine: K.paint('#14251b', { rough: 1 }),
   };
 
+  // On a phone a draw is dear and a shade of brown is not: the set’s six dozen paints are worn as two
+  // dozen (every black one black, every wood one wood, the glows three), so it is merged into fewer meshes.
+  if (low) {
+    M.spare = true;
+    const same = (to, ...names) => names.forEach((n) => (M[n] = M[to]));
+    same('black', 'soot', 'coal', 'iron', 'column', 'bark', 'strap');
+    same('steel', 'churn');
+    same('brass', 'gold', 'copper');
+    same('roof2', 'roof');
+    same('red2', 'red', 'bucket', 'signalRed');
+    same('bench', 'varnish', 'boards', 'leather', 'leather2', 'owlTawny', 'owlBarn', 'pot', 'darkoak');
+    same('frame', 'fence', 'valance', 'owlWhite');
+    same('signBoard', 'doorPanel');
+    same('mantle', 'lamp', 'clockface', 'owlEye');
+    same('window', 'fire', 'fireglass', 'blind');
+    const I = M.inside;
+    I.floor = I.dark = I.trunk = I.brass = I.wood;
+    I.linen = I.pane = I.ceiling;
+    I.curtain = I.cloth;
+  }
+
   // the ground, the bank behind the track, the platform with its coping, its white edge and its ramp
   const px = (P.x0 + P.x1) / 2;
   const pw = P.x1 - P.x0;
@@ -150,7 +173,7 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   S.box(ballast, (tx0 + tx1) / 2, T.y - 0.2, T.z, tx1 - tx0, 0.22, 3.3);
   for (let x = tx0; x < tx1; x += 0.72) {
     S.box('darkoak', x, T.y - 0.07, T.z, 0.26, 0.13, 2.5);
-    for (const dz of [-0.72, 0.72]) S.box(M.black, x, T.y + 0.005, T.z + dz, 0.2, 0.05, 0.3);
+    if (!low) for (const dz of [-0.72, 0.72]) S.box(M.black, x, T.y + 0.005, T.z + dz, 0.2, 0.05, 0.3);
   }
   const railSteel = K.paint('#6f7276', { rough: 0.35, metal: 0.85 });
   for (const dz of [-0.72, 0.72]) {
@@ -163,25 +186,28 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   const by = T.y + 0.06; // the rail’s top
   buildEngine(S.at(E, by, T.z), M);
   const spills = []; // [x, z, w, d]: the light the windows lay on the platform
-  for (let c = 0; c < 3; c++) {
+  // (the camera never looks back down the train: the first carriage is the one in every shot, the second is
+  // caught at the wide’s edge, and a third was built and lit for nobody)
+  for (let c = 0; c < (low ? 1 : 2); c++) {
     const x1 = E - ENGINE.length - c * (CARRIAGE.length + CARRIAGE.gap);
-    buildCarriage(S.at(x1, by, T.z), M, rnd);
-    for (const x of windowsOf(x1)) spills.push([x, P.z0 + 1.25, 1.9, 2.6]);
+    buildCarriage(S.at(x1, by, T.z), M, rnd, { spare: low });
+    if (!low) for (const x of windowsOf(x1)) spills.push([x, P.z0 + 1.25, 1.9, 2.6]);
   }
 
   // the lamps down the platform, the benches between them, the fence behind
   const lampZ = P.z1 - 0.7;
   for (const x of STATION.lamps) {
     buildLamp(S, M, x, lampZ);
-    spills.push([x, lampZ - 0.6, 8.5, 7.5], [x, lampZ - 0.2, 3.2, 3.2]);
+    spills.push([x, lampZ - 0.6, 8.5, 7.5]);
+    if (!low) spills.push([x, lampZ - 0.2, 3.2, 3.2]);
   }
   for (const x of [-38, -26, -14, 10]) buildBench(S, M, x, P.z1 - 0.62);
   const H = HOUSE;
-  buildFence(S, M, P.x0, H.x - H.w / 2 - 1.2, P.z1 + 0.05);
-  buildFence(S, M, H.x + H.w / 2 + 1.2, P.x1, P.z1 + 0.05);
+  buildFence(S, M, P.x0, H.x - H.w / 2 - 1.2, P.z1 + 0.05, { pitch: low ? 0.34 : 0.17 });
+  buildFence(S, M, H.x + H.w / 2 + 1.2, P.x1, P.z1 + 0.05, { pitch: low ? 0.34 : 0.17 });
   // trolleys of trunks and cages, and the trunks stood about waiting for them
-  for (const x of [-41, -29.5, -17, -4.5, 7]) buildTrolley(S, M, x, 5.25 + rnd() * 0.3, rnd);
-  for (let i = 0; i < 12; i++) {
+  for (const x of low ? [-17, -4.5, 7] : [-41, -29.5, -17, -4.5, 7]) buildTrolley(S, M, x, 5.25 + rnd() * 0.3, rnd);
+  for (let i = low ? 6 : 0; i < 12; i++) {
     const x = -46 + i * 4.9 + rnd() * 2.2;
     if (STATION.lamps.some((l) => Math.abs(l - x) < 0.9)) continue;
     const z = 5.7 + rnd() * 0.5;
@@ -194,7 +220,7 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   // the station house under its roof, its canopy over the platform’s end, the clock
   const house = buildHouse(S, M, H);
   const canopy = buildCanopy(S, M, H);
-  for (const [x] of house.windows) spills.push([x, house.front - 1.5, 2.2, 3.2]);
+  if (!low) for (const [x] of house.windows) spills.push([x, house.front - 1.5, 2.2, 3.2]);
   for (const [x, , z] of canopy.hung) spills.push([x, z, 6.5, 5]);
   // the running-in board on its posts: the station’s name, the site’s own lettering
   const signAt = [2, P.z1 - 0.38];
@@ -208,7 +234,7 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   // the signal past the platform’s end, pulled off for nobody; the pines on the bank and behind the house
   buildSignal(S, M, P.x1 + 8, T.z - 2.6, T.y);
   const pines = [];
-  const nPines = tier === 'low' ? 36 : 84;
+  const nPines = low ? 20 : 84;
   for (let i = 0; i < nPines; i++) {
     const back = i % 3 === 0;
     pines.push(back ? [-60 + rnd() * 130, -1.1, 14 + rnd() * 34] : [-70 + rnd() * 160, 0.55, T.z - 6.5 - rnd() * rnd() * 40]);
@@ -248,17 +274,22 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
       { at: [E + ENGINE.chimney[0], by + ENGINE.chimney[1], T.z], v: [-0.5, 2.6, 0.1], spread: 0.5, lift: 0.1, life: [7, 11], size: [0.7, 6.5], dense: 0.3, share: 4 },
       { at: [E + ENGINE.valves[0], by + ENGINE.valves[1], T.z], v: [-0.2, 3.4, 0], spread: 0.35, lift: 0.3, life: [1.6, 2.6], size: [0.25, 2.2], dense: 0.2, share: 1 },
       { at: [E + ENGINE.cocks[0], by + ENGINE.cocks[1], T.z + ENGINE.cocks[2]], v: [-0.25, 0.2, 1.7], spread: 0.4, lift: 0.16, life: [3, 5], size: [0.35, 2.6], dense: 0.15, share: 2 },
-      { at: [E - ENGINE.length - 20, by + 0.5, T.z + 1.0], v: [-0.1, 0.12, 0.55], spread: 0.3, lift: 0.07, life: [6, 10], size: [1.2, 4.2], dense: 0.16, share: 4, along: 44 },
+      { at: [E - ENGINE.length - 12, by + 0.5, T.z + 1.0], v: [-0.1, 0.12, 0.55], spread: 0.3, lift: 0.07, life: [6, 10], size: [1.2, 4.2], dense: 0.16, share: 4, along: 26 },
     ],
   });
   group.add(steam.mesh);
 
   // the night’s own light, and the lamps’: the tier’s count of real ones, the fire in the cab, the canopy’s
-  const sky = new THREE.HemisphereLight(0x6b7fb5, 0x1a1c22, 1.35);
-  const moon = new THREE.DirectionalLight(0x9db4e6, 2.1);
-  moon.position.set(-30, 60, -70);
-  moon.target.position.set(0, 0, 0);
-  group.add(sky, moon, moon.target);
+  // (on a phone the moon’s share is the sky’s: every light is paid for at every pixel, and one that
+  // is switched off is paid for all the same, so the ones a phone does not have are not made)
+  const sky = new THREE.HemisphereLight(0x6b7fb5, 0x1a1c22, low ? 2.0 : 1.35);
+  group.add(sky);
+  if (!low) {
+    const moon = new THREE.DirectionalLight(0x9db4e6, 2.1);
+    moon.position.set(-30, 60, -70);
+    moon.target.position.set(0, 0, 0);
+    group.add(moon, moon.target);
+  }
   const lights = [];
   for (const x of LIT_FIRST.slice(0, LIGHTS[tier] ?? 4)) {
     const l = new THREE.PointLight(0xffb469, 38, 17, 1.7);
@@ -266,10 +297,12 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
     group.add(l);
     lights.push(l);
   }
-  const fire = new THREE.PointLight(0xff7a2a, tier === 'low' ? 0 : 12, 7, 1.6);
-  fire.position.set(E + ENGINE.cab[0], by + ENGINE.cab[1], T.z);
-  group.add(fire);
-  if (tier !== 'low') {
+  const fire = low ? null : new THREE.PointLight(0xff7a2a, 12, 7, 1.6);
+  if (fire) {
+    fire.position.set(E + ENGINE.cab[0], by + ENGINE.cab[1], T.z);
+    group.add(fire);
+  }
+  if (!low) {
     const l = new THREE.PointLight(0xffb469, 22, 15, 1.7);
     l.position.set(H.x, H.canopy.y - 0.8, (H.canopy.z0 + house.front) / 2);
     group.add(l);
@@ -299,9 +332,11 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   LK.build(lantern, { shadows: false });
   const lanternLight = new THREE.PointLight(0xffb066, 30, 16, 1.6);
   // (a lantern held up lights the face over it: a little of its light put where his face can take it)
-  const face = new THREE.PointLight(0xffb878, tier === 'low' ? 0 : 9, 7, 1.5);
-  face.position.set(STATION.hagrid[0] - 2.2, 2.7, STATION.hagrid[2] + 1.9);
-  group.add(face);
+  if (!low) {
+    const face = new THREE.PointLight(0xffb878, 9, 7, 1.5);
+    face.position.set(STATION.hagrid[0] - 2.2, 2.7, STATION.hagrid[2] + 1.9);
+    group.add(face);
+  }
   lantern.add(lanternLight);
   group.add(lantern);
   const built = K.build(group, { shadows: false });
@@ -321,7 +356,7 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
       t += dt;
       // (gas, not candles: the lamps breathe a little, the fire more)
       for (let i = 0; i < lights.length; i++) lights[i].intensity = base[i] * (0.96 + 0.04 * Math.sin(t * 5.3 + i * 1.9));
-      if (fire.intensity) fire.intensity = 12 * (0.8 + 0.14 * Math.sin(t * 11.3) + 0.06 * Math.sin(t * 23.7));
+      if (fire) fire.intensity = 12 * (0.8 + 0.14 * Math.sin(t * 11.3) + 0.06 * Math.sin(t * 23.7));
       for (let i = 0; i < walkers.length; i++) {
         const w = walkers[i];
         w.x += w.v * dt;

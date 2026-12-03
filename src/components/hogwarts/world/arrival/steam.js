@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { abs, attribute, cameraProjectionMatrix, float, fract, length, mix, modelViewMatrix, mx_fractal_noise_float, positionGeometry, smoothstep, time, uv, vec3, vec4 } from 'three/tsl';
 
-const COUNT = { low: 44, mid: 80, high: 130, ultra: 170 };
+const COUNT = { low: 30, mid: 80, high: 130, ultra: 170 };
 
 export function createSteam({ vents, lamps, tier = 'high', seed = 5 }) {
   const n = COUNT[tier] ?? 100;
@@ -60,7 +60,7 @@ export function createSteam({ vents, lamps, tier = 'high', seed = 5 }) {
   // the puff: a soft ball, its edge eaten by a noise that drifts with its age
   const p = uv().sub(0.5).mul(2);
   const r = length(p);
-  const cloud = mx_fractal_noise_float(vec3(p.mul(1.4).add(aLife.x.mul(17)), k.mul(1.5).add(aLife.x.mul(5))), 3).mul(0.5).add(0.5);
+  const cloud = mx_fractal_noise_float(vec3(p.mul(1.4).add(aLife.x.mul(17)), k.mul(1.5).add(aLife.x.mul(5))), tier === 'low' ? 1 : 3).mul(0.5).add(0.5);
   const body = smoothstep(1, 0.25, r.add(cloud.mul(0.45)));
   const fade = smoothstep(0, 0.08, k).mul(smoothstep(1, 0.45, k));
   // its light: the moon’s on its top, the nearest lamp’s as it drifts by, the windows’ along the train’s foot

@@ -382,3 +382,20 @@ Shot through the development hook in the container (software GL, `high`, 960x540
 After only: the station’s wide ![](l4-station-wide.webp) the way down to the boats (it looked at a wall before) ![](l4-path-after.webp) under the cliff (it was black before: the boats had run off their route) ![](l4-cliff-after.webp) the street under snow ![](l4-snow-after.webp) the road’s post on the grounds ![](l4-road.webp) the Sorting with the Hat’s model ![](l4-sorting.webp) Honeydukes under the rooms’ host ![](l4-honeydukes-room.webp)
 
 Counted in the final merge: Honeydukes in and out three times leaves 134 geometries, 93 textures and 203 programs after each; the Hog’s Head 95, 96, 96 textures. The Hat’s model is first asked for at the steps (no request through the station’s part). Shader links through a played ride from the platform into the lake: 60 under the black held at the platform’s end, 11 under black and 3 half veiled in the path’s first second, 3 with the picture showing.
+
+### Lane 4, after: a phone’s station (pull request to follow #1385)
+
+`scripts/hogwarts-check.mjs`, software GL, 1440x900, run one after the other on the same machine (a frame’s time here moves by 30 ms from run to run, so only pairs are compared):
+
+| low | draws | k tris | p50 ms |
+| --- | --- | --- | --- |
+| the station, the first station file on today’s tree | 45 | 19 | 342 to 351 |
+| the station, `main` (03743c0e5 and after) | 89 | 118 | 467 to 479 |
+| the station, a phone’s cut | 52 | 55 | 364 to 406 |
+| the boat, `main` | 90 | 263 | 445 |
+| the boat, a phone’s cut | 101 | 268 | 442 |
+| the boat, nothing of the arrival drawn at all | 80 | 227 | 420 |
+
+The first station costs 342 ms on today’s tree, not the 252 of the first table: about 90 ms of the difference is not the station’s. On the boat the arrival’s own things (the boats, the bank’s lanterns, the cliff) are 41,000 of 268,000 triangles and nothing measurable of the frame. `high` was not measured (its runs did not finish in the time allowed under load).
+
+![](l4-station-low.webp) The push off, before ![](l4-pushoff-before.webp) and after ![](l4-pushoff-after.webp)

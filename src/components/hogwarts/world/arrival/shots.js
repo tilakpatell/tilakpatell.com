@@ -92,7 +92,7 @@ export function routeOf(points, step = 1) {
 // (a cut between beats lets them jump on: the films’ crossing is a few shots)
 const BOATS = {
   path: [0, 0],
-  pushoff: [0, 9],
+  pushoff: [4, 12], // (from a boat’s length out: at the route’s very start the strand shelves and the hull sat in it)
   glide: [12, 78],
   castle: [86, 218],
   squid: [226, 276],
