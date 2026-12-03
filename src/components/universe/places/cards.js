@@ -38,12 +38,17 @@ import { PLACE } from '../words';
 import { goodById } from '../market/goods';
 import { planetRowOf } from '../../../lib/space/planetLook.js';
 import { traitsOfPlanet } from '../../../lib/space/traits.js';
+import { REGION_KINDS } from '../../../lib/space/regions.js';
+import { regionOf } from '../regionOf';
 
 // a planet's traits (lib/space/traits.js), at its sector's distance out
 export function planetTraits(row, sys) {
   const a = parseSpaceId(row.id);
   const d = a ? Math.max(Math.abs(a.sx), Math.abs(a.sy ?? 0), Math.abs(a.sz)) : 0;
-  return traitsOfPlanet({ ...planetRowOf(row), system: { hazard: sys?.hazard ?? null } }, { d });
+  // (a generated region leans its planets: the Core's and the neighbourhoods' don't)
+  const r = a ? regionOf([a.sx, a.sy ?? 0, a.sz]) : null;
+  const region = r && REGION_KINDS.some((k) => k.id === r.kind) ? r : null;
+  return traitsOfPlanet({ ...planetRowOf(row), system: { hazard: sys?.hazard ?? null } }, { d, region });
 }
 const goodName = (id) => goodById(id)?.name ?? PLACE.good[id] ?? id;
 // what a planet's traits add to its card's facts, in their order

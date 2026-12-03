@@ -3,7 +3,7 @@ import { makeSector } from '../gen/sector.js';
 import { UNIVERSE } from '../gen/seed.js';
 import { GOODS } from '../../universe/market/goods.js';
 import { planetRowOf } from '../../../lib/space/planetLook.js';
-import { ANOMALIES, HAZARDS, RARE, SECRETS, traitsOfPlanet } from '../../../lib/space/traits.js';
+import { ANOMALIES, HAZARDS, RARE, REGION_FLAVOUR, SECRETS, traitsOfPlanet } from '../../../lib/space/traits.js';
 
 function rows(n) {
   const out = [];
@@ -59,5 +59,34 @@ describe('a planet’s traits', () => {
   it('find rare goods more often further out', () => {
     const at = (d) => all.filter((r) => traitsOfPlanet(r, { d }).rare).length;
     expect(at(30)).toBeGreaterThan(at(0));
+  });
+});
+
+describe('a region’s lean on its planets', () => {
+  const all = rows(3000);
+  const share = (region, f) => all.filter((r) => f(traitsOfPlanet(r, { region }))).length / all.length;
+  const region = (kind) => ({ kind, danger: 0.3, richness: 0.4 });
+
+  it('leaves a planet outside every region as it always was', () => {
+    for (const r of all.slice(0, 200)) expect(traitsOfPlanet(r, { region: null })).toEqual(traitsOfPlanet(r));
+  });
+
+  it('gives the Rime’s planets ice, a graveyard’s relics and wreckage, the Quiet’s anomalies, a forge’s and a haven’s stations', () => {
+    expect(share(region('ice'), (t) => t.resources.some((x) => x.id === 'ice'))).toBeGreaterThan(share(null, (t) => t.resources.some((x) => x.id === 'ice')));
+    expect(share(region('grave'), (t) => t.rare?.id === 'relics')).toBeGreaterThan(share(null, (t) => t.rare?.id === 'relics'));
+    expect(share(region('grave'), (t) => t.hazard?.id === 'debris')).toBeGreaterThan(share(null, (t) => t.hazard?.id === 'debris'));
+    expect(share(region('deep'), (t) => t.anomaly)).toBeGreaterThan(1.5 * share(null, (t) => t.anomaly));
+    expect(share(region('forge'), (t) => t.station)).toBeGreaterThan(2 * share(null, (t) => t.station));
+    expect(share(region('haven'), (t) => t.hazard?.id === 'pirates')).toBeGreaterThan(share(null, (t) => t.hazard?.id === 'pirates'));
+  });
+
+  it('names only goods the market knows, whatever the region', () => {
+    const known = new Set(Object.keys(GOODS));
+    for (const kind of Object.keys(REGION_FLAVOUR))
+      for (const r of all.slice(0, 400)) {
+        const t = traitsOfPlanet(r, { region: region(kind) });
+        for (const x of t.resources) expect(known.has(x.id), `${kind} ${x.id}`).toBe(true);
+        if (t.rare) expect(known.has(t.rare.id), `${kind} ${t.rare.id}`).toBe(true);
+      }
   });
 });
