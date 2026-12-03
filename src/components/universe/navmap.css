@@ -328,6 +328,7 @@
 /* the home system's and the Curve's names: a press opens them (their dot is the ring round them) */
 .navmap-region-btn { color: #ffd9a0; font-family: var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
 .navmap-region-btn .navmap-name { font-size: 0.6rem; }
+.navmap-area { color: var(--c); opacity: 0.78; } /* (a major area of the Expanse, the few that are named: chart/areaMarks.js) */
 .navmap-out {
   position: absolute;
   left: 50%; /* (NavChart.jsx puts it under the middle of what the panels leave clear) */
