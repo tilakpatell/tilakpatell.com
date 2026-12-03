@@ -281,6 +281,9 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     leave({ quiet = false, keep = false } = {}) {
       if (!keep) behind.length = 0;
       if (!room) return;
+      // (the renderer keeps what it made for a mesh, its shadow pass’s among it, until the mesh itself says it is
+      // gone: its geometry and its material let go of are not enough. Told while the room is still whole)
+      room.group?.traverse?.((o) => o.isMesh && o.dispatchEvent({ type: 'dispose' }));
       room.dispose?.();
       room.group?.removeFromParent();
       room = null;

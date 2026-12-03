@@ -75,6 +75,23 @@ describe('the room host', () => {
     expect(bounce.y).toBe(0.5);
   });
 
+  it('tells the renderer every mesh of a room is gone as it is left', async () => {
+    const group = new THREE.Group();
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+    const inner = new THREE.Group();
+    const cup = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+    inner.add(cup);
+    group.add(wall, inner);
+    const gone = [];
+    wall.addEventListener('dispose', () => gone.push('wall'));
+    cup.addEventListener('dispose', () => gone.push('cup'));
+    const { host } = hostWith(roomOf({ group }));
+    await host.enter('test', { walk: false });
+    expect(gone).toEqual([]);
+    host.leave();
+    expect(gone.sort()).toEqual(['cup', 'wall']);
+  });
+
   it('never takes a room’s own at(…) for where it stands (the staircase has one)', async () => {
     const { host } = hostWith(roomOf({ at: () => {} }));
     const room = await host.enter('test', { walk: false });
