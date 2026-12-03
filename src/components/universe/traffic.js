@@ -99,7 +99,7 @@ export const TYPES = pacedAll({
   federation: { size: 5, speed: 2, crew: [1, 1], weight: 0.6, big: true },
   gromflomite: { size: 0.28, speed: 7.3, crew: [2, 4], weight: 2, flyby: true },
   meeseeks: { size: 0.3, speed: 1.8, crew: [1, 3], weight: 1.4, flyby: true },
-  birdperson: { size: 0.4, speed: 5.9, crew: [1, 1], weight: 1, flyby: true },
+  birdperson: { size: 0.4, speed: 5.9, crew: [1, 1], weight: 0.6, flyby: true },
   slave1: { size: 0.55, speed: 8.4, crew: [1, 1], weight: 0.9, flyby: true },
   // Albuquerque's (fleetBreakingbad.js)
   suv: { size: 0.34, speed: 9, crew: [2, 3], weight: 3, flyby: true },
@@ -120,6 +120,9 @@ export const TYPES = pacedAll({
   mortyfighter: { size: 0.28, speed: 10, crew: [3, 5], weight: 1.4, flyby: true },
   squanchship: { size: 0.36, speed: 8, crew: [1, 1], weight: 0.8, flyby: true },
   poopyship: { size: 0.3, speed: 9, crew: [1, 1], weight: 0.6, flyby: true },
+  // other Ricks out in their cruisers, a few together, and a Zigerion ship or two
+  councilship: { size: 0.42, speed: 8.5, crew: [1, 3], weight: 1.6, flyby: true },
+  zigerion: { size: 0.38, speed: 6.5, crew: [1, 2], weight: 0.9, flyby: true },
 }); // (at the ship's pace: ship.js's PACE)
 // whose traffic each crew meets (sides.js: the side's everyday ships and
 // its civilians, who guards a convoy, who calls for help); with no ship
@@ -253,7 +256,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     const model = pool[kind]?.pop() ?? fleet.make(kind);
     model.fit ??= 1 / Math.max(model.size?.x ?? 1, model.size?.y ?? 1, model.size?.z ?? 1); // (the fleet's says how it's fitted, shipFit.js; a model with none, to its biggest dimension)
     // (its engines, once: lit while it's out, nothing while it's in the pool)
-    if (engines && !model.engine) model.engine = engines.add(kind, model.group, { size: model.size });
+    if (engines && !model.engine) model.engine = engines.add(kind, model.group, { list: model.jets?.length ? model.jets : null, size: model.size });
     return model;
   };
   const drop = (model) => {

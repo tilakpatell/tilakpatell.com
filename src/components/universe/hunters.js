@@ -91,7 +91,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
     const model = pool[kind]?.pop() ?? fleet.make(drawn);
     model.fit ??= 1 / Math.max(model.size?.x ?? 1, model.size?.y ?? 1, model.size?.z ?? 1);
     // (its engines (engines.js), once: lit while it's out)
-    if (engines && !model.engine) model.engine = engines.add(drawn, model.group, { size: model.size });
+    if (engines && !model.engine) model.engine = engines.add(drawn, model.group, { list: model.jets?.length ? model.jets : null, size: model.size });
     parent.add(model.group);
     return model;
   };

@@ -11,7 +11,7 @@
 // lights chasing round its middle and its engine popping quick and bright.
 
 import * as THREE from 'three';
-import { part, place, mirror, rod, ball, meshes, blinker, plate, plateXZ, turned, upright, panelTexture, standard, glowMaterial, flicker, pulse } from './trafficKit';
+import { part, place, mirror, rod, ball, meshes, blinker, plate, plateXZ, turned, upright, panelTexture, standard, glowMaterial, flicker, pulse, exhaust } from './trafficKit';
 import { bubble, bead, smoothLoft, oval, roundOf, onHull, painted } from './fleetRickmortyKit';
 
 const { PI, sin, cos, max } = Math;
@@ -76,7 +76,7 @@ function squanchship(k) {
   // the engine under the tail
   L.push(part(turned([[0.026, -0.39], [0.034, -0.395], [0.04, -0.38], [0.04, -0.33], [0.03, -0.3]], 14), { at: [0, -0.03, 0], color: DARK }));
   L.push(part(new THREE.CircleGeometry(0.028, 14), { at: [0, -0.03, -0.388], rot: [0, PI, 0], to: 'glow', color: [3.4, 1.7, 0.45] }));
-  L.push(part(new THREE.ConeGeometry(0.024, 0.045, 12, 1, true), { at: [0, -0.03, -0.413], rot: [-PI / 2, 0, 0], to: 'glow', color: [3.0, 1.3, 0.3], mark: 'jet' }));
+  L.push(exhaust(0.024, 0.045, { at: [0, -0.03, -0.413], color: [3.0, 1.3, 0.3] }));
   // the canopy, and Squanchy under it: his round head, ears, eyes, muzzle
   L.push(part(new THREE.SphereGeometry(0.068, 22, 10, 0, PI * 2, 0, PI * 0.62), { at: [0, 0.145, 0.1], to: 'glass' }));
   const hd = [0, 0.172, 0.1];
@@ -161,7 +161,7 @@ function poopyship(k) {
   // the little engine behind
   L.push(part(turned([[0.03, -0.355], [0.04, -0.36], [0.048, -0.345], [0.05, -0.3], [0.042, -0.26]], 14), { at: [0, -0.02, 0], color: BLACK }));
   L.push(part(new THREE.CircleGeometry(0.032, 14), { at: [0, -0.02, -0.353], rot: [0, PI, 0], to: 'glow', color: [3.6, 1.7, 2.6] }));
-  L.push(part(new THREE.ConeGeometry(0.028, 0.05, 12, 1, true), { at: [0, -0.02, -0.38], rot: [-PI / 2, 0, 0], to: 'glow', color: [3.4, 1.4, 2.4], mark: 'jet' }));
+  L.push(exhaust(0.028, 0.05, { at: [0, -0.02, -0.38], color: [3.4, 1.4, 2.4] }));
 
   const paint = standard(k, { map: k.own(panelTexture(k.rand, { base: 246, spread: 3, seam: 0.92, detail: 0, min: 32 })), metalness: 0.08, roughness: 0.42 });
   paint.userData.density = 4;

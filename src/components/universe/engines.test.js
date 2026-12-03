@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { ENGINES, ENGINE_CAP, HERO_ENGINES, MAX_STRETCH, burn, capPlume, createEngines, enginePeak, enginesFor, glowSize, guessEngines, plumeLength } from './engines';
+import { ENGINES, ENGINE_CAP, HERO_ENGINES, MAX_STRETCH, burn, capPlume, createEngines, enginePeak, enginesFor, flameLength, glowSize, guessEngines, plumeLength } from './engines';
 import { LENGTH } from './scale';
 import { createTrail } from './trail';
 import { TYPES } from './traffic';
@@ -47,7 +47,8 @@ describe('the ships’ engines', () => {
     const ha = engines.add('falcon', a, { list: HERO_ENGINES.falcon });
     engines.add('gearship', b, { size: { x: 1, y: 1, z: 1 } });
     engines.update(0, new THREE.PerspectiveCamera());
-    expect(scene.children.filter((o) => o.isInstancedMesh)).toHaveLength(1);
+    // (two draws: every glow, and every flame)
+    expect(scene.children.filter((o) => o.isInstancedMesh)).toEqual([engines.mesh, engines.flames]);
     expect(engines.count).toBe(HERO_ENGINES.falcon.length + 1);
     const m = new THREE.Matrix4();
     const p = new THREE.Vector3();
@@ -67,6 +68,62 @@ describe('the ships’ engines', () => {
     expect(engines.count).toBe(1);
     engines.dispose();
     expect(scene.children.some((o) => o.isInstancedMesh)).toBe(false);
+  });
+});
+
+describe('the exhausts', () => {
+  const flameOf = (engines, i) => {
+    const m = new THREE.Matrix4();
+    engines.flames.getMatrixAt(i, m);
+    const p = new THREE.Vector3();
+    const q = new THREE.Quaternion();
+    const s = new THREE.Vector3();
+    m.decompose(p, q, s);
+    return { p, s, aft: new THREE.Vector3(0, 0, 1).applyQuaternion(q) };
+  };
+
+  it('a flame is a pilot light idling, longer with the throttle and longer again boosting', () => {
+    expect(flameLength(0, 0)).toBeGreaterThan(1);
+    expect(flameLength(1, 0)).toBeGreaterThan(flameLength(0.4, 0));
+    expect(flameLength(1, 1)).toBeGreaterThan(flameLength(1, 0));
+    expect(flameLength(4, 9)).toBe(flameLength(1, 1));
+  });
+
+  it('burns out of each nozzle along the ship’s own stern, whichever way it’s turned', () => {
+    const scene = new THREE.Scene();
+    const engines = createEngines({ parent: scene });
+    const a = new THREE.Group();
+    a.position.set(4, 0, 0);
+    a.rotation.y = Math.PI / 2; // (its nose, +z, turned to +x: its stern is −x)
+    scene.add(a);
+    engines.add('tie', a, { list: [{ at: [0, 0, -0.5], r: 0.05, colour: '#ff8a6a' }], size: { x: 1, y: 1, z: 1 } });
+    engines.update(0, new THREE.PerspectiveCamera());
+    expect(engines.flames.count).toBe(1);
+    const f = flameOf(engines, 0);
+    expect(f.p.x).toBeCloseTo(3.5);
+    expect(f.aft.x).toBeCloseTo(-1);
+    expect(f.aft.z).toBeCloseTo(0);
+    expect(f.s.z).toBeGreaterThan(f.s.x); // (longer than it's wide)
+    engines.dispose();
+  });
+
+  it('is never longer than the cap’s share of its ship, and the ship you fly has none', () => {
+    const scene = new THREE.Scene();
+    const engines = createEngines({ parent: scene });
+    const a = new THREE.Group();
+    a.scale.setScalar(3);
+    const hero = new THREE.Group();
+    scene.add(a, hero);
+    // (a nozzle far too wide for its ship: its flame would be longer than the ship)
+    const h = engines.add('tie', a, { list: [{ at: [0, 0, -0.5], r: 0.4, colour: '#ff8a6a' }], size: { x: 1, y: 1, z: 1 } });
+    engines.add('falcon', hero, { list: HERO_ENGINES.falcon, flame: false });
+    engines.set(h, { throttle: 1, boost: 1 });
+    engines.update(0, new THREE.PerspectiveCamera());
+    expect(engines.flames.count).toBe(1);
+    expect(engines.count).toBe(1 + HERO_ENGINES.falcon.length);
+    expect(flameOf(engines, 0).s.z).toBeCloseTo(ENGINE_CAP.length * 3);
+    engines.dispose();
+    expect(scene.children).toHaveLength(2);
   });
 });
 
