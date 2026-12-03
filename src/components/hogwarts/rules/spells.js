@@ -24,6 +24,8 @@
 // that can be lit, a thing that comes to Accio), or null (the air: a bolt
 // goes along the wand’s line, a light comes on, a shield goes up).
 
+import { FOUND } from './grimoire';
+
 export const HOUSES = ['gryffindor', 'hufflepuff', 'ravenclaw', 'slytherin'];
 
 // The nine, in the wheel’s order. `kind` is what the spell does; `range`
@@ -43,7 +45,8 @@ export const SPELLS = [
   { id: 'patronum', key: 9, word: 'Expecto Patronum', colour: '#e6f2ff', kind: 'patronus', range: 40, cost: 0, cooldown: 8, needs: 'patronus', move: 'push', icon: 'paw' },
 ];
 
-const BY_ID = Object.fromEntries(SPELLS.map((s) => [s.id, s]));
+// (the spells found rather than learnt, rules/grimoire.js’s, are known here too: off the wheel)
+const BY_ID = Object.fromEntries([...SPELLS, ...FOUND].map((s) => [s.id, s]));
 export const spellById = (id) => BY_ID[id] ?? null;
 export const spellByKey = (n) => SPELLS.find((s) => s.key === n) ?? null;
 

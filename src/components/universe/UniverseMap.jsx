@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { WorldHost, useWorld } from '../../runtime';
 import universeModule from './module';
 import { useMediaQuery, useReducedMotion } from '../../lib/hooks';
-import { useEconomy } from './EconomyProvider';
+import { useWallet, useWalletValue } from './useWallet';
 import { coreOf, tiersOf } from './ships/tiers';
 import FlightSettings from './FlightSettings';
 import Hangar from './Hangar';
@@ -65,10 +65,12 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const abilitiesEl = useRef(null); // the crew member's abilities on foot, as a touch screen's buttons (in the cluster on a desktop)
   const powers = useRef(null); // the crew's two powers' tiles in it (PowerBar.jsx; the scene writes them: powers.js)
   const touch = useMediaQuery('(pointer: coarse)');
-  const { economy, market, record, version: walletVersion } = useEconomy({ ask: false }); // (the wallet a bounty's paid off from, and the market beside it)
+  const { economy, market, record } = useWallet({ ask: false }); // (the wallet a bounty's paid off from, and the market beside it)
   // the crew's tiers, Mk I to V, as the wallet owns them (ships/tiers.js): Mk I everywhere till it's loaded
-  // (the wallet's version says what it owns changed: read here, as useYard reads it)
-  const tiers = useMemo(() => (walletVersion >= 0 && economy && ship ? tiersOf(economy.owns, ship) : null), [economy, walletVersion, ship]);
+  // (ownedAt says what it owns changed, and only that: a kill's credits, a scan or a load in the hold
+  // re-render nothing here, where each used to re-render the map, its panel and every face on it)
+  const ownedAt = useWalletValue((w) => w.economy?.ownedAt ?? -1, { ask: false });
+  const tiers = useMemo(() => (ownedAt >= 0 && economy && ship ? tiersOf(economy.owns, ship) : null), [economy, ownedAt, ship]);
   // the crew's hold is the wallet's cargo, so a Mk IV or Mk V takes its rares from it
   useEffect(() => {
     if (!economy) return undefined;
@@ -256,6 +258,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       escape: () => view.current?.escape?.() ?? false,
       whole: () => view.current?.whole?.() ?? false,
       travel: (id, d) => view.current?.travel?.(id, d) ?? false,
+      moveTo: (pose) => view.current?.moveTo?.(pose) ?? false, // (the nav map's helm: the ship put where it was driven to)
       where: () => view.current?.where?.() ?? null,
       crossNow: () => view.current?.crossNow?.(),
       // (what a touch screen's thumbs gave up to the flight menu: the cockpit's view, and Rick's portal gun)

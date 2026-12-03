@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useEconomy } from './EconomyProvider';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { earnNote } from './economy';
 import { createPayLedger, createPayQueue } from './earnRules';
+import { useWallet } from './useWallet';
+import { createNotes } from './walletStore';
 
 const NOTE_MS = 2500; // a "+40 ¢" up long enough to read
 const LEVEL_MS = 4500; // and a level reached, a while longer
@@ -14,23 +15,28 @@ const LEVEL_MS = 4500; // and a level reached, a while longer
 // Given the online client, an alliance made pays allyMade, once a pilot a
 // visit (made, ended and made again is still one).
 //
-// useEarn({ client }) → { pay(what, n = 1, side = null, { danger }), note:
-// { text, level, n } | null } (danger: the area's, for a fight's pay)
-export function useEarn({ client = null } = {}) {
-  const { economy } = useEconomy();
+// The note is a store (walletStore.js's createNotes), not the page's state:
+// EarnNote reads it, so a kill re-renders one line of text and not the page
+// that hosts the scene. usePay hands the store on; useEarn reads it too, for
+// a page that passes the note down as a value.
+//
+// usePay({ client }) → { pay(what, n = 1, side = null, { danger }), notes }
+//   (danger: the area's, for a fight's pay; notes: for <EarnNote notes>)
+// useEarn({ client }) → { pay, note: { text, level, n } | null, notes }
+export function usePay({ client = null } = {}) {
+  const { economy } = useWallet();
   const [queue] = useState(createPayQueue); // (earnRules.js: kept till the wallet's there)
-  const timer = useRef(0);
-  const [note, setNote] = useState(null);
+  const [notes] = useState(createNotes);
   const [allied] = useState(createPayLedger); // (the pilots allied with this visit)
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => notes.clear(), [notes]);
 
-  const show = useCallback((got) => {
-    const said = earnNote(got);
-    if (!said) return;
-    setNote((was) => ({ ...said, n: (was?.n ?? 0) + 1 }));
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setNote(null), said.level ? LEVEL_MS : NOTE_MS);
-  }, []);
+  const show = useCallback(
+    (got) => {
+      const said = earnNote(got);
+      if (said) notes.show(said, said.level ? LEVEL_MS : NOTE_MS);
+    },
+    [notes],
+  );
   useEffect(() => {
     if (!economy) return undefined;
     for (const got of queue.attach(economy)) show(got);
@@ -59,5 +65,11 @@ export function useEarn({ client = null } = {}) {
     });
   }, [client, allied, pay]);
 
-  return { pay, note };
+  return { pay, notes };
+}
+
+export function useEarn(opts) {
+  const { pay, notes } = usePay(opts);
+  const note = useSyncExternalStore(notes.subscribe, notes.get, notes.get);
+  return { pay, note, notes };
 }
