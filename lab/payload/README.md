@@ -53,3 +53,18 @@ fleets (`fleetStarwars`, `fleetRickmorty*`, `fleetBreakingbad`,
 the galaxy); the planet cards and the Hangar that `UniversePanel.jsx` and
 `UniverseMap.jsx` import statically; the war front, live now, which
 scene.js imports statically.
+
+## 2026-12-03: Cybertron far on its half-size maps
+
+`/` on high, a returning visitor, the first 12 s, against main the same day:
+images 4.55 → 3.78 MB over the wire (57 requests both times), JavaScript
+1.77 MB both times. Cybertron’s colour and normal maps are the only standard
+ones at 2048, so on `high` it now starts on their 1024 copies
+(`planetMaps.js`’s `wide`) and wears the 2048 within six radii, as the other
+planets wear their near sets (`nearMaps.js`): they came 1 s after the ship
+parked three radii out. Its glow map is the same file as before.
+
+Tried and not kept: one chunk for what every entry shares (a `codeSplitting`
+group over the 325 small chunks). It took `/home`’s JavaScript from 0.53 to
+1.60 MB over the wire, since the classic page then carried what only the
+universe needs.

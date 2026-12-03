@@ -5,7 +5,7 @@ import { local } from '../../../lib/hooks';
 import { cleanName, randomCallsign } from './names';
 import { isFlight } from './where';
 import { LOADOUT_KEY, STOCK_LOADOUT, readLoadouts } from '../outfit';
-import { useEconomy } from '../EconomyProvider';
+import { useWallet, useWalletValue } from '../useWallet';
 import { tiersOf } from '../ships/tiers';
 
 // Going online, for the whole site (OnlineProvider.jsx holds it, so the
@@ -122,11 +122,13 @@ export function useOnlineState(where) {
     window.addEventListener('tp:looks', on);
     return () => window.removeEventListener('tp:looks', on);
   }, []);
-  const { economy, version: wallet, marks } = useEconomy({ ask: false });
-  const level = economy?.level ?? 1;
+  // (each read on its own, so this provider, above every page, re-renders when your level or your
+  // hull's tiers change and not for every credit earned)
+  const { marks, changes } = useWallet({ ask: false });
+  const level = useWalletValue((w) => w.economy?.level ?? 1, { ask: false });
   // (the tiers the crew's hull wears, its pods and dish, for the others to see: ships/looks.js's
   // SHOWS_FROM; said as 'hold:scanner', the same string while they're the same)
-  const worn = economy && kind ? (({ hold, scanner }) => `${hold}:${scanner}`)(tiersOf((key) => economy.owns(key), kind)) : '';
+  const worn = useWalletValue((w) => (w.economy && kind ? (({ hold, scanner }) => `${hold}:${scanner}`)(tiersOf((key) => w.economy.owns(key), kind)) : ''), { ask: false });
   const tiers = wornTiers(worn);
   const [marked, setMarked] = useState(0); // bumps when a standing or an oath changes
   useEffect(() => {
@@ -277,10 +279,14 @@ export function useOnlineState(where) {
     [summon, follow],
   );
 
-  // (marks() is read here, not each render: it counts up the war's points)
+  // (marks() is read here, not each render: it counts up the war's points;
+  // and again at each wallet change, heard here with no render: a war's
+  // points paid in may have made a rank)
   useEffect(() => {
-    client?.setProfile({ name, kind, loadout, build, looks, where, level, tiers: wornTiers(worn), marks: marks() });
-  }, [client, name, kind, loadout, build, looks, where, level, worn, marks, wallet, marked]);
+    const tell = () => client?.setProfile({ name, kind, loadout, build, looks, where, level, tiers: wornTiers(worn), marks: marks() });
+    tell();
+    return changes.subscribe(tell);
+  }, [client, name, kind, loadout, build, looks, where, level, worn, marks, changes, marked]);
 
   const keepName = (callsign) => {
     const next = cleanName(callsign) ?? name ?? randomCallsign();

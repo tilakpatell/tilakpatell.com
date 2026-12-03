@@ -30,7 +30,7 @@ import { TAB_KEY, readTab } from '../components/hangar/hangarRules';
 import { useSkills } from '../components/hangar/skills/useSkills';
 import { useOnline } from '../components/universe/online/useOnline';
 import EarnNote from '../components/universe/EarnNote';
-import { useEarn } from '../components/universe/useEarn';
+import { usePay } from '../components/universe/useEarn';
 import { goodStanding } from '../components/universe/economy';
 import { createPayLedger } from '../components/universe/earnRules';
 import { pocketOf, registerPocket } from '../components/expanse/pocket';
@@ -121,7 +121,7 @@ export default function Universe({ ask = false }) {
   useEffect(() => setKind(ship), [setKind, ship]);
   // the wallet (economy.js): what the scene pays for, a good standing
   // reached and an alliance made earn into it, with a note over the HUD
-  const { pay, note: earned } = useEarn({ client: online.client });
+  const { pay, notes: earned } = usePay({ client: online.client });
   // (a level is paid for once a visit: lost and won back with a shot at the
   // law and a hunter down, it's no living)
   const [stood] = useState(createPayLedger);
@@ -684,7 +684,7 @@ export default function Universe({ ask = false }) {
         </div>
       )}
       {crew && <Comms control={comms} crew={crew} reduced={reduced} />}
-      {!leaving && <EarnNote note={yardNote ?? earned} />}
+      {!leaving && <EarnNote note={yardNote} notes={earned} />}
       {ship && !leaving && !quiet && (
         <Suspense fallback={null}>
           <HangarPanel
