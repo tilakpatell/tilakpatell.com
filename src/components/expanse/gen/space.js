@@ -39,6 +39,7 @@ import { STATION_BASE, stationsOf } from './stations';
 import { addBodies, localFactions, systemAt } from './systems';
 import { factionBand } from './tables';
 import { THING_BASE, thingRow, thingsOf } from './things';
+import { regionFor } from './extras/region';
 
 // (appended systems stay CUBE_HALF from the middle, each way: cube.js, a leaf, since lane 4a's
 // lists need it too and importing this file from them would be a cycle)
@@ -154,7 +155,8 @@ export function fullSector(universe, sx, sy, sz, { things = true, lattice = thin
   sector.stations = stationsOf(sector);
   if (things) {
     const d = Math.max(Math.abs(sx), Math.abs(sy), Math.abs(sz));
-    const ctx = { sx, sy, sz, origin, seed, universe, systems: sector.systems, wonders: sector.wonders, beacons: sector.beacons, stations: sector.stations, outs, d, core: !d, gargantuan: g, arrivals: came, keeps: big.flatMap(gargantuanKeeps) };
+    // (region: the Expanse's region the sector's in, which shapes how much of each list it makes: extras/region.js)
+    const ctx = { sx, sy, sz, origin, seed, universe, systems: sector.systems, wonders: sector.wonders, beacons: sector.beacons, stations: sector.stations, outs, d, core: !d, gargantuan: g, arrivals: came, keeps: big.flatMap(gargantuanKeeps), region: regionFor(sx, sy, sz) };
     const made = thingsOf(ctx, extras, undefined, { lattice });
     sector.things = made.things;
     sector.extras = made.extras;
