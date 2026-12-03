@@ -32,7 +32,7 @@ export const REGION_SPAN = REGION_SIZE * SECTOR;
 
 // the Core keeps its own dark: nothing glows within CLEAR of the home sun,
 // and no gas comes nearer it than KEEP
-const CLEAR = [SECTOR * 0.5, SECTOR * 1.5];
+const CLEAR = [SECTOR * 0.75, SECTOR * 1.75]; // (past the Core sector's own corners)
 const KEEP = SECTOR * 1.5;
 const WARP = SECTOR; // how far a border wanders
 const RING = 3; // regions out that gasNear looks
