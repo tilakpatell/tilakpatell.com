@@ -338,7 +338,45 @@ export function square(ctx, s) {
     m.tone(tone);
     m.box('ashlar', { at: [s.at[0], top - 0.5, s.at[1]], size: [s.w + 0.5, 0.5, d + 0.5], turn });
     pyramid(ctx, { at: [s.at[0], top, s.at[1]], w: s.w, d, h: s.spire ?? s.w * 1.1, turn });
-  } else if (roof === 'gable') gable(ctx, { at: [s.at[0], top, s.at[1]], len: s.w, w: d, h: s.ridge ?? d * 0.55, turn, tone });
+  } else if (roof === 'gable') {
+    const rh = s.ridge ?? d * 0.55;
+    gable(ctx, { at: [s.at[0], top, s.at[1]], len: s.w, w: d, h: rh, turn, tone });
+    if (!ctx.far) {
+      // (its gables coped: a raised verge up each slope to a finial; chimney stacks astride the ridge; dormers in the slopes)
+      const c = Math.cos(turn);
+      const sn = Math.sin(turn);
+      const G = (u, v, y) => [s.at[0] + u * c + v * sn, top + y, s.at[1] - u * sn + v * c];
+      for (const end of [1, -1]) {
+        const u = end * (s.w / 2 + 0.1);
+        m.tone(TONES.pale);
+        for (const side of [1, -1]) m.beam('ashlar', G(u, side * (d / 2 + 0.3), -0.2), G(u, 0, rh + 0.25), 0.55, 0.5);
+        m.lathe('ashlar', { at: G(u, 0, rh + 0.2), profile: [[0.4, 0], [0.26, 0.5], [0.42, 0.85], [0.001, 2.2]], sides: 4 });
+      }
+      const stacks = Math.max(1, Math.round(s.w / 14));
+      for (let i = 0; i < stacks; i++) {
+        const u = -s.w / 2 + ((i + 0.5) / stacks) * s.w + 1.5;
+        m.tone(tone.map((k) => k * 0.92));
+        m.box('ashlar', { at: G(u, 0, rh - 1.2), size: [1.5, 4.4, 1.1], turn });
+        m.tone(TONES.pale);
+        m.box('ashlar', { at: G(u, 0, rh + 3.2), size: [1.8, 0.3, 1.4], turn });
+        m.tone(TONES.iron);
+        for (const k of [-0.45, 0.45]) m.box('iron', { at: G(u + k, 0, rh + 3.5), size: [0.42, 0.7, 0.42], turn });
+      }
+      const dorm = Math.max(2, Math.round(s.w / 8));
+      for (const side of [1, -1])
+        for (let i = 0; i < dorm; i++) {
+          const u = -s.w / 2 + ((i + 0.5) / dorm) * s.w;
+          const v = side * (d / 2) * 0.5;
+          const y = rh * 0.5 - 1.1;
+          const ft = side > 0 ? turn : turn + Math.PI;
+          m.tone(tone);
+          m.box('ashlar', { at: G(u, v, y), size: [1.6, 2.2, 1.9], turn });
+          gable(ctx, { at: G(u, v, y + 2.2), len: 1.9, w: 1.6, h: 1.0, turn: turn + Math.PI / 2, overhang: 0.2, tone });
+          const [gx, gy, gz] = G(u, v, y + 0.35);
+          windowAt(ctx, { at: [gx + Math.sin(ft) * 0.97, gy, gz + Math.cos(ft) * 0.97], turn: ft, w: 0.7, h: 1.5, lights: 1, depth: 0.14, fw: 0.1, lit: 0.1 + ctx.rng() * 0.85, segs: 2 });
+        }
+    }
+  }
   // the corner turrets, standing proud of the corners
   if (s.turrets) {
     const c = Math.cos(turn);
@@ -433,6 +471,26 @@ export function hall(ctx, s) {
   }
   // the roof, its gables, and a great window in each gable end
   gable(ctx, { at: [s.at[0], base + s.h, s.at[1]], len: s.len, w: s.w, h: s.roof?.h ?? s.w * 0.75, turn: turn + 0, overhang: 0.9, tone });
+  // along each eave between the pinnacles a corbelled parapet, battlemented; and at the hall’s four corners an
+  // eight-sided stair turret under a small spire, which is what frames its long front from across the lake
+  for (const side of [1, -1]) {
+    const v = side * (s.w / 2 + 0.25);
+    const a = P(-s.len / 2, v);
+    const b = P(s.len / 2, v);
+    if (!ctx.far) {
+      const ft = side > 0 ? turn : turn + Math.PI;
+      const out = [Math.sin(ft), Math.cos(ft)];
+      corbelTable(m, { from: a, to: b, y: base + s.h + 0.1, out, tone });
+      m.tone(tone);
+      const mid = P(0, v + side * 0.3);
+      m.box('ashlar', { at: [mid[0], base + s.h + 0.1, mid[1]], size: [s.len, 0.9, 0.45], turn });
+      merlonRun(ctx, P(-s.len / 2, v + side * 0.3), P(s.len / 2, v + side * 0.3), base + s.h + 1, tone);
+    }
+    for (const end of [1, -1]) {
+      const [tx, tz] = P(end * (s.len / 2 + 0.2), side * (s.w / 2 + 0.2));
+      tower(ctx, { at: [tx, tz], base, r: 1.9, h: s.h + 7, roof: 'cone', cone: { h: 7, flare: 1.15, overhang: 0.35 }, sides: 8, tone: s.tone ?? 'pale', windows: { rows: [8, 15, 22, s.h + 3.5], per: 2, w: 0.5, h: 1.6 } });
+    }
+  }
   // a flèche astride the ridge: an eight-sided lantern of lead, louvred, under a needle of a spire
   if (s.fleche && !ctx.far) {
     const ry = base + s.h + (s.roof?.h ?? s.w * 0.75);
