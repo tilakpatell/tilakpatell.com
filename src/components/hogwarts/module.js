@@ -93,7 +93,7 @@ import { createQuidditch } from './play/snitch';
 import { createCards } from './play/glow';
 import { createSaid } from './play/said';
 import { createLessons } from './play/lessons';
-import { practiceSet } from './play/props';
+import { makeProp, practiceSet } from './play/props';
 import { createFeel } from '../../lib/three/feel';
 import { ARRIVE, parseAt } from './rules/clock';
 import { HALF, placeById } from './rules/places';
@@ -106,6 +106,7 @@ import { createNight } from './play/night';
 import { createSchool } from './play/school';
 import { createNoticeBoard, noticesFor } from './world/noticeBoard';
 import { createRoad } from './world/hogsmeade/road';
+import { createLandmarkPlay } from './world/landmarkPlay';
 import { createCurfew } from './play/curfew';
 import { createPresence } from './play/presence';
 import { createCardSpots } from './play/cards';
@@ -188,7 +189,7 @@ const RUN = 3.6; // m/s on foot past which a run is heard down a corridor
 export default {
   id: 'hogwarts',
   shading: 'nodes',
-  mb: 23,
+  mb: 35,
   label: 'Hogwarts: the castle on its crag over the Black Lake, its grounds, the lake and the forest’s edge',
   async create(rt, props = {}) {
     const reduced = Boolean(props.reduced);
@@ -214,7 +215,7 @@ export default {
     // a stair’s step near the height you were at); a room has its own (rooms/host.js)
     let lastY = null;
     // (the castle’s standing parts once; the gates, which open and shut, each frame)
-    const castleWalls = solidsOf(grounds.castle?.colliders ?? []);
+    const castleWalls = solidsOf([...(grounds.castle?.colliders ?? []), ...(grounds.landmarks?.colliders ?? [])]);
     const ground = {
       floorAt: (x, z) => grounds.groundAt(x, z, lastY),
       level: 0,
@@ -251,6 +252,7 @@ export default {
     const wand = createWand({ rt, scene, camera, house, houseName: school.house, floorAt, tell, feel, learnt: school.learnt });
     const carried = new Set(scene.children.filter((o) => !mine.has(o)));
     wand.place(practiceSet({ at: start.at, yaw: start.yaw, floorAt, house, rt }));
+    const marks = createLandmarkPlay({ grounds, wand, walker, feel, tell, houseOf: () => school.house ?? arrival.save.house ?? 'gryffindor', makeStone: () => makeProp('stone', { house, rt }), floorAt });
 
     // the notice board (Lane F, world/noticeBoard.js): to the right of where
     // you come up from the boats, past the practice set, turned to face you
@@ -286,10 +288,10 @@ export default {
     const air = createCards({ count: 400, parent: scene });
     for (const o of scene.children) if (o === air.mesh || o === air.group) carried.add(o);
     const broom = createBroom({ rt, scene, camera, house, floorAt, level: 0, solids: castleWalls, bounds: { x0: BOUNDS.x0 - 150, x1: BOUNDS.x1 + 150, z0: BOUNDS.z0 - 150, z1: BOUNDS.z1 + 150 }, feel, reduced, cards: air });
-    // (a match on the pitch's place on the lawn, until the grounds' second task builds its hoops and stands there)
+    // (a match on the grounds’ pitch, its stands’ tiers the crowd’s seats: world/grounds/pitch.js; the stage only if there’s none)
     const said = createSaid({ rt, camera, tell });
     const pitchAt = placeById('pitch').at;
-    const quidditch = createQuidditch({ rt, scene, camera, house, broom, cards: air, feel, tier, tell, said, stage: { at: [pitchAt[0], grounds.groundAt(pitchAt[0], pitchAt[1]) + 0.15, pitchAt[1]], yaw: 0 } });
+    const quidditch = createQuidditch({ rt, scene, camera, house, broom, cards: air, feel, tier, tell, said, pitch: grounds.pitch ?? null, stage: { at: [pitchAt[0], grounds.groundAt(pitchAt[0], pitchAt[1]) + 0.15, pitchAt[1]], yaw: 0 } });
     const BROOM_REACH = 2.4; // m: near enough the broom on the ground to get on it
     const broomThing = () => wand.things.get('broom');
     const nearBroom = () => {
@@ -601,6 +603,7 @@ export default {
         }
         if (out.toast) tell('toast', { text: out.toast });
         if (out.enter) enter(out.enter.room, { from: out.enter.from });
+        marks.after(out, s);
       },
       draw(f) {
         const r = f?.renderer ?? renderer;
@@ -745,6 +748,7 @@ export default {
         time: (h) => grounds.setHour(parseAt(h) ?? Number(h)),
         // (Lane A’s: s seconds into the first night’s dusk)
         dusk: (sec) => grounds.setHour(ARRIVE + sec / 60),
+        knot: marks.knock,
         cast: (spell, at) => wand.cast(spell, at),
         wand: () => wand.state(),
         curfew: () => curfew.state(),
