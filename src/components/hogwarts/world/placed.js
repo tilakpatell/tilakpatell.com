@@ -44,7 +44,9 @@ export function ringOf([cx, cz], n, r, seed = 5) {
 // turned so its length runs north–south and its door end faces the castle
 const [GX, GZ] = at('greenhouses');
 const BOATHOUSE = partById('boathouse');
-// (y: a height of its own where it isn’t the ground’s; solid: false where what the walk goes round is another file’s)
+// (y: a height of its own where it isn’t the ground’s; solid: false where what the walk goes round is another file’s;
+// reach: metres within which it is fetched, where that is nearer than LOAD_AT: the boathouse is under its cliff,
+// out of sight from the lawns)
 export const PLACED = [
   // (its door, on the model’s front, to the door’s place: the hut’s middle a little behind it)
   { model: 'hagrid-hut', at: [at('hut')[0] - 6.4, at('hut')[1]], yaw: E, solid: false },
@@ -53,7 +55,7 @@ export const PLACED = [
   ...[-22, 0, 22].map((dx) => ({ model: 'greenhouse', at: [GX + dx, GZ - 1], yaw: E, box: [24, 12], solid: dx !== 0, glass: true, cast: false })),
   ...ringOf(at('stone-circle'), 11, 10).map((p) => ({ model: 'standing-stone', ...p, r: 0.9 })),
   // the boathouse at the cliff’s foot, its boat arch to the lake, its slip running back to the stair’s foot
-  { model: 'boathouse', at: [BOATHOUSE.at[0], BOATHOUSE.at[1] + 2], y: -0.35, yaw: 0, box: [12, 18], solid: false, mirror: true },
+  { model: 'boathouse', at: [BOATHOUSE.at[0], BOATHOUSE.at[1] + 2], y: -0.35, yaw: 0, box: [12, 18], solid: false, mirror: true, reach: 200 },
   // the pitch’s towers, one in each gap between its stands (too far apart and too many to cast: `cast: false`)
   ...towersAt().map((t) => ({ model: 'stand', at: t.at, yaw: t.yaw, r: 4.2, cast: false })),
   // the first-years’ boats, moored along the jetty by the boathouse (castle/plan.js’s), each a little its own way
@@ -62,7 +64,7 @@ export const PLACED = [
     [-35.7, 70, 3.2],
     [-31.3, 74.5, -0.1],
     [-35.8, 78, 3.0],
-  ].map(([x, z, yaw]) => ({ model: 'boat', at: [x, z], y: -0.12, yaw, solid: false, cast: false })),
+  ].map(([x, z, yaw]) => ({ model: 'boat', at: [x, z], y: -0.12, yaw, solid: false, cast: false, reach: 200 })),
   // the station’s house behind its platform, and the Express at it (grounds/station.js’s frame)
   { model: 'station', at: [STATION_MODELS.house.at[0], STATION_MODELS.house.at[2]], y: STATION_MODELS.house.at[1], yaw: STATION_MODELS.house.yaw, solid: false },
   { model: 'express-engine', at: [STATION_MODELS.engine.at[0], STATION_MODELS.engine.at[2]], y: STATION_MODELS.engine.at[1], yaw: STATION_MODELS.engine.yaw, solid: false },
@@ -72,11 +74,13 @@ export const PLACED = [
 // metres from a prop its light cut takes over (three’s LOD switches it as it draws)
 export const NEAR = 70;
 // metres from a prop past which it is not drawn at all (the haze has it by then)
-export const GONE = 450;
+export const GONE = 320;
 // metres from a model’s place within which it is fetched
-export const LOAD_AT = 470;
+export const LOAD_AT = 330;
+// and within which its middle cut is fetched to stand in front of its light one
+export const CLOSE = 150;
 // and a set of them (the pitch’s towers, the greenhouses, the carriages, the stones), from its middle
-export const GONE_SET = 420;
+export const GONE_SET = 320;
 
 // A model as a mesh a material: its parts baked where they stand and merged by the material they wear, so
 // a carriage of ninety parts is the two or three draws its materials are. (An attribute not every part has
@@ -195,7 +199,8 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
   const fetchModel = (name) => {
     const mine = here.filter((q) => q.model === name);
     const many = mine.length > 2;
-    const cuts = many ? [farCut(name)] : [...new Set([nearCut(name), farCut(name)])];
+    // (the light cut alone to begin with: the middle cut is fetched when you come close, fetchNear below)
+    const cuts = [farCut(name)];
     return Promise.all(cuts.map((c) => Promise.resolve(load(fileOf(name, c))).catch(() => null)))
       .then((got) => {
         if (gone || !got[0]?.scene) return;
@@ -232,22 +237,50 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
             // (only the near cut casts: the cascades reach sixty metres, and the light cut would be drawn
             // into each of them for a shadow no one is near enough to see; only the light cut is mirrored)
             for (const { geometry, material } of f) o.add(dress(new THREE.Mesh(geometry, material), { cast: i === 0, mirror: Boolean(p.mirror) && i === flat.length - 1 }));
-            lod.addLevel(o, i === 0 ? 0 : NEAR);
+            lod.addLevel(o, 0);
           });
           // (and past GONE metres nothing: the station is not drawn from the castle, nor the hut from the pitch)
           lod.addLevel(new THREE.Object3D(), low ? GONE * 0.5 : GONE);
           group.add(lod);
+          stood.push({ name, p, lod });
         }
+        if (nearCut(name) !== farCut(name)) closer.add(name);
       })
       .catch(() => null);
   };
+  // the middle cut of a model you have come close to: fetched then, and put in front of its light cut
+  // (which draws from NEAR metres out, as before). From the lawn the boathouse’s and the Willow’s were
+  // two megabytes of the first download for cuts no one was within a furlong of.
+  const stood = [];
+  const closer = new Set();
+  const fetchNear = (name) =>
+    Promise.resolve(load(fileOf(name, nearCut(name))))
+      .then((gltf) => {
+        if (gone || !gltf?.scene) return;
+        const flat = flatten(gltf.scene);
+        for (const part of flat) made.push(part.geometry);
+        for (const { p, lod } of stood.filter((q) => q.name === name)) {
+          const o = new THREE.Group();
+          for (const { geometry, material } of flat) o.add(dress(new THREE.Mesh(geometry, p.glass ? glazed(material) : material), { cast: true, mirror: false }));
+          lod.levels[0].distance = NEAR;
+          lod.addLevel(o, 0);
+          // (the light cut casts nothing once the near one is there to)
+          lod.levels[1].object.traverse((m) => m.isMesh && (m.castShadow = false));
+        }
+      })
+      .catch(() => null);
   const waiting = new Set(models);
   const loading = [];
   const near = (x, z, within) => {
     for (const name of [...waiting]) {
-      if (!here.some((p) => p.model === name && Math.hypot(p.at[0] - x, p.at[1] - z) < within)) continue;
+      if (!here.some((p) => p.model === name && Math.hypot(p.at[0] - x, p.at[1] - z) < Math.min(within, p.reach ?? Infinity))) continue;
       waiting.delete(name);
       loading.push(fetchModel(name));
+    }
+    for (const name of [...closer]) {
+      if (!here.some((p) => p.model === name && Math.hypot(p.at[0] - x, p.at[1] - z) < CLOSE)) continue;
+      closer.delete(name);
+      loading.push(fetchNear(name));
     }
   };
   // what the walk goes round: a box turned with each, or a circle
