@@ -1190,18 +1190,6 @@
     "license": "CC0 1.0",
     "size": "1K"
   },
-  "hdri/music-dusk": {
-    "source": "https://polyhaven.com/a/belfast_sunset_puresky",
-    "id": "belfast_sunset_puresky",
-    "name": "Belfast Sunset (Pure Sky)",
-    "authors": [
-      "Greg Zaal",
-      "Dimitrios Savva",
-      "Jarod Guest"
-    ],
-    "license": "CC0 1.0",
-    "size": "512 × 256"
-  },
   "meshy/music/sitar": {
     "source": "https://www.meshy.ai",
     "id": "01a10aa0-bf62-7693-b875-9951bd17872e",

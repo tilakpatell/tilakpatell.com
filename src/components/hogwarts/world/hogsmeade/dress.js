@@ -6,7 +6,8 @@
 // under it, a cap on every sill, drifts against the walls. Into the
 // village’s buckets, in whatever frame the caller is in.
 //
-//   display(F, M, { id, x, w, y0, h, back, depth, seed, spare })  the goods in one bay: back wall, shelves, goods, glass (spare: fewer of them)
+//   display(F, M, { id, x, w, y0, h, back, depth, seed, spare, goods })  the goods in one bay: back wall, shelves, goods, glass (spare: fewer of them;
+//     goods: the frame the shelves and what is on them go in, F’s own by default, the window round them in F)
 //   lantern(F, M, x, y, z) → the lantern’s middle
 //   snowSlab(F, M, { len, L, a, at, ry, icicles, seed })  on a roof slab (./house.js’s slab, the same numbers)
 //   snowCap(F, M, x, y, z, w, d)   a cap of snow on something flat
@@ -204,7 +205,7 @@ const SHOWS = {
 const DRAPE = { honeydukes: '#7a2a4a', post: '#3a3a52', scrivenshaft: '#2a3a2e', gladrags: '#3a2a52', zonkos: '#8a3a1e', dervish: '#2a3a4a', tomes: '#3a2a22', puddifoot: '#a05a78', spintwitches: '#2a4a3a', pub: '#3a2a1c', plain: '#3a3028' };
 
 // the goods in one bay: the wall behind them, the floor of the window draped, shelves on brackets, the goods, the glass
-export function display(F, M, { id, x, w, y0, h, back, depth, seed = 1, spare = false }) {
+export function display(F, M, { id, x, w, y0, h, back, depth, seed = 1, spare = false, goods = F }) {
   const kind = KIND[id] ?? 'plain';
   const r = rndOf(seed);
   const rows = SHOWS[kind] ?? SHOWS.plain;
@@ -221,8 +222,8 @@ export function display(F, M, { id, x, w, y0, h, back, depth, seed = 1, spare = 
     const sd = k === 0 ? depth - 0.12 : Math.max(0.2, depth * 0.55 - k * 0.04);
     const sz = k === 0 ? back + depth / 2 : back + 0.04 + sd / 2;
     if (k > 0) {
-      F.box(M.show, x, sy - 0.03, sz, w - 0.06, 0.03, sd, { tint: tone('#6a4628') });
-      for (const e of [-1, 1]) F.box(M.show, x + e * (w / 2 - 0.1), sy - 0.14, back + 0.06, 0.03, 0.12, 0.05, { tint: tone(BRASS) });
+      goods.box(M.show, x, sy - 0.03, sz, w - 0.06, 0.03, sd, { tint: tone('#6a4628') });
+      for (const e of [-1, 1]) goods.box(M.show, x + e * (w / 2 - 0.1), sy - 0.14, back + 0.06, 0.03, 0.12, 0.05, { tint: tone(BRASS) });
     }
     // goods along the shelf, front row and (on the window’s floor) a row behind
     const lines = k === 0 && !spare ? [sz + sd * 0.22, sz - sd * 0.2] : [sz];
@@ -232,8 +233,8 @@ export function display(F, M, { id, x, w, y0, h, back, depth, seed = 1, spare = 
       while (cx < x + w / 2 - 0.26) {
         const what = rows[k][i++ % rows[k].length];
         const lift = li ? 0.1 : 0;
-        if (lift) F.box(M.show, cx + 0.1, sy, lz, 0.24, lift, 0.16, { tint: tone(DRAPE[kind]) });
-        const base = F;
+        if (lift) goods.box(M.show, cx + 0.1, sy, lz, 0.24, lift, 0.16, { tint: tone(DRAPE[kind]) });
+        const base = goods;
         cx += THINGS[what](dim === 1 ? base : dimmed(base, dim), M, r, cx, sy + lift, lz) + 0.03 + r() * 0.07;
       }
     }

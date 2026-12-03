@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILDINGS, SHACK, VILLAGE, buildingAt } from '../../rules/hogsmeade';
 import { fromRoom } from '../../rules/paths';
-import { EDGE, S, SITES, bounds, colliders, doorsOf, exitFor, floorAt, lamps, poses, site, spawn, spotsOf, streetFrame, terrainAt, walls, yawFacing } from './layout';
+import { EDGE, S, SITES, bounds, colliders, doorsOf, exitFor, floorAt, lamps, poses, site, spawn, spotsOf, streetFrame, terrainAt, walls, yawFacing, zonesOf } from './layout';
 
 const near = (a, b, eps = 1e-6) => Math.hypot(a[0] - b[0], a[1] - b[1]) < eps;
 // (a point turned back into the street’s frame: how far along, how far across)
@@ -128,5 +128,19 @@ describe('Hogsmeade’s set', () => {
       expect(poses[k].look).toHaveLength(3);
     }
     expect(yawFacing([0, -1])).toBeCloseTo(0);
+  });
+});
+
+describe('the houses’ near zones', () => {
+  const zones = zonesOf(SITES);
+  it('gives every house a zone, the Shack its own', () => {
+    for (const s of SITES) expect(zones[s.id]).toMatch(/^near:/);
+    expect(zones.shack).toBe('near:shack');
+  });
+  it('pairs the houses facing each other across the street, and no more', () => {
+    const by = {};
+    for (const s of SITES) (by[zones[s.id]] ??= []).push(streetFrame(s.at).along);
+    for (const [z, al] of Object.entries(by)) if (z !== 'near:shack') expect(Math.max(...al) - Math.min(...al)).toBeLessThanOrEqual(12);
+    expect(Object.keys(by).length).toBeLessThan(SITES.length);
   });
 });
