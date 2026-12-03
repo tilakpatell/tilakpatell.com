@@ -19,6 +19,7 @@
 //   PITCH_AT: { at: [x, y, z], yaw } where the pitch stands on the grounds
 //   STANDS: the six stands, as play/stands.js lays them (an angle round the oval, a house)
 //   createPitch({ house, materials, ground, tier }) → { group, pitch: { at, yaw, seats, built, box }, colliders, step(dt), dispose() }
+//   towersAt() → [{ at: [x, z], yaw }] where the towers between the stands stand, on the grounds (pure)
 //   seatsOf() → [{ from, to, house }] each stand’s tiers in the pitch’s frame (pure)
 
 import * as THREE from 'three';
@@ -27,6 +28,7 @@ import { abs, attribute, float, fract, mix, positionLocal, sin, smoothstep, unif
 import { createMesh } from '../castle/mesh';
 import { onColor } from '../../../../lib/three/hookNodes';
 import { TONES } from '../castle/materials';
+import { faced } from '../castle/relief';
 import { PITCH } from '../../rules/quidditch';
 import { placeById } from '../../rules/places';
 
@@ -62,6 +64,21 @@ const standAt = (a) => {
   const z = Math.sin(a) * RZ;
   return { x, z, yaw: Math.atan2(-x, -z) };
 };
+
+// The towers between the stands (world/placed.js stands the model there): one in each gap round the oval,
+// a little further out than the stands, turned to the pitch’s middle; in the world’s frame
+export function towersAt() {
+  const as = STANDS.map((s) => s.a).sort((a, b) => a - b);
+  const c = Math.cos(PITCH_AT.yaw);
+  const sn = Math.sin(PITCH_AT.yaw);
+  return as.map((a, i) => {
+    const next = i + 1 < as.length ? as[i + 1] : as[0] + Math.PI * 2;
+    const mid = (a + next) / 2;
+    const x = Math.cos(mid) * (RX + 7);
+    const z = Math.sin(mid) * (RZ + 7);
+    return { at: [PITCH_AT.at[0] + x * c + z * sn, PITCH_AT.at[2] - x * sn + z * c], yaw: Math.atan2(-x, -z) + PITCH_AT.yaw };
+  });
+}
 
 export function seatsOf() {
   const rows = [];
@@ -159,25 +176,59 @@ export function createPitch({ house = null, materials, ground, tier = 'high' } =
     }
     m.tone(TONES.timber);
     m.box('timber', { at: P(0, 0, -TIERS * 2.2 - 0.3), size: [WIDE, TALL + 2, 0.3], turn: yaw });
-    // the drape round its foot in the house’s colour, its trim along the top
-    cloth.tone(lin(robe));
-    cloth.box('cloth', { at: P(0, 0, 1.15), size: [WIDE + 0.4, LOW - 0.1, 0.12], turn: yaw });
-    for (const side of [-1, 1]) cloth.box('cloth', { at: P(side * (WIDE / 2 + 0.2), 0, -TIERS * 1.1 + 0.6), size: [0.12, LOW - 0.1, TIERS * 2.2 + 1.4], turn: yaw });
+    // the drape round its foot: canvas hung in pleats, a breadth of the house’s colour then a breadth of its
+    // trim, each pleat a fold in and out so the cloth takes the light as cloth; a band along its top and its middle
+    const fwd = [sn, 0, c];
+    const right = [c, 0, -sn];
+    const neg = (v) => v.map((k) => -k);
+    const drape = (from, to, y0, y1, want) => {
+      const L = Math.hypot(to[0] - from[0], to[1] - from[1]);
+      const n = Math.max(2, Math.round(L / 1.1));
+      const at = (t, out, y) => {
+        const u = from[0] + (to[0] - from[0]) * t;
+        const v = from[1] + (to[1] - from[1]) * t;
+        const q = P(u, y, v);
+        return [q[0] + want[0] * out, y, q[2] + want[2] * out];
+      };
+      for (let i = 0; i < n; i++) {
+        cloth.tone(lin(i % 4 < 2 ? robe : trim).map((k) => k * (i % 2 ? 0.86 : 1)));
+        const [t0, tm, t1] = [i / n, (i + 0.5) / n, (i + 1) / n];
+        faced(cloth, 'cloth', at(t0, 0, y0), at(tm, 0.22, y0), at(tm, 0.22, y1), at(t0, 0, y1), want);
+        faced(cloth, 'cloth', at(tm, 0.22, y0), at(t1, 0, y0), at(t1, 0, y1), at(tm, 0.22, y1), want);
+      }
+    };
+    const back = -TIERS * 2.2 - 0.5;
+    drape([-WIDE / 2 - 0.2, 1.15], [WIDE / 2 + 0.2, 1.15], 0, LOW - 0.1, fwd);
+    drape([-WIDE / 2 - 0.2, back], [WIDE / 2 + 0.2, back], 0, LOW + 0.4, neg(fwd));
+    drape([WIDE / 2 + 0.2, back], [WIDE / 2 + 0.2, 1.15], 0, LOW - 0.1, right);
+    drape([-WIDE / 2 - 0.2, back], [-WIDE / 2 - 0.2, 1.15], 0, LOW - 0.1, neg(right));
     cloth.tone(lin(trim));
-    cloth.box('cloth', { at: P(0, LOW - 0.4, 1.2), size: [WIDE + 0.45, 0.4, 0.14], turn: yaw });
-    cloth.box('cloth', { at: P(0, LOW * 0.45, 1.2), size: [WIDE + 0.45, 0.3, 0.14], turn: yaw });
-    // the roof: a tall spire of canvas over the top tier in the colour, the trim round its eave
-    cloth.tone(lin(robe));
+    cloth.box('cloth', { at: P(0, LOW - 0.4, 1.3), size: [WIDE + 0.9, 0.4, 0.3], turn: yaw });
+    cloth.box('cloth', { at: P(0, LOW * 0.45, 1.3), size: [WIDE + 0.9, 0.3, 0.3], turn: yaw });
+    // the roof: a tall spire of canvas over the top tier, in gores of the colour and the trim, each sagging
+    // a little between its eave and the point as a tent’s does; the trim round its eave
     const ry = TALL + 2;
     const rd = TIERS * 2.2 + 1.4;
     const apex = P(0, ry + 9.5, -rd / 2 + 0.7);
     const eaves = [P(-WIDE / 2 - 0.6, ry, 0.9), P(WIDE / 2 + 0.6, ry, 0.9), P(WIDE / 2 + 0.6, ry, -rd + 0.5), P(-WIDE / 2 - 0.6, ry, -rd + 0.5)];
-    for (let e = 0; e < 4; e++) cloth.tri('cloth', eaves[e], eaves[(e + 1) % 4], apex);
+    const mixP = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    for (let e = 0; e < 4; e++) {
+      const [a, b] = [eaves[e], eaves[(e + 1) % 4]];
+      const gores = e % 2 === 0 ? 8 : 4;
+      for (let j = 0; j < gores; j++) {
+        cloth.tone(lin(j % 2 ? trim : robe));
+        const e0 = mixP(a, b, j / gores);
+        const e1 = mixP(a, b, (j + 1) / gores);
+        const sag = (q) => {
+          const mid = mixP(q, apex, 0.5);
+          return [mid[0], mid[1] - 0.9, mid[2]];
+        };
+        cloth.quad('cloth', e0, e1, sag(e1), sag(e0));
+        cloth.tri('cloth', sag(e0), sag(e1), apex);
+      }
+    }
     cloth.tone(lin(trim));
     for (let e = 0; e < 4; e++) cloth.beam('cloth', eaves[e], eaves[(e + 1) % 4], 0.35, 0.3);
-    // the skirt round the tower’s legs on the other three sides, so it stands as a tower and not a frame
-    cloth.tone(lin(robe));
-    cloth.box('cloth', { at: P(0, 0, -TIERS * 2.2 - 0.5), size: [WIDE + 0.4, LOW + 0.4, 0.12], turn: yaw });
     // the pennant on the spire’s point, free to stir
     {
       const top = apex;

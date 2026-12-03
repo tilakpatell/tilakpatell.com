@@ -8,7 +8,7 @@
 // the swap.
 //
 //   createCastle({ house, tier, ground }) → {
-//     group (the near castle), far (the far castle’s mesh), bridge: { group, frame },
+//     group (the near castle), far (the far castle’s mesh), mirror (the far castle again, for the lake’s mirror), bridge: { group, frame },
 //     materials, colliders (plan.js’s footprints), floors (its decks and stairs), doors (plan.js’s DOORS),
 //     update(dt, camera, { hour, night, snow, wet }), near (whether the near castle is the one drawn),
 //     stats: { near: triangles, far: triangles, draws }, ready, dispose() }
@@ -29,6 +29,7 @@ const MATS = ['ashlar', 'rubble', 'slate', 'lead', 'glass', 'timber', 'iron', 'p
 const MODELLED = new Set(['glasshouse', 'boathouse']);
 const PERIOD = 4.2; // s a swing there and back: a pendulum about four metres long
 const SWING = 0.16; // radians each way
+const SHADOW_NEAR = 190; // m from the castle’s middle within which it casts
 const HYSTERESIS = 25; // m: the swap back to near waits this much closer, so it never flickers on the line
 
 export function handAngles(hour) {
@@ -134,11 +135,22 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
     group.visible = near;
     far.mesh.visible = !near;
   };
+  // the castle the lake mirrors: the far castle’s one draw, always (grounds.js puts it on the mirror’s
+  // layer alone). The near castle, mirrored, was drawn a second time every frame for a picture the
+  // water ripples to pieces.
+  const mirror = new THREE.Mesh(far.mesh.geometry, far.mesh.material);
+  mirror.name = 'hogwarts:castle:mirror';
+  // and it casts only from near by: the cascades reach sixty metres from the eye, and from the lawn it
+  // was drawn into each of them for shadows that fall nowhere in them
+  const casters = [];
+  group.traverse((o) => o.isMesh && o.castShadow && casters.push(o));
+  let casting = true;
   show();
 
   return {
     group,
     far: far.mesh,
+    mirror,
     bridge: { group: bridge, frame, from: spec.from, to: spec.to },
     materials,
     colliders: footprints(),
@@ -155,6 +167,11 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
       materials.set({ night, snow, wet });
       if (camera && reach > 0) {
         const d = Math.hypot(camera.position.x - centre[0], camera.position.z - centre[1]);
+        const cast = d < (casting ? SHADOW_NEAR + HYSTERESIS : SHADOW_NEAR);
+        if (cast !== casting) {
+          casting = cast;
+          for (const o of casters) o.castShadow = cast;
+        }
         const want = near ? d < reach : d < reach - HYSTERESIS;
         if (want !== near) {
           near = want;

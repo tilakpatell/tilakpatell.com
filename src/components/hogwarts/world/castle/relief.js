@@ -14,6 +14,7 @@
 //   portal(m, { at, turn, w, h, orders, depth, steps, mat })   a door’s orders, its jambs’ plinths and its steps
 //   dressBox(m, { at, w, d, h, turn, rows, buttress, cornice }) / dressRound(m, { at, r, h, sides, rows })
 //   bayAt(m, { at, turn, w, h }) / roundel(m, { at, turn, r, fw, depth })
+//   faced(m, mat, a, b, c, d, want)   a quad whose outside is toward `want`
 
 import { archOutline } from './mesh';
 import { TONES } from './materials';
@@ -49,7 +50,7 @@ function frameOf(at, turn) {
 }
 
 // a quad whose outside is toward `want`, whichever way its corners were given
-function faced(m, mat, a, b, c, d, want) {
+export function faced(m, mat, a, b, c, d, want) {
   if (dot(cross(sub(b, a), sub(d, a)), want) < 0) m.quad(mat, b, a, d, c);
   else m.quad(mat, a, b, c, d);
 }

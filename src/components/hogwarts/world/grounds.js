@@ -153,8 +153,9 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   since = performance.now();
   const castle = createCastle({ house, tier, ground: heightAt });
   scene.add(castle.group, castle.far);
-  castle.far.layers.enable(REFLECTED);
-  castle.group.traverse((o) => o.isMesh && o.layers.enable(REFLECTED));
+  // (the lake mirrors the castle’s light silhouette, castle.mirror, never the near one)
+  scene.add(castle.mirror);
+  castle.mirror.layers.set(REFLECTED);
   // the hut, the Willow, the greenhouses, the stone circle and the station, where the films put them
   const placed = createPlaced({ load: (url) => rt.assets.gltf(url), tier, ground: heightAt, onMesh: (o) => o.layers.enable(REFLECTED) });
   scene.add(placed.group);

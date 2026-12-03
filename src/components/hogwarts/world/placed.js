@@ -7,7 +7,8 @@
 // loaded through the world’s loader at the cut the tier asks and stood on
 // the ground; what the walk goes round is each one’s footprint.
 //
-//   PLACED: [{ model, at: [x, z], yaw, s?, box?: [w, d] (along the model’s own x and z) | r }] (pure: where each stands)
+//   PLACED: [{ model, at: [x, z], yaw, s?, box?: [w, d] (along the model’s own x and z) | r, y?, solid?, cast?, mirror? }] (pure: where each stands)
+//   flatten(scene) → [{ geometry, material }] a model as a mesh a material
 //   ringOf(at, n, r, seed) → [{ at, yaw, s, tilt }] a ring of stones (pure)
 //   createPlaced({ load, tier, ground, onMesh }) → { group, colliders: [{ kind, at, … }], ready, dispose() }
 
@@ -17,6 +18,7 @@ import { fileOf, tierFor } from './heroes';
 import { placeById } from '../rules/places';
 import { partById } from './castle/plan';
 import { STATION_MODELS } from './grounds/station';
+import { towersAt } from './grounds/pitch';
 
 const at = (id) => placeById(id).at;
 const E = Math.PI / 2;
@@ -49,7 +51,9 @@ export const PLACED = [
   ...[-22, 0, 22].map((dx) => ({ model: 'greenhouse', at: [GX + dx, GZ - 1], yaw: E, box: [24, 12], solid: dx !== 0 })),
   ...ringOf(at('stone-circle'), 11, 10).map((p) => ({ model: 'standing-stone', ...p, r: 0.9 })),
   // the boathouse at the cliff’s foot, its boat arch to the lake, its slip running back to the stair’s foot
-  { model: 'boathouse', at: [BOATHOUSE.at[0], BOATHOUSE.at[1] + 2], y: -0.35, yaw: 0, box: [12, 18], solid: false },
+  { model: 'boathouse', at: [BOATHOUSE.at[0], BOATHOUSE.at[1] + 2], y: -0.35, yaw: 0, box: [12, 18], solid: false, mirror: true },
+  // the pitch’s towers, one in each gap between its stands (too far apart and too many to cast: `cast: false`)
+  ...towersAt().map((t) => ({ model: 'stand', at: t.at, yaw: t.yaw, r: 4.2, cast: false })),
   // the station’s house behind its platform, and the Express at it (grounds/station.js’s frame)
   { model: 'station', at: [STATION_MODELS.house.at[0], STATION_MODELS.house.at[2]], y: STATION_MODELS.house.at[1], yaw: STATION_MODELS.house.yaw, solid: false },
   { model: 'express-engine', at: [STATION_MODELS.engine.at[0], STATION_MODELS.engine.at[2]], y: STATION_MODELS.engine.at[1], yaw: STATION_MODELS.engine.yaw, solid: false },
@@ -60,6 +64,8 @@ export const PLACED = [
 export const NEAR = 70;
 // metres from a prop past which it is not drawn at all (the haze has it by then)
 export const GONE = 620;
+// and a set of them (the pitch’s towers, the greenhouses, the carriages, the stones), from its middle
+export const GONE_SET = 420;
 
 // A model as a mesh a material: its parts baked where they stand and merged by the material they wear, so
 // a carriage of ninety parts is the two or three draws its materials are. (An attribute not every part has
@@ -147,14 +153,22 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
           for (const f of flat) for (const part of f ?? []) made.push(part.geometry);
           // (a model stood many times, the stones: its light cut, a mesh a material instanced, a draw however many)
           if (many) {
+            // (the set under one LOD at its middle, so past GONE_SET metres from it none of it is drawn)
+            const mid = mine.reduce((a, p) => [a[0] + p.at[0] / mine.length, a[1] + p.at[1] / mine.length], [0, 0]);
+            const set = new THREE.LOD();
+            set.position.set(mid[0], ground(mid[0], mid[1]), mid[1]);
+            const back = new THREE.Matrix4().makeTranslation(-set.position.x, -set.position.y, -set.position.z);
+            const near = new THREE.Group();
             for (const { geometry, material } of flat[0]) {
               const inst = new THREE.InstancedMesh(geometry, material, mine.length);
-              mine.forEach((p, i) => inst.setMatrixAt(i, frame(p)));
+              mine.forEach((p, i) => inst.setMatrixAt(i, back.clone().multiply(frame(p))));
               inst.instanceMatrix.needsUpdate = true;
               inst.computeBoundingSphere();
-              dress(inst, { cast: mine.length < 8 });
-              group.add(inst);
+              near.add(dress(inst, { cast: mine.length < 8 && mine[0].cast !== false, mirror: false }));
             }
+            set.addLevel(near, 0);
+            set.addLevel(new THREE.Object3D(), GONE_SET);
+            group.add(set);
             return;
           }
           for (const p of mine) {
@@ -165,7 +179,7 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
               const o = new THREE.Group();
               // (only the near cut casts: the cascades reach sixty metres, and the light cut would be drawn
               // into each of them for a shadow no one is near enough to see; only the light cut is mirrored)
-              for (const { geometry, material } of f) o.add(dress(new THREE.Mesh(geometry, material), { cast: i === 0, mirror: i === flat.length - 1 }));
+              for (const { geometry, material } of f) o.add(dress(new THREE.Mesh(geometry, material), { cast: i === 0, mirror: Boolean(p.mirror) && i === flat.length - 1 }));
               lod.addLevel(o, i === 0 ? 0 : NEAR);
             });
             // (and past GONE metres nothing: the station is not drawn from the castle, nor the hut from the pitch)
