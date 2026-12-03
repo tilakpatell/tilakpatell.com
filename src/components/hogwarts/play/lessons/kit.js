@@ -63,7 +63,14 @@ export function furniture(kind, { house = null, w = 1.4, d = 0.7, h = 0.8, colou
     if (kind === 'bench') parts.push(box(w, 0.04, d * 0.9, 0, h * 0.35, 0, '#4a321f'));
   } else if (kind === 'platform') {
     // the duelling stage: a long table, its runner down the middle
+    // (and its boards, the runner’s gold edges and a skirt to the floor along its sides: the plain
+    // table and its strip of red read from the end as a flat red shape laid on the grass)
     parts.push(box(w, 0.12, d, 0, h, 0, colour), box(w * 0.98, 0.01, d * 0.4, 0, h + 0.065, 0, '#7a1f1f'), ...legs(w, d, h, '#4a321f'));
+    for (let z = -d / 2 + 0.45; z < d / 2 - 0.2; z += 0.45) parts.push(box(w * 0.996, 0.004, 0.012, 0, h + 0.061, z, '#3a2616'));
+    for (const sx of [-1, 1]) parts.push(box(0.035, 0.014, d * 0.4, (sx * w * 0.98) / 2, h + 0.068, 0, '#b08a3a'));
+    for (const sz of [-1, 1]) parts.push(box(w * 0.98, 0.014, 0.035, 0, h + 0.068, (sz * d * 0.4) / 2, '#b08a3a'));
+    for (const sx of [-1, 1]) parts.push(box(0.025, h - 0.03, d * 0.99, (sx * (w + 0.03)) / 2, (h - 0.03) / 2, 0, '#4a1414'));
+    parts.push(box(w * 1.04, 0.04, d * 1.01, 0, h - 0.05, 0, '#3e2a1a'));
   } else if (kind === 'wardrobe') {
     parts.push(box(w, h, d, 0, h / 2, 0, colour), box(w * 1.06, 0.08, d * 1.08, 0, h + 0.04, 0, '#3e2a1a'), box(0.02, h * 0.9, 0.02, 0, h / 2, d / 2 + 0.01, '#2a1c12'));
     for (const x of [-0.06, 0.06]) parts.push(box(0.03, 0.12, 0.04, x, h * 0.55, d / 2 + 0.02, '#b08a3a'));
