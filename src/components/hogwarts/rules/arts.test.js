@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE, BROKEN, artOf, backfires, cast, guard, lands, reach, side, why } from './arts';
+import { BASE, BROKEN, NEUTRAL, artOf, backfires, cast, guard, lands, modsOf, reach, side, why } from './arts';
 import { SHIELD } from './spells';
 
 const bolt = (spell, dir = -1, owner = 'foe') => ({ spell, x: 0.5, dir, owner, back: false });
@@ -101,5 +101,14 @@ describe('a bolt landing', () => {
   it('knows every spell a duel can carry', () => {
     for (const id of [...BASE, 'spinacorda', 'nocticula', 'fulgur', 'vinculum', 'mutesco', 'larvaris', 'contraria', 'finite', 'murus', 'celeritas']) expect(artOf(id)).toBeTruthy();
     expect(artOf('lumos')).toBeNull();
+  });
+});
+
+describe('a duellist’s house', () => {
+  it('changes nothing until the houses’ table is read, and scales a price when it does', () => {
+    expect(modsOf('slytherin')).toEqual(NEUTRAL);
+    expect(modsOf('nowhere')).toEqual(NEUTRAL);
+    expect(cast(side(), 'spinacorda', 0, { mods: { recover: 1, darkCost: 0.5 } }).price.points).toBe(5);
+    expect(cast(side(), 'spinacorda', 0).price.points).toBe(10);
   });
 });

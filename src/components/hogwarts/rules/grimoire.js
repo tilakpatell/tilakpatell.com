@@ -89,7 +89,7 @@ export const FOUND = [
     price: { read: true },
     does: 'A false Stupefy. To them it looks and sounds like the real one, and does nothing if it lands.',
     costs: 'If they throw it back on the beat it turns real, and it’s coming for you.',
-    where: { room: 'potions', ahead: 3, left: 1.4 },
+    where: { room: 'potions', ahead: 3, left: 0.6 },
     hint: 'Behind the jars in the Potions dungeon, label side in',
     page: 'A jar with nothing in it and a label turned to the wall. On the back of the label, a word in a neat hand.',
     look: 'mask', sound: 'stupefy',

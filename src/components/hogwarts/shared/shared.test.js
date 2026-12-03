@@ -6,7 +6,7 @@ import * as duel from './duel';
 // reads Hogwarts through it knows what it may lean on
 const FACE = [
   [castle, ['CASTLE_SIZE', 'castleParts']],
-  [duel, ['BASE', 'CARRY', 'DUEL', 'artOf', 'backfires', 'castArt', 'foundById', 'lands', 'reach', 'side', 'why']],
+  [duel, ['BASE', 'CARRY', 'DUEL', 'NEUTRAL', 'artOf', 'backfires', 'castArt', 'foundById', 'lands', 'modsOf', 'reach', 'side', 'why']],
 ];
 
 describe('hogwarts/shared', () => {

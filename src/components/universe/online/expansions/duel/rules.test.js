@@ -9,7 +9,7 @@ const kitted = (k = []) => act(init(), 'kit', [{ k, night: false }]).state;
 
 describe('the wire', () => {
   it('reads what it knows and clamps it, and turns the rest away', () => {
-    expect(read({ t: 'ask', n: 5, to: YOU.id, k: ['fulgur', 'lumos', 'fulgur', 'murus', 'finite', 'mutesco'] })).toEqual({ t: 'ask', n: 5, to: YOU.id, k: ['fulgur', 'murus', 'finite'] });
+    expect(read({ t: 'ask', n: 5, to: YOU.id, k: ['fulgur', 'lumos', 'fulgur', 'murus', 'finite', 'mutesco'] })).toEqual({ t: 'ask', n: 5, to: YOU.id, k: ['fulgur', 'murus', 'finite'], h: null });
     expect(read({ t: 'c', n: 5, i: 2, s: 'stupefy', r: 1, ms: 1234.4 })).toEqual({ t: 'c', n: 5, i: 2, s: 'stupefy', r: 1, ms: 1234 });
     expect(read({ t: 'c', n: 5, i: 2, s: 'lumos', r: 1, ms: 1 })).toBeNull();
     expect(read({ t: 'c', n: 5, i: 0, s: 'stupefy', r: 1, ms: 1 })).toBeNull();
@@ -71,3 +71,14 @@ describe('what the GUI shows', () => {
   });
 });
 
+
+describe('a house', () => {
+  it('is one of the four or nothing on the wire, and travels with the challenge and the answer', () => {
+    expect(read({ t: 'ask', n: 5, to: YOU.id, k: [], h: 'slytherin' }).h).toBe('slytherin');
+    expect(read({ t: 'ask', n: 5, to: YOU.id, k: [], h: 'durmstrang' }).h).toBeNull();
+    expect(read({ t: 'yes', n: 5, k: [], h: { darkCost: 0 } }).h).toBeNull();
+    const s = act(init(), 'kit', [{ k: [], house: 'ravenclaw' }]).state;
+    expect(act(s, 'ask', [YOU.id]).send[0].data.h).toBe('ravenclaw');
+    expect(act(s, 'ask', [YOU.id]).state.duel.houses).toEqual({ a: 'ravenclaw', b: null });
+  });
+});

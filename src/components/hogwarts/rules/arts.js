@@ -14,8 +14,15 @@
 //   BASE: the wheel’s three
 //   why(side, id, t, { carry }) → null (it may) or why not: 'unknown',
 //     'cooling', 'bound', 'still' (a ward of your own is up), 'hushed', 'once'
-//   cast(side, id, t, { night }) → { side, bolt: boolean, fizzle: boolean, price }
-//     (fizzle: Nocticula by day: the cooldown spent and nothing else)
+//   cast(side, id, t, { night, mods }) → { side, bolt: boolean, fizzle: boolean, price }
+//     (fizzle: Nocticula by day: the cooldown spent and nothing else; a price
+//     in points scaled by the caster’s mods.darkCost)
+//   NEUTRAL, modsOf(house) → a duellist’s modifiers: { recover (× the time
+//     a stun keeps you down), darkCost (× what a dark spell costs in points) }.
+//     The seam for the houses’ traits (rules/houses.js, the houses lane’s,
+//     not yet in): every house neutral until that table is read here. A
+//     player duel reads a duellist’s house from their word and their mods
+//     from this table, never a number off the wire.
 //   backfires(seed, who, i, id) → whether this cast goes off in the hand
 //   guard(side, t) → what stands round a duellist now: 'mirror', 'wall', 'beat', 'up' or null
 //   reach(side, bolt, t) → { how: 'back' | 'blocked' | 'broken' | 'hit', side, bolt }
@@ -28,6 +35,12 @@ import { foundById } from './grimoire';
 
 export const BASE = ['expelliarmus', 'stupefy', 'protego'];
 export const BROKEN = 4; // s a broken shield takes to come back
+
+export const NEUTRAL = Object.freeze({ recover: 1, darkCost: 1 });
+const HOUSES = ['gryffindor', 'hufflepuff', 'ravenclaw', 'slytherin'];
+// (one row a house, all neutral until the houses lane's table: its TRAITS[house].recover and .darkCost go here)
+const MODS = Object.fromEntries(HOUSES.map((h) => [h, NEUTRAL]));
+export const modsOf = (house) => MODS[house] ?? NEUTRAL;
 
 export const side = () => ({ ready: {}, shield: null, wall: null, ward: null, bound: 0, hushed: 0, quick: 0, used: {} });
 
@@ -56,11 +69,12 @@ export function why(s, id, t, { carry = [] } = {}) {
   return null;
 }
 
-export function cast(s, id, t, { night = false } = {}) {
+export function cast(s, id, t, { night = false, mods = NEUTRAL } = {}) {
   const art = artOf(id);
+  const price = art.price.points ? { ...art.price, points: Math.round(art.price.points * (mods.darkCost ?? 1)) } : art.price;
   const quick = t < s.quick ? 0.5 : 1;
   const next = { ...s, ready: { ...s.ready, [id]: t + art.cooldown * quick }, used: { ...s.used, [id]: (s.used[id] ?? 0) + 1 } };
-  if (art.price.night && !night) return { side: next, bolt: false, fizzle: true, price: art.price };
+  if (art.price.night && !night) return { side: next, bolt: false, fizzle: true, price };
   if (art.price.open) next.ready.protego = Math.max(next.ready.protego ?? 0, t + art.price.open);
   const d = art.duel;
   if (d.kind === 'shield') next.shield = t;
@@ -70,7 +84,7 @@ export function cast(s, id, t, { night = false } = {}) {
     next.bound = 0;
     next.hushed = 0;
   } else if (d.self === 'quick') next.quick = t + (d.up ?? 3);
-  return { side: next, bolt: d.kind === 'bolt', fizzle: false, price: art.price };
+  return { side: next, bolt: d.kind === 'bolt', fizzle: false, price };
 }
 
 // one cast in `backfire`, by the duel’s seed, the side and the cast’s count:

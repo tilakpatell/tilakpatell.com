@@ -12,6 +12,7 @@ import WandCard, { Scarf } from './hud/WandCard';
 import WordCard from './hud/WordCard';
 import SpellWheel from './hud/SpellWheel';
 import { houseColours } from './rules/sorting';
+import { spellById } from './rules/spells';
 import './hud/match.css';
 import Night from './hud/Night';
 import Binder from './hud/Binder';
@@ -70,6 +71,8 @@ const LESSON_ITEMS = [
   ['patronus', 'The Patronus'],
 ];
 // the quests a lesson is, for Things to do’s “Go there” (until the term sends you to their rooms)
+// the wheel's spells whose keys cast what you carry in a duel (play/duelists.js, play/lessons/duel.js)
+const CARRIED_KEYS = ['lumos', 'leviosa', 'alohomora'];
 const LESSON_FOR = { flying: 'flying', feather: 'charms', potion: 'potions', mandrakes: 'herbology', buckbeak: 'buckbeak', duel: 'duel', boggart: 'boggart' };
 export default function HogwartsWorld() {
   const { pathname } = useLocation();
@@ -120,7 +123,8 @@ export default function HogwartsWorld() {
   const chip = useRef(null);
   const { unlock, unlocked } = useAchievements();
   const [bookOpen, setBookOpen] = useState(false);
-  const [grim, setGrim] = useState(null); // (play/grimoire.js’s view: what’s found, carried, worn)
+  const [grim, setGrim] = useState(null);
+  const [duelKeys, setDuelKeys] = useState(null); // (the spells carried into a duel running now, for their touch buttons) // (play/grimoire.js’s view: what’s found, carried, worn)
   const unlockRef = useRef(unlock);
   unlockRef.current = unlock;
   const [choices, setChoices] = useState(null);
@@ -173,6 +177,7 @@ export default function HogwartsWorld() {
     else if (e.type === 'cut') setCut((n) => n + 1);
     else if (e.type === 'card') setNewCard(e.id);
     else if (e.type === 'grimoire') setGrim(e);
+    else if (e.type === 'duelkeys') setDuelKeys(e.spells?.length ? e.spells : null);
     else if (e.type === 'butterbeer') setWarm((n) => n + 1);
     else if (e.type === 'school') {
       setTerm(e);
@@ -273,6 +278,12 @@ export default function HogwartsWorld() {
   }, [wandFull]);
 
   const onRide = Boolean(arrival);
+  // in a duel, a button for each spell you carry: the wand's keys 1 to 3, which the duel has
+  const carriedButtons = duelKeys?.map((id, i) => (
+    <TouchButton key={id} size={52} onPress={() => api()?.wand?.cast(CARRIED_KEYS[i])} aria-label={`Cast ${spellById(id)?.word ?? id}`}>
+      {spellById(id)?.word.split(' ')[0] ?? id}
+    </TouchButton>
+  ));
   // the leaving feast: the world takes you into the Great Hall for it, then the Cup’s card
   const holdFeast = () => {
     Promise.resolve(api()?.feast?.()).then((c) => c && setCup(c));
@@ -365,7 +376,10 @@ export default function HogwartsWorld() {
         }
         thumbs={
           onRide ? null : room ? (
-            <Stick className="hogwarts-stick" onMove={(x, y) => api()?.stick(x, y)} label="Walk" />
+            <>
+              <Stick className="hogwarts-stick" onMove={(x, y) => api()?.stick(x, y)} label="Walk" />
+              {carriedButtons}
+            </>
           ) : riding ? (
             <>
               <Stick className="hogwarts-stick" onMove={(x, y) => api()?.stick(x, y)} label="Fly" />
@@ -390,6 +404,7 @@ export default function HogwartsWorld() {
               <TouchButton size={52} onPress={() => setWheel((w) => !w)} aria-label="Spells">
                 Spells
               </TouchButton>
+              {carriedButtons}
             </>
           )
         }

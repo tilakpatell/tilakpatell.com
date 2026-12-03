@@ -55,6 +55,7 @@ export function createDuelists({ scene, camera, wand = null, tell = () => {}, ca
   const release = () => {
     if (!held) return;
     held = false;
+    tell('duelkeys', { spells: null });
     wand?.take?.(null);
     wand?.setDuel?.(false);
     for (const g of views.values()) {
@@ -67,6 +68,7 @@ export function createDuelists({ scene, camera, wand = null, tell = () => {}, ca
   };
   const take = (link, d) => {
     held = true;
+    tell('duelkeys', { spells: [...d.carry] });
     wand?.setDuel?.(true);
     wand?.take?.((id) => {
       const found = d.carry[KEYED.indexOf(id)];

@@ -24,8 +24,10 @@
 // never make you lose, nor touch anything outside the duel.
 //
 // The wire (scope `place`: only someone whose hello names where you are):
-//   ask { n, to, k }   a challenge to `to`, n the duel’s id, k what I carry
-//   yes { n, k } / no { n }   the answer
+//   ask { n, to, k, h }   a challenge to `to`, n the duel’s id, k what I carry, h my house
+//   yes { n, k, h } / no { n }   the answer
+// (a house is one of the four or nothing, and what it changes in a duel is
+// read from the shared rules' table, modsOf: never a number off the wire)
 //   go { n, s, night } from the challenger: the seed, and whether it’s night
 //                      (Nocticula’s): both start START_MS after
 //   c { n, i, s, r, ms }  the i-th cast, spell s, round r, at ms of my clock
@@ -43,7 +45,7 @@
 // arrive(key), stop(), again().
 
 import { still } from '../define';
-import { CARRY, DUEL, artOf, backfires, castArt, foundById, lands, reach, side as freshSide, why } from '../../../../hogwarts/shared/duel';
+import { CARRY, DUEL, artOf, backfires, castArt, foundById, lands, modsOf, reach, side as freshSide, why } from '../../../../hogwarts/shared/duel';
 
 export const HOGWARTS = '/hogwarts';
 export const ASK_REACH = 12; // metres: this near to challenge
@@ -61,6 +63,8 @@ export const TITLES = ['Duellist', 'Champion'];
 const MAX_I = 500;
 const MAX_T = 3600000;
 const PILOT = /^[a-z0-9]{1,64}$/i;
+const HOUSES = ['gryffindor', 'hufflepuff', 'ravenclaw', 'slytherin'];
+const house = (h) => (HOUSES.includes(h) ? h : null);
 const KEY = /^[ab]\d{1,3}\.\d{1,2}$/;
 const HOWS = ['hit', 'back', 'blocked', 'broken'];
 
@@ -80,9 +84,9 @@ export function read(data) {
   if (!n) return null;
   switch (data.t) {
     case 'ask':
-      return typeof data.to === 'string' && PILOT.test(data.to) ? { t: 'ask', n, to: data.to, k: kit(data.k) } : null;
+      return typeof data.to === 'string' && PILOT.test(data.to) ? { t: 'ask', n, to: data.to, k: kit(data.k), h: house(data.h) } : null;
     case 'yes':
-      return { t: 'yes', n, k: kit(data.k) };
+      return { t: 'yes', n, k: kit(data.k), h: house(data.h) };
     case 'no':
     case 'hb':
     case 'bye':
@@ -123,7 +127,7 @@ export function nearby(ctx) {
 }
 
 const clock = (d, ctx) => Math.max(0, ctx.now - d.start);
-const fresh = (n, role, foe, ctx, extra = {}) => ({ n, role, foe: { id: foe.id, name: foe.name }, phase: role === 'a' ? 'asking' : 'waiting', at: ctx.now, start: 0, seed: 0, night: false, carry: { a: [], b: [] }, round: 1, wins: { a: 0, b: 0 }, roundAt: 0, ledger: { a: freshSide(), b: freshSide() }, last: { a: 0, b: 0 }, lastMs: { a: 0, b: 0 }, bolts: {}, log: [], heard: ctx.now, said: ctx.now, strikes: 0, dark: false, struck: false, winner: null, ending: null, answered: [], ...extra });
+const fresh = (n, role, foe, ctx, extra = {}) => ({ n, role, foe: { id: foe.id, name: foe.name }, phase: role === 'a' ? 'asking' : 'waiting', at: ctx.now, start: 0, seed: 0, night: false, carry: { a: [], b: [] }, round: 1, wins: { a: 0, b: 0 }, roundAt: 0, houses: { a: null, b: null }, ledger: { a: freshSide(), b: freshSide() }, last: { a: 0, b: 0 }, lastMs: { a: 0, b: 0 }, bolts: {}, log: [], heard: ctx.now, said: ctx.now, strikes: 0, dark: false, struck: false, winner: null, ending: null, answered: [], ...extra });
 
 // a word to the other (they’re the only one who hears it), and the time it was said
 const say = (d, ctx, data) => ({ d: { ...d, said: ctx.now }, send: [{ data: { ...data, n: d.n }, to: d.foe.id }] });
@@ -160,7 +164,7 @@ function take(d, side, spell, i, ms, slack = 0) {
   const s = d.ledger[side];
   const t = ms / 1000;
   if (ms < d.roundAt - slack || why(s, spell, t, { carry: d.carry[side] })) return { d, took: false };
-  const r = castArt(s, spell, t, { night: d.night });
+  const r = castArt(s, spell, t, { night: d.night, mods: modsOf(d.houses?.[side]) });
   const bf = r.bolt && backfires(d.seed, who(side), i, spell);
   const bolts = r.bolt && !bf ? { ...d.bolts, [`${side}${i}.0`]: { spell, ms, r: d.round, owner: side } } : d.bolts;
   const dark = d.dark || (side === d.role && foundById(spell)?.school === 'dark');
@@ -210,9 +214,9 @@ export function step(state0, event, ctx) {
     const [a0] = event.args ?? [];
     switch (event.name) {
       case 'kit': {
-        const k = { k: kit(a0?.k), night: Boolean(a0?.night), title: TITLES.includes(a0?.title) ? a0.title : null };
+        const k = { k: kit(a0?.k), night: Boolean(a0?.night), title: TITLES.includes(a0?.title) ? a0.title : null, h: house(a0?.house) };
         const was = state.kit;
-        if (was && was.night === k.night && was.title === k.title && was.k.join() === k.k.join()) return still(state);
+        if (was && was.night === k.night && was.title === k.title && was.h === k.h && was.k.join() === k.k.join()) return still(state);
         const out = { state: { ...state, kit: k } };
         // (a title new to you: said at once, to everyone here)
         if (k.title && k.title !== was?.title) return { state: { ...out.state, titleAt: ctx.now }, send: [{ data: { t: 'ti', title: k.title } }] };
@@ -225,15 +229,15 @@ export function step(state0, event, ctx) {
         const foe = nearby(ctx).find((p) => p.id === id);
         if (!foe) return still(state);
         const n = 1 + Math.floor(ctx.rand() * (2 ** 31 - 1));
-        const duel = fresh(n, 'a', foe, ctx, { carry: { a: state.kit.k, b: [] } });
-        return { state: { ...state, duel, invite: null }, send: [{ data: { t: 'ask', n, to: foe.id, k: state.kit.k }, to: foe.id }], feed: [{ text: `You challenged ${foe.name} to a duel`, tone: 'info' }] };
+        const duel = fresh(n, 'a', foe, ctx, { carry: { a: state.kit.k, b: [] }, houses: { a: state.kit.h, b: null } });
+        return { state: { ...state, duel, invite: null }, send: [{ data: { t: 'ask', n, to: foe.id, k: state.kit.k, h: state.kit.h }, to: foe.id }], feed: [{ text: `You challenged ${foe.name} to a duel`, tone: 'info' }] };
       }
       case 'answer': {
         const inv = state.invite;
         if (!inv) return still(state);
         if (!a0 || !state.kit || (d && d.phase !== 'over')) return { state: { ...state, invite: null }, send: [{ data: { t: 'no', n: inv.n }, to: inv.from.id }] };
-        const duel = fresh(inv.n, 'b', inv.from, ctx, { carry: { a: inv.k, b: state.kit.k } });
-        return { state: { ...state, invite: null, duel }, send: [{ data: { t: 'yes', n: inv.n, k: state.kit.k }, to: inv.from.id }] };
+        const duel = fresh(inv.n, 'b', inv.from, ctx, { carry: { a: inv.k, b: state.kit.k }, houses: { a: inv.h, b: state.kit.h } });
+        return { state: { ...state, invite: null, duel }, send: [{ data: { t: 'yes', n: inv.n, k: state.kit.k, h: state.kit.h }, to: inv.from.id }] };
       }
       case 'cast': {
         if (!d || d.phase !== 'on' || d.ending || ctx.now < d.start || typeof a0 !== 'string' || !artOf(a0)) return still(state);
@@ -270,7 +274,7 @@ export function step(state0, event, ctx) {
       // (to me, here, and not while I’m in one: one challenge kept at a time, the latest)
       if (msg.to !== me.id || !at(me.where) || from.where !== me.where) return still(state);
       if (d && d.phase !== 'over') return { state, send: [{ data: { t: 'no', n: msg.n }, to: from.id }] };
-      return { state: { ...state, invite: { n: msg.n, from: { id: from.id, name: from.name }, k: msg.k, at: ctx.now } } };
+      return { state: { ...state, invite: { n: msg.n, from: { id: from.id, name: from.name }, k: msg.k, h: msg.h, at: ctx.now } } };
     }
     if (state.invite && msg.n === state.invite.n && from.id === state.invite.from.id && msg.t === 'bye') return { state: { ...state, invite: null } };
     if (!d || msg.n !== d.n || from.id !== d.foe.id) return still(state);
@@ -280,7 +284,7 @@ export function step(state0, event, ctx) {
         if (d.role !== 'a' || d.phase !== 'asking') return still(state);
         const seed = 1 + Math.floor(ctx.rand() * (2 ** 31 - 2));
         const night = Boolean(state.kit?.night);
-        const duel = { ...heard, phase: 'on', seed, night, start: ctx.now + START_MS, carry: { a: d.carry.a, b: msg.k } };
+        const duel = { ...heard, phase: 'on', seed, night, start: ctx.now + START_MS, carry: { a: d.carry.a, b: msg.k }, houses: { ...d.houses, b: msg.h } };
         return { state: { ...state, duel }, send: [{ data: { t: 'go', n: d.n, s: seed, night }, to: d.foe.id }], feed: [{ text: `${d.foe.name} accepted: wands up`, tone: 'ally' }] };
       }
       case 'no':
