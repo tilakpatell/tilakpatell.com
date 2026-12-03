@@ -28,6 +28,8 @@ import { HELM, berthFor, helmCan, helmFrom, helmMoving, helmStep, helmTo, steerH
 const KEYS = { w: 'up', arrowup: 'up', s: 'down', arrowdown: 'down', a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right' };
 const HOLD = 1500; // (ms the helm's ship is kept on the chart after it's put there, while where() catches up)
 const typing = (e) => e.target instanceof Element && e.target.matches('input, textarea, select, [contenteditable="true"]');
+// (an arrow on a row of tabs, a choice or a slider is that control's own: the flight menu's tabs, where the map is its Map tab)
+const steering = (e) => e.key.startsWith('Arrow') && e.target instanceof Element && Boolean(e.target.closest('[role="tablist"], [role="radiogroup"], [role="slider"], [role="listbox"], [role="menu"]'));
 
 export function useHelm({ boxRef, viewRef, frameRef, now, fence = null, places = null, berth = null, onMove = null }) {
   const [ship, setShip] = useState(null);
@@ -130,7 +132,7 @@ export function useHelm({ boxRef, viewRef, frameRef, now, fence = null, places =
   useEffect(() => {
     const onDown = (e) => {
       const way = KEYS[e.key?.toLowerCase?.()];
-      if (!way || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!way || typing(e) || steering(e) || e.metaKey || e.ctrlKey || e.altKey) return;
       if (live.current.why || !start()) return; // (it can't be driven: the key is whoever else's)
       e.preventDefault();
       e.stopPropagation();

@@ -225,6 +225,72 @@ describe('travellers', () => {
   });
 });
 
+describe('how far off a traveller stands', () => {
+  it('is metres from where you last said you were, by the id they have in the room', async () => {
+    const load = fakeRelay();
+    let t = 1000;
+    const now = () => t;
+    const a = createTravellers({ town: 'bree', name: 'Rosie', load, now });
+    const b = createTravellers({ town: 'bree', name: 'Fatty', load, now });
+    await settle();
+    await settle();
+    expect(a.near('t2')).toBe(Infinity); // (you haven't said where you are)
+    a.pose({ x: 0, z: 0, face: 0, speed: 0 });
+    expect(a.near('t2')).toBe(Infinity); // (nor have they)
+    b.pose({ x: 3, z: 4, face: 0, speed: 0 });
+    expect(a.near('t2')).toBe(5);
+    expect(b.near('t1')).toBe(5);
+    expect(a.near('nobody')).toBe(Infinity);
+    a.leave();
+    b.leave();
+  });
+
+  it('is out of reach indoors, in another area, and for anyone hidden', async () => {
+    const load = fakeRelay();
+    let t = 1000;
+    const now = () => t;
+    const blocked = new Set();
+    const a = createTravellers({ town: 'c-137', name: 'Morty', load, now, hidden: (id) => blocked.has(id) });
+    const b = createTravellers({ town: 'c-137', name: 'Summer', load, now });
+    await settle();
+    await settle();
+    a.pose({ x: 0, z: 0, face: 0, speed: 0 }, { area: 'street' });
+    b.pose({ x: 1, z: 0, face: 0, speed: 0 }, { area: 'street' });
+    expect(a.near('t2')).toBe(1);
+    t += 2000;
+    b.pose({ x: 1, z: 0, face: 0, speed: 0 }, { area: 'arcade' });
+    expect(a.near('t2')).toBe(Infinity);
+    t += 2000;
+    b.pose({ x: 1, z: 0, face: 0, speed: 0 }, { area: 'street', inside: true });
+    expect(a.near('t2')).toBe(Infinity);
+    t += 2000;
+    b.pose({ x: 1, z: 0, face: 0, speed: 0 }, { area: 'street' });
+    expect(a.near('t2')).toBe(1);
+    t += 2000;
+    a.pose({ x: 0, z: 0, face: 0, speed: 0 }, { area: 'street', inside: true });
+    expect(a.near('t2')).toBe(Infinity);
+    t += 2000;
+    a.pose({ x: 0, z: 0, face: 0, speed: 0 }, { area: 'street' });
+    blocked.add('t2');
+    expect(a.near('t2')).toBe(Infinity);
+    a.leave();
+    b.leave();
+  });
+
+  it('counts the height between you where people jump and fly', async () => {
+    const load = fakeRelay();
+    const a = createTravellers({ town: 'hq', name: 'Peter', load, motion: true });
+    const b = createTravellers({ town: 'hq', name: 'Tony', load, motion: true });
+    await settle();
+    await settle();
+    a.pose({ x: 0, z: 0, y: 0, face: 0, speed: 0 });
+    b.pose({ x: 0, z: 3, y: 4, face: 0, speed: 0 });
+    expect(a.near('t2')).toBe(5);
+    a.leave();
+    b.leave();
+  });
+});
+
 describe('steps riding something', () => {
   it('say so (a car, a ship, a cruiser in the air), apart from the Ring', () => {
     expect(readStep(writeStep({ x: 0, z: 0, face: 0 }, { ride: true }))).toMatchObject({ ride: true, ring: false, inside: false });

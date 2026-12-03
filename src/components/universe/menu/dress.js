@@ -20,8 +20,11 @@ export const MENU_TABS = [
 ];
 const IDS = MENU_TABS.map((t) => t.id);
 
-// I for the cargo (a game's inventory key) and O for the settings (the flight settings' own, as it was); H, M and ? keep their doors
+// I for the cargo (a game's inventory key) and O for the settings (the flight settings' own, as it was); H and ? keep their doors
 export const MENU_KEYS = { i: 'cargo', o: 'settings' };
+// with the menu open on a page whose Map tab is the nav map (the universe's): M to it, and M again back to flying.
+// (Shut, M is still the scene's: from the whole map in 3D it's the way back to the ship, and the page opens the menu for it.)
+export const MENU_OPEN_KEYS = { ...MENU_KEYS, m: 'map' };
 export const MENU_TAB_KEY = 'tp-flight-menu-tab'; // (the visitor's own convenience: the tab last open, in this browser)
 
 export const readMenuTab = (raw) => readTab(raw, IDS);

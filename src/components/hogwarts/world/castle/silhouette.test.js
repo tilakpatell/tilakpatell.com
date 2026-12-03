@@ -52,10 +52,18 @@ describe('the castle seen from across the water', () => {
     expect(boxOf(again).max.toArray()).toEqual(boxOf(parts).max.toArray());
   });
 
-  it('keeps every tower on the crag’s top', () => {
+  it('keeps every tower on the crag’s top, the bastions on its face, rooted below it and rising over it', () => {
     for (const p of PLAN.filter((x) => x.kind === 'tower' || x.kind === 'hall')) {
       const [x, z] = p.at;
-      expect((x / (CRAG.wide * 0.5)) ** 2 + (z / (CRAG.deep * 0.5)) ** 2, p.name).toBeLessThan(1);
+      const out = (x / (CRAG.wide * 0.5)) ** 2 + (z / (CRAG.deep * 0.5)) ** 2;
+      if (p.foot == null) expect(out, p.name).toBeLessThan(1);
+      else {
+        // (at the cliff’s edge, a little proud of it: the face is sheer there)
+        expect(out, p.name).toBeLessThan(1.2);
+        expect(p.foot, p.name).toBeLessThan(CRAG.top);
+        expect(p.foot + p.h, p.name).toBeGreaterThan(CRAG.top);
+      }
     }
+    expect(PLAN.filter((p) => p.foot != null).length).toBeGreaterThanOrEqual(2);
   });
 });
