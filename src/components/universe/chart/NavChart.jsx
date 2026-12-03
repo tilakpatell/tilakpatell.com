@@ -5,9 +5,11 @@ import { placeMarks, placeShip, ringOn } from './place';
 import { REGIONS, REGION_OF, isLive } from './marks';
 import { parseSpaceId } from '../../../lib/space/address';
 import { STAGE, gridSteps, horizonAt, lightAt, northOf, stageDust, stageFrame, stageGrid } from './stage';
-import { paintStage } from './paint';
+import { bodyReach, paintStage } from './paint';
 import { planeAngle, shipShape } from './shipShapes';
 import { SHIP_RING, clearOf, glyphsOf, nameText, shipReach } from './clear';
+import { shipLength } from './helm';
+import ShipModel from './ShipModel';
 import { spotAt } from './spot';
 import ChartTools from './ChartTools';
 import { CHART_WORDS } from '../words';
@@ -20,9 +22,13 @@ import { CHART_WORDS } from '../words';
 // light on its stem (up for above the ship, dashed down for below); over the
 // canvas an SVG of what moves or is yours (the crew's war, the course and
 // the sight on the place picked, the other pilots, the traffic close in, the
-// far fights, the events going on and the ship, always: the ship you fly,
-// seen from above (shipShapes.js), lying on the plane with its nose the way
-// it's heading, pinned to the edge when it's off the chart); over that a button per place, its name on
+// far fights, the events going on and the ship, always: its ring and its
+// shadow lying on the plane, pinned to the edge when it's off the chart);
+// over that the ship itself, the one you fly as you've fitted it, in 3D on a
+// canvas of its own (ShipModel.jsx; with no WebGL, or no fit to go by, its
+// outline seen from above, shipShapes.js's), sized by the map's scale
+// (helm.js's shipLength) with its nose the way it's heading; a click on the
+// open chart sends it there (`onSail`); over that a button per place, its name on
 // whichever side is clear (place.js, through chartLabels.js), and a far
 // fight's, an event's and the way back's name. Names thin where places
 // crowd and where the light gives out, so the chart is never a pile of
@@ -40,10 +46,10 @@ import { CHART_WORDS } from '../words';
 // back on one only keeps its name off them. The Expanse has no names of
 // its own on the chart, only its places: the open plane is somewhere to go
 // instead (`onSpot`: a click on it, not on a place and not a drag's, hands
-// back the point under the hand, and NavMap.jsx picks the star system of
-// the sector there). Along the stage's
-// foot, a bar: where the ship is (its sector and height), what a square of
-// the grid is, and the tools.
+// back the point under the hand, and NavMap.jsx sends the ship there where
+// it's near, or picks the star system of the sector there). Along the stage's
+// foot, a bar: where the ship is (its sector and height), how it's driven
+// across the chart (`helmNote`), what a square of the grid is, and the tools.
 // Pure placing: what's drawn where is projection.js's (camera.js's lens),
 // stage.js's and place.js's; `frame` is the stage as NavMap.jsx measured it
 // (stage.js's stageFrame), `covers` the boxes of what floats over it, which
@@ -55,9 +61,11 @@ const NAME_PAD = 10;
 const REGION_REM = 0.6; // (.navmap-region-btn .navmap-name's size, and its 0.08em letter spacing)
 const REGION_SPACING = 0.08;
 const DEFAULT_FRAME = stageFrame();
-// (the ship's own size by how far out the chart is: a little bigger close in, where it's among the stations)
-const SHIP_SIZE = { system: 1.7, neighbourhood: 1.5, universe: 1.35 };
-const SHIP_FAR = 2000000; // (pulled out past this it's smaller again: a ship among regions, not over them)
+// (the ship's own size is helm.js's shipLength: by the map's scale, a piece on the board where the map opens, a marker far out.
+// shipShapes.js's outlines are HULL long; its ring is SHIP_RING at that size)
+const HULL = 46;
+const DOT = 6; // (chartLabels.js's dot: the least a name stands off its place's middle)
+const RIDE = 0.2; // (how far over the chart's plane the 3D ship rides, of its length: its shadow lies under it)
 const OUT_UP = 70; // (navmap.css's .navmap-out: how far up from the stage's foot the way out sits, over the bar)
 
 const pct = (frame, x, y) => ({ left: `${(x / frame.w) * 100}%`, top: `${(y / frame.h) * 100}%` });
@@ -112,11 +120,13 @@ function quietOf(placed, keep, lightOf, first) {
   return { quiet, heap };
 }
 
-export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = [], ship = null, shipKind = null, course = null, front = null, onFront = null, frontTitle = '', frontOff = false, pick = null, here = null, hover = null, dim = null, onChoose, onGo, onRegion, onSpot = null, out = null, tools = null, readout = null, handlers = {}, boxRef = null, dragging = false }) {
+export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = [], ship = null, shipKind = null, course = null, front = null, onFront = null, frontTitle = '', frontOff = false, pick = null, here = null, hover = null, dim = null, onChoose, onGo, onRegion, onSpot = null, out = null, tools = null, readout = null, handlers = {}, boxRef = null, dragging = false, shipLook = null, driving = false, helmNote = null }) {
   const own = useRef(null);
   const box = boxRef ?? own;
   const canvas = useRef(null);
   const ruler = useRef(null);
+  const [flatShip, setFlatShip] = useState(false); // (no WebGL for the ship's own canvas: its outline instead)
+  const shipMesh = Boolean(shipLook) && !flatShip; // (the ship is drawn in 3D, by ShipModel.jsx)
   const [, setFonts] = useState(0); // (bumped once the page's fonts are in: the names' widths change)
 
   useLayoutEffect(() => {
@@ -132,9 +142,12 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
   const flat = Math.max(0.3, Math.cos(view.pitch));
   const shipAt = ship ? placeShip(view, ship, frame) : null;
   const hull = shipShape(shipKind);
-  const shipScale = view.range > SHIP_FAR ? 1.05 : (SHIP_SIZE[level] ?? 1);
+  const shipLong = shipLength(view.range, frame.r);
+  const shipScale = shipLong / HULL;
+  const ring = Math.max(18, SHIP_RING * shipScale);
+  const turn = ship ? planeAngle(ship.heading, view.yaw) : 0;
   // (the box round the ship that names keep off and the plane's writing goes round: its ring, or its hull where that's longer)
-  const shipBox = shipAt ? { x: shipAt.x, y: shipAt.y, r: shipReach(shipScale) } : null;
+  const shipBox = shipAt ? { x: shipAt.x, y: shipAt.y, r: Math.max(ring, shipReach(shipScale) * (shipMesh ? 0.8 : 1)) } : null;
   const [fx, , fz] = view.focus;
   // (how bright a place is for how far across it is from the focus: the plane's own light there)
   const lightOf = (p) => lightAt(Math.hypot(p.mark.at[0] - fx, p.mark.at[2] - fz) / view.range);
@@ -179,6 +192,8 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
     text: nameText,
     measure,
     height: NAME_H,
+    // (a station or a world drawn at its own size, close in: its name stands off its edge, not on it)
+    radius: (p) => Math.max(DOT, bodyReach(p.mark, p.size)),
     avoid: shipBox ? [shipBox] : [],
     obstacles: [...covers, ...(out ? [{ x0: frame.cx - 95, y0: frame.h - OUT_UP - 34, x1: frame.cx + 95, y1: frame.h - OUT_UP }] : [])],
   };
@@ -225,7 +240,8 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
   });
 
   // a click on the open plane, on no place, tool or way out (a drag's click never gets here: useChartView.js
-  // swallows it; nor a keyboard's, which has no point under it): the spot under the hand, for NavMap.jsx to pick
+  // swallows it; nor a keyboard's, which has no point under it): the spot under the hand, for NavMap.jsx to send
+  // the ship to or to pick the sector of
   const spotClick = (e) => {
     if (e.detail === 0 || (e.target instanceof Element && e.target.closest('button, a, .navmap-place'))) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -238,7 +254,7 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
     <div className="navmap-stage">
       {/* (data-focus: where the focus is drawn, in the stage's pixels: the browser checks measure the ship from it;
           data-range: how far a hand's width reaches, which they wait on a zoom by) */}
-      <div ref={box} className="navmap-chart" data-level={level} data-pitched={pitched || undefined} data-dragging={dragging || undefined} data-focus={`${+frame.cx.toFixed(1)},${+frame.cy.toFixed(1)}`} data-range={Math.round(view.range)} data-spot={onSpot ? '' : undefined} {...handlers} onClick={onSpot ? spotClick : undefined}>
+      <div ref={box} className="navmap-chart" data-level={level} data-pitched={pitched || undefined} data-dragging={dragging || undefined} data-focus={`${+frame.cx.toFixed(1)},${+frame.cy.toFixed(1)}`} data-range={Math.round(view.range)} data-driving={driving || undefined} data-spot={onSpot ? '' : undefined} {...handlers} onClick={onSpot ? spotClick : undefined}>
         <canvas ref={canvas} className="navmap-canvas" aria-hidden="true" />
         <svg className="navmap-svg" viewBox={`0 0 ${frame.w} ${frame.h}`} preserveAspectRatio="none" aria-hidden="true">
           {/* the crew's war (front.js): its sectors in a line, each in the colour of the side that holds it, and the front */}
@@ -286,26 +302,35 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
               </g>
             ))}
           {shipAt && (
-            <g transform={`translate(${+shipAt.x.toFixed(2)} ${+shipAt.y.toFixed(2)})`} className="navmap-ship" data-ship={shipKind ?? 'plain'} data-edge={shipAt.edge || undefined}>
-              {/* (its ring lies on the plane, so it flattens as the chart tips) */}
+            <g transform={`translate(${+shipAt.x.toFixed(2)} ${+shipAt.y.toFixed(2)})`} className="navmap-ship" data-ship={shipKind ?? 'plain'} data-edge={shipAt.edge || undefined} data-model={shipMesh ? '3d' : undefined} data-driving={driving || undefined}>
+              {/* (its ring lies on the plane, so it flattens as the chart tips; with it, under the 3D ship, its shadow) */}
               <g transform={`scale(1 ${+flat.toFixed(3)})`}>
-                <circle r={SHIP_RING} className="navmap-ship-halo" />
-                <circle r={SHIP_RING} className="navmap-ship-ring" />
+                <circle r={+ring.toFixed(1)} className="navmap-ship-halo" />
+                <circle r={+ring.toFixed(1)} className="navmap-ship-ring" />
+                {shipMesh && <ellipse rx={+(shipLong * 0.42).toFixed(1)} ry={+(shipLong * 0.3).toFixed(1)} className="navmap-ship-shadow" />}
               </g>
               {/* (the ship lies on it too, turning in the plane's own turn; it flattens by half as much as the plane does, so it still reads as itself seen from low over it) */}
               <g transform={`scale(1 ${+Math.sqrt(flat).toFixed(3)})`}>
-                <g transform={`rotate(${+planeAngle(ship.heading, view.yaw).toFixed(2)}) scale(${shipScale})`}>
+                <g transform={`rotate(${+turn.toFixed(2)}) scale(${+shipScale.toFixed(3)})`}>
                   <path d="M12 0 L62 -17 A64 64 0 0 1 62 17 Z" className="navmap-ship-beam" />
-                  {hull.engines.map(([x, y]) => (
-                    <circle key={`${x},${y}`} cx={x} cy={y} r="3.2" className="navmap-ship-engine" />
-                  ))}
-                  <path d={hull.hull} className="navmap-ship-hull" />
-                  <path d={hull.trim} className="navmap-ship-trim" />
+                  {/* (under way across the chart: its wake, back along the way it came) */}
+                  {driving && <path d="M-14 -5 L-74 0 L-14 5 Z" className="navmap-ship-wake" />}
+                  {!shipMesh && (
+                    <>
+                      {hull.engines.map(([x, y]) => (
+                        <circle key={`${x},${y}`} cx={x} cy={y} r="3.2" className="navmap-ship-engine" />
+                      ))}
+                      <path d={hull.hull} className="navmap-ship-hull" />
+                      <path d={hull.trim} className="navmap-ship-trim" />
+                    </>
+                  )}
                 </g>
               </g>
             </g>
           )}
         </svg>
+        {/* the ship itself, the one you fly as you've fitted it (ShipModel.jsx), riding a little over its shadow */}
+        {shipAt && shipMesh && <ShipModel look={shipLook} x={shipAt.x} y={shipAt.y - shipLong * RIDE * Math.sin(view.pitch)} length={shipLong} angle={turn} pitch={view.pitch} bank={ship.bank ?? 0} driving={driving} onFail={() => setFlatShip(true)} />}
         <ul className="navmap-places" aria-label="Places">
           {listed.map((p) => {
             const { mark } = p;
@@ -363,6 +388,12 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
       {(readout || tools) && (
         <div className="navmap-bar">
           {readout && <p className="navmap-readout">{readout}</p>}
+          {/* the helm: how the ship is driven on the chart, or why it can't be */}
+          {helmNote && (
+            <p className="navmap-readout navmap-helm" data-driving={driving || undefined}>
+              {driving ? CHART_WORDS.helm.under : helmNote}
+            </p>
+          )}
           {/* the chart's scale: what one of its squares is */}
           <p className="navmap-readout navmap-scale">{CHART_WORDS.squares(gridSteps(view.range, frame.r).sectors)}</p>
           {tools && <ChartTools {...tools} />}

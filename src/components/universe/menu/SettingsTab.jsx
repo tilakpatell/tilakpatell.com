@@ -6,10 +6,10 @@ import { useMediaQuery } from '../../../lib/hooks';
 
 // The flight menu's Settings tab: the flight settings (FlightSettings.jsx's
 // controls, every change live and kept, as from the popover they were),
-// sound and the crew's voices, the site's picture and device settings (its
-// own dialog), and multiplayer (the corner's card: `onOnline`). On the
-// ground (GroundMenu.jsx) the first column is the world's own (`first`: how
-// you look round there), and the others here are down there with you (`afoot`).
+// sound and the crew's voices, and the site's picture and device settings
+// (its own dialog). On the ground (GroundMenu.jsx) the first column is the
+// world's own (`first`: how you look round there). Multiplayer has the tab
+// beside this one (OnlineTab.jsx).
 // On a touch screen the tab also has what the thumbs gave up (`acts`:
 // [{ label, note, run }], the cockpit's view and Rick's portal gun): a tap
 // away, and off the screen while flying. A keyboard has their keys.
@@ -23,13 +23,12 @@ function Switch({ label, on, onChange }) {
   );
 }
 
-export default function SettingsTab({ controls, onControls, online = null, onOnline = null, onLeave, first = null, afoot = false, acts = null }) {
+export default function SettingsTab({ controls, onControls, onLeave, first = null, acts = null }) {
   const touch = useMediaQuery('(pointer: coarse)');
   const [sound, setSoundState] = useState(soundOn);
   const [voices, setVoices] = useState(voicesOn);
   useEffect(() => onSoundChange(() => setSoundState(soundOn())), []);
   useEffect(() => onVoicesChange(() => setVoices(voicesOn())), []);
-  const on = Boolean(online?.on);
   return (
     <div className="fm-settings">
       {first ?? (
@@ -73,22 +72,6 @@ export default function SettingsTab({ controls, onControls, online = null, onOnl
             Quality, sound levels and this device
           </button>
         </section>
-        {onOnline && (
-          <section className="fm-set" aria-label="Multiplayer">
-            <h3 className="fm-h">Multiplayer</h3>
-            <p className="fm-text">{afoot ? (on ? 'You’re online: everyone else on this world is down here with you.' : 'Go online and everyone else on this world right now is down here with you.') : on ? 'You’re online: everyone else here is in their own ship.' : 'Go online and everyone else here right now shows up, in their own ship.'}</p>
-            <button
-              type="button"
-              className="fm-btn"
-              onClick={() => {
-                onLeave?.();
-                onOnline();
-              }}
-            >
-              {on ? 'Who’s online' : 'Go online'}
-            </button>
-          </section>
-        )}
       </div>
     </div>
   );

@@ -632,3 +632,46 @@ Short of the bar and not done here:
 - **The freestone on high** is plain by design (a scan on its mouldings was a fifth of the hall's frame); its mottle is faint on a shaft's few vertices.
 - **Judged fine on the walk**: the Owlery, the kitchens, Potions, the library, the hall of hidden things, the four common rooms (their pictures aside), the Shack (its boarded windows are boards with the night behind, not paint) and the passage under the Willow. The Astronomy Tower's top is about a million triangles on `high` before and after: the grounds and the castle round it, not the room.
 - **Hagrid’s hut** (the grounds lane’s room, built from the same kit; `main` at 1cd6e3ff against this branch): `high` 40 → 44 draws, 4,000 triangles both, 1,310 → 1,064 ms; `low` 35 → 35 draws, 238 → 233 ms. ![](rooms3-hut-high.webp) ![](rooms3-hut-low.webp)
+
+## Flying throughout the grounds (2026-12-03)
+
+The broom out of the lesson and over the whole place: `play/air.js` (the air a broom flies, your broom on B, the rings and the hats), `rules/airspace.js` (the castle’s parts stood up to their heights, the landmarks to theirs, where a figure stands on a flat top, the edge), `rules/courses.js` (two ring courses, three hats) and `rules/flight.js` (solids with heights and spires, landing on flat tops only, a tumble off a wall or into the ground, a dive that gathers speed, the edge’s wind, a gentle `settle`). Measured with `scripts/hogwarts-check.mjs lawn airCastle airLake airVillage` (the three air poses are new in `scripts/lib/hogwarts-poses.mjs`), 1440×900, the pace held, software GL: frame times compare run with run only.
+
+| tier | pose | draws | k tris | programs | textures | geometries |
+| --- | --- | --- | --- | --- | --- | --- |
+| high | the lawn, mid-afternoon | 129 | 907 | 112 | 82 | 110 |
+| high | over the castle, from a broom | 91 | 872 | 119 | 88 | 114 |
+| high | along the lake, from a broom | 94 | 691 | 127 | 89 | 117 |
+| high | up the arm to the village, from a broom | 73 | 1049 | 130 | 90 | 120 |
+| low | the lawn, mid-afternoon | 45 | 64 | 57 | 24 | 61 |
+| low | over the castle, from a broom | 29 | 49 | 57 | 24 | 60 |
+| low | along the lake, from a broom | 52 | 56 | 62 | 25 | 71 |
+| low | up the arm to the village, from a broom | 29 | 43 | 66 | 31 | 75 |
+
+Every air pose is inside the outside budget (400 draws and 1.4 M triangles on high, 220 and 450 k on low). What flight adds to a frame: one draw for every ring of both courses (an instanced torus, 15 rings) and one for the three hats; spray and mist ride on the cards and the fog already there. Nothing is fetched: the hat is built from code (`play/props.js`), so the download is as it was.
+
+| | |
+| --- | --- |
+| ![Over the castle](air-castle.webp) | ![Along the lake](air-lake.webp) |
+| Over the castle’s roofs from a broom, two of the towers course’s rings beside the spires. | Along the Black Lake toward the cliff, the lake run’s first ring low on the water. |
+| ![Up the arm to the village](air-village.webp) | ![Landed on a wall walk](air-wallwalk.webp) |
+| Up the arm toward Hogsmeade: on the grounds the village is only its field (the village is a room, below). | Landed on the wall walk by the Astronomy Tower (`settle`, B), the broom lying at your feet, the hat there found. |
+| ![The towers course](air-course-towers.webp) | ![The lake run](air-course-lake.webp) |
+| The towers course: in over the courtyard, between the Headmaster’s tower and the Grand Staircase. | The lake run’s rings, low over the water toward the end rock. |
+| ![Coming down on the Entrance Hall’s roof](air-roof.webp) | ![In the edge’s wind](air-edge.webp) |
+| Coming down on the Entrance Hall’s battlemented roof. | Past the grounds’ edge, the wind turning you home and the mist thickening. |
+
+In third person (#1427, merged in): the rider on the broom, seen from behind, over the courtyard at about 90 m, a ring of the towers course on the left.
+
+![Flying in third person](air-third-person.webp)
+
+## The spellbook and the spells you find (2026-12-03)
+
+The first half of `docs/superpowers/specs/2026-12-03-hogwarts-spellbook-and-duels-design.md`. Pictures from `node scripts/hogwarts-spellbook-shots.mjs` (software GL, 1280 × 800, `high`), booted with a save that has four spells found, the Nightshade light on the wand and the first dark spell’s achievement.
+
+- The spellbook, from the Menu, on the binder’s parchment: the wheel’s nine as taught, then the found ones, school and dark, each with what it does in a duel, its price and where it was found, the rest with their hints; up to three carried onto 1, 2 and 3 for a duel. ![](spellbook-spells.webp)
+- Its unlocks: the wand’s lights and finish each achievement opens, the ship paint Nocturne in the shipyard, and the four achievements; a locked one says how to earn it. ![](spellbook-unlocks.webp)
+- A page in the Shrieking Shack (the pale one in the middle, the spell’s violet in it; the gold card on the left is a Chocolate Frog card), and the moment it’s read: its line under the spell’s name, a whisper and two low notes, the wand’s light the spell’s colour for five seconds. ![](find-page.webp) ![](find-read.webp)
+- The duelling club with found spells on 1, 2 and 3 (the objective lists them): Vinculum on its way down the stage, slow and green, its two strands coiling, the wand’s tip in Nightshade. ![](club-vinculum.webp)
+
+What it costs: a page is one mesh in the room it hangs in (at most one a room), sharing a material per spell colour; a found spell’s look in a duel is drawn in the duel’s card pool and the bolt it already had, so no draw is added outdoors or in a room. Nothing is added to the first download: the spellbook is its own lazy chunk, and the rest is in Hogwarts’ chunk.

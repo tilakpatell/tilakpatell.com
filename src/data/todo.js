@@ -763,7 +763,7 @@ export const THINGS_TO_DO = [
     audience: 'both',
     seconds: 120,
     phone: true,
-    blurb: 'Real sampled instruments retuned to one Sa, in a courtyard at dusk. Forty ragas, or your own.',
+    blurb: 'Real sampled instruments retuned to one Sa, in a courtyard that keeps the hour of your raga. Nearly fifty ragas, or your own.',
     done: { achievement: 'raga' },
   },
 

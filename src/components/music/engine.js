@@ -5,6 +5,8 @@
 // a real recorded pluck, retuned to each of its four strings. Harmonium: a
 // real one's keys, looped while held, on bass, male and female reeds
 // (./harmonium.js). Tabla: real strokes, the dayan retuned to Sa (./tabla.js).
+// Jal tarang: bowls of water tuned to the raga, each stroke its rim's own
+// overtones, modelled (./jalTarang.js).
 //
 // Pitches are just intonation against Sa (./tuning.js). Every function that
 // makes a sound needs `audioContext()` to have run inside the visitor's click
@@ -133,6 +135,10 @@ export function stopTanpura() {
   setTimeout(() => level.disconnect(), 2000);
   drone = null;
 }
+
+// ── Jal tarang ─────────────────────────────────────────────────────────────
+// Bowls of water, each ringing in its own overtones (./jalTarang.js).
+export { jalSa, onJalTarang, strikeBowl } from './jalTarang';
 
 // ── Harmonium ──────────────────────────────────────────────────────────────
 // A real harmonium's keys, looped as they're held, on its reed banks and

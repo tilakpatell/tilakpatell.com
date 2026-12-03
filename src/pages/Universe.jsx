@@ -637,6 +637,8 @@ export default function Universe({ ask = false }) {
           selected={selected ?? place}
           live={map.current.live}
           onTravel={shut((id, d, o) => travel(id, d, o))}
+          onHelm={(pose) => Boolean(map.current.moveTo?.(pose))}
+          fit={{ build, loadout }}
           onEnter={shut(enterDest)}
           onTour={shut(startTour)}
           onWhole={shut(() => {
@@ -789,7 +791,6 @@ export default function Universe({ ask = false }) {
           mapKey
           paused={!online.on}
           online={online}
-          onOnline={() => window.dispatchEvent(new CustomEvent('tp:pilot'))}
           // (a touch screen's: the view and Rick's portal gun aren't thumb buttons while flying, the menu's Settings tab has them)
           acts={[
             { label: 'Change view', note: 'the cockpit, or behind the ship', run: () => map.current.seat?.() },
