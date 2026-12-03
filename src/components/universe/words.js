@@ -235,6 +235,10 @@ export const MARKET = {
   offerTerms: (o) => `Pays ${credits(o.pay)} in ${o.minutes} min · a ${credits(o.deposit)} deposit, back on delivery`,
   take: 'Take it',
   flyThere: 'Fly there',
+  // the hull's wear and its repair at a dock (ships/repairs.js)
+  worn: (pct, slower) => `Hull ${pct}% worn: the shields come back ${slower}% slower`,
+  repair: (p) => `Repair · ${credits(p)}`,
+  repaired: (p) => `Repaired for ${credits(p)}: the hull’s sound again.`,
   flyTo: (label) => `Fly to ${label ?? 'that station'}`,
   took: (o, name) => `Loaded: ${o.n} ${name.toLowerCase()}. Deliver to ${o.toLabel ?? 'the station'} in ${o.minutes} minutes.`,
   onJob: (j, name, left) => `${j.n} ${name.toLowerCase()} to ${j.toLabel ?? 'a station'} · ${left ? `${left} min left` : 'late'}`,
