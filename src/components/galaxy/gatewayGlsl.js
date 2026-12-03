@@ -1,6 +1,6 @@
 // The hyperspace gate's shaders (gateway.js draws with them): the little
-// galaxy's stars and the gas between them, and the gate's mouth, a ball of
-// hyperspace seen down its own tunnel, with the light it throws round itself.
+// galaxy's stars and the gas between them, and the gate's mouth, a sheet of
+// hyperspace you look down into its tunnel through, with the glare it throws.
 // Each that reads noise wants an OCTAVES define (how many layers of it: the
 // material's `defines`, fewer on a small device).
 
@@ -35,9 +35,12 @@ float gw_fbm3(vec3 p) {
 
 export const PLAIN_VERT = /* glsl */ `
 varying vec2 vUv;
+varying vec3 vView;
 void main() {
   vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vView = mv.xyz;
+  gl_Position = projectionMatrix * mv;
 }`;
 
 // A star: a hard point with a breath of halo, no bigger than a few pixels
@@ -83,6 +86,10 @@ void main() {
 export const DISC_FRAG = /* glsl */ `
 uniform float uGain;
 uniform float uHole;
+uniform vec3 uGate;
+uniform vec3 uLane;
+uniform float uClear;
+varying vec3 vView;
 varying vec2 vUv;
 ${NOISE}
 void main() {
@@ -113,23 +120,27 @@ void main() {
     + vec3(1.0, 0.36, 0.58) * knots * 0.3
     + vec3(0.42, 0.5, 0.95) * glow * 0.045;
   col *= 1.0 - 0.8 * lane * smoothstep(0.05, 0.22, r) * smoothstep(1.0, 0.5, r);
-  gl_FragColor = vec4(col * uGain * smoothstep(1.0, 0.8, r) * smoothstep(uHole * 0.8, uHole * 1.25, r), 1.0);
+  // (and none in the lane out from the gate's front: the stars keep it clear too)
+  vec3 q = vView - uGate;
+  float along = dot(q, uLane);
+  float keep = mix(1.0, smoothstep(uClear, uClear * 1.3, length(q - uLane * along)), smoothstep(0.0, uClear * 0.25, along));
+  gl_FragColor = vec4(col * uGain * keep * smoothstep(1.0, 0.8, r) * smoothstep(uHole * 0.8, uHole * 1.25, r), 1.0);
   #include <colorspace_fragment>
 }`;
 
-// What both of the mouth's passes see: hyperspace down its tunnel. `r` runs
-// 0 at the far end to 1 at the mouth's edge; depth runs away to nothing at
-// the middle, so a streak crossing the wall at an even pace crowds in on it.
+// Hyperspace, down its tunnel. `r` runs 0 at the far end to 1 at the mouth's
+// edge; depth runs away to nothing at the middle, so a streak crossing the
+// wall at an even pace crowds in on it.
 const TUNNEL = /* glsl */ `
 vec3 gw_tunnel(vec2 p, float r, float t, float pulse) {
   float a = atan(p.y, p.x);
   float z = 0.5 / (r + 0.08);
-  // the wall, wound a little as it goes: big mottled cloud, and thin wisps drawn out down it
-  float az = a + z * 0.22 + t * 0.03;
+  // the wall, wound as it goes: big mottled cloud, and thin wisps drawn out down it
+  float az = a + z * 0.42 + t * 0.04;
   vec2 ring = vec2(cos(az), sin(az));
   float n = gw_fbm3(vec3(ring * 2.3, z * 1.5 - t * 0.5));
   float n2 = gw_fbm3(vec3(ring * 9.0, z * 1.1 - t * 0.85) + 3.7);
-  float cloud = smoothstep(0.34, 0.72, n);
+  float cloud = smoothstep(0.3, 0.68, n);
   float wisp = smoothstep(0.5, 0.78, n2);
   // starlight running away down it: thin lanes of streaks, each at its own pace and its own brightness
   float u = (a / 6.2831853 + 0.5) * 220.0;
@@ -138,83 +149,85 @@ vec3 gw_tunnel(vec2 p, float r, float t, float pulse) {
   float s = fract(z * (0.5 + h * 0.9) - t * (0.3 + h * 0.55) + h * 9.0);
   float thin = smoothstep(0.42, 0.05, abs(fract(u) - 0.5));
   float streak = smoothstep(0.0, 0.03, s) * smoothstep(0.22 + h * 0.4, 0.03, s) * step(0.66, gw_hash1(lane + 7.3)) * thin * (0.35 + gw_hash1(lane + 2.1));
-  vec3 deep = vec3(0.004, 0.012, 0.075);
-  vec3 mid = vec3(0.045, 0.22, 0.9);
+  vec3 deep = vec3(0.003, 0.01, 0.06);
+  vec3 mid = vec3(0.05, 0.25, 0.95);
   vec3 hot = vec3(0.6, 0.84, 1.0);
   vec3 col = mix(deep, mid, cloud * cloud) + hot * wisp * (0.06 + 0.6 * cloud);
   // down the tunnel the wall is further off and dimmer, till the light at the end
-  col *= 0.4 + 0.6 * smoothstep(0.1, 1.0, r);
-  col += hot * streak * (0.5 + 1.6 * r);
-  col += vec3(0.95, 0.98, 1.0) * exp(-r * r * 60.0) * (1.7 + pulse * 0.7);
-  col += vec3(0.22, 0.5, 1.0) * exp(-r * r * 9.0) * (0.34 + pulse * 0.1);
-  // a ball, not a hole: its limb brightens as a sphere's would
-  col += vec3(0.16, 0.42, 1.1) * pow(r, 8.0) * (0.35 + 0.65 * n);
+  col *= 0.3 + 0.7 * smoothstep(0.08, 1.0, r);
+  col += hot * streak * (0.45 + 1.5 * r);
+  col += vec3(0.95, 0.98, 1.0) * exp(-r * r * 150.0) * (1.25 + pulse * 0.6);
+  col += vec3(0.22, 0.5, 1.0) * exp(-r * r * 12.0) * (0.3 + pulse * 0.1);
   return col;
 }`;
 
-// The mouth itself: a ball, solid, so what is behind it is behind it and a
-// beam thrown at it ends on its skin. Wherever it is seen from it shows the
-// same thing, the tunnel straight down the line of sight: each point of it
-// is placed by how far its skin leans from that line (0 facing you, 1 on
-// the limb) and which way.
+// The mouth itself: a sheet across the middle of the ring, solid, so what is
+// behind it is behind it. It is a window on a tunnel: each point of it is
+// drawn by where a line of sight through it meets the tunnel's wall, so the
+// far end stands behind the sheet, off to the side you come at it from, and
+// the near wall slides across the far one as you go round. uEye: where the
+// tunnel is seen from, in the sheet's own space (its plane is y = 0, its
+// radius 1): the camera's distance off, and as far to one side as keeps the
+// far end in the window (gateway.js; a real tunnel seen from far to one side
+// shows only its wall). The sheet is cut a little wider than that (EDGE), out
+// to the ring that turns about it, and its edge flickers where the field gives out.
+export const MOUTH_EDGE = 1.07;
 export const MOUTH_VERT = /* glsl */ `
-varying vec3 vN;
-varying vec3 vV;
+uniform vec3 uEye;
+varying vec3 vP;
+varying vec3 vD;
 void main() {
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  vN = normalMatrix * normal;
-  vV = -mv.xyz;
-  gl_Position = projectionMatrix * mv;
+  vP = position;
+  vD = position - uEye;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 export const MOUTH_FRAG = /* glsl */ `
 uniform float uT;
 uniform float uPulse;
-varying vec3 vN;
-varying vec3 vV;
+uniform vec3 uEye;
+varying vec3 vP;
+varying vec3 vD;
 ${NOISE}
 ${TUNNEL}
 void main() {
-  vec3 n = normalize(vN);
-  vec3 v = normalize(vV);
-  float nv = clamp(dot(n, v), 0.0, 1.0);
-  float r = sqrt(1.0 - nv * nv);
-  vec2 lean = (n - v * nv).xy;
-  vec2 p = lean / max(length(lean), 1e-5) * r;
-  vec3 col = gw_tunnel(p, r, uT, uPulse);
+  vec2 p = vP.xz;
+  float rr = length(p);
+  float a0 = atan(p.y, p.x);
+  float torn = EDGE - (EDGE - 1.0) * 0.3 * gw_fbm(vec2(cos(a0), sin(a0)) * 9.0 + vec2(uT * 0.6, -uT * 0.4));
+  if (rr > torn) discard;
+  // along the line of sight, into the tunnel (whichever side it is seen from): where it meets the wall
+  vec3 d = normalize(vD);
+  vec2 q = d.xz;
+  float A = dot(q, q);
+  float B = dot(p, q);
+  float C = dot(p, p) - EDGE * EDGE;
+  float s = A > 1e-7 ? (-B + sqrt(max(B * B - A * C, 0.0))) / A : 1e5;
+  float depth = s * max(abs(d.y), 1e-4);
+  vec2 hit = p + q * min(s, 1e5);
+  // (how deep reads as how far in toward the middle: seen square on from anywhere, the tunnel fills the sheet the same)
+  float r = 1.0 / (1.0 + depth / (EDGE * max(length(uEye), 0.6)));
+  vec3 col = gw_tunnel(hit / max(length(hit), 1e-5) * r, r, uT, uPulse);
   // its edge on fire
-  col += vec3(0.7, 0.9, 1.5) * pow(r, 26.0) * (1.3 + uPulse * 0.5);
+  col += vec3(0.3, 0.62, 1.5) * pow(smoothstep(torn - 0.11, torn, rr), 2.5) * (1.0 + uPulse * 0.4);
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
 
-// And the light round it: a hot rim where the mouth's edge burns, a corona
-// torn into rays, and a long thin streak across it as a lens draws one.
-// uReach: this quad's half-width in mouth radii. uLimb: how much wider than
-// its own radius the ball looks from here (a ball seen close shows more than
-// its middle's width), so the light starts on its edge.
+// And the light it throws forward: a soft glare round the middle and a long
+// thin streak across it as a lens draws one, on a sheet that faces the
+// camera. uReach: this quad's half-width in mouth radii. uFace: how square
+// on the mouth is seen (edge on, it throws next to nothing your way).
 export const CORONA_FRAG = /* glsl */ `
-uniform float uT;
 uniform float uPulse;
 uniform float uReach;
-uniform float uLimb;
+uniform float uFace;
 varying vec2 vUv;
-${NOISE}
 void main() {
-  vec2 p = (vUv * 2.0 - 1.0) * uReach / uLimb;
+  vec2 p = (vUv * 2.0 - 1.0) * uReach;
   float r = length(p);
-  float a = atan(p.y, p.x);
-  float out_ = max(r - 1.0, 0.0);
-  vec2 ring = vec2(cos(a), sin(a));
-  float tear = gw_fbm(ring * 3.0 + vec2(uT * 0.12, -uT * 0.07));
-  float rays = gw_fbm(ring * 9.0 + vec2(-uT * 0.05, uT * 0.09));
-  // the rim: a thin line of fire on the edge, flickering round it
-  float rim = exp(-pow((r - 1.0) * 85.0, 2.0)) * (0.9 + 0.9 * tear);
-  float corona = exp(-out_ * (7.5 - 3.0 * tear)) * (0.16 + 0.4 * rays) * step(1.0, r);
-  float veil = exp(-out_ * 1.9) * 0.045;
-  float streak = exp(-abs(p.y) * 30.0) * exp(-abs(p.x) * 0.95) * 0.3 + exp(-abs(p.x) * 40.0) * exp(-abs(p.y) * 2.4) * 0.07;
-  vec3 col = vec3(0.7, 0.9, 1.5) * rim * (1.1 + uPulse * 0.5)
-    + vec3(0.2, 0.46, 1.0) * (corona + veil) * (0.85 + uPulse * 0.3)
-    + vec3(0.42, 0.66, 1.0) * streak;
-  gl_FragColor = vec4(col * smoothstep(uReach / uLimb, uReach / uLimb * 0.72, r), 1.0);
+  float veil = exp(-r * r * 1.3) * 0.085 + exp(-r * 2.4) * 0.04;
+  float streak = exp(-abs(p.y) * 26.0) * exp(-abs(p.x) * 0.9) * 0.3 + exp(-abs(p.x) * 40.0) * exp(-abs(p.y) * 2.4) * 0.06;
+  vec3 col = vec3(0.2, 0.46, 1.0) * veil * (0.85 + uPulse * 0.3) + vec3(0.42, 0.66, 1.0) * streak;
+  gl_FragColor = vec4(col * uFace * smoothstep(uReach, uReach * 0.72, r), 1.0);
   #include <colorspace_fragment>
 }`;

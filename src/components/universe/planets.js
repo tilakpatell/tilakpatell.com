@@ -255,7 +255,7 @@ const BUILDERS = {
     // a Republic attack cruiser further out (the site owner's Meshy model,
     // when it comes; its nose is −x, so a quarter turn points it the way the
     // orbit goes). Slave I is about too, as traffic (traffic.js). All three
-    // go round outside the gate's frame (gatewayPlan.js: it reaches 1.41)
+    // go round outside the gate's frame (gatewayPlan.js: it reaches 1.42)
     const far = orbit(p.group, { radius: r * 1.95, tilt: 0.12, yaw: 0.8, speed: 0.1, phase: 4.1 });
     p.orbits.push(far);
     // and two Star Destroyers on station round it (the site owner's model;

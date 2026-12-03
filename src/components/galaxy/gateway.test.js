@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildGateway } from './gateway';
-import { GAP, MOUTH, RING, THROUGH, shellOf } from './gatewayPlan';
+import { COLLIMATOR, GAP, MOUTH, RING, THROUGH, shellOf } from './gatewayPlan';
 
 // (a canvas to paint the frame's light, ports and running lights on, in node: the test only needs it to take the calls)
 beforeAll(() => {
@@ -63,8 +63,7 @@ describe('the way into the galaxy, built', () => {
     }
     expect(far).toBeGreaterThan(R * RING.outer);
     expect(far).toBeLessThan(R * THROUGH);
-    // (the emitters' beams end on the mouth's skin, a hair inside it)
-    expect(near).toBeGreaterThan(R * MOUTH * 0.96);
+    expect(near).toBeGreaterThan(R * MOUTH);
     expect(near).toBeLessThan(R * RING.inner);
   });
 
@@ -114,8 +113,8 @@ describe('the way into the galaxy, built', () => {
     expect(lit.length).toBeGreaterThan(0);
   });
 
-  it('makes the mouth a solid ball, and turns only its light to the camera', () => {
-    const gate = buildGateway(R);
+  it('makes the mouth a solid sheet across the ring, drawn from where the camera stands, and turns only its light to it', () => {
+    const gate = buildGateway(R, { face: [0, 0, 1] });
     const camera = new THREE.PerspectiveCamera();
     camera.position.set(400, 120, 900);
     camera.rotation.set(-0.2, 0.5, 0.1);
@@ -124,19 +123,33 @@ describe('the way into the galaxy, built', () => {
     gate.update(4, camera);
     gate.group.updateMatrixWorld(true);
     const mouth = find(gate.group, 'gate-mouth');
+    const frame = find(gate.group, 'gate-frame');
     expect(mouth.material.depthWrite).toBe(true); // (solid: what's behind it is behind it)
     expect(mouth.material.transparent).toBe(false);
-    expect(mouth.geometry.parameters.radius).toBeCloseTo(R * MOUTH);
-    const light = all(gate.group, (o) => o.isMesh && o.material.uniforms?.uLimb)[0];
+    // in the ring's own plane, and no wider than the ring that turns about it
+    const q = new THREE.Quaternion();
+    expect(mouth.getWorldQuaternion(q).angleTo(frame.getWorldQuaternion(new THREE.Quaternion()))).toBeCloseTo(0, 5);
+    const p = mouth.geometry.getAttribute('position');
+    let wide = 0;
+    for (let i = 0; i < p.count; i++) {
+      expect(Math.abs(p.getY(i))).toBeLessThan(1e-6);
+      wide = Math.max(wide, Math.hypot(p.getX(i), p.getZ(i)) * mouth.getWorldScale(new THREE.Vector3()).x);
+    }
+    expect(wide).toBeGreaterThan(R * MOUTH);
+    expect(wide).toBeLessThanOrEqual(R * (COLLIMATOR.radius - COLLIMATOR.wide / 2) + 1e-6);
+    // where the tunnel is seen from, in the sheet's own radii: the camera's distance off in front of it, and to one side by less than the window's width
+    const eye = mouth.material.uniforms.uEye.value;
+    expect(eye.y).toBeCloseTo(camera.position.length() / (R * MOUTH), 4);
+    expect(Math.hypot(eye.x, eye.z)).toBeGreaterThan(0.05);
+    expect(Math.hypot(eye.x, eye.z)).toBeLessThan(1);
+    const light = all(gate.group, (o) => o.isMesh && o.material.uniforms?.uFace)[0];
     expect(light.getWorldQuaternion(new THREE.Quaternion()).angleTo(camera.quaternion)).toBeCloseTo(0, 5);
-    // (the ball looks wider than its radius from near: the light starts on its edge)
-    expect(light.material.uniforms.uLimb.value).toBeGreaterThan(1);
-    expect(light.material.uniforms.uLimb.value).toBeLessThan(1.01);
-    camera.position.set(0, 0, R * 1.5);
+    const square = light.material.uniforms.uFace.value;
+    // edge on, it throws far less your way
+    camera.position.set(900, 0, 0);
     camera.updateMatrixWorld(true);
     gate.update(4, camera);
-    expect(light.material.uniforms.uLimb.value).toBeCloseTo(1.5 / Math.sqrt(1.5 * 1.5 - MOUTH * MOUTH));
-    const frame = find(gate.group, 'gate-frame');
+    expect(light.material.uniforms.uFace.value).toBeLessThan(square);
     expect(frame.getWorldQuaternion(new THREE.Quaternion()).angleTo(camera.quaternion)).toBeGreaterThan(0.1);
   });
 

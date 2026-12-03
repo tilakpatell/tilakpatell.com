@@ -62,45 +62,54 @@ void main() {
   float ripple = 0.011 * sin(a * 17.0 + t * 2.3) + 0.006 * sin(a * 29.0 - t * 3.4);
   float d = r / (1.0 + lump + splash + ripple); // 0 at the eye, 1 at the lip
 
-  // the swirl: three arms wound down to the eye, and three layers of goo
-  // sheared along them, each turning at its own pace, the coarsest pushed
-  // about by a slow warp. Wound gently: wound hard, the goo shears into rings
-  float in_ = clamp(1.0 - d, 0.0, 1.0);
-  float twist = 2.5 * in_ * in_ + 1.2 * in_;
-  float spin = t * 0.46;
-  vec2 w = rf_rot(o, twist + spin);
-  vec2 warp = vec2(rf_fbm(w * 1.9 + uSeed + t * 0.05), rf_fbm(w * 1.9 - uSeed - t * 0.04)) - 0.5;
-  float n1 = rf_fbm((w + warp * 0.26) * 2.0 + uSeed);
-  float n2 = rf_fbm(rf_rot(o, twist * 1.3 + spin * 1.3) * 4.0 - uSeed);
-  float n3 = rf_fbm(rf_rot(o, twist * 0.8 + spin * 0.7) * 7.5 + uSeed * 2.0);
-  float arms = sin(3.0 * (a + twist * 1.6 + spin * 1.15) + 5.0 * d + (n1 - 0.5) * 3.0);
-  float s = n1 * 0.6 + n2 * 0.26 + n3 * 0.07 + arms * 0.055 * smoothstep(0.0, 0.25, d) + 0.035;
+  // the swirl: goo going down a plughole. Three arms on a spiral that winds
+  // tighter the nearer the eye (a turn of the log of the way in, so it keeps
+  // one pitch all the way down), turning as one; the goo's own grain is read
+  // in the frame that turns with it, so the winding draws it out along the arms
+  float wind = -3.5 * log(d + 0.085);
+  float spin = t * 0.5;
+  vec2 w = rf_rot(o, wind + spin);
+  vec2 warp = vec2(rf_fbm(w * 1.7 + uSeed + t * 0.05), rf_fbm(w * 1.7 - uSeed - t * 0.04)) - 0.5;
+  float n1 = rf_fbm((w + warp * 0.22) * 2.2 + uSeed);
+  float n2 = rf_fbm(w * 5.2 - uSeed);
+  float ph = 3.0 * (a + wind + spin) + (n1 - 0.5) * 3.6;
+  float arm = 0.5 + 0.5 * sin(ph);
+  float s = arm * 0.6 + n1 * 0.24 + n2 * 0.16;
 
-  // painted as a cel: flat tones with hard joins, dark creases to pale crests
+  // painted as a cel: flat tones with hard joins, each arm dark in its crease and pale on its crest
   vec3 c = rf_paint(RF_BODY);
-  c = mix(rf_paint(RF_ARM), c, smoothstep(0.425, 0.445, s));
-  c = mix(rf_paint(RF_PIT), c, smoothstep(0.33, 0.35, s));
-  c = mix(c, rf_paint(RF_LIME), smoothstep(0.545, 0.565, s));
-  c = mix(c, rf_paint(RF_PALE), smoothstep(0.645, 0.665, s));
+  c = mix(rf_paint(RF_ARM), c, smoothstep(0.38, 0.395, s));
+  c = mix(rf_paint(RF_PIT), c, smoothstep(0.25, 0.265, s));
+  c = mix(c, rf_paint(RF_LIME), smoothstep(0.64, 0.655, s));
+  c = mix(c, rf_paint(RF_PALE), smoothstep(0.76, 0.775, s));
+  // and inked: thin strokes along the arms, dark in the creases and pale on
+  // the crests, broken off and taken up again as a pen's are
+  float pen = rf_noise(w * 3.1 + uSeed * 1.3);
+  float lineK = smoothstep(0.1, 0.3, d) * smoothstep(0.97, 0.86, d);
+  float dark = smoothstep(0.075, 0.03, abs(fract(ph / 6.2832 + 0.62 + n2 * 0.12) - 0.5)) * step(0.46, pen);
+  float pale = smoothstep(0.06, 0.02, abs(fract(ph / 6.2832 + 0.2 + n2 * 0.1) - 0.5)) * step(pen, 0.5);
+  c = mix(c, rf_paint(RF_PIT), dark * lineK * 0.85);
+  c = mix(c, rf_paint(RF_CORE), pale * lineK * 0.7);
   // deeper down it the goo is in shade, till the light at the bottom
-  c *= 0.62 + 0.38 * smoothstep(0.12, 0.85, d);
-  // (the light too in flat steps: a pale pool, a paler one in it, the hot middle)
-  float pool = d - (s - 0.5) * 0.5;
-  c = mix(c, rf_paint(RF_PALE), smoothstep(0.36, 0.34, pool) * 0.75);
-  c = mix(c, rf_paint(RF_CORE), smoothstep(0.22, 0.2, pool) * 0.9);
-  c = mix(c, rf_paint(RF_CORE) * 1.6, smoothstep(0.1, 0.07, pool));
+  c *= 0.56 + 0.44 * smoothstep(0.1, 0.8, d);
+  // (the light too in flat steps, the arms' crests reaching into it: a pale pool, a paler one in it, the hot middle)
+  float pool = d - (arm - 0.5) * 0.11 - (n1 - 0.5) * 0.08;
+  c = mix(c, rf_paint(RF_LIME), smoothstep(0.27, 0.255, pool) * 0.75);
+  c = mix(c, rf_paint(RF_PALE), smoothstep(0.18, 0.165, pool) * 0.9);
+  c = mix(c, rf_paint(RF_CORE), smoothstep(0.105, 0.09, pool));
+  c = mix(c, rf_paint(RF_CORE) * 1.7, smoothstep(0.05, 0.03, pool));
 
   // flecks of light riding in with the swirl, drawn out along the way they go
-  vec2 g = rf_rot(o, twist * 0.7 + spin * 0.6) * vec2(15.0, 15.0);
+  vec2 g = w * 14.0;
   vec2 id = floor(g);
   vec2 f = fract(g) - 0.5 - (vec2(rf_hash(id + 3.1), rf_hash(id + 7.7)) - 0.5) * 0.6;
   float along = atan(g.y, g.x) + 1.5708;
   f = rf_rot(f, -along);
-  float fleck = smoothstep(0.2, 0.08, length(f * vec2(0.42, 1.5))) * step(0.7, rf_hash(id + uSeed)) * smoothstep(0.3, 0.9, d) * smoothstep(1.0, 0.94, d);
+  float fleck = smoothstep(0.2, 0.08, length(f * vec2(0.4, 1.7))) * step(0.78, rf_hash(id + uSeed)) * smoothstep(0.34, 0.9, d) * smoothstep(1.0, 0.94, d);
   c = mix(c, rf_paint(RF_CORE) * 1.3, fleck);
 
   // the lip itself: a pale band, a hot line on its very edge, a dark one outside to cut it from the glow
-  c = mix(c, rf_paint(RF_PALE), smoothstep(0.84, 0.93, d) * 0.9);
+  c = mix(c, rf_paint(RF_PALE), smoothstep(0.885, 0.9, d) * 0.92);
   c = mix(c, rf_paint(RF_CORE) * 1.45, smoothstep(0.95, 0.985, d));
   float inside = smoothstep(1.012, 0.994, d);
   float line = smoothstep(1.032, 1.016, d) * (1.0 - inside);
@@ -129,7 +138,7 @@ void main() {
   // and the glow it stands in: close, torn into soft rays, never a fog
   float out_ = max(d - 1.0, 0.0);
   float rays = rf_fbm(ring * 5.0 + vec2(t * 0.06, uSeed));
-  float glow = (exp(-out_ * 7.0) * 0.5 + exp(-out_ * 2.2) * 0.14 * (0.4 + 1.2 * rays)) * smoothstep(uReach, uReach * 0.78, r);
+  float glow = (exp(-out_ * 7.5) * 0.46 + exp(-out_ * 2.6) * 0.1 * (0.4 + 1.2 * rays)) * smoothstep(uReach, uReach * 0.78, r);
 
   float solid = max(inside, max(drop, line));
   vec3 col = c;
@@ -151,13 +160,13 @@ void main() {
   float r = length(o);
   float a = atan(o.y, o.x) + uTime * 0.02;
   float rays = rf_fbm(vec2(cos(a), sin(a)) * 3.0 + uSeed);
-  float k = (exp(-r * r * 7.0) * 0.3 + exp(-r * r * 2.6) * 0.1 * (0.5 + rays)) * (0.9 + 0.1 * sin(uTime * 1.3)) * smoothstep(1.0, 0.7, r);
+  float k = (exp(-r * r * 8.0) * 0.22 + exp(-r * r * 2.8) * 0.07 * (0.5 + rays)) * (0.9 + 0.1 * sin(uTime * 1.3)) * smoothstep(1.0, 0.7, r);
   gl_FragColor = vec4(rf_paint(vec3(0.3, 0.9, 0.34)) * k, 1.0);
   #include <colorspace_fragment>
 }`;
 
-// The goo falling into it: gobs that come in on a tightening spiral, drawn
-// out as they speed up, and are gone at the lip. Each is one instance of a
+// The goo falling into it: gobs that come in on a tightening spiral, each a
+// drop with its tail behind it, drawn out as it speeds up, and gone at the lip. Each is one instance of a
 // ball; where it is comes from its seed and the clock, so nothing is moved
 // from the script. aSeed: [its start in the cycle, its angle, how far it
 // stands off the portal's plane, its size].
@@ -168,12 +177,15 @@ varying vec3 vNormal;
 void main() {
   float k = fract(aSeed.x + uTime * (0.016 + 0.02 * fract(aSeed.y * 7.3)));
   float fall = pow(k, 1.6);
-  float rad = mix(2.2, 0.86, fall);
+  float rad = mix(1.9, 0.88, fall);
   float ang = aSeed.y * 6.2832 + fall * 6.5 + uTime * 0.03;
   float size = aSeed.w * smoothstep(0.0, 0.12, k) * (1.0 - smoothstep(0.9, 1.0, k));
-  // drawn out along the way it goes (round, and in), more the faster it falls: a ball far out, a streak at the lip
+  // drawn out along the way it goes (round, and in), more the faster it
+  // falls: a drop far out, a streak at the lip. Its back half is its tail:
+  // longer, and brought to a point
   float pull = fall * fall;
-  vec3 p = position * size * vec3(1.0 + pull * 2.4, 1.0 - pull * 0.4, 1.0 - pull * 0.4);
+  float tail = smoothstep(0.1, -1.0, position.x);
+  vec3 p = position * size * vec3(1.0 + pull * 2.2 + tail * (1.1 + pull * 1.6), (1.0 - pull * 0.35) * (1.0 - tail * 0.72), (1.0 - pull * 0.35) * (1.0 - tail * 0.72));
   float lean = ang + 1.5708 + 0.5 * fall;
   float c = cos(lean), s = sin(lean);
   vec3 at = vec3(cos(ang) * rad, sin(ang) * rad, (aSeed.z - 0.5) * 1.4 * (1.0 - fall));
@@ -190,6 +202,8 @@ void main() {
   vec3 c = mix(rf_paint(RF_ARM), rf_paint(RF_BODY), smoothstep(-0.12, -0.06, l));
   c = mix(c, rf_paint(RF_LIME), smoothstep(0.34, 0.4, l));
   c = mix(c, rf_paint(RF_CORE) * 1.3, smoothstep(0.86, 0.9, l));
+  // (and its outline, where it turns away from the eye)
+  c = mix(rf_paint(RF_PIT), c, smoothstep(0.2, 0.3, normalize(vNormal).z));
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`;

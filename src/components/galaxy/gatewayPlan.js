@@ -2,12 +2,13 @@
 // in Node). Everything is in gate radii: 1 is the place's own size.
 //
 // The gate is a station, built the way that galaxy builds: one great ring of
-// grey plate standing round the mouth, its front stepped down in terraces
-// toward it like a dish, a trench of lights cut round its rim, hyperdrive
-// nacelles slung outside it, a command tower on its upper arc, and one
-// stretch still bare girders, never finished. Emitters stand round the
-// middle terrace and throw their beams in to meet at the mouth, the ball of
-// hyperspace they hold open; between it and the ring a lighter ring turns.
+// grey plate, deep as well as wide, standing round the mouth; its front
+// stepped down to a throat that slopes in to it, a trench of lights cut round
+// its outer wall, hyperdrive nacelles slung outside it on heavy anchors, a
+// command tower on its upper arc, and one stretch still bare girders, never
+// finished. Field projectors stand round the inner terrace; between the ring
+// and the mouth a lighter ring turns. The mouth is flat: a sheet of
+// hyperspace across the middle that you look down into.
 //
 // Its axis is y: +y is its front, the face turned to whoever arrives. An
 // angle round it runs from +x toward +z, and +z is up once it is stood in
@@ -29,43 +30,44 @@
 //   corner, in gate radii) the nearest point of it to that one lies.
 // outlineLength(outline) → all the way round it.
 
-// the mouth's radius: the ball of hyperspace at the middle
-export const MOUTH = 0.66;
+// the mouth's radius: the sheet of hyperspace across the middle (its torn edge reaches a little past, to the ring that turns)
+export const MOUTH = 0.7;
 // where the place takes the ship through (universes.js's `reach`)
 export const THROUGH = 1.45;
 
 const TAU = Math.PI * 2;
 
-// The ring's section. Its back is flat with a raised tier; its rim has the
-// trench; its front steps down toward the mouth, terrace by terrace.
+// The ring's section. Its inner face stands round the mouth; its front
+// slopes out from there (the throat) and then steps up, terrace by terrace,
+// to the rim; its outer wall is tall, with the trench cut in it; its back is
+// flat with a raised tier.
 export const RING = Object.freeze({
   inner: 0.8,
   outer: 1.25,
-  back: 0.075, // how far its back face stands behind its middle
-  rim: 0.085, // and how far forward its rim's front corner stands
-  trench: Object.freeze({ half: 0.014, deep: 0.03 }),
+  back: 0.2, // how far its back face stands behind its middle
+  rim: 0.09, // how far forward its rim's front corner stands
+  lip: 0.02, // and the front end of its inner face
+  aft: 0.15, // and the back end of it
+  trench: Object.freeze({ half: 0.016, deep: 0.03, at: -0.04 }),
   bevel: 0.02,
   rise: 0.01, // how far a riser leans, across
 });
-// the front's terraces, the outmost first: each a shelf from `out` in to `in`, standing `y` forward
-export const TERRACES = Object.freeze([
-  Object.freeze({ out: 1.23, in: 1.13, y: 0.105 }),
-  Object.freeze({ out: 1.12, in: 1.0, y: 0.08 }),
-  Object.freeze({ out: 0.99, in: 0.89, y: 0.055 }),
-  Object.freeze({ out: 0.88, in: 0.82, y: 0.03 }),
-]);
+// the front's terraces, the outmost first: each a shelf from `out` in to `in`, standing `y` forward; the throat slopes in from the last
+export const TERRACES = Object.freeze([Object.freeze({ out: 1.215, in: 1.02, y: 0.12 }), Object.freeze({ out: 1.01, in: 0.9, y: 0.09 })]);
 // and the back's one tier, proud of the back face
-export const BACK_TIER = Object.freeze({ in: 0.96, out: 1.14, y: 0.095 });
+export const BACK_TIER = Object.freeze({ in: 0.98, out: 1.16, y: 0.22 });
 // the shelves machinery can stand on: [from, to, how far off the middle, which face (1 front, −1 back)]
 export const SHELVES = Object.freeze([
   ...TERRACES.map((t) => Object.freeze([t.in, t.out, t.y, 1])),
-  Object.freeze([RING.inner + 0.03, BACK_TIER.in - RING.rise, RING.back, -1]),
+  Object.freeze([RING.inner + 0.06, BACK_TIER.in - RING.rise, RING.back, -1]),
   Object.freeze([BACK_TIER.in, BACK_TIER.out, BACK_TIER.y, -1]),
   Object.freeze([BACK_TIER.out + RING.rise, RING.outer - RING.bevel, RING.back, -1]),
 ]);
+// the outer wall's two stretches, either side of the trench: [from, to] along the axis
+export const WALLS = Object.freeze([Object.freeze([-RING.back + RING.bevel, RING.trench.at - RING.trench.half]), Object.freeze([RING.trench.at + RING.trench.half, RING.rim])]);
 
 export function ringOutline() {
-  const { inner: a, outer: b, back, rim, trench: n, bevel: c, rise } = RING;
+  const { inner: a, outer: b, back, rim, lip, aft, trench: n, bevel: c, rise } = RING;
   const front = [];
   TERRACES.forEach((t, i) => {
     // (down the riser from the terrace outside, then along this one)
@@ -73,22 +75,23 @@ export function ringOutline() {
     front.push([t.in, t.y]);
   });
   return [
-    [a, -back + 0.025],
-    [a + 0.03, -back],
+    [a, -aft],
+    [a + 0.06, -back],
     [BACK_TIER.in - rise, -back],
     [BACK_TIER.in, -BACK_TIER.y],
     [BACK_TIER.out, -BACK_TIER.y],
     [BACK_TIER.out + rise, -back],
     [b - c, -back],
     [b, -back + c],
-    [b, -n.half],
-    [b - n.deep, -n.half],
-    [b - n.deep, n.half],
-    [b, n.half],
+    [b, n.at - n.half],
+    [b - n.deep, n.at - n.half],
+    [b - n.deep, n.at + n.half],
+    [b, n.at + n.half],
     [b, rim],
     [TERRACES[0].out, TERRACES[0].y],
     ...front,
-    [a, 0.01],
+    // (the throat, sloping in to the inner face's front end)
+    [a, lip],
   ];
 }
 
@@ -99,9 +102,10 @@ export const inGap = (angle) => {
   return a > GAP.from && a < GAP.to;
 };
 
-// The hyperdrive nacelles: pods along the axis, standing off the rim on
-// pylons, their nozzles aft (−y). One would sit in the gap: it was never hung.
-export const NACELLE = Object.freeze({ count: 6, radius: 0.052, long: 0.54, flare: 0.06, stand: 0.022 });
+// The hyperdrive nacelles: pods along the axis, standing off the outer wall
+// on heavy anchors, their middles `at` along the axis and their nozzles aft
+// (−y). One would sit in the gap: its anchor was built and it was never hung.
+export const NACELLE = Object.freeze({ count: 6, radius: 0.052, long: 0.54, flare: 0.06, stand: 0.022, at: -0.05 });
 export const nacelleAt = () => RING.outer + NACELLE.stand + NACELLE.radius;
 export function podOutline() {
   const { radius: r, long: l, flare: f } = NACELLE;
@@ -121,19 +125,19 @@ export function podOutline() {
   ];
 }
 
-// The emitters: towers round the second terrace, each throwing a beam in at
+// The field projectors: towers round the inner terrace, each turned in at
 // the mouth. One would stand in the gap: it was never raised.
-export const EMITTER = Object.freeze({ count: 8, radius: 1.06, tall: 0.045, phase: TAU / 16 });
+export const EMITTER = Object.freeze({ count: 8, radius: 0.96, tall: 0.045, phase: TAU / 16 });
 
 // The ring that turns between the mouth and the great ring, and the spines on it
-export const COLLIMATOR = Object.freeze({ radius: 0.737, wide: 0.02, deep: 0.03, spines: 12, long: 0.03, turn: 0.05 });
+export const COLLIMATOR = Object.freeze({ radius: 0.762, wide: 0.024, deep: 0.03, spines: 12, long: 0.02, turn: 0.05 });
 
 // The command tower, on the top terrace at the top of the ring: each block
 // [across (out from the middle), along the axis, round the ring], and how
 // far it stands off the terrace; two globes on its bridge
 export const TOWER = Object.freeze({
   at: TAU / 4,
-  radius: 1.18,
+  radius: 1.12,
   blocks: Object.freeze([
     Object.freeze({ size: [0.095, 0.04, 0.2], off: 0.02 }), // its foot
     Object.freeze({ size: [0.07, 0.03, 0.13], off: 0.055 }),
@@ -143,11 +147,12 @@ export const TOWER = Object.freeze({
   globe: Object.freeze({ radius: 0.015, apart: 0.058, off: 0.155 }),
 });
 
-// The mouth is the gate's lamp: a ball of light at the middle. A face takes
-// more of it the nearer it stands and the more it is turned to it; and since
-// the ball is wide, a face turned side-on to its middle still sees the half
-// of it that stands above its own horizon (so the terraces are lit, front
-// and back, and only the rim's outside is dark).
+// The mouth is the gate's lamp: its glare stands round the middle as a ball
+// of light, the mouth's own width. A face takes more of it the nearer it
+// stands and the more it is turned to it; and since the ball is wide, a face
+// turned side-on to its middle still sees the half of it that stands above
+// its own horizon (so the terraces are lit, front and back, and only the
+// outer wall is dark).
 export function mouthLight([x, y], [nx, ny]) {
   const d = Math.hypot(x, y);
   const s = Math.min(1, MOUTH / d); // (the sine of the ball's half-width, seen from there)
@@ -178,7 +183,7 @@ export const spotsOf = (count, phase = 0) => Array.from({ length: count }, (_, i
 export function shellOf() {
   const least = COLLIMATOR.radius - COLLIMATOR.wide / 2 - COLLIMATOR.long;
   const ring = Math.max(...ringOutline().map(([x, y]) => Math.hypot(x, y)));
-  const pod = Math.hypot(nacelleAt() + NACELLE.flare, NACELLE.long / 2);
+  const pod = Math.hypot(nacelleAt() + NACELLE.flare, NACELLE.long / 2 + Math.abs(NACELLE.at));
   const top = TERRACES[0].y + TOWER.globe.off + TOWER.globe.radius;
   const tower = Math.hypot(TOWER.radius + TOWER.blocks[0].size[0] / 2, top, TOWER.blocks.at(-1).size[2] / 2);
   return [least, Math.max(ring, pod, tower)];

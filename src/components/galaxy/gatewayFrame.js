@@ -1,24 +1,24 @@
 // The hyperspace gate's frame, built (gatewayPlan.js has its numbers): a
-// station in that galaxy's own grey. One great ring of plate, its front
-// stepped down in terraces toward the mouth, a trench of lights round its
-// rim and ports along its hull, the mouth's light painted on every face
-// that sees it; hyperdrive nacelles on pylons outside it,
-// their nozzles burning blue; a command tower on its upper arc, turrets and
-// machinery crusting its terraces; one stretch left as ribs and girders
-// round a bare spine; emitters round the second terrace throwing their beams
-// in to meet at the mouth; and a lighter ring turning close about it. Real
-// geometry under the map's lights, so it reads as a built thing, huge, with
-// the ship a speck beside it.
+// station in that galaxy's own grey. One great ring of plate, deep as well
+// as wide: its front stepped down to a throat that slopes in to the mouth, a
+// trench of lights round its outer wall and ports along its hull, the mouth's
+// light painted on every face that sees it; hyperdrive nacelles on heavy
+// anchors outside it, their nozzles burning blue; a command tower on its
+// upper arc, turrets and machinery crusting its terraces and its wall; one
+// stretch left as ribs and girders round a bare spine; field projectors
+// round the inner terrace, turned in at the mouth; and a lighter ring
+// turning close about it. Real geometry under the map's lights, so it reads
+// as a built thing, huge, with the ship a speck beside it.
 //
 // buildFrame(r, { small, hull }) → { group, update(t), dispose() }
-// r: the mouth's radius. hull(colour, { repeat, metal }) → a plated material
+// r: the gate's radius. hull(colour, { repeat, metal }) → a plated material
 // (the map's own, universe/kit.js's, handed in by planets.js); without one
 // the frame is plain grey metal. The group's +y is the gate's front.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sharpen } from '../../lib/three/textures';
-import { COLLIMATOR, EMITTER, GAP, MOUTH, NACELLE, RING, SHELVES, TERRACES, TOWER, alongOutline, inGap, mouthLight, nacelleAt, outlineLength, podOutline, ringOutline, spotsOf } from './gatewayPlan';
+import { COLLIMATOR, EMITTER, GAP, NACELLE, RING, SHELVES, TERRACES, TOWER, WALLS, alongOutline, inGap, mouthLight, nacelleAt, outlineLength, podOutline, ringOutline, spotsOf } from './gatewayPlan';
 
 const TAU = Math.PI * 2;
 const HULL = '#c6ccd2'; // the pale grey of a capital ship's plating
@@ -284,7 +284,6 @@ export function buildFrame(r, { small = false, hull = null } = {}) {
   trenchMat.map = run;
   const blueMat = glow(BLUE, 1.25);
   const burnMat = glow(BLUE, 1.7); // (a nozzle's fire: its strength breathes, below)
-  const beamMat = glow(BLUE, 1.6); // (and an emitter's beam, likewise)
   const redMat = glow([2.5, 0.42, 0.3]);
   const lampMat = glow([2.1, 2.0, 1.8]);
 
@@ -308,8 +307,8 @@ export function buildFrame(r, { small = false, hull = null } = {}) {
       { closed: false, round, arc: built },
     );
   const lift = 0.0012;
-  group.add(new THREE.Mesh(own(line(b - trench.deep + lift, -trench.half * 0.5, b - trench.deep + lift, trench.half * 0.5)), trenchMat));
-  mesh([line(a - lift, -0.012, a - lift, -0.026)], blueMat);
+  group.add(new THREE.Mesh(own(line(b - trench.deep + lift, trench.at - trench.half * 0.5, b - trench.deep + lift, trench.at + trench.half * 0.5)), trenchMat));
+  const blues = [line(a - lift, -0.05, a - lift, -0.064)];
 
   // ── the unfinished stretch: the skin's cut ends closed, then ribs, girders and the bare spine ──
   const mid = (a + b) / 2;
@@ -330,7 +329,7 @@ export function buildFrame(r, { small = false, hull = null } = {}) {
   });
   mesh(dark, darkMat);
   // (the spine every rib hangs on: the one part of this stretch that was plated)
-  group.add(new THREE.Mesh(own(sweep(square(mid, 0, 0.03), half, { round, arc: gap })), podMat));
+  group.add(new THREE.Mesh(own(sweep(square(mid, -0.04, 0.03), half, { round, arc: gap })), podMat));
 
   // ── the works on its faces: blocks of machinery, turrets, the tower ──
   const works = [];
@@ -348,15 +347,29 @@ export function buildFrame(r, { small = false, hull = null } = {}) {
     if (inGap(angle)) continue;
     works.push(boxAt(radius, angle, size, side * (base + tall / 2)));
   }
-  // ribs down the terraces from the rim to the mouth, cutting the dish into
-  // sectors, and a lamp where each crosses a terrace's lip
+  // (and on its outer wall, either side of the trench: lower, longer, laid along it)
+  for (let i = 0, wallWorks = small ? 60 : 170; i < wallWorks; i++) {
+    const angle = rand() * TAU;
+    const [lo, hi] = WALLS[Math.floor(rand() * WALLS.length)];
+    const tall = Math.min((hi - lo) * 0.6, 0.012 + rand() ** 2 * 0.05);
+    const proud = 0.003 + rand() ** 2 * 0.012;
+    const y = lo + 0.006 + tall / 2 + rand() * (hi - lo - tall - 0.012);
+    if (inGap(angle)) continue;
+    works.push(boxAt(b + proud / 2, angle, [proud, tall, 0.02 + rand() ** 2 * 0.12], y));
+  }
+  // ribs down the terraces and the throat from the rim to the mouth, cutting
+  // the front into sectors, and a lamp where each crosses a terrace's lip
+  const last = TERRACES.at(-1);
+  const slope = Math.atan2(last.y - RING.lip, last.in - a);
+  const throat = Math.hypot(last.in - a, last.y - RING.lip);
   for (const angle of spotsOf(small ? 16 : 32, TAU / 64)) {
     if (inGap(angle)) continue;
-    TERRACES.forEach((t, i) => {
-      const heavy = i < 2 ? 0.008 : 0.006;
-      works.push(boxAt((t.in + t.out) / 2, angle, [t.out - t.in, 0.007, heavy], t.y + 0.0035));
+    for (const t of TERRACES) {
+      works.push(boxAt((t.in + t.out) / 2, angle, [t.out - t.in, 0.007, 0.008], t.y + 0.0035));
       lamps.push(boxAt(t.in + 0.004, angle, [0.0035, 0.003, 0.0035], t.y + 0.0085));
-    });
+    }
+    // (a rib laid down the throat's slope)
+    works.push(at(new THREE.BoxGeometry(throat, 0.006, 0.007).rotateZ(slope).translate((a + last.in) / 2, (RING.lip + last.y) / 2 + 0.003, 0), angle));
   }
   // turrets round the top terrace: a drum and its barrels, laid along the ring
   const top = TERRACES[0];
@@ -377,26 +390,22 @@ export function buildFrame(r, { small = false, hull = null } = {}) {
   lamps.push(at(new THREE.BoxGeometry(0.002, 0.005, bridge.size[2] * 0.86).translate(TOWER.radius - bridge.size[0] / 2 - 0.001, top.y + bridge.off + 0.001, 0), TOWER.at));
   mesh(globes, podMat);
 
-  // ── the emitters: a tower on the second terrace, and the beam it throws in at the mouth ──
-  const beams = [];
+  // ── the field projectors: a tower on the inner terrace, its muzzle turned in at the mouth and lit ──
   const stand = TERRACES[1];
   for (const angle of spotsOf(EMITTER.count, EMITTER.phase)) {
     if (inGap(angle)) continue;
     const y = stand.y;
     works.push(boxAt(EMITTER.radius, angle, [0.05, EMITTER.tall * 0.5, 0.05], y + EMITTER.tall * 0.25));
     works.push(boxAt(EMITTER.radius - 0.004, angle, [0.03, EMITTER.tall * 0.5, 0.028], y + EMITTER.tall * 0.75));
-    // from its head (in the section's plane) straight at the middle, as far as the mouth's skin
+    // from its head (in the section's plane) straight at the middle
     const head = [EMITTER.radius - 0.022, y + EMITTER.tall * 0.8];
     const far = Math.hypot(...head);
     const [dx, dy] = [-head[0] / far, -head[1] / far];
-    const turn = Math.atan2(-dx, dy); // (the turn that lays a cylinder's own axis, y, along the beam)
-    const long = far - MOUTH * 0.97;
-    const muzzle = new THREE.CylinderGeometry(0.005, 0.011, 0.04, 6, 1).rotateZ(turn).translate(head[0] + dx * 0.012, head[1] + dy * 0.012, 0);
-    works.push(at(muzzle, angle));
-    beams.push(at(new THREE.CylinderGeometry(0.0034, 0.0034, long, 6, 1).rotateZ(turn).translate(head[0] + (dx * long) / 2, head[1] + (dy * long) / 2, 0), angle));
-    beams.push(at(new THREE.OctahedronGeometry(0.011, 1).translate(head[0] + dx * 0.034, head[1] + dy * 0.034, 0), angle));
+    const turn = Math.atan2(-dx, dy); // (the turn that lays a cylinder's own axis, y, along the way it points)
+    works.push(at(new THREE.CylinderGeometry(0.005, 0.011, 0.04, 6, 1).rotateZ(turn).translate(head[0] + dx * 0.012, head[1] + dy * 0.012, 0), angle));
+    blues.push(at(new THREE.OctahedronGeometry(0.008, 1).translate(head[0] + dx * 0.036, head[1] + dy * 0.036, 0), angle));
   }
-  mesh(beams, beamMat);
+  mesh(blues, blueMat);
 
   // ── the hyperdrive nacelles: a pod on a pylon, its nozzle burning aft ──
   const pods = [];
@@ -406,23 +415,26 @@ export function buildFrame(r, { small = false, hull = null } = {}) {
     .reverse()
     .map(([x, y]) => new THREE.Vector2(x, y));
   const c = nacelleAt();
+  const ny = NACELLE.at;
   const sides = small ? 12 : 24;
   for (const angle of spotsOf(NACELLE.count)) {
-    // (the pylon was built even where the pod never was)
-    works.push(boxAt((b + c) / 2 - 0.008, angle, [c - b + 0.03, 0.07, 0.03]));
+    // (the anchor was built even where the pod never was: a heavy block on the wall, and the pylon out of it)
+    works.push(boxAt(b + 0.012, angle, [0.05, 0.2, 0.15], ny));
+    works.push(boxAt(b + 0.02, angle, [0.04, 0.12, 0.2], ny));
+    works.push(boxAt((b + c) / 2 - 0.008, angle, [c - b + 0.03, 0.09, 0.04], ny));
     if (inGap(angle)) continue;
-    pods.push(at(new THREE.LatheGeometry(pod, sides).translate(c, 0, 0), angle));
+    pods.push(at(new THREE.LatheGeometry(pod, sides).translate(c, ny, 0), angle));
     // a collar round its waist and a band behind its nose, a shade down
     for (const [y, tall] of [
       [0.02, 0.045],
       [NACELLE.long * 0.27, 0.016],
       [-NACELLE.long * 0.2, 0.012],
     ]) {
-      works.push(at(new THREE.CylinderGeometry(NACELLE.radius * 1.06, NACELLE.radius * 1.06, tall, sides, 1, true).translate(c, y, 0), angle));
+      works.push(at(new THREE.CylinderGeometry(NACELLE.radius * 1.06, NACELLE.radius * 1.06, tall, sides, 1, true).translate(c, ny + y, 0), angle));
     }
-    burns.push(at(new THREE.CircleGeometry(NACELLE.flare * 0.64, 20).rotateX(Math.PI / 2).translate(c, -NACELLE.long * 0.45, 0), angle));
-    reds.push(boxAt(c + NACELLE.radius, angle, [0.004, 0.006, 0.006], NACELLE.long * 0.22));
-    lamps.push(boxAt(c + NACELLE.radius, angle, [0.004, 0.006, 0.006], -NACELLE.long * 0.28));
+    burns.push(at(new THREE.CircleGeometry(NACELLE.flare * 0.64, 20).rotateX(Math.PI / 2).translate(c, ny - NACELLE.long * 0.45, 0), angle));
+    reds.push(boxAt(c + NACELLE.radius, angle, [0.004, 0.006, 0.006], ny + NACELLE.long * 0.22));
+    lamps.push(boxAt(c + NACELLE.radius, angle, [0.004, 0.006, 0.006], ny - NACELLE.long * 0.28));
   }
   mesh(pods, podMat);
   mesh(works, worksMat, group, onLight);
@@ -454,15 +466,15 @@ export function buildFrame(r, { small = false, hull = null } = {}) {
   mesh(spines, darkMat, turning);
   mesh(tips, blueMat, turning);
 
+
   const hot = new THREE.Color(...BLUE);
   return {
     group,
     update(t) {
       turning.rotation.y = t * k.turn;
       run.offset.x = -t * 0.22;
-      // the nozzles' fire: steady, with a flutter on it; the beams' the same, quicker
+      // the nozzles' fire: steady, with a flutter on it
       burnMat.color.copy(hot).multiplyScalar(1.55 + 0.2 * Math.sin(t * 7.3) + 0.12 * Math.sin(t * 17.1));
-      beamMat.color.copy(hot).multiplyScalar(1.5 + 0.25 * Math.sin(t * 11.0) + 0.15 * Math.sin(t * 23.7));
     },
     dispose() {
       for (const x of made) x.dispose();

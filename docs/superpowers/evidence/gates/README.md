@@ -1,6 +1,6 @@
 # The gate and the portal, drawn again. Evidence
 
-The Star Wars hyperspace gate and the Rick and Morty portal on the universe map, before and after their redesign on 3 December 2026 (the owner’s “redesign the Star Wars gate and Rick and Morty’s, much better”, then “make the Star Wars gate more Star Wars”). What was built is in `docs/superpowers/HANDOFF-universe.md`, “The gate and the portal, drawn again”.
+The Star Wars hyperspace gate and the Rick and Morty portal on the universe map, before and after their redesign on 3 December 2026 (the owner’s “redesign the Star Wars gate and Rick and Morty’s, much better”, then “make the Star Wars gate more Star Wars”, then “the Star Wars one looks weird, make it better; improve Rick and Morty’s even more”: the after shots are of that last round). What was built is in `docs/superpowers/HANDOFF-universe.md`, “The gate and the portal, drawn again”.
 
 ## How
 
@@ -20,12 +20,12 @@ The Star Wars hyperspace gate and the Rick and Morty portal on the universe map,
 
 | view | draw calls before | after | triangles before | after |
 | --- | --: | --: | --: | --: |
-| far | 48 | 54 | 49,763 | 91,161 |
-| mid | 69 | 75 | 82,264 | 123,686 |
-| near | 60 | 52 | 81,462 | 90,843 |
-| side | 73 | 75 | 94,400 | 123,692 |
+| far | 48 | 54 | 49,763 | 98,140 |
+| mid | 69 | 74 | 82,264 | 116,570 |
+| near | 60 | 51 | 81,462 | 83,725 |
+| side | 73 | 82 | 94,400 | 120,320 |
 
-The gate itself is 20 draws and 31,532 triangles (15,572 on a small device), 15 and 25,336 of them the station (13,728 small), counted from its own meshes.
+The gate itself is 19 draws and 24,432 triangles (12,764 on a small device), 14 and 24,332 of them the station (12,712 small), counted from its own meshes.
 
 ## The portal
 
@@ -40,10 +40,10 @@ The gate itself is 20 draws and 31,532 triangles (15,572 on a small device), 15 
 | --- | --: | --: |
 | far | 39 | 39 |
 | mid | 38 | 38 |
-| near | 36 | 36 |
-| its far end | 61 | 65 |
+| near | 36 | 37 |
+| its far end | 61 | 75 |
 
-A portal is three draws, as it was: its haze, its gobs of goo (one instanced mesh, 46 of them, 18 on a small device) and its face. The far end’s four more are the traffic in view.
+A portal is three draws, as it was: its haze, its gobs of goo (one instanced mesh, 46 of them, 18 on a small device) and its face. The far end’s fourteen more, and the near view’s one, are the traffic in view.
 
 ## Checks
 

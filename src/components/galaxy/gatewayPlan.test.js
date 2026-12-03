@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BACK_TIER, COLLIMATOR, EMITTER, GAP, MOUTH, NACELLE, RING, SHELVES, TERRACES, THROUGH, TOWER, alongOutline, inGap, mouthLight, nacelleAt, outlineLength, podOutline, ringOutline, shellOf, spotsOf } from './gatewayPlan';
+import { BACK_TIER, COLLIMATOR, EMITTER, GAP, MOUTH, NACELLE, RING, SHELVES, TERRACES, THROUGH, TOWER, WALLS, alongOutline, inGap, mouthLight, nacelleAt, outlineLength, podOutline, ringOutline, shellOf, spotsOf } from './gatewayPlan';
 import { byId } from '../universe/universes';
 
 const TAU = Math.PI * 2;
@@ -57,12 +57,28 @@ describe('the hyperspace gate’s frame', () => {
     expect(SHELVES.filter((x) => x[3] === 1)).toHaveLength(TERRACES.length);
   });
 
-  it('cuts the trench into the rim', () => {
-    expect(RING.trench.half).toBeLessThan(RING.back - RING.bevel);
+  it('cuts the trench into the outer wall, a stretch of wall either side of it', () => {
     expect(RING.trench.deep).toBeLessThan((RING.outer - RING.inner) / 2);
+    expect(WALLS).toHaveLength(2);
+    for (const [from, to] of WALLS) expect(to - from).toBeGreaterThan(0.05);
+    expect(WALLS[0][1]).toBeLessThan(WALLS[1][0]);
+    expect(WALLS[0][0]).toBeGreaterThan(-RING.back);
+    expect(WALLS[1][1]).toBeLessThanOrEqual(RING.rim);
   });
 
-  it('stands the emitters on the second terrace, one of them never raised', () => {
+  it('is deep as well as wide: a ring, not a plate', () => {
+    const ys = ringOutline().map((p) => p[1]);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan((RING.outer - RING.inner) * 0.7);
+  });
+
+  it('slopes the throat in from the last terrace to the inner face', () => {
+    const s = ringOutline();
+    expect(s.at(-1)).toEqual([RING.inner, RING.lip]);
+    expect(s.at(-2)).toEqual([TERRACES.at(-1).in, TERRACES.at(-1).y]);
+    expect(s[0]).toEqual([RING.inner, -RING.aft]);
+  });
+
+  it('stands the projectors on the inner terrace, one of them never raised', () => {
     expect(EMITTER.radius).toBeGreaterThan(TERRACES[1].in);
     expect(EMITTER.radius).toBeLessThan(TERRACES[1].out);
     expect(spotsOf(EMITTER.count, EMITTER.phase).filter(inGap)).toHaveLength(1);
@@ -123,7 +139,7 @@ describe('the hyperspace gate’s frame', () => {
     const flats = TERRACES.map((t) => mouthLight([(t.in + t.out) / 2, t.y], [0, 1]));
     for (let i = 1; i < flats.length; i++) expect(flats[i]).toBeGreaterThan(flats[i - 1]);
     expect(flats[0]).toBeGreaterThan(0);
-    expect(mouthLight([TERRACES[2].in, 0.07], [-1, 0])).toBeGreaterThan(flats[2]);
+    expect(mouthLight([TERRACES[1].in, 0.07], [-1, 0])).toBeGreaterThan(flats[1]);
     // the back is lit as the front is (the mouth is a ball), and the rim's outside not at all
     expect(mouthLight([1, -RING.back], [0, -1])).toBeCloseTo(mouthLight([1, RING.back], [0, 1]));
     expect(mouthLight([RING.outer, 0], [1, 0])).toBe(0);

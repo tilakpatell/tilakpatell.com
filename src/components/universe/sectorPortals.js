@@ -1,11 +1,13 @@
 // The portals between the map's sectors, drawn (portals.js has the numbers,
 // scene.js the transit): each a Rick portal as the show draws it, at the
 // size of a moon, always turned to the camera. Its face is a cel in the
-// show's own greens (sectorPortalsGlsl.js): goo wound into a spiral down to
-// the light at the bottom, flecks riding in, a pale lip that lumps, ripples
-// and throws drops off; round it a close glow and a wide faint haze so it's
-// found from far off; and gobs of goo falling into it on a tightening
-// spiral, in front of it and behind, so it has depth as you come round it.
+// show's own greens (sectorPortalsGlsl.js): goo going down a plughole,
+// three arms on a spiral wound down to the light at the bottom, inked along
+// them, flecks riding in, a pale lip that lumps, ripples and throws drops
+// off; round it a close glow and a wide faint haze so it's found from far
+// off; and gobs of goo falling into it on a tightening spiral, each a drop
+// with its tail behind it, in front of the face and behind, so it has depth
+// as you come round it.
 // Space scenery, so it's all shaders: no model.
 //
 // createSectorPortals(parent, { small }) → { group, update(t, camera), dispose() }
