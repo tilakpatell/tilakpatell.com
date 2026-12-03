@@ -83,7 +83,7 @@ export const GONE_SET = 420;
 // is let go, so the merge never fails on one.)
 // A glasshouse’s model paints its glass and its iron in one picture: the glass is the pale of it, the iron
 // the dark. Its material again with the pale let through, so the benches and the plants inside are seen
-// through the panes and the frame stays solid. (No depth is written: what is inside was drawn before it.)
+// through the panes and the frame stays solid. (What is inside is drawn before it, being solid.)
 const glazedOf = new WeakMap();
 export function glazed(material) {
   if (!material?.map) return material;
@@ -98,7 +98,8 @@ export function glazed(material) {
   m.metalness = material.metalness ?? 0;
   m.side = THREE.DoubleSide;
   m.transparent = true;
-  m.depthWrite = false;
+  // (its depth is written: the lake, drawn after it, showed through a glasshouse that wrote none)
+  m.depthWrite = true;
   const pale = smoothstep(0.3, 0.55, dot(texture(material.map, uv()).rgb, vec3(0.3, 0.5, 0.2)));
   m.opacityNode = mix(float(1), float(0.34), pale);
   m.name = `${material.name}:glazed`;
