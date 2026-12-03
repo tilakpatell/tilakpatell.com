@@ -53,14 +53,21 @@ export function makeStudent() {
   const mat = new THREE.MeshBasicMaterial(); // (ghostsOf.js puts its own on it)
   const body = new THREE.Mesh(robes, mat);
   group.add(body);
+  // (under one who’s flying, the broom: a shaft along the way they face, shown only then)
+  const shaft = new THREE.CylinderGeometry(0.03, 0.045, 1.9, 5).rotateX(Math.PI / 2).translate(0, 0.02, 0.25);
+  const broom = new THREE.Mesh(shaft, mat);
+  broom.visible = false;
+  group.add(broom);
   return {
     group,
     top: TALL,
     body,
+    broom,
     gait: 0,
     lean: 0,
     dispose() {
       robes.dispose();
+      shaft.dispose();
       mat.dispose();
     },
   };
@@ -73,6 +80,7 @@ export function sway(f, t, p, dt = 1 / 60) {
   f.body.position.y = Math.abs(Math.sin(t * 5.4)) * 0.035 * f.gait;
   f.body.rotation.z = Math.sin(t * 5.4) * 0.03 * f.gait;
   f.body.rotation.x = f.lean;
+  if (f.broom) f.broom.visible = Boolean(p.ride);
 }
 
 export function createOthers({ scene, floorAt, rooms, origin, walker, rider = () => null, away = () => false, keep = null }) {
