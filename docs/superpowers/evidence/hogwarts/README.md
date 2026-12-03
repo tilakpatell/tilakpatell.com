@@ -411,3 +411,55 @@ No light in the rebuilt hall casts a shadow, so there is no shadow pass by night
 | by day, `high` | ![](hall-rebuilt-day-high.webp) |
 
 By night on `high` the far crowd reads grey. It is the light, not the paint: the far bodies’ colours are the same on both tiers (a mean of about 0.30, 0.20, 0.14, linear), and the room’s night light on `high` leaves them in shade (`rooms/greatHall.js`, the rooms lane’s).
+
+### The whole table, all four lanes on main (`after-all.json`, 2026-12-03) against the before of #1388 (`before.json`)
+
+`main` at 03743c0e5 (the frame’s lane, the castle’s, the rooms’, the village’s, the cast’s slice) with this follow-up; the same script, 1440 × 900, the same poses but the sixth, which now stands in the village’s street (`room('hogsmeade')`, its `street` view) where it stood on an empty moor.
+
+| tier | pose | draws | k tris | textures | p50 ms before | p50 ms after | | held programs |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| high | the arrival’s station | 82 → 94 | 97 → 138 | 50 → 50 | 1539.6 | 1912.2 | 24 % | 65 |
+| high | the shore in the boat | 87 → 109 | 874 → 955 | 78 → 77 | 9866 | 4753.8 | -52 % | 195 |
+| high | the lawn, mid-afternoon | 161 → 144 | 780 → 914 | 71 → 78 | 4027.1 | 2113.4 | -48 % | 163 |
+| high | the lawn, the first night | 165 → 134 | 807 → 1132 | 71 → 84 | 4228.8 | 2374.4 | -44 % | 172 |
+| high | the south shore, dusk | 128 | 1000 | 85 | – | 2960.1 |  | 195 |
+| high | Hogsmeade’s street | 42 → 51 | 469 → 301 | 73 → 100 | 6365.3 | 3121 | -51 % | 233 |
+| high | the pitch in a match | 98 → 104 | 614 → 1170 | 72 → 90 | 8251.4 | 2200.1 | -73 % | 202 |
+| high | the Great Hall | 98 → 39 | 523 → 195 | 103 → 96 | 2444.2 | 2592.1 | 6 % | 221 |
+| high | the Grand Staircase | 168 → 55 | 109 → 90 | 97 → 115 | 1598.4 | 1381.5 | -14 % | 217 |
+| high | the lawn again, the rooms left | 165 → 127 | 849 → 1114 | 97 → 112 | 4359.3 | 2264.5 | -48 % | 197 |
+| high | the lawn, the Great Hall twice more | 127 | 1114 | 114 | – | 2341.9 |  | 197 |
+| low | the arrival’s station | 45 → 89 | 23 → 118 | 32 → 22 | 251.8 | 427.5 | 70 % | 45 |
+| low | the shore in the boat | 68 → 91 | 153 → 266 | 45 → 35 | 304 | 395.7 | 30 % | 126 |
+| low | the lawn, mid-afternoon | 67 → 51 | 114 → 89 | 34 → 24 | 222 | 224 | 1 % | 86 |
+| low | the lawn, the first night | 67 → 51 | 114 → 89 | 34 → 24 | 220 | 226.3 | 3 % | 86 |
+| low | the south shore, dusk | 60 | 95 | 28 | – | 283.6 |  | 92 |
+| low | Hogsmeade’s street | 27 → 41 | 103 → 80 | 35 → 39 | 251.3 | 274.3 | 9 % | 128 |
+| low | the pitch in a match | 54 → 47 | 103 → 120 | 34 → 28 | 316 | 262.6 | -17 % | 97 |
+| low | the Great Hall | 66 → 76 | 179 → 264 | 53 → 57 | 365 | 456.2 | 25 % | 151 |
+| low | the Grand Staircase | 88 → 54 | 32 → 90 | 47 → 54 | 209 | 181.9 | -13 % | 109 |
+| low | the lawn again, the rooms left | 65 → 45 | 113 → 83 | 44 → 51 | 220.5 | 236 | 7 % | 92 |
+| low | the lawn, the Great Hall twice more | 45 | 83 | 53 | – | 221 |  | 92 |
+
+| | the boot slice, MB | of | every pose walked, MB | of |
+| --- | ---: | ---: | ---: | ---: |
+| high | 11.4 | 10 | 15.9 | 48 |
+| low | 4 | 10 | 6 | 48 |
+
+What it says:
+
+- Outside on `high` a frame is about half what it was at every pose but the station: the lawn 4,027 → 2,113 ms, the boat 9,866 → 4,754, the pitch 8,251 → 2,200, the village 6,365 → 3,121, with more triangles drawn than before (the castle in relief, the blades, the village built).
+- **The station is dearer on both tiers** (1,540 → 1,912 ms on `high`, 252 → 428 on `low`: 45 draws and 23,000 triangles became 89 and 118,000 on `low`), and the boat on `low` (304 → 396). That is the rebuilt arrival, the village lane’s; on `low` it is the one place the world got slower.
+- **The Great Hall on `low` is dearer** (365 → 456 ms, 179,000 → 264,000 triangles): the rebuilt hall and its furniture. On `high` it is level (2,444 → 2,592) with a third of the draws.
+- Every pose is inside the design’s draws and triangles. Programs held on the lawn do not grow over two more visits to the hall (197 and 197 on `high`, 92 and 92 on `low`).
+- The download: every pose walked is 15.9 MB on `high` of the 48 allowed and 6 on `low`. The boot slice on `high` is 11.4 MB, the one failure of the run, 1.4 over: the castle’s three scans (1.6 MB), fetched at boot though nothing of the near castle is drawn before the lawn, are what is left to move (`world/castle/materials.js`).
+
+Hagrid at the push-off on `high`, `main` before #1388’s winding and now:
+
+| before | now |
+| --- | --- |
+| ![](frame-before-boats.webp) | ![](frame-all-boats.webp) |
+
+He is whole but for a few pale wedges low on the coat (the cuts’ own, in the handoff). He reads dark because he is seen from behind with his lantern beyond him at night: that is the shot’s staging and its light (the village lane’s `world/arrival/`), not the figure’s surface; and the boat still sits in the strand to its gunwale at this beat.
+
+Hogsmeade’s street as the sixth pose now stands in it (`high`): ![](frame-all-hogsmeade.webp)
