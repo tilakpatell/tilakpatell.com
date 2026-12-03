@@ -118,7 +118,8 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
   const answer = (r) => {
     if (!r) return null;
     if (r.down) give(r.hunter);
-    return { id: r.id, kind: r.kind, at: new THREE.Vector3(r.at.x, r.at.y, r.at.z), size: r.size, down: r.down, faction: r.hunter.pack.faction, prey: Boolean(r.hunter.pack.prey && !r.hunter.pack.angry) };
+    // (normal: the way the plating it met faces, where the hit was on its hull)
+    return { id: r.id, kind: r.kind, at: new THREE.Vector3(r.at.x, r.at.y, r.at.z), size: r.size, down: r.down, faction: r.hunter.pack.faction, prey: Boolean(r.hunter.pack.prey && !r.hunter.pack.angry), ...(r.normal ? { normal: new THREE.Vector3(r.normal[0], r.normal[1], r.normal[2]) } : null) };
   };
   // something else they're after, as the rules read it: where it is, the
   // way it's pointing, and whether it's still there

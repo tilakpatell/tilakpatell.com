@@ -26,7 +26,7 @@
 //   storage, emit, makeBattle, makeScene }) → null (the side has no war, or
 //   it isn't ready; `war` in place of the side's own, for the tests)
 //   or { update(dt, t, camera, camLocal, live) → { busy, hurt }, join(team),
-//   hit(from, to, damage), bodies (shipHits.js's), targets, inZone, holdAt(x, y, z, f), near, joined, info, where(),
+//   hit(from, to, damage), bodies (shipHits.js's), shapes(out) (the capital ships' hulls), targets, inZone, holdAt(x, y, z, f), near, joined, info, where(),
 //   goal(), win(team), dispose() }
 // Points are in `map`'s space.
 
@@ -38,6 +38,7 @@ import { warFor } from './wars';
 import { DEEP, easeOpen, gapAlong } from './deep';
 import { NODES } from './waypoints';
 import { sharpen } from '../../lib/three/textures';
+import { capitalPose } from '../../lib/combat/pose';
 
 export const ZONE = {
   near: 900, // within sight: the battle's drawn and fought
@@ -176,7 +177,7 @@ export function createFront(map, { side, war: given = null, beacons = null, mode
       placeBeacon();
     }
     battleAt = spot();
-    battle = makeBattle({ war, attacker: state.attacker, at: battleAt, axis, perSide: perSide(tier) });
+    battle = makeBattle({ war, attacker: state.attacker, at: battleAt, axis, perSide: perSide(tier), hulls: models?.hulls ?? null });
     joined = null;
     shown = false;
   };
@@ -270,6 +271,18 @@ export function createFront(map, { side, war: given = null, beacons = null, mode
       for (const f of battle.fighters) {
         if (!f.alive || f.team === joined) continue;
         out.push({ key: `f:${f.id}`, id: f.id, kind: f.kind, at: f.seen, vel: f.vel, size: f.size, side: 'foe', hit: (punch) => battle?.strike(f.id, punch) ?? null });
+      }
+      return out;
+    },
+    // the capital ships' hulls, where their kinds' are made, for the scene to
+    // keep your ship out of (lib/combat/keepOut.js): whichever side you fly
+    // for, or none, a flagship is not flown through. Pushed onto `out`.
+    shapes(out = []) {
+      if (!battle || battle.over || zone === 'out' || !models?.hulls) return out;
+      for (const cap of battle.capitals) {
+        if (!cap.alive || cap.gone || cap.jumped) continue;
+        const hull = models.hulls.get(cap.kind);
+        if (hull) out.push({ id: `war-${cap.id}-0`, prefix: `war-${cap.id}-`, hull, pose: capitalPose(cap, battle.drawn.t, battle.drawn.reduced), reach: hull.radius * cap.size });
       }
       return out;
     },

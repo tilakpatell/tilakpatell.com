@@ -1280,7 +1280,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
       if (!h) return null;
       h.pack.angry = true; // pirates turn on you once you shoot at them
       const got = wound(h, damage);
-      return on ? { ...got, at: { x: on.point[0], y: on.point[1], z: on.point[2] }, part: on.part, property: on.property } : got;
+      return on ? { ...got, at: { x: on.point[0], y: on.point[1], z: on.point[2] }, part: on.part, property: on.property, normal: on.normal } : got;
     },
 
     // a hit on one of them by its number (another pilot's shot, told to you:

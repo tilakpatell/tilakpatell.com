@@ -179,7 +179,7 @@ export function createBattle({ war, attacker = 0, at = [0, 0, 0], axis = [1, 0],
     return h ? { k: h.t, hit: h } : null;
   };
   // what a hull's hit adds to a hit object
-  const onPart = (h) => (h ? { at: v3(h.point[0], h.point[1], h.point[2]), part: h.part, property: h.property } : {});
+  const onPart = (h) => (h ? { at: v3(h.point[0], h.point[1], h.point[2]), part: h.part, property: h.property, normal: h.normal } : {});
   // the probes a fighter is kept out of a hull with: its own hull's, else a ball of its half-length
   const balls = new Map();
   const probesOf = (f) => {
@@ -309,7 +309,7 @@ export function createBattle({ war, attacker = 0, at = [0, 0, 0], axis = [1, 0],
       if (hull) {
         // (its own shapes, turned and bobbed as it's drawn: a bolt at a wing's edge meets the wing)
         const h = segmentHit(hull, capPose(cap), p0, p1);
-        if (h && (!best || h.t < best.k)) best = { cap, sub: null, k: h.t, part: h.part, property: h.property };
+        if (h && (!best || h.t < best.k)) best = { cap, sub: null, k: h.t, part: h.part, property: h.property, normal: h.normal };
         continue;
       }
       for (const sp of cap.spheres) {
@@ -681,10 +681,10 @@ export function createBattle({ war, attacker = 0, at = [0, 0, 0], axis = [1, 0],
     if (h.sub && subHit(h.sub, damage * (stages ? 1 : BATTLE.youShare), true, pending)) return { id: h.sub.num, kind: 'subsystem', sub: h.sub.id, at: h.at, size: 1, down: !h.sub.alive };
     if (shielded(h.cap)) {
       pending.push({ type: 'impact', at: h.at, size: 0.6, shield: true });
-      return { id: h.cap.id, kind: 'shield', at: h.at, size: 0.4, down: false, shield: true, ...(h.part !== undefined ? { part: h.part, property: h.property } : {}) };
+      return { id: h.cap.id, kind: 'shield', at: h.at, size: 0.4, down: false, shield: true, ...(h.part !== undefined ? { part: h.part, property: h.property, normal: h.normal } : {}) };
     }
     hullHit(h.cap, damage * BATTLE.youShare * BATTLE.youHull, pending);
-    return { id: h.cap.id, kind: h.cap.kind, at: h.at, size: 0.4, down: false, capital: true, ...(h.part !== undefined ? { part: h.part, property: h.property } : {}) };
+    return { id: h.cap.id, kind: h.cap.kind, at: h.at, size: 0.4, down: false, capital: true, ...(h.part !== undefined ? { part: h.part, property: h.property, normal: h.normal } : {}) };
   };
 
   // what your guns can lock on to: the other side's fighters, then the
