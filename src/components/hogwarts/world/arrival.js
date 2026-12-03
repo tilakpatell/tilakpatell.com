@@ -30,6 +30,7 @@ import { NAMES, say } from '../rules/lines';
 import { SAVE, blank, migrate, withArrival, withSorting } from '../rules/save';
 import { ANCHORS_A, boatsAt, moonFor, routeOf, shotFor, squidAt } from './arrival/shots';
 import { createFlotilla } from './arrival/flotilla';
+import { createBank } from './arrival/bank';
 import { createCliff, createMist, createSquid } from './arrival/water';
 import { createStation } from './arrival/station';
 import { createSteps } from './arrival/steps';
@@ -66,11 +67,14 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
   const across = route.at(262);
   const squid = createSquid({ at: [qx, anchors.water, qz], toward: [-across.tz, across.tx] });
   const cliff = anchors.cave ? createCliff({ at: anchors.cave, water: anchors.water, kit }) : null;
+  // the lanterns down the bank to the jetty (their posts in the lake’s statics, below)
+  const bank = createBank({ kit, anchors, heightAt, tier });
+  bank.group.visible = false;
   // the station and the steps, each at its own place
   const station = createStation({ rt, kit, tier, at: SETS.station });
   const steps = createSteps({ rt, kit, tier, at: SETS.steps });
   const hat = createHat({ kit });
-  group.add(flotilla.group, mist.group, squid.group, station.group, steps.group, hat.group);
+  group.add(flotilla.group, mist.group, squid.group, station.group, steps.group, hat.group, bank.group);
   if (cliff) group.add(cliff.group);
   // (the cliff’s rock is the arrival’s own kit’s: merged on the lake with the rest of it)
   const statics = new THREE.Group();
@@ -126,6 +130,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     for (const o of hide) if (o) o.visible = false;
     flotilla.set({ visible: onLake });
     statics.visible = onLake;
+    bank.group.visible = onLake;
     if (cliff) cliff.group.visible = onLake;
     // (no moon in the harbour, the stair or the Entrance Hall, and no sky: the torches light them)
     dim(p === 'steps' ? 0.12 : 1);
@@ -200,6 +205,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     station.group.visible = false;
     steps.group.visible = false;
     statics.visible = false;
+    bank.group.visible = false;
     if (cliff) cliff.group.visible = false;
     dim(1);
     // (the shore as it was: its own boats back at the jetty; while you’re in the hall the room keeps it hidden)
@@ -311,6 +317,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
         const lead = beat === 'path' ? -6 : boatsAt(beat, Math.min(1, since / span));
         flotilla.place(Math.min(route.length, lead), t, camera, dt);
         mist.update(camera, t);
+        bank.step(t);
         mist.set({ thick: beat === 'castle' ? Math.max(0.35, 1 - since / 20) : 1 });
         // (the moon set over the Astronomy Tower from where the castle comes up, once)
         if (!moonSet && sky?.uniforms?.moonDir && (beat === 'glide' || beat === 'castle')) moonSet = moonFor(shotFor('castle', 0.6, { anchors, route }).at, anchors.crown, 0.05);
@@ -350,6 +357,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     dispose() {
       gone = true;
       flotilla.dispose();
+      bank.dispose();
       mist.dispose();
       squid.dispose();
       cliff?.dispose();

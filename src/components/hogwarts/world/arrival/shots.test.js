@@ -34,6 +34,22 @@ describe('the arrival’s camera', () => {
       }
   });
 
+  it('walks the path down the world’s own bank, wherever its shore is, looking out to its castle', () => {
+    // (a shore somewhere else than the first lane’s: the path follows it)
+    const anchors = { ...ANCHORS_A, shore: { jetty: [38, 446], bank: [46, 470] }, middle: [-10, 96, -30] };
+    const far = routeOf(ANCHORS_A.route);
+    const a = shotFor('path', 0, { anchors, route: far, sets });
+    const b = shotFor('path', 1, { anchors, route: far, sets });
+    const toJetty = (s) => Math.hypot(s.at[0] - 38, s.at[2] - 446);
+    expect(toJetty(a)).toBeLessThan(45);
+    expect(toJetty(b)).toBeLessThan(toJetty(a));
+    // (it ends looking at the castle: the look far off, toward the anchors’ middle, and up)
+    expect(Math.hypot(b.look[0] - -10, b.look[2] - -30)).toBeLessThan(1);
+    expect(b.look[1]).toBeGreaterThan(b.at[1]);
+    // (and starts looking at the jetty)
+    expect(Math.hypot(a.look[0] - 38, a.look[2] - 446)).toBeLessThan(1);
+  });
+
   it('keeps the camera over the water on the lake, never in it', () => {
     for (const beat of ['pushoff', 'glide', 'castle', 'squid', 'cliff'])
       for (let k = 0; k <= 1; k += 0.1) expect(shotFor(beat, k, { route, sets }).at[1]).toBeGreaterThan(ANCHORS_A.water + 0.6);

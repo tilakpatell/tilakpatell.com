@@ -150,9 +150,18 @@ export function shotFor(beat, k, { anchors = ANCHORS_A, route = routeOf(anchors.
       return { at: add(S, [lerp(-10, 7, smooth(t)), 1.55, 4.3]), look: add(S, [lerp(6, 18, smooth(t)), 1.7, 2.0]), fov: 50 };
     // down the bank to the jetty, the castle across the water for the first time
     case 'path': {
-      const at = [lerp(-20, -8, smooth(t)), 0, lerp(36, 22, smooth(t))];
-      at[1] = heightAt(at[0], at[2]) + 1.55;
-      return { at, look: [lerp(2, 30, smooth(t)), lerp(1.5, 30, smooth(t)), lerp(-10, -400, smooth(t))], fov: 48 };
+      // (by the shore’s own anchors, wherever the world has put the lake: from up the bank past its
+      // head down toward the jetty, the look lifting from the jetty’s boards to the castle over the water)
+      const [jx, jz] = anchors.shore.jetty;
+      const [bx, bz] = anchors.shore.bank;
+      const l = Math.hypot(jx - bx, jz - bz) || 1;
+      const dx = (jx - bx) / l;
+      const dz = (jz - bz) / l;
+      const e = smooth(t);
+      const at = [bx + dx * lerp(-8, 10, e), 0, bz + dz * lerp(-8, 10, e)];
+      at[1] = Math.max(w, heightAt(at[0], at[2])) + 1.55;
+      const far = [anchors.middle[0], anchors.middle[1] * 0.33, anchors.middle[2]];
+      return { at, look: [lerp(jx, far[0], e), lerp(w + 1.5, far[1], e), lerp(jz, far[2], e)], fov: 48 };
     }
     // on the jetty’s end, the boats sliding out past it
     case 'pushoff':
