@@ -7,7 +7,7 @@
 // left behind on the graphics chip). On each tier asked for, at each pose:
 // the frame’s draws and triangles (every GL call of the frame: the shadow
 // passes, the lake’s mirror and the chain’s own among them), programs and
-// textures live, the frame times’ spread, the hitches over 50 ms, shaders
+// textures live (and the programs three itself still holds), the frame times’ spread, the hitches over 50 ms, shaders
 // linked while standing there, three’s mid-frame compiles as the frame
 // guard counts them, the main thread’s share of a frame, and a picture.
 //
@@ -30,14 +30,18 @@
 // It fails (exit 1) on a page error, a console error beyond the known
 // noise, or a number over the design’s table: 400 draws and 1,400,000
 // triangles outside on high (220 and 450,000 on low), 300 and 800,000 in
-// a room. The container draws in software, so its frame times are for
+// a room; when a first visit to the boats fetched over 10 MB or every pose
+// walked over 48 (the world’s models, textures and sound: not the page’s
+// source, which is the build’s); or when the lawn after two more visits to the Great Hall
+// (lawnTwice) holds over 12 % more programs, textures or geometries than
+// the lawn before them (lawnAfter). The container draws in software, so its frame times are for
 // comparing one run with the next, never for a claim about a real chip.
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { summarise } from './lib/perf-stats.mjs';
 import { recorder } from './lib/perf-recorder.mjs';
 import { findChromium, launchArgs, angleFor } from './lib/chromium.mjs';
-import { BUDGET, POSES, overBudget, rowOf, tableOf } from './lib/hogwarts-poses.mjs';
+import { BUDGET, POSES, downloadOf, downloadTable, leftBehind, overBudget, rowOf, tableOf } from './lib/hogwarts-poses.mjs';
 
 const argv = process.argv.slice(2);
 if (argv.includes('--list')) {
@@ -61,6 +65,7 @@ const extra = [process.env.SKIP && `skip=${process.env.SKIP}`].filter(Boolean);
 // (the console’s known noise: what every world on the node renderer says in a headless browser)
 const NOISE = [/WebGPU is not available/, /Vertex attribute "uv" not found/, /Failed to load resource/, /GPU stall due to ReadPixels/, /AudioContext/, /\[vite\]/, /Download the React DevTools/, /frameGuard/];
 
+const sum = (m) => [...m.values()].reduce((a, b) => a + b, 0);
 let server = null;
 let base = process.env.BASE;
 if (!base) {
@@ -86,17 +91,22 @@ const held = (page) =>
     const i = H.renderer?.info ?? {};
     const s = H.state();
     const heap = window.performance.memory?.usedJSHeapSize;
-    return { at: s.at, room: s.room, hour: Math.round(s.hour * 100) / 100, geometries: i.memory?.geometries ?? null, textures: i.memory?.textures ?? null, heapMB: heap ? Math.round(heap / 1048576) : null, ratio: window.__RUNTIME__?.gfx?.ratio ?? null, level: window.__RUNTIME__?.quality?.level ?? null, backend: window.__RUNTIME__?.gfx?.backend ?? null };
+    return { at: s.at, room: s.room, hour: Math.round(s.hour * 100) / 100, geometries: i.memory?.geometries ?? null, textures: i.memory?.textures ?? null, programs: i.memory?.programs ?? null, heapMB: heap ? Math.round(heap / 1048576) : null, ratio: window.__RUNTIME__?.gfx?.ratio ?? null, level: window.__RUNTIME__?.quality?.level ?? null, backend: window.__RUNTIME__?.gfx?.backend ?? null };
   });
 
-const report = { view: { vw, vh }, label, secs, extra, runs: [] };
+const report = { view: { vw, vh }, label, secs, extra, runs: [], downloads: [] };
+// (what the world fetched: everything but the page’s own source, which a development server
+// hands over a module at a time and unminified; the build’s chunks are the build’s to weigh)
+const SOURCE = /^\/(src|node_modules|@vite|@id|@fs|@react-refresh)\b|\.(jsx?|mjs|css|html)(\?|$)|^\/$/;
 const failures = [];
 try {
   for (const tier of tiers) {
+    const fetched = new Map(); // url → bytes, over both visits
+    let boot = null;
     // (two visits a tier: a first one, which is the arrival, and one already sorted, which is the grounds)
     for (const visit of ['first', 'sorted']) {
-      const mine = poses.filter((p) => p.visit === visit);
-      if (!mine.length) continue;
+      const stood = poses.filter((p) => p.visit === visit);
+      if (!stood.length) continue;
       const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 1 });
       ctx.setDefaultNavigationTimeout(240000);
       await ctx.addInitScript(
@@ -118,6 +128,18 @@ try {
       const page = await ctx.newPage();
       const errors = [];
       page.on('pageerror', (e) => errors.push(`page: ${String(e).slice(0, 200)}`));
+      const mine = new Map();
+      page.on('response', (r) => {
+        const u = new URL(r.url());
+        if (u.protocol === 'blob:' || u.origin !== new URL(base).origin || SOURCE.test(u.pathname) || r.status() >= 300) return;
+        const said = Number(r.headers()['content-length']);
+        const keep = (n) => {
+          mine.set(u.pathname, n);
+          fetched.set(u.pathname, n);
+        };
+        if (said > 0) keep(said);
+        else r.body().then((b) => keep(b.length)).catch(() => {});
+      });
       page.on('console', (m) => {
         if (m.type() !== 'error') return;
         const t = m.text();
@@ -141,10 +163,10 @@ try {
           rt?.current?.world?.lowerQuality?.(0);
         });
       const readyS = Math.round((Date.now() - t0) / 100) / 10;
-      for (const pose of mine) {
+      for (const pose of stood) {
         let failed = null;
         try {
-          await page.evaluate(pose.go);
+          await page.evaluate(pose.go, null);
           if (pose.until) await page.waitForFunction(pose.until, null, { timeout: 240000 });
           await wait(page, settle * 1000);
           if (pose.hold) await page.evaluate(pose.hold);
@@ -168,22 +190,34 @@ try {
           await style.evaluate((el) => el.remove());
         }
         const slips = await page.evaluate(() => window.__tpGuardSlips ?? 0).catch(() => 0);
-        const run = rowOf({ tier, pose, row, held: now, readyS: pose === mine[0] ? readyS : null, slips, failed, errors: errors.splice(0) });
+        const run = rowOf({ tier, pose, row, held: now, readyS: pose === stood[0] ? readyS : null, slips, failed, errors: errors.splice(0) });
         report.runs.push(run);
         const over = overBudget(run);
         for (const o of over) failures.push(`${tier} ${pose.id}: ${o}`);
         for (const e of run.errors) failures.push(`${tier} ${pose.id}: ${e}`);
         if (failed) failures.push(`${tier} ${pose.id}: ${failed}`);
-        console.log(`${tier.padEnd(5)} ${pose.id.padEnd(11)} draws ${String(run.draws).padStart(4)}  tris ${String(run.ktris).padStart(5)}k  progs ${String(run.progs).padStart(3)}  tex ${String(run.textures).padStart(4)}  p50 ${String(run.p50).padStart(6)} ms  max ${String(run.max).padStart(6)}  >50 ${String(run.over50).padStart(3)}  links ${run.links}  mid ${run.mid}  main ${run.main} ms  ratio ${run.ratio} L${run.level}${failed ? `  (${failed})` : ''}`);
+        console.log(`${tier.padEnd(5)} ${pose.id.padEnd(11)} draws ${String(run.draws).padStart(4)}  tris ${String(run.ktris).padStart(5)}k  progs ${String(run.progs).padStart(3)}  held ${String(run.kept).padStart(3)}  tex ${String(run.textures).padStart(4)}  p50 ${String(run.p50).padStart(6)} ms  max ${String(run.max).padStart(6)}  >50 ${String(run.over50).padStart(3)}  links ${run.links}  mid ${run.mid}  main ${run.main} ms  ratio ${run.ratio} L${run.level}${failed ? `  (${failed})` : ''}`);
+      }
+      // (the boot slice: a first visit, from the address to the boats on the lake)
+      if (visit === 'first' && stood.some((p) => p.id === 'boats')) {
+        boot = sum(mine);
+        // (and what it was, heaviest first, for whoever has to bring it down)
+        report.boot = { ...(report.boot ?? {}), [tier]: [...mine.entries()].sort((a, b) => b[1] - a[1]).map(([url, bytes]) => ({ url, kb: Math.round(bytes / 1024) })) };
       }
       await ctx.close();
     }
+    const d = downloadOf({ tier, boot, walked: poses.length === POSES.length ? sum(fetched) : null });
+    report.downloads.push(d);
+    failures.push(...d.over);
+    console.log(`${tier.padEnd(5)} fetched: the boot slice ${d.bootMB ?? '–'} MB, every pose walked ${d.walkedMB ?? '–'} MB`);
   }
 } finally {
+  // (what two more visits to the Great Hall left on the graphics chip, against the design’s 12 %)
+  failures.push(...leftBehind(report.runs));
   report.failures = failures;
   report.budget = BUDGET;
   writeFileSync(`${out}/${label}.json`, `${JSON.stringify(report, null, 1)}\n`);
-  writeFileSync(`${out}/${label}.md`, `${tableOf(report.runs)}\n`);
+  writeFileSync(`${out}/${label}.md`, `${tableOf(report.runs)}\n\n${downloadTable(report.downloads)}\n`);
   console.log(`\n${tableOf(report.runs)}`);
   await browser.close();
   await server?.close();

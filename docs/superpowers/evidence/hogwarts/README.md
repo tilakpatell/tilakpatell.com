@@ -251,6 +251,122 @@ What the world fetches up to fifteen seconds after its first frame, from a cold 
 
 What #1386 fetched at the lawn: the boathouse’s middle cut (1.41) and light cut (0.59), the pitch’s towers (0.70), the Willow’s middle (0.46) and light cut (0.16), the greenhouses (0.25), the boats (0.13), the stones. What was wrong: both cuts of a model were fetched as soon as it was within 470 m. Now a model’s light cut is fetched within 330 m (the boathouse and its boats, under their cliff, within 200 m) and its middle cut only within 150 m; nothing is drawn past 320 m. What is left at the lawn is the towers’ and the greenhouses’ light cuts, both in sight from the start. On a first visit the grounds’ models are not fetched at all during the arrival; the rest of that download (the cast, the trees’ kit, the ground’s scans) is other lanes’.
 
+## The cast whole, and the hall inside its budget (2026-12-03, pull request #1397)
+
+Lane 1’s second slice. The method for the figures: a bare page that loads one model on a classic renderer with one light (no world, no ink line, no shadows), so a fault that shows there is the model’s and one that only shows in the world is the world’s; then the same figure in the world, close, on `high`, `mid` and `low`.
+
+### What the torn figures were
+
+| test | what it showed |
+| --- | --- |
+| `high`, the ink hull off | still torn: not the hull |
+| `high`, `?skip=shadows` | still torn: not the shadows |
+| `high`, the `lo` cut | whole: the `hq` and `mid` cuts themselves |
+| the cuts’ edges | every shared edge runs opposite ways in its two triangles: wound consistently, so not the winding (#1388’s reading) |
+| normals against faces, Hagrid’s `hq` | 3,955 of 13,962 triangles have a corner normal facing away from its own face (`lo`: 291 of 2,496) |
+| the same after `cast/normals.js` | 59 |
+| skin weights along edges, Hagrid’s `mid` | 756 of 23,919 edges change by half or more from one end to the other, most between a shoulder and a thigh; Gimli of the Road’s cast: 30 of 37,539 |
+| the crowd’s body, cut to 1,500 triangles, in plain grey | sound; with its picture on, shredded: the cut crosses the atlas’s seams |
+
+- **Normals smooth to a crease** (`cast/normals.js`): the models’ normals were averaged by place alone, so where a coat’s outside and its lining share a point, or a seam is pleated back on itself, faces looking opposite ways shared a normal that pointed anywhere. Each corner now takes the faces round its place within 72° of its own.
+- **The skin’s cliffs worn down** (`cast/skin.js`): a place whose weights differ from a neighbour’s by more than 0.12 is moved toward its neighbours’ mean until none does. At 0.3 the seated coat was still gashed.
+- **The far crowd’s paint at its vertices** (`cast/paint.js`): a far body draws a colour a vertex, read from its picture made small; the near cut (within 6 m) keeps its seams and its picture.
+- **The ink hull without folded triangles** (`cast/normals.js`’s `facing`): a triangle folded under its neighbours has its back to the eye, and pushed out it lay on the cloth as a black shard.
+
+| | |
+| --- | --- |
+| Hagrid’s `hq` cut in plain grey under one light: the models’ normals above, made again below | ![](cast-normals.webp) |
+| Seated in the boat on `high`: `main` before, the branch after | ![](cast-seated-high.webp) |
+| Seated in the boat on `mid`: before, after | ![](cast-seated-mid.webp) |
+| The hall’s crowd on `low`: before above, after below | ![](cast-crowd-low.webp) |
+| The hall’s crowd on `high`: before above, after below | ![](cast-crowd-high.webp) |
+| The loaded hall on `high`, after | ![](cast-hall-high.webp) |
+| The hall at night on `high`, after, #1386 merged (a far body is its paint’s flat colours: no face at that distance) | ![](cast-hall-night.webp) |
+| The platform on `high`, after | ![](cast-platform-high.webp) |
+
+Left: seated on `high`, the lower back of Hagrid’s coat still shows a few jagged wedges. The pleats and the heat weights are made on the desktop (Blender, a GPU), which the container cannot run; what is done here is done as a figure loads.
+
+### The Great Hall, loaded (`high`, the staff sat and all four of the crowd’s bodies drawn)
+
+| | triangles in the frame | the crowd’s | the figures’ |
+| --- | ---: | ---: | ---: |
+| before | 828,578 | 326,780 | 141,561 |
+| after | 405,233 | 196,200 | 91,552 |
+| a room’s budget | 800,000 | | |
+
+Those three rows are the branch before the castle lane’s furniture for the hall came in with #1386. With it merged, the same hall by day is 588,151 triangles in the frame (the room’s own 592,597, of which the crowd 196,200 and the figures 91,552), and at night, when its lamps cast and more of the castle’s people are in it, 826,787: 3 % over a room’s budget, where the same night on the old cast would be about 180,000 more. What is left of it is the room’s shadow pass and its furniture, the rooms lane’s and the castle lane’s.
+
+The far body is 900 triangles on `high` (1,500), 700 on `mid` (1,100) and 500 on `low` (700): it carries its paint at its vertices, so it needs no triangles to hold an atlas together. Figures take the middle cut on `high`; the fine one is `ultra`’s. A skinned mesh has a sphere wide enough for any pose it takes (`REACH`), so it is culled from the main pass, the shadow passes and the mirror alike; it was drawn in all of them wherever it stood.
+
+### What a visit to the hall leaves
+
+Programs three holds (`renderer.info.memory.programs`) on the lawn after one, two and three visits to the Great Hall with its people in it, `high`:
+
+| | one | two | three |
+| --- | ---: | ---: | ---: |
+| before | 114 | 127 | 136 |
+| after | 114 | 114 | 114 |
+
+The shadow pass keeps a record of every object it has drawn, tied to the light’s own material and the template’s geometry, neither of which goes when a figure does: eight skinned vertex stages a visit, one a member of staff. A figure’s meshes now dispatch `dispose` and its bones’ texture goes with it. The measure’s `lawnTwice` row holds it: the lawn after two more visits against the lawn before them, failed over the design’s 12 % (`held` 127 → 129 on `high`, 48 → 50 on `low`). The older `programs` column counts GL’s `createProgram` less `deleteProgram`, and on WebGL 2 three (0.186.1) never calls the second (`WebGLBackend.destroyProgram` drops its record only), so that column only grows (118 → 194 over the same two visits) whatever is held.
+
+The arrival’s sets are let go four seconds after a ride ends (`arrivalLater.js`): on `low`, in the common room after the Sorting, 87 geometries, 49 textures and 72 held programs before; 56, 44 and 48 after.
+
+### Tried and not landed
+
+- **`wear()`’s triplanar reads behind their weights** (`lib/three/coreNodes.js`, shared): each of the three reads behind `weight > 0.004`, the slopes taken once outside. Measured twice each way on `high` at 640 × 400: the Great Hall 1,268 and 1,237 ms a frame plain, 1,365 and 1,335 branched (8 % slower); the lawn 898 and 869 plain, 818 and 848 branched (6 % faster). The earlier warning held: a `grad` read inside a branch costs about what the skipped reads save in software, and more where the worn surfaces fill the screen. It wants a real chip before shared code changes for it; a scan taken off a surface where it is not seen (the rooms lane’s plain stone) is the cut that works here.
+- **A caster list for the shadow cascades**: what casts on the lawn is already short, about 40,000 triangles (the castle 27,000, a few pines and rocks; the ground and the blades cast nothing), and the figures are culled per cascade now.
+
+### The table on this branch, lane 2 merged (`after-cast.json`, 1440 × 900)
+
+Not yet the table after all four lanes: the rooms’ and the village’s had not landed, and Hogsmeade’s pose still stands where `main` puts it.
+
+| tier | pose | draws | k tris | programs | held | textures | geometries | p50 ms | p95 ms | worst 1 % ms | max ms | over 50 ms | linked | mid-frame | main ms | ready s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| high | the arrival’s station | 72 | 52 | 39 | 61 | 50 | 47 | 1284 | 1529.5 | 1529.5 | 1530 | 6 | 1 | 0 | 6 | 29.1 |
+| high | the shore in the boat | 100 | 890 | 115 | 186 | 81 | 113 | 3975.8 | 3975.8 | 3975.8 | 3976 | 1 | 73 | 0 | 2133.6 | – |
+| high | the lawn, mid-afternoon | 144 | 911 | 102 | 156 | 69 | 105 | 2232.8 | 2257.5 | 2257.5 | 2258 | 3 | 13 | 0 | 31 | 87.4 |
+| high | the lawn, the first night | 147 | 1185 | 118 | 183 | 81 | 111 | 2285.7 | 2346.1 | 2346.1 | 2346 | 3 | 0 | 0 | 10.2 | – |
+| high | the south shore, dusk | 124 | 1051 | 135 | 206 | 84 | 122 | 3072.4 | 3072.4 | 3072.4 | 3072 | 2 | 0 | 0 | 13.3 | – |
+| high | Hogsmeade’s street | 49 | 601 | 138 | 210 | 85 | 123 | 2590.8 | 2794.4 | 2794.4 | 2794 | 3 | 0 | 0 | 9.2 | – |
+| high | the pitch in a match | 106 | 1052 | 144 | 218 | 85 | 146 | 1691.3 | 1786.8 | 1786.8 | 1787 | 4 | 0 | 0 | 13.1 | – |
+| high | the Great Hall | 76 | 148 | 169 | 251 | 98 | 160 | 2274.7 | 2297.5 | 2297.5 | 2298 | 3 | 0 | 0 | 5.9 | – |
+| high | the Grand Staircase | 135 | 27 | 234 | 269 | 118 | 173 | 1479.3 | 1665.5 | 1665.5 | 1666 | 5 | 0 | 0 | 4.9 | – |
+| high | the lawn again, the rooms left | 131 | 1152 | 236 | 220 | 115 | 142 | 2309 | 2367.5 | 2367.5 | 2368 | 3 | 0 | 0 | 9 | – |
+| high | the lawn, the Great Hall twice more | 137 | 1158 | 325 | 222 | 119 | 144 | 2154.6 | 2481.2 | 2481.2 | 2481 | 3 | 0 | 0 | 10.3 | – |
+| low | the arrival’s station | 47 | 21 | 28 | 44 | 28 | 48 | 261.4 | 314.2 | 321.4 | 321 | 30 | 0 | 0 | 3.6 | 13 |
+| low | the shore in the boat | 89 | 260 | 74 | 122 | 41 | 119 | 347.5 | 452.5 | 460.7 | 461 | 22 | 3 | 0 | 5.4 | – |
+| low | the lawn, mid-afternoon | 51 | 86 | 50 | 79 | 22 | 55 | 222.1 | 292.8 | 312.7 | 313 | 34 | 0 | 0 | 4.2 | 16.3 |
+| low | the lawn, the first night | 51 | 86 | 50 | 79 | 22 | 55 | 215.2 | 264.8 | 282 | 282 | 35 | 0 | 0 | 3.6 | – |
+| low | the south shore, dusk | 51 | 91 | 54 | 87 | 27 | 61 | 282.9 | 349 | 410.6 | 411 | 27 | 0 | 0 | 3.9 | – |
+| low | Hogsmeade’s street | 29 | 88 | 56 | 90 | 28 | 62 | 251.1 | 319.4 | 320.4 | 320 | 31 | 0 | 0 | 3 | – |
+| low | the pitch in a match | 49 | 84 | 60 | 96 | 28 | 80 | 254.1 | 324.8 | 326.7 | 327 | 32 | 0 | 0 | 3.5 | – |
+| low | the Great Hall | 59 | 182 | 88 | 133 | 56 | 109 | 435.3 | 763.7 | 763.7 | 764 | 17 | 0 | 0 | 5 | – |
+| low | the Grand Staircase | 82 | 11 | 134 | 143 | 55 | 109 | 205 | 262.1 | 341.7 | 342 | 37 | 0 | 0 | 3.2 | – |
+| low | the lawn again, the rooms left | 46 | 80 | 136 | 98 | 52 | 79 | 211.1 | 270.8 | 271.7 | 272 | 37 | 0 | 0 | 3.3 | – |
+| low | the lawn, the Great Hall twice more | 46 | 80 | 207 | 100 | 57 | 82 | 212 | 268.5 | 285.7 | 286 | 37 | 0 | 0 | 3.4 | – |
+
+| tier | the boot slice, MB | of | every pose walked, MB | of |
+| --- | ---: | ---: | ---: | ---: |
+| high | 16.6 | 10 | 36.6 | 48 |
+| low | 8.1 | 10 | 14.1 | 48 |
+
+On `high` the boot slice is over the design’s 10 MB (16.6; 8.1 on `low`) since the castle lane’s models landed: the one failure of the run. `held` on the lawn goes 220 → 222 on `high` and 98 → 100 on `low` over two more visits to the hall.
+
+### What the boot slice fetches on `high` (a first visit, the address to the boats; `<LABEL>.json`’s `boot`)
+
+16.6 MB against the design’s 10 (8.1 on `low`). By folder, heaviest first:
+
+| | MB | |
+| --- | ---: | --- |
+| `/kit/naturemega` | 4.9 | the kit’s files are a family each: `giantpine.glb` 1.2 MB for the one giant pine the forest plants, `birch.glb` 1.2, `commontree.glb` 0.8, `pine.glb` 0.6, `bush.glb` 0.4, `flower.glb` 0.3 |
+| `/cc0/galaxy` | 5.3 | the ground’s and the kit’s scans at 1K, colour and relief: needles 1.0, gravel 0.8, grass 0.7, bark 0.7, rock 0.6, stone 0.5, tiles, metal, wood |
+| `/cc0/castle` | 1.6 | ashlar, rubble, slate |
+| `/models/middleearth/cast` | 1.9 | the crowd’s four stand-in bodies and their clips (the platform, the boats) |
+| `/models/hogwarts/cast` | 0.7 | Hagrid and the first-years’ own |
+| `/models/hogwarts/hall` | 0.5 | the Sorting Hat, fetched at the station for the last beat |
+
+Not brought down here. The two that would do it are assets’ work, a pull request of their own: the kit’s families cut to a file a model (the grounds plant nine of its models; about 3 MB), and the scans fetched small first with the 1K set after the first frame (about 3 MB). The Hat can wait for the steps (the village lane’s `world/arrival/`). The measure fails the run at 10 MB until then.
+
 ## Lane 4: the arrival, Hogsmeade and the play (pull request #1385)
 
 Shot through the development hook in the container (software GL, `high`, 960x540 or smaller); the numbers are `renderer.info`’s at the same frames.
