@@ -16,14 +16,18 @@
 //   flat(canvas, { renderer, w, h, at, ry, rx }) → a plane with the canvas on it (a rug, a board, a tapestry)
 //   lessonDoor({ id, name, at, spot, yaw, teacher, lesson, toast }) → a door: E takes your place for
 //     the lesson (the host’s lesson(id, spot, yaw), Lane E’s to run), or says it isn’t on now
-//   commonRoom(spec) → { id, name, build(rt, ctx) }: spec { id, name, house, make(kit, ctx) → parts,
-//     bounds, colliders, spawn, doors, poses, light: { hemi: [sky, ground, k], points: [[x, y, z, colour, k]] } }
+//   commonRoom(spec) → { id, name, build(rt, ctx) }: spec { id, name, house, make(kit, ctx) → parts
+//     (parts: fires, board, rug, flats, live, doors, lessons, shades, tapers and torches: [[x, y, z]] flames to light),
+//     bounds, colliders (a collider marked `bare` has no dark under it), spawn, doors, poses, light: { hemi: [sky, ground, k], points: [[x, y, z, colour, k]] } }
 
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { canvasTexture } from '../../../../lib/three/canvasTexture';
 import { countOf, createRoomKit } from '../kit';
 import { createFire } from '../parts/fire';
+import { createFlames, createShades } from '../parts/light';
+import { PROFILES, ring } from '../parts/stone';
 import { roomEnv, wearEnv } from '../parts/env';
 import { createGhost, GHOSTS } from '../../cast/ghosts';
 import { SAVE } from '../../rules/save';
@@ -51,6 +55,13 @@ export function roundWalls(kit, { r, h, mat = 'stone', gaps = [], segs = 28, thi
     if (gap) kit.box(mat, at[0], gap[2] ?? 2.9, at[1], len, h - (gap[2] ?? 2.9), thick, { ry: a });
     else kit.box(mat, at[0], 0, at[1], len, h, thick, { ry: a });
   }
+  // a moulded cornice round the top of the wall, and a skirting course at its foot between the doorways
+  kit.add('freestone', ring(PROFILES.cornice.map(([o, z]) => [z, o]), r, { n: segs * 2 }), { at: [0, h - 0.5, 0] });
+  for (let i = 0; i < segs; i++) {
+    const a = (i + 0.5) * run;
+    if (gaps.some(([g0, g1]) => angleIn(a, g0 - run * 0.6, g1 + run * 0.6))) continue;
+    kit.box('freestone', Math.sin(a) * (r - 0.05), 0, Math.cos(a) * (r - 0.05), len, 0.24, 0.12, { ry: a });
+  }
   // behind each doorway, a short dark passage turning away, so it leads somewhere
   for (const [g0, g1, top = 2.9] of gaps) {
     const m = (g0 + g1) / 2;
@@ -75,35 +86,59 @@ const angleIn = (a, g0, g1) => {
   return s <= e ? x >= s && x <= e : x >= s || x <= e;
 };
 
-// a squashy armchair: a deep seat, a high rolled back, fat arms, short feet
-export function armchair(kit, { at, ry = 0, cloth = '#7a1c22' }) {
+// a piece’s own frame: put(mat, geometry, x, y, z, { ry, rx, rz }) places a geometry by its middle
+const piece = (kit, at, ry) => {
   const c = Math.cos(ry);
   const s = Math.sin(ry);
-  const put = (m, x, y, z, w, h, d) => kit.box(m, at[0] + x * c + z * s, at[1] + y, at[2] - x * s + z * c, w, h, d, { ry });
+  return (m, g, x, y, z, o = {}) => kit.add(m, g, { at: [at[0] + x * c + z * s, at[1] + y, at[2] - x * s + z * c], ry: ry + (o.ry ?? 0), rx: o.rx ?? 0, rz: o.rz ?? 0 });
+};
+const soft = (w, h, d, r = 0.08) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2 - 0.005, h / 2 - 0.005, d / 2 - 0.005));
+const FEET = [[0.03, 0], [0.045, 0.02], [0.03, 0.06], [0.05, 0.1], [0.055, 0.13]];
+const foot = () => new THREE.LatheGeometry(FEET.map(([r, y]) => new THREE.Vector2(r, y)), 8);
+
+// a squashy armchair: a fat seat cushion on a sprung base, a high winged back, rolled arms, turned feet
+export function armchair(kit, { at, ry = 0, cloth = '#7a1c22' }) {
+  const put = piece(kit, at, ry);
   const fab = kit.paint(cloth, { rough: 0.95, scan: 'adobe', metres: 0.6, strength: 0.25 });
-  put(fab, 0, 0.12, 0, 0.9, 0.36, 0.86);
-  put(fab, 0, 0.48, -0.33, 0.9, 0.62, 0.22);
-  put(fab, -0.42, 0.42, 0.02, 0.18, 0.3, 0.84);
-  put(fab, 0.42, 0.42, 0.02, 0.18, 0.3, 0.84);
-  kit.cyl(fab, at[0] - 0.33 * s, at[1] + 1.02, at[2] - 0.33 * c, 0.12, 0.12, 0.9, { rz: Math.PI / 2, ry, seg: 8 });
-  for (const [x, z] of [[-0.36, -0.34], [0.36, -0.34], [-0.36, 0.34], [0.36, 0.34]]) put('darkoak', x, 0, z, 0.08, 0.12, 0.08);
+  put(fab, soft(0.92, 0.26, 0.86, 0.06), 0, 0.26, 0);
+  put(fab, soft(0.66, 0.2, 0.66, 0.09), 0, 0.47, 0.06);
+  put(fab, soft(0.9, 0.86, 0.24, 0.11), 0, 0.82, -0.36, { rx: -0.12 });
+  put(fab, soft(0.56, 0.5, 0.12, 0.06), 0, 0.82, -0.23, { rx: -0.12 });
+  for (const x of [-1, 1]) {
+    // the arm: a roll along its top, the wing where it meets the back
+    put(fab, soft(0.2, 0.42, 0.82, 0.08), x * 0.42, 0.5, 0.02);
+    put(fab, new THREE.CapsuleGeometry(0.115, 0.6, 4, 10).rotateX(Math.PI / 2), x * 0.42, 0.72, 0.04);
+    put(fab, soft(0.14, 0.46, 0.3, 0.07), x * 0.41, 1.0, -0.26, { rx: -0.12 });
+  }
+  put(fab, new THREE.CapsuleGeometry(0.12, 0.66, 4, 10).rotateZ(Math.PI / 2), 0, 1.25, -0.42);
+  for (const [x, z] of [[-0.37, -0.34], [0.37, -0.34], [-0.37, 0.34], [0.37, 0.34]]) put('darkoak', foot(), x, 0, z);
 }
 
 export function sofa(kit, { at, ry = 0, cloth = '#2a4a32', len = 2.1 }) {
-  const c = Math.cos(ry);
-  const s = Math.sin(ry);
-  const put = (m, x, y, z, w, h, d) => kit.box(m, at[0] + x * c + z * s, at[1] + y, at[2] - x * s + z * c, w, h, d, { ry });
+  const put = piece(kit, at, ry);
   const fab = kit.paint(cloth, { rough: 0.8, scan: 'adobe', metres: 0.6, strength: 0.25 });
-  put(fab, 0, 0.12, 0, len, 0.34, 0.9);
-  put(fab, 0, 0.46, -0.36, len, 0.56, 0.2);
-  put(fab, -len / 2 + 0.1, 0.4, 0, 0.2, 0.3, 0.9);
-  put(fab, len / 2 - 0.1, 0.4, 0, 0.2, 0.3, 0.9);
-  for (const x of [-len / 2 + 0.15, len / 2 - 0.15]) for (const z of [-0.35, 0.35]) put('darkoak', x, 0, z, 0.08, 0.12, 0.08);
+  put(fab, soft(len, 0.26, 0.9, 0.06), 0, 0.26, 0);
+  put(fab, soft(len - 0.1, 0.6, 0.22, 0.1), 0, 0.72, -0.37, { rx: -0.1 });
+  const n = Math.max(2, Math.round((len - 0.4) / 0.72));
+  const cw = (len - 0.44) / n;
+  for (let i = 0; i < n; i++) {
+    const x = -len / 2 + 0.22 + (i + 0.5) * cw;
+    put(fab, soft(cw - 0.02, 0.2, 0.66, 0.09), x, 0.47, 0.07);
+    put(fab, soft(cw - 0.04, 0.46, 0.16, 0.07), x, 0.78, -0.22, { rx: -0.14 });
+  }
+  for (const x of [-1, 1]) {
+    put(fab, soft(0.2, 0.4, 0.88, 0.08), x * (len / 2 - 0.1), 0.5, 0);
+    put(fab, new THREE.CapsuleGeometry(0.115, 0.64, 4, 10).rotateX(Math.PI / 2), x * (len / 2 - 0.1), 0.71, 0.02);
+  }
+  for (const x of [-len / 2 + 0.14, len / 2 - 0.14]) for (const z of [-0.36, 0.36]) put('darkoak', foot(), x, 0, z);
 }
 
+// a low round table on a turned pedestal and three feet
+const PEDESTAL = [[0.2, 0], [0.2, 0.03], [0.07, 0.07], [0.05, 0.16], [0.085, 0.24], [0.05, 0.33], [0.1, 0.4], [0.12, 0.42]];
 export function lowTable(kit, { at, r = 0.6, mat = 'darkoak' }) {
-  kit.cyl(mat, at[0], at[1] + 0.42, at[2], r, r, 0.06, { seg: 16 });
-  kit.cyl(mat, at[0], at[1], at[2], 0.08, 0.12, 0.42, { seg: 8 });
+  kit.cyl(mat, at[0], at[1] + 0.42, at[2], r, r, 0.035, { seg: 24 });
+  kit.cyl(mat, at[0], at[1] + 0.385, at[2], r - 0.05, r - 0.02, 0.035, { seg: 24 });
+  kit.add(mat, new THREE.LatheGeometry(PEDESTAL.map(([rr, y]) => new THREE.Vector2(rr, y)), 12), { at });
 }
 
 const ctx2d = (w, h) => {
@@ -288,13 +323,30 @@ export function commonRoom(spec) {
       flats.push(f);
       group.add(f.mesh);
     }
+    // the light: the room’s own lamps and its fire do the work (they light what is near them and leave the
+    // corners to the dark); the fill is half what a flat room wanted, and on low, with no lamps, all of it
     const [sky, ground, k] = spec.light?.hemi ?? [0xffe0c0, 0x30281e, 0.9];
-    group.add(new THREE.HemisphereLight(sky, ground, k));
-    const points = { low: 0, mid: 2, high: 4, ultra: 6 }[tier] ?? 3;
+    const points = { low: 0, mid: 3, high: 5, ultra: 6 }[tier] ?? 3;
+    group.add(new THREE.HemisphereLight(sky, ground, points ? k * 0.42 : k));
     for (const [x, y, z, colour, power] of (spec.light?.points ?? []).slice(0, points)) {
-      const l = new THREE.PointLight(colour, power, 14, 1.6);
+      const l = new THREE.PointLight(colour, power * 2.6, 16, 1.7);
       l.position.set(x, y, z);
       group.add(l);
+    }
+    // the dark under what stands on the floor (the walk’s colliders say where: a chair, a table, a bed)
+    const floorOf = spec.floorAt ?? (() => 0);
+    const under = [...(spec.colliders ?? []), ...(parts.shades ?? [])].filter((c) => !c.bare).map((c) => (c.kind === 'box' ? { at: [c.at[0], floorOf(c.at[0], c.at[1]), c.at[1]], w: c.w * 1.25, d: c.d * 1.25, ry: c.turn ?? 0 } : { at: [c.at[0], floorOf(c.at[0], c.at[1]), c.at[1]], w: c.r * 2.5, d: c.r * 2.5 }));
+    // (the candles a room’s dressing lit, and its torches: a draw each)
+    for (const [list, size] of [[parts.tapers, { w: 0.05, h: 0.11 }], [parts.torches, {}]]) {
+      if (!list?.length) continue;
+      const f = createFlames(list, { ...size, ...(parts.flame ? { colour: parts.flame } : {}) });
+      group.add(f.mesh);
+      live.push(f);
+    }
+    const shades = under.length ? createShades(under, { k: 0.5 }) : null;
+    if (shades) {
+      group.add(shades.mesh);
+      live.push(shades);
     }
     // the house ghost on its loop
     const ghostName = spec.ghost ?? GHOSTS[spec.house];
@@ -309,7 +361,7 @@ export function commonRoom(spec) {
         env = tex;
         const mats = new Set();
         group.traverse((o) => o.material && [o.material].flat().forEach((m) => mats.add(m)));
-        wearEnv([...mats].filter((m) => m.metalness > 0.3), env, 1);
+        wearEnv([...mats].filter((m) => m.metalness > 0.3), env, 0.7);
       })
       .catch(() => {});
 

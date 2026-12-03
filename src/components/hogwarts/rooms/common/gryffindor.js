@@ -10,7 +10,11 @@ import { HOUSES } from '../../rules/sorting';
 import { fireplace } from '../parts/furniture';
 import { armchair, commonRoom, lowTable, roundWalls, sofa } from './shared';
 import { createBanners } from '../banners';
-import { createWindows } from '../parts/glass';
+import { archPanel, createWindows } from '../parts/glass';
+import { PROFILES, archMould } from '../parts/stone';
+import { bookcase } from '../parts/furniture';
+import { createBooks } from '../parts/shelves';
+import { bookpile, candlestick, chandelier, curtain, cushion, picture, sconce, wainscot } from './dress';
 
 const R = 8;
 const H = 6.5;
@@ -45,6 +49,9 @@ export default commonRoom({
     let slid = false;
     // the round tower room: warm stone, a timbered ceiling, the floor boarded with a rug in the house’s rings
     roundWalls(kit, { r: R, h: H, mat: 'stonewarm', gaps: [[2.6, 3.0], [-0.35, 0.35]] });
+    const GAPS = [[2.6, 3.0], [-0.35, 0.35]];
+    // (and round it: oak wainscot to shoulder height, clear of the hearth, the hole and the stairs)
+    wainscot(kit, { r: R, h: 1.5, gaps: [...GAPS, [Math.PI - 0.42, Math.PI + 0.42], [0.55, 1.5]], segs: 28 });
     kit.cyl('board', 0, -0.2, 0, R + 0.6, R + 0.6, 0.2, { seg: 32 });
     kit.cyl('darkoak', 0, H, 0, R + 0.6, R + 0.6, 0.3, { seg: 32 });
     for (let i = 0; i < 8; i++) kit.box('darkoak', 0, H - 0.35, 0, 0.3, 0.35, R * 2 + 0.6, { ry: (i * Math.PI) / 8 });
@@ -57,14 +64,15 @@ export default commonRoom({
     armchair(kit, { at: [-4.6, 0, 1.2], ry: 1.2, cloth: '#9a3a22' });
     lowTable(kit, { at: [-3.8, 0, 2.4], r: 0.45 });
     // the portrait hole behind you as you come in: a round-topped tunnel through the wall
-    kit.box('ashlar', -1.1, 0, R - 0.1, 0.3, 2.2, 1.2);
-    kit.box('ashlar', 1.1, 0, R - 0.1, 0.3, 2.2, 1.2);
-    kit.box('ashlar', 0, 2.2, R - 0.1, 2.5, 0.4, 1.2);
+    kit.add('stonewarm', archPanel(1.9, 2.3, 1.2, { point: 0.5, frame: 0.45 }), { at: [0, 0, R - 0.1] });
+    kit.add('freestone', archMould(1.9, 2.3, PROFILES.roll.map(([o, z]) => [o * 0.8, z * 0.8]), { point: 0.5, n: 10 }), { at: [0, 0, R - 0.7], ry: Math.PI });
     kit.box(kit.paint('#140c08'), 0, 0.3, R + 0.4, 1.9, 1.9, 0.1);
     // the two stairs up to the dormitories: a stone flight each into a doorway in the wall
     for (const [x, z, ry] of [[4.5, 4.8, -0.75], [6.1, 2.6, -1.0]]) {
       for (let i = 0; i < 7; i++) kit.box('ashlar', x - Math.sin(ry) * i * 0.32, i * 0.22, z - Math.cos(ry) * i * 0.32, 1.1, 0.22, 0.34, { ry });
-      kit.box(kit.paint('#140c08'), x - Math.sin(ry) * 2.4, 1.5, z - Math.cos(ry) * 2.4, 1.2, 2.1, 0.1, { ry });
+      kit.box(kit.paint('#140c08'), x - Math.sin(ry) * 2.4, 1.5, z - Math.cos(ry) * 2.4, 1.2, 2.3, 0.1, { ry });
+      kit.add('ashlar', archPanel(1.1, 2.3, 0.3, { point: 0.5, frame: 0.3 }), { at: [x - Math.sin(ry) * 2.3, 1.54, z - Math.cos(ry) * 2.3], ry });
+      kit.add('freestone', archMould(1.1, 2.3, PROFILES.roll.map(([o, d]) => [o * 0.6, d * 0.6]), { point: 0.5, n: 8 }), { at: [x - Math.sin(ry) * 2.14, 1.54, z - Math.cos(ry) * 2.14], ry });
     }
     // the notice board by the hole, a writing table, the bookshelf
     kit.box('darkoak', -3.2, 1.0, R - 0.75, 1.9, 1.25, 0.08, { ry: Math.PI + 0.38 });
@@ -82,11 +90,31 @@ export default commonRoom({
     );
     windows.set({ day: 0, dusk: 0.1 });
     group.add(banners.group, windows.group);
+    // what makes it the room it is: the candles (a ring of them over the rug, brackets by the hearth, sticks on
+    // the tables), red curtains at the windows, old pictures, a case of books, cushions, and books left about
+    const tapers = [
+      ...chandelier(kit, { at: [0, H - 2.3, -1.4], r: 1.1, n: 10, drop: 1.9 }),
+      ...[-2.5, 2.5].map((x) => sconce(kit, { at: [x, 2.3, -R + 0.72], ry: 0 })),
+      candlestick(kit, { at: [3.75, 0.8, -2.75] }),
+      candlestick(kit, { at: [-3.8, 0.455, 2.4], h: 0.18 }),
+      candlestick(kit, { at: [0.25, 0.455, -1.55], h: 0.16 }),
+    ];
+    for (const a of [-1.1, 1.1]) for (const side of [-1, 1]) curtain(kit, { at: [Math.sin(a + side * 0.115) * (R - 0.2), 5.7, Math.cos(a + side * 0.115) * (R - 0.2)], ry: a + Math.PI, w: 0.6, h: 3.5, colour: '#6e1a1e', side });
+    for (const [a, y, w, h, tones] of [[-2.25, 2.6, 1.1, 0.8, ['#4a5560', '#2e3020']], [2.2, 2.7, 0.8, 1.05, ['#3a3028', '#1e1612']], [-0.72, 3.0, 0.9, 0.7, ['#59504a', '#30281c']], [-1.55, 2.5, 0.7, 0.9, ['#2e3a44', '#1c1a14']]]) picture(kit, { at: [Math.sin(a) * (R - 0.07), y, Math.cos(a) * (R - 0.07)], ry: a + Math.PI, w, h, tones });
+    const shelves = bookcase(kit, { at: [Math.sin(-1.95) * (R - 0.42), 0, Math.cos(-1.95) * (R - 0.42)], ry: -1.95 + Math.PI, w: 2.2, h: 3 });
+    const books = createBooks(shelves, { seed: 23, fill: 0.86 });
+    group.add(books.mesh);
+    cushion(kit, { at: [-0.7, 0.62, -2.5], ry: 0.3, colour: GOLD });
+    cushion(kit, { at: [2.15, 0.62, -4.15], ry: -0.4, colour: GOLD, s: 0.36 });
+    bookpile(kit, { at: [3.5, 0.8, -2.5], n: 4, seed: 3 });
+    bookpile(kit, { at: [-0.2, 0.455, -1.7], n: 2, seed: 8 });
+    bookpile(kit, { at: [-4.1, 0, 2.9], n: 5, seed: 12 });
     return {
       fires: [{ at: fireAt, w: 1.7, h: 1.3, tongues: 5 }],
       board: { w: 1.75, h: 1.12, at: [-3.2 + Math.sin(Math.PI + 0.38) * -0.05, 1.62, R - 0.8], ry: Math.PI + 0.38 },
       rug: { colours: [RED, GOLD, '#3a1a14'], r: 2.4, at: [0, 0.01, -3] },
-      live: [banners, windows].map((x) => ({ dispose: () => x.dispose() })),
+      live: [banners, windows, books].map((x) => ({ dispose: () => x.dispose() })),
+      tapers,
       doors: [
         {
           id: 'girls',

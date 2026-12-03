@@ -10,7 +10,7 @@
 //   bench(kit, { at, ry, len, seat, mat })
 //   chair(kit, { at, ry, mat, back })   throne(kit, { at, ry })
 //   stool(kit, { at })   lectern(kit, { at, ry })
-//   fireplace(kit, { at, ry, w, h }) → [x, y, z]: where its fire burns
+//   fireplace(kit, { at, ry, w, h, mat, dress }) → [x, y, z]: where its fire burns
 //   doors(kit, { at, ry, w, h, open }) (open: 0…1, the leaves swung in)
 //   bookcase(kit, { at, ry, w, h, shelves }) → [{ at, ry, w }]: the shelves, for the books
 //   bed(kit, { at, ry, hangings })
@@ -129,10 +129,9 @@ export function lectern(kit, { at, ry = 0 }) {
 // a great stone fireplace: shafted jambs, a low four-centred arch over the fire, a moulded
 // mantel shelf, an overmantel stepping back up the wall with a carved shield on it, the
 // hearth stone, an iron fireback, the dogs, a stack of logs and the embers under them
-export function fireplace(kit, { at, ry = 0, w = 2.6, h = 2.4, mat = 'stonewarm' }) {
+export function fireplace(kit, { at, ry = 0, w = 2.6, h = 2.4, mat = 'stonewarm', dress = 'freestone' }) {
   const f = frame(kit, { at, ry });
   const d = 0.75;
-  const dress = 'freestone';
   for (const x of [-1, 1]) {
     f.box(mat, x * (w / 2 + 0.3), 0, 0, 0.6, h + 0.5, d);
     f.add(dress, shaft(0.085, h - 0.25, { base: 0.3, cap: 0.28, seg: 10 }), { x: x * (w / 2 + 0.12), z: d / 2 + 0.02 });

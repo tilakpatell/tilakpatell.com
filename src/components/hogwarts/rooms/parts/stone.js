@@ -15,6 +15,8 @@
 //   corbel(w, h, d) → geometry: a stepped, rounded bracket out of a wall (its top at y h)
 //   tracery(w, h, { lights, bar, depth, point }) → geometry: mullions, each light’s own
 //     pointed head, and a foiled circle in the window’s head
+//   ring(profile, r, { n }) → geometry: a moulding round a circle on the floor’s plane, its profile [[in, up]]
+//     (a round room’s cornice or skirting: `in` runs toward the middle of the room)
 //   join(parts) → one geometry of many (position and normal only)
 
 import * as THREE from 'three';
@@ -214,6 +216,13 @@ export function tracery(w, h, { lights = 2, bar = 0.14, depth = 0.22, point = 0.
   bx(0, bar * 0.8);
   if (spring > lw * 2.4) bx(from * 0.5, bar * 0.7);
   return join(parts);
+}
+
+export function ring(profile, r, { n = 40 } = {}) {
+  const path = Array.from({ length: n + 1 }, (_, i) => [r * Math.cos((i / n) * Math.PI * 2), r * Math.sin((i / n) * Math.PI * 2)]);
+  const g = sweep(path, profile);
+  g.rotateX(-Math.PI / 2);
+  return g;
 }
 
 // one shape for a merge (position, normal, uv, an index), then merged
