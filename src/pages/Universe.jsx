@@ -637,6 +637,8 @@ export default function Universe({ ask = false }) {
           selected={selected ?? place}
           live={map.current.live}
           onTravel={shut((id, d, o) => travel(id, d, o))}
+          onHelm={(pose) => Boolean(map.current.moveTo?.(pose))}
+          fit={{ build, loadout }}
           onEnter={shut(enterDest)}
           onTour={shut(startTour)}
           onWhole={shut(() => {

@@ -129,7 +129,7 @@ import { createFeel, feelGroups } from '../../lib/three/feel';
 import { bloomGroups } from '../../lib/three/bloom';
 import { createImpacts, impactGroups } from '../../lib/impact';
 import { debugOn, debugPanel } from '../../lib/debugPanel';
-import { LEAN, OPEN_SPACE, PLANETS, SHIP, SOLIDS, autopilot, crashLoud, forward, headingTo, holdReach, isPlace, noseOf, orbiting, parkAt, pulsedSpace, spawn, step } from './ship';
+import { LEAN, OPEN_SPACE, PLANETS, SHIP, SOLIDS, autopilot, clearPark, crashLoud, forward, headingTo, holdReach, isPlace, noseOf, orbiting, parkAt, pulsedSpace, spawn, step } from './ship';
 import { coreStats } from './ships/profiles';
 import { SHOWS_FROM, engineList, jumpSize } from './ships/looks';
 import { areaOf, regionNote } from './regionOf'; // (the market's areaOf, with the Expanse's regions handed in)
@@ -285,6 +285,7 @@ const PLUME = {
 const IDLE = 40000; // ms sitting still before the crew get bored
 const PARTS_CHANGED = (a, b) => PARTS_SLOTS.some((slot) => a[slot] !== b[slot]);
 const SAFE = 3; // seconds after coming back when other pilots' shots don't count
+const HELM_FAR = 600; // (the nav map's helm: moved further than this, the ship has left what was after it behind, as a jump does)
 const NO_SHIPS = []; // (no big ship moving through: solidsWith's base)
 const RAM_CLEARED = 2; // seconds after a ram's kill a pack cleared is the ram's (said as one)
 const PREFETCH_AFTER = 2.5; // seconds at a planet you could land on before what landing there wants is fetched (not as you fly past)
@@ -6252,6 +6253,35 @@ export async function create(canvas, ctx) {
     travel(id, drive) {
       return travel(id, drive);
     },
+    // the nav map's helm (chart/helm.js): the ship driven across the chart is put where it stopped, as a jump
+    // puts it. Never while it's jammed, down, on foot or mid-jump (the helm asks first: helmCan), nor into
+    // anything solid (pushed out level from its middle, ship.js's clearPark); gone far, what was after it is
+    // left behind, as a jump leaves it. False when it didn't go.
+    moveTo(pose) {
+      const s = state.ship;
+      // (a frozen scene takes it: under the flight menu, where the map is, the game is held and the ship is still put there)
+      if (!s || onFoot() || state.crash || state.dive || state.jump || state.held || state.interdicted) return false;
+      if (![pose?.x, pose?.z].every(Number.isFinite)) return false;
+      dropAuto();
+      const park = clearPark({ x: pose.x, y: Number.isFinite(pose.y) ? pose.y : s.y, z: pose.z, heading: Number.isFinite(pose.heading) ? pose.heading : s.heading }, [...SOLIDS, ...expanse.solids(), ...places.solids()]);
+      const far = Math.hypot(park.x - s.x, park.y - s.y, park.z - s.z) > HELM_FAR;
+      heard();
+      state.view = state.seat;
+      arriveAt(park);
+      if (far) {
+        hunters?.clear();
+        meteors.clear();
+        mines.clear();
+        events.clear();
+        wingmen?.clear();
+        skirmishes?.clear();
+        npcs?.clear();
+        state.safeUntil = state.clock + SAFE;
+      }
+      retarget(0);
+      ctx.invalidate();
+      return true;
+    },
     ...places.handle, chart: (q) => charted.rows(q), // (the generated places: one found, or null and a 'found' event when its sector lands; one fetched; those round the ship; lane 3's lookup, which never fetches; and what the nav map's chart shows)
     where: createWhere({ state, wall, onFoot, pilots, traffic, front: () => front, places, events, holder: () => holderNow, label: fightLabel, generated: () => planetsAround(expanse.sectors().values(), state.ship, state.spaceT, { surveyed: new Set(thingPlay.surveys()) }), law: () => lawWhere() }), // (what the nav map reads, four times a second: whereNow.js; the planets round the ship, places/genMarks.js)
     // the whole map: the view pulls out while you keep the ship (false
@@ -6378,5 +6408,7 @@ export async function create(canvas, ctx) {
   // (development: the world's own lowerQuality, for a probe to put the map
   // at the quality's floor and measure it there, as the runtime would)
   if (import.meta.env.DEV && window.__universeDebug) window.__universeDebug.lowerQuality = (level) => handle.lowerQuality(level);
+  // (and the nav map's helm, for a check to put the ship somewhere as the chart does and read why it wouldn't go)
+  if (import.meta.env.DEV && window.__universeDebug) window.__universeDebug.moveTo = (pose) => handle.moveTo(pose);
   return handle;
 }

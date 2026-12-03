@@ -7,11 +7,14 @@
 // Map after the first week, and the groups say so. Rows as the guide
 // writes them ([keys, what they do], ./keys.js).
 
+import { VIEW_ROW } from '../../lib/viewMode';
+
 export const HOGWARTS_WALK = [
   ['W A S D / ← ↑ ↓ →', 'Walk'],
   ['Shift', 'Run'],
   ['Drag', 'Look round'],
   ['E / Enter', 'Do what the prompt says (go in at a door, take a boat)'],
+  VIEW_ROW,
   ['Esc', 'The Menu'],
 ];
 
@@ -47,6 +50,7 @@ export const HOGWARTS_KEYS = [
       ['7', 'Stupefy: stun, in a duel'],
       ['8', 'Protego: a shield for a second, that throws a spell back'],
       ['9', 'Expecto Patronum: once you’ve learnt it'],
+      ['1 2 3, in a duel', 'The spells you’ve found and carry: the spellbook, on the Menu'],
     ],
   },
   {
@@ -72,6 +76,7 @@ export const HOGWARTS_TOUCH = [
       ['Stick', 'Walk (push it all the way to run)'],
       ['Swipe', 'Look round'],
       ['Tap', 'The prompt, to do what it says'],
+      ['Menu', 'View: over the shoulder, or through your eyes'],
     ],
   },
   {

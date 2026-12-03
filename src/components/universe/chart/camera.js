@@ -30,6 +30,7 @@ export const CAMERA = {
   show: 6, // (how far across a place is still charted, in ranges: past the light's reach it's gone)
   near: 0.12, // (nothing nearer the eye than this share of the lens is drawn where it is)
   far: 7, // (the plane's reach from the focus, in ranges, that a hand can be over)
+  close: 40, // (the nearest the chart closes in: a station a couple of hundred pixels across, a world many more, the ship beside them the smaller)
   reach: 48000000, // (the furthest the chart pulls out: four hundred sectors to a range, the Core a knot of lights in the middle of it)
 };
 

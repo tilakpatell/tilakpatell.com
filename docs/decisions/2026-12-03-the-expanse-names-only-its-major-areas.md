@@ -26,7 +26,7 @@ The first pass (#1429) removed every name. This entry is that decision as it sta
 - A name out there is rare enough to be a place: one in 36 regions, a handful on the chart at once, each one click from a course.
 - From any zoom, anywhere on the nav map is one click from a course.
 - The pick is a system, not the exact point: close in the nearest lit system of that sector, far out a sector’s first. A point in empty space is still flown to by hand.
-- A click in the Core’s own sector picks nothing: its places are hand-made, each with a button.
+- Merged with the helm (the same day, `2026-11-30-the-nav-map-is-a-star-chart.md`’s “The real ship, driven”), which also takes a click on the open plane: one click, two meanings by how far. In the ship’s own sector of the plane, and in the Core’s, the ship is driven to the point (`spot.js`’s `spotNear`); a sector further off is a jump, so the click picks its system as above. When the helm is held (on foot, mid-jump, jammed), a click picks wherever there is a system to pick. The systems of the ship’s own sector are picked by their own lights. A major area’s name follows the same rule: its middle is a click there.
 - The plane’s pick is a pointer’s; a major area’s name is a button, so the keyboard reaches those, and the search reaches any generated place.
 - Names are made up from syllables, so two far apart can match. Nothing looks one up by name.
 - The naming is one more salt of a region’s own hash: what a sector generates is unchanged.
