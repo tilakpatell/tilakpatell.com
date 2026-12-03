@@ -22,10 +22,11 @@
 // Every ship points along −z, centred, about LENGTH long (they're built at
 // BUILT long and scaled down as a whole).
 //
-// The ships are built here with their livery handed in,
-// buildShipWith(createLivery, kind, textures, { build }): ./shipModels.js
-// builds them in livery.js's GLSL, ./shipModelsNodes.js in liveryNodes.js's
-// nodes, for a world on the node renderer.
+// The ships are built here with their livery and their parts' ink line
+// handed in, buildShipWith(createLivery, kind, textures, { build }, inkHull):
+// ./shipModels.js builds them in livery.js's and ink.js's GLSL,
+// ./shipModelsNodes.js in liveryNodes.js's and inkNodes.js's nodes, for a
+// world on the node renderer.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -233,7 +234,7 @@ export const SHIP_MODELS = { xwing: '/models/galaxy/surface/xwing.glb', falcon: 
 // the garage builds' panel skin (made once, in the browser)
 const buildMaps = () => (typeof document === 'undefined' ? null : panelMaps('build', { base: '#c4c8ce', seed: 11, cols: 5, rows: 9, grime: 0.18 }));
 
-export function buildShipWith(createLivery, kind, T = {}, { build = null } = {}) {
+export function buildShipWith(createLivery, kind, T = {}, { build = null } = {}, inkHull = null) {
   const ship = build ? assemble(build, { maps: buildMaps() }) : (BUILD[kind] ?? cruiser)(T);
   const engines = build ? ship.engines : (ENGINES[kind] ?? []);
   const pivot = new THREE.Group(); // banks and bobs inside the group the scene moves
@@ -249,6 +250,7 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {})
   let throttle = 0;
   let coat = null; // the paint it wears
   let modules = null; // the parts bolted on
+  let hull = null; // the model mounted over the stand-in, which the parts sit on
   let fitted = null; // and the loadout they're from
   let fittedTiers = null; // (and the tiers that show, as last fitted)
   let lights = []; // the model's own engine glow, once it's mounted
@@ -297,9 +299,10 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {})
         modules.group.removeFromParent();
         modules.dispose();
       }
-      modules = buildModules(kind, loadout, engines, { fresh, mounts: ship.mounts ?? null, tiers });
-      livery.apply(modules.group, FIT.built);
+      modules = buildModules(kind, loadout, engines, { fresh, mounts: ship.mounts ?? null, tiers, ink: inkHull });
+      livery.apply(modules.group, modules.fit ?? FIT.built); // (the parts' skin, read as its own)
       ship.group.add(modules.group);
+      modules.seat?.(hull ?? ship.stand ?? null); // (flush on the hull it has: the model's once it's mounted)
       return modules;
     },
     get modules() {
@@ -368,6 +371,8 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {})
       if (lights.length) extra = { ...extra, ownGlow: true };
       ship.stand.visible = false;
       ship.group.add(holder);
+      hull = holder;
+      modules?.seat?.(holder); // (the parts, built on the stand-in, settled on the model)
       ownGlow = Boolean(extra.ownGlow);
       if (extra.ownGlow && ship.glowMesh) ship.glowMesh.visible = false;
       // the engines' glow at its tail, where the ship has one of its own

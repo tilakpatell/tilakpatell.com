@@ -121,6 +121,17 @@ try {
   if (after > before - paid && after < before) pass(`sold back: paid ${paid}, got ${after - (before - paid)}`);
   else fail(`credits ${before} → ${before - paid} → ${after}`);
   await page.screenshot({ path: join(OUT, 'sold.png') });
+  // a delivery contract: taken here if one's to Home this hour (delivered there, below), else any, its load in the hold
+  const offers = marketBox.locator('[data-offer]');
+  const toHome = offers.filter({ hasText: 'Core’s exchange' }).first();
+  const pick = (await toHome.count()) ? toHome : offers.first();
+  let job = null;
+  if (await pick.count()) {
+    await pick.getByRole('button', { name: 'Take it' }).click();
+    job = await page.evaluate(() => window.__universeDebug.market().jobs()[0] ?? null);
+    if (job && (await page.evaluate((g) => window.__universeDebug.market().hold('rv', 16).count(g), job.good)) >= job.n) pass(`took a contract: ${job.n} ${job.good} to ${job.toLabel}`);
+    else fail(`the contract taken: ${JSON.stringify(job)}`);
+  } else fail('no contracts offered');
   // the Core's exchange, on the Home station's card while the ship's there
   // (picked through the page, as a pilot picks it: its address, then flown to)
   await page.evaluate(() => {
@@ -140,6 +151,17 @@ try {
       if (/Core’s exchange/.test(head)) pass(`at Home: ${head.replace(/\s+/g, ' ')}`);
       else fail(`Home's market head: ${head}`);
     } else fail(`no market on the Home station’s card: ${JSON.stringify(await page.evaluate(() => ({ hash: window.location.hash, at: window.__universeDebug.state.at, sel: window.__universeDebug.state.sel, panel: document.querySelector('.universe-panel')?.getAttribute('aria-label') })))}`);
+    // the contract, if it was to Home: delivered on arrival, the deposit and the pay
+    if (job?.to === 'home') {
+      const left = await page.evaluate(() => window.__universeDebug.market().jobs().length);
+      const said = await page.locator('.universe-market [role="status"]').innerText().catch(() => '');
+      if (left === 0 && /Delivered/.test(said)) pass(`delivered at Home: ${said}`);
+      else fail(`the contract to Home: ${left} jobs left, said “${said}”`);
+    }
+    // the trade log: both stations docked at are known, and Home's rows say where a good fetches more
+    const log = await page.evaluate(() => ({ known: window.__universeDebug.market()?.known?.().map((s) => s.stationId) ?? [], tips: [...document.querySelectorAll('.universe-market-tip')].map((e) => e.textContent) }));
+    if (log.known.includes('home') && log.known.length >= 2) pass(`the trade log knows ${log.known.length} stations; Home's tips: ${JSON.stringify(log.tips.slice(0, 3))}`);
+    else fail(`the trade log knows ${JSON.stringify(log.known)}`);
     await page.screenshot({ path: join(OUT, 'home.png') });
   } else fail('never parked at Home');
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`);

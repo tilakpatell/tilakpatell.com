@@ -257,7 +257,8 @@ export function createShowroom(canvas, { reduced = false, shift: shiftAt = 0 } =
       turn.rotation.y = yaw;
       if (focused) {
         const k = pulseAt((now - t0) / 1000);
-        for (const [mesh] of focused.swaps) mesh.material.emissive.copy(PULSE_COLOR).multiplyScalar(0.15 + 0.85 * k);
+        // (a breath of light, not a wash: the part keeps its skin, as a garage's camera on it says enough)
+        for (const [mesh] of focused.swaps) mesh.material.emissive.copy(PULSE_COLOR).multiplyScalar(0.03 + 0.17 * k);
       }
       model?.update((now - t0) / 1000);
       model?.drive(dt, { throttle: 0.2 });
