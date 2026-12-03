@@ -164,6 +164,10 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   const hue = mix(vec3(1.0, 0.42, 0.12), vec3(1.0, 0.62, 0.3), sin(aLit.mul(97.3)).mul(0.5).add(0.5));
   const flicker = sin(uniforms.uTime.mul(aLit.mul(3).add(1.3)).add(aLit.mul(41))).mul(0.06).add(0.94);
   glass.emissiveNode = hue.mul(on).mul(flicker).mul(2.6);
+  // (and what a lit window throws on its own stone: the reveal and the sill that carry its threshold
+  // warm with it, a part of the pane’s light; stone with none is 0)
+  const spill = hue.mul(on).mul(flicker).mul(smoothstep(0.0005, 0.002, aLit)).mul(0.32);
+  ashlar.m.emissiveNode = spill;
 
   // the glasshouses’ glass: pale green, thin, the sky through it
   const pane = lambert({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
