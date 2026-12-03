@@ -11,7 +11,7 @@ import { CARTRIDGES, progress, zoomTo } from './rules';
 // Dot Matrix's HUD over the island, on the runtime's HUD kit
 // (src/runtime/hud) in the screen's own four shades and pixel lettering: the
 // stats box top left; the camera chips and the one Menu (the screen, the
-// music, the cartridges, Controls, the other players, the way out) top
+// music, the view, the cartridges, Controls, the other players, the way out) top
 // right; the cartridge list under them; the first hint or the prompt at the
 // foot; on a phone the D-pad and B and A under it. The frame measures the
 // rows, so the prompt sits over the thumbs however tall they are.

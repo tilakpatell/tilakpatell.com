@@ -1576,8 +1576,9 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     s.emote = keepEmote(s.emote, s.t, { moving: (s.m.speed ?? 0) > 0.4, acted: s.acted || s.jump || s.flying || s.fading });
     s.acted = false;
     // out of his eyes (V) the lift is his look, up as well as down; back
-    // behind him (the key, or a fight's begun) it's the walking camera's again
-    const eyes = Boolean(s.first) && !s.duel && !s.rickall;
+    // behind him (the key, a fight's begun, or he's in the cruiser, whose
+    // seat looks along its nose) it's the walking camera's again
+    const eyes = Boolean(s.first) && !s.duel && !s.rickall && !s.flying;
     if (s.eyes && !eyes) s.pitch = Math.max(LIFT.low, s.pitch);
     s.eyes = eyes;
 

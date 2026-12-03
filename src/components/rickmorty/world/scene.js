@@ -713,11 +713,11 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     // nose. Total Rickall's aim and an emote are watched from behind.
     cam.k = easeView(cam.k, Boolean(state.first) && !state.sight && !state.emote, dt);
     if (cam.k > 0) {
-      const eyes =
+      const from =
         state.flying && c && outdoors
           ? eyesPose([c.x, cruiser.position.y + SEAT_UP, c.z], c.yaw, clamp((c.vy ?? 0) * 0.03, -0.22, 0.22) - 0.06, { ahead: 0.3 })
           : eyesPose([m.x, mortyY + EYE_H, m.z], (state.camYaw ?? behindYaw(m.face ?? 0)) + Math.PI, 0.17 - (state.camPitch ?? 0.17));
-      const at = mixPose({ pos: cam.at.toArray(), look: cam.look.toArray() }, eyes, cam.k);
+      const at = mixPose({ pos: cam.at.toArray(), look: cam.look.toArray() }, from, cam.k);
       camera.position.fromArray(at.pos);
       camera.lookAt(at.look[0], at.look[1], at.look[2]);
     } else {
