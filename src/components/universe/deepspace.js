@@ -53,6 +53,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DEEP, WONDERS, binaryAt, planetAt, reachOf } from './deep';
 import { TILT } from './maw';
+import { blackHoleParts } from './blackHole';
 import { rng } from './kit';
 import { NOISE_GLSL } from './sun';
 import { PULSAR_FRAG } from './supernova';
@@ -64,7 +65,7 @@ import { citadelModel } from './citadelModel';
 import { NEBULAE } from './landmarks';
 import { SPIRALS } from './pull';
 import { createNebulae } from './nebula';
-import { BILLBOARD_VERT, CITADEL_FRAG, CITADEL_GLASS_FRAG, CITADEL_VERT, DISK_FRAG, DISK_VERT, GLOW_FRAG, HALO_FRAG, HALO_VERT, JET_FRAG, JET_VERT, LABEL_FRAG, LABEL_VERT, PHOTON_FRAG, PHOTON_VERT, PORTAL_FRAG, RING_FRAG, RING_VERT, SKY_FRAG, SKY_VERT, STAR_FRAG, WORLD_FRAG, WORLD_VERT } from './deepspaceShaders';
+import { BILLBOARD_VERT, CITADEL_FRAG, CITADEL_GLASS_FRAG, CITADEL_VERT, GLOW_FRAG, HALO_FRAG, HALO_VERT, LABEL_FRAG, LABEL_VERT, PORTAL_FRAG, RING_FRAG, RING_VERT, SKY_FRAG, SKY_VERT, STAR_FRAG, WORLD_FRAG, WORLD_VERT } from './deepspaceShaders';
 
 const { PI, sin, cos, hypot, max, min } = Math;
 const TAU = PI * 2;
@@ -667,21 +668,12 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
   const lensAt = { at: new THREE.Vector3(...(maw?.at ?? [0, 0, 0])), r: maw?.r ?? 0 };
   const blackHole = (w) => {
     const g = place(w);
-    const tilt = new THREE.Group();
-    tilt.rotation.set(...TILT); // (maw.js: its pull goes round the way the disk does)
-    g.add(tilt);
-    mesh(new THREE.SphereGeometry(w.r, 48, 32), new THREE.MeshBasicMaterial({ color: 0x000000 }), g);
-    const reach = 2.6;
-    const diskN = new THREE.Vector3(0, 1, 0).applyEuler(tilt.rotation);
-    mesh(new THREE.PlaneGeometry(w.r * reach * 2, w.r * reach * 2), shader(PHOTON_VERT, PHOTON_FRAG, { uR: { value: w.r }, uDiskN: { value: diskN }, uReach: { value: reach } }, additive), g, 2);
-    const inner = w.r * 1.6;
-    mesh(new THREE.RingGeometry(inner, w.disk, seg(192, 112), 1).rotateX(-PI / 2), shader(DISK_VERT, DISK_FRAG, { uInner: { value: inner }, uOuter: { value: w.disk } }, { ...additive, side: THREE.DoubleSide }), tilt, 1);
-    const len = w.r * 13;
-    const base = w.r * 0.9;
-    const jet = new THREE.CylinderGeometry(w.r * 1.5, w.r * 0.2, len, 20, 1, true).translate(0, base + len / 2, 0);
-    const jets = mergeGeometries([jet, jet.clone().rotateX(PI)]);
-    jet.dispose();
-    mesh(jets, shader(JET_VERT, JET_FRAG, { uBase: { value: base }, uLen: { value: len }, uShadow: { value: w.r } }, { ...additive, side: THREE.DoubleSide }), tilt, 1);
+    // (one drawing, the generated universe's black holes too: blackHole.js)
+    const hole = blackHoleParts({ r: w.r, disk: w.disk, uTime, segments: seg(192, 112) });
+    hole.tilt.rotation.set(...TILT); // (maw.js: its pull goes round the way the disk does)
+    hole.aim();
+    g.add(hole.tilt);
+    for (const p of hole.parts) mesh(p.geometry, p.material, p.tilted ? hole.tilt : g, p.order);
   };
 
   // ── the nebulae: one renderer for the map (./nebula/), every one a place ──
