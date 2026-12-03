@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUDGET, POSES, budgetFor, overBudget, rowOf, tableOf } from './hogwarts-poses.mjs';
+import { BUDGET, POSES, budgetFor, leftBehind, overBudget, rowOf, tableOf } from './hogwarts-poses.mjs';
 
 describe('the poses Hogwarts is measured at', () => {
   it('are the design’s six and the arrival’s station, each named once', () => {
@@ -32,8 +32,24 @@ describe('the poses Hogwarts is measured at', () => {
     const t = tableOf([rowOf({ tier: 'high', pose, row: { draws: 101, ktris: 324, p50: 41.26 }, held: { textures: 60 } })]);
     const rows = t.split('\n');
     expect(rows).toHaveLength(3);
-    expect(rows[2]).toContain('| high | the Great Hall | 101 | 324 |');
+    expect(rows[2]).toContain('| high | the Great Hall | 101 | 324 | – | – | 60 |');
     expect(rows[2]).toContain('41.3');
     expect(rows[2]).toContain('–');
+  });
+});
+
+describe('what a visit to a room leaves behind', () => {
+  const row = (pose, tier, kept, textures, geometries) => ({ pose, tier, kept, textures, geometries });
+  it('says nothing when the lawn holds what it held before', () => {
+    expect(leftBehind([row('lawnAfter', 'high', 114, 86, 70), row('lawnTwice', 'high', 114, 89, 70)])).toEqual([]);
+  });
+  it('names what grew past the design’s 12 %, tier by tier', () => {
+    const said = leftBehind([row('lawnAfter', 'high', 114, 86, 70), row('lawnTwice', 'high', 136, 89, 70), row('lawnAfter', 'low', 40, 20, 30), row('lawnTwice', 'low', 41, 20, 30)]);
+    expect(said).toHaveLength(1);
+    expect(said[0]).toMatch(/^high: 136 programs/);
+  });
+  it('skips a tier with one of the two rows missing or unread', () => {
+    expect(leftBehind([row('lawnAfter', 'high', 114, 86, 70)])).toEqual([]);
+    expect(leftBehind([row('lawnAfter', 'high', null, 86, 70), row('lawnTwice', 'high', 400, 86, 70)])).toEqual([]);
   });
 });

@@ -10,6 +10,7 @@
 //   budgetFor(where, tier) → { draws, tris }
 //   rowOf({ tier, pose, row, held, … }) → a run’s record
 //   overBudget(run) → what is over, as sentences (none: [])
+//   leftBehind(runs) → what two more visits to the Great Hall left held, over the design’s 12 %, as sentences
 //   tableOf(runs) → the evidence README’s table, Markdown
 //
 // A pose’s `go`, `until` and `hold` are put in the page whole, so each
@@ -131,7 +132,47 @@ export const POSES = [
       H.view([196, H.world.grounds.groundAt(196, -14) + 1.7, -14], [40, 70, -30]);
     },
   },
+  // the Great Hall gone into and come out of twice more, its people sat in it each time: what a
+  // visit leaves on the graphics chip is this row against the one before it (`leftBehind`)
+  {
+    id: 'lawnTwice',
+    name: 'the lawn, the Great Hall twice more',
+    where: 'outside',
+    visit: 'sorted',
+    go: async () => {
+      const H = window.__HOGWARTS__;
+      const wait = (s) => new Promise((r) => window.setTimeout(r, s * 1000));
+      for (let i = 0; i < 2; i++) {
+        H.view(null);
+        await H.room('greatHall');
+        // (long enough for the staff to load and the crowd’s first bodies to be drawn)
+        await wait(25);
+        H.world.out();
+        await wait(5);
+      }
+      H.time(15);
+      H.go('lawn');
+      H.view([196, H.world.grounds.groundAt(196, -14) + 1.7, -14], [40, 70, -30]);
+    },
+  },
 ];
+
+// The design’s memory target (§2): after a tour, within 12 % of what was held before it.
+export const KEPT = 0.12;
+// what going into a room and out again left behind: the row after the visits against the row
+// before them, on each tier, as sentences (none: [])
+export function leftBehind(runs, { before = 'lawnAfter', after = 'lawnTwice', kept = KEPT } = {}) {
+  const out = [];
+  for (const b of runs.filter((r) => r.pose === before)) {
+    const a = runs.find((r) => r.pose === after && r.tier === b.tier);
+    if (!a) continue;
+    for (const [key, word] of [['kept', 'programs'], ['textures', 'textures'], ['geometries', 'geometries']]) {
+      if (b[key] == null || a[key] == null || b[key] <= 0) continue;
+      if (a[key] > b[key] * (1 + kept)) out.push(`${b.tier}: ${a[key]} ${word} after two more visits to the Great Hall, ${b[key]} before (over ${Math.round(kept * 100)} % more)`);
+    }
+  }
+  return out;
+}
 
 const r1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
 
@@ -145,6 +186,9 @@ export function rowOf({ tier, pose, row = null, held = null, readyS = null, slip
     draws: row?.draws ?? null,
     ktris: row?.ktris ?? null,
     progs: row?.progs ?? null,
+    // (the programs three itself still holds: `progs` is the GL calls’ created less deleted, and on
+    // WebGL 2 three drops a program without deleting it, so that count only ever grows)
+    kept: held?.programs ?? null,
     textures: held?.textures ?? null,
     geometries: held?.geometries ?? null,
     heapMB: held?.heapMB ?? null,
@@ -179,8 +223,8 @@ export function overBudget(run) {
 
 const cell = (v) => (v == null ? '–' : String(v));
 export function tableOf(runs) {
-  const head = ['tier', 'pose', 'draws', 'k tris', 'programs', 'textures', 'geometries', 'p50 ms', 'p95 ms', 'worst 1 % ms', 'max ms', 'over 50 ms', 'linked', 'mid-frame', 'main ms', 'ready s'];
+  const head = ['tier', 'pose', 'draws', 'k tris', 'programs', 'held', 'textures', 'geometries', 'p50 ms', 'p95 ms', 'worst 1 % ms', 'max ms', 'over 50 ms', 'linked', 'mid-frame', 'main ms', 'ready s'];
   const lines = [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`];
-  for (const r of runs) lines.push(`| ${[r.tier, r.name, r.draws, r.ktris, r.progs, r.textures, r.geometries, r.p50, r.p95, r.w1, r.max, r.over50, r.links, r.mid, r.main, r.readyS].map(cell).join(' | ')} |`);
+  for (const r of runs) lines.push(`| ${[r.tier, r.name, r.draws, r.ktris, r.progs, r.kept, r.textures, r.geometries, r.p50, r.p95, r.w1, r.max, r.over50, r.links, r.mid, r.main, r.readyS].map(cell).join(' | ')} |`);
   return lines.join('\n');
 }

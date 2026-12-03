@@ -7,7 +7,7 @@
 // left behind on the graphics chip). On each tier asked for, at each pose:
 // the frame’s draws and triangles (every GL call of the frame: the shadow
 // passes, the lake’s mirror and the chain’s own among them), programs and
-// textures live, the frame times’ spread, the hitches over 50 ms, shaders
+// textures live (and the programs three itself still holds), the frame times’ spread, the hitches over 50 ms, shaders
 // linked while standing there, three’s mid-frame compiles as the frame
 // guard counts them, the main thread’s share of a frame, and a picture.
 //
@@ -30,14 +30,16 @@
 // It fails (exit 1) on a page error, a console error beyond the known
 // noise, or a number over the design’s table: 400 draws and 1,400,000
 // triangles outside on high (220 and 450,000 on low), 300 and 800,000 in
-// a room. The container draws in software, so its frame times are for
+// a room; or when the lawn after two more visits to the Great Hall
+// (lawnTwice) holds over 12 % more programs, textures or geometries than
+// the lawn before them (lawnAfter). The container draws in software, so its frame times are for
 // comparing one run with the next, never for a claim about a real chip.
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { summarise } from './lib/perf-stats.mjs';
 import { recorder } from './lib/perf-recorder.mjs';
 import { findChromium, launchArgs, angleFor } from './lib/chromium.mjs';
-import { BUDGET, POSES, overBudget, rowOf, tableOf } from './lib/hogwarts-poses.mjs';
+import { BUDGET, POSES, leftBehind, overBudget, rowOf, tableOf } from './lib/hogwarts-poses.mjs';
 
 const argv = process.argv.slice(2);
 if (argv.includes('--list')) {
@@ -86,7 +88,7 @@ const held = (page) =>
     const i = H.renderer?.info ?? {};
     const s = H.state();
     const heap = window.performance.memory?.usedJSHeapSize;
-    return { at: s.at, room: s.room, hour: Math.round(s.hour * 100) / 100, geometries: i.memory?.geometries ?? null, textures: i.memory?.textures ?? null, heapMB: heap ? Math.round(heap / 1048576) : null, ratio: window.__RUNTIME__?.gfx?.ratio ?? null, level: window.__RUNTIME__?.quality?.level ?? null, backend: window.__RUNTIME__?.gfx?.backend ?? null };
+    return { at: s.at, room: s.room, hour: Math.round(s.hour * 100) / 100, geometries: i.memory?.geometries ?? null, textures: i.memory?.textures ?? null, programs: i.memory?.programs ?? null, heapMB: heap ? Math.round(heap / 1048576) : null, ratio: window.__RUNTIME__?.gfx?.ratio ?? null, level: window.__RUNTIME__?.quality?.level ?? null, backend: window.__RUNTIME__?.gfx?.backend ?? null };
   });
 
 const report = { view: { vw, vh }, label, secs, extra, runs: [] };
@@ -144,7 +146,7 @@ try {
       for (const pose of mine) {
         let failed = null;
         try {
-          await page.evaluate(pose.go);
+          await page.evaluate(pose.go, null);
           if (pose.until) await page.waitForFunction(pose.until, null, { timeout: 240000 });
           await wait(page, settle * 1000);
           if (pose.hold) await page.evaluate(pose.hold);
@@ -174,12 +176,14 @@ try {
         for (const o of over) failures.push(`${tier} ${pose.id}: ${o}`);
         for (const e of run.errors) failures.push(`${tier} ${pose.id}: ${e}`);
         if (failed) failures.push(`${tier} ${pose.id}: ${failed}`);
-        console.log(`${tier.padEnd(5)} ${pose.id.padEnd(11)} draws ${String(run.draws).padStart(4)}  tris ${String(run.ktris).padStart(5)}k  progs ${String(run.progs).padStart(3)}  tex ${String(run.textures).padStart(4)}  p50 ${String(run.p50).padStart(6)} ms  max ${String(run.max).padStart(6)}  >50 ${String(run.over50).padStart(3)}  links ${run.links}  mid ${run.mid}  main ${run.main} ms  ratio ${run.ratio} L${run.level}${failed ? `  (${failed})` : ''}`);
+        console.log(`${tier.padEnd(5)} ${pose.id.padEnd(11)} draws ${String(run.draws).padStart(4)}  tris ${String(run.ktris).padStart(5)}k  progs ${String(run.progs).padStart(3)}  held ${String(run.kept).padStart(3)}  tex ${String(run.textures).padStart(4)}  p50 ${String(run.p50).padStart(6)} ms  max ${String(run.max).padStart(6)}  >50 ${String(run.over50).padStart(3)}  links ${run.links}  mid ${run.mid}  main ${run.main} ms  ratio ${run.ratio} L${run.level}${failed ? `  (${failed})` : ''}`);
       }
       await ctx.close();
     }
   }
 } finally {
+  // (what two more visits to the Great Hall left on the graphics chip, against the design’s 12 %)
+  failures.push(...leftBehind(report.runs));
   report.failures = failures;
   report.budget = BUDGET;
   writeFileSync(`${out}/${label}.json`, `${JSON.stringify(report, null, 1)}\n`);

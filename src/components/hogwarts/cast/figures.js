@@ -334,6 +334,16 @@ export function figure(name, { rt = null, height = heightOf(name), seed = 0, ink
       if (!st) return;
       st.anim.dispose();
       for (const m of st.materials) m.dispose?.();
+      // (and each mesh says it has gone: the renderer keeps a record of an object in every pass
+      // it was drawn in, and a shadow pass’s is tied to the light’s material and the template’s
+      // geometry, neither of which goes with the figure. Its bones’ texture with it.)
+      const bones = new Set();
+      st.model.traverse((o) => {
+        if (!o.isMesh) return;
+        if (o.skeleton) bones.add(o.skeleton);
+        o.dispatchEvent({ type: 'dispose' });
+      });
+      for (const b of bones) b.dispose();
       st = null;
     },
   };
