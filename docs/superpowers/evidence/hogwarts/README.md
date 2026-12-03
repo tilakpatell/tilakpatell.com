@@ -632,3 +632,29 @@ Short of the bar and not done here:
 - **The freestone on high** is plain by design (a scan on its mouldings was a fifth of the hall's frame); its mottle is faint on a shaft's few vertices.
 - **Judged fine on the walk**: the Owlery, the kitchens, Potions, the library, the hall of hidden things, the four common rooms (their pictures aside), the Shack (its boarded windows are boards with the night behind, not paint) and the passage under the Willow. The Astronomy Tower's top is about a million triangles on `high` before and after: the grounds and the castle round it, not the room.
 - **Hagrid’s hut** (the grounds lane’s room, built from the same kit; `main` at 1cd6e3ff against this branch): `high` 40 → 44 draws, 4,000 triangles both, 1,310 → 1,064 ms; `low` 35 → 35 draws, 238 → 233 ms. ![](rooms3-hut-high.webp) ![](rooms3-hut-low.webp)
+
+## Hogwarts VII 1/2, part one: the whole staff on the roster (2026-12-03)
+
+The design: `docs/superpowers/specs/2026-12-03-hogwarts-staff-design.md` (the gap list opens it). Pictures made with `node scripts/hogwarts-staff-shots.mjs` (the staff stood in a row in the Charms classroom; `HALL=1` for the high table; `CLOTH=<name>` for the cloth at arm’s length), on `high`, software GL.
+
+The eight with no figure of Lane B’s, from ten metres (Lupin, Sinistra, Trelawney, Binns, Babbling, Vector, Burbage, Pomfrey, left to right): each a shape before a face. ![](staff-row.webp)
+
+Each close, in the same order: ![](staff-close.webp)
+
+The cloth at arm’s length (Sinistra’s: the weave, the stars, the gold band at the hem; a 512 × 256 canvas a figure, no stretched or blurred texel at this range): ![](staff-cloth.webp)
+
+The high table, fourteen chairs where there were eight (Trelawney and Binns aren’t kept one): ![](staff-high-table.webp)
+
+| tier | pose | draws | k tris | p50 ms |
+| --- | --- | --- | --- | --- |
+| high | the Great Hall, fourteen at the high table | 43 | 200 | 1460 |
+| low | the Great Hall, fourteen at the high table | 88 | 198 | 339 |
+
+(The budget is 300 draws and 800,000 triangles in a room. The staff aren’t drawn outside by day, the walkers stand people only at night and in rooms, so no outside pose moves.)
+
+Not done in this part, and why:
+
+- **Their own figures.** The eight stand in Middle-earth’s toy-proportioned bodies under code-built dress, as the cast stood in before Lane B; a figure of their own each wants the owner’s GPU (Lane B’s `scripts/hogwarts-cast.mjs`). Listed for the `desktop-jobs` queue, not blocking.
+- **Low’s cloth** is a plain colour a part, as the rest of `low` is.
+- **The mantle reads as a collar** on the toy bodies, whose heads sit straight on their shoulders; it is the body’s shape, not a fit gone wrong (it is measured).
+- **Rooms and lessons** are parts two and three.
