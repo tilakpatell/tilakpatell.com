@@ -742,7 +742,7 @@ First, the surfaces PR 1 left flat (the coordinator's list, against the owner's 
 
 - Hufflepuff's hearth in brick courses, Helga beside it; the limewashed wall and a window at the grass: ![](houses7b-close-hufflepuff-hearth.webp) ![](houses7b-close-hufflepuff-wall.webp)
 - Gryffindor's inglenook in brick, and the cone's boards over the wheel: ![](houses7b-close-gryffindor-inglenook.webp) ![](houses7b-close-gryffindor-cone.webp)
-- Ravenclaw's armchair's cloth: ![](houses7b-close-ravenclaw-chair.webp)
+- Ravenclaw's hearth in veined marble (the firelight washes it warm), and an armchair's cloth: ![](houses7b-close-ravenclaw-hearth.webp) ![](houses7b-close-ravenclaw-chair.webp)
 - Slytherin's carved chairs at the table and the coffers overhead, at arm's length: ![](houses7b-close-slytherin-chairs.webp) ![](houses7b-close-slytherin-ceiling.webp)
 
 What the house changes (`rules/houses.js`, one trait each, different in kind; none shuts anyone out):
