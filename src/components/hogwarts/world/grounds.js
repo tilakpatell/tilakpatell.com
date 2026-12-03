@@ -54,8 +54,13 @@ import { DOORS, floorAt } from './castle/plan';
 import { createLandmarks } from './landmarks';
 
 const LIGHT_EVERY = 0.1; // s between the light’s updates (a world minute is a real second: no one sees a tenth of it)
-const BLADES = { mid: { side: 160, size: 38 }, high: { side: 220, size: 44 }, ultra: { side: 240, size: 46 } };
+// (the grass close round you: many fine blades, each a tapering three triangles bent over at the tip and standing
+// in tufts, where it was a quarter as many flat triangles nine centimetres wide, which read as a field of spikes.
+// 100,000 blades on high is 300,000 triangles of the 1,400,000 the design gives the grounds)
+const BLADES = { mid: { side: 200, size: 28 }, high: { side: 316, size: 34 }, ultra: { side: 380, size: 38 } };
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
+// the pace’s steps at which a part of the grounds is let go of (grounds.lower)
+export const SHED = { mirror: 2, blades: 3 };
 
 // The kit’s models with every packed vertex attribute widened to floats:
 // the MegaKit’s files are meshopt-quantized (positions as 16-bit triples,
@@ -94,7 +99,8 @@ async function runSliced(job, ms = 30) {
 }
 
 export async function createGrounds(rt, { scene, camera, tier = 'high', house = null, hour = ARRIVE, week = 1, day = 0, rate = 1, onBuild = () => {}, skip = [] } = {}) {
-  // (`skip`: parts left out, for the checks that measure what each costs: 'reflection', 'blades', 'shadows', or a pass of the chain by its kind)
+  // (`skip`: parts left out, for the checks that measure what each costs: 'reflection', 'blades', 'shadows', 'scans'
+  // (the ground’s photo scans), a pass of the chain by its kind, or a thing not drawn: 'ground', 'scatter', 'canopy', 'castle', 'lake', 'sky')
   const off = new Set(skip);
   const T = { ...tierOf(tier) };
   if (off.has('reflection')) T.reflection = false;
@@ -119,8 +125,9 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   await breathe();
 
   // the far ground, and the near cells’ material
-  const farMat = createGroundMaterial({ house, groundMap: maps.groundMap, coverMap: maps.coverMap, tier, sink: true });
-  const nearMat = createGroundMaterial({ house, groundMap: maps.groundMap, coverMap: maps.coverMap, tier });
+  const soil = off.has('scans') ? 'low' : tier;
+  const farMat = createGroundMaterial({ house, groundMap: maps.groundMap, coverMap: maps.coverMap, tier: soil, sink: true });
+  const nearMat = createGroundMaterial({ house, groundMap: maps.groundMap, coverMap: maps.coverMap, tier: soil });
   const farMesh = new THREE.Mesh(farGeometry(land, { tier }), farMat.material);
   farMesh.name = 'hogwarts:ground';
   farMesh.receiveShadow = T.shadows > 0;
@@ -179,7 +186,7 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   hemi.layers.enable(REFLECTED);
   if (!scene.fog) scene.fog = new THREE.FogExp2(0x9aa4b0, 0.0015);
   const daylight = createDaylight({ scene, renderer, house, sky, sun, hemi });
-  const lake = createLake({ camera, sky, groundMap: maps.groundMap, tier, reflection: T.reflection });
+  const lake = createLake({ camera, sky, groundMap: maps.groundMap, land, tier, reflection: T.reflection });
   scene.add(lake.mesh, lake.squid);
   if (lake.target) scene.add(lake.target);
   const uNight = uniform(0);
@@ -188,12 +195,13 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   const weather = createWeather(renderer, { tier, outputs: [has('ao') && 'normal', has('traa') && 'velocity'].filter(Boolean), groundMap: maps.groundMap });
   scene.add(weather.group);
   const ambience = createAmbience(rt);
+  for (const [name, things] of Object.entries({ ground: [farMesh, cells.group], scatter: [scatter.group], canopy: [canopy.mesh], castle: [castle.group, castle.far], lake: [lake.mesh], sky: [sky.mesh] })) if (off.has(name)) for (const o of things) o.visible = false;
 
   // the grass close round you, on mid and up
   let blades = null;
   if (T.blades && BLADES[tier]) {
     const patch = BLADES[tier];
-    const grass = createGrass({ ground: maps.groundMap, wind, side: patch.side, size: patch.size, height: 0.42, width: 0.09, root: 0.72, near: 4.5, faceCamera: true });
+    const grass = createGrass({ ground: maps.groundMap, wind, side: patch.side, size: patch.size, height: 0.24, width: 0.028, root: 0.6, near: 1.2, faceCamera: true, shape: 'blade', tufts: true });
     grass.mesh.name = 'hogwarts:blades';
     const noise = wind.uniforms.uWindNoise;
     // (a little greyed, in slow lighter and darker patches, here and there gone dry, as the Road’s are)
@@ -229,7 +237,8 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
     const made = import('../../../lib/three/light/sun')
       .then(async ({ castCascades }) => {
         if (unlit) return;
-        const c = await castCascades(sun, null, { tier, filter: null, video: { shadowDistance: T.shadows, cascades: 2 } });
+        // (the far cascade every fourth frame, the near one every frame: lib/three/light/sun.js’s cadence; the sun moves a degree in four minutes)
+        const c = await castCascades(sun, null, { tier, filter: null, cadence: true, video: { shadowDistance: T.shadows, cascades: 2 } });
         if (unlit) c?.dispose();
         else cascades = c;
       })
@@ -332,6 +341,13 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
     // (before the frame’s chain draws: the lake’s mirror, on high)
     beforeDraw(renderer) {
       lake.reflect(renderer ?? rt?.gfx?.renderer, scene, camera);
+    },
+    // Under the pace (lib/three/pace, through the runtime: a step is the picture drawn softer), what the
+    // grounds can let go of without building a shader again: the lake’s mirror from the second step (the
+    // water takes the sky’s colour instead), the blades from the third. A step back brings them back.
+    lower(level = 0) {
+      lake.mirrored(level < SHED.mirror);
+      if (blades) blades.grass.mesh.visible = level < SHED.blades;
     },
     step(dt, { at = null, act = false, awake = false } = {}) {
       const was = clock.t;

@@ -54,12 +54,15 @@ export function hootTimes(seed, seconds) {
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
+const BELL_SLICE = 12000; // samples of the bell baked a frame (about 2 ms)
+
 export function createAmbience(rt) {
   let awake = false;
   let ctx = null;
   let bus = null;
   const beds = {};
   let bellBuffer = null;
+  let baking = null; // { buffer, at }: the bell’s buffer while it is being filled
   const want = { wind: 0.3, rain: 0, water: 0, height: 0, night: 0 };
   let owlIn = 9;
   let owlSeed = 3;
@@ -98,11 +101,9 @@ export function createAmbience(rt) {
     beds.wind = bed('bandpass', 420, 0.6);
     beds.water = bed('lowpass', 520, 0.7);
     beds.rain = bed('highpass', 1800, 0.5);
-    // the bell, baked once: a stroke and its long ring
-    const len = Math.round(ctx.sampleRate * 6);
-    bellBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
-    const b = bellBuffer.getChannelData(0);
-    for (let i = 0; i < len; i++) b[i] = bellAt(i / ctx.sampleRate) * 0.28;
+    // the bell, a stroke and its long ring, baked once, a slice a frame (update): all of it at once
+    // was sixty milliseconds in the frame of the first key pressed
+    baking = { buffer: ctx.createBuffer(1, Math.round(ctx.sampleRate * 6), ctx.sampleRate), at: 0 };
     return true;
   };
 
@@ -216,6 +217,17 @@ export function createAmbience(rt) {
     update(dt) {
       t += dt;
       if (!ready()) return;
+      if (baking) {
+        const b = baking.buffer.getChannelData(0);
+        const end = Math.min(b.length, baking.at + BELL_SLICE);
+        for (let i = baking.at; i < end; i++) b[i] = bellAt(i / ctx.sampleRate) * 0.28;
+        baking.at = end;
+        // (a stroke before it is whole is not rung: the hour’s first is a world hour off)
+        if (end === b.length) {
+          bellBuffer = baking.buffer;
+          baking = null;
+        }
+      }
       // (the wind gusting: two slow swells over each other; up on the towers, more)
       const gust = 0.75 + 0.25 * Math.sin(t * 0.21) * Math.sin(t * 0.077 + 1);
       level(beds.wind, 0.05 * (0.4 + want.wind) * gust * (1 + clamp01(want.height / 60)));
