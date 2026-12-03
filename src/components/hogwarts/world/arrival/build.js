@@ -17,6 +17,8 @@
 //     geo(mat, geometry, { at, rx, ry, rz, s })          any geometry
 //     at(x, y, z) → the same shapes about another origin
 //   }
+//   release(root) → every mesh under it told it is gone (the renderer keeps a mesh’s render objects,
+//     its shadow pass’s too, until the mesh itself says so: freeing its geometry and material is not enough)
 
 import * as THREE from 'three';
 
@@ -125,4 +127,11 @@ export function pierced(w, h, holes = [], { round = 0 } = {}) {
 export function seeded(seed = 1) {
   let s = seed % 2147483647 || 1;
   return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+}
+
+const GONE = { type: 'dispose' };
+export function release(root) {
+  root?.traverse?.((o) => {
+    if (o.isMesh) o.dispatchEvent(GONE);
+  });
 }

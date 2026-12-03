@@ -23,7 +23,7 @@ import { createCrowd } from '../../cast/crowd';
 import { CROWD, figure } from '../../cast/figures';
 import { hullGeometry } from './flotilla';
 import { STEPS, stairY } from './sets';
-import { shapes } from './build';
+import { shapes, release } from './build';
 
 
 
@@ -362,6 +362,7 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
       fittings.dispose();
       boatLamp.dispose();
       K.dispose();
+      release(group);
       group.removeFromParent();
     },
   };

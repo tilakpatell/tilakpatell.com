@@ -16,7 +16,7 @@ import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { placeById } from '../../rules/places';
 import { createRoomKit } from '../../rooms/kit';
 import { canvasTexture } from '../../../../lib/three/canvasTexture';
-import { shapes } from '../arrival/build';
+import { shapes, release } from '../arrival/build';
 import { LAMP_H, buildLamp } from '../arrival/platform';
 
 export const REACH = 4.5;
@@ -98,6 +98,7 @@ export function createRoad({ rt = null, ground = () => 0, tier = 'high' } = {}) 
       board?.geometry.dispose();
       board?.material.dispose();
       tex?.dispose();
+      release(group);
       group.removeFromParent();
     },
   };

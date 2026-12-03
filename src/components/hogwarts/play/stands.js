@@ -23,6 +23,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { attribute, float, instancedBufferAttribute, mix, normalLocal, positionLocal, sin, step, time, uniform, varying, vec3 } from 'three/tsl';
 import { PITCH } from '../rules/quidditch';
+import { release } from '../world/arrival/build';
 
 // the houses’ colours, robe and trim (the crowd’s scarves and the drapes)
 export const COLOURS = {
@@ -377,6 +378,7 @@ export function createStands({ house = null, tier = 'high', pitch = null, standI
       u.cheer.value = cheer;
     },
     dispose() {
+      release(group);
       group.removeFromParent();
       for (const d of disposables) d.dispose?.();
     },

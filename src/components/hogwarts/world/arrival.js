@@ -31,6 +31,7 @@ import { SAVE, blank, migrate, withArrival, withSorting } from '../rules/save';
 import { ANCHORS_A, along, boatsAt, moonFor, routeOf, shotFor, squidAt } from './arrival/shots';
 import { createFlotilla } from './arrival/flotilla';
 import { createBank } from './arrival/bank';
+import { release } from './arrival/build';
 import { createCliff, createMist, createSquid } from './arrival/water';
 import { createStation } from './arrival/station';
 import { createSteps } from './arrival/steps';
@@ -392,6 +393,8 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
       veil.geometry.dispose();
       veilMat.dispose();
       veil.removeFromParent();
+      release(group);
+      release(veil);
       group.removeFromParent();
     },
   };

@@ -31,6 +31,7 @@ import { fasciaAtlas, goodsAtlas, signAtlas } from './hogsmeade/lettering';
 import { createSky } from './hogsmeade/sky';
 import { createSmoke } from './hogsmeade/smoke';
 import { skyAt } from './hogsmeade/light';
+import { release } from './arrival/build';
 import { pinesOf } from './hogsmeade/trees';
 import { loadKit } from '../../../lib/three/kitNodes';
 import { createKitScatter } from '../../../lib/three/kitScatter';
@@ -208,6 +209,7 @@ export async function createHogsmeade(rt, ctx = {}) {
       kit.dispose();
       key.dispose?.();
       key.shadow?.map?.dispose?.();
+      release(group);
       group.removeFromParent();
     },
   };

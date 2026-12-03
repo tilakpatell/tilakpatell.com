@@ -31,7 +31,7 @@ import { CROWD, figure } from '../../cast/figures';
 import { canvasTexture } from '../../../../lib/three/canvasTexture';
 import { createRoomKit } from '../../rooms/kit';
 import { STATION } from './sets';
-import { seeded, shapes } from './build';
+import { seeded, shapes, release } from './build';
 import { CARRIAGE, ENGINE, buildCarriage, buildEngine, windowsOf } from './train';
 import { HOUSE, LAMP_H, buildBench, buildCage, buildCanopy, buildFence, buildHouse, buildLamp, buildPines, buildSignBoard, buildSignal, buildTrolley, buildTrunk } from './platform';
 import { createSteam } from './steam';
@@ -354,6 +354,7 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
       signTex?.dispose();
       villageGeo.dispose();
       villageMat.dispose();
+      release(group);
       group.removeFromParent();
     },
   };

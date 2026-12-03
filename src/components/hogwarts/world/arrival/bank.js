@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { length, smoothstep, uv, vec3 } from 'three/tsl';
-import { shapes } from './build';
+import { shapes, release } from './build';
 import { LAMP_H, buildLamp } from './platform';
 
 // from up the bank (where the path’s shot starts) down to the jetty’s head
@@ -81,6 +81,7 @@ export function createBank({ kit, anchors, heightAt = () => 0, tier = 'high' }) 
     dispose() {
       for (const m of pools) m.geometry.dispose();
       pool.dispose();
+      release(group);
       group.removeFromParent();
     },
   };
