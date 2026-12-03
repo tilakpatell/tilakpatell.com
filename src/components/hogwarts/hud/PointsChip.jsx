@@ -1,5 +1,7 @@
 import { forwardRef, useId, useImperativeHandle, useRef, useState } from 'react';
 import { GEMS, NAMES } from './houses';
+import Crest from './Crest';
+import { traitOf } from '../rules/houses';
 import './term.css';
 
 // The house points, small (the design’s §4.11): your house’s hourglass in
@@ -79,6 +81,7 @@ const PointsChip = forwardRef(function PointsChip({ house = 'gryffindor' }, ref)
   return (
     <div className="hogwarts-points" data-house={house}>
       <button type="button" className="hogwarts-points-chip" onClick={toggle} aria-expanded={open} aria-label={`${NAMES[house]}’s house points: the House Cup`} style={{ '--house': GEMS[house] }}>
+        <Crest house={house} size={20} />
         <Glass colour={GEMS[house]} fillRef={fill} />
         <span className="hogwarts-points-count" ref={count}>
           0
@@ -90,6 +93,11 @@ const PointsChip = forwardRef(function PointsChip({ house = 'gryffindor' }, ref)
         <div className="hogwarts-cup" role="dialog" aria-label="The House Cup">
           <p className="hogwarts-cup-title">The House Cup</p>
           <p className="hogwarts-cup-week">{board.label}</p>
+          {traitOf(house).name && (
+            <p className="hogwarts-cup-trait">
+              <Crest house={house} size={18} /> {NAMES[house]}’s {traitOf(house).name.toLowerCase()}: {traitOf(house).line}
+            </p>
+          )}
           <ol className="hogwarts-cup-glasses">
             {board.standings.map((s) => (
               <li key={s.house} data-you={s.you || undefined}>

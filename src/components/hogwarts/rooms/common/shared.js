@@ -36,6 +36,7 @@ import { createGhost, GHOSTS } from '../../cast/ghosts';
 import { SAVE } from '../../rules/save';
 import { noticeOf, sleep, waiting } from '../../rules/post';
 import { picture } from './dress';
+import { noticesFor } from '../../rules/houses';
 
 export const NOTICES = [
   { title: 'Flying lessons', text: 'First years, Thursday, on the lawn. Madam Hooch will not be lending anyone her own broom.' },
@@ -310,9 +311,12 @@ export function commonRoom(spec) {
     const flats = [];
     // (the week’s notices, and a reply by owl pinned over them once you’ve slept on a letter: rules/post.js)
     const saved = () => rt?.saves?.get?.(SAVE.key, null) ?? null;
+    // (and in your own house’s room, its own notices first: a prefect’s, and a word overheard on the stairs)
+    const own = spec.house && props.house === spec.house ? noticesFor(spec.house, props.week ?? 1) : [];
     const withPost = (list) => {
       const n = noticeOf(saved());
-      return n ? [n, ...list.filter((x) => !x.title.startsWith('By owl'))] : list;
+      const rest = [...own, ...list.filter((x) => !own.includes(x))];
+      return n ? [n, ...rest.filter((x) => !x.title.startsWith('By owl'))] : rest;
     };
     let notices = withPost(props.notices ?? NOTICES);
     let board = null;

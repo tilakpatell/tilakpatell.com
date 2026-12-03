@@ -116,6 +116,8 @@ export default commonRoom({
     { kind: 'circle', at: [1.7, -6.4], r: 0.6 },
   ],
   spawn: { at: [R - 1.5, 0, 0], yaw: Math.PI / 2 },
+  // (named places others can anchor to: the duels lane’s spell page past the riddle, by the south table’s end)
+  places: [{ id: 'eagle-page', at: [4.9, -1.4] }],
   floo: [0, -R + 2.0],
   dorm: { at: [-R + 1.5, -1.2], to: 'ravenclawDorm', name: 'The turret stair, to the dormitory' },
   boardAt: [R - 2.0, -1.9],

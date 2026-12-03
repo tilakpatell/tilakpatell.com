@@ -306,6 +306,12 @@ export const ACHIEVEMENTS = {
   bestboss: { name: 'Best Week in the Office', desc: 'Won a Dundie from Michael, in his office' },
   // Hogwarts (hogwarts/): the term's (play/school.js) and the Map's
   'hp-sorted': { name: 'Sorted', desc: 'Was sorted into a house at Hogwarts' },
+  // (the houses’ own: play/school.js, rules/houses.js)
+  'hp-house-gryffindor': { name: 'Through the portrait', desc: 'Went into the Gryffindor common room as one of its own' },
+  'hp-house-slytherin': { name: 'Under the lake', desc: 'Went into the Slytherin common room as one of its own' },
+  'hp-house-ravenclaw': { name: 'Well reasoned', desc: 'Went into the Ravenclaw common room as one of its own' },
+  'hp-house-hufflepuff': { name: 'In the rhythm', desc: 'Went into the Hufflepuff common room as one of its own' },
+  'hp-borrowed': { name: 'A borrowed password', desc: 'Got into another house’s common room at Hogwarts' },
   'hp-map': { name: 'Up to no good', desc: 'Opened the Marauder’s Map with the words' },
   'hp-snitch': { name: 'Seeker', desc: 'Caught the Snitch in a Quidditch match at Hogwarts' },
   'hp-patronus': { name: 'Expecto Patronum', desc: 'Drove the dementors off the shore of the Black Lake' },
