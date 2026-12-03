@@ -107,7 +107,9 @@ function sprite(kind, color) {
     g.fillStyle = grad;
     g.fillRect(0, 0, S, S);
   };
-  if (kind === 'halo') {
+  if (kind === 'wash') {
+    glow(m, [[0, color, 0.2], [0.5, color, 0.11], [0.85, color, 0.03], [1, color, 0]]);
+  } else if (kind === 'halo') {
     glow(m, [[0, color, 0.7], [0.22, color, 0.3], [0.55, color, 0.08], [1, color, 0]]);
   } else if (kind === 'sun') {
     glow(m, [[0, '#ffffff', 1], [0.1, '#fff4d6', 1], [0.2, color, 0.75], [0.5, color, 0.16], [1, color, 0]]);
@@ -337,6 +339,21 @@ function paintDust(g, dust) {
 const KIND_R = { world: 7, moon: 5, wonder: 6, station: 5 };
 // (from far out a place is a far light, small on a great deal of space; close in, it has its size)
 const FAR_SIZE = { universe: 0.62, neighbourhood: 0.8, system: 1 };
+// the Expanse's major areas (chart/areaMarks.js), each a wash of its colour on the plane, as wide as it is
+function paintAreas(g, view, placed, lightOf) {
+  const flat = Math.max(0.3, Math.cos(view.pitch));
+  g.globalCompositeOperation = 'lighter';
+  for (const p of placed) {
+    if (p.mark.kind !== 'area') continue;
+    const r = Math.min(p.size * 1.25, 1400);
+    if (!(r > 6)) continue;
+    g.globalAlpha = 0.5 * lightOf(p);
+    g.drawImage(sprite('wash', p.mark.color), p.x - r, p.y - r * flat, r * 2, r * 2 * flat);
+  }
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+}
+
 function paintMarks(g, view, placed, dim, lightOf, level, minor) {
   const flat = Math.max(0.3, Math.cos(view.pitch));
   const far = FAR_SIZE[level] ?? 1;
@@ -437,6 +454,8 @@ function paintMarks(g, view, placed, dim, lightOf, level, minor) {
       g.beginPath();
       g.arc(x, y, r * 0.55, 0.4, 0.4 + Math.PI * 1.2);
       g.stroke();
+    } else if (mark.kind === 'area') {
+      continue; // (a major area of the Expanse: its wash on the plane and its name are the mark)
     } else if (mark.kind === 'region') {
       // (a part of space's name: a small tick where it stands, its words the mark; no words, no tick)
       if (p.side === null) continue;
@@ -510,6 +529,7 @@ export function paintStage(canvas, { frame, view, grid, dust = [], level = 'syst
   g.globalCompositeOperation = 'source-over';
   paintSky(g, frame, view);
   paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sectorName });
+  paintAreas(g, view, placed, lightOf);
   paintDust(g, dust);
   paintMarks(g, view, placed, dim, lightOf, level, minor);
   paintLens(g, frame);
