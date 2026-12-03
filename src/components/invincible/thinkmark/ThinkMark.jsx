@@ -80,12 +80,16 @@ export default function ThinkMark({ fallback, onResult = null }) {
   }, []);
 
   // V, or the thumb's button: out of his eyes and back (lib/viewMode; the
-  // scene blends the camera and stops drawing him), said where the lines are
+  // scene blends the camera and stops drawing him), said where the lines
+  // are, for a moment (a line of the story's waits for the game to clear it)
   const first = useRef(false);
+  const viewSaid = useRef(0);
   const turnView = useCallback(() => {
     first.current = !first.current;
-    fxState.current.said = game.current.t;
-    setUi((u) => ({ ...u, line: { who: 'View', text: VIEW_WORDS[first.current ? 'first' : 'third'], key: `view:${game.current.t}` } }));
+    const key = `view:${first.current}:${game.current.t}`;
+    setUi((u) => ({ ...u, line: { who: 'View', text: VIEW_WORDS[first.current ? 'first' : 'third'], key } }));
+    clearTimeout(viewSaid.current);
+    viewSaid.current = setTimeout(() => setUi((u) => (u.line?.key === key ? { ...u, line: null } : u)), 2400);
   }, []);
 
   const focus = useCallback(() => stage.wrap.current?.querySelector('.hq-screen')?.focus({ preventScroll: true }), [stage.wrap]);

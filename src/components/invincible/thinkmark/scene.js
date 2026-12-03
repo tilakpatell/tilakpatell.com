@@ -174,7 +174,9 @@ export async function create(rt, { onSlow } = {}) {
       // over his shoulder, at what he's fighting
       const d = V(lock.p).sub(P);
       const yaw = Math.atan2(d.x, d.z);
-      const pitch = clamp(Math.atan2(d.y, Math.hypot(d.x, d.z)) * 0.55 - 0.14, -0.85, 0.7);
+      // (out of his eyes, straight at him: there's no shoulder to look over)
+      const rise = Math.atan2(d.y, Math.hypot(d.x, d.z));
+      const pitch = clamp(first ? rise : rise * 0.55 - 0.14, -0.85, 0.7);
       const rate = cam.manual > 0 ? 0.6 : 3.2;
       cam.yaw += angle(yaw - cam.yaw) * (1 - Math.exp(-rate * dt));
       cam.pitch = damp(cam.pitch, pitch, rate, dt);
