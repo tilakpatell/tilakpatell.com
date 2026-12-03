@@ -112,7 +112,7 @@ export function loadFigure(name, rt) {
   return p;
 }
 
-// Lane B’s cut for the device’s detail: hq on high and up, the plain one on mid, lo on low
+// Lane B’s cut for the device’s detail (cutFor’s rule): hq on ultra, the plain one on high and mid, lo on low
 export const cutOf = (entry, tier = 'high') => (entry?.cuts ? (entry.cuts[cutFor({ quality: { tier } })] ?? entry.cuts.mid ?? null) : null);
 
 async function made(name, g, files, entry = null) {

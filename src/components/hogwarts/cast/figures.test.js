@@ -46,9 +46,9 @@ describe('the cast’s figures', () => {
     expect(moveFor(10, 1, 3)).toBe(1);
   });
 
-  it('takes Lane B’s cut for the tier: hq on high, the plain one on mid, lo on low', () => {
+  it('takes Lane B’s cut for the tier: hq on ultra, the plain one on high and mid, lo on low', () => {
     const entry = CAST.figures.snape;
-    expect(cutOf(entry, 'high')).toBe('snape.hq.glb');
+    expect(cutOf(entry, 'high')).toBe('snape.glb');
     expect(cutOf(entry, 'ultra')).toBe('snape.hq.glb');
     expect(cutOf(entry, 'mid')).toBe('snape.glb');
     expect(cutOf(entry, 'low')).toBe('snape.lo.glb');
