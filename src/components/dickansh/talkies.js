@@ -28,41 +28,24 @@ const PAPER = 340;
 // (the title card first, then the crowd)
 const ORDER = [14, 2, 9, 5, 3, 11, 0, 7, 12, 4, 10, 1, 6, 8, 13];
 
-const BEAM_VS = /* glsl */ `
-attribute float aT;
-varying float vT;
-varying vec2 vUv;
-void main() { vT = aT; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const BEAM_FS = /* glsl */ `
-varying float vT;
-varying vec2 vUv;
-uniform float time;
-void main() {
-  // dust in the light: streaks down its length, shifting
-  float streak = 0.6 + 0.4 * sin(vUv.x * 46.0 + sin(time * 0.7) * 3.0) * sin(vUv.x * 17.0 - time * 0.4);
-  float a = 0.11 * (1.0 - vT * 0.7) * streak * (0.9 + 0.1 * sin(time * 29.0));
-  gl_FragColor = vec4(vec3(1.0, 0.86, 0.66) * a, 1.0);
-}`;
-const PAPER_VS = /* glsl */ `
-attribute vec3 aColor;
-attribute float aSeed;
-uniform float time;
-uniform float px;
-varying vec3 vC;
-void main() {
-  vec3 p = position;
-  p.y = mod(p.y - time * (0.6 + aSeed * 0.9), 8.6) + 0.1;
-  p.x += sin(time * 1.3 + aSeed * 40.0) * 0.35;
-  p.z += cos(time * 1.1 + aSeed * 31.0) * 0.25;
-  vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  gl_PointSize = (0.1 + aSeed * 0.07) * px / -mv.z;
-  gl_Position = projectionMatrix * mv;
-  // (a scrap turning over: bright face, then its edge)
-  vC = aColor * (0.45 + 0.75 * abs(sin(time * (3.0 + aSeed * 5.0) + aSeed * 60.0)));
-}`;
-const PAPER_FS = /* glsl */ `
-varying vec3 vC;
-void main() { gl_FragColor = vec4(vC, 1.0); }`;
+// the dust in the projector's light: streaks down its length, as a strip of
+// greys the beam's colour is multiplied by
+function streaks() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 2;
+  const g = c.getContext('2d');
+  for (let x = 0; x < 256; x++) {
+    const u = x / 256;
+    const k = Math.round(255 * (0.6 + 0.4 * Math.sin(u * 46) * Math.sin(u * 17)));
+    g.fillStyle = `rgb(${k},${k},${k})`;
+    g.fillRect(x, 0, 1, 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.NoColorSpace;
+  t.wrapS = THREE.MirroredRepeatWrapping;
+  return t;
+}
 
 const cyl = (r0, r1, h, x, y, z, seg = 10) => new THREE.CylinderGeometry(r0, r1, h, seg).translate(x, y + h / 2, z);
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
@@ -76,7 +59,7 @@ export function build({ kit, stills = [], poster }) {
   const boards = keep(kit.floor.clone());
   boards.roughness = 0.46;
   const group = buildTerrace({ radius: RADIUS, kit: { ...kit, floor: boards }, keep });
-  const time = { value: 0 };
+  let beamMat = null;
   const matte = []; // painted wood, cloth and iron: one mesh, many colours
   const gilt = [];
 
@@ -150,8 +133,10 @@ export function build({ kit, stills = [], poster }) {
     const geo = keep(new THREE.BufferGeometry());
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    geo.setAttribute('aT', new THREE.Float32BufferAttribute(ts, 1));
-    const beam = new THREE.Mesh(geo, keep(new THREE.ShaderMaterial({ vertexShader: BEAM_VS, fragmentShader: BEAM_FS, uniforms: { time }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));
+    // (fainter toward the screen: the light's own colour, less of it along its length)
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(ts.flatMap((t) => [1, 0.86, 0.66].map((k) => k * 0.11 * (1 - t * 0.7))), 3));
+    beamMat = keep(new THREE.MeshBasicMaterial({ map: keep(streaks()), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+    const beam = new THREE.Mesh(geo, beamMat);
     beam.renderOrder = 3;
     group.add(beam);
   }
@@ -168,10 +153,12 @@ export function build({ kit, stills = [], poster }) {
     ps[i] = r();
   }
   const paperGeo = keep(new THREE.BufferGeometry());
-  paperGeo.setAttribute('position', new THREE.BufferAttribute(pp, 3));
-  paperGeo.setAttribute('aColor', new THREE.BufferAttribute(pc, 3));
-  paperGeo.setAttribute('aSeed', new THREE.BufferAttribute(ps, 1));
-  const paper = new THREE.Points(paperGeo, keep(new THREE.ShaderMaterial({ vertexShader: PAPER_VS, fragmentShader: PAPER_FS, uniforms: { time, px: { value: 900 } } })));
+  paperGeo.setAttribute('position', new THREE.BufferAttribute(pp.slice(), 3));
+  // (each scrap's own fall and turn are worked out here a frame, from where and what colour it began)
+  paperGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(PAPER * 3), 3));
+  const fallen = paperGeo.getAttribute('position');
+  const turned = paperGeo.getAttribute('color');
+  const paper = new THREE.Points(paperGeo, keep(new THREE.PointsMaterial({ size: 0.34, vertexColors: true, toneMapped: false, fog: false })));
   paper.frustumCulled = false;
   group.add(paper);
 
@@ -300,7 +287,20 @@ export function build({ kit, stills = [], poster }) {
       showing = Boolean(on);
     },
     update(dt, t) {
-      time.value = t;
+      if (beamMat) {
+        // a lamp behind film, and the dust drifting through its light
+        beamMat.color.setScalar(0.9 + 0.1 * Math.sin(t * 29));
+        beamMat.map.offset.x = Math.sin(t * 0.7) * 0.08 + t * 0.012;
+      }
+      for (let i = 0; i < PAPER; i++) {
+        const seed = ps[i];
+        fallen.setXYZ(i, pp[i * 3] + Math.sin(t * 1.3 + seed * 40) * 0.35, ((((pp[i * 3 + 1] - t * (0.6 + seed * 0.9)) % 8.6) + 8.6) % 8.6) + 0.1, pp[i * 3 + 2] + Math.cos(t * 1.1 + seed * 31) * 0.25);
+        // (a scrap turning over: its bright face, then its edge)
+        const k = 0.45 + 0.75 * Math.abs(Math.sin(t * (3 + seed * 5) + seed * 60));
+        turned.setXYZ(i, pc[i * 3] * k, pc[i * 3 + 1] * k, pc[i * 3 + 2] * k);
+      }
+      fallen.needsUpdate = true;
+      turned.needsUpdate = true;
       dark += ((showing ? 1 : 0) - dark) * Math.min(1, dt * 4);
       // a lamp behind film: never quite steady
       const lit = (0.95 + 0.05 * Math.sin(t * 37) * Math.sin(t * 11.3)) * 1.15 * (1 - dark);
