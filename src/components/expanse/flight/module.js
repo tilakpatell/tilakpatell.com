@@ -51,6 +51,7 @@ import { inputOf } from './keys';
 import { createFlightLanding } from './landing';
 import { createFooting } from './footing';
 import { createWalker, noWalker } from './walker';
+import { createFlownShip } from './flownShip';
 import { canonicalId } from '../../../lib/space/planetIds';
 import { SHIP_NAMES } from '../../universe/shared/foot';
 
@@ -228,7 +229,10 @@ export default {
     const footing = createFooting(spec, { heightAt: groundAt });
     // (its stand-in and its figure readied behind the frames, in the look: the frame you get out never
     // waits on them; where nobody gets out, none is made, readied or drawn)
-    const walker = walkable ? createWalker(view.scene, { footing, warm: (o) => (house.adopt(o), rt.gfx?.compile?.(o, view.camera, view.scene)) }) : noWalker();
+    const warm = (o) => (house.adopt(o), rt.gfx?.compile?.(o, view.camera, view.scene));
+    const walker = walkable ? createWalker(view.scene, { footing, warm }) : noWalker();
+    // (the ship you fly round the map in the wedge's place, readied the same way: ./flownShip.js)
+    const flown = createFlownShip(view, { load: props.shipFace, warm });
     const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null });
     // the keys bound for the phase, the walker shown or put away, as the phase changes
     let phase = null;
@@ -361,6 +365,7 @@ export default {
           walker.update(dt, w, at, me);
           view.look(walker.view(dt, w, at, me));
         }
+        flown.step(dt, ship, landing.phase);
         view.place(ship, at, dt);
         fall(at, dt);
         water?.place(ship, at);
@@ -396,6 +401,7 @@ export default {
         unOrigin();
         rt.input.unbind();
         walker.dispose();
+        flown.dispose(); // (out of the scene before the scene frees what is in it: its models' shapes are the cache's)
         shared.dispose();
         map.dispose();
         ground.dispose();
