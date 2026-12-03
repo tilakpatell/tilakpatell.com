@@ -20,6 +20,9 @@ import { countOf, createRoomKit } from './kit';
 import { ROOM_ORIGIN } from './origin';
 import { buildNeed } from './parts/needs';
 import { createWindows } from './parts/glass';
+import { archMould } from './parts/stone';
+import { createFlames, createShades, createWashes } from './parts/light';
+import { dressBox, picture, windowDress } from './common/dress';
 
 const C = { w: 12, d: 2.2, h: 5 }; // the corridor: half its length, half its width, its height
 // (the rooms it becomes stand under the corridor, each on its own floor far below the last, so
@@ -138,8 +141,25 @@ function build(rt, ctx = {}) {
     kit.cyl(kit.glow('#ffb050', 2.4), x, 2.62, z - s * 0.28, 0.05, 0.02, 0.18, { seg: 6 });
   }
   kit.box(kit.paint('#5a1a1a', { rough: 1 }), 0, 0.005, 0, C.w * 2 - 2, 0.01, 1.4);
-  // the bare stretch: the same stone, nothing on it at all
+  // the corridor’s bones: a pointed arch of dressed stone under every beam, a cornice, the end window in its
+  // tracery, stone benches under the tapestry, old pictures (none on the bare stretch: nothing on it at all)
+  dressBox(kit, { W: C.w, L: C.d, H: C.h, walls: '' });
+  const rib = [[-0.02, -0.2], [0.26, -0.2], [0.26, 0.2], [-0.02, 0.2]];
+  for (let x = -C.w + 1.5; x < C.w; x += 3) kit.add('freestone', archMould(C.d * 2, C.h - 0.45, rib, { point: 0.42, n: 10 }), { at: [x, 0, 0], ry: Math.PI / 2 });
+  windowDress(kit, { at: [C.w, 1.2, 0], w: 1.4, h: 3, ry: -Math.PI / 2, wall: 'stone' });
+  for (const x of [-3.6, 3.6]) {
+    kit.box('ashlar', x, 0.42, C.d - 0.3, 1.7, 0.1, 0.5);
+    for (const dx of [-0.6, 0.6]) kit.box('ashlar', x + dx, 0, C.d - 0.3, 0.2, 0.42, 0.42);
+  }
+  for (const [x, z, ry, w, h, tones] of [[-10, -C.d + 0.07, 0, 1.0, 1.3, ['#3a3a34', '#1e1c16']], [-5.6, -C.d + 0.07, 0, 1.3, 0.9, ['#4a4438', '#28221a']], [5.2, -C.d + 0.07, 0, 0.9, 1.2, ['#34383c', '#1a1a18']], [9.8, -C.d + 0.07, 0, 1.2, 0.9, ['#463c30', '#221c14']], [-9.6, C.d - 0.07, Math.PI, 1.1, 1.4, ['#3c3430', '#1c1814']], [9.4, C.d - 0.07, Math.PI, 1.0, 1.3, ['#30383a', '#161a1a']]]) picture(kit, { at: [x, 2.5, z], ry, w, h, tones });
   kit.build(hall);
+  // (the torches’ flames, their wash up the stone, and the dark under the benches)
+  const torchAt = [[-8, -C.d], [8, -C.d], [-6, C.d], [6, C.d]];
+  const flames = createFlames(torchAt.map(([x, z]) => [x, 2.72, z - Math.sign(z) * 0.28]), { w: 0.2, h: 0.34 });
+  const washes = createWashes(torchAt.map(([x, z]) => ({ at: [x, 3.1, z - Math.sign(z) * 0.03], ry: z < 0 ? 0 : Math.PI, w: 2.2, h: 3 })));
+  washes.set({ k: 0.5 });
+  const shades = createShades([-3.6, 3.6].map((x) => ({ at: [x, 0, C.d - 0.3], w: 2.2, d: 0.9 })), { k: 0.5 });
+  hall.add(flames.mesh, washes.mesh, shades.mesh);
   const tapestry = typeof document !== 'undefined' ? canvasTexture(paintTapestry(), renderer, { wrap: false }) : null;
   if (tapestry) tapestry.colorSpace = THREE.SRGBColorSpace;
   const tapMat = new MeshStandardNodeMaterial({ map: tapestry, color: tapestry ? 0xffffff : 0x7a3a2a, roughness: 1 });
@@ -178,6 +198,8 @@ function build(rt, ctx = {}) {
     if (!zones[id]) {
       zones[id] = buildNeed(id, { at: [0, 0], y: BASE[id], tier, renderer, house: ctx.house });
       group.add(zones[id].group);
+      // (built after the host righted the room’s lights: a hemisphere’s sky is toward where it stands in the world)
+      zones[id].group.traverse((l) => l.isHemisphereLight && l.position.set(0, 5000, 0));
       ctx.house?.adopt?.(zones[id].group);
     }
     return zones[id];
@@ -278,6 +300,7 @@ function build(rt, ctx = {}) {
     set() {},
     info: () => ({ ...countOf(group), zone, passes: wall.passes, need: wall.need, open: wall.open }),
     dispose() {
+      for (const x of [flames, washes, shades]) x.dispose();
       tell('choices', null);
       for (const [k, z] of Object.entries(zones)) if (k !== 'corridor') z.dispose();
       kit.dispose();

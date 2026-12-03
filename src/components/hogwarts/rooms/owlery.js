@@ -17,8 +17,9 @@ import { atan, attribute, cameraPosition, clamp, cos, floor, mix, mx_fractal_noi
 import { SAVE } from '../rules/save';
 import { send, waiting } from '../rules/post';
 import { commonRoom } from './common/shared';
-import { table } from './parts/furniture';
+import { rod, table } from './parts/furniture';
 import { instanced } from './kit';
+import { PROFILES, ring } from './parts/stone';
 
 const R = 5.6;
 const H = 11;
@@ -219,9 +220,45 @@ export default commonRoom({
     const skyGeo = new THREE.SphereGeometry(60, 24, 12);
     const skyMat = skyMaterial();
     group.add(new THREE.Mesh(skyGeo, skyMat));
+    // the tower’s dressing: dressed jambs and a sill at every opening, a cornice under the roof’s timbers, a
+    // lantern hung from the cross perch, and what the post needs: a trough, a barrel, sacks, a ladder to the ledges
+    kit.add('freestone', ring(PROFILES.cornice.map(([o, z]) => [z, o]), R, { n: 64 }), { at: [0, H - 0.5, 0] });
+    for (const a of WINDOWS) {
+      for (const sd of [-1, 1]) {
+        const j = a + sd * 0.235;
+        kit.box('freestone', Math.sin(j) * (R + 0.1), SILL, Math.cos(j) * (R + 0.1), 0.22, TOP - SILL, 0.86, { ry: j });
+      }
+      kit.box('freestone', Math.sin(a) * (R + 0.08), SILL - 0.14, Math.cos(a) * (R + 0.08), 2.9, 0.14, 0.95, { ry: a });
+      kit.box('freestone', Math.sin(a) * (R + 0.08), TOP, Math.cos(a) * (R + 0.08), 2.9, 0.2, 0.9, { ry: a });
+    }
+    const lampAt = [0.6, 3.6, 1.6];
+    kit.cyl('iron', lampAt[0], lampAt[1] + 0.34, lampAt[2], 0.006, 0.006, 5.1 - lampAt[1] - 0.34, { seg: 4 });
+    kit.cyl('iron', lampAt[0], lampAt[1] + 0.3, lampAt[2], 0.02, 0.11, 0.06, { seg: 6 });
+    kit.cyl('iron', lampAt[0], lampAt[1], lampAt[2], 0.1, 0.1, 0.02, { seg: 6 });
+    for (let i = 0; i < 6; i++) kit.cyl('iron', lampAt[0] + Math.cos(i * 1.047) * 0.1, lampAt[1], lampAt[2] + Math.sin(i * 1.047) * 0.1, 0.006, 0.006, 0.3, { seg: 4 });
+    kit.cyl('wax', lampAt[0], lampAt[1] + 0.02, lampAt[2], 0.018, 0.02, 0.1, { seg: 6 });
+    const wa = WINDOWS[3] + 0.9;
+    kit.box('ashlar', Math.sin(wa) * (R - 0.6), 0, Math.cos(wa) * (R - 0.6), 1.5, 0.42, 0.6, { ry: wa });
+    kit.box(kit.paint('#26343a', { rough: 0.1 }), Math.sin(wa) * (R - 0.6), 0.36, Math.cos(wa) * (R - 0.6), 1.3, 0.04, 0.42, { ry: wa });
+    const ba = WINDOWS[2] + 0.85;
+    const [bx, bz] = [Math.sin(ba) * (R - 0.7), Math.cos(ba) * (R - 0.7)];
+    kit.cyl('board', bx, 0, bz, 0.4, 0.34, 0.45, { seg: 12 });
+    kit.cyl('board', bx, 0.45, bz, 0.34, 0.4, 0.45, { seg: 12 });
+    for (const y of [0.1, 0.45, 0.8]) kit.cyl('iron', bx, y - 0.02, bz, 0.415, 0.415, 0.04, { seg: 12, open: true });
+    const sack = kit.paint('#b9a887', { rough: 1 });
+    for (const [da, k] of [[0.22, 1], [0.36, 0.8]]) kit.add(sack, new THREE.SphereGeometry(0.36 * k, 10, 8), { at: [Math.sin(ba + da) * (R - 0.6), 0.3 * k, Math.cos(ba + da) * (R - 0.6)], scale: [1, 0.9, 0.8] });
+    // (the ladder, leant on the first ledge)
+    const la = WINDOWS[0] + 0.95;
+    for (const sd of [-0.22, 0.22]) rod(kit, 'board', [Math.sin(la) * (R - 1.5) + Math.cos(la) * sd, 0, Math.cos(la) * (R - 1.5) - Math.sin(la) * sd], [Math.sin(la) * (R - 0.45) + Math.cos(la) * sd, LEDGES[0] + 0.5, Math.cos(la) * (R - 0.45) - Math.sin(la) * sd], 0.03);
+    for (let i = 1; i < 9; i++) {
+      const k = i / 9.5;
+      const r = R - 1.5 + 1.05 * k;
+      kit.cyl('board', Math.sin(la) * r, (LEDGES[0] + 0.5) * k, Math.cos(la) * r, 0.018, 0.018, 0.44, { seg: 5, rz: Math.PI / 2, ry: la });
+    }
     let asked = false;
     const rtSave = () => rt?.saves?.get?.(SAVE.key, null) ?? null;
     return {
+      tapers: [[lampAt[0], lampAt[1] + 0.12, lampAt[2]]],
       word(text) {
         if (!asked) return;
         asked = false;

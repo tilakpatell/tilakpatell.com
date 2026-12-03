@@ -25,6 +25,8 @@ import { bookcase, chair, fireplace, rod } from './furniture';
 import { armchair, flat, lowTable, paintRug } from '../common/shared';
 import { createBooks } from './shelves';
 import { createFire } from './fire';
+import { createFlames, createShades } from './light';
+import { bookpile, candlestick, chandelier, curtain, cushion, dressBox, picture, sconce } from '../common/dress';
 
 function rng(seed) {
   let a = seed >>> 0 || 1;
@@ -105,6 +107,12 @@ function practise(kit, group, [cx, cz], { tier }) {
   const shelves = [...bookcase(kit, { at: [cx - W + 0.25, 0, cz + 2], ry: Math.PI / 2, w: 5, h: 3, shelves: 5 }), ...bookcase(kit, { at: [cx + W - 0.25, 0, cz + 2], ry: -Math.PI / 2, w: 5, h: 3, shelves: 5 })];
   const books = createBooks(shelves, { seed: 41 });
   group.add(books.mesh);
+  // a cornice, panelling behind you, two rings of candles and brackets down the walls
+  dressBox(kit, { W, L, H: 6, walls: 's', panel: 1.4, at: [cx, 0, cz] });
+  const tapers = [...chandelier(kit, { at: [cx - 3.5, 3.9, cz - 1], r: 1.1, n: 10, drop: 2.1 }), ...chandelier(kit, { at: [cx + 3.5, 3.9, cz - 1], r: 1.1, n: 10, drop: 2.1 }), ...[-4.5, -1].flatMap((z) => [sconce(kit, { at: [cx - W + 0.06, 2.6, cz + z], ry: Math.PI / 2 }), sconce(kit, { at: [cx + W - 0.06, 2.6, cz + z], ry: -Math.PI / 2 })])];
+  const flames = createFlames(tapers, { w: 0.05, h: 0.11 });
+  const shades = createShades([[-5, -1], [0, -2.5], [5, -1]].map(([x, z]) => ({ at: [cx + x, 0, cz + z], w: 1.3, d: 1.3 })), { k: 0.5 });
+  group.add(flames.mesh, shades.mesh);
   lights(group, [0xfff0d8, 0x30281e, 1.1], [[cx, 4, cz, 0xffe0b0, 10], [cx - 5, 3, cz + 3, 0xffd090, 6], [cx + 5, 3, cz + 3, 0xffd090, 6]], tier);
   return {
     bounds: { x0: cx - W + 0.6, x1: cx + W - 0.6, z0: cz - L + 0.8, z1: cz + L - 0.6 },
@@ -114,6 +122,8 @@ function practise(kit, group, [cx, cz], { tier }) {
       cushionGeo.dispose();
       cushionMat.dispose();
       books.dispose();
+      flames.dispose();
+      shades.dispose();
     },
   };
 }
@@ -235,6 +245,17 @@ function quiet(kit, group, [cx, cz], { tier, renderer }) {
   group.add(fire.group);
   const rug = typeof document !== 'undefined' ? flat(paintRug(['#5a2a1e', '#c8a060', '#2a1a12']), { renderer, w: 2.6, h: 2.6, at: [cx - 0.6, 0.01, cz], rx: -Math.PI / 2 }) : null;
   if (rug) group.add(rug.mesh);
+  // what makes it quiet: panelling behind the door, curtains at the window, a candle by the cup and two on the wall,
+  // a cushion in the chair, a picture, books left on the seat in the window
+  dressBox(kit, { W, L, H: 3.6, walls: 's', panel: 1.3, stone: 'stonewarm', at: [cx, 0, cz] });
+  for (const side of [-1, 1]) curtain(kit, { at: [cx + side * 1.32, 2.95, cz - L + 0.42], ry: 0, w: 0.55, h: 2.3, colour: '#5a2a22', side });
+  const tapers = [candlestick(kit, { at: [cx - 0.72, 0.455, cz - 0.7], h: 0.16 }), sconce(kit, { at: [cx + 1.6, 2.1, cz + L - 0.06], ry: Math.PI }), sconce(kit, { at: [cx - 1.6, 2.1, cz + L - 0.06], ry: Math.PI })];
+  const flames = createFlames(tapers, { w: 0.05, h: 0.11 });
+  cushion(kit, { at: [cx - 1.05, 0.62, cz + 0.55], ry: -2, colour: '#c9a24a', s: 0.36 });
+  picture(kit, { at: [cx + 0.2, 2.2, cz + L - 0.07], ry: Math.PI, w: 0.9, h: 0.65, tones: ['#5a6468', '#34382a'] });
+  bookpile(kit, { at: [cx + 0.6, 0.75, cz - L + 0.2], n: 3, seed: 9 });
+  const shades = createShades([{ at: [cx - 1.0, 0, cz + 0.6], w: 1.4, d: 1.4 }, { at: [cx - 0.6, 0, cz - 0.8], w: 0.9, d: 0.9 }, { at: [cx + 1.4, 0, cz + 1.8], w: 0.9, d: 0.9 }], { k: 0.5 });
+  group.add(flames.mesh, shades.mesh);
   lights(group, [0xffd8b0, 0x2a1c12, 0.8], [[cx, 2.6, cz, 0xffc890, 4]], tier);
   return {
     bounds: { x0: cx - W + 0.5, x1: cx + W - 0.5, z0: cz - L + 0.5, z1: cz + L - 0.5 },
@@ -247,6 +268,8 @@ function quiet(kit, group, [cx, cz], { tier, renderer }) {
       books.dispose();
       fire.dispose();
       rug?.dispose();
+      flames.dispose();
+      shades.dispose();
     },
   };
 }

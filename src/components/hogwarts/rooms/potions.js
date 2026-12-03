@@ -18,6 +18,9 @@ import { commonRoom, flat, lessonDoor, paintChalk } from './common/shared';
 import { createJars } from './parts/shelves';
 import { figure } from '../cast/figures';
 import { instanced } from './kit';
+import { PROFILES, course } from './parts/stone';
+import { bookpile, candlestick, sconce } from './common/dress';
+import { cresset } from './hallShell';
 
 const W = 8;
 const L = 11;
@@ -149,8 +152,39 @@ export default commonRoom({
     snape.group.position.set(0.9, 0, -9.6);
     snape.set({ base: null, speed: 0 });
     group.add(snape.group);
+    // the dungeon’s dressing: a string where the vault springs, fire in iron by the door and candles on the end
+    // walls, bundles of herbs hung to dry under the ribs, and at every place what a potion is made with
+    kit.add('ashlar', course(PROFILES.string, L * 2), { at: [W, H - 0.2, -L], ry: -Math.PI / 2 });
+    kit.add('ashlar', course(PROFILES.string, L * 2), { at: [-W, H - 0.2, L], ry: Math.PI / 2 });
+    const torches = [-1, 1].map((sd) => ({ at: [sd * (W - 0.75), 2.7, 6.2], side: sd }));
+    for (const c of torches) cresset(kit, c);
+    const tapers = [...[-5.2, 5.2].map((x) => sconce(kit, { at: [x, 2.4, -L + 0.06], ry: 0 })), ...[-4, 4].map((x) => sconce(kit, { at: [x, 2.4, L - 0.06], ry: Math.PI })), candlestick(kit, { at: [1.0, 0.86, -8.9], mat: 'pewter' }), candlestick(kit, { at: [-1.1, 0.86, -8.95], h: 0.3, mat: 'pewter' })];
+    const herb = [kit.paint('#5a6a34', { rough: 1 }), kit.paint('#7a6a3a', { rough: 1 }), kit.paint('#4a4a2a', { rough: 1 })];
+    for (const z of [-6, 0, 6])
+      for (let i = 0; i < 7; i++) {
+        const x = -5.4 + i * 1.8;
+        const top = H + Math.sqrt(Math.max(0, 1 - (x / W) ** 2)) * RISE - 0.4;
+        kit.cyl('iron', x, top - 0.25, z + 0.34, 0.006, 0.006, 0.25, { seg: 4 });
+        kit.add(herb[(i + z + 12) % 3], new THREE.ConeGeometry(0.11 + (i % 3) * 0.02, 0.5, 7), { at: [x, top - 0.5, z + 0.34], rx: Math.PI });
+      }
+    const glass = [kit.paint('#5a8a6a', { rough: 0.15 }), kit.paint('#8a5a2a', { rough: 0.15 }), kit.paint('#4a5a8a', { rough: 0.15 })];
+    CAULDRONS.forEach((c, i) => {
+      // (a mortar and its pestle, two stoppered bottles, a board and a knife, to the cauldron’s right)
+      const x = c.x + 0.62;
+      kit.cyl('pewter', x, 0.94, c.z - 0.2, 0.075, 0.05, 0.07, { seg: 10 });
+      kit.cyl('pewter', x + 0.02, 0.98, c.z - 0.2, 0.012, 0.018, 0.13, { seg: 5, rz: 0.5 });
+      for (const k of [0, 1]) {
+        kit.cyl(glass[(i + k) % 3], x - 0.05 + k * 0.11, 0.94, c.z + 0.02 + k * 0.05, 0.028, 0.032, 0.11 + k * 0.04, { seg: 7 });
+        kit.cyl('board', x - 0.05 + k * 0.11, 1.05 + k * 0.04, c.z + 0.02 + k * 0.05, 0.012, 0.014, 0.03, { seg: 5 });
+      }
+      kit.box('board', x + 0.02, 0.94, c.z + 0.3, 0.24, 0.015, 0.16, { ry: 0.2 * ((i % 3) - 1) });
+      kit.box('pewter', x + 0.03, 0.955, c.z + 0.3, 0.16, 0.004, 0.02, { ry: 0.6 });
+    });
+    bookpile(kit, { at: [-0.3, 0.86, -8.75], n: 3, seed: 6 });
     let spoke = false;
     return {
+      tapers,
+      torches: torches.map((c) => [c.at[0], c.at[1] - 0.02, c.at[2]]),
       lessons: { potions: { at: [LESSON.x, 0, LESSON.z + 1.15], yaw: 0 } },
       doors: [lessonDoor({ id: 'potions', name: 'Potions: a Cure for Boils', at: [LESSON.x, LESSON.z + 1.6], spot: [LESSON.x, 0, LESSON.z + 1.15], yaw: 0, teacher: 'Professor Snape', lesson, toast })],
       live: [
