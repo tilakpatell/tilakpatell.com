@@ -49,6 +49,10 @@ const BLEND = 1.6; // s a shot eases into the next, where it doesn’t cut
 const CUTS = new Set(['station', 'hagrid', 'path', 'pushoff', 'glide', 'squid', 'cliff', 'boathouse', 'doors', 'hall', 'hat']);
 // the black between the parts: in at a beat’s start, out at its end (seconds)
 const FADES = { station: { in: 2.5 }, platform: { out: 1.4 }, path: { in: 1.2 }, cliff: { out: 3 }, boathouse: { in: 1.8 }, doors: { out: 1.2 }, hall: { in: 1.2 }, stool: { out: 0.6 }, hat: { in: 0.8 } };
+// the last of a part held in the black, the next part’s set already shown and the camera already at
+// its first frame: what the next part has to make on the chip (its shaders, its pictures) is made
+// where nobody can see a frame wait for it, not in the first seconds of the lake
+const HOLD = { platform: { s: 0.5, next: 'path' }, cliff: { s: 0.5, next: 'boathouse' } };
 const PART_OF = Object.fromEntries(BEATS.map((b) => [b.id, b.part]));
 const AT_OF = Object.fromEntries(BEATS.map((b) => [b.id, b.at]));
 const NEXT_AT = Object.fromEntries(BEATS.map((b, i) => [b.id, BEATS[i + 1]?.at ?? END]));
@@ -96,6 +100,15 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
   veil.visible = false;
   scene.add(veil);
 
+  // (nothing of the ride is in the picture until one is playing: a visitor who has arrived before
+  // walks the grounds without the boats, the cliff’s rock or the Hat being drawn round them)
+  const away = () => {
+    flotilla.set({ visible: false });
+    for (const o of [mist.group, squid.group, station.group, steps.group, hat.group, bank.group, statics]) o.visible = false;
+    if (cliff) cliff.group.visible = false;
+  };
+  away();
+
   saves?.register?.({ ...SAVE, migrate });
   let save = migrate(saves?.get?.(SAVE.key, null));
   // (the arrival’s own keys only, over what is stored now: the term writes
@@ -123,6 +136,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
   let moonSet = null;
   let gone = false;
   let skippable = false;
+  let shownAhead = null; // the beat whose next part is already up, behind the black
 
   const show = (p) => {
     const onLake = p === 'station' ? false : p === 'boats' || p === 'path';
@@ -166,6 +180,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
         beat = e.id;
         since = 0;
         const p = partOf(e.id);
+        shownAhead = null;
         if (p !== part) {
           part = p;
           show(p);
@@ -232,7 +247,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     const span = NEXT_AT[beat] - AT_OF[beat];
     let k = 0;
     if (f.in) k = Math.max(k, 1 - since / f.in);
-    if (f.out) k = Math.max(k, 1 - (span - since) / f.out);
+    if (f.out) k = Math.max(k, 1 - (span - since - (HOLD[beat]?.s ?? 0)) / f.out);
     return Math.max(0, Math.min(1, k));
   };
 
@@ -240,7 +255,14 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     const span = Math.max(0.1, NEXT_AT[beat] - AT_OF[beat]);
     // (the Hat’s beat holds while the questions are put: its shot holds still with it)
     const k = beat === 'hat' ? Math.min(1, since / Math.max(0.1, ASK_AT - AT_OF.hat)) : since / span;
-    const want = shotFor(beat, k, { anchors, route, heightAt, sets: SETS, reduced });
+    const hold = HOLD[beat];
+    const held = hold && span - since < hold.s;
+    if (held && shownAhead !== beat) {
+      shownAhead = beat;
+      show(partOf(hold.next));
+      if (partOf(hold.next) === 'path') flotilla.place(-6, t, camera, 0);
+    }
+    const want = held ? shotFor(hold.next, 0, { anchors, route, heightAt, sets: SETS, reduced }) : shotFor(beat, k, { anchors, route, heightAt, sets: SETS, reduced });
     if (shot?.key !== beat) shot = { key: beat, from: lastPose, t: CUTS.has(beat) || !lastPose || reduced ? BLEND : 0 };
     shot.t += dt;
     const b = Math.min(1, shot.t / BLEND);
