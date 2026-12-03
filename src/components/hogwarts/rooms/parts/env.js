@@ -6,7 +6,7 @@
 // and prefiltered once a room. Worn per material, so the world’s own sky
 // reflection outside is never touched.
 //
-//   roomEnv(renderer, { warm, windows }) → Promise<texture | null>
+//   roomEnv(renderer, { warm, windows }) → Promise<texture | null>  (its dispose() frees the target it was made in)
 //   wearEnv(materials, texture, k) → how many took it
 
 import * as THREE from 'three';
@@ -34,7 +34,11 @@ export async function roomEnv(renderer, { warm = '#ffb46a', windows = '#3a4a70',
   const pmrem = new PMREMGenerator(renderer);
   try {
     const rt = pmrem.fromSceneAsync ? await pmrem.fromSceneAsync(scene, 0.02) : pmrem.fromScene(scene, 0.02);
-    return rt.texture;
+    // (the texture is its render target’s: let go of alone, the target stayed, three megabytes a visit;
+    // a room disposes what this gives it, so that lets the target go)
+    const tex = rt.texture;
+    tex.dispose = () => rt.dispose();
+    return tex;
   } catch {
     return null;
   } finally {

@@ -6,11 +6,15 @@
 // great brick hearth with its fire and its pots, the house-elves at work
 // (small figures on the shared skeleton), and one of them with a pie for you.
 
+import * as THREE from 'three';
 import { TABLES } from './plan/greatHall';
 import { bench, fireplace, table } from './parts/furniture';
 import { commonRoom } from './common/shared';
 import { figure } from '../cast/figures';
 import { LINES, NAMES } from '../rules/lines';
+import { PROFILES, course } from './parts/stone';
+import { chandelier, picture } from './common/dress';
+import { cresset } from './hallShell';
 
 const W = 10; // m from the middle to the long walls (the hall’s width over it)
 const L = 15;
@@ -84,9 +88,27 @@ export default commonRoom({
         kit.cyl(copper, side * (W - 0.12), 2.2 + (i % 2) * 0.8, z, r, r, 0.08, { rz: Math.PI / 2, seg: 14 });
       }
     // the painting of the fruit bowl, on the inside of the door
-    kit.box('gold', 0, 1.3, L - 0.08, 1.2, 1.0, 0.06);
-    kit.box(kit.paint('#5a4020'), 0, 1.38, L - 0.12, 1.0, 0.84, 0.04);
-    kit.cyl(kit.paint('#7cb83a'), 0.12, 1.75, L - 0.16, 0.09, 0.07, 0.16, { seg: 8 });
+    picture(kit, { at: [0, 1.8, L - 0.07], ry: Math.PI, w: 1.1, h: 0.9, tones: ['#5a4020', '#3a2812'] });
+    kit.cyl(kit.paint('#7cb83a'), 0.12, 1.55, L - 0.1, 0.09, 0.07, 0.16, { seg: 8 });
+    // fires in iron baskets down both walls, rings of candles over the tables, a string course where the vault springs
+    const torches = [-9, -3, 3, 9].flatMap((z) => [-1, 1].map((sd) => ({ at: [sd * (W - 0.75), 3.6, z], side: sd })));
+    for (const c of torches) cresset(kit, c);
+    const tapers = [-7, 0.5, 8].flatMap((z) => chandelier(kit, { at: [0, 4.4, z], r: 1.3, n: 10, drop: H + 2.4 - 4.6 }));
+    kit.add('freestone', course(PROFILES.string, L * 2), { at: [W, H - 0.3, -L], ry: -Math.PI / 2 });
+    kit.add('freestone', course(PROFILES.string, L * 2), { at: [-W, H - 0.3, L], ry: Math.PI / 2 });
+    // what a kitchen keeps: barrels in the corners, sacks of flour against the wall, a rack of ladles by the hearth
+    for (const [x, z] of [[-W + 0.8, L - 1], [-W + 0.8, L - 2.1], [-W + 1.75, L - 0.9], [W - 0.8, L - 1], [W - 0.85, L - 2.2]]) {
+      kit.cyl('board', x, 0, z, 0.42, 0.36, 0.5, { seg: 12 });
+      kit.cyl('board', x, 0.5, z, 0.36, 0.42, 0.5, { seg: 12 });
+      for (const y of [0.12, 0.5, 0.88]) kit.cyl('iron', x, y - 0.02, z, 0.435, 0.435, 0.04, { seg: 12, open: true });
+    }
+    const sack = kit.paint('#b9a887', { rough: 1 });
+    for (const [x, z, k] of [[W - 0.7, -L + 2.2, 1], [W - 0.8, -L + 3.1, 0.85], [W - 1.5, -L + 2.5, 0.9], [-W + 0.7, -L + 2.4, 1]]) kit.add(sack, new THREE.SphereGeometry(0.42 * k, 10, 8), { at: [x, 0.36 * k, z], scale: [1, 0.9, 0.8] });
+    kit.box('iron', 3.6, 2.5, -L + 0.12, 2.2, 0.04, 0.04);
+    for (let i = 0; i < 7; i++) {
+      kit.cyl('iron', 2.7 + i * 0.3, 1.9, -L + 0.14, 0.008, 0.008, 0.6, { seg: 4 });
+      kit.add(copper, new THREE.SphereGeometry(0.06 + (i % 3) * 0.015, 8, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), { at: [2.7 + i * 0.3, 1.9, -L + 0.14] });
+    }
     // the house-elves at work, small and busy; one with a pie for you
     const elves = ELVES.map((e, i) => {
       const f = figure('elf', { rt, seed: 11 + i });
@@ -98,6 +120,8 @@ export default commonRoom({
     });
     let pies = 0;
     return {
+      torches: torches.map((c) => [c.at[0], c.at[1] - 0.02, c.at[2]]),
+      tapers,
       fires: [{ at: fireAt, w: 2.4, h: 1.6, tongues: 6 }],
       live: [
         {
