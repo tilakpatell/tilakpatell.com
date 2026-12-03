@@ -23,6 +23,7 @@ import { LANDINGS, STAIRS, createStairs, endOf, stepStairs } from '../rules/stai
 import { FAT_LADY, FRAMES, REACH, fatLady, hangs, passing, trick, wander } from '../rules/portraits';
 import { KNOCKER, answer as answerRiddle, knock, riddleFor } from '../rules/riddles';
 import { LINES } from '../rules/lines';
+import { BARRELS, newTaps, tap as tapBarrel } from '../rules/barrels';
 import { SHAFT, areaOf, landingAt, spawnAt, stairEnds } from './plan/staircase';
 import { countOf, createRoomKit, tinted } from './kit';
 import { stairPictures } from './stairPictures';
@@ -226,9 +227,19 @@ function build(rt, ctx = {}) {
     pending = { kind: 'wall' };
     tell('word', { title: 'A bare dungeon wall', prompt: 'The password', placeholder: 'Say the password' });
   }
+  // the barrels: the second from the bottom tapped (E, five times) in the rhythm of the house’s name
+  // (rules/barrels.js): a Hufflepuff is reminded of it the first time; anyone who has it gets in
+  let taps = newTaps();
+  let told = false;
   function tapBarrels() {
-    if (props.house !== 'hufflepuff') return toast('A lid pops off the wrong barrel and you’re soaked in vinegar.');
-    enter('hufflepuff', 'You tap the second barrel from the bottom in the rhythm of the house’s name. A lid swings open.');
+    if (!taps.taps.length && !told && props.house === 'hufflepuff') {
+      told = true;
+      toast(`Tap the second barrel from the bottom: ${BARRELS.said}`);
+    }
+    const r = tapBarrel(taps, t);
+    taps = r.state;
+    if (r.open) return enter('hufflepuff', r.line);
+    if (r.wrong || r.vinegar || taps.taps.length === 1) toast(r.line);
   }
 
   // a stair taken: a ride up (or down) it, the stair held under you; the trick step once a visit

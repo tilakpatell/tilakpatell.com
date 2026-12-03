@@ -17,8 +17,11 @@
 //   lessonDoor({ id, name, at, spot, yaw, teacher, lesson, toast }) → a door: E takes your place for
 //     the lesson (the host’s lesson(id, spot, yaw), Lane E’s to run), or says it isn’t on now
 //   commonRoom(spec) → { id, name, build(rt, ctx) }: spec { id, name, house, make(kit, ctx) → parts
-//     (parts: fires, board, rug, flats, live, doors, lessons, shades, tapers and torches: [[x, y, z]] flames to light),
-//     bounds, colliders (a collider marked `bare` has no dark under it), spawn, doors, poses, light: { hemi: [sky, ground, k], points: [[x, y, z, colour, k]] } }
+//     (parts: fires, onFires(fires) (the room’s own hold on them), board, rug, flats, live, doors, lessons, shades,
+//     hangs, tapers and torches: [[x, y, z]] flames to light),
+//     bounds, colliders (a collider marked `bare` has no dark under it), spawn, doors, poses, light: { hemi: [sky, ground, k], points: [[x, y, z, colour, k]] },
+//     full, exposure, shade (the host’s light for the room: rooms/host.js), dorm: { at, to, name } (the way up to the
+//     dormitory, a door to that room), hangs: [{ at, ry, w, h }] (bare wall left for pictures: the paintings lane’s) }
 
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
@@ -33,6 +36,7 @@ import { roomEnv, wearEnv } from '../parts/env';
 import { createGhost, GHOSTS } from '../../cast/ghosts';
 import { SAVE } from '../../rules/save';
 import { noticeOf, sleep, waiting } from '../../rules/post';
+import { picture } from './dress';
 
 export const NOTICES = [
   { title: 'Flying lessons', text: 'First years, Thursday, on the lawn. Madam Hooch will not be lending anyone her own broom.' },
@@ -297,6 +301,8 @@ export function commonRoom(spec) {
     group.name = `room:${spec.id}`;
     const kit = createRoomKit({ house, tier });
     const parts = spec.make(kit, { tier, renderer, props, group, rt, tell, toast, place: (at, yaw) => ctx.place?.(at, yaw), enter: (id) => ctx.enter?.(id), lesson: ctx.lesson ?? null }) ?? {};
+    // (the bare walls a room leaves for pictures hung with the kit’s picture(): the paintings lane paints them)
+    for (const h of [...(spec.hangs ?? []), ...(parts.hangs ?? [])]) picture(kit, h);
     // (the pictures the room asked for, hung before the kit is built: their frames go into it)
     const pictures = hangPictures(kit, { renderer, tier, rt, seed: spec.id.length * 97 + spec.id.charCodeAt(0) });
     if (pictures) group.add(pictures.group);
@@ -304,6 +310,7 @@ export function commonRoom(spec) {
     const live = [...(parts.live ?? [])];
     const fires = (parts.fires ?? []).map((f) => createFire({ tier, ...f }));
     for (const f of fires) group.add(f.group);
+    parts.onFires?.(fires);
     const flats = [];
     // (the week’s notices, and a reply by owl pinned over them once you’ve slept on a letter: rules/post.js)
     const saved = () => rt?.saves?.get?.(SAVE.key, null) ?? null;
@@ -383,6 +390,7 @@ export function commonRoom(spec) {
         } else toast(slept ? 'You sleep again. Nobody wakes you this time either.' : 'You sleep. The castle creaks, the fire burns down, and the morning comes.');
         slept = true;
       } }] : []),
+      ...(spec.dorm ? [{ id: 'dorm', at: spec.dorm.at, r: 1.3, verb: 'Go up', name: spec.dorm.name ?? 'The dormitories', to: spec.dorm.to }] : []),
       ...(spec.boardAt ? [{ id: 'board', at: spec.boardAt, r: 1.6, verb: 'Read', name: 'The notice board', act: () => {
         // (the term’s list of things to do, as the board on the shore opens it: Lane F’s play/school.js)
         tell('board', {});
@@ -401,6 +409,11 @@ export function commonRoom(spec) {
       doors,
       places: spec.places ?? [],
       poses: spec.poses ?? {},
+      // (the room’s own light for the host, and the walls it leaves bare for pictures)
+      full: spec.full,
+      exposure: spec.exposure,
+      shade: spec.shade,
+      hangs: [...(spec.hangs ?? []), ...(parts.hangs ?? [])],
       // (where each lesson held here is set out, in the room’s frame: Lane E’s hook)
       lessons: parts.lessons ?? {},
       step(dt, c = {}) {
