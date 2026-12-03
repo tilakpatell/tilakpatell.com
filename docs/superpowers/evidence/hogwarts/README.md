@@ -238,3 +238,15 @@ One container, one after the other, `node scripts/hogwarts-check.mjs lawn pitch 
 What was trimmed: the castle’s fine work (the windows’ surrounds, mullions and sills, the string courses, the corbels, the buttresses’ set-offs, the walls’ loops) is a mesh of its own (`castle:fine`), drawn only within 175 m of the castle’s middle (the Owlery’s by its own distance) and into no shadow cascade; on `low` the pitch’s towers, the greenhouses and the boathouse are left out (low’s castle, the far cut, draws the kit’s own greenhouses and boathouse, as main’s low does), a landmark past 280 m is not drawn, and every other model is fetched and drawn from half as far. The `low` rows are the mean of two runs each, main and this lane alternating; `high` was not touched by that round.
 
 Which kind of cost the rest is: the lawn again at a quarter of the pixels (`VIEW=320x200`) is 468 ms on main and 571 ms here on `high`, 22 ms and 38 ms on `low`. The gap is about the same milliseconds at either size (103 against 133 on `high`; measured before the last round on `low`, which then took the triangles out), so it is the triangles’ cost, not the pixels’: a software renderer pays for every vertex, a graphics chip barely notices these, and the frame stays inside the design’s ceiling.
+
+### The first download, after #1386
+
+What the world fetches up to fifteen seconds after its first frame, from a cold cache, by the network’s own log (asset files only, the page’s code left out; headless, the lawn’s start). Before #1386 none of the grounds’ models existed, so their share was nothing.
+
+| visit | tier | #1386 as merged: all assets | of which the grounds’ models | after: all assets | of which the grounds’ models |
+| --- | --- | ---: | ---: | ---: | ---: |
+| returning (the lawn) | high | 14.4 MB | 3.70 MB | 11.7 MB | 0.95 MB |
+| first (the arrival) | high | 15.4 MB | 0 | 15.4 MB | 0 |
+| returning (the lawn) | low | 3.2 MB | 0 | 3.2 MB | 0 |
+
+What #1386 fetched at the lawn: the boathouse’s middle cut (1.41) and light cut (0.59), the pitch’s towers (0.70), the Willow’s middle (0.46) and light cut (0.16), the greenhouses (0.25), the boats (0.13), the stones. What was wrong: both cuts of a model were fetched as soon as it was within 470 m. Now a model’s light cut is fetched within 330 m (the boathouse and its boats, under their cliff, within 200 m) and its middle cut only within 150 m; nothing is drawn past 320 m. What is left at the lawn is the towers’ and the greenhouses’ light cuts, both in sight from the start. On a first visit the grounds’ models are not fetched at all during the arrival; the rest of that download (the cast, the trees’ kit, the ground’s scans) is other lanes’.
