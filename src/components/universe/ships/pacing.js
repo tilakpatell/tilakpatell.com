@@ -21,7 +21,10 @@ import { TIER_PRICE } from './tiers';
 export const PLAY = Object.freeze({
   kills: [0.8, 1.1, 1.3, 1.5, 1.7], // hunters a minute, a fight in three: a better ship kills quicker
   killPay: (EARN.killHunter.credits + EARN.killPirate.credits) / 2,
-  danger: [1.15, 1.3, 1.5, 1.8, 2.1], // a fight's pay where a tier's pilot works (economy.js's ×(1 + DANGER_PAY × danger); the test holds it to the game's)
+  // the share of a fight's pay the hull's repairs take after it (ships/repairs.js): less on a better
+  // ship, whose shields (Mk V's twice Mk I's) let less of the fight through to wear the hull
+  repairs: [0.15, 0.13, 0.11, 0.09, 0.07],
+  danger: [1.25, 1.52, 1.55, 1.9, 2.37], // a fight's pay where a tier's pilot works (economy.js's ×(1 + DANGER_PAY × danger), as the game measures it round each ring; the test holds it to the game's)
   systemsAt: [1.2, 2.4, 3, 3, 3], // systems scanned a minute: the scanner's reach, and the flying between
   planets: 3, // planets a system
   workAt: [2, 4, 8, 14, 24], // sectors from the Core a tier's pilot works
@@ -46,7 +49,7 @@ const coreAt = (ship, tier) => {
 
 export function perMinute(tier, ship = 'neutral') {
   const d = at(PLAY.workAt, tier);
-  const combat = at(PLAY.kills, tier) * PLAY.killPay * at(PLAY.danger, tier);
+  const combat = at(PLAY.kills, tier) * PLAY.killPay * at(PLAY.danger, tier) * (1 - at(PLAY.repairs, tier));
   const explore = at(PLAY.systemsAt, tier) * (worthOf('system', d) + PLAY.planets * worthOf('planet', d));
   const hold = coreAt(ship, tier).hold;
   const haul = Math.min(PRICE.haulMost, 1 + PRICE.haulPer * Math.min(d, 10));
