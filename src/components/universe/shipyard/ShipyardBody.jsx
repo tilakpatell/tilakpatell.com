@@ -71,9 +71,12 @@ export default function ShipyardBody({ ship, shipName = '', live, lastBuild = nu
       room.current = null;
     };
   }, [reduced]);
+  // the try-on, as a garage's: the ship as it'd be with what's pointed at on it (a part, a paint, a build's
+  // module; locked ones too, to see what's to be had), the draft again once nothing is
+  const tried = useMemo(() => (looking ? (looking.module ? setModule(draft, looking.slot, looking.id) : setPart(draft, looking.slot, looking.id)) : draft), [draft, looking]);
   useEffect(() => {
-    if (ship) room.current?.show({ kind: ship, build: draft.build, loadout: draft.loadout });
-  }, [ship, draft, still]);
+    if (ship) room.current?.show({ kind: ship, build: tried.build, loadout: tried.loadout });
+  }, [ship, tried, still]);
   useEffect(() => {
     room.current?.focus(aim);
   }, [aim]);
@@ -101,9 +104,8 @@ export default function ShipyardBody({ ship, shipName = '', live, lastBuild = nu
   const then = useMemo(() => {
     if (!ship || !looking || looking.slot === 'paint') return null;
     // (the draft as it would be with what's pointed at staged: a build's module, a stock ship's tune, or a part)
-    const next = looking.module ? setModule(draft, looking.slot, looking.id) : setPart(draft, looking.slot, looking.id);
-    return readout(ship, next.loadout, next.build, next.tune, core);
-  }, [ship, draft, looking, core]);
+    return readout(ship, tried.loadout, tried.build, tried.tune, core);
+  }, [ship, tried, looking, core]);
   const toBuyKeys = useMemo(() => new Set(checked.toBuy.map((i) => i.key)), [checked]);
 
   const stage = (s, partId, module) => (module ? yard.setModule(s, partId) : yard.setPart(s, partId));
