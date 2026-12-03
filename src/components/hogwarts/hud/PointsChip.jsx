@@ -95,7 +95,7 @@ const PointsChip = forwardRef(function PointsChip({ house = 'gryffindor' }, ref)
           <p className="hogwarts-cup-week">{board.label}</p>
           {traitOf(house).name && (
             <p className="hogwarts-cup-trait">
-              <Crest house={house} size={18} /> {NAMES[house]}’s {traitOf(house).name.toLowerCase()}: {traitOf(house).line}
+              <Crest house={house} size={18} /> {NAMES[house]}’s {traitOf(house).name.toLowerCase()}: {traitOf(house).line[0].toLowerCase() + traitOf(house).line.slice(1)}
             </p>
           )}
           <ol className="hogwarts-cup-glasses">

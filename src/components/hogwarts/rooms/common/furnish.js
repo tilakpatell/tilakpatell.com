@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { abs, color, float, floor, fract, hash, mix, mx_fractal_noise_float, normalWorld, positionWorld, sin, smoothstep, vec2 } from 'three/tsl';
+import { abs, color, float, floor, fract, hash, mix, mx_fractal_noise_float, normalWorld, positionWorld, smoothstep, vec2, vec3 } from 'three/tsl';
 import { frame } from '../parts/furniture';
 
 const soft = (w, h, d, r = 0.06) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2 - 0.005, h / 2 - 0.005, d / 2 - 0.005));
@@ -146,9 +146,11 @@ export function brickMaterial({ colour = '#8a4a30', mortar = '#b8a88e', course =
 
 export function marbleMaterial({ colour = '#ece8e0', vein = '#8e8a86' } = {}) {
   const m = new MeshStandardNodeMaterial({ roughness: 0.18, metalness: 0 });
-  const p = positionWorld.mul(1.6);
-  const turb = mx_fractal_noise_float(p, 5);
-  const veins = smoothstep(0.82, 0.98, abs(sin(p.x.add(p.y.mul(0.6)).add(turb.mul(4)).mul(3.1))));
+  // (a vein is where a warped noise crosses zero: thin, wandering and forking, never a regular band)
+  const p = positionWorld.mul(1.3);
+  const warp = mx_fractal_noise_float(p.mul(0.7), 3);
+  const field = mx_fractal_noise_float(p.add(vec3(warp.mul(0.9), warp.mul(0.4), warp.mul(0.7))), 4);
+  const veins = smoothstep(0.035, 0.0, abs(field)).mul(0.8).add(smoothstep(0.12, 0.0, abs(field)).mul(0.2));
   const cloud = mx_fractal_noise_float(p.mul(0.5), 3).mul(0.08).add(0.96);
   m.colorNode = mix(color(colour).mul(cloud), color(vein), veins.mul(0.65));
   m.roughnessNode = mix(float(0.14), float(0.3), veins);
