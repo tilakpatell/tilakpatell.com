@@ -41,7 +41,9 @@ export const MATS = {
   masonry: { colour: '#9c8d77', scan: 'ashlar', from: 'castle', metres: 2.5, strength: 0.8, normal: 1 },
   masonrydark: { colour: '#5f5b55', scan: 'ashlar', from: 'castle', metres: 2.5, strength: 0.8, normal: 1 },
   rubble: { colour: '#7b756b', scan: 'rubble', from: 'castle', metres: 2.5, strength: 0.8, normal: 1 },
-  freestone: { colour: '#b5a58b', scan: 'concrete', metres: 2.7, strength: 0.35, normal: 0.5 },
+  // (dressed stone is smooth, and wears no scan: on the mouldings, shafts and tracery a scan read three ways at
+  // every pixel was a fifth of the Great Hall’s frame for a grain nobody could see)
+  freestone: { colour: '#b5a58b', rough: 0.85 },
   flags: { colour: '#6b655c', scan: 'tiles', metres: 2.2, strength: 0.7 },
   rock: { colour: '#55524c', scan: 'rock', metres: 3, strength: 0.75 },
   oak: { colour: '#5c3e27', scan: 'wood', metres: 1.4, strength: 0.6, rough: 0.7 },
