@@ -71,13 +71,11 @@
 import * as THREE from 'three';
 import { sharpen } from '../../lib/three/textures';
 import { createQuipSprite } from '../../lib/three/quipSprite';
-import { MESHY, createMeshyCast } from '../rickmorty/portal/meshyCast';
 import { preload } from '../../lib/three/clipLibrary';
 import { createBolts } from '../../lib/combat/bolt';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { borrowClips } from '../rickmorty/portal/clips';
 import { readLooks } from '../rickmorty/wardrobe/looks';
-import { bodyAsset, bodyKind, dress, withWardrobe } from '../rickmorty/wardrobe/wear';
 import { GUNS, buildGun, createGunplay } from './gunplay';
 import { createGunFx } from './gunfx';
 import { fallTurn } from './locomotion';
@@ -95,7 +93,7 @@ import { springGroups } from '../../lib/spring';
 import { SIDES, sideFor, squadKinds } from './sides';
 import { ASSIST, aimPoint, friction } from '../../lib/combat/aim';
 import { footAim } from './footAim';
-import { BOLT, FOOT, METRE, PARKED, TROOPS, aimAt, apart, at, bearing, byTrench, createJump, facingAlong, flat, footBodies, footSkills, footSolids, inTrench, landingSpot, march, offset, person, rightOf, squad, turnToward, vec, walk } from './foot';
+import { BOLT, CAM, FOOT, METRE, PARKED, TROOPS, aimAt, apart, at, bearing, byTrench, chaseView, createJump, facingAlong, flat, footBodies, footSkills, footSolids, inTrench, landingSpot, march, motionOf, offset, person, rightOf, smooth, squad, turnToward, vec, walk } from './foot';
 import { TRENCH_MODEL, trenchOf } from './deep';
 import { POSITIONS } from './layout';
 import { byId } from './universes';
@@ -114,7 +112,8 @@ import { preload as preloadPhysics } from '../../lib/physics/world';
 import { device } from '../../lib/device';
 import { AIR, ENTRY, entryPath, entrySpot, fxAt } from './entry';
 import { createReentry } from './reentry';
-import { PARTY, built, figuresWith, getLoader, loadSharedFigure, rigScene, seedFor, templateIn, warmGameFigure } from './footFigures';
+import { PARTY, built, getLoader, loadSharedFigure, rigScene, seedFor, templateIn, warmGameFigure } from './footFigures';
+import { MESHY, crewCast, loadParty, partyUrl } from './crewFigures';
 import { cool as coolGun, footWeapon, handGun, heatView, newTrigger, press, ventNow } from './footArms';
 import { createFootAbilities } from './footAbilityPlay';
 import { spreadAt } from '../../lib/arms/handRules';
@@ -123,17 +122,10 @@ import { createFootHand } from './footHand';
 import { CREW_KEY, readCrew, registerCrew, styleOf as crewStyleOf } from '../../lib/crew/crewStyle';
 import { localSaves } from '../../runtime/local';
 
-// (the figures are footFigures.js's, dressed by the classic wardrobe; who
-// steps out of each ship, and the shared models, are its too)
-const { loadParty, partyUrl } = figuresWith({ bodyAsset, bodyKind, dress });
 export { PARTY, loadSharedFigure, templateIn };
 
 const V = THREE.Vector3;
 const arr = (v) => [v.x, v.y, v.z];
-const smooth = (a, b, x) => {
-  const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return k * k * (3 - 2 * k);
-};
 const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
 
 const TROOP_BOLT = '#62c8ff';
@@ -179,7 +171,6 @@ export function keepGuestTags(g, make, drop) {
   });
 }
 const LAND = { down: 3.4, out: 1.3, board: 0.8, lift: 2.4, fall: 2.6, ready: 6, party: 2.5 }; // seconds
-const CAM = { dist: 3.4, up: 0.55, pitch: [-0.25, 0.75], look: 1.6 }; // metres, radians
 
 const SCARED = new Set(['morty', 'jesse']); // the ones who jump at a squad, or at a double of themselves
 
@@ -1281,7 +1272,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   // copies of, loaded (as soon as there's somewhere to land: prefetch)
   const warmParty = (kind) => {
     const specs = PARTY[kind] ?? PARTY.rv;
-    cast ??= createMeshyCast(withWardrobe()); // (the wardrobe's bodies too, for the cruiser's two)
+    cast ??= crewCast(); // (the wardrobe's bodies too, for the cruiser's two)
     // (and the side's troops, where the cast has them: the rest are built stand-ins)
     const sideTroops = Object.keys(sideFor(kind)?.troops ?? SIDES.rickmorty.troops);
     const needCast = [...new Set([...specs.filter((s) => s.src.meshy).map((s) => s.src.meshy), ...sideTroops.map((k) => troopLook(k).meshy).filter(Boolean).map((k) => MESHY[k]?.a ?? k)])]; // (the cast loads by asset: a Morty clone is Morty's)
@@ -1443,12 +1434,11 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     troopFigs.delete(id);
   };
 
-  // how fast someone's turning, from the way they faced last frame (rad/s, + to the left)
-  const turnRate = (holder, w, dt) => {
-    const was = holder.prevF;
+  // how someone's moving (foot.js's motionOf), turning from the way they faced last frame
+  const motionFor = (holder, w, dt, extra) => {
+    const m = motionOf(w, holder.prevF, dt, extra);
     holder.prevF = w.f;
-    if (!was || dt <= 0) return 0;
-    return Math.atan2(vec.dot(vec.cross(was, w.f), w.n), vec.dot(was, w.f)) / dt;
+    return m;
   };
   // the way along the ground a shot pushed someone (their back, if nothing did)
   // how far down you are (0 up … 1 flat): the knees go and over onto your
@@ -2238,8 +2228,8 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
           wk.emote = heardEmote(readEmoteWire(x.emote), wk.toAt ?? S.clock, wk.emote ?? null);
           wk.shown = applyEmote(wk.fig, readEmote(wk, S.clock), wk.shown ?? null);
           const frame = { forward: dirToWorld(new V(...w.f)), up: dirToWorld(n.clone()) };
-          const motion = { speed: w.speed ?? 0, side: w.side ?? 0, turn: turnRate(wk, w, dt), air: (w.h ?? 0) / METRE, hurt: x.hurt, down: x.down, knock: 0.5 };
-          wk.fig.update(dt, Math.min(1, Math.abs(w.speed) / FOOT.run + Math.abs(w.side) / FOOT.run), motion);
+          const { move, motion } = motionFor(wk, w, dt, { hurt: x.hurt, down: x.down });
+          wk.fig.update(dt, move, motion);
           wk.group.updateMatrixWorld(true);
           wk.fig.after?.(dt, motion, frame);
           // their gun as they said: up and along the way they face, or down
@@ -2844,9 +2834,8 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         p.group.quaternion.premultiply(fallTurn(down, pushOf(w, mine ? S.knock : S.mateKnock), n));
         p.group.position.addScaledVector(n, p.spec.tall * METRE * 0.05 * smooth(0.5, 1, down));
       }
-      const move = Math.min(1, Math.abs(w.speed) / FOOT.run + Math.abs(w.side) / FOOT.run);
       const hurt = Math.max(0, 1 - (S.clock - (mine ? S.hitAt : (S.mateSt.hitAt ?? -1e9))) / 0.35);
-      const motion = { speed: w.speed, side: w.side, turn: turnRate(p, w, dt), air: (w.h ?? 0) / METRE, hurt, knock: 0.5, down };
+      const { move, motion } = motionFor(p, w, dt, { hurt, down });
       p.fig.update(dt, move, motion);
       p.group.updateMatrixWorld(true);
       p.fig.after?.(dt, motion, frame);
@@ -2945,7 +2934,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       // trooper's march read as a run)
       const move = Math.min(1, Math.abs(tr.speed) / FOOT.run + Math.abs(tr.side) / FOOT.run);
       const hit = tr.hitAt ? Math.max(0, 1 - (S.clock - tr.hitAt) / 0.35) : 0;
-      const motion = { speed: tr.speed, side: tr.side, turn: turnRate(got, tr, dt), hurt: hit, knock: tr.knock ? Math.sign(vec.dot(tr.knock, rightOf(tr))) || 1 : 0.4 };
+      const motion = { speed: tr.speed, side: tr.side, turn: motionFor(got, tr, dt).motion.turn, hurt: hit, knock: tr.knock ? Math.sign(vec.dot(tr.knock, rightOf(tr))) || 1 : 0.4 };
       stepTroop(got, dt, move, hit, motion, frame);
       if (got.gp) {
         // its gun up at whichever of you is nearer, as the rules say
@@ -3053,28 +3042,14 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     } else {
       const w = S.me;
       const n = new V(...w.n);
-      const f = new V(...w.f);
       const me = meP();
       const tall = (me?.spec.tall ?? 1.8) * METRE;
       const head = new V(...at(w, S.R)).add(S.c).addScaledVector(n, tall * 0.92);
-      if (S.phase === 'down') {
-        // up and away, looking down on you
-        const k = smooth(0, 1, S.t);
-        out.look.copy(head);
-        out.pos.copy(head).addScaledVector(f, -CAM.dist * METRE).addScaledVector(n, (1.5 + k * 3) * METRE);
-      } else if (S.cam.first) {
-        out.pos.copy(head).addScaledVector(f, 0.15 * METRE);
-        out.look.copy(out.pos).addScaledVector(f, 6 * METRE).addScaledVector(n, -S.cam.pitch * 4 * METRE);
-      } else {
-        const p = S.cam.pitch;
-        const right = new V().crossVectors(f, n);
-        out.look.copy(head).addScaledVector(f, CAM.look * METRE).addScaledVector(n, -p * 0.8 * METRE);
-        out.pos
-          .copy(head)
-          .addScaledVector(f, -CAM.dist * METRE * Math.cos(p))
-          .addScaledVector(n, CAM.dist * METRE * Math.sin(p) + CAM.up * METRE)
-          .addScaledVector(right, 0.45 * METRE); // over the right shoulder
-      }
+      // stepping down (up and away, looking down on you), out of your eyes, or
+      // over your right shoulder (foot.js's chaseView)
+      const v = chaseView({ head: head.toArray(), n: w.n, f: w.f, pitch: S.cam.pitch, first: S.cam.first, down: S.phase === 'down' ? S.t : null });
+      out.pos.fromArray(v.pos);
+      out.look.fromArray(v.look);
       out.up.copy(n);
     }
     // your own shot kicks the view up a touch (more out of your own eyes)

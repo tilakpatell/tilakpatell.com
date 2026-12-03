@@ -20,6 +20,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { seeded } from '../../../lib/seeded';
 import { createWeather, strikeAt } from '../../galaxy/shared/weather';
 import { modelGeometry } from './lifeScene';
+import { FALL } from './weather';
 
 const GRAVITY = 30; // m/s², a little light: rocks hang long enough to be seen from a cockpit
 const ROCKS = 40; // a shower's or an eruption's, at most, and the craters it leaves
@@ -71,8 +72,7 @@ const tinted = (geo, hex) => {
   return g;
 };
 
-// ── the weather ──
-const FALL = { snow: { count: 4200, size: 0.22 }, sand: { count: 2600, size: 0.12 }, rain: { count: 3200, len: 0.05 }, ash: { count: 2600, size: 0.18 }, motes: { count: 1200, size: 0.12 }, spray: { count: 2000, size: 0.14 } };
+// ── the weather ── (FALL: ./weather.js's, which a planet's standing weather falls by too)
 function weatherPlay(ev, ctx) {
   const f = FALL[ev.fall] ?? FALL.sand;
   const w = createWeather({ weather: [{ kind: ev.fall, box: [220, 110, 220], ...f, ...(ev.color ? { color: ev.color } : {}) }] });

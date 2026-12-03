@@ -8,6 +8,16 @@
 // their own words; when one is next rewritten, it should read this.
 export const ABOUT = 'the stations round the sun are my pages, and the planets out in deep space are worlds I love';
 
+// The first minute (arrival/): the line a new pilot reads as they arrive in
+// the Core, parked at the home system's edge facing its stations
+// (arrival/parks.js), and a returning pilot's as they come back where they
+// left off; and the supergiant rising behind the home system, by name.
+export const ARRIVAL_WORDS = {
+  giant: 'Tempest', // (the arrival's supergiant: expanse/gen/arrivalGiant.js's row says the same)
+  here: 'The home system: my pages round the sun, with Tempest rising behind them',
+  back: (name) => (name ? `Back where you left off: ${name}` : 'Back where you left off'),
+};
+
 // The nav map, its views, and the way back from it to the 3D scene.
 export const NAV = {
   name: 'Nav map',
@@ -19,6 +29,11 @@ export const NAV = {
   list: 'List',
   chart: 'Chart',
   tap: 'Tap a place for its card. The list has every one by name.', // under a phone's chart
+  // the one press that takes a pilot far out back to the Core: always the jump
+  home: 'Fly home',
+  homeTitle: 'Jump back to the home system',
+  homeWait: (s) => `Jumping home in ${s} s`, // (pressed while the jump charges)
+  homeJammed: 'Jumping home once you’ve shaken off the hunters', // (pressed while hunters jam it: JAMMED)
 };
 
 // The flight round every stop, nearest first (not "the tour": that is the
@@ -41,6 +56,34 @@ export const jumpState = (ready, wait) => (ready ? 'Jump: ready' : `Jump: chargi
 
 // No ship yet: the one way to say how to get one.
 export const PICK_A_SHIP = 'Pick a ship to fly out to it.';
+
+// The crew's ships by name, as the scene says them on foot: the parked ship's
+// label, and the prompt to get back in.
+export const SHIP_NAMES = { rv: 'The RV', cruiser: 'The cruiser', xwing: 'The X-wing', falcon: 'The Falcon' };
+
+// Landing: flying into a planet's air too fast, and the generated planets
+// that won't take you (a giant has no ground; nothing in a pocket universe
+// lands), then on the planet flight's page, climbing out of the air and
+// finding somewhere flat to set down.
+export const LAND_WORDS = {
+  hot: (name) => `Too fast to fly into ${name}: ease off the boost`,
+  gas: (name) => `${name} is a gas giant: there’s no ground under its clouds to come down on.`,
+  pocket: 'Nothing lands in a pocket universe. Its planets are there to look at.',
+  leaving: (name) => `Leaving ${name}’s air`,
+  rough: 'Too rough to set down here. Find flatter ground.',
+};
+
+// On foot: the prompts to set the ship down, get out, get back in and take
+// off, the way back to the parked ship (its name, from SHIP_NAMES, and how
+// far), and the touch stick's name while it walks.
+export const FOOT_WORDS = {
+  land: 'Land',
+  out: 'Get out',
+  in: (ship) => `Get back in ${ship?.replace(/^The /, 'the ') ?? 'the ship'}`,
+  takeoff: 'Take off',
+  back: (ship, m) => `${ship ?? 'The ship'} · ${m}`,
+  walk: 'Walk',
+};
 
 // A Rick and Morty sector planet's way in and out, as its card and the nav
 // map say it: a whole world (universes.js's `big`) is the cruiser's to land
@@ -89,6 +132,63 @@ export const THINGS = {
   beam: (kind) => (kind === 'magnetar' ? 'A magnetar’s beam: your screens scramble.' : 'A pulsar’s beam sweeps over you: your screens scramble.'),
   jet: 'Inside a quasar’s jet: the shields are burning off.',
   thrown: (key) => `Through the wormhole. You’re in ${key}, a long way from where you were.`,
+};
+
+// the events out in the generated universe (director.js, events/): the
+// HUD's notes, and every event's name (`name`: what the registry lists and
+// the map shows, one for each of the director's thirty)
+export const EVENT = {
+  stranded: 'A distress beacon: someone’s stranded out there',
+  saved: 'They’re safe: they’ll remember it',
+  treasure: 'A signal: something worth finding',
+  cache: 'A cache, and it’s yours',
+  wormhole: 'A wormhole has opened: fly into it before it closes',
+  thrown: (n) => `Thrown ${n} sectors from where you were`,
+  trader: (who, where) => `${who} has a deal at ${where}: J to go`,
+  noTrader: 'No trader out here: nobody to deal with, or no station near',
+  waylaid: 'Pulled out of the jump: pirates',
+  smuggler: 'The law’s after a runner: help either side',
+  battle: (a, b) => `${a} and ${b} are fighting: pick a side`,
+  picked: (who) => `You’re with ${who}`,
+  derelict: 'The derelict’s powering up',
+  storm: 'An ion storm front: your shields are draining',
+  tidal: 'Caught in the pull: throttle up',
+  noHole: 'No black hole near: nothing to pull you in',
+  migration: 'A migration: give them room',
+  bloom: 'Something’s glowing out there',
+  noRoom: 'No room for it here: too much in the way',
+  name: {
+    hunt: 'Hunters',
+    destroyer: 'A capital ship',
+    council: 'The Council of Ricks',
+    roadblock: 'A DEA roadblock',
+    distress: 'Someone in trouble',
+    convoy: 'A convoy',
+    comet: 'A comet',
+    supernova: 'A supernova',
+    flare: 'A solar flare',
+    rift: 'A rift',
+    leviathan: 'Leviathans',
+    meteors: 'A meteor stream',
+    bounty: 'A bounty hunter',
+    remover: 'The Planet Remover',
+    minefield: 'A minefield',
+    escort: 'An escort',
+    eclipse: 'An eclipse',
+    waylay: 'Pirates',
+    stranded: 'A distress beacon',
+    battle: 'A battle',
+    derelict: 'A derelict',
+    wormhole: 'A wormhole',
+    cometpass: 'A comet, close',
+    stormfront: 'An ion storm front',
+    bloom: 'A bloom',
+    trader: 'A trader',
+    migration: 'A migration',
+    tidal: 'A black hole’s pull',
+    treasure: 'A signal',
+    smuggler: 'A smuggler',
+  },
 };
 
 // a long jump into generated space, in hops (explore/route.js): the HUD's note
@@ -221,8 +321,11 @@ export const PLACE = {
 
 // The nav map's chart: its tools, its readout of where the ship is (its
 // sector, lib/space/address.js, and how far above or below the disc the
-// hand-made places sit in), and its keys. ("3D view" is retired: the chart
-// tilts and turns, and looks straight down again.)
+// hand-made places sit in), its keys, and the way back's name (the wormhole,
+// or the point, a throw took you from). ("3D view" is retired: the chart
+// tilts and turns, and looks straight down again.) And the side panel's:
+// whose space the ship is in (lane 4b's holder, as a place's card says it),
+// and the search's line while the places you know are still being found.
 export const CHART_WORDS = {
   tools: 'Chart',
   // (a generated planet's traits under its name: places/genMarks.js's glyphs)
@@ -239,4 +342,7 @@ export const CHART_WORDS = {
   sector: ([sx, sy, sz]) => `Sector ${[sx, sy, sz].map((n) => String(n).replace('-', '−')).join(', ')}`,
   height: (far, side) => (side === 0 ? 'Level with the disc' : `${far} ${side > 0 ? 'above' : 'below'} the disc`),
   keys: 'zoom in and out, 0 back to the ship',
+  cameFrom: 'Where you came from',
+  holder: (name) => `${PLACE.facts.held} ${PLACE.held(name)}`,
+  looking: 'Still looking through the places you know…',
 };

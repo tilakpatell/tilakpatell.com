@@ -5,6 +5,7 @@ import { resolvePlace } from './resolve';
 import { parkDistance, parkPlace } from './park';
 import { AROUND, aimStars, hereZone, orbitingPlace, placesAround } from './around';
 import { pickPlace } from './pick';
+import { addBodies } from '../../expanse/gen/systems';
 
 const sectors = new Map([[1, 0, 0], [2, 0, 0], [1, 1, 0]].map(([x, y, z]) => fullSector(UNIVERSE, x, y, z)).map((s) => [s.id, s]));
 const s = sectors.get('E:1,0');
@@ -253,5 +254,28 @@ describe('a gargantuan', () => {
     // (a rock nearer in line covers it, as it should: picked among what isn't in front of it)
     const behind = rows.filter((r) => len(r.at, cam) >= 90000);
     expect(pickPlace(behind, project, 640, 360, { tanHalf: 1, height: 720 })).toBe(g.id);
+  });
+});
+
+describe('a place by the arrival’s giant', () => {
+  it('is where the ship is at its park, wherever the giant moved it', () => {
+    // (lane 4c's Tempest moves the parks of seven of main's places out past the ring the autopilot keeps clear round it
+    // (park.js). A trip there stops at that park and a link starts there, so the place is here at it: its zone goes
+    // out with its park, and Tempest's own, whose park is out past it whichever way in, from its middle out to it)
+    const core = addBodies(fullSector(UNIVERSE, 0, 0, 0));
+    const near = new Map([[core.id, core]]);
+    const ids = ['E:0,0:w2644', 'E:0,0:w2645', 'E:0,0:w2646', 'E:0,0:w2665', 'E:0,0:w3045', 'E:0,0:w3046', 'E:0,0:w4'];
+    const missed = [];
+    for (const id of ids) {
+      const d = resolvePlace(id, { t: 0, sectors: near, build: false });
+      for (const from of [[0, 0], [-37529, -19635], [-100000, -20000], [-50000, 100000]]) {
+        const park = parkPlace(d, from, 0);
+        const rows = placesAround(near, xyz(park), 0, AROUND);
+        const at = orbitingPlace(still(park), null, rows);
+        if (at !== id) missed.push(`${id} from ${from}: ${at}`);
+        if (orbitingPlace(still(park), null, rows, id) !== id) missed.push(`${id} from ${from}, a trip's end`);
+      }
+    }
+    expect(missed).toEqual([]);
   });
 });

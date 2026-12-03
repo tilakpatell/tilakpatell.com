@@ -26,9 +26,20 @@
 // or with `out`, launches from it; only at a place you could land on
 // (dockable: a planet, a station, a gas or ice giant; not a star, the
 // black hole, a nebula, the Citadel or a gate, as the Star Wars place is).
+//
+// In three dimensions: the lanes that come to you are laid along the ship's
+// own nose (noseFrame: ahead, to its right, its top), so a ship climbing or
+// diving meets them ahead of it as a level one does; a level ship's are
+// exactly what they always were. Every maker takes, last, the solids to keep
+// clear of (SOLIDS, the hand-made map's, unless it's given the ones round
+// you out there).
+//
+// Out among the generated systems, portLane(a, b, ship, rand, solids) runs
+// between two of a system's ports (events/life.js), and says where along it
+// a group starts so you see it.
 
 import { MAP_RADIUS, ORDER, POSITIONS, REACH } from './layout';
-import { SOLIDS, forward } from './ship';
+import { SOLIDS, forward, noseOf } from './ship';
 import { byId } from './universes';
 
 const LOW = [40, 60]; // how far above or below the disc everyday traffic flies (clear of the tallest planet and its moons)
@@ -74,6 +85,42 @@ export function clearance(pts, solids = SOLIDS, steps = 40) {
 }
 
 const between = (rand, [a, b]) => a + rand() * (b - a);
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm3 = (v) => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+
+// The ship's own frame: f along its nose, r to its right, u its top. Level
+// (no pitch), exactly from forward(heading), as every lane's always been
+// laid; pitched, f is its nose and r stays level across it (its roll
+// doesn't tip the lanes), but all but straight up or down, where across the
+// nose is the heading's own right
+export function noseFrame(ship) {
+  const [fx, fz] = forward(ship.heading);
+  if (!ship.pitch) return { f: [fx, 0, fz], r: [-fz, 0, fx], u: [0, 1, 0] };
+  const f = noseOf(ship);
+  const r = Math.abs(f[1]) > 0.99 ? [-fz, 0, fx] : norm3([-f[2], 0, f[0]]); // (f × up)
+  return { f, r, u: cross3(r, f) };
+}
+
+// A pitched ship's lane: the level maker's, made for the same ship turned
+// level at the middle of things facing −z (where its frame is the axes),
+// with the solids brought into that frame, and its points carried back out
+// along the nose (ahead along f, to the side along r, a rise along u).
+// make(level, solids) → points | null
+export function alongNose(ship, solids, make) {
+  const { f, r, u } = noseFrame(ship);
+  const at = [ship.x, ship.y, ship.z];
+  const into = (p) => {
+    const d = [p[0] - at[0], p[1] - at[1], p[2] - at[2]];
+    return [dot3(d, r), dot3(d, u), -dot3(d, f)];
+  };
+  const out = (q) => [0, 1, 2].map((i) => at[i] + r[i] * q[0] + u[i] * q[1] - f[i] * q[2]);
+  const lane = make({ ...ship, x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0 }, solids.map((o) => ({ ...o, at: into(o.at) })));
+  return lane && lane.map(out);
+}
 
 // a point beside a place, out past its moons, at height y
 function beside(id, rand, y) {
@@ -84,7 +131,7 @@ function beside(id, rand, y) {
 }
 
 // place: { at: [x, y, z], reach }
-export function laneLocal(place, rand, { high = false } = {}) {
+export function laneLocal(place, rand, { high = false } = {}, solids = SOLIDS) {
   const side = rand() < 0.5 ? -1 : 1;
   const y = place.at[1] + side * between(rand, high ? LOCAL_HIGH : LOCAL) * (place.reach > BIG ? 1.6 : 1);
   for (let i = 0; i < 8; i++) {
@@ -98,12 +145,13 @@ export function laneLocal(place, rand, { high = false } = {}) {
     const m = (a + b) / 2;
     const dm = Math.max(d0, d2) + place.reach * 0.35 + 3.5;
     const pts = [p0, [place.at[0] + Math.cos(m) * dm, y + side * rand() * 2.6, place.at[2] + Math.sin(m) * dm], p2];
-    if (clearance(pts) > 0.6) return pts;
+    if (clearance(pts, solids) > 0.6) return pts;
   }
   return null;
 }
 
-export function laneDepart(place, rand) {
+// (`options` as laneLocal's, none of them its own: traffic gives either the same)
+export function laneDepart(place, rand, options, solids = SOLIDS) {
   const side = rand() < 0.5 ? -1 : 1;
   const y = place.at[1] + side * between(rand, LOCAL);
   for (let i = 0; i < 8; i++) {
@@ -113,7 +161,7 @@ export function laneDepart(place, rand) {
     const p0 = [place.at[0] + Math.cos(a) * d0, y, place.at[2] + Math.sin(a) * d0];
     const p2 = [place.at[0] + Math.cos(a + 0.2) * far, y + (rand() - 0.5) * 21, place.at[2] + Math.sin(a + 0.2) * far];
     const pts = rand() < 0.5 ? [p0, [(p0[0] + p2[0]) / 2, y, (p0[2] + p2[2]) / 2], p2] : [p2, [(p0[0] + p2[0]) / 2, y, (p0[2] + p2[2]) / 2], p0];
-    if (clearance(pts) > 0.6) return pts;
+    if (clearance(pts, solids) > 0.6) return pts;
   }
   return null;
 }
@@ -171,7 +219,8 @@ const SHAPES = [
   { behind: 5, sweep: 10, rise: 2.5 },
 ];
 const CROSS = [4.5, 7, 10]; // how far ahead of the nose a crossing passes
-export function laneNear(ship, rand) {
+export function laneNear(ship, rand, solids = SOLIDS) {
+  if (ship.pitch) return alongNose(ship, solids, (level, near) => laneNear(level, rand, near));
   const [fx, fz] = forward(ship.heading);
   const rx = -fz;
   const rz = fx;
@@ -184,12 +233,13 @@ export function laneNear(ship, rand) {
     const p2 = [ship.x + fx * (ahead * 0.4 - 25) - rx * side * off, y + (rand() - 0.5) * 6, ship.z + fz * (ahead * 0.4 - 25) - rz * side * off];
     const p1 = [(p0[0] + p2[0]) / 2 + fx * 10, (p0[1] + p2[1]) / 2, (p0[2] + p2[2]) / 2 + fz * 10];
     const pts = [p0, p1, p2];
-    if (clearance(pts) > 2) return pts;
+    if (clearance(pts, solids) > 2) return pts;
   }
   return null;
 }
 
-export function convoyLane(ship, rand) {
+export function convoyLane(ship, rand, solids = SOLIDS) {
+  if (ship.pitch) return alongNose(ship, solids, (level, near) => convoyLane(level, rand, near));
   const [fx, fz] = forward(ship.heading);
   const rx = -fz;
   const rz = fx;
@@ -201,7 +251,7 @@ export function convoyLane(ship, rand) {
     const p0 = [ship.x + fx * 55 + rx * side * off, y, ship.z + fz * 55 + rz * side * off];
     const p2 = [ship.x - fx * 45 + rx * side * (off + 6), y, ship.z - fz * 45 + rz * side * (off + 6)];
     const pts = [p0, [(p0[0] + p2[0]) / 2, y, (p0[2] + p2[2]) / 2], p2];
-    if (clearance(pts) > 1.5) return pts;
+    if (clearance(pts, solids) > 1.5) return pts;
   }
   return null;
 }
@@ -211,7 +261,8 @@ export function convoyLane(ship, rand) {
 // height or near it, clear of anything solid; [from, to], or null when
 // nothing fits (the ship's in among the planets)
 const METEORS = { ahead: [50, 75], side: 70, rise: 2, clear: 6 }; // (clear: the rocks scatter four across the lane, and up to 0.7 wide)
-export function meteorLane(ship, rand) {
+export function meteorLane(ship, rand, solids = SOLIDS) {
+  if (ship.pitch) return alongNose(ship, solids, (level, near) => meteorLane(level, rand, near));
   const [fx, fz] = forward(ship.heading);
   const rx = -fz;
   const rz = fx;
@@ -222,12 +273,13 @@ export function meteorLane(ship, rand) {
     const from = [ship.x + fx * ahead + rx * side * METEORS.side, y, ship.z + fz * ahead + rz * side * METEORS.side];
     const to = [ship.x + fx * ahead - rx * side * METEORS.side, y, ship.z + fz * ahead - rz * side * METEORS.side];
     const mid = [(from[0] + to[0]) / 2, y, (from[2] + to[2]) / 2];
-    if (clearance([from, mid, to]) > METEORS.clear) return [from, to];
+    if (clearance([from, mid, to], solids) > METEORS.clear) return [from, to];
   }
   return null;
 }
 
-export function flybyLane(ship, rand, { cross = rand() < 0.5 } = {}) {
+export function flybyLane(ship, rand, { cross = rand() < 0.5 } = {}, solids = SOLIDS) {
+  if (ship.pitch) return alongNose(ship, solids, (level, near) => flybyLane(level, rand, { cross }, near));
   const [fx, fz] = forward(ship.heading);
   const rx = -fz; // the ship's right
   const rz = fx;
@@ -243,7 +295,7 @@ export function flybyLane(ship, rand, { cross = rand() < 0.5 } = {}) {
         const p1 = [ship.x + fx * d, y, ship.z + fz * d];
         const p2 = [ship.x + fx * (d - 6) - rx * sign * 12, y + 0.2, ship.z + fz * (d - 6) - rz * sign * 12];
         const pts = through(p0, p1, p2);
-        if (clearance(pts) > 0.6) return pts;
+        if (clearance(pts, solids) > 0.6) return pts;
       }
     }
   }
@@ -254,7 +306,7 @@ export function flybyLane(ship, rand, { cross = rand() < 0.5 } = {}) {
       const p1 = [ship.x + rx * side, y, ship.z + rz * side]; // where it passes the ship
       const p2 = [ship.x - fx * shape.behind + rx * side * shape.sweep, y + shape.rise, ship.z - fz * shape.behind + rz * side * shape.sweep];
       const pts = through(p0, p1, p2);
-      if (clearance(pts) > 0.6) return pts;
+      if (clearance(pts, solids) > 0.6) return pts;
     }
   }
   return null;
@@ -264,7 +316,7 @@ export function flybyLane(ship, rand, { cross = rand() < 0.5 } = {}) {
 export const dockable = (place) => DOCKABLE.has(place?.kind ?? 'planet') && !byId(place?.id)?.portal;
 
 // the radius of the place's own body (not its moons): its solid, or half its reach
-const bodyOf = (place) => SOLIDS.find((o) => o.id === place.id)?.r ?? place.reach * 0.5;
+const bodyOf = (place, solids = SOLIDS) => solids.find((o) => o.id === place.id)?.r ?? place.reach * 0.5;
 
 // how big a ship on a dock lane is drawn, at `k` along it (0…1): one coming
 // in shrinks into the body over the last stretch, one launching grows out
@@ -295,12 +347,12 @@ function clearanceOver(pts, solids, a, b, steps = 32) {
 // same flown the other way: a launch. Clear of everything else all the way,
 // and of the place itself until the last stretch (the first, launching).
 // Null when nothing clear can be found, or the place isn't one to land on.
-export function laneDock(place, rand, { out = false } = {}) {
+export function laneDock(place, rand, { out = false } = {}, solids = SOLIDS) {
   if (!dockable(place)) return null;
-  const r = bodyOf(place);
+  const r = bodyOf(place, solids);
   const side = rand() < 0.5 ? -1 : 1;
-  const others = SOLIDS.filter((o) => o.id !== place.id && !o.id.startsWith(`${place.id}-`));
-  const own = SOLIDS.filter((o) => o.id === place.id);
+  const others = solids.filter((o) => o.id !== place.id && !o.id.startsWith(`${place.id}-`));
+  const own = solids.filter((o) => o.id === place.id);
   for (let i = 0; i < 8; i++) {
     const a = rand() * Math.PI * 2;
     const b = a + (rand() - 0.5) * 1.2;
@@ -317,6 +369,81 @@ export function laneDock(place, rand, { out = false } = {}) {
     if (clearance(pts, others) < 0.6) continue;
     if (own.length && clearanceOver(pts, own, out ? 0.3 : 0, out ? 1 : 0.7) < 0.3) continue;
     return pts;
+  }
+  return null;
+}
+
+// Between a generated system's ports (events/life.js's: its stations, lane
+// 4a's rigs, shipyards and fleets, its planets): a lane from beside one,
+// a.reach + 6 to 16 out on the side towards the other, to beside the other,
+// bowed out a little (more on each try, so it gets round the star or a
+// planet between), clear of `solids` by PORT.clear all the way. A port is
+// { at, reach }. k0 is where along it a group starts so the ship sees it:
+// the point of it nearest the ship that is at least PORT_NEAR[0] off, or
+// null when none is within PORT_NEAR[1] (or there's no ship).
+// portLane(a, b, ship, rand, solids) → { pts: [p0, p1, p2], k0 } | null
+export const PORT_NEAR = [60, 300];
+const PORT = { beside: [6, 16], spread: 0.9, bow: [0.05, 0.25], grow: 0.25, tries: 10, clear: 1, spacing: 8, seen: 20 };
+
+const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+// the furthest a quadratic's point moves for a step of `1 / n` along it
+const stepOf = ([a, b, c], n) => (2 * Math.max(Math.hypot(...sub3(b, a)), Math.hypot(...sub3(c, b)))) / n;
+
+// whether the lane is clear of every solid by `margin`: only what comes near
+// the box its points make is looked at (the curve keeps inside them), each a
+// step apart along it at most, and a step's worth less clear than it looks
+// between two looks
+function clearBy(pts, solids, margin) {
+  const lo = [0, 1, 2].map((i) => Math.min(pts[0][i], pts[1][i], pts[2][i]));
+  const hi = [0, 1, 2].map((i) => Math.max(pts[0][i], pts[1][i], pts[2][i]));
+  const near = solids.filter((o) => Math.hypot(...[0, 1, 2].map((i) => Math.max(lo[i] - o.at[i], 0, o.at[i] - hi[i]))) - o.r <= margin);
+  if (!near.length) return true;
+  const n = Math.max(8, Math.ceil(stepOf(pts, 1) / PORT.spacing));
+  return clearance(pts, near, n) - stepOf(pts, n) / 2 > margin;
+}
+
+// a point beside a port, on the side towards `dir` (a unit vector), give or take
+function besideOf(port, dir, rand) {
+  const d = norm3(dir.map((v) => v + (rand() * 2 - 1) * PORT.spread));
+  const r = port.reach + between(rand, PORT.beside);
+  return [0, 1, 2].map((i) => port.at[i] + d[i] * r);
+}
+
+// where along the lane the ship first sees a group start: see portLane
+function seenFrom(pts, ship) {
+  if (!ship) return null;
+  const at = [ship.x, ship.y ?? 0, ship.z];
+  const n = Math.min(400, Math.max(24, Math.ceil(stepOf(pts, 1) / PORT.seen)));
+  const p = [0, 0, 0];
+  let k0 = null;
+  let best = Infinity;
+  for (let i = 0; i <= n; i++) {
+    const d = Math.hypot(...sub3(bezier(pts, i / n, p), at));
+    if (d >= PORT_NEAR[0] && d < best) {
+      best = d;
+      k0 = i / n;
+    }
+  }
+  return best <= PORT_NEAR[1] ? k0 : null;
+}
+
+export function portLane(a, b, ship, rand, solids = SOLIDS) {
+  const ab = sub3(b.at, a.at);
+  if (!Math.hypot(...ab)) return null;
+  const dir = norm3(ab);
+  for (let i = 0; i < PORT.tries; i++) {
+    const p0 = besideOf(a, dir, rand);
+    const p2 = besideOf(b, dir.map((v) => -v), rand);
+    const chord = sub3(p2, p0);
+    const len = Math.hypot(...chord);
+    // a way square to the chord, any way round it
+    const e1 = norm3(Math.abs(chord[1]) > 0.99 * len ? cross3(chord, [1, 0, 0]) : cross3(chord, [0, 1, 0]));
+    const e2 = norm3(cross3(e1, chord));
+    const turn = rand() * Math.PI * 2;
+    const bow = len * between(rand, PORT.bow) * (1 + i * PORT.grow);
+    const p1 = [0, 1, 2].map((k) => (p0[k] + p2[k]) / 2 + (e1[k] * Math.cos(turn) + e2[k] * Math.sin(turn)) * bow);
+    const pts = [p0, p1, p2];
+    if (clearBy(pts, solids, PORT.clear)) return { pts, k0: seenFrom(pts, ship) };
   }
   return null;
 }

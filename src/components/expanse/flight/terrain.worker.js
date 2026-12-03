@@ -26,5 +26,8 @@ self.onmessage = (e) => {
     return;
   }
   const out = makeLeaf(spec, leaf, { n, field, tier });
-  self.postMessage({ ...out, key }, [out.positions.buffer, out.normals.buffer, out.indices.buffer, out.heights.buffer, out.clutter.buffer]);
+  // (a round planet's leaf carries its biomes' tints too)
+  const handed = [out.positions.buffer, out.normals.buffer, out.indices.buffer, out.heights.buffer, out.clutter.buffer];
+  if (out.tints) handed.push(out.tints.buffer);
+  self.postMessage({ ...out, key }, handed);
 };

@@ -1,0 +1,17 @@
+shots in lab/4c/r2/sector-tip
+ok   autopilot to Gazorpazorp, from home
+ok   through the portal into the sector on the way
+     out at -391945 -195 -54767 · The portal’s got you! · going on to rmportal
+FAIL going on to Gazorpazorp from the far side
+ok   at Gazorpazorp
+FAIL the nav map opens on the sector’s chart
+ok   landing on Gazorpazorp
+FAIL crew out on Gazorpazorp
+ok   autopilot to the Citadel
+FAIL at the Citadel
+ok   autopilot home
+FAIL back through into the main map
+     out at 28 20 -65569 · The Expanse · E:0,-1
+FAIL home
+1 errors:
+error: Maximum update depth exceeded. This can happen when a component calls setState inside useEffect, but useEffect either doesn't have a dependency array, or one of the dependencies changes on every render.
