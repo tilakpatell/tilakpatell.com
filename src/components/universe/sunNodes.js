@@ -120,10 +120,11 @@ function coronaMaterial(u) {
   const fine = snoise(vec3(ring.mul(14.0), t.mul(0.2))).mul(0.5).add(0.5);
   const d = r.sub(1.0);
   const inner = exp(d.mul(-9.0));
-  const outer = exp(d.negate().mul(float(2.6).sub(clamp(rays, 0.0, 1.0).mul(1.4))));
+  // (the light between the streamers gone within a radius of the edge, as CORONA_FRAG's)
+  const outer = exp(d.negate().mul(float(3.6).sub(clamp(rays, 0.0, 1.0).mul(2.4))));
   const glow = inner
     .mul(1.2)
-    .add(outer.mul(smoothstep(-0.1, 0.8, rays).mul(0.5).add(0.22)).mul(fine.mul(0.25).add(0.75)))
+    .add(outer.mul(smoothstep(-0.1, 0.8, rays).mul(0.58).add(0.14)).mul(fine.mul(0.25).add(0.75)))
     .mul(smoothstep(u.uReach.mul(0.55), u.uReach, r).oneMinus());
   // hotter and whiter close in, redder out along the streamers
   const col = mix(u.uColor.mul(vec3(1.0, 0.55, 0.3)), u.uColor, inner);
