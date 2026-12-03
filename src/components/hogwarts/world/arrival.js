@@ -343,7 +343,10 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
         flotilla.place(Math.min(route.length, lead), t, camera, dt);
         mist.update(camera, t);
         bank.step(t);
-        mist.set({ thick: beat === 'castle' ? Math.max(0.35, 1 - since / 20) : 1 });
+        // (thin at the push off, as the path left the water, so the castle’s windows lying in it on the way down the
+        // bank are still there from the jetty; it gathers over the glide’s first seconds and thins again for the castle)
+        const gather = beat === 'pushoff' ? 0.35 : beat === 'glide' ? Math.min(1, 0.35 + since / 8) : 1;
+        mist.set({ thick: beat === 'castle' ? Math.max(0.35, 1 - since / 20) : gather });
         // (the moon set over the Astronomy Tower from where the castle comes up, once)
         if (!moonSet && sky?.uniforms?.moonDir && (beat === 'glide' || beat === 'castle')) moonSet = moonFor(shotFor('castle', 0.6, { anchors, route }).at, anchors.crown, 0.05);
         if (moonSet && sky?.uniforms?.moonDir) sky.uniforms.moonDir.value.set(...moonSet);

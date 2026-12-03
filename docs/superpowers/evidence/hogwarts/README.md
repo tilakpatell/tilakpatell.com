@@ -519,6 +519,27 @@ Hagrid at the push off, the second boat’s light stood astern of him on `high`:
 
 The station on `high`, taken apart (each part hidden in turn at the station pose, `lab`’s breakdown, one run): the whole frame 2,096 ms; the station set hidden 580 ms (97 → 19 draws, 150k → 2k triangles); its twelve lights alone off 1,800 ms. So the station set is about three quarters of the frame, its lights about a fifth of that, and the rest its geometry and fill: no one part to cut.
 
+### The village and the arrival, third pass (`claude/hogwarts-arrival-3`, 2026-12-03)
+
+Before is `main` at 72a7d581, after is this branch. Counts are `scripts/hogwarts-check.mjs station hogsmeade`, software GL at 1440x900, the two runs one after the other on the same machine: a frame’s time here is for comparing the runs (about 30 ms of noise on low), never a frame rate. The pictures are taken with the camera held still at the same route time on both (left before, right after); the check’s own pictures are not, since a faster frame carries the ride further in the same seconds.
+
+| tier | pose | draws | k tris | p50 ms |
+| --- | --- | --- | --- | --- |
+| high | station | 97 → 98 | 143 → 141 | 2,124 → 1,274 |
+| high | Hogsmeade | 53 → 50 | 400 → 343 | 2,575 → 2,241 |
+| low | station | 52 → 51 | 55 → 55 | 282 → 216 |
+| low | Hogsmeade | 41 → 41 | 80 → 80 | 234 → 227 |
+
+The station on `high`, the wide held at 1 s (a part-by-part probe, each part hidden in turn, one run: the frame 1,955 ms; the set’s solid surfaces 1,383 of it, of which the ground, the bank, the hills and the pines 676; its eleven lights 257; the steam 233). What each cut gave, the same probe: the far set lit by the night alone (no lamp reaches it, so its surfaces no longer loop over the point lights), no scan worn on it, and drawn after the platform and the train so what they hide of it is never shaded; the lamp lights four where there were six, put on the cut at the lamps each shot looks along (−32 and 28 lit nothing seen in the wide); the canopy’s own light gone (the lamp at 28 lights its underside); the face light on Hagrid alone; the steam’s per-pixel fractal noise read from a 64 × 64 tile made in code. Together 1,955 → 1,280 ms at the held wide and 2,122 → 1,512 ms in Hagrid’s close. ![](v3-station.webp) ![](v3-hagrid-close.webp) On `low`, 306 → 221 ms held: ![](v3-station-low.webp)
+
+Hogsmeade: the houses’ geometry had gone 119k → 176k triangles in #1408 (the end walls’ shop windows full of goods 31k of it, the casements’ iron opening lights 10k), and the shadow pass draws most of it twice. The casements’ opening lights, transoms and drips and the goods on the end walls’ shelves are now merged apart in a near zone a pair of houses facing each other across the street (42k triangles in all, three materials a zone) and put away past 24 m from a zone’s bounds (28 m to come back, so it never flickers). The windows themselves, their frames in depth and the end walls’ bays stand at every distance. The street pose, unchanged: ![](v3-street.webp) Low builds no near pieces and is as it was: ![](v3-street-low.webp) Where the zone up the street comes on (along −71, 3×): a few specks of goods in a window already lit. ![](v3-street-near.webp)
+
+Hagrid at the push off on `mid`, which has no second light to lend: a warm lift on his coat over the same stretch (as much as that light gives a surface facing it, a little more at his edges), on his own materials’ node twins. ![](v3-pushoff-mid.webp)
+
+The reflection seen coming and going at the push off: on the path down the bank the castle’s windows lie in the water; at the push off the lake’s mist was put on whole with the boats and hid them. It is now thin at the push off and gathers over the glide’s first eight seconds (43 s on `high`): ![](v3-pushoff-mirror.webp)
+
+The stair at 124 s: the shot ran on up at its own pace through the last of the first-years and into Hagrid’s back; it now eases to a stop three metres behind the last of them (`shots.test.js` holds it there). ![](v3-stair.webp)
+
 ### The rooms, second pass: the hall of hidden things dressed, low’s tint, the hall’s distant crowd (2026-12-03)
 
 Measured with the poses of `scripts/hogwarts-check.mjs` and four more (the Room of Requirement’s hall of hidden things and its corridor at their named views, the library’s aisle, the Great Hall from its doors at 21:30), each stood at until what the room draws had held still for 16 s (a room comes in a few meshes a frame, and in software a frame is two or three seconds on `high`: at the script’s six seconds a room is half shown), then measured for eight. Software GL, 1440x900, `main` at b16594d6 against this branch, one run after the other. A frame’s time here is for comparing the two runs only (about 30 ms of noise on `low`; on `high` eight seconds is three or four frames, so its times move more), never a frame rate.
