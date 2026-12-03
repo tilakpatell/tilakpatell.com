@@ -669,7 +669,8 @@ What changed, in `src/components/hogwarts/rooms/paintings/` and `rules/paintings
 - **A draw or two an atlas**: each picture an instance of a plane (or an oval) reading its rectangle of its atlas; the frames (gilt, dark oak with a gilt slip, black, gilt oval, an iron rod for a tapestry) merged into the room’s kit.
 - **Hung so nothing repeats within sight**: `hang()` gives each spot the subject nearest its shape that is not hung within 8–12 m already; a crowded wall is cut by `salon()`.
 - **The Grand Staircase** (`rooms/stairPictures.js`): every bay of every floor hung floor to ceiling, 944 pictures on high (65 before), clear of the windows, the great doors, the landings’ doors and torches and the platforms’ corbels. The named sitters keep their frames; the wanderer still walks; Violet’s eyes follow you along the wall (two more cells, shown by which side of her you stand). Six suits of armour along the Entrance Hall’s north wall.
-- **The other rooms**: the Great Hall’s ends hung with four tapestries, twenty portraits up between its windows and the stretch by the dais hung close (81 pictures, 0 before), armour either side of the doors; Charms 52 (3 flat before), Defence 41 (3) and two suits of armour, the kitchens 43 (1), the library’s walls over the stacks 96 (0) and two marble busts, the Potions dungeon 8 plates (0), Ravenclaw 4 charts and maps (0), Gryffindor 6 (4), Slytherin 6 (4); Hufflepuff’s 3 and the Room of Requirement’s 7 are painted now where they were flat.
+- **The other rooms**: the Great Hall’s ends hung with four tapestries, twenty portraits up between its windows and the stretch by the dais hung close (81 pictures, 0 before), armour either side of the doors; Charms 52 (3 flat before), Defence 41 (3) and two suits of armour, the kitchens 43 (1), the library’s walls over the stacks 96 (0) and two marble busts, the Potions dungeon 8 plates (0), the Room of Requirement’s 7 painted where they were flat.
+- **The common rooms and dormitories** are the houses lane’s (#1433, merged first): each declares its bare walls as `hangs`, `commonRoom` turns them into `picture()` calls, and this branch paints them (`paintings/hung.js`, called just before `kit.build`). Gryffindor 3, Slytherin 4, Ravenclaw 2, Hufflepuff 4; the dormitories: Gryffindor 6, Slytherin 2, Ravenclaw 0, Hufflepuff 6. After only (the rooms are new on `main`): ![](pictures/houses-gryffindor-hearth.webp) ![](pictures/houses-gryffindorDorm-beds.webp) ![](pictures/houses-hufflepuff-room.webp) ![](pictures/houses-hufflepuffDorm-beds.webp) ![](pictures/houses-ravenclaw-room.webp) ![](pictures/houses-ravenclawDorm-beds.webp) ![](pictures/houses-slytherin-hearth.webp) ![](pictures/houses-slytherinDorm-beds.webp)
 - **Low only gets cheaper**: low hangs the rooms’ old pictures painted, none of the new walls, no armour or busts; the staircase hangs 56 (65 before) in one atlas, one draw.
 
 Measured with `node scripts/hogwarts-room-shots.mjs room:view …` (software GL, 1280 × 800, the hour 16:00, each view held 7–12 s; the room’s own draws and thousands of triangles, `info()`). On `high`, before is `main` at 97eff1ac (with #1417’s kit and pictures) and after is this branch merged with it, shot one after the other; the `low` rows were shot against the branch’s first base, 1cd6e3ff, before the merge.
@@ -681,10 +682,6 @@ Measured with `node scripts/hogwarts-room-shots.mjs room:view …` (software GL,
 | staircase · shaft | high | 48 / 94 | 58 / 220 |
 | staircase · fourth | high | 48 / 94 | 58 / 220 |
 | staircase · top | high | 48 / 94 | 58 / 220 |
-| gryffindor · hearth | high | 47 / 52 | 49 / 52 |
-| slytherin · hearth | high | 41 / 45 | 43 / 45 |
-| ravenclaw · room | high | 38 / 48 | 43 / 48 |
-| hufflepuff · room | high | 44 / 47 | 46 / 48 |
 | library · aisle | high | 23 / 209 | 30 / 226 |
 | potions · benches | high | 40 / 107 | 44 / 108 |
 | charms · class | high | 23 / 32 | 27 / 40 |
@@ -694,7 +691,6 @@ Measured with `node scripts/hogwarts-room-shots.mjs room:view …` (software GL,
 | greatHall · doors | low | 75 / 178 | 75 / 178 |
 | staircase · shaft | low | 46 / 94 | 46 / 93 |
 | charms · class | low | 25 / 18 | 18 / 18 |
-| gryffindor · hearth | low | 48 / 52 | 43 / 52 |
 | library · aisle | low | 20 / 196 | 20 / 196 |
 
 Every room stays inside its 300 draws and 800,000 triangles. The Great Hall’s dais view’s rise is mostly the seated crowd, which differs run to run.
@@ -705,7 +701,7 @@ Before (left) and after (right), the same view and hour:
 ![](pictures/greatHall-doors.webp) ![](pictures/greatHall-dais.webp) ![](pictures/greatHall-hourglasses.webp)
 ![](pictures/charms-class.webp) ![](pictures/defence-platform.webp) ![](pictures/kitchens-tables.webp)
 ![](pictures/library-aisle.webp) ![](pictures/library-stacks.webp) ![](pictures/potions-benches.webp)
-![](pictures/gryffindor-hearth.webp) ![](pictures/ravenclaw-room.webp) ![](pictures/slytherin-hearth.webp) ![](pictures/hufflepuff-room.webp) ![](pictures/requirement-corridor.webp)
+![](pictures/requirement-corridor.webp)
 
 On low: ![](pictures/low-staircase-shaft.webp) ![](pictures/low-charms-class.webp) ![](pictures/low-greatHall-doors.webp)
 
@@ -717,7 +713,6 @@ Not done, and why:
 
 - No eyes that follow on more than one sitter, and no sitter asleep by night: each costs a cell in the named atlas, which holds fifteen of its sixteen already.
 - The faces are a painter’s simplification, better than the ellipses but not a portraitist’s; hands are only fingers round what is held.
-- Hufflepuff’s round room, low under its beams and ringed with sconces and windows, got no new pictures: no wall clear enough was found without moving its dressing.
 - The Grand Staircase’s 0e-a frame (Violet) hangs where the potions door on the Entrance Hall’s east wall stands; it did before, and moving the named frames is the staircase plan’s, which another pull request is changing.
 - No clocks, trophy cases or rugs beyond what the rooms had: the armour and the busts were done instead, few and well.
 
