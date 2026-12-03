@@ -23,7 +23,9 @@
 //   preload(names) → Promise<void>   a world's clips fetched up front, so
 //     the first wave isn't late
 //   borrowClips(names) → { name: clip | null }   Rick's own (rick-<name>.glb)
-//   retarget(clip, hipsY, from) → a copy for a figure whose hips stand hipsY high
+//   retarget(clip, hipsY, from, rest) → a copy for a figure whose hips stand hipsY high;
+//     with `rest` (restOf the figure), its back, neck and head keep their own build
+//   restOf(root) → { bone: Quaternion } | null   how a rig's back, neck and head rest
 //   faceAhead(clips, up)                       every clip turned to face where the walk does
 //   heading(clip, up), faceForward(clip, up, target)   a clip's hips' heading, and turning it
 
@@ -345,11 +347,11 @@ export const CLIPS = {
 // Each file fetched once for everyone, its clips and the hips' height its
 // rig stands at. A file that fails is forgotten, so a later ask tries it
 // again (a dropped connection shouldn't cost the clip for the page's life).
-const files = new Map(); // url → Promise<{ animations, hips } | null>
+const files = new Map(); // url → Promise<{ animations, hips, rest } | null>
 function file(url, loader) {
   if (!files.has(url)) {
     const p = (loader ?? gltfLoader()).loadAsync(url).then(
-      (g) => ({ animations: g.animations ?? [], hips: g.scene?.getObjectByName('Hips')?.position.y ?? null }),
+      (g) => ({ animations: g.animations ?? [], hips: g.scene?.getObjectByName('Hips')?.position.y ?? null, rest: g.scene ? restOf(g.scene) : null }),
       () => {
         if (files.get(url) === p) files.delete(url);
         return null;
@@ -359,13 +361,34 @@ function file(url, loader) {
   }
   return files.get(url);
 }
-// the clip an entry names, noting the hips it was made on
+// The rest the UAL's clips turn from. scripts/ual-bake.mjs laid them on Luke
+// with his bones first swung to point as the mannequin's do, so down the
+// back, the neck and the head they turn from the mannequin's build (its
+// hips tipped 14° and its neck set 10° forward of his), not from the rest
+// their files carry (Luke's own): read from that, every figure stooped and
+// looked at the floor. Each bone in the space the hips turn in, both packs
+// the same (node scripts/ual-rest.mjs prints them).
+const UAL_REST = Object.fromEntries(
+  Object.entries({
+    Hips: [0.125839, 0.00504, 0.000639, 0.992038],
+    Spine02: [0.061388, 0.005354, 0.000329, 0.9981],
+    Spine01: [-0.015929, 0.004974, -0.000079, 0.999861],
+    Spine: [-0.016196, 0.011602, -0.000188, 0.999802],
+    neck: [0.094866, 0.012853, 0.001225, 0.995406],
+    Head: [0.143584, -0.03072, -0.050372, 0.987878],
+  }).map(([n, q]) => [n, new THREE.Quaternion(...q).normalize()]),
+);
+const isUal = (url) => /\/ual-[^/]*$/.test(url);
+
+// the clip an entry names, noting the hips it was made on and the rest it turns from
 function take(entry, loader) {
   return file(entry.url, loader).then((f) => {
     if (!f) return null;
     const c = (entry.take ? f.animations.find((a) => a.name === entry.take) : f.animations[0]) ?? null;
     const hips = entry.hips ?? f.hips;
     if (c && hips != null && c.userData.hips !== hips) c.userData = { ...c.userData, hips };
+    const rest = isUal(entry.url) ? UAL_REST : f.rest;
+    if (c && rest && c.userData.rest !== rest) c.userData = { ...c.userData, rest };
     return c;
   });
 }
@@ -383,13 +406,13 @@ export function preload(names = [], { loader = null } = {}) {
 // clip is never changed (everyone shares it); a copy that couldn't be made
 // is forgotten with its file.
 const copies = new Map(); // `${name}:${key}` → Promise<clip | null>
-export function forFigure(name, { hipsY = null, up = null, key = null, ahead = null, loader = null } = {}) {
+export function forFigure(name, { hipsY = null, up = null, key = null, ahead = null, rest = null, loader = null } = {}) {
   const id = key == null ? null : `${name}:${key}`;
   if (id && copies.has(id)) return copies.get(id);
   const p = Promise.all([loadClip(name, { loader }), up && ahead == null ? loadClip('walk', { loader }) : null]).then(([clip, walk]) => {
     if (!clip) return null;
     const from = clip.userData.hips ?? RICK_HIPS;
-    const copy = retarget(clip, hipsY ?? from, from);
+    const copy = retarget(clip, hipsY ?? from, from, rest);
     const to = up ? (ahead ?? heading(walk, up)) : null;
     if (to != null) faceForward(copy, up, to);
     return copy;
@@ -409,17 +432,67 @@ export function borrowClips(names = ['idle', 'walk', 'run'], { loader = null } =
   return Promise.all(names.map((n) => take({ url: `${BASE}/rick-${n}.glb` }, loader))).then((got) => Object.fromEntries(names.map((n, i) => [n, got[i]])));
 }
 
+// How a rig is built down its middle: the rest turn of the hips, the back,
+// the neck and the head, each in the space the hips turn in. Read off a
+// figure as it was loaded (before anything poses it), and off each clip's
+// own file. A limb's bone runs along the limb, so its rest is a pose (how
+// far out the arms were modelled) and a clip's turn is right for anyone as
+// it is; these six say how the body itself is shaped (a belly's lean, a
+// neck set forward), and Meshy's rigger lays a head's bone any way it
+// likes (Toby's lies on its side).
+const BUILT = ['Hips', 'Spine02', 'Spine01', 'Spine', 'neck', 'Head'];
+// (whose turn each bone's is measured from, where that's one of the six)
+const UNDER = { Spine02: 'Hips', Spine01: 'Spine02', Spine: 'Spine01', neck: 'Spine', Head: 'neck', LeftShoulder: 'Spine', RightShoulder: 'Spine', LeftUpLeg: 'Hips', RightUpLeg: 'Hips' };
+export function restOf(root) {
+  const hips = root?.getObjectByName?.('Hips');
+  if (!hips?.parent) return null;
+  const frame = hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const rest = {};
+  for (const n of BUILT) {
+    const b = n === 'Hips' ? hips : hips.getObjectByName(n);
+    if (b) rest[n] = frame.clone().multiply(b.getWorldQuaternion(new THREE.Quaternion()));
+  }
+  return rest;
+}
+
 // A copy of `clip` for a figure whose hips stand `hipsY` high (in its rig's
 // units): every bone's turn, and the hips' position scaled from `from`'s;
 // anything else (a bone's position or scale) left out, as it would stretch
-// the figure to Rick's proportions.
-export function retarget(clip, hipsY, from = RICK_HIPS) {
+// the figure to Rick's proportions. With `rest` (restOf the figure) and the
+// clip's own (its file's), the six bones down the middle turn from the
+// figure's rest as the clip turns them from its rig's, so the figure keeps
+// the back, neck and head it was modelled with (copied as they were, a
+// figure stood as the clip's rig is built, and Toby's head lay on its
+// shoulder); the limbs hung from them point where the clip has them.
+export function retarget(clip, hipsY, from = RICK_HIPS, rest = null) {
   if (!clip) return null;
   const k = hipsY / from;
+  // each bone's rest in the figure, from the clip's rig's: nothing when they agree
+  const own = clip.userData?.rest;
+  const fit = {};
+  if (rest && own) for (const n of BUILT) if (rest[n] && own[n]) fit[n] = own[n].clone().invert().multiply(rest[n]);
+  const q = new THREE.Quaternion();
   const tracks = [];
   for (const tr of clip.tracks) {
-    if (/\.quaternion$/.test(tr.name)) tracks.push(tr.clone());
-    else if (/^Hips\.position$/.test(tr.name)) {
+    if (/\.quaternion$/.test(tr.name)) {
+      const t = tr.clone();
+      const bone = tr.name.slice(0, -'.quaternion'.length);
+      const post = fit[bone] ?? null;
+      const pre = fit[UNDER[bone]]?.clone().invert() ?? null;
+      if (post || pre) {
+        const v = t.values;
+        for (let i = 0; i < v.length; i += 4) {
+          q.set(v[i], v[i + 1], v[i + 2], v[i + 3]);
+          if (post) q.multiply(post);
+          if (pre) q.premultiply(pre);
+          v[i] = q.x;
+          v[i + 1] = q.y;
+          v[i + 2] = q.z;
+          v[i + 3] = q.w;
+        }
+      }
+      tracks.push(t);
+    } else if (/^Hips\.position$/.test(tr.name)) {
       const t = tr.clone();
       for (let i = 0; i < t.values.length; i++) t.values[i] *= k;
       tracks.push(t);

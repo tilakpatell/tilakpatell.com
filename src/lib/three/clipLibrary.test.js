@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { CLIPS, RICK_HIPS, borrowClips, faceAhead, faceForward, forFigure, heading, loadClip, preload, retarget } from './clipLibrary';
+import { CLIPS, RICK_HIPS, borrowClips, faceAhead, faceForward, forFigure, heading, loadClip, preload, restOf, retarget } from './clipLibrary';
 import { SHARED_CLIPS } from '../../components/rickmorty/portal/meshyCast';
 
 const Y = new THREE.Vector3(0, 1, 0);
@@ -66,6 +66,113 @@ describe('borrowing Rick’s clips', () => {
     expect(a.jump.userData.hips).toBe(93.3);
     const none = { loadAsync: vi.fn(async () => Promise.reject(new Error('404'))) };
     expect((await borrowClips(['swim'], { loader: none })).swim).toBeNull();
+  });
+});
+
+// A body down its middle and out one arm, each bone at rest turned as
+// `turns` says ([x, y, z] in radians, about its parent), stood in a scene
+// that itself lies turned: a Meshy file's armature does.
+const BACK = ['Hips', 'Spine02', 'Spine01', 'Spine', 'neck', 'Head'];
+const body = (turns = {}) => {
+  const scene = new THREE.Group();
+  const armature = new THREE.Group();
+  armature.rotation.x = -Math.PI / 2;
+  scene.add(armature);
+  let parent = armature;
+  const bones = {};
+  for (const n of [...BACK, 'LeftShoulder']) {
+    const b = new THREE.Bone();
+    b.name = n;
+    b.rotation.set(...(turns[n] ?? [0, 0, 0]));
+    (n === 'LeftShoulder' ? bones.Spine : parent).add(b);
+    bones[n] = b;
+    if (n !== 'LeftShoulder') parent = b;
+  }
+  scene.updateMatrixWorld(true);
+  return { scene, bones };
+};
+// a clip that holds a body exactly as it stands
+const held = (b, name = 'hold') => {
+  const c = new THREE.AnimationClip(
+    name,
+    1,
+    Object.values(b.bones).map((o) => new THREE.QuaternionKeyframeTrack(`${o.name}.quaternion`, [0, 1], [...o.quaternion.toArray(), ...o.quaternion.toArray()])),
+  );
+  c.userData = { rest: restOf(b.scene) };
+  return c;
+};
+const valuesOf = (c, bone) => new THREE.Quaternion().fromArray(c.tracks.find((t) => t.name === `${bone}.quaternion`).values);
+
+describe('a clip laid on a figure built another way', () => {
+  // (Toby's head: its bone lies a third of a turn off where every other figure's does)
+  const mannequin = () => body({ Hips: [0.25, 0, 0], neck: [0.2, 0, 0], Head: [0.3, 0, 0], LeftShoulder: [0, 0, 1.2] });
+  const toby = () => body({ Spine01: [-0.05, 0, 0], Head: [0.4, -1.3, -1.1], LeftShoulder: [0, 0, 1.4] });
+
+  it('reads a figure’s rest down its back in the space its hips turn in, whatever its scene’s lie', () => {
+    const b = toby();
+    const rest = restOf(b.scene);
+    expect(Object.keys(rest)).toEqual(BACK);
+    // (the hips' own turn about their parent, the armature's lie left out)
+    expect(rest.Hips.angleTo(b.bones.Hips.quaternion)).toBeLessThan(1e-6);
+    const head = BACK.reduce((q, n) => q.multiply(b.bones[n].quaternion), new THREE.Quaternion());
+    expect(rest.Head.angleTo(head)).toBeLessThan(1e-6);
+    expect(restOf(new THREE.Group())).toBeNull();
+    expect(restOf(null)).toBeNull();
+  });
+
+  // (a track keeps its turns in single precision: a thousandth of a radian is exact)
+  it('stands the figure as it was modelled where the clip stands its own body at rest', () => {
+    const from = mannequin();
+    const to = toby();
+    const r = retarget(held(from), 1, 1, restOf(to.scene));
+    for (const n of BACK) expect(valuesOf(r, n).angleTo(to.bones[n].quaternion), n).toBeLessThan(1e-3);
+    // (and verbatim without a rest: the mannequin's stoop, and Toby's head on his shoulder)
+    const plain = retarget(held(from), 1, 1);
+    expect(valuesOf(plain, 'Head').angleTo(to.bones.Head.quaternion)).toBeGreaterThan(1);
+  });
+
+  it('carries the clip’s own turns over, each about the figure’s bone', () => {
+    const from = mannequin();
+    const to = toby();
+    const rest = held(from).userData.rest;
+    // the clip nods its head 0.5 about the world's x, from its rest
+    const nod = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.5);
+    const lie = from.bones.Head.parent.getWorldQuaternion(new THREE.Quaternion());
+    from.bones.Head.quaternion.premultiply(lie.clone().invert().multiply(nod).multiply(lie));
+    const c = held(from);
+    c.userData.rest = rest;
+    const r = retarget(c, 1, 1, restOf(to.scene));
+    const before = to.bones.Head.getWorldQuaternion(new THREE.Quaternion());
+    for (const n of BACK) to.bones[n].quaternion.copy(valuesOf(r, n));
+    to.scene.updateMatrixWorld(true);
+    const turned = to.bones.Head.getWorldQuaternion(new THREE.Quaternion()).multiply(before.invert());
+    expect(turned.angleTo(nod)).toBeLessThan(1e-3);
+  });
+
+  it('leaves an arm where the clip put it, under a chest that stands another way', () => {
+    const from = mannequin();
+    const to = toby();
+    const r = retarget(held(from), 1, 1, restOf(to.scene));
+    for (const n of [...BACK, 'LeftShoulder']) to.bones[n].quaternion.copy(valuesOf(r, n));
+    to.scene.updateMatrixWorld(true);
+    const q = (b) => b.bones.LeftShoulder.getWorldQuaternion(new THREE.Quaternion());
+    expect(q(to).angleTo(q(from))).toBeLessThan(1e-3);
+  });
+
+  it('gives a baked UAL clip the mannequin’s rest, not its file’s', async () => {
+    const loader = { loadAsync: vi.fn(async () => ({ scene: body().scene, animations: [clip(0, 'x')] })) };
+    CLIPS['test.ual'] = { url: '/games/meshy/ual-test.ual.glb' };
+    CLIPS['test.own'] = { url: '/games/meshy/clips-test.own.glb' };
+    try {
+      const [ual, own] = await Promise.all([loadClip('test.ual', { loader }), loadClip('test.own', { loader })]);
+      // (the file's own rest is upright; the mannequin's hips tip forward)
+      expect(own.userData.rest.Hips.angleTo(new THREE.Quaternion())).toBeLessThan(1e-6);
+      expect(ual.userData.rest.Hips.angleTo(new THREE.Quaternion())).toBeGreaterThan(0.2);
+      expect(Object.keys(ual.userData.rest)).toEqual(BACK);
+    } finally {
+      delete CLIPS['test.ual'];
+      delete CLIPS['test.own'];
+    }
   });
 });
 
