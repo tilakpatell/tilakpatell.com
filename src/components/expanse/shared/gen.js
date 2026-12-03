@@ -5,7 +5,9 @@
 // and so three.js with it. A page that loads the nav takes orbits.js, the
 // light face, instead.
 //
-// UNIVERSE, universeOf, hash64 (seed.js: the hash, for the market's rolls); fullSector, placeOf, placeIn (space.js);
+// UNIVERSE, universeOf, rngOf, hash64 (seed.js: a seeded generator, and the
+// hash it seeds from, which the market's rolls take too); fullSector,
+// placeOf, placeIn (space.js);
 // orbitAt, moonAt, bodiesAt, spaceTime (orbits.js); systemReach (systems.js);
 // THING_BASE, THING_CELLS, THING_NEAR, THING_KINDS, thingRow
 // (things.js); SECTOR_EXTRAS, NEBULA_SHOW (extras/index.js); WONDER_KINDS (tables.js); STATION_BASE, stationsOf
@@ -16,9 +18,12 @@
 // ARRIVAL_MAX, ARRIVAL_GARGANTUANS, checkGargantuan (gargantuans.js); CATALOGUE, solidOf,
 // rowSolids, fleetLayout, discRadius, PLANET_SIZE (catalogue.js); EXTRA_HIGH (things.js);
 // EXTRA_LISTS (extras/index.js); kindsIn, nearestOfKind (finder.js); sectorJob,
-// withMoons (job.js: a sector as the worker makes it, and its moons put back)
+// withMoons (job.js: a sector as the worker makes it, and its moons put back);
+// clearOfKeepOuts, HOME_KEEP (keepOuts.js: whether a body there touches no hand-made place, and
+// the radius kept clear round home); ARRIVAL_GIANT, ARRIVAL_SIGHT, arrivalClearings
+// (arrivalGiant.js: lane 4c's giant in the core, and its line of sight from home)
 
-export { UNIVERSE, universeOf, hash64 } from '../gen/seed';
+export { UNIVERSE, hash64, rngOf, universeOf } from '../gen/seed';
 export { fullSector, placeIn, placeOf } from '../gen/space';
 export { bodiesAt, moonAt, orbitAt, spaceTime } from '../gen/orbits';
 export { systemReach } from '../gen/systems';
@@ -35,3 +40,5 @@ export { wormholeExit } from '../gen/extras/stars';
 export { ARRIVAL_BASE, ARRIVAL_GARGANTUANS, ARRIVAL_MAX, GARGANTUAN, GARGANTUAN_FORMS, checkGargantuan, formOf, gargantuanKeeps, gargantuanSectors } from '../gen/gargantuans';
 export { kindsIn, nearestOfKind } from '../gen/finder';
 export { sectorJob, withMoons } from '../gen/job';
+export { HOME_KEEP, clearOfKeepOuts } from '../gen/keepOuts';
+export { ARRIVAL_GIANT, ARRIVAL_SIGHT, arrivalClearings } from '../gen/arrivalGiant';

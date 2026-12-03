@@ -1,0 +1,126 @@
+// The planet flight's face for the universe: the one way the universe reaches
+// the flight. It sits on the flight's island (scripts/lib/flight-island.mjs's
+// ISLAND.files), so it goes when the flight goes; the one file that imports it
+// marks that import and the line that uses it, and with them gone generated
+// planets keep their own look and simply don't land.
+//
+// Light, by a test of its imports: the universe's page loads it, so it reaches
+// only the flight's rows (../flight/rows.js), the spot's query, the sphere's
+// arithmetic, the orbit maps' asker (the bake runs in its worker) and
+// lib/space's variety. Never the flight's planets.js (its EXPANSE makes sectors
+// when it's imported), the bake, the field, the noise or the planet tables.
+// It never makes a spec on the calling thread: the orbit map's worker does.
+//
+//   createFlightLink({ workers, tier = 'mid', maps }) → link (no workers, no maps):
+//     rowFor(of) → the flight's row, or null. `of` is a build's context, the generator's own
+//       rows: { id, row, system } for a planet, and its `planet` too for a moon; for a rogue
+//       world, the lattice's row with its traits' type, { id, row, rogue: true, type }. The
+//       last 128 kept.
+//     landable(of) → a moon, or a planet or rogue whose family isn't a giant's (gas, ringed)
+//     orbit(of) → { map: Promise<map | null>, glow } | null: the map baked from its ground, and
+//       whether what's wet glows (lava). None for a giant, a rogue (the lattice's ball, no body
+//       to wear one), a moon mined out (it wears its own mined look), with no maps, or once
+//       disposed.
+//     release(of): one orbit(of)'s map no longer wanted (its body went before it came): once
+//       no ask waits on it, its bake is let go and its map settles null
+//     cover(of) → '#rrggbb': the colour of the clouds it wears from orbit, so the entry's cloud
+//       is the one you dove through
+//     route(of, { dir, track }) → { to: '/fly/<id>?at=<lat>,<lon>,<bearing>', state: { from:
+//       'universe', row, cover } } | null. dir is the spot and track the way the ship was heading
+//       there, both in the body's own frame; the bearing is clockwise from north. state is plain
+//       data, for the history's state, never stored.
+//     dispose() → its maps go, and their asks with them
+
+import { moonRowOf, rogueRowOf, rowOf, systemRowOf } from '../flight/rows.js';
+import { spotQuery } from '../../../lib/land/flight/spot.js';
+import { frameAt, latLonOfDir } from '../../../lib/land/flight/sphere.js';
+import { createOrbitMaps } from '../../../lib/land/flight/orbitMaps.js';
+import { varietyOf } from '../../../lib/space/variety.js';
+import { familyOf } from '../../../lib/space/worldTables.js';
+import { parseSpaceId } from '../../../lib/space/address.js';
+
+const KEEP = 128;
+const GIANTS = new Set(['gas', 'ringed']);
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+// the row a build's context names, or null for anything else
+function rowOfContext(of) {
+  if (of?.rogue === true) return rogueRowOf(of.row, of.type);
+  if (!of?.row || !of.system || typeof of.row.id !== 'string') return null;
+  if (!of.planet) return rowOf(of.row, of.system);
+  const k = parseSpaceId(of.id)?.moon ?? of.row.k;
+  return Number.isInteger(k) ? moonRowOf(of.planet, systemRowOf(of.system), k) : null;
+}
+
+// clockwise from north, in degrees; north when the track runs straight up or down
+function bearingOf(dir, track) {
+  if (!Array.isArray(track)) return 0;
+  const { east, north } = frameAt(dir);
+  const e = dot(track, east);
+  const n = dot(track, north);
+  if (!(Math.hypot(e, n) > 1e-9 * Math.hypot(track[0], track[1], track[2]))) return 0;
+  return (Math.atan2(e, n) * 180) / Math.PI;
+}
+
+export function createFlightLink({ workers = null, tier = 'mid', maps = workers ? createOrbitMaps({ workers }) : null } = {}) {
+  let open = maps;
+  const kept = new Map(); // id → { row, variety }, the most recent last
+
+  function entry(of) {
+    if (typeof of?.id !== 'string') return null;
+    let e = kept.get(of.id);
+    if (e) kept.delete(of.id);
+    else {
+      const row = rowOfContext(of);
+      if (!row) return null;
+      e = { row, variety: null };
+    }
+    kept.set(of.id, e);
+    while (kept.size > KEEP) kept.delete(kept.keys().next().value);
+    return e;
+  }
+  const varietyFor = (of) => {
+    const e = entry(of);
+    if (!e) return null;
+    e.variety ??= varietyOf(e.row);
+    return e.variety;
+  };
+
+  const rowFor = (of) => entry(of)?.row ?? null;
+
+  function landable(of) {
+    const row = rowFor(of);
+    if (!row) return false;
+    return Boolean(row.parent) || !GIANTS.has(familyOf(row.type));
+  }
+
+  const cover = (of) => varietyFor(of)?.sky.cloudColour ?? null;
+
+  return {
+    rowFor,
+    landable,
+    orbit(of) {
+      // (none for a moon mined out: its look is main's planetLook.js's mined one, stripped dark and cut by
+      // the workings, which the ground a map is baked from knows nothing of)
+      if (!open || of?.rogue || of?.row?.mined === true || !landable(of)) return null;
+      return { map: open.forRow(rowFor(of), tier), glow: varietyFor(of).water?.kind === 'lava' };
+    },
+    release(of) {
+      const row = open && rowFor(of);
+      if (row) open.release(row, tier);
+    },
+    cover,
+    route(of, { dir, track } = {}) {
+      const row = rowFor(of);
+      if (!row || !Array.isArray(dir)) return null;
+      const [lat, lon] = latLonOfDir(dir);
+      const to = `/fly/${row.id}?${spotQuery({ lat, lon, bearing: bearingOf(dir, track) })}`;
+      return { to, state: { from: 'universe', row, cover: cover(of) } };
+    },
+    dispose() {
+      open?.dispose();
+      open = null;
+      kept.clear();
+    },
+  };
+}

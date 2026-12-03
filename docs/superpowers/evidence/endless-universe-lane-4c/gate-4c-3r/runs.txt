@@ -1,0 +1,37 @@
+14:56:28 load 2.05 3.30 3.58 start: tip 886a3f650
+14:56:30 load 2.05 3.28 3.57 server up
+14:56:30 load 2.05 3.28 3.57 start route mid
+16:25:01 load 5.09 4.71 4.40 end route mid exit 1
+16:25:01 load 5.09 4.71 4.40 kept route mid
+16:25:01 load 5.09 4.71 4.40 start route low
+17:57:18 load 3.28 3.42 3.40 end route low exit 1
+17:57:19 load 3.28 3.42 3.40 kept route low
+17:57:19 load 3.28 3.42 3.40 done
+17:57:19 load 3.28 3.42 3.40 cleaned up
+17:58:21 load 1.24 2.81 3.19 start: tip 886a3f650
+17:58:49 load 1.14 2.64 3.12 worktree at 4f88ff3b636053e6816df1795aaef1412645d994
+17:59:04 load 2.01 2.77 3.15 servers up
+17:59:04 load 2.01 2.77 3.15 start pair mid: system,nebula,dive,ground,back,events,link,travel,pick,gas
+18:36:52 load 8.46 8.06 7.20 pair mid tip exit 0
+19:24:27 load 4.29 4.28 4.29 pair mid before exit 1
+19:24:27 load 4.29 4.28 4.29 worktree removed
+19:24:28 load 4.03 4.23 4.27 cleaned up
+19:24:28 switched to the low pair with its own lists
+19:24:31 load 4.03 4.23 4.27 start: tip 886a3f650
+19:24:39 load 3.56 4.12 4.24 worktree at 4f88ff3b636053e6816df1795aaef1412645d994
+19:25:03 load 3.43 4.06 4.22 servers up
+19:25:03 load 3.43 4.06 4.22 start pair low: tip system,nebula,kinds,events,link,travel,dock,pick,life,fights,gas,map; 4f88ff3b6 system,kinds,events,link,travel,dock,pick,life,fights,gas,map
+20:44:58 load 8.55 8.38 8.17 pair low tip exit 1
+20:46:40 load 4.96 7.16 7.75 pair low before exit 1
+20:46:40 load 4.96 7.16 7.75 done
+20:46:40 load 4.96 7.16 7.75 worktree removed
+20:46:41 load 4.96 7.16 7.75 cleaned up
+20:47:22 load 2.39 6.17 7.39 start: tip 886a3f650
+20:47:30 load 2.27 6.08 7.35 worktree at 4f88ff3b636053e6816df1795aaef1412645d994
+20:47:51 load 2.63 5.93 7.28 servers up
+20:47:51 load 2.63 5.93 7.28 start pair low: tip travel,fights,gas; 4f88ff3b6 travel,fights,gas
+21:02:06 load 5.64 7.31 7.56 pair low tip exit 1
+21:02:06 load 5.64 7.31 7.56 pair low before exit 1
+21:02:06 load 5.64 7.31 7.56 done
+21:02:06 load 5.64 7.31 7.56 worktree removed
+21:02:06 load 5.64 7.31 7.56 cleaned up

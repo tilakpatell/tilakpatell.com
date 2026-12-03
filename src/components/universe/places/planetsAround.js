@@ -2,14 +2,16 @@
 // the scene's, through its where(). Pure (no React, DOM or three.js); it
 // reaches the generator, so only the scene imports it.
 //
-// planetsAround(sectors, ship, t, { surveyed }) → [{ id, name, at, color, tags }]: the planets of the
-//   loaded sectors within GEN_MARKS.range, the GEN_MARKS.most nearest first; color their own look's
-//   swatch, tags their traits' (lib/space/traits.js), with 'surveyed' first for one in the log
+// planetsAround(sectors, ship, t, { surveyed }) → [{ id, name, type, at, color, tags }]: the planets of
+//   the loaded sectors within GEN_MARKS.range, the GEN_MARKS.most nearest first; type the glossary's, as
+//   its card's; color their own look's swatch, tags their traits' (lib/space/traits.js), with 'surveyed'
+//   first for one in the log
 
 import { orbitAt } from '../../expanse/shared/gen';
 import { planetSwatch } from '../../../lib/space/planetLook.js';
 import { planetTraits } from './cards';
 import { GEN_MARKS } from './genMarks';
+import { PLACE } from '../words';
 
 const traits = new Map(); // (by id: a planet's traits are its seed's, made once a visit; the last 2,048)
 function tagsOf(p, sys) {
@@ -39,6 +41,6 @@ export function planetsAround(sectors, ship, t = 0, { surveyed = null } = {}) {
   found.sort((a, b) => a.d2 - b.d2 || (a.p.id < b.p.id ? -1 : 1));
   return found.slice(0, GEN_MARKS.most).map(({ p, sys }) => {
     const tags = tagsOf(p, sys);
-    return { id: p.id, name: p.name, at: p.centre ? orbitAt(p, t) : p.at, color: planetSwatch(p), tags: surveyed?.has?.(p.id) ? ['surveyed', ...tags] : tags };
+    return { id: p.id, name: p.name, type: PLACE.planet[p.type], at: p.centre ? orbitAt(p, t) : p.at, color: planetSwatch(p), tags: surveyed?.has?.(p.id) ? ['surveyed', ...tags] : tags };
   });
 }

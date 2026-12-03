@@ -5,23 +5,32 @@
 // sectors the Expanse has loaded and the ship, and says what happened. It
 // stores only the planets you've surveyed: what's been paid is for the visit.
 //
-// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, store }) → { update(state, dt, t), press(state) → boolean,
+// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld })
+//   → { update(state, dt, t), press(state) → boolean,
 //   near() → { id, kind, verb } | null, surveys() → the planets surveyed (ids, newest last), ledger }
 //   store: a localStorage-like store for the surveys' log (lib/space/planetPlay.js), or none
 //   reap({ traits, id, sector }) → the line to say, a planet's harvest into the hold (the market's
 //     harvest.js); reap.ready() → whether there's a hold to take it
-// A generated planet in orbit range is played too (lib/space/planetPlay.js): surveyed, its anomaly
-// probed, its secret moon searched, its hazard braved low in its orbit.
 //   sectors() → an iterable of loaded sectors; pay(what, n) the scene's earning (EARN keys);
 //   say(text) a note on screen; travelling() → true mid-trip (a wormhole throws only by hand)
+//   noteHeld() → true while the scene's one note is another's not to be cut (lane 4c's first minute's
+//   line): a new thing's key waits, and is said once it's down, if the thing is still in reach
+//   follow(row, lead) → boolean: a beacon's first press a visit hands its row and its lead to the
+//   events (lane 4b's: what it leads to, beside it); true, and the event's own note stands for this one's
+//   thrown(row): a wormhole's row as it throws you (lane 4b's: where you came in from, for the map)
+//   trap(row): a trapped derelict salvaged (act's `trap`), as the hold takes it or with no hold, but
+//   never one the hold says is stripped already (lane 4b's: it wakes and turns its guns on you)
 //   update reads and writes the scene's state: shield, hitAt (the regen waits after a drain as
 //   after a hit, but a drain is no hit: no laser, no shake), static (the HUD's scramble), ship
-//   (a wormhole's throw), clock
+//   (a wormhole's throw), clock; its t is the clock the Expanse draws at (the scene's state.spaceT,
+//   0 for less motion), so a planet, a storm or a comet is played where it's drawn
+// A generated planet in orbit range is played too (lib/space/planetPlay.js): surveyed, its anomaly
+// probed, its secret moon searched, its hazard braved low in its orbit.
 
 import { THING_KINDS, moonAt, orbitAt, rowAt, tailOf, thingRow, traitsOf, wormholeExit } from '../../expanse/shared/gen';
 import { planetTraits, traitFacts } from '../places/cards';
 import { LOW, ORBIT, PLAY, addSurvey, hazardDrain, loadSurveys, saveSurveys, surveyPay, verbAt } from '../../../lib/space/planetPlay.js';
-import { THINGS } from '../words';
+import { HOLD, THINGS } from '../words';
 import { beamDirs } from './layout';
 import { SCRAMBLE, STORM, TAIL, act, actionOf, createLedger, inBeam, jetDirs, stormDrain, wormholeThrows } from './rules';
 
@@ -29,7 +38,10 @@ const LOOK = 0.25; // seconds between looks for what's near enough to act on
 const LATTICE_ACTS = new Set(THING_KINDS.map((k, i) => (actionOf(k.kind) ? i : -1)).filter((i) => i >= 0));
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-export function createThingPlay({ sectors, pay, say = () => {}, travelling = () => false, universe, reduced = false, stow = null, store = null, reap = null } = {}) {
+export function createThingPlay({
+  sectors, pay, say = () => {}, travelling = () => false, universe, reduced = false, stow = null,
+  follow = null, thrown = null, trap = null, store = null, reap = null, noteHeld = () => false,
+} = {}) {
   const ledger = createLedger();
   // (the planets round the ship: their traits, made when one is first in orbit range)
   const traitCache = new Map();
@@ -47,6 +59,7 @@ export function createThingPlay({ sectors, pay, say = () => {}, travelling = () 
   let braveFor = 0;
   let looked = 0;
   let near = null; // { id, kind, row, reach }
+  let owed = null; // (the id of the thing in reach whose key is still to be said)
   let inTail = null;
   let tailFor = 0;
 
@@ -152,8 +165,13 @@ export function createThingPlay({ sectors, pay, say = () => {}, travelling = () 
         looked = LOOK;
         const was = near?.id ?? null;
         look(ship, t);
-        // (a new thing in reach: the key, said once)
-        if (near && near.id !== was) say(THINGS.prompt(verbOf(near), near.row.name));
+        // (a new thing in reach: the key, said once; while the note is held, once it's down)
+        if (near && near.id !== was) owed = near.id;
+        if (near?.id !== owed) owed = null;
+        if (owed !== null && !noteHeld()) {
+          owed = null;
+          say(THINGS.prompt(verbOf(near), near.row.name));
+        }
       }
       let draining = false;
       let tail = null;
@@ -180,6 +198,7 @@ export function createThingPlay({ sectors, pay, say = () => {}, travelling = () 
           if (wormholeThrows(r, ship, { travelling: travelling() })) {
             const exit = wormholeExit(r, universe);
             state.ship = { ...s, x: exit.at[0], y: exit.at[1], z: exit.at[2], heading: exit.heading, speed: 0 };
+            thrown?.(r);
             say(THINGS.thrown(exit.key));
             return;
           }
@@ -235,18 +254,22 @@ export function createThingPlay({ sectors, pay, say = () => {}, travelling = () 
       if (!near || !state.ship) return false;
       if (near.kind === 'planet' || near.kind === 'secret') return pressPlanet();
       const traits = traitsOf(near.row);
+      const first = !ledger.paid(near.id); // (read before act marks it)
       const r = act(ledger, { kind: near.kind, id: near.id, traits });
       if (!r) return false;
+      if (near.kind === 'beacon' && first && follow?.(near.row, r.leads)) return true;
       // (mining and salvage go into the hold, the market's, when there is one;
       // its own line said: what it took, the hold full, or the field worked out)
       const id = near.id ?? `${near.sector?.id}:t${near.i}`;
       const stowed = stow?.({ kind: near.kind, id, sector: near.sector, worked: r.pay > 0, name: near.row?.name ?? null }) ?? null;
       if (stowed) {
         say(stowed);
+        if (r.trap && stowed !== HOLD.stripped(near.row?.name ?? null)) trap?.(near.row);
         return true;
       }
       if (r.pay) pay('found', r.pay);
       say(THINGS.did({ ...r, kind: near.kind, name: near.row?.name }));
+      if (r.trap) trap?.(near.row);
       return true;
     },
   };

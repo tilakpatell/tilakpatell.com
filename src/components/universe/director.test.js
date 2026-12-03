@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EVENTS, INTENSITY, PACE, ZONES, canHave, createDirector, withWhere, zoneOf } from './director';
+import { ARRIVAL, EVENTS, INTENSITY, PACE, RETRY, ZONES, canHave, createDirector, tiltOf, withWhere, zoneOf } from './director';
 import { SIDES } from './sides';
 import { regionAt, REGIONS } from './regions';
 import { PLACES } from './deep';
@@ -250,6 +250,173 @@ describe('where you are: a place, a lane or the void', () => {
     }
     expect(found).toBe(3);
     expect(REGIONS.length).toBeGreaterThan(1);
+  });
+});
+
+describe('a place out there', () => {
+  // (today's points: the hand-made places, and three out between the regions)
+  const points = () => {
+    const got = PLACES.slice(0, 12).map((p) => ({ x: p.at[0], y: p.at[1], z: p.at[2] }));
+    for (let a = 0, found = 0; a < 64 && found < 3; a++) {
+      const r = 20000 + (a % 8) * 2500;
+      const x = Math.cos(a * 0.7) * r;
+      const z = Math.sin(a * 0.7) * r;
+      if (regionAt(x, 400, z)) continue;
+      got.push({ x, y: 400, z });
+      found += 1;
+    }
+    return got;
+  };
+
+  it('knows today’s places and void just as before when no system holds them', () => {
+    const pts = points();
+    expect(pts.length).toBe(15);
+    for (const s of pts) expect(zoneOf(s, { regionAt, systemAt: () => null }), `${s.x},${s.z}`).toBe(zoneOf(s, { regionAt }));
+  });
+
+  it('calls a point a generated system holds a place, though no region does', () => {
+    const s = { x: 120000, y: 3000, z: 40000 };
+    expect(regionAt(s.x, s.y, s.z)).toBeFalsy();
+    expect(zoneOf(s, { regionAt })).toBe('void');
+    const asked = [];
+    const systemAt = (x, y, z) => (asked.push([x, y, z]), { id: 'E:1,0:3' });
+    expect(zoneOf(s, { regionAt, systemAt })).toBe('place');
+    expect(asked).toEqual([[s.x, s.y, s.z]]);
+    // (a ship with no height is on the disc)
+    expect(zoneOf({ x: s.x, z: s.z }, { regionAt, systemAt: (x, y) => (y === 0 ? {} : null) })).toBe('place');
+  });
+});
+
+const NEW = ['waylay', 'stranded', 'battle', 'derelict', 'wormhole', 'cometpass', 'stormfront', 'bloom', 'trader', 'migration', 'tidal', 'treasure', 'smuggler'];
+const OUT_THERE = ['flare', 'meteors', 'leviathan', 'minefield', 'escort', 'eclipse', 'rift', 'convoy', 'bounty'];
+const everywhere = { sun: true, near: ['open', 'jump', 'station', 'derelict', 'blackhole', 'merchant', 'police'] };
+
+describe('every event, everywhere', () => {
+  it('has at least fifteen kinds: today’s and thirteen new', () => {
+    expect(Object.keys(EVENTS).length).toBe(30);
+    for (const id of [...OUT_THERE, ...NEW]) expect(EVENTS[id], id).toBeTruthy();
+  });
+
+  it('says of each how big it is, whether it is gentle, whether it holds the director and how long it lasts', () => {
+    for (const [id, e] of Object.entries(EVENTS)) {
+      for (const k of ['big', 'gentle', 'holds']) expect(typeof e[k], `${id} ${k}`).toBe('boolean');
+      expect(e.lasts[0], id).toBeGreaterThan(0);
+      expect(e.lasts[1], id).toBeGreaterThanOrEqual(e.lasts[0]);
+      if (e.gentle) expect(e.heat, id).toBe(0);
+    }
+    for (const id of ['hunt', 'destroyer', 'waylay', 'battle', 'stranded', 'derelict', 'smuggler', 'stormfront', 'tidal', 'migration']) expect(EVENTS[id].big, id).toBe(true);
+    for (const id of ['convoy', 'comet', 'trader', 'bloom', 'leviathan']) expect(EVENTS[id].gentle, id).toBe(true);
+  });
+
+  it('brings none of the new ones to a side alone, so a side picks as it always has', () => {
+    for (const side of Object.values(SIDES)) for (const id of NEW) expect(canHave(side, EVENTS[id]), `${side.id} ${id}`).toBe(false);
+    for (const side of Object.values(SIDES)) expect(canHave(withWhere(side, { near: [] }), EVENTS.escort)).toBe(canHave(side, EVENTS.escort));
+  });
+
+  it('brings each new one where the scene says it may be', () => {
+    for (const side of Object.values(SIDES)) for (const id of NEW) expect(canHave(withWhere(side, everywhere), EVENTS[id]), `${side.id} ${id}`).toBe(true);
+    expect(canHave(withWhere(SIDES.starwars, { near: ['open', 'merchant'] }), EVENTS.trader)).toBe(false);
+  });
+
+  it('never starts a big one while a big one is going', () => {
+    const got = run(createDirector({ rand: seeded(13) }), 6000, { side: withWhere(SIDES.starwars, everywhere), big: true, zone: 'void' });
+    expect(got.length).toBeGreaterThan(40);
+    for (const { e } of got) expect(EVENTS[e].big, e).toBe(false);
+  });
+
+  it('tilts toward what a system is dangerous for, and a bloom toward a nebula', () => {
+    expect(tiltOf('stormfront', { hazard: 'storm' })).toBe(3);
+    expect(tiltOf('stranded', { hazard: 'pirates' })).toBe(2);
+    expect(tiltOf('smuggler', { hazard: 'pirates' })).toBe(1.5);
+    expect(tiltOf('bloom', { near: ['open', 'nebula'] })).toBe(2);
+    for (const id of Object.keys(EVENTS)) expect(tiltOf(id), id).toBe(1);
+  });
+
+  it('picks by the tilted weights', () => {
+    // three equal rows and a rand that always gives 0.55: 0.55 of 3 lands in
+    // the second row; tilted, 0.55 of 1 + 1 + 2 lands in the third
+    const row = { needs: null, weight: 1, heat: 0, zones: null, big: false, gentle: false, holds: false, lasts: [1, 1] };
+    const events = { a: row, b: row, stranded: row };
+    const first = (hazard) => run(createDirector({ rand: () => 0.55, events }), 60, { side: SIDES.starwars, hazard })[0].e;
+    expect(first(null)).toBe('b');
+    expect(first('pirates')).toBe('stranded');
+  });
+
+  it('tells what it would allow, as it would choose', () => {
+    const d = createDirector({ rand: seeded(3) });
+    const side = withWhere(SIDES.starwars, everywhere);
+    expect(d.allows('hunt', { side, zone: 'place' })).toBe(true);
+    expect(d.allows('hunt', { side, zone: 'place', calm: true })).toBe(false);
+    expect(d.allows('hunt', { side, zone: 'place', big: true })).toBe(false);
+    expect(d.allows('wormhole', { side, zone: 'place' })).toBe(false);
+    d.noted('waylay');
+    expect(run(d, 200, { side, zone: 'void' })[0]?.e).not.toBe('waylay');
+  });
+
+  it('takes back a pick the scene couldn’t start, and soon brings something else', () => {
+    const d = createDirector({ rand: seeded(9) });
+    const side = withWhere(SIDES.starwars, everywhere);
+    const [first] = run(d, 60, { side, zone: 'void' }); // (PACE.first is 30 to 50 s, the gap 45 or more: one pick)
+    d.refused(first.e);
+    const next = run(d, RETRY.after + 0.5, { side, zone: 'void' });
+    expect(next).toHaveLength(1);
+    expect(next[0].e).not.toBe(first.e);
+    const later = run(d, RETRY.bar - RETRY.after - 1, { side, zone: 'void' });
+    for (const { e } of later) expect(e).not.toBe(first.e);
+  });
+});
+
+describe('the arrival’s first minute', () => {
+  it('brings something gentle in it, from 100 seeds and every side, and nothing that comes after you', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      for (const side of Object.values(SIDES)) {
+        for (const zone of ['void', 'place']) {
+          const d = createDirector({ rand: seeded(seed) });
+          d.arrive();
+          const got = run(d, ARRIVAL.gentle, { side: withWhere(side, everywhere), zone });
+          expect(got.length, `${seed} ${side.id} ${zone}`).toBeGreaterThan(0);
+          for (const { e } of got) expect(EVENTS[e].gentle && !EVENTS[e].big, `${seed} ${e}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('holds a forced ambush till the minute is out, then brings it', () => {
+    const d = createDirector({ rand: seeded(5) });
+    d.arrive();
+    d.soon('hunt');
+    const got = run(d, 90, { side: withWhere(SIDES.starwars, everywhere), zone: 'place' });
+    expect(got.find((g) => g.e === 'hunt')?.t).toBeGreaterThanOrEqual(ARRIVAL.gentle);
+    expect(d.arriving).toBe(false);
+  });
+});
+
+describe('what comes another way, and a table of its own', () => {
+  it('holds a forced big one while a big one runs, and brings it once that is over', () => {
+    const d = createDirector({ rand: seeded(4) });
+    const side = withWhere(SIDES.starwars, everywhere);
+    d.soon('hunt');
+    expect(run(d, 20, { side, zone: 'place', big: true }).map((g) => g.e)).not.toContain('hunt');
+    expect(d.update(0.5, { side, zone: 'place' })).toBe('hunt');
+  });
+
+  it('counts a noted event as the last, and waits a whole gap after it', () => {
+    const d = createDirector({ rand: seeded(6) });
+    const side = withWhere(SIDES.starwars, everywhere);
+    run(d, 10, { side, zone: 'void' });
+    d.noted('waylay');
+    const got = run(d, 300, { side, zone: 'void' });
+    expect(got[0].t).toBeGreaterThanOrEqual(PACE.gap[0] - 0.5);
+    expect(got[0].e).not.toBe('waylay');
+  });
+
+  it('reads a row without the new columns (the galaxy’s own) as neither big nor gentle', () => {
+    const events = { escort: { needs: null, weight: 1, heat: 0 }, comet: EVENTS.comet };
+    const big = run(createDirector({ rand: seeded(8), events }), 3000, { side: SIDES.starwars, big: true }).map((g) => g.e);
+    expect(big).toContain('escort');
+    const d = createDirector({ rand: seeded(8), events });
+    d.arrive();
+    for (const { e } of run(d, ARRIVAL.gentle, { side: SIDES.starwars })) expect(e).toBe('comet');
   });
 });
 

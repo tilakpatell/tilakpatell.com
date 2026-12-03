@@ -1,0 +1,103 @@
+{
+  "first": {
+    "wall": 166,
+    "plan": {
+      "kind": "arrival"
+    },
+    "spawned": {
+      "x": 782.35,
+      "y": 256.32,
+      "z": 300.03,
+      "heading": 1.2046
+    },
+    "at": {
+      "x": 782.35,
+      "y": 256.32,
+      "z": 300.03,
+      "heading": 1.2046
+    },
+    "sunDist": 876.2,
+    "line": {
+      "text": "The home system: my pages round the sun, with Tempest rising behind them",
+      "from": 116.7865,
+      "until": 122.7865
+    },
+    "glOn": 116.7705,
+    "lag": 0.016,
+    "framesTo": 0,
+    "set": {
+      "text": "The home system: my pages round the sun, with Tempest rising behind them",
+      "wall": 119.022
+    },
+    "cleared": {
+      "text": "",
+      "wall": 124.432
+    },
+    "painted": 3,
+    "onScreen": 5.41,
+    "frameGapMedian": 1.5160000000000053,
+    "framesAroundLine": [
+      116.656,
+      118.723,
+      120.639,
+      122.639,
+      124.322,
+      125.806,
+      127.322,
+      128.805,
+      130.256,
+      131.955
+    ],
+    "prompts": [
+      {
+        "text": "",
+        "wall": 0.804
+      },
+      {
+        "text": "The home system: my pages round the sun, with Tempest rising behind them",
+        "wall": 119.022
+      },
+      {
+        "text": "",
+        "wall": 124.432
+      },
+      {
+        "text": "JJump · Mesnomserux",
+        "wall": 125.875
+      }
+    ],
+    "crossing": {
+      "clock": 1.0160000000000005,
+      "wall": 149.0823000000119,
+      "id": 2
+    },
+    "crossAge": 1.016,
+    "before": {
+      "clock": 0.916,
+      "wall": 145.69
+    },
+    "born": {
+      "clock": 0,
+      "wall": 30.74019999998808,
+      "kind": "arrival"
+    },
+    "named": {
+      "clock": 0.316,
+      "wall": 127.33259999999404,
+      "how": "named"
+    },
+    "groups": [
+      {
+        "id": 2,
+        "alive": 4,
+        "t": 0.002,
+        "lead": [
+          658.93,
+          229.98,
+          356.87
+        ]
+      }
+    ]
+  },
+  "errors": []
+}

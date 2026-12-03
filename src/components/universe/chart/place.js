@@ -3,17 +3,34 @@
 // A mark is
 //   { id, kind, name, at: [x, y, z], priority, color,
 //     levels: ['system' | 'neighbourhood' | 'universe', …],
-//     shape?: 'dot' | 'cloud' | 'hole' | 'star' | 'portal' | 'sun' | 'pilot' | 'fight',
-//     reach?, pickable? }
-// An empty name has no label; ids are unique on a chart. Lane 6b adds the
-// generated places, the events and the pilots everywhere as more marks with
-// their own levels, through no other door: nothing here changes for them.
+//     shape?: 'dot' | 'cloud' | 'hole' | 'star' | 'portal' | 'sun' | 'pilot' | 'fight' | 'traffic' | 'event',
+//     reach?, pickable?, generated?, pinned? }
+// An empty name has no label; ids are unique on a chart. Lane 6b's generated
+// places, events, traffic and way back are more marks with their own levels,
+// through this door and two options more: `pin` for the way back and the
+// places you know past the rim, and `yields` for the generated places, which
+// give way to the hand-made core.
 // Names are laid out by chartLabels.js, the nav map's own placer, highest
 // priority first; a name with no clear side is left off (its dot stays).
 // Pure: sector maths through lib/space/address.js.
 //
 // labelSize(name, fontPx) → [w, h]
-// placeMarks(view, marks, frame, { level, keep, fontPx, scale, sides, avoid, levels, measure, height, obstacles, dot, gap }) → [{ id, mark, x, y, footX, footY, size, side, dx, dy, edge, depth }]
+// placeMarks(view, marks, frame, { level, keep, pin, yields, over, cover, quiet, text, fontPx, scale, sides, avoid, levels, measure, height, obstacles, dot, gap }) → [{ id, mark, x, y, footX, footY, size, side, dx, dy, edge, depth, under }]
+//   keep: ids drawn whatever the level and range, pinned to the rim past
+//     it, and named first. pin: the same, but named at its own priority, so
+//     it never takes a kept one's room. avoid: the ships, [{ x, y, r }],
+//     each a box r px each way (14 unless given) that no name goes on.
+//     yields(mark): the marks that give
+//     way to the rest (never a kept one): the rest are named first as if
+//     they weren't there; `under` says a yielding dot sits under one of
+//     their names that cover(mark) allows, or the dot of one that over(mark)
+//     allows (every one without them), and such a one is given no name, only
+//     the side a hover shows it on; then the other yielding ones are named,
+//     clear of all the rest's names and every dot. quiet: ids left unnamed
+//     (the nav map's names thinned out): given no side, and no name keeps
+//     clear of their dots, but their lights are drawn, so a yielding dot on
+//     one is under it all the same. text(mark): the words its name shows,
+//     as measure() measures them (its name unless given).
 // placeShip(view, ship, frame) → { x, y, angle, edge }
 // sectorGrid(view, n) → [{ key, at: [sx, sy, sz], ring, points: [[u, v], …], corner: [u, v] }]
 // ringOn(view, centre, radius, n) → [[u, v], …]
@@ -33,47 +50,91 @@ const byPriority = (keep) => (a, b) => {
   return pb - pa || (a.mark.id < b.mark.id ? -1 : a.mark.id > b.mark.id ? 1 : 0);
 };
 
+// a placed mark's dot as a box, in the chart's pixels: its middle ± 8 (the nav map's 16 px dot)
+const DOT_HALF = 8;
+const dotBox = (p, scale) => ({ x0: p.x * scale - DOT_HALF, y0: p.y * scale - DOT_HALF, x1: p.x * scale + DOT_HALF, y1: p.y * scale + DOT_HALF });
+const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+// (a ship in `avoid`, { x, y, r }: a box r px each way that no name goes on, 14 unless it says: the nav map's
+// ring and hull are bigger, and NavChart.jsx gives its own)
+const SHIP_BOX = 14;
+
 export function placeMarks(view, marks, frame, opts = {}) {
-  const { level = levelOf(view.range), fontPx = 11, scale = 1, sides, avoid = [], levels = true, measure = null, height = null, obstacles = [], dot, gap } = opts;
+  const { level = levelOf(view.range), fontPx = 11, scale = 1, sides, avoid = [], levels = true, measure = null, height = null, obstacles = [], dot, gap, yields = null, over = null, cover = null, text = (mark) => mark.name ?? '' } = opts;
   const keep = new Set((opts.keep ?? []).filter(Boolean));
+  const pin = new Set((opts.pin ?? []).filter(Boolean));
+  const quiet = new Set(opts.quiet ?? []);
+  const loud = (p) => !quiet.has(p.id);
   const out = [];
   for (const mark of marks) {
-    const kept = keep.has(mark.id);
-    if (!kept && levels && !mark.levels.includes(level)) continue;
+    const stays = keep.has(mark.id) || pin.has(mark.id);
+    if (!stays && levels && !mark.levels.includes(level)) continue;
     const p = project(view, mark.at);
-    if (!kept && !p.inside) continue;
+    if (!stays && !p.inside) continue;
     // (in range across but drawn past the rim, far above or below: held at the rim, on its stem)
-    const at = toFrame(frame, [p.u, p.v], { pin: kept || p.inside });
-    const foot = toFrame(frame, p.foot, { pin: kept || p.inside });
+    const at = toFrame(frame, [p.u, p.v], { pin: stays || p.inside });
+    const foot = toFrame(frame, p.foot, { pin: stays || p.inside });
     // (a mark pinned from off the chart stands on no stem: its foot is off the chart too)
     const footAt = at.edge && foot.edge ? at : foot;
-    out.push({ id: mark.id, mark, x: at.x, y: at.y, footX: footAt.x, footY: footAt.y, size: reachOn(view, mark.at, mark.reach ?? 0) * frame.r, side: null, dx: 0, dy: 0, edge: at.edge, depth: p.depth });
+    out.push({ id: mark.id, mark, x: at.x, y: at.y, footX: footAt.x, footY: footAt.y, size: reachOn(view, mark.at, mark.reach ?? 0) * frame.r, side: null, dx: 0, dy: 0, edge: at.edge, depth: p.depth, under: false });
   }
-  // the names, highest priority first, clear of one another, of every dot and of the ship
-  const named = out.filter((p) => p.mark.name).sort(byPriority(keep));
   const h = height ?? labelSize('', fontPx)[1];
-  const size = frame.w * scale;
-  const ships = avoid.map(({ x, y }) => ({ x0: (x - 14) * scale, y0: (y - 14) * scale, x1: (x + 14) * scale, y1: (y + 14) * scale }));
-  const sideOf = placeLabels(
-    [...named.map((p) => ({ id: p.id, x: p.x * scale, y: p.y * scale, text: p.mark.name })), ...out.filter((p) => !p.mark.name).map((p) => ({ id: p.id, x: p.x * scale, y: p.y * scale, text: '', label: false }))],
-    {
-      size,
-      measure: measure ?? ((t) => labelSize(t, fontPx)[0]),
-      height: h,
-      obstacles: [...ships, ...obstacles],
-      ...(dot === undefined ? {} : { dot }),
-      ...(gap === undefined ? {} : { gap }),
-      ...(frame.shape === 'box' ? { box: { x0: 0, y0: 0, x1: frame.w * scale, y1: frame.h * scale } } : {}),
-      ...(sides ? { sides } : {}),
-    },
-  );
-  for (const p of named) {
-    const l = sideOf.get(p.id);
-    if (!l) continue;
-    p.dx = l.dx;
-    p.dy = l.dy;
-    p.side = l.off ? null : l.side;
+  const ships = avoid.map(({ x, y, r = SHIP_BOX }) => ({ x0: (x - r) * scale, y0: (y - r) * scale, x1: (x + r) * scale, y1: (y + r) * scale }));
+  const settings = {
+    size: frame.w * scale,
+    measure: measure ?? ((t) => labelSize(t, fontPx)[0]),
+    height: h,
+    ...(dot === undefined ? {} : { dot }),
+    ...(gap === undefined ? {} : { gap }),
+    ...(frame.shape === 'box' ? { box: { x0: 0, y0: 0, x1: frame.w * scale, y1: frame.h * scale } } : {}),
+    ...(sides ? { sides } : {}),
+  };
+  const item = (p, label = true) => ({ id: p.id, x: p.x * scale, y: p.y * scale, text: text(p.mark), ...(label ? {} : { label: false }) });
+  // the names, highest priority first, clear of one another, of every dot and of the ship
+  // (`hidden`: named marks given only the side a hover shows their name on)
+  const name = (named, dots, more, hidden = []) => {
+    const sideOf = placeLabels([...named.map((p) => item(p)), ...hidden.map((p) => item(p, false)), ...dots.map((p) => ({ ...item(p, false), text: '' }))], { ...settings, obstacles: [...ships, ...obstacles, ...more] });
+    for (const p of [...named, ...hidden]) {
+      const l = sideOf.get(p.id);
+      if (!l) continue;
+      p.dx = l.dx;
+      p.dy = l.dy;
+      p.side = l.off ? null : l.side;
+    }
+    return sideOf;
+  };
+  const gives = yields ? out.filter((p) => !keep.has(p.id) && yields(p.mark)) : [];
+  if (!gives.length) {
+    name(out.filter((p) => p.mark.name && loud(p)).sort(byPriority(keep)), out.filter((p) => !p.mark.name), []);
+    return out;
   }
+  // Two passes, not one with the yielding marks ranked lower: in one, their
+  // dots are among the items from the start, and every name keeps clear of
+  // every dot, so a crowd of them round a hand-made place takes the sides its
+  // name had. So the rest are named first as if they weren't there...
+  const giving = new Set(gives);
+  const rest = out.filter((p) => !giving.has(p));
+  const sideOf = name(rest.filter((p) => p.mark.name && loud(p)).sort(byPriority(keep)), rest.filter((p) => !p.mark.name), []);
+  const boxes = [];
+  const hides = []; // (the rest's names `cover` allows, and the dots of those `over` allows, a quiet one's too: its light is drawn)
+  for (const p of rest) {
+    const l = p.mark.name && loud(p) ? sideOf.get(p.id) : null;
+    const box = l && !l.off ? { x0: p.x * scale + l.dx, y0: p.y * scale + l.dy, x1: p.x * scale + l.dx + l.w, y1: p.y * scale + l.dy + l.h } : null;
+    if (box) {
+      boxes.push(box);
+      if (!cover || cover(p.mark)) hides.push(box);
+    }
+    if (!over || over(p.mark)) hides.push(dotBox(p, scale));
+  }
+  // ...a yielding dot on one of those names or dots is under it (the nav map hides it till it's hovered)...
+  for (const p of gives) {
+    const b = dotBox(p, scale);
+    p.under = hides.some((o) => meets(b, o));
+  }
+  // ...then the yielding ones, clear of the rest's names and every other dot. One under the rest is
+  // given no name (it would take room unseen), only the side a hover shows it on.
+  const shown = gives.filter((p) => p.mark.name && !p.under && loud(p)).sort(byPriority(keep));
+  const hidden = gives.filter((p) => p.mark.name && p.under && loud(p));
+  name(shown, [...rest.filter(loud), ...gives.filter((p) => !p.mark.name)], boxes, hidden);
   return out;
 }
 

@@ -2,12 +2,14 @@
 // A browser check of the map's connections (Universe.jsx, NavMap.jsx): with
 // the dev server up (npx vite --port 5173) and Chrome at $CHROME:
 //   OUT=/tmp/shots node scripts/links-check.mjs
+// (BASE says which server, http://localhost:5173 by default)
 // A link out to a wonder starts the ship beside it; a star system picked on
 // the nav map goes to the gate and on through into the galaxy; the grand
 // tour starts, says where it's up to, and Escape stops it.
 import { chromium } from 'playwright-core';
 
 const out = process.env.OUT ?? '.';
+const BASE = (process.env.BASE ?? 'http://localhost:5173').replace(/\/$/, '');
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/google/chrome/chrome', args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
 const errors = [];
 const problems = [];
@@ -27,7 +29,7 @@ const open = async (hash, drive = 'hyper') => {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await page.goto(`http://localhost:5173/?quality=low#${hash}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${BASE}/?quality=low#${hash}`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship, null, { timeout: 180000 });
   await page.waitForTimeout(2000);
   return page;

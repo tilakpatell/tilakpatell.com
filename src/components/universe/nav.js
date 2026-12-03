@@ -34,7 +34,7 @@
 // those pages may grow by. A generated place is timed by places/trip.js's
 // formula, and a jump to one is a jump like any other.
 
-import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, forward, goalAt, headingTo, isGoal, parkAt, step } from './ship';
+import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, forward, goalAt, headingTo, isGoal, noseOf, parkAt, step } from './ship';
 import { PORTALS, portalById, portalHit, transit } from './portals';
 import { MAW, parkNear } from './maw';
 import { WONDERS, reachOf } from './deep';
@@ -311,23 +311,29 @@ export function riftExit(fromId = null, rand = Math.random, sector = 'main', saw
 
 // Where a rift opens: ahead of the ship and off to one side, at its height,
 // the nearest spot of a few (RIFT_AHEAD out, either side) that's clear of
-// anything solid by RIFT_CLEAR past its surface; null if none is (the ship
-// is in a crowd). `rand` picks which side comes first.
+// anything solid (`solids`: the hand-made map's, unless it's given the ones
+// round you) by RIFT_CLEAR past its surface; null if none is (the ship is in
+// a crowd). `rand` picks which side comes first. A ship climbing or diving
+// has it ahead along its nose, off to the side level across it (lanes.js's
+// noseFrame, built here from the nose: nav.js loads with ⌘K, lanes.js needn't)
 export const RIFT_R = 4;
 const RIFT_AHEAD = [35, 55, 80];
 const RIFT_SIDE = 12;
 const RIFT_CLEAR = RIFT_R + 6;
-export function riftSpot(ship, rand = Math.random) {
+export function riftSpot(ship, rand = Math.random, solids = SOLIDS) {
   const [fx, fz] = forward(ship.heading);
   const rx = -fz;
   const rz = fx;
+  const nose = ship.pitch ? noseOf(ship) : null;
+  const level = nose && Math.abs(nose[1]) <= 0.99 ? Math.hypot(nose[0], nose[2]) : 0;
+  const right = level ? [-nose[2] / level, 0, nose[0] / level] : [rx, 0, rz];
   const first = rand() < 0.5 ? -1 : 1;
   for (const ahead of RIFT_AHEAD) {
     for (const side of [first, -first]) {
-      const x = ship.x + fx * ahead + rx * side * RIFT_SIDE;
-      const z = ship.z + fz * ahead + rz * side * RIFT_SIDE;
-      const y = ship.y;
-      if (SOLIDS.some((o) => Math.hypot(x - o.at[0], y - o.at[1], z - o.at[2]) < o.r + RIFT_CLEAR)) continue;
+      const [x, y, z] = nose
+        ? [0, 1, 2].map((i) => [ship.x, ship.y, ship.z][i] + nose[i] * ahead + right[i] * side * RIFT_SIDE)
+        : [ship.x + fx * ahead + rx * side * RIFT_SIDE, ship.y, ship.z + fz * ahead + rz * side * RIFT_SIDE];
+      if (solids.some((o) => Math.hypot(x - o.at[0], y - o.at[1], z - o.at[2]) < o.r + RIFT_CLEAR)) continue;
       return [x, y, z];
     }
   }
@@ -357,9 +363,14 @@ export function distanceTo(ship, id, opts = {}) {
 // (in another sector: into the portal, through, and on from the far end; a
 // jump goes to the portal, and the hyperdrive's charging by the far side, so
 // on from there at super speed)
-// (a leg the autopilot doesn't fly within `limit` seconds, and a generated
-// place on the pulse drive, are timed by places/trip.js's formula instead:
-// a far trip has a time, not a dash)
+// (a leg places/trip.js's formula puts past `limit` seconds, a leg the
+// autopilot doesn't fly within them, and a generated place on the pulse
+// drive are timed by the formula instead: a far trip has a time, not a dash.
+// The formula comes first, so a far leg is never flown: spec F times a long
+// trip by the formula, not the 150 s simulation, and the nav map's side
+// panel times its pick on two drives every two seconds, which flown is 4,500
+// steps of the autopilot a drive, about 70 ms each. A leg the formula puts
+// within `limit` is flown as before.)
 export const TRANSIT = 0.6; // seconds through a portal (the flash)
 export function tripTime(ship, id, drive = 'super', { limit = 150, dt = 1 / 30, ...look } = {}) {
   id = goalOf(id);
@@ -373,9 +384,10 @@ export function tripTime(ship, id, drive = 'super', { limit = 150, dt = 1 / 30, 
     if (drive === 'hyper') first = HYPER.length;
     else {
       const park = parkFor(leg, [ship.x, ship.z]);
+      const est = longTrip(ship, park, drive);
       const od = driveById(drive).od;
       let s = { ...ship };
-      for (let t = 0; t < limit && !out; t += dt) {
+      for (let t = 0; est <= limit && t < limit && !out; t += dt) {
         const next = step(s, autopilot(s, leg, park, undefined, od).input, dt).ship;
         if (portalHit(s, next) === leg) {
           first = t + dt;
@@ -383,7 +395,7 @@ export function tripTime(ship, id, drive = 'super', { limit = 150, dt = 1 / 30, 
         }
         s = next;
       }
-      if (!out) first = Math.max(limit, longTrip(ship, park, drive));
+      if (!out) first = Math.max(limit, est);
     }
     out ??= transit({ ...ship, x: p.at[0], y: p.at[1], z: p.at[2], speed: 0 }, leg)?.ship;
     if (!out) return null;
@@ -393,7 +405,8 @@ export function tripTime(ship, id, drive = 'super', { limit = 150, dt = 1 / 30, 
   if (drive === 'hyper') return HYPER.length;
   const park = parkFor(id, [ship.x, ship.z], look);
   if (!park) return null;
-  if (dest) return longTrip(ship, park, drive);
+  const est = longTrip(ship, park, drive);
+  if (dest || est > limit) return est;
   const od = driveById(drive).od;
   let s = { ...ship };
   for (let t = 0; t < limit; t += dt) {
@@ -401,7 +414,7 @@ export function tripTime(ship, id, drive = 'super', { limit = 150, dt = 1 / 30, 
     if (a.done) return t;
     s = step(s, a.input, dt).ship;
   }
-  return Math.max(limit, longTrip(ship, park, drive));
+  return Math.max(limit, est);
 }
 
 // "8 s", "1 min 5 s", or a dash

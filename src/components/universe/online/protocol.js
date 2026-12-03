@@ -116,6 +116,10 @@ export const STALE_MS = 2500; // a ship with no pose this long is hidden
 export const TRIP_HOLD_MS = 10000;
 export const PACK_MS = 200; // how often the hunters after you go out
 export const PACK_MAX = 8; // hunters in one of those, at most
+// further than this from where its pilot was last seen, a hunter is no
+// hunter of theirs (they fly within hunterRules.js's LOSE.far of their
+// quarry, and come in from a few hundred off)
+export const PACK_NEAR = 4000;
 export const PUNCH_MAX = 24; // hits one shot is worth on a hunter, at most (a heavy round, weapons.js, from a fusion-fitted ship)
 export const DAMAGE = 10; // a bolt from another pilot (a hunter's laser is 12)
 export const DAMAGE_MAX = 30; // a heavy round from another pilot (weapons.js)
@@ -345,18 +349,19 @@ export function writePack(list) {
 
 // a pack as it came in: [{ id, kind, x, y, z, vx, vy, vz, hp }] (none: they're
 // gone), or null if it isn't one. A hunter of a kind there isn't, or that's
-// there twice, is left out; no more than PACK_MAX are taken.
-export function readPack(data) {
+// there twice, is left out; no more than PACK_MAX are taken. It may be
+// anywhere in the universe, at any height, as a shot may; with `from` (its
+// pilot's last pose), one further than PACK_NEAR from them is left out too.
+export function readPack(data, from = null) {
   if (!Array.isArray(data)) return null;
   const out = [];
   for (const h of data.slice(0, PACK_MAX)) {
     if (!Array.isArray(h) || h.length < 9) continue;
     const id = num(h[0], 1, 1e9);
     const kind = typeof h[1] === 'string' && Object.hasOwn(HUNTERS, h[1]) ? h[1] : null;
-    const x = num(h[2], -FAR, FAR);
-    const y = num(h[3], -1300, 1300);
-    const z = num(h[4], -FAR, FAR);
+    const [x, y, z] = [h[2], h[3], h[4]].map((v) => num(v, -1e12, 1e12));
     if (id === null || !Number.isInteger(id) || !kind || x === null || y === null || z === null || out.some((o) => o.id === id)) continue;
+    if (from && Math.hypot(x - from.x, y - from.y, z - from.z) > PACK_NEAR) continue;
     out.push({ id, kind, x, y, z, vx: num(h[5], -80, 80) ?? 0, vy: num(h[6], -80, 80) ?? 0, vz: num(h[7], -80, 80) ?? 0, hp: Math.max(1, Math.floor(num(h[8], 1, 99) ?? 1)) });
   }
   return out;

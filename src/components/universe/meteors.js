@@ -7,17 +7,25 @@
 //
 // stormPlan(lane, rand, n) → [{ at, vel, size }] is pure (tested): where
 // each rock starts and how it goes.
-// createMeteors(parent, { small, tier }) → { storm(ship, rand) → boolean,
+// createMeteors(parent, { small, tier }) → { storm(ship, rand, solids, { lane, look, damage, n }) → boolean,
 //   update(dt, ship) → events, hit(from, to) → { at, size } | null, targets,
 //   count, clear(), dispose() }
 // Events: { type: 'meteor', damage }. Points are in `parent`'s space.
+// `solids` are what its lane keeps clear of: the map's, unless it's handed
+// the frame's (a generated planet or station among them). Handed a `lane`,
+// it runs that (the caller's: a comet's ice, a black hole's debris,
+// events/playSweeps.js), `n` of them (as many as it holds, at most); `look`
+// 'ice' is pale ice (a draw of its own beside the rock's, nothing drawn at
+// rest), each shard a hit of `damage`, else METEOR's.
 
 import * as THREE from 'three';
 import { meteorLane } from './lanes';
+import { SOLIDS } from './ship';
 import { rock } from './belt';
 import { rockHook } from '../../lib/three/rock';
 
 const METEOR = { count: 24, speed: [12, 16], size: [0.25, 0.7], spread: 40, across: 4, up: 3, damage: 8, life: 30 };
+const ICE = { count: 36, small: 24, color: '#d6ecf7', roughness: 0.35, metalness: 0.05 }; // (a comet's shower: more and smaller to the eye, pale)
 const SHIP_R = 0.3; // how close a rock must come to the ship's way to hit it, plus its size
 const BOLT_R = 0.12; // and a bolt to a rock, plus the rock's size
 
@@ -60,6 +68,7 @@ const segmentDistance = (a, b, c) => {
 
 export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
   const MAX = small ? 16 : METEOR.count;
+  const ICE_MAX = small ? ICE.small : ICE.count;
   const geo = rock(4242);
   // (stone, pitted on high and mid: lib/three/rock)
   const mat = rockHook(new THREE.MeshStandardMaterial({ color: '#8a7f72', roughness: 0.95, metalness: 0.04, flatShading: true }), { tier });
@@ -68,6 +77,14 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
   mesh.frustumCulled = false;
   mesh.name = 'meteors';
   parent.add(mesh);
+  // (ice: the same shapes, pale and glossier, no pitting: its own draw while there's any)
+  const iceMat = new THREE.MeshStandardMaterial({ color: ICE.color, roughness: ICE.roughness, metalness: ICE.metalness, flatShading: true });
+  const ice = new THREE.InstancedMesh(geo, iceMat, ICE_MAX);
+  ice.count = 0;
+  ice.visible = false; // (an instanced mesh of none is still a draw: shown only while it has shards)
+  ice.frustumCulled = false;
+  ice.name = 'meteors ice';
+  parent.add(ice);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
@@ -81,13 +98,19 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
   let seen = false;
 
   const draw = () => {
-    mesh.count = live.length;
-    live.forEach((r, i) => {
+    let rocks = 0;
+    let shards = 0;
+    for (const r of live) {
       q.setFromEuler(e.set(r.spin[0] * clock, r.spin[1] * clock, r.spin[2] * clock));
       sc.setScalar(r.size);
-      mesh.setMatrixAt(i, m.compose(r.at, q, sc));
-    });
+      if (r.ice) ice.setMatrixAt(shards++, m.compose(r.at, q, sc));
+      else mesh.setMatrixAt(rocks++, m.compose(r.at, q, sc));
+    }
+    mesh.count = rocks;
+    ice.count = shards;
+    ice.visible = shards > 0;
     mesh.instanceMatrix.needsUpdate = true;
+    ice.instanceMatrix.needsUpdate = true;
   };
   const drop = (r) => {
     const i = live.indexOf(r);
@@ -95,14 +118,18 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
   };
 
   return {
-    // a stream across the ship's path, if there's room for one
-    storm(ship, rand = Math.random) {
-      const lane = meteorLane(ship, rand);
+    // a stream across the ship's path, if there's room for one; or along the lane it's handed
+    storm(ship, rand = Math.random, solids = SOLIDS, { lane: given = null, look = 'rock', damage = METEOR.damage, n = null } = {}) {
+      const lane = given ?? meteorLane(ship, rand, solids);
       if (!lane) return false;
-      for (const r of stormPlan(lane, rand, MAX)) {
-        if (live.length >= MAX) break;
+      const isIce = look === 'ice';
+      const room = isIce ? ICE_MAX : MAX;
+      let held = live.filter((r) => r.ice === isIce).length;
+      for (const r of stormPlan(lane, rand, Math.min(n ?? room, room))) {
+        if (held >= room) break;
+        held += 1;
         made += 1;
-        live.push({ id: `meteor-${made}`, at: new THREE.Vector3(...r.at), vel: new THREE.Vector3(...r.vel), size: r.size, spin: [rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1], age: 0, hp: 1, hpMax: 1, kind: 'meteor', faction: 'rocks', threat: 0 });
+        live.push({ id: `meteor-${made}`, at: new THREE.Vector3(...r.at), vel: new THREE.Vector3(...r.vel), size: r.size, spin: [rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1], age: 0, hp: 1, hpMax: 1, kind: 'meteor', faction: 'rocks', threat: 0, ice: isIce, damage });
       }
       draw();
       return live.length > 0;
@@ -126,7 +153,7 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
         }
         if (ship && segmentDistance(was, now, r.at) < SHIP_R + r.size) {
           drop(r);
-          events.push({ type: 'meteor', damage: METEOR.damage, at: r.at.clone(), size: r.size });
+          events.push({ type: 'meteor', damage: r.damage, at: r.at.clone(), size: r.size });
         }
       }
       if (ship) was.copy(now);
@@ -163,9 +190,12 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
 
     dispose() {
       mesh.removeFromParent();
+      ice.removeFromParent();
       mesh.dispose();
+      ice.dispose();
       geo.dispose();
       mat.dispose();
+      iceMat.dispose();
     },
   };
 }
