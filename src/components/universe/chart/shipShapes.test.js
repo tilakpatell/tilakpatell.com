@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CREWS } from '../crews';
-import { SHIP_SHAPES, planeAngle, shipShape } from './shipShapes';
+import { HULL_REACH, SHIP_SHAPES, planeAngle, shipShape } from './shipShapes';
 
 // every number pair in a path's text (its arcs' radii and flags among them: good enough for bounds)
 const numbers = (d) => d.match(/-?\d+(\.\d+)?/g).map(Number);
@@ -37,6 +37,17 @@ describe('the ship on the nav map', () => {
     }
     const falcon = points(SHIP_SHAPES.falcon.hull).map((p) => p[1]);
     expect(Math.max(...falcon)).toBeGreaterThan(-Math.min(...falcon)); // (out to starboard)
+  });
+  // (the chart keeps names and the plane's writing clear of a box that wide each way, however the ship is turned:
+  // NavChart.jsx's shipReach. Its corners, its saucers' arcs' ends and its engines' glow, 3.2 round each; the
+  // saucers' arcs lie within their ends' reach, the Falcon's 15 from its middle and the cruiser's 18)
+  it('reaches no further than HULL_REACH from its middle, turned any way, its engines’ glow and all', () => {
+    const ends = (d) => [...d.matchAll(/A\s*[-\d.]+\s+[-\d.]+\s+[-\d.]+\s+[01]\s+[01]\s+(-?[\d.]+)\s+(-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    for (const [kind, shape] of Object.entries(SHIP_SHAPES)) {
+      for (const [x, y] of [...points(shape.hull), ...ends(shape.hull)]) expect(Math.hypot(x, y), kind).toBeLessThanOrEqual(HULL_REACH);
+      for (const [x, y] of shape.engines) expect(Math.hypot(x, y) + 3.2, kind).toBeLessThanOrEqual(HULL_REACH);
+    }
+    expect(HULL_REACH).toBeLessThanOrEqual(28); // (and no more than a little over: the box is the ship's, not room round it)
   });
   it('points the nose the way the ship is heading, turned with the chart', () => {
     expect(planeAngle(0)).toBeCloseTo(-90, 9); // (heading 0 is −z: up the page)

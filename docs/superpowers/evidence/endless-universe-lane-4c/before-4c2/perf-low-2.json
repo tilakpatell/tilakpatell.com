@@ -1,0 +1,531 @@
+{
+ "view": {
+  "vw": 1470,
+  "vh": 956,
+  "vdpr": 2
+ },
+ "machine": "",
+ "quality": "low",
+ "gpu": "default",
+ "report": {
+  "universe": {
+   "route": "/universe",
+   "machine": "",
+   "quality": "low",
+   "backend": "default",
+   "drawnOn": "webgl",
+   "rows": [
+    {
+     "phase": "load",
+     "secs": 17.9,
+     "frames": 1037,
+     "fps": 58,
+     "p50": 3,
+     "p95": 43.7,
+     "stdev": 22.5,
+     "p99": 141.6,
+     "w1": 613.5,
+     "max": 2832,
+     "over50": 47,
+     "over100": 24,
+     "main": 0,
+     "gpu": null,
+     "loafs": 44,
+     "block": 3282,
+     "links": 90,
+     "pipes": 0,
+     "progs": 89,
+     "mid": 0,
+     "texMB": 108.7,
+     "bufMB": 11.6,
+     "draws": 0,
+     "ktris": 0,
+     "sizes": 1,
+     "worst": [
+      {
+       "ms": 2832,
+       "links": 11,
+       "tex": 18,
+       "texMB": 13.6,
+       "bufMB": 10.4,
+       "glMs": 105,
+       "drawMs": 0,
+       "slow": "getProgramParameter@world-canvas 53ms ",
+       "scripts": [
+        {
+         "ms": 104,
+         "fn": "performWorkUntilDeadline",
+         "url": "http://localhost:5197/lab/4c/vite-cache/deps/react-dom_client.js",
+         "at": 735
+        },
+        {
+         "ms": 91,
+         "fn": "FrameRequestCallback",
+         "url": "",
+         "at": -1
+        }
+       ]
+      },
+      {
+       "ms": 1087,
+       "links": 0,
+       "tex": 2,
+       "texMB": 12.5,
+       "bufMB": 1,
+       "glMs": 0,
+       "drawMs": 0,
+       "slow": "",
+       "scripts": [
+        {
+         "ms": 77,
+         "fn": "performWorkUntilDeadline",
+         "url": "http://localhost:5197/lab/4c/vite-cache/deps/react-dom_client.js",
+         "at": 735
+        },
+        {
+         "ms": 63,
+         "fn": "FrameRequestCallback",
+         "url": "",
+         "at": -1
+        },
+        {
+         "ms": 14,
+         "fn": "FrameRequestCallback",
+         "url": "",
+         "at": -1
+        }
+       ]
+      },
+      {
+       "ms": 788,
+       "links": 0,
+       "tex": 0,
+       "texMB": 0,
+       "bufMB": 0,
+       "glMs": 0,
+       "drawMs": 0,
+       "slow": "",
+       "scripts": [
+        {
+         "ms": 773,
+         "fn": "http://localhost:5197/src/main.jsx",
+         "url": "src/main.jsx",
+         "at": 0
+        }
+       ]
+      },
+      {
+       "ms": 484,
+       "links": 0,
+       "tex": 0,
+       "texMB": 0,
+       "bufMB": 0,
+       "glMs": 0,
+       "drawMs": 0,
+       "slow": "",
+       "scripts": [
+        {
+         "ms": 459,
+         "fn": "TimerHandler:setTimeout",
+         "url": "src/lib/breathe.js",
+         "at": 1035
+        }
+       ]
+      },
+      {
+       "ms": 404,
+       "links": 0,
+       "tex": 0,
+       "texMB": 0,
+       "bufMB": 0,
+       "glMs": 0,
+       "drawMs": 0,
+       "slow": "",
+       "scripts": [
+        {
+         "ms": 316,
+         "fn": "TimerHandler:setTimeout",
+         "url": "src/lib/breathe.js",
+         "at": 1035
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "phase": "settle",
+     "secs": 4,
+     "frames": 2,
+     "fps": 0.5,
+     "p50": 1921.5,
+     "p95": 1921.5,
+     "stdev": 0,
+     "p99": 1921.5,
+     "w1": 1921.5,
+     "max": 1922,
+     "over50": 1,
+     "over100": 1,
+     "main": 105.5,
+     "gpu": null,
+     "loafs": 2,
+     "block": 385,
+     "links": 12,
+     "pipes": 0,
+     "progs": 101,
+     "mid": 0,
+     "texMB": 9.6,
+     "bufMB": 2.1,
+     "draws": 19,
+     "ktris": 5,
+     "sizes": 0,
+     "worst": [
+      {
+       "ms": 1922,
+       "links": 11,
+       "tex": 8,
+       "texMB": 4.7,
+       "bufMB": 1,
+       "glMs": 136,
+       "drawMs": 0,
+       "slow": "getProgramParameter@world-canvas 134ms ",
+       "scripts": [
+        {
+         "ms": 11,
+         "fn": "performWorkUntilDeadline",
+         "url": "http://localhost:5197/lab/4c/vite-cache/deps/react-dom_client.js",
+         "at": 735
+        },
+        {
+         "ms": 59,
+         "fn": "FrameRequestCallback",
+         "url": "",
+         "at": -1
+        },
+        {
+         "ms": 230,
+         "fn": "FrameRequestCallback",
+         "url": "",
+         "at": -1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "phase": "idle",
+     "secs": 6,
+     "frames": 2,
+     "fps": 0.4,
+     "p50": 2825.8,
+     "p95": 2825.8,
+     "stdev": 0,
+     "p99": 2825.8,
+     "w1": 2825.8,
+     "max": 2826,
+     "over50": 1,
+     "over100": 1,
+     "main": 152.9,
+     "gpu": null,
+     "loafs": 2,
+     "block": 147,
+     "links": 12,
+     "pipes": 0,
+     "progs": 113,
+     "mid": 0,
+     "texMB": 7.3,
+     "bufMB": 6.2,
+     "draws": 29,
+     "ktris": 421,
+     "sizes": 0,
+     "worst": [
+      {
+       "ms": 2826,
+       "links": 2,
+       "tex": 4,
+       "texMB": 4.7,
+       "bufMB": 3.8,
+       "glMs": 52,
+       "drawMs": 0,
+       "slow": "getProgramParameter@world-canvas 44ms ",
+       "scripts": [
+        {
+         "ms": 11,
+         "fn": "performWorkUntilDeadline",
+         "url": "http://localhost:5197/lab/4c/vite-cache/deps/react-dom_client.js",
+         "at": 735
+        },
+        {
+         "ms": 16,
+         "fn": "FrameRequestCallback",
+         "url": "",
+         "at": -1
+        },
+        {
+         "ms": 132,
+         "fn": "FrameRequestCallback",
+         "url": "",
+         "at": -1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "phase": "fly",
+     "secs": 21.5,
+     "frames": 8,
+     "fps": 0.4,
+     "p50": 2362.1,
+     "p95": 2928.6,
+     "stdev": 0,
+     "p99": 2928.6,
+     "w1": 2928.6,
+     "max": 2929,
+     "over50": 7,
+     "over100": 7,
+     "main": 37.5,
+     "gpu": null,
+     "loafs": 4,
+     "block": 264,
+     "links": 34,
+     "pipes": 0,
+     "progs": 147,
+     "mid": 0,
+     "texMB": 9.1,
+     "bufMB": 20.2,
+     "draws": 49,
+     "ktris": 466,
+     "sizes": 0,
+     "worst": [
+      {
+       "ms": 2929,
+       "links": 20,
+       "tex": 3,
+       "texMB": 2.7,
+       "bufMB": 2.2,
+       "glMs": 6,
+       "drawMs": 0,
+       "slow": "",
+       "scripts": []
+      },
+      {
+       "ms": 2621,
+       "links": 0,
+       "tex": 0,
+       "texMB": 0,
+       "bufMB": 2.2,
+       "glMs": 14,
+       "drawMs": 0,
+       "slow": "",
+       "scripts": [
+        {
+         "ms": 48,
+         "fn": "FrameRequestCallback",
+         "url": "",
+         "at": -1
+        },
+        {
+         "ms": 35,
+         "fn": "FrameRequestCallback",
+         "url": "",
+         "at": -1
+        }
+       ]
+      },
+      {
+       "ms": 2435,
+       "links": 5,
+       "tex": 7,
+       "texMB": 2.8,
+       "bufMB": 3,
+       "glMs": 37,
+       "drawMs": 0,
+       "slow": "getProgramParameter@world-canvas 21ms ",
+       "scripts": []
+      },
+      {
+       "ms": 2362,
+       "links": 0,
+       "tex": 1,
+       "texMB": 0.3,
+       "bufMB": 2.2,
+       "glMs": 4,
+       "drawMs": 0,
+       "slow": "",
+       "scripts": []
+      },
+      {
+       "ms": 2303,
+       "links": 0,
+       "tex": 1,
+       "texMB": 0.3,
+       "bufMB": 2.2,
+       "glMs": 5,
+       "drawMs": 0,
+       "slow": "",
+       "scripts": [
+        {
+         "ms": 9,
+         "fn": "performWorkUntilDeadline",
+         "url": "http://localhost:5197/lab/4c/vite-cache/deps/react-dom_client.js",
+         "at": 735
+        },
+        {
+         "ms": 17,
+         "fn": "FrameRequestCallback",
+         "url": "",
+         "at": -1
+        },
+        {
+         "ms": 57,
+         "fn": "FrameRequestCallback",
+         "url": "",
+         "at": -1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "play": {
+    "phase": "play",
+    "secs": 27.5,
+    "frames": 10,
+    "fps": 0.4,
+    "p50": 2434.8,
+    "p95": 3132,
+    "stdev": 0,
+    "p99": 3132,
+    "w1": 3132,
+    "max": 3132,
+    "over50": 9,
+    "over100": 9,
+    "main": 52.3,
+    "gpu": null,
+    "loafs": 6,
+    "block": 411,
+    "links": 46,
+    "pipes": 0,
+    "progs": 147,
+    "mid": 0,
+    "texMB": 16.4,
+    "bufMB": 26.3,
+    "draws": 45,
+    "ktris": 457,
+    "sizes": 0,
+    "worst": [
+     {
+      "ms": 3132,
+      "links": 7,
+      "tex": 4,
+      "texMB": 0.9,
+      "bufMB": 3,
+      "glMs": 21,
+      "drawMs": 0,
+      "slow": "",
+      "scripts": [
+       {
+        "ms": 85,
+        "fn": "onKeyDown",
+        "url": "src/components/universe/scene.js",
+        "at": 258899
+       },
+       {
+        "ms": 112,
+        "fn": "FrameRequestCallback",
+        "url": "",
+        "at": -1
+       }
+      ]
+     },
+     {
+      "ms": 2929,
+      "links": 20,
+      "tex": 3,
+      "texMB": 2.7,
+      "bufMB": 2.2,
+      "glMs": 6,
+      "drawMs": 0,
+      "slow": "",
+      "scripts": []
+     },
+     {
+      "ms": 2826,
+      "links": 2,
+      "tex": 4,
+      "texMB": 4.7,
+      "bufMB": 3.8,
+      "glMs": 52,
+      "drawMs": 0,
+      "slow": "getProgramParameter@world-canvas 44ms ",
+      "scripts": [
+       {
+        "ms": 11,
+        "fn": "performWorkUntilDeadline",
+        "url": "http://localhost:5197/lab/4c/vite-cache/deps/react-dom_client.js",
+        "at": 735
+       },
+       {
+        "ms": 16,
+        "fn": "FrameRequestCallback",
+        "url": "",
+        "at": -1
+       },
+       {
+        "ms": 132,
+        "fn": "FrameRequestCallback",
+        "url": "",
+        "at": -1
+       }
+      ]
+     },
+     {
+      "ms": 2621,
+      "links": 0,
+      "tex": 0,
+      "texMB": 0,
+      "bufMB": 2.2,
+      "glMs": 14,
+      "drawMs": 0,
+      "slow": "",
+      "scripts": [
+       {
+        "ms": 48,
+        "fn": "FrameRequestCallback",
+        "url": "",
+        "at": -1
+       },
+       {
+        "ms": 35,
+        "fn": "FrameRequestCallback",
+        "url": "",
+        "at": -1
+       }
+      ]
+     },
+     {
+      "ms": 2435,
+      "links": 5,
+      "tex": 7,
+      "texMB": 2.8,
+      "bufMB": 3,
+      "glMs": 37,
+      "drawMs": 0,
+      "slow": "getProgramParameter@world-canvas 21ms ",
+      "scripts": []
+     }
+    ]
+   },
+   "late": 61,
+   "errors": [],
+   "failed": null,
+   "secs": 55,
+   "readyS": 17.9,
+   "heapMB": 143,
+   "slips": {
+    "[frameGuard] shader compiled mid-frame (off-frame): MeshBasicMaterial \"PMREM.Background\" on Mesh": 1,
+    "[frameGuard] shader compiled mid-frame (off-frame): ShaderMaterial \"unspecified\" on Mesh": 1
+   }
+  }
+ }
+}

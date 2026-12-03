@@ -1,4 +1,4 @@
-/* global window, document */
+/* global window */
 // The nebulae measured in the browser: that a nebula is a place, not a
 // picture riding the camera (the endless universe's design, section D and
 // "What done looks like" 5):
@@ -28,8 +28,7 @@ import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import sharp from 'sharp';
-import { bestRotation, centroid, diffMask, largestBlob } from './lib/nebula-measure.mjs';
+import { hideAround, measureNebulae } from './lib/nebula-shots.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
@@ -99,52 +98,13 @@ const verdict = (name, ok, detail) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(9)} ${JSON.stringify(detail)}`);
 };
 
-// the map's canvas alone, as raw RGBA
+// (--shots <dir>: each shot kept, numbered, to look at)
 const shotsDir = typeof args.shots === 'string' ? resolve(ROOT, args.shots) : null;
 let shotN = 0;
-const shot = async () => {
-  const png = await page.screenshot({ type: 'png', timeout: 180000 });
-  // (--shots <dir>: each shot kept, numbered, to look at)
-  if (shotsDir) {
-    await mkdir(shotsDir, { recursive: true });
-    await writeFile(join(shotsDir, `${String(++shotN).padStart(2, '0')}.png`), png);
-  }
-  const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  if (info.width !== W || info.height !== H) throw new Error(`a shot of ${info.width} × ${info.height}`);
-  return data;
-};
-const frames = (n = 2) => page.evaluate((k) => window.__universe().frames(k), n);
-const nebulae = (on) =>
-  page.evaluate((v) => {
-    const g = window.__universeDebug.scene.getObjectByName('nebulae');
-    if (!g) throw new Error('no nebulae group in the scene');
-    g.visible = v;
-  }, on);
-const both = async () => {
-  await nebulae(true);
-  await frames();
-  const on = await shot();
-  await nebulae(false);
-  await frames();
-  const off = await shot();
-  await nebulae(true);
-  return { on, off };
-};
-// where a nebula's middle is on screen, in pixels (deep space keeps a
-// group at each wonder's place: deepspace.js's place)
-const project = (id) =>
-  page.evaluate((nid) => {
-    const { scene, camera, THREE } = window.__universeDebug;
-    const g = scene.getObjectByName(`deep-${nid}`);
-    if (!g) throw new Error(`no deep-${nid} in the scene`);
-    const v = g.getWorldPosition(new THREE.Vector3()).project(camera);
-    return [((v.x + 1) / 2) * window.innerWidth, ((1 - v.y) / 2) * window.innerHeight];
-  }, id);
-const pose = async (name) => {
-  await page.evaluate((n) => window.__universe().pose(n), name);
-  await page.evaluate(() => window.__universeDebug.post?.grain?.(0));
-  await frames();
-};
+const keep = shotsDir && (async (png) => {
+  await mkdir(shotsDir, { recursive: true });
+  await writeFile(join(shotsDir, `${String(++shotN).padStart(2, '0')}.png`), png);
+});
 
 try {
   await page.goto(`${base}/?quality=${tier}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
@@ -152,105 +112,9 @@ try {
   await page.waitForFunction(() => window.__universeDebug.renderer.domElement.parentElement?.dataset.gl === 'on', null, { timeout: 600000, polling: 500 });
   await page.waitForTimeout(2000);
   // the picture alone: the page's bar, panel and HUD hidden
-  await page.evaluate(() => {
-    const canvas = window.__universeDebug.renderer.domElement;
-    canvas.setAttribute('data-measured', '');
-    const style = document.createElement('style');
-    style.textContent = 'body * { visibility: hidden !important; } canvas[data-measured] { visibility: visible !important; }';
-    document.head.append(style);
-  });
-
-  // 1. parallax
-  await pose('veil-side');
-  const a = await both();
-  const pa = await project('veil');
-  await page.evaluate(() => {
-    const { state, THREE } = window.__universeDebug;
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(state.held.view.quat);
-    state.held.view.target.addScaledVector(right, 2500); // (half the spec's 5,000: the cloud, at its full size now, stays whole in the frame)
-  });
-  await frames();
-  const b = await both();
-  const pb = await project('veil');
-  // (the cloud is the difference's biggest part: a star that twinkled between the shots isn't)
-  const ca = centroid(largestBlob(diffMask({ ...a, width: W, height: H }), W, H), W);
-  const cb = centroid(largestBlob(diffMask({ ...b, width: W, height: H }), W, H), W);
-  const predicted = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
-  const measured = Math.hypot(cb.x - ca.x, cb.y - ca.y);
-  verdict('parallax', ca.n > 50 && cb.n > 50 && predicted >= 100 && Math.abs(measured - predicted) <= Math.max(8, 0.1 * predicted), { predicted: +predicted.toFixed(1), measured: +measured.toFixed(1), pixels: [ca.n, cb.n] });
-
-  // 2. roll: the Veil brought to 30,000 off and centred, its whole outline in the
-  // frame's middle; the view turned 30° about its own axis. What the turn
-  // should do to the picture is read from two of the map's points (the
-  // Veil's middle and a point above it) projected before and after; the
-  // cloud must turn by that, within 3°.
-  await pose('veil-side');
-  await page.evaluate(() => {
-    const { state, scene, THREE } = window.__universeDebug;
-    const veil = scene.getObjectByName('deep-veil').position.clone();
-    const v = state.held.view;
-    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat);
-    const eye = v.target.clone().addScaledVector(fwd, -v.dist);
-    const at = veil.clone().add(eye.sub(veil).setLength(30000)); // (well outside its gas, deep.js's cloud: its whole outline in the frame, something to turn)
-    v.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(at, veil, new THREE.Vector3(0, 1, 0)));
-    const dir = veil.clone().sub(at).normalize();
-    v.target.copy(at).addScaledVector(dir, v.dist);
-  });
-  await frames();
-  // where the Veil's middle and a point above it are on screen
-  const marks = () =>
-    page.evaluate(() => {
-      const { scene, camera, THREE } = window.__universeDebug;
-      const g = scene.getObjectByName('deep-veil');
-      const px = (v) => {
-        v.project(camera);
-        return [((v.x + 1) / 2) * window.innerWidth, ((1 - v.y) / 2) * window.innerHeight];
-      };
-      const mid = g.getWorldPosition(new THREE.Vector3());
-      const above = g.localToWorld(new THREE.Vector3(0, 300, 0));
-      return [px(mid), px(above)];
-    });
-  const r0 = await both();
-  const m0 = await marks();
-  await page.evaluate(() => {
-    const { state, THREE } = window.__universeDebug;
-    state.held.view.quat.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (30 * Math.PI) / 180));
-  });
-  await frames();
-  const r1 = await both();
-  const m1 = await marks();
-  const angleOf = ([a, b]) => Math.atan2(b[1] - a[1], b[0] - a[0]);
-  let turn = ((angleOf(m1) - angleOf(m0)) * 180) / Math.PI;
-  turn = ((turn + 540) % 360) - 180;
-  const cloudOnly = (sh) => {
-    const m = diffMask({ ...sh, width: W, height: H });
-    const d = Buffer.alloc(W * H * 4);
-    for (let q = 0; q < W * H; q++) if (m[q]) for (let c = 0; c < 3; c++) d[q * 4 + c] = Math.max(0, sh.on[q * 4 + c] - sh.off[q * 4 + c]);
-    return d;
-  };
-  // (the picture's turn about the Veil's middle: its centre on screen moves too, so
-  // the image before is moved onto it first, by turning about the middle of the two)
-  const before = cloudOnly(r0), after = cloudOnly(r1);
-  const shiftTo = (img, dx, dy) => {
-    const d = Buffer.alloc(W * H * 4);
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        const sx = Math.round(x - dx), sy = Math.round(y - dy);
-        if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue;
-        img.copy(d, (y * W + x) * 4, (sy * W + sx) * 4, (sy * W + sx) * 4 + 4);
-      }
-    return d;
-  };
-  const moved = shiftTo(before, m1[0][0] - m0[0][0], m1[0][1] - m0[0][1]);
-  const cloud = bestRotation(moved, after, { width: W, height: H, about: m1[0], radius: 320, range: 45, step: 1 });
-  const seen = centroid(diffMask({ ...r0, width: W, height: H }), W).n / (W * H);
-  verdict('roll', Math.abs(Math.abs(turn) - 30) <= 1 && Math.abs(cloud - turn) <= 3 && seen * W * H > 2000, { turn: +turn.toFixed(1), cloud, cloudShare: +seen.toFixed(3) });
-
-  // 3. inside
-  await pose('in-nebula');
-  const i = await both();
-  const share = centroid(diffMask({ ...i, width: W, height: H }, 6), W).n / (W * H);
-  verdict('inside', share >= 0.6, { share: +share.toFixed(3) });
+  await hideAround(page);
+  // the three measures (lib/nebula-shots.mjs, shared with the endless check's nebula step)
+  await measureNebulae(page, { width: W, height: H, verdict, keep });
 } catch (e) {
   failed++;
   errors.push(String(e?.message ?? e));

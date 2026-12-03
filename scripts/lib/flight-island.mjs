@@ -2,6 +2,9 @@
 // that names it, and how it goes. The one place that knows the whole of it,
 // so the flight can be kept whole and still be lost in one command
 // (docs/superpowers/specs/2026-10-10-planet-flight-removable-island-design.md).
+// The universe reaches it through one face on the island,
+// src/components/expanse/shared/flight.js, so the universe's own rows that
+// name the flight are that face's import and the line that uses it.
 //
 // Pure over a tree, never node:fs: `tree` is { files: [repo-relative paths],
 // read(file) → text | null }, and apply() adds write(file, text) and
@@ -25,10 +28,23 @@ export const ISLAND = {
   // and these files
   files: [
     'src/pages/Fly.jsx',
+    // (its test renders the page and stands in for the flight's HUD)
+    'src/pages/Fly.test.jsx',
+    // the universe's one way in: the flight's face for it, outside the
+    // flight's folders so the universe reads no path of theirs. It goes with
+    // the flight, and the universe's one import of it is a marked row
+    'src/components/expanse/shared/flight.js',
+    'src/components/expanse/shared/flight.test.js',
     'scripts/supabase-seed.mjs',
     'scripts/supabase-seed.test.mjs',
     'scripts/lib/durable-check.mjs',
     'scripts/lib/fly-check.mjs',
+    // (the endless check's flight steps, `dive`, `ground`, `back` and `weigh`, and the meter
+    // `weigh` reads: what a phone downloads to fly a planet and walk it)
+    'scripts/lib/fly-steps.mjs',
+    'scripts/lib/fly-steps.test.mjs',
+    'scripts/lib/fly-weigh.mjs',
+    'scripts/lib/fly-weigh.test.mjs',
     'scripts/lib/storm-check.mjs',
     'scripts/lib/fake-durable.mjs',
     'scripts/lib/fake-durable.test.mjs',
@@ -62,17 +78,22 @@ export const ISLAND = {
     'scripts/lib/perf-routes.test.mjs',
     'scripts/stack-census.mjs',
     'scripts/supabase-check.mjs',
+    'scripts/universe-endless-check.mjs',
     'src/App.jsx',
     'src/components/guide/abouts.js',
     'src/components/guide/pages.js',
     'src/components/guide/routes.js',
     'src/components/tour/brief.js',
     'src/components/tour/briefs.js',
+    'src/components/universe/landing/sceneLanding.js',
     'src/components/universe/universes.js',
     'src/components/universe/universes.test.js',
     'src/components/worlds/looks.js',
     'src/components/worlds/packs.js',
     'src/components/worlds/worlds.js',
+    // the way back from a generated planet's flight to its orbit, and its cases
+    'src/lib/view.js',
+    'src/lib/view.test.js',
     'docs/stack/supabase.md',
   ],
   // what the remover leaves for a hand: prose that names the flight
@@ -119,6 +140,9 @@ export const NAMES = [
   /land\/flight/,
   /lib\/durable/,
   /pages\/Fly\b/,
+  // the face the universe reaches the flight through (an import of it is a
+  // reference, never an import into the island: only the island's own paths are)
+  /expanse\/shared\/flight\b/,
   /(?:^|[\s'"`(\\])\/fly\b/,
   // online-check.mjs's flag for the shared world's check
   /(?:^|[\s'"`(])--fly\b/,
@@ -126,7 +150,7 @@ export const NAMES = [
   /world_entities/,
   /__FLIGHT__/,
   /flight-island/,
-  /\b(?:fly-check|storm-check|fake-durable|durable-check|supabase-seed|flight-expanse-fixture)\b/,
+  /\b(?:fly-check|fly-steps|fly-weigh|storm-check|fake-durable|durable-check|supabase-seed|flight-expanse-fixture)\b/,
 ];
 
 // where references are looked for: the code and config, not the docs (docs

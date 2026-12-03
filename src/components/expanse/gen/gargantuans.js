@@ -19,17 +19,20 @@
 //   five of the core's six face neighbours is empty), of the legacy systems by their reach +
 //   size + 2,000, of the legacy wonders by their size + size and of the beacons by 3,000 + size
 // gargantuanKeeps(row) → [{ at, r }]: its solid parts as spheres, which the appended systems'
-//   neighbours, the lattice and the lists keep off
+//   neighbours, the lattice and the lists keep off; but in the shared universe's core the lattice is
+//   main's, kept whole (space.js's latticeKeeps), and four of its things are in the arrival's giant's:
+//   E:0,0:w2644, w2645, w2665 and w3045
 // arcPoints(row, step) → [[x, y, z]]: points along a ringworld arc's band
-// ARRIVAL_BASE (w4), ARRIVAL_MAX (1), ARRIVAL_GARGANTUANS (lane 4c's hand-placed row, [] until
-//   it comes): the arrival's, in the shared universe's core. One at most, so the core keeps spec
-//   C's "at most one a sector" (it never holds a generated one)
+// ARRIVAL_BASE (w4), ARRIVAL_MAX (1), ARRIVAL_GARGANTUANS ([ARRIVAL_GIANT], lane 4c's hand-placed
+//   supergiant, arrivalGiant.js): the arrival's, in the shared universe's core. One at most, so the
+//   core keeps spec C's "at most one a sector" (it never holds a generated one)
 // checkGargantuan(row) → row, or a TypeError for a form not in the list, a non-finite `at`, a
 //   size outside 20 to 200 planets or no axis
 // gargantuanSectors(universe, from, { form = null, n = 1, ring = 12 }) → the nearest n sectors
 //   holding one of that form (any, if null), out to Chebyshev `ring`, nearest first (ties by key)
 
 import { sectorCentre, sectorKey } from '../../../lib/space/address.js';
+import { ARRIVAL_GIANT } from './arrivalGiant';
 import { PLANET_SIZE, hexOf } from './catalogue';
 import { CUBE_HALF } from './cube';
 import { KEEP_OUTS, clearOfKeepOuts } from './keepOuts';
@@ -48,7 +51,7 @@ export const FORM_SIZES = Object.freeze({
 });
 export const ARRIVAL_BASE = 4;
 export const ARRIVAL_MAX = 1;
-export const ARRIVAL_GARGANTUANS = Object.freeze([]);
+export const ARRIVAL_GARGANTUANS = Object.freeze([ARRIVAL_GIANT]);
 
 const mod3 = (v) => ((v % 3) + 3) % 3;
 const sphere = (rng) => {

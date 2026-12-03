@@ -1,0 +1,29 @@
+{
+  "_source": "PR 5b.3 gate (Tasks 9 to 16), 2026-11-29: eu/lane-5b at 2a01833f9, on the shared machine with lane 4b beside it (a load of 7 to 17 on four cores). The endless check through a dev server on 5192 with the linked node_modules allowed (lab/5b-t15/vite.lab.config.mjs). Calls, triangles and frame times before and after are Task 16's (this folder's README, after-5b/baseline-mid.json, endless/mid.json), cited: nothing under src/ changed since they ran.",
+  "gates": {
+    "lint": { "exit": 0, "seconds": 222 },
+    "test": {
+      "seconds": 1291,
+      "files": { "passed": 1984, "skipped": 1, "failed": 15 },
+      "tests": { "passed": 21750, "skipped": 8, "failed": 18 },
+      "failedWhy": "17 timed out under load, 1 stopwatch (middleearth/road/terrain.test.js, 664 ms against 250)",
+      "rerunAlone": { "files": 15, "tests": 503, "failed": 0 }
+    },
+    "build": { "exit": 0, "builtSeconds": 45 },
+    "health": { "glsl-sites": 610, "boundary-breaks": 474, "cycles": 5, "loops": 55, "big-files": 22, "art-mix": 7, "doc-binaries": 1, "verdict": "within budget" },
+    "island": { "files": 198, "markedRows": 50, "references": 89, "verdict": "ok" }
+  },
+  "sceneLines": { "prStart": 6525, "prEnd": 6505, "laneStart": 6538, "footScenePrStart": 3542, "footScenePrEnd": 3517 },
+  "downOutBack": {
+    "command": "node scripts/universe-endless-check.mjs --quality mid --url http://127.0.0.1:5192 --only system,dive,ground,back,gas",
+    "seconds": 858,
+    "exit": 0,
+    "start": { "sector": "E:0,0", "calls": 82, "tris": 513387, "pops": 0 },
+    "system": { "id": "E:0,0:19", "calls": 37, "tris": 100973, "pops": 0 },
+    "dive": { "body": "E:0,0:19:1:0", "route": "#/fly/e:0,0:19:1:0?at=43.8544,0.0000,0.0000", "handedS": 3.38, "routeS": 7.39 },
+    "ground": { "fromPressM": 0, "overGroundM": 2.5, "walkedM": 2, "offM": 300, "depth": 6, "backIn": true },
+    "back": { "hash": "#/universe/E:0,0:19:1:0", "parkedInOrbit": true, "facing": true },
+    "gas": { "body": "E:0,0:19:0", "frames": 30, "nearestOfAirTop": 1.01 },
+    "gasLine": { "body": "E:0,0:19:0", "prompt": "Phualu is a gas giant: there’s no ground under its clouds to come down on.", "pageErrors": 0 }
+  }
+}

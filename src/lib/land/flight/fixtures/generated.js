@@ -41,6 +41,15 @@ export const MOONS = [
   { id: 'e:3,-2:1:0:1', name: 'Zurktar II', type: 'icy', seed: '1928374655', radius: 4, system: MOON_SYSTEM, parent: 'e:3,-2:1:0' },
 ];
 
+// sector (1, 0)'s first rocky rogue world and its first gas one, as expanse/flight/rows.js's
+// rogueRowOf makes their rows from the lattice's (rows.test.js holds them to the live ones; a
+// radius is the lattice's size, a 32-bit float)
+const ALONE = { faction: null, traffic: 0, hazard: null };
+export const ROGUES = [
+  { id: 'e:1,0:w71', name: 'Raalax', type: 'rock', seed: '2649766634692160258', radius: Math.fround(257.876923), moons: 0, rings: false, system: ALONE, rogue: true },
+  { id: 'e:1,0:w106', name: 'Thamsomae', type: 'gas', seed: '17021336216796731439', radius: Math.fround(185.595856), moons: 0, rings: false, system: ALONE, rogue: true },
+];
+
 // systems of generated planets as the generator would make their rows (its type weights and
 // radii, expanse/gen/tables.js), never in the seeded sectors, until there are `planets` rows
 const TYPES = { rock: [5, [18, 50]], ice: [3, [20, 60]], gas: [3, [80, 140]], lava: [1.5, [18, 45]], ocean: [1.5, [30, 70]], desert: [2, [24, 60]], forest: [1, [28, 65]], ringed: [1, [70, 130]] };

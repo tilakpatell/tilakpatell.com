@@ -12,3 +12,18 @@ describe('the mines', () => {
     mines.dispose?.();
   });
 });
+
+describe('a minefield out there', () => {
+  it('is laid clear of the solids it is given (a generated planet’s, the frame’s)', () => {
+    const seeded = (seed = 1) => () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    const mines = createMines(new THREE.Group());
+    const ship = { x: 2000, y: 100, z: -1500, heading: 2.2, speed: 0 };
+    expect(mines.lay(ship, seeded(3), [{ id: 'planet', at: [ship.x, ship.y - 4000, ship.z], r: 4100 }])).toBe(false);
+    expect(mines.count).toBe(0);
+    expect(mines.lay(ship, seeded(3), [])).toBe(true);
+    mines.dispose?.();
+  });
+});

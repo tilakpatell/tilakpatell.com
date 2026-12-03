@@ -37,9 +37,10 @@ import { gargantuanKeeps } from '../gen/gargantuans';
 import { rowAt } from '../gen/paths';
 import { THING_BASE, THING_CELLS, THING_KINDS, THING_NEAR, thingRow } from '../gen/things';
 import { GIANT } from './giants';
+import { THING_DISC } from './levels';
 
 export const MESH_NEAR = 30;
-export const THING_DISC = 20000;
+export { THING_DISC }; // (levels.js's, where it's pure)
 const CELL = SECTOR / THING_CELLS;
 const HALF = SECTOR / 2;
 const SLOTS = THING_CELLS ** 3;

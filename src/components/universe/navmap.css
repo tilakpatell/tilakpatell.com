@@ -475,6 +475,24 @@
 .navmap-places > li[data-kind='fight'] { pointer-events: none; }
 .navmap-places > li[data-kind='fight'] .navmap-place { color: #ff8a5c; }
 
+/* the traffic close in: a dot a ship, unnamed, in the map's own blue (the ship's glow's) */
+.navmap-traffic { fill: #9fd8ff; fill-opacity: 0.55; }
+/* an event going on: a dashed ring round a dot, in the front's amber; its name a label, no place to pick */
+.navmap-event { fill: none; stroke: #ffb347; stroke-width: 2; }
+.navmap-event-ring { stroke-dasharray: 4 3; opacity: 0.8; }
+.navmap-event > circle:last-child { fill: #ffb347; }
+.navmap-places > li[data-kind='event'],
+.navmap-places > li[data-kind='came'] { pointer-events: none; }
+.navmap-places > li[data-kind='came'] button { pointer-events: auto; } /* (the way back is a place to go when it's one) */
+.navmap-places > li[data-kind='event'] .navmap-place { color: #ffb347; }
+/* the way back, in the map's blue, as the regions' names are */
+.navmap-places > li[data-kind='came'] .navmap-place { color: #9fd8ff; }
+/* a generated place under a hand-made name or light, or the name of what moves, gives way: not drawn over it,
+   and out of that click's way (NavChart.jsx gives its li no button while it's under, and chart/paint.js paints
+   it no light and no stem, till the list lights it: a hovered or picked place is kept on the chart, so never
+   under) */
+.navmap-places > li[data-under] { visibility: hidden; }
+
 /* a phone on its side: no height for a bar under the circle, so it stands beside it (12rem: the readout's
    least width, and the four tools in two rows if they must) */
 @media (max-height: 520px) and (max-width: 820px) {
