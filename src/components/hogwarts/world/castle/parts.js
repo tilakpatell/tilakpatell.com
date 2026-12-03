@@ -1047,7 +1047,6 @@ export function arcade(ctx, s) {
 // A timber jetty out over the water: boards across on two bearers, a post either side every few metres
 // down into the lake, a mooring post at its head.
 export function jetty(ctx, s) {
-  if (ctx.far) return;
   const m = ctx.mesh;
   const [x0, z0] = s.from;
   const [x1, z1] = s.to;
@@ -1058,7 +1057,8 @@ export function jetty(ctx, s) {
   const w = s.width ?? 2.2;
   const y = s.y ?? 0.6;
   const at = (t, o, h) => [x0 + dir[0] * t + nrm[0] * o, h, z0 + dir[1] * t + nrm[1] * o];
-  const n = Math.round(L / 0.34);
+  // (the far cut’s: one deck for all its boards)
+  const n = ctx.far ? 1 : Math.round(L / 0.34);
   for (let i = 0; i < n; i++) {
     m.tone(TONES.timber.map((v) => v * (0.82 + ctx.rng() * 0.34)));
     m.box('timber', { at: at((i + 0.5) * (L / n), (ctx.rng() - 0.5) * 0.06, y - 0.07), size: [L / n - 0.03, 0.07, w], turn });

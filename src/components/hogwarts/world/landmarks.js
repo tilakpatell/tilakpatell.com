@@ -41,6 +41,7 @@ const BOOK_REACH = 1.8; // m from the book its prompt shows
 const ROAD = PATHS.find((p) => p.id === 'road').points;
 export const ROAD_END = ROAD[ROAD.length - 2];
 const ROAD_REACH = 4.5;
+const FAR_LOW = 280; // m past which, on low, a landmark is not drawn
 
 export function createLandmarks({ house = null, materials, ground, tier = 'high', castle = null, renderer = null } = {}) {
   const group = new THREE.Group();
@@ -74,6 +75,7 @@ export function createLandmarks({ house = null, materials, ground, tier = 'high'
   const signGroup = new THREE.Group();
   for (const [name, g] of Object.entries(signGeos)) signGroup.add(Object.assign(new THREE.Mesh(g, materials[name]), { castShadow: tier !== 'low', receiveShadow: true }));
   const parts = [willow, hut, greenhouses, pitch, forest, bridge, station];
+  const far = [[hut, placeById('hut').at], [forest, placeById('forest-edge').at], [station, placeById('station').at], [pitch, placeById('pitch').at], [greenhouses, placeById('greenhouses').at]];
   for (const p of parts) group.add(p.group);
   group.add(signGroup);
   const colliders = [...willow.colliders, ...hut.colliders, ...greenhouses.colliders, ...pitch.colliders, ...bridge.colliders, ...station.colliders];
@@ -91,6 +93,9 @@ export function createLandmarks({ house = null, materials, ground, tier = 'high'
     step(dt, { at = null, act = false, camera = null, speed = 0, wind = 0.4 } = {}) {
       const out = { prompt: null, toast: null, events: [], throw: null, turn: null, fog: 0, creak: 0, whoosh: 0, enter: null };
       const you = at ? [at[0], at[2]] : null;
+      // (on low a landmark far off is not drawn: the hut from the lawn, the station from the castle)
+      if (you && tier === 'low')
+        for (const [part, where] of far) part.group.visible = Math.hypot(you[0] - where[0], you[1] - where[1]) < FAR_LOW;
       // the Willow, its knot, its book
       for (const e of willow.step(dt, { you, knot: knocked })) {
         if (e.type === 'strike') out.whoosh = 1;

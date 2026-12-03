@@ -161,10 +161,12 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
   // million triangles; on low the light one always)
   const nearCut = (name) => tierFor(name, tier === 'ultra' ? 'ultra' : tier === 'low' ? 'low' : 'mid');
   const farCut = (name) => tierFor(name, 'low');
-  // (on low the pitch’s towers are left out, a hundred and sixty thousand triangles of them, and everything is
-  // fetched and drawn from nearer by)
+  // (on low the pitch’s towers are left out, a hundred and sixty thousand triangles of them; so are the
+  // greenhouses and the boathouse, which low’s castle, the far cut, already draws in the kit’s own light shapes;
+  // and everything else is fetched and drawn from nearer by)
   const low = tier === 'low';
-  const here = low ? PLACED.filter((p) => p.model !== 'stand') : PLACED;
+  const LEFT_OUT = new Set(['stand', 'greenhouse', 'boathouse']);
+  const here = low ? PLACED.filter((p) => !LEFT_OUT.has(p.model)) : PLACED;
   const models = [...new Set(here.map((p) => p.model))];
   const frame = (p) => {
     const [x, z] = p.at;
@@ -243,7 +245,8 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
     }
   };
   // what the walk goes round: a box turned with each, or a circle
-  const colliders = here.filter((p) => p.solid !== false).map((p, i) => (p.box ? { id: `placed-${i}`, kind: 'box', at: p.at, w: p.box[0] * (p.s ?? 1), d: p.box[1] * (p.s ?? 1), turn: p.yaw ?? 0 } : { id: `placed-${i}`, kind: 'circle', at: p.at, r: (p.r ?? 1) * (p.s ?? 1) }));
+  // (what is left out on low still stands in the far cut, all but the towers: its footprint stays)
+  const colliders = (low ? PLACED.filter((p) => p.model !== 'stand') : PLACED).filter((p) => p.solid !== false).map((p, i) => (p.box ? { id: `placed-${i}`, kind: 'box', at: p.at, w: p.box[0] * (p.s ?? 1), d: p.box[1] * (p.s ?? 1), turn: p.yaw ?? 0 } : { id: `placed-${i}`, kind: 'circle', at: p.at, r: (p.r ?? 1) * (p.s ?? 1) }));
   return {
     group,
     colliders,

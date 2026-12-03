@@ -231,10 +231,10 @@ One container, one after the other, `node scripts/hogwarts-check.mjs lawn pitch 
 | the lawn | high | 817 | 1,061 | 950 | +16 % | 892 k → 1,009 k |
 | the south shore at dusk | high | 1,169 | 1,220 | 1,233 | +5 % | 1,000 k → 1,071 k |
 | the pitch in a match | high | 839 | 864 | 863 | +3 % | 893 k → 1,083 k |
-| the lawn | low | 53 | 101 | 71 | +33 % | 74 k → 171 k |
-| the south shore at dusk | low | 78 | 92 | 89 | +14 % | 83 k → 120 k |
-| the pitch in a match | low | 80 | 126 | 66 | −17 % | 82 k → 99 k |
+| the lawn | low | 57 | 101 | 59 | +3 % | 74 k → 85 k |
+| the south shore at dusk | low | 82 | 92 | 82 | +1 % | 83 k → 90 k |
+| the pitch in a match | low | 81 | 126 | 70 | −13 % | 82 k → 83 k |
 
-What was trimmed: the castle’s fine work (the windows’ surrounds, mullions and sills, the string courses, the corbels, the buttresses’ set-offs, the walls’ loops) is a mesh of its own (`castle:fine`), drawn only within 175 m of the castle’s middle (the Owlery’s by its own distance) and into no shadow cascade; on `low` the pitch’s towers are left out and every model is fetched and drawn from half as far.
+What was trimmed: the castle’s fine work (the windows’ surrounds, mullions and sills, the string courses, the corbels, the buttresses’ set-offs, the walls’ loops) is a mesh of its own (`castle:fine`), drawn only within 175 m of the castle’s middle (the Owlery’s by its own distance) and into no shadow cascade; on `low` the pitch’s towers, the greenhouses and the boathouse are left out (low’s castle, the far cut, draws the kit’s own greenhouses and boathouse, as main’s low does), a landmark past 280 m is not drawn, and every other model is fetched and drawn from half as far. The `low` rows are the mean of two runs each, main and this lane alternating; `high` was not touched by that round.
 
-Which kind of cost the rest is: the lawn again at a quarter of the pixels (`VIEW=320x200`) is 468 ms on main and 571 ms here on `high`, 22 ms and 38 ms on `low`. The gap is about the same milliseconds at either size (103 against 133 on `high`, 17 against 18 on `low`), so it is the triangles’ cost, not the pixels’: a software renderer pays for every vertex, a graphics chip barely notices these, and the frame stays inside the design’s ceiling.
+Which kind of cost the rest is: the lawn again at a quarter of the pixels (`VIEW=320x200`) is 468 ms on main and 571 ms here on `high`, 22 ms and 38 ms on `low`. The gap is about the same milliseconds at either size (103 against 133 on `high`; measured before the last round on `low`, which then took the triangles out), so it is the triangles’ cost, not the pixels’: a software renderer pays for every vertex, a graphics chip barely notices these, and the frame stays inside the design’s ceiling.
