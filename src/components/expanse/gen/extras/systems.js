@@ -14,6 +14,7 @@ import { COMET_PERIOD, pathAt, pathSpeed, rowAt } from '../paths';
 import { range } from '../seed';
 import { THING_NAMES, cometName } from '../tables';
 import { placedOf, quickRng, quickSeed, roomFor } from './place';
+import { shapeShare } from './region';
 
 export const FIELD = Object.freeze({ share: 1 / 3, ice: 0.3, size: [250, 700], out: [1.15, 1.6], height: 300 });
 export const COMET = Object.freeze({ share: 0.25, size: [6, 20], q: [1.2, 2.0], Q: [1.5, 3], tail: [60, 160], tilt: 0.6, fast: 0.25 });
@@ -36,9 +37,9 @@ function fieldsOf(ctx, made) {
   for (const sys of ctx.systems) {
     const seed = quickSeed(sys.seed, 'field');
     const rng = quickRng(seed);
-    if (!(rng() < FIELD.share)) continue;
+    if (!(rng() < shapeShare(ctx, 'field', FIELD.share))) continue;
     const size = range(rng, ...FIELD.size);
-    const ice = rng() < FIELD.ice;
+    const ice = rng() < shapeShare(ctx, 'ice', FIELD.ice);
     const a = rng() * 2 * Math.PI;
     const out1 = range(rng, ...FIELD.out) * sys.reach;
     const h = range(rng, -FIELD.height, FIELD.height);
@@ -74,7 +75,7 @@ function cometsOf(ctx) {
   for (const sys of ctx.systems) {
     const seed = quickSeed(sys.seed, 'comet');
     const rng = quickRng(seed);
-    if (!(rng() < COMET.share)) continue;
+    if (!(rng() < shapeShare(ctx, 'comet', COMET.share))) continue;
     const size = range(rng, ...COMET.size);
     const q = range(rng, ...COMET.q) * sys.star.size;
     const Q = range(rng, ...COMET.Q) * sys.reach;
@@ -106,7 +107,7 @@ function rigsOf(ctx, made) {
   for (const f of made.field ?? []) {
     const seed = quickSeed(f.seed, 'rig');
     const rng = quickRng(seed);
-    if (!(rng() < RIG.share)) continue;
+    if (!(rng() < shapeShare(ctx, 'rig', RIG.share))) continue;
     const size = range(rng, ...RIG.size);
     out.push({ kind: 'rig', name: `${f.name.replace(/ (Belt|Ice)$/, '')} ${THING_NAMES.rig}`, at: [...f.at], size, field: f.id, system: f.system, seed });
   }

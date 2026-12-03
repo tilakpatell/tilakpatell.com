@@ -61,6 +61,8 @@
 // `events` is the table it picks from: EVENTS, unless a map brings only some
 // of them (the galaxy's roam.js opts in to what its scene can play)
 
+import { flavourOf } from './eventFlavour';
+
 export const ZONES = ['place', 'void'];
 const PLACE = ['place'];
 const VOID = ['void'];
@@ -119,12 +121,14 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
   let relaxUntil = -Infinity;
   // the next event, picked by weight (more hunts the more trouble you've
   // made, and on the way somewhere), never the last one again
-  const choose = (side, { heat = 0, travelling = false, calm = false, wanted = false, zone = null } = {}) => {
+  // (and what the region you're in makes likelier: eventFlavour.js)
+  const choose = (side, { heat = 0, travelling = false, calm = false, wanted = false, zone = null, region = null } = {}) => {
     const choices = Object.entries(events).filter(([id, e]) => canHave(side, e) && canBe(e, zone) && id !== last && !(calm && e.heat > 0));
     if (!choices.length) return null;
-    const weight = (e) => e.weight * (1 + e.heat * Math.min(heat, 6) * 0.5) * (travelling && e.heat > 0 ? 2 : 1) * (wanted && e.heat > 0 ? 2 : 1);
-    let r = rand() * choices.reduce((s, [, e]) => s + weight(e), 0);
-    for (const [k, e] of choices) if ((r -= weight(e)) <= 0) return k;
+    const flavour = flavourOf(region);
+    const weight = (k, e) => e.weight * (1 + e.heat * Math.min(heat, 6) * 0.5) * (travelling && e.heat > 0 ? 2 : 1) * (wanted && e.heat > 0 ? 2 : 1) * flavour(k, e);
+    let r = rand() * choices.reduce((s, [k, e]) => s + weight(k, e), 0);
+    for (const [k, e] of choices) if ((r -= weight(k, e)) <= 0) return k;
     return choices[choices.length - 1][0];
   };
   return {
@@ -136,7 +140,7 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
     // nothing that comes after you (the hunts wait till they're back);
     // zone: where you are (zoneOf), and only what can happen there comes;
     // pace: how much sooner things come (difficulty.js: harder, sooner)
-    update(dt, { side, heat = 0, busy = false, travelling = false, calm = false, wanted = false, hurt = 0, zone = null, pace = 1 }) {
+    update(dt, { side, heat = 0, busy = false, travelling = false, calm = false, wanted = false, hurt = 0, zone = null, region = null, pace = 1 }) {
       if (!side) return null;
       clock += dt;
       // the drama's intensity: up with what you take and what you shoot down, fading with time
@@ -163,7 +167,7 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
       if (travelling) nextAt -= dt * 1.2;
       if (clock < nextAt) return null;
       // (one foretold comes as it was told, if it still can, wherever you are now)
-      const id = told && events[told] && canHave(side, events[told]) && !(calm && events[told].heat > 0) ? told : choose(side, { heat, travelling, calm, wanted, zone });
+      const id = told && events[told] && canHave(side, events[told]) && !(calm && events[told].heat > 0) ? told : choose(side, { heat, travelling, calm, wanted, zone, region });
       told = null;
       if (!id) return null;
       last = id;
