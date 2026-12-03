@@ -28,7 +28,7 @@
 
 import * as THREE from 'three';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
-import { attribute, cameraViewMatrix, cross, float, floor, mix, normalWorld, normalize, positionWorld, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraViewMatrix, cross, float, floor, mix, normalWorld, normalize, positionLocal, positionWorld, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { loadCore, wear } from '../../../../lib/three/coreNodes';
 import { onColor, onNormal } from '../../../../lib/three/hookNodes';
 import { noiseWith } from '../../../../lib/three/noiseNodes';
@@ -156,6 +156,37 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   const lead = weathered(lambert({ color: 0xffffff }), { streaks: 0.6, blocks: 0 });
   const timber = lambert({ color: 0xffffff });
   const iron = lambert({ color: 0xffffff });
+  if (scans) {
+    // oak’s grain, in the part’s own frame (a door’s leaf is a unit square, instanced: so the grain swings with
+    // it and runs up its boards, whatever the door’s size): long streaks up the board, the growth rings’ figure
+    // across it wandering with them, and a fine fleck; no texture fetched, so nothing added to the download
+    onColor(
+      timber,
+      (d) => {
+        const p = positionLocal;
+        const wander = noise(p.mul(vec3(9, 0.35, 9)), uniforms.uSeed);
+        const streak = noise(p.mul(vec3(60, 1.6, 60)), uniforms.uSeed).mul(0.5).add(0.5);
+        const rings = sin(p.x.add(p.z).mul(46).add(wander.mul(6))).mul(0.5).add(0.5);
+        const fleck = hash13(floor(p.mul(vec3(140, 9, 140))), uniforms.uSeed);
+        const k = float(0.78).add(rings.pow(3).mul(0.2)).add(streak.mul(0.14)).add(fleck.sub(0.5).mul(0.06));
+        return d.rgb.mul(k).mul(mix(float(1), float(0.7), uniforms.uWet));
+      },
+      'castle:timber',
+      uniforms,
+    );
+    // wrought iron: hammered, a little rust in its hollows, never one flat black
+    onColor(
+      iron,
+      (d) => {
+        const p = positionWorld;
+        const hammer = noise(p.mul(vec3(7, 7, 7)), uniforms.uSeed).mul(0.5).add(0.5);
+        const rust = smoothstep(0.6, 0.85, noise(p.mul(vec3(1.3, 2.2, 1.3)), uniforms.uSeed).mul(0.5).add(0.5));
+        return mix(d.rgb.mul(float(0.8).add(hammer.mul(0.45))), vec3(0.09, 0.04, 0.02), rust.mul(0.45));
+      },
+      'castle:iron',
+      uniforms,
+    );
+  }
 
   // the windows: dark by day, warm at night, each on its own threshold
   const glass = lambert({ color: 0xffffff });

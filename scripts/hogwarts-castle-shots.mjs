@@ -56,6 +56,37 @@ const POSES = [
       H.view([84, H.world.grounds.groundAt(84, 10) + 1.7, 10], [40, 62, 2]);
     },
   },
+  // close-ups: the great doors at arm’s length, the east tower’s foot where it meets the east range, the Great Hall’s roof
+  {
+    id: 'doorsClose',
+    visit: 'sorted',
+    go: () => {
+      const H = window.__HOGWARTS__;
+      H.time(16.5);
+      H.place(56, 9, Math.PI / 2);
+      H.view([55.2, 45.6, 9.2], [50.2, 47.4, 8]);
+    },
+  },
+  {
+    id: 'foot',
+    visit: 'sorted',
+    go: () => {
+      const H = window.__HOGWARTS__;
+      H.time(15);
+      H.place(104, 12, 0);
+      H.view([104, H.world.grounds.groundAt(104, 12) + 1.7, 12], [90, 52, 28]);
+    },
+  },
+  {
+    id: 'roof',
+    visit: 'sorted',
+    go: () => {
+      const H = window.__HOGWARTS__;
+      H.time(15);
+      H.place(30, 445, 0);
+      H.view([18, 96, 52], [-14, 78, 12]);
+    },
+  },
 ];
 
 const picked = process.argv.slice(2).filter((a) => !a.startsWith('--'));
