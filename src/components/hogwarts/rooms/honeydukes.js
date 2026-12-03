@@ -216,7 +216,9 @@ function build(rt, ctx = {}) {
     [1.5, H - 0.3, -3.0],
     [-4.2, H - 0.3, 2.6],
   ].map((at) => lamp(kit, group, { at, tier, k: LAMP, colour: '#ffd6a0', distance: 11 }));
-  const hemi = new THREE.HemisphereLight(0xfff0e4, 0x6a4a40, 1.6);
+  // (the bounce a fill, not the light: since the host turned the rooms’ hemispheres the right way up it falls
+  // on the floor and the counters too, and at 1.6 it washed the shop flat; on low it is the only light)
+  const hemi = new THREE.HemisphereLight(0xfff0e4, 0x6a4a40, tier === 'low' ? 1.6 : 0.75);
   group.add(hemi);
   kit.build(group);
 
@@ -246,7 +248,7 @@ function build(rt, ctx = {}) {
   const out = {
     id: 'honeydukes',
     // (the exposure the room is seen at, under the rooms’ host: its lamps and its sky light are its own and bright)
-    exposure: 0.8,
+    exposure: 0.56,
     name: 'Honeydukes',
     group,
     spawn: { at: [room.door[0], 0, room.door[1] - 0.6], yaw: 0 },

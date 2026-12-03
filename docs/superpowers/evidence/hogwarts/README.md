@@ -498,6 +498,27 @@ The first station costs 342 ms on today’s tree, not the 252 of the first table
 
 ![](l4-station-low.webp) The push off, before ![](l4-pushoff-before.webp) and after ![](l4-pushoff-after.webp)
 
+### The village and the arrival, second pass (`claude/hogwarts-village-2`, 2026-12-03)
+
+Before is `main` at b16594d6, after is this branch, each picture at the same pose and hour (left before, right after), `high` unless named. Counts are `scripts/hogwarts-check.mjs station hogsmeade`, software GL at 1440x900, the two runs one after the other on the same machine: a frame’s time here is for comparing the runs, not a frame rate.
+
+| tier | pose | draws | k tris | p50 ms |
+| --- | --- | --- | --- | --- |
+| high | station, before → after | 97 → 97 | 147 → 145 | 2,144 → 2,149 |
+| high | Hogsmeade, before → after | 48 → 48 | 301 → 399 | 2,303 → 2,808 |
+| low | station, before → after | 52 → 52 | 55 → 55 | 336 → 332 |
+| low | Hogsmeade, before → after | 41 → 41 | 80 → 80 | 261 → 294 |
+
+The upper windows in depth (Honeydukes at 16:00, the Three Broomsticks at 21:00): the frame stands proud with the glass set back in it, a drip over the head, a transom and iron opening lights; the quarries each tipped in the lead, so they glint under the lamps. ![](v2-windows-day.webp) ![](v2-windows-night.webp)
+
+The street’s near end walls, which it sees side on: a bay or a window and a side door on each, the upper end windows casements. ![](v2-street.webp) ![](v2-street-night.webp) On `low` the village is drawn as before (no new pieces): ![](v2-street-low.webp)
+
+Honeydukes and the Three Broomsticks at 16:00 (mean luminance 97 → 79 and 89 → 72, against the Hog’s Head’s 70 and the library’s 41): ![](v2-honeydukes.webp) ![](v2-broomsticks.webp)
+
+Hagrid at the push off, the second boat’s light stood astern of him on `high`: ![](v2-pushoff.webp) The lake’s mist from the boat, its far banks faded and their tops broken: ![](v2-boat-mist.webp)
+
+The station on `high`, taken apart (each part hidden in turn at the station pose, `lab`’s breakdown, one run): the whole frame 2,096 ms; the station set hidden 580 ms (97 → 19 draws, 150k → 2k triangles); its twelve lights alone off 1,800 ms. So the station set is about three quarters of the frame, its lights about a fifth of that, and the rest its geometry and fill: no one part to cut.
+
 ### The rooms, second pass: the hall of hidden things dressed, low’s tint, the hall’s distant crowd (2026-12-03)
 
 Measured with the poses of `scripts/hogwarts-check.mjs` and four more (the Room of Requirement’s hall of hidden things and its corridor at their named views, the library’s aisle, the Great Hall from its doors at 21:30), each stood at until what the room draws had held still for 16 s (a room comes in a few meshes a frame, and in software a frame is two or three seconds on `high`: at the script’s six seconds a room is half shown), then measured for eight. Software GL, 1440x900, `main` at b16594d6 against this branch, one run after the other. A frame’s time here is for comparing the two runs only (about 30 ms of noise on `low`; on `high` eight seconds is three or four frames, so its times move more), never a frame rate.

@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
-import { attribute, float, length, mx_fractal_noise_float, normalView, smoothstep, time, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { attribute, cameraPosition, float, length, mx_fractal_noise_float, normalView, positionWorld, smoothstep, time, uniform, uv, vec2, vec3 } from 'three/tsl';
 
 const BANKS = { low: 10, mid: 22, high: 36, ultra: 44 };
 
@@ -32,9 +32,14 @@ export function createMist({ route, water = 0, tier = 'high', seed = 5 } = {}) {
   mat.userData.noHouse = true;
   const a = attribute('aMist', 'vec2');
   const p = uv().sub(0.5);
-  const edge = smoothstep(0.5, 0.1, length(p.mul(vec2(1, 2.2))));
   const n1 = mx_fractal_noise_float(vec3(uv().mul(vec2(2.5, 1.2)).add(a.x), time.mul(0.03).add(a.x)), 3).mul(0.5).add(0.5);
-  mat.colorNode = uMoon.mul(edge.mul(n1).mul(0.11).mul(uThick)).mul(float(0.7).add(a.y.mul(0.6)));
+  // (its top edge broken by its own noise, so the banks don't share one straight line along the water)
+  const edge = smoothstep(0.5, 0.1, length(vec2(p.x, p.y.add(n1.sub(0.5).mul(0.3))).mul(vec2(1, 2.2))));
+  // (the far banks stack at the horizon, all at one height: added up they made one bright flat band over the
+  // water, so each fades with its distance from the eye, and right at the eye too, where it filled the frame)
+  const far = length(positionWorld.sub(cameraPosition));
+  const fade = smoothstep(240, 80, far).mul(smoothstep(3, 14, far));
+  mat.colorNode = uMoon.mul(edge.mul(n1).mul(0.11).mul(uThick).mul(fade)).mul(float(0.7).add(a.y.mul(0.6)));
   const mesh = new THREE.InstancedMesh(geo, mat, n);
   mesh.frustumCulled = false;
   mesh.renderOrder = 8;

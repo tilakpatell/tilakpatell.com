@@ -15,6 +15,30 @@ describe('the village’s houses, planned', () => {
     }
   });
 
+  it('gives each end wall’s ground floor a window and a door or casement, inside the wall and clear of each other', () => {
+    for (const s of SITES) {
+      const p = planHouse(s);
+      if (p.shack) {
+        expect(p.ends, s.id).toEqual([]);
+        continue;
+      }
+      expect(p.ends.map((e) => e.side).sort(), s.id).toEqual([-1, 1]);
+      for (const e of p.ends) {
+        expect(e.items.length, s.id).toBeGreaterThanOrEqual(2);
+        expect(e.items.some((i) => i.kind === 'bay' || i.kind === 'window'), s.id).toBe(true);
+        // (along the wall from its front corner, z in the house’s frame: inside the corners’ quoins)
+        for (const i of e.items) {
+          expect(i.z + i.w / 2, `${s.id} ${i.kind}`).toBeLessThan(p.d / 2 - 0.5);
+          expect(i.z - i.w / 2, `${s.id} ${i.kind}`).toBeGreaterThan(-p.d / 2 + 0.4);
+        }
+        const [a, b] = [...e.items].sort((x, y) => x.z - y.z);
+        expect(b.z - b.w / 2 - (a.z + a.w / 2), s.id).toBeGreaterThan(0.3);
+      }
+    }
+    // (the same every time)
+    expect(planHouse(SITES[2]).ends).toEqual(planHouse(SITES[2]).ends);
+  });
+
   it('keeps the shop windows off the door and inside the front', () => {
     for (const s of SITES) {
       const p = planHouse(s);
