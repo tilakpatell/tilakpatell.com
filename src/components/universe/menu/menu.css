@@ -51,6 +51,12 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 .fm-head-stats { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem 1.2rem; margin: 0; color: var(--pause-muted); font: 500 0.82rem/1.2 var(--pause-num); font-variant-numeric: tabular-nums; }
 .fm-head-stats b { color: var(--pause-ink); font-weight: 600; }
 
+/* what the world behind the menu is doing: stopped for you (offline), or flying on with the others in it (online) */
+.fm-state { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.55rem; border: 1px solid var(--pause-line); border-radius: 999px; color: var(--pause-ink); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.fm-state::before { content: ''; width: 7px; height: 7px; border-radius: 1px; background: var(--pause-muted); }
+.fm-state[data-live] { border-color: color-mix(in srgb, var(--hud-good, #7cff8a) 55%, transparent); }
+.fm-state[data-live]::before { border-radius: 50%; background: var(--hud-good, #7cff8a); }
+
 /* the parts every tab uses */
 .fm-h { margin: 0 0 0.65rem; color: var(--pause-muted); font: 700 0.74rem/1.2 var(--pause-display); letter-spacing: 0.14em; text-transform: uppercase; }
 .fm-title { margin: 0; color: var(--pause-ink); font: 700 1.5rem/1.1 var(--pause-display); text-wrap: balance; }
@@ -129,6 +135,22 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 .fm-detail-title { font-size: 1.3rem; }
 .fm-detail .fm-btn { margin-top: 0.8rem; justify-self: start; }
 
+/* (the ship's own model on its way in after a change of ship, then ready: a lamp and a word under its name) */
+.fm-ready { display: flex; align-items: center; gap: 0.45rem; margin: 0.35rem 0 0; color: var(--pause-muted); font: 600 0.8rem/1.2 var(--pause-num); letter-spacing: 0.06em; text-transform: uppercase; }
+.fm-ready > i { width: 8px; height: 8px; border-radius: 50%; background: var(--hud-good, #7cff8a); }
+.fm-ready[data-coming] { color: var(--pause-accent); }
+.fm-ready[data-coming] > i { background: var(--pause-accent); }
+.fm-ship-card:has(.fm-ready[data-coming]) .fm-portrait { opacity: 0.55; }
+@media (prefers-reduced-motion: no-preference) {
+  .fm-ready[data-coming] > i { animation: fm-coming 0.9s ease-in-out infinite alternate; }
+}
+@keyframes fm-coming { from { opacity: 0.25; } }
+
+/* Map: the universe's nav map (NavMap.jsx, embedded), the tab's whole body: no gutter and no scroll of the
+   body's, the chart to the frame's edges and its own panels scrolling in themselves */
+.fm .hud-pause-body:has(> .navmap) { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 0; overflow: hidden; }
+.fm-map-wait { margin: 0; padding: 2rem var(--pause-gutter); }
+
 /* Cargo */
 .fm-cargo { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 2rem; }
 .fm-big { margin: 0; color: var(--pause-accent); font: 600 2.6rem/1 var(--pause-num); font-variant-numeric: tabular-nums; }
@@ -205,13 +227,14 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
   color: var(--pause-ink);
 }
 .fm-hangar .hangar-body { flex: 1; min-height: 0; overflow: visible; }
-/* the shipyard, a garage's whole screen: the panel near the window's size,
-   and the yard the rest of its tab's height, by the column's flex (a page
-   whose height came from its content took the catalogue's 3,200 px, and the
+/* the shipyard, a garage's whole screen: the frame is near the window's size
+   for every tab (the kit's, pause.css: it stays where it is as the tab
+   changes), and the yard has it edge to edge, no measure in the middle; the
+   yard is the rest of its tab's height, by the column's flex (a page whose
+   height came from its content took the catalogue's 3,200 px, and the
    showroom's canvas grew with it) */
 @media (min-width: 900px) {
-  .fm .hud-pause-panel:has(.hangar-body[data-tab='shipyard']) { width: calc(100vw - 32px); height: calc(100dvh - 96px); }
-  .fm .hud-pause-body:has(.hangar-body[data-tab='shipyard']) { display: flex; flex-direction: column; overflow: hidden; padding-block: 0.9rem; }
+  .fm .hud-pause-body:has(.hangar-body[data-tab='shipyard']) { display: flex; flex-direction: column; overflow: hidden; padding: 0.9rem 1.6rem; }
   .fm .hud-pause-body:has(.hangar-body[data-tab='shipyard']) .fm-shiptab { flex: 1; min-height: 0; gap: 0.7rem; }
   .fm-hangar .hangar-body[data-tab='shipyard'] { display: flex; flex: 1; min-height: 0; overflow: hidden; }
 }
@@ -229,6 +252,7 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
   position: static;
   inset: auto;
   width: auto;
+  height: auto; /* (a phone's sheet has a height of its own: in the menu it's as tall as what it says, the nearest places under it) */
   max-width: 62rem;
   max-height: none;
   overflow: visible;
@@ -253,6 +277,44 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 }
 @media (pointer: coarse) {
   .fm-btn, .fm-chip { min-height: 44px; }
+  /* every control in the menu a finger's size (measured on a touch phone, 390 × 844: the difficulty's and the
+     stick's choices were 34 px, a slider 22, a question's line 20, the Map tab's buttons 36, Reset all 25) */
+  .fm :is(.universe-seg, .universe-hangar-slots) button { min-height: 44px; }
+  .fm .universe-setting input[type='range'] { height: 44px; }
+  .fm .universe-setting input[type='range']::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10px; }
+  .fm .universe-setting input[type='range']::-moz-range-thumb { width: 20px; height: 20px; }
+  .fm .btn { min-height: 44px; }
+  .fm .universe-settings-reset { display: inline-flex; align-items: center; min-height: 44px; }
+  .fm-toggle, .fm .universe-setting-row { min-height: 44px; }
+  .fm-toggle input { width: 24px; height: 24px; }
+  /* (a question's whole card is its line's hit area: the line fills it, the answer under) */
+  .fm-q { padding: 0; }
+  .fm-q > summary { align-items: center; min-height: 48px; padding: 0.6rem 1rem; }
+  .fm-q > .fm-text { margin: 0; padding: 0 1rem 0.85rem; }
+  .fm-credits > summary { display: flex; align-items: center; min-height: 44px; }
+  /* (the Hangar's crew page: who they are a finger's height, a colour's dot a fingertip's) */
+  .fm-hangar .hangar-body[data-tab='crew'] button:not(.rm-wardrobe-swatch) { min-height: 44px; }
+  .fm-hangar .rm-wardrobe-swatch { width: 44px; height: 44px; }
+}
+
+/* a phone: the head is the ship's name on one line and what's in the purse under it, short of the cross in the
+   corner (the kit's, pause.css); the crew's second line and the dresses' own marks give it the room */
+@media (max-width: 640px), (max-height: 520px) {
+  .fm .hud-pause-head { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.2rem; }
+  .fm .fm-crew { max-width: 100%; gap: 0.55rem; }
+  .fm .fm-crew > div { min-width: 0; }
+  .fm .fm-crew .fm-muted { display: none; }
+  .fm .fm-crew-ship { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fm .fm-face { width: 26px; height: 26px; }
+  .fm .fm-head-stats { justify-content: flex-start; gap: 0.2rem 0.9rem; font-size: 0.78rem; }
+  .fm .hud-pause-head::after { display: none; }
+  .fm-pages-strip { flex-wrap: nowrap; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scrollbar-width: none; }
+  .fm-pages-strip > * { flex: none; }
+  .fm-points { margin-left: 0; }
+}
+/* (on its side there's one line's height for it: the purse beside the name) */
+@media (max-height: 520px) and (orientation: landscape) {
+  .fm .hud-pause-head { flex-direction: row; align-items: center; justify-content: space-between; gap: 1rem; }
 }
 
 /* the deliveries taken on, under the hold: what, where and how long left, what it pays, and the way there */

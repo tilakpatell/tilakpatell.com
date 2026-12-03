@@ -728,6 +728,7 @@ export default function Galaxy() {
           onApply={applyDraft}
           onSell={sellPart}
           onShip={pickShip}
+          paused={!online.on}
           online={online}
           onOnline={() => window.dispatchEvent(new CustomEvent('tp:pilot'))}
           // (a touch screen's: the view isn't a thumb button while flying, the menu's Settings tab has it)

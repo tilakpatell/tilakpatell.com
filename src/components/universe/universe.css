@@ -911,7 +911,12 @@ body:has(.universe-panel) .guide-btn { display: none; }
 }
 /* (the hint's key caps are hud.css's .hud-kbd) */
 .universe-hint-touch,
+.universe-loading-touch,
 .universe-keys-touch { display: none; }
+/* the loading screen's ship (LoadingVeil's art): the flight menu's portrait, on black, taken by the veil's dark as
+   the menu's panel takes it; and its keys, the house cap */
+.universe-loading-ship { mix-blend-mode: lighten; }
+.universe-loading .hud-cap { margin-inline: 0.1rem; color: #e9edf2; }
 /* the first flying hint says what the open panel's keys already do: on a
    desktop it shows only with the panel put away or a place's card in it */
 @media (min-width: 768px) and (pointer: fine) {
@@ -925,8 +930,10 @@ body:has(.universe-panel) .guide-btn { display: none; }
   .universe-out { display: grid; }
   .universe-climbs { display: flex; }
   .universe-hint-keys,
+  .universe-loading-keys,
   .universe-keys-board { display: none; }
-  .universe-hint-touch { display: inline; }
+  .universe-hint-touch,
+  .universe-loading-touch { display: inline; }
   .universe-keys-touch { display: list-item; }
 }
 .universe-keys { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; font-size: 0.85rem; }
