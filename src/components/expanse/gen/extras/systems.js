@@ -7,6 +7,10 @@
 // FIELDS, COMETS, RIGS: the lists (w20000 +, w30000 +, w40000 +)
 // tailOf(row, t) → { dir, length }: a comet's tail, pointing from its star, longest at
 //   perihelion (its full `tail` within 2 q, a share 0.15 of it at most past 13.3 q)
+// A comet keeps off a gargantuan's solid parts (ctx.keeps) by the sphere round its star that its
+//   whole path and tail fit in, and off a clearing (ctx.clearings, the arrival's sight in the shared
+//   core: space.js's fullSector) by its path itself, its size and tail on: a comet turned away
+//   renumbers every comet after it in the sector, so one goes only where its path meets the clearing
 
 import { SECTOR } from '../../../../lib/space/address.js';
 import { KEEP_OUTS, clearOfKeepOuts } from '../keepOuts';
@@ -14,6 +18,7 @@ import { COMET_PERIOD, pathAt, pathSpeed, rowAt } from '../paths';
 import { range } from '../seed';
 import { THING_NAMES, cometName } from '../tables';
 import { placedOf, quickRng, quickSeed, roomFor } from './place';
+import { shapeShare } from './region';
 
 export const FIELD = Object.freeze({ share: 1 / 3, ice: 0.3, size: [250, 700], out: [1.15, 1.6], height: 300 });
 export const COMET = Object.freeze({ share: 0.25, size: [6, 20], q: [1.2, 2.0], Q: [1.5, 3], tail: [60, 160], tilt: 0.6, fast: 0.25 });
@@ -36,9 +41,9 @@ function fieldsOf(ctx, made) {
   for (const sys of ctx.systems) {
     const seed = quickSeed(sys.seed, 'field');
     const rng = quickRng(seed);
-    if (!(rng() < FIELD.share)) continue;
+    if (!(rng() < shapeShare(ctx, 'field', FIELD.share))) continue;
     const size = range(rng, ...FIELD.size);
-    const ice = rng() < FIELD.ice;
+    const ice = rng() < shapeShare(ctx, 'ice', FIELD.ice);
     const a = rng() * 2 * Math.PI;
     const out1 = range(rng, ...FIELD.out) * sys.reach;
     const h = range(rng, -FIELD.height, FIELD.height);
@@ -69,12 +74,32 @@ function crowded(systems, sys, span) {
   return false;
 }
 
+// (every point of the ellipse clear of the sphere k by r: n points even in eccentric anomaly E, kept a·π/n further
+// off, since a point on the ellipse moves at most a for a radian of E, so none is further than that from one of them)
+function pathClear(path, k, r, n = 64) {
+  const { focus, q, e, peri, normal } = path;
+  const a = q / (1 - e);
+  const b = a * Math.sqrt(1 - e * e);
+  const side = [normal[1] * peri[2] - normal[2] * peri[1], normal[2] * peri[0] - normal[0] * peri[2], normal[0] * peri[1] - normal[1] * peri[0]];
+  const min = k.r + r + (a * Math.PI) / n;
+  for (let i = 0; i < n; i++) {
+    const E = (2 * Math.PI * i) / n;
+    const x = a * (Math.cos(E) - e);
+    const y = b * Math.sin(E);
+    const dx = focus[0] + x * peri[0] + y * side[0] - k.at[0];
+    const dy = focus[1] + x * peri[1] + y * side[1] - k.at[1];
+    const dz = focus[2] + x * peri[2] + y * side[2] - k.at[2];
+    if (dx * dx + dy * dy + dz * dz < min * min) return false;
+  }
+  return true;
+}
+
 function cometsOf(ctx) {
   const out = [];
   for (const sys of ctx.systems) {
     const seed = quickSeed(sys.seed, 'comet');
     const rng = quickRng(seed);
-    if (!(rng() < COMET.share)) continue;
+    if (!(rng() < shapeShare(ctx, 'comet', COMET.share))) continue;
     const size = range(rng, ...COMET.size);
     const q = range(rng, ...COMET.q) * sys.star.size;
     const Q = range(rng, ...COMET.Q) * sys.reach;
@@ -96,6 +121,7 @@ function cometsOf(ctx) {
     if (!inCube(sys.at, ctx.origin, span)) continue;
     if (crowded(ctx.systems, sys, span)) continue;
     if ((ctx.keeps ?? []).some((g) => Math.hypot(g.at[0] - sys.at[0], g.at[1] - sys.at[1], g.at[2] - sys.at[2]) < g.r + span + size)) continue;
+    if ((ctx.clearings ?? []).some((g) => Math.hypot(g.at[0] - sys.at[0], g.at[1] - sys.at[1], g.at[2] - sys.at[2]) < g.r + span + size && !pathClear(path, g, size + tail))) continue;
     out.push({ kind: 'comet', name, at: pathAt(path, 0), size, system: sys.id, star: [...sys.at], path, tail, extent: Q, seed });
   }
   return out;
@@ -106,7 +132,7 @@ function rigsOf(ctx, made) {
   for (const f of made.field ?? []) {
     const seed = quickSeed(f.seed, 'rig');
     const rng = quickRng(seed);
-    if (!(rng() < RIG.share)) continue;
+    if (!(rng() < shapeShare(ctx, 'rig', RIG.share))) continue;
     const size = range(rng, ...RIG.size);
     out.push({ kind: 'rig', name: `${f.name.replace(/ (Belt|Ice)$/, '')} ${THING_NAMES.rig}`, at: [...f.at], size, field: f.id, system: f.system, seed });
   }

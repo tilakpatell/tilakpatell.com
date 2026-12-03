@@ -1,0 +1,52 @@
+[
+  {
+    "screen": "desktop",
+    "up": true,
+    "wall": 210,
+    "ship": [
+      328,
+      0,
+      -57
+    ],
+    "heading": 1.743,
+    "start": null,
+    "line": null,
+    "lane": null,
+    "note": null,
+    "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 1280,
+      "h": 644,
+      "sx": 0,
+      "sy": 38
+    },
+    "clock": 4.3,
+    "errors": []
+  },
+  {
+    "screen": "phone",
+    "up": true,
+    "wall": 107,
+    "ship": [
+      -193,
+      0,
+      271
+    ],
+    "heading": -0.619,
+    "start": null,
+    "line": null,
+    "lane": null,
+    "note": null,
+    "rect": {
+      "x": 0,
+      "y": 68,
+      "w": 390,
+      "h": 455.28125,
+      "sx": 0,
+      "sy": -126.359375
+    },
+    "clock": 4.2,
+    "errors": []
+  }
+]

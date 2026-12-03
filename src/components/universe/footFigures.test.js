@@ -66,6 +66,19 @@ describe('footFigures, the crews’ figures without the ground', () => {
     expect(seen.undressed).toBe(1);
   });
 
+  it('loads a figure in its own model, wearing nothing, and none the cast makes', async () => {
+    // (the cast and the wardrobe draw in a toon ramp: a world of one art takes its figures plain)
+    expect(await figures.loadPlainFigure(figures.PARTY.cruiser[0])).toBeNull();
+    const walt = figures.PARTY.rv[0];
+    loader.urls.length = 0;
+    const fig = await figures.loadPlainFigure(walt);
+    expect(fig.model).toBeTruthy();
+    expect(typeof fig.update).toBe('function');
+    expect(loader.urls).toContain(walt.src.url);
+    const han = await figures.loadPlainFigure({ id: 'han', tall: 1.8, src: { built: 'han' } });
+    expect(han.model.isGroup).toBe(true);
+  });
+
   it('leaves the show’s own look as it is, and anyone built from shapes too', async () => {
     const { seen, wear } = wardrobe();
     const { loadParty, partyUrl } = figures.figuresWith(wear);

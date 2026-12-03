@@ -12,13 +12,20 @@
 // with group.worldToLocal each update, as scene.js's camLocal is.
 //
 // createScenePlaces({ group, universe, expanse, workers, startAt, toScreen,
-//   prepare, emit, note, device, clock, tags, onPick, frame, makeTags }) → {
+//   prepare, emit, note, device, clock, tags, onPick, frame, makeTags,
+//   named }) → {
 //   setStep(step, floor), update({ ship, camera, t, flying, nose, going,
 //   arrived, held, aim, picked }), pick(px, py, { tanHalf, height }),
 //   screen(id), around(), carry(ship, t0, t1), solids(), here(),
 //   docked(), resolve(id), fetch(id), find(id), missing(id), park(id, from),
 //   look, mark(id, dest), name(id), nearby(max), aimTargets(sector, at),
-//   debug, dispose() }
+//   sector(key), handle, debug, dispose() }
+// handle is { place: find, fetchPlace: fetch, nearby, look }: the page's
+// lookups, as the scene's handle names them (look the one that never fetches).
+// sector(key) is the sector of that key ('E:sx,sz' or 'E:sx,sz,sy') among
+// the loaded ones and the few fetched, as resolve finds one, or null: it
+// makes nothing and asks the pool for nothing (a waylaid jump reads the
+// bodies round where it comes out from it: events/fights.js).
 // Events ({ type: 'place', what, id, name, open?, dest? }): 'arrive' (only
 // when going nowhere or there), 'leave', 'dock' (open: the trip that ended
 // there, once), 'undock', 'found' (a start or a find that had to wait; dest
@@ -27,7 +34,9 @@
 // of them, the gone-to, aimed and picked places first, then the one it's at,
 // then those near the nose within 45,000 ship-lengths (pick.js's tagsFor),
 // none while held or not flying. frame() is the scene's { w, h }; onPick(id)
-// is a tag's click.
+// is a tag's click. named(ids), if given, hears the ids newly among the names
+// shown (those not shown the time before), once a change and never none: the
+// scene's chart knows a place by name once you've seen it (charted/sceneChart.js).
 
 import * as THREE from 'three';
 import { parseSpaceId } from '../../../lib/space/address.js';
@@ -57,7 +66,7 @@ const smoothstep = (e0, e1, x) => {
 };
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers = null, startAt = null, toScreen = null, prepare = () => {}, emit = () => {}, note = () => {}, device = {}, clock = () => performance.now() / 1000, tags = () => null, onPick = () => {}, frame = () => ({ w: 0, h: 0 }), makeTags = createPlaceTags }) {
+export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers = null, startAt = null, toScreen = null, prepare = () => {}, emit = () => {}, note = () => {}, device = {}, clock = () => performance.now() / 1000, tags = () => null, onPick = () => {}, frame = () => ({ w: 0, h: 0 }), makeTags = createPlaceTags, named = null }) {
   // (the list's cap is the far layer's own room, made at step 0, so it holds
   // whatever the disc layer draws at any step; the names come down with it)
   const room = universeBudget(device, 0).discs;
@@ -87,6 +96,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
   let flyingNow = false;
   let tagBox = null;
   let tagView = null;
+  let tagged = []; // (the ids the names showed last)
   const pt = { x: 0, y: 0, z: 0 };
   // (a place by the nose is named only within 45,000 as the tags count it, in ship-lengths:
   // about 11,700 map units, so the home sky has no field of far names)
@@ -101,10 +111,22 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
     }
     return tagView;
   };
+  // the ids newly shown, told to `named` once a change (and the list kept only when it changed)
+  const tell = (list) => {
+    let same = list.length === tagged.length;
+    for (let i = 0; same && i < list.length; i++) same = list[i].id === tagged[i];
+    if (same) return;
+    const fresh = list.filter((r) => !tagged.includes(r.id)).map((r) => r.id);
+    tagged = list.map((r) => r.id);
+    if (fresh.length) named?.(fresh);
+  };
   const showTags = (ship, nose, focus) => {
     const view = tagsNow();
     if (!view) return;
-    if (!ship) return view.show([], frame());
+    if (!ship) {
+      tell([]);
+      return view.show([], frame());
+    }
     const list = [];
     for (const r of tagsFor(rows, { ship, nose: nose ?? [0, 0, -1], focus, here, max: budget.tags, cone: NAME_CONE, far: TAG_FAR })) {
       const p = toScreen(r.at[0], r.at[1], r.at[2], pt);
@@ -112,6 +134,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       list.push({ id: r.id, name: r.name, dist: Math.max(0, Math.hypot(ship.x - r.at[0], ship.y - r.at[1], ship.z - r.at[2]) - (r.reach ?? 0)), x: p.x, y: p.y });
     }
     view.show(list, frame());
+    tell(list);
   };
 
   // the loaded sectors and the fetched ones, each by its own id (lane 2's
@@ -176,6 +199,11 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
     return d ? parkPlace(d, from, t) : null;
   };
   const look = { place: (id) => resolve(id), park };
+  const nearby = (max = 60) =>
+    rows
+      .slice(0, max)
+      .map((r) => resolve(r.id))
+      .filter(Boolean);
   const rowOf = (id) => (id == null ? null : (rows.find((r) => r.id === id) ?? null));
 
   // the stations of the systems the camera is inside, grown in from the edge
@@ -247,7 +275,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       const at = [ship.x, ship.y, ship.z];
       const outOf = (id) => {
         const r = rowOf(id);
-        return !r || r.park == null || len(at, r.at) > hereZone(r).out;
+        return !r || r.park == null || len(at, r.zoneAt ?? r.at) > hereZone(r).out;
       };
       if (opens && outOf(opens.id)) opens = null;
 
@@ -301,6 +329,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
     missing,
     park,
     look,
+    sector: (key) => sectors().get(key) ?? null,
     mark(id, dest = null) {
       const canon = canonicalPlace(id);
       if (!canon) return null;
@@ -309,11 +338,8 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       return { at: atTime(d, t), reach: d.reach, name: d.name };
     },
     name: (id) => destinationById(id, look)?.name ?? null,
-    nearby: (max = 60) =>
-      rows
-        .slice(0, max)
-        .map((r) => resolve(r.id))
-        .filter(Boolean),
+    nearby,
+    handle: { place: find, fetchPlace: fetch, nearby, look },
     // the hand-made places, then (in the main map, not the Curve) the
     // generated stars, as one array kept until the stars refresh
     aimTargets(sector, at) {

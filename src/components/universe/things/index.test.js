@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { UNIVERSE, fullSector, rowAt, tailOf, wormholeExit } from '../../expanse/shared/gen';
+import { THING_KINDS, UNIVERSE, fullSector, rowAt, tailOf, thingRow, traitsOf, wormholeExit } from '../../expanse/shared/gen';
+import { HOLD, THINGS } from '../words';
 import { createThingPlay } from './index';
 
 const s = fullSector(UNIVERSE, 1, 0, 0, { lattice: false });
@@ -53,5 +54,109 @@ describe('things in space played', () => {
     expect(pay).toHaveBeenCalledWith('found', 2);
     p.press(st);
     expect(pay).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a beacon followed', () => {
+  // a beacon of E:1,0's lattice, and a ship at it
+  const full = fullSector(UNIVERSE, 1, 0, 0);
+  const kind = THING_KINDS.findIndex((k) => k.kind === 'beacon');
+  const i = [...Array(full.things.count).keys()].find((k) => full.things.kind[k] === kind);
+  const row = thingRow(full, i);
+  const at = (o = {}) => {
+    const pay = vi.fn();
+    const say = vi.fn();
+    const p = createThingPlay({ sectors: () => [full], pay, say, universe: UNIVERSE, ...o });
+    const st = ship(row.at);
+    p.update(st, 0.3, 0);
+    expect(p.near()).toMatchObject({ id: row.id, kind: 'beacon', verb: 'follow' });
+    say.mockClear();
+    return { p, st, say, pay };
+  };
+
+  it('hands the beacon and its lead to what it leads to, once a visit, and says nothing of its own', () => {
+    const follow = vi.fn(() => true);
+    const { p, st, say } = at({ follow });
+    expect(p.press(st)).toBe(true);
+    expect(follow).toHaveBeenCalledTimes(1);
+    expect(follow).toHaveBeenCalledWith(row, traitsOf(row).leads);
+    expect(say).not.toHaveBeenCalled();
+    p.press(st);
+    expect(follow).toHaveBeenCalledTimes(1);
+  });
+
+  it('says its own line as ever when nothing follows it', () => {
+    const line = THINGS.did({ verb: 'follow', leads: traitsOf(row).leads });
+    const a = at({ follow: vi.fn(() => false) });
+    expect(a.p.press(a.st)).toBe(true);
+    expect(a.say).toHaveBeenCalledWith(line);
+    const b = at();
+    expect(b.p.press(b.st)).toBe(true);
+    expect(b.say).toHaveBeenCalledWith(line);
+  });
+});
+
+describe('a wormhole’s mark', () => {
+  it('hands the wormhole it threw you through to `thrown`, once, and none mid-trip', () => {
+    const w = s.extras.wormhole[0];
+    const thrown = vi.fn();
+    const a = play({ thrown, travelling: () => true });
+    const st = ship(w.at);
+    a.p.update(st, 0.1, 0);
+    expect(thrown).not.toHaveBeenCalled();
+    const b = play({ thrown });
+    b.p.update(st, 0.1, 0);
+    expect([st.ship.x, st.ship.y, st.ship.z]).toEqual(wormholeExit(w, UNIVERSE).at);
+    expect(thrown).toHaveBeenCalledTimes(1);
+    expect(thrown).toHaveBeenCalledWith(w);
+    expect(w).toMatchObject({ id: 'E:1,0:w8', name: expect.any(String), at: expect.any(Array), sector: [1, 0, 0] });
+  });
+});
+
+describe('a trapped derelict', () => {
+  // a derelict of E:1,0's lattice that's trapped, one that isn't, and a ship at it
+  const full = fullSector(UNIVERSE, 1, 0, 0);
+  const kind = THING_KINDS.findIndex((k) => k.kind === 'derelict');
+  const derelicts = [...Array(full.things.count).keys()].filter((k) => full.things.kind[k] === kind).map((k) => thingRow(full, k));
+  const trapped = derelicts.find((r) => traitsOf(r).trap);
+  const quiet = derelicts.find((r) => !traitsOf(r).trap);
+  const at = (row, o = {}) => {
+    const pay = vi.fn();
+    const say = vi.fn();
+    const trap = vi.fn();
+    const p = createThingPlay({ sectors: () => [full], pay, say, universe: UNIVERSE, trap, ...o });
+    const st = ship(row.at);
+    p.update(st, 0.3, 0);
+    expect(p.near()).toMatchObject({ id: row.id, kind: 'derelict', verb: 'salvage' });
+    say.mockClear();
+    return { p, st, say, pay, trap };
+  };
+
+  it('wakes once salvaged, with no hold or with a hold that takes it, and not again', () => {
+    expect(trapped).toBeDefined();
+    const a = at(trapped);
+    expect(a.p.press(a.st)).toBe(true);
+    expect(a.trap).toHaveBeenCalledTimes(1);
+    expect(a.trap).toHaveBeenCalledWith(trapped);
+    expect(a.say).toHaveBeenCalledWith(THINGS.did({ verb: 'salvage', pay: 2, trap: true, name: trapped.name }));
+    a.p.press(a.st);
+    expect(a.trap).toHaveBeenCalledTimes(1);
+    const stow = vi.fn(() => HOLD.stowed('2 scrap'));
+    const b = at(trapped, { stow });
+    expect(b.p.press(b.st)).toBe(true);
+    expect(b.say).toHaveBeenCalledWith(HOLD.stowed('2 scrap'));
+    expect(b.trap).toHaveBeenCalledTimes(1);
+    expect(b.trap).toHaveBeenCalledWith(trapped);
+  });
+
+  it('never wakes one the hold says is stripped already, nor one that isn’t trapped', () => {
+    const stripped = at(trapped, { stow: vi.fn(() => HOLD.stripped(trapped.name)) });
+    expect(stripped.p.press(stripped.st)).toBe(true);
+    expect(stripped.say).toHaveBeenCalledWith(HOLD.stripped(trapped.name));
+    expect(stripped.trap).not.toHaveBeenCalled();
+    expect(quiet).toBeDefined();
+    const q = at(quiet);
+    expect(q.p.press(q.st)).toBe(true);
+    expect(q.trap).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSaves } from '../../../runtime/saves';
-import { EMPTY_FOR, MARKET_KEY, SHIPS_KEY, createMarket } from './store';
+import { EMPTY_FOR, KNOWN_KEEP, MARKET_KEY, SHIPS_KEY, createMarket } from './store';
 
 const memory = (init = {}) => {
   const m = new Map(Object.entries(init).map(([k, v]) => [k, JSON.stringify(v)]));
@@ -50,11 +50,44 @@ describe('the market’s saves', () => {
     expect(m.shockOf('s1', 'medicine', 5000)).toBe(1);
   });
 
+  it('keeps the stations docked at, newest first, the oldest dropped past the most', () => {
+    const local = memory();
+    const a = open(local);
+    const station = (id, t) => a.know({ stationId: id, label: `Port ${id}`, sector: [1, 0, 2], pocket: null, type: 'mining', area: { id: 'ice', kind: 'region', danger: 0.2, richness: 0.1, d: 2 } }, t);
+    station('s1', 10);
+    station('s2', 20);
+    station('s1', 30); // (docked at again: newest now)
+    a.know({ stationId: 'junk' }, 40);
+    a.know(null, 40);
+    const b = open(local);
+    expect(b.known().map((s) => [s.stationId, s.t, s.label])).toEqual([
+      ['s1', 30, 'Port s1'],
+      ['s2', 20, 'Port s2'],
+    ]);
+    expect(b.known()[0]).toMatchObject({ sector: [1, 0, 2], type: 'mining', area: { id: 'ice', danger: 0.2 } });
+    for (let i = 0; i < KNOWN_KEEP + 5; i++) station(`x${i}`, 100 + i);
+    expect(a.known()).toHaveLength(KNOWN_KEEP);
+    expect(a.known().some((s) => s.stationId === 's2')).toBe(false);
+  });
+
+  it('keeps the deliveries taken on across a reload, and drops one done', () => {
+    const local = memory();
+    const a = open(local);
+    expect(a.addJob({ id: 'home:1:0', from: 'home', to: 'citadel', toLabel: 'The Citadel’s market', good: 'alloys', n: 5, deposit: 200, pay: 90, until: 9000 })).toBe(true);
+    expect(a.addJob({ id: 'home:1:0', to: 'x', good: 'alloys', n: 1, deposit: 1, pay: 1, until: 1 })).toBe(false); // (the same job twice)
+    expect(a.addJob({ id: 'bad' })).toBe(false);
+    const b = open(local);
+    expect(b.jobs()).toEqual([{ id: 'home:1:0', from: 'home', to: 'citadel', toLabel: 'The Citadel’s market', good: 'alloys', n: 5, deposit: 200, pay: 90, until: 9000 }]);
+    b.dropJob('home:1:0');
+    expect(open(local).jobs()).toEqual([]);
+  });
+
   it('reads junk saves as nothing', () => {
-    const local = memory({ [SHIPS_KEY]: { v: 1, data: 'x' }, [MARKET_KEY]: { v: 1, data: { yours: 3, emptied: [1], salvaged: 'no' } } });
+    const local = memory({ [SHIPS_KEY]: { v: 1, data: 'x' }, [MARKET_KEY]: { v: 1, data: { yours: 3, emptied: [1], salvaged: 'no', known: { s1: { t: 'x' }, s2: 7 } } } });
     const m = open(local);
     expect(m.hold('rv', 16).used).toBe(0);
     expect(m.salvaged('no')).toBe(false);
+    expect(m.known()).toEqual([]);
   });
 });
 

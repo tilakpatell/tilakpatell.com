@@ -8,7 +8,7 @@ import FlightSettings from './FlightSettings';
 import Hangar from './Hangar';
 import { UNIVERSES } from './universes';
 import { ORDER, keyStep } from './layout';
-import MiniMap from './MiniMap';
+import FlatMap from './FlatMap';
 import GuideCue from '../guide/GuideCue';
 import { askBrief } from '../tour/brief';
 import LoadingVeil from '../worlds/LoadingVeil';
@@ -44,7 +44,7 @@ import { PROMPT as LOOK_PROMPT } from '../../runtime/look';
 // the way into the Shipyard (Hangar.jsx, the button; the yard is the
 // page's) and a line on how to fly until you do. While the
 // 3D loads the box says so (3D first: never the flat map in the meantime);
-// if 3D is off, fails or is lost, the flat MiniMap takes the box. Online,
+// if 3D is off, fails or is lost, the flat map (FlatMap.jsx) takes the box. Online,
 // the other pilots' callsigns ride over their ships (the scene moves them).
 // The map button (and M) opens the nav map (the page's: NavMap.jsx); `drive`
 // is the one picked there, how the ship goes anywhere it's sent, and
@@ -56,7 +56,7 @@ const FOOT_ABILITIES = [
   { slot: 'second', key: 'V' },
 ];
 
-export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, quiet = false, controls, onControls, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, universe = null, skillFx = null, powerPicks = null, onLive = null }) {
+export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, quiet = false, controls, onControls, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, universe = null, pocket = false, skillFx = null, powerPicks = null, onLive = null }) {
   const labels = useRef({});
   const tags = useRef(null);
   const stick = useRef(null);
@@ -255,10 +255,14 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       travel: (id, d) => view.current?.travel?.(id, d) ?? false,
       where: () => view.current?.where?.() ?? null,
       crossNow: () => view.current?.crossNow?.(),
+      // (what a touch screen's thumbs gave up to the flight menu: the cockpit's view, and Rick's portal gun)
+      seat: () => view.current?.seat?.(),
+      portalGun: () => view.current?.portalGun?.(),
       // (the generated places: one found from the scene's sectors, one fetched off the main thread, those round the ship)
       place: (id) => view.current?.place?.(id) ?? null,
       fetchPlace: (id) => view.current?.fetchPlace?.(id) ?? Promise.resolve(null),
       nearby: (max) => view.current?.nearby?.(max) ?? [],
+      chart: (q) => view.current?.chart?.(q) ?? null, look: { place: (id) => view.current?.look?.place(id) ?? null, park: (id, from) => view.current?.look?.park(id, from) ?? null }, // (what the nav map's chart shows of them, and lane 3's lookup, which never fetches)
     };
   }, [handle, on, view]);
   // whether a scene runs to find a link's place: live, still loading, or flat (3D off, failed or lost)
@@ -367,7 +371,17 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 }
                 after={
                   <>
-                    <p ref={prompt} className="universe-prompt" aria-live="polite" />
+                    <p
+                      ref={prompt}
+                      className="universe-prompt"
+                      aria-live="polite"
+                      onClick={(e) => {
+                        // (a touch screen has no E: there the line of a thing or a planet near enough does what E does, thumbs.css lets a finger at it)
+                        if (e.currentTarget.dataset.key !== 'E') return;
+                        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
+                        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'e' }));
+                      }}
+                    />
                     {/* (hidden until the crew are down on a planet with a world: the scene says when, and what it's called) */}
                     <button ref={enterBtn} type="button" className="universe-wayin" hidden onClick={() => view.current?.enter?.()}>
                       <span className="universe-wayin-label" />
@@ -433,7 +447,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   <span className="universe-hint-touch">
                     Drag to fly<span className="universe-hint-more"> · hold Fire and Boost · fly down into a planet’s air to go in</span>
                     <span className="universe-hint-turn"> · Turn the phone on its side for more room</span>
-                    <GuideCue touch />
+                    <GuideCue touch menu={quiet} />
                   </span>
                 </p>
               )}
@@ -442,7 +456,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         </>
       ) : (
         <div className="universe-flat">
-          <MiniMap selected={selected} onSelect={onSelect} interactive />
+          <FlatMap selected={selected} onSelect={onSelect} shared={!pocket} />
         </div>
       )}
     </WorldHost>

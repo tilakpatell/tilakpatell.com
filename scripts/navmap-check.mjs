@@ -1,12 +1,12 @@
 /* global window, document */
 // A browser check of the universe nav map (NavMap.jsx). With the dev server
 // up (npx vite --port 5173) and Chrome at $CHROME (or /opt/google/chrome):
-//   OUT=/tmp/shots node scripts/navmap-check.mjs [desktop|phone|minimap|far]
+//   OUT=/tmp/shots node scripts/navmap-check.mjs [desktop|phone|minimap|far|endless]
 // The chart (universe/chart/): it opens on the ship, the wheel and − zoom
 // it, typing in the search doesn't, a drag from a place's name moves it and
 // picks nothing, a Shift-drag tilts it; far out the ship is still on it.
 // (BASE says which server, http://localhost:5173 by default; CHROME or
-// CHROMIUM which browser)
+// CHROMIUM which browser; QUALITY the device tier, low by default)
 // It opens the map, checks the labels and the go button, jumps to a wonder
 // (the ship has to be out under the site's jump, which clears the world's
 // card from the panel), tries a second jump while the hyperdrive charges,
@@ -16,11 +16,12 @@
 // software, slowly: clicks go through the DOM, and the waits are long.
 import { chromium } from 'playwright-core';
 import { shipFromMiddle, shipOnChart, sectorWords } from './lib/navmap.mjs';
+import { endlessMode } from './lib/navmap-endless.mjs';
 
 const out = process.env.OUT ?? '.';
 const only = process.argv[2];
 const BASE = (process.env.BASE ?? 'http://localhost:5173').replace(/\/$/, '');
-const URL = `${BASE}/?quality=low#/universe`;
+const URL = `${BASE}/?quality=${process.env.QUALITY ?? 'low'}#/universe`;
 const run = (m) => !only || only === m;
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? process.env.CHROMIUM ?? '/opt/google/chrome/chrome', args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const errors = [];
@@ -43,7 +44,8 @@ async function open(viewport, ship) {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto(URL, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship, null, { timeout: 120000 });
-  await page.waitForSelector('.universe-navmap-btn', { timeout: 400000 }); // (once the shaders are in: minutes in software GL)
+  // (once the shaders are in: minutes in software GL; on the page, not in sight: flying, the quiet HUD keeps it in its menu)
+  await page.waitForSelector('.universe-navmap-btn', { timeout: 400000, state: 'attached' });
   await page.waitForTimeout(2000);
   return page;
 }
@@ -57,16 +59,17 @@ const click = (page, sel, nth = 0) =>
     [sel, nth],
   );
 const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png`, timeout: 120000 });
+// (the endless mode's, for the evidence: JPEG at 80, each well under 1 MB)
+const jpg = (page, name) => page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 80, timeout: 300000 });
 const state = (page) => page.evaluate(() => ({ ...window.__universe(), hash: window.location.hash }));
 const navOpen = (page) => page.waitForSelector('.navmap', { timeout: 60000 });
-// the names showing on the chart: two that meet, or one past its circle's
+// the names showing on the chart: two that meet, or one past its stage's
 // edge (chartLabels.js lays them out), in words; null for none
 const namesClash = () => {
   const c = document.querySelector('.navmap-chart').getBoundingClientRect();
-  const R = c.width / 2;
   // (a name with no room of its own shows only on a hover or a pick, over the rest on purpose)
   const names = [...document.querySelectorAll('.navmap-places .navmap-name:not([data-off])')].filter((n) => n.offsetParent).map((n) => [n.textContent, n.getBoundingClientRect()]);
-  for (const [t, b] of names) if ([b.left, b.right].some((x) => [b.top, b.bottom].some((y) => Math.hypot(x - c.left - R, y - c.top - R) > R + 1))) return `${t} past the edge`;
+  for (const [t, b] of names) if (b.left < c.left - 1 || b.right > c.right + 1 || b.top < c.top - 1 || b.bottom > c.bottom + 1) return `${t} past the edge`;
   for (let i = 0; i < names.length; i++)
     for (let j = i + 1; j < names.length; j++) {
       const [a, b] = [names[i][1], names[j][1]];
@@ -147,7 +150,7 @@ if (run('desktop')) {
   // a drag begun on a place's name moves the chart with the hand, and picks nothing
   const from = await page.evaluate(() => {
     const c = document.querySelector('.navmap-chart').getBoundingClientRect();
-    const b = [...document.querySelectorAll('.navmap-place[aria-label]')].map((e) => [e, e.getBoundingClientRect()]).find(([, r]) => r.width && Math.hypot(r.left - c.left - c.width / 2, r.top - c.top - c.height / 2) < c.width * 0.3);
+    const b = [...document.querySelectorAll('.navmap-place[aria-label]')].map((e) => [e, e.getBoundingClientRect()]).find(([, r]) => r.width && Math.hypot(r.left - c.left - c.width / 2, r.top - c.top - c.height / 2) < c.width * 0.25);
     return b && { x: b[1].left + b[1].width / 2, y: b[1].top + b[1].height / 2, label: b[0].getAttribute('aria-label'), pressed: b[0].getAttribute('aria-pressed') };
   });
   const autoBefore = (await state(page)).auto;
@@ -392,6 +395,7 @@ if (run('minimap')) {
   await page.goto(`${BASE}/#/universe`, { waitUntil: 'domcontentloaded' });
   const flat = await page.waitForSelector('.universe-flat .minimap', { timeout: 120000 });
   await flat.screenshot({ path: `${out}/12-minimap-flat.png` });
+  check(!(await page.$('.universe-flat .minimap-ship')), 'with no ship left anywhere, the flat map shows none');
   const has = await page.evaluate(() => ['aurelia', 'veil', 'squanch'].map((id) => Boolean(document.querySelector(`.universe-flat li[data-id="${id}"]`))));
   if (has.length) {
     check(has.every(Boolean), `the flat map has the wonders and the Curve’s worlds (${has})`);
@@ -420,6 +424,20 @@ if (run('minimap')) {
     check(!others.length, `the teaser keeps to the worlds (${others})`);
   }
   await ctx.close();
+  // a ship left 80 sectors out (lane 4c): the flat map reads where you were, tp-universe-where, and pins it to its edge
+  const left = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await left.addInitScript(() => {
+    window.localStorage.setItem('tp-intro', '1');
+    window.localStorage.setItem('tp-3d', 'off');
+    window.localStorage.setItem('tp-universe-where', '{"v":1,"data":{"sector":[80,0,0],"at":[10,0,0],"heading":0,"place":null,"t":1}}');
+  });
+  const saved = await left.newPage();
+  saved.on('pageerror', (e) => errors.push(String(e)));
+  await saved.goto(`${BASE}/#/universe`, { waitUntil: 'domcontentloaded' });
+  const pinned = await saved.waitForSelector('.universe-flat .minimap-ship[data-edge]', { timeout: 120000 }).catch(() => null);
+  check(Boolean(pinned), 'a ship left 9.6 million out is on the flat map, pinned to its edge');
+  await jpg(saved, '26-minimap-saved-ship');
+  await left.close();
 }
 
 // the ship far out in the Expanse, two sectors and more from home
@@ -453,8 +471,48 @@ if (run('far')) {
   const pinned = await shipOnChart(page);
   check(pinned.edge && pinned.inside, `dragged away, the ship is pinned to the chart’s rim (${JSON.stringify(pinned)})`);
   await shot(page, '16-far-ship-pinned');
+  // one press for Home (lane 4c): pressed while the jump charges, it waits, says so, then jumps, and leaves the drive as it was
+  // (the charge pushed a minute on, so it's still charging as the press lands, is read and is shot: the frames here are slow)
+  await click(page, '.navmap-drive[data-drive="cruise"]');
+  await page.evaluate(() => (window.__universeDebug.state.hyperAt = performance.now() / 1000 + 60));
+  await page.waitForSelector('.navmap-home', { timeout: 60000 });
+  // (logged in the page from before the press: the jump, and whether super speed set off for home before it)
+  await page.evaluate(() => {
+    const log = (window.__homeLog = { jumped: false, super: false });
+    const t = setInterval(() => {
+      const s = window.__universeDebug.state;
+      if (s.jump?.id === 'home') log.jumped = true;
+      else if (!log.jumped && s.auto?.id === 'home') log.super = true;
+      if (s.at === 'home') clearInterval(t);
+    }, 50);
+  });
+  await click(page, '.navmap-home');
+  // (its words read as it's found waiting, in one go: the charge may end the moment after)
+  const said = await page
+    .waitForFunction(() => document.querySelector('.navmap-home[aria-disabled="true"]')?.textContent, null, { timeout: 30000 })
+    .then((h) => h.jsonValue())
+    .catch(() => '');
+  check(said.startsWith('Jumping home in'), `pressed while the jump charges, Home waits and says so (${said})`);
+  // (the side panel's top, by its box: the map is a fixed layer over the page)
+  const side = said && (await page.$eval('.navmap-side', (e) => (({ x, y, width, height }) => ({ x, y, width, height: Math.min(height, 320) }))(e.getBoundingClientRect())));
+  if (side) await page.screenshot({ path: `${out}/27-home-waiting.png`, clip: side, timeout: 120000 }).catch(() => {});
+  const home = await page
+    .waitForFunction(() => window.__universe().at === 'home', null, { timeout: 120000, polling: 250 })
+    .then(() => page.evaluate(() => window.__homeLog))
+    .catch(() => null);
+  check(home?.jumped && !home.super, `then it jumps home, never at super speed (${JSON.stringify(home)})`);
+  check((await page.$('.navmap')) === null, 'the nav map closed as the ship went');
+  await jpg(page, '27-home-from-far');
+  await page.keyboard.press('m');
+  await navOpen(page);
+  await page.waitForTimeout(600);
+  const kept = await page.evaluate(() => ({ drive: document.querySelector('.navmap-drive[aria-checked="true"]')?.dataset.drive, offer: Boolean(document.querySelector('.navmap-home')) }));
+  check(kept.drive === 'cruise' && !kept.offer, `the drive is still cruise, and at home there’s no Home to press (${JSON.stringify(kept)})`);
   await page.context().close();
 }
+
+// out among the generated places (lane 6b): its body is lib/navmap-endless.mjs's, handed this check's helpers
+if (run('endless')) await endlessMode({ open, check, click, jpg, namesClash, pickByName, errors });
 
 console.log(errors.length ? `page errors: ${JSON.stringify(errors.slice(0, 8))}` : 'no page errors');
 console.log(problems.length ? `${problems.length} FAILED` : 'all ok');

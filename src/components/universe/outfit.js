@@ -51,7 +51,7 @@ export const PARTS = [
   // boosters, strapped to its flanks, lit as it boosts
   part('booster', STOCK, 'None', 'The engines it came with.'),
   part('booster', 'srb', 'Twin solid boosters', 'A pair of rockets strapped either side. More boost, sooner, and a little slower to turn.', { mass: 2, power: 1, boost: 0.25, accel: 0.2, agility: -0.05 }),
-  part('booster', 'iondrive', 'Ion drive', 'A long blue ion engine under the hull: a faster cruise and a little more boost, slow to get going.', { mass: 0.5, power: 1, cruise: 0.12, boost: 0.1, accel: -0.05, look: 'srb' }),
+  part('booster', 'iondrive', 'Ion drive', 'A long blue ion engine under the hull: a faster cruise and a little more boost, slow to get going.', { mass: 0.5, power: 1, cruise: 0.12, boost: 0.1, accel: -0.05 }),
   part('booster', 'afterburner', 'Afterburner', 'A collar round the engines that lights the boost up long and white.', {
     mass: 1,
     power: 2,
@@ -81,7 +81,7 @@ export const PARTS = [
   // manoeuvring thrusters
   part('thrusters', STOCK, 'Stock', 'The thrusters it came with.'),
   part('thrusters', 'rcs', 'RCS quads', 'Four little thruster blocks at its corners. Turns, pitches and rolls quicker.', { mass: 0.5, power: 1, agility: 0.15 }),
-  part('thrusters', 'gyro', 'Gyro stabilisers', 'Spinning gyros in the hull that hold it steady: rights itself quicker, and a touch nimbler.', { mass: 0.5, power: 1, level: 0.5, agility: 0.08, look: 'rcs' }),
+  part('thrusters', 'gyro', 'Gyro stabilisers', 'Spinning gyros in the hull that hold it steady: rights itself quicker, and a touch nimbler.', { mass: 0.5, power: 1, level: 0.5, agility: 0.08 }),
   part('thrusters', 'racing', 'Racing exhausts', 'Chrome pipes, hot-rod style: a faster cruise and a quicker getaway.', {
     mass: 1,
     power: 2,
@@ -111,7 +111,7 @@ export const PARTS = [
   // guns
   part('guns', STOCK, 'Stock', 'The guns it came with.'),
   part('guns', 'twin', 'Twin-linked cannons', 'A second barrel, fired in turn with the first. Quicker shots.', { mass: 1, power: 1, cadence: 0.8 }),
-  part('guns', 'burst', 'Burst lasers', 'Short, quick bursts from a cooled pair: quicker shots still, and heavy with the cooling.', { mass: 2, power: 2, cadence: 0.72, look: 'twin' }),
+  part('guns', 'burst', 'Burst lasers', 'Short, quick bursts from a cooled pair: quicker shots still, and heavy with the cooling.', { mass: 2, power: 2, cadence: 0.72 }),
   part('guns', 'fusion', 'Fusion cannon', 'Megatron’s arm cannon, bolted on: slow, and a bolt takes three hits’ worth off a hunter.', {
     mass: 2,
     power: 3,
@@ -132,7 +132,7 @@ export const PARTS = [
   // shields
   part('shields', STOCK, 'Stock', 'The shields it came with.'),
   part('shields', 'reinforced', 'Reinforced plating', 'Armour on its flanks: takes a fifth less from a hit, comes back a little slower.', { mass: 1.5, power: 1, armor: 0.8, regen: 0.85 }),
-  part('shields', 'ablative', 'Ablative coating', 'A skin that burns off as it’s hit: takes a little less, and the shields come back a little sooner.', { mass: 1, power: 1, armor: 0.88, regen: 1.15, look: 'reinforced' }),
+  part('shields', 'ablative', 'Ablative coating', 'A skin that burns off as it’s hit: takes a little less, and the shields come back a little sooner.', { mass: 1, power: 1, armor: 0.88, regen: 1.15 }),
   part('shields', 'fastcharge', 'Fast-charge emitters', 'Shields that start coming back two seconds after a hit, and twice as fast.', {
     mass: 0.5,
     power: 2,
@@ -153,7 +153,7 @@ export const PARTS = [
   // fins
   part('fins', STOCK, 'None', 'As it came.'),
   part('fins', 'fins', 'Stabiliser fins', 'A pair of tail fins: rolls back upright quicker, turns a touch tighter.', { mass: 0.5, level: 0.4, agility: 0.05 }),
-  part('fins', 'canards', 'Canard winglets', 'Small wings at the nose: a tighter turn, and a little drag on the boost.', { mass: 0.5, agility: 0.12, level: 0.15, boost: -0.03, look: 'fins' }),
+  part('fins', 'canards', 'Canard winglets', 'Small wings at the nose: a tighter turn, and a little drag on the boost.', { mass: 0.5, agility: 0.12, level: 0.15, boost: -0.03 }),
   part('fins', 'council', 'Council of Ricks fins', 'The Council’s own tail fins, with a powered trim: upright quicker still, and tighter in a turn.', {
     mass: 0.5,
     power: 1,

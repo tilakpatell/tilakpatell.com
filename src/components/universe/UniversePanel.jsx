@@ -234,7 +234,7 @@ export default function UniversePanel({ universe, wonder = null, docked = null, 
             ) : (
               <p className="mt-4 text-sm text-muted">{PICK_A_SHIP}</p>
             )}
-            {at === wonder.id && placeMarket(wonder.id) && <MarketTab station={placeMarket(wonder.id)} crew={ship} />}
+            {at === wonder.id && placeMarket(wonder.id) && <MarketTab station={placeMarket(wonder.id)} crew={ship} onFly={onFly} />}
           </>
         )}
         {/* this view has its own address: a way to share it */}
@@ -377,7 +377,7 @@ export default function UniversePanel({ universe, wonder = null, docked = null, 
           <Card moon={universe} />
         </ul>
       )}
-      {at === universe.id && placeMarket(universe.id) && <MarketTab station={placeMarket(universe.id)} crew={ship} />}
+      {at === universe.id && placeMarket(universe.id) && <MarketTab station={placeMarket(universe.id)} crew={ship} onFly={onFly} />}
       <Exits onClassic={onClassic} />
     </aside>
   );

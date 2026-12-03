@@ -18,7 +18,9 @@
 // textureGrad with its slopes taken before it (the skin already did; the
 // scans now do too): WGSL samples only in uniform control flow.
 //
-//   surfaceFrag(family, slots, { skin, uniforms, defines }) → the colour node (vec3)
+//   surfaceFrag(family, slots, { skin, glow, uniforms, defines }) → the colour node (vec3)
+//     (glow: a number, the skin's wet part glowing that many times its colour,
+//     an orbit map's lava: ../bodySkin.js's withSkin(frag, { glow }))
 //   shieldFrag(uniforms) → the colour node (vec3): uShield, uTime, uHit, uHitAt
 //   noiseWith, inscatter: re-exported, as the original re-exported NOISE and ATMO
 //
@@ -173,7 +175,8 @@ function skin(g, P, s, sk) {
     // (the game’s smoothness, kept in the alpha: its seas are the smooth part)
     if (flags.SKIN_SEAS) s.wet.assign(mix(s.wet, smoothstep(u.uSkinK.w.sub(0.06), u.uSkinK.w.add(0.06), c.a), k));
     else s.wet.mulAssign(float(1.0).sub(k));
-    s.emit.mulAssign(float(1.0).sub(k));
+    if (typeof g.glow === 'number') s.emit.assign(mix(s.emit, c.rgb.mul(smoothstep(u.uSkinK.w.sub(0.06), u.uSkinK.w.add(0.06), c.a)).mul(g.glow), k));
+    else s.emit.mulAssign(float(1.0).sub(k));
     let gr = vec3(0.0);
     if (flags.SKIN_NORMAL) {
       // the map’s tilt along the map’s east and north (east: the way u grows)
@@ -201,7 +204,7 @@ function skinClouds(g, P, s, thick, sk) {
 
 // relief, clouds, sunlight (one or two suns), the sea’s glint, a faint
 // light on the night side, the look’s own light, then the haze
-export function surfaceFrag(family, slots, { skin: painted = false, uniforms: u, defines = {} } = {}) {
+export function surfaceFrag(family, slots, { skin: painted = false, glow = null, uniforms: u, defines = {} } = {}) {
   // (each #define a flag that’s true: the GLSL’s are empty strings)
   const flags = Object.fromEntries(Object.keys(defines).map((k) => [k, true]));
   const n = noiseWith(u.uSeed, { octaves: Number(defines.FBM_OCT ?? FBM_OCT) });
@@ -226,7 +229,7 @@ export function surfaceFrag(family, slots, { skin: painted = false, uniforms: u,
     const octs = (f) => clamp(log2(float(0.45).div(gFoot.mul(f))).add(u.uNearOct), 1.0, u.uMaxOct.add(u.uNearOct));
     // 1 while a pattern of frequency f is resolved here, fading to 0 before it’d alias
     const fade = (f) => float(1.0).sub(smoothstep(0.1, 0.45, gFoot.mul(f)));
-    const g = { u, n, pal, palList, flags, gFoot, gNight, gSunObj, octs, fade, craters };
+    const g = { u, n, pal, palList, flags, gFoot, gNight, gSunObj, octs, fade, craters, glow };
     // (the slopes a branch reads its textures with, taken out here)
     const sk = painted ? skinUvs(P) : null;
     const at = 'DETAIL' in flags ? detailAt(g, P) : null;

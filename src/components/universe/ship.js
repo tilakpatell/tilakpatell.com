@@ -864,7 +864,7 @@ export function autopilot(s, id, park = GOALS[id] && parkAt(id, [s.x, s.z]), spa
     if (along < 0 || along > stopping + r) continue;
     const cross = ox * hz - oz * hx;
     const clear = r + SHIP.radius + Math.max(0.8, r * 0.2);
-    if (Math.abs(cross) > clear) continue;
+    if (Math.abs(cross) > clear || along > stopping + Math.sqrt(clear * clear - cross * cross)) continue; // (where it points comes within that before it could stop: not a giant beside it, ship.giant.test.js)
     danger = true;
     const side = Math.sign(cross) || 1;
     dx += -side * hz * 2.5;

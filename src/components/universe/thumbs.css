@@ -149,8 +149,14 @@
     translate: none;
   }
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-prompt { overflow: hidden; text-overflow: ellipsis; }
+  /* (a word on the HUD a moment, the first minute's line among them, wraps rather than end in an ellipsis: upright at
+     390 × 844 the arrival's line is 456 px in the 358 left it, and its last words say where you are. It grows up
+     from the grid, its corners the hint's) */
+  :root .universe-map[data-ship]:not(.galaxy-map) .universe-prompt[data-note] { white-space: normal; border-radius: 14px; }
   :root .universe-map[data-ship]:not(.galaxy-map):has(.universe-jump, .universe-wayin:not([hidden])) .universe-prompt { bottom: calc(var(--thumbs-over) + 52px); }
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-prompt[data-key='J'] { display: none; }
+  /* (E's line, a thing's or a planet's near enough to act on, is a finger's: a tap does what E does) */
+  :root .universe-map[data-ship]:not(.galaxy-map) .universe-prompt[data-key='E'] { padding-block: 0.6rem; border: 1px solid rgb(255 255 255 / 0.3); pointer-events: auto; cursor: pointer; }
   /* what you've just earned: level with them, over the open part to their left */
   :root .universe-page:not(.galaxy-page):has(.universe-map[data-ship]:not(.galaxy-map)) .universe-earn {
     left: var(--hud-edge);
@@ -284,6 +290,14 @@
     align-content: center;
   }
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-cluster .hud-vitals-block > .hud-line { flex-direction: row; justify-content: center; gap: 5px; }
+  /* (quiet, on a phone on its side: the nav's height is nothing there, so this row starts at the screen's top, where the
+     flight menu's chip is, 112 px wide at 14 px in: the shields go beside the chip, on its line, not under it) */
+  @media (max-height: 500px) {
+    :root .universe-page[data-quiet]:not(.galaxy-page) .universe-map[data-ship]:not(.galaxy-map) .universe-cluster .hud-vitals-block {
+      top: calc(env(safe-area-inset-top, 0px) + 14px);
+      left: calc(env(safe-area-inset-left, 0px) + 134px);
+    }
+  }
   /* multiplayer: beside the shields, its card and its news opening down */
   :root .universe-page:not(.galaxy-page):has(.universe-map[data-ship]:not(.galaxy-map)) .universe-online:not([data-floating]) {
     top: var(--hud-row-t);

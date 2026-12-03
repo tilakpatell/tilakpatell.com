@@ -1,0 +1,41 @@
+start     the arrival 925 from the sun; the line “The home system: my pages round the sun, with Tempest rising behind them” from 124.35 to 130.35 s (the canvas last seen hidden at 121.54 s), over when read; the crossing group 2, 4 flying at t 0.002; Tempest named: true, on screen at 707, 231 by rows, 0.24 down the open part
+start     on a phone held upright (390 × 844, inner 390 × 844): the open part {"x":0,"y":68,"w":390,"h":455.28125,"sx":0,"sy":-126.359375}, phone’s; the park 1547 off the sun, made again for it (0.00 off, 613.24 off a desktop’s); outside it: nothing
+start     {"at":[1399,400,524],"start":"arrival","sector":"E:0,0","loaded":27,"built":[],"workMs":0.8,"discs":215,"calls":80,"tris":275381,"around":{"count":6,"nearest":1414.5073705613956},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":1333.8,"next":4.7,"workBudget":1.5}
+start     {"at":[841,265,282],"start":"arrival","sector":"E:0,0","loaded":27,"built":[],"workMs":0.7,"discs":214,"calls":123,"tris":542052,"around":{"count":6,"nearest":796.18643812581},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":909.9,"next":2.7,"workBudget":1.5}
+nebula    lane 1’s three: parallax ok {"predicted":148,"measured":150.7,"pixels":[47947,54615]}; roll ok {"turn":30,"cloud":30,"cloudShare":0.029}; inside ok {"share":0.995}
+nebula    {"at":[-57479,175,292351],"start":"arrival","sector":"E:0,2","loaded":37,"built":[],"workMs":1.7,"discs":82,"calls":29,"tris":42901,"around":{"count":10,"nearest":2699.9999999999955},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":500.3,"next":9,"workBudget":1.5,"parallax":{"predicted":148,"measured":150.7},"roll":{"stars":30,"cloud":30},"inside":0.995}
+portal    {"at":[1623,-255,-69669],"start":"arrival","sector":"E:0,-1","loaded":13,"built":[],"workMs":0.2,"discs":0,"calls":42,"tris":243348,"around":{"count":13,"nearest":42.301319128366394},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":546.8,"next":0.1,"workBudget":1.5}
+portal    the cruiser out in Rick’s dimension at 1623,-255,-69669, 68 s of the wall’s from the page’s start; no line, no crossing
+resume    E:1,0:0 (Ledex), half its span in: resumed 0.00 off the save, kept, 0.00 moved since, no crossing; the line “Back where you left off: Ledex”, in the HUD’s prompt
+resume    {"at":[130523,416,-3104],"start":"resume","sector":"E:1,0","loaded":27,"built":[],"workMs":1.8,"discs":35,"calls":45,"tris":213865,"around":{"count":16,"nearest":1230.462793048034},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":699.9,"next":4.1,"workBudget":1.5}
+resume    E:1,0:0:0: moved, the pilot’s offset from it 0.004 from the save’s (141.2,0.3,94.4)
+resume    {"at":[130483,420,-3935],"start":"resume","sector":"E:1,0","loaded":19,"built":[],"workMs":1.6,"discs":35,"calls":35,"tris":85353,"around":{"count":12,"nearest":401.63712430500703},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":502.3,"next":1.3,"workBudget":1.5}
+resume    Start over: {"atLoad":null,"now":null,"hash":"#/"} after its reload; then arrival, the save null
+resume    {"at":[812,268,330],"start":"arrival","sector":"E:0,0","loaded":27,"built":[],"workMs":0.8,"discs":214,"calls":102,"tris":524457,"around":{"count":6,"nearest":785.8684882488337},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":850.4,"next":2.6,"workBudget":1.5}
+link      E:1,0:0:0: started at Lithialsur, its card up
+link      {"at":[130317,409,-4048],"start":"link","sector":"E:1,0","loaded":36,"built":[],"workMs":1.6,"discs":331,"calls":39,"tris":98091,"around":{"count":12,"nearest":353.0704747879923},"pops":{"count":0,"px":0},"map":"ok","page":"universe","frameMs":604.8,"next":1.2,"workBudget":1.5}
+link      /universe/marvel over a save: sel, at 180859,600,-149512 (marvel), not resumed
+link      /universe/aurelia over a save: link, at -13262,135,-16834 (no place), not resumed
+link      /universe/E:1,0:0:0 over a save: link, at 130409,402,-3985 (E:1,0:0:0), not resumed
+row       start      universe  ok    errors 0 pops 0 workMs 0.8/1.5 map ok frameMs 1333.8 within9 6 nearest 1414.51 next 4.7
+row       start      universe  ok    errors 0 pops 0 workMs 0.7/1.5 map ok frameMs 909.9 within9 6 nearest 796.19 next 2.7
+row       nebula     universe  ok    errors 0 pops 0 workMs 1.7/1.5 map ok frameMs 500.3 within9 10 nearest 2700 next 9 parallax {"predicted":148,"measured":150.7} roll {"stars":30,"cloud":30} inside 0.99
+row       portal     universe  ok    errors 0 pops 0 workMs 0.2/1.5 map ok frameMs 546.8 within9 13 nearest 42.3 next 0.1
+row       resume     universe  ok    errors 0 pops 0 workMs 1.8/1.5 map ok frameMs 699.9 within9 16 nearest 1230.46 next 4.1
+row       resume     universe  ok    errors 0 pops 0 workMs 1.6/1.5 map ok frameMs 502.3 within9 12 nearest 401.64 next 1.3
+row       resume     universe  ok    errors 0 pops 0 workMs 0.8/1.5 map ok frameMs 850.4 within9 6 nearest 785.87 next 2.6
+row       link       universe  ok    errors 0 pops 0 workMs 1.6/1.5 map ok frameMs 604.8 within9 12 nearest 353.07 next 1.2
+arrival     ok       starts at the arrival: arrival not run
+rim         not run  crosses the old rim
+boundary    not run  crosses a sector boundary
+system      not run  enters a generated system
+nebula      FAIL     flies into a nebula: nebula: workMs 1.7 (budget 1.5)
+gargantuan  not run  reaches a gargantuan
+climb       not run  climbs 50,000 units straight up
+land        not run  lands on a generated planet
+return      not run  returns
+things      not run  forces every kind of thing … once
+events      not run  … and every event once
+extras      FAIL     every other step: resume: workMs 1.8 (budget 1.5); resume: workMs 1.6 (budget 1.5); link: workMs 1.6 (budget 1.5); home not run; mini not run; act not run; flat not run; travel not run; dock not run; pick not run; terminal not run; life not run; fights not run; gas not run; map not run
+checklist FAIL
+the checklist failed

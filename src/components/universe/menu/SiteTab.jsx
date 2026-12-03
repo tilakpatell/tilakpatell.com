@@ -9,7 +9,8 @@ import { byId } from '../universes';
 // The flight menu's Site tab: the site's pages, which the nav bar has
 // everywhere else (it's put away while a ship flies), the résumé, the
 // classic site, search, the credits, and starting over. `where` names the
-// map for its models' credits (ModelCredits).
+// map for its models' credits (ModelCredits), or the world and the models
+// on it (`only`: a galaxy world's own, GroundMenu.jsx).
 
 // (each station's own second line where it has one: universes.js's signs)
 const sign = (id) => byId(id)?.sign?.[1] ?? null;
@@ -23,7 +24,7 @@ const PAGES = [
   ['/terminal', 'Terminal', sign('terminal')],
 ];
 
-export default function SiteTab({ where = 'universe', onLeave }) {
+export default function SiteTab({ where = 'universe', only = null, onLeave }) {
   const { switchTo } = useView();
   const leave = (fn) => () => {
     onLeave?.();
@@ -55,7 +56,7 @@ export default function SiteTab({ where = 'universe', onLeave }) {
       </div>
       <details className="fm-credits">
         <summary>Credits</summary>
-        <ModelCredits where={where} className="fm-text" />
+        <ModelCredits where={where} only={only} className="fm-text" />
       </details>
     </div>
   );
