@@ -18,6 +18,8 @@
 //     kit.solid(x, z, r) → a circle the walk can’t enter (A’s walk takes circles)
 //     kit.wall(x0, z0, x1, z1, r) → a run of circles along a line
 //     kit.build(group) → { meshes, draws, triangles }: the buckets merged and added
+//       (on low, where no scan is worn, a scanned surface takes a baked tint at its vertices instead:
+//       parts/tint.js; its big boxes are cut into cells a few metres across so a wall has more than four corners)
 //     kit.colliders → [{ at: [x, z], r }]
 //     kit.materials() → every material the kit made (for the room’s reflection, parts/env.js)
 //     kit.dispose() → the merged geometry and the materials freed
@@ -29,6 +31,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import { loadCore, wear } from '../../../lib/three/coreNodes';
+import { tintAt, tintColours } from './parts/tint';
 
 // The castle’s surfaces. Colours are the albedo under the scan (sRGB); a
 // scan’s detail is centred on its mean, so the colour is what the eye reads.
@@ -63,6 +66,12 @@ export const MATS = {
 const CASTLE = { base: '/cc0/castle', index: { ashlar: { arm: true }, rubble: { arm: true }, slate: { arm: true } } };
 
 const TIER_SCANS = { low: false, mid: true, high: true, ultra: true };
+// (what a scan would have given a surface, where none is worn: how far its tint goes either way, from the scan’s
+// own strength, and how dark a wall’s foot goes; wood keeps its foot, and metal is too small to need either)
+// (a first try at a fifth of the scan’s strength didn’t show under low’s light at all: half of it does)
+const tintOf = (spec) => (spec.scan === 'metal' ? null : { amp: Math.min(0.34, (spec.strength ?? 0.6) * 0.5), foot: spec.scan === 'wood' ? 0 : 0.3 });
+// (a box’s cells on low, when its surface is tinted: about three metres, eight at most a side)
+const cells = (d) => Math.min(8, Math.max(1, Math.round(d / 3)));
 
 export function createRoomKit({ tier = 'high' } = {}) {
   const mats = new Map();
@@ -76,6 +85,10 @@ export function createRoomKit({ tier = 'high' } = {}) {
   const make = (spec) => {
     const m = new MeshStandardNodeMaterial({ color: new THREE.Color(spec.colour), roughness: spec.rough ?? 0.92, metalness: spec.metal ?? 0 });
     owned.add(m);
+    if (spec.scan && TIER_SCANS[tier] === false && tintOf(spec)) {
+      m.vertexColors = true;
+      m.userData.tint = tintOf(spec);
+    }
     if (spec.scan && TIER_SCANS[tier] !== false)
       loadCore(spec.scan, spec.from === 'castle' ? CASTLE : undefined)
         .then((scan) => {
@@ -131,7 +144,7 @@ export function createRoomKit({ tier = 'high' } = {}) {
       return kit;
     },
     box(m, x, y, z, w, h, d, { ry = 0, rx = 0, rz = 0 } = {}) {
-      const g = new THREE.BoxGeometry(w, h, d);
+      const g = kit.resolve(m).userData.tint ? new THREE.BoxGeometry(w, h, d, cells(w), cells(h), cells(d)) : new THREE.BoxGeometry(w, h, d);
       g.translate(0, h / 2, 0);
       return kit.add(m, g, { at: [x, y, z], ry, rx, rz });
     },
@@ -154,6 +167,7 @@ export function createRoomKit({ tier = 'high' } = {}) {
       let draws = 0;
       let triangles = 0;
       for (const [mat, geos] of buckets) {
+        if (mat.userData.tint) for (const x of geos) tint(x, mat.userData.tint);
         const g = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
         for (const x of geos) if (x !== g) x.dispose();
         if (!g) continue;
@@ -196,6 +210,16 @@ function clean(out) {
   out.morphAttributes = {};
   out.clearGroups();
   return out;
+}
+
+// a piece’s tint at its vertices, where it stands in the room (a wall’s foot is the piece’s own lowest point),
+// and the piece a shade of its own, from where its middle is
+function tint(g, { amp, foot }) {
+  g.computeBoundingBox();
+  const { min, max } = g.boundingBox;
+  const k = tintAt((min.x + max.x) * 0.85 + 3, (min.y + max.y) * 0.85, (min.z + max.z) * 0.85, { amp: amp * 0.5 });
+  const colours = tintColours(g.attributes.position.array, g.attributes.normal.array, { amp, foot: max.y - min.y > 2 ? foot : 0, from: min.y, k });
+  g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
 }
 
 const _m = new THREE.Matrix4();

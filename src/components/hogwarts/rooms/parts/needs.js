@@ -10,7 +10,7 @@
 //     ever hidden in the castle (thousands of things, three draws), lanes
 //     between the hills; an old bust in a wig and a tarnished tiara on a
 //     cupboard, a tall black cabinet, and at the top of the biggest hill a
-//     glint: a Chocolate Frog card
+//     glint: a Chocolate Frog card (the hall and its heaps: parts/hidden.js)
 //   quiet: a small warm room, one good chair by a fire, a cup of tea going
 //     cold, and a window onto the lake at dusk
 //
@@ -27,39 +27,10 @@ import { createBooks } from './shelves';
 import { createFire } from './fire';
 import { createFlames, createShades } from './light';
 import { bookpile, candlestick, chandelier, curtain, cushion, dressBox, picture, sconce } from '../common/dress';
+import { hallOfHidden, heaps, rng, surface } from './hidden';
 
-function rng(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const JUNK = ['#6a4a2a', '#4a3a2a', '#8a6a4a', '#3a3530', '#7a2a22', '#2a3a4a', '#9a8a6a', '#b8a070', '#5a5a52', '#2a2a26', '#c8b890', '#6a2a3a'];
-
-// a hill’s height at a share of its radius out: rounded at the top, spreading at the foot
-export const surface = (top, k) => top * (1 - k) ** 1.4;
-
-// hills of things: from each hill’s middle out, lower as they spread, every
-// thing its own size and turn (pure: the test counts them)
-export function heaps(hills, { seed = 3, each = 420 } = {}) {
-  const rnd = rng(seed);
-  const out = [];
-  for (const [hx, hz, R, top] of hills)
-    for (let i = 0; i < each; i++) {
-      // (on the hill’s slope, a little sunk into it: a heap is things resting on things)
-      const r = R * Math.sqrt(rnd());
-      const t = rnd() * Math.PI * 2;
-      const s = 0.18 + rnd() * rnd() * 0.9;
-      const lift = surface(top, r / R) - s * (0.15 + rnd() * 0.35);
-      out.push({ at: [hx + Math.cos(t) * r, Math.max(0, lift), hz + Math.sin(t) * r], ry: rnd() * Math.PI * 2, rx: (rnd() - 0.5) * 0.9, rz: (rnd() - 0.5) * 0.9, s, kind: rnd() < 0.68 ? 'box' : rnd() < 0.8 ? 'cyl' : 'ball', colour: JUNK[Math.floor(rnd() * JUNK.length)] });
-    }
-  return out;
-}
+// (the heaps and their arithmetic are the hall’s, parts/hidden.js; said here too, for whoever counted them here)
+export { heaps, surface };
 
 function lights(group, hemi, points, tier) {
   group.add(new THREE.HemisphereLight(...hemi));
@@ -131,55 +102,7 @@ function practise(kit, group, [cx, cz], { tier }) {
 function hide(kit, group, [cx, cz], { tier }) {
   const W = 16;
   const L = 22;
-  const H = 18;
-  walls(kit, [cx, cz], W, L, H, 'stonedark');
-  kit.box('flags', cx, -0.3, cz, W * 2, 0.3, L * 2);
-  // a high timber roof over it all, its trusses dim in the dust
-  kit.box('darkoak', cx, H, cz, W * 2 + 2, 0.5, L * 2 + 2);
-  for (let z = -L + 3; z < L; z += 5) {
-    kit.box('darkoak', cx, H - 1.2, cz + z, W * 2, 0.5, 0.5);
-    kit.box('darkoak', cx, H - 3.6, cz + z, 0.4, 2.4, 0.4);
-  }
-  // the high windows letting a dusty light down the lanes
-  for (let z = -L + 4; z < L; z += 8) for (const s of [-1, 1]) kit.box(kit.glow('#c8c0a8', 1.1), cx + s * (W - 0.02), 10, cz + z, 0.05, 5, 1.6);
-  // the hills of things, with lanes between them
-  const hills = [
-    [cx - 9, cz - 12, 6.5, 9],
-    [cx + 9, cz - 10, 7, 11],
-    [cx - 10, cz + 4, 6, 7],
-    [cx + 10, cz + 6, 6.5, 8],
-    [cx, cz - 20, 9, 14],
-  ];
-  const junk = heaps(hills, { seed: 13, each: { low: 160, mid: 300, high: 460, ultra: 600 }[tier] ?? 400 });
-  // (each hill’s core under its things, so no gap shows the floor through it)
-  for (const [x, z, R, top] of hills) {
-    const prof = Array.from({ length: 9 }, (_, i) => new THREE.Vector2(R * (1 - i / 8) * 0.96 + 0.01, surface(top, 1 - i / 8) * 0.92));
-    kit.add(kit.paint('#2a2420', { rough: 1 }), new THREE.LatheGeometry(prof.reverse(), 16), { at: [x, 0, z] });
-  }
-  const geos = { box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(0.4, 0.45, 1, 8), ball: new THREE.IcosahedronGeometry(0.5, 0) };
-  const mat = new MeshStandardNodeMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0.05 });
-  for (const kind of Object.keys(geos)) {
-    const these = junk.filter((j) => j.kind === kind);
-    const s = (j) => (kind === 'box' ? [j.s, j.s * (0.4 + (j.s * 7) % 0.8), j.s * 0.8] : [j.s * 0.6, j.s, j.s * 0.6]);
-    group.add(instanced(geos[kind], mat, these.map((j) => ({ at: j.at, ry: j.ry, rx: j.rx, rz: j.rz, s: s(j) })), { colours: these.map((j) => j.colour) }));
-  }
-  // a cupboard by the lane, the old bust on it in a wig and a tarnished tiara
-  const cupboard = [cx + 3.2, cz - 2];
-  kit.box('darkoak', cupboard[0], 0, cupboard[1], 1.4, 1.5, 0.7);
-  kit.cyl(kit.paint('#cfc8b8', { rough: 0.6 }), cupboard[0], 1.5, cupboard[1], 0.2, 0.26, 0.3, { seg: 12 });
-  kit.add(kit.paint('#cfc8b8', { rough: 0.6 }), new THREE.SphereGeometry(0.2, 12, 10), { at: [cupboard[0], 2.0, cupboard[1]], scale: [0.85, 1.05, 0.9] });
-  kit.add(kit.paint('#d8d0c0', { rough: 1 }), new THREE.SphereGeometry(0.22, 10, 8), { at: [cupboard[0], 2.1, cupboard[1] - 0.03], scale: [1, 0.7, 1] });
-  const tiara = new THREE.TorusGeometry(0.15, 0.014, 5, 18, Math.PI);
-  kit.add(kit.paint('#a89a6a', { rough: 0.45, metal: 0.8 }), tiara, { at: [cupboard[0], 2.16, cupboard[1] + 0.05], rx: -0.4 });
-  kit.add(kit.paint('#7ab8d8', { rough: 0.2, metal: 0.3 }), new THREE.OctahedronGeometry(0.03, 0), { at: [cupboard[0], 2.33, cupboard[1] + 0.11] });
-  // the tall black cabinet, its gilt worn
-  const cabinet = [cx - 3.6, cz - 6];
-  kit.box(kit.paint('#121014', { rough: 0.5 }), cabinet[0], 0, cabinet[1], 1.3, 2.6, 0.9);
-  kit.box(kit.paint('#8a7240', { rough: 0.4, metal: 0.8 }), cabinet[0], 2.6, cabinet[1], 1.4, 0.12, 1.0);
-  kit.box(kit.paint('#8a7240', { rough: 0.4, metal: 0.8 }), cabinet[0], 1.2, cabinet[1] + 0.46, 0.05, 0.3, 0.02);
-  // the card at the top of the biggest hill, a glint of gold
-  const card = [cx + 9, 10.4, cz - 10];
-  kit.box(kit.glow('#ffd36a', 2.4), card[0], card[1], card[2], 0.12, 0.17, 0.01, { ry: 0.6, rx: -0.3 });
+  const { hills, cupboard, cabinet, card, dispose } = hallOfHidden(kit, group, [cx, cz], { tier });
   lights(group, [0xe8dcc8, 0x3a3024, 1.5], [[cx, 12, cz - 6, 0xfff0d0, 40], [cx + 9, 11, cz - 10, 0xffd890, 10], [cx, 6, cz + 10, 0xfff0d0, 18]], tier);
   return {
     bounds: { x0: cx - W + 0.6, x1: cx + W - 0.6, z0: cz - L + 0.8, z1: cz + L - 0.6 },
@@ -187,10 +110,7 @@ function hide(kit, group, [cx, cz], { tier }) {
     spawn: { at: [cx, cz + L - 1.6], yaw: 0 },
     card: { foot: [cx + 9 - 6.6, cz - 6.4], at: card },
     cabinet: { at: [cabinet[0], cabinet[1] + 1.2] },
-    dispose() {
-      for (const g of Object.values(geos)) g.dispose();
-      mat.dispose();
-    },
+    dispose,
   };
 }
 

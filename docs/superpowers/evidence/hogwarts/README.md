@@ -497,3 +497,26 @@ A first visit on `high`, the address to the boats, by the network’s log (`node
 The first station costs 342 ms on today’s tree, not the 252 of the first table: about 90 ms of the difference is not the station’s. On the boat the arrival’s own things (the boats, the bank’s lanterns, the cliff) are 41,000 of 268,000 triangles and nothing measurable of the frame. `high` was not measured (its runs did not finish in the time allowed under load).
 
 ![](l4-station-low.webp) The push off, before ![](l4-pushoff-before.webp) and after ![](l4-pushoff-after.webp)
+
+### The rooms, second pass: the hall of hidden things dressed, low’s tint, the hall’s distant crowd (2026-12-03)
+
+Measured with the poses of `scripts/hogwarts-check.mjs` and four more (the Room of Requirement’s hall of hidden things and its corridor at their named views, the library’s aisle, the Great Hall from its doors at 21:30), each stood at until what the room draws had held still for 16 s (a room comes in a few meshes a frame, and in software a frame is two or three seconds on `high`: at the script’s six seconds a room is half shown), then measured for eight. Software GL, 1440x900, `main` at b16594d6 against this branch, one run after the other. A frame’s time here is for comparing the two runs only (about 30 ms of noise on `low`; on `high` eight seconds is three or four frames, so its times move more), never a frame rate.
+
+| room | tier | before: draws / k tris / p50 ms | after |
+| --- | --- | --- | --- |
+| the Great Hall, at the door (the world’s hour) | high | 82 / 411 / 3209 | 83 / 391 / 3137 |
+| the Great Hall, from its doors at 21:30 | high | 85 / 558 / 3457 | 89 / 482 / 3403 |
+| the Grand Staircase | high | 65 / 156 / 1754 | 65 / 156 / 1733 |
+| the hall of hidden things | high | 33 / 43 / 1832 | 56 / 97 / 2000 |
+| the seventh-floor corridor | high | 42 / 4 / 1275 | 42 / 4 / 1334 |
+| the library | high | 37 / 206 / 2525 | 37 / 206 / 2407 |
+| the Great Hall, at the door | low | 76 / 174 / 375 | 77 / 190 / 384 |
+| the Great Hall, from its doors at 21:30 | low | 77 / 186 / 369 | 77 / 190 / 364 |
+| the Grand Staircase | low | 54 / 94 / 196 | 54 / 96 / 195 |
+| the hall of hidden things | low | 28 / 16 / 184 | 51 / 59 / 217 |
+| the seventh-floor corridor | low | 37 / 4 / 173 | 37 / 5 / 171 |
+| the library | low | 31 / 193 / 319 | 31 / 196 / 315 |
+
+- The hall of hidden things (`rooms/parts/hidden.js`): piers up the side walls under hammerbeam trusses and a pitched boarded roof, a pointed bay round each high window with its tracery and leaded glass, a great window in the far gable, a plinth, a string course and a cornice, dusty shafts of light down from the west windows (one draw), the dark under each hill, and things you know in the heaps (wardrobes, trunks, chairs stacked on chairs, brooms, books, mirrors). Well inside a room’s 300 draws and 800,000 triangles on both tiers. ![](rooms2-hide-high-before.webp) ![](rooms2-hide-high-after.webp) ![](rooms2-hide-low-before.webp) ![](rooms2-hide-low-after.webp)
+- Low’s tint (`rooms/parts/tint.js`, in the kit’s merge): a scanned surface that low leaves unscanned takes a colour at each vertex (a mottle a few metres across, warm and cool, each piece a shade of its own, a wall’s foot darker), its big boxes cut into cells of about three metres. No texture is read. It shows most on floors and big walls; the Grand Staircase’s own shell and the Great Hall’s don’t go through the kit’s merge, so they take none. On low the rooms moved by no more than the run-to-run noise; the Great Hall at its door drew 16,000 more triangles, of which about 4,000 are the tint’s cells (the rest is how many of the school had sat down when it was measured: 186 to 190 thousand from the doors). ![](rooms2-tint-staircase-low-before.webp) ![](rooms2-tint-staircase-low-after.webp) ![](rooms2-tint-corridor-low-before.webp) ![](rooms2-tint-corridor-low-after.webp) ![](rooms2-tint-library-low-before.webp) ![](rooms2-tint-library-low-after.webp) ![](rooms2-tint-hallNight-low-before.webp) ![](rooms2-tint-hallNight-low-after.webp)
+- The hall’s distant crowd (`cast/crowd.js`): past 15 m of the eye a figure is drawn from a third cut of 450 triangles (half the far cut’s, its paint at its vertices as the far cut’s is), baked when a place first wants it; mid and low keep their two cuts. 76,000 fewer triangles from the doors by night (the crowd’s own count there 121,000 after), 20,000 at the door. The far tables read as they did before, by night as by day (the pictures; `rooms/host.js`’s look on what arrives is untouched). The 850,000 quoted for the hall on `high` was not reached at any of these poses (558,000 was the most); the hall’s other 360,000 or so are its own stone, candles and tableware. ![](rooms2-crowd-hall-night-high-before.webp) ![](rooms2-crowd-hall-night-high-after.webp)
