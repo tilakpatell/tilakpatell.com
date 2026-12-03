@@ -17,6 +17,14 @@ The owner, of the flight menu (the quiet HUD’s, `specs/2026-11-18-quiet-hud-de
 - A trip asked for in the menu is made after the menu shuts (`fromMenu`): the map is frozen under the menu offline, and a frozen scene takes no trip.
 - A phone’s tabs are a bar of six, a picture over each word, along the foot (a rail down the left on its side); the way back is a cross in the panel’s corner; every control in the menu is 44 px to a finger.
 
+## The map wears the menu, and keeps only what it needs (the same day, the owner: the map inside the menu is really bad, the buttons and their places; it is heavily compressed on a work laptop; clean it and keep only what is necessary; people see it on a laptop, a desktop or a phone)
+
+- **In the tab, the map is set in the menu’s tokens** (`navmap.css`, every rule under `.fm .navmap[data-embedded]`): the chips, the search, the side panel, the drives, a place’s card and the bar use `--pause-*`, so a crew’s dress changes them with the other tabs. The chart keeps space’s own colours. The dialog a visitor with no ship gets is as it was.
+- **One row over the chart**: the three charts, the two tools as their pictures (each named by its title), and the search over the panel it searches. The title is kept for a screen reader and not drawn (the tab names it). The kinds (All, Stations, Worlds, Wonders, Star systems) moved out of that row to the head of the list they sort (`NavMap.jsx`), one row of the panel; “Everywhere” is “All” so they fit it.
+- **Nothing said twice**: the chart’s scale line (“A square: …”), the sentence under the drives (each drive is its name and its time; its `title` has the sentence) and the keys line are not drawn in the tab. The drives are one segmented row, as Settings’ choices are. The way to a place stays at the panel’s foot however long its card is.
+- **The menu’s head folds away on this tab at a laptop’s height** (`menu/menu.css`: under 861 px tall the head, under 701 the foot too, with the cross in the corner as the way back). Measured in headless Chromium at 1280 by 600, the tab’s body was 371 px tall and is 517; at 1366 by 650, 418 and 564. A place’s card with both its buttons is in sight without a scroll at 1024 by 768, 1366 by 650, 1440 by 900, 1536 by 730 and 1920 by 1080; at 1280 by 600 the panel scrolls and the way there is held at its foot.
+- **A phone’s tab is one row too**: List or Chart, then the search or the charts. The two tools are the chart’s, so they stand on its corner and aren’t there over the list; the way out of a system’s view is at the chart’s foot in one line.
+
 ## Consequences
 
 - At 1440 by 900 the frame is 1408 by 801 at the same place on every tab; on a 390 by 844 phone 374 by 768, with the body 702 px tall (it was 604).
@@ -29,4 +37,5 @@ The owner, of the flight menu (the quiet HUD’s, `specs/2026-11-18-quiet-hud-de
 ## Revisit when
 
 - The galaxy’s holotable should follow (its M, its Map tab): the same `embedded` treatment would do it.
-- The chart wants more height than the tab gives: the menu’s head could fold away on the Map tab.
+- A tall window wants the head’s room too: it folds away on the Map tab only under 861 px, so the tab’s frame doesn’t change as the tabs do where there is room for it.
+- `NavChart.jsx`’s `OUT_UP` still keeps names clear of the way out where the dialog has it; in the tab at a laptop’s height and on a phone the way out is elsewhere, and a name can run under it.

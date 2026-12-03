@@ -19,7 +19,12 @@
 //   take(fn): a lesson that has the wand’s keys (the duel, the boggart): a
 //     cast key pressed asks fn(id) first, and if it says it has it the
 //     wand only flourishes (the move, the flash, the sound, Protego’s dome)
-//     and the lesson does the rest; take(null) gives the keys back
+//     and the lesson does the rest; take(null) gives the keys back. fn may
+//     answer another spell’s id (a found spell on keys 1 to 3 in a duel):
+//     that one is flourished
+//   dress({ light, finish }): the wand’s light and its finish, as the
+//     spellbook has them (colours, or null for its own); tint(colour, s):
+//     the light that colour for a few seconds (a spell found)
 //
 // A thing: { id, kind, object (a THREE.Object3D, its feet at its
 // position), r, locked, allowed, why, lit, fire (an Object3D, the flame’s
@@ -75,6 +80,10 @@ export function createWand({ rt, scene, camera, house, houseName = 'gryffindor',
   let click = null; // a press of the pointer that may be a click
   let touchHeld = false; // the touch Cast button, held
   let taker = null; // a lesson that has the cast keys: fn(id) → it took the cast
+  let lightHex = '#fff1c9'; // Lumos’s colour (the spellbook may open another)
+  let tintHex = lightHex; // a spell just found’s, while `tinted` lasts
+  let tinted = 0;
+  let shownHex = lightHex;
   const sounds = createSpellSounds(rt);
   const things = new Map();
 
@@ -165,8 +174,9 @@ export function createWand({ rt, scene, camera, house, houseName = 'gryffindor',
   function cast(id, target = undefined) {
     const spell = spellById(id);
     if (!spell) return null;
-    if (taker && target === undefined && taker(id)) {
-      flourish(id);
+    const took = taker && target === undefined ? taker(id) : false;
+    if (took) {
+      flourish(typeof took === 'string' ? took : id);
       return null;
     }
     active = id;
@@ -430,9 +440,18 @@ export function createWand({ rt, scene, camera, house, houseName = 'gryffindor',
     orb.set(Math.max(orbK, flash * 0.5), t);
     tipLight.position.copy(tip);
     tipLight.intensity = lumos * orbK + flash * 7;
+    // (the light’s colour: a spell just found’s for a moment, else the spellbook’s, else Lumos’s own)
+    tinted = Math.max(0, tinted - dt);
+    const hue = tinted > 0 ? tintHex : lightHex;
+    if (hue !== shownHex) {
+      shownHex = hue;
+      orb.colour(hue);
+    }
+    if (tinted > 0) orbK = Math.max(orbK, Math.min(1, tinted));
     if (flash > 0.01 && !wand.lit) tipLight.color.copy(flashColour).multiplyScalar(0.5);
-    else tipLight.color.set(0xfff1c9);
-    if (wand.lit && Math.random() < dt * 30) cards.spawn({ p: tip, v: [0, 0.05, 0], life: 0.25, size: 0.07, colour: col('#fff1c9', 2.2), grow: 0.3 });
+    else tipLight.color.set(hue);
+    if (tinted > 0) tipLight.intensity = Math.max(tipLight.intensity, 6 * Math.min(1, tinted));
+    if ((wand.lit || tinted > 0) && Math.random() < dt * 30) cards.spawn({ p: tip, v: [0, 0.05, 0], life: 0.25, size: 0.07, colour: col(hue, 2.2), grow: 0.3 });
     if (move && move.t < 0.35) {
       const sp = spellById(active);
       cards.spawn({ p: tip, v: [(Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.2], life: 0.4, size: 0.05, colour: col(sp.colour, 2.4), grow: -0.5, drag: 3 });
@@ -660,6 +679,14 @@ export function createWand({ rt, scene, camera, house, houseName = 'gryffindor',
     },
     take(fn) {
       taker = fn ?? null;
+    },
+    dress({ light = null, finish = null } = {}) {
+      lightHex = light ?? '#fff1c9';
+      wandMesh.material.color?.set?.(finish ?? 0xffffff);
+    },
+    tint(hex, s = 4) {
+      tintHex = hex;
+      tinted = s;
     },
     flourish,
     // where the tip is now, in the world

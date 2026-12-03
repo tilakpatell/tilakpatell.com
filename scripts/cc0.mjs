@@ -79,7 +79,6 @@ const HDRIS = {
   jasper: 'rogland_sunset',
   mission: 'modern_buildings_night',
   kaon: 'abandoned_tank_farm_05',
-  'music-dusk': 'belfast_sunset_puresky',
 };
 
 // Poly Haven pure skies (no ground in them), one per stage: what you see

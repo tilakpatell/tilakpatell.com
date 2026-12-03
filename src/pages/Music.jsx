@@ -15,6 +15,7 @@ import {
   SA_NOTES,
   chikari,
   dayanHz,
+  getTuning,
   holdChikari,
   playPhrase,
   saHz,
@@ -28,6 +29,8 @@ import {
 import { useTuning } from '../components/music/useTuning';
 import SitarNeck from '../components/music/SitarNeck';
 import Harmonium from '../components/music/Harmonium.jsx'; // harmonium.js sits beside it, as tabla.js does below
+import JalTarang from '../components/music/JalTarang.jsx'; // (jalTarang.js likewise)
+import Codex from '../components/music/codex/Codex';
 import RagaBook from '../components/music/RagaBook';
 import MusicWorld from '../components/music/world/MusicWorld';
 import Tabla from '../components/music/Tabla.jsx'; // tabla.js sits beside it, and a case-blind disk (macOS) would pick that
@@ -332,7 +335,7 @@ export default function Music() {
 
   const onPlay = (instrument) => {
     used.current.add(instrument);
-    if (used.current.size === 3) unlock('jugalbandi');
+    if (['sitar', 'harmonium', 'tabla'].every((i) => used.current.has(i))) unlock('jugalbandi');
     if (instrument === 'sitar' && ++notes.current >= 8) unlock('raga');
   };
   // the raga's phrase, or other sargam in it (`text`: its aroha and avaroha, say)
@@ -341,7 +344,8 @@ export default function Music() {
     onPlay('sitar');
     notes.current += 8;
     unlock('raga');
-    const seconds = await playPhrase(tuning.raga, { text: typeof text === 'string' ? text : undefined });
+    // (the raga the room is in now: the codex tunes it and asks for its phrase in one press)
+    const seconds = await playPhrase(getTuning().raga, { text: typeof text === 'string' ? text : undefined });
     if (!seconds) return;
     setPhrase(true);
     setTimeout(() => setPhrase(false), seconds * 1000 + 400);
@@ -358,6 +362,8 @@ export default function Music() {
       );
     if (id === 'tabla') return <Tabla onPlay={onPlay} />;
     if (id === 'harmonium') return <Harmonium onPlay={onPlay} />;
+    if (id === 'jaltarang') return <JalTarang onPlay={onPlay} />;
+    if (id === 'codex') return <Codex onPhrase={play} playing={phrase} />;
     return (
       <div className="grid gap-6">
         <Tuning drone={drone} />
@@ -441,9 +447,11 @@ export default function Music() {
             Sitar
           </h2>
           <p className="lead mt-4 max-w-[60ch]">
-            Set the frets the way a player ties them: every swara from mandra Pa to taar Ga, a regular sitar’s Sa to taar Sa, Darbari’s (Ga
-            and Dha lower, ati komal), Bhairavi’s, the raga’s own, or your own. The raga’s notes are lit. Tap a fret to pluck it. Hold and slide along the
-            neck to glide between frets, or pull the string across the fret to bend it: meend.
+            A sitar has twenty frets, tied on with thread, over a main string open at mandra Ma. Up to Sa every note has its own; above it
+            one fret serves Re and komal Re, one Dha and komal Dha, and a player slides them for the raga. Here they are set for {raga.name}: leave
+            them as a sitar comes, set them another way, or move them yourself: slide a fret, tie it a shade lower, take it off, tie one on.
+            The raga’s notes are lit. Tap a fret to pluck it. Hold and slide along the neck to glide between frets, or pull the string across the
+            fret to bend it: meend.
           </p>
         </div>
         <div className="mt-8">
@@ -459,8 +467,8 @@ export default function Music() {
           <div className="max-w-[62ch] text-[0.95rem] leading-relaxed text-body">
             <h3 className="stretch-semi text-xl font-semibold text-ink">Real strokes, on every fret</h3>
             <p className="mt-3">
-              Each note is a real sitar: two strokes, the inward Da and the outward Ra, recorded and shifted along the neck so no fret is more than two
-              semitones from a recording, so the jawari’s buzz stays the instrument’s own. Play quickly and the strokes alternate, as the mizrab does. Meend
+              Each note is a real sitar: two strokes, the inward Da and the outward Ra, recorded and shifted along the neck so that from mandra Pa to taar Ga no
+              fret is more than two semitones from a recording, and the jawari’s buzz stays the instrument’s own. Play quickly and the strokes alternate, as the mizrab does. Meend
               and krintan move the note without a new stroke, as the left hand does.
             </p>
             <p className="mt-3">
@@ -476,7 +484,8 @@ export default function Music() {
             </p>
             <p className="mt-3">
               On a keyboard, 1 to = and Q to ] play the frets in order. Shift with a fret’s key moves to it without a new stroke (krintan), holding ↑ pulls
-              the note up to the raga’s next one (meend), Space strikes the chikari (hold it for a roll) and Esc stops the string.
+              the note up to the raga’s next one (meend), Space strikes the chikari (hold it for a roll) and Esc stops the string. With frets of your own, ← and →
+              choose a fret, Shift with them slides it, and Delete takes it off.
             </p>
             <p className="mt-3 text-sm text-muted">
               Sitar strokes by{' '}
@@ -539,7 +548,9 @@ export default function Music() {
               Tabla
             </h2>
             <p className="lead mt-4 max-w-[56ch]">
-              Every stroke has a name, a bol, and every taal is a cycle of them. These are real strokes, the right drum tuned to Sa and the left to Sa or Pa below, in tune with the tanpura.
+              Every stroke has a name, a bol, and every taal is a cycle of them. These are real strokes, each retuned from the note heard in it so
+              the right drum’s Na, Ta, Tin and Tun all ring at Sa, the left at Sa or Pa below, in tune with the tanpura. The bols are laid out as their
+              keys are; Space keeps the taal, T lands a tihai, − and = set the tempo.
             </p>
           </div>
           <figure className="music-photo music-photo-wide m-0">
@@ -551,9 +562,46 @@ export default function Music() {
         </div>
       </section>
 
+      <section className="shell relative z-10 py-14 md:py-20" aria-labelledby="jaltarang-title">
+        <div className="relative">
+          <Waypoint top="0.9rem" />
+          <h2 id="jaltarang-title" className="title">
+            Jal tarang
+          </h2>
+          <p className="lead mt-4 max-w-[60ch]">
+            Waves on water: china bowls set out in an arc, each tuned to a note of {raga.name} by how much water is in it, and struck on the rim with a thin
+            stick. More water makes a bowl ring lower, so a player tunes the set with a jug before a raga and again for the next.
+          </p>
+          <p className="mt-4 max-w-[62ch] text-[0.95rem] leading-relaxed text-body">
+            Tap a bowl to strike it, or draw the stick along the arc for a run. Keep it pressed and the stick rests in the water, which wavers the note, as
+            players do for a touch of gamak. There are no recordings here: every bowl is its rim ringing in its own overtones, which are not harmonics, and
+            that is the glassy colour of the sound. On a keyboard, 1 to = and Q to ] strike the bowls in order.
+          </p>
+        </div>
+        <div className="mt-8">
+          <JalTarang onPlay={onPlay} />
+        </div>
+      </section>
+
+      <section className="shell relative z-10 py-14 md:py-20" aria-labelledby="codex-title">
+        <div className="relative">
+          <Waypoint top="0.9rem" />
+          <h2 id="codex-title" className="title scroll-mt-[calc(var(--nav-h)+24px)]">
+            Kirtan codex
+          </h2>
+          <p className="lead mt-4 max-w-[62ch]">
+            The Nand Santo, the sadhus who lived with Bhagwan Swaminarayan, were poets and musicians, and the kirtans they wrote are sung in ragas to this
+            day. Find one here, read it and hear it where it is kept, and tune the room to the raga it is sung in.
+          </p>
+        </div>
+        <div className="mt-8">
+          <Codex onPhrase={play} playing={phrase} />
+        </div>
+      </section>
+
       <PhotoCredits
         ids={['music-sitar', 'music-tanpura', 'music-tarab', 'music-harmonium', 'music-tabla']}
-        note="Freely licensed photos from Wikimedia Commons. The sitar, tanpura, harmonium and tabla play real recordings, credited above."
+        note="Freely licensed photos from Wikimedia Commons. The sitar, tanpura, harmonium and tabla play real recordings, credited above; the jal tarang is modelled."
       />
 
       {(pastHero || drone.on) && (

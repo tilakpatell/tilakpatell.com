@@ -3,7 +3,7 @@
 // and the finer set a planet wears near (nearMaps.js), swapped in place.
 //
 //   mapFile(name, level) → the file for a planet map at lib/detail's level
-//   loadTextures({ small, level, onStep }) → the textures (any that fail are just missing;
+//   loadTextures({ small, level, onStep, only }) → the textures (any that fail are just missing;
 //     onStep(k) hears the share of them in, 0 to 1, for the map's loading screen)
 //   mapsOf(id), nearSet(id, level) → a planet's maps, and the finer ones it wears near
 //   mapSwapper(group, T, names) → swap(T2 | null)
@@ -114,7 +114,7 @@ function finerSet(id, level) {
     .map(({ name, colour, files: [file, fallback] }) => ({ name, file, ...(fallback ? { fallback } : {}), colour }));
 }
 
-export async function loadTextures({ small = false, level = small ? 'mid' : detailLevel(), onStep = null } = {}) {
+export async function loadTextures({ small = false, level = small ? 'mid' : detailLevel(), onStep = null, only = null } = {}) {
   const T = { small }; // (and whether this is a phone, for the builders)
   const get = async (name, file, colour, fallback = null) => {
     try {
@@ -126,7 +126,8 @@ export async function loadTextures({ small = false, level = small ? 'mid' : deta
       if (fallback) await get(name, fallback, colour);
     }
   };
-  const all = Object.entries(MAPS);
+  // (`only`: these names alone, for one who draws a ship and no planet: heroShip.js)
+  const all = Object.entries(MAPS).filter(([name]) => !only || only.includes(name));
   let done = 0;
   await Promise.all(
     all.map(([name, { colour }]) => {

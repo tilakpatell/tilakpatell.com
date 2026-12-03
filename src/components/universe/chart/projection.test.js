@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CAMERA } from './camera';
 import { CHART, FRAMES, between, createView, flatten, levelOf, orbitBy, panBy, project, reachOn, recentre, ringsFor, toFrame, track, unproject, warp, zoomBy } from './projection';
 
 const pts = [[1200, 0, -300], [-5000, 800, 2500], [40000, -3000, 1000], [3, 0, 4], [0, 0, -90000]];
@@ -126,7 +127,9 @@ describe('the chart’s projection', () => {
     expect(reachOn(view, [0, 0, 0], 6000)).toBeCloseTo(0.1, 12);
     // (and pulls out far past the mini-map's scale: four hundred sectors to a range)
     expect(zoomBy(view, 1e-9).range).toBe(48000000);
-    expect(zoomBy(view, 1e9).range).toBe(CHART.range.min);
+    // (and closes in further than it: camera.js's close, where a station and a world have their sizes)
+    expect(zoomBy(view, 1e9).range).toBe(CAMERA.close);
+    expect(CAMERA.close).toBeLessThan(CHART.range.min);
     const [x, y, z] = unproject(view, [project(view, [9000, 0, -4000]).u, project(view, [9000, 0, -4000]).v]);
     expect([x, y, z].map((c) => Math.round(c))).toEqual([9000, 0, -4000]);
   });

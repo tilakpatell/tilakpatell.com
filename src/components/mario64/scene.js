@@ -37,6 +37,8 @@ import { makeHdMario } from './models/mario-hd';
 import { canvasTexture } from './models/common';
 import { createMarioBody, easeFace, faceFor, lookFor } from './motion';
 import { splatMaterial } from './nodes';
+import { camPose } from './rules/camera';
+import { hidden } from '../../lib/viewMode';
 import { MATS } from './textures';
 import { createGhostsOf } from '../middleearth/shared/ghostsOf';
 import { ghostNodeMaterial } from '../middleearth/shared/ghostNodes';
@@ -341,7 +343,9 @@ export function createScene(renderer, { small = false, post } = {}) {
     // (his action's time runs on between the rules' steps while they step him)
     const stepping = g.mode === 'play' || g.mode === 'starget';
     mario.apply(body.pose(m, { dt, alpha, live: stepping, look: stepping ? lookFor(m, g.actors) : null }));
-    mario.setVisible(!(m.invuln > 0 && m.action !== 'dead' && Math.floor(t / 2) % 2 === 0));
+    // (and not drawn at all from out of his own eyes: rules/camera.js's blend, past lib/viewMode's HIDE)
+    const view = camPose(g.cam, m, alpha);
+    mario.setVisible(!hidden(view.eyes) && !(m.invuln > 0 && m.action !== 'dead' && Math.floor(t / 2) % 2 === 0));
     // his blob shadow on the floor under him, fainter the higher he is
     const above = Math.max(0, m.pos.y - m.floorY);
     marioBlob.visible = m.floor != null && above < 2500;
@@ -388,16 +392,14 @@ export function createScene(renderer, { small = false, post } = {}) {
       }
     for (const o of props.children) o.userData.model?.update?.(o.userData.model.prop, t, g);
 
-    // the camera: Lakitu's, or circling the castle for the title
+    // the camera: Lakitu's (or out of Mario's eyes: `view`, above), or circling the castle for the title
     if (g.mode === 'title') {
       const ang = t * 0.0025;
       camera.position.set(Math.sin(ang) * 46, 14, -28 + Math.cos(ang) * 46);
       camera.lookAt(0, 9, -28);
     } else {
-      const c = g.cam;
-      const cl = c.last ?? { x: c.pos.x, y: c.pos.y, z: c.pos.z, fx: c.focus.x, fy: c.focus.y, fz: c.focus.z };
-      camera.position.set(lerp(cl.x, c.pos.x, alpha) * S, lerp(cl.y, c.pos.y, alpha) * S, lerp(cl.z, c.pos.z, alpha) * S);
-      camera.lookAt(lerp(cl.fx, c.focus.x, alpha) * S, lerp(cl.fy, c.focus.y, alpha) * S, lerp(cl.fz, c.focus.z, alpha) * S);
+      camera.position.set(view.pos[0] * S, view.pos[1] * S, view.pos[2] * S);
+      camera.lookAt(view.look[0] * S, view.look[1] * S, view.look[2] * S);
     }
     // the sun's shadow box follows him
     if (sun.visible && sun.userData.dir) {

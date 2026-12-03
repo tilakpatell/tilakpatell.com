@@ -12,7 +12,7 @@
 
 import { AREAS, COURSE, buildArea } from '../courses/index';
 import { interact, pressB, spawn, stepActors } from './actors/index';
-import { camYaw, newCam, stepCam } from './camera';
+import { camYaw, keepCam, newCam, stepCam, stepEyes } from './camera';
 import { rest } from './collide';
 import { START_LIVES, newMario, setAction, stepMario } from './mario';
 import { blank, giveStar, hasStar, starTotal } from './save';
@@ -48,7 +48,8 @@ export function enterArea(g, id, entry) {
   g.entry = entry;
   g.mario = newMario(e);
   g.mario.lives = g.lives;
-  g.cam = newCam(g.mario);
+  // (through a door in first person, he comes out the other side still in it)
+  g.cam = Object.assign(newCam(g.mario), { eyes: g.cam?.eyes ?? 0 });
   g.actors = [];
   g.nextId = 1;
   g.visit = { coins: 0, reds: 0 };
@@ -149,8 +150,11 @@ export function stepGame(g, inp) {
   const go = inp.ap || inp.start;
   // where everything was, for drawing between steps
   m.last = { x: m.pos.x, y: m.pos.y, z: m.pos.z, yaw: m.yaw };
-  g.cam.last = { x: g.cam.pos.x, y: g.cam.pos.y, z: g.cam.pos.z, fx: g.cam.focus.x, fy: g.cam.focus.y, fz: g.cam.focus.z };
+  g.cam.last = keepCam(g.cam);
   for (const a of g.actors) a.last = { x: a.pos.x, y: a.pos.y, z: a.pos.z, yaw: a.yaw };
+  // out of his eyes (inp.first, the page's V) only while he's played: a sign read, a painting's card, a star's
+  // dance and a death are watched from behind him, as ever; a pause holds the view it has
+  if (g.mode !== 'pause') stepEyes(g.cam, Boolean(inp.first) && g.mode === 'play', { dragY: inp.camDragY ?? 0, stickY: inp.camStickY ?? 0 });
   // events not yet acted on (from outside the step, too)
   react(g);
 
