@@ -4,7 +4,7 @@ import { IconGo, IconTour } from '../icons';
 import { CloseButton } from '../ui';
 import { useAchievements } from '../Achievements';
 import { local, storage } from '../../lib/hooks';
-import { TOUR_EVENT, TOUR_KEY, TOUR_MINUTES, TOUR_NAMES, isLightRoute, offerHere, openTour, parseTourLink, readProgress, samePage, startAt, tourFor, unfinished, writeProgress } from '../../lib/tour';
+import { TOUR_EVENT, TOUR_KEY, TOUR_MINUTES, TOUR_NAMES, isLightRoute, offerFirst, offerHere, openTour, parseTourLink, readProgress, samePage, startAt, tourFor, unfinished, writeProgress } from '../../lib/tour';
 import { planOf } from './plan';
 import { BRIEF_EVENT, BRIEF_KEY, briefHere, briefKeyFor, sawBrief } from './brief';
 import { guideKeyFor } from '../guide/routes';
@@ -67,12 +67,13 @@ const BOTH = { mixed: ['recruiter', 'player'] };
 const PRIZE = { recruiter: 'tourRecruiter', player: 'tourPlayer' };
 const NUDGED = 'tp-tour-nudged'; // (session) the carry-on note's been shown this visit
 const lower = (name) => name.replace(/^The /, 'the ');
-// the offer's three ways round, each with how long it takes; the two folded
-// together leads, as the primary button did
+// the offer's three ways round, each with how long it takes. The one that
+// leads (the filled button) is the one for the view you're in (lib/tour's
+// offerFirst): the hiring tour on the classic site, the player's on the map
 const PICKS = [
   { audience: 'recruiter', label: 'To hire' },
   { audience: 'player', label: 'To play' },
-  { audience: 'mixed', label: 'Both', main: true },
+  { audience: 'mixed', label: 'Both' },
 ];
 
 export default function TourHost() {
@@ -360,8 +361,8 @@ export default function TourHost() {
                 key={p.audience}
                 type="button"
                 className="tour-offer-pick"
-                data-main={p.main ? '' : undefined}
-                // (the name starts with the words on it: "To hire, 5 min: the hiring tour")
+                data-main={p.audience === offerFirst(kind) ? '' : undefined}
+                // (the name starts with the words on it: "To hire, 2 min: the hiring tour")
                 aria-label={`${p.label}, ${TOUR_MINUTES[p.audience]} min: ${lower(TOUR_NAMES[p.audience])}`}
                 onClick={start(p.audience)}
               >

@@ -235,6 +235,10 @@ export const MARKET = {
   offerTerms: (o) => `Pays ${credits(o.pay)} in ${o.minutes} min · a ${credits(o.deposit)} deposit, back on delivery`,
   take: 'Take it',
   flyThere: 'Fly there',
+  // the hull's wear and its repair at a dock (ships/repairs.js)
+  worn: (pct, slower) => `Hull ${pct}% worn: the shields come back ${slower}% slower`,
+  repair: (p) => `Repair · ${credits(p)}`,
+  repaired: (p) => `Repaired for ${credits(p)}: the hull’s sound again.`,
   flyTo: (label) => `Fly to ${label ?? 'that station'}`,
   took: (o, name) => `Loaded: ${o.n} ${name.toLowerCase()}. Deliver to ${o.toLabel ?? 'the station'} in ${o.minutes} minutes.`,
   onJob: (j, name, left) => `${j.n} ${name.toLowerCase()} to ${j.toLabel ?? 'a station'} · ${left ? `${left} min left` : 'late'}`,
@@ -327,7 +331,8 @@ export const PLACE = {
 // or the point, a throw took you from). ("3D view" is retired: the chart
 // tilts and turns, and looks straight down again.) And the side panel's:
 // whose space the ship is in (lane 4b's holder, as a place's card says it),
-// and the search's line while the places you know are still being found.
+// what the law there has on you, and the search's line while the places you
+// know are still being found.
 export const CHART_WORDS = {
   tools: 'Chart',
   // (a generated planet's traits under its name: places/genMarks.js's glyphs)
@@ -346,5 +351,13 @@ export const CHART_WORDS = {
   keys: 'zoom in and out, 0 back to the ship',
   cameFrom: 'Where you came from',
   holder: (name) => `${PLACE.facts.held} ${PLACE.held(name)}`,
+  // the law where the ship is (wanted.js: it's a sector's): the stars on
+  // you and the bounty known here, a haven's no law, and where else there's a price on you
+  law: {
+    wanted: (stars, bounty) => `Wanted ${'★'.repeat(stars)} in this sector${bounty ? `: ${bounty.toLocaleString('en-US')} ¢ on your head` : ''}`,
+    bounty: (bounty) => `${bounty.toLocaleString('en-US')} ¢ on your head in this sector`,
+    lawless: 'A pirate haven: nobody’s law runs here',
+    elsewhere: (list) => `Bounties elsewhere: ${list.map((n) => `${n.name} ${n.bounty.toLocaleString('en-US')} ¢`).join(', ')}`,
+  },
   looking: 'Still looking through the places you know…',
 };

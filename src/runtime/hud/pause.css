@@ -52,21 +52,30 @@
   :where(.hud-pause-chip-icon):not(hud-none) { display: block; }
 }
 
-/* open: the scrim, and the tabs over the panel in the middle of it */
+/* open: the scrim, and the tabs over the panel in the middle of it. The
+   frame is one size whatever the tab holds (--pause-w by the row's height,
+   --pause-h at most), so nothing on the screen moves as the tab changes: a
+   tab that wants the room (a shipyard's garage) has it already, and one
+   that doesn't keeps its words to a measure in the middle (--pause-gutter,
+   the head's and the foot's too, so their edges are the body's). */
 :where(.hud-pause):not(hud-none) {
+  --pause-w: min(1440px, calc(100vw - 32px));
+  --pause-h: 860px;
+  --pause-measure: 1200px;
+  --pause-gutter: max(1.6rem, calc((var(--pause-w) - var(--pause-measure)) / 2));
   position: fixed;
   z-index: var(--z-sheet);
   inset: 0;
   display: grid;
-  grid-template-rows: auto auto;
+  grid-template-rows: auto minmax(0, var(--pause-h));
   align-content: center;
   justify-content: center;
-  padding: calc(env(safe-area-inset-top, 0px) + 16px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 16px) max(16px, env(safe-area-inset-left, 0px));
+  padding: calc(env(safe-area-inset-top, 0px) + max(16px, 3dvh)) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + max(16px, 3dvh)) max(16px, env(safe-area-inset-left, 0px));
   background: rgba(3, 5, 9, 0.72);
   color: var(--pause-ink);
   font-family: var(--pause-body);
 }
-:where(.hud-pause-tabs):not(hud-none) { position: relative; z-index: 1; display: flex; gap: 6px; padding-inline: 24px; overflow-x: auto; scrollbar-width: none; }
+:where(.hud-pause-tabs):not(hud-none) { position: relative; z-index: 1; display: flex; gap: 6px; padding-inline: var(--pause-gutter); overflow-x: auto; scrollbar-width: none; }
 :where(.hud-pause-tab):not(hud-none) {
   position: relative;
   display: inline-flex;
@@ -87,23 +96,54 @@
 :where(.hud-pause-tab):not(hud-none)[aria-selected='true'] { background: var(--pause-bg); color: var(--pause-ink); }
 :where(.hud-pause-tab):not(hud-none):focus-visible { outline: 2px solid var(--pause-accent); outline-offset: -4px; }
 :where(.hud-pause-tab-n):not(hud-none) { font: 600 0.72rem/1 var(--pause-num); opacity: 0.7; }
-:where(.hud-pause-tab-mark):not(hud-none) { display: none; }
+:where(.hud-pause-tab-mark, .hud-pause-tab-icon):not(hud-none) { display: none; }
+:where(.hud-pause-tab-icon):not(hud-none) > svg { display: block; width: 22px; height: 22px; }
 
 :where(.hud-pause-panel):not(hud-none) {
   position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  width: min(1120px, calc(100vw - 32px));
-  height: min(720px, calc(100dvh - 120px));
+  width: var(--pause-w);
+  height: 100%;
   overflow: hidden;
   border: 1px solid var(--pause-line);
   border-radius: var(--pause-radius);
   background: var(--pause-bg);
   box-shadow: var(--pause-shadow);
 }
-:where(.hud-pause-head):not(hud-none) { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; padding: 1rem 1.6rem; border-bottom: 1px solid var(--pause-line); }
-:where(.hud-pause-body):not(hud-none) { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 1.4rem 1.6rem; }
-:where(.hud-pause-foot):not(hud-none) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; padding: 0.85rem 1.6rem; border-top: 1px solid var(--pause-line); color: var(--pause-muted); font-size: 0.86rem; }
+:where(.hud-pause-head):not(hud-none) { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; padding: 1rem var(--pause-gutter); border-bottom: 1px solid var(--pause-line); }
+/* the body: one box for every tab, its scroll each tab's own (PauseMenu.jsx),
+   in a window whose edge fades where there's more of it past (data-less,
+   data-more), so a cut line reads as more to scroll to and not as the end.
+   The fade is the panel's colour drawn over the edge: a mask on the body
+   would cut a tab's blended picture (a ship's portrait on black) off from
+   the panel it blends with */
+:where(.hud-pause-view):not(hud-none) { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; }
+:where(.hud-pause-view):not(hud-none)::before,
+:where(.hud-pause-view):not(hud-none)::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 12px; /* (short of the scrollbar) */
+  height: 34px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-fast, 0.15s) ease;
+}
+:where(.hud-pause-view):not(hud-none)::before { top: 0; background: linear-gradient(to bottom, var(--pause-bg), transparent); }
+:where(.hud-pause-view):not(hud-none)::after { bottom: 0; background: linear-gradient(to top, var(--pause-bg), transparent); }
+:where(.hud-pause-view):not(hud-none)[data-less]::before,
+:where(.hud-pause-view):not(hud-none)[data-more]::after { opacity: 1; }
+:where(.hud-pause-body):not(hud-none) {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--pause-ink) 28%, transparent) transparent;
+  padding: 1.4rem var(--pause-gutter);
+}
+:where(.hud-pause-foot):not(hud-none) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; padding: 0.85rem var(--pause-gutter); border-top: 1px solid var(--pause-line); color: var(--pause-muted); font-size: 0.86rem; }
 :where(.hud-pause-resume):not(hud-none) {
   display: inline-flex;
   align-items: center;
@@ -117,17 +157,68 @@
   font: 700 0.95rem/1 var(--pause-body);
   cursor: pointer;
 }
+:where(.hud-pause-resume):not(hud-none):focus-visible { outline: 2px solid var(--pause-ink); outline-offset: 2px; }
+/* (the cross: a phone's way back, below) */
+:where(.hud-pause-close):not(hud-none) { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   :where(.hud-pause):not(hud-none) { animation: hud-pause-in var(--t-base, 0.22s) ease-out; }
 }
 @keyframes hud-pause-in { from { opacity: 0; } }
 
-/* a phone: the panel fills the screen, its tabs a row along the bottom */
+/* a phone: the panel fills the screen. Its tabs are a bar along the bottom,
+   every one of them on it (an icon over its word: a row that scrolled
+   showed three of six), each a thumb wide; the way back is the cross in the
+   panel's corner, and the foot, which had only that and the keys a touch
+   screen hasn't got, is put away for the body's sake */
 @media (max-width: 640px), (max-height: 520px) {
-  :where(.hud-pause):not(hud-none) { grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; padding: calc(env(safe-area-inset-top, 0px) + 8px) 8px calc(env(safe-area-inset-bottom, 0px) + 8px); }
-  :where(.hud-pause-tabs):not(hud-none) { order: 2; padding: 6px 4px 0; }
-  :where(.hud-pause-tab):not(hud-none) { margin: 0; border: 1px solid var(--pause-line); border-radius: var(--pause-radius); min-height: 44px; }
-  :where(.hud-pause-panel):not(hud-none) { width: calc(100vw - 16px); height: auto; min-height: 0; }
-  :where(.hud-pause-head):not(hud-none), :where(.hud-pause-body):not(hud-none), :where(.hud-pause-foot):not(hud-none) { padding-inline: 1rem; }
+  :where(.hud-pause):not(hud-none) { --pause-w: calc(100vw - 16px); --pause-gutter: 1rem; grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; padding: calc(env(safe-area-inset-top, 0px) + 8px) max(8px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 8px) max(8px, env(safe-area-inset-left, 0px)); }
+  :where(.hud-pause-tabs):not(hud-none) { order: 2; display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 4px; padding: 6px 0 0; overflow: visible; }
+  :where(.hud-pause-tab):not(hud-none) {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 54px;
+    margin: 0;
+    padding: 6px 2px 5px;
+    border: 1px solid var(--pause-line);
+    border-radius: var(--pause-radius);
+    font-size: 0.7rem;
+    letter-spacing: 0;
+  }
+  :where(.hud-pause-tab):not(hud-none)[aria-selected='true'] { border-color: var(--pause-accent); color: var(--pause-accent); }
+  :where(.hud-pause-tab-n):not(hud-none) { display: none; }
+  :where(.hud-pause-tab-icon):not(hud-none) { display: block; }
+  :where(.hud-pause-tab-word):not(hud-none) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  :where(.hud-pause-panel):not(hud-none) { width: 100%; height: auto; min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
+  :where(.hud-pause-head):not(hud-none) { min-height: 60px; padding-block: 0.6rem; padding-right: 60px; }
+  :where(.hud-pause-body):not(hud-none) { padding-block: 1rem; }
+  :where(.hud-pause-foot):not(hud-none) { display: none; }
+  :where(.hud-pause-close):not(hud-none) {
+    position: absolute;
+    z-index: 2;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--pause-line);
+    border-radius: var(--pause-radius);
+    background: var(--pause-slot);
+    color: var(--pause-ink);
+    cursor: pointer;
+  }
+  :where(.hud-pause-close):not(hud-none):focus-visible { outline: 2px solid var(--pause-accent); outline-offset: 2px; }
+}
+/* (a phone on its side: the bar is a rail down the left, so the body keeps the screen's whole height) */
+@media (max-height: 520px) and (orientation: landscape) {
+  :where(.hud-pause):not(hud-none) { --pause-w: calc(100vw - 16px - 72px); grid-template-columns: 66px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 6px; justify-content: stretch; }
+  :where(.hud-pause-tabs):not(hud-none) { order: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(var(--n, 6), minmax(0, 1fr)); padding: 0; }
+  :where(.hud-pause-tab):not(hud-none) { min-height: 44px; gap: 2px; padding-block: 2px; }
+  :where(.hud-pause-tab-icon):not(hud-none) > svg { width: 18px; height: 18px; }
+  :where(.hud-pause-head):not(hud-none) { min-height: 52px; padding-block: 0.3rem; }
+  :where(.hud-pause-close):not(hud-none) { top: 4px; right: 4px; }
 }

@@ -484,7 +484,9 @@ void main() {
   float fa = fract(ph);
   float fb = fract(ph + 0.5);
   float wa = 1.0 - abs(2.0 * fa - 1.0);
-  float n = mix(streaks(turn(dir, omega * fb * 18.0), rho, 7.3), streaks(turn(dir, omega * fa * 18.0), rho, 0.0), wa);
+  // (the streaks by the disk's own size, the Maw's 120 across its inner edge: a bigger hole's are as many)
+  float rn = rho * (120.0 / uInner);
+  float n = mix(streaks(turn(dir, omega * fb * 18.0), rn, 7.3), streaks(turn(dir, omega * fa * 18.0), rn, 0.0), wa);
   float heat = 1.0 - u;
   float h2 = heat * heat;
   vec3 col = mix(vec3(0.85, 0.16, 0.05), vec3(1.0, 0.5, 0.16), smoothstep(0.0, 0.45, heat));
@@ -542,7 +544,7 @@ void main() {
   float clear = smoothstep(uShadow * 1.05, uShadow * 1.8, miss);
   float facing = abs(dot(nrm(vNW), nrm(cameraPosition - vW)));
   float core = facing * facing;
-  float n = snoise(vec3(vXZ * 0.18, vAlong * 7.0 - uTime * 0.9)) * 0.5 + 0.5;
+  float n = snoise(vec3(vXZ * (0.18 * 75.0 / uShadow), vAlong * 7.0 - uTime * 0.9)) * 0.5 + 0.5; // (by the shadow's size, the Maw's 75)
   float fade = (1.0 - smoothstep(0.05, 1.0, vAlong)) * smoothstep(0.0, 0.06, vAlong);
   vec3 col = mix(vec3(0.7, 0.85, 1.9), vec3(0.35, 0.3, 1.1), sat(vAlong * 1.4));
   gl_FragColor = vec4(col * core * fade * clear * (0.45 + 0.8 * n) * 0.04, 1.0);

@@ -3,7 +3,7 @@ import { DESTINATIONS, DRIVES, HYPER } from '../nav';
 import { CHART_WORDS, PLACE } from '../words';
 import { CHARTED, chartRow, generatedMarks, mergeMarks } from './generated';
 import { HAND_MARKS, liveMarks } from './marks';
-import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, listOf, markFor, moreOf, panelBack, pickedOf, timesFor } from './navList';
+import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, lawLines, listOf, markFor, moreOf, panelBack, pickedOf, timesFor } from './navList';
 
 const row = (i, more = {}) => chartRow({ id: `E:1,0:${i}`, place: 'system', kind: 'star', name: `Star ${i}`, type: 'Yellow star system', at: [i * 1000, 0, 0], color: '#ffd27a', reach: 80, cube: [1, 0, 0], ...more });
 const ship = { x: 0, y: 0, z: 0, heading: 0, speed: 0 };
@@ -110,6 +110,13 @@ describe('the nav map’s list', () => {
     expect(holderLine({ id: 'empire', name: 'The Galactic Empire', side: 'starwars' })).toBe(`${PLACE.facts.held} the Galactic Empire`);
     expect(holderLine({ id: 'empire', name: 'The Galactic Empire' })).toBe(CHART_WORDS.holder('The Galactic Empire'));
     for (const none of [null, undefined, {}, { name: 7 }]) expect(holderLine(none)).toBeNull();
+  });
+  it('says what the law has on you in this sector, and where else there is a price on you', () => {
+    for (const none of [null, undefined, {}, { stars: 0, bounty: 0, elsewhere: [] }]) expect(lawLines(none)).toEqual([]);
+    expect(lawLines({ stars: 2, bounty: 1450 })).toEqual(['Wanted ★★ in this sector: 1,450 ¢ on your head']);
+    expect(lawLines({ stars: 0, bounty: 300 })).toEqual(['300 ¢ on your head in this sector']);
+    expect(lawLines({ stars: 0, bounty: 0, lawless: true })).toEqual([CHART_WORDS.law.lawless]);
+    expect(lawLines({ stars: 0, bounty: 60, elsewhere: [{ name: 'the Core', bounty: 450 }, { name: 'Hero Reach', bounty: 200 }, { name: '', bounty: 9 }, { name: 'Paid', bounty: 0 }] })).toEqual(['60 ¢ on your head in this sector', 'Bounties elsewhere: the Core 450 ¢, Hero Reach 200 ¢']);
   });
   // (main's `wide` puts the side panel away; lane 6b's search speaks only there, its list, its count, “still
   // finding” and “Nothing by that name”, and a place you know off the chart's ask lights nothing on it; and on

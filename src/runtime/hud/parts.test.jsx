@@ -15,6 +15,12 @@ import Arms from './Arms';
 import Powers from './Powers';
 import { rendererReport } from '../backend';
 
+// (the players chip reads what's being played from lib/playNote, a hook: none
+// here, so the chip can still be called as a function for what a press does;
+// a note is handed in where a test wants one, and lib/playNote.test.js has
+// the store)
+vi.mock('../../lib/playNote', () => ({ usePlayNote: () => null }));
+
 const text = (el) => renderToStaticMarkup(el).replace(/<[^>]+>/g, '');
 
 // Tests run in node with no browser to ask what a sheet does to an element,
@@ -186,6 +192,16 @@ describe('the players chip', () => {
   it('is nothing where there’s no going online', () => {
     expect(renderToStaticMarkup(<PlayersChip available={false} />)).toBe('');
   });
+  it('says what you’re playing with them, after the count, and in its label', () => {
+    expect(text(<PlayersChip count={2} note="You’re it" />)).toBe('2 others here · You’re it');
+    expect(text(<PlayersChip count={3} allies={1} note="Hunt 2/5" />)).toBe('3 others here · 1 ally · Hunt 2/5');
+    expect(text(<PlayersChip count={0} note="Hunt 2/5" />)).toBe('No one else here · Hunt 2/5');
+    const html = renderToStaticMarkup(<PlayersChip count={2} note="You’re it" />);
+    expect(html).toContain('aria-label="2 others here · You’re it"');
+    expect(html).toContain('data-play="true"');
+    expect(renderToStaticMarkup(<PlayersChip count={2} note={null} />)).not.toContain('data-play');
+    expect(text(<PlayersChip on={false} onJoin={() => {}} note="You’re it" />)).toBe('See other players');
+  });
 
   describe('once you’re in', () => {
     afterEach(() => vi.unstubAllGlobals());
@@ -209,7 +225,7 @@ describe('the players chip', () => {
       const got = [];
       win.addEventListener('tp:party', (e) => got.push(e.detail));
       vi.stubGlobal('window', win);
-      // (a function component with no hooks: what it returns is the button)
+      // (called as a function, its one hook stubbed above: what it returns is the button)
       PlayersChip({ count: 3 }).props.onClick({ type: 'click' });
       expect(got).toEqual([null]);
     });

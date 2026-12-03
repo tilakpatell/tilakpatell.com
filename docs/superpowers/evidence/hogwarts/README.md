@@ -562,3 +562,94 @@ Measured with the poses of `scripts/hogwarts-check.mjs` and four more (the Room 
 - The hall of hidden things (`rooms/parts/hidden.js`): piers up the side walls under hammerbeam trusses and a pitched boarded roof, a pointed bay round each high window with its tracery and leaded glass, a great window in the far gable, a plinth, a string course and a cornice, dusty shafts of light down from the west windows (one draw), the dark under each hill, and things you know in the heaps (wardrobes, trunks, chairs stacked on chairs, brooms, books, mirrors). Well inside a room’s 300 draws and 800,000 triangles on both tiers. ![](rooms2-hide-high-before.webp) ![](rooms2-hide-high-after.webp) ![](rooms2-hide-low-before.webp) ![](rooms2-hide-low-after.webp)
 - Low’s tint (`rooms/parts/tint.js`, in the kit’s merge): a scanned surface that low leaves unscanned takes a colour at each vertex (a mottle a few metres across, warm and cool, each piece a shade of its own, a wall’s foot darker), its big boxes cut into cells of about three metres. No texture is read. It shows most on floors and big walls; the Grand Staircase’s own shell and the Great Hall’s don’t go through the kit’s merge, so they take none. On low the rooms moved by no more than the run-to-run noise; the Great Hall at its door drew 16,000 more triangles, of which about 4,000 are the tint’s cells (the rest is how many of the school had sat down when it was measured: 186 to 190 thousand from the doors). ![](rooms2-tint-staircase-low-before.webp) ![](rooms2-tint-staircase-low-after.webp) ![](rooms2-tint-corridor-low-before.webp) ![](rooms2-tint-corridor-low-after.webp) ![](rooms2-tint-library-low-before.webp) ![](rooms2-tint-library-low-after.webp) ![](rooms2-tint-hallNight-low-before.webp) ![](rooms2-tint-hallNight-low-after.webp)
 - The hall’s distant crowd (`cast/crowd.js`): past 15 m of the eye a figure is drawn from a third cut of 450 triangles (half the far cut’s, its paint at its vertices as the far cut’s is), baked when a place first wants it; mid and low keep their two cuts. 76,000 fewer triangles from the doors by night (the crowd’s own count there 121,000 after), 20,000 at the door. The far tables read as they did before, by night as by day (the pictures; `rooms/host.js`’s look on what arrives is untouched). The 850,000 quoted for the hall on `high` was not reached at any of these poses (558,000 was the most); the hall’s other 360,000 or so are its own stone, candles and tableware. ![](rooms2-crowd-hall-night-high-before.webp) ![](rooms2-crowd-hall-night-high-after.webp)
+
+## The grounds and the lessons, third pass (2026-12-03)
+
+Software GL, 1440x900, `main` at 72a7d581 against this branch, one run after the other; each pose held still and measured over 8 s (a lesson over 5 s) after a rendered frame. Frame times are for comparing the two runs only: about 30 ms of noise on `low`, and on `high`, at two or three seconds a frame, eight seconds is three or four frames. They are never a frame rate. The boggart lesson brings its three shapes out in a random order, so its two runs may stand at different shapes.
+
+| pose | tier | before: draws / k tris / p50 ms | after |
+| --- | --- | --- | --- |
+| the lawn, mid-afternoon | high | 136 / 898 / 1902 | 136 / 901 / 1936 |
+| the south shore, dusk | high | 128 / 1007 / 2588 | 109 / 1000 / 2564 |
+| the duelling club | high | 89 / 974 / 2591 | 90 / 991 / 2497 |
+| the boggart | high | 108 / 1013 / 2521 | 84 / 973 / 2610 |
+| the lawn, mid-afternoon | low | 51 / 65 / 183 | 44 / 63 / 183 |
+| the south shore, dusk | low | 60 / 66 / 219 | 42 / 60 / 205 |
+| the duelling club | low | 43 / 56 / 229 | 40 / 56 / 235 |
+| the boggart | low | 45 / 93 / 265 | 40 / 55 / 229 |
+
+The first download on a first visit on `high` is 9.8 MB as before (`scripts/hogwarts-check.mjs station boats`).
+
+- The boggart’s dementor (`play/lessons/boggart.js`): at full strength it was dark and solid already; yesterday’s pale still was its fade out of the wardrobe, which in software on `high` lasts many seconds of wall time, as a frame is two or three of them and the lesson’s clock is held to a step a frame. Two faults were real. Its cold smoke was the spells’ additive glow in a near-black colour, and added light can only pale: a grey haze over the cloak and pale blobs left on the wardrobe. It is now a smoke that takes light away (`play/glow.js`’s dark cards, a subtractive blend both backends draw). And its hover was added to its eased position every frame, so how high it floated went with the frame rate (its hood out of the top of the view on `low`). Its arrival in eight frames on high and on low: ![](g3-boggart-seq-high.webp) ![](g3-boggart-seq-low.webp) Before and after, the same moment: ![](g3-boggart-high.webp)
+- The duelling stage (`play/lessons/kit.js`): a raised stage, not a table. Its top is a lip over a skirt set in all round, dark under the lip, a dark ground round its foot (the shadow low draws none of), two steps up at each end and a post at each corner with a gold cap; the runner runs its length with a darker border inside the gold edges, bands across and a gold lozenge in each, so its length reads in the rhythm going away. Still one merged mesh, one draw. ![](g3-duel-high.webp) ![](g3-duel-low.webp)
+- The stone circle (`world/placed.js`, `world/heroes.js`): the standing stone is a shape-only model whose note said the world paints it with the cliff’s rock, and nothing did, so eleven stones wore one flat dark colour. Each now wears the ground’s rock scan by world position (so no two stones are alike); the scan is the one the ground already holds, no byte more. The Willow’s model is painted with its bark the same way. Low keeps the flat colour. ![](g3-circle-day-high.webp) ![](g3-circle-dusk-high.webp)
+- The Willow’s fronds (`world/grounds/willow.js`): a strand was cut into dashes of one width, so a curtain read close to as a dotted grid. Each strand is now a chain of leaves (widest mid-leaf, pinched between), each strand its own shade, each leaf lighter along its rib, and a frond is three cards a sixth of a turn apart (two before, one edge-on as a line from many views; low keeps two). ![](g3-willow-day-high.webp) ![](g3-willow-dusk-high.webp)
+- The hut’s timber and the paddock’s fence (`world/grounds/hut.js`): they wear the wood scan, fetched once you are within 220 m of the hut (the arrival’s boats already fetch it on a first visit). Up close the grain shows faintly under the timber’s dark tone: a smaller gain than the stones’. ![](g3-paddock-day-high.webp) ![](g3-paddock-dusk-high.webp) ![](g3-hut-day-high.webp) ![](g3-hut-dusk-high.webp)
+- Low outdoors: the wand’s practice set by where you start (a dozen props) was drawn from the south shore half a kilometre off, and the Willow’s limbs and fronds (never culled) round no tree past where its trunk’s model stops being drawn. Things the wand can take are not drawn past 150 m (`play/wandfx.js`), and the Willow’s own parts go where its trunk does. Ground deep under the water was already left out on low. ![](g3-lawn-low.webp) ![](g3-shore-low.webp) ![](g3-lawn-high.webp) ![](g3-shore-high.webp)
+- Close to the ground on `high`, unchanged in this pass: the lawn underfoot, a path’s edge by the forest, the south shore, a stone’s foot, the fence. ![](g3-close-lawn-high.webp) ![](g3-close-path-high.webp) ![](g3-close-shore-high.webp) ![](g3-close-circle-high.webp) ![](g3-close-fence-high.webp)
+
+### The rooms, third pass: one scan read on square stone, the mottle under the scans, paintings in the frames (2026-12-03)
+
+`main` at 72a7d5811 against `claude/hogwarts-rooms-3` (main merged in), every castle room stood at its spawn (and the Great Hall from its doors at 21:30, the library's aisle, the hall of hidden things) until what it draws had held still for 16 s, then measured for 8 (scripts/hogwarts-check.mjs's probe). Software GL, 1440x900, one run after the other. The times only compare the two runs: about 30 ms of noise on `low`; on `high` eight seconds is two to four frames, so a room's time there moves by about a tenth on its own (the common rooms' +3 to +10 % are that). Never a frame rate. Each picture is before on the left, after on the right, the same pose and hour.
+
+| room | tier | draws | k tris | p50 ms | |
+| --- | --- | ---: | ---: | ---: | ---: |
+| the Great Hall, at the door | high | 83 → 87 | 392 → 382 | 3,507 → 3,003 | -14 % |
+| the Great Hall, from its doors at 21:30 | high | 86 → 91 | 449 → 452 | 3,719 → 2,795 | -25 % |
+| the Grand Staircase | high | 63 → 65 | 140 → 143 | 1,977 → 1,677 | -15 % |
+| the library, its aisle | high | 37 → 39 | 206 → 209 | 2,556 → 1,770 | -31 % |
+| the hall of hidden things | high | 56 → 58 | 97 → 99 | 2,475 → 1,616 | -35 % |
+| the Potions dungeon | high | 57 → 61 | 122 → 123 | 2,044 → 1,689 | -17 % |
+| the Charms classroom | high | 41 → 42 | 30 → 32 | 1,768 → 1,164 | -34 % |
+| the Defence classroom | high | 45 → 44 | 14 → 16 | 1,582 → 1,090 | -31 % |
+| the kitchens | high | 52 → 55 | 141 → 144 | 1,968 → 1,565 | -20 % |
+| the Owlery | high | 37 → 37 | 53 → 54 | 1,506 → 1,428 | -5 % |
+| the Astronomy Tower’s top | high | 120 → 129 | 995 → 990 | 2,546 → 2,719 | +7 % |
+| Gryffindor’s common room | high | 61 → 64 | 64 → 64 | 2,012 → 2,185 | +9 % |
+| Slytherin’s common room | high | 55 → 55 | 57 → 57 | 1,875 → 1,556 | -17 % |
+| Ravenclaw’s common room | high | 53 → 56 | 60 → 60 | 1,747 → 1,926 | +10 % |
+| Hufflepuff’s common room | high | 62 → 63 | 60 → 60 | 2,102 → 2,172 | +3 % |
+| the Shrieking Shack | high | 32 → 36 | 3 → 3 | 2,275 → 1,512 | -34 % |
+| the passage under the Willow | high | 28 → 28 | 24 → 24 | 1,756 → 1,718 | -2 % |
+| the Great Hall, at the door | low | 77 → 77 | 190 → 190 | 461 → 404 | -12 % |
+| the Great Hall, from its doors at 21:30 | low | 77 → 77 | 190 → 190 | 438 → 406 | -7 % |
+| the Grand Staircase | low | 56 → 56 | 105 → 118 | 228 → 221 | -3 % |
+| the library, its aisle | low | 31 → 31 | 196 → 196 | 348 → 338 | -3 % |
+| the hall of hidden things | low | 51 → 51 | 59 → 59 | 258 → 254 | -2 % |
+| the Potions dungeon | low | 51 → 51 | 110 → 110 | 307 → 267 | -13 % |
+| the Charms classroom | low | 35 → 34 | 18 → 18 | 232 → 251 | +8 % |
+| the Defence classroom | low | 40 → 37 | 16 → 16 | 245 → 245 | +0 % |
+| the kitchens | low | 42 → 42 | 81 → 81 | 239 → 217 | -9 % |
+| the Owlery | low | 32 → 32 | 31 → 31 | 257 → 262 | +2 % |
+| the Astronomy Tower’s top | low | 53 → 53 | 61 → 61 | 334 → 349 | +4 % |
+| Gryffindor’s common room | low | 56 → 53 | 64 → 64 | 314 → 248 | -21 % |
+| Slytherin’s common room | low | 50 → 46 | 57 → 57 | 217 → 231 | +6 % |
+| Ravenclaw’s common room | low | 48 → 48 | 58 → 58 | 261 → 253 | -3 % |
+| Hufflepuff’s common room | low | 57 → 54 | 60 → 60 | 225 → 240 | +7 % |
+| the Shrieking Shack | low | 26 → 26 | 2 → 2 | 212 → 226 | +7 % |
+| the passage under the Willow | low | 23 → 23 | 22 → 22 | 225 → 224 | +0 % |
+
+- **One read of a scan on square stone** (`lib/three/coreNodes.js`'s `wear(…, { single })`, off by default; `rooms/kit.js`): a piece whose every face is square to the world's axes (walls, floors, boards, panelling) goes to its material's twin, which reads its scan once a pixel along the axis it faces, not three times; anything curved, sloped or turned keeps the three. On a square face the three's weights are that axis's alone, so the picture is the same, and the close-ups show no stretch and no line along the boxes' edges. A material with both kinds of piece is two draws (0 to 9 more a room, well inside 300). `high` is a seventh to a third cheaper in most rooms. Every other world's program is the one it had (its key is unchanged, tested).
+- **The Grand Staircase on high**: as many lamps as before the first pass (eight); what the first pass added was its stone scanned three ways at every pixel under them. With the single read it is 1,977 → 1,677 ms here, about where it stood before the first pass, and nothing cheaper was left worth its look.
+- **Low's tint where it was missing**: the Great Hall's and the Grand Staircase's shells did take it already (the kit's merge, checked in the page); what stayed one flat fill there was the freestone (their mouldings, shafts, cornices and balusters, the most of their stone), now tinted lighter and uncut (no triangles added), and the staircase's swinging flights, tinted in their own geometry. Low is level.
+- **The mottle under the scans** on `mid` and `high`: low's tint at under half its strength, a colour a vertex, so a scan's repeat doesn't band a long wall as plainly (the Charms classroom's ashlar). It softens the repeat; it does not end it.
+- **Paintings, not cards**: `picture()` (Charms, Defence, the kitchens, three common rooms, the Room of Requirement) drew a canvas as two flat coloured boards. Each is now a cell of the portraits' painted atlas cropped to its frame, one material painted once a page: one draw a room where each tone was one.
+
+Close up, a wall, a floor and a wooden surface (21:30):
+
+| | high | low |
+| --- | --- | --- |
+| the Great Hall | ![](rooms3-greatHall-wall-high.webp) ![](rooms3-greatHall-floor-high.webp) ![](rooms3-greatHall-wood-high.webp) | ![](rooms3-greatHall-wall-low.webp) ![](rooms3-greatHall-floor-low.webp) ![](rooms3-greatHall-wood-low.webp) |
+| the Grand Staircase | ![](rooms3-staircase-wall-high.webp) ![](rooms3-staircase-floor-high.webp) ![](rooms3-staircase-wood-high.webp) | ![](rooms3-staircase-wall-low.webp) ![](rooms3-staircase-floor-low.webp) ![](rooms3-staircase-wood-low.webp) |
+| the Charms classroom | ![](rooms3-charms-wall-high.webp) ![](rooms3-charms-floor-high.webp) ![](rooms3-charms-wood-high.webp) | ![](rooms3-charms-wall-low.webp) ![](rooms3-charms-floor-low.webp) ![](rooms3-charms-wood-low.webp) |
+| the library | ![](rooms3-library-wall-high.webp) ![](rooms3-library-floor-high.webp) ![](rooms3-library-wood-high.webp) | ![](rooms3-library-wall-low.webp) ![](rooms3-library-floor-low.webp) ![](rooms3-library-wood-low.webp) |
+
+Every room at its spawn, high and low: ![](rooms3-greatHall-high.webp) ![](rooms3-greatHall-low.webp) ![](rooms3-greatHall_doors-high.webp) ![](rooms3-greatHall_doors-low.webp) ![](rooms3-staircase-high.webp) ![](rooms3-staircase-low.webp) ![](rooms3-library_aisle-high.webp) ![](rooms3-library_aisle-low.webp) ![](rooms3-requirement_hide-high.webp) ![](rooms3-requirement_hide-low.webp) ![](rooms3-potions-high.webp) ![](rooms3-potions-low.webp) ![](rooms3-charms-high.webp) ![](rooms3-charms-low.webp) ![](rooms3-defence-high.webp) ![](rooms3-defence-low.webp) ![](rooms3-kitchens-high.webp) ![](rooms3-kitchens-low.webp) ![](rooms3-owlery-high.webp) ![](rooms3-owlery-low.webp) ![](rooms3-astronomy-high.webp) ![](rooms3-astronomy-low.webp) ![](rooms3-gryffindor-high.webp) ![](rooms3-gryffindor-low.webp) ![](rooms3-slytherin-high.webp) ![](rooms3-slytherin-low.webp) ![](rooms3-ravenclaw-high.webp) ![](rooms3-ravenclaw-low.webp) ![](rooms3-hufflepuff-high.webp) ![](rooms3-hufflepuff-low.webp) ![](rooms3-shack-high.webp) ![](rooms3-shack-low.webp) ![](rooms3-tunnel-high.webp) ![](rooms3-tunnel-low.webp) 
+
+Short of the bar and not done here:
+
+- **Low, close up**: the tint's patches are three or four metres across and live at the vertices, so a big wall seen from arm's length on `low` still reads as one fill (`rooms3-greatHall-wall-low`). Finer would want a coursed-block pattern worked out in the shader (no texture read, a few sums a pixel) and a measure on `low` that it costs nothing; it is new shader work, not a tweak.
+- **The scan's repeat**: the mottle softens it; a scan's rows still recur every scan's width on a long wall. Randomised tiling in `wear` is the fix; with `single` it costs one more read a pixel where triplanar would cost three.
+- **The freestone on high** is plain by design (a scan on its mouldings was a fifth of the hall's frame); its mottle is faint on a shaft's few vertices.
+- **Judged fine on the walk**: the Owlery, the kitchens, Potions, the library, the hall of hidden things, the four common rooms (their pictures aside), the Shack (its boarded windows are boards with the night behind, not paint) and the passage under the Willow. The Astronomy Tower's top is about a million triangles on `high` before and after: the grounds and the castle round it, not the room.
+- **Hagrid’s hut** (the grounds lane’s room, built from the same kit; `main` at 1cd6e3ff against this branch): `high` 40 → 44 draws, 4,000 triangles both, 1,310 → 1,064 ms; `low` 35 → 35 draws, 238 → 233 ms. ![](rooms3-hut-high.webp) ![](rooms3-hut-low.webp)
