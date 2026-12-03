@@ -10,7 +10,7 @@
 //   PLACED: [{ model, at: [x, z], yaw, s?, box?: [w, d] (along the model’s own x and z) | r, y?, solid?, cast?, mirror? }] (pure: where each stands)
 //   flatten(scene) → [{ geometry, material }] a model as a mesh a material
 //   ringOf(at, n, r, seed) → [{ at, yaw, s, tilt }] a ring of stones (pure)
-//   createPlaced({ load, tier, ground, onMesh }) → { group, colliders: [{ kind, at, … }], ready, dispose() }
+//   createPlaced({ load, tier, ground, onMesh }) → { group, colliders: [{ kind, at, … }], ready, near(x, z), dispose() }
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -63,7 +63,9 @@ export const PLACED = [
 // metres from a prop its light cut takes over (three’s LOD switches it as it draws)
 export const NEAR = 70;
 // metres from a prop past which it is not drawn at all (the haze has it by then)
-export const GONE = 620;
+export const GONE = 450;
+// metres from a model’s place within which it is fetched
+export const LOAD_AT = 470;
 // and a set of them (the pitch’s towers, the greenhouses, the carriages, the stones), from its middle
 export const GONE_SET = 420;
 
@@ -141,61 +143,75 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
     if (mirror) onMesh(m);
     return m;
   };
-  const ready = Promise.all(
-    models.map((name) => {
-      const mine = PLACED.filter((q) => q.model === name);
-      const many = mine.length > 2;
-      const cuts = many ? [farCut(name)] : [...new Set([nearCut(name), farCut(name)])];
-      return Promise.all(cuts.map((c) => Promise.resolve(load(fileOf(name, c))).catch(() => null)))
-        .then((got) => {
-          if (gone || !got[0]?.scene) return;
-          const flat = got.map((g) => (g?.scene ? flatten(g.scene) : null));
-          for (const f of flat) for (const part of f ?? []) made.push(part.geometry);
-          // (a model stood many times, the stones: its light cut, a mesh a material instanced, a draw however many)
-          if (many) {
-            // (the set under one LOD at its middle, so past GONE_SET metres from it none of it is drawn)
-            const mid = mine.reduce((a, p) => [a[0] + p.at[0] / mine.length, a[1] + p.at[1] / mine.length], [0, 0]);
-            const set = new THREE.LOD();
-            set.position.set(mid[0], ground(mid[0], mid[1]), mid[1]);
-            const back = new THREE.Matrix4().makeTranslation(-set.position.x, -set.position.y, -set.position.z);
-            const near = new THREE.Group();
-            for (const { geometry, material } of flat[0]) {
-              const inst = new THREE.InstancedMesh(geometry, material, mine.length);
-              mine.forEach((p, i) => inst.setMatrixAt(i, back.clone().multiply(frame(p))));
-              inst.instanceMatrix.needsUpdate = true;
-              inst.computeBoundingSphere();
-              near.add(dress(inst, { cast: mine.length < 8 && mine[0].cast !== false, mirror: false }));
-            }
-            set.addLevel(near, 0);
-            set.addLevel(new THREE.Object3D(), GONE_SET);
-            group.add(set);
-            return;
+  // A model is fetched when you first come within LOAD_AT metres of where one of it stands, not when the
+  // world opens: the station and the Express, the hut and the stones are no part of the first download.
+  const fetchModel = (name) => {
+    const mine = PLACED.filter((q) => q.model === name);
+    const many = mine.length > 2;
+    const cuts = many ? [farCut(name)] : [...new Set([nearCut(name), farCut(name)])];
+    return Promise.all(cuts.map((c) => Promise.resolve(load(fileOf(name, c))).catch(() => null)))
+      .then((got) => {
+        if (gone || !got[0]?.scene) return;
+        const flat = got.map((g) => (g?.scene ? flatten(g.scene) : null));
+        for (const f of flat) for (const part of f ?? []) made.push(part.geometry);
+        // (a model stood many times, the stones: its light cut, a mesh a material instanced, a draw however many)
+        if (many) {
+          // (the set under one LOD at its middle, so past GONE_SET metres from it none of it is drawn)
+          const mid = mine.reduce((a, p) => [a[0] + p.at[0] / mine.length, a[1] + p.at[1] / mine.length], [0, 0]);
+          const set = new THREE.LOD();
+          set.position.set(mid[0], ground(mid[0], mid[1]), mid[1]);
+          const back = new THREE.Matrix4().makeTranslation(-set.position.x, -set.position.y, -set.position.z);
+          const near = new THREE.Group();
+          for (const { geometry, material } of flat[0]) {
+            const inst = new THREE.InstancedMesh(geometry, material, mine.length);
+            mine.forEach((p, i) => inst.setMatrixAt(i, back.clone().multiply(frame(p))));
+            inst.instanceMatrix.needsUpdate = true;
+            inst.computeBoundingSphere();
+            near.add(dress(inst, { cast: mine.length < 8 && mine[0].cast !== false, mirror: false }));
           }
-          for (const p of mine) {
-            const lod = new THREE.LOD();
-            lod.applyMatrix4(frame(p));
-            flat.forEach((f, i) => {
-              if (!f) return;
-              const o = new THREE.Group();
-              // (only the near cut casts: the cascades reach sixty metres, and the light cut would be drawn
-              // into each of them for a shadow no one is near enough to see; only the light cut is mirrored)
-              for (const { geometry, material } of f) o.add(dress(new THREE.Mesh(geometry, material), { cast: i === 0, mirror: Boolean(p.mirror) && i === flat.length - 1 }));
-              lod.addLevel(o, i === 0 ? 0 : NEAR);
-            });
-            // (and past GONE metres nothing: the station is not drawn from the castle, nor the hut from the pitch)
-            lod.addLevel(new THREE.Object3D(), GONE);
-            group.add(lod);
-          }
-        })
-        .catch(() => null);
-    }),
-  );
+          set.addLevel(near, 0);
+          set.addLevel(new THREE.Object3D(), GONE_SET);
+          group.add(set);
+          return;
+        }
+        for (const p of mine) {
+          const lod = new THREE.LOD();
+          lod.applyMatrix4(frame(p));
+          flat.forEach((f, i) => {
+            if (!f) return;
+            const o = new THREE.Group();
+            // (only the near cut casts: the cascades reach sixty metres, and the light cut would be drawn
+            // into each of them for a shadow no one is near enough to see; only the light cut is mirrored)
+            for (const { geometry, material } of f) o.add(dress(new THREE.Mesh(geometry, material), { cast: i === 0, mirror: Boolean(p.mirror) && i === flat.length - 1 }));
+            lod.addLevel(o, i === 0 ? 0 : NEAR);
+          });
+          // (and past GONE metres nothing: the station is not drawn from the castle, nor the hut from the pitch)
+          lod.addLevel(new THREE.Object3D(), GONE);
+          group.add(lod);
+        }
+      })
+      .catch(() => null);
+  };
+  const waiting = new Set(models);
+  const loading = [];
+  const near = (x, z, within) => {
+    for (const name of [...waiting]) {
+      if (!PLACED.some((p) => p.model === name && Math.hypot(p.at[0] - x, p.at[1] - z) < within)) continue;
+      waiting.delete(name);
+      loading.push(fetchModel(name));
+    }
+  };
   // what the walk goes round: a box turned with each, or a circle
   const colliders = PLACED.filter((p) => p.solid !== false).map((p, i) => (p.box ? { id: `placed-${i}`, kind: 'box', at: p.at, w: p.box[0] * (p.s ?? 1), d: p.box[1] * (p.s ?? 1), turn: p.yaw ?? 0 } : { id: `placed-${i}`, kind: 'circle', at: p.at, r: (p.r ?? 1) * (p.s ?? 1) }));
   return {
     group,
     colliders,
-    ready,
+    // (what has been fetched so far)
+    get ready() {
+      return Promise.all(loading);
+    },
+    // each frame’s where-you-are (grounds.js): what has come into reach is fetched
+    near: (x, z) => near(x, z, LOAD_AT),
     dispose() {
       gone = true;
       // (the merged geometry is this file’s; the models’ materials are the loader’s, shared)

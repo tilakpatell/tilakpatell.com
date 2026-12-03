@@ -370,6 +370,7 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
         house.adopt(scene);
       }
       // the landmarks, then the doors: a door’s prompt before a landmark’s, one E for whichever is nearer
+      if (at) placed.near(at[0], at[2]);
       const marks = landmarks.step(dt, { at, act, camera, speed: at ? Math.hypot(at[0] - (lastAt?.[0] ?? at[0]), at[2] - (lastAt?.[2] ?? at[2])) / Math.max(dt, 1e-3) : 0, wind: w.wind });
       lastAt = at;
       if (Math.abs(marks.fog - forestFog) > 0.01) {
