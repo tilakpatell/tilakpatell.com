@@ -9,7 +9,7 @@ describe('whose sector it is', () => {
     const out = jurisdictionAt(4 * SECTOR + 10, 0, -2 * SECTOR);
     expect(out.key).toBe('E:4,-2');
     expect(out.cube).toEqual([4, 0, -2]);
-    expect(out.name).toBeTruthy();
+    expect(out.name).toBe('Sector 4, 0, −2'); // (the Expanse has no names: a sector there is its own number)
     expect(jurisdictionAt(0, SECTOR, 0).key).toBe('E:0,0,1'); // (a layer up is another sector)
   });
 
@@ -40,5 +40,6 @@ describe('whose sector it is', () => {
   it('says a name inside a sentence', () => {
     expect(inThe('The Core')).toBe('the Core');
     expect(inThe('Hero Reach')).toBe('Hero Reach');
+    expect(inThe(jurisdictionAt(4 * SECTOR, 0, -2 * SECTOR).name)).toBe('sector 4, 0, −2');
   });
 });

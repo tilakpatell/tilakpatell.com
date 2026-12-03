@@ -10,7 +10,7 @@
 // locks them is the catalogue's (catalog.js), a rank, a standing or a level
 // bought with credits, not an achievement.
 //
-// A paint is { id, name, group ('stock' | 'company' | 'fan' | 'earned'), hull, trim,
+// A paint is { id, name, group ('stock' | 'company' | 'fan' | 'earned' | 'world'), hull, trim,
 // glow, bolt, achievement, hint }: the hull's colour, the trim the ship's
 // markings take, the engines' glow and exhaust, and its lasers. Pure data,
 // so it's tested in Node; livery.js puts it on a ship and Hangar.jsx
@@ -60,6 +60,8 @@ const COATS = {
   citadel: ['#d7dde3', '#2f6fb8', '#7ee8ff', '#97ce4c'], // the Citadel's clean white and its blue
   pollos: ['#f5efe0', '#d42a1f', '#ffc23d', '#ffc23d'], // the restaurant's red on white, and its yellow
   huttgold: ['#b8892b', '#5b3a1a', '#ffd36b', '#ffcf4a'], // Jabba's gold, and the brown of his palace
+  // a world's
+  nocturne: ['#1e1a2e', '#9d7bff', '#b49bff', '#7b4dff'], // Hogwarts' dark spells: ink, and their violet
 };
 
 const coat = (id) => {
@@ -82,6 +84,8 @@ export const PAINTS = [
     ['pollos', 'Los Pollos'],
     ['huttgold', 'Hutt gold'],
   ].map(([id, name]) => ({ id, name, group: 'earned', ...coat(id), achievement: null, hint: null })),
+  // (earned in a world, by its achievement: hogwarts/rules/unlocks.js)
+  { id: 'nocturne', name: 'Nocturne', group: 'world', ...coat('nocturne'), achievement: 'hp-dark-all', hint: 'Find all seven dark spells hidden at Hogwarts' },
 ];
 
 const BY_ID = new Map(PAINTS.map((p) => [p.id, p]));

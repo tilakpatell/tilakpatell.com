@@ -4,6 +4,7 @@ import { useAchievements } from '../Achievements';
 import { audioContext } from '../../lib/audio';
 import { useMediaQuery } from '../../lib/hooks';
 import { useVoiced } from '../../lib/useVoiced';
+import { VIEW_WORDS } from '../../lib/viewMode';
 import { WorldHost, useWorld } from '../../runtime';
 import { Exit, PlayersChip, Stick, TouchButton } from '../../runtime/hud';
 import { useTravellers } from '../middleearth/shared/travellers';
@@ -18,7 +19,7 @@ import './mario64.css';
 // (./module.js) in its box, and over it the HUD (the power meter, lives,
 // coins, stars, red coins, air), the title, a painting's card, dialogs, the
 // pause menu with the looks and the sound, "Star get!", game over, and a
-// touch pad (a stick, A, B, Z, the camera) on phones.
+// touch pad (a stick, A, B, Z, the camera and the view) on phones.
 //
 // <Mario64 mode="page" | "overlay" onExit />
 
@@ -343,6 +344,10 @@ export default function Mario64({ mode = 'page', onExit = null }) {
               </TouchButton>
               <TouchButton className="m64-key" aria-label="Turn the camera right" {...button('camR')}>
                 ⟳
+              </TouchButton>
+              {/* (out of his eyes and back: the keyboard's V, lib/viewMode) */}
+              <TouchButton className="m64-key" aria-label={VIEW_WORDS[ui.first ? 'first' : 'third']} aria-pressed={Boolean(ui.first)} {...button('view')}>
+                ◉
               </TouchButton>
             </div>
             <div className="m64-abz">

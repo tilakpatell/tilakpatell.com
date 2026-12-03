@@ -633,6 +633,17 @@ Short of the bar and not done here:
 - **Judged fine on the walk**: the Owlery, the kitchens, Potions, the library, the hall of hidden things, the four common rooms (their pictures aside), the Shack (its boarded windows are boards with the night behind, not paint) and the passage under the Willow. The Astronomy Tower's top is about a million triangles on `high` before and after: the grounds and the castle round it, not the room.
 - **Hagrid’s hut** (the grounds lane’s room, built from the same kit; `main` at 1cd6e3ff against this branch): `high` 40 → 44 draws, 4,000 triangles both, 1,310 → 1,064 ms; `low` 35 → 35 draws, 238 → 233 ms. ![](rooms3-hut-high.webp) ![](rooms3-hut-low.webp)
 
+## The spellbook and the spells you find (2026-12-03)
+
+The first half of `docs/superpowers/specs/2026-12-03-hogwarts-spellbook-and-duels-design.md`. Pictures from `node scripts/hogwarts-spellbook-shots.mjs` (software GL, 1280 × 800, `high`), booted with a save that has four spells found, the Nightshade light on the wand and the first dark spell’s achievement.
+
+- The spellbook, from the Menu, on the binder’s parchment: the wheel’s nine as taught, then the found ones, school and dark, each with what it does in a duel, its price and where it was found, the rest with their hints; up to three carried onto 1, 2 and 3 for a duel. ![](spellbook-spells.webp)
+- Its unlocks: the wand’s lights and finish each achievement opens, the ship paint Nocturne in the shipyard, and the four achievements; a locked one says how to earn it. ![](spellbook-unlocks.webp)
+- A page in the Shrieking Shack (the pale one in the middle, the spell’s violet in it; the gold card on the left is a Chocolate Frog card), and the moment it’s read: its line under the spell’s name, a whisper and two low notes, the wand’s light the spell’s colour for five seconds. ![](find-page.webp) ![](find-read.webp)
+- The duelling club with found spells on 1, 2 and 3 (the objective lists them): Vinculum on its way down the stage, slow and green, its two strands coiling, the wand’s tip in Nightshade. ![](club-vinculum.webp)
+
+What it costs: a page is one mesh in the room it hangs in (at most one a room), sharing a material per spell colour; a found spell’s look in a duel is drawn in the duel’s card pool and the bolt it already had, so no draw is added outdoors or in a room. Nothing is added to the first download: the spellbook is its own lazy chunk, and the rest is in Hogwarts’ chunk.
+
 ## Hogwarts VII 1/2, part one: the whole staff on the roster (2026-12-03)
 
 The design: `docs/superpowers/specs/2026-12-03-hogwarts-staff-design.md` (the gap list opens it). Pictures made with `node scripts/hogwarts-staff-shots.mjs` (the staff stood in a row in the Charms classroom; `HALL=1` for the high table; `CLOTH=<name>` for the cloth at arm’s length), on `high`, software GL.

@@ -30,6 +30,11 @@
 // ground under them (footing.floor), as footScene.js keeps its own over the
 // planet's sphere.
 //
+// Out of their eyes (V, lib/viewMode): `view`'s last argument asks for the
+// universe's own first person (chaseView's `first`), eased to as any view
+// here is, looking level, since nothing on foot tilts the look; the figure
+// isn't drawn once the blend is past where the camera would see it.
+//
 // How far the ship is, whether it's near and whose it is are the landing's
 // (./landing.js's info, which the HUD is told): this draws, and says none.
 // Where the walker is, `p`, is the landing's too (its step's `place`): handed
@@ -38,7 +43,7 @@
 //
 //   GROUND_CLEAR → m
 //   createWalker(root, { footing, load, warm }) → { kind (null until the crew face is in),
-//     begin() (out of the ship: shown), update(dt, w, at, p?), view(dt, w, at, p?) → { pos, look, up }
+//     begin() (out of the ship: shown), update(dt, w, at, p?), view(dt, w, at, p?, first?) → { pos, look, up }
 //     less `at`, end(), dispose() }   (p: footing.at(w), worked out here when it isn't handed in)
 //   noWalker() → the same, where nobody gets out (a named world, a deck of cloud): it makes,
 //     readies and draws nothing, and its kind is null
@@ -46,10 +51,12 @@
 import * as THREE from 'three';
 import { local } from '../../../lib/hooks';
 import { METRE, chaseView, easeView, motionOf } from '../../universe/shared/foot';
+import { easeView as easeBlend, hidden } from '../../../lib/viewMode';
 
 export const GROUND_CLEAR = 0.35;
 const STAND_IN = { tall: 1.8, r: 0.3 };
 const PITCH = 0.22; // rad: the camera a little over the walker, looking down on the ground ahead
+const EYES_PITCH = 0.05; // rad: out of their eyes, the look all but level
 const EASE = 12; // a second
 
 const less = (p, at) => [p[0] - at[0], p[1] - at[1], p[2] - at[2]];
@@ -73,6 +80,8 @@ export function createWalker(root, { footing, load = () => import('../../univers
   let gone = false;
   let prevF = null;
   let prev = null;
+  let out = false; // out of the ship
+  let eyes = NaN; // the blend to their eyes (lib/viewMode's: 0 behind, 1 at them), none yet
   // which way the walker faces (footing.yaw's), kept for the walker it was worked out for
   let faced = null;
   let facing = 0;
@@ -139,6 +148,8 @@ export function createWalker(root, { footing, load = () => import('../../univers
     },
     begin() {
       holder.visible = true;
+      out = true;
+      eyes = NaN;
       prevF = null;
       prev = null;
       if (!asked) {
@@ -161,8 +172,11 @@ export function createWalker(root, { footing, load = () => import('../../univers
       const drop = fig.loco?.drop ?? 0;
       body.position.y = drop > 1e-7 ? -drop / METRE : 0;
     },
-    view(dt, w, at, p = footing.at(w)) {
-      const want = chaseView({ ...footing.frame(w, tall(), p, yawOf(w)), pitch: PITCH, metre: 1 });
+    view(dt, w, at, p = footing.at(w), first = false) {
+      // (stepping out in first person there is nothing to blend from: at their eyes at once)
+      eyes = easeBlend(eyes, first, dt);
+      holder.visible = out && !hidden(eyes);
+      const want = chaseView({ ...footing.frame(w, tall(), p, yawOf(w)), pitch: first ? EYES_PITCH : PITCH, first, metre: 1 });
       over(want.pos);
       prev = easeView(prev, want, dt, EASE);
       // (and the eased one: eased between two points over a ridge, it could dip under it)
@@ -170,6 +184,7 @@ export function createWalker(root, { footing, load = () => import('../../univers
       return { pos: less(prev.pos, at), look: less(prev.look, at), up: [...prev.up] };
     },
     end() {
+      out = false;
       holder.visible = false;
     },
     dispose() {

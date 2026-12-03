@@ -1,12 +1,12 @@
 // The player on foot: the keys, the touch stick and a drag read into
 // rules/walk.js's input, and the camera put at the eye it says, with a
-// first-year's step in it (none under reduced motion). First person: there
-// is no figure of you yet (the cast lane's), and the castle across the
-// water is what you're here to look at.
+// first-year's step in it (none under reduced motion). The eye is where the
+// play is done from; the picture is taken from behind you unless you ask
+// for your own eyes (play/you.js, at the draw).
 //
 //   KEYS → the codes the walk binds (rt.input.bind)
 //   inputOf(snapshot, touch) → rules/walk.js's input
-//   createWalker({ camera, world, at, yaw, reduced }) → { state, step(dt, snapshot, touch), place(at, yaw) }
+//   createWalker({ camera, world, at, yaw, reduced }) → { state, world, step(dt, snapshot, touch), place(at, yaw) }
 
 import { WALK, look, startWalk, stepWalk } from '../rules/walk';
 
@@ -51,6 +51,7 @@ export function createWalker({ camera, world, at, yaw = 0, reduced = false }) {
     get state() {
       return state;
     },
+    world,
     step(dt, snap, touch) {
       const drag = snap?.pointer?.drag;
       if (drag && (drag.dx || drag.dy)) state = look(state, drag.dx, drag.dy);

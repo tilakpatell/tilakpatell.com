@@ -30,6 +30,14 @@ describe('placing marks', () => {
     expect(placed.find((p) => p.id === 'p7').side).not.toBeNull();
     expect(placed.some((p) => p.side === null)).toBe(true);
   });
+  // (a world or a station drawn its own size: its name stands off its rim, not off a dot at its middle)
+  it('stands a name clear of a body drawn big, by the radius the chart gives', () => {
+    const one = [M('big', [2000, 0, 0])];
+    const [dot] = placeMarks(view, one, FRAMES.nav);
+    const [body] = placeMarks(view, one, FRAMES.nav, { radius: () => 60 });
+    expect(body.side).not.toBeNull();
+    expect(Math.hypot(body.dx, body.dy)).toBeGreaterThan(Math.hypot(dot.dx, dot.dy) + 40);
+  });
   it('points the ship’s nose the right way, turned with the chart, and keeps it on the frame', () => {
     expect(placeShip(view, { x: 0, y: 0, z: 0, heading: 0 }, FRAMES.nav).angle).toBeCloseTo(-90);
     expect(placeShip(view, { x: 0, y: 0, z: 0, heading: -Math.PI / 2 }, FRAMES.nav).angle).toBeCloseTo(0);
