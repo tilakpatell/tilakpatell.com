@@ -71,26 +71,29 @@ All runs `CAP=on VIEW=800x500@1`, classic from a worktree of `origin/main` (`f97
 
 ## After `main` again (2026-12-03)
 
-The branch had stood since 2026-10-16; `main` (`648d493f3`, 2,777 commits on) was merged in, three conflicts, each both sides kept (the module’s header comment, `runtime/webgpu.js`’s `composerGlow` beside `keepSpriteGeometry`, the test’s imports). Two things `main` had moved under the port:
+The branch had stood since 2026-10-16; `main` (`648d493f3`, 2,777 commits on) was merged in, three conflicts, each both sides kept (the module’s header comment, `runtime/webgpu.js`’s `composerGlow` beside `keepSpriteGeometry`, the test’s imports). Three things had moved under the port or were found on the way:
 
 1. **The others online.** `main` gave the tribute its ghosts through `middleearth/shared/ghosts`, the towns’ GLSL rim, which the node renderer passes over and the closure must not reach (`shading.test.js` failed on it). They are drawn with `ghostsOf.js` and `ghostNodes.js`’ material, as Hogwarts and Minecraft draw theirs.
 2. **The chain’s name.** `main` builds the plain chain on three r186’s `RenderPipeline`; the test’s mock of `three/webgpu` answers to that name.
+3. **The bloom’s buffer sizes** (`runtime/webgpu.js`’ `composerSizes`, found on the Death Star’s inside, `../FL3-ds-inside/README.md`). `UnrealBloomPass` halves the picture with `Math.round` and `BloomNode` with `Math.floor`: at the check’s 1600 × 905 buffer their half-size buffers are a row apart (453 and 452), and the two bright passes read the picture at places that drift apart down the frame. A chain that asks for the composer’s glow now sizes its bloom’s buffers as the composer does.
+
+**The before pictures are `main`’s now.** October’s (`cfe1a4365`) are of a page `main` has since changed (the players’ chip in the HUD among it): against them the port read 38.1 to 39.7 dB, a comparison of two different pages. The before leg is `main` (`648d493f3`) with the two views’ commits picked onto it (`cfe1a4365` and the inside’s `a3e97892`: `git worktree add ../ref origin/main && git -C ../ref cherry-pick a3e97892 cfe1a4365`, a conflict in each module’s header and the inside’s `view.sync` line, both sides kept), handed to `--before`.
 
 Read again in the cloud container, on SwiftShader:
 
 ```bash
 node docs/superpowers/evidence/perf/tools/glsl-closure.mjs src/components/mario64/module.js   # 80 files reached, 0 with GLSL
 node scripts/twin-parity.mjs mario64                                                           # the four cases as above, to the decimal
-node scripts/gpu-parity.mjs /dot-matrix/64 --before cfe1a4365 --view grounds,castle,bobomb
+node scripts/gpu-parity.mjs /dot-matrix/64 --before <main with the views> --view grounds,castle,bobomb
 ```
 
 | view | webgl leg (nodes-webgl) | result |
 | --- | --- | --- |
-| grounds | 38.13 dB, 0.12 % off | pass |
-| castle | 39.65 dB, 0.07 % off | pass |
-| bobomb | 38.67 dB, 0.13 % off | pass |
+| grounds | 55.60 dB, 0.00 % off | pass |
+| castle | 59.24 dB, 0.00 % off | pass |
+| bobomb | 54.43 dB, 0.00 % off | pass |
 
-Each passes the line (32 dB, under 2 % off) and each is 10 to 17 dB under October’s reading against the same before pictures; what in `main`’s 2,777 commits moved the node picture that far was not looked for. The frames were not measured again: the tables above are October’s. `npm run lint`, `npm test` (23,221 passed), `npm run build` and `node scripts/health.mjs --check --skip build` (within budget) are green.
+The frames were not measured again: the tables above are October’s. `npm run lint`, `npm test` (23,221 passed), `npm run build` and `node scripts/health.mjs --check --skip build` (within budget) were green on the merge, before the bloom’s sizes went in; with them, `src/runtime` and `src/components/mario64` (the tests) and lint.
 
 ## The WebGPU rows
 
