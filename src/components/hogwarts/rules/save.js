@@ -9,11 +9,13 @@
 //   migrate(old, version) → the save at SAVE.version (rt.saves calls it)
 //   withSorting(save, { answers, result, wand, now }) → the save, sorted
 //   withArrival(save) → the save, the arrival seen once more
+//   withLanding(save, now) → the save, its first arrival begun (when, kept from the first time)
+//   landsInArrival(save) → whether a visit opens on the arrival: never begun, never sorted
 //   houseOf(save) → the house id, or null before the Sorting
 
 export const SAVE = { key: 'tp-hogwarts', version: 1 };
 
-export const blank = () => ({ house: null, wand: null, sorted: null, answers: null, password: null, arrived: 0 });
+export const blank = () => ({ house: null, wand: null, sorted: null, answers: null, password: null, arrived: 0, landed: null });
 
 const isObject = (o) => Boolean(o) && typeof o === 'object' && !Array.isArray(o);
 
@@ -27,5 +29,15 @@ export function withSorting(save, { answers, result, wand, now }) {
 }
 
 export const withArrival = (save) => ({ ...migrate(save), arrived: (migrate(save).arrived ?? 0) + 1 });
+
+// The arrival plays on landing the first time only. `arrived` is counted at
+// the ride's very end (after the Sorting and the feast, three minutes and
+// more), and a visitor who left before it, as most do, had it again from the
+// station on every visit; so the save keeps when it was first begun.
+export const withLanding = (save, now) => ({ ...migrate(save), landed: migrate(save).landed ?? now });
+export const landsInArrival = (save) => {
+  const s = migrate(save);
+  return !s.arrived && s.landed == null && !houseOf(s);
+};
 
 export const houseOf = (save) => (isObject(save) && typeof save.house === 'string' ? save.house : null);

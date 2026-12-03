@@ -101,6 +101,7 @@ import { ROOMS } from './rooms/index';
 import { ROOM_ORIGIN as ROOM_AT, LOCAL, createRoomHost } from './rooms/host';
 import { createArrival } from './world/arrival';
 import { arrivalLater } from './arrivalLater';
+import { landsInArrival } from './rules/save';
 import { BEATS, PARTS } from './rules/arrival';
 import { createNight } from './play/night';
 import { createSchool } from './play/school';
@@ -203,7 +204,9 @@ export default {
     camera.position.set(start.at[0], 60, start.at[1]);
 
     const before = new Set(scene.children);
-    const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1, skip: String(props.skip ?? '').split(',').filter(Boolean) });
+    // (how far the grounds are built, for the page's loading veil: the runtime's 'prepare' events, useWorld's progress)
+    const built = (value, step) => rt.events?.emit?.('prepare', { module: 'hogwarts', value, step });
+    const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1, skip: String(props.skip ?? '').split(',').filter(Boolean), onBuild: (k) => built(k * 0.9, 'load') });
     // (what the grounds stand in the scene: hidden under a room, shown on the arrival's lake)
     const outside = scene.children.filter((o) => !before.has(o) && !o.isLight);
     const lights = scene.children.filter((o) => !before.has(o) && o.isLight);
@@ -524,9 +527,10 @@ export default {
       return made;
     }, rt.saves);
     const known = (at) => Boolean(at) && (PARTS.includes(at) || BEATS.some((x) => x.id === at));
-    if (known(props.at) || !arrival.save.arrived) arrival.start(known(props.at) ? props.at : null);
+    if (known(props.at) || landsInArrival(arrival.save)) arrival.start(known(props.at) ? props.at : null);
     const others = createOthers({ scene, floorAt, rooms, origin: ROOM_AT, walker: () => walker.state, rider: () => broom.rider, away: () => arrival.active || quidditch.playing, keep: carried }); // (the other students online: play/others.js)
 
+    built(0.92, 'shaders');
     const world = {
       ready: rt.gfx?.compile?.(scene, camera),
       resize(w, h) {
@@ -633,6 +637,8 @@ export default {
         const was = held ?? [];
         held = null;
         for (const [type, data] of was) rt.events?.emit?.(type, data);
+        // (the page shows its HUD from here, the ride's or the grounds', never the one and then the other)
+        rt.events?.emit?.('heard', {});
       },
       // the prompt's own button (a room's door while you're in one), and the touch stick
       go: () => (rooms.room ? rooms.act() : go()),

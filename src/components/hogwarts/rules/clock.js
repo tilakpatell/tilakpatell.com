@@ -189,14 +189,25 @@ export function strikes(t0, t1) {
 
 // (the Road’s daylight.js’s three, by the same rule: the sun by day, the
 // moon by night, so a night reads by moonlight; and the house look’s shade)
+// The two hand over at el −0.05, where the sun’s light has gone to nothing,
+// and the moon’s comes up from nothing there: it once came on at a sixteenth
+// of its strength the moment the sun’s went out, and the light on the
+// grounds, its colour and its shadows snapped from the one to the other at
+// dusk and back at dawn. Its bearing, too, eases from the far side of the
+// sun’s to its own as it climbs, where it once turned at a step.
 export function keyLight(l) {
   const { az, el, colour } = l.sun;
   const day = clamp01((el + 0.05) / 0.3) * (1 - 0.65 * (l.cloud ?? 0));
-  const night = clamp01((-el - 0.04) / 0.16) * Math.min(1, l.moon.phase * 2.5) * (1 - (l.murk ?? 0));
-  if (day > 0 || night === 0) return { dir: [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)], colour: [...colour], intensity: 2.4 * day, moon: false };
+  const night = clamp01((-el - 0.05) / 0.15) * Math.min(1, l.moon.phase * 2.5) * (1 - (l.murk ?? 0));
+  if (day > 0 || night === 0) return { dir: [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)], colour: [...colour], intensity: 2.4 * day, moon: false, share: 0 };
   const mel = Math.max(0.35, l.moon.el);
-  const maz = l.moon.el > 0.1 ? l.moon.az : az + Math.PI;
-  return { dir: [Math.sin(maz) * Math.cos(mel), Math.sin(mel), Math.cos(maz) * Math.cos(mel)], colour: [...MOON], intensity: MOONLIGHT * night, moon: true };
+  const own = smooth((l.moon.el - 0.02) / 0.16);
+  const ce = Math.cos(mel);
+  const x = (Math.sin(l.moon.az) * own + Math.sin(az + Math.PI) * (1 - own)) * ce;
+  const z = (Math.cos(l.moon.az) * own + Math.cos(az + Math.PI) * (1 - own)) * ce;
+  const n = Math.hypot(x, Math.sin(mel), z) || 1;
+  // (share: how far the light is the moon’s, 0 at the hand-over, for the shade to follow it there)
+  return { dir: [x / n, Math.sin(mel) / n, z / n], colour: [...MOON], intensity: MOONLIGHT * night, moon: true, share: smooth((MOONLIGHT * night) / (MOONLIGHT * 0.25)) };
 }
 // (a full moon’s light on the grounds: enough that a lawn, a roof and a face have a lit side and a dark one)
 export const MOONLIGHT = 1.5;
@@ -221,10 +232,12 @@ const VIOLET = [0.195, 0.147, 0.687];
 export const SHADE = { day: 0.28, least: 0.085, sun: 0.7, moon: 0.5 };
 export function shadeOf(l, key = keyLight(l)) {
   const sky = l.fog.colour;
-  const lean = key.moon ? 0.12 : 0.35;
+  // (by how far the light is the moon’s: a step from the sun’s shade to the moon’s was a jump at dusk)
+  const m = key.moon ? (key.share ?? 1) : 0;
+  const lean = mix(0.35, 0.12, m);
   const c = sky.map((v, i) => v + (VIOLET[i] - v) * lean);
   const full = lumOf(key.colour) * key.intensity + lumOf(sky) * skyLight(l);
-  const want = Math.min(SHADE.day, Math.max(SHADE.least, (full / Math.PI) * (key.moon ? SHADE.moon : SHADE.sun)));
+  const want = Math.min(SHADE.day, Math.max(SHADE.least, (full / Math.PI) * mix(SHADE.sun, SHADE.moon, m)));
   const got = lumOf(c);
   return got > 0 ? c.map((v) => (v * want) / got) : [want, want, want];
 }

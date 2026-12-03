@@ -195,6 +195,23 @@ function createMirror({ scale = 0.5 } = {}) {
   };
 }
 
+// The glint on the water: the sun’s path while it is up, the moon’s once it
+// is down and the moon is up. Each comes up from nothing (the sun’s as it
+// rises from the horizon, the moon’s as the sun goes under and as the moon
+// clears it): the moon’s once came on whole the moment the sun was down,
+// and the water’s light jumped at sunset. Pure: { k, moon }.
+const ease = (x) => {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * (3 - 2 * t);
+};
+export function glintOf(light) {
+  const el = light.sun.el;
+  const clear = 1 - (light.cloud ?? 0) * 0.85;
+  const moon = el < 0 && light.moon?.el > 0;
+  const k = moon ? 0.6 * ease(-el / 0.1) * ease(light.moon.el / 0.05) : el > 0 ? Math.min(1, Math.max(0, Math.sin(el)) * 4) : 0;
+  return { k: clear * k, moon };
+}
+
 const DEEP = new THREE.Color(0.012, 0.02, 0.018);
 const BODY = new THREE.Color(0.035, 0.05, 0.035);
 const SHALLOW = new THREE.Color(0.12, 0.13, 0.09);
@@ -354,11 +371,12 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
       u.uSun.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
       u.uSunCol.value.setRGB(c[0], c[1], c[2]);
       // (the moon’s path on the water at night, where the sun’s glint was)
-      if (el < 0 && light.moon?.el > 0) {
+      const g = glintOf(light);
+      if (g.moon) {
         u.uSun.value.set(Math.sin(light.moon.az) * Math.cos(light.moon.el), Math.sin(light.moon.el), Math.cos(light.moon.az) * Math.cos(light.moon.el));
         u.uSunCol.value.setRGB(0.5, 0.56, 0.7).multiplyScalar(light.moon.phase);
       }
-      u.uGlint.value = (1 - (light.cloud ?? 0) * 0.85) * (el > 0 ? Math.min(1, up * 4) : 0.6);
+      u.uGlint.value = g.k;
       u.uLight.value = Math.min(1.2, 0.3 + (light.ambient ?? 0.3) * 1.1 + up * 0.6);
       u.uRough.value = 0.22 + wind * 0.5 + rain * 0.3;
     },

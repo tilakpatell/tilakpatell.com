@@ -20,6 +20,7 @@ import PointsChip from './hud/PointsChip';
 import Feast from './hud/Feast';
 import { useAchievements } from '../Achievements';
 import { parseWeek } from './rules/term';
+import LoadingVeil from '../worlds/LoadingVeil';
 import '@fontsource/cinzel/600.css';
 import '@fontsource/cinzel/700.css';
 import './hogwarts.css';
@@ -82,6 +83,9 @@ export default function HogwartsWorld() {
   const [toast, setToast] = useState(null);
   const [list, setList] = useState(false);
   const [arrival, setArrival] = useState(null);
+  // (the world has said everything it held while it loaded: whether the arrival is playing, the house.
+  // Until then the HUD is not shown: a first visit had the grounds' HUD over its whole load, then the ride's)
+  const [heard, setHeard] = useState(false);
   const [caption, setCaption] = useState(null);
   const [word, setWord] = useState(null);
   const [ask, setAsk] = useState(null);
@@ -129,6 +133,7 @@ export default function HogwartsWorld() {
     else if (e.type === 'board') setList(true);
     else if (e.type === 'menu') menu.current?.querySelector('.hud-btn')?.click();
     else if (e.type === 'toast') setToast({ key: Date.now(), text: e.text });
+    else if (e.type === 'heard') setHeard(true);
     else if (e.type === 'arrival') {
       setArrival(e.on ? e : null);
       if (!e.on) setAsk(null);
@@ -186,7 +191,7 @@ export default function HogwartsWorld() {
       setSpell(e.active);
     }
   }, []);
-  const { host, status, rt } = useWorld(hogwartsModule, { props, onEvent });
+  const { host, status, rt, progress } = useWorld(hogwartsModule, { props, onEvent });
   const api = useCallback(() => (rt?.current?.module === hogwartsModule ? rt.current.world : null), [rt]);
   const night = useCallback(() => api()?.map?.() ?? null, [api]);
   // the other students online: the room is held here, and the world says
@@ -279,12 +284,12 @@ export default function HogwartsWorld() {
 
   return (
     <WorldHost world={{ host }} className="hogwarts-stage">
-      {status !== 'on' && <p className="hogwarts-loading">The lamps are being lit along the shore…</p>}
-      <Letterbox on={letterbox({ holding: onRide && ask == null && !sorted, portrait, reduced })} />
+      <LoadingVeil shown={status !== 'failed' && !heard} progress={progress.value} step={progress.step} title="Hogwarts" line="The lamps are being lit along the shore" />
+      <Letterbox on={heard && letterbox({ holding: onRide && ask == null && !sorted, portrait, reduced })} />
       <Hud
         className="hogwarts-hud"
         touch={touch}
-        style={houseColours(house)}
+        style={heard ? houseColours(house) : { ...houseColours(house), visibility: 'hidden' }}
         data-house={house ?? undefined}
         brand={
           // (none on the arrival’s rails: the letterbox is the frame there)

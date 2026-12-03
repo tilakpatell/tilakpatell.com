@@ -14,8 +14,6 @@
   user-select: none;
 }
 .hogwarts-stage .world-canvas { position: absolute; inset: 0; touch-action: none; }
-.hogwarts-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #e9dcbc; font: 600 var(--fs-sm)/1.4 'Cinzel', Georgia, serif; letter-spacing: 0.04em; }
-
 /* the HUD's skin (runtime/hud) */
 .hogwarts-hud {
   --hud-ink: var(--hw-ink);

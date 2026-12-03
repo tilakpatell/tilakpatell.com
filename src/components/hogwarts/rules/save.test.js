@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSaves } from '../../../runtime/saves';
-import { SAVE, blank, houseOf, migrate, withArrival, withSorting } from './save';
+import { SAVE, blank, houseOf, landsInArrival, migrate, withArrival, withLanding, withSorting } from './save';
 import { sort } from './sorting';
 import { wandFor } from './wand';
 
@@ -13,7 +13,7 @@ describe('the save under tp-hogwarts', () => {
   it('is one object under the world’s own key, with a version', () => {
     expect(SAVE.key).toBe('tp-hogwarts');
     expect(SAVE.version).toBeGreaterThanOrEqual(1);
-    expect(blank()).toEqual({ house: null, wand: null, sorted: null, answers: null, password: null, arrived: 0 });
+    expect(blank()).toEqual({ house: null, wand: null, sorted: null, answers: null, password: null, arrived: 0, landed: null });
   });
 
   it('writes the house, the wand and when, from the Sorting', () => {
@@ -52,5 +52,33 @@ describe('the save under tp-hogwarts', () => {
     expect(migrate({ house: 'hufflepuff' }, 0)).toEqual({ ...blank(), house: 'hufflepuff' });
     expect(migrate('rubbish', 0)).toEqual(blank());
     expect(migrate(null, 0)).toEqual(blank());
+  });
+});
+
+describe('the arrival on landing', () => {
+  it('plays the first time only: once begun, a later visit opens on the grounds', () => {
+    expect(landsInArrival(null)).toBe(true);
+    expect(landsInArrival(blank())).toBe(true);
+    // (left on the boats, never sorted: the next visit is not the station again)
+    const begun = withLanding(blank(), 1000);
+    expect(landsInArrival(begun)).toBe(false);
+    // (sorted and gone before the feast’s end, and seen whole)
+    expect(landsInArrival({ ...blank(), house: 'hufflepuff' })).toBe(false);
+    expect(landsInArrival({ ...blank(), arrived: 1 })).toBe(false);
+    // (a save from before the key: an arrival seen whole stays seen)
+    expect(landsInArrival({ house: 'gryffindor', arrived: 2 })).toBe(false);
+  });
+  it('keeps when it was first begun, through a ride played again from the Menu', () => {
+    const once = withLanding({ ...blank(), points: { slytherin: 5 } }, 1000);
+    expect(withLanding(once, 9000).landed).toBe(1000);
+    expect(once.points).toEqual({ slytherin: 5 });
+  });
+  it('plays again once the save is cleared', () => {
+    const saves = createSaves({ local: memory(), session: memory() });
+    saves.register({ ...SAVE, migrate });
+    saves.set(SAVE.key, withLanding(blank(), 1));
+    expect(landsInArrival(saves.get(SAVE.key, null))).toBe(false);
+    saves.remove(SAVE.key);
+    expect(landsInArrival(saves.get(SAVE.key, null))).toBe(true);
   });
 });
