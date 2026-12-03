@@ -4,7 +4,7 @@
 // FACE_VERT), so a face is one draw and the making can be spread a face a
 // frame; the renderer is left as it was found.
 //
-// createCubeDraw({ size, fragmentShader, uniforms, defines, type, colorSpace })
+// createCubeDraw({ name, size, fragmentShader, uniforms, defines, type, colorSpace })
 //   → { target, texture, material, scene, camera, face(renderer, i, into = target) (i 0 … 5), dispose() }
 // cubeTarget(size, { type, colorSpace }) → a cube to draw into (a second one for a draw
 //   that keeps the last while it makes the next: `into`)
@@ -50,9 +50,9 @@ const whole = () => {
 export const cubeTarget = (size, { type = THREE.UnsignedByteType, colorSpace = THREE.NoColorSpace } = {}) =>
   new THREE.WebGLCubeRenderTarget(size, { type, colorSpace, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
 
-export function createCubeDraw({ size, fragmentShader, uniforms = {}, defines = {}, type, colorSpace }) {
+export function createCubeDraw({ name = '', size, fragmentShader, uniforms = {}, defines = {}, type, colorSpace }) {
   const target = cubeTarget(size, { type, colorSpace });
-  const material = skyMaterial({ vertexShader: FACE_VERT, fragmentShader, uniforms: { ...uniforms, uFace: { value: new THREE.Matrix3() } }, defines, blending: THREE.NoBlending });
+  const material = skyMaterial({ name, vertexShader: FACE_VERT, fragmentShader, uniforms: { ...uniforms, uFace: { value: new THREE.Matrix3() } }, defines, blending: THREE.NoBlending });
   const mesh = new THREE.Mesh(whole(), material);
   mesh.frustumCulled = false;
   const scene = new THREE.Scene();

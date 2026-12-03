@@ -31,7 +31,7 @@ import { gasFrag } from './shaders';
 // fainter than they are, so a nebula you can fly into still stands out of it
 export const LIGHT = 0.55;
 // steps through a body (a face is drawn once and kept, so it can afford them)
-const STEPS = 16;
+const STEPS = 24;
 const EASE = 1; // seconds from the old sky to the new
 
 export function createGasPass({ renderer = null, small = false, level = null, tier = level } = {}) {
@@ -54,7 +54,7 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
   };
   // (8 bits in sRGB, as the galaxy's baked sky: the dark end keeps its steps fine)
   const made = { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace };
-  const draw = createCubeDraw({ size, fragmentShader: gasFrag(FIELD), uniforms, defines: { GAS_MOST, GAS_STEPS: STEPS }, ...made });
+  const draw = createCubeDraw({ name: 'sky.gas', size, fragmentShader: gasFrag(FIELD), uniforms, defines: { GAS_MOST, GAS_STEPS: STEPS }, ...made });
   const cubes = [draw.target, cubeTarget(size, made)];
 
   let gone = false;

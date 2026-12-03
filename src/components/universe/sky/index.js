@@ -6,15 +6,16 @@
 // without a bake. The live stars stay galaxy/sky.js's (createSky with
 // `band: false`); ../mapSky.js puts the two together and feeds this.
 //
-// createBand({ renderer, small, level, seed, noise, grain }) → { mesh,
+// createBand({ renderer, small, level, seed, noise }) → { mesh,
 //   prepare() → Promise, bake(drift), bakeFace(i, drift) (i 0 … 11),
 //   setVantage({ core, near, side, inside }), setGas(a, b, mix), setDeep(k), dispose() }
-//   seed, noise and grain are the galaxy sky's own (its seed for the home
-//   system, its GLSL noise, its tiling grain map), handed in so this world
-//   reaches into no other; black until the first bake
+//   seed and noise are the galaxy sky's own (its seed for the home system,
+//   its GLSL noise), handed in so this world reaches into no other; black
+//   until the first bake
 
 import * as THREE from 'three';
 import { FIELD_FACES, createFields, fieldSize } from './fields';
+import { skyGrain } from './grain';
 import { SKY_VERT, lookFrag, skyMaterial } from './shaders';
 
 export { fieldSize } from './fields';
@@ -23,20 +24,21 @@ const SKY_R = 5200; // (galaxy/sky.js's: inside the camera's far plane, outside 
 
 // how much finer grain a stretched field takes before its threshold (the
 // dust's and the lanes'; the rest by their own, in the shader), how sharply
-// the gas's thin edge is cut and how far the grain wears it
-export const LOOK = Object.freeze({ fineDust: 0.3, gasEdge: 6, gasWear: 1.4 });
+// the gas's thin edge is cut and how far the grain wears it, and how much
+// of its blaze the heart keeps from close to (at home's distance, all of it)
+export const LOOK = Object.freeze({ fineDust: 0.18, gasEdge: 6, gasWear: 1.4, coreDeep: 0.55 });
 
 const glsl = (n) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 
-export function createBand({ renderer = null, small = false, level = null, seed = 0, noise = '', grain = null } = {}) {
+export function createBand({ renderer = null, small = false, level = null, seed = 0, noise = '' } = {}) {
   const size = fieldSize({ small, level });
   const fields = createFields({ size, seed, noise });
   const geometry = new THREE.SphereGeometry(SKY_R, 64, 32);
-  const defines = { FINE_DUST: glsl(LOOK.fineDust), GAS_EDGE: glsl(LOOK.gasEdge), GAS_WEAR: glsl(LOOK.gasWear) };
-  // (the finer grain is nine more reads a pixel: not on the weakest tier,
-  // whose pixels are few enough that its cube is hardly stretched)
+  const defines = { FINE_DUST: glsl(LOOK.fineDust), GAS_EDGE: glsl(LOOK.gasEdge), GAS_WEAR: glsl(LOOK.gasWear), CORE_DEEP: glsl(LOOK.coreDeep) };
+  // (not on the weakest tier, whose pixels are few enough that its cube is hardly stretched)
   if (!small && level !== 'low') defines.SKY_FINE = 1;
   const material = skyMaterial({
+    name: 'sky.look',
     vertexShader: SKY_VERT,
     fragmentShader: lookFrag(noise),
     defines,
@@ -47,7 +49,7 @@ export function createBand({ renderer = null, small = false, level = null, seed 
       uGasB: { value: null },
       uGasMix: { value: 0 },
       uGas: { value: 0 },
-      uGrain: { value: grain },
+      uGrain: { value: skyGrain() },
       uCore: { value: new THREE.Vector3(1, 0, 0) },
       uNear: { value: 0.3 },
       uSide: { value: 0 },

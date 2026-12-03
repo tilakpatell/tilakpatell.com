@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { SKY_NOISE, bakeSize, createSky, grainMap, nebulaeOf, starCount } from './sky';
+import { bakeSize, createSky, nebulaeOf, starCount } from './sky';
 import FIXTURE from './__fixtures__/sky.json';
 import { SYSTEMS, systemById } from './systems';
 
@@ -103,9 +103,7 @@ describe('the bake', () => {
     expect(sky.seed).toBeGreaterThan(0);
     expect(sky.group.children[1].isPoints).toBe(true);
     expect(sky.group.children[1].visible).toBe(true);
-    expect(SKY_NOISE).toContain('float fbm7(vec3 p)');
-    expect(grainMap()).toBe(grainMap());
-    expect(grainMap().isDataTexture).toBe(true);
+    expect(sky.noise).toContain('float fbm7(vec3 p)');
     sky.dispose();
     whole.dispose();
   });

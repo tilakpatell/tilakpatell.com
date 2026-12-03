@@ -129,7 +129,7 @@ describe('the light of space on the shade', () => {
     }
   });
 
-  it('leans the ambient and the cool fill toward its colour, by a third at most, and never the key', () => {
+  it('leans the ambient and the cool fill toward its colour, by under a half, and never the key', () => {
     const was = lightAt(out);
     const lit = lightAt(out, { space: { colour: gold, k: 1 } });
     expect(was.fill.id).toBe(null);
@@ -143,8 +143,8 @@ describe('the light of space on the shade', () => {
     const strength = 0.31;
     for (let i = 0; i < 3; i++) expect(lit.ambient[i]).toBeCloseTo((was.ambient[i] + (gold[i] * strength - was.ambient[i]) * SPACE.ambient) * (1 + SPACE.lift), 9);
     expect(lit.ambient[0] / lit.ambient[2]).toBeGreaterThan(was.ambient[0] / was.ambient[2]);
-    expect(SPACE.ambient).toBeLessThanOrEqual(0.35);
-    expect(SPACE.fill).toBeLessThanOrEqual(0.35);
+    expect(SPACE.ambient).toBeLessThan(0.5);
+    expect(SPACE.fill).toBeLessThan(0.5);
     // (half of it at half)
     const half = lightAt(out, { space: { colour: gold, k: 0.5 } });
     expect(half.fill.colour[0]).toBeCloseTo(was.fill.colour[0] + (gold[0] - was.fill.colour[0]) * SPACE.fill * 0.5, 9);

@@ -107,10 +107,11 @@ uniform float uLit;
 uniform float uDeep;
 varying vec3 vDir;
 ${noise}
-float grain(vec3 d, float f) {
+// the grain (./grain.js): two scales of it in one map, on three sides of the sphere
+vec2 grain(vec3 d) {
   vec3 w = pow(abs(d), vec3(4.0));
   w /= w.x + w.y + w.z;
-  return texture2D(uGrain, d.yz * f).r * w.x + texture2D(uGrain, d.zx * f).r * w.y + texture2D(uGrain, d.xy * f).r * w.z;
+  return texture2D(uGrain, d.yz * 40.0).rg * w.x + texture2D(uGrain, d.zx * 40.0).rg * w.y + texture2D(uGrain, d.xy * 40.0).rg * w.z;
 }
 vec3 hash32(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -146,9 +147,13 @@ void main() {
   vec4 fb = textureCube(uFieldB, d);
   // the grain, at the scales the look always broke the sky up by, and the
   // bake's own (its fbm4 at 70: stars too many to tell apart)
-  float g40 = grain(d, 40.0);
-  float g110 = grain(d, 110.0);
-  float grainy = grain(d, 9.0);
+  vec2 g = grain(d);
+  float g40 = g.r;
+  float g110 = g.g;
+  // (three octaves of the bake's own noise for this, worked out here: it lies
+  // across the whole bright heart, where a tile's repeat would show as a weave)
+  vec3 gp = d * 70.0 + uSeed * 2.3;
+  float grainy = (0.5 * vnoise(gp) + 0.25 * vnoise(gp * 2.03 + vec3(1.7, 9.2, 3.4)) + 0.125 * vnoise(gp * 4.12 + vec3(5.2, 27.9, 10.3))) * 1.07;
   float clouds = fa.r;
   float lanesN = fa.g;
   float dustN = fa.b;
@@ -203,7 +208,9 @@ void main() {
   // alpha how much of it the way crosses): over the band's far light, under
   // the band's own dust. Its cube is small and gas is soft, so its thin edge
   // is worn away here by the grain: a wisp ends at a pixel, not in a blur
-  vec4 gas = mix(textureCube(uGasA, d), textureCube(uGasB, d), uGasMix) * uGas;
+  // (one cube read unless it is easing from one sky to the next)
+  vec4 gas = vec4(0.0);
+  if (uGas > 0.0) gas = uGasMix >= 1.0 ? textureCube(uGasB, d) : uGasMix <= 0.0 ? textureCube(uGasA, d) : mix(textureCube(uGasA, d), textureCube(uGasB, d), uGasMix);
   float wear = smoothstep(0.0, 1.0, gas.a * GAS_EDGE + (g40 * 0.6 + g110 * 0.4 - 0.5) * GAS_WEAR + 0.5);
   float thin = 1.0 - smoothstep(0.0, 0.5, gas.a);
   gas.rgb *= mix(1.0, wear * 1.25, thin);
@@ -216,6 +223,9 @@ void main() {
   float bulge = mix(exp(-(ang * ang) / (size * size)), 1.0, uInside) * mix(1.0, squash, 0.6);
   float core = mix(exp(-(ang * ang) / (size * size * 0.06)), 0.3, uInside);
   float heat = bulge * mix(0.22, 0.9, uNear) * (0.2 + 1.0 * mass) * (0.72 + 1.5 * grainy * grainy) + core * mix(0.18, 0.7, uNear);
+  // (nearer than home ever is, the map keeps its dark: the heart a deep gold
+  // with the night showing through it, not a lit wall; at home, as baked)
+  heat *= mix(1.0, CORE_DEEP, smoothstep(0.5, 1.0, uNear));
   vec3 coreCol = mix(mix(vec3(1.0, 0.3, 0.1), vec3(1.0, 0.53, 0.23), smoothstep(0.0, 0.3, heat)), vec3(1.0, 0.86, 0.64), smoothstep(0.45, 1.3, heat));
   col += coreCol * heat * mix(vec3(1.0), veil, 0.75) * (0.7 + 0.3 * clouds) * (1.0 - gas.a * 0.35);
   // the far galaxies, where the disc and its dust aren't in the way
@@ -290,7 +300,6 @@ void main() {
   vec3 rd = normalize(vDir);
   vec3 light = vec3(0.0);
   vec3 trans = vec3(1.0);
-  float jitter = nebJitter(gl_FragCoord.xy);
   for (int i = 0; i < GAS_MOST; i++) {
     if (i >= uCount || trans.g < 0.02) break;
     vec3 c = uBody[i].xyz;
@@ -305,9 +314,19 @@ void main() {
     int form = int(uKind[i].w + 0.5);
     float dt = (t1 - t0) / float(GAS_STEPS);
     float dtR = dt / r;
-    float t = t0 + dt * jitter;
+    // (each step taken at its middle, the same for every pixel: a jittered
+    // start is grain, and this cube is stretched six times over, so its
+    // grain would be a weave across the sky; the gas is smooth enough for
+    // even steps not to show as slices)
+    float t = t0 + dt * 0.5;
     for (int s = 0; s < GAS_STEPS; s++) {
       vec3 p = (rd * t - c) / r;
+      // its outline its own, never a ball's: the body drawn in to two thirds
+      // of its sphere and pushed about by a slow noise, so it has lobes and
+      // bays and is gone before the sphere that bounds the march
+      vec2 n0 = texture(uVolume, p * 0.19 + uKind[i].zxy).rg;
+      vec2 n1 = texture(uVolume, p * 0.19 + uKind[i].yzx + 0.37).rg;
+      p = p * 1.5 + (vec3(n0.r, n0.g, n1.r) - 0.5) * 0.9;
       vec3 f = nebField(form, p, uKind[i].xyz, 1.0);
       // (raised to its power, and made up for what the power takes)
       float gas = pow(f.x, uTraits[i].x) * (0.6 + 0.7 * uTraits[i].x);
@@ -324,7 +343,7 @@ void main() {
   float top = max(light.r, max(light.g, light.b));
   if (top > 0.7) light *= (0.7 + 0.3 * (1.0 - exp(-(top - 0.7) / 0.3))) / top;
   // half a step of its 8 bits either way before they round, against banding in the dark
-  float n = nebJitter(gl_FragCoord.yx + 17.0) - 0.5;
+  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
   light = sRGBTransferEOTF(vec4(max(sRGBTransferOETF(vec4(light, 1.0)).rgb + n / 255.0, 0.0), 1.0)).rgb;
   gl_FragColor = vec4(light, 1.0 - dot(trans, vec3(0.3333)));
 }`;

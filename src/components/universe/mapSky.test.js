@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SECTOR } from '../../lib/space/address';
 
-const stub = vi.hoisted(() => ({ setSystem: vi.fn(), setRatio: vi.fn(), setDeep: vi.fn(), prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), dispose: vi.fn(), seed: 17.5 }));
+const stub = vi.hoisted(() => ({ setSystem: vi.fn(), setRatio: vi.fn(), setDeep: vi.fn(), prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), dispose: vi.fn(), seed: 17.5, noise: 'NOISE' }));
 const band = vi.hoisted(() => ({ prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), bakeFace: vi.fn(), setVantage: vi.fn(), setGas: vi.fn(), setDeep: vi.fn(), dispose: vi.fn() }));
 const gas = vi.hoisted(() => ({ key: null, prepare: vi.fn(() => Promise.resolve()), want: vi.fn(), step: vi.fn(), finish: vi.fn(), shown: vi.fn(), textures: vi.fn(() => ({ a: 'A', b: 'B', mix: 0.5 })), dispose: vi.fn() }));
-vi.mock('../galaxy/sky', () => ({ createSky: vi.fn(() => stub), SKY_NOISE: 'NOISE', grainMap: () => 'GRAIN' }));
+vi.mock('../galaxy/sky', () => ({ createSky: vi.fn(() => stub) }));
 vi.mock('./sky', () => ({ createBand: vi.fn(() => band) }));
 vi.mock('./sky/gasPass', () => ({ createGasPass: vi.fn(() => gas) }));
 const { createSky } = await import('../galaxy/sky');
@@ -53,7 +53,7 @@ describe('the map’s sky', () => {
     createMapSky(parent, { renderer: null, small: true, level: 'low', post: { ratio: 1 }, prepFrame });
     expect(createSky).toHaveBeenCalledWith({ small: true, level: 'low', renderer: null, beacons: false, clouds: false, band: false });
     expect(stub.setSystem).toHaveBeenCalledWith(expect.objectContaining({ id: 'kashyyyk', suns: [] }));
-    expect(createBand).toHaveBeenCalledWith({ renderer: null, small: true, level: 'low', seed: 17.5, noise: 'NOISE', grain: 'GRAIN' });
+    expect(createBand).toHaveBeenCalledWith({ renderer: null, small: true, level: 'low', seed: 17.5, noise: 'NOISE' });
     expect(createGasPass).toHaveBeenCalledWith({ renderer: null, small: true, level: 'low' });
     expect(band.setDeep).toHaveBeenCalledWith(2); // (the map's deep sky, PR #1311, and dark: the owner's ask)
     expect(parent.children).toContain(stub.group);

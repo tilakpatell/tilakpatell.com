@@ -13,7 +13,7 @@
 // is floored. Inside a nebula the ambient takes a quarter of its colour.
 // And the light of space itself (sky/place.js's spaceLightAt, handed in as
 // `space`): in a region's glow or near the galaxy's heart the ambient and
-// the map's own cool fill lean toward its colour, by no more than a third;
+// the map's own cool fill lean toward its colour, by under a half;
 // the key never, and with none (or its k at nought, as all through the
 // Core) the numbers are the ones they were.
 //
@@ -112,7 +112,7 @@ function ranked(point, stars) {
 
 // how far the light of space takes the shade at its most: the ambient's
 // colour and strength, and the cool fill's colour
-export const SPACE = Object.freeze({ ambient: 0.35, lift: 0.25, fill: 0.3 });
+export const SPACE = Object.freeze({ ambient: 0.45, lift: 0.25, fill: 0.4 });
 const toward = (a, b, k) => a.map((c, i) => c + (b[i] - c) * k);
 
 export function lightAt(point, { stars = LIGHTS, nova = null, space = null } = {}) {

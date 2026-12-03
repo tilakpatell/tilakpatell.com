@@ -24,7 +24,7 @@ export function createFields({ size, seed = 0, noise }) {
   // (one seed and one drift between the two: they are one sky)
   const shared = { uSeed: { value: seed }, uDrift: { value: [0, 0, 0] } };
   const fragmentShader = fieldsFrag(noise);
-  const cubes = [createCubeDraw({ size, fragmentShader, uniforms: shared }), createCubeDraw({ size, fragmentShader, uniforms: shared, defines: { FIELD_B: 1 } })];
+  const cubes = [createCubeDraw({ name: 'sky.fields.a', size, fragmentShader, uniforms: shared }), createCubeDraw({ name: 'sky.fields.b', size, fragmentShader, uniforms: shared, defines: { FIELD_B: 1 } })];
   let gone = false;
   const face = (renderer, i, drift = [0, 0, 0]) => {
     if (gone || !renderer) return;

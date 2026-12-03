@@ -5,7 +5,7 @@ vi.mock('../../../lib/three/renderer', () => ({ precompile: vi.fn(() => Promise.
 const { LOOK, createBand, fieldSize } = await import('./index');
 const { fakeRenderer } = await import('./fixtures/renderer');
 
-const band = (over = {}) => createBand({ small: true, seed: 12, noise: '', grain: new THREE.Texture(), ...over });
+const band = (over = {}) => createBand({ small: true, seed: 12, noise: '', ...over });
 
 describe('the map’s sky', () => {
   it('is black until its shapes are made, twelve faces, and leaves the renderer as it was', () => {

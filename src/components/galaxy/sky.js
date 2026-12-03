@@ -41,8 +41,8 @@
 //   nebulae are places, universe/nebula/); the galaxy keeps them
 //   band: false leaves the baked galaxy out altogether, its sphere not drawn
 //   and nothing baked (the universe map's again: it draws the band from where
-//   the ship is, universe/sky/, with this sky's noise, grain and seed:
-//   SKY_NOISE, grainMap() and the `seed` it was last set a system with)
+//   the ship is, universe/sky/, with this sky's `noise` (its GLSL) and the
+//   `seed` it was last set a system with)
 
 import * as THREE from 'three';
 import { precompile } from '../../lib/three/renderer';
@@ -57,7 +57,7 @@ const TODAY = 4200; // the stars the sky always had (the ones past them are fain
 const STARS_PAST = 0.7; // how bright the stars past those are, of what they'd be
 const GRAIN_SIZE = 256;
 
-export const SKY_NOISE = /* glsl */ `
+const SKY_NOISE = /* glsl */ `
 float hash3(vec3 p) {
   p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.13));
   p *= 17.0;
@@ -193,7 +193,7 @@ void main() {
 // the grain: fbm that tiles, made once (in code: nothing to fetch), with
 // its mipmaps, so where it's finer than the pixels it fades to even
 let grainTexture = null;
-export function grainMap() {
+function grainMap() {
   if (grainTexture) return grainTexture;
   const fbm = tileFbm(11, { base: 8, octaves: 5 });
   const data = new Uint8Array(GRAIN_SIZE * GRAIN_SIZE * 4);
@@ -632,6 +632,8 @@ export function createSky({ small = false, level = null, renderer = null, beacon
     get seed() {
       return bakeMat.uniforms.uSeed.value;
     },
+    // and that noise, as GLSL, for a band drawn elsewhere to be this galaxy's
+    noise: SKY_NOISE,
     setSystem(sys) {
       setPanorama(sys);
       const rand = seeded(sys.id);

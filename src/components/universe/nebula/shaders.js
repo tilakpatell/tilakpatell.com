@@ -199,8 +199,14 @@ vec4 nebPainted(vec2 p, vec3 c0, vec3 c1, vec3 c2, float cell) {
   vec2 q = vec2(nebFbm2(s), nebFbm2(s + vec2(5.2, 1.3))) - 0.5;
   vec2 w = s + q * 2.4;
   float gas = nebFbm2(w);
-  float rr = length(p + q * 0.3);
-  float m = exp(-rr * rr * 1.3) * (1.0 - smoothstep(0.78, 1.0, length(p)));
+  // its outline is its own, never a ball's (the owner's ask: on the sky a
+  // far cloud read as a round bubble, its light still a quarter up where the
+  // circle cut it): how far it reaches each way is a slow noise's, a half to
+  // nearly the whole radius, so it has lobes and bays, and its light is gone
+  // before the circle that bounds the drawing is reached
+  float reach = 0.42 + 0.62 * nebFbm2(p * 1.25 + q * 0.8 + cell * 9.1);
+  float rr = length(p + q * 0.45) / reach;
+  float m = exp(-rr * rr * 1.5) * (1.0 - smoothstep(0.78, 1.0, length(p)));
   float body = smoothstep(0.22, 0.8, gas * (0.6 + 0.8 * m)) * m;
   float mixc = nebFbm2(w * 1.7 + 3.1);
   vec3 col = mix(c0, c1, smoothstep(0.35, 0.65, mixc));

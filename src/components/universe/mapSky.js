@@ -19,7 +19,7 @@
 //   update(camLocal, dt, { reduced }), jumpTo([x, y, z], { done }), dispose() }
 
 import { SECTOR } from '../../lib/space/address';
-import { SKY_NOISE, createSky, grainMap } from '../galaxy/sky';
+import { createSky } from '../galaxy/sky';
 import { SYSTEMS } from '../galaxy/systems';
 import { createBand } from './sky';
 import { gasFor } from './sky/gas';
@@ -39,7 +39,7 @@ const away = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 export function createMapSky(parent, { renderer = null, small = false, level = null, post, prepFrame = () => Promise.resolve(), at = [0, 0, 0] }) {
   const sky = createSky({ small, level, renderer, beacons: false, clouds: false, band: false });
   sky.setSystem({ ...SYSTEMS.find((s) => s.id === 'kashyyyk'), suns: [] });
-  const band = createBand({ renderer, small, level, seed: sky.seed, noise: SKY_NOISE, grain: grainMap() });
+  const band = createBand({ renderer, small, level, seed: sky.seed, noise: sky.noise });
   const gas = createGasPass({ renderer, small, level });
   // (and deep: the galaxy's faint glow between taken toward black, its star
   // clouds kept, so it reads as space, not a lit grey; measured at the far
