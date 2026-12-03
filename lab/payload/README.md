@@ -68,3 +68,28 @@ Tried and not kept: one chunk for what every entry shares (a `codeSplitting`
 group over the 325 small chunks). It took `/home`’s JavaScript from 0.53 to
 1.60 MB over the wire, since the classic page then carried what only the
 universe needs.
+
+## 2026-12-03: the Milky Way’s light on its half, and the map’s code asked for sooner
+
+`/` on high, a returning visitor, the first 12 s, against main the same day:
+images 3.78 → 3.39 MB over the wire (57 requests both times), all assets
+4.03 → 3.64 MB; JavaScript 1.78 MB in 328 chunks both times. `sky-glow` is
+only ever drawn into the light the map is lit by, a cube 256 a face (1024
+texels round), so every device now takes its 2048 copy (`planetMaps.js`’s
+`half`): the 4096 a desktop took was 525 kB against 135 kB, and 33 MB more
+on the graphics card.
+
+With no welcome in front of the map (a link straight to `/universe/…`, or
+this script’s returning visit), the scene’s code is asked for with the
+page’s (`launch/rules.js`’s `mapAhead`) instead of after the page’s code had
+come, run and made a renderer: the `scene` chunk was asked for at 0.92 s
+where it was 1.15 s, and the last of the map’s code at 1.1 s where it was
+1.2 s. That is on this machine with no latency on the line; what it saves a
+visitor is the two round trips. A visit through the welcome fetched it ahead
+already.
+
+Tried again and not kept: merging the small chunks with rolldown’s
+`entriesAware` groups (`minShareCount: 2`, a merge threshold of 24 kB). The
+front door went from 328 chunks to 94, but its JavaScript from 1.78 to
+2.00 MB over the wire (three’s WebGPU build came with it), and a page broke
+at run time.

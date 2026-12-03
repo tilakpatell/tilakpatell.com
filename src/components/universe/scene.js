@@ -262,6 +262,8 @@ import { createThingDrawers } from './things/drawers';
 import { createThingPlay } from './things';
 import { planetsAround } from './places/planetsAround';
 import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY } from './cabs';
+import { SEAT_LEAN, blinkLook, boardNow, seatLook, seatTravel, stepBlink, stepLean, stepSeat } from '../../lib/flight/seatSwap';
+import { REST_PITCH, SIT, seatControls } from '../../lib/flight/seatControls';
 import { runtime, universeStore } from '../../runtime';
 import { EARN, deedToEarn } from './economy';
 import { createPayLedger, hunterEarn } from './earnRules';
@@ -1432,7 +1434,11 @@ export async function create(canvas, ctx) {
     model: null,
     seat: remembered.get(SEAT_KEY) === 'cockpit' ? 'cockpit' : 'chase', // where you ride: behind the ship, or in its cockpit
     view: 'chase', // the seat, or 'map' (the whole map, keeping the ship)
-    cabK: 0, // how far into the cockpit view the camera is, 0 to 1, eased
+    cabK: 0, // the swap between the seats' clock: 0 behind the ship, 1 in its cockpit (lib/flight/seatSwap.js)
+    cabWant: 0, // and which of the two it's going to
+    cabB: 1, // a late cockpit's blink in, 0 to 1 (1: none going)
+    boardAt: null, // since when (ms) the seat has waited behind the ship for a cockpit still being built
+    cabLean: 0, // the chase camera leaning in on the ship meanwhile, and on the way in: 0 to 1
     fovBase: FOV, // the lens, eased between the chase's and the cockpit's
     auto: null, // { id, park, od } while it flies itself somewhere (od: super speed's overdrive, 1 cruising); to another pilot, also { pilot (their id), name, drive, space, reaimAt } (pilotGoal.js)
     jump: null, // { id, park, at }: a jump to lightspeed under way (out at the place at `at`, wall()'s seconds)
@@ -1678,7 +1684,7 @@ export async function create(canvas, ctx) {
     const s = state.ship;
     orientOf(s, shipQ);
     if (!camQOn || reduced) camQ.copy(shipQ);
-    else camQ.slerp(shipQ, 1 - Math.exp(-dt * (state.view === 'cockpit' ? 20 : 4.5 * controls().camera)));
+    else camQ.slerp(shipQ, 1 - Math.exp(-dt * (state.cabWant ? 20 : 4.5 * controls().camera)));
     camQOn = true;
     if (state.view === 'map' || (state.crash && !state.crash.back)) return;
     camF.set(0, 0, -1).applyQuaternion(camQ);
@@ -1701,7 +1707,8 @@ export async function create(canvas, ctx) {
       .addScaledVector(camF, CHASE.ahead)
       .addScaledVector(camU, CHASE.up)
       .addScaledVector(camR, (s.lean || 0) * 0.45);
-    return { target, quat: camQ.clone().multiply(TILT), dist: chaseDist({ speed: s.speed, boost: SHIP.boost, streak: state.streak }) };
+    // (leaning in on the ship from the frame V is pressed: seatSwap.js's stepLean)
+    return { target, quat: camQ.clone().multiply(TILT), dist: chaseDist({ speed: s.speed, boost: SHIP.boost, streak: state.streak }) * (1 - SEAT_LEAN * state.cabLean) };
   };
 
   // From the pilot's seat: the eye a little ahead of the ship's middle and
@@ -1750,7 +1757,12 @@ export async function create(canvas, ctx) {
     const whole = state.view === 'map' ? mapPose() : null;
     if (whole) return viewOfPose(whole);
     if (state.crash && !state.crash.back) return viewOfPose(crashPose());
-    return state.view === 'cockpit' ? cockpitView() : chaseView();
+    // (between the seats, the camera is on its way from one to the other: both as they are this frame, so a
+    // ship at speed takes the camera with it; lib/flight/seatSwap.js)
+    const k = state.cabK;
+    if (k <= 0) return chaseView();
+    if (k >= 1) return cockpitView();
+    return blendView(chaseView(), cockpitView(), state.cabWant ? seatTravel(k, 'cockpit') : 1 - seatTravel(1 - k, 'chase'));
   };
 
   const apply = (pose) => {
@@ -2044,11 +2056,15 @@ export async function create(canvas, ctx) {
   camIn.rotation.order = 'YXZ'; // the head turns, then nods
   cabScene.add(camIn);
   let cab = null; // { kind, built, plan, look } once a cockpit is built
+  let seat = seatLook(0, 0); // this frame's share of the swap between the seats (lib/flight/seatSwap.js)
+  let seatLight = 1; // and the light it lets through (the exposure's multiplier)
+  let seatHold = null; // (DEV: the swap's clock held at a reading, for a picture of any moment of it: __universeDebug.seatAt)
   // where you're looking from the seat, past the nose: the mouse out toward
   // an edge of the view turns your head that way (as far round as the
   // cockpit allows: Jesse beside you, Mr. White behind), and now and then
   // the head turns to the crew by itself (sitting down, arriving somewhere)
   const cabLook = { ty: 0, tp: 0, glanceAt: -1e9 };
+  const cabFly = {}; // (the controls this frame: lib/flight/seatControls.js)
   const smoothstep = (a, b, x) => {
     const k = clamp01((x - a) / (b - a));
     return k * k * (3 - 2 * k);
@@ -2080,7 +2096,8 @@ export async function create(canvas, ctx) {
         pm.dispose();
       }
       const pmrem = new THREE.PMREMGenerator(renderer);
-      const built = await mod.build({ renderer, pmrem, rich: tier === 'high' && !coarse, reduced, coarse, say: () => {} });
+      // (`pilot`: you in the seat as the cockpit has you, the Falcon's Han with his hands on the yoke, as the intro does)
+      const built = await mod.build({ renderer, pmrem, rich: tier === 'high' && !coarse, reduced, coarse, say: () => {}, pilot: tier !== 'low' });
       pmrem.dispose();
       if (disposed || cabWanted !== kind) {
         built.dispose?.();
@@ -2102,8 +2119,10 @@ export async function create(canvas, ctx) {
         disposeTree(built.outside);
         return;
       }
-      cab = { kind, built, plan: cockpitPlan(kind), look: { yaw: 0, pitch: 0 } };
+      cab = { kind, built, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * REST_PITCH } };
       cabLook.glanceAt = state.clock; // a look over at the crew, a moment after you sit down
+      // (already in the seat, the wait run out or the view come back to it: it comes in under a blink)
+      state.cabB = seatLook(state.cabK, state.cabWant).inside ? 0 : 1;
       camIn.position.set(...built.eye);
       cabWanted = null;
       ctx.invalidate();
@@ -2112,15 +2131,15 @@ export async function create(canvas, ctx) {
       if (cabWanted === kind) cabWanted = null;
     }
   };
+  const cabReady = () => Boolean(cab && cab.kind === state.kind);
   // where you ride: behind the ship, or in its cockpit (kept between visits)
+  // (the swap itself is the frame's, on seatSwap.js's clock: no blend from
+  // where the camera was, which a ship at speed leaves behind)
   const setSeat = (seat) => {
     if (seat === state.seat) return;
     state.seat = seat;
     remembered.set(SEAT_KEY, seat);
-    if (flying() && state.view !== 'map') {
-      state.view = seat;
-      retarget(800);
-    }
+    if (flying() && state.view !== 'map') state.view = seat;
     if (seat === 'cockpit') buildCab(state.kind);
     ctx.invalidate();
   };
@@ -2147,12 +2166,20 @@ export async function create(canvas, ctx) {
     wantYaw += ty + glance;
     const k = 1 - Math.exp(-dt * 4);
     look.yaw += (wantYaw - look.yaw) * k;
-    look.pitch += ((s.tipRate || 0) * -0.012 + cabLook.tp + (ty || glance ? (cab.built.rest?.[1] ?? 0) : 0) - look.pitch) * k;
+    // (the cockpit's own resting look down, a share of it flying and all of it looking about: lib/flight/seatControls.js)
+    const rest = cab.built.rest?.[1] ?? 0;
+    look.pitch += ((s.tipRate || 0) * -0.012 + cabLook.tp + rest * (ty || glance ? 1 : REST_PITCH) - look.pitch) * k;
     camIn.projectionMatrix.copy(camera.projectionMatrix);
     camIn.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
     camIn.rotation.set(look.pitch + (reduced ? 0 : Math.sin(t * 0.7) * 0.003), look.yaw + (reduced ? 0 : Math.sin(t * 0.43) * 0.004), 0);
+    // (the controls as the ship is flying, your hands with them; then your eyes where the pilot's are, where
+    // the cockpit has one, and a little up and back of that as you sit down: seatSwap.js's settle)
+    cab.built.update(dt, t, { launching: false, t: 0, phase: null, throttle: 0, plan: cab.plan, look, fly: seatControls(s, SHIP, cabFly) });
+    if (cab.built.eyeAt) cab.built.eyeAt(camIn.position);
+    else camIn.position.set(...cab.built.eye);
+    camIn.position.y += SIT.up * seat.settle;
+    camIn.position.z += SIT.back * seat.settle;
     camIn.updateMatrixWorld();
-    cab.built.update(dt, t, { launching: false, t: 0, phase: null, throttle: 0, plan: cab.plan, look });
   };
 
   // What's fitted in the hangar (outfit.js): the paint job the ship wears
@@ -2291,6 +2318,9 @@ export async function create(canvas, ctx) {
     if (disposed || state.model !== model || !model.mount(shipRoot(kind, made), extra)) return void goneShip(made);
     performance.mark?.('universe:ship-full', { detail: kind });
     shipMounted(kind);
+    // (and its cockpit's code asked for in an idle moment, now the ship's in: the first V then waits on the
+    // cockpit's building alone, not on a download before it)
+    idle(() => !disposed && state.kind === kind && CABS[kind]?.().catch(() => {}));
     // (come in where the stand-in was seen a while: the swap under a soft flare of the bloom, not a bare
     // pop; none under the cockpit, whose white waits for this, lib/shipReady, nor behind the Hangar: ./shipSwap.js)
     const flare = swapFlare({
@@ -4451,7 +4481,7 @@ export async function create(canvas, ctx) {
 
     const m = state.model;
     m.update(t);
-    m.group.visible = state.cabK < 0.6; // (from inside, the ship is the cockpit)
+    m.group.visible = !seat.inside; // (from inside, the ship is the cockpit)
     m.group.position.set(ship.x, ship.y + (reduced ? 0 : Math.sin(t * 2.1) * 0.012), ship.z);
     // which way round it is, exactly (loops, rolls, upside down); inside
     // that, the lean into a turn and a dip of the nose with the throttle
@@ -4874,7 +4904,7 @@ export async function create(canvas, ctx) {
     share = Math.min(1, share);
     exposure = exposureFor({ sunShare: share, darkShare: 1 - share, last: exposure, dt, reduced });
     ownLook.exposure = onFoot() ? 1 : exposure;
-    post.exposure(mixPost(ownLook, powerLook, mixedLook).exposure);
+    post.exposure(mixPost(ownLook, powerLook, mixedLook).exposure * seatLight); // (dimmed between the seats: lib/flight/seatSwap.js)
   };
 
   // The scene's lights from the stars (lighting.js), at where the camera is:
@@ -5105,21 +5135,38 @@ export async function create(canvas, ctx) {
     // into the cockpit and out of it: the ship fades from view and the
     // cockpit takes its place, and your head turns a little (the cockpit
     // with it); the horizon rolls with the ship, all the way round
-    const cabWant = flying() && !onFoot() && state.view === 'cockpit' && !state.crash && !state.dive ? 1 : 0;
+    // (lib/flight/seatSwap.js: the camera closes on the hull, the picture dims and blurs outward, the cockpit takes the
+    // ship's place at the darkest frame, and the light comes back on you sitting down; a view on its way from
+    // somewhere else, the map, gets there first)
+    // (and a cockpit still being built is waited for behind the ship a moment, so the swap plays whole and
+    // the build's long frame is not in the middle of it)
+    const seatAsked = flying() && !onFoot() && state.view === 'cockpit' && !state.crash && !state.dive && (state.cabK > 0 || !state.blend);
+    if (!seatAsked || state.cabK > 0) state.boardAt = null;
+    else if (state.boardAt === null) state.boardAt = now;
+    const cabWant = seatAsked && (state.cabK > 0 || boardNow({ ready: cabReady(), waitedMs: now - state.boardAt, reduced })) ? 1 : 0;
     const cabWas = state.cabK;
-    state.cabK += (cabWant - state.cabK) * (reduced ? 1 : 1 - Math.exp(-dt * 5));
-    if (Math.abs(state.cabK - cabWant) < 0.002) state.cabK = cabWant;
-    const inCab = flying() && !onFoot() && state.cabK > 0.001 && !state.crash;
+    const blinkWas = state.cabB;
+    state.cabWant = cabWant;
+    // (only your own V plays the way out: a crash, a dive, the map or stepping out takes the camera off somewhere
+    // else at once, and the cockpit goes with it, with no dimming over what's happening)
+    const seatSwaps = flying() && !onFoot() && !state.crash && !state.dive && state.view !== 'map';
+    state.cabK = seatHold ?? (seatSwaps ? stepSeat(state.cabK, cabWant, dt, { reduced }) : 0);
+    state.cabB = stepBlink(state.cabB, dt, { reduced });
+    state.cabLean = stepLean(state.cabLean, state.boardAt !== null || (cabWant === 1 && state.cabK < 1), dt, { reduced });
+    seat = seatLook(state.cabK, cabWant);
+    const blink = blinkLook(state.cabB);
+    seatLight = seat.light * blink.light;
+    const inCab = flying() && !onFoot() && seat.inside && !state.crash;
     if (inCab && cab) {
-      camera.rotateY(cab.look.yaw * state.cabK);
-      camera.rotateX(cab.look.pitch * state.cabK);
+      camera.rotateY(cab.look.yaw);
+      camera.rotateX(cab.look.pitch);
       camera.updateMatrixWorld();
     }
     // boosting, the lens widens (so the speed shows at the edges), with a
     // kick as a boost lights; the cockpit's lens is the intro's, wider (and on
     // foot, a person's); and going in after the ship into the Maw, it widens
     // as it goes
-    const baseWant = onFoot() ? FOOT_FOV : flying() && state.view === 'cockpit' ? cabFov() : FOV;
+    const baseWant = onFoot() ? FOOT_FOV : flying() && state.cabWant ? cabFov() : FOV;
     state.fovBase += (baseWant - state.fovBase) * (reduced ? 1 : 1 - Math.exp(-dt * 5));
     const plunging = state.crash?.swallow ? plungeAt(state.crash.age) : 0;
     const fov = state.fovBase + (reduced || !flying() || onFoot() || state.view === 'map' ? 0 : 8 * state.streak ** 1.4 + 4 * state.kick * (1 - state.kick * 0.5) + 18 * plunging ** 2);
@@ -5194,13 +5241,13 @@ export async function create(canvas, ctx) {
     const novaBusy = novae.update(t, dt, camera);
     const nova = novaBusy ? novae.nova() : null;
     if (nova && nova.k > 0.6 && !reduced) state.flare = Math.max(state.flare, 1 + nova.k * 0.6);
-    if (!reduced && flying() && state.view === 'cockpit' && state.streak > 0.001) {
+    if (!reduced && flying() && seat.inside && Math.max(state.streak * 0.8, seat.rush) > 0.001) {
       // from the pilot's seat: out from the middle of the view
-      post.rush(state.streak * 0.8, (state.rect.x + state.rect.w / 2) / size.w, 1 - (state.rect.y + state.rect.h / 2) / size.h);
-    } else if (!reduced && flying() && state.view === 'chase' && state.streak > 0.001 && state.model) {
-      // out from the ship, where it is on the canvas
+      post.rush(Math.max(state.streak * 0.8, seat.rush), (state.rect.x + state.rect.w / 2) / size.w, 1 - (state.rect.y + state.rect.h / 2) / size.h);
+    } else if (!reduced && flying() && state.view !== 'map' && !seat.inside && Math.max(state.streak, seat.rush) > 0.001 && state.model) {
+      // out from the ship, where it is on the canvas (and between the seats, as the camera closes on it)
       state.model.group.getWorldPosition(v).project(camera);
-      post.rush(state.streak, (v.x + 1) / 2, (v.y + 1) / 2);
+      post.rush(Math.max(state.streak, seat.rush), (v.x + 1) / 2, (v.y + 1) / 2);
     } else post.rush(0);
     // the orbits fade while you fly down among them (edge-on they'd be stripes)
     const ringsWant = flying() && state.view !== 'map' ? 0.012 : 0.05;
@@ -5313,7 +5360,7 @@ export async function create(canvas, ctx) {
     rim.update(t);
     rim.group.visible = Math.hypot(camLocal.x, camLocal.z) > RIM.inner * 0.6; // (from deep inside the map its rocks are under a pixel: not drawn)
     // the cockpit over the world, once the camera's in the seat
-    const showCab = Boolean(cab && cab.kind === state.kind && flying() && !onFoot() && state.view === 'cockpit' && state.cabK > 0.6 && !state.crash);
+    const showCab = Boolean(cab && cab.kind === state.kind && flying() && !onFoot() && seat.inside && !state.crash && blinkLook(state.cabB).shown);
     if (showCab) cabFrame(dt, t);
     post.overlay(showCab ? cabScene : null, camIn);
     // (the engines placed once everything has moved: three pixels at least in the frame as drawn)
@@ -5326,7 +5373,7 @@ export async function create(canvas, ctx) {
     if (state.dive) return state.dive.generated || now - state.dive.start < DIVE_MS; // then the page takes over
     if (state.crash?.through) return true; // the crater glows on while the page washes out
     if (props.frozen) return false;
-    return !still() || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || bursting || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || cabWas !== state.cabK || Math.abs(state.fovBase - baseWant) > 0.01 || pulseAt || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend) || landing.fading();
+    return !still() || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || bursting || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulseAt || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend) || landing.fading();
   }
 
   // ── Keys, while flying ──
@@ -5864,7 +5911,7 @@ export async function create(canvas, ctx) {
 
   // in development, renderer counts and the ship, for checking from a browser
   if (import.meta.env.DEV) {
-    window.__universeDebug = { market: () => props.market, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, startFoot: async (o) => (await footCode.want(), startFoot(o)), travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, front: () => front, happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
+    window.__universeDebug = { seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), market: () => props.market, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, startFoot: async (o) => (await footCode.want(), startFoot(o)), travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, front: () => front, happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
       // a TIE (or `kind`) put `gap` dead ahead at your height, coming at you, for checking a ram from a browser
       const s = state.ship;
       if (!s || !hunters) return null;
