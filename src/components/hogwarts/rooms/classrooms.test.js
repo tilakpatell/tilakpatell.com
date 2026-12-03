@@ -9,7 +9,8 @@ import { heaps, surface } from './parts/needs';
 import { placeBooks, placeJars } from './parts/shelves';
 import { solidsOf } from './host';
 import { TELESCOPES } from '../rules/stars';
-import { CASTLE } from '../rules/shore';
+import { partById } from '../world/castle/plan';
+import { CASTLE_FLOOR } from '../rules/places';
 
 const ROOMS = { library, potions, charms, defence, owlery };
 const inside = (b, [x, z]) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
@@ -93,9 +94,12 @@ describe('the library, the dungeon, the classrooms and the Owlery', () => {
 });
 
 describe('the top of the Astronomy Tower', () => {
-  it('stands on the far castle’s Astronomy Tower, high over the crag', () => {
+  it('stands on the castle’s own Astronomy Tower (world/castle/plan.js), under its battlements, high over the crag', () => {
+    const tower = partById('astronomy');
     expect(AT[1]).toBeGreaterThan(100);
-    expect(Math.hypot(AT[0] - CASTLE.at[0], AT[2] - CASTLE.at[1])).toBeLessThan(60);
+    expect([AT[0], AT[2]]).toEqual(tower.at);
+    expect(AT[1]).toBeLessThan(CASTLE_FLOOR + tower.h);
+    expect(AT[1]).toBeGreaterThan(CASTLE_FLOOR + tower.h - 12);
   });
 
   it('stands every telescope between the tower and the parapet, on the side it looks out of', () => {

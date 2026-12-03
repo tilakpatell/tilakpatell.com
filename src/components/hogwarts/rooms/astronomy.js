@@ -11,17 +11,17 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { cameraProjectionMatrix, length, modelViewMatrix, positionGeometry, sin, smoothstep, time, uv, vec3, vec4, attribute } from 'three/tsl';
-import { CRAG, PLAN } from '../world/castle/silhouette';
-import { CASTLE } from '../rules/shore';
+import { partById } from '../world/castle/plan';
+import { CASTLE_FLOOR } from '../rules/places';
 import { STARS, TELESCOPES, along, caption, dirOf, night } from '../rules/stars';
 import { countOf, createRoomKit, instanced } from './kit';
 import { rod } from './parts/furniture';
 
-const TOWER = PLAN.find((p) => p.name === 'Astronomy');
-// (the gallery’s ring on the far castle stands six metres under the tower’s top, 2.2 deep: its top is our floor)
-export const AT = [CASTLE.at[0] + TOWER.at[0], CRAG.top + TOWER.h - 6 + 1.1 + 0.05, CASTLE.at[1] + TOWER.at[1]];
+const TOWER = partById('astronomy');
+// (the gallery rings the castle’s own tower, world/castle/plan.js’s, six metres under its battlements)
+export const AT = [TOWER.at[0], CASTLE_FLOOR + TOWER.h - 6, TOWER.at[1]];
 const R0 = TOWER.r + 0.05; // the tower’s wall
-const R1 = 12.4; // the parapet’s inside
+const R1 = R0 + 3.9; // the parapet’s inside
 const TAU = Math.PI * 2;
 const SKY = 3000; // m out the named stars are drawn
 const LOOK = 22; // degrees across the eyepiece’s view (narrower, and the sky’s own stars show their squares)

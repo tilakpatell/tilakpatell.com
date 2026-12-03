@@ -7,6 +7,7 @@
 // its steps, the great window behind the high table, the doors at the foot.
 // Static, merged by the kit: a draw a material.
 //
+//   panelling(box, from, to, h): framed and fielded oak along a wall; box(mat, u, y, w, h, proud, off) puts a board on it
 //   hallShell(kit, plan) → { trusses: [z], cressets: [{ at: [x, y, z], side }], glass: [{ at, w, h, ry }] }
 //     trusses: where each truss stands; cressets: where an iron basket of fire hangs on a shaft;
 //     glass: the windows’ lights, set back in their reveals (for parts/glass.js)
@@ -26,7 +27,7 @@ export const PANEL_H = 3.1;
 
 // oak panelling along a wall: `from` → `to` along the wall’s own x, its face toward +z
 // (box(mat, u, y, w, h, proud, off): a board on the wall, u along it, its foot at y, its middle `off` from the wall’s face)
-function panelling(box, from, to, h = PANEL_H) {
+export function panelling(box, from, to, h = PANEL_H) {
   const len = to - from;
   const mid = (from + to) / 2;
   box('oak', mid, 0, len, h, 0.04, 0.02);

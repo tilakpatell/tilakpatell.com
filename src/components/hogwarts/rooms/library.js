@@ -17,6 +17,7 @@ import { commonRoom } from './common/shared';
 import { createBooks } from './parts/shelves';
 import { createWindows } from './parts/glass';
 import { figure } from '../cast/figures';
+import { chandelier, dressBox } from './common/dress';
 
 const W = 9; // m from the aisle’s middle to the side walls
 const L = 20; // m from the middle to the end walls
@@ -152,12 +153,16 @@ export default commonRoom({
     pince.group.rotation.y = Math.PI;
     pince.set({ base: null, speed: 0 });
     group.add(pince.group);
+    // rings of candles down the aisle, high over the tables; a cornice under the beams
+    const tapers = [-11, -3.5, 4, 11.5].flatMap((z) => chandelier(kit, { at: [0, 5.4, z], r: 1.4, n: 12, drop: H - 5.5 }));
+    dressBox(kit, { W, L, H, walls: '' });
     let warned = false;
     let shrieks = 0;
     let night = Boolean(props.night);
     const house = props.house ?? 'none';
     const page = PAGES[house] ?? PAGES.none;
     return {
+      tapers,
       live: [
         {
           step(dt, c = {}) {

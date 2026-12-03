@@ -9,11 +9,17 @@
 //   sconce(kit, { at: [x, y, z], ry }) → [x, y, z]   candlestick(kit, { at, h, mat }) → [x, y, z]
 //   chandelier(kit, { at: [x, y, z] (its ring), r, n, drop, mat }) → [[x, y, z]]
 //   picture(kit, { at, ry, w, h, tones: [sky, land] })   curtain(kit, { at, ry, w, h, colour, side })
+//   dressBox(kit, { W, L, H, walls, panel, skip }): a square room’s walls (half-width W, half-length L): oak panelling
+//     on the walls named in `walls` (letters of n, s, e, w; n is −z), a moulded cornice under the ceiling on all four
+//   windowDress(kit, { at: [x, y, z] (the light’s foot, on the wall’s face), w, h, ry, stone, lights }): the stone
+//     round a window: its pointed head filled, a roll round the arch, tracery in it, a sill
 //   cushion(kit, { at, ry, colour, s })   bookpile(kit, { at, n, ry, seed })
 
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { PROFILES, ring, sweep } from '../parts/stone';
+import { PROFILES, archMould, course, ring, sweep, tracery } from '../parts/stone';
+import { archPanel } from '../parts/glass';
+import { panelling } from '../hallShell';
 import { LEATHERS } from '../parts/shelves';
 
 const norm = (x) => ((x % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
@@ -133,3 +139,34 @@ export function bookpile(kit, { at, n = 3, ry = 0, seed = 1 }) {
 
 // a moulded ring at a height (a picture rail, a dado) round a round room
 export const railRound = (kit, { r, y, mat = 'darkoak' }) => kit.add(mat, ring(PROFILES.rail.map(([o, z]) => [z, o]), r, { n: 56 }), { at: [0, y, 0] });
+
+export function dressBox(kit, { W, L, H, walls = 'nsw', panel = 1.5, stone = 'freestone', skip = {} }) {
+  const board = {
+    n: (m, u, y, w, h, proud, off) => kit.box(m, u, y, -L + off, w, h, proud),
+    s: (m, u, y, w, h, proud, off) => kit.box(m, u, y, L - off, w, h, proud),
+    w: (m, u, y, w, h, proud, off) => kit.box(m, -W + off, y, u, proud, h, w),
+    e: (m, u, y, w, h, proud, off) => kit.box(m, W - off, y, u, proud, h, w),
+  };
+  for (const k of walls) {
+    const half = k === 'n' || k === 's' ? W : L;
+    // (skip: { wall: [[from, to]] } stretches left bare: a door, a hearth)
+    let from = -half + 0.05;
+    for (const [a, b] of [...(skip[k] ?? []), [half - 0.05, half]].sort((p, q) => p[0] - q[0])) {
+      if (a - from > 0.6) panelling(board[k], from, a, panel);
+      from = Math.max(from, b);
+    }
+  }
+  kit.add(stone, course(PROFILES.cornice, W * 2), { at: [-W, H - 0.5, -L], ry: 0 });
+  kit.add(stone, course(PROFILES.cornice, L * 2), { at: [W, H - 0.5, -L], ry: -Math.PI / 2 });
+  kit.add(stone, course(PROFILES.cornice, W * 2), { at: [W, H - 0.5, L], ry: Math.PI });
+  kit.add(stone, course(PROFILES.cornice, L * 2), { at: [-W, H - 0.5, L], ry: Math.PI / 2 });
+}
+
+export function windowDress(kit, { at, w, h, ry = 0, stone = 'freestone', wall = 'ashlar', lights = 2 }) {
+  const out = (d) => [at[0] + Math.sin(ry) * d, at[1], at[2] + Math.cos(ry) * d];
+  kit.add(wall, archPanel(w, h, 0.5, { frame: 0.12 }), { at: out(-0.2), ry });
+  kit.add(stone, archMould(w, h, PROFILES.roll.map(([o, z]) => [o * 0.8, z * 0.8])), { at: out(0.04), ry });
+  kit.add(stone, tracery(w, h, { lights, bar: 0.12, depth: 0.14 }), { at: out(0.03), ry });
+  const [x, y, z] = out(0.14);
+  kit.box(stone, x, y - 0.18, z, w + 0.5, 0.18, 0.3, { ry });
+}

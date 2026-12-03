@@ -327,7 +327,7 @@ export function commonRoom(spec) {
     // corners to the dark); the fill is half what a flat room wanted, and on low, with no lamps, all of it
     const [sky, ground, k] = spec.light?.hemi ?? [0xffe0c0, 0x30281e, 0.9];
     const points = { low: 0, mid: 3, high: 5, ultra: 6 }[tier] ?? 3;
-    group.add(new THREE.HemisphereLight(sky, ground, points ? k * 0.42 : k));
+    group.add(new THREE.HemisphereLight(sky, ground, points ? k * 0.8 : k));
     for (const [x, y, z, colour, power] of (spec.light?.points ?? []).slice(0, points)) {
       const l = new THREE.PointLight(colour, power * 2.6, 16, 1.7);
       l.position.set(x, y, z);

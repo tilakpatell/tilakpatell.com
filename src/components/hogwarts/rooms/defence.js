@@ -12,6 +12,8 @@ import * as THREE from 'three';
 import { bench, rod, table } from './parts/furniture';
 import { commonRoom, lessonDoor } from './common/shared';
 import { createWindows } from './parts/glass';
+import { dressBox, picture, sconce, windowDress } from './common/dress';
+import { cresset } from './hallShell';
 
 const W = 9;
 const L = 13;
@@ -73,6 +75,7 @@ export default commonRoom({
       z0 = z + 1.1;
     }
     const windows = createWindows(wins.map((z) => ({ at: [W + 0.02, 1.6, z], w: 2.0, h: 4.8, ry: -Math.PI / 2 })), { renderer });
+    for (const z of wins) windowDress(kit, { at: [W, 1.6, z], w: 2.0, h: 4.8, ry: -Math.PI / 2, wall: 'stone' });
     windows.set({ day: 0.55, dusk: 0.2 });
     group.add(windows.group);
     // the duelling platform: a long stage of boards on a stone kerb, a step at each end, a red line down its middle
@@ -140,9 +143,18 @@ export default commonRoom({
       const [x, y, z] = spine(t);
       rod(kit, 'iron', [x, y, z], [x, H - 0.6, z], 0.012, { seg: 4 });
     }
+    // the walls: a cornice under the beams, panelling along the wall the benches stand against, torches in
+    // iron down both long walls, dark old pictures of things best not met
+    dressBox(kit, { W, L, H, walls: 'w', panel: 1.4 });
+    const torches = [-9, -3, 3, 9].map((z) => [-W + 0.34, 3.5, z]);
+    for (const [x, y, z] of torches) cresset(kit, { at: [x, y + 0.02, z], side: -1 });
+    const tapers = [...[-9.5, -3.5, 1.5, 6.5, 11.5].map((z) => sconce(kit, { at: [W - 0.06, 3.0, z], ry: -Math.PI / 2 })), ...[-4, 4].map((x) => sconce(kit, { at: [x, 3.2, L - 0.06], ry: Math.PI }))];
+    for (const [z, y, w, h, tones] of [[-6, 4.6, 1.2, 1.5, ['#2a3030', '#141412']], [0, 4.8, 1.5, 1.1, ['#34302a', '#181410']], [6, 4.6, 1.1, 1.4, ['#2c2a34', '#121016']]]) picture(kit, { at: [-W + 0.07, y, z], ry: Math.PI / 2, w, h, tones });
     let t = 0;
     let rattled = false;
     return {
+      tapers,
+      torches,
       lessons: { duel: { at: [0, STAGE.y, STAGE.z1 - 1.2], yaw: 0 }, boggart: { at: [WARDROBE[0], 0, WARDROBE[1] + 3.2], yaw: 0 } },
       doors: [
         lessonDoor({ id: 'duel', name: 'The duelling club', at: [0, STAGE.z1 + 1.2], spot: [0, STAGE.y, STAGE.z1 - 1.2], yaw: 0, teacher: 'The duelling club', lesson, toast }),

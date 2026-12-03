@@ -15,6 +15,7 @@ import { createWindows } from './parts/glass';
 import { LEATHERS } from './parts/shelves';
 import { figure } from '../cast/figures';
 import { instanced } from './kit';
+import { candlestick, chandelier, dressBox, picture, sconce, windowDress } from './common/dress';
 
 const W = 8;
 const L = 9;
@@ -86,6 +87,7 @@ export default commonRoom({
     }
     const windows = createWindows(wins.map((z) => ({ at: [W + 0.02, 1.4, z], w: 2.4, h: 5.0, ry: -Math.PI / 2 })), { renderer });
     windows.set({ day: 0.75, dusk: 0.1 });
+    for (const z of wins) windowDress(kit, { at: [W, 1.4, z], w: 2.4, h: 5.0, ry: -Math.PI / 2 });
     group.add(windows.group);
     // the desks, tier on tier, a bench behind each; a feather and a book at every place
     const feathers = [];
@@ -136,9 +138,21 @@ export default commonRoom({
     flitwick.group.position.set(0, top, -7.4);
     flitwick.set({ base: null, speed: 0 });
     group.add(flitwick.group);
+    // the walls: oak panelling to the dado, a cornice under the coffers, candles in brackets and in two iron
+    // rings over the tiers, old charts and portraits in their frames
+    dressBox(kit, { W, L, H, walls: 'nsw', panel: 1.3 });
+    const tapers = [
+      ...[-6, -1.5, 3, 7].map((z) => sconce(kit, { at: [-W + 0.06, 3.1, z], ry: Math.PI / 2 })),
+      ...[-5, 5].map((x) => sconce(kit, { at: [x, 3.1, -L + 0.06], ry: 0 })),
+      ...chandelier(kit, { at: [0, H - 2.4, -3], r: 1.2, n: 10, drop: 2 }),
+      ...chandelier(kit, { at: [0, H - 2.0, 4], r: 1.2, n: 10, drop: 1.6 }),
+      candlestick(kit, { at: [1.2, 0.88, -6.3] }),
+    ];
+    for (const [z, y, w, h, tones] of [[-3.8, 4.4, 1.3, 1.0, ['#5a5440', '#3a3020']], [0.8, 4.6, 0.9, 1.2, ['#3e4a50', '#22201a']], [5.2, 4.3, 1.4, 0.9, ['#4a4434', '#2a241a']]]) picture(kit, { at: [-W + 0.07, y, z], ry: Math.PI / 2, w, h, tones });
     let spoke = false;
     const spot = [-4.2 - 1.95 + 3 * 1.3, 0, -0.2];
     return {
+      tapers,
       lessons: { charms: { at: spot, yaw: 0 } },
       doors: [lessonDoor({ id: 'charms', name: 'Charms: the feather', at: [spot[0], spot[2] + 0.3], spot, yaw: 0, teacher: 'Professor Flitwick', lesson, toast })],
       live: [
