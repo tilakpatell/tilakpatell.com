@@ -251,6 +251,19 @@ What the world fetches up to fifteen seconds after its first frame, from a cold 
 
 What #1386 fetched at the lawn: the boathouse’s middle cut (1.41) and light cut (0.59), the pitch’s towers (0.70), the Willow’s middle (0.46) and light cut (0.16), the greenhouses (0.25), the boats (0.13), the stones. What was wrong: both cuts of a model were fetched as soon as it was within 470 m. Now a model’s light cut is fetched within 330 m (the boathouse and its boats, under their cliff, within 200 m) and its middle cut only within 150 m; nothing is drawn past 320 m. What is left at the lawn is the towers’ and the greenhouses’ light cuts, both in sight from the start. On a first visit the grounds’ models are not fetched at all during the arrival; the rest of that download (the cast, the trees’ kit, the ground’s scans) is other lanes’.
 
+### The castle’s scans, out of a first visit’s boot
+
+The same log on main `03743c0e5` and with the castle’s three scans (`/cc0/castle`, 1.55 MB) fetched when the castle is first in reach rather than when the world opens:
+
+| visit | tier | main: all assets | of which the castle’s scans | this: all assets | of which the castle’s scans |
+| --- | --- | ---: | ---: | ---: | ---: |
+| first (the arrival) | high | 13.07 MB | 1.55 MB | 11.52 MB | 0 |
+| returning (the lawn) | high | 12.77 MB | 1.55 MB | 12.77 MB | 1.55 MB |
+| first (the arrival) | low | 5.54 MB | 0 | 5.54 MB | 0 |
+| returning (the lawn) | low | 3.21 MB | 0 | 3.21 MB | 0 |
+
+A returning visitor stands within the castle’s reach, so fetches them at once as before; the far cut is drawn until they are in and the near castle after, so it never stands in its stand-in grey. `l2-boot-noon.webp`: the lawn’s start at noon at the first frame and two seconds in, main above and this below.
+
 ## The cast whole, and the hall inside its budget (2026-12-03, pull request #1397)
 
 Lane 1’s second slice. The method for the figures: a bare page that loads one model on a classic renderer with one light (no world, no ink line, no shadows), so a fault that shows there is the model’s and one that only shows in the world is the world’s; then the same figure in the world, close, on `high`, `mid` and `low`.

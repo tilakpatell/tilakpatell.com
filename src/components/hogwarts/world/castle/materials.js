@@ -22,7 +22,8 @@
 // flicker in them.
 //
 //   createCastleMaterials({ house, tier }) → { ashlar, rubble, slate, lead, glass, timber, iron, pane,
-//     uniforms: { uNight, uSnow, uWet, uTime }, set({ night, snow, wet }), update(dt), ready, dispose() }
+//     uniforms: { uNight, uSnow, uWet, uTime }, set({ night, snow, wet }), update(dt), ready, fetch() (the scans, asked
+//     for when the castle is first in reach), loaded, dispose() }
 //   TONES: the parts’ colours (linear), by name, for parts.js and far.js
 
 import * as THREE from 'three';
@@ -173,29 +174,44 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   const pane = lambert({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
 
   // the scans in, over their stand-ins
-  const ready = scans
-    ? Promise.all(
-        [ashlar, rubble].map(({ m, role }) =>
-          loadCore(role, CASTLE_SCANS).then((got) => {
-            const u = m.userData.core;
-            if (!got || !u) return;
-            u.uCoreMap.value = got.map;
-            if (got.normalMap) u.uCoreNormal.value = got.normalMap;
-          }),
-        ),
-      )
-        .then(() => loadCore('slate', CASTLE_SCANS))
-        .then((got) => {
-          if (got?.map) slateMap.value = got.map;
-          if (got?.normalMap) {
-            slateNormal.value = got.normalMap;
-            slateK.value.z = 1;
-          }
-        })
-        .catch(() => {})
-    : Promise.resolve();
+  // The scans are fetched when the castle is first in reach (castle.js asks, and the landmarks that wear its
+  // stone), not when the world opens: a first visit begins at the station, far below the grounds, and
+  // paid a megabyte and a half for stone it could not see. Until they are in, the stand-ins the shader
+  // was built with show, and castle.js keeps the far cut up.
+  let fetching = null;
+  let loaded = !scans;
+  const fetch = () =>
+    (fetching ??= scans
+      ? Promise.all(
+          [ashlar, rubble].map(({ m, role }) =>
+            loadCore(role, CASTLE_SCANS).then((got) => {
+              const u = m.userData.core;
+              if (!got || !u) return;
+              u.uCoreMap.value = got.map;
+              if (got.normalMap) u.uCoreNormal.value = got.normalMap;
+            }),
+          ),
+        )
+          .then(() => loadCore('slate', CASTLE_SCANS))
+          .then((got) => {
+            if (got?.map) slateMap.value = got.map;
+            if (got?.normalMap) {
+              slateNormal.value = got.normalMap;
+              slateK.value.z = 1;
+            }
+          })
+          .catch(() => {})
+          .then(() => {
+            loaded = true;
+          })
+      : Promise.resolve());
+
 
   return {
+    fetch,
+    get loaded() {
+      return loaded;
+    },
     ashlar: ashlar.m,
     rubble: rubble.m,
     slate,
@@ -205,7 +221,8 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
     iron,
     pane,
     uniforms,
-    ready,
+    // (nothing waits on the scans: `fetch()` returns their promise to whoever wants it)
+    ready: Promise.resolve(),
     set({ night = null, snow = null, wet = null } = {}) {
       if (night != null) uniforms.uNight.value = night;
       if (snow != null) uniforms.uSnow.value = snow;

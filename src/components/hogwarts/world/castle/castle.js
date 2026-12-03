@@ -31,6 +31,7 @@ const PERIOD = 4.2; // s a swing there and back: a pendulum about four metres lo
 const SWING = 0.16; // radians each way
 const FINE = 175; // m from the castle’s middle within which its fine work is drawn
 const SHADOW_NEAR = 190; // m from the castle’s middle within which it casts
+const FETCH_PAST = 90; // m past the near castle’s reach at which its scans are asked for
 const HYSTERESIS = 25; // m: the swap back to near waits this much closer, so it never flickers on the line
 
 export function handAngles(hour) {
@@ -148,7 +149,7 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
   const centre = placeById('castle').at;
   const OWLERY = placeById('owlery').at;
   const reach = FAR[tier] ?? FAR.high;
-  let near = reach > 0;
+  let near = reach > 0 && materials.loaded;
   let t = 0;
   const show = () => {
     group.visible = near;
@@ -186,6 +187,9 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
       materials.set({ night, snow, wet });
       if (camera && reach > 0) {
         const d = Math.hypot(camera.position.x - centre[0], camera.position.z - centre[1]);
+        // (the stone’s scans, the first time the castle is in reach: by the eye’s whole distance, since the
+        // arrival’s station stands far under the grounds, over which it would otherwise count as near)
+        if (!materials.loaded && Math.hypot(d, camera.position.y - CASTLE_FLOOR) < reach + FETCH_PAST) materials.fetch();
         // (the Owlery stands off on its knoll: its fine work by its own distance)
         const dOwl = Math.hypot(camera.position.x - OWLERY[0], camera.position.z - OWLERY[1]);
         const wantFine = Math.min(d, dOwl + FINE - 120) < (fineOn ? FINE + HYSTERESIS : FINE);
@@ -195,7 +199,8 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
           casting = cast;
           for (const o of casters) o.castShadow = cast;
         }
-        const want = near ? d < reach : d < reach - HYSTERESIS;
+        // (and the near castle only once its stone is in: the far cut carries until then, so it never stands bare)
+        const want = materials.loaded && (near ? d < reach : d < reach - HYSTERESIS);
         if (want !== near) {
           near = want;
           show();
