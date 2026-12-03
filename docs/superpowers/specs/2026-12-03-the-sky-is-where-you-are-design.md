@@ -7,6 +7,8 @@
 > Of a first draft that made one gold place on the sky: “Don’t just make sectors and directions gold. It should flow with the universe, and remember it’s multiplayer, so this should generate the worlds and stuff and save what each direction looks like. It’s like actual space.”
 >
 > Of a second draft that washed one set of baked clouds in each region’s colour: “I want it so it uniquely generates, not just baked. Look at GitHub repos and video game code to help you.”
+>
+> And of the far band, which that draft made once: “Change on long journeys as well, and make it so we load when we do the jump animation.”
 
 What other games and tools do, and what this takes from each, is `docs/research/2026-12-03-generated-skies.md`.
 
@@ -63,7 +65,7 @@ Today’s `BAKE_FRAG` does two things at once: it reads noise (dear, and the sam
   - then the grain, the map’s deep mode, the band’s own stars and the dither, as `LOOK_FRAG` has them.
 - **Why this is sharp.** A cloud’s edge is a threshold on a smooth field. Stretched after the threshold, as now, the edge is a blur; thresholded after the stretch, it is an edge at the screen’s pixels. Where the cube runs out (a pixel of it over more than one of the screen’s, by `fwidth`), two finer octaves from the tiling grain map are added to a field before its threshold, so a stretched edge has detail of the right kind and an unstretched one is as baked.
 - **Sizes, to start from.** Two cubes at 0.6 of today’s side a tier (1,216, 928, 608, 304), and the gas’s two (D) at 0.375 (768, 576, 384, 192): together the pixels of the one they replace. The check’s pictures settle them.
-- **What is made once.** The band’s shapes are the far galaxy’s, thousands of sectors off, and are the same from anywhere a ship can reach, as the Milky Way is from any world near the sun. They are generated on the visitor’s chip at the start, as now, and not again. Everything a ship can reach is made for where it is (D).
+- **The band changes on a long journey.** Its noise is read at the direction plus the place over eight sectors (`BAND_DRIFT`), so at home it is today’s band to the pixel, four sectors on its clouds have plainly moved, and sixteen on it is another band. It is made again only behind a jump (E), when the ship is half a sector or more from where it was last made; cruising, it stays as it is and its colour, its heart and the gas (D) do the changing.
 - `createBand({ renderer, small, level }) → { mesh, prepare(), bake(), setVantage(v), setGas(a, b, mix), setDeep(k), dispose() }`.
 
 `galaxy/sky.js` gains one option, `band: false`: its sphere is not drawn and nothing is baked. The map keeps `createSky` for the live stars. The galaxy passes nothing and draws as it does; `nodes/sky.js` is not touched.
@@ -74,13 +76,15 @@ The sky’s gas at a place is the regions’ bodies (A) marched from that place,
 
 - `gasFor(point) → { bodies, key }` (`gas.js`): the sixteen bodies that count from there, written round the point (so nothing in a uniform is bigger than the sky), and a key that changes when the picture would.
 - `gasPass.js` draws them into a small cube from the point: for each direction, steps out through the bodies, light added and dust taking it by its depth (Beer–Lambert, the blue first), nearer gas over further. It keeps colour, and how much gas lies that way.
-- **A face a frame.** Six frames make a sky. It is made again when the ship has moved a few thousand units (less in thick gas, more in the open), into a second cube, and the two are eased across over a second. A jump’s sky is made during its flash, whole, and is there on arrival.
+- **A face a frame.** Six frames make a sky. It is made again when the ship has moved a few thousand units (less in thick gas, more in the open), into a second cube, and the two are eased across over a second. A jump’s sky is made in the dark of its tunnel, whole (E).
 - **Sharp all the same.** The gas is soft by nature and its cube is small. Each frame the look-up wears its edges away with the fine grain (the amount of gas is a field, the edge a threshold on it, as C), so a wisp’s edge is at the screen’s pixels.
 - The same `point` gives the same bodies and so the same sky on every machine: the numbers are A’s, and the pass has no clock and no dice in it.
 
-### E. The map’s sky follows the ship (`mapSky.js`, two lines in `scene.js`)
+### E. The map’s sky follows the ship (`mapSky.js`, a few lines in `scene.js` and `pages/Universe.jsx`)
 
-`createMapSky` makes the stars and the band, bakes the fields where it baked the cube (under the intro, through `prepFrame`), and gains `update(camLocal, dt)`: the vantage and the gas for the camera’s place in the map, eased, set at once under reduced motion. `jumpTo(point)` makes the sky of a place ahead of arriving there; the scene calls it when a jump starts. `scene.js` calls it where it already moves the sky to the camera.
+`createMapSky` makes the stars and the band, bakes the fields where it baked the cube (under the intro, through `prepFrame`), and gains `update(camLocal, dt)`: the vantage and the gas for the camera’s place in the map, eased, set at once under reduced motion. 
+
+**A jump loads the sky.** The page’s jump is dark over the map from 450 ms in until its tunnel ends at 1,950 (`hyperspace3d/timeline.js`), and a hold keeps it in the tunnel (`holdJump`, as the galaxy holds it while a system is built). When a jump spools, the scene calls `jumpTo(point, { dark })` with where it will come out: the gas of that place is drawn into the back cube at once, and once the view is dark the band’s two cubes are drawn again in place, a face a frame, eighteen faces in all. `Universe.jsx` takes a hold on `jump` and lets it go when the scene says the sky is ready (`{ type: 'sky' }`), or after two and a half seconds whatever happens, so the tunnel clears onto the finished sky of the place. `scene.js` calls it where it already moves the sky to the camera.
 
 ### F. The light (`lighting.js`)
 
@@ -100,7 +104,7 @@ A region’s kind already decides what its sectors make, and now its gas too. On
 
 - The `/galaxy` world’s sky and its node twin.
 - The generator’s rows, ids and fingerprints, and the nav map’s colours.
-- The live stars’ places and the band’s shapes: they are the far galaxy’s. Its colour, its heart and every region’s gas are places.
+- The live stars’ places: they are the far galaxy’s.
 - The nebula renderer: the regions’ gas is the sky’s, not sixteen more clouds marched every frame.
 - What metal reflects (`createSpaceEnvironment`, the `sky-glow` map).
 
@@ -111,7 +115,7 @@ A region’s kind already decides what its sectors make, and now its gas too. On
 - `sky/gas.test.js`: the same point gives the same bodies and key; a body east of the point is written to the east; the key holds while the ship drifts a little and changes when it has gone far enough, sooner in thick gas; never more than sixteen.
 - `sky/gasPass.test.js` (a fake renderer, as `galaxy/sky.test.js` has): a face a frame, the cubes swapped only when all six are drawn, a jump’s sky made whole, the renderer left as it was, both cubes freed.
 - `lighting.test.js`: no `space`, or `k` at 0, changes nothing; at `k` 1 the ambient and the cool fill move by what F says and no more; the key is the same.
-- `mapSky.test.js`, `sky/index.test.js`, `nebula/expanse.test.js`: the sky made with `band: false`; the fields baked after `prepFrame`; `update` handing the vantage and the gas on, `jumpTo` making a place’s sky ahead; `dispose` freeing both cubes; a nebula’s second colour its region’s.
+- `mapSky.test.js`, `sky/index.test.js`, `nebula/expanse.test.js`: the sky made with `band: false`; the fields baked after `prepFrame`; `update` handing the vantage and the gas on; `jumpTo` making a place’s gas at once and the band only once dark and only half a sector on, then saying it is ready; `dispose` freeing both cubes; a nebula’s second colour its region’s.
 - Poses (`poses.js`, named only, as the endless ones are): `heartward` (two sectors along the line, facing the heart), `heart`, and `region-edge` and `region-in` (outside and inside the nearest bright generated region to home), and `region-other` (inside the next one of the same kind, to see that it is another).
 - `scripts/universe-check.mjs` before and after, on high, mid and low, at `far-rim`, `old-rim` and `above-core`, and once at `--dpr 2`: the after sharper by the sky’s edge density, draw calls level, frame time within the run’s noise. The new poses after only. The pictures and numbers go in `docs/superpowers/evidence/sky-where-you-are/`.
 - `npm run lint`, `npm test`, `npm run build`, `node scripts/health.mjs --check --skip build`.
@@ -128,6 +132,6 @@ A region’s kind already decides what its sectors make, and now its gas too. On
 - **The look drifts at home.** The colour maths is `BAKE_FRAG`’s moved, not rewritten, and the regions’ light is faint from the Core. The home poses are compared before and after; a drift past those tints is a bug in the move.
 - **Gas everywhere is mud.** A sky lit from every side is grey. The Quiet is the commonest kind and has all but none, far gas thins, and the gas’s strength is one number; the check’s pictures decide it.
 - **A stale sky.** Between two makings the gas does not shift as the ship moves. The bodies are a hundred thousand units and more across, and a ship at the pulse drive covers a few thousand between makings, so the step is under a degree; if it shows, the makings come closer together.
-- **The band’s shapes are still made once.** If the far galaxy should change over a long journey too, its two cubes can be made again behind a jump’s flash with the place in their noise. Left out until asked for: it costs a second of the chip at every long jump.
+- **A long jump’s load.** Eighteen faces in the tunnel’s dark is about a second of a middling chip, and the hold lets a slow one take up to two and a half. A ship that crosses sectors on the pulse drive alone keeps the band it left with until its next jump.
 - **Eight bits a field.** A threshold spans about sixty steps of a field, and the fields are dithered as the cube is now. If steps show in the faint band, the cubes go to half floats where the chip can draw to them.
 - **A weak chip.** A sky pixel costs three more texture reads and six more of the grain map than now, and one frame in a few draws a face of the gas. If the low tier’s frame time moves, the added octaves are left off there and the gas’s steps are fewer.
