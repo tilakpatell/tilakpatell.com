@@ -4,7 +4,7 @@ import { local, useDocumentTitle, useReducedMotion } from '../lib/hooks';
 import { CREWS, SHIP_KEY, crewById, parseShip } from '../components/universe/crews';
 import { CONTROLS_KEY, readControls } from '../components/universe/controls';
 import { LOADOUT_KEY, loadoutOf, readLoadouts } from '../components/universe/outfit';
-import { useEconomy } from '../components/universe/shared/wallet';
+import { useWallet, useWalletValue } from '../components/universe/shared/wallet';
 import { HULL_KEY, TUNE_KEY, readHulls, readTunes } from '../components/universe/shipyard/build';
 import { useAchievements } from '../components/Achievements';
 import Comms from '../components/universe/Comms';
@@ -57,7 +57,7 @@ import { groundEffects } from '../components/galaxy/siteWar';
 import { addPoints, addWin, warNow, warVersion } from '../components/galaxy/warState';
 import ModelCredits from '../components/ModelCredits';
 import EarnNote from '../components/universe/EarnNote';
-import { useEarn } from '../components/universe/useEarn';
+import { usePay } from '../components/universe/useEarn';
 import { EARN } from '../components/universe/economy';
 import { createCarry, createPayLedger } from '../components/universe/earnRules';
 import { wornFiles } from '../components/rickmorty/wardrobe/looks';
@@ -211,8 +211,10 @@ export default function GalaxySurface() {
   // (the hero's two abilities by id, for the game's icons on the HUD's buttons)
   const powerIds = useMemo(() => abilitiesOf(hero ? heroSpec(hero) : null), [hero]);
   // (a part an achievement gives flies too when it's bought: the wallet's, read if a page has loaded it)
-  const { economy, version: walletVersion } = useEconomy({ ask: false });
-  const loadout = useMemo(() => loadoutOf(readLoadouts(local.get(LOADOUT_KEY), CREWS.map((c) => c.id)), ship, unlocked, build, tune, null, walletVersion >= 0 && economy ? (k) => economy.owns(k) : null), [ship, unlocked, build, tune, economy, walletVersion]);
+  // (read by what's owned alone, ownedAt: a kill's credits change no part, and needn't re-render the page)
+  const { economy } = useWallet({ ask: false });
+  const ownedAt = useWalletValue((w) => w.economy?.ownedAt ?? -1, { ask: false });
+  const loadout = useMemo(() => loadoutOf(readLoadouts(local.get(LOADOUT_KEY), CREWS.map((c) => c.id)), ship, unlocked, build, tune, null, ownedAt >= 0 && economy ? (k) => economy.owns(k) : null), [ship, unlocked, build, tune, economy, ownedAt]);
   // online: the other pilots down here with you
   const online = useOnline();
   const { setKind, setLoadout, setBuild: tellBuild } = online;
@@ -236,7 +238,7 @@ export default function GalaxySurface() {
   const [done, setDone] = useState(() => readDone()[id] ?? []); // the quests done here
   // the wallet (economy.js): a place found and a quest done pay, the first
   // time only (what was found or done before this visit is paid for already)
-  const { pay, note: earned } = useEarn({ client: online.client });
+  const { pay, notes: earned } = usePay({ client: online.client });
   const [paid] = useState(() => createPayLedger([...found.map((x) => `found:${x}`), ...done.map((x) => `quest:${x}`)]));
   const payOnce = useCallback(
     (key, what) => {
@@ -847,7 +849,7 @@ export default function GalaxySurface() {
           <b>{talk.who}</b> {talk.text}
         </p>
       )}
-      <EarnNote note={earned} />
+      <EarnNote notes={earned} />
       {toast && (
         <div key={`toast-${toast.n}`} className="surface-toast" data-done={toast.done ? '' : undefined} data-kind={toast.kind} role="status">
           <p className="surface-toast-title">{toast.title}</p>

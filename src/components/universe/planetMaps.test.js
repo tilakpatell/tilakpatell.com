@@ -23,6 +23,14 @@ describe('loadTextures', () => {
     expect(T['earth-clouds']).toBeUndefined();
   });
 
+  it('starts a desktop on Cybertron’s 1024 maps, and every other planet on the file it always had', async () => {
+    const T = await loadTextures({ level: 'high' });
+    expect(T.transformers.url).toMatch(/\/transformers-sm\.webp$/);
+    expect(T['transformers-normal'].url).toMatch(/\/transformers-normal-sm\.webp$/);
+    expect(T.middleearth.url).toMatch(/\/middleearth\.webp$/);
+    expect((await loadTextures({ level: 'ultra' })).transformers.url).toMatch(/\/transformers\.webp$/);
+  });
+
   it('wraps the cloud maps round as they load (their shadows are read where the clouds have turned to)', async () => {
     const T = await loadTextures({ level: 'high' });
     expect(T['rickmorty-clouds'].wrapS).toBe(THREE.RepeatWrapping);
