@@ -16,6 +16,7 @@
 // Beats are rules/arrival.js’s ids; the sets that aren’t on the lake (the
 // station, the steps, the hall) are placed by their own origins in `anchors`.
 
+import { BOW_THWART_Z, LAUNCH, boatPosition } from './formation';
 import { STEPS, rearOnStair, stairY } from './sets';
 
 export const ANCHORS_A = {
@@ -103,8 +104,6 @@ const BOATS = {
 // crossing the last beat’s metres ran off the route’s end, and the camera sat in the crag)
 const REF = routeOf(ANCHORS_A.route).length;
 export const along = (m, route) => (route ? (m * route.length) / REF : m);
-// The jetty shelves into the lake. Leave room for a whole hull beyond the strand.
-export const LAUNCH = 15;
 export function boatsAt(beat, k, route = null) {
   const b = BOATS[beat];
   if (!b) return beat === 'station' || beat === 'hagrid' || beat === 'platform' ? 0 : Infinity;
@@ -178,7 +177,11 @@ export function shotFor(beat, k, { anchors = ANCHORS_A, route = routeOf(anchors.
       return { at: [anchors.route[0][0] + 3.2, w + 1.5, anchors.route[0][1] + 5], look: add(ahead(lead + 6, 0.6), [0, lerp(0, 4, t), 0]), fov: 44 };
     // low in the third boat, the lanterns ahead on the black water
     case 'glide': {
-      const at = boat(lead - 13, 0.4, 1.05);
+      const { x, z, yaw } = boatPosition(route, lead, 2);
+      // Sit on the port end of the empty forward thwart, clear of the bow lantern.
+      // The horizon stays level while the hull rocks under the passenger.
+      const side = -0.32;
+      const at = [x + side * Math.cos(yaw) + BOW_THWART_Z * Math.sin(yaw), w + 1.05, z - side * Math.sin(yaw) + BOW_THWART_Z * Math.cos(yaw)];
       return { at, look: add(ahead(lead + 40, 1.4), [0, lerp(0, 8, smooth(t)), 0]), fov: 50 };
     }
     // the castle comes up: low between the two files of boats, their lanterns either side, rising a
