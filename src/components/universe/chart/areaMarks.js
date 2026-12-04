@@ -21,13 +21,14 @@
 //   wherever the chart is dragged; none closer in than AREAS.from
 
 import { MAJOR, REGION_SIZE, generatedRegion, majorOf } from '../../../lib/space/regions';
+import { KIND_COLOURS } from '../../../lib/space/gas';
 import { SECTOR } from '../../../lib/space/address';
 import { neighbourhoodInSector } from '../neighbourhoods';
 import { CAMERA } from './camera';
 import { CHART } from './projection';
 
 export const AREAS = Object.freeze({ most: 4, span: 5, from: 150000 });
-export const AREA_COLOURS = Object.freeze({ deep: '#8a93b8', ice: '#bfe6ff', reef: '#c08cff', grave: '#b8a98a', cradle: '#ffd38a', haven: '#ff8a7a', forge: '#ffb45a' });
+export const AREA_COLOURS = KIND_COLOURS;
 const SIDE = REGION_SIZE * SECTOR; // (a region, in map units)
 const BLOCK = MAJOR.block * SIDE; // (the block a major area stands for)
 const LEVELS = Object.freeze(['neighbourhood', 'universe']);

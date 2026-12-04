@@ -16,6 +16,7 @@ import { useAchievements } from '../components/Achievements';
 import { VIEW_EVENT, saveStart } from '../lib/view';
 import { useView } from '../components/ViewSwitch';
 import { portalSound } from '../components/universe/sounds';
+import { holdJump } from '../components/hyperspace3d/timeline';
 import { jumpEvent, warmCrewJump } from '../components/jumps/styles';
 import { jumpOut } from '../components/jumps/jumpOut';
 import UniverseMap from '../components/universe/UniverseMap';
@@ -152,6 +153,7 @@ export default function Universe({ ask = false }) {
     local.set(DRIVE_KEY, next);
   };
   const jumped = useRef(false); // the crew's had their say about a jump this visit
+  const skyHold = useRef(null); // a jump held in its tunnel while the sky of where it comes out is made (universe/mapSky.js)
   const [leaving, setLeaving] = useState(null); // { id, mode } once Enter is pressed
   const [diving, setDiving] = useState(null); // a generated planet the scene dives into, till its hand-off or a give-up (flight.js's divingNow)
   // the front door's choice, on a first arrival; never under the intro (the
@@ -526,10 +528,17 @@ export default function Universe({ ask = false }) {
       warmCrewJump(crewById(e.kind)?.jump);
     } else if (e.type === 'jump') {
       window.dispatchEvent(jumpEvent(crewById(e.kind)?.jump, { from: e.from, onPeak: e.onPeak }));
+      // (held in its tunnel until the scene says the sky there is made, or two
+      // and a half seconds whatever happens: it clears onto the finished sky)
+      skyHold.current?.();
+      skyHold.current = holdJump(2500);
       if (!jumped.current) {
         jumped.current = true;
         comms.current?.handle({ type: 'event', id: 'hyperspeed' });
       }
+    } else if (e.type === 'sky') {
+      skyHold.current?.();
+      skyHold.current = null;
     } else if (e.type === 'portal') {
       // The beam can bring the ship through before its plotted trip finishes.
       const on = onward.current;

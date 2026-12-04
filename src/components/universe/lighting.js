@@ -11,13 +11,19 @@
 // tenth of the first, the fill; else a cool fill from the far side of the
 // key and below, as the map always had one. Deep space between the stars is never black: the key
 // is floored. Inside a nebula the ambient takes a quarter of its colour.
+// And the light of space itself (sky/place.js's spaceLightAt, handed in as
+// `space`): in a region's glow or near the galaxy's heart the ambient and
+// the map's own cool fill lean toward its colour, by under a half;
+// the key never, and with none (or its k at nought, as all through the
+// Core) the numbers are the ones they were.
 //
 // STARS → [{ id, at, r, colour, strength, reach }]: the stars drawn
 // GLOWS → the same, for a neighbourhood's glow (`glow: true`); LIGHTS → both
 // weightOf(star, point) → its weight there
-// lightAt(point, { stars, nova }) → { key, fill: { id, dir (from the star
+// lightAt(point, { stars, nova, space }) → { key, fill: { id, dir (from the star
 //   toward the point, unit), colour (linear [r, g, b]), strength }, ambient }
 //   (`nova`, { at, colour, strength } while one burns, is one more star)
+//   (`space`, { colour: linear [r, g, b], k: 0 … 1 }: the light of space at the point)
 // sunFor(id, { positions, stars }) → the unit direction from a planet toward
 //   the star that lights it
 // daySideApproach(at, sunDir, radius, from, { dist }) → a point `dist`
@@ -104,7 +110,12 @@ function ranked(point, stars) {
   return list.sort((a, b) => b.w - a.w);
 }
 
-export function lightAt(point, { stars = LIGHTS, nova = null } = {}) {
+// how far the light of space takes the shade at its most: the ambient's
+// colour and strength, and the cool fill's colour
+export const SPACE = Object.freeze({ ambient: 0.45, lift: 0.25, fill: 0.4 });
+const toward = (a, b, k) => a.map((c, i) => c + (b[i] - c) * k);
+
+export function lightAt(point, { stars = LIGHTS, nova = null, space = null } = {}) {
   const all = nova ? [...stars, { id: 'nova', at: nova.at, r: 1, colour: nova.colour, strength: nova.strength, reach: 4000 * SPREAD }] : stars;
   const [first, second] = ranked(point, all);
   const key = {
@@ -120,6 +131,12 @@ export function lightAt(point, { stars = LIGHTS, nova = null } = {}) {
         { id: null, dir: unit([-key.dir[0], 0.6 - key.dir[1] * 0.5, -key.dir[2]]), colour: linear(FILL.colour), strength: FILL.strength };
   // the ambient, a quarter of the way toward the colour of a nebula you're in
   let ambient = linear(AMBIENT.colour).map((c) => c * AMBIENT.strength);
+  // (space's own light under it: the ambient toward its colour and a little up, the cool fill toward it)
+  const k = space && space.k > 0 ? Math.min(1, space.k) : 0;
+  if (k > 0) {
+    ambient = toward(ambient, space.colour.map((c) => c * AMBIENT.strength), SPACE.ambient * k).map((c) => c * (1 + SPACE.lift * k));
+    if (fill.id === null) fill.colour = toward(fill.colour, space.colour, SPACE.fill * k);
+  }
   const neb = NEBULAE.find((w) => len(sub(point, w.at)) < (w.cloud ?? w.r)); // (in its gas: deep.js's cloud)
   if (neb) {
     const tint = linear(neb.colors[0]);

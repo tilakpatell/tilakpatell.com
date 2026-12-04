@@ -13,6 +13,10 @@ const RANGES = [AREAS.from, 500000, 2e6, 1e7, CAMERA.reach];
 const near = (v, marks, ranges) => marks.filter((m) => Math.max(Math.abs(m.at[0] - v.focus[0]), Math.abs(m.at[2] - v.focus[2])) <= ranges * v.range);
 
 describe('the Expanse’s major areas on the chart', () => {
+  it('wears the kinds’ colours it always did (they are the gas’s now, lib/space/gas.js)', () => {
+    expect(AREA_COLOURS).toEqual({ deep: '#8a93b8', ice: '#bfe6ff', reef: '#c08cff', grave: '#b8a98a', cradle: '#ffd38a', haven: '#ff8a7a', forge: '#ffb45a' });
+  });
+
   it('names each for what it is, where it is: a major area’s own name, at its middle', () => {
     for (const range of RANGES) {
       const marks = areaMarks(view(range));
