@@ -86,7 +86,7 @@ export function createVillageMaterials({ tier = 'high', renderer = null, scans =
 
   const mats = {
     stone: make({ color: 0xffffff, vertexColors: true, roughness: 0.92 }, { scan: 'stone', metres: 1.5, strength: 0.75, snowOn: { lo: 0.6, hi: 0.85 } }),
-    plaster: make({ color: 0xffffff, vertexColors: true, roughness: 0.9 }, { scan: 'adobe', metres: 1.4, strength: 0.62, mottle: { tone: 0.22, sheen: 0.18, metres: 1.8 } }),
+    plaster: make({ color: 0xffffff, vertexColors: true, roughness: 0.9 }, { scan: 'adobe', metres: 1.4, strength: 0.62, mottle: { tone: 0.3, sheen: 0.22, metres: 0.8 } }),
     timber: make({ color: 0x3a2a1d, roughness: 0.85 }, { scan: 'wood', metres: 1.1, strength: 0.6, snowOn: { lo: 0.7, hi: 0.9, strength: 0.9 } }),
     paint: make({ color: 0xffffff, vertexColors: true, roughness: 0.55 }, { scan: 'wood', metres: 1.2, strength: 0.68, snowOn: { lo: 0.7, hi: 0.9 }, mottle: { tone: 0.18, sheen: 0.4, metres: 0.9 } }),
     shackwood: make({ color: 0xffffff, vertexColors: true, roughness: 0.95 }, { scan: 'wood', metres: 1.3, strength: 0.75, snowOn: { lo: 0.6, hi: 0.85 } }),
@@ -103,7 +103,7 @@ export function createVillageMaterials({ tier = 'high', renderer = null, scans =
     goods: make({ color: 0x9a9088, map: goods, emissiveMap: goods, emissive: hot(0xffe8cc, 0.9), emissiveIntensity: 0.1, roughness: 0.2, metalness: 0.1 }),
     signs: make({ color: 0xffffff, map: signs, roughness: 0.7, side: THREE.DoubleSide }),
     // (the fascia catches the shop’s light at night)
-    fascia: make({ color: 0xffffff, map: fascia, emissiveMap: fascia, emissive: new THREE.Color(0xffd8a0), emissiveIntensity: 0, roughness: 0.55 }, { mottle: { tone: 0.12, sheen: 0.35, metres: 0.8 } }),
+    fascia: make({ color: 0xffffff, map: fascia, emissiveMap: fascia, emissive: new THREE.Color(0xffd8a0), emissiveIntensity: 0, roughness: 0.55 }, { mottle: { tone: 0.22, sheen: 0.35, metres: 0.45 } }),
     // what a shop shows behind its glass: each thing its own colour, lit by the shop as the light goes
     show: make({ color: 0xffffff, vertexColors: true, roughness: 0.6 }),
     // the glass over a display: clear, a little of the street on it
