@@ -65,7 +65,7 @@ export function create(ctx, at) {
     stick.scale.set(1, s.stage >= 3 ? 0.5 : 1, s.stage >= 3 ? 0.5 : 1);
     eye.visible = s.stage >= 4;
   };
-  const objective = () => ctx.objective(s.done ? null : `Hold E, let go in the green · ${STAGES[s.stage]} → ${STAGES[s.stage + 1]}`);
+  const objective = () => ctx.objective(s.done ? null : `Hold E, let go in the green · ${STAGES[s.stage]} → ${STAGES[s.stage + 1]}`, true);
   show();
   say('Look at the match until you know it. Then see the needle, and let go when you can.');
   objective();

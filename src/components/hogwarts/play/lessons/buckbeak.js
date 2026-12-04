@@ -58,9 +58,9 @@ export function create(ctx, at) {
   const say = (text) => text && said?.say(WHO, text, head);
   const objective = () => {
     if (ride) ctx.objective(null);
-    else if (b.phase === 'bowed') ctx.objective('E · climb on');
+    else if (b.phase === 'bowed') ctx.objective('E · climb on', true);
     else if (b.phase === 'rearing') ctx.objective('Back off, and wait for him to calm');
-    else ctx.objective(`Walk up slowly, then hold E to bow · ${b.phase === 'bowing' || b.phase === 'thinking' ? 'hold it' : 'eyes on his'}`);
+    else ctx.objective(`Walk up slowly, then hold E to bow · ${b.phase === 'bowing' || b.phase === 'thinking' ? 'hold it' : 'eyes on his'}`, true);
   };
   say('Hippogriffs are proud. Never insult one. Walk up slow, bow, and wait for him to bow back.');
   objective();

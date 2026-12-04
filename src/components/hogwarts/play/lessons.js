@@ -53,7 +53,7 @@ export function createLessons(ctx) {
   // the lesson’s own events go out as the page’s and the term’s
   const out = {
     ...ctx,
-    objective: (text) => tell('objective', { id: active?.id ?? null, text }),
+    objective: (text, action = false) => tell('objective', { id: active?.id ?? null, text, action: Boolean(text && action) }),
     toast: (text) => text && tell('toast', { text }),
     points: (delta, why) => delta && tell('points', { type: 'points', house: ctx.houseName, delta, why }),
     done(extra = {}) {
