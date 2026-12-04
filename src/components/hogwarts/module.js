@@ -338,7 +338,6 @@ export default {
       if (!rooms.room) under.splice(0, under.length, ...scene.children.filter((o) => o.visible && !o.isLight && !carried.has(o) && !arrivalOwn.has(o)));
       return hostEnter(...args);
     };
-    // (a lesson in a classroom, begun by its door: play/classLessons.js)
     const classes = createClassLessons({ lessons, rooms, origin: ROOM_AT, keys: KEYS.act });
     let back = null; // where you stood outside, turned to face out
     // (`from`: the door gone in by, its id, or the host's own options: where to stand, whether to walk)
@@ -537,12 +536,8 @@ export default {
         // (inside a room: its walk and its life; Esc is the way out, back where you came in.
         // The world’s time goes on in there: the people walk, the term counts, the curfew bites)
         if (rooms.room) {
-          // (a lesson held here has E first: play/classLessons.js)
-          const roomPressed = classes.before(input, pressed);
           if (pressed('menu')) world.leave();
-          else if (lessons.holds) rooms.room.step?.(dt, { camera, input, at: null, hold: () => {} });
-          else rooms.step(dt, input, touch, roomPressed);
-          classes.after(dt, input, touch);
+          else classes.room(dt, input, touch, pressed, camera);
           const rw = rooms.room && !rooms.hold ? rooms.walker : null;
           if (rw) eyeNow = { feet: [rw.state.x, rw.world.floorAt(rw.state.x, rw.state.z), rw.state.z], yaw: rw.state.yaw, speed: rw.state.speed, world: rw.world };
           if (pressed('cloak')) wear(!cloaked);

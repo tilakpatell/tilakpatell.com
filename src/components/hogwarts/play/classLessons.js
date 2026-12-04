@@ -9,6 +9,8 @@
 //     start(id, at) → the lesson (the host’s hook; at: { p: [x, y, z] in the world, yaw }),
 //     before(input, pressed) → the pressed() the room is stepped with (E kept back from its doors while a lesson took it),
 //     after(dt, input, touch): the lesson stepped, once the room has,
+//     room(dt, input, touch, pressed, camera): a frame in a room, the lesson’s and the room’s (before, the room’s
+//       step, or only its life while the lesson has your body, then after),
 //     outside(): on the grounds, a classroom’s lesson is over }
 //   origin: where a room stands that gives none of its own (rooms/origin.js); keys: the act key’s codes
 
@@ -34,6 +36,12 @@ export function createClassLessons({ lessons, rooms, origin, keys = [] }) {
     },
     after(dt, input, touch) {
       if (running) lessons.step(dt, input, { x: touch.x, y: touch.y }, { room: rooms.id });
+    },
+    room(dt, input, touch, pressed, camera) {
+      const roomPressed = this.before(input, pressed);
+      if (lessons.holds) rooms.room.step?.(dt, { camera, input, at: null, hold: () => {} });
+      else rooms.step(dt, input, touch, roomPressed);
+      this.after(dt, input, touch);
     },
     outside() {
       if (lessons.room) lessons.stop();
