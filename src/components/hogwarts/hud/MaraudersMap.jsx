@@ -47,14 +47,22 @@ const clampView = (v) => {
   return v;
 };
 
+function destinationDistance(me, destination) {
+  const metres = Math.round(Math.hypot(me.x - destination.at[0], me.z - destination.at[1]));
+  return metres <= destination.r ? 'Arrived' : `${metres} m`;
+}
+
 const MaraudersMap = forwardRef(function MaraudersMap({ source, touch = false, narrow = false, reduced = false, onOpen = null, onClose = null }, ref) {
   const [destination, setDestination] = useState(null);
   const [phase, setPhase] = useState('shut'); // 'shut' | 'swear' | 'open' | 'managed'
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
+  const returnFocus = useRef(null);
   const discTrails = useRef(createTrails());
   const open = useCallback(() => {
     if (phaseRef.current !== 'shut') return;
+    const active = document.activeElement;
+    returnFocus.current = active?.closest('.hud-menu')?.querySelector('.hud-btn') ?? active;
     setPhase(reduced ? 'open' : 'swear');
     onOpen?.();
   }, [reduced, onOpen]);
@@ -65,13 +73,25 @@ const MaraudersMap = forwardRef(function MaraudersMap({ source, touch = false, n
   const toggle = useCallback(() => (phaseRef.current === 'shut' ? open() : close()), [open, close]);
   useImperativeHandle(ref, () => ({ open, close, toggle, isOpen: () => phaseRef.current !== 'shut' }), [open, close, toggle]);
 
+  useEffect(() => {
+    if (phase !== 'shut' || !returnFocus.current) return;
+    const target = returnFocus.current;
+    returnFocus.current = null;
+    if (target.isConnected && document.activeElement === document.body) target.focus({ preventScroll: true });
+  }, [phase]);
+
   // M opens and shuts it (the guide says so: guide/hogwarts.js), Esc shuts it;
   // never while typing, nor with a modifier held
   useEffect(() => {
     const key = (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
-      if (e.code === 'KeyM' && !e.repeat) toggle();
-      else if (e.key === 'Escape' && phaseRef.current !== 'shut') {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const onMap = e.target?.closest?.('.hogwarts-map');
+      if (!onMap && e.target?.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
+      if (e.code === 'KeyM' && !e.repeat) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        toggle();
+      } else if (e.key === 'Escape' && phaseRef.current !== 'shut') {
         e.preventDefault();
         e.stopImmediatePropagation();
         close();
@@ -111,15 +131,16 @@ const MaraudersMap = forwardRef(function MaraudersMap({ source, touch = false, n
       drawLife(ctx, v, { people: s.people, me: s.me, trails: discTrails.current, now: performance.now() / 1000, night: s.night, banners: true });
       if (!destination) return placeName(s.me.x, s.me.z);
       drawWaypoint(ctx, v, destination, true);
-      const metres = Math.round(Math.hypot(s.me.x - destination.at[0], s.me.z - destination.at[1]));
-      return metres <= destination.r ? `${destination.name} · Arrived` : `${destination.name} · ${metres} m`;
+      return `${destination.name} · ${destinationDistance(s.me, destination)}`;
     },
     [source, destination],
   );
 
   return (
     <>
-      <MiniMap className="hogwarts-map-disc" size={minimapSize(narrow ? 0 : 1280, touch)} draw={drawDisc} onOpen={open} label="Open the Marauder’s Map" />
+      <div hidden={phase !== 'shut'}>
+        <MiniMap className="hogwarts-map-disc" size={minimapSize(narrow ? 0 : 1280, touch)} draw={drawDisc} onOpen={open} label="Open the Marauder’s Map" />
+      </div>
       {phase !== 'shut' && <Sheet source={source} destination={destination} setDestination={setDestination} phase={phase} reduced={reduced} narrow={narrow} onShut={close} />}
     </>
   );
@@ -132,7 +153,10 @@ export default MaraudersMap;
 // thirty times a second; dragged to look about, the wheel or the buttons to
 // come in close or stand back
 function Sheet({ source, destination, setDestination, phase, reduced, narrow, onShut }) {
+  const dialog = useRef(null);
   const sheet = useRef(null);
+  const distance = useRef(null);
+  useEffect(() => { dialog.current?.focus({ preventScroll: true }); }, []);
   const title = useRef(null);
   const view = useRef({ cx: 0, cz: 0, scale: SCALES.near, w: 0, h: 0, follow: true, dirty: true, placed: false });
   const trails = useRef(createTrails());
@@ -178,8 +202,10 @@ function Sheet({ source, destination, setDestination, phase, reduced, narrow, on
       const kept = ink.current;
       if (kept.key !== key) {
         const c = (kept.canvas ??= document.createElement('canvas'));
-        c.width = Math.round(w * ratio);
-        c.height = Math.round(h * ratio);
+        const width = Math.round(w * ratio);
+        const height = Math.round(h * ratio);
+        if (c.width !== width) c.width = width;
+        if (c.height !== height) c.height = height;
         const ic = c.getContext('2d');
         ic.setTransform(ratio, 0, 0, ratio, 0, 0);
         ic.clearRect(0, 0, w, h);
@@ -192,6 +218,10 @@ function Sheet({ source, destination, setDestination, phase, reduced, narrow, on
         drawLife(ctx, v, { people: s.people, me: s.me, trails: trails.current, now: now / 1000, night: s.night });
         if (destination) drawWaypoint(ctx, v, destination);
         ctx.globalAlpha = 1;
+      }
+      if (distance.current && destination && s?.me) {
+        const text = destinationDistance(s.me, destination);
+        if (distance.current.textContent !== text) distance.current.textContent = text;
       }
       const hour = s?.hour;
       const text = hour == null ? '' : `${String(Math.floor(hour) % 24).padStart(2, '0')}:${String(Math.floor((hour % 1) * 60)).padStart(2, '0')}${s.night ? ' · after curfew' : ''}`;
@@ -208,10 +238,35 @@ function Sheet({ source, destination, setDestination, phase, reduced, narrow, on
   };
   const zoomBy = (factor) => zoomTo(Math.min(ZOOM[1], Math.max(ZOOM[0], view.current.scale * factor)));
   const showGrounds = () => {
-    const { w, h } = view.current;
+    const { clientWidth: w, clientHeight: h } = sheet.current;
     const [west, north, east, south] = BOUNDS;
     const fit = 0.92 * Math.min(w / (east - west), h / (south - north));
     zoomTo(fit, false, [(west + east) / 2, (north + south) / 2]);
+  };
+  const chooseDestination = (e) => {
+    const next = placeById(e.target.value);
+    setDestination(next);
+    const me = source()?.me;
+    if (me && next) {
+      const [x, z] = next.at;
+      const { clientWidth: w, clientHeight: h } = sheet.current;
+      const scale = Math.min(SCALES.castle, w / (Math.abs(x - me.x) + 90), h / (Math.abs(z - me.z) + 80));
+      zoomTo(scale, false, [(x + me.x) / 2, (z + me.z) / 2]);
+    }
+  };
+  const mapKey = (e) => {
+    // The world samples keys on window. Native controls keep their defaults,
+    // and keyup still reaches the world for a key held before the map opened.
+    e.stopPropagation();
+    if (e.target.closest('select') || e.altKey || e.ctrlKey || e.metaKey) return;
+    const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const direction = directions[e.key];
+    if (!direction) return;
+    e.preventDefault();
+    const v = view.current;
+    v.follow = false;
+    v.cx += direction[0] * 40 / v.scale;
+    v.cz += direction[1] * 40 / v.scale;
   };
   const local = (e) => {
     const r = sheet.current.getBoundingClientRect();
@@ -228,39 +283,55 @@ function Sheet({ source, destination, setDestination, phase, reduced, narrow, on
     zoomTo(scale, false);
   };
   const onDown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    drag.current = { x: e.clientX, y: e.clientY, cx: view.current.cx, cz: view.current.cz };
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: view.current.cx, cz: view.current.cz };
   };
   const onMove = (e) => {
     const d = drag.current;
-    if (!d) return;
+    if (!d || d.id !== e.pointerId) return;
     const v = view.current;
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 3) v.follow = false;
     v.cx = d.cx - (e.clientX - d.x) / v.scale;
     v.cz = d.cz - (e.clientY - d.y) / v.scale;
   };
-  const onUp = () => (drag.current = null);
+  const onUp = (e) => {
+    if (drag.current?.id === e.pointerId) drag.current = null;
+  };
 
   const words = phase === 'managed' ? SHUT : phase === 'swear' ? OPEN : null;
   return (
-    <div className="hogwarts-map" data-phase={phase} data-reduced={reduced || undefined} data-narrow={narrow || undefined} role="dialog" aria-label="The Marauder’s Map">
+    <div
+      ref={dialog}
+      tabIndex={-1}
+      className="hogwarts-map"
+      data-phase={phase}
+      data-reduced={reduced || undefined}
+      data-narrow={narrow || undefined}
+      role="dialog"
+      aria-label="The Marauder’s Map"
+      onPointerDown={(e) => e.stopPropagation()}
+      onKeyDown={mapKey}
+    >
+      <div className="hogwarts-map-title">
+        <div><span>The Marauder’s Map</span><span ref={title} className="hogwarts-map-hour" /></div>
+        <div className="hogwarts-map-destination">
+          <select aria-label="Map destination" value={destination?.id ?? ''} onChange={chooseDestination}>
+            <option value="">{destination ? 'Clear destination' : 'Choose a destination'}</option>
+            {DESTINATIONS.map((spot) => <option key={spot.id} value={spot.id}>{spot.name}</option>)}
+          </select>
+          {destination && <span ref={distance} className="hogwarts-map-distance" />}
+        </div>
+      </div>
       <div className="hogwarts-map-paper">
         <div ref={sheet} className="hogwarts-map-sheet" onWheel={onWheel} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-          <MiniMap className="hogwarts-map-full" hz={30} draw={draw} label="The Marauder’s Map: drag to look about" />
+          <MiniMap className="hogwarts-map-full" hz={30} draw={draw} label="Explore the map with arrow keys or drag" />
         </div>
         {words && (
           <p key={words} className="hogwarts-map-words" aria-live="polite">
             {words}
           </p>
         )}
-        <div className="hogwarts-map-title">
-          <span>The Marauder’s Map</span>
-          <span ref={title} className="hogwarts-map-hour" />
-          <select aria-label="Map destination" value={destination?.id ?? ''} onChange={(e) => setDestination(placeById(e.target.value))}>
-            <option value="">Choose a destination</option>
-            {DESTINATIONS.map((spot) => <option key={spot.id} value={spot.id}>{spot.name}</option>)}
-          </select>
-        </div>
       </div>
       <div className="hogwarts-map-tools">
         <button
@@ -277,12 +348,12 @@ function Sheet({ source, destination, setDestination, phase, reduced, narrow, on
         <button type="button" className="hogwarts-map-btn" onClick={showGrounds}>
           The grounds
         </button>
-        <button type="button" className="hogwarts-map-btn" onClick={() => zoomTo(view.current.scale, true)}>
+        <button type="button" className="hogwarts-map-btn" onClick={() => zoomTo(Math.max(SCALES.near, view.current.scale), true)}>
           Find me
         </button>
         <button type="button" className="hogwarts-map-btn hogwarts-map-zoom" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.5)}>−</button>
         <button type="button" className="hogwarts-map-btn hogwarts-map-zoom" aria-label="Zoom in" onClick={() => zoomBy(1.5)}>+</button>
-        <button type="button" className="hogwarts-map-btn hogwarts-map-shut" onClick={onShut}>
+        <button type="button" className="hogwarts-map-btn hogwarts-map-shut" aria-keyshortcuts="Escape M" onClick={onShut}>
           {SHUT}
         </button>
       </div>

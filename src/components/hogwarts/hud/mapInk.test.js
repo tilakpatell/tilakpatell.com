@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FADE, STRIDE, createTrails, drawInk, drawLife, placeName } from './mapInk';
+import { FADE, STRIDE, createTrails, drawInk, drawLife, drawWaypoint, placeName } from './mapInk';
 import { createNight } from '../play/night';
 
 // a canvas context that takes every call and draws nothing, counting what it was asked
@@ -71,4 +71,16 @@ describe('the Map’s footprints', () => {
     expect(placeName(30, 450)).toBe('The south shore');
     expect(placeName(-250, -230)).toBe('Hagrid’s hut');
   });
+});
+
+it('places a bearing arrow on the rectangular sheet and round disc when a destination is offscreen', () => {
+  const v = { cx: 0, cz: 0, scale: 1, w: 400, h: 160 };
+  const ctx = fakeContext();
+  const arrow = [];
+  ctx.translate = (...point) => arrow.push(point);
+  drawWaypoint(ctx, v, { at: [500, 0] });
+  drawWaypoint(ctx, v, { at: [0, -500] });
+  drawWaypoint(ctx, { ...v, w: 160 }, { at: [500, 0] }, true);
+  drawWaypoint(ctx, v, { at: [15, 10] });
+  expect(arrow).toEqual([[390, 80], [200, 10], [150, 80]]);
 });
