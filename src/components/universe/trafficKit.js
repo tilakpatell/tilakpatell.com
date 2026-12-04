@@ -27,8 +27,9 @@ export const part = (g, o = {}) => ({ g, ...o });
 
 // An engine's flame, which is no part of the model: `r` its nozzle's radius,
 // `len` how long it was when it was a cone baked into the hull, `at` that
-// cone's middle (so its nozzle is half of `len` ahead of it) and `color` its
-// light. meshes() leaves it out of what it bakes and says where the nozzle is
+// cone's middle (so its nozzle is half of `len` ahead of it), and `color` its
+// light. Pass zero length to place a nozzle directly at its mouth.
+// meshes() leaves it out of what it bakes and says where the nozzle is
 // (userData.jets), trafficModels.js's buildModel hands those on as the
 // model's `jets`, and the map's engines (engines.js) burn a flame at each
 // that grows with the ship's throttle.

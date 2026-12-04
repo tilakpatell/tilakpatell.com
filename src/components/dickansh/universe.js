@@ -91,15 +91,8 @@ void main() {
   gl_FragColor = vec4(color * a, a);
 }`;
 
-function framePlane(w, h, gold) {
-  const g = new THREE.Group();
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, h + 0.5, 0.15), gold);
-  frame.position.z = -0.1;
-  g.add(frame);
-  return g;
-}
-
 const RIM = 1.2; // the red light from behind the island
+const SHADOW_INTERVAL = 1 / 15; // the slow logs are the only moving shadow casters
 const DOC_AT = new THREE.Vector3(0, 9.5, -40);
 // the terraces: on the circle between the island and the near ring of
 // stills, under both, their fronts toward the side you arrive from. (Under:
@@ -121,12 +114,15 @@ export function build({ renderer, exhibits, doc, tribute }) {
 
   const nebula = new THREE.Mesh(keep(new THREE.SphereGeometry(800, 48, 24)), keep(new THREE.ShaderMaterial({ vertexShader: NEBULA_VS, fragmentShader: NEBULA_FS, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { time: { value: 0 } } })));
   nebula.frustumCulled = false;
+  nebula.renderOrder = 1; // shade only the sky left visible by opaque scenery
   scene.add(nebula);
 
   scene.add(new THREE.HemisphereLight(0xff8a6a, 0x200608, 0.38));
   const key = new THREE.DirectionalLight(0xffc89a, 1.15);
   key.position.set(30, 50, 24);
   key.castShadow = true;
+  key.shadow.autoUpdate = false;
+  key.shadow.needsUpdate = true;
   key.shadow.mapSize.set(2048, 2048);
   Object.assign(key.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 140 });
   key.shadow.normalBias = 0.04;
@@ -283,6 +279,7 @@ export function build({ renderer, exhibits, doc, tribute }) {
       ? { target: new THREE.Vector3(0, ph + 1.1, 0), camera: new THREE.Vector3(0, ph + 2.6, 8.5) }
       : { target: world.clone().setY(1.7), camera: world.clone().addScaledVector(dir, 5.6).setY(3.1) };
     scene.add(g);
+    key.shadow.needsUpdate = true;
   };
 
   const center = new THREE.PointLight(0xffc070, 14, 26, 1.6);
@@ -291,24 +288,31 @@ export function build({ renderer, exhibits, doc, tribute }) {
 
   // the stills, framed in gold, in two rings round the island
   const loader = new THREE.TextureLoader();
-  const frames = keep(new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: 0.3, emissive: 0x3a1a00 }));
-  const stillGeo = keep(new THREE.PlaneGeometry(9, 9 * (9 / 16)));
+  const frameMat = keep(new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: 0.3, emissive: 0x3a1a00 }));
+  const stillWidth = 9;
+  const stillHeight = stillWidth * 9 / 16;
+  const stillGeo = keep(new THREE.PlaneGeometry(stillWidth, stillHeight));
+  const frameGeo = keep(new THREE.BoxGeometry(stillWidth + 0.5, stillHeight + 0.5, 0.15));
+  const behindStill = new THREE.Matrix4().makeTranslation(0, 0, -0.1);
+  const frameMatrix = new THREE.Matrix4();
   const stillRing = (list, radius, y, tilt) => {
     const ring = new THREE.Group();
+    const frames = keep(new THREE.InstancedMesh(frameGeo, frameMat, list.length));
+    ring.add(frames);
     ring.userData.stills = [];
     list.forEach((src, i) => {
       const tex = keep(loader.load(src));
       sharpen(tex, { color: true });
       ring.userData.stills.push(tex);
       const a = (i / list.length) * Math.PI * 2;
-      const holder = framePlane(9, 9 * (9 / 16), frames);
-      holder.children[0].geometry = keep(holder.children[0].geometry);
       const pic = new THREE.Mesh(stillGeo, keep(new THREE.MeshBasicMaterial({ map: tex, color: 0xd8d8d8, fog: false })));
-      holder.add(pic);
-      holder.position.set(Math.cos(a) * radius, y + Math.sin(a * 3) * 2.5, Math.sin(a) * radius);
-      holder.lookAt(0, holder.position.y * 0.6, 0);
-      ring.add(holder);
+      pic.position.set(Math.cos(a) * radius, y + Math.sin(a * 3) * 2.5, Math.sin(a) * radius);
+      pic.lookAt(0, pic.position.y * 0.6, 0);
+      pic.updateMatrix();
+      frames.setMatrixAt(i, frameMatrix.multiplyMatrices(pic.matrix, behindStill));
+      ring.add(pic);
     });
+    frames.instanceMatrix.needsUpdate = true;
     ring.rotation.x = tilt;
     scene.add(ring);
     return ring;
@@ -386,6 +390,7 @@ export function build({ renderer, exhibits, doc, tribute }) {
   let hover = -1;
   let afoot = false;
   let hush = 0; // (how far the red rim light has been turned down: 0 to 1)
+  let nextShadow = 0;
   return {
     scene,
     pickables,
@@ -444,6 +449,10 @@ export function build({ renderer, exhibits, doc, tribute }) {
         logs.setMatrixAt(i, m4.compose(lp, q, sc));
       }
       logs.instanceMatrix.needsUpdate = true;
+      if (t >= nextShadow) {
+        key.shadow.needsUpdate = true;
+        nextShadow = t + SHADOW_INTERVAL;
+      }
       for (const st of steams)
         for (const s of st.sprites) {
           const ph = (t * 0.35 + s.userData.phase) % 1;
