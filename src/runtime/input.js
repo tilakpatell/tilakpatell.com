@@ -73,20 +73,18 @@ export function createInput({ readPad = readGamepad, typing = safeTyping, captur
   };
   const onPointerDown = (e) => {
     if (pointer.down) return;
+    // A thumb working the HUD owns only that control. Keep the world pointer
+    // available for a second finger to look around while the stick is held.
+    const target = e.target;
+    if (target !== host && target?.closest?.('.hud-stick, button, a, input, select, textarea, label, [role="button"]')) return;
     place(e);
     pointer.down = true;
     pointer.id = e.pointerId;
     pointer.lastX = pointer.x;
     pointer.lastY = pointer.y;
     pointer.dx = pointer.dy = 0;
-    // Not when the press is on something in the box that took the pointer
-    // itself (a fromScene module's canvas, for its own drag: the galaxy's)
-    // or on one of the page's controls over the world: captured to the box,
-    // their moves, their release and their click all went to the box, so the
-    // galaxy's drag never steered and its buttons never answered
-    const t = e.target;
-    const theirs = t && t !== host && (t.hasPointerCapture?.(e.pointerId) || t.closest?.('button, a, input, select, textarea, label, [role="button"]'));
-    if (capture && e.pointerId != null && !theirs) {
+    // A scene canvas can capture its own drags while the runtime samples them.
+    if (capture && e.pointerId != null && !target?.hasPointerCapture?.(e.pointerId)) {
       try {
         host.setPointerCapture?.(e.pointerId);
       } catch {
