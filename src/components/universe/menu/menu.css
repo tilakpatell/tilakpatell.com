@@ -62,14 +62,20 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-face { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--pause-bg); background: var(--pause-slot); }
 .fm-face + .fm-face { margin-left: -10px; }
 .fm-crew-ship { margin: 0; font: 700 1.05rem/1.15 var(--pause-display); color: var(--pause-ink); }
-.fm-head-stats { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem 1.2rem; margin: 0; color: var(--pause-muted); font: 500 0.82rem/1.2 var(--pause-num); font-variant-numeric: tabular-nums; }
+.fm-head-stats { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0.35rem 1.2rem; margin: 0; color: var(--pause-muted); font: 500 0.82rem/1.2 var(--pause-num); font-variant-numeric: tabular-nums; }
 .fm-head-stats b { color: var(--pause-ink); font-weight: 600; }
 
 /* what the world behind the menu is doing: stopped for you (offline), or flying on with the others in it (online) */
-.fm-state { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.55rem; border: 1px solid var(--pause-line); border-radius: 999px; color: var(--pause-ink); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
-.fm-state::before { content: ''; width: 7px; height: 7px; border-radius: 1px; background: var(--pause-muted); }
+.fm-state { padding: 0.2rem 0.55rem; border: 1px solid var(--pause-line); border-radius: 999px; color: var(--pause-ink); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.fm-state::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-inline-end: 0.4rem; vertical-align: 0.05em; border-radius: 1px; background: var(--pause-muted); }
 .fm-state[data-live] { border-color: color-mix(in srgb, var(--hud-good, #7cff8a) 55%, transparent); }
 .fm-state[data-live]::before { border-radius: 50%; background: var(--hud-good, #7cff8a); }
+
+@media (max-width: 640px) and (orientation: portrait) {
+  .fm .hud-pause-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .fm-head-stats { justify-content: flex-start; column-gap: 0.75rem; }
+  .fm-head-stats:empty { display: none; }
+}
 
 /* the parts every tab uses */
 .fm-h { margin: 0 0 0.65rem; color: var(--pause-muted); font: 700 0.74rem/1.2 var(--pause-display); letter-spacing: 0.14em; text-transform: uppercase; }
@@ -112,23 +118,23 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-slot {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   justify-items: center;
-  gap: 0.4rem;
   width: 90px;
   height: 90px;
-  padding: 0.55rem 0.3rem 0.45rem;
+  padding: 0.4rem 0.3rem;
   border: 1px solid var(--pause-line);
   border-radius: var(--pause-slot-radius);
   background: var(--pause-slot);
   color: var(--pause-ink);
-  font: inherit;
+  font: 600 0.72rem/1.15 var(--pause-body);
   cursor: pointer;
 }
 .fm-slot[data-empty] { cursor: default; }
 .fm-slot[aria-pressed='true'] { border-color: var(--pause-accent); box-shadow: inset 0 0 0 1px var(--pause-accent); }
 .fm-slot-icon { width: 30px; height: 30px; color: var(--pause-accent); }
-.fm-slot-name { max-width: 82px; overflow: hidden; font: 600 0.72rem/1.15 var(--pause-body); text-align: center; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fm-slot-name { max-width: 100%; overflow: hidden; text-align: center; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .fm-slot[data-empty] .fm-slot-name { color: var(--pause-muted); font-weight: 500; }
 .fm-tier { display: flex; gap: 2px; }
 .fm-tier > i { width: 9px; height: 3px; border-radius: 1px; background: var(--pause-line); }
@@ -154,6 +160,9 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-slots { display: grid; align-content: start; gap: 1.05rem; min-width: 0; }
 .fm-slot-row .fm-h { margin-bottom: 0.5rem; }
 .fm-slot-line { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+/* Keep the icon and first label line level across the row, including slots without a tier. */
+.fm-slot-line .fm-slot { grid-template-rows: 30px 2lh 3px; row-gap: 0.25rem; }
+.fm-slot-line .fm-slot-name { align-self: start; }
 .fm-detail { display: grid; align-content: start; gap: 0.35rem; padding-left: 1.4rem; border-left: 1px solid var(--pause-line); }
 .fm-detail-icon { width: 46px; height: 46px; color: var(--pause-accent); }
 .fm-detail-title { font-size: 1.3rem; }
@@ -199,7 +208,8 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-stats div { display: grid; gap: 0.15rem; }
 .fm-stats dt { color: var(--pause-muted); font-size: 0.78rem; }
 .fm-stats dd { margin: 0; color: var(--pause-ink); font: 600 1rem/1.1 var(--pause-num); font-variant-numeric: tabular-nums; }
-.fm-hold-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.fm-hold-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 1rem; margin-bottom: 0.65rem; }
+.fm-hold-head .fm-h { margin: 0; }
 .fm-hold-head .fm-muted { font: 500 0.8rem/1 var(--pause-num); }
 .fm-hold-grid { display: grid; grid-template-columns: repeat(auto-fill, 90px); gap: 0.6rem; }
 .fm-hold-grid .fm-slot { cursor: default; }
