@@ -544,7 +544,9 @@ export default {
         if (rooms.room) {
           if (pressed('menu')) world.leave();
           else classes.room(dt, input, touch, pressed, camera);
-          const rw = rooms.room && !rooms.hold ? rooms.walker : null;
+          // Escape and an exit door can both return to the grounds during this frame.
+          if (!rooms.room) return;
+          const rw = rooms.hold ? null : rooms.walker;
           if (rw) eyeNow = { feet: [rw.state.x, rw.world.floorAt(rw.state.x, rw.state.z), rw.state.z], yaw: rw.state.yaw, vx: rw.state.vx, vz: rw.state.vz, world: rw.world };
           if (pressed('cloak')) wear(!cloaked);
           // (a room standing in the world, the Astronomy Tower’s top: the grounds go on round it)
