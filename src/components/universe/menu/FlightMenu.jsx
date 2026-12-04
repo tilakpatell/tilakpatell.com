@@ -16,7 +16,7 @@ import Face from '../Faces';
 import { MENU_KEYS, MENU_OPEN_KEYS, MENU_TABS, dressFor } from './dress';
 import ShipTab from './ShipTab';
 import CargoTab from './CargoTab';
-import SettingsTab from './SettingsTab';
+import { useMenuSettings } from './useFlightMenu';
 import HelpTab from './HelpTab';
 import SiteTab from './SiteTab';
 import { withIcons } from './tabIcons';
@@ -52,6 +52,7 @@ import './dresses.css';
 //   mapKey: the page's Map tab is its nav map, and M is its key (open, M goes to it, and M again shuts the menu)
 //   paused: the world is frozen behind the menu (offline), or flies on (online): the head says which
 
+const SettingsTab = lazy(() => import('./SettingsTab'));
 const OnlineTab = lazy(() => import('./OnlineTab'));
 const TABS = withIcons(MENU_TABS); // (a phone's tab bar draws each tab's picture)
 const PAGES = ['overview', ...HANGAR_TABS];
@@ -59,6 +60,7 @@ const PAGE_LABEL = { overview: 'Overview', ...TAB_LABEL };
 const typingIn = (el) => el instanceof HTMLElement && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox'));
 
 export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, build = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, lastBuild = null, saves = null, dropped = null, onApply, onSell, onShip = null, online = null, hold = null, acts = null, onFly = null, mapKey = false, paused = true }) {
+  const settings = useMenuSettings(enabled, onOpen);
   const crew = crewById(ship);
   const { economy, market, record, version } = useEconomy({ ask: open });
   const { unlocked } = useAchievements();
@@ -143,7 +145,11 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
       </Suspense>
     ),
     // (the flight settings and what the thumbs gave up are a ship's: with none, the tab says so)
-    settings: <SettingsTab controls={crew ? controls : null} onControls={onControls} onLeave={away} acts={crew ? acts : null} universeGraphics={where === 'universe'} />,
+    settings: (
+      <Suspense fallback={null}>
+        <SettingsTab {...settings} controls={crew ? controls : null} onControls={onControls} onLeave={away} acts={crew ? acts : null} />
+      </Suspense>
+    ),
     help: <HelpTab route={route} onLeave={away} />,
     site: <SiteTab where={where} onLeave={away} />,
   };

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { guideDetail, isPaletteKey, openParty } from './palette';
+import { guideDetail, isPaletteKey, openParty, openSettings } from './palette';
 
 describe('the palette’s key', () => {
   it('is ⌘K or Ctrl K, whichever case', () => {
@@ -49,5 +49,22 @@ describe('opening the party', () => {
     openParty();
     openParty(new Event('click'));
     expect(got).toEqual([null, null]);
+  });
+});
+
+describe('opening settings', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('lets a gameplay menu handle a settings request, including a link to a section', () => {
+    const win = new EventTarget();
+    const requests = [];
+    win.addEventListener('tp:settings', (event) => {
+      event.preventDefault();
+      requests.push([event.defaultPrevented, event.detail]);
+    });
+    vi.stubGlobal('window', win);
+    openSettings(new Event('click'));
+    openSettings({ at: 'device' });
+    expect(requests).toEqual([[true, null], [true, { at: 'device' }]]);
   });
 });

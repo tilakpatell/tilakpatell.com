@@ -18,7 +18,9 @@ export default function SettingsHost() {
   const close = useCallback(() => setOpen(null), []);
   useEffect(() => {
     applyMotion(read().motion);
-    const onOpen = (e) => setOpen({ at: typeof e.detail?.at === 'string' ? e.detail.at : null });
+    const onOpen = (e) => {
+      setOpen(e.defaultPrevented ? null : { at: typeof e.detail?.at === 'string' ? e.detail.at : null });
+    };
     window.addEventListener('tp:settings', onOpen);
     return () => window.removeEventListener('tp:settings', onOpen);
   }, []);

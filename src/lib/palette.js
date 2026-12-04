@@ -26,7 +26,7 @@ export const shortcutLabel = () =>
 // read as the guide's tab is, so a click handed straight to onClick isn't one.
 export const openSettings = (opts) => {
   const at = typeof opts?.at === 'string' ? opts.at : null;
-  window.dispatchEvent(at ? new CustomEvent('tp:settings', { detail: { at } }) : new Event('tp:settings'));
+  window.dispatchEvent(new CustomEvent('tp:settings', { detail: at ? { at } : null, cancelable: true }));
 };
 
 // Opens the party dialog (universe/online/PartyHost.jsx, always up inside
