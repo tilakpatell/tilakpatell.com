@@ -28,7 +28,7 @@ import * as THREE from 'three';
 import { clone as cloneRig } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { gltfLoader } from '../../lib/three/gltf';
 import { createAnimator } from '../../lib/three/animator';
-import { borrowClips, faceForward, heading, loadClip, retarget } from '../../lib/three/clipLibrary';
+import { borrowClips, faceForward, heading, loadClip, restOf, retarget } from '../../lib/three/clipLibrary';
 import { breathe } from '../../lib/three/gait';
 import { REACTIONS, createReactions } from '../../lib/ai/react';
 import { seeded } from '../../lib/seeded';
@@ -162,7 +162,10 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
   let borrowed = null;
   // each figure's own copies of them: made for its hips and turned to face
   // where its walk does, once a figure (every copy of it shares them)
-  const made = new Map(); // id -> { clips, hipsY, up, ahead }
+  // (and how the figure's own back, neck and head rest, so a clip keeps them
+  // as they were modelled: Rick's stoop isn't theirs, and Toby's head bone
+  // lies on its side)
+  const made = new Map(); // id -> { clips, hipsY, up, rest }
   const clipsFor = (id, model) => {
     if (!borrowed) return null;
     if (made.has(id)) return made.get(id);
@@ -173,11 +176,12 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
       // (up, in the space the hips turn in, as meshyCast.js finds it)
       const up = new THREE.Vector3(0, 1, 0).applyQuaternion(hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
       const hipsY = hips.position.y;
+      const rest = restOf(model.scene);
       const own = {};
-      for (const [n, c] of Object.entries(borrowed)) if (c) own[n] = retarget(c, hipsY, c.userData.hips);
+      for (const [n, c] of Object.entries(borrowed)) if (c) own[n] = retarget(c, hipsY, c.userData.hips, rest);
       const ahead = heading(own.walk, up);
       if (ahead != null) for (const [n, c] of Object.entries(own)) if (n !== 'walk') faceForward(c, up, ahead);
-      got = { clips: own, hipsY, up };
+      got = { clips: own, hipsY, up, rest };
     }
     made.set(id, got);
     return got;
@@ -361,7 +365,7 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
     // ── on clips: an animator of its own, its stride measured where it
     // stands now (the figure's size set, its soles on the floor) ──
     const mine = onClips && pose === 'stand' ? clipsFor(id, model) : null;
-    const anim = mine ? createAnimator(rig, { clips: mine.clips, hipsY: mine.hipsY, up: mine.up, key: `office:${id}:${scale.toFixed(4)}`, seed, unit: 1 }) : null;
+    const anim = mine ? createAnimator(rig, { clips: mine.clips, hipsY: mine.hipsY, up: mine.up, rest: mine.rest, key: `office:${id}:${scale.toFixed(4)}`, seed, unit: 1 }) : null;
     if (anim) animators.push(anim);
     const motion = createMotion();
     const reactions = createReactions(REACTIONS, { rand: seeded(seed ^ 0x5bd1e995) });

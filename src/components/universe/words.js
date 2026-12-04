@@ -36,6 +36,13 @@ export const NAV = {
   homeJammed: 'Jumping home once you’ve shaken off the hunters', // (pressed while hunters jam it: JAMMED)
 };
 
+// The way home out of a pocket of space (the Curve, reached by portal): the
+// flight HUD's mark and U, as the galaxy's gate home has them.
+export const WAY_HOME = {
+  name: 'Home',
+  label: 'The portal home · back to the universe',
+};
+
 // The flight round every stop, nearest first (not "the tour": that is the
 // site's own tour of its pages).
 export const FLY_PAST = {
@@ -211,6 +218,9 @@ export const SIGNS = {
   portal: 'Portal gun: straight there.',
   lab: (name) => `The lab: one more ${name.toLowerCase()}.`,
   seized: (fine) => `Contraband found in the open and taken${fine ? `, and a fine of ${fine.toLocaleString('en-GB')} ¢` : ''}.`,
+  // a patrol's scan in flight (signatures/'s patrolScan)
+  patrolSeized: (fine) => `A patrol scanned the hold: contraband taken${fine ? `, and a fine of ${fine.toLocaleString('en-GB')} ¢` : ''}.`,
+  patrolClean: 'A patrol scanned the hold and found nothing.',
   podTaken: (n, more) => `Cargo pod: ${n} aboard${more ? '; the hold’s full, the rest left in it' : ''}.`,
   podLeft: 'Your cargo’s in a pod where you went down. Fly back to it and press E.',
 };

@@ -4,8 +4,7 @@
 // wormhole's throw, a side picked in a battle. Pure data, in each crew's own
 // voice (crews.js's speakers, or 'comms': a voice on the radio that isn't
 // one of the crew). crews.js's linesFor reads it after a crew's own events
-// rows, which win; the war front's `battle` there keeps its own lines by
-// what came (`sub`), so a battle out here says its own with the `sub` 'out'.
+// rows, which win.
 //
 // EVENT_LINES: { [crew id]: { [event id]: [[speaker, text], …] } }
 

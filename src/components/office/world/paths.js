@@ -21,10 +21,79 @@
 import { pushOut } from '../../middleearth/towns/walker';
 import { AMBLES, COLLIDERS, SEATS, WALLS } from './layout';
 
+// What's by a spot: the floor in metre squares, each with the colliders and
+// the walls within REACH of it, in the order their lists have them. A way
+// across the office asks of tens of thousands of spots whether a body stands
+// clear, and asked of every desk, chair and wall on the floor each time, one
+// way took up to half a second, in the frame somebody got up in. A thing
+// further than REACH from a spot can't touch a body narrower than that
+// there, so the answer is the one the whole lists give. Kept by the lists
+// themselves (they're the layout's, never changed once made).
+const REACH = 0.6;
+const SQUARE = 1;
+const SPAN = 4096; // (squares either way of the middle: far past any floor)
+const squareOf = (x, z) => (Math.floor(x / SQUARE) + SPAN) * 2 * SPAN + Math.floor(z / SQUARE) + SPAN;
+const NOTHING = { colliders: [], walls: [] };
+const floors = new WeakMap(); // colliders → WeakMap(walls → Map(square → { colliders, walls }))
+function floorOf(colliders, walls) {
+  let byWalls = floors.get(colliders);
+  if (!byWalls) floors.set(colliders, (byWalls = new WeakMap()));
+  let floor = byWalls.get(walls);
+  if (floor) return floor;
+  floor = new Map();
+  const lay = (list, item, x0, x1, z0, z1) => {
+    for (let i = Math.floor((x0 - REACH) / SQUARE); i <= Math.floor((x1 + REACH) / SQUARE); i++)
+      for (let k = Math.floor((z0 - REACH) / SQUARE); k <= Math.floor((z1 + REACH) / SQUARE); k++) {
+        const key = squareOf(i * SQUARE, k * SQUARE);
+        if (!floor.has(key)) floor.set(key, { colliders: [], walls: [] });
+        floor.get(key)[list].push(item);
+      }
+  };
+  for (const c of colliders) {
+    // (a box by the circle round it, however it's turned)
+    const r = c.kind === 'circle' ? c.r : Math.hypot(c.w, c.d) / 2;
+    lay('colliders', c, c.x - r, c.x + r, c.z - r, c.z + r);
+  }
+  for (const w of walls) {
+    const thick = w[4] ?? 0.08;
+    lay('walls', w, Math.min(w[0], w[2]) - thick, Math.max(w[0], w[2]) + thick, Math.min(w[1], w[3]) - thick, Math.max(w[1], w[3]) + thick);
+  }
+  byWalls.set(walls, floor);
+  return floor;
+}
+
+// whether a body at a spot is within reach of any of these at all: the
+// walker's own measures (pushOut's), with nothing made along the way. Most
+// spots asked about touch nothing, and are clear without being pushed.
+function touches(x, z, rad, by) {
+  for (const c of by.colliders) {
+    if (c.kind === 'circle') {
+      if (Math.hypot(x - c.x, z - c.z) < c.r + rad) return true;
+      continue;
+    }
+    const t = c.turn || 0;
+    const dx = x - c.x;
+    const dz = z - c.z;
+    const lx = dx * Math.cos(t) - dz * Math.sin(t);
+    const lz = dx * Math.sin(t) + dz * Math.cos(t);
+    if (Math.hypot(Math.max(Math.abs(lx) - c.w / 2, 0), Math.max(Math.abs(lz) - c.d / 2, 0)) < rad) return true;
+  }
+  for (const w of by.walls) {
+    const dx = w[2] - w[0];
+    const dz = w[3] - w[1];
+    const t = Math.max(0, Math.min(1, ((x - w[0]) * dx + (z - w[1]) * dz) / (dx * dx + dz * dz || 1)));
+    if (Math.hypot(x - (w[0] + t * dx), z - (w[1] + t * dz)) < rad + (w[4] ?? 0.08)) return true;
+  }
+  return false;
+}
+
 export const isFree = (x, z, radius, colliders = COLLIDERS, walls = WALLS) => {
+  // (a body too wide for the squares' reach is tried against everything)
+  const by = radius + 0.01 <= REACH ? (floorOf(colliders, walls).get(squareOf(x, z)) ?? NOTHING) : { colliders, walls };
+  if (!touches(x, z, radius, by)) return true;
   // (a point at a circle's very middle isn't pushed anywhere: it's in it all the same)
-  for (const c of colliders) if (c.kind === 'circle' && Math.hypot(x - c.x, z - c.z) < c.r + radius - 1e-6) return false;
-  const [px, pz] = pushOut(x, z, radius, colliders, walls);
+  for (const c of by.colliders) if (c.kind === 'circle' && Math.hypot(x - c.x, z - c.z) < c.r + radius - 1e-6) return false;
+  const [px, pz] = pushOut(x, z, radius, by.colliders, by.walls);
   return Math.hypot(px - x, pz - z) < 1e-4;
 };
 
@@ -41,7 +110,12 @@ export function freeNear(p, { radius = 0.26, colliders = COLLIDERS, walls = WALL
 }
 
 export const seatYaw = (seat) => seat.turn + Math.PI + ((seat.i % 5) - 2) * 0.08;
-export const collidersFor = (seat) => COLLIDERS.filter((c) => !(c.kind === 'circle' && Math.hypot(c.x - seat.chair.x, c.z - seat.chair.z) < 0.01));
+// (one list a seat, so what's by a spot is worked out for it once: floorOf)
+const without = new WeakMap();
+export const collidersFor = (seat) => {
+  if (!without.has(seat)) without.set(seat, COLLIDERS.filter((c) => !(c.kind === 'circle' && Math.hypot(c.x - seat.chair.x, c.z - seat.chair.z) < 0.01)));
+  return without.get(seat);
+};
 const STAND = 0.2; // metres ahead of the chair's middle, the feet of someone getting up out of it
 const SIDE = 0.62; // metres to the chair's side, stepping round it
 const BEHIND = 0.5; // metres behind its middle, the way starts
@@ -212,7 +286,7 @@ export function amblePaths() {
     const d = Math.hypot(dx, dz) || 1;
     const from = { x: seat.chair.x + (dx / d) * 0.25, z: seat.chair.z + (dz / d) * 0.25 };
     // (the ambler's own chair isn't in their way: they're getting out of it)
-    const colliders = COLLIDERS.filter((c) => !(c.kind === 'circle' && Math.hypot(c.x - seat.chair.x, c.z - seat.chair.z) < 0.01));
+    const colliders = collidersFor(seat);
     const path = findPath(from, a.to, { colliders, walls: WALLS, radius: 0.26, bounds });
     return { ...a, from, face: a.to.face, path };
   });

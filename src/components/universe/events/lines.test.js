@@ -6,8 +6,7 @@ import { EVENT_LINES } from './lines';
 
 const NEW = ['waylay', 'stranded', 'battle', 'derelict', 'wormhole', 'cometpass', 'stormfront', 'bloom', 'trader', 'migration', 'tidal', 'treasure', 'smuggler'];
 const MORE = ['saved', 'thrown', 'picked'];
-// (the war front's `battle` in crews.js keeps its own lines by `sub`; a
-// battle out there says its own with `sub` 'out')
+// (a battle out there is said with `sub` 'out', as playFar.js sends it)
 const SUB = { battle: 'out' };
 
 describe('what the crews say when something happens out there', () => {
@@ -30,9 +29,9 @@ describe('what the crews say when something happens out there', () => {
     for (const crew of CREWS) {
       expect(linesFor(crew, 'event', 'convoy'), crew.id).toBe(crew.events.convoy);
       expect(linesFor(crew, 'event', 'distress'), crew.id).toBe(crew.events.distress);
-      // (the war front's battle, by its own subs, and with none)
-      for (const sub of Object.keys(crew.events.battle)) expect(linesFor(crew, 'event', 'battle', sub), `${crew.id} ${sub}`).toBe(crew.events.battle[sub]);
-      expect(linesFor(crew, 'event', 'battle'), crew.id).toBe(crew.events.battle.front);
+      // (a battle is the director's alone now, said as it is with its `sub` or with none)
+      expect(linesFor(crew, 'event', 'battle', 'out'), crew.id).toBe(EVENT_LINES[crew.id].battle);
+      expect(linesFor(crew, 'event', 'battle'), crew.id).toBe(EVENT_LINES[crew.id].battle);
       expect(linesFor(crew, 'event', 'nothing'), crew.id).toBeNull();
     }
   });

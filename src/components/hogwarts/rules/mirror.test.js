@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { EVERY, mirrorDue, waterPoints, waterSeen } from './mirror';
+import { EVERY, cutFrom, mirrorDue, waterPoints, waterSeen } from './mirror';
 import { heightAt } from '../world/terrain';
 
 // a lake south of z = 0 and dry land north of it
@@ -41,5 +41,21 @@ describe('the lake’s mirror, drawn when there is water to see', () => {
     const g = heightAt(196, -14);
     expect(g).toBeGreaterThan(5);
     expect(typeof waterSeen(lake, planesOf([196, g + 1.7, -14], [40, 70, -30]))).toBe('boolean');
+  });
+});
+
+describe('a cut under the mirror', () => {
+  it('knows the eye has jumped, so the picture kept is not fresh', () => {
+    const a = { at: [0, 2, 0], dir: [0, 0, -1] };
+    // (a boat's glide or a walk between two drawings: the same view)
+    expect(cutFrom(a, { at: [0, 2, -0.2], dir: [0.02, 0, -1] })).toBe(false);
+    // (a cut: somewhere else, or turned away)
+    expect(cutFrom(a, { at: [40, 3, 10], dir: [0, 0, -1] })).toBe(true);
+    expect(cutFrom(a, { at: [0, 2, 0], dir: [1, 0, 0] })).toBe(true);
+    // (nothing drawn yet)
+    expect(cutFrom(null, a)).toBe(true);
+    // (and on high a cut draws now, whatever the count)
+    expect(mirrorDue(1, 'high', true, !cutFrom(a, { at: [40, 3, 10], dir: [0, 0, -1] }))).toBe(true);
+    expect(mirrorDue(1, 'high', true, !cutFrom(a, a))).toBe(false);
   });
 });

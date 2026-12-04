@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pushOut } from '../../middleearth/towns/walker';
 import { AMBLES, COLLIDERS, SEATS, WALLS } from './layout';
-import { amblePaths, findPath } from './paths';
+import { amblePaths, collidersFor, findPath, isFree } from './paths';
 
 const free = (p, r = 0.3, colliders = COLLIDERS) => {
   const [x, z] = pushOut(p.x, p.z, r, colliders, WALLS);
@@ -58,5 +58,45 @@ describe('the office amblers', () => {
       }
       expect(length(a.path)).toBeLessThan(40);
     }
+  });
+});
+
+describe('whether a body stands clear', () => {
+  // the question as it was asked before the floor was laid out in squares:
+  // of every collider and wall there is
+  const plain = (x, z, r, colliders, walls) => {
+    for (const c of colliders) if (c.kind === 'circle' && Math.hypot(x - c.x, z - c.z) < c.r + r - 1e-6) return false;
+    const [px, pz] = pushOut(x, z, r, colliders, walls);
+    return Math.hypot(px - x, pz - z) < 1e-4;
+  };
+
+  it('is answered by what’s near a spot exactly as by everything on the floor', () => {
+    const lists = [COLLIDERS, collidersFor(SEATS[0]), collidersFor(SEATS[SEATS.length - 1])];
+    let clear = 0;
+    let n = 0;
+    for (const colliders of lists)
+      for (const r of [0.22, 0.26, 0.3])
+        for (let x = -15; x <= 15; x += 0.23)
+          for (let z = -8.5; z <= 8.5; z += 0.19) {
+            const want = plain(x, z, r, colliders, WALLS);
+            if (isFree(x, z, r, colliders, WALLS) !== want) throw new Error(`at ${x.toFixed(2)}, ${z.toFixed(2)} (a body ${r} wide): ${want} of everything, ${!want} of what’s near`);
+            clear += want;
+            n += 1;
+          }
+    // (the floor is neither all clear nor all taken: both answers were asked for)
+    expect(clear).toBeGreaterThan(n * 0.2);
+    expect(clear).toBeLessThan(n * 0.9);
+  });
+
+  it('tries a body wider than the squares reach against everything', () => {
+    const post = [{ kind: 'circle', x: 0, z: 0, r: 0.2 }];
+    expect(isFree(1.5, 0, 1.4, post, [])).toBe(false);
+    expect(isFree(1.7, 0, 1.4, post, [])).toBe(true);
+    expect(isFree(0, 1.2, 1.2, [], [[-3, 0, 3, 0, 0.1]])).toBe(false);
+  });
+
+  it('keeps one list of colliders a seat', () => {
+    expect(collidersFor(SEATS[0])).toBe(collidersFor(SEATS[0]));
+    expect(collidersFor(SEATS[0]).length).toBe(COLLIDERS.length - 1);
   });
 });
