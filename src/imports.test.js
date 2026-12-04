@@ -23,19 +23,32 @@ function walk(dir, out = []) {
   return out;
 }
 
+// A folder's files, read once: every relative import under src asks twice
+// (a disk that minds case and one that doesn't), and reading each afresh
+// took the walk past the test's 5 s on a busy runner. null: no such folder.
+const listed = new Map();
+function filesIn(dir) {
+  if (!listed.has(dir)) {
+    let names = null;
+    try {
+      names = readdirSync(dir).filter((n) => statSync(join(dir, n)).isFile());
+    } catch {
+      names = null;
+    }
+    listed.set(dir, names);
+  }
+  return listed.get(dir);
+}
+
 // The file a relative import finds, on a disk that minds case or one that doesn't.
 function find(specifier, from, caseBlind) {
   const want = resolve(dirname(from), specifier.replace(/\?.*$/, ''));
   const dir = dirname(want);
   const name = caseBlind ? basename(want).toLowerCase() : basename(want);
-  let names;
-  try {
-    names = readdirSync(dir);
-  } catch {
-    return null;
-  }
+  const names = filesIn(dir);
+  if (!names) return null;
   for (const ext of EXTENSIONS) {
-    const hit = names.find((n) => (caseBlind ? n.toLowerCase() : n) === name + ext && statSync(join(dir, n)).isFile());
+    const hit = names.find((n) => (caseBlind ? n.toLowerCase() : n) === name + ext);
     if (hit) return join(dir, hit);
   }
   return null;
