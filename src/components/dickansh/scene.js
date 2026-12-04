@@ -33,6 +33,7 @@ import { createHallWalk } from './hallwalk';
 
 const WARP = 2.3; // seconds, into the portal
 const BLOOM = 0.32; // the glow's strength, only over what's brighter than white
+const BLOOM_MAX_SIDE = 640; // pixels in the largest blur target
 const ARRIVE = 1.6; // seconds of the field of view settling after it
 const FOV = 50;
 const VIEWS = {
@@ -40,6 +41,14 @@ const VIEWS = {
   universe: { target: new THREE.Vector3(0, 2.2, 0), yaw: 0.6, pitch: 0.34, dist: 50, yawMax: Infinity, pitchMin: 0.04, pitchMax: 1.25, distMin: 6, distMax: 95 },
 };
 const angleTo = (from, to) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from));
+
+class WorldBloomPass extends UnrealBloomPass {
+  setSize(w, h) {
+    // UnrealBloomPass halves these dimensions for its first blur level.
+    const scale = Math.min(1, (2 * BLOOM_MAX_SIDE) / Math.max(w, h));
+    super.setSize(Math.max(1, w * scale), Math.max(1, h * scale));
+  }
+}
 
 export async function create(canvas, ctx) {
   const gl = createRenderer(canvas, { alpha: false, ratio: 2, toneMapping: THREE.ACESFilmicToneMapping, exposure: 0.88, onLost: ctx.onLost, onSlow: ctx.onSlow, guard: { invalidate: ctx.invalidate } });
@@ -69,11 +78,18 @@ export async function create(canvas, ctx) {
   const walk = createHallWalk({ hall: uni.hall, camera, scene: uni.scene, reduced: Boolean(ctx.reduced) });
   const composer = new EffectComposer(renderer);
   const pass = new RenderPass(gate.scene, camera);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), BLOOM, 0.4, 1.4);
+  const bloom = new WorldBloomPass(new THREE.Vector2(256, 256), BLOOM, 0.4, 1.4);
+  const output = new OutputPass();
   composer.addPass(pass);
   composer.addPass(bloom);
-  composer.addPass(new OutputPass());
-  const size = { w: 1, h: 1, ratio: gl.ratio };
+  composer.addPass(output);
+  composer.setPixelRatio(1); // size the compositor from the actual drawing buffer
+  const drawn = new THREE.Vector2();
+  const sizePost = () => {
+    const { x, y } = renderer.getDrawingBufferSize(drawn);
+    composer.setSize(x, y);
+  };
+  let ratio = gl.ratio;
 
   // the camera: an orbit round a target, every part eased toward its goal
   let mode = 'gate';
@@ -346,12 +362,9 @@ export async function create(canvas, ctx) {
       return frames;
     },
     resize(w, h) {
-      size.w = w;
-      size.h = h;
       gl.setSize(w, h);
-      composer.setPixelRatio(gl.ratio);
-      composer.setSize(w, h);
-      bloom.resolution.set(w * 0.5, h * 0.5);
+      ratio = gl.ratio;
+      sizePost();
       camera.aspect = w / Math.max(1, h);
       camera.updateProjectionMatrix();
     },
@@ -369,10 +382,9 @@ export async function create(canvas, ctx) {
       const dt = Math.min(0.05, ms / 1000);
       const wall = Math.min(0.25, ms / 1000); // the crossing keeps to the clock, however slow the frames
       const t = now / 1000;
-      if (gl.ratio !== size.ratio) {
-        size.ratio = gl.ratio;
-        composer.setPixelRatio(gl.ratio);
-        composer.setSize(size.w, size.h);
+      if (gl.ratio !== ratio) {
+        ratio = gl.ratio;
+        sizePost();
       }
       idle += dt;
       if (mode === 'gate' || mode === 'warp') gate.update(dt, t);
@@ -440,6 +452,7 @@ export async function create(canvas, ctx) {
       pmrem.dispose();
       composer.dispose?.();
       bloom.dispose?.();
+      output.dispose();
       gl.dispose();
     },
   };
