@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CREWS } from '../crews';
-import { DRESSES, GROUND_TABS, MENU_KEYS, MENU_TABS, dressFor, flightQuiet, readGroundTab, readMenuTab } from './dress';
+import { PICK_A_SHIP } from '../words';
+import { DRESSES, GROUND_TABS, MENU_KEYS, MENU_TABS, dressFor, flightQuiet, lookActs, readGroundTab, readMenuTab } from './dress';
 
 describe('the flight menu’s rules', () => {
   it('dresses the menu as the crew flying, and in the house glass with no ship', () => {
@@ -31,13 +32,11 @@ describe('the flight menu’s rules', () => {
     expect(readGroundTab(undefined)).toBe('world');
   });
 
-  it('is quiet with a ship from the loading on, and never with no ship or no 3D', () => {
-    expect(flightQuiet('xwing', 'live')).toBe(true);
-    expect(flightQuiet('xwing', 'loading')).toBe(true);
-    expect(flightQuiet('xwing', 'flat')).toBe(false);
-    expect(flightQuiet(null, 'live')).toBe(false);
-    expect(flightQuiet(null, 'loading')).toBe(false);
-    expect(flightQuiet('xwing', undefined)).toBe(false);
+  it('is quiet from the loading on, with a ship or with the camera, and never with no 3D', () => {
+    expect(flightQuiet('live')).toBe(true);
+    expect(flightQuiet('loading')).toBe(true);
+    expect(flightQuiet('flat')).toBe(false);
+    expect(flightQuiet(undefined)).toBe(false);
   });
 
   it('keeps the tab last open, and the Ship tab for anything else', () => {
@@ -45,5 +44,24 @@ describe('the flight menu’s rules', () => {
     expect(readMenuTab('online')).toBe('online');
     expect(readMenuTab('shipyard')).toBe('ship');
     expect(readMenuTab(undefined)).toBe('ship');
+  });
+
+  it('gives the camera, with no ship, one line at the foot: the map and a ship, or the way into what it’s looking at and back', () => {
+    const ids = (p) => p.acts.map((a) => a.id);
+    // (nothing picked: how to look round, the map by its key and a ship to fly)
+    const round = lookActs({ where: 'universe' });
+    expect(round.sub).toMatch(/camera takes you there/);
+    expect(ids(round)).toEqual(['map', 'ship']);
+    expect(round.acts.map((a) => a.k)).toEqual(['M', 'H']);
+    expect(ids(lookActs({ where: 'galaxy' }))).toEqual(['map', 'ship']);
+    expect(lookActs({ where: 'galaxy' }).acts[0].verb).toBe('Plot a course');
+    // (a place with a way in: Enter goes in, Esc lets it go, as the panel's Go to and The whole universe did)
+    const marvel = lookActs({ where: 'universe', picked: { name: 'Marvel', goIn: true } });
+    expect(marvel.sub).toBe(null);
+    expect(marvel.acts.map((a) => `${a.k} ${a.verb}${a.thing ? ` · ${a.thing}` : ''}`)).toEqual(['Enter Go in · Marvel', 'Esc Back']);
+    // (one only a ship flies out to: its name, a ship, and back)
+    const far = lookActs({ where: 'universe', picked: { name: 'Aurelia', goIn: false } });
+    expect(far.sub).toBe(`Aurelia: ${PICK_A_SHIP[0].toLowerCase()}${PICK_A_SHIP.slice(1)}`);
+    expect(ids(far)).toEqual(['ship', 'back']);
   });
 });
