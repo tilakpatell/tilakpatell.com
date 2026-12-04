@@ -42,9 +42,12 @@ export function createBackdrop({ low }) {
   }
   ground.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
   ground.computeVertexNormals();
-  const texture = new THREE.TextureLoader().load('/hq/tex/forest-floor/color-512.webp');
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.colorSpace = THREE.SRGBColorSpace;
+  let texture = null;
+  if (typeof document !== 'undefined') {
+    texture = new THREE.TextureLoader().load('/hq/tex/forest-floor/color-512.webp');
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.colorSpace = THREE.SRGBColorSpace;
+  }
   const soil = new MeshStandardNodeMaterial({ map: texture, vertexColors: true, roughness: 1 });
   const land = new THREE.Mesh(ground, soil);
   land.renderOrder = 1;
@@ -110,7 +113,7 @@ export function createBackdrop({ low }) {
       kit.dispose();
       ground.dispose();
       soil.dispose();
-      texture.dispose();
+      texture?.dispose();
       group.removeFromParent();
     },
   };
