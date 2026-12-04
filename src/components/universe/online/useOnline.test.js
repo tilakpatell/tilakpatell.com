@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // (what useOnline.js reads the ship and the wallet from, stood in for: only
 // the chat’s count is tested here, and the real ones bring the crews and the
 // wallet, a second’s import)
-vi.mock('../EconomyProvider', () => ({ useEconomy: () => ({ marks: () => null }) }));
+vi.mock('../useWallet', () => ({ useWallet: () => ({ marks: () => null, changes: { subscribe: () => () => {} } }), useWalletValue: (read) => read({ economy: null, market: null, record: null }) }));
 vi.mock('../shipyard/build', () => ({ HULL_KEY: 'hull', readHulls: () => ({}) }));
 vi.mock('../../rickmorty/wardrobe/looks', () => ({ LOOK_KEY: 'looks', readLooks: () => ({}) }));
 vi.mock('../outfit', () => ({ LOADOUT_KEY: 'loadout', STOCK_LOADOUT: {}, readLoadouts: () => ({}) }));

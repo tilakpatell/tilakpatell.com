@@ -19,6 +19,11 @@ import { isMate } from '../../universe/shared/online';
 // (their id's the same in every room),
 // and while the world's up the site draws no page pointers over it, unless
 // it's part of a page you scroll (`pointers`, the Middle-earth map).
+// While it's up, the town is also how the site's expansions know how far off
+// the others stand (the link's sensor, universe/online/expansions/link.js:
+// tag is played by it), and it has tag look PLAY_MS apart, so a catch isn't
+// a second late.
+const PLAY_MS = 250;
 export function useTravellers(town, up, { bound, motion, pointers = false } = {}) {
   const online = useOnline();
   const on = Boolean(online?.on && online.name);
@@ -53,6 +58,18 @@ export function useTravellers(town, up, { bound, motion, pointers = false } = {}
       link = createTravellers({ town, name: nameRef.current, ...(bound ? { bound } : {}), motion: Boolean(motion), hidden, ally, quip, ...relay });
       ref.current = link;
     });
+    // (how far off the others stand, for the site's games: asked of whichever link is up now)
+    let sensed = null; // { x, off }: the site's link the sensor is in, and the way out of it
+    const sense = () => {
+      const x = clientRef.current?.x ?? null;
+      if (sensed?.x === x) return;
+      sensed?.off();
+      sensed = x && link ? { x, off: x.sense({ near: (id) => link.near(id) }) } : null;
+    };
+    const play = setInterval(() => {
+      sense();
+      sensed?.x.poke('tag');
+    }, PLAY_MS);
     // closing the tab: out of the room at once
     const bye = () => link?.leave();
     window.addEventListener('pagehide', bye);
@@ -64,6 +81,8 @@ export function useTravellers(town, up, { bound, motion, pointers = false } = {}
     return () => {
       gone = true;
       clearInterval(tick);
+      clearInterval(play);
+      sensed?.off();
       window.removeEventListener('pagehide', bye);
       link?.leave();
       ref.current = null;

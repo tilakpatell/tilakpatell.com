@@ -14,7 +14,7 @@
 //   t), pod() → the cargo pod or null, setPod(pod | null), know(station, t),
 //   known() → [station] (newest first), wearOf(crew) → 0…1, setWear(crew, w,
 //   { quiet }) (ships/repairs.js's hull wear, kept beside the hold; quiet:
-//   saved but not told, as a fight wears it hit by hit), insuredOf(crew) →
+//   saved but not told), insuredOf(crew) →
 //   credits, insure(crew, worth), claim(crew) → the worth insured, cleared
 //   (sinks.js's: the hold insured at a dock, claimed when shot down), jobs() → [job] (contracts.js's, the
 //   deliveries taken on), addJob(job), dropJob(id), changed(), on(fn) → off, flush() }

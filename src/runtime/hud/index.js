@@ -6,7 +6,7 @@ import './cluster.css';
 import './pause.css';
 
 export { default as Hud } from './Hud.jsx'; // (named in full: ./hud.js is beside it)
-export { default as Menu, MenuItem } from './Menu';
+export { default as Menu, MenuItem, ViewItem } from './Menu';
 export { default as PauseMenu } from './PauseMenu.jsx';
 export { menuKey, readTab as readMenuTab, stepTab } from './pause.js';
 export { createPresence, FIGHT_MS, LOCK_MS } from './presence.js';

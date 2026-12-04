@@ -4,7 +4,6 @@ export const PACK = {
   pages: ['src/pages/Music.jsx'], // page modules: the build adds their JS/CSS chunks
   src: ['src/components/music', 'src/pages/Music.jsx'], // where its source is (files or folders, repo-relative): pack-check scans these
   urls: [
-    '/games/hdri/music-dusk.hdr',
     '/audio/tanpura-pluck.mp3',
     '/audio/harmonium.mp3',
     '/audio/sitar-listen.mp3',

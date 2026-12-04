@@ -7,7 +7,7 @@
 //
 // CATALOGUE_CARDS: { [kind]: { type, about, color, solid, far?, move?, land?, chart } }
 //   land(row) → boolean, for a kind you can land on (placeCard's `land`)
-//   chart: { shape: 'dot' | 'cloud' | 'hole' | 'star', priority }, for the map's marks
+//   chart: { shape: 'dot' | 'cloud' | 'hole' | 'star' | 'portal', priority }, for the map's marks
 // GIANT_FAR: how far off a gargantuan is listed (400,000: it's seen from across a sector)
 
 import { KINDS, rowAt, traitsOf } from '../../expanse/shared/gen';
@@ -43,8 +43,8 @@ export const CATALOGUE_CARDS = {
   protostar: card('protostar', { chart: STAR }),
   dwarf: card('dwarf', { chart: STAR }),
   quasar: card('quasar', { chart: Object.freeze({ shape: 'star', priority: 60 }) }),
-  // (parked outside its throat)
-  wormhole: card('wormhole', { chart: Object.freeze({ shape: 'hole', priority: 40 }) }),
+  // (parked outside its throat; on the chart a ring, as the way back is: the black hole's mark is a black hole's alone)
+  wormhole: card('wormhole', { chart: Object.freeze({ shape: 'portal', priority: 40 }) }),
   // (a gargantuan is on the sky from across a sector, so it's listed out to 400,000; parked
   // outside its whole extent)
   hole: card('hole', { far: GIANT_FAR, chart: Object.freeze({ shape: 'hole', priority: 80 }) }),

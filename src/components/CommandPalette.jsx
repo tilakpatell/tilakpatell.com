@@ -44,6 +44,7 @@ import { WORDS } from '../lib/words';
 import { TOUR_TIMES, openTour } from '../lib/tour';
 import { DESTINATIONS } from './universe/nav';
 import { byId as universeById } from './universe/universes';
+import { EXPANSIONS } from './universe/shared/online';
 import { IconDownload, IconSound, IconUniverse } from './icons';
 import { HQ_PALETTE } from './avengers/world/links';
 import '../styles/lazy/commandpalette.css';
@@ -99,6 +100,8 @@ export default function CommandPalette({ onClose }) {
       { id: 'a-settings', group: 'Actions', label: 'Settings', hint: 'Quality, sound, this device', keywords: 'settings preferences options quality graphics ultra high medium low performance fps sharpness resolution pixel ratio 3d sound volume music voices motion data download gpu device', icon: RiSettings3Line, run: openSettings },
       // the party's dialog (universe/online/PartyHost.jsx hears it), on its first tab or on quick chat; offline it offers the way online
       { id: 'a-party', group: 'Actions', label: WORDS.party, hint: 'Invite, chat, summon', keywords: 'party group team squad friends mates multiplayer online pilots players invite join leave leader summon follow chat message talk', icon: RiTeamLine, run: openParty },
+      // the things to do together, one entry a pack in the registry (universe/online/expansions/): each opens the party's Play tab
+      ...EXPANSIONS.map((x) => ({ id: `a-play-${x.id}`, group: 'Actions', label: `${WORDS.play}: ${x.name}`, hint: 'With whoever’s online', keywords: `play together game multiplayer online party friends ${x.name} ${x.blurb}`.toLowerCase(), icon: RiTeamLine, run: () => openParty({ tab: 'play' }) })),
       { id: 'a-quip', group: 'Actions', label: WORDS.quickChat, hint: 'A line over your ship', keywords: 'quick chat quip say emote hello thanks wave message multiplayer online bubble', icon: RiChat3Line, run: () => openParty({ tab: 'quick' }) },
       // the three tours, the same words kept so "tour" still finds them
       { id: 'a-tour-r', group: 'Actions', label: 'Take the hiring tour', hint: TOUR_TIMES.recruiter, keywords: 'tour help onboarding walkthrough new here first time show around how to get about start recruiter hire hiring work engineering', icon: RiCompass3Line, run: () => openTour({ audience: 'recruiter' }) },

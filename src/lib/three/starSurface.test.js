@@ -1,0 +1,60 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { NOISE } from './noiseGlsl';
+import { STAR_FRAG, STAR_SURFACE, STAR_VERT, createStarMaterial, starSeed, starTime } from './starSurface';
+
+describe('a star’s surface', () => {
+  it('is its own light in its own colour, over the bloom, tone mapped by no one', () => {
+    const m = createStarMaterial({ colour: '#ffb56c', seed: [3, 4, 5], glow: 3 });
+    expect(m.isShaderMaterial).toBe(true);
+    expect(m.toneMapped).toBe(false);
+    expect(m.transparent).toBe(false);
+    expect(m.uniforms.uColor.value.getHexString()).toBe(new THREE.Color('#ffb56c').getHexString());
+    expect(m.uniforms.uGlow.value).toBe(3);
+    expect(m.uniforms.uSeed.value.toArray()).toEqual([3, 4, 5]);
+    expect(m.uniforms.uTime.value).toBe(0);
+    m.dispose();
+  });
+
+  it('is one program for every star: the colour and the seed are uniforms, never text', () => {
+    const a = createStarMaterial({ colour: '#ffb56c', seed: starSeed('A') });
+    const b = createStarMaterial({ colour: '#aaccff', seed: starSeed('B'), glow: 2 });
+    expect(a.fragmentShader).toBe(b.fragmentShader);
+    expect(a.vertexShader).toBe(b.vertexShader);
+    expect(a.fragmentShader).toBe(STAR_FRAG);
+    expect(a.vertexShader).toBe(STAR_VERT);
+    a.dispose();
+    b.dispose();
+  });
+
+  it('draws with the site’s noise, each pattern gone before it would alias', () => {
+    expect(STAR_FRAG).toContain(NOISE);
+    for (const k of ['granules', 'grain']) expect(STAR_FRAG, k).toContain(`smoothstep(0.1, 0.45, foot * ${STAR_SURFACE[k].toFixed(1)})`);
+    // (the granules are finer than the cells, the grain finer again)
+    expect(STAR_SURFACE.granules).toBeGreaterThan(STAR_SURFACE.cells * 4);
+    expect(STAR_SURFACE.grain).toBeGreaterThan(STAR_SURFACE.granules * 2);
+    // (seen from its own radii away, whatever its size: the far disc it takes over from is flat)
+    expect(STAR_VERT).toContain('length(modelMatrix[0].xyz)');
+    expect(STAR_SURFACE.far[1]).toBeGreaterThan(STAR_SURFACE.far[0]);
+  });
+
+  it('gives a star its own stretch of the noise, the same every time', () => {
+    expect(starSeed('E:1,0:256')).toEqual(starSeed('E:1,0:256'));
+    expect(starSeed('E:1,0:256')).not.toEqual(starSeed('E:1,0:257'));
+    for (const id of ['', 'a', 'E:-3,7:12:c1']) for (const v of starSeed(id)) expect(Number.isInteger(v) && v >= 0 && v < 256, id).toBe(true);
+  });
+
+  // a clock in seconds since long ago, added to a point on a unit ball, leaves
+  // a 32-bit float nothing of the point: the noise went to slabs
+  it('keeps its clock small enough for a float to hold the surface too', () => {
+    expect(starTime(0)).toBe(0);
+    expect(starTime(12.5)).toBe(12.5);
+    expect(starTime(1.7e9 + 12.5)).toBeCloseTo((1.7e9 + 12.5) % STAR_SURFACE.wrap, 6);
+    for (const t of [-5, 1e12, 3599.9, NaN, undefined]) {
+      const x = starTime(t);
+      expect(x >= 0 && x < STAR_SURFACE.wrap, String(t)).toBe(true);
+    }
+    // (the fastest term: the grain's, nine times the boil; a float holds 1/1024 of a cell there)
+    expect(STAR_SURFACE.wrap * STAR_SURFACE.boil * 9).toBeLessThan(2 ** 24 / 1024);
+  });
+});

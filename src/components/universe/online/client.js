@@ -42,6 +42,15 @@
 // you (or behind) can tell you the roster at once. A member here is a mate
 // (peer.mate: mates.js’s isMate, spared as an ally is).
 //
+// Expansions (expansions/link.js, which this hands the room and admit as it
+// does the party's link): every pack in expansions/registry.js, a scavenger
+// hunt, tag, a ready check, pings, each its own action on the room with its
+// rules apart. This tells the link of each hello, each going, a second gone
+// and any change of your own place or party; `x` is its face for the page
+// (snapshot, act, sense, poke), and a line a pack has over a pilot comes from
+// quip(id) when no quick-chat line is showing, so whatever draws one draws
+// the other.
+//
 // The hunters after you are yours to fly (hunters.js), and the others see
 // them: while someone's in the same place, where they are goes out a few
 // times a second (pack), each pilot's come in as peer.hunters ({ at, list })
@@ -67,7 +76,9 @@
 //   ally(peerId, 'ask' | 'accept' | 'decline' | 'end'), block(peerId, on),
 //   party (partyLink.js's api: start, invite, accept, decline, leave, remove,
 //   promote, summon, say, quip, setFollow), quip(id) (the quick-chat line over
-//   a pilot now, yours too, or null), peers, takeShots(), leave() }
+//   a pilot now, yours too, or a pack's label over them, or null), x
+//   (expansions/link.js's: snapshot(), act(id, name, …args), sense(sensor),
+//   poke(id)), peers, takeShots(), leave() }
 // Events, to on(fn): { type: 'status' }, { type: 'roster' }, { type: 'feed',
 // text, tone }, { type: 'hit', from, damage }, { type: 'rammed', from, into,
 // at } (they flew into you: the closing speed believed, and where they
@@ -81,7 +92,8 @@
 // 'fight', from, msg } (another pilot's on the battle where you are), {
 // type: 'allied', id } (an alliance made with them), and the party's:
 // { type: 'party' }, { type: 'chat', line }, { type: 'summon', from, name,
-// where }, { type: 'quip', id, text } (partyLink.js).
+// where }, { type: 'quip', id, text } (partyLink.js), and { type: 'x', id }
+// (a pack's state changed: expansions/link.js).
 
 import { readBuildWire, writeBuild } from '../shipyard/build';
 import { EVERYONE, readLooks, writeLook } from '../../rickmorty/wardrobe/looks';
@@ -92,6 +104,8 @@ import { readSiege } from '../siege';
 import { readTally } from '../tally';
 import { NO_FACTIONS, factionsFrom } from './relations';
 import { createPartyLink } from './partyLink';
+import { createExpansionLink } from './expansions/link';
+import { EXPANSIONS } from './expansions/registry';
 import { isMate } from './mates';
 import { sideOf } from '../sides';
 
@@ -102,12 +116,13 @@ const SHOT_GAP = 100; // ms between shots sent (the fastest guns, the X-wing's, 
 const PILOTS = 32; // pilots kept track of, at most (each one flying sends ten bundles a second)
 const HEARTBEAT_MS = 15000; // a hello this often, so a pilot sitting still isn't dropped
 const QUIET_MS = 45000; // nothing from a pilot this long: they're gone
+const X_TICK_MS = 1000; // the expansions' clock: a pack's countdowns and beacons are counted in seconds
 const ALLY_AGAIN_MS = 60000; // after you turn someone down, how long before they may ask again
 // your level as it goes out (the wallet's: 1 till it's loaded)
 const levelOf = (lv) => (Number.isInteger(lv) && lv >= 1 ? lv : 1);
 const loadRoom = () => import('./nostr').then((m) => ({ joinRoom: m.joinAsVisitor }));
 
-export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build = null, looks = null, where = UNIVERSE, level = 1, marks = null, tiers = null, allies = null, party = null, load = loadRoom, now = () => performance.now() }) {
+export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build = null, looks = null, where = UNIVERSE, level = 1, marks = null, tiers = null, allies = null, party = null, expansions = EXPANSIONS, load = loadRoom, now = () => performance.now() }) {
   const self = { id: null, name: cleanName(name) ?? 'Pilot', kind, loadout: readLoadout(loadout), build: build ? readBuildWire(writeBuild(build)) : null, looks: looks ? readLooks(looks) : null, kills: 0, where, level: levelOf(level), tiers: readTiersWire(writeTiersWire(tiers)), marks, factions: factionsFrom(sideOf(kind), marks) };
   const peers = new Map();
   const listeners = new Set();
@@ -126,6 +141,8 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
   let lastCursor = -Infinity;
   let cursorLater = 0; // the last pointer of a quick move, sent once the gap's up
   let heartbeat = 0;
+  let xTimer = 0;
+  let x = null; // the expansions' link (made after the party's, which tells it of a party changed)
   let shots = [];
 
   const emit = (e) => {
@@ -163,8 +180,11 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
     emit(e) {
       emit(e);
       if (e.type === 'party' && send && fieldKey(link.helloField()) !== saidParty) send.hi(hello());
+      if (e.type === 'party') x?.self();
     },
   });
+  // the expansions' side (a party's pack reads the party as the link has it now)
+  x = createExpansionLink({ self, peers, party: () => link.snapshot().party, feed, emit, now, list: expansions });
   const same = (a, b) => Object.keys(STOCK_LOADOUT).every((slot) => a[slot] === b[slot]);
   const sameBuild = (a, b) => (a ? writeBuild(a).join() : '') === (b ? writeBuild(b).join() : '');
   const tiersKey = (t) => String(writeTiersWire(t) ?? '');
@@ -251,6 +271,7 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
     p.cur = null;
     p.shots.length = 0;
     link.blocked(p, on, muted);
+    if (on) x.gone(p.id);
     roster();
   };
 
@@ -276,6 +297,7 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
     if (allies?.isAlly(p.id)) allies.seenAlly(p.id, p.name);
     if (p.name && !p.blocked) feed(`${p.name} went offline`, 'info');
     link.gone(p);
+    x.gone(p.id);
     roster();
   };
   // anyone gone quiet is gone (a missed goodbye, or a tab that froze)
@@ -305,6 +327,7 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
     const war = action('war');
     const fight = action('fight');
     link.wire({ action, admit });
+    x.wire({ action, admit });
     link.setCrypt(typeof r.seal === 'function' && typeof r.open === 'function' ? { seal: r.seal, open: r.open } : null);
     send = {
       pack: (data) => pack.send(data).catch(() => {}),
@@ -364,6 +387,7 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
         if (p.ally === 'none' && madeWithMe(peerId)) setAlly(p, 'ask');
       }
       link.hello(p, data, first);
+      x.peer(p.id);
       if (changed) roster();
     };
     pose.onMessage = (data, { peerId }) => {
@@ -512,6 +536,7 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
       sweep();
       link.tick();
     }, HEARTBEAT_MS);
+    xTimer = setInterval(() => x.tick(), X_TICK_MS);
   };
 
   const setStatus = (s) => {
@@ -550,7 +575,9 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
     // your party: partyLink.js's api
     party: link.api,
     // the quick-chat line over a pilot now (yours too), or null: for wherever they're drawn
-    quip: (id) => link.quipOf(id),
+    quip: (id) => link.quipOf(id) ?? x.labelOf(id),
+    // the expansions: expansions/link.js's face for the page
+    x: { snapshot: () => x.snapshot(), act: (id, name, ...args) => x.act(id, name, ...args), sense: (sensor) => x.sense(sensor), poke: (id) => x.poke(id) },
     on(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
@@ -562,7 +589,7 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
       list.sort((a, b) => a.name.localeCompare(b.name));
       // (saved allies who aren't here, newest seen first)
       const away = (allies?.allies() ?? []).filter((a) => !peers.get(a.id)?.name).map(({ id, name, seen }) => ({ id, name, seen }));
-      return { status, self: { name: self.name, kind: self.kind, loadout: self.loadout, kills: self.kills, where: self.where, level: self.level, factions: self.factions }, peers: list, away, party: link.snapshot() };
+      return { status, self: { name: self.name, kind: self.kind, loadout: self.loadout, kills: self.kills, where: self.where, level: self.level, factions: self.factions }, peers: list, away, party: link.snapshot(), x: x.snapshot() };
     },
     setProfile({ name: n = self.name, kind: k = self.kind, loadout: l = self.loadout, build: b = self.build, looks: lk = self.looks, where: w = self.where, level: lv = self.level, marks: m = self.marks, tiers: tr = self.tiers } = {}) {
       const clean = cleanName(n) ?? self.name;
@@ -582,8 +609,11 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
       self.kind = k;
       self.loadout = fit;
       self.build = hull;
+      const moved = w !== self.where;
       self.where = w;
       if (!k) me = null;
+      // (your own packs first: what a pilot answers to the hello finds them already told)
+      if (moved) x.self();
       send?.hi(hello());
       roster();
     },
@@ -740,7 +770,9 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
       status = 'left';
       clearTimeout(cursorLater);
       clearInterval(heartbeat);
+      clearInterval(xTimer);
       offAllies?.();
+      x.dispose();
       link.dispose(); // (your party's kept for next time: leaving the room isn't leaving it)
       // (the saved allies here were last seen now)
       for (const p of peers.values()) if (allies?.isAlly(p.id)) allies.seenAlly(p.id, p.name);

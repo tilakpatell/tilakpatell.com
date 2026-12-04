@@ -93,7 +93,7 @@ describe('the flight’s face for the universe', () => {
     for (const m of MOONS.slice(0, 50)) expect(link.landable(m), m.id).toBe(true);
   });
 
-  it('reads a rogue world: a rocky one lands, a gas one doesn’t, and neither wears a map', async () => {
+  it('reads a rogue world: a rocky one lands and wears its map, a gas one does neither', async () => {
     const link = createFlightLink({ workers: pool, tier: 'mid' });
     const rock = rogueOf('rock');
     const gas = rogueOf('gas');
@@ -103,10 +103,15 @@ describe('the flight’s face for the universe', () => {
     expect(link.landable(rock)).toBe(true);
     expect(link.landable(gas)).toBe(false);
     for (const o of ROGUES) expect(link.landable(o), o.id).toBe(o.type !== 'gas');
-    // (no body to wear one: it's the lattice's ball)
-    expect(link.orbit(rock)).toBeNull();
+    // (a giant has no ground to bake; a rocky rogue is a body near, and wears its ground's map as a planet does)
+    expect(link.orbit(gas)).toBeNull();
     await settle();
     expect(pool.request).not.toHaveBeenCalled();
+    const o = link.orbit(rock);
+    expect(o.glow).toBe(false);
+    await settle();
+    expect(pool.request).toHaveBeenCalledTimes(1);
+    expect(pool.request.mock.calls[0][1]).toMatchObject({ row: rogueRowOf(rock.row, 'rock'), width: 256, height: 128 });
     expect(link.cover(rock)).toBe(varietyOf(link.rowFor(rock)).sky.cloudColour);
     expect(link.cover(rock)).toMatch(/^#[0-9a-f]{6}$/);
     const r = link.route(rock, { dir: dirOfLatLon(-20, 135), track: frameAt(dirOfLatLon(-20, 135)).north });

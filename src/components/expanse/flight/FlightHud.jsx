@@ -1,4 +1,7 @@
-import { Hud, Menu, MenuItem, Objective, PlayersChip, Prompt, Stick, Toast, TouchButton, far } from '../../../runtime/hud';
+import { useSyncExternalStore } from 'react';
+import { Hud, Menu, MenuItem, Objective, PlayersChip, Prompt, Stick, Toast, TouchButton, ViewItem, far } from '../../../runtime/hud';
+import { SEAT_WORDS, VIEW_WORDS } from '../../../lib/viewMode';
+import { firstNow, listen as onView, turn as turnView } from './viewNews';
 import { FOOT_WORDS } from '../../universe/shared/foot';
 import LifeLine from './LifeLine';
 import EventLine from './EventLine';
@@ -24,10 +27,20 @@ import FlightMap from './FlightMap';
 // touch the prompts are the buttons; parked, + lifts off and flies on, and
 // on foot the stick walks (named so) and the throttle is put away.
 //
+// The view (V: the chase or the cockpit, on foot over the shoulder or out of
+// their eyes) is the Menu's too, for a phone: the world and the item turn
+// the one store (./viewNews.js), read in a part of its own (ViewSwitch) so
+// the HUD itself keeps no state.
+//
 //   <FlightHud name way planets onPlanet toast numbers touch onStick onThrottle map shared onShared online landing onLanding />
 //   shared: { build, unbuild, others, allies } | null; onShared('build' | 'unbuild'); online: { on, onJoin }
 //   landing: { phase, can: { land, out, in, takeoff, leave }, back: { dist } | null, ship } | null;
 //   onLanding('land' | 'out' | 'board' | 'takeoff')
+function ViewSwitch({ walking }) {
+  const first = useSyncExternalStore(onView, firstNow, () => false);
+  return <ViewItem view={first ? 'first' : 'third'} onToggle={turnView} words={walking ? VIEW_WORDS : SEAT_WORDS} />;
+}
+
 export default function FlightHud({ name, way, planets = [], onPlanet, toast, numbers, touch = false, onStick, onThrottle, map = null, shared = null, onShared, online = null, landing = null, onLanding }) {
   const phase = landing?.phase ?? 'fly';
   const can = landing?.can ?? {};
@@ -56,6 +69,7 @@ export default function FlightHud({ name, way, planets = [], onPlanet, toast, nu
       tools={
         <Menu className="fly-menu" way={way}>
           {online && <PlayersChip item count={shared?.others ?? 0} allies={shared?.allies ?? 0} on={online.on} onJoin={online.onJoin} noun="pilots" />}
+          <ViewSwitch walking={phase === 'walk'} />
           {can.leave && <MenuItem onClick={() => onLanding('takeoff')}>{FOOT_WORDS.takeoff}</MenuItem>}
           {planets.map((p) => (
             <MenuItem key={p.id} onClick={() => onPlanet(p.id)}>
