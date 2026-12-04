@@ -124,8 +124,7 @@ import { orbits } from './stationOrbits';
 import { createFlare, flareWeight, occluded } from '../../lib/three/flare';
 import { exposureFor, sunShareOf } from '../../lib/three/exposure';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
-import { createSpeedFx } from '../../lib/three/speedFx';
-import { createBoostBurst, engineMiddle } from '../../lib/three/boostBurst';
+import { createBoostBurst, createSpeedFx, engineMiddle, rushFrom } from '../../lib/three/speedFx';
 import { houseOn } from '../../lib/three/house';
 import { houseGroups } from '../../lib/three/houseTuning';
 import { createFeel, feelGroups } from '../../lib/three/feel';
@@ -246,6 +245,7 @@ import { coneFor } from '../../lib/combat/aim';
 import { flownInto, wayIn, worldName } from './landings/wayin';
 import { figureVoice } from './landings/voicelines';
 import { reserveLights } from './landings/lamps';
+import { daylit } from './landings/daylight';
 import { sayVoiced, stopVoiced } from '../../lib/voiced';
 import { ENTRY, LANDABLE, airTop, entryGuess } from './entry';
 import { createNearMaps } from './nearMaps';
@@ -4136,8 +4136,6 @@ export async function create(canvas, ctx) {
       ignite();
     }
     feltBy(look, state);
-    state.boosting = Boolean(input.boost) && input.throttle > 0 && ship.speed > SHIP.cruise * 0.7;
-    state.streak = look.rush;
 
     // at a universe: arriving, and leaving
     const target = state.auto?.id;
@@ -4628,6 +4626,8 @@ export async function create(canvas, ctx) {
   // A supernova's flash is a star while it burns. All at once on the first
   // frame and under reduced motion.
   const lightNow = { key: new THREE.Vector3().copy(LIGHT), fill: new THREE.Vector3(0.7, -0.4, -0.3).normalize(), first: true };
+  const dayLight = { key: [0, 0, 0], fill: [0, 0, 0], ambient: [0, 0, 0] };
+  const seatAt = [0.5, 0.5]; // (the rush's middle from the pilot's seat)
   // (what lit the last frame: the flares are drawn for its key and fill)
   let litBy = { key: null, fill: null };
   let envStar = null; // (the star the reflections' glow was made for)
@@ -4689,13 +4689,15 @@ export async function create(canvas, ctx) {
     key.position.copy(lightNow.key).multiplyScalar(50);
     keyW.value.copy(lightNow.key);
     fill.position.copy(lightNow.fill).multiplyScalar(50);
-    tint(key.color, lightColour.setRGB(...l.key.colour), k);
-    tint(fill.color, lightColour.setRGB(...l.fill.colour), k);
+    // (on the ground by day, in the sky's colours, not the star's: landings/daylight.js)
+    const day = daylit(l, onFoot() ? foot.sky : null, dayLight);
+    tint(key.color, lightColour.setRGB(...day.key), k);
+    tint(fill.color, lightColour.setRGB(...day.fill), k);
     // (dimmed by a moon across it: the eclipse)
     const covered = play.eclipse && l.key.id === play.eclipse.star.id ? 1 - ECLIPSE.dim * play.eclipseK : 1;
     key.intensity += Math.max(-k, Math.min(k, l.key.strength * covered - key.intensity));
     fill.intensity += Math.max(-k, Math.min(k, l.fill.strength - fill.intensity));
-    ambient.color.setRGB(...l.ambient);
+    ambient.color.setRGB(...day.ambient);
     ambient.intensity = 1;
     // (the styles that read the light or the screen: Cybertron's seams, Dot Matrix's dither)
     for (const p of planets) p.light(key.color, post.ratio);
@@ -4937,15 +4939,10 @@ export async function create(canvas, ctx) {
     const novaBusy = novae.update(t, dt, camera);
     const nova = novaBusy ? novae.nova() : null;
     if (nova && nova.k > 0.6 && !reduced) state.flare = Math.max(state.flare, 1 + nova.k * 0.6);
-    const blur = speedFeel.look.blur;
-    if (!reduced && flying() && state.view === 'cockpit' && blur > 0.001) {
-      // from the pilot's seat: out from the middle of the view
-      post.rush(blur * 0.8, (state.rect.x + state.rect.w / 2) / size.w, 1 - (state.rect.y + state.rect.h / 2) / size.h);
-    } else if (!reduced && flying() && state.view === 'chase' && blur > 0.001 && state.model) {
-      // out from the ship, where it is on the canvas
-      state.model.group.getWorldPosition(v).project(camera);
-      post.rush(blur, (v.x + 1) / 2, (v.y + 1) / 2);
-    } else post.rush(0);
+    // from the pilot's seat, out from the middle of the view; else out from the ship, where it is on the canvas
+    seatAt[0] = (state.rect.x + state.rect.w / 2) / size.w;
+    seatAt[1] = 1 - (state.rect.y + state.rect.h / 2) / size.h;
+    rushFrom(post, !reduced && flying() ? speedFeel.look.blur : 0, { seat: state.view === 'cockpit' && seatAt, ship: state.view === 'chase' && state.model?.group, camera });
     // the orbits fade while you fly down among them (edge-on they'd be stripes)
     const ringsWant = flying() && state.view !== 'map' ? 0.012 : 0.05;
     rings.material.opacity += (ringsWant - rings.material.opacity) * clamp01(dt * 3);
@@ -6083,7 +6080,6 @@ export async function create(canvas, ctx) {
       // (its cube's target: on the runtime's renderer, which outlives the map)
       sky.dispose();
       novae.dispose();
-      burst.clear();
       burst.dispose();
       speedFx.dispose();
       traffic?.dispose();

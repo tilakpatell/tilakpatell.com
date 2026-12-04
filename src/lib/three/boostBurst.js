@@ -3,7 +3,9 @@
 // ship's pivot at the middle of its engines (engineMiddle), update() it
 // each frame till it's gone.
 //
-// createBoostBurst() → { mesh, fire(pivot, at, colour, swirl), update(dt) → busy, clear(), dispose() }
+// createBoostBurst() → { mesh, fire(pivot, at, colour, swirl), update(dt) → busy, clear(home), dispose() }
+//   clear(home): off the ship, unseen, and into `home` (a scene that keeps it
+//   for its warm-up) if given
 // engineMiddle(plumes, out) → out: the middle of the plumes' `at`s, a little behind them
 
 import * as THREE from 'three';
@@ -81,11 +83,13 @@ export function createBoostBurst() {
       return true;
     },
     // off the ship (before it's changed or thrown away, which would take this with it)
-    clear() {
+    clear(home = null) {
       mesh.visible = false;
       mesh.removeFromParent();
+      home?.add(mesh);
     },
     dispose() {
+      this.clear();
       mesh.geometry.dispose();
       mat.dispose();
     },

@@ -10,10 +10,16 @@
 //   lines, setTint(colour), update(dt, look, { shown }), busy, dispose() }
 //   shown: false where the scene's own picture is over it (the map view,
 //   a jump's tunnel): everything eases off as the look does, at once
+// rushFrom(post, k, { seat, ship, camera }): the post's rush (k, 0…1) out
+//   from where the ship is: from `seat` (the pilot's view's middle: [x, y],
+//   0…1 up the canvas, or true for the canvas's own) at 0.8 of it, else
+//   from `ship` (an Object3D) as `camera` draws it; none with neither, or at 0
 
 import * as THREE from 'three';
 import { createSpeedLines } from './speedLines';
 import { createSpeedStreaks } from './speedStreaks';
+
+export { createBoostBurst, engineMiddle } from './boostBurst';
 
 const NONE = { stretch: 0, speed: 0 };
 
@@ -45,4 +51,14 @@ export function createSpeedFx({ small = false, rand = Math.random } = {}) {
       group.removeFromParent();
     },
   };
+}
+
+const shipAt = new THREE.Vector3();
+export function rushFrom(post, k, { seat = null, ship = null, camera = null } = {}) {
+  if (!(k > 0.001)) post.rush(0);
+  else if (seat) post.rush(k * 0.8, seat === true ? 0.5 : seat[0], seat === true ? 0.5 : seat[1]);
+  else if (ship && camera) {
+    ship.getWorldPosition(shipAt).project(camera);
+    post.rush(k, (shipAt.x + 1) / 2, (shipAt.y + 1) / 2);
+  } else post.rush(0);
 }

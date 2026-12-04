@@ -116,8 +116,7 @@ import { SHIP_INFO, buildGalaxyShip } from './fleet';
 import { ARRIVAL, HUNTER_GLB, createModels } from './models';
 import { createSky } from './sky';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
-import { createSpeedFx } from '../../lib/three/speedFx';
-import { createBoostBurst, engineMiddle } from '../../lib/three/boostBurst';
+import { createBoostBurst, createSpeedFx, engineMiddle, rushFrom } from '../../lib/three/speedFx';
 import { T as JUMP_T } from '../hyperspace3d/timeline';
 import { DIVE, LAUNCH_KEY, diveAt, planDive } from './travel';
 import { INTERDICTION, createInterdiction, cutAt, dropPoint, holdLifts, inWell, interdictorPlace } from './interdiction';
@@ -302,11 +301,8 @@ export async function create(canvas, ctx) {
   // ships jumping in and out along the lanes, streaks in the sky (skyStreaks.js): none on a low tier, nor with reduced motion
   const skyStreaks = tier === 'low' || reduced ? null : createSkyStreaks({ renderer });
   if (skyStreaks) scene.add(skyStreaks.group);
-  // how fast feels (lib/flight/speedFeel.js), as on the universe map: the
-  // boost, super speed and the drop out of it read off the speed into one
-  // look; the streaks and the lines ride with the camera (lib/three/speedFx.js)
-  // and the boost lights in a burst at the engines (lib/three/boostBurst.js,
-  // kept in the scene unseen till then, so its shader's made with the rest)
+  // how fast feels, as on the universe map (lib/flight/speedFeel.js, lib/three/speedFx.js);
+  // the burst kept in the scene unseen till a boost lights, so its shader's made with the rest
   const speedFeel = createSpeedFeel();
   const speedFx = createSpeedFx({ small });
   camera.add(speedFx.group);
@@ -583,8 +579,7 @@ export async function create(canvas, ctx) {
       pl.trail.dispose();
     }
     plumes = [];
-    if (burst.mesh.parent !== scene) scene.add(burst.mesh); // (off the old ship, which may be thrown away)
-    burst.mesh.visible = false;
+    burst.clear(scene); // (off the old ship, which may be thrown away, and back in the scene unseen)
     if (!kind) return;
     const look = PLUME[kind] ?? PLUME.falcon;
     speedFx.setTint(look.color);
@@ -1798,16 +1793,13 @@ export async function create(canvas, ctx) {
     if (!state.dive && !powers.mods.ghost) shipsHit(before, state.ship, dt);
     if (state.crash) return true;
 
-    // a burst of speed, super speed and the drop back out (lib/flight/speedFeel.js,
-    // the universe map's: its streak is the boost's, as it always was)
+    // a burst of speed, super speed and the drop back out, as the universe map's
     const look = speedFeel.step({ speed: ship.speed, cruise: SHIP.cruise, boost: SHIP.boost, top: PULSE * OVERDRIVE, pressing: Boolean(input.boost) && input.throttle > 0, dt, reduced });
     if (look.lit) {
       emit({ type: 'boost', first: state.boosts++ === 0 });
       if (!reduced && state.model && plumes.length) burst.fire(state.model.pivot, engineMiddle(plumes), (PLUME[state.kind] ?? PLUME.falcon).color, state.kind === 'cruiser' ? 1 : 0);
     }
     feltBy(look, state);
-    state.boosting = Boolean(input.boost) && input.throttle > 0 && ship.speed > SHIP.cruise * 0.7;
-    state.streak = look.rush;
 
     // at something: arriving, and leaving
     const now = atGoal(ship, state.space.goals, state.at);
@@ -2379,8 +2371,7 @@ export async function create(canvas, ctx) {
     models.update(t);
     bolts.update(dt);
     flashes.update(dt);
-    // (none through a jump: the site's own is over the scene)
-    speedFx.update(dt, speedFeel.look, { shown: flying() && !state.jump });
+    speedFx.update(dt, speedFeel.look, { shown: flying() && !state.jump }); // (none through a jump: the site's own is over it)
     const bursting = burst.update(dt);
     // (both, every frame: a portal's way in is the one and its way out the other, playing at once)
     const crashBusy = crashFx.update(dt, camera);
@@ -2394,16 +2385,9 @@ export async function create(canvas, ctx) {
     dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
     dust.update(camera.position, dustAmount, post.ratio);
     const blur = speedFeel.look.blur;
-    if (!reduced && flying() && (blur > 0.001 || spool)) {
-      const k = Math.max(blur, state.jump?.phase === 'spool' ? clamp01(state.jump.age / JUMP.spool) : 0);
-      if (state.view === 'cockpit') post.rush(k * 0.8, 0.5, 0.5);
-      else if (state.model) {
-        state.model.group.getWorldPosition(camP).project(camera);
-        post.rush(k, (camP.x + 1) / 2, (camP.y + 1) / 2);
-      }
-    } else post.rush(0);
-    // the edges' red and blue apart with the rush, as the universe map's are
-    // (and none at rest: the galaxy draws no aberration of its own)
+    const rush = !reduced && flying() ? Math.max(blur, state.jump?.phase === 'spool' ? clamp01(state.jump.age / JUMP.spool) : 0) : 0;
+    rushFrom(post, rush, { seat: state.view === 'cockpit', ship: state.model?.group, camera });
+    // the edges' red and blue apart with the rush, as the universe map's (none at rest)
     post.aberration(!reduced && flying() && blur > 0.001 ? aberrationFor({ rush: blur, tier }) * video.aberration : 0);
     if (state.hitMark > 0) state.hitMark = Math.max(0, state.hitMark - dt * 4);
     if (state.killMark > 0) state.killMark = Math.max(0, state.killMark - dt / 0.35);
@@ -2995,7 +2979,6 @@ export async function create(canvas, ctx) {
       bolts.dispose();
       flashes.dispose();
       speedFx.dispose();
-      burst.clear();
       burst.dispose();
       sky.dispose();
       skyStreaks?.dispose();

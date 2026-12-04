@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createSpeedFeel } from '../flight/speedFeel';
-import { createSpeedFx } from './speedFx';
-import { createBoostBurst, engineMiddle } from './boostBurst';
+import { createBoostBurst, createSpeedFx, engineMiddle, rushFrom } from './speedFx';
 
 const DRIVE = { cruise: 3.3, boost: 12, top: 900 };
 
@@ -54,6 +53,42 @@ describe('the burst as a boost lights', () => {
     expect(burst.update(0.3)).toBe(true);
     expect(burst.update(0.3)).toBe(false);
     expect(burst.mesh.parent).toBe(null);
+    const home = new THREE.Scene();
+    burst.fire(pivot, at, '#8dff5a');
+    burst.clear(home);
+    expect(burst.mesh.parent).toBe(home);
+    expect(burst.mesh.visible).toBe(false);
+    burst.fire(pivot, at, '#8dff5a');
     burst.dispose();
+    expect(burst.mesh.parent).toBe(null);
+  });
+});
+
+describe('the rush out from the ship', () => {
+  const post = () => {
+    const calls = [];
+    return { calls, rush: (...a) => calls.push(a) };
+  };
+  it('goes out from the pilot’s seat at 0.8 of it, else from the ship where the camera draws it', () => {
+    const p = post();
+    rushFrom(p, 0.5, { seat: [0.4, 0.6] });
+    expect(p.calls[0]).toEqual([0.4, 0.4, 0.6]);
+    rushFrom(p, 0.5, { seat: true });
+    expect(p.calls.pop()).toEqual([0.4, 0.5, 0.5]);
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    camera.updateMatrixWorld();
+    const ship = new THREE.Object3D();
+    ship.position.set(0, 0, -5);
+    ship.updateMatrixWorld();
+    rushFrom(p, 0.5, { ship, camera });
+    expect(p.calls[1][0]).toBe(0.5);
+    expect(p.calls[1][1]).toBeCloseTo(0.5, 6);
+    expect(p.calls[1][2]).toBeCloseTo(0.5, 6);
+  });
+  it('is none at rest, or with nowhere to go out from', () => {
+    const p = post();
+    rushFrom(p, 0, { seat: [0.5, 0.5] });
+    rushFrom(p, 0.5, {});
+    expect(p.calls).toEqual([[0], [0]]);
   });
 });

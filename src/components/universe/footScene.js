@@ -3162,10 +3162,10 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     },
     update,
     view,
-    // how much of a landing's day sky shows, and its sun's way (the map's
-    // space): the scene's flare on the sun goes by them (0 with no sky)
+    // how much of a landing's day sky shows, its sun's way (the map's space) and colours: the
+    // scene's flare on the sun goes by them, and the light on the ground (landings/daylight.js)
     get sky() {
-      return haze?.set && S.spot ? { day: haze.day, sun: haze.sunDir } : null;
+      return haze?.set && S.spot ? { day: haze.day, sun: haze.sunDir, colours: haze.colours } : null;
     },
     // how far from the camera there's anything to see (the map's units), or
     // null: as far as it sees. Under a full day's sky, only as far as the

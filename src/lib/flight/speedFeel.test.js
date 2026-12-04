@@ -136,9 +136,14 @@ describe('how fast feels: held still', () => {
 describe('how fast feels, in a scene', () => {
   it('asks the scene’s flare, kick and shake for the moment, never less than they are', () => {
     const st = { flare: 1, kick: 0, shake: 0.9 };
-    feltBy({ flash: 1.5, kick: 1, jolt: 0.3 }, st);
-    expect(st).toEqual({ flare: 1.5, kick: 1, shake: 0.9 });
-    feltBy({ flash: 0, kick: 0, jolt: 0 }, st);
-    expect(st).toEqual({ flare: 1.5, kick: 1, shake: 0.9 });
+    feltBy({ flash: 1.5, kick: 1, jolt: 0.3, rush: 0.4, boosting: true }, st);
+    expect(st).toEqual({ flare: 1.5, kick: 1, shake: 0.9, streak: 0.4, boosting: true });
+    feltBy({ flash: 0, kick: 0, jolt: 0, rush: 0, boosting: false }, st);
+    expect(st).toEqual({ flare: 1.5, kick: 1, shake: 0.9, streak: 0, boosting: false });
+  });
+  it('says the boost is held as the scenes always did: pressed with the throttle on, and moving', () => {
+    expect(fly([12]).at(0).boosting).toBe(true);
+    expect(fly([1]).at(0).boosting).toBe(false);
+    expect(fly([12], { held: () => false }).at(0).boosting).toBe(false);
   });
 });

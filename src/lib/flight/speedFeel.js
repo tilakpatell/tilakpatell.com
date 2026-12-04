@@ -29,13 +29,16 @@
 //     fov          degrees the lens widens by (the scene adds its kick)
 //     streaks      { amount (0…1), speed (the field's units a second) }
 //     lines        { stretch, speed }: lib/three/speedLines.js's, super speed's
+//     boosting     the boost held with the throttle on, and moving (as the
+//                  scenes' own `boosting` always was)
 //     lit, into, out   this frame's moments: the boost lighting (said under
 //                  reduced motion too, for the scene's sound and crew), into
 //                  super speed, dropping out of it
 //     flash, kick, jolt   what this frame's moment asks of the scene's bloom
 //                  flare, the lens's kick and the shake (0: nothing)
 // feltBy(look, st) → st: those taken into a scene's own { flare, kick,
-//   shake }, the larger of each (a hit or a crash may be asking more)
+//   shake }, the larger of each (a hit or a crash may be asking more), and
+//   its { streak, boosting }: the boost's level and whether it's held
 
 export const FEEL = {
   // how quickly each level eases toward where the speed is: a share a second
@@ -76,6 +79,8 @@ export function feltBy(look, st) {
   if (look.flash > st.flare) st.flare = look.flash;
   if (look.kick > st.kick) st.kick = look.kick;
   if (look.jolt > st.shake) st.shake = look.jolt;
+  st.streak = look.rush;
+  st.boosting = look.boosting;
   return st;
 }
 
@@ -83,7 +88,7 @@ export function feltBy(look, st) {
 const ease = (from, to, up, down, dt) => from + (to - from) * (1 - Math.exp(-(to > from ? up : down) * dt));
 
 export function createSpeedFeel() {
-  const look = { rush: 0, warp: 0, blur: 0, fov: 0, streaks: { amount: 0, speed: 0 }, lines: { stretch: 0, speed: 0 }, lit: false, into: false, out: false, flash: 0, kick: 0, jolt: 0 };
+  const look = { rush: 0, warp: 0, blur: 0, fov: 0, streaks: { amount: 0, speed: 0 }, lines: { stretch: 0, speed: 0 }, boosting: false, lit: false, into: false, out: false, flash: 0, kick: 0, jolt: 0 };
   let pressed = false; // (the boost lit and held)
   let inside = false; // (gone into super speed, not yet dropped out)
   let armed = true; // (and able to go in again: only once the look's let go of the last time)
@@ -113,9 +118,9 @@ export function createSpeedFeel() {
       if (look.rush < 1e-4 && want.rush === 0) look.rush = 0;
       if (look.warp < 1e-4 && want.warp === 0) look.warp = 0;
       // the moments
-      const boosting = pressing && speed > cruise * 0.7;
-      look.lit = boosting && !pressed;
-      pressed = boosting;
+      look.boosting = pressing && speed > cruise * 0.7;
+      look.lit = look.boosting && !pressed;
+      pressed = look.boosting;
       if (!armed && look.warp < FEEL.out) armed = true;
       look.into = armed && !inside && look.warp > FEEL.into;
       look.out = inside && want.warp < FEEL.out;
@@ -148,6 +153,7 @@ export function createSpeedFeel() {
       look.rush = 0;
       look.warp = 0;
       pressed = false;
+      look.boosting = false;
       inside = false;
       armed = true;
       brake = 0;
