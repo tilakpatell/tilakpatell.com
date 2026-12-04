@@ -91,7 +91,6 @@ const ASTERN = [3.0, 2.6, 11];
 // (on mid there is no second light to lend: his coat takes a warm lift of its own over the same stretch, as
 // much as that light gives a surface facing it, a little more at his edges, where the jetty’s light would catch)
 const LIFT = 0.32;
-const mix1 = (a, b, k) => a + (b - a) * k;
 const CREW = [
   [-0.32, 0.55],
   [0.32, 0.5],
@@ -265,16 +264,19 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
       }
       // (at the push off the eye is on the jetty astern of Hagrid with his lantern beyond him, and his back
       // went black: the second boat's light, not yet wanted out on the water, stands in for the jetty's
-      // lanterns behind him, up and astern, low and warm, and goes back to its boat as they gather way)
+      // lanterns behind him, up and astern, low and warm, and goes back to its boat as they gather way: it dims
+      // where it stands, is moved while it is out, and comes up again at its boat, so its warmth never slides
+      // off his back across the water)
       const stretch = 1 - Math.min(1, Math.max(0, (lead - 12) / 10));
       const astern = lights[1] ? stretch : 0;
       uBack.value = lights.length === 1 ? LIFT * stretch * stretch * (3 - 2 * stretch) : 0;
       if (astern > 0) {
-        const h = boats[0];
         const l = lights[1];
-        v.set(h.x + Math.sin(h.yaw) * ASTERN[0], h.y + ASTERN[1], h.z + Math.cos(h.yaw) * ASTERN[0]);
-        l.position.lerp(v, astern * astern * (3 - 2 * astern));
-        l.intensity = mix1(l.intensity, ASTERN[2], astern);
+        if (astern > 0.5) {
+          const h = boats[0];
+          l.position.set(h.x + Math.sin(h.yaw) * ASTERN[0], h.y + ASTERN[1], h.z + Math.cos(h.yaw) * ASTERN[0]);
+          l.intensity = ASTERN[2] * Math.min(1, (astern - 0.5) * 2.5);
+        } else l.intensity *= Math.max(0, 1 - astern * 2) ** 2;
       }
       uFlick.value = 0.9 + 0.1 * Math.sin(t * 9.1);
       // Hagrid in the lead, a little aft of the middle, facing the bow

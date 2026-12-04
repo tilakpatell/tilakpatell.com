@@ -568,6 +568,8 @@ The shops inside (`rooms/village/shell.js`, every village room’s walls): the p
 
 The orange in the Three Broomsticks and the Hog’s Head is the hour’s, not the rooms’ or the kit’s: entered straight from the grounds, with no visit to the village, at 16:00 both are almost one orange (saturation 0.97, the blue channel about 5 of 255), at 20:00 both are as they should be (0.24 and 0.27). Something the grounds set by the hour reaches a room and the rooms’ host does not set it back (it resets a room’s shade, its light to measure by and its exposure, and clears the fog). That is the host’s or the grounds’ to find, not a room’s.
 
+The second boat’s light lent astern of Hagrid at the push off (`high`, left by #1442): it slid off his back across the water as the boats gathered way; it now dims where it stands, is moved while it is out and comes up again at its boat (a walk of the push off a second at a time, four frames landed: his back lit at 41 s, the light out by 44 s, at its boat by 47 s, no slide seen; the sampling is coarse).
+
 The village’s plaster outside, its mottle finer and stronger (the broad patches 2.4 m across, the fine 0.4 m, ±30 %), and the fascias’ (0.45 m, ±22 %), read from the mipmapped noise so it does not shimmer far off: ![](v3c-front.webp)
 
 ### The rooms, second pass: the hall of hidden things dressed, low’s tint, the hall’s distant crowd (2026-12-03)
