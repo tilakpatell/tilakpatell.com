@@ -32,6 +32,8 @@ import { SHIP, parkAt } from './ship';
 import { byId } from './universes';
 import { CHASE } from './flight';
 import { ARRIVAL_FRAME, arrivalPark } from './arrival/parks';
+import { HEART } from './sky/place';
+import { REGION_SPAN, gasNear, regionGas, regionLook } from '../../lib/space/gas';
 
 export const POSES = {
   overview: { view: 'map', at: [0, SHIP.height, HOME_RADIUS + 1.5], heading: 0 },
@@ -84,6 +86,17 @@ export const ENDLESS_POSE_NAMES = Object.keys(ENDLESS_POSES);
 // canvas is measured, not the quiet HUD's: above)
 export const FIRST_POSES = { arrival: { first: true } };
 export const FIRST_POSE_NAMES = Object.keys(FIRST_POSES);
+// and the sky's (sky/: the band and the heart from where the ship is, the regions' gas), named only
+// likewise: half-way to the galaxy's heart and all but at it, nose on it; outside a region's nearest
+// body of gas, looking at it; inside that body; and off the first reef's gas, another colour altogether
+export const SKY_POSES = {
+  heartward: { toHeart: 0.5 },
+  heart: { toHeart: 0.92 },
+  'region-edge': { near: [1, 1], off: 60000 },
+  'region-in': { near: [1, 1], inside: 0.4 },
+  'region-other': { kind: 'reef', off: 60000 },
+};
+export const SKY_POSE_NAMES = Object.keys(SKY_POSES);
 
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
@@ -128,6 +141,27 @@ function endlessPose(name, p) {
   return { name, system: s.id, at, heading, ...chase(at, heading, { look: s.at }) };
 }
 
+// the sky's: a place found from the space's own numbers when asked (nothing at import), the same each time
+function skyPose(name, p) {
+  if (p.toHeart) {
+    const at = [HEART[0] * p.toHeart, SHIP.height, HEART[2] * p.toHeart];
+    const heading = headingOf(unit([HEART[0], 0, HEART[2]]));
+    return { name, at, heading, ...chase(at, heading) };
+  }
+  let body = null;
+  if (p.near) body = gasNear([p.near[0] * REGION_SPAN, 0, p.near[1] * REGION_SPAN], 1)[0];
+  else {
+    // (the nearest region of the kind that has gas, rings out from home)
+    for (let ring = 1; ring < 12 && !body; ring++)
+      for (let rz = -ring; rz <= ring && !body; rz++)
+        for (let rx = -ring; rx <= ring && !body; rx++) if (Math.max(Math.abs(rx), Math.abs(rz)) === ring && regionLook(rx, rz).kind === p.kind) body = regionGas(rx, rz)[0] ?? null;
+  }
+  // (west of it, `off` past its edge or `inside` of its radius out from its middle; nose east, on it)
+  const at = [body.at[0] - (p.inside ? body.r * p.inside : body.r + p.off), body.at[1], body.at[2]];
+  const heading = headingOf([1, 0, 0]);
+  return { name, body: body.id, at, heading, ...chase(at, heading) };
+}
+
 // the arrival on a desktop as parked before the canvas is measured, the camera where the chase camera has it at rest: CHASE.dist back along the view,
 // which looks CHASE.tilt down along the nose (made when asked: nothing at import)
 function firstPose(name) {
@@ -142,6 +176,7 @@ function firstPose(name) {
 export function poseFor(name, { positions = POSITIONS, sun = SUN.at, reach = REACH } = {}) {
   if (ENDLESS_POSES[name]) return endlessPose(name, ENDLESS_POSES[name]);
   if (FIRST_POSES[name]) return firstPose(name);
+  if (SKY_POSES[name]) return skyPose(name, SKY_POSES[name]);
   const p = POSES[name];
   if (!p) return null;
   if (p.planet) {

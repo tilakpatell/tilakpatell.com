@@ -39,6 +39,10 @@
 //   (drawn unless `beacons: false`, for a sky borrowed where there's no jumping)
 //   clouds: false bakes it without its nebulae (the universe map's: its
 //   nebulae are places, universe/nebula/); the galaxy keeps them
+//   band: false leaves the baked galaxy out altogether, its sphere not drawn
+//   and nothing baked (the universe map's again: it draws the band from where
+//   the ship is, universe/sky/, with this sky's `noise` (its GLSL) and the
+//   `seed` it was last set a system with)
 
 import * as THREE from 'three';
 import { precompile } from '../../lib/three/renderer';
@@ -53,7 +57,7 @@ const TODAY = 4200; // the stars the sky always had (the ones past them are fain
 const STARS_PAST = 0.7; // how bright the stars past those are, of what they'd be
 const GRAIN_SIZE = 256;
 
-const NOISE = /* glsl */ `
+const SKY_NOISE = /* glsl */ `
 float hash3(vec3 p) {
   p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.13));
   p *= 17.0;
@@ -231,7 +235,7 @@ uniform vec2 uNebShape[3]; // (its size, in radians, and how twisted it is)
 uniform sampler2D uPano;
 uniform float uPanoOn;
 varying vec3 vDir;
-${NOISE}
+${SKY_NOISE}
 // the far galaxies, past everything: a faint smudge to a cell of the sky in
 // about one cell in three, each a small ellipse lying its own way, warm or
 // cool, a brighter middle to the bigger ones
@@ -499,7 +503,7 @@ export const bakeSize = ({ small = false, level = null } = {}) => (small ? 512 :
 const STAR_COUNT = { ultra: 12000, high: 12000, mid: 7000, low: 3000 };
 export const starCount = ({ small = false, level = null } = {}) => (small ? 3000 : (STAR_COUNT[level] ?? TODAY));
 
-export function createSky({ small = false, level = null, renderer = null, beacons: showBeacons = true, clouds = true } = {}) {
+export function createSky({ small = false, level = null, renderer = null, beacons: showBeacons = true, clouds = true, band = true } = {}) {
   const group = new THREE.Group();
   group.renderOrder = -20;
   const made = [];
@@ -511,6 +515,7 @@ export function createSky({ small = false, level = null, renderer = null, beacon
   const sky = new THREE.Mesh(skyGeo, lookMat);
   sky.renderOrder = -20;
   sky.frustumCulled = false;
+  sky.visible = band;
   group.add(sky);
   made.push(skyGeo, lookMat);
 
@@ -623,6 +628,12 @@ export function createSky({ small = false, level = null, renderer = null, beacon
     // the directions toward the system's suns, unit vectors (bodies.js lights by them)
     sunDirs,
     beacons,
+    // the number its noise is read at for the system it was last set
+    get seed() {
+      return bakeMat.uniforms.uSeed.value;
+    },
+    // and that noise, as GLSL, for a band drawn elsewhere to be this galaxy's
+    noise: SKY_NOISE,
     setSystem(sys) {
       setPanorama(sys);
       const rand = seeded(sys.id);
@@ -736,13 +747,13 @@ export function createSky({ small = false, level = null, renderer = null, beacon
     // cube, so no tone mapping); resolves once it has. The first bake is then a
     // draw, not a wait for a link, wherever in the game it comes
     prepare(r = renderer) {
-      if (gone || !r) return Promise.resolve();
+      if (gone || !r || !band) return Promise.resolve();
       return precompile(r, bakeScene, cubeCamera.children[0], bakeScene, cube);
     },
     // the system's sky (setSystem's) drawn into the cube, once, and the
     // sphere looking it up from then on; the renderer is left as it was
     bake(r = renderer) {
-      if (gone || !r) return;
+      if (gone || !r || !band) return;
       baked = r;
       const was = { target: r.getRenderTarget(), face: r.getActiveCubeFace(), level: r.getActiveMipmapLevel(), autoClear: r.autoClear, toneMapping: r.toneMapping, xr: r.xr?.enabled };
       r.autoClear = true;

@@ -30,6 +30,7 @@
 //   major blocks at (i, j) on that span's own lattice (span a power of two: 1 a block's own,
 //   2 the one of its four that the chart names from further out, and so on), the same every time
 // isMajor(rx, rz) → whether that region is its block's major area
+// regionRand(rx, rz, salt) → 0 … 1, a region's own number for a salt (gas.js draws its gas from these)
 
 export const REGION_SIZE = 3;
 
@@ -45,12 +46,14 @@ export const REGION_KINDS = Object.freeze([
 const TOTAL = REGION_KINDS.reduce((s, k) => s + k.weight, 0);
 
 // a region's own numbers, 0 … 1, from where it is (an integer hash: the same everywhere, every time)
-function rand(rx, rz, salt) {
+export function regionRand(rx, rz, salt) {
   let h = (Math.imul(rx | 0, 0x27d4eb2d) ^ Math.imul(rz | 0, 0x165667b1) ^ Math.imul(salt, 0x9e3779b1)) >>> 0;
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b) >>> 0;
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
+
+const rand = regionRand;
 
 export const regionBlock = ([sx, , sz]) => [Math.floor(sx / REGION_SIZE), Math.floor(sz / REGION_SIZE)];
 

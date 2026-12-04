@@ -1,6 +1,6 @@
 {
-  "date": "2026-11-13",
-  "sha": "1f27cd627",
+  "date": "2026-12-03",
+  "sha": "11892550",
   "metrics": {
     "big-files": {
       "value": 22,
@@ -9,15 +9,15 @@
       "detail": [
         {
           "file": "src/components/universe/scene.js",
-          "n": 6453
+          "n": 6351
         },
         {
           "file": "src/components/galaxy/surface/scene.js",
-          "n": 4412
+          "n": 4414
         },
         {
           "file": "src/components/universe/footScene.js",
-          "n": 3543
+          "n": 3518
         },
         {
           "file": "src/components/middleearth/shire/build.js",
@@ -25,7 +25,7 @@
         },
         {
           "file": "src/components/universe/crews.js",
-          "n": 3196
+          "n": 3204
         },
         {
           "file": "src/components/middleearth/towns/cirithungol/props.js",
@@ -41,11 +41,11 @@
         },
         {
           "file": "src/components/cockpit/vehicles/rv.js",
-          "n": 3025
+          "n": 3023
         },
         {
           "file": "src/components/galaxy/scene.js",
-          "n": 2997
+          "n": 3006
         },
         {
           "file": "src/components/middleearth/towns/minastirith/props.js",
@@ -104,13 +104,13 @@
           "n": 1493
         },
         {
-          "file": "src/components/universe/deepspace.js",
-          "n": 1492
+          "file": "src/components/galaxy/systems.js",
+          "n": 1477
         }
       ]
     },
     "boundary-breaks": {
-      "value": 479,
+      "value": 473,
       "unit": "imports",
       "label": "imports across a line docs/health/RULES.md draws",
       "detail": [
@@ -269,7 +269,7 @@
       ]
     },
     "lint-disables": {
-      "value": 55,
+      "value": 54,
       "unit": "comments",
       "label": "eslint-disable comments",
       "detail": [
@@ -358,10 +358,6 @@
           "n": 1
         },
         {
-          "file": "src/components/expanse/gen/job.js",
-          "n": 1
-        },
-        {
           "file": "src/components/experience/OpeningCrawl.jsx",
           "n": 1
         },
@@ -371,6 +367,10 @@
         },
         {
           "file": "src/components/interests/cards.jsx",
+          "n": 1
+        },
+        {
+          "file": "src/components/middleearth/MapBackdrop.jsx",
           "n": 1
         }
       ]
@@ -501,7 +501,7 @@
       "detail": []
     },
     "glsl-sites": {
-      "value": 612,
+      "value": 611,
       "unit": "sites",
       "label": "GLSL sites a WebGPU port removes",
       "detail": [
@@ -550,10 +550,6 @@
           "n": 12
         },
         {
-          "file": "src/components/cockpit/scene.js",
-          "n": 10
-        },
-        {
           "file": "src/components/avengers/world/scene/kit.js",
           "n": 9
         },
@@ -564,6 +560,10 @@
         {
           "file": "src/components/avengers/world/scene/terrain.js",
           "n": 8
+        },
+        {
+          "file": "src/components/cockpit/scene.js",
+          "n": 7
         },
         {
           "file": "src/components/travel/globe3d/scene.js",
@@ -667,7 +667,7 @@
       ]
     },
     "loops": {
-      "value": 55,
+      "value": 56,
       "unit": "files",
       "label": "frame loops outside the runtime",
       "detail": [
@@ -756,6 +756,10 @@
           "n": 1
         },
         {
+          "file": "src/components/hogwarts/rooms/host.js",
+          "n": 1
+        },
+        {
           "file": "src/components/hyperspace3d/scene.js",
           "n": 1
         },
@@ -765,10 +769,6 @@
         },
         {
           "file": "src/components/middleearth/Doors.jsx",
-          "n": 1
-        },
-        {
-          "file": "src/components/middleearth/MapBackdrop.jsx",
           "n": 1
         }
       ]

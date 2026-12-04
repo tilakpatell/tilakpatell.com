@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STARS, dayYaw, daySideApproach, lightAt, sunFor, weightOf } from './lighting';
+import { SPACE, STARS, dayYaw, daySideApproach, lightAt, sunFor, weightOf } from './lighting';
 import { POSITIONS, SUN } from './layout';
 import { WONDERS } from './deep';
 
@@ -117,3 +117,43 @@ describe('the worlds in their stars’ light', () => {
   });
 });
 
+
+describe('the light of space on the shade', () => {
+  const gold = [1, 0.64, 0.37];
+  const out = [30 * 120000, 0, -22 * 120000]; // (past every star: the map's own cool fill)
+
+  it('changes nothing with none, or with its k at nought', () => {
+    for (const p of [[200, 0, 0], out]) {
+      expect(lightAt(p, { space: null })).toEqual(lightAt(p));
+      expect(lightAt(p, { space: { colour: gold, k: 0 } })).toEqual(lightAt(p));
+    }
+  });
+
+  it('leans the ambient and the cool fill toward its colour, by under a half, and never the key', () => {
+    const was = lightAt(out);
+    const lit = lightAt(out, { space: { colour: gold, k: 1 } });
+    expect(was.fill.id).toBe(null);
+    expect(lit.key).toEqual(was.key);
+    expect(lit.fill.dir).toEqual(was.fill.dir);
+    expect(lit.fill.strength).toBe(was.fill.strength);
+    for (let i = 0; i < 3; i++) {
+      expect(lit.fill.colour[i]).toBeCloseTo(was.fill.colour[i] + (gold[i] - was.fill.colour[i]) * SPACE.fill, 9);
+    }
+    // the ambient: SPACE.ambient of the way to the colour at the ambient's own strength, and SPACE.lift up
+    const strength = 0.31;
+    for (let i = 0; i < 3; i++) expect(lit.ambient[i]).toBeCloseTo((was.ambient[i] + (gold[i] * strength - was.ambient[i]) * SPACE.ambient) * (1 + SPACE.lift), 9);
+    expect(lit.ambient[0] / lit.ambient[2]).toBeGreaterThan(was.ambient[0] / was.ambient[2]);
+    expect(SPACE.ambient).toBeLessThan(0.5);
+    expect(SPACE.fill).toBeLessThan(0.5);
+    // (half of it at half)
+    const half = lightAt(out, { space: { colour: gold, k: 0.5 } });
+    expect(half.fill.colour[0]).toBeCloseTo(was.fill.colour[0] + (gold[0] - was.fill.colour[0]) * SPACE.fill * 0.5, 9);
+  });
+
+  it('leaves a second star’s fill alone', () => {
+    const twins = STARS.find((s) => s.id === 'twins');
+    const p = [twins.at[0] + 400, twins.at[1], twins.at[2]];
+    const was = lightAt(p);
+    if (was.fill.id !== null) expect(lightAt(p, { space: { colour: gold, k: 1 } }).fill).toEqual(was.fill);
+  });
+});

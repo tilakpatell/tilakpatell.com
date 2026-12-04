@@ -50,6 +50,9 @@ const NEBULA_POSES = ['in-nebula', 'veil-side'];
 // (and the first minute's, lane 4c's: the arrival, parked as a desktop's is before its canvas is measured, under the
 // site's 76 px bar, not the quiet HUD's 56 (poses.js); named only, likewise)
 const FIRST = ['arrival'];
+// (and the sky's, poses.js's SKY_POSES: toward the galaxy's heart and at it, and a region's gas from outside, from
+// inside and of another kind; named only, likewise)
+const SKY = ['heartward', 'heart', 'region-edge', 'region-in', 'region-other'];
 const TIERS = ['high', 'mid', 'low'];
 
 const args = {};
@@ -68,7 +71,7 @@ const FRAMES = Math.max(3, Number(args.frames) || 20);
 const DPR = Number(args.dpr) > 0 ? Number(args.dpr) : 1;
 const LEVEL = args.level === undefined ? null : Math.max(0, Math.floor(Number(args.level)));
 for (const t of tiers) if (!TIERS.includes(t)) throw new Error(`no tier ${t} (high, mid, low or all)`);
-for (const p of poses) if (!POSES.includes(p) && !ENDLESS.includes(p) && !NEBULA_POSES.includes(p) && !FIRST.includes(p)) throw new Error(`no pose ${p} (${[...POSES, ...ENDLESS, ...NEBULA_POSES, ...FIRST].join(', ')})`);
+for (const p of poses) if (!POSES.includes(p) && !ENDLESS.includes(p) && !NEBULA_POSES.includes(p) && !FIRST.includes(p) && !SKY.includes(p)) throw new Error(`no pose ${p} (${[...POSES, ...ENDLESS, ...NEBULA_POSES, ...FIRST, ...SKY].join(', ')})`);
 const outFor = (tier) => (args.baseline ? join(ROOT, 'lab/universe/baseline', tier) : args.out && tiers.length === 1 ? resolve(ROOT, args.out) : join(ROOT, 'lab/universe', tier));
 
 // ── the server: the dev server, as autopilot-check.mjs starts its preview ──
