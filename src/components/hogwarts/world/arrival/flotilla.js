@@ -17,6 +17,7 @@ import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { abs, diffuseColor, dot, float, length, materialEmissive, mix, normalView, positionViewDirection, smoothstep, texture, time, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { LAUNCH } from './shots';
 import { noiseTile } from './steam';
+import { arrivalSurface } from './woodAndStone';
 import { createCrowd } from '../../cast/crowd';
 import { CROWD, figure } from '../../cast/figures';
 
@@ -117,7 +118,8 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
   const DEPTH = 0.6;
   // one boat’s static parts, merged into the kit in the boat’s own frame and
   // then instanced: the hull, the inside, the thwarts, the stem, the pole
-  const parts = createParts(kit, { LEN, BEAM, DEPTH });
+  const surfaceMaps = new Map();
+  const parts = createParts(kit, { LEN, BEAM, DEPTH }, surfaceMaps);
   const n = FILE.length + 1;
   const hulls = parts.map(({ geometry, material }) => {
     const m = new THREE.InstancedMesh(geometry, material, n);
@@ -304,6 +306,7 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
       for (const g of [glassGeo, haloGeo, streakGeo]) g.dispose();
       for (const m of [glass, halo, streak]) m.dispose();
       ripples.dispose();
+      for (const map of surfaceMaps.values()) map.dispose();
       for (const pt of parts) pt.geometry.dispose();
       group.removeFromParent();
     },
@@ -311,7 +314,7 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
 }
 
 // the boat’s parts, one geometry a material, in the boat’s own frame
-function createParts(kit, { LEN, BEAM, DEPTH }) {
+function createParts(kit, { LEN, BEAM, DEPTH }, surfaceMaps) {
   const out = [];
   const outer = hullGeometry({ len: LEN, beam: BEAM, depth: DEPTH });
   const inner = hullGeometry({ len: LEN, beam: BEAM, depth: DEPTH, inset: 0.035 });
@@ -364,7 +367,7 @@ function createParts(kit, { LEN, BEAM, DEPTH }) {
     m.setAttribute('normal', new THREE.BufferAttribute(nrmA, 3));
     return m;
   };
-  out.push({ geometry: merge([outer, transom]), material: kit.paint('#3b2a1e', { rough: 0.7, scan: 'wood', metres: 0.9, strength: 0.55 }) });
-  out.push({ geometry: merge([inner, ...bits]), material: kit.paint('#5e4430', { rough: 0.8, scan: 'wood', metres: 0.9, strength: 0.55 }) });
+  out.push({ geometry: merge([outer, transom]), material: arrivalSurface(kit, surfaceMaps, 'wood', '#855e45', 1.7, 0.48, true) });
+  out.push({ geometry: merge([inner, ...bits]), material: arrivalSurface(kit, surfaceMaps, 'wood', '#a1805c', 1.7, 0.72, true) });
   return out;
 }
