@@ -1,7 +1,8 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { MiniMap, minimapSize } from '../../../runtime/hud';
-import { SCALES, createTrails, drawInk, drawLife, drawPaper, placeName } from './mapInk';
+import { SCALES, createTrails, drawInk, drawLife, drawPaper, drawWaypoint, placeName } from './mapInk';
 import { BOUNDS, unproject } from '../rules/atlas';
+import { placeById } from '../rules/places';
 import './map.css';
 
 // The Marauder’s Map (the design’s §4.8): the world’s minimap, the kit’s
@@ -20,11 +21,11 @@ import './map.css';
 //   source() → { me: { x, z, dx, dz, moving, name }, people: [...], night, hour } | null
 //   ref: { open(), close(), toggle(), isOpen() }
 
+const DESTINATIONS = ['great-doors', 'boathouse', 'greenhouses', 'pitch', 'hut', 'owlery', 'willow', 'forest-edge', 'station', 'road'].map(placeById);
 const OPEN = 'I solemnly swear that I am up to no good';
 const SHUT = 'Mischief managed';
 const TIMES = { words: 1.25, bloom: 1.3, managed: 1.1 }; // s
-const ZOOM = [0.3, 4.5]; // px a metre, the Map’s widest and closest
-const GROUNDS_MIDDLE = [40, -60]; // (the castle a little left of the middle, the village in the top corner)
+const ZOOM = [0.05, 4.5]; // px a metre, the Map’s widest and closest
 const CASTLE_MIDDLE = [-6, -34];
 const IN_CASTLE = 150; // m from the castle’s middle: the Map opens on the castle’s plan, else on the grounds round you
 
@@ -36,7 +37,7 @@ function frameFor(me, w, h) {
   const [x0, x1] = [Math.min(me.x - 40, CASTLE_MIDDLE[0] - 120), Math.max(me.x + 40, CASTLE_MIDDLE[0] + 120)];
   const [z0, z1] = [Math.min(me.z - 40, CASTLE_MIDDLE[1] - 100), Math.max(me.z + 40, CASTLE_MIDDLE[1] + 90)];
   const scale = Math.min(w / (x1 - x0), h / (z1 - z0)) * 0.92;
-  return { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, scale: Math.min(SCALES.near, Math.max(SCALES.grounds, scale)), follow: false };
+  return { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, scale: Math.min(SCALES.near, Math.max(ZOOM[0], scale)), follow: false };
 }
 
 const clampView = (v) => {
@@ -47,6 +48,7 @@ const clampView = (v) => {
 };
 
 const MaraudersMap = forwardRef(function MaraudersMap({ source, touch = false, narrow = false, reduced = false, onOpen = null, onClose = null }, ref) {
+  const [destination, setDestination] = useState(null);
   const [phase, setPhase] = useState('shut'); // 'shut' | 'swear' | 'open' | 'managed'
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
@@ -107,15 +109,18 @@ const MaraudersMap = forwardRef(function MaraudersMap({ source, touch = false, n
       drawPaper(ctx, size, size);
       drawInk(ctx, v);
       drawLife(ctx, v, { people: s.people, me: s.me, trails: discTrails.current, now: performance.now() / 1000, night: s.night, banners: true });
-      return placeName(s.me.x, s.me.z);
+      if (!destination) return placeName(s.me.x, s.me.z);
+      drawWaypoint(ctx, v, destination, true);
+      const metres = Math.round(Math.hypot(s.me.x - destination.at[0], s.me.z - destination.at[1]));
+      return metres <= destination.r ? `${destination.name} · Arrived` : `${destination.name} · ${metres} m`;
     },
-    [source],
+    [source, destination],
   );
 
   return (
     <>
       <MiniMap className="hogwarts-map-disc" size={minimapSize(narrow ? 0 : 1280, touch)} draw={drawDisc} onOpen={open} label="Open the Marauder’s Map" />
-      {phase !== 'shut' && <Sheet source={source} phase={phase} reduced={reduced} narrow={narrow} onShut={close} />}
+      {phase !== 'shut' && <Sheet source={source} destination={destination} setDestination={setDestination} phase={phase} reduced={reduced} narrow={narrow} onShut={close} />}
     </>
   );
 });
@@ -126,7 +131,7 @@ export default MaraudersMap;
 // only when the view moves or the ink is spreading) and the footprints
 // thirty times a second; dragged to look about, the wheel or the buttons to
 // come in close or stand back
-function Sheet({ source, phase, reduced, narrow, onShut }) {
+function Sheet({ source, destination, setDestination, phase, reduced, narrow, onShut }) {
   const sheet = useRef(null);
   const title = useRef(null);
   const view = useRef({ cx: 0, cz: 0, scale: SCALES.near, w: 0, h: 0, follow: true, dirty: true, placed: false });
@@ -185,6 +190,7 @@ function Sheet({ source, phase, reduced, narrow, onShut }) {
       if (s && reveal > 0) {
         ctx.globalAlpha = reveal;
         drawLife(ctx, v, { people: s.people, me: s.me, trails: trails.current, now: now / 1000, night: s.night });
+        if (destination) drawWaypoint(ctx, v, destination);
         ctx.globalAlpha = 1;
       }
       const hour = s?.hour;
@@ -192,13 +198,20 @@ function Sheet({ source, phase, reduced, narrow, onShut }) {
       if (title.current && title.current.textContent !== text) title.current.textContent = text;
       return '';
     },
-    [source, reduced],
+    [source, reduced, destination],
   );
 
   const zoomTo = (scale, follow = view.current.follow, centre = null) => {
     Object.assign(view.current, { scale, follow, placed: true });
     if (centre) Object.assign(view.current, { cx: centre[0], cz: centre[1] });
     trails.current.clear();
+  };
+  const zoomBy = (factor) => zoomTo(Math.min(ZOOM[1], Math.max(ZOOM[0], view.current.scale * factor)));
+  const showGrounds = () => {
+    const { w, h } = view.current;
+    const [west, north, east, south] = BOUNDS;
+    const fit = 0.92 * Math.min(w / (east - west), h / (south - north));
+    zoomTo(fit, false, [(west + east) / 2, (north + south) / 2]);
   };
   const local = (e) => {
     const r = sheet.current.getBoundingClientRect();
@@ -240,10 +253,14 @@ function Sheet({ source, phase, reduced, narrow, onShut }) {
             {words}
           </p>
         )}
-        <p className="hogwarts-map-title">
+        <div className="hogwarts-map-title">
           <span>The Marauder’s Map</span>
           <span ref={title} className="hogwarts-map-hour" />
-        </p>
+          <select aria-label="Map destination" value={destination?.id ?? ''} onChange={(e) => setDestination(placeById(e.target.value))}>
+            <option value="">Choose a destination</option>
+            {DESTINATIONS.map((spot) => <option key={spot.id} value={spot.id}>{spot.name}</option>)}
+          </select>
+        </div>
       </div>
       <div className="hogwarts-map-tools">
         <button
@@ -257,12 +274,14 @@ function Sheet({ source, phase, reduced, narrow, onShut }) {
         >
           The castle
         </button>
-        <button type="button" className="hogwarts-map-btn" onClick={() => zoomTo(SCALES.grounds, false, GROUNDS_MIDDLE)}>
+        <button type="button" className="hogwarts-map-btn" onClick={showGrounds}>
           The grounds
         </button>
         <button type="button" className="hogwarts-map-btn" onClick={() => zoomTo(view.current.scale, true)}>
           Find me
         </button>
+        <button type="button" className="hogwarts-map-btn hogwarts-map-zoom" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.5)}>−</button>
+        <button type="button" className="hogwarts-map-btn hogwarts-map-zoom" aria-label="Zoom in" onClick={() => zoomBy(1.5)}>+</button>
         <button type="button" className="hogwarts-map-btn hogwarts-map-shut" onClick={onShut}>
           {SHUT}
         </button>
