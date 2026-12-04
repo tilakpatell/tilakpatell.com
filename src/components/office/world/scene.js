@@ -321,20 +321,33 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
   const SEATS_OUT = Object.fromEntries(AMBLERS.map((a) => [a.who, seatOf(a.who)]).filter(([, s]) => s).map(([who, s]) => [who, seatWay(s)]));
   const ways = new Map();
   const BOUNDS = { x0: -15, x1: 15, z0: -8.5, z1: 8.5 };
-  const workday = createOfficeDay({
-    seats: SEATS_OUT,
-    places: officePlaces(),
-    people: AMBLERS,
-    seed: 1105,
-    route: (who, place, slot) => {
-      const key = `${who}:${place.id}:${slot}`;
-      if (!ways.has(key)) {
-        const out = SEATS_OUT[who].exit;
-        ways.set(key, findPath(out[out.length - 1], place.spots[slot] ?? place.spots[0], { colliders: collidersFor(seatOf(who)), walls: WALLS, radius: 0.26, bounds: BOUNDS }));
+  const PLACES = officePlaces();
+  const route = (who, place, slot) => {
+    const key = `${who}:${place.id}:${slot}`;
+    if (!ways.has(key)) {
+      const out = SEATS_OUT[who].exit;
+      ways.set(key, findPath(out[out.length - 1], place.spots[slot] ?? place.spots[0], { colliders: collidersFor(seatOf(who)), walls: WALLS, radius: 0.26, bounds: BOUNDS }));
+    }
+    return ways.get(key);
+  };
+  const workday = createOfficeDay({ seats: SEATS_OUT, places: PLACES, people: AMBLERS, seed: 1105, route });
+  // Every way found ahead, one a turn of the event loop, while the cast's
+  // models are still coming down (the page has nothing to do but wait for
+  // them): the longest takes tens of milliseconds, and found in the frame
+  // somebody got up in, the office stopped for it. One wanted before its
+  // turn is found then, as it always was.
+  (async () => {
+    for (const a of AMBLERS)
+      for (const id of a.places) {
+        const place = PLACES.find((p) => p.id === id);
+        if (!place || !SEATS_OUT[a.who]) continue;
+        for (let slot = 0; slot < place.spots.length; slot++) {
+          if (gone) return;
+          route(a.who, place, slot);
+          await new Promise((r) => setTimeout(r, 0));
+        }
       }
-      return ways.get(key);
-    },
-  });
+  })();
   const was = new Map(); // who → the day's state for them last frame, and their talk
   const HOLD_DWIGHT = new Set(['dwight']);
   const CLOSED_MICHAEL = new Set(['michael']); // (Jim's in with him)
