@@ -1127,6 +1127,15 @@ export function createGunplay(fig, kind, { unit = 1, who = null } = {}) {
     return { yaw: signedAngle(forward, f.normalize(), up), pitch };
   };
 
+  // where the gun points now, as a yaw from the figure's forward; null while
+  // it points too nearly up or down to say (an unarmed clip's socket, hung)
+  const gunYaw = (forward, up) => {
+    gun.updateWorldMatrix(true, false);
+    const f = _e.set(0, 0, 1).transformDirection(gun.matrixWorld);
+    f.addScaledVector(up, -f.dot(up));
+    return f.lengthSq() < 0.25 ? null : signedAngle(forward, f.normalize(), up);
+  };
+
   const st = {
     aim: 0, // as shown, eased
     look: 0,
@@ -1172,8 +1181,13 @@ export function createGunplay(fig, kind, { unit = 1, who = null } = {}) {
     const spine = [bones.Spine02, bones.Spine01, bones.Spine];
     const twist = Math.max(aim, st.look * 0.45);
     if (look) {
-      const now = facing(look, forward, up).yaw;
-      const want = clamp(now, -EASE.chest, EASE.chest) * (1 - twist) + clamp(yaw, -TWIST_MAX, TWIST_MAX) * 0.75 * twist + st.twist;
+      // (a 2017 figure in its socket is read by where its gun points, and
+      // turned all the way: the game's pistol stance stands side-on behind a
+      // straight arm, and its chest squared to the front swung the gun out
+      // to the figure's right; the chest is all that aims it)
+      const line = socket ? gunYaw(forward, up) : null;
+      const now = line ?? facing(look, forward, up).yaw;
+      const want = clamp(now, -EASE.chest, EASE.chest) * (1 - twist) + clamp(yaw, -TWIST_MAX, TWIST_MAX) * (line == null ? 0.75 : 1) * twist + st.twist;
       const turn = want - now;
       if (Math.abs(turn) > 1e-4) spine.forEach((b, i) => b && rotateWorld(b, up, turn * SPINE_SHARE[i], 1));
     }

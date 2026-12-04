@@ -133,6 +133,15 @@ export const COOLER = circle(152, 112, 0.2, { top: 1.3 });
 export const VENDING = [box(809, 18, 20, 26, { top: 1.85 }), box(809, 48, 20, 26, { top: 1.85 })];
 export const FILES = [box(505, 236, 9, 46, { top: 1.3 }), box(150, 245, 11, 32, { top: 1.3 }), box(906, 150, 20, 14, { top: 1.3 })];
 export const SHELVES = [box(163, 488, 133, 18, { top: 2.1 }), box(163, 400, 14, 82, { top: 2.1 }), box(282, 400, 14, 82, { top: 2.1 })];
+// The restrooms' fittings (./restrooms.js draws them): a row of stalls along
+// the back wall, opening toward the door's end of the room, a vanity along
+// the west wall and, in the men's, a urinal beside the stalls. Each clear of
+// the wall's own thickness, and of the door where it stands open.
+const stallRow = (px, count) => ({ ...box(px, 326, count * 30, 48, { top: 2.05 }), count });
+export const RESTROOMS = [
+  { id: 'men', stalls: stallRow(566, 2), vanity: box(516, 300, 17, 58, { top: 0.9 }), urinal: box(538, 362, 14, 12, { top: 1.25 }) },
+  { id: 'women', stalls: stallRow(647, 3), vanity: box(630, 276, 17, 50, { top: 0.9 }), urinal: null },
+];
 export const PLANTS = [circle(150, 22, 0.28), circle(212, 140, 0.28), circle(918, 368, 0.28), circle(744, 168, 0.28), circle(318, 20, 0.24)];
 const MICHAEL_CHAIRS = [circle(256, 92, 0.3), circle(290, 92, 0.3)];
 const CABINET = box(208, 64, 14, 44, { top: 1.1 }); // Michael's credenza, his Dundies on it
@@ -308,6 +317,7 @@ export const COLLIDERS = [
   ...VENDING,
   ...FILES,
   ...SHELVES,
+  ...RESTROOMS.flatMap((r) => [r.stalls, r.vanity, r.urinal].filter(Boolean)),
   ...PLANTS,
   ...MICHAEL_CHAIRS,
   CABINET,

@@ -1,18 +1,17 @@
 // The scene's travel (moved out of scene.js whole): the autopilot's trips,
-// the jump, reduced motion's arrival, the war front as a place and a trip to
-// another pilot. Behaviour is the block's as it was; what scene.js declares
+// the jump, reduced motion's arrival and a trip to another pilot. Behaviour is the block's as it was; what scene.js declares
 // below the call, or changes later, comes in as a thunk read each time
-// (`props`, `front`, `powers`, `unique`, `heard`), never as a value kept at
+// (`props`, `powers`, `unique`, `heard`), never as a value kept at
 // creation.
 //
-// createTrips({ state, props, emit, pilots, front, powers, unique, heard,
+// createTrips({ state, props, emit, pilots, powers, unique, heard,
 //   retarget, invalidate, reduced, onFoot, wall, settle })
 //   resolve(id) → Destination | null: a generated place among the sectors
 //     the scene has (places/resolve.js, never building one)
 //   fetch(id) → Promise<Destination | null>, missing(id) → true when the
 //     id's sector isn't at hand: the worker pool's, optional
 //   → { travel(id, drive), dropAuto(), arriveAt(park), navTo(id),
-//       frontSpace(), withPilot(name), pilotGone(id, name), chasePilot(),
+//       withPilot(name), pilotGone(id, name), chasePilot(),
 //       followPlace(), outOfJump(j) → park, endTrip(id) }
 //
 // A generated place (an `E:` id in any spelling) is gone to as it is now: its
@@ -54,19 +53,18 @@ export function createTrips(deps) {
     // here in sight: pilots.js's pose, and pilotGoal.js)
     const pid = pilotId(id);
     const pose = pid ? pilots.pose(pid) : null;
-    if (!s || state.crash || state.dive || state.jump || deps.props().frozen || onFoot() || !(isGoal(id) || (id === 'front' && deps.front()) || pose)) return false;
+    if (!s || state.crash || state.dive || state.jump || deps.props().frozen || onFoot() || !(isGoal(id) || pose)) return false;
     // (somewhere in the other sector of the map: to the portal first, and on
     // from its far end once through: portalThrough. nav.js legOf)
-    const leg = id === 'front' ? id : legOf(s, id, pose);
+    const leg = legOf(s, id, pose);
     if (leg !== id) {
       if (!travel(leg, drive)) return false;
       state.then = { id, drive, name: pose?.name ?? null };
       return true;
     }
     state.then = null;
-    // (the Maw's own spot is past its point of no return: to the edge of its pull instead; the
-    // front's is just inside the fight, on your side of it; a pilot's, behind them)
-    const park = id === 'front' ? frontPark([s.x, s.z]) : pose ? parkBehind(pose) : parkFor(id, [s.x, s.z]);
+    // (the Maw's own spot is past its point of no return: to the edge of its pull instead; a pilot's, behind them)
+    const park = pose ? parkBehind(pose) : parkFor(id, [s.x, s.z]);
     if (!park) return false;
     return setOff(id, park, drive, pose, pid, null);
   };
@@ -186,17 +184,6 @@ export function createTrips(deps) {
     deps.settle();
   };
   const navTo = (id) => travel(id);
-  // the war's front as somewhere the autopilot can go (front.js's goal):
-  // parked just inside the fight on the side you come from, facing it
-  const frontPark = ([x, z]) => {
-    const g = deps.front()?.goal();
-    if (!g) return null;
-    const dx = x - g.at[0];
-    const dz = z - g.at[2];
-    const l = Math.hypot(dx, dz) || 1;
-    return { x: g.at[0] + (dx / l) * g.reach, y: g.at[1], z: g.at[2] + (dz / l) * g.reach, heading: headingTo(-dx / l, -dz / l) };
-  };
-  const frontSpace = () => ({ ...(state.flySpace ?? OPEN_SPACE), goals: { ...OPEN_SPACE.goals, front: deps.front().goal() } });
   // Flying to another pilot (travel's `pilot:<id>`): there once within reach
   // of them, the HUD says who you're with; gone (offline, hidden, down on a
   // planet, blocked, off to another page) and the trip ends, the autopilot
@@ -272,5 +259,5 @@ export function createTrips(deps) {
     emit({ type: 'arrived', id, done: true }); // (the page's tour, and a trip on through the gate, go on from here)
     state.arrived = { id };
   };
-  return { travel, dropAuto, arriveAt, navTo, frontSpace, withPilot, pilotGone, chasePilot, followPlace, outOfJump, endTrip };
+  return { travel, dropAuto, arriveAt, navTo, withPilot, pilotGone, chasePilot, followPlace, outOfJump, endTrip };
 }

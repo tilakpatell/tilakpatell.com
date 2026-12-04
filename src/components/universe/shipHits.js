@@ -1,7 +1,7 @@
 // Your ship flying into another ship: one sweep of your way this frame
 // against every small ship the scene has, whichever system flies it (the
 // hunters, the wingmen, the traffic, a skirmish, the characters, the pilots
-// online, the battle at the front). Plain objects only (no three.js), so
+// online). Plain objects only (no three.js), so
 // it's tested in Node; the law it applies is lib/combat/contact.js's, and
 // the scene plays out what the hit it answers does.
 //

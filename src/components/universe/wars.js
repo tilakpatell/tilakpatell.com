@@ -3,7 +3,8 @@
 //
 // A war is two sides fighting over a line of seven sectors out in deep
 // space, from one side's home to the other's (war.js keeps where the front
-// is; battle.js fights each battle there; front.js puts it on the map):
+// is; battle.js fights each battle there; the galaxy's warfront.js puts it in a
+// system, and the universe map has no front of its own now):
 // - Star Wars: the Rebel Alliance against the Galactic Empire, over the
 //   systems the galaxy's holotable shows (so it can show who holds them)
 // - Rick and Morty: the Council of Ricks against the Galactic Federation

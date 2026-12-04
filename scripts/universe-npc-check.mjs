@@ -6,7 +6,7 @@
 // (some of them should take a flank or a block while they wait for a run,
 // one at most on your tail, the pack's nerve read), and the director's
 // intensity rising with the hits you take. Headless Chromium on the dev
-// server (software WebGL on Linux), as scripts/universe-war-check.mjs does.
+// server (software WebGL on Linux).
 //
 //   node scripts/universe-npc-check.mjs [crew=xwing] [quality=high]
 // BASE set (a dev server already up) it uses that; CHROME is the Chromium to

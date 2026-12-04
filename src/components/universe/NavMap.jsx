@@ -328,7 +328,6 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // (every place not in the list's filter or search, the generated ones too, where()'s planets among them;
   // what moves never: navList.js's dimOf, which judges as the list does)
   const dim = useMemo(() => dimOf(marks, kind, query, { more, look: lookup }), [marks, kind, query, more, lookup]);
-  const front = now?.front ? { ...now.front, name: `The front · ${now.front.name}` } : null;
   // to a place picked from the list or the search: the chart goes to it (a station brings the home
   // system in; a place you know far off, by its light row)
   const reveal = (d) => chart.show(markFor(d.via ?? d.id, { merged: marks, rowOf }));
@@ -447,10 +446,6 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
             driving={helm.driving}
             helmNote={flying ? (helm.why ? CHART_WORDS.helm[helm.why] : CHART_WORDS.helm.keys) : null}
             course={courseTo ? { to: courseTo, drive: goingTo && course === goingTo ? now.going.drive : 'plot' } : null}
-            front={front}
-            onFront={() => onTravel('front', drive)}
-            frontTitle={canFly ? `${driveById(fallsBack ? 'super' : drive).verb} to the front` : 'Pick a ship to fly to the front'}
-            frontOff={!canFly}
             pick={pick}
             here={atId}
             hover={hover}
