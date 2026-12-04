@@ -109,11 +109,11 @@ describe('the arrival framed for the open part under main’s quiet HUD', () => 
   });
 });
 
-// The line on a desktop under main's quiet HUD: the HUD's prompt says it, in the band main's first-flight hint shares
-// (hud.css), and the hint, drawn after the prompt, lay over it on every first visit (the endless check's `start` and
-// `resume`, and a shot kept up for it). The scene marks a word on the HUD a moment a note, and the hint gives way
-// while one is up. Read from their source, as the scene's wiring is pinned elsewhere (sceneLanding.test.js).
-describe('the line, over main’s first-flight hint', () => {
+// The line on a desktop under main's quiet HUD: the HUD's prompt says it, in the band a first-flight hint once shared
+// (hud.css) and lay over on every first visit. The scene marks a word on the HUD a moment a note; the hint itself is
+// gone (the owner's: it only took up space). Read from their source, as the scene's wiring is pinned elsewhere
+// (sceneLanding.test.js).
+describe('the line, in the HUD’s prompt', () => {
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
   it('is marked a note on the HUD’s prompt by the scene', () => {
     const scene = read('../scene.js');
@@ -123,17 +123,9 @@ describe('the line, over main’s first-flight hint', () => {
     expect(prompt).toMatch(/else if \(state\.note && wall\(\) < state\.note\.until && !onFoot\(\)\) \{\n\s+text = state\.note\.text;\n\s+plain = 'note';/);
     expect(prompt).toMatch(/\bnote: plain === 'note'/);
   });
-  // (a desktop's alone till 2026-12-03, and for a note alone: a key's line lay under the hint there, and a phone held upright
-  // had the note, the Jump button and the hint three deep over the ship. Now on every screen, for any line shown: a note is one,
-  // on and with no key; never J's, which isn't drawn where the hint is)
-  it('has the first-flight hint give way while a line is up, a note among them, on every screen', () => {
-    const css = read('../hud.css').replace(/\/\*[\s\S]*?\*\//g, '');
-    const rule = ".universe-page:not(.galaxy-page):has(.universe-prompt[data-on]:not([data-key='J'])) .universe-hint-fly { visibility: hidden; }";
-    const at = css.indexOf(rule);
-    expect(at).toBeGreaterThan(0);
-    // (in no media query: the sheet's own depth, after the desktop's block has shut)
-    const before = css.slice(0, at);
-    expect((before.match(/\{/g) ?? []).length).toBe((before.match(/\}/g) ?? []).length);
+  it('has no first-flight hint for a note to be said under (the owner: it only took up space)', () => {
+    expect(read('../UniverseMap.jsx')).not.toMatch(/universe-hint-fly|throttle, arrows steer/);
+    for (const css of ['../hud.css', '../universe.css', '../thumbs.css']) expect(read(css), css).not.toMatch(/universe-hint-(fly|turn|more)/);
   });
   // (on a touch screen the prompt sits over the thumbs' grid, one line with an ellipsis in a box the grid's inset and the
   // edge leave: at 390 × 844 the arrival's line, 456 px, had 358, and a phone never read Tempest's name. A note wraps)

@@ -81,7 +81,6 @@ function rig({ at = three.at, t = three.t, side = SIDES.starwars, ...more } = {}
     rand: seeded(5),
     state: () => r.st,
     emit: r.emit,
-    front: () => null,
     solids: () => [],
     spaceT: () => r.t,
     ...more,
