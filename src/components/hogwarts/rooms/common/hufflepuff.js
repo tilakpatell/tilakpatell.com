@@ -19,7 +19,7 @@ import { HOUSES } from '../../rules/sorting';
 import { armchair, commonRoom, flat, lowTable, sofa } from './shared';
 import { instanced } from '../kit';
 import { inward, onSide, ringSolids, ringWalls } from './plan';
-import { pot, pouffe, roundDoor } from './furnish';
+import { brickMaterial, pot, pouffe, roundDoor } from './furnish';
 import { createRoomSound } from './sound';
 import { paintGrass } from './view';
 import { frame } from '../parts/furniture';
@@ -88,8 +88,8 @@ function paintHelga(size = 256) {
 // the hearth: a round arch of brick in the alcove’s wall, a copper hood over it, the hob and its kettle
 function ovenHearth(kit, { at, ry }) {
   const f = frame(kit, { at, ry });
-  const brick = kit.paint('#8a4a30', { rough: 0.95, scan: 'tiles', metres: 0.8, strength: 0.6 });
-  const copper = kit.paint('#b8733a', { rough: 0.3, metal: 0.9 });
+  const brick = brickMaterial({ colour: '#8a4a30' });
+  const copper = kit.paint('#b8733a', { rough: 0.32, metal: 0.9, scan: 'metal', metres: 0.5, strength: 0.5 });
   f.box(brick, 0, 0, -0.35, 2.4, 1.6, 0.7);
   f.add(brick, new THREE.CylinderGeometry(1.2, 1.2, 0.7, 20, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2), { y: 1.6, z: -0.35 });
   f.box(kit.paint('#140c08', { rough: 1 }), 0, 0.15, 0.0, 1.2, 1.1, 0.04);
@@ -111,7 +111,7 @@ function ovenHearth(kit, { at, ry }) {
   const ember = kit.glow('#ff5a1c', 1.5);
   for (let i = 0; i < 6; i++) f.add(ember, new THREE.SphereGeometry(0.06, 6, 4), { x: (i / 5 - 0.5) * 0.7, y: 0.18, z: -0.05 + (i % 2) * 0.06, scale: [1.3, 0.5, 1] });
   const [x, z] = f.to(0, -0.1);
-  return [x, at[1] + 0.22, z];
+  return { fireAt: [x, at[1] + 0.22, z], brick };
 }
 
 // the dresser: shelves of plates stood on edge, cups hung under, a cupboard below
@@ -149,8 +149,8 @@ export default commonRoom({
   dorm: { at: [-OUT - 0.9, 0], to: 'hufflepuffDorm', name: 'A round door, to the dormitory' },
   boardAt: [2.4, R - 1.3],
   ghostPath: [[-3, 0], [0, 3], [3, 0], [0, -3]],
-  light: { hemi: [0xffe6b0, 0x3a2a14, 1.0], points: [[0, 1.0, -OUT + 1.2, 0xff9a4a, 6], [0, 2.6, 0, 0xffd090, 6], [OUT, 2.2, 0, 0xffc070, 4], [-OUT, 2.2, 0, 0xffc070, 4], [0, 2.4, 3.5, 0xfff0c8, 4]] },
-  full: 1.3,
+  light: { hemi: [0xffe6b0, 0x3a2a14, 0.8], points: [[0, 1.0, -OUT + 1.2, 0xff9a4a, 4], [0, 2.6, 0, 0xffd090, 6], [OUT, 2.2, 0, 0xffc070, 4], [-OUT, 2.2, 0, 0xffc070, 4], [0, 2.4, 3.5, 0xfff0c8, 4]] },
+  full: 1.1,
   exposure: 1.6,
   shade: 0x3a2814,
   poses: {
@@ -168,7 +168,9 @@ export default commonRoom({
     }
     open[sideOf(DOOR)] = { w: 1.3, sill: 0, head: 1.95, point: 0.95 };
     for (const a of WINDOWS) open[sideOf(a)] = { w: 0.95, sill: 1.55, head: 2.45, point: 0.5 };
-    const sides = ringWalls(kit, { r: R, n: N, h: H, thick: 0.8, mat: 'plaster', open });
+    // (limewash over earth: the plaster scan read strong, so the wall is never one flat colour in the firelight)
+    const lime = kit.paint('#c4b08e', { rough: 0.97, scan: 'concrete', metres: 1.1, strength: 0.75 });
+    const sides = ringWalls(kit, { r: R, n: N, h: H, thick: 0.8, mat: lime, open });
     kit.cyl('flags', 0, -0.2, 0, R + 4.5, R + 4.5, 0.2, { seg: 32 });
     // the earthen dome over the middle, the beams to its crown, roots between them
     const dome = new THREE.SphereGeometry(R + 0.4, 32, 8, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -224,7 +226,7 @@ export default commonRoom({
     }
     // the north alcove: the hearth, Helga over it
     const hc = polar(LOBES.hearth, OUT);
-    const fireAt = ovenHearth(kit, { at: [hc[0], 0, hc[1] - ALCOVE + 0.45], ry: 0 });
+    const { fireAt, brick } = ovenHearth(kit, { at: [hc[0], 0, hc[1] - ALCOVE + 0.45], ry: 0 });
     sofa(kit, { at: [0, 0, -3.4], ry: Math.PI, cloth: YELLOW, len: 2.4 });
     lowTable(kit, { at: [0, 0, -2.3], r: 0.5, mat: 'oak' });
     armchair(kit, { at: [-1.9, 0, -3.6], ry: 0.9, cloth: '#3a2e22' });
@@ -245,7 +247,7 @@ export default commonRoom({
     const ds = sides[sideOf(DOOR)];
     roundDoor(kit, { at: on3(ds, 0, 0.5, 0.95), ry: ds.ry, r: 0.75 });
     // copper lamps on the beams, copper pans on hooks, pots: on the shelves and hung, trailing
-    const copper = kit.paint('#b8733a', { rough: 0.35, metal: 0.85 });
+    const copper = kit.paint('#b8733a', { rough: 0.32, metal: 0.9, scan: 'metal', metres: 0.5, strength: 0.5 });
     // (hung high: the ceiling is low, and a lamp at eye height is a lamp in your face)
     for (const [x, z] of [[-3, 1.5], [3, 1.5], [0, -1], [sc[0], sc[1]], [dc[0], dc[1]]]) {
       kit.cyl('iron', x, H - 0.1, z, 0.01, 0.01, 0.6, { seg: 4 });
@@ -337,7 +339,7 @@ export default commonRoom({
             }
             greens.instanceMatrix.needsUpdate = true;
           },
-          dispose: () => (leafGeo.dispose(), greens.dispose?.(), sound.dispose()),
+          dispose: () => (leafGeo.dispose(), greens.dispose?.(), sound.dispose(), brick.dispose()),
         },
       ],
       doors: [

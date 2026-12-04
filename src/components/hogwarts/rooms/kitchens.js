@@ -16,6 +16,7 @@ import { PROFILES, course } from './parts/stone';
 import { chandelier, picture } from './common/dress';
 import { cresset } from './hallShell';
 import { hangWall } from './paintings/hung';
+import { traitOf } from '../rules/houses';
 
 const W = 10; // m from the middle to the long walls (the hall’s width over it)
 const L = 15;
@@ -45,7 +46,7 @@ export default commonRoom({
     tables: { at: [0, 1.4, L - 2], look: [0, 1.0, -L + 2] },
     hearth: { at: [2, 1.2, -6], look: [0, 1.5, -L] },
   },
-  make(kit, { group, rt, tell }) {
+  make(kit, { group, rt, tell, props }) {
     // the vault: brick-warm stone, a barrel roof, flags underfoot
     kit.box('stonewarm', -W - 0.5, 0, 0, 1, H, L * 2 + 2);
     kit.box('stonewarm', W + 0.5, 0, 0, 1, H, L * 2 + 2);
@@ -146,8 +147,10 @@ export default commonRoom({
           name: 'A house-elf',
           act: () => {
             pies++;
-            tell('line', { who: 'elf', name: NAMES.elf, text: pies === 1 ? LINES.elf.pie : LINES.elf.shy });
-            tell('pie', { n: pies });
+            // (a Hufflepuff is known down here: greeted as one of the house next door, and sent off with more: rules/houses.js)
+            const known = traitOf(props?.house).kitchens;
+            tell('line', { who: 'elf', name: NAMES.elf, text: known ? (pies === 1 ? 'You’re from next door! Sit, sit. Pie, and a treacle tart for later, and some for your friends.' : 'Another? Of course. Take two, and the custard.') : pies === 1 ? LINES.elf.pie : LINES.elf.shy });
+            tell('pie', { n: known ? pies * 2 : pies });
           },
         },
       ],
