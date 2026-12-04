@@ -14,7 +14,8 @@ import { attribute, cameraProjectionMatrix, float, fract, length, mix, modelView
 import { CURE_FOR_BOILS } from '../rules/potions';
 import { LINES, NAMES } from '../rules/lines';
 import { bookcase, chair } from './parts/furniture';
-import { commonRoom, flat, lessonDoor, paintChalk } from './common/shared';
+import { commonRoom, flat, paintChalk } from './common/shared';
+import { classDoor } from './staff/lessonDoor';
 import { createJars } from './parts/shelves';
 import { figure } from '../cast/figures';
 import { instanced } from './kit';
@@ -80,7 +81,7 @@ export default commonRoom({
     desk: { at: [1.6, 1.5, -3], look: [0, 1.5, -10] },
     shelves: { at: [-2, 1.5, 0.5], look: [-W, 2.0, -1.5] },
   },
-  make(kit, { renderer, group, rt, tell, toast, lesson, enter }) {
+  make(kit, { renderer, group, rt, tell, toast, lesson, enter, props }) {
     // (the door to the professor’s office, in the back wall behind his desk: rooms/staff/snapeOffice.js)
     kit.box('darkoak', -5.5, 0, -L + 0.06, 1.1, 2.2, 0.12);
     kit.box('iron', -5.05, 1.0, -L + 0.14, 0.05, 0.12, 0.05);
@@ -192,7 +193,7 @@ export default commonRoom({
       tapers,
       torches: torches.map((c) => [c.at[0], c.at[1] - 0.02, c.at[2]]),
       lessons: { potions: { at: [LESSON.x, 0, LESSON.z + 1.15], yaw: 0 } },
-      doors: [{ id: 'office', at: [-5.5, -L + 1.2], r: 0.9, verb: 'Knock at', name: 'Professor Snape’s office', act: () => enter?.('snape-office') }, lessonDoor({ id: 'potions', name: 'Potions: a Cure for Boils', at: [LESSON.x, LESSON.z + 1.6], spot: [LESSON.x, 0, LESSON.z + 1.15], yaw: 0, teacher: 'Professor Snape', lesson, toast })],
+      doors: [{ id: 'office', at: [-5.5, -L + 1.2], r: 0.9, verb: 'Knock at', name: 'Professor Snape’s office', act: () => enter?.('snape-office') }, classDoor({ id: 'potions', subject: 'potions', name: 'Potions: a Cure for Boils', at: [LESSON.x, LESSON.z + 1.6], spot: [LESSON.x, 0, LESSON.z + 1.15], yaw: 0, teacher: 'Professor Snape', lesson, toast, props })],
       live: [
         {
           step(dt, c = {}) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSaves } from '../../../runtime/saves';
-import { SAVE_KEY, createSchool, readSave, writeSave } from './school';
+import { MET, SAVE_KEY, STAFF_TO_MEET, createSchool, readSave, writeSave } from './school';
 
 const memory = () => {
   const m = new Map();
@@ -136,6 +136,30 @@ describe('the term in the world', () => {
     s.hear('pickup', { id: 'card', card: 'merlin' });
     expect(s.cards).toEqual(['merlin']);
     expect(of('card')).toHaveLength(1);
+  });
+
+  it('pays a point the first time each of the staff is met in their room, keeps it, and gives the achievement for all of them', () => {
+    const saves = savesOf();
+    const { s, of } = school({ saves });
+    s.hear('met', { who: 'mcgonagall' });
+    s.hear('met', { who: 'mcgonagall' });
+    expect(of('cup').length).toBe(1);
+    expect(of('cup')[0].delta).toBe(MET.points);
+    expect(readSave(saves).met).toEqual(['mcgonagall']);
+    for (const id of STAFF_TO_MEET) s.hear('met', { who: id });
+    expect(of('achievement').map((a) => a.id)).toEqual(['hp-staff']);
+    // (and a second visit remembers who was met)
+    const again = school({ saves });
+    again.s.hear('met', { who: 'binns' });
+    expect(again.of('cup')).toHaveLength(0);
+  });
+
+  it('gives the two new lessons’ achievements when they are finished in their classrooms', () => {
+    const { s, of } = school();
+    s.hear('lesson-in-room', { id: 'transfiguration' });
+    s.hear('lesson-in-room', { id: 'divination', passed: false });
+    s.hear('lesson-in-room', { id: 'divination', passed: true });
+    expect(of('achievement').map((a) => a.id)).toEqual(['hp-needle', 'hp-sight']);
   });
 });
 

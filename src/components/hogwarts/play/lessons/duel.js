@@ -41,7 +41,8 @@ export function create(ctx, at) {
   const stage = furniture('platform', { house, w: 1.3, d: DUEL.gap - 1.6, h: 0.5 });
   stage.position.copy(f.put(0, DUEL.gap / 2));
   stage.rotation.y = f.yaw;
-  group.add(stage);
+  // (in the Defence classroom the platform is the room’s own)
+  if (!ctx.room) group.add(stage);
   const foeAt = f.put(0, DUEL.gap);
   const foe = ctx.figure?.('malfoy', { height: 1.45 }) ?? null;
   const stand = foe ? null : makeProp('student', { house, rt, tint: '#1a472a' });

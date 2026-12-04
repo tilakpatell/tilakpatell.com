@@ -162,12 +162,14 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       lin.assign(mix(lin, soft.div(5), w));
     });
     If(u.uRush.greaterThan(0.001), () => {
-      // a few taps back toward the ship, more smeared the further out
+      // a few taps back toward the ship, more smeared the further out, each
+      // pixel's set off along the way by the blue noise (the GLSL's: a streak, not stepped copies)
       const d = vUv.sub(u.uCenter);
       const k = u.uRush.mul(smoothstep(0.1, 0.75, length(d.mul(vec2(u.uAspect, 1)))));
+      const j = noise(u.uFrame.add(vec2(41, 7)));
       const acc = vec3(lin).toVar();
-      for (let i = 1; i <= 5; i++) acc.addAssign(lit(vUv.sub(d.mul(k.mul(0.011 * i)))));
-      lin.assign(acc.div(6));
+      for (let i = 1; i <= 6; i++) acc.addAssign(lit(vUv.sub(d.mul(k.mul(float(i).sub(j).mul(0.0094))))));
+      lin.assign(acc.div(7));
     });
     lin.mulAssign(u.uExposure);
     // grain: on the light, before the tone map, moving each frame

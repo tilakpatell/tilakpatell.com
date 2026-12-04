@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PURE_FROM } from './areas';
-import { harvest } from './harvest';
+import { harvest, harvestRow } from './harvest';
+import { traitsOfPlanet } from '../../../lib/space/traits.js';
 import { createMarket } from './store';
 import { PLANET_CAP, yieldOfPlanet } from './yields';
 
@@ -36,5 +37,25 @@ describe('a planet’s harvest', () => {
     market.hold('xwing', 1).add('iron', 1, { sector: [0, 0, 0] });
     expect(harvest({ market, crew: 'xwing', room: 1, traits: forest, id: 'a' }).said).toMatch(/full/);
     expect(harvest({ market: null, crew: 'xwing', room: 1, traits: forest, id: 'a' }).got).toEqual([]);
+  });
+});
+
+describe('a landed world’s harvest, from its row', () => {
+  const row = { id: 'E:3,1:2:1', seed: 424242, type: 'forest', moons: 0 };
+
+  it('is the orbit’s harvest of the same planet: its traits, sector and distance from the row', () => {
+    const a = createMarket();
+    const b = createMarket();
+    const ground = harvestRow({ market: a, crew: 'rv', room: 16, row, press: 0 });
+    const orbit = harvest({ market: b, crew: 'rv', room: 16, traits: traitsOfPlanet(row, { d: 3 }), id: row.id, press: 0, sector: [3, 0, 1], d: 3 });
+    expect(ground).toEqual(orbit);
+    expect(a.hold('rv', 16).lots[0].from.sector).toEqual([3, 0, 1]);
+  });
+
+  it('works the planet out for orbit and ground alike, and says so for a row it can’t place', () => {
+    const market = createMarket();
+    harvestRow({ market, crew: 'rv', room: 64, row, press: PLANET_CAP - 1 });
+    expect(harvest({ market, crew: 'rv', room: 64, traits: traitsOfPlanet(row, { d: 3 }), id: row.id, press: 0, sector: [3, 0, 1], d: 3 }).said).toMatch(/^Worked out here/);
+    expect(harvestRow({ market, crew: 'rv', room: 64, row: { id: 'home' }, press: 0 }).got).toEqual([]);
   });
 });
