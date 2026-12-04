@@ -223,7 +223,29 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-hold-grid .fm-slot { cursor: default; }
 
 /* Settings: the flight settings' own controls, in the dress's ink */
-.fm-settings { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2rem; }
+.fm-settings {
+  --text: var(--pause-ink);
+  --muted: var(--pause-muted);
+  --accent: var(--pause-accent);
+  --accent-text: var(--pause-accent);
+  --surface-2: var(--pause-slot);
+  --border: var(--pause-line);
+  --r-btn: var(--pause-radius);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1.5rem 2rem;
+}
+.fm .settings-body { overflow: visible; padding: 0; }
+.fm-settings > section, .fm-settings > .fm-set-side { min-width: 0; border-top: 1px solid var(--pause-line); }
+.fm-settings .settings-seg-btn { min-height: 36px; }
+.fm-settings .settings-seg-btn[aria-checked='true'] { background: var(--pause-accent); color: var(--pause-accent-ink); box-shadow: none; }
+.fm-settings .settings-slider { grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) auto; }
+.fm-settings .settings-row .settings-slider { grid-template-columns: minmax(0, 1fr) auto; }
+.fm-settings .settings-slider input { min-width: 0; }
+@media (pointer: coarse) {
+  .fm-settings .settings-seg-btn, .fm-settings .settings-slider input { min-height: 44px; }
+}
 .fm-set-flight { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.6rem; align-content: start; }
 .fm-set-flight > .fm-h { grid-column: 1 / -1; margin: 0; }
 .fm-set-flight .universe-settings-reset { justify-self: start; }
@@ -231,11 +253,6 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-set { display: grid; align-content: start; gap: 0.7rem; }
 .fm-set > .fm-h { margin: 0; }
 .fm-set .fm-btn { justify-self: start; }
-.fm-set-graphics .universe-seg { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
-.fm-set-graphics .universe-seg button { min-height: 36px; }
-@media (pointer: coarse) {
-  .fm-set-graphics .universe-seg button { min-height: 44px; }
-}
 .fm-toggle { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 36px; font-size: 0.92rem; }
 .fm-toggle input { accent-color: var(--pause-accent); width: 18px; height: 18px; }
 

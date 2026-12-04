@@ -15,7 +15,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { createStage, disposeTree } from '../../nodes/stage';
+import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
@@ -36,7 +36,7 @@ import { lakeMaterial } from '../../nodes/towns/moria/sceneShaders';
 import { CAST, CHAMBER, COMPANY, FLIGHT, FORK, GATE, GATE_ROCKS, HALL, HALL_COLLIDERS, HALL_WALLS, LAKE_Y, PASSAGE, SHAFT, TOMB, WELL, gateHeight, hallHeight } from './layout';
 import { PLANK, TUMBLE } from './rules';
 import { sharpen } from '../../../../lib/three/textures';
-import { attend, castDo, fight, followDrawn, releaseCast, tickCast, upgrade } from '../../cast3d';
+import { attend, castDo, fight, followDrawn, tickCast, upgrade } from '../../cast3d';
 import { byFrame, createShake } from '../../feel';
 import { BLOOMS } from '../look';
 import { houseGroups } from '../../../../lib/three/houseTuning';
@@ -856,8 +856,6 @@ export function createMoriaWorld(canvas, { onLost } = {}) {
       shake.dispose();
       for (const g of grounds) g.dispose();
       ghosts.dispose();
-      disposeTree(scene);
-      releaseCast(scene);
       stage.dispose();
     },
   };

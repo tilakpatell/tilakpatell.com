@@ -12,7 +12,7 @@
 // screenOf(kind, id), headOf(id), resize, dispose, lost, info }.
 
 import * as THREE from 'three';
-import { createStage, disposeTree } from '../../nodes/stage';
+import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
@@ -30,7 +30,7 @@ import { FIGURE, groundTown } from '../grounded';
 import { makeFolk } from '../bree/props';
 import { createRivendellKit } from './props';
 import { BRIDGE, CAST, COLLIDERS, COLONNADE, COMPANIONS, COURT, FALLS, GATE, GORGE, HOUSE, INSIDE, LAMPS, PAVILION, SEATS, SPOTS, TREES, WORLD, boxDist, height, padY, pathAmount, riverX } from './layout';
-import { attend, castDo, castPlay, followDrawn, releaseCast, tickCast } from '../../cast3d';
+import { attend, castDo, castPlay, followDrawn, tickCast } from '../../cast3d';
 import { byFrame, createShake } from '../../feel';
 import { BLOOMS } from '../look';
 import { houseGroups } from '../../../../lib/three/houseTuning';
@@ -765,8 +765,6 @@ export function createRivendellWorld(canvas, { onLost } = {}) {
       ground.dispose();
       clearTimeout(A.axeTimer);
       ghosts.dispose();
-      disposeTree(scene);
-      releaseCast(scene);
       stage.dispose();
     },
   };

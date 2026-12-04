@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { normalCanvas } from '../../lib/texture';
 import { SHEET } from './mapData';
+import { compileView } from './module';
 import { mapFont, paintMap, paintRelief } from './mapPaint';
 import { buildDiorama } from './mapDiorama';
 import { buildRoom } from './mapRoom.js';
@@ -396,8 +397,8 @@ export function createMapBackdrop(canvas, { onLost, me } = {}) {
     // sent: the page waits for this before the first frame, so that frame
     // has the sheet in it (lib/three/frameGuard leaves out a material whose
     // pictures aren’t on the chip yet) and fades in over the flat one whole
-    // (compiled by the runtime's renderer, the node renderer's way)
-    ready: (me.views.enter(canvas), Promise.resolve(me.rt.gfx.compile?.(scene, camera, scene))).then(() => {
+    // (WebGPU builds the map's pipelines as it draws; WebGL warms them here)
+    ready: (me.views.enter(canvas), Promise.resolve(compileView(me.rt.gfx, scene, camera, scene))).then(() => {
       if (lost) return;
       renderer.initTexture(map);
       renderer.initTexture(relief);

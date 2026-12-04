@@ -68,6 +68,22 @@ function publish(world) {
   tell();
 }
 
+// WebGPU builds pipelines during the view's real draws. Three's compileAsync
+// yields between objects while retaining their attachment context. Another
+// view can resize or dispose those textures before the next pipeline build.
+export function compileView(gfx, root, camera, scene, target = null) {
+  if (gfx.backend === 'webgpu') return;
+  if (!target) return gfx.compile?.(root, camera, scene);
+  const renderer = gfx.renderer;
+  const previous = renderer.getRenderTarget();
+  renderer.setRenderTarget(target);
+  try {
+    return gfx.compile?.(root, camera, scene);
+  } finally {
+    renderer.setRenderTarget(previous);
+  }
+}
+
 // The world on the runtime: views of the canvas, the ticks, the stages.
 // `views` is made by runtime/views.js's createViews (passed in: the tests
 // give their own).

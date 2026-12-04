@@ -4,7 +4,7 @@ import '../../../runtime/hud/pause.css'; // (the kit's parts by their files, as 
 import { crewById } from '../crews';
 import Face from '../Faces';
 import { GROUND_TABS, dressFor } from './dress';
-import SettingsTab from './SettingsTab';
+import { useMenuSettings } from './useFlightMenu';
 import HelpTab from './HelpTab';
 import SiteTab from './SiteTab';
 import { withIcons } from './tabIcons';
@@ -31,10 +31,12 @@ import './dresses.css';
 // A world outside the galaxy that draws its ground wears it too (the Rick and
 // Morty planets, through universe/shared/menu.js).
 
+const SettingsTab = lazy(() => import('./SettingsTab'));
 const OnlineTab = lazy(() => import('./OnlineTab'));
 const TABS = withIcons(GROUND_TABS);
 
 export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled = true, ship = null, route, where = 'galaxy-surface', only = null, title = '', sub = '', stats = [], world = null, look = null, online = null, keys = '1–5 change tab · Q things to do · J jobs · H the controls' }) {
+  const settings = useMenuSettings(enabled, onOpen);
   const crew = crewById(ship);
   const names = crew ? Object.keys(crew.speakers).slice(0, 2) : [];
   const away = () => onClose?.();
@@ -46,17 +48,20 @@ export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled 
       </Suspense>
     ),
     settings: (
-      <SettingsTab
-        first={
-          look ?? (
-            <section className="fm-set" aria-label="On foot">
-              <h3 className="fm-h">On foot</h3>
-              <p className="fm-text fm-muted">Drag anywhere to look round.</p>
-            </section>
-          )
-        }
-        onLeave={away}
-      />
+      <Suspense fallback={null}>
+        <SettingsTab
+          {...settings}
+          first={
+            look ?? (
+              <section className="fm-set" aria-label="On foot">
+                <h3 className="fm-h">On foot</h3>
+                <p className="fm-text fm-muted">Drag anywhere to look round.</p>
+              </section>
+            )
+          }
+          onLeave={away}
+        />
+      </Suspense>
     ),
     help: <HelpTab route={route} onLeave={away} />,
     site: <SiteTab where={where} only={only} onLeave={away} />,

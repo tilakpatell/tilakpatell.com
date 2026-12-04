@@ -139,6 +139,23 @@ describe('createInput', () => {
     expect(input.sample(48).pressed.has('KeyD')).toBe(false);
   });
 
+  it.each(['.hud-stick', 'button'])('leaves the world pointer free while a finger holds %s', (control) => {
+    const host = fakeTarget();
+    host.setPointerCapture = vi.fn();
+    const input = createInput();
+    input.attach({ win: fakeTarget(), host });
+    const thumb = { pointerId: 1, clientX: 40, clientY: 80, target: { closest: (selector) => selector.split(', ').includes(control) } };
+    host.fire('pointerdown', thumb);
+    host.fire('pointermove', { ...thumb, clientY: 50 });
+    expect(input.sample().pointer).toMatchObject({ down: false, drag: null });
+
+    host.fire('pointerdown', { target: host, pointerId: 2, clientX: 130, clientY: 70 });
+    host.fire('pointerup', thumb);
+    host.fire('pointermove', { pointerId: 2, clientX: 150, clientY: 70 });
+    expect(input.sample().pointer).toMatchObject({ down: true, drag: { dx: 20, dy: 0 } });
+    expect(host.setPointerCapture.mock.calls).toEqual([[2]]);
+  });
+
   it('the pointer is in the host box, with a drag since the last sample', () => {
     const host = fakeTarget();
     const input = createInput();

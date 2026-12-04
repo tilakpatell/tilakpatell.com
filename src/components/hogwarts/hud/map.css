@@ -9,17 +9,31 @@
 .hogwarts-map {
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: max(var(--hud-under, 54px), calc(50% - 31vh));
   z-index: 3;
   display: grid;
-  grid-template-rows: 1fr auto;
-  gap: 0.4rem;
-  width: min(62vw, 860px);
-  height: min(62vh, 620px);
-  transform: translate(-50%, -50%);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(78vw, 830px);
+  height: min(62vh, 620px, calc(100% - var(--hud-under, 54px) - 12px));
+  overflow: hidden;
+  border: 1px solid #927448;
+  border-radius: 4px;
+  background: #ead8ae;
+  box-shadow: 0 6px 30px rgb(26 18 8 / 0.5);
+  transform: translateX(-50%);
   pointer-events: auto;
 }
-.hogwarts-map[data-narrow] { top: calc(var(--hud-under, 70px) + 0.5rem); width: calc(100vw - 2rem); height: min(42svh, 440px); transform: translateX(-50%); }
+.hogwarts-map[data-narrow] {
+  top: var(--hud-under, 54px);
+  width: min(640px, calc(100% - 1rem));
+  height: min(52svh, 460px, calc(100% - var(--hud-under, 54px) - var(--hud-foot, 72px) - 8px));
+}
+.hogwarts-map:focus { outline: none; }
+/* The objective shares the top row with the menu. On short screens it hangs
+   over the map title. The menu and touch controls stay available. */
+@media (max-height: 640px), (max-width: 640px) {
+  .hogwarts-hud:has(.hogwarts-map) .hud-brand { visibility: hidden; }
+}
 
 .hogwarts-map-paper {
   position: relative;
@@ -32,7 +46,7 @@
     radial-gradient(ellipse at 78% 82%, rgb(130 88 36 / 0.2), transparent 50%),
     radial-gradient(circle at 64% 30%, rgb(150 108 48 / 0.12) 0 6%, transparent 7%),
     radial-gradient(circle at 18% 74%, rgb(150 108 48 / 0.1) 0 4%, transparent 5%);
-  box-shadow: inset 0 0 70px rgb(96 60 22 / 0.5), 0 10px 30px rgb(0 0 0 / 0.45);
+  box-shadow: inset 0 0 36px rgb(96 60 22 / 0.28);
   animation: hw-unfold 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .hogwarts-map[data-phase='managed'] .hogwarts-map-paper { animation: hw-fold 0.45s ease-in 0.65s both; }
@@ -78,27 +92,43 @@
   to { opacity: 0; filter: blur(1.5px); }
 }
 
-.hogwarts-map-title { position: absolute; left: 0.6rem; top: 0.5rem; display: grid; gap: 0.05rem; margin: 0; padding: 0.3rem 0.6rem; border: 1px solid rgb(58 35 20 / 0.45); border-radius: 2px; background: rgb(240 226 192 / 0.9); color: #3a2314; pointer-events: none; }
-.hogwarts-map-title span:first-child { font: 700 0.95rem/1.1 'Cinzel', Georgia, serif; letter-spacing: 0.06em; }
-.hogwarts-map-hour { font: italic 600 0.78rem/1.2 Georgia, serif; font-variant-numeric: tabular-nums; }
-.hogwarts-map[data-phase='swear'] .hogwarts-map-title { visibility: hidden; }
-
-.hogwarts-map-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; }
+.hogwarts-map-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.65rem;
+  border-bottom: 1px solid #a68d64;
+  color: #3a2314;
+  background: #f0e1be;
+}
+.hogwarts-map-title > div { display: grid; min-width: 0; }
+.hogwarts-map-title > div:first-child > span:first-child { font: 700 0.98rem/1.15 'Cinzel', Georgia, serif; }
+.hogwarts-map-hour, .hogwarts-map-distance { font: italic 600 0.78rem/1.2 Georgia, serif; font-variant-numeric: tabular-nums; }
+.hogwarts-map-distance { text-align: end; }
+.hogwarts-map-destination { max-width: 52%; }
+.hogwarts-map-title select { width: 100%; min-height: 32px; color: inherit; background: #f8edcf; border: 1px solid #8d7755; border-radius: 3px; font: 600 0.84rem Georgia, serif; }
+.hogwarts-map-tools { display: flex; justify-content: center; gap: 2px; padding: 2px; border-top: 1px solid #a68d64; }
 .hogwarts-map-btn {
+  min-width: 0;
   min-height: 44px;
-  padding: 0.35rem 0.85rem;
-  border: 1px solid rgb(58 35 20 / 0.55);
-  border-radius: 3px;
-  background: rgb(240 226 192 / 0.94);
+  padding: 0.25rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
   color: #3a2314;
   font: italic 600 0.85rem/1.2 Georgia, serif;
-  box-shadow: 0 3px 10px rgb(0 0 0 / 0.3);
   cursor: pointer;
 }
-.hogwarts-map-btn:hover { background: #f6ead0; }
-.hogwarts-map-btn:focus-visible { outline: 2px solid #8f1d24; outline-offset: 2px; }
-.hogwarts-map-shut { font-family: 'Cinzel', Georgia, serif; font-style: normal; font-weight: 700; letter-spacing: 0.03em; }
-
-.hogwarts-map-zoom { min-width: 44px; padding-inline: 0.4rem; font: 700 1.1rem/1 Georgia, serif; }
-
-.hogwarts-map-title select { max-width: 100%; min-height: 32px; color: inherit; background: #f6ead0; border: 1px solid #8d7755; font: 600 0.8rem Georgia, serif; pointer-events: auto; }
+.hogwarts-map-btn:hover { background: #f8edcf; border-color: #ac936c; }
+.hogwarts-map-btn:focus-visible, .hogwarts-map-title select:focus-visible { outline: 2px solid #8f1d24; outline-offset: -2px; }
+.hogwarts-map-shut { font-family: 'Cinzel', Georgia, serif; font-style: normal; font-weight: 700; }
+.hogwarts-map-zoom { min-width: 44px; padding-inline: 0.25rem; font: 700 1.1rem/1 Georgia, serif; }
+@media (max-width: 540px) {
+  .hogwarts-map-tools { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
+  .hogwarts-map-btn { grid-column: span 2; padding-inline: 0.2rem; }
+  .hogwarts-map-zoom { grid-column: span 1; }
+  .hogwarts-map-shut { grid-column: span 4; }
+  .hogwarts-map-title { padding: 0.25rem 0.45rem; }
+  .hogwarts-map-title select { min-height: 44px; }
+}

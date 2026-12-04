@@ -13,7 +13,7 @@
 // data), screenOf(kind, id), resize, dispose, lost, info }.
 
 import * as THREE from 'three';
-import { createStage, disposeTree } from '../../nodes/stage';
+import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
@@ -57,7 +57,7 @@ import {
   height,
   roadAmount,
 } from './layout';
-import { attend, castDo, releaseCast, tickCast } from '../../cast3d';
+import { attend, castDo, tickCast } from '../../cast3d';
 import { turn } from '../../../../lib/three/gait';
 import { byFrame, createShake } from '../../feel';
 import { BLOOMS } from '../look';
@@ -769,6 +769,7 @@ export function createBreeWorld(canvas, { onLost } = {}) {
     fx: fxEvent,
     screenOf,
     resize: stage.resize,
+    whenPresented: stage.whenPresented,
     get info() {
       const i = renderer.info;
       return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, quality: stage.quality, tier };
@@ -784,8 +785,6 @@ export function createBreeWorld(canvas, { onLost } = {}) {
       shake.dispose();
       ground.dispose();
       ghosts.dispose();
-      disposeTree(inn.group);
-      releaseCast(scene);
       stage.dispose();
     },
   };

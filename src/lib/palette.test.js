@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { guideDetail, isPaletteKey, openParty } from './palette';
+import { guideDetail, isPaletteKey, openParty, openSettings, settingsForDialog } from './palette';
 
 describe('the palette’s key', () => {
   it('is ⌘K or Ctrl K, whichever case', () => {
@@ -49,5 +49,30 @@ describe('opening the party', () => {
     openParty();
     openParty(new Event('click'));
     expect(got).toEqual([null, null]);
+  });
+});
+
+describe('opening settings', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('opens exactly one surface when the shell mounts before the gameplay menu', () => {
+    const win = new EventTarget();
+    vi.stubGlobal('window', win);
+    const shell = [];
+    win.addEventListener('tp:settings', (event) => shell.push(settingsForDialog(event.detail)));
+
+    openSettings(new Event('click'));
+    const menu = [];
+    const claim = (event) => {
+      menu.push(event.detail);
+      event.preventDefault();
+    };
+    win.addEventListener('tp:menu-settings', claim);
+    openSettings({ at: 'device' });
+    win.removeEventListener('tp:menu-settings', claim);
+    openSettings({ at: 'graphics' });
+
+    expect(shell).toEqual([{ at: null }, null, { at: 'graphics' }]);
+    expect(menu).toEqual([{ at: 'device' }]);
   });
 });

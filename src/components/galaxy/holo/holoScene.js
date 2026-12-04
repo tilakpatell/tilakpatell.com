@@ -9,8 +9,10 @@
 // a column down the south and each side's along the rim (./holoText.js). As Helldivers 2 has it, the whole galaxy is
 // its sectors alone (and where you are, a pulse and its YOU tag); the systems, the war's marks on them (./holoMarks.js)
 // and their names come in only in the sector opened (link.state.sector: brighter, edged and swept by the projector's
-// light, the rest dimmed), the one the pointer's over edged too. The labels are the page's buttons (HoloStage.jsx),
-// put here each frame where their systems are and named where labelPlace.js finds room.
+// light, the rest dimmed), the one the pointer's over edged too, with its uncharted systems (./sectorSystems.js) as small
+// points of their stars' colour, one Points for them all. The labels are the page's buttons (HoloStage.jsx), put here
+// each frame where their systems are and named where labelPlace.js finds room; an uncharted one without a label (past
+// the few dozen an open sector's given) is pressed by where it's drawn, as the rest are.
 //
 //   createHoloScene({ small, reduced }) → { scene, camera, frame(dt, now, link, size, ratio) → busy, dispose }
 //     (ratio: the device pixels to a CSS one the frame's drawn at, which the stars' sizes follow)
@@ -18,17 +20,19 @@
 import * as THREE from 'three';
 import { HIDDEN, estimateWidth, hangOf, placeLabels, sideOf } from '../labelPlace';
 import { SIDES } from '../sides';
-import { CORE, RIM, SYSTEMS, edgeAt, systemById } from '../systems';
+import { CORE, RIM, edgeAt, systemById } from '../systems';
 import { opsOf } from '../warMap';
 import { FAR, FOV, ease, eye, lensOf, settled } from './holoCamera';
 import { arcText, flatText } from './holoText';
 import { createMarks, worldOf } from './holoMarks';
-import { RINGS, SECTORS, holders, outline, rimNames, sectorById, sectorOf, systemsIn } from './sectors';
+import { RINGS, SECTORS, holders, outline, rimNames, sectorById, sectorOf } from './sectors';
+import { sectorSystems, sectorWilds, tableLabels } from './sectorSystems';
 
 const TAU = Math.PI * 2;
 // (how far off the camera is when each kind of name comes in, grid squares)
 const LABEL_H = 18;
 const EDGE = RINGS.at(-1).r1; // (the disc's rim, before its bulge: Wild Space's outer edge)
+const WILD_SIZE = 0.035; // (an uncharted system's point, grid squares: drawn as the stars are, under a charted world's globe)
 
 // (a star a crisp point with a soft edge, at least a pixel and a fifth across: one the camera's too far off to draw
 // that big is drawn that big and dimmer, its light kept and not its size, so the far field doesn't shimmer)
@@ -375,6 +379,28 @@ export function createHoloScene({ small = false, reduced = false } = {}) {
   // (the systems' pins and rings over the sectors' fill and the names, not tinted under them)
   marks.group.renderOrder = 5;
   scene.add(marks.group);
+  // the open sector's uncharted systems: one Points, the first `n` of its slots theirs (wilds(), when the sector changes)
+  const wildMax = Math.max(1, ...SECTORS.map((sec) => sectorWilds(sec.id).length));
+  const wildPts = starPoints(new Float32Array(wildMax * 3), new Float32Array(wildMax * 3), new Float32Array(wildMax).fill(WILD_SIZE), 6);
+  wildPts.points.frustumCulled = false; // (its slots are filled again with each sector: a bounds worked out once would be wrong)
+  wildPts.geo.setDrawRange(0, 0);
+  scene.add(wildPts.points);
+  made.push(wildPts.geo, wildPts.mat);
+  const wildColour = new THREE.Color();
+  const wilds = (open, lit) => {
+    const list = open ? sectorWilds(open) : [];
+    const pos = wildPts.geo.attributes.position;
+    const col = wildPts.geo.attributes.aColor;
+    list.forEach((s, i) => {
+      pos.setXYZ(i, ...worldOf(s)); // (where its label's put)
+      // (dim, and dimmer where an era or a film is lit: none is in one)
+      wildColour.set(s.accent).multiplyScalar(lit ? 0.3 : 0.85);
+      col.setXYZ(i, wildColour.r, wildColour.g, wildColour.b);
+    });
+    pos.needsUpdate = true;
+    col.needsUpdate = true;
+    wildPts.geo.setDrawRange(0, list.length);
+  };
 
   // the regions' names, each in its ring's band, in a column down the south of the disc, where the curve has them the
   // right way up from the table's edge and no war's mark is (the systems come in with their sector)
@@ -432,6 +458,8 @@ export function createHoloScene({ small = false, reduced = false } = {}) {
   let only = new Set();
   let here = null;
   let prio = {};
+  let labelled = []; // (the systems with a label: tableLabels's)
+  let placed = []; // (and every one placed on the screen, to be pressed: those, and the open sector's uncharted beads)
   const take = (link) => {
     if (link.version === version) return;
     version = link.version;
@@ -442,8 +470,15 @@ export function createHoloScene({ small = false, reduced = false } = {}) {
     // (the sector open, if any, and the one the pointer's over: its systems drawn and named, none on the whole galaxy)
     open = link.state.sector ?? null;
     const hover = link.state.hoverSector ?? null;
-    only = new Set(open ? systemsIn(open).map((s) => s.id) : []);
+    only = new Set(open ? sectorSystems(open).map((s) => s.id) : []);
     here = current;
+    labelled = tableLabels({ sector: open, current, pick, hover: link.state.hover });
+    const named = new Set(labelled.map((s) => s.id));
+    placed = [...labelled, ...(open ? sectorWilds(open).filter((s) => !named.has(s.id)) : [])];
+    // (what's left the table, the last sector's uncharted ones, can't be pressed: its place on the screen goes with it)
+    const kept = new Set(placed.map((s) => s.id));
+    for (const id of link.screen.keys()) if (!kept.has(id)) link.screen.delete(id);
+    wilds(open, lit);
     wordsK = open ? 0.3 : 1;
     for (const w of [...words, ...rim]) w.setAlpha(wordsK);
     dial.mat.opacity = open ? 0.2 : 0.42;
@@ -465,20 +500,20 @@ export function createHoloScene({ small = false, reduced = false } = {}) {
     marks.set({ war, ops: opsOf(war), pick, current, lit, mine, only });
     // each system's name in the open sector: who must be named, who may be
     prio = {};
-    for (const s of SYSTEMS) {
+    for (const s of labelled) {
       const row = war.byId?.[s.id];
-      prio[s.id] = s.id === current ? 100 : s.id === pick ? 90 : s.id === link.state.hover ? 80 : row?.battle?.fighting ? 50 : row?.major ? 40 : row ? 30 : s.charted ? -1 : 20;
+      prio[s.id] = s.id === current ? 100 : s.id === pick ? 90 : s.id === link.state.hover ? 80 : row?.battle?.fighting ? 50 : row?.major ? 40 : row ? 30 : s.charted ? -1 : s.wild ? -2 : 20;
     }
   };
 
   // each system's label: where its system is on the screen, and whether it's named there
   const v = new THREE.Vector3();
-  let placed = {};
+  let places = {};
   let placedAt = null;
   globalThis.document?.fonts?.ready.then(() => (widths.clear(), (placedAt = null)));
   const label = (link, size, force) => {
     const items = [];
-    for (const s of SYSTEMS) {
+    for (const s of placed) {
       v.set(...worldOf(s)).project(camera);
       const x = ((v.x + 1) / 2) * size.w;
       const y = ((1 - v.y) / 2) * size.h;
@@ -490,12 +525,12 @@ export function createHoloScene({ small = false, reduced = false } = {}) {
       // (named only with its dot on the free part of the stage: one past its edge, under the header and the crumb or under the
       // side panel has its dot alone)
       const inside = x >= 0 && y >= (link.inset?.top ?? 0) && x <= size.w - (link.inset?.right ?? 0) && y <= size.h - (link.inset?.bottom ?? 0);
-      if (!on || !inside) continue;
+      if (!on || !inside || !(s.id in prio)) continue; // (an unlabelled bead: pressed, never named)
       const el = link.labels.get(s.id);
       let w = widths.get(s.id);
       // (the name's width, not its button's: the button is the dot's)
       if (!w && el) (w = (el.querySelector('.holo-name')?.offsetWidth ?? 0) + 2), w > 2 && widths.set(s.id, w);
-      items.push({ id: s.id, x, y, w: w || estimateWidth(open ? s.name : 'YOU', 12.5), h: LABEL_H, prio: p, ...(p < 0 && { optional: true }), ...(s.charted && { dot: 4 }) });
+      items.push({ id: s.id, x, y, w: w || estimateWidth(open ? s.name : 'YOU', 12.5), h: LABEL_H, prio: p, ...(p < 0 && { optional: true }), ...(s.charted && { dot: 4 }), ...(s.wild && { dot: 3 }) });
     }
     // (the names placed again only when the view's moved a pixel or two, or what's shown has changed)
     const { right = 0, bottom = 0 } = link.inset ?? {};
@@ -503,15 +538,15 @@ export function createHoloScene({ small = false, reduced = false } = {}) {
     if (force || key !== placedAt) {
       placedAt = key;
       // (inside the stage less the side panel, clear of the page's controls over it, a dot under one unnamed)
-      placed = placeLabels(items, { bounds: { x0: 0, y0: 0, x1: size.w - right, y1: size.h - bottom }, blocks: link.blocks ?? [], hideUnder: true });
+      places = placeLabels(items, { bounds: { x0: 0, y0: 0, x1: size.w - right, y1: size.h - bottom }, blocks: link.blocks ?? [], hideUnder: true });
     }
     const shown = new Set(items.map((i) => i.id));
-    for (const s of SYSTEMS) {
+    for (const s of labelled) {
       const el = link.labels.get(s.id);
       if (!el) continue;
       const p = link.screen.get(s.id);
       el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
-      const place = placed[s.id];
+      const place = places[s.id];
       const dot = p.on;
       if (!dot) el.setAttribute('data-off', '');
       else el.removeAttribute('data-off');
@@ -549,6 +584,7 @@ export function createHoloScene({ small = false, reduced = false } = {}) {
       // (a star's size is in the page's pixels: the device's follow the ratio drawn at)
       sky.mat.uniforms.uRatio.value = ratio;
       far.mat.uniforms.uRatio.value = ratio;
+      wildPts.mat.uniforms.uRatio.value = ratio;
       // (the grid squares a pixel covers where it looks, for the marks' size on the screen)
       marks.fit((2 * Math.tan((FOV * Math.PI) / 360) * link.pose.dist) / Math.max(1, lens.H));
       const t = reduced ? 0 : now / 1000;

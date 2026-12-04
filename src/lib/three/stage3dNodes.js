@@ -31,14 +31,20 @@ export function canvasTexture(canvas, renderer, { repeat = [1, 1], srgb = true, 
   });
 }
 
-// Free a whole tree: geometries, materials and every texture they hold.
+// Render targets own their attachments. A chapter can borrow one as a
+// material texture, including a matcap cached for the shared renderer.
+function disposeTexture(texture) {
+  if (texture?.isTexture && !texture.isRenderTargetTexture) texture.dispose();
+}
+
+// Free the geometries, materials and textures owned by this tree.
 export function disposeTree(root) {
   root.traverse((o) => {
     o.geometry?.dispose?.();
     const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
     for (const m of mats) {
-      for (const v of Object.values(m)) if (v && v.isTexture) v.dispose();
-      if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u?.value?.isTexture) u.value.dispose();
+      for (const v of Object.values(m)) disposeTexture(v);
+      if (m.uniforms) for (const u of Object.values(m.uniforms)) disposeTexture(u?.value);
       m.dispose?.();
     }
     o.dispose?.(); // instanced meshes, skeletons

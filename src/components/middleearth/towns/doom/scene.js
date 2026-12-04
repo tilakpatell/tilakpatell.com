@@ -12,7 +12,7 @@
 // screenOf(), resize, dispose, lost, info }.
 
 import * as THREE from 'three';
-import { createStage, disposeTree } from '../../nodes/stage';
+import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
@@ -30,7 +30,7 @@ import { createGhosts } from '../../nodes/towns/ghosts';
 import { createDoomKit } from './props';
 import { BARAD, CAMP, CROSS, CROSS_START, DOOM, EDGE, EYE_AT, FOOT, MARCH_LEN, REFUGE, ROCKS, alongMarch, groundHeight } from './layout';
 import { BURSTS, CARRY, EYE, FLIGHT } from './rules';
-import { castDo, castPlay, releaseCast, tickCast, upgrade } from '../../cast3d';
+import { castDo, castPlay, tickCast, upgrade } from '../../cast3d';
 import { byFrame, createShake } from '../../feel';
 import { BLOOMS } from '../look';
 import { houseGroups } from '../../../../lib/three/houseTuning';
@@ -870,8 +870,6 @@ export function createDoomWorld(canvas, { onLost } = {}) {
       shake.dispose();
       for (const g of grounds) g.dispose();
       ghosts.dispose();
-      disposeTree(scene);
-      releaseCast(scene);
       stage.dispose();
     },
   };

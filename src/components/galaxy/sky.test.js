@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { bakeSize, createSky, nebulaeOf, starCount } from './sky';
 import FIXTURE from './__fixtures__/sky.json';
 import { SYSTEMS, systemById } from './systems';
+import { beaconsOf, wildsSeen } from './skyBeacons';
+import { allWilds, wildsNear } from './wilds';
 
 // a renderer as far as the bake uses it: where it draws to, what it draws
 const fakeRenderer = () => {
@@ -137,7 +139,9 @@ describe('the bake', () => {
 // has since become the atlas's own nearest one (landmarks.js: the Ivax
 // Nebula and the Kaliida Nebula), and the fixture's with it; Hoth's moved
 // again when the systems' heights were picked anew for Scarif's, Lothal's
-// and Kamino's canon squares (systems.js's LIFT)
+// and Kamino's canon squares (systems.js's LIFT), and Hoth's and Tatooine's
+// both when they were picked again for the twelve worlds that went to the
+// official map's squares (Hoth's -0.84 to -1.05, Tatooine's 0.98 to 1.4)
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
 const r2 = (v) => Math.round(v * 100) / 100;
 const fnv = (s) => {
@@ -242,5 +246,46 @@ describe('its clouds', () => {
       expect(bakeOf(sky).uniforms.uNebCol.value.map((c) => c.getHex())).toEqual(nebulaeOf(s).map((n) => new THREE.Color(n.color).getHex()));
       sky.dispose();
     }
+  });
+});
+
+describe('its suns and the other stars', () => {
+  const sunsIn = (sky) => sky.group.children.filter((o) => o.renderOrder === -18);
+  const beaconsIn = (sky) => sky.group.children.find((o) => o.renderOrder === -17);
+  it('shows as many suns as the system has, up to three, each where its light comes from', () => {
+    const triple = allWilds().find((w) => w.suns.length === 3);
+    const sky = createSky();
+    for (const sys of [systemById('hoth'), systemById('tatooine'), triple]) {
+      sky.setSystem(sys);
+      expect(sunsIn(sky).filter((m) => m.visible), sys.id).toHaveLength(sys.suns.length);
+      expect(sky.sunDirs.map((d) => d.toArray().map(r4))).toEqual(sys.suns.map((s) => new THREE.Vector3(...s.dir).normalize().toArray().map(r4)));
+      sys.suns.forEach((s, i) => expect(sunsIn(sky)[i].scale.x).toBeCloseTo(sunsIn(sky)[0].scale.x * (s.size / sys.suns[0].size), 6));
+    }
+    // (and back to one, the third and second put away)
+    sky.setSystem(systemById('hoth'));
+    expect(sunsIn(sky).map((m) => m.visible)).toEqual([true, false, false]);
+    sky.dispose();
+  });
+
+  it('draws the nearest uncharted systems’ stars with the rest when it’s given them, and from an uncharted system too', () => {
+    const wilds = vi.fn((s) => wildsSeen(s, wildsNear));
+    const sky = createSky({ wilds });
+    for (const sys of [systemById('tatooine'), allWilds().find((w) => w.region === 'Wild Space')]) {
+      sky.setSystem(sys);
+      const want = beaconsOf(sys, wildsSeen(sys, wildsNear));
+      expect(sky.beacons.map((b) => b.id)).toEqual(want.map((b) => b.id));
+      expect(want.some((b) => b.wild)).toBe(true);
+      const g = beaconsIn(sky).geometry;
+      expect(g.drawRange.count).toBe(want.length);
+      want.forEach((b, i) => expect(g.attributes.aSize.getX(i)).toBeCloseTo(b.size, 4));
+    }
+    sky.dispose();
+    // (a borrowed sky, no jumping, never asks)
+    const borrowed = createSky({ beacons: false, wilds });
+    wilds.mockClear();
+    borrowed.setSystem(systemById('tatooine'));
+    expect(wilds).not.toHaveBeenCalled();
+    expect(borrowed.beacons.some((b) => b.id.startsWith('w-'))).toBe(false);
+    borrowed.dispose();
   });
 });

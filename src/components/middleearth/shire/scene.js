@@ -77,7 +77,7 @@ import {
   spoonLeft,
   stepFlock,
 } from './rules';
-import { attend, castDo, releaseCast, tickCast } from '../cast3d';
+import { attend, castDo, tickCast } from '../cast3d';
 import { nextFrame as breathe } from '../../../lib/three/gpuWork';
 import { byFrame, createShake } from '../feel';
 
@@ -954,6 +954,7 @@ export async function createShireWorld(canvas, { onLost, reduced = false } = {})
     screenOf,
     pipe,
     resize: stage.resize,
+    whenPresented: stage.whenPresented,
     get info() {
       const i = renderer.info;
       return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, quality: stage.quality, tier };
@@ -971,7 +972,6 @@ export async function createShireWorld(canvas, { onLost, reduced = false } = {})
       wind.dispose();
       groundMap.dispose();
       ghosts.dispose();
-      releaseCast(scene);
       stage.dispose();
     },
   };

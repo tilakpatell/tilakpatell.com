@@ -11,6 +11,7 @@
 //   point on both; lanes sharing a point (within JOIN) share the node; a
 //   system within SNAP of a lane point is snapped to the nearest one
 // routeBetween(fromId, toId) → { pts: [[x, z], …], squares, onLane, lanes: [lane ids, in order] } or null
+//   (an uncharted system, wilds.js's, is on a lane as any other is: within SNAP of one of its points)
 // routeMid(route) → [x, z], the point half the way along the course (where its tag goes)
 // jumpTime(route) → seconds in hyperspace
 // viaLanes(route) → the holomap's words for it: 'via the Corellian Run', or that it's off the lanes
@@ -73,22 +74,38 @@ export function laneGraph(lanes = ROUTES, systems = SYSTEMS) {
   }
   const snap = {};
   for (const s of systems) {
-    let best = -1;
-    let bestD = SNAP;
-    nodes.forEach((n, i) => {
-      const d = dist(n.at, s.pos);
-      if (d <= bestD) {
-        best = i;
-        bestD = d;
-      }
-    });
+    const best = nearestNode(nodes, s.pos);
     if (best >= 0) snap[s.id] = best;
   }
   return { nodes, edges, snap };
 }
+// the lane point within SNAP of a place, nearest, or -1
+function nearestNode(nodes, pos) {
+  let best = -1;
+  let bestD = SNAP;
+  nodes.forEach((n, i) => {
+    const d = dist(n.at, pos);
+    if (d <= bestD) {
+      best = i;
+      bestD = d;
+    }
+  });
+  return best;
+}
 
 let graph = null;
 const theGraph = () => (graph ??= laneGraph());
+// where a system joins the lanes, if it does: the graph's own, or for an
+// uncharted system (not one the graph was made with), worked out from where it is
+const wildSnap = new Map();
+function snapOf(g, s) {
+  if (!s.wild) return g.snap[s.id];
+  if (!wildSnap.has(s.id)) {
+    const best = nearestNode(g.nodes, s.pos);
+    wildSnap.set(s.id, best >= 0 ? best : undefined);
+  }
+  return wildSnap.get(s.id);
+}
 
 // the shortest way along the edges from node `from` to node `to` (Dijkstra:
 // a couple of dozen nodes, so a plain scan for the nearest is plenty), as
@@ -127,8 +144,10 @@ export function routeBetween(fromId, toId) {
   if (!a || !b) return null;
   const g = theGraph();
   const direct = { pts: [a.pos, b.pos], squares: dist(a.pos, b.pos), onLane: false, lanes: [] };
-  if (a === b || g.snap[a.id] === undefined || g.snap[b.id] === undefined) return direct;
-  const path = shortest(g, g.snap[a.id], g.snap[b.id]);
+  const from = snapOf(g, a);
+  const to = snapOf(g, b);
+  if (a === b || from === undefined || to === undefined) return direct;
+  const path = shortest(g, from, to);
   if (!path) return direct;
   const pts = [a.pos];
   for (const { node } of path) if (dist(pts[pts.length - 1], g.nodes[node].at) > 1e-9) pts.push(g.nodes[node].at);

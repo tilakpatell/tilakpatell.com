@@ -1,6 +1,6 @@
 // Every ship's engines alight with its throttle: the hero ship's, the
 // traffic's and the hunters', as one draw. Each engine is a small glow
-// facing the camera where its exhaust is, its colour the ship's own, a
+// across the mouth of its nozzle, its colour the ship's own, a
 // paler core, flickering a little, and never smaller on the screen than
 // three pixels (so a fighter far off still glints as it turns away).
 //
@@ -79,10 +79,21 @@ const at = (list, r, colour, box = false) => list.map((p) => ({ at: [...p], r, c
 const ring = (n, radius, z, r, colour, box = false) => Array.from({ length: n }, (_, i) => ({ at: [Math.cos(((i + 0.5) / n) * Math.PI - Math.PI) * radius, 0, z], r, colour, box }));
 
 export const HERO_ENGINES = {
-  falcon: at(FALCON_ENGINES, 0.035, '#8fd0ff'),
-  xwing: at(XWING_ENGINES, 0.03, '#ffb0c8'),
-  rv: at(PLUMES.rv, 0.035, '#ffb060'),
-  cruiser: ring(5, 0.12, PLUMES.cruiser[0][2], 0.025, '#7dff9a'),
+  // Three sections of the Falcon’s broad, shallow sublight band (hulls.js).
+  falcon: at(FALCON_ENGINES, 0.033, '#8fd0ff').map((e) => ({ ...e, heightRatio: 0.005 / e.r })),
+  xwing: at(XWING_ENGINES, 0.012, '#ffb0c8'),
+  rv: at(PLUMES.rv, 0.0095, '#ffb060'),
+  cruiser: at([[0, 0, 0.162]], 0.03, '#7dff9a'),
+};
+
+// The flight models are centred, scaled and turned at mount (shipModelsCore).
+// These mouths are measured in the fitted pivot. The GLBs have no nozzle sockets.
+export const MOUNTED_ENGINES = {
+  xwing: at([-1, 1].flatMap((sy) => [-1, 1].map((sx) => [sx * 0.04359, sy * 0.02523, 0.18])), 0.0085, '#ffb0c8'),
+  falcon: HERO_ENGINES.falcon.map((e) => {
+    const centre = e.at[0] === 0;
+    return { ...e, at: [e.at[0], -0.0031, centre ? 0.132 : 0.123], heightRatio: (centre ? 0.00545 : 0.004) / e.r };
+  }),
 };
 
 export const ENGINES = {
@@ -158,24 +169,27 @@ varying vec3 vColour;
 varying vec3 vAt;
 varying vec3 vEye;
 varying float vLong;
+varying float vHeight;
 varying float vSeed;
 varying float vVisibility;
 void main() {
   vColour = instanceColor;
-  mat4 m = modelMatrix * instanceMatrix;
+  mat4 mv = modelViewMatrix * instanceMatrix;
   vAt = position;
   // (the eye in the flame's own room: one inverse a corner, eight corners a flame)
-  vEye = (inverse(m) * vec4(cameraPosition, 1.0)).xyz;
-  // how many nozzles long it is
-  vLong = length(instanceMatrix[2].xyz) / max(length(instanceMatrix[0].xyz), 1e-6);
+  vEye = inverse(mv)[3].xyz;
+  // The dimensions of the jet in units of its nozzle's half-width.
+  float radius = max(length(mv[0].xyz), 1e-6);
+  vLong = length(mv[2].xyz) / radius;
+  vHeight = length(mv[1].xyz) / radius;
   // Fade as the camera approaches the room. Once the eye is inside, the
   // front faces disappear, so the flame has already faded to zero.
   vec3 nearWall = vec3(-${ROOM.toFixed(2)}, -${ROOM.toFixed(2)}, ${ROOM_BACK.toFixed(2)});
   vec3 farWall = vec3(${ROOM.toFixed(2)}, ${ROOM.toFixed(2)}, 1.0);
   vec3 clearance = max(max(nearWall - vEye, vEye - farWall), 0.0);
-  vVisibility = smoothstep(0.25, 1.25, length(clearance * vec3(1.0, 1.0, vLong)));
+  vVisibility = smoothstep(0.25, 1.25, length(clearance * vec3(1.0, vHeight, vLong)));
   vSeed = float(gl_InstanceID) * 1.618;
-  gl_Position = projectionMatrix * viewMatrix * m * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mv * vec4(position, 1.0);
 }`;
 
 const flameFrag = (steps) => /* glsl */ `
@@ -184,6 +198,7 @@ varying vec3 vColour;
 varying vec3 vAt;
 varying vec3 vEye;
 varying float vLong;
+varying float vHeight;
 varying float vSeed;
 varying float vVisibility;
 
@@ -213,19 +228,16 @@ vec3 flame(vec3 p) {
 void main() {
   if (vVisibility <= 0.0) discard;
   vec3 rd = normalize(vAt - vEye);
-  // the stretch of this pixel's line of sight that is inside the room
-  vec3 inv = 1.0 / (abs(rd) + 1e-6) * sign(rd + 1e-9);
-  vec3 a = (vec3(-${ROOM.toFixed(2)}, -${ROOM.toFixed(2)}, ${ROOM_BACK.toFixed(2)}) - vEye) * inv;
-  vec3 b = (vec3(${ROOM.toFixed(2)}, ${ROOM.toFixed(2)}, 1.0) - vEye) * inv;
-  vec3 lo = min(a, b);
-  vec3 hi = max(a, b);
-  float t0 = max(max(lo.x, lo.y), max(lo.z, 0.0));
-  float t1 = min(hi.x, min(hi.y, hi.z));
-  if (t1 <= t0) discard;
-  float dt = (t1 - t0) / ${steps.toFixed(1)};
+  // The visible front face is the ray's entry point. March from it in
+  // nozzle space to keep the samples stable even far out in the map.
+  vec3 wall = mix(vec3(-${ROOM.toFixed(2)}, -${ROOM.toFixed(2)}, ${ROOM_BACK.toFixed(2)}), vec3(${ROOM.toFixed(2)}, ${ROOM.toFixed(2)}, 1.0), step(vec3(0.0), rd));
+  vec3 toExit = abs(wall - vAt) / max(abs(rd), vec3(1e-9));
+  // A ray parallel to a wall can only leave through one of the other walls.
+  toExit = mix(vec3(1e9), toExit, greaterThanEqual(abs(rd), vec3(1e-8)));
+  float dt = min(toExit.x, min(toExit.y, toExit.z)) / ${steps.toFixed(1)};
   // (each pixel starts a different way into its first step: steps a few samples wide never show as bands)
   float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  vec3 p = vEye + rd * (t0 + dt * jitter);
+  vec3 p = vAt + rd * dt * jitter;
   vec3 lit = vec3(0.0);
   for (int i = 0; i < ${steps}; i++) {
     lit += flame(p);
@@ -233,7 +245,7 @@ void main() {
   }
   // (a step's length in nozzle radii: the room is its flame's length deep)
   vec3 stride = rd * dt;
-  lit *= length(vec3(stride.xy, stride.z * vLong));
+  lit *= length(stride * vec3(1.0, vHeight, vLong));
   // light through fire: thin at its skin, full through its middle, and no
   // more than full however far down it the look is
   float body = 1.0 - exp(-lit.x * 2.0);
@@ -259,15 +271,18 @@ void main() {
   vUv = position.xy;
   vColour = instanceColor;
   // where the engine is, and its half-size (the matrix's scale)
-  vec4 mv = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-  float size = length(instanceMatrix[0].xyz);
+  mat4 nozzle = modelViewMatrix * instanceMatrix;
+  vec4 mv = nozzle[3];
+  float size = length(nozzle[0].xyz);
   // three pixels at least: what that size is on the screen, raised to it
   float px = size * projectionMatrix[1][1] * uHalfH / max(-mv.z, 1e-4);
-  size *= max(1.0, uMinPx / max(px, 1e-6));
+  float floorScale = max(1.0, uMinPx / max(px, 1e-6));
   // a flicker of its own (gl_InstanceID: no attribute for it)
   float id = float(gl_InstanceID);
   vFlick = 0.88 + 0.12 * sin(uTime * 23.0 + id * 7.31) * sin(uTime * 9.7 + id * 3.17);
-  mv.xy += position.xy * size;
+  // Project the aperture in its own plane: edge-on the glow narrows and
+  // a banking ship carries the long axis of a slot nozzle with it.
+  mv.xyz += (nozzle[0].xyz * position.x + nozzle[1].xyz * position.y) * floorScale;
   gl_Position = projectionMatrix * mv;
 }`;
 
@@ -324,17 +339,18 @@ export function createEngines({ parent, max = 256, steps = 12 } = {}) {
   const m4 = new THREE.Matrix4();
   const p = new THREE.Vector3();
   const sc = new THREE.Vector3();
-  const one = new THREE.Quaternion();
   const col = new THREE.Color();
   const inv = new THREE.Matrix4();
-  const dir = new THREE.Vector3();
+  const relative = new THREE.Matrix4();
+  const rotation = new THREE.Matrix4();
   const turn = new THREE.Quaternion();
   return {
     mesh,
     flames,
     add(kind, object, { list = null, size = null, aft = AFT, flame = true } = {}) {
       // (`long`: the ship's own length in its units, for the cap on its flames)
-      const h = { kind, object, list: list ?? enginesFor(kind, size), throttle: 0.4, boost: 0, power: 1, colour: null, aft, flame, long: size?.z ?? 1 };
+      const aim = new THREE.Quaternion().setFromUnitVectors(AHEAD, new THREE.Vector3(...aft).normalize());
+      const h = { kind, object, list: list ?? enginesFor(kind, size), throttle: 0.4, boost: 0, power: 1, colour: null, aim, flame, long: size?.z ?? 1 };
       live.add(h);
       return h;
     },
@@ -358,7 +374,8 @@ export function createEngines({ parent, max = 256, steps = 12 } = {}) {
     update(t, camera, viewport = 720) {
       mat.uniforms.uTime.value = t;
       mat.uniforms.uHalfH.value = viewport / 2;
-      inv.copy(mesh.parent?.matrixWorld ?? m4.identity()).invert();
+      mesh.updateWorldMatrix(true, false);
+      inv.copy(mesh.matrixWorld).invert();
       let n = 0;
       let nf = 0;
       for (const h of live) {
@@ -369,17 +386,20 @@ export function createEngines({ parent, max = 256, steps = 12 } = {}) {
         for (let a = o.parent; a && shown; a = a.parent) shown = a.visible;
         if (!shown) continue;
         o.updateWorldMatrix(true, false);
-        // (its size across, not along: a capital ship is drawn out along its length as it jumps)
-        const s = dir.setFromMatrixColumn(o.matrixWorld, 0).length();
-        // (which way its exhaust goes, in the mesh's parent's space)
-        if (h.flame) turn.setFromUnitVectors(AHEAD, dir.set(h.aft[0], h.aft[1], h.aft[2]).transformDirection(o.matrixWorld).transformDirection(inv));
+        // Work entirely in the batch’s space. The ship’s rotation carries
+        // the nozzle’s roll as well as its axis. Its width stays constant
+        // when a jumping ship is stretched along its length.
+        relative.multiplyMatrices(inv, o.matrixWorld);
+        const s = sc.setFromMatrixColumn(relative, 0).length();
+        turn.setFromRotationMatrix(rotation.extractRotation(relative)).multiply(h.aim);
         const stretch = flameLength(h.throttle, h.boost) / MAX_FLAME;
         const most = ENGINE_CAP.length * h.long * s; // (no flame longer than the cap's share of its ship)
         for (const e of h.list) {
           if (n >= max) break;
-          p.set(e.at[0], e.at[1], e.at[2]).applyMatrix4(o.matrixWorld).applyMatrix4(inv);
+          p.fromArray(e.at).applyMatrix4(relative);
+          const height = e.heightRatio ?? 1;
           const half = glowSize(h.throttle, h.boost, 0.004, e.r) * s;
-          m4.compose(p, one, sc.set(half, half, half));
+          m4.compose(p, turn, sc.set(half, half * height, half));
           mesh.setMatrixAt(n, m4);
           // (how hard it burns: a third at idle, all of it at full throttle, more boosting)
           col.set(h.colour ?? e.colour).multiplyScalar(burn(h.throttle, h.boost));
@@ -392,7 +412,7 @@ export function createEngines({ parent, max = 256, steps = 12 } = {}) {
             // Apply the size cap to the full boost length so a wide nozzle
             // still has room to grow between cruise and boost.
             const length = Math.min(r * MAX_FLAME, most) * stretch;
-            flames.setMatrixAt(nf, m4.compose(p, turn, sc.set(r, r, length)));
+            flames.setMatrixAt(nf, m4.compose(p, turn, sc.set(r, r * height, length)));
             flames.setColorAt(nf, col);
             nf++;
           }

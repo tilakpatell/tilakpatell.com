@@ -43,7 +43,7 @@ import { MOONS, byId } from './universes';
 import { moonWay } from './words';
 import { LENGTH } from './scale';
 import { pilotId } from './pilotGoal';
-import { SYSTEM_MARKS, SYSTEM_NAMES } from '../galaxy/names';
+import { SYSTEM_MARKS, SYSTEM_NAMES, WILD_ID } from '../galaxy/names';
 import { canonicalPlace, isPlaceId } from './places/ids';
 import { longTrip } from './places/trip';
 
@@ -115,6 +115,22 @@ const WONDER_ABOUT = {
 };
 const wonderColor = (w) => w.color ?? w.colors?.[0] ?? (w.kind === 'black-hole' ? '#ffb070' : '#7fd6ff');
 
+function systemDestination(id, name) {
+  return {
+    id: `sys:${id}`,
+    name,
+    kind: 'system',
+    type: 'Star system',
+    at: POSITIONS.starwars,
+    reach: REACH.starwars,
+    color: SYSTEM_MARKS[id]?.[2] ?? byId('starwars').swatch,
+    about: `Through the hyperspace gate: ${name}, in a galaxy far, far away.`,
+    to: `/galaxy/${id}`,
+    via: 'starwars',
+  };
+}
+const onMap = (d) => ({ ...d, sector: mapSectorOf(...d.at) });
+
 // Everywhere there is to go: the site's pages (stations round the sun), the
 // fandoms' worlds, the wonders out in deep space, and the galaxy's star
 // systems, through the Star Wars gate. Each { id, name, kind ('station',
@@ -161,20 +177,18 @@ export const DESTINATIONS = [
     about: WONDER_ABOUT[w.id] ?? '',
     to: null,
   })),
-  ...Object.entries(SYSTEM_NAMES).map(([id, name]) => ({
-    id: `sys:${id}`,
-    name,
-    kind: 'system',
-    type: 'Star system',
-    at: POSITIONS.starwars,
-    reach: REACH.starwars,
-    color: SYSTEM_MARKS[id]?.[2] ?? byId('starwars').swatch,
-    about: `Through the hyperspace gate: ${name}, in a galaxy far, far away.`,
-    to: `/galaxy/${id}`,
-    via: 'starwars',
-  })),
-].map((d) => ({ ...d, sector: mapSectorOf(...d.at) })); // (which sector of the map it's in, the Curve's or the main map's: layout.js)
+  ...Object.entries(SYSTEM_NAMES).map(([id, name]) => systemDestination(id, name)),
+].map(onMap);
 const BY_ID = new Map(DESTINATIONS.map((d) => [d.id, d])); // (a Map: a word from a visitor is never a prototype's key here)
+// Markets keep sw: ids in the trade log and active jobs. A port uses its system's
+// gate route. A visited atlas system can be reached without loading the atlas on the home page.
+function mapDestination(id) {
+  const known = BY_ID.get(id);
+  if (known || typeof id !== 'string') return known;
+  const system = id.startsWith('sw:') ? id.slice(3) : id.startsWith('sys:') ? id.slice(4) : null;
+  if (!system) return null;
+  return BY_ID.get(`sys:${system}`) ?? (WILD_ID.test(system) ? onMap(systemDestination(system, system)) : null);
+}
 // a generated place the caller's lookup finds, by its canonical id; null
 // for none, and with no lookup (this file never reaches the generator)
 function generated(id, place) {
@@ -182,10 +196,10 @@ function generated(id, place) {
   return (canon && place(canon)) || null;
 }
 // a place by its id: one on the map, else a generated one the lookup finds
-export const destinationById = (id, { place } = {}) => BY_ID.get(id) ?? generated(id, place);
+export const destinationById = (id, { place } = {}) => mapDestination(id) ?? generated(id, place);
 // the place on this map a trip to `id` really goes to: a system's gate, else
 // itself (a generated place by its canonical id)
-export const goalOf = (id) => (BY_ID.has(id) ? (BY_ID.get(id).via ?? id) : (canonicalPlace(id) ?? id));
+export const goalOf = (id) => mapDestination(id)?.via ?? canonicalPlace(id) ?? id;
 // whether there's somewhere to go for `id`: a place on the map, or a
 // generated place the lookup finds (one in a sector the caller hasn't got
 // isn't, yet: the scene's own travel fetches it)

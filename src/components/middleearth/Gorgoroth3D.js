@@ -15,7 +15,7 @@ import { fbm, makeCanvas, makeNoise, ridge, smooth, tiled } from '../../lib/pain
 import { rng } from '../../lib/texture';
 import { WALK } from './walk';
 import { EMBER, FIRE, SMOKE, createParticles, lavaMaterial, makeHobbit, makeOrc, skyDome, stoneTextures } from './nodes/kit';
-import { castDo, releaseCast, tickCast, upgrade } from './cast3d';
+import { castDo, tickCast, upgrade } from './cast3d';
 import { createShake } from './feel';
 import { BLOOMS } from './look';
 import { houseGroups } from '../../lib/three/houseTuning';
@@ -595,7 +595,6 @@ export function createGorgoroth3D(canvas, { soft = false, reduced = false, onLos
       shake.dispose();
       alive = false;
       models.dispose();
-      releaseCast(scene);
       stage.dispose();
     },
     stage,

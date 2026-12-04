@@ -276,6 +276,7 @@ const WINGS = {
 // ── engines (one unit, its exhaust toward +z from the plug; returns where
 // the exhaust leaves, along z) ──
 
+const MOUTH = { twincans: 0.0122, quad: 0.0078, ring: 0.0255 };
 const ENGINE_UNITS = {
   twincans(P) {
     P.metal.push([
@@ -294,7 +295,7 @@ const ENGINE_UNITS = {
     ]);
     for (const z of [0.006, 0.02]) P.dark.push([new THREE.TorusGeometry(0.0167, 0.0016, segments(8), segments(32)), [0, 0, z]]);
     P.dark.push([new THREE.CircleGeometry(0.0158, segments(28)), [0, 0, 0.0505]]);
-    P.glow.push([new THREE.CircleGeometry(0.0122, segments(28)), [0, 0, 0.0525]]);
+    P.glow.push([new THREE.CircleGeometry(MOUTH.twincans, segments(28)), [0, 0, 0.0525]]);
     return 0.054;
   },
   quad(P) {
@@ -311,7 +312,7 @@ const ENGINE_UNITS = {
       ),
     ]);
     P.dark.push([new THREE.CircleGeometry(0.0098, segments(20)), [0, 0, 0.0305]]);
-    P.glow.push([new THREE.CircleGeometry(0.0078, segments(20)), [0, 0, 0.0325]]);
+    P.glow.push([new THREE.CircleGeometry(MOUTH.quad, segments(20)), [0, 0, 0.0325]]);
     return 0.034;
   },
   // a ring of portal fluid round a burning core, held off the hull by four struts
@@ -323,7 +324,7 @@ const ENGINE_UNITS = {
       const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
       P.dark.push([new THREE.BoxGeometry(0.0025, 0.022, 0.006), [Math.cos(a) * 0.02, Math.sin(a) * 0.02, 0.016], [0, 0, a - Math.PI / 2]]);
     }
-    P.glow.push([new THREE.CircleGeometry(0.0255, segments(40)), [0, 0, 0.0245]]);
+    P.glow.push([new THREE.CircleGeometry(MOUTH.ring, segments(40)), [0, 0, 0.0245]]);
     P.glow.push([new THREE.CircleGeometry(0.0095, segments(24)), [0, 0, 0.0305]]);
     return 0.031;
   },
@@ -510,6 +511,7 @@ export function assemble(raw = STOCK_BUILD, { maps = null } = {}) {
     glowMesh,
     glowFixed: true, // (its glow is on its own engines; nothing moves it)
     engines: exhaust,
+    nozzles: exhaust.map((at) => ({ at, r: MOUTH[build.engines], colour: GLOW[build.engines] })),
     mounts: S.mounts,
     nose: 0,
     update(t) {

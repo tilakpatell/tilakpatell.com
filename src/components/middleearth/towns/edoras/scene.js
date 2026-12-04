@@ -14,7 +14,7 @@
 // resize, dispose, lost, info }.
 
 import * as THREE from 'three';
-import { createStage, disposeTree } from '../../nodes/stage';
+import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
@@ -32,7 +32,7 @@ import { createEdorasKit } from './props';
 import { createEdorasFolk } from './folk';
 import { BRAWL } from './rules';
 import { DAIS, DOOR_GUARDS, DOORS, FEAST, FLOWERS, GANDALF, GATE, GRAVE, GRIMA, HAMA, MEDUSELD, ROAD, THRONE, WATCH, clearView, faceTo, groundAt, hillHeight, inHall } from './layout';
-import { castDo, castPlay, releaseCast, tickCast } from '../../cast3d';
+import { castDo, castPlay, tickCast } from '../../cast3d';
 import { byFrame, createShake } from '../../feel';
 import { BLOOMS } from '../look';
 import { houseGroups } from '../../../../lib/three/houseTuning';
@@ -763,8 +763,6 @@ export function createEdorasWorld(canvas, { onLost } = {}) {
       shake.dispose();
       ground.dispose();
       ghosts.dispose();
-      disposeTree(scene);
-      releaseCast(scene);
       stage.dispose();
     },
   };
