@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // the world a stage is made on: its renderer, its views and its chain, recorded
 const world = { current: null };
-vi.mock('../module', () => ({ engineNow: () => world.current }));
+vi.mock('../module', async (original) => ({ ...(await original()), engineNow: () => world.current }));
 const { createStage } = await import('./stage');
 
 const fakeWorld = () => {
@@ -17,6 +17,7 @@ const fakeWorld = () => {
     dispose: vi.fn(),
   };
   const gfx = {
+    renderer,
     post: (passes) => {
       const p = {
         passes,
@@ -74,19 +75,39 @@ describe('a Middle-earth stage on the node renderer', () => {
     expect(bloom.radius.value).toBe(0.6);
   });
 
-  it('compiles for the target the chain’s scene pass draws into, then puts the renderer’s back', async () => {
+  it('uploads WebGPU pictures and warms the live frame without compiling against a temporary render target', async () => {
+    const w = (world.current = fakeWorld());
+    w.rt.gfx.backend = 'webgpu';
+    w.renderer.setRenderTarget = vi.fn();
+    const s = createStage({});
+    w.built[0].parts = { scenePass: { renderTarget: {} } };
+    await s.prepare();
+    expect(w.rt.gfx.upload).toHaveBeenCalledWith(s.scene);
+    expect(w.rt.gfx.compile).not.toHaveBeenCalled();
+    expect(w.renderer.setRenderTarget).not.toHaveBeenCalled();
+    expect(w.drawn).toEqual(['drawNow']);
+  });
+
+  it('compiles WebGL for the scene pass target and restores the previous target, including on a failure', async () => {
     const w = (world.current = fakeWorld());
     const s = createStage({}, { soft: false });
     const target = { isRenderTarget: true };
     w.built[0].parts = { scenePass: { renderTarget: target } };
-    let current = null;
+    w.rt.gfx.backend = 'nodes-webgl';
+    const previous = {};
+    let current = previous;
     w.renderer.getRenderTarget = () => current;
     w.renderer.setRenderTarget = (t) => (current = t);
     const seen = [];
     w.rt.gfx.compile = vi.fn(() => (seen.push(current), Promise.resolve()));
     await s.precompile();
     expect(seen).toEqual([target]);
-    expect(current).toBe(null);
+    expect(current).toBe(previous);
+    w.rt.gfx.compile.mockImplementation(() => {
+      throw new Error('compile failed');
+    });
+    await expect(s.precompile()).rejects.toThrow('compile failed');
+    expect(current).toBe(previous);
   });
 
   it('draws a soft stage straight to its view, and takes the bloom out on its rung', () => {

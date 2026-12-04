@@ -31,7 +31,7 @@ import { budget } from '../../../lib/device';
 import { BLOOM } from '../../../lib/three/bloom';
 import { LOOK } from '../../../lib/three/houseNodes';
 import { disposeTree as disposeResources, gradeNode, gradeUniforms, stageRatio, stageSizing, stageTune } from '../../../lib/three/stage3dNodes';
-import { engineNow } from '../module';
+import { compileView, engineNow } from '../module';
 import { releaseCast } from '../cast3d';
 
 export { canvasTexture, hot } from '../../../lib/three/stage3dNodes';
@@ -279,22 +279,20 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     world.views.enter(canvas);
     gfx.upload?.(root);
     await post?.ready;
-    // (for the target the chain's scene pass draws into: a program is made
+    if (lost || disposed) return;
+    world.views.enter(canvas);
+    // (on WebGL, for the target the chain's scene pass draws into: a program is made
     // for its target's kind, and the canvas's isn't the pass's half-float
     // one, so compiled for the canvas each was made again on its first
     // frame, seconds a town in software after it said it was ready)
     const target = post?.parts?.scenePass?.renderTarget ?? null;
-    const was = target ? renderer.getRenderTarget?.() ?? null : null;
-    if (target) renderer.setRenderTarget(target);
-    const made = gfx.compile?.(root, camera, scene);
-    if (target) renderer.setRenderTarget(was);
-    await Promise.all([made, post?.compile?.()]);
+    await Promise.all([compileView(gfx, root, camera, scene, target), post?.compile?.()]);
   };
   const precompile = (root = scene) => {
     if (lost || disposed) return Promise.resolve();
     if (!drawn) sizing.fit();
     warming += 1;
-    return compile(root).then(() => {
+    return compile(root).finally(() => {
       warming -= 1;
     });
   };
