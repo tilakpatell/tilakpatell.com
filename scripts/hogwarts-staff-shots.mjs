@@ -60,6 +60,19 @@ try {
     await page.waitForFunction(() => window.__HOGWARTS__.state().room === 'greatHall', null, { timeout: 240000 });
     await page.waitForTimeout(45000);
     const o = await page.evaluate(() => window.__HOGWARTS__.world.rooms.room.group.position.toArray());
+    if (process.env.DEBUG)
+      console.log(
+        await page.evaluate(() => {
+          const out = [];
+          window.__HOGWARTS__.world.rooms.room.group.traverse((x) => {
+            if (!/^hogwarts:/.test(x.name) || x.name.startsWith('hogwarts:window')) return;
+            const arm = x.getObjectByName('LeftArm');
+            const w = new x.position.constructor();
+            out.push(`${x.name} y ${x.position.y.toFixed(2)} arm ${arm ? (arm.getWorldPosition(w).y - x.getWorldPosition(new x.position.constructor()).y).toFixed(2) : '-'}`);
+          });
+          return out.join('\n');
+        }),
+      );
     await page.evaluate(([a, l]) => window.__HOGWARTS__.eye(a, l), [[o[0], o[1] + 2.6, o[2] - 16], [o[0], o[1] + 1.4, o[2] - 25]]);
     await page.waitForTimeout(4000);
     await page.screenshot({ path: `${out}/high-table.png` });

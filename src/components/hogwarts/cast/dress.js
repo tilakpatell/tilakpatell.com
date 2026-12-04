@@ -476,19 +476,23 @@ export function createDress(name, { fit = null, height = 1.75, tier = 'high', ma
   const skirtMesh = new THREE.Mesh(skirt, clothMat);
   geos.push(skirt);
   const m = spec.mantle;
-  const edge = f.shoulder - (f.shoulder - f.hips) * m.drop;
-  const neck = f.head - 0.02 * k;
-  const rNeck = Math.min(girth(f, neck) * 1.15 + 0.01 * k, girth(f, f.shoulder) * 0.8);
-  // (over the shoulders and the tops of the arms, not out to the hands: the arms come out under it)
-  const rShoulder = Math.max(girth(f, f.shoulder) * 1.25, Math.min(girth(f, f.shoulder, 'reach'), girth(f, f.shoulder) * 1.6)) * m.wide + 0.015 * k;
-  const rEdge = Math.max(rShoulder * 1.02, most(f, edge, f.shoulder) * 1.28 * m.wide + 0.015 * k);
-  // (rounded over the shoulder: a quarter-circle from the shoulder’s edge in to the neck)
-  const over = [];
-  for (let i = 1; i <= 5; i++) {
-    const a = (i / 5) * (Math.PI / 2);
-    over.push([rNeck + (rShoulder - rNeck) * Math.cos(a), f.shoulder - 0.02 * k + (neck + 0.02 * k - (f.shoulder - 0.02 * k)) * Math.sin(a)]);
+  // the mantle as a short cape on the shoulders: from close round the neck, sloping out and down over the shoulder
+  // line to an edge a little past it, falling a little further front and back (cut wider across than it is deep,
+  // as shoulders are); never a wall standing off the body, which on these bodies read as a ring round the neck
+  const edge = f.shoulder - (f.shoulder - f.hips) * m.drop * 0.55;
+  const neck = f.head - 0.015 * k;
+  const chest = girth(f, f.shoulder);
+  const rNeck = Math.min(girth(f, neck) * 1.08 + 0.008 * k, chest * 0.7);
+  const rEdge = Math.max(chest * 1.18, most(f, edge, f.shoulder) * 1.12) * m.wide + 0.01 * k;
+  const cape = [];
+  for (let i = 0; i <= 6; i++) {
+    const t = i / 6; // 0 at the edge, 1 at the neck
+    // (a soft shoulder: steep near the edge, easing level onto the shoulders by the neck)
+    cape.push([rNeck + (rEdge - rNeck) * Math.pow(1 - t, 0.7), edge + (neck - edge) * Math.sin((t * Math.PI) / 2)]);
   }
-  const mantle = lathe([[rEdge, edge], [rEdge * 0.99, edge + 0.03 * k], [Math.max(rShoulder, rEdge * 0.97), f.shoulder - 0.02 * k], ...over], { half: 1, seg });
+  const mantle = lathe(cape, { half: 1, seg });
+  // (across the shoulders, as far as they go; front to back, a little less)
+  mantle.scale(1, 1, 0.84);
   const mantleMesh = new THREE.Mesh(mantle, clothMat);
   geos.push(mantle);
   const body = new THREE.Group();

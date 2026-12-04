@@ -744,7 +744,7 @@ Each close, in the same order: ![](staff-close.webp)
 
 The cloth at arm’s length (Sinistra’s: the weave, the stars, the gold band at the hem; a 512 × 256 canvas a figure, no stretched or blurred texel at this range): ![](staff-cloth.webp)
 
-The high table, fourteen chairs where there were eight (Trelawney and Binns aren’t kept one): ![](staff-high-table.webp)
+The high table, fourteen chairs where there were eight (Trelawney and Binns aren’t kept one). Each teacher is raised on a stack of books until their shoulders stand half a metre over the table top (`rooms/plan/greatHall.js`’s `HIGH_TABLE`, `seatLift`). The toy bodies are short in the body, and sat at the dais’ floor they were heads on the table’s edge; Flitwick is raised most. ![](staff-high-table.webp)
 
 | tier | pose | draws | k tris | p50 ms |
 | --- | --- | --- | --- | --- |
@@ -757,5 +757,5 @@ Not done in this part, and why:
 
 - **Their own figures.** The eight stand in Middle-earth’s toy-proportioned bodies under code-built dress, as the cast stood in before Lane B; a figure of their own each wants the owner’s GPU (Lane B’s `scripts/hogwarts-cast.mjs`). Listed for the `desktop-jobs` queue, not blocking.
 - **Low’s cloth** is a plain colour a part, as the rest of `low` is.
-- **The mantle reads as a collar** on the toy bodies, whose heads sit straight on their shoulders; it is the body’s shape, not a fit gone wrong (it is measured).
+- **The mantle** was a tube standing off the body (it read as a ring round the neck on these toy bodies). It is now a short cape cut to the shoulder line: from close round the neck it slopes out and down past the shoulders, wider across than deep. Trelawney’s is the same cut, longer and wider, as a shawl.
 - **Rooms and lessons** are parts two and three.
