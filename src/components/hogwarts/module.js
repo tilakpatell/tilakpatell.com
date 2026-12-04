@@ -547,7 +547,7 @@ export default {
           // Escape and an exit door can both return to the grounds during this frame.
           if (!rooms.room) return;
           const rw = rooms.hold ? null : rooms.walker;
-          if (rw) eyeNow = { feet: [rw.state.x, rw.world.floorAt(rw.state.x, rw.state.z), rw.state.z], yaw: rw.state.yaw, speed: rw.state.speed, world: rw.world };
+          if (rw) eyeNow = { feet: [rw.state.x, rw.world.floorAt(rw.state.x, rw.state.z), rw.state.z], yaw: rw.state.yaw, vx: rw.state.vx, vz: rw.state.vz, world: rw.world };
           if (pressed('cloak')) wear(!cloaked);
           // (a room standing in the world, the Astronomy Tower’s top: the grounds go on round it)
           if (Array.isArray(rooms.room.origin)) grounds.step(dt, { at: null, act: false, awake });
@@ -591,7 +591,7 @@ export default {
           if (pressed('act') && !lessonAct) go();
           walker.step(dt, input, pad);
           const w = walker.state;
-          eyeNow = { feet: [w.x, ground.floorAt(w.x, w.z), w.z], yaw: w.yaw, speed: w.speed, world: ground };
+          eyeNow = { feet: [w.x, ground.floorAt(w.x, w.z), w.z], yaw: w.yaw, vx: w.vx, vz: w.vz, world: ground };
         }
         lessons.step(dt, input, pad, { rider: broom.rider, landed: landedAt });
         said.update();

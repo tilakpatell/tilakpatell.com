@@ -216,7 +216,7 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
   const group = new THREE.Group();
   group.name = `hogwarts:${name}`;
   let st = null;
-  let want = { base: null, speed: 0 };
+  let want = { base: null, speed: 0, side: 0 };
   let shownBase = null;
   let gone = false;
   const ready = loadFigure(name, rt).then((tpl) => {
@@ -297,7 +297,9 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
         st.anim.base(base, { fade: 0.4 });
       }
       const speed = base ? 0 : want.speed;
-      const motion = { move: moveFor(speed, st.walkV, st.runV), speed, side: 0, turn: 0, down: 0, air: 0 };
+      const side = base ? 0 : want.side;
+      const pace = Math.hypot(speed, side);
+      const motion = { move: moveFor(pace, st.walkV, st.runV), speed, side, turn: 0, down: 0, air: 0 };
       st.anim.locomote(motion);
       st.anim.update(dt);
       group.getWorldQuaternion(q);
@@ -305,7 +307,7 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
       frame.up.set(0, 1, 0).applyQuaternion(q);
       st.anim.after(dt, motion, frame);
       st.t += dt;
-      st.dress?.place(self, base ?? want.base, speed, st.t);
+      st.dress?.place(self, base ?? want.base, pace, st.t);
     },
     dispose() {
       gone = true;
