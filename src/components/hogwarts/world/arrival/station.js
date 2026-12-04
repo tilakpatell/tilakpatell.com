@@ -37,8 +37,9 @@ import { walkOn } from './walkers';
 import { STATION } from './sets';
 import { seeded, shapes, release } from './build';
 import { CARRIAGE, ENGINE, buildCarriage, buildEngine, windowsOf } from './train';
-import { HOUSE, LAMP_H, buildBench, buildCage, buildCanopy, buildFence, buildHouse, buildLamp, buildPines, buildSignBoard, buildSignal, buildTrolley, buildTrunk } from './platform';
+import { HOUSE, LAMP_H, buildBench, buildCage, buildCanopy, buildFence, buildHouse, buildLamp, buildSignBoard, buildSignal, buildTrolley, buildTrunk } from './platform';
 import { createSteam } from './steam';
+import { createBackdrop } from './backdrop';
 import { livery } from './livery';
 
 // how many of the lamps are real lights, and which, a shot at a time, the ones that shape it first: the
@@ -63,16 +64,6 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   const low = tier === 'low';
   const S = shapes(K, { round: low ? 0.5 : 1 });
   const own = []; // materials made here, freed here
-  // the far set, lit by the night alone (its lights told it on the first frame, in step) and no scan worn:
-  // at night, under no lamp, neither shows
-  const farMats = [];
-  const far = (hex) => {
-    // (a standard surface still, as it was: it takes the night sky’s own light from the scene, which a Lambert would not)
-    const m = new MeshStandardNodeMaterial({ color: new THREE.Color(hex), roughness: 1, metalness: 0 });
-    own.push(m);
-    farMats.push(m);
-    return m;
-  };
   const lit = (hex, k = 0.5, o = {}) => {
     const c = new THREE.Color(hex);
     const m = new MeshStandardNodeMaterial({ color: c, emissive: c.clone().multiplyScalar(k), roughness: o.rough ?? 0.85, metalness: o.metal ?? 0 });
@@ -148,8 +139,6 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
     signBoard: K.paint('#1d3a2a', { rough: 0.6 }),
     signalRed: K.paint('#b01c18', { rough: 0.5 }),
     signalGreen: K.glow('#4dffb0', 2.2),
-    bark: far('#2a2018'),
-    pine: far('#14251b'),
   };
 
   // On a phone a draw is dear and a shade of brown is not: the set’s six dozen paints are worn as two
@@ -158,7 +147,6 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
     M.spare = true;
     const same = (to, ...names) => names.forEach((n) => (M[n] = M[to]));
     same('black', 'soot', 'coal', 'iron', 'column', 'strap');
-    same('pine', 'bark');
     same('steel', 'churn');
     same('brass', 'gold', 'copper');
     same('roof2', 'roof');
@@ -177,10 +165,9 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   // the ground, the bank behind the track, the platform with its coping, its white edge and its ramp
   const px = (P.x0 + P.x1) / 2;
   const pw = P.x1 - P.x0;
-  const grass = far('#1f2a1d');
-  K.box(grass, 0, -1.25, 20, 400, 0.3, 300);
+  const backdrop = createBackdrop({ low });
+  group.add(backdrop.group);
   K.box('stonedark', px, -1.2, T.z - 3.6, pw + 80, 1.75, 0.6);
-  K.box(grass, px, 0.5, T.z - 3.9 - 60, pw + 120, 0.2, 120);
   K.box('flags', px, -P.height, (P.z0 + P.z1) / 2, pw, P.height, P.z1 - P.z0);
   S.box('stonedark', px, -P.height / 2 - 0.06, P.z0 - 0.02, pw, P.height - 0.12, 0.06);
   S.box('ashlar', px, -0.05, P.z0 + 0.32, pw, 0.12, 0.72);
@@ -258,28 +245,11 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   sign.position.set(signAt[0], 2.0, signAt[1] - 0.035);
   sign.rotation.y = Math.PI;
   group.add(sign);
-  // the signal past the platform’s end, pulled off for nobody; the pines on the bank and behind the house
+  // The signal beyond the platform and the pools under its lamps.
   buildSignal(S, M, P.x1 + 8, T.z - 2.6, T.y);
-  const pines = [];
-  const nPines = low ? 20 : 84;
-  for (let i = 0; i < nPines; i++) {
-    const back = i % 3 === 0;
-    pines.push(back ? [-60 + rnd() * 130, -1.1, 14 + rnd() * 34] : [-70 + rnd() * 160, 0.55, T.z - 6.5 - rnd() * rnd() * 40]);
-  }
-  buildPines(S, M, rnd, pines);
   for (const [x, z, w, d] of spills) S.quad(pool, x, 0.02 + (w > 5 ? 0 : 0.004), z, w, d);
 
-  // the hills behind, and the village’s windows up the glen
-  const hills = far('#0f1412');
-  for (const [x, z, r, h] of [
-    [-120, 140, 120, 46],
-    [40, 170, 150, 62],
-    [190, 120, 110, 38],
-    [-260, 60, 140, 52],
-    [300, -60, 130, 44],
-    [-60, -160, 160, 50],
-  ])
-    K.add(hills, new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), { at: [x, -1, z], scale: [r, h, r * 0.7] });
+  // The windows of the village on the far hillside.
   const villageGeo = new THREE.PlaneGeometry(0.9, 0.9);
   const villageMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   villageMat.userData.noHouse = true;
@@ -288,7 +258,9 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   const m4 = new THREE.Matrix4();
   for (let i = 0; i < 26; i++) {
     const a = rnd();
-    m4.makeTranslation(150 + a * 90, 14 + rnd() * 16 + a * 12, 70 + rnd() * 60);
+    const x = 150 + a * 90;
+    const z = 70 + rnd() * 60;
+    m4.makeTranslation(x, backdrop.height(x, z) + 1.8, z);
     village.setMatrixAt(i, m4);
   }
   village.frustumCulled = false;
@@ -368,9 +340,6 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   lantern.add(lanternLight);
   group.add(lantern);
   const built = K.build(group, { shadows: false });
-  // (the far set drawn last of what is solid: the platform and the train lay their depth first, and the
-  // ground, the hills and the pines behind them are only shaded where they show)
-  for (const o of group.children) if (o.isMesh && farMats.includes(o.material)) o.renderOrder = 1;
   let shotLit = 'station';
   let farLit = false;
   const hand = new THREE.Vector3();
@@ -383,7 +352,7 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   return {
     group,
     lights,
-    ready: Promise.all([crowd.ready, hagrid.ready]),
+    ready: Promise.all([crowd.ready, hagrid.ready, backdrop.ready]),
     info: () => ({ ...built, steam: steam.count, lights: lights.length + 2, lamps }),
     step(dt, { camera, beat } = {}) {
       t += dt;
@@ -402,11 +371,11 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
         root.traverseVisible((o) => {
           if (o.isLight && !o.isPointLight && !o.isSpotLight) night.push(o);
         });
-        const dark = lightsOf(night);
+        backdrop.setLights(lightsOf(night));
         const lit = lightsOf([...night, ...lights, lanternLight, ...(fire ? [fire] : [])]);
         for (const m of new Set([...K.materials(), ...LK.materials(), ...own])) {
           if (!('lightsNode' in m) || m.isMeshBasicNodeMaterial) continue;
-          m.lightsNode = farMats.includes(m) ? dark : lit;
+          m.lightsNode = lit;
           m.needsUpdate = true;
         }
       }
@@ -438,6 +407,7 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
       lanternLight.intensity = 30 * (0.9 + 0.1 * Math.sin(t * 9.7));
     },
     dispose() {
+      backdrop.dispose();
       crowd.dispose();
       hagrid.dispose();
       steam.dispose();
