@@ -5,6 +5,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { RiArrowDownLine, RiArrowLeftLine, RiArrowUpLine, RiCheckLine, RiCloseLine, RiCrosshair2Line, RiEmotionLaughLine, RiEyeLine, RiGroupLine, RiHeart3Line, RiHome4Line, RiListCheck2, RiFlashlightLine, RiLiveLine, RiPlantLine, RiSafe2Line, RiSearchEyeLine, RiSettings3Line, RiShieldLine, RiShirtLine, RiTimerLine, RiToolsLine, RiTyphoonLine, RiVipCrownLine, RiVipDiamondLine } from 'react-icons/ri';
 import { EMOTES, wheelAngle } from '../../../lib/emote';
 import { local } from '../../../lib/hooks';
+import { SEAT_WORDS, VIEW_WORDS, isFirst } from '../../../lib/viewMode';
 import { Arms, Cluster, Prompt, Reticle, Stick, TouchButton, Vitals, createFlightCluster, reticleState } from '../../../runtime/hud';
 import { enemyShare, heartsToHealth } from './vitalsOf';
 import { PROMPT as LOOK_PROMPT } from '../../../runtime/look';
@@ -87,6 +88,8 @@ export default function RmHud({
   onStickStart,
   stopRickall,
   onToggleList,
+  view,
+  onView,
   onWardrobe,
   closeWardrobe,
   setLook,
@@ -290,6 +293,14 @@ export default function RmHud({
               <RiShirtLine aria-hidden="true" />
               <span>Wardrobe</span>
               {!touch && <kbd>C</kbd>}
+            </button>
+          )}
+          {/* the view (V): it says the one it's in, and a press goes to the other; a fight's is its own */}
+          {onView && !game && !duel && (
+            <button type="button" className="rm-chip" onClick={onView} aria-pressed={isFirst(view)} aria-keyshortcuts="V" aria-label={`View: ${(hud.flying ? SEAT_WORDS : VIEW_WORDS)[view]}`}>
+              <RiEyeLine aria-hidden="true" />
+              <span>{(hud.flying ? SEAT_WORDS : VIEW_WORDS)[view]}</span>
+              {!touch && <kbd>V</kbd>}
             </button>
           )}
           {!planet && !game && !duel && !hud.flying && <GunChip touch={touch} onOpen={openDial} />}

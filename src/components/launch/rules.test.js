@@ -72,6 +72,7 @@ describe('the launch', () => {
   it('says how long the intro is, and sound only where it has any', () => {
     expect(introNote()).toMatch(/minute.*sound/);
     expect(introNote({ reduced: true })).not.toMatch(/sound/);
+    expect(introNote({ reduced: true })).not.toMatch(/minute/); // (the tour alone is a quarter of one)
   });
 
   it('opens the reading ways in on the classic site, and no other', () => {
@@ -85,8 +86,8 @@ describe('the launch', () => {
 describe('the quick tour’s cards', () => {
   const cards = cardsFor({ key: '⌘K' });
 
-  it('are five, each with a title and something to read on any screen', () => {
-    expect(cards).toHaveLength(5);
+  it('are three, each with a title and something to read on any screen', () => {
+    expect(cards).toHaveLength(3);
     for (const c of cards) {
       expect(c.title).toBeTruthy();
       expect(c.text || (c.rows?.length && c.touch)).toBeTruthy();
@@ -94,16 +95,21 @@ describe('the quick tour’s cards', () => {
     expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length);
   });
 
-  it('read in about half a minute, on a keyboard or a touch screen', () => {
+  it('read in about a quarter of a minute, on a keyboard or a touch screen', () => {
     const count = (touch) =>
       cards
         .flatMap((c) => [c.title, c.text, c.after, ...(touch && c.touch ? [c.touch] : (c.rows ?? []).map((r) => r.text))])
         .filter(Boolean)
         .join(' ')
         .split(/\s+/).length;
-    // (a reader's 200 to 250 a minute: under 45 s at the slower)
-    expect(count(false)).toBeLessThan(150);
-    expect(count(true)).toBeLessThan(150);
+    // (a reader's 200 to 250 a minute: under 25 s at the slower)
+    expect(count(false)).toBeLessThan(80);
+    expect(count(true)).toBeLessThan(80);
+  });
+
+  it('say what the site is, how to fly and how to find things, in that order', () => {
+    expect(cards.map((c) => c.id)).toEqual(['universe', 'fly', 'help']);
+    expect(cards[0].text).toMatch(/stations.*pages.*planets.*worlds/);
   });
 
   it('give the palette’s own shortcut', () => {

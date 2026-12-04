@@ -17,9 +17,18 @@ import { AWAY, UNIVERSE, cleanWhere, isFlight } from './where';
 // the first time either is wanted, with their stylesheet, so a page that
 // never sees them never loads them; the live region they’re read out from
 // doesn’t, as it has to be there before them.
+//
+// An expansion’s notice (a pack’s view’s `call`: “Alpha asks: ready?”, a hunt
+// started, a ping from a mate elsewhere) shows in the same place when the
+// party has none of its own, one for each pack with something to say, in the
+// registry’s order (useOnline’s `x`). A button of it is the pack’s own act
+// (`xAct`), a place to go to (as Go above, after `goId` where you fly), the
+// Play tab opened, or any of those together: this does the going and the
+// opening, the pack only says which.
 
 const PartyDialog = lazy(() => import('./PartyDialog'));
 const PartyCalls = lazy(() => import('./PartyDialog').then((m) => ({ default: m.PartyCalls })));
+const PlayCalls = lazy(() => import('./expansions/PlayCalls'));
 const FOLLOW_WAIT_MS = 5000; // the moment to press Stay before the party follows its leader
 
 // a place a pilot can be followed to: one on the site's map, not “somewhere else”
@@ -109,6 +118,18 @@ export default function PartyHost({ online }) {
     [answerSummon, navigate],
   );
 
+  // the packs' notices, and what their buttons ask
+  const { x, xAct } = online;
+  const playing = (x ?? []).filter((pack) => pack.view?.call).map((pack) => ({ id: pack.id, call: pack.view.call }));
+  const onAct = useCallback(
+    (id, act) => {
+      if (act.name) xAct(id, act.name, ...(act.args ?? []));
+      if (act.go && reachable(act.go)) goTo(act.go, act.goId ?? null);
+      if (act.open) setOpen({ tab: 'play' });
+    },
+    [xAct, goTo],
+  );
+
   return (
     <>
       {open && (
@@ -127,6 +148,13 @@ export default function PartyHost({ online }) {
             <ErrorBoundary fallback={null}>
               <Suspense fallback={null}>
                 <PartyCalls summon={summon} moving={move} wait={FOLLOW_WAIT_MS} onSummon={answer} onStay={stay} />
+              </Suspense>
+            </ErrorBoundary>
+          )}
+          {shut && !summon && !move && playing.length > 0 && (
+            <ErrorBoundary fallback={null}>
+              <Suspense fallback={null}>
+                <PlayCalls calls={playing} onAct={onAct} />
               </Suspense>
             </ErrorBoundary>
           )}

@@ -5,9 +5,9 @@ import { shortcutLabel } from '../../lib/palette';
 import { cardsFor } from './cards';
 import { ReadyLine } from './parts';
 
-// The quick tour, the intro's first part: the site in five cards over the
-// welcome's sky (cards.js), read in half a minute while the universe gets
-// ready behind it. Next and Back, or the arrow keys; "Skip the tour" goes on
+// The quick tour, the intro's first part: the site in three cards over the
+// welcome's sky (cards.js), read in a quarter of a minute while the universe
+// gets ready behind it. Next and Back, or the arrow keys; "Skip the tour" goes on
 // to what follows it (the crawl, or with reduced motion the universe), "Skip
 // the intro" and Esc (the frame's, Opening.jsx) straight to the universe.
 // `onCard` hears each card as it's shown (the flying card stands in for the
@@ -144,26 +144,6 @@ function Art({ kind }) {
           <ellipse cx="100" cy="100" rx="58" ry="20" className="art-line art-faint" />
           <circle cx="174" cy="112" r="6" className="art-dot" />
           <circle cx="48" cy="88" r="4" className="art-dot" />
-        </>
-      )}
-      {kind === 'stations' && (
-        <>
-          <circle cx="100" cy="100" r="22" className="art-sun" />
-          <circle cx="100" cy="100" r="62" className="art-line" />
-          {[0, 72, 144, 216, 288].map((a) => {
-            const r = (a * Math.PI) / 180;
-            return <rect key={a} x={100 + 62 * Math.cos(r) - 7} y={100 + 62 * Math.sin(r) - 7} width="14" height="14" rx="3" className="art-mark" />;
-          })}
-        </>
-      )}
-      {kind === 'planets' && (
-        <>
-          <circle cx="70" cy="112" r="38" className="art-planet" />
-          <ellipse cx="70" cy="112" rx="58" ry="12" className="art-line" transform="rotate(-16 70 112)" />
-          <circle cx="150" cy="62" r="18" className="art-planet art-faint" />
-          <circle cx="160" cy="146" r="10" className="art-planet art-faint" />
-          <circle cx="30" cy="40" r="2" className="art-dot" />
-          <circle cx="120" cy="20" r="2" className="art-dot" />
         </>
       )}
       {kind === 'ship' && (

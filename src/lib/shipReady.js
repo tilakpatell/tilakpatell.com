@@ -11,13 +11,32 @@
 // forgetShip()        the map's gone
 // whenShipReady(kind, ms) → Promise<boolean>: true once `kind` is whole on
 //   the map, at once with no map that has a ship coming; false after `ms`
+// shipState() → { kind, whole } | null   what the map last said (null: no map)
+// onShipState(fn) → off                  fn(shipState()) on every change
+// shipComing(state, kind) → bool         `kind` is asked for and not whole yet
+//   (the flight menu says so after a change of ship: never with no map)
 
 let current = null; // { kind, whole }, or null with no map
 const waiting = new Set();
 
+const listeners = new Set();
+
+export const shipState = () => (current ? { kind: current.kind, whole: current.whole } : null);
+
 const wake = () => {
   for (const w of [...waiting]) w();
+  const now = shipState();
+  for (const fn of [...listeners]) fn(now);
 };
+
+export function onShipState(fn) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
+export const shipComing = (state, kind) => Boolean(state && kind && !(state.kind === kind && state.whole));
 
 export function shipPending(kind) {
   current = { kind, whole: false };

@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import { local } from '../../lib/hooks';
 import { LOOK_KEY, readLooks } from './wardrobe/looks';
-import { bodyAsset, bodyKind, withWardrobe } from './wardrobe/wearCore';
+import { bodyAsset, bodyKind, withWardrobe } from './wardrobe/wearBodies';
 import { sharpen } from '../../lib/three/textures';
 import { seeded } from '../../lib/seeded';
 import { domeOf, fitScale } from './seatFit';

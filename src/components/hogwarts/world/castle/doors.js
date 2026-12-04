@@ -89,12 +89,14 @@ export function createDoors({ materials, ground, doors = DOORS, hasRoom = regist
   const BOARDS = 6;
   for (let i = 0; i < BOARDS; i++) {
     const k = [0.92, 1.06, 0.84, 1.0, 0.9, 1.08][i];
-    leafMesh.tone(TONES.oak.map((v) => v * k));
+    // (a weathered oak a shade lighter than the house’s darkest, so its grain reads in the porch’s shade)
+    leafMesh.tone(TONES.oak.map((v) => v * k * 1.45));
     leafMesh.box('timber', { at: [(i + 0.5) / BOARDS, 0, 0], size: [1 / BOARDS - 0.012, 1, 0.8 + (i % 2) * 0.2] });
   }
-  leafMesh.tone(TONES.oak.map((v) => v * 0.7));
+  leafMesh.tone(TONES.oak.map((v) => v * 1.0));
   for (const v of [0.02, 0.96]) leafMesh.box('timber', { at: [0.5, v, 0], size: [1, 0.035, 1.3] });
-  leafMesh.tone(TONES.iron);
+  // (the straps’ iron a dark grey, not black: it must read as metal against the oak, not as a hole in it)
+  leafMesh.tone(TONES.iron.map((v) => v * 2.4));
   for (const v of [0.16, 0.5, 0.84]) {
     leafMesh.box('timber', { at: [0.4, v - 0.02, 0], size: [0.8, 0.04, 1.5] });
     // (the strap’s splayed end, and its studs)

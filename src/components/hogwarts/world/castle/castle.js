@@ -8,7 +8,7 @@
 // the swap.
 //
 //   createCastle({ house, tier, ground }) → {
-//     group (the near castle), far (the far castle’s mesh), mirror (the far castle again, for the lake’s mirror), bridge: { group, frame },
+//     group (the near castle, in a holder others may show or hide), far (the far castle’s mesh, the same), mirror (the far castle again, for the lake’s mirror), bridge: { group, frame },
 //     materials, colliders (plan.js’s footprints), floors (its decks and stairs), doors (plan.js’s DOORS),
 //     update(dt, camera, { hour, night, snow, wet }), near (whether the near castle is the one drawn),
 //     stats: { near: triangles, far: triangles, draws }, ready, dispose() }
@@ -155,6 +155,16 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
     group.visible = near;
     far.mesh.visible = !near;
   };
+  // (what the grounds put in the scene, and what others show and hide whole, the arrival on its lake and a
+  // room while you are in it: the choice of near or far is made one level in, so showing the castle again
+  // never brings back the one put away. On low, the arrival’s boats drew both, the near castle’s 134,000
+  // triangles over the far one’s 12,000)
+  const holder = new THREE.Group();
+  holder.name = 'hogwarts:castle:near';
+  holder.add(group);
+  const farHolder = new THREE.Group();
+  farHolder.name = 'hogwarts:castle:far-holder';
+  farHolder.add(far.mesh);
   // the castle the lake mirrors: the far castle’s one draw, always (grounds.js puts it on the mirror’s
   // layer alone). The near castle, mirrored, was drawn a second time every frame for a picture the
   // water ripples to pieces.
@@ -168,8 +178,8 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
   show();
 
   return {
-    group,
-    far: far.mesh,
+    group: holder,
+    far: farHolder,
     mirror,
     bridge: { group: bridge, frame, from: spec.from, to: spec.to },
     materials,

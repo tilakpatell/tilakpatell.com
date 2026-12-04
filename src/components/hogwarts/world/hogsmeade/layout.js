@@ -23,6 +23,8 @@
 //   colliders() → every building, lamp, the arch and the fence, as boxes and circles
 //   bounds → { x0, x1, z0, z1 }   poses → the checks’ named views
 //   yawFacing([dx, dz]) → the walk’s yaw that looks along a direction
+//   zonesOf(sites) → { id: zone }: the houses paired up the street (a new zone wherever the next
+//     house up is over 12 m on), the Shack on its own; their near detail is shown and put away together
 
 import { BUILDINGS, SHACK, VILLAGE, buildingAt, frameAt } from '../../rules/hogsmeade';
 
@@ -174,3 +176,17 @@ export const poses = {
   hogshead: facing('hogshead', 9, -4),
   shack: { at: P(-40, -27, 2.2), look: [...sub(SHACK.at)].flatMap((v, i) => (i === 0 ? [v, SHACK.hill + 3.5] : [v])) },
 };
+
+export function zonesOf(sites) {
+  const along = sites
+    .filter((s) => s.id !== 'shack')
+    .map((s) => [s.id, streetFrame(s.at).along])
+    .sort((a, b) => a[1] - b[1]);
+  const out = Object.fromEntries(sites.filter((s) => s.id === 'shack').map((s) => [s.id, 'near:shack']));
+  let n = 0;
+  along.forEach(([id, a], i) => {
+    if (i && a - along[i - 1][1] > 12) n++;
+    out[id] = `near:${n}`;
+  });
+  return out;
+}

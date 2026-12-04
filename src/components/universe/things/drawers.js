@@ -290,5 +290,7 @@ export function createThingDrawers({ budget = () => null, tier = 'mid' } = {}) {
   return {
     drawers,
     drawn: () => Object.fromEntries([...made].map(([k, d]) => [k, d.shown()])),
+    // the generated black hole nearest the camera, of those drawn near (gargantuans.js's lens), or null
+    lens: () => made.get('hole')?.lens?.() ?? null,
   };
 }

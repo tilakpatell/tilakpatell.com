@@ -1,4 +1,6 @@
-// Down on the music planet: a sandstone courtyard at dusk, the lamps lit.
+// Down on the music planet: a sandstone courtyard at dusk, the lamps lit (the
+// landing shows it at the hour it was first built for; the world itself keeps
+// the raga's).
 // The pavilion, the gaddi and the instruments on it (sitar, harmonium,
 // tabla, tanpura) and the brass lamps are the music room's own models
 // (landings.js names them); here are the rest: the recital laid out on the
