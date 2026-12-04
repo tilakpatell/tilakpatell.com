@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { PLACES, SEARCH, address, go, here, home, start, step } from './browse';
+
+describe('what was typed in the address bar', () => {
+  it('goes to an address as it is', () => {
+    expect(address('https://en.wikipedia.org/wiki/Pushpa_2:_The_Rule')).toBe('https://en.wikipedia.org/wiki/Pushpa_2:_The_Rule');
+    expect(address('  https://archive.org/details/movies?tab=about  ')).toBe('https://archive.org/details/movies?tab=about');
+  });
+
+  it('puts https before a bare site name', () => {
+    expect(address('wikipedia.org')).toBe('https://wikipedia.org/');
+    expect(address('archive.org/details/movies')).toBe('https://archive.org/details/movies');
+  });
+
+  it('never comes out as anything but https', () => {
+    expect(address('http://example.com/a')).toBe('https://example.com/a');
+    for (const t of ['javascript:alert(1)', 'data:text/html,<p>hi', 'file:///etc/passwd', 'ftp://example.com', 'about:blank']) expect(address(t), t).toMatch(/^https:\/\/www\.bing\.com\/search\?q=/);
+  });
+
+  it('searches for words, numbers and anything else that is no site', () => {
+    expect(address('pushpa 2 box office')).toBe(`${SEARCH}pushpa%202%20box%20office`);
+    expect(address('3.5')).toBe(`${SEARCH}3.5`);
+    expect(address('localhost')).toBe(`${SEARCH}localhost`);
+    expect(address('192.168.1.1')).toBe(`${SEARCH}192.168.1.1`);
+    expect(address('someone@example.com')).toBe(`${SEARCH}someone%40example.com`);
+  });
+
+  it('is nowhere when nothing was typed', () => {
+    expect(address('')).toBeNull();
+    expect(address('   ')).toBeNull();
+    expect(address(null)).toBeNull();
+  });
+});
+
+describe('where the window has been', () => {
+  const a = 'https://a.example/';
+  const b = 'https://b.example/';
+  const c = 'https://c.example/';
+
+  it('starts on the first page, with nowhere to go back to', () => {
+    const t = start();
+    expect(here(t)).toBeNull();
+    expect(step(t, -1)).toBe(t);
+    expect(step(t, 1)).toBe(t);
+  });
+
+  it('steps back to the first page and on again', () => {
+    let t = go(go(start(), a), b);
+    expect(here(t)).toBe(b);
+    t = step(t, -1);
+    expect(here(t)).toBe(a);
+    t = step(t, -1);
+    expect(here(t)).toBeNull();
+    expect(here(step(step(t, 1), 1))).toBe(b);
+  });
+
+  it('forgets what was ahead once somewhere new is gone to', () => {
+    const t = go(step(go(go(start(), a), b), -1), c);
+    expect(t.list).toEqual([a, c]);
+    expect(step(t, 1)).toBe(t);
+  });
+
+  it('does not count the same page twice running, nor nowhere', () => {
+    const t = go(start(), a);
+    expect(go(t, a)).toBe(t);
+    expect(go(t, null)).toBe(t);
+  });
+
+  it('goes home without losing the way back', () => {
+    const t = home(go(go(start(), a), b));
+    expect(here(t)).toBeNull();
+    expect(here(step(t, 1))).toBe(a);
+  });
+
+  it('keeps only so much of it', () => {
+    let t = start();
+    for (let i = 0; i < 60; i++) t = go(t, `https://site${i}.example/`);
+    expect(t.list.length).toBe(40);
+    expect(here(t)).toBe('https://site59.example/');
+  });
+});
+
+describe('the first page', () => {
+  it('leads only to https sites, each named once', () => {
+    for (const p of PLACES) expect(address(p.href), p.name).toBe(p.href);
+    expect(new Set(PLACES.map((p) => p.href)).size).toBe(PLACES.length);
+  });
+});

@@ -17,6 +17,7 @@ import { cushion } from '../common/dress';
 import { fireplace } from '../parts/furniture';
 import { instanced } from '../kit';
 import { teacher } from './shell';
+import { classDoor } from './lessonDoor';
 
 const R = 7;
 const H = 4.2;
@@ -44,21 +45,36 @@ export default commonRoom({
   spawn: { at: [HATCH[0], 0, HATCH[1] - 0.6], yaw: 0 },
   places: [{ id: 'divination', name: 'The Divination room', at: [0, 0], r: R }],
   // (red through the scarves, and the fire)
-  light: { hemi: [0xff9a80, 0x3a1810, 0.7], points: [[0, 3.2, 0, 0xff5a40, 6], [0, 1.0, -R + 1.2, 0xff9040, 6], [-4, 2.6, 3, 0xff6a50, 4], [4, 2.6, 3, 0xff6a50, 4]] },
+  // (warm through the scarves, not one red: the fire’s amber, the lamps’ rose, the hemisphere near a candle’s)
+  light: { hemi: [0xffd2b0, 0x3a2418, 0.85], points: [[0, 3.2, 0, 0xffa880, 4.5], [0, 1.0, -R + 1.2, 0xffa050, 6], [-4, 2.6, 3, 0xff9a80, 3], [4, 2.6, 3, 0xffb090, 3]] },
   shade: 0x2a1410,
   poses: {
     room: { at: [0, 1.7, HATCH[1] - 0.4], look: [0, 1.0, -3] },
     fire: { at: [1.6, 1.5, -2.2], look: [-1.0, 1.0, -R + 1] },
     balls: { at: [-2.2, 1.6, 2.2], look: [-R + 0.6, 1.6, 4.2] },
   },
-  make(kit, { group, rt, tell, toast, props }) {
+  make(kit, { group, rt, tell, toast, props, lesson }) {
     // the round wall, its ceiling low and hung with cloth, the floor boards under rugs
     roundWalls(kit, { r: R, h: H, mat: 'stonewarm', gaps: [], segs: 24 });
     kit.cyl('board', 0, -0.3, 0, R + 0.4, R + 0.4, 0.3, { seg: 32 });
     kit.cyl('darkoak', 0, H, 0, R + 0.4, R + 0.4, 0.3, { seg: 32 });
-    const drape = kit.paint('#7a2a3a', { rough: 0.95, side: THREE.DoubleSide, scan: 'adobe', metres: 0.6, strength: 0.25 });
+    const drape = kit.paint('#7a3442', { rough: 0.95, side: THREE.DoubleSide, scan: 'adobe', metres: 0.3, strength: 0.55 });
     // (the cloth slung from the middle of the ceiling to the wall top in swags)
-    kit.add(drape, new THREE.ConeGeometry(R, 0.9, 24, 1, true).rotateX(Math.PI), { at: [0, H - 0.45, 0] });
+    // (gathered at the middle and hung in swags to the wall top: folds running out from the middle, deeper toward the
+    // wall, and each swag sagging between the points it is caught up at)
+    const cone = new THREE.ConeGeometry(R, 0.9, 96, 8, true).rotateX(Math.PI);
+    const cp = cone.attributes.position;
+    for (let i = 0; i < cp.count; i++) {
+      const x = cp.getX(i);
+      const z = cp.getZ(i);
+      const r = Math.hypot(x, z);
+      const k = r / R;
+      const a = Math.atan2(x, z);
+      const fold = 1 + Math.sin(a * 24) * 0.035 * k;
+      cp.setXYZ(i, x * fold, cp.getY(i) - Math.abs(Math.sin(a * 4)) * 0.35 * k * k, z * fold);
+    }
+    cone.computeVertexNormals();
+    kit.add(drape, cone, { at: [0, H - 0.45, 0] });
     // the trapdoor and the top of the silver ladder through it
     kit.box('darkoak', HATCH[0], -0.02, HATCH[1], 1.2, 0.04, 0.9);
     kit.box(kit.glow('#000000', 1), HATCH[0], -0.01, HATCH[1], 0.9, 0.03, 0.66);
@@ -72,10 +88,10 @@ export default commonRoom({
     const cups = [];
     for (const [i, [x, z]] of TABLES.entries()) {
       lowTable(kit, { at: [x, 0, z], r: 0.42 });
-      kit.add(kit.paint(cloths[i % 4], { rough: 0.95, side: THREE.DoubleSide }), new THREE.CylinderGeometry(0.45, 0.6, 0.3, 16, 1, true), { at: [x, 0.3, z] });
+      kit.add(kit.paint(cloths[i % 4], { rough: 0.95, side: THREE.DoubleSide, scan: 'adobe', metres: 0.25, strength: 0.5 }), new THREE.CylinderGeometry(0.45, 0.6, 0.3, 16, 1, true), { at: [x, 0.3, z] });
       for (const a of [0.6, 2.6, 4.6]) {
         const [px, pz] = [x + Math.sin(a + i) * 0.95, z + Math.cos(a + i) * 0.95];
-        kit.add(kit.paint(cloths[(i + Math.round(a)) % 4], { rough: 0.95 }), new THREE.CylinderGeometry(0.28, 0.3, 0.34, 14).translate(0, 0.17, 0), { at: [px, 0, pz] });
+        kit.add(kit.paint(cloths[(i + Math.round(a)) % 4], { rough: 0.95, scan: 'adobe', metres: 0.25, strength: 0.5 }), new THREE.CylinderGeometry(0.28, 0.3, 0.34, 14).translate(0, 0.17, 0), { at: [px, 0, pz] });
         cushion(kit, { at: [px, 0.36, pz], colour: cloths[(i + 1) % 4], s: 0.36 });
       }
       cups.push({ at: [x + 0.1, 0.455, z], ry: i, s: 1 });
@@ -106,15 +122,16 @@ export default commonRoom({
     for (const a of [0.9, 2.2, 4.1, 5.4]) {
       const [x, z] = [Math.sin(a) * (R - 1.1), Math.cos(a) * (R - 1.1)];
       kit.cyl('brass', x, 0, z, 0.12, 0.08, 0.9, { seg: 10 });
-      kit.add(kit.glow('#ff6a4a', 1.4), new THREE.ConeGeometry(0.28, 0.32, 10, 1, true), { at: [x, 1.05, z] });
+      kit.add(kit.glow('#ff9a72', 0.95), new THREE.ConeGeometry(0.28, 0.32, 10, 1, true), { at: [x, 1.05, z] });
     }
     const prof = teacher({ rt, who: 'trelawney', at: [-1.2, 0, -R + 2.5], yaw: 0.5, spot: 'divination', props: { ...props, room: 'divination' }, tell, toast, talk: [-0.6, -R + 3.6], group });
     let look = 0;
     return {
       fires: [{ at: fireAt, w: 1.0, h: 0.8, tongues: 4 }],
-      lessons: { divination: { at: [TABLES[4][0] + 0.7, 0, TABLES[4][1] + 0.5], yaw: 0 } },
+      lessons: { divination: { at: [TABLES[4][0], 0, TABLES[4][1] + 0.72], yaw: 0 } },
       doors: [
         prof.door,
+        classDoor({ id: 'divination', subject: 'divination', name: 'Divination: the tea leaves', at: [TABLES[4][0] + 0.2, TABLES[4][1] + 1.2], spot: [TABLES[4][0], 0, TABLES[4][1] + 0.72], yaw: 0, teacher: 'Professor Trelawney', lesson, toast, props }),
         { id: 'ball', at: [-R + 1.6, 0.2], r: 1.0, verb: 'Look into', name: 'A crystal ball', act: () => toast(SEEN[look++ % SEEN.length]) },
       ],
       live: [

@@ -9,7 +9,7 @@
 //   LESSONS → { [id]: { name, quest, where, load } }: `quest` the design’s
 //     number, `where` the place or room it belongs to (rules/places.js,
 //     rooms/index.js), `load` the lesson’s module
-//   createLessons(ctx) → { start(id, at), stop(), step(dt, input, pad, world)
+//   createLessons(ctx) → { start(id, at, world?), stop(), step(dt, input, pad, world)
 //     → whether it has the keys, act(down), active, state(), dispose() }
 //   ctx: { rt, scene, camera, house, houseName, wand, broom, walker, floorAt,
 //     tell, said, cards, figure } (`figure(name, { height })`: a person of the
@@ -17,6 +17,11 @@
 //     nobody, and the lines are still said where they would stand)
 //   `at`: { p: [x, y, z], yaw } where the lesson is held (the walk’s yaw:
 //     the way you face as you stand at its start)
+//   `world` (start’s third): what is the room’s rather than the grounds’ when a
+//     lesson is held in a classroom: { walker, floorAt, room } (the room’s walk, its
+//     floor in the world’s frame, its id); the lesson is told `room` (its
+//     furniture is the room’s then, not the stand-ins), and it is stopped when
+//     that room is left (`room` on the lessons: the classroom it is in, or null)
 //
 // What it tells the page and the term (`tell(type, data)`): 'objective' {
 // id, text } for the objective line (text null when it ends), 'toast' {
@@ -35,10 +40,13 @@ export const LESSONS = {
   boggart: { name: 'The boggart', quest: 9, where: 'defence', load: () => import('./lessons/boggart.js') },
   // (Lane F’s: the boggart again, as a dementor, to learn Expecto Patronum on before the shore)
   patronus: { name: 'The Patronus', quest: 11, where: 'defence', load: () => import('./lessons/patronus.js') },
+  // (the staff’s, part three: taught only in their classrooms)
+  transfiguration: { name: 'Transfiguration: matchstick to needle', quest: null, where: 'transfiguration', load: () => import('./lessons/transfiguration.js') },
+  divination: { name: 'Divination: the tea leaves', quest: null, where: 'divination', load: () => import('./lessons/divination.js') },
 };
 
 export function createLessons(ctx) {
-  let active = null; // { id, lesson (the module’s instance) }
+  let active = null; // { id, lesson (the module’s instance), room }
   let loading = 0;
   const tell = ctx.tell ?? (() => {});
 
@@ -63,15 +71,17 @@ export function createLessons(ctx) {
     tell('objective', { id: null, text: null });
   }
 
-  async function start(id, at) {
+  async function start(id, at, world = null) {
     const row = LESSONS[id];
     if (!row) throw new Error(`lessons: no lesson '${id}'`);
     stop();
     const mine = ++loading;
     const mod = await row.load();
     if (mine !== loading) return null;
-    const lesson = (mod.default ?? mod).create(out, at);
-    active = { id, lesson };
+    // (in a classroom: the room’s walk and floor in place of the grounds’, and the room said)
+    const here = world ? { ...out, walker: world.walker ?? out.walker, floorAt: world.floorAt ?? out.floorAt, room: world.room ?? null } : out;
+    const lesson = (mod.default ?? mod).create(here, at);
+    active = { id, lesson, room: world?.room ?? null };
     return lesson;
   }
 
@@ -106,6 +116,10 @@ export function createLessons(ctx) {
     },
     get active() {
       return active?.id ?? null;
+    },
+    // the classroom the lesson is held in, or null (on the grounds)
+    get room() {
+      return active?.room ?? null;
     },
     state: () => (active ? { id: active.id, ...(active.lesson.state?.() ?? {}) } : null),
     dispose: stop,

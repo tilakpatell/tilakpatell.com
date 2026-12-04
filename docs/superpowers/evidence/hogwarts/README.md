@@ -909,3 +909,90 @@ Not done in this part, and why:
 - **Flitwick’s and Sprout’s offices**: their classroom is their office (`office: 'charms'`, `'greenhouses'` in their days).
 - **The divination ceiling’s drape** is one cloth cone; at its brightest, under the red lamp, it reads close to a flat red.
 
+## The arrival’s bugs: the load, the intro every visit, the cuts, the boats’ flicker and the sky (`claude/hogwarts-arrival-bugs-8`, 2026-12-03)
+
+Watched in Chromium on software GL at 800 × 500: a cold first visit on high and on low, the ride recorded on a virtual frame clock (rAF and `performance.now` stepped together, 0.05–0.2 s a frame) so a frame’s picture is its own and not the container’s slowness, a second visit and a reload in one profile, a cleared save, the production build on a throttled link (1.6 Mbit/s, 150 ms), and the day driven through the grounds’ clock a world minute a frame with the eye held on the lawn. “Before” is `main` at dd173a63 served beside the branch. Flicker is counted, not judged on stills: a pixel that moves more than 30 grey levels in a frame and comes back within 10 the next (A → B → A).
+
+**The load.** The page drew the walking HUD (the brand, the wand’s card, the players, the Menu) for the whole load, because the world’s held events (the arrival starting, the house) only reach it once it is attached, after its first frame; a first visit then flipped to the ride’s letterbox. Now the HUD waits for the world’s `heard`, and the shared loading veil stands over the load with the grounds’ build as its progress.
+![](bugs8-loading.webp)
+
+**The boats’ flicker.** Over the glide and the castle the arrival wrote its moon over the Astronomy Tower into the sky every frame, and the day’s light wrote the clock’s moon back ten times a second: the moon, its halo and its path on the water jumped across the sky. The sky now holds a moon a scene puts there (`sky.holdMoon`). Swinging pixels a frame on the glide: high 2,202 → 513, low 4,017 → 1,369. What is left is a boat passing close by the eye (motion, not flicker) and the castle’s windows, one or two pixels each at this size, shimmering under the boats’ bob (the castle lane’s; a real screen’s resolution and the GPU’s own TRAA judge it, not this).
+![](bugs8-boats-flicker.webp)
+
+**The sky at dusk and dawn.** The key light handed from the sun to the moon at el −0.05, where the sun’s had gone to nothing, but the moon’s came on at a sixteenth of its strength there: the light’s colour, strength and shadows stepped. The house shade stepped with it, and the moon’s bearing turned at a step as it cleared 0.1. The lake’s glint switched from nothing to the moon’s whole path the moment the sun was down. Each now comes up from nothing (`rules/clock.js` `keyLight`, `shadeOf`; `world/lake.js` `glintOf`). The frame’s change in that world minute: 1.11 → 0.78 mean grey, the same as the minutes either side.
+![](bugs8-dusk.webp)
+
+**The sky at midnight.** The day’s dry cover, its calm and its wind were rolled fresh at midnight: the cloud, the stars and the haze jumped. They are handed from one day to the next over the two hours either side (`rules/weather.js` `daily`). The frame’s change at midnight: 0.93 → 0.04 (0.03 a minute either side).
+![](bugs8-midnight.webp)
+
+**A whole day after** (every two hours on low, the lawn):
+![](bugs8-day.webp)
+
+**The station’s cut to the platform.** Hagrid’s close eased into the platform’s first shot over 1.6 s across 22 m, sweeping the eye past the engine’s nose; the boathouse to the stair (17 m) and the hall to the stool (17 m, 42°) did the same. They cut now; a test holds every ease under 8 m and 30°.
+![](bugs8-hagrid-cut.webp)
+
+**The intro every visit.** The save counted the arrival only at the ride’s end, after the Sorting and the feast (three minutes and more), so a visitor who left before it had it from the station again on every visit. The save now keeps `landed` when a ride first begins: a second visit, a reload and a visit from the home page open on the lawn (“Be sorted” on the board if the Sorting was missed); the Menu’s “The arrival” plays it again; a cleared save plays it again.
+
+## Hogwarts VII 1/2, part three: lessons in their own classrooms (2026-12-03)
+
+First, part two’s rooms against the texture bar on mid and high, from the coordinator’s review. Low is no dearer for any of these.
+
+- **The hospital wing and Muggle Studies:** the plaster was a flat cream, because `plaster`’s concrete scan barely read under the room’s light. Both now wear a limewash with the plaster scan read strongly at a short repeat (`rooms/staff/shell.js`’s `limewash`). The hospital wing also gets a plinth of the castle’s coursed stone round its foot (`plinth`) and a softer fill light.
+- **The hospital’s beds and screens:** the mattresses, sheets and screen cloth now carry a weave, where they were near flat.
+- **Mr Filch’s office:** the walls are the castle’s rubble stone in place of a flat ochre.
+- **The Divination room:**
+  - It is no longer one saturated red: the fill is near a candle’s, the lamps are rose, and the fire is amber.
+  - The ceiling drape hangs in folds and sags between the points it is caught up at.
+  - The drape, the tablecloths and the pouffes carry a weave.
+- **Arithmancy:** re-shot with Vector in the cape.
+
+The part-two pictures for these five rooms are replaced in place.
+
+| room | high draws | high k tris | low draws | low k tris |
+| --- | --- | --- | --- | --- |
+| The hospital wing | 50 | 49 | 41 | 37 |
+| The Muggle Studies classroom | 45 | 36 | 38 | 23 |
+| Mr Filch’s office | 34 | 19 | 27 | 6 |
+| The Divination room | 59 | 97 | 50 | 72 |
+| The Arithmancy classroom | 44 | 40 | 38 | 27 |
+
+Lessons now run inside a room. The host is given the `lesson` hook (`play/classLessons.js`, so `module.js` stays under 800 lines). It starts the lesson on the room’s own walk and floor (`lessons.start(id, at, { walker, floorAt, room })`). `world.step`’s room branch steps the lesson and gives it the act key, and its letting go, before the room’s doors. A classroom’s lesson leaves out its stand-in furniture where the room has the real thing, and it stops when you leave the room.
+
+A classroom’s door reads the timetable (`rooms/staff/lessonDoor.js`). During the period it says “Take your place for”. Out of hours it says “Practise”, and toasts when the lesson next is (“Transfiguration is next here at 11:06 today. The room is yours to practise in until then.”).
+
+Two new lessons, each with pure rules, tests and a bot that wins:
+
+- **Transfiguration** (`rules/transfiguration.js`): a match into a needle in four stages, by letting go of a held concentration in a narrowing band.
+- **Divination** (`rules/divination.js`): three clumps of leaves in a cup, each read from three shapes; two right of three passes.
+
+Meeting the staff and finishing these lessons earns:
+
+- one house point for each member of staff, the first time you speak to them in their room (`play/school.js`, `met`, saved);
+- `hp-staff` for meeting all eleven who have a room;
+- `hp-needle` and `hp-sight` for the two new lessons;
+- ten points for each lesson, as the others pay.
+
+Each lesson was started by its room’s own door, at an hour it is taught, and its bot played it to the end in the browser (`LESSONS=<room>@<hour>:<lesson>,… node scripts/hogwarts-staff-shots.mjs`). The first picture is as it begins, from an eye held over your place, since the walk’s camera stands behind your body. The second is as it ends.
+
+| lesson | room | the door said | the end | draws | k tris |
+| --- | --- | --- | --- | --- | --- |
+| Transfiguration | Transfiguration classroom | Take your place for | stage 4 (a needle), no slips; `hp-needle` toasted | 42 | 30 |
+| Divination | Divination room | Take your place for | 3 of 3 read; `hp-sight` toasted | 69 | 63 |
+| Charms | Charms classroom | Take your place for | the feather at the ceiling, 5 flicks | 36 | 15 |
+| Potions | Potions dungeon | Take your place for | the Cure for Boils brewed, all 8 steps | 69 | 125 |
+| The boggart | Defence classroom | Take your place for | all three laughed off | 37 | 38 |
+| The Patronus | Defence classroom | Take your place for | started; the dementor out of the wardrobe (no bot: played by hand) | 50 | 67 |
+
+- Transfiguration: ![](staff-lesson-transfiguration.webp)
+- Divination: ![](staff-lesson-divination.webp)
+- Charms: ![](staff-lesson-charms.webp)
+- Potions: ![](staff-lesson-potions.webp)
+- The boggart: ![](staff-lesson-boggart.webp)
+- The Patronus: ![](staff-lesson-patronus.webp)
+
+Not done in this part, and why:
+
+- **Herbology, flying and Buckbeak** stay on the grounds, where they are taught: the greenhouse, the lawn and the paddock are their classrooms.
+- **The duelling club** keeps its old door: it is a club, held whenever, not a timetabled lesson.
+- **Things to do’s “Go there” for the Patronus** still holds it on the lawn by your start; from the Defence classroom’s door it is held in the classroom.
+- **The teacher’s figure in a lesson** is the room’s own (standing where their day puts them); the lessons’ `figure` hook is still null, as before.
