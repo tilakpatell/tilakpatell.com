@@ -59,11 +59,10 @@ import { CHART_WORDS } from '../words';
 // (stage.js's stageFrame), `covers` the boxes of what floats over it, which
 // no name goes under.
 
-const NAME_REM = 0.7; // (navmap.css's .navmap-place: the names are measured at it)
-const NAME_H = 18; // (.navmap-name's height, and NAME_PAD its padding either side)
+const NAME_REM = 0.75; // (navmap.css's .navmap-place: the names are measured at it)
+const NAME_H = 20; // (.navmap-name's height, and NAME_PAD its total horizontal padding)
 const NAME_PAD = 10;
-const REGION_REM = 0.6; // (.navmap-region-btn .navmap-name's size, and its 0.08em letter spacing)
-const REGION_SPACING = 0.08;
+const REGION_WEIGHT = 600; // (navmap.css's .navmap-region-btn for the authored regions)
 const DEFAULT_FRAME = stageFrame();
 // (the ship's own size is helm.js's shipLength: by the map's scale, a piece on the board where the map opens, a marker far out.
 // shipShapes.js's outlines are HULL long; its ring is SHIP_RING at that size)
@@ -173,20 +172,13 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
   const measure = (() => {
     const el = box.current;
     const g = el ? (ruler.current ??= document.createElement('canvas').getContext('2d')) : null;
-    // (the home system's, the Curve's, the neighbourhoods' and the major areas' names are mono capitals,
-    // letter-spaced: navmap.css's .navmap-region-btn)
-    const regions = new Set(shown.filter((m) => REGION_OF[m.id] || m.kind === 'area').map((m) => m.name));
+    const regions = new Set(shown.filter((m) => REGION_OF[m.id]).map((m) => m.name));
     if (!g) return (t) => (regions.has(t) ? t.length * 7.2 : t.length * 6.3) + NAME_PAD;
     const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const body = `${NAME_REM * root}px ${getComputedStyle(el).fontFamily}`;
-    const mono = `${REGION_REM * root}px ${getComputedStyle(document.documentElement).getPropertyValue('--font-mono') || 'monospace'}`;
     return (t) => {
-      if (!regions.has(t)) {
-        g.font = body;
-        return Math.ceil(g.measureText(t).width) + NAME_PAD;
-      }
-      g.font = mono;
-      return Math.ceil(g.measureText(t.toUpperCase()).width + t.length * REGION_SPACING * REGION_REM * root) + NAME_PAD;
+      g.font = regions.has(t) ? `${REGION_WEIGHT} ${body}` : body;
+      return Math.ceil(g.measureText(t).width) + NAME_PAD;
     };
   })();
   const options = {
@@ -333,12 +325,14 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
           {listed.map((p) => {
             const { mark } = p;
             const off = p.side === null || undefined;
+            const region = REGION_OF[mark.id];
+            const area = mark.kind === 'area';
             // (a generated place under the core's names or dots, or a live mark's name, gives way, hidden: its li
             // stays, empty, till the list lights it, which keeps it on the chart and so never under; the dots
-            // of what moves hide none)
-            const hidden = p.under;
+            // of what moves hide none. Regions and areas are picked by their labels, so need no hidden hit area.)
+            const hidden = p.under || (off && (Boolean(region) || area));
             const name = hidden ? null : (
-              <span className="navmap-name" style={{ '--lx': `${p.dx}px`, '--ly': `${p.dy}px` }} data-off={off}>
+              <span className="navmap-name" data-off={off}>
                 {mark.name}
                 {mark.tags?.length ? (
                   <small className="navmap-tags" aria-hidden="true">
@@ -353,10 +347,10 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
             const type = d?.type ?? mark.type ?? (mark.kind === 'came' ? '' : mark.kind);
             const stem = Math.hypot(p.x - p.footX, p.y - p.footY) >= 1.5 ? (p.y < p.footY ? 'up' : 'down') : undefined;
             return (
-              <li key={mark.id} style={{ ...pct(frame, p.x, p.y), '--c': mark.color }} data-id={mark.id} data-kind={mark.kind === 'moon' ? 'world' : mark.kind} data-side={p.side ?? undefined} data-stem={stem} data-quiet={off} data-under={p.under || undefined} data-dim={dim?.has(mark.id) || undefined} data-hover={hover === mark.id || undefined} data-pick={pick === mark.id || undefined}>
+              <li key={mark.id} data-id={mark.id} style={{ ...pct(frame, p.x, p.y), '--c': mark.color, '--lx': `${p.dx}px`, '--ly': `${p.dy}px` }} data-kind={mark.kind === 'moon' ? 'world' : mark.kind} data-side={p.side ?? undefined} data-stem={stem} data-quiet={off} data-under={p.under || undefined} data-dim={dim?.has(mark.id) || undefined} data-hover={hover === mark.id || undefined} data-pick={pick === mark.id || undefined} aria-hidden={hidden || undefined}>
                 {hidden ? null : labelOnly(mark) ? (
                   <span className={`navmap-place ${LABELS[mark.kind]}`}>{name}</span>
-                ) : mark.kind === 'area' ? (
+                ) : area ? (
                   // (a major area of the Expanse: its name is somewhere to go, the star system at its middle)
                   onSpot ? (
                     <button type="button" className="navmap-place navmap-region-btn navmap-area" onClick={() => onSpot(mark.at)}>
@@ -365,8 +359,8 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
                   ) : (
                     <span className="navmap-place navmap-region-btn navmap-area">{name}</span>
                   )
-                ) : REGION_OF[mark.id] ? (
-                  <button type="button" className="navmap-place navmap-region-btn" onClick={() => onRegion?.(REGION_OF[mark.id])}>
+                ) : region ? (
+                  <button type="button" className="navmap-place navmap-region-btn" onClick={() => onRegion?.(region)}>
                     {name}
                   </button>
                 ) : (

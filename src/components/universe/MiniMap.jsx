@@ -21,16 +21,26 @@ const F = FRAMES.mini;
 const W = F.w;
 const H = F.h;
 const pts = (list) => list.map(([u, v]) => `${(F.cx + u * F.r).toFixed(1)},${(F.cy + v * F.r).toFixed(1)}`).join(' ');
-// a place's dot: bigger than its true size on this scale, so it reads
-const dot = (mark) => (mark.kind === 'wonder' ? 5 : 5 + Math.min(7, (byId(mark.id)?.size ?? 0) * 0.2));
+// Keep nearby places distinguishable at the overview's scale.
+const dot = (mark) => (mark.kind === 'wonder' ? 3.5 : 4 + Math.min(3.5, (byId(mark.id)?.size ?? 0) * 0.065));
 const SUN = HAND_MARKS.find((m) => m.id === 'chart:sun');
 const BELT = REGIONS.find((r) => r.id === 'belt');
-// a name's box under its dot, in the page's pixels (universe.css's .minimap-hit:
-// 0.68rem of mono type, about 0.6 of it a letter, starting 8 px under the dot's middle)
-const NAME = { letter: 6.6, height: 13, dot: 5, gap: 3 };
-const marksFor = (kind) => [...HAND_MARKS.filter((m) => m.pickable && (!kind || byId(m.id)?.kind === kind)), SUN].map((m) => (m.name ? { ...m, name: labelOf(m) } : m));
+// The label's line height and total inline padding, in CSS pixels (.minimap-name).
+const NAME_HEIGHT = 20;
+const NAME_PADDING = 12;
+const NAME_SIDES = ['right', 'left', 'up', 'down', 'upright', 'downright', 'upleft', 'downleft'];
+const sunRadius = (p) => Math.max(3, p.size * 0.35);
 // (a world goes by its fandom's name here, as it always has: Marvel, not Avengers HQ)
 const labelOf = (mark) => byId(mark.id)?.label ?? mark.name;
+const marksFor = (kind) => [
+  ...HAND_MARKS.filter((m) => m.pickable && (!kind || byId(m.id)?.kind === kind)).map((m) => ({
+    ...m,
+    name: labelOf(m),
+    priority: m.id === 'home' ? 90 : m.kind === 'station' ? 70 : m.priority,
+  })),
+  SUN,
+];
+const within = (offset, position, limit, extent) => Math.max(-position, Math.min(offset, limit - position - extent));
 
 export default function MiniMap({ selected = null, onSelect, linkTo, kind = null, className = '', interactive = false, ship = null }) {
   const shown = useMemo(() => marksFor(kind), [kind]);
@@ -38,23 +48,54 @@ export default function MiniMap({ selected = null, onSelect, linkTo, kind = null
   const list = useRef(null);
   const [open] = useState(() => miniView(shown));
   const chart = useChartView(box, { open, frame: F, orbit: false, hands: interactive });
-  const [px, setPx] = useState(0); // (its width on the page: the names are laid out in pixels)
+  const [metrics, setMetrics] = useState(null);
+  const [focused, setFocused] = useState(null);
+  const [hovered, setHovered] = useState(null);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return undefined;
-    const size = () => setPx(el.clientWidth);
+    const ctx = document.createElement('canvas').getContext('2d');
+    let live = true;
+    const size = () => {
+      if (!live || !el.clientWidth) return;
+      const widths = new Map();
+      if (ctx) {
+        const { fontSize, fontFamily } = getComputedStyle(list.current);
+        ctx.font = `${fontSize} ${fontFamily}`;
+        for (const { name } of shown) widths.set(name, Math.ceil(ctx.measureText(name).width));
+      }
+      setMetrics({ width: el.clientWidth, widths });
+    };
     size();
+    document.fonts?.ready.then(size);
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(size) : null;
     ro?.observe(el);
-    return () => ro?.disconnect();
-  }, []);
+    return () => {
+      live = false;
+      ro?.disconnect();
+    };
+  }, [shown]);
   const view = interactive ? chart.view : open;
-  const placed = placeMarks(view, shown, F, { levels: false, sides: ['down'], keep: [selected], scale: px ? px / W : 1, measure: (t) => t.length * NAME.letter, height: NAME.height, dot: NAME.dot, gap: NAME.gap });
+  const width = metrics?.width ?? W;
+  const scale = width / W;
+  const active = focused ?? hovered;
+  const measure = (name) => Math.min(width, (metrics?.widths.get(name) ?? name.length * 6.8) + NAME_PADDING);
+  const shipAt = ship ? placeShip(view, ship, F) : null;
+  const placed = placeMarks(view, shown, F, {
+    levels: false,
+    sides: NAME_SIDES,
+    keep: [selected, active],
+    scale,
+    measure,
+    height: NAME_HEIGHT,
+    radius: (p) => (p.mark.kind === 'sun' ? sunRadius(p) : dot(p.mark) + (selected === p.id ? 6 : 0)),
+    gap: 6,
+    avoid: shipAt ? [{ ...shipAt, r: 10 }] : [],
+  });
   const items = placed.filter((p) => p.mark.pickable);
   const ids = items.map((p) => p.id);
   const focusable = selected && ids.includes(selected) ? selected : ids[0];
   const sun = placed.find((p) => p.id === 'chart:sun');
-  const shipAt = ship ? placeShip(view, ship, F) : null;
 
   const onKeyDown = (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -65,11 +106,11 @@ export default function MiniMap({ selected = null, onSelect, linkTo, kind = null
       return;
     }
     if (!onSelect) return;
-    const to = ringStep(ids, e.key, selected);
+    const to = ringStep(ids, e.key, e.target.closest('.minimap-hit')?.dataset.id ?? selected);
     if (to === undefined) return;
     e.preventDefault();
     onSelect(to);
-    list.current?.querySelector(`[data-id="${to}"]`)?.focus();
+    list.current?.querySelector(`.minimap-hit[data-id="${to}"]`)?.focus();
   };
 
   return (
@@ -78,7 +119,7 @@ export default function MiniMap({ selected = null, onSelect, linkTo, kind = null
         <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" className="minimap-svg">
           {/* the asteroid belt, a dotted band between the stations and the planets */}
           <polyline points={pts(ringOn(view, BELT.centre, BELT.radius))} fill="none" stroke="#9a8f80" strokeOpacity="0.35" strokeWidth="3" strokeDasharray="1 3" />
-          {sun && <circle cx={sun.x} cy={sun.y} r={Math.max(3, sun.size * 0.35)} fill="#ffb347" opacity="0.9" />}
+          {sun && <circle cx={sun.x} cy={sun.y} r={sunRadius(sun)} fill="#ffb347" opacity="0.9" />}
           {items.map((p) => (
             <g key={p.id} className="minimap-planet" data-on={selected === p.id || undefined}>
               {Math.hypot(p.x - p.footX, p.y - p.footY) >= 1.5 && <line x1={p.footX} y1={p.footY} x2={p.x} y2={p.y} className="minimap-stem" />}
@@ -95,20 +136,37 @@ export default function MiniMap({ selected = null, onSelect, linkTo, kind = null
         <ul ref={list} className="minimap-labels" aria-label="Universes" onKeyDown={interactive ? undefined : onKeyDown}>
           {items.map((p) => {
             const style = { left: `${(p.x / W) * 100}%`, top: `${(p.y / H) * 100}%`, '--swatch': p.mark.color };
-            const label = labelOf(p.mark);
+            const label = p.mark.name;
+            const current = selected === p.id || active === p.id;
+            const nameStyle = {
+              '--name-x': `${within(p.dx, p.x * scale, width, measure(label))}px`,
+              '--name-y': `${within(p.dy, p.y * scale, H * scale, NAME_HEIGHT)}px`,
+              maxWidth: width,
+            };
+            const attention = {
+              onFocus: (e) => {
+                if (e.currentTarget.matches(':focus-visible')) setFocused(p.id);
+              },
+              onBlur: () => setFocused(null),
+              onPointerEnter: (e) => {
+                // A name already on the chart stays under the pointer.
+                if (p.side === null && e.pointerType !== 'touch') setHovered(p.id);
+              },
+              onPointerLeave: () => setHovered(null),
+            };
             const inner = (
-              <span className="minimap-name" data-off={(p.side === null && selected !== p.id) || undefined}>
+              <span className="minimap-name" style={nameStyle} data-off={p.side === null && !current ? '' : undefined}>
                 {label}
               </span>
             );
             return (
-              <li key={p.id} style={style} className="minimap-item" data-id={p.id} data-kind={p.mark.kind}>
+              <li key={p.id} style={style} className="minimap-item" data-id={p.id} data-kind={p.mark.kind} data-current={current || undefined}>
                 {linkTo ? (
-                  <Link to={linkTo(p.id)} className="minimap-hit" data-id={p.id} aria-label={label}>
+                  <Link to={linkTo(p.id)} className="minimap-hit" data-id={p.id} aria-label={label} {...attention}>
                     {inner}
                   </Link>
                 ) : (
-                  <button type="button" className="minimap-hit" data-id={p.id} aria-label={label} aria-pressed={selected === p.id} tabIndex={p.id === focusable ? 0 : -1} onClick={() => onSelect?.(p.id)}>
+                  <button type="button" className="minimap-hit" data-id={p.id} aria-label={label} aria-pressed={selected === p.id} tabIndex={p.id === focusable ? 0 : -1} onClick={() => onSelect?.(p.id)} {...attention}>
                     {inner}
                   </button>
                 )}

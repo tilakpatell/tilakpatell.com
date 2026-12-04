@@ -42,7 +42,7 @@ const touches = (b, x, y, r) => Math.hypot(x - Math.max(b.x0, Math.min(x, b.x1))
 // every corner of a box inside the circle
 const insideCircle = (b, cx, cy, R) => [b.x0, b.x1].every((x) => [b.y0, b.y1].every((y) => Math.hypot(x - cx, y - cy) <= R));
 
-// items: [{ id, x, y, text, r?, label? }] in order of importance, x and y the
+// items: [{ id, x, y, text, r?, w?, h?, label?, sides? }] in order of importance, x and y the
 // dot's middle in the chart's pixels; `label: false` (a place filtered out)
 // is never placed, only given a spot for its hover. size: the chart's width
 // (it's square); its circle is `size / 2 - inset` round the middle.
@@ -58,12 +58,12 @@ export function placeLabels(items, { size, measure, height = 18, gap = 3, dot = 
   const placed = [...obstacles];
   const out = new Map();
   for (const it of items) {
-    const w = measure(it.text);
-    const h = height;
+    const w = it.w ?? measure(it.text);
+    const h = it.h ?? height;
     const r = it.r ?? dot;
     let first = null; // (the first side inside the circle: where a name left off shows)
     let best = null;
-    for (const side of sides) {
+    for (const side of it.sides ?? sides) {
       const [dx, dy] = boxAt(side, w, h, r, gap);
       const b = { x0: it.x + dx, y0: it.y + dy, x1: it.x + dx + w, y1: it.y + dy + h };
       if (box ? b.x0 < box.x0 || b.x1 > box.x1 || b.y0 < box.y0 || b.y1 > box.y1 : !insideCircle(b, cx, cy, R)) continue;

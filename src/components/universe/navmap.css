@@ -224,13 +224,13 @@
 .navmap-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .navmap-canvas { display: block; }
 .navmap-svg { overflow: visible; }
-/* over the stage: the top darkened for the header's words, and a table's faint scan lines */
+/* darken the top of the chart under the header */
 .navmap-chart::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgb(2 4 11 / 0.5), rgb(2 4 11 / 0) 7.5rem), repeating-linear-gradient(0deg, rgb(159 216 255 / 0.022) 0 1px, transparent 1px 3px);
+  background: linear-gradient(180deg, rgb(2 4 11 / 0.5), rgb(2 4 11 / 0) 7.5rem);
 }
 .navmap-course { stroke: var(--pick); stroke-width: 2; stroke-dasharray: 8 7; animation: navmap-dash 1s linear infinite; filter: drop-shadow(0 0 3px var(--pick)); }
 .navmap-course[data-drive='hyper'] { stroke: #fff; stroke-width: 2.5; stroke-dasharray: none; animation: none; filter: drop-shadow(0 0 4px #9fd8ff); }
@@ -282,7 +282,7 @@
   height: 28px;
   border-radius: 50%;
   color: #e8f2ff;
-  font-size: 0.7rem; /* (NavMap.jsx's NAME_REM: chartLabels.js measures the names at it) */
+  font-size: 0.75rem; /* (NavChart.jsx's NAME_REM: chartLabels.js measures the names at it) */
 }
 @media (pointer: coarse) {
   .navmap-place::before { content: ''; position: absolute; z-index: -1; inset: -8px; border-radius: 50%; } /* (44 px to a finger) */
@@ -291,12 +291,12 @@
   position: absolute;
   left: calc(50% + var(--lx, 9px));
   top: calc(50% + var(--ly, -9px));
-  height: 18px; /* (NavMap.jsx's NAME_H, and NAME_PAD the padding either side) */
+  height: 20px; /* (NavChart.jsx's NAME_H, and NAME_PAD the total horizontal padding) */
   padding: 0 5px;
   border-radius: 6px;
-  line-height: 18px;
+  line-height: 20px;
   white-space: nowrap;
-  background: rgb(2 5 14 / 0.62); /* (glass under every name: it reads over the grid and the stars) */
+  background: rgb(2 5 14 / 0.84);
   text-shadow: 0 0 4px #000;
 }
 .navmap-name[data-off] { display: none; }
@@ -325,10 +325,20 @@
   text-shadow: 0 0 6px #000, 0 0 2px #000;
 }
 .navmap-homebtn:hover { background: rgb(255 200 120 / 0.12); }
-/* the home system's and the Curve's names: a press opens them (their dot is the ring round them) */
-.navmap-region-btn { color: #ffd9a0; font-family: var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
-.navmap-region-btn .navmap-name { font-size: 0.6rem; }
-.navmap-area { color: var(--c); opacity: 0.78; } /* (a major area of the Expanse, the few that are named: chart/areaMarks.js) */
+/* Regions open from their label, whose hit area starts at its placed position. */
+.navmap-region-btn {
+  left: var(--lx);
+  top: var(--ly);
+  width: max-content;
+  height: auto;
+  border-radius: 6px;
+  color: #ffd9a0;
+  font-weight: 600;
+}
+.navmap-region-btn .navmap-name { position: static; }
+.navmap-region-btn:hover .navmap-name { color: #fff; }
+.navmap-area { color: #a8b6cc; font-weight: 400; }
+span.navmap-area { pointer-events: none; }
 .navmap-out {
   position: absolute;
   left: 50%; /* (NavChart.jsx puts it under the middle of what the panels leave clear) */
@@ -473,7 +483,7 @@
   .navmap[data-mode='list'] .navmap-stage { display: none; }
   .navmap-stage { position: relative; inset: auto; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
   .navmap-chart { position: relative; inset: auto; width: 100%; height: min(46svh, 26rem); border-radius: min(var(--r-panel), 14px); box-shadow: 0 0 0 1px rgb(159 216 255 / 0.18); }
-  .navmap-chart::after { background: repeating-linear-gradient(0deg, rgb(159 216 255 / 0.022) 0 1px, transparent 1px 3px); }
+  .navmap-chart::after { content: none; }
   .navmap-bar { position: static; max-width: none; flex-wrap: wrap; justify-content: space-between; }
   .navmap-readout { flex: 1 1 12rem; padding: 0.3rem 0.6rem; white-space: normal; }
   .navmap-scale,
@@ -493,6 +503,16 @@
   .navmap-list button { min-height: 44px; font-size: 0.86rem; }
   .navmap .navmap-pick > .navmap-go { position: sticky; z-index: 1; bottom: 0; box-shadow: 0 0 0 6px rgb(5 10 24); } /* (over a theme's own .btn-primary, styles/feel.css) */
   .navmap-keys { display: none; }
+}
+@media (max-width: 480px) and (orientation: portrait) {
+  .navmap-filters > .navmap-views {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
 }
 @media (hover: none) {
   .navmap-keys { display: none; }

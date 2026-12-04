@@ -81,6 +81,13 @@ describe('the nav map’s chart', () => {
     expect(li(draw({ view: stageView({ range: 2000 }) }), 'chart:home')).toBe('');
     expect(li(draw({ view: stageView({ focus: [60000, 0, 0], range: 2000 }) }), 'chart:home')).not.toBe('');
   });
+  it('only gives regions with a visible name a button when their marks overlap', () => {
+    const home = markById('chart:home');
+    const curve = { ...markById('chart:curve'), at: home.at };
+    const html = draw({ marks: [home, curve] });
+    expect(html).toMatch(/data-id="chart:home"[^>]*><button type="button" class="navmap-place navmap-region-btn">/);
+    expect(html).toMatch(/data-id="chart:curve"[^>]*data-quiet="true"[^>]*><\/li>/);
+  });
   it('has no rim: a place past the range is on the chart where it’s drawn, one off the stage isn’t', () => {
     const mark = (id, at) => ({ id, kind: 'world', name: id, at, priority: 1, color: '#fff', levels: ['neighbourhood'], pickable: true });
     const html = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={[mark('past', [0, 0, -200000]), mark('off', [900000, 0, 0]), mark('under', [0, 0, -800000])]} />);
@@ -611,7 +618,7 @@ describe('the thinning, with the generated places giving way', () => {
     const world = { id: 'w', kind: 'world', name: 'The Pale Reach', at: pxOf(frame.cx, frame.cy), priority: 60, color: '#fff', levels: ['universe'], shape: 'dot', pickable: true };
     const alone = renderToStaticMarkup(<NavChart view={wide} frame={frame} marks={[world]} />);
     const [lx, ly] = /--lx:(-?[\d.]+)px;--ly:(-?[\d.]+)px/.exec(alone).slice(1).map(Number);
-    const end = [frame.cx + lx + 'The Pale Reach'.length * 6.3, frame.cy + ly + 9]; // (its name's right end: NavChart's measure with no canvas)
+    const end = [frame.cx + lx + 'The Pale Reach'.length * 6.3, frame.cy + ly + 10]; // (its name's right end: NavChart's measure with no canvas)
     const known = generatedMarks([chartRow({ id: 'E:40,0:0', place: 'system', kind: 'star', name: 'Okonkwo', type: 'Yellow star system', at: pxOf(...end), color: '#ffd27a', reach: 80, cube: [40, 0, 0] }, { how: 'visited' })]);
     const core = renderToStaticMarkup(<NavChart view={wide} frame={frame} marks={[world, ...known]} />);
     expect(li(core, 'w')).toContain('data-side="right"');
