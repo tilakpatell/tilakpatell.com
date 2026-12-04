@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { packHull, packShapes } from '../physics/shapesBin.js';
 import { basisOf } from './pose.js';
-import { grazeHit, hullOf, hullFromTriangles, nearestOn, probeSphere, segmentHit, hullContact } from './hulls.js';
+import { boxOf, grazeHit, hullOf, hullFromTriangles, nearestOn, probeSphere, segmentHit, hullContact } from './hulls.js';
 
 const I = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 const pose = (at0, at1 = at0, basis = I, scale = 1) => ({ at0, at1, basis, scale });
@@ -110,6 +110,14 @@ describe('grazeHit', () => {
     expect(hit.point[1]).toBeCloseTo(1, 5);
     expect(hit.normal[1]).toBeCloseTo(1, 5);
     expect(hit.property).toBe(68);
+  });
+
+  it('says where on the ship it landed, in the ship’s own frame', () => {
+    // (the box is 1 across in its own frame, drawn at 2)
+    close(segmentHit(h, at, [5, 0.4, 0.2], [15, 0.4, 0.2]).local, [-0.5, 0.2, 0.1]);
+    close(grazeHit(h, at, [5, 1.2, 0], [15, 1.2, 0], 0.3).local, [0, 0.5, 0]);
+    close(boxOf(h), [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5]);
+    expect(boxOf(probeSphere(1))).toBeNull();
   });
 
   it('lets a bolt by that passes wider than its reach, though a ball round the hull would take it', () => {
