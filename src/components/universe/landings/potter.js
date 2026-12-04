@@ -96,7 +96,7 @@ export const PROPS = {
     const hull = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 24).scale(0.68, 1, 1.95);
     const parts = [
       part(hull, { color: rand() < 0.5 ? '#4a3424' : '#3e2c1f', to: 'bark' }),
-      ...[-0.9, 0.05, 0.95].map((z) => part(box(1.18, 0.06, 0.26), { at: [0, 0.4, z], color: '#6a5139', to: 'bark' })),
+      ...[-0.9, 0.05, 0.95].map((z) => part(box(1.2 * Math.sqrt(1 - (z / 1.95) ** 2), 0.06, 0.26), { at: [0, 0.4, z], color: '#6a5139', to: 'bark' })),
       part(box(0.08, 0.5, 0.1), { at: [0, 0.4, -1.88], color: '#4a3424', to: 'bark' }),
     ];
     if (lit) parts.push(part(cyl(0.03, 0.03, 0.8, 6), { at: [0, 0.5, -1.75], color: '#3a2c20', to: 'bark' }));
