@@ -62,14 +62,14 @@ const AT_OF = Object.fromEntries(BEATS.map((b) => [b.id, b.at]));
 const NEXT_AT = Object.fromEntries(BEATS.map((b, i) => [b.id, BEATS[i + 1]?.at ?? END]));
 const SQUID_AT = 2.5; // s into its beat the arm breaks the water
 
-export function createArrival({ rt = null, scene, camera, house = null, tier = 'high', reduced = false, anchors = ANCHORS_A, heightAt = () => 0, sky = null, lake = [], hide = [], rooms = null, tell = () => {}, saves = null, night = () => {}, dim = () => {} }) {
+export function createArrival({ rt = null, scene, camera, house = null, tier = 'high', reduced = false, anchors = ANCHORS_A, heightAt = () => 0, sky = null, lake = [], lampCrest = null, hide = [], rooms = null, tell = () => {}, saves = null, night = () => {}, dim = () => {} }) {
   const route = routeOf(anchors.route);
   const kit = createRoomKit({ house, tier });
   const group = new THREE.Group();
   group.name = 'arrival';
   scene.add(group);
   // the boats, the mist and the squid on the lake
-  const flotilla = createFlotilla({ rt, kit, tier, route, water: anchors.water });
+  const flotilla = createFlotilla({ rt, kit, tier, route, water: anchors.water, lampCrest });
   const mist = createMist({ route, water: anchors.water, tier });
   const [qx, qz] = squidAt(route);
   const across = route.at(along(262, route));

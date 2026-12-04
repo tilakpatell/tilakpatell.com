@@ -14,9 +14,8 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { abs, diffuseColor, dot, float, length, materialEmissive, mix, normalView, positionViewDirection, smoothstep, texture, time, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { abs, diffuseColor, dot, float, length, materialEmissive, mix, normalView, positionViewDirection, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import { BOAT_COUNT, BOW_THWART_Z, LAUNCH, boatPosition } from './formation';
-import { noiseTile } from './steam';
 import { arrivalSurface } from './woodAndStone';
 import { createCrowd } from '../../cast/crowd';
 import { CROWD, figure } from '../../cast/figures';
@@ -91,7 +90,7 @@ const CREW = [
   [0.3, -0.05],
 ];
 
-export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0 }) {
+export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0, lampCrest = null }) {
   const group = new THREE.Group();
   group.name = 'arrival:flotilla';
   const LEN = 4.3;
@@ -118,7 +117,8 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
   const lamps = new THREE.InstancedMesh(glassGeo, glass, n);
   lamps.frustumCulled = false;
   group.add(lamps);
-  const haloGeo = new THREE.PlaneGeometry(1.6, 1.6);
+  const haloSize = 1.6;
+  const haloGeo = new THREE.PlaneGeometry(haloSize, haloSize);
   const uFlick = uniform(1);
   const halo = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   halo.userData.noHouse = true;
@@ -126,18 +126,14 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
   halo.colorNode = vec3(1.0, 0.58, 0.25).mul(smoothstep(1, 0, r).pow(2.6)).mul(0.55).mul(uFlick);
   // the streak each lantern lays on the water toward the eye: long, broken by the ripples
   const streakGeo = new THREE.PlaneGeometry(0.9, 14).rotateX(-Math.PI / 2).translate(0, 0, -7);
-  const ripples = new THREE.DataTexture(noiseTile(), 64, 64, THREE.RedFormat, THREE.UnsignedByteType);
-  ripples.wrapS = ripples.wrapT = THREE.RepeatWrapping;
-  ripples.magFilter = ripples.minFilter = THREE.LinearFilter;
-  ripples.needsUpdate = true;
   const streak = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   streak.userData.noHouse = true;
   const p = uv();
   const across = abs(p.x.sub(0.5)).mul(2);
-  // (broken by the ripples as glints, not bands: the steam's noise tile drifting down the streak, read twice at two
-  // scales, so the light comes and goes in patches of its own size and never in a stack of equal pills)
-  const broken = smoothstep(0.32, 1.0, texture(ripples, vec2(p.x.mul(0.7).add(0.13), p.y.mul(5.5).sub(time.mul(0.11)))).r.mul(texture(ripples, vec2(p.x.mul(1.6).add(0.41), p.y.mul(13).add(time.mul(0.07)))).r).mul(2.2));
-  streak.colorNode = vec3(1.0, 0.55, 0.22).mul(smoothstep(1, 0.1, across).mul(smoothstep(0.0, 0.25, p.y)).mul(smoothstep(1.0, 0.75, p.y))).mul(mix(float(0.15), float(0.9), broken)).mul(0.7);
+  // The quad shapes the light path toward the viewer. Its bright fragments
+  // follow the crests of the lake at this world position.
+  const broken = lampCrest ?? float(0.5);
+  streak.colorNode = vec3(1.0, 0.55, 0.22).mul(smoothstep(1, 0.1, across).mul(smoothstep(0.0, 0.25, p.y)).mul(smoothstep(1.0, 0.75, p.y))).mul(mix(float(0.045), float(0.95), broken)).mul(0.7);
   const halos = [];
   const streaks = [];
   for (let i = 0; i < n; i++) {
@@ -197,6 +193,7 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
   const v = new THREE.Vector3();
+  const viewDirection = new THREE.Vector3();
   const one = new THREE.Vector3(1, 1, 1);
   const big = new THREE.Vector3(1.25, 1.12, 1.18);
   const boats = Array.from({ length: n }, () => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 }));
@@ -211,6 +208,11 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
     ready: Promise.all([crowd.ready, hagrid.ready]),
     place(lead, t, camera = null, dt = 0) {
       if (!lifted) liftOn();
+      // At the passenger seat a lantern is within arm’s reach. Limit its
+      // billboard to 18% of the short viewport edge, leaving the glass its real size.
+      const projection = camera?.projectionMatrix.elements;
+      const haloPerMetre = projection ? 0.36 / (haloSize * Math.max(projection[0], projection[5])) : 0;
+      if (camera) camera.getWorldDirection(viewDirection);
       for (let b = 0; b < n; b++) {
         const { x, z, yaw } = boatPosition(route, lead, b);
         const ph = b * 1.37;
@@ -232,7 +234,11 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
         m4.compose(lamp, q, b === 0 ? big : one);
         lamps.setMatrixAt(b, m4);
         halos[b].position.set(lx, ly, lz);
-        if (camera) halos[b].quaternion.copy(camera.quaternion);
+        if (camera) {
+          halos[b].quaternion.copy(camera.quaternion);
+          const depth = v.copy(lamp).sub(camera.position).dot(viewDirection);
+          halos[b].scale.setScalar(Math.min(1, Math.max(0, depth) * haloPerMetre));
+        }
         // (the streak from under the lantern toward the eye, on the water)
         streaks[b].position.set(lx, water + 0.02, lz);
         if (camera) streaks[b].rotation.set(0, Math.atan2(lx - camera.position.x, lz - camera.position.z), 0);
@@ -286,7 +292,6 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
       lamps.dispose?.();
       for (const g of [glassGeo, haloGeo, streakGeo]) g.dispose();
       for (const m of [glass, halo, streak]) m.dispose();
-      ripples.dispose();
       for (const map of surfaceMaps.values()) map.dispose();
       for (const pt of parts) pt.geometry.dispose();
       group.removeFromParent();

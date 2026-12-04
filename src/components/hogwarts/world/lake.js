@@ -241,6 +241,12 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
   };
   const rippleMap = createRipple();
   const ripple = texture(rippleMap);
+  // Readable by the lamp reflections too. The coordinates and clocks belong
+  // to the water, so a moving lamp lights the wave passing underneath it.
+  const drift = u.uWind.mul(u.uTime);
+  const surface = positionWorld.xz;
+  const r1 = ripple.sample(surface.mul(1 / 17).add(drift.mul(0.021)));
+  const r2 = ripple.sample(TURN.mul(surface).mul(1 / 5.3).sub(drift.mul(0.052)));
   const mirror = reflection ? createMirror() : null;
   // (where the water is, for whether the mirror has anything to show this frame: rules/mirror.js)
   const water = mirror && land ? waterPoints((x, z) => land.heightAt(x, z), { x0, x1, z0, z1, level: LAKE }) : null;
@@ -258,14 +264,10 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
   const colour = Fn(() => {
     const p = positionWorld.xz;
-    const t = u.uTime;
     // the ripple: two drifting noises on the wind, their slopes the normal’s tilt
     // two reads of the ripple, a broad one going with the wind and a fine one turned across it going
     // against, and a third, very broad and slow, for where the wind is on the water and where it is not
     // (cat’s paws: a loch is ruffled in patches, glass between them, and the glass is where the castle stands in it)
-    const drift = u.uWind.mul(t);
-    const r1 = ripple.sample(p.mul(1 / 17).add(drift.mul(0.021)));
-    const r2 = ripple.sample(TURN.mul(p).mul(1 / 5.3).sub(drift.mul(0.052)));
     const gust = smoothstep(0.38, 0.66, ripple.sample(BACK.mul(p).mul(1 / 210).add(drift.mul(0.0016))).z);
     const slope = r1.xy.sub(0.5).add(BACK.mul(r2.xy.sub(0.5)).mul(0.7)).mul(mix(0.16, 0.62, gust)).toVar();
     const sx = slope.x;
@@ -365,6 +367,8 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
 
   return {
     mesh,
+    // A small light breaks across the short ripples within the longer swell.
+    lampCrest: smoothstep(0.37, 0.63, r2.z.mul(0.75).add(r1.z.mul(0.25))),
     target,
     mirror,
     // (frames asked for and mirrors drawn, for the checks)
