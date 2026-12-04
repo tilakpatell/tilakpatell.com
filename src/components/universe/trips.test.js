@@ -18,7 +18,7 @@ const make = ({ state = {}, props = {}, deps = {} } = {}) => {
   const unique = { clear() {} };
   const trips = createTrips({
     state: st, props: () => now, emit: (e) => events.push(e),
-    pilots: { pose: () => null }, front: () => null, powers: () => powers, unique: () => unique,
+    pilots: { pose: () => null }, powers: () => powers, unique: () => unique,
     heard() {}, retarget() {}, invalidate() {}, reduced: false, onFoot: () => false, wall: () => 100, settle() {}, ...deps,
   });
   return { state: st, events, trips, setProps: (next) => { now = { ...now, ...next }; } };
@@ -82,19 +82,11 @@ describe('trips (the scene’s travel, moved out)', () => {
     expect(state.auto.od).toBe(driveById('cruise').od);
     expect(state.auto.od).not.toBe(OVERDRIVE);
   });
-  it('goes to the war front just inside the fight, reading the front as it is now', () => {
-    // (front.js's goal(): { id: 'front', at, r: 30, reach: ZONE.in * 0.8 })
-    const goal = { id: 'front', at: [5000, 0, 3000], r: 30, reach: 400 };
-    let front = null;
-    const { state, trips } = make({ deps: { front: () => front } });
-    expect(trips.travel('front', 'super')).toBe(false); // (no front yet: frontFor hasn't made one)
-    front = { goal: () => goal };
-    expect(trips.travel('front', 'super')).toBe(true);
-    const { park } = state.auto;
-    expect(state.auto.id).toBe('front');
-    expect(Math.hypot(park.x - goal.at[0], park.z - goal.at[2])).toBeCloseTo(goal.reach, 6);
-    expect(park.y).toBe(goal.at[1]);
-    expect(trips.frontSpace().goals.front).toEqual(goal);
+  it('has no war front to go to', () => {
+    const { state, trips } = make();
+    expect(trips.travel('front', 'super')).toBe(false);
+    expect(state.auto).toBeFalsy();
+    expect(trips.frontSpace).toBeUndefined();
   });
   it('can be made before the powers and the arms exist, as scene.js makes it, and reads them only on a jump', () => {
     let powers;

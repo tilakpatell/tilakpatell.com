@@ -223,21 +223,30 @@ export function build() {
   plate.renderOrder = 2;
   group.add(plate);
 
-  // a warm halo, so it reads from far off in space
+  // a warm glow behind it, so it reads from far off in space: brightest at
+  // the phone and gone by its edge with no rim to it. (It was three straight
+  // steps of a gradient, read as linear light, four phones wide: under the
+  // map's lens that drew a flat tan ball the size of a planet round it)
   const haloTex = (() => {
     const c = document.createElement('canvas');
     c.width = c.height = 128;
     const g = c.getContext('2d');
     const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    grd.addColorStop(0, 'rgba(255,190,90,0.55)');
-    grd.addColorStop(0.5, 'rgba(255,120,40,0.15)');
-    grd.addColorStop(1, 'rgba(255,90,20,0)');
+    const floor = Math.exp(-5);
+    for (let i = 0; i <= 16; i++) {
+      const x = i / 16;
+      // (a bell that reaches nought at the edge, level as it gets there)
+      const k = (Math.exp(-5 * x * x) - floor) / (1 - floor);
+      grd.addColorStop(x, `rgba(255,${Math.round(150 + 40 * k)},${Math.round(60 + 40 * k)},${(0.34 * k * (1 - x * x)).toFixed(4)})`);
+    }
     g.fillStyle = grd;
     g.fillRect(0, 0, 128, 128);
-    return keep(new THREE.CanvasTexture(c));
+    const tex = keep(new THREE.CanvasTexture(c));
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
   })();
   const halo = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
-  halo.scale.set(4.2, 4.2, 1);
+  halo.scale.set(3.4, 3.4, 1);
   halo.renderOrder = -1;
   group.add(halo);
 

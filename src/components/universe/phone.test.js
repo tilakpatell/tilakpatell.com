@@ -13,7 +13,7 @@ const at = (path) => new URL(`../../../${path}`, import.meta.url);
 const sources = (dir = 'src') =>
   readdirSync(at(dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sources(`${dir}/${e.name}`) : /\.jsx?$/.test(e.name) && !e.name.includes('.test.') ? [[`${dir}/${e.name}`, readFileSync(at(`${dir}/${e.name}`), 'utf8')]] : []));
 
-describe('the phone out past the home system', () => {
+describe('the phone far out past the home system', () => {
   const [x, y, z] = PHONE.at;
   const half = PHONE.scale * 1.15; // half its height
 

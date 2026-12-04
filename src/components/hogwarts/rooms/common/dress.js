@@ -8,7 +8,7 @@
 //   wainscot(kit, { r, h, gaps, segs, mat, rail }) round a round room, clear of its doorways
 //   sconce(kit, { at: [x, y, z], ry }) → [x, y, z]   candlestick(kit, { at, h, mat }) → [x, y, z]
 //   chandelier(kit, { at: [x, y, z] (its ring), r, n, drop, mat }) → [[x, y, z]]
-//   picture(kit, { at, ry, w, h, tones: [sky, land] }) (a painting from the portraits' atlas; the tones without a page)   curtain(kit, { at, ry, w, h, colour, side })
+//   picture(kit, { at, ry, w, h, kinds, subject, frame }): a painted picture (paintings/hung.js), hung as the room is built   curtain(kit, { at, ry, w, h, colour, side })
 //   dressBox(kit, { W, L, H, walls, panel, skip, at }): a square room’s walls (half-width W, half-length L): oak panelling
 //     on the walls named in `walls` (letters of n, s, e, w; n is −z), a moulded cornice under the ceiling on all four
 //   windowDress(kit, { at: [x, y, z] (the light’s foot, on the wall’s face), w, h, ry, stone, lights }): the stone
@@ -17,11 +17,11 @@
 
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { PROFILES, archMould, course, ring, sweep, tracery } from '../parts/stone';
+import { PROFILES, archMould, course, ring, tracery } from '../parts/stone';
 import { archPanel } from '../parts/glass';
 import { panelling } from '../hallShell';
 import { LEATHERS } from '../parts/shelves';
-import { stillGeometry, stillMaterial } from '../portraits';
+import { pictureSpot } from '../paintings/hung';
 
 const norm = (x) => ((x % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
 const inGap = (a, [g0, g1], pad = 0) => {
@@ -93,25 +93,10 @@ export function chandelier(kit, { at, r = 0.9, n = 8, drop = 1.6, mat = 'iron' }
   return flames;
 }
 
-// a picture: a moulded gilt frame and a dim old canvas in it (a sky over a land: it is flat, as a picture is)
-const FRAME = [[-0.06, 0], [1, 0], [1, 0.28], [0.82, 0.5], [0.6, 0.3], [0.34, 0.56], [0.12, 0.34], [-0.06, 0.4]];
-export function picture(kit, { at, ry = 0, w = 0.9, h = 0.7, tones = ['#3a4a52', '#2a2a1c'] }) {
-  const t = 0.06 + Math.max(w, h) * 0.05;
-  const a = w / 2;
-  const b = h / 2;
-  kit.add('gold', sweep([[0, -b], [-a, -b], [-a, b], [a, b], [a, -b], [0, -b]], FRAME.map(([o, z]) => [o * t, z * t])), { at, ry });
-  const back = (d) => [at[0] + Math.sin(ry) * d, at[2] + Math.cos(ry) * d];
-  const [x0, z0] = back(0.004);
-  // (a painting from the portraits' atlas, which subject by where it hangs; two flat tones only where there is
-  // no page to paint it on: they read as a card, not a picture)
-  const still = stillMaterial();
-  if (still) {
-    kit.add(still, stillGeometry(w, h, Math.round(Math.abs(at[0] * 7 + at[1] * 3 + at[2] * 5))), { at: [x0, at[1], z0], ry });
-    return;
-  }
-  kit.box(kit.paint(tones[0], { rough: 0.7 }), x0, at[1] - b, z0, w, h, 0.006, { ry });
-  const [x1, z1] = back(0.008);
-  kit.box(kit.paint(tones[1], { rough: 0.7 }), x1, at[1] - b, z1, w, h * 0.42, 0.006, { ry });
+// a picture: one of the castle’s painted pictures in its frame (paintings/), hung when the room is
+// built (the kinds it may be, or the subject itself; `tones` was the flat picture’s, and is left unread)
+export function picture(kit, { at, ry = 0, w = 0.9, h = 0.7, kinds, subject, frame, fine = true }) {
+  pictureSpot(kit, { at, ry, w, h, kinds, subject, frame, fine });
 }
 
 // a curtain gathered to one side of a window: cloth in deep folds from a rod

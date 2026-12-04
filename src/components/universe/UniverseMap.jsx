@@ -29,6 +29,7 @@ import FlightHud from '../../runtime/hud/flight/FlightHud.jsx';
 import Prompt from '../../runtime/hud/Prompt.jsx';
 import Reticle from '../../runtime/hud/Reticle.jsx';
 import { PROMPT as LOOK_PROMPT } from '../../runtime/look';
+import { WAY_HOME } from './words';
 
 // The map: the 3D scene (scene.js and planets.js, a world module on the
 // world runtime: ./module.js, mounted with useWorld) with the
@@ -81,7 +82,6 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const siegeEl = useRef(null); // the Citadel's siege (siege.js)
   const prompt = useRef(null);
   const enterBtn = useRef(null); // into the world you're down on (landings/wayin.js): the scene shows it
-  const [flown, setFlown] = useState(false);
   // out of the ship on a planet (the controls change), and where you could land
   const [onFoot, setOnFoot] = useState(false);
   const [looking, setLooking] = useState(null); // the look on foot: its mode, and whether the pointer's locked (scene.js's 'look')
@@ -95,6 +95,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const setControls = onControls;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aim, setAim] = useState(null); // (the star the nose is on: the scene's word, aim.js; { id, name })
+  const [homeBy, setHomeBy] = useState(null); // (in a pocket of space, the Curve: there's a way home, the HUD's mark and U; the scene's wayHome)
   // (the settings and the hangar sit in the same place: one at a time)
   const openSettings = useCallback(
     (on) => {
@@ -157,12 +158,12 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     rebuild: `${universe ?? 'shared'}|${reduced ? 'still' : 'moving'}`,
     // (what the scene says comes out through the runtime's events: useWorld's, not a prop)
     onEvent: (e) => {
-      if (e.type === 'launch') setFlown(true);
       if (e.type === 'aim') setAim(e.id ? { id: e.id, name: e.name } : null);
       if (e.type === 'landable') setLandable(e.id);
       if (e.type === 'look') setLooking(e);
       if (e.type === 'reticle') setReticle(e.state);
       if (e.type === 'phone' && e.what !== 'open') setPhoneNear(e.what === 'near');
+      if (e.type === 'sector') setHomeBy(e.id === 'main' ? null : 'portal'); // (through a portal: at once, not at the next look below)
       if (e.type === 'foot' && e.id === 'arrive') setArrive({ title: e.title, sub: e.sub, at: Date.now() });
       if (e.type === 'foot' && e.id === 'out') {
         setOnFoot(true);
@@ -184,6 +185,16 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     }),
     [rt],
   );
+
+  // (whether the ship's in a pocket of space with a way home: looked at as the map comes up and now and then after, since a save,
+  // a link or a respawn can put it there with no portal flown; the 'sector' event above says a crossing at once)
+  useEffect(() => {
+    if (!on || !ship) return undefined;
+    const look = () => setHomeBy(view.current?.wayHome?.() ? 'portal' : null);
+    look();
+    const t = setInterval(look, 2000);
+    return () => clearInterval(t);
+  }, [on, ship, view]);
 
   // how far the map has got, for the launch (components/launch, through
   // lib/mapReady): its full-page cover stays up until the map is made, and
@@ -213,7 +224,6 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   useEffect(() => forgetMap, []);
 
   useEffect(() => {
-    setFlown(false);
     setOnFoot(false);
   }, [ship]);
   // the ship's own model on its way as soon as the ship's known, beside the
@@ -419,6 +429,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   </>
                 }
                 jump={!onFoot && aim ? { className: 'universe-jump', name: aim.name ?? 'it', onPress: () => view.current?.travel?.(aim.id, 'hyper') } : null}
+                // (in the Curve: the way back to the universe, its portal home; U, or this mark)
+                home={homeBy ? { name: WAY_HOME.name, label: WAY_HOME.label, accent: '#ffd27a', onPress: () => view.current?.travel?.(view.current.wayHome?.()) } : null}
                 controls={buttons}
                 onThumbsFit={refit}
                 thumbs={
@@ -461,21 +473,6 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                     <GuideCue />
                   </span>
                   <span className="universe-hint-touch">Drag to walk, Fire to shoot, the two round buttons your abilities, Board to get back in, Enter to go into the world<GuideCue touch /></span>
-                </p>
-              )}
-              {!flown && !onFoot && (
-                <p className="universe-hint universe-hint-fly">
-                  <span className="universe-hint-keys">
-                    {/* the five keys that matter in the first minute; the guide has the rest */}
-                    <kbd>W</kbd> <kbd>S</kbd> throttle, arrows steer, <kbd>Space</kbd> boost, <kbd>F</kbd> fire, fly down into a planet’s air to go into its world{quiet ? <>, <kbd>Esc</kbd> the menu</> : null}
-                    <GuideCue />
-                  </span>
-                  {/* (a phone held upright is told it flies better on its side: the page can't turn it) */}
-                  <span className="universe-hint-touch">
-                    Drag to fly<span className="universe-hint-more"> · hold Fire and Boost · fly down into a planet’s air to go in</span>
-                    <span className="universe-hint-turn"> · Turn the phone on its side for more room</span>
-                    <GuideCue touch menu={quiet} />
-                  </span>
                 </p>
               )}
             </>

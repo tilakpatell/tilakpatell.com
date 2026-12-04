@@ -53,6 +53,8 @@
 }
 .hogwarts-cup-title { margin: 0; font: 700 1rem/1.2 'Cinzel', Georgia, serif; letter-spacing: 0.04em; }
 .hogwarts-cup-week { margin: 0; font: italic 600 0.8rem/1.2 Georgia, serif; color: #5b4632; }
+.hogwarts-cup-trait { margin: 0; display: flex; gap: 0.4rem; align-items: center; font: 0.8rem/1.3 Georgia, serif; color: #3a2a1c; max-width: 22rem; }
+.hogwarts-points-chip .hogwarts-crest { flex: none; }
 .hogwarts-cup-glasses { display: flex; gap: 0.9rem; margin: 0.2rem 0; padding: 0; list-style: none; }
 .hogwarts-cup-glasses li { display: grid; justify-items: center; gap: 0.15rem; }
 .hogwarts-cup-glasses li[data-you] .hogwarts-cup-house { text-decoration: underline; text-underline-offset: 3px; }

@@ -46,32 +46,43 @@ export const SPOTS = [
   spot('table-hufflepuff', 'The Hufflepuff table', [-10, 13.2], 4, 'greatHall', { house: 'hufflepuff' }),
   spot('table-ravenclaw', 'The Ravenclaw table', [-10, 8.8], 4, 'greatHall', { house: 'ravenclaw' }),
   spot('table-slytherin', 'The Slytherin table', [-10, 4.4], 4, 'greatHall', { house: 'slytherin' }),
-  spot('filch-office', 'Filch’s office', [27, -6], 3, 'castle'),
+  spot('filch-office', 'Filch’s office', [27, -6], 3, 'filch-office'),
   spot('staircase', 'The Grand Staircase', [2, -24], 8, 'staircase'),
   spot('witch', 'The One-Eyed Witch', [9, -31], 2, 'staircase'),
   spot('fat-lady', 'The Fat Lady', [-15, -23], 2, 'staircase'),
-  spot('staffroom', 'The staff room', [-17, -42], 4, 'castle'),
+  spot('staffroom', 'The staff room', [-17, -42], 4, 'staffroom'),
+  // (the staff’s own: the classrooms and offices off the staircase’s landings, rules/timetable.js’s rooms)
+  spot('trophy', 'The trophy room', [20, -12], 3, 'trophy'),
+  spot('transfiguration', 'The Transfiguration classroom', [24, -34], 5, 'transfiguration'),
+  spot('mcgonagall-office', 'Professor McGonagall’s office', [22, -27], 2, 'mcgonagall-office'),
+  spot('muggles', 'The Muggle Studies classroom', [-4, -46], 4, 'muggles'),
   // the west wing: Charms, the towers, the way to the covered bridge
   spot('corridor-west', 'The west corridor', [-52, -14], 4, 'castle'),
   spot('charms', 'The Charms classroom', [-74, -12], 7, 'charms'),
   spot('gryffindor', 'Gryffindor Tower', [-34, -22], 5, 'gryffindor', { house: 'gryffindor' }),
   spot('ravenclaw', 'Ravenclaw Tower', [-94, -32], 5, 'ravenclaw', { house: 'ravenclaw' }),
+  spot('history', 'The History of Magic classroom', [-62, -34], 5, 'history'),
+  spot('runes', 'The Ancient Runes classroom', [-64, -50], 3, 'runes'),
+  spot('arithmancy', 'The Arithmancy classroom', [-104, -10], 3, 'arithmancy'),
   spot('bridge-in', 'The bridge corridor', [-104, -50], 3, 'castle'),
   // the north: the library, the hospital wing, Defence, the seventh floor, the Astronomy Tower
   spot('corridor-north', 'The north corridor', [-14, -64], 4, 'castle'),
   spot('library', 'The library', [-40, -60], 9, 'library'),
   spot('restricted', 'The Restricted Section', [-58, -62], 3, 'library'),
-  spot('hospital', 'The hospital wing', [6, -66], 5, 'castle'),
+  spot('hospital', 'The hospital wing', [6, -66], 5, 'hospital'),
   spot('defence', 'The Defence classroom', [-38, -96], 6, 'defence'),
+  spot('lupin-office', 'The Defence teacher’s office', [-30, -106], 2, 'lupin-office'),
   spot('requirement', 'The seventh-floor corridor', [-4, -100], 5, 'requirement'),
   spot('astronomy', 'The Astronomy Tower', [-82, -86], 5, 'astronomy'),
-  spot('headmaster', 'The Headmaster’s office', [26, -80], 4, 'castle'),
+  spot('divination', 'The Divination room', [-20, -114], 3, 'divination'),
+  spot('headmaster', 'The Headmaster’s office', [26, -80], 4, 'headmaster'),
   // below stairs: the kitchens, Hufflepuff, the dungeons, Slytherin
   spot('below', 'The stairs down', [6, 24], 2, 'castle', { below: true }),
   spot('kitchens', 'The kitchens', [20, 27], 5, 'kitchens', { below: true }),
   spot('hufflepuff', 'The Hufflepuff basement', [34, 28], 5, 'hufflepuff', { below: true, house: 'hufflepuff' }),
   spot('dungeons', 'The dungeons', [-12, 26], 3, 'castle', { below: true }),
   spot('potions', 'The Potions dungeon', [-28, 27], 6, 'potions', { below: true }),
+  spot('snape-office', 'Professor Snape’s office', [-30, 19], 2, 'snape-office', { below: true }),
   spot('slytherin', 'The Slytherin dungeon', [-48, 26], 5, 'slytherin', { below: true, house: 'slytherin' }),
   // the castle’s ways out
   spot('great-doors', 'The great doors', [53, 8], 4),
@@ -135,11 +146,18 @@ export const EDGES = [
   ['staircase', 'courtyard-door'],
   ['courtyard-door', 'courtyard'],
   ['staircase', 'staffroom'],
+  ['staircase', 'trophy'],
+  ['staircase', 'transfiguration'],
+  ['transfiguration', 'mcgonagall-office'],
+  ['staircase', 'muggles'],
   // the west wing
   ['staircase', 'corridor-west'],
   ['corridor-west', 'charms'],
   ['corridor-west', 'ravenclaw'],
   ['corridor-west', 'bridge-in'],
+  ['corridor-west', 'history'],
+  ['history', 'runes'],
+  ['corridor-west', 'arithmancy'],
   ['bridge-in', 'bridge-gate'],
   // the north
   ['staffroom', 'corridor-north'],
@@ -149,6 +167,8 @@ export const EDGES = [
   ['corridor-north', 'defence'],
   ['corridor-north', 'requirement'],
   ['defence', 'astronomy'],
+  ['defence', 'lupin-office'],
+  ['requirement', 'divination'],
   ['corridor-north', 'headmaster'],
   // below stairs
   ['below', 'kitchens'],
@@ -156,6 +176,7 @@ export const EDGES = [
   ['below', 'dungeons'],
   ['dungeons', 'potions'],
   ['potions', 'slytherin'],
+  ['potions', 'snape-office'],
   // out of the castle
   ['great-doors', 'courtyard'],
   ['courtyard', 'viaduct-gate'],
@@ -203,6 +224,11 @@ export const EDGES = [
 // Map with its own origin on its spot.
 export const ROOM_FRAMES = {
   greatHall: { at: [-12, 11], yaw: Math.PI / 2 },
+  // (each house’s dormitory over (or by) its common room, on the Map where the room is)
+  gryffindorDorm: { at: [-34, -22], yaw: 0 },
+  ravenclawDorm: { at: [-94, -32], yaw: 0 },
+  hufflepuffDorm: { at: [30, 28], yaw: 0 },
+  slytherinDorm: { at: [-48, 22], yaw: 0 },
   // (the village’s set is built in the Map’s own frame, its street’s middle at the set’s origin)
   hogsmeade: { at: VILLAGE.at, yaw: 0 },
   // (the village’s insides: each its own frame with its front door toward +z, stood in its

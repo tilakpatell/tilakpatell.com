@@ -16,6 +16,16 @@
 // (each only at the front door), anything else no launch
 export const visitOf = (intro) => (intro === '1' ? 'first' : intro === 'back' ? 'back' : null);
 
+// Whether the map's code is fetched as the page starts, with the page's own.
+// Behind a welcome that leads to the map; and with no launch at all on a link
+// straight to it (/universe/marvel, or a scripted return to the front door),
+// where it was found only once the page's code had come, run and made a
+// renderer: three requests in a row, the map's megabyte the last of them.
+// There, only where the map will draw (`three`: lib/gpu's verdict), and not
+// at a front door about to send a classic visitor on to /home.
+export const mapAhead = ({ stage, ways, path, onMap, start, three }) =>
+  stage === 'welcome' ? ways.main !== 'classic' : !stage && Boolean(onMap && three) && !(path === '/' && start === 'home');
+
 // The welcome's ways in: the main button, the second beside it and the line
 // under them. A first visit is offered the intro; a return goes back to
 // whichever view it last picked, the intro beside it.
