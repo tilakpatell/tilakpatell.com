@@ -125,7 +125,7 @@ import { orbits } from './stationOrbits';
 import { createFlare, flareWeight, occluded } from '../../lib/three/flare';
 import { exposureFor, sunShareOf } from '../../lib/three/exposure';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
-import { createBoostBurst, createSpeedFx, engineMiddle, rushFrom } from '../../lib/three/speedFx';
+import { createSpeedFx, rushFrom } from '../../lib/three/speedFx';
 import { boltGeometry, boltMaterials, tintBolt } from '../../lib/three/bolts';
 import { houseOn } from '../../lib/three/house';
 import { houseGroups } from '../../lib/three/houseTuning';
@@ -135,7 +135,7 @@ import { createImpacts, impactGroups } from '../../lib/impact';
 import { debugOn, debugPanel } from '../../lib/debugPanel';
 import { LEAN, OPEN_SPACE, OVERDRIVE, PLANETS, SHIP, SOLIDS, autopilot, clearPark, crashLoud, forward, headingTo, holdReach, isPlace, noseOf, orbiting, parkAt, pulsedSpace, spawn, step } from './ship';
 import { coreStats } from './ships/profiles';
-import { SHOWS_FROM, engineList, jumpSize } from './ships/looks';
+import { SHOWS_FROM, jumpSize } from './ships/looks';
 import { areaOf, regionNote } from './regionOf'; // (the market's areaOf, with the Expanse's regions handed in)
 import { distanceOf } from './market/areas';
 import { harvest } from './market/harvest';
@@ -210,11 +210,11 @@ import { TYPES as TRAFFIC_TYPES, createTraffic } from './traffic';
 import { createWingmen } from './wingmen';
 import { createSkirmishes } from './skirmishes';
 import { createBelt, createDust } from './belt';
-import { createTrail } from './trail';
-import { BUILT, ENGINES, LENGTH, SHIP_MODELS, buildShip } from './shipModels';
+import { createShipExhaust } from './shipExhaust';
+import { LENGTH, SHIP_MODELS, buildShip } from './shipModels';
 import { takeShip } from './shipLoad';
 import { swapFlare } from './shipSwap';
-import { HERO_ENGINES, capPlume, createEngines } from './engines';
+import { createEngines } from './engines';
 import { paintById } from './paint';
 import { FASTEST, PARTS, PARTS_SLOTS, STOCK, STOCK_LOADOUT, readLoadout, statsOf } from './outfit';
 import { createNpcs } from './npcs';
@@ -290,14 +290,6 @@ const MISSILES = 8; // heavy rounds in flight at once (weapons.js)
 const SIEGE_NEAR = 420; // map units from the Citadel's middle: its parts can be locked on to
 // (seconds between shots with the trigger held: lib/combat/flight/guns.js's CADENCE)
 const BOLT_COLOR = { falcon: '#ff4a3d', xwing: '#ff3b30', cruiser: '#9df06b', rv: '#5cc8ff' };
-// each ship's exhaust (trail.js): its colour, its white-hot core, how wide
-// and how long it is, and the cruiser's portal-plasma ripple
-const PLUME = {
-  cruiser: { color: '#4dff3a', core: '#e6ffd2', width: 0.036, life: 0.42, length: 0.32, wobble: 1.3, sparks: 40 },
-  falcon: { color: '#5cbcff', core: '#eef8ff', width: 0.034, life: 0.45, length: 0.36, wobble: 0 },
-  xwing: { color: '#ff6a36', core: '#fff0dc', width: 0.017, life: 0.38, length: 0.3, wobble: 0 },
-  rv: { color: '#ff9a3c', core: '#fff0d8', width: 0.02, life: 0.4, length: 0.3, wobble: 0 },
-};
 const IDLE = 40000; // ms sitting still before the crew get bored
 const PARTS_CHANGED = (a, b) => PARTS_SLOTS.some((slot) => a[slot] !== b[slot]);
 const SAFE = 3; // seconds after coming back when other pilots' shots don't count
@@ -397,85 +389,6 @@ export async function create(canvas, ctx) {
   map.add(dust.points);
   const camLocal = new THREE.Vector3();
   let dustAmount = 0;
-  // the ship's exhaust, a plume from each engine (trail.js), and a ring of
-  // light that runs out round a place as you arrive
-  let plumes = []; // { trail, at: where its engine is, inside the ship's pivot }
-  const nozzle = new THREE.Vector3();
-  const astern = new THREE.Vector3();
-  const toEye = new THREE.Vector3();
-  const shipAt = new THREE.Vector3();
-  const setPlumes = (kind, engines) => {
-    burst.clear();
-    for (const pl of plumes) {
-      map.remove(pl.trail.mesh);
-      pl.trail.dispose();
-    }
-    plumes = [];
-    if (!kind) return;
-    const look = PLUME[kind] ?? PLUME.falcon;
-    speedFx.setTint(plumeColor());
-    plumes = engines.map((at) => {
-      // (under the ship: no longer than 0.6 of it, no brighter than its lit side)
-      const trail = createTrail(capPlume(look));
-      trail.setColors(plumeColor(), look.core);
-      map.add(trail.mesh);
-      return { trail, at: new THREE.Vector3(...at) };
-    });
-  };
-  // the boosters' exhausts (modules.js's nozzles), lit only as it boosts: a
-  // flame out of each (engines.js, the same as every engine's) and a plume
-  // behind it
-  let boosterPlumes = [];
-  let boosterEngine = null;
-  const BOOSTER_PLUME = { width: 0.014, life: 0.32, length: 0.24, wobble: 0 };
-  const BOOSTER_R = 0.02; // a booster's nozzle, in the pivot's units (an engine's is 0.03)
-  const setBoosterPlumes = (nozzles = [], color = null) => {
-    for (const pl of boosterPlumes) {
-      map.remove(pl.trail.mesh);
-      pl.trail.dispose();
-    }
-    boosterPlumes = [];
-    if (boosterEngine) engines.remove(boosterEngine);
-    boosterEngine = null;
-    if (!color) return;
-    if (nozzles.length && state.model) {
-      boosterEngine = engines.add('booster', state.model.pivot, { list: nozzles.map((at) => ({ at, r: BOOSTER_R, colour: color })), aft: [0, 0, 1], size: { z: BUILT } });
-      engines.set(boosterEngine, { throttle: 1, power: 0 });
-    }
-    boosterPlumes = nozzles.map((at) => {
-      const trail = createTrail(BOOSTER_PLUME);
-      trail.setColors(color, '#fff6e2');
-      map.add(trail.mesh);
-      return { trail, at: new THREE.Vector3(...at) };
-    });
-  };
-  const updatePlumes = (dt, t, amount, stretch = 1, boosting = 0) => {
-    const m = state.model;
-    if (!m) return;
-    m.group.updateMatrixWorld(true);
-    const flame = m.modules?.flame ?? 1;
-    // (a plume is a ribbon turned to face you: from the side a streak, from dead astern
-    // a soft ball over the engines. So it fades as you come round behind, where the
-    // flames, which are lit all the way through, are what's seen)
-    const seen = smoothstep(0.45, 0.85, astern.setFromMatrixColumn(m.pivot.matrixWorld, 2).normalize().cross(toEye.setFromMatrixPosition(camera.matrixWorld).sub(shipAt.setFromMatrixPosition(m.pivot.matrixWorld)).normalize()).length());
-    for (const pl of plumes) {
-      map.worldToLocal(m.pivot.localToWorld(nozzle.copy(pl.at)));
-      pl.trail.update(dt, t, nozzle, amount * seen, camLocal, 1 + (stretch - 1) * flame);
-    }
-    for (const pl of boosterPlumes) {
-      map.worldToLocal(m.pivot.localToWorld(nozzle.copy(pl.at)));
-      pl.trail.update(dt, t, nozzle, boosting * seen, camLocal, 1 + boosting);
-    }
-    if (boosterEngine) engines.set(boosterEngine, { throttle: 1, boost: boosting, power: boosting });
-  };
-  // a boost lighting: the burst at the engines, a flare of the bloom and a
-  // kick of the camera's lens (not with reduced motion)
-  const burst = createBoostBurst();
-  const ignite = () => {
-    const m = state.model;
-    if (reduced || !m || !plumes.length) return;
-    burst.fire(m.pivot, engineMiddle(plumes), plumeColor(), state.kind === 'cruiser' ? 1 : 0);
-  };
   const pulse = new THREE.Mesh(new THREE.RingGeometry(0.97, 1, 128), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
   pulse.rotation.x = -Math.PI / 2;
   pulse.visible = false;
@@ -611,6 +524,7 @@ export async function create(canvas, ctx) {
   // and Rick's portal gun's, fired from the cruiser in flight (gunPortal.js; flown through below: gunThrough)
   const gunPortal = createGunPortal(map);
   const jumpDoor = createJumpDoor(map); // the crew’s departure, independent of a portal opened with P
+  const syncJumpPause = () => jumpDoor.setPaused(props.frozen || !state.shown || document.hidden);
   let gunAt = -Infinity;
   // and the Rick and Morty sector's edge, the Central Finite Curve (curve.js)
   const curve = createCurve(map);
@@ -991,7 +905,7 @@ export async function create(canvas, ctx) {
   // every ship's engines alight with its throttle, yours, the traffic's and
   // the hunters', as one draw (engines.js)
   const engines = createEngines({ parent: map, steps: small ? 8 : 12 }); // (a flame's samples along each line of sight: fewer on a weak device)
-  let heroEngine = null;
+  const exhaust = createShipExhaust({ parent: map, engines });
   const traffic = reduced ? null : createTraffic(map, { small, fleet, engines, hulls: hitHulls });
   const pops = createCrash(map);
   // the camera's shake and the hitstop (lib/three/feel.js): each place that
@@ -2008,6 +1922,7 @@ export async function create(canvas, ctx) {
     state, aspect: () => camera.aspect, crossing: () => crossing, props: () => props, emit, pilots, powers: () => powers, unique: () => unique,
     heard: () => heard(), retarget: (ms) => retarget(ms), invalidate: () => ctx.invalidate(), reduced, onFoot, wall,
     settle: () => {
+      exhaust.clear();
       camQOn = false;
     },
     resolve: (id) => places.resolve(id), fetch: (id) => places.fetch(id), missing: (id) => places.missing(id),
@@ -2169,7 +2084,6 @@ export async function create(canvas, ctx) {
   // shots (the factory's is each ship's own); and the parts bolted on, with
   // what they do to how it flies and fights (state.stats).
   const coat = () => paintById(state.loadout.paint);
-  const plumeColor = () => coat().glow ?? (PLUME[state.kind] ?? PLUME.falcon).color;
   const dress = () => {
     if (!state.kind) return;
     const paint = coat();
@@ -2177,9 +2091,8 @@ export async function create(canvas, ctx) {
     tintBolt(boltMat, boltTint.set(paint.bolt ?? BOLT_COLOR[state.kind] ?? '#ff4a3d').multiplyScalar(6)); // (as hot as the fleets' bolts: lib/three/bolts' shells are worked out for that)
     const heavy = arsenalOf(state.kind).heavy;
     rounds.setColor(heavy);
-    const look = PLUME[state.kind] ?? PLUME.falcon;
-    speedFx.setTint(plumeColor());
-    for (const pl of plumes) pl.trail.setColors(plumeColor(), look.core);
+    exhaust.paint(paint.glow, state.tiers.engines);
+    speedFx.setTint(exhaust.colour);
   };
   // What the ship does, from what's fitted, the tune, the skills and its
   // tiers: the core (its tiers on its own Mk I) and the space it flies at
@@ -2188,23 +2101,6 @@ export async function create(canvas, ctx) {
     state.core = coreStats(state.kind, state.tiers, { build: state.build });
     state.flySpace = pulsedSpace(OPEN_SPACE, state.core.pulse);
     state.stats = statsOf(state.kind, state.loadout, state.build, state.tune, state.fx, state.core);
-  };
-  // the hero's engines' glow (a garage build's where its own exhausts are),
-  // bigger and hotter at its Engines' tier (ships/looks.js)
-  // (the cruiser's own model has its engines in its two exhaust cans, read off it once it's
-  // mounted, `cans`: the ring round the stand-in's rim is five lights on the model's bare hull)
-  let cans = null;
-  // (its flames, engines.js: a hero's nose is −z inside its pivot, so they burn out along +z,
-  // and it's BUILT long there, which is what the cap on a flame's length is a share of)
-  const HERO_FLAME = { aft: [0, 0, 1], size: { z: BUILT } };
-  const heroEngines = (kind) => {
-    const nozzles = state.build ? state.model.engines.map((at) => ({ at, r: 0.03, colour: '#ffc080' })) : kind === 'cruiser' && cans ? cans : (HERO_ENGINES[kind] ?? HERO_ENGINES.cruiser);
-    return engineList(nozzles, state.tiers.engines ?? 1, coat().glow);
-  };
-  // Refresh the nozzles when the model mounts or the engine tier or paint changes.
-  const tierLook = () => {
-    if (!state.kind || !state.model || heroEngine === null) return;
-    engines.set(heroEngine, { list: heroEngines(state.kind) });
   };
   // The crew's tiers (the page's, from the wallet): only its numbers change
   const tiersKey = (t) => JSON.stringify(t ?? {});
@@ -2216,24 +2112,21 @@ export async function create(canvas, ctx) {
     state.tiers = next;
     if (reshow) refit(); // (a cargo pod or a dish to put on, or to grow)
     else restat();
-    tierLook();
+    exhaust.paint(coat().glow, state.tiers.engines);
   };
   const refit = () => {
     restat();
-    if (!state.kind || !state.model) return setBoosterPlumes();
+    if (!state.kind || !state.model) return;
     const mods = state.model.outfit(state.loadout, state.tiers); // (and the tiers that show: ships/looks.js)
     state.barrel = 0;
-    setBoosterPlumes(mods.nozzles, mods.boosterColor);
+    exhaust.fit(mods);
   };
   const setLoadout = (raw) => {
     const next = readLoadout(raw);
     const was = state.loadout;
     state.loadout = next;
     armory?.refit(next); // (the same line stays picked; the rack's rounds carry over)
-    if (next.paint !== was.paint) {
-      dress();
-      tierLook();
-    }
+    if (next.paint !== was.paint) dress();
     if (PARTS_CHANGED(was, next)) refit();
     ctx.invalidate();
   };
@@ -2325,17 +2218,8 @@ export async function create(canvas, ctx) {
       frozen: Boolean(props.frozen),
     });
     if (flare) state.flare = Math.max(state.flare, flare);
-    if (cruiser) {
-      seatCrew = made.seated;
-      // its exhaust leaves from its own exhaust cans
-      if (made.engines?.length) {
-        model.group.updateMatrixWorld(true);
-        const at = made.engines.map((g) => model.pivot.worldToLocal(g.getWorldPosition(new THREE.Vector3())).toArray());
-        setPlumes('cruiser', at);
-        cans = at.map((p) => ({ at: p, r: 0.03, colour: '#7dff9a' }));
-        tierLook(); // (its engines' glow moved to them)
-      }
-    }
+    if (cruiser) seatCrew = made.seated;
+    exhaust.mounted(cruiser ? made.engines : undefined);
     ctx.invalidate();
   };
   // The ship the cockpit seats you in on a replay (tp:board; the map flies
@@ -2388,10 +2272,8 @@ export async function create(canvas, ctx) {
       quietRoar();
     }
     if (state.model) {
-      engines.remove(heroEngine);
-      heroEngine = null;
+      exhaust.mount(null, null);
       hullScars?.clear(state.model.pivot); // (the marks on it go with it, before its tree is disposed of: their plate and paint are the marks' own)
-      cans = null; // (the next ship's own, once it's mounted)
       map.remove(state.model.group);
       state.model.dispose();
       disposeTree(state.model.group, { keepShared: true }); // (not what it shares with the kept cast: the cruiser's next return would send it all again)
@@ -2401,7 +2283,6 @@ export async function create(canvas, ctx) {
     state.kind = kind;
     shipPending(kind); // (the cockpit's flash holds its white on it: lib/shipReady)
     powers.setCrew(kind, crewSkills(kind));
-    setPlumes(kind, ENGINES[kind] ?? []);
     if (!same) {
       state.kills = 0;
       traffic?.setCrew(crewAt(kind, mapSectorOf(state.ship?.x ?? 0, 0, state.ship?.z ?? 0)));
@@ -2436,15 +2317,13 @@ export async function create(canvas, ctx) {
     map.add(state.model.group);
     performance.mark?.('universe:ship-stand-in', { detail: kind }); // (scripts/ship-load-check.mjs: how long the stand-in was seen)
     const standInAt = performance.now();
-    // its engines' glow (a garage build's where its own exhausts are)
-    heroEngine = engines.add(kind, state.model.pivot, { list: heroEngines(kind), ...HERO_FLAME });
-    if (state.build) setPlumes(kind, state.model.engines); // (its own engines)
+    exhaust.mount(kind, state.model);
     refit();
     dress();
     // its shaders (and its exhaust's) made now, off the main thread, not on
     // its first frame: it may be set under the intro's cockpit, before the
     // flash (pages/Universe's tp:board)
-    for (const root of [state.model.group, ...plumes.map((pl) => pl.trail.mesh)]) precompile(renderer, root, camera, scene, post.on ? post.composer.readBuffer : undefined);
+    for (const root of [state.model.group, ...exhaust.meshes]) precompile(renderer, root, camera, scene, post.on ? post.composer.readBuffer : undefined);
     if (state.build || !hasModel(kind)) {
       // a garage build is whole as it is: no model to load over it
       shipMounted(kind);
@@ -2598,6 +2477,7 @@ export async function create(canvas, ctx) {
     return hit;
   };
   const powerTeleport = (pose) => {
+    exhaust.clear();
     state.ship = { ...state.ship, ...pose, rate: 0, tipRate: 0, rollRate: 0 };
     camQOn = false;
   };
@@ -3236,7 +3116,7 @@ export async function create(canvas, ctx) {
     state.boosting = false;
     speedFeel.reset();
     state.interdicted = false;
-    burst.clear();
+    exhaust.clear();
     engine?.set({ speed: 0, boost: false, on: false });
     if (swallow) {
       // pulled well back, to watch it go down (maw.js says from where)
@@ -3251,7 +3131,7 @@ export async function create(canvas, ctx) {
       skirmishes?.clear();
       npcs?.clear();
       infall?.dispose();
-      infall = createInfall(map, { color: plumeColor(), shadow: well.shadow, at: well.at });
+      infall = createInfall(map, { color: exhaust.colour, shadow: well.shadow, at: well.at });
       infall.start();
       if (well.far) {
         // nothing comes out of one whole: the hull badly worn (ships/repairs.js). And where it comes out is asked
@@ -3304,7 +3184,7 @@ export async function create(canvas, ctx) {
     state.auto = state.arrived = state.pending = null;
     state.boosting = false;
     speedFeel.reset();
-    burst.clear();
+    exhaust.clear();
     hunters?.clear();
     meteors.clear();
     mines.clear();
@@ -4146,7 +4026,8 @@ export async function create(canvas, ctx) {
     const age = c.age;
     const m = state.model;
     const T = c.swallow ? FALL : c.kind === 'giant' ? DIVE : CRASH;
-    updatePlumes(dt, (performance.now() - t0) / 1000, 0); // the engines are out
+    exhaust.set(0, 0, 0);
+    m.setThrottle(0);
     state.model?.drive(dt, {});
     if (c.swallow) swallowing(dt);
     else if (age < T.impact) {
@@ -4292,6 +4173,7 @@ export async function create(canvas, ctx) {
       state.auto = null;
       if (!(then && going === id)) emit({ type: 'arrived', id: going, done: going === id });
     }
+    exhaust.clear();
     state.ship = out.ship;
     hunters?.clear();
     meteors.clear();
@@ -4404,12 +4286,13 @@ export async function create(canvas, ctx) {
     }
     const j = state.jump;
     if (j?.flight) {
-      j.age = Math.min(CREW_JUMP.flight, j.age + dt);
-      if (j.age >= CREW_JUMP.flight && j.at === Infinity) {
-        // Hold the ship in the mouth until the overlay has actually drawn its
-        // flash. A stalled first frame mustn't reveal a bare teleport.
+      j.age = jumpDoor.age;
+      const from = CREW_JUMP.from(j.age);
+      if (from !== null && j.at === Infinity) {
+        // Fly into the opening as the overlay takes over. Change the scene
+        // only when its flash covers the destination.
         j.at = wall() + CREW_JUMP.wait;
-        emit({ type: 'jump', id: j.id, kind: state.kind, from: CREW_JUMP.from, onPeak: () => finishJump(j) });
+        emit({ type: 'jump', id: j.id, kind: state.kind, from, onPeak: () => finishJump(j) });
       }
     }
     if (j?.phase === 'spool' && wall() >= j.at) finishJump(j);
@@ -4513,10 +4396,7 @@ export async function create(canvas, ctx) {
     // a burst of speed, super speed and the drop back out (lib/flight/speedFeel.js:
     // its streak is the boost's, as it always was, for the engines and the crew)
     const look = speedFeel.step({ speed: ship.speed, cruise: SHIP.cruise, boost: SHIP.boost, top: (state.flySpace.pulse ?? SHIP.pulse) * OVERDRIVE, pressing: Boolean(input.boost) && input.throttle > 0, dt, reduced });
-    if (look.lit) {
-      emit({ type: 'boost', first: state.boosts++ === 0 });
-      ignite();
-    }
+    if (look.lit) emit({ type: 'boost', first: state.boosts++ === 0 });
     feltBy(look, state);
 
     // at a universe: arriving, and leaving
@@ -4570,16 +4450,16 @@ export async function create(canvas, ctx) {
 
     const m = state.model;
     m.update(t);
-    m.group.visible = !seat.inside; // (from inside, the ship is the cockpit)
     m.group.position.set(ship.x, ship.y + (reduced ? 0 : Math.sin(t * 2.1) * 0.012), ship.z);
     // which way round it is, exactly (loops, rolls, upside down); inside
     // that, the lean into a turn and a dip of the nose with the throttle
     m.group.rotation.set(ship.pitch || 0, ship.heading, -(ship.bank || 0), 'YXZ');
     m.pivot.rotation.set(reduced ? 0 : clamp(-input.throttle * 0.06, -0.08, 0.08), 0, -(ship.lean || 0) - powers.roll);
-    m.setThrottle(clamp01(Math.abs(ship.speed) / SHIP.cruise) * (0.7 + state.streak * 0.3));
-    engines.set(heroEngine, { throttle: clamp01(Math.abs(ship.speed) / SHIP.cruise), boost: state.streak });
-    updatePlumes(dt, t, clamp01((ship.speed - 0.5) / SHIP.cruise) * (0.7 + 0.3 * state.streak), 1 + state.streak * 1.3, clamp01(state.streak * 1.4));
-    m.drive(dt, { throttle: clamp01(Math.abs(ship.speed) / SHIP.cruise), boost: state.streak > 0.3, turn: input.turn || 0, climb: input.climb || 0 });
+    const drive = state.held ? 0 : clamp01(input.throttle ?? 0);
+    const afterburner = input.boost ? drive : 0;
+    m.setThrottle(drive);
+    exhaust.set(drive, afterburner);
+    m.drive(dt, { throttle: drive, boost: afterburner > 0, turn: input.turn || 0, climb: input.climb || 0 });
     engine?.set({ speed: Math.min(ship.speed, SHIP.boost * 1.2), boost: state.streak > 0.3, on: state.shown && !props.frozen && !document.hidden });
     // sitting still a good while: the crew notice
     if (!state.idleSaid && !state.auto && Math.abs(ship.speed) < 0.05 && state.shown && !document.hidden && performance.now() - state.lastInput > IDLE) {
@@ -4675,7 +4555,7 @@ export async function create(canvas, ctx) {
     state.lock = null;
     state.lockTarget = null;
     state.lead = null;
-    burst.clear();
+    exhaust.clear();
     engine?.set({ speed: 0, boost: false, on: false });
     emit({ type: 'foot', id: 'land' });
     ctx.invalidate();
@@ -4743,7 +4623,9 @@ export async function create(canvas, ctx) {
     m.update(t);
     m.group.visible = true;
     m.park?.(foot.phase !== 'land' && foot.phase !== 'lift');
-    updatePlumes(dt, t, foot.phase === 'land' || foot.phase === 'lift' ? 0.25 : 0);
+    const lifting = foot.phase === 'land' || foot.phase === 'lift';
+    exhaust.set(lifting ? 0.25 : 0, 0, lifting ? 1 : 0);
+    m.setThrottle(lifting ? 0.25 : 0);
     engine?.set({ speed: foot.phase === 'land' || foot.phase === 'lift' ? SHIP.cruise * 0.6 : 0, boost: false, on: state.shown && !props.frozen && !document.hidden && (foot.phase === 'land' || foot.phase === 'lift') });
     foot.day(sunInMap[foot.id] ? footSun.set(...sunInMap[foot.id]) : lightInMap());
     // on the way in through the air: shaken by the burn and the clouds (not
@@ -5257,6 +5139,7 @@ export async function create(canvas, ctx) {
     const blink = blinkLook(state.cabB);
     seatLight = seat.light * blink.light;
     const inCab = flying() && !onFoot() && seat.inside && !state.crash;
+    if (flying() && !onFoot() && !state.crash) state.model.group.visible = !inCab;
     if (inCab && cab) {
       camera.rotateY(cab.look.yaw);
       camera.rotateX(cab.look.pitch);
@@ -5337,7 +5220,6 @@ export async function create(canvas, ctx) {
 
     // (none in the map view, which isn't the ship's)
     speedFx.update(dt, speedFeel.look, { shown: state.view !== 'map' && flying() && !onFoot() });
-    const bursting = burst.update(dt);
     // a supernova going: its flash lights the whole sky a moment
     const novaBusy = novae.update(t, dt, camera);
     const nova = novaBusy ? novae.nova() : null;
@@ -5462,6 +5344,7 @@ export async function create(canvas, ctx) {
     if (showCab) cabFrame(dt, t);
     post.overlay(showCab ? cabScene : null, camIn);
     // (the engines placed once everything has moved: three pixels at least in the frame as drawn)
+    exhaust.update(dt, t, camera);
     engines.update(t, camera, size.h * drawnAt);
     finish(dt, rush);
     renderer.info.reset(); // counted over the whole frame, post passes and all
@@ -5471,7 +5354,7 @@ export async function create(canvas, ctx) {
     if (state.dive) return state.dive.generated || now - state.dive.start < DIVE_MS; // then the page takes over
     if (state.crash?.through) return true; // the crater glows on while the page washes out
     if (props.frozen) return false;
-    return !still() || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || bursting || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulseAt || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend) || landing.fading();
+    return !still() || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulseAt || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend) || landing.fading();
   }
 
   // ── Keys, while flying ──
@@ -5717,6 +5600,7 @@ export async function create(canvas, ctx) {
   };
   let awayAt = 0; // when the tab was hidden (the scene's clock, t0, stops while nobody's looking)
   const onHidden = () => {
+    syncJumpPause();
     if (document.hidden) awayAt ||= performance.now();
     else if (awayAt) {
       const away = performance.now() - awayAt;
@@ -5932,9 +5816,6 @@ export async function create(canvas, ctx) {
       stock.push([k, made]);
       await breathe();
     }
-    // and the boost's burst, which only joins the ship as it lights (so
-    // isn't in the scene: its shader would otherwise be made on the first boost)
-    spares.add(burst.mesh);
   }
   map.add(spares);
   // the house look on everything built so far before its shaders are made:
@@ -5980,7 +5861,7 @@ export async function create(canvas, ctx) {
     meteors.clear();
     mines.clear();
     events.clear();
-    burst.clear();
+    exhaust.clear();
     const [x, y, z] = p.at;
     state.ship = { ...state.ship, x, y, z, heading: p.heading, speed: 0, vy: 0, lift: 0, pitch: 0, bank: 0, rate: 0, tipRate: 0, rollRate: 0, lean: 0, leanV: 0, edge: false };
     // (the map turned the way the ship faces, as arriveAt does, so the
@@ -6246,6 +6127,7 @@ export async function create(canvas, ctx) {
     update(next) {
       const picked = props.selected ?? null; // (the page's pick, as it last said)
       props = next;
+      syncJumpPause();
       if (next.controls?.longJump !== 'hops') stopHops();
       if ((next.ship ?? null) !== state.kind) {
         state.loadout = readLoadout(next.loadout); // (a new ship comes fitted as it was left)
@@ -6275,6 +6157,7 @@ export async function create(canvas, ctx) {
     },
     setVisible(on) {
       state.shown = on;
+      syncJumpPause();
       if (!on) engine?.set({ speed: 0, on: false });
     },
     // the runtime's quality level (module.js's `sharpness: 'own'`): drawn
@@ -6487,7 +6370,7 @@ export async function create(canvas, ctx) {
       dropCab();
       roomEnv?.dispose();
       state.model?.dispose();
-      setBoosterPlumes();
+      exhaust.dispose();
       panelRO?.disconnect();
       labelObserver?.disconnect();
       window.removeEventListener('keydown', onKeyDown);
@@ -6546,7 +6429,6 @@ export async function create(canvas, ctx) {
       // (its cube's target: on the runtime's renderer, which outlives the map)
       mapSky.dispose();
       novae.dispose();
-      burst.dispose();
       speedFx.dispose();
       traffic?.dispose();
       engines.dispose();

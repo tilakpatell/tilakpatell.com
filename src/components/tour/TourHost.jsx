@@ -9,6 +9,7 @@ import { planOf } from './plan';
 import { BRIEF_EVENT, BRIEF_KEY, briefHere, briefKeyFor, sawBrief } from './brief';
 import { guideKeyFor } from '../guide/routes';
 import { isMapPath } from '../../lib/view';
+import { handheld, openBigScreen } from '../../lib/handheld';
 import './offer.css';
 
 // Always in the shell, and small: starts a tour of the site when asked
@@ -75,6 +76,9 @@ const PICKS = [
   { audience: 'player', label: 'To play' },
   { audience: 'mixed', label: 'Both' },
 ];
+// (a phone is shown the classic site alone, so only the hiring tour, which
+// stays on its pages; the player's is on the map: components/handheld)
+const onPhone = (audience) => audience === 'recruiter';
 
 export default function TourHost() {
   const location = useLocation();
@@ -103,6 +107,10 @@ export default function TourHost() {
       setOffer(false);
       setNudge(null);
       const d = e.detail;
+      if (handheld() && d?.audience && !onPhone(d.audience)) {
+        openBigScreen();
+        return;
+      }
       const view = tourFor(where.current);
       expected.current = null;
       starts.current += 1;
@@ -354,9 +362,9 @@ export default function TourHost() {
             <p className="tour-offer-title">New here? I’ll show you round</p>
             <CloseButton label="Not now" className="tour-offer-x" onClick={notNow} />
           </div>
-          <p className="tour-offer-text">Here to hire, to play or both?</p>
+          <p className="tour-offer-text">{handheld() ? 'A short walk round the pages, for anyone hiring.' : 'Here to hire, to play or both?'}</p>
           <div className="tour-offer-picks">
-            {PICKS.map((p) => (
+            {PICKS.filter((p) => !handheld() || onPhone(p.audience)).map((p) => (
               <button
                 key={p.audience}
                 type="button"

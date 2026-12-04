@@ -345,6 +345,17 @@ describe('the galaxy’s systems, through the gate', () => {
     expect(KINDS.map((k) => k.id)).toContain('system');
   });
 
+  it('takes port tips and deliveries through the gate to their system, including atlas ports', () => {
+    for (const system of ['tatooine', 'w-I13-3']) {
+      const port = `sw:${system}`;
+      expect(destinationById(port)).toEqual(destinationById(`sys:${system}`));
+      expect(destinationById(port)).toMatchObject({ via: 'starwars', to: `/galaxy/${system}` });
+      expect(goalOf(port)).toBe('starwars');
+      expect(canGo(port)).toBe(true);
+    }
+    expect(destinationById('sw:unknown')).toBeNull();
+  });
+
   it('goes to the gate for a system: the same trip, the same distance, the same parking', () => {
     const s = spawn(null);
     expect(goalOf('sys:hoth')).toBe('starwars');

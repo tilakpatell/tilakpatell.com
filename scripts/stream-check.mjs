@@ -175,7 +175,7 @@ async function main() {
     const bucket = () => [...urlOf.values()].filter((u) => BUCKET_URL.test(u)).length;
 
     const t0 = Date.now();
-    await page.goto(`${base}/?quality=${quality}&calibrate=off#/galaxy/hoth/surface`, { waitUntil: 'domcontentloaded', timeout: 240000 });
+    await page.goto(`${base}/?universe=on&quality=${quality}&calibrate=off#/galaxy/hoth/surface`, { waitUntil: 'domcontentloaded', timeout: 240000 });
     // the world up: the scene answers (the veil lifts as it does)
     const up = await page
       .waitForFunction(() => Boolean(window.__surface?.()?.phase) || !window.location.hash.includes('/surface'), null, { timeout: wait, polling: 100 })

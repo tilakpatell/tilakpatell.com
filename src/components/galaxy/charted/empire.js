@@ -151,10 +151,8 @@ export const EMPIRE = [
     name: 'Ring of Kafrene',
     region: 'Expansion Region',
     sector: 'Thand sector',
-    // (the atlas puts it at J-15; the map's regions bulge south, so that square
-    // lies in the site's Mid Rim, and the colony stands a square north-east, in K-14)
-    grid: null,
-    pos: [10.15, 13.35],
+    grid: 'J-15',
+    pos: [9.5, 14.45],
     films: ['rogue'],
     moment: { film: 'rogue', title: 'The informant', text: 'Cassian Andor meets his informant Tivik in the colony’s crowded passages, learns that an Imperial pilot has defected, and leaves no one behind to talk.' },
     about: 'A trading colony built across two asteroids and the struts between them, crowded, filthy and busy, a crossroads for spies and smugglers in the Expansion Region.',
@@ -247,7 +245,7 @@ export const EMPIRE = [
       { look: 'moon-rust', r: 1.4, orbit: 136, speed: 0.006, tilt: -0.1, phase: 4.6 },
       { look: 'moon-grey', r: 1, orbit: 154, speed: 0.005, tilt: 0.22, phase: 5.8 },
     ],
-    suns: [{ dir: [0.75, 0.35, 0.56], color: '#fff2dc', size: 1 }],
+    suns: [{ dir: [0.75, 0.35, 0.56], color: '#c9d8ff', size: 1 }],
     pieces: [],
     faction: null,
     traffic: ['freighter', 'slave1'],

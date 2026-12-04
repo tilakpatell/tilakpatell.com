@@ -53,13 +53,14 @@ describe('the operations on the map', () => {
         coruscant: { front: true, decisive: true, major: true, control: 0.5, effRate: 9 },
         hoth: { attack: { by: 'empire', origin: 'bespin', counter: false }, control: 0.4, effRate: 40 },
         kashyyyk: { attack: { by: 'empire', origin: 'coruscant', counter: true }, control: 0.8, effRate: 30 },
-        naboo: { attack: { by: 'hutt', origin: 'tatooine', counter: false }, control: 0.9, effRate: 10 },
+        // (on Geonosis, next to Tatooine: Naboo was too, till Sorgan went to the atlas's Q-17 and took its place among Tatooine's nearest)
+        geonosis: { attack: { by: 'hutt', origin: 'tatooine', counter: false }, control: 0.9, effRate: 10 },
       }),
     );
     const kind = Object.fromEntries(ops.map((o) => [o.to, o.kind]));
-    expect(kind).toEqual({ bespin: 'front', coruscant: 'decisive', hoth: 'attack', kashyyyk: 'counter', naboo: 'raid' });
+    expect(kind).toEqual({ bespin: 'front', coruscant: 'decisive', hoth: 'attack', kashyyyk: 'counter', geonosis: 'raid' });
     const by = Object.fromEntries(ops.map((o) => [o.to, o.by]));
-    expect(by).toEqual({ bespin: 'rebel', coruscant: 'rebel', hoth: 'empire', kashyyyk: 'empire', naboo: 'hutt' });
+    expect(by).toEqual({ bespin: 'rebel', coruscant: 'rebel', hoth: 'empire', kashyyyk: 'empire', geonosis: 'hutt' });
     // (a faster push is a heavier arrow, up to a cap: 0.13, down from 0.16, which drew an attack's
     // arrow heavier than anything else on the holotable)
     const width = Object.fromEntries(ops.map((o) => [o.to, o.width]));
@@ -70,14 +71,15 @@ describe('the operations on the map', () => {
   // (on a tie, the nearest, not the first by name as at first: Coruscant's front came all the way from
   // Hoth, with Kashyyyk next door and as well held)
   it('brings a front from the liberator’s best-held neighbour of it (the nearest, on a tie)', () => {
-    const [op] = opsOf(tableOf({ bespin: { front: true }, hoth: { control: 0.7 } }));
+    // (Bespin's neighbours: Endor, Hoth, Mustafar, Nevarro, the first two the Rebellion's; Endor held less, Hoth's the best)
+    const [op] = opsOf(tableOf({ bespin: { front: true }, hoth: { control: 0.7 }, endor: { control: 0.5 } }));
     expect(op.from).toBe('hoth');
-    // (Bespin's neighbours: Hoth, Mustafar, Nevarro; give the Rebellion Nevarro whole and Hoth less)
-    const rebelNevarro = tableOf({ bespin: { front: true }, hoth: { control: 0.7 }, nevarro: { owner: 'rebel', control: 0.9 } });
+    // (give the Rebellion Nevarro whole and Hoth less)
+    const rebelNevarro = tableOf({ bespin: { front: true }, hoth: { control: 0.7 }, endor: { control: 0.5 }, nevarro: { owner: 'rebel', control: 0.9 } });
     expect(opsOf(rebelNevarro)[0].from).toBe('nevarro');
     const tie = tableOf({ bespin: { front: true }, nevarro: { owner: 'rebel' } });
     expect(opsOf(tie)[0].from).toBe('hoth');
-    // (Coruscant's next to Hoth, Kashyyyk, Sorgan and Yavin 4, all the Rebellion's and whole: Kashyyyk's nearest)
+    // (Coruscant's next to Hoth and Kashyyyk of the Rebellion's, both whole: Kashyyyk's nearest)
     expect(opsOf(tableOf({ coruscant: { front: true } }))[0].from).toBe('kashyyyk');
   });
 
@@ -93,12 +95,12 @@ describe('the operations on the map', () => {
   });
 
   it('draws an arrow from clear of one system to clear of the other, and the fleet closes in as its side gains', () => {
-    // (Sorgan, the Empire's, from Endor, the Rebellion's: Hoth's as well held, but further)
-    const at = (control) => opsOf(tableOf({ sorgan: { owner: 'empire', front: true, control } }))[0];
+    // (Naboo, the Empire's, from Sorgan, the Rebellion's, at the atlas's Q-17 beside it: Kashyyyk's as well held, but further)
+    const at = (control) => opsOf(tableOf({ naboo: { front: true, control } }))[0];
     const far = at(0.9);
     const near = at(0.1);
     for (const op of [far, near]) {
-      expect(op.from).toBe('endor');
+      expect(op.from).toBe('sorgan');
       expect(op.d).toMatch(/^M-?[\d.]+ -?[\d.]+ Q-?[\d.]+ -?[\d.]+ -?[\d.]+ -?[\d.]+$/);
       expect(op.head.split(' ')).toHaveLength(3);
       // (the line drawn goes on from d, under the head: to a point nearer the tip than the head's base)
@@ -106,11 +108,11 @@ describe('the operations on the map', () => {
       const [bx, bz] = op.head.split(' ').slice(1).map((q) => q.split(',').map(Number)).reduce((m, q) => [m[0] + q[0] / 2, m[1] + q[1] / 2], [0, 0]);
       const [ex, ez] = op.line.split(' L')[1].split(' ').map(Number);
       expect(Math.hypot(ex - op.tip[0], ez - op.tip[1])).toBeLessThan(Math.hypot(bx - op.tip[0], bz - op.tip[1]));
-      expect(dist(op.tip, posOf('sorgan'))).toBeCloseTo(0.42, 6);
-      expect(dist(op.start, posOf('endor'))).toBeCloseTo(0.42, 6);
+      expect(dist(op.tip, posOf('naboo'))).toBeCloseTo(0.42, 6);
+      expect(dist(op.start, posOf('sorgan'))).toBeCloseTo(0.42, 6);
     }
-    expect(dist(near.token, posOf('sorgan'))).toBeLessThan(dist(far.token, posOf('sorgan')));
-    expect(dist(far.token, posOf('endor'))).toBeLessThan(dist(far.token, posOf('sorgan')));
+    expect(dist(near.token, posOf('naboo'))).toBeLessThan(dist(far.token, posOf('naboo')));
+    expect(dist(far.token, posOf('sorgan'))).toBeLessThan(dist(far.token, posOf('naboo')));
     // (and a short one, Hoth to Bespin, still clears both dots)
     const short = opsOf(tableOf({ bespin: { front: true } }))[0];
     expect(dist(short.start, posOf('hoth'))).toBeCloseTo(0.42, 6);
@@ -123,15 +125,15 @@ describe('the operations on the map', () => {
   it('bends two arrows along one lane each to the left of its way, so they don’t lie on one another', () => {
     const ops = opsOf(
       tableOf({
-        sorgan: { owner: 'empire', front: true, control: 0.7 },
-        endor: { attack: { by: 'empire', origin: 'sorgan' }, control: 0.7 },
-        hoth: { control: 0.5 },
+        naboo: { front: true, control: 0.7 },
+        sorgan: { attack: { by: 'empire', origin: 'naboo' }, control: 0.7 },
+        kashyyyk: { control: 0.5 },
       }),
     );
     // (both fleets halfway: straight, they'd pass within a head's length of each other)
-    const there = ops.find((o) => o.to === 'sorgan');
-    const back = ops.find((o) => o.to === 'endor');
-    expect([there.from, back.from]).toEqual(['endor', 'sorgan']);
+    const there = ops.find((o) => o.to === 'naboo');
+    const back = ops.find((o) => o.to === 'sorgan');
+    expect([there.from, back.from]).toEqual(['sorgan', 'naboo']);
     expect(dist(there.token, back.token)).toBeGreaterThan(0.5);
     expect([sideOf(there), sideOf(back)]).toEqual(['left', 'left']);
   });
@@ -175,8 +177,9 @@ describe('the operations on the map', () => {
   });
 
   it('still closes a crest in as its side gains, never back', () => {
+    // (Naboo, from Sorgan, where Sorgan from Endor was: Sorgan's neighbours are none of them the Rebellion's now)
     for (const [id, o] of [
-      ['sorgan', { owner: 'empire' }],
+      ['naboo', {}],
       ['bespin', {}],
       ['endor', { owner: 'empire' }],
       ['mustafar', {}],
@@ -208,11 +211,15 @@ describe('the badge on a fought-over system’s ring (its + or −)', () => {
     for (const id of WAR_SYSTEMS) expect(['below', 'above', 'side']).toContain(badgeOf(id));
     // (under Hoth, Bespin's dot; over it, nothing)
     expect(badgeOf('hoth')).toBe('above');
-    // (under Scarif, at the canon atlas's S-15, Tatooine's name; on the side away from its own, nothing.
-    // Kamino, past the rim, has the room under it)
-    expect(badgeOf('scarif')).toBe('side');
+    // (round Geonosis, since Sorgan went to the atlas's Q-17 beside it, room nowhere: under it Sorgan's name, over it Tatooine's
+    // dot, and on the side away from its own name Trask's dot, a hair further off. Kamino, past the rim, has the room under it)
+    expect(badgeOf('geonosis')).toBe('side');
     expect(badgeOf('kamino')).toBe('below');
-    expect(badgeOf('coruscant')).toBe('below');
+    // (Scarif's was the side, till Arvala went to its square, S-15, just north-west of it: Arvala's dot is a little further off over
+    // it than beside it, and under it is still Tatooine's name. And Coruscant shares L-9 with Vardos and Pillio: over it, by Pillio's
+    // dot, is the least crowded)
+    expect(badgeOf('scarif')).toBe('above');
+    expect(badgeOf('coruscant')).toBe('above');
     expect(WAR_SYSTEMS.filter((id) => badgeOf(id) === 'below').length).toBeGreaterThan(WAR_SYSTEMS.length / 2);
   });
   it('goes clear of the ends of the arrows by it', () => {
@@ -224,6 +231,11 @@ describe('the badge on a fought-over system’s ring (its + or −)', () => {
     };
     // (clear: its own width from the systems but its own, and from the arrows' ends)
     const clearAt = (id, p, ops) => Math.min(roomOf(p, [id]), ...ops.flatMap((o) => [o.start, o.tip, ...o.head.split(' ').map((q) => q.split(',').map(Number))]).map((e) => dist(e, p) - 0.1)) >= 0.3;
+    // (and room from the systems alone, whatever the arrows: Bespin's never had it, Hoth's dot over and beside it and Mustafar's name
+    // under it, and since the twelve worlds went to the atlas's squares Coruscant shares L-9 with Vardos and Pillio, Scarif S-15 with
+    // Arvala, and Geonosis has Sorgan beside it: theirs goes wherever's least crowded, and they aren't counted here)
+    const noRoom = WAR_SYSTEMS.filter((id) => !['below', 'above', 'side'].some((b) => roomOf(at(id, b), [id]) >= 0.3));
+    expect(noRoom).toEqual(['bespin', 'coruscant', 'geonosis', 'scarif']);
     let checked = 0;
     let clear = 0;
     for (const war of WAR_IDS)
@@ -232,6 +244,7 @@ describe('the badge on a fought-over system’s ring (its + or −)', () => {
           const table = warTable(war, GCW.start + n * GCW.campaign + h * H);
           const ops = opsOf(table);
           for (const r of table.systems.filter((x) => x.front || x.attack)) {
+            if (noRoom.includes(r.id)) continue;
             const places = ['below', 'above', 'side'].filter((b) => clearAt(r.id, at(r.id, b), ops));
             checked += 1;
             if (!places.length) continue;
@@ -240,8 +253,9 @@ describe('the badge on a fought-over system’s ring (its + or −)', () => {
           }
         }
     // (where every place is crowded, as at Hoth, between Bespin's dot and the arrows from the north,
-    // it takes the least crowded; 84% of the time one's clear. Over ten campaigns of each war an
-    // arrow's end came within 0.3 of 634 of 2,931 badges, and now of 194, nearly all Hoth's)
+    // it takes the least crowded; 84% of the time one's clear, where the systems leave it room at
+    // all. Over ten campaigns of each war an arrow's end came within 0.3 of 634 of 2,931 badges,
+    // and now of 194, nearly all Hoth's)
     expect(clear / checked).toBeGreaterThan(0.8);
     expect(badgeOf('coruscant', [])).toBe(badgeOf('coruscant'));
   });
@@ -256,7 +270,8 @@ describe('the nearest battle to join', () => {
   });
   it('is the one your side’s in that’s the shortest jump away, the one where you are first of all', () => {
     expect(nearestBattle(table, 'bespin', 'rebel').id).toBe('hoth');
-    expect(nearestBattle(table, 'sorgan', 'rebel').id).toBe('endor');
+    // (from Jedha, out west where Sorgan was before it went to the atlas's Q-17: Endor's the shorter jump)
+    expect(nearestBattle(table, 'jedha', 'rebel').id).toBe('endor');
     expect(nearestBattle(table, 'hoth', 'rebel')).toEqual({ id: 'hoth', seconds: 0 });
     expect(nearestBattle(table, 'tatooine', 'empire').id).toBe('naboo');
     expect(nearestBattle(table, 'kamino', 'rebel').seconds).toBeGreaterThan(0);

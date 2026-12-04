@@ -38,6 +38,7 @@ import { pocketOf, registerPocket } from '../components/expanse/pocket';
 import { createRegistry } from '../components/worlds/registry';
 import { useTouring } from '../components/tour/useTouring';
 import { worldStore } from '../runtime';
+import FlightBackdrop from '../components/universe/menu/FlightBackdrop';
 import FlightMenu from '../components/universe/menu/FlightMenu';
 import { useFlightMenu, useFlightMode } from '../components/universe/menu/useFlightMenu';
 import { flightQuiet } from '../components/universe/menu/dress';
@@ -783,6 +784,7 @@ export default function Universe({ ask = false }) {
         </Suspense>
       )}
       {!asking && !leaving && <Online online={online} ship={ship} />}
+      {(menu.open || charting) && !leaving && mapState === 'live' && <FlightBackdrop />}
       {quiet && !leaving && (
         <FlightMenu
           open={menu.open}

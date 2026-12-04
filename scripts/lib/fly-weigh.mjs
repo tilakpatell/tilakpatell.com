@@ -127,7 +127,7 @@ export async function weighFlight({ browser, base, id, quality = 'low', ship = '
     await cdp.send('Network.enable');
     await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
     const waited = {};
-    await page.goto(`${base}/?quality=${quality}#/fly/${id}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+    await page.goto(`${base}/?universe=on&quality=${quality}#/fly/${id}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
     if (!(await waitOn(page, () => Boolean(window.__FLIGHT__?.landing) && Number.isFinite(window.__FLIGHT__.groundUnder()), null, 600000))) return { failed: `the flight never came up over ${id}`, errors };
     waited.fly = await settle(meter);
     const fly = { ...meter.bytes(), open: meter.open() };

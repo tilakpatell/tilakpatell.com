@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { SYSTEMS, goalsOf, kindsIn, systemById } from './systems';
+import { SYSTEMS, arrival, goalsOf, kindsIn, systemById } from './systems';
 import { placesOf, spaceGoals } from './places';
 import { makeSpace } from './space';
 import { buildSystem } from './world';
 import { LASER } from './fx';
 import { dishAt } from './stationFx';
+import { allWilds } from './wilds';
 
 // the parts that draw (the planets' shaders, the rocks, the ships) stood in
 // for: these are about what's built, where, and what it does over time
@@ -87,6 +88,28 @@ describe('buildSystem', () => {
       for (let i = 0; i < 600; i++) w.update(T0 + i * 0.5, 1 / 60, camera, ship);
       for (const o of w.solids) for (const v of o.at) expect(Number.isFinite(v), `${sys.id} ${o.id}`).toBe(true);
       for (const e of w.events) expect(e.type, sys.id).toBe('event');
+      w.dispose();
+    }
+  });
+
+  it('builds an uncharted system as any other: its planet (its look made from another), its moons, every sun’s light, its places', () => {
+    const wilds = allWilds();
+    for (const sys of [wilds.find((w) => w.suns.length === 3), wilds.find((w) => w.moons.length > 1), wilds[0]]) {
+      made.length = 0;
+      const w = buildSystem(sys, { ...kit(), small: false });
+      expect(made).toHaveLength(1 + sys.moons.length);
+      expect(w.solids.find((o) => o.id === 'planet').r).toBe(sys.body.r);
+      expect(w.goals.map((g) => g.id).sort(), sys.id).toEqual([...goalsOf(sys), ...placesOf(sys)].map((g) => g.id).sort());
+      expect(w.sunLights).toHaveLength(sys.suns.length);
+      // (out of the war: as it is, held by nobody)
+      w.setEffects(null);
+      expect(w.garrison).toEqual([]);
+      const space = makeSpace(w.solids);
+      const a = arrival(sys, null, () => 0.5);
+      expect(space.goals.planet).toBeTruthy();
+      expect(Math.hypot(a.x, a.y, a.z)).toBeGreaterThan(sys.body.r * 2);
+      for (let i = 0; i < 120; i++) w.update(T0 + i * 0.5, 1 / 60, camera, { x: a.x, y: a.y, z: a.z });
+      for (const o of w.solids) for (const v of o.at) expect(Number.isFinite(v), `${sys.id} ${o.id}`).toBe(true);
       w.dispose();
     }
   });

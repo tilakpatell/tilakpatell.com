@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { JUMP, SNAP, jumpTime, laneGraph, routeBetween, routeMid, viaLanes } from './routes';
-import { LANES, SYSTEMS, systemById } from './systems';
+import { LANES, SYSTEMS, jumpSeconds, systemById } from './systems';
+import { allWilds } from './wilds';
 
 const len = (pts) => pts.slice(1).reduce((d, p, i) => d + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
 const run = LANES.find((l) => l.id === 'corellian-run');
@@ -77,6 +78,37 @@ describe('routeBetween', () => {
   });
   it('is null for a system it doesn’t know', () => {
     expect(routeBetween('jakku', 'hoth')).toBeNull();
+  });
+});
+
+describe('an uncharted system’s routes', () => {
+  const { nodes } = laneGraph();
+  const off = (w) => Math.min(...nodes.map((n) => Math.hypot(n.at[0] - w.pos[0], n.at[1] - w.pos[1])));
+  const on = allWilds().find((w) => off(w) < SNAP * 0.5);
+  const lost = allWilds().find((w) => off(w) > SNAP * 1.5);
+  it('takes the lanes from one near a lane point, as from any system', () => {
+    const r = routeBetween(on.id, 'coruscant');
+    expect(r.onLane).toBe(true);
+    expect(r.pts[0]).toEqual(on.pos);
+    expect(r.pts.at(-1)).toEqual(systemById('coruscant').pos);
+    expect(r.squares).toBeCloseTo(len(r.pts), 6);
+    expect(routeBetween('coruscant', on.id).squares).toBeCloseTo(r.squares, 6);
+    expect(jumpTime(r)).toBeCloseTo(Math.min(JUMP.max, JUMP.base + JUMP.perSquare * r.squares), 6);
+  });
+  it('goes straight, and slower, from one off the lanes; and to one off them', () => {
+    for (const r of [routeBetween(lost.id, 'coruscant'), routeBetween('coruscant', lost.id), routeBetween(lost.id, on.id)]) {
+      expect(r.onLane).toBe(false);
+      expect(r.pts).toHaveLength(2);
+      expect(r.lanes).toEqual([]);
+      expect(jumpTime(r)).toBeCloseTo(Math.min(JUMP.max, (JUMP.base + JUMP.perSquare * r.squares) * JUMP.offLane), 6);
+    }
+    expect(viaLanes(routeBetween(lost.id, 'coruscant'))).toMatch(/^off the lanes/);
+  });
+  it('times a jump with no route by the distance alone: anything with a place will do', () => {
+    expect(jumpSeconds({ pos: [0, 0] }, { pos: [3, 4] })).toBeCloseTo(2.6, 9);
+    expect(jumpSeconds({ pos: [0, 0] }, { pos: [30, 0] })).toBe(4.2);
+    expect(jumpSeconds(on, lost)).toBeGreaterThan(1.8);
+    expect(jumpSeconds(null, lost)).toBe(2.4);
   });
 });
 

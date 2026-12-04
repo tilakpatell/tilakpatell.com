@@ -7,10 +7,11 @@ import { resetWar, warTally } from './warState';
 import { shotAt } from '../universe/shipPowers';
 import { createSaves } from '../../runtime/saves';
 
-// a moment in the first campaign with a battle on at its first front, a minute in
+// a moment in the first campaign with a battle on at Coruscant, one of its first fronts, a minute in (the first of them till
+// Sorgan went to the atlas's Q-17 and the war's links with it: Endor's is first now, its first stage fought on the moon)
 const MS = GCW.start + 24 * 60e3 + 60e3;
 const STATE = history('gcw', 0, MS, () => 0);
-const FRONT_ID = STATE.fronts[0];
+const FRONT_ID = STATE.fronts.find((id) => id === 'coruscant');
 const QUIET_ID = Object.keys(STATE.owner).find((id) => !STATE.fronts.includes(id) && !STATE.attacks.some((a) => a.sys === id));
 const sworn = (side) => {
   const a = side ? swear(readAllegiance(null, { now: MS }), side, MS) : readAllegiance(null, { now: MS });

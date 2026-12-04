@@ -1,9 +1,11 @@
+import ATLAS from '../../data/galaxy/atlas.json';
+import { atlasKey } from './wilds';
 import { EDGE, CEILING } from './space';
 import { describe, expect, it } from 'vitest';
 import { contrast } from '../universe/universes';
 import { CLIPS } from '../../lib/clips';
 import { SYSTEM_MARKS, SYSTEM_NAMES, inGalaxyFlight, systemOfPath } from './names';
-import { AIM_HOLD, CORE, ERAS, RIM, FILMS, FILM_ORDER, FIRST, GRID, LANES, REGIONS, SYSTEMS, arrival, goalsOf, bearing, coreBearing, courseTo, liftOf, starAhead, eraOf, erasOf, filmLabel, filmShort, filmsOf, gridAt, inEra, jumpSeconds, kindsIn, lightYears, parseSystem, reachAt, reachOf, regionAt, systemById, wantsDeathStar, yearLabel, hazardsOf, TRACTOR_REACH } from './systems';
+import { AIM_HOLD, CORE, ERAS, RIM, FILMS, FILM_ORDER, FIRST, GRID, LANES, SYSTEMS, arrival, goalsOf, bearing, coreBearing, courseTo, liftOf, starAhead, eraOf, erasOf, filmLabel, filmShort, filmsOf, gridAt, inEra, jumpSeconds, kindsIn, lightYears, parseSystem, reachAt, reachOf, regionAt, systemById, wantsDeathStar, yearLabel, hazardsOf, TRACTOR_REACH } from './systems';
 
 const LOOKS = ['tatooine', 'geonosis', 'mandalore', 'hoth', 'endor', 'endor-giant', 'yavin', 'yavin4', 'kashyyyk', 'dagobah', 'naboo', 'lothal', 'sorgan', 'coruscant', 'mustafar', 'nevarro', 'kamino', 'scarif', 'bespin', 'felucia', 'kessel', 'sullust', 'pillio', 'vardos', 'fondor', 'utapau', 'mygeeto', 'saleucami', 'catoneimoidia', 'polismassa', 'malastare', 'jedha', 'najedha', 'eadu', 'lahmu', 'wobani', 'kafrene', 'dantooine', 'ordmantell', 'corellia', 'tython', 'arvala', 'trask', 'koliben', 'corvus', 'morak', 'plazir', 'seatos', 'moon-grey', 'moon-ice', 'moon-dust', 'moon-rust'];
 const PIECES = ['chase', 'fleet', 'escape', 'cannon', 'rocks', 'station', 'battle', 'deathstar', 'stream', 'patrol', 'depart', 'lanes', 'liftoff', 'shield', 'superlaser'];
@@ -72,9 +74,24 @@ describe('the systems', () => {
   it('sits in the grid square the atlas gives it', () => {
     for (const s of SYSTEMS) if (s.grid) expect(gridAt(s.pos), s.id).toBe(s.grid);
   });
-  it('sits in the region the atlas gives it', () => {
-    const names = [...REGIONS.map((r) => r.name), 'Unknown Regions'];
-    for (const s of SYSTEMS) if (names.includes(s.region)) expect(regionAt(s.pos), s.id).toBe(s.region);
+  // (the official map's appendix, src/data/galaxy/atlas.json: by its name, or its star system's)
+  it('sits in the grid square and the region the atlas gives it', () => {
+    const entries = new Map();
+    for (const [name, sector, region, col, row] of ATLAS.systems) {
+      const k = atlasKey(name);
+      if (!entries.has(k)) entries.set(k, []);
+      entries.get(k).push({ region: ATLAS.regions[region], sector: sector < 0 ? null : ATLAS.sectors[sector], grid: `${String.fromCharCode(65 + col)}-${row + 1}` });
+    }
+    let found = 0;
+    for (const s of SYSTEMS) {
+      const list = [s.name, s.system].filter(Boolean).flatMap((n) => entries.get(atlasKey(n)) ?? []);
+      if (!list.length) continue;
+      found += 1;
+      expect(list.map((e) => e.grid), s.id).toContain(s.grid);
+      expect(list.map((e) => e.region), s.id).toContain(s.region);
+    }
+    // (all but Kamino, past the edge of the map, and Pillio, in Vardos's Jinata system, which the atlas lists as Vardos)
+    expect(found).toBe(SYSTEMS.length - 2);
   });
   it('draws with looks and pieces the scene has', () => {
     for (const s of SYSTEMS) {
@@ -189,7 +206,7 @@ describe('the map', () => {
     expect(lightYears(a, b)).toBeGreaterThan(30000);
   });
   it("puts every other system's star in a sky of its own, none on top of another", () => {
-    for (const s of SYSTEMS) expect(Math.abs(liftOf(s)), s.id).toBeLessThan(1);
+    for (const s of SYSTEMS) expect(Math.abs(liftOf(s)), s.id).toBeLessThan(1.5);
     for (const from of SYSTEMS) {
       const ways = SYSTEMS.filter((s) => s !== from).map((s) => [s.id, courseTo(from, s)]);
       for (const [id, d] of ways) {

@@ -27,7 +27,7 @@ const crashInto = flag('--crash', 'breakingbad');
 const phone = args.includes('--phone');
 const out = process.env.OUT ?? '.';
 const base = process.env.BASE ?? 'http://localhost:5173';
-const URL = `${base}/?quality=${phone ? 'low' : 'mid'}#/universe`;
+const URL = `${base}/?universe=on&quality=${phone ? 'low' : 'mid'}#/universe`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [];
 let failed = 0;

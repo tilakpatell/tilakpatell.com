@@ -20,7 +20,7 @@ const out = process.env.OUT ?? '.';
 const W = Number(process.env.W ?? 960);
 const H = Number(process.env.H ?? 540);
 const Q = process.env.Q ?? 'low';
-const URL = `http://localhost:5173/?quality=${Q}#/avengers`;
+const URL = `http://localhost:5173/?universe=on&quality=${Q}#/avengers`;
 const chrome = process.env.CHROME ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const browser = await chromium.launch({ executablePath: chrome, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [];

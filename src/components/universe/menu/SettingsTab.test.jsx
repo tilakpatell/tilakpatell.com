@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { resetHandheld } from '../../../lib/handheld';
+import { CONTROLS } from '../../../lib/video.js';
 import SettingsTab from './SettingsTab';
 import { DEFAULTS } from '../controls';
 
@@ -7,12 +10,25 @@ const ACTS = [
   { label: 'Change view', note: 'the cockpit, or behind the ship', run: () => {} },
   { label: 'Rick’s portal gun', note: 'a portal ahead', run: () => {} },
 ];
-const tab = (props) => renderToStaticMarkup(<SettingsTab controls={null} onControls={null} onLeave={() => {}} {...props} />);
-// (the page's answer to a media query: a touch screen's, or a desktop's)
-const pointer = (coarse, kept = {}) => vi.stubGlobal('window', { matchMedia: (q) => ({ matches: /pointer:\s*coarse/.test(q) ? coarse : false, addEventListener() {}, removeEventListener() {} }), localStorage: { getItem: (key) => kept[key] ?? null, setItem() {}, removeItem() {} } });
+const tab = (props = {}) => renderToStaticMarkup(<MemoryRouter><SettingsTab {...props} /></MemoryRouter>);
+const pointer = (coarse, kept = {}, search = '') => vi.stubGlobal('window', {
+  location: { search, hash: '' },
+  screen: coarse ? { width: 390, height: 844 } : { width: 1280, height: 720 },
+  matchMedia: (q) => ({ matches: /pointer:\s*coarse/.test(q) && coarse, addEventListener() {}, removeEventListener() {} }),
+  localStorage: { getItem: (key) => kept[key] ?? null, setItem() {}, removeItem() {} },
+});
+
+// Scope the chosen radio to its own setting: many different rows offer “Off”.
+function selected(html, label) {
+  const group = html.split(`role="radiogroup" aria-label="${label}"`)[1]?.split('</div>')[0];
+  return group?.match(/<button[^>]*aria-checked="true"[^>]*>([^<]+)<\/button>/)?.[1];
+}
 
 describe('the flight menu’s Settings tab', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetHandheld();
+  });
 
   it('has what the thumbs gave up on a touch screen: the view and the portal gun, each a button', () => {
     pointer(true);
@@ -20,6 +36,14 @@ describe('the flight menu’s Settings tab', () => {
     expect(html).toContain('In flight');
     expect(html).toContain('Change view');
     expect(html).toContain('Rick’s portal gun');
+  });
+
+  it('explains the phone’s 3D default and the opt-in universe setting', () => {
+    pointer(true);
+    expect(tab()).toContain('Auto keeps a phone’s pages flat');
+    resetHandheld();
+    pointer(true, {}, '?universe=on');
+    expect(tab()).toContain('Auto draws in 3D wherever the browser can');
   });
 
   it('leaves them out with a keyboard, which has their keys, and when there are none', () => {
@@ -30,41 +54,47 @@ describe('the flight menu’s Settings tab', () => {
     expect(tab({ acts: [] })).not.toContain('In flight');
   });
 
-  it('draws the kept universe graphics values before Flying, with no need to open the global settings', () => {
+  it('draws every available video control, sound, motion, data and device settings in the tab itself', () => {
+    pointer(false);
+    const html = tab();
+    for (const control of CONTROLS.filter((c) => !c.shown || c.shown())) {
+      const label = control.kind === 'choice' ? `role="radiogroup" aria-label="${control.label}"` : `>${control.label}</label>`;
+      expect(html).toContain(label);
+    }
+    for (const label of ['Render resolution', 'Motion', 'Everything', 'Music', 'Voices', 'Ask before a big download', 'About this device', 'Flying']) {
+      expect(html).toContain(label);
+    }
+    expect(html).not.toContain('role="dialog"');
+    expect(html).not.toContain('Quality, sound levels and this device');
+  });
+
+  it('opens with the pilot’s kept picture, sound and data preferences', () => {
     pointer(true, {
       'tp-sharpness': '1.5',
       'tp-video': JSON.stringify({ v: 1, universeResolution: 'fixed', universeBlur: 'full', universeDefocus: 'low', universeBloom: 'off' }),
+      'tp-voices': 'off',
+      'tp-ask-download': 'off',
     });
-    const html = tab({ universeGraphics: true });
-    const labels = ['Universe graphics', 'Render resolution', 'Resolution scaling', 'Flight motion blur', 'Corner blur', 'Bloom intensity'];
-    for (const label of labels) expect(html).toContain(label);
-    expect(html.indexOf('Universe graphics')).toBeLessThan(html.indexOf('Flying'));
-    expect(html).toContain('150%');
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Fixed<\/button>/);
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Full<\/button>/);
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Low<\/button>/);
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Off<\/button>/);
-  });
-
-  it('keeps the full settings link without universe controls in other worlds', () => {
-    pointer(false);
-    expect(tab()).not.toContain('Render resolution');
-    expect(tab()).toContain('Quality, sound levels and this device');
+    const html = tab();
+    expect(html).toContain('aria-valuetext="150%"');
+    for (const [label, value] of [['Resolution scaling', 'Fixed'], ['Flight motion blur', 'Full'], ['Corner blur', 'Low'], ['Bloom intensity', 'Off'], ['Voices', 'Off'], ['Ask before a big download', 'Just load']]) {
+      expect(selected(html, label)).toBe(value);
+    }
   });
 
   it('offers direct jumps and optional hops while flying the universe map', () => {
     pointer(false);
     const props = { controls: DEFAULTS, onControls() {} };
     expect(tab(props)).not.toContain('Long jumps');
-    const direct = tab({ ...props, universeGraphics: true });
+    const direct = tab({ ...props, longJumps: true });
     expect(direct).toContain('Long jumps');
     expect(direct).toMatch(/aria-pressed="true"[^>]*>Direct<\/button>/);
-    const hops = tab({ ...props, controls: { ...DEFAULTS, longJump: 'hops' }, universeGraphics: true });
+    const hops = tab({ ...props, controls: { ...DEFAULTS, longJump: 'hops' }, longJumps: true });
     expect(hops).toMatch(/aria-pressed="true"[^>]*>Hops<\/button>/);
   });
 
   it('names the preset default separately from explicit display percentages', () => {
     pointer(false);
-    expect(tab({ universeGraphics: true })).toContain('aria-valuetext="Preset default"');
+    expect(tab()).toContain('aria-valuetext="Preset default"');
   });
 });

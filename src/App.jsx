@@ -27,6 +27,10 @@ import WorldGate from './components/worlds/WorldGate';
 import Ambience from './components/ambience/Ambience';
 import { categoryAt, isFeedMove } from './components/feed/feed';
 import SettingsHost from './components/settings/SettingsHost';
+// a phone gets the classic site, and a card for the universe (lib/handheld)
+import Handheld from './components/handheld/Handheld';
+import { bigScreenOnly } from './components/handheld/rules';
+import { handheld } from './lib/handheld';
 
 // Feed.jsx, named in full: feed.js sits beside it, and a case-blind disk
 // (Windows, macOS) would pick that
@@ -91,25 +95,29 @@ function ScrollToTop() {
   // a load or a reload has was === pathname, so its scroll is as before
   const was = useRef(pathname);
   const hq = was.current !== pathname && inHq(pathname) && inHq(was.current);
+  // and so is a phone's trip to the universe and straight back, to the page
+  // it was on (components/handheld)
+  const away = handheld() && (bigScreenOnly(pathname) || bigScreenOnly(was.current));
   // a link to one role (/experience/aws) lands on that role, not the top
-  const top = !hq && !feed && !search.includes('role=') && !/^\/(experience|universe)\/[^/]+$/.test(pathname);
+  const top = !hq && !feed && !away && !search.includes('role=') && !/^\/(experience|universe)\/[^/]+$/.test(pathname);
   // Both only on a new path, read through a ref: a page's own search params
   // (a filter, a tab) change neither. As dependencies, a filter picked after
   // the feed had moved the address flipped them, which threw the visitor to
   // the top of the feed (the page it started on) and stopped the page's music.
-  const now = useRef({ top, feed, hq });
-  now.current = { top, feed, hq };
+  const now = useRef({ top, feed, hq, away });
+  now.current = { top, feed, hq, away };
   useEffect(() => {
     if (now.current.top) window.scrollTo(0, 0);
   }, [pathname]);
   // a page's music and lines stop when you leave it
   useEffect(() => {
-    if (!now.current.feed && !now.current.hq) import('./lib/clips').then((c) => c.stopPageClips());
+    if (!now.current.feed && !now.current.hq && !now.current.away) import('./lib/clips').then((c) => c.stopPageClips());
   }, [pathname]);
   // every page shown, the feed's included, for the guide's checklist: the
   // page, and its guide's key when that's another (a place in a world ticks
   // the world's things; a project still ticks its own)
   useEffect(() => {
+    if (handheld() && bigScreenOnly(pathname)) return;
     // ('/' is the front door, which may be the map or send you to /home: not a visit to the map)
     const key = pathname === '/' ? null : guideKeyFor(pathname);
     let list = addVisited(local.get(VISITED_KEY, []), pathname);
@@ -278,7 +286,8 @@ function Shell() {
   useEffect(() => {
     const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1500));
     const cancelIdle = window.cancelIdleCallback || clearTimeout;
-    if (firstPage.current !== '/universe') {
+    // (a phone's front door is the home page: components/handheld)
+    if (firstPage.current !== '/universe' || handheld()) {
       const id = idle(fetchPages);
       return () => cancelIdle(id);
     }
@@ -322,6 +331,7 @@ function Shell() {
         {/* (every feed page shares a page key, so it's the path that lets the nav's links clear an error) */}
         <ErrorBoundary resetKey={pathname}>
           <Suspense fallback={<div className="min-h-[100svh]" data-fallback />}>
+            <Handheld pathname={pathname}>
             <div key={page} className="page-enter">
               {/* a world on a phone (or with Data Saver, or short of space) asks before it downloads its 3D */}
               <WorldGate pathname={pathname}>
@@ -371,6 +381,7 @@ function Shell() {
               </Routes>
               </WorldGate>
             </div>
+            </Handheld>
           </Suspense>
         </ErrorBoundary>
       </main>
@@ -381,7 +392,7 @@ function Shell() {
       <Lightspeed />
       <PaletteHost />
       <SettingsHost />
-      <Launch />
+      {!handheld() && <Launch />}
     </OnlineProvider>
     </SkillsProvider>
     </EconomyProvider>

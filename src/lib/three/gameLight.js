@@ -153,10 +153,34 @@ export function gameSite(site, light, state, rate = undefined) {
   if (!d || !site) return site;
   const suns = site.sky?.suns ?? [];
   const sky = { ...site.sky, ...defined({ zenith: d.sky.zenith, horizon: d.sky.horizon, hazeColor: d.sky.hazeColor }) };
-  if (d.sky.suns[0]) sky.suns = [{ ...suns[0], ...d.sky.suns[0] }, ...suns.slice(1)];
+  // (the game says where the first sun is; a second, Tatooine's, goes with
+  // it, as far from it and the same way round as the site had them, so the
+  // pair stays a pair)
+  if (d.sky.suns[0]) sky.suns = [{ ...suns[0], ...d.sky.suns[0] }, ...suns.slice(1).map((s) => (suns[0] ? { ...s, ...carried(suns[0], d.sky.suns[0], s) } : s))];
   const fog = { ...site.fog, ...defined({ color: d.fog.color }) };
   if (d.fog.density !== undefined) fog.density = Math.max(site.fog?.density ?? 0, d.fog.density);
   return { ...site, sky, light: { ...site.light, ...defined(d.light) }, fog, gameLit: d };
+}
+
+// Where a sun at { az, el } goes when the sun `from` is moved to `to`: turned
+// by the one turn that takes `from`'s direction to `to`'s (skyDome.js's
+// dirOf: x east of north by az, y up), so its angle from the first, and which
+// side of it it's on, are kept. Pure.
+const dirAt = ({ az, el }) => [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)];
+export function carried(from, to, sun) {
+  const a = dirAt(from);
+  const b = dirAt(to);
+  const v = dirAt(sun);
+  const k = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const sin = Math.hypot(...k);
+  const cos = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  if (sin < 1e-9) return { az: sun.az, el: sun.el };
+  const u = k.map((x) => x / sin);
+  // (Rodrigues: v cos θ + (u × v) sin θ + u (u · v)(1 − cos θ))
+  const uv = u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  const ux = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const w = [0, 1, 2].map((i) => v[i] * cos + ux[i] * sin + u[i] * uv * (1 - cos));
+  return { az: round(Math.atan2(w[0], w[2])), el: round(Math.asin(Math.max(-1, Math.min(1, w[1])))) };
 }
 
 // The cube map's faces in three.js's order and frame: for a texel at (u, v)

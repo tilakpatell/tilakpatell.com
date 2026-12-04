@@ -21,7 +21,7 @@ import { endlessMode } from './lib/navmap-endless.mjs';
 const out = process.env.OUT ?? '.';
 const only = process.argv[2];
 const BASE = (process.env.BASE ?? 'http://localhost:5173').replace(/\/$/, '');
-const URL = `${BASE}/?quality=${process.env.QUALITY ?? 'low'}#/universe`;
+const URL = `${BASE}/?universe=on&quality=${process.env.QUALITY ?? 'low'}#/universe`;
 const run = (m) => !only || only === m;
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? process.env.CHROMIUM ?? '/opt/google/chrome/chrome', args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const errors = [];
