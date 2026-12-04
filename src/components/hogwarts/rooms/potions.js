@@ -19,7 +19,7 @@ import { createJars } from './parts/shelves';
 import { figure } from '../cast/figures';
 import { instanced } from './kit';
 import { PROFILES, course } from './parts/stone';
-import { bookpile, candlestick, sconce } from './common/dress';
+import { bookpile, candlestick, picture, sconce } from './common/dress';
 import { cresset } from './hallShell';
 
 const W = 8;
@@ -157,6 +157,9 @@ export default commonRoom({
     kit.add('ashlar', course(PROFILES.string, L * 2), { at: [W, H - 0.2, -L], ry: -Math.PI / 2 });
     kit.add('ashlar', course(PROFILES.string, L * 2), { at: [-W, H - 0.2, L], ry: Math.PI / 2 });
     const torches = [-1, 1].map((sd) => ({ at: [sd * (W - 0.75), 2.7, 6.2], side: sd }));
+    // plates of what goes into a potion, either side of the board and of the door
+    for (const x of [-6.7, -3.3, 3.3, 6.7]) picture(kit, { at: [x, 2.2, -L + 0.07], ry: 0, w: 0.85, h: 1.15, kinds: ['botany', 'creature'], frame: 'ebony' });
+    for (const x of [-6.3, -2.6, 2.6, 6.3]) picture(kit, { at: [x, 2.2, L - 0.07], ry: Math.PI, w: 0.85, h: 1.15, kinds: ['botany', 'creature'], frame: 'ebony' });
     for (const c of torches) cresset(kit, c);
     const tapers = [...[-5.2, 5.2].map((x) => sconce(kit, { at: [x, 2.4, -L + 0.06], ry: 0 })), ...[-4, 4].map((x) => sconce(kit, { at: [x, 2.4, L - 0.06], ry: Math.PI })), candlestick(kit, { at: [1.0, 0.86, -8.9], mat: 'pewter' }), candlestick(kit, { at: [-1.1, 0.86, -8.95], h: 0.3, mat: 'pewter' })];
     const herb = [kit.paint('#5a6a34', { rough: 1 }), kit.paint('#7a6a3a', { rough: 1 }), kit.paint('#4a4a2a', { rough: 1 })];

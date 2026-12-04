@@ -21,17 +21,21 @@ export const CRAG = { top: 58, wide: 300, deep: 170 };
 
 // The towers: [x, z] on the crag's top, a radius, how tall the wall goes
 // above the crag, and its cap (a slate cone, a pyramid on a square one, or a
-// ring of battlements). The Astronomy Tower stands highest; the Grand
-// Staircase's square tower behind the hall; Gryffindor's on the right of
-// the middle; the clock tower to the right with its face lit.
+// ring of battlements); `foot`, where a tower is rooted down the crag's face
+// instead (metres over the water). The Astronomy Tower stands highest by far,
+// off the middle at the back on the left, a needle over everything; the
+// Grand Staircase's square tower behind the hall; Gryffindor's a squat drum
+// on the right of the middle; the clock tower to the right with its face
+// lit; and bastions down the cliff, so the school steps down its rock.
 export const PLAN = [
   { kind: 'tower', name: 'west', at: [-138, 6], r: 7, h: 44, cap: 'cone', capH: 20 },
   { kind: 'tower', name: 'west keep', at: [-112, -18], r: 7, h: 34, square: true, cap: 'battlement' },
   { kind: 'hall', name: 'Great Hall', at: [-62, 4], w: 74, d: 24, h: 26, roof: 17, windows: 7, tall: 10 },
   { kind: 'tower', name: 'Grand Staircase', at: [-58, -36], r: 10, h: 62, square: true, cap: 'pyramid', capH: 18 },
-  { kind: 'tower', name: 'Ravenclaw', at: [-96, -48], r: 8, h: 56, cap: 'cone', capH: 24 },
-  { kind: 'tower', name: 'Gryffindor', at: [-8, 2], r: 9, h: 50, cap: 'cone', capH: 22 },
-  { kind: 'tower', name: 'Astronomy', at: [24, -22], r: 7.5, h: 94, cap: 'cone', capH: 24, gallery: true },
+  { kind: 'tower', name: 'Ravenclaw', at: [-82, -14], r: 6, h: 52, cap: 'cone', capH: 22 },
+  { kind: 'tower', name: 'Gryffindor', at: [-8, 2], r: 10, h: 40, cap: 'cone', capH: 20 },
+  { kind: 'tower', name: 'Astronomy', at: [-100, -44], r: 7.5, h: 100, cap: 'cone', capH: 36, gallery: true },
+  { kind: 'tower', name: 'Headmaster', at: [26, -30], r: 6.5, h: 66, cap: 'cone', capH: 22 },
   { kind: 'hall', name: 'the classrooms', at: [58, 2], w: 42, d: 20, h: 24, roof: 11, windows: 6, tall: 4, rows: 2 },
   { kind: 'tower', name: 'clock', at: [92, -8], r: 7, h: 46, square: true, cap: 'pyramid', capH: 14, face: true },
   { kind: 'tower', name: 'east', at: [124, 10], r: 6, h: 30, cap: 'cone', capH: 15 },
@@ -39,6 +43,9 @@ export const PLAN = [
   { kind: 'tower', name: 'Hufflepuff', at: [70, -46], r: 6, h: 36, cap: 'cone', capH: 15 },
   // the turrets at the corners
   ...[[-128, 30], [-84, 30], [-26, 30], [10, 32], [78, 32], [110, 30], [-30, -56], [48, -52]].map(([x, z], i) => ({ kind: 'tower', name: `turret ${i + 1}`, at: [x, z], r: 3, h: 14 + (i % 3) * 4, cap: 'cone', capH: 8 })),
+  // the bastions rooted down the cliff, under the Great Hall and the classrooms
+  { kind: 'tower', name: 'west bastion', at: [-74, 78], foot: 26, r: 8, h: 40, cap: 'battlement' },
+  { kind: 'tower', name: 'east bastion', at: [40, 80], foot: 20, r: 6, h: 50, cap: 'cone', capH: 16 },
   // the curtain wall along the crag's edge, and the hall behind the classrooms
   { kind: 'wall', at: [-133, 30], to: [-82, 30], h: 12 },
   { kind: 'wall', at: [-82, 30], to: [-26, 32], h: 12 },
@@ -53,7 +60,7 @@ export const PLAN = [
 ];
 
 // how far it reaches across and how high its highest point is (the Astronomy Tower's cone)
-export const SIZE = { wide: 560, tall: CRAG.top + 94 + 24 };
+export const SIZE = { wide: 560, tall: CRAG.top + 100 + 36 };
 
 // a seeded random (mulberry32), so the castle is the same for everyone
 function rng(seed) {
@@ -149,9 +156,11 @@ export function castleParts({ seed = 7 } = {}) {
   for (const p of PLAN) {
     const [x, z] = p.at;
     if (p.kind === 'tower') {
+      // (a tower rooted down the cliff stands from its foot; the rest from the crag's top)
+      const Y0 = p.foot ?? Y;
       const body = p.square ? new THREE.BoxGeometry(p.r * 2, p.h, p.r * 2) : new THREE.CylinderGeometry(p.r, p.r * 1.06, p.h, p.r > 5 ? 14 : 8);
-      add(body.translate(x, Y + p.h / 2, z), 'stone', stone());
-      const top = Y + p.h;
+      add(body.translate(x, Y0 + p.h / 2, z), 'stone', stone());
+      const top = Y0 + p.h;
       if (p.cap === 'cone') add(new THREE.ConeGeometry(p.r * 1.18, p.capH, p.r > 5 ? 14 : 8).translate(x, top + p.capH / 2, z), 'roof', SLATE);
       if (p.cap === 'pyramid') add(new THREE.ConeGeometry(p.r * 1.5, p.capH, 4).rotateY(Math.PI / 4).translate(x, top + p.capH / 2, z), 'roof', SLATE);
       if (p.cap === 'battlement') {
@@ -175,7 +184,7 @@ export function castleParts({ seed = 7 } = {}) {
         // (on a square tower, the window sits on the face it looks out of)
         const [wx, wz] = p.square ? (Math.abs(nx) > Math.abs(nz) ? [x + Math.sign(nx) * reach, z] : [x, z + Math.sign(nz) * reach]) : [x + nx * reach, z + nz * reach];
         const [fx, fz] = p.square ? (Math.abs(nx) > Math.abs(nz) ? [Math.sign(nx), 0] : [0, Math.sign(nz)]) : [nx, nz];
-        lit(pane([wx, Y + 4 + k * ((p.h - 8) / rows), wz], fx, fz, p.r > 4 ? 1.4 : 0.9, p.r > 4 ? 2.6 : 1.6));
+        lit(pane([wx, Y0 + 4 + k * ((p.h - 8) / rows), wz], fx, fz, p.r > 4 ? 1.4 : 0.9, p.r > 4 ? 2.6 : 1.6));
       }
     } else if (p.kind === 'hall') {
       add(new THREE.BoxGeometry(p.w, p.h, p.d).translate(x, Y + p.h / 2, z), 'stone', stone());

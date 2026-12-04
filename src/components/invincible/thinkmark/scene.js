@@ -20,6 +20,7 @@ import { CHAPTERS, PORTAL, QUAKE, RINGS, bossTell, city, lockTarget } from './ru
 import { buildTown } from './town';
 import { CAST, asset } from '../cast';
 import { LOOK as ART } from './look';
+import { easeView, eyesPose, hidden, mixPose } from '../../../lib/viewMode';
 const FOV = 62;
 const YELLOW = 0xffd23a;
 const FLAX = 0xd04dff;
@@ -160,9 +161,9 @@ export async function create(rt, { onSlow } = {}) {
   await setChapter(0);
 
   // ── the camera: behind Mark, toward what he's fighting ──
-  const cam = { yaw: Math.PI, pitch: -0.12, dist: 7.5, speed: 0, manual: 0, ready: false, pos: new THREE.Vector3(), at: new THREE.Vector3() };
+  const cam = { yaw: Math.PI, pitch: -0.12, dist: 7.5, speed: 0, manual: 0, ready: false, pos: new THREE.Vector3(), at: new THREE.Vector3(), k: 0 };
   const look3 = (yaw, pitch) => new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-  function placeCamera(g, dt) {
+  function placeCamera(g, dt, first = false) {
     const m = g.mark;
     const P = V(m.p);
     const speed = Math.hypot(...m.v);
@@ -173,12 +174,14 @@ export async function create(rt, { onSlow } = {}) {
       // over his shoulder, at what he's fighting
       const d = V(lock.p).sub(P);
       const yaw = Math.atan2(d.x, d.z);
-      const pitch = clamp(Math.atan2(d.y, Math.hypot(d.x, d.z)) * 0.55 - 0.14, -0.85, 0.7);
+      // (out of his eyes, straight at him: there's no shoulder to look over)
+      const rise = Math.atan2(d.y, Math.hypot(d.x, d.z));
+      const pitch = clamp(first ? rise : rise * 0.55 - 0.14, -0.85, 0.7);
       const rate = cam.manual > 0 ? 0.6 : 3.2;
       cam.yaw += angle(yaw - cam.yaw) * (1 - Math.exp(-rate * dt));
       cam.pitch = damp(cam.pitch, pitch, rate, dt);
-    } else if (speed > 7 && cam.manual <= 0) {
-      // behind where he's going
+    } else if (speed > 7 && cam.manual <= 0 && !first) {
+      // behind where he's going (out of his eyes the look is yours, and his foe's)
       const yaw = Math.atan2(m.v[0], m.v[2]);
       cam.yaw += angle(yaw - cam.yaw) * (1 - Math.exp(-1.8 * dt));
       const pitch = clamp(Math.atan2(m.v[1], Math.hypot(m.v[0], m.v[2])) * 0.5 - 0.1, -0.7, 0.6);
@@ -206,6 +209,16 @@ export async function create(rt, { onSlow } = {}) {
     camera.position.copy(cam.pos);
     camera.up.set(0, 1, 0);
     camera.lookAt(cam.at);
+    // out of his own eyes (V, lib/viewMode): the blend from behind him to his
+    // eyes (1.6 up, where the others look for them), where he isn't drawn;
+    // locked on, they turn to who he's fighting as the camera behind him does
+    cam.k = easeView(cam.k, first, dt);
+    mark.holder.visible = !hidden(cam.k);
+    if (cam.k > 0) {
+      const to = mixPose({ pos: cam.pos.toArray(), look: cam.at.toArray() }, eyesPose([m.p[0], m.p[1] + 1.6, m.p[2]], cam.yaw, cam.pitch), cam.k);
+      camera.position.fromArray(to.pos);
+      camera.lookAt(to.look[0], to.look[1], to.look[2]);
+    }
     feel.setBaseFov(FOV + clamp((cam.speed - 28) / 36, 0, 1) * 9);
     feel.update(dt, camera);
     engine.setShadowBox(P, 46, 300);
@@ -352,7 +365,7 @@ export async function create(rt, { onSlow } = {}) {
   // ── a frame ──
   let time = 0;
   let mode = null;
-  function render(g, dt) {
+  function render(g, dt, first = false) {
     time += dt;
     const id = CHAPTERS[g.chapter].id;
     if (mode !== id) {
@@ -451,7 +464,7 @@ export async function create(rt, { onSlow } = {}) {
     // the spires' lights blink
     town.beacons.material.color.copy(hot(0xff2a2a, Math.sin(time * 2.4) > 0.2 ? 3 : 0.4));
 
-    placeCamera(g, dt);
+    placeCamera(g, dt, first);
     vfx.update(dt, camera, engine.size.h);
     engine.render();
   }

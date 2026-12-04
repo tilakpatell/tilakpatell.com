@@ -15,6 +15,8 @@ import ResumeCard from '../components/middleearth/road/ResumeCard';
 import DeedCard from '../components/middleearth/road/DeedCard';
 import Said from '../components/middleearth/road/Said';
 import { nameOf, saidFor } from '../components/middleearth/road/talk';
+import { ROOM } from '../components/middleearth/road/riders.rules';
+import { useTravellers } from '../components/middleearth/shared/travellers';
 import { TALES } from '../components/middleearth/road/stages/tales';
 import { MAP, bookPageForStage } from '../components/middleearth/redbook/routes';
 import '@fontsource/cinzel/600.css';
@@ -23,6 +25,8 @@ import '../styles/lazy/road.css';
 
 const TITLE_FOR = 7000; // ms a stage’s card stays (its tale to read)
 const FIRST_FOR = 10000; // the Road’s own card, which says how to walk it
+// (the Menu's players line, in the Road's words)
+const RIDERS_LORE = { off: 'Go online, and see the others riding the Road: each a pale traveller on the verge, their name over them', on: 'Everyone else on this stage of the Road: open your party to invite them, chat or say a quick line' };
 
 // The Road through Middle-earth (/middle-earth/road, ?at=moria): one ride
 // from Bag End to the Grey Havens on the world runtime, and the HUD over
@@ -85,6 +89,13 @@ export default function TheRoad() {
   }, [navigate, unlock]);
   const { host, status, rt } = useWorld(roadModule, { props, onEvent });
   const api = useCallback(() => (rt?.current?.module === roadModule ? rt.current.world : null), [rt]);
+  // the others riding the Road now: the room is held here, and the world
+  // sends your step into it and draws them (road/riders.js)
+  const trav = useTravellers('road', status === 'on', ROOM);
+  const travRef = trav.ref;
+  useEffect(() => {
+    if (status === 'on') api()?.online?.(() => travRef.current);
+  }, [status, api, travRef]);
 
   useEffect(() => {
     if (!title) return undefined;
@@ -136,7 +147,7 @@ export default function TheRoad() {
           }
           tools={
             <div ref={menu}>
-              <Menu className="road-menu" way={wayOut(pathname)}>
+              <Menu className="road-menu" way={wayOut(pathname)} players={{ available: trav.available, on: trav.on, count: trav.count, allies: trav.allies, onJoin: trav.join }} noun="riders" lore={RIDERS_LORE}>
                 {!reduced && (
                   <MenuItem keep aria-pressed={clock.auto} onClick={() => api()?.setAuto(!clock.auto)}>
                     Let the road walk itself · {clock.auto ? 'on' : 'off'}

@@ -222,7 +222,7 @@ export function legOf(ship, id, pose = null) {
 }
 
 export const KINDS = [
-  { id: 'all', name: 'Everywhere' },
+  { id: 'all', name: 'All' },
   { id: 'station', name: 'Stations' },
   { id: 'world', name: 'Worlds' },
   { id: 'wonder', name: 'Wonders' },

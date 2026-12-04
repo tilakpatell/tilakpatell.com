@@ -303,8 +303,14 @@ describe('an inspector', () => {
     expect(seen.shots).toHaveLength(0);
   });
 
-  it('finds a ship with heat on it wanted: it calls its friends in and fights you itself, on the guns', () => {
-    const seen = meet(law(), { at: { x: 0, y: 0, z: -40 }, seconds: 20, world: () => ({ heat: 5 }) });
+  it('lets a ship go that has only been in fights: what it has shot down is no business of a scan', () => {
+    const seen = meet(law(), { at: { x: 0, y: 0, z: -40 }, seconds: 30, world: () => ({ heat: 50 }) });
+    expect(seen.says).toContain('clean');
+    expect(types(seen)).not.toContain('busted');
+  });
+
+  it('finds a ship with a bounty on it wanted: it calls its friends in and fights you itself, on the guns', () => {
+    const seen = meet(law(), { at: { x: 0, y: 0, z: -40 }, seconds: 20, world: () => ({ heat: 0, wanted: true }) });
     expect(seen.says).toContain('busted');
     expect(seen.says).not.toContain('clean');
     const busted = seen.events.find((e) => e.type === 'busted');

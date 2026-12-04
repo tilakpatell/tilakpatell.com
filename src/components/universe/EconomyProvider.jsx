@@ -1,7 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAchievements } from '../Achievements';
 import { local } from '../../lib/hooks';
 import { skillTaken } from './skillsTaken';
+import { WalletContext } from './useWallet';
+import { createTicker } from './walletStore';
 
 // The wallet for the whole site (economy.js), held above the pages beside
 // OnlineProvider, so the hangar, the record card and every world that pays
@@ -18,12 +20,18 @@ import { skillTaken } from './skillsTaken';
 // the skill tree's nodes taken (its provider, below this one, tells
 // skillsTaken.js).
 //
-// useEconomy() → { economy (null until it's loaded), version (bumps on
-// every change, for a render), marks() → { standing: { side: levels },
-// oath: { war, side, rank } } or null }
+// The context holds the handles only (the wallet, the market, the record),
+// the same objects from the moment they load, and a ticker that counts
+// their changes (walletStore.js). A change re-renders whoever reads it and
+// nobody else: before, the version rode in the context, so each kill
+// re-rendered every page that held the wallet, the universe map and its
+// side panel among them, whether or not they showed a credit.
+//
+// The hooks that read it are useWallet.js's: useWallet (the handles),
+// useWalletValue (one value of them) and useEconomy (the handles and a
+// version that bumps on every change, for the shop, the hangar and the menu).
 
 const SIDES = ['starwars', 'rickmorty', 'breakingbad'];
-const EconomyContext = createContext({ economy: null, market: null, record: null, version: 0, want: () => {}, marks: () => null });
 
 // One for the page visit, whoever asks first (and StrictMode's second mount
 // finds it made, rather than a second wallet writing over the first).
@@ -62,7 +70,7 @@ export default function EconomyProvider({ children }) {
   const [asks, setAsks] = useState(0);
   const [held, setHeld] = useState(null);
   const loaded = useRef(false);
-  const [version, setVersion] = useState(0);
+  const [changes] = useState(createTicker);
   const want = useCallback(() => {
     if (!loaded.current) setAsks((n) => n + 1);
   }, []);
@@ -73,6 +81,13 @@ export default function EconomyProvider({ children }) {
   useEffect(() => {
     held?.grantParts?.(unlocked);
   }, [held, unlocked]);
+  // (an achievement can open a lock: what the shop shows changes with it)
+  const opened = useRef(unlocked.length);
+  useEffect(() => {
+    if (opened.current === unlocked.length) return;
+    opened.current = unlocked.length;
+    changes.bump();
+  }, [unlocked.length, changes]);
 
   useEffect(() => {
     if (!asks) return undefined;
@@ -83,9 +98,9 @@ export default function EconomyProvider({ children }) {
         if (gone) return;
         loaded.current = true;
         setHeld(h);
-        const offWallet = h.economy.on(() => setVersion((v) => v + 1));
-        const offMarket = h.market.on(() => setVersion((v) => v + 1));
-        const offRecord = h.record.on(() => setVersion((v) => v + 1));
+        const offWallet = h.economy.on(changes.bump);
+        const offMarket = h.market.on(changes.bump);
+        const offRecord = h.record.on(changes.bump);
         off = () => (offWallet(), offMarket(), offRecord());
       },
       () => {
@@ -96,27 +111,12 @@ export default function EconomyProvider({ children }) {
       gone = true;
       off?.();
     };
-  }, [asks]);
+  }, [asks, changes]);
 
-  // (an achievement can open a lock: what the shop shows changes with it)
-  const value = useMemo(
-    () => ({ economy: held?.economy ?? null, market: held?.market ?? null, record: held?.record ?? null, version: version + unlocked.length, want, marks: () => held?.marks() ?? null }),
-    [held, version, unlocked.length, want],
-  );
-  return <EconomyContext.Provider value={value}>{children}</EconomyContext.Provider>;
+  const value = useMemo(() => ({ economy: held?.economy ?? null, market: held?.market ?? null, record: held?.record ?? null, want, marks: () => held?.marks() ?? null, changes }), [held, want, changes]);
+  return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }
 
-// useEconomy() asks for the wallet (loading it if no page has yet);
-// useEconomy({ ask: false }) only reads it if a page has already asked: the
-// link to the other pilots is up on every page, and a portfolio page
-// shouldn't fetch the wallet just to say your level (it's 1 in the hello
-// till the universe or the galaxy has opened it)
+// (the hooks are useWallet.js's; useEconomy is handed on from here too, where its readers have always found it)
 // eslint-disable-next-line react-refresh/only-export-components
-export function useEconomy({ ask = true } = {}) {
-  const ctx = useContext(EconomyContext);
-  const { want } = ctx;
-  useEffect(() => {
-    if (ask) want();
-  }, [ask, want]);
-  return ctx;
-}
+export { useEconomy } from './useWallet';

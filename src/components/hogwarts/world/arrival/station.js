@@ -13,9 +13,12 @@
 // ./steam.js the steam); the cast lane’s Express (§4.10’s props) may still
 // replace the train. The night here is the set’s own: a cold light from the
 // sky and the moon behind the train for its edges, so the lamps’ warmth has
-// something to be warm against; the lamps nearest the camera’s way are real
-// lights (the tier’s count), and every lamp and lit window lays its pool on
-// the platform whether or not it has one.
+// something to be warm against; the lamps each shot looks along are real
+// lights (the tier’s count, put at them on the cut), and every lamp and lit
+// window lays its pool on the platform whether or not it has one. What
+// stands back from the platform (the ground, the bank, the hills and the
+// pines) is lit by the night alone, no lamp reaching it, and drawn after
+// the platform and the train, so what they hide of it is never shaded.
 //
 // The set’s frame: the platform runs along +x, its edge at z 0.5, its top at
 // y 0 (the track bed below, on the −z side); Hagrid stands at its far end.
@@ -25,7 +28,7 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
-import { length, smoothstep, uv, vec3 } from 'three/tsl';
+import { length, lights as lightsOf, smoothstep, uv, vec3 } from 'three/tsl';
 import { createCrowd } from '../../cast/crowd';
 import { CROWD, figure } from '../../cast/figures';
 import { canvasTexture } from '../../../../lib/three/canvasTexture';
@@ -35,10 +38,15 @@ import { seeded, shapes, release } from './build';
 import { CARRIAGE, ENGINE, buildCarriage, buildEngine, windowsOf } from './train';
 import { HOUSE, LAMP_H, buildBench, buildCage, buildCanopy, buildFence, buildHouse, buildLamp, buildPines, buildSignBoard, buildSignal, buildTrolley, buildTrunk } from './platform';
 import { createSteam } from './steam';
+import { livery } from './livery';
 
-// how many of the lamps are real lights, nearest the camera’s way first
-const LIGHTS = { low: 1, mid: 4, high: 6, ultra: 8 };
-const LIT_FIRST = [16, 4, -20, 28, -8, -32, 40, -44];
+// how many of the lamps are real lights, and which, a shot at a time, the ones that shape it first: the
+// wide from the platform’s west end looks along it past the lamps at −20 to 16; Hagrid’s close and the
+// walk up the platform look on toward the house, the lamp at 28 behind him. (Two more, at −32 and 28 in
+// the wide, lit little anybody saw, and every light is paid for at every pixel: their pools are cards, as
+// every lamp’s is.)
+const LIGHTS = { low: 1, mid: 4, high: 4, ultra: 6 };
+const LIT_FOR = { station: [16, 4, -8, -20, 28, -32], hagrid: [16, 4, 28, -8, 40, -20] };
 
 export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
   const group = new THREE.Group();
@@ -54,6 +62,16 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   const low = tier === 'low';
   const S = shapes(K, { round: low ? 0.5 : 1 });
   const own = []; // materials made here, freed here
+  // the far set, lit by the night alone (its lights told it on the first frame, in step) and no scan worn:
+  // at night, under no lamp, neither shows
+  const farMats = [];
+  const far = (hex) => {
+    // (a standard surface still, as it was: it takes the night sky’s own light from the scene, which a Lambert would not)
+    const m = new MeshStandardNodeMaterial({ color: new THREE.Color(hex), roughness: 1, metalness: 0 });
+    own.push(m);
+    farMats.push(m);
+    return m;
+  };
   const lit = (hex, k = 0.5, o = {}) => {
     const c = new THREE.Color(hex);
     const m = new MeshStandardNodeMaterial({ color: c, emissive: c.clone().multiplyScalar(k), roughness: o.rough ?? 0.85, metalness: o.metal ?? 0 });
@@ -129,8 +147,8 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
     signBoard: K.paint('#1d3a2a', { rough: 0.6 }),
     signalRed: K.paint('#b01c18', { rough: 0.5 }),
     signalGreen: K.glow('#4dffb0', 2.2),
-    bark: K.paint('#2a2018', { rough: 1 }),
-    pine: K.paint('#14251b', { rough: 1 }),
+    bark: far('#2a2018'),
+    pine: far('#14251b'),
   };
 
   // On a phone a draw is dear and a shade of brown is not: the set’s six dozen paints are worn as two
@@ -138,7 +156,8 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   if (low) {
     M.spare = true;
     const same = (to, ...names) => names.forEach((n) => (M[n] = M[to]));
-    same('black', 'soot', 'coal', 'iron', 'column', 'bark', 'strap');
+    same('black', 'soot', 'coal', 'iron', 'column', 'strap');
+    same('pine', 'bark');
     same('steel', 'churn');
     same('brass', 'gold', 'copper');
     same('roof2', 'roof');
@@ -157,7 +176,7 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   // the ground, the bank behind the track, the platform with its coping, its white edge and its ramp
   const px = (P.x0 + P.x1) / 2;
   const pw = P.x1 - P.x0;
-  const grass = K.paint('#1f2a1d', { scan: 'grass', metres: 3, strength: 0.6, rough: 1 });
+  const grass = far('#1f2a1d');
   K.box(grass, 0, -1.25, 20, 400, 0.3, 300);
   K.box('stonedark', px, -1.2, T.z - 3.6, pw + 80, 1.75, 0.6);
   K.box(grass, px, 0.5, T.z - 3.9 - 60, pw + 120, 0.2, 120);
@@ -184,6 +203,13 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   // the train: the engine and its tender, and three carriages behind them
   const E = STATION.engine.front;
   const by = T.y + 0.06; // the rail’s top
+  // (its paint as painted metal on mid and up, ./livery.js: a phone's train stays as it was)
+  if (!low) {
+    const C = CARRIAGE;
+    livery(M.carRed, { kind: 'carriage', rail: by, carriage: { x0: E - ENGINE.length, repeat: C.length + C.gap, first: C.first, pitch: C.pitch, floor: 1.05, sill: C.sill, head: C.head } });
+    for (const m of [M.red, M.red2]) livery(m, { kind: 'engine', rail: by });
+    livery(M.black, { kind: 'soot', rail: by });
+  }
   buildEngine(S.at(E, by, T.z), M);
   const spills = []; // [x, z, w, d]: the light the windows lay on the platform
   // (the camera never looks back down the train: the first carriage is the one in every shot, the second is
@@ -243,6 +269,7 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   for (const [x, z, w, d] of spills) S.quad(pool, x, 0.02 + (w > 5 ? 0 : 0.004), z, w, d);
 
   // the hills behind, and the village’s windows up the glen
+  const hills = far('#0f1412');
   for (const [x, z, r, h] of [
     [-120, 140, 120, 46],
     [40, 170, 150, 62],
@@ -251,7 +278,7 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
     [300, -60, 130, 44],
     [-60, -160, 160, 50],
   ])
-    K.add(K.paint('#0f1412', { rough: 1 }), new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), { at: [x, -1, z], scale: [r, h, r * 0.7] });
+    K.add(hills, new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), { at: [x, -1, z], scale: [r, h, r * 0.7] });
   const villageGeo = new THREE.PlaneGeometry(0.9, 0.9);
   const villageMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   villageMat.userData.noHouse = true;
@@ -279,7 +306,8 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   });
   group.add(steam.mesh);
 
-  // the night’s own light, and the lamps’: the tier’s count of real ones, the fire in the cab, the canopy’s
+  // the night’s own light, and the lamps’: the tier’s count of real ones, the fire in the cab (the canopy’s
+  // own light is gone: the lamp at 28 lights its underside as well, and its hung lamps lay their pools)
   // (on a phone the moon’s share is the sky’s: every light is paid for at every pixel, and one that
   // is switched off is paid for all the same, so the ones a phone does not have are not made)
   const sky = new THREE.HemisphereLight(0x6b7fb5, 0x1a1c22, low ? 2.0 : 1.35);
@@ -291,22 +319,18 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
     group.add(moon, moon.target);
   }
   const lights = [];
-  for (const x of LIT_FIRST.slice(0, LIGHTS[tier] ?? 4)) {
+  const lamps = LIGHTS[tier] ?? 4;
+  const litAt = (shot) => LIT_FOR[shot].slice(0, lamps).forEach((x, i) => lights[i].position.set(x, LAMP_H - 0.25, lampZ - 0.15));
+  for (let i = 0; i < lamps; i++) {
     const l = new THREE.PointLight(0xffb469, 38, 17, 1.7);
-    l.position.set(x, LAMP_H - 0.25, lampZ - 0.15);
     group.add(l);
     lights.push(l);
   }
+  litAt('station');
   const fire = low ? null : new THREE.PointLight(0xff7a2a, 12, 7, 1.6);
   if (fire) {
     fire.position.set(E + ENGINE.cab[0], by + ENGINE.cab[1], T.z);
     group.add(fire);
-  }
-  if (!low) {
-    const l = new THREE.PointLight(0xffb469, 22, 15, 1.7);
-    l.position.set(H.x, H.canopy.y - 0.8, (H.canopy.z0 + house.front) / 2);
-    group.add(l);
-    lights.push(l);
   }
 
   // the students streaming down the platform toward Hagrid; Hagrid with his lantern up
@@ -331,15 +355,22 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   LS.ball(LK.glow('#fff0c0', 5), 0, -0.04, 0, 0.04, { sy: 1.8, seg: 8 });
   LK.build(lantern, { shadows: false });
   const lanternLight = new THREE.PointLight(0xffb066, 30, 16, 1.6);
-  // (a lantern held up lights the face over it: a little of its light put where his face can take it)
+  // (a lantern held up lights the face over it: a little of its light put where his face can take it,
+  // and on him alone: the set’s own surfaces are told the lights that reach them on the first frame)
+  let face = null;
   if (!low) {
-    const face = new THREE.PointLight(0xffb878, 9, 7, 1.5);
+    face = new THREE.PointLight(0xffb878, 9, 7, 1.5);
     face.position.set(STATION.hagrid[0] - 2.2, 2.7, STATION.hagrid[2] + 1.9);
     group.add(face);
   }
   lantern.add(lanternLight);
   group.add(lantern);
   const built = K.build(group, { shadows: false });
+  // (the far set drawn last of what is solid: the platform and the train lay their depth first, and the
+  // ground, the hills and the pines behind them are only shaded where they show)
+  for (const o of group.children) if (o.isMesh && farMats.includes(o.material)) o.renderOrder = 1;
+  let shotLit = 'station';
+  let farLit = false;
   const hand = new THREE.Vector3();
   const inv = new THREE.Matrix4();
   let t = 0;
@@ -351,9 +382,32 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
     group,
     lights,
     ready: Promise.all([crowd.ready, hagrid.ready]),
-    info: () => ({ ...built, steam: steam.count, lights: lights.length + 2 }),
+    info: () => ({ ...built, steam: steam.count, lights: lights.length + 2, lamps }),
     step(dt, { camera, beat } = {}) {
       t += dt;
+      // (the lamps’ lights put at the lamps this shot looks along: they move on the cut into Hagrid’s close)
+      const shot = beat === 'station' || !beat ? 'station' : 'hagrid';
+      if (shotLit !== shot) litAt((shotLit = shot));
+      // (each surface told the lights that reach it, on the first frame the set is drawn: the far set the
+      // night’s alone, the sky’s and the moon’s, the world’s and the set’s; the rest of the set those and
+      // the lamps’, the lantern’s and the fire’s, but not the one on Hagrid’s face, which is his)
+      if (!farLit) {
+        farLit = true;
+        let root = group;
+        while (root.parent) root = root.parent;
+        const night = [];
+        // (the lights shown, as the renderer finds them: not the harbour’s, hidden with its set)
+        root.traverseVisible((o) => {
+          if (o.isLight && !o.isPointLight && !o.isSpotLight) night.push(o);
+        });
+        const dark = lightsOf(night);
+        const lit = lightsOf([...night, ...lights, lanternLight, ...(fire ? [fire] : [])]);
+        for (const m of new Set([...K.materials(), ...LK.materials(), ...own])) {
+          if (!('lightsNode' in m) || m.isMeshBasicNodeMaterial) continue;
+          m.lightsNode = farMats.includes(m) ? dark : lit;
+          m.needsUpdate = true;
+        }
+      }
       // (gas, not candles: the lamps breathe a little, the fire more)
       for (let i = 0; i < lights.length; i++) lights[i].intensity = base[i] * (0.96 + 0.04 * Math.sin(t * 5.3 + i * 1.9));
       if (fire) fire.intensity = 12 * (0.8 + 0.14 * Math.sin(t * 11.3) + 0.06 * Math.sin(t * 23.7));

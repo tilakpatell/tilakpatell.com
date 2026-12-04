@@ -192,6 +192,26 @@ describe('earning', () => {
     expect(econ.record().bySide.starwars.killHunter).toBe(1);
   });
 
+  it('counts each change to what’s owned, and nothing else, for a reader that only cares what’s fitted', () => {
+    const { econ } = fresh({ [PILOT_KEY]: { v: 2, data: { credits: 1000 } } });
+    const at = econ.ownedAt;
+    econ.earn('found');
+    econ.spend(10);
+    econ.credit(10, 'ore');
+    expect(econ.ownedAt).toBe(at);
+    const part = { id: 'srb', key: 'part:booster:srb', price: 100, needs: {} };
+    econ.buy(part);
+    expect(econ.ownedAt).toBe(at + 1);
+    econ.grant([part.key]); // (owned already: nothing changed)
+    expect(econ.ownedAt).toBe(at + 1);
+    econ.grant(['part:booster:afterburner']);
+    expect(econ.ownedAt).toBe(at + 2);
+    econ.sell(part);
+    expect(econ.ownedAt).toBe(at + 3);
+    expect(econ.checkout([{ ...part, price: 5000 }]).ok).toBe(false); // (nothing bought: nothing changed)
+    expect(econ.ownedAt).toBe(at + 3);
+  });
+
   it('tells its listeners, until they stop listening', () => {
     const { econ } = fresh();
     const heard = [];

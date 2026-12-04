@@ -21,9 +21,16 @@
 // tilt, which SKIN_NORMAL's decode turns into the height's own gradient.
 //
 // skinMixAt(dist, atmoTop) → 0..1: 1 from atmoTop × 1.5 radii out, 0 at atmoTop
-// withSkin(frag, { glow }) → the surface shader with the SKIN chunk and its
+// withSkin(frag, { glow, fine }) → the surface shader with the SKIN chunk and its
 //   two calls; with glow a number, the wet part glows in its own colour that
-//   many times over (an orbit map's lava), and without, the text it always was
+//   many times over (an orbit map's lava); with fine, the land under the map
+//   wears a grain as fine as the pixel (an orbit map's: SKIN_FINE, and its
+//   uniform uSkinTexel, a texel in uv); without either, the text it always was
+// SKIN_FINE: { f: the grain's coarsest frequency a radius (about a texel of
+//   the smallest map), colour and relief: its strength in each, jitter: how
+//   far the lookup moves, in texels, at: the frequency that moves it, patch:
+//   the frequency its strength comes and goes at, warp and warpAt: the wide
+//   bends, in texels, and their frequency }
 // skinFile(stem, tier, kind) → the tier's file for a map's stem, or null (low: none)
 // SKIN_FRAG: the chunk (#ifdef SKIN; SKIN_NORMAL, SKIN_CLOUDS, SKIN_SEAS)
 // ORBIT_SKIN: an orbit map's fade in (seconds), relief strength, the alpha
@@ -129,9 +136,61 @@ const MAIN = 'void main() {\n  vec3 P = normalize(vObj);';
 const EMIT = '  s.emit *= 1.0 - k;\n';
 const glowing = (glow) => `  s.emit = mix(s.emit, c.rgb * smoothstep(uSkinK.w - 0.06, uSkinK.w + 0.06, c.a) * ${Number.isInteger(glow) ? glow.toFixed(1) : String(glow)}, k);\n`;
 
-export function withSkin(frag, { glow = null } = {}) {
+// An orbit map is a few hundred texels round its world, so on a body that
+// fills the screen a texel is a blur many pixels wide. With `fine`, the land
+// under each texel wears a grain of its own: the body's noise (its own
+// stretch of it, by the look's seed), worked as fine as the pixel it lands
+// in, in the colour the map gave and in the relief, so from a parking orbit
+// it reads as ground and not as a map held up to a ball; and the lookup is
+// moved (skinJit), so neither the texels' own grid nor the blocks the bake
+// lays a biome out in ever show as squares or stairs. None of it on water, which stays smooth for its glint. A painted
+// skin has the pixels for its own grain and never takes it.
+const SKIN_FN = 'void skin(vec3 P, inout Surf s) {\n';
+const COLOUR = '  vec4 c = skinAt(uSkinColor, gSkinUv, 0.0, uSkinK.x);\n';
+const NORMAL = '  vec3 n = skinAt(uSkinNormal, gSkinUv, 0.0, uSkinK.x).xyz * 2.0 - 1.0;\n';
+const GRAD = '  s.grad = mix(s.grad, g, k);\n';
+export const SKIN_FINE = Object.freeze({ f: 28, colour: 0.24, relief: 0.2, jitter: 0.8, at: 40, patch: 5, warp: 5, warpAt: 7 });
+const num = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+const FINE_FN = /* glsl */ `uniform vec2 uSkinTexel; // a texel of the orbit map, in its uv
+// the lookup moved: always by a few texels in wide, slow bends, so a
+// biome's edge (the bake lays its ground out in blocks of texels) runs as a
+// coast does and never as a wall; and by up to a texel more, finely, once a
+// texel is a few pixels wide. The bends are the same from any distance, so
+// nothing swims as the camera comes in.
+vec2 skinJit(vec3 P) {
+  vec3 r = P * ${num(SKIN_FINE.warpAt)};
+  vec2 o = (vec2(noise(r + 1.3), noise(r + 6.1)) + vec2(noise(r * 2.7 + 4.4), noise(r * 2.7 + 8.2)) * 0.4) * ${num(SKIN_FINE.warp)};
+  float j = fade(${num(SKIN_FINE.at)});
+  if (j > 0.0) {
+    vec3 q = P * ${num(SKIN_FINE.at)};
+    o += vec2(noise(q + 3.1), noise(q + 9.7)) * (${num(SKIN_FINE.jitter)} * j);
+  }
+  return o * uSkinTexel;
+}
+`;
+// (from far off the grain is finer than a pixel: none of it, and none of its cost)
+const FINE_GRAD = /* glsl */ `  float fineK = fade(${num(SKIN_FINE.f)}) * (1.0 - smoothstep(uSkinK.w - 0.06, uSkinK.w + 0.06, c.a));
+  if (fineK > 0.0) {
+    // (rough country and smooth, in patches a good deal wider than the grain)
+    fineK *= 0.7 + 0.3 * noise(P * ${num(SKIN_FINE.patch)} + 4.7);
+    vec4 fine = fbmd(P * ${num(SKIN_FINE.f)} + 17.3, octs(${num(SKIN_FINE.f)}), 0.55);
+    g += fine.yzw * (${num(SKIN_FINE.f)} * uBump * ${num(SKIN_FINE.relief)} * fineK);
+    s.alb *= 1.0 + fine.x * ${num(SKIN_FINE.colour)} * fineK * k;
+  }
+`;
+const finer = (chunk) => {
+  for (const at of [SKIN_FN, COLOUR, NORMAL, GRAD]) if (chunk.split(at).length !== 2) throw new Error(`the skin's chunk has moved: no one place for ${JSON.stringify(at.slice(0, 24))}`);
+  return chunk
+    .replace(SKIN_FN, `${FINE_FN}${SKIN_FN}`)
+    .replace(COLOUR, COLOUR.replace('gSkinUv', 'gSkinUv + skinJit(P)'))
+    .replace(NORMAL, NORMAL.replace('gSkinUv', 'gSkinUv + skinJit(P)'))
+    .replace(GRAD, `${FINE_GRAD}${GRAD}`);
+};
+
+export function withSkin(frag, { glow = null, fine = false } = {}) {
   for (const at of [AFTER_SURFACE, BEFORE_LIGHT, MAIN]) if (frag.split(at).length !== 2) throw new Error(`the surface shader has moved: no one place for ${JSON.stringify(at.slice(0, 24))}`);
-  const chunk = typeof glow === 'number' ? SKIN_FRAG.replace(EMIT, glowing(glow)) : SKIN_FRAG;
+  const lit = typeof glow === 'number' ? SKIN_FRAG.replace(EMIT, glowing(glow)) : SKIN_FRAG;
+  const chunk = fine ? finer(lit) : lit;
   return frag
     .replace(MAIN, `${chunk}\n${MAIN}`)
     .replace(AFTER_SURFACE, `${AFTER_SURFACE}  #ifdef SKIN\n  skin(P, s);\n  #endif\n`)

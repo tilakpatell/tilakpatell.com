@@ -58,8 +58,12 @@ const NEBULAE = WONDERS.filter((w) => w.kind === 'nebula');
 
 export const KEY = 2.35; // the key light's strength in the home system, as the map was always lit
 const FLOOR = 0.9; // and its least, out between the stars
-const FILL = { colour: '#8ea2ff', strength: 0.45 };
-const AMBIENT = { colour: '#b8c4ff', strength: 0.4 };
+// (the shade's light: the fill 0.45 and the ambient 0.4 till the sky's rework,
+// both a stronger violet; a rock's or a hull's far side came out a flat lilac.
+// A fifth less of each and nearer the sky's own blue, and a thing has a dark
+// side again, still read against black)
+const FILL = { colour: '#8497e6', strength: 0.36 };
+const AMBIENT = { colour: '#a9b6ea', strength: 0.31 };
 
 const smooth = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));

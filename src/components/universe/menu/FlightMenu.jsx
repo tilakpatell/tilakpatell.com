@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import PauseMenu from '../../../runtime/hud/PauseMenu.jsx';
 import '../../../runtime/hud/pause.css'; // (the kit's parts by their files, as UniverseMap.jsx takes them)
 import { crewById } from '../crews';
@@ -10,22 +10,28 @@ import { useSkills } from '../../hangar/skills/useSkills';
 import { headOf } from '../../hangar/hangarHead';
 import { shipSheet } from '../ships/sheet';
 import { coreOf } from '../ships/tiers';
+import { useView } from '../../ViewSwitch';
+import { WORDS } from '../../../lib/words';
 import Face from '../Faces';
-import { MENU_KEYS, MENU_TABS, dressFor } from './dress';
+import { MENU_KEYS, MENU_OPEN_KEYS, MENU_TABS, dressFor } from './dress';
 import ShipTab from './ShipTab';
 import CargoTab from './CargoTab';
 import SettingsTab from './SettingsTab';
 import HelpTab from './HelpTab';
 import SiteTab from './SiteTab';
+import { withIcons } from './tabIcons';
+import { useShipComing } from './useShipComing';
 import './menu.css';
 import './dresses.css';
 
 // The flight menu, on the universe map and in the galaxy alike (the pages
 // own its state: useFlightMenu.js): the HUD kit's PauseMenu, dressed as the
-// crew flying (dresses.css), with six tabs. The Ship (the inventory, and the
+// crew flying (dresses.css), with seven tabs. The Ship (the inventory, and the
 // Hangar in it: its overview, then the Crew, Arms, Systems, Powers, Skills and
 // Shipyard, each the Hangar's own page, HangarPage.jsx), the Cargo (the money
-// and the hold), the Map (the page's own: what its side panel said, `map`),
+// and the hold), the Map (the page's own, `map`: the universe's nav map, drawn
+// in the tab; the galaxy's side panel), Online (multiplayer: the way online,
+// and who's there, OnlineTab.jsx, loaded when it's first opened),
 // the Settings, Help and the Site. Esc opens it (the page's, once it has
 // nothing else to back out of), I and O on their tabs, H on the Hangar's
 // page last used and C on its crew (hangarRules.js's rules: the Hangar's own
@@ -35,18 +41,22 @@ import './dresses.css';
 //
 //   <FlightMenu open tab onTab onOpen onClose enabled ship shipName loadout build picks carry fx route where map
 //     controls onControls page onPage hangarTab onHangarTab live lastBuild saves dropped onApply onSell
-//     onShip online onOnline hold />
+//     onShip online hold />
 //   page, onPage(p): the Ship tab's page ('overview' or a Hangar tab); hangarTab, onHangarTab(t): the Hangar's tab last used (kept by the page);
 //   live … onSell: the shipyard's (useShipyardPage's), as HangarPanel takes them; onShip(id) | null: change ship;
-//   online: useOnline()'s; onOnline(): the multiplayer card (Online.jsx's, by its tp:pilot); hold: the ships session's sheet's hold, or null
+//   online: useOnline()'s, for the head's count and the Online tab; hold: the ships session's sheet's hold, or null
 //   onFly(id): the page's way to a place (the universe's travel), for a delivery's Fly there in Cargo; none on a page that can't
 //   acts: [{ label, note, run }], what a touch screen's thumbs gave up to the Settings tab (the view, the portal gun), or null
+//   mapKey: the page's Map tab is its nav map, and M is its key (open, M goes to it, and M again shuts the menu)
+//   paused: the world is frozen behind the menu (offline), or flies on (online): the head says which
 
+const OnlineTab = lazy(() => import('./OnlineTab'));
+const TABS = withIcons(MENU_TABS); // (a phone's tab bar draws each tab's picture)
 const PAGES = ['overview', ...HANGAR_TABS];
 const PAGE_LABEL = { overview: 'Overview', ...TAB_LABEL };
 const typingIn = (el) => el instanceof HTMLElement && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox'));
 
-export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, build = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, lastBuild = null, saves = null, dropped = null, onApply, onSell, onShip = null, online = null, onOnline = null, hold = null, acts = null, onFly = null }) {
+export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, build = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, lastBuild = null, saves = null, dropped = null, onApply, onSell, onShip = null, online = null, hold = null, acts = null, onFly = null, mapKey = false, paused = true }) {
   const crew = crewById(ship);
   const { economy, market, record, version } = useEconomy({ ask: open });
   const { unlocked } = useAchievements();
@@ -60,8 +70,10 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
   const goods = open && crew && market && economy ? market.hold(ship, coreOf(economy, ship).hold).goods() : null;
   const jobs = open && market?.jobs ? market.jobs() : []; // (the deliveries taken on: the market's, version-led as the hold is)
   const sheet = open && crew ? shipSheet({ crew: ship, build, economy, hold: goods ? { goods } : hold, record }) : null;
+  const coming = useShipComing(crew ? ship : null); // (after a change of ship: its own model still on its way in)
   const pilots = online?.on ? (online.room?.peers ?? []).filter((x) => !x.blocked).length + 1 : null; // (as the corner counts them: you too)
   const away = () => onClose?.();
+  const { switchTo } = useView(); // (the classic site, a press away from every tab: the foot's)
   // a page of the Ship tab; a Hangar page is the one H opens next time
   const toPage = (p) => {
     onPage?.(p);
@@ -105,7 +117,7 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
         )}
       </div>
       {page === 'overview' ? (
-        <ShipTab ship={ship} loadout={loadout} picks={picks} carry={carry} fx={fx} systems={sheet?.systems ?? []} onHangar={toPage} onShip={onShip} />
+        <ShipTab ship={ship} loadout={loadout} picks={picks} carry={carry} fx={fx} systems={sheet?.systems ?? []} onHangar={toPage} onShip={onShip} coming={coming} />
       ) : (
         // (the Hangar's own page: the yard's tokens on this box, as the full-page one has them on .yard, in the dress's ink)
         <div className="hangar fm-hangar" data-ship={ship}>
@@ -120,7 +132,12 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
     ship: shipTab,
     cargo: <CargoTab hold={sheet?.hold ?? null} explored={sheet?.explored ?? null} data={sheet?.data ?? 0} jobs={jobs} onFly={onFly ? (to) => (away(), onFly(to)) : null} />,
     map,
-    settings: <SettingsTab controls={controls} onControls={onControls} online={online} onOnline={onOnline} onLeave={away} acts={acts} />,
+    online: (
+      <Suspense fallback={null}>
+        <OnlineTab online={online} ship={crew ? ship : null} onLeave={away} />
+      </Suspense>
+    ),
+    settings: <SettingsTab controls={controls} onControls={onControls} onLeave={away} acts={acts} />,
     help: <HelpTab route={route} onLeave={away} />,
     site: <SiteTab where={where} onLeave={away} />,
   };
@@ -129,12 +146,13 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
     <PauseMenu
       open={open}
       tab={tab}
-      tabs={MENU_TABS}
+      tabs={TABS}
+      view={tab === 'ship' ? page : null} // (the Ship tab's pages each keep their own scroll)
       onTab={onTab}
       onOpen={onOpen}
       onClose={onClose}
       enabled={enabled}
-      keys={MENU_KEYS}
+      keys={open && mapKey ? MENU_OPEN_KEYS : MENU_KEYS}
       dress={dressFor(ship)}
       className="fm"
       ownEscape=".yard-record"
@@ -154,6 +172,10 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
             </div>
           </div>
           <p className="fm-head-stats">
+            {/* (what the world behind the menu is doing: stopped for you, or flying on with the others in it) */}
+            <span className="fm-state" data-live={paused ? undefined : ''}>
+              {paused ? 'Paused' : 'Live'}
+            </span>
             <span>
               <b>{head.credits.toLocaleString('en-GB')}</b> credits
             </span>
@@ -168,7 +190,14 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
           </p>
         </>
       }
-      foot={<span className="fm-muted fm-foot-keys">1–6 change tab · H the Hangar · I cargo · O settings</span>}
+      foot={
+        <>
+          <button type="button" className="fm-btn fm-foot-classic" onClick={() => (away(), switchTo('classic'))}>
+            {WORDS.classicSite}
+          </button>
+          <span className="fm-muted fm-foot-keys">1–7 change tab · H the Hangar · I cargo{mapKey ? ' · M the map' : ''} · O settings</span>
+        </>
+      }
     >
       {body[tab] ?? body.ship}
     </PauseMenu>

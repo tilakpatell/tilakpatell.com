@@ -107,7 +107,7 @@ void main() {
   col *= 0.8 + 0.2 * net;
   // and the hotter a patch, the whiter (a 5,800 K photosphere's hottest)
   float l = lum(col);
-  col = mix(col, vec3(l) * vec3(1.0, 0.93, 0.8), smoothstep(0.6, 1.3, l) * 0.35);
+  col = mix(col, vec3(l) * vec3(1.0, 0.9, 0.7), smoothstep(0.45, 1.2, l) * 0.6);
   // darker and redder toward the edge: the quadratic limb-darkening law with
   // the sun's own coefficients, the edge about a third as bright as the middle
   float mu = clamp(dot(normalize(vN), normalize(vView)), 0.0, 1.0);
@@ -135,8 +135,11 @@ void main() {
   float fine = snoise(vec3(ring * 14.0, t * 0.2)) * 0.5 + 0.5;
   float d = r - 1.0;
   float inner = exp(-d * 9.0);
-  float outer = exp(-d * (2.6 - 1.4 * clamp(rays, 0.0, 1.0)));
-  float glow = inner * 1.2 + outer * (0.22 + 0.5 * smoothstep(-0.1, 0.8, rays)) * (0.75 + 0.25 * fine);
+  // (the light between the streamers gone within a radius of the edge: past
+  // that it lay over a third of the frame as a brown haze, the sky's stars
+  // and the worlds beyond lost in it; the streamers reach as far as they did)
+  float outer = exp(-d * (3.6 - 2.4 * clamp(rays, 0.0, 1.0)));
+  float glow = inner * 1.2 + outer * (0.14 + 0.58 * smoothstep(-0.1, 0.8, rays)) * (0.75 + 0.25 * fine);
   glow *= 1.0 - smoothstep(uReach * 0.55, uReach, r);
   // hotter and whiter close in, redder out along the streamers
   vec3 col = mix(uColor * vec3(1.0, 0.55, 0.3), uColor, inner);

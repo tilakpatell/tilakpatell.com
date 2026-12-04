@@ -22,8 +22,9 @@
 //   it reaches), deep (parked further off), solid, dock, land, faction ({ id,
 //   name } | null), system (its system's id, a system's own; null for a
 //   thing), span (a system's reach, else null), move (the thing's card's, else
-//   null) }
-// placeLook(kind, row) → { kind, sub, name, r, reach, deep, solid, color, move }:
+//   null), stand ({ at, reach } | null: what of it a ship parks at where that
+//   isn't its middle, a ringworld's band: gargantuans.js's gargantuanStand) }
+// placeLook(kind, row) → { kind, sub, name, r, reach, deep, solid, color, move, stand? }:
 //   the card's own, from the row alone (kind is placeIn's), with no words
 //   made and no system looked for, for a row round the ship (around.js)
 // placeReach(kind, row) → the card's reach, from the row alone, making nothing
@@ -32,7 +33,7 @@
 // thingCardOf(kind) → THING_CARDS' row for a thing's kind, or the default's
 
 import { parseSpaceId } from '../../../lib/space/address.js';
-import { THING_KINDS, companionsOf } from '../../expanse/shared/gen';
+import { THING_KINDS, WONDER_DRAWN, companionsOf, gargantuanStand } from '../../expanse/shared/gen';
 import { CATALOGUE_CARDS } from '../things/cards';
 import { PLACE } from '../words';
 import { goodById } from '../market/goods';
@@ -87,7 +88,7 @@ export const THING_CARDS = {
   ...Object.fromEntries(Object.entries(CATALOGUE_CARDS).map(([k, c]) => [k, { far: FAR, ...c }])),
 };
 
-const NONE = { facts: [], solid: true, dock: false, land: false, faction: null, system: null, span: null, move: null };
+const NONE = { facts: [], solid: true, dock: false, land: false, faction: null, system: null, span: null, move: null, stand: null };
 
 function systemOf({ kind, row, sector, system }) {
   if (system) return system;
@@ -99,12 +100,17 @@ function systemOf({ kind, row, sector, system }) {
 // of its own, or one named like an object's own key, takes the default's)
 export const thingCardOf = (kind) => (Object.hasOwn(THING_CARDS, kind) ? THING_CARDS[kind] : THING_CARDS.default);
 
+// (a middle-layer wonder is drawn, and solid, at a share of its size: WONDER_DRAWN. Its card's size is that, and it
+// is parked by twice that, so a pulsar or a derelict fills the view as a rogue world always has, whose share is half)
+const drawn = (kind, row) => (kind === 'wonder' && WONDER_DRAWN[row.kind] ? row.size * WONDER_DRAWN[row.kind] : row.size);
+const berth = (kind, row) => (kind === 'wonder' && WONDER_DRAWN[row.kind] ? 2 * drawn(kind, row) : row.size);
+
 export function placeReach(kind, row) {
   if (kind === 'system') return row.star.size * 2;
   if (kind === 'planet') return Math.max(1.9 * row.radius, row.ringBand?.outer ?? 0);
   if (kind === 'moon') return 1.9 * row.radius;
   if (kind === 'station') return 1.5 * row.size;
-  return thingCardOf(row.kind).solid ? 1.2 * row.size : 0;
+  return thingCardOf(row.kind).solid ? 1.2 * berth(kind, row) : 0;
 }
 
 export function placeLook(kind, row) {
@@ -114,7 +120,7 @@ export function placeLook(kind, row) {
   if (kind === 'moon') return { kind: 'world', sub: row.type, name: row.name, r: row.radius, reach, deep: false, solid: true, color: MOON_COLOR[row.type], move: null };
   if (kind === 'station') return { kind: 'station', sub: 'station', name: row.name, r: row.size, reach, deep: false, solid: true, color: STATION_COLOR, move: null };
   const c = thingCardOf(row.kind);
-  return { kind: 'wonder', sub: row.kind, name: row.name ?? c.type, r: c.solid ? row.size : 0, reach, deep: true, solid: c.solid, color: c.color, move: c.move ?? null };
+  return { kind: 'wonder', sub: row.kind, name: row.name ?? c.type, r: c.solid ? drawn(kind, row) : 0, reach, deep: true, solid: c.solid, color: c.color, move: c.move ?? null, stand: row.gargantuan ? gargantuanStand(row) : null };
 }
 
 function systemCard(row, sector) {
