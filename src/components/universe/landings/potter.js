@@ -90,10 +90,13 @@ export const PROPS = {
   // a boat drawn up at the water's edge, its bow to the castle; one with a lantern on a pole at its prow
   boat(k, { lantern: lit = false, seed = 1 } = {}) {
     const rand = rng(seed);
-    const hull = new THREE.SphereGeometry(1, 16, 8, 0, PI * 2, PI / 2, PI / 2).scale(0.68, 0.48, 1.95);
+    // Trace the keel, gunwale and inner floor in one profile so the open
+    // boat has visible planking from above and water stays below the floor.
+    const profile = [[0, 0], [0.42, 0.06], [0.78, 0.22], [1, 0.48], [0.93, 0.48], [0.72, 0.27], [0.6, 0.23], [0, 0.23]];
+    const hull = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 24).scale(0.68, 1, 1.95);
     const parts = [
-      part(hull, { at: [0, 0.48, 0], color: rand() < 0.5 ? '#4a3424' : '#3e2c1f', to: 'bark' }),
-      ...[-0.9, 0.05, 0.95].map((z) => part(box(1.18, 0.06, 0.26), { at: [0, 0.4, z], color: '#6a5139', to: 'bark' })),
+      part(hull, { color: rand() < 0.5 ? '#4a3424' : '#3e2c1f', to: 'bark' }),
+      ...[-0.9, 0.05, 0.95].map((z) => part(box(1.2 * Math.sqrt(1 - (z / 1.95) ** 2), 0.06, 0.26), { at: [0, 0.4, z], color: '#6a5139', to: 'bark' })),
       part(box(0.08, 0.5, 0.1), { at: [0, 0.4, -1.88], color: '#4a3424', to: 'bark' }),
     ];
     if (lit) parts.push(part(cyl(0.03, 0.03, 0.8, 6), { at: [0, 0.5, -1.75], color: '#3a2c20', to: 'bark' }));
