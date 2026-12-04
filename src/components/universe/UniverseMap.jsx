@@ -344,7 +344,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                     labels.current[u.id] = el;
                   }}
                   type="button"
-                  className="universe-label"
+                  className="universe-label universe-place-label"
                   data-station={u.kind === 'core' || undefined}
                   // (a station's big sign says a second line the button doesn't: read it too)
                   aria-description={u.sign?.[1]}

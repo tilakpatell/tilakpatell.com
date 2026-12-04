@@ -51,6 +51,26 @@ describe('the nav map’s list', () => {
     expect(systems.places.filter((d) => d.generated)).toHaveLength(CHARTED.list);
     expect(listOf('all', 'Star 7', { more }).found.map((d) => d.id)).toContain('E:1,0:7');
   });
+  it('lists local Expanse destinations first when given their ids and preserves the other groups', () => {
+    const here = row(1);
+    const known = row(2);
+    const { list } = listOf('all', '', { more: [here, known] });
+    const groups = groupsOf(list, new Set([here.id]));
+    expect(groups[0]).toMatchObject({ id: 'nearby', name: 'Nearby places', places: [{ id: here.id }] });
+    expect(groups[1].id).toBe('station');
+    expect(groups.find((g) => g.id === 'system').places.map((d) => d.id)).toContain(known.id);
+    expect(groups.flatMap((g) => g.places).filter((d) => d.id === here.id)).toHaveLength(1);
+  });
+  it('reserves list room for the chart focus when the generated list reaches its cap', () => {
+    const more = Object.freeze(Array.from({ length: 70 }, (_, i) => row(i)));
+    const here = more.at(-1);
+    const defaultList = listOf('all', '', { more }).list;
+    const { list, found } = listOf('all', '', { more, nearby: new Set([here.id]) });
+    expect(defaultList.some((d) => d.id === here.id)).toBe(false);
+    expect(list.filter((d) => d.generated)).toHaveLength(CHARTED.list);
+    expect(list[0].id).toBe(here.id);
+    expect(found.filter((d) => d.generated).map((d) => d.id)).toEqual(more.map((d) => d.id));
+  });
   // (the planets round the ship are on the chart at the neighbourhood level, where the scene's chart has
   // none: a search or a filter finds them in the list as it leaves them lit on the chart)
   it('lists where()’s planets round the ship after the rest, found by name or type, as the chart has them', () => {

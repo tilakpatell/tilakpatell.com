@@ -4,50 +4,75 @@
 @import './desk.css';
 
 /* The flat map: Home's teaser and the 3D-off map */
-.minimap { position: relative; width: 100%; aspect-ratio: 2 / 1; }
+.minimap { width: 100%; }
 .minimap-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.minimap-box { position: absolute; inset: 0; }
+.minimap-box { position: relative; aspect-ratio: 2 / 1; }
 .minimap[data-level] .minimap-box { touch-action: none; cursor: grab; } /* (the 3D-off map's own: a drag moves it, two fingers pinch) */
 .minimap-stem { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .minimap-ship { fill: var(--text); }
-.minimap-tools { position: absolute; right: 0; bottom: 0; display: flex; gap: 0.25rem; }
-.minimap-name[data-off] { display: none; }
-.minimap-hit:is(:hover, :focus-visible) .minimap-name[data-off] { display: inline; }
-.minimap-labels { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
-.minimap-item { position: absolute; width: 0; height: 0; }
-/* a world's button over a wonder's or a moon's beside it, a station's over a wonder's: their 44 px hit areas overlap, and the dot drawn biggest is the one a click means */
-.minimap-item[data-kind='world'] { z-index: 2; }
-.minimap-item[data-kind='station'],
-.minimap-item[data-kind='moon'] { z-index: 1; }
-.minimap-hit {
+.minimap-tools { display: flex; justify-content: flex-end; gap: 0.25rem; margin-top: 0.5rem; }
+.minimap-labels {
   position: absolute;
-  left: 0;
-  top: 0;
-  translate: -50% -50%;
-  display: grid;
-  justify-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  padding-top: 30px;
-  border-radius: 999px;
-  color: var(--muted);
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  line-height: 1.2;
-  letter-spacing: 0.02em;
-  text-align: center;
-  white-space: nowrap;
-  text-decoration: none;
-  transition: color 0.2s;
+  font-size: 0.7rem;
 }
-.minimap-hit:hover,
-.minimap-hit[aria-pressed='true'] { color: var(--swatch); }
-.minimap-hit:focus-visible { outline: 2px solid var(--swatch); outline-offset: 2px; }
-.minimap-name { pointer-events: none; }
-@media (max-width: 640px) {
-  .minimap-hit { font-size: 0.58rem; padding-top: 24px; }
-  /* on a phone the long names crowd: the teaser keeps the dots, the map keeps the selected name */
-  .minimap-teaser .minimap-name { display: none; }
+.minimap-item { position: absolute; width: 0; height: 0; }
+/* Prefer the larger place when hit areas touch, and keep names above transparent hit padding. */
+.minimap-item[data-kind='world'] { --dot-hit-layer: 2; }
+.minimap-item[data-kind='station'],
+.minimap-item[data-kind='moon'] { --dot-hit-layer: 1; }
+.minimap-item[data-current] { --dot-hit-layer: 3; }
+.minimap-hit {
+  --hit-radius: 18px;
+  position: absolute;
+  left: calc(-1 * var(--hit-radius));
+  top: calc(-1 * var(--hit-radius));
+  width: calc(2 * var(--hit-radius));
+  height: calc(2 * var(--hit-radius));
+  border-radius: 999px;
+  color: var(--text-body);
+  text-align: center;
+  text-decoration: none;
+  transition: color var(--t-fast);
+  pointer-events: none;
+  cursor: pointer;
+}
+/* Names and the dots themselves take precedence over the larger touch areas. */
+.minimap-hit::before,
+.minimap-hit::after {
+  content: '';
+  position: absolute;
+  border-radius: inherit;
+  pointer-events: auto;
+}
+.minimap-hit::before { z-index: var(--dot-hit-layer, 0); inset: 0; }
+.minimap-hit::after { z-index: 4; inset: calc(50% - var(--dot-hit-radius)); clip-path: circle(); }
+.minimap-hit:is(:hover, :focus-visible, [aria-pressed='true']) { color: var(--swatch); }
+.minimap-hit:focus-visible { outline: none; }
+.minimap-hit:focus-visible::before { outline: 2px solid var(--swatch); outline-offset: 2px; }
+.minimap-name {
+  position: absolute;
+  z-index: 5;
+  left: calc(50% + var(--name-x));
+  top: calc(50% + var(--name-y));
+  width: max-content;
+  padding-inline: 6px;
+  overflow: hidden;
+  border-radius: var(--r-chip);
+  background: rgb(3 4 10 / 0.88);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.minimap-name[data-off] { display: none; }
+.minimap-item[data-current] .minimap-name { z-index: 6; box-shadow: 0 0 0 1px var(--swatch); }
+@media (pointer: coarse) {
+  .minimap-hit { --hit-radius: 22px; }
 }
 
 /* Home's teaser */
@@ -159,8 +184,6 @@
   min-height: 32px;
   padding: 0 10px;
   border-radius: 999px;
-  /* over a nebula or a lit planet: the nav map's shadow under the ink, as
-     its own names have (navmap.css .navmap-name) */
   color: color-mix(in srgb, var(--text) 85%, transparent);
   text-shadow: 0 0 6px #000, 0 0 2px #000;
   font-family: var(--font-mono);
@@ -172,12 +195,44 @@
 }
 .universe-label:hover,
 .universe-label[data-hover] { color: var(--swatch); }
-.universe-label[aria-pressed='true'] { color: var(--swatch); background: rgb(3 4 10 / 0.7); }
-.universe-label[data-behind] { opacity: 0.3; }
 .universe-label[data-off] { visibility: hidden; }
-/* a station's big sign names it; its button stays for the keys */
-.universe-label[data-station]:not(:focus-visible) { opacity: 0; pointer-events: none; }
 .universe-label:focus-visible { outline: 2px solid var(--swatch); outline-offset: 2px; }
+
+/* The Universe scene gives these labels their top-left corner in screen pixels. */
+.universe-place-label {
+  translate: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  border: 1px solid transparent;
+  border-radius: var(--r-chip);
+  color: var(--text);
+  text-shadow: none;
+  font: 600 0.8125rem/1 var(--font-sans);
+  letter-spacing: normal;
+  isolation: isolate;
+  transition: color var(--t-fast);
+}
+.universe-place-label::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+.universe-place-label::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 4px 0;
+  border: 1px solid rgb(219 232 255 / 0.24);
+  border-radius: inherit;
+  background: rgb(7 12 23 / 0.92);
+}
+.universe-place-label[aria-pressed='true'] { color: var(--swatch); }
+.universe-place-label:is([data-hover], [aria-pressed='true'], :focus-visible)::after { border-color: var(--swatch); }
+.universe-place-label[data-packed] { opacity: 0; pointer-events: none; }
 @media (pointer: coarse) { .universe-label { min-height: 44px; } }
 
 .universe-panel {

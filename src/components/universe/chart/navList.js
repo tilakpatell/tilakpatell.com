@@ -15,7 +15,7 @@
 // pickedOf(id, { look, rowOf }) → the place the scene has, else its light row
 //   with "Plotting a course…" and pending: true, else null
 // timesFor(ship, id, look) → { [drive]: seconds | null }, {} with no ship
-// listOf(kind, query, { more, look, marks }) → { found, list, shown }: list is
+// listOf(kind, query, { more, look, marks, nearby }) → { found, list, shown }: list is
 //   found with at most CHARTED.list generated rows, shown the ids of all found;
 //   marks the chart's, whose generated places `more` hasn't (where()'s planets
 //   round the ship) are found after it, so the list has what the chart lights
@@ -72,9 +72,10 @@ export function timesFor(ship, id, look = {}) {
 
 const placesOf = (marks) => list(marks).filter((m) => m.pickable && !isLive(m));
 
-export function listOf(kind, query, { more = [], look = {}, marks = [] } = {}) {
+export function listOf(kind, query, { more = [], look = {}, marks = [], nearby } = {}) {
   const found = findDestinations(kind, query, { more: [...list(more), ...placesOf(marks).filter((m) => m.generated)], place: look?.place });
-  return { found, list: capGenerated(found, CHARTED.list), shown: new Set(found.map((d) => d.id)) };
+  const ordered = nearby?.size ? [...found.filter((d) => nearby.has(d.id)), ...found.filter((d) => !nearby.has(d.id))] : found;
+  return { found, list: capGenerated(ordered, CHARTED.list), shown: new Set(found.map((d) => d.id)) };
 }
 
 export function dimOf(marks, kind, query, { more = [], look = {} } = {}) {
@@ -83,10 +84,13 @@ export function dimOf(marks, kind, query, { more = [], look = {} } = {}) {
   return new Set(placesOf(marks).filter((m) => !shown.has(m.id)).map((m) => m.id));
 }
 
-export const groupsOf = (places) =>
-  KINDS.filter((g) => g.id !== 'all')
-    .map((g) => ({ ...g, places: places.filter((d) => groupOf(d) === g.id) }))
+export function groupsOf(places, nearby = new Set()) {
+  const local = places.filter((d) => nearby.has(d.id));
+  const groups = KINDS.filter((g) => g.id !== 'all')
+    .map((g) => ({ ...g, places: places.filter((d) => !nearby.has(d.id) && groupOf(d) === g.id) }))
     .filter((g) => g.places.length);
+  return local.length ? [{ id: 'nearby', name: CHART_WORDS.nearby, places: local }, ...groups] : groups;
+}
 
 const far = (ship, d) => Math.hypot(d.at[0] - ship.x, d.at[1] - (ship.y ?? 0), d.at[2] - ship.z);
 export function moreOf(rows, known, ship) {

@@ -81,6 +81,13 @@ describe('the nav map’s chart', () => {
     expect(li(draw({ view: stageView({ range: 2000 }) }), 'chart:home')).toBe('');
     expect(li(draw({ view: stageView({ focus: [60000, 0, 0], range: 2000 }) }), 'chart:home')).not.toBe('');
   });
+  it('only gives regions with a visible name a button when their marks overlap', () => {
+    const home = markById('chart:home');
+    const curve = { ...markById('chart:curve'), at: home.at };
+    const html = draw({ marks: [home, curve] });
+    expect(html).toMatch(/data-id="chart:home"[^>]*><button type="button" class="navmap-place navmap-region-btn">/);
+    expect(html).toMatch(/data-id="chart:curve"[^>]*data-quiet="true"[^>]*><\/li>/);
+  });
   it('has no rim: a place past the range is on the chart where it’s drawn, one off the stage isn’t', () => {
     const mark = (id, at) => ({ id, kind: 'world', name: id, at, priority: 1, color: '#fff', levels: ['neighbourhood'], pickable: true });
     const html = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={[mark('past', [0, 0, -200000]), mark('off', [900000, 0, 0]), mark('under', [0, 0, -800000])]} />);
@@ -111,6 +118,11 @@ describe('the nav map’s chart', () => {
     expect(draw({ view: stageView({ range: 400 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 1/1,000 sector');
     expect(draw({ view: stageView({ range: 3000000 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 5 sectors');
   });
+  it('identifies the chart’s zoom level and focus independently of the ship', () => {
+    const html = draw({ readout: 'Sector 0, 0, 0', focusName: 'The Ithira Reef' });
+    expect(html).toContain('<strong>Neighbourhood</strong><span> · The Ithira Reef</span>');
+    expect(html).toContain('Sector 0, 0, 0');
+  });
 });
 
 describe('the Expanse on the chart', () => {
@@ -132,11 +144,11 @@ describe('the Expanse on the chart', () => {
     }
     expect(liveMarks({ ship })).toEqual([]); // (the marks round the ship name none: areaMarks.js is the only source)
   });
-  it('makes a major area’s name somewhere to go, when there’s a ship to send', () => {
-    expect(far(6e6, { onSpot: () => {} })).toContain('<button type="button" class="navmap-place navmap-region-btn navmap-area">');
+  it('makes a major area a way to browse its neighbourhood independently of spot picking', () => {
+    expect(far(6e6, { ship: null, onArea: () => {} })).toContain('<button type="button" class="navmap-place navmap-region-btn navmap-area" title="Zoom into this region">');
     const plain = far(6e6);
     expect(plain).toContain('<span class="navmap-place navmap-region-btn navmap-area">');
-    expect(plain).not.toContain('<button type="button" class="navmap-place navmap-region-btn navmap-area">');
+    expect(far(6e6, { onSpot: () => {} })).not.toContain('<button type="button" class="navmap-place navmap-region-btn navmap-area"');
   });
   it('hides no place under a major area’s name: the stars you know stay on among them', () => {
     const v = stageView({ focus: [ship.x, 0, ship.z], range: 2e6 });
@@ -611,7 +623,7 @@ describe('the thinning, with the generated places giving way', () => {
     const world = { id: 'w', kind: 'world', name: 'The Pale Reach', at: pxOf(frame.cx, frame.cy), priority: 60, color: '#fff', levels: ['universe'], shape: 'dot', pickable: true };
     const alone = renderToStaticMarkup(<NavChart view={wide} frame={frame} marks={[world]} />);
     const [lx, ly] = /--lx:(-?[\d.]+)px;--ly:(-?[\d.]+)px/.exec(alone).slice(1).map(Number);
-    const end = [frame.cx + lx + 'The Pale Reach'.length * 6.3, frame.cy + ly + 9]; // (its name's right end: NavChart's measure with no canvas)
+    const end = [frame.cx + lx + 'The Pale Reach'.length * 6.3, frame.cy + ly + 10]; // (its name's right end: NavChart's measure with no canvas)
     const known = generatedMarks([chartRow({ id: 'E:40,0:0', place: 'system', kind: 'star', name: 'Okonkwo', type: 'Yellow star system', at: pxOf(...end), color: '#ffd27a', reach: 80, cube: [40, 0, 0] }, { how: 'visited' })]);
     const core = renderToStaticMarkup(<NavChart view={wide} frame={frame} marks={[world, ...known]} />);
     expect(li(core, 'w')).toContain('data-side="right"');

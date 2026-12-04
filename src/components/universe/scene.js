@@ -110,6 +110,7 @@ import { stepAt } from './qualityStep';
 import { borrow } from './borrow';
 import { CHASE, DIVE_MS, FOV, chaseDist, cover, cameraFrom, focusPose, overviewPose, poseAt, startFlight, worldPos } from './flight';
 import { easeOpen, sameOpen } from './openPart';
+import { layoutSceneLabels } from './sceneLabels';
 import { BELT, BODIES, ORDER, POSITIONS, REACH, RIM, RING, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
 import { HOME_SPREAD } from './scale';
 import { MODEL_PLANETS, buildPlanet, growsIn, loadModels, loadTextures } from './planets';
@@ -688,7 +689,7 @@ export async function create(canvas, ctx) {
   });
   const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id) => flyInto(id), open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), prepare: (o) => warm(o), model: () => state.model, begin: (id) => { powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down)
   const charted = createSceneChart({ places: () => places, sectors: () => expanse.sectors(), workers: ctx.rt?.workers ?? null, universe, shared: universe === UNIVERSE, store: universeStore(), t: () => state.spaceT }); // (the nav map's chart of them, and the places you know: charted/sceneChart.js; places and state are declared further down)
-  const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => warm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => size, named: (ids) => charted.named(ids) });
+  const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => warm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect, obstacles: labelBoxes }), named: (ids) => charted.named(ids) });
   // lane 4a's things in space played: E at one, a storm's drain, a pulsar's beam, a wormhole's throw (things/index.js)
   // the signatures and the pod (signatures/): the RV's lab, a military station's check, the cargo pod
   const crewHold = () => (props.market && state.kind ? props.market.hold(state.kind, state.core.hold) : null);
@@ -1748,6 +1749,7 @@ export async function create(canvas, ctx) {
   };
   // the stations' signs on screen, as boxes: { id, x0, y0, x1, y1, z }
   const signs = planets.filter((p) => p.sign).map((p) => ({ id: p.id, p, x0: 0, y0: 0, x1: 0, y1: 0, z: -1 }));
+  const signOf = new Map(signs.map((sign) => [sign.id, sign.p.sign]));
   const corner = new THREE.Vector3();
   const CORNERS = [
     [-1, -1],
@@ -1755,7 +1757,15 @@ export async function create(canvas, ctx) {
     [1, 1],
     [-1, 1],
   ];
-  const shown = new Map(); // what each name element was last given
+  const shown = new WeakMap(); // the last placement written to each name
+  const labelSizes = new WeakMap();
+  const labelObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver((entries) => {
+    for (const { target } of entries) labelSizes.set(target, { w: target.offsetWidth, h: target.offsetHeight });
+    ctx.invalidate();
+  }) : null;
+  const sunLabelSpace = { x: 0, y: 0, z: 0, r: 0 };
+  const labelSides = new Map();
+  const labelBoxes = []; // signs and names that generated destinations must clear
   const v = new THREE.Vector3();
   const w = new THREE.Vector3();
   let tanHalf = Math.tan((FOV * Math.PI) / 360); // follows the lens (it widens boosting)
@@ -1781,6 +1791,7 @@ export async function create(canvas, ctx) {
         s.r = s.z > 0 ? (reachOf(wd) / (s.z * tanHalf)) * (size.h / 2) : 0;
       });
     }
+    const overview = !flying() && !onFoot();
     for (const g of signs) {
       const m = g.p.sign;
       const [sw, sh] = m.userData.size;
@@ -1798,6 +1809,9 @@ export async function create(canvas, ctx) {
         g.y0 = Math.min(g.y0, py);
         g.y1 = Math.max(g.y1, py);
       }
+      // The printed sign takes over when you can read it up close. On the
+      // overview its screen-space label does the job at any zoom or DPI.
+      m.visible = state.view !== 'map' && (!overview || (state.sel === g.id && g.x1 - g.x0 >= 96));
     }
   };
 
@@ -1811,52 +1825,73 @@ export async function create(canvas, ctx) {
     const dz = z - h.at.z;
     return (dx * h.up.x + dy * h.up.y + dz * h.up.z) / (Math.hypot(dx, dy, dz) || 1) < -0.03;
   };
+  const behindBody = (s) => screen.some((o) => o !== s && o.z > 0 && o.z < s.z && (o.x - s.x) ** 2 + (o.y - s.y) ** 2 < o.r ** 2 * 0.81);
   const placeLabels = () => {
     const els = props.labels?.current;
+    labelBoxes.length = 0;
     if (!els) return;
-    const entering = onFoot() && Boolean(foot.entry()); // (once, not for every name)
-    // (the sector the ship's in: the other sector's places, tens of thousands off, have no name here)
+    const walking = onFoot();
+    const hide = state.crash?.swallow || (walking && foot.entry());
     const sector = state.ship ? mapSectorOf(state.ship.x, state.ship.y, state.ship.z) : 'main';
+    const items = [];
+    for (const s of screen) {
+      const el = els[s.id];
+      if (hide || SECTOR_OF[s.id] !== sector || s.z <= 0.3 || s.x < -s.r - 60 || s.x > size.w + s.r + 60 || s.y < -s.r - 60 || s.y > size.h + s.r + 60 || (walking && (s.id === foot.id || underground(s.id)))) continue;
+      const sign = signOf.get(s.id);
+      const focused = el?.matches(':focus-visible');
+      const picked = s.id === state.sel || s.id === state.aim || s.id === state.auto?.id || s.id === state.jump?.id;
+      const hot = s.id === state.hover;
+      const label = Boolean(el && (!sign?.visible || focused) && (focused || hot || picked || (named(s.id, POSITIONS[s.id]) && !behindBody(s))));
+      let dimensions = label ? labelSizes.get(el) : null;
+      if (label && !dimensions) {
+        dimensions = { w: el.offsetWidth, h: el.offsetHeight };
+        labelSizes.set(el, dimensions);
+        labelObserver?.observe(el);
+      }
+      const priority = focused ? 4 : hot ? 3 : picked ? 2 : sign ? 1 : 0;
+      items.push({ id: s.id, x: s.x, y: s.y, r: s.r, w: dimensions?.w ?? 0, h: dimensions?.h ?? 0, station: Boolean(sign), label, priority, force: focused });
+    }
+    let sun = null;
+    if (sector === 'main' && ((!flying() && !walking) || state.view === 'map')) {
+      toScreen(...SUN.at, sunLabelSpace);
+      if (sunLabelSpace.z > 0.3) {
+        sunLabelSpace.r = (SUN.r / (sunLabelSpace.z * tanHalf)) * (size.h / 2);
+        sun = sunLabelSpace;
+      }
+    }
+    const visibleSigns = signs.filter((s) => s.p.sign.visible && s.z > 0.3);
+    const placed = layoutSceneLabels(items, { rect: state.rectTo ?? state.rect, signs: visibleSigns, sun, previous: labelSides });
+    labelBoxes.push(...visibleSigns);
+    labelSides.clear();
     for (const s of screen) {
       const el = els[s.id];
       if (!el) continue;
-      // (none while the ship falls into the Maw: nothing to pick, and the
-      // camera's going in; nor, on foot, the planet you're on or anything
-      // below its horizon, nor anything on the way in through its air)
-      const off = Boolean(state.crash?.swallow) || SECTOR_OF[s.id] !== sector || !named(s.id, POSITIONS[s.id]) || s.z <= 0.3 || s.x < -60 || s.x > size.w + 60 || s.y < -60 || s.y > size.h + 60 || entering || (onFoot() && (s.id === foot.id || underground(s.id)));
-      // tucked behind a nearer planet, or a station's sign
-      const ly = s.y + s.r + 10;
-      let behind = false;
-      // (plain loops and squares: this runs for every name, every frame)
-      for (let i = 0; i < screen.length && !behind; i++) {
-        const o = screen[i];
-        const dx = o.x - s.x;
-        const dy = o.y - s.y;
-        behind = o !== s && o.z > 0 && o.z < s.z && dx * dx + dy * dy < o.r * o.r * 0.81;
+      const position = placed.get(s.id);
+      let tf = '';
+      if (position && !position.off) {
+        const x0 = s.x + position.dx;
+        const y0 = s.y + position.dy;
+        labelSides.set(s.id, position.side);
+        labelBoxes.push({ x0, y0, x1: x0 + position.w, y1: y0 + position.h });
+        tf = `translate3d(${x0.toFixed(1)}px, ${y0.toFixed(1)}px, 0)`;
       }
-      for (let i = 0; i < signs.length && !behind; i++) {
-        const g = signs[i];
-        behind = g.id !== s.id && g.z > 0 && g.z < s.z && s.x > g.x0 && s.x < g.x1 && ly > g.y0 && ly < g.y1;
-      }
-      const tf = off ? '' : `translate3d(${s.x.toFixed(1)}px, ${(s.y + s.r + 4).toFixed(1)}px, 0)`;
+      const flag = !position ? 'off' : position.off ? 'packed' : '';
       const was = shown.get(el);
-      const flag = `${off ? 'off' : ''}${behind ? 'behind' : ''}`;
       if (was && was.tf === tf && was.flag === flag) continue;
       if (was) {
-        // (its record kept and written over: one made a name a frame while they move)
         was.tf = tf;
         was.flag = flag;
       } else shown.set(el, { tf, flag });
       if (tf) el.style.transform = tf;
-      el.toggleAttribute('data-off', off);
-      el.toggleAttribute('data-behind', behind && !off);
+      el.toggleAttribute('data-off', flag === 'off');
+      el.toggleAttribute('data-packed', flag === 'packed');
     }
   };
 
   // the nearest sign under the point, if any
   const pickSign = (px, py) => {
     let best = null;
-    for (const g of signs) if (g.z > 0.3 && px >= g.x0 && px <= g.x1 && py >= g.y0 && py <= g.y1 && (!best || g.z < best.z)) best = g;
+    for (const g of signs) if (g.p.sign.visible && g.z > 0.3 && px >= g.x0 && px <= g.x1 && py >= g.y0 && py <= g.y1 && (!best || g.z < best.z)) best = g;
     return best?.id ?? null;
   };
   let signHover = null;
@@ -6442,6 +6477,7 @@ export async function create(canvas, ctx) {
       state.model?.dispose();
       setBoosterPlumes();
       panelRO?.disconnect();
+      labelObserver?.disconnect();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('tp:board', onBoard);
       dropAhead();

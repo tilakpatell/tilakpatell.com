@@ -71,7 +71,7 @@ function make({ sectors, universe, workers, startAt, turn = 0, device = { tier: 
     device,
     clock: () => ++now,
     tags: () => ({}),
-    makeTags: () => ({ show: (list) => shown.push(list), dispose() {} }),
+    makeTags: () => ({ show: (list) => { shown.push(list); return list; }, dispose() {} }),
     frame: () => ({ w: 1280, h: 720 }),
     named,
   });

@@ -8,9 +8,8 @@
 // neighbourhood's (those have names of their own: marks.js), and none close
 // in, where a region is wider than the chart. Pure, tested.
 //
-// A name is somewhere to go: NavChart.jsx makes it a button that picks the
-// star system at the area's middle (chart/spot.js), as a click on the open
-// plane does.
+// A name opens its neighbourhood on the chart, at a range that shows its
+// star systems. Its floor is the layer the chart is already looking at.
 //
 // AREAS → { most (names across the stage's middle, at most), span (how many
 //   ranges across that middle is), from (the range the chart names them
@@ -25,6 +24,7 @@ import { MAJOR, REGION_SIZE, generatedRegion, majorOf } from '../../../lib/space
 import { SECTOR } from '../../../lib/space/address';
 import { neighbourhoodInSector } from '../neighbourhoods';
 import { CAMERA } from './camera';
+import { CHART } from './projection';
 
 export const AREAS = Object.freeze({ most: 4, span: 5, from: 150000 });
 export const AREA_COLOURS = Object.freeze({ deep: '#8a93b8', ice: '#bfe6ff', reef: '#c08cff', grave: '#b8a98a', cradle: '#ffd38a', haven: '#ff8a7a', forge: '#ffb45a' });
@@ -36,6 +36,10 @@ export function areaSpan(range) {
   // (the stage's middle is about AREAS.span ranges across; `most` names across that, and the same lattice on out to the dark)
   const blocks = (AREAS.span * range) / BLOCK;
   return 2 ** Math.max(0, Math.ceil(Math.log2(blocks / AREAS.most)));
+}
+
+export function areaView(view, [x, , z]) {
+  return { ...view, focus: [x, view.focus[1], z], range: CHART.range.open, follow: false };
 }
 
 export function areaMarks(view) {
