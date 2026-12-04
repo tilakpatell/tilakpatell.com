@@ -556,6 +556,22 @@ What it costs, `scripts/hogwarts-check.mjs station hogsmeade` on `high`, `main` 
 
 Not reached in this pass: the shops inside (walls, counters, the Hog's Head's fireplace and the orange the Three Broomsticks and the Hog's Head took after #1417), the boats' lantern streaks on the water, the village's roofs from the air, low's harbour and stair.
 
+### The arrival and the village, the material pass continued (`claude/hogwarts-arrival-3c`, 2026-12-04)
+
+Mid and high only; low draws as it did. Left before (`main` at 63e95761), right after.
+
+The boats’ lantern streaks on the water (`world/arrival/flotilla.js`): they were broken by two even waves along their length, which drew a stack of equal pills; they are broken now by the steam’s noise tile drifting down the streak, read at two scales, so the light comes and goes in glints of its own sizes. The water as bright as before on average (55 against 54 grey levels under the boats). The glide at 55 s on `low`: ![](v3c-streaks.webp)
+
+The village from the air (`world/hogsmeade/road.js`): its field on the grounds stands the High Street’s houses now, from the village’s own plans (a stone ground floor, a plaster upper floor, a slate gable roof and the chimneys a house), three draws on mid and up. The broom’s `airVillage` pose, `high`: 73 → 75 draws, the triangles within a frame’s noise (1,034k → 1,031k), 2,649 → 2,566 ms; `low` 27 draws and 38k triangles on both. ![](v3c-air.webp)
+
+The shops inside (`rooms/village/shell.js`, every village room’s walls): the plaster wears its scan plainly (0.5 → 0.72), smoke a little darker under the ceiling, scuffs at the foot, broad patches where it was limewashed again. The Three Broomsticks and the Hog’s Head (main at its default hour, this branch at 20:00, the same light): ![](v3c-broomsticks.webp) ![](v3c-hogshead.webp)
+
+The orange in the Three Broomsticks and the Hog’s Head is the hour’s, not the rooms’ or the kit’s: entered straight from the grounds, with no visit to the village, at 16:00 both are almost one orange (saturation 0.97, the blue channel about 5 of 255), at 20:00 both are as they should be (0.24 and 0.27). Something the grounds set by the hour reaches a room and the rooms’ host does not set it back (it resets a room’s shade, its light to measure by and its exposure, and clears the fog). That is the host’s or the grounds’ to find, not a room’s.
+
+The second boat’s light lent astern of Hagrid at the push off (`high`, left by #1442): it slid off his back across the water as the boats gathered way; it now dims where it stands, is moved while it is out and comes up again at its boat (a walk of the push off a second at a time, four frames landed: his back lit at 41 s, the light out by 44 s, at its boat by 47 s, no slide seen; the sampling is coarse).
+
+The village’s plaster outside, its mottle finer and stronger (the broad patches 2.4 m across, the fine 0.4 m, ±30 %), and the fascias’ (0.45 m, ±22 %), read from the mipmapped noise so it does not shimmer far off: ![](v3c-front.webp)
+
 ### The rooms, second pass: the hall of hidden things dressed, low’s tint, the hall’s distant crowd (2026-12-03)
 
 Measured with the poses of `scripts/hogwarts-check.mjs` and four more (the Room of Requirement’s hall of hidden things and its corridor at their named views, the library’s aisle, the Great Hall from its doors at 21:30), each stood at until what the room draws had held still for 16 s (a room comes in a few meshes a frame, and in software a frame is two or three seconds on `high`: at the script’s six seconds a room is half shown), then measured for eight. Software GL, 1440x900, `main` at b16594d6 against this branch, one run after the other. A frame’s time here is for comparing the two runs only (about 30 ms of noise on `low`; on `high` eight seconds is three or four frames, so its times move more), never a frame rate.
