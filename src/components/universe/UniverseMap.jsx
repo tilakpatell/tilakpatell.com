@@ -82,7 +82,6 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const siegeEl = useRef(null); // the Citadel's siege (siege.js)
   const prompt = useRef(null);
   const enterBtn = useRef(null); // into the world you're down on (landings/wayin.js): the scene shows it
-  const [flown, setFlown] = useState(false);
   // out of the ship on a planet (the controls change), and where you could land
   const [onFoot, setOnFoot] = useState(false);
   const [looking, setLooking] = useState(null); // the look on foot: its mode, and whether the pointer's locked (scene.js's 'look')
@@ -159,7 +158,6 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     rebuild: `${universe ?? 'shared'}|${reduced ? 'still' : 'moving'}`,
     // (what the scene says comes out through the runtime's events: useWorld's, not a prop)
     onEvent: (e) => {
-      if (e.type === 'launch') setFlown(true);
       if (e.type === 'aim') setAim(e.id ? { id: e.id, name: e.name } : null);
       if (e.type === 'landable') setLandable(e.id);
       if (e.type === 'look') setLooking(e);
@@ -226,7 +224,6 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   useEffect(() => forgetMap, []);
 
   useEffect(() => {
-    setFlown(false);
     setOnFoot(false);
   }, [ship]);
   // the ship's own model on its way as soon as the ship's known, beside the
@@ -476,21 +473,6 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                     <GuideCue />
                   </span>
                   <span className="universe-hint-touch">Drag to walk, Fire to shoot, the two round buttons your abilities, Board to get back in, Enter to go into the world<GuideCue touch /></span>
-                </p>
-              )}
-              {!flown && !onFoot && (
-                <p className="universe-hint universe-hint-fly">
-                  <span className="universe-hint-keys">
-                    {/* the five keys that matter in the first minute; the guide has the rest */}
-                    <kbd>W</kbd> <kbd>S</kbd> throttle, arrows steer, <kbd>Space</kbd> boost, <kbd>F</kbd> fire, fly down into a planet’s air to go into its world{quiet ? <>, <kbd>Esc</kbd> the menu</> : null}
-                    <GuideCue />
-                  </span>
-                  {/* (a phone held upright is told it flies better on its side: the page can't turn it) */}
-                  <span className="universe-hint-touch">
-                    Drag to fly<span className="universe-hint-more"> · hold Fire and Boost · fly down into a planet’s air to go in</span>
-                    <span className="universe-hint-turn"> · Turn the phone on its side for more room</span>
-                    <GuideCue touch menu={quiet} />
-                  </span>
                 </p>
               )}
             </>

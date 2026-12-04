@@ -73,7 +73,6 @@ const RIDE = 0.2; // (how far over the chart's plane the 3D ship rides, of its l
 const OUT_UP = 70; // (navmap.css's .navmap-out: how far up from the stage's foot the way out sits, over the bar)
 
 const pct = (frame, x, y) => ({ left: `${(x / frame.w) * 100}%`, top: `${(y / frame.h) * 100}%` });
-const at = (view, frame, p) => toFrame(frame, [project(view, p).u, project(view, p).v]);
 // the live marks named on the chart but no place to pick: a label each, in its own colour (navmap.css)
 const LABELS = { fight: 'navmap-fightname', event: 'navmap-eventname', came: 'navmap-eventname' };
 const labelOnly = (mark) => Object.hasOwn(LABELS, mark.kind) && !mark.pickable;
@@ -128,7 +127,7 @@ function quietOf(placed, keep, lightOf, first) {
   return { quiet, heap };
 }
 
-export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = [], ship = null, shipKind = null, course = null, front = null, onFront = null, frontTitle = '', frontOff = false, pick = null, here = null, hover = null, dim = null, onChoose, onGo, onRegion, onSpot = null, out = null, tools = null, readout = null, handlers = {}, boxRef = null, dragging = false, shipLook = null, driving = false, helmNote = null }) {
+export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = [], ship = null, shipKind = null, course = null, pick = null, here = null, hover = null, dim = null, onChoose, onGo, onRegion, onSpot = null, out = null, tools = null, readout = null, handlers = {}, boxRef = null, dragging = false, shipLook = null, driving = false, helmNote = null }) {
   const own = useRef(null);
   const box = boxRef ?? own;
   const canvas = useRef(null);
@@ -239,7 +238,6 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
   // the rings round the home system, the belt and the Curve, where the plane's light reaches them
   const regions = REGIONS.filter((r) => r.levels.includes(level) && Math.hypot(r.centre[0] - fx, r.centre[2] - fz) + r.radius < STAGE.far * 0.6 * view.range).map((r) => ({ id: r.id, points: ringOn(view, r.centre, r.radius).map(([u, v]) => [frame.cx + u * frame.r, frame.cy + v * frame.r]) }));
   const courseAt = course && shipAt ? toFrame(frame, (({ u, v }) => [u, v])(project(view, course.to)), { pin: true }) : null;
-  const frontAt = front ? at(view, frame, front.at) : null;
   const picked = pick ? placed.find((p) => p.id === pick) : null;
 
   // the stage, painted again whenever anything on it has moved (never on a frame of its own: what moves by itself is the SVG's)
@@ -268,17 +266,6 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
       <div ref={box} className="navmap-chart" data-level={level} data-pitched={pitched || undefined} data-dragging={dragging || undefined} data-focus={`${+frame.cx.toFixed(1)},${+frame.cy.toFixed(1)}`} data-range={Math.round(view.range)} data-driving={driving || undefined} data-spot={onSpot ? '' : undefined} {...handlers} onClick={onSpot ? spotClick : undefined}>
         <canvas ref={canvas} className="navmap-canvas" aria-hidden="true" />
         <svg className="navmap-svg" viewBox={`0 0 ${frame.w} ${frame.h}`} preserveAspectRatio="none" aria-hidden="true">
-          {/* the crew's war (front.js): its sectors in a line, each in the colour of the side that holds it, and the front */}
-          {front && (
-            <g className="navmap-war">
-              <polyline points={front.sectors.map((sec) => { const a = at(view, frame, sec.at); return `${a.x},${a.y}`; }).join(' ')} className="navmap-war-line" />
-              {front.sectors.map((sec, i) => {
-                const a = at(view, frame, sec.at);
-                return <circle key={sec.id} cx={a.x} cy={a.y} r={i === front.contested ? 7 : 4.5} fill={front.colours[sec.owner]} className="navmap-war-sector" />;
-              })}
-              <circle cx={frontAt.x} cy={frontAt.y} r="14" className="navmap-war-front" />
-            </g>
-          )}
           {courseAt && <line x1={shipAt.x} y1={shipAt.y} x2={courseAt.x} y2={courseAt.y} className="navmap-course" data-drive={course.drive ?? 'plot'} />}
           {/* the sight on the place picked */}
           {picked && (
@@ -391,13 +378,6 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
               </li>
             );
           })}
-          {front && (
-            <li style={{ ...pct(frame, frontAt.x, frontAt.y), '--c': '#ffb347' }} data-kind="front">
-              <button type="button" className="navmap-place navmap-frontbtn" disabled={frontOff} onClick={onFront ?? undefined} title={frontTitle}>
-                <span className="navmap-name">{front.name}</span>
-              </button>
-            </li>
-          )}
         </ul>
         {out && (
           <button type="button" className="navmap-out" style={{ left: `${frame.cx}px` }} onClick={out.onClick}>

@@ -1,9 +1,8 @@
-// The universe map's waypoints: the spots in deep space the fleet war's
-// fronts sit at (front.js's BEACONS) and the far fights break out at
-// (farFights.js). Pure numbers, tested in Node. They were the hyperlanes'
+// The universe map's waypoints: the spots in deep space the far fights
+// break out at (farFights.js). Pure numbers, tested in Node. They were the hyperlanes'
 // nodes; the lanes are gone (the jump is the way about now), and the nodes
 // stay where they were, ids and all (`beacon:<region>`, `ramp:<place>`),
-// since online the fronts are shared by these ids.
+// since online the far fights are shared by these ids.
 //
 // The nodes: every region's beacon (regions.js's hub), four round the home
 // system's edge, and every place's ramp: a point RAMP_OUT of its reach out

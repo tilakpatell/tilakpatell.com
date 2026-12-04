@@ -1,6 +1,6 @@
 // Far fights. Since the spread (scale.js’s SPREAD) a fight is somewhere out
 // in deep space, not something that comes to you: a skirmish (skirmish.js) at
-// a waypoint (waypoints.js), the crew’s war at its beacon (front.js’s frontAt). Close
+// a waypoint (waypoints.js). Close
 // to, it’s drawn as itself; further than FAR from the camera the real thing
 // isn’t drawn, and this draws it instead: a cluster of flickering points of
 // fire where it is, and the odd brighter flash of a bolt, so you see a fight
@@ -35,7 +35,7 @@ const FLICKER = [1.5, 12]; // how fast it flickers (Hz): calm, and at its fierce
 const PER_BOLT = 0.6; // and how much faster each bolt in flight makes it
 const SPREAD = [30, 260]; // how far its points are spread (map units), least and most
 const FLASHES = 10; // the bolt flashes a fight has going, each on for a moment
-const POOL = 4; // far fights drawn at once, at most (the front and a skirmish or two)
+const POOL = 4; // far fights drawn at once, at most (a skirmish and the fights out)
 const PX = 2.2; // a point’s size on screen (CSS px)
 export const SKY = 24000; // past this a fight is drawn on the sky, this far out along its line (the camera sees to 45,000)
 export const MIN_ANGLE = 0.008; // and never spread over less than this much of the view (radians, about 10 px), or from across the map it’s a speck
@@ -211,7 +211,7 @@ export function createFarFights(parent) {
       cam.z = camAt.z;
       for (const s of slots) s.used = false;
       for (const f of fights ?? []) {
-        if (!isFar(f.at, cam, f.near ?? FAR)) continue; // (the real one’s drawn; `near`: a fight drawn for real only nearer than that, the front's battle)
+        if (!isFar(f.at, cam, f.near ?? FAR)) continue; // (the real one’s drawn; `near`: a fight drawn for real only nearer than that)
         const s = slotOf(f.id);
         if (!s) break;
         const hot = clamp(f.hot ?? 0, 0, 1);
