@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { ENGINES, ENGINE_CAP, FLAME_HEART, HERO_ENGINES, MAX_STRETCH, burn, capPlume, createEngines, enginePeak, enginesFor, flameLength, glowSize, guessEngines, plumeLength } from './engines';
 import { LENGTH } from './scale';
+import { engineList } from './ships/looks';
 import { createTrail } from './trail';
 import { TYPES } from './traffic';
 
@@ -128,6 +129,38 @@ describe('the exhausts', () => {
     expect(flameOf(engines, 0).s.z).toBeGreaterThan(cruise);
     engines.dispose();
     expect(scene.children).toHaveLength(2);
+  });
+
+  it('heats painted exhaust with engine upgrades and restores each factory nozzle colour', () => {
+    const scene = new THREE.Scene();
+    const pivot = new THREE.Group();
+    scene.add(pivot);
+    const engines = createEngines({ parent: scene });
+    const nozzles = [
+      { at: [-0.3, 0, 0.5], r: 0.04, colour: '#224400' },
+      { at: [0.3, 0, 0.5], r: 0.04, colour: '#440022' },
+    ];
+    const handle = engines.add('cruiser', pivot, { list: engineList(nozzles, 1, '#774400') });
+    engines.set(handle, { throttle: 1 });
+    const camera = new THREE.PerspectiveCamera();
+    const colour = new THREE.Color();
+    const expectColours = (expected) => {
+      engines.update(0, camera);
+      for (const mesh of [engines.mesh, engines.flames]) {
+        expected.forEach((hex, i) => {
+          mesh.getColorAt(i, colour);
+          expect(colour.getHexString()).toBe(hex);
+        });
+      }
+    };
+    expectColours(['774400', '774400']);
+    engines.set(handle, { list: engineList(nozzles, 5, '#774400') });
+    expectColours(['a39480', 'a39480']);
+    engines.set(handle, { list: engineList(nozzles, 5, null) });
+    expectColours(['799480', '8a7291']);
+    engines.set(handle, { list: engineList(nozzles, 5, '#774400') });
+    expectColours(['a39480', 'a39480']);
+    engines.dispose();
   });
 
   it('recolours the exhaust and glow while keeping the current thrust', () => {

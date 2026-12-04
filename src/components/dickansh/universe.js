@@ -92,7 +92,7 @@ void main() {
 }`;
 
 const RIM = 1.2; // the red light from behind the island
-const SHADOW_INTERVAL = 1 / 15; // the slow logs are the only moving shadow casters
+const SHADOW_INTERVAL = 1 / 15; // cap shadow refreshes outside exhibit close-ups
 const DOC_AT = new THREE.Vector3(0, 9.5, -40);
 // the terraces: on the circle between the island and the near ring of
 // stills, under both, their fronts toward the side you arrive from. (Under:
@@ -420,7 +420,7 @@ export function build({ renderer, exhibits, doc, tribute }) {
     setHover(i) {
       hover = i;
     },
-    update(dt, t) {
+    update(dt, t, exhibitCloseUp = false) {
       nebula.material.uniforms.time.value = t;
       hush += ((afoot ? 1 : 0) - hush) * Math.min(1, dt * 3);
       rim.intensity = RIM * (1 - 0.85 * hush);
@@ -449,7 +449,7 @@ export function build({ renderer, exhibits, doc, tribute }) {
         logs.setMatrixAt(i, m4.compose(lp, q, sc));
       }
       logs.instanceMatrix.needsUpdate = true;
-      if (t >= nextShadow) {
+      if (key.castShadow && (exhibitCloseUp || t >= nextShadow)) {
         key.shadow.needsUpdate = true;
         nextShadow = t + SHADOW_INTERVAL;
       }
