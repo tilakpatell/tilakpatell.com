@@ -44,7 +44,10 @@ const fakeWorld = () => {
   };
 };
 
-afterEach(() => (world.current = null));
+afterEach(() => {
+  world.current = null;
+  vi.restoreAllMocks();
+});
 
 describe('a Middle-earth stage on the node renderer', () => {
   it('draws through the node chain: the scene, bloom, the grade', () => {
@@ -109,5 +112,74 @@ describe('a Middle-earth stage on the node renderer', () => {
     expect(w.rt.gfx.compile).toHaveBeenCalled();
     expect(w.drawn).toEqual(['drawNow']);
     expect(steps.at(-1)).toBe('first draw');
+  });
+
+  function presentation(backend = 'webgpu') {
+    const w = (world.current = fakeWorld());
+    const graphicsCanvas = { width: 1200, height: 800 };
+    Object.assign(w.rt.gfx, { backend, canvas: graphicsCanvas });
+    w.view.buffer = [900, 600];
+    const data = new Uint8ClampedArray(8 * 8 * 4);
+    const ctx = { clearRect: vi.fn(), drawImage: vi.fn(), getImageData: () => ({ data }) };
+    const canvas = { ownerDocument: { createElement: () => ({ getContext: () => ctx }) } };
+    const s = createStage(canvas);
+    const presented = vi.fn();
+    const failed = vi.fn();
+    const cancel = s.whenPresented(presented, failed);
+    return { s, ctx, data, graphicsCanvas, presented, failed, cancel };
+  }
+
+  it.each(['webgpu', 'nodes-webgl'])('waits for a visible gameplay frame on %s and samples only while warming', async (backend) => {
+    const { s, ctx, data, graphicsCanvas, presented, failed } = presentation(backend);
+    await s.prepare();
+    expect(ctx.drawImage).not.toHaveBeenCalled();
+    // Bright transparent pixels and the grade's dark dither still make a blank frame.
+    data.set([255, 255, 255, 0, 4, 4, 4, 255]);
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(100);
+    s.render(16);
+    expect(presented).not.toHaveBeenCalled();
+    expect(ctx.drawImage.mock.calls[0].slice(0, 5)).toEqual(backend === 'webgpu' ? [graphicsCanvas, 0, 0, 1200, 800] : [graphicsCanvas, 0, 200, 900, 600]);
+    clock.mockReturnValue(120);
+    s.render(16);
+    expect(ctx.drawImage).toHaveBeenCalledTimes(1);
+    data.set([30, 100, 35, 255]);
+    // A slow frame or a resumed tab may arrive after the deadline with a complete picture.
+    clock.mockReturnValue(65000);
+    s.render(50);
+    expect(presented).toHaveBeenCalledOnce();
+    expect(failed).not.toHaveBeenCalled();
+    s.render(1000);
+    expect(ctx.drawImage).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a failed chapter after sustained blank draws, and releases a cancelled listener', () => {
+    const blank = presentation();
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(100);
+    blank.s.render(16);
+    clock.mockReturnValue(60101);
+    blank.s.render(50);
+    expect(blank.failed).toHaveBeenCalledOnce();
+    expect(blank.presented).not.toHaveBeenCalled();
+    blank.s.render(60001);
+    expect(blank.ctx.drawImage).toHaveBeenCalledTimes(2);
+    const other = presentation();
+    other.cancel();
+    other.s.render(60001);
+    expect(other.ctx.drawImage).not.toHaveBeenCalled();
+    expect(other.failed).not.toHaveBeenCalled();
+  });
+
+  it('reveals a working canvas when the browser forbids readback and reports a rendering failure separately', () => {
+    const blocked = presentation();
+    blocked.ctx.getImageData = () => { throw new Error('readback disabled'); };
+    blocked.s.render();
+    expect(blocked.presented).toHaveBeenCalledOnce();
+    expect(blocked.failed).not.toHaveBeenCalled();
+    const broken = presentation();
+    const error = new Error('frame failed');
+    world.current.built[0].render.mockImplementation(() => { throw error; });
+    broken.s.render();
+    expect(broken.failed).toHaveBeenCalledWith(error);
+    expect(broken.presented).not.toHaveBeenCalled();
   });
 });

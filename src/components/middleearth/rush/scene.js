@@ -10,7 +10,7 @@
 // me (your slot, or null), t }.
 
 import * as THREE from 'three';
-import { createStage, disposeTree, hot } from '../nodes/stage';
+import { createStage, hot } from '../nodes/stage';
 import { houseOn } from '../../../lib/three/houseNodes';
 import { pose } from '../mapFigures';
 import { makePerson } from '../shire/people';
@@ -21,7 +21,7 @@ import { COLOURS, HOBBITS } from './cast';
 import { facingTile, KINDS, ovenFor, recipesOf } from './rules';
 import { STATIONS, TOP, V, crate, innCounter, innPot, shelf, stream } from './themes/common';
 import { themeOf } from './themes';
-import { castDo, castPlay, releaseCast, tickCast } from '../cast3d';
+import { castDo, castPlay, tickCast } from '../cast3d';
 import { turn as easeYaw } from '../../../lib/three/gait';
 import { RUSH_BLOOM } from './look';
 import { houseGroups } from '../../../lib/three/houseTuning';
@@ -554,15 +554,12 @@ export function createRushScene(canvas, level, { onLost } = {}) {
     },
     dispose() {
       gone = true;
-      if (thief.model) disposeTree(thief.model.group);
       items.dispose();
       dot.dispose();
       water?.tex.dispose();
       for (const r of rings) r.material.dispose();
       ringGeo.dispose();
       for (const sp of puffs) sp.material.dispose();
-      disposeTree(room);
-      releaseCast(scene);
       stage.dispose();
     },
   };

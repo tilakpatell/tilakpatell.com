@@ -4,6 +4,7 @@ import { meshyRig, swingClip, withHands } from '../../lib/three/meshyRig.fixture
 import { gripFrame } from '../../lib/three/held';
 import { attend, castDo, drawWatcher, fight, followDrawn, releaseCast, setCastSource, tickCast, upgrade } from './cast3d';
 import { makeToyFigure, pose } from './mapFigures';
+import { disposeTree } from './nodes/stage';
 import { makePerson, sit } from './shire/people';
 
 // The cast's files, as the fixture's figure on Meshy's skeleton (its own
@@ -221,6 +222,32 @@ describe('the cast on the toys', () => {
     releaseCast(scene);
     expect(f.cast.disposed).toBe(true);
     expect(f.cast.body).toBeNull();
+  });
+
+  it('frees the departing town while keeping cast geometry for the map and the next town', async () => {
+    const inn = new THREE.Group();
+    const town = new THREE.Scene().add(inn);
+    const guest = makePerson('sam');
+    const mapFigure = makePerson('sam');
+    inn.add(guest.group);
+    await Promise.all([ready(guest), ready(mapFigure)]);
+    const meshOf = (f) => f.cast.body.model.getObjectByProperty('isMesh', true);
+    const shared = meshOf(guest).geometry;
+    expect(meshOf(mapFigure).geometry).toBe(shared);
+    const local = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    inn.add(local);
+    const disposed = [];
+    for (const resource of [shared, local.geometry, meshOf(guest).material]) {
+      resource.addEventListener('dispose', () => disposed.push(resource));
+    }
+    const guestMaterial = meshOf(guest).material;
+    disposeTree(town);
+    expect(disposed).toEqual([guestMaterial, local.geometry]);
+    expect(guest.cast.disposed).toBe(true);
+    expect(mapFigure.cast.disposed).toBe(false);
+    const next = makePerson('sam');
+    await ready(next);
+    expect(meshOf(next).geometry).toBe(shared);
   });
 
   // clips a figure can play here (Node fetches no library files): a still pose by each name

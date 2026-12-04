@@ -12,7 +12,7 @@
 // screenOf(), resize, dispose, lost, info }.
 
 import * as THREE from 'three';
-import { createStage, disposeTree } from '../../nodes/stage';
+import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
@@ -30,7 +30,7 @@ import { makeFolk } from '../bree/props';
 import { createMarshesKit } from './props';
 import { BED, BOULDERS, EMYN, GATE_AT, ISLAND, LIGHTS, LOOKOUT, MARSH_PATH, MARSH_Y, POOL as SAFE, POOL_BANK, ROAD, SNAGS, SPIKES, emynHeight, marshHeight, slopeHeight, toPath, tussockAt } from './layout';
 import { CREEP, FELL, ROPE, WAY } from './rules';
-import { castDo, castPlay, drawWatcher, releaseCast, tickCast, upgrade } from '../../cast3d';
+import { castDo, castPlay, drawWatcher, tickCast, upgrade } from '../../cast3d';
 import { byFrame, createShake } from '../../feel';
 import { BLOOMS } from '../look';
 import { houseGroups } from '../../../../lib/three/houseTuning';
@@ -868,8 +868,6 @@ export function createMarshesWorld(canvas, { onLost } = {}) {
       shake.dispose();
       for (const g of grounds) g.dispose();
       ghosts.dispose();
-      disposeTree(scene);
-      releaseCast(scene);
       stage.dispose();
     },
   };
