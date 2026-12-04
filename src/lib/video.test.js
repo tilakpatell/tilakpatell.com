@@ -90,6 +90,18 @@ describe('the store', () => {
     expect(read(s).overrides).toEqual({});
   });
 
+  it('keeps the universe graphics preferences even on the lowest preset', () => {
+    const s = fakeStore();
+    const choices = { universeResolution: 'fixed', universeBlur: 'full', universeDefocus: 'low', universeBloom: 'off' };
+    write(choices, s);
+    const state = read(s, 'low');
+    expect(state.overrides).toEqual(choices);
+    expect(resolve(state, { ceiling: 'low' })).toMatchObject({ values: choices, custom: true, held: {} });
+    write({ preset: 'mid' }, s);
+    expect(read(s).overrides).toEqual({});
+    expect(presetValues('mid')).toMatchObject({ universeResolution: 'adaptive', universeBlur: 'off', universeDefocus: 'off', universeBloom: 'normal' });
+  });
+
   it('names its event', () => {
     expect(EVENT).toBe('tp:video');
   });

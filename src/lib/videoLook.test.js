@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { presetValues } from './video.js';
-import { fromVideo } from './videoLook';
+import { fromVideo, universeVideo } from './videoLook';
 
 const AS_DRAWN = { grain: 1, aberration: 1, bloom: true, samples: Infinity };
 
@@ -23,5 +23,22 @@ describe('the video settings on the universe map', () => {
   it('never takes away what the map draws for a control turned on over a row that has it off', () => {
     const low = presetValues('low');
     expect(fromVideo({ ...low, bloom: 'on', filmGrain: 'full' }, 'low')).toEqual(AS_DRAWN);
+  });
+});
+
+describe('Universe graphics', () => {
+  it('starts clear and adaptive for old saves and every preset', () => {
+    for (const level of ['low', 'mid', 'high', 'ultra']) {
+      expect(universeVideo(presetValues(level), level)).toMatchObject({ flightBlur: 0, cornerBlur: 0, fixedResolution: false, bloomAmount: 1 });
+    }
+    expect(universeVideo(null, 'high')).toMatchObject({ flightBlur: 0, cornerBlur: 0, fixedResolution: false, grain: 0.6 });
+    expect(universeVideo(presetValues('low'), 'low').grain).toBe(0);
+  });
+
+  it('maps the live choices independently and respects the shared bloom switch', () => {
+    expect(universeVideo({ universeBlur: 'low', universeDefocus: 'full', universeResolution: 'fixed', universeBloom: 'low', filmGrain: 'low' }, 'high'))
+      .toMatchObject({ flightBlur: 0.4, cornerBlur: 1, fixedResolution: true, bloom: true, bloomAmount: 0.5, grain: 0.3 });
+    expect(universeVideo({ universeBloom: 'off' }, 'low').bloom).toBe(false);
+    expect(universeVideo({ universeBloom: 'high', bloom: 'off' }, 'high')).toMatchObject({ bloom: false, bloomAmount: 1.3 });
   });
 });

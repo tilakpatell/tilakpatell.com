@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { ChainBloomPass } from '../../lib/three/bloomChain';
 import { guard } from '../../lib/three/frameGuard';
 import { MAP_LENS, RCAS_STOPS, aberrationFor, bloomSize, createPost, edgeWeight, rcasStops, toe } from './post';
 
@@ -89,6 +90,26 @@ describe('a scene’s own bloom', () => {
     b.flare(1);
     expect(bloomOf(b).strength).toBeCloseTo(0.8);
   });
+
+  it('combines the universe bloom amount with a capped flare and keeps the amount through a toggle', () => {
+    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { chain: true });
+    const bloom = post.composer.passes.find((pass) => pass instanceof ChainBloomPass);
+    const { strength, veil } = bloom;
+    post.bloomAmount(0.5);
+    expect(bloom.scale).toBe(0.5);
+    post.flare(10);
+    expect(bloom.scale).toBe(1.25);
+    post.bloomAmount(1.3);
+    expect(bloom.scale).toBeCloseTo(3.25);
+    expect(bloom.strength).toBe(strength);
+    expect(bloom.veil).toBe(veil);
+    post.glowing(false);
+    expect(bloom.enabled).toBe(false);
+    post.bloomAmount(0.5);
+    post.glowing(true);
+    expect(bloom.enabled).toBe(true);
+    expect(bloom.scale).toBe(0.5);
+  });
 });
 
 describe('the finished render', () => {
@@ -115,6 +136,8 @@ describe('the finished render', () => {
     expect(aberrationFor({})).toBeCloseTo(0.0006);
     expect(aberrationFor({ rush: 1 })).toBeCloseTo(0.006);
     expect(aberrationFor({ hit: 1 })).toBeCloseTo(0.004);
+    expect(aberrationFor({ base: 0 })).toBe(0);
+    expect(aberrationFor({ base: 0, rush: 1 })).toBeCloseTo(0.0054);
   });
 
   it('opens the exposure where it is asked, 1 by default', () => {
@@ -215,6 +238,36 @@ describe('the finish (the map’s: FSR 1 up to a canvas of the screen’s pixels
     expect([grade.up.graded.width, grade.up.graded.height]).toEqual([768, 432]);
   });
 
+  it('restores upscaling after the adaptive floor without a canvas resize', () => {
+    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { upscale: true });
+    post.composer.render = () => {};
+    post.sharpness = 0.75;
+    post.render(800, 600);
+    expect(post.finish.up).toBe(true);
+    post.lite({ fold: false });
+    post.render(800, 600);
+    expect(post.finish.up).toBe(false);
+    post.restoreUpscaling();
+    post.render(800, 600);
+    expect(post.finish.up).toBe(true);
+  });
+
+  it('resolves supersampled coverage only for the universe and uses the output pixel size', () => {
+    const r = { ...renderer(), getDrawingBufferSize: (v) => v.set(801, 603) };
+    const opts = { upscale: true, top: () => 1.25 };
+    const post = createPost(r, new THREE.Scene(), new THREE.PerspectiveCamera(), { ...opts, chain: true });
+    const grade = gradeOf(post);
+    post.composer.render = () => {};
+    post.render(801, 603);
+    expect(grade.material.defines.UNIVERSE_FOLD).toBe(1);
+    expect(grade.uniforms.uFoldTexel.value.toArray()).toEqual([1 / 801, 1 / 603]);
+    post.sharpness = 0.8;
+    post.render(801, 603);
+    expect(grade.uniforms.uFoldTexel.value.toArray()).toEqual([0, 0]);
+    const galaxy = createPost(r, new THREE.Scene(), new THREE.PerspectiveCamera(), opts);
+    expect(gradeOf(galaxy).material.defines.UNIVERSE_FOLD).toBeUndefined();
+  });
+
   it('takes the visitor’s cap on samples at the next frame', () => {
     const post = createPost({ ...renderer(), getPixelRatio: () => 1 }, new THREE.Scene(), new THREE.PerspectiveCamera(), { upscale: true, top: () => 1 });
     post.composer.render = () => {};
@@ -311,7 +364,7 @@ describe('the soft edge', () => {
     }
   });
 
-  it('is off by default, held off from pace step 3, and kept by lite()', () => {
+  it('is off by default and keeps the visitor’s choice across pace changes', () => {
     const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera());
     const u = gradeOf(post).uniforms;
     expect(u.uDefocus.value).toBe(0);
@@ -320,9 +373,9 @@ describe('the soft edge', () => {
     post.lite();
     expect(u.uDefocus.value).toBe(1);
     post.setLevel(3);
-    expect(u.uDefocus.value).toBe(0);
-    post.setLevel(1);
     expect(u.uDefocus.value).toBe(1);
+    post.defocus(0);
+    expect(u.uDefocus.value).toBe(0);
   });
 });
 

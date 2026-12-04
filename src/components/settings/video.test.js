@@ -5,7 +5,7 @@ import { groupsOf, optionsFor } from './video.js';
 describe('groupsOf', () => {
   it('keeps the schema’s order of groups and of controls within each', () => {
     const groups = groupsOf(CONTROLS);
-    expect(groups.map((g) => g.group)).toEqual(['Display', 'Anti-aliasing', 'Shadows', 'Lighting', 'Post', 'Textures']);
+    expect(groups.map((g) => g.group)).toEqual(['Universe graphics', 'Display', 'Anti-aliasing', 'Shadows', 'Lighting', 'Post', 'Textures']);
     expect(groups.find((g) => g.group === 'Shadows').controls.map((c) => c.id)).toEqual(['shadows', 'shadowDistance', 'contactShadows', 'cloudShadows']);
   });
 });
@@ -20,5 +20,12 @@ describe('optionsFor', () => {
   it('disables nothing at ultra, and gives a range no options', () => {
     expect(optionsFor(gi, 'ultra').every(([, , off]) => !off)).toBe(true);
     expect(optionsFor(CONTROLS.find((c) => c.id === 'shadowDistance'), 'ultra')).toEqual([]);
+  });
+  it('makes all universe preferences available even at Low quality', () => {
+    const universe = groupsOf(CONTROLS).find((g) => g.group === 'Universe graphics');
+    expect(universe.controls.map((c) => c.id)).toEqual(['universeResolution', 'universeBlur', 'universeDefocus', 'universeBloom']);
+    for (const control of universe.controls) {
+      expect(optionsFor(control, 'low').every(([, , disabled]) => !disabled)).toBe(true);
+    }
   });
 });

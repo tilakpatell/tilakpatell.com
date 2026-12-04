@@ -28,4 +28,11 @@ describe('the flight menu’s Settings tab', () => {
     expect(tab({ acts: null })).not.toContain('In flight');
     expect(tab({ acts: [] })).not.toContain('In flight');
   });
+
+  it('offers a shortcut to Universe graphics in the universe flight menu', () => {
+    pointer(false);
+    expect(tab({ universeGraphics: true })).toContain('Universe graphics');
+    expect(tab()).not.toContain('Universe graphics');
+    expect(tab()).toContain('Quality, sound levels and this device');
+  });
 });

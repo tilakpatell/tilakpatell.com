@@ -23,7 +23,7 @@ function Switch({ label, on, onChange }) {
   );
 }
 
-export default function SettingsTab({ controls, onControls, onLeave, first = null, acts = null }) {
+export default function SettingsTab({ controls, onControls, onLeave, first = null, acts = null, universeGraphics = false }) {
   const touch = useMediaQuery('(pointer: coarse)');
   const [sound, setSoundState] = useState(soundOn);
   const [voices, setVoices] = useState(voicesOn);
@@ -61,6 +61,18 @@ export default function SettingsTab({ controls, onControls, onLeave, first = nul
           <h3 className="fm-h">Sound and picture</h3>
           <Switch label="Sound" on={sound} onChange={setSound} />
           <Switch label="The crew’s voices" on={voices} onChange={setVoicesOn} />
+          {universeGraphics && (
+            <button
+              type="button"
+              className="fm-btn"
+              onClick={() => {
+                onLeave?.();
+                openSettings({ at: 'universe-graphics' });
+              }}
+            >
+              Universe graphics
+            </button>
+          )}
           <button
             type="button"
             className="fm-btn"

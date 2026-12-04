@@ -117,7 +117,7 @@ import { createLazy, standIn, wanted as nearEnough } from './nearby';
 import { loadSteps } from './loadSteps';
 import { buildSun } from './sun';
 import { MAP_LENS, aberrationFor, createPost, createSpaceEnvironment } from './post';
-import { fromVideo } from '../../lib/videoLook';
+import { universeVideo } from '../../lib/videoLook';
 import { grainFor } from '../../lib/three/noise';
 import { createRelativeDraw } from './relative';
 import { orbits } from './stationOrbits';
@@ -517,7 +517,8 @@ export async function create(canvas, ctx) {
   // desktop, lib/device), so nothing pops in; a weak device starts with the
   // nearer stars thinned out
   const tier = device().tier;
-  const small = tier !== 'high' || Math.min(window.innerWidth, window.innerHeight) < 600;
+  const compact = Math.min(window.innerWidth, window.innerHeight) < 600;
+  const small = tier !== 'high' || compact;
   // how far it's got, for the map's loading screen, from the first map in
   // (./loadSteps.js; the runtime's 'prepare' events, which the runtime only
   // starts to pass on at the prepare, after the shaders made before it)
@@ -552,22 +553,30 @@ export async function create(canvas, ctx) {
   // ratio)
   const mostRatio = () => ctx.rt?.quality?.ratioUnder?.(2, { unscaled: true }) ?? pixelRatio(2);
   const post = createPost(renderer, scene, camera, { small, ratio: mostRatio(), upscale: true, top: mostRatio, chain: true });
-  // the visitor's video settings, what they turned of them (lib/videoLook.js):
-  // the grain, the aberration, the bloom and the multisampling, at the start
-  // and live from the settings (onVideo, below)
-  let video = fromVideo(ctx.rt?.video, qualityNow().level);
-  let floorLite = false; // (at the quality's floor: lowerQuality's, the post kept to its grade)
+  let videoValues = ctx.rt?.video;
+  let video = universeVideo(videoValues, qualityNow().level);
+  let adaptiveSharpness = 1;
+  const updateSharpness = () => {
+    post.sharpness = video.fixedResolution ? 1 : adaptiveSharpness;
+  };
+  let floorLite = false;
   const applyVideo = () => {
-    if (floorLite) return; // (the floor's post stays as lowerQuality left it)
+    updateSharpness();
+    post.defocus(video.cornerBlur);
+    if (floorLite && !video.fixedResolution) {
+      post.lite({ fold: false });
+      post.maxSamples(0);
+      return;
+    }
+    post.restoreUpscaling();
     post.glowing(video.bloom);
+    post.bloomAmount(video.bloomAmount);
     post.maxSamples(video.samples);
   };
   applyVideo();
-  // the map's lens (post.js; the galaxy keeps its picture): a floor under
-  // the sky, a little more contrast, and the corners soft but on a low tier
+  // the map's lens keeps the sky dark and gives the lit surfaces contrast
   post.setToe(...MAP_LENS.toe);
   post.contrast(MAP_LENS.contrast);
-  post.defocus(tier === 'low' ? 0 : 1);
 
   // the sky (mapSky.js): the galaxy's band, dust and stars as Kashyyyk sees
   // them, its clouds left out: every nebula is a place now (nebula/)
@@ -942,7 +951,9 @@ export async function create(canvas, ctx) {
     nameIn.noseDot = noseDot;
     return nameShows(nameIn);
   };
-  const near = createNearMaps({ small, upload: (ts) => uploadSlices(renderer, ts, { sliceMB: 8 }) }); // (the finer maps for the two planets nearest, nearMaps.js)
+  // A mid-tier desktop can stream the sharper maps for one nearby planet
+  // while keeping its lower-resolution maps across the rest of the sky.
+  const near = createNearMaps({ small: compact, resident: tier === 'mid' ? 1 : 2, upload: (ts) => uploadSlices(renderer, ts, { sliceMB: 8 }) });
   const crashFx = createCrash(map);
   // out of the ship and on foot on a planet (footScene.js): its code
   // fetched as a planet you could land on comes near (nearby.js), and
@@ -4865,9 +4876,9 @@ export async function create(canvas, ctx) {
   const eyeAt = new THREE.Vector3();
   const halfTan = () => Math.tan((camera.fov * Math.PI) / 360);
   let exposure = 1;
-  const finish = (dt) => {
-    post.grain(grainFor({ rush: speedFeel.look.blur, reduced }) * video.grain);
-    ownLook.aberration = aberrationFor({ rush: speedFeel.look.blur, hit: state.hurt, tier });
+  const finish = (dt, rush) => {
+    post.grain(grainFor({ rush, reduced }) * video.grain);
+    ownLook.aberration = aberrationFor({ rush, hit: reduced ? 0 : state.hurt, tier, base: 0 });
     post.aberration(mixPost(ownLook, powerLook, mixedLook).aberration * video.aberration);
     let share = 0;
     const s = state.ship;
@@ -5007,7 +5018,8 @@ export async function create(canvas, ctx) {
   // the runtime’s quality level on everything that follows it (./qualityStep.js)
   const paceTo = (level) => {
     const at = stepAt(level, { tier, low: state.low });
-    post.sharpness = at.sharpness;
+    adaptiveSharpness = at.sharpness;
+    updateSharpness();
     post.setLevel(at.step);
     blasts.setMode(at.blasts);
     // (the rocks' relief flat from the pace's step 3, and back: lib/three/rock)
@@ -5259,7 +5271,9 @@ export async function create(canvas, ctx) {
     // on the canvas (and between the seats, as the camera closes on it)
     rushSeat[0] = (state.rect.x + state.rect.w / 2) / size.w;
     rushSeat[1] = 1 - (state.rect.y + state.rect.h / 2) / size.h;
-    rushFrom(post, !reduced && flying() ? speedFeel.look.blur : 0, { seat: seat.inside && rushSeat, ship: state.view !== 'map' && !seat.inside && state.model?.group, camera, least: !reduced && flying() ? seat.rush : 0 });
+    const flightBlur = !reduced && flying() && !onFoot() && state.view !== 'map' ? video.flightBlur : 0;
+    const rush = speedFeel.look.blur * flightBlur;
+    rushFrom(post, rush, { seat: seat.inside && rushSeat, ship: !seat.inside && state.model?.group, camera, least: seat.rush * flightBlur });
     // the orbits fade while you fly down among them (edge-on they'd be stripes)
     const ringsWant = flying() && state.view !== 'map' ? 0.012 : 0.05;
     rings.material.opacity += (ringsWant - rings.material.opacity) * clamp01(dt * 3);
@@ -5378,7 +5392,7 @@ export async function create(canvas, ctx) {
     post.overlay(showCab ? cabScene : null, camIn);
     // (the engines placed once everything has moved: three pixels at least in the frame as drawn)
     engines.update(t, camera, size.h * drawnAt);
-    finish(dt);
+    finish(dt, rush);
     renderer.info.reset(); // counted over the whole frame, post passes and all
     drawn(() => post.render(size.w, size.h));
     last = now;
@@ -6067,7 +6081,7 @@ export async function create(canvas, ctx) {
       frame: () => prepFrame(),
       alive: () => alive() && !disposed,
     });
-    if (!alive() || disposed) return;
+    if (!alive() || disposed || video.fixedResolution) return;
     // how sharp this machine can afford it, found now rather than see-sawed
     // into while flying (lib/three/calibrate): the runtime's quality level
     // from here, its ceiling (module.js's `calibrate: false`: the runtime's
@@ -6088,11 +6102,8 @@ export async function create(canvas, ctx) {
       size.w = window.innerWidth;
       size.h = window.innerHeight;
     }
-    // (keyed afresh for the finish, post.js's: a level found with the canvas
-    // at the budget's least and the passes stretched up says nothing of one
-    // at the screen's pixels and brought up by FSR 1, as one found at 1.5
-    // said nothing of the 2× cap)
-    const key = calibrationKey(renderer, 'universe-fsr', size.w, size.h);
+    // Recalibrate when the requested ratio changes or after the lens update.
+    const key = calibrationKey(renderer, `universe-clear-${mostRatio()}`, size.w, size.h);
     const kept = recall(key);
     const setLevel = (l) => {
       ctx.rt.quality?.setLevel?.(l);
@@ -6135,6 +6146,7 @@ export async function create(canvas, ctx) {
     },
     // (the map's settings on the shared renderer only while it draws: ./borrow.js)
     render: (ms, now) => {
+      if (videoValues !== ctx.rt?.video) handle.onVideo(ctx.rt?.video);
       easeOpenPart(ms / 1000);
       // (made at a handover, the runtime starts the map's quality afresh
       // after its prepare: the calibrated ceiling put back at its first frame)
@@ -6203,16 +6215,14 @@ export async function create(canvas, ctx) {
         // the picture's grade changed in the frame the floor came. Through
         // the grade nothing changes shader, and the picture keeps its look)
         floorLite = true;
-        post.lite({ fold: false });
-        post.maxSamples(0);
+        applyVideo();
       }
       ctx.invalidate();
     },
-    // a video control turned in the settings (lib/video.js): the grain, the
-    // aberration, the bloom and the multisampling taken live; the rest (the
-    // maps' sizes, the filtering) the panel offers a reload for, as ever
+    // The picture controls apply in place, including after the loading screen.
     onVideo(values) {
-      video = fromVideo(values, qualityNow().level);
+      videoValues = values;
+      video = universeVideo(values, qualityNow().level);
       applyVideo();
       ctx.invalidate();
     },
