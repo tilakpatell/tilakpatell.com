@@ -118,7 +118,7 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   onBuild(0.3, 'land');
 
   since = performance.now();
-  const maps = createGroundMaps(land, { tier });
+  const maps = createGroundMaps(land, { tier, detail: !off.has('scans') });
   mark('maps', since);
   if (house) house.ground(maps.groundMap, { height: 1.4, strength: 0.35 });
   onBuild(0.5, 'ground');
@@ -126,8 +126,8 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
 
   // the far ground, and the near cells’ material
   const soil = off.has('scans') ? 'low' : tier;
-  const farMat = createGroundMaterial({ house, groundMap: maps.groundMap, coverMap: maps.coverMap, tier: soil, sink: true });
-  const nearMat = createGroundMaterial({ house, groundMap: maps.groundMap, coverMap: maps.coverMap, tier: soil });
+  const farMat = createGroundMaterial({ house, ...maps, tier: soil, sink: true });
+  const nearMat = createGroundMaterial({ house, ...maps, tier: soil });
   const farMesh = new THREE.Mesh(farGeometry(land, { tier }), farMat.material);
   farMesh.name = 'hogwarts:ground';
   farMesh.receiveShadow = T.shadows > 0;
