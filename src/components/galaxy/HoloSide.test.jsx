@@ -42,7 +42,7 @@ describe('the galaxy map’s side panel', () => {
       const html = side(sys.id);
       expect(html).toContain('Course plotted');
       expect(html).toContain(sys.name.replace(/'/g, '&#x27;'));
-      expect(html).toContain(`${sys.listed ? sys.sector : 'Uncharted'} · ${sys.region} · Grid ${sys.grid}`);
+      expect(html).toContain(`${sys.listed ? (sys.sector ?? 'In the galactic atlas') : 'Uncharted'} · ${sys.region} · Grid ${sys.grid}`);
       expect(html).toContain('Jump to lightspeed');
       expect(html).toContain(sys.facts.find(([k]) => k === 'Stars')[1]);
       expect(html).not.toContain('Read its mission briefing');

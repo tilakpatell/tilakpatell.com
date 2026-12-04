@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ATLAS_REGION, LOOK_BASES, STAR_CLASSES, WILD_COUNTS, allWilds, describeStars, isWild, wildById, wildsIn, wildsNear } from './wilds';
+import { ATLAS_REGION, KNOWN_STARS, KNOWN_WORLDS, LOOK_BASES, STAR_CLASSES, WILD_COUNTS, allWilds, describeStars, isWild, wildById, wildsIn, wildsNear } from './wilds';
 import { REGIONS, SYSTEMS, gridAt, liftOf, parseSystem, regionAt, systemById } from './systems';
 import { LOOKS, lookOf } from './bodies';
 import { SECTORS, sectorOf } from './holo/sectors';
@@ -127,5 +127,28 @@ describe('the atlas’s systems', () => {
   it('take the square’s region where the atlas lists any, so the Deep Core is where it says', () => {
     expect(ATLAS_REGION(10, 9)).toBeTruthy();
     expect(all.filter((s) => s.region === 'Deep Core').length).toBeGreaterThan(40);
+  });
+});
+
+describe('the atlas’s worlds whose stars canon names', () => {
+  it('have their own: Ahch-To’s two, Exegol’s blue-white, Jakku’s yellow-white', () => {
+    for (const [name, kinds] of Object.entries(KNOWN_STARS)) {
+      const s = all.find((w) => w.name === name);
+      expect(s, name).toBeTruthy();
+      expect(s.stars, name).toEqual(kinds);
+      expect(s.suns, name).toHaveLength(kinds.length);
+    }
+  });
+});
+
+describe('the atlas’s worlds canon shows', () => {
+  it('are their own kind: Jakku a desert, Ilum ice, Ahch-To an ocean of islands, Hosnian Prime a city', () => {
+    for (const [name, [family, base]] of Object.entries(KNOWN_WORLDS)) {
+      const s = all.find((w) => w.name === name);
+      expect(s, name).toBeTruthy();
+      expect(s.body.look.base, name).toBe(base);
+      expect(LOOKS[base].family, name).toBe(family);
+      expect(Math.abs(s.body.look.hue), name).toBeLessThanOrEqual(0.14);
+    }
   });
 });

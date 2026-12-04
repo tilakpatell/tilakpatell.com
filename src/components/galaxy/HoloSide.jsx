@@ -36,7 +36,7 @@ const HoloSide = memo(function HoloSide({ picked, here, route, war, pickedWar, v
             </h3>
           </div>
           <p className="holomap-meta">
-            {picked.wild && `${(picked.listed && picked.sector) || 'Uncharted'} · `}
+            {picked.wild && `${picked.listed ? (picked.sector ?? 'In the galactic atlas') : 'Uncharted'} · `}
             {picked.region} · Grid {picked.grid ?? gridAt(picked.pos)}
           </p>
           {/* the jump leads (a course away from here), then how far and how long; the rest folds (open on a wide screen) */}
@@ -121,7 +121,7 @@ const HoloSide = memo(function HoloSide({ picked, here, route, war, pickedWar, v
             {here.name}
           </h3>
           <p className="holomap-meta">
-            {here.wild && `${(here.listed && here.sector) || 'Uncharted'} · `}
+            {here.wild && `${here.listed ? (here.sector ?? 'In the galactic atlas') : 'Uncharted'} · `}
             {here.region} · Grid {here.grid ?? gridAt(here.pos)}
           </p>
           {/* the war's own card: the oath, the major order, the battles on now, the areas */}

@@ -14,6 +14,8 @@
 // ATLAS_REGION: (col, row) → the region the atlas puts most of a square's systems in, or null (none listed)
 // atlasKey(name) → a name as the atlas and systems.js are matched by (case, apostrophes, a trailing number)
 // STAR_CLASSES: { [class]: { color, size, temp } } (temp: hot 1 … cold 0, which picks the planet)
+// KNOWN_STARS: { [an atlas name]: [class, …] } the stars canon gives a few of the atlas's worlds
+// KNOWN_WORLDS: { [an atlas name]: [family, base look] } the kind of world canon shows a few of them to be
 // wildsIn(col, row) → the systems in a grid square (col 0 … 22 is A … W, row 0 … 22 is 1 … 23: past the grid's U and
 //   21, where Wild Space runs on)
 // wildById(id) → one ('w-R16-1': the square and its number; V and W are the squares east of U), or null
@@ -121,12 +123,25 @@ const MAIN = {
 const ORDER = ['O', 'B', 'A', 'F', 'G', 'K', 'M'];
 const MULTIPLE = { single: 58, binary: 34, triple: 8 }; // (about as common as in the Sun's neighbourhood)
 
-function sunsFor(rand, region) {
-  const main = pickW(rand, MAIN[region] ?? MAIN.base);
+// the atlas's worlds whose stars canon names (Wookieepedia): their own, not the seed's
+export const KNOWN_STARS = Object.freeze({
+  Jakku: ['F'], // (Jakku's sun: yellow-white)
+  Exegol: ['B'], // (blue-white)
+  Ilum: ['B'], // (Asar, a bright blue dwarf)
+  'Ahch-To': ['G', 'G'], // (two suns: Luke's twin sunset)
+  Umbara: ['G'], // (yellow, all but hidden by the Ghost Nebula)
+  Byss: ['A'], // (one, its light an eerie glow)
+});
+function sunsFor(rand, region, known = null) {
+  const main = known?.[0] ?? pickW(rand, MAIN[region] ?? MAIN.base);
   const kinds = [main];
   const many = pickW(rand, MULTIPLE);
-  const n = many === 'triple' ? 3 : many === 'binary' ? 2 : 1;
+  const n = known ? known.length : many === 'triple' ? 3 : many === 'binary' ? 2 : 1;
   for (let i = 1; i < n; i++) {
+    if (known) {
+      kinds.push(known[i]);
+      continue;
+    }
     const from = Math.max(0, ORDER.indexOf(main === 'D' ? 'G' : main));
     // (a cooler star, or a white dwarf, the remains of one that burnt out first)
     kinds.push(rand() < 0.1 ? 'D' : ORDER[Math.min(ORDER.length - 1, from + Math.floor(rand() * 3))]);
@@ -176,6 +191,32 @@ export const LOOK_BASES = Object.freeze({
   gas: ['yavin', 'bespin', 'najedha', 'koliben'],
   moon: ['polismassa', 'kafrene'],
 });
+// the atlas's worlds canon shows: their own kind of world (and, for an ocean world, an ocean's look), not the seed's
+export const KNOWN_WORLDS = Object.freeze({
+  Jakku: ['desert', 'tatooine'],
+  Exegol: ['desert', 'geonosis'],
+  Pasaana: ['desert', 'tatooine'],
+  Ilum: ['ice', 'hoth'],
+  Csilla: ['ice', 'hoth'],
+  'Ahch-To': ['lush', 'kamino'],
+  Umbara: ['lush', 'dagobah'],
+  Chandrila: ['lush', 'naboo'],
+  Onderon: ['lush', 'kashyyyk'],
+  Thyferra: ['lush', 'felucia'],
+  Ghorman: ['lush', 'naboo'],
+  Devaron: ['lush', 'endor'],
+  Taanab: ['lush', 'dantooine'],
+  Brendok: ['lush', 'saleucami'],
+  Shili: ['lush', 'lothal'],
+  Prakith: ['lava', 'mustafar'],
+  'Hosnian Prime': ['city', 'coruscant'],
+  Kuat: ['city', 'fondor'],
+  Daiyu: ['city', 'coruscant'],
+});
+// how far round the colour wheel a world may be turned from its base, by its kind (a lava world stays red, a
+// desert sand-coloured; a gas giant's bands may be any colour)
+const HUE = { desert: 0.06, lava: 0.04, ice: 0.1, lush: 0.14, city: 0.06, gas: 0.25, moon: 0.08 };
+
 // which kind of world, by how hot its star is, and where: the core's worlds are built over, the far ones cold
 function familyFor(rand, temp, region) {
   const hot = temp - 0.5; // (−0.32 a red dwarf … 0.5 a blue giant)
@@ -193,15 +234,16 @@ function familyFor(rand, temp, region) {
 }
 const MOON_LOOKS = { hot: ['moon-dust', 'moon-rust', 'moon-grey'], cold: ['moon-ice', 'moon-grey'] };
 
-function bodyFor(rand, family) {
+function bodyFor(rand, family, known = null) {
   const bases = LOOK_BASES[family];
-  const base = bases[Math.floor(rand() * bases.length)];
+  const picked = bases[Math.floor(rand() * bases.length)];
+  const base = known ?? picked;
   const gas = family === 'gas';
   return {
     look: {
       base,
-      // (hue turned up to a quarter round, colour and light a little either way)
-      hue: Math.round(between(rand, -0.25, 0.25) * 1000) / 1000,
+      // (hue turned a little round, as far as its kind allows; colour and light a little either way)
+      hue: Math.round(between(rand, -HUE[family], HUE[family]) * 1000) / 1000,
       sat: Math.round(between(rand, 0.75, 1.2) * 100) / 100,
       light: Math.round(between(rand, 0.85, 1.12) * 100) / 100,
     },
@@ -304,10 +346,12 @@ function listedIn(col, row, square, listed) {
 function makeSystem(id, pos, rand, listed = null) {
   const regionName = listed?.region ?? regionOfSquare(Math.floor(pos[0]), Math.floor(pos[1]), pos);
   const region = REGION_ID[regionName] ?? 'wild';
-  const suns = sunsFor(rand, region);
+  const suns = sunsFor(rand, region, listed ? (KNOWN_STARS[listed.name] ?? null) : null);
   const temp = STAR_CLASSES[suns[0].kind].temp;
-  const family = familyFor(rand, temp, region);
-  const body = bodyFor(rand, family);
+  const known = listed ? (KNOWN_WORLDS[listed.name] ?? null) : null;
+  const picked = familyFor(rand, temp, region);
+  const family = known?.[0] ?? picked;
+  const body = bodyFor(rand, family, known?.[1] ?? null);
   const name = listed?.name ?? nameFor(rand);
   const stars = describeStars(suns);
   return {

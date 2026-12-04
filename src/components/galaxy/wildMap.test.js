@@ -17,13 +17,14 @@ const crowded = wilds.reduce((best, s) => (wildsIn(Math.floor(s.pos[0]), Math.fl
 const square = [Math.floor(crowded.pos[0]) + 0.5, Math.floor(crowded.pos[1]) + 0.5];
 
 describe('the uncharted systems on the galaxy map', () => {
-  it('draw every one as a dot, one path a colour', () => {
+  it('draw every one as a dot, one path a colour a block of squares: hundreds of elements, not thousands', () => {
     const paths = wildPaths();
-    expect(paths.length).toBe(new Set(wilds.map((s) => s.accent)).size);
-    expect(paths.length).toBeLessThan(40);
+    expect(new Set(paths.map((p) => p.color))).toEqual(new Set(wilds.map((s) => s.accent)));
+    expect(new Set(paths.map((p) => p.key)).size).toBe(paths.length);
+    expect(paths.length).toBeLessThan(600);
     expect(paths.reduce((n, p) => n + p.d.split('M').length - 1, 0)).toBe(wilds.length);
     const s = wilds[0];
-    expect(paths.find((p) => p.color === s.accent).d).toContain(`M${s.pos[0]} ${s.pos[1]}h0`);
+    expect(paths.filter((p) => p.d.includes(`M${s.pos[0]} ${s.pos[1]}h0`)).map((p) => p.color)).toEqual([s.accent]);
   });
 
   it('are found after the films’ worlds and the charted ones', () => {
