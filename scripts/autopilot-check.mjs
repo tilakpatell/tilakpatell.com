@@ -162,7 +162,9 @@ if (runs('smoke')) {
   if (shots) await mkdir(join(ROOT, 'public/changes'), { recursive: true });
   let letter = 0;
   for (const route of routes) {
-    const threeD = THREE_D.some((p) => route === p || route.startsWith(`${p}/`)) && !FLAT.some((re) => re.test(route));
+    const phoneFrontDoor = phone && Math.min(viewport.width, viewport.height) < 600 && route === '/';
+    const world = THREE_D.some((p) => route === p || route.startsWith(`${p}/`));
+    const threeD = world && !phoneFrontDoor && !FLAT.some((re) => re.test(route));
     const ctx = await browser.newContext({ viewport, hasTouch: phone, deviceScaleFactor: 1 });
     await ctx.addInitScript((q) => {
       window.localStorage.setItem('tp-intro', '1');
@@ -180,7 +182,12 @@ if (runs('smoke')) {
     const started = Date.now();
     let note = '';
     try {
-      await page.goto(`${base}/#${route}`, { waitUntil: 'load', timeout: 120000 });
+      // Exercise the ordinary phone front door and opt in for explicit world probes.
+      await page.goto(`${base}/${phone && world && !phoneFrontDoor ? '?universe=on' : ''}#${route}`, { waitUntil: 'load', timeout: 120000 });
+      if (phoneFrontDoor) {
+        await page.waitForURL((url) => url.hash === '#/home');
+        await page.getByRole('dialog', { name: /needs a bigger screen/i }).waitFor();
+      }
       await page.evaluate(() => document.fonts?.ready).catch(() => {});
       let canvas = true;
       // (a world behind a gate with a way through for everyone: Minecraft's password, past to the tribute)

@@ -38,7 +38,7 @@ const mark = phone ? '.fc-home-touch' : '.fc-home';
 const takeHome = () => (phone ? page.tap(mark) : page.keyboard.press('u'));
 
 // ── the galaxy: the gate home ──
-await page.goto(`${base}/#/galaxy/${sysId}`, { waitUntil: 'domcontentloaded' });
+await page.goto(`${base}/?universe=on#/galaxy/${sysId}`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__galaxyDebug?.state?.ship && window.__galaxyDebug.state.gate && window.__RUNTIME__?.status === 'on', null, { timeout: 240000 });
 await page.waitForTimeout(4000);
 const hung = await page.evaluate(() => {
