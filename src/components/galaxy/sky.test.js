@@ -118,7 +118,9 @@ describe('the bake', () => {
 // has since become the atlas's own nearest one (landmarks.js: the Ivax
 // Nebula and the Kaliida Nebula), and the fixture's with it; Hoth's moved
 // again when the systems' heights were picked anew for Scarif's, Lothal's
-// and Kamino's canon squares (systems.js's LIFT)
+// and Kamino's canon squares (systems.js's LIFT), and Hoth's and Tatooine's
+// both when they were picked again for the twelve worlds that went to the
+// official map's squares (Hoth's -0.84 to -1.05, Tatooine's 0.98 to 1.4)
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
 const r2 = (v) => Math.round(v * 100) / 100;
 const fnv = (s) => {

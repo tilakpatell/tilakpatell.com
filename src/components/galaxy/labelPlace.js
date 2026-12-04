@@ -189,9 +189,10 @@ export function placeLabels(items, { dot = DOT, bounds = null, blocks = [], hide
     search(0, 0);
     if (pick) Object.assign(at, pick);
   }
-  // the optional ones, last: a name over one's dot moves off it to a place that covers nothing, where it has one
+  // the optional ones, last: a name over one's dot moves off it to a place that covers nothing, where it has one (a graze
+  // too: Tatooine's name took Trask's dot's edge on a 600 px map with a clear place free; GRAZE is what may stay, below)
   const optional = inSight.filter((o) => o.optional).sort(byPrio);
-  const onDot = (b) => optional.some((o) => area(shrunk(b), dotOf(o)) > 0);
+  const onDot = (b) => optional.some((o) => area(b, dotOf(o)) > 0);
   for (const it of lowest) {
     if (!onDot(boxes[it.id][at[it.id]])) continue;
     const n = PLACES.findIndex((_, k) => cost(it, k) - k * LATER <= 1e-9 && !onDot(boxes[it.id][k]));
