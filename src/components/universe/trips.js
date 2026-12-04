@@ -21,6 +21,7 @@
 // A trip's end is state.arrived, a new object each time.
 
 import { HYPER, driveById, hyperState, legOf, parkFor } from './nav';
+import { jumpOrbit } from './jumpOrbit';
 import { portalById } from './portals';
 import { OPEN_SPACE, headingTo, isGoal } from './ship';
 import { atTime, canonicalPlace } from './places/ids';
@@ -43,7 +44,9 @@ export function createTrips(deps) {
     state.auto = null;
     emit({ type: 'arrived', id, done: false });
   };
+  const busy = () => !state.ship || state.crash || state.dive || state.jump || deps.crossing?.() || deps.props().frozen || onFoot();
   const travel = (id, drive = deps.props().drive) => {
+    if (busy()) return false;
     state.arrived = state.pending = null;
     if (state.hop && canonicalPlace(id) !== state.hop.id) state.hop = null; // (somewhere else: the hops called off)
     const placeId = canonicalPlace(id);
@@ -53,7 +56,7 @@ export function createTrips(deps) {
     // here in sight: pilots.js's pose, and pilotGoal.js)
     const pid = pilotId(id);
     const pose = pid ? pilots.pose(pid) : null;
-    if (!s || state.crash || state.dive || state.jump || deps.props().frozen || onFoot() || !(isGoal(id) || pose)) return false;
+    if (!(isGoal(id) || pose)) return false;
     // (somewhere in the other sector of the map: to the portal first, and on
     // from its far end once through: portalThrough. nav.js legOf)
     const leg = legOf(s, id, pose);
@@ -83,7 +86,8 @@ export function createTrips(deps) {
     }
     if (reduced) {
       state.auto = null;
-      arriveAt(place ? followPark(place.dest, park, state.spaceT) : park);
+      const stop = place ? followPark(place.dest, park, state.spaceT) : park;
+      arriveAt(drive === 'hyper' ? planetStop(id, stop, place) : stop);
       if (pose) withPilot(pose.name);
       deps.invalidate();
       if (!portalById(id)) setTimeout(() => emit({ type: 'arrived', id, done: true }), 0); // (there: the page's tour and a trip through the gate go on; after the page's own select. Through a portal, its trip ends at the far end: portalThrough)
@@ -122,8 +126,6 @@ export function createTrips(deps) {
   // while the pool makes its sector; never when its sector is at hand and
   // hasn't got it (E:1,0:0:99), which is nowhere
   const toPlace = (id, drive) => {
-    const s = state.ship;
-    if (!s || state.crash || state.dive || state.jump || deps.props().frozen || onFoot()) return false;
     const dest = deps.resolve?.(id);
     if (dest) return go(dest, drive);
     if (!deps.fetch || !deps.missing?.(id)) return false;
@@ -144,8 +146,8 @@ export function createTrips(deps) {
     return true;
   };
   const go = (dest, drive) => {
+    if (busy()) return false; // the ship can enter a portal while its destination is being fetched
     const s = state.ship;
-    if (!s || state.crash || state.dive || state.jump || deps.props().frozen || onFoot()) return false;
     const { id } = dest;
     // (from the Curve, by the portal home first, and on from its far end)
     const leg = legOf(s, id);
@@ -179,7 +181,7 @@ export function createTrips(deps) {
   // the ship put straight down at a parking spot, still, level and facing
   // the place (reduced motion's trip, and a jump's way out of hyperspace)
   const arriveAt = (park) => {
-    state.ship = { ...state.ship, ...park, speed: 0, vy: 0, lift: 0, pitch: 0, bank: 0, rate: 0, tipRate: 0, rollRate: 0, lean: 0, edge: false };
+    state.ship = { ...state.ship, ...park, speed: 0, vy: 0, lift: 0, pitch: 0, bank: 0, rate: 0, tipRate: 0, rollRate: 0, lean: 0, leanV: 0, edge: false };
     state.yaw = -state.ship.heading;
     deps.settle();
   };
@@ -244,14 +246,19 @@ export function createTrips(deps) {
   };
   // out of hyperspace: where to come out (a pilot's, behind them as they are
   // now; a place's, where it is at the flash; else the jump's park)
+  const planetStop = (id, park, place) => {
+    const stop = jumpOrbit(id, park, place?.dest, state.spaceT, deps.aspect?.());
+    if (stop) state.arrived = { id, orbit: stop.orbit };
+    else if (!reduced) state.arrived = { id };
+    return stop ?? park;
+  };
   const outOfJump = (j) => {
     const pid = pilotId(j.id);
     const pose = pid ? pilots.pose(pid) : null;
     const park = j.place ? followPark(j.place.dest, j.place.park, state.spaceT) : (parkBehind(pose) ?? j.park);
     if (pid && pose) withPilot(pose.name);
     else if (pid) pilotGone(j.id, j.name);
-    state.arrived = { id: j.id };
-    return park;
+    return planetStop(j.id, park, j.place);
   };
   // the autopilot's done: the page hears, and the trip's end is an arrival
   const endTrip = (id) => {

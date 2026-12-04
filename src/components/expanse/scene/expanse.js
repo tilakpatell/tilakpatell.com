@@ -317,6 +317,9 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
       }
       // ── the bodies: built whole within a system's reach, discs to the far plane ──
       const orbitT = spaceTime(now);
+      // Orbital positions use the shared clock. A shader float at Unix time loses
+      // minutes between values and rounds away the fine structure of moving clouds.
+      const surfaceTime = now === 0 ? 0 : t;
       for (let i = clouds.length - 1; i >= 0; i--) {
         const c = clouds[i];
         if (c.rec.slot < 0) {
@@ -334,9 +337,9 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
         }
         if (c.n && c.row.path) c.n.move?.(at); // (a storm drifts on its loop)
       }
-      near.update(hidden ? [] : nearSystems, cam, orbitT, camera, dt);
+      near.update(hidden ? [] : nearSystems, cam, orbitT, camera, dt, surfaceTime);
       nearRows = hidden ? [] : pickNear(sectorAt, nearSectors, cam, { max: Math.max(1, budget.thingsNear), t: orbitT, giants });
-      things.update(nearRows, camera, orbitT);
+      things.update(nearRows, camera, orbitT, surfaceTime);
       if (discs) {
         if (hidden) {
           far.discs.begin();
@@ -350,7 +353,6 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
       for (const s of baseStars) starList.push(s);
       for (const s of near.stars()) starList.push(s);
       lastMs = performance.now() - t0;
-      void t;
     },
     loaded: () => [...loaded.values()].map((r) => r.id),
     sector: () => (centre ? sectorKey(...centre) : null),

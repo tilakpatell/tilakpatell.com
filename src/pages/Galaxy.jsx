@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { local, useDocumentTitle, useReducedMotion } from '../lib/hooks';
 import { audioContext } from '../lib/audio';
 import { SHIP_KEY, crewById, parseShip } from '../components/universe/crews';
-import { jumpEvent } from '../components/jumps/styles';
+import { jumpEvent, warmCrewJump } from '../components/jumps/styles';
 import { useShipyardPage } from '../components/universe/shipyard/useShipyardPage';
 import { useAchievements } from '../components/Achievements';
 import Comms from '../components/universe/Comms';
@@ -515,6 +515,10 @@ export default function Galaxy() {
         else setMapOpen(true);
         return;
       }
+      if (e.type === 'jumpCover') {
+        window.dispatchEvent(jumpEvent(crewById(e.kind)?.jump, { from: e.from, onPeak: e.onPeak }));
+        return;
+      }
       if (e.type === 'jump') {
         // asked for under the Interdictor's hold: the panel says why not
         if (e.phase === 'held') {
@@ -528,9 +532,10 @@ export default function Galaxy() {
         if (e.phase === 'spool') {
           letGo();
           jumpHold.current = holdJump();
-          window.dispatchEvent(new Event('tp:hyperspace'));
+          if (e.shot) warmCrewJump(crewById(e.kind)?.jump);
+          else window.dispatchEvent(new Event('tp:hyperspace'));
           comms.current?.handle({ type: 'event', id: 'jump' });
-        } else if (e.phase === 'out') letGo();
+        } else if (e.phase === 'out' || e.phase === 'cancel') letGo();
         return;
       }
       if (e.type === 'interdicted') {

@@ -17,7 +17,7 @@
 //   (`upload(textures) → Promise`: a set sent to the graphics chip a slice at a
 //   time before it's put on, rather than all in the frame it's swapped in;
 //   `wait() → Promise`: a moment to make one finer shape in, an idle one)
-//       → { update(shipAt, planets), resident(), dispose() }
+//       → { update(shipAt, planets, destination?), resident(), dispose() }
 //   (each planet: { id, at | group, r | radius, nearSet(level), swapMaps(T2 | null), nearGeometry(on),
 //   nearShapes(level) → [make]: its finer spheres, each made by one call, before nearGeometry wears them })
 
@@ -129,7 +129,7 @@ export function createNearMaps({ level = detailLevel(), small = false, load = lo
   };
 
   return {
-    update(shipAt, planets) {
+    update(shipAt, planets, destination = null) {
       if (gone) return;
       const ps = [];
       for (const p of planets) {
@@ -142,6 +142,13 @@ export function createNearMaps({ level = detailLevel(), small = false, load = lo
       }
       const ship = Array.isArray(shipAt) ? shipAt : [shipAt.x, shipAt.y, shipAt.z];
       const want = wanted(ship, ps, { near, hold: near * HOLD, resident: [...sets.keys()] });
+      // Keep the foreground world's detail. Use the next slot for where the
+      // ship is jumping, so its maps can upload while the portal opens.
+      if (destination && want[0] !== destination && ps.some((p) => p.id === destination)) {
+        const index = want.indexOf(destination);
+        if (index >= 0) want.splice(index, 1);
+        want.splice(1, 0, destination);
+      }
       const { keep, drop: out } = evict([...sets.keys()], want, max);
       for (const id of out) drop(id);
       for (const id of keep) {

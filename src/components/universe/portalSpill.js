@@ -1,9 +1,8 @@
 // What comes out of the Curve Rift's portal, drawn (portalSpillPlan.js has
 // when and where; portalSpillProps.js the things): somebody's things flung
 // out of the goo and tumbling off, still green with it for a moment, and now
-// and then a ship that noses out, looks about and is away. It stands in the
-// frame the portal's face is drawn in, turned to the camera with it, so
-// everything comes out toward whoever is looking.
+// and then a ship that noses out, looks about and is away. Each leaves
+// toward the viewer and keeps that course as the viewer moves.
 //
 // Nothing is built or drawn till the camera is near (SPILL.see): from across
 // the map it costs nothing. Near, it is a draw a thing (six at once, three on
@@ -54,13 +53,20 @@ export function createPortalSpill(parent, { small = false, at, r, make }) {
   let now = 0;
   let asks = 0;
   const last = new Array(most + ASKED + 1).fill(null); // what each place held last frame (the pool, the asked-for things, the ship): a new one is one come out
-  const came = (j, what) => {
+  const launch = last.map(() => new THREE.Quaternion());
+  const face = new THREE.Matrix4();
+  const aim = new THREE.Quaternion();
+  const place = (j, what, mesh) => {
     const fresh = what !== null && what !== last[j];
     last[j] = what;
+    if (fresh) launch[j].copy(aim);
+    if (what !== null) {
+      mesh.position.applyQuaternion(launch[j]);
+      mesh.quaternion.premultiply(launch[j]);
+    }
     return fresh ? 1 : 0;
   };
 
-  const q = new THREE.Quaternion();
   const eye = new THREE.Vector3();
   const dir = new THREE.Vector3();
   const euler = new THREE.Euler();
@@ -97,18 +103,18 @@ export function createPortalSpill(parent, { small = false, at, r, make }) {
       now = t;
       if (!camera) return 0;
       // (out of sight from far off: nothing drawn, nothing worked out)
-      const near = parent.worldToLocal(eye.copy(camera.position)).distanceTo(group.position) < SPILL.see;
+      parent.worldToLocal(camera.getWorldPosition(eye));
+      const near = eye.distanceTo(group.position) < SPILL.see;
       group.visible = near;
       if (!near) return 0;
       let out = 0;
-      // turned to the camera, as the portal's face is
-      parent.getWorldQuaternion(q).invert().multiply(camera.quaternion);
-      group.quaternion.copy(q);
+      // The mouth turns toward the pilot. Only a new arrival takes its aim.
+      aim.setFromRotationMatrix(face.lookAt(eye, group.position, group.up));
 
       thingsAt(t, most).forEach((x, j) => {
-        out += came(j, x ? x.slot : null);
         if (x) putThing(things[j], x.kind, x.slot, x.age);
         else things[j].visible = false;
+        out += place(j, x ? x.slot : null, things[j]);
       });
       asked.things.forEach((a, i) => {
         const mesh = things[most + i];
@@ -118,7 +124,7 @@ export function createPortalSpill(parent, { small = false, at, r, make }) {
           mesh.visible = false;
           asked.things[i] = null;
         }
-        out += came(most + i, asked.things[i]);
+        out += place(most + i, asked.things[i], mesh);
       });
 
       const s = asked.ship;
@@ -136,7 +142,7 @@ export function createPortalSpill(parent, { small = false, at, r, make }) {
           ship = next.slot;
         } else berth.visible = false;
       }
-      out += came(most + ASKED, ship);
+      out += place(most + ASKED, ship, berth);
       return out;
     },
     throwOut(kind) {

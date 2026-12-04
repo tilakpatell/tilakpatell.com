@@ -15,7 +15,7 @@ const coverFor = ({ aspect }) => Math.hypot(aspect / 2 / 0.82, 0.5) / 0.84;
 // The portal's numbers, t seconds in: grow (its half height in screen
 // heights; 0 for none), open (the goo's opening, 0…1, which also winds it
 // up), inside (through it: the vortex shows in its middle).
-export function portalAt(t, view) {
+export function portalAt(t, view, through = false) {
   const S = T.drift / 1000;
   const J = T.jump / 1000;
   const U = T.tunnel / 1000;
@@ -27,14 +27,16 @@ export function portalAt(t, view) {
     const open = t < S ? settle(clamp(t / S)) : 1;
     const p = clamp((t - S) / (J - S));
     const grow = ahead * (cover / ahead) ** (p ** 1.7);
-    return { grow, open, inside: 0 };
+    return { grow, open, inside: 0, reveal: 0 };
   }
-  if (t < U) return { grow: cover, open: 1, inside: 1 };
-  // out the other side: it shrinks away to a point behind the cruiser, pinching shut at the last
+  if (t < U) return { grow: cover, open: 1, inside: 1, reveal: 0 };
+  // A door the ship flew through opens outward onto the far side. A standalone
+  // page transition closes its portal to a point over the new page.
   const k = clamp((t - U) / (E - U));
+  if (through) return { grow: cover, open: 1, inside: 1, reveal: ease(k) };
   const grow = cover * (1 - ease(k)) ** 1.6;
   const open = 1 - clamp((k - 0.82) / 0.18) ** 2;
-  return { grow, open, inside: 1 };
+  return { grow, open, inside: 1, reveal: 0 };
 }
 
 // The cook's numbers, t seconds in: haze (the desert heat, 0…1), front (how

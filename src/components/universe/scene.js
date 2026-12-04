@@ -184,6 +184,7 @@ import { createSectorPortals } from './sectorPortals';
 import { createOddityScene } from './oddityScene';
 import { CROSS, GUN, gunHit, gunTransit } from './gunPortal';
 import { createGunPortal } from './gunPortalFx';
+import { CREW_JUMP, createJumpDoor } from './shared/jump';
 import { createCurve } from './curve';
 import { createSectorFleet } from './sectorFleetView';
 import { portalHit, transit } from './portals';
@@ -516,8 +517,9 @@ export async function create(canvas, ctx) {
   // the planets' maps first (half size on a phone or anything below a
   // desktop, lib/device), so nothing pops in; a weak device starts with the
   // nearer stars thinned out
-  const tier = device().tier;
-  const small = tier !== 'high' || Math.min(window.innerWidth, window.innerHeight) < 600;
+  const { tier, phone: isPhone } = device();
+  const compact = Math.min(window.innerWidth, window.innerHeight) < 600;
+  const small = tier !== 'high' || compact;
   // how far it's got, for the map's loading screen, from the first map in
   // (./loadSteps.js; the runtime's 'prepare' events, which the runtime only
   // starts to pass on at the prepare, after the shaders made before it)
@@ -595,6 +597,7 @@ export async function create(canvas, ctx) {
   const pulls = createPulls(map, { model: () => state.model, note: (text) => (state.note = { text, until: wall() + 3 }), emit: (e) => emit(e), through: (id) => cross(() => portalThrough(id)), reduced, tide: (s) => events.pull(s), wells: () => farWells() });
   // and Rick's portal gun's, fired from the cruiser in flight (gunPortal.js; flown through below: gunThrough)
   const gunPortal = createGunPortal(map);
+  const jumpDoor = createJumpDoor(map); // the crew’s departure, independent of a portal opened with P
   let gunAt = -Infinity;
   // and the Rick and Morty sector's edge, the Central Finite Curve (curve.js)
   const curve = createCurve(map);
@@ -942,7 +945,9 @@ export async function create(canvas, ctx) {
     nameIn.noseDot = noseDot;
     return nameShows(nameIn);
   };
-  const near = createNearMaps({ small, upload: (ts) => uploadSlices(renderer, ts, { sliceMB: 8 }) }); // (the finer maps for the two planets nearest, nearMaps.js)
+  // A mid-tier desktop can stream the sharper maps for one nearby planet
+  // while keeping its lower-resolution maps across the rest of the sky.
+  const near = createNearMaps({ small: compact || isPhone, resident: tier === 'mid' ? 1 : 2, upload: (ts) => uploadSlices(renderer, ts, { sliceMB: 8 }) });
   const crashFx = createCrash(map);
   // out of the ship and on foot on a planet (footScene.js): its code
   // fetched as a planet you could land on comes near (nearby.js), and
@@ -1912,6 +1917,11 @@ export async function create(canvas, ctx) {
   };
 
   const emit = (e) => {
+    if (e.type === 'portal') {
+      // A tractor-beam arrival and the hull crossing can land on the same frame.
+      if (state.through === e.id || state.jump || state.held || crossing) return;
+      state.through = e.id;
+    }
     first.heard(e);
     if (e.type === 'kill') feel.hitstop(HITSTOP.kill); // (yours: a hunter, a pilot, a ship of the traffic)
     props.onEvent?.(e);
@@ -1961,7 +1971,7 @@ export async function create(canvas, ctx) {
   // however slowly the frames come)
   const wall = () => performance.now() / 1000;
   const { travel, dropAuto, arriveAt, navTo, pilotGone, chasePilot, followPlace, outOfJump, endTrip } = createTrips({
-    state, props: () => props, emit, pilots, powers: () => powers, unique: () => unique,
+    state, aspect: () => camera.aspect, crossing: () => crossing, props: () => props, emit, pilots, powers: () => powers, unique: () => unique,
     heard: () => heard(), retarget: (ms) => retarget(ms), invalidate: () => ctx.invalidate(), reduced, onFoot, wall,
     settle: () => {
       camQOn = false;
@@ -2313,6 +2323,13 @@ export async function create(canvas, ctx) {
     a.made = readyModel(kind, model, () => ahead === a || state.model === model);
   };
   window.addEventListener('tp:board', onBoard);
+  const cancelJump = () => {
+    if (!state.jump) return;
+    const { id } = state.jump;
+    state.jump = state.hop = state.then = null;
+    jumpDoor.clear();
+    emit({ type: 'arrived', id, done: false });
+  };
   // (force: the same crew, built again: its garage build changed)
   const setShip = (kind, force = false) => {
     if (kind === state.kind && !force) return;
@@ -2322,6 +2339,7 @@ export async function create(canvas, ctx) {
     if (onFoot()) foot.end();
     seatCrew = null;
     if (!same) {
+      cancelJump();
       engine?.stop();
       engine = null;
       well?.stop();
@@ -2442,9 +2460,7 @@ export async function create(canvas, ctx) {
     // (the stick calls off a jump that's still coming round onto its place:
     // the trip's dropped, as the autopilot's is, so a tour ends here)
     if (state.jump?.phase === 'align' && jumpPhase(state.jump, { aligned: 0, age: 0, input: true }) === 'cancel') {
-      const id = state.jump.id;
-      state.jump = null;
-      emit({ type: 'arrived', id, done: false });
+      cancelJump();
     }
     if (!state.flown) {
       state.flown = true;
@@ -3127,6 +3143,7 @@ export async function create(canvas, ctx) {
 
   // ── A crash: into something too fast ──
   const startCrash = (e) => {
+    cancelJump();
     podDrop(); // (a crash loses the hold as a shot down does: to a pod where it went)
     powers.cancel();
     unique.clear();
@@ -3216,6 +3233,7 @@ export async function create(canvas, ctx) {
   // ── Shot down: the hunters' lasers (or another pilot's, `by`) took the
   // last of the shields ──
   const startDestroyed = (by = null, rammed = false) => {
+    cancelJump();
     wear({ down: true }); // (shot down: the hull badly worn, till it's repaired)
     powers.cancel();
     unique.clear();
@@ -4296,6 +4314,26 @@ export async function create(canvas, ctx) {
     emit({ type: 'event', id: 'gunThrough', sub: out.sector });
   };
 
+  const finishJump = (j) => {
+    if (disposed || state.jump !== j) return;
+    jumpDoor.clear();
+    state.jump = null;
+    const park = events.outOfJump(j, outOfJump(j)); // (behind a pilot as they are now, at a place where it is now; a waylaid jump short of it, events/playFights.js)
+    arriveAt(park);
+    hunters?.clear();
+    meteors.clear();
+    mines.clear();
+    events.clear();
+    wingmen?.clear();
+    skirmishes?.clear();
+    npcs?.clear();
+    state.interdicted = false;
+    state.safeUntil = state.clock + SAFE;
+    if (!j.flight) crashFx.arrive({ point: new THREE.Vector3(park.x, park.y, park.z), kind: state.kind, heading: park.heading, size: jumpSize(state.tiers.hyperdrive ?? 1) });
+    emit(events.afterJump(j, park)); // (the jump's, or a waylay's: the pirates in after the clears, and the trip cut short)
+    ctx.invalidate();
+  };
+
   const fly = (dt, t) => {
     if (crossing && wall() >= crossing.until) crossNow();
     if (state.crash) return crashing(dt);
@@ -4308,31 +4346,28 @@ export async function create(canvas, ctx) {
       j.age += dt;
       if (jumpPhase(j, { aligned: aligned(state.ship, j.dir), age: j.age, input: false }) === 'spool') {
         j.phase = 'spool';
-        j.at = wall() + HYPER.flash;
         state.hyperAt = wall();
-        emit({ type: 'jump', id: j.id });
+        j.flight = jumpDoor.fire(state.kind, state.ship, solidsNow);
+        if (j.flight) {
+          j.age = 0;
+          emit({ type: 'jumpShot', kind: state.kind });
+        } else {
+          j.at = wall() + HYPER.flash;
+          emit({ type: 'jump', id: j.id, kind: state.kind });
+        }
       }
     }
-    if (state.jump?.phase === 'spool' && wall() >= state.jump.at) {
-      // out of hyperspace, under the jump's flash: parked at the place, the
-      // hunters left behind, and a flash and a ring of light (or a portal,
-      // for the cruiser) where it comes out
-      const j = state.jump;
-      state.jump = null;
-      const park = events.outOfJump(j, outOfJump(j)); // (behind a pilot as they are now, at a place where it is now; a waylaid jump short of it, events/playFights.js)
-      arriveAt(park);
-      hunters?.clear();
-      meteors.clear();
-      mines.clear();
-      events.clear();
-      wingmen?.clear();
-      skirmishes?.clear();
-      npcs?.clear();
-      state.interdicted = false;
-      state.safeUntil = state.clock + SAFE;
-      crashFx.arrive({ point: new THREE.Vector3(park.x, park.y, park.z), kind: state.kind, heading: park.heading, size: jumpSize(state.tiers.hyperdrive ?? 1) });
-      emit(events.afterJump(j, park)); // (the jump's, or a waylay's: the pirates in after the clears, and the trip cut short)
+    const j = state.jump;
+    if (j?.flight) {
+      j.age = Math.min(CREW_JUMP.flight, j.age + dt);
+      if (j.age >= CREW_JUMP.flight && j.at === Infinity) {
+        // Hold the ship in the mouth until the overlay has actually drawn its
+        // flash. A stalled first frame mustn't reveal a bare teleport.
+        j.at = wall() + CREW_JUMP.wait;
+        emit({ type: 'jump', id: j.id, kind: state.kind, from: CREW_JUMP.from, onPeak: () => finishJump(j) });
+      }
     }
+    if (j?.phase === 'spool' && wall() >= j.at) finishJump(j);
     if (!state.jump && pieces.riftAt && pieces.riftInside(state.ship)) riftThrough();
     if (!state.jump) (chasePilot(), followPlace());
     // the big ships moving through (the capital, the sector fleet, the big traffic): solids for the step, and for the autopilot to steer round
@@ -4375,8 +4410,11 @@ export async function create(canvas, ctx) {
     const before = state.ship;
     solidsNow = solidsWith(siegeSt.down ? SOLIDS_OPEN : SOLIDS, moving);
     // (a big ship with shapes of its own is met on them, after the step: the balls it keeps for the autopilot and the hunters to steer round are left out of the step)
-    const held = state.dive || state.crash || powers.mods.ghost ? NO_HULLS : bigHulls();
-    const { ship: steppedFree, events: stepEvents } = step(state.ship, input, dt, held.length ? solidsNow.filter(notHeld) : solidsNow, state.flySpace);
+    const flight = state.jump?.flight;
+    const held = flight || state.dive || state.crash || powers.mods.ghost ? NO_HULLS : bigHulls();
+    const { ship: steppedFree, events: stepEvents } = flight
+      ? { ship: jumpDoor.pose(state.jump.age), events: [] }
+      : step(state.ship, input, dt, held.length ? solidsNow.filter(notHeld) : solidsNow, state.flySpace);
     const steppedRaw = held.length ? keepOut(state.ship, steppedFree, held, stepEvents) : steppedFree;
     if (state.point) state.point = pointStep(state.point, steppedRaw, dt); // (a drag's aim, less what it turned)
     const stepped = powers.afterStep(steppedRaw, dt); // (Han's corkscrew: its sidestep)
@@ -4391,8 +4429,7 @@ export async function create(canvas, ctx) {
       // into a gate (the way into a galaxy far, far away): not a crash nor a
       // bump, but through (the page jumps you to lightspeed)
       if ((e.type === 'crash' || e.type === 'bump') && byId(e.id)?.portal) {
-        if (state.through !== e.id) emit({ type: 'portal', id: e.id });
-        state.through = e.id;
+        emit({ type: 'portal', id: e.id });
         continue;
       }
       if (e.type === 'bump' && e.at) bumped(e.force, new THREE.Vector3(...e.at), new THREE.Vector3(...e.normal));
@@ -4439,7 +4476,7 @@ export async function create(canvas, ctx) {
 
     // at a universe: arriving, and leaving
     const target = state.auto?.id;
-    const now = orbiting(ship, state.at);
+    const now = orbiting(ship, state.at, state.arrived);
     if (now !== state.at && (!target || now === target || now === null)) {
       const left = state.at;
       state.at = now;
@@ -5281,7 +5318,7 @@ export async function create(canvas, ctx) {
       p.update(t, camera, px > 2 && seen);
       if (!nearAsked.has(p.id) && nearEnough({ dist: d, r: p.radius, inView: seen, focal: size.h / 2 / tanHalf })) comeNear(p.id);
     }
-    near.update(camera.position, planets);
+    near.update(camera.position, planets, state.jump?.id);
     locate();
     placeLabels();
     if (state.hitMark > 0) state.hitMark = Math.max(0, state.hitMark - dt * 4);
@@ -6444,6 +6481,7 @@ export async function create(canvas, ctx) {
       sectorPortals.dispose();
       oddities.dispose();
       gunPortal.dispose();
+      jumpDoor.dispose();
       curve.dispose();
       sectorFleet.dispose();
       for (const tr of trenches) tr.dispose();

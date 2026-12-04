@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { MAW, pullAt, wellOf } from './maw';
 import { createPulls } from './pullScene';
+import { PULLS } from './pull';
 
 // What pulls the ship each frame (pullScene.js), in Node: the Maw's gravity,
 // and beside it the tide an event hands it (a black hole's tidal pull,
@@ -51,6 +52,21 @@ describe('the tide beside the Maw', () => {
       expect(pulls.k).toBe(0);
     }
     expect(tide).not.toHaveBeenCalled();
+  });
+
+  it.each(PULLS)('releases the $id pull and its effects when a jump interrupts it', (gate) => {
+    const parent = new THREE.Group();
+    const pivot = new THREE.Group();
+    const pulls = createPulls(parent, { model: () => ({ pivot }) });
+    const approach = { x: gate.at[0] + gate.reach / 2, y: gate.at[1], z: gate.at[2], speed: 10, pitch: 0, heading: Math.PI / 2 };
+    pulls.step(approach, { dt: DT });
+    expect(pulls.state.id).toBe(gate.id);
+    pulls.step(approach, { dt: DT, off: true });
+    expect(pulls.state.phase).toBe('free');
+    expect(parent.getObjectByName('tractor-beam').visible).toBe(false);
+    expect(pivot.scale.toArray()).toEqual([1, 1, 1]);
+    const arrival = { ...approach, x: gate.at[0] + gate.reach * 20 };
+    expect(pulls.step(arrival, { dt: DT })).toBe(arrival);
   });
 
   it('is today’s with no tide, or a tide that gives nothing', () => {
