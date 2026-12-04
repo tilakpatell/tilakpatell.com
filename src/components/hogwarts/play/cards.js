@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { cardById, cardsIn, spotFor } from '../rules/cards';
+import { glintAt } from '../rules/houses';
 
 const LIFT = 0.9; // m over the floor the card hangs
 const LABEL = 'A Chocolate Frog card';
@@ -32,6 +33,9 @@ function cardShape() {
 export function createCardSpots({ tell = () => {} } = {}) {
   const geometry = cardShape();
   const material = new MeshStandardNodeMaterial({ color: new THREE.Color('#e9c46a'), emissive: new THREE.Color('#8a5a12'), emissiveIntensity: 0.9, metalness: 0.75, roughness: 0.35, side: THREE.DoubleSide });
+  // (a Ravenclaw’s wit: the card glints, brighter, and they’re told there’s something to find: rules/houses.js)
+  const glinting = material.clone();
+  glinting.emissiveIntensity = 3.2;
   let shown = []; // [{ id, mesh }]
   let t = 0;
 
@@ -47,6 +51,8 @@ export function createCardSpots({ tell = () => {} } = {}) {
       if (!room || !id) return;
       const cards = cardsIn(id, { house, found });
       if (!cards.length) return;
+      const wit = glintAt(house) > 0;
+      if (wit) tell('toast', { text: 'Something gold glints in here, the size of a card.' });
       room.spots = room.spots ?? [];
       const own = room.use?.bind(room) ?? null;
       room.use = (spot) => {
@@ -64,7 +70,7 @@ export function createCardSpots({ tell = () => {} } = {}) {
       for (const c of cards) {
         const spot = spotFor(c, room);
         room.spots.push({ id: `card:${c.id}`, at: spot.at, r: spot.r, verb: 'Take', label: LABEL });
-        const mesh = new THREE.Mesh(geometry, material);
+        const mesh = new THREE.Mesh(geometry, wit ? glinting : material);
         mesh.name = `card:${c.id}`;
         mesh.position.set(spot.at[0], (room.floorAt?.(spot.at[0], spot.at[1]) ?? 0) + LIFT, spot.at[1]);
         room.group?.add(mesh);
@@ -83,6 +89,7 @@ export function createCardSpots({ tell = () => {} } = {}) {
       clear();
       geometry.dispose();
       material.dispose();
+      glinting.dispose();
     },
   };
 }
