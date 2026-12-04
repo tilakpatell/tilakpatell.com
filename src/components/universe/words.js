@@ -132,6 +132,8 @@ export const THINGS = {
   beam: (kind) => (kind === 'magnetar' ? 'A magnetar’s beam: your screens scramble.' : 'A pulsar’s beam sweeps over you: your screens scramble.'),
   jet: 'Inside a quasar’s jet: the shields are burning off.',
   thrown: (key) => `Through the wormhole. You’re in ${key}, a long way from where you were.`,
+  farSide: (name, n) => `Out of the far side: ${name} has thrown you clear, ${n} ${n === 1 ? 'sector' : 'sectors'} from where you fell in`,
+  spatOut: 'Thrown back out, the hull in pieces',
 };
 
 // the events out in the generated universe (director.js, events/): the

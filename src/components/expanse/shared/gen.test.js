@@ -29,10 +29,10 @@ import * as things from '../gen/things';
 // levels' face.)
 const GEN = [
   'UNIVERSE', 'universeOf', 'hash64', 'fullSector', 'placeOf', 'placeIn', 'orbitAt', 'moonAt', 'bodiesAt', 'spaceTime',
-  'systemReach', 'THING_BASE', 'THING_CELLS', 'THING_NEAR', 'THING_KINDS', 'SECTOR_EXTRAS', 'thingRow', 'WONDER_KINDS',
+  'systemReach', 'THING_BASE', 'THING_CELLS', 'THING_NEAR', 'THING_KINDS', 'SECTOR_EXTRAS', 'thingRow', 'WONDER_KINDS', 'WONDER_DRAWN',
   'STATION_BASE', 'stationsOf', 'extentOf', 'KINDS', 'lookOf', 'traitsOf',
   'COMET_PERIOD', 'pathAt', 'pathSpeed', 'rowAt', 'tailOf', 'companionsOf', 'companionAt', 'NEBULA_SHOW', 'wormholeExit',
-  'GARGANTUAN_FORMS', 'GARGANTUAN', 'gargantuanSectors', 'formOf', 'gargantuanKeeps', 'ARRIVAL_BASE', 'ARRIVAL_MAX', 'ARRIVAL_GARGANTUANS', 'checkGargantuan',
+  'GARGANTUAN_FORMS', 'GARGANTUAN', 'gargantuanSectors', 'formOf', 'gargantuanKeeps', 'gargantuanStand', 'ARRIVAL_BASE', 'ARRIVAL_MAX', 'ARRIVAL_GARGANTUANS', 'checkGargantuan',
   'CATALOGUE', 'solidOf', 'rowSolids', 'fleetLayout', 'discRadius', 'PLANET_SIZE', 'EXTRA_HIGH', 'EXTRA_LISTS', 'kindsIn', 'nearestOfKind',
   'sectorJob', 'withMoons', 'rngOf', 'clearOfKeepOuts',
   'ARRIVAL_GIANT', 'ARRIVAL_SIGHT', 'arrivalClearings', 'HOME_KEEP',

@@ -179,7 +179,7 @@ const things = new WeakMap(); // a sector → its lattice things' bases, by inde
 // (solids, its sector's gargantuan's parts, for where it parks and is here from: park.js's parkZone)
 function makeBase(place, row, system, planet, solids) {
   const look = placeLook(place, row);
-  return { id: row.id, place, kind: look.kind, name: look.name, r: look.r, reach: look.reach, deep: look.deep, color: look.color, move: look.move, zone: undefined, solids, src: { row, system, planet } };
+  return { id: row.id, place, kind: look.kind, name: look.name, r: look.r, reach: look.reach, deep: look.deep, color: look.color, move: look.move, stand: look.stand ?? null, zone: undefined, solids, src: { row, system, planet } };
 }
 
 function baseOf(sector, place, row, system = null, planet = null) {

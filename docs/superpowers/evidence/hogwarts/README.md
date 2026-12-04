@@ -670,6 +670,64 @@ Short of the bar and not done here:
 - **Judged fine on the walk**: the Owlery, the kitchens, Potions, the library, the hall of hidden things, the four common rooms (their pictures aside), the Shack (its boarded windows are boards with the night behind, not paint) and the passage under the Willow. The Astronomy Tower's top is about a million triangles on `high` before and after: the grounds and the castle round it, not the room.
 - **Hagrid’s hut** (the grounds lane’s room, built from the same kit; `main` at 1cd6e3ff against this branch): `high` 40 → 44 draws, 4,000 triangles both, 1,310 → 1,064 ms; `low` 35 → 35 draws, 238 → 233 ms. ![](rooms3-hut-high.webp) ![](rooms3-hut-low.webp)
 
+## The castle’s pictures (2026-12-03, branch `claude/hogwarts-pictures-4`)
+
+The owner: “Make more pictures and stuff”, and “the textures and stuff has to be perfect”. The inside walls were bare: the only paintings were the Grand Staircase’s 65 (sixteen subjects, a head a few flat ellipses), and every other room had flat two-colour boxes in gilt frames.
+
+What changed, in `src/components/hogwarts/rooms/paintings/` and `rules/paintings.js`:
+
+- **Paintings painted in code** (`brush.js`, `heads.js`, `sitters.js`, `scenes.js`, `plates.js`, `tapestry.js`): form shaded by strokes laid along it, every stroke a few bristles of slightly different colour; faces with sockets, lidded eyes, a lit nose bridge, lips, cheeks and the lines of age; hair, beards, hats; cloth in folds; collars (ruff, lace, band, chain); grounds (dark glow, curtain, window, column); then varnish, dirt toward the frame, the canvas weave and craquelure. 137 invented subjects: 78 portraits (busts, half-lengths, full lengths, pairs, the staircase’s named few, a knight on a pony, a spaniel, a sleeper, the Fat Lady and her back), 12 landscapes, 8 still lifes, 4 hunts, 4 feasts (the monks at supper among them), 5 maps, 3 star charts, 10 botanical and 8 creature plates, 5 tapestries. No real painting copied, no one’s likeness.
+- **Sharp at arm’s length**: a picture within reach is a 512-texel cell of a 2048 atlas (16 to an atlas); one out of reach a 256 cell (64 to an atlas); low paints at half. The atlases are painted in a worker on an OffscreenCanvas (`atlas.js`, `paint.worker.js`, the runtime’s worker pool), a cell a turn on the main thread where there is none; nothing is downloaded and nothing is added at boot (the worker is 68 KB, loaded with a room).
+- **A draw or two an atlas**: each picture an instance of a plane (or an oval) reading its rectangle of its atlas; the frames (gilt, dark oak with a gilt slip, black, gilt oval, an iron rod for a tapestry) merged into the room’s kit.
+- **Hung so nothing repeats within sight**: `hang()` gives each spot the subject nearest its shape that is not hung within 8–12 m already; a crowded wall is cut by `salon()`.
+- **The Grand Staircase** (`rooms/stairPictures.js`): every bay of every floor hung floor to ceiling, 944 pictures on high (65 before), clear of the windows, the great doors, the landings’ doors and torches and the platforms’ corbels. The named sitters keep their frames; the wanderer still walks; Violet’s eyes follow you along the wall (two more cells, shown by which side of her you stand). Six suits of armour along the Entrance Hall’s north wall.
+- **The other rooms**: the Great Hall’s ends hung with four tapestries, twenty portraits up between its windows and the stretch by the dais hung close (81 pictures, 0 before), armour either side of the doors; Charms 52 (3 flat before), Defence 41 (3) and two suits of armour, the kitchens 43 (1), the library’s walls over the stacks 96 (0) and two marble busts, the Potions dungeon 8 plates (0), the Room of Requirement’s 7 painted where they were flat.
+- **The common rooms and dormitories** are the houses lane’s (#1433, merged first): each declares its bare walls as `hangs`, `commonRoom` turns them into `picture()` calls, and this branch paints them (`paintings/hung.js`, called just before `kit.build`). Gryffindor 3, Slytherin 4, Ravenclaw 2, Hufflepuff 4; the dormitories: Gryffindor 6, Slytherin 2, Ravenclaw 0, Hufflepuff 6. After only (the rooms are new on `main`): ![](pictures/houses-gryffindor-hearth.webp) ![](pictures/houses-gryffindorDorm-beds.webp) ![](pictures/houses-hufflepuff-room.webp) ![](pictures/houses-hufflepuffDorm-beds.webp) ![](pictures/houses-ravenclaw-room.webp) ![](pictures/houses-ravenclawDorm-beds.webp) ![](pictures/houses-slytherin-hearth.webp) ![](pictures/houses-slytherinDorm-beds.webp)
+- **Low only gets cheaper**: low hangs the rooms’ old pictures painted, none of the new walls, no armour or busts; the staircase hangs 56 (65 before) in one atlas, one draw.
+
+Measured with `node scripts/hogwarts-room-shots.mjs room:view …` (software GL, 1280 × 800, the hour 16:00, each view held 7–12 s; the room’s own draws and thousands of triangles, `info()`). On `high`, before is `main` at 97eff1ac (with #1417’s kit and pictures) and after is this branch merged with it, shot one after the other; the `low` rows were shot against the branch’s first base, 1cd6e3ff, before the merge.
+
+| room · view | tier | before: draws / k tris | after |
+| --- | --- | --- | --- |
+| greatHall · doors | high | 85 / 398 | 91 / 395 |
+| greatHall · dais | high | 86 / 423 | 94 / 463 |
+| staircase · shaft | high | 48 / 94 | 58 / 220 |
+| staircase · fourth | high | 48 / 94 | 58 / 220 |
+| staircase · top | high | 48 / 94 | 58 / 220 |
+| library · aisle | high | 23 / 209 | 30 / 226 |
+| potions · benches | high | 40 / 107 | 44 / 108 |
+| charms · class | high | 23 / 32 | 27 / 40 |
+| defence · platform | high | 24 / 16 | 31 / 28 |
+| kitchens · tables | high | 37 / 144 | 42 / 149 |
+| requirement · corridor | high | 18 / 5 | 21 / 5 |
+| greatHall · doors | low | 75 / 178 | 75 / 178 |
+| staircase · shaft | low | 46 / 94 | 46 / 93 |
+| charms · class | low | 25 / 18 | 18 / 18 |
+| library · aisle | low | 20 / 196 | 20 / 196 |
+
+Every room stays inside its 300 draws and 800,000 triangles. The Great Hall’s dais view’s rise is mostly the seated crowd, which differs run to run.
+
+Before (left) and after (right), the same view and hour:
+
+![](pictures/staircase-shaft.webp) ![](pictures/staircase-fourth.webp) ![](pictures/staircase-top.webp)
+![](pictures/greatHall-doors.webp) ![](pictures/greatHall-dais.webp) ![](pictures/greatHall-hourglasses.webp)
+![](pictures/charms-class.webp) ![](pictures/defence-platform.webp) ![](pictures/kitchens-tables.webp)
+![](pictures/library-aisle.webp) ![](pictures/library-stacks.webp) ![](pictures/potions-benches.webp)
+![](pictures/requirement-corridor.webp)
+
+On low: ![](pictures/low-staircase-shaft.webp) ![](pictures/low-charms-class.webp) ![](pictures/low-greatHall-doors.webp)
+
+At arm’s length: the atlas’s cells as painted at 512 (`node scripts/hogwarts-paintings-preview.mjs`) ![](pictures/closeups-atlas.webp) ![](pictures/closeups-tapestries.webp); in the world, Hesper Quill a metre off ![](pictures/closeup-quill.webp), a tapestry at the hall’s door (shot before the tapestries’ faces were given their shading) ![](pictures/closeup-hall-tapestry.webp), a suit of armour in the Entrance Hall at arm’s length ![](pictures/entrance-hall-armour.webp), a bust in the library ![](pictures/closeup-library-bust.webp), and Quill’s picture as painted at 1024, edges feathered ![](pictures/closeup-quill-painted.webp).
+
+After the coordinator’s review: a clipped shape’s edge in the painter is feathered (two soft lines of the form’s own colours along it), so no outline is a pixel staircase at 512; gilt frames wear the kit’s metal scan over their gold (rubbed rolls, dark hollows), the black frames the wood scan, the oak ones their grain, on mid and high (low keeps the plain gold); the armour wears the metal scan and the busts the stone scan, faintly.
+
+Not done, and why:
+
+- No eyes that follow on more than one sitter, and no sitter asleep by night: each costs a cell in the named atlas, which holds fifteen of its sixteen already.
+- The faces are a painter’s simplification, better than the ellipses but not a portraitist’s; hands are only fingers round what is held.
+- The Grand Staircase’s 0e-a frame (Violet) hangs where the potions door on the Entrance Hall’s east wall stands; it did before, and moving the named frames is the staircase plan’s, which another pull request is changing.
+- No clocks, trophy cases or rugs beyond what the rooms had: the armour and the busts were done instead, few and well.
+
 ## Flying throughout the grounds (2026-12-03)
 
 The broom out of the lesson and over the whole place: `play/air.js` (the air a broom flies, your broom on B, the rings and the hats), `rules/airspace.js` (the castle’s parts stood up to their heights, the landmarks to theirs, where a figure stands on a flat top, the edge), `rules/courses.js` (two ring courses, three hats) and `rules/flight.js` (solids with heights and spires, landing on flat tops only, a tumble off a wall or into the ground, a dive that gathers speed, the edge’s wind, a gentle `settle`). Measured with `scripts/hogwarts-check.mjs lawn airCastle airLake airVillage` (the three air poses are new in `scripts/lib/hogwarts-poses.mjs`), 1440×900, the pace held, software GL: frame times compare run with run only.
@@ -777,3 +835,29 @@ Not done, with why:
 - The Willow throws you rather than knocking you down, so Gryffindor's nerve has nothing to shorten there; the trick step and the duel are where it is felt.
 - Asked again, the Hat changes the house the term and the HUD hold at once; the wand keeps the house it was made with for a misdeed's cost until the world is next opened.
 - The duel side of the traits waits on the duels lane's `modsOf` (#1443): whichever lands second fills it from `TRAITS`.
+
+## Hogwarts VII 1/2, part one: the whole staff on the roster (2026-12-03)
+
+The design: `docs/superpowers/specs/2026-12-03-hogwarts-staff-design.md` (the gap list opens it). Pictures made with `node scripts/hogwarts-staff-shots.mjs` (the staff stood in a row in the Charms classroom; `HALL=1` for the high table; `CLOTH=<name>` for the cloth at arm’s length), on `high`, software GL.
+
+The eight with no figure of Lane B’s, from ten metres (Lupin, Sinistra, Trelawney, Binns, Babbling, Vector, Burbage, Pomfrey, left to right): each a shape before a face. ![](staff-row.webp)
+
+Each close, in the same order: ![](staff-close.webp)
+
+The cloth at arm’s length (Sinistra’s: the weave, the stars, the gold band at the hem; a 512 × 256 canvas a figure, no stretched or blurred texel at this range): ![](staff-cloth.webp)
+
+The high table, fourteen chairs where there were eight (Trelawney and Binns aren’t kept one). Each teacher is raised on a stack of books until their shoulders stand half a metre over the table top (`rooms/plan/greatHall.js`’s `HIGH_TABLE`, `seatLift`). The toy bodies are short in the body, and sat at the dais’ floor they were heads on the table’s edge; Flitwick is raised most. ![](staff-high-table.webp)
+
+| tier | pose | draws | k tris | p50 ms |
+| --- | --- | --- | --- | --- |
+| high | the Great Hall, fourteen at the high table | 43 | 200 | 1460 |
+| low | the Great Hall, fourteen at the high table | 88 | 198 | 339 |
+
+(The budget is 300 draws and 800,000 triangles in a room. The staff aren’t drawn outside by day, the walkers stand people only at night and in rooms, so no outside pose moves.)
+
+Not done in this part, and why:
+
+- **Their own figures.** The eight stand in Middle-earth’s toy-proportioned bodies under code-built dress, as the cast stood in before Lane B; a figure of their own each wants the owner’s GPU (Lane B’s `scripts/hogwarts-cast.mjs`). Listed for the `desktop-jobs` queue, not blocking.
+- **Low’s cloth** is a plain colour a part, as the rest of `low` is.
+- **The mantle** was a tube standing off the body (it read as a ring round the neck on these toy bodies). It is now a short cape cut to the shoulder line: from close round the neck it slopes out and down past the shoulders, wider across than deep. Trelawney’s is the same cut, longer and wider, as a shawl.
+- **Rooms and lessons** are parts two and three.

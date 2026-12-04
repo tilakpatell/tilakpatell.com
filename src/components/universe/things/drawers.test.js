@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { KINDS, UNIVERSE, fullSector, gargantuanKeeps } from '../../expanse/shared/gen';
+import { KINDS, UNIVERSE, fullSector, gargantuanKeeps, traitsOf } from '../../expanse/shared/gen';
 import { createThingDrawers } from './drawers';
-import { GIANT_KINDS } from './gargantuans';
+import { GIANT_KINDS, QUASAR, holeOf } from './gargantuans';
 
 const s = fullSector(UNIVERSE, 1, 0, 0, { lattice: false });
 const budget = () => ({ thingKinds: { rocks: 48, pieces: 16, bodies: 4, panels: 300 }, gargantuan: 'low' });
@@ -19,7 +19,7 @@ describe('lane 4a’s drawers', () => {
     const { drawers, drawn } = createThingDrawers({ budget });
     const lists = Object.values(s.extras).flat();
     for (const kind of Object.keys(drawers)) {
-      if (GIANT_KINDS.includes(kind)) continue;
+      if (GIANT_KINDS.includes(kind) || kind === 'quasar') continue; // (built one by one, gargantuans.js's: below)
       const rows = lists.filter((r) => r.kind === kind).slice(0, 2);
       if (!rows.length) continue;
       const g = new THREE.Group();
@@ -73,6 +73,17 @@ describe('lane 4a’s drawers', () => {
       d.dispose();
     }
   });
+  it('draws a middle-layer pulsar, which has no row but its wonder, with its own beams', () => {
+    const { drawers } = createThingDrawers({ budget });
+    const wonder = { id: 'E:6,0:w0', kind: 'pulsar', name: 'Old Light', at: [100, 0, 0], size: 400, seed: 12345n };
+    const g = new THREE.Group();
+    const d = drawers.pulsar(g, {});
+    // (as nearThings.js's pickNear hands it: drawn at its share of the wonder's size, `legacy`, the wonder beside)
+    expect(() => d.update([{ id: wonder.id, kind: 'pulsar', at: wonder.at, size: wonder.size * 0.15, d: 300, share: 0.2, legacy: true, wonder }], cam, 7)).not.toThrow();
+    const beams = meshes(g).find((m) => m.name.endsWith('beams'));
+    expect(beams.count).toBe(2);
+    d.dispose();
+  });
   it('draws a black hole as the Maw is drawn, at its own size, its light faded in by its blend, and says where the light bends', () => {
     const { drawers, lens } = createThingDrawers({ budget });
     expect(lens()).toBeNull(); // (none made yet)
@@ -111,6 +122,74 @@ describe('lane 4a’s drawers', () => {
     d.update([], cam, 14);
     expect(lens()).toBeNull();
     d.dispose();
+    expect(g.children.length).toBe(0);
+  });
+  it('turns a glow to the camera whichever way the map above it is turned (the scene turns the whole map by the ship’s yaw)', () => {
+    const { drawers } = createThingDrawers({ budget });
+    const eye = new THREE.PerspectiveCamera();
+    eye.rotation.set(-0.2, 0.4, 0);
+    eye.updateMatrixWorld(true);
+    const back = new THREE.Vector3(0, 0, 1).transformDirection(eye.matrixWorld); // (a quad's face, towards the eye)
+    const map = new THREE.Group();
+    map.rotation.y = -Math.PI / 2;
+    const g = new THREE.Group();
+    map.add(g);
+    // a quasar's glare, one group to itself
+    const row = { id: 'E:2,0:w48', kind: 'quasar', at: [500, 0, -200], size: 1000, seed: 99n };
+    drawers.quasar(g, {}).update([{ id: row.id, kind: 'quasar', at: row.at, size: row.size, d: 1500, share: 0.2, row }], eye, 3);
+    map.updateMatrixWorld(true);
+    const glare = meshes(g).find((m) => m.userData.billboard);
+    expect(new THREE.Vector3(0, 0, 1).transformDirection(glare.matrixWorld).dot(back)).toBeCloseTo(1, 5);
+    // and a beacon's lamp, an instance among many
+    const beacon = Object.values(s.extras).flat().find((r) => r.kind === 'beacon') ?? { id: 'E:1,0:w40', kind: 'beacon', at: [0, 0, 0], size: 40, seed: 5n };
+    const g2 = new THREE.Group();
+    map.add(g2);
+    drawers.beacon(g2, {}).update([entry(beacon)], eye, 3);
+    map.updateMatrixWorld(true);
+    const lamp = meshes(g2).find((m) => m.isInstancedMesh && m.material.map);
+    const m4 = new THREE.Matrix4();
+    lamp.getMatrixAt(0, m4);
+    m4.premultiply(lamp.matrixWorld);
+    expect(new THREE.Vector3(0, 0, 1).transformDirection(m4).dot(back)).toBeCloseTo(1, 5);
+  });
+  it('draws a quasar as a black hole feeding: the same drawing by its own numbers, in its glare, and lists it among what pulls', () => {
+    const { drawers, lens, holes } = createThingDrawers({ budget });
+    expect(holes()).toEqual([]);
+    const row = { id: 'E:2,0:w48', kind: 'quasar', at: [500, 0, -200], size: 1000, seed: 99n };
+    const { axis, jet } = traitsOf(row);
+    const g = new THREE.Group();
+    const d = drawers.quasar(g, {});
+    d.update([{ id: row.id, kind: 'quasar', at: row.at, size: row.size, d: 1500, share: 0.2, row }], cam, 3);
+    const parts = meshes(g);
+    const shadow = parts.find((m) => m.geometry.type === 'SphereGeometry');
+    expect(shadow.geometry.parameters.radius).toBeCloseTo(QUASAR.core * row.size, 9); // (the core its solid always was)
+    expect(shadow.material.color.getHex()).toBe(0);
+    const disk = parts.find((m) => m.geometry.type === 'RingGeometry');
+    expect(disk.geometry.parameters.outerRadius).toBeCloseTo(QUASAR.disk * row.size, 9);
+    // its jets as long as the ones that burn the shields (things/index.js): `jet` cores, and a quarter
+    const jets = parts.find((m) => m.material.uniforms?.uLen);
+    expect(jets.material.uniforms.uLen.value).toBeCloseTo(QUASAR.core * row.size * jet * QUASAR.jet, 9);
+    // and the glare it is seen by, round the shadow
+    const glare = parts.find((m) => m.userData.billboard);
+    expect(glare.scale.x).toBeCloseTo(QUASAR.glare * row.size, 9);
+    expect(glare.material.opacity).toBeCloseTo(0.9, 9); // (all the way in, this near)
+    g.updateMatrixWorld(true);
+    const n = new THREE.Vector3(0, 1, 0).transformDirection(disk.matrixWorld);
+    expect(Math.abs(n.dot(new THREE.Vector3(...axis)))).toBeCloseTo(1, 5);
+    expect(holeOf(row)).toMatchObject({ r: 80, disk: 600, axis });
+    expect(lens()).toMatchObject({ at: row.at, r: 80, axis, k: 1, d: 1500 });
+    expect(holes()).toEqual([{ id: row.id, at: row.at, r: 80, axis }]);
+    // (a gargantuan's and a quasar's together: the lens is the nearer's, and both pull)
+    const big = { id: 'E:2,0,1:w3', kind: 'hole', gargantuan: true, at: [9000, 0, 0], size: 5000, body: 450, axis: [0, 0, 1], light: [1, 0, 0], colors: ['#ffb070', '#ffffff'], seed: 7n };
+    const h = drawers.hole(g, {});
+    h.update([{ id: big.id, at: big.at, size: big.size, d: 9000, row: big }], cam, 3);
+    expect(lens().r).toBe(80);
+    expect(holes().map((x) => x.id)).toEqual([big.id, row.id]);
+    d.update([], cam, 4);
+    expect(lens().r).toBe(450);
+    expect(holes().map((x) => x.id)).toEqual([big.id]);
+    d.dispose();
+    h.dispose();
     expect(g.children.length).toBe(0);
   });
 });

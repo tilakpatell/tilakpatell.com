@@ -33,12 +33,16 @@
 //   out of the ring the autopilot keeps round each: main's lattice in the
 //   shared core has six things in or by the arrival's giant) }
 // sectorSolids(sector) → its gargantuan's solid parts (gargantuanKeeps over
-//   its gargantuan and arrival lists), made once a sector
+//   its gargantuan and arrival lists), made once a sector; and, for a black
+//   hole, its point of no return as one more (maw.js's well: a rock can lie
+//   inside it, about one black hole in five has one, and a park there would
+//   be a fall), so a park is out past it and the autopilot steers round it
 
 import { parseSpaceId } from '../../../lib/space/address.js';
 import { UNIVERSE, gargantuanKeeps, placeIn, placeOf, spaceTime } from '../../expanse/shared/gen';
 import { placeCard } from './cards';
 import { atTime, canonicalPlace } from './ids';
+import { wellOf } from '../maw';
 import { parkPlace } from './park';
 
 function sectorIn(sectors, key) {
@@ -57,7 +61,9 @@ const solidsBy = new WeakMap();
 export function sectorSolids(sector) {
   let got = solidsBy.get(sector);
   if (!got) {
-    got = [...(sector.extras?.gargantuan ?? []), ...(sector.extras?.arrival ?? [])].flatMap(gargantuanKeeps);
+    const rows = [...(sector.extras?.gargantuan ?? []), ...(sector.extras?.arrival ?? [])];
+    got = rows.flatMap(gargantuanKeeps);
+    for (const row of rows) if (row.kind === 'hole') got.push({ at: row.at, r: wellOf({ id: row.id, at: row.at, r: row.body, axis: row.axis }).capture });
     solidsBy.set(sector, got);
   }
   return got;
