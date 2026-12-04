@@ -4,7 +4,7 @@
    and the footprints on two canvases over it. Under 40 % of the view on a
    wide screen and a phone alike: it stays open while you walk. */
 .hogwarts-map-disc .hud-minimap-disc { border-color: #c9b07a; background: #ecdcb6; box-shadow: 0 0 0 1px rgb(58 35 20 / 0.5), var(--hud-shadow); }
-.hogwarts-map-disc .hud-minimap-caption { font: italic 600 0.78rem/1.3 Georgia, 'Times New Roman', serif; color: #3a2314; }
+.hogwarts-map-disc .hud-minimap-caption { font: italic 600 0.78rem/1.3 Georgia, 'Times New Roman', serif; color: #3a2314; background: #ecdcb6; text-align: center; }
 
 .hogwarts-map {
   position: absolute;
@@ -98,3 +98,7 @@
 .hogwarts-map-btn:hover { background: #f6ead0; }
 .hogwarts-map-btn:focus-visible { outline: 2px solid #8f1d24; outline-offset: 2px; }
 .hogwarts-map-shut { font-family: 'Cinzel', Georgia, serif; font-style: normal; font-weight: 700; letter-spacing: 0.03em; }
+
+.hogwarts-map-zoom { min-width: 44px; padding-inline: 0.4rem; font: 700 1.1rem/1 Georgia, serif; }
+
+.hogwarts-map-title select { max-width: 100%; min-height: 32px; color: inherit; background: #f6ead0; border: 1px solid #8d7755; font: 600 0.8rem Georgia, serif; pointer-events: auto; }
