@@ -7,6 +7,7 @@
 // The design: docs/superpowers/specs/2026-11-18-quiet-hud-design.md.
 
 import { crewById } from '../crews';
+import { PICK_A_SHIP } from '../words';
 import { readTab } from '../../../runtime/hud/pause.js';
 
 // (`mark`: the lab's element tile for each, the RV's dress)
@@ -31,11 +32,31 @@ export const GROUND_TABS = [{ id: 'world', label: 'World', mark: 'Wo' }, ...MENU
 export const readGroundTab = (raw) => readTab(raw, GROUND_TABS.map((t) => t.id));
 
 // Whether a map's page is quiet (the nav, the side panel and the corner put
-// away, the flight menu the way to all of it): with a ship, while its 3D
-// draws and from its loading on, so what goes as the map comes isn't up over
-// the loading first. Never with no 3D to fly in ('flat'), where the panel and
-// the nav are the page. `state`: 'loading' | 'live' | 'flat' (the map's onLive).
-export const flightQuiet = (ship, state) => Boolean(ship) && (state === 'live' || state === 'loading');
+// away, the flight menu the way to all of it): while its 3D draws and from
+// its loading on, so what goes as the map comes isn't up over the loading
+// first; with a ship or without one (the owner's ask: the camera looking
+// round has the same menu, not the panel's boxes). Never with no 3D to look
+// round in ('flat'), where the panel and the nav are the page.
+// `state`: 'loading' | 'live' | 'flat' (the map's onLive).
+export const flightQuiet = (state) => state === 'live' || state === 'loading';
+
+// The camera's line at the foot, quiet with no ship (LookPrompt.jsx draws
+// it, in the HUD kit's Prompt): what the side panel's boxes were for, one
+// pill a thing, the key first. Nothing picked: how to look round, the map
+// (M: the nav map, or the galaxy's) and a ship to fly (H: the menu's Ship
+// tab, its picker). A place picked (`picked`: { name, goIn }): Enter goes in
+// where there's a way in with no ship, else a ship is what takes you; Esc
+// lets it go either way. The rest of the panel is the menu's Map tab.
+//   lookActs({ where: 'universe' | 'galaxy', picked }) → { sub, acts: [{ id, k, verb, thing? }] }
+//   id: 'map' | 'ship' | 'enter' | 'back' (what the page does for each)
+export function lookActs({ where = 'universe', picked = null } = {}) {
+  const ship = { id: 'ship', k: 'H', verb: 'Pick a ship' };
+  const back = { id: 'back', k: 'Esc', verb: 'Back' };
+  if (picked?.goIn) return { sub: null, acts: [{ id: 'enter', k: 'Enter', verb: 'Go in', thing: picked.name }, back] };
+  if (picked) return { sub: `${picked.name}: ${PICK_A_SHIP[0].toLowerCase()}${PICK_A_SHIP.slice(1)}`, acts: [ship, back] };
+  if (where === 'galaxy') return { sub: null, acts: [{ id: 'map', k: 'M', verb: 'Plot a course' }, ship] };
+  return { sub: 'Pick a place and the camera takes you there', acts: [{ id: 'map', k: 'M', verb: 'Nav map' }, ship] };
+}
 
 export const DRESSES = ['xwing', 'falcon', 'cruiser', 'rv', 'house'];
 export const dressFor = (ship) => (crewById(ship) && DRESSES.includes(ship) ? ship : 'house');

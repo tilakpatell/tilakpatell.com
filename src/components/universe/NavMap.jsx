@@ -409,7 +409,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
               ) : (
                 <>
                   <p className="navmap-kicker">No ship</p>
-                  <p className="navmap-meta">The camera takes you to a station or a world. Pick a ship in the panel to fly yourself, anywhere, by any drive.</p>
+                  <p className="navmap-meta">The camera takes you to a station or a world. Pick a ship to fly yourself, anywhere, by any drive.</p>
                 </>
               )}
             </div>

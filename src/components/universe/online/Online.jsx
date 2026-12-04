@@ -315,7 +315,7 @@ function Roster({ online, ship, floating, focus, onClose }) {
           )}
         </>
       )}
-      {!floating && !ship && room.status === 'online' && <p className="universe-online-fine">Pick a ship in the panel to fly with them; till then you’re watching.</p>}
+      {!floating && !ship && room.status === 'online' && <p className="universe-online-fine">Pick a ship to fly with them; till then you’re watching.</p>}
       <label className="universe-online-check">
         <input type="checkbox" checked={online.pointers} onChange={(e) => online.showPointers(e.target.checked)} />
         Live pointers on pages, yours and theirs
