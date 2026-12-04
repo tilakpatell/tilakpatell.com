@@ -5,9 +5,11 @@
 // (plain rules, tested); who they are is npcs/index.js's. The scene voices
 // their events and puts their hits where they land.
 //
-// createNpcs(parent, { fleet, rand, memory }) → { add(npc, at) → id | null,
+// createNpcs(parent, { fleet, rand, memory, hulls }) → { add(npc, at) → id | null,
 //   update(dt, t, world) → events (npcRules.js's), hit(from, to, damage) →
-//   { id, kind, at (a Vector3), size, down } | null, targets, live, count,
+//   { id, kind, at (a Vector3), size, down, normal? } | null (with `hulls`,
+//   hitHulls.js's, a shot lands on the ship's own plating or a hair off it:
+//   `at` is there, `normal` the way it faces), targets, live, count,
 //   clear(), dispose(), bodies (shipHits.js's) }
 // Everything is in `parent`'s space (the map's).
 
@@ -15,13 +17,17 @@ import * as THREE from 'three';
 import { createFleet } from './glbFleet';
 import { createBrains } from './npcRules';
 import { sweptHit } from './targeting';
+import { grazeRadius } from '../../lib/combat/contact';
+import { grazeHit } from '../../lib/combat/hulls';
+import { drawnPose } from '../../lib/three/drawnHull';
 
 const TRACER = { speed: 60, length: 0.4 }; // map units a second; how long one's drawn
 
-export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, memory = {} } = {}) {
+export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, memory = {}, hulls = null } = {}) {
   const brains = createBrains({ rand, memory }); // (memory: what each character remembers of you, kept by the scene for the visit)
   const views = new Map(); // id → { model, prev, bank }
   const look = new THREE.Vector3();
+  const POSE = drawnPose(parent, 1); // (scratch: a ship's pose as it is drawn, for its hull)
   const tracerGeo = new THREE.CylinderGeometry(0.012, 0.012, TRACER.length, 5).rotateX(Math.PI / 2);
   const mats = new Map(); // colour → material
   const matFor = (rgb) => {
@@ -56,6 +62,7 @@ export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, 
       const id = brains.add(npc, at);
       if (id === null) return null;
       fleet.want([npc.ship]);
+      hulls?.want([npc.ship]);
       // (a delegated one, a wingman or a bounty hunter, is the wing's or the hunt's to draw)
       if (npc.brain !== 'wingman' && npc.brain !== 'bounty') {
         const model = fleet.make(npc.ship);
@@ -130,18 +137,31 @@ export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, 
     // hits a friend too, and they remember it)
     hit(from, to, damage = 1) {
       let best = null;
+      let on = null; // (where its hull was met, where it has one)
       let first = Infinity;
       for (const me of brains.live) {
         const v = views.get(me.n);
         if (!v || me.delegated) continue;
-        const k = sweptHit(from, to, v.prev, me.pos, (me.npc.size ?? 0.4) * 0.9 + 0.12);
-        if (k !== null && k < first) {
+        const size = me.npc.size ?? 0.4;
+        const hull = hulls?.get(me.npc.ship) ?? null;
+        let k = sweptHit(from, to, v.prev, me.pos, hull ? Math.max(size * 0.9 + 0.12, hull.radius * size + grazeRadius(size)) : size * 0.9 + 0.12);
+        if (k === null) continue;
+        let r = null;
+        if (hull) {
+          // (its hull where it is drawn: on its plating, or a hair off it)
+          r = grazeHit(hull, drawnPose(v.model.group, size, POSE, v.prev), from, to, grazeRadius(size));
+          if (!r) continue;
+          k = r.t;
+        }
+        if (k < first) {
           first = k;
           best = me;
+          on = r;
         }
       }
       if (!best) return null;
-      return hitOne(best.n, damage);
+      const got = hitOne(best.n, damage);
+      return got && on ? { ...got, at: new THREE.Vector3(on.point[0], on.point[1], on.point[2]), normal: new THREE.Vector3(on.normal[0], on.normal[1], on.normal[2]) } : got;
     },
     // the ones drawn here as shipHits.js's bodies: an enemy (or one turned
     // hostile) a foe, a ram on it a shot's hit; anyone else a friend

@@ -93,7 +93,7 @@ import { REAIM_MS, parkBehind, pilotSpace, reached } from '../universe/pilotGoal
 import { createHunters } from '../universe/hunters';
 import { createShipHits, solidsWith } from '../universe/shipHits';
 import { contact, keptSpeed } from '../../lib/combat/contact';
-import { hullContact, probeSphere } from '../../lib/combat/hulls';
+import { createKeepOut } from '../../lib/combat/keepOut';
 import { capitalPose } from '../../lib/combat/pose';
 import { shipVelocity } from '../universe/hunterRules';
 import { createFleet } from '../universe/glbFleet';
@@ -1328,9 +1328,7 @@ export async function create(canvas, ctx) {
   // bump or crash said of this, by the closing speed. The chain of spheres
   // each hull keeps as a solid stays in the step, thinner than the hull, so
   // it's the hull that's met first.
-  const ball = probeSphere(SHIP.radius);
-  const ballPose = { at0: [0, 0, 0], at1: [0, 0, 0], basis: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), scale: 1 };
-  const vShip = [0, 0, 0];
+  const keepOut = createKeepOut({ radius: SHIP.radius, crash: SHIP.crash, mass: SHIP.mass, velocity: shipVelocity });
   const bigHulls = () => {
     const out = [];
     const b = war?.battle;
@@ -1347,37 +1345,7 @@ export async function create(canvas, ctx) {
   };
   const heldOffHulls = (before, after, events) => {
     if (state.dive || state.crash || powers.mods.ghost) return after;
-    const list = bigHulls();
-    if (!list.length) return after;
-    let ship = after;
-    const way = apart(before.x, before.y, before.z, after.x, after.y, after.z);
-    for (const o of list) {
-      const at = o.pose.at1;
-      if (apart(ship.x, ship.y, ship.z, at[0], at[1], at[2]) > o.reach + SHIP.radius + way) continue;
-      ballPose.at0[0] = before.x;
-      ballPose.at0[1] = before.y;
-      ballPose.at0[2] = before.z;
-      let hit = null;
-      // (a hull is many solids: out of one it may still be in the next, so a few goes)
-      for (let n = 0; n < 3; n++) {
-        ballPose.at1[0] = ship.x;
-        ballPose.at1[1] = ship.y;
-        ballPose.at1[2] = ship.z;
-        const c = hullContact(ball, ballPose, o.hull, o.pose);
-        if (!c) break;
-        ship = { ...ship, x: ship.x + c.normal[0] * c.depth, y: ship.y + c.normal[1] * c.depth, z: ship.z + c.normal[2] * c.depth };
-        hit = c;
-      }
-      if (!hit) continue;
-      shipVelocity(ship, vShip);
-      const into = -(vShip[0] * hit.normal[0] + vShip[1] * hit.normal[1] + vShip[2] * hit.normal[2]);
-      if (into > SHIP.crash) events.push({ type: 'crash', id: o.id, at: [ship.x, ship.y, ship.z], normal: hit.normal, speed: into });
-      else if (into > 0) {
-        events.push({ type: 'bump', id: o.id, hard: into > SHIP.crash * 0.55, speed: into, force: into * SHIP.mass, at: [ship.x, ship.y, ship.z], normal: hit.normal });
-        ship = { ...ship, speed: ship.speed * (1 - 0.3 * Math.min(1, into / SHIP.crash)) };
-      }
-    }
-    return ship;
+    return keepOut(before, after, bigHulls(), events);
   };
   // The ship's way this frame swept against every other small ship
   // (shipHits.js; the big ones are solids, in the step): a glance pushes it
