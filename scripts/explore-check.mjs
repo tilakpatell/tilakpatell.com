@@ -1,5 +1,5 @@
 /* global window */
-// Exploring in a browser: a sector charted on the way in, the scan on Z, a
+// Exploring in a browser: a sector charted on the way in, the scan on Z,
 // direct and multi-hop jumps, stopping a route, and the data sold at a station.
 //
 //   node scripts/explore-check.mjs [--url http://127.0.0.1:5173] [--out lab/explore] [--chromium /path]
@@ -75,7 +75,7 @@ const pass = (what) => console.log(`ok   ${what}`);
 const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms, polling: 500 }).then(() => true, () => false);
 const record = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('tp-explore') ?? '{}').data ?? null);
 try {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ viewport: { width: 800, height: 500 }, deviceScaleFactor: 0.5 });
   await ctx.addInitScript(() => {
     localStorage.setItem('tp-intro', '1');
     localStorage.setItem('tp-start', '"universe"');
@@ -84,6 +84,7 @@ try {
     localStorage.setItem('tp-software', '"on"');
     sessionStorage.setItem('tp-gl-anyway', 'true');
     localStorage.setItem('tp-quality', 'low');
+    localStorage.setItem('tp-sharpness', '0.5');
     localStorage.setItem('tp-universe-ship', '"cruiser"');
     window.__tpKeepFrames = true;
   });
@@ -96,16 +97,16 @@ try {
   if (await until(page, () => Object.keys(JSON.parse(localStorage.getItem('tp-explore') ?? '{}').data?.charted ?? {}).length > 0, null, 300000)) pass(`charted: ${Object.keys((await record(page))?.charted ?? {}).join(' ')}`);
   else fail('no sector charted on the way in');
   if (!(await until(page, () => window.__universeDebug.places.stations().length > 0, null, 300000))) throw new Error('no station loaded');
+  const st = await page.evaluate(() => window.__universeDebug.places.stations()[0]);
   await page.locator('canvas').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
-  // (beside the nearest system: the cruiser's Mk I scanner reaches 12,500)
-  await page.evaluate(() => {
+  // The explorer's record keeps the first 32 systems in each sector.
+  const homeSector = 'E:2,0';
+  await page.waitForFunction((id) => window.__universeDebug.expanse.sectors().get(id)?.systems[0], homeSector, { timeout: 120000 });
+  await page.evaluate((id) => {
     const d = window.__universeDebug;
-    const s = d.state.ship;
-    const sys = d.expanse.nearestSystem([s.x, s.y, s.z]);
-    const at = sys?.at ?? sys?.system?.at;
-    if (at) d.teleport(at[0] + 3000, at[1] + 800, at[2], Math.PI / 2, 0);
-  });
-  await page.waitForTimeout(1500);
+    const [x, y, z] = d.expanse.sectors().get(id).systems[0].at;
+    d.teleport(x, y + 7000, z);
+  }, homeSector);
   const before = (await record(page))?.data ?? 0;
   await page.keyboard.press('z');
   if (await until(page, (b) => (JSON.parse(localStorage.getItem('tp-explore') ?? '{}').data?.data ?? 0) > b, before, 20000)) pass(`the scan banked ${(await record(page)).data - before} data`);
@@ -147,8 +148,7 @@ try {
   if (stopped) pass('Stop hops leaves the ship idle after recharge');
   else fail('a stopped route resumed');
   await page.evaluate(() => window.__universeDebug.teleport(181000, 0, 0, -Math.PI / 2, 0));
-  await until(page, () => window.__universeDebug.places.stations().length > 0, null, 300000);
-  const st = await page.evaluate(() => window.__universeDebug.places.stations()[0]);
+  await page.waitForFunction((id) => window.__universeDebug.places.resolve(id), st.id, { timeout: 300000 });
   const credits = await page.evaluate(() => window.__universeDebug.economy.credits);
   const banked = (await record(page))?.data ?? 0;
   await page.evaluate((id) => window.__universeDebug.travel(id, 'hyper'), st.id);
