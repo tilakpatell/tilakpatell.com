@@ -25,12 +25,8 @@ export const LOOK = {
 // The map's own bloom, the lens's (post.js asks lib/three/bloomChain for it
 // when the scene says `chain`; the galaxy and the rest keep three's pass and
 // LOOK.bloom): a mip chain down and up, as a film renderer's, with two
-// parts. The veil is 4.5 % of all the light, as a real lens scatters it, so
-// a sun's sky is never quite black and a lit limb has a breath of haze; the
-// glare is what's over the threshold (the same line as LOOK.bloom's, eased
-// in over a knee so a far bolt doesn't blink), at strength: 2.1, about the
-// light three's pass spread at LOOK.bloom's 0.8 (its five levels weighed
-// near 0.6 each, measured against the old frames at the Maw), here spread
-// further out. sharpness weighs the chain's levels from the long soft reach
-// (0) to the tight core (1); flareMax caps a moment's flare (post.flare).
-export const CHAIN = Object.freeze({ threshold: 1.7, knee: 0.6, strength: 2.1, veil: 0.045, sharpness: 0.6, flareMax: 2.5 });
+// parts. The veil scatters 2 % of the ordinary light to keep a little haze
+// around lit limbs without washing out their detail. The tighter glare
+// blooms from hot engines and stars, with a soft knee so far bolts do not
+// blink as they cross the threshold. flareMax caps brief flashes.
+export const CHAIN = Object.freeze({ threshold: 1.8, knee: 0.6, strength: 1.8, veil: 0.02, sharpness: 0.68, flareMax: 2.5 });

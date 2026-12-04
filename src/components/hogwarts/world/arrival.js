@@ -281,7 +281,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     if (held && shownAhead !== beat) {
       shownAhead = beat;
       show(partOf(hold.next));
-      if (partOf(hold.next) === 'path') flotilla.place(-6, t, camera, 0);
+      if (partOf(hold.next) === 'path') flotilla.place(boatsAt('path', 0, route), t, camera, 0);
     }
     const want = held ? shotFor(hold.next, 0, { anchors, route, heightAt, sets: SETS, reduced }) : shotFor(beat, k, { anchors, route, heightAt, sets: SETS, reduced });
     if (shot?.key !== beat) shot = { key: beat, from: lastPose, t: CUTS.has(beat) || !lastPose || reduced ? BLEND : 0 };
@@ -360,7 +360,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
       // the boats, the mist and the arm on the water
       if (part === 'boats' || part === 'path') {
         const span = Math.max(0.1, NEXT_AT[beat] - AT_OF[beat]);
-        const lead = beat === 'path' ? -6 : boatsAt(beat, Math.min(1, since / span), route);
+        const lead = boatsAt(beat, reduced ? 0.5 : Math.min(1, since / span), route);
         flotilla.place(Math.min(route.length, lead), t, camera, dt);
         mist.update(camera, t);
         bank.step(t);

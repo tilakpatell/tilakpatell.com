@@ -19,11 +19,12 @@ export function Segmented({ label, value, options, onChange, describedBy, disabl
 
 export function Slider({ label, value, min = 0, max = 1, step = 0.05, onChange, show = (v) => `${Math.round(v * 100)}%`, disabled }) {
   const id = useId();
+  const displayValue = show(value);
   return (
     <div className="settings-slider">
       <label htmlFor={id}>{label}</label>
-      <input id={id} type="range" min={min} max={max} step={step} value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))} />
-      <output htmlFor={id}>{show(value)}</output>
+      <input id={id} type="range" min={min} max={max} step={step} value={value} aria-valuetext={displayValue} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))} />
+      <output htmlFor={id}>{displayValue}</output>
     </div>
   );
 }
