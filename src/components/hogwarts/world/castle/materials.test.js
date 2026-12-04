@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createHouse } from '../../../../lib/three/houseNodes';
 import { createCastleMaterials } from './materials';
 
-const SHINY = ['slate', 'lead', 'iron', 'glass', 'ashlar', 'rubble'];
+const SHINY = ['slate', 'lead', 'iron', 'glass', 'ashlar', 'dressed', 'rubble'];
 
 describe('the castle’s materials answer the light as themselves', () => {
   it('on mid and high: slate, lead, iron, glass and the (wet) stones ask the house for a sheen, the timber stays matte', () => {
@@ -30,5 +30,12 @@ describe('the castle’s materials answer the light as themselves', () => {
   it('without a house too (a check’s castle): the same choice', () => {
     expect(createCastleMaterials({ tier: 'high' }).slate.isMeshPhongNodeMaterial).toBe(true);
     expect(createCastleMaterials({ tier: 'low' }).slate.isMeshLambertNodeMaterial).toBe(true);
+  });
+
+  it('dresses the battlements in the ashlar’s scan at a metre a repeat, the walls at two and a half', () => {
+    const m = createCastleMaterials({ house: createHouse(), tier: 'high' });
+    expect(m.dressed.userData.core.uCoreScale.value).toBeCloseTo(1, 6);
+    expect(m.ashlar.userData.core.uCoreScale.value).toBeCloseTo(1 / 2.5, 6);
+    m.dispose();
   });
 });

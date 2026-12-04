@@ -31,7 +31,7 @@
 // time at dusk, warm, a candle’s colour, each a little different, a slow
 // flicker in them.
 //
-//   createCastleMaterials({ house, tier }) → { ashlar, rubble, slate, lead, glass, timber, iron, pane,
+//   createCastleMaterials({ house, tier }) → { ashlar, dressed (the battlements’), rubble, slate, lead, glass, timber, iron, pane,
 //     uniforms: { uNight, uSnow, uWet, uTime }, set({ night, snow, wet }), update(dt), ready, fetch() (the scans, asked
 //     for when the castle is first in reach), loaded, dispose() }
 //   TONES: the parts’ colours (linear), by name, for parts.js and far.js
@@ -173,6 +173,10 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   // side of that band, a harsh speckle of light and shade; this much still reads every block at arm’s length)
   const ashlar = stone('ashlar', { metres: 2.5, strength: 0.85, normal: 0.95 });
   const rubble = stone('rubble', { metres: 2.5, strength: 0.9, normal: 1.1 });
+  // (the battlements’ dressed stone: the ashlar’s own scan at a metre a repeat, not two and a half, so a merlon
+  // or the walk behind it, seen at arm’s length off a broom, is built of stones its own size and not of one
+  // or two of the wall’s great blocks; no byte more, the same picture)
+  const dressed = stone('ashlar', { metres: 1, strength: 0.85, normal: 0.95 });
 
   // the slate along the roof’s own metres (mesh.js’s uv), its courses level
   const slateMap = texture(blank(131, 131, 131));
@@ -324,7 +328,7 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   const fetch = () =>
     (fetching ??= scans
       ? Promise.all(
-          [ashlar, rubble].map(({ m, role }) =>
+          [ashlar, rubble, dressed].map(({ m, role }) =>
             loadCore(role, CASTLE_SCANS).then((got) => {
               const u = m.userData.core;
               if (!got || !u) return;
@@ -354,6 +358,7 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
       return loaded;
     },
     ashlar: ashlar.m,
+    dressed: dressed.m,
     rubble: rubble.m,
     slate,
     lead,

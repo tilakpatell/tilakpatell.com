@@ -29,7 +29,7 @@
 //
 // `ctx`: { mesh, ground(x, z), far (the far silhouette’s cut: fewer
 // sides, no merlons, sills or buttress steps), rng() }. Materials are named:
-// ashlar, rubble, slate, lead, glass, timber, iron, pane (materials.js).
+// ashlar, dressed (the battlements’ finer stone), rubble, slate, lead, glass, timber, iron, pane (materials.js).
 
 import { archOutline } from './mesh';
 import { TONES } from './materials';
@@ -68,7 +68,7 @@ function merlonRing(ctx, { at, r, y, tone }) {
   m.tone(tone);
   for (let k = 0; k < n; k++) {
     const a = (k / n) * TAU;
-    m.box('ashlar', { at: [at[0] + Math.sin(a) * r, y, at[2] + Math.cos(a) * r], size: [1.05, 1.15, 0.55], turn: a });
+    m.box('dressed', { at: [at[0] + Math.sin(a) * r, y, at[2] + Math.cos(a) * r], size: [1.05, 1.15, 0.55], turn: a });
   }
 }
 
@@ -214,7 +214,7 @@ function faceWindows(ctx, face, base, { rows, per, w = 1.3, h = 2.8, pointed = t
 }
 
 // merlons along a straight parapet from a to b (x, z) at height y, set `out` from the line toward `n`
-function merlonRun(ctx, a, b, y, tone, mat = 'ashlar') {
+function merlonRun(ctx, a, b, y, tone, mat = 'dressed') {
   const m = ctx.mesh;
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const n = Math.max(2, Math.round(L / 2.1));
@@ -575,6 +575,9 @@ export function wall(ctx, s) {
       const off = (side * (thick / 2 - 0.28));
       merlonRun(ctx, [x0 + off * sn, z0 + off * c], [x1 + off * sn, z1 + off * c], base + s.h, tone);
     }
+    // (the walk between them flagged in the battlements’ finer stone, a hair over the wall’s top)
+    m.tone(tone.map((v) => v * 0.94));
+    m.box('dressed', { at: [mid[0], base + s.h, mid[1]], size: [L - 0.2, 0.05, thick - 0.6], turn });
   }
 }
 

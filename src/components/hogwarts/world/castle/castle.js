@@ -26,7 +26,7 @@ import { heightAt } from '../terrain';
 import { CASTLE_FLOOR, placeById } from '../../rules/places';
 import { seeded } from '../../../../lib/seeded';
 
-const MATS = ['ashlar', 'rubble', 'slate', 'lead', 'glass', 'timber', 'iron', 'pane'];
+const MATS = ['ashlar', 'dressed', 'rubble', 'slate', 'lead', 'glass', 'timber', 'iron', 'pane'];
 const MODELLED = new Set(['glasshouse', 'boathouse']);
 const PERIOD = 4.2; // s a swing there and back: a pendulum about four metres long
 const SWING = 0.16; // radians each way

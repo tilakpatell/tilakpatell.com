@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BRIDGES, CLOCK, DOORS, LAMPS, PLAN, floorAt, floors, footprints, partById, spans } from './plan';
 import { PARTS } from './parts';
+import { clearOf } from '../../rules/airspace';
 import { CASTLE_FLOOR, placeById } from '../../rules/places';
 import { heightAt } from '../terrain';
 
@@ -158,12 +159,19 @@ describe('the castle’s plan', () => {
       expect(s.y1).toBeLessThan(h - 1);
       expect(s.y0).toBe(-Infinity);
     }
+    // (and the airspace takes them as it takes its own: a pier is solid, the arch beside it open)
+    const [a, b] = [piers[2], piers[3]];
+    const mid = [(a.x + b.x) / 2, a.y1 - 3, (a.z + b.z) / 2];
+    expect(clearOf(all, [a.x, a.y1 - 3, a.z], 0.5)).toBe(false);
+    expect(clearOf(all, mid, 0.5)).toBe(true);
     const way = floors().find((f) => f.id === 'covered-bridge');
     for (const s of roof) {
       const h = floorAt([way], s.x, s.z, s.y0 - 2.5);
       // (the walk under it clear: a figure 1.8 m tall stands under its roof)
       expect(s.y0 - h).toBeGreaterThan(2.4);
       expect(s.y1).toBeGreaterThan(s.y0 + 1.5);
+      expect(clearOf(all, [s.x, s.y0 + 0.8, s.z], 0.4)).toBe(false);
+      expect(clearOf(all, [s.x, s.y0 - 1.4, s.z], 0.4)).toBe(true);
     }
   });
 });
