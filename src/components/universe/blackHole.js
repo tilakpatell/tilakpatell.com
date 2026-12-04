@@ -6,9 +6,10 @@
 // brighter where it comes toward you; and two faint jets along its axis.
 // The shaders are deepspaceShaders.js's, each taking its sizes as uniforms.
 //
-// blackHoleParts({ r, disk, uTime, segments, fade }) → { parts, tilt, aim(), lit, shadow }
+// blackHoleParts({ r, disk, uTime, segments, fade, jet }) → { parts, tilt, aim(), lit, shadow }
 //   r: the shadow's radius; disk: the disk's outer edge; uTime: the shared
-//   clock's uniform ({ value }); segments: the disk's, round;
+//   clock's uniform ({ value }); segments: the disk's, round; jet: how long
+//   each jet is, in shadows (HOLE.jet; a quasar's are its own);
 //   fade: its light can be faded by `material.blendAlpha` (a constant
 //   blend, so the shaders need no opacity of their own), for one faded in
 //   as it's come up on; without, plain additive, as the Maw has always been
@@ -26,7 +27,7 @@ import { DISK_FRAG, DISK_VERT, JET_FRAG, JET_VERT, PHOTON_FRAG, PHOTON_VERT } fr
 const PI = Math.PI;
 export const HOLE = Object.freeze({ plate: 2.6, inner: 1.6, jet: 13 }); // in shadows: how far the plate's light reaches, where the disk starts, how long a jet is
 
-export function blackHoleParts({ r, disk, uTime, segments = 192, fade = false }) {
+export function blackHoleParts({ r, disk, uTime, segments = 192, fade = false, jet: reach = HOLE.jet }) {
   const additive = fade
     ? { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneFactor, blendAlpha: 0 }
     : { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
@@ -34,7 +35,7 @@ export function blackHoleParts({ r, disk, uTime, segments = 192, fade = false })
   const tilt = new THREE.Group();
   const diskN = new THREE.Vector3(0, 1, 0);
   const inner = r * HOLE.inner;
-  const len = r * HOLE.jet;
+  const len = r * reach;
   const base = r * 0.9;
   const jet = new THREE.CylinderGeometry(r * 1.5, r * 0.2, len, 20, 1, true).translate(0, base + len / 2, 0);
   const jets = mergeGeometries([jet, jet.clone().rotateX(PI)]);

@@ -23,6 +23,8 @@
 //   main's, kept whole (space.js's latticeKeeps), and four of its things are in the arrival's giant's:
 //   E:0,0:w2644, w2645, w2665 and w3045
 // arcPoints(row, step) → [[x, y, z]]: points along a ringworld arc's band
+// gargantuanStand(row) → { at, reach } | null: what of it a ship parks at, where that isn't its middle. An arc's
+//   middle is empty space a ring's radius from anything, so it's the middle of its band, STAND_BANDS of the band off
 // ARRIVAL_BASE (w4), ARRIVAL_MAX (1), ARRIVAL_GARGANTUANS ([ARRIVAL_GIANT], lane 4c's hand-placed
 //   supergiant, arrivalGiant.js): the arrival's, in the shared universe's core. One at most, so the
 //   core keeps spec C's "at most one a sector" (it never holds a generated one)
@@ -159,6 +161,17 @@ export function arcPoints(row, step = row.band) {
     out.push([0, 1, 2].map((k) => row.at[k] + c * ref[k] + s * side[k]));
   }
   return out;
+}
+
+const STAND_BANDS = 6;
+export function gargantuanStand(row) {
+  if (row?.kind !== 'arc') return null;
+  const ref = refOf(row.axis);
+  const a = row.axis;
+  const side = [a[1] * ref[2] - a[2] * ref[1], a[2] * ref[0] - a[0] * ref[2], a[0] * ref[1] - a[1] * ref[0]];
+  const c = Math.cos(row.mid) * row.size;
+  const s = Math.sin(row.mid) * row.size;
+  return { at: [0, 1, 2].map((k) => row.at[k] + c * ref[k] + s * side[k]), reach: STAND_BANDS * row.band };
 }
 
 export function gargantuanKeeps(row) {
