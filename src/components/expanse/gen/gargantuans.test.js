@@ -8,7 +8,7 @@ import { addBodies } from './systems';
 import { fullSector } from './space';
 import { thingRow } from './things';
 import { PLANET_SIZE } from './catalogue';
-import { ARRIVAL_BASE, ARRIVAL_MAX, GARGANTUAN, GARGANTUAN_FORMS, checkGargantuan, formOf, gargantuanKeeps, gargantuanOf, gargantuanSectors, hasGargantuan, residuesOf } from './gargantuans';
+import { ARRIVAL_BASE, ARRIVAL_MAX, GARGANTUAN, GARGANTUAN_FORMS, arcPoints, checkGargantuan, formOf, gargantuanKeeps, gargantuanOf, gargantuanSectors, gargantuanStand, hasGargantuan, residuesOf } from './gargantuans';
 import { ARRIVAL_GIANT } from './arrivalGiant';
 
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -109,6 +109,21 @@ describe('gargantuans', () => {
     for (const u of [universeOf('marble'), universeOf('ab')]) {
       expect(inKeep(fullSector(u, 0, 0, 0)).length, String(u)).toBeGreaterThan(0); // (so the check below means something)
       expect(inKeep(fullSector(u, 0, 0, 0, { arrivals: [ARRIVAL_GIANT] })), String(u)).toEqual([]);
+    }
+  });
+  it('stands a ship at the middle of a ringworld’s band, and at any other’s own middle', () => {
+    const [c] = gargantuanSectors(UNIVERSE, [0, 0, 0], { form: 'arc' });
+    const arc = gargantuanOf(UNIVERSE, ...c, legacy(UNIVERSE, ...c));
+    const stand = gargantuanStand(arc);
+    expect(len(stand.at, arc.at)).toBeCloseTo(arc.size, 6);
+    // (on the band's own line: the middle one of an odd count of its points)
+    const pts = arcPoints(arc, (arc.span * arc.size) / 2);
+    expect(pts).toHaveLength(3);
+    expect(len(stand.at, pts[1])).toBeLessThan(1e-6);
+    expect(stand.reach).toBeGreaterThan(arc.band);
+    for (const form of GARGANTUAN_FORMS.filter((f) => f !== 'arc')) {
+      const [s] = gargantuanSectors(UNIVERSE, [0, 0, 0], { form });
+      expect(gargantuanStand(gargantuanOf(UNIVERSE, ...s, legacy(UNIVERSE, ...s))), form).toBeNull();
     }
   });
   it('finds the nearest of a form without making a sector', () => {
