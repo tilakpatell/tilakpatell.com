@@ -544,6 +544,18 @@ Close-ups for the texture bar on `high` (the platform and a carriage’s side; t
 
 The stair at 124 s: the shot ran on up at its own pace through the last of the first-years and into Hagrid’s back; it now eases to a stop three metres behind the last of them (`shots.test.js` holds it there). ![](v3-stair.webp)
 
+### The arrival and the village, a material pass (`claude/hogwarts-arrival-3b`, 2026-12-03)
+
+The surfaces the third pass found short of the bar, mid and high only (low draws as it did). Left before, right after, `high`, the camera held at the same place.
+
+The train (`world/arrival/livery.js`): its paint as painted metal, worked out from where a point is on the train with no picture read. The carriages have their panels between the window bays, the beading standing proud and a waist moulding; the engine and tender have rows of domed rivets along the lower plates and a seam every 1.08 m. Both are duller and rougher toward the rails, with faint streaks down the sides, and the black of the frames takes only the soot. The relief is a bump from the height's own change across the pixel, faded out past 30 m where a line narrower than a pixel would shimmer. ![](v3b-train.webp) ![](v3b-engine.webp)
+
+The village outside (`world/hogsmeade/materials.js`): the plaster wears its scan stronger (0.42 → 0.62) with a limewash mottle in broad and fine patches; the painted doors, frames and boards let the grain through (0.3 → 0.68) with the paint worn rougher in places; the fascia boards take the same mottle under their lettering. The mottle reads the noise the snow already reads, twice. ![](v3b-front.webp)
+
+What it costs, `scripts/hogwarts-check.mjs station hogsmeade` on `high`, `main` at 904ccdb0 then this branch (software GL, for comparing the runs only): the station 961 → 968 ms (109 → 110 draws, 139k → 143k triangles: a frame's noise), Hogsmeade's street 2,035 → 2,118 ms (53 → 53 draws, 345k → 345k). Low is not touched.
+
+Not reached in this pass: the shops inside (walls, counters, the Hog's Head's fireplace and the orange the Three Broomsticks and the Hog's Head took after #1417), the boats' lantern streaks on the water, the village's roofs from the air, low's harbour and stair.
+
 ### The rooms, second pass: the hall of hidden things dressed, low’s tint, the hall’s distant crowd (2026-12-03)
 
 Measured with the poses of `scripts/hogwarts-check.mjs` and four more (the Room of Requirement’s hall of hidden things and its corridor at their named views, the library’s aisle, the Great Hall from its doors at 21:30), each stood at until what the room draws had held still for 16 s (a room comes in a few meshes a frame, and in software a frame is two or three seconds on `high`: at the script’s six seconds a room is half shown), then measured for eight. Software GL, 1440x900, `main` at b16594d6 against this branch, one run after the other. A frame’s time here is for comparing the two runs only (about 30 ms of noise on `low`; on `high` eight seconds is three or four frames, so its times move more), never a frame rate.
