@@ -32,6 +32,9 @@ import { hangPictures } from '../paintings/hung';
 import { countOf, createRoomKit } from '../kit';
 import { createFire } from '../parts/fire';
 import { createFlames, createShades } from '../parts/light';
+import { warmToward } from '../parts/warm';
+
+export { warmToward };
 import { PROFILES, ring } from '../parts/stone';
 import { roomEnv, wearEnv } from '../parts/env';
 import { createGhost, GHOSTS } from '../../cast/ghosts';
@@ -51,17 +54,6 @@ export const NOTICES = [
 // the Floo says where the fire will go next (the design’s §2: Diagon Alley is a later phase)
 export const FLOO = 'The fire says its next stop is Diagon Alley. It isn’t going there yet.';
 
-
-// a warm light's colour (its hue orange to yellow) taken `k` of the way to the grey of its own brightness, so it
-// lights a room no dimmer and no longer orange; a coloured light (a cauldron's green, a dome's blue) left as it is
-export function warmToward(hex, k = 0) {
-  const c = new THREE.Color(hex);
-  if (!k) return c;
-  const hsl = c.getHSL({});
-  if (hsl.h > 0.17 && hsl.h < 0.95) return c;
-  const y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-  return c.lerp(new THREE.Color(y, y, y), k);
-}
 
 export function roundWalls(kit, { r, h, mat = 'stone', gaps = [], segs = 28, thick = 0.6 }) {
   const run = (Math.PI * 2) / segs;

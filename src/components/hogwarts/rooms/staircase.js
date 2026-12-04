@@ -37,6 +37,7 @@ import { doorway, stairGeometry, stairShaft } from './stairShell';
 import { roomEnv, wearEnv } from './parts/env';
 import { ROOM_ORIGIN } from './origin';
 import { STAFF_ROOMS } from './staff/index';
+import { warmToward } from './parts/warm';
 
 const H = SHAFT.half;
 const TOP = SHAFT.floor * SHAFT.floors + 2; // m: the shaft’s ceiling
@@ -134,7 +135,7 @@ function build(rt, ctx = {}) {
   const lamps = [];
   for (const id of order.slice(0, lit)) {
     const p = landingAt(id);
-    const lamp = new THREE.PointLight(0xffa860, POWER, 26, 1.5);
+    const lamp = new THREE.PointLight(warmToward(0xffa860, 0.5), POWER, 26, 1.5);
     lamp.position.set(p.at[0] + (p.side === 'w' ? 1.2 : -1.2), p.at[1] + 2.7, p.at[2]);
     lamp.userData.phase = lamps.length * 2.1;
     lamps.push(lamp);
@@ -145,7 +146,7 @@ function build(rt, ctx = {}) {
   const windows = createWindows(shell.windows);
   windows.set({ day: 0, dusk: 0.15 });
   // (the torches’ warmth a little everywhere, so the far walls read as stone and the well as depth, not as night)
-  const hemi = lit ? new THREE.HemisphereLight(0xffc890, 0x4a3424, 0.55) : new THREE.HemisphereLight(0xffe9d2, 0x6a5a4c, 1.1);
+  const hemi = lit ? new THREE.HemisphereLight(warmToward(0xffc890, 0.5), warmToward(0x4a3424, 0.5), 0.55) : new THREE.HemisphereLight(0xffe9d2, 0x6a5a4c, 1.1);
   group.add(windows.group, portraits.gallery.group, flames.mesh, washes.mesh, hemi);
   // the gilt and the iron catch the torches: the room’s little reflection, as the hall’s
   let env = null;

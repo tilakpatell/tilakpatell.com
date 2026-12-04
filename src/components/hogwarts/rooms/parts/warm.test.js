@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { warmToward } from './shared.js';
+import { warmToward } from './warm.js';
 
 const luma = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 const spread = (c) => Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b);
