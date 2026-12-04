@@ -16,6 +16,7 @@ import { Film } from '../../runtime/hud';
 import { filmFor, tilesFor } from '../../lib/bf2017/films';
 import '../../lib/bf2017/fonts.css';
 import { landLine } from './surface/landLine';
+import { MarketTab, galaxyPort } from '../universe/shared/market';
 import { freeRoamOnly, waysDown } from './gameLevels';
 import { STAR_CLASSES, describeStars } from './wilds';
 
@@ -27,11 +28,11 @@ import { STAR_CLASSES, describeStars } from './wilds';
 // voice), its facts, and its mission (a briefing
 // for the game it's going to be, or the way into the one that's here
 // already); what's here to fly to; and the way on (the galaxy map) and out
-// (back to the universe map). With no ship yet, the ships to fly first. Put
-// away (tucked), a slim bar naming where you are. An uncharted system
-// (wilds.js) has the same card without the films: in place of its era,
-// whether the galactic atlas lists it and its stars; no moment, no line, no
-// war and no mission.
+// (back to the universe map). At one of the system's places, its port market
+// trades on the universe's shared wallet and hold. With no ship yet, the
+// panel offers ships to fly. Tucking it leaves a slim bar naming the system.
+// An uncharted system (wilds.js) shows its atlas status and stars and omits
+// the film, war and mission sections.
 
 function Ships({ ship, onShip }) {
   return (
@@ -346,6 +347,8 @@ export default function GalaxyPanel({ system, at, ship, onShip, onHangar = null,
           </ul>
         </section>
       )}
+
+      {crew && at && goals.some((g) => g.id === at) && <MarketTab station={galaxyPort(system)} crew={ship} />}
 
       {crew && places.length > 0 && (
         <section className="galaxy-here galaxy-out" aria-label="Out there">
