@@ -544,6 +544,18 @@ Close-ups for the texture bar on `high` (the platform and a carriage’s side; t
 
 The stair at 124 s: the shot ran on up at its own pace through the last of the first-years and into Hagrid’s back; it now eases to a stop three metres behind the last of them (`shots.test.js` holds it there). ![](v3-stair.webp)
 
+### The arrival and the village, a material pass (`claude/hogwarts-arrival-3b`, 2026-12-03)
+
+The surfaces the third pass found short of the bar, mid and high only (low draws as it did). Left before, right after, `high`, the camera held at the same place.
+
+The train (`world/arrival/livery.js`): its paint as painted metal, worked out from where a point is on the train with no picture read. The carriages have their panels between the window bays, the beading standing proud and a waist moulding; the engine and tender have rows of domed rivets along the lower plates and a seam every 1.08 m. Both are duller and rougher toward the rails, with faint streaks down the sides, and the black of the frames takes only the soot. The relief is a bump from the height's own change across the pixel, faded out past 30 m where a line narrower than a pixel would shimmer. ![](v3b-train.webp) ![](v3b-engine.webp)
+
+The village outside (`world/hogsmeade/materials.js`): the plaster wears its scan stronger (0.42 → 0.62) with a limewash mottle in broad and fine patches; the painted doors, frames and boards let the grain through (0.3 → 0.68) with the paint worn rougher in places; the fascia boards take the same mottle under their lettering. The mottle reads the noise the snow already reads, twice. ![](v3b-front.webp)
+
+What it costs, `scripts/hogwarts-check.mjs station hogsmeade` on `high`, `main` at 904ccdb0 then this branch (software GL, for comparing the runs only): the station 961 → 968 ms (109 → 110 draws, 139k → 143k triangles: a frame's noise), Hogsmeade's street 2,035 → 2,118 ms (53 → 53 draws, 345k → 345k). Low is not touched.
+
+Not reached in this pass: the shops inside (walls, counters, the Hog's Head's fireplace and the orange the Three Broomsticks and the Hog's Head took after #1417), the boats' lantern streaks on the water, the village's roofs from the air, low's harbour and stair.
+
 ### The rooms, second pass: the hall of hidden things dressed, low’s tint, the hall’s distant crowd (2026-12-03)
 
 Measured with the poses of `scripts/hogwarts-check.mjs` and four more (the Room of Requirement’s hall of hidden things and its corridor at their named views, the library’s aisle, the Great Hall from its doors at 21:30), each stood at until what the room draws had held still for 16 s (a room comes in a few meshes a frame, and in software a frame is two or three seconds on `high`: at the script’s six seconds a room is half shown), then measured for eight. Software GL, 1440x900, `main` at b16594d6 against this branch, one run after the other. A frame’s time here is for comparing the two runs only (about 30 ms of noise on `low`; on `high` eight seconds is three or four frames, so its times move more), never a frame rate.
@@ -733,6 +745,38 @@ Not done, with why:
 - The view from a window is painted along the ray (sky, ridge, lake, grounds), not the real terrain and castle: drawing the grounds into a room standing two kilometres under them would cost the room's whole budget.
 - The rooms' sounds are made on the bus and were heard only as code here (no audio in a headless check); their timing is tested (`sound.test.js`).
 - The common rooms' hanging points are `picture()` calls (the paintings lane paints them); none of the pictures in them is this lane's. The pictures here were taken just before two last changes (the hanging points made `picture()` calls, and earth on the Hufflepuff alcoves' walls), which they do not show.
+
+## The houses, PR 2: your house changes how you play (2026-12-03)
+
+Spec: `docs/superpowers/specs/2026-12-03-hogwarts-houses-design.md`, PR 2. Software GL, 1280x800, a Hufflepuff's visit on `high` (`lab/pr2shots.mjs`, not kept).
+
+First, the surfaces PR 1 left flat (the coordinator's list, against the owner's bar): brick and marble have no scan in the set, so both are drawn in the shader from where they are in the world (`rooms/common/furnish.js`: `brickMaterial`, courses at their true size on a face of any size, each brick its own shade; `marbleMaterial`, polished, veined where a warped noise crosses zero). The copper wears the metal scan; Hufflepuff's walls a limewash with the plaster scan read strong; Gryffindor's cone is boards whose grain shows under a brighter wheel, its fire's light and the exposure down so the settles stop going pink; every chair's and sofa's cloth a nap (the plaster scan read small and strong).
+
+- Hufflepuff's hearth in brick courses, Helga beside it; the limewashed wall and a window at the grass: ![](houses7b-close-hufflepuff-hearth.webp) ![](houses7b-close-hufflepuff-wall.webp)
+- Gryffindor's inglenook in brick, and the cone's boards over the wheel: ![](houses7b-close-gryffindor-inglenook.webp) ![](houses7b-close-gryffindor-cone.webp)
+- Ravenclaw's hearth in veined marble (the firelight washes it warm), and an armchair's cloth: ![](houses7b-close-ravenclaw-hearth.webp) ![](houses7b-close-ravenclaw-chair.webp)
+- Slytherin's carved chairs at the table and the coffers overhead, at arm's length: ![](houses7b-close-slytherin-chairs.webp) ![](houses7b-close-slytherin-ceiling.webp)
+
+What the house changes (`rules/houses.js`, one trait each, different in kind; none shuts anyone out):
+
+| house | trait | where it is felt |
+| --- | --- | --- |
+| Gryffindor | nerve: down for 0.55 of the time | the trick step on the stairs (`rooms/staircase.js`); a stun in a duel when the duels lane fills `modsOf` from this table |
+| Slytherin | ambition: an unkind cast costs half | a spell at a person outside a duel (`play/wandfx.js`); a jinx's price in a duel, the same way |
+| Ravenclaw | wit: a hint, a glint | the knocker's hint after a wrong answer; a hidden card glints and you're told something gold is in the room (`play/cards.js`) |
+| Hufflepuff | plenty: more found, the kitchens know you | the elves greet you as from next door and give double (`rooms/kitchens.js`); Honeydukes adds a sugar mouse (`rooms/honeydukes.js`) |
+
+- The crest on the points chip, and the House Cup with your house's trait over the glasses: ![](houses7b-cup.webp)
+- "Ask the Hat again" on the Menu (the arrival from the stool; the new house's trait and colours follow, points stay where they were won): ![](houses7b-menu.webp)
+- Your own board pins your house's notices first: a prefect's, and another house's password overheard on the stairs (each house's door takes your own word or that week's, `wordFor`): ![](houses7b-board.webp)
+- A word from your head of house when ten or more are won or lost at once, the trait said as you're sorted, and the achievements `hp-house-<house>` and `hp-borrowed` are tested in `play/school.test.js`.
+
+Not done, with why:
+
+- Robes, tie and trim in house colours as others see you: the online link's step is a fixed format (`middleearth/towns/travellers.js`'s `writeStep`), and a house needs a field the server reads; not cheap, so not in this pass.
+- The Willow throws you rather than knocking you down, so Gryffindor's nerve has nothing to shorten there; the trick step and the duel are where it is felt.
+- Asked again, the Hat changes the house the term and the HUD hold at once; the wand keeps the house it was made with for a misdeed's cost until the world is next opened.
+- The duel side of the traits waits on the duels lane's `modsOf` (#1443): whichever lands second fills it from `TRAITS`.
 
 ## Hogwarts VII 1/2, part one: the whole staff on the roster (2026-12-03)
 

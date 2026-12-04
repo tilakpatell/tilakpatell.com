@@ -10,9 +10,12 @@
 //   carvedChair(kit, { at, ry, cloth })
 //   roundDoor(kit, { at, ry, r, wood }) a round door in a wall (its middle at `at`, facing out along ry)
 //   pot(kit, { at, s, clay }) → [x, y, z]: the soil’s middle (for the plant’s leaves)
+//   brickMaterial({ colour, mortar, course }), marbleMaterial({ colour, vein }) (below)
 
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { abs, color, float, floor, fract, hash, mix, mx_fractal_noise_float, normalWorld, positionWorld, smoothstep, vec2, vec3 } from 'three/tsl';
 import { frame } from '../parts/furniture';
 
 const soft = (w, h, d, r = 0.06) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2 - 0.005, h / 2 - 0.005, d / 2 - 0.005));
@@ -114,4 +117,42 @@ export function pot(kit, { at, s = 1, clay = '#a0582e' }) {
   kit.add(mat, new THREE.LatheGeometry([[0.09, 0], [0.12, 0.03], [0.15, 0.2], [0.17, 0.22], [0.165, 0.25]].map(([r, y]) => new THREE.Vector2(r * s, y * s)), 12), { at });
   kit.cyl(kit.paint('#3a2a1c', { rough: 1 }), at[0], at[1] + 0.2 * s, at[2], 0.145 * s, 0.145 * s, 0.03 * s, { seg: 12 });
   return [at[0], at[1] + 0.23 * s, at[2]];
+}
+
+// Two surfaces the scans don’t have, drawn in the shader from where they are in the world, so a face of any size
+// has its courses at the right scale with no stretching and no seam:
+//   brickMaterial({ colour, mortar, course }) → a material: brick in courses (each brick its own shade, the
+//     mortar between, the joints staggered), on whichever face of a piece it’s seen (by the face’s normal)
+//   marbleMaterial({ colour, vein }) → a material: polished white marble, grey veins wandering through it
+// (dispose them with the room: they are not the kit’s)
+export function brickMaterial({ colour = '#8a4a30', mortar = '#b8a88e', course = 0.075 } = {}) {
+  const m = new MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
+  const p = positionWorld;
+  const n = abs(normalWorld);
+  // (the face’s own plane: x-facing faces read z and y, z-facing x and y, up-facing x and z)
+  const u = n.x.greaterThan(n.z).select(p.z, p.x);
+  const v = n.y.greaterThan(0.7).select(p.z, p.y);
+  const row = floor(v.div(course));
+  const along = u.div(course * 3).add(row.mod(2).mul(0.5));
+  const cell = vec2(floor(along), row);
+  const f = vec2(fract(along), fract(v.div(course)));
+  const joint = smoothstep(0.0, 0.05, f.x).mul(smoothstep(1.0, 0.95, f.x)).mul(smoothstep(0.0, 0.12, f.y)).mul(smoothstep(1.0, 0.88, f.y));
+  const shade = hash(cell.x.add(cell.y.mul(157))).mul(0.35).add(0.8);
+  const grain = mx_fractal_noise_float(p.mul(9), 3).mul(0.12).add(1);
+  m.colorNode = mix(color(mortar).mul(grain), color(colour).mul(shade).mul(grain), joint);
+  m.roughnessNode = mix(float(1), float(0.86), joint);
+  return m;
+}
+
+export function marbleMaterial({ colour = '#ece8e0', vein = '#8e8a86' } = {}) {
+  const m = new MeshStandardNodeMaterial({ roughness: 0.18, metalness: 0 });
+  // (a vein is where a warped noise crosses zero: thin, wandering and forking, never a regular band)
+  const p = positionWorld.mul(1.3);
+  const warp = mx_fractal_noise_float(p.mul(0.7), 3);
+  const field = mx_fractal_noise_float(p.add(vec3(warp.mul(0.9), warp.mul(0.4), warp.mul(0.7))), 4);
+  const veins = smoothstep(0.035, 0.0, abs(field)).mul(0.8).add(smoothstep(0.12, 0.0, abs(field)).mul(0.2));
+  const cloud = mx_fractal_noise_float(p.mul(0.5), 3).mul(0.08).add(0.96);
+  m.colorNode = mix(color(colour).mul(cloud), color(vein), veins.mul(0.65));
+  m.roughnessNode = mix(float(0.14), float(0.3), veins);
+  return m;
 }

@@ -19,6 +19,7 @@ import { roomEnv, wearEnv } from './parts/env';
 import { lamp, panes, shell, signBoard } from './village/shell';
 import { createStock, fill } from './village/stock';
 import { LINES, beanFor, streetSide } from './village/plan';
+import { traitOf } from '../rules/houses';
 
 const W = 12;
 const D = 9;
@@ -287,6 +288,8 @@ function build(rt, ctx = {}) {
         tell('sweet', { id: 'quill' });
         say(LINES.quill);
       }
+      // (a Hufflepuff’s plenty: the shopkeeper slips a second into the bag, rules/houses.js)
+      if (traitOf(props.house).finds > 1) tell('toast', { text: 'The shopkeeper drops a sugar mouse into your bag as well. On the house.' });
       out.spots = spots();
     },
     step(dt) {
