@@ -30,6 +30,10 @@ const BASE = '/textures/universe/';
 // 'sky-glow' is the Milky Way's light only, baked from the 8K sky by
 // scripts/bake-universe-sky.mjs; the map lights with it and draws
 // galaxy/sky.js's sky. 'sky' itself, with its stars, is the Earth's.
+// `half`: its -sm copy on every device. It's only ever drawn into the light
+// the map is lit by (post.js's createSpaceEnvironment: a cube 256 a face,
+// 1024 texels round), so the 2048 already has twice what's read; the 4096 a
+// desktop took was 390 kB more of the front door and 33 MB more on the card.
 const map = (names, opts) => names.map((n) => [n, opts]);
 const MAPS = Object.fromEntries([
   ...map(['music', 'middleearth', 'marvel', 'breakingbad', 'caribbean', 'office', 'rickmorty', 'potter', 'invincible'], { sm: true, hq: true, xl: true, colour: true }),
@@ -38,7 +42,8 @@ const MAPS = Object.fromEntries([
   ...map(['caribbean-normal', 'invincible-normal', 'potter-normal'], { sm: false, hq: true, colour: false }),
   ...map(['transformers-normal'], { sm: true, hq: false, wide: true, colour: false }),
   ...map(['transformers'], { sm: true, hq: false, xl: true, wide: true, colour: true }),
-  ...map(['middleearth-night', 'breakingbad-night', 'invincible-night', 'sky-glow'], { sm: true, hq: false, colour: true }),
+  ...map(['middleearth-night', 'breakingbad-night', 'invincible-night'], { sm: true, hq: false, colour: true }),
+  ...map(['sky-glow'], { sm: true, hq: false, half: true, colour: true }),
   ...map(['breakingbad-clouds', 'invincible-clouds'], { sm: true, hq: false, colour: false }),
   ...map(['middleearth-glow', 'caribbean-night', 'rickmorty-night', 'invincible-glow', 'potter-night', 'potter-glow', 'marvel-night', 'office-night', 'plates', 'hull'], { sm: false, hq: false, colour: true }),
   ...map(['plates-normal', 'plates-rough', 'hull-normal', 'hull-rough', 'transformers-glow-sm', 'middleearth-rough', 'office-rough', 'breakingbad-rough', 'caribbean-rough', 'earth-rough', 'rickmorty-rough', 'invincible-rough', 'potter-rough', 'marvel-rough', 'cronenberg-land'], { sm: false, hq: false, colour: false }),
@@ -66,10 +71,10 @@ export function wrapRound(name, t) {
 // 2048 maps were 1 MB of the front door's first load, on a planet a few
 // pixels across from the home system), the same file otherwise.
 export function mapFile(name, level = 'high', { xl: big = true, far = false } = {}) {
-  const { sm = true, hq = false, xl = false, wide = false } = MAPS[name] ?? {};
+  const { sm = true, hq = false, xl = false, wide = false, half: always = false } = MAPS[name] ?? {};
   if (level === 'ultra' && xl && big) return `${name}-xl.ktx2`;
-  const half = sm && (level === 'mid' || level === 'low' || (level === 'high' && far && wide));
-  const suffix = level === 'ultra' ? (hq ? '-hq' : '') : half ? '-sm' : '';
+  const half = sm && (always || level === 'mid' || level === 'low' || (level === 'high' && far && wide));
+  const suffix = half ? '-sm' : level === 'ultra' ? (hq ? '-hq' : '') : '';
   return `${name}${suffix}.webp`;
 }
 

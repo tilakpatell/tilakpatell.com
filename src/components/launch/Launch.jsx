@@ -2,12 +2,13 @@ import { lazy, startTransition, Suspense, useCallback, useEffect, useState } fro
 import { useNavigate } from 'react-router-dom';
 import ErrorBoundary from '../ErrorBoundary';
 import { local, prefersReducedMotion } from '../../lib/hooks';
+import { gpu, mode3D, resolve3D } from '../../lib/gpu';
 import { introPlaying } from '../../lib/stale';
 import { isMapPath, readStart, saveStart } from '../../lib/view';
 import { mapMade, mapState, onMapState } from '../../lib/mapReady';
 import { TOUR_KEY, writeProgress } from '../../lib/tour';
 import { BRIEF_KEY, sawBrief } from '../tour/brief';
-import { after, arrival, covers, readPath, visitOf, waysIn } from './rules';
+import { after, arrival, covers, mapAhead, readPath, visitOf, waysIn } from './rules';
 import { FLY_BRIEF } from './cards';
 import { useMapState } from './useLaunch';
 
@@ -79,7 +80,11 @@ function Run() {
   // what comes next, fetched while this part is up: the map's code behind a
   // welcome that leads to it, the intro's parts once it may be started
   useEffect(() => {
-    if (stage === 'welcome' && ways.main !== 'classic') {
+    // (and with no launch at all, a link straight to the map: rules.js's mapAhead)
+    // (the 3D asked about only where it decides: the first asking makes a context to look)
+    const path = pathNow();
+    const onMap = isMapPath(path);
+    if (mapAhead({ stage, ways, path, onMap, start: readStart(), three: !stage && onMap && resolve3D(mode3D(), gpu()) })) {
       ahead(import('../../pages/Front'));
       ahead(import('../universe/scene'));
     }
