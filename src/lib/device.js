@@ -49,6 +49,7 @@ import { anisotropyOf, read as readVideo, resolve as resolveVideo, samplesFor } 
 
 const KEY = 'tp-quality';
 const CAP_KEY = 'tp-detail-cap';
+const SHARPNESS_KEY = 'tp-sharpness';
 export const LEVELS = ['low', 'mid', 'high', 'ultra'];
 
 // Phone graphics chips that struggle with full scenes: Mali's older and
@@ -239,9 +240,23 @@ export function setQuality(mode) {
 
 // How sharp to draw against the level's own pixel ratio: ½ to 2, 1 by
 // default (the settings panel's Sharpness, kept as 'tp-sharpness').
+const clampSharpness = (k) => Number.isFinite(k) ? Math.min(2, Math.max(0.5, k)) : 1;
+let pageSharpness = null;
 export function sharpness() {
-  const k = Number.parseFloat(readKey('tp-sharpness'));
-  return Number.isFinite(k) ? Math.min(2, Math.max(0.5, k)) : 1;
+  return pageSharpness ?? clampSharpness(Number.parseFloat(readKey(SHARPNESS_KEY)));
+}
+
+export function setSharpness(k) {
+  const value = clampSharpness(k);
+  if (typeof window === 'undefined') return value;
+  try {
+    window.localStorage.setItem(SHARPNESS_KEY, String(value));
+    pageSharpness = null;
+  } catch {
+    pageSharpness = value;
+  }
+  window.dispatchEvent(new CustomEvent('tp:sharpness', { detail: value }));
+  return value;
 }
 
 // The renderer tier this device was given (lib/gpuProbe: 'T0', 'T1' or
