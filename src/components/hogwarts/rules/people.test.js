@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CURFEW, HOUR_S, ROSTER, dayKind, dayName, dayOf, everyone, positionAt, whereIs } from './people';
 import { spotById } from './paths';
+import { SUBJECTS, periodsOf, slotOf } from './timetable';
 
 // a Monday, a Tuesday and a Saturday of the fourth week (a village
 // Saturday), from the arrival’s midnight
@@ -14,7 +15,46 @@ describe('everyone’s day', () => {
     const ids = ROSTER.map((r) => r.id);
     for (const id of ['harry', 'ron', 'hermione', 'malfoy', 'hagrid', 'dumbledore', 'mcgonagall', 'snape', 'filch', 'norris', 'percy', 'nick', 'greylady', 'friar', 'baron', 'peeves']) expect(ids).toContain(id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ROSTER.filter((r) => r.ghost).map((r) => r.id).sort()).toEqual(['baron', 'friar', 'greylady', 'nick']);
+    // (the four house ghosts, and Binns, who teaches)
+    expect(ROSTER.filter((r) => r.ghost).map((r) => r.id).sort()).toEqual(['baron', 'binns', 'friar', 'greylady', 'nick']);
+  });
+
+  it('has the whole staff: the Headmaster, the heads of house, a teacher for every subject, the matron, the librarian, the caretaker and the gamekeeper', () => {
+    const ids = new Set(ROSTER.map((r) => r.id));
+    for (const id of ['dumbledore', 'mcgonagall', 'snape', 'flitwick', 'sprout', 'lupin', 'sinistra', 'trelawney', 'binns', 'hagrid', 'hooch', 'babbling', 'vector', 'burbage', 'pomfrey', 'pince', 'filch']) expect(ids.has(id), id).toBe(true);
+    for (const s of Object.values(SUBJECTS)) expect(ids.has(s.teacher), s.name).toBe(true);
+    // (every one of them drawn as someone: a figure of the cast, never nobody)
+    for (const r of ROSTER.filter((x) => x.kind === 'staff')) expect(r.cast, r.id).toBeTruthy();
+  });
+
+  it('puts each teacher in their classroom through their periods and at the high table for meals', () => {
+    for (const [id, s] of Object.entries(SUBJECTS)) {
+      if (id === 'creatures') continue; // (Hagrid’s day is his own: the paddock and the forest)
+      for (const day of [3, 4]) {
+        const slot = slotOf(day);
+        for (const p of periodsOf(id, slot)) {
+          const mid = day * 24 + (p.from + p.to) / 2;
+          expect(whereIs(s.teacher, mid, 4).place, `${s.teacher} at ${mid}`).toBe(s.room);
+        }
+      }
+    }
+    for (const id of ['mcgonagall', 'lupin', 'babbling', 'vector', 'burbage']) expect(whereIs(id, MON + 13.8, 4).place, id).toBe('high-table');
+    // (Trelawney comes down for supper only; Binns for nothing at all, and drifts to the staff room of an evening)
+    expect(whereIs('trelawney', MON + 13.8, 4).place).toBe('divination');
+    expect(whereIs('trelawney', MON + 19.2, 4).place).toBe('high-table');
+    expect(whereIs('binns', MON + 13.8, 4).place).toBe('history');
+    expect(whereIs('binns', MON + 21, 4).place).toBe('staffroom');
+    // (Astronomy on the tower after dark; the heads of house in their offices for the hour before supper)
+    expect(whereIs('sinistra', MON + 22.8, 4).place).toBe('astronomy');
+    expect(whereIs('mcgonagall', MON + 17.9, 4).place).toBe('mcgonagall-office');
+    expect(whereIs('snape', MON + 17.9, 4).place).toBe('snape-office');
+  });
+
+  it('gives each of the staff a Saturday of their own', () => {
+    const away = new Set();
+    for (const id of ['mcgonagall', 'snape', 'lupin', 'sinistra', 'babbling', 'burbage', 'sprout', 'flitwick']) away.add(whereIs(id, SAT + 15, 4).place);
+    expect(away.size).toBeGreaterThan(5);
+    expect(whereIs('babbling', SAT + 10, 4).place).toBe('stone-circle');
   });
 
   it('has a place for every figure at every hour of every kind of day', () => {
