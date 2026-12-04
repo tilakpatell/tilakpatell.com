@@ -196,6 +196,26 @@ describe('galaxy/nodes/sky, the twin of galaxy/sky', () => {
     expect(r.compileAsync).toHaveBeenCalledTimes(1);
   });
 
+  it('without its band, as the sky without its: no sphere drawn, nothing compiled or baked, the same seed', async () => {
+    const r = fakeRenderer();
+    r.compileAsync = vi.fn(async (scene) => scene);
+    const a = glsl.createSky({ small: true, band: false });
+    const n = nodes.createSky({ small: true, renderer: r, band: false });
+    for (const s of [a, n]) s.setSystem(systemById('hoth'));
+    expect(n.group.children[0].visible).toBe(false);
+    expect(n.group.children[1].visible).toBe(true);
+    await n.prepare();
+    n.bake();
+    expect(r.compileAsync).not.toHaveBeenCalled();
+    expect(r.render).not.toHaveBeenCalled();
+    expect(n.seed).toBe(a.seed);
+    expect(n.seed).toBeGreaterThan(0);
+    // (the noise it lends is GLSL: the twin has none to lend)
+    expect(n.noise).toBe('');
+    a.dispose();
+    n.dispose();
+  });
+
   it('has no panorama on a system without one', () => {
     const sky = nodes.createSky({ level: 'ultra' });
     sky.setSystem(systemById('kashyyyk'));

@@ -89,6 +89,27 @@ describe('the bake', () => {
     expect(r.render).toHaveBeenCalledTimes(6);
   });
 
+  it('without its band (the universe map’s, which draws its own) draws no sphere and bakes nothing, its stars and seed as ever', async () => {
+    const r = fakeRenderer();
+    r.compile = vi.fn();
+    const sky = createSky({ small: true, renderer: r, band: false });
+    const whole = createSky({ small: true });
+    for (const s of [sky, whole]) s.setSystem(systemById('hoth'));
+    expect(sky.group.children[0].visible).toBe(false);
+    expect(whole.group.children[0].visible).toBe(true);
+    await sky.prepare();
+    sky.bake();
+    expect(r.compile).not.toHaveBeenCalled();
+    expect(r.render).not.toHaveBeenCalled();
+    expect(sky.seed).toBe(whole.seed);
+    expect(sky.seed).toBeGreaterThan(0);
+    expect(sky.group.children[1].isPoints).toBe(true);
+    expect(sky.group.children[1].visible).toBe(true);
+    expect(sky.noise).toContain('float fbm7(vec3 p)');
+    sky.dispose();
+    whole.dispose();
+  });
+
   it('has its shader made and linking before the first bake, against the cube it bakes into', async () => {
     const r = fakeRenderer();
     let into = null;
