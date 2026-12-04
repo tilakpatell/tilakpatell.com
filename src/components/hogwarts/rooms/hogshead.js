@@ -102,8 +102,8 @@ function build(rt, ctx = {}) {
   kit.solid(-W / 2 + 0.6, -1.2, 0.8);
 
   // the light: one lamp, the candles and the grimy windows; the room stays dim
-  const lamps = [lamp(kit, group, { at: [0.6, H - 0.25, -0.6], tier, k: LAMP, colour: '#ffb060', distance: 8 }), lamp(kit, group, { at: [bx - 0.6, H - 0.2, BAR.z + 0.2], drop: 0.45, tier, k: LAMP * 0.8, colour: '#ffb060', distance: 6 })];
-  const hemi = new THREE.HemisphereLight(0xc8b090, 0x3a2c1e, tier === 'low' ? 2.0 : 1.4);
+  const lamps = [lamp(kit, group, { at: [0.6, H - 0.25, -0.6], tier, k: LAMP, colour: tier === 'low' ? '#ffb060' : '#ffdcbc', distance: 8 }), lamp(kit, group, { at: [bx - 0.6, H - 0.2, BAR.z + 0.2], drop: 0.45, tier, k: LAMP * 0.8, colour: tier === 'low' ? '#ffb060' : '#ffdcbc', distance: 6 })];
+  const hemi = new THREE.HemisphereLight(tier === 'low' ? 0xc8b090 : 0xbcbab6, tier === 'low' ? 0x3a2c1e : 0x302e2a, tier === 'low' ? 2.0 : 1.4);
   group.add(hemi);
   kit.build(group);
 

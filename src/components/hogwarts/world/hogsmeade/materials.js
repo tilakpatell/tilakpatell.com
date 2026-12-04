@@ -116,6 +116,19 @@ export function createVillageMaterials({ tier = 'high', renderer = null, scans =
     // a warm pool of light on the ground, thrown by a window or a lamp: soft-edged, added on
     pool: new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4 }),
   };
+  // the fascia's paint worn at its edges, on mid and up: thinner toward the board's ends and its top and
+  // bottom (sixteen boards a row each in the atlas, the paint within 4 px of each row's 64), broken by the noise
+  // so the grey oak shows through in flakes, not a frame, and a few chips across its face; rougher where it is gone
+  if (scanned) {
+    const u = uv();
+    const v = u.y.mul(16).fract().sub(1 / 16).div(7 / 8).clamp(0, 1);
+    const edge = smoothstep(0.04, 0, u.x.min(u.x.oneMinus())).max(smoothstep(0.3, 0, v.min(v.oneMinus())));
+    const flake = () => noiseNode.sample(positionWorld.xy.add(positionWorld.zz).mul(2.2)).r;
+    const chip = () => smoothstep(0.7, 0.78, noiseNode.sample(positionWorld.zy.add(positionWorld.xx).mul(3.1)).r);
+    const worn = () => clamp(edge.mul(1.4).add(flake().sub(0.5).mul(1.4)).sub(0.5), 0, 1).max(chip().mul(0.7));
+    onColor(mats.fascia, (d) => mix(d.rgb, vec3(0.46, 0.42, 0.36).mul(d.rgb.dot(vec3(0.3, 0.5, 0.2)).add(0.6)), worn().mul(0.85)), 'village:fasciaWear');
+    mats.fascia.roughnessNode = clamp((mats.fascia.roughnessNode ?? materialRoughness).add(worn().mul(0.35)), 0.05, 1);
+  }
   const poolK = uniform(0);
   const rr = uv().sub(0.5).mul(2).length();
   mats.pool.colorNode = vec3(1, 0.62, 0.3).mul(pow(smoothstep(0, 1, rr).oneMinus(), 2).mul(poolK).mul(0.55));

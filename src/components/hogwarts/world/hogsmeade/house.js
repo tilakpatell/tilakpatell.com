@@ -190,6 +190,42 @@ function bay(F, M, { x, w, front, h, out = 0.48, tone, id, seed, snowSeed, spare
   F.add(M.pool, pool(w + 2.2, 3.2), { at: [x, 0.14, front + 1.5] });
 }
 
+// a shop door's leaf at arm's length (mid and up, in the house's near zone): its
+// boards (the joints between them dark lines, one board a shade off its
+// neighbours), the three ledges across them, the iron strap hinges along the
+// ledges from the hinge side with their nail heads, and a thumb latch.
+// z the leaf's face; hinge -1 or 1 the side it hangs on
+function boards(N, M, { x, w, h, z, hinge = -1, tint, seed = 0 }) {
+  // (the boards stand 18 mm off a backing painted near black, so the joints between them read as dark lines at a
+  // few metres; the ledges a shade darker than the boards and further proud, the iron proud of them)
+  const n = Math.max(3, Math.round(w / 0.16));
+  const bw = w / n;
+  const base = new THREE.Color(tint).multiplyScalar(0.78);
+  // (the backing in the near zone with the boards: past it the leaf is the house's plain painted one)
+  N.box(M.paint, x, 0.01, z + 0.002, w - 0.01, h - 0.02, 0.004, { tint: new THREE.Color(tint).multiplyScalar(0.22) });
+  for (let i = 0; i < n; i++) {
+    const k = 0.9 + 0.2 * (((i * 7 + seed * 3) % 5) / 4);
+    N.box(M.paint, x - w / 2 + bw * (i + 0.5), 0.02, z + 0.009, bw - 0.02, h - 0.04, 0.018, { tint: base.clone().multiplyScalar(k) });
+  }
+  const ledges = [0.2, h * 0.46, h - 0.32];
+  const ledge = new THREE.Color(tint).multiplyScalar(0.58);
+  for (const y of ledges) N.box(M.paint, x, y, z + 0.033, w - 0.04, 0.13, 0.03, { tint: ledge });
+  // the straps: from the hinge side two thirds across the top and bottom ledges, a nail head at either end and between
+  const sx = x + (hinge * w) / 2;
+  const len = w * 0.7;
+  for (const y of [ledges[0], ledges[2]]) {
+    N.box(M.iron, sx - (hinge * len) / 2, y + 0.035, z + 0.053, len, 0.06, 0.01);
+    N.box(M.iron, sx - hinge * len, y + 0.03, z + 0.053, 0.07, 0.07, 0.012);
+    for (const t of [0.12, 0.45, 0.78]) N.box(M.iron, sx - hinge * len * t, y + 0.057, z + 0.06, 0.02, 0.02, 0.01);
+  }
+  // the latch (in the ring's stead): its bar across over the middle ledge, a keeper at the leaf's edge, the handle under
+  const lx = x - (hinge * w) / 2 + hinge * 0.13;
+  const ly = ledges[1] + 0.2;
+  N.box(M.iron, lx, ly, z + 0.03, 0.22, 0.025, 0.014);
+  N.box(M.iron, lx - hinge * 0.1, ly - 0.03, z + 0.03, 0.035, 0.09, 0.024);
+  N.box(M.iron, lx, ly - 0.2, z + 0.065, 0.026, 0.18, 0.024);
+}
+
 // a side door in an end wall (z = front its face): the painted surround, a
 // boarded leaf with its ring, a lit fanlight over it, a step
 function sideDoor(F, M, { x, w, front, tone }) {
@@ -260,9 +296,20 @@ export function buildHouse(bk, M, site, p, { spare = false, fine = null } = {}) 
   for (const s of leaves) {
     const lw = D.double ? D.w / 2 - 0.03 : D.w;
     const lx = D.double ? (s * D.w) / 4 : 0;
+    const plain = spare || p.shack;
     F.box(p.shack ? M.shackwood : M.paint, lx, 0, front + 0.06, lw, D.h - 0.42, 0.06, { tint: leafTint });
-    for (const py of [0.35, 1.05]) F.box(M.paint, lx, py, front + 0.1, lw * 0.7, 0.55, 0.03, { tint: tone.paint });
-    F.cyl(M.iron, lx + (s || 1) * lw * 0.3, 1.0, front + 0.12, 0.05, 0.05, 0.02, { seg: 8, rx: Math.PI / 2 });
+    if (plain) {
+      for (const py of [0.35, 1.05]) F.box(M.paint, lx, py, front + 0.1, lw * 0.7, 0.55, 0.03, { tint: tone.paint });
+      F.cyl(M.iron, lx + (s || 1) * lw * 0.3, 1.0, front + 0.12, 0.05, 0.05, 0.02, { seg: 8, rx: Math.PI / 2 });
+    } else boards(F.fine?.() ?? F, M, { x: lx, w: lw, h: D.h - 0.42, z: front + 0.09, hinge: D.double ? s : -1, tint: tone.paint, seed: site.id.length + s });
+  }
+  // (a boot scraper by the step, on mid and up: an iron blade between two posts)
+  if (!spare && !p.shack) {
+    const N = F.fine?.() ?? F;
+    const bx = (D.w / 2 + 0.42) * (site.id.length % 2 ? 1 : -1);
+    for (const sx of [-1, 1]) N.box(M.iron, bx + sx * 0.13, 0, front + 0.2, 0.03, 0.24, 0.03);
+    N.box(M.iron, bx, 0.12, front + 0.2, 0.3, 0.025, 0.012);
+    N.box(M.iron, bx, 0.23, front + 0.2, 0.32, 0.02, 0.04);
   }
   // (a fanlight over the door, lit from the shop; the Shack’s is boarded)
   if (!p.shack) {
