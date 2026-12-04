@@ -11,13 +11,15 @@
 // (docs/superpowers/specs/2026-10-07-living-characters-design.md, animator.js)
 //
 // createAnimator(model, { clips, hipsY, bones, unit = 1, seed = 0, up, key,
-//   clipSpeed, library = true }) → animator
+//   clipSpeed, library = true, rest }) → animator
 //   clips: { name: AnimationClip } the figure's own (idle, walk and run at
 //   least, made for it); any other clip it's asked to play comes from the
 //   library (clipLibrary.js forFigure: hipsY, up and key are for that, the
 //   hips' height in its rig's units, the hips' parent's up, the figure's
 //   template; `library: false` for a figure that plays only its own, as a
-//   2017 one plays only the game's: walrus.js). bones: { name: Bone }, else found by name. unit, clipSpeed:
+//   2017 one plays only the game's: walrus.js). rest: clipLibrary.js's
+//   restOf the figure, for a library clip to keep its back, neck and head
+//   as they were modelled (its own clips are made with it by the caller). bones: { name: Bone }, else found by name. unit, clipSpeed:
 //   locomotion.js's. seed: every clock it starts (its idle's start, its
 //   base loops', its fidgets'), so a crowd never breathes in unison.
 //
@@ -150,7 +152,7 @@ const lay = (parts, t, w) => {
   }
 };
 
-export function createAnimator(model, { clips = {}, hipsY = null, bones = null, unit = 1, seed = 0, up = null, key = null, clipSpeed = null, library = true } = {}) {
+export function createAnimator(model, { clips = {}, hipsY = null, bones = null, unit = 1, seed = 0, up = null, key = null, clipSpeed = null, library = true, rest = null } = {}) {
   const byName = {};
   model.traverse((o) => {
     if (o.isBone && !(o.name in byName)) byName[o.name] = o;
@@ -175,7 +177,7 @@ export function createAnimator(model, { clips = {}, hipsY = null, bones = null, 
     if (!loading.has(name))
       loading.set(
         name,
-        forFigure(name, { hipsY, up, key, ahead }).then(
+        forFigure(name, { hipsY, up, key, ahead, rest }).then(
           (c) => {
             // (one added by hand while it came stays: the figure's own)
             if (got.has(name)) return got.get(name);
