@@ -15,6 +15,11 @@
 //   for a good, from where it was got (prices.js's priceOf, with the station's
 //   shock and your trade there): the same anywhere, so a known station's are
 //   worked out live (tips.js)
+// GALAXY_PORT_TYPES, galaxyPort(system) → the trade of a Star Wars galaxy
+//   system's port (the galaxy's panel, while you're at one of its places): in
+//   the Star Wars pocket, its kind the planet's (Tatooine a frontier post,
+//   Coruscant industry, Bespin and Kessel mining…), else seeded; its goods
+//   carried out of the pocket worth the haul's most, as the Curve's are
 // PLACE_MARKETS, placeMarket(id) → the trade of a hand-made place that keeps a
 //   market (the Core's exchange on the Home station, the smugglers' posts at the
 //   Maelstrom's gate and the Curve Rift's portal, the Citadel's market in the
@@ -92,6 +97,24 @@ export function sellGood({ market, economy, station, crew, room, good, n = 1, t 
 }
 
 export const jettison = ({ market, crew, room, good, n = 1 }) => market?.hold(crew, room).remove(good, Math.floor(n)).reduce((k, l) => k + l.n, 0) ?? 0;
+
+// (the galaxy's systems, systems.js's ids: what kind of port each famous one keeps)
+export const GALAXY_PORT_TYPES = Object.freeze({
+  tatooine: 'frontier', nevarro: 'frontier', kafrene: 'frontier', ordmantell: 'frontier', jakku: 'frontier',
+  hoth: 'military', endor: 'military', yavin: 'military', scarif: 'military',
+  coruscant: 'industry', geonosis: 'industry', corellia: 'industry', fondor: 'industry', sullust: 'industry', mandalore: 'industry',
+  bespin: 'mining', kessel: 'mining', mustafar: 'mining', utapau: 'mining', mygeeto: 'mining',
+  naboo: 'farming', kashyyyk: 'farming', dagobah: 'farming', lothal: 'farming', sorgan: 'farming', felucia: 'farming',
+  kamino: 'research', jedha: 'research', alderaan: 'research', polismassa: 'research',
+});
+const GALAXY = Object.freeze({ id: 'starwars', kind: 'pocket', danger: 0.3, richness: 0.3, d: 0 });
+export function galaxyPort(system) {
+  const id = typeof system === 'string' ? system : system?.id;
+  if (typeof id !== 'string' || !id) return null;
+  const name = (typeof system === 'object' && system?.name) || id;
+  const area = { ...GALAXY };
+  return { stationId: `sw:${id}`, label: `${name}’s port`, sector: [0, 0, 0], pocket: 'starwars', area, type: GALAXY_PORT_TYPES[id] ?? stationTypeOf(`sw:${id}`, area) };
+}
 
 // (the layout session's place ids; each market's area one of AREAS')
 export const PLACE_MARKETS = Object.freeze({

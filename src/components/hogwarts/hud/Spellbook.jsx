@@ -96,6 +96,8 @@ export default function Spellbook({ view = null, unlocked = [], onCarry = () => 
   const toggle = (id) => onCarry(carried.includes(id) ? carried.filter((x) => x !== id) : [...carried, id]);
   const found = rows.filter((r) => r.found).length;
   const club = g.club ?? { won: 0, lost: 0 };
+  const players = g.players ?? { won: 0, lost: 0, streak: 0, best: 0 };
+  const KIND = { light: 'the wand’s light', finish: 'the wand’s finish', title: 'a title over you' };
 
   return (
     <div className="hogwarts-binder hogwarts-book" role="dialog" aria-label="The spellbook">
@@ -151,20 +153,28 @@ export default function Spellbook({ view = null, unlocked = [], onCarry = () => 
               <b>{club.won}</b> won · <b>{club.lost}</b> lost against Malfoy
             </p>
             <p className="hogwarts-book-note">The club is on the Menu. The spells you carry come with you onto the stage.</p>
+            <h3 className="hogwarts-book-group">Against other students</h3>
+            <p className="hogwarts-book-record">
+              <b>{players.won}</b> won · <b>{players.lost}</b> lost{players.streak > 1 ? ` · ${players.streak} in a row` : ''}
+              {players.best > 1 ? ` · best run ${players.best}` : ''}
+            </p>
+            <p className="hogwarts-book-note">Online, stand within twelve metres of another student and challenge them from Play, in your party. They answer, and nothing happens to anyone who hasn’t said yes.</p>
           </>
         )}
         {tab === 'unlocks' && (
           <>
-            <h3 className="hogwarts-book-group">For your wand</h3>
+            <h3 className="hogwarts-book-group">For your wand, and over you</h3>
             <ul className="hogwarts-book-list">
               {unlocksOf(unlocked).map((u) => {
-                const on = (u.kind === 'light' ? g.light : g.finish) === u.id;
+                const on = u.kind === 'title' ? g.title === u.name : (u.kind === 'light' ? g.light : g.finish) === u.id;
                 return (
                   <li key={u.id} className="hogwarts-book-spell" data-locked={u.open ? undefined : true} style={{ '--spell': u.colour }}>
                     <p className="hogwarts-book-word">
-                      <span className="hogwarts-book-dot" aria-hidden="true" /> {u.name} <span className="hogwarts-book-kind">{u.kind === 'light' ? 'the wand’s light' : 'the wand’s finish'}</span>
+                      <span className="hogwarts-book-dot" aria-hidden="true" /> {u.name} <span className="hogwarts-book-kind">{KIND[u.kind]}</span>
                     </p>
-                    {u.open ? (
+                    {u.open && u.kind === 'title' ? (
+                      <p className="hogwarts-book-hint">{on ? 'Over you, to the other students online.' : 'Opened; a better one is over you.'}</p>
+                    ) : u.open ? (
                       <button type="button" className="hogwarts-map-btn hogwarts-book-carry" aria-pressed={on} onClick={() => onDress({ [u.kind]: on ? null : u.id })}>
                         {on ? 'On your wand' : 'Put it on your wand'}
                       </button>

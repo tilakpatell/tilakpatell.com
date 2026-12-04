@@ -44,6 +44,6 @@ describe('PauseMenu', () => {
 
   it('says the way back, its key first', () => {
     const out = html({ open: true, resume: 'Back to the walk' });
-    expect(out).toMatch(/class="hud-pause-resume"[^>]*><kbd class="hud-cap hud-pause-resume-key">Esc<\/kbd> Back to the walk<\/button>/);
+    expect(out).toMatch(/class="hud-pause-resume"[^>]*aria-keyshortcuts="Escape"[^>]*><kbd class="hud-cap hud-pause-resume-key" aria-hidden="true">Esc<\/kbd><span>Back to the walk<\/span><\/button>/);
   });
 });

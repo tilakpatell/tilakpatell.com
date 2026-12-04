@@ -1,8 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
-// (no scan is fetched here: each role a promise of nothing, so the kit's materials stay as made)
-vi.mock('../../../lib/three/coreNodes', () => ({ loadCore: () => Promise.resolve(null), wear: (m) => m }));
+const { loadTexture, wear } = vi.hoisted(() => ({ loadTexture: vi.fn(), wear: vi.fn() }));
+vi.mock('../../../lib/three/textures', () => ({ loadTexture }));
+vi.mock('../../../lib/three/coreNodes', async (importOriginal) => ({
+  ...await importOriginal(),
+  loadCore: () => Promise.resolve(null),
+  wear,
+}));
 const { createRoomKit, isSquare, tinted } = await import('./kit');
 
 const meshes = (group) => group.children.filter((o) => o.isMesh);
@@ -45,6 +50,20 @@ describe('the room kit', () => {
     const group = new THREE.Group();
     expect(kit.build(group).draws).toBe(1);
     expect(meshes(group)[0].material).toBe(kit.mat('stone'));
+  });
+
+  it('loads only the selected floor colour on low and keeps the floor in one draw', async () => {
+    const map = new THREE.Texture();
+    loadTexture.mockResolvedValue(map);
+    const kit = createRoomKit({ tier: 'low', lowColourScans: ['flags'] });
+    kit.box('flags', 0, -0.3, 0, 20, 0.3, 40);
+    kit.box('flags', 0, 0, -19, 20, 0.6, 2);
+    kit.mat('masonry');
+    await Promise.resolve();
+    expect(kit.build(new THREE.Group()).draws).toBe(1);
+    expect(loadTexture).toHaveBeenCalledExactlyOnceWith('/cc0/galaxy/tiles/color.webp', { wrap: true });
+    expect(wear).toHaveBeenCalledWith(kit.mat('flags'), { map }, expect.objectContaining({ single: true }));
+    kit.dispose();
   });
 
   it('tints the dressed stone, uncut, and a flight the kit does not merge; faintly where scans are worn', () => {

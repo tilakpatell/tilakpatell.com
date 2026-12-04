@@ -64,12 +64,12 @@ describe('the sector portals, drawn', () => {
     parent.rotation.y = 0.7;
     parent.updateMatrixWorld(true);
     const camera = new THREE.PerspectiveCamera();
+    camera.position.set(100, 15, -200);
     camera.rotation.set(0.2, -0.4, 0.1);
     portals.update(3, camera);
-    const q = new THREE.Quaternion();
     portals.group.children.forEach((g, i) => {
-      g.updateMatrixWorld(true);
-      expect(g.getWorldQuaternion(q).angleTo(camera.quaternion)).toBeCloseTo(0, 5);
+      const towardEye = camera.position.clone().sub(g.getWorldPosition(new THREE.Vector3())).normalize();
+      expect(g.getWorldDirection(new THREE.Vector3()).dot(towardEye)).toBeCloseTo(1, 5);
       if (PORTALS[i].show) expect(g.scale.y).toBeGreaterThan(g.scale.x);
       else expect(g.scale.toArray()).toEqual([1, 1, 1]);
     });

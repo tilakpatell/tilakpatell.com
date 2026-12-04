@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { ENGINES, ENGINE_CAP, FLAME_HEART, HERO_ENGINES, MAX_STRETCH, burn, capPlume, createEngines, enginePeak, enginesFor, flameLength, glowSize, guessEngines, plumeLength } from './engines';
 import { LENGTH } from './scale';
+import { engineList } from './ships/looks';
 import { createTrail } from './trail';
 import { TYPES } from './traffic';
 
@@ -117,13 +118,78 @@ describe('the exhausts', () => {
     // (a nozzle far too wide for its ship: its flame would be longer than the ship)
     const h = engines.add('tie', a, { list: [{ at: [0, 0, -0.5], r: 0.4, colour: '#ff8a6a' }], size: { x: 1, y: 1, z: 1 } });
     engines.add('falcon', hero, { list: HERO_ENGINES.falcon, flame: false });
+    engines.set(h, { throttle: 1 });
+    engines.update(0, new THREE.PerspectiveCamera());
+    const cruise = flameOf(engines, 0).s.z;
     engines.set(h, { throttle: 1, boost: 1 });
     engines.update(0, new THREE.PerspectiveCamera());
     expect(engines.flames.count).toBe(1);
     expect(engines.count).toBe(1 + HERO_ENGINES.falcon.length);
     expect(flameOf(engines, 0).s.z).toBeCloseTo(ENGINE_CAP.length * 3);
+    expect(flameOf(engines, 0).s.z).toBeGreaterThan(cruise);
     engines.dispose();
     expect(scene.children).toHaveLength(2);
+  });
+
+  it('heats painted exhaust with engine upgrades and restores each factory nozzle colour', () => {
+    const scene = new THREE.Scene();
+    const pivot = new THREE.Group();
+    scene.add(pivot);
+    const engines = createEngines({ parent: scene });
+    const nozzles = [
+      { at: [-0.3, 0, 0.5], r: 0.04, colour: '#224400' },
+      { at: [0.3, 0, 0.5], r: 0.04, colour: '#440022' },
+    ];
+    const handle = engines.add('cruiser', pivot, { list: engineList(nozzles, 1, '#774400') });
+    engines.set(handle, { throttle: 1 });
+    const camera = new THREE.PerspectiveCamera();
+    const colour = new THREE.Color();
+    const expectColours = (expected) => {
+      engines.update(0, camera);
+      for (const mesh of [engines.mesh, engines.flames]) {
+        expected.forEach((hex, i) => {
+          mesh.getColorAt(i, colour);
+          expect(colour.getHexString()).toBe(hex);
+        });
+      }
+    };
+    expectColours(['774400', '774400']);
+    engines.set(handle, { list: engineList(nozzles, 5, '#774400') });
+    expectColours(['a39480', 'a39480']);
+    engines.set(handle, { list: engineList(nozzles, 5, null) });
+    expectColours(['799480', '8a7291']);
+    engines.set(handle, { list: engineList(nozzles, 5, '#774400') });
+    expectColours(['a39480', 'a39480']);
+    engines.dispose();
+  });
+
+  it('recolours the exhaust and glow while keeping the current thrust', () => {
+    const scene = new THREE.Scene();
+    const engines = createEngines({ parent: scene });
+    const pivot = new THREE.Group();
+    scene.add(pivot);
+    const h = engines.add('tie', pivot, { list: [{ at: [0, 0, -0.5], r: 0.05, colour: '#ff0000' }] });
+    const camera = new THREE.PerspectiveCamera();
+    const colour = new THREE.Color();
+    engines.set(h, { throttle: 1, boost: 1 });
+    engines.update(0, camera);
+    const length = flameOf(engines, 0).s.z;
+
+    engines.set(h, { colour: '#0000ff' });
+    engines.update(0, camera);
+    for (const batch of [engines.mesh, engines.flames]) {
+      batch.getColorAt(0, colour);
+      expect(colour.b).toBeGreaterThan(0);
+      expect(colour.r).toBe(0);
+    }
+    expect(flameOf(engines, 0).s.z).toBe(length);
+
+    engines.set(h, { colour: null });
+    engines.update(0, camera);
+    engines.flames.getColorAt(0, colour);
+    expect(colour.r).toBeGreaterThan(0);
+    expect(colour.b).toBe(0);
+    engines.dispose();
   });
   it('a ship built nose to −z burns the other way, and a booster is out till it’s lit', () => {
     const scene = new THREE.Scene();

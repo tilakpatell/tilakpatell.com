@@ -105,6 +105,25 @@ describe('Hogwarts, the world module', () => {
     world.dispose();
   });
 
+  it('tracks the broom’s position and heading on the map, then follows the walker again', async () => {
+    const world = await hogwarts.create(fakeRt(), {});
+    world.walker.place([30, 60], 0);
+    world.broom.mount([90, -50], -Math.PI / 2);
+    expect(world.map().me).toMatchObject({ x: 90, z: -50, dx: 1, moving: false });
+    world.broom.rider = { ...world.broom.rider, p: [96, 12, -50], spd: 8 };
+    expect(world.map().me).toMatchObject({ x: 96, z: -50, moving: true });
+    const match = world.quidditch.start({ at: [120, 5, -40], yaw: Math.PI / 2 });
+    world.quidditch.match = { ...match, you: { ...match.you, p: [3, 10, 8], yaw: 0, spd: 4 } };
+    const marker = world.map().me;
+    expect(marker.x).toBeCloseTo(128);
+    expect(marker.z).toBeCloseTo(-43);
+    expect(marker.dx).toBeCloseTo(1);
+    world.quidditch.stop();
+    world.broom.off();
+    expect(world.map().me).toMatchObject({ x: 30, z: 60, dz: -1 });
+    world.dispose();
+  });
+
   it('offers a door’s prompt in reach, takes it on E, and passes on what the door says', async () => {
     const rt = fakeRt();
     const world = await hogwarts.create(rt, {});

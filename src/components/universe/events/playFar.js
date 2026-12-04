@@ -56,7 +56,8 @@
 //
 // deps: values `skirmishes` (null with reduced motion), `group` (the map)
 // and `fleet` (a battle's second fight's: the scene's), `makeFight`
-// (createSkirmishes: a test's fake), `hunters`,
+// (createSkirmishes: a test's fake), `spark` (the scene's flash on a hull a
+// shot of theirs landed on: skirmishes.js's, the second fight's too), `hunters`,
 // `pieces`, `leviathans`, `meteors`, `pops`, `burn`, `crashFx`, `deed`,
 // `camLocal` (the camera in the map's frame, set in place each frame),
 // `expanse` (lane 2's: its loaded() sectors' systems; without it, the zones'),
@@ -95,7 +96,7 @@ const systemsOf = (ctx) => (ctx?.zones ?? []).filter((z) => z.what === 'system')
 
 export function createFarPlay(deps) {
   const { skirmishes = null, hunters = null, pieces, leviathans, meteors, pops, burn, crashFx, deed, camLocal, expanse = null, side: sideNow, later, look = null, reduced = false, rand = Math.random } = deps;
-  const { group = null, fleet = null, hulls = null, makeFight = createSkirmishes } = deps;
+  const { group = null, fleet = null, hulls = null, spark = null, makeFight = createSkirmishes } = deps;
   const { state, emit, note = () => {}, solids = () => SOLIDS, spaceT = () => 0 } = deps;
   const popDir = new THREE.Vector3();
   const ahead = [0, 0, 0];
@@ -205,7 +206,7 @@ export function createFarPlay(deps) {
     const sides = battleSides(ctx?.side ?? sideNow());
     const plan = sides && battlePlan(ship, ctx?.rand ?? rand, ctx?.solids ?? solids(), sides);
     if (!plan) return false;
-    second ??= makeFight(group, { fleet, solids, rand, firstId: BATTLE_IDS, hulls, graze: true });
+    second ??= makeFight(group, { fleet, solids, rand, firstId: BATTLE_IDS, hulls, graze: true, zones: true, spark });
     second.clear();
     if (!skirmishes.start(plan.one)) return false;
     if (!second.start(plan.two)) {
@@ -235,8 +236,8 @@ export function createFarPlay(deps) {
         emit({ type: 'event', id: 'picked' });
       }
     }
-    // (normal: the way the plating it met faces, where the hit was on its hull)
-    return { id: r.id, kind: r.kind, at: new THREE.Vector3(r.at.x, r.at.y, r.at.z), size: r.size, down: r.down, ...(r.normal ? { normal: r.normal } : null) };
+    // (normal: the way the plating it met faces, where the hit was on its hull; zone, crit: the part of it, lib/combat/zones.js)
+    return { id: r.id, kind: r.kind, at: new THREE.Vector3(r.at.x, r.at.y, r.at.z), size: r.size, down: r.down, ...(r.normal ? { normal: r.normal } : null), ...(r.zone ? { zone: r.zone, crit: r.crit } : null) };
   };
   const endBattle = (clearFights = false) => {
     battle = null;

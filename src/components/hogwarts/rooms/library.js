@@ -58,7 +58,7 @@ export default commonRoom({
     { id: 'library', name: 'The library', at: [0, 4], r: 14 },
     { id: 'restricted', name: 'The Restricted Section', at: [0, -17], r: 4 },
   ],
-  light: { hemi: [0xffe2b8, 0x2a2016, 0.85], points: [[0, 2.6, -5.6, 0xffc070, 9], [0, 2.6, 2.4, 0xffc070, 9], [5.4, 2.2, 14.6, 0xffb060, 6], [0, 3, -17, 0xff9a50, 5]] },
+  light: { tone: 0.55, hemi: [0xffe2b8, 0x2a2016, 0.85], points: [[0, 2.6, -5.6, 0xffc070, 9], [0, 2.6, 2.4, 0xffc070, 9], [5.4, 2.2, 14.6, 0xffb060, 6], [0, 3, -17, 0xff9a50, 5]] },
   poses: {
     aisle: { at: [0, 1.6, 16], look: [0, 2.2, -14] },
     stacks: { at: [-1.4, 1.5, 4.2], look: [-8, 2.2, 4.4] },

@@ -120,9 +120,9 @@ export function create(ctx, at) {
   const objective = () => {
     if (h.done) ctx.objective(null);
     else if (h.faint > 0) ctx.objective(`Out cold · ${Math.ceil(h.faint)} s`);
-    else if (!h.earmuffs) ctx.objective('Look at the earmuffs and E · put them on');
-    else if (!h.out) ctx.objective(`E · pull up Mandrake ${h.pot + 1} of ${POTS.length}`);
-    else ctx.objective('E · into its new pot while the marker’s in the green');
+    else if (!h.earmuffs) ctx.objective('Look at the earmuffs and E · put them on', true);
+    else if (!h.out) ctx.objective(`E · pull up Mandrake ${h.pot + 1} of ${POTS.length}`, true);
+    else ctx.objective('E · into its new pot while the marker’s in the green', true);
   };
   say('Earmuffs on, everyone. And I mean on. Firmly.');
   objective();

@@ -6,9 +6,9 @@ import { stageFrame } from './stage';
 // down its right, the bar at its foot), so the chart is fitted to the part
 // left clear and no name is put under a panel. On a phone nothing floats:
 // the stage is a box of its own over the panel, and the frame is all of it.
-// Measured again whenever the box or one of those changes size.
+// Measured again when the map switches panels or any of its boxes resize.
 //
-// useStageFrame(boxRef) → { frame, covers }
+// useStageFrame(boxRef, mode, wide) → { frame, covers }
 //   frame: stage.js's stageFrame, in the page's pixels; covers: the boxes of
 //   what's over the stage, [{ x0, y0, x1, y1 }], from its top-left
 
@@ -18,7 +18,7 @@ const FOOTS = '.navmap-bar';
 const START = { frame: stageFrame(), covers: [] };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-export function useStageFrame(boxRef) {
+export function useStageFrame(boxRef, mode, wide) {
   const [stage, setStage] = useState(START);
   useLayoutEffect(() => {
     const el = boxRef.current;
@@ -51,6 +51,6 @@ export function useStageFrame(boxRef) {
     ro.observe(el);
     for (const e of root?.querySelectorAll(`${TOPS}, ${SIDES}, ${FOOTS}`) ?? []) ro.observe(e);
     return () => ro.disconnect();
-  }, [boxRef]);
+  }, [boxRef, mode, wide]);
   return stage;
 }

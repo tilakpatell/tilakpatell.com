@@ -4,11 +4,13 @@
 // draw from); the hunters' lasers are in their faction's colour, the
 // escort's bolts in a Rebel's red or Birdperson's green.
 //
-// createSkirmishes(parent, { fleet, solids, rand, firstId, hulls, graze }) → { start(opts) → bool,
+// createSkirmishes(parent, { fleet, solids, rand, firstId, hulls, graze, zones, spark }) → { start(opts) → bool,
 //   update(dt, t) → events, hit(from, to, damage), targets, active, over,
 //   info, clear(), dispose(), bodies (shipHits.js's: its hunters, foes, a
 //   ram on one a shot's hit; its escort, friends; its freighter, civil, and
 //   no shot of yours hurts it, so neither does a ram) }
+// `spark(at, normal, size)`: the scene's flash for a hit one of them took
+// from another and lived (skirmish.js's `sparks`: on the hull it landed on).
 // Everything is in `parent`'s space (the map's).
 
 import * as THREE from 'three';
@@ -16,14 +18,12 @@ import { boltGeometry, boltMaterials } from '../../lib/three/bolts';
 import { knock } from '../../lib/combat/contact';
 import { createFleet } from './glbFleet';
 import { FACTIONS, HUNTER_KINDS, LASER, hasTrait } from './hunterRules';
-import { createSkirmish } from './skirmish';
+import { CIVIL_SIZE, createSkirmish } from './skirmish';
 
-// the freighters' sizes (their length, as the traffic draws them)
-const CIVIL_SIZE = { transport: 1.8, freighter: 0.7, saucer: 0.45, hauler: 0.9 };
 const BOLT = { xwing: [5.5, 0.6, 0.5], birdperson: [0.7, 5.5, 1.2] };
 
-export function createSkirmishes(parent, { fleet = createFleet(), solids = [], rand = Math.random, firstId, hulls = null, graze = false } = {}) {
-  const sk = createSkirmish({ solids, rand, firstId, hulls, graze }); // (rand: a test's seeded one; firstId: a battle's second fight numbers its own apart)
+export function createSkirmishes(parent, { fleet = createFleet(), solids = [], rand = Math.random, firstId, hulls = null, graze = false, zones = false, spark = null } = {}) {
+  const sk = createSkirmish({ solids, rand, firstId, hulls, graze, zones }); // (rand: a test's seeded one; firstId: a battle's second fight numbers its own apart)
   const pool = {}; // kind → models not in use
   const shown = new Map(); // a thing (a hunter, a wingman, the freighter) → its model
   const look = new THREE.Vector3();
@@ -122,7 +122,8 @@ export function createSkirmishes(parent, { fleet = createFleet(), solids = [], r
     start(opts) {
       fleet.want?.([opts.civil, opts.escort, ...(FACTIONS[opts.faction]?.kinds ?? []).map(([k]) => k)].filter(Boolean));
       // (the hunters' hit shapes, as each is drawn: its own kind's, or the kind it flies as)
-      hulls?.want([...new Set((FACTIONS[opts.faction]?.kinds ?? []).flatMap(([k]) => [k, HUNTER_KINDS[k]?.model ?? k]))]);
+      // (and the escort's and the freighter's, for where the hunters' shots land on them)
+      hulls?.want([...new Set([...(FACTIONS[opts.faction]?.kinds ?? []).flatMap(([k]) => [k, HUNTER_KINDS[k]?.model ?? k]), opts.escort, opts.civil].filter(Boolean))]);
       escortKind = opts.escort ?? 'xwing';
       return sk.start(opts);
     },
@@ -138,6 +139,7 @@ export function createSkirmishes(parent, { fleet = createFleet(), solids = [], r
         return NONE;
       }
       const events = sk.update(dt, viewer);
+      if (spark) for (const s of sk.sparks) spark(s.at, s.normal, s.size);
       sync(t);
       drawn = true;
       return events;
@@ -156,7 +158,7 @@ export function createSkirmishes(parent, { fleet = createFleet(), solids = [], r
       const out = [];
       for (const h of sk.hunt.live) {
         if (!h.alive || h.pack.gone || h.hidden > 0 || hasTrait(h.type, 'rammer')) continue;
-        out.push({ key: `sk:h:${h.id}`, id: h.id, kind: h.kind, at: h.pos, prev: h.prev, vel: h.vel, size: h.type.size, side: 'foe', hit: (punch) => sk.hunt.damage(h.id, punch), push: (dv) => knock(h, dv) });
+        out.push({ key: `sk:h:${h.id}`, id: h.id, kind: h.kind, at: h.pos, prev: h.prev, vel: h.vel, size: h.type.size, side: 'foe', hit: (punch) => sk.hunt.damage(h.id, punch), push: (dv) => knock(h, dv), shape: () => sk.hunt.shape(h) });
       }
       for (const w of sk.wing.live) if (w.alive) out.push({ key: `sk:w:${w.id}`, id: w.id, kind: w.kind, at: w.pos, prev: w.prev, vel: w.vel, size: w.type.size, side: 'friend', hit: () => null, push: (dv) => knock(w, dv) });
       const f = sk.freighter;

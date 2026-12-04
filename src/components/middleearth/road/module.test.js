@@ -214,6 +214,24 @@ describe('the face’s wiring: keys, events, the save', () => {
     expect(world.s).toBeGreaterThan(0);
   });
 
+  it('reveals Bag End with the narration even if the opening frames take seconds to draw', async () => {
+    const world = await road.create(fakeRt());
+    world.attached();
+    const veil = world.scene.getObjectByProperty('renderOrder', 10000);
+    const stepAt = (ms) => world.step(0.05, snap(), ms);
+    stepAt(1000);
+    stepAt(4000);
+    expect(veil.material.opacity).toBe(1);
+    stepAt(5800);
+    expect(veil.material.opacity).toBeCloseTo(0.5, 1);
+    expect(world.s).toBe(0);
+    stepAt(7100);
+    expect(veil.visible).toBe(false);
+    stepAt(12100);
+    expect(world.s).toBeCloseTo(sOf(STAGES, 'hobbiton', 0.125), 9);
+    world.dispose();
+  });
+
   it('under reduced motion Next steps from beat to beat, to the next stage where a stage has none, never to the end', async () => {
     const rt = fakeRt();
     const world = await road.create(rt, { at: null, reduced: true });

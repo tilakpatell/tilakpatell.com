@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { FROM, SIDE_EFFECT, resolve, uncomment } from '../../../../scripts/health/graph.mjs';
 import * as online from './online';
 import * as flying from './flying';
+import * as jump from './jump';
 import * as room from './room';
 import * as hangar from './hangar';
 import * as wallet from './wallet';
@@ -16,10 +17,12 @@ import * as crew from './crew';
 import * as cast from './cast';
 import * as ship from './ship';
 import * as paints from './paints';
+import * as market from './market';
 
 // The universe's face: exactly these names and nothing else
 const FACE = [
   [online, ['EXPANSIONS', 'STALE_MS', 'cleanName', 'createLimiter', 'isMate', 'useOnline']],
+  [jump, ['CREW_JUMP', 'createJumpDoor']],
   [flying, ['BUILT_KINDS', 'POWERS', 'armsView', 'arsenalOf', 'blastPunch', 'chargeFor', 'createArmory', 'difficultyOf', 'createGalaxyPowers', 'createPowerTiles', 'createPowers', 'createRounds', 'createUniqueArms', 'fan', 'gainPower', 'picksFor', 'powerOn', 'powersView', 'pressPower', 'retunePowers', 'steer', 'stepPowers', 'turnToward']],
   [room, ['joinAsVisitor']],
   [hangar, ['LINES', 'POWERS', 'POWER_ICONS', 'POWER_KEYS', 'SHIP_WEAPONS', 'SKILL_NODES', 'STOCK_LOADOUT', 'ShipyardBody', 'armsView', 'arsenalOf', 'createArmory', 'crewById', 'partsSheet', 'picksFor', 'powersOf', 'shipSheet', 'signatureLine', 'systemRows', 'useYard']],
@@ -29,6 +32,7 @@ const FACE = [
   [space, ['PALETTE', 'PLACES', 'SECTORS', 'SECTOR_RADIUS', 'UNIVERSES', 'mapSectorOf', 'sectorOf', 'tint']],
   [menu, ['GroundMenu', 'readGroundTab', 'useFlightMode']],
   [paints, ['paintsFor']],
+  [market, ['MarketTab', 'galaxyPort']],
 ];
 
 describe('universe/shared', () => {

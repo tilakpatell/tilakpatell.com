@@ -89,7 +89,7 @@ export const FOUND = [
     price: { read: true },
     does: 'A false Stupefy. To them it looks and sounds like the real one, and does nothing if it lands.',
     costs: 'If they throw it back on the beat it turns real, and it’s coming for you.',
-    where: { room: 'potions', ahead: 3, left: 1.4 },
+    where: { room: 'potions', ahead: 3, left: 0.6 },
     hint: 'Behind the jars in the Potions dungeon, label side in',
     page: 'A jar with nothing in it and a label turned to the wall. On the back of the label, a word in a neat hand.',
     look: 'mask', sound: 'stupefy',
@@ -111,7 +111,8 @@ export const FOUND = [
     price: null,
     does: 'Frees you at once of a bind or a hush.',
     costs: 'Nothing but the five seconds it takes to come back.',
-    where: { room: 'ravenclaw', ahead: 2.6, left: -1.4 },
+    // (by the houses lane's named place in the rebuilt room; until it's there, from the door)
+    where: { room: 'ravenclaw', near: near('eagle-page'), ahead: 2.6, left: -1.4 },
     hint: 'In the Ravenclaw common room, past the eagle’s riddle',
     page: 'A slip of paper in a book about knockers, in a very tidy hand: “for when the riddle is someone else’s”.',
     look: 'clean', sound: 'chime',

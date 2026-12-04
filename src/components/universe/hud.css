@@ -148,5 +148,6 @@
   cursor: pointer;
 }
 .universe-place-tag[data-on] { display: flex; }
+.universe-place-tag-measure { display: flex; width: max-content; visibility: hidden; pointer-events: none; }
 .universe-place-tag b { font-weight: 500; }
 .universe-place-tag small { font-size: 1em; opacity: 0.8; }

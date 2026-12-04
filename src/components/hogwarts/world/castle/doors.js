@@ -89,14 +89,18 @@ export function createDoors({ materials, ground, doors = DOORS, hasRoom = regist
   const BOARDS = 6;
   for (let i = 0; i < BOARDS; i++) {
     const k = [0.92, 1.06, 0.84, 1.0, 0.9, 1.08][i];
-    // (a weathered oak a shade lighter than the house’s darkest, so its grain reads in the porch’s shade)
-    leafMesh.tone(TONES.oak.map((v) => v * k * 1.45));
+    // (a weathered, silvered oak well lighter than the house’s darkest: a door stands in its porch’s shade
+    // all day, and the house look draws shade as the albedo times the shade’s colour, so only a lighter oak
+    // lets its grain read there)
+    leafMesh.tone(TONES.oak.map((v, c) => v * k * [2.6, 2.5, 2.4][c]));
     leafMesh.box('timber', { at: [(i + 0.5) / BOARDS, 0, 0], size: [1 / BOARDS - 0.012, 1, 0.8 + (i % 2) * 0.2] });
   }
-  leafMesh.tone(TONES.oak.map((v) => v * 1.0));
+  leafMesh.tone(TONES.oak.map((v) => v * 1.4));
   for (const v of [0.02, 0.96]) leafMesh.box('timber', { at: [0.5, v, 0], size: [1, 0.035, 1.3] });
-  // (the straps’ iron a dark grey, not black: it must read as metal against the oak, not as a hole in it)
-  leafMesh.tone(TONES.iron.map((v) => v * 2.4));
+  // (the straps’ iron a dark grey, not black: it must read as metal against the oak, not as a hole in it; leaned
+  // warm, a little rust in it, as the shade the door stands in is the house’s cool lilac, which turned a neutral
+  // grey there to a painted blue)
+  leafMesh.tone(TONES.iron.map((v, c) => v * [3.4, 2.7, 2.0][c]));
   for (const v of [0.16, 0.5, 0.84]) {
     leafMesh.box('timber', { at: [0.4, v - 0.02, 0], size: [0.8, 0.04, 1.5] });
     // (the strap’s splayed end, and its studs)

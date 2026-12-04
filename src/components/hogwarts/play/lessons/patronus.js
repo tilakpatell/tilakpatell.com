@@ -32,7 +32,7 @@ export function create(ctx, at) {
   const home = f.put(0, PATRONUS.start + 0.6);
   wardrobe.position.copy(home);
   wardrobe.rotation.y = f.yaw;
-  group.add(wardrobe);
+  if (!ctx.room) group.add(wardrobe);
 
   const figure = makeDementor({ house, rt });
   group.add(figure.group);

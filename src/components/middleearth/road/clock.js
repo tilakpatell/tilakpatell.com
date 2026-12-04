@@ -3,7 +3,7 @@
 //   newClock({ s, auto, reduced }) → { s, mode, held, auto, speed, pausedUntil, t, holdLeft, reduced }
 //   step(state, dt, input, ctx) → state
 //     input: { walk, run, back, toggleAuto, next } (booleans, the frame’s)
-//     ctx: { total (metres), holdAt(s) → seconds | 0, nextBeat(s) → s | null, pace?,
+//     ctx: { total (metres), holdAt(s) → seconds | 0, nextBeat(s) → s | null, pace?, elapsed? (seconds since the last frame),
 //            gate?(s) → the s of the next deed undone at or ahead of s, or null,
 //            holdAfter?(s) → the seconds a beat holds once its deed is done (holdAt's else) }
 //   rideSeconds(stages, holdsOf) → seconds: the ledger, every stage at a walk plus its holds
@@ -65,7 +65,11 @@ export function step(state, dt, input, ctx) {
   if (onGate) return { ...next, s: Math.max(state.s, gate), speed: 0, mode: 'deed' };
   if (state.mode === 'deed') return state.reduced ? { ...next, speed: 0, mode: 'still' } : { ...next, speed: 0, mode: 'hold', holdLeft: ctx.holdAfter?.(state.s) ?? ctx.holdAt(state.s), pausedUntil: 0 };
   if (!auto || t < pausedUntil) return { ...next, speed: 0, mode: state.mode === 'still' ? 'still' : 'idle' };
-  if (state.holdLeft > 0) return { ...next, speed: 0, mode: 'hold', holdLeft: Math.max(0, state.holdLeft - dt) };
+  if (state.holdLeft > 0) {
+    // At Bag End the opening narration sets the length of the hold.
+    const heldFor = state.s === 0 ? (ctx.elapsed ?? dt) : dt;
+    return { ...next, speed: 0, mode: 'hold', holdLeft: Math.max(0, state.holdLeft - heldFor) };
+  }
 
   const speed = WALK * pace;
   let s = clamp01(state.s + (speed * dt) / ctx.total);

@@ -20,14 +20,15 @@
 //
 //   CELL, FAR_STEP, NEAR_STEP
 //   paintFor(land) → (x, z, out) → grass: the ground map’s paint (pure)
-//   createGroundMaps(land, { tier }) → { groundMap, coverMap, dispose }   (a job: groundMapsJob)
-//   createGroundMaterial({ house, groundMap, coverMap, tier, sink }) → { material, uniforms: { uSnow, uWet, uRects }, near(rects), dispose }
+//   createGroundMaps(land, { tier, detail }) → { groundMap, coverMap, surfaceDetail, dispose }
+//   createGroundMaterial({ house, groundMap, coverMap, surfaceDetail, tier, sink }) → { material, uniforms: { uSnow, uWet, uRects }, near(rects), dispose }
 //   farGeometry(land, { tier }) → BufferGeometry
 //   cellJob(land, i, j, { tier }) → a generator returning the cell’s BufferGeometry
 
 import * as THREE from 'three';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
 import { If, abs, cameraPosition, cameraViewMatrix, dFdx, dFdy, dot, float, length, mat2, mix, normalWorldGeometry, normalize, positionLocal, positionWorld, pow, select, sin, smoothstep, texture, uniform, uniformArray, vec2, vec3, vec4 } from 'three/tsl';
+import groundDetailUrl from './textures/ground-detail.webp?url';
 import { createGroundMap } from '../../../lib/three/groundmapNodes';
 import { loadScan, scanOf } from '../../../lib/three/scansNodes';
 import { onColor, onNormal, onPosition } from '../../../lib/three/hookNodes';
@@ -46,8 +47,8 @@ const NEEDLES = C(0x4a3a26);
 const HEATHER = [C(0x5a3c4c), C(0x7a5266)];
 const BRACKEN = C(0x7a5a30);
 const MOORGRASS = C(0x6a6640);
-const ROCK = C(0x6e6a62);
-const SHINGLE = C(0x7a7266);
+const ROCK = [C(0x51545b), C(0x918977)];
+const SHINGLE = [C(0x756c61), C(0xa49c8d)];
 // (the strand at the water and the bed under it a little lighter: at dusk the shore at your feet was a black band)
 const WET = C(0x5a544a);
 const SILT = C(0x443e32);
@@ -98,13 +99,19 @@ export function paintFor(land) {
       grass -= cv.moor * 0.35;
     }
     if (cv.rock > 0) {
-      mixTo(out, out, ROCK, cv.rock);
+      // Tilted beds remain visible on the far crags, beyond the scan’s reach.
+      const seam = Math.sin(h * 0.54 + x * 0.024 - z * 0.041 + n * 1.6);
+      const mineral = [0, 0, 0];
+      mixTo(mineral, ROCK[0], ROCK[1], clamp01(0.48 + seam * 0.22 + n * 0.45));
+      mixTo(out, out, mineral, cv.rock);
       grass -= cv.rock;
     }
     // the strand, the water’s edge and the bed
-    if (h < 2.5) {
-      const s = clamp01((2.5 - h) / 2.2) * clamp01(1 - land.shoreAt(x, z) / 30);
-      mixTo(out, out, SHINGLE, s);
+    if (h < 3.6) {
+      const s = clamp01((3.6 - h) / 1.9) * clamp01(1 - land.shoreAt(x, z) / 34);
+      const stones = [0, 0, 0];
+      mixTo(stones, SHINGLE[0], SHINGLE[1], clamp01(0.48 + n * 1.25));
+      mixTo(out, out, stones, s);
       grass -= s;
       if (h < 0.6) mixTo(out, out, WET, clamp01((0.6 - h) / 0.8));
       if (h < LAKE) mixTo(out, out, SILT, clamp01(-h / 3));
@@ -131,7 +138,7 @@ function coverOf(land, x, z, cv) {
 
 const AREA = { x0: -HALF, z0: -HALF, w: 2 * HALF, d: 2 * HALF };
 
-export function createGroundMaps(land, { tier = 'high' } = {}) {
+export function createGroundMaps(land, { tier = 'high', detail = true } = {}) {
   const size = tier === 'low' ? 512 : 1024;
   const groundMap = createGroundMap({ area: { ...AREA }, size, heightSize: 512, paint: paintFor(land), height: (x, z) => land.heightAt(x, z) });
   const cs = 512;
@@ -151,12 +158,30 @@ export function createGroundMaps(land, { tier = 'high' } = {}) {
   coverMap.magFilter = THREE.LinearFilter;
   coverMap.minFilter = THREE.LinearFilter;
   coverMap.needsUpdate = true;
+  // RGB holds the contrast of three CC0 Poly Haven scans at a two-metre scale:
+  // Grass Ground, Dry River Pebbles (Amal Kumar, diffuse × occlusion), Rock Face.
+  // One filtered texture supplies the near and far meshes on the lowest tier.
+  const neutral = detail ? blank(128, 128, 128) : null;
+  const surfaceDetail = neutral && texture(neutral);
+  let detailMap;
+  let disposed = false;
+  if (surfaceDetail && typeof document !== 'undefined') {
+    detailMap = new THREE.TextureLoader().load(groundDetailUrl, (loaded) => {
+      if (!disposed) surfaceDetail.value = loaded;
+    });
+    detailMap.wrapS = detailMap.wrapT = THREE.RepeatWrapping;
+    detailMap.anisotropy = tier === 'low' ? 2 : 4;
+  }
   return {
     groundMap,
     coverMap,
+    surfaceDetail,
     dispose() {
+      disposed = true;
       groundMap.dispose();
       coverMap.dispose();
+      neutral?.dispose();
+      detailMap?.dispose();
     },
   };
 }
@@ -181,7 +206,7 @@ const HUE = 0.3;
 // sixteen stays on ultra.
 export const SCAN_ANISO = { mid: 2, high: 4, ultra: 16 };
 
-export function createGroundMaterial({ house = null, groundMap, coverMap, tier = 'high', sink = false }) {
+export function createGroundMaterial({ house = null, groundMap, coverMap, surfaceDetail, tier = 'high', sink = false }) {
   const raw = house ? house.material({ color: 0xffffff }) : new MeshLambertNodeMaterial({ color: 0xffffff });
   const m = raw;
   const uSnow = uniform(0);
@@ -320,6 +345,21 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, tier =
         // (and the lawns the same way: the grass’s scan at five times its size, never faded, so a lawn
         // a hundred metres off is mown turf in patches and not a flat green)
         c.mulAssign(mix(vec3(1), flat('grass', null, 0.2), float(1).sub(rocky).mul(wooded.oneMinus()).mul(0.6)));
+      }
+      if (surfaceDetail) {
+        const y = positionWorld.y;
+        const strand = smoothstep(-3, -0.4, y).mul(smoothstep(1.2, 3.6, y).oneMinus());
+        // A little of the height in the UV keeps steep rock from smearing vertically.
+        const uv = xz.mul(0.46).add(vec2(y.mul(0.19), y.mul(0.32)));
+        const detail = surfaceDetail.sample(uv).rgb.sub(0.5).toVar();
+        const close = smoothstep(12, 100, length(positionWorld.sub(cameraPosition))).oneMinus();
+        if (scans) {
+          c.mulAssign(float(1).add(detail.g.mul(strand).mul(close).mul(1.45)));
+        } else {
+          const stone = smoothstep(0.12, 0.48, normalize(normalWorldGeometry).y.oneMinus());
+          const grain = mix(mix(detail.r, detail.g, strand), detail.b, stone);
+          c.mulAssign(float(1).add(grain.mul(close).mul(1.65)));
+        }
       }
       // the wet: darker; the snow: lying on what is level and above the water, thin where it is steep
       c.mulAssign(mix(float(1), float(0.78), uWet));

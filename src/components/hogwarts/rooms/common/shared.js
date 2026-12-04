@@ -10,6 +10,7 @@
 //   NOTICES: the board’s pins until the term’s lane writes them: [{ title, text }]
 //   roundWalls(kit, { r, h, mat, gaps, segs }) → the wall as runs of ashlar; gaps: [[from, to, lintel?]] (angles)
 //     left open for a doorway to its lintel (2.9 m), a dark passage behind each
+//   warmToward(hex, k) → Color: a warm light's colour k of the way to the grey of its brightness (a coloured one as it is)
 //   armchair(kit, { at, ry, cloth })   sofa(kit, { at, ry, cloth, len })   lowTable(kit, { at, r })
 //   paintRug(colours, { size }) / paintBoard(notices, { w, h }) → canvas (in a browser)
 //   paintChalk(title, lines, { w, h }) → canvas: a blackboard, chalked (a classroom’s)
@@ -31,6 +32,9 @@ import { hangPictures } from '../paintings/hung';
 import { countOf, createRoomKit } from '../kit';
 import { createFire } from '../parts/fire';
 import { createFlames, createShades } from '../parts/light';
+import { warmToward } from '../parts/warm';
+
+export { warmToward };
 import { PROFILES, ring } from '../parts/stone';
 import { roomEnv, wearEnv } from '../parts/env';
 import { createGhost, GHOSTS } from '../../cast/ghosts';
@@ -49,6 +53,7 @@ export const NOTICES = [
 
 // the Floo says where the fire will go next (the design’s §2: Diagon Alley is a later phase)
 export const FLOO = 'The fire says its next stop is Diagon Alley. It isn’t going there yet.';
+
 
 export function roundWalls(kit, { r, h, mat = 'stone', gaps = [], segs = 28, thick = 0.6 }) {
   const run = (Math.PI * 2) / segs;
@@ -343,9 +348,11 @@ export function commonRoom(spec) {
     // corners to the dark); the fill is half what a flat room wanted, and on low, with no lamps, all of it
     const [sky, ground, k] = spec.light?.hemi ?? [0xffe0c0, 0x30281e, 0.9];
     const points = { low: 0, mid: 3, high: 5, ultra: 6 }[tier] ?? 3;
-    group.add(new THREE.HemisphereLight(sky, ground, points ? k * 0.8 : k));
+    // (on mid and up a room's `light.tone` takes its warm lamps and fill toward white: lamplight on stone, not orange)
+    const toned = (c) => (tier === 'low' ? c : warmToward(c, spec.light?.tone ?? 0));
+    group.add(new THREE.HemisphereLight(toned(sky), toned(ground), points ? k * 0.8 : k));
     for (const [x, y, z, colour, power] of (spec.light?.points ?? []).slice(0, points)) {
-      const l = new THREE.PointLight(colour, power * 2.6, 16, 1.7);
+      const l = new THREE.PointLight(toned(colour), power * 2.6, 16, 1.7);
       l.position.set(x, y, z);
       group.add(l);
     }
