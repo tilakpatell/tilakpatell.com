@@ -91,4 +91,10 @@ describe('the rush out from the ship', () => {
     rushFrom(p, 0.5, {});
     expect(p.calls).toEqual([[0], [0]]);
   });
+  it('is never under the scene’s own rush (the change of seat’s)', () => {
+    const p = post();
+    rushFrom(p, 0, { seat: true, least: 0.3 });
+    rushFrom(p, 0.5, { seat: true, least: 0.3 });
+    expect(p.calls).toEqual([[0.3, 0.5, 0.5], [0.4, 0.5, 0.5]]);
+  });
 });

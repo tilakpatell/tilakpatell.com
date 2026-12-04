@@ -10,7 +10,11 @@
 // second standing still); anyone not heard from in a while is gone.
 //
 // createTravellers({ town, name, bound, motion, hidden, ally, quip }) → { status, list(),
-// pose(h, { inside, ring, ride, area, emote, move }, { force }), rename(name), leave() };
+// pose(h, { inside, ring, ride, area, emote, move }, { force }), near(id), rename(name), leave() };
+// near(id) is how far off a traveller stands from where you last said you
+// were, in metres, for a game played between you (the site's expansions, tag:
+// universe/online/expansions/): Infinity for anyone not placed, indoors,
+// hidden or in another area, and before you've said where you are.
 // list() gives [{ id, name, x, z, face, moving, inside, ring, ride, area, emote,
 // motion, at, ally, quip }] (and speed and y, with `motion`). `bound` is how far from the
 // middle a town reaches, in metres; `force` sends a pose now (going indoors,
@@ -119,6 +123,7 @@ export function createTravellers({ town, name, load = loadRoom, now = () => Date
   let lastSent = null; // the step last sent, but for an emote's age (it grows)
   let lastEmote = null; // and its emote: { id, start }
   let area = null; // the area you're in (a world with them)
+  let mine = null; // where you last said you were: { x, z, y, inside }
   let timer = 0;
   const allow = (id, kind) => {
     if (!limits.has(id)) limits.set(id, createLimiter(RATES));
@@ -213,6 +218,7 @@ export function createTravellers({ town, name, load = loadRoom, now = () => Date
       // (an area's yours at once, for who's listed; and goes out at once)
       const moved = (flags.area ?? null) !== area;
       area = flags.area ?? null;
+      mine = { x: h.x, z: h.z, y: motion ? (h.y ?? 0) : 0, inside: Boolean(flags.inside) };
       if (status !== 'online' || !acts.p) return;
       const t = now();
       const step = writeStep(h, { ...flags, motion });
@@ -227,6 +233,11 @@ export function createTravellers({ town, name, load = loadRoom, now = () => Date
       lastSent = key;
       lastEmote = e;
       acts.p.send(step);
+    },
+    near(id) {
+      const p = peers.get(id);
+      if (!mine || mine.inside || !p || !p.placed || p.inside || (p.area ?? null) !== area || hidden(id)) return Infinity;
+      return Math.hypot(p.x - mine.x, p.z - mine.z, (p.y ?? 0) - mine.y);
     },
     rename(n) {
       me = { name: cleanName(n) ?? me.name };

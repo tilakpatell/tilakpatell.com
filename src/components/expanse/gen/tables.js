@@ -151,6 +151,10 @@ export const WONDERS = [
   { kind: "rogue", size: [100, 260], weight: 2 },
 ];
 export const WONDER_KINDS = WONDERS.map((w) => w.kind);
+// How much of a middle-layer wonder's size is drawn, and solid (scene/nearThings.js): a pulsar and a derelict are a
+// small thing in a wide berth, a rogue world half its size through. A nebula is all of it, and nothing solid. What
+// parks a ship there goes by this (universe/places/cards.js), not by the berth
+export const WONDER_DRAWN = Object.freeze({ pulsar: 0.15, derelict: 0.12, rogue: 0.5 });
 
 export const STATION_NAMES = [
   "Station",

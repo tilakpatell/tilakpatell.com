@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HALL, STAFF, TABLES, hallPlan } from './greatHall';
+import { HALL, HIGH_TABLE, STAFF, TABLES, hallPlan, seatLift } from './greatHall';
 
 const inside = (b, [x, z]) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
 const blocked = (colliders, [x, z], r = 0.35) => colliders.some((c) => Math.hypot(x - c.at[0], z - c.at[1]) < c.r + r);
@@ -83,5 +83,13 @@ describe('the Great Hall’s plan', () => {
     expect(p.banners).toHaveLength(12);
     expect(p.trees).toHaveLength(12);
     for (const t of p.trees) expect(blocked(p.colliders, [t.at[0], t.at[2]], 0)).toBe(false);
+  });
+
+  it('lifts a seated teacher whose shoulders would sit under the table’s line, and nobody else', () => {
+    expect(seatLift(HIGH_TABLE.top + HIGH_TABLE.clear + 0.1)).toBe(0);
+    expect(seatLift(0.7)).toBeCloseTo(HIGH_TABLE.top + HIGH_TABLE.clear - 0.7, 5);
+    // (the smallest, Flitwick, sat at under a metre, the most)
+    expect(seatLift(0.45)).toBeGreaterThan(seatLift(0.7));
+    expect(seatLift(NaN)).toBe(0);
   });
 });

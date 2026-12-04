@@ -7,7 +7,6 @@ import { ABOUT } from './abouts';
 import { C137 } from './c137';
 import { BRIEFED } from '../tour/brief';
 import { BRIEFS } from '../tour/briefs';
-import { WALKED } from '../tour/chapters/player';
 import { DIAL } from '../rickmorty/world/dimensions/destinations';
 import { EPISODES } from '../rickmorty/adventure/episodes';
 
@@ -239,7 +238,6 @@ describe('what C-137’s copy says of the portal gun and the story', () => {
     const told = {
       about: ABOUT['/c-137'],
       tip: C137.tips.find(([where]) => where === 'The portal gun')?.[1] ?? '',
-      tour: WALKED.find((w) => w.id === 'walk-c137').stops[0].text,
       brief: BRIEFS['/c-137'].find((s) => s.id === 'goal').text,
     };
     for (const [where, text] of Object.entries(told)) {

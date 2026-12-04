@@ -13,7 +13,8 @@
 // rushFrom(post, k, { seat, ship, camera }): the post's rush (k, 0…1) out
 //   from where the ship is: from `seat` (the pilot's view's middle: [x, y],
 //   0…1 up the canvas, or true for the canvas's own) at 0.8 of it, else
-//   from `ship` (an Object3D) as `camera` draws it; none with neither, or at 0
+//   from `ship` (an Object3D) as `camera` draws it; none with neither, or at
+//   0; `least`: never under it (a scene's own rush, the change of seat's)
 
 import * as THREE from 'three';
 import { createSpeedLines } from './speedLines';
@@ -54,11 +55,11 @@ export function createSpeedFx({ small = false, rand = Math.random } = {}) {
 }
 
 const shipAt = new THREE.Vector3();
-export function rushFrom(post, k, { seat = null, ship = null, camera = null } = {}) {
-  if (!(k > 0.001)) post.rush(0);
-  else if (seat) post.rush(k * 0.8, seat === true ? 0.5 : seat[0], seat === true ? 0.5 : seat[1]);
+export function rushFrom(post, k, { seat = null, ship = null, camera = null, least = 0 } = {}) {
+  if (!(Math.max(k, least) > 0.001)) post.rush(0);
+  else if (seat) post.rush(Math.max(k * 0.8, least), seat === true ? 0.5 : seat[0], seat === true ? 0.5 : seat[1]);
   else if (ship && camera) {
     ship.getWorldPosition(shipAt).project(camera);
-    post.rush(k, (shipAt.x + 1) / 2, (shipAt.y + 1) / 2);
+    post.rush(Math.max(k, least), (shipAt.x + 1) / 2, (shipAt.y + 1) / 2);
   } else post.rush(0);
 }

@@ -23,9 +23,12 @@ import { LANDINGS, STAIRS, createStairs, endOf, stepStairs } from '../rules/stai
 import { FAT_LADY, FRAMES, REACH, fatLady, hangs, passing, trick, wander } from '../rules/portraits';
 import { KNOCKER, answer as answerRiddle, knock, riddleFor } from '../rules/riddles';
 import { LINES } from '../rules/lines';
-import { SHAFT, areaOf, frameAt, landingAt, spawnAt, stairEnds } from './plan/staircase';
-import { countOf, createRoomKit } from './kit';
-import { createPortraits } from './portraits';
+import { BARRELS, newTaps, tap as tapBarrel } from '../rules/barrels';
+import { hintFor, opens, recoverTime } from '../rules/houses';
+import { RIDDLES } from '../rules/riddles';
+import { SHAFT, areaOf, landingAt, spawnAt, stairEnds } from './plan/staircase';
+import { countOf, createRoomKit, tinted } from './kit';
+import { stairPictures } from './stairPictures';
 import { createWindows } from './parts/glass';
 import { createFlames, createWashes } from './parts/light';
 import { doors as greatDoors } from './parts/furniture';
@@ -91,34 +94,11 @@ function build(rt, ctx = {}) {
   // the barrels by Hufflepuff’s (a stack in the ground floor’s north-east corner)
   for (let r = 0; r < 3; r++) for (let c = 0; c < 4 - r; c++) kit.cyl('board', H - 0.55, r * 0.62, 8 + c * 0.66 - (3 - r) * 0.1 + r * 0.33, 0.31, 0.31, 0.62, { rz: Math.PI / 2, seg: 10 });
 
-  // the portraits: the dozen on the walls, the Fat Lady in her doorway, the fruit bowl by the kitchens
+  // the pictures: the dozen named on the walls, the Fat Lady in her doorway, a bowl of fruit by the kitchens,
+  // and every bay of every floor hung floor to ceiling round them (./stairPictures.js)
   let pstate = hangs();
-  const frameSpots = FRAMES.map((id) => ({ id, ...frameAt(id), subject: pstate.at[id] }));
-  const lady = landingAt('7w');
-  frameSpots.push({ id: 'fatlady', at: [-H + 0.08, lady.at[1] + 1.45, lady.at[2]], ry: Math.PI / 2, w: 1.5, h: 2.3, subject: 'fatlady' });
-  frameSpots.push({ id: 'fruit', at: [H - 0.08, 1.7, 3], ry: -Math.PI / 2, w: 1.0, h: 0.8, subject: 'empty' });
-  // (and the walls hung with the rest of them, floor on floor: they sleep, and say nothing)
-  const hung = FRAMES.map((id) => pstate.at[id]).filter(Boolean);
-  const extras = [];
-  let hi = 0;
-  for (let f = 0; f < SHAFT.floors; f++)
-    for (const [wall, list] of [['n', [-10, -8, -4, 0, 4, 8, 10]], ['s', [-10, -8, -4, 0, 4, 8, 10]], ['w', [-10.2, -1.2, 1.4, 10.2]], ['e', [-10.2, -1.2, 1.4, 10.2]]])
-      for (const u of list) {
-        const k = hi++;
-        const r = (n) => (Math.sin(k * 12.9898 + n * 78.233) * 43758.5453) % 1;
-        if (Math.abs(r(1)) < 0.34) continue;
-        // (clear of the pilasters, the windows, the great doors and the landings’ own walls)
-        const w = 0.7 + Math.abs(r(2)) * 0.6;
-        const h = w * (1.1 + Math.abs(r(3)) * 0.4);
-        const y = f * SHAFT.floor + 1.5 + Math.abs(r(4)) * 1.3;
-        const uu = u + 2 + r(5) * 0.5;
-        if ((wall === 'n' || wall === 's') && (y > 10 || (wall === 's' && f === 0 && Math.abs(uu) < 4))) continue;
-        if ((wall === 'w' || wall === 'e') && LANDINGS.some((l) => l.side === wall && l.floor === f && Math.abs(landingAt(l.id).at[2] - uu) < 4.6)) continue;
-        if (wall === 'e' && f === 0) continue;
-        const at = wall === 'n' ? [uu, y, -H + 0.08] : wall === 's' ? [uu, y, H - 0.08] : wall === 'w' ? [-H + 0.08, y, uu] : [H - 0.08, y, uu];
-        extras.push({ id: `hung:${k}`, at, ry: { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }[wall], w, h, subject: hung[k % hung.length] });
-      }
-  const portraits = createPortraits({ frames: [...frameSpots, ...extras], kit, renderer });
+  const portraits = stairPictures({ kit, renderer, tier, rt, pstate });
+  const { frameSpots } = portraits;
   for (const c of shell.torches) cresset(kit, c);
 
   const statics = kit.build(group);
@@ -127,6 +107,9 @@ function build(rt, ctx = {}) {
   const geo = stairGeometry();
   const stoneMat = kit.mat('ashlar');
   const copeMat = kit.mat('freestone');
+  // (the tint the kit's stone takes: on low the flights were the one plain stone in the shaft)
+  tinted(geo.stone, stoneMat);
+  tinted(geo.coping, copeMat);
   const flights = new Map();
   for (const s of STAIRS) {
     const g = new THREE.Group();
@@ -162,7 +145,7 @@ function build(rt, ctx = {}) {
   windows.set({ day: 0, dusk: 0.15 });
   // (the torches’ warmth a little everywhere, so the far walls read as stone and the well as depth, not as night)
   const hemi = lit ? new THREE.HemisphereLight(0xffc890, 0x4a3424, 0.55) : new THREE.HemisphereLight(0xffe9d2, 0x6a5a4c, 1.1);
-  group.add(windows.group, portraits.group, flames.mesh, washes.mesh, hemi);
+  group.add(windows.group, portraits.gallery.group, flames.mesh, washes.mesh, hemi);
   // the gilt and the iron catch the torches: the room’s little reflection, as the hall’s
   let env = null;
   let gone = false;
@@ -226,9 +209,11 @@ function build(rt, ctx = {}) {
     if (words) toast(words);
     ctx.enter?.(id);
   };
-  // the Fat Lady: Gryffindor’s only, the Sorting’s password, sulking after three wrong tries
+  // the Fat Lady: a Gryffindor’s own password, or the week’s word if you’ve overheard it (rules/houses.js),
+  // sulking after three wrong tries
+  const who = () => ({ house: props.house ?? null, password: props.password ?? null, week: props.week ?? 1 });
   function askFatLady() {
-    if (props.house !== 'gryffindor') return say('fatlady', FAT_LADY.name, 'Not your tower, dear. Off you go, and mind the stairs.');
+    if (props.house !== 'gryffindor' && !(t < pstate.fat.sulkUntil)) say('fatlady', FAT_LADY.name, 'Not your tower, dear. Unless you know the password, of course.');
     if (t < pstate.fat.sulkUntil) return say('fatlady', FAT_LADY.name, FAT_LADY.sulking);
     pending = { kind: 'fatlady' };
     say('fatlady', FAT_LADY.name, pstate.fat.tries >= 3 ? FAT_LADY.back : FAT_LADY.ask);
@@ -242,13 +227,22 @@ function build(rt, ctx = {}) {
     tell('word', { title: KNOCKER.name, prompt: r.ask, placeholder: 'Your answer' });
   }
   function askWall() {
-    if (props.house !== 'slytherin') return toast('The wall stays a wall. It doesn’t talk to you.');
     pending = { kind: 'wall' };
     tell('word', { title: 'A bare dungeon wall', prompt: 'The password', placeholder: 'Say the password' });
   }
+  // the barrels: the second from the bottom tapped (E, five times) in the rhythm of the house’s name
+  // (rules/barrels.js): a Hufflepuff is reminded of it the first time; anyone who has it gets in
+  let taps = newTaps();
+  let told = false;
   function tapBarrels() {
-    if (props.house !== 'hufflepuff') return toast('A lid pops off the wrong barrel and you’re soaked in vinegar.');
-    enter('hufflepuff', 'You tap the second barrel from the bottom in the rhythm of the house’s name. A lid swings open.');
+    if (!taps.taps.length && !told && props.house === 'hufflepuff') {
+      told = true;
+      toast(`Tap the second barrel from the bottom: ${BARRELS.said}`);
+    }
+    const r = tapBarrel(taps, t);
+    taps = r.state;
+    if (r.open) return enter('hufflepuff', r.line);
+    if (r.wrong || r.vinegar || taps.taps.length === 1) toast(r.line);
   }
 
   // a stair taken: a ride up (or down) it, the stair held under you; the trick step once a visit
@@ -267,7 +261,8 @@ function build(rt, ctx = {}) {
   const word = (text) => {
     if (!pending) return;
     if (pending.kind === 'fatlady') {
-      const r = fatLady(pstate, text, props.password, t);
+      // (what opens her is your own word or the week’s; she judges it as she always has)
+      const r = fatLady(pstate, text, opens('gryffindor', who(), text) ? text : '\u0000', t);
       pstate = r.state;
       say('fatlady', FAT_LADY.name, r.line);
       if (r.open) {
@@ -284,6 +279,9 @@ function build(rt, ctx = {}) {
       const r = answerRiddle(pending.state, text);
       pending.state = r.state;
       say('knocker', KNOCKER.name, r.line);
+      // (a Ravenclaw’s wit: after a wrong answer, a nudge toward the right one)
+      const hint = !r.open && hintFor(props.house, RIDDLES.find((x) => x.id === r.state.riddle), r.state.tries);
+      if (hint) say('knocker', KNOCKER.name, hint);
       if (r.open) {
         pending = null;
         tell('word', null);
@@ -292,7 +290,7 @@ function build(rt, ctx = {}) {
       return;
     }
     if (pending.kind === 'wall') {
-      const right = String(text ?? '').trim().toLowerCase() === String(props.password ?? '').toLowerCase();
+      const right = opens('slytherin', who(), text);
       if (right) {
         pending = null;
         tell('word', null);
@@ -391,10 +389,12 @@ function build(rt, ctx = {}) {
           ride.tripped = r.sink ? t : -1;
           if (r.sink) toast('The trick step takes your leg to the knee. You pull it out, red to the ears.');
         }
-        if (ride.tripped > 0 && t - ride.tripped < 1.6) {
+        // (stuck for a breath and a half; a Gryffindor’s nerve has them out in about half that: rules/houses.js)
+        const stuck = recoverTime(props.house, 1.6);
+        if (ride.tripped > 0 && t - ride.tripped < stuck) {
           ride.t -= dt;
           k = Math.min(1, ride.t / ride.dur);
-          dip = 0.45 * Math.sin(Math.min(1, (t - ride.tripped) / 1.6) * Math.PI);
+          dip = 0.45 * Math.sin(Math.min(1, (t - ride.tripped) / stuck) * Math.PI);
         }
         const p = ride.from.map((a, i) => a + (ride.to[i] - a) * k);
         const ahead = ride.from.map((a, i) => a + (ride.to[i] - a) * Math.min(1, k + 0.25));
@@ -434,11 +434,12 @@ function build(rt, ctx = {}) {
         portraits.show(w.moved.from, null);
         portraits.show(w.moved.to, w.moved.to ? 'cadogan' : null);
       }
+      portraits.look(c.camera, ROOM_ORIGIN);
       // (the Fat Lady turns her back while she sulks)
       portraits.show('fatlady', t < pstate.fat.sulkUntil ? 'fatladyBack' : 'fatlady');
     },
     set() {},
-    info: () => ({ ...countOf(group), here, swinging: stairs.swinging?.id ?? null, swings: stairs.swings, ends: { ...stairs.ends } }),
+    info: () => ({ ...countOf(group), pictures: portraits.count, here, swinging: stairs.swinging?.id ?? null, swings: stairs.swings, ends: { ...stairs.ends } }),
     // (the checks’: stand on a landing)
     at(id) {
       if (!landingAt(id)) return;
@@ -452,7 +453,7 @@ function build(rt, ctx = {}) {
       env?.dispose();
       geo.stone.dispose();
       geo.coping.dispose();
-      portraits.dispose();
+      portraits.gallery.dispose();
       windows.dispose();
       for (const f of fires) f.dispose();
       kit.dispose();

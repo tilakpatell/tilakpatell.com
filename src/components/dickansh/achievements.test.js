@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { ACHIEVEMENTS, count, earn } from './achievements';
+
+describe('the world’s achievements', () => {
+  it('earns a place by going there, once', () => {
+    const a = earn([], 'towels');
+    expect(a).toEqual(['towels']);
+    expect(earn(a, 'towels')).toBe(a);
+    expect(count(earn(a, 'pc'))).toEqual({ got: 2, of: 7 });
+  });
+
+  it('earns the tour only when every exhibit has been stood at', () => {
+    let have = [];
+    for (const i of [0, 1]) have = earn(have, i, 3);
+    expect(have).not.toContain('tour');
+    have = earn(have, 2, 3);
+    expect(have).toContain('tour');
+    expect(count(have)).toEqual({ got: 1, of: 7 });
+  });
+
+  it('never hands a visitor the two that are his', () => {
+    const his = ACHIEVEMENTS.filter((a) => a.his).map((a) => a.id);
+    expect(his).toEqual(['chopped', 'cruise']);
+    let have = [];
+    for (const id of [...his, -1, 'nowhere']) have = earn(have, id, 2);
+    expect(have).toEqual([]);
+  });
+});

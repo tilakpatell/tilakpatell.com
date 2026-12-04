@@ -39,6 +39,7 @@ import { newPower, stepPower } from './powers';
 import { drawMap, fitHud } from './hudCanvas';
 import { writeHud } from './hudFrame';
 import { bindKeys, pointerHandlers } from './input';
+import { VIEW_WORDS } from '../../../lib/viewMode';
 import { AT, HEROKEY, RUINSKEY, TIME, TIMES, keptQuests, keptRuins, keptStory, keptTime, placeHero } from './keep';
 import { forceOf, hitTower, keyOf, serialise as keepRuins } from './demolish';
 import { ROOM, nearest, over, placeOf, seenAs } from './online';
@@ -673,11 +674,20 @@ function World({ gl, setGl, thinkMark }) {
     drag.current = null;
   }, []);
 
+  // V, or the Menu's item: out of his eyes and back (lib/viewMode; the scene
+  // blends the camera and stops drawing him)
+  const [first, setFirst] = useState(false);
+  const turnView = useCallback(() => {
+    const s = sim.current;
+    s.first = !s.first;
+    setFirst(s.first);
+    say(VIEW_WORDS[s.first ? 'first' : 'third']);
+  }, [say]);
   // the keys (./input.js)
   useEffect(() => {
     if (!live) return undefined;
-    return bindKeys(sim.current, { act, cycleTime, startSound, release, abandon, openCard, closeCard, take, cardRef, leave });
-  }, [live, act, cycleTime, startSound, release, abandon, openCard, closeCard, take, leave]);
+    return bindKeys(sim.current, { act, cycleTime, startSound, release, abandon, openCard, closeCard, take, cardRef, leave, turnView });
+  }, [live, act, cycleTime, startSound, release, abandon, openCard, closeCard, take, leave, turnView]);
   // scrolled away (Think, Mark! is under it), and would leave it rushing.
   useEffect(() => {
     const hush = () => wind.current?.hush(!live || document.hidden);
@@ -772,8 +782,9 @@ function World({ gl, setGl, thinkMark }) {
     const inSpace = h.zone === 'space';
     const inside = h.zone === 'hall'; // (in the Guardians' hall: the city goes on without him, as in space)
     const speed = Math.hypot(h.v[0], h.v[1], h.v[2]);
-    // the camera swings round behind him when he's going somewhere fast (and you're not looking about)
-    if (h.mode === 'air' && speed > 18 && s.t - s.dragAt > 1.2) {
+    // the camera swings round behind him when he's going somewhere fast (and
+    // you're not looking about; out of his eyes the look is yours alone)
+    if (h.mode === 'air' && speed > 18 && s.t - s.dragAt > 1.2 && !s.first) {
       const vy = Math.atan2(h.v[0], h.v[2]);
       const vp = Math.atan2(h.v[1], Math.hypot(h.v[0], h.v[2]));
       const r = 1.2 + Math.min(1, speed / 120) * 2;
@@ -1064,7 +1075,7 @@ function World({ gl, setGl, thinkMark }) {
       <Panels strip={panels} />
       <MissionCard card={mcard} story={sim.current.story} onClose={closeCard} onAgain={() => startMission(mcard?.id)} onStart={startMission} onAbandon={abandon} />
 
-      <InvHud hud={hud} mapRef={mapRef} time={time} heroId={heroId} heroes={heroes} pickHero={pickHero} power={Boolean(sim.current.hero.power)} cycleTime={cycleTime} chip={chip} trav={trav} found={found} cards={CARDS.length} near={near} act={act} toast={toast} radio={radio} take={take} touch={touch} onStick={onStick} startSound={startSound} hold={hold} />
+      <InvHud hud={hud} mapRef={mapRef} time={time} heroId={heroId} heroes={heroes} pickHero={pickHero} power={Boolean(sim.current.hero.power)} cycleTime={cycleTime} first={first} turnView={turnView} chip={chip} trav={trav} found={found} cards={CARDS.length} near={near} act={act} toast={toast} radio={radio} take={take} touch={touch} onStick={onStick} startSound={startSound} hold={hold} />
       {zone === 'hall' && <Exit className="iw-exit" label="Leave the hall" onLeave={leave} touch={touch} />}
       {shutter && <div className="iw-shutter" key={shutter} aria-hidden="true" onAnimationEnd={() => setShutter(null)} />}
 
