@@ -38,6 +38,7 @@
 
 import * as THREE from 'three';
 import { SHIELD, SPELLS, at, cast as castRule, kindsFor, newBolt, newWand, pick, release, shieldOf, spellById, spellByKey, stepBolt } from '../rules/spells';
+import { castCost } from '../rules/houses';
 import { createBolt, createCards, createDome, createFigure, createLights, createOrb } from './glow';
 import { SHAPES } from './silhouettes';
 import { createSpellSounds } from './spellSounds';
@@ -205,8 +206,10 @@ export function createWand({ rt, scene, camera, house, houseName = 'gryffindor',
       sounds.cast(spell);
       tell('spell', { id, word: r.effects.find((e) => e.type === 'light')?.word ?? spell.word });
     }
-    for (const e of r.effects) effect(e, spell, tg, point);
-    if (r.points < 0) tell('points', { type: 'points', house: houseName, delta: r.points, why: r.why });
+    // (a spell at a person is an unkind one: a Slytherin’s ambition halves what it costs the house, rules/houses.js)
+    const cost = r.points < 0 ? -castCost(houseName, { ...spell, dark: r.why === 'misdeed' || spell.dark }, -r.points) : 0;
+    for (const e of r.effects) effect(e.type === 'misdeed' ? { ...e, cost } : e, spell, tg, point);
+    if (cost < 0) tell('points', { type: 'points', house: houseName, delta: cost, why: r.why });
     return r;
   }
 

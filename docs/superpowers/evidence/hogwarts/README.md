@@ -734,6 +734,38 @@ Not done, with why:
 - The rooms' sounds are made on the bus and were heard only as code here (no audio in a headless check); their timing is tested (`sound.test.js`).
 - The common rooms' hanging points are `picture()` calls (the paintings lane paints them); none of the pictures in them is this lane's. The pictures here were taken just before two last changes (the hanging points made `picture()` calls, and earth on the Hufflepuff alcoves' walls), which they do not show.
 
+## The houses, PR 2: your house changes how you play (2026-12-03)
+
+Spec: `docs/superpowers/specs/2026-12-03-hogwarts-houses-design.md`, PR 2. Software GL, 1280x800, a Hufflepuff's visit on `high` (`lab/pr2shots.mjs`, not kept).
+
+First, the surfaces PR 1 left flat (the coordinator's list, against the owner's bar): brick and marble have no scan in the set, so both are drawn in the shader from where they are in the world (`rooms/common/furnish.js`: `brickMaterial`, courses at their true size on a face of any size, each brick its own shade; `marbleMaterial`, polished, veined where a warped noise crosses zero). The copper wears the metal scan; Hufflepuff's walls a limewash with the plaster scan read strong; Gryffindor's cone is boards whose grain shows under a brighter wheel, its fire's light and the exposure down so the settles stop going pink; every chair's and sofa's cloth a nap (the plaster scan read small and strong).
+
+- Hufflepuff's hearth in brick courses, Helga beside it; the limewashed wall and a window at the grass: ![](houses7b-close-hufflepuff-hearth.webp) ![](houses7b-close-hufflepuff-wall.webp)
+- Gryffindor's inglenook in brick, and the cone's boards over the wheel: ![](houses7b-close-gryffindor-inglenook.webp) ![](houses7b-close-gryffindor-cone.webp)
+- Ravenclaw's hearth in veined marble (the firelight washes it warm), and an armchair's cloth: ![](houses7b-close-ravenclaw-hearth.webp) ![](houses7b-close-ravenclaw-chair.webp)
+- Slytherin's carved chairs at the table and the coffers overhead, at arm's length: ![](houses7b-close-slytherin-chairs.webp) ![](houses7b-close-slytherin-ceiling.webp)
+
+What the house changes (`rules/houses.js`, one trait each, different in kind; none shuts anyone out):
+
+| house | trait | where it is felt |
+| --- | --- | --- |
+| Gryffindor | nerve: down for 0.55 of the time | the trick step on the stairs (`rooms/staircase.js`); a stun in a duel when the duels lane fills `modsOf` from this table |
+| Slytherin | ambition: an unkind cast costs half | a spell at a person outside a duel (`play/wandfx.js`); a jinx's price in a duel, the same way |
+| Ravenclaw | wit: a hint, a glint | the knocker's hint after a wrong answer; a hidden card glints and you're told something gold is in the room (`play/cards.js`) |
+| Hufflepuff | plenty: more found, the kitchens know you | the elves greet you as from next door and give double (`rooms/kitchens.js`); Honeydukes adds a sugar mouse (`rooms/honeydukes.js`) |
+
+- The crest on the points chip, and the House Cup with your house's trait over the glasses: ![](houses7b-cup.webp)
+- "Ask the Hat again" on the Menu (the arrival from the stool; the new house's trait and colours follow, points stay where they were won): ![](houses7b-menu.webp)
+- Your own board pins your house's notices first: a prefect's, and another house's password overheard on the stairs (each house's door takes your own word or that week's, `wordFor`): ![](houses7b-board.webp)
+- A word from your head of house when ten or more are won or lost at once, the trait said as you're sorted, and the achievements `hp-house-<house>` and `hp-borrowed` are tested in `play/school.test.js`.
+
+Not done, with why:
+
+- Robes, tie and trim in house colours as others see you: the online link's step is a fixed format (`middleearth/towns/travellers.js`'s `writeStep`), and a house needs a field the server reads; not cheap, so not in this pass.
+- The Willow throws you rather than knocking you down, so Gryffindor's nerve has nothing to shorten there; the trick step and the duel are where it is felt.
+- Asked again, the Hat changes the house the term and the HUD hold at once; the wand keeps the house it was made with for a misdeed's cost until the world is next opened.
+- The duel side of the traits waits on the duels lane's `modsOf` (#1443): whichever lands second fills it from `TRAITS`.
+
 ## The arrival’s bugs: the load, the intro every visit, the cuts, the boats’ flicker and the sky (`claude/hogwarts-arrival-bugs-8`, 2026-12-03)
 
 Watched in Chromium on software GL at 800 × 500: a cold first visit on high and on low, the ride recorded on a virtual frame clock (rAF and `performance.now` stepped together, 0.05–0.2 s a frame) so a frame’s picture is its own and not the container’s slowness, a second visit and a reload in one profile, a cleared save, the production build on a throttled link (1.6 Mbit/s, 150 ms), and the day driven through the grounds’ clock a world minute a frame with the eye held on the lawn. “Before” is `main` at dd173a63 served beside the branch. Flicker is counted, not judged on stills: a pixel that moves more than 30 grey levels in a frame and comes back within 10 the next (A → B → A).
