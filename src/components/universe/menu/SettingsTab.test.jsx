@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { resetHandheld } from '../../../lib/handheld';
 import { CONTROLS } from '../../../lib/video.js';
 import SettingsTab from './SettingsTab';
+import { DEFAULTS } from '../controls';
 
 const ACTS = [
   { label: 'Change view', note: 'the cockpit, or behind the ship', run: () => {} },
@@ -79,6 +80,17 @@ describe('the flight menu’s Settings tab', () => {
     for (const [label, value] of [['Resolution scaling', 'Fixed'], ['Flight motion blur', 'Full'], ['Corner blur', 'Low'], ['Bloom intensity', 'Off'], ['Voices', 'Off'], ['Ask before a big download', 'Just load']]) {
       expect(selected(html, label)).toBe(value);
     }
+  });
+
+  it('offers direct jumps and optional hops while flying the universe map', () => {
+    pointer(false);
+    const props = { controls: DEFAULTS, onControls() {} };
+    expect(tab(props)).not.toContain('Long jumps');
+    const direct = tab({ ...props, longJumps: true });
+    expect(direct).toContain('Long jumps');
+    expect(direct).toMatch(/aria-pressed="true"[^>]*>Direct<\/button>/);
+    const hops = tab({ ...props, controls: { ...DEFAULTS, longJump: 'hops' }, longJumps: true });
+    expect(hops).toMatch(/aria-pressed="true"[^>]*>Hops<\/button>/);
   });
 
   it('names the preset default separately from explicit display percentages', () => {

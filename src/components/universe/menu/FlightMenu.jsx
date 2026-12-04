@@ -147,7 +147,7 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
     // (the flight settings and what the thumbs gave up are a ship's: with none, the tab says so)
     settings: (
       <Suspense fallback={null}>
-        <SettingsTab {...settings} controls={crew ? controls : null} onControls={onControls} onLeave={away} acts={crew ? acts : null} />
+        <SettingsTab {...settings} longJumps={where === 'universe'} controls={crew ? controls : null} onControls={onControls} onLeave={away} acts={crew ? acts : null} />
       </Suspense>
     ),
     help: <HelpTab route={route} onLeave={away} />,

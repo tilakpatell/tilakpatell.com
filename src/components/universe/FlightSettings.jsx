@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
-import { AD, CONTROLS, DEFAULTS, DIFFICULTIES, DRAG_UP } from './controls';
+import { AD, CONTROLS, DEFAULTS, DIFFICULTIES, DRAG_UP, LONG_JUMPS } from './controls';
 import { DIFFICULTY } from './difficulty';
 
 // The flying settings (controls.js), from the button in the map's corner
@@ -19,7 +19,7 @@ const AD_LABEL = { roll: 'Roll', turn: 'Turn' };
 const AD_HINT = { roll: 'As in Battlefront: roll over, then pull the nose round', turn: 'Swing the nose left and right, like the arrows' };
 const pct = (k, v) => ((k === 'assist' || k === 'track' || k === 'level' || k === 'ease') && v === 0 ? 'Off' : `${Math.round(v * 100)}%`);
 
-export default function FlightSettings({ controls, onChange, open, onOpen }) {
+export default function FlightSettings({ controls, onChange, open, onOpen, longJumps = false }) {
   const id = useId();
   const panel = useRef(null);
   const button = useRef(null);
@@ -84,7 +84,7 @@ export default function FlightSettings({ controls, onChange, open, onOpen }) {
               </svg>
             </button>
           </header>
-          <FlightControls controls={controls} onChange={onChange} />
+          <FlightControls controls={controls} onChange={onChange} longJumps={longJumps} />
         </section>
       )}
     </>
@@ -93,7 +93,7 @@ export default function FlightSettings({ controls, onChange, open, onOpen }) {
 
 // The settings themselves, for the popover above and the flight menu's
 // Settings tab (universe/menu): every change live, as the popover's always were.
-export function FlightControls({ controls, onChange }) {
+export function FlightControls({ controls, onChange, longJumps = false }) {
   const id = useId();
   const set = (patch) => onChange({ ...controls, ...patch });
   return (
@@ -109,6 +109,21 @@ export function FlightControls({ controls, onChange }) {
       </span>
       <span className="universe-setting-hint">{DIFFICULTY[controls.difficulty]?.hint}</span>
     </fieldset>
+    {longJumps && (
+      <fieldset className="universe-setting" aria-describedby={`${id}-long-jump`}>
+        <legend className="universe-setting-name">Long jumps</legend>
+        <span className="universe-seg universe-seg-2">
+          {LONG_JUMPS.map((mode) => (
+            <button key={mode} type="button" aria-pressed={controls.longJump === mode} onClick={() => set({ longJump: mode })}>
+              {mode === 'hops' ? 'Hops' : 'Direct'}
+            </button>
+          ))}
+        </span>
+        <span id={`${id}-long-jump`} className="universe-setting-hint">
+          {controls.longJump === 'hops' ? 'Recharge between hops. Choose Stop hops to end the route.' : 'Fly to your destination in one jump.'}
+        </span>
+      </fieldset>
+    )}
     {ORDER.map((k) => {
       const r = CONTROLS[k];
       const v = controls[k];

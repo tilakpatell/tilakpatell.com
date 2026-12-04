@@ -95,6 +95,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const setControls = onControls;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aim, setAim] = useState(null); // (the star the nose is on: the scene's word, aim.js; { id, name })
+  const [hopping, setHopping] = useState(false);
   const [homeBy, setHomeBy] = useState(null); // (in a pocket of space, the Curve: there's a way home, the HUD's mark and U; the scene's wayHome)
   // (the settings and the hangar sit in the same place: one at a time)
   const openSettings = useCallback(
@@ -159,6 +160,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     // (what the scene says comes out through the runtime's events: useWorld's, not a prop)
     onEvent: (e) => {
       if (e.type === 'aim') setAim(e.id ? { id: e.id, name: e.name } : null);
+      if (e.type === 'hopRoute') setHopping(e.active);
       if (e.type === 'landable') setLandable(e.id);
       if (e.type === 'look') setLooking(e);
       if (e.type === 'reticle') setReticle(e.state);
@@ -304,6 +306,12 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     view: onFoot ? () => view.current?.swap?.() : () => view.current?.seat?.(),
     weapon: onFoot ? null : () => view.current?.weapon?.(),
   };
+  let jump = null;
+  if (!onFoot && hopping) {
+    jump = { className: 'universe-jump universe-jump-stop', label: 'Stop hops', onPress: () => view.current?.stopHops?.() };
+  } else if (!onFoot && aim) {
+    jump = { className: 'universe-jump', name: aim.name ?? 'it', onPress: () => view.current?.travel?.(aim.id, 'hyper') };
+  }
   const refit = () => view.current?.refit?.(); // (the grid's size changed: the scene measures the open map again)
 
   return (
@@ -368,7 +376,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
               its place; on a phone, flying, a row along the top) */}
           {/* (quiet, flying: put away, the flight menu has them; the Hangar's door stays in the page as H's, hidden: HangarPanel's doorAt) */}
           <div className="universe-tools" data-quiet={quiet || undefined}>
-            {ship && on && !onFoot && !quiet && <FlightSettings controls={controls} onChange={setControls} open={settingsOpen} onOpen={openSettings} />}
+            {ship && on && !onFoot && !quiet && <FlightSettings controls={controls} onChange={setControls} open={settingsOpen} onOpen={openSettings} longJumps />}
             {ship && on && !onFoot && canFit && <Hangar open={hangar} onOpen={openHangar} />}
             {on && onMap && (
               <button type="button" className="universe-navmap-btn" data-ship={ship ? '' : undefined} onClick={onMap} aria-label="Nav map" title="Nav map (M)" aria-keyshortcuts="M">
@@ -428,7 +436,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                     </button>
                   </>
                 }
-                jump={!onFoot && aim ? { className: 'universe-jump', name: aim.name ?? 'it', onPress: () => view.current?.travel?.(aim.id, 'hyper') } : null}
+                jump={jump}
                 // (in the Curve: the way back to the universe, its portal home; U, or this mark)
                 home={homeBy ? { name: WAY_HOME.name, label: WAY_HOME.label, accent: '#ffd27a', onPress: () => view.current?.travel?.(view.current.wayHome?.()) } : null}
                 controls={buttons}

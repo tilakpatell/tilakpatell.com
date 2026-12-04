@@ -31,8 +31,10 @@ describe('loadTextures', () => {
     expect((await loadTextures({ level: 'ultra' })).transformers.url).toMatch(/\/transformers\.webp$/);
   });
 
-  it('wraps the cloud maps round as they load (their shadows are read where the clouds have turned to)', async () => {
+  it('wraps the flowing sun and cloud maps across the longitude seam as they load', async () => {
     const T = await loadTextures({ level: 'high' });
+    expect(T.sun.wrapS).toBe(THREE.RepeatWrapping);
+    expect(T.sun.wrapT).toBeUndefined();
     expect(T['rickmorty-clouds'].wrapS).toBe(THREE.RepeatWrapping);
     expect(T['caribbean-clouds'].wrapS).toBe(THREE.RepeatWrapping);
     expect(T.rickmorty.wrapS).toBeUndefined();

@@ -22,8 +22,8 @@
 //   over: what sits over the cluster's row (the galaxy's pickups' chips)
 //   overlay, after: the world's own parts after the overlay (a battle's HUD, the Citadel's state)
 //   stickRef: the touch stick's ring, first (the scene moves it)
-//   jump: { className, name, onPress, accent?, course? } | null: the one jump button, its key first
-//     (accent: the star's colour; course: the plotted course's, for a touch screen with no J)
+//   jump: { className, name?, label?, onPress, accent?, course? } | null: the one jump button, its key first
+//     (name: a destination, or label: an action on the current route; accent: the star's colour; course: the plotted course's, for a touch screen with no J)
 //   home: { name, label, onPress, accent?, wide? } | null: the way home from somewhere that isn't the universe's own
 //     space (the galaxy's gate, the Curve's portal): a mark beside the jump's, U its key; a button on a touch screen.
 //     The world listens for U itself; the mark only says it. name: a word or two; label: the whole of it, for a reader;
@@ -64,7 +64,7 @@ function JumpMark({ jump }) {
       disabled={!jump}
       style={jump?.accent ? { '--star': jump.accent } : undefined}
       onClick={jump?.onPress}
-      aria-label={jump ? `Jump to ${jump.name}` : 'Jump: put the nose on a star'}
+      aria-label={jump ? (jump.label ?? `Jump to ${jump.name}`) : 'Jump: put the nose on a star'}
       aria-keyshortcuts="J"
     >
       <kbd className="hud-cap" aria-hidden="true">
@@ -73,7 +73,7 @@ function JumpMark({ jump }) {
       <svg className="fc-jump-glyph" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
         <path d="M3 12h7M5 7.5l6 2.5M5 16.5l6-2.5M13 12h8M17.5 8l3.5 4-3.5 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="fc-jump-name">{jump ? jump.name : 'Jump'}</span>
+      <span className="fc-jump-name">{jump ? (jump.label ?? jump.name) : 'Jump'}</span>
     </button>
   );
 }
@@ -312,7 +312,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
               <kbd className="hud-cap" aria-hidden="true">
                 J
               </kbd>
-              <span className="universe-jump-label">Jump to {jump.name}</span>
+              <span className="universe-jump-label">{jump.label ?? `Jump to ${jump.name}`}</span>
             </button>
           )}
           {/* the way home, on a touch screen (no U there, and no strip to hold its mark): a small button of its own */}

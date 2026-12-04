@@ -46,7 +46,7 @@
 // Lit things are lit in world space from where their light is (the home sun
 // at the map's middle, or their own star), so the map can turn under them.
 //
-// buildDeepSpace({ small, tier }) → { group, update(t, camera, cam, { names }), lens(), dispose() }
+// buildDeepSpace({ small, tier }) → { group, update(t, camera, cam, { names, plasmaTime }), lens(), dispose() }
 // cam is the camera's position in the map's space (the group's own).
 
 import * as THREE from 'three';
@@ -591,6 +591,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
   };
   const ticks = []; // per-frame work: (t, dt, cam) => void
   const uTime = { value: 0 };
+  const uPlasmaTime = { value: 0 };
   const homeW = { value: new THREE.Vector3() }; // the home sun, in world space
   const lightOf = new Map(); // a wonder's id → its star's world position, for its planets
   const mesh = (geo, mat, parent, order = 0) => {
@@ -698,12 +699,13 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
 
   // ── the suns and their worlds ──
   const rockTex = own(craterTexture(seg(512, 256), seg(256, 128), 'rock'));
+  const starMaterial = (color, seed) => shader(WORLD_VERT, STAR_FRAG, { uTime: uPlasmaTime, uColor: { value: color }, uSeed: { value: seed } });
   const sun = (w) => {
     const g = place(w);
     const color = new THREE.Color(w.color);
     const light = { value: new THREE.Vector3() };
     lightOf.set(w.id, light);
-    const surface = mesh(new THREE.SphereGeometry(w.r, seg(96, 56), seg(64, 36)), shader(WORLD_VERT, STAR_FRAG, { uColor: { value: color }, uSeed: { value: w.r * 0.37 } }), g);
+    const surface = mesh(new THREE.SphereGeometry(w.r, seg(96, 56), seg(64, 36)), starMaterial(color, w.r * 0.37), g);
     const reach = 13;
     facingQuad(w.r * reach, GLOW_FRAG, { uR: { value: w.r }, uColor: { value: color }, uSeed: { value: w.r }, uReach: { value: reach } }, g);
     // the light it gives its planets: its colour, toward white
@@ -998,7 +1000,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     const color = new THREE.Color(w.color);
     const light = { value: new THREE.Vector3() };
     lightOf.set(w.id, light);
-    const star = mesh(new THREE.SphereGeometry(w.r, seg(32, 20), seg(20, 14)), shader(WORLD_VERT, STAR_FRAG, { uColor: { value: color.clone().multiplyScalar(1.5) }, uSeed: { value: 9.1 } }), g);
+    const star = mesh(new THREE.SphereGeometry(w.r, seg(32, 20), seg(20, 14)), starMaterial(color.clone().multiplyScalar(1.5), 9.1), g);
     const reach = 30;
     const beams = facingQuad(w.r * reach, PULSAR_FRAG, { uR: { value: w.r * reach }, uT: { value: 0 }, uK: { value: 1.2 } }, g);
     ticks.push((t) => {
@@ -1026,7 +1028,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
       const holder = new THREE.Group();
       g.add(holder);
       holders.push([holder, sn.which]);
-      const surface = mesh(new THREE.SphereGeometry(sn.r, seg(72, 44), seg(48, 28)), shader(WORLD_VERT, STAR_FRAG, { uColor: { value: c }, uSeed: { value: sn.seed } }), holder);
+      const surface = mesh(new THREE.SphereGeometry(sn.r, seg(72, 44), seg(48, 28)), starMaterial(c, sn.seed), holder);
       const reach = 11;
       facingQuad(sn.r * reach, GLOW_FRAG, { uR: { value: sn.r }, uColor: { value: c }, uSeed: { value: sn.r }, uReach: { value: reach } }, holder);
       ticks.push((t) => (surface.rotation.y = t * 0.03 + sn.seed));
@@ -1081,7 +1083,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     const c = new THREE.Color(w.color);
     const light = { value: new THREE.Vector3() };
     lightOf.set(w.id, light);
-    const dwarf = mesh(new THREE.SphereGeometry(w.r, seg(48, 28), seg(32, 20)), shader(WORLD_VERT, STAR_FRAG, { uColor: { value: c.clone().multiplyScalar(1.3) }, uSeed: { value: 2.7 } }), g);
+    const dwarf = mesh(new THREE.SphereGeometry(w.r, seg(48, 28), seg(32, 20)), starMaterial(c.clone().multiplyScalar(1.3), 2.7), g);
     const reach = 9;
     facingQuad(w.r * reach, GLOW_FRAG, { uR: { value: w.r }, uColor: { value: c }, uSeed: { value: w.r }, uReach: { value: reach } }, g);
     const field = new THREE.Group();
@@ -1319,10 +1321,11 @@ mat3 tumble(float id) {
     // (`names` false: the wonders' names fade, the way in through a planet's
     // air being under a sky of its own; or a test, by wonder id, of whose
     // name may show: the scene's, a name only where you look)
-    update(t, camera, cam, { names = true } = {}) {
+    update(t, camera, cam, { names = true, plasmaTime = t } = {}) {
       const dt = lastT === null ? 1 : Math.min(0.1, Math.max(0, t - lastT));
       lastT = t;
       uTime.value = t;
+      uPlasmaTime.value = plasmaTime;
       group.updateWorldMatrix(true, false);
       homeW.value.setFromMatrixPosition(group.matrixWorld);
       for (const [id, light] of lightOf) light.value.copy(wonderGroups[id].position).applyMatrix4(group.matrixWorld);

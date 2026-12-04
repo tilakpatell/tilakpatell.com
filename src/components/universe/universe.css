@@ -938,6 +938,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   cursor: pointer;
   box-shadow: 0 0 16px rgb(120 190 255 / 0.3);
 }
+.universe-jump-stop { display: inline-flex; }
 .universe-jump-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .universe-jump:active { background: rgb(40 90 160 / 0.6); }
 @media (pointer: coarse) {
@@ -1211,6 +1212,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
 .universe-setting-row input[type='checkbox']:checked::after { translate: 16px 0; background: var(--engine, #e8eefc); }
 .universe-setting-row input[type='checkbox']:focus-visible { outline: 2px solid var(--engine, #e8eefc); outline-offset: 2px; }
 .universe-seg { grid-template-columns: repeat(3, 1fr); }
+.universe-seg-2 { grid-template-columns: repeat(2, 1fr); }
 .universe-seg-4 { grid-template-columns: repeat(4, 1fr); }
 .universe-seg button + button { border-left: 1px solid color-mix(in srgb, var(--text) 20%, transparent); }
 .universe-settings-reset { justify-self: start; padding: 0.2rem 0; text-decoration: underline; }

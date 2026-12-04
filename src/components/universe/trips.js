@@ -10,7 +10,7 @@
 //     the scene has (places/resolve.js, never building one)
 //   fetch(id) → Promise<Destination | null>, missing(id) → true when the
 //     id's sector isn't at hand: the worker pool's, optional
-//   → { travel(id, drive), dropAuto(), arriveAt(park), navTo(id),
+//   → { travel(id, drive), stopHops(), continueHops(), dropAuto(), arriveAt(park), navTo(id),
 //       withPilot(name), pilotGone(id, name), chasePilot(),
 //       followPlace(), outOfJump(j) → park, endTrip(id) }
 //
@@ -28,17 +28,34 @@ import { atTime, canonicalPlace } from './places/ids';
 import { followPark, parkPlace, placeSpace } from './places/park';
 import { REAIM_MS, parkBehind, pilotId, pilotSpace, reached } from './pilotGoal';
 import { HOPS, JAMMED, jumpState } from './words';
-import { hopPoint, hyperRoute, isGenerated } from './explore/route';
+import { hopCount, hopPoint } from './explore/route';
 import { sectorAt } from '../../lib/space/address.js';
 
 export function createTrips(deps) {
   const { state, emit, pilots, reduced, onFoot, wall } = deps;
+  const charge = () => hyperState({ last: state.hyperAt, now: wall(), interdicted: state.interdicted, recharge: HYPER.recharge * (state.stats.jump ?? 1) });
+  const setHop = (hop) => {
+    const active = Boolean(state.hop);
+    state.hop = hop;
+    if (active !== Boolean(hop)) emit({ type: 'hopRoute', active: Boolean(hop) });
+  };
+  // A hop already in flight has its own landing. Stop only the remaining
+  // legs, including a sector lookup that would otherwise start the next one.
+  const stopHops = () => {
+    if (!state.hop) return false;
+    const { id } = state.hop;
+    if (state.pending?.id === id) state.pending = null;
+    setHop(null);
+    state.note = { text: HOPS.stopped, until: wall() + 3 };
+    emit({ type: 'arrived', id, done: false });
+    return true;
+  };
   // the autopilot's trip dropped before it's done (the pilot, a rift, the
   // page): the page hears, so a tour or a trip on through the gate ends
   const dropAuto = () => {
     state.then = null; // (and a trip on through a portal with it)
     state.arrived = state.pending = null;
-    state.hop = null; // (and the hops of a long jump)
+    stopHops();
     if (!state.auto) return;
     const id = state.auto.id;
     state.auto = null;
@@ -48,8 +65,8 @@ export function createTrips(deps) {
   const travel = (id, drive = deps.props().drive) => {
     if (busy()) return false;
     state.arrived = state.pending = null;
-    if (state.hop && canonicalPlace(id) !== state.hop.id) state.hop = null; // (somewhere else: the hops called off)
     const placeId = canonicalPlace(id);
+    if (state.hop && (placeId !== state.hop.id || drive !== 'hyper')) stopHops();
     if (placeId) return toPlace(placeId, drive);
     const s = state.ship;
     // (another pilot, `pilot:<id>`, is somewhere to go while they're flying
@@ -93,7 +110,7 @@ export function createTrips(deps) {
       if (!portalById(id)) setTimeout(() => emit({ type: 'arrived', id, done: true }), 0); // (there: the page's tour and a trip through the gate go on; after the page's own select. Through a portal, its trip ends at the far end: portalThrough)
       return true;
     }
-    const hyper = drive === 'hyper' ? hyperState({ last: state.hyperAt, now: wall(), interdicted: state.interdicted, recharge: HYPER.recharge * (state.stats.jump ?? 1) }) : null;
+    const hyper = drive === 'hyper' ? charge() : null;
     if (hyper?.ready) {
       // the jump, the galaxy's way: the ship comes round onto the place
       // first (fly(): `align`, aim.js), then spools up, the page plays the
@@ -134,7 +151,10 @@ export function createTrips(deps) {
     const gone = (d) => {
       if (state.pending !== pending) return; // (called off, or something else came first)
       state.pending = null;
-      if (!d || !go(d, pending.drive)) emit({ type: 'arrived', id, done: false });
+      if (!d || !go(d, pending.drive)) {
+        setHop(null);
+        emit({ type: 'arrived', id, done: false });
+      }
     };
     let ask;
     try {
@@ -159,24 +179,30 @@ export function createTrips(deps) {
     state.then = null;
     const park = parkPlace(dest, [s.x, s.z], state.spaceT);
     if (!park) return false;
-    // (past the hyperdrive's range: a hop that share of the way, and on from
-    // there once it's charged again, the scene's; never refused, never for a
-    // hand-made place: explore/route.js)
-    if (drive === 'hyper' && !reduced && isGenerated(id) && hyperState({ last: state.hyperAt, now: wall(), interdicted: state.interdicted, recharge: HYPER.recharge * (state.stats.jump ?? 1) }).ready) {
+    // Direct is one jump to the place. With hops selected, plot just the
+    // next landing, so even a distant address needs no list of waypoints.
+    if (drive === 'hyper' && !reduced && deps.props().controls?.longJump === 'hops' && charge().ready) {
       const at = [park.x, park.y ?? s.y, park.z];
-      const hops = hyperRoute(sectorAt(s.x, s.y, s.z), sectorAt(...at), deps.range?.() ?? Infinity);
-      // (the cruiser's portal gun: a charted sector, straight there)
-      if (hops.length > 1 && !deps.portal?.(sectorAt(...at))) {
-        const k = state.hop?.id === id ? state.hop.k + 1 : 1;
-        const [x, y, z] = hopPoint([s.x, s.y, s.z], at, 1, hops.length);
-        state.hop = { id, k, n: k - 1 + hops.length, at: [x, y, z] };
+      const sector = sectorAt(...at);
+      const remaining = hopCount(sectorAt(s.x, s.y, s.z), sector, deps.range?.() ?? Infinity);
+      if (remaining > 1 && !deps.portal?.(sector)) {
+        const k = (state.hop?.k ?? 0) + 1;
+        const [x, y, z] = hopPoint([s.x, s.y, s.z], at, 1, remaining);
+        setHop({ id, k, n: k - 1 + remaining, at: [x, y, z] });
         state.note = { text: HOPS.going(k, state.hop.n, dest.name ?? null), until: wall() + 4 };
         return setOff(`hop:${id}`, { x, y, z, heading: headingTo(at[0] - s.x, at[2] - s.z) }, drive, null, null, null);
       }
     }
-    if (state.hop?.id === id && state.hop.k > 0) state.note = { text: HOPS.last(state.hop.k + 1, state.hop.n), until: wall() + 4 };
-    state.hop = null;
+    if (state.hop) state.note = { text: HOPS.last(state.hop.k + 1, state.hop.n), until: wall() + 4 };
+    setHop(null);
     return setOff(id, park, drive, null, null, { dest, park });
+  };
+  const continueHops = () => {
+    if (!state.hop || busy() || state.auto || state.pending) return;
+    const { at, id } = state.hop;
+    const ship = state.ship;
+    if (Math.hypot(ship.x - at[0], ship.y - at[1], ship.z - at[2]) > 60) stopHops();
+    else if (charge().ready && !travel(id, 'hyper')) stopHops();
   };
   // the ship put straight down at a parking spot, still, level and facing
   // the place (reduced motion's trip, and a jump's way out of hyperspace)
@@ -266,5 +292,5 @@ export function createTrips(deps) {
     emit({ type: 'arrived', id, done: true }); // (the page's tour, and a trip on through the gate, go on from here)
     state.arrived = { id };
   };
-  return { travel, dropAuto, arriveAt, navTo, withPilot, pilotGone, chasePilot, followPlace, outOfJump, endTrip };
+  return { travel, stopHops, continueHops, dropAuto, arriveAt, navTo, withPilot, pilotGone, chasePilot, followPlace, outOfJump, endTrip };
 }

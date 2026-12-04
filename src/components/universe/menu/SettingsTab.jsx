@@ -4,12 +4,12 @@ import { SettingsContent } from '../../settings';
 
 // The pause menu contributes the controls for the current flight or world.
 // The site supplies every graphics, audio, device and data setting.
-export default function SettingsTab({ controls, onControls, onLeave, first = null, acts = null, at, onFocused }) {
+export default function SettingsTab({ controls, onControls, onLeave, first = null, acts = null, longJumps = false, at, onFocused }) {
   const touch = useMediaQuery('(pointer: coarse)');
   const flying = first ?? (
     <section className="fm-set fm-set-flight" aria-label="Flying">
       <h3 className="fm-h">Flying</h3>
-      {controls && onControls ? <FlightControls controls={controls} onChange={onControls} /> : <p className="fm-text fm-muted">With a ship, how it flies.</p>}
+      {controls && onControls ? <FlightControls controls={controls} onChange={onControls} longJumps={longJumps} /> : <p className="fm-text fm-muted">With a ship, how it flies.</p>}
     </section>
   );
   return (
