@@ -11,6 +11,7 @@
 // Everything is in `parent`'s space (the map's).
 
 import * as THREE from 'three';
+import { boltGeometry, boltMaterials } from '../../lib/three/bolts';
 import { knock } from '../../lib/combat/contact';
 import { createFleet } from './glbFleet';
 import { createWing } from './wingRules';
@@ -23,8 +24,8 @@ export function createWingmen(parent, { fleet = createFleet(), solids = [] } = {
   const wing = createWing({ solids });
   const pool = {}; // kind → models not in use
   const shown = new Map(); // a wingman → its model
-  const boltGeo = new THREE.CylinderGeometry(BOLT.radius, BOLT.radius, BOLT.length, 5).rotateX(Math.PI / 2);
-  const boltMats = Object.fromEntries(Object.entries(COLOUR).map(([k, c]) => [k, new THREE.MeshBasicMaterial({ color: new THREE.Color(...c), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })]));
+  const boltGeo = boltGeometry(BOLT.radius, BOLT.length); // (lib/three/bolts: a hot core in its own glow)
+  const boltMats = Object.fromEntries(Object.entries(COLOUR).map(([k, c]) => [k, boltMaterials(new THREE.Color(...c))]));
   const beams = wing.bolts.map(() => {
     const m = new THREE.Mesh(boltGeo, boltMats.xwing);
     m.visible = false;
@@ -128,7 +129,7 @@ export function createWingmen(parent, { fleet = createFleet(), solids = [] } = {
       this.clear();
       for (const list of Object.values(pool)) for (const m of list) m.dispose();
       boltGeo.dispose();
-      for (const m of Object.values(boltMats)) m.dispose();
+      for (const m of Object.values(boltMats).flat()) m.dispose();
       for (const m of beams) m.removeFromParent();
     },
   };
