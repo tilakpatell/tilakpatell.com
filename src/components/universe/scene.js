@@ -600,7 +600,7 @@ export async function create(canvas, ctx) {
   const curve = createCurve(map);
   const trenches = PLANETS.filter((p) => p.trench).map((p) => createTrench({ at: p.at, r: p.r, trench: p.trench }, { small }));
   for (const tr of trenches) map.add(tr.group);
-  // and a phone far out in the dark that nothing mentions (phone.js)
+  // and a phone outside the home system that nothing mentions (phone.js)
   const phone = createPhone();
   map.add(phone.group);
   // the supernovas, when the director sets one off
@@ -1429,7 +1429,7 @@ export async function create(canvas, ctx) {
     // once each: down is only our guess, and a ghost of one can come back
     // and go down again
     helped: createPayLedger(),
-    phoneNear: false, // at the phone far out in the dark (phone.js)
+    phoneNear: false, // at the phone outside the home system (phone.js)
     phoneIn: false, // flown right into it (it asks once, until you back off)
     deepSaid: false,
     trench: 0, // seconds down in the Death Star's trench
@@ -2127,8 +2127,10 @@ export async function create(canvas, ctx) {
   const plumeColor = () => coat().glow ?? (PLUME[state.kind] ?? PLUME.falcon).color;
   const dress = () => {
     if (!state.kind) return;
-    state.model?.paint(coat());
-    tintBolt(boltMat, boltTint.set(coat().bolt ?? BOLT_COLOR[state.kind] ?? '#ff4a3d').multiplyScalar(6)); // (as hot as the fleets' bolts: lib/three/bolts' shells are worked out for that)
+    const paint = coat();
+    state.model?.paint(paint);
+    engines.set(heroEngine, { colour: paint.glow });
+    tintBolt(boltMat, boltTint.set(paint.bolt ?? BOLT_COLOR[state.kind] ?? '#ff4a3d').multiplyScalar(6)); // (as hot as the fleets' bolts: lib/three/bolts' shells are worked out for that)
     const heavy = arsenalOf(state.kind).heavy;
     rounds.setColor(heavy);
     const look = PLUME[state.kind] ?? PLUME.falcon;
@@ -2152,11 +2154,10 @@ export async function create(canvas, ctx) {
   // and it's BUILT long there, which is what the cap on a flame's length is a share of)
   const HERO_FLAME = { aft: [0, 0, 1], size: { z: BUILT } };
   const heroEngines = (kind) => engineList(state.build ? state.model.engines.map((at) => ({ at, r: 0.03, colour: '#ffc080' })) : kind === 'cruiser' && cans ? cans : (HERO_ENGINES[kind] ?? HERO_ENGINES.cruiser), state.tiers.engines ?? 1);
-  // (the same one draw: the hero's engines taken out and put back at the tier)
+  // Refresh the nozzle layout when the model mounts or the Engines tier changes.
   const tierLook = () => {
     if (!state.kind || !state.model || heroEngine === null) return;
-    engines.remove(heroEngine);
-    heroEngine = engines.add(state.kind, state.model.pivot, { list: heroEngines(state.kind), ...HERO_FLAME });
+    engines.set(heroEngine, { list: heroEngines(state.kind) });
   };
   // The crew's tiers (the page's, from the wallet): only its numbers change
   const tiersKey = (t) => JSON.stringify(t ?? {});

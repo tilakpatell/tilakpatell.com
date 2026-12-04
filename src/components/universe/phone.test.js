@@ -3,9 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { PHONE } from './phone';
 import { HOME_RADIUS } from './layout';
 import { SOLIDS, ceilingAt } from './ship';
-import { PLACES } from './deep';
+import { DEEP, PLACES, WONDERS } from './deep';
 import { UNIVERSES } from './universes';
-import { WONDERS } from './deep';
 import { DESTINATIONS } from './nav';
 
 const at = (path) => new URL(`../../../${path}`, import.meta.url);
@@ -13,12 +12,14 @@ const at = (path) => new URL(`../../../${path}`, import.meta.url);
 const sources = (dir = 'src') =>
   readdirSync(at(dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sources(`${dir}/${e.name}`) : /\.jsx?$/.test(e.name) && !e.name.includes('.test.') ? [[`${dir}/${e.name}`, readFileSync(at(`${dir}/${e.name}`), 'utf8')]] : []));
 
-describe('the phone far out past the home system', () => {
+describe('the phone just outside the home system', () => {
   const [x, y, z] = PHONE.at;
   const half = PHONE.scale * 1.15; // half its height
 
   it('floats clear of the home system, every solid and the ceiling, where the ship can reach it', () => {
-    expect(Math.hypot(x, z)).toBeGreaterThan(HOME_RADIUS + half);
+    const distance = Math.hypot(x, z);
+    expect(distance).toBeGreaterThan(HOME_RADIUS + half);
+    expect(distance + half).toBeLessThan(DEEP.open);
     expect(y + half + 2).toBeLessThan(ceilingAt(x, z));
     for (const s of SOLIDS) expect(Math.hypot(x - s.at[0], y - s.at[1], z - s.at[2]), s.id).toBeGreaterThan(s.reach + half + PHONE.reach);
   });
