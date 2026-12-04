@@ -123,13 +123,16 @@ import { createRelativeDraw } from './relative';
 import { orbits } from './stationOrbits';
 import { createFlare, flareWeight, occluded } from '../../lib/three/flare';
 import { exposureFor, sunShareOf } from '../../lib/three/exposure';
+import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
+import { createSpeedFx } from '../../lib/three/speedFx';
+import { createBoostBurst, engineMiddle } from '../../lib/three/boostBurst';
 import { houseOn } from '../../lib/three/house';
 import { houseGroups } from '../../lib/three/houseTuning';
 import { createFeel, feelGroups } from '../../lib/three/feel';
 import { bloomGroups } from '../../lib/three/bloom';
 import { createImpacts, impactGroups } from '../../lib/impact';
 import { debugOn, debugPanel } from '../../lib/debugPanel';
-import { LEAN, OPEN_SPACE, PLANETS, SHIP, SOLIDS, autopilot, crashLoud, forward, headingTo, holdReach, isPlace, noseOf, orbiting, parkAt, pulsedSpace, spawn, step } from './ship';
+import { LEAN, OPEN_SPACE, OVERDRIVE, PLANETS, SHIP, SOLIDS, autopilot, crashLoud, forward, headingTo, holdReach, isPlace, noseOf, orbiting, parkAt, pulsedSpace, spawn, step } from './ship';
 import { coreStats } from './ships/profiles';
 import { SHOWS_FROM, engineList, jumpSize } from './ships/looks';
 import { areaOf, regionNote } from './regionOf'; // (the market's areaOf, with the Expanse's regions handed in)
@@ -265,7 +268,6 @@ import { createPayLedger, hunterEarn } from './earnRules';
 import { contact, keptSpeed } from '../../lib/combat/contact';
 import { createShipHits, ramNote, solidsWith } from './shipHits';
 
-const STREAKS = 220;
 const BOLTS = 40; // shots in flight at once (a spread throws five)
 const MISSILES = 8; // heavy rounds in flight at once (weapons.js)
 const SIEGE_NEAR = 420; // map units from the Citadel's middle: its parts can be locked on to
@@ -298,7 +300,6 @@ const FALL = { through: MAW.through, back: MAW.through + 0.3, done: MAW.through 
 const DIVE = { impact: 0.55, through: 1.7, back: 2.8, done: 3.4 };
 const INTERDICT = 40; // seconds, at most, that a pack holds the pulse drive down
 const INTERDICT_IN = 2; // seconds it takes them to hold it all the way down (eased in: a pull, not a wall)
-const STREAK_SPEED = 36; // the streaks' speed tops out here: faster they'd be a wall
 const TURN = 0.0042; // radians of map per px dragged
 const DRAG = 6; // px a press may move and still be a click
 const LIGHT = new THREE.Vector3(-0.6, 0.62, 0.48).normalize(); // key light, upper left
@@ -316,178 +317,6 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // of its arguments, and these run every frame)
 const apart = (ax, ay, az, bx, by, bz) => Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by) + (az - bz) * (az - bz));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-
-// Stars streaming past when the ship boosts: thin streaks of light round
-// the camera's line of sight (none down the middle, where the ship is),
-// riding with the camera, rushing at it out of the distance. Each is a
-// sliver that turns its face to the lens, brightest at its head and fading
-// to nothing down its tail, faint far off and gone before it reaches you;
-// longer, brighter and more of them the harder it boosts, white with a
-// touch of the ship's own colour (portal green, hyperspace blue, the
-// X-wing's orange). It all moves on the GPU: one draw, no per-frame upload.
-const STREAK_VERT = `
-attribute vec4 aStreak; // angle round the line of sight, distance out from it, where along the run, a random
-attribute vec2 aCorner; // across (−1, 1), along (0 the tail, 1 the head)
-uniform float uTravel;
-uniform float uLen;
-uniform float uAmount;
-varying float vHead;
-varying float vSide;
-varying float vFade;
-void main() {
-  float run = fract(aStreak.z + uTravel * (0.8 + 0.4 * aStreak.w) / 17.6); // 0 far ahead … 1 at the camera
-  float z = -17.0 + run * 17.6;
-  float len = uLen * (0.55 + 0.9 * aStreak.w);
-  vec2 dir = vec2(cos(aStreak.x), sin(aStreak.x));
-  vec3 p = vec3(dir * aStreak.y * vec2(1.0, 0.72), z - len * (1.0 - aCorner.y));
-  // a little wider the closer it is, and the heavier ones a little wider still
-  p.xy += vec2(-dir.y, dir.x) * aCorner.x * (0.003 + 0.0035 * aStreak.w * aStreak.w);
-  vHead = aCorner.y;
-  vSide = aCorner.x;
-  // in from the dark ahead, out before the lens; only some show at a low boost
-  float shown = smoothstep(aStreak.w * 0.75, aStreak.w * 0.75 + 0.2, uAmount);
-  vFade = smoothstep(0.0, 0.25, run) * (1.0 - smoothstep(0.8, 0.97, run)) * shown;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-}`;
-const STREAK_FRAG = `
-uniform vec3 uColor;
-uniform float uAmount;
-varying float vHead;
-varying float vSide;
-varying float vFade;
-void main() {
-  float across = clamp(1.0 - abs(vSide), 0.0, 1.0);
-  float head = vHead * vHead;
-  gl_FragColor = vec4(uColor * head * across * vFade * (0.3 + 0.4 * uAmount), 1.0);
-}`;
-function streaks(rand) {
-  const info = new Float32Array(STREAKS * 4 * 4);
-  const corner = new Float32Array(STREAKS * 4 * 2);
-  const index = [];
-  for (let i = 0; i < STREAKS; i++) {
-    const a = rand() * Math.PI * 2;
-    const r = 0.6 + rand() ** 0.8 * 2.3;
-    const along = rand();
-    const weight = rand();
-    for (let c = 0; c < 4; c++) {
-      info.set([a, r, along, weight], (i * 4 + c) * 4);
-      corner.set([c % 2 ? 1 : -1, c < 2 ? 0 : 1], (i * 4 + c) * 2);
-    }
-    const o = i * 4;
-    index.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(STREAKS * 4 * 3), 3));
-  g.setAttribute('aStreak', new THREE.BufferAttribute(info, 4));
-  g.setAttribute('aCorner', new THREE.BufferAttribute(corner, 2));
-  g.setIndex(index);
-  const mat = new THREE.ShaderMaterial({
-    vertexShader: STREAK_VERT,
-    fragmentShader: STREAK_FRAG,
-    uniforms: { uTravel: { value: 0 }, uLen: { value: 1 }, uAmount: { value: 0 }, uColor: { value: new THREE.Color('#dfe9ff') } },
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
-  });
-  const lines = new THREE.Mesh(g, mat);
-  lines.frustumCulled = false;
-  lines.visible = false;
-  lines.renderOrder = 2;
-  const tint = new THREE.Color();
-  return {
-    lines,
-    // white, with a touch of the ship's colour (brighter than white at the
-    // head, so the nearest catch the bloom)
-    setTint(color) {
-      tint.set(color);
-      mat.uniforms.uColor.value.set('#ffffff').lerp(tint, 0.35).multiplyScalar(1.5);
-    },
-    update(dt, speed, amount) {
-      lines.visible = amount > 0.01;
-      if (!lines.visible) return;
-      const u = mat.uniforms;
-      u.uAmount.value = amount;
-      u.uTravel.value += speed * dt * 2.2;
-      u.uLen.value = (0.4 + speed * 0.13) * (0.4 + 0.8 * amount);
-    },
-  };
-}
-
-// The moment a boost lights: a ring of the engines' light bursting out
-// behind the ship, square to its line of flight, rippling (the cruiser's
-// swirls, like a portal's edge), gone in half a second.
-const BURST_FRAG = `
-uniform vec3 uColor;
-uniform float uAge;
-uniform float uSwirl;
-varying vec2 vUv;
-void main() {
-  vec2 c = vUv * 2.0 - 1.0;
-  float r = length(c);
-  float a = atan(c.y, c.x);
-  float grow = 1.0 - (1.0 - uAge) * (1.0 - uAge);
-  float front = 0.25 + 0.7 * grow;
-  float wobble = uSwirl * 0.03 * sin(a * 7.0 + r * 18.0 - uAge * 14.0);
-  float d = (r - front + wobble) / (0.03 + 0.05 * uAge);
-  float band = exp(-d * d);
-  // a flash at the nozzles (the cruiser's turning, like a portal opening)
-  float spiral = mix(1.0, 0.5 + 0.5 * sin(a * 3.0 + r * 16.0 - uAge * 12.0), uSwirl);
-  float inner = exp(-r * r * 14.0) * (1.0 - grow) * 0.5 * spiral;
-  float fade = (1.0 - uAge) * (1.0 - uAge);
-  // white-hot along the crest of the ring, the engines' colour either side
-  vec3 col = uColor * (band + inner) + vec3(1.6) * band * band * band * band;
-  gl_FragColor = vec4(col * fade * step(r, 1.0), 1.0);
-}`;
-function boostBurst() {
-  const mat = new THREE.ShaderMaterial({
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: BURST_FRAG,
-    uniforms: { uColor: { value: new THREE.Color() }, uAge: { value: 0 }, uSwirl: { value: 0 } },
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
-    forceSinglePass: true, // (added light on a flat plane: one pass draws the same)
-  });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
-  mesh.visible = false;
-  mesh.frustumCulled = false;
-  let age = 1;
-  const LIFE = 0.55;
-  return {
-    mesh,
-    // on the ship (its pivot, so it pitches and banks with it), at the
-    // middle of its engines (in the pivot's units, nose toward −z)
-    fire(pivot, at, color, swirl) {
-      age = 0;
-      pivot.add(mesh);
-      mesh.position.copy(at);
-      mat.uniforms.uColor.value.set(color).multiplyScalar(2.6);
-      mat.uniforms.uSwirl.value = swirl;
-      mesh.visible = true;
-    },
-    // it drifts back from the engines a little as it grows
-    update(dt) {
-      if (!mesh.visible) return false;
-      age += dt / LIFE;
-      if (age >= 1) return (this.clear(), false);
-      mat.uniforms.uAge.value = age;
-      mesh.scale.setScalar(0.18 + age * 0.5);
-      mesh.position.z += dt * 0.5;
-      return true;
-    },
-    // off the ship (before it's changed or thrown away, which would take this with it)
-    clear() {
-      mesh.visible = false;
-      mesh.removeFromParent();
-    },
-    dispose() {
-      mesh.geometry.dispose();
-      mat.dispose();
-    },
-  };
-}
 
 export async function create(canvas, ctx) {
   const { reduced } = ctx;
@@ -562,7 +391,7 @@ export async function create(canvas, ctx) {
     plumes = [];
     if (!kind) return;
     const look = PLUME[kind] ?? PLUME.falcon;
-    streak.setTint(plumeColor());
+    speedFx.setTint(plumeColor());
     plumes = engines.map((at) => {
       // (under the ship: no longer than 0.6 of it, no brighter than its lit side)
       const trail = createTrail(capPlume(look));
@@ -604,25 +433,23 @@ export async function create(canvas, ctx) {
   };
   // a boost lighting: the burst at the engines, a flare of the bloom and a
   // kick of the camera's lens (not with reduced motion)
-  const burst = boostBurst();
+  const burst = createBoostBurst();
   const ignite = () => {
     const m = state.model;
     if (reduced || !m || !plumes.length) return;
-    const mid = new THREE.Vector3();
-    for (const pl of plumes) mid.add(pl.at);
-    mid.divideScalar(plumes.length);
-    mid.z += 0.02;
-    burst.fire(m.pivot, mid, plumeColor(), state.kind === 'cruiser' ? 1 : 0);
-    state.flare = Math.max(state.flare, 1.5);
-    state.kick = 1;
+    burst.fire(m.pivot, engineMiddle(plumes), plumeColor(), state.kind === 'cruiser' ? 1 : 0);
   };
   const pulse = new THREE.Mesh(new THREE.RingGeometry(0.97, 1, 128), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
   pulse.rotation.x = -Math.PI / 2;
   pulse.visible = false;
   map.add(pulse);
   let pulseAt = null; // { id, age }
-  const streak = streaks(rand);
-  camera.add(streak.lines);
+  // how fast feels (lib/flight/speedFeel.js, the galaxy's too): the boost,
+  // super speed and the drop out of it read off the speed into one look, and
+  // what rides with the camera drawn from it (lib/three/speedFx.js)
+  const speedFeel = createSpeedFeel();
+  const speedFx = createSpeedFx({ small: device().tier !== 'high' || Math.min(window.innerWidth, window.innerHeight) < 600, rand });
+  camera.add(speedFx.group);
 
   // shots: a few glowing bolts, flown by lib/combat/flight/guns.js
   const boltGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.6, 6).rotateX(Math.PI / 2); // (long: they're quick)
@@ -2118,7 +1945,7 @@ export async function create(canvas, ctx) {
     const heavy = arsenalOf(state.kind).heavy;
     rounds.setColor(heavy);
     const look = PLUME[state.kind] ?? PLUME.falcon;
-    streak.setTint(plumeColor());
+    speedFx.setTint(plumeColor());
     for (const pl of plumes) pl.trail.setColors(plumeColor(), look.core);
   };
   // What the ship does, from what's fitted, the tune, the skills and its
@@ -3116,6 +2943,7 @@ export async function create(canvas, ctx) {
     if (solid.ship) Object.assign(state.crash, { kind: 'ship', ship: true, centre: [...solid.at] });
     state.auto = state.arrived = state.pending = null;
     state.boosting = false;
+    speedFeel.reset();
     state.interdicted = false;
     burst.clear();
     engine?.set({ speed: 0, boost: false, on: false });
@@ -3167,6 +2995,7 @@ export async function create(canvas, ctx) {
     };
     state.auto = state.arrived = state.pending = null;
     state.boosting = false;
+    speedFeel.reset();
     burst.clear();
     hunters?.clear();
     meteors.clear();
@@ -4299,15 +4128,16 @@ export async function create(canvas, ctx) {
       well?.set(0);
     }
 
-    // a burst of speed
-    const boosting = input.boost && input.throttle > 0 && ship.speed > SHIP.cruise * 0.7;
-    if (boosting && !state.boosting) {
+    // a burst of speed, super speed and the drop back out (lib/flight/speedFeel.js:
+    // its streak is the boost's, as it always was, for the engines and the crew)
+    const look = speedFeel.step({ speed: ship.speed, cruise: SHIP.cruise, boost: SHIP.boost, top: (state.flySpace.pulse ?? SHIP.pulse) * OVERDRIVE, pressing: Boolean(input.boost) && input.throttle > 0, dt, reduced });
+    if (look.lit) {
       emit({ type: 'boost', first: state.boosts++ === 0 });
       ignite();
     }
-    state.boosting = boosting;
-    const want = !reduced && ship.speed > SHIP.cruise + 0.2 ? clamp01((ship.speed - SHIP.cruise) / (SHIP.boost - SHIP.cruise)) : 0;
-    state.streak += (want - state.streak) * clamp01(dt * 4);
+    feltBy(look, state);
+    state.boosting = Boolean(input.boost) && input.throttle > 0 && ship.speed > SHIP.cruise * 0.7;
+    state.streak = look.rush;
 
     // at a universe: arriving, and leaving
     const target = state.auto?.id;
@@ -4392,6 +4222,7 @@ export async function create(canvas, ctx) {
         Math.abs(ship.rollRate || 0) > 0.002 ||
         Math.abs(ship.lean || 0) > 0.002 ||
         state.streak > 0.01 ||
+        speedFeel.look.warp > 0.01 ||
         state.lock ||
         camQ.angleTo(shipQ) > 0.002 ||
         apart(state.bias[0], state.bias[1], state.bias[2], 0, 0, 0) > 0.001,
@@ -4461,6 +4292,7 @@ export async function create(canvas, ctx) {
     }
     state.streak = 0;
     state.boosting = false;
+    speedFeel.reset();
     state.lock = null;
     state.lockTarget = null;
     state.lead = null;
@@ -4482,6 +4314,7 @@ export async function create(canvas, ctx) {
     state.ship = { ...state.ship, speed: 0, vy: 0, lift: 0, rate: 0, tipRate: 0, rollRate: 0 };
     state.streak = 0;
     state.boosting = false;
+    speedFeel.reset();
     engine?.set({ speed: 0, boost: false, on: false });
     props.onOpen(to);
     return true;
@@ -4737,8 +4570,8 @@ export async function create(canvas, ctx) {
   const halfTan = () => Math.tan((camera.fov * Math.PI) / 360);
   let exposure = 1;
   const finish = (dt) => {
-    post.grain(grainFor({ rush: state.streak, reduced }) * video.grain);
-    ownLook.aberration = aberrationFor({ rush: state.streak, hit: state.hurt, tier });
+    post.grain(grainFor({ rush: speedFeel.look.blur, reduced }) * video.grain);
+    ownLook.aberration = aberrationFor({ rush: speedFeel.look.blur, hit: state.hurt, tier });
     post.aberration(mixPost(ownLook, powerLook, mixedLook).aberration * video.aberration);
     let share = 0;
     const s = state.ship;
@@ -5025,14 +4858,15 @@ export async function create(canvas, ctx) {
       camera.rotateX(cab.look.pitch * state.cabK);
       camera.updateMatrixWorld();
     }
-    // boosting, the lens widens (so the speed shows at the edges), with a
-    // kick as a boost lights; the cockpit's lens is the intro's, wider (and on
-    // foot, a person's); and going in after the ship into the Maw, it widens
-    // as it goes
+    // boosting, the lens widens (so the speed shows at the edges), more in
+    // super speed and pulled in a moment dropping out of it (the feel's,
+    // lib/flight/speedFeel.js, the galaxy's too), with a kick as a boost
+    // lights; the cockpit's lens is the intro's, wider (and on foot, a
+    // person's); and going in after the ship into the Maw, it widens as it goes
     const baseWant = onFoot() ? FOOT_FOV : flying() && state.view === 'cockpit' ? cabFov() : FOV;
     state.fovBase += (baseWant - state.fovBase) * (reduced ? 1 : 1 - Math.exp(-dt * 5));
     const plunging = state.crash?.swallow ? plungeAt(state.crash.age) : 0;
-    const fov = state.fovBase + (reduced || !flying() || onFoot() || state.view === 'map' ? 0 : 8 * state.streak ** 1.4 + 4 * state.kick * (1 - state.kick * 0.5) + 18 * plunging ** 2);
+    const fov = state.fovBase + (reduced || !flying() || onFoot() || state.view === 'map' ? 0 : speedFeel.look.fov + 4 * state.kick * (1 - state.kick * 0.5) + 18 * plunging ** 2);
     if (Math.abs(camera.fov - fov) > 0.005) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
@@ -5096,21 +4930,21 @@ export async function create(canvas, ctx) {
     }
     const adventuring = adventure(dt, t);
 
-    // (the streaks' speed tops out at the boost's: at the pulse drive's
-    // they'd be a wall; and none in the map view, which isn't the ship's)
-    streak.update(dt, state.ship ? Math.min(Math.abs(state.ship.speed), STREAK_SPEED) : 0, state.view === 'map' ? 0 : state.streak);
+    // (none in the map view, which isn't the ship's)
+    speedFx.update(dt, speedFeel.look, { shown: state.view !== 'map' && flying() && !onFoot() });
     const bursting = burst.update(dt);
     // a supernova going: its flash lights the whole sky a moment
     const novaBusy = novae.update(t, dt, camera);
     const nova = novaBusy ? novae.nova() : null;
     if (nova && nova.k > 0.6 && !reduced) state.flare = Math.max(state.flare, 1 + nova.k * 0.6);
-    if (!reduced && flying() && state.view === 'cockpit' && state.streak > 0.001) {
+    const blur = speedFeel.look.blur;
+    if (!reduced && flying() && state.view === 'cockpit' && blur > 0.001) {
       // from the pilot's seat: out from the middle of the view
-      post.rush(state.streak * 0.8, (state.rect.x + state.rect.w / 2) / size.w, 1 - (state.rect.y + state.rect.h / 2) / size.h);
-    } else if (!reduced && flying() && state.view === 'chase' && state.streak > 0.001 && state.model) {
+      post.rush(blur * 0.8, (state.rect.x + state.rect.w / 2) / size.w, 1 - (state.rect.y + state.rect.h / 2) / size.h);
+    } else if (!reduced && flying() && state.view === 'chase' && blur > 0.001 && state.model) {
       // out from the ship, where it is on the canvas
       state.model.group.getWorldPosition(v).project(camera);
-      post.rush(state.streak, (v.x + 1) / 2, (v.y + 1) / 2);
+      post.rush(blur, (v.x + 1) / 2, (v.y + 1) / 2);
     } else post.rush(0);
     // the orbits fade while you fly down among them (edge-on they'd be stripes)
     const ringsWant = flying() && state.view !== 'map' ? 0.012 : 0.05;
@@ -5236,7 +5070,7 @@ export async function create(canvas, ctx) {
     if (state.dive) return state.dive.generated || now - state.dive.start < DIVE_MS; // then the page takes over
     if (state.crash?.through) return true; // the crater glows on while the page washes out
     if (props.frozen) return false;
-    return !still() || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || bursting || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || cabWas !== state.cabK || Math.abs(state.fovBase - baseWant) > 0.01 || pulseAt || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.yawTo !== null || state.blend) || landing.fading();
+    return !still() || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || bursting || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || cabWas !== state.cabK || Math.abs(state.fovBase - baseWant) > 0.01 || pulseAt || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.yawTo !== null || state.blend) || landing.fading();
   }
 
   // ── Keys, while flying ──
@@ -5721,6 +5555,7 @@ export async function create(canvas, ctx) {
     state.lockTarget = null;
     state.streak = 0;
     state.boosting = false;
+    speedFeel.reset();
     hunters?.clear();
     meteors.clear();
     mines.clear();
@@ -6250,6 +6085,7 @@ export async function create(canvas, ctx) {
       novae.dispose();
       burst.clear();
       burst.dispose();
+      speedFx.dispose();
       traffic?.dispose();
       engines.dispose();
       podMark.geometry.dispose();

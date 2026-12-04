@@ -473,12 +473,16 @@ const FINAL = {
         }
       }
       if (uRush > 0.001) {
-        // a few taps back toward the ship, more smeared the further out
+        // a few taps back toward the ship, more smeared the further out; each
+        // pixel's set off along the way by the blue noise, moved each frame,
+        // so at speed they smear into one streak and not five copies of the
+        // picture stepped apart (the stars' beads, a planet's ripples)
         vec2 d = uv - uCenter;
         float k = uRush * smoothstep(0.1, 0.75, length(d * vec2(uAspect, 1.0)));
+        float j = noise(uFrame + vec2(41.0, 7.0));
         vec3 acc = lin;
-        for (int i = 1; i <= 5; i++) acc += scene(uv - d * (k * 0.011 * float(i)));
-        lin = acc / 6.0;
+        for (int i = 1; i <= 6; i++) acc += scene(uv - d * (k * 0.0094 * (float(i) - j)));
+        lin = acc / 7.0;
       }
       lin *= uExposure;
       // grain: on the light, before the tone map, moving each frame
