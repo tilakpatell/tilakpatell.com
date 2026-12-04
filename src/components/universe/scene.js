@@ -150,7 +150,7 @@ import { worthOf } from './explore/values';
 import { placeMarket, stationFor } from './market/trade';
 import { parseSectorKey, parseSpaceId, sectorAt } from '../../lib/space/address.js';
 import { rowAt } from '../expanse/shared/gen';
-import { HYPER, destinationById, hyperState, parkFor, riftExit } from './nav';
+import { HYPER, destinationById, hyperState, parkFor, riftExit, wayHome as wayHomeOf } from './nav';
 import { pilotId } from './pilotGoal';
 import { FACTIONS, HUNTER_KINDS, NAMES, createHunters } from './hunters';
 import { ION, shipVelocity } from './hunterRules';
@@ -4372,6 +4372,8 @@ export async function create(canvas, ctx) {
   // comes out, the hunters and the traffic left behind. A trip to the portal
   // is done there (the page takes a trip on through it on from here); a
   // trip anywhere else that went through it is dropped
+  // The way home from a pocket of space, for the HUD's mark and U (nav.js's wayHome: in the Curve, its portal home); none on foot
+  const wayHome = () => (onFoot() ? null : wayHomeOf(state.ship));
   const portalThrough = (id, out = transit(state.ship, id)) => {
     if (!out) return;
     const then = state.then;
@@ -5589,6 +5591,12 @@ export async function create(canvas, ctx) {
       portalGun();
       return;
     }
+    if (key === 'u' && wayHome()) {
+      // the way home out of a pocket of space (the Curve): to its portal and through, as U is the gate home in the galaxy
+      e.preventDefault();
+      if (!e.repeat) travel(wayHome());
+      return;
+    }
     if (key === 'm') {
       // the nav map (the page opens it); from the whole map in 3D, back to the ship
       heard();
@@ -6463,6 +6471,8 @@ export async function create(canvas, ctx) {
     travel(id, drive) {
       return travel(id, drive);
     },
+    // the way home from where the ship is (the HUD's mark and U: wayHome above), or null in the universe's own space
+    wayHome,
     // the nav map's helm (chart/helm.js): the ship driven across the chart is put where it stopped, as a jump
     // puts it. Never while it's jammed, down, on foot or mid-jump (the helm asks first: helmCan), nor into
     // anything solid (pushed out level from its middle, ship.js's clearPark); gone far, what was after it is
