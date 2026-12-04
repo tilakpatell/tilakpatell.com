@@ -23,19 +23,18 @@ function walk(dir, out = []) {
   return out;
 }
 
-// A folder's files, read once: every relative import under src asks twice
-// (a disk that minds case and one that doesn't), and reading each afresh
-// took the walk past the test's 5 s on a busy runner. null: no such folder.
+// (each folder read once, and each name's kind: two reads a folder for every import walked the disk
+// tens of thousands of times, near the five seconds a test has on a busy CI runner)
 const listed = new Map();
-function filesIn(dir) {
+function namesIn(dir) {
   if (!listed.has(dir)) {
-    let names = null;
+    let entries = null;
     try {
-      names = readdirSync(dir).filter((n) => statSync(join(dir, n)).isFile());
+      entries = readdirSync(dir, { withFileTypes: true }).map((e) => ({ name: e.name, file: e.isFile() || (e.isSymbolicLink() && statSync(join(dir, e.name)).isFile()) }));
     } catch {
-      names = null;
+      entries = null;
     }
-    listed.set(dir, names);
+    listed.set(dir, entries);
   }
   return listed.get(dir);
 }
@@ -45,10 +44,10 @@ function find(specifier, from, caseBlind) {
   const want = resolve(dirname(from), specifier.replace(/\?.*$/, ''));
   const dir = dirname(want);
   const name = caseBlind ? basename(want).toLowerCase() : basename(want);
-  const names = filesIn(dir);
+  const names = namesIn(dir);
   if (!names) return null;
   for (const ext of EXTENSIONS) {
-    const hit = names.find((n) => (caseBlind ? n.toLowerCase() : n) === name + ext);
+    const hit = names.find((n) => (caseBlind ? n.name.toLowerCase() : n.name) === name + ext && n.file)?.name;
     if (hit) return join(dir, hit);
   }
   return null;

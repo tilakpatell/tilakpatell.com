@@ -51,4 +51,19 @@ describe('the camera behind you', () => {
   it('is open air without a world', () => {
     expect(behindOf(eye, f, u).room).toBeCloseTo(Math.hypot(BEHIND.foot.back, BEHIND.foot.up));
   });
+
+  it('on a broom, stops short of the air’s towers and boxes, at their height only', () => {
+    const at = [0, 30, 0];
+    const free = behindOf(at, f, u, flat, BEHIND.ride).room;
+    // (a tower 2 m behind the rider, 40 m tall: the camera stays this side of it)
+    const tower = behindOf(at, f, u, { ...flat, solids: [{ x: 0, z: 3, r: 1, y0: 0, y1: 40 }] }, BEHIND.ride);
+    expect(tower.pos[2]).toBeLessThan(2);
+    expect(tower.room).toBeLessThan(free);
+    // (a turned box and a plain one, the same)
+    expect(behindOf(at, f, u, { ...flat, solids: [{ x: 0, z: 3, w: 4, d: 1, turn: 0.3, y0: 0, y1: 40 }] }, BEHIND.ride).room).toBeLessThan(free);
+    expect(behindOf(at, f, u, { ...flat, solids: [{ x0: -2, x1: 2, z0: 2.5, z1: 3.5, y0: 0, y1: 40 }] }, BEHIND.ride).room).toBeLessThan(free);
+    // (flown over its top, or under a cone's point gone narrow, it is open air)
+    expect(behindOf(at, f, u, { ...flat, solids: [{ x: 0, z: 3, r: 1, y0: 0, y1: 20 }] }, BEHIND.ride).room).toBeCloseTo(free);
+    expect(behindOf(at, f, u, { ...flat, solids: [{ x: 3, z: 3, r: 1, y0: 0, y1: 25, cone: 6 }] }, BEHIND.ride).room).toBeCloseTo(free);
+  });
 });

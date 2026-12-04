@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { weatherAt } from './weather';
 import { ARRIVE, DAY, HOUR, dayOf, daylight, hourOf, keyLight, light, moonAt, newClock, parseAt, setHour, shadeOf, skyColour, step, strikes, sunAt, windowsAt } from './clock';
 
 // ride the clock a world day at a frame a second
@@ -163,5 +164,47 @@ describe('the castle’s windows and the bell', () => {
       c = next;
     }
     expect(n).toBe(24);
+  });
+});
+
+// The light on the grounds a tenth of a real second (a tenth of a world
+// minute) after the last, over two world days at a week of the autumn and
+// one of the winter, with the weather: nothing a person sees may step.
+describe('the day without a jump', () => {
+  const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const seen = (h, week, day) => {
+    const l = light(h, { week, day, weather: weatherAt({ week, day, hour: h }) });
+    const k = keyLight(l);
+    return { lit: k.colour.map((c) => c * k.intensity), shade: shadeOf(l, k), sky: skyColour(l), fog: l.fog.colour, stars: l.stars, exposure: l.exposure, windows: l.windows, cloud: l.cloud };
+  };
+  const steps = (week) => {
+    let worst = { d: 0 };
+    let was = null;
+    for (let t = 0; t < 48; t += 1 / 600) {
+      const now = seen(t % 24, week, Math.floor(t / 24));
+      if (was)
+        for (const key of Object.keys(now)) {
+          const a = [now[key]].flat();
+          const b = [was[key]].flat();
+          for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > worst.d) worst = { d: Math.abs(a[i] - b[i]), key, at: t };
+        }
+      was = now;
+    }
+    return worst;
+  };
+  it('hands the light from the sun to the moon at dusk, and back at dawn, from nothing', () => {
+    // (the key’s strength itself, either side of the hand-over)
+    for (const week of [1, 8]) {
+      const { set, rise } = daylight(week);
+      for (const near of [set, rise])
+        for (let h = near - 0.6; h < near + 0.6; h += 1 / 600) {
+          const a = keyLight(light(h, { week }));
+          const b = keyLight(light(h + 1 / 600, { week }));
+          expect(Math.abs(lum(a.colour) * a.intensity - lum(b.colour) * b.intensity)).toBeLessThan(0.01);
+        }
+    }
+  });
+  it('moves the lit colour, the shade, the sky, the haze, the stars, the eye and the windows by less than a hundredth a step', () => {
+    for (const week of [1, 8]) expect(steps(week).d).toBeLessThan(0.01);
   });
 });
