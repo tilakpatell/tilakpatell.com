@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DUEL, FOE, FOE_LINES, duelBot, newDuel, result, stepDuel } from './duel';
 import { SHIELD, spellById } from './spells';
+import { modsOf } from './arts';
 
 const DT = 1 / 60;
 function run(d, input, until = 120) {
@@ -171,5 +172,16 @@ describe('the found spells at the club', () => {
     d = stepDuel(d, { cast: 'nocticula' }, DT);
     const { d: end } = run(d, {}, 2);
     expect(result(end)).toMatchObject({ won: true, dark: true });
+  });
+});
+
+describe('a house at the club', () => {
+  it('Gryffindor is up again sooner after a Stupefy', () => {
+    const down = (mods) => {
+      const d = stepDuel({ ...newDuel({ seed: 1, mods }), foe: { ...newDuel().foe, next: 1e9 }, bolts: [{ spell: 'stupefy', x: 0.6, dir: -1, owner: 'foe', back: false }] }, {}, DT);
+      return d.ev.find((e) => e.type === 'knockdown')?.for;
+    };
+    expect(down({ you: modsOf('gryffindor') })).toBeCloseTo(DUEL.between * 0.55);
+    expect(down({})).toBe(DUEL.between);
   });
 });

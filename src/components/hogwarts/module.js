@@ -242,7 +242,7 @@ export default {
     const mine = new Set(scene.children);
     const wand = createWand({ rt, scene, camera, house, houseName: school.house, floorAt, tell, feel, learnt: school.learnt });
     const carried = new Set(scene.children.filter((o) => !mine.has(o)));
-    const grimoire = createGrimoire({ rt, saves: rt.saves, tell, wand, room: () => rooms.room, where: () => ({ room: rooms.id ?? null, x: walker.state.x, z: walker.state.z, lit: Boolean(wand.state().lit) }), hours }); // (the spells you find: play/grimoire.js)
+    const grimoire = createGrimoire({ rt, saves: rt.saves, tell, wand, room: () => rooms.room, where: () => ({ room: rooms.id ?? null, x: walker.state.x, z: walker.state.z, lit: Boolean(wand.state().lit) }), hours, scene, camera, feel, cards: () => air, others: () => others, house: () => school.house }); // (the spells you find, and duels: play/grimoire.js)
     wand.place(practiceSet({ at: start.at, yaw: start.yaw, floorAt, house, rt }));
     const marks = createLandmarkPlay({ grounds, wand, walker, feel, tell, houseOf: () => school.house ?? arrival.save.house ?? 'gryffindor', makeStone: () => makeProp('stone', { house, rt }), floorAt });
 

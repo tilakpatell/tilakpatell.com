@@ -74,6 +74,11 @@ export const PATHS = [
   { id: 'forest', width: 2, points: [[-262, -232], [-300, -252], [-338, -272], [-382, -300], [-420, -320], [-450, -330]] },
   { id: 'road', width: 4.2, points: [[214, -228], [262, -268], [318, -312], [384, -354], [448, -400], [506, -438], [536, -470], [572, -524], [612, -572], [646, -604], [664, -620]] },
   { id: 'castle-north', width: 2.6, points: [[-60, -128], [-30, -128], [10, -122], [60, -116], [96, -106]] },
+  // (inside the walls, the courtyard’s flagged ways: the Grand Staircase’s door to the fountain, round the
+  // fountain, and on to the cloister; flagged by the castle, world/castle/parts.js’s paving, the grass kept off them)
+  { id: 'courtyard', width: 3.2, points: [[16.5, -24.5], [28, -36], [39.6, -47.6]] },
+  { id: 'fountain', width: 3.6, points: [[44.0, -45.75], [46.39, -46.23], [48.42, -47.58], [49.77, -49.61], [50.25, -52.0], [49.77, -54.39], [48.42, -56.42], [46.39, -57.77], [44.0, -58.25], [41.61, -57.77], [39.58, -56.42], [38.23, -54.39], [37.75, -52.0], [38.23, -49.61], [39.58, -47.58], [41.61, -46.23], [44.0, -45.75]] },
+  { id: 'cloister', width: 3, points: [[48.4, -56.4], [60, -66], [72.5, -74]] },
 ];
 
 // The levelled places: [x, z] or a polygon’s middle, how far round it is

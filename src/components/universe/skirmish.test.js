@@ -343,6 +343,81 @@ describe('its hunters, hit on their hulls', () => {
   });
 });
 
+describe('their shots at each other, landed on hulls', () => {
+  // every ship a flat plate, 0.6 of its length wide and 0.02 thick
+  const plate = (() => {
+    const [x, y, z] = [0.3, 0.01, 0.5];
+    const p = [];
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) p.push(sx * x, sy * y, sz * z);
+    return hullFromTriangles(new Float32Array(p), new Uint32Array([0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3]));
+  })();
+  const hulls = { get: () => plate };
+
+  it('a hunter’s target answers a bolt by its ball, and puts the hit on its plating', () => {
+    const sk = fresh(3, { hulls });
+    const h = sk.hunt.live[0];
+    Object.assign(h.pos, { x: 60, y: 9, z: 40 });
+    Object.assign(h.prev, h.pos);
+    Object.assign(h.vel, { x: 0, y: 0, z: 10 });
+    h.bank = 0;
+    const t = sk.hunt.targets.find((o) => o.id === h.id);
+    const r = hitRadius(h.type);
+    // across it, over its back: inside the ball, off the plate
+    const over = h.type.size * 0.5;
+    const on = t.meet({ x: 58, y: 9 + over, z: 40 }, { x: 62, y: 9 + over, z: 40 }, r);
+    expect(on.at.y).toBeCloseTo(9 + 0.01 * h.type.size, 4); // (on its top, under the bolt)
+    expect(on.normal[1]).toBeGreaterThan(0.9);
+    // outside the ball: a miss, whatever the hull
+    expect(t.meet({ x: 58, y: 9 + r * 1.2, z: 40 }, { x: 62, y: 9 + r * 1.2, z: 40 }, r)).toBeNull();
+    // and with no hull, a hit with nowhere to put it
+    const bare = fresh(3);
+    const g = bare.hunt.live[0];
+    const tb = bare.hunt.targets.find((o) => o.id === g.id);
+    expect(tb.meet({ x: g.pos.x - 2, y: g.pos.y, z: g.pos.z }, { x: g.pos.x + 2, y: g.pos.y, z: g.pos.z }, r)).toEqual({ at: null, normal: null });
+  });
+
+  it('flashes on an escort where a shot it lived through landed, and on the freighter', () => {
+    const sk = fresh(5, { hulls });
+    const w = sk.wing.live[0];
+    w.vel.x = 0;
+    w.vel.y = 0;
+    w.vel.z = 10;
+    w.bank = 0;
+    Object.assign(w.prev, w.pos);
+    // down onto its back, a little off its middle (inside the fight's ball)
+    Object.assign(sk.shots[0], { on: true, x: w.pos.x + 0.05, y: w.pos.y + 1, z: w.pos.z, vx: 0, vy: -60, vz: 0, life: 1, faction: 'empire' });
+    sk.update(1 / 30);
+    expect(sk.sparks.length).toBeGreaterThanOrEqual(1);
+    const s = sk.sparks.find((e) => e.size === w.type.size);
+    expect(s.normal[1]).toBeGreaterThan(0.9);
+    expect(Math.abs(s.at.y - w.pos.y)).toBeLessThan(0.05 + 10 / 30); // (on the plate, wherever it has flown to this frame)
+    // the freighter: a laser across it
+    const f = sk.freighter;
+    const m = sk.hunt.lasers[sk.hunt.lasers.length - 1];
+    Object.assign(m, { on: true, x: f.x - 2, y: f.y + 0.4, z: f.z, vx: 60, vy: 0, vz: 0, life: 1, at: 'you', faction: 'empire' });
+    sk.update(1 / 30);
+    const got = sk.sparks.filter((e) => e.size > 1);
+    expect(got).toHaveLength(1);
+    expect(Math.hypot(got[0].at.x - f.x, got[0].at.y - f.y, got[0].at.z - f.z)).toBeLessThan(1.8); // (on its hull: within its length of its middle)
+  });
+
+  it('says where the bolt was with no hull to put it on', () => {
+    const sk = fresh(5);
+    const w = sk.wing.live[0];
+    Object.assign(sk.shots[0], { on: true, x: w.pos.x - 2, y: w.pos.y, z: w.pos.z, vx: 60, vy: 0, vz: 0, life: 1, faction: 'empire' });
+    w.vel.x = 0;
+    w.vel.y = 0;
+    w.vel.z = 0;
+    sk.update(1 / 30);
+    const s = sk.sparks.find((e) => e.size === w.type.size);
+    expect(s.normal).toBeNull();
+    expect(s.at.x).toBeCloseTo(w.pos.x, 1);
+    // and they are that frame’s only: gone by the next
+    sk.update(1 / 30);
+    expect(sk.sparks.filter((e) => e.size === w.type.size && e.normal === null && Math.abs(e.at.x - s.at.x) < 1e-9)).toEqual([]);
+  });
+});
+
 describe('placeAt', () => {
   it('puts a skirmish within 200 of a node of the lanes and clear of everything solid, for every node', () => {
     for (const node of NODES) {
