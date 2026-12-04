@@ -24,8 +24,8 @@
 // that should have finished a hunter takes it off the sky at once, without
 // waiting to hear (it's back if its pilot says otherwise).
 //
-// createPilots(parent, { T, colors, here, fleet, kinds }) → { update(dt, now, client, view),
-//   hit(from, to, damage) → { id, at, size } (a pilot) or { id, hunter, kind,
+// createPilots(parent, { T, colors, here, fleet, kinds, hulls }) → { update(dt, now, client, view),
+//   hit(from, to, damage) → { id, at, size, normal? } (a pilot) or { id, hunter, kind,
 //   at, size, down } (one of the hunters after pilot `id`), targets, mates
 //   (your allies in view: { id, name, at }, for the HUD's markers at the
 //   edge), count, chart, at(id), pose(id), dispose(), bodies (shipHits.js's:
@@ -61,6 +61,10 @@ import { paintById } from '../paint';
 import { PARTS_SLOTS, STOCK, STOCK_LOADOUT, partById } from '../outfit';
 import { SHIP } from '../ship';
 import { sweptHit } from '../targeting';
+import { grazeRadius } from '../../../lib/combat/contact';
+import { grazeHit } from '../../../lib/combat/hulls';
+import { drawnPose } from '../../../lib/three/drawnHull';
+import { createPilotHulls } from './pilotHulls';
 import { hitRadius } from '../hunterRules';
 import { PARKED } from '../foot';
 import { WEAPONS, arsenalOf, byCode, fan } from '../weapons';
@@ -124,7 +128,10 @@ const R = new THREE.Vector3();
 // `here` is the place they're drawn in: the universe map, unless it's one
 // of the galaxy's systems (a function, read each frame: the galaxy's page
 // stays up from one system to the next)
-export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fleet = null, kinds = {} } = {}) {
+export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fleet = null, kinds = {}, hulls = null } = {}) {
+  // (their ships' hit shapes, each made from the ship it is drawn as: pilotHulls.js; `hulls`: the fleet's, hitHulls.js's, for the hunters after them)
+  const shipHulls = createPilotHulls();
+  const POSE = drawnPose(parent, 1);
   const place = typeof here === 'function' ? here : () => here;
   const ships = new Map(); // peer id → { kind, loadout, model, tag, bubble, at, vel, shown, ally }
   // the hunters after the others: `${peer id}:${hunter id}` → { owner, hunter,
@@ -136,6 +143,7 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
   const aim = new THREE.Vector3();
   const takeModel = (kind) => {
     const drawn = kinds[kind]?.model ?? kind; // (drawn as another kind, as hunters.js's are)
+    hulls?.want([drawn]);
     // a built stand-in waiting here gives way once the model is in (as hunters.js's do)
     if (fleet.loaded(drawn) && spare[kind]?.length && !spare[kind][spare[kind].length - 1].model) for (const m of spare[kind].splice(0)) m.dispose();
     const model = spare[kind]?.pop() ?? fleet.make(drawn);
@@ -182,7 +190,10 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
         copy.traverse((o) => (o.userData.shared = true));
         model.dress(copy, { clone: true }); // (its own materials, for its own paint)
         if (!model.mount(copy)) copy.removeFromParent();
-        else sh.under = null; // (sits differently now: measured again)
+        else {
+          sh.under = null; // (sits differently now: measured again)
+          sh.mounted = true; // (and is another shape to hit)
+        }
       });
     }
     let tag = null;
@@ -532,24 +543,47 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
       let hit = null;
       let ghost = null;
       let first = Infinity;
+      // (where its hull has been made, a ship is met on its own plating as it
+      // is drawn, or a hair off it; `at` is there, `normal` the way it faces)
+      const onHull = (r) => ({ at: new THREE.Vector3(r.point[0], r.point[1], r.point[2]), normal: new THREE.Vector3(r.normal[0], r.normal[1], r.normal[2]) });
       for (const [id, sh] of ships) {
         if (!sh.shown || sh.ally || sh.safe) continue;
-        const k = sweptHit(from, to, sh.prev, sh.at, HIT_R);
-        if (k !== null && k < first) {
+        const hull = shipHulls.of(sh);
+        const size = sh.model.group.scale.x;
+        let k = sweptHit(from, to, sh.prev, sh.at, hull ? Math.max(HIT_R, hull.radius * size + grazeRadius(SIZE)) : HIT_R);
+        if (k === null) continue;
+        let r = null;
+        if (hull) {
+          r = grazeHit(hull, drawnPose(sh.model.group, size, POSE, sh.prev), from, to, grazeRadius(SIZE));
+          if (!r) continue;
+          k = r.t;
+        }
+        if (k < first) {
           first = k;
-          hit = { id, at: sh.at.clone(), size: SIZE };
+          hit = { id, at: sh.at.clone(), size: SIZE, ...(r ? onHull(r) : null) };
         }
       }
+      let ghostOn = null;
       for (const g of ghosts.values()) {
         if (clock < g.goneUntil) continue;
-        const k = sweptHit(from, to, g.prev, g.at, hitRadius(g.type));
-        if (k !== null && k < first) {
+        const hull = hulls?.get(g.type.model ?? g.kind) ?? null;
+        let k = sweptHit(from, to, g.prev, g.at, hull ? Math.max(hitRadius(g.type), hull.radius * g.type.size + grazeRadius(g.type.size)) : hitRadius(g.type));
+        if (k === null) continue;
+        let r = null;
+        if (hull) {
+          r = grazeHit(hull, drawnPose(g.model.group, g.type.size, POSE, g.prev), from, to, grazeRadius(g.type.size));
+          if (!r) continue;
+          k = r.t;
+        }
+        if (k < first) {
           first = k;
           ghost = g;
+          ghostOn = r;
         }
       }
       if (!ghost) return hit;
-      return hurtGhost(ghost, damage);
+      const got = hurtGhost(ghost, damage);
+      return ghostOn ? { ...got, ...onHull(ghostOn) } : got;
     },
 
     // everyone here as shipHits.js's bodies: the pilots flying (not parked,
@@ -612,6 +646,7 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
 
     dispose() {
       disposed = true;
+      shipHulls.dispose();
       for (const sh of ships.values()) drop(sh);
       ships.clear();
       for (const [key, g] of ghosts) dropGhost(key, g);

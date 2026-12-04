@@ -9,7 +9,7 @@ describe('whose sector it is', () => {
     const out = jurisdictionAt(4 * SECTOR + 10, 0, -2 * SECTOR);
     expect(out.key).toBe('E:4,-2');
     expect(out.cube).toEqual([4, 0, -2]);
-    expect(out.name).toBe('Sector 4, 0, −2'); // (the Expanse has no names: a sector there is its own number)
+    expect(out.name).toBe('Sector 4, 0, −2'); // (the law says a sector of the Expanse by its own number, a major area's too)
     expect(jurisdictionAt(0, SECTOR, 0).key).toBe('E:0,0,1'); // (a layer up is another sector)
   });
 

@@ -1,8 +1,9 @@
-// A spot on the chart's open plane as somewhere to go. The Expanse has no
-// names of its own on the nav map (it goes on for ever: there's nothing to
-// call it), so the plane itself is what's picked: a click that lands on no
-// place picks the star system of the sector under the hand, and the map
-// times it and sends the ship there like any other generated place. Pure:
+// A spot on the chart's open plane as somewhere to go. The Expanse names
+// only its major areas on the nav map (it goes on for ever: areaMarks.js),
+// so the plane itself is what's picked: a click that lands on no place picks
+// the star system of the sector under the hand, a major area's name the one
+// at its middle, and the map times it and sends the ship there like any
+// other generated place. Pure:
 // the projection, the address and lane 3's ids, never the generator (the
 // scene finds the place: NavMap.jsx's fetchPlace).
 //
@@ -18,6 +19,9 @@
 //   for a point that isn't two finite numbers
 // spotPick(at, marks) → the id of the place a click there picks, or null
 //   (the Core's sector, a sector past what an id can name, no point)
+// spotNear(at, ship) → whether the spot is in the ship's own sector of the
+//   plane: near enough to drive to (NavMap.jsx sends the ship there by the
+//   helm, chart/useHelm.js, and picks a system only for a sector further off)
 // spotRow(id) → the light row of a system the scene hasn't found yet: its
 //   sector for a name, at its sector's middle, so the card and the sight
 //   have something to show while its course is plotted; null for an id
@@ -58,6 +62,13 @@ export function spotPick(at, marks = []) {
     if (!best || d < best.d) best = { id: m.id, d };
   }
   return best ? canonicalPlace(best.id) : canonicalPlace(spaceId([sx, 0, sz], 0));
+}
+
+export function spotNear(at, ship) {
+  if (!Array.isArray(at) || !Number.isFinite(at[0]) || !Number.isFinite(at[2]) || !ship || !Number.isFinite(ship.x) || !Number.isFinite(ship.z)) return false;
+  const [ax, , az] = sectorAt(at[0], 0, at[2]);
+  const [sx, , sz] = sectorAt(ship.x, 0, ship.z);
+  return ax === sx && az === sz;
 }
 
 export function spotRow(id) {

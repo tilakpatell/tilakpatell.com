@@ -24,6 +24,7 @@ import { LINE, dropLayer, newLine, stepLine } from './wafers';
 import { voiceFor } from './voicelines';
 import { sayVoiced } from '../../../lib/voiced';
 import { EMOTES, createEmoteWheel, emotePacket, keepEmote, wheelAngle } from '../../../lib/emote';
+import { VIEW_CODE, VIEW_WORDS } from '../../../lib/viewMode';
 import '../../middleearth/shire/shire.css';
 import '../../middleearth/towns/bree/bree.css';
 import Wardrobe from '../wardrobe/Wardrobe';
@@ -90,6 +91,8 @@ const huntOpen = (p) => p.quests.some((q) => q.id === 'locos' && q.open && !q.do
 const EMOTE_KEY = 'KeyB';
 const isEmoteKey = (e) => e.code === EMOTE_KEY || (!e.code && (e.key === 'b' || e.key === 'B'));
 const EMOTE_NAMES = { wave: 'Wave', cheer: 'Cheer', dance: 'Dance', taunt: 'Taunt', sit: 'Sit' };
+// (hand: how far the camera tilts, behind him and out of his eyes (V), where below its rest is a look up)
+const TILT = { low: 0.08, eyes: -0.75, high: 0.95 };
 const WHEEL_R = 112; // the wheel's reach on screen (px): the pointer this far out is a whole slice
 
 // A line in its speaker's voice while it's up (lib/voiced.js), as useVoiced
@@ -211,6 +214,16 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
   const bubbleRef = useRef(null);
   const say = useCallback((text, bad = false) => setToast(typeof text === 'string' ? { text, bad, at: Date.now() } : { text: text.say, who: text.who, bad, at: Date.now() }), []); // a string, or a SHOUTS line (said in its Rick's voice)
   useSaid(toast?.who, toast?.text); // the Citadel's people, in Rick's voice where it's been made (lib/voiced.js)
+  // V, or its chip: out of Rick's eyes and back, while he walks (lib/viewMode;
+  // the scene blends the camera and stops drawing him)
+  const [first, setFirst] = useState(false);
+  const turnView = useCallback(() => {
+    const s = sim.current;
+    if (!s || s.mode !== 'walk') return;
+    s.first = !s.first;
+    setFirst(s.first);
+    say(VIEW_WORDS[s.first ? 'first' : 'third']);
+  }, [say]);
   useSaid(bubble?.who, bubble?.line); // and whoever you're passing, in theirs (./voicelines.js)
   const timers = useRef(new Set());
   const later = useCallback((fn, ms) => {
@@ -714,7 +727,9 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
           e.preventDefault();
           enter(s.near);
         } else if (k === 'm' || k === 'M') setList((v) => !v);
-        else if ((k === 'c' || k === 'C') && !hasHangar) {
+        else if (e.code === VIEW_CODE) {
+          if (!e.repeat) turnView();
+        } else if ((k === 'c' || k === 'C') && !hasHangar) {
           e.preventDefault();
           s.keys.clear();
           setWardrobe(true);
@@ -744,7 +759,7 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
-  }, [live, near, enter, talkOnward, drop, leaveRoom, leaveHearing, hasHangar]);
+  }, [live, near, enter, talkOnward, drop, leaveRoom, leaveHearing, hasHangar, turnView]);
 
   // ── every frame (the runtime's: the module's draw runs it while live) ──
   const tick = (ms) => {
@@ -766,6 +781,11 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
     const pressed = (b) => pad?.[b] && !before[b];
     const red = p.mood === 'red';
 
+    // out of his eyes (V) the tilt is his look, up as well as down; back
+    // behind him (the key, or a scene's begun) it's the walking camera's again
+    const eyes = Boolean(s.first) && s.mode === 'walk';
+    if (s.eyes && !eyes) s.pitch = Math.max(TILT.low, s.pitch);
+    s.eyes = eyes;
     if (s.mode === 'walk') {
       let fwd = (held('up') ? 1 : 0) - (held('down') ? 1 : 0) - s.stick.y;
       let side = (held('right') ? 1 : 0) - (held('left') ? 1 : 0) + s.stick.x;
@@ -783,15 +803,16 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
       const mv = cameraMove(s.yaw, Math.max(-1, Math.min(1, fwd)), Math.max(-1, Math.min(1, side)));
       s.h = s.where === 'mortytown' ? townWalker.step(s.h, { x: mv.x, z: mv.z, run }, dt) : walkerFor(p.mood).step(s.h, { x: mv.x, z: mv.z, run }, dt, { closed: HANGAR_WALLS });
       if (Math.hypot(mv.x, mv.z) > 0.1) s.moved = true;
-      // boxed in: the camera slides round to where there's room
-      const room = a.suggestYaw;
+      // boxed in: the camera slides round to where there's room (out of his
+      // eyes it's his look, and stays where he puts it)
+      const room = eyes ? null : a.suggestYaw;
       if (room != null && s.t - s.dragAt > 1.4) {
         let d = room - s.yaw;
         d = Math.atan2(Math.sin(d), Math.cos(d));
         s.yaw += d * Math.min(1, dt * 2.2);
         s.roomAt = s.t;
       }
-      if (s.h.speed > 0.5 && s.t - s.dragAt > 1.4 && s.t - (s.roomAt ?? -9) > 1.5) {
+      if (!eyes && s.h.speed > 0.5 && s.t - s.dragAt > 1.4 && s.t - (s.roomAt ?? -9) > 1.5) {
         let d = behindYaw(s.h.face) - s.yaw;
         d = Math.atan2(Math.sin(d), Math.cos(d));
         s.yaw += d * Math.min(1, dt * 1.6);
@@ -1011,6 +1032,7 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
           talking: s.talking,
           camYaw: s.yaw,
           camPitch: s.pitch,
+          first: s.first,
           camDist: touch ? 8 : 7,
           hangarOpen: s.mode === 'escape',
           escapeT: s.escapeT,
@@ -1076,7 +1098,7 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
       const d = drag.current;
       if (!d || d.id !== e.pointerId) return;
       s.yaw -= (e.clientX - d.x) * 0.0065;
-      s.pitch = Math.max(0.08, Math.min(0.95, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' ? 0.004 : 0)));
+      s.pitch = Math.max(s.eyes ? TILT.eyes : TILT.low, Math.min(TILT.high, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' || s.eyes ? 0.004 : 0)));
       d.x = e.clientX;
       d.y = e.clientY;
       s.dragAt = s.t;
@@ -1148,6 +1170,10 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
             <button type="button" className="shire-chip citadel-emote-chip" onPointerDown={emoteDown} onPointerUp={emoteUp} onClick={(e) => e.detail === 0 && pickEmote(sim.current.wheel.choose(sim.current.wheel.last))} aria-haspopup="menu" aria-expanded={wheel.open} title={touch ? 'Tap to emote again; hold for the wheel' : 'Tap B to emote again; hold it for the wheel'}>
               Emote {!touch && <kbd>B</kbd>}
             </button>
+            {/* the view (V): it says the one it's in, and a press goes to the other */}
+            <button type="button" className="shire-chip" onClick={turnView} aria-pressed={first} aria-keyshortcuts="V" aria-label={`View: ${VIEW_WORDS[first ? 'first' : 'third']}`}>
+              {VIEW_WORDS[first ? 'first' : 'third']} {!touch && <kbd>V</kbd>}
+            </button>
             <OtherRicks trav={trav} />
             {herding && (
               <div className="shire-meter" role="meter" aria-label="Mortys back in the pen" aria-valuemin={0} aria-valuemax={HERD.count} aria-valuenow={hud.herd.penned}>
@@ -1207,7 +1233,7 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
         </div>
       )}
 
-      {gl === 'on' && walking && !hud.moved && !here && <p className="shire-hint">{touch ? 'Drag the stick to walk, push it all the way to run. Swipe the view to look round.' : 'W A S D or the arrows to walk, Shift to run. Drag to look round. E to do things, M for the list, B to emote.'}<GuideCue touch={touch} /></p>}
+      {gl === 'on' && walking && !hud.moved && !here && <p className="shire-hint">{touch ? 'Drag the stick to walk, push it all the way to run. Swipe the view to look round.' : 'W A S D or the arrows to walk, Shift to run. Drag to look round. E to do things, M for the list, B to emote, V for Rick’s eyes.'}<GuideCue touch={touch} /></p>}
 
       {node && (mode === 'talk' || inside) && <Convo title={hud.talking === 'council' ? 'Before the Council of Ricks' : 'At Candidate Morty’s booth'} name={SPEAKERS[node.who] ?? ''} node={node} touch={touch} onPick={(i) => talkOnward(i)} onNext={() => talkOnward()} onLeave={hud.talking === 'council' && hud.beat === 'hearing' ? leaveHearing : null} />}
 

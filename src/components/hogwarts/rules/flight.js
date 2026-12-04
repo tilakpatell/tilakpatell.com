@@ -3,22 +3,39 @@
 // flight.js) but slower and gentler: a broom is a stick with a charm on it,
 // not a Viltrumite. W leans you forward and you go, S brakes to a hover,
 // A and D bank you round (the turn is the bank’s: tighter slow than fast),
-// Space climbs, C sinks, Shift is flat out at 90 km/h. There is a ceiling
-// (the Astronomy Tower’s height three times over) that the air thins
-// toward, and a floor that lands you if you come down onto it slowly.
+// Space climbs, C sinks, Shift is flat out at 90 km/h, and a dive gathers
+// speed that a climb gives back. There is a ceiling (well over the
+// Astronomy Tower’s spire) that the air thins toward, and a floor that
+// lands you if you come down onto it slowly where it is flat enough to
+// stand on: the ground, or the flat top of something that stands (a wall
+// walk, a battlemented roof: rules/airspace.js). Too fast into the ground
+// or a wall and you tumble. Past the grounds the wind rises and turns you
+// home (`edge`): never a wall you meet, only a wind you can’t fly into.
 // Pure: the scene reads the rider and the events each step leaves in `ev`.
 //
 // The rider: { p: [x, y, z] (where the broom sits), yaw (forward is
 // (sin, cos)), spd (forward, m/s), vy, bank (radians, right down
 // positive), lean (forward, radians), mode: 'air' | 'ground', tumble
-// (seconds left), roll (the tumble’s spin, for the drawing), ev }.
+// (seconds left), roll (the tumble’s spin, for the drawing), wind (0…1:
+// how far into the edge’s wind), ev }.
 //
 // Input: { fwd (−1…1: W 1, S −1), side (−1…1: A −1, D 1), up, down
 // (0…1: Space, C), boost (Shift) }.
 //
 //   BROOM, mount({ x, y, z, yaw }) → a rider just up off the floor
-//   stepBroom(rider, input, dt, { floorAt, solids }) → rider
-//   hit(rider, dir) → a rider sent tumbling (a Bludger)
+//   stepBroom(rider, input, dt, { floorAt, solids, steep, edge }) → rider
+//     floorAt(x, z, y) → the floor’s height there (the ground, a deck near y)
+//     solids: [{ x, z, r } | { x0, x1, z0, z1 } | { x, z, w, d, turn }], each with
+//       y0, y1 (its foot and its top; open-ended if missing), cone (a taper
+//       over y1 to a point, metres: a spire, a pitched roof) and flat (its
+//       top is somewhere to land); a circle may give `at: [x, z]` for x, z
+//     steep(x, z) → the floor there is no place to land (water, a slope)
+//     edge: { soft, hard } metres from the middle (the larger of |x| and |z|)
+//     glide: a dive gathers speed and a climb gives it back (free flight’s;
+//       the match’s Seekers were tuned without it, rules/quidditch.js)
+//   hit(rider, dir) → a rider sent tumbling (a Bludger, a wall)
+//   settle(rider, gap) → the input that brings a rider gently down from `gap` metres up
+//   edgeOf([x, z], edge) → 0…1, how far into the edge’s wind
 //   velocity(rider) → [x, y, z], forwardOf(yaw)
 
 export const KMH = 1 / 3.6;
@@ -36,8 +53,13 @@ export const BROOM = {
   slowest: 5, // m/s: under this the turn is a hover’s, not a bank’s
   charm: 1.7, // a broom turns tighter than its bank alone would: the charm in it steers too
   lean: 0.35, // radians forward, flat out
-  ceiling: 3 * 60, // the Astronomy Tower is about 60 m from the lawn
-  thin: 20, // metres under the ceiling where the climb fades
+  ceiling: 300, // m over the lake: the Astronomy Tower’s spire is about 200
+  thin: 25, // metres under the ceiling where the climb fades
+  dive: 0.9, // m/s of speed gained a second for each m/s of sink
+  climbCost: 0.3, // and given back climbing over a cruise
+  crash: 11, // m/s straight into a wall past which you tumble
+  slam: 8, // m/s down onto the floor past which you tumble
+  wind: 1.4, // radians a second the edge’s wind turns you, deep in it
   land: 4.5, // m/s: onto the floor slower than this and you land
   clear: 0.5, // the broom never flies lower than this over the floor
   hop: 1.2, // the hop up as you mount
@@ -65,20 +87,35 @@ export function hit(h, dir = null) {
 }
 
 const NONE = { fwd: 0, side: 0, up: 0, down: 0, boost: false };
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function stepBroom(h, input = NONE, dt, { floorAt = () => 0, solids = [] } = {}) {
+// how deep into the edge’s wind a point is: 0 inside `soft`, 1 at `hard`
+export function edgeOf([x, z], edge) {
+  if (!edge) return 0;
+  const m = Math.max(Math.abs(x), Math.abs(z));
+  return clamp((m - edge.soft) / (edge.hard - edge.soft), 0, 1);
+}
+
+// down gently from `gap` metres over the floor: the brake on, a steady
+// sink that eases near the floor, slow enough at the touch to land
+export function settle(h, gap) {
+  return { fwd: h.spd > 2 ? -1 : 0, side: 0, up: 0, down: gap > 8 ? 1 : gap > 2 ? 0.7 : 0.45, boost: false };
+}
+
+export function stepBroom(h, input = NONE, dt, { floorAt = () => 0, solids = [], steep = null, edge = null, glide = false } = {}) {
   let r = { ...h, p: [...h.p], ev: [] };
   let left = dt;
+  const env = { floorAt, solids, steep, edge, glide };
   while (left > 1e-9) {
     const d = Math.min(STEP, left);
     left -= d;
-    r = slice(r, input, d, floorAt, solids);
+    r = slice(r, input, d, env);
     if (r.mode === 'ground') break;
   }
   return r;
 }
 
-function slice(h, input, dt, floorAt, solids) {
+function slice(h, input, dt, { floorAt, solids, steep, edge, glide }) {
   if (h.mode === 'ground') {
     // landed: Space takes you up again; anything else is the play’s (it
     // gets you off)
@@ -104,7 +141,14 @@ function slice(h, input, dt, floorAt, solids) {
   // so under `slowest` it is the hover’s)
   const bank = h.bank + (side * BROOM.bank - h.bank) * Math.min(1, BROOM.bankRate * dt);
   const yawRate = (-G * BROOM.charm * Math.tan(bank)) / Math.max(spd, BROOM.slowest);
-  const yaw = h.yaw + yawRate * dt;
+  let yaw = h.yaw + yawRate * dt;
+  // the edge’s wind: past `soft` it turns you home and holds you back
+  const wind = edgeOf([h.p[0], h.p[2]], edge);
+  if (wind > 0) {
+    const home = wrap(Math.atan2(-h.p[0], -h.p[2]) - yaw);
+    yaw += Math.sign(home) * Math.min(Math.abs(home), BROOM.wind * wind * dt);
+    spd = toward(spd, Math.min(spd, BROOM.top * (1 - 0.6 * wind)), BROOM.brake * wind, dt);
+  }
   const lean = h.lean + ((fwd > 0 ? (i.boost ? 1 : 0.6) : fwd < 0 ? -0.4 : 0) * BROOM.lean - h.lean) * Math.min(1, 3 * dt);
 
   // up and down, the air thinning toward the ceiling
@@ -113,6 +157,9 @@ function slice(h, input, dt, floorAt, solids) {
   if (want > 0) want *= clamp(under / BROOM.thin, 0, 1);
   if (under < 0) want = Math.min(want, under);
   let vy = tumbling ? h.vy - G * 0.35 * dt : toward(h.vy, want, BROOM.vAccel, dt);
+  // gliding, a dive gathers speed (up to flat out) and a climb past a cruise gives it back
+  if (glide && !tumbling && vy < -0.5 && spd > 2) spd = Math.min(Math.max(spd, BROOM.top), spd + -vy * BROOM.dive * dt);
+  else if (glide && !tumbling && vy > 0.5 && spd > BROOM.cruise) spd = Math.max(BROOM.cruise, spd - vy * BROOM.climbCost * dt);
 
   const p = [h.p[0] + Math.sin(yaw) * spd * dt, h.p[1] + vy * dt, h.p[2] + Math.cos(yaw) * spd * dt];
   const ev = [...h.ev];
@@ -120,42 +167,117 @@ function slice(h, input, dt, floorAt, solids) {
   const tumble = Math.max(0, h.tumble - dt);
   if (tumbling && tumble === 0) ev.push('steady');
 
-  // the floor: slow onto it and you land; fast and you skim it
-  const floor = floorAt(p[0], p[2]);
+  // the floor: the ground (or a deck near your height), or the top of
+  // something standing that you were over; slow onto it where it’s flat and
+  // you land, fast down onto it and you tumble, along it and you skim it
+  let floor = floorAt(p[0], p[2], p[1]);
+  let flat = !steep?.(p[0], p[2]);
+  for (const s of solids) {
+    const top = s.y1 ?? Infinity;
+    if (top === Infinity || h.p[1] < top - 0.05 || !over(p, s)) continue;
+    if (top > floor) {
+      floor = top;
+      flat = Boolean(s.flat);
+    }
+  }
   if (p[1] < floor + BROOM.clear) {
-    if (vy <= 0 && spd < BROOM.land && !tumbling) {
-      return { ...h, p: [p[0], floor, p[2]], yaw, spd: 0, vy: 0, bank: 0, lean: 0, mode: 'ground', tumble: 0, roll: 0, ev: [...ev, 'land'] };
+    // (straight down hard, or steeply at speed: a dive into the ground)
+    if (!tumbling && (vy < -BROOM.slam || (vy < -4.5 && spd > 12 && -vy > spd * 0.3))) {
+      p[1] = floor + BROOM.clear;
+      return { ...hit({ ...h, p, yaw, spd, vy: 0, bank, lean, roll, wind, ev }), vy: 2.5, ev: [...ev, 'crash'] };
+    }
+    if (vy <= 0 && spd < BROOM.land && !tumbling && flat) {
+      return { ...h, p: [p[0], floor, p[2]], yaw, spd: 0, vy: 0, bank: 0, lean: 0, mode: 'ground', tumble: 0, roll: 0, wind, ev: [...ev, 'land'] };
     }
     if (vy < -3) ev.push('scrape');
     p[1] = floor + BROOM.clear;
     vy = Math.max(0, vy);
   }
 
-  // stands, posts, towers: pushed out sideways, the speed lost into them
+  // walls, towers, stands, posts: pushed out sideways, the speed into them
+  // lost (and past `crash`, tumbling back off them)
+  let crashed = null;
   for (const s of solids) {
-    if (p[1] < (s.y0 ?? -Infinity) || p[1] > (s.y1 ?? Infinity)) continue;
+    if (p[1] < (s.y0 ?? -Infinity) || p[1] > (s.y1 ?? Infinity) + (s.cone ?? 0)) continue;
     const out = pushOut(p, s);
     if (!out) continue;
     p[0] += out[0];
     p[2] += out[2];
-    if (spd > 6) ev.push('bump');
-    spd *= 0.3;
+    const n = Math.hypot(out[0], out[2]);
+    if (n < 1e-9) continue;
+    const into = -(Math.sin(yaw) * out[0] + Math.cos(yaw) * out[2]) / n;
+    const vn = spd * Math.max(0, into);
+    if (vn > BROOM.crash && !tumbling) crashed = [out[0] / n, 0, out[2] / n];
+    if (vn > 4 || spd > 6) ev.push('bump');
+    spd = Math.max(0, spd - vn * 0.8);
   }
-  return { ...h, p, yaw, spd, vy, bank, lean, tumble, roll, ev };
+  if (crashed) {
+    // (off the wall the way it faces, the heading turned back from it)
+    const away = Math.atan2(crashed[0], crashed[2]);
+    const r = hit({ ...h, p, yaw, spd: spd + 6, vy, bank, lean, roll, wind, ev: [...ev, 'crash'] });
+    return { ...r, yaw: wrap(away + (wrap(yaw - away) > 0 ? 0.5 : -0.5)), vy: Math.min(vy, 0) - 1 };
+  }
+
+  // the hard edge, which the wind should never let you reach
+  if (edge) {
+    p[0] = clamp(p[0], -edge.hard, edge.hard);
+    p[2] = clamp(p[2], -edge.hard, edge.hard);
+  }
+  return { ...h, p, yaw, spd, vy, bank, lean, tumble, roll, wind, ev };
 }
 
-// a solid is a cylinder { x, z, r } or a box { x0, x1, z0, z1 } (with
-// optional y0 and y1); the push that takes the rider out of it, or null
+// a solid is a cylinder { x, z, r }, a box { x0, x1, z0, z1 } or a turned
+// box { x, z, w, d, turn } (with optional y0, y1, a cone over y1); the push
+// that takes the rider out of it at its height, or null
+const centre = (s) => (s.at ? s.at : [s.x, s.z]);
+const shrink = (s, y) => (s.cone && y > (s.y1 ?? Infinity) ? Math.max(0, 1 - (y - s.y1) / s.cone) : 1);
+
+// whether a point is over a solid’s footprint (its top under it, for the floor)
+function over(p, s) {
+  if (s.r != null) {
+    const [cx, cz] = centre(s);
+    return Math.hypot(p[0] - cx, p[2] - cz) <= s.r;
+  }
+  if (s.w != null) {
+    const [u, v] = local(p, s);
+    return Math.abs(u) <= s.w / 2 && Math.abs(v) <= s.d / 2;
+  }
+  return p[0] >= s.x0 && p[0] <= s.x1 && p[2] >= s.z0 && p[2] <= s.z1;
+}
+// a point in a turned box’s own frame: u along its width, v along its depth
+function local(p, s) {
+  const c = Math.cos(s.turn ?? 0);
+  const sn = Math.sin(s.turn ?? 0);
+  const dx = p[0] - s.x;
+  const dz = p[2] - s.z;
+  return [dx * c - dz * sn, dx * sn + dz * c];
+}
+
 function pushOut(p, s) {
   const R = BROOM.r;
+  const k = shrink(s, p[1]);
   if (s.r != null) {
-    const dx = p[0] - s.x;
-    const dz = p[2] - s.z;
+    const [cx, cz] = centre(s);
+    const dx = p[0] - cx;
+    const dz = p[2] - cz;
     const d = Math.hypot(dx, dz);
-    const min = s.r + R;
+    const min = s.r * k + R;
     if (d >= min) return null;
     if (d < 1e-6) return [min, 0, 0];
     return [(dx / d) * (min - d), 0, (dz / d) * (min - d)];
+  }
+  if (s.w != null) {
+    const [u, v] = local(p, s);
+    const hw = (s.w / 2) * k + R;
+    const hd = (s.d / 2) * k + R;
+    if (Math.abs(u) >= hw || Math.abs(v) >= hd) return null;
+    // (out the nearer side, back into the world’s frame)
+    const du = hw - Math.abs(u);
+    const dv = hd - Math.abs(v);
+    const [lu, lv] = du < dv ? [Math.sign(u || 1) * du, 0] : [0, Math.sign(v || 1) * dv];
+    const c = Math.cos(s.turn ?? 0);
+    const sn = Math.sin(s.turn ?? 0);
+    return [lu * c + lv * sn, 0, -lu * sn + lv * c];
   }
   if (p[0] < s.x0 - R || p[0] > s.x1 + R || p[2] < s.z0 - R || p[2] > s.z1 + R) return null;
   const outs = [

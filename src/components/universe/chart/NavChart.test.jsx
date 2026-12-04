@@ -3,15 +3,17 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import NavChart from './NavChart';
 import { CHART, levelOf, project, toFrame, unproject, zoomBy } from './projection';
 import { ZOOM_STEP } from './input';
-import { HAND_MARKS, liveMarks, markById, navOpen } from './marks';
+import { HAND_MARKS, liveMarks, markById, navOpen, openView } from './marks';
 import { CAMERA } from './camera';
+import { AREAS, areaMarks } from './areaMarks';
 import { placeMarks } from './place';
 import { chartRow, generatedMarks, mergeMarks } from './generated';
 import { generatedMarks as planetMarks } from '../places/genMarks';
 import { spawn } from '../ship';
-import { lightAt, stageFrame, stageView } from './stage';
+import { STAGE, lightAt, stageFrame, stageView } from './stage';
 import { SHIP_SHAPES } from './shipShapes';
 import { shipReach } from './clear';
+import { shipLength } from './helm';
 
 const frame = stageFrame({ w: 1220, h: 880 }, { top: 110, right: 340 });
 const view = stageView({ range: 120000 });
@@ -112,15 +114,39 @@ describe('the nav map’s chart', () => {
 });
 
 describe('the Expanse on the chart', () => {
-  // (it goes on for ever, so nothing out there is titled: no region's name, round the ship or across the stage)
-  it('has no names of its own, however far the chart pulls out', () => {
-    const ship = { x: 13 * 120000, y: 0, z: 120000, heading: 0 };
-    for (const range of [120000, 1e6, 6e6, CAMERA.reach]) {
-      const html = renderToStaticMarkup(<NavChart view={stageView({ focus: [ship.x, 0, ship.z], range })} frame={frame} marks={mergeMarks(HAND_MARKS, liveMarks({ ship }))} ship={ship} />);
-      expect(html, range).not.toContain('data-kind="area"');
-      expect(html, range).not.toContain('navmap-area');
+  const ship = { x: 13 * 120000, y: 0, z: 120000, heading: 0 };
+  const far = (range, props) => renderToStaticMarkup(<NavChart view={stageView({ focus: [ship.x, 0, ship.z], range })} frame={frame} marks={mergeMarks(HAND_MARKS, liveMarks({ ship }))} ship={ship} {...props} />);
+  const areas = (html) => html.match(/<li[^>]*data-kind="area"[^>]*>/g) ?? [];
+  // (it goes on for ever: a name on every stretch of it was a page of titles, so only its major areas have one)
+  it('names only its major areas: a few in sight however far the chart pulls out, none close in', () => {
+    for (const range of [3000, 120000]) expect(areas(far(range)), range).toHaveLength(0);
+    for (const range of [1e6, 6e6, CAMERA.reach]) {
+      const html = far(range);
+      const named = areas(html).filter((tag) => !tag.includes('data-quiet'));
+      expect(areas(html).length, range).toBeGreaterThan(0);
+      expect(named.length, range).toBeGreaterThan(0);
+      expect(named.length, range).toBeLessThanOrEqual(AREAS.most ** 2);
+      // (and each is one of areaMarks.js's, by its own name)
+      const ids = new Set(areaMarks(stageView({ focus: [ship.x, 0, ship.z], range })).map((m) => m.id));
+      for (const tag of areas(html)) expect(ids.has(/data-id="([^"]+)"/.exec(tag)[1]), tag).toBe(true);
     }
-    expect(liveMarks({ ship })).toEqual([]);
+    expect(liveMarks({ ship })).toEqual([]); // (the marks round the ship name none: areaMarks.js is the only source)
+  });
+  it('makes a major area’s name somewhere to go, when there’s a ship to send', () => {
+    expect(far(6e6, { onSpot: () => {} })).toContain('<button type="button" class="navmap-place navmap-region-btn navmap-area">');
+    const plain = far(6e6);
+    expect(plain).toContain('<span class="navmap-place navmap-region-btn navmap-area">');
+    expect(plain).not.toContain('<button type="button" class="navmap-place navmap-region-btn navmap-area">');
+  });
+  it('hides no place under a major area’s name: the stars you know stay on among them', () => {
+    const v = stageView({ focus: [ship.x, 0, ship.z], range: 2e6 });
+    const [area] = areaMarks(v);
+    const here = stageView({ focus: area.at, range: 2e6 });
+    const known = generatedMarks([chartRow({ id: 'E:40,-3:0', place: 'system', kind: 'star', name: 'Okonkwo', type: 'Yellow star system', at: [area.at[0] + 4000, 0, area.at[2]], color: '#ffd27a', reach: 80, cube: [40, 0, -3] }, { how: 'visited' })]);
+    const html = renderToStaticMarkup(<NavChart view={here} frame={frame} marks={known} />);
+    expect(li(html, area.id)).toContain('data-kind="area"');
+    expect(li(html, 'E:40,-3:0')).not.toBe('');
+    expect(li(html, 'E:40,-3:0')).not.toContain('data-under');
   });
   // (the open plane is what's picked instead: chart/spot.js, through NavMap.jsx's onSpot)
   it('offers its open plane as somewhere to go, when there’s a ship to send', () => {
@@ -146,11 +172,57 @@ describe('the ship you fly, on the chart', () => {
     const html = draw({ ship, shipKind: 'falcon' });
     expect(html).toContain(`<g transform="scale(1 ${+flat.toFixed(3)})">`); // (its ring flattened as the plane is)
     expect(html).toContain(`<g transform="scale(1 ${+Math.sqrt(flat).toFixed(3)})">`); // (the ship by half as much)
-    expect(html).toContain('<g transform="rotate(-90) scale(1.5)">'); // (heading 0 is −z: up the plane)
-    expect(draw({ ship: { ...ship, heading: -Math.PI / 2 }, shipKind: 'falcon' })).toContain('<g transform="rotate(0) scale(1.5)">');
-    expect(draw({ ship, shipKind: 'falcon', view: stageView({ range: 120000, yaw: Math.PI / 2 }) })).toContain('<g transform="rotate(0) scale(1.5)">');
+    // (its size is the map's: helm.js's shipLength, on an outline 46 long; this far out, a marker's)
+    const k = +(shipLength(view.range, frame.r) / 46).toFixed(3);
+    expect(html).toContain(`<g transform="rotate(-90) scale(${k})">`); // (heading 0 is −z: up the plane)
+    expect(draw({ ship: { ...ship, heading: -Math.PI / 2 }, shipKind: 'falcon' })).toContain(`<g transform="rotate(0) scale(${k})">`);
+    expect(draw({ ship, shipKind: 'falcon', view: stageView({ range: 120000, yaw: Math.PI / 2 }) })).toContain(`<g transform="rotate(0) scale(${k})">`);
     // looking straight down, it isn't flattened at all
     expect(draw({ ship, shipKind: 'falcon', view: stageView({ range: 120000, pitch: 0 }) })).toContain('<g transform="scale(1 1)">');
+  });
+  // (the ship you fly, as you've fitted it: ShipModel.jsx's canvas over the stage, where the map knows its fit)
+  it('is the real ship in 3D where its fit is known: on a canvas of its own over its shadow, the outline gone', () => {
+    const look = { kind: 'falcon', build: null, loadout: null };
+    const close = stageView({ range: 400 });
+    const html = draw({ ship, shipKind: 'falcon', shipLook: look, view: close });
+    expect(tags(html, 'navmap-ship')[0]).toContain('data-model="3d"');
+    expect(tags(html, 'navmap-ship-hull')).toHaveLength(0);
+    expect(tags(html, 'navmap-ship-engine')).toHaveLength(0);
+    expect(tags(html, 'navmap-ship-shadow')).toHaveLength(1);
+    expect(tags(html, 'navmap-ship-halo')).toHaveLength(1);
+    // (its box is square on the ship's middle, lifted a little off the plane: wider than the ship, for its turn)
+    const long = shipLength(close.range, frame.r);
+    const [l, t, w, h] = /class="navmap-ship3d"[^>]*style="left:([\d.]+)px;top:([\d.]+)px;width:(\d+)px;height:(\d+)px"/.exec(html).slice(1).map(Number);
+    expect(w).toBe(h);
+    expect(w).toBeGreaterThanOrEqual(long);
+    expect(l + w / 2).toBeCloseTo(frame.cx, 1);
+    expect(t + h / 2).toBeLessThan(frame.cy);
+    expect(t + h / 2).toBeGreaterThan(frame.cy - long);
+    // (with no fit, the flat outline as it was, and no canvas)
+    expect(draw({ ship, shipKind: 'falcon', view: close })).not.toContain('navmap-ship3d');
+  });
+  it('is sized by the map’s scale: bigger as the chart closes in, a marker far out, never past what the stage has room for', () => {
+    const long = (range) => {
+      const html = draw({ ship, shipKind: 'falcon', shipLook: { kind: 'falcon', build: null, loadout: null }, view: stageView({ range }) });
+      return Number(/class="navmap-ship3d"[^>]*width:(\d+)px/.exec(html)[1]);
+    };
+    expect(long(160)).toBeGreaterThan(long(320));
+    expect(long(320)).toBeGreaterThan(long(1200));
+    expect(long(4.8e7)).toBe(long(120000)); // (a marker's)
+    expect(long(40)).toBeGreaterThan(long(120000) * 3);
+    expect(long(1)).toBe(long(2)); // (and no bigger than the stage has room for)
+  });
+  it('says how it’s driven in the bar, and that it’s under way, with its wake behind it', () => {
+    const still = draw({ ship, shipKind: 'falcon', readout: 'Sector 0, 0, 0', helmNote: 'W A S D to drive' });
+    expect(still).toMatch(/<p class="navmap-readout navmap-helm">W A S D to drive<\/p>/);
+    expect(tags(still, 'navmap-ship-wake')).toHaveLength(0);
+    const under = draw({ ship, shipKind: 'falcon', readout: 'Sector 0, 0, 0', helmNote: 'W A S D to drive', driving: true });
+    expect(under).toMatch(/<p class="navmap-readout navmap-helm" data-driving="true">[^<]+<\/p>/);
+    expect(under).not.toContain('W A S D to drive');
+    expect(tags(under, 'navmap-ship-wake')).toHaveLength(1);
+    expect(tags(under, 'navmap-chart')[0]).toContain('data-driving="true"');
+    // (and nothing of it with no ship to drive)
+    expect(draw({ readout: 'Sector 0, 0, 0' })).not.toContain('navmap-helm');
   });
   it('has its ring and its engines’ glow', () => {
     const html = draw({ ship, shipKind: 'xwing' });
@@ -166,8 +238,8 @@ describe('the ship you fly, on the chart', () => {
     const offs = [[20, 0], [-20, 40], [0, -52], [-50, -10]]; // (each 54 px or more from the rest: none thins another)
     const marks = planetMarks(offs.map(([dx, dy], i) => ({ id: `E:1,0:0:${i}`, name: `Planet ${i}`, at: atPx(frame.cx + dx, frame.cy + dy), color: '#88aa66', tags: [] })));
     const html = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={marks} ship={{ x: 0, y: 0, z: 0, heading: -Math.PI / 2 }} shipKind="falcon" />);
-    const R = shipReach(1.7); // (the system level's ship)
-    expect(R).toBeGreaterThan(30);
+    const R = shipReach(shipLength(close.range, frame.r) / 46); // (the ship at this range: a marker, its ring the wider)
+    expect(R).toBeGreaterThanOrEqual(30);
     const named = marks.filter((m) => /data-side="\w+"/.test(li(html, m.id)));
     expect(named.length).toBeGreaterThanOrEqual(2);
     for (const m of named) {
@@ -386,7 +458,9 @@ describe('what moves, drawn, and the core over the generated places', () => {
   // there are its neighbourhoods' as much as its places')
   it('keeps every name the core shows round home, on its side, with 120 generated places crowding it', () => {
     const home = spawn(null);
-    const open = navOpen(home);
+    // (the widest look, which the map opened on till it opened close in on the ship: everything, 2.2 times over)
+    expect(levelOf(navOpen(home).range)).toBe('system');
+    const open = { ...openView(home), range: openView(home).range * STAGE.open };
     const near = [1, 2, 3, 4].reduce((v) => zoomBy(v, ZOOM_STEP), open);
     expect([levelOf(open.range), levelOf(near.range)]).toEqual(['universe', 'neighbourhood']);
     const sys = (i, at, how) => chartRow({ id: `E:0,0:${i}`, place: 'system', kind: 'star', name: `Star ${i}`, type: 'Yellow star system', at, color: '#ffd27a', reach: 80, cube: [0, 0, 0] }, { how });

@@ -18,6 +18,8 @@ import { createBooks } from './parts/shelves';
 import { createWindows } from './parts/glass';
 import { figure } from '../cast/figures';
 import { chandelier, dressBox } from './common/dress';
+import { hangWall } from './paintings/hung';
+import { bust } from './dressing/bust';
 
 const W = 9; // m from the aisle’s middle to the side walls
 const L = 20; // m from the middle to the end walls
@@ -156,6 +158,11 @@ export default commonRoom({
     // rings of candles down the aisle, high over the tables; a cornice under the beams
     const tapers = [-11, -3.5, 4, 11.5].flatMap((z) => chandelier(kit, { at: [0, 5.4, z], r: 1.4, n: 12, drop: H - 5.5 }));
     dressBox(kit, { W, L, H, walls: '' });
+    // over the stacks, both long walls: the maps and the skies the books are about, the librarians who kept them
+    for (const sd of [-1, 1])
+      hangWall(kit, { id: `library:${sd}`, at: [sd * (W - 0.07), 0, 0], ry: -sd * (Math.PI / 2), u0: -L + 2.5, u1: L - 1.5, v0: 4.6, v1: H - 1.1, seed: 23 + sd, min: 0.8, max: 2.2, gap: 0.4, kinds: ['map', 'stars', 'portrait', 'portrait', 'botany'], fine: false });
+    bust(kit, { at: [-2.6, 0, L - 1.2], ry: Math.PI });
+    bust(kit, { at: [2.6, 0, L - 1.2], ry: Math.PI });
     let warned = false;
     let shrieks = 0;
     let night = Boolean(props.night);

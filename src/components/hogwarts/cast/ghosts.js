@@ -12,25 +12,15 @@
 //     at: where you are, [x, z] in the room; the line is { who, name, text }, once a visit
 
 import * as THREE from 'three';
-import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { cameraPosition, dot, float, normalWorld, normalize, positionWorld, pow, sin, time, vec3 } from 'three/tsl';
 import { figure } from './figures';
+import { ghostMaterial } from './ghostly';
 import { LINES, NAMES } from '../rules/lines';
 
 export const GHOSTS = { gryffindor: 'nick', slytherin: 'baron', ravenclaw: 'greylady', hufflepuff: 'friar' };
 const TINT = { nick: [0.78, 0.9, 1.0], baron: [0.7, 0.78, 0.95], greylady: [0.85, 0.88, 0.95], friar: [0.86, 0.95, 1.0] };
 const NEAR = 3.2; // m: close enough for a ghost to speak
 
-export function ghostMaterial(tint = [0.8, 0.9, 1]) {
-  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
-  m.userData.noHouse = true;
-  // (the edges bright where the eye grazes them, the middle faint: a ghost is mostly outline)
-  const view = normalize(cameraPosition.sub(positionWorld));
-  const rim = pow(float(1).sub(dot(normalize(normalWorld), view).abs()), 2.2);
-  const shimmer = sin(time.mul(1.7).add(positionWorld.y.mul(3))).mul(0.06).add(0.94);
-  m.colorNode = vec3(...tint).mul(rim.mul(0.85).add(0.12)).mul(shimmer);
-  return m;
-}
+export { ghostMaterial };
 
 export function createGhost(name, { rt = null, path = [[0, 0]], y = 0.15, speed = 0.35, seed = 1 } = {}) {
   const mats = [];

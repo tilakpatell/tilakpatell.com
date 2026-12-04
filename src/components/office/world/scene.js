@@ -13,6 +13,7 @@ import { createStage } from '../../../lib/stage3d';
 import { houseOn } from '../../../lib/three/house';
 import { createFeel, feelGroups } from '../../../lib/three/feel';
 import { damp } from '../../../lib/ease';
+import { easeView, eyesPose, hidden, mixPose } from '../../../lib/viewMode';
 import { LOOK } from './look';
 import { device } from '../../../lib/device';
 import { createFx } from '../../middleearth/shire/fx';
@@ -40,6 +41,8 @@ const smooth = (a, b, x) => {
 };
 const SHADOW_R = 12; // half the shadows' box (m)
 const NEAR_SHADOW = 5; // the seated cast shadows within this of the camera's focus (m)
+// (hand: out of Jim's eyes (V): how high they are, and the walking camera's tilt at rest, a level look)
+const EYES = { up: 1.6, rest: 0.24 };
 
 // ── the camera keeps inside the walls and under the ceiling ──
 // (upstairs, anything head high or taller stops it all the way up: over a
@@ -397,7 +400,7 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
   feel.set({ decay: 4 });
   const jolt = (k) => feel.trauma(Math.sqrt(Math.min(1, k / JOLT)));
   stage.tune(feelGroups(feel));
-  const A = { t: 0, frame: 0, cam: { at: V(0, 2, 6), look: V(0, 1.4, 0) }, mode: null, suggest: null, nearAt: -1, near: [], fire: 0, smokeAt: 0, castAt: -1, focus: V(0, 0, 0), view: new THREE.Frustum() };
+  const A = { t: 0, frame: 0, cam: { at: V(0, 2, 6), look: V(0, 1.4, 0) }, mode: null, suggest: null, nearAt: -1, near: [], fire: 0, smokeAt: 0, castAt: -1, focus: V(0, 0, 0), view: new THREE.Frustum(), eyes: 0, seen: V(0, 1.4, 0) };
   const viewMat = new THREE.Matrix4();
   const tmp = V(0, 0, 0);
   const tmp2 = V(0, 0, 0);
@@ -445,9 +448,15 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
     ghosts.update(s.travellers ?? [], t, dt);
 
     // ── Jim ──
+    // out of his eyes (V, lib/viewMode), while he walks: the blend from
+    // behind him to there, where he isn't drawn. A talk, a desk's job and
+    // the hoop have cameras of their own (out to them at once, as they cut).
+    const first = Boolean(s.first) && s.mode === 'walk';
+    A.eyes = first || A.mode === s.mode ? easeView(A.eyes, first, dt) : 0;
     if (jim) {
       place(jim, h.x, h.z, h.face, h.speed > 0.3, h.running ? 1.45 : Math.max(0.6, h.speed / 2.3));
       jim.update(t, dt);
+      jim.group.visible = !hidden(A.eyes);
     }
     // what he's carrying: the Jell-O or the chili, held out in front
     const carrying = s.carry;
@@ -751,8 +760,15 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
     const ease = jump ? 1 : damp(s.mode === 'walk' ? 9.75 : 3.08, dt);
     A.cam.at.lerp(camAt, ease);
     A.cam.look.lerp(camLook, ease);
-    camera.position.copy(A.cam.at);
-    camera.lookAt(A.cam.look);
+    A.seen.copy(A.cam.look);
+    if (A.eyes > 0) {
+      // (the camera's yaw is where it sits round him: he looks the other way)
+      const eyes = eyesPose([h.x, EYES.up, h.z], (s.camYaw ?? 0) + Math.PI, EYES.rest - (s.camPitch ?? EYES.rest));
+      const at = mixPose({ pos: A.cam.at.toArray(), look: A.cam.look.toArray() }, eyes, A.eyes);
+      camera.position.fromArray(at.pos);
+      A.seen.fromArray(at.look);
+    } else camera.position.copy(A.cam.at);
+    camera.lookAt(A.seen);
     feel.setBaseFov(camera.fov);
     feel.update(dt, camera);
     // what the camera sees, for the next frame's people; the shadows' box
@@ -760,8 +776,8 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
     camera.updateMatrixWorld();
     A.view.setFromProjectionMatrix(viewMat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     {
-      const fx = A.cam.look.x - camera.position.x;
-      const fz = A.cam.look.z - camera.position.z;
+      const fx = A.seen.x - camera.position.x;
+      const fz = A.seen.z - camera.position.z;
       const fl = Math.hypot(fx, fz) || 1;
       A.focus.set(camera.position.x + (fx / fl) * 3.4, 0, camera.position.z + (fz / fl) * 3.4);
       // (the shadows' map drawn every other frame, 200,000 triangles of desks
