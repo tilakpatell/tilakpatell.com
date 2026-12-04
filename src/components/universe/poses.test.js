@@ -221,3 +221,30 @@ describe('the arrival’s pose (lane 4c)', () => {
     expect(ENDLESS_POSE_NAMES).not.toContain('arrival');
   });
 });
+
+describe('the sky’s poses', () => {
+  it('are found from the space’s own numbers, the same each time, nose on what they look at', async () => {
+    const { SKY_POSE_NAMES } = await import('./poses');
+    const { HEART } = await import('./sky/place');
+    const { regionLook } = await import('../../lib/space/gas');
+    expect(SKY_POSE_NAMES).toEqual(['heartward', 'heart', 'region-edge', 'region-in', 'region-other']);
+    for (const n of SKY_POSE_NAMES) {
+      const p = poseFor(n);
+      expect(poseFor(n)).toEqual(p);
+      for (const v of [...p.at, ...p.eye, ...p.look, p.heading]) expect(Number.isFinite(v)).toBe(true);
+    }
+    const toHeart = (n) => Math.hypot(HEART[0] - poseFor(n).at[0], HEART[2] - poseFor(n).at[2]);
+    expect(toHeart('heart')).toBeLessThan(toHeart('heartward'));
+    expect(toHeart('heartward')).toBeCloseTo(Math.hypot(HEART[0], HEART[2]) / 2, 0);
+    const ahead = (p) => [-Math.sin(p.heading), -Math.cos(p.heading)];
+    const h = poseFor('heartward');
+    const l = Math.hypot(HEART[0] - h.at[0], HEART[2] - h.at[2]);
+    expect((ahead(h)[0] * (HEART[0] - h.at[0]) + ahead(h)[1] * (HEART[2] - h.at[2])) / l).toBeGreaterThan(0.999);
+    // (the same body from outside and from inside, and a reef's for the other)
+    expect(poseFor('region-in').body).toBe(poseFor('region-edge').body);
+    expect(poseFor('region-in').at[0]).toBeGreaterThan(poseFor('region-edge').at[0]);
+    const [rx, rz] = poseFor('region-other').body.split(':')[1].split(',').map(Number);
+    expect(regionLook(rx, rz).kind).toBe('reef');
+    expect(poseFor('region-other').body).not.toBe(poseFor('region-edge').body);
+  });
+});

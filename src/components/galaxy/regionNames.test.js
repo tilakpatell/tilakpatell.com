@@ -45,8 +45,12 @@ describe('regionNames: which of the regions’ names have room', () => {
   });
   it('sets every name clear of the systems’ dots and names, at the zoom it first shows at, and the right way up along its ring', () => {
     // (the Mid Rim's ran through Yavin 4's name, and the Inner Rim's through Mandalore's: each is where it was, or the nearest
-    // angle to it that's clear)
-    for (let i = 1; i < REGIONS.length; i++) expect(clashesAt(REGIONS, i, regionAngle(i)), REGIONS[i].id).toBe(0);
+    // angle to it that's clear. The Core's has none clear at the zoom it first shows at since the twelve worlds went to the
+    // atlas's squares, Vardos and Pillio in Coruscant's L-9 to its north, Tython at K-10 to its west, Cato Neimoidia at N-11
+    // to its east and Fondor at L-13 to its south: it takes the angle with the fewest, one, its name 0.45 of a square off
+    // Fondor's dot. A twentieth further in, 139° to 141° are clear)
+    const core = REGIONS.findIndex((r) => r.id === 'core');
+    for (let i = 1; i < REGIONS.length; i++) expect(clashesAt(REGIONS, i, regionAngle(i)), REGIONS[i].id).toBe(i === core ? 1 : 0);
     // (MapSvg.jsx turns a name by regionTurn: under a quarter turn either way reads upright, in the south half as in the north)
     const upright = (t) => Math.abs(((t + 540) % 360) - 180) < 90;
     for (let i = 1; i < REGIONS.length; i++) expect(upright(regionTurn(regionAngle(i))), REGIONS[i].id).toBe(true);

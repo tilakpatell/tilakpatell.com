@@ -138,6 +138,7 @@ export function generatedSpecOf(row, family) {
       fog,
       landmarks: [],
       hero: null,
+      suns: null, // (a hand-made galaxy world's own suns; a generated one's sky keeps its own sun)
       ...extra,
       round: null,
       ...varied,
@@ -163,6 +164,7 @@ export function generatedSpecOf(row, family) {
     fog,
     landmarks: [],
     hero: null,
+    suns: null,
     ...extra,
     round: { radius, at },
     ...varied,

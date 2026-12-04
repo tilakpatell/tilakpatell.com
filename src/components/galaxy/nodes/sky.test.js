@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import * as glsl from '../sky';
 import * as nodes from './sky';
 import { SYSTEMS, systemById } from '../systems';
+import { wildsSeen } from '../skyBeacons';
+import { allWilds, wildsNear } from '../wilds';
 
 // a renderer as far as the bake uses it: where it draws to, what it draws
 // (and, for the node renderer's prepare, compileAsync)
@@ -126,7 +128,29 @@ describe('galaxy/nodes/sky, the twin of galaxy/sky', () => {
     expect(n.sunDirs.map(plain)).toEqual(a.sunDirs.map(plain));
     expect(n.beacons.map((b) => [b.id, plain(b.dir)])).toEqual(a.beacons.map((b) => [b.id, plain(b.dir)]));
     // (the other systems' stars drawn: as many as there are)
-    expect(n.group.children[4].geometry.instanceCount).toBe(a.group.children[4].geometry.drawRange.count);
+    const beaconsIn = (s) => s.group.children.find((o) => o.renderOrder === -17);
+    expect(beaconsIn(n).geometry.instanceCount).toBe(beaconsIn(a).geometry.drawRange.count);
+    a.dispose();
+    n.dispose();
+  });
+
+  it('places the same three suns and the same uncharted stars for an uncharted system of three suns', () => {
+    const triple = allWilds().find((w) => w.suns.length === 3);
+    const wilds = (sys) => wildsSeen(sys, wildsNear);
+    const a = glsl.createSky({ level: 'mid', wilds });
+    const n = nodes.createSky({ level: 'mid', wilds });
+    for (const s of [a, n]) s.setSystem(triple);
+    a.group.children.forEach((o, i) => {
+      const t = n.group.children[i];
+      for (const k of Object.keys(o.geometry.attributes)) if (t.geometry.attributes[k]) expect(t.geometry.attributes[k].array, `child ${i} ${k}`).toEqual(o.geometry.attributes[k].array);
+      expect([t.visible, t.scale.x]).toEqual([o.visible, o.scale.x]);
+    });
+    expect(n.sunDirs).toHaveLength(3);
+    expect(n.sunDirs.map(plain)).toEqual(a.sunDirs.map(plain));
+    expect(n.beacons.map((b) => b.id)).toEqual(a.beacons.map((b) => b.id));
+    expect(n.beacons.some((b) => b.id.startsWith('w-'))).toBe(true);
+    const beaconsIn = (s) => s.group.children.find((o) => o.renderOrder === -17);
+    expect(beaconsIn(n).geometry.instanceCount).toBe(a.beacons.length);
     a.dispose();
     n.dispose();
   });
@@ -170,6 +194,26 @@ describe('galaxy/nodes/sky, the twin of galaxy/sky', () => {
     sky.dispose();
     await sky.prepare();
     expect(r.compileAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('without its band, as the sky without its: no sphere drawn, nothing compiled or baked, the same seed', async () => {
+    const r = fakeRenderer();
+    r.compileAsync = vi.fn(async (scene) => scene);
+    const a = glsl.createSky({ small: true, band: false });
+    const n = nodes.createSky({ small: true, renderer: r, band: false });
+    for (const s of [a, n]) s.setSystem(systemById('hoth'));
+    expect(n.group.children[0].visible).toBe(false);
+    expect(n.group.children[1].visible).toBe(true);
+    await n.prepare();
+    n.bake();
+    expect(r.compileAsync).not.toHaveBeenCalled();
+    expect(r.render).not.toHaveBeenCalled();
+    expect(n.seed).toBe(a.seed);
+    expect(n.seed).toBeGreaterThan(0);
+    // (the noise it lends is GLSL: the twin has none to lend)
+    expect(n.noise).toBe('');
+    a.dispose();
+    n.dispose();
   });
 
   it('has no panorama on a system without one', () => {

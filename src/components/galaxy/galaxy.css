@@ -498,6 +498,15 @@
    are; its name only where labelPlace.js found it room (data-quiet: none), and the whole of it tucked away where another's name
    covers its dot (data-place none) till the map's zoomed in enough to part them */
 .holomap-systems > li[data-charted] .holomap-system:not([aria-pressed='true'], [aria-current='location']) .holomap-dot { inset: 3px; background: radial-gradient(circle, var(--c) 0 1.6px, color-mix(in srgb, var(--c) 35%, transparent) 2.4px, transparent 4px); }
+/* the uncharted systems (wilds.js, WildDots.jsx): a dot each in MapSvg's SVG, its width in grid squares at the whole map's
+   size (--wild-w) over k, so it's the same on the screen at any zoom; dim, and dimmer still where an era or a film is lit (none
+   of them is in one). The named ones and the pick are buttons over the films' worlds, in a list that takes no press itself:
+   its dot the SVG's, its name a step down from a charted world's, in a quieter colour */
+.holomap-wilds path { fill: none; stroke-linecap: round; stroke-width: calc(var(--wild-w) * var(--u)); stroke-opacity: 0.62; }
+.holomap-wilds[data-dim] { opacity: 0.4; }
+.holomap-wild-names { pointer-events: none; }
+.holomap-wild-names .holomap-system { pointer-events: auto; color: #a9c1d1; font-size: 0.7rem; }
+.holomap-wild-names .holomap-system:not([aria-pressed='true'], [aria-current='location']) .holomap-dot { background: none; }
 /* a landmark's name (landmarks.js), placed round its middle as a system's is round its dot, in the same box; it takes no press */
 .holomap-landmarks { pointer-events: none; }
 .holomap-landmark { position: absolute; left: 0; top: 0; display: block; width: 14px; height: 14px; translate: -50% -50%; color: #a9c6d8; font-size: 0.78rem; font-style: italic; white-space: nowrap; }

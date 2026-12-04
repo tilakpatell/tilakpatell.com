@@ -123,7 +123,7 @@ describe('the war’s links: the hyperspace lanes it runs along', () => {
     let n = 0;
     for (const id of WAR_SYSTEMS) n += NEIGHBOURS[id].length;
     expect(EDGES).toHaveLength(n / 2);
-    expect(EDGES).toHaveLength(29); // (Scarif at the canon atlas's S-15: Tatooine's and Geonosis's now, Lothal joined to Yavin)
+    expect(EDGES).toHaveLength(28); // (Scarif at the canon atlas's S-15: Tatooine's and Geonosis's now, Lothal joined to Yavin; Sorgan at its Q-17, the south's)
     for (const [a, b] of EDGES) {
       expect(a < b).toBe(true);
       expect(NEIGHBOURS[a]).toContain(b);
@@ -133,12 +133,12 @@ describe('the war’s links: the hyperspace lanes it runs along', () => {
   it('each held, contested or fought along, on a crafted table', () => {
     const owner = Object.fromEntries(WAR_SYSTEMS.map((id) => [id, 'empire']));
     Object.assign(owner, { hoth: 'rebel', endor: 'rebel', tatooine: 'hutt' });
-    // (the Rebellion's after Bespin from Hoth; the Empire's after Endor from Sorgan)
+    // (the Rebellion's after Bespin from Hoth; the Empire's after Endor from Bespin)
     const links = linksOf(tableOf(owner, { bespin: 'rebel', endor: 'empire' }));
-    expect(links).toHaveLength(29);
+    expect(links).toHaveLength(28);
     const state = (a, b) => links.find((l) => l.a === a && l.b === b).state;
     expect(state('bespin', 'hoth')).toBe('battle');
-    expect(state('endor', 'sorgan')).toBe('battle');
+    expect(state('bespin', 'endor')).toBe('battle');
     expect(state('endor', 'hoth')).toBe('own');
     expect(state('hoth', 'mustafar')).toBe('contested');
     expect(state('bespin', 'mustafar')).toBe('own');

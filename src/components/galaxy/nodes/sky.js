@@ -25,10 +25,13 @@
 // - A texture slot can't be empty in TSL, so uSky and uPano hold a stand-in
 //   until there's one; their `.value` reads null till then, as before.
 //
-// createSky({ small, level, renderer, beacons, clouds }) → { group, setSystem(system), bake(renderer),
-//   prepare(renderer) → Promise, update(camera, t), focus(id), beacons, sunDirs,
+// createSky({ small, level, renderer, beacons, clouds, band, wilds }) → { group, setSystem(system), bake(renderer),
+//   prepare(renderer) → Promise, update(camera, t), focus(id), beacons, sunDirs, seed, noise,
 //   setRatio(r), setDeep(k) (0 … 2, as ../sky.js's), dispose() }; nebulaeOf(sys), bakeSize({ small, level }), starCount({ small, level })
-//   clouds: false bakes it without its nebulae, as galaxy/sky.js does
+//   wilds(system) supplies uncharted beacons. clouds: false leaves out the nebulae.
+//   band: false leaves the baked galaxy out, as it does (its sphere not
+//   drawn, nothing baked); `seed` is ../sky.js's, and `noise` is empty:
+//   that is GLSL, lent to the universe map's band, which has no twin
 
 import * as THREE from 'three';
 import { CubeRenderTarget, MeshBasicNodeMaterial } from 'three/webgpu';
@@ -38,7 +41,8 @@ import {
   smoothstep, sqrt, step, texture, uniform, uv, vec2, vec3, vec4, viewportSize,
 } from 'three/tsl';
 import { tileFbm } from '../../../lib/texture';
-import { RIM, SYSTEMS, coreBearing, courseTo, distance } from '../systems';
+import { RIM, coreBearing } from '../systems';
+import { BEACON_MOST, beaconsOf } from '../skyBeacons';
 import { panoramaUrl } from '../skyPanorama';
 import { skyLandmark } from '../landmarks';
 import { held, rev } from '../surface/nodes/common';
@@ -510,7 +514,7 @@ export const bakeSize = ({ small = false, level = null } = {}) => (small ? 512 :
 const STAR_COUNT = { ultra: 12000, high: 12000, mid: 7000, low: 3000 };
 export const starCount = ({ small = false, level = null } = {}) => (small ? 3000 : (STAR_COUNT[level] ?? TODAY));
 
-export function createSky({ small = false, level = null, renderer = null, beacons: showBeacons = true, clouds = true } = {}) {
+export function createSky({ small = false, level = null, renderer = null, beacons: showBeacons = true, clouds = true, band = true, wilds = null } = {}) {
   const group = new THREE.Group();
   group.renderOrder = -20;
   const made = [];
@@ -527,6 +531,7 @@ export function createSky({ small = false, level = null, renderer = null, beacon
   const sky = new THREE.Mesh(skyGeo, lookMat);
   sky.renderOrder = -20;
   sky.frustumCulled = false;
+  sky.visible = band;
   group.add(sky);
   made.push(skyGeo, lookMat);
 
@@ -549,10 +554,10 @@ export function createSky({ small = false, level = null, renderer = null, beacon
   group.add(stars);
   made.push(starGeo, starMat);
 
-  // the system's suns (up to two)
+  // the system's suns (up to three)
   const sunGeo = new THREE.PlaneGeometry(2, 2);
   made.push(sunGeo);
-  const suns = [0, 1].map(() => {
+  const suns = [0, 1, 2].map(() => {
     const mat = sunMaterial();
     const m = new THREE.Mesh(sunGeo, mat);
     m.frustumCulled = false;
@@ -564,8 +569,8 @@ export function createSky({ small = false, level = null, renderer = null, beacon
   });
   const sunDirs = [];
 
-  // the other systems' stars (all but the one you're in)
-  const nb = SYSTEMS.length - 1;
+  // the other systems' stars (all but the one you're in, and the nearest uncharted)
+  const nb = BEACON_MOST;
   const beaconGeo = pointsGeometry(nb, { position: 3, aSize: 1, aColor: 3, aFocus: 1 });
   const beaconMat = beaconMaterial();
   const beaconPoints = new THREE.Mesh(beaconGeo, beaconMat);
@@ -611,6 +616,11 @@ export function createSky({ small = false, level = null, renderer = null, beacon
     // the directions toward the system's suns, unit vectors (bodies.js lights by them)
     sunDirs,
     beacons,
+    // the number its noise is read at for the system it was last set
+    get seed() {
+      return bakeMat.uniforms.uSeed.value;
+    },
+    noise: '',
     setSystem(sys) {
       setPanorama(sys);
       const rand = seeded(sys.id);
@@ -671,25 +681,23 @@ export function createSky({ small = false, level = null, renderer = null, beacon
         m.material.uniforms.uColor.value.set(s.color).multiplyScalar(2.2);
       });
       // the other systems: their stars where they are, the nearer the bigger
-      // and brighter (each in its own star's colour; two suns, a bit more)
+      // and brighter (each in its own star's colour; two suns, a bit more),
+      // the uncharted smaller and dimmer (skyBeacons.js)
       beacons.length = 0;
       focused = null;
       const bp = beaconGeo.attributes.position.array;
       const bs = beaconGeo.attributes.aSize.array;
       const bc = beaconGeo.attributes.aColor.array;
       const bf = beaconGeo.attributes.aFocus.array;
-      for (const o of SYSTEMS) {
-        if (o === sys) continue;
+      for (const o of beaconsOf(sys, showBeacons && wilds ? wilds(sys) : [])) {
         const i = beacons.length;
-        const dir = new THREE.Vector3(...courseTo(sys, o));
+        const dir = new THREE.Vector3(...o.dir);
         beacons.push({ id: o.id, dir });
         bp[i * 3] = dir.x * SKY_R * 0.97;
         bp[i * 3 + 1] = dir.y * SKY_R * 0.97;
         bp[i * 3 + 2] = dir.z * SKY_R * 0.97;
-        const d = distance(sys, o);
-        const near = 1 / (1 + d * 0.35);
-        bs[i] = 9 + 16 * near + (o.suns.length > 1 ? 3 : 0);
-        beaconColor.set(o.suns[0].color).lerp(new THREE.Color('#ffffff'), 0.25).multiplyScalar(1.1 + 2.4 * near);
+        bs[i] = o.size;
+        beaconColor.set(o.color).lerp(new THREE.Color('#ffffff'), o.white).multiplyScalar(o.gain);
         bc[i * 3] = beaconColor.r;
         bc[i * 3 + 1] = beaconColor.g;
         bc[i * 3 + 2] = beaconColor.b;
@@ -723,7 +731,7 @@ export function createSky({ small = false, level = null, renderer = null, beacon
     // the bake's shader made now, as the bake will draw it (into the cube:
     // the node renderer's pipeline is the target's); resolves once it has
     prepare(r = renderer) {
-      if (gone || !r) return Promise.resolve();
+      if (gone || !r || !band) return Promise.resolve();
       const job = Promise.resolve(r.initialized === false ? r.init() : null).then(() => {
         if (gone) return null;
         const was = { target: r.getRenderTarget(), face: r.getActiveCubeFace(), level: r.getActiveMipmapLevel() };
@@ -742,7 +750,7 @@ export function createSky({ small = false, level = null, renderer = null, beacon
     // the system's sky (setSystem's) drawn into the cube, once, and the
     // sphere looking it up from then on; the renderer is left as it was
     bake(r = renderer) {
-      if (gone || !r) return;
+      if (gone || !r || !band) return;
       baked = r;
       const was = { target: r.getRenderTarget(), face: r.getActiveCubeFace(), level: r.getActiveMipmapLevel(), autoClear: r.autoClear, toneMapping: r.toneMapping, xr: r.xr?.enabled };
       r.autoClear = true;

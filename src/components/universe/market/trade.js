@@ -111,9 +111,11 @@ const GALAXY = Object.freeze({ id: 'starwars', kind: 'pocket', danger: 0.3, rich
 export function galaxyPort(system) {
   const id = typeof system === 'string' ? system : system?.id;
   if (typeof id !== 'string' || !id) return null;
-  const name = (typeof system === 'object' && system?.name) || id;
+  const name = typeof system?.name === 'string' && system.name ? system.name : id;
   const area = { ...GALAXY };
-  return { stationId: `sw:${id}`, label: `${name}’s port`, sector: [0, 0, 0], pocket: 'starwars', area, type: GALAXY_PORT_TYPES[id] ?? stationTypeOf(`sw:${id}`, area) };
+  const typeKey = Object.hasOwn(GALAXY_PORT_TYPES, id) ? id : name.toLowerCase();
+  const type = Object.hasOwn(GALAXY_PORT_TYPES, typeKey) ? GALAXY_PORT_TYPES[typeKey] : stationTypeOf(`sw:${id}`, area);
+  return { stationId: `sw:${id}`, label: `${name}’s port`, sector: [0, 0, 0], pocket: 'starwars', area, type };
 }
 
 // (the layout session's place ids; each market's area one of AREAS')

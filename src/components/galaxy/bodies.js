@@ -349,8 +349,41 @@ const params = (look) => {
   return [new THREE.Vector4(...v.slice(0, 4)), new THREE.Vector4(...v.slice(4, 8))];
 };
 
+// A look by its name, as it is; or one made from another (wilds.js's
+// uncharted worlds: { base, hue, sat, light }), its colours turned round the
+// wheel by `hue` (a share of a turn) and scaled in colour and light, and
+// without the game's skin (that's the base world's own surface)
+const shifted = (hex, { hue = 0, sat = 1, light = 1 }) => {
+  const c = new THREE.Color(hex);
+  const hsl = c.getHSL({});
+  c.setHSL((((hsl.h + hue) % 1) + 1) % 1, Math.min(1, hsl.s * sat), Math.min(1, hsl.l * light));
+  return `#${c.getHexString()}`;
+};
+const MADE = new Map();
+export function lookOf(look) {
+  if (typeof look === 'string') return LOOKS[look] ?? null;
+  if (!look?.base) return look ?? null;
+  const key = `${look.base} ${look.hue} ${look.sat} ${look.light}`;
+  if (MADE.has(key)) return MADE.get(key);
+  const B = LOOKS[look.base];
+  if (!B) return null;
+  const rest = { ...B };
+  delete rest.skin;
+  const pal = Object.fromEntries(Object.entries(B.pal ?? {}).map(([k, v]) => [k, shifted(v, look)]));
+  const made = {
+    ...rest,
+    name: look.name ?? B.name,
+    swatch: shifted(B.swatch ?? '#808080', look),
+    pal,
+    ...(B.atmo ? { atmo: { ...B.atmo, color: shifted(B.atmo.color, look) } } : {}),
+    ...(B.clouds ? { clouds: { ...B.clouds, color: shifted(B.clouds.color, { ...look, hue: look.hue / 3 }) } } : {}),
+  };
+  MADE.set(key, made);
+  return made;
+}
+
 export function buildBody(look, { r = 40, small = false, tier = typeof document !== 'undefined' ? detailLevel() : 'mid', load = loadTexture, orbit = null } = {}) {
-  const L = (typeof look === 'string' ? LOOKS[look] : look) ?? LOOKS['moon-grey'];
+  const L = lookOf(look) ?? LOOKS['moon-grey'];
   const group = new THREE.Group();
   const made = [];
   const moon = L.family === 'moon' || r < 6;

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PLACES, PLACE_KINDS, SPACE_LEVELS, createFinds, piecesFor, placesOf, readFound, spaceGoals } from './places';
 import { SYSTEMS, hazardsOf, systemById } from './systems';
 import { EDGE } from './space';
+import { allWilds } from './wilds';
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
@@ -140,6 +141,15 @@ describe('finds', () => {
     // (an unknown place in the store is kept: a later version may know it, and it costs nothing)
     const total = f.total();
     expect(total).toEqual({ found: 1, of: SYSTEMS.reduce((n, s) => n + placesOf(s).length, 0) });
+  });
+  it('finds an uncharted system’s places as any system’s, and counts them out of its own', () => {
+    const wild = allWilds()[40];
+    const places = placesOf(wild);
+    expect(places.length).toBeGreaterThanOrEqual(3);
+    for (const p of places) expect(Math.hypot(p.at[0], p.at[2])).toBeGreaterThanOrEqual(PLACES.inner);
+    const f = createFinds({ store: memory() });
+    expect(f.mark(wild.id, places[0].id)).toBe(true);
+    expect(f.count(wild.id)).toEqual({ found: 1, of: places.length });
   });
   it('lives for the page with no store', () => {
     const f = createFinds({ store: { get: () => { throw new Error('no'); }, set: () => { throw new Error('no'); } } });
