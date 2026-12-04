@@ -588,6 +588,61 @@ What it costs, `scripts/hogwarts-check.mjs hogsmeade`, `main` then this branch (
 
 Not done: low's harbour and stair, still as they were. The castle rooms' warmth (above) is theirs to tone. Probe note: the host brings a room's meshes in three a frame, the largest first; on software GL a frame takes seconds, so a picture taken soon after entering the village misses its smallest meshes, the fascias among them (every earlier front close-up here lacks its lettering for that reason, not because the site does).
 
+### The rooms toned, now the hour leaves them be (`claude/hogwarts-arrival-3e`, 2026-12-04)
+
+Once the hour stopped greying the rooms (the section above), the castle's rooms stood at their own saturated orange at every hour. This pass surveys every room the host can enter, then moves the warm lamps and the hemisphere fill of the orange ones nearer white on mid and up. Lights and fills only: no geometry, no change to the grade. Low keeps every colour.
+
+The tool (`rooms/parts/warm.js`, `warmToward(hex, k)`): a warm colour (its hue orange to yellow) is taken `k` of the way to the grey of its own brightness, so the room is lit no dimmer. A coloured light (the Potions dungeon's green, Ravenclaw's blue, Slytherin's green) is left as it is. The rooms built on `common/shared.js` take it as `light.tone`; the Grand Staircase and the seventh-floor corridor call it on their own lamps.
+
+The survey: mean saturation (HSV, the frame at 1000 × 625 less the site's bar), every room entered from the lawn at 16:00 on `high`, software GL, `main` at e8eaf96f then this branch. A room left as it was has its before reading only. The shops, toned last pass, are here for scale.
+
+| room | before | after |
+| --- | --- | --- |
+| Filch’s office | 0.94 | 0.73 |
+| Gryffindor dormitory | 0.93 | 0.91 |
+| the Divination room | 0.92 | 0.83 |
+| the library | 0.91 | 0.76 |
+| Slytherin dormitory | 0.89 | (as it was) |
+| the kitchens | 0.88 | 0.71 |
+| the seventh-floor corridor (Room of Requirement) | 0.88 | 0.71 |
+| Gryffindor common room | 0.88 | 0.82 |
+| the Grand Staircase | 0.88 | 0.68 |
+| Hufflepuff dormitory | 0.86 | 0.81 |
+| Slytherin common room | 0.86 | (as it was) |
+| the Potions dungeon | 0.85 | 0.71 |
+| McGonagall’s office | 0.82 | (as it was) |
+| the Hog’s Head | 0.80 | (as it was) |
+| History of Magic | 0.79 | (as it was) |
+| Lupin’s office | 0.79 | (as it was) |
+| Hufflepuff common room | 0.79 | (as it was) |
+| the Three Broomsticks | 0.78 | (as it was) |
+| the trophy room | 0.75 | (as it was) |
+| the staff room | 0.75 | (as it was) |
+| the Great Hall | 0.74 | (as it was) |
+| Snape’s office | 0.72 | (as it was) |
+| Charms | 0.67 | (as it was) |
+| Honeydukes | 0.65 | (as it was) |
+| Muggle Studies | 0.64 | (as it was) |
+| Transfiguration | 0.64 | (as it was) |
+| Ravenclaw dormitory | 0.60 | (as it was) |
+| Ancient Runes | 0.57 | (as it was) |
+| Ravenclaw common room | 0.56 | (as it was) |
+| Defence Against the Dark Arts | 0.42 | (as it was) |
+| the hospital wing | 0.40 | (as it was) |
+| the Headmaster’s office | 0.39 | (as it was) |
+| the passage under the Willow | 0.28 | (as it was) |
+| Arithmancy | 0.25 | (as it was) |
+| the Shrieking Shack | 0.22 | (as it was) |
+| the Owlery | 0.21 | (as it was) |
+
+Toned: Filch's office (`tone` 0.6), the library (0.55), the Divination room, the kitchens, the Potions dungeon and the seventh-floor corridor (0.5), the Grand Staircase (0.4). The common rooms keep their houses' colours. Gryffindor's common room (0.35) and dormitory (0.4) and Hufflepuff's dormitory (0.3) are toned only so their stone reads as stone. The Gryffindor dormitory still measures 0.91 because the frame is its red hangings and rug, which stay. Slytherin's common room and dormitory are green by their house and are left as they were.
+
+The three worst, before (left) and after:
+
+![](v3e-filch-office.webp)
+![](v3e-gryffindorDorm.webp)
+![](v3e-divination.webp)
+
 ### The rooms, second pass: the hall of hidden things dressed, low’s tint, the hall’s distant crowd (2026-12-03)
 
 Measured with the poses of `scripts/hogwarts-check.mjs` and four more (the Room of Requirement’s hall of hidden things and its corridor at their named views, the library’s aisle, the Great Hall from its doors at 21:30), each stood at until what the room draws had held still for 16 s (a room comes in a few meshes a frame, and in software a frame is two or three seconds on `high`: at the script’s six seconds a room is half shown), then measured for eight. Software GL, 1440x900, `main` at b16594d6 against this branch, one run after the other. A frame’s time here is for comparing the two runs only (about 30 ms of noise on `low`; on `high` eight seconds is three or four frames, so its times move more), never a frame rate.
