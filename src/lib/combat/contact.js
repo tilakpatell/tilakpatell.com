@@ -56,6 +56,10 @@ export const CONTACT = {
 export const bodyRadius = (size) => size * 0.5 + 0.08;
 // the bolt's (hunterRules' hitRadius; dark matter's pierce)
 export const shotRadius = (size) => size * 0.9 + 0.12;
+// and against a small ship's own hull (hulls.js's grazeHit): how near its
+// plating a bolt may pass and still land on it. The bolt's width, and a
+// little by the ship's size: forgiving as shotRadius is, in the ship's shape
+export const grazeRadius = (size) => size * 0.25 + 0.06;
 
 const X = (p) => (Array.isArray(p) ? p[0] : p.x);
 const Y = (p) => (Array.isArray(p) ? p[1] : p.y);
