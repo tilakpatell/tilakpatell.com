@@ -39,6 +39,7 @@ import { seeded, shapes, release } from './build';
 import { CARRIAGE, ENGINE, buildCarriage, buildEngine, windowsOf } from './train';
 import { HOUSE, LAMP_H, buildBench, buildCage, buildCanopy, buildFence, buildHouse, buildLamp, buildPines, buildSignBoard, buildSignal, buildTrolley, buildTrunk } from './platform';
 import { createSteam } from './steam';
+import { livery } from './livery';
 
 // how many of the lamps are real lights, and which, a shot at a time, the ones that shape it first: the
 // wide from the platform’s west end looks along it past the lamps at −20 to 16; Hagrid’s close and the
@@ -203,6 +204,13 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   // the train: the engine and its tender, and three carriages behind them
   const E = STATION.engine.front;
   const by = T.y + 0.06; // the rail’s top
+  // (its paint as painted metal on mid and up, ./livery.js: a phone's train stays as it was)
+  if (!low) {
+    const C = CARRIAGE;
+    livery(M.carRed, { kind: 'carriage', rail: by, carriage: { x0: E - ENGINE.length, repeat: C.length + C.gap, first: C.first, pitch: C.pitch, floor: 1.05, sill: C.sill, head: C.head } });
+    for (const m of [M.red, M.red2]) livery(m, { kind: 'engine', rail: by });
+    livery(M.black, { kind: 'soot', rail: by });
+  }
   buildEngine(S.at(E, by, T.z), M);
   const spills = []; // [x, z, w, d]: the light the windows lay on the platform
   // (the camera never looks back down the train: the first carriage is the one in every shot, the second is
