@@ -30,6 +30,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { canvasTexture } from '../../../../lib/three/canvasTexture';
 import { hangPictures } from '../paintings/hung';
 import { countOf, createRoomKit } from '../kit';
+import { doors as doubleDoors } from '../parts/furniture';
 import { createFire } from '../parts/fire';
 import { createFlames, createShades } from '../parts/light';
 import { warmToward } from '../parts/warm';
@@ -307,6 +308,9 @@ export function commonRoom(spec) {
     const group = new THREE.Group();
     group.name = `room:${spec.id}`;
     const kit = createRoomKit({ house, tier });
+    if (spec.staircaseDoor) {
+      doubleDoors(kit, { at: spec.staircaseDoor, ry: Math.PI, w: 1.7, h: 3.35 });
+    }
     const parts = spec.make(kit, { tier, renderer, props, group, rt, tell, toast, place: (at, yaw) => ctx.place?.(at, yaw), enter: (id) => ctx.enter?.(id), lesson: ctx.lesson ?? null }) ?? {};
     // (the bare walls a room leaves for pictures hung with the kit’s picture(): the paintings lane paints them)
     for (const h of [...(spec.hangs ?? []), ...(parts.hangs ?? [])]) picture(kit, h);
@@ -390,6 +394,10 @@ export function commonRoom(spec) {
 
     let slept = false;
     const doors = [
+      ...(spec.staircaseDoor ? [{
+        id: 'staircase', at: [spec.staircaseDoor[0], spec.staircaseDoor[2]], r: 0.9,
+        verb: 'Return to', name: 'The Grand Staircase', to: 'staircase',
+      }] : []),
       ...(spec.floo ? [{ id: 'floo', at: spec.floo, r: 1.4, verb: 'Look into', name: 'The Floo', act: () => toast(FLOO) }] : []),
       ...(spec.bed ? [{ id: 'bed', at: spec.bed, r: 1.4, verb: 'Sleep', name: spec.bedName ?? 'Your four-poster', act: () => {
         // (the term’s lane moves the week on; until then the night passes and says so)

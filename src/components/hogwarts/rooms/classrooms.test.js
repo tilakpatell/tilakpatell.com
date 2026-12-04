@@ -29,6 +29,19 @@ describe('the library, the dungeon, the classrooms and the Owlery', () => {
     }
   });
 
+  it.each([potions, charms, defence])('puts a usable staircase door at the entrance of $name', (module) => {
+    const room = module.build(null, { tier: 'low' });
+    try {
+      const door = room.doors.find((d) => d.to === 'staircase');
+      expect(door?.verb).toBe('Return to');
+      const [x, y, z] = room.spawn.at;
+      expect(Math.hypot(door.at[0] - x, door.at[1] - z)).toBeLessThan(2);
+      expect(module.spec.staircaseDoor[1]).toBeCloseTo(y);
+    } finally {
+      room.dispose();
+    }
+  });
+
   it('leaves the Potions lesson its bare place at the front bench, and a cauldron at every other', () => {
     expect(CAULDRONS).toHaveLength(11);
     expect(CAULDRONS.some((c) => c.x === 2.6 && c.z === -4)).toBe(false);
