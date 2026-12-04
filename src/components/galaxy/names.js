@@ -4,6 +4,8 @@
 // every page.
 
 export const GALAXY = '/galaxy';
+// Grid and ordinal used by atlas and uncharted system routes, also read outside the galaxy.
+export const WILD_ID = /^w-([A-W])(\d{1,2})-(\d+)$/;
 
 export const SYSTEM_NAMES = {
   tatooine: 'Tatooine',

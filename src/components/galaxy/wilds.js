@@ -23,6 +23,7 @@
 // wildsNear(pos, within) → the uncharted systems within `within` grid squares of a map point, nearest first
 // allWilds() → every one, in grid order (made the first time it's asked)
 
+import { WILD_ID } from './names.js';
 import { CORE, GRID, REGIONS, SYSTEMS, edgeAt, gridAt, regionAt, setWildLookup } from './systems.js';
 import { SECTORS, sectorOf } from './holo/sectors.js';
 import ATLAS from '../../data/galaxy/atlas.json';
@@ -449,10 +450,9 @@ export function allWilds() {
   }
   return all;
 }
-const ID = /^w-([A-W])(\d{1,2})-(\d+)$/; // (rows to 23)
-export const isWild = (id) => typeof id === 'string' && ID.test(id);
+export const isWild = (id) => typeof id === 'string' && WILD_ID.test(id);
 export function wildById(id) {
-  const m = typeof id === 'string' ? ID.exec(id) : null;
+  const m = typeof id === 'string' ? WILD_ID.exec(id) : null;
   if (!m) return null;
   return wildsIn(m[1].charCodeAt(0) - 65, Number(m[2]) - 1).find((s) => s.id === id) ?? null;
 }

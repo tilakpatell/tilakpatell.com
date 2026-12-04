@@ -60,7 +60,7 @@ export function offersAt({ market, station, places = [], t }) {
     const pocket = (to.pocket ?? null) !== (station.pocket ?? null);
     const d = pocket ? 0 : apart(to.sector, station.sector);
     const deposit = n * priceAt(market, station, good, here, t).buy;
-    out.push({ id, from: station.stationId, to: to.stationId, toLabel: to.label ?? null, toSector: [...to.sector], toPocket: to.pocket ?? null, good, n, deposit, pay: payOf(deposit, Math.max(1, d), to.area?.danger ?? 0), minutes: pocket ? JOBS.minutesPocket + JOBS.minutesBase : JOBS.minutesBase + JOBS.minutesPer * Math.max(1, d), d });
+    out.push({ id, from: station.stationId, to: to.stationId, toLabel: to.label ?? null, toSector: [...to.sector], toPocket: to.pocket ?? (pocket ? 'main' : null), good, n, deposit, pay: payOf(deposit, Math.max(1, d), to.area?.danger ?? 0), minutes: pocket ? JOBS.minutesPocket + JOBS.minutesBase : JOBS.minutesBase + JOBS.minutesPer * Math.max(1, d), d });
   }
   return out;
 }
