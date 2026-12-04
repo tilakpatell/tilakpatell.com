@@ -29,4 +29,3 @@ describe('Tatooine’s twin suns on the ground', () => {
     expect(s.sky.suns[1].size).toBe(b.size);
   });
 });
-

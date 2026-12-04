@@ -63,4 +63,3 @@ describe('the system’s card', () => {
     }
   });
 });
-
