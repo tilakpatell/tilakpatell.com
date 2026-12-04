@@ -36,6 +36,7 @@ import { cresset } from './hallShell';
 import { doorway, stairGeometry, stairShaft } from './stairShell';
 import { roomEnv, wearEnv } from './parts/env';
 import { ROOM_ORIGIN } from './origin';
+import { STAFF_ROOMS } from './staff/index';
 
 const H = SHAFT.half;
 const TOP = SHAFT.floor * SHAFT.floors + 2; // m: the shaft’s ceiling
@@ -62,7 +63,7 @@ export const ROOM_NAMES = {
 // the doors each landing opens on, placed along its wall
 function doorsOf(l) {
   const p = landingAt(l.id);
-  if (l.id === '0w') return [{ key: 'greatHall', at: [-H + 0.6, -6], side: 'w', z: -6 }];
+  if (l.id === '0w') return [{ key: 'greatHall', at: [-H + 0.6, -6], side: 'w', z: -6 }, { key: 'staffroom', at: [-H + 0.6, 6], side: 'w', z: 6 }];
   if (l.id === '0e') return ['potions', 'slytherin', 'kitchens', 'hufflepuff'].map((key, i) => ({ key, side: 'e', z: [-9, -3, 3, 9][i], at: [H - 0.6, [-9, -3, 3, 9][i]] }));
   return l.doors.map((key, i) => {
     const z = p.at[2] + (l.doors.length > 1 ? (i - (l.doors.length - 1) / 2) * 2.4 : 0);
@@ -174,7 +175,7 @@ function build(rt, ctx = {}) {
 
   // a landing’s doors: its rooms, and the stairs at it as they stand now
   const doorFor = (d) => {
-    const name = ROOM_NAMES[d.key] ?? d.key;
+    const name = ROOM_NAMES[d.key] ?? STAFF_ROOMS[d.key]?.name ?? d.key;
     if (d.key.startsWith('locked:')) {
       const words = d.key.slice(7);
       return { id: `door:${d.landing}:${d.z}`, at: d.at, r: 1.4, name: words.split('.')[0], verb: 'Try', act: () => toast(words) };

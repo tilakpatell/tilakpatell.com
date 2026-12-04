@@ -57,7 +57,7 @@ export function mountHero(shown, kind, build, { still, mounted }) {
       .catch(() => {});
   else
     import('../../rickmorty/cruiser3d')
-      .then((mod) => mod.buildCruiser({ ink: LENGTH / 2.7, crewInk: CREW_INK }))
+      .then((mod) => mod.buildCruiser({ ink: LENGTH / 2.7, crewInk: CREW_INK, fine: true }))
       .then((c) => {
         if (!c) return;
         if (!still() || !shown.mount(c.group, { update: c.update, dispose: c.dispose, ownGlow: true, tint: c.tint, setLooks: c.setLooks })) {
