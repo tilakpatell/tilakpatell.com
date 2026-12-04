@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { guideDetail, isPaletteKey, openParty, openSettings } from './palette';
+import { guideDetail, isPaletteKey, openParty, openSettings, settingsForDialog } from './palette';
 
 describe('the palette’s key', () => {
   it('is ⌘K or Ctrl K, whichever case', () => {
@@ -55,16 +55,24 @@ describe('opening the party', () => {
 describe('opening settings', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('lets a gameplay menu handle a settings request, including a link to a section', () => {
+  it('opens exactly one surface when the shell mounts before the gameplay menu', () => {
     const win = new EventTarget();
-    const requests = [];
-    win.addEventListener('tp:settings', (event) => {
-      event.preventDefault();
-      requests.push([event.defaultPrevented, event.detail]);
-    });
     vi.stubGlobal('window', win);
+    const shell = [];
+    win.addEventListener('tp:settings', (event) => shell.push(settingsForDialog(event.detail)));
+
     openSettings(new Event('click'));
+    const menu = [];
+    const claim = (event) => {
+      menu.push(event.detail);
+      event.preventDefault();
+    };
+    win.addEventListener('tp:menu-settings', claim);
     openSettings({ at: 'device' });
-    expect(requests).toEqual([[true, null], [true, { at: 'device' }]]);
+    win.removeEventListener('tp:menu-settings', claim);
+    openSettings({ at: 'graphics' });
+
+    expect(shell).toEqual([{ at: null }, null, { at: 'graphics' }]);
+    expect(menu).toEqual([{ at: 'device' }]);
   });
 });

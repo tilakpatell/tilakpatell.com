@@ -47,13 +47,13 @@ export function useMenuSettings(enabled, onOpen) {
   useEffect(() => {
     if (!enabled || !onOpen) return undefined;
     const open = (e) => {
-      if (e.defaultPrevented || !e.cancelable) return;
+      if (e.defaultPrevented) return;
       e.preventDefault();
-      setAt(e.detail?.at ?? null);
+      setAt(e.detail.at);
       onOpen('settings');
     };
-    window.addEventListener('tp:settings', open, true);
-    return () => window.removeEventListener('tp:settings', open, true);
+    window.addEventListener('tp:menu-settings', open);
+    return () => window.removeEventListener('tp:menu-settings', open);
   }, [enabled, onOpen]);
   return { at, onFocused: setAt };
 }
