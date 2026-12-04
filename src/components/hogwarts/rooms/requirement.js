@@ -24,6 +24,7 @@ import { archMould } from './parts/stone';
 import { createFlames, createShades, createWashes } from './parts/light';
 import { dressBox, picture, windowDress } from './common/dress';
 import { hangPictures } from './paintings/hung';
+import { warmToward } from './parts/warm';
 
 const C = { w: 12, d: 2.2, h: 5 }; // the corridor: half its length, half its width, its height
 // (the rooms it becomes stand under the corridor, each on its own floor far below the last, so
@@ -187,9 +188,11 @@ function build(rt, ctx = {}) {
   door.scale.set(1, 0.001, 1);
   door.visible = false;
   hall.add(door);
-  hall.add(new THREE.HemisphereLight(0xe0d0b8, 0x221a14, 0.75));
+  // (on mid and up the corridor's lamps and fill toward white: lamplit stone, not orange; low as it was)
+  const warm = (c) => (tier === 'low' ? c : warmToward(c, 0.5));
+  hall.add(new THREE.HemisphereLight(warm(0xe0d0b8), warm(0x221a14), 0.75));
   for (const [x, z] of [[-8, -1.6], [6, 1.6]].slice(0, tier === 'low' ? 0 : 2)) {
-    const l = new THREE.PointLight(0xffa860, 9, 14, 1.6);
+    const l = new THREE.PointLight(warm(0xffa860), 9, 14, 1.6);
     l.position.set(x, 2.6, z);
     hall.add(l);
   }

@@ -75,7 +75,7 @@ export default commonRoom({
   ],
   spawn: { at: [0, 0, L - 1.4], yaw: 0 },
   places: [{ id: 'potions', name: 'The Potions dungeon', at: [0, 0], r: 10 }],
-  light: { hemi: [0x9ab8a8, 0x1a1c14, 0.95], points: [[0, 3.0, -8.4, 0xffb070, 9], [-4.4, 2.0, 1, 0xff8a40, 8], [4.4, 2.0, 6, 0xff8a40, 8], [0, 3.6, 4, 0x6ad89a, 6]] },
+  light: { tone: 0.5, hemi: [0x9ab8a8, 0x1a1c14, 0.95], points: [[0, 3.0, -8.4, 0xffb070, 9], [-4.4, 2.0, 1, 0xff8a40, 8], [4.4, 2.0, 6, 0xff8a40, 8], [0, 3.6, 4, 0x6ad89a, 6]] },
   poses: {
     benches: { at: [0, 1.7, 9.6], look: [0, 1.0, -8] },
     desk: { at: [1.6, 1.5, -3], look: [0, 1.5, -10] },

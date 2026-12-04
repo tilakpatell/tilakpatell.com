@@ -41,7 +41,7 @@ export default commonRoom({
   spawn: { at: [0, 0, L - 1.6], yaw: 0 },
   floo: [0, -L + 2.4],
   places: [{ id: 'kitchens', name: 'The kitchens', at: [0, 0], r: 10 }],
-  light: { hemi: [0xffd8a8, 0x4a3018, 1.35], points: [[0, 1.6, -L + 2.4, 0xff8a3a, 16], [-6, 4, 0, 0xffc080, 7], [6, 4, 0, 0xffc080, 7], [0, 4, 8, 0xffc080, 6]] },
+  light: { tone: 0.5, hemi: [0xffd8a8, 0x4a3018, 1.35], points: [[0, 1.6, -L + 2.4, 0xff8a3a, 16], [-6, 4, 0, 0xffc080, 7], [6, 4, 0, 0xffc080, 7], [0, 4, 8, 0xffc080, 6]] },
   poses: {
     tables: { at: [0, 1.4, L - 2], look: [0, 1.0, -L + 2] },
     hearth: { at: [2, 1.2, -6], look: [0, 1.5, -L] },
