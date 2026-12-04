@@ -19,7 +19,8 @@
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { createRoomKit, countOf, instanced } from './kit';
-import { HALL, hallPlan } from './plan/greatHall';
+import { HALL, HIGH_TABLE, hallPlan, seatLift } from './plan/greatHall';
+import { LEATHERS } from './parts/shelves';
 import { createCandles } from './candles';
 import { dressHall, urlOf, waxOf } from './hallModels';
 import { createCeiling, skyAt } from './ceiling';
@@ -227,6 +228,33 @@ function people(rt, plan, { tier }) {
   });
   const group = new THREE.Group();
   group.add(crowd.group, ...staff.map((f) => f.group));
+  // (each teacher, once sat, raised until their shoulders clear the table, on a stack of books on the chair: the
+  // cast’s bodies are a toy’s, short in the body, and sat at the dais’ floor they were heads on the table’s edge)
+  const bookGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+  const bookMat = new MeshStandardNodeMaterial({ color: 0xffffff, roughness: 0.8 });
+  const at = new THREE.Vector3();
+  Promise.all(staff.map((f) => f.ready)).then((ok) => {
+    const books = [];
+    staff.forEach((f, i) => {
+      if (!ok[i]) return;
+      f.tick(0.5);
+      f.group.updateMatrixWorld(true);
+      const bone = f.bone('LeftArm') ?? f.bone('LeftShoulder');
+      if (!bone) return;
+      const base = f.group.getWorldPosition(new THREE.Vector3()).y;
+      const lift = seatLift(bone.getWorldPosition(at).y - base);
+      if (!lift) return;
+      f.group.position.y += lift;
+      const s = plan.staff[i];
+      let y = HALL.dais.height + HIGH_TABLE.seat;
+      for (let k = 0; y < HALL.dais.height + HIGH_TABLE.seat + lift - 0.01 && k < 12; k++) {
+        const h = Math.min(0.05 + ((i + k) % 3) * 0.012, HALL.dais.height + HIGH_TABLE.seat + lift - y);
+        books.push({ at: [s.at[0] + ((k * 7) % 3) * 0.01 - 0.01, y, s.at[2] + 0.1], ry: ((i * 3 + k * 5) % 7) * 0.08 - 0.24, s: [0.42 - (k % 3) * 0.03, h, 0.5 - (k % 2) * 0.04], colour: LEATHERS[(i + k * 3) % LEATHERS.length] });
+        y += h;
+      }
+    });
+    if (books.length) group.add(instanced(bookGeo, bookMat, books, { colours: books.map((b) => b.colour) }));
+  });
   return {
     group,
     crowd,
@@ -237,6 +265,8 @@ function people(rt, plan, { tier }) {
     },
     dispose() {
       crowd.dispose();
+      bookGeo.dispose();
+      bookMat.dispose();
       for (const f of staff) f.dispose();
     },
   };

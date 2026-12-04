@@ -18,10 +18,10 @@ describe('the ground menu', () => {
     expect(menu({ open: false, enabled: false })).toBe('');
   });
 
-  it('opens on the World, with the three tabs every menu has after it', () => {
+  it('opens on the World, with the four tabs every menu has after it', () => {
     const html = menu();
     expect(html).toContain('role="dialog"');
-    expect([...html.matchAll(/data-tab="(\w+)"[^>]*role="tab"|role="tab"[^>]*data-tab="(\w+)"/g)].map((m) => m[1] ?? m[2])).toEqual(['world', 'settings', 'help', 'site']);
+    expect([...html.matchAll(/data-tab="(\w+)"[^>]*role="tab"|role="tab"[^>]*data-tab="(\w+)"/g)].map((m) => m[1] ?? m[2])).toEqual(['world', 'online', 'settings', 'help', 'site']);
     expect(html).toContain('the world’s own');
     expect(html).toContain('Tatooine');
     expect(html).toContain('The Jundland Wastes');
@@ -37,9 +37,10 @@ describe('the ground menu', () => {
     expect(html).toContain('Sound');
   });
 
-  it('offers the others on this world, down here with you', () => {
-    const html = menu({ tab: 'settings', online: { on: false }, onOnline: () => {} });
-    expect(html).toContain('down here with you');
-    expect(html).toContain('Go online');
+  it('keeps multiplayer to its own tab: Settings has none of it', () => {
+    const html = menu({ tab: 'settings', online: { on: false } });
+    expect(html).not.toContain('Multiplayer');
+    expect(html).not.toContain('Go online');
+    expect(html).toMatch(/data-tab="online"[^>]*>.*Online/s);
   });
 });
