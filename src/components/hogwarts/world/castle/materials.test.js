@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { createHouse } from '../../../../lib/three/houseNodes';
+import { createCastleMaterials } from './materials';
+
+const SHINY = ['slate', 'lead', 'iron', 'glass', 'ashlar', 'dressed', 'rubble'];
+
+describe('the castle’s materials answer the light as themselves', () => {
+  it('on mid and high: slate, lead, iron, glass and the (wet) stones ask the house for a sheen, the timber stays matte', () => {
+    for (const tier of ['mid', 'high']) {
+      const m = createCastleMaterials({ house: createHouse(), tier });
+      for (const name of SHINY) {
+        expect(m[name].isMeshPhongNodeMaterial, `${tier} ${name}`).toBe(true);
+        expect(m[name].specularNode, name).toBeTruthy();
+        expect(m[name].userData.house, name).toBeTruthy();
+      }
+      expect(m.timber.isMeshLambertNodeMaterial).toBe(true);
+      m.dispose();
+    }
+  });
+
+  it('on low every one is the house’s matte Lambert, as before', () => {
+    const m = createCastleMaterials({ house: createHouse(), tier: 'low' });
+    for (const name of [...SHINY, 'timber', 'pane']) {
+      expect(m[name].isMeshLambertNodeMaterial, name).toBe(true);
+      expect(m[name].isMeshPhongNodeMaterial, name).toBeFalsy();
+    }
+    m.dispose();
+  });
+
+  it('without a house too (a check’s castle): the same choice', () => {
+    expect(createCastleMaterials({ tier: 'high' }).slate.isMeshPhongNodeMaterial).toBe(true);
+    expect(createCastleMaterials({ tier: 'low' }).slate.isMeshLambertNodeMaterial).toBe(true);
+  });
+
+  it('dresses the battlements in the ashlar’s scan at a metre a repeat, the walls at two and a half', () => {
+    const m = createCastleMaterials({ house: createHouse(), tier: 'high' });
+    expect(m.dressed.userData.core.uCoreScale.value).toBeCloseTo(1, 6);
+    expect(m.ashlar.userData.core.uCoreScale.value).toBeCloseTo(1 / 2.5, 6);
+    m.dispose();
+  });
+});

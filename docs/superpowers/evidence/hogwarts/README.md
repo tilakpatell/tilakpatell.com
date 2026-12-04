@@ -1026,3 +1026,112 @@ The second half of `docs/superpowers/specs/2026-12-03-hogwarts-spellbook-and-due
 What it costs: a bolt is one draw while it flies (the club’s bolt), its trail in the spark pool the world already has. Nothing else is added, outdoors or in a room. The duel’s code is in Hogwarts’ chunk and the pack’s (the pack’s rules load with the site’s online code, as every pack’s do).
 
 The pages, second pass (with the duels): a loose page is no longer a flat card. It is parchment, darker and foxed at the edges, with a few lines of brown ink above and below and the spell’s own figure in its colour in the middle (Fulgur Atrum’s fork, Vinculum’s two strands, Murus’s wall, …). It is curled along its width with one corner lifted, glows faintly, and a mote of its colour drifts up off it now and then. All of it is painted in code on one 640 × 256 canvas the ten pages share (`play/page.js`), one square a page, with each page’s UVs baked into its own card. The close-up above (`find-page.webp`) is the Shack’s page. Every place a spell is found, one small picture each on `low` (`places.webp`, from `node scripts/hogwarts-spellbook-shots.mjs places`): the seven rooms’ pages, each looked at from a step and a half toward it from the door, then the Restricted Section, the forest’s edge after dark and the stone circle at dusk (its find made as it was pictured). The same run measured each page against its room’s walls and furniture (the walk’s colliders): none inside anything. Potions’ was 11 cm from a bench and moved 0.8 m along it; every other page has 66 cm clear or more. ![](places.webp)
+
+
+## The castle from outside, fourth pass (2026-12-03)
+
+Where a player stands at the castle, eye-high: the courtyard, the terrace under the Great Hall, on the viaduct, in the covered bridge, the boathouse stair’s top landing, the east tower’s foot, the great doors by day and at night; and at arm’s length, a Great Hall window, a grotesque, the courtyard’s flags, a lantern by night, a vane, a plinth in the grass, the doors, the Great Hall’s roof, the long east wall. `scripts/hogwarts-castle-shots.mjs` (its `stand` poses are new), software GL at 1440 × 900, `high` unless named. In each picture the left half is before (`main` at 1cd6e3ff, in a worktree of its own) and the right half after, the same pose and hour.
+
+### What the pictures showed was weakest
+
+- **The windows** were flat navy slabs by day, from every pose: one colour, no leading, no sky in them.
+- **The great doors** at night were a black hole between two lit windows; by day the oak read dark and its straps a painted blue in the porch’s shade.
+- **The covered bridge** walked through was one near-black brown, roof, posts and braces alike.
+- **The courtyard** was bare lawn to the fountain’s kerb.
+- **The porch’s stone** at arm’s length was harsh: each block’s bevels thrown either side of the look’s turn from light to shade.
+- **Nothing small** on the skyline or the walls: no lanterns at any door or gate, no waterspouts, no vanes.
+- **Every surface answered the light alike**: the house look is matte, so glass, lead, slate and iron were as dull as stone.
+
+### What changed
+
+- **A sheen, on asking** (`lib/three/houseNodes.js`): `house.material({ sheen: { specular, shininess } })` is a Phong whose diffuse is the Lambert’s to the bit (three draws its Lambert with the Phong model, specular off), so only the glint is new; the look’s shade takes the glint away in shadow as it takes the light. Without `sheen` it is the same Lambert and the same program (`houseNodes.test.js`). On mid and up the castle’s glass takes a hard glint, its iron a tight one its rust puts out, its lead and slate a broad dull one (the slate’s kept faint dry: its relief is a scan that repeats every three metres, and a stronger highlight banded the Great Hall’s roof with it), and its stone only when it rains. Its timber stays matte. Low is all Lambert, as it was (`castle/materials.test.js`).
+- **The glass** (`castle/materials.js`): leaded in diamond quarries a little under a foot across, each quarry a shade of its own, one window in four stained (ruby, blue, green, amber by quarry); the cames show dark in the light at night. By day a smoky green-grey, lighter than before, with the sky in every pane (more at a glancing look) and each quarry giving back its own share of it, so the leading reads from across a court. Each quarry is set a hair askew and only some catch the sun, so a glint glitters in a few and never fills a pane. Shader only. The far castle's windows are `far.js`'s own material, untouched, so the far shimmer from the boats is neither better nor worse.
+- **Lanterns** at the great doors and the courtyard door (iron standards beyond the steps), both bridge gates (brackets on the gate towers’ drums, both faces) and the boathouse door, lit first of anything at dusk (`plan.js`’s `LAMPS`, `castle/dressing.js`). Their light on the stone, the steps and the doors’ leaves round them is a pool in the shader, not a light, so nothing else on the castle pays for it.
+- **The doors** (`castle/doors.js`): a weathered, silvered oak, much lighter, so its grain reads in the porch’s shade; the straps a warm dark iron, not a painted blue.
+- **The covered bridge** (`castle/parts.js`, `materials.js`): its oak a silvered grey-brown; what lies flat (the deck, the boarding under the roof) is boards 0.24 m wide with dark joints and grain along them; and the castle’s timber takes a share of the day’s light thrown up off what is under it by how far a face looks down, so the roof and braces read as wood. Gone at night with the light.
+- **The stone**: its scan’s repeat scattered (`wear`’s new `scatter`, below), its relief a little under the scan’s own and eased within a few metres of the eye, moss in the joints at a wall’s foot and on its ledges.
+- **The battlements** (seen at arm’s length off a broom since #1434): the merlons and the wall walks’ paving wear the ashlar’s own scan at a metre a repeat, not the walls’ two and a half, so they are built of stones their own size and not of one or two of the wall’s great blocks (`dressed`, a material of its own: one more draw for the near castle; no byte more, it is the same picture).
+- **The bridges are solid to a broom**: `plan.js`’s `spans()` gives the viaduct’s piers up to its deck and the covered bridge’s roof in rules/airspace.js’s own box shape, the arches and the walk under the roof left open, and `play/air.js` flies through them with the castle’s other solids (`plan.test.js` holds them to the decks and to `clearOf`).
+- **Grotesque waterspouts** off each of the Great Hall’s buttress heads, each leaning its own way; **vanes** on the great towers’ finials; **flags** in the courtyard, from the Grand Staircase’s door round the fountain to the cloister (terrain.js’s worn ways of those names keep the grass off them).
+- **`wear({ scatter })`** (`lib/three/coreNodes.js`, after #1417): a slow value noise picks two of eight whole-tile shifts of the scan a pixel and blends them (Inigo Quilez’s third way), read with the unshifted coordinate’s gradients so the mip never jumps; no seam, and a long wall never shows the same stones twice in a row. Off by default: every other caller’s program and key are the one they had (`coreNodes.test.js`).
+
+All of it is code: no texture, no model, nothing fetched. The Hogwarts chunk grows 6.6 KB (2.5 KB gzipped) against `main` at 904ccdb0f, both built here; that is the whole of what the first download gains. Every new piece is merged into the castle’s existing material buckets, so the castle draws what it drew but for the battlements’ `dressed`, one draw. The near castle grows 13,000 triangles (paving 5,200, the lanterns 3,300 in the main mesh, the grotesques and vanes in the fine work); the far castle is untouched (`far.test.js`).
+
+### The pictures
+
+Where a player stands (left before, right after):
+
+![](castle4-courtyard.webp)
+![](castle4-terrace.webp)
+![](castle4-viaduct.webp)
+![](castle4-covered.webp)
+![](castle4-stair.webp)
+![](castle4-eastFoot.webp)
+![](castle4-doorsDay.webp)
+![](castle4-doorsNight.webp)
+
+At arm’s length: a Great Hall window (the quarries, the leading, lighter by day), a grotesque from the parapet’s height, the courtyard’s flags, a lantern by night, the Astronomy Tower’s vane, the east tower’s plinth in the grass, the doors, the Great Hall’s roof (no banding from the slate’s sheen):
+
+![](castle4-glassClose.webp)
+![](castle4-gargoyle.webp)
+![](castle4-pavingClose.webp)
+
+The pale stripe across the flags at 14:00 (on the lawn before them too) is sunlight through a gap between two ranges: three quarters of an hour later the whole court is in shade and it is gone (left 14:00, right 14:45). Not a shadow seam; left as it is.
+
+![](castle4-paving-hours.webp)
+![](castle4-lanternNight.webp)
+![](castle4-vane.webp)
+![](castle4-footClose.webp)
+![](castle4-doorsClose.webp)
+![](castle4-roof.webp)
+
+The long east curtain wall from the lawn at 13:00, whole and the middle enlarged: before, a row of the scan’s light blocks every two and a half metres; after, `scatter`.
+
+![](castle4-wall.webp)
+![](castle4-wall-zoom.webp)
+
+On the curtain wall’s walk by the Astronomy Tower at 14:00, where a broom lands: the merlons and the walk in the battlements’ finer stone (after #1434’s finding).
+
+![](castle4-wallWalk.webp)
+
+Low, the great doors at night: unchanged (low draws the far castle).
+
+![](castle4-doorsNight-low.webp)
+
+### Counts
+
+Each pose held still, then the frame’s draws and triangles as the chip was sent them (`renderer.info` over the whole frame: the shadow cascades and the lake’s mirror in it). The before and after runs were one after the other on the same machine, the same poses in the same order. On `high` in software GL a frame takes seconds, so each figure is one or two frames, and they move with the shadow cascades and the blades by up to ±200,000 triangles and ±15 draws between two runs of the same code (the east tower’s foot read 862,000 and 1,041,000 on two runs of this branch an hour apart). What is exact: the near castle’s own geometry grows by 13,000 triangles and one draw (`dressed`), and low is unchanged to the triangle. The worst pose here is the covered bridge, 136 draws and 1.23 M triangles, within 400 and 1.4 M.
+
+| tier | pose | draws | k tris (frame, as drawn) |
+| --- | --- | --- | --- |
+| high | the courtyard, 14:00 | 124 → 125 | 1,122 → 1,139 |
+| high | the terrace under the Great Hall, 15:00 | 132 → 134 | 1,042 → 923 |
+| high | on the viaduct, 16:00 | 108 → 90 | 1,150 → 953 |
+| high | in the covered bridge, 15:00 | 138 → 136 | 1,275 → 1,233 |
+| high | the boathouse stair’s top landing, 15:00 | 95 → 93 | 891 → 996 |
+| high | the east tower’s foot, 14:00 | 91 → 108 | 848 → 1,041 |
+| high | the great doors, 16:30 | 97 → 105 | 887 → 1,037 |
+| high | the great doors, 21:30 | 95 → 103 | 883 → 1,033 |
+| high | the doors at arm’s length, 16:30 | 108 → 103 | 1,019 → 921 |
+| high | the Great Hall’s roof, 15:00 | 101 → 93 | 987 → 957 |
+| high | a Great Hall window, 15:00 | 125 → 125 | 945 → 1,010 |
+| high | a grotesque, 15:00 | 107 → 125 | 814 → 974 |
+| high | the courtyard’s flags, 14:00 | 104 → 112 | 1,059 → 1,168 |
+| high | a lantern at the doors, 21:30 | 99 → 100 | 976 → 990 |
+| high | the Astronomy Tower’s vane, 15:00 | 83 → 76 | 928 → 900 |
+| high | the east tower’s plinth, 14:00 | 104 → 100 | 914 → 983 |
+| low | the courtyard, 14:00 | 57 → 57 | 77 → 77 |
+| low | the great doors, 16:30 | 30 → 30 | 50 → 50 |
+| low | the great doors, 21:30 | 30 → 30 | 50 → 50 |
+| high | the east curtain wall, 13:00 | 111 → 112 | 988 → 1,005 |
+| high | the wall walk by the Astronomy Tower, 14:00 (after: with #1427, #1434 and #1431 merged in) | 116 → 132 | 991 → 1,145 |
+
+### Not done, and why
+
+- **The far → near swap on a slow connection** (item 4): not looked at; no throttled run. The castle already holds its far cut until its scans are in.
+- **Normal detail for timber, lead and iron** (item 4): their colour varies in the shader (grain, hammering, rust), but no relief.
+- **A real light at the doors**: the lanterns’ light is a pool in the stone’s and the timber’s shader, five lanterns’ worth; the gates’ lanterns glow but light nothing round them.
+- **Flags on the towers**: no material bucket suits cloth (the timber’s grain and the iron’s rust would show on it), and a new one is a draw; left.
+- **The porch’s stone**: the relief is eased within arm’s length, but its colour is the scan’s, specks and all; it reads calmer, not soft.
+- **The grotesques** read as creatures from the parapet’s height and as a knot of stone from the ground; a modelled one would need the owner’s GPU (a desktop job), not code.
+- **The stone’s `single` read** (#1417): the castle keeps its three reads, its towers and cones being round, where one read seams.
