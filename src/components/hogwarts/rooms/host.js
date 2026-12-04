@@ -400,7 +400,7 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
         }
         if (pressed('act')) host.act();
       }
-      room.step?.(dt, { camera, input, at: walker ? host.frame([walker.state.x, walker.state.z]) : null, hold: (on) => (host.hold = Boolean(on)) });
+      room?.step?.(dt, { camera, input, at: walker ? host.frame([walker.state.x, walker.state.z]) : null, hold: (on) => (host.hold = Boolean(on)) });
       return true;
     },
     dispose() {

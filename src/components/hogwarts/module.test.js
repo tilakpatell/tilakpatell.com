@@ -146,13 +146,13 @@ describe('Hogwarts, the world module', () => {
     world.dispose();
   });
 
-  it('goes into a registered room, the grounds hidden, and out again the way it came', async () => {
+  it.each(['Escape', 'KeyE'])('leaves a room on %s and returns control to the grounds', async (key) => {
     const rt = fakeRt();
     const world = await hogwarts.create(rt, {});
     world.attached();
     const { Group } = await import('three');
     const disposed = vi.fn();
-    registerRoom('test-hall', { name: 'A hall for the test', load: async () => ({ default: { build: () => ({ name: 'A hall for the test', group: new Group(), spawn: { at: [0, 0, 5], yaw: 0 }, floorAt: () => 0, colliders: [], floors: [], doors: [], dispose: disposed }) } }) });
+    registerRoom('test-hall', { name: 'A hall for the test', load: async () => ({ default: { build: () => ({ name: 'A hall for the test', group: new Group(), spawn: { at: [0, 0, 5], yaw: 0 }, floorAt: () => 0, colliders: [], floors: [], doors: [{ id: 'exit', at: [0, 5], to: 'out', verb: 'Leave' }], dispose: disposed }) } }) });
     world.walker.place([30, 30], 1);
     // (what was showing outside: the wand's and the broom's own hidden things stay hidden)
     const showing = world.scene.children.filter((o) => o.visible);
@@ -165,12 +165,16 @@ describe('Hogwarts, the world module', () => {
     expect(showing.filter((o) => inside.includes(o)).length).toBeLessThan(showing.length / 2);
     expect(inside.some((o) => o.position.y < -1000)).toBe(true);
     expect(world.rooms.walker.state.z).toBe(5);
-    world.leave();
+    world.step(1 / 60, snap([], [key]));
+    expect(rt.emitted.filter((e) => e.type === 'menu')).toHaveLength(0);
     expect(world.room).toBeNull();
     expect(disposed).toHaveBeenCalled();
     expect(world.walker.state.x).toBe(30);
     expect(showing.every((o) => o.visible)).toBe(true);
     expect(world.scene.children.filter((o) => o.visible)).toHaveLength(showing.length);
+    const returnZ = world.walker.state.z;
+    world.step(1 / 60, snap(['forward']));
+    expect(world.walker.state.z).not.toBe(returnZ);
     expect(await world.enter('no-such-room')).toBe(false);
     expect(rt.emitted.at(-1)).toMatchObject({ type: 'toast' });
     delete ROOMS['test-hall'];
