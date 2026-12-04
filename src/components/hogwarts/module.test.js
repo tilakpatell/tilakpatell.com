@@ -197,6 +197,62 @@ describe('Hogwarts, the world module', () => {
     hall.dispose();
   });
 
+  it('plays the arrival the first time only: begun and left before its end, the next visit opens on the grounds', async () => {
+    const rt = fakeRt(null);
+    const first = await hogwarts.create(rt, {});
+    first.attached();
+    expect(first.arrival.active).toBe(true);
+    // (left on the station's platform: nothing sorted, the ride never ended)
+    first.step(1 / 60, snap());
+    first.dispose();
+    expect(rt.store.get('tp-hogwarts')).toMatchObject({ arrived: 0, house: null });
+    const from = rt.emitted.length;
+    const again = await hogwarts.create(rt, {});
+    again.attached();
+    again.step(1 / 60, snap());
+    expect(again.arrival.active).toBe(false);
+    expect(rt.emitted.slice(from).filter((e) => e.type === 'arrival' && e.on)).toHaveLength(0);
+    // (and the Menu's “The arrival” plays it again)
+    again.arrive();
+    expect(again.arrival.active).toBe(true);
+    again.dispose();
+  });
+
+  it('says it has been heard once what it held is out, so the page shows one HUD, not one and then the other', async () => {
+    const rt = fakeRt(null);
+    const world = await hogwarts.create(rt, {});
+    expect(rt.emitted.some((e) => e.type === 'heard')).toBe(false);
+    world.attached();
+    const types = rt.emitted.map((e) => e.type);
+    expect(types.indexOf('heard')).toBeGreaterThan(types.indexOf('arrival'));
+    world.dispose();
+  });
+
+  it('runs the ride on the wall’s time: ten frames a second is not half speed', async () => {
+    const rt = fakeRt(null);
+    const world = await hogwarts.create(rt, {});
+    world.attached();
+    const t0 = world.arrival.info().t;
+    // (the runtime's capped 0.05 s a frame, the wall's 0.1 s)
+    for (let i = 0; i <= 20; i++) world.step(0.05, snap(), 1000 + i * 100);
+    // (the first frame the runtime's own 0.05 s, then twenty of the wall's 0.1 s)
+    expect(world.arrival.info().t - t0).toBeCloseTo(2.05, 3);
+    world.dispose();
+  });
+
+  it('asks the Hat again from the stool: no train, no boats, and the arrival still counted as seen', async () => {
+    const rt = fakeRt({ v: 1, data: { house: 'gryffindor', arrived: 1, landed: 5 } });
+    const world = await hogwarts.create(rt, {});
+    world.attached();
+    expect(world.arrival.active).toBe(false);
+    world.arrive('stool');
+    world.step(1 / 60, snap(), 1000);
+    expect(world.arrival.info().beat).toBe('stool');
+    expect(rt.emitted.filter((e) => e.type === 'arrival' && e.on).map((e) => e.part)).not.toContain('station');
+    expect(rt.store.get('tp-hogwarts')).toMatchObject({ arrived: 1, landed: 5, house: 'gryffindor' });
+    world.dispose();
+  });
+
   it('walks round a wall as a row of stones', () => {
     const stones = solidsOf([{ kind: 'box', at: [0, 0], w: 10, d: 2, turn: 0 }, { kind: 'circle', at: [5, 5], r: 3 }]);
     expect(stones.at(-1)).toEqual({ at: [5, 5], r: 3 });

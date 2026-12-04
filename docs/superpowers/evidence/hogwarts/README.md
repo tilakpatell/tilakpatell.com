@@ -909,3 +909,26 @@ Not done in this part, and why:
 - **Flitwick’s and Sprout’s offices**: their classroom is their office (`office: 'charms'`, `'greenhouses'` in their days).
 - **The divination ceiling’s drape** is one cloth cone; at its brightest, under the red lamp, it reads close to a flat red.
 
+## The arrival’s bugs: the load, the intro every visit, the cuts, the boats’ flicker and the sky (`claude/hogwarts-arrival-bugs-8`, 2026-12-03)
+
+Watched in Chromium on software GL at 800 × 500: a cold first visit on high and on low, the ride recorded on a virtual frame clock (rAF and `performance.now` stepped together, 0.05–0.2 s a frame) so a frame’s picture is its own and not the container’s slowness, a second visit and a reload in one profile, a cleared save, the production build on a throttled link (1.6 Mbit/s, 150 ms), and the day driven through the grounds’ clock a world minute a frame with the eye held on the lawn. “Before” is `main` at dd173a63 served beside the branch. Flicker is counted, not judged on stills: a pixel that moves more than 30 grey levels in a frame and comes back within 10 the next (A → B → A).
+
+**The load.** The page drew the walking HUD (the brand, the wand’s card, the players, the Menu) for the whole load, because the world’s held events (the arrival starting, the house) only reach it once it is attached, after its first frame; a first visit then flipped to the ride’s letterbox. Now the HUD waits for the world’s `heard`, and the shared loading veil stands over the load with the grounds’ build as its progress.
+![](bugs8-loading.webp)
+
+**The boats’ flicker.** Over the glide and the castle the arrival wrote its moon over the Astronomy Tower into the sky every frame, and the day’s light wrote the clock’s moon back ten times a second: the moon, its halo and its path on the water jumped across the sky. The sky now holds a moon a scene puts there (`sky.holdMoon`). Swinging pixels a frame on the glide: high 2,202 → 513, low 4,017 → 1,369. What is left is a boat passing close by the eye (motion, not flicker) and the castle’s windows, one or two pixels each at this size, shimmering under the boats’ bob (the castle lane’s; a real screen’s resolution and the GPU’s own TRAA judge it, not this).
+![](bugs8-boats-flicker.webp)
+
+**The sky at dusk and dawn.** The key light handed from the sun to the moon at el −0.05, where the sun’s had gone to nothing, but the moon’s came on at a sixteenth of its strength there: the light’s colour, strength and shadows stepped. The house shade stepped with it, and the moon’s bearing turned at a step as it cleared 0.1. The lake’s glint switched from nothing to the moon’s whole path the moment the sun was down. Each now comes up from nothing (`rules/clock.js` `keyLight`, `shadeOf`; `world/lake.js` `glintOf`). The frame’s change in that world minute: 1.11 → 0.78 mean grey, the same as the minutes either side.
+![](bugs8-dusk.webp)
+
+**The sky at midnight.** The day’s dry cover, its calm and its wind were rolled fresh at midnight: the cloud, the stars and the haze jumped. They are handed from one day to the next over the two hours either side (`rules/weather.js` `daily`). The frame’s change at midnight: 0.93 → 0.04 (0.03 a minute either side).
+![](bugs8-midnight.webp)
+
+**A whole day after** (every two hours on low, the lawn):
+![](bugs8-day.webp)
+
+**The station’s cut to the platform.** Hagrid’s close eased into the platform’s first shot over 1.6 s across 22 m, sweeping the eye past the engine’s nose; the boathouse to the stair (17 m) and the hall to the stool (17 m, 42°) did the same. They cut now; a test holds every ease under 8 m and 30°.
+![](bugs8-hagrid-cut.webp)
+
+**The intro every visit.** The save counted the arrival only at the ride’s end, after the Sorting and the feast (three minutes and more), so a visitor who left before it had it from the station again on every visit. The save now keeps `landed` when a ride first begins: a second visit, a reload and a visit from the home page open on the lawn (“Be sorted” on the board if the Sorting was missed); the Menu’s “The arrival” plays it again; a cleared save plays it again.
