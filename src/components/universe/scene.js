@@ -524,6 +524,7 @@ export async function create(canvas, ctx) {
   // and Rick's portal gun's, fired from the cruiser in flight (gunPortal.js; flown through below: gunThrough)
   const gunPortal = createGunPortal(map);
   const jumpDoor = createJumpDoor(map); // the crew’s departure, independent of a portal opened with P
+  const syncJumpPause = () => jumpDoor.setPaused(props.frozen || !state.shown || document.hidden);
   let gunAt = -Infinity;
   // and the Rick and Morty sector's edge, the Central Finite Curve (curve.js)
   const curve = createCurve(map);
@@ -4281,12 +4282,13 @@ export async function create(canvas, ctx) {
     }
     const j = state.jump;
     if (j?.flight) {
-      j.age = Math.min(CREW_JUMP.flight, j.age + dt);
-      if (j.age >= CREW_JUMP.flight && j.at === Infinity) {
-        // Hold the ship in the mouth until the overlay has actually drawn its
-        // flash. A stalled first frame mustn't reveal a bare teleport.
+      j.age = jumpDoor.age;
+      const from = CREW_JUMP.from(j.age);
+      if (from !== null && j.at === Infinity) {
+        // Fly into the opening as the overlay takes over. Change the scene
+        // only when its flash covers the destination.
         j.at = wall() + CREW_JUMP.wait;
-        emit({ type: 'jump', id: j.id, kind: state.kind, from: CREW_JUMP.from, onPeak: () => finishJump(j) });
+        emit({ type: 'jump', id: j.id, kind: state.kind, from, onPeak: () => finishJump(j) });
       }
     }
     if (j?.phase === 'spool' && wall() >= j.at) finishJump(j);
@@ -5595,6 +5597,7 @@ export async function create(canvas, ctx) {
   };
   let awayAt = 0; // when the tab was hidden (the scene's clock, t0, stops while nobody's looking)
   const onHidden = () => {
+    syncJumpPause();
     if (document.hidden) awayAt ||= performance.now();
     else if (awayAt) {
       const away = performance.now() - awayAt;
@@ -6121,6 +6124,7 @@ export async function create(canvas, ctx) {
     update(next) {
       const picked = props.selected ?? null; // (the page's pick, as it last said)
       props = next;
+      syncJumpPause();
       if ((next.ship ?? null) !== state.kind) {
         state.loadout = readLoadout(next.loadout); // (a new ship comes fitted as it was left)
         state.build = sameBuild(next.build) ? state.build : readBuildWire(next.build ? writeBuild(next.build) : null); // (and on the hull it was left on)
@@ -6149,6 +6153,7 @@ export async function create(canvas, ctx) {
     },
     setVisible(on) {
       state.shown = on;
+      syncJumpPause();
       if (!on) engine?.set({ speed: 0, on: false });
     },
     // the runtime's quality level (module.js's `sharpness: 'own'`): drawn
