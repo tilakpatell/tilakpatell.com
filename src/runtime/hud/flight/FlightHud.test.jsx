@@ -64,6 +64,26 @@ describe('FlightHud’s thumbs, stick and jump', () => {
   it('has one jump button, its key first', () => {
     expect(html(<FlightHud hudRef={ref} controls={c} jump={{ className: 'galaxy-jumpbtn', course: true, name: 'Endor', accent: '#f80', onPress() {} }} />)).toContain('<button type="button" class="galaxy-jumpbtn" data-course="" style="--star:#f80"><kbd class="hud-cap" aria-hidden="true">J</kbd><span class="universe-jump-label">Jump to Endor</span></button>');
   });
+  // the way home (the galaxy's gate, the Curve's portal): a mark after the jump's in the quiet strip, a button for a touch screen
+  const home = { name: 'Home', label: 'The gate home · back to the universe', accent: '#ffd27a', onPress() {} };
+  it('draws no way home where there is none', () => {
+    const out = html(<FlightHud hudRef={ref} quiet controls={c} />);
+    expect(out).not.toContain('fc-home');
+  });
+  it('marks the way home after the jump’s, U first, lit, and gives a touch screen a button for it', () => {
+    const out = html(<FlightHud hudRef={ref} quiet controls={c} home={home} />);
+    expect(out).toContain('<button type="button" class="fc-jump fc-home" data-on="" style="--star:#ffd27a" aria-label="The gate home · back to the universe" title="The gate home · back to the universe" aria-keyshortcuts="U"><kbd class="hud-cap" aria-hidden="true">U</kbd>');
+    expect(out.indexOf('fc-jump fc-home')).toBeGreaterThan(out.indexOf('aria-keyshortcuts="J"'));
+    expect(out).toMatch(/<button type="button" class="fc-home-touch" style="--star:#ffd27a" aria-label="The gate home · back to the universe"><svg[^]*?<\/svg><span>Home<\/span><\/button>/);
+    // (the mark is the quiet strip's; the button is there either way, for a touch screen's own layout)
+    const loud = html(<FlightHud hudRef={ref} controls={c} home={home} />);
+    expect(loud).not.toContain('fc-jump fc-home');
+    expect(loud).toContain('fc-home-touch');
+  });
+  it('lets the touch button say where it goes while it’s new, and keeps it off the HUD on foot', () => {
+    expect(html(<FlightHud hudRef={ref} quiet controls={c} home={{ ...home, wide: 'Home · back to the universe' }} />)).toContain('<span>Home · back to the universe</span>');
+    expect(html(<FlightHud hudRef={ref} quiet foot controls={c} home={home} />)).not.toContain('fc-home');
+  });
   it('holds Fire, Boost and the climbs with HeldButton, in one grid', () => {
     const out = html(<FlightHud hudRef={ref} controls={c} />);
     expect(out.match(/class="universe-thumbs"/g)).toHaveLength(1);

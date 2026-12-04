@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SNOW_FROM, SPRING_FROM, WEEKS, seasonOf, spellOf, weatherAt } from './weather';
+import { HANDOVER, SNOW_FROM, SPRING_FROM, WEEKS, daily, seasonOf, spellOf, weatherAt } from './weather';
 import { daylight } from './clock';
 
 // every hour of `days` days of a week
@@ -82,5 +82,21 @@ describe('the weather', () => {
   it('names what a person would call it', () => {
     const kinds = new Set([...sample(2), ...sample(9)].map((w) => w.kind));
     for (const k of ['clear', 'rain', 'snow', 'mist']) expect(kinds.has(k)).toBe(true);
+  });
+});
+
+describe('midnight', () => {
+  it('hands the day’s cover, calm and wind on to the next without a step', () => {
+    for (const week of [1, 5, 8, 11])
+      for (let day = 0; day < 6; day++) {
+        const before = weatherAt({ week, day, hour: 24 - 1e-6 });
+        const after = weatherAt({ week, day: day + 1, hour: 0 });
+        for (const k of ['cloud', 'wind', 'mist', 'rain', 'snow']) expect(Math.abs(before[k] - after[k])).toBeLessThan(1e-3);
+      }
+  });
+  it('keeps a day’s own numbers away from midnight', () => {
+    expect(daily((d) => d * 10, 3, 12)).toBe(30);
+    expect(daily((d) => d * 10, 3, 0)).toBeCloseTo(25);
+    expect(daily((d) => d * 10, 3, 24 - HANDOVER)).toBe(30);
   });
 });

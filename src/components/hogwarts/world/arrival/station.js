@@ -33,6 +33,7 @@ import { createCrowd } from '../../cast/crowd';
 import { CROWD, figure } from '../../cast/figures';
 import { canvasTexture } from '../../../../lib/three/canvasTexture';
 import { createRoomKit } from '../../rooms/kit';
+import { walkOn } from './walkers';
 import { STATION } from './sets';
 import { seeded, shapes, release } from './build';
 import { CARRIAGE, ENGINE, buildCarriage, buildEngine, windowsOf } from './train';
@@ -336,7 +337,8 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   // the students streaming down the platform toward Hagrid; Hagrid with his lantern up
   const walkers = [];
   for (let i = 0; i < (tier === 'low' ? 10 : 22); i++) walkers.push({ x: -40 + i * 2.6 + rnd() * 1.6, z: 1.3 + rnd() * 1.9, v: 1.0 + rnd() * 0.25 });
-  const crowd = createCrowd({ rt, spots: walkers.map((w) => ({ at: [w.x, 0, w.z], yaw: Math.PI / 2 })), bodies: CROWD, clips: { idle: 'walk' }, tier, sit: false });
+  // (walking, and standing once they have come up to Hagrid: walkers.js; the crowd's second clip is the stand)
+  const crowd = createCrowd({ rt, spots: walkers.map((w) => ({ at: [w.x, 0, w.z], yaw: Math.PI / 2 })), bodies: CROWD, clips: { idle: 'walk', cheer: 'idle' }, tier, sit: false });
   group.add(crowd.group);
   const hagrid = figure('hagrid', { rt, seed: 11 });
   hagrid.set({ base: 'lantern' });
@@ -411,12 +413,16 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
       // (gas, not candles: the lamps breathe a little, the fire more)
       for (let i = 0; i < lights.length; i++) lights[i].intensity = base[i] * (0.96 + 0.04 * Math.sin(t * 5.3 + i * 1.9));
       if (fire) fire.intensity = 12 * (0.8 + 0.14 * Math.sin(t * 11.3) + 0.06 * Math.sin(t * 23.7));
+      // (they come up short of Hagrid and stand; in his close shot, short of the camera, so nobody walks across it)
+      walkOn(walkers, dt, beat === 'hagrid' ? STATION.hagrid[0] - 7 : STATION.hagrid[0] - 2.5);
       for (let i = 0; i < walkers.length; i++) {
         const w = walkers[i];
-        w.x += w.v * dt;
-        // (they turn off the platform short of Hagrid; in his close shot, short of the camera, so nobody walks across it)
-        if (w.x > (beat === 'hagrid' ? STATION.hagrid[0] - 7 : STATION.hagrid[0] - 2.5)) w.x -= 50;
         spots[i].at[0] = w.x;
+        const p = crowd.places[i];
+        if (!p) continue;
+        // (stood: the stand, once it is baked; walking on: the walk at the next step)
+        if (w.stood && p.doing !== 'cheer') crowd.cheer((q) => q === p, 1e6);
+        else if (!w.stood && p.doing === 'cheer') p.until = 0;
       }
       crowd.move(spots);
       crowd.step(dt, { camera });

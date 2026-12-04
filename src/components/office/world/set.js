@@ -21,6 +21,7 @@ import { BREAK_TABLES, CONFERENCE_TABLE, KITCHEN_COUNTER, KITCHEN_TABLE, STAFF }
 import { buildWindows } from './windows';
 import { TILE_X, buildFixtures } from './fixtures';
 import { makeFurnish } from './furnish';
+import { buildRestrooms } from './restrooms';
 import * as art from './art';
 import { sharpen } from '../../../lib/three/textures';
 
@@ -920,6 +921,9 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
     }
   }
 
+  // ── the restrooms: stalls, a vanity and its mirror (./restrooms.js) ──
+  buildRestrooms({ mesh, mat });
+
   // ── the break room: two vending machines, three tables ──
   {
     VENDING.forEach((v, k) => {
@@ -1098,11 +1102,6 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
     add(s);
     spills.push(s);
   };
-  // the fire: a glow in the bin
-  const fireGlow = new THREE.PointLight(0xff7a2a, 0, 6, 1.6);
-  fireGlow.position.set(FIRE_BIN.x, 0.7, FIRE_BIN.z);
-  add(fireGlow);
-
   return {
     group,
     seats,
@@ -1118,7 +1117,6 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
       for (const s of spills) s.removeFromParent();
       spills.length = 0;
     },
-    fireGlow,
     windows,
     flicker,
     dispose() {

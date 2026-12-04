@@ -105,7 +105,8 @@ import { ROOMS } from './rooms/index';
 import { ROOM_ORIGIN as ROOM_AT, LOCAL, createRoomHost } from './rooms/host';
 import { createArrival } from './world/arrival';
 import { arrivalLater } from './arrivalLater';
-import { BEATS, PARTS } from './rules/arrival';
+import { landsInArrival } from './rules/save';
+import { BEATS, PARTS, excused, rideStep } from './rules/arrival';
 import { createNight } from './play/night';
 import { createSchool } from './play/school';
 import { createNoticeBoard, noticesFor } from './world/noticeBoard';
@@ -185,7 +186,9 @@ export default {
     camera.position.set(start.at[0], 60, start.at[1]);
 
     const before = new Set(scene.children);
-    const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1, skip: String(props.skip ?? '').split(',').filter(Boolean) });
+    // (how far the grounds are built, for the page's loading veil: the runtime's 'prepare' events, useWorld's progress)
+    const built = (value, step) => rt.events?.emit?.('prepare', { module: 'hogwarts', value, step });
+    const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1, skip: String(props.skip ?? '').split(',').filter(Boolean), onBuild: (k) => built(k * 0.9, 'load') });
     // (what the grounds stand in the scene: hidden under a room, shown on the arrival's lake)
     const outside = scene.children.filter((o) => !before.has(o) && !o.isLight);
     const lights = scene.children.filter((o) => !before.has(o) && o.isLight);
@@ -201,6 +204,8 @@ export default {
     const castleWalls = solidsOf([...(grounds.castle?.colliders ?? []), ...(grounds.landmarks?.colliders ?? [])]);
     // (the air a broom flies, play/air.js; a flat top you came down on is stood on after)
     const space = airspaceOf(grounds, { level: 0 });
+    // (what the camera behind a rider is kept out of: the air's towers, not the walk's walls where you took off)
+    const aloft = { floorAt: (x, z) => grounds.groundAt(x, z), solids: space.solids };
     const ground = {
       floorAt: (x, z) => space.standOn(x, z) ?? grounds.groundAt(x, z, lastY),
       level: 0,
@@ -428,11 +433,16 @@ export default {
       }
     };
     // the curfew where you are, and the watchers walking their rounds in the room you’re in
+    let feasted = false; // (excused the curfew: the arrival's end, while you stay in the hall: rules/arrival.js)
+    let riding = false;
+    let lastNow = null; // (the frame's time the runtime last handed the step)
     const nightWatch = (dt) => {
       const v = night.view();
       const s = rooms.room ? rooms.walker?.state : walker.state;
       const people = night.people();
-      curfew.step(dt, { hour: hours() % 24, player: { x: v.me.x, z: v.me.z, inside: v.me.inside ?? null, cloak: cloaked, lit: Boolean(wand.state().lit), running: (s?.speed ?? 0) > RUN }, figures: people, house: school.house });
+      feasted = excused(feasted, { ended: riding && !arrival.active, room: rooms.id ?? null });
+      riding = arrival.active;
+      if (!feasted) curfew.step(dt, { hour: hours() % 24, player: { x: v.me.x, z: v.me.z, inside: v.me.inside ?? null, cloak: cloaked, lit: Boolean(wand.state().lit), running: (s?.speed ?? 0) > RUN }, figures: people, house: school.house });
       grimoire.step(dt);
       presence.step(dt, { room: rooms.id, origin: ROOM_AT, floorAt: rooms.room?.floorAt ?? (() => 0), people, night: v.night, filch: curfew.filch });
     };
@@ -485,7 +495,7 @@ export default {
       return made;
     }, rt.saves);
     const known = (at) => Boolean(at) && (PARTS.includes(at) || BEATS.some((x) => x.id === at));
-    if (known(props.at) || !arrival.save.arrived) arrival.start(known(props.at) ? props.at : null);
+    if (known(props.at) || landsInArrival(arrival.save)) arrival.start(known(props.at) ? props.at : null);
     // you, from behind (play/you.js): kept up in a room, as the others are
     const you = createYou({ rt, scene, camera });
     carried.add(you.group);
@@ -494,13 +504,17 @@ export default {
     const turnView = () => tell('view', { seen: you.turn() });
     const others = createOthers({ scene, floorAt, rooms, origin: ROOM_AT, walker: () => walker.state, rider: () => broom.rider, away: () => arrival.active || quidditch.playing, keep: carried }); // (the other students online: play/others.js)
 
+    built(0.92, 'shaders');
     const world = {
       ready: rt.gfx?.compile?.(scene, camera),
       resize(w, h) {
         camera.aspect = w / Math.max(1, h);
         camera.updateProjectionMatrix();
       },
-      step(dt, input) {
+      step(dt, input, now) {
+        // (the ride's frame on the wall's time, rules/arrival.js's rideStep)
+        const wall = rideStep(dt, now, lastNow);
+        lastNow = now;
         const pressed = (name) => (KEYS[name] ?? CLOAK_KEYS[name] ?? VIEW_KEYS[name] ?? []).some((c) => input?.pressed?.has?.(c));
         eyeNow = null;
         drawDt += dt;
@@ -511,9 +525,10 @@ export default {
         if (!arrival.active) arrival.idle(dt);
         // (the arrival on its rails: the grounds go on round it, the walk waits)
         if (arrival.active) {
+          riding = true;
           eyeNow = false;
-          arrival.step(dt, (name) => (name === 'skip' ? input?.pressed?.has?.('Enter') : pressed(name)));
-          if (!rooms.room) grounds.step(dt, { at: null, act: false, awake });
+          arrival.step(wall, (name) => (name === 'skip' ? input?.pressed?.has?.('Enter') : pressed(name)));
+          if (!rooms.room) grounds.step(wall, { at: null, act: false, awake });
           return;
         }
         // (inside a room: its walk and its life; Esc is the way out, back where you came in.
@@ -554,13 +569,13 @@ export default {
           camera.lookAt(...fixed.look);
         } else if (quidditch.playing) {
           quidditch.step(dt, input, pad);
-          eyeNow = { seat: broom.seat, world: ground };
+          eyeNow = { seat: broom.seat, world: aloft };
         } else if (broom.riding) {
           const r = broom.step(dt, input, pad);
           if (r?.landed) {
             landed(r.landed, r.yaw);
             landedAt = r.landed;
-          } else eyeNow = { seat: broom.seat, world: ground };
+          } else eyeNow = { seat: broom.seat, world: aloft };
         } else if (!lessons.holds) {
           if (pressed('act') && !lessonAct) go();
           walker.step(dt, input, pad);
@@ -616,6 +631,8 @@ export default {
         const was = held ?? [];
         held = null;
         for (const [type, data] of was) rt.events?.emit?.(type, data);
+        // (the page shows its HUD from here, the ride's or the grounds', never the one and then the other)
+        rt.events?.emit?.('heard', {});
       },
       // V's turn, for the Menu's item: behind you, or your own eyes ('view' says which)
       turnView,
