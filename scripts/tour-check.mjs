@@ -269,7 +269,8 @@ async function walk(name, mode) {
   const dir = shotsDir && (modes.length > 1 ? join(shotsDir, mode) : shotsDir);
   if (dir) await mkdir(dir, { recursive: true });
   try {
-    await page.goto(`${base}/#${spec.route}`, { waitUntil: 'load', timeout: 120000 });
+    const worldTour = ['universe', 'player', 'mixed'].includes(name);
+    await page.goto(`${base}/${phone && worldTour ? '?universe=on' : ''}#${spec.route}`, { waitUntil: 'load', timeout: 120000 });
     await settle(page, spec.route.split('?')[0]);
     if (spec.view) {
       await page.evaluate(() => window.dispatchEvent(new Event('tp:tour')));

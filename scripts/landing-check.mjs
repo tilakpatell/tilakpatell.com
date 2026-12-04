@@ -32,7 +32,7 @@ const WALK_MS = Number(process.env.WALK_MS ?? 120000);
 const phone = args.includes('--phone') ? (args.splice(args.indexOf('--phone'), 1), true) : false;
 const out = process.env.OUT ?? '.';
 const planets = args.length ? args : ['middleearth', 'breakingbad', 'rickmorty'];
-const URL = `http://localhost:${process.env.PORT ?? 5173}/?quality=${phone ? 'low' : 'mid'}${spot ? `&spot=${spot}` : ''}#/universe`;
+const URL = `http://localhost:${process.env.PORT ?? 5173}/?universe=on&quality=${phone ? 'low' : 'mid'}${spot ? `&spot=${spot}` : ''}#/universe`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
 const errors = [];
 const viewport = phone ? { width: 390, height: 844 } : { width: 1280, height: 800 };
