@@ -76,6 +76,32 @@ describe('createRuntime', () => {
     expect(rt.current.module).toBe(mod); // the very object the page mounted, so useWorld can tell its own
   });
 
+  it('copies one freshly drawn frame for an overlay while the world keeps stepping', async () => {
+    const { rt, loop } = make();
+    const world = fakeWorld({ step: vi.fn() });
+    await rt.mount({ id: 'universe', create: () => world }, {}, fakeHost());
+    const overlay = fakeHost();
+    const release = rt.snapshotTo(overlay);
+    expect(rt.gfx.snapshot).not.toHaveBeenCalled();
+    loop.tick(16);
+    expect(world.draw).toHaveBeenCalledBefore(rt.gfx.snapshot);
+    expect(rt.gfx.snapshot).toHaveBeenCalledWith(overlay);
+    loop.tick(32);
+    expect(world.step).toHaveBeenCalledTimes(2);
+    expect(rt.gfx.snapshot).toHaveBeenCalledTimes(1);
+    release();
+    expect(rt.gfx.snapshot.mock.results[0].value.remove).toHaveBeenCalledOnce();
+  });
+
+  it('cancels an overlay closed before the next frame', async () => {
+    const { rt, loop } = make();
+    await rt.mount({ id: 'universe', create: () => fakeWorld() }, {}, fakeHost());
+    const release = rt.snapshotTo(fakeHost());
+    release();
+    loop.tick(16);
+    expect(rt.gfx.snapshot).not.toHaveBeenCalled();
+  });
+
   it('behind ?debug, asks a world placed and ready for its tune() and shows it under the module’s id; letting it go hides it', async () => {
     const shown = [];
     const debug = { on: true, show: vi.fn((id, groups) => shown.push([id, groups])), hide: vi.fn() };
