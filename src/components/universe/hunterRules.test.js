@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { hullOf } from '../../lib/combat/hulls';
+import { boxOf, hullOf } from '../../lib/combat/hulls';
 import { shotRadius } from '../../lib/combat/contact';
 import { BOMB, FACTIONS, FIGHT, HOLDOFF, HUNTER_KINDS, HUNTER_SENSES, LOSE, NAMES, SHIP_R, TRAITS, blocked, clearOf, createHunt, entryPoint, fightSpeed, hitRadius, packPlan, shipVelocity, slotsFor, turnRate, turnRateAt, turnToward } from './hunterRules';
 import { KINDS as GALAXY_KINDS, FACTIONS as GALAXY_FACTIONS } from '../galaxy/hunted';
@@ -1194,6 +1194,70 @@ describe('a forgiving shot, in the ship’s shape (`graze`)', () => {
     const wide = h.type.size * 0.6;
     expect(wide).toBeLessThan(hitRadius(h.type)); // (inside the ball)
     expect(across(wide)).toBeNull();
+  });
+});
+
+describe('a hit weighed by where it lands (`zones`)', () => {
+  const bin = readFileSync(new URL('../../../scripts/fixtures/bf2017/physics/xwing-hull.bin', import.meta.url));
+  const XW = hullOf(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
+  const BOX = boxOf(XW);
+  const level = (zones = true) => {
+    const hunt = createHunt({ rand: seeded(9), kinds: GALAXY_KINDS, factions: GALAXY_FACTIONS, hulls: { get: (kind) => (kind === 'xwing' ? XW : null) }, zones });
+    hunt.pack('rebellion', start(), { size: 3, ace: false });
+    for (let t = 0; t < 2; t += DT) hunt.update(DT, start());
+    const h = hunt.live.find((o) => o.kind === 'xwing');
+    // level, flying along +z: its hull's frame is the world's, at its size
+    Object.assign(h.pos, { x: 40, y: 3, z: -20 });
+    Object.assign(h.prev, h.pos);
+    Object.assign(h.vel, { x: 0, y: 0, z: 10 });
+    h.bank = 0;
+    h.hp = 100; // (so it lives to be read)
+    const s = h.type.size;
+    // straight down onto it, at a share of its box out from the middle line and along from its tail
+    const down = (out, along, damage = 1) => {
+      const x = h.pos.x + ((BOX[0] + BOX[3]) / 2 + (out * (BOX[3] - BOX[0])) / 2) * s;
+      const z = h.pos.z + (BOX[2] + along * (BOX[5] - BOX[2])) * s;
+      return hunt.hit({ x, y: h.pos.y + 2, z }, { x, y: h.pos.y - 2, z }, damage);
+    };
+    return { hunt, h, down };
+  };
+
+  it('counts a bolt into the cockpit twice, and says so', () => {
+    const { h, down } = level();
+    const hit = down(0, 0.7);
+    expect(hit).toMatchObject({ id: h.id, zone: 'cockpit', crit: true, down: false });
+    expect(h.hp).toBe(98);
+  });
+
+  it('leaves one hit in the engine limping a while: slower, then itself again', () => {
+    const { hunt, h } = level();
+    const hit = hunt.hit({ x: h.pos.x, y: h.pos.y, z: h.pos.z - 2 }, { x: h.pos.x, y: h.pos.y, z: h.pos.z + 2 }, 1);
+    expect(hit).toMatchObject({ zone: 'engine', crit: false });
+    expect(h.hp).toBe(99);
+    expect(h.limp).toBeGreaterThan(3);
+    expect(h.limpBy).toBeLessThan(1);
+    for (let t = 0; t < 4; t += DT) hunt.update(DT, start());
+    expect(h.limp).toBe(0);
+  });
+
+  it('throws one hit on a wing off its line, away from the bolt', () => {
+    const { h, down } = level();
+    let hit = null;
+    for (const along of [0.1, 0.2, 0.3, 0.4, 0.5]) {
+      hit = down(0.85, along);
+      if (hit) break;
+    }
+    expect(hit).toMatchObject({ zone: 'wing', crit: false });
+    expect(h.vel.y).toBeLessThan(-1); // (the bolt came down on it)
+    expect(h.limp).toBe(0);
+  });
+
+  it('weighs nothing where the fight has no zones (the galaxy’s)', () => {
+    const { h, down } = level(false);
+    const hit = down(0, 0.7);
+    expect(hit).toMatchObject({ id: h.id });
+    expect(hit.zone).toBeUndefined();
+    expect(h.hp).toBe(99);
   });
 });
 

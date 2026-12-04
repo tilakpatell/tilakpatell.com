@@ -18,10 +18,11 @@
 // climbing, and goes.
 //
 // createWing({ rand, solids }) → { join(kind, ship, n), update(dt, ship, targets, { grudge }) →
-//   { hits: [{ id, damage, at }], events }, down(id), live, bolts, active,
+//   { hits: [{ id, damage, at, normal? }], events }, down(id), live, bolts, active,
 //   leaving, fired, clear() }
 // `ship` is yours ({ x, y, z, heading, pitch, speed, vy }); `targets` the
-// hunters' (hunters.targets: [{ id, at, vel, size, threat }]); `grudge` the
+// hunters' (hunters.targets: [{ id, at, vel, size, threat, meet? }]: with a
+// `meet(from, to, r)` the hit is put on its hull, `at` and `normal`); `grudge` the
 // id of the hunter that hit you last, which a wingman goes for first when
 // it's near enough to be a choice (people read revenge as sense). Events:
 // { type: 'joined', kind }, { type: 'leaving' }, { type: 'gone' }.
@@ -71,6 +72,7 @@ export const WING = {
 };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const HERE = { at: null, normal: null }; // (a hit with no hull to place it on: where the bolt is)
 const between = (rand, [a, b]) => a + rand() * (b - a);
 
 export function createWing({ rand = Math.random, bolts: boltCount = 16, solids = [] } = {}) {
@@ -342,9 +344,11 @@ export function createWing({ rand = Math.random, bolts: boltCount = 16, solids =
           p0.x = t.at.x - t.vel.x * dt;
           p0.y = t.at.y - t.vel.y * dt;
           p0.z = t.at.z - t.vel.z * dt;
-          if (sweptHit(from, b, p0, t.at, r) !== null) {
+          // (a hunter says where on its hull it landed, `meet`: hunterRules.js; its ball decides the hit either way)
+          const m = t.meet ? t.meet(from, b, r) : sweptHit(from, b, p0, t.at, r) !== null ? HERE : null;
+          if (m) {
             b.on = false;
-            hits.push({ id: t.id, damage: b.damage ?? 1, at: { x: b.x, y: b.y, z: b.z } });
+            hits.push({ id: t.id, damage: b.damage ?? 1, at: m.at ?? { x: b.x, y: b.y, z: b.z }, ...(m.normal ? { normal: m.normal } : null) });
             break;
           }
         }
