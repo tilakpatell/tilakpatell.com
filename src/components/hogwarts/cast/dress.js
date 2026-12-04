@@ -1,6 +1,6 @@
 // What the staff wear over the cast’s bodies, built in code (the design’s
 // §4.10). Lane B made thirteen of the castle’s people as figures of their
-// own; the rest of the staff stand in one of Middle-earth’s bodies (figures.js’s
+// own; the rest of the staff stand in another Hogwarts body (figures.js’s
 // STAND_IN) and are told apart by what they wear and carry: the robe, the
 // mantle or the shawl over its shoulders, the hat or the hair, the
 // spectacles, the thing in the hand. Each is chosen to read at ten metres
