@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVE_GRACE, FIRST_DRAW_WAIT, after, arrival, covers, escapeWay, readyLine, introNote, readPath, visitOf, wayLabel, waysIn } from './rules';
+import { ARRIVE_GRACE, FIRST_DRAW_WAIT, after, arrival, covers, escapeWay, mapAhead, readyLine, introNote, readPath, visitOf, wayLabel, waysIn } from './rules';
 import { FLY_BRIEF, cardsFor } from './cards';
 import { ASKED } from '../tour/brief';
 
@@ -18,6 +18,23 @@ describe('the launch', () => {
     expect(waysIn({ visit: 'back', start: 'universe' })).toEqual({ main: 'universe', second: 'intro', alt: 'classic' });
     expect(waysIn({ visit: 'back', start: null }).main).toBe('universe');
     expect(waysIn({ visit: 'back', start: 'home' })).toEqual({ main: 'classic', second: 'universe', alt: 'intro' });
+  });
+
+  it('fetches the map’s code ahead behind a welcome that leads to it, and on a link straight to the map', () => {
+    const back = waysIn({ visit: 'back', start: 'universe' });
+    const classic = waysIn({ visit: 'back', start: 'home' });
+    expect(mapAhead({ stage: 'welcome', ways: back })).toBe(true);
+    expect(mapAhead({ stage: 'welcome', ways: waysIn({ visit: 'first' }) })).toBe(true);
+    expect(mapAhead({ stage: 'welcome', ways: classic })).toBe(false);
+    // no launch: a shared link to a planet, with 3D on
+    expect(mapAhead({ stage: null, ways: back, path: '/universe/marvel', onMap: true, start: null, three: true })).toBe(true);
+    expect(mapAhead({ stage: null, ways: classic, path: '/universe/marvel', onMap: true, start: 'home', three: true })).toBe(true);
+    // (not where the map won't draw, nor on a page that isn't the map's, nor at a front door sent on to /home)
+    expect(mapAhead({ stage: null, ways: back, path: '/universe', onMap: true, start: null, three: false })).toBe(false);
+    expect(mapAhead({ stage: null, ways: back, path: '/projects', onMap: false, start: null, three: true })).toBe(false);
+    expect(mapAhead({ stage: null, ways: classic, path: '/', onMap: true, start: 'home', three: true })).toBe(false);
+    // (the later stages have had it already)
+    expect(mapAhead({ stage: 'cockpit', ways: back, path: '/', onMap: true, start: null, three: true })).toBe(false);
   });
 
   it('names every way in, for both visits', () => {
