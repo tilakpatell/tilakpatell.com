@@ -12,6 +12,7 @@ import WandCard, { Scarf } from './hud/WandCard';
 import WordCard from './hud/WordCard';
 import SpellWheel from './hud/SpellWheel';
 import { houseColours } from './rules/sorting';
+import { spellById } from './rules/spells';
 import './hud/match.css';
 import Night from './hud/Night';
 import Binder from './hud/Binder';
@@ -20,9 +21,12 @@ import PointsChip from './hud/PointsChip';
 import Feast from './hud/Feast';
 import { useAchievements } from '../Achievements';
 import { parseWeek } from './rules/term';
+import { openParty } from '../../lib/palette';
 import LoadingVeil from '../worlds/LoadingVeil';
 // the spellbook: the spells found, the duels, the unlocks (loaded when it’s first opened)
 const Spellbook = lazy(() => import('./hud/Spellbook'));
+// (a duel between students: the site’s duel pack joined to the world, loaded once the world is up)
+const DuelLink = lazy(() => import('./hud/DuelLink'));
 import '@fontsource/cinzel/600.css';
 import '@fontsource/cinzel/700.css';
 import './hogwarts.css';
@@ -68,6 +72,8 @@ const LESSON_ITEMS = [
   ['patronus', 'The Patronus'],
 ];
 // the quests a lesson is, for Things to do’s “Go there” (until the term sends you to their rooms)
+// the wheel's spells whose keys cast what you carry in a duel (play/duelists.js, play/lessons/duel.js)
+const CARRIED_KEYS = ['lumos', 'leviosa', 'alohomora'];
 const LESSON_FOR = { flying: 'flying', feather: 'charms', potion: 'potions', mandrakes: 'herbology', buckbeak: 'buckbeak', duel: 'duel', boggart: 'boggart' };
 export default function HogwartsWorld() {
   const { pathname } = useLocation();
@@ -123,7 +129,8 @@ export default function HogwartsWorld() {
   const chip = useRef(null);
   const { unlock, unlocked } = useAchievements();
   const [bookOpen, setBookOpen] = useState(false);
-  const [grim, setGrim] = useState(null); // (play/grimoire.js’s view: what’s found, carried, worn)
+  const [grim, setGrim] = useState(null);
+  const [duelKeys, setDuelKeys] = useState(null); // (the spells carried into a duel running now, for their touch buttons) // (play/grimoire.js’s view: what’s found, carried, worn)
   const unlockRef = useRef(unlock);
   unlockRef.current = unlock;
   const [choices, setChoices] = useState(null);
@@ -183,6 +190,7 @@ export default function HogwartsWorld() {
     else if (e.type === 'cut') setCut((n) => n + 1);
     else if (e.type === 'card') setNewCard(e.id);
     else if (e.type === 'grimoire') setGrim(e);
+    else if (e.type === 'duelkeys') setDuelKeys(e.spells?.length ? e.spells : null);
     else if (e.type === 'butterbeer') setWarm((n) => n + 1);
     else if (e.type === 'school') {
       setTerm(e);
@@ -283,6 +291,12 @@ export default function HogwartsWorld() {
   }, [wandFull]);
 
   const onRide = Boolean(arrival);
+  // in a duel, a button for each spell you carry: the wand's keys 1 to 3, which the duel has
+  const carriedButtons = duelKeys?.map((id, i) => (
+    <TouchButton key={id} size={52} onPress={() => api()?.wand?.cast(CARRIED_KEYS[i])} aria-label={`Cast ${spellById(id)?.word ?? id}`}>
+      {spellById(id)?.word.split(' ')[0] ?? id}
+    </TouchButton>
+  ));
   // the leaving feast: the world takes you into the Great Hall for it, then the Cup’s card
   const holdFeast = () => {
     Promise.resolve(api()?.feast?.()).then((c) => c && setCup(c));
@@ -344,6 +358,7 @@ export default function HogwartsWorld() {
               {!onRide && <MenuItem onClick={() => api()?.wait?.(21.5)}>Wait for nightfall</MenuItem>}
               {!onRide && <MenuItem onClick={() => setBinderOpen(true)}>Chocolate Frog cards</MenuItem>}
               {!onRide && <MenuItem onClick={() => setBookOpen(true)}>The spellbook</MenuItem>}
+              {!onRide && trav.on && <MenuItem onClick={() => openParty({ tab: 'play' })}>Duel a student near you</MenuItem>}
               {/* (the passage to the Shack from the Willow’s roots, until the grounds’ Willow stands to climb down by) */}
               {!onRide && [term?.list?.find((q) => q.id === 'hogsmeade')].some((q) => q?.open || q?.done) && !room && <MenuItem onClick={() => api()?.enter('tunnel')}>The passage under the Willow</MenuItem>}
               {!onRide && term?.cloak && <MenuItem onClick={() => api()?.cloak?.()} aria-keyshortcuts="I">{cloaked ? 'Take the cloak off' : 'Put the cloak on'}</MenuItem>}
@@ -380,7 +395,10 @@ export default function HogwartsWorld() {
         }
         thumbs={
           onRide ? null : room ? (
-            <Stick className="hogwarts-stick" onMove={(x, y) => api()?.stick(x, y)} label="Walk" />
+            <>
+              <Stick className="hogwarts-stick" onMove={(x, y) => api()?.stick(x, y)} label="Walk" />
+              {carriedButtons}
+            </>
           ) : riding ? (
             <>
               <Stick className="hogwarts-stick" onMove={(x, y) => api()?.stick(x, y)} label="Fly" />
@@ -415,6 +433,7 @@ export default function HogwartsWorld() {
                   Broom
                 </TouchButton>
               )}
+              {carriedButtons}
             </>
           )
         }
@@ -424,6 +443,11 @@ export default function HogwartsWorld() {
         {!onRide && <Night watched={watched} cloaked={cloaked} cold={cold} cut={cut} warm={warm} reduced={reduced} />}
         {newCard && !binderOpen && <Binder card={newCard} found={term?.cards ?? [newCard]} />}
         {binderOpen && <Binder found={term?.cards ?? []} onClose={() => setBinderOpen(false)} />}
+        {status === 'on' && (
+          <Suspense fallback={null}>
+            <DuelLink api={api} on unlocked={unlocked} />
+          </Suspense>
+        )}
         {bookOpen && (
           <Suspense fallback={null}>
             <Spellbook view={grim} unlocked={unlocked} onCarry={(ids) => setGrim(api()?.grimoire?.carry(ids) ?? grim)} onDress={(pick) => setGrim(api()?.grimoire?.dress(pick, unlocked) ?? grim)} onClose={() => setBookOpen(false)} />

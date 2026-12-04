@@ -19,7 +19,7 @@ import { createBolt } from '../glow';
 import { makeProp } from '../props';
 import { createSpellSounds } from '../spellSounds';
 import { createArtsLook } from '../artsLook';
-import { artOf } from '../../rules/arts';
+import { artOf, modsOf } from '../../rules/arts';
 import { createVeil, frame, furniture } from './kit';
 
 const WHO = 'Malfoy';
@@ -65,7 +65,7 @@ export function create(ctx, at) {
   const along = (x) => f.put(0, x, CHEST); // a point on the duel’s line, x from you
   const look = createArtsLook(cards);
   const carry = ctx.grimoire?.carried?.() ?? [];
-  const fresh = () => newDuel({ seed: Math.floor(Math.random() * 1e6), carry, night: ctx.grimoire?.night?.() ?? false });
+  const fresh = () => newDuel({ seed: Math.floor(Math.random() * 1e6), carry, night: ctx.grimoire?.night?.() ?? false, mods: { you: modsOf(ctx.houseName) } });
   let d = fresh();
   let pending = null; // a cast key pressed, for the next step
   let t = 0;
@@ -92,6 +92,8 @@ export function create(ctx, at) {
     return true;
   });
   objective();
+  // (the spells you carry, for the touch buttons the HUD shows while this runs)
+  ctx.tell?.('duelkeys', { spells: carry });
 
   const self = {
     over: false,
@@ -134,7 +136,7 @@ export function create(ctx, at) {
             for (let i = 0; i < 26; i++)
               cards.spawn({ p: p.toArray(), v: [(Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4], life: 0.5, size: 0.08, colour: new THREE.Color(spellById(e.spell).colour).multiplyScalar(2.4), drag: 3 });
           if (e.on === 'you') feel?.trauma?.(0.6);
-        } else if (e.type === 'knockdown') down[e.on] = DUEL.between;
+        } else if (e.type === 'knockdown') down[e.on] = e.for ?? DUEL.between;
         else if (e.type === 'disarmed' && e.on === 'foe') flung = { from: foeTip(), v: new THREE.Vector3(Math.sin(f.yaw) * -2 + (Math.random() - 0.5) * 2, 4.5, Math.cos(f.yaw) * -2), t: 0 };
         else if (e.type === 'disarmed' && e.on === 'you') wand?.visible?.(false);
         else if (e.type === 'round') {
@@ -226,6 +228,7 @@ export function create(ctx, at) {
     },
     state: () => ({ round: d.round, wins: { ...d.wins }, over: d.over, winner: d.winner, bolts: d.bolts.length, windup: d.foe.windup?.spell ?? null, names: NAMES }),
     dispose() {
+      ctx.tell?.('duelkeys', { spells: null });
       wand?.take?.(null);
       wand?.setDuel?.(false);
       wand?.visible?.(true);

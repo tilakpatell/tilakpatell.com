@@ -23,11 +23,13 @@
 // what he can: he can’t see Nocticula coming, and shields a Larvaris as he
 // would the Stupefy it looks like.
 //
-//   newDuel({ seed, carry: [found ids on your keys], night })
+//   newDuel({ seed, carry: [found ids on your keys], night, mods: { you, foe } })
+//     mods: rules/arts.js's modsOf(house) for each (neutral by default): a
+//     price scaled, and a knockdown's time on the floor (the event's `for`)
 
 import { seeded } from '../../../lib/seeded';
 import { SHIELD } from './spells';
-import { artOf, backfires, cast as castArt, guard, lands, reach, side as freshSide, why } from './arts';
+import { NEUTRAL, artOf, backfires, cast as castArt, guard, lands, reach, side as freshSide, why } from './arts';
 
 export const DUEL = {
   gap: 10, // metres down the platform
@@ -62,9 +64,9 @@ export const FOE_LINES = {
 
 const side = freshSide;
 
-export function newDuel({ seed = 1, carry = [], night = false } = {}) {
+export function newDuel({ seed = 1, carry = [], night = false, mods = {} } = {}) {
   const r = seeded(seed * 104729 + 7);
-  return { t: 0, seed, round: 1, wins: { you: 0, foe: 0 }, carry: { you: [...carry], foe: [] }, night: Boolean(night), casts: { you: 0, foe: 0 }, darkLanded: false, you: side(), foe: { ...side(), next: 1.5 + r(), windup: null, guard: null }, bolts: [], pause: 0, over: false, winner: null, rand: Math.floor(r() * 2 ** 31), ev: [{ type: 'line', who: 'foe', text: FOE_LINES.start }] };
+  return { t: 0, seed, round: 1, wins: { you: 0, foe: 0 }, carry: { you: [...carry], foe: [] }, night: Boolean(night), mods: { you: mods.you ?? NEUTRAL, foe: mods.foe ?? NEUTRAL }, casts: { you: 0, foe: 0 }, darkLanded: false, you: side(), foe: { ...side(), next: 1.5 + r(), windup: null, guard: null }, bolts: [], pause: 0, over: false, winner: null, rand: Math.floor(r() * 2 ** 31), ev: [{ type: 'line', who: 'foe', text: FOE_LINES.start }] };
 }
 
 function roll(d) {
@@ -86,7 +88,7 @@ function cast(d, who, id, cooldown = null) {
   if (why(s, id, d.t, { carry: d.carry?.[who] ?? [] })) return false;
   const i = (d.casts?.[who] ?? 0) + 1;
   d.casts = { ...(d.casts ?? { you: 0, foe: 0 }), [who]: i };
-  const r = castArt(s, id, d.t, { night: d.night });
+  const r = castArt(s, id, d.t, { night: d.night, mods: d.mods?.[who] ?? NEUTRAL });
   d[who] = cooldown != null ? { ...r.side, ready: { ...r.side.ready, [id]: d.t + cooldown } } : r.side;
   d.ev.push({ type: 'cast', who, spell: id });
   if (r.price.points) d.ev.push({ type: 'price', who, spell: id, points: r.price.points });
@@ -194,7 +196,8 @@ function endRound(d, winner, spell) {
   const over = wins[winner] >= DUEL.toWin;
   d.ev.push({ type: 'roundOver', round: d.round, winner, spell, wins });
   // (Stupefy puts the one it hit on the floor: the drawing’s act-knockdown)
-  d.ev.push({ type: spell === 'stupefy' ? 'knockdown' : 'disarmed', on: winner === 'you' ? 'foe' : 'you' });
+  const on = winner === 'you' ? 'foe' : 'you';
+  d.ev.push({ type: spell === 'stupefy' ? 'knockdown' : 'disarmed', on, for: DUEL.between * (d.mods?.[on]?.recover ?? 1) });
   d.ev.push({ type: 'line', who: 'foe', text: over ? (winner === 'you' ? FOE_LINES.youWin : FOE_LINES.foeWins) : winner === 'you' ? FOE_LINES.youRound : FOE_LINES.foeRound });
   if (over) {
     d.ev.push({ type: 'over', winner });
