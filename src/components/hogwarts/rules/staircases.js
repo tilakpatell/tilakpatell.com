@@ -31,22 +31,22 @@ const NAMES = ['The Entrance Hall', 'The first floor', 'The second floor', 'The 
 
 // what each landing opens on: a room the registry knows, or a door that says why not
 const DOORS = {
-  '0w': ['greatHall'],
+  '0w': ['greatHall', 'staffroom'],
   '0e': ['potions', 'slytherin', 'hufflepuff', 'kitchens'],
-  '1w': ['locked:The hospital wing. Madam Pomfrey is busy. Not today.'],
-  '1e': ['locked:The trophy room. Filch has just polished it. Not today.'],
-  '2w': ['charms'],
-  '2e': ['locked:The Muggle Studies corridor. Not today.'],
-  '3w': ['defence'],
+  '1w': ['hospital'],
+  '1e': ['trophy'],
+  '2w': ['charms', 'history'],
+  '2e': ['muggles'],
+  '3w': ['defence', 'runes'],
   '3e': ['locked:The One-Eyed Witch. Her hump is stuck. Not today.'],
-  '4w': ['library'],
-  '4e': ['locked:The Transfiguration corridor. Not today.'],
+  '4w': ['library', 'arithmancy'],
+  '4e': ['transfiguration'],
   '5w': ['ravenclaw'],
   '5e': ['locked:The prefects’ bathroom. The password changed this morning. Not today.'],
   '6w': ['owlery'],
-  '6e': ['locked:The Divination ladder. Professor Trelawney saw you coming. Not today.'],
+  '6e': ['divination'],
   '7w': ['gryffindor'],
-  '7e': ['requirement', 'astronomy'],
+  '7e': ['requirement', 'astronomy', 'headmaster'],
 };
 
 export const LANDINGS = Array.from({ length: 16 }, (_, i) => {
