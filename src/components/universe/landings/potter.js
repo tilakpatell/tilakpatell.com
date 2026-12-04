@@ -59,9 +59,23 @@ export const PROPS = {
   // the loch: from a shoreline `shore` metres ahead out past the castle, `wide` across, dark and still
   loch(k, { shore = 0, deep = 160, wide = 300 } = {}) {
     const geo = new THREE.PlaneGeometry(wide, deep, Math.ceil(wide / 4), Math.ceil(deep / 4)).rotateX(-PI / 2).translate(0, 0, shore + deep / 2);
+    const vertices = geo.attributes.position;
+    const colors = new Float32Array(vertices.count * 3);
+    const shallows = new THREE.Color('#52716b');
+    const openWater = new THREE.Color('#213342');
+    const color = new THREE.Color();
+    for (let i = 0; i < vertices.count; i++) {
+      const x = vertices.getX(i);
+      const distance = vertices.getZ(i) - shore;
+      const bank = 0.65 * sin(x / 9) + 0.28 * sin(x / 3);
+      const shallow = 1 - THREE.MathUtils.smoothstep(distance, 0, 7 + 2 * sin(x / 12));
+      vertices.setZ(i, shore + distance + bank * shallow);
+      color.copy(openWater).lerp(shallows, shallow).toArray(colors, i * 3);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     const ripple = rippleTexture(k);
     ripple.repeat.set(wide / 9, deep / 9);
-    const mat = k.own(new THREE.MeshStandardMaterial({ color: '#0d1820', roughness: 0.1, metalness: 0.35, normalMap: ripple, normalScale: new THREE.Vector2(0.25, 0.25), transparent: true, opacity: 0.94 }));
+    const mat = k.own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.19, metalness: 0.24, normalMap: ripple, normalScale: new THREE.Vector2(0.25, 0.25), transparent: true, opacity: 0.94 }));
     const mesh = new THREE.Mesh(k.own(geo), mat);
     mesh.position.y = 0.06;
     mesh.receiveShadow = true;
@@ -95,12 +109,15 @@ export const PROPS = {
     const profile = [[0, 0], [0.42, 0.06], [0.78, 0.22], [1, 0.48], [0.93, 0.48], [0.72, 0.27], [0.6, 0.23], [0, 0.23]];
     const hull = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 24).scale(0.68, 1, 1.95);
     const parts = [
-      part(hull, { color: rand() < 0.5 ? '#4a3424' : '#3e2c1f', to: 'bark' }),
-      ...[-0.9, 0.05, 0.95].map((z) => part(box(1.2 * Math.sqrt(1 - (z / 1.95) ** 2), 0.06, 0.26), { at: [0, 0.4, z], color: '#6a5139', to: 'bark' })),
-      part(box(0.08, 0.5, 0.1), { at: [0, 0.4, -1.88], color: '#4a3424', to: 'bark' }),
+      part(hull, { uv: (x, y, z) => [(x + Math.sign(x) * y) / 2, z / 2], color: rand() < 0.5 ? '#916345' : '#80583f', to: 'wood' }),
+      ...[-0.9, 0.05, 0.95].map((z) => part(box(1.2 * Math.sqrt(1 - (z / 1.95) ** 2), 0.06, 0.26), { at: [0, 0.4, z], uv: (x, y, z) => [(z + y) / 2, x / 2], color: '#a88058', to: 'wood' })),
+      part(box(0.08, 0.5, 0.1), { at: [0, 0.4, -1.88], color: '#4a3424', to: 'wood' }),
     ];
-    if (lit) parts.push(part(cyl(0.03, 0.03, 0.8, 6), { at: [0, 0.5, -1.75], color: '#3a2c20', to: 'bark' }));
+    if (lit) parts.push(part(cyl(0.03, 0.03, 0.8, 6), { at: [0, 0.5, -1.75], color: '#3a2c20', to: 'wood' }));
     const object = k.build(parts, { name: 'boat' });
+    // Sample the planks in the boat's metre-scale UVs as the boat rocks.
+    // The map's world coordinates shrink each metre to 0.027 units.
+    k.moving(object);
     // (rocking a little, half afloat in the shallows)
     const holder = new THREE.Group();
     holder.add(object);
