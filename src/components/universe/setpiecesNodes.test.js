@@ -33,15 +33,16 @@ const snap = (root) => {
   root.updateWorldMatrix(true, true);
   const walk = (o) => {
     if (o.userData.fleet) return;
-    if (o.material) {
-      const u = o.material.uniforms ?? {};
+    // (each of a thing's materials: a bolt wears two, its glow's and its core's, lib/three/bolts)
+    for (const material of [o.material ?? []].flat()) {
+      const u = material.uniforms ?? {};
       out.push({
         type: o.type,
-        node: Boolean(o.material.isNodeMaterial),
-        flags: flags(o.material),
+        node: Boolean(material.isNodeMaterial),
+        flags: flags(material),
         at: [o.renderOrder, o.visible, o.frustumCulled],
         matrix: o.matrixWorld.toArray().map((x) => +x.toFixed(9)),
-        color: o.material.uniforms ? null : (o.material.color?.toArray() ?? null), // (a shader’s colour is its uniforms)
+        color: material.uniforms ? null : (material.color?.toArray() ?? null), // (a shader’s colour is its uniforms)
         uniforms: Object.fromEntries(Object.keys(u).map((k) => [k, plain(u[k].value)])),
       });
     }

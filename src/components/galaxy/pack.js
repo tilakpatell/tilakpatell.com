@@ -25,6 +25,7 @@ export const PACK = {
     '/models/universe/death-star.hq.glb',
     '/models/universe/rv-wings.glb',
     '/models/universe/star-destroyer.glb',
+    '/games/meshy/saucer.glb', // (a Council cruiser is Rick's saucer: universe/glbFleet.js, whose table the galaxy's fleet reads)
     '/models/universe/trench.glb',
     '/audio/clips/its-a-trap.mp3',
     '/audio/clips/thats-no-moon.mp3',

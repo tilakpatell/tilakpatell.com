@@ -26,7 +26,23 @@ import { glassDome } from './cruiserGlass';
 export { CANS, CREW, GLASS, TALL, crewLife } from './cruiser3dCore';
 export { glassDome };
 
-export const buildCruiser = buildCruiserWith({ createMeshyCast, inkHull, glassDome, dress });
+// The hull's light when it's drawn big (cruiser3dCore's `fine`): three steps
+// of it and not the cast's one, so a white saucer has a form under a
+// coloured sun. Its own copy of the hull's paint takes them (glassDome's).
+let steps = null;
+function fineLight(paint) {
+  if (!('gradientMap' in paint)) return;
+  if (!steps) {
+    steps = new THREE.DataTexture(new Uint8Array([132, 132, 132, 255, 205, 205, 205, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
+    steps.minFilter = steps.magFilter = THREE.NearestFilter;
+    steps.generateMipmaps = false;
+    steps.needsUpdate = true;
+  }
+  paint.gradientMap = steps;
+  paint.needsUpdate = true;
+}
+
+export const buildCruiser = buildCruiserWith({ createMeshyCast, inkHull, glassDome, dress, fineLight });
 
 export async function createCruiser3D(canvas) {
   let renderer;
