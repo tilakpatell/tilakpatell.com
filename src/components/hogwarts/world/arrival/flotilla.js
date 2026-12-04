@@ -14,7 +14,8 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { abs, diffuseColor, dot, float, length, materialEmissive, mix, normalView, positionViewDirection, sin, smoothstep, time, uniform, uv, vec3 } from 'three/tsl';
+import { abs, diffuseColor, dot, float, length, materialEmissive, mix, normalView, positionViewDirection, smoothstep, texture, time, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { noiseTile } from './steam';
 import { createCrowd } from '../../cast/crowd';
 import { CROWD, figure } from '../../cast/figures';
 
@@ -132,11 +133,17 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
   halo.colorNode = vec3(1.0, 0.58, 0.25).mul(smoothstep(1, 0, r).pow(2.6)).mul(0.55).mul(uFlick);
   // the streak each lantern lays on the water toward the eye: long, broken by the ripples
   const streakGeo = new THREE.PlaneGeometry(0.9, 14).rotateX(-Math.PI / 2).translate(0, 0, -7);
+  const ripples = new THREE.DataTexture(noiseTile(), 64, 64, THREE.RedFormat, THREE.UnsignedByteType);
+  ripples.wrapS = ripples.wrapT = THREE.RepeatWrapping;
+  ripples.magFilter = ripples.minFilter = THREE.LinearFilter;
+  ripples.needsUpdate = true;
   const streak = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   streak.userData.noHouse = true;
   const p = uv();
   const across = abs(p.x.sub(0.5)).mul(2);
-  const broken = sin(p.y.mul(90).add(time.mul(2.4))).mul(0.5).add(0.5).mul(sin(p.y.mul(37).sub(time.mul(1.3)).add(p.x.mul(6))).mul(0.5).add(0.5));
+  // (broken by the ripples as glints, not bands: the steam's noise tile drifting down the streak, read twice at two
+  // scales, so the light comes and goes in patches of its own size and never in a stack of equal pills)
+  const broken = smoothstep(0.32, 1.0, texture(ripples, vec2(p.x.mul(0.7).add(0.13), p.y.mul(5.5).sub(time.mul(0.11)))).r.mul(texture(ripples, vec2(p.x.mul(1.6).add(0.41), p.y.mul(13).add(time.mul(0.07)))).r).mul(2.2));
   streak.colorNode = vec3(1.0, 0.55, 0.22).mul(smoothstep(1, 0.1, across).mul(smoothstep(0.0, 0.25, p.y)).mul(smoothstep(1.0, 0.75, p.y))).mul(mix(float(0.15), float(0.9), broken)).mul(0.7);
   const halos = [];
   const streaks = [];
@@ -300,6 +307,7 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
       lamps.dispose?.();
       for (const g of [glassGeo, haloGeo, streakGeo]) g.dispose();
       for (const m of [glass, halo, streak]) m.dispose();
+      ripples.dispose();
       for (const pt of parts) pt.geometry.dispose();
       group.removeFromParent();
     },
