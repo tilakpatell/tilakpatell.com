@@ -80,7 +80,7 @@
 
 import { SECTOR, parseSectorKey, parseSpaceId, sectorAt, sectorCentre, sectorKey, spaceId } from '../../../lib/space/address.js';
 import { UNIVERSE, gargantuanSectors, withMoons } from '../../expanse/shared/gen';
-import { CHARTED, chartRow, levelsOf, markPriority } from '../chart/generated';
+import { CHARTED, chartRow, levelsOf, markPriority, previewSector } from '../chart/generated';
 import { CHART } from '../chart/projection';
 import { canonicalPlace } from '../places/ids';
 import { resolvePlace } from '../places/resolve';
@@ -110,8 +110,8 @@ const byId = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 function previewOf(q) {
   if (q.level === 'universe') return null;
-  const cube = parseSectorKey(q.preview);
-  if (!cube?.every(Number.isSafeInteger) || cube[1] !== 0 || (!cube[0] && !cube[2])) return null;
+  const cube = previewSector(q.preview);
+  if (!cube) return null;
   const mid = sectorCentre(...cube);
   return reaches(mid, q, q.level) ? { key: sectorKey(...cube), cube, mid } : null;
 }

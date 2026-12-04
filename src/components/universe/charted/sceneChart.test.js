@@ -4,6 +4,7 @@ import { createStore } from '../../../runtime/store';
 import { UNIVERSE, fullSector, gargantuanSectors, sectorJob, thingRow, withMoons } from '../../expanse/shared/gen';
 import { SECTOR, parseSpaceId, sectorCentre, sectorKey, spaceId } from '../../../lib/space/address';
 import { resolvePlace } from '../places/resolve';
+import { FURTHEST } from '../places/ids';
 import { CHARTED, chartQuery } from '../chart/generated';
 import { CAMERA } from '../chart/camera';
 import { stageView } from '../chart/stage';
@@ -192,6 +193,14 @@ describe('the scene’s chart', () => {
       const preview = base.focus === at && base.level === 'neighbourhood' ? 'E:99999999999999999,0' : far.id;
       expect(chart.rows({ ...base, preview }).previewing).toBeUndefined();
     }
+    expect(workers.request).not.toHaveBeenCalled();
+  });
+  it('does not submit an out-of-bounds sector preview even if the chart is centred on it', async () => {
+    const { chart, workers } = make();
+    await chart.ready;
+    const cube = [FURTHEST + 1, 0, 0];
+    const q = { ...ask(sectorCentre(...cube), 'neighbourhood', SECTOR), preview: sectorKey(...cube) };
+    expect(chart.rows(q).previewing).toBeUndefined();
     expect(workers.request).not.toHaveBeenCalled();
   });
   it('keeps only the last four browsed regions in the preview cache', async () => {

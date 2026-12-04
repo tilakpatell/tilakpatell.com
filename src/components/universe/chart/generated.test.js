@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HAND_MARKS } from './marks';
 import { FURTHEST, canonicalPlace } from '../places/ids';
 import { CAMERA } from './camera';
-import { CHARTED, capGenerated, chartQuery, chartRow, generatedMarks, groupOf, levelsOf, markPriority, mergeMarks, nextAsk } from './generated';
+import { CHARTED, capGenerated, chartQuery, chartRow, generatedMarks, groupOf, levelsOf, markPriority, mergeMarks, nextAsk, previewSector } from './generated';
 
 const ALL = ['system', 'neighbourhood', 'universe'];
 const dest = (more = {}) => ({ id: 'E:1,0:3', generated: true, place: 'system', kind: 'star', sub: 'G', name: 'Okonkwo', type: 'Yellow star system', about: 'A yellow star…', color: '#ffd27a', reach: 80, at: [120000, 40, -300], cube: [1, 0, 0], sector: 'main', key: 'E:1,0', src: { row: {} }, ...more });
@@ -152,6 +152,11 @@ describe('generated places on the chart', () => {
     expect(chartQuery({ ...v, follow: true }, { preview: 'E:4,-3' }).preview).toBeUndefined();
     expect(chartQuery(v, { preview: 'E:40,-30' }).preview).toBeUndefined();
     expect(chartQuery(v, { preview: 'E:4,-3,2' }).preview).toBeUndefined();
+  });
+  it('accepts preview sectors only within the generator’s coordinate limit', () => {
+    expect(previewSector(`E:${FURTHEST},${-FURTHEST}`)).toEqual([FURTHEST, 0, -FURTHEST]);
+    expect(previewSector(`E:${FURTHEST + 1},0`)).toBeNull();
+    expect(previewSector(`E:0,${-FURTHEST - 1}`)).toBeNull();
   });
   it('lists every hand-made place and the first of the generated, and files generated systems with the star systems', () => {
     const list = [{ id: 'marvel' }, ...Array.from({ length: 80 }, (_, i) => ({ id: `E:1,0:${i}`, generated: true })), { id: 'veil' }];

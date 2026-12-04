@@ -55,7 +55,7 @@
 // groupOf(d) → the side panel's group: a generated system's is 'system'
 
 import { parseSectorKey, sectorCentre, sectorKey } from '../../../lib/space/address';
-import { canonicalPlace } from '../places/ids';
+import { FURTHEST, canonicalPlace } from '../places/ids';
 import { CHART, levelOf } from './projection';
 
 export const CHARTED = { max: 120, systems: 0.6, list: 60, every: 1, near: 0.25, retry: 30, giants: 6, keep: 480, queue: Infinity, below: 30, rim: 3, widest: 3000000 };
@@ -131,14 +131,20 @@ export function mergeMarks(...lists) {
   return out;
 }
 
+export function previewSector(key) {
+  const cube = parseSectorKey(key);
+  if (!cube || cube[1] !== 0 || (!cube[0] && !cube[2])) return null;
+  return cube.every((n) => Number.isSafeInteger(n) && Math.abs(n) <= FURTHEST) ? cube : null;
+}
+
 export function chartQuery(view, { search = false, preview = null } = {}) {
   if (!view || !finite3(view.focus) || !Number.isFinite(view.range) || !(view.range > 0)) return null;
   const level = levelOf(view.range);
   const at = round(view.focus, view.range);
   const on = search === true;
-  const cube = preview && !view.follow && level !== 'universe' ? parseSectorKey(preview) : null;
+  const cube = preview && !view.follow && level !== 'universe' ? previewSector(preview) : null;
   let local = null;
-  if (cube?.every(Number.isSafeInteger) && cube[1] === 0 && (cube[0] || cube[2])) {
+  if (cube) {
     const [x, , z] = sectorCentre(...cube);
     if (Math.hypot(x - view.focus[0], z - view.focus[2]) <= view.range) local = sectorKey(...cube);
   }
