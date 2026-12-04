@@ -97,6 +97,7 @@ import { createQuidditch } from './play/snitch';
 import { createCards } from './play/glow';
 import { createSaid } from './play/said';
 import { createLessons } from './play/lessons';
+import { createClassLessons } from './play/classLessons';
 import { makeProp, practiceSet } from './play/props';
 import { createFeel } from '../../lib/three/feel';
 import { ARRIVE, parseAt } from './rules/clock';
@@ -326,21 +327,14 @@ export default {
     // (every room is told the house and the Sorting’s password, the common rooms’ doors ask for it; and
     // the hour, the week, the snow and what you’ve found, Hogsmeade’s rooms read them; and the world’s clock,
     // the staff’s rooms read whose day has them there now: rooms/staff/shell.js)
-    const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: (id) => (ROOMS[id] ?? LOCAL[id])?.load?.(), context: () => ({ house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, clock: hours, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out(), lesson: (id, at) => inRoomLesson(id, at) });
+    const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: (id) => (ROOMS[id] ?? LOCAL[id])?.load?.(), context: () => ({ house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, clock: hours, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out(), lesson: (id, at) => classes.start(id, at) });
     const hostEnter = rooms.enter;
     rooms.enter = (...args) => {
       if (!rooms.room) under.splice(0, under.length, ...scene.children.filter((o) => o.visible && !o.isLight && !carried.has(o) && !arrivalOwn.has(o)));
       return hostEnter(...args);
     };
-    // a lesson in a classroom (rooms/staff/lessonDoor.js’s door, the host’s lesson hook): held on the room’s own
-    // walk and floor, where the room sets it out; it is stopped if the room is left (the room branch of step)
-    const inRoomLesson = (id, at) => {
-      const r = rooms.room;
-      if (!r || !rooms.walker) return null;
-      const o = Array.isArray(r.origin) ? r.origin : ROOM_AT;
-      rooms.walker.place([at.p[0], at.p[2]], at.yaw);
-      return lessons.start(id, at, { walker: rooms.walker, floorAt: (x, z) => o[1] + (r.floorAt?.(x - o[0], z - o[2]) ?? 0), room: rooms.id });
-    };
+    // (a lesson in a classroom, begun by its door: play/classLessons.js)
+    const classes = createClassLessons({ lessons, rooms, origin: ROOM_AT, keys: KEYS.act });
     let back = null; // where you stood outside, turned to face out
     // (`from`: the door gone in by, its id, or the host's own options: where to stand, whether to walk)
     const enter = async (id, from = {}) => {
@@ -528,18 +522,12 @@ export default {
         // (inside a room: its walk and its life; Esc is the way out, back where you came in.
         // The world’s time goes on in there: the people walk, the term counts, the curfew bites)
         if (rooms.room) {
-          // (a lesson held here has E first, and its letting go; one in another room, or outside, is over)
-          if (lessons.active && lessons.room !== rooms.id) lessons.stop();
-          const roomLesson = Boolean(lessons.active);
-          const lessonAct = roomLesson && pressed('act') && lessons.act(true);
-          if (roomLesson && KEYS.act.some((c) => input?.pressed && !input.keys?.has?.(c) && heldAct.has(c))) lessons.act(false);
-          heldAct.clear();
-          for (const c of KEYS.act) if (input?.keys?.has?.(c)) heldAct.add(c);
-          const roomPressed = lessonAct ? (name) => name !== 'act' && pressed(name) : pressed;
+          // (a lesson held here has E first: play/classLessons.js)
+          const roomPressed = classes.before(input, pressed);
           if (pressed('menu')) world.leave();
           else if (lessons.holds) rooms.room.step?.(dt, { camera, input, at: null, hold: () => {} });
           else rooms.step(dt, input, touch, roomPressed);
-          if (roomLesson) lessons.step(dt, input, { x: touch.x, y: touch.y }, { room: rooms.id });
+          classes.after(dt, input, touch);
           const rw = rooms.room && !rooms.hold ? rooms.walker : null;
           if (rw) eyeNow = { feet: [rw.state.x, rw.world.floorAt(rw.state.x, rw.state.z), rw.state.z], yaw: rw.state.yaw, speed: rw.state.speed, world: rw.world };
           if (pressed('cloak')) wear(!cloaked);
@@ -553,8 +541,7 @@ export default {
           cardSpots.step(dt);
           return;
         }
-        // (a classroom’s lesson stays in its classroom: out of the room, it is over)
-        if (lessons.room) lessons.stop();
+        classes.outside();
         if (pressed('cloak')) wear(!cloaked);
         if (pressed('menu')) tell('menu');
         // (the walls near you, and the gates as they stand this frame)

@@ -87,7 +87,7 @@ As built, part two’s rooms are `rooms/staff/*.js` on `rooms/staff/shell.js` (a
 
 As built, part three:
 
-- **Lessons**: `play/lessons.js`’s `start(id, at, world)` takes the room’s walk and floor; `module.js` gives the host `lesson` and steps lessons in the room branch.
+- **Lessons**: `play/lessons.js`’s `start(id, at, world)` takes the room’s walk and floor; `module.js` gives the host `lesson` and steps lessons in the room branch through `play/classLessons.js`.
 - **Doors**: `rooms/staff/lessonDoor.js`, on the Charms, Potions, Defence (the boggart, the Patronus), Transfiguration and Divination rooms.
 - **New lessons**: `play/lessons/transfiguration.js` and `divination.js` on `rules/transfiguration.js` and `rules/divination.js`.
 - **Earnings**: `play/school.js` hears `met` (a point the first time each, saved) and `lesson-in-room`. `Achievements.jsx` gains `hp-staff`, `hp-needle` and `hp-sight`.

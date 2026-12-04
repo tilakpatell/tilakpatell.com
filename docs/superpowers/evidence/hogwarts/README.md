@@ -810,7 +810,7 @@ Not done in this part, and why:
 
 ## Hogwarts VII 1/2, part three: lessons in their own classrooms (2026-12-03)
 
-Lessons now run inside a room. The host is given the `lesson` hook (`module.js`’s `inRoomLesson`). It starts the lesson on the room’s own walk and floor (`lessons.start(id, at, { walker, floorAt, room })`). `world.step`’s room branch steps the lesson and gives it the act key, and its letting go, before the room’s doors. A classroom’s lesson leaves out its stand-in furniture where the room has the real thing, and it stops when you leave the room.
+Lessons now run inside a room. The host is given the `lesson` hook (`play/classLessons.js`, so `module.js` stays under 800 lines). It starts the lesson on the room’s own walk and floor (`lessons.start(id, at, { walker, floorAt, room })`). `world.step`’s room branch steps the lesson and gives it the act key, and its letting go, before the room’s doors. A classroom’s lesson leaves out its stand-in furniture where the room has the real thing, and it stops when you leave the room.
 
 A classroom’s door reads the timetable (`rooms/staff/lessonDoor.js`). During the period it says “Take your place for”. Out of hours it says “Practise”, and toasts when the lesson next is (“Transfiguration is next here at 11:06 today. The room is yours to practise in until then.”).
 
