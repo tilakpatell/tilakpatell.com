@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { coreStats } from '../ships/profiles';
-import { LAB, SIGNATURE_LINE, compartmentRoom, hidden, inspect, labEvery, labStep, portalEvery, portalReady, r2Patch, rangeOf } from './index';
+import { LAB, PATROL, SIGNATURE_LINE, compartmentRoom, hidden, inspect, labEvery, labStep, patrolScan, portalEvery, portalReady, r2Patch, rangeOf } from './index';
 import { dropPod, nearPod, recoverInto } from './pod';
 import { holdOps } from '../market/hold';
 
@@ -74,5 +74,34 @@ describe('the cargo pod', () => {
     expect(r.got).toBe(3);
     expect(r.pod.lots).toEqual([{ good: 'iron', n: 2, from: here }]);
     expect(recoverInto(r.pod, holdOps([], 9)).pod).toBe(null);
+  });
+});
+
+describe('a patrol’s scan in flight', () => {
+  const cop = { ref: { id: 'p1' }, law: true };
+  const trader = { ref: { id: 't1' }, law: false };
+  const lots = [
+    { good: 'contraband', n: 3, from: here },
+    { good: 'iron', n: 2, from: here },
+  ];
+
+  it('scans a hold with contraband when a law ship passes, as a military dock does', () => {
+    const r = patrolScan({ crew: 'rv', room: 16, lots, near: [trader, cop], clock: 500 });
+    expect(r.by).toBe(cop.ref);
+    expect(r).toMatchObject(inspect({ crew: 'rv', room: 16, lots, type: 'military' }));
+    expect(r.seized).toEqual([{ good: 'contraband', n: 3 }]);
+  });
+
+  it('leaves a clean hold alone, and a ship that scanned you lately', () => {
+    expect(patrolScan({ crew: 'rv', room: 16, lots: [{ good: 'iron', n: 2, from: here }], near: [cop], clock: 500 })).toBe(null);
+    expect(patrolScan({ crew: 'rv', room: 16, lots, near: [trader], clock: 500 })).toBe(null);
+    expect(patrolScan({ crew: 'rv', room: 16, lots, near: [cop], scanned: () => 500 - PATROL.again + 1, clock: 500 })).toBe(null);
+    expect(patrolScan({ crew: 'rv', room: 16, lots, near: [cop], scanned: () => 500 - PATROL.again, clock: 500 })).toBeTruthy();
+  });
+
+  it('never sees what the Falcon’s compartments hide', () => {
+    const r = patrolScan({ crew: 'falcon', room: 12, lots: [{ good: 'contraband', n: 2, from: here }], near: [cop], clock: 0 });
+    expect(r.seized).toEqual([]);
+    expect(r.fine).toBe(0);
   });
 });

@@ -23,6 +23,10 @@
 .galaxy-label[data-kind='planet'] { font-size: 0.8rem; text-transform: uppercase; }
 .galaxy-label[data-kind='station'] { color: #ffd9a0; --swatch: #ffd9a0; }
 .galaxy-label[data-kind='place'] { color: #a9c4ff; --swatch: #a9c4ff; font-size: 0.68rem; opacity: 0.85; }
+/* (the line on the way home is a keyboard's, over the strip's Home mark; a touch screen's Home button says it itself) */
+@media (pointer: coarse), (max-width: 767px) { .galaxy-note[data-home] { display: none; } }
+/* (the gate home: Home's gold, the one warm name among the places) */
+.galaxy-label[data-kind='home'] { color: #ffd27a; --swatch: #ffd27a; font-size: 0.74rem; text-transform: uppercase; }
 .galaxy-label[data-here] { color: var(--swatch); background: rgb(3 4 10 / 0.6); }
 
 /* the other systems' stars: their names as the nose comes near (under the

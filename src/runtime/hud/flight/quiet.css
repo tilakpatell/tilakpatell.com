@@ -10,6 +10,8 @@
    and goes quiet in its own way, at the end of this sheet. The design: docs/superpowers/specs/2026-11-18-quiet-hud-design.md. */
 
 .fc-jump { display: none; }
+/* (the way home's button: a touch screen's, at the end of this sheet) */
+.fc-home-touch { display: none; }
 
 @media (pointer: fine) and (min-width: 768px) {
   /* the strip: one pill of glass round the core */
@@ -71,6 +73,10 @@
   }
   .fc-quiet .fc-jump:disabled { cursor: default; }
   .fc-jump-name { overflow: hidden; max-width: 150px; text-overflow: ellipsis; white-space: nowrap; }
+  /* the way home's mark, after the jump's: always lit, in the colour of where it goes, a hair's line between the two */
+  .fc-quiet .fc-home { margin-left: -6px; }
+  .fc-quiet .fc-home:hover { background: color-mix(in srgb, var(--star, #ffd27a) 26%, transparent); }
+  .fc-quiet .fc-home:focus-visible { outline: 2px solid var(--star, #ffd27a); outline-offset: 2px; }
   /* (the button the jump was, over the strip: a touch screen's alone now) */
   :is(.universe-jump, .galaxy-jumpbtn).fc-jump-touch { display: none; }
 
@@ -152,3 +158,30 @@
   }
 }
 
+/* The way home on a touch screen (FlightHud's `home`: the galaxy's gate, the
+   Curve's portal): one small pill at the top, centred, under the top row and
+   clear of the menu's chip in its corner, on glass, in the colour of where
+   it goes. 44 px to the finger. */
+@media (pointer: coarse), (max-width: 767px) {
+  .fc-home-touch {
+    position: absolute;
+    z-index: 3;
+    top: calc(var(--nav-h, 0px) + var(--hud-pad, 12px) + env(safe-area-inset-top, 0px));
+    left: 50%;
+    translate: -50% 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px 0 10px;
+    border: 1px solid color-mix(in srgb, var(--star, #ffd27a) 55%, transparent);
+    border-radius: 999px;
+    background: rgb(3 6 14 / 0.82);
+    color: var(--star, #ffd27a);
+    font: 600 0.74rem/1 var(--hud-flight-face, var(--font-mono));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .fc-home-touch:active { background: color-mix(in srgb, var(--star, #ffd27a) 24%, rgb(3 6 14)); }
+}
