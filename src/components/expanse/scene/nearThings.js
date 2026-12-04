@@ -28,7 +28,7 @@
 //   things and wonders within MESH_NEAR × their size, list rows within THING_NEAR × theirs, the
 //   nearest `max` by the share of their reach, and every gargantuan within its mesh reach
 // latticeRow(sector, i) → a lattice thing's generator row (things.js's thingRow), kept with its sector
-// createNearThings(group, { drawers = {}, prepare = null, tier }) → { update(rows, camera, t),
+// createNearThings(group, { drawers = {}, prepare = null, tier }) → { update(rows, camera, t, surfaceTime),
 //   solids() → [{ id, at, r, reach }], dispose() }
 
 import * as THREE from 'three';
@@ -191,14 +191,14 @@ export function createNearThings(group, { drawers = {}, prepare = null, tier = '
   };
 
   return {
-    update(rows, camera, t) {
+    update(rows, camera, t, surfaceTime = t) {
       byKind.clear();
       for (const r of rows) {
         let l = byKind.get(r.kind);
         if (!l) byKind.set(r.kind, (l = []));
         l.push(r);
       }
-      for (const [kind, d] of own) if (!byKind.has(kind)) d.update([], camera, t);
+      for (const [kind, d] of own) if (!byKind.has(kind)) d.update([], camera, t, surfaceTime);
       for (const m of meshes.values()) {
         m.count = 0;
         m.visible = false;
@@ -208,7 +208,7 @@ export function createNearThings(group, { drawers = {}, prepare = null, tier = '
         if (drawers[kind]) {
           let d = own.get(kind);
           if (!d) own.set(kind, (d = drawers[kind](group, { prepare, tier })));
-          d.update(list, camera, t);
+          d.update(list, camera, t, surfaceTime);
         } else {
           const m = meshFor(kind, list[0].look);
           list.forEach((r, i) => {

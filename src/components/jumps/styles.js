@@ -13,6 +13,9 @@ export const JUMP_STYLES = ['hyper', 'portal', 'bluesky'];
 // a jump style, or the site's own for anything that isn't one
 export const jumpStyle = (v) => (JUMP_STYLES.includes(v) ? v : 'hyper');
 
+// Fetch the crew's overlay while its bolt is still on the way out.
+export const warmCrewJump = (style) => (style === 'bluesky' ? import('./BlueSkyJump') : import('./PortalJump')).catch(() => {});
+
 // the event App.jsx listens for: window.dispatchEvent(jumpEvent(style, {
 // onPeak, from, quiet })). `quiet`: without its own sound (the page plays the
 // moment's). `onPeak` is called once, when the jump has the screen dark (its

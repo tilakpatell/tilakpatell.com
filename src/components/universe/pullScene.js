@@ -52,6 +52,10 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
       }
     maw = g;
     if (!ship || off) {
+      // The ship may reappear in another sector. Leave the old gate and its
+      // effects here, keeping any cooldown earned by breaking free.
+      if (st.phase !== 'free') st = { ...freshPull(), restUntil: st.restUntil };
+      last = null;
       k = 0;
       draw(model());
       return ship;

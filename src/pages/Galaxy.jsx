@@ -3,7 +3,8 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { local, useDocumentTitle, useReducedMotion } from '../lib/hooks';
 import { audioContext } from '../lib/audio';
 import { SHIP_KEY, crewById, parseShip } from '../components/universe/crews';
-import { jumpEvent } from '../components/jumps/styles';
+import { jumpEvent, warmCrewJump } from '../components/jumps/styles';
+import { jumpOut } from '../components/jumps/jumpOut';
 import { useShipyardPage } from '../components/universe/shipyard/useShipyardPage';
 import { useAchievements } from '../components/Achievements';
 import Comms from '../components/universe/Comms';
@@ -227,7 +228,11 @@ export default function Galaxy() {
     }
   });
   const timer = useRef(0);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const gateTrip = useRef(null);
+  useEffect(() => () => {
+    clearTimeout(timer.current);
+    gateTrip.current?.cancel();
+  }, []);
   // what a pickup gave, said for a moment over the flight cluster (the scene's 'pickup' event: pickups.js's name and line)
   const [pickupNote, setPickupNote] = useState(null);
   const pickupTimer = useRef(0);
@@ -319,10 +324,13 @@ export default function Galaxy() {
   // when it's onto the planet)
   const leave = useCallback(
     (to, { jump = false, land = false } = {}) => {
-      if (leaving) return;
+      if (leaving || gateTrip.current) return;
       setLeaving({ to, land });
-      if (jump) window.dispatchEvent(jumpEvent(crew?.jump)); // (the crew's own way: Rick's portal, the RV's Blue Sky)
-      timer.current = setTimeout(() => navigate(to), jump ? 1250 : land ? 1500 : 650);
+      if (jump) {
+        gateTrip.current = jumpOut({ style: crew?.jump, to, navigate, delay: 1250 });
+        return;
+      }
+      timer.current = setTimeout(() => navigate(to), land ? 1500 : 650);
     },
     [leaving, navigate, crew],
   );
@@ -515,6 +523,10 @@ export default function Galaxy() {
         else setMapOpen(true);
         return;
       }
+      if (e.type === 'jumpCover') {
+        window.dispatchEvent(jumpEvent(crewById(e.kind)?.jump, { from: e.from, onPeak: e.onPeak }));
+        return;
+      }
       if (e.type === 'jump') {
         // asked for under the Interdictor's hold: the panel says why not
         if (e.phase === 'held') {
@@ -528,9 +540,10 @@ export default function Galaxy() {
         if (e.phase === 'spool') {
           letGo();
           jumpHold.current = holdJump();
-          window.dispatchEvent(new Event('tp:hyperspace'));
+          if (e.shot) warmCrewJump(crewById(e.kind)?.jump);
+          else window.dispatchEvent(new Event('tp:hyperspace'));
           comms.current?.handle({ type: 'event', id: 'jump' });
-        } else if (e.phase === 'out') letGo();
+        } else if (e.phase === 'out' || e.phase === 'cancel') letGo();
         return;
       }
       if (e.type === 'interdicted') {
