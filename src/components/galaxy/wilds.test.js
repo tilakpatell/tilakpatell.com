@@ -32,8 +32,8 @@ describe('the galaxy’s other systems', () => {
   it('are the same every time, and found by id', () => {
     const a = wildsIn(17, 15).map((s) => JSON.stringify(s));
     expect(a.length).toBeGreaterThan(0);
-    for (const s of all.slice(0, 60)) {
-      expect(isWild(s.id)).toBe(true);
+    for (const s of all) {
+      expect(isWild(s.id), s.id).toBe(true);
       expect(wildById(s.id)).toBe(s);
       expect(systemById(s.id)).toBe(s);
       expect(parseSystem(s.id)).toBe(s.id);

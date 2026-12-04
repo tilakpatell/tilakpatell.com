@@ -449,7 +449,7 @@ export function allWilds() {
   }
   return all;
 }
-const ID = /^w-([A-W])(\d{1,2})-(\d{1,2})$/; // (rows to 23)
+const ID = /^w-([A-W])(\d{1,2})-(\d+)$/; // (rows to 23)
 export const isWild = (id) => typeof id === 'string' && ID.test(id);
 export function wildById(id) {
   const m = typeof id === 'string' ? ID.exec(id) : null;
