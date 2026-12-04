@@ -118,6 +118,35 @@ export function teacher({ rt, who, cast = who, at, yaw = 0, base = null, spot, p
   return { figure: f, door, live, here };
 }
 
+// A limewashed wall, the stone under it showing through the wash in patches (the plaster scan read strongly,
+// at a small repeat), for a room that is plastered rather than bare stone; and a stone plinth round its foot,
+// the coursed blocks the castle is built of, so a plastered wall has stone to it at the height the eye passes
+export const limewash = (kit, hex = '#cfc4ad') => kit.paint(hex, { rough: 0.95, scan: 'adobe', metres: 1.6, strength: 1.0 });
+export function plinth(kit, { W, L, h = 0.9, walls = 'nsew', skip = {} }) {
+  const run = (k, from, to) => {
+    const mid = (from + to) / 2;
+    const len = to - from;
+    if (len < 0.3) return;
+    if (k === 'n') kit.box('masonry', mid, 0, -L + 0.06, len, h, 0.12);
+    if (k === 's') kit.box('masonry', mid, 0, L - 0.06, len, h, 0.12);
+    if (k === 'w') kit.box('masonry', -W + 0.06, 0, mid, 0.12, h, len);
+    if (k === 'e') kit.box('masonry', W - 0.06, 0, mid, 0.12, h, len);
+  };
+  for (const k of walls) {
+    const half = k === 'n' || k === 's' ? W : L;
+    let from = -half;
+    for (const [a, b] of [...(skip[k] ?? [])].sort((p, q) => p[0] - q[0])) {
+      run(k, from, a);
+      from = b;
+    }
+    run(k, from, half);
+  }
+  kit.box('freestone', 0, h, -L + 0.08, W * 2, 0.06, 0.16);
+  kit.box('freestone', 0, h, L - 0.08, W * 2, 0.06, 0.16);
+  kit.box('freestone', -W + 0.08, h, 0, 0.16, 0.06, L * 2);
+  if (walls.includes('e')) kit.box('freestone', W - 0.08, h, 0, 0.16, 0.06, L * 2);
+}
+
 // a tartan: bands of the colours both ways over a ground, a fine twill over all (an office rug, a biscuit tin)
 export function paintTartan(colours, { size = 256 } = {}) {
   const c = document.createElement('canvas');

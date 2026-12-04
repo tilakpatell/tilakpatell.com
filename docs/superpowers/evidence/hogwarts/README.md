@@ -912,6 +912,27 @@ Not done in this part, and why:
 
 ## Hogwarts VII 1/2, part three: lessons in their own classrooms (2026-12-03)
 
+First, part two’s rooms against the texture bar on mid and high, from the coordinator’s review. Low is no dearer for any of these.
+
+- **The hospital wing and Muggle Studies:** the plaster was a flat cream, because `plaster`’s concrete scan barely read under the room’s light. Both now wear a limewash with the plaster scan read strongly at a short repeat (`rooms/staff/shell.js`’s `limewash`). The hospital wing also gets a plinth of the castle’s coursed stone round its foot (`plinth`) and a softer fill light.
+- **The hospital’s beds and screens:** the mattresses, sheets and screen cloth now carry a weave, where they were near flat.
+- **Mr Filch’s office:** the walls are the castle’s rubble stone in place of a flat ochre.
+- **The Divination room:**
+  - It is no longer one saturated red: the fill is near a candle’s, the lamps are rose, and the fire is amber.
+  - The ceiling drape hangs in folds and sags between the points it is caught up at.
+  - The drape, the tablecloths and the pouffes carry a weave.
+- **Arithmancy:** re-shot with Vector in the cape.
+
+The part-two pictures for these five rooms are replaced in place.
+
+| room | high draws | high k tris | low draws | low k tris |
+| --- | --- | --- | --- | --- |
+| The hospital wing | 50 | 49 | 41 | 37 |
+| The Muggle Studies classroom | 45 | 36 | 38 | 23 |
+| Mr Filch’s office | 34 | 19 | 27 | 6 |
+| The Divination room | 59 | 97 | 50 | 72 |
+| The Arithmancy classroom | 44 | 40 | 38 | 27 |
+
 Lessons now run inside a room. The host is given the `lesson` hook (`play/classLessons.js`, so `module.js` stays under 800 lines). It starts the lesson on the room’s own walk and floor (`lessons.start(id, at, { walker, floorAt, room })`). `world.step`’s room branch steps the lesson and gives it the act key, and its letting go, before the room’s doors. A classroom’s lesson leaves out its stand-in furniture where the room has the real thing, and it stops when you leave the room.
 
 A classroom’s door reads the timetable (`rooms/staff/lessonDoor.js`). During the period it says “Take your place for”. Out of hours it says “Practise”, and toasts when the lesson next is (“Transfiguration is next here at 11:06 today. The room is yours to practise in until then.”).
