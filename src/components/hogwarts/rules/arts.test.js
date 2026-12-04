@@ -105,8 +105,11 @@ describe('a bolt landing', () => {
 });
 
 describe('a duellist’s house', () => {
-  it('changes nothing until the houses’ table is read, and scales a price when it does', () => {
-    expect(modsOf('slytherin')).toEqual(NEUTRAL);
+  it('is read from the houses’ table, neutral for none, and scales a price', () => {
+    expect(modsOf('slytherin')).toEqual({ recover: 1, darkCost: 0.5 });
+    expect(modsOf('gryffindor')).toEqual({ recover: 0.55, darkCost: 1 });
+    expect(modsOf('hufflepuff')).toEqual(NEUTRAL);
+    expect(modsOf(null)).toEqual(NEUTRAL);
     expect(modsOf('nowhere')).toEqual(NEUTRAL);
     expect(cast(side(), 'spinacorda', 0, { mods: { recover: 1, darkCost: 0.5 } }).price.points).toBe(5);
     expect(cast(side(), 'spinacorda', 0).price.points).toBe(10);

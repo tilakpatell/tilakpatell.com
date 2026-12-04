@@ -346,6 +346,8 @@ export default function HogwartsWorld() {
                 </MenuItem>
               )}
               {!onRide && <MenuItem onClick={() => api()?.arrive()}>The arrival</MenuItem>}
+              {/* (the Hat’s questions again, from the stool: a new house’s trait and colours follow, the points stay where they were won) */}
+              {!onRide && term?.house && <MenuItem onClick={() => api()?.arrive('stool')}>Ask the Hat again</MenuItem>}
               {/* (up the road to the village on a Hogsmeade weekend, until the grounds’ road reaches it) */}
               {!onRide && [term?.list?.find((q) => q.id === 'hogsmeade')].some((q) => q?.open || q?.done) && room?.id !== 'hogsmeade' && <MenuItem onClick={() => api()?.enter('hogsmeade')}>Hogsmeade</MenuItem>}
               {!onRide && <MenuItem onClick={() => api()?.wait?.(21.5)}>Wait for nightfall</MenuItem>}

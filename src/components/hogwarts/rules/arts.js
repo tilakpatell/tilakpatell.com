@@ -19,8 +19,8 @@
 //     in points scaled by the caster’s mods.darkCost)
 //   NEUTRAL, modsOf(house) → a duellist’s modifiers: { recover (× the time
 //     a stun keeps you down), darkCost (× what a dark spell costs in points) }.
-//     The seam for the houses’ traits (rules/houses.js, the houses lane’s,
-//     not yet in): every house neutral until that table is read here. A
+//     Read from the houses’ traits (rules/houses.js); a house the table
+//     doesn’t have, or none, is neutral. A
 //     player duel reads a duellist’s house from their word and their mods
 //     from this table, never a number off the wire.
 //   backfires(seed, who, i, id) → whether this cast goes off in the hand
@@ -32,14 +32,15 @@
 
 import { SHIELD, spellById } from './spells';
 import { foundById } from './grimoire';
+import { traitOf } from './houses';
 
 export const BASE = ['expelliarmus', 'stupefy', 'protego'];
 export const BROKEN = 4; // s a broken shield takes to come back
 
 export const NEUTRAL = Object.freeze({ recover: 1, darkCost: 1 });
 const HOUSES = ['gryffindor', 'hufflepuff', 'ravenclaw', 'slytherin'];
-// (one row a house, all neutral until the houses lane's table: its TRAITS[house].recover and .darkCost go here)
-const MODS = Object.fromEntries(HOUSES.map((h) => [h, NEUTRAL]));
+// (one row a house, from the houses' own table, rules/houses.js: Gryffindor up sooner, Slytherin's dark spells cheaper)
+const MODS = Object.fromEntries(HOUSES.map((h) => [h, Object.freeze({ recover: traitOf(h).recover, darkCost: traitOf(h).darkCost })]));
 export const modsOf = (house) => MODS[house] ?? NEUTRAL;
 
 export const side = () => ({ ready: {}, shield: null, wall: null, ward: null, bound: 0, hushed: 0, quick: 0, used: {} });
