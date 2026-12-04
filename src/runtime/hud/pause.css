@@ -179,7 +179,7 @@
    panel's corner, and the foot, which had only that and the keys a touch
    screen hasn't got, is put away for the body's sake */
 @media (max-width: 640px), (max-height: 520px) {
-  :where(.hud-pause):not(hud-none) { --pause-w: calc(100vw - 16px); --pause-gutter: 1rem; grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; padding: calc(env(safe-area-inset-top, 0px) + 8px) max(8px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 8px) max(8px, env(safe-area-inset-left, 0px)); }
+  :where(.hud-pause):not(hud-none) { --pause-w: calc(100vw - 16px); --pause-gutter: 1rem; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; padding: calc(env(safe-area-inset-top, 0px) + 8px) max(8px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 8px) max(8px, env(safe-area-inset-left, 0px)); }
   :where(.hud-pause-tabs):not(hud-none) { order: 2; display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 4px; padding: 6px 0 0; overflow: visible; }
   :where(.hud-pause-tab):not(hud-none) {
     grid-template-columns: minmax(0, 1fr);

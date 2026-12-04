@@ -62,14 +62,20 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-face { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--pause-bg); background: var(--pause-slot); }
 .fm-face + .fm-face { margin-left: -10px; }
 .fm-crew-ship { margin: 0; font: 700 1.05rem/1.15 var(--pause-display); color: var(--pause-ink); }
-.fm-head-stats { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem 1.2rem; margin: 0; color: var(--pause-muted); font: 500 0.82rem/1.2 var(--pause-num); font-variant-numeric: tabular-nums; }
+.fm-head-stats { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0.35rem 1.2rem; margin: 0; color: var(--pause-muted); font: 500 0.82rem/1.2 var(--pause-num); font-variant-numeric: tabular-nums; }
 .fm-head-stats b { color: var(--pause-ink); font-weight: 600; }
 
 /* what the world behind the menu is doing: stopped for you (offline), or flying on with the others in it (online) */
-.fm-state { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.55rem; border: 1px solid var(--pause-line); border-radius: 999px; color: var(--pause-ink); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
-.fm-state::before { content: ''; width: 7px; height: 7px; border-radius: 1px; background: var(--pause-muted); }
+.fm-state { padding: 0.2rem 0.55rem; border: 1px solid var(--pause-line); border-radius: 999px; color: var(--pause-ink); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.fm-state::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-inline-end: 0.4rem; vertical-align: 0.05em; border-radius: 1px; background: var(--pause-muted); }
 .fm-state[data-live] { border-color: color-mix(in srgb, var(--hud-good, #7cff8a) 55%, transparent); }
 .fm-state[data-live]::before { border-radius: 50%; background: var(--hud-good, #7cff8a); }
+
+@media (max-width: 640px) and (orientation: portrait) {
+  .fm .hud-pause-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .fm-head-stats { justify-content: flex-start; column-gap: 0.75rem; }
+  .fm-head-stats:empty { display: none; }
+}
 
 /* the parts every tab uses */
 .fm-h { margin: 0 0 0.65rem; color: var(--pause-muted); font: 700 0.74rem/1.2 var(--pause-display); letter-spacing: 0.14em; text-transform: uppercase; }

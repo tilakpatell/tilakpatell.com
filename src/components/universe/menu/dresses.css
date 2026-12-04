@@ -347,7 +347,7 @@
      others share what's left, so no tab's word is cut short) */
   .fm[data-dress] .hud-pause-tabs { grid-template-columns: repeat(var(--n, 6), minmax(min-content, 1fr)); }
   .fm[data-dress] .hud-pause-tab-word { max-width: none; overflow: visible; } /* (its width is its tab's least: clipped, it had none) */
-  .fm[data-dress] .hud-pause-tab { width: auto; height: auto; font-size: 0.7rem; letter-spacing: 0.02em; }
+  .fm[data-dress] .hud-pause-tab { width: auto; height: auto; padding-inline: 2px; font-size: 0.7rem; letter-spacing: 0.02em; }
   .fm[data-dress='falcon'] .hud-pause-tab { clip-path: none; border: 1px solid rgb(0 0 0 / 0.55); border-radius: 3px; }
   .fm[data-dress='falcon'] .hud-pause-tab[aria-selected='true'] { border-color: rgb(255 179 71 / 0.5); }
   .fm[data-dress='xwing'] .hud-pause-tab { border: 1px solid rgb(127 178 255 / 0.18); background: rgb(3 13 28 / 0.9); }
