@@ -85,7 +85,7 @@
 //
 // createBattle({ war, attacker, at, axis, perSide, rand, lines, radius,
 //   avoid, clock, elapsed, shared, onMine, tickets, objectivesOn, ace,
-//   runners, plan, director, layout, hulls }) → battle (with
+//   runners, plan, director, layout, hulls, graze }) → battle (with
 //   runners, disable(id, s), wreck(id), moveCapital(cap, d), turnCapital(cap, axis, a),
 //   addRunner({ team, kind, size, hp, from, to, speed })):
 //   { teams, capitals, fighters, bolts, phase, clock, over, you, defender, lines, radius, length,
@@ -108,12 +108,13 @@
 // hyperspace, battleFleet.js: not destroyed).
 
 import { sweptHit } from './targeting';
-import { hullContact, probeSphere, segmentHit } from '../../lib/combat/hulls';
+import { grazeHit, hullContact, probeSphere, segmentHit } from '../../lib/combat/hulls';
 import { basisOf, capitalPose } from '../../lib/combat/pose';
+import { grazeRadius } from '../../lib/combat/contact';
 import { NAMES } from './wars';
 import { BATTLE, UP, ZERO, copy, cross, dist2, len, norm, set, turnToward, v3 } from './battleKit';
 import { flyFighter, muster, spawn } from './battleAi';
-import { ageCapitals, fireBatteries, holdCapitals, hullHit, layCapitals, placeCapitals } from './battleCapitals';
+import { ageCapitals, fireBatteries, holdCapitals, hullHit, layCapitals, objectiveAt, placeCapitals, seatObjectives } from './battleCapitals';
 import { createRunners } from './battleRunners';
 import { createStages } from './battleStages';
 import { createTactics } from './battleTactics';
@@ -123,7 +124,7 @@ import { pressureOf } from './battleDifficulty';
 
 export { BATTLE, WIDTH, inSights, perSide, turnToward } from './battleKit';
 
-export function createBattle({ war, attacker = 0, at = [0, 0, 0], axis = [1, 0], perSide: n = 20, rand = Math.random, lines = BATTLE.lines, radius = BATTLE.radius, avoid = [], clock = BATTLE.clock, elapsed = 0, shared = null, onMine = null, tickets = true, objectivesOn = 'flagship', ace = {}, runners = null, plan = null, director = null, planet = null, tactics = false, layout = null, hulls = null }) {
+export function createBattle({ war, attacker = 0, at = [0, 0, 0], axis = [1, 0], perSide: n = 20, rand = Math.random, lines = BATTLE.lines, radius = BATTLE.radius, avoid = [], clock = BATTLE.clock, elapsed = 0, shared = null, onMine = null, tickets = true, objectivesOn = 'flagship', ace = {}, runners = null, plan = null, director = null, planet = null, tactics = false, layout = null, hulls = null, graze = false }) {
   const defender = 1 - attacker;
   const C = v3(...at);
   const A = norm(v3(axis[0], 0, axis[1])); // from the first side's line to the second's
@@ -170,16 +171,18 @@ export function createBattle({ war, attacker = 0, at = [0, 0, 0], axis = [1, 0],
   };
   // how far along p0→p1 a bolt meets the ship (its sphere of `r` as the
   // broad phase, then its hull where it has one): { k, hit } or null
-  const shipHit = (o, p0, p1, a0, a1, r) => {
+  // (`near`: a shot of yours, where the battle's `graze` is on: one a hair off its plating still lands on it)
+  const shipHit = (o, p0, p1, a0, a1, r, near = false) => {
     const hull = hullOf(o.kind);
-    const k = sweptHit(p0, p1, a0, a1, hull ? Math.max(r, hull.radius * o.size) : r);
+    const reach = near ? grazeRadius(o.size) : 0;
+    const k = sweptHit(p0, p1, a0, a1, hull ? Math.max(r, hull.radius * o.size + reach) : r);
     if (k === null) return null;
     if (!hull) return { k, hit: null };
-    const h = segmentHit(hull, shipPose(o, a0, a1), p0, p1);
+    const h = near ? grazeHit(hull, shipPose(o, a0, a1), p0, p1, reach) : segmentHit(hull, shipPose(o, a0, a1), p0, p1);
     return h ? { k: h.t, hit: h } : null;
   };
   // what a hull's hit adds to a hit object
-  const onPart = (h) => (h ? { at: v3(h.point[0], h.point[1], h.point[2]), part: h.part, property: h.property } : {});
+  const onPart = (h) => (h ? { at: v3(h.point[0], h.point[1], h.point[2]), part: h.part, property: h.property, normal: h.normal } : {});
   // the probes a fighter is kept out of a hull with: its own hull's, else a ball of its half-length
   const balls = new Map();
   const probesOf = (f) => {
@@ -300,16 +303,19 @@ export function createBattle({ war, attacker = 0, at = [0, 0, 0], axis = [1, 0],
     for (const cap of b.capitals) {
       if (cap.team === team || !cap.alive) continue;
       if (dist2(cap.pos, p1) > (cap.reach + 30) ** 2 && dist2(cap.pos, p0) > (cap.reach + 30) ** 2) continue;
+      const hull = hullOf(cap.kind);
+      if (hull && !cap.seated && cap.subs.length) seatObjectives(cap, hull);
       for (const s of cap.subs) {
         if (!s.alive || s.hidden) continue;
+        if (hull && s.seated) continue; // (met through the hull, below)
         const k = sweptHit(p0, p1, s.pos, s.pos, s.r);
         if (k !== null && (!best || k < best.k)) best = { cap, sub: s, k };
       }
-      const hull = hullOf(cap.kind);
       if (hull) {
         // (its own shapes, turned and bobbed as it's drawn: a bolt at a wing's edge meets the wing)
-        const h = segmentHit(hull, capPose(cap), p0, p1);
-        if (h && (!best || h.t < best.k)) best = { cap, sub: null, k: h.t, part: h.part, property: h.property };
+        const pose = capPose(cap);
+        const h = segmentHit(hull, pose, p0, p1);
+        if (h && (!best || h.t < best.k)) best = { cap, sub: objectiveAt(cap, pose, h.point, b.phase), k: h.t, part: h.part, property: h.property, normal: h.normal };
         continue;
       }
       for (const sp of cap.spheres) {
@@ -607,7 +613,7 @@ export function createBattle({ war, attacker = 0, at = [0, 0, 0], axis = [1, 0],
     let first = Infinity;
     for (const f of b.fighters) {
       if (!f.alive || f.team === b.you.team) continue;
-      const h = shipHit(f, from, to, drawnBack(f), f.seen, Math.max(0.35, f.size * 0.9));
+      const h = shipHit(f, from, to, drawnBack(f), f.seen, Math.max(0.35, f.size * 0.9), graze);
       if (h && h.k < first) {
         first = h.k;
         hitF = f;
@@ -618,7 +624,7 @@ export function createBattle({ war, attacker = 0, at = [0, 0, 0], axis = [1, 0],
     let hitR = null;
     for (const r of b.runners) {
       if (!r.alive || r.team === b.you.team) continue;
-      const h = shipHit(r, from, to, drawnBack(r), r.seen, Math.max(0.5, r.size * 0.5));
+      const h = shipHit(r, from, to, drawnBack(r), r.seen, Math.max(0.5, r.size * 0.5), graze);
       if (h && h.k < first) {
         first = h.k;
         hitR = r;
@@ -678,13 +684,13 @@ export function createBattle({ war, attacker = 0, at = [0, 0, 0], axis = [1, 0],
     if (hitF && (!h || first <= h.k)) return hitFighter(hitF, damage, hitOn);
     if (!h) return null;
     // (with a director a hit's a punch of the objective's hp: what it's worth is shared out by the director)
-    if (h.sub && subHit(h.sub, damage * (stages ? 1 : BATTLE.youShare), true, pending)) return { id: h.sub.num, kind: 'subsystem', sub: h.sub.id, at: h.at, size: 1, down: !h.sub.alive };
+    if (h.sub && subHit(h.sub, damage * (stages ? 1 : BATTLE.youShare), true, pending)) return { id: h.sub.num, kind: 'subsystem', sub: h.sub.id, at: h.at, size: 1, down: !h.sub.alive, on: h.cap.id, ...(h.normal ? { normal: h.normal } : {}) };
     if (shielded(h.cap)) {
       pending.push({ type: 'impact', at: h.at, size: 0.6, shield: true });
-      return { id: h.cap.id, kind: 'shield', at: h.at, size: 0.4, down: false, shield: true, ...(h.part !== undefined ? { part: h.part, property: h.property } : {}) };
+      return { id: h.cap.id, kind: 'shield', at: h.at, size: 0.4, down: false, shield: true, ...(h.part !== undefined ? { part: h.part, property: h.property, normal: h.normal } : {}) };
     }
     hullHit(h.cap, damage * BATTLE.youShare * BATTLE.youHull, pending);
-    return { id: h.cap.id, kind: h.cap.kind, at: h.at, size: 0.4, down: false, capital: true, ...(h.part !== undefined ? { part: h.part, property: h.property } : {}) };
+    return { id: h.cap.id, kind: h.cap.kind, at: h.at, size: 0.4, down: false, capital: true, ...(h.part !== undefined ? { part: h.part, property: h.property, normal: h.normal } : {}) };
   };
 
   // what your guns can lock on to: the other side's fighters, then the

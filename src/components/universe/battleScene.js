@@ -374,6 +374,12 @@ export function createBattleScene(parent, { models, small = false, reduced = fal
       return true;
     },
 
+    // the group a capital ship is drawn in (to put a hit's mark on: lib/three/fx/hullScars.js), by its id
+    holderOf(id) {
+      const cap = battle?.capitals.find((c) => c.id === id);
+      const s = cap && slots.get(cap);
+      return s?.holder.visible ? s.holder : null;
+    },
     dispose() {
       this.hide();
       flashes.dispose();

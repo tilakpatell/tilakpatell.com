@@ -1,15 +1,19 @@
-// The Dhurandhar universe: a crimson void, and in the middle of it an island
-// of black stone inlaid with gold, floating, with the museum on it. Exhibit
-// Zero (the square glasses) stands in the centre, the other exhibits in a
-// ring round it, each a lit glass case on a marble pedestal with a brass
-// plaque. Two rings of film stills turn slowly round the island (Dhurandhar
-// close in, Pushpa 2 further out), and logs of red sandalwood tumble past.
+// The universe through the portal: a crimson void, and in the middle of it
+// an island of black stone inlaid with gold, floating, with the museum on
+// it. Exhibit Zero (the square glasses) stands in the centre, the other
+// exhibits in a ring round it, each a lit glass case on a marble pedestal
+// with a brass plaque. It is Pushpa's now: a band of Telugu turns round the
+// island's rim (తగ్గేదే లే), two rings of film stills turn slowly round it
+// (Pushpa 2 close in, Dhurandhar further out), logs of red sandalwood tumble
+// over and under them, and three terraces hang under the rim: the towel
+// area (./towels.js), the picture hall (./talkies.js) and the net centre
+// (./netcentre.js).
 //
 // And the list they came from, Dickansh_List.docx, open in Word as tall as
 // a building just off the island's far edge (./document.js).
 //
 // build({ renderer, exhibits, doc }) → { scene, pickables, pages, lineAt(hit), setLineHover(i),
-//   exhibitPose(i), docPose(), setHover(i), update(dt, t), ready, dispose }
+//   exhibitPose(i), docPose(), stops(), stopPose(name), setHover(i), update(dt, t), ready, dispose }
 
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -17,6 +21,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { makeProp } from './props';
 import { DOC_SIZE, build as buildDocument } from './document';
 import { build as buildFriends } from './friends';
+import { build as buildTowels } from './towels';
+import { build as buildTalkies } from './talkies';
+import { build as buildNet } from './netcentre';
+import { WORDS, tickerTexture } from './signs';
+import { place } from './terrace';
 import { barkTexture, glowTexture, heartwoodTexture, islandFloorTexture, plaqueTexture, rng } from './textures';
 import { sharpen } from '../../lib/three/textures';
 
@@ -90,7 +99,18 @@ function framePlane(w, h, gold) {
   return g;
 }
 
+const RIM = 1.2; // the red light from behind the island
 const DOC_AT = new THREE.Vector3(0, 9.5, -40);
+// the terraces: on the circle between the island and the near ring of
+// stills, under both, their fronts toward the side you arrive from. (Under:
+// level with the island, the camera's circle round it went through them)
+const TERRACES = {
+  towels: { angle: 2.9, out: 37.2, y: -7, flip: true },
+  talkies: { angle: 0.2, out: 39.2, y: -9.6 },
+  // (the net centre on the near side, facing out: the island's rock behind it)
+  net: { angle: Math.PI / 2, out: 36.4, y: -6.6, face: 0 },
+};
+const CUTOUT = '/dickansh/posters/pushpa-04.webp';
 
 export function build({ renderer, exhibits, doc, tribute }) {
   const scene = new THREE.Scene();
@@ -111,7 +131,7 @@ export function build({ renderer, exhibits, doc, tribute }) {
   Object.assign(key.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 140 });
   key.shadow.normalBias = 0.04;
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0xff3020, 1.2);
+  const rim = new THREE.DirectionalLight(0xff3020, RIM);
   rim.position.set(-40, -10, -30);
   scene.add(rim);
 
@@ -119,7 +139,9 @@ export function build({ renderer, exhibits, doc, tribute }) {
   const gold = keep(new THREE.MeshStandardMaterial({ color: 0xe6b04a, metalness: 1, roughness: 0.2 }));
   const floorTex = keep(islandFloorTexture());
   floorTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const top = new THREE.Mesh(keep(new THREE.CylinderGeometry(ISLAND, ISLAND, 0.6, 128)), [keep(new THREE.MeshStandardMaterial({ color: 0x1a0c0a, roughness: 0.5 })), keep(new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.18, metalness: 0.2 })), gold]);
+  const stone = keep(new THREE.MeshStandardMaterial({ color: 0x1a0c0a, roughness: 0.5 }));
+  const floor = keep(new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.18, metalness: 0.2 }));
+  const top = new THREE.Mesh(keep(new THREE.CylinderGeometry(ISLAND, ISLAND, 0.6, 128)), [stone, floor, gold]);
   top.position.y = -0.3;
   top.receiveShadow = true;
   scene.add(top);
@@ -144,16 +166,32 @@ export function build({ renderer, exhibits, doc, tribute }) {
     pos.setXYZ(i, v.x, v.y, v.z);
   }
   rockGeo.computeVertexNormals();
-  const rock = new THREE.Mesh(rockGeo, keep(new THREE.MeshStandardMaterial({ color: 0x3a1410, roughness: 0.95, flatShading: true, side: THREE.DoubleSide })));
+  const rockMat = keep(new THREE.MeshStandardMaterial({ color: 0x3a1410, roughness: 0.95, flatShading: true, side: THREE.DoubleSide }));
+  const rock = new THREE.Mesh(rockGeo, rockMat);
   rock.rotation.x = Math.PI;
   rock.position.y = -17.6;
   scene.add(rock);
+  // a band of words round the rim, turning: what Pushpa says, and what's showing
+  const bandMat = keep(new THREE.MeshStandardMaterial({ color: 0x5e0a12, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0 }));
+  const band = new THREE.Mesh(keep(new THREE.CylinderGeometry(ISLAND + 0.42, ISLAND + 0.1, 1.7, 160, 1, true)), bandMat);
+  band.position.y = -1.5;
+  scene.add(band);
+  const banded = tickerTexture([WORDS.never, WORDS.film, WORDS.wildfire, WORDS.today]).then((tex) => {
+    keep(tex);
+    bandMat.color.set(0xffffff);
+    bandMat.map = tex;
+    bandMat.emissiveMap = tex;
+    bandMat.emissiveIntensity = 0.5;
+    bandMat.needsUpdate = true;
+  });
 
   // the exhibits
   const marble = keep(new THREE.MeshStandardMaterial({ color: 0xf1ece4, roughness: 0.28 }));
   const glass = keep(new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, metalness: 0, transparent: true, opacity: 0.12, envMapIntensity: 2.5, depthWrite: false, side: THREE.DoubleSide }));
   const ringGlow = keep(new THREE.MeshBasicMaterial({ color: 0xc87a30, toneMapped: false, transparent: true, opacity: 0.5 }));
   const beamGeo = keep(new THREE.CylinderGeometry(0.5, 1.6, 7, 32, 1, true));
+  // a soft beam of light from above: over each exhibit, and over what a terrace shows off
+  const lightBeam = (strength) => new THREE.Mesh(beamGeo, keep(new THREE.ShaderMaterial({ vertexShader: BEAM_VS, fragmentShader: BEAM_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { color: { value: new THREE.Color(0xffc070) }, strength: { value: strength } } })));
   const pickables = [];
   const poses = [];
   const spinners = [];
@@ -226,7 +264,7 @@ export function build({ renderer, exhibits, doc, tribute }) {
     stand.rotation.x = -0.55;
     g.add(stand);
     // light from above: a soft beam, and a glowing ring on the floor
-    const beam = new THREE.Mesh(beamGeo, keep(new THREE.ShaderMaterial({ vertexShader: BEAM_VS, fragmentShader: BEAM_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { color: { value: new THREE.Color(0xffc070) }, strength: { value: center ? 0.26 : 0.16 } } })));
+    const beam = lightBeam(center ? 0.26 : 0.16);
     beam.scale.setScalar(s);
     beam.position.y = ph + 3.5 * s;
     g.add(beam);
@@ -257,9 +295,11 @@ export function build({ renderer, exhibits, doc, tribute }) {
   const stillGeo = keep(new THREE.PlaneGeometry(9, 9 * (9 / 16)));
   const stillRing = (list, radius, y, tilt) => {
     const ring = new THREE.Group();
+    ring.userData.stills = [];
     list.forEach((src, i) => {
       const tex = keep(loader.load(src));
       sharpen(tex, { color: true });
+      ring.userData.stills.push(tex);
       const a = (i / list.length) * Math.PI * 2;
       const holder = framePlane(9, 9 * (9 / 16), frames);
       holder.children[0].geometry = keep(holder.children[0].geometry);
@@ -273,15 +313,19 @@ export function build({ renderer, exhibits, doc, tribute }) {
     scene.add(ring);
     return ring;
   };
-  const ringD = stillRing(STILLS.dhurandhar, 52, 12, 0.05);
-  const ringP = stillRing(STILLS.pushpa, 74, 2, -0.08);
+  // (Pushpa 2 close in, where they're seen; Dhurandhar out past them)
+  const ringP = stillRing(STILLS.pushpa, 52, 12, 0.05);
+  const ringD = stillRing(STILLS.dhurandhar, 74, 2, -0.08);
 
-  // red sandalwood logs, tumbling round the island
+  // red sandalwood logs, tumbling round the island: half of them over the
+  // terraces and half under, round the rock (between, they went through the
+  // towels and the screen), and none as high as the camera's own circle
   const LOGS = 46;
+  const clearOf = (y) => (y < 5 ? -13 - (5 - y) * 0.75 : 5 + (y - 5) * 0.75);
   const barkTex = keep(barkTexture());
   const heartTex = keep(heartwoodTexture());
   const logs = new THREE.InstancedMesh(keep(new THREE.CylinderGeometry(0.42, 0.46, 4.2, 18, 1)), [keep(new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.9 })), keep(new THREE.MeshStandardMaterial({ map: heartTex, roughness: 0.6, emissive: 0x300000 })), keep(new THREE.MeshStandardMaterial({ map: heartTex, roughness: 0.6, emissive: 0x300000 }))], LOGS);
-  const logState = Array.from({ length: LOGS }, () => ({ a: r() * Math.PI * 2, rad: 33 + r() * 14, y: -8 + r() * 26, spin: new THREE.Euler(r() * 6, r() * 6, r() * 6), rate: (r() - 0.5) * 0.6, speed: 0.02 + r() * 0.03, s: 0.7 + r() * 0.6 }));
+  const logState = Array.from({ length: LOGS }, () => ({ a: r() * Math.PI * 2, rad: 33 + r() * 14, y: clearOf(-8 + r() * 26), spin: new THREE.Euler(r() * 6, r() * 6, r() * 6), rate: (r() - 0.5) * 0.6, speed: 0.02 + r() * 0.03, s: 0.7 + r() * 0.6 }));
   logs.castShadow = true;
   scene.add(logs);
   const m4 = new THREE.Matrix4();
@@ -314,7 +358,20 @@ export function build({ renderer, exhibits, doc, tribute }) {
   const friends = buildFriends({ tribute });
   scene.add(friends.group);
 
-  const ready = Promise.all([sheet.ready, ...exhibits.map((ex, i) => makeExhibit(ex, i))]).then(() => {
+  // the terraces under the rim, in the island's own stone and gold
+  const kit = {
+    gold,
+    stone,
+    floor,
+    rock: rockMat,
+    marble,
+    logs: logs.material,
+    beam: lightBeam,
+  };
+  const areas = { towels: buildTowels({ kit }), talkies: buildTalkies({ kit, stills: ringP.userData.stills, poster: CUTOUT }), net: buildNet({ kit }) };
+  for (const [name, area] of Object.entries(areas)) scene.add(place(area.group, TERRACES[name]));
+
+  const ready = Promise.all([sheet.ready, banded, ...Object.values(areas).map((a) => a.ready), ...exhibits.map((ex, i) => makeExhibit(ex, i))]).then(() => {
     for (const st of steams)
       for (let k = 0; k < 6; k++) {
         const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, opacity: 0.25, depthWrite: false }));
@@ -327,6 +384,8 @@ export function build({ renderer, exhibits, doc, tribute }) {
   });
 
   let hover = -1;
+  let afoot = false;
+  let hush = 0; // (how far the red rim light has been turned down: 0 to 1)
   return {
     scene,
     pickables,
@@ -338,6 +397,18 @@ export function build({ renderer, exhibits, doc, tribute }) {
     markExhibit: (x) => sheet.mark(x),
     friends: () => friends.pickables,
     friendsPose: () => friends.pose(),
+    // the places that aren't exhibits: 'towels', 'talkies', 'net'
+    stops: () => Object.values(areas).map((a) => a.group),
+    stopPose: (name) => areas[name]?.pose() ?? null,
+    // the picture hall's own group, for walking it (./hallwalk.js)
+    hall: areas.talkies.group,
+    screen: areas.talkies.screen,
+    showing: (on) => areas.talkies.showing(on),
+    // someone's walking the hall: the red light from behind the island is
+    // turned well down, or every back turned to it is red, whatever it wears
+    afoot(on) {
+      afoot = Boolean(on);
+    },
     setPhotos: (list) => friends.setPhotos(list),
     // in front of the pages, far enough back to read all three
     docPose: () => ({ target: DOC_AT.clone(), camera: DOC_AT.clone().add(new THREE.Vector3(0, 0.4, DOC_SIZE.h * 1.22)) }),
@@ -346,9 +417,13 @@ export function build({ renderer, exhibits, doc, tribute }) {
     },
     update(dt, t) {
       nebula.material.uniforms.time.value = t;
+      hush += ((afoot ? 1 : 0) - hush) * Math.min(1, dt * 3);
+      rim.intensity = RIM * (1 - 0.85 * hush);
       friends.update(dt, t);
-      ringD.rotation.y += dt * 0.018;
-      ringP.rotation.y -= dt * 0.012;
+      for (const a of Object.values(areas)) a.update(dt, t);
+      if (bandMat.map) bandMat.map.offset.x = (t * 0.012) % 1;
+      ringP.rotation.y += dt * 0.018;
+      ringD.rotation.y -= dt * 0.012;
       spinners.forEach((p, i) => {
         p.rotation.y += dt * (i === 0 ? 0.35 : 0.25);
         p.position.y += Math.sin(t * 1.4 + i) * 0.0008;
@@ -382,6 +457,7 @@ export function build({ renderer, exhibits, doc, tribute }) {
       for (const d of disposables) d.dispose?.();
       sheet.dispose();
       friends.dispose();
+      for (const a of Object.values(areas)) a.dispose();
       scene.traverse((o) => {
         if (o.isMesh && spinners.some((p) => p === o || p.getObjectById(o.id))) {
           o.geometry.dispose();

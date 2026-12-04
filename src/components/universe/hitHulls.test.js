@@ -1,0 +1,177 @@
+import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { segmentHit } from '../../lib/combat/hulls';
+import { HULL_TRIS, createHitHulls } from './hitHulls';
+
+const I = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+const pose = (scale = 1) => ({ at0: [0, 0, 0], at1: [0, 0, 0], basis: I, scale });
+
+// a fleet of boxes: a built `dart` (0.2 wide, 2 long in its own units, so
+// fitted by a half) and, once `load()` is called, its model (0.6 wide, 1 long)
+function fakeFleet() {
+  let loaded = false;
+  const stocked = [];
+  let builds = 0;
+  const box = (w, d) => new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), new THREE.MeshStandardMaterial());
+  return {
+    load: () => (loaded = true),
+    stocked,
+    get builds() {
+      return builds;
+    },
+    has: (kind) => kind !== 'ghost',
+    loaded: (kind) => kind === 'dart' && loaded,
+    make(kind) {
+      if (kind === 'broken') throw new Error('no such ship');
+      const group = new THREE.Group();
+      if (loaded) {
+        group.add(box(0.6, 1));
+        return { group, fit: 1, model: true };
+      }
+      builds++;
+      group.add(box(0.2, 2));
+      return { group, fit: 0.5 };
+    },
+    stock: (kind, m) => stocked.push([kind, m]),
+  };
+}
+
+// (idle work run by hand, a slice at a time)
+function slices() {
+  const jobs = [];
+  return { idle: (fn) => jobs.push(fn), run: () => jobs.splice(0).forEach((fn) => fn()), jobs };
+}
+
+describe('the map’s hit shapes', () => {
+  it('has none until one’s wanted and its slice has run', () => {
+    const fleet = fakeFleet();
+    const s = slices();
+    const hulls = createHitHulls({ fleet, idle: s.idle });
+    expect(hulls.get('dart')).toBeNull();
+    hulls.want(['dart']);
+    expect(hulls.get('dart')).toBeNull();
+    expect(fleet.builds).toBe(0); // (never in the frame that asked)
+    s.run();
+    expect(hulls.get('dart')).not.toBeNull();
+  });
+
+  it('is the ship drawn, fitted: 1 long, and missed beside its body', () => {
+    const fleet = fakeFleet();
+    const s = slices();
+    const hulls = createHitHulls({ fleet, idle: s.idle });
+    hulls.want(['dart']);
+    s.run();
+    const hull = hulls.get('dart');
+    // 2 long fitted by a half: its nose at z 0.5, its side at x 0.05
+    expect(segmentHit(hull, pose(), [0, 1, 0.49], [0, -1, 0.49])).not.toBeNull();
+    expect(segmentHit(hull, pose(), [0, 1, 0.52], [0, -1, 0.52])).toBeNull();
+    expect(segmentHit(hull, pose(), [0.04, 1, 0], [0.04, -1, 0])).not.toBeNull();
+    expect(segmentHit(hull, pose(), [0.07, 1, 0], [0.07, -1, 0])).toBeNull();
+    // and at the size it flies at
+    expect(segmentHit(hull, pose(10), [0.4, 5, 0], [0.4, -5, 0])).not.toBeNull();
+  });
+
+  it('gives a built ship back to the fleet, and keeps nothing of a model’s copy', () => {
+    const fleet = fakeFleet();
+    const s = slices();
+    const hulls = createHitHulls({ fleet, idle: s.idle });
+    hulls.want(['dart']);
+    s.run();
+    expect(fleet.stocked.map(([k]) => k)).toEqual(['dart']);
+    fleet.load();
+    hulls.want(['dart']);
+    s.run();
+    expect(fleet.stocked).toHaveLength(1);
+  });
+
+  it('makes one kind a slice, each once, the last asked for first', () => {
+    const fleet = fakeFleet();
+    const s = slices();
+    const hulls = createHitHulls({ fleet, idle: s.idle });
+    hulls.want(['dart', 'kite', 'dart']);
+    hulls.want(['kite']);
+    s.run();
+    expect(fleet.builds).toBe(1);
+    expect(hulls.get('kite')).not.toBeNull(); // (a ship that has just come in is nearer a shot than one asked for at the start)
+    expect(hulls.get('dart')).toBeNull();
+    s.run();
+    expect(fleet.builds).toBe(2);
+    expect(hulls.get('dart')).not.toBeNull();
+    hulls.want(['dart', 'kite']);
+    expect(s.jobs).toHaveLength(0);
+  });
+
+  it('is made again when the loaded model takes over from the built one', () => {
+    const fleet = fakeFleet();
+    const s = slices();
+    const hulls = createHitHulls({ fleet, idle: s.idle });
+    hulls.want(['dart']);
+    s.run();
+    const wide = (hull) => segmentHit(hull, pose(), [0.2, 1, 0], [0.2, -1, 0]) !== null;
+    expect(wide(hulls.get('dart'))).toBe(false);
+    fleet.load();
+    // (the stand-in’s holds until the model’s own is made; asking is what queues it)
+    expect(wide(hulls.get('dart'))).toBe(false);
+    s.run();
+    expect(wide(hulls.get('dart'))).toBe(true);
+  });
+
+  it('has nothing for the galaxy’s `hunter/` keys, a kind not here yet, or one that fails', () => {
+    const fleet = fakeFleet();
+    const s = slices();
+    const hulls = createHitHulls({ fleet, idle: s.idle });
+    hulls.want(['hunter/dart', 'ghost', 'broken', null]);
+    s.run();
+    s.run();
+    expect(hulls.get('hunter/dart')).toBeNull();
+    expect(hulls.get('ghost')).toBeNull();
+    expect(hulls.get('broken')).toBeNull();
+    // (a kind not here yet is asked for again later)
+    hulls.want(['ghost']);
+    expect(s.jobs).toHaveLength(1);
+  });
+
+  it('keeps more of a big ship', () => {
+    const ball = () => {
+      const group = new THREE.Group();
+      group.add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 96, 64), new THREE.MeshStandardMaterial()));
+      return { group, fit: 1, model: true };
+    };
+    const fleet = { has: () => true, loaded: () => true, make: ball, stock() {} };
+    const s = slices();
+    const hulls = createHitHulls({ fleet, big: (k) => k === 'cruiser', idle: s.idle });
+    hulls.want(['cruiser', 'dart']);
+    s.run();
+    s.run();
+    expect(hulls.get('dart').rays.count).toBeLessThanOrEqual(HULL_TRIS.small);
+    expect(hulls.get('cruiser').rays.count).toBeGreaterThan(HULL_TRIS.small);
+    expect(hulls.get('cruiser').rays.count).toBeLessThanOrEqual(HULL_TRIS.big);
+  });
+
+  it('makes nothing once disposed', () => {
+    const fleet = fakeFleet();
+    const s = slices();
+    const hulls = createHitHulls({ fleet, idle: s.idle });
+    hulls.want(['dart']);
+    hulls.dispose();
+    s.run();
+    expect(fleet.builds).toBe(0);
+    expect(hulls.get('dart')).toBeNull();
+  });
+
+  it('makes one for a kind wanted before there was anything of it to draw, once there is', () => {
+    const fleet = fakeFleet();
+    let here = false;
+    fleet.has = () => here;
+    const s = slices();
+    const hulls = createHitHulls({ fleet, idle: s.idle });
+    hulls.want(['dart']);
+    s.run();
+    expect(hulls.get('dart')).toBeNull();
+    expect(s.jobs.length).toBe(0); // (and nothing is asked while there is still nothing)
+    here = true;
+    expect(hulls.get('dart')).toBeNull(); // (not in the frame that asked)
+    s.run();
+    expect(hulls.get('dart').rays.count).toBeGreaterThan(0);
+  });
+});

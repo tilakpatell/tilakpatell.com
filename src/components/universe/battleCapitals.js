@@ -18,10 +18,57 @@
 // fires where the fleet says.
 
 import { HULLS, SUBSYSTEMS, TURRETS } from './wars';
+import { ZONE } from './capitalRules';
+import { nearestOn } from '../../lib/combat/hulls';
 import { BATTLE, UP, copy, cross, dist2, dot, len, norm, set, v3, widthOf } from './battleKit';
 
 // a point on a capital ship's hull, from its own frame (shares of its length) into the battle's
 export const place = (cap, l, o = v3()) => set(o, cap.pos.x + (cap.right.x * l[0] + cap.up.x * l[1] + cap.fwd.x * l[2]) * cap.size, cap.pos.y + (cap.right.y * l[0] + cap.up.y * l[1] + cap.fwd.y * l[2]) * cap.size, cap.pos.z + (cap.right.z * l[0] + cap.up.z * l[1] + cap.fwd.z * l[2]) * cap.size);
+
+// A capital ship's objectives seated on its hull, once, when its shapes are
+// here (battle.js's capitalHit): each mark (a share of its length, by hand,
+// for a model that has since been made again) moved to the plating nearest
+// it, so the generator you are sent to is on the ship and not in the air
+// beside it. One with no plating within SEAT of its mark stays a ball where
+// it was.
+const SEAT = 0.12;
+export function seatObjectives(cap, hull) {
+  cap.seated = true;
+  for (const s of cap.subs) {
+    if (!s.local || s.zone) continue;
+    const on = nearestOn(hull, s.local);
+    if (!on || on.distance > SEAT) continue;
+    s.local = on.point;
+    s.seated = true;
+    place(cap, s.local, s.pos);
+  }
+}
+// the objective a hit on the hull at `point` is on, the ship at `pose`
+// (lib/combat/pose.js's): the nearest seated one within its reach (its `r`,
+// ZONE times over, as capitalRules.js's parts), one of the `phase` that's on
+// before any other
+const SEATED = [0, 0, 0];
+export function objectiveAt(cap, pose, point, phase) {
+  let best = null;
+  let near = Infinity;
+  const m = pose.basis;
+  for (const s of cap.subs) {
+    if (!s.alive || s.hidden || !s.seated) continue;
+    const [lx, ly, lz] = s.local;
+    SEATED[0] = pose.at1[0] + (m[0] * lx + m[3] * ly + m[6] * lz) * pose.scale;
+    SEATED[1] = pose.at1[1] + (m[1] * lx + m[4] * ly + m[7] * lz) * pose.scale;
+    SEATED[2] = pose.at1[2] + (m[2] * lx + m[5] * ly + m[8] * lz) * pose.scale;
+    const d = Math.hypot(point[0] - SEATED[0], point[1] - SEATED[1], point[2] - SEATED[2]);
+    if (d > s.r * ZONE) continue;
+    // (another phase's is taken only where none of this one's is in reach)
+    const rank = d + (s.phase === phase ? 0 : 1e6);
+    if (rank < near) {
+      near = rank;
+      best = s;
+    }
+  }
+  return best;
+}
 
 // ── the capital ships, in their lines ──
 export function layCapitals(k, objectivesOn) {
@@ -77,7 +124,7 @@ export function layCapitals(k, objectivesOn) {
         const at = place(cap, l);
         return { num: k.newId(), at, pos: at, r: Math.max(0.35, 0.012 * c.size), turbo: between([0.5, 3.5]), flak: between([0, 0.6]), hp: BATTLE.turretHp, alive: true, cap, battery: true };
       });
-      if (i === objective) cap.subs = (SUBSYSTEMS[c.kind] ?? []).map((s, n) => ({ id: s.id, num: 3e6 + n, kind: s.kind, phase: s.phase, pos: place(cap, s.at), r: Math.max(0.6, s.r * c.size), hp: s.hp, hpMax: s.hp, dealt: 0, alive: true, cap }));
+      if (i === objective) cap.subs = (SUBSYSTEMS[c.kind] ?? []).map((s, n) => ({ id: s.id, num: 3e6 + n, kind: s.kind, phase: s.phase, local: s.at, pos: place(cap, s.at), r: Math.max(0.6, s.r * c.size), hp: s.hp, hpMax: s.hp, dealt: 0, alive: true, cap }));
       b.capitals.push(cap);
     });
   });

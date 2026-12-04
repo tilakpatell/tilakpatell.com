@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { hullOf } from '../../lib/combat/hulls';
+import { hullOf, segmentHit } from '../../lib/combat/hulls';
 import { pieceCapitalPose } from '../../lib/combat/pose';
-import { CAPITAL, JUMP, LENGTH, PARTS, createCapital, jumpSmear } from './capitalRules';
+import { CAPITAL, JUMP, LENGTH, PARTS, ZONE, createCapital, jumpSmear } from './capitalRules';
 import { SIDES } from './sides';
 
 // a seeded random, so a fight is the same every time
@@ -343,5 +343,121 @@ describe('the hull as the game’s shapes (the galaxy’s hulls design)', () => 
     expect(through(cap, on(cap, [0.5, 0, -0.35]))).toBeNull();
     // the shield domes are still the chain's own spheres over the hull
     expect(through(cap, part(cap, 'dome0').at)?.type).toBe('part');
+  });
+
+  // ── the fight on the hull: the parts are places on it, not balls standing off it ──
+  const onHull = (top = SD.rays.box[4]) => {
+    const cap = createCapital({ rand: seeded(), hulls });
+    cap.arrive('destroyer', [10, -0.5, -28], Math.PI / 2 + 0.3, { top });
+    settle(cap);
+    return cap;
+  };
+  // how far a point is from the hull’s surface straight under (or over) it
+  const offHull = (cap, p) => {
+    const r = segmentHit(SD, pieceCapitalPose(cap), [p[0], p[1] + 5, p[2]], [p[0], p[1] - 5, p[2]]);
+    return r ? Math.abs(r.point[1] - p[1]) : Infinity;
+  };
+
+  it('seats every part on the hull, the domes on the top of the tower', () => {
+    const cap = onHull();
+    for (const p of cap.parts) expect(p.seated).toBe(true);
+    for (const id of ['dome0', 'dome1']) expect(offHull(cap, part(cap, id).at)).toBeLessThan(0.05);
+    // (the bridge is on the tower’s front: met looking back at it from ahead)
+    const bridge = part(cap, 'bridge');
+    const m0 = pieceCapitalPose(cap).basis;
+    const front = segmentHit(SD, pieceCapitalPose(cap), [bridge.at[0] + m0[6] * 3, bridge.at[1], bridge.at[2] + m0[8] * 3], [bridge.at[0] - m0[6], bridge.at[1], bridge.at[2] - m0[8]]);
+    expect(Math.hypot(front.point[0] - bridge.at[0], front.point[2] - bridge.at[2])).toBeLessThan(0.05);
+    // the tower’s top is the top of the ship: a dome sits within a twentieth of its length of it
+    const top = cap.at[1] + SD.rays.box[4] * cap.len;
+    expect(top - part(cap, 'dome0').at[1]).toBeLessThan(0.05 * cap.len);
+    expect(top - part(cap, 'dome0').at[1]).toBeGreaterThanOrEqual(0);
+    // each on its own side of the ship’s middle
+    const side = (p) => {
+      const m = pieceCapitalPose(cap).basis;
+      return (p.at[0] - cap.at[0]) * m[0] + (p.at[1] - cap.at[1]) * m[1] + (p.at[2] - cap.at[2]) * m[2];
+    };
+    expect(side(part(cap, 'dome0')) * side(part(cap, 'dome1'))).toBeLessThan(0);
+    // and the rules’ own table is left as it was written
+    expect(PARTS.destroyer.shields[0].at).toEqual([0.065, 0.02, -0.44]);
+  });
+
+  it('a shot that meets the hull on a dome is the dome’s, and says which way the hull faces there', () => {
+    const cap = onHull();
+    const dome = part(cap, 'dome0');
+    const hit = through(cap, dome.at, 3);
+    expect(hit).toMatchObject({ type: 'part', part: 'dome0', down: false });
+    expect(dome.hp).toBe(CAPITAL.shieldHp - 3);
+    expect(hit.normal[1]).toBeGreaterThan(0.3); // (from above: the face looks up)
+    expect(Math.hypot(...hit.normal)).toBeCloseTo(1, 5);
+    for (let k = 0; k < 3; k++) expect(hit.at[k]).toBeCloseTo(dome.at[k], 0);
+  });
+
+  it('a shot through where a dome’s ball stood, past the hull, hits nothing', () => {
+    const cap = onHull();
+    const dome = part(cap, 'dome0');
+    // level with the dome’s seat, across the ship a little above the top of everything: inside its old ball, over the hull
+    const y = cap.at[1] + SD.rays.box[4] * cap.len + 0.2;
+    expect(Math.abs(y - dome.at[1])).toBeLessThan(dome.r * cap.len);
+    expect(cap.hit([dome.at[0] - 30, y, dome.at[2]], [dome.at[0] + 30, y, dome.at[2]])).toBeNull();
+    expect(dome.hp).toBe(CAPITAL.shieldHp);
+  });
+
+  it('a shot that meets the hull outside every part’s zone is the hull’s', () => {
+    const cap = onHull();
+    const p = on(cap, [0.1, 0, 0.1]); // (out on the wedge, far forward of the tower)
+    for (const q of cap.parts) expect(Math.hypot(p[0] - q.at[0], p[2] - q.at[2])).toBeGreaterThan(q.r * cap.len * ZONE);
+    const hit = through(cap, p);
+    expect(hit.type).toBe('shielded');
+    expect(hit.normal).toBeDefined();
+    expect(hit.part).toBeTypeOf('number');
+  });
+
+  it('the bridge is the hull’s until the shields are down, then a shot on its seat is the bridge’s', () => {
+    const cap = onHull();
+    const bridge = part(cap, 'bridge');
+    // from ahead of the tower, looking back at its front: where the bridge is seated
+    const m = pieceCapitalPose(cap).basis;
+    const ahead = [bridge.at[0] + m[6] * 4, bridge.at[1], bridge.at[2] + m[8] * 4];
+    const into = [bridge.at[0] - m[6] * 1, bridge.at[1], bridge.at[2] - m[8] * 1];
+    expect(cap.hit(ahead, into)?.type).not.toBe('bridge');
+    expect(bridge.hp).toBe(CAPITAL.bridgeHp);
+    for (const id of ['dome0', 'dome1']) through(cap, part(cap, id).at, CAPITAL.shieldHp);
+    expect(cap.shielded).toBe(false);
+    expect(cap.hit(ahead, into, 1)).toMatchObject({ type: 'bridge', part: 'bridge' });
+    expect(bridge.hp).toBe(CAPITAL.bridgeHp - 1);
+  });
+
+  it('the turbolasers fire from the hull’s skin', () => {
+    const cap = onHull();
+    const you = { x: cap.at[0] + 6, y: cap.at[1] + 12, z: cap.at[2] + 6, heading: 0, speed: 0 };
+    // (it drifts as it fires: each volley is checked against the hull where it is then)
+    let volleys = 0;
+    for (let t = 0; t < CAPITAL.launchAt + 8; t += DT) {
+      cap.update(DT, you);
+      for (const e of cap.events.splice(0)) {
+        if (e.type !== 'volley') continue;
+        volleys++;
+        expect(offHull(cap, e.from)).toBeLessThan(0.05);
+      }
+    }
+    expect(volleys).toBeGreaterThan(0);
+  });
+
+  it('a part the hull has nothing under keeps its ball', () => {
+    // a ship whose top is set far above its hull: every mark hangs over it, past the seat’s reach
+    const cap = onHull(SD.rays.box[4] + 0.6);
+    for (const p of cap.parts) expect(p.seated).toBeFalsy();
+    expect(through(cap, part(cap, 'dome0').at)?.type).toBe('part');
+  });
+
+  it('seats its parts when its shapes come after it has arrived', () => {
+    let here = false;
+    const cap = createCapital({ rand: seeded(), hulls: { get: () => (here ? SD : null) } });
+    cap.arrive('destroyer', [10, -0.5, -28], Math.PI / 2 + 0.3, { top: SD.rays.box[4] });
+    settle(cap);
+    expect(part(cap, 'dome0').seated).toBeFalsy();
+    here = true;
+    run(cap, DT);
+    expect(part(cap, 'dome0').seated).toBe(true);
   });
 });
