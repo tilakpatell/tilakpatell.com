@@ -862,6 +862,53 @@ Not done in this part, and why:
 - **The mantle** was a tube standing off the body (it read as a ring round the neck on these toy bodies). It is now a short cape cut to the shoulder line: from close round the neck it slopes out and down past the shoulders, wider across than deep. Trelawney’s is the same cut, longer and wider, as a shawl.
 - **Rooms and lessons** are parts two and three.
 
+## Hogwarts VII 1/2, part two: a room for each of the staff (2026-12-03)
+
+Fourteen new rooms on the room kit, lazy modules registered in `rooms/index.js` (`rooms/staff/index.js`), each reached by a real door, and the Map’s spot of each now inside it. Each has its teacher standing there when their day (`rules/people.js`) has them there; at any other hour “Speak to” says where the Map has them. Speaking to one tells the world `met`; part three counts it. Pictures from `ROOMS=<room>@<hour>,… node scripts/hogwarts-staff-shots.mjs` (`TIER=low` for low), each room at an hour its teacher is in it. Counts are the frame’s, at the room’s spawn (budget: 300 draws and 800,000 triangles).
+
+| room | door | who | what only it has | to do | high draws | high k tris | low draws | low k tris |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| The Transfiguration classroom | 4th floor, east landing | McGonagall | the cabinet of halfway things, the brass cages, the door to her office | look at the snuffbox; look in the cages | 41 | 30 | 33 | 17 |
+| Professor McGonagall’s office | her classroom’s back door | McGonagall (the hour before supper) | the tartan tin of biscuits, the half-played chess game, the essays in two exact piles | take a biscuit | 44 | 23 | 37 | 10 |
+| The Divination room | 6th floor, east landing | Trelawney | the trapdoor and silver ladder, the crystal balls, a cup over in its saucer on every table | look into a crystal ball | 56 | 95 | 47 | 70 |
+| The History of Magic classroom | 2nd floor, west landing | Binns (a ghost) | the armchair he got up from, the timeline, the dust | find the note under a desk; look at the armchair | 52 | 45 | 44 | 44 |
+| The hospital wing | 1st floor, west landing | Pomfrey | the iron beds and screens, the cabinet of remedies | take a square of chocolate; read the labels | 48 | 49 | 39 | 37 |
+| The Headmaster’s office | 7th floor, east landing (the gargoyle) | Dumbledore | the turning silver instruments, the empty perch and its feather, the old hat on its shelf | speak to the hat; look at the instruments | 47 | 52 | 39 | 25 |
+| The Muggle Studies classroom | 2nd floor, east landing | Burbage | the telephone, the plug and socket, the toaster, the wireless, the bicycle | pick up the telephone; ring the bell | 45 | 36 | 38 | 23 |
+| The Ancient Runes classroom | 3rd floor, west landing | Babbling | three standing stones cut with runes, the rune-row round the wall | take a rubbing | 36 | 29 | 29 | 16 |
+| The Arithmancy classroom | 4th floor, west landing | Vector | the great counting frame, the number square in the floor | add up the square | 44 | 40 | 38 | 27 |
+| The trophy room | 1st floor, east landing | (Filch polishes it) | the glass cases, the great cup on its plinth, the plaque rubbed nearly away | read the plaque | 43 | 16 | 37 | 16 |
+| The staff room | the Entrance Hall’s west side | Binns of an evening; the staff come and go | the pigeonholes, the wardrobe, the kettle that is always warm | look at the pigeonholes; feel the kettle | 52 | 48 | 44 | 48 |
+| Mr Filch’s office | the trophy room’s back door | Filch | the drawer for every pupil, the chains, the confiscated cabinet | look in the cabinet; open a drawer | 34 | 19 | 27 | 6 |
+| Professor Snape’s office | the Potions dungeon’s back door | Snape | the jars to the vault, the locked store cupboard, the silver in the cauldron | read the cupboard’s label; look at the jars | 35 | 47 | 27 | 33 |
+| The Defence teacher’s office | the Defence classroom’s gallery stair | Lupin | the tank and its shy creature, the battered case, the moon chart | tap the tank; look at the case | 47 | 30 | 40 | 18 |
+| The Defence classroom (its teacher now in it) | 3rd floor, west landing | Lupin | (the room was there; Lupin and his office stair are new) | speak to him | 49 | 41 | 41 | 29 |
+
+High, then low, room by room:
+
+- The Transfiguration classroom: ![](staff-room-transfiguration-high.webp) ![](staff-room-transfiguration-low.webp)
+- Professor McGonagall’s office: ![](staff-room-mcgonagall-office-high.webp) ![](staff-room-mcgonagall-office-low.webp)
+- The Divination room: ![](staff-room-divination-high.webp) ![](staff-room-divination-low.webp)
+- The History of Magic classroom: ![](staff-room-history-high.webp) ![](staff-room-history-low.webp)
+- The hospital wing: ![](staff-room-hospital-high.webp) ![](staff-room-hospital-low.webp)
+- The Headmaster’s office: ![](staff-room-headmaster-high.webp) ![](staff-room-headmaster-low.webp)
+- The Muggle Studies classroom: ![](staff-room-muggles-high.webp) ![](staff-room-muggles-low.webp)
+- The Ancient Runes classroom: ![](staff-room-runes-high.webp) ![](staff-room-runes-low.webp)
+- The Arithmancy classroom: ![](staff-room-arithmancy-high.webp) ![](staff-room-arithmancy-low.webp)
+- The trophy room: ![](staff-room-trophy-high.webp) ![](staff-room-trophy-low.webp)
+- The staff room: ![](staff-room-staffroom-high.webp) ![](staff-room-staffroom-low.webp)
+- Mr Filch’s office: ![](staff-room-filch-office-high.webp) ![](staff-room-filch-office-low.webp)
+- Professor Snape’s office: ![](staff-room-snape-office-high.webp) ![](staff-room-snape-office-low.webp)
+- The Defence teacher’s office: ![](staff-room-lupin-office-high.webp) ![](staff-room-lupin-office-low.webp)
+- The Defence classroom (its teacher now in it): ![](staff-room-defence-high.webp) ![](staff-room-defence-low.webp)
+
+Not done in this part, and why:
+
+- **A greenhouse room**: greenhouse three is already a glasshouse you walk into on the grounds, with its benches, its pots and the Tentacula (`world/grounds/greenhouses.js`). Sprout teaches there, so no second greenhouse was built. Its door belongs to `world/castle/`, which this lane stays out of.
+- **The headmaster’s turning stair** is drawn as its top steps going down through the floor. You arrive at the top; the ride up is not animated.
+- **Flitwick’s and Sprout’s offices**: their classroom is their office (`office: 'charms'`, `'greenhouses'` in their days).
+- **The divination ceiling’s drape** is one cloth cone; at its brightest, under the red lamp, it reads close to a flat red.
+
 ## The arrival’s bugs: the load, the intro every visit, the cuts, the boats’ flicker and the sky (`claude/hogwarts-arrival-bugs-8`, 2026-12-03)
 
 Watched in Chromium on software GL at 800 × 500: a cold first visit on high and on low, the ride recorded on a virtual frame clock (rAF and `performance.now` stepped together, 0.05–0.2 s a frame) so a frame’s picture is its own and not the container’s slowness, a second visit and a reload in one profile, a cleared save, the production build on a throttled link (1.6 Mbit/s, 150 ms), and the day driven through the grounds’ clock a world minute a frame with the eye held on the lawn. “Before” is `main` at dd173a63 served beside the branch. Flicker is counted, not judged on stills: a pixel that moves more than 30 grey levels in a frame and comes back within 10 the next (A → B → A).

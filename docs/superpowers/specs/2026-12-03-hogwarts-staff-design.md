@@ -73,8 +73,10 @@ New lazy room modules on the room kit as it is, registered in `rooms/host.js`’
 - **The trophy room** (1st floor, east): the cases and the shields, a name to find.
 - **Muggle Studies** (2nd floor, east): the plug, the telephone, the bicycle.
 - **The caretaker’s office**: the filing cabinets of detentions, the confiscated things.
-- **A greenhouse you can go into**: benches of plants, the earmuffs, the Mandrakes.
 - **Snape’s office** off the dungeon, the **Defence teacher’s office** up its stair from the classroom, **Ancient Runes** and **Arithmancy** off the west wing.
+- **A greenhouse you can go into** already stands on the grounds: greenhouse three is walked into from the lawn (`world/grounds/greenhouses.js`), and Sprout teaches there. No second one is built.
+
+As built, part two’s rooms are `rooms/staff/*.js` on `rooms/staff/shell.js` (a square room’s shell; `teacher()`, which stands the teacher there when their day says so). The doors are the staircase’s landings (`rules/staircases.js`: 0w the staff room, 1w the hospital wing, 1e the trophy room, 2w History of Magic, 2e Muggle Studies, 3w Ancient Runes, 4w Arithmancy, 4e Transfiguration, 6e Divination, 7e the Headmaster’s office), and the back doors of the Transfiguration classroom, the trophy room, the Potions dungeon and the Defence classroom. Every room is told the world’s clock (`module.js`’s room context `clock`) so the teacher is there or not as the Map says.
 
 ### 3. Taught in their rooms (`claude/hogwarts-staff-7c`)
 

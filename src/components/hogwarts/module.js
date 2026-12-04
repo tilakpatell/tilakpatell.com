@@ -329,8 +329,9 @@ export default {
     const under = [];
     let arrivalOwn = new Set();
     // (every room is told the house and the Sorting’s password, the common rooms’ doors ask for it; and
-    // the hour, the week, the snow and what you’ve found, Hogsmeade’s rooms read them)
-    const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: (id) => (ROOMS[id] ?? LOCAL[id])?.load?.(), context: () => ({ house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out() });
+    // the hour, the week, the snow and what you’ve found, Hogsmeade’s rooms read them; and the world’s clock,
+    // the staff’s rooms read whose day has them there now: rooms/staff/shell.js)
+    const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: (id) => (ROOMS[id] ?? LOCAL[id])?.load?.(), context: () => ({ house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, clock: hours, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out() });
     const hostEnter = rooms.enter;
     rooms.enter = (...args) => {
       if (!rooms.room) under.splice(0, under.length, ...scene.children.filter((o) => o.visible && !o.isLight && !carried.has(o) && !arrivalOwn.has(o)));

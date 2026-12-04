@@ -25,7 +25,7 @@
 // flanks and a hunter light flashing red and teal on top.
 
 import * as THREE from 'three';
-import { part, place, rod, between, meshes, blinker, loft, box8, plateXZ, plateZY, turned, upright, canvasTexture, grey, panelTexture, standard, glowMaterial, flicker, pulse } from './trafficKit';
+import { part, place, rod, between, meshes, blinker, loft, box8, plateXZ, plateZY, turned, upright, canvasTexture, grey, panelTexture, standard, glowMaterial, flicker, pulse, exhaust } from './trafficKit';
 import { bubble, bobber, turner, bead, circle, gearOutline, spokeHoles, rustTexture } from './fleetRickmortyKit';
 import { FLEET as FOES } from './fleetRickmortyFoes';
 import { FLEET as FRIENDS } from './fleetRickmortyFriends';
@@ -433,7 +433,7 @@ function hauler(k) {
   const nozzle = (r, len) => turned([[r * 0.7, 0.002], [r * 0.8, -len * 0.4], [r, -len], [r * 0.88, -len - 0.003], [r * 0.6, -len * 0.5], [r * 0.5, 0.0]], 12);
   L.push(part(nozzle(0.05, 0.055), { at: [0, -0.035, -0.445], color: '#3a3532' }));
   L.push(part(new THREE.CircleGeometry(0.03, 14), { at: [0, -0.035, -0.47], rot: [0, PI, 0], to: 'glow', color: [3.7, 1.4, 0.26], mark: 'jet' }));
-  L.push(part(new THREE.ConeGeometry(0.034, 0.065, 12, 1, true), { at: [0, -0.035, -0.53], rot: [-PI / 2, 0, 0], to: 'glow', color: [2.8, 0.85, 0.15], mark: 'jet' }));
+  L.push(exhaust(0.034, 0.065, { at: [0, -0.035, -0.53], color: [2.8, 0.85, 0.15] }));
   for (const [x, y, r, len] of [
     [0.07, 0.02, 0.019, 0.03],
     [-0.066, 0.026, 0.014, 0.045],
@@ -566,7 +566,7 @@ function gearship(k) {
   L.push(part(new THREE.CylinderGeometry(0.03, 0.034, 0.06, 12), { at: jet, rot: [PI / 2, 0, 0], color: BRONZE }));
   L.push(part(nozzle(0.03, 0.05), { at: [jet[0], jet[1], jet[2] - 0.03], color: BRASS }));
   L.push(part(new THREE.CircleGeometry(0.026, 12), { at: [jet[0], jet[1], jet[2] - 0.06], rot: [0, PI, 0], to: 'glow', color: AMBER, mark: 'jet' }));
-  L.push(part(new THREE.ConeGeometry(0.03, 0.05, 12, 1, true), { at: [jet[0], jet[1], jet[2] - 0.105], rot: [-PI / 2, 0, 0], to: 'glow', color: [2.5, 1.05, 0.25], mark: 'jet' }));
+  L.push(exhaust(0.03, 0.05, { at: [jet[0], jet[1], jet[2] - 0.105], color: [2.5, 1.05, 0.25] }));
   for (const sx of [-1, 1]) {
     L.push(part(nozzle(0.022, 0.06, 8), { at: [sx * 0.05, -0.085, -0.09], color: BRASS }));
     L.push(part(new THREE.CircleGeometry(0.02, 8), { at: [sx * 0.05, -0.085, -0.13], rot: [0, PI, 0], to: 'glow', color: AMBER, mark: 'jet' }));
@@ -849,7 +849,7 @@ function councilship(k) {
     L.push(part(turned([[0.04, -0.125], [0.05, -0.12], [0.053, -0.105], [0.053, 0.035], [0.046, 0.05], [0.0001, 0.054]], 12), { at, color: SILVER }));
     L.push(part(turned([[0.0545, -0.07], [0.0545, -0.045]], 12), { at, color: TEAL }));
     L.push(part(new THREE.CircleGeometry(0.04, 14), { at: [at[0], at[1], at[2] - 0.115], rot: [0, PI, 0], to: 'glow', color: [0.7, 2.6, 0.45] }));
-    L.push(part(new THREE.ConeGeometry(0.035, 0.075, 14, 1, true), { at: [at[0], at[1], at[2] - 0.155], rot: [-PI / 2, 0, 0], to: 'glow', color: [0.45, 1.9, 0.3] }));
+    L.push(exhaust(0.035, 0.075, { at: [at[0], at[1], at[2] - 0.155], color: [0.45, 1.9, 0.3] }));
     L.push(rod([sx * 0.19, 0.075, -0.2], [sx * 0.235, 0.082, -0.26], 0.014, 0.014, { color: SILVER }, 6));
     L.push(rod([sx * 0.235, 0.082, -0.26], [at[0], at[1], at[2] + 0.05], 0.014, 0.014, { color: SILVER }, 6));
     L.push(rod([sx * 0.3, 0.025, -0.31], [sx * 0.275, 0.05, -0.33], 0.009, 0.009, { color: DARK }, 6));
@@ -901,4 +901,7 @@ function councilship(k) {
   };
 }
 
-export const FLEET = { saucer, hauler, gearship, councilship, ...FOES, ...FRIENDS };
+// (`citadelsaucer`: the built Council cruiser under a name of its own, for the
+// Federation's enforcer, which was always drawn as it: a Council cruiser itself
+// is Rick's own model once that's here, glbFleet.js)
+export const FLEET = { saucer, hauler, gearship, councilship, citadelsaucer: councilship, ...FOES, ...FRIENDS };
