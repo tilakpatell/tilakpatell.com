@@ -28,7 +28,8 @@ export function tipsFor({ market, station, goods = [], t }) {
     let best = null;
     for (const s of others) {
       const sell = priceAt(market, s, id, got, t).sell;
-      if (sell >= at * TIP_GAIN && (!best || sell > best.sell)) best = { stationId: s.stationId, label: s.label, sell, d: apart(s.sector, station.sector), pocket: (s.pocket ?? null) !== (station.pocket ?? null) ? s.pocket : null };
+      // (another pocket's station named as there; seen from a pocket, the universe's is 'main')
+      if (sell >= at * TIP_GAIN && (!best || sell > best.sell)) best = { stationId: s.stationId, label: s.label, sell, d: apart(s.sector, station.sector), pocket: (s.pocket ?? null) !== (station.pocket ?? null) ? (s.pocket ?? 'main') : null };
     }
     out[id] = best;
   }

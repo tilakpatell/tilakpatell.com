@@ -31,6 +31,14 @@ describe('the system’s card', () => {
     expect(endor).toContain('Land on Endor');
     expect(endor).not.toContain('Battlefront II or the open world');
   });
+  it('keeps the system’s port market while you’re at one of its places, and only then', () => {
+    // (the universe's Market tab, its wallet not loaded in a test: it says the market's opening)
+    const opening = 'The market’s opening…';
+    expect(panel('tatooine', { ship: 'falcon', at: 'planet' })).toContain(opening);
+    expect(panel('tatooine', { ship: 'falcon', at: null })).not.toContain(opening);
+    expect(panel('tatooine', { ship: null, at: 'planet' })).not.toContain(opening);
+  });
+
   it('keeps the way to the Death Star in words, with a crew aboard', () => {
     const html = panel('yavin', { ship: 'falcon', at: 'yavin' });
     expect(html).toContain('Fly to the Death Star');

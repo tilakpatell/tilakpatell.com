@@ -220,7 +220,7 @@ export const SIGNS = {
 };
 // a docked station's market (places/MarketTab.jsx)
 const credits = (n) => `${n.toLocaleString('en-GB')} ¢`;
-const POCKET_NAME = { curve: 'the Curve', starwars: 'the Star Wars galaxy' };
+const POCKET_NAME = { curve: 'the Curve', starwars: 'the Star Wars galaxy', main: 'the universe' };
 export const MARKET = {
   title: 'Market',
   opening: 'The market’s opening…',
