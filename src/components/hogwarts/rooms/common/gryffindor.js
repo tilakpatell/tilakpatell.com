@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { HOUSES } from '../../rules/sorting';
 import { armchair, commonRoom, lowTable, sofa } from './shared';
 import { inward, onSide, ringSolids, ringWalls } from './plan';
-import { pouffe, seat, trunk } from './furnish';
+import { brickMaterial, pouffe, seat, trunk } from './furnish';
 import { createView } from './view';
 import { createRoomSound } from './sound';
 import { createBanners } from '../banners';
@@ -55,7 +55,7 @@ const on3 = (s, along, out, y) => {
 // a settle built into either cheek, and the brass fender round the front
 function inglenook(kit, { at, ry, w = 3.4, h = 2.2, d = 1.4 }) {
   const f = frame(kit, { at, ry });
-  const brick = kit.paint('#7a3a28', { rough: 0.95, scan: 'tiles', metres: 0.9, strength: 0.6 });
+  const brick = brickMaterial({ colour: '#7a3a28' });
   // the cheeks and the back, the hood over them
   for (const x of [-1, 1]) f.box('stonewarm', x * (w / 2 + 0.35), 0, -d / 2, 0.7, h + 0.9, d + 0.2);
   f.box(brick, 0, 0, -d + 0.05, w, h + 0.6, 0.15);
@@ -92,7 +92,7 @@ function inglenook(kit, { at, ry, w = 3.4, h = 2.2, d = 1.4 }) {
   f.box(kit.paint('#5a1418', { rough: 0.9, scan: 'adobe', metres: 0.5, strength: 0.3 }), 0, 0.42, 0.95, w, 0.1, 0.2);
   for (const x of [-1, 1]) f.box(fender, x * (w / 2 - 0.1), 0.42, 0.7, 0.2, 0.06, 0.5);
   const [x, z] = f.to(0, -0.5);
-  return [x, at[1] + 0.3, z];
+  return { fireAt: [x, at[1] + 0.3, z], brick };
 }
 
 // a spiral flight up the wall: a wedge of stone a tread, solid to the floor, the door at its head
@@ -143,9 +143,9 @@ export default commonRoom({
   dorm: { at: polar(STAIRS[0].from, R - 1.6), to: 'gryffindorDorm', name: 'The boys’ stair, to the dormitory' },
   boardAt: [R - 1.6, -2.0],
   ghostPath: [[-3, 1], [2, 3], [3, -1], [-2, -1.5]],
-  light: { hemi: [0xffb878, 0x1a0c06, 0.5], points: [[0, 1.0, -4.3, 0xff8a40, 16], [0, H + 0.6, 0, 0xffb060, 5], [-3.5, 2.2, 2.5, 0xffa860, 3], [3.6, 2.0, 2.6, 0xffa860, 3]] },
+  light: { hemi: [0xffb878, 0x1a0c06, 0.5], points: [[0, 1.0, -4.0, 0xff8a40, 10], [0, H + 1.2, 0, 0xffb060, 7], [-3.5, 2.2, 2.5, 0xffa860, 3], [3.6, 2.0, 2.6, 0xffa860, 3]] },
   full: 0.95,
-  exposure: 1.5,
+  exposure: 1.4,
   shade: 0x2a140c,
   // (for the paintings lane: two on the chimney breast either side of its flue, one between the bays and the hole)
   hangs: [{ at: [-1.4, 4.1, -R + 1.12], ry: 0, w: 0.9, h: 0.8 }, { at: [1.4, 4.1, -R + 1.12], ry: 0, w: 0.9, h: 0.8 }, { at: at3(1.05, R - 0.02, 2.6), ry: 1.05 + Math.PI, w: 1.0, h: 0.8 }],
@@ -166,7 +166,7 @@ export default commonRoom({
     const cone = new THREE.ConeGeometry(R + 0.3, ROOF, 32, 1, true);
     cone.translate(0, H + ROOF / 2, 0);
     inward(cone);
-    kit.add('roofoak', cone);
+    kit.add('board', cone);
     kit.add('darkoak', new THREE.TorusGeometry(R - 0.05, 0.18, 6, 48).rotateX(Math.PI / 2), { at: [0, H - 0.1, 0] });
     const slope = Math.atan2(R, ROOF);
     const rafter = Math.hypot(R, ROOF);
@@ -196,7 +196,7 @@ export default commonRoom({
     kit.cyl('iron', 0, hang, 0, 0.012, 0.012, ROOF - 0.7, { seg: 4 });
     // the hearth
     // (a chimney breast stood out from the wall: the nook is in it, not cut into the tower)
-    const fireAt = inglenook(kit, { at: [0, 0, -R + 1.4], ry: 0 });
+    const { fireAt, brick } = inglenook(kit, { at: [0, 0, -R + 1.4], ry: 0 });
     // the window bays: a seat in each, a cushion, and the view out of it
     const view = createView('gryffindor', { hour: props.hour ?? 21 });
     for (const i of BAYS) {
@@ -268,7 +268,7 @@ export default commonRoom({
       rug: { colours: [RED, GOLD, '#3a1a14'], r: 2.1, at: [0, 0.01, -2.4] },
       tapers,
       live: [
-        { dispose: () => (banners.dispose(), books.dispose(), view.dispose()), set: (p) => view.set(p) },
+        { dispose: () => (banners.dispose(), books.dispose(), view.dispose(), brick.dispose()), set: (p) => view.set(p) },
         {
           step(dt) {
             sound.step(dt);
