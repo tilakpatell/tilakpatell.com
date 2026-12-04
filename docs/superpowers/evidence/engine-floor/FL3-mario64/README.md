@@ -93,7 +93,9 @@ node scripts/gpu-parity.mjs /dot-matrix/64 --before <main with the views> --view
 | castle | 59.24 dB, 0.00 % off | pass |
 | bobomb | 54.43 dB, 0.00 % off | pass |
 
-The frames were not measured again: the tables above are October’s. `npm run lint`, `npm test` (23,221 passed), `npm run build` and `node scripts/health.mjs --check --skip build` (within budget) were green on the merge, before the bloom’s sizes went in; with them, `src/runtime` and `src/components/mario64` (the tests) and lint.
+`main` moved on while this was read (`0f953d0f7`, the view switch among its 54 commits: two conflicts, the module’s `held` beside its `first`, the scene’s imports, both sides kept); merged in and read again against that `main` with the views picked on, the three rows are the same to the decimal, and the closure is 81 files, 0 with GLSL.
+
+The frames were not measured again: the tables above are October’s. `npm run lint`, `npm test` (23,551 passed), `npm run build` and `node scripts/health.mjs --check --skip build` (within budget) are green on the last merge.
 
 ## The WebGPU rows
 

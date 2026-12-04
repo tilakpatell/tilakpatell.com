@@ -17,13 +17,14 @@ import { moreOf } from './navList';
 // count of places it's still looking for, so the marks, the list and the
 // lookup by id are made again only then.
 //
-// useCharted({ chart, view, ship, search, clock }) → { rows, known, rim,
-//   left, marks, more, rowOf }
+// useCharted({ chart, view, ship, search, preview, clock }) → { rows, known,
+//   rim, left, marks, more, rowOf, previewing }
 //   chart: the handle's chart(q), or null with no scene (nothing asked,
 //   nothing had); view: useChartView's; ship: where() ship's, the list's
 //   nearest first from where it was when the answer came; search: whether
 //   the box holds a query (the scene then finds the places you know outside
-//   the view too); clock() → seconds
+//   the view too); preview: a sector explicitly opened for browsing;
+//   clock() → seconds
 //   rows, the places in view; known, every place you know the scene has
 //   found; rim, the nearest you know past the range; left, those it's still
 //   looking for; marks, the rows' marks and the rim's pinned; more, the list's
@@ -31,10 +32,10 @@ import { moreOf } from './navList';
 //   spelling of its id, or null
 
 const NONE = Object.freeze([]);
-const EMPTY = Object.freeze({ rows: NONE, known: NONE, rim: NONE, left: 0, ship: null });
+const EMPTY = Object.freeze({ rows: NONE, known: NONE, rim: NONE, left: 0, ship: null, preview: null, previewing: false });
 const TICK = 250; // (ms: as NavMap reads where())
 
-export function useCharted({ chart, view, ship = null, search = false, clock = () => performance.now() / 1000 }) {
+export function useCharted({ chart, view, ship = null, search = false, preview = null, clock = () => performance.now() / 1000 }) {
   const [answer, setAnswer] = useState(EMPTY);
   // (read through refs, so the interval asks for the view as it is now, never one it had)
   const chartRef = useRef(chart);
@@ -43,6 +44,8 @@ export function useCharted({ chart, view, ship = null, search = false, clock = (
   viewRef.current = view;
   const searchRef = useRef(search);
   searchRef.current = search === true;
+  const previewRef = useRef(preview);
+  previewRef.current = preview;
   const shipRef = useRef(ship);
   shipRef.current = ship;
   const clockRef = useRef(clock);
@@ -53,17 +56,20 @@ export function useCharted({ chart, view, ship = null, search = false, clock = (
     const c = chartRef.current;
     if (typeof c !== 'function') return;
     const now = clockRef.current();
-    const q = nextAsk(last.current, viewRef.current, now, { search: searchRef.current });
+    const q = nextAsk(last.current, viewRef.current, now, { search: searchRef.current, preview: previewRef.current });
     if (!q) return;
     last.current = { key: q.key, at: now };
     const a = c(q);
     if (!a || !Array.isArray(a.rows) || !Array.isArray(a.known)) return;
     const rim = Array.isArray(a.rim) ? a.rim : NONE;
     const left = Number.isFinite(a.left) ? a.left : 0;
-    setAnswer((was) => (was.rows === a.rows && was.known === a.known && was.rim === rim && was.left === left ? was : { rows: a.rows, known: a.known, rim, left, ship: shipRef.current }));
+    const preview = q.preview ?? null;
+    const previewing = a.previewing === true;
+    setAnswer((was) => (was.rows === a.rows && was.known === a.known && was.rim === rim && was.left === left && was.preview === preview && was.previewing === previewing ? was : { rows: a.rows, known: a.known, rim, left, ship: shipRef.current, preview, previewing }));
   }, []);
 
-  const key = chartQuery(view, { search: search === true })?.key ?? null;
+  const query = chartQuery(view, { search: search === true, preview });
+  const key = query?.key ?? null;
   useEffect(() => {
     ask();
   }, [chart, key, ask]);
@@ -86,5 +92,6 @@ export function useCharted({ chart, view, ship = null, search = false, clock = (
     const canon = canonicalPlace(id);
     return canon === null ? null : (byId.get(canon) ?? null);
   }, [byId]);
-  return { rows, known, rim, left, marks, more, rowOf };
+  const previewing = Boolean(chart && query?.preview && (had.preview !== query.preview || had.previewing));
+  return { rows, known, rim, left, marks, more, rowOf, previewing };
 }

@@ -96,6 +96,37 @@ describe('the generated places’ name tags', () => {
     tags.show(list, frame);
     expect(writes).toEqual(was);
   });
+  it('keeps clear of authored names and reports just the places actually labelled', () => {
+    const { doc, box } = fakeDoc();
+    const tags = createPlaceTags(box, { doc });
+    const place = { id: 'a', name: 'Ostra', dist: 100, x: 400, y: 300 };
+    const rect = { x: 0, y: 56, w: 500, h: 420 };
+    const sign = { x0: 405, y0: 278, x1: 500, y1: 322 };
+    expect(tags.show([place], { ...frame, rect, obstacles: [sign] })).toEqual([place]);
+    expect(xy(box.children[0])).toEqual(corner('left', place));
+    expect(tags.show([place], { ...frame, rect: { ...rect, w: 40 } })).toEqual([]);
+    expect(on(box)).toHaveLength(0);
+  });
+  it('uses the rendered font metrics when the tag type grows', () => {
+    const { doc, box } = fakeDoc();
+    let resize;
+    doc.defaultView = {
+      ResizeObserver: class {
+        constructor(callback) { resize = callback; }
+        observe() {}
+        disconnect() {}
+      },
+    };
+    const tags = createPlaceTags(box, { doc });
+    const place = { id: 'a', name: 'Ostra', dist: 100, x: 60, y: 20 };
+    const shallow = { w: 180, h: 40 };
+    expect(tags.show([place], shallow)).toEqual([place]);
+    resize([{ contentRect: { width: 100 }, borderBoxSize: [{ blockSize: 44 }] }]);
+    expect(tags.show([place], shallow)).toEqual([]);
+    expect(tags.show([place], { ...shallow, h: 80 })).toEqual([place]);
+    tags.dispose();
+    expect(box.children).toHaveLength(0);
+  });
   it('hides them all on an empty list, keeps the pool, picks by click, and goes on dispose', () => {
     const { doc, box } = fakeDoc();
     const onPick = vi.fn();

@@ -10,7 +10,8 @@ import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { LINES, NAMES } from '../rules/lines';
 import { bench, table } from './parts/furniture';
-import { commonRoom, flat, lessonDoor, paintChalk } from './common/shared';
+import { commonRoom, flat, paintChalk } from './common/shared';
+import { classDoor } from './staff/lessonDoor';
 import { createWindows } from './parts/glass';
 import { LEATHERS } from './parts/shelves';
 import { figure } from '../cast/figures';
@@ -67,7 +68,7 @@ export default commonRoom({
     flitwick: { at: [1.4, 1.5, -3], look: [0, 1.8, -6.6] },
     desks: { at: [6.6, 2.6, 6], look: [-2, 0.9, 0] },
   },
-  make(kit, { renderer, group, rt, tell, toast, lesson }) {
+  make(kit, { renderer, group, rt, tell, toast, lesson, props }) {
     // the room: dressed stone, a coffered ceiling of oak, the tiers boarded
     kit.box('ashlar', -W - 0.5, 0, 0, 1, H, L * 2 + 2);
     kit.box('ashlar', 0, 0, -L - 0.5, W * 2, H, 1);
@@ -157,7 +158,7 @@ export default commonRoom({
     return {
       tapers,
       lessons: { charms: { at: spot, yaw: 0 } },
-      doors: [lessonDoor({ id: 'charms', name: 'Charms: the feather', at: [spot[0], spot[2] + 0.3], spot, yaw: 0, teacher: 'Professor Flitwick', lesson, toast })],
+      doors: [classDoor({ id: 'charms', subject: 'charms', name: 'Charms: the feather', at: [spot[0], spot[2] + 0.3], spot, yaw: 0, teacher: 'Professor Flitwick', lesson, toast, props })],
       live: [
         {
           step(dt, c = {}) {

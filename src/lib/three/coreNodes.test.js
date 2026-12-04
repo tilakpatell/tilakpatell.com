@@ -56,7 +56,14 @@ describe('coreNodes, the twin of core', () => {
     };
     const three = reads({});
     const one = reads({ single: true });
+    const scattered = reads({ scatter: true });
+    const scatteredOne = reads({ single: true, scatter: true });
     quiet.mockRestore();
+    // (`scatter`: two shifted reads a plane, blended, so a long wall’s repeat is broken; keyed apart, off by default)
+    expect([scattered.colour, scattered.relief]).toEqual([6, 6]);
+    expect([scatteredOne.colour, scatteredOne.relief]).toEqual([2, 2]);
+    expect(scattered.key).toMatch(/\|core:n:r:[\d,]+\|core:normal:r$/);
+    expect(scatteredOne.key).toMatch(/\|core:n:1:r:[\d,]+\|core:normal:1:r$/);
     expect([three.colour, three.relief]).toEqual([3, 3]);
     expect([one.colour, one.relief]).toEqual([1, 1]);
     // (off by default, its key as it always was, so every other world's program is the one it had)

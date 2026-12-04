@@ -79,7 +79,7 @@ export function create(ctx, at) {
   const say = (text) => text && said?.say(WHO, text.replace('{house}', House), head);
   const objective = () => {
     const want = next(b);
-    ctx.objective(b.done ? null : b.melted ? 'E · a fresh cauldron' : want ? `Look at the jar, the cauldron or the fire, and E · ${want.says}` : null);
+    ctx.objective(b.done ? null : b.melted ? 'E · a fresh cauldron' : want ? `Look at the jar, the cauldron or the fire, and E · ${want.says}` : null, true);
     board.draw(lines, b.step);
   };
   say('There will be no foolish wand-waving here. Read the board.');

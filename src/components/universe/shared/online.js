@@ -6,7 +6,8 @@
 export { STALE_MS, createLimiter } from '../online/protocol';
 export { cleanName } from '../online/names';
 export { isMate } from '../online/mates';
-// (and whether you're online at all, and under what name, for a world with a room beside its own link)
+// (and whether you're online at all, and under what name, for a world with a room beside its own link;
+// and the room as the page has it: Hogwarts' duels read their pack's view and act through it)
 export { useOnline } from '../online/useOnline';
 // (and the things to do together, by name, for a list of them outside the universe: ⌘K's)
 export { EXPANSIONS } from '../online/expansions/registry';

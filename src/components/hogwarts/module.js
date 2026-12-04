@@ -97,6 +97,7 @@ import { createQuidditch } from './play/snitch';
 import { createCards } from './play/glow';
 import { createSaid } from './play/said';
 import { createLessons } from './play/lessons';
+import { createClassLessons } from './play/classLessons';
 import { makeProp, practiceSet } from './play/props';
 import { createFeel } from '../../lib/three/feel';
 import { ARRIVE, parseAt } from './rules/clock';
@@ -241,7 +242,7 @@ export default {
     const mine = new Set(scene.children);
     const wand = createWand({ rt, scene, camera, house, houseName: school.house, floorAt, tell, feel, learnt: school.learnt });
     const carried = new Set(scene.children.filter((o) => !mine.has(o)));
-    const grimoire = createGrimoire({ rt, saves: rt.saves, tell, wand, room: () => rooms.room, where: () => ({ room: rooms.id ?? null, x: walker.state.x, z: walker.state.z, lit: Boolean(wand.state().lit) }), hours }); // (the spells you find: play/grimoire.js)
+    const grimoire = createGrimoire({ rt, saves: rt.saves, tell, wand, room: () => rooms.room, where: () => ({ room: rooms.id ?? null, x: walker.state.x, z: walker.state.z, lit: Boolean(wand.state().lit) }), hours, scene, camera, feel, cards: () => air, others: () => others, house: () => school.house }); // (the spells you find, and duels: play/grimoire.js)
     wand.place(practiceSet({ at: start.at, yaw: start.yaw, floorAt, house, rt }));
     const marks = createLandmarkPlay({ grounds, wand, walker, feel, tell, houseOf: () => school.house ?? arrival.save.house ?? 'gryffindor', makeStone: () => makeProp('stone', { house, rt }), floorAt });
 
@@ -259,21 +260,6 @@ export default {
     const boardWalls = board.solids ?? [];
     board.set(school.view());
 
-    // the night half (Lane F, play/night.js): the castle’s people on their days
-    // for the Marauder’s Map, on the grounds’ clock and the term’s week; the
-    // grounds’ frame is the Map’s (rules/places.js), so the walk is read as it is
-    const night = createNight({
-      timeOf: hours,
-      weekOf: () => school.week,
-      // (in a room, its walk in its own frame turned onto the Map's: rules/paths.js's ROOM_FRAMES)
-      me: () => {
-        const inRoom = Boolean(rooms.room && rooms.walker);
-        const w = inRoom ? rooms.walker.state : walker.state;
-        const [x, z] = inRoom ? fromRoom(rooms.id, rooms.frame([w.x, w.z])) : [w.x, w.z];
-        return { x, z, yaw: w.yaw + (inRoom ? frameYaw(rooms.id) : 0), moving: w.speed > 0.3, inside: inRoom ? rooms.id : null };
-      },
-    });
-
     // the broom, and Quidditch on it; their motes and the Snitch's glint in a
     // pool of their own (the wand's is busy with its own sparks)
     const air = createCards({ count: 400, parent: scene });
@@ -283,6 +269,27 @@ export default {
     const said = createSaid({ rt, camera, tell });
     const pitchAt = placeById('pitch').at;
     const quidditch = createQuidditch({ rt, scene, camera, house, broom, cards: air, feel, tier, tell, said, pitch: grounds.pitch ?? null, stage: { at: [pitchAt[0], grounds.groundAt(pitchAt[0], pitchAt[1]) + 0.15, pitchAt[1]], yaw: 0 } });
+
+    // the night half (Lane F, play/night.js): the castle’s people on their days
+    // for the Marauder’s Map, on the grounds’ clock and the term’s week; the
+    // grounds’ frame is the Map’s (rules/places.js), so the walk is read as it is
+    const night = createNight({
+      timeOf: hours,
+      weekOf: () => school.week,
+      // (in a room, its walk in its own frame turned onto the Map's: rules/paths.js's ROOM_FRAMES)
+      me: () => {
+        const rider = quidditch.rider ?? broom.rider;
+        if (rider && !rooms.room) {
+          // The broom faces +z at zero yaw, the walker faces −z.
+          return { x: rider.p[0], z: rider.p[2], yaw: rider.yaw - Math.PI, moving: rider.spd > 0.3 };
+        }
+        const inRoom = Boolean(rooms.room && rooms.walker);
+        const w = inRoom ? rooms.walker.state : walker.state;
+        const [x, z] = inRoom ? fromRoom(rooms.id, rooms.frame([w.x, w.z])) : [w.x, w.z];
+        return { x, z, yaw: w.yaw + (inRoom ? frameYaw(rooms.id) : 0), moving: w.speed > 0.3, inside: inRoom ? rooms.id : null };
+      },
+    });
+
     // (flying wherever you like, play/air.js: the broom on the lawn and where it lies when you land, your own on B
     // once the lesson’s flown, the rings and the hats)
     const flight = createFlight({ rt, scene, house, broom, wand, walker, school, tell, space, floorAt, cards: air, inside: () => Boolean(rooms.room), reduced });
@@ -331,12 +338,13 @@ export default {
     // (every room is told the house and the Sorting’s password, the common rooms’ doors ask for it; and
     // the hour, the week, the snow and what you’ve found, Hogsmeade’s rooms read them; and the world’s clock,
     // the staff’s rooms read whose day has them there now: rooms/staff/shell.js)
-    const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: (id) => (ROOMS[id] ?? LOCAL[id])?.load?.(), context: () => ({ house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, clock: hours, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out() });
+    const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: (id) => (ROOMS[id] ?? LOCAL[id])?.load?.(), context: () => ({ house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, clock: hours, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out(), lesson: (id, at) => classes.start(id, at), grade: (inside) => grounds.indoors?.(inside) });
     const hostEnter = rooms.enter;
     rooms.enter = (...args) => {
       if (!rooms.room) under.splice(0, under.length, ...scene.children.filter((o) => o.visible && !o.isLight && !carried.has(o) && !arrivalOwn.has(o)));
       return hostEnter(...args);
     };
+    const classes = createClassLessons({ lessons, rooms, origin: ROOM_AT, keys: KEYS.act });
     let back = null; // where you stood outside, turned to face out
     // (`from`: the door gone in by, its id, or the host's own options: where to stand, whether to walk)
     const enter = async (id, from = {}) => {
@@ -535,7 +543,7 @@ export default {
         // The world’s time goes on in there: the people walk, the term counts, the curfew bites)
         if (rooms.room) {
           if (pressed('menu')) world.leave();
-          else rooms.step(dt, input, touch, pressed);
+          else classes.room(dt, input, touch, pressed, camera);
           const rw = rooms.room && !rooms.hold ? rooms.walker : null;
           if (rw) eyeNow = { feet: [rw.state.x, rw.world.floorAt(rw.state.x, rw.state.z), rw.state.z], yaw: rw.state.yaw, speed: rw.state.speed, world: rw.world };
           if (pressed('cloak')) wear(!cloaked);
@@ -549,6 +557,7 @@ export default {
           cardSpots.step(dt);
           return;
         }
+        classes.outside();
         if (pressed('cloak')) wear(!cloaked);
         if (pressed('menu')) tell('menu');
         // (the walls near you, and the gates as they stand this frame)

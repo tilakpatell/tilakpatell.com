@@ -59,6 +59,9 @@ describe('finding one', () => {
   });
   it('by its room’s named place, or a few steps in from the door', () => {
     expect(spotFor(foundById('fulgur'), { places: [{ id: 'shack', at: [2, 3] }] }).at).toEqual([3.3, 3.9]);
+    // (Ravenclaw's by the eagle's page when the room names it, else from the door)
+    expect(spotFor(foundById('finite'), { places: [{ id: 'eagle-page', at: [4.9, -1.4] }] }).at).toEqual([4.9, -1.4]);
+    expect(spotFor(foundById('finite'), { spawn: { at: [0, 0, 0], yaw: 0 } }).at.map((v) => Math.round(v * 10) / 10)).toEqual([1.4, -2.6]);
     const s = spotFor(foundById('murus'), { spawn: { at: [0, 0, 0], yaw: 0 } });
     expect(s.at[0]).toBeCloseTo(-0.8);
     expect(s.at[1]).toBeCloseTo(-1.6);

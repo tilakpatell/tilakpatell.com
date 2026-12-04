@@ -14,6 +14,16 @@ describe('the far castle', () => {
     expect(FAR.low).toBe(0);
   });
 
+  it('assigns masonry, rubble and slate only to their own surfaces in the merged draw', () => {
+    const surface = g.getAttribute('aSurface');
+    expect(surface.count).toBe(g.getAttribute('position').count);
+    expect(new Set(surface.array)).toEqual(new Set([0, 85, 170, 255]));
+    const lit = g.getAttribute('aLit');
+    for (let i = 0; i < lit.count; i++) {
+      if (lit.getX(i) < 1.5 && surface.getX(i) !== 0) throw new Error('A window received masonry');
+    }
+  });
+
   it('keeps its windows, each on its own threshold, to light one at a time at dusk', () => {
     const lit = g.attributes.aLit.array;
     const glass = new Set();

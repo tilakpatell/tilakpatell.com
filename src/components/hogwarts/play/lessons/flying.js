@@ -79,8 +79,8 @@ export function create(ctx, at) {
   let prev = null;
   const say = (text) => said?.say(WHO, text, head);
   const tellStep = () => {
-    if (l.step === 'up') ctx.objective('E · “Up”, over the broom');
-    else if (l.step === 'mount') ctx.objective('E · Get on the broom');
+    if (l.step === 'up') ctx.objective('E · “Up”, over the broom', true);
+    else if (l.step === 'mount') ctx.objective('E · Get on the broom', true);
     else if (l.step === 'rings') ctx.objective(`Fly through the rings · ${l.ring + 1} of ${l.rings.length}`);
     else if (l.step === 'land') ctx.objective('Land by Madam Hooch');
     else ctx.objective(null);

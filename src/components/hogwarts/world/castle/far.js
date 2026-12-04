@@ -16,7 +16,9 @@
 
 import * as THREE from 'three';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
-import { attribute, mix, sin, smoothstep, step, uniform, vec3 } from 'three/tsl';
+import { attribute, mix, sin, smoothstep, step, texture, uniform, uv, vec3 } from 'three/tsl';
+import { onColor } from '../../../../lib/three/hookNodes';
+import { loadTexture } from '../../../../lib/three/textures';
 import { createMesh } from './mesh';
 import { PARTS } from './parts';
 import { PLAN } from './plan';
@@ -29,7 +31,7 @@ export function buildFarGeometry({ ground = heightAt } = {}) {
   const mesh = createMesh();
   const ctx = { mesh, ground, far: true, rng: seeded(11) };
   for (const p of PLAN) PARTS[p.kind](ctx, p);
-  return mesh.merged({ glass: ['glass'] });
+  return mesh.merged({ glass: ['glass'], surfaces: { ashlar: 1, dressed: 1, rubble: 2, slate: 3 } });
 }
 
 export function createFarCastle({ house = null, ground = heightAt, night = null } = {}) {
@@ -38,6 +40,24 @@ export function createFarCastle({ house = null, ground = heightAt, night = null 
   const material = house ? house.material({ vertexColors: true }) : new MeshLambertNodeMaterial({ vertexColors: true });
   // (the stone a touch darker than its tone: the near castle’s scans and its weathering darken it about so much)
   material.color.setScalar(0.86);
+  // The low tier can walk right up to this mesh. Its walls and roof use the
+  // same scans as the close castle, packed into one small mipmapped read.
+  const neutral = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
+  neutral.needsUpdate = true;
+  const masonry = texture(neutral);
+  const surface = attribute('aSurface', 'float').mul(3);
+  onColor(material, (d) => {
+    const roof = surface.greaterThan(2.5);
+    const sample = masonry.sample(uv().mul(roof.select(1 / 3, 1 / 2.5)));
+    const stone = surface.lessThan(1.5).select(sample.r, sample.g);
+    const signal = roof.select(sample.b, stone).sub(128 / 255);
+    return d.rgb.mul(surface.greaterThan(0.5).select(signal.mul(1.25).add(1), 1));
+  }, 'castle:distant-masonry', { masonry });
+  let disposed = false;
+  if (typeof document !== 'undefined')
+    loadTexture('/cc0/castle/masonry.png', { color: false, wrap: true }).then((t) => {
+      if (!disposed) masonry.value = t;
+    }).catch(() => {});
   const aLit = attribute('aLit', 'float');
   const glass = step(aLit, 1.5);
   const on = smoothstep(aLit.sub(0.05), aLit.add(0.05), uNight).mul(glass);
@@ -55,6 +75,8 @@ export function createFarCastle({ house = null, ground = heightAt, night = null 
       if (!night) uNight.value = typeof n === 'number' ? n : (n?.windows ?? 0);
     },
     dispose() {
+      disposed = true;
+      neutral.dispose();
       geometry.dispose();
       material.dispose();
     },

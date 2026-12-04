@@ -31,7 +31,7 @@ import { EDGE, castleSolids, landmarkSolids, roofAt } from '../rules/airspace';
 import { COURSES, HATS, better, clock, found, newRun, stepRun } from '../rules/courses';
 import { edgeOf, settle } from '../rules/flight';
 import { CASTLE_FLOOR } from '../rules/places';
-import { PLAN } from '../world/castle/plan';
+import { PLAN, spans } from '../world/castle/plan';
 import { cover, heightAt, isWater, slopeAt } from '../world/terrain';
 import { makeProp } from './props';
 import { readSave, writeSave } from './school';
@@ -49,7 +49,8 @@ const MIST = 5; // the fog’s density deep in the edge’s wind, times what it 
 const SPRAY = 3; // m over the water under which the broom throws spray
 
 export function airspaceOf(grounds, { level = 0 } = {}) {
-  const solids = [...castleSolids(PLAN, { floor: CASTLE_FLOOR, ground: heightAt }), ...landmarkSolids(grounds.landmarks?.colliders ?? [], heightAt)];
+  // (and the bridges’ piers and the covered bridge’s roof, which the plan’s outlines don’t give)
+  const solids = [...castleSolids(PLAN, { floor: CASTLE_FLOOR, ground: heightAt }), ...spans(PLAN), ...landmarkSolids(grounds.landmarks?.colliders ?? [], heightAt)];
   // (the forest’s crowns, a cell at a time: the cover’s noise is too dear to read at the flight’s every slice)
   const crowns = new Map();
   const treeTop = (x, z) => {

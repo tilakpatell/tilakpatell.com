@@ -14,19 +14,28 @@
 // club’s record under `duels`), and the site’s achievements are told
 // ('achievement': rules/unlocks.js’s firstFinds, 'hp-club-dark').
 //
-//   createGrimoire({ rt, saves, tell, wand, room, where, hours })
+// Duels between students (the design’s §2) are composed here too: the
+// spellbook’s carried spells and the hour go to the duel pack as its kit, the
+// title the achievements have opened with them; play/duelists.js draws a
+// duel; and one over is kept in the record (`duels.players`) and earns what
+// it earns (rules/unlocks.js’s afterDuel).
+//
+//   createGrimoire({ rt, saves, tell, wand, room, where, hours, scene, camera, feel, cards, others, house })
 //     room(): the rooms’ host’s room object, or null; where(): { room (its id
-//     or null), x, z, lit }; hours(): the world’s hours
+//     or null), x, z, lit }; hours(): the world’s hours; cards(), others():
+//     the spark pool and the other students, for a duel’s drawing
 //   → { hear(type, data), step(dt), view(), carried(), night(), carry(ids),
-//       dress({ light, finish }, unlocked), find(id), dispose() }
+//       dress({ light, finish }, unlocked), find(id), kit(), duel(get),
+//       duelled(result), duelists, dispose() }
 //   hears: 'room' (a room gone into: its pages laid), 'restricted', 'club'
 //     ({ won, dark }: the duelling club’s duel over)
 //   tells: 'line', 'found' { id }, 'achievement', 'grimoire' (the view, as it changes)
 
 import * as THREE from 'three';
-import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { disposePages, pageGeometry, pageMaterial } from './page';
 import { book, carried, carry as carryRule, find as findRule, finds, foundById, grimoireOf, isNight, spotFor, spotsIn } from '../rules/grimoire';
-import { finishOf, firstFinds, isOpen, lightOf } from '../rules/unlocks';
+import { afterDuel, finishOf, firstFinds, isOpen, lightOf, titleOf } from '../rules/unlocks';
+import { createDuelists } from './duelists';
 import { placeAt } from '../rules/places';
 import { readSave, writeSave } from './school';
 import { createSpellSounds } from './spellSounds';
@@ -36,30 +45,33 @@ const LABEL = 'A loose page';
 const LOOK_EVERY = 0.5; // s between looks round the grounds
 const TINT = 5; // s the wand’s light is the spell’s colour
 
+const count = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
+const playersOf = (d) => {
+  const p = d?.players ?? {};
+  return { won: count(p.won), lost: count(p.lost), streak: count(p.streak), best: count(p.best) };
+};
 const clubOf = (d) => {
   const c = d?.club ?? {};
   const n = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
   return { won: n(c.won), lost: n(c.lost) };
 };
 
-export function createGrimoire({ rt = null, saves = null, tell = () => {}, wand = null, room = () => null, where = () => ({}), hours = () => 12 } = {}) {
+export function createGrimoire({ rt = null, saves = null, tell = () => {}, wand = null, room = () => null, where = () => ({}), hours = () => 12, scene = null, camera = null, feel = null, cards = () => null, others = () => null, house = () => null } = {}) {
   const sounds = createSpellSounds(rt);
   const save = readSave(saves);
   let g = grimoireOf(save.grimoire);
   let duels = { ...(save.duels && typeof save.duels === 'object' ? save.duels : {}), club: clubOf(save.duels) };
+  duels.players = playersOf(duels);
+  const seenDuels = new Set(); // (a result told once)
+  const duelists = scene && camera ? createDuelists({ scene, camera, wand, tell, cards, others, feel, rt }) : null;
   let unlocked = [];
-  let shown = []; // [{ id, mesh, y }]
+  let shown = []; // [{ id, mesh, y, glow }]
+  const mote = new THREE.Vector3();
   let t = 0;
   let look = 0;
-  const geometry = new THREE.PlaneGeometry(0.17, 0.23, 1, 1);
-  const mats = new Map();
-  const matOf = (colour) => {
-    if (!mats.has(colour)) mats.set(colour, new MeshStandardNodeMaterial({ color: new THREE.Color('#efe3c4'), emissive: new THREE.Color(colour), emissiveIntensity: 0.55, roughness: 0.9, side: THREE.DoubleSide }));
-    return mats.get(colour);
-  };
 
   const keep = () => writeSave(saves, { grimoire: g, duels });
-  const view = () => ({ ...g, carried: carried(g), book: book(g), club: { ...duels.club } });
+  const view = () => ({ ...g, carried: carried(g), book: book(g), club: { ...duels.club }, players: { ...duels.players }, title: titleOf(unlocked) });
   const told = () => tell('grimoire', view());
 
   function find(id) {
@@ -102,11 +114,11 @@ export function createGrimoire({ rt = null, saves = null, tell = () => {}, wand 
     for (const s of here) {
       const at = spotFor(s, r);
       r.spots.push({ id: `page:${s.id}`, at: at.at, r: at.r, verb: 'Read', label: LABEL });
-      const mesh = new THREE.Mesh(geometry, matOf(s.colour));
+      const mesh = new THREE.Mesh(pageGeometry(s), pageMaterial(s));
       mesh.name = `page:${s.id}`;
       mesh.position.set(at.at[0], (r.floorAt?.(at.at[0], at.at[1]) ?? 0) + LIFT, at.at[1]);
       r.group?.add(mesh);
-      shown.push({ id: s.id, mesh, y: mesh.position.y });
+      shown.push({ id: s.id, mesh, y: mesh.position.y, glow: new THREE.Color(s.colour).multiplyScalar(2) });
     }
   }
 
@@ -124,11 +136,18 @@ export function createGrimoire({ rt = null, saves = null, tell = () => {}, wand 
     },
     step(dt) {
       t += dt;
+      duelists?.step(dt);
       // (the pages turning slowly, and rising and falling a little, so they catch the eye)
+      const pool = cards();
       for (const [i, s] of shown.entries()) {
         s.mesh.rotation.y = t * 0.8 + i;
         s.mesh.rotation.z = Math.sin(t * 1.3 + i) * 0.15;
         s.mesh.position.y = s.y + Math.sin(t * 1.4 + i) * 0.06;
+        // (a mote of its colour now and then, drifting up off it: seen across the room)
+        if (pool && s.mesh.parent && Math.random() < dt * 5) {
+          s.mesh.getWorldPosition(mote);
+          pool.spawn({ p: [mote.x + (Math.random() - 0.5) * 0.2, mote.y - 0.1, mote.z + (Math.random() - 0.5) * 0.2], v: [0, 0.25, 0], life: 1.4, size: 0.05, colour: s.glow, grow: 0.4, drag: 0.5 });
+        }
       }
       if ((look -= dt) > 0) return;
       look = LOOK_EVERY;
@@ -164,10 +183,25 @@ export function createGrimoire({ rt = null, saves = null, tell = () => {}, wand 
       return view();
     },
     find,
+    // what the duel pack needs from the world: what you carry, whether it’s night here, your title
+    kit: () => ({ k: carried(g), night: isNight(hours() % 24), title: titleOf(unlocked), house: house() }),
+    duel: (get) => duelists?.link(get),
+    // a duel against another student over: kept, and what it earned told
+    duelled(result) {
+      if (!result || seenDuels.has(result.n)) return false;
+      seenDuels.add(result.n);
+      const r = afterDuel(duels.players, result);
+      duels = { ...duels, players: r.record };
+      keep();
+      for (const id of r.earned) tell('achievement', { id });
+      told();
+      return true;
+    },
+    duelists,
     dispose() {
+      duelists?.dispose();
       clear();
-      geometry.dispose();
-      for (const m of mats.values()) m.dispose();
+      disposePages();
       sounds.dispose();
     },
   };

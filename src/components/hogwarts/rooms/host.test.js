@@ -178,4 +178,23 @@ describe('a room’s count', () => {
     trees.visible = true;
     expect(countOf(root)).toEqual({ draws: 2, triangles: 24 });
   });
+
+  it('grades a room by its own light, not the grounds’ hour: the night’s moonlit drain off while it is up, back on leaving', async () => {
+    // (the grounds’ grade drains colour toward a moonlit blue by the hour; a shop lit by its lamps took it at
+    // night and went grey, and by day stood at its own saturated orange: the hour reached the room)
+    const graded = [];
+    const scene = new THREE.Scene();
+    const host = createRoomHost({ rt: null, scene, camera: new THREE.PerspectiveCamera(), house: null, load: async () => roomOf(), grade: (inside) => graded.push(inside) });
+    await host.enter('test', { walk: false });
+    expect(graded.at(-1)).toBe(true);
+    host.leave();
+    expect(graded.at(-1)).toBe(false);
+  });
+
+  it('leaves a room standing out in the world on the grounds’ grade', async () => {
+    const graded = [];
+    const host = createRoomHost({ rt: null, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), house: null, load: async () => roomOf({ origin: [0, 0, 0] }), grade: (inside) => graded.push(inside) });
+    await host.enter('test', { walk: false });
+    expect(graded.includes(true)).toBe(false);
+  });
 });

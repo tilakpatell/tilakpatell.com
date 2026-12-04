@@ -25,11 +25,11 @@ export default commonRoom({
   colliders: [{ kind: 'box', at: [0.4, -1.2], w: 1.6, d: 0.8, turn: 0 }, { kind: 'box', at: [-W + 0.4, 0], w: 0.7, d: 5.0, turn: 0 }, { kind: 'box', at: [W - 0.4, 1.4], w: 0.7, d: 1.6, turn: 0 }],
   spawn: { at: [0, 0, L - 0.8], yaw: 0 },
   places: [{ id: 'filch-office', name: 'Mr Filch’s office', at: [0, 0], r: 3 }],
-  light: { hemi: [0xffd8a0, 0x2a1e12, 0.7], points: [[0, 2.4, 0, 0xffc070, 5]] },
+  light: { tone: 0.6, hemi: [0xffd8a0, 0x2a1e12, 0.7], points: [[0, 2.4, 0, 0xffc070, 5]] },
   shade: 0x241a10,
   poses: { desk: { at: [-0.4, 1.5, 2.0], look: [0.4, 1.0, -1.6] } },
   make(kit, { renderer, group, rt, tell, toast, props }) {
-    const shell = boxRoom(kit, { W, L, H, wall: 'stonedark', floor: 'flags', renderer, sconces: false, panelWalls: '', beams: false });
+    const shell = boxRoom(kit, { W, L, H, wall: 'rubble', floor: 'flags', renderer, sconces: false, panelWalls: '', beams: false });
     // the filing cabinets down the west wall, a drawer a pupil
     for (let i = 0; i < 6; i++) {
       kit.box('darkoak', -W + 0.35, 0, -2.4 + i * 0.85, 0.6, 1.8, 0.82);

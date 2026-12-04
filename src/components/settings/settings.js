@@ -28,6 +28,8 @@ const MODES = ['auto', ...LEVELS];
 
 export const DEFAULTS = Object.freeze({ v: 1, quality: 'auto', three: 'auto', sharpness: 1, motion: 'auto', sound: true, volume: 1, music: 1, voices: 1, voicesOn: true, askBigDownload: true, capped: null });
 
+export const renderResolutionLabel = (value) => value === 1 ? 'Preset default' : `${Math.round(value * 100)}%`;
+
 const pageStore = () => {
   try {
     return typeof window !== 'undefined' ? window.localStorage : null;

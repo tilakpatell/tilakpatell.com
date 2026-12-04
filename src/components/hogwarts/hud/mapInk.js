@@ -575,6 +575,37 @@ export function drawLife(ctx, v, { people = [], me = null, trails, now = 0, nigh
   }
 }
 
+// An ink flag at the chosen landmark. On the round disc, an arrow at the
+// rim keeps pointing toward it while the destination is beyond the paper.
+export function drawWaypoint(ctx, v, spot, disc = false) {
+  const [x, y] = project(v, ...spot.at);
+  const dx = x - v.w / 2;
+  const dy = y - v.h / 2;
+  const radius = Math.min(v.w, v.h) / 2 - 10;
+  ctx.save();
+  ctx.fillStyle = INK.you;
+  ctx.strokeStyle = INK.you;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (disc && Math.hypot(dx, dy) > radius) {
+    ctx.translate(v.w / 2, v.h / 2);
+    ctx.rotate(Math.atan2(dy, dx));
+    ctx.moveTo(radius + 5, 0);
+    ctx.lineTo(radius - 5, -5);
+    ctx.lineTo(radius - 5, 5);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, y - 15);
+    ctx.stroke();
+    ctx.lineTo(x + 10, y - 12);
+    ctx.lineTo(x, y - 8);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 // the name of where a point is: the spot it stands in (or very near), else
 // the wider place it’s in (the smallest), else the grounds
 export function placeName(x, z) {

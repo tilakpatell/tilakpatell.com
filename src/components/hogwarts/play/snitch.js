@@ -383,6 +383,9 @@ export function createQuidditch({ rt, scene, camera, house, houseName = 'gryffin
     start,
     step,
     stop,
+    get rider() {
+      return m ? riderInWorld(m.you) : null;
+    },
     get playing() {
       return Boolean(m);
     },

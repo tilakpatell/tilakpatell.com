@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HAND_MARKS } from './marks';
 import { FURTHEST, canonicalPlace } from '../places/ids';
 import { CAMERA } from './camera';
-import { CHARTED, capGenerated, chartQuery, chartRow, generatedMarks, groupOf, levelsOf, markPriority, mergeMarks, nextAsk } from './generated';
+import { CHARTED, capGenerated, chartQuery, chartRow, generatedMarks, groupOf, levelsOf, markPriority, mergeMarks, nextAsk, previewSector } from './generated';
 
 const ALL = ['system', 'neighbourhood', 'universe'];
 const dest = (more = {}) => ({ id: 'E:1,0:3', generated: true, place: 'system', kind: 'star', sub: 'G', name: 'Okonkwo', type: 'Yellow star system', about: 'A yellow star…', color: '#ffd27a', reach: 80, at: [120000, 40, -300], cube: [1, 0, 0], sector: 'main', key: 'E:1,0', src: { row: {} }, ...more });
@@ -140,6 +140,23 @@ describe('generated places on the chart', () => {
     expect(s.key).toBe(`${q.key}|search`);
     expect(nextAsk({ key: q.key, at: 0 }, v, 0.1, { search: true })).toMatchObject({ key: s.key, search: true });
     expect(nextAsk({ key: s.key, at: 0 }, v, 0.1, { search: true })).toBeNull();
+  });
+  it('asks for one explicitly opened sector in view and drops it when returning to the overview', () => {
+    const v = { focus: [480000, 0, -360000], range: 120000, follow: false };
+    const plain = chartQuery(v);
+    const q = nextAsk({ key: plain.key, at: 0 }, v, 0.1, { preview: 'E:4,-3' });
+    expect(q.preview).toBe('E:4,-3');
+    expect(q.key).not.toBe(plain.key);
+    expect(nextAsk({ key: q.key, at: 0 }, v, 0.1)).toEqual(plain);
+    expect(chartQuery({ ...v, range: 1000000 }, { preview: 'E:4,-3' }).preview).toBeUndefined();
+    expect(chartQuery({ ...v, follow: true }, { preview: 'E:4,-3' }).preview).toBeUndefined();
+    expect(chartQuery(v, { preview: 'E:40,-30' }).preview).toBeUndefined();
+    expect(chartQuery(v, { preview: 'E:4,-3,2' }).preview).toBeUndefined();
+  });
+  it('accepts preview sectors only within the generator’s coordinate limit', () => {
+    expect(previewSector(`E:${FURTHEST},${-FURTHEST}`)).toEqual([FURTHEST, 0, -FURTHEST]);
+    expect(previewSector(`E:${FURTHEST + 1},0`)).toBeNull();
+    expect(previewSector(`E:0,${-FURTHEST - 1}`)).toBeNull();
   });
   it('lists every hand-made place and the first of the generated, and files generated systems with the star systems', () => {
     const list = [{ id: 'marvel' }, ...Array.from({ length: 80 }, (_, i) => ({ id: `E:1,0:${i}`, generated: true })), { id: 'veil' }];

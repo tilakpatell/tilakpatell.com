@@ -56,9 +56,10 @@ export const SPIRALS = Object.freeze([
   Object.freeze({ id: 'curve-rift', at: [...portalById('rmportal').at], r: 7000, colors: ['#0f6b3a', '#5dff8f', '#e9ffc2'], seed: 'curve-rift', form: 'rift' }),
 ]);
 
+const rift = portalById('rmportal');
 export const PULLS = Object.freeze([
-  Object.freeze({ id: 'starwars', kind: 'beam', at: POSITIONS.starwars, gate: REACH.starwars, reach: BEAM.reach }),
-  Object.freeze({ id: 'rmportal', kind: 'rift', at: portalById('rmportal').at, gate: portalById('rmportal').r, reach: RIFT.reach }),
+  Object.freeze({ id: 'starwars', kind: 'beam', at: POSITIONS.starwars, gate: REACH.starwars, reach: BEAM.reach, lane: REACH.starwars * 2 }),
+  Object.freeze({ id: 'rmportal', kind: 'rift', at: rift.at, gate: rift.r, reach: RIFT.reach, lane: (rift.show ?? rift.r) * 2 }),
 ]);
 
 export const freshPull = () => ({ phase: 'free', id: null, held: 0, restUntil: 0, k: 0, t: 0 });
@@ -85,7 +86,9 @@ function closing(s, p, least) {
   const to = sub(p.at, [s.x, s.y, s.z]);
   const l = len(to) || 1;
   const w = wayOf(s);
-  return ((w[0] * to[0] + w[1] * to[1] + w[2] * to[2]) / l) * Math.sign(s.speed) >= least;
+  const along = (w[0] * to[0] + w[1] * to[1] + w[2] * to[2]) * Math.sign(s.speed);
+  // The squared miss distance keeps a flight past the gate outside its pull.
+  return along >= l * least && l * l - along * along <= p.lane * p.lane;
 }
 
 function catchable(st, s, now) {
@@ -110,6 +113,7 @@ export function pullStep(st, ship, { boost = false, dt = 1 / 60, now = 0 } = {})
   const at = [ship.x, ship.y, ship.z];
   const to = sub(p.at, at);
   const d = len(to) || 1e-6;
+  if (d > p.reach) return { st: freshPull(), ship, events };
   const u = [to[0] / d, to[1] / d, to[2] / d];
   const t = st.t + dt;
 
@@ -159,7 +163,7 @@ export function pullStep(st, ship, { boost = false, dt = 1 / 60, now = 0 } = {})
   const n = aim([nx - ship.x + (p.at[0] - nx) * 0.04 * dt * 60, 0, nz - ship.z + (p.at[2] - nz) * 0.04 * dt * 60]);
   const moved = { ...ship, x: nx, y, z: nz, heading: n.heading, pitch: 0, speed: Math.min(Math.abs(ship.speed ?? 0), 5), bank: -0.6 * near };
   const k = Math.min(1, t * 1.5) * (0.4 + 0.6 * near);
-  if (r2 <= p.gate * RIFT.through) {
+  if (Math.hypot(r2, y - p.at[1]) <= p.gate * RIFT.through) {
     events.push({ type: 'through', id: p.id });
     return { st: { ...st, phase: 'through', k: 1, t }, ship: moved, events };
   }

@@ -85,7 +85,7 @@ export function createSectorPortals(parent, { small = false } = {}) {
     group.add(g);
     faces.push({ id: p.id, g, lopsided: Boolean(p.show), seed: i * 1.7, uBurp, burpAt: -Infinity });
   });
-  const q = new THREE.Quaternion();
+  const eye = new THREE.Vector3();
   return {
     group,
     update(t, camera) {
@@ -95,10 +95,9 @@ export function createSectorPortals(parent, { small = false } = {}) {
         f.uBurp.value = Math.min(1, Math.max(0, (t - f.burpAt) / BURP));
       }
       if (!camera) return;
-      // always face the camera: undo the map's turn, then take the camera's
-      group.getWorldQuaternion(q).invert().multiply(camera.quaternion);
+      camera.getWorldPosition(eye);
       for (const { g, lopsided, seed } of faces) {
-        g.quaternion.copy(q);
+        g.lookAt(eye);
         // (a big one lopsided, as the show draws them, and wobbling a little)
         if (lopsided) g.scale.set(1 + 0.04 * Math.sin(t * 1.1 + seed), 1.24 + 0.06 * Math.sin(t * 1.7 + seed), 1);
       }

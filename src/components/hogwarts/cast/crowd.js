@@ -31,7 +31,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshoptSimplifier } from 'three/examples/jsm/libs/meshopt_simplifier.module.js';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { createAnimator } from '../../../lib/three/animator';
+import { forFigure } from '../../../lib/three/clipLibrary';
 import { heightOf, loadFigure } from './figures';
 import { creased } from './normals';
 import { colours } from './paint';
@@ -148,12 +148,6 @@ const DISTANT = 15; // m
 const RELOD = 0.4; // s between looks at who is near
 const cuts = new Map(); // `${body}|${triangles}` → Promise<[geometry]> (each skinned mesh’s, cut)
 
-// a body’s clip baked: the template posed through the animator (as every
-// figure on the site is: its sits go in through their way down, its clips are
-// fitted to its hips and its facing), at FRAMES moments of the clip, each cut down.
-// (the animator counts a tenth of a second at most a step: the clip is walked in those)
-const BAKE_STEP = 0.1;
-
 // The bakes, shared: every crowd that wants a body doing a clip at a cut gets
 // the same frames (the boats’ first-years and the hall’s school share their
 // sits), kept until the world goes (forgetCrowds). And the work done a few
@@ -172,12 +166,12 @@ async function slice() {
   await nextFrame();
   sliceStart = now();
 }
-function bakeShared(tpl, how, opts) {
-  const key = `${tpl.name}|${how.base}|${how.play}|${opts.frames}|${opts.height.toFixed(2)}|${opts.triangles}|${opts.permissive}`;
+function bakeShared(tpl, clip, opts) {
+  const key = `${tpl.name}|${clip}|${opts.frames}|${opts.height.toFixed(2)}|${opts.triangles}|${opts.permissive}`;
   if (!bakes.has(key)) {
     const job = queue.then(async () => {
       sliceStart = now();
-      return bakeClip(tpl, how, opts);
+      return bakeClip(tpl, clip, opts);
     });
     queue = job.catch(() => {});
     bakes.set(key, job);
@@ -187,15 +181,14 @@ function bakeShared(tpl, how, opts) {
 }
 // a crowd’s far bakes started before it is made (the hall’s school while the
 // boats are still on the lake), so it fills its benches as it’s shown
-export async function prebake(rt, bodies, clips = { idle: 'sit.idle', cheer: 'sit.cheer' }, { tier = 'high', sit = true, height = null } = {}) {
+export async function prebake(rt, bodies, clips = { idle: 'sit.idle', cheer: 'sit.cheer' }, { tier = 'high', height = null } = {}) {
   const frames = FRAMES[tier] ?? FRAMES.high;
   for (const body of bodies) {
     const tpl = await loadFigure(body, rt);
     if (!tpl) continue;
     const h = height ?? heightOf(body);
-    for (const [doing, name] of Object.entries(clips)) {
-      const how = doing === 'idle' ? { base: name, play: null } : { base: sit ? clips.idle : null, play: name };
-      bakeShared(tpl, how, { frames, height: h, triangles: CUT[tier] ?? CUT.high, permissive: true }).catch(() => {});
+    for (const name of Object.values(clips)) {
+      bakeShared(tpl, name, { frames, height: h, triangles: CUT[tier] ?? CUT.high, permissive: true }).catch(() => {});
     }
   }
 }
@@ -250,7 +243,7 @@ async function cutFigure(tpl, triangles, permissive) {
   return cuts.get(key);
 }
 
-async function bakeClip(tpl, { base = null, play = null }, { frames, height, triangles, permissive = true }) {
+async function bakeClip(tpl, name, { frames, height, triangles, permissive = true }) {
   const model = cloneSkinned(tpl.scene);
   // (the cut skin in place of the whole one: the bones and the weights are the same)
   const cutGeos = await cutFigure(tpl, triangles, permissive);
@@ -259,41 +252,21 @@ async function bakeClip(tpl, { base = null, play = null }, { frames, height, tri
     if (o.isSkinnedMesh && cutGeos[mi]) o.geometry = cutGeos[mi++];
   });
   const k = height / Math.max(tpl.top, 1e-3);
-  const anim = createAnimator(model, { clips: tpl.own, hipsY: tpl.hipsY, up: tpl.up, key: `hogwarts:${tpl.name}`, seed: 1 });
-  const still = { move: 0, speed: 0, side: 0, turn: 0, down: 0, air: 0 };
-  const frame = { forward: new THREE.Vector3(0, 0, 1), up: new THREE.Vector3(0, 1, 0) };
-  const step = (dt) => {
-    anim.locomote(still);
-    anim.update(dt);
-    anim.after(dt, still, frame);
-  };
-  // (into the pose first: a sit through its way down, settled; then the clip played over it)
-  let there = !base;
-  if (base) anim.base(base, { fade: 0.05 }).then((r) => (there = r === 'done'));
-  for (let i = 0; i < 400 && !there; i++) {
-    step(0.05);
-    await slice();
-  }
-  if (play) {
-    let playing = false;
-    anim.play(play, { layer: 'full', loop: true, fade: 0.05 });
-    for (let i = 0; i < 200 && !playing; i++) {
-      step(0.02);
-      playing = anim.playing('full') === play;
-      await slice();
-    }
-    there = there && playing;
-  }
-  step(0.3);
-  const name = play ?? base;
-  const clip = anim.actions?.[name]?.getClip?.() ?? null;
-  const span = clip?.duration ?? 2;
+  // The bake contains a single repeating full-body clip. Wait for its actual
+  // load before sampling so a cold cache cannot exhaust simulated frames.
+  const clip = tpl.own[name] ?? await forFigure(name, {
+    hipsY: tpl.hipsY, up: tpl.up, ahead: tpl.ahead, rest: tpl.rest, key: `hogwarts:${tpl.name}`,
+  });
+  if (!clip) return null;
+  const mixer = new THREE.AnimationMixer(model);
+  mixer.clipAction(clip).play();
+  const span = clip.duration;
   const out = [];
   let seat = null;
   const hips = model.getObjectByName('Hips');
   const root = new THREE.Matrix4();
   for (let f = 0; f < frames; f++) {
-    if (f) for (let t = 0; t < span / frames - 1e-6; t += BAKE_STEP) step(Math.min(BAKE_STEP, span / frames - t));
+    mixer.setTime(f * span / frames);
     await slice();
     model.updateMatrixWorld(true);
     const baked = bakePose(model);
@@ -311,9 +284,10 @@ async function bakeClip(tpl, { base = null, play = null }, { frames, height, tri
     }
     out.push({ geometry: g, material: baked.material });
   }
-  anim.dispose();
+  mixer.stopAllAction();
+  mixer.uncacheRoot(model);
   // (the cut skin was the template’s to share; the clone’s own bones go with it)
-  return { frames: there ? out : [], hips: seat ?? [0, height * 0.5, 0], span };
+  return { frames: out, hips: seat ?? [0, height * 0.5, 0], span };
 }
 
 // a bake’s moments as one geometry: the first its base, the rest morph
@@ -428,9 +402,7 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
     for (const [doing, name] of Object.entries(clips)) {
       const key = `${body}|${doing}|${lod}`;
       if (sets.has(key)) continue;
-      // (a sat crowd’s cheer is played over its sit; a standing one’s idle is a state of its own)
-      const how = doing === 'idle' ? { base: name, play: null } : { base: sit ? clips.idle : null, play: name };
-      const baked = await bakeShared(tpl, how, { frames, height: h, triangles: spec.triangles, permissive: spec.permissive }).catch(() => null);
+      const baked = await bakeShared(tpl, name, { frames, height: h, triangles: spec.triangles, permissive: spec.permissive }).catch(() => null);
       if (!baked?.frames?.length || gone || sets.has(key)) continue;
       // (a far body draws its vertices’ colours, a near one its picture: two materials a body at most)
       const flat = Boolean(baked.frames[0].geometry.attributes.color);

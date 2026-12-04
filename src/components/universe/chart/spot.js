@@ -1,8 +1,7 @@
 // A spot on the chart's open plane as somewhere to go. The Expanse names
 // only its major areas on the nav map (it goes on for ever: areaMarks.js),
 // so the plane itself is what's picked: a click that lands on no place picks
-// the star system of the sector under the hand, a major area's name the one
-// at its middle, and the map times it and sends the ship there like any
+// the star system of the sector under the hand, and the map times it and sends the ship there like any
 // other generated place. Pure:
 // the projection, the address and lane 3's ids, never the generator (the
 // scene finds the place: NavMap.jsx's fetchPlace).

@@ -16,12 +16,14 @@
 //   ROOM_ORIGIN: [x, y, z]   (rooms/index.js’s, Lane C’s, when it lands)
 //   LOCAL: { id: { name, load } } the rooms this lane has made, until the registry lists them
 //   solidsOf(colliders) → [{ at, r }]: circles for the walk (a box laid as a row of them)
-//   createRoomHost({ rt, scene, camera, house, tier, reduced, outside, lights, tell, load, context, lesson })
+//   createRoomHost({ rt, scene, camera, house, tier, reduced, outside, lights, tell, load, context, lesson, grade })
 //     → { enter(id, { at, yaw, props, walk, from }) → Promise<room>, back() → bool, leave(), room, id,
 //         step(dt, input, touch) → bool, place(at, yaw), walk(at, yaw), word(text), dispose() }
 //     outside: the grounds’ objects hidden while in a room; lights: the grounds’ lights, dimmed
 //     context() → props every room is built with (the house, the Sorting’s password, the hour)
 //     out() → the world’s way out to the grounds (a room’s great doors)
+//     grade(inside): the grounds’ grade told a room is up (true) or down (false): what the hour sets in the
+//       picture (the night’s moonlit drain) is the grounds’, not a room’s lit by its own lamps
 //     lesson(id, { p, yaw }) → a lesson started where a classroom sets it out (p in the world), Lane E’s;
 //       left out, a classroom’s lesson door says the lesson isn’t on
 //     tell('room', { id, name } | null) as one is entered or left; tell('near', { door } | null) at a door inside
@@ -111,7 +113,7 @@ export function solidsOf(colliders = []) {
 
 const NEAR = 2.2; // m from a door’s middle, beyond its own reach, its prompt shows
 
-export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduced = false, outside = [], lights = [], tell = () => {}, load = (id) => LOCAL[id]?.load?.(), context = () => ({}), out: out_ = null, lesson = null }) {
+export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduced = false, outside = [], lights = [], tell = () => {}, load = (id) => LOCAL[id]?.load?.(), context = () => ({}), out: out_ = null, lesson = null, grade = null }) {
   let room = null;
   let id = null;
   let walker = null;
@@ -298,9 +300,11 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
         if (hidden) hideOutside(false);
         hideOutside(true);
         lightRoom(room, Boolean(LOCAL[roomId]?.hub));
+        grade?.(!LOCAL[roomId]?.hub);
         hidden = true;
       } else if (hidden) {
         hideOutside(false);
+        grade?.(false);
         hidden = false;
       }
       const spawn = at ? { at, yaw: yaw ?? 0 } : { at: [room.spawn.at[0] + o[0], room.spawn.at[2] + o[2]], yaw: yaw ?? room.spawn.yaw ?? 0 };
@@ -334,6 +338,7 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
       near = null;
       if (hidden) hideOutside(false);
       hidden = false;
+      grade?.(false);
       if (!quiet) {
         tell('near', { door: null });
         tell('room', null);

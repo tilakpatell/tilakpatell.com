@@ -206,6 +206,7 @@ export default {
     let jumped = true; // (the first frame is a jump: nothing behind it plays)
     let lastSince = {}; // (the beats’ seconds, for the development hook’s info)
     let labPace = 1; // (the development hook’s fast(k): k seconds of the ride to a frame’s one)
+    let lastFrameMs;
     let shot = null; // { key, from (pose), t }: the camera’s blend between rigs
     let lastPose = null;
     let fxVision = false;
@@ -329,7 +330,7 @@ export default {
     const landAt = new THREE.Vector3();
     const inLand = (p) => [p[0] - landAt.x, p[1] - landAt.y, p[2] - landAt.z];
     // the camera on the director’s rig, following the lead along the stage
-    const frame = (dt = 0) => {
+    const frame = (dt = 0, elapsed = dt) => {
       const here = lineAt(STAGES, clock.s);
       lands.at(here.index);
       mountains.at(here.stage);
@@ -371,7 +372,7 @@ export default {
         fig.tick(dt);
       }
       // the stage’s scene and its beats; the camera on the beat’s rig, eased into it unless it cuts
-      const beat = scenes.at(here.index, here.local, dt, { speed: clock.speed, jumped, waits: doing.waits(here.stage) });
+      const beat = scenes.at(here.index, here.local, dt, { speed: clock.speed, jumped, waits: doing.waits(here.stage), elapsed });
       lastSince = beat.since;
       jumped = false;
       veil.visible = beat.fx.black > 0;
@@ -485,7 +486,9 @@ export default {
         camera.aspect = w / Math.max(1, h);
         camera.updateProjectionMatrix();
       },
-      step(dt, input) {
+      step(dt, input, frameMs) {
+        const elapsed = (frameMs != null && lastFrameMs != null ? (frameMs - lastFrameMs) / 1000 : dt) * labPace;
+        lastFrameMs = frameMs;
         dt *= labPace; // (1 but in the lab, where a slow software frame is sped up to reach a beat)
         const nudge = nudged;
         nudged = false;
@@ -495,7 +498,7 @@ export default {
         if (offerOpen) {
           if (clock.reduced && pressed('next')) world.carryOn();
           relight();
-          report(frame(dt), dt);
+          report(frame(dt, elapsed), dt);
           return;
         }
         if (pressed('menu')) tell('menu');
@@ -519,7 +522,7 @@ export default {
         if (keys.walk || keys.run || keys.back || keys.toggleAuto || keys.next || input?.pressed?.size || input?.pointer?.drag) ambience.wake();
         const was = clock.s;
         const at = lineAt(STAGES, clock.s);
-        clock = stepClock(clock, dt, keys, { total: TOTAL, holdAt, nextBeat: nextMark, gate: doing.gate, holdAfter: doing.holdAfter, pace: PACE[modeAt(stageById(at.stage), at.local)] ?? 1 });
+        clock = stepClock(clock, dt, keys, { total: TOTAL, holdAt, nextBeat: nextMark, gate: doing.gate, holdAfter: doing.holdAfter, pace: PACE[modeAt(stageById(at.stage), at.local)] ?? 1, elapsed });
         // (the deed on the mark, if the walk waits on one; under reduced motion Enter does it too)
         const deedKeys = { act: pressed('act') || (clock.reduced && keys.next), acting: KEYS.act.some((c) => input?.keys?.has?.(c)), left: pressed('left'), right: pressed('right'), pick };
         doing.step(dt, deedKeys, { s: clock.s, stage: at.stage, since: lastSince, present, auto: clock.auto });
@@ -535,7 +538,7 @@ export default {
           still = 0;
         } else if ((still += dt) > LOOK_REST) Object.assign(look, settleLook(look, dt));
         relight();
-        const here = frame(dt);
+        const here = frame(dt, elapsed);
         report(here, dt);
         // (where you are, to the others on the Road, and they here)
         stageNow = here.index;

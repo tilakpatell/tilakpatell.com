@@ -147,6 +147,7 @@ export function build({ renderer, still }) {
     keep(new THREE.ShaderMaterial({ vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, uniforms: { sunDir: { value: sunDir }, time: { value: 0 } } })),
   );
   sky.frustumCulled = false;
+  sky.renderOrder = 1; // opaque scenery can reject the sky's fragments
   scene.add(sky);
 
   // light: dusk, a low sun behind the gopuram's shoulder, warm bounce off the stone
@@ -154,6 +155,8 @@ export function build({ renderer, still }) {
   const sun = new THREE.DirectionalLight(0xffa060, 1.5);
   sun.position.set(-34, 22, -40);
   sun.castShadow = true;
+  sun.shadow.autoUpdate = false; // the courtyard's shadow casters stand still
+  sun.shadow.needsUpdate = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 140 });
   sun.shadow.bias = -0.0004;
@@ -366,6 +369,7 @@ export function build({ renderer, still }) {
       o.castShadow = o.receiveShadow = true;
     });
     fn(got.scene);
+    sun.shadow.needsUpdate = true;
     return got.scene;
   };
   const diyaSpots = [];

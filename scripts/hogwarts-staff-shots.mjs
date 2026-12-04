@@ -45,6 +45,15 @@ try {
   }, tier);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('page error:', String(e).slice(0, 300)));
+  // (CONSOLE=1: every console error and warning the page logs, as it logs them, so a room’s entry can be read for them)
+  // (and with ROOMS, the errors counted room by room: the walk ends with a table and fails if any room logged one)
+  const consoleErrors = [];
+  if (process.env.CONSOLE)
+    page.on('console', (m) => {
+      if (!['error', 'warning'].includes(m.type())) return;
+      if (m.type() === 'error') consoleErrors.push(m.text());
+      console.log(`console ${m.type()}: ${m.text().slice(0, 240)}`);
+    });
   await page.goto(`${base}/?quality=${tier}#/hogwarts?at=lawn`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__HOGWARTS__ && window.__RUNTIME__?.status === 'on', null, { timeout: 600000 });
   await page.evaluate(() => {
@@ -56,9 +65,11 @@ try {
   await page.waitForFunction((id) => window.__HOGWARTS__.state().room === id, room, { timeout: 240000 });
   // (ROOMS=a,b: each room at its spawn and at each of its named views, with the frame’s draws and triangles)
   if (process.env.ROOMS) {
+    const counts = [];
     for (const item of process.env.ROOMS.split(',')) {
       // (room@hour: the world’s clock set first, so the teacher whose day it is is in)
       const [id, hour] = item.split('@');
+      const before = consoleErrors.length;
       await page.evaluate(() => window.__HOGWARTS__.world.out?.());
       if (hour) await page.evaluate((h) => window.__HOGWARTS__.time(Number(h)), hour);
       await page.evaluate((r) => window.__HOGWARTS__.room(r), id);
@@ -72,6 +83,11 @@ try {
         await page.screenshot({ path: `${out}/room-${id}-${pose}-${tier}.png` });
         console.log(`${id} ${pose} ${tier} draws ${st.calls} tris ${st.triangles}`);
       }
+      counts.push([id, consoleErrors.length - before]);
+    }
+    if (process.env.CONSOLE) {
+      console.log(`\n| room | console errors on entry |\n| --- | --- |\n${counts.map(([id, n]) => `| ${id} | ${n} |`).join('\n')}`);
+      if (consoleErrors.length) process.exit(1);
     }
     process.exit(0);
   }

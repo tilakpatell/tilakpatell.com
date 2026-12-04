@@ -225,7 +225,7 @@ export function createMesh() {
     get materials() {
       return [...buckets.keys()];
     },
-    merged({ glass = ['glass'] } = {}) {
+    merged({ glass = ['glass'], surfaces = {} } = {}) {
       let n = 0;
       for (const b of buckets.values()) n += b.lit.length;
       const p = new Float32Array(n * 3);
@@ -233,12 +233,14 @@ export function createMesh() {
       const uv = new Float32Array(n * 2);
       const c = new Float32Array(n * 3);
       const lt = new Float32Array(n);
+      const surface = new Uint8Array(n);
       let k = 0;
       for (const [mat, b] of buckets) {
         p.set(b.p, k * 3);
         nn.set(b.n, k * 3);
         uv.set(b.uv, k * 2);
         c.set(b.c, k * 3);
+        surface.fill((surfaces[mat] ?? 0) * 85, k, k + b.lit.length);
         const shines = glass.includes(mat);
         for (let i = 0; i < b.lit.length; i++) lt[k + i] = shines ? b.lit[i] : 2;
         k += b.lit.length;
@@ -249,6 +251,7 @@ export function createMesh() {
       g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       g.setAttribute('color', new THREE.BufferAttribute(c, 3));
       g.setAttribute('aLit', new THREE.BufferAttribute(lt, 1));
+      g.setAttribute('aSurface', new THREE.BufferAttribute(surface, 1, true));
       g.computeBoundingSphere();
       return g;
     },

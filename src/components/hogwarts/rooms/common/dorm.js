@@ -54,7 +54,7 @@ function round(house, { r, h, wall, roof }) {
     spawn: { at: [0, 0, r - 1.3], yaw: 0 },
     bed: myFoot,
     bedName: 'Your four-poster',
-    light: house === 'gryffindor' ? { hemi: [0xffc890, 0x2a1810, 0.7], points: [[0, 1.2, 0, 0xff8a40, 9], [0, 2.6, -r + 1, 0xffb070, 4]] } : { hemi: [0xffe6b0, 0x3a2a14, 1.0], points: [[0, 2, 0, 0xffc070, 6], [-2, 1.6, -2, 0xffd090, 4]] },
+    light: house === 'gryffindor' ? { tone: 0.4, hemi: [0xffc890, 0x2a1810, 0.7], points: [[0, 1.2, 0, 0xff8a40, 9], [0, 2.6, -r + 1, 0xffb070, 4]] } : { tone: 0.3, hemi: [0xffe6b0, 0x3a2a14, 1.0], points: [[0, 2, 0, 0xffc070, 6], [-2, 1.6, -2, 0xffd090, 4]] },
     full: house === 'gryffindor' ? 0.9 : 1.1,
     poses: { beds: { at: [0, 1.5, r - 1.3], look: [0, 1.2, -r] } },
     make(kit, { group, props, toast, renderer }) {

@@ -213,8 +213,8 @@ export function glintOf(light) {
 }
 
 const DEEP = new THREE.Color(0.012, 0.02, 0.018);
-const BODY = new THREE.Color(0.035, 0.05, 0.035);
-const SHALLOW = new THREE.Color(0.12, 0.13, 0.09);
+const BODY = new THREE.Color(0.027, 0.063, 0.061);
+const SHALLOW = new THREE.Color(0.115, 0.155, 0.116);
 
 export function createLake({ camera = null, sky = null, groundMap = null, land = null, tier = 'high', reflection = tier === 'high' || tier === 'ultra' } = {}) {
   // the sheet: over the loch’s length, 16 m a vertex (flat: the waves are in its normal); on low 100 m,
@@ -270,7 +270,6 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
     const slope = r1.xy.sub(0.5).add(BACK.mul(r2.xy.sub(0.5)).mul(0.7)).mul(mix(0.16, 0.62, gust)).toVar();
     const sx = slope.x;
     const sz = slope.y;
-    const a1 = r2.z.mul(2).sub(1);
     const toEye = cameraPosition.sub(positionWorld);
     const dist = length(toEye);
     // (calmer far off: the ripple would only sparkle in the pixels, and a far loch is a mirror)
@@ -297,11 +296,20 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
     const depth = inside.select(float(LAKE).sub(ground), float(20));
     const body = mix(vec3(SHALLOW.r, SHALLOW.g, SHALLOW.b), mix(vec3(BODY.r, BODY.g, BODY.b), vec3(DEEP.r, DEEP.g, DEEP.b), smoothstep(3, 14, depth)), smoothstep(0.15, 2.2, depth)).mul(u.uLight);
     const glint = u.uSunCol.mul(pow(max(dot(r, u.uSun), 0), 300).mul(u.uGlint).mul(6));
-    const c = mix(body, above, fres).add(glint).toVar();
-    // a thin pale line where it laps the strand
-    const lap = smoothstep(0.25, 0.0, depth).mul(smoothstep(0.1, 0.6, a1.mul(0.5).add(0.5)));
-    c.assign(mix(c, vec3(0.6, 0.62, 0.6).mul(u.uLight), lap.mul(0.35)));
-    let alpha = smoothstep(0.0, 0.35, depth).mul(mix(0.86, 0.98, fres));
+    // Wind ruffles reflect a broader patch of sky than the glass between them.
+    // The ripple samples already in hand carry the small crests through the foreground.
+    const face = dot(slope, u.uSun.xz).mul(rough);
+    const crest = smoothstep(0.50, 0.74, r1.z.mul(0.65).add(r2.z.mul(0.35)));
+    const sheen = gust.mul(crest).mul(face.add(0.11).max(0)).mul(smoothstep(22, 220, dist).oneMinus());
+    const c = mix(body, above, fres).add(glint).add(skyCol.mul(sheen).mul(0.52)).toVar();
+    // Advancing and receding crests trace short, broken runs along the actual
+    // depth contour. Let the stones show through the first metre of water.
+    const waveDepth = depth.add(r1.z.sub(0.5).mul(0.34));
+    const edge = smoothstep(0.025, 0.18, waveDepth.sub(0.16).abs()).oneMinus();
+    const lap = edge.mul(smoothstep(0.40, 0.68, r2.z)).mul(smoothstep(18, 90, dist).oneMinus());
+    c.assign(mix(c, vec3(0.57, 0.66, 0.63).mul(u.uLight), lap.mul(0.56)));
+    const absorption = mix(0.23, 0.94, smoothstep(0.08, 1.8, depth));
+    let alpha = smoothstep(0, 0.15, depth).mul(mix(absorption, float(0.98), fres.max(lap.mul(0.65))));
     // (on low the water is whole from two metres down: the ground under DROWNED is not drawn there, terrain.js)
     if (tier === 'low') alpha = mix(alpha, float(1), smoothstep(DROWNED - 1.6, DROWNED - 1, depth));
     return vec4(c, alpha);

@@ -6,7 +6,7 @@
 // importing them would bring its GLSL into a 'nodes' world's closure.
 //
 //   CORE, coreOf(role), coreFiles(role, { xl, base, index }), loadCore(role, { xl, base, index })
-//   wear(material, scan, { metres, strength, normal, mean, single }) → the node material
+//   wear(material, scan, { metres, strength, normal, mean, single, scatter }) → the node material
 //   dress(materials, roles, opts) → how many it dressed (a classic material in
 //     `materials` is replaced there by its node twin)
 //   meanColour(texture), rolesFor(materials)
@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import SCANS from '../../../public/cc0/galaxy/index.json';
 import { budget } from '../device';
 import { loadTexture, sharpen } from './textures';
-import { abs, cameraViewMatrix, faceDirection, max, mix, normalWorldGeometry, normalize, positionWorld, pow, select, texture, uniform, vec3, vec4 } from 'three/tsl';
+import { abs, cameraViewMatrix, dFdx, dFdy, dot, faceDirection, floor, fract, max, mix, normalWorldGeometry, normalize, positionWorld, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { asNode, onColor, onNormal } from './hookNodes';
 
 // (a texture node needs a picture: a flat relief where a scan has none)
@@ -83,6 +83,37 @@ const facing = (n, x, y, z) => {
   return select(a.x.greaterThan(max(a.y, a.z)), x, select(a.y.greaterThan(a.z), y, z));
 };
 
+// (`scatter`: the repeat broken, Inigo Quilez's "texture repetition", his third way. A slow value
+// noise over the plane, a few repeats across, picks from eight whole-tile shifts of the picture; each
+// pixel reads the two shifts either side of its noise's value and blends them by where it lies
+// between, so a long wall never shows the same stones twice in a row and there is no seam: where the
+// pick steps from one pair to the next, the blend is wholly on the shift the two pairs share. The
+// reads take the unshifted coordinate's gradients, so the mip chosen doesn't jump at those steps.
+// Two reads a plane where there was one, and some arithmetic.)
+const hash2 = (p) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
+const valueNoise = (p) => {
+  const i = floor(p);
+  const f = fract(p);
+  const u = f.mul(f).mul(f.mul(-2).add(3));
+  const a = hash2(i);
+  const b = hash2(i.add(vec2(1, 0)));
+  const c = hash2(i.add(vec2(0, 1)));
+  const d = hash2(i.add(vec2(1, 1)));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+};
+const shiftOf = (k) => vec2(fract(sin(k.mul(12.9898)).mul(43758.5453)), fract(sin(k.mul(78.233)).mul(43758.5453)));
+const SCATTER_SHIFTS = 8;
+const scattered = (map, at) => {
+  const pick = valueNoise(at.mul(0.29)).mul(SCATTER_SHIFTS);
+  const k = floor(pick);
+  const f = fract(pick);
+  const gx = dFdx(at);
+  const gy = dFdy(at);
+  const a = map.sample(at.add(shiftOf(k))).grad(gx, gy);
+  const b = map.sample(at.add(shiftOf(k.add(1)))).grad(gx, gy);
+  return mix(a, b, smoothstep(0.2, 0.8, f));
+};
+
 // A scan ({ map, normalMap }) on a lit material, once: `metres` of world a
 // repeat, `strength` of its colour (0 to 1), `normal` its relief, `mean` the
 // sRGB brightness its detail map is centred on. `single` reads it once, not
@@ -90,7 +121,10 @@ const facing = (n, x, y, z) => {
 // axis the three's weights are that axis's alone anyway, so it is the same
 // picture for a third of the reads; on a slope or a curve it stretches and
 // seams where the axis changes, so it is for faces square to the world only.
-export function wear(material, scan, { metres = 2, strength = 0.55, normal = 0.8, mean = 0.8, single = false } = {}) {
+// `scatter` breaks the picture's repeat (above): for a long wall up close,
+// where a scan's rows otherwise line up every repeat. Off by default, and
+// then the program is the one it always was.
+export function wear(material, scan, { metres = 2, strength = 0.55, normal = 0.8, mean = 0.8, single = false, scatter = false } = {}) {
   if (!LIT(material) || !scan?.map || material.userData.core) return material;
   const uniforms = {
     uCoreMap: texture(scan.map),
@@ -114,12 +148,13 @@ export function wear(material, scan, { metres = 2, strength = 0.55, normal = 0.8
     (d) => {
       const n = nw();
       const p = cp();
-      if (single) return d.rgb.mul(mix(vec3(1, 1, 1), uniforms.uCoreMap.sample(facing(n, p.zy, p.xz, p.xy)).rgb.div(uniforms.uCoreMean), uniforms.uCoreStrength));
+      const read = (at) => (scatter ? scattered(uniforms.uCoreMap, at) : uniforms.uCoreMap.sample(at));
+      if (single) return d.rgb.mul(mix(vec3(1, 1, 1), read(facing(n, p.zy, p.xz, p.xy)).rgb.div(uniforms.uCoreMean), uniforms.uCoreStrength));
       const w = weightsOf(n);
-      const cc = uniforms.uCoreMap.sample(p.zy).rgb.mul(w.x).add(uniforms.uCoreMap.sample(p.xz).rgb.mul(w.y)).add(uniforms.uCoreMap.sample(p.xy).rgb.mul(w.z));
+      const cc = read(p.zy).rgb.mul(w.x).add(read(p.xz).rgb.mul(w.y)).add(read(p.xy).rgb.mul(w.z));
       return d.rgb.mul(mix(vec3(1, 1, 1), cc.div(uniforms.uCoreMean), uniforms.uCoreStrength));
     },
-    `core${withNormal ? ':n' : ''}${single ? ':1' : ''}`,
+    `core${withNormal ? ':n' : ''}${single ? ':1' : ''}${scatter ? ':r' : ''}`,
     uniforms,
   );
   // (the relief: Ben Golus's "UDN" triplanar, FRAG_NORMAL's lines)
@@ -129,7 +164,7 @@ export function wear(material, scan, { metres = 2, strength = 0.55, normal = 0.8
       (normal) => {
         const n = nw();
         const p = cp();
-        const unpack = (at) => uniforms.uCoreNormal.sample(at).xyz.mul(2).sub(1);
+        const unpack = (at) => (scatter ? scattered(uniforms.uCoreNormal, at) : uniforms.uCoreNormal.sample(at)).xyz.mul(2).sub(1);
         const s = uniforms.uCoreNormalStrength;
         const shifted = (dn) => normalize(normal.add(cameraViewMatrix.mul(vec4(dn.sub(n), 0)).xyz.mul(faceDirection)));
         if (single) {
@@ -146,7 +181,7 @@ export function wear(material, scan, { metres = 2, strength = 0.55, normal = 0.8
         const z = vec3(tz.xy.mul(s).add(n.xy), n.z);
         return shifted(normalize(x.zyx.mul(w.x).add(y.xzy.mul(w.y)).add(z.xyz.mul(w.z))));
       },
-      `core:normal${single ? ':1' : ''}`,
+      `core:normal${single ? ':1' : ''}${scatter ? ':r' : ''}`,
     );
   return m;
 }
