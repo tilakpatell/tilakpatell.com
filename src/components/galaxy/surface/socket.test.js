@@ -64,27 +64,29 @@ describe('a weapon in the game’s socket', () => {
     gp.dispose();
   });
 
-  it('aims the chest, not the waist: a clip’s twist above the waist is taken out', async () => {
+  it('aims by the chest, not the waist: a clip’s twist above the waist is taken out', async () => {
     const fig = await figure();
     const gp = createGunplay(fig, 'blaster', { unit: 1 });
     const up = new THREE.Vector3(0, 1, 0);
     const forward = new THREE.Vector3(0, 0, 1);
-    const chest = fig.bones.Spine2;
+    // the way the gun points, as a turn from the figure's front: what the
+    // chest is turned by (the game's stances stand side-on behind the gun,
+    // so the chest's own front says nothing of where the shot goes)
     const yawOf = () => {
       fig.model.updateMatrixWorld(true);
-      const f = new THREE.Vector3(0, 0, 1).applyQuaternion(chest.getWorldQuaternion(new THREE.Quaternion()).multiply(rest));
+      const f = new THREE.Vector3(0, 0, 1).transformDirection(gp.gun.matrixWorld);
       return Math.atan2(f.x, f.z);
     };
-    // the chest's own forward, read at rest (its bind frame against the figure's +z)
-    fig.model.updateMatrixWorld(true);
-    const rest = chest.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const waist = fig.bones.Hips.quaternion.clone();
+    const before = yawOf();
     // a clip that turns the upper body half a radian off, above the waist
     rotateWorld(fig.bones.Spine1, up, 0.5, 1);
-    expect(Math.abs(yawOf())).toBeGreaterThan(0.4);
+    expect(Math.abs(yawOf() - before)).toBeGreaterThan(0.4);
     for (let i = 0; i < 40; i++) {
       gp.set(1 / 30, { aim: 1, look: 1, dir: forward.clone(), forward, up });
     }
     expect(Math.abs(yawOf())).toBeLessThan(0.15);
+    expect(fig.bones.Hips.quaternion.angleTo(waist)).toBeLessThan(1e-3);
     gp.dispose();
   });
 });
