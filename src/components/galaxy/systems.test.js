@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { contrast } from '../universe/universes';
 import { CLIPS } from '../../lib/clips';
 import { SYSTEM_MARKS, SYSTEM_NAMES, inGalaxyFlight, systemOfPath } from './names';
-import { CORE, ERAS, RIM, FILMS, FILM_ORDER, FIRST, GRID, LANES, REGIONS, SYSTEMS, arrival, goalsOf, bearing, coreBearing, courseTo, liftOf, starAhead, eraOf, erasOf, filmLabel, filmShort, filmsOf, gridAt, inEra, jumpSeconds, kindsIn, lightYears, parseSystem, reachAt, reachOf, regionAt, systemById, wantsDeathStar, yearLabel, hazardsOf, TRACTOR_REACH } from './systems';
+import { AIM_HOLD, CORE, ERAS, RIM, FILMS, FILM_ORDER, FIRST, GRID, LANES, REGIONS, SYSTEMS, arrival, goalsOf, bearing, coreBearing, courseTo, liftOf, starAhead, eraOf, erasOf, filmLabel, filmShort, filmsOf, gridAt, inEra, jumpSeconds, kindsIn, lightYears, parseSystem, reachAt, reachOf, regionAt, systemById, wantsDeathStar, yearLabel, hazardsOf, TRACTOR_REACH } from './systems';
 
 const LOOKS = ['tatooine', 'geonosis', 'mandalore', 'hoth', 'endor', 'endor-giant', 'yavin', 'yavin4', 'kashyyyk', 'dagobah', 'naboo', 'lothal', 'sorgan', 'coruscant', 'mustafar', 'nevarro', 'kamino', 'scarif', 'bespin', 'felucia', 'kessel', 'sullust', 'pillio', 'vardos', 'fondor', 'utapau', 'mygeeto', 'saleucami', 'catoneimoidia', 'polismassa', 'malastare', 'jedha', 'najedha', 'eadu', 'lahmu', 'wobani', 'kafrene', 'dantooine', 'ordmantell', 'corellia', 'tython', 'arvala', 'trask', 'koliben', 'corvus', 'morak', 'plazir', 'seatos', 'moon-grey', 'moon-ice', 'moon-dust', 'moon-rust'];
 const PIECES = ['chase', 'fleet', 'escape', 'cannon', 'rocks', 'station', 'battle', 'deathstar', 'stream', 'patrol', 'depart', 'lanes', 'liftoff', 'shield', 'superlaser'];
@@ -224,6 +224,19 @@ describe('the map', () => {
     const wide = { within: 1 };
     expect(starAhead(from, half, { ...wide, keep: 'naboo' })?.id).toBe('naboo');
     expect(starAhead(from, half, { ...wide, keep: 'geonosis' })?.id).toBe('geonosis');
+  });
+  it('holds the star it had a little past the cone, till another is in it', () => {
+    const hoth = systemById('hoth');
+    const off = (a) => [Math.sin(a), 0, -Math.cos(a)];
+    const dirs = [{ id: 'a', dir: off(0.09) }];
+    expect(AIM_HOLD).toBeGreaterThan(0.06);
+    expect(starAhead(hoth, [0, 0, -1], { dirs, keep: 'a' })).toBeNull(); // (no hold asked for: the cone alone)
+    expect(starAhead(hoth, [0, 0, -1], { dirs, hold: AIM_HOLD })).toBeNull(); // (never had: not got)
+    const kept = starAhead(hoth, [0, 0, -1], { dirs, keep: 'a', hold: AIM_HOLD });
+    expect(kept?.id).toBe('a');
+    expect(kept?.angle).toBeCloseTo(0.09, 6);
+    expect(starAhead(hoth, [0, 0, -1], { dirs: [{ id: 'a', dir: off(AIM_HOLD + 0.01) }], keep: 'a', hold: AIM_HOLD })).toBeNull();
+    expect(starAhead(hoth, [0, 0, -1], { dirs: [...dirs, { id: 'b', dir: off(-0.04) }], keep: 'a', hold: AIM_HOLD })?.id).toBe('b');
   });
   it("finds the same star ahead from the sky's own bearings, without working them out again", () => {
     // (the sky keeps each other system's bearing as { id, dir }, as a vector or an array)

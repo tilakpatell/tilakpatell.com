@@ -13,15 +13,14 @@
 // draws nothing where there's no canvas to draw on (a server, a browser
 // with no 2D context).
 //
-// paintStage(canvas, { frame, view, grid, dust, level, minor, regions, placed, dim, clear, horizon, north, lightOf, areaRadius, sectorName })
+// paintStage(canvas, { frame, view, grid, dust, level, minor, regions, placed, dim, clear, horizon, north, lightOf, sectorName })
 //   (dust: stage.js's stageDust; level: the chart's, which says how small a far place's light is; minor: the ids
 //   of the places whose names have thinned out, each a smaller light on no stem; a placed one `under` another's
 //   name or dot, place.js's, is drawn not at all, as its button isn't)
 //   (clear: the boxes of the places' names, [{ x0, y0, x1, y1 }]: no sector's
 //   name is written on one; horizon: the page's y the plane ends at, or null;
 //   north: the way north points on the page; lightOf(placed) → 0…1, how
-//   bright a place is for how far off it is; areaRadius: how wide a named
-//   region of the Expanse is on the stage, in pixels)
+//   bright a place is for how far off it is)
 
 const TAU = Math.PI * 2;
 const INK = { top: '#040817', foot: '#01030a', line: '126, 196, 255', major: '168, 222, 255', text: '176, 220, 255', warm: '255, 214, 150' };
@@ -337,23 +336,122 @@ function paintDust(g, dust) {
   g.globalCompositeOperation = 'source-over';
 }
 
-const KIND_R = { world: 7, moon: 5, wonder: 6, station: 5 };
+const KIND_R = { world: 9, moon: 6, wonder: 6, station: 7 };
+// (a hand-made world's or station's own radius, of its reach: layout.js's REACH is about 1.9 of its size, its moons
+// and rings out to there. Close in, it's drawn that big: bigger than the ship beside it, as it is)
+const BODY = 0.52;
+// (and bigger than life, as the ship is (helm.js's SHIP_AS, a little over twice a station's width): the board's
+// pieces grow together, so the ship is never a giant among specks. A station by as much as the ship; a world and
+// its moons by less, or a world would swallow the moons that go round it)
+const GROW = { station: 2.2, world: 1.6, moon: 1.6 };
+// bodyReach(mark, size) → how far a hand-made world, moon or station is drawn from its middle, in px, once the
+// chart is close enough to show it at its own size (`size`: place.js's, its reach on the page); 0 for what's only
+// ever a light. NavChart.jsx stands a name clear of it.
+export const bodyReach = (mark, size) => (mark.generated || !KIND_R[mark.kind] || mark.kind === 'wonder' ? 0 : size * BODY * (GROW[mark.kind] ?? 1));
 // (from far out a place is a far light, small on a great deal of space; close in, it has its size)
 const FAR_SIZE = { universe: 0.62, neighbourhood: 0.8, system: 1 };
-// the Expanse's named regions (chart/regionMarks.js), each a wash of its colour on the plane, as wide as it is
-// (one that stands for a wider stretch, from far out, is washed as wide as that: its own size, farRegions.js's)
-function paintAreas(g, view, placed, lightOf, radius) {
+// the Expanse's major areas (chart/areaMarks.js), each a wash of its colour on the plane, as wide as it is
+function paintAreas(g, view, placed, lightOf) {
   const flat = Math.max(0.3, Math.cos(view.pitch));
   g.globalCompositeOperation = 'lighter';
   for (const p of placed) {
     if (p.mark.kind !== 'area') continue;
-    const r = Math.min(Math.max(radius, p.size * 1.25), 1400);
+    const r = Math.min(p.size * 1.25, 1400);
     if (!(r > 6)) continue;
     g.globalAlpha = 0.5 * lightOf(p);
     g.drawImage(sprite('wash', p.mark.color), p.x - r, p.y - r * flat, r * 2, r * 2 * flat);
   }
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
+}
+// Close in, a place is what it is, not a light of its kind: a world a lit globe with its own weather across it
+// and its far limb in shadow, a station a wheel lying on the plane round the diamond that marked it, its lights
+// in its colour. It comes in from CLOSE px across the half of it and is all there at twice that, so a cluster
+// seen at a slant is never half lights and half things; smaller, it's the bead or the diamond it was, which is
+// all a far light can say.
+const CLOSE = 9;
+export const closeness = (own) => Math.max(0, Math.min(1, (own - CLOSE) / CLOSE));
+const hashOf = (id) => {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return h >>> 0;
+};
+// (a colour toward white, k over 0, or toward black, under it)
+const shade = (color, k) => {
+  const [r, g, b] = rgbOf(color).split(',').map(Number);
+  const to = k > 0 ? 255 : 0;
+  const a = Math.abs(k);
+  return `rgb(${Math.round(r + (to - r) * a)}, ${Math.round(g + (to - g) * a)}, ${Math.round(b + (to - b) * a)})`;
+};
+function paintWorld(g, x, y, r, color, seed) {
+  const alpha = g.globalAlpha;
+  g.save();
+  g.beginPath();
+  g.arc(x, y, r, 0, TAU);
+  g.clip();
+  g.fillStyle = shade(color, -0.12);
+  g.fillRect(x - r, y - r, r * 2, r * 2);
+  // its weather or its lands: a few soft bands across it, each world its own (by its id)
+  const n = 3 + (seed % 3);
+  g.globalAlpha = alpha * 0.5;
+  for (let i = 0; i < n; i++) {
+    const t = ((seed >>> (i * 5)) & 31) / 31;
+    g.fillStyle = shade(color, (i + seed) % 2 ? 0.3 : -0.42);
+    g.beginPath();
+    g.ellipse(x + (t - 0.5) * r * 0.5, y - r + (i + 0.5 + (t - 0.5) * 0.6) * ((r * 2) / n), r * (1.1 + t * 0.4), r * (0.09 + t * 0.12), (t - 0.5) * 0.25, 0, TAU);
+    g.fill();
+  }
+  // lit from the upper left, as everything on the chart is: its day side bright, its far limb in shadow
+  const lit = g.createRadialGradient(x - r * 0.45, y - r * 0.5, r * 0.1, x - r * 0.1, y - r * 0.1, r * 1.25);
+  lit.addColorStop(0, 'rgba(255, 255, 255, 0.55)');
+  lit.addColorStop(0.3, 'rgba(255, 255, 255, 0.04)');
+  lit.addColorStop(0.6, 'rgba(0, 0, 0, 0.3)');
+  lit.addColorStop(0.85, 'rgba(0, 0, 0, 0.72)');
+  lit.addColorStop(1, 'rgba(0, 0, 0, 0.9)');
+  g.globalAlpha = alpha;
+  g.fillStyle = lit;
+  g.fillRect(x - r, y - r, r * 2, r * 2);
+  g.restore();
+  // its air: a thin line of its colour round it
+  g.strokeStyle = tint(color, 0.7);
+  g.lineWidth = Math.max(1, r * 0.06);
+  g.beginPath();
+  g.arc(x, y, r, 0, TAU);
+  g.stroke();
+  g.lineWidth = 1;
+}
+function paintStation(g, x, y, r, color, flat) {
+  const ry = r * flat; // (the wheel lies on the plane, so it flattens as the plane does)
+  const wide = Math.max(2, r * 0.2);
+  // its spokes, its rim, the shadow inside the rim's near edge
+  g.strokeStyle = 'rgba(214, 226, 245, 0.85)';
+  g.lineWidth = Math.max(1, r * 0.08);
+  g.beginPath();
+  for (let k = 0; k < 4; k++) {
+    const a = (k * TAU) / 4 + 0.4;
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * ry);
+  }
+  g.stroke();
+  g.strokeStyle = '#dfe8f6';
+  g.lineWidth = wide;
+  g.beginPath();
+  g.ellipse(x, y, r, ry, 0, 0, TAU);
+  g.stroke();
+  g.strokeStyle = 'rgba(8, 14, 30, 0.5)';
+  g.lineWidth = Math.max(1, wide * 0.35);
+  g.beginPath();
+  g.ellipse(x, y, Math.max(1, r - wide * 0.45), Math.max(1, ry - wide * 0.45), 0, 0, Math.PI);
+  g.stroke();
+  // its lights round the rim, in its colour (its hub is its diamond, drawn after)
+  g.fillStyle = color;
+  for (let k = 0; k < 8; k++) {
+    const a = (k * TAU) / 8;
+    g.beginPath();
+    g.arc(x + Math.cos(a) * r, y + Math.sin(a) * ry, Math.max(1.1, wide * 0.3), 0, TAU);
+    g.fill();
+  }
+  g.lineWidth = 1;
 }
 
 function paintMarks(g, view, placed, dim, lightOf, level, minor) {
@@ -457,7 +555,7 @@ function paintMarks(g, view, placed, dim, lightOf, level, minor) {
       g.arc(x, y, r * 0.55, 0.4, 0.4 + Math.PI * 1.2);
       g.stroke();
     } else if (mark.kind === 'area') {
-      continue; // (a region of the Expanse: its wash on the plane and its name are the mark)
+      continue; // (a major area of the Expanse: its wash on the plane and its name are the mark)
     } else if (mark.kind === 'region') {
       // (a part of space's name: a small tick where it stands, its words the mark; no words, no tick)
       if (p.side === null) continue;
@@ -469,18 +567,40 @@ function paintMarks(g, view, placed, dim, lightOf, level, minor) {
       g.lineTo(x, y + 4);
       g.stroke();
     } else {
-      const r = (KIND_R[mark.kind] ?? (mark.generated ? 3.6 : 5)) * k;
+      const dot = (KIND_R[mark.kind] ?? (mark.generated ? 3.6 : 5)) * k;
+      // (its own size once the chart is close enough to show it, a light of its kind before)
+      const own = bodyReach(mark, p.size);
+      const r = Math.max(dot, mark.kind === 'station' ? own / 1.2 : own);
+      // (its glow keeps to a light's size: round a body drawn big it's a rim, not a fog over the chart)
+      const glow = Math.min(r * 3.2, r + 28);
       g.globalCompositeOperation = 'lighter';
-      g.drawImage(sprite('halo', mark.color), x - r * 3.2, y - r * 3.2, r * 6.4, r * 6.4);
+      g.drawImage(sprite('halo', mark.color), x - glow, y - glow, glow * 2, glow * 2);
       g.globalCompositeOperation = 'source-over';
+      // (how far its moons and rings reach, once that's well wider than its light)
+      if (own > dot * 1.6 && p.size > r + 6) {
+        g.strokeStyle = tint(mark.color, 0.22);
+        g.setLineDash([2, 5]);
+        g.beginPath();
+        g.ellipse(x, y, p.size, p.size * flat, 0, 0, TAU);
+        g.stroke();
+        g.setLineDash([]);
+      }
+      const near = closeness(own);
+      const alpha = g.globalAlpha;
       if (mark.kind === 'station') {
-        // a station: a diamond, lit from its upper left
+        if (near > 0) {
+          g.globalAlpha = alpha * near;
+          paintStation(g, x, y, own, mark.color, flat);
+          g.globalAlpha = alpha;
+        }
+        // a station: a diamond, lit from its upper left (the wheel's hub, once the wheel is drawn round it)
+        const d = r * 1.2 * (1 - 0.66 * near);
         g.fillStyle = mark.color;
         g.beginPath();
-        g.moveTo(x, y - r * 1.2);
-        g.lineTo(x + r * 1.2, y);
-        g.lineTo(x, y + r * 1.2);
-        g.lineTo(x - r * 1.2, y);
+        g.moveTo(x, y - d);
+        g.lineTo(x + d, y);
+        g.lineTo(x, y + d);
+        g.lineTo(x - d, y);
         g.closePath();
         g.fill();
         g.strokeStyle = 'rgba(255, 255, 255, 0.7)';
@@ -499,6 +619,11 @@ function paintMarks(g, view, placed, dim, lightOf, level, minor) {
         g.lineWidth = 0.8;
         g.stroke();
         g.lineWidth = 1;
+        if (near > 0) {
+          g.globalAlpha = alpha * near;
+          paintWorld(g, x, y, r, mark.color, hashOf(mark.id));
+          g.globalAlpha = alpha;
+        }
       }
     }
   }
@@ -515,7 +640,7 @@ function paintLens(g, frame) {
   g.fillRect(0, 0, w, h);
 }
 
-export function paintStage(canvas, { frame, view, grid, dust = [], level = 'system', minor = null, regions = [], placed = [], dim = null, clear = [], horizon = null, north = [0, -1], lightOf = () => 1, areaRadius = 0, sectorName = String }) {
+export function paintStage(canvas, { frame, view, grid, dust = [], level = 'system', minor = null, regions = [], placed = [], dim = null, clear = [], horizon = null, north = [0, -1], lightOf = () => 1, sectorName = String }) {
   if (!canvas?.ownerDocument || !frame) return;
   doc = canvas.ownerDocument;
   const dpr = Math.min(2, doc.defaultView?.devicePixelRatio || 1);
@@ -530,8 +655,8 @@ export function paintStage(canvas, { frame, view, grid, dust = [], level = 'syst
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
   paintSky(g, frame, view);
-  paintAreas(g, view, placed, lightOf, areaRadius);
   paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sectorName });
+  paintAreas(g, view, placed, lightOf);
   paintDust(g, dust);
   paintMarks(g, view, placed, dim, lightOf, level, minor);
   paintLens(g, frame);

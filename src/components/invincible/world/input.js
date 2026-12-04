@@ -5,6 +5,7 @@
 // the world's sim, the rest the component's callbacks.
 import { typing } from '../../games/pad';
 import { toggleGuide } from '../../../lib/palette';
+import { VIEW_CODE } from '../../../lib/viewMode';
 import { onWater } from './flight';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -12,7 +13,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const CODES = { KeyW: 'fwd', KeyS: 'back', KeyA: 'left', KeyD: 'right', Space: 'up', KeyC: 'down', KeyZ: 'down', ShiftLeft: 'boost', ShiftRight: 'boost', ArrowLeft: 'lookL', ArrowRight: 'lookR', ArrowUp: 'lookU', ArrowDown: 'lookD' };
 
 // the keys; returns the unbinding
-export function bindKeys(s, { act, cycleTime, startSound, release, abandon, openCard, closeCard, take, cardRef, leave = null }) {
+export function bindKeys(s, { act, cycleTime, startSound, release, abandon, openCard, closeCard, take, cardRef, leave = null, turnView = null }) {
   const down = (e) => {
     if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = CODES[e.code];
@@ -38,6 +39,8 @@ export function bindKeys(s, { act, cycleTime, startSound, release, abandon, open
     } else if (e.code === 'KeyT') cycleTime();
     // (H was the world's own list of keys: it's the site's guide now, which ? opens too)
     else if (e.code === 'KeyH') toggleGuide();
+    // (out of his eyes, or back behind him: lib/viewMode)
+    else if (e.code === VIEW_CODE && !e.repeat) turnView?.();
     else if (e.code === 'KeyR' && !e.repeat) {
       // a call to take first; else, hanging at the water, let go of it
       if (s.call && !s.mission) take();

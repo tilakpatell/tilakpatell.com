@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { createFlightScene } from './scene';
 import { planetSpecOf } from './planets';
 import { STRIP } from './look';
@@ -61,6 +62,103 @@ describe('the flight’s camera', () => {
     view.place(ship, at, 1 / 30);
     expect(view.camera.near).toBe(1);
     expect(projected(view.camera)).toBe(true);
+    view.dispose();
+  });
+
+  it('flies from the seat on V: under the canopy, down the nose, banking with the ship, the ship not drawn', () => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    const banked = { ...ship, pitch: 0.2, roll: 0.5 };
+    view.place(banked, at, 0);
+    const chased = view.camera.position.clone();
+    const level = view.camera.quaternion.clone();
+    expect(view.ship.visible).toBe(true);
+    view.seat(true);
+    // (a second on: the blend is all the way there)
+    view.place(banked, at, 1);
+    view.place(banked, at, 1 / 30);
+    expect(view.ship.visible).toBe(false);
+    expect(view.camera.position.distanceTo(view.ship.position)).toBeLessThan(2);
+    expect(view.camera.fov).toBe(62);
+    // (the lens is the ship's own frame: its nose, and its roll)
+    const q = view.camera.quaternion;
+    expect(Math.abs(q.dot(view.ship.quaternion))).toBeCloseTo(1, 6);
+    // on foot the parked ship is drawn again, and back in it the seat is where it was left
+    view.look({ pos: [1, 2, 3], look: [1, 2, -5], up: [0, 1, 0] });
+    view.place(banked, at, 1 / 30);
+    expect(view.ship.visible).toBe(true);
+    expect(view.camera.position.toArray()).toEqual([1, 2, 3]);
+    view.look(null);
+    view.place(banked, at, 1 / 30);
+    expect(view.ship.visible).toBe(false);
+    // and the chase again, just as it was
+    view.seat(false);
+    view.place(banked, at, 1);
+    view.place(banked, at, 1);
+    view.place(banked, at, 1);
+    expect(view.ship.visible).toBe(true);
+    expect(view.camera.position.distanceTo(chased)).toBeLessThan(1e-3);
+    expect(Math.abs(view.camera.quaternion.dot(level))).toBeCloseTo(1, 6);
+    expect(view.camera.up.toArray()).toEqual([0, 1, 0]);
+    view.dispose();
+  });
+});
+
+describe('the flight’s ship', () => {
+  const box = (w, h, d) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial());
+
+  it('is a wedge until it wears another, which flies in its place', () => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    const wedge = view.ship.children[0];
+    expect(view.ship.name).toBe('flight-ship');
+    expect(wedge.visible).toBe(true);
+    const model = new THREE.Group();
+    model.add(box(2, 1, 4));
+    const worn = view.wear(model, { scale: 3, rest: 2.5 });
+    expect(wedge.visible).toBe(false);
+    const holder = view.ship.getObjectByName('flight-ship-worn');
+    expect(holder.scale.x).toBe(3);
+    expect(holder.children).toEqual([model]);
+    // (it moves and turns as the ship does)
+    view.place(ship, at, 0);
+    expect(holder.getWorldPosition(new THREE.Vector3()).x).toBeCloseTo(10, 6);
+    worn.off();
+    expect(wedge.visible).toBe(true);
+    expect(view.ship.getObjectByName('flight-ship-worn')).toBeUndefined();
+    expect(model.parent).toBeNull();
+    view.dispose();
+  });
+
+  it('stands what it wears on the ground a parked ship rests over, by what shows of it', () => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    const model = new THREE.Group();
+    model.add(box(2, 1, 4)); // (a metre high about its middle: three once it's drawn three times the size)
+    const standIn = box(2, 40, 4);
+    standIn.visible = false; // (put away: not what it is measured by)
+    model.add(standIn);
+    // (banked as it comes: measured level all the same)
+    view.place({ ...ship, roll: 1.2, pitch: 0.4 }, at, 0);
+    const worn = view.wear(model, { scale: 3, rest: 2.5 });
+    const holder = view.ship.getObjectByName('flight-ship-worn');
+    expect(holder.position.y).toBeCloseTo(-2.5 + 1.5, 6);
+    // (its own model, another shape: stood again)
+    model.children[0].geometry = new THREE.BoxGeometry(2, 4, 4);
+    worn.fit();
+    expect(holder.position.y).toBeCloseTo(-2.5 + 6, 6);
+    expect(holder.parent).toBe(view.ship);
+    worn.off();
+    view.dispose();
+  });
+
+  it('brings the chase nearer a ship smaller than the wedge, and gives it back', () => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    view.place(ship, at, 0);
+    const far = view.camera.position.distanceTo(view.ship.position);
+    const worn = view.wear(new THREE.Group(), { chase: 0.5 });
+    view.place(ship, at, 0);
+    expect(view.camera.position.distanceTo(view.ship.position)).toBeCloseTo(far / 2, 6);
+    worn.off();
+    view.place(ship, at, 0);
+    expect(view.camera.position.distanceTo(view.ship.position)).toBeCloseTo(far, 6);
     view.dispose();
   });
 });

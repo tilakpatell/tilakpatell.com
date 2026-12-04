@@ -71,6 +71,17 @@
 .taal-n { font-family: var(--font-mono); font-size: 0.62rem; color: var(--muted); }
 @media (max-width: 639px) { .tabla-pad { justify-content: center; } .tabla-pad .palette-kbd { display: none; } }
 
+/* the jal tarang: bowls on a wooden board, seen from above */
+.jal-svg { display: block; width: 100%; height: auto; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; border-radius: 14px; outline: none; background: radial-gradient(120% 110% at 50% 100%, #6b3f24 0%, #4a2a17 60%, #2f1a0e 100%); }
+.jal-svg:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 4px; }
+.jal-ripple { transform-box: fill-box; transform-origin: center; animation: jal-ripple 0.9s ease-out; }
+@keyframes jal-ripple { 0% { transform: scale(0.4); opacity: 0.95; } 100% { transform: scale(2.9); opacity: 0; } }
+.jal-notes { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
+.jal-note { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-width: 44px; min-height: 44px; padding: 0 0.6rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); font-size: 0.85rem; font-weight: 600; touch-action: manipulation; }
+.jal-note:hover { border-color: var(--border-strong); }
+.jal-note:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.jal-note[data-sa] { border-color: var(--accent); }
+
 /* the floating tanpura control */
 .drone-pill { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 45; display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.4rem 0.4rem 0.9rem; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--text); box-shadow: 0 14px 34px -18px color-mix(in srgb, var(--text) 50%, transparent); animation: menu-in 0.2s ease both; }
 .drone-pill-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--border-strong); }
@@ -80,4 +91,37 @@
 @media (max-width: 639px) { .drone-pill-raga { display: none; } }
 
 /* Still in styles/extras.css too; repeated here because this file loads after it */
-@media (prefers-reduced-motion: reduce) { .tanpura-string[data-lit] .tanpura-wire, .tb-struck, .drone-pill { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tanpura-string[data-lit] .tanpura-wire, .tb-struck, .drone-pill, .jal-ripple { animation: none; } }
+
+/* The kirtan codex (components/music/codex): find a kirtan, see where it is
+   read and heard. It lays itself out by its own width, since it opens both in
+   the page and in the courtyard's narrower panel. */
+.codex { container-type: inline-size; }
+.codex-count { margin-left: 0.3rem; font: 600 0.72rem/1 var(--font-mono); opacity: 0.7; }
+.codex-narrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; }
+.codex-narrow label { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 44px; }
+.codex-narrow select { min-height: 44px; padding: 0 0.8rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 0.95rem; }
+.codex-narrow select:focus-visible, .codex-check input:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.codex-check input { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); }
+.codex-body { display: grid; gap: 1.25rem; margin-top: 1.25rem; align-items: start; }
+.codex-side { display: grid; gap: 1rem; }
+@container (min-width: 46rem) { .codex-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .codex-list { max-height: 44rem; } }
+@container (max-width: 45.99rem) { .codex-side { order: -1; } }
+.codex-list { display: grid; gap: 0.45rem; max-height: 22rem; margin: 0; padding: 0 0.25rem 0 0; overflow: auto; list-style: none; overscroll-behavior: contain; }
+.codex-list button { display: grid; gap: 0.15rem; width: 100%; min-height: 54px; padding: 0.55rem 0.8rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); text-align: left; }
+.codex-list button:hover { border-color: var(--border-strong); }
+.codex-list button[aria-pressed='true'] { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-ink); }
+.codex-list button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+.codex-gu { font-weight: 600; font-size: 1.02rem; line-height: 1.45; }
+.codex-latin { font-size: 0.86rem; font-style: italic; opacity: 0.85; }
+.codex-card, .codex-poet { padding: 1.25rem 1.35rem; }
+.codex-title { font-size: clamp(1.35rem, 1.1rem + 1vw, 1.8rem); font-weight: 600; line-height: 1.4; color: var(--ink, var(--text)); }
+.codex-title-latin { margin: 0.25rem 0 0; font-style: italic; color: var(--muted); }
+.codex-years { font: 500 0.85rem/1 var(--font-mono); color: var(--muted); }
+.codex-ragas { display: grid; gap: 0.9rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.codex-ragas p { margin: 0 0 0.45rem; }
+.codex-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.1rem; }
+.codex-reader { margin-top: 1.25rem; padding: 0.9rem; }
+.codex-reader header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.7rem; }
+.codex-reader header p { margin: 0; }
+.codex-reader iframe { display: block; width: 100%; height: min(78vh, 46rem); border: 1px solid var(--border); border-radius: 10px; background: #fff; }

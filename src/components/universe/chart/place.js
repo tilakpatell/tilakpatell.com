@@ -15,7 +15,7 @@
 // Pure: sector maths through lib/space/address.js.
 //
 // labelSize(name, fontPx) → [w, h]
-// placeMarks(view, marks, frame, { level, keep, pin, yields, over, cover, quiet, text, fontPx, scale, sides, avoid, levels, measure, height, obstacles, dot, gap }) → [{ id, mark, x, y, footX, footY, size, side, dx, dy, edge, depth, under }]
+// placeMarks(view, marks, frame, { level, keep, pin, yields, over, cover, quiet, text, fontPx, scale, sides, avoid, levels, measure, height, obstacles, dot, gap, radius }) → [{ id, mark, x, y, footX, footY, size, side, dx, dy, edge, depth, under }]
 //   keep: ids drawn whatever the level and range, pinned to the rim past
 //     it, and named first. pin: the same, but named at its own priority, so
 //     it never takes a kept one's room. avoid: the ships, [{ x, y, r }],
@@ -59,7 +59,7 @@ const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
 const SHIP_BOX = 14;
 
 export function placeMarks(view, marks, frame, opts = {}) {
-  const { level = levelOf(view.range), fontPx = 11, scale = 1, sides, avoid = [], levels = true, measure = null, height = null, obstacles = [], dot, gap, yields = null, over = null, cover = null, text = (mark) => mark.name ?? '' } = opts;
+  const { level = levelOf(view.range), fontPx = 11, scale = 1, sides, avoid = [], levels = true, measure = null, height = null, obstacles = [], dot, gap, radius = null, yields = null, over = null, cover = null, text = (mark) => mark.name ?? '' } = opts;
   const keep = new Set((opts.keep ?? []).filter(Boolean));
   const pin = new Set((opts.pin ?? []).filter(Boolean));
   const quiet = new Set(opts.quiet ?? []);
@@ -88,7 +88,8 @@ export function placeMarks(view, marks, frame, opts = {}) {
     ...(frame.shape === 'box' ? { box: { x0: 0, y0: 0, x1: frame.w * scale, y1: frame.h * scale } } : {}),
     ...(sides ? { sides } : {}),
   };
-  const item = (p, label = true) => ({ id: p.id, x: p.x * scale, y: p.y * scale, text: text(p.mark), ...(label ? {} : { label: false }) });
+  // (`radius(p)`: how far a mark is drawn from its middle, where that's more than a dot: its name stands clear of it)
+  const item = (p, label = true) => ({ id: p.id, x: p.x * scale, y: p.y * scale, text: text(p.mark), ...(radius ? { r: radius(p) * scale } : {}), ...(label ? {} : { label: false }) });
   // the names, highest priority first, clear of one another, of every dot and of the ship
   // (`hidden`: named marks given only the side a hover shows their name on)
   const name = (named, dots, more, hidden = []) => {
