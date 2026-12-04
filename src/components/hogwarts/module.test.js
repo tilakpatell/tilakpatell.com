@@ -228,6 +228,18 @@ describe('Hogwarts, the world module', () => {
     world.dispose();
   });
 
+  it('runs the ride on the wall’s time: ten frames a second is not half speed', async () => {
+    const rt = fakeRt(null);
+    const world = await hogwarts.create(rt, {});
+    world.attached();
+    const t0 = world.arrival.info().t;
+    // (the runtime's capped 0.05 s a frame, the wall's 0.1 s)
+    for (let i = 0; i <= 20; i++) world.step(0.05, snap(), 1000 + i * 100);
+    // (the first frame the runtime's own 0.05 s, then twenty of the wall's 0.1 s)
+    expect(world.arrival.info().t - t0).toBeCloseTo(2.05, 3);
+    world.dispose();
+  });
+
   it('walks round a wall as a row of stones', () => {
     const stones = solidsOf([{ kind: 'box', at: [0, 0], w: 10, d: 2, turn: 0 }, { kind: 'circle', at: [5, 5], r: 3 }]);
     expect(stones.at(-1)).toEqual({ at: [5, 5], r: 3 });

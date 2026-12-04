@@ -33,4 +33,17 @@ describe('the first-years up the platform', () => {
     expect(stood[0].stood).toBe(false);
     expect(stood[0].x).toBeCloseTo(10.6);
   });
+
+  it('walks the stair’s climbers up along z to the top and stands them there, the lead never falling back', () => {
+    const cs = Array.from({ length: 9 }, (_, i) => ({ z: i * 1.6, x: 0, v: 0.9 }));
+    let lead = Math.max(...cs.map((c) => c.z));
+    for (let t = 0; t < 20; t += 1 / 30) {
+      walkOn(cs, 1 / 30, 14, { key: 'z' });
+      const now = Math.max(...cs.map((c) => c.z));
+      expect(now).toBeGreaterThanOrEqual(lead - 1e-9);
+      lead = now;
+    }
+    expect(lead).toBeCloseTo(14);
+    expect(cs.every((c) => c.x === 0)).toBe(true);
+  });
 });

@@ -14,6 +14,7 @@
 //   canSkip(ride, arrived) → Enter may skip to the steps (once the arrival has been seen)
 //   skipRide(ride) → { ride, events }
 //   noInput() → seconds the whole arrival takes when nobody touches anything
+//   rideStep(dt, now, last) → the seconds a frame moves the ride on: the wall's, up to RIDE_STEP
 //   excused(was, { ended, room }) → whether the curfew lets you be: from the ride's end while you stay in the hall
 //
 // Events: { type: 'beat', id, part } as a beat opens; { type: 'line', who,
@@ -148,4 +149,16 @@ export function noInput() {
 export function excused(was, { ended = false, room = null } = {}) {
   if (room !== 'greatHall') return false;
   return was || ended;
+}
+
+// The ride on the wall's time. The runtime hands a frame at most 0.05 s (a
+// tab coming back mustn't leap), so on a machine drawing ten frames a second
+// the whole arrival ran at half speed, its lines and its cuts with it, while
+// the captions (the page's own timers) kept the wall's. A frame of the ride
+// is the wall's time since the last, up to RIDE_STEP: a long stall (a tab
+// away, a shader made) still doesn't leap.
+export const RIDE_STEP = 0.25;
+export function rideStep(dt, now, last) {
+  if (!Number.isFinite(now) || !Number.isFinite(last)) return dt;
+  return Math.min(RIDE_STEP, Math.max(dt, (now - last) / 1000));
 }

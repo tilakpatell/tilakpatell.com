@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASK_AT, ASK_WAIT, BEATS, END, PARTS, SKIP_TO, answerRide, canSkip, excused, newRide, noInput, rideAt, skipRide, stepRide } from './arrival';
+import { ASK_AT, ASK_WAIT, BEATS, END, PARTS, SKIP_TO, RIDE_STEP, answerRide, canSkip, excused, rideStep, newRide, noInput, rideAt, skipRide, stepRide } from './arrival';
 import { LINES } from './lines';
 import { hatPicks } from './sorting';
 
@@ -129,5 +129,20 @@ describe('the feast’s night', () => {
     expect(excused(true, { room: 'staircase' })).toBe(false);
     expect(excused(false, { room: 'greatHall' })).toBe(false);
     expect(excused(false, { ended: true, room: null })).toBe(false);
+  });
+});
+
+describe('the ride’s clock', () => {
+  it('goes at the wall’s pace on a slow machine, not the runtime’s capped frame', () => {
+    // (ten frames a second: the runtime says 0.05 s, the wall 0.1 s)
+    expect(rideStep(0.05, 1100, 1000)).toBeCloseTo(0.1);
+    // (sixty, or a hundred and twenty: the same as the frame)
+    expect(rideStep(1 / 60, 1016.67, 1000)).toBeCloseTo(1 / 60, 3);
+    expect(rideStep(1 / 120, 1008.33, 1000)).toBeCloseTo(1 / 120, 3);
+    // (a tab away, a shader made: no leap)
+    expect(rideStep(0.05, 9000, 1000)).toBe(RIDE_STEP);
+    // (the first frame, or a step with no time: the frame's own)
+    expect(rideStep(0.016, 1000, null)).toBe(0.016);
+    expect(rideStep(0.016, undefined, 1000)).toBe(0.016);
   });
 });

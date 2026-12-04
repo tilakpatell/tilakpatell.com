@@ -106,7 +106,7 @@ import { ROOM_ORIGIN as ROOM_AT, LOCAL, createRoomHost } from './rooms/host';
 import { createArrival } from './world/arrival';
 import { arrivalLater } from './arrivalLater';
 import { landsInArrival } from './rules/save';
-import { BEATS, PARTS, excused } from './rules/arrival';
+import { BEATS, PARTS, excused, rideStep } from './rules/arrival';
 import { createNight } from './play/night';
 import { createSchool } from './play/school';
 import { createNoticeBoard, noticesFor } from './world/noticeBoard';
@@ -434,6 +434,7 @@ export default {
     // the curfew where you are, and the watchers walking their rounds in the room you’re in
     let feasted = false; // (excused the curfew: the arrival's end, while you stay in the hall: rules/arrival.js)
     let riding = false;
+    let lastNow = null; // (the frame's time the runtime last handed the step)
     const nightWatch = (dt) => {
       const v = night.view();
       const s = rooms.room ? rooms.walker?.state : walker.state;
@@ -509,7 +510,10 @@ export default {
         camera.aspect = w / Math.max(1, h);
         camera.updateProjectionMatrix();
       },
-      step(dt, input) {
+      step(dt, input, now) {
+        // (the ride's frame on the wall's time, rules/arrival.js's rideStep)
+        const wall = rideStep(dt, now, lastNow);
+        lastNow = now;
         const pressed = (name) => (KEYS[name] ?? CLOAK_KEYS[name] ?? VIEW_KEYS[name] ?? []).some((c) => input?.pressed?.has?.(c));
         eyeNow = null;
         drawDt += dt;
@@ -522,8 +526,8 @@ export default {
         if (arrival.active) {
           riding = true;
           eyeNow = false;
-          arrival.step(dt, (name) => (name === 'skip' ? input?.pressed?.has?.('Enter') : pressed(name)));
-          if (!rooms.room) grounds.step(dt, { at: null, act: false, awake });
+          arrival.step(wall, (name) => (name === 'skip' ? input?.pressed?.has?.('Enter') : pressed(name)));
+          if (!rooms.room) grounds.step(wall, { at: null, act: false, awake });
           return;
         }
         // (inside a room: its walk and its life; Esc is the way out, back where you came in.

@@ -24,7 +24,7 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshLambertNodeMaterial } from 'three/webgpu';
 import { Fn, cameraPosition, dot, float, length, mat2, max, mix, normalize, positionWorld, pow, reflect, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { DROWNED, HALF, LAKE } from './terrain';
-import { mirrorDue, waterPoints, waterSeen } from '../rules/mirror';
+import { cutFrom, mirrorDue, waterPoints, waterSeen } from '../rules/mirror';
 
 export const REFLECTED = 2;
 export const SQUID_EVERY = 170; // s between the arm’s risings
@@ -247,6 +247,10 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
   const view = new THREE.Frustum();
   const viewM = new THREE.Matrix4();
   let frame = 0;
+  const eyePos = new THREE.Vector3();
+  const eyeDir = new THREE.Vector3();
+  const eyeNow = { at: [0, 0, 0], dir: [0, 0, -1] };
+  let eyeDrawn = null; // (where the eye was when the mirror was last drawn)
   let fresh = false;
   let mirroring = true;
   const drawn = { frames: 0, mirrors: 0 };
@@ -388,11 +392,15 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
       cam.updateMatrixWorld();
       view.setFromProjectionMatrix(viewM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
       const seen = water ? waterSeen(water, view.planes, { level: LAKE }) : true;
-      const due = mirrorDue(frame++, tier, seen, fresh);
+      // (the eye where it is now, and whether it has jumped since the picture kept was drawn: a cut)
+      eyeNow.at = cam.getWorldPosition(eyePos).toArray(eyeNow.at);
+      eyeNow.dir = cam.getWorldDirection(eyeDir).toArray(eyeNow.dir);
+      const due = mirrorDue(frame++, tier, seen, fresh && !cutFrom(eyeDrawn, eyeNow));
       fresh = seen;
       if (!due) return;
       drawn.mirrors += 1;
       mirror.draw(renderer, scene, cam);
+      eyeDrawn = { at: [...eyeNow.at], dir: [...eyeNow.dir] };
     },
     update(dt) {
       t += dt;

@@ -6,28 +6,30 @@
 // cut into Hagrid's close, which nobody may walk across) sends whoever is
 // past it back down the platform: only ever on a cut. Pure.
 //
-//   walkOn(walkers, dt, line, { gap }) → walkers, each { x, v } given a new x and `stood`
-//     (stood: at its place in the queue, not walking)
+//   walkOn(walkers, dt, line, { gap, key, back }) → walkers, each { [key], v } moved along `key` ('x' on
+//     the platform, 'z' up the stair: steps.js's climbers, who once went 44 m back down from the top
+//     in the stair's shot, and Hagrid, kept ahead of the first of them, back with them), and `stood`
+//     (at its place in the queue, not walking)
 
 export const GAP = 0.9; // m between one standing first-year and the next
 export const BACK = 50; // m a first-year past a line moved back goes down the platform
 
-export function walkOn(walkers, dt, line, { gap = GAP } = {}) {
-  for (const w of walkers) if (w.x > line + 1e-6) w.x -= BACK;
+export function walkOn(walkers, dt, line, { gap = GAP, key = 'x', back = BACK } = {}) {
+  for (const w of walkers) if (w[key] > line + 1e-6) w[key] -= back;
   // (the one furthest up first: each stops a gap behind the one in front)
-  const order = walkers.map((w, i) => i).sort((a, b) => walkers[b].x - walkers[a].x);
+  const order = walkers.map((w, i) => i).sort((a, b) => walkers[b][key] - walkers[a][key]);
   let front = line;
   for (const i of order) {
     const w = walkers[i];
-    const next = w.x + w.v * dt;
+    const next = w[key] + w.v * dt;
     if (next >= front) {
-      w.x = Math.max(w.x, front);
+      w[key] = Math.max(w[key], front);
       w.stood = true;
     } else {
-      w.x = next;
+      w[key] = next;
       w.stood = false;
     }
-    front = Math.min(front, w.x) - gap;
+    front = Math.min(front, w[key]) - gap;
   }
   return walkers;
 }
