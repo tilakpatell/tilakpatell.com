@@ -7,7 +7,7 @@
 // .webp; the world is booted with a save that has four spells found and the
 // first dark spell’s achievement, so the book has something in it.
 //
-//   node scripts/hogwarts-spellbook-shots.mjs [book|unlocks|page|found|club|places ...]
+//   node scripts/hogwarts-spellbook-shots.mjs [book|unlocks|page|found|club|places|clubroom ...]
 //
 // `places` (not in the default run): every room with a page in it gone into
 // once, the page looked at from a step and a half off, and the page's spot
@@ -26,7 +26,7 @@ import sharp from 'sharp';
 import { findChromium, launchArgs, angleFor } from './lib/chromium.mjs';
 
 const want = process.argv.slice(2);
-const shoot = (id) => (!want.length && id !== 'places') || want.includes(id);
+const shoot = (id) => (!want.length && id !== 'places' && id !== 'clubroom') || want.includes(id);
 const [vw, vh] = (process.env.VIEW ?? '1280x800').split('x').map(Number);
 const tier = process.env.TIER ?? 'high';
 const out = process.env.OUT ?? 'docs/superpowers/evidence/hogwarts';
@@ -124,6 +124,25 @@ try {
     await wait(380);
     await save('club-vinculum');
   }
+  if (shoot('clubroom')) {
+    // (the club in its own room: the Defence classroom's lesson door, then 1 for the first spell carried)
+    await page.evaluate(() => window.__HOGWARTS__.room('defence'));
+    await wait(3000);
+    const r = await page.evaluate(async () => {
+      const H = window.__HOGWARTS__;
+      const door = (H.world.rooms.room.doors ?? []).find((d) => d.id === 'duel');
+      door?.act?.();
+      await new Promise((res) => setTimeout(res, 4000));
+      H.cast('lumos');
+      await new Promise((res) => setTimeout(res, 300));
+      return { door: Boolean(door), lesson: H.lessons(), bolts: H.lessons()?.bolts ?? null };
+    });
+    console.log(`clubroom: ${JSON.stringify(r)}`);
+    await save('club-room');
+    await page.evaluate(() => window.__HOGWARTS__.world.out());
+    await wait(1000);
+  }
+
   if (shoot('places')) {
     const tiles = [];
     const tile = async (name) => tiles.push({ name, png: await page.screenshot() });

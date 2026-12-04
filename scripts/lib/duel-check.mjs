@@ -2,7 +2,7 @@
 // Two students duelling at Hogwarts, in two browsers (online-check.mjs
 // --duel; docs/superpowers/specs/2026-12-03-hogwarts-spellbook-and-duels-
 // design.md §2): both sorted and on the lawn five metres apart, facing; Alpha
-// opens Play from the party's dialog and challenges Bravo; Bravo accepts from
+// opens Play from the Menu's "Duel a student near you" and challenges Bravo; Bravo accepts from
 // the notice; they duel, Alpha firing and Bravo shielding now and then, until
 // one has two rounds; both must read the same result, mirrored, and each
 // spellbook must have it in its record. OUT has a picture from each side
@@ -27,8 +27,9 @@ export async function duelCheck({ a, b, base, check, waitFor, out }) {
   await b.evaluate(() => window.__HOGWARTS__.place(196, -9, 0));
   const near = await waitFor(() => a.evaluate(() => (window.__HOGWARTS_DUEL__?.()?.view?.near ?? []).find((p) => p.name === 'Bravo') ?? null), 180000, 'Alpha sees Bravo near');
   check(Boolean(near) && near.d < 12, `Alpha sees Bravo near enough to challenge (${near?.d} m)`);
-  // Alpha: Play, in the party's dialog, then Challenge on Bravo's row
-  await a.evaluate(() => window.dispatchEvent(new CustomEvent('tp:party', { detail: { tab: 'play' } })));
+  // Alpha: the Menu's "Duel a student near you" (Play, in the party's dialog), then Challenge on Bravo's row
+  await press(a.locator('.hogwarts-menu .hud-btn'));
+  await press(a.getByRole('button', { name: 'Duel a student near you' }));
   const row = a.locator('.party-dialog .party-row', { hasText: 'Bravo' }).locator('button', { hasText: /^(Challenge|Again)$/ });
   await row.waitFor({ timeout: 60000 });
   await press(row);
