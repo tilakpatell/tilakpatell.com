@@ -5,7 +5,7 @@ import { useEconomy } from '../EconomyProvider';
 import { harvestRow } from '../market/harvest';
 import { coreOf } from '../ships/tiers';
 
-// A landed world's harvest, for the flight page (pages/Fly.jsx) while you walk
+// A landed world's harvest, for the planet flight's page while you walk
 // a generated planet you dove into from the universe: market/harvest.js's
 // harvestRow into the crew's hold, the one market's, its presses counted this
 // visit as the orbit's are, so a planet worked out from orbit is worked out on
