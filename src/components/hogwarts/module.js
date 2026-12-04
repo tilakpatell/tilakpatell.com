@@ -260,21 +260,6 @@ export default {
     const boardWalls = board.solids ?? [];
     board.set(school.view());
 
-    // the night half (Lane F, play/night.js): the castle’s people on their days
-    // for the Marauder’s Map, on the grounds’ clock and the term’s week; the
-    // grounds’ frame is the Map’s (rules/places.js), so the walk is read as it is
-    const night = createNight({
-      timeOf: hours,
-      weekOf: () => school.week,
-      // (in a room, its walk in its own frame turned onto the Map's: rules/paths.js's ROOM_FRAMES)
-      me: () => {
-        const inRoom = Boolean(rooms.room && rooms.walker);
-        const w = inRoom ? rooms.walker.state : walker.state;
-        const [x, z] = inRoom ? fromRoom(rooms.id, rooms.frame([w.x, w.z])) : [w.x, w.z];
-        return { x, z, yaw: w.yaw + (inRoom ? frameYaw(rooms.id) : 0), moving: w.speed > 0.3, inside: inRoom ? rooms.id : null };
-      },
-    });
-
     // the broom, and Quidditch on it; their motes and the Snitch's glint in a
     // pool of their own (the wand's is busy with its own sparks)
     const air = createCards({ count: 400, parent: scene });
@@ -284,6 +269,27 @@ export default {
     const said = createSaid({ rt, camera, tell });
     const pitchAt = placeById('pitch').at;
     const quidditch = createQuidditch({ rt, scene, camera, house, broom, cards: air, feel, tier, tell, said, pitch: grounds.pitch ?? null, stage: { at: [pitchAt[0], grounds.groundAt(pitchAt[0], pitchAt[1]) + 0.15, pitchAt[1]], yaw: 0 } });
+
+    // the night half (Lane F, play/night.js): the castle’s people on their days
+    // for the Marauder’s Map, on the grounds’ clock and the term’s week; the
+    // grounds’ frame is the Map’s (rules/places.js), so the walk is read as it is
+    const night = createNight({
+      timeOf: hours,
+      weekOf: () => school.week,
+      // (in a room, its walk in its own frame turned onto the Map's: rules/paths.js's ROOM_FRAMES)
+      me: () => {
+        const rider = quidditch.rider ?? broom.rider;
+        if (rider && !rooms.room) {
+          // The broom faces +z at zero yaw, the walker faces −z.
+          return { x: rider.p[0], z: rider.p[2], yaw: rider.yaw - Math.PI, moving: rider.spd > 0.3 };
+        }
+        const inRoom = Boolean(rooms.room && rooms.walker);
+        const w = inRoom ? rooms.walker.state : walker.state;
+        const [x, z] = inRoom ? fromRoom(rooms.id, rooms.frame([w.x, w.z])) : [w.x, w.z];
+        return { x, z, yaw: w.yaw + (inRoom ? frameYaw(rooms.id) : 0), moving: w.speed > 0.3, inside: inRoom ? rooms.id : null };
+      },
+    });
+
     // (flying wherever you like, play/air.js: the broom on the lawn and where it lies when you land, your own on B
     // once the lesson’s flown, the rings and the hats)
     const flight = createFlight({ rt, scene, house, broom, wand, walker, school, tell, space, floorAt, cards: air, inside: () => Boolean(rooms.room), reduced });

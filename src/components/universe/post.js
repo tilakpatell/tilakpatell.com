@@ -86,8 +86,8 @@
 // most (`top`: the budget's least and the visitor's render resolution, over
 // a canvas of the screen's own pixels, module.js's `canvas: 'screen'`), and
 // the pace's steps come off that. Sharper than the canvas, the last pass
-// folds it down as it reads it. Softer, the grade is worked out at the
-// scene's size into an 8-bit picture and brought up to the canvas by FSR 1
+// averages source-pixel coverage in the universe map. Softer, the grade is
+// worked out at the scene's size into an 8-bit picture and brought up by FSR 1
 // (AMD's FidelityFX Super Resolution, GPUOpen, MIT): EASU, a Lanczos kernel
 // stretched along the edge it finds, so edges come up as edges rather than
 // stairs, and RCAS, a sharpen limited by each pixel's own contrast, which
@@ -159,7 +159,7 @@ export const toe = (l, lo, hi) => (hi > 0 ? l * smooth(lo, hi, l) : l);
 // whole and the middle untouched at any shape of screen
 export const edgeWeight = ([u, v], aspect) => smooth(0.55, 1, Math.hypot((u - 0.5) * aspect, v - 0.5) / (0.5 * Math.hypot(aspect, 1)));
 
-export const aberrationFor = ({ rush = 0, hit = 0, tier = 'high' } = {}) => (tier === 'low' ? 0 : 0.0006 + 0.0054 * rush + 0.0034 * hit);
+export const aberrationFor = ({ rush = 0, hit = 0, tier = 'high', base = 0.0006 } = {}) => (tier === 'low' ? 0 : base + 0.0054 * rush + 0.0034 * hit);
 
 // The finish's numbers (`upscale`): lib/three/finish.js, shared with the
 // galaxy's node twin, which can't reach this file's GLSL
@@ -392,6 +392,7 @@ const FINAL = {
     uToe: { value: new THREE.Vector2(0, 0) },
     uDefocus: { value: 0 },
     uTexel: { value: new THREE.Vector2(1, 1) }, // (a pixel of what's read, as uv)
+    uFoldTexel: { value: new THREE.Vector2() }, // (a canvas pixel, when folding the map down)
     // a game's grading LUT (lib/three/gameLut.js), over the finished colour
     // as the game grades its own: off (mix 0) unless a world has one
     tLut: { value: null },
@@ -411,6 +412,7 @@ const FINAL = {
     uniform vec2 uFrame;
     uniform float uNoiseSize, uGrain, uAberration, uExposure;
     uniform vec2 uToe, uTexel;
+    uniform vec2 uFoldTexel;
     uniform float uDefocus;
     uniform highp sampler3D tLut;
     uniform float uLutSize, uLutMix;
@@ -429,6 +431,27 @@ const FINAL = {
       return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
     }
     vec3 scene(vec2 uv) { return finite(texture2D(tDiffuse, uv).rgb); }
+    #ifdef UNIVERSE_FOLD
+    // A fractional supersample can cover three texels per axis. Combine the
+    // first two with hardware filtering, then blend in the third texel
+    // using its area. This keeps thin details steady as they cross pixels.
+    vec3 foldScene(vec2 uv) {
+      vec2 size = vec2(textureSize(tDiffuse, 0));
+      vec2 width = clamp(size * uFoldTexel, 1.0, 2.0);
+      vec2 start = uv * size - 0.5 * width;
+      vec2 cell = floor(start);
+      vec2 first = 1.0 - fract(start);
+      vec2 second = min(width - first, 1.0);
+      vec2 last = max(width - first - second, 0.0) / width;
+      vec2 near = (cell + 0.5 + second / (first + second)) / size;
+      vec2 far = (cell + 2.5) / size;
+      vec3 nearNear = scene(near);
+      if (last.x + last.y < 0.001) return nearNear;
+      vec3 nearRow = mix(nearNear, scene(vec2(far.x, near.y)), last.x);
+      vec3 farRow = mix(scene(vec2(near.x, far.y)), scene(far), last.x);
+      return mix(nearRow, farRow, last.y);
+    }
+    #endif
     // how far off what's drawn at uv is, along the view
     float depthAt(vec2 uv) {
       float d = texture2D(tDepth, uv).x;
@@ -453,7 +476,11 @@ const FINAL = {
         if (depthAt(bent) > uLensMore.x) uv = bent;
         if (uLensMore.z > 0.0) shadow = smoothstep(uLensMore.z * 0.96, uLensMore.z, r);
       }
+      #ifdef UNIVERSE_FOLD
+      vec3 lin = (uFoldTexel.x > 0.0 ? foldScene(uv) : scene(uv)) * shadow;
+      #else
       vec3 lin = scene(uv) * shadow;
+      #endif
       if (uAberration > 0.0) {
         // red and blue read a little apart, out from the middle, nothing at it
         vec2 q0 = uv - 0.5;
@@ -573,6 +600,8 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   }
   composer.addPass(bloom);
   const grade = upscale ? new FinishPass(FINAL) : new ShaderPass(FINAL);
+  const coverageResolve = upscale && CH;
+  if (coverageResolve) grade.material.defines.UNIVERSE_FOLD = 1;
   composer.addPass(grade);
   // (a smaller tile on a small screen: made once, in a few ms rather than tens)
   const noiseSize = small ? 32 : 64;
@@ -608,11 +637,17 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   let frame = 0;
   let level = 0; // lib/three/pace's step
   let aberrationWant = 0;
-  let defocusWant = 0;
   let houseGrade = null; // (the house's contrast and saturation, while a game's LUT stands in)
 
   let on = true;
   let glow = true; // bloom, until lite() takes it off
+  let glowAmount = 1;
+  let flareScale = 1;
+  const syncBloom = () => {
+    const scale = glowAmount * flareScale;
+    if (CH) bloom.scale = scale;
+    else bloom.strength = BLOOM.strength * scale;
+  };
   let folding = true; // the finish brings a softer scene up to the canvas (upscale), until lite({ fold: false })
   let sharp = 1; // a share of the renderer's pixel ratio the passes are drawn at
   // what the passes were last sized for: the scene's size and sharpness, and the canvas's drawing
@@ -620,6 +655,12 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   // first frame, the canvas's own 300 × 150 till then, with nothing else changed)
   const at = { w: 0, h: 0, ratio: 0, full: 0, bw: 0, bh: 0 };
   const buffer = new THREE.Vector2();
+  const setFolding = (want) => {
+    if (want === folding) return;
+    folding = want;
+    if (!want) dropUp();
+    at.w = -1;
+  };
   return {
     get on() {
       return on;
@@ -677,6 +718,8 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
         if (knee && bright) bright.uniforms.uStep.value.set(0.25 / bw, 0.25 / bh);
         grade.uniforms.uAspect.value = w / h;
         grade.uniforms.uTexel.value.set(1 / Math.max(1, w * ratio), 1 / Math.max(1, h * ratio));
+        const fold = coverageResolve && upscaling(full, ratio) && buffer.x > 0 && buffer.y > 0;
+        grade.uniforms.uFoldTexel.value.set(fold ? 1 / buffer.x : 0, fold ? 1 / buffer.y : 0);
         // brought up to the canvas (FSR 1) when it's sharper than the scene:
         // the grade's picture at the scene's size, EASU's at the canvas's
         if (upscale && folding && upscaling(ratio, full)) {
@@ -733,7 +776,8 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       },
       set strength(v) {
         BLOOM.strength = v;
-        if (glow) bloom.strength = v;
+        if (CH || glow) bloom.strength = v;
+        if (glow) syncBloom();
       },
       get radius() {
         return bloom.radius;
@@ -746,9 +790,13 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     // the base, k no more than the bloom's flareMax
     flare(k) {
       if (!glow) return;
-      const m = Math.min(k, BLOOM.flareMax ?? Infinity);
-      if (CH) bloom.scale = m;
-      else bloom.strength = BLOOM.strength * m;
+      flareScale = Math.min(k, BLOOM.flareMax ?? Infinity);
+      syncBloom();
+    },
+    // Scale both glare and veil independently of brief flashes.
+    bloomAmount(amount) {
+      glowAmount = Number.isFinite(amount) ? Math.max(0, amount) : 1;
+      if (glow) syncBloom();
     },
     // the boost's rush, 0…1, out from (x, y) on the canvas (0…1, y up)
     rush(k, x = 0.5, y = 0.5) {
@@ -804,16 +852,14 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     contrast(k) {
       grade.uniforms.uContrast.value = k;
     },
-    // the soft edge, 0…1 (0 by default), held at none from pace step 3
+    // the optional soft edge, 0…1
     defocus(k) {
-      defocusWant = k;
-      grade.uniforms.uDefocus.value = level >= 3 ? 0 : k;
+      grade.uniforms.uDefocus.value = k;
     },
     // lib/three/pace's step: what's dropped as frames run long, and back
     setLevel(l) {
       level = l;
       grade.uniforms.uAberration.value = level >= 3 ? 0 : aberrationWant;
-      grade.uniforms.uDefocus.value = level >= 3 ? 0 : defocusWant;
     },
     // whether the scene's sun flare is wanted at this pace
     get flareOn() {
@@ -843,11 +889,10 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       // (fold: false, and the finish's bring-up goes too, its two passes:
       // the grade draws the scene up to the canvas as it is, softer; the
       // universe map's floor, where only the grade is kept)
-      if (!fold && folding) {
-        folding = false;
-        dropUp();
-        at.w = -1; // (sized again at the next frame, and the bring-up left off)
-      }
+      if (!fold) setFolding(false);
+    },
+    restoreUpscaling() {
+      setFolding(true);
     },
     // the bloom off and back on (the visitor's video settings); lite() is
     // this, off
@@ -855,7 +900,8 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       glow = Boolean(want);
       bloom.enabled = glow;
       bloom.strength = BLOOM.strength;
-      if (CH) bloom.scale = 1;
+      flareScale = 1;
+      syncBloom();
     },
     // the most samples a pixel the finish multisamples with (the visitor's
     // video settings; Infinity: as samplesAt has it), taken at the next frame

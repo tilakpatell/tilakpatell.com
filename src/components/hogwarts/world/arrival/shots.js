@@ -92,8 +92,8 @@ export function routeOf(points, step = 1) {
 // (a cut between beats lets them jump on: the films’ crossing is a few shots)
 const BOATS = {
   path: [0, 0],
-  pushoff: [4, 12], // (from a boat’s length out: at the route’s very start the strand shelves and the hull sat in it)
-  glide: [12, 78],
+  pushoff: [0, 16],
+  glide: [16, 78],
   castle: [86, 218],
   squid: [226, 276],
   cliff: [372, 462],
@@ -103,12 +103,15 @@ const BOATS = {
 // crossing the last beat’s metres ran off the route’s end, and the camera sat in the crag)
 const REF = routeOf(ANCHORS_A.route).length;
 export const along = (m, route) => (route ? (m * route.length) / REF : m);
+// The jetty shelves into the lake. Leave room for a whole hull beyond the strand.
+export const LAUNCH = 15;
 export function boatsAt(beat, k, route = null) {
   const b = BOATS[beat];
   if (!b) return beat === 'station' || beat === 'hagrid' || beat === 'platform' ? 0 : Infinity;
   // (the push off gathers way; the rest glide at an even pace)
   const e = beat === 'pushoff' ? ease(k) * 0.6 + k * 0.4 : k;
-  return along(lerp(b[0], b[1], e), route);
+  const metres = (m) => LAUNCH + (m / REF) * ((route?.length ?? REF) - LAUNCH);
+  return metres(lerp(b[0], b[1], e));
 }
 
 export function moonFor(from, top, lift = 0.07) {

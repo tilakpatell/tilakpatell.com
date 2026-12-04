@@ -15,6 +15,8 @@
 import { presetValues } from './video.js';
 
 const GRAIN = { off: 0, low: 0.5, full: 1 };
+const BLUR = { off: 0, low: 0.4, full: 1 };
+const BLOOM = { off: 0, low: 0.5, normal: 1, high: 1.3 };
 
 export function fromVideo(values, level = 'high') {
   const row = presetValues(level);
@@ -25,5 +27,20 @@ export function fromVideo(values, level = 'high') {
     aberration: turned('aberration') && values.aberration === 'off' ? 0 : 1,
     bloom: !(turned('bloom') && values.bloom === 'off'),
     samples: Number.isFinite(samples) ? samples : Infinity,
+  };
+}
+
+// The Universe's controls use the same defaults at every quality level.
+export function universeVideo(values, level) {
+  const shared = fromVideo(values, level);
+  const bloomAmount = BLOOM[values?.universeBloom] ?? 1;
+  return {
+    ...shared,
+    grain: 0.6 * (GRAIN[values?.filmGrain] ?? shared.grain),
+    bloom: shared.bloom && bloomAmount > 0,
+    bloomAmount,
+    fixedResolution: values?.universeResolution === 'fixed',
+    flightBlur: BLUR[values?.universeBlur] ?? 0,
+    cornerBlur: BLUR[values?.universeDefocus] ?? 0,
   };
 }
