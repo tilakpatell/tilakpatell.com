@@ -12,6 +12,7 @@
 // Everything is in `parent`'s space (the map's).
 
 import * as THREE from 'three';
+import { boltGeometry, boltMaterials } from '../../lib/three/bolts';
 import { knock } from '../../lib/combat/contact';
 import { createFleet } from './glbFleet';
 import { FACTIONS, HUNTER_KINDS, LASER, hasTrait } from './hunterRules';
@@ -26,8 +27,8 @@ export function createSkirmishes(parent, { fleet = createFleet(), solids = [], r
   const pool = {}; // kind → models not in use
   const shown = new Map(); // a thing (a hunter, a wingman, the freighter) → its model
   const look = new THREE.Vector3();
-  const geo = new THREE.CylinderGeometry(0.009, 0.009, LASER.length, 5).rotateX(Math.PI / 2);
-  const additive = (c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(...c), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const geo = boltGeometry(0.009, LASER.length); // (lib/three/bolts: a hot core in its own glow)
+  const additive = (c) => boltMaterials(new THREE.Color(...c));
   const factionMats = Object.fromEntries(Object.entries(FACTIONS).map(([id, f]) => [id, additive(f.laser)]));
   const boltMats = Object.fromEntries(Object.entries(BOLT).map(([k, c]) => [k, additive(c)]));
   const beamsFor = (list) =>
@@ -187,7 +188,7 @@ export function createSkirmishes(parent, { fleet = createFleet(), solids = [], r
       this.clear();
       for (const list of Object.values(pool)) for (const m of list) m.dispose();
       geo.dispose();
-      for (const m of [...Object.values(factionMats), ...Object.values(boltMats)]) m.dispose();
+      for (const m of [...Object.values(factionMats), ...Object.values(boltMats)].flat()) m.dispose();
       for (const m of [...laserBeams, ...shotBeams, ...boltBeams]) m.removeFromParent();
     },
   };
