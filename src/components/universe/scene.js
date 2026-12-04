@@ -137,6 +137,7 @@ import { distanceOf } from './market/areas';
 import { harvest } from './market/harvest';
 import { DEAL, cacheYield, dealAt } from './market/events';
 import { regenOf, wearAfter } from './ships/repairs';
+import { dockFee, holdWorth, payout } from './market/sinks';
 import { EXPLORE, FOOT_WORDS, HOLD, MARKET, SHIP_NAMES, SIGNS, THINGS } from './words';
 import { GOODS } from './market/goods';
 import { MINED_OUT, WORKS, yieldOf } from './market/yields';
@@ -875,6 +876,14 @@ export async function create(canvas, ctx) {
     if (!pod) return;
     hold.lots.splice(0, hold.lots.length, ...keep);
     props.market.setPod(pod);
+    // (an insured hold: the insurer pays a share of what went into the pod, market/sinks.js)
+    if (props.wallet && props.market.insuredOf(state.kind) > 0) {
+      const back = payout(props.market.claim(state.kind), holdWorth(pod.lots));
+      if (back > 0) {
+        props.wallet.credit(back, 'insurance');
+        state.note = { text: HOLD.insuredPaid(back), until: wall() + 5 };
+      }
+    }
     showPod();
     emit({ type: 'pod', at: pod.at });
   };
@@ -908,6 +917,15 @@ export async function create(canvas, ctx) {
     const r = scanSweep({ sectors: expanse.sectors().values(), at: [state.ship.x, state.ship.y, state.ship.z], reach: state.core?.scanReach ?? 10000, t: state.spaceT, record: props.record, rowAt, areaOf });
     state.note = { text: EXPLORE.scanned(r), until: wall() + 3.5 };
     emit({ type: 'scan', reach: state.core?.scanReach ?? 10000, every, ...r });
+  };
+  // a busy market's docking fee (market/sinks.js), said after whatever the dock said already
+  const chargeDock = (id) => {
+    const wallet = props.wallet;
+    const fee = dockFee(id, state.tiers);
+    if (!wallet || !fee) return;
+    const said = wallet.credits >= fee && wallet.spend(fee) ? HOLD.dockFee(fee) : HOLD.dockWaived;
+    const before = state.note && state.note.until > wall() ? `${state.note.text} · ` : '';
+    state.note = { text: `${before}${said}`, until: wall() + 4 };
   };
   const sellData = (stationId) => {
     const wallet = props.wallet;
@@ -4553,7 +4571,7 @@ export async function create(canvas, ctx) {
         }
         emit({ type: 'arrive', id: now });
         // (a hand-made place that keeps a market: the data bank sold, the hold checked, as at a station's dock)
-        if (placeMarket(now)) (sellData(now), checkHold(now));
+        if (placeMarket(now)) (sellData(now), checkHold(now), chargeDock(now));
         // (the spacedock at the projects station: the Shipyard's door, once an approach)
         if (now === 'projects' && !onFoot()) state.note = { text: 'Dock at the shipyard (H)', until: wall() + 3 };
         law?.arrive(props.wallet ?? null); // (a bounty on your head paid off here, out of the wallet)
