@@ -126,14 +126,23 @@ try {
   });
   if (await until(page, () => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).count('alloys') > 0, null, 60000)) pass(`the lab refined: ${JSON.stringify(await held(page))}`);
   else fail(`no alloys from the lab: ${JSON.stringify(await held(page))}`);
-  // shot down: the pod
+  // shot down: the pod, and (the hold insured first, market/sinks.js) the insurer's share of it
   const before = await held(page);
+  await until(page, () => Boolean(window.__universeDebug.economy), null, 60000);
+  const cover = await page.evaluate(() => {
+    const d = window.__universeDebug;
+    d.market().insure('rv', 500);
+    return { credits: d.economy.credits };
+  });
   await page.evaluate(() => window.__universeDebug.hurt(9999));
   if (await until(page, () => Boolean(window.__universeDebug.market().pod()), null, 30000)) {
     const pod = await page.evaluate(() => window.__universeDebug.market().pod());
     const left = await held(page);
     if (left.length === 0 && pod.lots.length) pass(`shot down: the hold's ${before.map((g) => `${g.n} ${g.id}`).join(', ')} in a pod`);
     else fail(`after going down the hold has ${JSON.stringify(left)}, the pod ${JSON.stringify(pod)}`);
+    const paid = await page.evaluate(() => ({ credits: window.__universeDebug.economy.credits, insured: window.__universeDebug.market().insuredOf('rv') }));
+    if (paid.credits > cover.credits && paid.insured === 0) pass(`the insurer paid ${paid.credits - cover.credits} ¢ for the hold lost`);
+    else fail(`the insurance: ${JSON.stringify({ cover, paid })}`);
   } else fail('no pod after going down');
   await until(page, () => !window.__universeDebug.state.crash && window.__universeDebug.state.ship, null, 60000);
   await page.evaluate(() => {
