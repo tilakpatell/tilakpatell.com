@@ -1021,6 +1021,7 @@ The second half of `docs/superpowers/specs/2026-12-03-hogwarts-spellbook-and-due
 - Alpha’s side: the objective with the round, the score and the keys (the three carried spells on 1, 2 and 3), “Duelling” over Bravo, and Alpha’s Vinculum, its two green strands, reaching him. ![](duel-Alpha.webp)
 - Bravo’s side, a moment later: the round has gone to Alpha (the toast and the score), and Bravo’s own Vinculum, cast during the pause between rounds, was refused, as the rules say. ![](duel-Bravo.webp)
 - Over, on Alpha’s side. ![](duel-over-Alpha.webp)
+- The duelling club in its own room since the staff’s lessons moved indoors (the Defence classroom’s “Take your place for · The duelling club”), the spells carried on 1, 2 and 3 in the objective and a Vinculum on its way to Malfoy (`node scripts/hogwarts-spellbook-shots.mjs clubroom`). ![](club-room.webp)
 
 What it costs: a bolt is one draw while it flies (the club’s bolt), its trail in the spark pool the world already has. Nothing else is added, outdoors or in a room. The duel’s code is in Hogwarts’ chunk and the pack’s (the pack’s rules load with the site’s online code, as every pack’s do).
 

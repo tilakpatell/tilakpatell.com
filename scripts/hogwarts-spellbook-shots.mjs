@@ -130,7 +130,7 @@ try {
     await wait(3000);
     const r = await page.evaluate(async () => {
       const H = window.__HOGWARTS__;
-      const door = (H.world.rooms.room.doors ?? []).find((d) => d.id === 'duel');
+      const door = (H.world.rooms.room.doors ?? []).find((d) => d.id === 'lesson:duel');
       door?.act?.();
       await new Promise((res) => setTimeout(res, 4000));
       H.cast('lumos');
