@@ -15,10 +15,19 @@
 //   DUEL, newDuel({ seed, foe }), stepDuel(duel, input, dt) → duel (events
 //   in duel.ev), result(duel), duelBot(duel) → input, FOE_LINES
 //
-// Input, this step only: { cast: 'expelliarmus' | 'stupefy' | 'protego' }.
+// Input, this step only: { cast: 'expelliarmus' | 'stupefy' | 'protego' |
+// a found spell you carry }. The found spells (rules/grimoire.js) do in a
+// duel what rules/arts.js says, the same for the club and for a duel
+// between players: a bind, a hush, a broken shield, a ward, a backfire, a
+// price in points (the 'price' event: the lesson takes them). The foe reads
+// what he can: he can’t see Nocticula coming, and shields a Larvaris as he
+// would the Stupefy it looks like.
+//
+//   newDuel({ seed, carry: [found ids on your keys], night })
 
 import { seeded } from '../../../lib/seeded';
-import { SHIELD, spellById } from './spells';
+import { SHIELD } from './spells';
+import { artOf, backfires, cast as castArt, guard, lands, reach, side as freshSide, why } from './arts';
 
 export const DUEL = {
   gap: 10, // metres down the platform
@@ -51,11 +60,11 @@ export const FOE_LINES = {
   youWin: 'Next time I won’t be holding back.',
 };
 
-const side = () => ({ ready: {}, shield: null });
+const side = freshSide;
 
-export function newDuel({ seed = 1 } = {}) {
+export function newDuel({ seed = 1, carry = [], night = false } = {}) {
   const r = seeded(seed * 104729 + 7);
-  return { t: 0, round: 1, wins: { you: 0, foe: 0 }, you: side(), foe: { ...side(), next: 1.5 + r(), windup: null, guard: null }, bolts: [], pause: 0, over: false, winner: null, rand: Math.floor(r() * 2 ** 31), ev: [{ type: 'line', who: 'foe', text: FOE_LINES.start }] };
+  return { t: 0, seed, round: 1, wins: { you: 0, foe: 0 }, carry: { you: [...carry], foe: [] }, night: Boolean(night), casts: { you: 0, foe: 0 }, darkLanded: false, you: side(), foe: { ...side(), next: 1.5 + r(), windup: null, guard: null }, bolts: [], pause: 0, over: false, winner: null, rand: Math.floor(r() * 2 ** 31), ev: [{ type: 'line', who: 'foe', text: FOE_LINES.start }] };
 }
 
 function roll(d) {
@@ -67,15 +76,29 @@ function roll(d) {
 const between = (d, [a, b]) => a + (b - a) * roll(d);
 
 const readyIn = (s, id, t) => Math.max(0, (s.ready[id] ?? 0) - t);
-const shieldAt = (s, t) => (s.shield == null || t < s.shield || t >= s.shield + SHIELD.up ? null : t - s.shield < SHIELD.beat ? 'beat' : 'up');
+const shieldAt = (s, t) => guard(s, t) && guard(s, t) !== 'mirror' && guard(s, t) !== 'wall';
+const other = (who) => (who === 'you' ? 'foe' : 'you');
 
-// a duellist casts, if the spell is ready: a bolt, or the shield
-function cast(d, who, id, cooldown = spellById(id).cooldown) {
+// a duellist casts, if they may (rules/arts.js): a bolt, a shield, a ward;
+// the foe’s Protego comes back at its own pace (`cooldown`)
+function cast(d, who, id, cooldown = null) {
   const s = d[who];
-  if (readyIn(s, id, d.t) > 0) return false;
-  d[who] = { ...s, ready: { ...s.ready, [id]: d.t + cooldown }, ...(id === 'protego' ? { shield: d.t } : {}) };
-  if (id !== 'protego') d.bolts.push({ spell: id, x: who === 'you' ? DUEL.reach : DUEL.gap - DUEL.reach, dir: who === 'you' ? 1 : -1, owner: who, back: false });
+  if (why(s, id, d.t, { carry: d.carry?.[who] ?? [] })) return false;
+  const i = (d.casts?.[who] ?? 0) + 1;
+  d.casts = { ...(d.casts ?? { you: 0, foe: 0 }), [who]: i };
+  const r = castArt(s, id, d.t, { night: d.night });
+  d[who] = cooldown != null ? { ...r.side, ready: { ...r.side.ready, [id]: d.t + cooldown } } : r.side;
   d.ev.push({ type: 'cast', who, spell: id });
+  if (r.price.points) d.ev.push({ type: 'price', who, spell: id, points: r.price.points });
+  if (r.fizzle) {
+    d.ev.push({ type: 'fizzle', who, spell: id });
+    return true;
+  }
+  if (r.bolt && backfires(d.seed ?? 1, who, i, id)) {
+    d.ev.push({ type: 'backfire', who, spell: id });
+    return 'backfire';
+  }
+  if (r.bolt) d.bolts.push({ spell: id, x: who === 'you' ? DUEL.reach : DUEL.gap - DUEL.reach, dir: who === 'you' ? 1 : -1, owner: who, back: false });
   return true;
 }
 
@@ -90,11 +113,13 @@ export function stepDuel(d0, input = {}, dt) {
   const skill = FOE[d.round - 1] ?? FOE[FOE.length - 1];
 
   // you
-  if (input.cast && CASTS.includes(input.cast)) cast(d, 'you', input.cast);
+  if (input.cast && (CASTS.includes(input.cast) || d.carry?.you?.includes(input.cast)) && cast(d, 'you', input.cast) === 'backfire') return endRound(d, 'foe', input.cast);
 
   // the foe: a cast wound up and let go; a shield for a bolt coming at it
   let foe = { ...d.foe };
   d.foe = foe;
+  // (bound or hushed, his wand is down: a cast wound up is let go of)
+  if (foe.windup && (d.t < foe.bound || d.t < foe.hushed)) foe.windup = null;
   if (foe.windup && d.t >= foe.windup.at) {
     const id = foe.windup.spell;
     foe.windup = null;
@@ -111,10 +136,12 @@ export function stepDuel(d0, input = {}, dt) {
   for (const b of d.bolts) {
     if (b.dir !== 1 || b.seen) continue;
     b.seen = true;
+    // (Nocticula has no light: he never sees it go)
+    if (artOf(b.spell)?.duel?.unseen) continue;
     b.dodged = roll(d) < skill.dodge;
     if (roll(d) < skill.guard) {
       const react = between(d, skill.react);
-      const arrives = d.t + (DUEL.gap - DUEL.reach - b.x) / spellById(b.spell).bolt.speed;
+      const arrives = d.t + (DUEL.gap - DUEL.reach - b.x) / artOf(b.spell).bolt.speed;
       const at = arrives - react;
       if (!foe.guard || at < foe.guard) foe.guard = at;
     }
@@ -127,7 +154,7 @@ export function stepDuel(d0, input = {}, dt) {
   // the bolts fly and land
   const out = [];
   for (const b0 of d.bolts) {
-    const speed = spellById(b0.spell).bolt.speed;
+    const speed = artOf(b0.spell).bolt.speed;
     const b = { ...b0, x: b0.x + b0.dir * speed * dt };
     const target = b.dir === 1 ? 'foe' : 'you';
     const at = b.dir === 1 ? DUEL.gap - DUEL.reach : DUEL.reach;
@@ -135,17 +162,26 @@ export function stepDuel(d0, input = {}, dt) {
       out.push(b);
       continue;
     }
-    const shield = shieldAt(d[target], d.t);
-    if (shield === 'beat') {
-      // thrown back along its line, the thrower’s now
-      out.push({ ...b, x: at, dir: -b.dir, owner: target, back: true, seen: false });
-      d.ev.push({ type: 'back', by: target, spell: b.spell });
-    } else if (shield) d.ev.push({ type: 'blocked', by: target, spell: b.spell });
-    else if (target === 'foe' && b.dodged) d.ev.push({ type: 'dodged', by: target, spell: b.spell });
-    else {
-      d.ev.push({ type: 'hit', on: target, spell: b.spell });
-      return endRound(d, b.spell === 'expelliarmus' ? b.owner : target === 'you' ? 'foe' : 'you', b.spell);
+    const met = reach(d[target], b, d.t, target);
+    if (met.how !== 'hit') {
+      d[target] = met.side;
+      if (met.bolt) out.push({ ...met.bolt, x: at });
+      d.ev.push({ type: met.how, by: target, spell: b.spell });
+      continue;
     }
+    if (target === 'foe' && b.dodged) {
+      d.ev.push({ type: 'dodged', by: target, spell: b.spell });
+      continue;
+    }
+    const l = lands(d[target], b.spell, d.t);
+    if (!l.round) {
+      if (l.side) d[target] = l.side;
+      d.ev.push({ type: l.side ? (l.side.bound > d.t ? 'bound' : 'hushed') : 'nothing', on: target, spell: b.spell });
+      continue;
+    }
+    d.ev.push({ type: 'hit', on: target, spell: b.spell });
+    if (artOf(b.spell) && !['expelliarmus', 'stupefy'].includes(b.spell) && b.owner === 'you') d.darkLanded = true;
+    return endRound(d, b.spell === 'expelliarmus' ? b.owner : other(target), b.spell);
   }
   d.bolts = out;
   return d;
@@ -153,6 +189,8 @@ export function stepDuel(d0, input = {}, dt) {
 
 function endRound(d, winner, spell) {
   const wins = { ...d.wins, [winner]: d.wins[winner] + 1 };
+  // (whether the last round was taken by a found spell of yours: the club’s ‘Fighting dirty’)
+  const dark = winner === 'you' && Boolean(d.darkLanded);
   const over = wins[winner] >= DUEL.toWin;
   d.ev.push({ type: 'roundOver', round: d.round, winner, spell, wins });
   // (Stupefy puts the one it hit on the floor: the drawing’s act-knockdown)
@@ -160,15 +198,15 @@ function endRound(d, winner, spell) {
   d.ev.push({ type: 'line', who: 'foe', text: over ? (winner === 'you' ? FOE_LINES.youWin : FOE_LINES.foeWins) : winner === 'you' ? FOE_LINES.youRound : FOE_LINES.foeRound });
   if (over) {
     d.ev.push({ type: 'over', winner });
-    return { ...d, wins, bolts: [], over: true, winner };
+    return { ...d, wins, bolts: [], over: true, winner, dark };
   }
-  return { ...d, wins, round: d.round + 1, bolts: [], pause: DUEL.between, you: side(), foe: { ...side(), next: d.t + DUEL.between + 1 + roll(d), windup: null, guard: null } };
+  return { ...d, wins, darkLanded: false, round: d.round + 1, bolts: [], pause: DUEL.between, you: side(), foe: { ...side(), next: d.t + DUEL.between + 1 + roll(d), windup: null, guard: null } };
 }
 
 export function result(d) {
   if (!d.over) return null;
   const won = d.winner === 'you';
-  return { type: 'duel', won, wins: { ...d.wins }, points: won ? DUEL.points : 0 };
+  return { type: 'duel', won, wins: { ...d.wins }, points: won ? DUEL.points : 0, ...(won && d.dark ? { dark: true } : {}) };
 }
 
 // A duellist who knows the beat: Protego just before a bolt arrives (so
@@ -177,7 +215,7 @@ export function result(d) {
 // foe’s Protego is cooling (it can’t be blocked), Expelliarmus otherwise.
 export function duelBot(d) {
   if (d.over || d.pause > 0) return {};
-  const incoming = d.bolts.filter((b) => b.dir === -1).map((b) => (b.x - DUEL.reach) / spellById(b.spell).bolt.speed);
+  const incoming = d.bolts.filter((b) => b.dir === -1).map((b) => (b.x - DUEL.reach) / artOf(b.spell).bolt.speed);
   const soonest = incoming.length ? Math.min(...incoming) : Infinity;
   const shieldReady = readyIn(d.you, 'protego', d.t) === 0;
   if (soonest <= SHIELD.beat * 0.5 && shieldReady && !shieldAt(d.you, d.t)) return { cast: 'protego' };

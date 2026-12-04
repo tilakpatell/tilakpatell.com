@@ -75,6 +75,8 @@
 //                                                       there (partyCrypt.js), and nothing else
 //   quip  { q }                                        a quick-chat line, its index in quips.js's
 //                                                       QUIPS, to everyone
+//   x-<id>  whatever the pack says                     an expansion's words (expansions/: each pack's
+//                                                       rules.js has its own wire, and reads it)
 
 import { parseShip } from '../crews';
 import { FOOT, METRE } from '../foot';
@@ -136,7 +138,7 @@ export const GUARD = {
 };
 export const RAM_MAX = 600; // a closing speed, at most (two ships head on, on the pulse drive)
 // how many of each message one pilot may send: [a second, at most at once]
-export const RATES = { pose: [20, 30], foot: [20, 30], walk: [20, 30], cur: [25, 40], shot: [10, 12], hit: [10, 12], ram: [3, 4], siege: [2, 6], war: [0.5, 3], fight: [2, 6], hi: [1, 4], ally: [0.5, 3], down: [0.4, 2], pack: [8, 12], hhit: [10, 12], party: [1, 6], psay: [1, 4], quip: [0.5, 3] }; // (the X-wing fires 8 a second; a quip one every two seconds, three at once)
+export const RATES = { pose: [20, 30], foot: [20, 30], walk: [20, 30], cur: [25, 40], shot: [10, 12], hit: [10, 12], ram: [3, 4], siege: [2, 6], war: [0.5, 3], fight: [2, 6], hi: [1, 4], ally: [0.5, 3], down: [0.4, 2], pack: [8, 12], hhit: [10, 12], party: [1, 6], psay: [1, 4], quip: [0.5, 3], x: [6, 12] }; // (the X-wing fires 8 a second; a quip one every two seconds, three at once; x: every expansion's words together, each pack held to its own rate past that: expansions/link.js)
 export const FLOOD = { denied: 60, window: 5000 }; // turned away this often in this long: muted
 export const FLAG = { hidden: 1, boost: 2, safe: 4, lane: 8 };
 // how far out a pilot can be, level, and how fast they can go: the universe

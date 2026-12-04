@@ -488,10 +488,18 @@ export function hall(ctx, s) {
     }
     for (const end of [1, -1]) {
       const [tx, tz] = P(end * (s.len / 2 + 0.2), side * (s.w / 2 + 0.2));
-      tower(ctx, { at: [tx, tz], base, r: 1.9, h: s.h + 7, roof: 'cone', cone: { h: 7, flare: 1.15, overhang: 0.35 }, sides: 8, tone: s.tone ?? 'pale', windows: { rows: [8, 15, 22, s.h + 3.5], per: 2, w: 0.5, h: 1.6 } });
+      // (`corners`: how far they rise over the eaves and their spires’ height; up past the ridge’s middle, they break the roofline)
+      const up = s.corners?.h ?? 7;
+      tower(ctx, { at: [tx, tz], base, r: s.corners ? 2.2 : 1.9, h: s.h + up, roof: 'cone', cone: { h: s.corners?.cone ?? 7, flare: 1.15, overhang: 0.35 }, sides: 8, tone: s.tone ?? 'pale', windows: { rows: [8, 15, 22, s.h + up - 3.5], per: 2, w: 0.5, h: 1.6 } });
     }
   }
   // a flèche astride the ridge: an eight-sided lantern of lead, louvred, under a needle of a spire
+  // (far off, the lantern and its needle alone, four-sided: it is one of the spires that break the skyline)
+  if (s.fleche && ctx.far) {
+    const ry = base + s.h + (s.roof?.h ?? s.w * 0.75);
+    m.tone(TONES.lead);
+    m.lathe('lead', { at: [s.at[0], ry - 1.6, s.at[1]], profile: [[1.7, 0], [1.6, 5.6], [1.85, 5.9], [0.45, 11.4], [0.001, 19.4]], sides: 4 });
+  }
   if (s.fleche && !ctx.far) {
     const ry = base + s.h + (s.roof?.h ?? s.w * 0.75);
     const fa = [s.at[0], ry - 1.6, s.at[1]];
@@ -711,7 +719,8 @@ export function covered(ctx, s) {
     const u = i * step;
     for (const side of [1, -1]) {
       m.tone(TONES.oak);
-      m.box('timber', { at: [u, 0, (side * w) / 2], size: [0.28, H, 0.28] });
+      // (far off, every other post: a post is under a pixel there, and the bridge was the far castle’s dearest part)
+      if (!ctx.far || i % 2 === 0) m.box('timber', { at: [u, 0, (side * w) / 2], size: [0.28, H, 0.28] });
       if (i < posts && !ctx.far) {
         // a rail at hand height and a brace across each bay, the films’ bridge being open at its sides
         m.box('timber', { at: [u + step / 2, 1.0, (side * w) / 2], size: [step, 0.16, 0.18] });
@@ -888,7 +897,8 @@ export function fountain(ctx, s) {
   const base = s.base ?? CASTLE_FLOOR;
   const at = [s.at[0], base, s.at[1]];
   const r = s.r ?? 4;
-  const sides = ctx.far ? 8 : 24;
+  // (far off it is behind the courtyard’s walls from everywhere but the air: six sides do)
+  const sides = ctx.far ? 6 : 24;
   m.tone(TONES.pale);
   m.ring('ashlar', { at, r, h: 0.75, sides });
   m.ring('ashlar', { at, r: r - 0.4, h: 0.75, sides, inside: true });
@@ -896,7 +906,7 @@ export function fountain(ctx, s) {
   m.tone(TONES.lead);
   m.ring('lead', { at: [at[0], base + 0.5, at[2]], r: r - 0.4, r2: 0.01, h: 0.01, sides });
   m.tone(TONES.pale);
-  m.lathe('ashlar', { at, profile: [[0.9, 0], [0.5, 0.6], [0.45, 1.8], [1.8, 2.2], [1.9, 2.45], [0.4, 2.5], [0.35, 3.4], [0.6, 3.6], [0.001, 4.1]], sides: ctx.far ? 6 : 14 });
+  m.lathe('ashlar', { at, profile: [[0.9, 0], [0.5, 0.6], [0.45, 1.8], [1.8, 2.2], [1.9, 2.45], [0.4, 2.5], [0.35, 3.4], [0.6, 3.6], [0.001, 4.1]], sides: ctx.far ? 4 : 14 });
 }
 
 export function boathouse(ctx, s) {

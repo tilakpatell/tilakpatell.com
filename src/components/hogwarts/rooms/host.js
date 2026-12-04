@@ -64,6 +64,11 @@ export const LOCAL = {
   ravenclaw: { name: 'The Ravenclaw common room', load: () => import('./common/ravenclaw.js') },
   hufflepuff: { name: 'The Hufflepuff common room', load: () => import('./common/hufflepuff.js') },
   kitchens: { name: 'The kitchens', load: () => import('./kitchens.js') },
+  // (each house’s dormitory, up or along from its common room: common/dorm.js)
+  gryffindorDorm: { name: 'The Gryffindor dormitory', load: () => import('./common/dorm.js').then((m) => m.dormOf('gryffindor')) },
+  slytherinDorm: { name: 'The Slytherin dormitory', load: () => import('./common/dorm.js').then((m) => m.dormOf('slytherin')) },
+  ravenclawDorm: { name: 'The Ravenclaw dormitory', load: () => import('./common/dorm.js').then((m) => m.dormOf('ravenclaw')) },
+  hufflepuffDorm: { name: 'The Hufflepuff dormitory', load: () => import('./common/dorm.js').then((m) => m.dormOf('hufflepuff')) },
   library: { name: 'The library', load: () => import('./library.js') },
   potions: { name: 'The Potions dungeon', load: () => import('./potions.js') },
   charms: { name: 'The Charms classroom', load: () => import('./charms.js') },

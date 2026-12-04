@@ -23,7 +23,7 @@ import { MARKET } from '../words';
 export default function MarketTab({ dest = null, station: given = null, crew, onFly = null }) {
   const { economy, market, version } = useEconomy();
   const [said, setSaid] = useState(null);
-  // (a look again every few seconds while it's open: the hull worn quietly by a fight, a job's minutes, the prices' drift)
+  // (a look again every few seconds while it's open: a job's minutes, the prices' drift)
   const [, setTick] = useState(0);
   useEffect(() => {
     const every = setInterval(() => setTick((n) => n + 1), 5000);

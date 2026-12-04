@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS } from '../../Achievements';
 import { BATTLEFRONT, BRANCHES, KEYS, NODES } from './tree';
 import { SKILL_NODES } from '../../universe/shared/hangar';
-import { canCarry, canTake, effectsOf, keyMet, legendRank, maxPoints, pointsOf, readSkills, resetCost, treeCost, withTaken } from './rules';
+import { LEGEND, canCarry, canTake, effectsOf, keyMet, legendRank, maxPoints, pointsOf, readSkills, resetCost, treeCost, withTaken } from './rules';
 
 const all = Object.keys(ACHIEVEMENTS);
 const countable = all.filter((id) => !BATTLEFRONT.includes(id)).length;
@@ -53,6 +53,15 @@ describe('the points', () => {
     expect(legendRank(14000)).toBe(1);
     expect(legendRank(17000)).toBe(2);
     expect(legendRank(1e9)).toBe(10);
+  });
+  it('counts a rank’s points the same from its least xp as from anywhere within it (the provider keys the tree on the rank)', () => {
+    for (let rank = 0; rank <= LEGEND.most; rank++) {
+      const least = LEGEND.from + LEGEND.every * rank;
+      expect(legendRank(least)).toBe(rank);
+      expect(pointsOf({ level: 11, xp: least })).toEqual(pointsOf({ level: 11, xp: least + (rank < LEGEND.most ? LEGEND.every - 1 : 1e9) }));
+    }
+    // (below the first rank: any xp is rank nought)
+    expect(pointsOf({ level: 3, xp: LEGEND.from })).toEqual(pointsOf({ level: 3, xp: 0 }));
   });
   it('count no Battlefront achievement, and no more than fifty from them all', () => {
     expect(pointsOf({ level: 1, xp: 0, achievements: BATTLEFRONT }).deeds).toBe(0);

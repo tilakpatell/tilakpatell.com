@@ -55,7 +55,9 @@ describe('lane 4a’s cards', () => {
   });
   it('gives the dead stars, the young ones and the wormholes their cards', () => {
     for (const k of ['magnetar', 'protostar']) expect(CATALOGUE_CARDS[k], k).toMatchObject({ type: PLACE.thing[k], solid: true, chart: { shape: 'star', priority: 30 } });
-    expect(CATALOGUE_CARDS.wormhole).toMatchObject({ type: PLACE.thing.wormhole, solid: true, chart: { shape: 'hole', priority: 40 } });
+    expect(CATALOGUE_CARDS.wormhole).toMatchObject({ type: PLACE.thing.wormhole, solid: true, chart: { shape: 'portal', priority: 40 } });
+    // (the black hole's mark is the black holes' alone: what the chart shows is what's there)
+    expect(Object.entries(CATALOGUE_CARDS).filter(([, c]) => c.chart.shape === 'hole').map(([k]) => k)).toEqual(['hole']);
     expect(THING_CARDS.pulsar.type).toBe(PLACE.thing.pulsar); // (lane 3's own, for the generated pulsars too)
   });
   it('lists each gargantuan out to 400,000, and parks outside it', () => {

@@ -27,5 +27,5 @@ export const ABOUT = {
   '/dot-matrix/64': 'A Super Mario 64 tribute: Peach’s castle and Bob-omb Ridge, rebuilt in the browser. Triple jump, throw King Bob-omb, find Power Stars.',
   '/dot-matrix/minecraft': 'A Minecraft tribute built here: an endless world of blocks, made from a seed. Dig, build, craft, and see out the night.',
   '/earth': 'The Earth right now, from orbit. Pick a place, fly there in a little plane and get your passport stamped.',
-  '/music': 'A sandstone courtyard at dusk: pick a raga, play the sitar, harmonium and tabla over the tanpura, and record the room.',
+  '/music': 'A sandstone courtyard that keeps the hour of your raga: play the sitar, harmonium, tabla and jal tarang over the tanpura, read the kirtan codex, and record the room.',
 };

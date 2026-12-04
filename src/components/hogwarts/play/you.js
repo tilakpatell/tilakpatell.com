@@ -1,0 +1,93 @@
+// You, seen from behind: the site's third person, where every world opens
+// (V, or the Menu's item, is your own eyes: lib/viewMode). The castle's play
+// is first person through and through: the wand is held in the camera's
+// frame, a spell flies where the camera looks, a foe's bolt is tested under
+// it, a prompt is asked from where it stands. So the step still leaves the
+// camera at your eye, and only the picture is taken from behind: frame()
+// moves the camera back for the draw (rules/behind.js, never through a
+// wall) and hands back what puts it at the eye again, before the next
+// step. The wand stays where the step put it, out in front of the figure.
+//
+// The figure is the cast's first-year (cast/figures.js: Lane B's, stood in
+// for until it lands), walking at your pace, sat on the broom when you fly.
+//
+//   createYou({ rt, scene, camera }) → { group, seen ('third' | 'first'), turn() → seen,
+//     frame(dt, on) → restore(), dispose() }
+//   on: what the step left this frame; null when you stand held (a
+//     lesson's hold: the camera glides in to your eye), false when the
+//     camera is the world's own (the arrival's shots, a check's view: cut
+//     there, no glide over someone else's shot):
+//     { feet: [x, y, z], yaw, speed, world }            on foot
+//     { seat: Object3D (the broom's group), world }     on the broom
+
+import * as THREE from 'three';
+import { figure } from '../cast/figures';
+import { BEHIND, NEAR, behindOf } from '../rules/behind';
+import { easeView, hidden, isFirst, otherView } from '../../../lib/viewMode';
+
+const NOTHING = () => {};
+// (hand: how far under the broom's seat the sitting figure's feet hang)
+const SEAT_DROP = 0.5;
+
+export function createYou({ rt, scene, camera }) {
+  let seen = 'third';
+  let k = null; // (the blend: 0 behind, 1 at the eyes)
+  const fig = figure('firstyear', { rt, seed: 3 });
+  fig.group.visible = false;
+  scene.add(fig.group);
+  const f = new THREE.Vector3();
+  const u = new THREE.Vector3();
+  const eye = new THREE.Vector3();
+  const was = new THREE.Quaternion();
+  const restore = () => {
+    camera.position.copy(eye);
+    camera.quaternion.copy(was);
+  };
+  return {
+    group: fig.group,
+    get seen() {
+      return seen;
+    },
+    turn() {
+      seen = otherView(seen);
+      return seen;
+    },
+    frame(dt, on) {
+      const first = isFirst(seen) || !on;
+      k = on === false ? 1 : easeView(k ?? (first ? 1 : 0), first, dt);
+      if (k >= 1) {
+        fig.group.visible = false;
+        return NOTHING;
+      }
+      eye.copy(camera.position);
+      was.copy(camera.quaternion);
+      f.set(0, 0, -1).applyQuaternion(was);
+      u.set(0, 1, 0).applyQuaternion(was);
+      const v = behindOf(eye.toArray(), f.toArray(), u.toArray(), on?.world ?? null, on?.seat ? BEHIND.ride : BEHIND.foot);
+      const s = 1 - k * k * (3 - 2 * k);
+      camera.position.set(eye.x + (v.pos[0] - eye.x) * s, eye.y + (v.pos[1] - eye.y) * s, eye.z + (v.pos[2] - eye.z) * s);
+      camera.up.copy(u);
+      camera.lookAt(v.look[0], v.look[1], v.look[2]);
+      camera.up.set(0, 1, 0);
+      const show = Boolean(on) && !hidden(k) && v.room > NEAR;
+      fig.group.visible = show;
+      if (show) {
+        if (on.seat) {
+          fig.group.quaternion.copy(on.seat.quaternion);
+          fig.group.position.set(0, -SEAT_DROP, 0).applyQuaternion(on.seat.quaternion).add(on.seat.position);
+          fig.set({ base: 'sit.idle', speed: 0 });
+        } else {
+          fig.group.position.set(on.feet[0], on.feet[1], on.feet[2]);
+          // (the walk looks along (−sin, −cos); the cast faces +z)
+          fig.group.rotation.set(0, on.yaw + Math.PI, 0);
+          fig.set({ base: null, speed: on.speed ?? 0 });
+        }
+        fig.tick(dt);
+      }
+      return restore;
+    },
+    dispose() {
+      fig.dispose();
+    },
+  };
+}

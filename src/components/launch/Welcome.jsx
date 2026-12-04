@@ -10,7 +10,7 @@ import { ReadyLine } from './parts';
 // site it is, the title, a line saying what I do, two buttons, and one quiet
 // line under them: what the intro asks (a minute, sound) and the two ways in
 // for reading, the classic site and the résumé, one click from the door for
-// whoever came to hire. A first visit's main button is the intro, with Skip
+// whoever came to hire, and said to them (“Here to hire?”). A first visit's main button is the intro, with Skip
 // to the universe beside it; a return goes back to whichever view it last
 // picked, with the intro beside it. While it's up the universe gets ready
 // behind it, and the line under the buttons says how it's getting on.
@@ -64,15 +64,19 @@ export default function Welcome({ visit, ways, reduced = false, map, onPick }) {
         {ways.alt === 'classic' ? (
           <p className="welcome-alt">
             {ways.main === 'intro' && `${introNote({ reduced })}. `}
-            Or read the{' '}
-            <button type="button" className="link" onClick={() => pick('classic')}>
-              classic site
-            </button>{' '}
-            or my{' '}
-            <button type="button" className="link" onClick={() => pick('resume')}>
-              résumé
-            </button>
-            .
+            {/* (said to whoever it's for: a hirer skimming the page finds their way in by its
+                first words; one piece, so a narrow window breaks before it and not inside it) */}
+            <span className="welcome-read">
+              Here to hire? Read the{' '}
+              <button type="button" className="link" onClick={() => pick('classic')}>
+                classic site
+              </button>{' '}
+              or my{' '}
+              <button type="button" className="link" onClick={() => pick('resume')}>
+                résumé
+              </button>
+              .
+            </span>
           </p>
         ) : (
           <p className="welcome-alt">

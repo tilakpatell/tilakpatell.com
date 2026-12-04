@@ -139,9 +139,22 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
   let skippable = false;
   let shownAhead = null; // the beat whose next part is already up, behind the black
 
+  // (the grounds’ own pieces put away under the station and given back on the lake as the grounds had them:
+  // a piece the grounds hide for the tier or the distance, the near castle once among them, stays hidden)
+  const kept = new Map();
+  const lakeShown = (on) => {
+    for (const o of lake) {
+      if (!o) continue;
+      if (!on) {
+        if (!kept.has(o)) kept.set(o, o.visible);
+        o.visible = false;
+      } else if (kept.has(o)) o.visible = kept.get(o);
+    }
+    if (on) kept.clear();
+  };
   const show = (p) => {
     const onLake = p === 'station' ? false : p === 'boats' || p === 'path';
-    for (const o of lake) if (o) o.visible = onLake;
+    lakeShown(onLake);
     for (const o of hide) if (o) o.visible = false;
     flotilla.set({ visible: onLake });
     statics.visible = onLake;
@@ -229,7 +242,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     // (the shore as it was: its own boats back at the jetty; while you’re in the hall the room keeps it hidden)
     for (const o of hide) if (o) o.visible = true;
     if (!rooms?.room) {
-      for (const o of lake) if (o) o.visible = true;
+      lakeShown(true);
       if (sky?.mesh) sky.mesh.visible = true;
     }
     // (you stay in the hall, stood at your house’s table, the term begun: in
@@ -343,7 +356,10 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
         flotilla.place(Math.min(route.length, lead), t, camera, dt);
         mist.update(camera, t);
         bank.step(t);
-        mist.set({ thick: beat === 'castle' ? Math.max(0.35, 1 - since / 20) : 1 });
+        // (thin at the push off, as the path left the water, so the castle’s windows lying in it on the way down the
+        // bank are still there from the jetty; it gathers over the glide’s first seconds and thins again for the castle)
+        const gather = beat === 'pushoff' ? 0.35 : beat === 'glide' ? Math.min(1, 0.35 + since / 8) : 1;
+        mist.set({ thick: beat === 'castle' ? Math.max(0.35, 1 - since / 20) : gather });
         // (the moon set over the Astronomy Tower from where the castle comes up, once)
         if (!moonSet && sky?.uniforms?.moonDir && (beat === 'glide' || beat === 'castle')) moonSet = moonFor(shotFor('castle', 0.6, { anchors, route }).at, anchors.crown, 0.05);
         if (moonSet && sky?.uniforms?.moonDir) sky.uniforms.moonDir.value.set(...moonSet);

@@ -35,18 +35,20 @@ The owner asked for the same treatment on a phone, heavily simplified. The touch
 
 ## The menu
 
-`Esc` opens it (after the page's own Esc: a tour, the autopilot, the scene's escape), and closes it; `I` opens it on Cargo, `O` on Settings, `H` on the Hangar's page last used and `C` on its crew (the Hangar's own panel isn't mounted while a ship flies on the maps: the menu is the Hangar); `1`–`6` and the arrows change tab inside. `M` (the map) and `?` (the guide) keep their doors; each also has its button in a tab. Offline the world freezes behind it, as the Hangar does; online it carries on (the scene hears no key while the menu, a dialog, is open). A dialog: focus goes in, Tab stays in it, Esc gives it back.
+`Esc` opens it (after the page's own Esc: a tour, the autopilot, the scene's escape), and closes it; `I` opens it on Cargo, `O` on Settings, `H` on the Hangar's page last used and `C` on its crew (the Hangar's own panel isn't mounted while a ship flies on the maps: the menu is the Hangar); `1`–`6` and the arrows change tab inside. `?` (the guide) keeps its door, with its button in a tab. `M` kept the nav map’s own dialog until 2026-12-03; on `/universe` it now opens the menu on the Map tab, which is the nav map, and `M` again goes back to flying ([the decision](../../decisions/2026-12-03-the-nav-map-is-the-menus-map-tab.md)). The galaxy’s `M` is still its holotable’s. Offline the world freezes behind it, as the Hangar does; online it carries on (the scene hears no key while the menu, a dialog, is open). A dialog: focus goes in, Tab stays in it, Esc gives it back.
 
 | Tab | Holds |
 | --- | --- |
 | Ship | the Hangar, folded in (the owner's ask): its Overview (the crew and the ship, its three guns, two powers and systems' tiers, `ships/sheet.js`'s `systemRows`, and what's fitted, as slots) and the Hangar's own pages, Crew, Arms, Systems, Powers, Skills and the Shipyard (`hangar/HangarPage.jsx`, which the Hangar's own panel draws too); H opens it on the Hangar's page last used and C on the crew; the shipyard's draft is kept by the menu, which stays mounted while flying |
 | Cargo | the credits, the level, the flight record, and the hold (`shipSheet`'s: its goods as slots, used of room; empty until the market's lane) |
-| Map | what the side panel said (the place picked or near, the way in, the landings), the drive, and the full map's button |
+| Map | on `/universe`, the nav map itself (`NavMap`’s `embedded`: the chart, the drives, the list and the place picked), the tab’s whole body; in the galaxy, what the side panel said (the place picked or near, the way in, the landings) |
 | Settings | the flight settings (FlightSettings's controls, inline), sound and the crew's voices, the site's picture settings, multiplayer |
 | Help | the questions (the guide's tips for the page), the keys (the guide's), the site tour's starts, all the controls |
 | Site | every page, the résumé, the classic site, search, the credits, start over |
 
 The kit holds the frame (`PauseMenu.jsx`: tabs, keys, focus, plain props) and its rules (`pause.js`: the tabs, which key opens which, the dress for a crew). The map's side composes it (`components/universe/menu/`) and skins it.
+
+The frame is one size for every tab and page, so nothing moves as the tab changes; each tab keeps its own scroll while the menu is open, and an edge with more past it fades (`pause.js`, `pause.css`). The head says whether the world behind is paused (offline) or live (online). On a phone the tabs are a bar of six along the foot, a picture over each word (`menu/tabIcons.jsx`), a rail down the left on its side; the way back is a cross in the panel’s corner, and every control is 44 px to a finger.
 
 ## The dresses
 
@@ -69,9 +71,15 @@ The owner asked for the shipyard to be designed as a game garage is ("think GTA 
 
 Narrower than 900 px, the yard stacks into the menu's scroll. The showroom stays pinned up top and the list scrolls under it, so what you pick, you see on the ship. The bar rides along the foot only while it has something on it.
 
+## The loading screen
+
+With a ship picked, the map’s loading screen (`worlds/LoadingVeil.jsx`’s `art`, `kicker`, `stages` and `hint`) shows whose ship is coming (the menu’s portrait), the wait’s four stages under the bar (`universe/loadSteps.js`’s `loadStages`: charts, shaders, your ship, first light) and the keys for the first minute. After a change of ship in the menu, the Ship tab says “Coming in…” until the model is whole (`lib/shipReady`’s `shipComing`).
+
+The first-flight hint gives way to any line of the scene’s in its band, on every screen. J’s line isn’t drawn on a desktop’s quiet HUD: the strip’s jump mark says it.
+
 ## Others' work
 
-The ships, economy and exploration session owns the data (`shipSheet`); the menu draws it when it lands. The universe layout session owns the map's layout and the nav map; the Map tab opens it rather than drawing a chart of its own.
+The ships, economy and exploration session owns the data (`shipSheet`); the menu draws it when it lands. The universe layout session owns the map's layout and the nav map; the Map tab draws it in place (`embedded`) rather than a chart of its own.
 
 ## Checks
 
