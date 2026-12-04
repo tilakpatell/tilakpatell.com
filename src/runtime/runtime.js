@@ -11,7 +11,7 @@
 //   workers, origin, events, now, gpu, override, visible, calibrate, debug,
 //   gpuClock, fps, tier }) → rt
 // rt: { gfx, tier, input, quality, saves, assets, audio, workers, origin, events, debug, host, status,
-//   failure, current, loading, on(fn), invalidate(), resize(w, h), setVisible(on), lost(),
+//   failure, current, loading, on(fn), invalidate(), snapshotTo(host), resize(w, h), setVisible(on), lost(),
 //   mount(module, props, host) → shown, handover(module, props, host, { fade, held, after }) → shown,
 //   adopt(module, host), unmount(), dispose(), requality(level) → 'tuned' |
 //   'reload' | 'idle', revideo(values) → the same, reload() → shown, sharpen(k) }
@@ -108,6 +108,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
   let kicked = false;
   let shown = true; // the host on screen (setVisible)
   let snap = null; // the old world's last frame, fading out
+  const frameCopies = new Set(); // one-shot copies requested by overlays
   let takeSnap = false; // take it after the next draw
   let snapped = null; // a handover waiting for that frame
   let timeline = null;
@@ -212,6 +213,10 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       if (next !== null) loop.setCadence?.(next);
     }
     // (the cover is read after the draw, in the frame's own task: see cover())
+    if (frameCopies.size) {
+      for (const copy of frameCopies) copy();
+      frameCopies.clear();
+    }
     if (takeSnap) {
       takeSnap = false;
       snap?.remove();
@@ -263,6 +268,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
   const clearHost = () => {
     input.unbind();
     input.detach();
+    frameCopies.clear();
     snap?.remove();
     snap = null;
     timeline = null;
@@ -583,6 +589,21 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     on(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
+    },
+    // Copy a freshly drawn frame before the browser clears the drawing buffer.
+    // The caller releases the still (or cancels the request) when its overlay closes.
+    snapshotTo(host) {
+      const source = current;
+      let still = null;
+      const copy = () => {
+        if (source && source === current) still = gfx.snapshot(host);
+      };
+      frameCopies.add(copy);
+      loop.kick();
+      return () => {
+        frameCopies.delete(copy);
+        still?.remove();
+      };
     },
     invalidate() {
       kicked = true;

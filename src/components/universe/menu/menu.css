@@ -42,6 +42,14 @@ body:has(.hud-pause) .fm-look { display: none; }
   .universe-page[data-quiet] .universe-portalgun { display: none; }
 }
 
+/* Below the flight menu and the standalone chart, above the live HUD. */
+.flight-backdrop { position: fixed; inset: 0; z-index: var(--z-sheet); pointer-events: none; }
+.flight-backdrop > .world-snapshot { background: #030509; }
+.hud-pause.fm, .navmap:not([data-embedded]) {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
 .fm {
   /* (Battlefront's Univers has no fi or fl: every ligature off, so “flying” keeps its f) */
   font-variant-ligatures: none;

@@ -50,6 +50,7 @@ import { createImpacts } from '../lib/impact';
 const HangarPanel = lazy(() => import('../components/hangar/HangarPanel'));
 import { TAB_KEY, readTab } from '../components/hangar/hangarRules';
 import { useSkills } from '../components/hangar/skills/useSkills';
+import FlightBackdrop from '../components/universe/menu/FlightBackdrop';
 import FlightMenu from '../components/universe/menu/FlightMenu';
 import { useFlightMenu, useFlightMode } from '../components/universe/menu/useFlightMenu';
 import { flightQuiet } from '../components/universe/menu/dress';
@@ -734,6 +735,7 @@ export default function Galaxy() {
         </p>
       )}
       {!leaving && <Online online={online} ship={ship} />}
+      {menu.open && drawn === 'live' && <FlightBackdrop />}
       {quiet && !leaving && (
         <FlightMenu
           open={menu.open}
