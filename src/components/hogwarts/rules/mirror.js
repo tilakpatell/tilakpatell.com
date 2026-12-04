@@ -13,6 +13,8 @@
 //     view (planes: six of { normal: { x, y, z }, constant }, a point inside
 //     where normal · p + constant ≥ −margin on every one: THREE.Frustum’s)
 //   EVERY: frames between two drawings of the mirror, a tier
+//   cutFrom(was, now) → whether the eye has jumped since the mirror was drawn (was, now: { at: [x, y, z],
+//     dir: [x, y, z] unit }; a cut, a teleport): the kept picture is another view's, so not fresh
 //   mirrorDue(frame, tier, seen, fresh) → whether to draw it this frame
 //     (fresh: the picture kept is the frame before’s or the one before that; false when the water has just come into view)
 
@@ -47,4 +49,15 @@ export function mirrorDue(frame, tier, seen, fresh = true) {
   // (the water just come into view: the picture kept is another view’s, so it is drawn now whatever the count)
   if (!fresh) return true;
   return frame % (EVERY[tier] ?? 1) === 0;
+}
+
+// (more than CUT_M from where it was drawn, or turned more than CUT_TURN: a frame late at a cut on high,
+// the water showed the last shot's reflection under the new one's sky for a frame)
+export const CUT_M = 3;
+export const CUT_TURN = 0.17; // radians, about ten degrees
+export function cutFrom(was, now) {
+  if (!was || !now) return true;
+  const moved = Math.hypot(now.at[0] - was.at[0], now.at[1] - was.at[1], now.at[2] - was.at[2]);
+  const dot = now.dir[0] * was.dir[0] + now.dir[1] * was.dir[1] + now.dir[2] * was.dir[2];
+  return moved > CUT_M || dot < Math.cos(CUT_TURN);
 }

@@ -39,6 +39,7 @@ import { holdJump } from '../components/hyperspace3d/timeline';
 import HoloMap from '../components/galaxy/HoloMap';
 import { createHoloLink } from '../components/galaxy/holo/link';
 import { readFound } from '../components/galaxy/places';
+import { HOME_GATE, HOME_NOTE_KEY, homeNoteDue } from '../components/galaxy/homeGate';
 import GalaxyIntro from '../components/galaxy/GalaxyIntro';
 import '../components/galaxy/galaxy.css';
 import { thud } from '../lib/sfx';
@@ -51,6 +52,7 @@ import { useSkills } from '../components/hangar/skills/useSkills';
 import FlightMenu from '../components/universe/menu/FlightMenu';
 import { useFlightMenu, useFlightMode } from '../components/universe/menu/useFlightMenu';
 import { flightQuiet } from '../components/universe/menu/dress';
+import LookPrompt from '../components/universe/menu/LookPrompt';
 import { useControls } from '../components/universe/useControls';
 // a bump's and a crash's thud, by the hit law (lib/impact.js)
 const knockLaw = createImpacts();
@@ -278,11 +280,28 @@ export default function Galaxy() {
     setTucked(on);
     local.set(PANEL_KEY, on ? 'tucked' : 'open');
   };
-  // the quiet HUD (docs/superpowers/specs/2026-11-18-quiet-hud-design.md), as on the universe map: flying in the drawn galaxy, the
-  // side panel, the site's nav, the corner's tools and the keys card go, and the flight menu (Esc) has them
+  // the quiet HUD (docs/superpowers/specs/2026-11-18-quiet-hud-design.md), as on the universe map: in the drawn galaxy, a ship
+  // flying or the camera looking round, the side panel, the site's nav, the corner's tools and the keys card go, and the flight
+  // menu (Esc) has them; with no ship, the camera's line at the foot (LookPrompt) has the panel's course and its ships
   // (from the loading on, menu/dress.js's flightQuiet: the panel and the nav were up over "Plotting a course" and went as the galaxy came)
   const [drawn, setDrawn] = useState('loading'); // (how far the 3D has got: GalaxyView's onLive)
-  const quiet = flightQuiet(ship, drawn);
+  const quiet = flightQuiet(drawn);
+  // the way home, said once a visit as the flying begins (homeGate.js): a line over the HUD's mark; a touch screen's Home button says it (GalaxyView's `homeNew`)
+  const [homeNew, setHomeNew] = useState(false);
+  useEffect(() => {
+    if (drawn !== 'live' || !ship || intro) return undefined;
+    let seen = '1';
+    try {
+      seen = window.sessionStorage.getItem(HOME_NOTE_KEY);
+      window.sessionStorage.setItem(HOME_NOTE_KEY, '1');
+    } catch {
+      /* storage unavailable */
+    }
+    if (!homeNoteDue(seen)) return undefined;
+    setHomeNew(true);
+    const t = setTimeout(() => setHomeNew(false), 8000);
+    return () => clearTimeout(t);
+  }, [drawn, ship, intro]);
   const [controls, setControls] = useControls();
   const menuOk = quiet && !leaving && !choosing && !mapOpen && !jumping && !intro && !yard;
   const menu = useFlightMenu({ enabled: menuOk });
@@ -480,6 +499,10 @@ export default function Galaxy() {
         dove.current = null;
         return;
       }
+      if (e.type === 'home') { // (into the gate home, homeGate.js: the crew's own jump, and out at the gate on the universe map)
+        leave(e.to, { jump: true });
+        return;
+      }
       // (the Shipyard's open: its own keys are the ones that count, and the map and the jump wait)
       if (yard && (e.type === 'map' || e.type === 'jumpKey')) return;
       if (e.type === 'map') {
@@ -611,7 +634,7 @@ export default function Galaxy() {
             }
             onMap={shut(() => setMapOpen(true))}
             onGo={shut((id) => view.current.goTo(id))}
-            onLeave={shut(() => leave('/universe/starwars', { jump: true }))}
+            onLeave={shut(() => leave(HOME_GATE.to, { jump: true }))}
             found={found}
             onBoard={shut((path) => leave(path))}
             onLand={canLand(sys.id) ? shut((district, how) => land(sys.id, district, how)) : null}
@@ -653,6 +676,7 @@ export default function Galaxy() {
         controls={controls}
         onControls={setControls}
         onLive={setDrawn}
+        homeNew={homeNew}
         hangar={yard}
         onHangar={jumping ? null : openYard}
         onEvent={onEvent}
@@ -686,9 +710,9 @@ export default function Galaxy() {
           />
         </Suspense>
       )}
-      {pilotNote && !leaving && (
-        <p className="universe-prompt galaxy-note" data-on="" data-plain="" role="status">
-          {pilotNote}
+      {(pilotNote || homeNew) && !leaving && (
+        <p className="universe-prompt galaxy-note" data-on="" data-plain="" data-home={pilotNote ? undefined : ''} role="status">
+          {pilotNote ?? <><kbd className="hud-cap universe-prompt-key">U</kbd>{HOME_GATE.line}</>}
         </p>
       )}
       {pickupNote && !leaving && (
@@ -735,7 +759,8 @@ export default function Galaxy() {
         />
       )}
       {!quiet && galaxyPanel(false)}
-      {mapOpen && <HoloMap holo={holo} current={current} online={online} onJump={jumpTo} onCourse={setCourse} course={course} onClose={() => setMapOpen(false)} onLeave={() => leave('/universe/starwars', { jump: true })} oath={oath} oaths={oathKept.oaths} suggested={suggested} onSwear={onSwear} onTheatre={onTheatre} />}
+      {quiet && !ship && !leaving && !choosing && !jumping && !intro && !mapOpen && <LookPrompt where="galaxy" onAct={(id) => (id === 'map' ? setMapOpen(true) : id === 'ship' && openShip('overview'))} />}
+      {mapOpen && <HoloMap holo={holo} current={current} online={online} onJump={jumpTo} onCourse={setCourse} course={course} onClose={() => setMapOpen(false)} onLeave={() => leave(HOME_GATE.to, { jump: true })} oath={oath} oaths={oathKept.oaths} suggested={suggested} onSwear={onSwear} onTheatre={onTheatre} />}
       {intro && (
         <GalaxyIntro
           onDone={() => {
@@ -751,6 +776,11 @@ export default function Galaxy() {
       {ship && !leaving && !choosing && !jumping && at && (at === 'planet' || at === 'cloudcity') && canLand(current) && (
         <button type="button" className="galaxy-land" onClick={() => land(current)}>
           <kbd>E</kbd> Land on {at === 'cloudcity' ? 'Cloud City' : sys.name}
+        </button>
+      )}
+      {ship && !leaving && !jumping && at === HOME_GATE.id && (
+        <button type="button" className="galaxy-land" onClick={() => view.current.goTo(HOME_GATE.id)}>
+          <kbd>E</kbd> Fly through · the universe
         </button>
       )}
       {choice && <LandChoice choice={choice} onPick={pickWay} onIntent={wantWay} onClose={() => setChoosing(null)} />}

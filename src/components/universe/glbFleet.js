@@ -47,6 +47,11 @@ export const GLB = {
   xwing: { url: '/models/galaxy/surface/xwing.lod1.glb', nose: 0, built: true },
   destroyer: { url: '/models/universe/star-destroyer.glb', nose: Math.PI, built: true },
   corvette: { url: '/models/universe/cr90.glb', nose: 0, built: true },
+  // a Council of Ricks cruiser is Rick's own ship, so it's Rick's own model:
+  // the saucer the cruiser you fly is made from (rickmorty's, 389 KB, the
+  // page's one parse of it, already here if you fly it), plainly lit as
+  // every model on the map but yours is. The built one flies till it's here.
+  councilship: { url: '/games/meshy/saucer.glb', nose: 0, built: true },
   // the game's fighters as the galaxy flies them, in its far copies
   // (galaxy/models.js's farCut, lent through galaxy/shared/models.js: each
   // one mesh of about 1,500 triangles, its look baked into vertex colours,

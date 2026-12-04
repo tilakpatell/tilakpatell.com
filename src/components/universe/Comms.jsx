@@ -280,8 +280,10 @@ export default function Comms({ crew, reduced, control }) {
           else if (e.id === 'flare') flareSound();
           else if (e.id === 'rift') riftSound();
           else if (e.id === 'portalgun') fireSound('cruiser'); // (Rick's portal gun, the real one: gunPortal.js)
+          else if (e.id === 'riftodd') popSound(); // (something out of the Curve Rift's portal: oddityScene.js)
+          // (`calm`: a remark, not news; it waits its turn behind what's being said, and never cuts in)
           if (e.id === 'leave') jumpSound(true);
-          else say(linesFor(crew, 'event', e.id, e.sub), { urgent: e.id !== 'convoy' && e.id !== 'comet' });
+          else say(linesFor(crew, 'event', e.id, e.sub), e.calm ? { after: true } : { urgent: e.id !== 'convoy' && e.id !== 'comet' });
         } else if (e.type === 'foot') {
           // on foot: down onto a planet and out, the squads, and back in
           if (e.id === 'portal') {

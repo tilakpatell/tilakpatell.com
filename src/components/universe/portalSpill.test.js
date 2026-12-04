@@ -1,0 +1,173 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { createPortalSpill } from './portalSpill';
+import { SHIPS, SPILL, THINGS, shipAt } from './portalSpillPlan';
+
+const AT = [-3000, 40, 900];
+const R = 55;
+const setup = (o = {}) => {
+  const parent = new THREE.Group();
+  const made = [];
+  const gone = [];
+  const make = (kind) => {
+    const model = { kind, group: new THREE.Group(), fit: 2, ticks: 0, update: () => model.ticks++, dispose: () => gone.push(kind) };
+    made.push(model);
+    return model;
+  };
+  const spill = createPortalSpill(parent, { at: AT, r: R, make, ...o });
+  const camera = new THREE.PerspectiveCamera();
+  const from = (far) => {
+    camera.position.set(AT[0] + far * 0.6, AT[1], AT[2] + far * 0.8);
+    camera.lookAt(...AT);
+    camera.updateMatrixWorld(true);
+    return camera;
+  };
+  const things = () => spill.group.children.filter((o) => o.isMesh);
+  const berth = () => spill.group.children.find((o) => !o.isMesh);
+  return { parent, spill, made, gone, from, things, berth };
+};
+
+describe('what comes out of the portal, drawn', () => {
+  it('draws nothing and builds nothing from across the map', () => {
+    const { spill, made, from, things } = setup();
+    spill.update(30, from(SPILL.see * 1.2));
+    expect(spill.group.visible).toBe(false);
+    expect(made).toHaveLength(0);
+    expect(things().every((m) => !m.geometry.getAttribute('position'))).toBe(true);
+  });
+
+  it('stands at the portal, turned to the camera as its face is', () => {
+    const { spill, from } = setup();
+    const camera = from(600);
+    spill.update(30, camera);
+    expect(spill.group.visible).toBe(true);
+    expect(spill.group.position.toArray()).toEqual(AT);
+    expect(spill.group.quaternion.angleTo(camera.quaternion)).toBeCloseTo(0, 5);
+  });
+
+  it('throws the trickle’s things out in front of the face, a draw each, never more than its pool', () => {
+    for (const [small, most] of [
+      [false, SPILL.thing.most],
+      [true, SPILL.thing.mostSmall],
+    ]) {
+      const { spill, from, things } = setup({ small });
+      expect(things()).toHaveLength(most + 3); // (and three for what is asked for)
+      let seen = 0;
+      const kinds = new Set();
+      for (let t = 0; t < 90; t += 0.5) {
+        spill.update(t, from(600));
+        const out = things().filter((m) => m.visible);
+        expect(out.length).toBeLessThanOrEqual(most);
+        for (const m of out) {
+          expect(m.position.z).toBeGreaterThan(0);
+          expect(m.position.length()).toBeLessThan(R * 9);
+          expect(m.scale.x).toBeLessThan(R * SPILL.thing.size[1] * 1.35); // (its size, and the pop as it comes out)
+          kinds.add(m.geometry.uuid);
+        }
+        seen = Math.max(seen, out.length);
+      }
+      expect(seen).toBeGreaterThanOrEqual(most - 1);
+      expect(kinds.size).toBeGreaterThan(2);
+      expect(kinds.size).toBeLessThanOrEqual(THINGS.length); // (a geometry a kind, shared)
+    }
+  });
+
+  it('brings a thing out green with the portal’s goo, and clean soon after', () => {
+    const { spill, from, things } = setup();
+    spill.update(0, from(600));
+    spill.throwOut('couch');
+    spill.update(0.4, from(600));
+    const couch = things()[SPILL.thing.most];
+    expect(couch.visible).toBe(true);
+    expect(couch.material.color.g).toBeGreaterThan(1.2);
+    spill.update(5, from(600));
+    expect(couch.material.color.g).toBeCloseTo(1);
+    expect(couch.material.vertexColors).toBe(true);
+    spill.update(SPILL.thing.life + 0.5, from(600));
+    expect(couch.visible).toBe(false);
+  });
+
+  it('throws a rush of asked-for things one over another, the oldest making way for a fourth', () => {
+    const { spill, from, things } = setup();
+    const extras = () => things().slice(SPILL.thing.most);
+    spill.update(0, from(600));
+    ['box', 'mailbox', 'flask'].forEach((kind, i) => {
+      spill.throwOut(kind);
+      spill.update(0.5 + i * 0.5, from(600));
+    });
+    expect(extras().filter((m) => m.visible)).toHaveLength(3);
+    const first = extras()[0].geometry;
+    spill.throwOut('pickle');
+    spill.update(2.5, from(600));
+    expect(extras().filter((m) => m.visible)).toHaveLength(3);
+    expect(extras()[0].geometry).not.toBe(first);
+  });
+
+  it('sends the ship it is asked for at once, over the trickle’s own, and lets the trickle back after', () => {
+    const { spill, made, from, berth } = setup();
+    // a moment when the trickle has a ship out
+    let t = 0;
+    while (!shipAt(t) || shipAt(t).age < 0.2) t += 0.25;
+    spill.update(t, from(600));
+    expect(berth().visible).toBe(true);
+    expect(made.map((m) => m.kind)).toEqual([shipAt(t).kind]);
+    const other = SHIPS.find((k) => k !== shipAt(t).kind);
+    expect(spill.throwOut(other)).toBe(true);
+    spill.update(t + 1, from(600));
+    expect(made.at(-1).kind).toBe(other);
+    expect(berth().children).toEqual([made.at(-1).group]);
+    expect(made.at(-1).ticks).toBe(1);
+    // at its own size (the fleet's fit for it), nose the way it goes
+    spill.update(t + SPILL.ship.life * 0.5, from(600));
+    expect(berth().scale.x).toBeGreaterThan(R * SPILL.ship.size[0] * 2 - 1e-6);
+    const nose = new THREE.Vector3(0, 0, 1).applyQuaternion(berth().quaternion);
+    expect(nose.dot(berth().position.clone().normalize())).toBeCloseTo(1, 4);
+    // gone at its end, and the trickle's next is one that set out after
+    spill.update(t + SPILL.ship.life + 0.1, from(600));
+    expect(berth().visible).toBe(false);
+    let later = t + SPILL.ship.life + 0.1;
+    while (!berth().visible) spill.update((later += 0.25), from(600));
+    expect(shipAt(later).slot * SPILL.ship.every).toBeGreaterThanOrEqual(t + SPILL.ship.life);
+  });
+
+  it('says how many came out each frame: once for each, as it comes', () => {
+    const { spill, from } = setup();
+    let total = 0;
+    for (let t = 0; t < 60; t += 0.1) total += spill.update(t, from(600));
+    // the trickle's things and ships over a minute, each counted once
+    const things = Math.ceil(60 / SPILL.thing.every);
+    const ships = Math.ceil(60 / SPILL.ship.every);
+    expect(total).toBe(things + ships);
+    spill.throwOut('pickle');
+    expect(spill.update(60.1, from(600))).toBe(1);
+    expect(spill.update(60.2, from(600))).toBe(0);
+    // and nothing from across the map
+    expect(spill.update(70, from(SPILL.see * 2))).toBe(0);
+  });
+
+  it('makes each kind of ship once, and says no to a kind there isn’t', () => {
+    const { spill, made, from } = setup();
+    spill.update(0, from(600));
+    expect(spill.throwOut('teapot')).toBe(false);
+    for (const t of [1, 40, 80]) {
+      spill.throwOut('meeseeks');
+      spill.update(t, from(600));
+    }
+    expect(made.filter((m) => m.kind === 'meeseeks')).toHaveLength(1);
+  });
+
+  it('lets go of what it made, the ships too', () => {
+    const { parent, spill, gone, from, things } = setup();
+    spill.throwOut('zigerion');
+    spill.update(1, from(600));
+    spill.update(8, from(600));
+    const geo = things().find((m) => m.visible).geometry;
+    let freed = 0;
+    geo.addEventListener('dispose', () => freed++);
+    for (const m of things()) m.material.addEventListener('dispose', () => freed++);
+    spill.dispose();
+    expect(freed).toBe(1 + things().length);
+    expect(gone).toContain('zigerion');
+    expect(parent.children).toHaveLength(0);
+  });
+});

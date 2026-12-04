@@ -36,7 +36,9 @@ import './dresses.css';
 // nothing else to back out of), I and O on their tabs, H on the Hangar's
 // page last used and C on its crew (hangarRules.js's rules: the Hangar's own
 // panel isn't mounted while the menu is). The shipyard's draft is kept here,
-// so it's there again when the menu opens.
+// so it's there again when the menu opens. With no ship (the camera looking
+// round, quiet as a flight is), the Ship tab is the four to fly, H opens it,
+// and a pick shuts the menu so the ship's seen coming in.
 // The design: docs/superpowers/specs/2026-11-18-quiet-hud-design.md.
 //
 //   <FlightMenu open tab onTab onOpen onClose enabled ship shipName loadout build picks carry fx route where map
@@ -82,7 +84,7 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
 
   // H and C, the Hangar's keys (hangarRules.js): H the menu on the Hangar's page last used, C on its crew; again, it shuts
   const now = useRef({});
-  now.current = { open, tab, page, hangarTab, onOpen, onClose, onTab, toPage };
+  now.current = { open, tab, page, hangarTab, onOpen, onClose, onTab, toPage, crew };
   useEffect(() => {
     if (!enabled) return undefined;
     const onKey = (e) => {
@@ -92,7 +94,7 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
       if (!wantsKey(e, { open: n.open, typing: typingIn(e.target), otherDialog, door: true })) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      const want = tabForKey(e.key, n.hangarTab);
+      const want = n.crew ? tabForKey(e.key, n.hangarTab) : 'overview'; // (no ship, no Hangar: the Ship tab's four to fly)
       if (n.open && n.tab === 'ship' && n.page === want) return n.onClose?.();
       n.toPage(want);
       if (n.open) n.onTab?.('ship');
@@ -102,7 +104,10 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
     return () => window.removeEventListener('keydown', onKey, true);
   }, [enabled]);
 
-  const shipTab = (
+  // (with no ship: the four to fly, and the one picked comes in under the menu shut)
+  const shipTab = !crew ? (
+    <ShipTab ship={null} onShip={onShip ? (id) => (away(), onShip(id)) : null} />
+  ) : (
     <div className="fm-shiptab">
       <div className="fm-pages-strip" role="tablist" aria-label="The ship and the Hangar">
         {PAGES.map((p) => (
@@ -137,7 +142,8 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
         <OnlineTab online={online} ship={crew ? ship : null} onLeave={away} />
       </Suspense>
     ),
-    settings: <SettingsTab controls={controls} onControls={onControls} onLeave={away} acts={acts} />,
+    // (the flight settings and what the thumbs gave up are a ship's: with none, the tab says so)
+    settings: <SettingsTab controls={crew ? controls : null} onControls={onControls} onLeave={away} acts={crew ? acts : null} />,
     help: <HelpTab route={route} onLeave={away} />,
     site: <SiteTab where={where} onLeave={away} />,
   };
@@ -154,6 +160,7 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
       enabled={enabled}
       keys={open && mapKey ? MENU_OPEN_KEYS : MENU_KEYS}
       dress={dressFor(ship)}
+      resume={crew ? 'Back to flying' : where === 'galaxy' ? 'Back to the galaxy' : 'Back to the map'}
       className="fm"
       ownEscape=".yard-record"
       head={

@@ -74,9 +74,9 @@
 // why: 'lost' | 'broke' }, { type: 'cleared', faction, rescued }.
 
 import { intercept, nose, sweptHit } from './targeting';
-import { segmentHit } from '../../lib/combat/hulls';
+import { grazeHit, segmentHit } from '../../lib/combat/hulls';
 import { hunterPose } from '../../lib/combat/pose';
-import { shotRadius } from '../../lib/combat/contact';
+import { grazeRadius, shotRadius } from '../../lib/combat/contact';
 import { factionsOf, kindsOf, namesOf } from './sides';
 import { PACE } from './ship';
 import { alongNose, noseFrame } from './lanes';
@@ -412,7 +412,7 @@ export function blocked(a, b, solids) {
 // (`factions` and `kinds` are these, unless another map brings its own: the
 // galaxy's Separatists and the Imperial remnant, galaxy/hunted.js)
 // (`nerve: false` for a hunt whose quarry isn't you: a skirmish's, fought to the end)
-export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KINDS = HUNTER_KINDS, solids = [], lasers: laserCount = 28, firstId = 1, nerve = true, hulls = null } = {}) {
+export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KINDS = HUNTER_KINDS, solids = [], lasers: laserCount = 28, firstId = 1, nerve = true, hulls = null, graze = false } = {}) {
   const allSolids = typeof solids === 'function' ? solids : () => solids;
   // a hunter's hull for your shots (the galaxy's hulls design: galaxy/hulls.js's
   // get(kind), null until it has loaded): the model it's drawn as (its kind's
@@ -1262,12 +1262,13 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         // (its sphere as the broad phase, then its hull where it has one: a
         // shot over its back misses, one into its wing hits)
         const hull = hullOf(o);
-        const k0 = sweptHit(from, to, o.prev, o.pos, hull ? Math.max(hitRadius(o.type), hull.radius * o.type.size) : hitRadius(o.type));
+        const k0 = sweptHit(from, to, o.prev, o.pos, hull ? Math.max(hitRadius(o.type), hull.radius * o.type.size + (graze ? grazeRadius(o.type.size) : 0)) : hitRadius(o.type));
         if (k0 === null) continue;
         let k = k0;
         let r = null;
         if (hull) {
-          r = segmentHit(hull, hunterPose(o), from, to);
+          // (`graze`: a bolt that passes a hair off its plating still lands on it, lib/combat/contact.js's grazeRadius)
+          r = graze ? grazeHit(hull, hunterPose(o), from, to, grazeRadius(o.type.size)) : segmentHit(hull, hunterPose(o), from, to);
           if (!r) continue;
           k = r.t;
         }
@@ -1280,7 +1281,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
       if (!h) return null;
       h.pack.angry = true; // pirates turn on you once you shoot at them
       const got = wound(h, damage);
-      return on ? { ...got, at: { x: on.point[0], y: on.point[1], z: on.point[2] }, part: on.part, property: on.property } : got;
+      return on ? { ...got, at: { x: on.point[0], y: on.point[1], z: on.point[2] }, part: on.part, property: on.property, normal: on.normal } : got;
     },
 
     // a hit on one of them by its number (another pilot's shot, told to you:

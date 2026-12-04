@@ -24,7 +24,7 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshLambertNodeMaterial } from 'three/webgpu';
 import { Fn, cameraPosition, dot, float, length, mat2, max, mix, normalize, positionWorld, pow, reflect, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { DROWNED, HALF, LAKE } from './terrain';
-import { mirrorDue, waterPoints, waterSeen } from '../rules/mirror';
+import { cutFrom, mirrorDue, waterPoints, waterSeen } from '../rules/mirror';
 
 export const REFLECTED = 2;
 export const SQUID_EVERY = 170; // s between the arm’s risings
@@ -195,6 +195,23 @@ function createMirror({ scale = 0.5 } = {}) {
   };
 }
 
+// The glint on the water: the sun’s path while it is up, the moon’s once it
+// is down and the moon is up. Each comes up from nothing (the sun’s as it
+// rises from the horizon, the moon’s as the sun goes under and as the moon
+// clears it): the moon’s once came on whole the moment the sun was down,
+// and the water’s light jumped at sunset. Pure: { k, moon }.
+const ease = (x) => {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * (3 - 2 * t);
+};
+export function glintOf(light) {
+  const el = light.sun.el;
+  const clear = 1 - (light.cloud ?? 0) * 0.85;
+  const moon = el < 0 && light.moon?.el > 0;
+  const k = moon ? 0.6 * ease(-el / 0.1) * ease(light.moon.el / 0.05) : el > 0 ? Math.min(1, Math.max(0, Math.sin(el)) * 4) : 0;
+  return { k: clear * k, moon };
+}
+
 const DEEP = new THREE.Color(0.012, 0.02, 0.018);
 const BODY = new THREE.Color(0.035, 0.05, 0.035);
 const SHALLOW = new THREE.Color(0.12, 0.13, 0.09);
@@ -230,6 +247,10 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
   const view = new THREE.Frustum();
   const viewM = new THREE.Matrix4();
   let frame = 0;
+  const eyePos = new THREE.Vector3();
+  const eyeDir = new THREE.Vector3();
+  const eyeNow = { at: [0, 0, 0], dir: [0, 0, -1] };
+  let eyeDrawn = null; // (where the eye was when the mirror was last drawn)
   let fresh = false;
   let mirroring = true;
   const drawn = { frames: 0, mirrors: 0 };
@@ -354,11 +375,12 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
       u.uSun.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
       u.uSunCol.value.setRGB(c[0], c[1], c[2]);
       // (the moon’s path on the water at night, where the sun’s glint was)
-      if (el < 0 && light.moon?.el > 0) {
+      const g = glintOf(light);
+      if (g.moon) {
         u.uSun.value.set(Math.sin(light.moon.az) * Math.cos(light.moon.el), Math.sin(light.moon.el), Math.cos(light.moon.az) * Math.cos(light.moon.el));
         u.uSunCol.value.setRGB(0.5, 0.56, 0.7).multiplyScalar(light.moon.phase);
       }
-      u.uGlint.value = (1 - (light.cloud ?? 0) * 0.85) * (el > 0 ? Math.min(1, up * 4) : 0.6);
+      u.uGlint.value = g.k;
       u.uLight.value = Math.min(1.2, 0.3 + (light.ambient ?? 0.3) * 1.1 + up * 0.6);
       u.uRough.value = 0.22 + wind * 0.5 + rain * 0.3;
     },
@@ -370,11 +392,15 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
       cam.updateMatrixWorld();
       view.setFromProjectionMatrix(viewM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
       const seen = water ? waterSeen(water, view.planes, { level: LAKE }) : true;
-      const due = mirrorDue(frame++, tier, seen, fresh);
+      // (the eye where it is now, and whether it has jumped since the picture kept was drawn: a cut)
+      eyeNow.at = cam.getWorldPosition(eyePos).toArray(eyeNow.at);
+      eyeNow.dir = cam.getWorldDirection(eyeDir).toArray(eyeNow.dir);
+      const due = mirrorDue(frame++, tier, seen, fresh && !cutFrom(eyeDrawn, eyeNow));
       fresh = seen;
       if (!due) return;
       drawn.mirrors += 1;
       mirror.draw(renderer, scene, cam);
+      eyeDrawn = { at: [...eyeNow.at], dir: [...eyeNow.dir] };
     },
     update(dt) {
       t += dt;

@@ -1,0 +1,163 @@
+// What comes out of the Curve Rift's portal, drawn (portalSpillPlan.js has
+// when and where; portalSpillProps.js the things): somebody's things flung
+// out of the goo and tumbling off, still green with it for a moment, and now
+// and then a ship that noses out, looks about and is away. It stands in the
+// frame the portal's face is drawn in, turned to the camera with it, so
+// everything comes out toward whoever is looking.
+//
+// Nothing is built or drawn till the camera is near (SPILL.see): from across
+// the map it costs nothing. Near, it is a draw a thing (six at once, three on
+// a small device, and up to three more that were asked for) and one ship at
+// a time, each the fleet's own model.
+//
+// createPortalSpill(parent, { small, at, r, make }) → { group, update(t, camera) → how many came out this frame, throwOut(kind), dispose() }
+// at, r: the portal's place in `parent`, and its radius as drawn. make(kind):
+// a ship of the fleet's (glbFleet.js: { group, fit, update(t), dispose() },
+// nose along +z). throwOut(kind): that thing or ship, now, whatever the
+// trickle was about to send (the map's oddities ask: oddityScene.js); true
+// if it is a kind there is.
+
+import * as THREE from 'three';
+import { SHIPS, SPILL, THINGS, seedOf, shipAt, shipPath, thingPath, thingsAt } from './portalSpillPlan';
+import { PROPS } from './portalSpillProps';
+
+const GOO = new THREE.Color(0.5, 1.9, 0.62); // a thing fresh out of the portal: its own colours under this
+const CLEAN = new THREE.Color(1, 1, 1);
+const FRONT = new THREE.Vector3(0, 0, 1);
+const ASKED = 3; // how many asked-for things can be out at once (a rush of them)
+
+export function createPortalSpill(parent, { small = false, at, r, make }) {
+  const group = new THREE.Group();
+  group.name = 'portal-spill';
+  group.position.set(...at);
+  group.visible = false;
+  parent.add(group);
+  const owned = [];
+  const own = (x) => (owned.push(x), x);
+  const most = small ? SPILL.thing.mostSmall : SPILL.thing.most;
+  const geos = {}; // a thing's geometry, built the first time one is thrown
+  const geoOf = (kind) => (geos[kind] ??= own(PROPS[kind]()));
+  // the pool: a place for each of the trickle's, and a few more for things that were asked for
+  const things = Array.from({ length: most + ASKED }, () => {
+    const mesh = new THREE.Mesh(undefined, own(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
+    mesh.visible = false;
+    group.add(mesh);
+    return mesh;
+  });
+  const berth = new THREE.Group(); // where the one ship is
+  berth.visible = false;
+  group.add(berth);
+  const models = new Map(); // kind → the fleet's model, kept once made
+  let shown = null; // the kind in the berth
+  const asked = { things: new Array(ASKED).fill(null), ship: null }; // each: { kind, from, seed }
+  let shipFree = 0; // when the trickle may send its next ship (not over one that was asked for)
+  let now = 0;
+  let asks = 0;
+  const last = new Array(most + ASKED + 1).fill(null); // what each place held last frame (the pool, the asked-for things, the ship): a new one is one come out
+  const came = (j, what) => {
+    const fresh = what !== null && what !== last[j];
+    last[j] = what;
+    return fresh ? 1 : 0;
+  };
+
+  const q = new THREE.Quaternion();
+  const eye = new THREE.Vector3();
+  const dir = new THREE.Vector3();
+  const euler = new THREE.Euler();
+  const roll = new THREE.Quaternion();
+  const putThing = (mesh, kind, seed, age) => {
+    const p = thingPath(seed, age);
+    mesh.geometry = geoOf(kind);
+    mesh.position.set(p.at[0] * r, p.at[1] * r, p.at[2] * r);
+    mesh.rotation.set(...p.turn);
+    mesh.scale.setScalar(Math.max(1e-4, p.size * r * p.grown));
+    mesh.material.color.copy(CLEAN).lerp(GOO, p.goo);
+    mesh.visible = p.grown > 0;
+  };
+  const putShip = (kind, seed, age, t) => {
+    if (shown !== kind) {
+      if (shown) berth.remove(models.get(shown).group);
+      if (!models.has(kind)) models.set(kind, make(kind));
+      berth.add(models.get(kind).group);
+      shown = kind;
+    }
+    const model = models.get(kind);
+    const p = shipPath(seed, age);
+    berth.position.set(p.at[0] * r, p.at[1] * r, p.at[2] * r);
+    // its nose the way it goes, shaken about that as it comes through
+    berth.quaternion.setFromUnitVectors(FRONT, dir.set(...p.dir)).multiply(roll.setFromEuler(euler.set(0, 0, p.roll)));
+    berth.scale.setScalar(Math.max(1e-4, p.size * r * p.grown * (model.fit ?? 1)));
+    berth.visible = p.grown > 0;
+    model.update?.(t);
+  };
+
+  return {
+    group,
+    update(t, camera) {
+      now = t;
+      if (!camera) return 0;
+      // (out of sight from far off: nothing drawn, nothing worked out)
+      const near = parent.worldToLocal(eye.copy(camera.position)).distanceTo(group.position) < SPILL.see;
+      group.visible = near;
+      if (!near) return 0;
+      let out = 0;
+      // turned to the camera, as the portal's face is
+      parent.getWorldQuaternion(q).invert().multiply(camera.quaternion);
+      group.quaternion.copy(q);
+
+      thingsAt(t, most).forEach((x, j) => {
+        out += came(j, x ? x.slot : null);
+        if (x) putThing(things[j], x.kind, x.slot, x.age);
+        else things[j].visible = false;
+      });
+      asked.things.forEach((a, i) => {
+        const mesh = things[most + i];
+        const age = a ? (t - a.from) / SPILL.thing.life : 1;
+        if (age >= 0 && age < 1) putThing(mesh, a.kind, a.seed, age);
+        else {
+          mesh.visible = false;
+          asked.things[i] = null;
+        }
+        out += came(most + i, asked.things[i]);
+      });
+
+      const s = asked.ship;
+      const sAge = s ? (t - s.from) / SPILL.ship.life : 1;
+      let ship = null; // the one that is out: an asked-for one, or the trickle's (its slot)
+      if (sAge >= 0 && sAge < 1) {
+        putShip(s.kind, s.seed, sAge, t);
+        ship = s;
+      } else {
+        asked.ship = null;
+        // (the trickle's own: only one that set out after the last asked-for ship had gone)
+        const next = shipAt(t);
+        if (next && next.slot * SPILL.ship.every >= shipFree) {
+          putShip(next.kind, next.slot, next.age, t);
+          ship = next.slot;
+        } else berth.visible = false;
+      }
+      out += came(most + ASKED, ship);
+      return out;
+    },
+    throwOut(kind) {
+      const seed = 1000 + Math.floor(seedOf(asks++, 31) * 9000);
+      if (THINGS.includes(kind)) {
+        // (a free place, or the one that has been out longest)
+        let i = asked.things.indexOf(null);
+        if (i < 0) i = asked.things.reduce((oldest, a, j) => (a.from < asked.things[oldest].from ? j : oldest), 0);
+        asked.things[i] = { kind, from: now, seed };
+      }
+      else if (SHIPS.includes(kind)) {
+        asked.ship = { kind, from: now, seed };
+        shipFree = now + SPILL.ship.life;
+      } else return false;
+      return true;
+    },
+    dispose() {
+      parent.remove(group);
+      for (const x of owned) x.dispose();
+      for (const model of models.values()) model.dispose?.();
+      models.clear();
+    },
+  };
+}

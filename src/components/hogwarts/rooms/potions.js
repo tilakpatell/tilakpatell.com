@@ -19,7 +19,7 @@ import { createJars } from './parts/shelves';
 import { figure } from '../cast/figures';
 import { instanced } from './kit';
 import { PROFILES, course } from './parts/stone';
-import { bookpile, candlestick, sconce } from './common/dress';
+import { bookpile, candlestick, picture, sconce } from './common/dress';
 import { cresset } from './hallShell';
 
 const W = 8;
@@ -80,7 +80,10 @@ export default commonRoom({
     desk: { at: [1.6, 1.5, -3], look: [0, 1.5, -10] },
     shelves: { at: [-2, 1.5, 0.5], look: [-W, 2.0, -1.5] },
   },
-  make(kit, { renderer, group, rt, tell, toast, lesson }) {
+  make(kit, { renderer, group, rt, tell, toast, lesson, enter }) {
+    // (the door to the professor’s office, in the back wall behind his desk: rooms/staff/snapeOffice.js)
+    kit.box('darkoak', -5.5, 0, -L + 0.06, 1.1, 2.2, 0.12);
+    kit.box('iron', -5.05, 1.0, -L + 0.14, 0.05, 0.12, 0.05);
     // the dungeon: dark stone walls, a low barrel vault, flags underfoot
     kit.box('stonedark', -W - 0.5, 0, 0, 1, H, L * 2 + 2);
     kit.box('stonedark', W + 0.5, 0, 0, 1, H, L * 2 + 2);
@@ -157,6 +160,9 @@ export default commonRoom({
     kit.add('ashlar', course(PROFILES.string, L * 2), { at: [W, H - 0.2, -L], ry: -Math.PI / 2 });
     kit.add('ashlar', course(PROFILES.string, L * 2), { at: [-W, H - 0.2, L], ry: Math.PI / 2 });
     const torches = [-1, 1].map((sd) => ({ at: [sd * (W - 0.75), 2.7, 6.2], side: sd }));
+    // plates of what goes into a potion, either side of the board and of the door
+    for (const x of [-6.7, -3.3, 3.3, 6.7]) picture(kit, { at: [x, 2.2, -L + 0.07], ry: 0, w: 0.85, h: 1.15, kinds: ['botany', 'creature'], frame: 'ebony' });
+    for (const x of [-6.3, -2.6, 2.6, 6.3]) picture(kit, { at: [x, 2.2, L - 0.07], ry: Math.PI, w: 0.85, h: 1.15, kinds: ['botany', 'creature'], frame: 'ebony' });
     for (const c of torches) cresset(kit, c);
     const tapers = [...[-5.2, 5.2].map((x) => sconce(kit, { at: [x, 2.4, -L + 0.06], ry: 0 })), ...[-4, 4].map((x) => sconce(kit, { at: [x, 2.4, L - 0.06], ry: Math.PI })), candlestick(kit, { at: [1.0, 0.86, -8.9], mat: 'pewter' }), candlestick(kit, { at: [-1.1, 0.86, -8.95], h: 0.3, mat: 'pewter' })];
     const herb = [kit.paint('#5a6a34', { rough: 1 }), kit.paint('#7a6a3a', { rough: 1 }), kit.paint('#4a4a2a', { rough: 1 })];
@@ -186,7 +192,7 @@ export default commonRoom({
       tapers,
       torches: torches.map((c) => [c.at[0], c.at[1] - 0.02, c.at[2]]),
       lessons: { potions: { at: [LESSON.x, 0, LESSON.z + 1.15], yaw: 0 } },
-      doors: [lessonDoor({ id: 'potions', name: 'Potions: a Cure for Boils', at: [LESSON.x, LESSON.z + 1.6], spot: [LESSON.x, 0, LESSON.z + 1.15], yaw: 0, teacher: 'Professor Snape', lesson, toast })],
+      doors: [{ id: 'office', at: [-5.5, -L + 1.2], r: 0.9, verb: 'Knock at', name: 'Professor Snape’s office', act: () => enter?.('snape-office') }, lessonDoor({ id: 'potions', name: 'Potions: a Cure for Boils', at: [LESSON.x, LESSON.z + 1.6], spot: [LESSON.x, 0, LESSON.z + 1.15], yaw: 0, teacher: 'Professor Snape', lesson, toast })],
       live: [
         {
           step(dt, c = {}) {

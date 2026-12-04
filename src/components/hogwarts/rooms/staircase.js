@@ -26,9 +26,9 @@ import { LINES } from '../rules/lines';
 import { BARRELS, newTaps, tap as tapBarrel } from '../rules/barrels';
 import { hintFor, opens, recoverTime } from '../rules/houses';
 import { RIDDLES } from '../rules/riddles';
-import { SHAFT, areaOf, frameAt, landingAt, spawnAt, stairEnds } from './plan/staircase';
+import { SHAFT, areaOf, landingAt, spawnAt, stairEnds } from './plan/staircase';
 import { countOf, createRoomKit, tinted } from './kit';
-import { createPortraits } from './portraits';
+import { stairPictures } from './stairPictures';
 import { createWindows } from './parts/glass';
 import { createFlames, createWashes } from './parts/light';
 import { doors as greatDoors } from './parts/furniture';
@@ -36,6 +36,7 @@ import { cresset } from './hallShell';
 import { doorway, stairGeometry, stairShaft } from './stairShell';
 import { roomEnv, wearEnv } from './parts/env';
 import { ROOM_ORIGIN } from './origin';
+import { STAFF_ROOMS } from './staff/index';
 
 const H = SHAFT.half;
 const TOP = SHAFT.floor * SHAFT.floors + 2; // m: the shaft’s ceiling
@@ -62,7 +63,7 @@ export const ROOM_NAMES = {
 // the doors each landing opens on, placed along its wall
 function doorsOf(l) {
   const p = landingAt(l.id);
-  if (l.id === '0w') return [{ key: 'greatHall', at: [-H + 0.6, -6], side: 'w', z: -6 }];
+  if (l.id === '0w') return [{ key: 'greatHall', at: [-H + 0.6, -6], side: 'w', z: -6 }, { key: 'staffroom', at: [-H + 0.6, 6], side: 'w', z: 6 }];
   if (l.id === '0e') return ['potions', 'slytherin', 'kitchens', 'hufflepuff'].map((key, i) => ({ key, side: 'e', z: [-9, -3, 3, 9][i], at: [H - 0.6, [-9, -3, 3, 9][i]] }));
   return l.doors.map((key, i) => {
     const z = p.at[2] + (l.doors.length > 1 ? (i - (l.doors.length - 1) / 2) * 2.4 : 0);
@@ -94,34 +95,11 @@ function build(rt, ctx = {}) {
   // the barrels by Hufflepuff’s (a stack in the ground floor’s north-east corner)
   for (let r = 0; r < 3; r++) for (let c = 0; c < 4 - r; c++) kit.cyl('board', H - 0.55, r * 0.62, 8 + c * 0.66 - (3 - r) * 0.1 + r * 0.33, 0.31, 0.31, 0.62, { rz: Math.PI / 2, seg: 10 });
 
-  // the portraits: the dozen on the walls, the Fat Lady in her doorway, the fruit bowl by the kitchens
+  // the pictures: the dozen named on the walls, the Fat Lady in her doorway, a bowl of fruit by the kitchens,
+  // and every bay of every floor hung floor to ceiling round them (./stairPictures.js)
   let pstate = hangs();
-  const frameSpots = FRAMES.map((id) => ({ id, ...frameAt(id), subject: pstate.at[id] }));
-  const lady = landingAt('7w');
-  frameSpots.push({ id: 'fatlady', at: [-H + 0.08, lady.at[1] + 1.45, lady.at[2]], ry: Math.PI / 2, w: 1.5, h: 2.3, subject: 'fatlady' });
-  frameSpots.push({ id: 'fruit', at: [H - 0.08, 1.7, 3], ry: -Math.PI / 2, w: 1.0, h: 0.8, subject: 'empty' });
-  // (and the walls hung with the rest of them, floor on floor: they sleep, and say nothing)
-  const hung = FRAMES.map((id) => pstate.at[id]).filter(Boolean);
-  const extras = [];
-  let hi = 0;
-  for (let f = 0; f < SHAFT.floors; f++)
-    for (const [wall, list] of [['n', [-10, -8, -4, 0, 4, 8, 10]], ['s', [-10, -8, -4, 0, 4, 8, 10]], ['w', [-10.2, -1.2, 1.4, 10.2]], ['e', [-10.2, -1.2, 1.4, 10.2]]])
-      for (const u of list) {
-        const k = hi++;
-        const r = (n) => (Math.sin(k * 12.9898 + n * 78.233) * 43758.5453) % 1;
-        if (Math.abs(r(1)) < 0.34) continue;
-        // (clear of the pilasters, the windows, the great doors and the landings’ own walls)
-        const w = 0.7 + Math.abs(r(2)) * 0.6;
-        const h = w * (1.1 + Math.abs(r(3)) * 0.4);
-        const y = f * SHAFT.floor + 1.5 + Math.abs(r(4)) * 1.3;
-        const uu = u + 2 + r(5) * 0.5;
-        if ((wall === 'n' || wall === 's') && (y > 10 || (wall === 's' && f === 0 && Math.abs(uu) < 4))) continue;
-        if ((wall === 'w' || wall === 'e') && LANDINGS.some((l) => l.side === wall && l.floor === f && Math.abs(landingAt(l.id).at[2] - uu) < 4.6)) continue;
-        if (wall === 'e' && f === 0) continue;
-        const at = wall === 'n' ? [uu, y, -H + 0.08] : wall === 's' ? [uu, y, H - 0.08] : wall === 'w' ? [-H + 0.08, y, uu] : [H - 0.08, y, uu];
-        extras.push({ id: `hung:${k}`, at, ry: { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }[wall], w, h, subject: hung[k % hung.length] });
-      }
-  const portraits = createPortraits({ frames: [...frameSpots, ...extras], kit, renderer });
+  const portraits = stairPictures({ kit, renderer, tier, rt, pstate });
+  const { frameSpots } = portraits;
   for (const c of shell.torches) cresset(kit, c);
 
   const statics = kit.build(group);
@@ -168,7 +146,7 @@ function build(rt, ctx = {}) {
   windows.set({ day: 0, dusk: 0.15 });
   // (the torches’ warmth a little everywhere, so the far walls read as stone and the well as depth, not as night)
   const hemi = lit ? new THREE.HemisphereLight(0xffc890, 0x4a3424, 0.55) : new THREE.HemisphereLight(0xffe9d2, 0x6a5a4c, 1.1);
-  group.add(windows.group, portraits.group, flames.mesh, washes.mesh, hemi);
+  group.add(windows.group, portraits.gallery.group, flames.mesh, washes.mesh, hemi);
   // the gilt and the iron catch the torches: the room’s little reflection, as the hall’s
   let env = null;
   let gone = false;
@@ -197,7 +175,7 @@ function build(rt, ctx = {}) {
 
   // a landing’s doors: its rooms, and the stairs at it as they stand now
   const doorFor = (d) => {
-    const name = ROOM_NAMES[d.key] ?? d.key;
+    const name = ROOM_NAMES[d.key] ?? STAFF_ROOMS[d.key]?.name ?? d.key;
     if (d.key.startsWith('locked:')) {
       const words = d.key.slice(7);
       return { id: `door:${d.landing}:${d.z}`, at: d.at, r: 1.4, name: words.split('.')[0], verb: 'Try', act: () => toast(words) };
@@ -457,11 +435,12 @@ function build(rt, ctx = {}) {
         portraits.show(w.moved.from, null);
         portraits.show(w.moved.to, w.moved.to ? 'cadogan' : null);
       }
+      portraits.look(c.camera, ROOM_ORIGIN);
       // (the Fat Lady turns her back while she sulks)
       portraits.show('fatlady', t < pstate.fat.sulkUntil ? 'fatladyBack' : 'fatlady');
     },
     set() {},
-    info: () => ({ ...countOf(group), here, swinging: stairs.swinging?.id ?? null, swings: stairs.swings, ends: { ...stairs.ends } }),
+    info: () => ({ ...countOf(group), pictures: portraits.count, here, swinging: stairs.swinging?.id ?? null, swings: stairs.swings, ends: { ...stairs.ends } }),
     // (the checks’: stand on a landing)
     at(id) {
       if (!landingAt(id)) return;
@@ -475,7 +454,7 @@ function build(rt, ctx = {}) {
       env?.dispose();
       geo.stone.dispose();
       geo.coping.dispose();
-      portraits.dispose();
+      portraits.gallery.dispose();
       windows.dispose();
       for (const f of fires) f.dispose();
       kit.dispose();

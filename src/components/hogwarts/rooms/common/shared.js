@@ -27,6 +27,7 @@ import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { canvasTexture } from '../../../../lib/three/canvasTexture';
+import { hangPictures } from '../paintings/hung';
 import { countOf, createRoomKit } from '../kit';
 import { createFire } from '../parts/fire';
 import { createFlames, createShades } from '../parts/light';
@@ -304,6 +305,9 @@ export function commonRoom(spec) {
     const parts = spec.make(kit, { tier, renderer, props, group, rt, tell, toast, place: (at, yaw) => ctx.place?.(at, yaw), enter: (id) => ctx.enter?.(id), lesson: ctx.lesson ?? null }) ?? {};
     // (the bare walls a room leaves for pictures hung with the kit’s picture(): the paintings lane paints them)
     for (const h of [...(spec.hangs ?? []), ...(parts.hangs ?? [])]) picture(kit, h);
+    // (the pictures the room asked for, hung before the kit is built: their frames go into it)
+    const pictures = hangPictures(kit, { renderer, tier, rt, seed: spec.id.length * 97 + spec.id.charCodeAt(0) });
+    if (pictures) group.add(pictures.group);
     const statics = kit.build(group);
     const live = [...(parts.live ?? [])];
     const fires = (parts.fires ?? []).map((f) => createFire({ tier, ...f }));
@@ -445,6 +449,7 @@ export function commonRoom(spec) {
         for (const f of flats) f.dispose();
         for (const l of live) l.dispose?.();
         ghost?.dispose();
+        pictures?.dispose();
         kit.dispose();
         group.removeFromParent();
       },

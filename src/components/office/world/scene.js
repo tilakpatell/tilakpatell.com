@@ -35,13 +35,20 @@ import { turn as easeTurn } from '../../../lib/three/gait';
 import { CEILING, CAST, COLLIDERS, DWIGHT_BACK, ERIN_BREAK, FIRE_BIN, PANIC, WALLS, inWarehouse, seatOf, spot } from './layout';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const smooth = (a, b, x) => {
+  const k = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
 const SHADOW_R = 12; // half the shadows' box (m)
 const NEAR_SHADOW = 5; // the seated cast shadows within this of the camera's focus (m)
 // (hand: out of Jim's eyes (V): how high they are, and the walking camera's tilt at rest, a level look)
 const EYES = { up: 1.6, rest: 0.24 };
 
 // ── the camera keeps inside the walls and under the ceiling ──
-const BLOCKERS = COLLIDERS.filter((c) => c.top).map((c) => ({ ...c }));
+// (upstairs, anything head high or taller stops it all the way up: over a
+// fridge or a vending machine there's half a metre under the ceiling tiles,
+// and the camera sat in it, looking at the top of the thing)
+const BLOCKERS = COLLIDERS.filter((c) => c.top).map((c) => ({ ...c, top: c.x < 25 && c.top >= 1.5 ? CEILING : c.top }));
 function boxDist(b, x, z) {
   return Math.max(Math.abs(x - b.x) - b.w / 2, Math.abs(z - b.z) - b.d / 2);
 }
@@ -133,7 +140,7 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
   scene.add(set.group, wh.group, out.group, shade.group);
   // everything that stays put, merged by material a patch of floor at a time
   const baked = [
-    bakeStatic(set.group, { keep: [set.stapler, set.jelloOnDesk, set.carried, set.pot, set.fireGlow, set.flicker?.mesh], shadowMin: 0.45 }),
+    bakeStatic(set.group, { keep: [set.stapler, set.jelloOnDesk, set.carried, set.pot, set.flicker?.mesh], shadowMin: 0.45 }),
     bakeStatic(wh.group, { keep: [wh.ball], shadowMin: 0.45 }),
     bakeStatic(out.group, { cell: 40 }),
   ];
@@ -165,6 +172,9 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
     c.far = 40;
     key.shadow.bias = -0.0005;
     key.shadow.normalBias = 0.03;
+    // (drawn every other frame, below: all but the people in it stands still)
+    key.shadow.autoUpdate = false;
+    key.shadow.needsUpdate = true;
   }
   // The shadows' box follows the camera: 24 m across, centred 8 m ahead of
   // it, its centre moved only in whole texels of the shadow map (so the
@@ -199,9 +209,15 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
     scene.add(l, l.target);
     return l;
   });
-  const alarm = new THREE.PointLight(0xff3a2a, 0, 30, 1.2);
-  alarm.position.set(0, CEILING - 0.3, -2);
-  scene.add(alarm);
+  // The fire drill's light is these same lamps: the troffers pulsing red
+  // for the alarm, and the last of them hung over Dwight's bin for the
+  // fire's glow. (The alarm and the glow were two point lights of their own,
+  // dark but for the drill's half minute and worked out at every pixel of
+  // every frame all the same; and the alarm, a 60 candela lamp a metre over
+  // Jim's head, bleached the room to pink.)
+  const COOL = new THREE.Color(0xf4f6ff);
+  const ALARM = new THREE.Color(0xff3a2a);
+  const EMBER = new THREE.Color(0xff7a2a);
 
   // smoke and sparks
   const fxRoot = new THREE.Group();
@@ -324,20 +340,33 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
   const SEATS_OUT = Object.fromEntries(AMBLERS.map((a) => [a.who, seatOf(a.who)]).filter(([, s]) => s).map(([who, s]) => [who, seatWay(s)]));
   const ways = new Map();
   const BOUNDS = { x0: -15, x1: 15, z0: -8.5, z1: 8.5 };
-  const workday = createOfficeDay({
-    seats: SEATS_OUT,
-    places: officePlaces(),
-    people: AMBLERS,
-    seed: 1105,
-    route: (who, place, slot) => {
-      const key = `${who}:${place.id}:${slot}`;
-      if (!ways.has(key)) {
-        const out = SEATS_OUT[who].exit;
-        ways.set(key, findPath(out[out.length - 1], place.spots[slot] ?? place.spots[0], { colliders: collidersFor(seatOf(who)), walls: WALLS, radius: 0.26, bounds: BOUNDS }));
+  const PLACES = officePlaces();
+  const route = (who, place, slot) => {
+    const key = `${who}:${place.id}:${slot}`;
+    if (!ways.has(key)) {
+      const out = SEATS_OUT[who].exit;
+      ways.set(key, findPath(out[out.length - 1], place.spots[slot] ?? place.spots[0], { colliders: collidersFor(seatOf(who)), walls: WALLS, radius: 0.26, bounds: BOUNDS }));
+    }
+    return ways.get(key);
+  };
+  const workday = createOfficeDay({ seats: SEATS_OUT, places: PLACES, people: AMBLERS, seed: 1105, route });
+  // Every way found ahead, one a turn of the event loop, while the cast's
+  // models are still coming down (the page has nothing to do but wait for
+  // them): the longest takes tens of milliseconds, and found in the frame
+  // somebody got up in, the office stopped for it. One wanted before its
+  // turn is found then, as it always was.
+  (async () => {
+    for (const a of AMBLERS)
+      for (const id of a.places) {
+        const place = PLACES.find((p) => p.id === id);
+        if (!place || !SEATS_OUT[a.who]) continue;
+        for (let slot = 0; slot < place.spots.length; slot++) {
+          if (gone) return;
+          route(a.who, place, slot);
+          await new Promise((r) => setTimeout(r, 0));
+        }
       }
-      return ways.get(key);
-    },
-  });
+  })();
   const was = new Map(); // who → the day's state for them last frame, and their talk
   const HOLD_DWIGHT = new Set(['dwight']);
   const CLOSED_MICHAEL = new Set(['michael']); // (Jim's in with him)
@@ -371,7 +400,7 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
   feel.set({ decay: 4 });
   const jolt = (k) => feel.trauma(Math.sqrt(Math.min(1, k / JOLT)));
   stage.tune(feelGroups(feel));
-  const A = { t: 0, cam: { at: V(0, 2, 6), look: V(0, 1.4, 0) }, mode: null, suggest: null, nearAt: -1, near: [], fire: 0, smokeAt: 0, castAt: -1, focus: V(0, 0, 0), view: new THREE.Frustum(), eyes: 0, seen: V(0, 1.4, 0) };
+  const A = { t: 0, frame: 0, cam: { at: V(0, 2, 6), look: V(0, 1.4, 0) }, mode: null, suggest: null, nearAt: -1, near: [], fire: 0, smokeAt: 0, castAt: -1, focus: V(0, 0, 0), view: new THREE.Frustum(), eyes: 0, seen: V(0, 1.4, 0) };
   const viewMat = new THREE.Matrix4();
   const tmp = V(0, 0, 0);
   const tmp2 = V(0, 0, 0);
@@ -644,6 +673,11 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
       m.g.position.set(at.x, 0, at.z);
       m.gem.position.y = 2.05 + Math.sin(t * 2.2 + i) * 0.07;
       m.gem.rotation.y = t * 1.4 + i;
+      // (one the camera's come up to shrinks out of its way: hung at the
+      // camera's own height, a gem a metre off filled a quarter of the picture)
+      const by = smooth(0.9, 2.4, Math.hypot(at.x - camera.position.x, m.gem.position.y - camera.position.y, at.z - camera.position.z));
+      m.gem.visible = by > 0.02;
+      m.gem.scale.set(by, 1.55 * by, by);
       const pulse = (t * 0.8 + i * 0.3) % 1;
       m.ring.scale.setScalar(0.8 + pulse * 0.5);
       m.ring.material.opacity = 0.55 * (1 - pulse);
@@ -656,23 +690,32 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
       flick = c < 0.9 ? (Math.sin(c * 61) * Math.sin(c * 23) > -0.1 ? 1 : 0.08) : c < 1.2 ? 0.35 : 1;
       set.flicker.material.emissiveIntensity = 2.4 * flick;
     }
+    const burning = A.fire > 0.02;
     pool.forEach((l, i) => {
+      if (burning && i === POOL - 1) {
+        // the fire in Dwight's bin: its glow on the carpet and the desks round it
+        l.color.copy(EMBER);
+        l.position.set(FIRE_BIN.x, 2.2, FIRE_BIN.z);
+        l.target.position.set(FIRE_BIN.x, 0, FIRE_BIN.z);
+        l.intensity = A.fire * (26 + Math.sin(t * 17) * 9);
+        l.distance = 6;
+        return undefined;
+      }
       const v = A.near[i];
       if (!v) return (l.intensity = 0);
       l.position.set(v[0], v[1] + 0.15, v[2]);
       l.target.position.set(v[0], 0, v[2]);
-      l.intensity = (down ? 60 : 9) * (1 - A.fire * 0.4) * (set.flicker && v === set.lights[set.flicker.index] ? flick : 1);
+      // (the alarm: the lamps dimmed, and red on each beat of it)
+      l.color.copy(COOL).lerp(ALARM, A.fire * red * 0.9);
+      l.intensity = ((down ? 60 : 9) * (1 - A.fire * 0.4) + A.fire * red * (down ? 40 : 11)) * (set.flicker && v === set.lights[set.flicker.index] ? flick : 1);
       l.distance = down ? 16 : 9;
       return undefined;
     });
-    alarm.intensity = A.fire * red * 60;
-    alarm.position.set(h.x, CEILING - 0.3, h.z);
     hemi.intensity = 1.15 * (1 - A.fire * 0.25);
     graded.vignette = 0.22 + A.fire * 0.2;
     graded.high[0] = 0.012 + A.fire * red * 0.06;
     stage.grade(graded);
-    // the fire in Dwight's bin, and its smoke
-    set.fireGlow.intensity = A.fire * (6 + Math.sin(t * 17) * 2);
+    // the smoke off the fire in Dwight's bin
     if (s.fire && t - A.smokeAt > 0.06) {
       A.smokeAt = t;
       fx.flame(V(FIRE_BIN.x, 0.35, FIRE_BIN.z), 0.12);
@@ -737,9 +780,15 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
       const fz = A.seen.z - camera.position.z;
       const fl = Math.hypot(fx, fz) || 1;
       A.focus.set(camera.position.x + (fx / fl) * 3.4, 0, camera.position.z + (fz / fl) * 3.4);
-      if (tier === 'high') {
+      // (the shadows' map drawn every other frame, 200,000 triangles of desks
+      // and people each time, and its box moved only as it's drawn: a frame
+      // between reads the last map through the last box, so nothing swims,
+      // and a walker's shadow is a sixtieth of a second behind them)
+      A.frame += 1;
+      if (tier === 'high' && A.frame % 2 === 0) {
         if (camera.position.x < 25) follow(camera.position.x + (fx / fl) * 8, camera.position.z + (fz / fl) * 8);
         else follow(0, 0); // (kept over the office, clear of the warehouse's roof)
+        key.shadow.needsUpdate = true;
       }
     }
     // upstairs or down: the office and the warehouse with its lot can't see

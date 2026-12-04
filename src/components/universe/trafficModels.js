@@ -25,7 +25,7 @@ import { FLEET as BREAKINGBAD_FLEET } from './fleetBreakingbad';
 // (the galaxy's Rebel fighters, built the same way: Gold and Green Squadrons
 // on your wing, the stand-ins glbFleet.js's models are loaded over)
 import { FLEET as REBELS } from '../galaxy/fleetRebels';
-import { part, place, mirror, rod, bake, meshes, blinker, flapper, loft, box8, trap8, hex6, scaled, plateXZ, plateZY, turned, upright, ball, inset, canvasTexture, grey, panelTexture, solarTexture, standard, glowMaterial, flicker, pulse } from './trafficKit';
+import { part, place, mirror, rod, bake, meshes, blinker, flapper, loft, box8, trap8, hex6, scaled, plateXZ, plateZY, turned, upright, ball, inset, canvasTexture, grey, panelTexture, solarTexture, standard, glowMaterial, flicker, pulse, exhaust } from './trafficKit';
 
 export const TRAFFIC = {
   starwars: ['tie', 'interceptor', 'xwing', 'shuttle', 'destroyer'],
@@ -224,7 +224,7 @@ function xwing(k) {
   wing.push(part(turned([[0.0335, -0.32], [0.0335, -0.26]], 12), { at: [...eng, 0], color: GREY }));
   wing.push(part(new THREE.CircleGeometry(0.0215, 12), { at: [...eng, -0.181], to: 'metal', color: DARK }));
   wing.push(part(new THREE.CircleGeometry(0.0205, 12), { at: [...eng, -0.495], rot: [0, PI, 0], to: 'glow', color: [5.2, 1.5, 0.55] }));
-  wing.push(part(new THREE.ConeGeometry(0.016, 0.028, 10, 1, true), { at: [...eng, -0.508], rot: [-PI / 2, 0, 0], to: 'glow', color: [4.2, 1.1, 0.4] }));
+  wing.push(exhaust(0.016, 0.028, { at: [...eng, -0.508], color: [4.2, 1.1, 0.4] }));
   wing.push(part(turned([[0.004, -0.455], [0.01, -0.448], [0.0125, -0.43], [0.0125, -0.27], [0.0085, -0.21], [0.006, -0.2]], 8), { at: [S + 0.004, 0, 0], color: WHITE }));
   wing.push(part(turned([[0.0045, -0.215], [0.0045, 0.15], [0.0078, 0.158], [0.0078, 0.232], [0.0042, 0.24], [0.003, 0.285], [0.0001, 0.287]], 6), { at: [S + 0.004, 0, 0], to: 'metal', color: '#60666e' }));
   const lift = 0.24;
@@ -489,7 +489,7 @@ function patrol(k) {
     L.push(part(turned([[0.037, -0.42], [0.037, -0.4]], 12), { at, color: GREY }));
     L.push(part(new THREE.CircleGeometry(0.0225, 12), { at: [at[0], at[1], -0.193], to: 'metal', color: DARK }));
     L.push(part(new THREE.CircleGeometry(0.019, 12), { at: [at[0], at[1], -0.5], rot: [0, PI, 0], to: 'glow', color: [0.8, 2.6, 6.4] }));
-    L.push(part(new THREE.ConeGeometry(0.015, 0.03, 10, 1, true), { at: [at[0], at[1], -0.514], rot: [-PI / 2, 0, 0], to: 'glow', color: [0.6, 2.1, 5.6] }));
+    L.push(exhaust(0.015, 0.03, { at: [at[0], at[1], -0.514], color: [0.6, 2.1, 5.6] }));
     // the running light down each flank
     L.push(rod([sx * 0.068, 0.006, -0.38], [sx * 0.081, 0.01, 0.0], 0.003, 0.003, { to: 'glow', color: FED_BLUE }, 4));
     L.push(rod([sx * 0.081, 0.01, 0.0], [sx * 0.05, 0.0, 0.28], 0.003, 0.003, { to: 'glow', color: FED_BLUE }, 4));
@@ -1039,9 +1039,17 @@ export function buildModel(build, kind) {
   const group = new THREE.Group();
   group.name = `traffic-${kind}`;
   group.add(body);
+  // its flames' nozzles (trafficKit.js's exhaust), in the model's own space: the
+  // map's engines burn there (engines.js)
+  group.updateMatrixWorld(true);
+  const jets = [];
+  body.traverse((o) => {
+    for (const j of o.userData.jets ?? []) jets.push({ at: new THREE.Vector3(...j.at).applyMatrix4(o.matrixWorld).toArray(), r: j.r * o.matrixWorld.getMaxScaleOnAxis(), colour: j.colour });
+  });
   return {
     group,
     length: 1,
+    jets,
     size: size.multiplyScalar(s),
     update(t) {
       made.update?.(t);
