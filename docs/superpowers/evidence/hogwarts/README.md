@@ -1135,3 +1135,42 @@ Each pose held still, then the frame’s draws and triangles as the chip was sen
 - **The porch’s stone**: the relief is eased within arm’s length, but its colour is the scan’s, specks and all; it reads calmer, not soft.
 - **The grotesques** read as creatures from the parapet’s height and as a knot of stone from the ground; a modelled one would need the owner’s GPU (a desktop job), not code.
 - **The stone’s `single` read** (#1417): the castle keeps its three reads, its towers and cones being round, where one read seams.
+
+## Hogwarts VII 1/2, follow-up: the console on entering each room (2026-12-04)
+
+The duels session reported a burst of `THREE.TSL: No stack defined for assign operation` (from a `MeshBasicNodeMaterial`’s `BasicLightingModel.indirect`) on entering the Potions dungeon. It did not reproduce on main at `7c1a53ca` in any of these:
+
+- the Potions dungeon on every tier (low, mid, high, ultra);
+- at 09:00, 14:00 and 22:00;
+- entered through the staircase or straight in;
+- with its lesson played to the end;
+- after Professor Snape’s office;
+- in the duels session’s own sequence (`scripts/hogwarts-spellbook-shots.mjs clubroom places`: the duelling club, then the shack, the tunnel, the Room of Requirement, Potions and on), run with the console logged.
+
+Nothing in the staff’s rooms builds an `.assign()` outside a shader function, and the spell page laid in Potions uses a standard material, not a basic one. No fix is made for an error that can’t be seen.
+
+What this leaves in place is a check that a room enters with a clean console. `CONSOLE=1 ROOMS=<room>@<hour>,… node scripts/hogwarts-staff-shots.mjs` logs every console error and warning as each room is entered. It ends with a table of console errors per room, and exits 1 if any room logged one, so the next run that sees the error says which room it was. Every staff room and classroom, walked once on `high` (`7c1a53ca`):
+
+| room | console errors on entry |
+| --- | --- |
+| transfiguration | 0 |
+| mcgonagall-office | 0 |
+| divination | 0 |
+| history | 0 |
+| hospital | 0 |
+| headmaster | 0 |
+| muggles | 0 |
+| runes | 0 |
+| arithmancy | 0 |
+| trophy | 0 |
+| staffroom | 0 |
+| filch-office | 0 |
+| snape-office | 0 |
+| lupin-office | 0 |
+| defence | 0 |
+| charms | 0 |
+| potions | 0 |
+| library | 0 |
+| astronomy | 0 |
+
+Page errors: none. The warnings logged are the software renderer’s own, which every world says in this container: WebGL’s ReadPixels format and stalls, “WebGPU is not available”, a missing `uv` attribute and a `roughness` set on a Lambert material.
