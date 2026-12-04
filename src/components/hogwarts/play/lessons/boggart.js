@@ -86,10 +86,10 @@ export function create(ctx, at) {
   const smoke = createCards({ count: 56, parent: group, dark: true });
 
   const wardrobe = furniture('wardrobe', { house, w: 1.3, d: 0.65, h: 2.2, colour: '#3e2b1c' });
-  const home = f.put(0, 5);
+  const home = f.put(0, ctx.room ? 3.2 : 5); // (in the classroom, its own wardrobe 3.2 m ahead)
   wardrobe.position.copy(home);
   wardrobe.rotation.y = f.yaw;
-  group.add(wardrobe);
+  if (!ctx.room) group.add(wardrobe);
 
   let b = newBoggart({ seed: Math.floor(Math.random() * 1e6) });
   let thing = null; // { id, g, t, gone }

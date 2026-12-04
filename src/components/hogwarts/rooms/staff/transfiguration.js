@@ -17,6 +17,7 @@ import { commonRoom, flat, paintChalk } from '../common/shared';
 import { instanced } from '../kit';
 import { picture } from '../common/dress';
 import { boxRoom, teacher } from './shell';
+import { classDoor } from './lessonDoor';
 
 const W = 7;
 const L = 9.5;
@@ -69,7 +70,7 @@ export default commonRoom({
     cabinet: { at: [-3.4, 1.6, 3], look: [-W + 0.5, 1.4, 4.8] },
     desk: { at: [1.6, 1.7, -2.6], look: [0, 1.3, -L + 1.4] },
   },
-  make(kit, { renderer, group, rt, tell, toast, props, enter }) {
+  make(kit, { renderer, group, rt, tell, toast, props, enter, lesson }) {
     const shell = boxRoom(kit, { W, L, H, wall: 'ashlar', floor: 'board', windows: [-5, 0, 5].map((z) => ({ z, w: 1.8, h: 3.4, sill: 1.3 })), renderer });
     // the step the front of the room stands on, and her desk on it
     kit.box('oak', 0, DAIS.y - 0.3, (DAIS.z0 + DAIS.z1) / 2, W * 2, 0.3, DAIS.z1 - DAIS.z0);
@@ -123,6 +124,7 @@ export default commonRoom({
       lessons: { transfiguration: { at: [DESKS[0][0] + 1.1, 0, DESKS[0][1] + 0.6], yaw: 0 } },
       doors: [
         prof.door,
+        classDoor({ id: 'transfiguration', subject: 'transfiguration', name: 'Transfiguration: matchstick to needle', at: [DESKS[0][0] + 1.1, DESKS[0][1] + 1.0], spot: [DESKS[0][0] + 1.1, 0, DESKS[0][1] + 0.6], yaw: 0, teacher: 'Professor McGonagall', lesson, toast, props }),
         { id: 'office', at: [-W + 1.0, -L + 2.4], r: 1.1, verb: 'Knock at', name: 'Professor McGonagall’s office', act: () => enter('mcgonagall-office') },
         {
           id: 'snuffbox',

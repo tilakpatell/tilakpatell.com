@@ -16,7 +16,8 @@
 //     found() → { sweets, butterbeer, shack, cards, cloak } (what the rooms need to know you have) }
 //   hears: 'points' (always your house’s, unless marked rival), 'lesson', 'result', 'house', 'sorted', 'room' and
 //     'enter' (a room gone into), 'learnt', 'driven', 'pickup', 'caught', 'restricted', 'book', 'willow',
-//     'frozen', 'butterbeer', 'sweet', 'led' (the next room is one you were marched to)
+//     'frozen', 'butterbeer', 'sweet', 'led' (the next room is one you were marched to), 'met' { who } (one of
+//     the staff spoken to in their own room: STAFF_TO_MEET), 'lesson-in-room' { id, passed } (a lesson finished in its classroom)
 //   tells: 'toast', 'school' (the view), 'cup' (a point won or lost, with the totals), 'week', 'quest', 'card', 'achievement'
 //   view(): { house, week, label, season, totals, standings, list, objective, done, total, christmas, leaving, feasted }
 
@@ -27,7 +28,7 @@ import { CARDS, find } from '../rules/cards';
 import { HEADS, traitOf } from '../rules/houses';
 
 export const SAVE_KEY = 'tp-hogwarts';
-export const KEYS = ['term', 'points', 'quests', 'cards', 'learnt', 'cloak'];
+export const KEYS = ['term', 'points', 'quests', 'cards', 'learnt', 'cloak', 'met'];
 const isObject = (o) => Boolean(o) && typeof o === 'object' && !Array.isArray(o);
 
 // (registered as the Sorting’s lane registers it: version 1, every key kept)
@@ -47,6 +48,10 @@ const PARCEL = 'An owl drops a parcel at your feet: a cloak like water, and a no
 const DONE_LINE = (q, house) => (q.points && q.paid === 'quest' ? `${q.title}, done: ${words(q.points)} points to ${HOUSES[house]}.` : `${q.title}, done.`);
 const WEEK_LINE = (w) => (w === TERM.christmas ? `${weekLabel(w)}, with snow on the grounds and twelve trees in the Great Hall.` : w === TERM.leaving ? `${weekLabel(w)}, the last week of term: the leaving feast is tonight.` : `${weekLabel(w)}, and the term goes on.`);
 
+// the staff with a room of their own to be met in (rooms/staff/: “Speak to”), and what a first meeting is worth
+export const STAFF_TO_MEET = ['dumbledore', 'mcgonagall', 'snape', 'lupin', 'trelawney', 'binns', 'babbling', 'vector', 'burbage', 'pomfrey', 'filch'];
+export const MET = { points: 1 };
+
 export function createSchool({ saves = null, tell = () => {}, house: given = null, week = null, day = 0 } = {}) {
   let forced = week;
   const save = readSave(saves);
@@ -60,6 +65,8 @@ export function createSchool({ saves = null, tell = () => {}, house: given = nul
   let cards = Array.isArray(save.cards) ? save.cards : [];
   let learnt = Array.isArray(save.learnt) ? save.learnt : [];
   let cloak = Boolean(save.cloak);
+  // (the staff met in their own rooms: a point for the house the first time, the achievement for them all)
+  let met = Array.isArray(save.met) ? save.met.filter((x) => typeof x === 'string') : [];
   let feasted = Boolean(term.feast);
   let dirty = false;
   let seen = -1; // (the world’s day, as the clock last said)
@@ -67,7 +74,7 @@ export function createSchool({ saves = null, tell = () => {}, house: given = nul
 
   const keep = () => {
     dirty = false;
-    writeSave(saves, { term: forced ? (readSave(saves).term ?? null) : term, points: { own: points.own, log: points.log }, quests, cards, learnt, cloak });
+    writeSave(saves, { term: forced ? (readSave(saves).term ?? null) : term, points: { own: points.own, log: points.log }, quests, cards, learnt, cloak, met });
   };
   const ctx = () => ({ house, week: term.week });
   const toast = (text) => text && tell('toast', { text });
@@ -210,6 +217,19 @@ export function createSchool({ saves = null, tell = () => {}, house: given = nul
         break;
       case 'caught':
         quest({ type: 'caught' });
+        break;
+      case 'met':
+        if (typeof e.who === 'string' && !met.includes(e.who)) {
+          met = [...met, e.who];
+          dirty = true;
+          score({ type: 'points', house, delta: MET.points, why: 'met' });
+          if (STAFF_TO_MEET.every((id) => met.includes(id))) tell('achievement', { id: 'hp-staff' });
+        }
+        break;
+      case 'lesson-in-room':
+        // (a lesson finished in its own classroom: the two new ones have an achievement each)
+        if (e.id === 'transfiguration') tell('achievement', { id: 'hp-needle' });
+        if (e.id === 'divination' && e.passed) tell('achievement', { id: 'hp-sight' });
         break;
       case 'enter':
       case 'restricted':
