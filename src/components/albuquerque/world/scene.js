@@ -62,6 +62,7 @@ import { attachVehicleBody } from '../../../lib/three/vehicleBody';
 import { wireImpacts } from '../../../lib/three/impacts';
 import { createDust } from '../../../lib/three/dust';
 import { createStreetProps } from './roadside';
+import { createSeat } from './seat';
 import { LOOK } from './look';
 import { createImpacts, impactGroups } from '../../../lib/impact';
 import { GRADE } from '../../../lib/stage3d';
@@ -1052,6 +1053,7 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
   let aurora = 0;
   let auroraTo = 0;
   let peek = null; // (dev only: a fixed camera for the QA scripts)
+  const seat = createSeat(); // (V: from the driver's seat, ./seat.js)
 
   // the light for the time of day, on everything that takes it
   const skyCols = { top: new THREE.Color(), low: new THREE.Color(), ground: new THREE.Color() };
@@ -1329,6 +1331,10 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
       camera.position.y += 0.9;
     }
     camera.lookAt(camLook);
+    // from the driver's seat (V), but not through the swoop in, the drift round the parked car, the wash or a QA
+    // view; the Aztek isn't drawn from inside it (its cabin fills the lens), its beams still lighting the road
+    const unseen = seat.place(camera, camLook, c, gy, slope, state.first && intro >= 1 && idle <= 7 && !(washing > 0) && !peek, dt);
+    for (const o of car.children) if (!o.isLight) o.visible = !unseen;
     // (the QA scripts' own view, if they've asked for one)
     if (peek) {
       camera.position.set(...peek.at);

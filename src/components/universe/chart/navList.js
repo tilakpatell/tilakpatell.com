@@ -31,6 +31,9 @@
 // cameraGoes(d) → whether the camera takes you there without a ship: a
 //   hand-made station, world or system, never a wonder or a generated place
 // holderLine(holder) → "Held by …", or null
+// lawLines(law) → what the law has on you where the ship is, a line each:
+//   the stars and the bounty known in this sector (or a haven's no law),
+//   then the bounties posted in sectors that haven't told this one
 // markFor(id, { merged, rowOf }) → the hand-made mark, else the chart's mark
 //   of that place, else a known place's light row made a mark, else null
 // panelBack({ pick, query, kind, mode }) → whether the side panel comes back
@@ -96,6 +99,19 @@ export function moreOf(rows, known, ship) {
 export const cameraGoes = (d) => Boolean(d) && d.generated !== true && d.kind !== 'wonder';
 
 export const holderLine = (holder) => (typeof holder?.name === 'string' && holder.name ? CHART_WORDS.holder(holder.name) : null);
+
+export function lawLines(law) {
+  if (!law || typeof law !== 'object') return NONE;
+  const out = [];
+  const bounty = Number.isFinite(law.bounty) && law.bounty > 0 ? Math.round(law.bounty) : 0;
+  const stars = Number.isFinite(law.stars) && law.stars > 0 ? Math.round(law.stars) : 0;
+  if (law.lawless) out.push(CHART_WORDS.law.lawless);
+  else if (stars) out.push(CHART_WORDS.law.wanted(stars, bounty));
+  else if (bounty) out.push(CHART_WORDS.law.bounty(bounty));
+  const elsewhere = list(law.elsewhere).filter((n) => typeof n?.name === 'string' && n.name && n.bounty > 0);
+  if (elsewhere.length) out.push(CHART_WORDS.law.elsewhere(elsewhere));
+  return out;
+}
 
 export function markFor(id, { merged = [], rowOf = () => null } = {}) {
   if (id == null) return null;

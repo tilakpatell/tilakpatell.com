@@ -18,7 +18,9 @@
 //   doesn't flick between two close ones. A hand-made place in the cone
 //   always wins: a generated target (gen: true, lane 3's) is aimed at only
 //   with none in it, and then the nearest of them, `keep` while it's in the
-//   cone (the hand-made worlds stay one jump away)
+//   cone (the hand-made worlds stay one jump away). With none of either in
+//   the cone, `keep` is still the aim out to AIM_HOLD, nearly twice as wide
+//   (the fine aim's design, 2026-12-03: a nudge too many doesn't lose it)
 // jumpPhase(jump, { aligned, age, input }) → 'align' | 'spool' | 'cancel'
 // nameShows({ id, k, station, picked, viewAll, onFoot, noseDot }) → whether a
 //   place's name shows: all of them with the whole map in view (or no
@@ -32,11 +34,12 @@ import { LANDMARKS } from './landmarks';
 import { SUN } from './layout';
 import { isGoal } from './ship';
 import { WONDERS, reachOf } from './deep';
-import { starAhead } from '../galaxy/systems';
+import { AIM_HOLD, starAhead } from '../galaxy/systems';
 import { NEIGHBOURHOODS, NEIGHBOURHOOD_OF } from './neighbourhoods';
 
 const AIM_CONE = 0.06; // radians either side of the nose
 const STICK = 0.012; // how much nearer another must be to take the aim
+export { AIM_HOLD }; // how far off the nose the one it had is still the aim, with none in the cone
 export const JUMP = { align: 4.5, aligned: 0.996 };
 export const NAME_CONE = 0.14; // radians (8°): a far star's name shows this near the nose
 
@@ -65,10 +68,31 @@ const dirs = [];
 const pool = [];
 const realArg = { reach: 0 }; // (realAt's question, kept)
 const nl = (v) => Math.hypot(v[0], v[1], v[2]) || 1;
+const clamp1 = (v) => (v < -1 ? -1 : v > 1 ? 1 : v);
 export function aimFrom(from, nose, targets, keep = null) {
-  const made = handMade(from, nose, targets, keep);
-  if (made) return made;
-  // (a generated one: the nearest in the cone, the one it had while it's in it)
+  return handMade(from, nose, targets, keep) ?? generated(from, nose, targets, keep) ?? held(from, nose, targets, keep);
+}
+// (the one it had, of either kind, still a star and within AIM_HOLD of the nose)
+function held(from, nose, targets, keep) {
+  if (keep === null) return null;
+  const len = nl(nose);
+  for (const t of targets) {
+    if (t.id !== keep) continue;
+    const dx = t.at[0] - from[0];
+    const dy = t.at[1] - from[1];
+    const dz = t.at[2] - from[2];
+    const l = Math.hypot(dx, dy, dz) || 1;
+    if (t.reach != null) {
+      realArg.reach = t.reach;
+      if (l < realAt(realArg)) return null;
+    }
+    const angle = Math.acos(clamp1((dx * nose[0] + dy * nose[1] + dz * nose[2]) / (l * len)));
+    return angle <= AIM_HOLD ? { id: t.id, angle } : null;
+  }
+  return null;
+}
+// (a generated one: the nearest in the cone, the one it had while it's in it)
+function generated(from, nose, targets, keep) {
   const cos = Math.cos(AIM_CONE);
   const len = nl(nose);
   let best = null;

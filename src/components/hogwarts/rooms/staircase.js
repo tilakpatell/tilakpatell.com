@@ -23,8 +23,11 @@ import { LANDINGS, STAIRS, createStairs, endOf, stepStairs } from '../rules/stai
 import { FAT_LADY, FRAMES, REACH, fatLady, hangs, passing, trick, wander } from '../rules/portraits';
 import { KNOCKER, answer as answerRiddle, knock, riddleFor } from '../rules/riddles';
 import { LINES } from '../rules/lines';
+import { BARRELS, newTaps, tap as tapBarrel } from '../rules/barrels';
+import { hintFor, opens, recoverTime } from '../rules/houses';
+import { RIDDLES } from '../rules/riddles';
 import { SHAFT, areaOf, frameAt, landingAt, spawnAt, stairEnds } from './plan/staircase';
-import { countOf, createRoomKit } from './kit';
+import { countOf, createRoomKit, tinted } from './kit';
 import { createPortraits } from './portraits';
 import { createWindows } from './parts/glass';
 import { createFlames, createWashes } from './parts/light';
@@ -127,6 +130,9 @@ function build(rt, ctx = {}) {
   const geo = stairGeometry();
   const stoneMat = kit.mat('ashlar');
   const copeMat = kit.mat('freestone');
+  // (the tint the kit's stone takes: on low the flights were the one plain stone in the shaft)
+  tinted(geo.stone, stoneMat);
+  tinted(geo.coping, copeMat);
   const flights = new Map();
   for (const s of STAIRS) {
     const g = new THREE.Group();
@@ -226,9 +232,11 @@ function build(rt, ctx = {}) {
     if (words) toast(words);
     ctx.enter?.(id);
   };
-  // the Fat Lady: Gryffindor’s only, the Sorting’s password, sulking after three wrong tries
+  // the Fat Lady: a Gryffindor’s own password, or the week’s word if you’ve overheard it (rules/houses.js),
+  // sulking after three wrong tries
+  const who = () => ({ house: props.house ?? null, password: props.password ?? null, week: props.week ?? 1 });
   function askFatLady() {
-    if (props.house !== 'gryffindor') return say('fatlady', FAT_LADY.name, 'Not your tower, dear. Off you go, and mind the stairs.');
+    if (props.house !== 'gryffindor' && !(t < pstate.fat.sulkUntil)) say('fatlady', FAT_LADY.name, 'Not your tower, dear. Unless you know the password, of course.');
     if (t < pstate.fat.sulkUntil) return say('fatlady', FAT_LADY.name, FAT_LADY.sulking);
     pending = { kind: 'fatlady' };
     say('fatlady', FAT_LADY.name, pstate.fat.tries >= 3 ? FAT_LADY.back : FAT_LADY.ask);
@@ -242,13 +250,22 @@ function build(rt, ctx = {}) {
     tell('word', { title: KNOCKER.name, prompt: r.ask, placeholder: 'Your answer' });
   }
   function askWall() {
-    if (props.house !== 'slytherin') return toast('The wall stays a wall. It doesn’t talk to you.');
     pending = { kind: 'wall' };
     tell('word', { title: 'A bare dungeon wall', prompt: 'The password', placeholder: 'Say the password' });
   }
+  // the barrels: the second from the bottom tapped (E, five times) in the rhythm of the house’s name
+  // (rules/barrels.js): a Hufflepuff is reminded of it the first time; anyone who has it gets in
+  let taps = newTaps();
+  let told = false;
   function tapBarrels() {
-    if (props.house !== 'hufflepuff') return toast('A lid pops off the wrong barrel and you’re soaked in vinegar.');
-    enter('hufflepuff', 'You tap the second barrel from the bottom in the rhythm of the house’s name. A lid swings open.');
+    if (!taps.taps.length && !told && props.house === 'hufflepuff') {
+      told = true;
+      toast(`Tap the second barrel from the bottom: ${BARRELS.said}`);
+    }
+    const r = tapBarrel(taps, t);
+    taps = r.state;
+    if (r.open) return enter('hufflepuff', r.line);
+    if (r.wrong || r.vinegar || taps.taps.length === 1) toast(r.line);
   }
 
   // a stair taken: a ride up (or down) it, the stair held under you; the trick step once a visit
@@ -267,7 +284,8 @@ function build(rt, ctx = {}) {
   const word = (text) => {
     if (!pending) return;
     if (pending.kind === 'fatlady') {
-      const r = fatLady(pstate, text, props.password, t);
+      // (what opens her is your own word or the week’s; she judges it as she always has)
+      const r = fatLady(pstate, text, opens('gryffindor', who(), text) ? text : '\u0000', t);
       pstate = r.state;
       say('fatlady', FAT_LADY.name, r.line);
       if (r.open) {
@@ -284,6 +302,9 @@ function build(rt, ctx = {}) {
       const r = answerRiddle(pending.state, text);
       pending.state = r.state;
       say('knocker', KNOCKER.name, r.line);
+      // (a Ravenclaw’s wit: after a wrong answer, a nudge toward the right one)
+      const hint = !r.open && hintFor(props.house, RIDDLES.find((x) => x.id === r.state.riddle), r.state.tries);
+      if (hint) say('knocker', KNOCKER.name, hint);
       if (r.open) {
         pending = null;
         tell('word', null);
@@ -292,7 +313,7 @@ function build(rt, ctx = {}) {
       return;
     }
     if (pending.kind === 'wall') {
-      const right = String(text ?? '').trim().toLowerCase() === String(props.password ?? '').toLowerCase();
+      const right = opens('slytherin', who(), text);
       if (right) {
         pending = null;
         tell('word', null);
@@ -391,10 +412,12 @@ function build(rt, ctx = {}) {
           ride.tripped = r.sink ? t : -1;
           if (r.sink) toast('The trick step takes your leg to the knee. You pull it out, red to the ears.');
         }
-        if (ride.tripped > 0 && t - ride.tripped < 1.6) {
+        // (stuck for a breath and a half; a Gryffindor’s nerve has them out in about half that: rules/houses.js)
+        const stuck = recoverTime(props.house, 1.6);
+        if (ride.tripped > 0 && t - ride.tripped < stuck) {
           ride.t -= dt;
           k = Math.min(1, ride.t / ride.dur);
-          dip = 0.45 * Math.sin(Math.min(1, (t - ride.tripped) / 1.6) * Math.PI);
+          dip = 0.45 * Math.sin(Math.min(1, (t - ride.tripped) / stuck) * Math.PI);
         }
         const p = ride.from.map((a, i) => a + (ride.to[i] - a) * k);
         const ahead = ride.from.map((a, i) => a + (ride.to[i] - a) * Math.min(1, k + 0.25));

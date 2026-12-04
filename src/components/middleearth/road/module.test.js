@@ -278,3 +278,33 @@ describe('a jump', () => {
     world.dispose();
   });
 });
+
+describe('the others riding the Road', () => {
+  it('says where you are to the page’s room each step, the stage as its area, and draws who it lists', async () => {
+    const world = await road.create(fakeRt(), { at: 'moria:40' });
+    world.attached();
+    const said = [];
+    let listed = 0;
+    const room = { pose: (h, flags) => said.push([h, flags]), list: () => (listed++, []) };
+    world.online(() => room);
+    world.step(1 / 60, snap([]));
+    expect(said).toHaveLength(1);
+    expect(said[0][1]).toEqual({ area: 'moria' });
+    expect(said[0][0].z).toBeCloseTo(40, 0);
+    expect(said[0][0].x).toBeGreaterThan(0.9);
+    expect(listed).toBe(1);
+    expect(world.scene.getObjectByName('travellers')).toBeTruthy();
+    world.dispose();
+  });
+
+  it('rides on with no room, one not yet up, or none handed in', async () => {
+    const world = await road.create(fakeRt(), { at: null });
+    world.attached();
+    world.step(1 / 60, snap([]));
+    world.online(() => null);
+    world.step(1 / 60, snap([]));
+    world.online(null);
+    expect(() => world.step(1 / 60, snap([]))).not.toThrow();
+    world.dispose();
+  });
+});

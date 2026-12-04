@@ -138,3 +138,31 @@ describe('the term in the world', () => {
     expect(of('card')).toHaveLength(1);
   });
 });
+
+describe('the house you belong to', () => {
+  it('says your house’s trait as you’re sorted', () => {
+    const { s, of } = school();
+    s.hear('sorted', { house: 'gryffindor' });
+    expect(of('toast').some((e) => e.text === 'Gryffindor’s nerve: knocked down, you’re up again in half the time.')).toBe(true);
+  });
+
+  it('has your head of house say a word when ten or more are won or lost at once, and not for less', () => {
+    const { s, of } = school();
+    s.hear('sorted', { house: 'hufflepuff' });
+    s.hear('points', { type: 'points', delta: 5 });
+    expect(of('line')).toHaveLength(0);
+    s.hear('points', { type: 'points', delta: 10 });
+    expect(of('line').at(-1)).toMatchObject({ name: 'Professor Sprout', text: 'Lovely work. That’s the house all over.' });
+    s.hear('points', { type: 'points', delta: -20 });
+    expect(of('line').at(-1).text).toMatch(/Never mind, dear/);
+  });
+
+  it('marks your first night in your own common room, and getting into another’s', () => {
+    const { s, of } = school();
+    s.hear('sorted', { house: 'slytherin' });
+    s.hear('room', { id: 'slytherin' });
+    s.hear('room', { id: 'ravenclaw' });
+    s.hear('room', { id: 'library' });
+    expect(of('achievement').map((e) => e.id)).toEqual(['hp-sorted', 'hp-house-slytherin', 'hp-borrowed']);
+  });
+});

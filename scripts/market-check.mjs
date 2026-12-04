@@ -106,6 +106,18 @@ try {
   await until(page, () => Boolean(window.__universeDebug.economy), null, 60000);
   await page.evaluate(() => window.__universeDebug.economy.earn('warWin', 4));
   await page.waitForTimeout(1000);
+  // the hull: a hit wears it, and the dock repairs it for credits (ships/repairs.js)
+  await page.evaluate(() => window.__universeDebug.hurt(60));
+  const worn = await page.evaluate(() => window.__universeDebug.market().wearOf('rv'));
+  const fix = marketBox.locator('.universe-market-repair button');
+  if (worn > 0 && (await fix.waitFor({ timeout: 10000 }).then(() => true, () => false))) {
+    const cost = await fix.innerText();
+    const was = await page.evaluate(() => window.__universeDebug.economy.credits);
+    await fix.click();
+    const after = await page.evaluate(() => ({ wear: window.__universeDebug.market().wearOf('rv'), credits: window.__universeDebug.economy.credits }));
+    if (after.wear === 0 && after.credits < was) pass(`a hit wore the hull ${Math.round(worn * 100)}%, repaired at the dock: ${cost}`);
+    else fail(`the repair: ${JSON.stringify({ worn, cost, was, after })}`);
+  } else fail(`a hit wore the hull ${worn}, and no Repair showed`);
   await page.screenshot({ path: join(OUT, 'market.png') });
   const before = await page.evaluate(() => window.__universeDebug.economy.credits);
   const row = marketBox.locator('li').first();

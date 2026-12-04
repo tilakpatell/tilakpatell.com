@@ -15,8 +15,9 @@ import Face from '../Faces';
 // (`systems`: ships/sheet.js's systemRows, Mk I to V). A slot goes to the
 // Hangar's page for it (`onHangar(tab)`: the Arms, the Systems, the Powers,
 // the Shipyard, along the tab's top: FlightMenu.jsx). Change ship lists the
-// four (`onShip`, where the page lets the ship change). With no ship (the
-// camera looking round), the four to fly instead, as cards (Pick).
+// four (`onShip`, where the page lets the ship change), and till the one
+// picked is whole on the map the card says it's coming in (`coming`). With
+// no ship (the camera looking round), the four to fly instead, as cards (Pick).
 
 // (the guide's words for the three lines: blaster, secondary, heavy ordnance)
 const LINE_WORD = ['Blaster', 'Secondary', 'Heavy ordnance'];
@@ -110,7 +111,7 @@ function Pick({ onShip }) {
   );
 }
 
-export default function ShipTab({ ship, loadout = null, picks = null, carry = null, fx = null, systems = [], onHangar, onShip = null }) {
+export default function ShipTab({ ship, loadout = null, picks = null, carry = null, fx = null, systems = [], onHangar, onShip = null, coming = false }) {
   const crew = crewById(ship);
   const [pick, setPick] = useState('g0');
   const [changing, setChanging] = useState(false);
@@ -156,6 +157,11 @@ export default function ShipTab({ ship, loadout = null, picks = null, carry = nu
       <div className="fm-ship-card">
         <img className="fm-portrait" src={`/menu/ships/${ship}.webp`} alt="" width="480" height="260" loading="lazy" decoding="async" />
         <h2 className="fm-title">{crew.ship}</h2>
+        {/* (after a change of ship, till its own model is whole on the map: lib/shipReady) */}
+        <p className="fm-ready" role="status" data-coming={coming ? '' : undefined}>
+          <i aria-hidden="true" />
+          {coming ? 'Coming in…' : 'Ready to fly'}
+        </p>
         <p className="fm-sub">
           <span className="fm-faces" aria-hidden="true">
             {names.map((w) => (

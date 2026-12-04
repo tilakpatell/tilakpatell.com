@@ -13,18 +13,21 @@ import * as space from './space';
 import * as menu from './menu';
 import * as foot from './foot';
 import * as crew from './crew';
+import * as ship from './ship';
+import * as paints from './paints';
 
 // The universe's face: exactly these names and nothing else
 const FACE = [
-  [online, ['STALE_MS', 'cleanName', 'createLimiter', 'isMate']],
+  [online, ['EXPANSIONS', 'STALE_MS', 'cleanName', 'createLimiter', 'isMate']],
   [flying, ['BUILT_KINDS', 'POWERS', 'armsView', 'arsenalOf', 'blastPunch', 'chargeFor', 'createArmory', 'difficultyOf', 'createGalaxyPowers', 'createPowerTiles', 'createPowers', 'createRounds', 'createUniqueArms', 'fan', 'gainPower', 'picksFor', 'powerOn', 'powersView', 'pressPower', 'retunePowers', 'steer', 'stepPowers', 'turnToward']],
   [room, ['joinAsVisitor']],
   [hangar, ['LINES', 'POWERS', 'POWER_ICONS', 'POWER_KEYS', 'SHIP_WEAPONS', 'SKILL_NODES', 'STOCK_LOADOUT', 'ShipyardBody', 'armsView', 'arsenalOf', 'createArmory', 'crewById', 'partsSheet', 'picksFor', 'powersOf', 'shipSheet', 'signatureLine', 'systemRows', 'useYard']],
-  [wallet, ['EARN', 'LEVELS', 'TITLES', 'createPayLedger', 'tellSkills', 'useEarn', 'useEconomy']],
+  [wallet, ['EARN', 'LEVELS', 'TITLES', 'createPayLedger', 'tellSkills', 'useEarn', 'useEconomy', 'useWallet', 'useWalletValue']],
   [powerBar, ['PowerBar']],
   [fit, ['statsOf', 'useShipyardPage']],
   [space, ['PALETTE', 'PLACES', 'SECTORS', 'SECTOR_RADIUS', 'mapSectorOf', 'sectorOf', 'tint']],
   [menu, ['GroundMenu', 'readGroundTab', 'useFlightMode']],
+  [paints, ['paintsFor']],
 ];
 
 describe('universe/shared', () => {
@@ -39,7 +42,9 @@ describe('universe/shared', () => {
 // (SHIP_KEY), so they're held here rather than by FACE's types
 const LANDING = [
   [foot, ['CAM', 'FOOT', 'FOOT_FOV', 'FOOT_WORDS', 'LAND_WORDS', 'METRE', 'SHIP_NAMES', 'chaseView', 'createJump', 'easeView', 'motionOf', 'person', 'walk']],
-  [crew, ['PARTY', 'SHIP_KEY', 'builtFigure', 'loadPartyFigure', 'parseShip']],
+  [crew, ['PARTY', 'SHIP_KEY', 'builtFigure', 'loadCrewFigure', 'parseShip']],
+  // (the ship you fly, whole: heavy too)
+  [ship, ['heroKind', 'loadHeroShip']],
 ];
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -68,15 +73,27 @@ describe('universe/shared, for a landing', () => {
     expect(files.filter((f) => f.endsWith('universe/footScene.js'))).toEqual([]);
   });
 
-  // (one art: the Meshy cast and the classic wardrobe's gear draw in a toon ramp, as
-  // scripts/health/art-mix.mjs reads one, and stay footScene's)
+  // (one art: the Meshy cast as the map paints it and the classic wardrobe's gear draw in a
+  // toon ramp, as scripts/health/art-mix.mjs reads one, and stay footScene's; the flight's
+  // figures and its ship are the same models in a plain lit paint, rickmorty's shared/plain.js)
+  const RAMP = /\bMeshToonMaterial\b|\bgradientMap\b/;
+  const TOON = /rickmorty\/(portal\/(meshyCast|toonCore)|wardrobe\/(wear|wearCore|gear)|cruiser3d)\.js$/;
   it('the crew face reaches no toon ramp', async () => {
     const files = await reach('src/components/universe/shared/crew.js');
-    const ramp = /\bMeshToonMaterial\b|\bgradientMap\b/;
-    expect(files.filter((f) => ramp.test(uncomment(readFileSync(ROOT + f, 'utf8'))))).toEqual([]);
-    // (the looks' data it reads, but not the cast, nor the gear that dresses a figure)
+    expect(files.filter((f) => RAMP.test(uncomment(readFileSync(ROOT + f, 'utf8'))))).toEqual([]);
+    // (the looks' data it reads and the cast without its paint, but not the cast painted, nor the gear that dresses a figure)
     expect(files).toContain('src/components/rickmorty/wardrobe/looks.js');
-    expect(files.filter((f) => /rickmorty\/(portal\/(meshyCast|toonCore)|wardrobe\/(wear|wearCore|gear))\.js$/.test(f))).toEqual([]);
+    expect(files).toContain('src/components/rickmorty/portal/meshyCastCore.js');
+    expect(files.filter((f) => TOON.test(f))).toEqual([]);
+  });
+
+  // (its cruiser a chunk of its own, import(): followed here too, as art-mix follows it)
+  it('the ship face reaches no toon ramp, nor the map’s scene', async () => {
+    const files = [...new Set([...(await reach('src/components/universe/shared/ship.js')), ...(await reach('src/components/rickmorty/shared/plain.js'))])];
+    expect(files).toContain('src/components/universe/shipModels.js');
+    expect(files).toContain('src/components/rickmorty/cruiser3dCore.js');
+    expect(files.filter((f) => RAMP.test(uncomment(readFileSync(ROOT + f, 'utf8'))))).toEqual([]);
+    expect(files.filter((f) => TOON.test(f) || /universe\/(scene|footScene|shipLoad)\.js$/.test(f))).toEqual([]);
   });
 
   it('the walk’s face stays light', async () => {

@@ -35,7 +35,10 @@
 // createEconomy({ saves, achievements, standingOf, rankOf, skillOf, cargo, later, cancel })
 //   → { credits, xp, level, owned, spent, earned, earn(what, n, { side, danger }),
 //   canBuy(item), buy(item), checkout(items), canSell(item), sell(item), log,
-//   spend(n), credit(n, why), owns(id), grant(ids), setCargo(cargo), record(), on(fn) → off, flush() }
+//   spend(n), credit(n, why), owns(id), ownedAt, grant(ids), setCargo(cargo), record(), on(fn) → off, flush() }
+// (ownedAt: a count that moves each time what's owned does, a buy, a sale or
+// a grant: what a reader that only cares what's fitted watches, so a kill's
+// credits don't re-render it; useWallet.js's useWalletValue)
 // deedToEarn(deed) → an EARN key or null; earnNote(earned) → { text, level }
 // or null; goodStanding(level) → boolean
 // A fight's pay (BY_DANGER) is scaled by where it's earned: its credits ×
@@ -237,6 +240,7 @@ export function createEconomy({
   const listeners = new Set();
   let pending = null;
   let cargo = cargoIn;
+  let ownedAt = 0;
 
   const write = () => {
     pending = null;
@@ -354,6 +358,7 @@ export function createEconomy({
       owned.add(idOf(item));
       note('buy', idOf(item), item.price);
     }
+    ownedAt += 1;
     changed();
     return { ok: true, why: null, item: null, total };
   };
@@ -432,6 +437,7 @@ export function createEconomy({
       if (!canSell(item).ok) return false;
       const back = refundOf(item);
       owned.delete(idOf(item));
+      ownedAt += 1;
       credits += back;
       note('sell', idOf(item), back);
       changed();
@@ -463,6 +469,9 @@ export function createEconomy({
       return true;
     },
     owns,
+    get ownedAt() {
+      return ownedAt;
+    },
     setCargo(next) {
       cargo = next ?? null;
     },
@@ -470,7 +479,9 @@ export function createEconomy({
       if (!Array.isArray(ids)) return;
       const before = owned.size;
       for (const id of ids) if (isId(id)) owned.add(id);
-      if (owned.size !== before) changed();
+      if (owned.size === before) return;
+      ownedAt += 1;
+      changed();
     },
     record,
     on(fn) {

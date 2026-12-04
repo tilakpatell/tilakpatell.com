@@ -123,12 +123,17 @@ describe('the line, over main’s first-flight hint', () => {
     expect(prompt).toMatch(/else if \(state\.note && wall\(\) < state\.note\.until && !onFoot\(\)\) \{\n\s+text = state\.note\.text;\n\s+plain = 'note';/);
     expect(prompt).toMatch(/\bnote: plain === 'note'/);
   });
-  it('has the first-flight hint give way on a desktop while a note is up', () => {
+  // (a desktop's alone till 2026-12-03, and for a note alone: a key's line lay under the hint there, and a phone held upright
+  // had the note, the Jump button and the hint three deep over the ship. Now on every screen, for any line shown: a note is one,
+  // on and with no key; never J's, which isn't drawn where the hint is)
+  it('has the first-flight hint give way while a line is up, a note among them, on every screen', () => {
     const css = read('../hud.css').replace(/\/\*[\s\S]*?\*\//g, '');
-    const a = css.indexOf('@media (pointer: fine) and (min-width: 768px) {');
-    expect(a).toBeGreaterThan(0);
-    const desk = css.slice(a, css.indexOf('\n}\n', a));
-    expect(desk).toMatch(/\.universe-page:not\(\.galaxy-page\):has\(\.universe-prompt\[data-note\]\[data-on\]\) \.universe-hint-fly \{ visibility: hidden; \}/);
+    const rule = ".universe-page:not(.galaxy-page):has(.universe-prompt[data-on]:not([data-key='J'])) .universe-hint-fly { visibility: hidden; }";
+    const at = css.indexOf(rule);
+    expect(at).toBeGreaterThan(0);
+    // (in no media query: the sheet's own depth, after the desktop's block has shut)
+    const before = css.slice(0, at);
+    expect((before.match(/\{/g) ?? []).length).toBe((before.match(/\}/g) ?? []).length);
   });
   // (on a touch screen the prompt sits over the thumbs' grid, one line with an ellipsis in a box the grid's inset and the
   // edge leave: at 390 × 844 the arrival's line, 456 px, had 358, and a phone never read Tempest's name. A note wraps)

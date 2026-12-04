@@ -9,12 +9,24 @@
 // shaders were made, every download long done (15 s of a 17 s wait, in
 // software on the live site), and read as stuck.
 //
+// loadStages(flying) → the veil's row of stages, [{ id, label, at }].
 // loadSteps(emit) → { maps(k), shaders(k), near(k), ship(k), prepare(v, step) }: each
 // k 0…1 within its share of the bar, prepare's v 0…1 across the rest; emit
 // (value, step) hears each, and the bar never goes back (a model that comes
 // in after the shaders are made is told under the fetch again, the bar held).
 
 export const SHARES = { maps: [0, 0.15], shaders: [0.15, 0.45], near: [0.45, 0.5], ship: [0.5, 0.55], prepare: [0.55, 0.97] };
+
+// The same wait as the veil's row of stages (LoadingVeil's `stages`), each
+// starting where its share does: the planets' maps, the shaders, what's
+// fetched to fly (`flying`: the ship's own model among the models near; with
+// no ship, those alone), then the graphics chip's.
+export const loadStages = (flying = true) => [
+  { id: 'maps', label: 'Charts', at: SHARES.maps[0] },
+  { id: 'shaders', label: 'Shaders', at: SHARES.shaders[0] },
+  { id: 'models', label: flying ? 'Your ship' : 'Worlds near', at: SHARES.near[0] },
+  { id: 'prepare', label: 'First light', at: SHARES.prepare[0] },
+];
 
 const clamp01 = (k) => (Number.isFinite(k) ? Math.min(1, Math.max(0, k)) : 0);
 
