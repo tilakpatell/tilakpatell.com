@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { bench, table } from '../parts/furniture';
 import { commonRoom, flat, paintChalk } from '../common/shared';
-import { boxRoom, teacher } from './shell';
+import { boxRoom, limewash, teacher } from './shell';
 
 const W = 6;
 const L = 6.5;
@@ -37,7 +37,7 @@ export default commonRoom({
   light: { hemi: [0xfff8e8, 0x4a4030, 1.25], points: [[0, 3.8, 0, 0xfff4e0, 6], [3, 3, -3, 0xffffff, 4]] },
   poses: { table: { at: [1.6, 1.7, 2.0], look: [0, 0.9, -1.4] }, bicycle: { at: [-2.2, 1.4, -1.0], look: [-W + 0.4, 0.6, -3.6] } },
   make(kit, { renderer, group, rt, tell, toast, props }) {
-    const shell = boxRoom(kit, { W, L, H, wall: 'plaster', floor: 'board', windows: [-3, 2].map((z) => ({ z, w: 1.6, h: 2.6, sill: 1.1 })), renderer, panel: 1.0 });
+    const shell = boxRoom(kit, { W, L, H, wall: limewash(kit), floor: 'board', windows: [-3, 2].map((z) => ({ z, w: 1.6, h: 2.6, sill: 1.1 })), renderer, panel: 1.0 });
     // the horseshoe of desks round the show table
     table(kit, { at: [-4, 0, 0], ry: 0, len: 4, w: 0.8, top: 0.76, mat: 'oak' });
     table(kit, { at: [4, 0, 0], ry: 0, len: 4, w: 0.8, top: 0.76, mat: 'oak' });

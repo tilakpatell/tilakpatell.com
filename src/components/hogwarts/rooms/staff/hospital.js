@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { commonRoom } from '../common/shared';
 import { createJars } from '../parts/shelves';
-import { boxRoom, teacher } from './shell';
+import { boxRoom, limewash, plinth, teacher } from './shell';
 
 const W = 6;
 const L = 12;
@@ -22,10 +22,10 @@ export const BEDS = [-8, -4, 0, 4, 8].flatMap((z) => [[-W + 1.3, z, -1], [W - 1.
 function ironBed(kit, { at, side }) {
   const [x, , z] = at;
   const head = x - side * 0.95;
-  const white = kit.paint('#f2efe8', { rough: 0.95, scan: 'adobe', metres: 0.5, strength: 0.15 });
+  const white = kit.paint('#f2efe8', { rough: 0.95, scan: 'adobe', metres: 0.35, strength: 0.4 });
   kit.box('iron', x, 0.35, z, 1.9, 0.06, 0.95);
   kit.box(white, x, 0.41, z, 1.86, 0.16, 0.9);
-  kit.box(kit.paint('#dfe6ee', { rough: 0.9 }), x + side * 0.25, 0.57, z, 1.3, 0.03, 0.92);
+  kit.box(kit.paint('#dfe6ee', { rough: 0.9, scan: 'adobe', metres: 0.3, strength: 0.4 }), x + side * 0.25, 0.57, z, 1.3, 0.03, 0.92);
   kit.box(white, head + side * 0.18, 0.57, z, 0.3, 0.12, 0.6);
   for (const end of [head, x + side * 0.95]) {
     const tall = end === head ? 1.05 : 0.8;
@@ -40,7 +40,7 @@ function ironBed(kit, { at, side }) {
 
 // a folding screen of three white cloth leaves in a wooden frame, half drawn
 function screen(kit, { at, ry }) {
-  const cloth = kit.paint('#e8e4da', { rough: 0.95, side: THREE.DoubleSide, scan: 'adobe', metres: 0.4, strength: 0.15 });
+  const cloth = kit.paint('#e8e4da', { rough: 0.95, side: THREE.DoubleSide, scan: 'adobe', metres: 0.3, strength: 0.45 });
   for (let i = 0; i < 3; i++) {
     const a = ry + (i - 1) * 0.5;
     const [x, z] = [at[0] + Math.cos(ry) * (i - 1) * 0.62, at[2] - Math.sin(ry) * (i - 1) * 0.62];
@@ -60,13 +60,14 @@ export default commonRoom({
   ],
   spawn: { at: [0, 0, L - 1.2], yaw: 0 },
   places: [{ id: 'hospital', name: 'The hospital wing', at: [0, 0], r: 12 }],
-  light: { hemi: [0xf4f4ff, 0x40403a, 1.25], points: [[0, 5, -6, 0xffffff, 6], [0, 5, 5, 0xf8f4ee, 6]] },
+  light: { hemi: [0xf4f0e8, 0x40403a, 1.0], points: [[0, 5, -6, 0xfff8ee, 5], [0, 5, 5, 0xf8f0e4, 5]] },
   poses: {
     ward: { at: [0, 2.2, L - 1.2], look: [0, 1.0, -L + 1] },
     cabinet: { at: [1.6, 1.6, -L + 4.5], look: [0, 1.4, -L + 0.3] },
   },
   make(kit, { renderer, group, rt, tell, toast, props }) {
-    const shell = boxRoom(kit, { W, L, H, wall: 'plaster', floor: 'flags', ceiling: 'plaster', beams: false, windows: [-8, -4, 0, 4, 8].map((z) => ({ z: z - 2, w: 1.4, h: 3.6, sill: 1.4 })), renderer, panelWalls: 'ns', panel: 1.1 });
+    const shell = boxRoom(kit, { W, L, H, wall: limewash(kit, '#d8cfbc'), floor: 'flags', ceiling: limewash(kit, '#e0d8c6'), beams: false, windows: [-8, -4, 0, 4, 8].map((z) => ({ z: z - 2, w: 1.4, h: 3.6, sill: 1.4 })), renderer, panelWalls: 'ns', panel: 1.1 });
+    plinth(kit, { W, L, walls: 'we' });
     for (const [x, z, side] of BEDS) ironBed(kit, { at: [x, 0, z], side });
     screen(kit, { at: [-W + 2.6, 0, -2.0], ry: Math.PI / 2 });
     screen(kit, { at: [W - 2.6, 0, 6.0], ry: -Math.PI / 2 });

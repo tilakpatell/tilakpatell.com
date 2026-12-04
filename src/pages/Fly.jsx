@@ -6,6 +6,7 @@ import { LEAVE_FADE } from '../components/expanse/flight/landing';
 import { universePathFor } from '../lib/view';
 import { WorldHost, useWorld } from '../runtime';
 import { useInWorld, useOnline } from '../components/universe/online/useOnline';
+import { useGroundHarvest } from '../components/universe/places/useGroundHarvest';
 import { isMate } from '../components/universe/online/mates';
 import { wayOut } from '../components/worlds/worlds';
 import FlightHud from '../components/expanse/flight/FlightHud';
@@ -43,15 +44,16 @@ export default function Fly() {
   // (a colour, or none: a state edited by hand is no style)
   const cover = typeof state?.cover === 'string' && COLOUR.test(state.cover) ? state.cover : null;
   // (a new planet, or a new spot on one, is a new world: the key builds it again)
-  return <Flight key={`${route.spec.id}${search}`} spec={route.spec} landing={route.landing} from={state?.from === 'universe' ? 'universe' : null} cover={cover} />;
+  return <Flight key={`${route.spec.id}${search}`} spec={route.spec} landing={route.landing} from={state?.from === 'universe' ? 'universe' : null} cover={cover} row={row} />;
 }
 
 const COLOUR = /^#[0-9a-f]{6}$/i;
 
 // `spec` is the one the page flies and shows (charted where it lands: the
 // map's places are where the ground's are), `landing` where it starts, `from`
-// where it was entered from and `cover` the colour it comes in under
-function Flight({ spec, landing, from, cover }) {
+// where it was entered from and `cover` the colour it comes in under; `row`, a generated planet's
+// (from the universe), what a walk on it harvests (useGroundHarvest: the one market)
+function Flight({ spec, landing, from, cover, row = null }) {
   useDocumentTitle(`${spec.name} · Planet flight`);
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -65,6 +67,23 @@ function Flight({ spec, landing, from, cover }) {
   const reduced = useReducedMotion();
   // what the landing offers the HUD (module.js's 'landing'), set only when it changes
   const [offer, setOffer] = useState(null);
+  // walking a generated planet: H harvests it into the hold, said as a toast
+  const ground = useGroundHarvest(row);
+  const reaping = offer?.phase === 'walk' && ground.can;
+  const reap = useCallback(() => {
+    const said = ground.reap();
+    if (said) setToast({ key: Date.now(), text: said });
+  }, [ground]);
+  useEffect(() => {
+    if (!reaping) return undefined;
+    const onKey = (e) => {
+      if (e.repeat || e.key?.toLowerCase() !== 'h' || e.target?.closest?.('input, textarea, select, [contenteditable]')) return;
+      e.preventDefault();
+      reap();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [reaping, reap]);
 
   const onEvent = useCallback((e) => {
     if (e.type === 'hud') {
@@ -136,6 +155,7 @@ function Flight({ spec, landing, from, cover }) {
           map={mapProps}
           landing={offer}
           onLanding={(what) => api()?.landing?.[what]?.()}
+          harvest={reaping ? { onClick: reap } : null}
         />
       </WorldHost>
     </div>

@@ -97,6 +97,7 @@ import { createQuidditch } from './play/snitch';
 import { createCards } from './play/glow';
 import { createSaid } from './play/said';
 import { createLessons } from './play/lessons';
+import { createClassLessons } from './play/classLessons';
 import { makeProp, practiceSet } from './play/props';
 import { createFeel } from '../../lib/three/feel';
 import { ARRIVE, parseAt } from './rules/clock';
@@ -331,12 +332,13 @@ export default {
     // (every room is told the house and the Sorting’s password, the common rooms’ doors ask for it; and
     // the hour, the week, the snow and what you’ve found, Hogsmeade’s rooms read them; and the world’s clock,
     // the staff’s rooms read whose day has them there now: rooms/staff/shell.js)
-    const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: (id) => (ROOMS[id] ?? LOCAL[id])?.load?.(), context: () => ({ house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, clock: hours, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out() });
+    const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: (id) => (ROOMS[id] ?? LOCAL[id])?.load?.(), context: () => ({ house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, clock: hours, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out(), lesson: (id, at) => classes.start(id, at) });
     const hostEnter = rooms.enter;
     rooms.enter = (...args) => {
       if (!rooms.room) under.splice(0, under.length, ...scene.children.filter((o) => o.visible && !o.isLight && !carried.has(o) && !arrivalOwn.has(o)));
       return hostEnter(...args);
     };
+    const classes = createClassLessons({ lessons, rooms, origin: ROOM_AT, keys: KEYS.act });
     let back = null; // where you stood outside, turned to face out
     // (`from`: the door gone in by, its id, or the host's own options: where to stand, whether to walk)
     const enter = async (id, from = {}) => {
@@ -535,7 +537,7 @@ export default {
         // The world’s time goes on in there: the people walk, the term counts, the curfew bites)
         if (rooms.room) {
           if (pressed('menu')) world.leave();
-          else rooms.step(dt, input, touch, pressed);
+          else classes.room(dt, input, touch, pressed, camera);
           const rw = rooms.room && !rooms.hold ? rooms.walker : null;
           if (rw) eyeNow = { feet: [rw.state.x, rw.world.floorAt(rw.state.x, rw.state.z), rw.state.z], yaw: rw.state.yaw, speed: rw.state.speed, world: rw.world };
           if (pressed('cloak')) wear(!cloaked);
@@ -549,6 +551,7 @@ export default {
           cardSpots.step(dt);
           return;
         }
+        classes.outside();
         if (pressed('cloak')) wear(!cloaked);
         if (pressed('menu')) tell('menu');
         // (the walls near you, and the gates as they stand this frame)

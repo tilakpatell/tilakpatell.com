@@ -43,6 +43,15 @@ describe('the flight’s HUD, landing', () => {
     for (const phase of ['land', 'lift', 'leave']) expect(prompts(hud({ shared: { build: true, unbuild: true }, landing: land(phase) })), phase).toEqual([]);
   });
 
+  it('offers H to harvest a generated planet while walking it, beside getting back in', () => {
+    const harvest = { onClick: vi.fn() };
+    expect(prompts(hud({ harvest, landing: land('walk', { in: false }, { ship: 'The Falcon', back: { dist: 40 } }) }))).toEqual(['H Harvest']);
+    expect(prompts(hud({ harvest, landing: land('walk', { in: true }, { ship: 'The Falcon', back: { dist: 3 } }) }))).toEqual(['G Get back in the Falcon', 'H Harvest']);
+    expect(prompts(hud({ harvest, landing: land('down', { out: true, takeoff: true }) }))).toEqual(['G Get out', 'T Take off']); // (only on foot)
+    hud({ harvest, landing: land('walk') }).find((e) => e.type === Prompt && e.props.k === 'H').props.onClick();
+    expect(harvest.onClick).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the way back to the ship while walking', () => {
     const els = hud({ landing: land('walk', {}, { ship: 'The Falcon', back: { dist: 1234 } }) });
     const line = els.filter((e) => e.type === Objective);
