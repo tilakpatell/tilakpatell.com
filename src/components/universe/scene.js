@@ -4396,12 +4396,13 @@ export async function create(canvas, ctx) {
     }
     const j = state.jump;
     if (j?.flight) {
-      j.age = Math.min(CREW_JUMP.flight, j.age + dt);
-      if (j.age >= CREW_JUMP.flight && j.at === Infinity) {
-        // Hold the ship in the mouth until the overlay has actually drawn its
-        // flash. A stalled first frame mustn't reveal a bare teleport.
+      j.age = jumpDoor.age;
+      const from = CREW_JUMP.from(j.age);
+      if (from !== null && j.at === Infinity) {
+        // Fly into the opening as the overlay takes over. Change the scene
+        // only when its flash covers the destination.
         j.at = wall() + CREW_JUMP.wait;
-        emit({ type: 'jump', id: j.id, kind: state.kind, from: CREW_JUMP.from, onPeak: () => finishJump(j) });
+        emit({ type: 'jump', id: j.id, kind: state.kind, from, onPeak: () => finishJump(j) });
       }
     }
     if (j?.phase === 'spool' && wall() >= j.at) finishJump(j);

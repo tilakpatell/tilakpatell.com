@@ -1661,13 +1661,15 @@ export async function create(canvas, ctx) {
       }
       const k = clamp01(j.age / JUMP.spool);
       if (j.flight) {
+        j.age = jumpDoor.age;
         state.ship = jumpDoor.pose(j.age);
-        if (j.age >= CREW_JUMP.flight && !j.coverBy) {
+        const from = CREW_JUMP.from(j.age);
+        if (from !== null && !j.coverBy) {
           j.coverBy = performance.now() + CREW_JUMP.wait * 1000;
-          emit({ type: 'jumpCover', kind: state.kind, from: CREW_JUMP.from, onPeak: () => { j.covered = true; } });
+          emit({ type: 'jumpCover', kind: state.kind, from, onPeak: () => { j.covered = true; } });
         }
         // Loading the next system hides the whole current world. Wait for
-        // the rendered flash even when compiling the first overlay is slow.
+        // the rendered flash even when the overlay's first frame is late.
         if (!j.covered && !(j.coverBy && performance.now() >= j.coverBy)) return;
         jumpDoor.clear();
       } else {
