@@ -44,7 +44,7 @@ import { useControls } from '../components/universe/useControls';
 import { placeMarket } from '../components/universe/market/trade';
 
 const PORTAL = '#97ce4c';
-// the phone out past the belt (universe/phone.js): its lock screen, fetched
+// the phone far out in the dark (universe/phone.js): its lock screen, fetched
 // only when it's picked up, and the saffron wash into what it unlocks
 const PhoneOverlay = lazy(() => import('../components/dickansh/PhoneOverlay'));
 // (the nav map, M: fetched the first time it opens)
@@ -141,7 +141,7 @@ export default function Universe({ ask = false }) {
   }, []);
   // the nav map, and the drive picked on it (kept between visits)
   const [charting, setCharting] = useState(false);
-  const [phone, setPhone] = useState(false); // the phone out past the belt, picked up: its lock screen
+  const [phone, setPhone] = useState(false); // the phone far out in the dark, picked up: its lock screen
   const [drive, setDriveState] = useState(() => parseDrive(local.get(DRIVE_KEY)));
   const driveRef = useRef(drive); // (for the tour's later legs: the drive as it is then)
   driveRef.current = drive;
