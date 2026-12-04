@@ -241,7 +241,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
       const out = [];
       for (const h of hunt.live) {
         if (!h.alive || h.pack.gone || h.hidden > 0 || hasTrait(h.type, 'rammer')) continue;
-        out.push({ key: `h:${h.id}`, id: h.id, kind: h.kind, at: h.pos, prev: h.prev, vel: h.vel, size: h.type.size, side: 'foe', hit: (punch) => answer(hunt.damage(h.id, punch)), push: (dv) => knock(h, dv) });
+        out.push({ key: `h:${h.id}`, id: h.id, kind: h.kind, at: h.pos, prev: h.prev, vel: h.vel, size: h.type.size, side: 'foe', hit: (punch) => answer(hunt.damage(h.id, punch)), push: (dv) => knock(h, dv), shape: () => hunt.shape(h) });
       }
       return out;
     },

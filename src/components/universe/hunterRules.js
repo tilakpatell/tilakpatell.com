@@ -61,7 +61,8 @@
 //
 // createHunt({ rand, factions, kinds, solids, lasers, nerve }) → { pack(faction, ship, opts) → hunters,
 //   update(dt, ship) → events, hit(from, to, damage) → hit or null,
-//   damage(id, n) → hit or null, pull(at, r, speed, secs, daze) → how many,
+//   damage(id, n) → hit or null, shape(hunter) → { hull, pose } or null,
+//   pull(at, r, speed, secs, daze) → how many,
 //   breakOff() → how many, swallow(at, r) → how many, clear(), live,
 //   lasers, targets, count, active, packs, wire() }
 // A hunter is { id, kind, type, pack, pos, vel, prev, hp, mode, bank, grow,
@@ -1319,6 +1320,13 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         }
       }
       return { ...got, at: { x: on.point[0], y: on.point[1], z: on.point[2] }, part: on.part, property: on.property, normal: on.normal, ...(zones ? { zone: w.zone, crit: w.crit } : null) };
+    },
+
+    // one of them as it's drawn, for a ram (shipHits.js's `shape`): its hull
+    // and where it stands this step, or null until its hull has loaded
+    shape(h) {
+      const hull = hullOf(h);
+      return hull ? { hull, pose: hunterPose(h) } : null;
     },
 
     // a hit on one of them by its number (another pilot's shot, told to you:
