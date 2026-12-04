@@ -234,8 +234,8 @@ export function buildGateway(r, { small = false, face = [0, 0, 1] } = {}) {
       uPulse.value = 0.5 + 0.35 * Math.sin(t * 1.6) + 0.15 * Math.sin(t * 5.3) + flash * 1.6;
       if (!camera) return;
       group.getWorldPosition(here);
-      toCamera.copy(camera.position).sub(here);
-      const d = toCamera.length();
+      camera.getWorldPosition(toCamera);
+      const d = toCamera.distanceTo(here);
       // the lane out from the gate's front, as the camera sees it
       lane.updateWorldMatrix(true, false);
       front.set(0, 1, 0).transformDirection(lane.matrixWorld);
@@ -243,12 +243,11 @@ export function buildGateway(r, { small = false, face = [0, 0, 1] } = {}) {
       uGate.value.copy(here).applyMatrix4(camera.matrixWorldInverse);
       if (d < 1e-3) return;
       // the mouth and its light face the camera
-      gate.parent.getWorldQuaternion(q);
-      gate.quaternion.copy(q.invert()).multiply(camera.quaternion);
+      gate.lookAt(toCamera);
       // the tunnel runs away behind the gate's front, so its far end stands
       // off the mouth's middle the way that looks from here: nowhere seen
       // square on, FAR_END of the way to the edge from the side
-      toCamera.divideScalar(d);
+      toCamera.sub(here).divideScalar(d);
       aside.copy(toCamera).multiplyScalar(front.dot(toCamera)).sub(front);
       sheet.updateWorldMatrix(true, false);
       aside.applyQuaternion(sheet.getWorldQuaternion(q).invert());

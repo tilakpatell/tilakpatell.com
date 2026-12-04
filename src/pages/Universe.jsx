@@ -16,7 +16,7 @@ import { useAchievements } from '../components/Achievements';
 import { VIEW_EVENT, saveStart } from '../lib/view';
 import { useView } from '../components/ViewSwitch';
 import { portalSound } from '../components/universe/sounds';
-import { jumpEvent } from '../components/jumps/styles';
+import { jumpEvent, warmCrewJump } from '../components/jumps/styles';
 import { jumpOut } from '../components/jumps/jumpOut';
 import UniverseMap from '../components/universe/UniverseMap';
 import UniversePanel from '../components/universe/UniversePanel';
@@ -336,7 +336,7 @@ export default function Universe({ ask = false }) {
   // into a place: the selected one (Enter, E), or a station whose sign was
   // clicked (`to`: somewhere inside it to go on to, a star system through the gate)
   const go = (u, to = u?.to) => {
-    if (!u || leaving) return;
+    if (!u || leaving || trip.current) return;
     setCharting(false);
     stopTour();
     const plan = enterPlan(u, { reduced, three: map.current.live, ship });
@@ -498,12 +498,13 @@ export default function Universe({ ask = false }) {
           stopTour();
         } else {
           const next = t.ids[t.i + 1];
+          const stop = map.current.where?.()?.ship;
           setTouring({ i: t.i + 1, n: t.ids.length, next: destinationById(next)?.name ?? next });
           t.timer = setTimeout(() => {
             if (tour.current !== t) return;
             // (still parked where it arrived? a pilot who flew off in the meantime has the stick)
-            const w = map.current.where?.();
-            if (!w?.ship || (distanceTo(w.ship, t.ids[t.i]) ?? Infinity) > 80) return stopTour();
+            const ship = map.current.where?.()?.ship;
+            if (!ship || !stop || Math.hypot(ship.x - stop.x, ship.y - stop.y, ship.z - stop.z) > 80) return stopTour();
             t.i += 1;
             if (!travel(next, driveRef.current, { tour: true })) stopTour();
           }, 6000);
@@ -521,13 +522,20 @@ export default function Universe({ ask = false }) {
       // for the gun was heard as it fired and the portal's swirl is heard as
       // the ship comes out (Comms, on 'sector')
       window.dispatchEvent(jumpEvent('portal', { from: e.from, quiet: true, onPeak: () => map.current.crossNow?.() }));
+    } else if (e.type === 'jumpShot') {
+      warmCrewJump(crewById(e.kind)?.jump);
     } else if (e.type === 'jump') {
-      window.dispatchEvent(jumpEvent(crew?.jump));
+      window.dispatchEvent(jumpEvent(crewById(e.kind)?.jump, { from: e.from, onPeak: e.onPeak }));
       if (!jumped.current) {
         jumped.current = true;
         comms.current?.handle({ type: 'event', id: 'hyperspeed' });
       }
-    } else if (e.type === 'portal') go(byId(e.id));
+    } else if (e.type === 'portal') {
+      // The beam can bring the ship through before its plotted trip finishes.
+      const on = onward.current;
+      onward.current = null;
+      go(byId(e.id), on?.via === e.id ? on.to : undefined);
+    }
     else if (e.type === 'phone') {
       if (e.what === 'open') setPhone(true);
     }
@@ -580,7 +588,7 @@ export default function Universe({ ask = false }) {
   const startTour = () => {
     const w = map.current.where?.();
     if (!w?.ship || !ship) return;
-    const ids = tourFrom(w.ship).filter((id) => (distanceTo(w.ship, id) ?? Infinity) > 60);
+    const ids = tourFrom(w.ship).filter((id) => id !== w.at && (distanceTo(w.ship, id) ?? Infinity) > 60);
     if (!ids.length) return;
     stopTour();
     const t = { ids, i: 0, timer: 0 };

@@ -937,8 +937,8 @@ export const LANDINGS = {
     // the Highlands' pinewoods; their moors of heather, bracken and rock;
     // and the green country, the shore as above
     biomes: [
-      { id: 'sea', sea: true, match: (c) => hue(c, 180, 240) && c.s > 0.15 && c.l < 0.45 },
       { id: 'loch', near: [55.44, -20.0, 3] },
+      { id: 'sea', sea: true, match: (c) => hue(c, 180, 240) && c.s > 0.15 && c.l < 0.45 },
       {
         id: 'forest',
         match: (c) => c.l < 0.21 && hue(c, 85, 175),

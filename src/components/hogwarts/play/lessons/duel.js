@@ -75,7 +75,7 @@ export function create(ctx, at) {
   const views = []; // a drawn bolt for each of the rules’ bolts
   const say = (text) => text && said?.say(WHO, text, head);
   const objective = () => {
-    if (d.over) ctx.objective(d.winner === 'you' ? null : 'E · ask him for another');
+    if (d.over) ctx.objective(d.winner === 'you' ? null : 'E · ask him for another', true);
     else ctx.objective(`Round ${d.round} · you ${d.wins.you}, Malfoy ${d.wins.foe} · 6 Expelliarmus · 7 Stupefy · 8 Protego${carry.map((id, i) => ` · ${i + 1} ${spellById(id).word}`).join('')}`);
   };
   // the wand’s keys are the duel’s while it runs (its other spells are its own)

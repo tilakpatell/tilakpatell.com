@@ -8,7 +8,7 @@
 // instanced by the room itself; what the walk can’t pass is a collider.
 //
 //   MATS: { name: { colour, scan, from, metres, strength, normal, rough, metal } }
-//   createRoomKit({ tier }) → kit (the house’s look goes on when the room’s group is adopted)
+//   createRoomKit({ tier, lowColourScans }) → kit (the house’s look goes on when the room’s group is adopted)
 //     kit.mat(name) → the material (made once a kit; a scan worn when it loads)
 //     kit.paint(hex, opts) → a plain material in the look, by colour (cloth, paint)
 //     kit.glow(hex, k) → an unlit material for flames and lit glass
@@ -35,7 +35,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
-import { loadCore, wear } from '../../../lib/three/coreNodes';
+import { loadTexture } from '../../../lib/three/textures';
+import { coreFiles, loadCore, wear } from '../../../lib/three/coreNodes';
 import { tintAt, tintColours } from './parts/tint';
 
 // The castle’s surfaces. Colours are the albedo under the scan (sRGB); a
@@ -88,7 +89,7 @@ const tintFor = (spec, tier) => {
 // (a box’s cells, when its surface is tinted: about three metres, eight at most a side)
 const cells = (d) => Math.min(8, Math.max(1, Math.round(d / 3)));
 
-export function createRoomKit({ tier = 'high' } = {}) {
+export function createRoomKit({ tier = 'high', lowColourScans = [] } = {}) {
   const mats = new Map();
   const buckets = new Map(); // material → [geometry]
   const owned = new Set(); // materials the kit made (freed with it)
@@ -135,7 +136,17 @@ export function createRoomKit({ tier = 'high' } = {}) {
       if (!mats.has(name)) {
         const spec = MATS[name];
         if (!spec) throw new Error(`no material ${name}`);
-        mats.set(name, make(spec));
+        const mat = make(spec);
+        mats.set(name, mat);
+        // A room can keep the colour scan on its broad, square floor even on low.
+        if (tier === 'low' && spec.scan && lowColourScans.includes(name)) {
+          const files = coreFiles(spec.scan, spec.from === 'castle' ? CASTLE : undefined);
+          loadTexture(files.color, { wrap: true })
+            .then((map) => {
+              if (!gone) wear(mat, { map }, { metres: spec.metres, strength: spec.strength, single: true });
+            })
+            .catch(() => {});
+        }
       }
       return mats.get(name);
     },

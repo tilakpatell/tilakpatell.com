@@ -255,9 +255,11 @@ describe('the endless space round the camera', () => {
     const ex = createExpanse(new THREE.Group(), { budget: HIGH, workers: fakePool() }); // (a pool that makes nothing: no sector is generated here)
     const near = createNear.mock.results[0].value;
     const update = vi.spyOn(near, 'update');
-    ex.update({ camera, now: 0, dt: 0.04 });
+    ex.update({ camera, t: 12, now: 1_800_000_000_000, dt: 0.04 });
     expect(update).toHaveBeenCalledTimes(1);
-    expect(update.mock.calls[0].slice(2)).toEqual([0, camera, 0.04]);
+    expect(update.mock.calls[0].slice(2)).toEqual([1_800_000_000, camera, 0.04, 12]);
+    ex.update({ camera, t: 12, now: 0, dt: 0.04 }); // a held pose
+    expect(update.mock.calls[1].slice(2)).toEqual([0, camera, 0.04, 0]);
     ex.dispose();
   });
 

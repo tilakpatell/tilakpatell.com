@@ -182,7 +182,7 @@ function fallback(ctx, t, clock, { W, H }, u) {
   }
 }
 
-export default function BlueSkyJump({ onPeak, onDone, sound = false }) {
+export default function BlueSkyJump({ onPeak, onDone, sound = false, from = 0 }) {
   const seed = useMemo(() => Math.random() * 10, []);
   const uniforms = useMemo(() => (t) => ({ ...blueSkyAt(t), seed }), [seed]);
 
@@ -192,13 +192,13 @@ export default function BlueSkyJump({ onPeak, onDone, sound = false }) {
     let alive = true;
     import('../../lib/sfx').then((s) => {
       if (!alive) return;
-      s.sizzle();
-      s.shatter(undefined, undefined, T.tunnel / 1000);
+      if (!from) s.sizzle();
+      s.shatter(undefined, undefined, (T.tunnel - from) / 1000);
     });
     return () => {
       alive = false;
     };
-  }, [sound]);
+  }, [sound, from]);
 
-  return <JumpCanvas frag={FRAG} uniforms={uniforms} fallback={fallback} onPeak={onPeak} onDone={onDone} />;
+  return <JumpCanvas frag={FRAG} uniforms={uniforms} fallback={fallback} onPeak={onPeak} onDone={onDone} from={from} />;
 }

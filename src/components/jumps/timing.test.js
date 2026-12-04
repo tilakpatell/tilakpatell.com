@@ -42,6 +42,18 @@ describe('the portal', () => {
     }
   });
 
+  it('opens the far end of a flown-through portal onto the destination', () => {
+    for (const view of VIEWS) {
+      const tunnel = portalAt(s(T.tunnel), view, true);
+      const half = portalAt(s((T.tunnel + T.end) / 2), view, true);
+      const end = portalAt(s(T.end), view, true);
+      expect(tunnel.reveal).toBe(0);
+      expect(half.reveal).toBeCloseTo(0.5);
+      expect(end.reveal).toBe(1);
+      expect(end.grow).toBe(tunnel.grow);
+    }
+  });
+
   it('is the vortex between the flash and the way out, then closes to nothing by the end', () => {
     for (const view of VIEWS) {
       expect(portalAt(s(T.flash + 50), view).inside).toBe(1);

@@ -62,8 +62,8 @@ describe('the things drawn', () => {
     const group = new THREE.Group();
     const update = vi.fn();
     const near = createNearThings(group, { drawers: { derelict: () => ({ update, dispose: vi.fn() }) } });
-    near.update(rows, null, 0);
-    expect(update).toHaveBeenCalledWith([rows[2]], null, 0);
+    near.update(rows, null, 1_800_000_000, 2);
+    expect(update).toHaveBeenCalledWith([rows[2]], null, 1_800_000_000, 2);
     expect(group.getObjectByName('things:derelict')).toBeUndefined();
   });
 

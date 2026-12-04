@@ -76,6 +76,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
   const cam = [0, 0, 0];
   const listedAt = [NaN, NaN, NaN];
   let listedWhen = -Infinity;
+  let listedOrbit = null;
   let rows = [];
   let t = 0;
   let lastT = null;
@@ -249,8 +250,17 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       cam[1] = v.y;
       cam[2] = v.z;
       const wall = clock();
-      if (wall - listedWhen >= REFRESH || !(len(cam, listedAt) <= MOVED)) {
+      const orbit = arrived?.orbit ? arrived : null;
+      if (orbit !== listedOrbit || wall - listedWhen >= REFRESH || !(len(cam, listedAt) <= MOVED)) {
         rows = placesAround(sectors(), cam, t, { ...AROUND, max: room });
+        // A jump to a planet still counts as being there, with the ship
+        // carried by its orbit until the pilot leaves the wider stop.
+        if (orbit) {
+          const target = rowOf(arrived.id);
+          if (target) target.park = Math.max(target.park ?? 0, arrived.orbit);
+        }
+        if (orbit !== listedOrbit) frames = [];
+        listedOrbit = orbit;
         listedWhen = wall;
         listedAt[0] = cam[0];
         listedAt[1] = cam[1];

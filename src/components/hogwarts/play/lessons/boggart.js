@@ -119,7 +119,7 @@ export function create(ctx, at) {
   };
   const objective = () => {
     if (b.done) ctx.objective(null);
-    else if (b.fled) ctx.objective('E · go back in');
+    else if (b.fled) ctx.objective('E · go back in', true);
     else ctx.objective('1, 2 or 3 · the joke that fits what it is');
   };
   const comeOut = () => {
