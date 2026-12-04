@@ -27,7 +27,7 @@ import { ASK_AT, BEATS, END, answerRide, canSkip, newRide, rideAt, skipRide, ste
 import { sort } from '../rules/sorting';
 import { wandFor } from '../rules/wand';
 import { NAMES, say } from '../rules/lines';
-import { SAVE, blank, migrate, withArrival, withSorting } from '../rules/save';
+import { SAVE, blank, migrate, withArrival, withLanding, withSorting } from '../rules/save';
 import { ANCHORS_A, along, boatsAt, moonFor, routeOf, shotFor, squidAt } from './arrival/shots';
 import { createFlotilla } from './arrival/flotilla';
 import { createBank } from './arrival/bank';
@@ -45,9 +45,12 @@ import { CROWD, forgetFigures } from '../cast/figures';
 // with nothing round it but the sky (the grounds hidden while you’re there)
 export const SETS = { station: [0, -900, 0], steps: [0, -1400, 0], hall: ROOM_ORIGIN };
 
-const BLEND = 1.6; // s a shot eases into the next, where it doesn’t cut
-// beats that open on a cut (the rest ease in from the shot before)
-const CUTS = new Set(['station', 'hagrid', 'path', 'pushoff', 'glide', 'squid', 'cliff', 'boathouse', 'doors', 'hall', 'hat']);
+export const BLEND = 1.6; // s a shot eases into the next, where it doesn’t cut
+// beats that open on a cut (the rest ease in from the shot before). An ease is for a shot that goes on
+// near where the last one left off: Hagrid’s close to the platform, the boathouse to the stair and the
+// hall to the stool each eased across seventeen to twenty-two metres in that second and a half, the
+// eye whipped sideways through the set (past the engine’s nose at the station), so they cut
+export const CUTS = new Set(['station', 'hagrid', 'platform', 'path', 'pushoff', 'glide', 'squid', 'cliff', 'boathouse', 'stair', 'doors', 'hall', 'stool', 'hat']);
 // the black between the parts: in at a beat’s start, out at its end (seconds)
 const FADES = { station: { in: 2.5 }, platform: { out: 1.4 }, path: { in: 1.2 }, cliff: { out: 3 }, boathouse: { in: 1.8 }, doors: { out: 1.2 }, hall: { in: 1.2 }, stool: { out: 0.6 }, hat: { in: 0.8 } };
 // the last of a part held in the black, the next part’s set already shown and the camera already at
@@ -229,6 +232,8 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     if (!ride) return;
     persist(withArrival(save));
     ride = null;
+    moonSet = null;
+    sky?.holdMoon?.(null);
     veil.visible = false;
     hat.group.visible = false;
     flotilla.set({ visible: false });
@@ -311,6 +316,8 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     },
     start(at = null) {
       night();
+      // (begun: a later visit opens on the grounds, rules/save.js)
+      persist(withLanding(save, Date.now()));
       ride = newRide({ at, seed: (Date.now() >>> 0) ^ 0x5eed });
       beat = null;
       part = null;
@@ -320,6 +327,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
       queue = [];
       squidPlayed = false;
       moonSet = null;
+      sky?.holdMoon?.(null);
       const first = stepRide(ride, 0);
       ride = first.ride;
       onEvents(first.events);
@@ -361,8 +369,11 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
         const gather = beat === 'pushoff' ? 0.35 : beat === 'glide' ? Math.min(1, 0.35 + since / 8) : 1;
         mist.set({ thick: beat === 'castle' ? Math.max(0.35, 1 - since / 20) : gather });
         // (the moon set over the Astronomy Tower from where the castle comes up, once)
-        if (!moonSet && sky?.uniforms?.moonDir && (beat === 'glide' || beat === 'castle')) moonSet = moonFor(shotFor('castle', 0.6, { anchors, route }).at, anchors.crown, 0.05);
-        if (moonSet && sky?.uniforms?.moonDir) sky.uniforms.moonDir.value.set(...moonSet);
+        // (held there by the sky itself: the day’s light would put the clock’s moon back ten times a second)
+        if (!moonSet && (beat === 'glide' || beat === 'castle')) {
+          moonSet = moonFor(shotFor('castle', 0.6, { anchors, route }).at, anchors.crown, 0.05);
+          sky?.holdMoon?.(moonSet);
+        }
         if (beat === 'squid' && !squidPlayed && since > SQUID_AT) {
           squidPlayed = true;
           squid.play(reduced ? 6 : 9);
@@ -397,6 +408,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     },
     dispose() {
       gone = true;
+      if (moonSet) sky?.holdMoon?.(null);
       flotilla.dispose();
       bank.dispose();
       mist.dispose();

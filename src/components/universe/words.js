@@ -90,6 +90,7 @@ export const FOOT_WORDS = {
   takeoff: 'Take off',
   back: (ship, m) => `${ship ?? 'The ship'} · ${m}`,
   walk: 'Walk',
+  harvest: 'Harvest', // (a generated planet's resources into the hold: useGroundHarvest)
 };
 
 // A Rick and Morty sector planet's way in and out, as its card and the nav
@@ -218,6 +219,9 @@ export const SIGNS = {
   portal: 'Portal gun: straight there.',
   lab: (name) => `The lab: one more ${name.toLowerCase()}.`,
   seized: (fine) => `Contraband found in the open and taken${fine ? `, and a fine of ${fine.toLocaleString('en-GB')} ¢` : ''}.`,
+  // a patrol's scan in flight (signatures/'s patrolScan)
+  patrolSeized: (fine) => `A patrol scanned the hold: contraband taken${fine ? `, and a fine of ${fine.toLocaleString('en-GB')} ¢` : ''}.`,
+  patrolClean: 'A patrol scanned the hold and found nothing.',
   podTaken: (n, more) => `Cargo pod: ${n} aboard${more ? '; the hold’s full, the rest left in it' : ''}.`,
   podLeft: 'Your cargo’s in a pod where you went down. Fly back to it and press E.',
 };
