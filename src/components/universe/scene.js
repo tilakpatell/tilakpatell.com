@@ -1870,19 +1870,7 @@ export async function create(canvas, ctx) {
     for (const s of wscreen) if (s.z > 0.3 && Math.hypot(px - s.x, py - s.y) <= Math.max(Math.min(s.r, 160), 24) && (!best || s.z < best.z)) best = s;
     return best?.id ?? null;
   };
-  // the phone under the point: flying or looking at the whole map (its
-  // height on screen, from its middle and its top)
-  const phoneAt = { x: 0, y: 0, z: 0 };
-  const phoneTop = { x: 0, y: 0, z: 0 };
-  const pickPhone = (px, py) => {
-    if (onFoot()) return false;
-    const p = phone.group.position;
-    toScreen(p.x, p.y, p.z, phoneAt);
-    if (phoneAt.z <= 0.3) return false;
-    toScreen(p.x, p.y + phone.radius, p.z, phoneTop);
-    const r = Math.hypot(phoneTop.x - phoneAt.x, phoneTop.y - phoneAt.y);
-    return Math.hypot(px - phoneAt.x, py - phoneAt.y) <= Math.max(r, 22);
-  };
+  const pickPhone = (px, py) => !onFoot() && phone.pick(px, py, size, camera);
   // (a tap's projection, kept: the picks below; a target under the point, or
   // near it, is the sight's pickAt)
   const tapped = { x: 0, y: 0, z: 0 };
@@ -2129,7 +2117,6 @@ export async function create(canvas, ctx) {
     if (!state.kind) return;
     const paint = coat();
     state.model?.paint(paint);
-    engines.set(heroEngine, { colour: paint.glow });
     tintBolt(boltMat, boltTint.set(paint.bolt ?? BOLT_COLOR[state.kind] ?? '#ff4a3d').multiplyScalar(6)); // (as hot as the fleets' bolts: lib/three/bolts' shells are worked out for that)
     const heavy = arsenalOf(state.kind).heavy;
     rounds.setColor(heavy);
@@ -2153,8 +2140,11 @@ export async function create(canvas, ctx) {
   // (its flames, engines.js: a hero's nose is −z inside its pivot, so they burn out along +z,
   // and it's BUILT long there, which is what the cap on a flame's length is a share of)
   const HERO_FLAME = { aft: [0, 0, 1], size: { z: BUILT } };
-  const heroEngines = (kind) => engineList(state.build ? state.model.engines.map((at) => ({ at, r: 0.03, colour: '#ffc080' })) : kind === 'cruiser' && cans ? cans : (HERO_ENGINES[kind] ?? HERO_ENGINES.cruiser), state.tiers.engines ?? 1);
-  // Refresh the nozzle layout when the model mounts or the Engines tier changes.
+  const heroEngines = (kind) => {
+    const nozzles = state.build ? state.model.engines.map((at) => ({ at, r: 0.03, colour: '#ffc080' })) : kind === 'cruiser' && cans ? cans : (HERO_ENGINES[kind] ?? HERO_ENGINES.cruiser);
+    return engineList(nozzles, state.tiers.engines ?? 1, coat().glow);
+  };
+  // Refresh the nozzles when the model mounts or the engine tier or paint changes.
   const tierLook = () => {
     if (!state.kind || !state.model || heroEngine === null) return;
     engines.set(heroEngine, { list: heroEngines(state.kind) });
@@ -2183,7 +2173,10 @@ export async function create(canvas, ctx) {
     const was = state.loadout;
     state.loadout = next;
     armory?.refit(next); // (the same line stays picked; the rack's rounds carry over)
-    if (next.paint !== was.paint) dress();
+    if (next.paint !== was.paint) {
+      dress();
+      tierLook();
+    }
     if (PARTS_CHANGED(was, next)) refit();
     ctx.invalidate();
   };

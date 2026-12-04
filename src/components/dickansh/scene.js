@@ -388,7 +388,7 @@ export async function create(canvas, ctx) {
       }
       idle += dt;
       if (mode === 'gate' || mode === 'warp') gate.update(dt, t);
-      else uni.update(dt, t);
+      else uni.update(dt, t, typeof focused === 'number' && focused >= 0);
 
       // the limits, then the ease toward the goal
       goal.pitch = Math.max(view.pitchMin, Math.min(view.pitchMax, goal.pitch));

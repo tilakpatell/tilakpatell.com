@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PHONE } from './phone';
+import * as THREE from 'three';
+import { PHONE, createPhonePicker } from './phone';
 import { HOME_RADIUS } from './layout';
 import { SOLIDS, ceilingAt } from './ship';
 import { DEEP, PLACES, WONDERS } from './deep';
@@ -45,5 +46,36 @@ describe('the phone just outside the home system', () => {
     const allowed = /^src\/(components\/dickansh\/|pages\/Dickansh\.jsx$|App\.jsx$|components\/universe\/online\/where\.js$|components\/universe\/phone\.js$|pages\/Universe\.jsx$)/;
     const telling = sources().filter(([path, code]) => /dickansh/i.test(code) && !allowed.test(path)).map(([path]) => path);
     expect(telling).toEqual([]);
+  });
+});
+
+describe('picking the phone', () => {
+  const size = { w: 1280, h: 720 };
+  const camera = new THREE.PerspectiveCamera(34, size.w / size.h, 0.1, 10000);
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 0.2));
+  group.add(body);
+  group.scale.setScalar(PHONE.scale);
+  const pick = createPhonePicker(group, [body]);
+
+  it('ignores an offscreen phone whose top crosses behind the eye', () => {
+    camera.rotation.x = -0.46;
+    camera.updateMatrixWorld();
+    group.position.copy(new THREE.Vector3(-400, 0, -22.5).applyMatrix4(camera.matrixWorld));
+    expect(pick(267, 246, size, camera)).toBe(false);
+    expect(pick(640, 360, size, camera)).toBe(false);
+  });
+
+  it('picks the handset when close and keeps a small target at a distance', () => {
+    camera.rotation.x = 0;
+    camera.updateMatrixWorld();
+    group.position.set(0, 0, -200);
+    expect(pick(740, 500, size, camera)).toBe(true);
+    expect(pick(820, 500, size, camera)).toBe(false);
+    group.position.z = -5000;
+    expect(pick(660, 360, size, camera)).toBe(true);
+    expect(pick(670, 360, size, camera)).toBe(false);
+    group.position.z = 200;
+    expect(pick(640, 360, size, camera)).toBe(false);
   });
 });
