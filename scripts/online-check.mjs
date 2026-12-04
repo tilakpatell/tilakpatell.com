@@ -48,6 +48,7 @@ import { fakeDurable } from './lib/fake-durable.mjs'; // planet flight
 import { flyCheck } from './lib/fly-check.mjs'; // planet flight
 import { stormCheck } from './lib/storm-check.mjs'; // planet flight
 import { partyCheck } from './lib/party-check.mjs';
+import { duelCheck } from './lib/duel-check.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name, dflt) => {
@@ -61,7 +62,10 @@ if (ride) args.splice(args.indexOf('--ride'), 1);
 // a check with pages of its own: no --then, no world to start in
 const party = args.includes('--party');
 if (party) args.splice(args.indexOf('--party'), 1);
-let own = party;
+// or, a duel at Hogwarts (--duel, ./lib/duel-check.mjs): Alpha challenges Bravo on the lawn from Play, Bravo accepts, they duel to a result
+const duel = args.includes('--duel');
+if (duel) args.splice(args.indexOf('--duel'), 1);
+let own = party || duel;
 // planet flight: begin
 const fly = args.includes('--fly');
 if (fly) args.splice(args.indexOf('--fly'), 1);
@@ -230,6 +234,7 @@ async function warm(path, ready) {
   console.log(`${up ? 'ok  ' : 'warn'} warmed ${path} in ${((Date.now() - t) / 1000).toFixed(0)} s${up ? '' : ' (never settled: the run may reload)'}`);
 }
 if (universe || ride || party) await warm('/universe', () => typeof window.__universe === 'function' && Boolean(window.__universe().ship));
+else if (duel) await warm('/hogwarts', () => Boolean(document.querySelector('canvas')));
 else if (worlds[0]) await warm(worlds[0], () => Boolean(document.querySelector('canvas')));
 
 // (on the map, Bravo's window small: software drawing is slow, and Bravo's
@@ -531,6 +536,15 @@ if (party) {
     failed++;
     console.log(`FAIL ${e.message}`);
     if (out) for (const [who, p] of [['Alpha', a], ['Bravo', b]]) await p.screenshot({ path: `${out}/fail-party-${who}.png` }).catch(() => {});
+  }
+}
+if (duel) {
+  try {
+    console.log(`duel: ${JSON.stringify(await duelCheck({ a, b, base: BASE, check, waitFor, out }))}`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${e.message}`);
+    if (out) for (const [who, p] of [['Alpha', a], ['Bravo', b]]) await p.screenshot({ path: `${out}/fail-duel-${who}.png` }).catch(() => {});
   }
 }
 console.log(`errors: ${JSON.stringify(errors.slice(0, 10))}`);
