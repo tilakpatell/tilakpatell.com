@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SQUID_EVERY, SQUID_SPOTS, rippleData, squidAt } from './lake';
+import { SQUID_EVERY, SQUID_SPOTS, glintOf, rippleData, squidAt } from './lake';
+import { light } from '../rules/clock';
 import { heightAt, shoreAt } from './terrain';
 
 describe('the giant squid', () => {
@@ -64,5 +65,21 @@ describe('the water’s ripple, as a picture', () => {
       hi = Math.max(hi, px[k]);
     }
     expect(hi - lo).toBeGreaterThan(120);
+  });
+});
+
+describe('the glint on the water', () => {
+  it('goes from the sun’s to the moon’s through nothing, a tenth of a world minute at a time', () => {
+    let was = glintOf(light(12));
+    for (let h = 12; h < 36; h += 1 / 600) {
+      const g = glintOf(light(h % 24, { day: Math.floor(h / 24) }));
+      expect(Math.abs(g.k - was.k)).toBeLessThan(0.01);
+      was = g;
+    }
+  });
+  it('lays the moon’s path at night', () => {
+    const g = glintOf(light(23));
+    expect(g.moon).toBe(true);
+    expect(g.k).toBeGreaterThan(0.4);
   });
 });
