@@ -22,6 +22,7 @@ import { gasGiantMap } from '../gasGiant';
 import { conduit, knobs } from '../greebles';
 
 const EYE = [0, 1.02, 0.18];
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const SNAP = 1950; // ms into the launch: the stars stretched, the tunnel
 
 export function prefetch() {
@@ -498,7 +499,7 @@ export async function build({ rich, level, coarse, renderer }) {
       space.set({ px });
     },
     launch() {},
-    update(dt, t, { launching, t: lt, throttle: thr }) {
+    update(dt, t, { launching, t: lt, throttle: thr, fly = null }) {
       // (the screens drawn again till the jump's light washes them out)
       if (!launching || thr < 0.3) for (const s of screens) s.tick(t);
       lights.tick(t);
@@ -507,7 +508,9 @@ export async function build({ rich, level, coarse, renderer }) {
       // the S-foils close for the jump, and the throttle goes forward
       foil += ((launching ? 1 : 0) - foil) * Math.min(1, dt * 3.5);
       for (const w of wings) w.pivot.rotation.z = w.sx * 0.24 * (1 - foil);
-      throttle.rotation.x = 0.5 - (launching ? smooth(lt / 300) : 0) * 1.0;
+      throttle.rotation.x = 0.5 - (launching ? smooth(lt / 300) : fly ? 0.55 * Math.max(0, fly.throttle) + 0.35 * fly.boost : 0) * 1.0;
+      // (flown from the seat, the map's: the stick over with the turn and the roll, and back as the nose comes up)
+      if (fly) stick.rotation.set(0.15 + fly.climb * 0.2, 0, -clamp(fly.turn * 0.6 + fly.roll * 0.6, -1, 1) * 0.26);
       tGlow.material.opacity = launching ? Math.max(0, tGlow.material.opacity - dt * 3) : 0.2 + 0.15 * Math.sin(t * 2.4);
       // the wingmates bob along; in the launch they go first, streaking ahead
       for (const m of mates) {
