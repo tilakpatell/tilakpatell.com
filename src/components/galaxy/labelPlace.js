@@ -86,6 +86,7 @@ export function overlapArea(boxes) {
 // what an overlap costs, per px² (a name cut off by the edge is as lost as one under another; a dot or a control, which stays
 // put, is dearer than a name, which could have gone elsewhere)
 const COST = { name: 10, dot: 14, block: 14, edge: 20 };
+const OFF_MAP = 200; // (and a name off the map at all, however little: a clipped name is worse than a graze, which a sliver's area alone isn't)
 const LATER = 0.02; // (what each place past the right costs, so a tie keeps the earlier one: no more than a graze's worth, whatever the number of names)
 const PASSES = 8;
 const GRAZE = 0.5; // (px a name may graze an optional dot by and leave it shown: the browser check's own tolerance)
@@ -112,7 +113,10 @@ export function placeLabels(items, { dot = DOT, bounds = null, blocks = [], hide
       let c = n * LATER;
       for (const o of order) if (o.id !== it.id) c += area(b, dotOf(o)) * COST.dot;
       for (const k of blocks) c += area(b, k) * COST.block;
-      if (bounds) c += outside(b, bounds) * COST.edge;
+      if (bounds) {
+        const off = outside(b, bounds);
+        if (off > 1e-9) c += off * COST.edge + OFF_MAP;
+      }
       return c;
     });
   }

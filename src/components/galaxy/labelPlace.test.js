@@ -208,13 +208,17 @@ describe('labelPlace', () => {
     const blocks = [{ x0: 16, y0: 43, x1: 170, y1: 130 }, { x0: 6, y0: 236, x1: 102, y1: 272 }, { x0: 6, y0: 274, x1: 79, y1: 310 }];
     const worst = [];
     for (let box = 331; box <= 560; box += 3) {
-      const items = SYSTEMS.map((s) => ({ id: s.id, x: (s.pos[0] / 21) * box, y: (s.pos[1] / 21) * box, w: W[s.id] ?? estimateWidth(s.name, 11.2), h: 16, prio: s.id === 'tatooine' ? 100 : s.id === 'coruscant' ? 50 : 0, ...(s.charted && { optional: true, dot: SMALL_DOT }) }));
+      // (as HoloMap.jsx has them: a charted world's name only where there's room, and a world only the game has,
+      // Pillio's and Vardos's, the same while a square's under ROOMY_AT px)
+      const quiet = (s) => (s.charted ? { optional: true, dot: SMALL_DOT } : box / 21 < 20 && s.films.includes('bf2017') ? { optional: true } : {});
+      const items = SYSTEMS.map((s) => ({ id: s.id, x: (s.pos[0] / 21) * box, y: (s.pos[1] / 21) * box, w: W[s.id] ?? estimateWidth(s.name, 11.2), h: 16, prio: s.id === 'tatooine' ? 100 : s.id === 'coruscant' ? 50 : 0, ...quiet(s) }));
       const p = placeLabels(items, { bounds: { x0: 0, y0: 0, x1: box, y1: box }, blocks });
       const boxes = boxesOf(items, p);
       const bad = [];
       // (a graze no deeper than PHONE_GRAZE is none: since Kamino went past the southern rim, where the canon atlas has
-      // it, the south's names on a phone can't all part, and Mustafar's grazes Sullust's by 2.3 px at the narrowest, as
-      // Bespin's does Dagobah's by 1 at 451 px. The browser check, galaxy-map-check/lib.mjs, allows 5 on a phone)
+      // it, the south's names on a phone can't all part, and Sorgan's grazes Naboo's dot by 2.4 px at the narrowest.
+      // Vardos and Pillio, in Coruscant's square, L-9, as the atlas has them, are named on a phone only where there's room,
+      // as the map names them. The browser check, galaxy-map-check/lib.mjs, allows 5 on a phone)
       for (const it of items) bad.push(...boxOver(items, p, it.id, PHONE_GRAZE).map((o) => `${it.id} over ${o}`));
       for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (overlapArea([inner(boxes[i], PHONE_GRAZE / 2), inner(boxes[j], PHONE_GRAZE / 2)]) > 0) bad.push(`${boxes[i].id} meets ${boxes[j].id}`);
       if (boxes.some((b) => b.x0 < 0 || b.y0 < 0 || b.x1 > box || b.y1 > box)) bad.push('off the map');
