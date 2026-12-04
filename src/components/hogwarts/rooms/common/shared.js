@@ -27,6 +27,7 @@ import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { canvasTexture } from '../../../../lib/three/canvasTexture';
+import { hangPictures } from '../paintings/hung';
 import { countOf, createRoomKit } from '../kit';
 import { createFire } from '../parts/fire';
 import { createFlames, createShades } from '../parts/light';
@@ -36,6 +37,7 @@ import { createGhost, GHOSTS } from '../../cast/ghosts';
 import { SAVE } from '../../rules/save';
 import { noticeOf, sleep, waiting } from '../../rules/post';
 import { picture } from './dress';
+import { noticesFor } from '../../rules/houses';
 
 export const NOTICES = [
   { title: 'Flying lessons', text: 'First years, Thursday, on the lawn. Madam Hooch will not be lending anyone her own broom.' },
@@ -103,7 +105,8 @@ const foot = () => new THREE.LatheGeometry(FEET.map(([r, y]) => new THREE.Vector
 // a squashy armchair: a fat seat cushion on a sprung base, a high winged back, rolled arms, turned feet
 export function armchair(kit, { at, ry = 0, cloth = '#7a1c22' }) {
   const put = piece(kit, at, ry);
-  const fab = kit.paint(cloth, { rough: 0.95, scan: 'adobe', metres: 0.6, strength: 0.25 });
+  // (the cloth’s nap: the plaster scan read small and strong enough to break up a face of one colour)
+  const fab = kit.paint(cloth, { rough: 0.95, scan: 'adobe', metres: 0.35, strength: 0.5 });
   put(fab, soft(0.92, 0.26, 0.86, 0.06), 0, 0.26, 0);
   put(fab, soft(0.66, 0.2, 0.66, 0.09), 0, 0.47, 0.06);
   put(fab, soft(0.9, 0.86, 0.24, 0.11), 0, 0.82, -0.36, { rx: -0.12 });
@@ -120,7 +123,7 @@ export function armchair(kit, { at, ry = 0, cloth = '#7a1c22' }) {
 
 export function sofa(kit, { at, ry = 0, cloth = '#2a4a32', len = 2.1 }) {
   const put = piece(kit, at, ry);
-  const fab = kit.paint(cloth, { rough: 0.8, scan: 'adobe', metres: 0.6, strength: 0.25 });
+  const fab = kit.paint(cloth, { rough: 0.8, scan: 'adobe', metres: 0.35, strength: 0.5 });
   put(fab, soft(len, 0.26, 0.9, 0.06), 0, 0.26, 0);
   put(fab, soft(len - 0.1, 0.6, 0.22, 0.1), 0, 0.72, -0.37, { rx: -0.1 });
   const n = Math.max(2, Math.round((len - 0.4) / 0.72));
@@ -302,6 +305,9 @@ export function commonRoom(spec) {
     const parts = spec.make(kit, { tier, renderer, props, group, rt, tell, toast, place: (at, yaw) => ctx.place?.(at, yaw), enter: (id) => ctx.enter?.(id), lesson: ctx.lesson ?? null }) ?? {};
     // (the bare walls a room leaves for pictures hung with the kit’s picture(): the paintings lane paints them)
     for (const h of [...(spec.hangs ?? []), ...(parts.hangs ?? [])]) picture(kit, h);
+    // (the pictures the room asked for, hung before the kit is built: their frames go into it)
+    const pictures = hangPictures(kit, { renderer, tier, rt, seed: spec.id.length * 97 + spec.id.charCodeAt(0) });
+    if (pictures) group.add(pictures.group);
     const statics = kit.build(group);
     const live = [...(parts.live ?? [])];
     const fires = (parts.fires ?? []).map((f) => createFire({ tier, ...f }));
@@ -310,9 +316,12 @@ export function commonRoom(spec) {
     const flats = [];
     // (the week’s notices, and a reply by owl pinned over them once you’ve slept on a letter: rules/post.js)
     const saved = () => rt?.saves?.get?.(SAVE.key, null) ?? null;
+    // (and in your own house’s room, its own notices first: a prefect’s, and a word overheard on the stairs)
+    const own = spec.house && props.house === spec.house ? noticesFor(spec.house, props.week ?? 1) : [];
     const withPost = (list) => {
       const n = noticeOf(saved());
-      return n ? [n, ...list.filter((x) => !x.title.startsWith('By owl'))] : list;
+      const rest = [...own, ...list.filter((x) => !own.includes(x))];
+      return n ? [n, ...rest.filter((x) => !x.title.startsWith('By owl'))] : rest;
     };
     let notices = withPost(props.notices ?? NOTICES);
     let board = null;
@@ -440,6 +449,7 @@ export function commonRoom(spec) {
         for (const f of flats) f.dispose();
         for (const l of live) l.dispose?.();
         ghost?.dispose();
+        pictures?.dispose();
         kit.dispose();
         group.removeFromParent();
       },

@@ -12,7 +12,9 @@ import * as THREE from 'three';
 import { bench, rod, table } from './parts/furniture';
 import { commonRoom, lessonDoor } from './common/shared';
 import { createWindows } from './parts/glass';
-import { dressBox, picture, sconce, windowDress } from './common/dress';
+import { dressBox, sconce, windowDress } from './common/dress';
+import { hangWall } from './paintings/hung';
+import { armour } from './dressing/armour';
 import { cresset } from './hallShell';
 import { teacher } from './staff/shell';
 import { classDoor } from './staff/lessonDoor';
@@ -151,7 +153,10 @@ export default commonRoom({
     const torches = [-9, -3, 3, 9].map((z) => [-W + 0.34, 3.5, z]);
     for (const [x, y, z] of torches) cresset(kit, { at: [x, y + 0.02, z], side: -1 });
     const tapers = [...[-9.5, -3.5, 1.5, 6.5, 11.5].map((z) => sconce(kit, { at: [W - 0.06, 3.0, z], ry: -Math.PI / 2 })), ...[-4, 4].map((x) => sconce(kit, { at: [x, 3.2, L - 0.06], ry: Math.PI }))];
-    for (const [z, y, w, h, tones] of [[-6, 4.6, 1.2, 1.5, ['#2a3030', '#141412']], [0, 4.8, 1.5, 1.1, ['#34302a', '#181410']], [6, 4.6, 1.1, 1.4, ['#2c2a34', '#121016']]]) picture(kit, { at: [-W + 0.07, y, z], ry: Math.PI / 2, w, h, tones });
+    // (the long wall over the torches: plates of beasts, the hunts after them, the faces of those who taught it)
+    hangWall(kit, { id: 'defence:w', at: [-W + 0.07, 0, 0], ry: Math.PI / 2, u0: -L + 0.6, u1: L - 0.6, v0: 4.5, v1: H - 1.0, seed: 13, min: 0.7, max: 2.0, gap: 0.32, kinds: ['creature', 'creature', 'portrait', 'hunt', 'map'] });
+    armour(kit, { at: [-3.4, 0, -L + 0.8], ry: 0 });
+    armour(kit, { at: [3.4, 0, -L + 0.8], ry: 0 });
     let t = 0;
     let rattled = false;
     // the professor, when the day has him here (rooms/staff/shell.js), and the way up to his office

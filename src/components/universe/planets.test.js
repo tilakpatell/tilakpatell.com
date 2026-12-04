@@ -15,9 +15,8 @@ describe('the planet maps by detail level', () => {
     // (what ultra wears from the start: Cybertron's -xl is only ever worn near)
     expect(mapFile('transformers', 'ultra', { xl: false })).toBe('transformers.webp');
     expect(mapFile('invincible-night', 'ultra')).toBe('invincible-night.webp');
-    // (the sky's glow has nothing finer to give: it only lights the map)
-    expect(mapFile('sky-glow', 'ultra')).toBe('sky-glow.webp');
-    expect(mapFile('sky-glow', 'mid')).toBe('sky-glow-sm.webp');
+    // (the sky's glow only lights the map, through a cube 1024 texels round: its 2048 half on every device, the strongest too)
+    for (const level of ['ultra', 'high', 'mid', 'low']) expect(mapFile('sky-glow', level)).toBe('sky-glow-sm.webp');
     expect(mapFile('transformers', 'mid')).toBe('transformers-sm.webp');
   });
   it('starts a desktop on Cybertron’s half-size maps: its standard copy is 2048, twice the other planets’, and it’s a few pixels across from the home system', () => {
