@@ -1,0 +1,132 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { buildGateFleet } from './gateFleet';
+import { LANES, STATIONS, THROUGH, arrivalAt } from './gateFleetPlan';
+
+const R = 150;
+// a ship of three parts, its nose down −z, twelve long
+const model = () => {
+  const root = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(6, 2, 12), new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.2 }));
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial());
+  tower.position.set(0, 2, 4);
+  const engines = new THREE.Mesh(new THREE.BoxGeometry(4, 1, 1), new THREE.MeshBasicMaterial());
+  engines.position.set(0, 0, 6.5);
+  root.add(hull, tower, engines);
+  root.position.set(40, -3, 9); // (wherever the file has it)
+  return root;
+};
+const parts = (fleet) => fleet.group.children.filter((o) => o.isInstancedMesh && o.name !== 'gate-arrivals');
+const streaks = (fleet) => fleet.group.children.find((o) => o.name === 'gate-arrivals');
+const placeOf = (mesh, i) => {
+  const m = new THREE.Matrix4();
+  mesh.getMatrixAt(i, m);
+  const at = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  const s = new THREE.Vector3();
+  m.decompose(at, q, s);
+  return { at, q, s, m };
+};
+
+describe('the fleet that keeps the hyperspace gate, drawn', () => {
+  it('shows nothing till the model comes, then every ship as instances of its parts', () => {
+    const fleet = buildGateFleet(R);
+    fleet.update(1);
+    expect(parts(fleet)).toHaveLength(0);
+    expect(fleet.mount(model())).toBe(true);
+    expect(parts(fleet)).toHaveLength(3); // (a draw a part, however many ships)
+    // room for every ship, and only the ones that are there drawn
+    for (const mesh of parts(fleet)) expect(mesh.instanceMatrix.count).toBe(STATIONS.length + LANES.length);
+    expect(fleet.mount(model())).toBe(false); // (once)
+  });
+
+  it('holds its station ships where the plan has them, each its own length, clear of the way through', () => {
+    const fleet = buildGateFleet(R);
+    fleet.mount(model());
+    fleet.update(0);
+    const [hull] = parts(fleet);
+    STATIONS.forEach((s, i) => {
+      const { at, m } = placeOf(hull, i);
+      expect(at.distanceTo(new THREE.Vector3(...s.at).multiplyScalar(R))).toBeLessThan(R * s.long * 0.1); // (the hull's middle is a little off the whole ship's)
+      expect(at.length()).toBeGreaterThan(R * THROUGH);
+      // the hull is the model's whole length: twelve of its units become `long` gate radii (and a little for the engines behind)
+      const nose = new THREE.Vector3(0, 0, -6).applyMatrix4(m);
+      const tail = new THREE.Vector3(0, 0, 6).applyMatrix4(m);
+      expect(nose.distanceTo(tail)).toBeCloseTo((s.long * R * 12) / 13, 3);
+      // nose toward home (the gate's +y), deck up (+z)
+      expect(nose.sub(tail).normalize().y).toBeGreaterThan(0.9);
+      const up = new THREE.Vector3(0, 1, 0).transformDirection(m);
+      expect(up.z).toBeGreaterThan(0.99);
+    });
+  });
+
+  it('brings a ship out of the mouth drawn long, and the mouth flares for it', () => {
+    const fleet = buildGateFleet(R);
+    fleet.mount(model());
+    const [lane] = LANES;
+    const first = STATIONS.length;
+    // (a moment when the other lanes' ships are away: only this one is out)
+    const alone = (t) => LANES.slice(1).every((l) => arrivalAt(l, t) === null);
+    let t0 = -lane.phase;
+    while (![0.05, 6].every((k) => alone(t0 + k))) t0 += lane.every;
+    fleet.update(t0 + 0.05);
+    expect(fleet.flash()).toBeGreaterThan(0.8);
+    const [hull] = parts(fleet);
+    const out = placeOf(hull, first);
+    expect(out.at.length()).toBeLessThan(R * 0.5);
+    expect(out.s.z / out.s.x).toBeGreaterThan(6); // (drawn out along its way)
+    // its light is there with it, bright enough to bloom
+    const light = new THREE.Color();
+    streaks(fleet).getColorAt(0, light);
+    expect(light.b).toBeGreaterThan(1.7);
+    // at a cruise it is its own shape again, further out, and the mouth has settled
+    fleet.update(t0 + 6);
+    const cruise = placeOf(hull, first);
+    expect(cruise.s.z / cruise.s.x).toBeCloseTo(1, 4);
+    expect(cruise.at.length()).toBeGreaterThan(R * THROUGH);
+    expect(fleet.flash()).toBe(0);
+    streaks(fleet).getColorAt(0, light);
+    expect(light.b).toBe(0);
+    expect(hull.count).toBe(first + 1);
+  });
+
+  it('draws a ship out of the mouth only while it is there', () => {
+    const fleet = buildGateFleet(R);
+    fleet.mount(model());
+    const [hull] = parts(fleet);
+    for (let t = 0; t < 400; t += 3.7) {
+      fleet.update(t);
+      expect(hull.count).toBe(STATIONS.length + LANES.filter((l) => arrivalAt(l, t)).length);
+    }
+  });
+
+  it('keeps fewer ships on a small device', () => {
+    const fleet = buildGateFleet(R, { small: true });
+    fleet.mount(model());
+    expect(parts(fleet)[0].instanceMatrix.count).toBeLessThan(STATIONS.length + LANES.length);
+    expect(parts(fleet)[0].instanceMatrix.count).toBeGreaterThanOrEqual(4);
+  });
+
+  it('lights its hulls as the map lights every model: no mirror metal', () => {
+    const fleet = buildGateFleet(R);
+    fleet.mount(model());
+    const [hull] = parts(fleet);
+    expect(hull.material.metalness).toBe(0);
+    expect(hull.material.roughness).toBeGreaterThanOrEqual(0.75);
+    expect(hull.material.emissive.b).toBeGreaterThan(0); // (and the mouth's light on its dark side)
+  });
+
+  it('lets its instances go, and leaves the model’s own geometry to whoever loaded it', () => {
+    const fleet = buildGateFleet(R);
+    fleet.mount(model());
+    const [hull] = parts(fleet);
+    let gone = 0;
+    let geo = 0;
+    hull.addEventListener('dispose', () => gone++);
+    hull.geometry.addEventListener('dispose', () => geo++);
+    fleet.dispose();
+    expect(gone).toBe(1);
+    expect(geo).toBe(0);
+    expect(parts(fleet)).toHaveLength(0);
+  });
+});

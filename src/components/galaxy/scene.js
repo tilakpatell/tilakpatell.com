@@ -148,6 +148,9 @@ import { createSkyStreaks } from './skyStreaks';
 import { laneLinks } from './skyTraffic';
 import { FAR, PULSE, aligned, atGoal, makeSpace, parkBy, steerToward } from './space';
 import { createFinds } from './places';
+import { HOME_GATE, gateSolid, gateSpot, intoGate, throughGate } from './homeGate';
+import { createHomeGate } from './homeGateDraw';
+import { UNIVERSES } from '../universe/shared/space';
 import { asking } from './asking';
 import { jumpTime, routeBetween } from './routes';
 import { AIM_HOLD, arrival, courseTo, jumpSeconds, kindsIn, lightYears, starAhead, systemById, wantsDeathStar } from './systems';
@@ -301,6 +304,9 @@ export async function create(canvas, ctx) {
 
   const sky = createSky({ small, level: device().detail, renderer });
   scene.add(sky.group);
+  // the gate home, the way back to the universe: one in every system (homeGate.js; placed as a system is entered)
+  const homeGate = createHomeGate({ universes: UNIVERSES, small });
+  scene.add(homeGate.group, homeGate.light);
   // ships jumping in and out along the lanes, streaks in the sky (skyStreaks.js): none on a low tier, nor with reduced motion
   const skyStreaks = tier === 'low' || reduced ? null : createSkyStreaks({ renderer });
   if (skyStreaks) scene.add(skyStreaks.group);
@@ -542,6 +548,13 @@ export async function create(canvas, ctx) {
     world.setDetail(detail);
     scene.add(world.group);
     state.world = world;
+    // (the gate home: clear of what's solid in this system, and one of its goals)
+    const gate = gateSolid(gateSpot(sys, world.solids));
+    world.solids.push(gate);
+    world.goals.push(gate);
+    homeGate.place(gate.at);
+    state.gate = gate;
+    state.homeAt = -Infinity;
     skyStreaks?.setSystem(laneLinks(sys.id), Math.max(world.solids.find((o) => o.id === 'planet').r, 20));
     war?.enter(sys, world);
     effectsNow(true);
@@ -1808,6 +1821,18 @@ export async function create(canvas, ctx) {
     }
     ship = heldOffHulls(before, ship, events); // (kept out of the capitals' hulls: the galaxy's hulls design)
     state.ship = ship;
+    // into the gate home: the page takes you back to the universe (said once, not every frame you're in its mouth)
+    if (throughGate(before, ship, state.gate) && state.clock - state.homeAt > 4) {
+      state.homeAt = state.clock;
+      state.auto = null;
+      homeGate.flash();
+      if (!reduced) {
+        state.flare = Math.max(state.flare, 2);
+        state.kick = 1;
+      }
+      emit({ type: 'home', to: HOME_GATE.to });
+      return true;
+    }
     // the star the nose is on, if it's on one; flying out of the system
     // with it there, you're on your way to it
     aimAt(ship);
@@ -2407,6 +2432,7 @@ export async function create(canvas, ctx) {
     // (inside a level's area of its own, Kamino's storm, its dome is the sky: the galaxy's hidden)
     state.enclosed = Boolean(war?.enclosed?.(camera.position));
     sky.group.visible = !inTunnel && !state.enclosed;
+    homeGate.update(t, reduced ? 0 : dt, camera, !inTunnel && !state.enclosed);
     if (state.enclosed || areaLook?.on) {
       areaLook ??= createAreaLook({ scene, renderer, post, keys, ambient, url: assetUrl });
       areaLook.apply(state.enclosed ? war.area : null, camera);
@@ -2552,6 +2578,12 @@ export async function create(canvas, ctx) {
       pickWeapon(key === 'r' ? (e.shiftKey ? 'back' : 'next') : Number(key) - 1);
       return;
     }
+    // the way home: U flies you into the gate from anywhere in the system, E beside it
+    if (key === 'u' || ((key === 'e' || (key === 'enter' && !onControl)) && state.at === HOME_GATE.id)) {
+      e.preventDefault();
+      if (!e.repeat) goTo(HOME_GATE.id);
+      return;
+    }
     if ((key === 'e' || (key === 'enter' && !onControl)) && state.at) {
       e.preventDefault();
       emit({ type: 'action', id: state.at });
@@ -2615,9 +2647,10 @@ export async function create(canvas, ctx) {
     const s = state.ship;
     const g = state.space?.goals[id];
     if (!s || !g || state.crash || state.jump || state.dive || props.frozen) return false;
-    if (state.at === id) return false;
+    if (state.at === id && !g.into) return false;
     heard();
-    state.auto = { id, park: parkBy(g, [s.x, s.y, s.z], solidsNow.length ? solidsNow : state.space.solids) }; // (clear of the big ships here now too)
+    // (the gate home is flown into, to its middle: homeGate.js; anything else parked beside, clear of the big ships here now too)
+    state.auto = { id, park: g.into ? intoGate(g, s) : parkBy(g, [s.x, s.y, s.z], solidsNow.length ? solidsNow : state.space.solids) };
     state.view = state.seat;
     state.lastInput = performance.now();
     if (!state.flown) {
@@ -3052,6 +3085,7 @@ export async function create(canvas, ctx) {
       speedFx.dispose();
       burst.dispose();
       sky.dispose();
+      homeGate.dispose();
       skyStreaks?.dispose();
       for (const pl of plumes) pl.trail.dispose();
       boltGeo.dispose();

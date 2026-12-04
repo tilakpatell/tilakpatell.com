@@ -1,0 +1,109 @@
+// What comes out of the Curve Rift's portal, as numbers (portalSpill.js
+// draws it; tested in Node). The portal is every dimension's back door, and
+// it leaks: a steady trickle of somebody's things (a couch, a telly still
+// on, a flask, a pickle, a box with a button on it, a mailbox), and now and
+// then a ship that has taken a wrong turn.
+//
+// Everything is in the portal's own radii, in the frame its face is drawn
+// in: +x across, +y up, +z out of the face toward whoever is looking.
+//
+// THINGS, SHIPS: the kinds (a thing is one of portalSpillProps.js's; a ship
+//   is one of the fleet's built kinds, trafficModels.js)
+// SPILL: how often each comes, how long it lasts, how many at once
+// thingsAt(t, most) → what each of the pool's `most` places holds now:
+//   { slot, kind, age } (age 0 … 1) or null
+// shipAt(t) → { slot, kind, age } or null
+// thingPath(seed, age), shipPath(seed, age) → where one is, how grown, how
+//   much of the portal's goo is still on it
+
+export const THINGS = Object.freeze(['couch', 'telly', 'flask', 'pickle', 'box', 'mailbox']);
+export const SHIPS = Object.freeze(['meeseeks', 'gromflomite', 'zigerion', 'squanchship', 'saucer', 'mortyfighter']);
+
+// how far across the face a thing is ever flung, in radii (the test holds it short of the Rick and Morty planet)
+export const REACH = 3.4;
+
+export const SPILL = Object.freeze({
+  see: 9000, // how near the camera has to be for any of it to be drawn (map units)
+  thing: Object.freeze({ every: 2.8, life: 16, most: 6, mostSmall: 3, size: Object.freeze([0.4, 0.72]) }),
+  ship: Object.freeze({ every: 17, life: 12, size: Object.freeze([0.6, 0.9]) }),
+});
+
+const TAU = Math.PI * 2;
+// the same number, 0 … 1, for the same slot and which (the same spill for every visitor)
+export function seedOf(n, k = 0) {
+  let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul((k + 1) | 0, 0x85ebca6b)) >>> 0;
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d) >>> 0;
+  h ^= h >>> 12;
+  h = Math.imul(h, 0x297a2d39) >>> 0;
+  h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+const pick = (list, n, k) => list[Math.min(list.length - 1, Math.floor(seedOf(n, k) * list.length))];
+const smooth = (a, b, x) => {
+  const k = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
+
+export function thingsAt(t, most = SPILL.thing.most) {
+  const { life } = SPILL.thing;
+  // (a smaller pool is fed slower, so no place is asked for two at once)
+  const every = Math.max(SPILL.thing.every, life / most);
+  const now = Math.floor(t / every);
+  const out = [];
+  for (let j = 0; j < most; j++) {
+    const slot = now - ((((now - j) % most) + most) % most);
+    const age = (t - slot * every) / life;
+    out.push(slot >= 0 && age >= 0 && age < 1 ? { slot, kind: pick(THINGS, slot, 7), age } : null);
+  }
+  return out;
+}
+
+export function shipAt(t) {
+  const { every, life } = SPILL.ship;
+  const slot = Math.floor(t / every);
+  const age = (t - slot * every) / life;
+  return slot >= 0 && age < 1 ? { slot, kind: pick(SHIPS, slot, 9), age } : null;
+}
+
+// A thing: squeezed out near the middle of the face with a pop, flung out
+// and across, quick at first and slowing, carried a little way round by the
+// swirl, tumbling; the goo dries off it; and at the end it fizzles away.
+export function thingPath(seed, age) {
+  const a = seedOf(seed, 1) * TAU;
+  const reach = 1.8 + seedOf(seed, 2) * (REACH - 1.8); // (well out past the lip, and short of the planet the Curve Rift's portal stands beside: REACH, below)
+  const out = 0.4 + seedOf(seed, 3) * 1.4; // (toward whoever is looking, but not into their face)
+  const from = 0.25 * seedOf(seed, 5);
+  const e = 1 - (1 - age) ** 2.2;
+  const round = a + (seedOf(seed, 4) - 0.5) * 1.6 * e;
+  const d = from + (reach - from) * e;
+  const [least, most] = SPILL.thing.size;
+  const pop = age < 0.06 ? age / 0.06 : 1 + 0.3 * Math.exp(-(age - 0.06) * 40);
+  return {
+    at: [Math.cos(round) * d, Math.sin(round) * d, 0.04 + out * e],
+    turn: [1, 2, 3].map((k) => (seedOf(seed, 10 + k) - 0.5) * 12 * age + seedOf(seed, 20 + k) * TAU),
+    size: least + (most - least) * seedOf(seed, 6),
+    grown: pop * smooth(1, 0.85, age),
+    goo: Math.max(0, 1 - age / 0.14),
+  };
+}
+
+// A ship: it noses out slowly, hangs a breath as if looking about, then is
+// away, faster and faster, the way it was pointing: across the face and out
+// toward whoever is looking, never back into it.
+export function shipPath(seed, age) {
+  const a = seedOf(seed, 1) * TAU;
+  const tilt = 0.35 + seedOf(seed, 2) * 0.4;
+  const dir = [Math.cos(a) * Math.cos(tilt), Math.sin(a) * Math.cos(tilt), Math.sin(tilt)];
+  const far = age < 0.3 ? 0.9 * smooth(0, 0.3, age) : 0.9 + ((age - 0.3) / 0.7) ** 2.2 * 14;
+  const [least, most] = SPILL.ship.size;
+  return {
+    at: dir.map((c) => c * far),
+    dir,
+    // (shaken as it comes through, steady once it is out)
+    roll: Math.sin(age * 60) * 0.3 * Math.max(0, 1 - age / 0.3),
+    size: least + (most - least) * seedOf(seed, 6),
+    grown: Math.min(1, age / 0.12) * smooth(1, 0.9, age),
+    goo: Math.max(0, 1 - age / 0.3),
+  };
+}
