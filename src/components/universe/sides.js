@@ -163,7 +163,7 @@ const RICKMORTY = {
     // the Federation's police: patrol cruisers, enforcers with stun guns,
     // wardens with missiles (and their medic ship)
     fedcop: { size: 0.34, speed: 20, accel: 18, hp: 2, fire: [0.7, 1.3], model: 'patrol' },
-    fedenforcer: { size: 0.42, speed: 25, accel: 21, hp: 3, fire: [0.6, 1.1], tail: 0.35, trait: 'ion', model: 'councilship' },
+    fedenforcer: { size: 0.42, speed: 25, accel: 21, hp: 3, fire: [0.6, 1.1], tail: 0.35, trait: 'ion', model: 'citadelsaucer' },
     fedwarden: { size: 0.44, speed: 17, accel: 14, hp: 6, fire: [0.5, 0.9], spread: 1.2, traits: ['holdoff', 'missile'], model: 'gunship' },
   },
   names: { fedcop: 'Federation police', fedenforcer: 'Federation enforcer', fedwarden: 'Federation warden', wardrone: 'Kamikaze drone', fedmedic: 'Federation medic ship', mortysniper: 'Morty sharpshooter', patrol: 'Federation patrol', councilship: 'Council cruiser', gromflomite: 'Gromflomite', phoenixperson: 'Phoenixperson', gunship: 'Federation gunship', mortyfighter: 'Morty fighter', evilmortyship: 'Evil Morty', zigerion: 'Zigerion ship', krombopulos: 'Krombopulos Michael' },
@@ -174,11 +174,13 @@ const RICKMORTY = {
     // Mr. Poopybutthole: quick and cheerful, and off again before long
     poopyship: { speed: 28, accel: 25, turn: 3.2, fire: [1.1, 1.8], spread: 0.3, size: 0.3, stay: 3, tour: 16, colour: [5.5, 1.5, 3.5] },
   },
-  traffic: ['patrol', 'federation', 'gunship', 'gromflomite', 'mortyfighter', 'meeseeks', 'birdperson', 'squanchship', 'poopyship'],
+  // (other Ricks go by in cruisers like yours, and the Zigerions in theirs,
+  // looking for someone to scam: not only the Federation and your friends)
+  traffic: ['patrol', 'federation', 'gunship', 'gromflomite', 'mortyfighter', 'meeseeks', 'birdperson', 'squanchship', 'poopyship', 'councilship', 'zigerion'],
   civil: ['saucer', 'hauler', 'gearship'],
   convoy: { escort: 'patrol' },
   distress: { civil: 'saucer', pirates: 'bugs' },
-  skirmish: { faction: 'federation', escort: 'birdperson', civil: 'saucer' },
+  skirmish: { faction: 'federation', escort: 'birdperson', escorts: ['birdperson', 'squanchship', 'poopyship'], civil: 'saucer' }, // (`escorts`: whichever friend is about, escortOf)
   pieces: ['council', 'destroyer', 'remover'],
   law: 'federation',
   police: { faction: 'fedpolice', units: { cop: 'fedcop', enforcer: 'fedenforcer', heavy: 'fedwarden', medic: 'fedmedic' } },
@@ -301,6 +303,13 @@ export const factionsOf = (sideId = null) => Object.assign({}, ...sidesOf(sideId
 export const kindsOf = (sideId = null) => Object.assign({}, ...sidesOf(sideId).map((s) => s.kinds));
 export const namesOf = (sideId = null) => Object.assign({}, ...sidesOf(sideId).map((s) => s.names));
 export const allKinds = Object.keys(kindsOf(null));
+// who guards a side's freighter in a skirmish this time: one of its
+// `escorts` where it has several friends who would, or its one `escort`
+export const escortOf = (side, rand = Math.random) => {
+  const list = side?.skirmish?.escorts;
+  return list?.length ? list[Math.min(list.length - 1, Math.floor(rand() * list.length))] : (side?.skirmish?.escort ?? null);
+};
+
 // every side's allies (wingRules.js's shape, the colour too)
 export const alliesOf = (sideId = null) => Object.assign({}, ...sidesOf(sideId).map((s) => s.allies));
 export const AHEAD_OF = (side) => side?.ahead ?? {};

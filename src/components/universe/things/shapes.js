@@ -43,6 +43,7 @@ export const softDot = () => {
       data.set([255, 255, 255, Math.round(a * 255)], (y * n + x) * 4);
     }
   dot = new THREE.DataTexture(data, n, n);
+  dot.magFilter = THREE.LinearFilter; // (a glow drawn far wider than its 64 texels, a quasar's glare or a swarm's halo up close, is smooth, not squares)
   dot.needsUpdate = true;
   return dot;
 };
@@ -146,13 +147,6 @@ const SHAPES = {
     // (banded as a giant is, in its ember's colour: 1.6 × the bands' mean of 0.56 is the 0.9 it was)
     { name: 'ball', geometry: new THREE.SphereGeometry(1, 32, 20), material: new THREE.MeshBasicMaterial({ map: emberBands(), color: hot(KINDS.dwarf.color, 1.6) }) },
     { name: 'halo', geometry: PLANE(), material: puff(KINDS.dwarf.color, 0.7, 0.5), additive: true, billboard: true },
-  ],
-  // (a blinding white core in a hot disc, two jets out of its poles)
-  quasar: () => [
-    { name: 'core', geometry: new THREE.SphereGeometry(0.08, 16, 12), material: glow('#ffffff', 6) },
-    { name: 'halo', geometry: PLANE(), material: puff(KINDS.quasar.color, 4, 0.9), additive: true, billboard: true },
-    { name: 'disc', geometry: new THREE.RingGeometry(0.1, 0.6, 64, 2).rotateX(-Math.PI / 2), material: new THREE.MeshBasicMaterial({ color: hot('#ffd6a0', 2.2), toneMapped: false, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }) },
-    { name: 'jets', geometry: new THREE.ConeGeometry(1, 1, 16, 1, true).translate(0, -0.5, 0).rotateX(Math.PI), material: glow(KINDS.quasar.color, 3, 0.35), additive: true, many: 'jets' },
   ],
   // (a dark throat ringed by the starlight it bends: a thin bright ring at the edge, a fainter
   // one further out, and arcs of smeared stars; no painted spiral)

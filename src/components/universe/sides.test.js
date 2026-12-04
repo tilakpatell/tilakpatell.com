@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AHEAD_OF, SECTOR_SIDES, SIDES, allKinds, crewAt, factionsOf, kindsOf, lawAt, namesOf, pick, sideAt, sideFor, sideOf, squadKinds, wingOf } from './sides';
+import { AHEAD_OF, SECTOR_SIDES, SIDES, allKinds, crewAt, factionsOf, kindsOf, lawAt, namesOf, pick, sideAt, sideFor, sideOf, squadKinds, wingOf, escortOf } from './sides';
 import { SECTORS } from './layout';
 import { CREWS } from './crews';
 import { TROOPS } from './foot';
@@ -40,7 +40,14 @@ describe('the sides', () => {
       expect(s.skirmish.faction && s.skirmish.escort && s.skirmish.civil, s.id).toBeTruthy();
       expect(s.factions[s.skirmish.faction], s.id).toBeTruthy();
       expect(s.allies[s.skirmish.escort], s.id).toBeTruthy();
+      // (whoever guards its freighter this time is a friend of the side's)
+      for (const e of s.skirmish.escorts ?? []) expect(s.allies[e], `${s.id} ${e}`).toBeTruthy();
+      for (const r of [0, 0.34, 0.67, 0.999]) expect(s.allies[escortOf(s, () => r)], s.id).toBeTruthy();
     }
+    // Rick's side: not Birdperson every time
+    const rm = Object.values(SIDES).find((s) => s.id === 'rickmorty');
+    expect(new Set([0, 0.34, 0.67, 0.999].map((r) => escortOf(rm, () => r))).size).toBe(3);
+    expect(escortOf(null)).toBe(null);
   });
 
   it('name only ships that can be drawn, with stats and a name for every hunter', () => {

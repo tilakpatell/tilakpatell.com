@@ -8,7 +8,11 @@
 // a hunter drawn as none of the galaxy’s cuts would be hunter/<kind>, asked
 // for by that key (none since lane C2: the hunters’ Slave I is the galaxy’s).
 //
-// createHulls({ load, models }) → { want(kinds), get(kind) → Hull | null, dispose() }
+// has(kind) says whether a file is still to be had for the kind (there is one,
+// and it hasn't failed): models.js makes a hull from what it draws for a kind
+// with none, and for one whose file never came.
+//
+// createHulls({ load, models }) → { want(kinds), get(kind) → Hull | null, has(kind), dispose() }
 //   load: loadBytes’s shape (path, { signal }) → Promise<ArrayBuffer>;
 //   models: kind → row, the rows’ `hq` picking the key (models.js hands in MODELS)
 
@@ -20,6 +24,7 @@ export function createHulls({ load = loadBytes, models = {} } = {}) {
   const keyOf = (kind) => (models[kind]?.hq ? `hq/${kind}` : kind);
   const made = new Map(); // key → Hull
   const asked = new Set(); // keys fetched (or being), failures too: once each
+  const failed = new Set(); // keys whose file never came, or wasn't a hull
   const ctrl = new AbortController();
 
   const fetchKey = (key) => {
@@ -36,6 +41,7 @@ export function createHulls({ load = loadBytes, models = {} } = {}) {
       if (!ctrl.signal.aborted) made.set(key, hull);
     }).catch((e) => {
       if (e?.name === 'AbortError' || ctrl.signal.aborted) return;
+      failed.add(key);
       console.warn(`galaxy hull ${key}: not loaded, the ship keeps its sphere (${e?.missing ? 'missing' : (e?.message ?? e)})`);
     });
   };
@@ -49,6 +55,7 @@ export function createHulls({ load = loadBytes, models = {} } = {}) {
       }
     },
     get: (kind) => made.get(keyOf(kind)) ?? null,
+    has: (kind) => Boolean(HULLS[keyOf(kind)]) && !failed.has(keyOf(kind)),
     dispose() {
       ctrl.abort();
       made.clear();

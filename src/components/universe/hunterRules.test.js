@@ -1163,6 +1163,40 @@ describe('the hulls (the galaxy’s hulls design)', () => {
   });
 });
 
+describe('a forgiving shot, in the ship’s shape (`graze`)', () => {
+  const bin = readFileSync(new URL('../../../scripts/fixtures/bf2017/physics/xwing-hull.bin', import.meta.url));
+  const XW = hullOf(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
+  const level = (graze) => {
+    const hunt = createHunt({ rand: seeded(9), kinds: GALAXY_KINDS, factions: GALAXY_FACTIONS, hulls: { get: (kind) => (kind === 'xwing' ? XW : null) }, graze });
+    hunt.pack('rebellion', start(), { size: 3, ace: false });
+    for (let t = 0; t < 2; t += DT) hunt.update(DT, start());
+    const h = hunt.live.find((o) => o.kind === 'xwing');
+    Object.assign(h.pos, { x: 40, y: 3, z: -20 });
+    Object.assign(h.prev, h.pos);
+    Object.assign(h.vel, { x: 0, y: 0, z: 10 });
+    h.bank = 0;
+    return { hunt, h, across: (y) => hunt.hit({ x: h.pos.x - 1, y: h.pos.y + y, z: h.pos.z }, { x: h.pos.x + 1, y: h.pos.y + y, z: h.pos.z }, 0.01) };
+  };
+
+  it('lands a shot a hair over its back on its plating, where the bare hull let it by', () => {
+    const bare = level(false);
+    const over = bare.h.type.size * 0.12; // (its box is 0.095 of its length tall)
+    expect(bare.across(over)).toBeNull();
+    const { h, across } = level(true);
+    const hit = across(over);
+    expect(hit).toMatchObject({ id: h.id, kind: 'xwing' });
+    expect(hit.at.y).toBeLessThan(h.pos.y + over); // (on the hull, under the bolt)
+    expect(hit.normal[1]).toBeGreaterThan(0.5); // (facing it)
+  });
+
+  it('still lets a shot by that the ball round it took: the forgiveness has the ship’s shape', () => {
+    const { h, across } = level(true);
+    const wide = h.type.size * 0.6;
+    expect(wide).toBeLessThan(hitRadius(h.type)); // (inside the ball)
+    expect(across(wide)).toBeNull();
+  });
+});
+
 describe('anywhere, at any height', () => {
   // a pack after a ship circling at cruise, thirty seconds at 30 a second:
   // how far off the furthest hunter got, how far below, and what it fired

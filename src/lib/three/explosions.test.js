@@ -23,6 +23,21 @@ describe('explosions', () => {
     expect(explosionPlan(0.5, null, 2).fire.alpha).toBe(0);
   });
 
+  it('its fire is hotter than white at first, and its smoke is eaten away as it goes', () => {
+    const start = explosionPlan(0.5, null, 0.02);
+    const mid = explosionPlan(0.5, null, 0.5);
+    const late = explosionPlan(0.5, null, 1.2);
+    // (over the bloom's threshold while it burns: it glows, it isn't drawn blurred)
+    expect(start.fire.glow).toBeGreaterThan(1.7);
+    expect(mid.fire.glow).toBeLessThan(start.fire.glow);
+    expect(late.fire.glow).toBe(0);
+    expect(start.fire.erode).toBe(0);
+    expect(late.fire.erode).toBeGreaterThan(mid.fire.erode);
+    expect(explosionPlan(0.5, null, 1.4).fire.erode).toBe(1);
+    // (its fire's own colour: a tinted blast burns its tint)
+    expect(explosionPlan(0.5, [0.2, 1, 0.3], 0.5).fire.hot[1]).toBeGreaterThan(explosionPlan(0.5, null, 0.5).fire.hot[1]);
+  });
+
   it('a small blast has no ring and a fighter’s has no shards under 0.1 units', () => {
     expect(explosionPlan(0.2, null, 0)).toMatchObject({ ring: false, shards: 24 });
     expect(explosionPlan(0.05, null, 0)).toMatchObject({ ring: false, shards: 0 });

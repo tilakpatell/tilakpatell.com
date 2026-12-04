@@ -9,9 +9,13 @@
 //   streaking off ahead and the stern after it. Which ship is the crew's
 //   side's (sides.js's `capitalShip`): a Star Destroyer, a Federation
 //   cruiser, a Madrigal freighter. It's a fight, too (capitalRules.js, the
-//   rules; this draws them): its shield parts are marked on it, blue-white,
+//   rules; this draws them): its shield parts are bracketed on it, blue-white,
 //   and the bridge amber once they're gone; its turbolasers' fat bolts fly
 //   at you; and with its bridge gone it lists and goes up along its length.
+//   What you do to it shows on it: a shot that meets its hull leaves the
+//   plating hot where it landed (lib/three/fx/hullScars.js; a ripple off
+//   its shield while that stands), a part you've hurt sparks, and one you've
+//   put out burns where it stood, all riding with the ship.
 // - A DEA helicopter for the roadblock (Albuquerque's): it drops in ahead of
 //   you and hangs there, nose on, its searchlight on you, while the SUVs
 //   hold you; when they're seen off (or after a while) it climbs away.
@@ -31,7 +35,7 @@
 //   one mesh is a wormhole's too (events/playSignals.js): asked, it holds
 //   open longer and larger, where it's told.
 //
-// createSetPieces(parent, { small, fleet, solids }) → { destroyer(ship, kind) → { hangar } | null, leave(), cleared(),
+// createSetPieces(parent, { small, fleet, solids, engines }) → { destroyer(ship, kind) → { hangar } | null, leave(), cleared(),
 //   destroyerHere, targets, solids (its hull: capitalRules.js's), hit(from, to, punch) → hit | null, drain() → events (capitalRules.js's),
 //   roadblock(ship, lead) → boolean, chopperHere,
 //   portals(points), comet(ship, { pass }) → { going, end() } (pass: { from, vel, life }, else today's crossing;
@@ -44,11 +48,14 @@
 
 import * as THREE from 'three';
 import { createFleet } from './glbFleet';
+import { flareMap, glowMap } from '../../lib/three/glowMaps';
+import { boltGeometry, boltMaterials } from '../../lib/three/bolts';
 import { SOLIDS, forward } from './ship';
 import { RIFT_R, riftSpot } from './nav';
 import { SWIRL_GLSL } from '../rickmorty/swirl';
 import { createEjection } from './cme';
-import { JUMP, LENGTH, createCapital, jumpSmear } from './capitalRules';
+import { JUMP, LENGTH, ZONE, createCapital, jumpSmear } from './capitalRules';
+import { bracketTexture, createHullScars, scarTexture } from '../../lib/three/fx/hullScars';
 import { pieceCapitalPose } from '../../lib/combat/pose';
 
 export const STAR_DESTROYER = LENGTH.destroyer; // map units long
@@ -139,22 +146,6 @@ void main() {
   gl_FragColor = vec4(uColor * across * across * along * along * uFade, 1.0);
 }`;
 
-function glowTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d');
-  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.2, 'rgba(255,255,255,0.5)');
-  grad.addColorStop(0.55, 'rgba(255,255,255,0.1)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 128, 128);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
 function tail(color, width, length) {
   const SEG = 40;
   const along = [];
@@ -198,10 +189,13 @@ function tail(color, width, length) {
 // hulls: galaxy/hulls.js's (the galaxy's hulls design): with it a shot meets the
 // capital on the game's shapes, and `shapes` is its hull and pose for the
 // ship to be kept out of (galaxy/scene.js); without, its chain of spheres
-export function createSetPieces(parent, { small = false, fleet = createFleet(), solids = () => SOLIDS, hulls = null } = {}) {
+export function createSetPieces(parent, { small = false, fleet = createFleet(), solids = () => SOLIDS, hulls = null, engines = null } = {}) {
   const made = [];
   const keep = (x) => (made.push(x), x);
-  const glow = keep(glowTexture());
+  // (lib/three/glowMaps: light worked out and kept as floats, not painted on a small canvas,
+  // so a flash a ship's length across has no steps in it)
+  const glow = keep(glowMap());
+  const flare = keep(flareMap());
 
   // the capital ship, built the first time it's wanted; its fight is capitalRules.js's
   let sd = null;
@@ -211,19 +205,49 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
   // the roadblock's helicopter: hanging ahead of you ('here'), then climbing away ('out')
   let chopper = null;
   const hover = { state: null, age: 0, at: new THREE.Vector3(), heading: 0 };
-  const sdFlash = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(2.4, 3.2, 5), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })));
+  const sdFlash = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: flare, color: new THREE.Color(2.4, 3.2, 5), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })));
   sdFlash.visible = false;
   parent.add(sdFlash);
   // its parts, marked (blue-white for the shields, amber for the bridge), its bolts, and the blasts as it goes
-  const markMats = { shield: keep(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(1.2, 2.2, 5), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })), bridge: keep(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(5, 2.2, 0.8), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })) };
+  const markMats = { shield: keep(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(0.55, 1.0, 2.1), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true })), bridge: keep(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(2.1, 0.95, 0.3), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true })) };
   const marks = Array.from({ length: 3 }, () => {
     const m = new THREE.Sprite(markMats.shield);
     m.visible = false;
     parent.add(m);
     return m;
   });
-  const boltGeo = keep(new THREE.CylinderGeometry(0.07, 0.07, 1.8, 6).rotateX(Math.PI / 2));
-  const boltMats = Object.fromEntries(Object.entries(BOLT_COLOR).map(([k, c]) => [k, keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(...c), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }))]));
+  // a part hurt (sparking) or put out (burning where it stood), one a part
+  const fires = Array.from({ length: 3 }, () => {
+    const m = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(2.6, 1.0, 0.25), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })));
+    m.visible = false;
+    parent.add(m);
+    return m;
+  });
+  // the marks its parts wear and the scars a shot leaves, drawn the first
+  // time a capital ship comes (two canvases nobody needs until then)
+  let scars = null;
+  const dress = () => {
+    if (scars) return;
+    try {
+      const bracket = keep(bracketTexture());
+      for (const m of Object.values(markMats)) {
+        m.map = bracket;
+        m.needsUpdate = true;
+      }
+      scars = keep(createHullScars({ texture: keep(scarTexture()) }));
+    } catch {
+      scars = keep(createHullScars()); // (no canvas to draw on: plain marks)
+    }
+  };
+  // a hit of yours left on its hull, where it landed (`r`: capitalRules.js's hit, in the map's space)
+  const scar = (r) => {
+    if (!scars || !sd || !r.normal || cap.state !== 'here') return;
+    // (a splash off its shield while that stands; a part put out leaves the plating burning)
+    const [size, life, shield] = r.type === 'shielded' ? [1.1, 0.5, true] : r.down ? [2.4, 12, false] : [0.6, 5, false];
+    scars.strike(sd.group, r.at, r.normal, { size, life, shield });
+  };
+  const boltGeo = keep(boltGeometry(0.07, 1.8)); // (lib/three/bolts: a hot core in its own glow)
+  const boltMats = Object.fromEntries(Object.entries(BOLT_COLOR).map(([k, c]) => [k, boltMaterials(new THREE.Color(...c)).map(keep)]));
   const boltMeshes = Array.from({ length: 12 }, () => {
     const m = new THREE.Mesh(boltGeo, boltMats.destroyer);
     m.visible = false;
@@ -295,12 +319,14 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
       // (the built one until the model's here; another side's ship, made again as this one)
       if (sd && ((!sd.model && fleet.loaded(kind)) || sdKind !== kind)) {
         sd.group.removeFromParent();
+        engines?.remove(sd.engine);
         sd.dispose();
         sd = null;
       }
       if (!sd) {
         fleet.want([kind]);
         hulls?.want([kind]);
+        dress();
         sd = fleet.make(kind);
         sdKind = kind;
         // (where its top is, in its own unit frame: its parts are marked up there)
@@ -309,6 +335,8 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
         sd.group.visible = false;
         sd.group.rotation.order = 'YXZ'; // (yaw, then its own pitch and roll: it lists as it dies)
         parent.add(sd.group);
+        // (its engines alight, engines.js: the model's own nozzles where it has them)
+        sd.engine = engines?.add(kind, sd.group, { list: sd.jets?.length ? sd.jets : null, size: sd.size }) ?? null;
       }
       const side = Math.random() < 0.5 ? -1 : 1;
       // crossing your path, slowly
@@ -339,7 +367,8 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
       if (!cap.here) return null;
       const r = cap.hit([from.x, from.y, from.z], [to.x, to.y, to.z], punch);
       if (!r) return null;
-      return { ...r, at: new THREE.Vector3(...r.at), kind: cap.kind, size: cap.len * 0.05, id: r.part ? `cap:${r.part}` : null };
+      scar(r);
+      return { ...r, at: new THREE.Vector3(...r.at), ...(r.normal ? { normal: new THREE.Vector3(...r.normal) } : {}), kind: cap.kind, size: cap.len * 0.05, id: r.part ? `cap:${r.part}` : null };
     },
     // what the fight did since last asked (capitalRules.js's events)
     drain() {
@@ -376,7 +405,7 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
     // { id (its first solid's, for a crash), hull, pose, reach } or null
     get shapes() {
       const hull = cap.state === 'here' || cap.state === 'dying' ? hulls?.get(cap.kind) : null;
-      return hull ? { id: 'cap:hull:0', hull, pose: pieceCapitalPose(cap), reach: hull.radius * cap.len } : null;
+      return hull ? { id: 'cap:hull:0', prefix: 'cap:hull:', hull, pose: pieceCapitalPose(cap), reach: hull.radius * cap.len } : null;
     },
     get solids() {
       return cap.solids;
@@ -491,7 +520,11 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
           sdFlash.position.set(...cap.at);
         }
       }
-      if (was && !cap.state && sd) sd.group.visible = false;
+      if (was && !cap.state && sd) {
+        sd.group.visible = false;
+        scars?.clear(sd.group);
+      }
+      scars?.update(dt);
       if (cap.state && sd) {
         const g = sd.group;
         g.position.set(...cap.at);
@@ -501,11 +534,15 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
         g.scale.set(cap.len, cap.len, cap.len * stretch);
         g.translateZ(shift);
         sd.update(t);
+        // (hard on as it comes and harder as it goes, ticking over while it holds, out as it dies)
+        engines?.set(sd.engine, { throttle: cap.state === 'here' ? 0.35 : cap.state === 'dying' ? 0 : 1, boost: cap.state === 'out' ? 1 : 0 });
       }
       if (sdFlash.visible) {
         const a = endFlash >= 0 ? endFlash : cap.state === 'in' || cap.state === 'out' ? cap.age : JUMP + 1;
         const k = a < 0.15 ? a / 0.15 : Math.exp(-(a - 0.15) * (endFlash >= 0 ? 2 : 4));
-        sdFlash.scale.setScalar(cap.len * (0.6 + k) * (endFlash >= 0 ? 2.4 : 1));
+        // (a flash through a lens, glowMaps' flare: a hard heart, a streak and rays, its quad
+        // far bigger than what it lights)
+        sdFlash.scale.setScalar(cap.len * (1 + 1.6 * k) * (endFlash >= 0 ? 2.4 : 1));
         sdFlash.material.opacity = k;
         if (a > 1.2 && endFlash < 0) sdFlash.visible = false;
         if (endFlash >= 0) {
@@ -516,7 +553,7 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
           }
         }
       }
-      // its parts, marked while they can be hit; the bridge once the shields are gone
+      // its parts, bracketed while they can be hit; the bridge once the shields are gone
       const targets = cap.targets;
       marks.forEach((m, i) => {
         const tg = targets[i];
@@ -524,9 +561,30 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
         if (!tg) return;
         busy = true;
         m.material = markMats[tg.id === 'cap:bridge' ? 'bridge' : 'shield'];
+        // (the bracket frames the part's zone on the hull: a thin frame, drawn over the ship as the HUD's own marker is)
+        const zone = (tg.size / 1.4) * ZONE;
         m.position.set(tg.at.x, tg.at.y, tg.at.z);
-        m.scale.setScalar(tg.size * 2.2 * (1 + 0.15 * Math.sin(t * 5 + i)));
-        m.material.opacity = 0.55 + 0.25 * Math.sin(t * 5 + i);
+        m.scale.setScalar(zone * 2 * (1 + 0.04 * Math.sin(t * 4 + i)));
+        m.material.opacity = 0.7 + 0.25 * Math.sin(t * 4 + i);
+      });
+      // a part that's been hurt sparks; one that's gone burns where it stood
+      fires.forEach((m, i) => {
+        const p = cap.state === 'here' || cap.state === 'dying' ? cap.parts[i] : null;
+        const hurt = p ? 1 - p.hp / p.hpMax : 0;
+        m.visible = hurt > 0;
+        if (!m.visible) return;
+        busy = true;
+        const flick = 0.75 + 0.25 * Math.sin(t * 23 + i * 2.1) * Math.sin(t * 7.3 + i);
+        m.position.set(p.at[0], p.at[1], p.at[2]);
+        if (p.alive) {
+          // (sparking: on and off, more of it the nearer it is to going)
+          m.visible = Math.sin(t * (9 + i * 2) + i * 1.7) > 0.6 - hurt * 1.1;
+          m.scale.setScalar(p.r * cap.len * (0.35 + 0.6 * hurt) * flick);
+          m.material.opacity = 0.9;
+        } else {
+          m.scale.setScalar(p.r * cap.len * 1.2 * flick);
+          m.material.opacity = 0.8;
+        }
       });
       // its turbolasers' bolts
       boltMeshes.forEach((m, i) => {
@@ -632,6 +690,7 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
     },
 
     dispose() {
+      engines?.remove(sd?.engine);
       sd?.dispose();
       chopper?.dispose();
       ejection.dispose();
