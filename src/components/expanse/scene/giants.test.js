@@ -16,6 +16,13 @@ describe('a gargantuan far off', () => {
     expect(giantK(GIANT.far * 1.2, base).disc).toBe(0);
     expect(GIANT.near * 1.2).toBeLessThan(GARGANTUAN.far);
   });
+  it('hands a supergiant to the far layer as a banded ball, its bands seeded by where it is', () => {
+    const [ball] = giantParts({ ...base, kind: 'giant' }, [0, 0, 0]);
+    expect(ball.rough).toBeLessThanOrEqual(-0.2); // (under nought: banded, never a rock's lumps)
+    expect(ball.rough).toBeGreaterThanOrEqual(-1);
+    const [other] = giantParts({ ...base, kind: 'giant', at: [100031, 5000, -20017] }, [0, 0, 0]);
+    expect(other.rough).not.toBe(ball.rough);
+  });
   it('draws each form as discs at its true size, in the world', () => {
     const cam = [0, 0, 0];
     for (const kind of ['hole', 'arc', 'hulk', 'giant', 'dyson']) {

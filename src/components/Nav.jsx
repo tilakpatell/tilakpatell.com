@@ -400,7 +400,7 @@ export default function Nav() {
             </NavLink>
           )}
           {!gone('terminal') && (
-            <NavLink to="/terminal" className={({ isActive }) => `${linkClass({ isActive })} hidden lg:inline-block`} data-tour="terminal">
+            <NavLink to="/terminal" className={({ isActive }) => `${linkClass({ isActive })} hidden lg:inline-block`}>
               <span className="flex items-center gap-1.5">
                 <RiTerminalBoxLine className="h-4 w-4" aria-hidden="true" />
                 Terminal
@@ -415,7 +415,7 @@ export default function Nav() {
             <RiSearchLine className="h-[18px] w-[18px]" aria-hidden="true" />
             {!gone('kbd') && <kbd className="kbd hidden lg:inline-grid" data-size="sm">{shortcutLabel()}</kbd>}
           </button>
-          <div className="hidden items-center lg:flex" data-tour="colours">
+          <div className="hidden items-center lg:flex">
             <ThemePicker nameless={gone('colorName')} />
             <button type="button" className={`${iconBtn} settings-gear`} onClick={openSettings} aria-label="Settings: quality, sound and this device" data-tip="Settings">
               <RiSettings3Line className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -434,7 +434,7 @@ export default function Nav() {
           <button type="button" className={iconBtn} onClick={toggleMode} aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} data-tip={mode === 'dark' ? 'Light mode' : 'Dark mode'}>
             {mode === 'dark' ? <RiSunLine className="h-[18px] w-[18px]" /> : <RiMoonClearLine className="h-[18px] w-[18px]" />}
           </button>
-          <Link to="/resume" className="btn btn-primary btn-sm ml-1 hidden flex-none sm:inline-flex" data-tour="resume">
+          <Link to="/resume" className="btn btn-primary btn-sm ml-1 hidden flex-none sm:inline-flex">
             Résumé
           </Link>
           <button

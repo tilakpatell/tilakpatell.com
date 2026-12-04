@@ -8,6 +8,7 @@
 // partsOf(kind, tier) → [{ name, geometry, material, additive, billboard, many, tint }]: made once a
 //   kind. billboard: a soft glow on a quad the drawer turns to the camera; many: drawn many an
 //   entry (a field's rocks); tint: the instances' colour (a rock material reads it)
+// softDot() → the round glow's texture; emberBands() → a brown dwarf's bands (each made once, in code)
 // PALETTE colours are the catalogue's (KINDS[kind].color), the four lattice kinds lane 2's own.
 
 import * as THREE from 'three';
@@ -42,8 +43,37 @@ export const softDot = () => {
       data.set([255, 255, 255, Math.round(a * 255)], (y * n + x) * 4);
     }
   dot = new THREE.DataTexture(data, n, n);
+  dot.magFilter = THREE.LinearFilter; // (a glow drawn far wider than its 64 texels, a quasar's glare or a swarm's halo up close, is smooth, not squares)
   dot.needsUpdate = true;
   return dot;
+};
+// a brown dwarf's cloud bands, made in code: belts and zones round it, their edges wavering, a
+// streak or two along them, darker belts a little redder. It tints the stock material (no
+// shader of its own), whole turns of sine along u so it meets itself at the seam
+let bands = null;
+export const emberBands = () => {
+  if (bands) return bands;
+  const w = 256;
+  const h = 128;
+  const data = new Uint8Array(w * h * 4);
+  const TAU = 2 * Math.PI;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const u = (x + 0.5) / w;
+      const v = (y + 0.5) / h;
+      const lat = v + 0.012 * Math.sin(TAU * 3 * u + 1.7) + 0.007 * Math.sin(TAU * 7 * u + 0.4);
+      const streak = 0.07 * Math.sin(TAU * 11 * u + lat * 40) * Math.sin(lat * Math.PI * 5);
+      // (fainter toward the poles, where the belts close up)
+      const k = Math.min(1, Math.max(0.12, 0.56 + (0.24 * Math.sin(lat * Math.PI * 9) + 0.11 * Math.sin(lat * Math.PI * 23 + 2) + streak) * Math.sin(v * Math.PI) ** 0.5));
+      data.set([Math.round(255 * k), Math.round(255 * k * (0.72 + 0.28 * k)), Math.round(255 * k * (0.6 + 0.4 * k)), 255], (y * w + x) * 4);
+    }
+  bands = new THREE.DataTexture(data, w, h);
+  bands.wrapS = THREE.RepeatWrapping;
+  bands.magFilter = THREE.LinearFilter;
+  bands.minFilter = THREE.LinearMipmapLinearFilter;
+  bands.generateMipmaps = true;
+  bands.needsUpdate = true;
+  return bands;
 };
 // a camera-facing glow (the drawer turns each instance to face the camera)
 const puff = (hex, k, opacity) => new THREE.MeshBasicMaterial({ map: softDot(), color: hot(hex, k), toneMapped: false, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -112,17 +142,11 @@ const SHAPES = {
     { name: 'halo', geometry: PLANE(), material: puff(KINDS.protostar.color, 2, 0.6), additive: true, billboard: true },
     { name: 'disc', geometry: new THREE.RingGeometry(0.2, 1, 48, 2).rotateX(-Math.PI / 2), material: new THREE.MeshBasicMaterial({ color: hot(KINDS.protostar.color, 0.9), toneMapped: false, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false }) },
   ],
-  // (a failed star: a dull ember ball, barely brighter than the dark, a faint red haze round it)
+  // (a failed star: a dull ember ball in bands, barely brighter than the dark, a faint red haze round it)
   dwarf: () => [
-    { name: 'ball', geometry: new THREE.SphereGeometry(1, 32, 20), material: new THREE.MeshBasicMaterial({ color: hot(KINDS.dwarf.color, 0.9) }) },
+    // (banded as a giant is, in its ember's colour: 1.6 × the bands' mean of 0.56 is the 0.9 it was)
+    { name: 'ball', geometry: new THREE.SphereGeometry(1, 32, 20), material: new THREE.MeshBasicMaterial({ map: emberBands(), color: hot(KINDS.dwarf.color, 1.6) }) },
     { name: 'halo', geometry: PLANE(), material: puff(KINDS.dwarf.color, 0.7, 0.5), additive: true, billboard: true },
-  ],
-  // (a blinding white core in a hot disc, two jets out of its poles)
-  quasar: () => [
-    { name: 'core', geometry: new THREE.SphereGeometry(0.08, 16, 12), material: glow('#ffffff', 6) },
-    { name: 'halo', geometry: PLANE(), material: puff(KINDS.quasar.color, 4, 0.9), additive: true, billboard: true },
-    { name: 'disc', geometry: new THREE.RingGeometry(0.1, 0.6, 64, 2).rotateX(-Math.PI / 2), material: new THREE.MeshBasicMaterial({ color: hot('#ffd6a0', 2.2), toneMapped: false, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }) },
-    { name: 'jets', geometry: new THREE.ConeGeometry(1, 1, 16, 1, true).translate(0, -0.5, 0).rotateX(Math.PI), material: glow(KINDS.quasar.color, 3, 0.35), additive: true, many: 'jets' },
   ],
   // (a dark throat ringed by the starlight it bends: a thin bright ring at the edge, a fainter
   // one further out, and arcs of smeared stars; no painted spiral)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLACE } from '../words';
 import { PARK_GAP, clearOf } from '../ship';
-import { GARGANTUAN_FORMS, THING_KINDS, WONDER_KINDS, companionsOf, fullSector, placeIn, thingRow, UNIVERSE } from '../../expanse/shared/gen';
+import { GARGANTUAN_FORMS, THING_KINDS, WONDER_DRAWN, WONDER_KINDS, companionsOf, fullSector, placeIn, thingRow, UNIVERSE } from '../../expanse/shared/gen';
 import { parseSpaceId } from '../../../lib/space/address';
 import { FAR, THING_CARDS, placeCard, placeLook, placeReach, traitFacts } from './cards';
 
@@ -141,10 +141,30 @@ describe('a generated place’s look, without its card', () => {
     for (const f of rows) {
       const card = placeCard(f);
       const look = placeLook(f.kind, f.row);
-      expect(Object.keys(look).sort(), f.row.id).toEqual(['color', 'deep', 'kind', 'move', 'name', 'r', 'reach', 'solid', 'sub']);
+      // (a thing's look says where a ship stands at it too: null but for a ringworld)
+      expect(Object.keys(look).filter((k) => k !== 'stand').sort(), f.row.id).toEqual(['color', 'deep', 'kind', 'move', 'name', 'r', 'reach', 'solid', 'sub']);
       expect(card, f.row.id).toMatchObject(look);
       expect(placeReach(f.kind, f.row), f.row.id).toBe(card.reach);
     }
+  });
+});
+
+describe('a middle-layer wonder’s berth', () => {
+  // (a pulsar's and a derelict's size is the berth they were dealt; what's drawn, and solid, is a share of it)
+  const wonder = (kind, size) => ({ kind: 'wonder', row: { id: 'E:2,0:w1', kind, name: 'Thing', at: [0, 0, 0], size }, sector: s });
+  it('parks a pulsar and a derelict by what is drawn of them, not by the berth', () => {
+    for (const [kind, share] of [['pulsar', 0.15], ['derelict', 0.12]]) {
+      expect(WONDER_DRAWN[kind]).toBe(share);
+      const c = placeCard(wonder(kind, 500));
+      expect(c.r, kind).toBeCloseTo(500 * share, 9); // (its solid's radius: nearThings.js's)
+      expect(c.reach, kind).toBeCloseTo(2.4 * 500 * share, 9);
+      expect(c.reach, kind).toBeLessThan(0.4 * 500); // (it was 1.2 × 500: a speck from there)
+    }
+  });
+  it('leaves a rogue world, a lattice thing and a list’s pulsar where they were', () => {
+    expect(placeCard(wonder('rogue', 200))).toMatchObject({ r: 100, reach: 240 });
+    expect(placeReach('thing', { kind: 'derelict', size: 80 })).toBeCloseTo(96, 9);
+    expect(placeReach('extra', { kind: 'pulsar', size: 60 })).toBeCloseTo(72, 9);
   });
 });
 

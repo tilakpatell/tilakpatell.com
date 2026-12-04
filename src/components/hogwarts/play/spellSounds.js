@@ -4,7 +4,13 @@
 // little bell, a bolt’s hit, and the Patronus’s three rising notes in D,
 // the world’s own motif (the design’s §4.12). Nothing from the films.
 //
-//   createSpellSounds(rt) → { cast(spell), hit(how), fizzle(), hum(), notes(), whoosh(k), dispose() }
+// The spells you find (rules/grimoire.js) each have a voice of their own
+// (`sound`): a rasp and a snap, a breath, a crack with thunder under it, a
+// creak, a hush that cuts off, Stupefy’s own crack (Larvaris lies), a bell
+// struck backwards, a chime, stone dragged, a rising whistle; and finding
+// one is a whisper and two low notes (`found()`).
+//
+//   createSpellSounds(rt) → { cast(spell), hit(how), fizzle(), hum(), notes(), whoosh(k), found(), dispose() }
 
 let noiseBuf = null;
 function noise(ac) {
@@ -78,11 +84,39 @@ export function createSpellSounds(rt) {
     tone([140], { type: 'triangle', dur: 0.12, gain: gain * 0.35, glide: 0.5 });
   };
 
+  // the found spells’ voices
+  const VOICE = {
+    rasp: () => {
+      sweep(0.22, 1800, 600, 0.12, 3.5, 0.03);
+      crack(0.18, 0.2);
+    },
+    breath: () => sweep(0.5, 500, 260, 0.05, 0.6, 0.02),
+    crack: () => {
+      crack(0.3, 0.05);
+      tone([55, 52], { type: 'sawtooth', dur: 0.9, gain: 0.05, gap: 0.12, attack: 0.02, glide: 0.7 });
+    },
+    creak: () => tone([96, 101], { type: 'sawtooth', dur: 0.7, gain: 0.04, gap: 0.18, attack: 0.15, glide: 0.8 }),
+    hush: () => {
+      tone([660, 440], { type: 'sine', dur: 0.35, gain: 0.04, glide: 0.25 });
+      sweep(0.3, 4000, 300, 0.05, 0.8, 0.05);
+    },
+    stupefy: () => crack(0.26),
+    // (a bell backwards: it swells and stops dead)
+    bell: () => tone([392, 523.25], { type: 'triangle', dur: 0.8, gain: 0.05, gap: 0.02, attack: 0.75 }),
+    chime: () => tone([1318.5, 1975.5, 2637], { type: 'sine', dur: 0.6, gain: 0.03, gap: 0.06 }),
+    grind: () => sweep(0.6, 180, 120, 0.12, 0.5, 0.02),
+    whistle: () => tone([600], { type: 'sine', dur: 0.5, gain: 0.04, glide: 3, attack: 0.05 }),
+  };
+
   return {
     cast(spell) {
       const kind = spell?.kind;
       // every cast has the whip; what it lets go is its own
       sweep(0.16, 700, 3600, 0.1);
+      if (spell?.sound && VOICE[spell.sound]) {
+        VOICE[spell.sound]();
+        return;
+      }
       if (kind === 'light') tone([1760, 2637], { type: 'triangle', dur: 0.5, gain: 0.03, gap: 0.05 });
       else if (kind === 'bolt') crack(spell.id === 'stupefy' ? 0.26 : 0.2);
       else if (kind === 'shield') tone([220, 221.6, 330], { dur: 1.1, gain: 0.04, attack: 0.08 });
@@ -103,6 +137,11 @@ export function createSpellSounds(rt) {
     // the world’s motif: D, F sharp, A, rising, soft
     notes: () => tone([293.66, 369.99, 440], { type: 'triangle', dur: 1.4, gain: 0.05, gap: 0.32, attack: 0.04 }),
     whoosh: (k = 1) => sweep(0.35, 400, 1600 * k, 0.06 * k),
+    // a spell found: a whisper, and two low notes a minor third apart
+    found: () => {
+      sweep(1.4, 900, 2600, 0.035, 6, 0);
+      tone([146.83, 174.61], { type: 'triangle', dur: 1.6, gain: 0.05, gap: 0.45, attack: 0.3 });
+    },
     dispose() {},
   };
 }

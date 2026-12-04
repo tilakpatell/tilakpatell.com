@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import { loadCore } from '../../../lib/three/coreNodes';
 import { snowAt } from '../rules/hogsmeade';
 import { countOf } from '../rooms/kit';
-import { SITES, bounds, colliders, doorsOf, floorAt, poses, spawn, spotsOf, walls } from './hogsmeade/layout';
+import { SITES, bounds, colliders, doorsOf, floorAt, poses, spawn, spotsOf, walls, zonesOf } from './hogsmeade/layout';
 import { TONES, planHouse } from './hogsmeade/plan';
 import { createBuckets } from './hogsmeade/buckets';
 import { buildHouse } from './hogsmeade/house';
@@ -39,6 +39,11 @@ import { createKitScatter } from '../../../lib/three/kitScatter';
 const SCANS = ['stone', 'adobe', 'wood', 'metal', 'grass', 'rock'];
 // (a scan or a font that hasn’t come in time is gone without: the village stands anyway)
 const within = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]).catch(() => null);
+// (the houses’ near detail, a zone a pair facing each other across the street (./hogsmeade/layout.js’s
+// zonesOf): shown while the eye is within NEAR m of a zone’s bounds, put away a few metres further on,
+// so it never flickers at the line)
+const NEAR = 24;
+const PAST = 4;
 
 export async function createHogsmeade(rt, ctx = {}) {
   const tier = ctx.tier ?? rt?.quality?.tier ?? 'high';
@@ -63,12 +68,25 @@ export async function createHogsmeade(rt, ctx = {}) {
   group.name = 'room:hogsmeade';
   const bk = createBuckets();
   const tops = [];
+  // (a phone’s village has no near detail to put away)
+  const zoneOf = tier === 'low' ? {} : zonesOf(SITES);
   for (const site of SITES) {
-    const built = buildHouse(bk, M, site, planHouse(site), { spare: tier === 'low' });
+    const built = buildHouse(bk, M, site, planHouse(site), { spare: tier === 'low', fine: zoneOf[site.id] ?? null });
     tops.push(...built.smoke);
   }
   const street = buildStreet(bk, M, { tier });
   const stats = bk.build(group, { shadows: tier !== 'low' });
+  const eye = new THREE.Vector3();
+  const nearBy = (camera) => {
+    if (!camera) return;
+    eye.copy(camera.position).sub(group.position);
+    for (const z of bk.zones) {
+      const d = eye.distanceTo(z.centre) - z.radius;
+      const on = z.meshes[0].userData.near !== false ? d < NEAR + PAST : d < NEAR;
+      // (a zone’s snow is the season’s as well as the distance’s)
+      for (const m of z.meshes) m.visible = (m.userData.near = on) && (!snowy.includes(m) || now.snow > 0.3);
+    }
+  };
   // (the snow’s thickness and the icicles are there once it has snowed, gone before)
   const snowy = bk.meshes.filter((m) => m.material === M.drift || m.material === M.ice);
   for (const m of snowy) m.castShadow = false;
@@ -149,7 +167,7 @@ export async function createHogsmeade(rt, ctx = {}) {
     fog.color.setRGB(...L.fog.colour, THREE.SRGBColorSpace);
     fog.density = L.fog.density;
     mv.set({ snow: now.snow, windows: L.windows, lamps: L.lamps, sky: { low: L.horizon, high: L.zenith } });
-    for (const m of snowy) m.visible = now.snow > 0.3;
+    for (const m of snowy) m.visible = now.snow > 0.3 && m.userData.near !== false;
     lampK = L.lamps;
     lightLamps(null, 0);
     smoke.set({ colour: L.smoke });
@@ -190,6 +208,7 @@ export async function createHogsmeade(rt, ctx = {}) {
       smoke.step(dt, c.camera ?? null);
       if (c.camera) pines.update(c.camera, dt);
       lightLamps(c.camera ?? null, dt);
+      nearBy(c.camera ?? null);
     },
     set(p = {}) {
       if (p.hour != null) now = { ...now, hour: p.hour };

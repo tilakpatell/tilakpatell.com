@@ -153,7 +153,7 @@ describe('the party dialog', () => {
     expect(out).toContain('aria-label="Close"'); // (not “Close the party”: that reads as ending it)
   });
 
-  it('has three tabs in the house switch, the party’s first', () => {
+  it('has four tabs in the house switch, the party’s first', () => {
     const out = html(<PartySheet online={online()} request={{ tab: null }} onClose={() => {}} />);
     expect(out).toMatch(/class="party-tabs switch" data-size="md" role="tablist"/);
     const tabs = [...out.matchAll(/role="tab"[^>]*aria-selected="(true|false)"[^>]*>([^<]+)/g)].map((m) => [m[2], m[1]]);
@@ -161,6 +161,7 @@ describe('the party dialog', () => {
       ['Party', 'true'],
       ['Chat', 'false'],
       ['Quick chat', 'false'],
+      ['Play', 'false'],
     ]);
     expect(out).toMatch(/role="tabpanel"/);
   });
@@ -171,6 +172,18 @@ describe('the party dialog', () => {
     expect(quick).toContain('On my way');
     const odd = html(<PartySheet online={online()} request={{ tab: 'settings' }} onClose={() => {}} />);
     expect(odd).toMatch(/aria-selected="true"[^>]*>Party/);
+  });
+
+  it('opens on Play with a card for each expansion, and offline with the way online instead', () => {
+    const x = [{ id: 'hunt', name: 'Scavenger hunt', blurb: 'A race round the site.', scope: 'party', view: { active: true, chip: 'Hunt 2/5', call: null } }];
+    const play = html(<PartySheet online={online({ x })} request={{ tab: 'play' }} onClose={() => {}} />);
+    expect(play).toMatch(/aria-selected="true"[^>]*>Play/);
+    expect(play).toMatch(/<li class="play-card" data-pack="hunt" data-active="true">/);
+    expect(play).toContain('Scavenger hunt');
+    expect(play).toContain('Hunt 2/5');
+    const off = html(<PartySheet online={online({ on: false, x: [], room: { status: 'off', peers: [] } })} request={{ tab: 'play' }} onClose={() => {}} />);
+    expect(off).toContain('Go online');
+    expect(off).not.toContain('play-card');
   });
 
   // the sheet run by hand, on a stand-in window and document: → what it drew, and the keys its effect listens for

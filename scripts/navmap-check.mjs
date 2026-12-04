@@ -63,6 +63,8 @@ const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png`, timeo
 const jpg = (page, name) => page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 80, timeout: 300000 });
 const state = (page) => page.evaluate(() => ({ ...window.__universe(), hash: window.location.hash }));
 const navOpen = (page) => page.waitForSelector('.navmap', { timeout: 60000 });
+// (shut: the cross of its own dialog, with no ship; flying it's the flight menu's Map tab, and M shuts that)
+const navShut = async (page) => ((await page.$('.navmap-close')) ? click(page, '.navmap-close') : page.keyboard.press('m'));
 // the names showing on the chart: two that meet, or one past its stage's
 // edge (chartLabels.js lays them out), in words; null for none
 const namesClash = () => {
@@ -104,7 +106,7 @@ if (run('desktop')) {
   });
   check(!squashed, 'the place list doesn’t run under the key hints');
 
-  // the chart: on the ship, at the neighbourhood's zoom (a system's in the Curve), its sector and height under it
+  // the chart: on the ship, close in at a system's zoom (marks.js's navOpen), its sector and height under it
   const level = () => page.$eval('.navmap-chart', (e) => e.dataset.level);
   const pitched = () => page.$eval('.navmap-chart', (e) => e.hasAttribute('data-pitched'));
   const near = async (dx, dy, px) => {
@@ -119,9 +121,8 @@ if (run('desktop')) {
     return false;
   };
   const opened = (await state(page)).ship;
-  const inCurve = Math.hypot(opened.x, opened.z + 66000) <= 6000;
   check(await until(() => near(0, 0, 3)), 'the chart opens on the ship, in its middle');
-  check((await level()) === (inCurve ? 'system' : 'neighbourhood'), `it opens at the ${inCurve ? 'system' : 'neighbourhood'}’s zoom (${await level()})`);
+  check((await level()) === 'system', `it opens close in on the ship, at a system’s zoom (${await level()})`);
   const readoutNow = await page.textContent('.navmap-readout');
   check(readoutNow.startsWith(sectorWords(opened)), `the readout says the ship’s sector and height (${readoutNow})`);
   const c = await page.$eval('.navmap-chart', (e) => {
@@ -161,7 +162,9 @@ if (run('desktop')) {
   await page.waitForTimeout(600);
   check(await near(120, 0, 6), `a drag of 120 px moves the ship’s marker 120 px with it (${JSON.stringify(await shipFromMiddle(page))})`);
   const pressedAfter = await page.evaluate((l) => document.querySelector(`.navmap-place[aria-label="${l}"]`)?.getAttribute('aria-pressed'), from.label);
-  check(pressedAfter === from.pressed && (await state(page)).auto === autoBefore, `the drag from ${from.label.split(',')[0]} picked nothing and sent the ship nowhere`);
+  // (a place the drag took off the chart has no button to ask: nothing's picked if no card came up for it)
+  const picked = pressedAfter === undefined ? Boolean(await page.$('.navmap-pick')) : pressedAfter !== from.pressed;
+  check(!picked && (await state(page)).auto === autoBefore, `the drag from ${from.label.split(',')[0]} picked nothing and sent the ship nowhere`);
   const toShip = '.navmap-tools button[aria-label="Back to the ship"]';
   check((await page.getAttribute(toShip, 'aria-disabled')) === null, '“Back to the ship” wakes up');
   await page.click(toShip);
@@ -199,7 +202,7 @@ if (run('desktop')) {
   const glacia = await wonder('Glacia');
   check(Boolean(ember && glacia), 'Ember and Glacia are among the wonders');
   const [goal, gx, gz] = ember && Math.hypot(start.x - ember[0], start.z - ember[2]) >= 600 ? ['Ember', ember[0], ember[2]] : ['Glacia', glacia[0], glacia[2]];
-  await click(page, '.navmap-close');
+  await navShut(page);
   await page.waitForTimeout(500);
   await page.keyboard.press('m');
   await navOpen(page);

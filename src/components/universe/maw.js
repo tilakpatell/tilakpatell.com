@@ -20,6 +20,15 @@
 //   shadow, and its last light runs round the ring;
 // - the plunge (MAW.plunge … MAW.through): the camera goes in after it, and
 //   the shadow fills everything. Then the page goes on through (Universe.jsx).
+//
+// Every number is the Maw's in its shadows, so any black hole has the same
+// rules at its own size: wellOf({ id, at, r, axis }) is one's well (the
+// generated universe's supermassive ones and its quasars:
+// things/gargantuans.js's holes), and pullAt, captured, startFall and fallAt
+// take a well, the Maw's when none is given. The pull's speed is not scaled:
+// no well outpulls the boost short of its point of no return, a bigger one
+// only has you for longer. A generated well's fall ends out of another black
+// hole (farSide.js), not out of the site.
 
 import { WONDERS } from './deep';
 
@@ -27,24 +36,6 @@ const HOLE = WONDERS.find((w) => w.kind === 'black-hole');
 
 // how the Maw's disk is tipped (an Euler turn, XYZ, of the plane y = 0)
 export const TILT = [0.36, 0.5, -0.18];
-
-export const MAW = {
-  id: HOLE.id,
-  at: HOLE.at,
-  shadow: HOLE.r, // the radius of its shadow (the black sphere that draws it)
-  reach: HOLE.r * 10, // where its pull starts, from its middle (all of these in its shadows, should the map be scaled)
-  capture: HOLE.r * 4.65, // the point of no return
-  pull: 8, // how fast it draws you in at the point of no return, map units a second
-  swirl: 0.6, // and carries you round with the disk, as a share of that
-  turns: 1.25, // round it on the way down
-  edge: 1.14, // where the spiral ends, in shadows: at the light ring
-  spiral: 2.7, // seconds, from the point of no return to the edge of the shadow
-  horizon: 3.8, // held there, fading, till this
-  plunge: 3.5, // the camera goes in after it from here
-  through: 4.9, // and it's through: the page takes over
-  witness: HOLE.r * 8.75, // how far off the camera watches the fall from
-  above: 0.14, // and how far above (or below) the disk's plane, radians
-};
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (a, b, v) => {
@@ -72,25 +63,52 @@ export const DISK_N = (() => {
   return norm([-c * f, a * e - b * f * d, b * e + a * f * d]);
 })();
 
+// a well's numbers, from its shadow's radius (all of them in its shadows, should the map be scaled)
+const numbers = (r) => ({
+  shadow: r, // the radius of its shadow (the black sphere that draws it)
+  reach: r * 10, // where its pull starts, from its middle
+  capture: r * 4.65, // the point of no return
+  pull: 8, // how fast it draws you in at the point of no return, map units a second
+  swirl: 0.6, // and carries you round with the disk, as a share of that
+  turns: 1.25, // round it on the way down
+  edge: 1.14, // where the spiral ends, in shadows: at the light ring
+  spiral: 2.7, // seconds, from the point of no return to the edge of the shadow
+  horizon: 3.8, // held there, fading, till this
+  plunge: 3.5, // the camera goes in after it from here
+  through: 4.9, // and it's through: the page takes over
+  witness: r * 8.75, // how far off the camera watches the fall from
+  above: 0.14, // and how far above (or below) the disk's plane, radians
+});
+
+// n: its disk's normal
+export const MAW = { id: HOLE.id, at: HOLE.at, n: DISK_N, ...numbers(HOLE.r) };
+
+// Another black hole's well: { id, at, r (its shadow's radius), axis (its
+// disk's normal) } → the Maw's own shape at its size, and `far`: not the
+// Maw, so its fall ends elsewhere
+export function wellOf({ id, at, r, axis }) {
+  return { id, at, n: norm(axis), far: true, ...numbers(r) };
+}
+
 // The pull at (x, y, z): { v: [vx, vy, vz], the drift it adds to the ship's
 // flight, in map units a second; k: how hard it has you, 0 out past its
-// reach … 1 at the point of no return; d: how far from its middle }, or
-// null out of its reach.
-export function pullAt(x, y, z) {
-  const rel = sub([x, y, z], MAW.at);
+// reach … 1 at the point of no return; d: how far from its middle; well:
+// whose it is }, or null out of its reach.
+export function pullAt(x, y, z, well = MAW) {
+  const rel = sub([x, y, z], well.at);
   const d = len(rel);
-  if (d >= MAW.reach || d < 1e-6) return null;
-  const s = MAW.pull * (MAW.capture / Math.max(d, MAW.capture)) ** 2 * (1 - smooth(MAW.reach * 0.62, MAW.reach, d));
+  if (d >= well.reach || d < 1e-6) return null;
+  const s = well.pull * (well.capture / Math.max(d, well.capture)) ** 2 * (1 - smooth(well.reach * 0.62, well.reach, d));
   const inward = scale(rel, -1 / d);
   // round with the disk, in its plane (nothing about its poles)
-  const round = cross(DISK_N, rel);
+  const round = cross(well.n, rel);
   const r = len(round);
-  const swirl = r > 1e-6 ? scale(round, (s * MAW.swirl * Math.min(1, r / d)) / r) : [0, 0, 0];
-  return { v: [inward[0] * s + swirl[0], inward[1] * s + swirl[1], inward[2] * s + swirl[2]], k: s / MAW.pull, d };
+  const swirl = r > 1e-6 ? scale(round, (s * well.swirl * Math.min(1, r / d)) / r) : [0, 0, 0];
+  return { v: [inward[0] * s + swirl[0], inward[1] * s + swirl[1], inward[2] * s + swirl[2]], k: s / well.pull, d, well };
 }
 
 // past the point of no return
-export const captured = (x, y, z) => len(sub([x, y, z], MAW.at)) <= MAW.capture;
+export const captured = (x, y, z, well = MAW) => len(sub([x, y, z], well.at)) <= well.capture;
 
 // Where the autopilot leaves you, taken to the Maw (from [x, z]): not in it,
 // but just inside the edge of its pull, level with it and facing it, on the
@@ -104,47 +122,50 @@ export function parkNear(from) {
 }
 
 // The fall, from where it had the ship (and where the camera was, `cam`, to
-// keep the camera's swing round to watch it short): { from, r0, u, v, view }.
-// The ship goes round in the plane of u (out toward where it started) and v
-// (up over the pole from there); view is the way from the hole to where the
-// camera watches from, facing that plane, a little above the disk's
-export function startFall(from, cam = from) {
-  const rel = sub(from, MAW.at);
-  const r0 = Math.max(len(rel), MAW.shadow * MAW.edge);
+// keep the camera's swing round to watch it short): { from, r0, u, v, view,
+// well }. The ship goes round in the plane of u (out toward where it started)
+// and v (up over the pole from there); view is the way from the hole to where
+// the camera watches from, facing that plane, a little above the disk's
+export function startFall(from, cam = from, well = MAW) {
+  const rel = sub(from, well.at);
+  const r0 = Math.max(len(rel), well.shadow * well.edge);
   let u = norm(rel);
-  if (len(u) === 0) u = norm(cross(DISK_N, [1, 0, 0]));
+  if (len(u) === 0) u = norm(cross(well.n, [1, 0, 0]));
   // straight down a pole: over any side will do
-  let v = sub(DISK_N, scale(u, dot(DISK_N, u)));
+  let v = sub(well.n, scale(u, dot(well.n, u)));
   v = len(v) > 1e-6 ? norm(v) : norm(cross(u, Math.abs(u[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1]));
   // facing the plane, from the camera's side of it and of the disk
-  const toCam = sub(cam, MAW.at);
+  const toCam = sub(cam, well.at);
   let m = norm(cross(u, v));
   if (dot(m, toCam) < 0) m = scale(m, -1);
-  const b = MAW.above * (dot(toCam, DISK_N) < 0 ? -1 : 1);
-  const view = norm([0, 1, 2].map((i) => m[i] * Math.cos(b) + DISK_N[i] * Math.sin(b)));
-  return { from: [...from], r0, u, v, view };
+  const b = well.above * (dot(toCam, well.n) < 0 ? -1 : 1);
+  const view = norm([0, 1, 2].map((i) => m[i] * Math.cos(b) + well.n[i] * Math.sin(b)));
+  return { from: [...from], r0, u, v, view, well };
 }
 
 // where it is along the spiral at k (0 … 1): radius and angle. The angle
 // runs faster as the radius closes (the inner disk goes round faster too)
 const spiralAt = (f, k) => {
-  const end = MAW.shadow * MAW.edge;
-  return { r: end + (f.r0 - end) * (1 - k) ** 1.8, a: Math.PI * 2 * MAW.turns * k ** 1.8 };
+  const w = f.well ?? MAW;
+  const end = w.shadow * w.edge;
+  return { r: end + (f.r0 - end) * (1 - k) ** 1.8, a: Math.PI * 2 * w.turns * k ** 1.8 };
 };
 // the same, held at the edge of the shadow (t: 0 … 1 through the horizon):
 // slower and slower, closing on the shadow but never through it
 const heldAt = (f, t) => {
-  const edge = MAW.shadow * MAW.edge;
-  const last = MAW.shadow * 1.03;
+  const w = f.well ?? MAW;
+  const edge = w.shadow * w.edge;
+  const last = w.shadow * 1.03;
   // the angle's rate where the spiral left off (radians per unit of k, over its seconds)
-  const rate = (Math.PI * 2 * MAW.turns * 1.8) / MAW.spiral;
-  const span = MAW.horizon - MAW.spiral;
-  return { r: edge - (edge - last) * (1 - (1 - t) ** 3), a: Math.PI * 2 * MAW.turns + ((rate * span) / 3.2) * (1 - Math.exp(-3.2 * t)) };
+  const rate = (Math.PI * 2 * w.turns * 1.8) / w.spiral;
+  const span = w.horizon - w.spiral;
+  return { r: edge - (edge - last) * (1 - (1 - t) ** 3), a: Math.PI * 2 * w.turns + ((rate * span) / 3.2) * (1 - Math.exp(-3.2 * t)) };
 };
 const place = (f, { r, a }) => {
+  const at = (f.well ?? MAW).at;
   const c = Math.cos(a);
   const s = Math.sin(a);
-  return [0, 1, 2].map((i) => MAW.at[i] + (f.u[i] * c + f.v[i] * s) * r);
+  return [0, 1, 2].map((i) => at[i] + (f.u[i] * c + f.v[i] * s) * r);
 };
 
 // The ship at `age` seconds into the fall: { at: [x, y, z], dir (the way it's
@@ -152,20 +173,21 @@ const place = (f, { r, a }) => {
 // fades at the horizon), red (how reddened, 0 … 1), held (at the horizon),
 // gone (faded out: from here it's the camera's turn) }
 export function fallAt(f, age) {
-  const pos = (t) => (t <= MAW.spiral ? place(f, spiralAt(f, clamp01(t / MAW.spiral))) : place(f, heldAt(f, clamp01((t - MAW.spiral) / (MAW.horizon - MAW.spiral)))));
+  const w = f.well ?? MAW;
+  const pos = (t) => (t <= w.spiral ? place(f, spiralAt(f, clamp01(t / w.spiral))) : place(f, heldAt(f, clamp01((t - w.spiral) / (w.horizon - w.spiral)))));
   const t = Math.max(0, age);
   const at = pos(t);
   const dir = norm(sub(pos(t + 0.02), at));
-  const k = clamp01(t / MAW.spiral);
-  const held = clamp01((t - MAW.spiral) / (MAW.horizon - MAW.spiral));
+  const k = clamp01(t / w.spiral);
+  const held = clamp01((t - w.spiral) / (w.horizon - w.spiral));
   return {
     at,
-    dir: len(dir) > 0 ? dir : norm(sub(MAW.at, at)),
+    dir: len(dir) > 0 ? dir : norm(sub(w.at, at)),
     stretch: k * k,
     glow: 1 - held ** 1.5,
     red: smooth(0.55, 1, k) * 0.5 + held * 0.5,
-    held: t > MAW.spiral,
-    gone: t >= MAW.horizon,
+    held: t > w.spiral,
+    gone: t >= w.horizon,
   };
 }
 

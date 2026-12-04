@@ -39,7 +39,16 @@ describe('where(), for the nav map', () => {
       cameFrom: null,
       traffic: [{ id: 3, kind: 'freighter', x: 1, y: 2, z: 3 }],
       generated: [],
+      law: null,
     });
+  });
+
+  it('hands on what the law has on you where the ship is, read at each ask', () => {
+    let law = { stars: 2, bounty: 450, lawless: false, elsewhere: [] };
+    const where = createWhere(fakes({ law: () => law }));
+    expect(where().law).toBe(law);
+    law = null;
+    expect(where().law).toBeNull();
   });
 
   // (main's generated planets on the nav map: places/planetsAround.js, the scene's, which reaches the generator)

@@ -20,6 +20,16 @@ describe('the planet maps by detail level', () => {
     expect(mapFile('sky-glow', 'mid')).toBe('sky-glow-sm.webp');
     expect(mapFile('transformers', 'mid')).toBe('transformers-sm.webp');
   });
+  it('starts a desktop on Cybertron’s half-size maps: its standard copy is 2048, twice the other planets’, and it’s a few pixels across from the home system', () => {
+    expect(mapFile('transformers', 'high', { far: true })).toBe('transformers-sm.webp');
+    expect(mapFile('transformers-normal', 'high', { far: true })).toBe('transformers-normal-sm.webp');
+    // (the standard file is still what `high` names: the near set's, and the Cybertron page's own)
+    expect(mapFile('transformers', 'high')).toBe('transformers.webp');
+    // (a strong card starts on the 2048, as it did; a 1024 planet's start is unchanged)
+    expect(mapFile('transformers', 'ultra', { xl: false, far: true })).toBe('transformers.webp');
+    expect(mapFile('middleearth', 'high', { far: true })).toBe('middleearth.webp');
+    expect(mapFile('transformers', 'mid', { far: true })).toBe('transformers-sm.webp');
+  });
   it('is the standard file when no level is given', () => {
     expect(mapFile('marvel')).toBe('marvel.webp');
   });
@@ -381,8 +391,12 @@ describe('a planet’s near maps', () => {
     expect(set.find((m) => m.name === 'middleearth-normal')).toMatchObject({ colour: false });
     // a weak card's desktop: the standard file over its -sm
     expect(nearSet('middleearth', 'mid').map((m) => m.file)).toContain('middleearth.webp');
-    // (Cybertron has nothing finer than what it wears)
-    expect(nearSet('transformers', 'high')).toEqual([]);
+    // (Cybertron starts a desktop on its 1024 copies: near, the 2048 ones it used to start on)
+    expect(nearSet('transformers', 'high')).toEqual([
+      { name: 'transformers-normal', file: 'transformers-normal.webp', colour: false },
+      { name: 'transformers', file: 'transformers.webp', colour: true },
+    ]);
+    expect(nearSet('transformers', 'mid').map((m) => m.file).sort()).toEqual(['transformers-normal.webp', 'transformers.webp']);
     expect(nearSet('middleearth', 'low')).toEqual([]);
   });
   it('swaps a built planet’s maps in place and puts them back', async () => {

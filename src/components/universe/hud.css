@@ -84,7 +84,6 @@
      cluster's height is on the page, FlightHud's) */
   .universe-page:not(.galaxy-page) .universe-earn { bottom: max(112px, calc(var(--hud-pad-b, 12px) + 60px + var(--hud-cluster-h, 0px))); }
 }
-
 /* A sentence over the map: the keys on foot (and the galaxy’s first flight). (A multiplayer note wears
    the online corner’s glass instead, the colour’s, as the pill it rises
    over: online/online.css.) */

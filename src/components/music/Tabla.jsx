@@ -16,22 +16,30 @@ import '../../styles/lazy/music.css';
 // Tun. The bayan's skin plays Ge; keep pressing and slide away to lift its
 // pitch, the gumki. Its edge plays Ke, a flat slap.
 // Keys: G Dha, H Dhin, J Na, U Ta, K Tin, L Tun, ; Ti, I Te, O Ra, F Ge
-// (Shift+F with gumki), D Ke, S Ga.
+// (Shift+F with gumki), D Ke, S Ga. And for the theka: Space starts and stops
+// it, T lands a tihai, - and = slow it and quicken it, 1, 2 and 4 set the
+// laya (that many bols to a beat), comma and full stop step through the taals.
 
+// The bols, laid out as their keys are: the left hand on the bayan (S D F),
+// both hands together (G H), the right on the dayan (J K L ;), and the
+// strokes that share a finger's place a row up. `n` is the order on a phone,
+// where there are no keys and the commonest bols come first.
 const PADS = [
-  { bol: 'Dha', key: 'g', hint: 'Na and Ge together' },
-  { bol: 'Dhin', key: 'h', hint: 'Tin and Ge together' },
-  { bol: 'Na', key: 'j', hint: 'The dayan’s rim, ringing' },
-  { bol: 'Ta', key: 'u', hint: 'The rim, struck fuller' },
-  { bol: 'Tin', key: 'k', hint: 'The open skin, between rim and black' },
-  { bol: 'Tun', key: 'l', hint: 'The black syahi, left to ring' },
-  { bol: 'Ti', key: ';', hint: 'The syahi, closed with the fingers' },
-  { bol: 'Te', key: 'i', hint: 'The syahi, closed with the middle fingers' },
-  { bol: 'Ra', key: 'o', hint: 'The syahi, closed, the quick follow-up' },
-  { bol: 'Ge', key: 'f', hint: 'The bayan, open. Shift for the gumki' },
-  { bol: 'Ke', key: 'd', hint: 'The bayan, flat palm, closed' },
-  { bol: 'Ga', key: 's', hint: 'The bayan, short' },
+  { bol: 'Ta', key: 'u', row: 1, col: 6, n: 4, hint: 'The rim, struck fuller' },
+  { bol: 'Te', key: 'i', row: 1, col: 7, n: 8, hint: 'The syahi, closed with the middle fingers' },
+  { bol: 'Ra', key: 'o', row: 1, col: 8, n: 9, hint: 'The syahi, closed, the quick follow-up' },
+  { bol: 'Ga', key: 's', row: 2, col: 1, n: 12, hint: 'The bayan, short' },
+  { bol: 'Ke', key: 'd', row: 2, col: 2, n: 11, hint: 'The bayan, flat palm, closed' },
+  { bol: 'Ge', key: 'f', row: 2, col: 3, n: 10, hint: 'The bayan, open. Shift for the gumki' },
+  { bol: 'Dha', key: 'g', row: 2, col: 4, n: 1, hint: 'Na and Ge together' },
+  { bol: 'Dhin', key: 'h', row: 2, col: 5, n: 2, hint: 'Tin and Ge together' },
+  { bol: 'Na', key: 'j', row: 2, col: 6, n: 3, hint: 'The dayan’s rim, ringing' },
+  { bol: 'Tin', key: 'k', row: 2, col: 7, n: 5, hint: 'The open skin, between rim and black' },
+  { bol: 'Tun', key: 'l', row: 2, col: 8, n: 6, hint: 'The black syahi, left to ring' },
+  { bol: 'Ti', key: ';', row: 2, col: 9, n: 7, hint: 'The syahi, closed with the fingers' },
 ];
+const LAYA_KEYS = { 1: 'thah', 2: 'dugun', 4: 'chaugun' };
+const TEMPO = { min: 40, max: 320, step: 5 };
 
 // The drums on the 440×260 drawing.
 const BAYAN = { cx: 128, cy: 134, shell: 116, skin: 96, syahi: { cx: 110, cy: 124, r: 34 } };
@@ -177,6 +185,7 @@ export default function Tabla({ onPlay }) {
   const [ripples, setRipples] = useState([]);
   const [hover, setHover] = useState(null);
   const box = useRef(null);
+  const whole = useRef(null);
   const svg = useRef(null);
   const press = useRef(null);
   const rid = useRef(0);
@@ -219,8 +228,13 @@ export default function Tabla({ onPlay }) {
     setTimeout(() => setRipples((list) => list.filter((r) => r.id !== id)), 700);
   };
 
+  // a hand on the drums or a bol brings the keys with it, so they play from then on
+  const arm = () => {
+    if (!whole.current?.contains(document.activeElement)) box.current?.focus({ preventScroll: true });
+  };
   const strike = (bol, opts = {}) => {
     if (!audioContext()) return null; // in the gesture, before anything else
+    arm();
     const h = playBol(bol, { human: false, ...opts });
     flash(bol);
     onPlay?.('tabla');
@@ -264,15 +278,6 @@ export default function Tabla({ onPlay }) {
     if (!pr || pr.id !== e.pointerId) return;
     if (pr.bent > 0) pr.handle?.bend?.(0); // pressure off: the pitch falls back
     press.current = null;
-  };
-
-  // ── keys ──
-  const onKey = (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-    const pad = PADS.find((p) => p.key === e.key.toLowerCase());
-    if (!pad) return;
-    e.preventDefault();
-    strike(pad.bol, { gumki: pad.bol === 'Ge' && e.shiftKey });
   };
 
   // ── the theka ──
@@ -323,6 +328,38 @@ export default function Tabla({ onPlay }) {
   const askTihai = () => {
     if (tihai()) setTihaiState('asked');
   };
+  const tempoTo = (v) => {
+    const next = Math.max(TEMPO.min, Math.min(TEMPO.max, Math.round(v)));
+    setBpm(next);
+    setThekaTempo(next);
+  };
+
+  // ── keys ──
+  // Anywhere in the tabla, but not while a slider has them.
+  const onKey = (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const at = e.target.tagName;
+    if (at === 'INPUT' || at === 'SELECT' || at === 'TEXTAREA') return;
+    const k = e.key.toLowerCase();
+    const pad = PADS.find((p) => p.key === k);
+    if (pad) {
+      e.preventDefault();
+      if (!e.repeat) strike(pad.bol, { gumki: pad.bol === 'Ge' && e.shiftKey });
+      return;
+    }
+    const ids = Object.keys(TAALS);
+    if (k === '-' || k === '_') tempoTo(bpm - TEMPO.step);
+    else if (k === '=' || k === '+') tempoTo(bpm + TEMPO.step);
+    else if (e.repeat) return;
+    // a button under the keys keeps Space for itself
+    else if (k === ' ' && at !== 'BUTTON') toggle();
+    else if (k === 't') askTihai();
+    else if (LAYA_KEYS[k]) pickLaya(LAYA_KEYS[k]);
+    else if (k === ',' || k === '<') pickTaal(ids[(ids.indexOf(taal) + ids.length - 1) % ids.length]);
+    else if (k === '.' || k === '>') pickTaal(ids[(ids.indexOf(taal) + 1) % ids.length]);
+    else return;
+    e.preventDefault();
+  };
 
   // where each vibhag starts, for the clap marks
   const starts = [];
@@ -333,13 +370,13 @@ export default function Tabla({ onPlay }) {
   const plan = useMemo(() => planTihai(t.theka.length), [t]);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
+    <div ref={whole} onKeyDown={onKey} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
       <div
         ref={box}
-        onKeyDown={onKey}
         role="group"
-        aria-label="Tabla. On the drums: the right drum’s rim plays Na, its open skin Tin, its black centre Tun; the left drum plays Ge, its edge Ke. Keys: G Dha, H Dhin, J Na, U Ta, K Tin, L Tun, semicolon Ti, I Te, O Ra, F Ge, Shift F Ge with gumki, D Ke, S Ga."
+        aria-label="Tabla. On the drums: the right drum’s rim plays Na, its open skin Tin, its black centre Tun; the left drum plays Ge, its edge Ke. Keys: G Dha, H Dhin, J Na, U Ta, K Tin, L Tun, semicolon Ti, I Te, O Ra, F Ge, Shift F Ge with gumki, D Ke, S Ga. Space starts and stops the theka, T lands a tihai, minus and equals change the tempo, 1, 2 and 4 set the laya, comma and full stop change the taal."
         tabIndex={0}
+        data-keys=""
         className="tabla-play"
       >
         <Drums
@@ -353,7 +390,13 @@ export default function Tabla({ onPlay }) {
           onPointerLeave={() => setHover(null)}
         />
         <p className="tb2-caption" aria-hidden="true">
-          {hover ? `${ZONE_NAMES[hover]}: ${hover}` : 'Play on the drums, the bols below, or the keys.'}
+          {hover ? (
+            `${ZONE_NAMES[hover]}: ${hover}`
+          ) : (
+            <>
+              Play on the drums or the bols below<span className="tb2-withkeys">, or the keys they are laid out as</span>.
+            </>
+          )}
         </p>
         <div className="tb2-pads mt-3" role="group" aria-label="Bols">
           {PADS.map((p) => (
@@ -363,6 +406,7 @@ export default function Tabla({ onPlay }) {
               className="tabla-pad"
               title={p.hint}
               data-drum={[...drumsOf(p.bol)].join(' ')}
+              style={{ '--row': p.row, '--col': p.col, '--n': p.n }}
               onPointerDown={(e) => {
                 e.preventDefault();
                 strike(p.bol);
@@ -388,23 +432,36 @@ export default function Tabla({ onPlay }) {
               {tl.name} <span className="text-muted">{tl.theka.length}</span>
             </button>
           ))}
+          <span className="tb2-keys" aria-hidden="true">
+            <kbd className="palette-kbd">,</kbd>
+            <kbd className="palette-kbd">.</kbd>
+          </span>
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <button type="button" className="btn btn-primary" onClick={toggle} aria-pressed={playing}>
             {playing ? <RiPauseFill className="h-4 w-4" aria-hidden="true" /> : <RiPlayFill className="h-4 w-4" aria-hidden="true" />}
             {playing ? 'Stop' : `Play ${t.name}`}
+            <span className="tb2-keys tb2-keys-in" aria-hidden="true">
+              <kbd className="palette-kbd">Space</kbd>
+            </span>
           </button>
           <button type="button" className="btn btn-ghost" onClick={askTihai} disabled={!playing || tihaiState !== null}>
             {tihaiState ? 'Tihai coming…' : 'Land a tihai'}
+            <span className="tb2-keys tb2-keys-in" aria-hidden="true">
+              <kbd className="palette-kbd">T</kbd>
+            </span>
           </button>
           <div className="seg" role="group" aria-label="Laya: bols to a beat">
             {[
-              ['thah', 'Thah'],
-              ['dugun', 'Dugun'],
-              ['chaugun', 'Chaugun'],
-            ].map(([id, name]) => (
+              ['thah', 'Thah', 1],
+              ['dugun', 'Dugun', 2],
+              ['chaugun', 'Chaugun', 4],
+            ].map(([id, name, key]) => (
               <button key={id} type="button" aria-pressed={laya === id} onClick={() => pickLaya(id)}>
                 {name}
+                <span className="tb2-keys tb2-keys-in" aria-hidden="true">
+              <kbd className="palette-kbd">{key}</kbd>
+            </span>
               </button>
             ))}
           </div>
@@ -413,19 +470,19 @@ export default function Tabla({ onPlay }) {
           <span className="whitespace-nowrap">Tempo</span>
           <input
             type="range"
-            min="40"
-            max="320"
+            min={TEMPO.min}
+            max={TEMPO.max}
             step="1"
             value={bpm}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              setBpm(v);
-              setThekaTempo(v);
-            }}
+            onChange={(e) => tempoTo(Number(e.target.value))}
             className="min-w-0 flex-1"
             aria-valuetext={`${bpm} beats a minute`}
           />
           <span className="mono w-16 text-right tabular-nums">{bpm} bpm</span>
+          <span className="tb2-keys" aria-hidden="true">
+            <kbd className="palette-kbd">−</kbd>
+            <kbd className="palette-kbd">=</kbd>
+          </span>
         </label>
         <ol className="taal-grid tb2-grid mt-6" aria-label={`${t.name}: ${t.theka.length} beats`} style={{ '--beats': Math.min(t.theka.length, 8) }} data-tihai={tihaiState === 'set' || undefined}>
           {t.theka.map((cell, i) => {

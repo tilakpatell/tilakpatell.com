@@ -12,7 +12,8 @@
 // there, so a rock millions out keeps its place within a pixel.
 //
 // createThingDrawers({ budget, tier }) → { drawers: { [kind]: (group, { prepare }) → { update(entries,
-//   camera, t), dispose() } }, drawn() → { [kind]: instances shown } }
+//   camera, t), dispose() } }, drawn() → { [kind]: instances shown }, lens() → the generated black hole
+//   nearest the camera (gargantuans.js's) | null, holes() → every one drawn near (one list, written afresh) }
 //   budget: a thunk giving universe/budget.js's row (thingKinds' counts cap a field's rocks, a
 //   debris field's pieces and a herd's or swarm's creatures)
 // The gargantuans' meshes are gargantuans.js's, added to the same map.
@@ -25,7 +26,7 @@ import { DRAWN, partsOf } from './shapes';
 import { GIANT_KINDS, createGiantDrawer } from './gargantuans';
 
 const ENTRIES = 24; // (a kind's entries near at once, at most: lane 2's cap is thingsNear, 32 on mid)
-const PER = { rocks: null, pieces: null, bodies: null, haulers: 5, ships: 7, sparks: 4, motes: 24, beams: 2, arcs: 3, jets: 2 };
+const PER = { rocks: null, pieces: null, bodies: null, haulers: 5, ships: 7, sparks: 4, motes: 24, beams: 2, arcs: 3 };
 // (the visitor asked for less motion: no lightning flickers)
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TAU = 2 * Math.PI;
@@ -57,7 +58,10 @@ const spin = (seed, t, rate = 0.02) => {
 };
 
 function place(kind, e, t, w, budget, put, names) {
-  const { at, size, row } = e;
+  const { at, size } = e;
+  // (a middle-layer wonder's entry has no row but the wonder itself, nearThings.js's: its kind and its seed, so a
+  // pulsar of theirs has its traits. Without it the first one come near threw, every frame)
+  const row = e.row ?? e.wonder;
   const seed = row?.seed ?? 1n;
   const s = size * w;
   q.setFromEuler(spin(seed, t, 0));
@@ -152,20 +156,6 @@ function place(kind, e, t, w, budget, put, names) {
     put('halo', at, q, size * 1.6, size * 1.6, size * 1.6, w * traitsOf(row).warmth);
     return;
   }
-  if (kind === 'quasar') {
-    const tr = traitsOf(row);
-    v.set(...tr.axis);
-    q.setFromUnitVectors(Y, v);
-    put('disc', at, q, s, s, s, w);
-    put('core', at, q, s, s, s);
-    put('halo', at, q, size * 0.5, size * 0.5, size * 0.5, w);
-    // (the jets out of both poles, 0.08 × size wide at the core, `jet` cores long)
-    for (const sign of [1, -1]) {
-      q.setFromUnitVectors(Y, v.set(...tr.axis).multiplyScalar(sign));
-      put('jets', at, q, size * 0.05, size * 0.08 * tr.jet * 1.25, size * 0.05, w);
-    }
-    return;
-  }
   if (kind === 'wormhole') {
     put('throat', at, q.identity(), s, s, s);
     put('ring', at, q, s, s, s, w);
@@ -219,6 +209,7 @@ function createKindDrawer(kind, group, { prepare, tier, budget }) {
   };
   const facing = new THREE.Quaternion(); // (the camera's turn: a glow's quad faces it)
   const rollQ = new THREE.Quaternion();
+  const under = new THREE.Quaternion();
   const Z = new THREE.Vector3(0, 0, 1);
   // (a glow's quad faces the camera, turned `roll` about the way it faces)
   const put = (name, at, quat, sx, sy, sz, glow = 1, roll = 0) => {
@@ -241,7 +232,8 @@ function createKindDrawer(kind, group, { prepare, tier, budget }) {
       for (const p of parts) if (p.many) meshOf(p.name, list.length * perOf(p.many, budget, list[0]?.row));
       for (const m of meshes.values()) m.n = 0;
       if (list.length) anchor = anchorOf(list[0].at);
-      if (camera?.getWorldQuaternion) camera.getWorldQuaternion(facing);
+      // (as this group has it: the scene turns the whole map by the ship's yaw, so the camera's turn alone would lay a glow flat)
+      if (camera?.getWorldQuaternion) camera.getWorldQuaternion(facing).premultiply(group.getWorldQuaternion(under).invert());
       shown = 0;
       for (const e of list) {
         const w = weightOf(e);
@@ -272,8 +264,12 @@ function createKindDrawer(kind, group, { prepare, tier, budget }) {
   };
 }
 
+const HOLEY = ['hole', 'quasar'];
+const NONE = [];
+
 export function createThingDrawers({ budget = () => null, tier = 'mid' } = {}) {
   const made = new Map(); // kind → its drawer
+  const holes = []; // (the black holes drawn near, one list kept: asked for every frame)
   const drawers = {};
   for (const kind of DRAWN)
     drawers[kind] = (group, { prepare } = {}) => {
@@ -281,7 +277,8 @@ export function createThingDrawers({ budget = () => null, tier = 'mid' } = {}) {
       made.set(kind, d);
       return d;
     };
-  for (const kind of GIANT_KINDS)
+  // (and a quasar, a black hole as the gargantuan's is: gargantuans.js builds it)
+  for (const kind of [...GIANT_KINDS, 'quasar'])
     drawers[kind] = (group, { prepare } = {}) => {
       const d = createGiantDrawer(kind, group, { prepare, budget });
       made.set(kind, d);
@@ -290,5 +287,17 @@ export function createThingDrawers({ budget = () => null, tier = 'mid' } = {}) {
   return {
     drawers,
     drawn: () => Object.fromEntries([...made].map(([k, d]) => [k, d.shown()])),
+    // the generated black hole nearest the camera, a gargantuan's or a quasar's, of those drawn near (gargantuans.js's lens), or null
+    lens() {
+      const a = made.get('hole')?.lens?.() ?? null;
+      const b = made.get('quasar')?.lens?.() ?? null;
+      return a && b ? (a.d <= b.d ? a : b) : (a ?? b);
+    },
+    // every one drawn near, [{ id, at, r, axis }]: what pulls a ship (the scene's wells) reads them
+    holes() {
+      holes.length = 0;
+      for (const kind of HOLEY) for (const h of made.get(kind)?.holes?.() ?? NONE) holes.push(h);
+      return holes;
+    },
   };
 }

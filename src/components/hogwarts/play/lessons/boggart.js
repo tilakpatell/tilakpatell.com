@@ -16,10 +16,13 @@ import { spellById } from '../../rules/spells';
 import { makeProp } from '../props';
 import { makeDementor } from '../../world/grounds/dementors';
 import { createSpellSounds } from '../spellSounds';
+import { createCards } from '../glow';
 import { createVeil, frame, furniture } from './kit';
 
 const STEP = 0.9; // m a wrong joke brings it on
 const OUT = 1.2; // s it takes to come out of the wardrobe
+// (how much of the light behind the dementor’s smoke takes, a little less of the blue: the cold)
+const smokeColour = new THREE.Color(0.62, 0.6, 0.52);
 
 // The boggart’s three shapes. It is a shape-shifter, not a person, so it
 // is drawn here: the dementor the grounds’ own (world/grounds/dementors.js), the
@@ -78,6 +81,9 @@ export function create(ctx, at) {
   scene.add(group);
   const sounds = createSpellSounds(rt);
   const veil = createVeil(scene);
+  // the cold round the dementor: smoke that darkens what it hangs over (the spells’
+  // glows add light, and a dark colour added only pales: it read as a grey haze on the cloak)
+  const smoke = createCards({ count: 56, parent: group, dark: true });
 
   const wardrobe = furniture('wardrobe', { house, w: 1.3, d: 0.65, h: 2.2, colour: '#3e2b1c' });
   const home = f.put(0, 5);
@@ -200,20 +206,24 @@ export function create(ctx, at) {
         // out of the wardrobe and up to where it stands, a step closer for each wrong joke
         const k = Math.min(1, thing.t / OUT);
         const want = home.clone().lerp(out(), k * k * (3 - 2 * k));
-        thing.g.position.lerp(want, Math.min(1, dt * 6));
+        // (where it stands eased toward where it wants to be, and the dementor’s hover put over that each
+        // frame: added to the eased point itself, the hover piled up by how often the frame came, a few
+        // centimetres at a fast frame and its hood out of the top of the view at a slow one)
+        thing.at = (thing.at ?? home.clone()).lerp(want, Math.min(1, dt * 6));
+        thing.g.position.copy(thing.at);
         if (thing.id === 'dementor') thing.g.position.y += 0.3 + Math.sin(t * 1.3) * 0.1;
         // (out of the wardrobe’s dark, its hands coming up the nearer it is)
         thing.g.userData.dementor?.set({ t, fade: k, reach: Math.min(1, (b.steps + k) / 3) });
-        if (thing.id === 'dementor' && cards && Math.random() < dt * 30)
-          cards.spawn({
+        if (thing.id === 'dementor' && !thing.gone && Math.random() < dt * 30 * k)
+          smoke.spawn({
             p: thing.g.position
               .clone()
-              .add(new THREE.Vector3((Math.random() - 0.5) * 1.5, Math.random() * 0.5, (Math.random() - 0.5) * 1.5))
+              .add(new THREE.Vector3((Math.random() - 0.5) * 1.5, Math.random() * 0.6, (Math.random() - 0.5) * 1.5))
               .toArray(),
             v: [0, -0.1, 0],
             life: 1.4,
-            size: 0.5,
-            colour: new THREE.Color(0.5, 0.6, 0.7).multiplyScalar(0.12),
+            size: 0.7,
+            colour: smokeColour,
             grow: 0.6,
             drag: 0.5,
           });
@@ -229,6 +239,7 @@ export function create(ctx, at) {
           }
         }
       }
+      smoke.update(dt, camera);
       fade = Math.max(0, fade - dt * 0.5);
       veil.set(fade);
       veil.update(camera);
@@ -247,6 +258,7 @@ export function create(ctx, at) {
       wand?.take?.(null);
       tell('choices', null);
       veil.dispose();
+      smoke.dispose();
       if (thing) drop(thing.g);
       scene.remove(group);
       wardrobe.geometry.dispose();

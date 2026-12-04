@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { WorldHost, useWorld } from '../../runtime';
 import universeModule from './module';
 import { useMediaQuery, useReducedMotion } from '../../lib/hooks';
-import { useEconomy } from './EconomyProvider';
+import { useWallet, useWalletValue } from './useWallet';
 import { coreOf, tiersOf } from './ships/tiers';
 import FlightSettings from './FlightSettings';
 import Hangar from './Hangar';
@@ -12,6 +12,8 @@ import FlatMap from './FlatMap';
 import GuideCue from '../guide/GuideCue';
 import { askBrief } from '../tour/brief';
 import LoadingVeil from '../worlds/LoadingVeil';
+import { crewById } from './crews';
+import { loadStages } from './loadSteps';
 import { forgetMap, mapDrawing, mapLoading, mapProgress, mapReady } from '../../lib/mapReady';
 import { settle } from '../../lib/settle';
 import { RiShieldLine } from 'react-icons/ri';
@@ -63,10 +65,12 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const abilitiesEl = useRef(null); // the crew member's abilities on foot, as a touch screen's buttons (in the cluster on a desktop)
   const powers = useRef(null); // the crew's two powers' tiles in it (PowerBar.jsx; the scene writes them: powers.js)
   const touch = useMediaQuery('(pointer: coarse)');
-  const { economy, market, record, version: walletVersion } = useEconomy({ ask: false }); // (the wallet a bounty's paid off from, and the market beside it)
+  const { economy, market, record } = useWallet({ ask: false }); // (the wallet a bounty's paid off from, and the market beside it)
   // the crew's tiers, Mk I to V, as the wallet owns them (ships/tiers.js): Mk I everywhere till it's loaded
-  // (the wallet's version says what it owns changed: read here, as useYard reads it)
-  const tiers = useMemo(() => (walletVersion >= 0 && economy && ship ? tiersOf(economy.owns, ship) : null), [economy, walletVersion, ship]);
+  // (ownedAt says what it owns changed, and only that: a kill's credits, a scan or a load in the hold
+  // re-render nothing here, where each used to re-render the map, its panel and every face on it)
+  const ownedAt = useWalletValue((w) => w.economy?.ownedAt ?? -1, { ask: false });
+  const tiers = useMemo(() => (ownedAt >= 0 && economy && ship ? tiersOf(economy.owns, ship) : null), [economy, ownedAt, ship]);
   // the crew's hold is the wallet's cargo, so a Mk IV or Mk V takes its rares from it
   useEffect(() => {
     if (!economy) return undefined;
@@ -108,6 +112,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const events = useRef(onEvent);
   events.current = onEvent;
   const reduced = useReducedMotion();
+  const flier = crewById(ship) ?? null; // (whose ship the loading screen says is coming)
   const { host, on, meant, rt, progress, status } = useWorld(universeModule, {
     near: '0px', // (made once its box is in view, as useScene had it)
     props: {
@@ -250,6 +255,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       escape: () => view.current?.escape?.() ?? false,
       whole: () => view.current?.whole?.() ?? false,
       travel: (id, d) => view.current?.travel?.(id, d) ?? false,
+      moveTo: (pose) => view.current?.moveTo?.(pose) ?? false, // (the nav map's helm: the ship put where it was driven to)
       where: () => view.current?.where?.() ?? null,
       crossNow: () => view.current?.crossNow?.(),
       // (what a touch screen's thumbs gave up to the flight menu: the cockpit's view, and Rick's portal gun)
@@ -295,7 +301,28 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
           {/* (drawn, the bar runs on to the end as the veil fades, by its own
               transition: the map comes in a step or two before the last of the
               prepare's, and the bar stood at 32 or 45% as it went) */}
-          <LoadingVeil className="universe-loading" shown={!on} progress={on ? 1 : progress.value} step={progress.step} title="Charting the universe" />
+          {/* (with a ship: whose it is, pictured (the flight menu's portrait, on black: universe.css), the wait's
+              stages, and the keys for the first minute, read while there's nothing else to do) */}
+          <LoadingVeil
+            className="universe-loading"
+            shown={!on}
+            progress={on ? 1 : progress.value}
+            step={progress.step}
+            title="Charting the universe"
+            kicker={flier ? `${flier.ship} · ${flier.label}` : ''}
+            art={flier ? <img className="universe-loading-ship" src={`/menu/ships/${ship}.webp`} alt="" width="480" height="260" decoding="async" /> : null}
+            stages={loadStages(Boolean(flier))}
+            hint={
+              flier ? (
+                <>
+                  <span className="universe-loading-keys">
+                    <kbd className="hud-cap">W</kbd> <kbd className="hud-cap">S</kbd> throttle · arrows steer · <kbd className="hud-cap">M</kbd> the map · <kbd className="hud-cap">Esc</kbd> the menu
+                  </span>
+                  <span className="universe-loading-touch">Drag to fly · the map and the rest are in the menu, top left</span>
+                </>
+              ) : null
+            }
+          />
           <ul className="universe-labels" aria-label="Universes" onKeyDown={onKeyDown}>
             {UNIVERSES.map((u) => (
               <li key={u.id}>

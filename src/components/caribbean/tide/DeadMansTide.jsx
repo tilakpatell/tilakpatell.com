@@ -53,6 +53,7 @@ const KEYS = {
   star: ['e', 'E'],
   fire: [' '],
   pause: ['p', 'P', 'Escape'],
+  view: ['v', 'V'],
 };
 const is = (k, key) => KEYS[k].includes(key);
 // the room reaches as far as the sea does (./rules.js's shipStep)
@@ -77,6 +78,14 @@ function Game({ soft, fail }) {
   const held = useRef({ port: false, star: false });
   const glance = useRef({ side: 0, until: 0 }); // the camera follows the side you last fired
   const look = useRef(0);
+  // V, or the HUD's own button: from the helm, out of the captain's eyes, and back astern of her
+  // (lib/viewMode; ./Tide3D.js's view.first). A ref for the frame loop, a state for the button.
+  const first = useRef(false);
+  const [atHelm, setFirst] = useState(false);
+  const turnView = useCallback(() => {
+    first.current = !first.current;
+    setFirst(first.current);
+  }, []);
   const padPrev = useRef(null);
   const hud = useRef({});
   const chart = useRef(null);
@@ -160,6 +169,9 @@ function Game({ soft, fail }) {
     keys.current = { left: false, right: false, port: false, star: false, fire: false };
     held.current = { port: false, star: false };
     look.current = 0;
+    // (every voyage opens astern of her, as the title pulls back to)
+    first.current = false;
+    setFirst(false);
     setUi({ chapter: 0, done: null, boss: null, offer: [], sail: 2, result: null, low: false });
     setCallout(null);
     setPhase('running');
@@ -367,7 +379,7 @@ function Game({ soft, fail }) {
       const mine = game.current;
       if (mine) tv?.pose(shipStep(mine.p), { inside: !running || mine.p.sunk > 0 });
       try {
-        gl.current.render(g, ms, { look: look.current, side: Math.abs(look.current) > 0.5 ? Math.sign(look.current) : 0, calm, attract, wide: attract, deck: attract, travellers: tv ? tv.list() : null });
+        gl.current.render(g, ms, { look: look.current, side: Math.abs(look.current) > 0.5 ? Math.sign(look.current) : 0, calm, attract, wide: attract, deck: attract, first: first.current && !attract, travellers: tv ? tv.list() : null });
       } catch (err) {
         if (import.meta.env.DEV) console.error(err);
         fail('failed');
@@ -472,7 +484,9 @@ function Game({ soft, fail }) {
       } else if (is('port', e.key)) keys.current.port = true;
       else if (is('star', e.key)) keys.current.star = true;
       else if (is('fire', e.key)) keys.current.fire = true;
-      else used = false;
+      else if (is('view', e.key)) {
+        if (!e.repeat) turnView();
+      } else used = false;
       if (used) e.preventDefault();
     };
     const up = (e) => {
@@ -490,7 +504,7 @@ function Game({ soft, fail }) {
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', blur);
     };
-  }, [phase, pause, pick]);
+  }, [phase, pause, pick, turnView]);
 
   // ── the pointer: a mouse looks and fires; a thumb on the left steers ──
   const onPointerDown = (e) => {
@@ -554,7 +568,7 @@ function Game({ soft, fail }) {
         className="g3 dt-screen"
         tabIndex={0}
         role="group"
-        aria-label="Dead man’s tide. A and D or the arrows turn the ship; W and S set more or less sail. Q fires the port guns and E the starboard guns; the mouse looks to either side, and a click or Space fires the side you are looking at. 1, 2 or 3 pick a refit. P pauses."
+        aria-label="Dead man’s tide. A and D or the arrows turn the ship; W and S set more or less sail. Q fires the port guns and E the starboard guns; the mouse looks to either side, and a click or Space fires the side you are looking at. V looks from the helm, and back. 1, 2 or 3 pick a refit. P pauses."
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -588,7 +602,7 @@ function Game({ soft, fail }) {
         <div className="g3-flash" ref={(n) => (hud.current.flash = n)} aria-hidden="true" />
         <div className="dt-low" aria-hidden="true" />
 
-        <TideHud hud={hud} chart={chart} ui={ui} callout={callout} phase={phase} touch={touch} picking={picking} trav={trav} full={full} onPause={() => pause(true)} onFull={toggleFull} hold={hold} trim={trim} />
+        <TideHud hud={hud} chart={chart} ui={ui} callout={callout} phase={phase} touch={touch} picking={picking} trav={trav} full={full} onPause={() => pause(true)} onFull={toggleFull} hold={hold} trim={trim} first={atHelm} onView={turnView} />
 
         {picking && (
           <div className="g3-overlay dt-overlay" data-soft>
@@ -704,6 +718,9 @@ function Game({ soft, fail }) {
                 <kbd>E</kbd> starboard guns
               </span>
               <span>mouse looks · click or <kbd>Space</kbd> fires that side</span>
+              <span>
+                <kbd>V</kbd> from the helm
+              </span>
               <span>
                 <kbd>P</kbd> pause
                 <GuideCue />
