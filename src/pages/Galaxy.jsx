@@ -12,7 +12,7 @@ import Online from '../components/universe/online/Online';
 import { useOnline } from '../components/universe/online/useOnline';
 import EarnNote from '../components/universe/EarnNote';
 import { usePay } from '../components/universe/useEarn';
-import { FIRST, parseSystem, systemById } from '../components/galaxy/systems';
+import { FIRST, goalsOf, parseSystem, systemById } from '../components/galaxy/systems';
 import { SITES, canLand } from '../components/galaxy/surface/sites';
 import { wayDown, waysDown } from '../components/galaxy/gameLevels';
 import { WANTS, landChoice } from '../components/galaxy/landChoice';
@@ -291,6 +291,10 @@ export default function Galaxy() {
   // (from the loading on, menu/dress.js's flightQuiet: the panel and the nav were up over "Plotting a course" and went as the galaxy came)
   const [drawn, setDrawn] = useState('loading'); // (how far the 3D has got: GalaxyView's onLive)
   const quiet = flightQuiet(drawn);
+  // (at one of the system's places with its port, the side panel comes back while flying, with the port's market on its card:
+  // GalaxyPanel's; it goes again as the ship leaves it, as the universe's does docked)
+  const atPort = Boolean(ship && at && sys && goalsOf(sys).some((g) => g.id === at));
+  const panelNow = !quiet || atPort;
   // the way home, said once a visit as the flying begins (homeGate.js): a line over the HUD's mark; a touch screen's Home button says it (GalaxyView's `homeNew`)
   const [homeNew, setHomeNew] = useState(false);
   useEffect(() => {
@@ -667,7 +671,7 @@ export default function Galaxy() {
   // (every system's colour is light, readable on the dark page: so dark on a button)
   const accent = { '--accent': sys.accent, '--accent-text': sys.accent, '--btn-bg': sys.accent, '--btn-ink': '#03040a' };
   return (
-    <div className="dark-scope universe-page galaxy-page" style={accent} data-tucked={tucked || quiet ? '' : undefined} data-quiet={quiet ? '' : undefined} data-card="" data-leaving={leaving && !leaving.prep ? (leaving.land ? 'land' : leaving.crash ? 'crash' : 'fade') : undefined} data-jumping={jumping?.phase} data-held={held ? '' : undefined}>
+    <div className="dark-scope universe-page galaxy-page" style={accent} data-tucked={tucked || !panelNow ? '' : undefined} data-quiet={quiet ? '' : undefined} data-card="" data-leaving={leaving && !leaving.prep ? (leaving.land ? 'land' : leaving.crash ? 'crash' : 'fade') : undefined} data-jumping={jumping?.phase} data-held={held ? '' : undefined}>
       <h1 className="sr-only">A galaxy far, far away: {sys.name}</h1>
       <p className="sr-only" aria-live="polite">
         {jumping ? `Jumping to ${systemById(jumping.to)?.name ?? 'lightspeed'}` : held ? `Interdicted short of ${systemById(held.to)?.name ?? sys.name}: an Imperial Interdictor's gravity well holds you` : `In the ${sys.system ?? sys.name} system`}
@@ -771,7 +775,7 @@ export default function Galaxy() {
           acts={[{ label: 'Change view', note: 'the cockpit, or behind the ship', run: () => view.current.seat?.() }]}
         />
       )}
-      {!quiet && galaxyPanel(false)}
+      {panelNow && galaxyPanel(false)}
       {quiet && !ship && !leaving && !choosing && !jumping && !intro && !mapOpen && <LookPrompt where="galaxy" onAct={(id) => (id === 'map' ? setMapOpen(true) : id === 'ship' && openShip('overview'))} />}
       {mapOpen && <HoloMap holo={holo} current={current} online={online} onJump={jumpTo} onCourse={setCourse} course={course} onClose={() => setMapOpen(false)} onLeave={() => leave(HOME_GATE.to, { jump: true })} oath={oath} oaths={oathKept.oaths} suggested={suggested} onSwear={onSwear} onTheatre={onTheatre} />}
       {intro && (
