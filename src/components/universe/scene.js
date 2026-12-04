@@ -97,7 +97,7 @@ import { local as remembered } from '../../lib/hooks';
 import { plan as cockpitPlan } from '../cockpit/timeline';
 import { freeKit } from '../cockpit/kit';
 import { audioContext } from '../../lib/audio';
-import { clamp01, disposeTree, easeOut, precompile, precompilePasses, singlePass, uploadTextures } from '../../lib/three/renderer';
+import { clamp01, disposeTree, easeOut, fitRatio, maxSide, precompile, precompilePasses, singlePass, uploadTextures } from '../../lib/three/renderer';
 import { prepareScene, uploadSlices } from '../../lib/three/gpuWork';
 import { calibrate, calibrationKey, recall, remember } from '../../lib/three/calibrate';
 import { prepFrame, readingIn } from './prepFrame';
@@ -337,6 +337,7 @@ export async function create(canvas, ctx) {
   const { reduced } = ctx;
   let props = ctx;
   let disposed = false;
+  const size = { w: 1, h: 1 };
 
   // the runtime’s renderer, its canvas at the screen’s own pixels, 2 at most
   // (module.js; how sharp the scene is drawn inside that is the post’s,
@@ -551,7 +552,8 @@ export async function create(canvas, ctx) {
   // the settings is the next frame's. lib/device's answer where there's no
   // runtime: made at a handover, the renderer is still at the last world's
   // ratio)
-  const mostRatio = () => ctx.rt?.quality?.ratioUnder?.(2, { unscaled: true }) ?? pixelRatio(2);
+  const targetLimit = { side: maxSide(renderer) };
+  const mostRatio = () => fitRatio(size.w, size.h, ctx.rt?.quality?.ratioUnder?.(2, { unscaled: true }) ?? pixelRatio(2), targetLimit);
   const post = createPost(renderer, scene, camera, { small, ratio: mostRatio(), upscale: true, top: mostRatio, chain: true });
   let videoValues = ctx.rt?.video;
   let video = universeVideo(videoValues, qualityNow().level);
@@ -1354,7 +1356,6 @@ export async function create(canvas, ctx) {
     all.then(() => nearLoading.delete(all));
   };
 
-  const size = { w: 1, h: 1 };
   const state = {
     spaceT: spaceTime(reduced ? 0 : Date.now()), arrived: null, pending: null, // (the shared clock, a trip's end, a trip waiting on its sector: trips.js)
     through: null, // a gate flown into (galaxy/gateway.js): the page's taking you through
@@ -6081,7 +6082,9 @@ export async function create(canvas, ctx) {
       frame: () => prepFrame(),
       alive: () => alive() && !disposed,
     });
-    if (!alive() || disposed || video.fixedResolution) return;
+    if (!alive() || disposed) return;
+    if (videoValues !== ctx.rt?.video) handle.onVideo(ctx.rt?.video);
+    if (video.fixedResolution) return;
     // how sharp this machine can afford it, found now rather than see-sawed
     // into while flying (lib/three/calibrate): the runtime's quality level
     // from here, its ceiling (module.js's `calibrate: false`: the runtime's
@@ -6103,8 +6106,10 @@ export async function create(canvas, ctx) {
       size.h = window.innerHeight;
     }
     // Recalibrate when the requested ratio changes or after the lens update.
-    const key = calibrationKey(renderer, `universe-clear-${mostRatio()}`, size.w, size.h);
+    const ratio = mostRatio();
+    const key = calibrationKey(renderer, `universe-clear-${ratio}`, size.w, size.h);
     const kept = recall(key);
+    const stillTuning = () => mostRatio() === ratio && ctx.rt?.video?.universeResolution !== 'fixed';
     const setLevel = (l) => {
       ctx.rt.quality?.setLevel?.(l);
       paceTo(l);
@@ -6125,9 +6130,13 @@ export async function create(canvas, ctx) {
         shared ||= Boolean(foreground());
         return prepFrame();
       },
-      alive: () => alive() && !disposed,
+      alive: () => alive() && !disposed && stillTuning(),
     });
     if (!alive() || disposed) return;
+    if (!stillTuning()) {
+      setLevel(0);
+      return;
+    }
     setLevel(level);
     if (!(shared || foreground())) remember(key, level);
     calibrated = level;

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUDGETS, budget, classifyDevice, device, holdAuto, pixelRatio, quality, rendererTier, resetDevice, setQuality, sharpness, signals, worldCheck } from './device';
+import { BUDGETS, budget, classifyDevice, device, holdAuto, pixelRatio, quality, rendererTier, resetDevice, setQuality, setSharpness, sharpness, signals, worldCheck } from './device';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const PIXEL = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
@@ -300,6 +300,15 @@ describe('the quality mode the visitor chose', () => {
     expect(sharpness()).toBe(2);
     store.set('tp-sharpness', 'soft');
     expect(sharpness()).toBe(1);
+  });
+
+  it('keeps the render resolution within range and tells the running world', () => {
+    expect(setSharpness(1.75)).toBe(1.75);
+    expect(store.get('tp-sharpness')).toBe('1.75');
+    expect(sharpness()).toBe(1.75);
+    expect(events.at(-1)).toMatchObject({ type: 'tp:sharpness', detail: 1.75 });
+    expect(setSharpness(0.1)).toBe(0.5);
+    expect(setSharpness(Number.NaN)).toBe(1);
   });
 
   it('asks before a big download only while the visitor wants it asked', () => {

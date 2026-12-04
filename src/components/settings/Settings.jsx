@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BUDGETS, LEVELS, quality, setQuality } from '../../lib/device';
+import { BUDGETS, LEVELS, quality, setQuality, setSharpness, sharpness } from '../../lib/device';
 import { setMode3D } from '../../lib/gpu';
 import { setSound, setVoicesOn, setVolumes } from '../../lib/audio';
 import { applyMotion, read, write } from './settings.js';
@@ -27,7 +27,7 @@ const LABEL = { auto: 'Auto', low: 'Low', mid: 'Medium', high: 'High', ultra: 'U
 const focusables = (el) => [...el.querySelectorAll('button, a[href], input, [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled && x.offsetParent !== null);
 
 export default function Settings({ onClose, at = null }) {
-  const [s, setS] = useState(read);
+  const [s, setS] = useState(() => ({ ...read(), sharpness: sharpness() }));
   const [q, setQ] = useState(quality);
   const [reload, setReload] = useState(null); // { level, world } when the world that's up can't retune
   const sheet = useRef(null);
@@ -90,7 +90,8 @@ export default function Settings({ onClose, at = null }) {
 
   const change = (patch) => {
     const next = write(patch);
-    setS(next);
+    if ('sharpness' in patch) setSharpness(next.sharpness);
+    setS({ ...next, sharpness: sharpness() });
     if ('quality' in patch) {
       setReload(null);
       setQuality(next.quality);
@@ -102,7 +103,6 @@ export default function Settings({ onClose, at = null }) {
     if ('sound' in patch) setSound(next.sound);
     if ('voicesOn' in patch) setVoicesOn(next.voicesOn);
     if ('volume' in patch || 'music' in patch || 'voices' in patch) setVolumes({ master: next.volume, music: next.music, voices: next.voices });
-    if ('sharpness' in patch) window.dispatchEvent(new CustomEvent('tp:sharpness', { detail: next.sharpness }));
     if ('motion' in patch) applyMotion(next.motion);
   };
 

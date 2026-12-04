@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CONTROLS, EVENT, PRESETS, anisotropyOf, hdrWanted, presetValues, read, resolve, samplesFor, textureTier, write } from './video.js';
 
 const fakeStore = (init = {}) => {
@@ -100,6 +100,30 @@ describe('the store', () => {
     write({ preset: 'mid' }, s);
     expect(read(s).overrides).toEqual({});
     expect(presetValues('mid')).toMatchObject({ universeResolution: 'adaptive', universeBlur: 'off', universeDefocus: 'off', universeBloom: 'normal' });
+  });
+
+  it('keeps live choices for the page when local storage is blocked', () => {
+    const win = { dispatchEvent: vi.fn() };
+    Object.defineProperty(win, 'localStorage', { configurable: true, get: () => { throw new Error('blocked'); } });
+    vi.stubGlobal('window', win);
+    vi.stubGlobal('CustomEvent', class {
+      constructor(type, { detail }) {
+        this.type = type;
+        this.detail = detail;
+      }
+    });
+    try {
+      write({ universeBlur: 'low' });
+      write({ universeBloom: 'high' });
+      expect(read().overrides).toEqual({ universeBlur: 'low', universeBloom: 'high' });
+      write({ universeBlur: 'off' });
+      expect(resolve(read()).values.universeBlur).toBe('off');
+      expect(win.dispatchEvent).toHaveBeenCalledWith(expect.objectContaining({ type: EVENT }));
+    } finally {
+      Object.defineProperty(win, 'localStorage', { value: fakeStore() });
+      write({ preset: null });
+      vi.unstubAllGlobals();
+    }
   });
 
   it('names its event', () => {

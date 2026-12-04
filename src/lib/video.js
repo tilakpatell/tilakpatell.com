@@ -31,6 +31,7 @@
 export const PRESETS = ['low', 'mid', 'high', 'ultra'];
 export const KEY = 'tp-video';
 export const EVENT = 'tp:video';
+export const UNIVERSE_GRAPHICS = 'Universe graphics';
 
 const rank = (list) => (v) => Math.max(0, list.indexOf(v));
 const onOff = rank(['off', 'on']);
@@ -40,7 +41,7 @@ const row = (low, mid, high, ultra) => ({ low, mid, high, ultra });
 // These are live picture preferences. The universe renderer still limits
 // the actual pixel ratio and effects to its own rendering budget.
 const universeChoice = (id, label, hint, values, value) =>
-  choice(id, 'Universe graphics', label, hint, values, row(value, value, value, value), true, 'universe/scene.js', () => 0);
+  choice(id, UNIVERSE_GRAPHICS, label, hint, values, row(value, value, value, value), true, 'universe/scene.js', () => 0);
 const blurLevels = [['off', 'Off'], ['low', 'Low'], ['full', 'Full']];
 
 // (whether a control is shown: `shown(env)`, an HDR display for `hdr`)
@@ -48,7 +49,7 @@ const hdrDisplay = (env = globalThis) => Boolean(env?.matchMedia?.('(dynamic-ran
 
 export const CONTROLS = Object.freeze([
   universeChoice('universeResolution', 'Resolution scaling', 'Adaptive lowers resolution as frames slow down. Fixed holds your Render resolution and may lower frame rate.', [['adaptive', 'Adaptive'], ['fixed', 'Fixed']], 'adaptive'),
-  universeChoice('universeBlur', 'Flight motion blur', 'Softens the view during boosts and camera changes.', blurLevels, 'off'),
+  universeChoice('universeBlur', 'Flight motion blur', 'Softens the view during boosts and camera changes when reduced motion is off.', blurLevels, 'off'),
   universeChoice('universeDefocus', 'Corner blur', 'Softens the edges of the view.', blurLevels, 'off'),
   universeChoice('universeBloom', 'Bloom intensity', 'Adjusts the glow around bright lights while Bloom is enabled.', [['off', 'Off'], ['low', 'Subtle'], ['normal', 'Normal'], ['high', 'Strong']], 'normal'),
   { ...choice('hdr', 'Display', 'HDR output', 'The record’s linear tone map and grade on an HDR display, in HDR.', [['off', 'Off'], ['on', 'On']], row('off', 'off', 'off', 'off'), false, 'runtime/webgpu.js', onOff), shown: hdrDisplay },
@@ -113,13 +114,25 @@ export function resolve({ preset: p = null, overrides = {} } = {}, { ceiling = '
   return { values, custom, held, overridden };
 }
 
-const pageStore = () => {
+// Blocked storage still allows the menu and the running world to share the
+// visitor's choices for this page. Successful writes clear any fallback.
+const pageValues = new Map();
+const setPageValue = (key, value) => {
   try {
-    return typeof window !== 'undefined' ? window.localStorage : null;
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
+    pageValues.delete(key);
   } catch {
-    return null;
+    pageValues.set(key, value);
   }
 };
+const browserStore = {
+  getItem: (key) => pageValues.has(key) ? pageValues.get(key) : window.localStorage.getItem(key),
+  setItem: setPageValue,
+  removeItem: (key) => setPageValue(key, null),
+};
+const pageStore = () => typeof window !== 'undefined' ? browserStore : null;
+
 const get = (store, k) => {
   try {
     return store?.getItem(k) ?? null;
@@ -132,7 +145,7 @@ const set = (store, k, v) => {
     if (v == null) store?.removeItem(k);
     else store?.setItem(k, v);
   } catch {
-    /* storage unavailable: it lasts for this page */
+    /* a caller-provided store may be read-only */
   }
 };
 const json = (s) => {
