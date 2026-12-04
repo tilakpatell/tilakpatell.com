@@ -1,0 +1,191 @@
+/* the picture hall: its controls, the video on its screen, full picture */
+.dk-hud-tour {
+  display: contents;
+}
+.dk-hud[data-walking] .dk-hud-tour,
+.dk-hud[data-walking] .dk-hud-title {
+  display: none;
+}
+.dk-hud-top,
+.dk-hud-bottom {
+  position: relative; /* (over the video, where they meet) */
+}
+.dk-hud > .dk-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.dk-reel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1280px;
+  height: 720px;
+  transform-origin: 0 0;
+  background: #000;
+  will-change: transform;
+}
+.dk-reel iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+}
+.dk-hud > .dk-stage[data-full] {
+  position: fixed;
+  inset: var(--nav-h, 68px) 0 0 0;
+  z-index: 6; /* (over the world's own panels: the world is its own stack) */
+  display: grid;
+  place-items: center;
+  background: #000;
+  pointer-events: auto;
+}
+.dk-hud > .dk-stage[data-full]:fullscreen {
+  inset: 0;
+}
+.dk-stage[data-full] .dk-reel {
+  position: static;
+  width: min(100vw, 177.78svh);
+  height: min(56.25vw, 100svh);
+  max-height: 100%;
+}
+.dk-stage[data-full] .dk-reel iframe {
+  pointer-events: auto;
+}
+.dk-stage-bar {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  transform: translateX(-50%);
+  opacity: 0.35;
+  transition: opacity 0.2s;
+}
+.dk-stage-bar:hover,
+.dk-stage-bar:focus-within {
+  opacity: 1;
+}
+@media (hover: none) {
+  .dk-stage-bar {
+    opacity: 0.9;
+  }
+}
+@media (pointer: coarse) {
+  .dk-chip {
+    min-height: 44px;
+  }
+}
+.dk-hud > .dk-hall {
+  --hud-ink: var(--dk-cream);
+  --hud-glass: rgb(20 8 6 / 0.78);
+  --hud-line: rgb(232 180 76 / 0.5);
+  --hud-accent: var(--dk-gold);
+  --hud-accent-ink: #2a1204;
+  --hud-radius: 999px;
+  position: absolute;
+  inset: calc(var(--nav-h, 68px) + 86px) auto auto 16px;
+  z-index: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(340px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border: 1px solid rgb(232 180 76 / 0.35);
+  border-radius: 14px;
+  background: rgb(14 5 4 / 0.72);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+  text-align: left;
+}
+.dk-hud[data-walking] > .dk-hall {
+  top: calc(var(--nav-h, 68px) + 44px);
+}
+.dk-hall-row,
+.dk-hall-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.dk-hall-note {
+  flex: 1 1 100%;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: rgb(244 231 207 / 0.68);
+}
+.dk-chip {
+  min-height: 36px;
+  padding: 0 0.8rem;
+  border: 1px solid rgb(232 180 76 / 0.55);
+  border-radius: 999px;
+  background: rgb(20 8 6 / 0.8);
+  color: var(--dk-gold-hi);
+  font: 600 0.78rem/1 var(--font-sans, system-ui, sans-serif);
+  cursor: pointer;
+}
+.dk-chip:hover {
+  background: rgb(60 22 12 / 0.9);
+}
+.dk-chip:focus-visible,
+.dk-hall-input:focus-visible {
+  outline: 2px solid var(--dk-gold-hi);
+  outline-offset: 2px;
+}
+.dk-chip:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.dk-chip[data-live] {
+  border-color: #7dffa0;
+  box-shadow: 0 0 0 2px rgb(125 255 160 / 0.35);
+}
+.dk-hall-input {
+  flex: 1 1 100%;
+  min-height: 36px;
+  padding: 0 0.7rem;
+  border: 1px solid rgb(232 180 76 / 0.55);
+  border-radius: 10px;
+  background: rgb(10 4 4 / 0.85);
+  color: var(--dk-cream);
+  font-size: 0.85rem;
+}
+.dk-hall-input[aria-invalid='true'] {
+  border-color: #ff7a5a;
+}
+.dk-hud > .dk-stick {
+  position: absolute;
+  left: 22px;
+  bottom: 26px;
+  --hud-line: rgb(232 180 76 / 0.6);
+  --hud-glass: rgb(20 8 6 / 0.8);
+  --hud-accent: var(--dk-gold);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dk-hud > .dk-stick {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .dk-hud > .dk-hall {
+    left: 8px;
+    width: min(300px, calc(100vw - 16px));
+    padding: 8px 10px;
+  }
+  .dk-hud[data-walking] .dk-hud-bottom {
+    padding-left: 140px; /* (clear of the stick) */
+  }
+}
+.dk-hall-fold {
+  margin-left: auto;
+}
+.dk-hall-title {
+  color: var(--dk-gold-hi);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

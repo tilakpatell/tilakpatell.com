@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SKIRMISH, createSkirmish, placeAt } from './skirmish';
-import { createHunt } from './hunterRules';
+import { createHunt, hitRadius } from './hunterRules';
+import { hullFromTriangles } from '../../lib/combat/hulls';
 import { NODES } from './waypoints';
 import { SOLIDS } from './ship';
 
@@ -303,6 +304,42 @@ describe('a skirmish', () => {
     expect(sk.targets).toEqual([]);
     expect(sk.shots.some((m) => m.on) || sk.hunt.lasers.some((m) => m.on) || sk.wing.bolts.some((b) => b.on)).toBe(false);
     expect(sk.start({ at, faction: 'empire', escort: 'xwing' })).toBe(true);
+  });
+});
+
+describe('its hunters, hit on their hulls', () => {
+  // every hunter a flat plate, 0.6 of its length wide and 0.02 thick
+  const plate = (() => {
+    const [x, y, z] = [0.3, 0.01, 0.5];
+    const p = [];
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) p.push(sx * x, sy * y, sz * z);
+    return hullFromTriangles(new Float32Array(p), new Uint32Array([0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3]));
+  })();
+  const level = (opts) => {
+    const sk = fresh(3, opts);
+    const h = sk.hunt.live[0];
+    Object.assign(h.pos, { x: 60, y: 9, z: 40 });
+    Object.assign(h.prev, h.pos);
+    Object.assign(h.vel, { x: 0, y: 0, z: 10 });
+    h.bank = 0;
+    return { sk, h, across: (y) => sk.hit({ x: h.pos.x - 2, y: h.pos.y + y, z: h.pos.z }, { x: h.pos.x + 2, y: h.pos.y + y, z: h.pos.z }, 0.01) };
+  };
+
+  it('a shot over one’s back goes by, where the ball round it took it', () => {
+    const ball = level();
+    const over = ball.h.type.size * 0.6;
+    expect(over).toBeLessThan(hitRadius(ball.h.type));
+    expect(ball.across(over)).toMatchObject({ id: ball.h.id });
+    const shaped = level({ hulls: { get: () => plate }, graze: true });
+    expect(shaped.across(over)).toBeNull();
+  });
+
+  it('a shot through one lands on its plating, and says which way the plating faces', () => {
+    const { h, sk } = level({ hulls: { get: () => plate }, graze: true });
+    const hit = sk.hit({ x: h.pos.x + 0.1 * h.type.size, y: h.pos.y + 2, z: h.pos.z }, { x: h.pos.x + 0.1 * h.type.size, y: h.pos.y - 2, z: h.pos.z }, 0.01);
+    expect(hit).toMatchObject({ id: h.id });
+    expect(hit.at.y).toBeCloseTo(h.pos.y + 0.01 * h.type.size, 3);
+    expect(hit.normal[1]).toBeCloseTo(1, 3);
   });
 });
 
