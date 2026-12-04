@@ -27,6 +27,7 @@ import { createBooks } from './shelves';
 import { createFire } from './fire';
 import { createFlames, createShades } from './light';
 import { bookpile, candlestick, chandelier, curtain, cushion, dressBox, picture, sconce } from '../common/dress';
+import { hangPictures } from '../paintings/hung';
 import { hallOfHidden, heaps, rng, surface } from './hidden';
 
 // (the heaps and their arithmetic are the hall’s, parts/hidden.js; said here too, for whoever counted them here)
@@ -202,12 +203,15 @@ export function buildNeed(id, { at, y = 0, tier = 'high', renderer = null, house
   group.position.y = y;
   const kit = createRoomKit({ house, tier });
   const z = BUILD[id](kit, group, at, { tier, renderer });
+  const pictures = hangPictures(kit, { renderer, tier, seed: id.length * 13 });
+  if (pictures) group.add(pictures.group);
   kit.build(group);
   return {
     ...z,
     group,
     dispose() {
       z.dispose?.();
+      pictures?.dispose();
       kit.dispose();
       group.removeFromParent();
     },

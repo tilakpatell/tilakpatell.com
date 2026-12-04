@@ -1,18 +1,21 @@
 // The music planet's courtyard, drawn. It decides nothing (./layout.js says
 // what stands where; MusicWorld.jsx walks and plays): it builds the planet
-// at dusk and draws what it's handed.
+// and draws what it's handed, at whatever hour it's told.
 //
-//   the sky      a dusk gradient, stars, and the planet's brass rings arcing overhead
+//   the sky      the hour of the raga the room is tuned to (./sky.js, ./samay.js),
+//                with that hour's weather in the air (./weather.js)
 //   the dunes    saffron sand to the horizon, chhatris standing on them
 //   the terrace  sandstone paving (Poly Haven scans), a parapet of pillars and
 //                jali, little chhatris on its corners, a stepped pool with diyas
 //   the music    the instruments (Meshy models: scripts/meshy-music.mjs) on a
-//                rug before the chhatri, brass lamps either side lighting them
+//                rug before the chhatri, brass lamps either side lighting them;
+//                the jal tarang's bowls and the kirtan codex by the pool (./props.js)
+//   the baithak  dhurries and cushions for the listeners, a toran, a rangoli,
+//                diyas on every ledge (./dressing.js)
 //
 // Instruments glow when they sound, and what they play floats up as sargam.
 
 import * as THREE from 'three';
-import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { createStage } from '../../../lib/stage3d';
 import { budget, device } from '../../../lib/device';
 import { antiTile } from '../../../lib/three/surface';
@@ -22,28 +25,18 @@ import { houseOn } from '../../../lib/three/house';
 import { LOOK } from './look';
 import { EYE, GADDI, INSTRUMENTS, LAMPS, PARAPET, PAVILION, POOL, RUG, TERRACE } from './layout';
 import { sharpen } from '../../../lib/three/textures';
+import { createSky } from './sky';
+import { createWeather } from './weather';
+import { createDressing } from './dressing';
+import { createProps } from './props';
+import { canvas, flameTexture, rand } from './make';
 
 // (the site's shared loader, fetched only once the courtyard is up)
 const loaders = () => import('../../../lib/three/gltf');
 
-// dusk, in display colours
-const SKY = { zenith: '#16173a', mid: '#4b2f5c', horizon: '#f2894a', sun: '#ffc27a' };
-const SUN_DIR = new THREE.Vector3(-0.86, 0.12, -0.5).normalize(); // low in the west, ahead and to the left
-const FOG = '#c8734a';
-// the planet (its radius) and its rings, as seen from the courtyard on top of it
-const RING = { planet: 3000, inner: 3700, outer: 5600, lean: 0.36 };
+const LAMP_LIGHT = 13; // a samai's five wicks, on the rug and whoever plays there
 
-// ── small helpers ──────────────────────────────────────────────────────────
-function rand(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
+// ── small helpers ──
 // smooth value noise, for the dunes
 function noise2(seed) {
   const r = rand(seed);
@@ -63,16 +56,8 @@ function noise2(seed) {
   };
 }
 
-function canvas(w, h, draw) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  draw(c.getContext('2d'), w, h);
-  return c;
-}
-
 // ── the world ──────────────────────────────────────────────────────────────
-export async function createMusicWorld(el, { onLost } = {}) {
+export async function createMusicWorld(el, { onLost, time = 'sunset' } = {}) {
   const tier = device().tier;
   const fit = budget(tier);
   const small = tier !== 'high';
@@ -80,7 +65,7 @@ export async function createMusicWorld(el, { onLost } = {}) {
   const { scene, camera, renderer } = stage;
   stage.grade({ contrast: 0.1, saturation: 1.08, vignette: 0.24, grain: 0.018, shadow: [0.0, 0.006, 0.03], high: [0.035, 0.014, 0] });
   const aniso = Math.min(fit.aniso, renderer.capabilities.getMaxAnisotropy());
-  scene.fog = new THREE.Fog(FOG, 70, 1100);
+  scene.fog = new THREE.Fog('#c8734a', 70, 1100);
   camera.rotation.order = 'YXZ';
 
   // ── textures ──
@@ -107,106 +92,15 @@ export async function createMusicWorld(el, { onLost } = {}) {
     });
   };
 
-  // ── the sky ──
-  const skyMat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    fog: false,
-    uniforms: {
-      uZenith: { value: new THREE.Color(SKY.zenith) },
-      uMid: { value: new THREE.Color(SKY.mid) },
-      uHorizon: { value: new THREE.Color(SKY.horizon) },
-      uSun: { value: new THREE.Color(SKY.sun) },
-      uSunDir: { value: SUN_DIR },
-    },
-    vertexShader: 'varying vec3 vDir; void main() { vDir = position; vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }',
-    fragmentShader: `
-      uniform vec3 uZenith, uMid, uHorizon, uSun, uSunDir;
-      varying vec3 vDir;
-      void main() {
-        vec3 d = normalize(vDir);
-        float h = d.y;
-        vec3 c = mix(uHorizon, uMid, smoothstep(0.0, 0.22, h));
-        c = mix(c, uZenith, smoothstep(0.18, 0.75, h));
-        // below the horizon, the far dunes in the haze
-        c = mix(c, uHorizon * 0.55, smoothstep(0.0, -0.12, h));
-        float s = max(dot(d, uSunDir), 0.0);
-        c += uSun * (pow(s, 6.0) * 0.45 + pow(s, 60.0) * 0.6 + pow(s, 900.0) * 4.0) * smoothstep(-0.05, 0.05, h);
-        gl_FragColor = vec4(c, 1.0);
-      }`,
-  });
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 48, 24), skyMat);
-  sky.frustumCulled = false;
-  sky.renderOrder = -10;
-  scene.add(sky);
-
-  // stars, fading towards the haze at the horizon
-  {
-    const r = rand(7);
-    const n = Math.round(2200 * fit.stars);
-    const pos = new Float32Array(n * 3);
-    const col = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      const y = 0.06 + r() * 0.94;
-      const a = r() * Math.PI * 2;
-      const rr = Math.sqrt(1 - y * y);
-      pos.set([Math.cos(a) * rr * 7000, y * 7000, Math.sin(a) * rr * 7000], i * 3);
-      const k = Math.min(1, (y - 0.06) * 3) * (0.35 + r() * 0.65);
-      col.set([k, k * (0.92 + r() * 0.08), k * (0.85 + r() * 0.15)], i * 3);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const stars = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, fog: false }));
-    stars.frustumCulled = false;
-    scene.add(stars);
-  }
-
-  // the planet's rings: bands of brass and saffron, round the planet, arching over the sky
-  const ringMat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    fog: false,
-    uniforms: { uInner: { value: RING.inner }, uOuter: { value: RING.outer }, uTime: { value: 0 } },
-    vertexShader: 'varying vec2 vP; varying float vY; void main() { vP = position.xy; vY = (modelMatrix * vec4(position, 1.0)).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `
-      uniform float uInner, uOuter, uTime;
-      varying vec2 vP;
-      varying float vY;
-      float band(float x, float a, float b, float soft) { return smoothstep(a - soft, a, x) * (1.0 - smoothstep(b, b + soft, x)); }
-      void main() {
-        float t = (length(vP) - uInner) / (uOuter - uInner);
-        // bands and gaps, like the rings in the universe map
-        float a = band(t, 0.02, 0.2, 0.02) * 0.55 + band(t, 0.24, 0.31, 0.01) * 0.85 + band(t, 0.36, 0.62, 0.02) * 0.6 + band(t, 0.66, 0.7, 0.008) * 0.9 + band(t, 0.75, 0.97, 0.03) * 0.35;
-        float grain = 0.82 + 0.18 * sin(t * 420.0) * sin(t * 97.0 + 1.3);
-        vec3 brass = mix(vec3(1.0, 0.5, 0.16), vec3(1.0, 0.76, 0.4), smoothstep(0.3, 0.8, t));
-        // where the ring would dip behind the planet, below the horizon, it's gone
-        float above = smoothstep(-20.0, 260.0, vY);
-        gl_FragColor = vec4(brass * a * grain * 0.3 * above, 1.0);
-      }`,
-  });
-  const rings = new THREE.Mesh(new THREE.RingGeometry(RING.inner, RING.outer, 480, 1), ringMat);
-  // round the planet's middle, its centre far below the courtyard: the ring's plane holds the
-  // east-west line and leans north from the upright, so it arches over the northern sky
-  rings.position.set(0, -RING.planet, 0);
-  rings.rotation.set(-RING.lean, 0.18, 0, 'YXZ');
-  rings.frustumCulled = false;
-  rings.renderOrder = -9;
-  scene.add(rings);
-
-  // ── the light ──
+  // ── the light, and the sky it comes from ──
   const hemi = new THREE.HemisphereLight('#7c78b8', '#7a4524', 0.55);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffa060', 2.4);
-  sun.position.copy(SUN_DIR).multiplyScalar(60);
   sun.target.position.set(0, 0, -3);
   scene.add(sun, sun.target);
-  // the house look (lib/three/house): one shadow colour from the dusk's sky
-  // light on everything, fog the colour of the dusk sky, the house tone mapper
+  // the house look (lib/three/house): one shadow colour from the hour's sky
+  // light on everything, fog the colour of the sky, the house tone mapper
   const house = houseOn({ renderer, scene, sun, hemi });
-  house.sky({ low: SKY.horizon, high: SKY.mid, below: 1, sunDir: SUN_DIR });
   if (renderer.shadowMap.enabled) {
     sun.castShadow = true;
     sun.shadow.mapSize.set(fit.shadowMap, fit.shadowMap);
@@ -220,21 +114,11 @@ export async function createMusicWorld(el, { onLost } = {}) {
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.03;
   }
-  // the environment the lacquer and brass reflect: a dusk sky
-  new HDRLoader().load(
-    '/games/hdri/music-dusk.hdr',
-    (t) => {
-      if (stage.disposed) return t.dispose();
-      const pm = new THREE.PMREMGenerator(renderer);
-      scene.environment = pm.fromEquirectangular(t).texture;
-      scene.environmentIntensity = 0.5;
-      pm.dispose();
-      t.dispose();
-      return null;
-    },
-    undefined,
-    () => null,
-  );
+  // the sky keeps the raga's hour: its sun or moon, its light, its fog, and
+  // what the lacquer, the brass and the pool reflect (./sky.js)
+  const sky = createSky({ scene, renderer, sun, hemi, house, bloom: stage.bloomPass });
+  sky.set(time, { now: true });
+  const weather = createWeather({ scene, tier });
 
   // ── the dunes ──
   const floors = []; // what the courtyard's light is baked on: the dunes and the paving
@@ -264,6 +148,7 @@ export async function createMusicWorld(el, { onLost } = {}) {
   // ── the terrace ──
   const T = TERRACE.half;
   const stoneFloor = scan('music-terrace', [1, 1], { color: new THREE.Color('#ffd0ae') });
+  const dryStone = stoneFloor.color.clone();
   const stoneWall = scan('music-wall', [1, 1], { color: new THREE.Color('#f0b894') });
   const wallMat = (w, h) => {
     const m = stoneWall.clone();
@@ -395,16 +280,7 @@ export async function createMusicWorld(el, { onLost } = {}) {
     // diyas: clay lamps afloat, each a flame
     const clay = new THREE.MeshStandardMaterial({ color: '#9a4a24', roughness: 0.85 });
     const r = rand(3);
-    const flameTex = new THREE.CanvasTexture(
-      canvas(64, 64, (c) => {
-        const g = c.createRadialGradient(32, 40, 2, 32, 36, 30);
-        g.addColorStop(0, 'rgba(255,250,220,1)');
-        g.addColorStop(0.25, 'rgba(255,190,90,0.9)');
-        g.addColorStop(1, 'rgba(255,120,30,0)');
-        c.fillStyle = g;
-        c.fillRect(0, 0, 64, 64);
-      }),
-    );
+    const flameTex = flameTexture();
     for (let k = 0; k < 9; k++) {
       const a = r() * Math.PI * 2;
       const d = 0.4 + r() * (inner - 0.6);
@@ -480,18 +356,9 @@ export async function createMusicWorld(el, { onLost } = {}) {
   // the lamps' light (the brass stands come with the models)
   const flames = [];
   {
-    const flameTex = new THREE.CanvasTexture(
-      canvas(64, 64, (c) => {
-        const g = c.createRadialGradient(32, 40, 2, 32, 36, 30);
-        g.addColorStop(0, 'rgba(255,252,230,1)');
-        g.addColorStop(0.3, 'rgba(255,196,96,0.9)');
-        g.addColorStop(1, 'rgba(255,120,30,0)');
-        c.fillStyle = g;
-        c.fillRect(0, 0, 64, 64);
-      }),
-    );
+    const flameTex = flameTexture();
     for (const l of LAMPS) {
-      const light = new THREE.PointLight('#ffb35a', 6, 12, 2);
+      const light = new THREE.PointLight('#ffb35a', LAMP_LIGHT, 15, 2);
       light.position.set(l.x, 1.3, l.z);
       scene.add(light);
       const ring = [];
@@ -507,8 +374,13 @@ export async function createMusicWorld(el, { onLost } = {}) {
     }
   }
 
+  // the baithak's dressing, and what was built here rather than modelled
+  const dressing = createDressing({ scene, aniso, tier });
+  const props = createProps({ scene, aniso });
+
   // ── the models ──
   const glows = new Map(); // instrument -> { mats, level }
+  for (const [id, mats] of Object.entries(props.mats)) glows.set(id, { mats, level: 0 });
   const base = small ? '/models/music/sm/' : '/models/music/';
   const toLoad = ['pavilion', 'gaddi', 'lamp', 'sitar', 'tanpura', 'harmonium', 'tabla'];
   const models = loaders().then(({ gltfLoader }) => {
@@ -602,7 +474,7 @@ export async function createMusicWorld(el, { onLost } = {}) {
       floor: floors,
       area: { x0: -TERRACE.half - 14, z0: -TERRACE.half - 14, w: (TERRACE.half + 14) * 2, d: (TERRACE.half + 14) * 2 },
       sun,
-      skip: [rings, ghosts.group],
+      skip: [sky.rings, weather.group, ghosts.group],
       shade: 0x4a2418,
       height: groundAt,
       tier,
@@ -634,12 +506,14 @@ export async function createMusicWorld(el, { onLost } = {}) {
     return labelCache.get(text);
   };
   const floats = [];
-  const spawn = (id, text) => {
+  const TOPS = { tanpura: 1.5, sitar: 0.65, jaltarang: 0.3, codex: 0.75 };
+  // (`from` is where on it the note came from, when that is known: a bowl)
+  const spawn = (id, text, from = null) => {
     const i = INSTRUMENTS[id];
     if (!i || floats.length > 40) return;
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(text), transparent: true, depthWrite: false, opacity: 0, color: new THREE.Color('#ffe0b0').multiplyScalar(1.6) }));
-    const top = id === 'tanpura' ? 1.5 : id === 'sitar' ? 0.65 : 0.6;
-    s.position.set(i.x + (Math.random() - 0.5) * 0.5, top, i.z + (Math.random() - 0.5) * 0.2);
+    if (from) s.position.set(from[0], from[1] + 0.12, from[2]);
+    else s.position.set(i.x + (Math.random() - 0.5) * 0.5, TOPS[id] ?? 0.6, i.z + (Math.random() - 0.5) * 0.2);
     s.scale.set(0.42, 0.21, 1);
     scene.add(s);
     floats.push({ s, age: 0, life: 2.4, rise: 0.75 + Math.random() * 0.35 });
@@ -677,27 +551,42 @@ export async function createMusicWorld(el, { onLost } = {}) {
     const dt = Math.min(0.1, ms / 1000);
     clock += dt;
     ghosts.update(state.travellers ?? [], clock, dt);
-    camera.position.set(state.x, EYE + (state.bob || 0), state.z);
+    camera.position.set(state.x, (state.eye ?? EYE) + (state.bob || 0), state.z);
     camera.rotation.y = state.yaw;
     camera.rotation.x = state.pitch;
-    sky.position.copy(camera.position);
-    // the water moves a little, the flames flicker, the diyas drift
+    // the sky turns to the raga's hour; once it's there the floor's light is baked again for its sun
+    if (sky.update(dt, clock, camera) && ground) ground.rebake(sun);
+    weather.update(dt, clock, camera, sky.state);
+    const lit = sky.state.lamps;
+    const flame = Math.min(1, lit * 1.5); // (a wick is alight or it isn't: the flames go out before the light has all gone)
+    const wet = sky.state.wet;
+    // rain on the paving: darker, and the sky in it
+    stoneFloor.roughness = 1 - 0.6 * wet;
+    stoneFloor.color.copy(dryStone).multiplyScalar(1 - 0.34 * wet);
+    // the water moves a little (more under the rain), the flames flicker, the diyas drift
     if (water) {
-      water.material.normalMap.offset.set(clock * 0.012, clock * 0.008);
+      water.material.normalMap.offset.set(clock * (0.012 + 0.05 * wet), clock * (0.008 + 0.04 * wet));
+      water.material.normalScale.setScalar(0.25 + 0.5 * wet);
     }
     for (const d of diyas) {
-      const f = 0.85 + 0.15 * Math.sin(clock * 9 + d.phase) * Math.sin(clock * 5.3 + d.phase * 2);
+      const f = (0.85 + 0.15 * Math.sin(clock * 9 + d.phase) * Math.sin(clock * 5.3 + d.phase * 2)) * flame;
+      d.flame.visible = flame > 0.02;
       d.flame.scale.set(0.09 * f, 0.14 * f, 1);
       d.g.position.x += Math.cos(d.drift.a + clock * 0.05) * d.drift.s * dt;
       d.g.position.z += Math.sin(d.drift.a + clock * 0.05) * d.drift.s * dt;
       d.g.position.y = water.position.y + 0.02 + Math.sin(clock * 1.3 + d.phase) * 0.006;
     }
-    if (diyas.light) diyas.light.intensity = 3.2 + 0.5 * Math.sin(clock * 7.1) * Math.sin(clock * 3.3);
+    if (diyas.light) diyas.light.intensity = (3.2 + 0.5 * Math.sin(clock * 7.1) * Math.sin(clock * 3.3)) * lit;
     for (const f of flames) {
       const k = 0.88 + 0.12 * Math.sin(clock * 11 + f.phase) * Math.sin(clock * 4.7 + f.phase);
-      f.light.intensity = 6 * k;
-      for (const s of f.ring) s.scale.set(0.06 * k, 0.1 * k, 1);
+      f.light.intensity = LAMP_LIGHT * k * lit;
+      for (const s of f.ring) {
+        s.visible = flame > 0.02;
+        s.scale.set(0.06 * k * flame, 0.1 * k * flame, 1);
+      }
     }
+    dressing.update(dt, clock, lit);
+    props.update(dt);
     // glows fade, notes rise and fade
     for (const g of glows.values()) {
       if (g.level <= 0.001) continue;
@@ -716,7 +605,6 @@ export async function createMusicWorld(el, { onLost } = {}) {
         floats.splice(k, 1);
       }
     }
-    ringMat.uniforms.uTime.value = clock;
     stage.render(ms);
   };
 
@@ -729,6 +617,22 @@ export async function createMusicWorld(el, { onLost } = {}) {
     get ground() {
       return import.meta.env.DEV ? ground : null;
     },
+    // (for the QA scripts: what is drawn, in all and of what was added to the courtyard)
+    info() {
+      if (!import.meta.env.DEV) return null;
+      const count = (root) => {
+        let draws = 0;
+        let triangles = 0;
+        root.traverse((o) => {
+          if (!o.visible || !(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
+          draws++;
+          const g = o.geometry;
+          triangles += ((g?.index ? g.index.count : (g?.attributes.position?.count ?? 6)) / 3) * (o.isInstancedMesh ? o.count : 1);
+        });
+        return { draws, triangles: Math.round(triangles) };
+      };
+      return { scene: count(scene), dressing: count(dressing.group), props: count(props.group), weather: count(weather.group) };
+    },
     render,
     prepare: stage.prepare, // (everything sent to the graphics chip before it's seen: lib/stage3d)
     resize: fitTo,
@@ -737,6 +641,10 @@ export async function createMusicWorld(el, { onLost } = {}) {
     dispose: () => {
       ground?.dispose();
       ghosts.dispose();
+      weather.dispose();
+      sky.dispose();
+      dressing.dispose();
+      props.dispose();
       for (const t of labelCache.values()) t.dispose();
       stage.dispose();
     },
@@ -746,11 +654,24 @@ export async function createMusicWorld(el, { onLost } = {}) {
     get quality() {
       return stage.quality;
     },
-    // an instrument sounds: it glows, and `text` (a swara, a bol) floats up from it
-    sound(id, text, strength = 0.55) {
+    // the hour the courtyard keeps (./samay.js's times): the sky turns to it, or is there at once with `now`
+    hour(next, opts) {
+      sky.set(next, opts);
+    },
+    get time() {
+      return sky.time;
+    },
+    // the jal tarang's set for the raga the room is tuned to (../jalTarangRules.js's bowls)
+    bowls(list) {
+      props.bowls(list);
+    },
+    // an instrument sounds: it glows, and `text` (a swara, a bol) floats up
+    // from it; a bowl (`index` of the set) rings its water too
+    sound(id, text, strength = 0.55, index = -1) {
       const g = glows.get(id);
       if (g) g.level = Math.min(1.2, g.level + strength);
-      if (text) spawn(id, text);
+      const from = id === 'jaltarang' && index >= 0 ? props.strike(index) : null;
+      if (text) spawn(id, text, from);
     },
     loaded,
   };

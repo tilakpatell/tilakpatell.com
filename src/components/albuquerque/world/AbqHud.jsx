@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Hud, Menu, MenuItem, Objective, Stick, Toast, TouchButton } from '../../../runtime/hud';
+import { Hud, Menu, MenuItem, Objective, Stick, Toast, TouchButton, ViewItem } from '../../../runtime/hud';
+import { SEAT_WORDS } from '../../../lib/viewMode';
 import { wayOut } from '../../worlds/worlds';
 import { splitWord } from '../elements';
 import { CRYSTALS, DRIVING, DRIVING_DEFAULTS } from './rules';
@@ -9,8 +10,9 @@ import GuideCue from '../../guide/GuideCue';
 // The world's HUD over the town, on the runtime's HUD kit (src/runtime/hud),
 // in the town's own look (world.css: the Georgia title, the mono chips, the
 // gold): the title and the objective; the time of day and one Menu (the
-// Driving panel, the places to go, the guide, the other drivers and the way
-// out); under them the chips, the map and Hank's meter; the delivery's clock
+// Driving panel, the places to go, the view (the chase or the driver's seat),
+// the guide, the other drivers and the way out);
+// under them the chips, the map and Hank's meter; the delivery's clock
 // and the toasts; the door card, the key first; the first hint; and at the
 // foot "Run a delivery", which on a phone sits over the handbrake, the stick
 // beside them. ./AbqWorld.jsx's frame loop writes the speed straight into
@@ -23,7 +25,7 @@ const LORE = {
   on: 'Everyone else online in Albuquerque drives about as a ghost Aztek from another world: they can’t touch your career, nor you theirs',
 };
 
-export default function AbqHud({ touch, gl, prog, snap, rank, blue, speedo, map, trav, hud, toast, here, inside, enter, throwPizza, washCar, runDelivery, nextTime, clock, tuning, setTuning, list, setList, onStick, wake, hand, driving, changeDriving, travel }) {
+export default function AbqHud({ touch, gl, prog, snap, rank, blue, speedo, map, trav, hud, toast, here, inside, enter, throwPizza, washCar, runDelivery, nextTime, clock, tuning, setTuning, list, setList, onStick, wake, hand, driving, changeDriving, travel, view, turnView }) {
   const tuneId = useId();
   const { pathname } = useLocation();
   // the bottom of the whole top row, the title and its line too (the kit
@@ -79,6 +81,7 @@ export default function AbqHud({ touch, gl, prog, snap, rank, blue, speedo, map,
             <MenuItem onClick={toList} aria-expanded={list}>
               Things to do · {seen}/{places.length} {!touch && <kbd>M</kbd>}
             </MenuItem>
+            <ViewItem view={view} onToggle={turnView} words={SEAT_WORDS} />
           </Menu>
         </>
       }
@@ -167,7 +170,7 @@ export default function AbqHud({ touch, gl, prog, snap, rank, blue, speedo, map,
       {/* the first hint: how to move, and the one rule; the rest is the guide's */}
       {gl === 'on' && !hud.moved && !here && (
         <p className="abq-hint">
-          {touch ? 'Stick to drive, hold Slide into a turn. The flashing dot is Hank: don’t race past him.' : 'W A S D to drive, Space to slide. The flashing dot is Hank: don’t race past him.'}
+          {touch ? 'Stick to drive, hold Slide into a turn. The flashing dot is Hank: don’t race past him.' : 'W A S D to drive, Space to slide, V for the driver’s seat. The flashing dot is Hank: don’t race past him.'}
           <GuideCue touch={touch} />
         </p>
       )}
@@ -183,7 +186,7 @@ export default function AbqHud({ touch, gl, prog, snap, rank, blue, speedo, map,
 export function Title() {
   const { before, el, after } = splitWord('Albuquerque');
   return (
-    <h1 id="abq-title" className="abq-world-title" data-tour="hud" aria-label="Albuquerque">
+    <h1 id="abq-title" className="abq-world-title" aria-label="Albuquerque">
       <span aria-hidden="true">
         {before}
         {el && (

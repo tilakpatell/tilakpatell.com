@@ -517,10 +517,12 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
       uSkinMix: uniform(0),
       uSkinK: uniform(new THREE.Vector4(1, ORBIT_SKIN.normal, 1, ORBIT_SKIN.seas)),
       uSkinC: uniform(new THREE.Vector4(1, 0, 0, 0)),
+      uSkinTexel: uniform(new THREE.Vector2(0, 0)), // (a texel in uv, once the map's in: its grain's jitter)
     });
     Promise.resolve(orbit.map)
       .then((map) => {
         if (!map || gone) return;
+        uniforms.uSkinTexel.value.set(1 / map.width, 1 / map.height);
         const colour = orbitTexture(skinBytes(map), map, THREE.SRGBColorSpace);
         orbitTex.push(colour);
         uniforms.uSkinColor.value = colour;
@@ -538,7 +540,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
   const geo = new THREE.SphereGeometry(r, ws, hs);
   // (unlit, its own light worked out in its colour; neither fogged nor tone mapped, as the GLSL)
   const mat = new MeshBasicNodeMaterial({ fog: false, toneMapped: false });
-  mat.colorNode = surfaceFrag(L.family, FAMILIES[L.family].slots, { skin: painted || Boolean(orbit), glow: orbit?.glow ? ORBIT_SKIN.glow : null, uniforms, defines });
+  mat.colorNode = surfaceFrag(L.family, FAMILIES[L.family].slots, { skin: painted || Boolean(orbit), glow: orbit?.glow ? ORBIT_SKIN.glow : null, fine: Boolean(orbit), uniforms, defines });
   mat.uniforms = uniforms;
   mat.defines = defines;
   const surface = new THREE.Mesh(geo, mat);

@@ -1346,10 +1346,15 @@ export function courseTo(from, to) {
 // bearings of the other systems from `from` already worked out ([{ id, dir }],
 // dir an [x, y, z] or anything with x, y and z: the sky keeps these), saves
 // working out all of them again for each look, as the flying does every frame.
-export function starAhead(from, dir, { within = 0.06, keep = null, stick = 0.012, dirs = null } = {}) {
+// `hold`: with none in the cone, `keep` is still it while it's within this
+// (AIM_HOLD, as both maps fly it: a star once named isn't lost to a nudge
+// too many, and the jump comes round onto it anyway).
+export const AIM_HOLD = 0.11; // radians either side of the nose
+export function starAhead(from, dir, { within = 0.06, keep = null, stick = 0.012, hold = 0, dirs = null } = {}) {
   let bestId = null;
   let bestAngle = 0;
   let bestScore = Infinity;
+  let keepAngle = Infinity;
   const n = dirs ? dirs.length : SYSTEMS.length;
   for (let i = 0; i < n; i++) {
     let id;
@@ -1369,13 +1374,16 @@ export function starAhead(from, dir, { within = 0.06, keep = null, stick = 0.012
     const cz = flat ? c[2] : c.z;
     const angle = Math.acos(Math.min(1, Math.max(-1, cx * dir[0] + cy * dir[1] + cz * dir[2])));
     const score = id === keep ? angle - stick : angle;
+    if (id === keep) keepAngle = angle;
     if (angle <= within && (bestId === null || score < bestScore)) {
       bestId = id;
       bestAngle = angle;
       bestScore = score;
     }
   }
-  return bestId === null ? null : { id: bestId, angle: bestAngle };
+  // (none in the cone: the one it had, while it's within `hold`)
+  if (bestId === null) return keep !== null && keepAngle <= hold ? { id: keep, angle: keepAngle } : null;
+  return { id: bestId, angle: bestAngle };
 }
 
 export function coreBearing(s) {

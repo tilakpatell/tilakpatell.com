@@ -82,6 +82,38 @@ describe('the market’s saves', () => {
     expect(open(local).jobs()).toEqual([]);
   });
 
+  it('keeps each crew’s hull wear beside its hold, and a quiet change isn’t told', () => {
+    const local = memory();
+    const a = open(local);
+    const told = [];
+    a.on(() => told.push(1));
+    a.setWear('falcon', 0.3, { quiet: true });
+    expect(told).toEqual([]);
+    a.setWear('rv', 2);
+    expect(told).toEqual([1]);
+    a.hold('falcon', 12).add('iron', 2, here);
+    const b = open(local);
+    expect(b.wearOf('falcon')).toBe(0.3);
+    expect(b.wearOf('rv')).toBe(1);
+    expect(b.wearOf('xwing')).toBe(0);
+    expect(b.hold('falcon', 12).count('iron')).toBe(2);
+    b.setWear('falcon', 0);
+    expect(open(local).wearOf('falcon')).toBe(0);
+  });
+
+  it('keeps a crew’s hold insured across a reload, and a claim clears it', () => {
+    const local = memory();
+    const a = open(local);
+    a.insure('rv', 420.7);
+    a.insure('xwing', -3);
+    expect(open(local).insuredOf('rv')).toBe(420);
+    expect(open(local).insuredOf('xwing')).toBe(0);
+    const b = open(local);
+    expect(b.claim('rv')).toBe(420);
+    expect(b.claim('rv')).toBe(0);
+    expect(open(local).insuredOf('rv')).toBe(0);
+  });
+
   it('reads junk saves as nothing', () => {
     const local = memory({ [SHIPS_KEY]: { v: 1, data: 'x' }, [MARKET_KEY]: { v: 1, data: { yours: 3, emptied: [1], salvaged: 'no', known: { s1: { t: 'x' }, s2: 7 } } } });
     const m = open(local);

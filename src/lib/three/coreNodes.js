@@ -6,7 +6,7 @@
 // importing them would bring its GLSL into a 'nodes' world's closure.
 //
 //   CORE, coreOf(role), coreFiles(role, { xl, base, index }), loadCore(role, { xl, base, index })
-//   wear(material, scan, { metres, strength, normal, mean }) → the node material
+//   wear(material, scan, { metres, strength, normal, mean, single }) → the node material
 //   dress(materials, roles, opts) → how many it dressed (a classic material in
 //     `materials` is replaced there by its node twin)
 //   meanColour(texture), rolesFor(materials)
@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import SCANS from '../../../public/cc0/galaxy/index.json';
 import { budget } from '../device';
 import { loadTexture, sharpen } from './textures';
-import { abs, cameraViewMatrix, faceDirection, mix, normalWorldGeometry, normalize, positionWorld, pow, texture, uniform, vec3, vec4 } from 'three/tsl';
+import { abs, cameraViewMatrix, faceDirection, max, mix, normalWorldGeometry, normalize, positionWorld, pow, select, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { asNode, onColor, onNormal } from './hookNodes';
 
 // (a texture node needs a picture: a flat relief where a scan has none)
@@ -77,10 +77,20 @@ const weightsOf = (n) => {
 // (a node material already made counts: a 'nodes' world's own, worn in place)
 const LIT = (m) => Boolean(m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial || m.isMeshStandardNodeMaterial || m.isMeshLambertNodeMaterial || m.isMeshPhongNodeMaterial || m.isMeshToonNodeMaterial));
 
+// (`single`: the one of three that the surface faces most, chosen per pixel)
+const facing = (n, x, y, z) => {
+  const a = abs(n);
+  return select(a.x.greaterThan(max(a.y, a.z)), x, select(a.y.greaterThan(a.z), y, z));
+};
+
 // A scan ({ map, normalMap }) on a lit material, once: `metres` of world a
 // repeat, `strength` of its colour (0 to 1), `normal` its relief, `mean` the
-// sRGB brightness its detail map is centred on.
-export function wear(material, scan, { metres = 2, strength = 0.55, normal = 0.8, mean = 0.8 } = {}) {
+// sRGB brightness its detail map is centred on. `single` reads it once, not
+// three times: along the axis the surface faces most. On a face square to an
+// axis the three's weights are that axis's alone anyway, so it is the same
+// picture for a third of the reads; on a slope or a curve it stretches and
+// seams where the axis changes, so it is for faces square to the world only.
+export function wear(material, scan, { metres = 2, strength = 0.55, normal = 0.8, mean = 0.8, single = false } = {}) {
   if (!LIT(material) || !scan?.map || material.userData.core) return material;
   const uniforms = {
     uCoreMap: texture(scan.map),
@@ -102,12 +112,14 @@ export function wear(material, scan, { metres = 2, strength = 0.55, normal = 0.8
   onColor(
     m,
     (d) => {
-      const w = weightsOf(nw());
+      const n = nw();
       const p = cp();
+      if (single) return d.rgb.mul(mix(vec3(1, 1, 1), uniforms.uCoreMap.sample(facing(n, p.zy, p.xz, p.xy)).rgb.div(uniforms.uCoreMean), uniforms.uCoreStrength));
+      const w = weightsOf(n);
       const cc = uniforms.uCoreMap.sample(p.zy).rgb.mul(w.x).add(uniforms.uCoreMap.sample(p.xz).rgb.mul(w.y)).add(uniforms.uCoreMap.sample(p.xy).rgb.mul(w.z));
       return d.rgb.mul(mix(vec3(1, 1, 1), cc.div(uniforms.uCoreMean), uniforms.uCoreStrength));
     },
-    `core${withNormal ? ':n' : ''}`,
+    `core${withNormal ? ':n' : ''}${single ? ':1' : ''}`,
     uniforms,
   );
   // (the relief: Ben Golus's "UDN" triplanar, FRAG_NORMAL's lines)
@@ -116,21 +128,25 @@ export function wear(material, scan, { metres = 2, strength = 0.55, normal = 0.8
       m,
       (normal) => {
         const n = nw();
-        const w = weightsOf(n);
         const p = cp();
         const unpack = (at) => uniforms.uCoreNormal.sample(at).xyz.mul(2).sub(1);
         const s = uniforms.uCoreNormalStrength;
+        const shifted = (dn) => normalize(normal.add(cameraViewMatrix.mul(vec4(dn.sub(n), 0)).xyz.mul(faceDirection)));
+        if (single) {
+          // (the same lines as below with that axis's weight 1 and the others' 0: one read)
+          const t = unpack(facing(n, p.zy, p.xz, p.xy)).xy.mul(s);
+          return shifted(normalize(facing(n, vec3(t.add(n.zy), n.x).zyx, vec3(t.add(n.xz), n.y).xzy, vec3(t.add(n.xy), n.z))));
+        }
+        const w = weightsOf(n);
         const tx = unpack(p.zy);
         const ty = unpack(p.xz);
         const tz = unpack(p.xy);
         const x = vec3(tx.xy.mul(s).add(n.zy), n.x);
         const y = vec3(ty.xy.mul(s).add(n.xz), n.y);
         const z = vec3(tz.xy.mul(s).add(n.xy), n.z);
-        const dn = normalize(x.zyx.mul(w.x).add(y.xzy.mul(w.y)).add(z.xyz.mul(w.z)));
-        const shift = cameraViewMatrix.mul(vec4(dn.sub(n), 0)).xyz;
-        return normalize(normal.add(shift.mul(faceDirection)));
+        return shifted(normalize(x.zyx.mul(w.x).add(y.xzy.mul(w.y)).add(z.xyz.mul(w.z))));
       },
-      'core:normal',
+      `core:normal${single ? ':1' : ''}`,
     );
   return m;
 }

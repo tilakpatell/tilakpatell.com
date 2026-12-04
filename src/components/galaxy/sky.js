@@ -116,10 +116,31 @@ float grain(vec3 d, float f) {
   w /= w.x + w.y + w.z;
   return texture2D(uGrain, d.yz * f).r * w.x + texture2D(uGrain, d.zx * f).r * w.y + texture2D(uGrain, d.xy * f).r * w.z;
 }
+vec3 hash32(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  q += dot(q, q.yxz + 33.33);
+  return fract((q.xxy + q.yzz) * q.zyx);
+}
+// one star to a cell of the sky's six faces (f: the way on its face, -1 … 1;
+// id: which face), at its own spot in the cell, of its own magnitude (most
+// faint, a few bright: xyz → where, and how bright) and never finer than
+// the pixels (w: a pixel's width in cells), dimmed as it's widened, so a
+// wider lens or a softer frame doesn't set it shimmering
+vec2 dustStar(vec2 f, float id, float cells, float w) {
+  vec2 g = f * cells;
+  vec3 h = hash32(floor(g) + id * 71.0 + cells);
+  vec2 o = fract(g) - (0.16 + 0.68 * h.xy);
+  float rad = max(0.07, w * cells * 0.75);
+  float k = 0.07 / rad;
+  // (two cells in five have one; its magnitude from what's left of the number)
+  float m = max(h.z - 0.6, 0.0) * 2.5;
+  return vec2(exp(-dot(o, o) / (rad * rad)) * k * k, m);
+}
 void main() {
   vec3 d = normalize(vDir);
   vec3 c = textureCube(uSky, d).rgb;
-  float lit = smoothstep(0.004, 0.05, dot(c, vec3(0.2126, 0.7152, 0.0722)));
+  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  float lit = smoothstep(0.004, 0.05, lum);
   if (lit > 0.0) {
     float g = grain(d, 40.0) * 0.55 + grain(d, 110.0) * 0.45;
     c *= 1.0 + clamp((g - 0.5) * 1.6, -1.0, 1.0) * 0.2 * lit;
@@ -132,7 +153,37 @@ void main() {
     c *= mix(1.0, clamp(pow(max(l, 1e-6) / 0.25, 0.9), 0.25, 1.0), min(uDeep, 1.0));
     // (past one, the whole of it dimmed too: the universe map's dark, its nebulae the light in it)
     c *= mix(1.0, 0.45, clamp(uDeep - 1.0, 0.0, 1.0));
+    // (and its colour held as it goes: a dimmed gold with nothing done is mud)
+    c = max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.0 + 0.3 * clamp(uDeep - 1.0, 0.0, 1.0)), 0.0);
   }
+  // the band's own stars, too many and too faint to be points of their own:
+  // where the baked sky glows, its light breaks up into them (two sizes of
+  // cell, each star in the colour of the cloud it's in, a few bluer or
+  // redder), and a thin scatter of them everywhere, so the dark has depth.
+  // Drawn here, at the screen's own pixels: baked, they'd be as soft as the cube
+  vec3 ad = abs(d);
+  vec2 f;
+  float id;
+  if (ad.x >= ad.y && ad.x >= ad.z) {
+    f = d.yz / ad.x;
+    id = d.x > 0.0 ? 0.0 : 1.0;
+  } else if (ad.y >= ad.z) {
+    f = d.zx / ad.y;
+    id = d.y > 0.0 ? 2.0 : 3.0;
+  } else {
+    f = d.xy / ad.z;
+    id = d.z > 0.0 ? 4.0 : 5.0;
+  }
+  float w = length(fwidth(d));
+  vec2 s1 = dustStar(f, id, 190.0, w);
+  vec2 s2 = dustStar(f, id, 83.0, w);
+  float m1 = s1.y * s1.y;
+  float m2 = s2.y * s2.y * s2.y * s2.y;
+  vec3 tone = max(c, vec3(1e-4)) / max(max(c.r, max(c.g, c.b)), 1e-4);
+  vec3 tint = mix(vec3(0.72, 0.84, 1.0), vec3(1.0, 0.8, 0.6), step(0.5, fract(s2.y * 7.0 + s1.y * 3.0)));
+  float glow = smoothstep(0.003, 0.12, lum) * (1.0 + 2.5 * lum);
+  float dim = mix(1.0, 0.6, clamp(uDeep - 1.0, 0.0, 1.0));
+  c += (mix(tone, tint, 0.35) * (s1.x * m1 * 1.5 + s2.x * m2 * 3.5) * glow * 0.55 + tint * (s1.x * m1 * m1 * m1 + s2.x * m2 * m2) * 0.16) * dim;
   float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
   c = sRGBTransferOETF(vec4(c, 1.0)).rgb + n / 255.0;
   gl_FragColor = vec4(sRGBTransferEOTF(vec4(max(c, 0.0), 1.0)).rgb, 1.0);
@@ -185,6 +236,22 @@ uniform sampler2D uPano;
 uniform float uPanoOn;
 varying vec3 vDir;
 ${NOISE}
+// the far galaxies, past everything: a faint smudge to a cell of the sky in
+// about one cell in three, each a small ellipse lying its own way, warm or
+// cool, a brighter middle to the bigger ones
+vec3 deepField(vec3 d) {
+  vec3 p = d * 11.0;
+  vec3 i = floor(p);
+  vec3 h = vec3(hash3(i + uSeed), hash3(i + 17.3 + uSeed), hash3(i + 41.7 + uSeed));
+  if (h.x > 0.36) return vec3(0.0);
+  vec3 o = p - (i + 0.3 + 0.4 * h);
+  vec3 axis = normalize(vec3(h.y, h.z, h.x) - 0.5);
+  float along = dot(o, axis);
+  float size = 0.035 + 0.11 * h.y * h.y;
+  float r2 = (dot(o, o) + along * along * (1.0 + 9.0 * h.z)) / (size * size);
+  vec3 tint = mix(vec3(0.62, 0.74, 1.0), vec3(1.0, 0.8, 0.58), step(0.45, h.z));
+  return tint * (exp(-r2) * 0.075 + exp(-r2 * 7.0) * 0.1) * (0.4 + 1.6 * h.y);
+}
 void main() {
   vec3 d = normalize(vDir);
   float lat = d.y;
@@ -196,33 +263,56 @@ void main() {
   float width = mix(0.11, 0.2, uNear);
   float wl = lat + twist.y * 0.03;
   float band = exp(-wl * wl / (width * width));
+  float mid = exp(-wl * wl / (width * width * 0.3)); // (its midplane, where the dust and the young stars are)
   vec3 level = normalize(vec3(d.x, 0.0, d.z) + vec3(1e-5, 0.0, 0.0));
   float toward = dot(level, uCore) * 0.5 + 0.5;
   // out at the rim the galaxy's all to one side
   float side = mix(1.0, 0.08 + 0.92 * pow(toward, 1.6), uSide);
-  float clouds = fbm7(dw * 7.0 + uSeed);
+  float clouds = fbm7(dw * vec3(6.0, 10.5, 6.0) + uSeed); // (longer along the disc than across it, as its arms lie)
   float fine = fbm4(dw * 23.0 + uSeed * 1.7);
+  // its star clouds stand apart, the dark showing between them, not one even haze
+  float mass = smoothstep(0.3, 0.7, clouds);
+  float grain = fbm4(d * 70.0 + uSeed * 2.3);
+  float knots = smoothstep(0.42, 0.8, fine);
   // its lanes of dust, and the dust drifting in front of everything (it shows
-  // against the band and the core in the disc, and against the nebulae)
+  // against the band and the core in the disc, and against the nebulae), and
+  // thin threads of it torn off the lanes
   float lanes = smoothstep(0.46, 0.7, fbm7(dw * vec3(5.0, 14.0, 5.0) + 3.1 + uSeed)) * exp(-lat * lat / (width * width * 0.18));
   float dust = smoothstep(0.52, 0.76, fbm7(dw * vec3(7.0, 10.0, 7.0) + vec3(11.0, 4.0, 7.0) + uSeed));
   float dustBand = dust * exp(-lat * lat / (width * width * 2.5)); // (in the disc, over the band and the core)
-  vec3 bandCol = mix(vec3(0.5, 0.58, 0.85), vec3(1.0, 0.86, 0.68), toward);
-  vec3 col = bandCol * band * side * (0.18 + 0.62 * clouds + 0.35 * fine * fine) * 0.32;
+  float thread = 1.0 - abs(2.0 * fbm4(dw * vec3(9.0, 21.0, 9.0) + vec3(2.0, 31.0, 5.0) + uSeed) - 0.94);
+  thread = smoothstep(0.84, 0.99, thread) * mid;
+  // (dust takes the blue first: what's behind it goes amber, then rust, then out)
+  vec3 veil = exp(-(lanes * 2.6 + dustBand * 0.9 + thread * 1.1) * vec3(0.62, 0.95, 1.5));
+  // the disc's light: the young blue-white of its arms out toward the rim,
+  // the old gold of its middle toward the core and down its midplane
+  vec3 young = vec3(0.46, 0.63, 1.0);
+  vec3 old = vec3(1.0, 0.64, 0.37);
+  vec3 bandCol = mix(young, old, clamp(pow(toward, 1.5) * 0.85 + mid * 0.18, 0.0, 1.0));
+  vec3 col = bandCol * band * side * (0.045 + mass * (0.3 + 0.75 * clouds) + 0.3 * knots * (0.25 + mass)) * 0.4;
   // its star clouds: a fine grain of light down its middle, stars too many to tell apart
-  float grain = fbm4(d * 70.0 + uSeed * 2.3);
-  col += bandCol * exp(-wl * wl / (width * width * 0.45)) * side * grain * grain * grain * 0.09;
-  col *= 1.0 - max(vec3(lanes * 0.82), dustBand * vec3(0.5, 0.55, 0.62)); // (the dust takes more blue than red: it reddens what's behind)
-  // the core's bulge: bigger and brighter the nearer the middle
+  col += mix(bandCol, vec3(1.0), 0.3) * exp(-wl * wl / (width * width * 0.45)) * side * grain * grain * grain * (0.05 + 0.1 * mass);
+  // where its stars are being born: knots of hydrogen's red along the lanes,
+  // and the blue of the young clusters they leave
+  float born = smoothstep(0.6, 0.8, fbm4(dw * 29.0 + vec3(4.0, 17.0, 9.0) + uSeed));
+  col += vec3(1.0, 0.2, 0.36) * born * mid * side * (0.25 + lanes + dustBand) * 0.2;
+  float blue = smoothstep(0.62, 0.84, fbm4(dw * 19.0 + vec3(13.0, 2.0, 5.0) + uSeed));
+  col += vec3(0.36, 0.58, 1.0) * blue * band * side * (0.2 + mass) * 0.13;
+  col *= veil;
+  // the core's bulge: bigger and brighter the nearer the middle; old stars,
+  // ember-red where it's faint and gold to white-hot at its heart, its own
+  // star clouds through it and the dust across it
   float ang = acos(clamp(dot(d, uCore), -1.0, 1.0));
   float size = mix(0.13, 0.95, uNear);
   float squash = exp(-(lat * lat) / (size * size * 0.32));
   float bulge = exp(-(ang * ang) / (size * size)) * mix(1.0, squash, 0.6);
   float core = exp(-(ang * ang) / (size * size * 0.06));
-  vec3 coreCol = mix(vec3(1.0, 0.78, 0.5), vec3(1.0, 0.95, 0.85), core);
-  col += coreCol * (bulge * mix(0.22, 0.9, uNear) + core * mix(0.18, 0.7, uNear)) * (1.0 - max(lanes * 0.55, dustBand * 0.3)) * (0.75 + 0.25 * clouds);
+  float heat = bulge * mix(0.22, 0.9, uNear) * (0.2 + 1.0 * mass) * (0.72 + 1.5 * grain * grain) + core * mix(0.18, 0.7, uNear);
+  vec3 coreCol = mix(mix(vec3(1.0, 0.3, 0.1), vec3(1.0, 0.53, 0.23), smoothstep(0.0, 0.3, heat)), vec3(1.0, 0.86, 0.64), smoothstep(0.45, 1.3, heat));
+  col += coreCol * heat * mix(vec3(1.0), veil, 0.75) * (0.7 + 0.3 * clouds);
   // the nebulae: gas glowing in its own colour, twisted its own amount,
-  // whiter where it's thickest, with rifts of its own and the dust across it
+  // whiter where it's thickest, another colour out at its thin edge, bright
+  // threads where its fronts fold, with rifts of its own and the dust across it
   for (int i = 0; i < 3; i++) {
     float a = acos(clamp(dot(d, uNebDir[i]), -1.0, 1.0)) / uNebShape[i].x;
     float m = exp(-a * a);
@@ -232,9 +322,15 @@ void main() {
     float gas = fbm7(p + q * 1.8 * uNebShape[i].y);
     float rift = smoothstep(0.56, 0.8, fbm4(p * 1.9 + q * 2.0 + 17.0));
     float body = smoothstep(0.25, 0.9, gas * (0.55 + 0.9 * m)) * sqrt(m) * (1.0 - rift * 0.75);
-    vec3 tint = mix(uNebCol[i], vec3(dot(uNebCol[i], vec3(0.45))), body * body * 0.4);
-    col += (tint * body * 0.15 + uNebCol[i] * m * 0.01) * (1.0 - dust * 0.85);
+    float front = 1.0 - abs(2.0 * gas - 1.0);
+    front = front * front * front * front * sqrt(m) * (1.0 - rift);
+    vec3 edge = mix(uNebCol[i].gbr, vec3(0.3, 0.62, 1.0) * dot(uNebCol[i], vec3(0.5)), 0.5);
+    vec3 tint = mix(edge, uNebCol[i], smoothstep(0.04, 0.42, body));
+    tint = mix(tint, vec3(dot(uNebCol[i], vec3(0.6))), body * body * 0.45);
+    col += (tint * body * 0.2 + mix(uNebCol[i], edge, 0.4) * front * 0.055 + uNebCol[i] * m * 0.01) * (1.0 - dust * 0.85);
   }
+  // the far galaxies, where the disc and its dust aren't in the way
+  col += deepField(d) * (1.0 - band) * (1.0 - dust * 0.7);
   // and the dark between
   col += vec3(0.0035, 0.005, 0.011);
   // the game's own star field under it all (equirectangular: u round the
@@ -244,6 +340,11 @@ void main() {
     vec2 uv = vec2(atan(d.z, d.x) * 0.15915494 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.31830989 + 0.5);
     col += textureLod(uPano, uv, 0.0).rgb;
   }
+  // the cube holds no more than 1: what's brighter is eased under it whole,
+  // its colour kept (cut a channel at a time, the core's gold went green
+  // where its red was the first to hit the top)
+  float top = max(col.r, max(col.g, col.b));
+  if (top > 0.7) col *= (0.7 + 0.3 * (1.0 - exp(-(top - 0.7) / 0.3))) / top;
   // half a step of the cube's 8 bits either way before they round it, so
   // its long faint gradients come out smooth, not in steps
   float n = hash3(vec3(gl_FragCoord.xy, uSeed + 7.0)) - 0.5;
@@ -257,18 +358,31 @@ attribute float aSize;
 attribute vec3 aColor;
 uniform float uDpr;
 varying vec3 vColor;
+varying float vBig;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  gl_PointSize = clamp(aSize * uDpr, 1.0, 5.0 * uDpr);
-  vColor = aColor;
+  // the few biggest are the near, bright ones: drawn hotter (over the
+  // bloom's line, so the lens glints on them) on a wider sprite, which
+  // their halo and their spikes need; the rest as they were
+  float big = smoothstep(2.3, 3.4, aSize);
+  gl_PointSize = clamp(aSize * uDpr, 1.0, 5.0 * uDpr) * (1.0 + 2.2 * big);
+  // (their tints told apart: the blue ones bluer, the gold ones more gold)
+  float l = dot(aColor, vec3(0.3333));
+  vColor = max(mix(vec3(l), aColor, 1.7), 0.0) * (1.0 + 1.6 * big);
+  vBig = big;
   vec4 p = projectionMatrix * mv;
   gl_Position = vec4(p.xy, p.w * 0.99999, p.w);
 }`;
 const STAR_FRAG = /* glsl */ `
 varying vec3 vColor;
+varying float vBig;
 void main() {
-  float d = length(gl_PointCoord - 0.5);
-  gl_FragColor = vec4(vColor * smoothstep(0.5, 0.1, d), 1.0);
+  vec2 q = (gl_PointCoord - 0.5) * (1.0 + 2.2 * vBig); // (the sprite's wider: its core is the size it was)
+  float d = length(q);
+  float core = smoothstep(0.5, 0.1, d);
+  float halo = exp(-d * 3.2) * 0.22 * vBig;
+  float spikes = (exp(-abs(q.x) * 26.0) + exp(-abs(q.y) * 26.0)) * exp(-d * 2.4) * 0.5 * vBig;
+  gl_FragColor = vec4(vColor * (core + (halo + spikes) * smoothstep(1.6, 1.1, d)), 1.0);
   #include <colorspace_fragment>
 }`;
 

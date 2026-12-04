@@ -22,15 +22,19 @@ const fakes = ({ sees = false, near = [] } = {}) => {
   const traffic = { ships: near, near: (p, r) => traffic.ships.filter((n) => Math.abs(n.at - p.x) <= r) };
   return { hunters, traffic };
 };
+// (`where.at`: the sector the ship's in, as the scene's jurisdiction.js says it; none: the Core)
 const make = (over = {}) => {
   const wanted = createWanted();
   wanted.side('starwars');
   const { hunters, traffic } = fakes(over);
   const said = [];
   const sent = [];
-  const law = createLaw({ wanted, hunters, traffic, side: () => SIDES.starwars, difficulty: () => ({ skill: over.skill ?? 'regular', search: 1, pace: 1 }), bounty: (tier) => sent.push(tier), say: (e) => said.push(e) });
-  return { law, wanted, hunters, traffic, said, sent };
+  const where = { at: null };
+  const law = createLaw({ wanted, hunters, traffic, side: () => SIDES.starwars, place: () => where.at, difficulty: () => ({ skill: over.skill ?? 'regular', search: 1, pace: 1 }), bounty: (tier) => sent.push(tier), say: (e) => said.push(e) });
+  return { law, wanted, hunters, traffic, said, sent, where };
 };
+const NEXT = { key: 'E:1,0', cube: [1, 0, 0] };
+const FAR = { key: 'E:8,3', cube: [8, 0, 3] };
 const run = (law, seconds, s = ship(), dt = 0.1) => {
   for (let t = 0; t < seconds; t += dt) law.step(dt, s);
 };
@@ -77,18 +81,24 @@ describe('the law on the map', () => {
     expect(alone.said).toEqual([]);
   });
 
-  it('counts a cop shot down, and nobody else', () => {
+  it('counts one of the police shot down, and nobody else: a fight you did not start is no crime', () => {
     const { law, wanted } = make();
-    expect(law.killed('weequay', ship())).toBe(false);
+    // the pirates, the bounty hunters, and the law's own fighters the director sent for you
+    for (const faction of ['weequay', 'hunters', 'empire', 'navy', null]) {
+      expect(law.killed(faction, ship())).toBe(false);
+      law.crime('killHunter', ship());
+    }
+    law.crime('capitalHurt', ship());
     expect(wanted.stars).toBe(0);
+    expect(wanted.bounty).toBe(0);
     expect(law.killed('isb', ship())).toBe(true);
-    expect(law.killed('empire', ship())).toBe(true);
-    expect(wanted.stars).toBeGreaterThan(0);
+    expect(wanted.stars).toBe(CRIMES.killCop.stars);
+    expect(wanted.bounty).toBe(CRIMES.killCop.bounty);
   });
 
   it('sends the police by stars, better with more of them, and no more than the response allows', () => {
     const { law, wanted, hunters } = make({ sees: true });
-    law.crime('killPatrol', ship()); // two stars
+    law.crime('killCivil', ship()); // two stars
     run(law, 0.2);
     expect(hunters.packs).toHaveLength(1);
     const first = hunters.packs[0];
@@ -110,7 +120,7 @@ describe('the law on the map', () => {
 
   it('loses you out of its sight, and the police leave once it has', () => {
     const { law, wanted, hunters, said } = make({ sees: true });
-    law.crime('killPatrol', ship());
+    law.crime('killCivil', ship());
     run(law, 1);
     hunters.seeing = false;
     run(law, LOSE_SIGHT + SEARCH[2] + 1);
@@ -167,6 +177,71 @@ describe('the law on the map', () => {
     took = 0;
     law.arrive(rich);
     expect(took).toBe(0);
+  });
+
+  it('leaves the police behind at the sector’s line, and the bounty with them', () => {
+    const { law, wanted, hunters, said, sent, where } = make({ sees: true });
+    law.crime('killCivil', ship());
+    run(law, 1);
+    expect(hunters.strength('isb')).toBeGreaterThan(0);
+    const owed = wanted.bounty;
+    where.at = FAR;
+    run(law, 0.2);
+    expect(wanted.stars).toBe(0);
+    expect(wanted.bounty).toBe(0);
+    expect(hunters.left).toContain('isb');
+    expect(said.map((e) => e.type)).toContain('escaped');
+    expect(law.busy).toBe(false);
+    expect(law.known).toBe(false);
+    // nobody out here knows you: no police, no bounty hunters, however long you stay
+    const packs = hunters.packs.length;
+    hunters.seeing = false;
+    run(law, 400);
+    expect(hunters.packs.length).toBe(packs);
+    expect(sent).toEqual([]);
+    // back where it's posted, it's known again
+    where.at = null;
+    run(law, 0.2);
+    expect(wanted.bounty).toBe(owed);
+    expect(law.known).toBe(true);
+    expect(said.at(-1)).toMatchObject({ type: 'entered', bounty: owed });
+  });
+
+  it('knows you by a bounty heard where you are, and not by one that is not', () => {
+    const { law, wanted, where } = make();
+    law.crime('shotLaw', ship());
+    law.down();
+    where.at = NEXT;
+    law.crime('busted', ship()); // (a scan, or a patrol going past: nothing on you here)
+    expect(wanted.stars).toBe(0);
+    where.at = null;
+    law.crime('busted', ship());
+    expect(wanted.stars).toBe(1);
+  });
+
+  it('takes what the wallet has of the bounty when you go down with the law on you', () => {
+    const { law, wanted, said } = make({ sees: true });
+    law.crime('killCivil', ship());
+    const owed = wanted.bounty;
+    let took = 0;
+    law.down({ credits: 100, spend: (n) => ((took += n), true) });
+    expect(took).toBe(100);
+    expect(wanted.stars).toBe(0);
+    expect(wanted.bounty).toBe(owed - 100);
+    expect(said.at(-1)).toEqual({ type: 'fined', amount: 100, left: owed - 100 });
+    // shot down by anyone with no stars on you: nothing taken
+    law.down({ credits: 5000, spend: (n) => ((took += n), true) });
+    expect(took).toBe(100);
+    // and never more than is owed
+    law.crime('shotLaw', ship());
+    const now = wanted.bounty;
+    law.down({ credits: 5000.9, spend: (n) => ((took += n), true) });
+    expect(took).toBe(100 + now);
+    expect(wanted.bounty).toBe(0);
+    // an empty wallet: the bounty stands
+    law.crime('shotLaw', ship());
+    law.down({ credits: 0, spend: () => true });
+    expect(wanted.bounty).toBe(CRIMES.shotLaw.bounty);
   });
 
   it('flies the police a tier better per the response, never past the best', () => {

@@ -16,7 +16,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { dot, float, max, mix, smoothstep, texture, uv, vec3 } from 'three/tsl';
-import { fileOf, tierFor } from './heroes';
+import { HEROES, fileOf, tierFor } from './heroes';
+import { wear } from '../../../lib/three/coreNodes';
+import { loadScan } from '../../../lib/three/scansNodes';
 import { placeById } from '../rules/places';
 import { partById } from './castle/plan';
 import { STATION_MODELS } from './grounds/station';
@@ -24,6 +26,12 @@ import { towersAt } from './grounds/pitch';
 
 const at = (id) => placeById(id).at;
 const E = Math.PI / 2;
+// (a one-texel picture: what a worn scan reads until its maps are in)
+const blank = (r, g = r, b = r) => {
+  const t = new THREE.DataTexture(Uint8Array.from([r, g, b, 255]), 1, 1);
+  t.needsUpdate = true;
+  return t;
+};
 
 // a ring of `n` stones round `at`, `r` metres out, each its own turn, height
 // and lean, from a seed (so the circle is the same at every visit)
@@ -188,6 +196,28 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
     return o.matrix;
   };
   const made = [];
+  // A bare model (its shape only, world/heroes.js’s `bare`) painted as its note says: the ground’s scan
+  // of its `paint` role worn over it by world position, so each of a ring of stones is its own rock and
+  // no tile shows. It wore its one flat colour and nothing else, and a ring of stones close to read as
+  // dark cut-outs on the grass. The scans are the ones the ground and the Willow’s bark already hold
+  // (one cache, lib/three/coreNodes): no byte more. On low its flat colour, as before.
+  const painted = new Map(); // model → its material
+  const paintOf = (name, material) => {
+    const spec = HEROES[name];
+    if (low || !spec?.bare || !spec.paint) return material;
+    if (painted.has(name)) return painted.get(name);
+    const [r, g, b] = spec.bare;
+    const STAND = { map: blank(146), normalMap: blank(128, 128, 255) };
+    const m = wear(new MeshStandardNodeMaterial({ color: new THREE.Color(r, g, b), roughness: 0.95, metalness: 0 }), STAND, { metres: spec.paint.metres, strength: 0.95, normal: 1, mean: 0.78 });
+    loadScan(spec.paint.role).then((got) => {
+      const u = m.userData.core;
+      if (!got || !u || gone) return;
+      u.uCoreMap.value = got.map;
+      if (got.normalMap) u.uCoreNormal.value = got.normalMap;
+    });
+    painted.set(name, m);
+    return m;
+  };
   const dress = (m, { cast = true, mirror = true } = {}) => {
     m.castShadow = shadows && cast;
     m.receiveShadow = shadows;
@@ -205,6 +235,7 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
       .then((got) => {
         if (gone || !got[0]?.scene) return;
         const flat = got.map((g) => (g?.scene ? flatten(g.scene) : null));
+        for (const f of flat) for (const part of f ?? []) part.material = paintOf(name, part.material);
         // (a glasshouse’s panes are seen through)
         if (mine[0].glass) for (const f of flat) for (const part of f ?? []) part.material = glazed(part.material);
         for (const f of flat) for (const part of f ?? []) made.push(part.geometry);
@@ -258,7 +289,10 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
       .then((gltf) => {
         if (gone || !gltf?.scene) return;
         const flat = flatten(gltf.scene);
-        for (const part of flat) made.push(part.geometry);
+        for (const part of flat) {
+          made.push(part.geometry);
+          part.material = paintOf(name, part.material);
+        }
         for (const { p, lod } of stood.filter((q) => q.name === name)) {
           const o = new THREE.Group();
           for (const { geometry, material } of flat) o.add(dress(new THREE.Mesh(geometry, p.glass ? glazed(material) : material), { cast: true, mirror: false }));
@@ -299,6 +333,7 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
       gone = true;
       // (the merged geometry is this file’s; the models’ materials are the loader’s, shared)
       for (const g of made) g.dispose();
+      for (const m of painted.values()) m.dispose();
       group.removeFromParent();
     },
   };

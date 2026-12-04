@@ -10,7 +10,7 @@ import Comms from '../components/universe/Comms';
 import Online from '../components/universe/online/Online';
 import { useOnline } from '../components/universe/online/useOnline';
 import EarnNote from '../components/universe/EarnNote';
-import { useEarn } from '../components/universe/useEarn';
+import { usePay } from '../components/universe/useEarn';
 import { FIRST, parseSystem, systemById } from '../components/galaxy/systems';
 import '../components/galaxy/wilds'; // (the uncharted systems: their ids are ones parseSystem knows, the URL's and the last one's)
 import { SITES, canLand } from '../components/galaxy/surface/sites';
@@ -52,6 +52,7 @@ import { useSkills } from '../components/hangar/skills/useSkills';
 import FlightMenu from '../components/universe/menu/FlightMenu';
 import { useFlightMenu, useFlightMode } from '../components/universe/menu/useFlightMenu';
 import { flightQuiet } from '../components/universe/menu/dress';
+import LookPrompt from '../components/universe/menu/LookPrompt';
 import { useControls } from '../components/universe/useControls';
 // a bump's and a crash's thud, by the hit law (lib/impact.js)
 const knockLaw = createImpacts();
@@ -142,7 +143,7 @@ export default function Galaxy() {
     return () => clearInterval(t);
   }, [asked, askedSide, current, setQuery]);
   // the wallet (economy.js): the war's points and wins pay into it, and an alliance made
-  const { pay, note: earned } = useEarn({ client: online.client });
+  const { pay, notes: earned } = usePay({ client: online.client });
   // the ship as it's fitted in the universe map's hangar: its paint and parts
   const { unlocked, unlock } = useAchievements();
   // the oath (allegiance.js): which war you fight in and the side you swore
@@ -279,11 +280,12 @@ export default function Galaxy() {
     setTucked(on);
     local.set(PANEL_KEY, on ? 'tucked' : 'open');
   };
-  // the quiet HUD (docs/superpowers/specs/2026-11-18-quiet-hud-design.md), as on the universe map: flying in the drawn galaxy, the
-  // side panel, the site's nav, the corner's tools and the keys card go, and the flight menu (Esc) has them
+  // the quiet HUD (docs/superpowers/specs/2026-11-18-quiet-hud-design.md), as on the universe map: in the drawn galaxy, a ship
+  // flying or the camera looking round, the side panel, the site's nav, the corner's tools and the keys card go, and the flight
+  // menu (Esc) has them; with no ship, the camera's line at the foot (LookPrompt) has the panel's course and its ships
   // (from the loading on, menu/dress.js's flightQuiet: the panel and the nav were up over "Plotting a course" and went as the galaxy came)
   const [drawn, setDrawn] = useState('loading'); // (how far the 3D has got: GalaxyView's onLive)
-  const quiet = flightQuiet(ship, drawn);
+  const quiet = flightQuiet(drawn);
   const [controls, setControls] = useControls();
   const menuOk = quiet && !leaving && !choosing && !mapOpen && !jumping && !intro && !yard;
   const menu = useFlightMenu({ enabled: menuOk });
@@ -668,7 +670,7 @@ export default function Galaxy() {
         course={course}
       />
       {crew && <Comms control={comms} crew={galaxyCrew(crew)} reduced={reduced} />}
-      <EarnNote note={yardNote ?? earned} />
+      <EarnNote note={yardNote} notes={earned} />
       {ship && !leaving && !quiet && (
         <Suspense fallback={null}>
           <HangarPanel
@@ -730,13 +732,14 @@ export default function Galaxy() {
           onApply={applyDraft}
           onSell={sellPart}
           onShip={pickShip}
+          paused={!online.on}
           online={online}
-          onOnline={() => window.dispatchEvent(new CustomEvent('tp:pilot'))}
           // (a touch screen's: the view isn't a thumb button while flying, the menu's Settings tab has it)
           acts={[{ label: 'Change view', note: 'the cockpit, or behind the ship', run: () => view.current.seat?.() }]}
         />
       )}
       {!quiet && galaxyPanel(false)}
+      {quiet && !ship && !leaving && !choosing && !jumping && !intro && !mapOpen && <LookPrompt where="galaxy" onAct={(id) => (id === 'map' ? setMapOpen(true) : id === 'ship' && openShip('overview'))} />}
       {mapOpen && <HoloMap holo={holo} current={current} online={online} onJump={jumpTo} onCourse={setCourse} course={course} onClose={() => setMapOpen(false)} onLeave={() => leave('/universe/starwars', { jump: true })} oath={oath} oaths={oathKept.oaths} suggested={suggested} onSwear={onSwear} onTheatre={onTheatre} />}
       {intro && (
         <GalaxyIntro

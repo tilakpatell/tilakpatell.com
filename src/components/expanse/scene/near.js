@@ -1,5 +1,5 @@
 // The nearest generated systems, built whole: the star, a ball of its own
-// light that lights what's near it; its planets on their orbits on the
+// light that boils (lib/three/starSurface.js) and lights what's near it; its planets on their orbits on the
 // shared clock (orbits.js), each lit from it; their moons; a ring for each
 // ring band. Built when the camera comes inside a system's build reach (its
 // reach and AHEAD of its biggest body's radius more, so no planet of a system
@@ -23,6 +23,7 @@
 //   stars() → [{ id, at, r, colour, strength, reach }] (one array, reused),
 //   solids() → [{ id, at, r, reach }] (one array, its rows' `at` moved in place),
 //   setStep(step): the pace's quality step, 0 to 3: fewer octaves on the ground,
+//   make(look, opts) → a body, built and dressed as a planet's is (rogues.js builds its worlds with it),
 //   dispose() }
 
 import * as THREE from 'three';
@@ -30,10 +31,10 @@ import { FAMILIES as SHADER_FAMILIES, buildBody } from '../../galaxy/bodies';
 
 // (the body shader's families, its slots and params: what a planet's own look fills)
 export { SHADER_FAMILIES };
-import { hot } from '../../../lib/three/canvasTexture';
 import { companionAt, companionsOf } from '../gen/companions';
 import { moonAt, orbitAt } from '../gen/orbits';
 import { moonRowOf, planetLook, planetRowOf } from '../../../lib/space/planetLook';
+import { createStarMaterial, starSeed, starTime } from '../../../lib/three/starSurface';
 
 // (the fixed looks generated planets wore before each had its own, planetLook.js: still the
 // galaxy looks a type is nearest, for anything that names one)
@@ -56,7 +57,7 @@ export const buildReach = (s) => {
   for (const p of s.planets) most = Math.max(most, p.radius);
   return s.reach + AHEAD * most;
 };
-const STAR_GLOW = 3; // (over the bloom's threshold: a star is the brightest thing near it)
+const STAR_GLOW = 3; // (over the bloom's threshold: a star is the brightest thing near it; its surface is lib/three/starSurface.js's)
 
 const BALL = new THREE.SphereGeometry(1, 32, 20); // (shared, never disposed)
 
@@ -129,7 +130,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     const g = new THREE.Group();
     g.name = `system:${s.id}`;
     group.add(g);
-    const starMat = new THREE.MeshBasicMaterial({ color: hot(s.star.color, STAR_GLOW), toneMapped: false });
+    const starMat = createStarMaterial({ colour: s.star.color, seed: starSeed(s.id), glow: STAR_GLOW });
     const star = new THREE.Mesh(BALL, starMat);
     star.name = `star:${s.id}`;
     star.position.set(...s.at);
@@ -139,10 +140,10 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     show(star, sys);
     sys.entry = { id: s.id, at: s.at, r: s.star.size, colour: s.star.color, strength: STAR_STRENGTH[s.star.class] ?? 0.7, reach: s.reach * 3 };
     sys.solids.push({ id: s.id, at: s.at, r: s.star.size, reach: s.star.size * 1.2 });
-    // (a binary's or trinary's companions, lane 4a's: a ball each, the disc's size and colour, so
+    // (a binary's or trinary's companions, lane 4a's: a star each, the disc's size and colour, so
     // the disc gives way to one like it; made with the star, in its group, so readied with it)
     sys.companions = companionsOf(s).map((c) => {
-      const mat = new THREE.MeshBasicMaterial({ color: hot(c.color, STAR_GLOW), toneMapped: false });
+      const mat = createStarMaterial({ colour: c.color, seed: starSeed(`${s.id}:c${c.k}`), glow: STAR_GLOW });
       const ball = new THREE.Mesh(BALL, mat);
       ball.name = `companion:${s.id}:${c.k}`;
       ball.scale.setScalar(c.size);
@@ -261,7 +262,11 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           b.body.setSuns(sun);
           b.body.update(t, camera, dt);
         }
+        // (the stars boil on the orbits' clock: it stands still where the visitor asked for less motion)
+        const boil = starTime(t);
+        sys.starMat.uniforms.uTime.value = boil;
         for (const k of sys.companions) {
+          k.mat.uniforms.uTime.value = boil;
           const at = companionAt(k.c, s, t);
           k.ball.position.set(at[0], at[1], at[2]);
           k.solid.at[0] = at[0];
@@ -277,6 +282,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
       }
     },
     built: () => ids,
+    make,
     stars: () => starList,
     solids: () => solidList,
     setStep(k) {

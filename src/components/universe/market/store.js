@@ -12,7 +12,11 @@
 //   (n sold +, bought −), empty(id, t), isEmpty(id, t), salvage(id),
 //   salvaged(id), shock(stationId, good, mul, until), shockOf(stationId, good,
 //   t), pod() → the cargo pod or null, setPod(pod | null), know(station, t),
-//   known() → [station] (newest first), jobs() → [job] (contracts.js's, the
+//   known() → [station] (newest first), wearOf(crew) → 0…1, setWear(crew, w,
+//   { quiet }) (ships/repairs.js's hull wear, kept beside the hold; quiet:
+//   saved but not told), insuredOf(crew) →
+//   credits, insure(crew, worth), claim(crew) → the worth insured, cleared
+//   (sinks.js's: the hold insured at a dock, claimed when shot down), jobs() → [job] (contracts.js's, the
 //   deliveries taken on), addJob(job), dropJob(id), changed(), on(fn) → off, flush() }
 //   (the pod: signatures/pod.js's, one at a time, kept in tp-market)
 // SHIPS_KEY, MARKET_KEY, EMPTY_FOR (ms a field stays empty), KEEP (the most of each kept),
@@ -43,6 +47,10 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
   const raw = isObject(saves?.get(MARKET_KEY, null)) ? saves.get(MARKET_KEY, null) : {};
   const holds = {};
   for (const [crew, s] of Object.entries(ships)) if (isObject(s)) holds[crew] = readHold(s.hold);
+  const wear = {};
+  for (const [crew, s] of Object.entries(ships)) if (isObject(s) && Number.isFinite(s.wear) && s.wear > 0) wear[crew] = Math.min(1, s.wear);
+  const insured = {};
+  for (const [crew, s] of Object.entries(ships)) if (isObject(s) && Number.isFinite(s.insured) && s.insured > 0) insured[crew] = Math.floor(s.insured);
   const yours = {};
   for (const [k, e] of Object.entries(isObject(raw.yours) ? raw.yours : {})) if (isObject(e) && Number.isFinite(e.n) && Number.isFinite(e.t)) yours[k] = { n: e.n, t: e.t };
   const emptied = {};
@@ -82,17 +90,19 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
 
   const write = () => {
     pending = null;
-    saves?.set(SHIPS_KEY, Object.fromEntries(Object.entries(holds).map(([crew, lots]) => [crew, { hold: lots.map((l) => ({ ...l, from: { ...l.from } })) }])));
+    const crews = new Set([...Object.keys(holds), ...Object.keys(wear), ...Object.keys(insured)]);
+    saves?.set(SHIPS_KEY, Object.fromEntries([...crews].map((crew) => [crew, { hold: (holds[crew] ?? []).map((l) => ({ ...l, from: { ...l.from } })), ...(wear[crew] > 0 ? { wear: wear[crew] } : {}), ...(insured[crew] > 0 ? { insured: insured[crew] } : {}) }])));
     saves?.set(MARKET_KEY, { yours: keepLast(yours, KEEP), emptied: keepLast(emptied, KEEP), salvaged: [...salvagedSet].slice(-KEEP), pod, known: keepLast(known, KNOWN_KEEP), jobs });
   };
-  const changed = () => {
+  // (saved a moment later; told to the listeners unless quiet)
+  const changed = ({ quiet = false } = {}) => {
     if (saves && pending === null) {
       // (a timer that runs at once, as a test's may, has written already: nothing's pending)
       let ran = false;
       const h = later(() => ((ran = true), write()), SAVE_AFTER);
       if (!ran) pending = h;
     }
-    for (const fn of listeners) fn();
+    if (!quiet) for (const fn of listeners) fn();
   };
   const lotsOf = (crew) => (holds[crew] ??= []);
   // a hold's ops that save what they change
@@ -153,6 +163,27 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
       const keep = keepLast(known, KNOWN_KEEP);
       for (const id of Object.keys(known)) if (!keep[id]) delete known[id];
       changed();
+    },
+    wearOf: (crew) => wear[crew] ?? 0,
+    setWear(crew, w, { quiet = false } = {}) {
+      const next = Number.isFinite(w) ? Math.min(1, Math.max(0, w)) : 0;
+      if (next === (wear[crew] ?? 0)) return;
+      if (next > 0) wear[crew] = next;
+      else delete wear[crew];
+      changed({ quiet });
+    },
+    insuredOf: (crew) => insured[crew] ?? 0,
+    insure(crew, worth) {
+      if (!Number.isFinite(worth) || worth <= 0) return;
+      insured[crew] = Math.floor(worth);
+      changed();
+    },
+    claim(crew) {
+      const was = insured[crew] ?? 0;
+      if (!was) return 0;
+      delete insured[crew];
+      changed();
+      return was;
     },
     jobs: () => jobs.map((j) => ({ ...j })),
     addJob(job) {

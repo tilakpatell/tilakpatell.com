@@ -35,8 +35,17 @@ export const TABLES = [
 ];
 
 // the staff, left to right along the high table as the hall sees it; the
-// Headmaster’s gold chair in the middle
-export const STAFF = ['sprout', 'flitwick', 'snape', 'dumbledore', 'mcgonagall', 'hagrid', 'hooch', 'pince'];
+// Headmaster’s gold chair in the middle (Trelawney comes down for supper only,
+// and Binns not at all: neither is kept a chair)
+export const STAFF = ['burbage', 'vector', 'sprout', 'flitwick', 'lupin', 'snape', 'dumbledore', 'mcgonagall', 'sinistra', 'hagrid', 'hooch', 'pince', 'babbling', 'pomfrey'];
+// (m between the chairs: as wide as the table lets them, at most 1.9)
+const SPACING = Math.min(1.9, 15.6 / (STAFF.length - 1));
+
+// The high table’s top over the dais, and how far over it a seated teacher’s shoulders must stand to read as
+// someone sat at it (not a head on its edge). seatLift: how far a figure sat at the dais’ floor is raised,
+// on books or a cushion, for its shoulders, sat, at `shoulder` m over the dais, to clear it.
+export const HIGH_TABLE = { top: 0.8, clear: 0.5, seat: 0.48 };
+export const seatLift = (shoulder) => (Number.isFinite(shoulder) ? Math.max(0, Math.round((HIGH_TABLE.top + HIGH_TABLE.clear - shoulder) * 1000) / 1000) : 0);
 
 const CANDLES = { low: 100, mid: 220, high: 420, ultra: 520 };
 
@@ -53,7 +62,7 @@ export function hallPlan({ tier = 'high' } = {}) {
     for (let i = 0; i < n; i++) seats.push({ house: b.house, at: [b.x, bench.top, b.z0 + 0.3 + (i + 0.5) * HALL.seat], yaw: b.side < 0 ? Math.PI / 2 : -Math.PI / 2, side: b.side, i });
   }
   const staffZ = -24.6;
-  const staff = STAFF.map((who, i) => ({ who, at: [(i - (STAFF.length - 1) / 2) * 1.9, dais.height + 0.46, staffZ - 0.75], yaw: 0, gold: who === 'dumbledore' }));
+  const staff = STAFF.map((who, i) => ({ who, at: [(i - (STAFF.length - 1) / 2) * SPACING, dais.height + 0.46, staffZ - 0.75], yaw: 0, gold: who === 'dumbledore' }));
   // the dais’ steps: from the floor at z −19.8 up to the dais at −21
   const stepRun = 1.2;
   const floorAt = (x, z) => {

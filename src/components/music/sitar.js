@@ -19,7 +19,7 @@
 
 import { audioContext, prefetch } from '../../lib/audio';
 import { decode, mix } from './room';
-import { getTuning, isRaga, onTuning, ragaOf, sa } from './tuning';
+import { OPEN_STRING, SITAR_NECK, getTuning, isRaga, onTuning, ragaOf, sa } from './tuning';
 import { SITAR_VARIANTS } from './sitarSamples';
 import { CHIKARI, chikariLevel, chikariPlan, chikariSpeed, parsePhrase, sampleFor, sitarSaFor, tarabHz } from './sitarRules';
 import { jawariString } from './strings';
@@ -59,8 +59,8 @@ export function warm(lo = 0.9, hi = 2.1) {
   for (let r = lo; r <= hi * 1.001; r *= 2 ** (1 / 12)) wanted.add(sampleFor(r * s).variant);
   return Promise.all([...wanted].map((i) => loadVariant(i).catch(() => null)));
 }
-// The whole neck, from mandra Pa to taar Ga.
-export const warmNeck = () => warm(0.74, 2.51);
+// The whole neck, from the open main string (mandra Ma) to the last fret a sitar can take.
+export const warmNeck = () => warm(OPEN_STRING.ratio, SITAR_NECK.hi);
 
 // The buffer for a note, waiting for it if it must; a neighbour's if it can't load.
 async function bufferFor(ac, freq, stroke) {

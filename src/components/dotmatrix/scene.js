@@ -58,6 +58,7 @@ import { LEG, WALKER_STRIDE, boxEmote, createNotice, createStride, legAngle, ste
 import { sway } from '../../lib/three/gait';
 import { createFeel, feelGroups } from '../../lib/three/feel';
 import { createSpring, springGroups } from '../../lib/spring';
+import { easeView, eyesPose, hidden, mixPose } from '../../lib/viewMode';
 import { debugOn, debugPanel } from '../../lib/debugPanel';
 
 // a grey as it should look (0 black, 1 white), in the linear working space
@@ -119,6 +120,10 @@ const blockFace = (face, mark) =>
 const HURT_SHAKE = 0.5;
 const STOMP_SHAKE = 0.25;
 const SHAKE_OFFSET = 0.3;
+// (hand: the orbit camera's lens, and the one out of the hero's eyes (V):
+// how high they are over his feet, a wider view and a nearer near plane)
+const LENS = { fov: 36, near: 0.5 };
+const EYES = { up: 0.85, fov: 62, near: 0.12 };
 // his landing's squash, on a spring: kicked by how fast he came down, it
 // squashes and rings back through a little stretch; at a full jump's 8.9 m/s
 // it reaches the 16% the old sine had
@@ -1102,10 +1107,10 @@ export function createDotMatrix(canvas, { onLost } = {}) {
   renderer.setClearColor(0xffffff, 1);
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xffffff, 30, 74);
-  const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.5, 200);
+  const camera = new THREE.PerspectiveCamera(LENS.fov, 16 / 9, LENS.near, 200);
   // a knock of the camera on a hurt and a stomp (lib/three/feel: trauma²,
   // none under reduced motion)
-  const feel = createFeel({ baseFov: 36, offset: SHAKE_OFFSET });
+  const feel = createFeel({ baseFov: LENS.fov, offset: SHAKE_OFFSET });
   let panel = null; // behind ?debug: the feel's numbers, and what the page adds
   const rand = rng(1989);
 
@@ -1337,7 +1342,7 @@ export function createDotMatrix(canvas, { onLost } = {}) {
   const v3 = new THREE.Vector3();
   const one = new THREE.Vector3(1, 1, 1);
   const look = new THREE.Vector3();
-  const cam = { x: 0, y: 0, z: 0, ready: false };
+  const cam = { x: 0, y: 0, z: 0, ready: false, k: 0 };
   let idleT = 0;
   let air = 0; // 0 on the ground, 1 in a jump, eased
   const squash = createSpring(SQUASH); // + squashed, − stretched
@@ -1352,7 +1357,7 @@ export function createDotMatrix(canvas, { onLost } = {}) {
   const render = (state, ms = 16) => {
     if (disposed || gl.lost) return;
     const dt = Math.min(0.05, ms / 1000);
-    const { game, yaw = 0, dist = 12.5, pitch = 0.68, travellers = null } = state;
+    const { game, yaw = 0, dist = 12.5, pitch = 0.68, travellers = null, first = false } = state;
     const t = game.t;
     const h = game.hero;
     const now = performance.now() / 1000;
@@ -1403,7 +1408,8 @@ export function createDotMatrix(canvas, { onLost } = {}) {
     const land = squash.step(dt);
     hero.group.scale.set(1.15 * (1 + land / 2), 1.15 * Math.max(0.02, squeeze) * (1 - land), 1.15 * (1 + land / 2));
     if (fx.warp > 0) fx.warp = Math.max(0, fx.warp - dt / 0.45);
-    hero.group.visible = (game.hurt <= 0 || Math.floor(now * 14) % 2 === 0) && game.over <= 0 && squeeze > 0.03;
+    // (out of his own eyes, V, he isn't drawn: the blend the camera makes of it, below, a frame on)
+    hero.group.visible = (game.hurt <= 0 || Math.floor(now * 14) % 2 === 0) && game.over <= 0 && squeeze > 0.03 && !hidden(cam.k);
     const floor = floorAt(h.x, h.z, h.y + 0.05);
     blob.visible = hero.group.visible && floor > WATER;
     blob.position.set(h.x, floor + 0.03, h.z);
@@ -1421,6 +1427,22 @@ export function createDotMatrix(canvas, { onLost } = {}) {
     const far = dist * (camera.aspect < 1 ? 1 + (1 - camera.aspect) * 0.65 : 1);
     camera.position.set(cam.x + Math.sin(yaw) * Math.cos(pitch) * far, cam.y + Math.sin(pitch) * far, cam.z + Math.cos(yaw) * Math.cos(pitch) * far);
     look.set(cam.x, cam.y, cam.z);
+    // out of the hero's eyes (V, lib/viewMode): the blend from the orbit down
+    // to his head, looking level the way the orbit looks across him, through
+    // a wider lens that sees what's right beside him (the orbit's is long,
+    // and cuts off what's nearer than half a tile)
+    const was = cam.k;
+    cam.k = easeView(cam.k, Boolean(first), dt);
+    if (cam.k > 0) {
+      const at = mixPose({ pos: camera.position.toArray(), look: look.toArray() }, eyesPose([h.x, h.y + EYES.up, h.z], yaw + Math.PI, 0), cam.k);
+      camera.position.fromArray(at.pos);
+      look.fromArray(at.look);
+    }
+    if (cam.k !== was) {
+      feel.setBaseFov(LENS.fov + (EYES.fov - LENS.fov) * cam.k);
+      camera.near = cam.k > 0 ? EYES.near : LENS.near;
+      camera.updateProjectionMatrix();
+    }
     camera.lookAt(look);
     feel.update(dt, camera);
     sun.position.set(cam.x + SUN.x * 30, cam.y + SUN.y * 30, cam.z + SUN.z * 30);

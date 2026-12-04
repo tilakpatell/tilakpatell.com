@@ -20,8 +20,10 @@
 //   fast, said so, and on into its solid; a giant (gas, ringed, a gas rogue, or
 //   what the link won't land) or anything in a pocket universe turns the ship
 //   back out with its line (entry.js's turnBack); a rocky planet, moon or rogue,
-//   the dive (with no link, nothing). A rogue wears no map: it's the lattice's
-//   ball, and its own frame is the map's
+//   the dive (with no link, nothing). A rogue near is a body too (the expanse's
+//   rogues.js, dressed here like any other, its context the same { id, row,
+//   rogue, type }), read from the kept once it's drawn; till then, and for one
+//   past the few built, it's the ball the expanse lends, its frame the map's
 // The dive (ride, each frame till it ends) runs on the wall clock, so the
 // hand-off comes DIVE.hand seconds in at any frame rate: its beginning said
 // ({ type: 'land', what: 'begin' }), the ship down entry.js's divePath
@@ -197,6 +199,8 @@ export function createSceneLanding(deps = {}) {
     for (const t of things()) {
       const of = rogueOf(t);
       if (!of || !inAir(s, t.at[0], t.at[1], t.at[2], t.size)) continue;
+      // (a rogue built as a body is among the kept, above, with its body: the frame its map lies in)
+      if (kept.has(of.id) && balls.some((o) => o.id === of.id)) continue;
       let b = records.get(of);
       if (!b) records.set(of, (b = { id: of.id, at: t.at, r: t.size, of, body: null }));
       b.at = t.at;

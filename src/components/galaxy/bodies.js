@@ -29,6 +29,8 @@
 //   ORBIT_SKIN.fade once it's in (on update's step, the frame's, where it's
 //   given: the clock may stand still) and never giving way with distance; its
 //   clouds and air stay the look's. orbitIn(): how far it's in, 0…1.
+//   Its land wears a grain as fine as the pixel under the map's few hundred
+//   texels (bodySkin.js's SKIN_FINE).
 //   Without `orbit`, the shader and uniforms are exactly what they were
 
 import * as THREE from 'three';
@@ -517,10 +519,12 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
       uSkinMix: { value: 0 },
       uSkinK: { value: new THREE.Vector4(1, ORBIT_SKIN.normal, 1, ORBIT_SKIN.seas) },
       uSkinC: { value: new THREE.Vector4(1, 0, 0, 0) },
+      uSkinTexel: { value: new THREE.Vector2(0, 0) }, // (a texel in uv, once the map's in: its grain's jitter, bodySkin.js)
     });
     Promise.resolve(orbit.map)
       .then((map) => {
         if (!map || gone) return;
+        uniforms.uSkinTexel.value.set(1 / map.width, 1 / map.height);
         const colour = orbitTexture(skinBytes(map), map, THREE.SRGBColorSpace);
         orbitTex.push(colour);
         uniforms.uSkinColor.value = colour;
@@ -536,7 +540,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
   }
 
   const geo = new THREE.SphereGeometry(r, ws, hs);
-  const frag = surfaceFrag(L.family, FAMILIES[L.family].slots, { skin: painted || Boolean(orbit), glow: orbit?.glow ? ORBIT_SKIN.glow : null });
+  const frag = surfaceFrag(L.family, FAMILIES[L.family].slots, { skin: painted || Boolean(orbit), glow: orbit?.glow ? ORBIT_SKIN.glow : null, fine: Boolean(orbit) });
   const mat = new THREE.ShaderMaterial({ vertexShader: SURFACE_VERT, fragmentShader: frag, uniforms, defines });
   const surface = new THREE.Mesh(geo, mat);
   // (where its middle is as it's drawn, which a map drawn round the camera

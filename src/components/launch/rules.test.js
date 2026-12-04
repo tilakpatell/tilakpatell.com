@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVE_GRACE, FIRST_DRAW_WAIT, after, arrival, covers, escapeWay, readyLine, introNote, readPath, visitOf, wayLabel, waysIn } from './rules';
+import { ARRIVE_GRACE, FIRST_DRAW_WAIT, after, arrival, covers, escapeWay, mapAhead, readyLine, introNote, readPath, visitOf, wayLabel, waysIn } from './rules';
 import { FLY_BRIEF, cardsFor } from './cards';
 import { ASKED } from '../tour/brief';
 
@@ -18,6 +18,23 @@ describe('the launch', () => {
     expect(waysIn({ visit: 'back', start: 'universe' })).toEqual({ main: 'universe', second: 'intro', alt: 'classic' });
     expect(waysIn({ visit: 'back', start: null }).main).toBe('universe');
     expect(waysIn({ visit: 'back', start: 'home' })).toEqual({ main: 'classic', second: 'universe', alt: 'intro' });
+  });
+
+  it('fetches the map’s code ahead behind a welcome that leads to it, and on a link straight to the map', () => {
+    const back = waysIn({ visit: 'back', start: 'universe' });
+    const classic = waysIn({ visit: 'back', start: 'home' });
+    expect(mapAhead({ stage: 'welcome', ways: back })).toBe(true);
+    expect(mapAhead({ stage: 'welcome', ways: waysIn({ visit: 'first' }) })).toBe(true);
+    expect(mapAhead({ stage: 'welcome', ways: classic })).toBe(false);
+    // no launch: a shared link to a planet, with 3D on
+    expect(mapAhead({ stage: null, ways: back, path: '/universe/marvel', onMap: true, start: null, three: true })).toBe(true);
+    expect(mapAhead({ stage: null, ways: classic, path: '/universe/marvel', onMap: true, start: 'home', three: true })).toBe(true);
+    // (not where the map won't draw, nor on a page that isn't the map's, nor at a front door sent on to /home)
+    expect(mapAhead({ stage: null, ways: back, path: '/universe', onMap: true, start: null, three: false })).toBe(false);
+    expect(mapAhead({ stage: null, ways: back, path: '/projects', onMap: false, start: null, three: true })).toBe(false);
+    expect(mapAhead({ stage: null, ways: classic, path: '/', onMap: true, start: 'home', three: true })).toBe(false);
+    // (the later stages have had it already)
+    expect(mapAhead({ stage: 'cockpit', ways: back, path: '/', onMap: true, start: null, three: true })).toBe(false);
   });
 
   it('names every way in, for both visits', () => {
@@ -72,6 +89,7 @@ describe('the launch', () => {
   it('says how long the intro is, and sound only where it has any', () => {
     expect(introNote()).toMatch(/minute.*sound/);
     expect(introNote({ reduced: true })).not.toMatch(/sound/);
+    expect(introNote({ reduced: true })).not.toMatch(/minute/); // (the tour alone is a quarter of one)
   });
 
   it('opens the reading ways in on the classic site, and no other', () => {
@@ -85,8 +103,8 @@ describe('the launch', () => {
 describe('the quick tour’s cards', () => {
   const cards = cardsFor({ key: '⌘K' });
 
-  it('are five, each with a title and something to read on any screen', () => {
-    expect(cards).toHaveLength(5);
+  it('are three, each with a title and something to read on any screen', () => {
+    expect(cards).toHaveLength(3);
     for (const c of cards) {
       expect(c.title).toBeTruthy();
       expect(c.text || (c.rows?.length && c.touch)).toBeTruthy();
@@ -94,16 +112,21 @@ describe('the quick tour’s cards', () => {
     expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length);
   });
 
-  it('read in about half a minute, on a keyboard or a touch screen', () => {
+  it('read in about a quarter of a minute, on a keyboard or a touch screen', () => {
     const count = (touch) =>
       cards
         .flatMap((c) => [c.title, c.text, c.after, ...(touch && c.touch ? [c.touch] : (c.rows ?? []).map((r) => r.text))])
         .filter(Boolean)
         .join(' ')
         .split(/\s+/).length;
-    // (a reader's 200 to 250 a minute: under 45 s at the slower)
-    expect(count(false)).toBeLessThan(150);
-    expect(count(true)).toBeLessThan(150);
+    // (a reader's 200 to 250 a minute: under 25 s at the slower)
+    expect(count(false)).toBeLessThan(80);
+    expect(count(true)).toBeLessThan(80);
+  });
+
+  it('say what the site is, how to fly and how to find things, in that order', () => {
+    expect(cards.map((c) => c.id)).toEqual(['universe', 'fly', 'help']);
+    expect(cards[0].text).toMatch(/stations.*pages.*planets.*worlds/);
   });
 
   it('give the palette’s own shortcut', () => {

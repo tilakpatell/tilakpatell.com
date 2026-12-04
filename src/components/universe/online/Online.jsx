@@ -9,6 +9,7 @@ import { paintById } from '../paint';
 import Face from '../Faces';
 import { factionText, relation } from './relations';
 import { isMate } from './mates';
+import { partySays } from './partySays';
 import { openParty } from '../../../lib/palette';
 import { WORDS } from '../../../lib/words';
 import './online.css';
@@ -50,6 +51,13 @@ import './party.css';
 // while an invite or an unread line waits; the invites themselves, to accept
 // or turn down here; and the members online, first of all, in the ally green.
 // An invite counts on the corner's badge as an ally's ask does.
+//
+// The flight menu's Online tab (menu/OnlineTab.jsx) lists the same pilots in
+// the same rows: Pilots (the invites, your party, your allies, everyone
+// else) and Identity are exported for it, and the party's line is
+// partySays.js's, so a row reads and acts the same in the corner and in the
+// menu. `onGo` is the menu's: called once a row's Go or Fly to has set you
+// off, to shut it.
 
 const TONE = { join: 'join', ally: 'ally', kill: 'kill', info: 'info' };
 const WHERE_MS = 2000; // how often the roster looks again at where everyone on the map is
@@ -180,25 +188,6 @@ function Roster({ online, ship, floating, focus, onClose }) {
   const [record, setRecord] = useState(false); // your flight record, in the list's place
   const [name, setName] = useState(online.name ?? '');
   const id = useId();
-  const others = room.peers;
-  // your party first (those of it online), then your allies: those here, then those saved and away
-  const members = new Set((online.party?.party?.members ?? []).map((m) => m.id));
-  const inParty = (p) => !p.blocked && (p.mate === true || members.has(p.id));
-  const isAlly = (p) => p.ally === 'ally' && !p.blocked;
-  const mates = others.filter(inParty);
-  const allies = others.filter((p) => isAlly(p) && !inParty(p));
-  const rest = others.filter((p) => !isAlly(p) && !inParty(p));
-  const invites = online.party?.invites ?? [];
-  const away = room.away ?? [];
-  // (poses come in ten times a second, not as roster news: while anyone's
-  // out on the map, the regions they're in are read again now and then)
-  const [, tick] = useState(0);
-  const mapped = others.some((p) => p.where === UNIVERSE);
-  useEffect(() => {
-    if (!mapped) return undefined;
-    const t = setInterval(() => tick((n) => n + 1), WHERE_MS);
-    return () => clearInterval(t);
-  }, [mapped]);
   const rename = (e) => {
     e.preventDefault();
     setName(online.rename(name));
@@ -253,69 +242,10 @@ function Roster({ online, ship, floating, focus, onClose }) {
       ) : (
         <>
           <PartyLine online={online} />
-          {invites.length > 0 && (
-            <section className="universe-online-allies" aria-label="Party invites">
-              <p className="universe-online-label">Invites</p>
-              <ul className="universe-online-list">
-                {invites.map((inv) => (
-                  <li key={inv.from} className="universe-online-pilot" data-ally="">
-                    <span className="universe-online-face" aria-hidden="true" />
-                    <span className="universe-online-who">
-                      <span className="universe-online-name">
-                        <b>{inv.name}</b>
-                      </span>
-                      <span>asks you to their party</span>
-                    </span>
-                    <span className="universe-online-acts">
-                      <button type="button" className="universe-online-act" data-yes="" onClick={() => online.partyDo('accept', inv.from)} aria-label={`Join ${inv.name}’s party`}>
-                        Accept
-                      </button>
-                      <button type="button" className="universe-online-act" onClick={() => online.partyDo('decline', inv.from)} aria-label={`Turn down ${inv.name}’s invite`}>
-                        Decline
-                      </button>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {mates.length > 0 && (
-            <section className="universe-online-allies" aria-label="Your party">
-              <p className="universe-online-label">Your party</p>
-              <ul className="universe-online-list">
-                {mates.map((p) => (
-                  <Pilot key={p.id} p={p} online={online} ship={ship} mine={room.self?.factions ?? null} focus={focus === p.id} mate />
-                ))}
-              </ul>
-            </section>
-          )}
-          {(allies.length > 0 || away.length > 0) && (
-            <section className="universe-online-allies" aria-label="Allies">
-              <p className="universe-online-label">Allies</p>
-              <ul className="universe-online-list">
-                {allies.map((p) => (
-                  <Pilot key={p.id} p={p} online={online} ship={ship} mine={room.self?.factions ?? null} focus={focus === p.id} />
-                ))}
-                {away.map((a) => (
-                  <Away key={a.id} a={a} online={online} />
-                ))}
-              </ul>
-            </section>
-          )}
-          {!others.length ? (
-            <p className="universe-online-text">No one else is online right now. Anyone who opens the site and goes online shows up here, and on the map.</p>
-          ) : (
-            rest.length > 0 && (
-              <ul className="universe-online-list">
-                {rest.map((p) => (
-                  <Pilot key={p.id} p={p} online={online} ship={ship} mine={room.self?.factions ?? null} focus={focus === p.id} />
-                ))}
-              </ul>
-            )
-          )}
+          <Pilots online={online} ship={ship} focus={focus} />
         </>
       )}
-      {!floating && !ship && room.status === 'online' && <p className="universe-online-fine">Pick a ship in the panel to fly with them; till then you’re watching.</p>}
+      {!floating && !ship && room.status === 'online' && <p className="universe-online-fine">Pick a ship to fly with them; till then you’re watching.</p>}
       <label className="universe-online-check">
         <input type="checkbox" checked={online.pointers} onChange={(e) => online.showPointers(e.target.checked)} />
         Live pointers on pages, yours and theirs
@@ -329,16 +259,101 @@ function Roster({ online, ship, floating, focus, onClose }) {
   );
 }
 
-// Your party in a line (whose, and how many of it are online), and Party:
-// the dialog, with a dot while an invite or a line you haven't read waits
+// Who's online, in the order the card has always listed them: the invites to
+// a party, your party (those of it online), your allies (those here, then
+// those saved and away), then everyone else, or the line saying no one is.
+// The corner's card and the flight menu's Online tab both draw it.
+export function Pilots({ online, ship = null, focus = null, onGo = null }) {
+  const { room } = online;
+  const others = room.peers;
+  // your party first (those of it online), then your allies: those here, then those saved and away
+  const members = new Set((online.party?.party?.members ?? []).map((m) => m.id));
+  const inParty = (p) => !p.blocked && (p.mate === true || members.has(p.id));
+  const isAlly = (p) => p.ally === 'ally' && !p.blocked;
+  const mates = others.filter(inParty);
+  const allies = others.filter((p) => isAlly(p) && !inParty(p));
+  const rest = others.filter((p) => !isAlly(p) && !inParty(p));
+  const invites = online.party?.invites ?? [];
+  const away = room.away ?? [];
+  // (poses come in ten times a second, not as roster news: while anyone's
+  // out on the map, the regions they're in are read again now and then)
+  const [, tick] = useState(0);
+  const mapped = others.some((p) => p.where === UNIVERSE);
+  useEffect(() => {
+    if (!mapped) return undefined;
+    const t = setInterval(() => tick((n) => n + 1), WHERE_MS);
+    return () => clearInterval(t);
+  }, [mapped]);
+  return (
+    <>
+      {invites.length > 0 && (
+        <section className="universe-online-allies" aria-label="Party invites">
+          <p className="universe-online-label">Invites</p>
+          <ul className="universe-online-list">
+            {invites.map((inv) => (
+              <li key={inv.from} className="universe-online-pilot" data-ally="">
+                <span className="universe-online-face" aria-hidden="true" />
+                <span className="universe-online-who">
+                  <span className="universe-online-name">
+                    <b>{inv.name}</b>
+                  </span>
+                  <span>asks you to their party</span>
+                </span>
+                <span className="universe-online-acts">
+                  <button type="button" className="universe-online-act" data-yes="" onClick={() => online.partyDo('accept', inv.from)} aria-label={`Join ${inv.name}’s party`}>
+                    Accept
+                  </button>
+                  <button type="button" className="universe-online-act" onClick={() => online.partyDo('decline', inv.from)} aria-label={`Turn down ${inv.name}’s invite`}>
+                    Decline
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {mates.length > 0 && (
+        <section className="universe-online-allies" aria-label="Your party">
+          <p className="universe-online-label">Your party</p>
+          <ul className="universe-online-list">
+            {mates.map((p) => (
+              <Pilot key={p.id} p={p} online={online} ship={ship} mine={room.self?.factions ?? null} focus={focus === p.id} onGo={onGo} mate />
+            ))}
+          </ul>
+        </section>
+      )}
+      {(allies.length > 0 || away.length > 0) && (
+        <section className="universe-online-allies" aria-label="Allies">
+          <p className="universe-online-label">Allies</p>
+          <ul className="universe-online-list">
+            {allies.map((p) => (
+              <Pilot key={p.id} p={p} online={online} ship={ship} mine={room.self?.factions ?? null} focus={focus === p.id} onGo={onGo} />
+            ))}
+            {away.map((a) => (
+              <Away key={a.id} a={a} online={online} />
+            ))}
+          </ul>
+        </section>
+      )}
+      {!others.length ? (
+        <p className="universe-online-text">No one else is online right now. Anyone who opens the site and goes online shows up here, and on the map.</p>
+      ) : (
+        rest.length > 0 && (
+          <ul className="universe-online-list">
+            {rest.map((p) => (
+              <Pilot key={p.id} p={p} online={online} ship={ship} mine={room.self?.factions ?? null} focus={focus === p.id} onGo={onGo} />
+            ))}
+          </ul>
+        )
+      )}
+    </>
+  );
+}
+
+// Your party in a line, and Party: the dialog, with a dot while an invite or
+// a line you haven't read waits
 function PartyLine({ online }) {
-  const party = online.party?.party ?? null;
-  const invites = online.party?.invites?.length ?? 0;
-  const unread = online.unread ?? 0;
-  const lead = party?.members.find((m) => m.leader) ?? null;
-  const on = party ? party.members.filter((m) => m.present).length : 0;
-  const says = !party ? 'Not in a party' : `${lead?.you ? 'Your party' : `${lead?.name ?? 'Their'}’s party`} · ${on} of ${party.members.length} online`;
-  const waits = [invites && `${invites} ${invites === 1 ? 'invite' : 'invites'}`, unread && `${unread} unread`].filter(Boolean).join(', ');
+  const { says, waits } = partySays(online);
   return (
     <div className="universe-online-party">
       <span>{says}</span>
@@ -371,7 +386,7 @@ function Away({ a, online }) {
 }
 
 // Your key kept in this browser or not (identity.js), and a new one, asked once
-function Identity({ online }) {
+export function Identity({ online }) {
   const [asking, setAsking] = useState(false);
   const id = useId();
   return (
@@ -413,7 +428,7 @@ function Identity({ online }) {
   );
 }
 
-function Pilot({ p, online, ship, mine, focus, mate = false }) {
+function Pilot({ p, online, ship, mine, focus, mate = false, onGo = null }) {
   const navigate = useNavigate();
   const row = useRef(null);
   useEffect(() => {
@@ -433,6 +448,11 @@ function Pilot({ p, online, ship, mine, focus, mate = false }) {
   const goTo = () => {
     if (isFlight(p.where)) online.follow(p.id); // (and after them, once the ship's in there)
     navigate(p.where === UNIVERSE ? '/universe' : p.where);
+    onGo?.();
+  };
+  const fly = () => {
+    online.follow(p.id);
+    onGo?.();
   };
   const sides = factionText(p.factions);
   // (an ally or a mate in your party: the ally green, as their tag over the map has it)
@@ -467,7 +487,7 @@ function Pilot({ p, online, ship, mine, focus, mate = false }) {
               </button>
             )}
             {flyTo && (
-              <button type="button" className="universe-online-act" onClick={() => online.follow(p.id)} aria-label={`Fly to ${p.name}`}>
+              <button type="button" className="universe-online-act" onClick={fly} aria-label={`Fly to ${p.name}`}>
                 Fly to
               </button>
             )}
