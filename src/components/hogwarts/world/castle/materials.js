@@ -234,7 +234,19 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
         const rings = sin(p.x.add(p.z).mul(46).add(wander.mul(6))).mul(0.5).add(0.5);
         const fleck = hash13(floor(p.mul(vec3(140, 9, 140))), uniforms.uSeed);
         const k = float(0.78).add(rings.pow(3).mul(0.2)).add(streak.mul(0.14)).add(fleck.sub(0.5).mul(0.06));
-        return d.rgb.mul(k).mul(mix(float(1), float(0.7), uniforms.uWet));
+        // (a face that lies flat, a deck or the boarding under a roof, is boards along the part’s length, its x:
+        // each board a hand and a half wide and a shade of its own, a dark joint between, its grain run along
+        // it in fine streaks and the odd knot; the grain above was laid out for a door’s boards standing up)
+        const across = p.z.div(0.24);
+        const board = floor(across);
+        const joint = smoothstep(0.44, 0.49, fract(across).sub(0.5).abs());
+        const shade = hash13(vec3(board, 3.1, 7.7), uniforms.uSeed).sub(0.5).mul(0.24);
+        const along = noise(vec3(p.x.mul(0.9), board.mul(1.7), fract(across).mul(9)), uniforms.uSeed).mul(0.5).add(0.5);
+        const fine = noise(vec3(p.x.mul(2.2), board, p.z.mul(70)), uniforms.uSeed).mul(0.5).add(0.5);
+        const knot = smoothstep(0.82, 0.9, noise(vec3(p.x.mul(1.3), board.mul(5.3), 0.5), uniforms.uSeed).mul(0.5).add(0.5));
+        const plank = float(0.84).add(shade).add(along.mul(0.12)).add(fine.mul(0.1)).sub(knot.mul(0.25)).mul(float(1).sub(joint.mul(0.6)));
+        const flat = smoothstep(0.55, 0.85, abs(normalize(normalWorld).y));
+        return d.rgb.mul(mix(k, plank, flat)).mul(mix(float(1), float(0.7), uniforms.uWet));
       },
       'castle:timber',
       uniforms,
@@ -255,7 +267,6 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   // the windows: dark by day, warm at night, each on its own threshold
   // (glass is the glossiest thing on the castle: the sun or the moon a hard bright point in a pane at the
   // right angle, and the sky in it at a glancing one, below)
-  const glass = lambert({ color: 0xffffff }, { specular: vec3(0.85, 0.85, 0.85), shininess: float(160) });
   const aLit = attribute('aLit', 'float');
   // (each pane leaded in diamond quarries a little under a foot across, the cames dark in the light and against
   // it, each quarry’s old glass a shade of its own; and one window in four stained, its quarries jewel-coloured,
@@ -269,10 +280,18 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   const jewel = mix(mix(vec3(0.9, 0.18, 0.12), vec3(0.2, 0.35, 1.0), smoothstep(0.3, 0.36, quarry)), mix(vec3(0.25, 0.8, 0.3), vec3(1.0, 0.75, 0.2), smoothstep(0.8, 0.86, quarry)), smoothstep(0.55, 0.6, quarry));
   const tint = mix(vec3(1, 1, 1).mul(quarry.sub(0.5).mul(0.25).add(1)), jewel.mul(1.25), stained.mul(0.85));
   const leaded = scans ? float(1).sub(came.mul(0.85)) : float(1);
+  // (old glass is never flat: each quarry set a hair askew, so the sun glints in a few and never fills a pane)
+  const askew = vec2(hash13(vec3(floor(diag), 5.3), uniforms.uSeed), hash13(vec3(floor(diag), 9.1), uniforms.uSeed)).sub(0.5).mul(0.16);
+  const glitter = smoothstep(0.55, 0.8, hash13(vec3(floor(diag), aLit.mul(57).add(2.2)), uniforms.uSeed));
+  const glass = lambert({ color: 0xffffff }, { specular: vec3(0.9, 0.9, 0.9).mul(glitter).mul(leaded), shininess: float(160) });
+  if (scans)
+    onNormal(glass, (n) => normalize(n.add(vec3(askew, 0))), 'castle:glass:n', uniforms);
   if (scans)
     onColor(
       glass,
-      (d) => d.rgb.mul(mix(vec3(1, 1, 1), tint, 0.55)).mul(leaded),
+      // (by day lighter than the house’s darkest, a smoky green-grey, so the quarries and their lead read from
+      // across a court; at night the candle in it is what shows)
+      (d) => d.rgb.mul(mix(vec3(1, 1, 1), tint, 0.55)).mul(mix(float(2.4), float(1), uniforms.uNight)).mul(leaded),
       'castle:glass',
       uniforms,
     );
@@ -281,11 +300,14 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   const hue = mix(vec3(1.0, 0.42, 0.12), vec3(1.0, 0.62, 0.3), sin(aLit.mul(97.3)).mul(0.5).add(0.5));
   const flicker = sin(uniforms.uTime.mul(aLit.mul(3).add(1.3)).add(aLit.mul(41))).mul(0.06).add(0.94);
   const candle = hue.mul(on).mul(flicker).mul(2.6);
-  // (by day the sky in the glass at a glancing look, Schlick’s: a dark window from square on, pale off the side)
+  // (by day the sky in the glass, more at a glancing look, Schlick’s: a dark window from square on, pale off the side)
   const facing = abs(dot(normalize(normalView), positionViewDirection)).clamp(0, 1);
-  const glance = pow(float(1).sub(facing), 5).mul(0.6).add(0.03);
+  const glance = pow(float(1).sub(facing), 5).mul(0.55).add(0.1);
   const skyIn = house ? mix(house.uniforms.uLookFogLow, house.uniforms.uLookFogHigh, 0.6) : vec3(0.55, 0.65, 0.8);
-  const reflect = scans ? skyIn.mul(glance).mul(float(1).sub(on)).mul(0.32).mul(leaded) : vec3(0, 0, 0);
+  // (each quarry gives back a little more or less of the sky than the next, which is what shows a leaded
+  // window as leaded from thirty metres; the cames give back nothing)
+  const ripple = hash13(vec3(floor(diag), 1.9), uniforms.uSeed).mul(0.7).add(0.65);
+  const reflect = scans ? skyIn.mul(glance).mul(ripple).mul(float(1).sub(on)).mul(0.5).mul(leaded) : vec3(0, 0, 0);
   glass.emissiveNode = (scans ? candle.mul(tint).mul(leaded.mul(0.85).add(0.15)) : candle).add(reflect);
   // (and what a lit window throws on its own stone: the reveal and the sill that carry its threshold
   // warm with it, a part of the pane’s light; stone with none is 0)
