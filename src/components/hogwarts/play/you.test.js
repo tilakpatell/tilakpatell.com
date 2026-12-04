@@ -17,7 +17,7 @@ const stage = () => {
   camera.position.set(0, 1.45, 0);
   return { scene, camera, you: createYou({ rt: null, scene, camera }) };
 };
-const foot = { feet: [0, 0, 0], yaw: 0, speed: 2, world: flat };
+const foot = { feet: [0, 0, 0], yaw: 0, vx: 0, vz: -2, world: flat };
 
 describe('you, from behind', () => {
   it('opens behind you: the picture from back and above, the figure at your feet facing the way you look', () => {
