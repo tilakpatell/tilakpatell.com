@@ -70,6 +70,7 @@ import { EVENTS } from '../director';
 import { FAR, fightLabel, pickFightNode } from '../farFights';
 import { destinationById } from '../nav';
 import { regionAt } from '../regions';
+import { escortOf } from '../sides';
 import { SOLIDS } from '../ship';
 import { placeAt } from '../skirmish';
 import { createSkirmishes } from '../skirmishes';
@@ -127,7 +128,7 @@ export function createFarPlay(deps) {
     return near.length ? near : NODES;
   };
   const begin = (spot, side, out = null) => {
-    if (!skirmishes.start({ at: spot, heading: rand() * Math.PI * 2, ...side.skirmish })) return false;
+    if (!skirmishes.start({ at: spot, heading: rand() * Math.PI * 2, ...side.skirmish, escort: escortOf(side, rand) })) return false;
     const st = state();
     st.skirmishHelped = 0;
     st.skirmishFamily = side.id;

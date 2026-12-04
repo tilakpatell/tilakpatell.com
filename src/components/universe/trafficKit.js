@@ -25,6 +25,15 @@ export function compose(at = [0, 0, 0], rot = [0, 0, 0], scale = 1) {
 // its tips, for nothing at run time).
 export const part = (g, o = {}) => ({ g, ...o });
 
+// An engine's flame, which is no part of the model: `r` its nozzle's radius,
+// `len` how long it was when it was a cone baked into the hull, `at` that
+// cone's middle (so its nozzle is half of `len` ahead of it) and `color` its
+// light. meshes() leaves it out of what it bakes and says where the nozzle is
+// (userData.jets), trafficModels.js's buildModel hands those on as the
+// model's `jets`, and the map's engines (engines.js) burn a flame at each
+// that grows with the ship's throttle.
+export const exhaust = (r, len, o = {}) => ({ ...o, jet: { r, len } });
+
 // Parts that move together (a wing with its engine and its cannon): the
 // group's own placing goes on top of each part's.
 export function place(list, at, rot, scale) {
@@ -89,6 +98,7 @@ export function bake(list, density = 4) {
   const marks = {};
   let count = 0;
   for (const p of list) {
+    if (p.jet) continue; // (a flame: engines.js draws it)
     const local = p.m ?? compose(p.at, p.rot, p.scale);
     const g = p.g.index ? p.g.toNonIndexed() : p.g.clone();
     for (const name of Object.keys(g.attributes)) if (!KEEP.includes(name)) g.deleteAttribute(name);
@@ -119,7 +129,7 @@ export function bake(list, density = 4) {
     count += n;
     geos.push(g);
   }
-  for (const p of list) p.g.dispose();
+  for (const p of list) p.g?.dispose();
   const merged = mergeGeometries(geos);
   for (const g of geos) g.dispose();
   merged.userData.marks = marks;
@@ -130,12 +140,28 @@ export function bake(list, density = 4) {
 export function meshes(k, list, mats) {
   const out = {};
   for (const [name, mat] of Object.entries(mats)) {
-    const mine = list.filter((p) => (p.to ?? 'paint') === name);
+    const mine = list.filter((p) => !p.jet && (p.to ?? 'paint') === name);
     if (!mine.length) continue;
     out[name] = new THREE.Mesh(k.own(bake(mine, mat.userData.density ?? 4)), mat);
     out[name].name = name;
   }
+  // the flames among them: where each nozzle is, in these meshes' own space
+  // (kept on one of them, so whatever group they're put in carries it too)
+  const jets = list.filter((p) => p.jet).map(nozzle);
+  const holder = out.glow ?? Object.values(out)[0];
+  if (jets.length && holder) holder.userData.jets = jets;
   return out;
+}
+
+// A flame's nozzle: its place, its radius and its light's colour (the
+// colour's hue alone: how bright it burns is the engines' to say).
+function nozzle(p) {
+  const at = new THREE.Vector3(...(p.at ?? [0, 0, 0]));
+  at.z += p.jet.len / 2;
+  if (p.parent) at.applyMatrix4(p.parent);
+  const c = col(p.color).clone();
+  c.multiplyScalar(1 / Math.max(c.r, c.g, c.b, 1e-6));
+  return { at: at.toArray(), r: p.jet.r * (p.parent ? p.parent.getMaxScaleOnAxis() : 1), colour: c };
 }
 
 // Lights that blink: scale the colour of every part with a given mark (and
