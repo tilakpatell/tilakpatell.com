@@ -14,7 +14,7 @@
 // resize, dispose, lost, info }.
 
 import * as THREE from 'three';
-import { createStage, disposeTree } from '../../nodes/stage';
+import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
@@ -32,7 +32,7 @@ import { makeRain } from '../../nodes/towns/rain';
 import { createOrthancKit, insideTop } from './props';
 import { manyColoursRobe } from '../../nodes/towns/orthanc/sceneShaders';
 import { DUEL_AT, HOST, LEAF, LECTERN, MOTH_AT, PALANTIR, PITS, PIN, PIN_IN, RING, SARUMAN_AT, STAIR, STAIR_LEN, TOWER_H, clearView, indoors, stairAngle, stairAt, stairFace } from './layout';
-import { attend, castDo, castPlay, releaseCast, tickCast } from '../../cast3d';
+import { attend, castDo, castPlay, tickCast } from '../../cast3d';
 import { byFrame, createShake } from '../../feel';
 import { BLOOMS } from '../look';
 import { houseGroups } from '../../../../lib/three/houseTuning';
@@ -1053,8 +1053,6 @@ export function createOrthancWorld(canvas, { onLost } = {}) {
       for (const [o, m] of robes) o.material = m;
       manyColours.dispose();
       ghosts.dispose();
-      disposeTree(scene);
-      releaseCast(scene);
       stage.dispose();
     },
   };

@@ -109,7 +109,7 @@ export default function ShireWorld({ onLeave }) {
     const d = local.get(SIDE_DONE, []);
     return Array.isArray(d) && d.includes(SIDE.id);
   });
-  const [gl, setGl] = useState('loading'); // loading | on | failed | lost
+  const [failure, setFailure] = useState(null);
   const { unlock } = useAchievements();
   // the spoons, won: on the side, with its own seal but none on the map
   const winSide = useCallback(() => {
@@ -129,17 +129,19 @@ export default function ShireWorld({ onLeave }) {
     },
     [unlock],
   );
-  const world = three.on && gl !== 'failed' && gl !== 'lost';
+  const world = three.on && !failure;
   return (
     <section className="shire-world" aria-labelledby="shire-title" data-mode={world ? '3d' : 'cards'}>
-      {world ? <World prog={prog} done={done} complete={complete} side={side} winSide={winSide} gl={gl} setGl={setGl} onLeave={onLeave} /> : <Cards prog={prog} side={side} three={three} gl={gl} retry={() => setGl('loading')} />}
+      {world ? <World prog={prog} done={done} complete={complete} side={side} winSide={winSide} onFailure={setFailure} onLeave={onLeave} /> : <Cards prog={prog} side={side} three={three} failure={failure} retry={() => setFailure(null)} />}
     </section>
   );
 }
 
-function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
+function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
+  const [picture, setPicture] = useState('loading');
+  const shown = picture === 'on';
   // other travellers online in the Shire, as ghosts (../towns/useTravellers)
-  const trav = useTravellers('shire', gl === 'on');
+  const trav = useTravellers('shire', shown);
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const [box, inView] = useInView({ rootMargin: '0px', threshold: 0.3 });
   const canvas = useRef(null);
@@ -199,6 +201,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
   // the world: made once
   useEffect(() => {
     let dead = false;
+    let cancelPresentation;
     const fit = () => {
       const c = canvas.current;
       if (!c || !api.current) return;
@@ -211,7 +214,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       .then(({ createShireWorld }) => {
         if (dead || !canvas.current) return null;
         // (with motion turned down, the leaves lie as they fell)
-        return createShireWorld(canvas.current, { onLost: () => !dead && setGl('lost'), reduced: prefersReducedMotion() });
+        return createShireWorld(canvas.current, { onLost: () => !dead && onFailure('lost'), reduced: prefersReducedMotion() });
       })
       .then(async (a) => {
         if (!a) return;
@@ -224,17 +227,23 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         fit();
         // everything on the graphics chip before Hobbiton's shown, behind the loading screen
         await a.prepare?.(throttled(setPrep), { alive: () => !dead });
-        if (!dead) setGl('on');
+        if (dead) return;
+        cancelPresentation = a.whenPresented(
+          () => !dead && setPicture('on'),
+          () => !dead && onFailure('failed'),
+        );
+        setPicture('drawing');
       })
       .catch((e) => {
         if (import.meta.env.DEV) console.error(e);
-        if (!dead) setGl('failed');
+        if (!dead) onFailure('failed');
       });
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
     if (canvas.current) ro?.observe(canvas.current);
     const s = sim.current;
     return () => {
       dead = true;
+      cancelPresentation?.();
       ro?.disconnect();
       local.set(AT, { x: s.h.x, z: s.h.z, face: s.h.face });
       s.hoof?.stop();
@@ -243,9 +252,9 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       api.current?.dispose();
       api.current = null;
     };
-  }, [setGl, complete]);
+  }, [onFailure, complete]);
 
-  const live = gl === 'on' && inView;
+  const live = shown && inView;
 
   // the air: birds by day, crickets by night, while the world's on screen
   useEffect(() => {
@@ -443,7 +452,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     s.t += dt;
     const k = s.keys;
     const held = (name) => k.has(name);
-    const pad = readPad();
+    const pad = live ? readPad() : null;
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = pad ?? {};
@@ -727,7 +736,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       if (import.meta.env.DEV) console.error(err);
       a.dispose();
       api.current = null;
-      setGl('failed');
+      onFailure('failed');
       return;
     }
 
@@ -764,7 +773,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     }
     if (++s.frame % 4 === 0) drawMap(map.current, s.h, markers, p, s.spoons ? lobelia : null);
     if (s.frame % 120 === 0) local.set(AT, { x: s.h.x, z: s.h.z, face: s.h.face });
-  }, live, { canvas });
+  }, picture !== 'loading' && inView, { canvas });
 
   // the world's own pointer: drag to look round; in an activity, aim and act
   const drag = useRef(null);
@@ -773,6 +782,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     return [((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1)];
   };
   const onPointer = (e) => {
+    if (!shown) return;
     const s = sim.current;
     if (e.type === 'pointerdown') {
       audioContext();
@@ -816,7 +826,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
   };
 
   const here = hud.near ? PROMPT[hud.near] : null;
-  const mode = hud.mode;
+  const mode = shown ? hud.mode : null;
   const walking = mode === 'walk' || mode === 'rider';
   const inside = mode === 'inside' ? INSIDE_TEXT[hud.step] : null;
   useVoiced(inside?.who, inside?.who && inside.say); // Gandalf's words, in his voice (./voicelines.js)
@@ -833,8 +843,8 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         : prog.objective;
   return (
     <div ref={box} className="shire-stage" data-touch={touch || undefined} data-mode={mode} data-wearing={hud.wearing || undefined} data-sky={prog.sky}>
-      <canvas ref={canvas} className="shire-canvas" data-on={gl === 'on' || undefined} aria-label="Hobbiton in 3D: the Hill and Bag End, the Party Field, the pond and the mill, and Frodo on the lane" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
-      <LoadingVeil shown={gl === 'loading'} progress={prep.value} step={prep.step} title="Walking into Hobbiton" />
+      <canvas ref={canvas} className="shire-canvas" data-on={shown || undefined} aria-label="Hobbiton in 3D: the Hill and Bag End, the Party Field, the pond and the mill, and Frodo on the lane" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
+      <LoadingVeil shown={!shown} progress={prep.value} step={prep.step} title="Walking into Hobbiton" />
       <div className="shire-fade" data-on={fading || undefined} aria-hidden="true" />
 
       {walking && (
@@ -891,7 +901,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         </div>
       )}
 
-      {gl === 'on' && walking && !hud.moved && !here && (
+      {walking && !hud.moved && !here && (
         <p className="shire-hint">{touch ? 'Drag the stick to walk, push it all the way to run. Swipe the view to look round.' : 'W A S D or the arrows to walk, Shift to run. Drag to look round. E to do things, M for the list.'}<GuideCue touch={touch} /></p>
       )}
 
@@ -1094,7 +1104,7 @@ function drawMap(c, h, markers, prog, lobelia = null) {
 }
 
 // Without 3D: what there is to do, as cards.
-function Cards({ prog, side, three, gl, retry }) {
+function Cards({ prog, side, three, failure, retry }) {
   return (
     <div className="shell shire-cards-wrap">
       <h1 id="shire-title" className="title">
@@ -1103,7 +1113,7 @@ function Cards({ prog, side, three, gl, retry }) {
       <p className="lead mt-4 max-w-[60ch]">The day of Bilbo’s party, in a Shire you can walk about in 3D. {prog.objective}</p>
       {three.can && (
         <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
-          {gl === 'lost' ? 'The graphics chip reset, so here’s the Shire as cards.' : gl === 'failed' ? 'The 3D Shire couldn’t start here, so here it is as cards.' : three.held ? 'The 3D Shire isn’t loaded yet, so here it is as cards.' : '3D is switched off, so here’s the Shire as cards.'}
+          {failure === 'lost' ? 'The graphics chip reset, so here’s the Shire as cards.' : failure === 'failed' ? 'The 3D Shire couldn’t start here, so here it is as cards.' : three.held ? 'The 3D Shire isn’t loaded yet, so here it is as cards.' : '3D is switched off, so here’s the Shire as cards.'}
           <button
             type="button"
             className="btn btn-ghost btn-sm"

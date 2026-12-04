@@ -30,13 +30,39 @@ import * as THREE from 'three';
 import { budget } from '../../../lib/device';
 import { BLOOM } from '../../../lib/three/bloom';
 import { LOOK } from '../../../lib/three/houseNodes';
-import { disposeTree, gradeNode, gradeUniforms, stageRatio, stageSizing, stageTune } from '../../../lib/three/stage3dNodes';
-import { engineNow } from '../module';
+import { disposeTree as disposeResources, gradeNode, gradeUniforms, stageRatio, stageSizing, stageTune } from '../../../lib/three/stage3dNodes';
+import { compileView, engineNow } from '../module';
+import { releaseCast } from '../cast3d';
 
-export { canvasTexture, disposeTree, hot } from '../../../lib/three/stage3dNodes';
+export { canvasTexture, hot } from '../../../lib/three/stage3dNodes';
+
+// A cast member borrows the template's geometry and textures. Detach it
+// before freeing the resources owned by this part of Middle-earth.
+export function disposeTree(root) {
+  releaseCast(root);
+  disposeResources(root);
+}
 
 // (UnrealBloomPass's three to the TSL bloom's one: the header's)
 const UNREAL = 3;
+
+// Sample the rendered world before another view takes the shared canvas.
+// A cleared frame may still have transparent RGB, film grain and dithering.
+const SAMPLE = 8;
+function hasPicture(ctx, canvas, w, h) {
+  if (w < 1 || h < 1) return false;
+  ctx.clearRect(0, 0, SAMPLE, SAMPLE);
+  ctx.drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, SAMPLE, SAMPLE);
+  const { data } = ctx.getImageData(0, 0, SAMPLE, SAMPLE);
+  let darkest = 255;
+  let lightest = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const value = Math.max(data[i], data[i + 1], data[i + 2]) * data[i + 3] / 255;
+    darkest = Math.min(darkest, value);
+    lightest = Math.max(lightest, value);
+  }
+  return lightest > 16 && lightest - darkest > 8;
+}
 
 // the ladder lib/stage3d's watchdog climbed, a rung a quality level
 export const LADDER = ['full', 'ratio', 'shadows', 'bloom', 'low'];
@@ -165,14 +191,55 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
   let warming = 0;
   let drawn = false;
   let disposed = false;
+  let presentation = null;
   // (what the view draws: the canvas's corner, its renderer state on)
   const frame = () => {
     if (post) post.render();
     else renderer.render(scene, camera);
   };
+  const whenPresented = (onPresented, onFailed) => {
+    const watch = { started: null, nextSample: 0, onPresented, onFailed, ctx: null };
+    presentation = watch;
+    return () => {
+      if (presentation === watch) presentation = null;
+    };
+  };
+  const liveFrame = () => {
+    const watch = presentation;
+    if (!watch) return frame();
+    try {
+      frame();
+    } catch (error) {
+      presentation = null;
+      watch.onFailed(error);
+      return;
+    }
+    const now = performance.now();
+    if (now < watch.nextSample) return;
+    watch.started ??= now;
+    watch.nextSample = now + 250;
+    let shown = true;
+    try {
+      if (!watch.ctx) {
+        const sample = canvas.ownerDocument.createElement('canvas');
+        sample.width = sample.height = SAMPLE;
+        watch.ctx = sample.getContext('2d', { willReadFrequently: true });
+      }
+      const source = gfx.canvas;
+      const [w, h] = gfx.backend === 'webgpu' ? [source.width, source.height] : view.buffer;
+      shown = hasPicture(watch.ctx, source, w, h);
+    } catch {
+      // A browser can forbid pixel readback from a working canvas.
+    }
+    if (shown || now - watch.started >= 60000) {
+      presentation = null;
+      if (shown) watch.onPresented();
+      else watch.onFailed(new Error('The stage rendered no visible picture.'));
+    }
+  };
   const draw = () => {
     sizing.fit();
-    view.draw(frame);
+    view.draw(presentation ? liveFrame : frame);
     drawn = true;
   };
   const render = (ms = 16) => {
@@ -197,6 +264,7 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
   const dispose = () => {
     if (disposed) return;
     disposed = true;
+    presentation = null;
     off();
     tuning.close();
     view.dispose();
@@ -211,22 +279,20 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     world.views.enter(canvas);
     gfx.upload?.(root);
     await post?.ready;
-    // (for the target the chain's scene pass draws into: a program is made
+    if (lost || disposed) return;
+    world.views.enter(canvas);
+    // (on WebGL, for the target the chain's scene pass draws into: a program is made
     // for its target's kind, and the canvas's isn't the pass's half-float
     // one, so compiled for the canvas each was made again on its first
     // frame, seconds a town in software after it said it was ready)
     const target = post?.parts?.scenePass?.renderTarget ?? null;
-    const was = target ? renderer.getRenderTarget?.() ?? null : null;
-    if (target) renderer.setRenderTarget(target);
-    const made = gfx.compile?.(root, camera, scene);
-    if (target) renderer.setRenderTarget(was);
-    await Promise.all([made, post?.compile?.()]);
+    await Promise.all([compileView(gfx, root, camera, scene, target), post?.compile?.()]);
   };
   const precompile = (root = scene) => {
     if (lost || disposed) return Promise.resolve();
     if (!drawn) sizing.fit();
     warming += 1;
-    return compile(root).then(() => {
+    return compile(root).finally(() => {
       warming -= 1;
     });
   };
@@ -253,6 +319,7 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     },
     view,
     prepare,
+    whenPresented,
     bloomPass,
     grade,
     resize,
