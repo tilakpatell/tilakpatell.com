@@ -7,7 +7,7 @@ export const PACK = {
   // pines still read the kit's own (world/hogsmeade.js)
   // the MegaKit's files the shore plants (rules/shore.js's rows): its rocks, pebbles, grass, ferns and pines
   // and the night’s creatures (world/grounds/dementorFigure.js, play/presence.js)
-  urls: ['/kit/naturemega/index.json', '/kit/naturemega/pine.glb', '/models/hogwarts/creatures/dementor.glb', '/models/hogwarts/creatures/norris.glb'],
+  urls: ['/cc0/castle/masonry.png', '/kit/naturemega/index.json', '/kit/naturemega/pine.glb', '/models/hogwarts/creatures/dementor.glb', '/models/hogwarts/creatures/norris.glb'],
   // the weather's particle sheets (world/weather.js, the Road's, the site's own); and the photo scans the grounds and the castle
   // wear (world/ground.js, world/castle/materials.js: by role, so named by the index)
   // (first, the grounds’ models as a visit on high fetches them, world/placed.js: the middle and the light cut of each
