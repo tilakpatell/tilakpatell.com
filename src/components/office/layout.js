@@ -45,7 +45,9 @@ export const TILED = [
 
 export const WALLS_OUTER = 'M142 12 H926 V376 H670 V440 H586 V376 H298 V403 M161 403 V509 H298 V403 M161 403 V238 H142 V12';
 export const WALLS_INNER = 'M206 12 V127 H514 V12 M324 12 V127 M514 12 V376 M552 12 V175 M514 175 H739 M514 252 H739 M628 252 V376 M739 12 V376 M806 12 V141 H926 M406 288 V376 M161 384 H298';
-export const WALLS_INNER_2 = 'M566 252 V300 H628';
+// (Ryan's closet, and the restrooms' back wall across the bay behind them:
+// open, the bay joined the men's room to the women's)
+export const WALLS_INNER_2 = 'M566 252 V300 H628 M586 376 H670';
 export const GLASS = 'M206 127 H324 M326 127 H514 M406 288 H514';
 export const DOORS = 'M142 40 V70 M514 200 V228 M739 200 V228 M300 127 V127';
 
@@ -82,7 +84,9 @@ export const DESKS = [
   { at: [312, 316, 27, 55], who: 'meredith', seat: 'w' },
   { at: [340, 316, 27, 55], who: 'creed', seat: 'e' },
   { at: [436, 322, 56, 24], who: 'darryl', seat: 's' },
-  { at: [580, 276, 32, 20], who: 'ryan', seat: 's' },
+  // (just inside his closet's door, his chair between it and the back wall:
+  // further in, the chair stood through that wall, in the men's room)
+  { at: [580, 256, 32, 20], who: 'ryan', seat: 's' },
   { at: [806, 140, 56, 26], who: null, seat: 's' },
   { at: [806, 186, 27, 68], who: null, seat: 'e' },
   { at: [896, 244, 26, 54], who: 'toby', seat: 'w' },
