@@ -17,6 +17,7 @@ export function createJumpDoor(parent, now = () => performance.now()) {
   let door = null;
   let path = null;
   let firedAt = 0;
+  let pausedAt = null;
   return {
     fire(kind, ship, solids) {
       door?.clear();
@@ -25,14 +26,22 @@ export function createJumpDoor(parent, now = () => performance.now()) {
       path = jumpFlight(ship, solids);
       door ??= createGunPortal(parent);
       door.fire(ship, path.spot, kind === 'rv');
-      firedAt = now();
+      firedAt = pausedAt ?? now();
       fireSound(kind);
       return true;
     },
-    // This is a fixed, swept path. The physics frame's 50 ms safety cap
-    // would stretch it to several seconds on a slow display.
+    // Count slow frames at their actual duration but leave an offline menu
+    // or hidden tab out of the trip. The galaxy keeps this clock running
+    // after the door clears while the next system is being built.
+    setPaused(paused) {
+      if (paused && pausedAt === null) pausedAt = now();
+      if (!paused && pausedAt !== null) {
+        firedAt += now() - pausedAt;
+        pausedAt = null;
+      }
+    },
     get age() {
-      return Math.min(JUMP_FLIGHT, (now() - firedAt) / 1000);
+      return ((pausedAt ?? now()) - firedAt) / 1000;
     },
     pose(age) {
       const at = Math.min(JUMP_FLIGHT, age);

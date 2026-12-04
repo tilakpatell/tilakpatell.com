@@ -309,6 +309,7 @@ export async function create(canvas, ctx) {
   const homeGate = createHomeGate({ universes: UNIVERSES, small });
   scene.add(homeGate.group, homeGate.light);
   const jumpDoor = createJumpDoor(scene);
+  const syncJumpPause = () => jumpDoor.setPaused(props.frozen || !state.shown || document.hidden);
   // ships jumping in and out along the lanes, streaks in the sky (skyStreaks.js): none on a low tier, nor with reduced motion
   const skyStreaks = tier === 'low' || reduced ? null : createSkyStreaks({ renderer });
   if (skyStreaks) scene.add(skyStreaks.group);
@@ -1631,7 +1632,9 @@ export async function create(canvas, ctx) {
   };
   const jumpFrame = (dt) => {
     const j = state.jump;
-    j.age += dt;
+    // A crew portal can be held over several light-years. Physics steps
+    // stay capped, but each second on its plotted route takes one second.
+    j.age = j.phaseAt === undefined ? j.age + dt : jumpDoor.age - j.phaseAt;
     const s = state.ship;
     if (j.phase === 'align') {
       // come round onto the course, easing off to cruise
@@ -1687,6 +1690,7 @@ export async function create(canvas, ctx) {
       }
       if (j.flight || k >= 1) {
         j.phase = 'tunnel';
+        if (j.flight) j.phaseAt = jumpDoor.age;
         j.age = 0;
         state.world.group.visible = false;
         hunters?.clear();
@@ -1695,6 +1699,9 @@ export async function create(canvas, ctx) {
       return;
     }
     if (j.phase === 'tunnel') {
+      // Give an unready system the same grace in simulation time as before.
+      // Only the advertised travel time advances through dropped frames.
+      j.loadAge = (j.loadAge ?? 0) + dt;
       // the next system, built behind the tunnel (a frame in, so the flash is up first)
       if (!j.built && j.age > 0.12) {
         j.built = true;
@@ -1718,6 +1725,7 @@ export async function create(canvas, ctx) {
         camQOn = false;
         state.world.group.visible = true;
         j.phase = 'exit';
+        if (j.flight) j.phaseAt = jumpDoor.age;
         j.age = 0;
         import('../../lib/clips').then((c) => c.playClip('hyperspaceExit', { keep: true }));
         props.onArrive?.(j.to.id, j.from.id);
@@ -1725,7 +1733,7 @@ export async function create(canvas, ctx) {
         emit({ type: 'jump', phase: 'out', to: j.to.id });
         emit({ type: 'arrive', id: j.to.id, from: j.from.id });
         if (bitten) bite(j);
-      } else if (j.age > j.dur + 6 && !j.ready) j.ready = true; // (never stuck in there)
+      } else if (j.loadAge > j.dur + 6 && !j.ready) j.ready = true; // (never stuck in there)
       return;
     }
     if (j.phase === 'exit') {
@@ -2641,7 +2649,10 @@ export async function create(canvas, ctx) {
     state.climbBtn = 0;
     state.fireBtn = false;
   };
-  const onHidden = () => engine?.set({ speed: 0, on: !document.hidden && state.shown });
+  const onHidden = () => {
+    syncJumpPause();
+    engine?.set({ speed: 0, on: !document.hidden && state.shown });
+  };
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);
@@ -2922,6 +2933,7 @@ export async function create(canvas, ctx) {
     render,
     update(next) {
       props = next;
+      syncJumpPause();
       if ((next.ship ?? null) !== state.kind) {
         state.loadout = readLoadout(next.loadout ?? STOCK_LOADOUT); // (a new ship comes fitted as it was left)
         state.build = sameBuild(next.build) ? state.build : readBuildWire(next.build ? writeBuild(next.build) : null); // (and on the hull it was left on)
@@ -2948,6 +2960,7 @@ export async function create(canvas, ctx) {
     },
     setVisible(on) {
       state.shown = on;
+      syncJumpPause();
       if (!on) engine?.set({ speed: 0, on: false });
     },
     // a video control turned in the settings (lib/video.js): the bloom and

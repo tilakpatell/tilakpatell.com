@@ -18,11 +18,31 @@ describe('the crew doorway on both flight maps', () => {
       const approaching = door.pose(door.age);
       expect(CREW_JUMP.from(door.age)).toBe(950);
       now += 500;
-      expect(door.age).toBe(CREW_JUMP.flight);
+      expect(door.age).toBe(1.45);
       expect(CREW_JUMP.from(door.age)).toBe(1150);
       expect(door.pose(door.age).z).toBeLessThan(approaching.z);
       door.clear();
     }
+    door.dispose();
+  });
+
+  it('counts active time through a held tunnel and leaves a deliberate pause out', () => {
+    let now = 0;
+    const door = createJumpDoor(new Group(), () => now);
+    const ship = { x: 0, y: 0, z: 0, heading: 0, speed: 0 };
+    door.fire('cruiser', ship, []);
+    now = 330;
+    door.setPaused(true);
+    now += 6000;
+    door.setPaused(true);
+    expect(door.age).toBe(0.33);
+    door.setPaused(false);
+    now += 1000;
+    expect(door.age).toBe(1.33);
+    door.clear(); // the mouth is gone, but the next system is still being built
+    const tunnelAt = door.age;
+    now += 12000;
+    expect(door.age - tunnelAt).toBe(12);
     door.dispose();
   });
 
