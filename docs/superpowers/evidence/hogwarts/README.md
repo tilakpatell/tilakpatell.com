@@ -519,6 +519,59 @@ Hagrid at the push off, the second boat’s light stood astern of him on `high`:
 
 The station on `high`, taken apart (each part hidden in turn at the station pose, `lab`’s breakdown, one run): the whole frame 2,096 ms; the station set hidden 580 ms (97 → 19 draws, 150k → 2k triangles); its twelve lights alone off 1,800 ms. So the station set is about three quarters of the frame, its lights about a fifth of that, and the rest its geometry and fill: no one part to cut.
 
+### The village and the arrival, third pass (`claude/hogwarts-arrival-3`, 2026-12-03)
+
+Before is `main` at 72a7d581, after is this branch. Counts are `scripts/hogwarts-check.mjs station hogsmeade`, software GL at 1440x900, the two runs one after the other on the same machine: a frame’s time here is for comparing the runs (about 30 ms of noise on low), never a frame rate. The pictures are taken with the camera held still at the same route time on both (left before, right after); the check’s own pictures are not, since a faster frame carries the ride further in the same seconds.
+
+| tier | pose | draws | k tris | p50 ms |
+| --- | --- | --- | --- | --- |
+| high | station | 97 → 98 | 143 → 141 | 2,124 → 1,274 |
+| high | Hogsmeade | 53 → 50 | 400 → 343 | 2,575 → 2,241 |
+| low | station | 52 → 51 | 55 → 55 | 282 → 216 |
+| low | Hogsmeade | 41 → 41 | 80 → 80 | 234 → 227 |
+
+The station on `high`, the wide held at 1 s (a part-by-part probe, each part hidden in turn, one run: the frame 1,955 ms; the set’s solid surfaces 1,383 of it, of which the ground, the bank, the hills and the pines 676; its eleven lights 257; the steam 233). What each cut gave, the same probe: the far set lit by the night alone (no lamp reaches it, so its surfaces no longer loop over the point lights), no scan worn on it, and drawn after the platform and the train so what they hide of it is never shaded; the lamp lights four where there were six, put on the cut at the lamps each shot looks along (−32 and 28 lit nothing seen in the wide); the canopy’s own light gone (the lamp at 28 lights its underside); the face light on Hagrid alone; the steam’s per-pixel fractal noise read from a 64 × 64 tile made in code. Together 1,955 → 1,280 ms at the held wide and 2,122 → 1,512 ms in Hagrid’s close. ![](v3-station.webp) ![](v3-hagrid-close.webp) On `low`, 306 → 221 ms held: ![](v3-station-low.webp)
+
+Hogsmeade: the houses’ geometry had gone 119k → 176k triangles in #1408 (the end walls’ shop windows full of goods 31k of it, the casements’ iron opening lights 10k), and the shadow pass draws most of it twice. The casements’ opening lights, transoms and drips and the goods on the end walls’ shelves are now merged apart in a near zone a pair of houses facing each other across the street (42k triangles in all, three materials a zone) and put away past 24 m from a zone’s bounds (28 m to come back, so it never flickers). The windows themselves, their frames in depth and the end walls’ bays stand at every distance. The street pose, unchanged: ![](v3-street.webp) Low builds no near pieces and is as it was: ![](v3-street-low.webp) Where the zone up the street comes on (along −71, 3×): a few specks of goods in a window already lit. ![](v3-street-near.webp)
+
+Hagrid at the push off on `mid`, which has no second light to lend: a warm lift on his coat over the same stretch (as much as that light gives a surface facing it, a little more at his edges), on his own materials’ node twins. ![](v3-pushoff-mid.webp)
+
+The reflection seen coming and going at the push off: on the path down the bank the castle’s windows lie in the water; at the push off the lake’s mist was put on whole with the boats and hid them. It is now thin at the push off and gathers over the glide’s first eight seconds (43 s on `high`): ![](v3-pushoff-mirror.webp)
+
+The grounds’ pieces on the boat ride (the coordinator’s check): the arrival hid every top-level piece the grounds stand (module.js’s `outside`) under the station and set every one visible again on the lake, whatever the grounds had chosen for it. It now remembers each one’s own choice when it hides it and gives that back. Measured on `main` at 74817d679 (the castle already guarding its own near and far) against this branch, the station played first and then the boats: the same pieces hidden on both (the squid and five pieces the grounds put away in their own step) and the same counts, `low` 121,660 triangles and 84 draws on both, `high` 1,076k and 1,081k (a frame’s noise, the mirror drawn every other frame). Nothing else in the list was being forced on; the change keeps it that way.
+
+Close-ups for the texture bar on `high` (the platform and a carriage’s side; the engine and the station house; Honeydukes’ front and its inside; the Three Broomsticks and the Hog’s Head inside, after the rooms’ kit change of #1417): ![](v3-close-platform-train.webp) ![](v3-close-engine-house.webp) ![](v3-close-front-honeydukes.webp) ![](v3-close-broomsticks-hogshead.webp) What falls short and is not fixed here: the engine’s and the carriages’ sides are one painted colour with a highlight, no panelling, rivets or roughness to them (the train is built in code a material a colour; a scan worn on it would put back the fill this pass took out, and the cast lane’s Express may replace it); the village’s plaster and its painted doors and fascia boards read flat at a few metres; inside, the shops’ walls, the counters and the Hog’s Head’s fireplace are flat colour under the lamps, where the floors and the station’s stone read as materials. Each is a material pass of its own (a painted-metal and a plaster surface with a normal and a roughness of their own), not a small change. The shops against `main` just before #1417 (the rooms’ kit change): all three read much warmer and more saturated after it, the floors’ planks better, but the Three Broomsticks’ and the Hog’s Head’s walls and bar go a flatter, stronger orange (reported to the rooms lane: the kit can be opted out per room).
+
+The stair at 124 s: the shot ran on up at its own pace through the last of the first-years and into Hagrid’s back; it now eases to a stop three metres behind the last of them (`shots.test.js` holds it there). ![](v3-stair.webp)
+
+### The arrival and the village, a material pass (`claude/hogwarts-arrival-3b`, 2026-12-03)
+
+The surfaces the third pass found short of the bar, mid and high only (low draws as it did). Left before, right after, `high`, the camera held at the same place.
+
+The train (`world/arrival/livery.js`): its paint as painted metal, worked out from where a point is on the train with no picture read. The carriages have their panels between the window bays, the beading standing proud and a waist moulding; the engine and tender have rows of domed rivets along the lower plates and a seam every 1.08 m. Both are duller and rougher toward the rails, with faint streaks down the sides, and the black of the frames takes only the soot. The relief is a bump from the height's own change across the pixel, faded out past 30 m where a line narrower than a pixel would shimmer. ![](v3b-train.webp) ![](v3b-engine.webp)
+
+The village outside (`world/hogsmeade/materials.js`): the plaster wears its scan stronger (0.42 → 0.62) with a limewash mottle in broad and fine patches; the painted doors, frames and boards let the grain through (0.3 → 0.68) with the paint worn rougher in places; the fascia boards take the same mottle under their lettering. The mottle reads the noise the snow already reads, twice. ![](v3b-front.webp)
+
+What it costs, `scripts/hogwarts-check.mjs station hogsmeade` on `high`, `main` at 904ccdb0 then this branch (software GL, for comparing the runs only): the station 961 → 968 ms (109 → 110 draws, 139k → 143k triangles: a frame's noise), Hogsmeade's street 2,035 → 2,118 ms (53 → 53 draws, 345k → 345k). Low is not touched.
+
+Not reached in this pass: the shops inside (walls, counters, the Hog's Head's fireplace and the orange the Three Broomsticks and the Hog's Head took after #1417), the boats' lantern streaks on the water, the village's roofs from the air, low's harbour and stair.
+
+### The arrival and the village, the material pass continued (`claude/hogwarts-arrival-3c`, 2026-12-04)
+
+Mid and high only; low draws as it did. Left before (`main` at 63e95761), right after.
+
+The boats’ lantern streaks on the water (`world/arrival/flotilla.js`): they were broken by two even waves along their length, which drew a stack of equal pills; they are broken now by the steam’s noise tile drifting down the streak, read at two scales, so the light comes and goes in glints of its own sizes. The water as bright as before on average (55 against 54 grey levels under the boats). The glide at 55 s on `low`: ![](v3c-streaks.webp)
+
+The village from the air (`world/hogsmeade/road.js`): its field on the grounds stands the High Street’s houses now, from the village’s own plans (a stone ground floor, a plaster upper floor, a slate gable roof and the chimneys a house), three draws on mid and up. The broom’s `airVillage` pose, `high`: 73 → 75 draws, the triangles within a frame’s noise (1,034k → 1,031k), 2,649 → 2,566 ms; `low` 27 draws and 38k triangles on both. ![](v3c-air.webp)
+
+The shops inside (`rooms/village/shell.js`, every village room’s walls): the plaster wears its scan plainly (0.5 → 0.72), smoke a little darker under the ceiling, scuffs at the foot, broad patches where it was limewashed again. The Three Broomsticks and the Hog’s Head (main at its default hour, this branch at 20:00, the same light): ![](v3c-broomsticks.webp) ![](v3c-hogshead.webp)
+
+The orange in the Three Broomsticks and the Hog’s Head is the hour’s, not the rooms’ or the kit’s: entered straight from the grounds, with no visit to the village, at 16:00 both are almost one orange (saturation 0.97, the blue channel about 5 of 255), at 20:00 both are as they should be (0.24 and 0.27). Something the grounds set by the hour reaches a room and the rooms’ host does not set it back (it resets a room’s shade, its light to measure by and its exposure, and clears the fog). That is the host’s or the grounds’ to find, not a room’s.
+
+The second boat’s light lent astern of Hagrid at the push off (`high`, left by #1442): it slid off his back across the water as the boats gathered way; it now dims where it stands, is moved while it is out and comes up again at its boat (a walk of the push off a second at a time, four frames landed: his back lit at 41 s, the light out by 44 s, at its boat by 47 s, no slide seen; the sampling is coarse).
+
+The village’s plaster outside, its mottle finer and stronger (the broad patches 2.4 m across, the fine 0.4 m, ±30 %), and the fascias’ (0.45 m, ±22 %), read from the mipmapped noise so it does not shimmer far off: ![](v3c-front.webp)
+
 ### The rooms, second pass: the hall of hidden things dressed, low’s tint, the hall’s distant crowd (2026-12-03)
 
 Measured with the poses of `scripts/hogwarts-check.mjs` and four more (the Room of Requirement’s hall of hidden things and its corridor at their named views, the library’s aisle, the Great Hall from its doors at 21:30), each stood at until what the room draws had held still for 16 s (a room comes in a few meshes a frame, and in software a frame is two or three seconds on `high`: at the script’s six seconds a room is half shown), then measured for eight. Software GL, 1440x900, `main` at b16594d6 against this branch, one run after the other. A frame’s time here is for comparing the two runs only (about 30 ms of noise on `low`; on `high` eight seconds is three or four frames, so its times move more), never a frame rate.
@@ -633,6 +686,64 @@ Short of the bar and not done here:
 - **Judged fine on the walk**: the Owlery, the kitchens, Potions, the library, the hall of hidden things, the four common rooms (their pictures aside), the Shack (its boarded windows are boards with the night behind, not paint) and the passage under the Willow. The Astronomy Tower's top is about a million triangles on `high` before and after: the grounds and the castle round it, not the room.
 - **Hagrid’s hut** (the grounds lane’s room, built from the same kit; `main` at 1cd6e3ff against this branch): `high` 40 → 44 draws, 4,000 triangles both, 1,310 → 1,064 ms; `low` 35 → 35 draws, 238 → 233 ms. ![](rooms3-hut-high.webp) ![](rooms3-hut-low.webp)
 
+## The castle’s pictures (2026-12-03, branch `claude/hogwarts-pictures-4`)
+
+The owner: “Make more pictures and stuff”, and “the textures and stuff has to be perfect”. The inside walls were bare: the only paintings were the Grand Staircase’s 65 (sixteen subjects, a head a few flat ellipses), and every other room had flat two-colour boxes in gilt frames.
+
+What changed, in `src/components/hogwarts/rooms/paintings/` and `rules/paintings.js`:
+
+- **Paintings painted in code** (`brush.js`, `heads.js`, `sitters.js`, `scenes.js`, `plates.js`, `tapestry.js`): form shaded by strokes laid along it, every stroke a few bristles of slightly different colour; faces with sockets, lidded eyes, a lit nose bridge, lips, cheeks and the lines of age; hair, beards, hats; cloth in folds; collars (ruff, lace, band, chain); grounds (dark glow, curtain, window, column); then varnish, dirt toward the frame, the canvas weave and craquelure. 137 invented subjects: 78 portraits (busts, half-lengths, full lengths, pairs, the staircase’s named few, a knight on a pony, a spaniel, a sleeper, the Fat Lady and her back), 12 landscapes, 8 still lifes, 4 hunts, 4 feasts (the monks at supper among them), 5 maps, 3 star charts, 10 botanical and 8 creature plates, 5 tapestries. No real painting copied, no one’s likeness.
+- **Sharp at arm’s length**: a picture within reach is a 512-texel cell of a 2048 atlas (16 to an atlas); one out of reach a 256 cell (64 to an atlas); low paints at half. The atlases are painted in a worker on an OffscreenCanvas (`atlas.js`, `paint.worker.js`, the runtime’s worker pool), a cell a turn on the main thread where there is none; nothing is downloaded and nothing is added at boot (the worker is 68 KB, loaded with a room).
+- **A draw or two an atlas**: each picture an instance of a plane (or an oval) reading its rectangle of its atlas; the frames (gilt, dark oak with a gilt slip, black, gilt oval, an iron rod for a tapestry) merged into the room’s kit.
+- **Hung so nothing repeats within sight**: `hang()` gives each spot the subject nearest its shape that is not hung within 8–12 m already; a crowded wall is cut by `salon()`.
+- **The Grand Staircase** (`rooms/stairPictures.js`): every bay of every floor hung floor to ceiling, 944 pictures on high (65 before), clear of the windows, the great doors, the landings’ doors and torches and the platforms’ corbels. The named sitters keep their frames; the wanderer still walks; Violet’s eyes follow you along the wall (two more cells, shown by which side of her you stand). Six suits of armour along the Entrance Hall’s north wall.
+- **The other rooms**: the Great Hall’s ends hung with four tapestries, twenty portraits up between its windows and the stretch by the dais hung close (81 pictures, 0 before), armour either side of the doors; Charms 52 (3 flat before), Defence 41 (3) and two suits of armour, the kitchens 43 (1), the library’s walls over the stacks 96 (0) and two marble busts, the Potions dungeon 8 plates (0), the Room of Requirement’s 7 painted where they were flat.
+- **The common rooms and dormitories** are the houses lane’s (#1433, merged first): each declares its bare walls as `hangs`, `commonRoom` turns them into `picture()` calls, and this branch paints them (`paintings/hung.js`, called just before `kit.build`). Gryffindor 3, Slytherin 4, Ravenclaw 2, Hufflepuff 4; the dormitories: Gryffindor 6, Slytherin 2, Ravenclaw 0, Hufflepuff 6. After only (the rooms are new on `main`): ![](pictures/houses-gryffindor-hearth.webp) ![](pictures/houses-gryffindorDorm-beds.webp) ![](pictures/houses-hufflepuff-room.webp) ![](pictures/houses-hufflepuffDorm-beds.webp) ![](pictures/houses-ravenclaw-room.webp) ![](pictures/houses-ravenclawDorm-beds.webp) ![](pictures/houses-slytherin-hearth.webp) ![](pictures/houses-slytherinDorm-beds.webp)
+- **Low only gets cheaper**: low hangs the rooms’ old pictures painted, none of the new walls, no armour or busts; the staircase hangs 56 (65 before) in one atlas, one draw.
+
+Measured with `node scripts/hogwarts-room-shots.mjs room:view …` (software GL, 1280 × 800, the hour 16:00, each view held 7–12 s; the room’s own draws and thousands of triangles, `info()`). On `high`, before is `main` at 97eff1ac (with #1417’s kit and pictures) and after is this branch merged with it, shot one after the other; the `low` rows were shot against the branch’s first base, 1cd6e3ff, before the merge.
+
+| room · view | tier | before: draws / k tris | after |
+| --- | --- | --- | --- |
+| greatHall · doors | high | 85 / 398 | 91 / 395 |
+| greatHall · dais | high | 86 / 423 | 94 / 463 |
+| staircase · shaft | high | 48 / 94 | 58 / 220 |
+| staircase · fourth | high | 48 / 94 | 58 / 220 |
+| staircase · top | high | 48 / 94 | 58 / 220 |
+| library · aisle | high | 23 / 209 | 30 / 226 |
+| potions · benches | high | 40 / 107 | 44 / 108 |
+| charms · class | high | 23 / 32 | 27 / 40 |
+| defence · platform | high | 24 / 16 | 31 / 28 |
+| kitchens · tables | high | 37 / 144 | 42 / 149 |
+| requirement · corridor | high | 18 / 5 | 21 / 5 |
+| greatHall · doors | low | 75 / 178 | 75 / 178 |
+| staircase · shaft | low | 46 / 94 | 46 / 93 |
+| charms · class | low | 25 / 18 | 18 / 18 |
+| library · aisle | low | 20 / 196 | 20 / 196 |
+
+Every room stays inside its 300 draws and 800,000 triangles. The Great Hall’s dais view’s rise is mostly the seated crowd, which differs run to run.
+
+Before (left) and after (right), the same view and hour:
+
+![](pictures/staircase-shaft.webp) ![](pictures/staircase-fourth.webp) ![](pictures/staircase-top.webp)
+![](pictures/greatHall-doors.webp) ![](pictures/greatHall-dais.webp) ![](pictures/greatHall-hourglasses.webp)
+![](pictures/charms-class.webp) ![](pictures/defence-platform.webp) ![](pictures/kitchens-tables.webp)
+![](pictures/library-aisle.webp) ![](pictures/library-stacks.webp) ![](pictures/potions-benches.webp)
+![](pictures/requirement-corridor.webp)
+
+On low: ![](pictures/low-staircase-shaft.webp) ![](pictures/low-charms-class.webp) ![](pictures/low-greatHall-doors.webp)
+
+At arm’s length: the atlas’s cells as painted at 512 (`node scripts/hogwarts-paintings-preview.mjs`) ![](pictures/closeups-atlas.webp) ![](pictures/closeups-tapestries.webp); in the world, Hesper Quill a metre off ![](pictures/closeup-quill.webp), a tapestry at the hall’s door (shot before the tapestries’ faces were given their shading) ![](pictures/closeup-hall-tapestry.webp), a suit of armour in the Entrance Hall at arm’s length ![](pictures/entrance-hall-armour.webp), a bust in the library ![](pictures/closeup-library-bust.webp), and Quill’s picture as painted at 1024, edges feathered ![](pictures/closeup-quill-painted.webp).
+
+After the coordinator’s review: a clipped shape’s edge in the painter is feathered (two soft lines of the form’s own colours along it), so no outline is a pixel staircase at 512; gilt frames wear the kit’s metal scan over their gold (rubbed rolls, dark hollows), the black frames the wood scan, the oak ones their grain, on mid and high (low keeps the plain gold); the armour wears the metal scan and the busts the stone scan, faintly.
+
+Not done, and why:
+
+- No eyes that follow on more than one sitter, and no sitter asleep by night: each costs a cell in the named atlas, which holds fifteen of its sixteen already.
+- The faces are a painter’s simplification, better than the ellipses but not a portraitist’s; hands are only fingers round what is held.
+- The Grand Staircase’s 0e-a frame (Violet) hangs where the potions door on the Entrance Hall’s east wall stands; it did before, and moving the named frames is the staircase plan’s, which another pull request is changing.
+- No clocks, trophy cases or rugs beyond what the rooms had: the armour and the busts were done instead, few and well.
+
 ## Flying throughout the grounds (2026-12-03)
 
 The broom out of the lesson and over the whole place: `play/air.js` (the air a broom flies, your broom on B, the rings and the hats), `rules/airspace.js` (the castle’s parts stood up to their heights, the landmarks to theirs, where a figure stands on a flat top, the edge), `rules/courses.js` (two ring courses, three hats) and `rules/flight.js` (solids with heights and spires, landing on flat tops only, a tumble off a wall or into the ground, a dive that gathers speed, the edge’s wind, a gentle `settle`). Measured with `scripts/hogwarts-check.mjs lawn airCastle airLake airVillage` (the three air poses are new in `scripts/lib/hogwarts-poses.mjs`), 1440×900, the pace held, software GL: frame times compare run with run only.
@@ -675,3 +786,391 @@ The first half of `docs/superpowers/specs/2026-12-03-hogwarts-spellbook-and-duel
 - The duelling club with found spells on 1, 2 and 3 (the objective lists them): Vinculum on its way down the stage, slow and green, its two strands coiling, the wand’s tip in Nightshade. ![](club-vinculum.webp)
 
 What it costs: a page is one mesh in the room it hangs in (at most one a room), sharing a material per spell colour; a found spell’s look in a duel is drawn in the duel’s card pool and the bolt it already had, so no draw is added outdoors or in a room. Nothing is added to the first download: the spellbook is its own lazy chunk, and the rest is in Hogwarts’ chunk.
+
+## The houses, PR 1: four common rooms unlike each other (2026-12-03)
+
+Spec: `docs/superpowers/specs/2026-12-03-hogwarts-houses-design.md`. Software GL, 1280x800, each room gone into from the lawn and stood at three views worked out the same way from its own plan (`scripts/hogwarts-common-shots.mjs`: from the door across the room, halfway to the fire looking at it, up from the middle), held 9 s, then measured; the close-ups at the room's own `near*` views. `main` at 8ed834cb before, this branch after (`main` merged in). Each sheet is before on top, after under it, the same three views.
+
+What made the four one room in four colours, walked before: three of them the same ring of 28 stone runs (`roundWalls`) and a flat or hemispherical ceiling; the same `fireplace()` on the far wall of every one; one light recipe (a hemisphere and the fire's orange) differing only in tint; the same sofa, armchair, low table, rug and board; no sound; the bed a spot in the floor plan.
+
+- Gryffindor: a round tower room, small and crowded, under a cone of timber rafters with an iron wheel of candles; an inglenook in a chimney breast with settles and a fender; deep bays in a thick wall with seats and the grounds sixty metres down in them; two stairs winding up the wall. ![](houses7-gryffindor-high.webp) The fender at arm's length: ![](houses7-gryffindor-nearFender-high.webp)
+- Slytherin: long and low (22 × 9 m), a carved oak coffered ceiling on corbels, the whole south wall lake glass (fish, an eel, weed, the squid; knock and it comes), the lake's light moving on the floor and the ceiling, a carved chimneypiece with silver serpents, carved chairs, chess, a cabinet of old silver. ![](houses7-slytherin-high.webp) The glass and the ceiling close: ![](houses7-slytherin-nearLake-high.webp) ![](houses7-slytherin-nearCeiling-high.webp)
+- Ravenclaw: an octagon, tall arched windows with the mountains and the lake far below in them, bookcases in every pier, the star dome ribbed in bronze, a slim marble hearth, a telescope, a window seat, Rowena's statue. ![](houses7-ravenclaw-high.webp) A pier's books by a window: ![](houses7-ravenclaw-nearBooks-high.webp)
+- Hufflepuff: a clover, a low round middle under an earthen dome on oak beams with roots in it and three round alcoves off it (a brick oven-hearth with a copper hood and a kettle; a sofa nook and a dresser; the round dormitory doors), round windows at the grass, pots everywhere. ![](houses7-hufflepuff-high.webp) A window at the grass: ![](houses7-hufflepuff-nearPlants-high.webp)
+- The dormitories, one each, from their door: ![](houses7-gryffindorDorm-door-high.webp) ![](houses7-slytherinDorm-door-high.webp) ![](houses7-ravenclawDorm-door-high.webp) ![](houses7-hufflepuffDorm-door-high.webp)
+- On `low`, from the door: ![](houses7-rooms-low.webp)
+
+Draws and thousands of triangles, the frame as the renderer counts it (the room, the HUD's minimap and the ghost):
+
+| room | view | high before | high after | low after |
+| --- | --- | --- | --- | --- |
+| Gryffindor | door / hearth / up | 51/39, 49/56, 43/38 | 71/71, 58/65, 43/50 | 61/71, 49/65, 39/50 |
+| Slytherin | door / hearth / up | 51/32, 44/48, 36/36 | 72/78, 56/62, 44/48 | 63/78, 47/62, 36/51 |
+| Ravenclaw | door / hearth / up | 53/60, 51/60, 47/59 | 56/106, 55/106, 48/97 | 48/104, 48/104, 41/96 |
+| Hufflepuff | door / hearth / up | 53/35, 45/41, 41/34 | 63/63, 54/49, 47/48 | 52/63, 44/49, 38/48 |
+| the dormitories | door | (new) | 39–50 / 21–25 | 32–42 / 21–25 |
+
+Every room is under the design's 300 draws and 800k triangles. Low is cheaper in draws (fewer lights, no scans); its triangles are the same as high's (see below).
+
+Not done, with why:
+
+- The Hufflepuff quilts are each one colour, not patchwork: a patchwork wants a painted texture per quilt and the kit's beds take a colour; one canvas shared by all of them is a later pass.
+- Low draws the same triangles as high (Ravenclaw's 100k is its thousand books and the star dome): the books have no tier yet (`parts/shelves.js` is shared with the library); low is still a third of the budget.
+- The view from a window is painted along the ray (sky, ridge, lake, grounds), not the real terrain and castle: drawing the grounds into a room standing two kilometres under them would cost the room's whole budget.
+- The rooms' sounds are made on the bus and were heard only as code here (no audio in a headless check); their timing is tested (`sound.test.js`).
+- The common rooms' hanging points are `picture()` calls (the paintings lane paints them); none of the pictures in them is this lane's. The pictures here were taken just before two last changes (the hanging points made `picture()` calls, and earth on the Hufflepuff alcoves' walls), which they do not show.
+
+## The houses, PR 2: your house changes how you play (2026-12-03)
+
+Spec: `docs/superpowers/specs/2026-12-03-hogwarts-houses-design.md`, PR 2. Software GL, 1280x800, a Hufflepuff's visit on `high` (`lab/pr2shots.mjs`, not kept).
+
+First, the surfaces PR 1 left flat (the coordinator's list, against the owner's bar): brick and marble have no scan in the set, so both are drawn in the shader from where they are in the world (`rooms/common/furnish.js`: `brickMaterial`, courses at their true size on a face of any size, each brick its own shade; `marbleMaterial`, polished, veined where a warped noise crosses zero). The copper wears the metal scan; Hufflepuff's walls a limewash with the plaster scan read strong; Gryffindor's cone is boards whose grain shows under a brighter wheel, its fire's light and the exposure down so the settles stop going pink; every chair's and sofa's cloth a nap (the plaster scan read small and strong).
+
+- Hufflepuff's hearth in brick courses, Helga beside it; the limewashed wall and a window at the grass: ![](houses7b-close-hufflepuff-hearth.webp) ![](houses7b-close-hufflepuff-wall.webp)
+- Gryffindor's inglenook in brick, and the cone's boards over the wheel: ![](houses7b-close-gryffindor-inglenook.webp) ![](houses7b-close-gryffindor-cone.webp)
+- Ravenclaw's hearth in veined marble (the firelight washes it warm), and an armchair's cloth: ![](houses7b-close-ravenclaw-hearth.webp) ![](houses7b-close-ravenclaw-chair.webp)
+- Slytherin's carved chairs at the table and the coffers overhead, at arm's length: ![](houses7b-close-slytherin-chairs.webp) ![](houses7b-close-slytherin-ceiling.webp)
+
+What the house changes (`rules/houses.js`, one trait each, different in kind; none shuts anyone out):
+
+| house | trait | where it is felt |
+| --- | --- | --- |
+| Gryffindor | nerve: down for 0.55 of the time | the trick step on the stairs (`rooms/staircase.js`); a stun in a duel when the duels lane fills `modsOf` from this table |
+| Slytherin | ambition: an unkind cast costs half | a spell at a person outside a duel (`play/wandfx.js`); a jinx's price in a duel, the same way |
+| Ravenclaw | wit: a hint, a glint | the knocker's hint after a wrong answer; a hidden card glints and you're told something gold is in the room (`play/cards.js`) |
+| Hufflepuff | plenty: more found, the kitchens know you | the elves greet you as from next door and give double (`rooms/kitchens.js`); Honeydukes adds a sugar mouse (`rooms/honeydukes.js`) |
+
+- The crest on the points chip, and the House Cup with your house's trait over the glasses: ![](houses7b-cup.webp)
+- "Ask the Hat again" on the Menu (the arrival from the stool; the new house's trait and colours follow, points stay where they were won): ![](houses7b-menu.webp)
+- Your own board pins your house's notices first: a prefect's, and another house's password overheard on the stairs (each house's door takes your own word or that week's, `wordFor`): ![](houses7b-board.webp)
+- A word from your head of house when ten or more are won or lost at once, the trait said as you're sorted, and the achievements `hp-house-<house>` and `hp-borrowed` are tested in `play/school.test.js`.
+
+Not done, with why:
+
+- Robes, tie and trim in house colours as others see you: the online link's step is a fixed format (`middleearth/towns/travellers.js`'s `writeStep`), and a house needs a field the server reads; not cheap, so not in this pass.
+- The Willow throws you rather than knocking you down, so Gryffindor's nerve has nothing to shorten there; the trick step and the duel are where it is felt.
+- Asked again, the Hat changes the house the term and the HUD hold at once; the wand keeps the house it was made with for a misdeed's cost until the world is next opened.
+- The duel side of the traits waits on the duels lane's `modsOf` (#1443): whichever lands second fills it from `TRAITS`.
+
+## Hogwarts VII 1/2, part one: the whole staff on the roster (2026-12-03)
+
+The design: `docs/superpowers/specs/2026-12-03-hogwarts-staff-design.md` (the gap list opens it). Pictures made with `node scripts/hogwarts-staff-shots.mjs` (the staff stood in a row in the Charms classroom; `HALL=1` for the high table; `CLOTH=<name>` for the cloth at arm’s length), on `high`, software GL.
+
+The eight with no figure of Lane B’s, from ten metres (Lupin, Sinistra, Trelawney, Binns, Babbling, Vector, Burbage, Pomfrey, left to right): each a shape before a face. ![](staff-row.webp)
+
+Each close, in the same order: ![](staff-close.webp)
+
+The cloth at arm’s length (Sinistra’s: the weave, the stars, the gold band at the hem; a 512 × 256 canvas a figure, no stretched or blurred texel at this range): ![](staff-cloth.webp)
+
+The high table, fourteen chairs where there were eight (Trelawney and Binns aren’t kept one). Each teacher is raised on a stack of books until their shoulders stand half a metre over the table top (`rooms/plan/greatHall.js`’s `HIGH_TABLE`, `seatLift`). The toy bodies are short in the body, and sat at the dais’ floor they were heads on the table’s edge; Flitwick is raised most. ![](staff-high-table.webp)
+
+| tier | pose | draws | k tris | p50 ms |
+| --- | --- | --- | --- | --- |
+| high | the Great Hall, fourteen at the high table | 43 | 200 | 1460 |
+| low | the Great Hall, fourteen at the high table | 88 | 198 | 339 |
+
+(The budget is 300 draws and 800,000 triangles in a room. The staff aren’t drawn outside by day, the walkers stand people only at night and in rooms, so no outside pose moves.)
+
+Not done in this part, and why:
+
+- **Their own figures.** The eight stand in Middle-earth’s toy-proportioned bodies under code-built dress, as the cast stood in before Lane B; a figure of their own each wants the owner’s GPU (Lane B’s `scripts/hogwarts-cast.mjs`). Listed for the `desktop-jobs` queue, not blocking.
+- **Low’s cloth** is a plain colour a part, as the rest of `low` is.
+- **The mantle** was a tube standing off the body (it read as a ring round the neck on these toy bodies). It is now a short cape cut to the shoulder line: from close round the neck it slopes out and down past the shoulders, wider across than deep. Trelawney’s is the same cut, longer and wider, as a shawl.
+- **Rooms and lessons** are parts two and three.
+
+## Hogwarts VII 1/2, part two: a room for each of the staff (2026-12-03)
+
+Fourteen new rooms on the room kit, lazy modules registered in `rooms/index.js` (`rooms/staff/index.js`), each reached by a real door, and the Map’s spot of each now inside it. Each has its teacher standing there when their day (`rules/people.js`) has them there; at any other hour “Speak to” says where the Map has them. Speaking to one tells the world `met`; part three counts it. Pictures from `ROOMS=<room>@<hour>,… node scripts/hogwarts-staff-shots.mjs` (`TIER=low` for low), each room at an hour its teacher is in it. Counts are the frame’s, at the room’s spawn (budget: 300 draws and 800,000 triangles).
+
+| room | door | who | what only it has | to do | high draws | high k tris | low draws | low k tris |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| The Transfiguration classroom | 4th floor, east landing | McGonagall | the cabinet of halfway things, the brass cages, the door to her office | look at the snuffbox; look in the cages | 41 | 30 | 33 | 17 |
+| Professor McGonagall’s office | her classroom’s back door | McGonagall (the hour before supper) | the tartan tin of biscuits, the half-played chess game, the essays in two exact piles | take a biscuit | 44 | 23 | 37 | 10 |
+| The Divination room | 6th floor, east landing | Trelawney | the trapdoor and silver ladder, the crystal balls, a cup over in its saucer on every table | look into a crystal ball | 56 | 95 | 47 | 70 |
+| The History of Magic classroom | 2nd floor, west landing | Binns (a ghost) | the armchair he got up from, the timeline, the dust | find the note under a desk; look at the armchair | 52 | 45 | 44 | 44 |
+| The hospital wing | 1st floor, west landing | Pomfrey | the iron beds and screens, the cabinet of remedies | take a square of chocolate; read the labels | 48 | 49 | 39 | 37 |
+| The Headmaster’s office | 7th floor, east landing (the gargoyle) | Dumbledore | the turning silver instruments, the empty perch and its feather, the old hat on its shelf | speak to the hat; look at the instruments | 47 | 52 | 39 | 25 |
+| The Muggle Studies classroom | 2nd floor, east landing | Burbage | the telephone, the plug and socket, the toaster, the wireless, the bicycle | pick up the telephone; ring the bell | 45 | 36 | 38 | 23 |
+| The Ancient Runes classroom | 3rd floor, west landing | Babbling | three standing stones cut with runes, the rune-row round the wall | take a rubbing | 36 | 29 | 29 | 16 |
+| The Arithmancy classroom | 4th floor, west landing | Vector | the great counting frame, the number square in the floor | add up the square | 44 | 40 | 38 | 27 |
+| The trophy room | 1st floor, east landing | (Filch polishes it) | the glass cases, the great cup on its plinth, the plaque rubbed nearly away | read the plaque | 43 | 16 | 37 | 16 |
+| The staff room | the Entrance Hall’s west side | Binns of an evening; the staff come and go | the pigeonholes, the wardrobe, the kettle that is always warm | look at the pigeonholes; feel the kettle | 52 | 48 | 44 | 48 |
+| Mr Filch’s office | the trophy room’s back door | Filch | the drawer for every pupil, the chains, the confiscated cabinet | look in the cabinet; open a drawer | 34 | 19 | 27 | 6 |
+| Professor Snape’s office | the Potions dungeon’s back door | Snape | the jars to the vault, the locked store cupboard, the silver in the cauldron | read the cupboard’s label; look at the jars | 35 | 47 | 27 | 33 |
+| The Defence teacher’s office | the Defence classroom’s gallery stair | Lupin | the tank and its shy creature, the battered case, the moon chart | tap the tank; look at the case | 47 | 30 | 40 | 18 |
+| The Defence classroom (its teacher now in it) | 3rd floor, west landing | Lupin | (the room was there; Lupin and his office stair are new) | speak to him | 49 | 41 | 41 | 29 |
+
+High, then low, room by room:
+
+- The Transfiguration classroom: ![](staff-room-transfiguration-high.webp) ![](staff-room-transfiguration-low.webp)
+- Professor McGonagall’s office: ![](staff-room-mcgonagall-office-high.webp) ![](staff-room-mcgonagall-office-low.webp)
+- The Divination room: ![](staff-room-divination-high.webp) ![](staff-room-divination-low.webp)
+- The History of Magic classroom: ![](staff-room-history-high.webp) ![](staff-room-history-low.webp)
+- The hospital wing: ![](staff-room-hospital-high.webp) ![](staff-room-hospital-low.webp)
+- The Headmaster’s office: ![](staff-room-headmaster-high.webp) ![](staff-room-headmaster-low.webp)
+- The Muggle Studies classroom: ![](staff-room-muggles-high.webp) ![](staff-room-muggles-low.webp)
+- The Ancient Runes classroom: ![](staff-room-runes-high.webp) ![](staff-room-runes-low.webp)
+- The Arithmancy classroom: ![](staff-room-arithmancy-high.webp) ![](staff-room-arithmancy-low.webp)
+- The trophy room: ![](staff-room-trophy-high.webp) ![](staff-room-trophy-low.webp)
+- The staff room: ![](staff-room-staffroom-high.webp) ![](staff-room-staffroom-low.webp)
+- Mr Filch’s office: ![](staff-room-filch-office-high.webp) ![](staff-room-filch-office-low.webp)
+- Professor Snape’s office: ![](staff-room-snape-office-high.webp) ![](staff-room-snape-office-low.webp)
+- The Defence teacher’s office: ![](staff-room-lupin-office-high.webp) ![](staff-room-lupin-office-low.webp)
+- The Defence classroom (its teacher now in it): ![](staff-room-defence-high.webp) ![](staff-room-defence-low.webp)
+
+Not done in this part, and why:
+
+- **A greenhouse room**: greenhouse three is already a glasshouse you walk into on the grounds, with its benches, its pots and the Tentacula (`world/grounds/greenhouses.js`). Sprout teaches there, so no second greenhouse was built. Its door belongs to `world/castle/`, which this lane stays out of.
+- **The headmaster’s turning stair** is drawn as its top steps going down through the floor. You arrive at the top; the ride up is not animated.
+- **Flitwick’s and Sprout’s offices**: their classroom is their office (`office: 'charms'`, `'greenhouses'` in their days).
+- **The divination ceiling’s drape** is one cloth cone; at its brightest, under the red lamp, it reads close to a flat red.
+
+## The arrival’s bugs: the load, the intro every visit, the cuts, the boats’ flicker and the sky (`claude/hogwarts-arrival-bugs-8`, 2026-12-03)
+
+Watched in Chromium on software GL at 800 × 500: a cold first visit on high and on low, the ride recorded on a virtual frame clock (rAF and `performance.now` stepped together, 0.05–0.2 s a frame) so a frame’s picture is its own and not the container’s slowness, a second visit and a reload in one profile, a cleared save, the production build on a throttled link (1.6 Mbit/s, 150 ms), and the day driven through the grounds’ clock a world minute a frame with the eye held on the lawn. “Before” is `main` at dd173a63 served beside the branch. Flicker is counted, not judged on stills: a pixel that moves more than 30 grey levels in a frame and comes back within 10 the next (A → B → A).
+
+**The load.** The page drew the walking HUD (the brand, the wand’s card, the players, the Menu) for the whole load, because the world’s held events (the arrival starting, the house) only reach it once it is attached, after its first frame; a first visit then flipped to the ride’s letterbox. Now the HUD waits for the world’s `heard`, and the shared loading veil stands over the load with the grounds’ build as its progress.
+![](bugs8-loading.webp)
+
+**The boats’ flicker.** Over the glide and the castle the arrival wrote its moon over the Astronomy Tower into the sky every frame, and the day’s light wrote the clock’s moon back ten times a second: the moon, its halo and its path on the water jumped across the sky. The sky now holds a moon a scene puts there (`sky.holdMoon`). Swinging pixels a frame on the glide: high 2,202 → 513, low 4,017 → 1,369. What is left is a boat passing close by the eye (motion, not flicker) and the castle’s windows, one or two pixels each at this size, shimmering under the boats’ bob (the castle lane’s; a real screen’s resolution and the GPU’s own TRAA judge it, not this).
+![](bugs8-boats-flicker.webp)
+
+**The sky at dusk and dawn.** The key light handed from the sun to the moon at el −0.05, where the sun’s had gone to nothing, but the moon’s came on at a sixteenth of its strength there: the light’s colour, strength and shadows stepped. The house shade stepped with it, and the moon’s bearing turned at a step as it cleared 0.1. The lake’s glint switched from nothing to the moon’s whole path the moment the sun was down. Each now comes up from nothing (`rules/clock.js` `keyLight`, `shadeOf`; `world/lake.js` `glintOf`). The frame’s change in that world minute: 1.11 → 0.78 mean grey, the same as the minutes either side.
+![](bugs8-dusk.webp)
+
+**The sky at midnight.** The day’s dry cover, its calm and its wind were rolled fresh at midnight: the cloud, the stars and the haze jumped. They are handed from one day to the next over the two hours either side (`rules/weather.js` `daily`). The frame’s change at midnight: 0.93 → 0.04 (0.03 a minute either side).
+![](bugs8-midnight.webp)
+
+**A whole day after** (every two hours on low, the lawn):
+![](bugs8-day.webp)
+
+**The station’s cut to the platform.** Hagrid’s close eased into the platform’s first shot over 1.6 s across 22 m, sweeping the eye past the engine’s nose; the boathouse to the stair (17 m) and the hall to the stool (17 m, 42°) did the same. They cut now; a test holds every ease under 8 m and 30°.
+![](bugs8-hagrid-cut.webp)
+
+**The intro every visit.** The save counted the arrival only at the ride’s end, after the Sorting and the feast (three minutes and more), so a visitor who left before it had it from the station again on every visit. The save now keeps `landed` when a ride first begins: a second visit, a reload and a visit from the home page open on the lawn (“Be sorted” on the board if the Sorting was missed); the Menu’s “The arrival” plays it again; a cleared save plays it again.
+
+## Hogwarts VII 1/2, part three: lessons in their own classrooms (2026-12-03)
+
+First, part two’s rooms against the texture bar on mid and high, from the coordinator’s review. Low is no dearer for any of these.
+
+- **The hospital wing and Muggle Studies:** the plaster was a flat cream, because `plaster`’s concrete scan barely read under the room’s light. Both now wear a limewash with the plaster scan read strongly at a short repeat (`rooms/staff/shell.js`’s `limewash`). The hospital wing also gets a plinth of the castle’s coursed stone round its foot (`plinth`) and a softer fill light.
+- **The hospital’s beds and screens:** the mattresses, sheets and screen cloth now carry a weave, where they were near flat.
+- **Mr Filch’s office:** the walls are the castle’s rubble stone in place of a flat ochre.
+- **The Divination room:**
+  - It is no longer one saturated red: the fill is near a candle’s, the lamps are rose, and the fire is amber.
+  - The ceiling drape hangs in folds and sags between the points it is caught up at.
+  - The drape, the tablecloths and the pouffes carry a weave.
+- **Arithmancy:** re-shot with Vector in the cape.
+
+The part-two pictures for these five rooms are replaced in place.
+
+| room | high draws | high k tris | low draws | low k tris |
+| --- | --- | --- | --- | --- |
+| The hospital wing | 50 | 49 | 41 | 37 |
+| The Muggle Studies classroom | 45 | 36 | 38 | 23 |
+| Mr Filch’s office | 34 | 19 | 27 | 6 |
+| The Divination room | 59 | 97 | 50 | 72 |
+| The Arithmancy classroom | 44 | 40 | 38 | 27 |
+
+Lessons now run inside a room. The host is given the `lesson` hook (`play/classLessons.js`, so `module.js` stays under 800 lines). It starts the lesson on the room’s own walk and floor (`lessons.start(id, at, { walker, floorAt, room })`). `world.step`’s room branch steps the lesson and gives it the act key, and its letting go, before the room’s doors. A classroom’s lesson leaves out its stand-in furniture where the room has the real thing, and it stops when you leave the room.
+
+A classroom’s door reads the timetable (`rooms/staff/lessonDoor.js`). During the period it says “Take your place for”. Out of hours it says “Practise”, and toasts when the lesson next is (“Transfiguration is next here at 11:06 today. The room is yours to practise in until then.”).
+
+Two new lessons, each with pure rules, tests and a bot that wins:
+
+- **Transfiguration** (`rules/transfiguration.js`): a match into a needle in four stages, by letting go of a held concentration in a narrowing band.
+- **Divination** (`rules/divination.js`): three clumps of leaves in a cup, each read from three shapes; two right of three passes.
+
+Meeting the staff and finishing these lessons earns:
+
+- one house point for each member of staff, the first time you speak to them in their room (`play/school.js`, `met`, saved);
+- `hp-staff` for meeting all eleven who have a room;
+- `hp-needle` and `hp-sight` for the two new lessons;
+- ten points for each lesson, as the others pay.
+
+Each lesson was started by its room’s own door, at an hour it is taught, and its bot played it to the end in the browser (`LESSONS=<room>@<hour>:<lesson>,… node scripts/hogwarts-staff-shots.mjs`). The first picture is as it begins, from an eye held over your place, since the walk’s camera stands behind your body. The second is as it ends.
+
+| lesson | room | the door said | the end | draws | k tris |
+| --- | --- | --- | --- | --- | --- |
+| Transfiguration | Transfiguration classroom | Take your place for | stage 4 (a needle), no slips; `hp-needle` toasted | 42 | 30 |
+| Divination | Divination room | Take your place for | 3 of 3 read; `hp-sight` toasted | 69 | 63 |
+| Charms | Charms classroom | Take your place for | the feather at the ceiling, 5 flicks | 36 | 15 |
+| Potions | Potions dungeon | Take your place for | the Cure for Boils brewed, all 8 steps | 69 | 125 |
+| The boggart | Defence classroom | Take your place for | all three laughed off | 37 | 38 |
+| The Patronus | Defence classroom | Take your place for | started; the dementor out of the wardrobe (no bot: played by hand) | 50 | 67 |
+
+- Transfiguration: ![](staff-lesson-transfiguration.webp)
+- Divination: ![](staff-lesson-divination.webp)
+- Charms: ![](staff-lesson-charms.webp)
+- Potions: ![](staff-lesson-potions.webp)
+- The boggart: ![](staff-lesson-boggart.webp)
+- The Patronus: ![](staff-lesson-patronus.webp)
+
+Not done in this part, and why:
+
+- **Herbology, flying and Buckbeak** stay on the grounds, where they are taught: the greenhouse, the lawn and the paddock are their classrooms.
+- **The duelling club** keeps its old door: it is a club, held whenever, not a timetabled lesson.
+- **Things to do’s “Go there” for the Patronus** still holds it on the lawn by your start; from the Defence classroom’s door it is held in the classroom.
+- **The teacher’s figure in a lesson** is the room’s own (standing where their day puts them); the lessons’ `figure` hook is still null, as before.
+
+## Duels between students (2026-12-03)
+
+The second half of `docs/superpowers/specs/2026-12-03-hogwarts-spellbook-and-duels-design.md`. `node scripts/online-check.mjs --duel` puts Alpha and Bravo, two browsers, sorted, on the lawn five metres apart and facing. Alpha challenges Bravo from Play, in the party’s dialog. Bravo accepts from the notice. Alpha fires (a Vinculum first, then Stupefy) and Bravo shields now and then, until one has two rounds. Both must read the same result, mirrored, and each spellbook must have it in its record. On 2026-12-03 it passed both with the relays faked (`RELAY=fake`) and on the public relays (`BRIDGE=1 NODE_USE_ENV_PROXY=1` through the container’s proxy): 2–0 to Alpha, read so by both, one duel in each record, no page errors. The pictures are from the run on the public relays, in software, at 1280 × 800.
+
+- The challenge, on Bravo’s screen: the notice top centre, Accept or Decline. Nothing happens to anyone who hasn’t accepted. ![](duel-challenge-Bravo.webp)
+- Alpha’s side: the objective with the round, the score and the keys (the three carried spells on 1, 2 and 3), “Duelling” over Bravo, and Alpha’s Vinculum, its two green strands, reaching him. ![](duel-Alpha.webp)
+- Bravo’s side, a moment later: the round has gone to Alpha (the toast and the score), and Bravo’s own Vinculum, cast during the pause between rounds, was refused, as the rules say. ![](duel-Bravo.webp)
+- Over, on Alpha’s side. ![](duel-over-Alpha.webp)
+- The duelling club in its own room since the staff’s lessons moved indoors (the Defence classroom’s “Take your place for · The duelling club”), the spells carried on 1, 2 and 3 in the objective and a Vinculum on its way to Malfoy (`node scripts/hogwarts-spellbook-shots.mjs clubroom`). ![](club-room.webp)
+
+What it costs: a bolt is one draw while it flies (the club’s bolt), its trail in the spark pool the world already has. Nothing else is added, outdoors or in a room. The duel’s code is in Hogwarts’ chunk and the pack’s (the pack’s rules load with the site’s online code, as every pack’s do).
+
+The pages, second pass (with the duels): a loose page is no longer a flat card. It is parchment, darker and foxed at the edges, with a few lines of brown ink above and below and the spell’s own figure in its colour in the middle (Fulgur Atrum’s fork, Vinculum’s two strands, Murus’s wall, …). It is curled along its width with one corner lifted, glows faintly, and a mote of its colour drifts up off it now and then. All of it is painted in code on one 640 × 256 canvas the ten pages share (`play/page.js`), one square a page, with each page’s UVs baked into its own card. The close-up above (`find-page.webp`) is the Shack’s page. Every place a spell is found, one small picture each on `low` (`places.webp`, from `node scripts/hogwarts-spellbook-shots.mjs places`): the seven rooms’ pages, each looked at from a step and a half toward it from the door, then the Restricted Section, the forest’s edge after dark and the stone circle at dusk (its find made as it was pictured). The same run measured each page against its room’s walls and furniture (the walk’s colliders): none inside anything. Potions’ was 11 cm from a bench and moved 0.8 m along it; every other page has 66 cm clear or more. ![](places.webp)
+
+
+## The castle from outside, fourth pass (2026-12-03)
+
+Where a player stands at the castle, eye-high: the courtyard, the terrace under the Great Hall, on the viaduct, in the covered bridge, the boathouse stair’s top landing, the east tower’s foot, the great doors by day and at night; and at arm’s length, a Great Hall window, a grotesque, the courtyard’s flags, a lantern by night, a vane, a plinth in the grass, the doors, the Great Hall’s roof, the long east wall. `scripts/hogwarts-castle-shots.mjs` (its `stand` poses are new), software GL at 1440 × 900, `high` unless named. In each picture the left half is before (`main` at 1cd6e3ff, in a worktree of its own) and the right half after, the same pose and hour.
+
+### What the pictures showed was weakest
+
+- **The windows** were flat navy slabs by day, from every pose: one colour, no leading, no sky in them.
+- **The great doors** at night were a black hole between two lit windows; by day the oak read dark and its straps a painted blue in the porch’s shade.
+- **The covered bridge** walked through was one near-black brown, roof, posts and braces alike.
+- **The courtyard** was bare lawn to the fountain’s kerb.
+- **The porch’s stone** at arm’s length was harsh: each block’s bevels thrown either side of the look’s turn from light to shade.
+- **Nothing small** on the skyline or the walls: no lanterns at any door or gate, no waterspouts, no vanes.
+- **Every surface answered the light alike**: the house look is matte, so glass, lead, slate and iron were as dull as stone.
+
+### What changed
+
+- **A sheen, on asking** (`lib/three/houseNodes.js`): `house.material({ sheen: { specular, shininess } })` is a Phong whose diffuse is the Lambert’s to the bit (three draws its Lambert with the Phong model, specular off), so only the glint is new; the look’s shade takes the glint away in shadow as it takes the light. Without `sheen` it is the same Lambert and the same program (`houseNodes.test.js`). On mid and up the castle’s glass takes a hard glint, its iron a tight one its rust puts out, its lead and slate a broad dull one (the slate’s kept faint dry: its relief is a scan that repeats every three metres, and a stronger highlight banded the Great Hall’s roof with it), and its stone only when it rains. Its timber stays matte. Low is all Lambert, as it was (`castle/materials.test.js`).
+- **The glass** (`castle/materials.js`): leaded in diamond quarries a little under a foot across, each quarry a shade of its own, one window in four stained (ruby, blue, green, amber by quarry); the cames show dark in the light at night. By day a smoky green-grey, lighter than before, with the sky in every pane (more at a glancing look) and each quarry giving back its own share of it, so the leading reads from across a court. Each quarry is set a hair askew and only some catch the sun, so a glint glitters in a few and never fills a pane. Shader only. The far castle's windows are `far.js`'s own material, untouched, so the far shimmer from the boats is neither better nor worse.
+- **Lanterns** at the great doors and the courtyard door (iron standards beyond the steps), both bridge gates (brackets on the gate towers’ drums, both faces) and the boathouse door, lit first of anything at dusk (`plan.js`’s `LAMPS`, `castle/dressing.js`). Their light on the stone, the steps and the doors’ leaves round them is a pool in the shader, not a light, so nothing else on the castle pays for it.
+- **The doors** (`castle/doors.js`): a weathered, silvered oak, much lighter, so its grain reads in the porch’s shade; the straps a warm dark iron, not a painted blue.
+- **The covered bridge** (`castle/parts.js`, `materials.js`): its oak a silvered grey-brown; what lies flat (the deck, the boarding under the roof) is boards 0.24 m wide with dark joints and grain along them; and the castle’s timber takes a share of the day’s light thrown up off what is under it by how far a face looks down, so the roof and braces read as wood. Gone at night with the light.
+- **The stone**: its scan’s repeat scattered (`wear`’s new `scatter`, below), its relief a little under the scan’s own and eased within a few metres of the eye, moss in the joints at a wall’s foot and on its ledges.
+- **The battlements** (seen at arm’s length off a broom since #1434): the merlons and the wall walks’ paving wear the ashlar’s own scan at a metre a repeat, not the walls’ two and a half, so they are built of stones their own size and not of one or two of the wall’s great blocks (`dressed`, a material of its own: one more draw for the near castle; no byte more, it is the same picture).
+- **The bridges are solid to a broom**: `plan.js`’s `spans()` gives the viaduct’s piers up to its deck and the covered bridge’s roof in rules/airspace.js’s own box shape, the arches and the walk under the roof left open, and `play/air.js` flies through them with the castle’s other solids (`plan.test.js` holds them to the decks and to `clearOf`).
+- **Grotesque waterspouts** off each of the Great Hall’s buttress heads, each leaning its own way; **vanes** on the great towers’ finials; **flags** in the courtyard, from the Grand Staircase’s door round the fountain to the cloister (terrain.js’s worn ways of those names keep the grass off them).
+- **`wear({ scatter })`** (`lib/three/coreNodes.js`, after #1417): a slow value noise picks two of eight whole-tile shifts of the scan a pixel and blends them (Inigo Quilez’s third way), read with the unshifted coordinate’s gradients so the mip never jumps; no seam, and a long wall never shows the same stones twice in a row. Off by default: every other caller’s program and key are the one they had (`coreNodes.test.js`).
+
+All of it is code: no texture, no model, nothing fetched. The Hogwarts chunk grows 6.6 KB (2.5 KB gzipped) against `main` at 904ccdb0f, both built here; that is the whole of what the first download gains. Every new piece is merged into the castle’s existing material buckets, so the castle draws what it drew but for the battlements’ `dressed`, one draw. The near castle grows 13,000 triangles (paving 5,200, the lanterns 3,300 in the main mesh, the grotesques and vanes in the fine work); the far castle is untouched (`far.test.js`).
+
+### The pictures
+
+Where a player stands (left before, right after):
+
+![](castle4-courtyard.webp)
+![](castle4-terrace.webp)
+![](castle4-viaduct.webp)
+![](castle4-covered.webp)
+![](castle4-stair.webp)
+![](castle4-eastFoot.webp)
+![](castle4-doorsDay.webp)
+![](castle4-doorsNight.webp)
+
+At arm’s length: a Great Hall window (the quarries, the leading, lighter by day), a grotesque from the parapet’s height, the courtyard’s flags, a lantern by night, the Astronomy Tower’s vane, the east tower’s plinth in the grass, the doors, the Great Hall’s roof (no banding from the slate’s sheen):
+
+![](castle4-glassClose.webp)
+![](castle4-gargoyle.webp)
+![](castle4-pavingClose.webp)
+
+The pale stripe across the flags at 14:00 (on the lawn before them too) is sunlight through a gap between two ranges: three quarters of an hour later the whole court is in shade and it is gone (left 14:00, right 14:45). Not a shadow seam; left as it is.
+
+![](castle4-paving-hours.webp)
+![](castle4-lanternNight.webp)
+![](castle4-vane.webp)
+![](castle4-footClose.webp)
+![](castle4-doorsClose.webp)
+![](castle4-roof.webp)
+
+The long east curtain wall from the lawn at 13:00, whole and the middle enlarged: before, a row of the scan’s light blocks every two and a half metres; after, `scatter`.
+
+![](castle4-wall.webp)
+![](castle4-wall-zoom.webp)
+
+On the curtain wall’s walk by the Astronomy Tower at 14:00, where a broom lands: the merlons and the walk in the battlements’ finer stone (after #1434’s finding).
+
+![](castle4-wallWalk.webp)
+
+Low, the great doors at night: unchanged (low draws the far castle).
+
+![](castle4-doorsNight-low.webp)
+
+### Counts
+
+Each pose held still, then the frame’s draws and triangles as the chip was sent them (`renderer.info` over the whole frame: the shadow cascades and the lake’s mirror in it). The before and after runs were one after the other on the same machine, the same poses in the same order. On `high` in software GL a frame takes seconds, so each figure is one or two frames, and they move with the shadow cascades and the blades by up to ±200,000 triangles and ±15 draws between two runs of the same code (the east tower’s foot read 862,000 and 1,041,000 on two runs of this branch an hour apart). What is exact: the near castle’s own geometry grows by 13,000 triangles and one draw (`dressed`), and low is unchanged to the triangle. The worst pose here is the covered bridge, 136 draws and 1.23 M triangles, within 400 and 1.4 M.
+
+| tier | pose | draws | k tris (frame, as drawn) |
+| --- | --- | --- | --- |
+| high | the courtyard, 14:00 | 124 → 125 | 1,122 → 1,139 |
+| high | the terrace under the Great Hall, 15:00 | 132 → 134 | 1,042 → 923 |
+| high | on the viaduct, 16:00 | 108 → 90 | 1,150 → 953 |
+| high | in the covered bridge, 15:00 | 138 → 136 | 1,275 → 1,233 |
+| high | the boathouse stair’s top landing, 15:00 | 95 → 93 | 891 → 996 |
+| high | the east tower’s foot, 14:00 | 91 → 108 | 848 → 1,041 |
+| high | the great doors, 16:30 | 97 → 105 | 887 → 1,037 |
+| high | the great doors, 21:30 | 95 → 103 | 883 → 1,033 |
+| high | the doors at arm’s length, 16:30 | 108 → 103 | 1,019 → 921 |
+| high | the Great Hall’s roof, 15:00 | 101 → 93 | 987 → 957 |
+| high | a Great Hall window, 15:00 | 125 → 125 | 945 → 1,010 |
+| high | a grotesque, 15:00 | 107 → 125 | 814 → 974 |
+| high | the courtyard’s flags, 14:00 | 104 → 112 | 1,059 → 1,168 |
+| high | a lantern at the doors, 21:30 | 99 → 100 | 976 → 990 |
+| high | the Astronomy Tower’s vane, 15:00 | 83 → 76 | 928 → 900 |
+| high | the east tower’s plinth, 14:00 | 104 → 100 | 914 → 983 |
+| low | the courtyard, 14:00 | 57 → 57 | 77 → 77 |
+| low | the great doors, 16:30 | 30 → 30 | 50 → 50 |
+| low | the great doors, 21:30 | 30 → 30 | 50 → 50 |
+| high | the east curtain wall, 13:00 | 111 → 112 | 988 → 1,005 |
+| high | the wall walk by the Astronomy Tower, 14:00 (after: with #1427, #1434 and #1431 merged in) | 116 → 132 | 991 → 1,145 |
+
+### Not done, and why
+
+- **The far → near swap on a slow connection** (item 4): not looked at; no throttled run. The castle already holds its far cut until its scans are in.
+- **Normal detail for timber, lead and iron** (item 4): their colour varies in the shader (grain, hammering, rust), but no relief.
+- **A real light at the doors**: the lanterns’ light is a pool in the stone’s and the timber’s shader, five lanterns’ worth; the gates’ lanterns glow but light nothing round them.
+- **Flags on the towers**: no material bucket suits cloth (the timber’s grain and the iron’s rust would show on it), and a new one is a draw; left.
+- **The porch’s stone**: the relief is eased within arm’s length, but its colour is the scan’s, specks and all; it reads calmer, not soft.
+- **The grotesques** read as creatures from the parapet’s height and as a knot of stone from the ground; a modelled one would need the owner’s GPU (a desktop job), not code.
+- **The stone’s `single` read** (#1417): the castle keeps its three reads, its towers and cones being round, where one read seams.
+
+## Hogwarts VII 1/2, follow-up: the console on entering each room (2026-12-04)
+
+The duels session reported a burst of `THREE.TSL: No stack defined for assign operation` (from a `MeshBasicNodeMaterial`’s `BasicLightingModel.indirect`) on entering the Potions dungeon. It did not reproduce on main at `7c1a53ca` in any of these:
+
+- the Potions dungeon on every tier (low, mid, high, ultra);
+- at 09:00, 14:00 and 22:00;
+- entered through the staircase or straight in;
+- with its lesson played to the end;
+- after Professor Snape’s office;
+- in the duels session’s own sequence (`scripts/hogwarts-spellbook-shots.mjs clubroom places`: the duelling club, then the shack, the tunnel, the Room of Requirement, Potions and on), run with the console logged.
+
+Nothing in the staff’s rooms builds an `.assign()` outside a shader function, and the spell page laid in Potions uses a standard material, not a basic one. No fix is made for an error that can’t be seen.
+
+What this leaves in place is a check that a room enters with a clean console. `CONSOLE=1 ROOMS=<room>@<hour>,… node scripts/hogwarts-staff-shots.mjs` logs every console error and warning as each room is entered. It ends with a table of console errors per room, and exits 1 if any room logged one, so the next run that sees the error says which room it was. Every staff room and classroom, walked once on `high` (`7c1a53ca`):
+
+| room | console errors on entry |
+| --- | --- |
+| transfiguration | 0 |
+| mcgonagall-office | 0 |
+| divination | 0 |
+| history | 0 |
+| hospital | 0 |
+| headmaster | 0 |
+| muggles | 0 |
+| runes | 0 |
+| arithmancy | 0 |
+| trophy | 0 |
+| staffroom | 0 |
+| filch-office | 0 |
+| snape-office | 0 |
+| lupin-office | 0 |
+| defence | 0 |
+| charms | 0 |
+| potions | 0 |
+| library | 0 |
+| astronomy | 0 |
+
+Page errors: none. The warnings logged are the software renderer’s own, which every world says in this container: WebGL’s ReadPixels format and stalls, “WebGPU is not available”, a missing `uv` attribute and a `roughness` set on a Lambert material.

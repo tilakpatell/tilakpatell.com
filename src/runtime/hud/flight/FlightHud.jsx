@@ -11,7 +11,7 @@
 // classes and custom properties.
 //
 //   <FlightHud hudRef crosshair flying foot className vitalsIcon speedIcon
-//     armsKeys powers row over overlay after stickRef jump controls thumbs onThumbsFit />
+//     armsKeys powers row over overlay after stickRef jump home controls thumbs onThumbsFit />
 //   crosshair: on foot, the kit's Reticle, right after the gun line so it sits under the brackets
 //   flying: false draws only `overlay` (no ship: nothing of the HUD's own)
 //   foot: the cluster says Health, with no radar, speed or target card
@@ -24,6 +24,10 @@
 //   stickRef: the touch stick's ring, first (the scene moves it)
 //   jump: { className, name, onPress, accent?, course? } | null: the one jump button, its key first
 //     (accent: the star's colour; course: the plotted course's, for a touch screen with no J)
+//   home: { name, label, onPress, accent?, wide? } | null: the way home from somewhere that isn't the universe's own
+//     space (the galaxy's gate, the Curve's portal): a mark beside the jump's, U its key; a button on a touch screen.
+//     The world listens for U itself; the mark only says it. name: a word or two; label: the whole of it, for a reader;
+//     wide: the touch button's words while it's new, saying where it goes
 //   controls: { fire, boost, climb, view, weapon | null } | null: the touch buttons, in one grid
 //     (.universe-thumbs, after the world's own `thumbs`): each the scene's, a held one called with
 //     its value pressed and let go (HeldButton); null draws none
@@ -74,6 +78,26 @@ function JumpMark({ jump }) {
   );
 }
 
+// the way home's mark, after the jump's (the quiet HUD's, a keyboard's): U, a ring with the way into it, and its name.
+// Always lit: wherever it's drawn there is a way home
+function HomeMark({ home }) {
+  return (
+    <button type="button" className="fc-jump fc-home" data-on="" style={home.accent ? { '--star': home.accent } : undefined} onClick={home.onPress} aria-label={home.label} title={home.label} aria-keyshortcuts="U">
+      <kbd className="hud-cap" aria-hidden="true">
+        U
+      </kbd>
+      {HOME_GLYPH}
+      <span className="fc-jump-name">{home.name}</span>
+    </button>
+  );
+}
+const HOME_GLYPH = (
+  <svg className="fc-jump-glyph" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <circle cx="14.5" cy="12" r="7" fill="none" stroke="currentColor" strokeWidth="1.8" />
+    <path d="M2.5 12h11M10 8.5l3.5 3.5-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
 export function FlightOverlay({ hudRef = null, crosshair = null, quiet = false }) {
   return (
     <div ref={hudRef} className="universe-hud" data-quiet={quiet ? '' : undefined} aria-hidden="true">
@@ -123,7 +147,7 @@ const climbIcon = (way) => (
 const pressed = (fn) => (e) => (e.preventDefault(), fn());
 const noMenu = (e) => e.preventDefault();
 
-export default function FlightHud({ hudRef = null, crosshair = null, flying = true, foot = false, quiet = false, className = '', vitalsIcon = null, speedIcon = null, armsKeys = false, powers = null, row = null, over = null, overlay = null, after = null, stickRef = null, jump = null, controls = null, thumbs = null, onThumbsFit = null }) {
+export default function FlightHud({ hudRef = null, crosshair = null, flying = true, foot = false, quiet = false, className = '', vitalsIcon = null, speedIcon = null, armsKeys = false, powers = null, row = null, over = null, overlay = null, after = null, stickRef = null, jump = null, home = null, controls = null, thumbs = null, onThumbsFit = null }) {
   const clusterEl = useRef(null);
   const thumbsEl = useRef(null);
   const fitted = useRef(onThumbsFit);
@@ -261,6 +285,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
             {row}
             {/* (the quiet HUD's jump, at the strip's end: a keyboard's; a touch screen keeps its button, below) */}
             {quiet && !foot && <JumpMark jump={jump} />}
+            {quiet && !foot && home && <HomeMark home={home} />}
           </Cluster>
           {/* the law: stars, the word for what it's doing, the bounty on you */}
           <div className="universe-wanted" aria-hidden="true">
@@ -288,6 +313,13 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
                 J
               </kbd>
               <span className="universe-jump-label">Jump to {jump.name}</span>
+            </button>
+          )}
+          {/* the way home, on a touch screen (no U there, and no strip to hold its mark): a small button of its own */}
+          {home && !foot && (
+            <button type="button" className="fc-home-touch" style={home.accent ? { '--star': home.accent } : undefined} onClick={home.onPress} aria-label={home.label}>
+              {HOME_GLYPH}
+              <span>{home.wide ?? home.name}</span>
             </button>
           )}
           {/* the thumbs: every touch button in one grid in the right thumb's corner (thumbs.css lays it out, wider and lower with

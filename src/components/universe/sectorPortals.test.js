@@ -1,0 +1,117 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { createSectorPortals } from './sectorPortals';
+import { PORTALS } from './portals';
+
+const make = (o) => {
+  const parent = new THREE.Group();
+  return { parent, portals: createSectorPortals(parent, o) };
+};
+const meshes = (g) => g.children.filter((c) => c.isMesh);
+
+describe('the sector portals, drawn', () => {
+  it('stands one at each portal’s place, named for it', () => {
+    const { parent, portals } = make();
+    expect(parent.children).toEqual([portals.group]);
+    expect(portals.group.children.map((g) => g.name)).toEqual(PORTALS.map((p) => `portal-${p.id}`));
+    PORTALS.forEach((p, i) => expect(portals.group.children[i].position.toArray()).toEqual(p.at));
+  });
+
+  it('draws each as a haze, the goo falling in and its face, in that order', () => {
+    const { portals } = make();
+    for (const g of portals.group.children) {
+      const drawn = meshes(g).sort((a, b) => a.renderOrder - b.renderOrder);
+      expect(drawn).toHaveLength(3);
+      const [haze, gobs, face] = drawn;
+      expect(haze.material.blending).toBe(THREE.AdditiveBlending);
+      expect(gobs.geometry.isInstancedBufferGeometry).toBe(true);
+      expect(face.material.blending).toBe(THREE.CustomBlending);
+      // light and goo over space: none of it writes depth but the goo, which is solid
+      expect(haze.material.depthWrite).toBe(false);
+      expect(face.material.depthWrite).toBe(false);
+      expect(gobs.material.depthWrite).toBe(true);
+    }
+  });
+
+  it('draws the Curve Rift as big as it’s shown, not as it takes you', () => {
+    const { portals } = make();
+    const face = (id) =>
+      meshes(portals.group.children[PORTALS.findIndex((p) => p.id === id)])
+        .filter((m) => !m.geometry.isInstancedBufferGeometry)
+        .sort((a, b) => b.renderOrder - a.renderOrder)[0];
+    const rift = PORTALS.find((p) => p.id === 'rmportal');
+    const back = PORTALS.find((p) => p.id === 'rmportal-back');
+    expect(rift.show).toBeGreaterThan(rift.r);
+    expect(face('rmportal').scale.x / face('rmportal-back').scale.x).toBeCloseTo(rift.show / back.r);
+  });
+
+  it('gives every gob a seed of its own, and fewer of them on a small device', () => {
+    const count = (o) => meshes(make(o).portals.group.children[0]).find((m) => m.geometry.isInstancedBufferGeometry).geometry;
+    const big = count();
+    const little = count({ small: true });
+    expect(little.instanceCount).toBeLessThan(big.instanceCount);
+    const seeds = big.getAttribute('aSeed');
+    expect(seeds.count).toBe(big.instanceCount);
+    for (let i = 0; i < seeds.count; i++) {
+      for (const v of [seeds.getX(i), seeds.getY(i), seeds.getZ(i)]) expect(v >= 0 && v < 1).toBe(true);
+      expect(seeds.getW(i)).toBeGreaterThan(0);
+    }
+    expect(new Set(Array.from({ length: seeds.count }, (_, i) => seeds.getX(i))).size).toBe(seeds.count);
+  });
+
+  it('turns every portal to the camera, the great one drawn lopsided', () => {
+    const { parent, portals } = make();
+    parent.rotation.y = 0.7;
+    parent.updateMatrixWorld(true);
+    const camera = new THREE.PerspectiveCamera();
+    camera.rotation.set(0.2, -0.4, 0.1);
+    portals.update(3, camera);
+    const q = new THREE.Quaternion();
+    portals.group.children.forEach((g, i) => {
+      g.updateMatrixWorld(true);
+      expect(g.getWorldQuaternion(q).angleTo(camera.quaternion)).toBeCloseTo(0, 5);
+      if (PORTALS[i].show) expect(g.scale.y).toBeGreaterThan(g.scale.x);
+      else expect(g.scale.toArray()).toEqual([1, 1, 1]);
+    });
+  });
+
+  it('shares one clock across its shaders, and lets everything go', () => {
+    const { parent, portals } = make();
+    portals.update(12.5, null);
+    const mats = portals.group.children.flatMap((g) => meshes(g).map((m) => m.material));
+    for (const m of mats) expect(m.uniforms.uTime.value).toBe(12.5);
+    let gone = 0;
+    for (const m of mats) m.addEventListener('dispose', () => gone++);
+    portals.dispose();
+    expect(gone).toBe(mats.length);
+    expect(parent.children).toHaveLength(0);
+  });
+
+  it('burps when something comes out of a portal: its lip swells, a ring runs out, and it settles', () => {
+    const parent = new THREE.Group();
+    const portals = createSectorPortals(parent);
+    const face = (id) => {
+      let u = null;
+      portals.group.getObjectByName(`portal-${id}`).traverse((o) => (u ??= o.material?.uniforms?.uBurp ?? null));
+      return u;
+    };
+    portals.update(10, null);
+    expect(face('rmportal').value).toBe(1); // (settled)
+    expect(portals.burp('rmportal')).toBe(true);
+    expect(portals.burp('nowhere')).toBe(false);
+    portals.update(10.1, null);
+    expect(face('rmportal').value).toBe(0);
+    expect(face('rmportal-back').value).toBe(1); // (only the one asked)
+    portals.update(10.5, null);
+    const half = face('rmportal').value;
+    expect(half).toBeGreaterThan(0.3);
+    expect(half).toBeLessThan(0.7);
+    // (another on its heels doesn't start it again)
+    portals.burp('rmportal');
+    portals.update(10.6, null);
+    expect(face('rmportal').value).toBeGreaterThan(half);
+    portals.update(12, null);
+    expect(face('rmportal').value).toBe(1);
+    portals.dispose();
+  });
+});

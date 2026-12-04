@@ -25,7 +25,20 @@
 //   probeSphere(r) → a small ship’s stand-in for hullContact, where it has no
 //     hull of its own (the player’s, a fighter whose hull hasn’t loaded): the
 //     26 directions’ points at `r` and the middle as its probes, no shapes.
-//   segmentHit(hull, pose, a, b) → { t, part, property, point, normal } | null
+//   segmentHit(hull, pose, a, b) → { t, part, property, point, normal, local } | null
+//     (`local`: the point again, in the hull’s own unit frame, for what part
+//     of the ship it is: zones.js)
+//   boxOf(hull) → [minx, miny, minz, maxx, maxy, maxz]: its triangles’ box
+//     in the unit frame, or null where it has none
+//   nearestOn(hull, p) → { point, distance, part, property }: the point of the
+//     hull nearest p, both in the hull’s own unit frame (a mark put on a hull)
+//   grazeHit(hull, pose, a, b, reach) → segmentHit’s answer, or, where the
+//     bolt passes the hull within `reach` (world units) without crossing it,
+//     the same with `graze: true`: the point of the hull nearest the bolt
+//     where the bolt came nearest the ship’s middle, the normal from it toward
+//     the bolt. A small ship’s guns are forgiving (a bolt has a width, and
+//     the ship is a few pixels long), but the forgiveness keeps the ship’s
+//     shape, where a ball round its middle did not.
 //   hullContact(small, smallPose, big, bigPose) → { normal, depth, at, part } | null
 //   halfTurn(hull) → the same hull turned half round about its up
 
@@ -559,6 +572,61 @@ export function segmentHit(hull, { at0, at1, basis: m, scale }, a, b) {
     property: hull.rays.property[k],
     point: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
     normal: [wx / l + 0, wy / l + 0, wz / l + 0], // (+ 0: no −0)
+    local: [ox + dx * t, oy + dy * t, oz + dz * t],
+  };
+}
+
+export function boxOf(hull) {
+  const r = hull?.rays;
+  return r && r.count > 0 ? Array.from(r.box.subarray(0, 6)) : null;
+}
+
+export function nearestOn(hull, p) {
+  p = pt(p);
+  const k = closest(hull.rays, p[0], p[1], p[2]);
+  if (k < 0) return null;
+  return { point: [C[0], C[1], C[2]], distance: Math.sqrt(C[3]), part: hull.rays.part[k], property: hull.rays.property[k] };
+}
+
+export function grazeHit(hull, pose, a, b, reach) {
+  const hit = segmentHit(hull, pose, a, b);
+  if (hit || !(reach > 0)) return hit;
+  a = pt(a);
+  b = pt(b);
+  const { at0, at1, basis: m, scale } = pose;
+  // where along the bolt it came nearest the ship’s middle, the ship moving too
+  const rx = a[0] - at0[0], ry = a[1] - at0[1], rz = a[2] - at0[2];
+  const vx = b[0] - at1[0] - rx, vy = b[1] - at1[1] - ry, vz = b[2] - at1[2] - rz;
+  const vv = vx * vx + vy * vy + vz * vz;
+  const t = vv > 1e-12 ? Math.min(1, Math.max(0, -(rx * vx + ry * vy + rz * vz) / vv)) : 0;
+  const qx = rx + vx * t, qy = ry + vy * t, qz = rz + vz * t;
+  const s = 1 / scale;
+  const lx = (m[0] * qx + m[1] * qy + m[2] * qz) * s, ly = (m[3] * qx + m[4] * qy + m[5] * qz) * s, lz = (m[6] * qx + m[7] * qy + m[8] * qz) * s;
+  const k = closest(hull.rays, lx, ly, lz);
+  if (k < 0 || Math.sqrt(C[3]) * scale > reach) return null;
+  const hx = C[0], hy = C[1], hz = C[2];
+  // the way from the hull out to the bolt (the face’s own where the bolt is on it)
+  let nx = lx - hx, ny = ly - hy, nz = lz - hz;
+  const l = Math.sqrt(nx * nx + ny * ny + nz * nz);
+  if (l > 1e-9) {
+    nx /= l;
+    ny /= l;
+    nz /= l;
+  } else {
+    normalOf(hull.rays.tris, k);
+    nx = N[0];
+    ny = N[1];
+    nz = N[2];
+  }
+  const px = at0[0] + (at1[0] - at0[0]) * t, py = at0[1] + (at1[1] - at0[1]) * t, pz = at0[2] + (at1[2] - at0[2]) * t;
+  return {
+    t,
+    part: hull.rays.part[k],
+    property: hull.rays.property[k],
+    point: [px + (m[0] * hx + m[3] * hy + m[6] * hz) * scale, py + (m[1] * hx + m[4] * hy + m[7] * hz) * scale, pz + (m[2] * hx + m[5] * hy + m[8] * hz) * scale],
+    normal: [m[0] * nx + m[3] * ny + m[6] * nz + 0, m[1] * nx + m[4] * ny + m[7] * nz + 0, m[2] * nx + m[5] * ny + m[8] * nz + 0],
+    local: [hx, hy, hz],
+    graze: true,
   };
 }
 

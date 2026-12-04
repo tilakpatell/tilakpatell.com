@@ -397,6 +397,27 @@ describe('a wing', () => {
     expect(r.hits.map((h) => h.id)).toEqual([5]);
   });
 
+  it('puts its hit where the hunter says it landed on its hull, and leaves a miss to its ball', () => {
+    const wing = createWing({ rand: seeded(19) });
+    const asked = [];
+    const target = (meet) => ({ id: 5, at: { x: 0.4, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, size: 0.3, threat: 1, meet: (from, to, r) => (asked.push(r), meet) });
+    const fly = () => Object.assign(wing.bolts[0], { on: true, x: 0, y: 0, z: 0, vx: 46, vy: 0, vz: 0, life: 1, target: 5 });
+    fly();
+    const on = { at: { x: 0.3, y: 0.01, z: 0 }, normal: [-1, 0, 0] };
+    expect(wing.update(1 / 60, start(), [target(on)]).hits).toEqual([{ id: 5, damage: 1, at: on.at, normal: on.normal }]);
+    expect(asked[0]).toBeCloseTo(0.3 * 0.9 + 0.12, 6); // (its ball, as ever: the fight goes as it did)
+    expect(wing.bolts[0].on).toBe(false);
+    // no hull to put it on yet: where the bolt is
+    fly();
+    const [bare] = wing.update(1 / 60, start(), [target({ at: null, normal: null })]).hits;
+    expect(bare.at.x).toBeCloseTo(46 / 60, 5);
+    expect(bare.normal).toBeUndefined();
+    // and the hunter’s word that it missed is a miss
+    fly();
+    expect(wing.update(1 / 60, start(), [target(null)]).hits).toEqual([]);
+    expect(wing.bolts[0].on).toBe(true);
+  });
+
   it('lets go of a hunter that has turned away and is out of reach', () => {
     const wing = createWing({ rand: seeded(20) });
     const s = start();

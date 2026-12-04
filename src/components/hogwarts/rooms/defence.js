@@ -12,8 +12,12 @@ import * as THREE from 'three';
 import { bench, rod, table } from './parts/furniture';
 import { commonRoom, lessonDoor } from './common/shared';
 import { createWindows } from './parts/glass';
-import { dressBox, picture, sconce, windowDress } from './common/dress';
+import { dressBox, sconce, windowDress } from './common/dress';
+import { hangWall } from './paintings/hung';
+import { armour } from './dressing/armour';
 import { cresset } from './hallShell';
+import { teacher } from './staff/shell';
+import { classDoor } from './staff/lessonDoor';
 
 const W = 9;
 const L = 13;
@@ -53,7 +57,7 @@ export default commonRoom({
     wardrobe: { at: [-3.2, 1.5, -5.6], look: [-6.6, 1.4, -9.6] },
     skeleton: { at: [2, 1.5, 6], look: [0, 6.6, -1] },
   },
-  make(kit, { renderer, group, toast, lesson }) {
+  make(kit, { renderer, group, toast, lesson, rt, tell, props, enter }) {
     // the room: stone, a high open roof of dark beams, flags underfoot
     kit.box('stone', -W - 0.5, 0, 0, 1, H, L * 2 + 2);
     kit.box('stone', 0, 0, -L - 0.5, W * 2, H, 1);
@@ -149,16 +153,24 @@ export default commonRoom({
     const torches = [-9, -3, 3, 9].map((z) => [-W + 0.34, 3.5, z]);
     for (const [x, y, z] of torches) cresset(kit, { at: [x, y + 0.02, z], side: -1 });
     const tapers = [...[-9.5, -3.5, 1.5, 6.5, 11.5].map((z) => sconce(kit, { at: [W - 0.06, 3.0, z], ry: -Math.PI / 2 })), ...[-4, 4].map((x) => sconce(kit, { at: [x, 3.2, L - 0.06], ry: Math.PI }))];
-    for (const [z, y, w, h, tones] of [[-6, 4.6, 1.2, 1.5, ['#2a3030', '#141412']], [0, 4.8, 1.5, 1.1, ['#34302a', '#181410']], [6, 4.6, 1.1, 1.4, ['#2c2a34', '#121016']]]) picture(kit, { at: [-W + 0.07, y, z], ry: Math.PI / 2, w, h, tones });
+    // (the long wall over the torches: plates of beasts, the hunts after them, the faces of those who taught it)
+    hangWall(kit, { id: 'defence:w', at: [-W + 0.07, 0, 0], ry: Math.PI / 2, u0: -L + 0.6, u1: L - 0.6, v0: 4.5, v1: H - 1.0, seed: 13, min: 0.7, max: 2.0, gap: 0.32, kinds: ['creature', 'creature', 'portrait', 'hunt', 'map'] });
+    armour(kit, { at: [-3.4, 0, -L + 0.8], ry: 0 });
+    armour(kit, { at: [3.4, 0, -L + 0.8], ry: 0 });
     let t = 0;
     let rattled = false;
+    // the professor, when the day has him here (rooms/staff/shell.js), and the way up to his office
+    const prof = teacher({ rt, who: 'lupin', at: [-2.6, 0, -L + 4.2], yaw: 0.3, spot: 'defence', props: { ...props, room: 'defence' }, tell, toast, talk: [-2.2, -L + 5.8], group });
     return {
       tapers,
       torches,
       lessons: { duel: { at: [0, STAGE.y, STAGE.z1 - 1.2], yaw: 0 }, boggart: { at: [WARDROBE[0], 0, WARDROBE[1] + 3.2], yaw: 0 } },
       doors: [
+        prof.door,
+        { id: 'office', at: [4.8, GALLERY.z + 4.0], r: 0.9, verb: 'Climb to', name: 'The Defence teacher’s office', act: () => enter?.('lupin-office') },
         lessonDoor({ id: 'duel', name: 'The duelling club', at: [0, STAGE.z1 + 1.2], spot: [0, STAGE.y, STAGE.z1 - 1.2], yaw: 0, teacher: 'The duelling club', lesson, toast }),
-        lessonDoor({ id: 'boggart', name: 'The boggart', at: [WARDROBE[0] + 1.6, WARDROBE[1] + 2.6], spot: [WARDROBE[0], 0, WARDROBE[1] + 3.2], yaw: 0, teacher: 'Nobody', lesson, toast }),
+        classDoor({ id: 'boggart', subject: 'defence', name: 'The boggart', at: [WARDROBE[0] + 1.6, WARDROBE[1] + 2.6], spot: [WARDROBE[0], 0, WARDROBE[1] + 3.2], yaw: 0, teacher: 'Professor Lupin', lesson, toast, props }),
+        classDoor({ id: 'patronus', subject: 'defence', name: 'The Patronus', at: [-5.4, -5.0], spot: [-5.0, 0, -6.0], yaw: -Math.PI / 2, teacher: 'Professor Lupin', lesson, toast, props }),
         {
           id: 'wardrobe',
           at: [WARDROBE[0], WARDROBE[1] + 1.4],
@@ -169,6 +181,7 @@ export default commonRoom({
         },
       ],
       live: [
+        prof.live,
         {
           step(dt) {
             t += dt;

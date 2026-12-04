@@ -25,6 +25,8 @@ import { faceAhead, forFigure, heading } from '../../../lib/three/clipLibrary';
 import { inkHull } from '../../../lib/three/inkNodes';
 import { creased, facing } from './normals';
 import { even } from './skin';
+import { createDress, dressOf, fitOf } from './dress';
+import { ghostMaterial } from './ghostly';
 
 // (Lane B’s folder, which has nothing in it until its first figures land: built
 // here from its parts so the pack check doesn’t ask the install for a folder
@@ -61,10 +63,19 @@ export const STAND_IN = {
   baron: 'boromir',
   peeves: 'pippin',
   elf: 'goblin',
+  // (the rest of the staff: a body under the robes, hats and things dress.js builds for each)
+  lupin: 'faramir',
+  sinistra: 'arwen',
+  trelawney: 'galadriel',
+  binns: 'bilbo',
+  babbling: 'rosie',
+  vector: 'eowyn',
+  burbage: 'arwen',
+  pomfrey: 'rosie',
 };
 
 // how tall each stands (the films’ as the site reads them; the students at an eleven-year-old’s)
-export const HEIGHTS = { hagrid: 2.6, flitwick: 0.95, elf: 0.9, firstyear: 1.38, student: 1.5, harry: 1.42, ron: 1.5, hermione: 1.4, neville: 1.42, malfoy: 1.45, peeves: 1.2, dumbledore: 1.88, snape: 1.86, mcgonagall: 1.74 };
+export const HEIGHTS = { hagrid: 2.6, flitwick: 0.95, elf: 0.9, firstyear: 1.38, student: 1.5, harry: 1.42, ron: 1.5, hermione: 1.4, neville: 1.42, malfoy: 1.45, peeves: 1.2, dumbledore: 1.88, snape: 1.86, mcgonagall: 1.74, lupin: 1.82, sinistra: 1.8, trelawney: 1.64, binns: 1.6, babbling: 1.55, vector: 1.77, burbage: 1.68, pomfrey: 1.62 };
 export const heightOf = (name) => HEIGHTS[name] ?? (/^student/.test(name) ? 1.5 : 1.78);
 
 // the bodies a crowd of students is made of (Lane B’s house students, once made)
@@ -251,7 +262,11 @@ export function moveFor(speed, walk, run) {
   return 1;
 }
 
-export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.quality?.tier ?? 'high') !== 'low', material = null } = {}) {
+export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.quality?.tier ?? 'high') !== 'low', material: given = null } = {}) {
+  // (a teacher who is a ghost wears the ghosts’ stuff unless told otherwise: Binns)
+  const ghosted = !given && dressOf(name)?.ghost ? [] : null;
+  const material = given ?? (ghosted ? () => ghosted[ghosted.push(ghostMaterial([0.82, 0.86, 0.95])) - 1] : null);
+  if (ghosted) ink = false;
   const group = new THREE.Group();
   group.name = `hogwarts:${name}`;
   let st = null;
@@ -285,7 +300,17 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
     }
     const anim = createAnimator(model, { clips: tpl.own, hipsY: tpl.hipsY, up: tpl.up, key: `hogwarts:${name}:${k.toFixed(2)}`, seed, unit: k });
     const strides = anim.loco?.strides ?? {};
-    st = { model, anim, materials, walkV: strides.walk?.speed ?? 0.9 * k, runV: strides.run?.speed ?? 2.6 * k };
+    // (what a teacher with no figure of their own wears over the body that stands in, fitted to it as it
+    // stands: dress.js. Measured once a body and a height, posed as the clips stand it)
+    let dress = null;
+    if (dressOf(name)) {
+      anim.update(0);
+      const key = `fit:${k.toFixed(3)}`;
+      tpl[key] ??= fitOf(group, model);
+      dress = createDress(name, { fit: tpl[key], tier: rt?.quality?.tier ?? 'high', seed, material: material ? () => material({}) : null });
+    }
+    if (dress) group.add(dress.group);
+    st = { model, anim, materials, dress, walkV: strides.walk?.speed ?? 0.9 * k, runV: strides.run?.speed ?? 2.6 * k, t: 0 };
     anim.update(0);
     // (out of the frame, out of the draw, in every pass: a skinned mesh’s own bounds don’t
     // follow its pose, so each is given a sphere wide enough for any pose it takes)
@@ -299,7 +324,7 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
   });
   const frame = { forward: new THREE.Vector3(), up: new THREE.Vector3() };
   const q = new THREE.Quaternion();
-  return {
+  const self = {
     group,
     ready,
     get loaded() {
@@ -333,13 +358,17 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
       frame.forward.set(0, 0, 1).applyQuaternion(q);
       frame.up.set(0, 1, 0).applyQuaternion(q);
       st.anim.after(dt, motion, frame);
+      st.t += dt;
+      st.dress?.place(self, base ?? want.base, speed, st.t);
     },
     dispose() {
       gone = true;
       group.removeFromParent();
       if (!st) return;
       st.anim.dispose();
+      st.dress?.dispose();
       for (const m of st.materials) m.dispose?.();
+      for (const m of ghosted ?? []) m.dispose();
       // (and each mesh says it has gone: the renderer keeps a record of an object in every pass
       // it was drawn in, and a shadow pass’s is tied to the light’s material and the template’s
       // geometry, neither of which goes with the figure. Its bones’ texture with it.)
@@ -353,4 +382,5 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
       st = null;
     },
   };
+  return self;
 }

@@ -61,7 +61,8 @@
 //
 // createHunt({ rand, factions, kinds, solids, lasers, nerve }) → { pack(faction, ship, opts) → hunters,
 //   update(dt, ship) → events, hit(from, to, damage) → hit or null,
-//   damage(id, n) → hit or null, pull(at, r, speed, secs, daze) → how many,
+//   damage(id, n) → hit or null, shape(hunter) → { hull, pose } or null,
+//   pull(at, r, speed, secs, daze) → how many,
 //   breakOff() → how many, swallow(at, r) → how many, clear(), live,
 //   lasers, targets, count, active, packs, wire() }
 // A hunter is { id, kind, type, pack, pos, vel, prev, hp, mode, bank, grow,
@@ -74,9 +75,10 @@
 // why: 'lost' | 'broke' }, { type: 'cleared', faction, rescued }.
 
 import { intercept, nose, sweptHit } from './targeting';
-import { segmentHit } from '../../lib/combat/hulls';
+import { grazeHit, segmentHit } from '../../lib/combat/hulls';
 import { hunterPose } from '../../lib/combat/pose';
-import { shotRadius } from '../../lib/combat/contact';
+import { grazeRadius, knock, shotRadius } from '../../lib/combat/contact';
+import { zoneHit } from '../../lib/combat/zones';
 import { factionsOf, kindsOf, namesOf } from './sides';
 import { PACE } from './ship';
 import { alongNose, noseFrame } from './lanes';
@@ -170,6 +172,7 @@ export const FIGHT = {
 };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const KICK = { x: 0, y: 0, z: 0 }; // (scratch: a wing hit's knock)
 const between = (rand, a, b) => a + rand() * (b - a);
 
 // How quick a kind's nose is, in radians a second, at the fight's speed (a
@@ -412,7 +415,7 @@ export function blocked(a, b, solids) {
 // (`factions` and `kinds` are these, unless another map brings its own: the
 // galaxy's Separatists and the Imperial remnant, galaxy/hunted.js)
 // (`nerve: false` for a hunt whose quarry isn't you: a skirmish's, fought to the end)
-export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KINDS = HUNTER_KINDS, solids = [], lasers: laserCount = 28, firstId = 1, nerve = true, hulls = null } = {}) {
+export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KINDS = HUNTER_KINDS, solids = [], lasers: laserCount = 28, firstId = 1, nerve = true, hulls = null, graze = false, zones = false } = {}) {
   const allSolids = typeof solids === 'function' ? solids : () => solids;
   // a hunter's hull for your shots (the galaxy's hulls design: galaxy/hulls.js's
   // get(kind), null until it has loaded): the model it's drawn as (its kind's
@@ -422,6 +425,19 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     if (!hulls) return null;
     const drawn = h.type.model ?? h.kind;
     return hulls.get(`hunter/${drawn}`) ?? hulls.get(drawn) ?? null;
+  };
+  // someone else's bolt at one of them (a wingman's, an escort's: its
+  // target's `meet`): whether it hit is the shooter's own rule, a ball of
+  // `r` round its middle, so their fight goes as it did; where it landed is
+  // on the hull, the plating the bolt crossed or the nearest to it, so the
+  // spark is on the ship and faces off it. { at, normal } (null each with no
+  // hull yet: the caller's own place for it), or null for a miss
+  const LANDED = { at: null, normal: null };
+  const land = (o, from, to, r) => {
+    if (sweptHit(from, to, o.prev, o.pos, r) === null) return null;
+    const hull = hullOf(o);
+    const on = hull ? grazeHit(hull, hunterPose(o), from, to, Infinity) : null;
+    return on ? { at: { x: on.point[0], y: on.point[1], z: on.point[2] }, normal: on.normal } : LANDED;
   };
   const live = []; // hunters in flight
   const packs = []; // { faction, members, lost, said, … }
@@ -770,6 +786,8 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           hidden: 0, // seconds it's gone from sight (a flicker, hit)
           held: 0, // seconds it's still held in a magnet (pull), dragged and its guns jammed
           daze: 0, // seconds, once let go, before it fires again
+          limp: 0, // seconds its engine's hit (lib/combat/zones.js): slower, by `limpBy`
+          limpBy: 1,
           lit: false, // has pinned you with its spotlight, this run
           bombed: false, // has dropped its bomb, this run
           grow: f.portal ? 0 : 1,
@@ -783,7 +801,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           seesYou: true,
         };
         restation(h, [fx, 0, fz]);
-        h.target = { id: h.id, at: h.pos, vel: h.vel, size: type.size, kind, hp: h.hp, hpMax: type.hp, faction, threat: 0 };
+        h.target = { id: h.id, at: h.pos, vel: h.vel, size: type.size, kind, hp: h.hp, hpMax: type.hp, faction, threat: 0, meet: (from, to, r) => land(h, from, to, r) };
         pack.members.push(h);
         live.push(h);
       });
@@ -889,6 +907,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           continue;
         }
         if (h.daze > 0) h.daze = Math.max(0, h.daze - dt);
+        if (h.limp > 0) h.limp = Math.max(0, h.limp - dt);
         const gone = pack.gone;
         const onPrey = !gone && pack.prey && !pack.angry;
         // what it knows of you this frame: the truth while it sees you (or
@@ -1114,7 +1133,8 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         const bz0 = dir[2];
         const off = Math.acos(clamp(dir[0] * wantDir[0] + dir[1] * wantDir[1] + dir[2] * wantDir[2], -1, 1));
         turnToward(dir, wantDir, turnRateAt(type, s0) * dt, h.side);
-        const top = speed * (1 - FIGHT.slow * (off / Math.PI));
+        // (its engine hit: it limps a while, and can be caught)
+        const top = speed * (1 - FIGHT.slow * (off / Math.PI)) * (h.limp > 0 ? h.limpBy : 1);
         const s1 = s0 + clamp(top - s0, -type.accel * dt, type.accel * dt);
         vel.x = dir[0] * s1;
         vel.y = dir[1] * s1;
@@ -1262,12 +1282,13 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         // (its sphere as the broad phase, then its hull where it has one: a
         // shot over its back misses, one into its wing hits)
         const hull = hullOf(o);
-        const k0 = sweptHit(from, to, o.prev, o.pos, hull ? Math.max(hitRadius(o.type), hull.radius * o.type.size) : hitRadius(o.type));
+        const k0 = sweptHit(from, to, o.prev, o.pos, hull ? Math.max(hitRadius(o.type), hull.radius * o.type.size + (graze ? grazeRadius(o.type.size) : 0)) : hitRadius(o.type));
         if (k0 === null) continue;
         let k = k0;
         let r = null;
         if (hull) {
-          r = segmentHit(hull, hunterPose(o), from, to);
+          // (`graze`: a bolt that passes a hair off its plating still lands on it, lib/combat/contact.js's grazeRadius)
+          r = graze ? grazeHit(hull, hunterPose(o), from, to, grazeRadius(o.type.size)) : segmentHit(hull, hunterPose(o), from, to);
           if (!r) continue;
           k = r.t;
         }
@@ -1279,8 +1300,33 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
       }
       if (!h) return null;
       h.pack.angry = true; // pirates turn on you once you shoot at them
-      const got = wound(h, damage);
-      return on ? { ...got, at: { x: on.point[0], y: on.point[1], z: on.point[2] }, part: on.part, property: on.property } : got;
+      // where on it the bolt landed weighs the hit (`zones`, lib/combat/zones.js):
+      // its cockpit takes it twice over, its engine leaves it limping, a wing
+      // throws it off its line (the galaxy's fighters have no weak spot, as
+      // the 2017 game's: lib/combat/damage.js, so it's off there)
+      const w = zoneHit(on && zones ? hullOf(h) : null, zones ? on : null, damage);
+      const got = wound(h, w.damage);
+      if (!on) return got;
+      if (!got.down) {
+        if (w.limp > 0) {
+          h.limp = w.limp;
+          h.limpBy = w.slow;
+        }
+        if (w.kick > 0) {
+          KICK.x = -on.normal[0] * w.kick;
+          KICK.y = -on.normal[1] * w.kick;
+          KICK.z = -on.normal[2] * w.kick;
+          knock(h, KICK);
+        }
+      }
+      return { ...got, at: { x: on.point[0], y: on.point[1], z: on.point[2] }, part: on.part, property: on.property, normal: on.normal, ...(zones ? { zone: w.zone, crit: w.crit } : null) };
+    },
+
+    // one of them as it's drawn, for a ram (shipHits.js's `shape`): its hull
+    // and where it stands this step, or null until its hull has loaded
+    shape(h) {
+      const hull = hullOf(h);
+      return hull ? { hull, pose: hunterPose(h) } : null;
     },
 
     // a hit on one of them by its number (another pilot's shot, told to you:

@@ -42,7 +42,7 @@
 // Every model points its nose along +z with +y up, so starboard is -x.
 
 import * as THREE from 'three';
-import { part, place, mirror, rod, meshes, blinker, loft, box8, trap8, scaled, plateXZ, plateZY, turned, upright, ball, inset, canvasTexture, grey, panelTexture, solarTexture, standard, glowMaterial, flicker, pulse } from './trafficKit';
+import { part, place, mirror, rod, meshes, blinker, loft, box8, trap8, scaled, plateXZ, plateZY, turned, upright, ball, inset, canvasTexture, grey, panelTexture, solarTexture, standard, glowMaterial, flicker, pulse, exhaust } from './trafficKit';
 
 const { PI, sin, cos, atan2, hypot } = Math;
 
@@ -1312,7 +1312,7 @@ function skiff(k) {
   }
   L.push(part(turned([[0.058, -0.49], [0.078, -0.5]], 16), { at: E, to: 'metal', color: DARK }));
   L.push(part(new THREE.CircleGeometry(0.06, 16), { at: [E[0], E[1], -0.49], rot: [0, PI, 0], to: 'glow', color: [3.6, 1.6, 0.5] }));
-  L.push(part(new THREE.ConeGeometry(0.048, 0.034, 12, 1, true), { at: [E[0], E[1], -0.507], rot: [-PI / 2, 0, 0], to: 'glow', color: [3.0, 1.2, 0.4] }));
+  L.push(exhaust(0.048, 0.034, { at: [E[0], E[1], -0.507], color: [3.0, 1.2, 0.4] }));
   for (const [x, y] of [
     [0.07, 0.055],
     [-0.07, 0.055],

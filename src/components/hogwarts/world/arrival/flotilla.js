@@ -14,7 +14,8 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { abs, float, length, mix, sin, smoothstep, time, uniform, uv, vec3 } from 'three/tsl';
+import { abs, diffuseColor, dot, float, length, materialEmissive, mix, normalView, positionViewDirection, smoothstep, texture, time, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { noiseTile } from './steam';
 import { createCrowd } from '../../cast/crowd';
 import { CROWD, figure } from '../../cast/figures';
 
@@ -87,7 +88,9 @@ const FILE = [
 const HANG = 0.24; // m: the lantern hangs this far out ahead of its pole, off the arm
 // the jetty's light on Hagrid's back at the push off: metres astern of the lead boat, metres up, its power
 const ASTERN = [3.0, 2.6, 11];
-const mix1 = (a, b, k) => a + (b - a) * k;
+// (on mid there is no second light to lend: his coat takes a warm lift of its own over the same stretch, as
+// much as that light gives a surface facing it, a little more at his edges, where the jetty’s light would catch)
+const LIFT = 0.32;
 const CREW = [
   [-0.32, 0.55],
   [0.32, 0.5],
@@ -129,11 +132,17 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
   halo.colorNode = vec3(1.0, 0.58, 0.25).mul(smoothstep(1, 0, r).pow(2.6)).mul(0.55).mul(uFlick);
   // the streak each lantern lays on the water toward the eye: long, broken by the ripples
   const streakGeo = new THREE.PlaneGeometry(0.9, 14).rotateX(-Math.PI / 2).translate(0, 0, -7);
+  const ripples = new THREE.DataTexture(noiseTile(), 64, 64, THREE.RedFormat, THREE.UnsignedByteType);
+  ripples.wrapS = ripples.wrapT = THREE.RepeatWrapping;
+  ripples.magFilter = ripples.minFilter = THREE.LinearFilter;
+  ripples.needsUpdate = true;
   const streak = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   streak.userData.noHouse = true;
   const p = uv();
   const across = abs(p.x.sub(0.5)).mul(2);
-  const broken = sin(p.y.mul(90).add(time.mul(2.4))).mul(0.5).add(0.5).mul(sin(p.y.mul(37).sub(time.mul(1.3)).add(p.x.mul(6))).mul(0.5).add(0.5));
+  // (broken by the ripples as glints, not bands: the steam's noise tile drifting down the streak, read twice at two
+  // scales, so the light comes and goes in patches of its own size and never in a stack of equal pills)
+  const broken = smoothstep(0.32, 1.0, texture(ripples, vec2(p.x.mul(0.7).add(0.13), p.y.mul(5.5).sub(time.mul(0.11)))).r.mul(texture(ripples, vec2(p.x.mul(1.6).add(0.41), p.y.mul(13).add(time.mul(0.07)))).r).mul(2.2));
   streak.colorNode = vec3(1.0, 0.55, 0.22).mul(smoothstep(1, 0.1, across).mul(smoothstep(0.0, 0.25, p.y)).mul(smoothstep(1.0, 0.75, p.y))).mul(mix(float(0.15), float(0.9), broken)).mul(0.7);
   const halos = [];
   const streaks = [];
@@ -167,6 +176,28 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
   const hagrid = figure('hagrid', { rt, seed: 7 });
   hagrid.set({ base: 'sit.idle' });
   group.add(hagrid.group);
+  const uBack = uniform(0);
+  const rim = float(1).sub(abs(dot(normalView, positionViewDirection)));
+  const lift = diffuseColor.rgb.mul(vec3(1.0, 0.64, 0.36)).mul(rim.mul(0.6).add(0.4)).mul(uBack);
+  let lifted = count !== 1;
+  // (his own lit materials, each his alone: the figure clones them, and the house look swaps each for its node
+  // twin once he has come in, so the lift goes on the twins, the first time the boats are placed with them;
+  // that is behind the black before the lake, where the shader it makes is made out of sight)
+  const liftOn = () => {
+    let waiting = false;
+    hagrid.group.traverse((o) => {
+      const m = o.isMesh ? o.material : null;
+      if (!m || m.isMeshBasicNodeMaterial || m.userData.lift) return;
+      if (!m.isNodeMaterial) {
+        waiting = true;
+        return;
+      }
+      m.emissiveNode = materialEmissive.add(lift);
+      m.userData.lift = true;
+      m.needsUpdate = true;
+    });
+    lifted = !waiting && hagrid.group.children.length > 0;
+  };
 
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -193,6 +224,7 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
     lights,
     ready: Promise.all([crowd.ready, hagrid.ready]),
     place(lead, t, camera = null, dt = 0) {
+      if (!lifted) liftOn();
       for (let b = 0; b < n; b++) {
         const [side, back] = b === 0 ? [0, 0] : FILE[b - 1];
         const m = Math.max(-40, lead - back);
@@ -232,14 +264,19 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
       }
       // (at the push off the eye is on the jetty astern of Hagrid with his lantern beyond him, and his back
       // went black: the second boat's light, not yet wanted out on the water, stands in for the jetty's
-      // lanterns behind him, up and astern, low and warm, and goes back to its boat as they gather way)
-      const astern = lights[1] ? 1 - Math.min(1, Math.max(0, (lead - 12) / 10)) : 0;
+      // lanterns behind him, up and astern, low and warm, and goes back to its boat as they gather way: it dims
+      // where it stands, is moved while it is out, and comes up again at its boat, so its warmth never slides
+      // off his back across the water)
+      const stretch = 1 - Math.min(1, Math.max(0, (lead - 12) / 10));
+      const astern = lights[1] ? stretch : 0;
+      uBack.value = lights.length === 1 ? LIFT * stretch * stretch * (3 - 2 * stretch) : 0;
       if (astern > 0) {
-        const h = boats[0];
         const l = lights[1];
-        v.set(h.x + Math.sin(h.yaw) * ASTERN[0], h.y + ASTERN[1], h.z + Math.cos(h.yaw) * ASTERN[0]);
-        l.position.lerp(v, astern * astern * (3 - 2 * astern));
-        l.intensity = mix1(l.intensity, ASTERN[2], astern);
+        if (astern > 0.5) {
+          const h = boats[0];
+          l.position.set(h.x + Math.sin(h.yaw) * ASTERN[0], h.y + ASTERN[1], h.z + Math.cos(h.yaw) * ASTERN[0]);
+          l.intensity = ASTERN[2] * Math.min(1, (astern - 0.5) * 2.5);
+        } else l.intensity *= Math.max(0, 1 - astern * 2) ** 2;
       }
       uFlick.value = 0.9 + 0.1 * Math.sin(t * 9.1);
       // Hagrid in the lead, a little aft of the middle, facing the bow
@@ -272,6 +309,7 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
       lamps.dispose?.();
       for (const g of [glassGeo, haloGeo, streakGeo]) g.dispose();
       for (const m of [glass, halo, streak]) m.dispose();
+      ripples.dispose();
       for (const pt of parts) pt.geometry.dispose();
       group.removeFromParent();
     },

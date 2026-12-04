@@ -14,6 +14,11 @@
 // inspect({ crew, room, lots, type }) → { seized: [{ good, n }], fine } at a
 //   military station: contraband carried in the open is taken and fined twice
 //   its worth; what the compartments hide is never seen
+// PATROL = { reach, again }: a law ship of the traffic passing within `reach`
+//   scans the hold as a military dock does (inspect, type 'military'), each
+//   ship once in `again` seconds; patrolScan({ crew, room, lots, near, scanned,
+//   clock }) → { by, seized, fine } | null (near: traffic.js's near(), the law's
+//   flagged; scanned(ref) → when that ship last scanned you, or −Infinity)
 // portalEvery(tier) → seconds between the cruiser's portal-gun jumps (10 min
 //   at Hyperdrive Mk I to 4 at Mk V); portalReady(at, clock, tier)
 // LAB: { [raw good]: [units in, good out] }; labEvery(tier) → seconds a unit
@@ -51,6 +56,14 @@ export function hidden(crew, room, lots) {
     left -= n;
   }
   return out;
+}
+
+export const PATROL = Object.freeze({ reach: 45, again: 120 });
+export function patrolScan({ crew, room, lots, near = [], scanned = () => -Infinity, clock = 0 }) {
+  if (!(lots ?? []).some((l) => GOODS[l.good]?.contraband)) return null;
+  const by = near.find((n) => n?.law && clock - scanned(n.ref) >= PATROL.again);
+  if (!by) return null;
+  return { by: by.ref, ...inspect({ crew, room, lots, type: 'military' }) };
 }
 
 export function inspect({ crew, room, lots, type }) {

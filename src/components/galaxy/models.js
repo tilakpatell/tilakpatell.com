@@ -16,7 +16,11 @@
 //
 // createModels({ prepare(object) → Promise }) → { slot(kind, size, { tint, parts }) → slot,
 //   want(kinds), prebuild(kinds), withParts(slot), hulls, slots, builtCount, update(t), dispose() }
-// hulls: the kinds’ hit shapes, loaded with their models (hulls.js); `hulls.get(kind)`
+// hulls: the kinds’ hit shapes, loaded with their models (hulls.js), and for
+// a kind with no hull file (the Rick and Morty and Breaking Bad fleets, a
+// file that never came) made from the model drawn for it
+// (lib/three/drawnHull.js), in a slice of spare time the first time it is
+// asked for and again once its loaded model replaces its stand-in; `hulls.get(kind)`
 // is a Hull or null until it has loaded
 // slot: { holder (place it, turn it), kind, size, ready, parts (a flagship's
 // asked for with `parts`: capitalParts.js's partsOf, once its cut's here;
@@ -39,6 +43,7 @@ import { dressCapital } from './capitalLook';
 import { casting, shadowed } from './capitalShadow';
 import { dressGameHull, dressGameMaps } from './capitalHull';
 import { dressGameKit } from './capitalKit';
+import { drawnHull } from '../../lib/three/drawnHull';
 
 // which way each loaded model's nose points as it comes (turned to +z): the
 // game's wherever Battlefront II (2017) has the ship, and the galaxy's own
@@ -435,6 +440,9 @@ function tinted(root, color) {
   return [...swapped.values()];
 }
 
+// triangles kept of a hull made from a drawn model (a capital ship's wants its wings' edges)
+const DRAWN_HULL_TRIS = 2500;
+
 // a slice of the page's spare time (a timer where there's no such thing)
 const idle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1000 }) : setTimeout(fn, 0));
 const unidle = (id) => (typeof requestIdleCallback === 'function' ? cancelIdleCallback(id) : clearTimeout(id));
@@ -618,6 +626,43 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     }
   }
 
+  // The hit shapes: the kind's own file where there is one (hulls.js), else
+  // what is drawn of it, so a ship nobody made a hull for is still hit on its
+  // wings and not on a ball: made from the loaded model, or its stand-in
+  // until that's here, one a slice of spare time, never in the frame that asked.
+  const drawn = new Map(); // kind → { hull, real: whether it was the loaded model's }
+  const drawnQueue = [];
+  let drawnSlice = 0;
+  const drawNext = () => {
+    drawnSlice = 0;
+    if (dead) return;
+    const kind = drawnQueue.shift();
+    if (kind === undefined) return;
+    try {
+      const src = loaded.get(kind) ?? template(kind) ?? template(STAND_IN[kind]);
+      // (nothing drawn for it yet: asked again once its model is here, and never where none is coming)
+      drawn.set(kind, { hull: src ? drawnHull(src.holder, { maxTris: DRAWN_HULL_TRIS, name: kind }) : null, real: loaded.has(kind) || !MODELS[kind] });
+    } catch {
+      drawn.set(kind, { hull: null, real: true }); // (nothing to make one of: it keeps its sphere)
+    }
+    if (drawnQueue.length) drawnSlice = idle(drawNext);
+  };
+  const shapes = {
+    want: (kinds) => hulls.want(kinds),
+    get(kind) {
+      const own = hulls.get(kind);
+      if (own || hulls.has?.(kind)) return own;
+      const have = drawn.get(kind);
+      if ((!have || (!have.real && loaded.has(kind))) && !drawnQueue.includes(kind)) {
+        drawnQueue.push(kind);
+        if (!drawnSlice) drawnSlice = idle(drawNext);
+      }
+      return have?.hull ?? null;
+    },
+    has: (kind) => Boolean(hulls.has?.(kind)),
+    dispose: () => hulls.dispose(),
+  };
+
   return {
     // a ship of `kind`, `size` long (a station `size` at its biggest side), in a holder to place
     // (`parts`: the ship whose objectives are on it, drawn as its cut, capitalParts.js)
@@ -651,7 +696,7 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
       if (queue.length && !slice) slice = idle(buildNext);
     },
     // the hit shapes, for the battle (Hull | null by kind)
-    hulls,
+    hulls: shapes,
     // the slots out there now (the capitals' shadow fits itself to one: capitalShadow.js)
     get slots() {
       return slots;
@@ -682,6 +727,9 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     dispose() {
       dead = true;
       hulls.dispose();
+      if (drawnSlice) unidle(drawnSlice);
+      drawnSlice = 0;
+      drawn.clear();
       if (slice) unidle(slice);
       slice = 0;
       queue.length = 0;

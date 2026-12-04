@@ -2,6 +2,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PUBLISHED from '../../data/galaxyAssets.json';
+import HULL_FILES from '../../data/galaxyHulls.json';
 import { hitRadius } from '../universe/hunterRules';
 import { BY_SPAN, fitScale } from '../universe/shipFit';
 import { SHIP_MODELS } from '../universe/shipModels';
@@ -253,6 +254,24 @@ describe('the galaxy’s models', () => {
       expect(models.builtCount).toBe(2); // (the venator’s stand-in is the destroyer, built already)
       const slot = models.slot('tie', 1);
       expect(slot.ready).toBe(true);
+      models.dispose();
+    });
+
+    it('gives a kind with no hull file a hull made from what is drawn for it, in a slice of spare time', async () => {
+      const models = createModels();
+      expect(HULL_FILES.councildread).toBeUndefined();
+      expect(models.hulls.get('councildread')).toBeNull(); // (not in the frame that asked)
+      await new Promise((r) => setTimeout(r, 400));
+      const hull = models.hulls.get('councildread');
+      expect(hull.rays.count).toBeGreaterThan(20);
+      // (the model’s unit frame: about 1 long, so half that from its middle to its nose)
+      expect(hull.radius).toBeGreaterThan(0.3);
+      expect(hull.radius).toBeLessThan(1.5);
+      expect(models.hulls.get('councildread')).toBe(hull); // (made once)
+      // a key nothing is drawn for stays without, and is not asked for again
+      expect(models.hulls.get('hunter/nowhere')).toBeNull();
+      await new Promise((r) => setTimeout(r, 60));
+      expect(models.hulls.get('hunter/nowhere')).toBeNull();
       models.dispose();
     });
 

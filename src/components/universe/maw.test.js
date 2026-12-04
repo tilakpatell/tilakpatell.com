@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { DISK_N, MAW, TILT, captured, fallAt, parkNear, plungeAt, pullAt, startFall } from './maw';
+import { DISK_N, MAW, TILT, captured, fallAt, parkNear, plungeAt, pullAt, startFall, wellOf } from './maw';
 import { SHIP, forward } from './ship';
 
 const [cx, cy, cz] = MAW.at;
@@ -116,5 +116,52 @@ describe('the Maw', () => {
     const s = fallAt(f, MAW.spiral);
     expect(s.at.every(Number.isFinite)).toBe(true);
     expect(away(s.at)).toBeCloseTo(MAW.shadow * MAW.edge, 4);
+  });
+});
+
+describe('any other black hole’s well', () => {
+  // (a generated supermassive one: six shadows of the Maw's to its one, its disk across its own axis)
+  const well = wellOf({ id: 'E:1,3,1:w3', at: [400000, -2000, 130000], r: 450, axis: [0, 0, 2] });
+  const [wx, wy, wz] = well.at;
+  const off = (p) => Math.hypot(p[0] - wx, p[1] - wy, p[2] - wz);
+
+  it('is the Maw’s own numbers at its size, and says it isn’t the Maw', () => {
+    expect(well).toMatchObject({ id: 'E:1,3,1:w3', far: true, shadow: 450, n: [0, 0, 1] });
+    for (const k of ['reach', 'capture', 'witness']) expect(well[k] / well.shadow, k).toBeCloseTo(MAW[k] / MAW.shadow, 9);
+    for (const k of ['pull', 'swirl', 'turns', 'edge', 'spiral', 'horizon', 'plunge', 'through', 'above']) expect(well[k], k).toBe(MAW[k]);
+    expect(MAW.far).toBeUndefined();
+    expect(MAW.n).toBe(DISK_N);
+  });
+
+  it('pulls within its own reach, round its own disk, and never outpulls the boost', () => {
+    expect(pullAt(wx + well.reach + 1, wy, wz, well)).toBeNull();
+    expect(pullAt(wx + well.reach * 0.5, wy, wz)).toBeNull(); // (the Maw's is nowhere near)
+    const g = pullAt(wx + well.capture * 1.1, wy, wz, well);
+    expect(g.well).toBe(well);
+    expect(g.v[0]).toBeLessThan(0);
+    expect(g.v[1]).toBeGreaterThan(0); // (carried round +z, the right-handed way: +x goes to +y)
+    expect(pullAt(wx + well.capture, wy, wz, well).k).toBeCloseTo(1, 6);
+    expect(speed(pullAt(wx + well.capture + 1, wy, wz, well).v)).toBeLessThan(SHIP.boost);
+    expect(captured(wx + well.capture - 1, wy, wz, well)).toBe(true);
+    expect(captured(wx + well.capture + 1, wy, wz, well)).toBe(false);
+    expect(captured(wx + well.capture - 1, wy, wz)).toBe(false);
+  });
+
+  it('plays the same fall round it, down to the edge of its own shadow', () => {
+    const from = [wx + well.capture, wy + 200, wz - 300];
+    const f = startFall(from, [wx + 9000, wy + 900, wz], well);
+    expect(f.well).toBe(well);
+    fallAt(f, 0).at.forEach((v, i) => expect(v).toBeCloseTo(from[i], 6));
+    let last = Infinity;
+    for (let t = 0; t <= well.horizon + 0.5; t += 0.05) {
+      const d = off(fallAt(f, t).at);
+      expect(d, `t ${t.toFixed(2)}`).toBeLessThanOrEqual(last + 1e-6);
+      expect(d).toBeGreaterThan(well.shadow);
+      last = d;
+    }
+    expect(off(fallAt(f, well.spiral).at)).toBeCloseTo(well.shadow * well.edge, 3);
+    expect(fallAt(f, well.horizon).gone).toBe(true);
+    // (watched from nearly level with its own disk)
+    expect(Math.abs(f.view[2])).toBeCloseTo(Math.sin(well.above), 6);
   });
 });

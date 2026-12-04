@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { packHull, packShapes } from '../physics/shapesBin.js';
 import { basisOf } from './pose.js';
-import { halfTurn, hullOf, hullFromTriangles, probeSphere, segmentHit, hullContact } from './hulls.js';
+import { boxOf, grazeHit, halfTurn, hullOf, hullFromTriangles, nearestOn, probeSphere, segmentHit, hullContact } from './hulls.js';
 
 const I = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 const pose = (at0, at1 = at0, basis = I, scale = 1) => ({ at0, at1, basis, scale });
@@ -76,6 +76,66 @@ function sphere(r, segs, rings) {
 }
 
 const rnd = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1;
+
+describe('nearestOn', () => {
+  it('is the point of the hull nearest a mark, and how far off it is', () => {
+    const h = hullOf(boxBin());
+    const on = nearestOn(h, [0.2, 0.9, -0.1]);
+    expect(on.point[0]).toBeCloseTo(0.2, 5);
+    expect(on.point[1]).toBeCloseTo(0.5, 5);
+    expect(on.point[2]).toBeCloseTo(-0.1, 5);
+    expect(on.distance).toBeCloseTo(0.4, 5);
+    expect(on.property).toBe(68);
+    // (a mark inside the hull is put on its nearest face)
+    expect(nearestOn(h, [0.45, 0, 0]).point[0]).toBeCloseTo(0.5, 5);
+  });
+});
+
+describe('grazeHit', () => {
+  const h = hullOf(boxBin());
+  const at = pose([10, 0, 0], [10, 0, 0], I, 2); // (a box 2 across at (10, 0, 0))
+
+  it('is segmentHit’s answer where the bolt crosses the hull', () => {
+    const hit = grazeHit(h, at, [5, 0, 0], [15, 0, 0], 0.3);
+    expect(hit).toEqual(segmentHit(h, at, [5, 0, 0], [15, 0, 0]));
+    expect(hit.graze).toBeUndefined();
+  });
+
+  it('lands a near miss on the hull beside it, facing the bolt', () => {
+    // past its top face, 0.2 over it
+    const hit = grazeHit(h, at, [5, 1.2, 0], [15, 1.2, 0], 0.3);
+    expect(hit.graze).toBe(true);
+    expect(hit.t).toBeCloseTo(0.5, 5);
+    expect(hit.point[0]).toBeCloseTo(10, 5);
+    expect(hit.point[1]).toBeCloseTo(1, 5);
+    expect(hit.normal[1]).toBeCloseTo(1, 5);
+    expect(hit.property).toBe(68);
+  });
+
+  it('says where on the ship it landed, in the ship’s own frame', () => {
+    // (the box is 1 across in its own frame, drawn at 2)
+    close(segmentHit(h, at, [5, 0.4, 0.2], [15, 0.4, 0.2]).local, [-0.5, 0.2, 0.1]);
+    close(grazeHit(h, at, [5, 1.2, 0], [15, 1.2, 0], 0.3).local, [0, 0.5, 0]);
+    close(boxOf(h), [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5]);
+    expect(boxOf(probeSphere(1))).toBeNull();
+  });
+
+  it('lets a bolt by that passes wider than its reach, though a ball round the hull would take it', () => {
+    // 0.5 over the top: inside the ball of the box’s corners (1.73), outside the reach
+    expect(grazeHit(h, at, [5, 1.5, 0], [15, 1.5, 0], 0.3)).toBeNull();
+    expect(grazeHit(h, at, [5, 1.2, 0], [15, 1.2, 0], 0)).toBeNull();
+  });
+
+  it('follows the ship through the step, turned as it is', () => {
+    const quarter = new Float32Array([0, 0, -1, 0, 1, 0, 1, 0, 0]);
+    // the ship moves 4 along x through the step; the bolt comes down beside where it is half way
+    const hit = grazeHit(h, pose([8, 0, 0], [12, 0, 0], quarter, 2), [10, 5, 1.2], [10, -5, 1.2], 0.3);
+    expect(hit.graze).toBe(true);
+    expect(hit.point[0]).toBeCloseTo(10, 4);
+    expect(hit.point[2]).toBeCloseTo(1, 4);
+    expect(hit.normal[2]).toBeCloseTo(1, 4);
+  });
+});
 
 describe('segmentHit', () => {
   it('meets a box where the segment enters it', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSaves } from '../../../runtime/saves';
-import { SAVE_KEY, createSchool, readSave, writeSave } from './school';
+import { MET, SAVE_KEY, STAFF_TO_MEET, createSchool, readSave, writeSave } from './school';
 
 const memory = () => {
   const m = new Map();
@@ -136,5 +136,57 @@ describe('the term in the world', () => {
     s.hear('pickup', { id: 'card', card: 'merlin' });
     expect(s.cards).toEqual(['merlin']);
     expect(of('card')).toHaveLength(1);
+  });
+
+  it('pays a point the first time each of the staff is met in their room, keeps it, and gives the achievement for all of them', () => {
+    const saves = savesOf();
+    const { s, of } = school({ saves });
+    s.hear('met', { who: 'mcgonagall' });
+    s.hear('met', { who: 'mcgonagall' });
+    expect(of('cup').length).toBe(1);
+    expect(of('cup')[0].delta).toBe(MET.points);
+    expect(readSave(saves).met).toEqual(['mcgonagall']);
+    for (const id of STAFF_TO_MEET) s.hear('met', { who: id });
+    expect(of('achievement').map((a) => a.id)).toEqual(['hp-staff']);
+    // (and a second visit remembers who was met)
+    const again = school({ saves });
+    again.s.hear('met', { who: 'binns' });
+    expect(again.of('cup')).toHaveLength(0);
+  });
+
+  it('gives the two new lessons’ achievements when they are finished in their classrooms', () => {
+    const { s, of } = school();
+    s.hear('lesson-in-room', { id: 'transfiguration' });
+    s.hear('lesson-in-room', { id: 'divination', passed: false });
+    s.hear('lesson-in-room', { id: 'divination', passed: true });
+    expect(of('achievement').map((a) => a.id)).toEqual(['hp-needle', 'hp-sight']);
+  });
+});
+
+describe('the house you belong to', () => {
+  it('says your house’s trait as you’re sorted', () => {
+    const { s, of } = school();
+    s.hear('sorted', { house: 'gryffindor' });
+    expect(of('toast').some((e) => e.text === 'Gryffindor’s nerve: knocked down, you’re up again in half the time.')).toBe(true);
+  });
+
+  it('has your head of house say a word when ten or more are won or lost at once, and not for less', () => {
+    const { s, of } = school();
+    s.hear('sorted', { house: 'hufflepuff' });
+    s.hear('points', { type: 'points', delta: 5 });
+    expect(of('line')).toHaveLength(0);
+    s.hear('points', { type: 'points', delta: 10 });
+    expect(of('line').at(-1)).toMatchObject({ name: 'Professor Sprout', text: 'Lovely work. That’s the house all over.' });
+    s.hear('points', { type: 'points', delta: -20 });
+    expect(of('line').at(-1).text).toMatch(/Never mind, dear/);
+  });
+
+  it('marks your first night in your own common room, and getting into another’s', () => {
+    const { s, of } = school();
+    s.hear('sorted', { house: 'slytherin' });
+    s.hear('room', { id: 'slytherin' });
+    s.hear('room', { id: 'ravenclaw' });
+    s.hear('room', { id: 'library' });
+    expect(of('achievement').map((e) => e.id)).toEqual(['hp-sorted', 'hp-house-slytherin', 'hp-borrowed']);
   });
 });

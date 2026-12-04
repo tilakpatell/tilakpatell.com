@@ -12,17 +12,66 @@
 // newId(), youIn(), finish(winner, why, out), decides }.
 // layCapitals(k, objectivesOn); fireBatteries(k, cap, dt); hullHit(cap,
 // damage, out, spare); ageCapitals(k, dt, out); listCapitals(k, dt) (a
-// ship whose bridge has gone lists); holdCapitals(k) gives the battle
+// ship whose bridge has gone lists); onToSub(cap, p0, p1, wide) (whether a
+// bolt flies on to something on its hull); holdCapitals(k) gives the battle
 // disable(id, s), wreck(id), moveCapital(cap, d) and turnCapital(cap, axis, a);
 // shiftCapital(cap, d) and turnCapitalBy(cap, axis, a) move one with everything
 // on it. With the battle fought as a fleet (k.fleet, battleFleet.js) a battery
 // fires where the fleet says.
 
 import { HULLS, SUBSYSTEMS, TURRETS } from './wars';
+import { ZONE } from './capitalRules';
+import { nearestOn } from '../../lib/combat/hulls';
 import { BATTLE, UP, copy, cross, dist2, dot, len, norm, set, v3, widthOf } from './battleKit';
+import { sweptHit } from './targeting';
 
 // a point on a capital ship's hull, from its own frame (shares of its length) into the battle's
 export const place = (cap, l, o = v3()) => set(o, cap.pos.x + (cap.right.x * l[0] + cap.up.x * l[1] + cap.fwd.x * l[2]) * cap.size, cap.pos.y + (cap.right.y * l[0] + cap.up.y * l[1] + cap.fwd.y * l[2]) * cap.size, cap.pos.z + (cap.right.z * l[0] + cap.up.z * l[1] + cap.fwd.z * l[2]) * cap.size);
+
+// A capital ship's objectives seated on its hull, once, when its shapes are
+// here (battle.js's capitalHit): each mark (a share of its length, by hand,
+// for a model that has since been made again) moved to the plating nearest
+// it, so the generator you are sent to is on the ship and not in the air
+// beside it. One with no plating within SEAT of its mark stays a ball where
+// it was.
+const SEAT = 0.12;
+export function seatObjectives(cap, hull) {
+  cap.seated = true;
+  for (const s of cap.subs) {
+    if (!s.local || s.zone) continue;
+    const on = nearestOn(hull, s.local);
+    if (!on || on.distance > SEAT) continue;
+    s.local = on.point;
+    s.seated = true;
+    place(cap, s.local, s.pos);
+  }
+}
+// the objective a hit on the hull at `point` is on, the ship at `pose`
+// (lib/combat/pose.js's): the nearest seated one within its reach (its `r`,
+// ZONE times over, as capitalRules.js's parts), one of the `phase` that's on
+// before any other
+const SEATED = [0, 0, 0];
+export function objectiveAt(cap, pose, point, phase) {
+  let best = null;
+  let near = Infinity;
+  const m = pose.basis;
+  for (const s of cap.subs) {
+    if (!s.alive || s.hidden || !s.seated) continue;
+    const [lx, ly, lz] = s.local;
+    SEATED[0] = pose.at1[0] + (m[0] * lx + m[3] * ly + m[6] * lz) * pose.scale;
+    SEATED[1] = pose.at1[1] + (m[1] * lx + m[4] * ly + m[7] * lz) * pose.scale;
+    SEATED[2] = pose.at1[2] + (m[2] * lx + m[5] * ly + m[8] * lz) * pose.scale;
+    const d = Math.hypot(point[0] - SEATED[0], point[1] - SEATED[1], point[2] - SEATED[2]);
+    if (d > s.r * ZONE) continue;
+    // (another phase's is taken only where none of this one's is in reach)
+    const rank = d + (s.phase === phase ? 0 : 1e6);
+    if (rank < near) {
+      near = rank;
+      best = s;
+    }
+  }
+  return best;
+}
 
 // ── the capital ships, in their lines ──
 export function layCapitals(k, objectivesOn) {
@@ -78,7 +127,7 @@ export function layCapitals(k, objectivesOn) {
         const at = place(cap, l);
         return { num: k.newId(), at, pos: at, r: Math.max(0.35, 0.012 * c.size), turbo: between([0.5, 3.5]), flak: between([0, 0.6]), hp: BATTLE.turretHp, alive: true, cap, battery: true };
       });
-      if (i === objective) cap.subs = (SUBSYSTEMS[c.kind] ?? []).map((s, n) => ({ id: s.id, num: 3e6 + n, kind: s.kind, phase: s.phase, pos: place(cap, s.at), r: Math.max(0.6, s.r * c.size), hp: s.hp, hpMax: s.hp, dealt: 0, alive: true, cap }));
+      if (i === objective) cap.subs = (SUBSYSTEMS[c.kind] ?? []).map((s, n) => ({ id: s.id, num: 3e6 + n, kind: s.kind, phase: s.phase, local: s.at, pos: place(cap, s.at), r: Math.max(0.6, s.r * c.size), hp: s.hp, hpMax: s.hp, dealt: 0, alive: true, cap }));
       b.capitals.push(cap);
     });
   });
@@ -186,6 +235,17 @@ export function ageCapitals(k, dt, out) {
     if (cap.objective && cap.role !== 'flagship') k.finish(attacker, cap.kind, out);
     else if (cap.role === 'flagship') k.finish(cap.team === defender ? attacker : defender, 'flagship', out);
   }
+}
+
+// whether a bolt from p0 through p1, flown on across a sphere `wide` in
+// radius, meets one of the ship's objectives or batteries (on its hull:
+// battle.js's capitalHit, while the ship's own shapes are still on their way)
+const ahead = v3();
+export function onToSub(cap, p0, p1, wide) {
+  const l = Math.sqrt(dist2(p0, p1)) || 1;
+  const k = 1 + (2 * wide) / l;
+  set(ahead, p0.x + (p1.x - p0.x) * k, p0.y + (p1.y - p0.y) * k, p0.z + (p1.z - p0.z) * k);
+  return cap.subs.some((s) => s.alive && !s.hidden && sweptHit(p0, ahead, s.pos, s.pos, s.r) !== null) || cap.turrets.some((t) => t.alive && sweptHit(p0, ahead, t.at, t.at, t.r) !== null);
 }
 
 // ── a ship whose bridge is gone: out of control, listing ──

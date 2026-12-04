@@ -190,7 +190,7 @@ function Plan() {
       {desk(312, 316, 27, 55)}
       {desk(340, 316, 27, 55)}
       {desk(436, 322, 56, 24)}
-      {desk(580, 276, 32, 20)}
+      {desk(580, 256, 32, 20)}
       <circle cx="677" cy="206" r="16" className="of-desk" />
       <rect x="520" y="180" width="58" height="12" className="of-desk" />
       <rect x="806" y="140" width="56" height="26" rx="2" className="of-desk" />

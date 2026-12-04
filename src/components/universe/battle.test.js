@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BATTLE, WIDTH, createBattle, inSights, perSide, turnToward } from './battle';
 import { FIGHTERS, WARS } from './wars';
-import { hullOf, segmentHit } from '../../lib/combat/hulls';
+import { hullOf, nearestOn, segmentHit } from '../../lib/combat/hulls';
 import { set } from './battleKit';
 import { capitalPose } from '../../lib/combat/pose';
 
@@ -660,6 +660,53 @@ describe('the hulls (the galaxy’s hulls design: a bolt meets a ship on its sha
     expect(hit.property).toBe(132); // (the Star Destroyer's hull material: damage.json's parts)
     // and the space beside the wing is still open
     expect(down(b, on(sd, [0.5, 0, -0.35]))).toBeNull();
+  });
+
+  it('seats the flagship’s objectives on its hull, and a shot at the plating there is the objective’s', () => {
+    const b = make({ hulls });
+    b.setYou(0);
+    const sd = b.capitals.find((c) => c.team === 1 && c.objective);
+    expect(sd.kind).toBe('destroyer');
+    const marked = sd.subs.map((s) => [...s.local]);
+    const wing = on(sd, [0.25, 0, -0.35]);
+    const down = (p) => b.hit({ x: p.x, y: p.y + 3, z: p.z }, { x: p.x, y: p.y - 3, z: p.z }, 1);
+    // the wing, far from any of them: the hull's (its shield up), no objective's; and its shapes are here now
+    expect(down(wing)).toMatchObject({ id: sd.id, shield: true });
+    expect(sd.seated).toBe(true);
+    for (const [i, s] of sd.subs.entries()) {
+      expect(s.seated, s.id).toBe(true);
+      // moved to the plating, and not far: the marks were made for this ship
+      expect(Math.hypot(...s.local.map((v, k) => v - marked[i][k])), s.id).toBeLessThan(0.12);
+      expect(nearestOn(HULLS.destroyer, s.local).distance, s.id).toBeLessThan(1e-6);
+      // (and where the cards and the fighters look for it)
+      const at = on(sd, s.local);
+      expect(s.pos.x).toBeCloseTo(at.x, 4);
+      expect(s.pos.z).toBeCloseTo(at.z, 4);
+    }
+    // a shield generator (the phase that's on), straight down onto its seat: the generator takes it, on the hull
+    const gen = sd.subs.find((s) => s.kind === 'shieldgen');
+    const at = on(sd, gen.local);
+    const hit = b.hit({ x: at.x, y: at.y + 3, z: at.z }, { x: at.x, y: at.y - 0.5, z: at.z }, 1);
+    expect(hit).toMatchObject({ kind: 'subsystem', sub: gen.id, on: sd.id });
+    expect(hit.normal).toHaveLength(3);
+    expect(Math.hypot(hit.at.x - at.x, hit.at.y - at.y, hit.at.z - at.z)).toBeLessThan(gen.r * 1.5);
+  });
+
+  it('with `graze`, a shot of yours a hair off an X-wing’s plating lands on it; one well wide still misses', () => {
+    const b = make({ hulls, graze: true });
+    b.setYou(1);
+    const f = b.fighters.find((o) => o.team === 0 && o.kind === 'xwing' && o.alive);
+    Object.assign(f.fwd, { x: 0, y: 0, z: 1 });
+    f.bank = 0;
+    f.vel.x = f.vel.y = f.vel.z = 0;
+    b.update(0, null);
+    const across = (y) => b.hit({ x: f.seen.x - 1, y: f.seen.y + y, z: f.seen.z }, { x: f.seen.x + 1, y: f.seen.y + y, z: f.seen.z }, 0);
+    // (its box is 0.095 of its length tall: 0.12 over its middle is just over its back, 0.5 well clear)
+    const near = across(f.size * 0.12);
+    expect(near).toMatchObject({ id: f.id, kind: 'xwing' });
+    expect(near.at.y).toBeLessThan(f.seen.y + f.size * 0.12); // (on the hull, under the bolt)
+    expect(near.normal[1]).toBeGreaterThan(0.5); // (and facing it)
+    expect(across(f.size * 0.5)).toBeNull();
   });
 
   it('a bolt over an X-wing’s back misses it where its sphere would have hit, and one through its hull hits', () => {

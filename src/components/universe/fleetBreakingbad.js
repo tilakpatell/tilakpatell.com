@@ -42,7 +42,7 @@
 // to side. No wings either: it has a rotor.
 
 import * as THREE from 'three';
-import { part, place, mirror, rod, between, ball, meshes, blinker, loft, box8, trap8, plateXZ, plateZY, turned, upright, canvasTexture, grey, panelTexture, standard, glowMaterial, flicker, pulse } from './trafficKit';
+import { part, place, mirror, rod, between, ball, meshes, blinker, loft, box8, trap8, plateXZ, plateZY, turned, upright, canvasTexture, grey, panelTexture, standard, glowMaterial, flicker, pulse, exhaust } from './trafficKit';
 
 const { PI, sin, cos, abs, sign, atan2 } = Math;
 
@@ -137,7 +137,7 @@ function jet(L, { len = 1, at = [0, 0.05, -0.5], r = 0.035, color = CHROME, n = 
     const z = at[2] * len;
     L.push(part(turned([[r * 0.6, -0.18], [r, -0.19], [r * 1.05, -0.12], [r, 0.02], [r * 0.7, 0.04]], 12), { at: [x, at[1], z + 0.02], to: 'metal', color }));
     L.push(part(new THREE.CircleGeometry(r * 0.85, 12), { at: [x, at[1], z - 0.165], rot: [0, PI, 0], to: 'glow', color: JET }));
-    L.push(part(new THREE.ConeGeometry(r * 0.8, r * 2.4, 10, 1, true), { at: [x, at[1], z - 0.2 - r * 1.2], rot: [-PI / 2, 0, 0], to: 'glow', color: [0.7, 1.7, 5.0] }));
+    L.push(exhaust(r * 0.8, r * 2.4, { at: [x, at[1], z - 0.17 - r * 1.2], color: [0.7, 1.7, 5.0] })); // (at the can's mouth)
   }
 }
 

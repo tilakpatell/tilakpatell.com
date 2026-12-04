@@ -10,12 +10,14 @@ import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { LINES, NAMES } from '../rules/lines';
 import { bench, table } from './parts/furniture';
-import { commonRoom, flat, lessonDoor, paintChalk } from './common/shared';
+import { commonRoom, flat, paintChalk } from './common/shared';
+import { classDoor } from './staff/lessonDoor';
 import { createWindows } from './parts/glass';
 import { LEATHERS } from './parts/shelves';
 import { figure } from '../cast/figures';
 import { instanced } from './kit';
-import { candlestick, chandelier, dressBox, picture, sconce, windowDress } from './common/dress';
+import { candlestick, chandelier, dressBox, sconce, windowDress } from './common/dress';
+import { hangWall } from './paintings/hung';
 
 const W = 8;
 const L = 9;
@@ -66,7 +68,7 @@ export default commonRoom({
     flitwick: { at: [1.4, 1.5, -3], look: [0, 1.8, -6.6] },
     desks: { at: [6.6, 2.6, 6], look: [-2, 0.9, 0] },
   },
-  make(kit, { renderer, group, rt, tell, toast, lesson }) {
+  make(kit, { renderer, group, rt, tell, toast, lesson, props }) {
     // the room: dressed stone, a coffered ceiling of oak, the tiers boarded
     kit.box('ashlar', -W - 0.5, 0, 0, 1, H, L * 2 + 2);
     kit.box('ashlar', 0, 0, -L - 0.5, W * 2, H, 1);
@@ -148,13 +150,15 @@ export default commonRoom({
       ...chandelier(kit, { at: [0, H - 2.0, 4], r: 1.2, n: 10, drop: 1.6 }),
       candlestick(kit, { at: [1.2, 0.88, -6.3] }),
     ];
-    for (const [z, y, w, h, tones] of [[-3.8, 4.4, 1.3, 1.0, ['#5a5440', '#3a3020']], [0.8, 4.6, 0.9, 1.2, ['#3e4a50', '#22201a']], [5.2, 4.3, 1.4, 0.9, ['#4a4434', '#2a241a']]]) picture(kit, { at: [-W + 0.07, y, z], ry: Math.PI / 2, w, h, tones });
+    const CHARTS = ['stars', 'map', 'botany', 'portrait', 'portrait'];
+    hangWall(kit, { id: 'charms:w', at: [-W + 0.07, 0, 0], ry: Math.PI / 2, u0: -L + 0.5, u1: L - 0.5, v0: 3.7, v1: H - 0.9, seed: 5, min: 0.6, max: 1.7, gap: 0.3, kinds: CHARTS });
+    for (const [u0, u1] of [[-W + 0.5, -3.6], [3.6, W - 0.5]]) hangWall(kit, { id: `charms:n${u0}`, at: [0, 0, -L + 0.07], ry: 0, u0, u1, v0: 3.7, v1: H - 0.9, seed: 9 + u0, min: 0.8, max: 1.8, gap: 0.35, kinds: CHARTS });
     let spoke = false;
     const spot = [-4.2 - 1.95 + 3 * 1.3, 0, -0.2];
     return {
       tapers,
       lessons: { charms: { at: spot, yaw: 0 } },
-      doors: [lessonDoor({ id: 'charms', name: 'Charms: the feather', at: [spot[0], spot[2] + 0.3], spot, yaw: 0, teacher: 'Professor Flitwick', lesson, toast })],
+      doors: [classDoor({ id: 'charms', subject: 'charms', name: 'Charms: the feather', at: [spot[0], spot[2] + 0.3], spot, yaw: 0, teacher: 'Professor Flitwick', lesson, toast, props })],
       live: [
         {
           step(dt, c = {}) {
