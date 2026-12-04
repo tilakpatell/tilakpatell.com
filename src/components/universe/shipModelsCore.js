@@ -279,6 +279,7 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
     setLooks(looks) {
       mounted?.setLooks?.(looks);
     },
+    nozzles: ship.nozzles, // the garage build’s engine mouths and factory colour
     engines, // (where its exhaust leaves, in BUILT units)
     group,
     pivot,

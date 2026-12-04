@@ -18,3 +18,5 @@ export { createUniqueArms } from '../uniqueArms';
 export { difficultyOf } from '../difficulty';
 export { POWERS, blastPunch, chargeFor, createPowers, gain as gainPower, isOn as powerOn, picksFor, press as pressPower, retune as retunePowers, step as stepPowers, view as powersView } from '../shipPowers';
 export { createPowerTiles } from '../powerTiles';
+export { createEngines } from '../engines';
+export { createShipExhaust } from '../shipExhaust';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createSpeedFeel } from '../flight/speedFeel';
-import { createBoostBurst, createSpeedFx, engineMiddle, rushFrom } from './speedFx';
+import { createSpeedFx, rushFrom } from './speedFx';
 
 const DRIVE = { cruise: 3.3, boost: 12, top: 900 };
 
@@ -39,28 +39,6 @@ describe('how fast feels, drawn', () => {
     expect(c.g).toBeGreaterThan(c.b);
     fx.dispose();
     expect(camera.children).toHaveLength(0);
-  });
-});
-
-describe('the burst as a boost lights', () => {
-  it('fires at the engines’ middle, a little behind them, and is gone in half a second', () => {
-    const at = engineMiddle([{ at: new THREE.Vector3(-0.1, 0, 0.1) }, { at: new THREE.Vector3(0.1, 0, 0.1) }]);
-    expect(at.toArray()).toEqual([0, 0, expect.closeTo(0.12, 9)]);
-    const burst = createBoostBurst();
-    const pivot = new THREE.Group();
-    burst.fire(pivot, at, '#8dff5a', 1);
-    expect(burst.mesh.parent).toBe(pivot);
-    expect(burst.update(0.3)).toBe(true);
-    expect(burst.update(0.3)).toBe(false);
-    expect(burst.mesh.parent).toBe(null);
-    const home = new THREE.Scene();
-    burst.fire(pivot, at, '#8dff5a');
-    burst.clear(home);
-    expect(burst.mesh.parent).toBe(home);
-    expect(burst.mesh.visible).toBe(false);
-    burst.fire(pivot, at, '#8dff5a');
-    burst.dispose();
-    expect(burst.mesh.parent).toBe(null);
   });
 });
 
