@@ -15,6 +15,7 @@ import { DROPS, dropped, nextFit } from './navFit';
 import { restartSite } from '../lib/restart';
 import { isFeedMove } from './feed/feed';
 import ViewSwitch, { useView } from './ViewSwitch';
+import { BIG_SCREEN_EVENT, handheld } from '../lib/handheld';
 import { useAmbienceSetting } from './ambience/setting';
 
 // The universe isn't one of them: the view switch next to the name goes
@@ -288,6 +289,13 @@ export default function Nav() {
   }, [refit]);
 
   useEffect(() => setOpen(false), [pathname]);
+  // (a phone's Universe in the menu opens the card that says it needs a
+  // bigger screen: the menu makes way for it, components/handheld)
+  useEffect(() => {
+    const shut = () => setOpen(false);
+    window.addEventListener(BIG_SCREEN_EVENT, shut);
+    return () => window.removeEventListener(BIG_SCREEN_EVENT, shut);
+  }, []);
 
   // Hide while reading (scrolling down); come back on scroll up, near the top,
   // when the pointer reaches for it, or when focus moves into it.
@@ -457,8 +465,10 @@ export default function Nav() {
         <div id="mobile-menu" className={`mobile-menu ${menu ? '' : 'lg:hidden'}`}>
           <p className="eyebrow">View the site as</p>
           <ViewSwitch size="menu" className="mt-3" />
+          {handheld() && <p className="mt-2 text-sm text-muted">The universe opens on a laptop, a desktop or an iPad.</p>}
           <ul className="mt-5 divide-y divide-[var(--border)]">
-            {[{ to: '/home', label: 'Home' }, ...LINKS, { to: '/music', label: 'Music' }, { to: '/terminal', label: 'Terminal' }].map((l) => (
+            {/* (the music room is a world: not on a phone, components/handheld) */}
+            {[{ to: '/home', label: 'Home' }, ...LINKS, ...(handheld() ? [] : [{ to: '/music', label: 'Music' }]), { to: '/terminal', label: 'Terminal' }].map((l) => (
               <li key={l.to}>
                 <NavLink to={l.to} end className={({ isActive }) => `stretch-semi flex items-center justify-between py-4 text-lg font-semibold ${isActive ? 'text-ink' : 'text-body'}`}>
                   {l.label}

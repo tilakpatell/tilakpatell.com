@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BUDGETS, LEVELS, quality, setQuality } from '../../lib/device';
 import { setMode3D } from '../../lib/gpu';
+import { handheld } from '../../lib/handheld';
 import { setSound, setVoicesOn, setVolumes } from '../../lib/audio';
 import { applyMotion, read, write } from './settings.js';
 import DeviceReadout from './DeviceReadout';
@@ -148,7 +149,7 @@ export default function Settings({ onClose, at = null }) {
                 </p>
               )}
             </Row>
-            <Row title="3D" hint="Auto draws in 3D wherever the browser can. Off keeps every page flat.">
+            <Row title="3D" hint={handheld() ? 'Auto keeps a phone’s pages flat, quick and light; On draws them in 3D. Off keeps every page flat.' : 'Auto draws in 3D wherever the browser can. Off keeps every page flat.'}>
               <Segmented label="3D" value={s.three} options={[['auto', 'Auto'], ['on', 'On'], ['off', 'Off']]} onChange={(v) => change({ three: v })} />
             </Row>
             <Row title="Render resolution" hint={`The picture drawn at this share of the screen’s pixels, up to ${LABEL[q.level]}’s ${ceiling}×.`}>
