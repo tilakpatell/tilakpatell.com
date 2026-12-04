@@ -16,6 +16,8 @@ import { FRAME, onSquare, onView, toBox } from './mapView';
 import { LAYERS, LAYERS_KEY, LAYER_LABEL, readLayers, warForEra } from './mapLayers';
 import { HIDDEN, SMALL_DOT, estimateWidth, hangOf, placeLabels, sideOf } from './labelPlace';
 import { courseOf, findSystems, mapKeyAction, pickAction, seedPick } from './mapKeys';
+import { WildNames } from './WildDots';
+import { everySystem, wildHands, wildItems } from './wildMap';
 import { useMapView } from './useMapView';
 import { holdWheel } from './wheelHeld';
 import { discOf } from './globes';
@@ -31,7 +33,8 @@ import { CORE, ERAS, FILMS, FILM_ORDER, RIM, SYSTEMS, eraById, erasOf, filmLabel
 // routes, and every system you can jump to, in its own colour (the charted
 // worlds, charted/, as smaller dots, each named where its name has room and
 // tucked away under another's till the map's zoomed in: labelPlace.js's
-// `optional`; picked, or where you are, one is named like any). Pick one and
+// `optional`; picked, or where you are, one is named like any; the uncharted
+// thousands, wilds.js's, smaller still, named only zoomed in: wildMap.js). Pick one and
 // the panel leads with the jump, then how far it is and the course the jump
 // takes along the lanes (routes.js), how long it takes, and, folded, its era
 // and films and who's flying there now (online); the course is drawn on the
@@ -190,7 +193,7 @@ export default function HoloMap({ holo = null, current, online, onJump, onClose,
   const setView2d = (on) => (local.set(VIEW_KEY, on ? 'flat' : '3d'), setFlat(on));
   const stage = useRef(null);
   // the course the page keeps (it stays when the map closes) is the pick when the map opens, unless it's where you are
-  const [pick, setPick] = useState(() => seedPick(course, current, SYSTEMS));
+  const [pick, setPick] = useState(() => seedPick(course, current, everySystem()));
   const [era, setEra] = useState('all');
   const [film, setFilm] = useState(null);
   // what the map draws (mapLayers.js), each switch kept in this browser (on a
@@ -411,6 +414,7 @@ export default function HoloMap({ holo = null, current, online, onJump, onClose,
         const [x, y] = inBox(l.pos);
         items.push({ id: `lm:${l.id}`, x, y, w: z ? z.w : estimateWidth(l.name), h: z ? z.h : 20, prio: -1, optional: true, dot: 0 });
       }
+    items.push(...wildItems(mv.view, boxPx, { pick, current })); // (the uncharted systems: the picked one and where you are, and zoomed in a few a square)
     // (a view gone wrong must not take the map down with it: every name on the right, as it was)
     if (items.some((i) => !Number.isFinite(i.x) || !Number.isFinite(i.y))) return {};
     // (zoomed in, a dot under a control goes unnamed: a pan brings it out. The whole map names every film world, clear of them)
@@ -479,7 +483,7 @@ export default function HoloMap({ holo = null, current, online, onJump, onClose,
 
   // a find picks the system (it never jumps: a second find of the one picked would, through choose) and
   // frames the course to it; the focus goes to the jump, so J and Enter work at once
-  const matches = findSystems(q, SYSTEMS);
+  const matches = findSystems(q, everySystem());
   const go = (s) => {
     setQ('');
     setListOpen(false);
@@ -679,9 +683,9 @@ export default function HoloMap({ holo = null, current, online, onJump, onClose,
             {/* everything that moves with the map: zoomed and panned as one (galaxy.css); in 3D, HoloStage.jsx's */}
             {!three && (
               <>
-                <div className="holomap-stage" style={{ '--holomap-k': mv.view.k, '--holomap-vx': mv.view.x, '--holomap-vy': mv.view.y }}>
+                <div className="holomap-stage" style={{ '--holomap-k': mv.view.k, '--holomap-vx': mv.view.x, '--holomap-vy': mv.view.y }} {...wildHands({ box, view: mv.view, hover, onChoose: choose, onHover: setHover })}>
                   <canvas ref={canvas} className="holomap-canvas" aria-hidden="true" />
-                  <MapSvg layers={layers} war={war} ops={ops} route={route} unitPx={unitPx} />
+                  <MapSvg layers={layers} war={war} ops={ops} route={route} unitPx={unitPx} boxPx={boxPx} dim={Boolean(litSet)} />
                   {layers.fronts && <Fleets ops={ops} />}
                   {/* the grid's letters and numbers */}
                   {layers.grid && <Axes />}
@@ -736,6 +740,7 @@ export default function HoloMap({ holo = null, current, online, onJump, onClose,
                       );
                     })}
                   </ul>
+                  <WildNames places={places} pick={pick} current={current} dim={Boolean(litSet)} onChoose={choose} onHover={setHover} />
                   {/* the course's own tag, at its middle, and the card of the system the mouse is over (both keep their size, and never take a press) */}
                   {route && (
                     <span ref={tag} className="holomap-course-tag" style={stageAt(mid)}>

@@ -13,6 +13,7 @@ import { useOnline } from '../components/universe/online/useOnline';
 import EarnNote from '../components/universe/EarnNote';
 import { usePay } from '../components/universe/useEarn';
 import { FIRST, parseSystem, systemById } from '../components/galaxy/systems';
+import '../components/galaxy/wilds'; // (the uncharted systems: their ids are ones parseSystem knows, the URL's and the last one's)
 import { SITES, canLand } from '../components/galaxy/surface/sites';
 import { wayDown, waysDown } from '../components/galaxy/gameLevels';
 import { WANTS, landChoice } from '../components/galaxy/landChoice';
@@ -585,7 +586,8 @@ export default function Galaxy() {
         const s = systemById(current);
         if (e.id === 'deathstar') leave('/deathstar');
         else if ((e.id === 'planet' || e.id === 'cloudcity') && canLand(s.id)) land(s.id);
-        else if (e.id === 'planet' || e.id === 'cloudcity') navigate(s.game.status === 'live' && s.game.to ? s.game.to : `/galaxy/${s.id}/mission`);
+        // (an uncharted world has no ground and no mission: nothing to do at it but look)
+        else if ((e.id === 'planet' || e.id === 'cloudcity') && s.game) navigate(s.game.status === 'live' && s.game.to ? s.game.to : `/galaxy/${s.id}/mission`);
         return;
       }
       // a knock as hard as it was (galaxy/mapFeel.js's force, the hit law's gain)

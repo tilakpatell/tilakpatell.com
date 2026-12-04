@@ -843,13 +843,13 @@ describe('warTable', () => {
   it('opens each war with nothing cut off but what’s encircled: no more than two systems, and never the Hutts’', () => {
     // (supply ran from the capital alone, so 7 of the Separatists' 8 systems
     // opened cut off, and the Hutts' Nevarro in every war. Now what's left is
-    // the Empire's Bespin and Mustafar, ringed by the Rebels' Hoth and the
-    // Hutts' Nevarro, and the Remnant's holdout Mustafar in the New Republic's
-    // space: none with a stronghold or a way through their own to one. The
-    // Remnant's Geonosis was another till Scarif went to its square in the
-    // canon atlas, beside it: a stronghold of the Remnant's own to join)
+    // the Empire's Sorgan, at the atlas's Q-17 among the Rebels' and the Hutts'
+    // worlds of the south, and the Remnant's holdout Mustafar in the New
+    // Republic's space: neither with a stronghold or a way through their own
+    // to one. The Empire's Bespin and Mustafar opened cut off too till Sorgan
+    // went to its square: Endor, a stronghold, is their neighbour now)
     const cut = Object.fromEntries(WAR_IDS.map((war) => [war, history(war, 0, at(0, 0), none).cut]));
-    expect(cut).toEqual({ clone: [], gcw: ['bespin', 'mustafar'], remnant: ['mustafar'] });
+    expect(cut).toEqual({ clone: [], gcw: ['sorgan'], remnant: ['mustafar'] });
     for (const war of WAR_IDS) for (const id of cut[war]) expect(NEIGHBOURS[id].every((o) => opening(war).owner[o] !== opening(war).owner[id] || cut[war].includes(o)), `${war} ${id}`).toBe(true);
   });
   it('gives each battle its effective rate, the one that applies', () => {

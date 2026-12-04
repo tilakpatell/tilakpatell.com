@@ -114,6 +114,8 @@ import { readBuildWire, readTune, tuneKey, writeBuild } from '../universe/shipya
 import { SHIP_INFO, buildGalaxyShip } from './fleet';
 import { ARRIVAL, HUNTER_GLB, createModels } from './models';
 import { createSky } from './sky';
+import { wildsSeen } from './skyBeacons';
+import { wildsNear } from './wilds';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
 import { createSpeedFx, rushFrom } from '../../lib/three/speedFx';
 import { T as JUMP_T } from '../hyperspace3d/timeline';
@@ -296,7 +298,7 @@ export async function create(canvas, ctx) {
   house = houseOn({ renderer, scene, sun: keys[0], ambient, toneMap: false, look: { fog: false } });
   let houseFrames = 0;
 
-  const sky = createSky({ small, level: device().detail, renderer });
+  const sky = createSky({ small, level: device().detail, renderer, wilds: (s) => wildsSeen(s, wildsNear) }); // (and the nearest uncharted systems' stars: wilds.js)
   scene.add(sky.group);
   // the gate home, the way back to the universe: one in every system (homeGate.js; placed as a system is entered)
   const homeGate = createHomeGate({ universes: UNIVERSES, small });
@@ -552,8 +554,8 @@ export async function create(canvas, ctx) {
     effectsNow(true);
     wingmen?.clear();
     respace();
-    // the suns' light
-    world.sunLights.forEach((s, i) => {
+    // the suns' light (a third, far out and small, is its sprite in the sky alone)
+    world.sunLights.slice(0, keys.length).forEach((s, i) => {
       keys[i].color.copy(s.color);
       keys[i].position.copy(s.dir).multiplyScalar(100);
     });
