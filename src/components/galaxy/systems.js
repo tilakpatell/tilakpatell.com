@@ -33,6 +33,7 @@
 // Fondor, Pillio and Vardos, and its lines on Sullust. Its campaign begins
 // at Endor, so it stands beside Return of the Jedi)
 
+import { planetDistance, planetHeight } from '../../lib/flight/planetArrival.js';
 import { fitSystem } from './fit.js'; // (with its extension: the prerender reads this file in Node)
 import { GAME_MENU } from './gameLevels.js'; // (with its extension, as above)
 import { CHARTED, CHARTED_LIFT } from './charted/index.js'; // (with its extension, as above)
@@ -1410,7 +1411,7 @@ export function reachOf(s) {
 // far enough out to see the whole of it, a little above its equator;
 // facing it. { x, y, z, heading }. `rand` spreads arrivals, so pilots
 // jumping in together don't arrive on top of each other.
-export function arrival(s, from = null, rand = Math.random) {
+export function arrival(s, from = null, rand = Math.random, aspect = 1) {
   const r = s.body?.r ?? 40;
   const back = from ? bearing(from, s).map((v) => -v) : [0.3, 0, 1];
   const sun = s.suns[0].dir;
@@ -1422,8 +1423,8 @@ export function arrival(s, from = null, rand = Math.random) {
   az /= al;
   // spread round a little either way
   const spread = (rand() - 0.5) * 0.7;
-  const d = r * 3.2 + 26 + rand() * 12;
-  const y = r * 0.35 + (rand() - 0.5) * r * 0.3;
+  const d = (s.body ? planetDistance(r, aspect) : r * 3.2) + 26 + rand() * 12;
+  const y = (s.body ? planetHeight(d) : r * 0.35) + (rand() - 0.5) * r * 0.3;
   const hazards = hazardsOf(s);
   const at = (a) => {
     const c = Math.cos(a);

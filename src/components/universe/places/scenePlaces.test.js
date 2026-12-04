@@ -71,7 +71,7 @@ function make({ sectors, universe, workers, startAt, turn = 0, device = { tier: 
     device,
     clock: () => ++now,
     tags: () => ({}),
-    makeTags: () => ({ show: (list) => shown.push(list), dispose() {} }),
+    makeTags: () => ({ show: (list) => { shown.push(list); return list; }, dispose() {} }),
     frame: () => ({ w: 1280, h: 720 }),
     named,
   });
@@ -97,6 +97,22 @@ describe('the scene’s generated places', () => {
   const dest = resolvePlace(st.id, { t: 0 });
   const park = parkPlace(dest, [st.at[0] + 2000, st.at[2]], 0);
   const flush = () => new Promise((r) => setTimeout(r, 0));
+
+  it('carries the ship around a moving planet at its jump distance, then lets it leave', () => {
+    const { p, tick } = make();
+    const id = s.systems[0].planets[0].id;
+    const d = resolvePlace(id, { t: 0 });
+    const distance = d.r * 10;
+    const ship = { x: d.at[0] + distance, y: d.at[1], z: d.at[2], speed: 0 };
+    const arrived = { id, orbit: distance };
+    tick(ship, { arrived });
+    expect(p.here()?.id).toBe(id);
+    const later = p.carry(ship, 0, 30);
+    const now = resolvePlace(id, { t: 30 });
+    expect(len(xyz(later), now.at)).toBeCloseTo(distance, 7);
+    tick({ ...later, x: later.x + 1000 }, { arrived, t: 30 });
+    expect(p.here()?.id).not.toBe(id);
+  });
 
   it('arrives and docks at a station parked still beside it, and says so', () => {
     const { p, events, notes, tick } = make();

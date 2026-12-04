@@ -29,6 +29,35 @@ describe('the mini-map', () => {
     expect(ids(html).every((id) => byId(id)?.kind === 'fandom')).toBe(true);
     expect(html).toContain(byId('marvel').label);
   });
+  it('renders label offsets on both sides of the marks and names a selected mark in a crowd', () => {
+    const html = renderToStaticMarkup(<MiniMap onSelect={() => {}} />);
+    const offsets = [...html.matchAll(/class="minimap-name" style="--name-x:([^;]+);--name-y:([^;]+);[^"]+"(?! data-off)/g)];
+    expect(offsets.some(([, x]) => parseFloat(x) < 0)).toBe(true);
+    expect(offsets.some(([, x]) => parseFloat(x) > 0)).toBe(true);
+
+    const crowded = html.split('</li>').find((item) => item.includes('data-off'));
+    const id = crowded?.match(/<li[^>]*data-id="([^"]+)"/)?.[1];
+    expect(id).toBeTruthy();
+    const selected = renderToStaticMarkup(<MiniMap selected={id} onSelect={() => {}} />);
+    const item = selected.split('</li>').find((part) => part.includes(`data-id="${id}"`));
+    expect(item).toContain('aria-pressed="true"');
+    expect(item).not.toContain('data-off');
+    expect(ids(selected)).toEqual(ids(html));
+  });
+  it('keeps the pointer area at each dot clear of nearby distinct centres', () => {
+    const html = renderToStaticMarkup(<MiniMap selected="home" onSelect={() => {}} />);
+    const frame = FRAMES.mini;
+    const footprints = [...html.matchAll(/<li style="[^"]*--dot-hit-radius:([^"]+)px"[^>]*data-id="([^"]+)"/g)].map(([, radius, id]) => ({
+      radius: Number(radius),
+      at: uv(html, id, frame),
+    }));
+    expect(footprints).toHaveLength(ids(html).length);
+    for (const { at: [x, y], radius } of footprints) {
+      const distinct = footprints.map(({ at: [a, b] }) => Math.hypot(x - a, y - b) * frame.r).filter((d) => d >= 1);
+      expect(radius).toBeGreaterThan(0);
+      expect(radius * 2).toBeLessThanOrEqual(Math.min(...distinct) + 1e-9);
+    }
+  });
   it('places each mark where the nav map would on the same view: one projection', () => {
     const mini = renderToStaticMarkup(<MiniMap onSelect={() => {}} />);
     const shown = HAND_MARKS.filter((m) => m.pickable || m.id === 'chart:sun');

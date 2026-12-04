@@ -73,6 +73,37 @@ describe('the near maps, loaded and swapped', () => {
     expect(near.resident()).toEqual(['a']);
   });
 
+  it('prepares the jump destination beside the nearest world and reuses it on arrival', async () => {
+    const { load, calls } = loader();
+    const near = createNearMaps({ level: 'high', load });
+    const ps = [planet('home', 2), planet('moon', 3), planet('world', 800)];
+    near.update([0, 0, 0], ps, 'world');
+    expect(calls.map((c) => c.url)).toEqual(['/textures/universe/home-hq.webp', '/textures/universe/world-hq.webp']);
+    near.update([798, 0, 0], ps);
+    calls.forEach((c) => c.resolve());
+    await flush();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(ps[2].swapMaps).toHaveBeenCalledTimes(1);
+    expect(near.resident()).toEqual(['world']);
+  });
+
+  it('keeps the foreground sharp with one slot and discards an abandoned jump’s pending textures', async () => {
+    const { load, calls } = loader();
+    const near = createNearMaps({ level: 'mid', resident: 1, load, forget: vi.fn() });
+    const ps = [planet('home', 2), planet('world', 800)];
+    near.update([0, 0, 0], ps, 'world');
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toContain('home-hq');
+    near.update([20, 0, 0], ps, 'world');
+    expect(calls[1].url).toContain('world-hq');
+    near.update([20, 0, 0], ps, 'unknown');
+    calls.forEach((c) => c.resolve());
+    await flush();
+    expect(near.resident()).toEqual([]);
+    expect(ps[1].swapMaps).not.toHaveBeenCalled();
+    expect((await load.mock.results[1].value).disposed).toBe(true);
+  });
+
   it('does not install a set that arrives after the planet left', async () => {
     const { load, calls } = loader();
     const forget = vi.fn();

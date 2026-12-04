@@ -7,7 +7,7 @@
 //
 //   createFrame() → the record, made once and filled in place every frame:
 //     { on, static, rect,
-//       reticle: { on, x, y, hot, hit, kill },
+//       reticle: { on, x, y, hot, hit, kill, crit (the hit was on a weak spot: lib/combat/zones.js) },
 //       lock:    { on, x, y, z, r, hot, name, dist, text, tough, hp },
 //       lead:    { on, x, y, hot },
 //       threats: { n, at: [{ x, y, z } × 3] } | null (on foot: left as it was),
@@ -48,7 +48,7 @@ export function createFrame() {
     on: false,
     static: false,
     rect: null,
-    reticle: { on: false, x: 0, y: 0, hot: false, hit: false, kill: false },
+    reticle: { on: false, x: 0, y: 0, hot: false, hit: false, kill: false, crit: false },
     lock: { on: false, x: 0, y: 0, z: 0, r: 0, hot: false, name: '', dist: 0, text: null, tough: null, hp: 0 },
     lead: { on: false, x: 0, y: 0, hot: false },
     threats: { n: 0, at: Array.from({ length: THREATS }, () => ({ x: 0, y: 0, z: 0 })) },
@@ -133,6 +133,7 @@ export function fillFlight(frame, v, project) {
     ret.hot = v.hot;
     ret.hit = v.hit;
     ret.kill = v.kill;
+    ret.crit = Boolean(v.crit);
   }
   // the lock: brackets round it, its name and range
   const t = v.on ? v.lock : null;

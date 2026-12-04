@@ -216,7 +216,7 @@ function build(rt, ctx = {}) {
     [-4.2, H - 0.3, -3.0],
     [1.5, H - 0.3, -3.0],
     [-4.2, H - 0.3, 2.6],
-  ].map((at) => lamp(kit, group, { at, tier, k: LAMP, colour: '#ffd6a0', distance: 11 }));
+  ].map((at) => lamp(kit, group, { at, tier, k: LAMP, colour: tier === 'low' ? '#ffd6a0' : '#ffe6cc', distance: 11 }));
   // (the bounce a fill, not the light: since the host turned the rooms’ hemispheres the right way up it falls
   // on the floor and the counters too, and at 1.6 it washed the shop flat; on low it is the only light)
   const hemi = new THREE.HemisphereLight(0xfff0e4, 0x6a4a40, tier === 'low' ? 1.6 : 0.75);

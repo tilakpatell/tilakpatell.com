@@ -282,7 +282,7 @@ function build(rt, ctx = {}) {
   const plan = hallPlan({ tier });
   const group = new THREE.Group();
   group.name = 'room:greatHall';
-  const kit = createRoomKit({ house, tier });
+  const kit = createRoomKit({ house, tier, lowColourScans: ['flags'] });
   const shell = hallShell(kit, plan);
   for (const c of shell.cressets) cresset(kit, c);
   const { fires: firesAt, lit: tapers } = furnish(kit, plan);

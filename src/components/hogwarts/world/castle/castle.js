@@ -18,14 +18,15 @@
 import * as THREE from 'three';
 import { createMesh } from './mesh';
 import { PARTS, coveredFrame } from './parts';
-import { CLOCK, DOORS, PLAN, floors, footprints } from './plan';
+import { CLOCK, DOORS, LAMPS, PLAN, floors, footprints } from './plan';
+import { lantern } from './dressing';
 import { FAR, createFarCastle } from './far';
 import { createCastleMaterials } from './materials';
 import { heightAt } from '../terrain';
 import { CASTLE_FLOOR, placeById } from '../../rules/places';
 import { seeded } from '../../../../lib/seeded';
 
-const MATS = ['ashlar', 'rubble', 'slate', 'lead', 'glass', 'timber', 'iron', 'pane'];
+const MATS = ['ashlar', 'dressed', 'rubble', 'slate', 'lead', 'glass', 'timber', 'iron', 'pane'];
 const MODELLED = new Set(['glasshouse', 'boathouse']);
 const PERIOD = 4.2; // s a swing there and back: a pendulum about four metres long
 const SWING = 0.16; // radians each way
@@ -55,6 +56,8 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
   const ctx = { mesh, fine: fineMesh, ground, far: false, rng: seeded(7) };
   // (the greenhouses and the boathouse are models, stood by world/placed.js; the far castle keeps its own of them)
   for (const p of PLAN) if (p.kind !== 'covered' && !MODELLED.has(p.kind)) PARTS[p.kind](ctx, p);
+  // (the lanterns at the doors and gates: in the castle’s own iron and glass, so no draw of their own)
+  for (const l of LAMPS) lantern(mesh, l);
   const geometries = mesh.geometries();
   let triangles = 0;
   for (const name of MATS) {
@@ -183,7 +186,8 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
     mirror,
     bridge: { group: bridge, frame, from: spec.from, to: spec.to },
     materials,
-    colliders: footprints(),
+    // (and the lanterns’ standards: iron you walk round, not through)
+    colliders: [...footprints(), ...LAMPS.filter((l) => l.kind === 'post').map((l) => ({ id: l.id, kind: 'circle', at: [l.foot[0], l.foot[2]], r: 0.3 }))],
     floors: floors(),
     doors: DOORS,
     get near() {

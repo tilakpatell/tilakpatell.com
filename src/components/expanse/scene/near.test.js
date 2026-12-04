@@ -152,6 +152,19 @@ describe('the nearest systems, built whole', () => {
     for (const b of made) expect(b.update).toHaveBeenLastCalledWith(0, camera, 0.05);
   });
 
+  it('moves bodies on the shared clock while their surface shaders advance by a frame', () => {
+    const { build, made } = fakeBuild();
+    const near = createNear(new THREE.Group(), { budget: { systemsBuilt: 1 }, build, perFrame: Infinity });
+    const cam = [A.at[0] - 200, 0, 0];
+    const epoch = 1_800_000_000;
+    const dt = 1 / 60;
+    for (const age of [0, dt]) {
+      near.update(SECTOR.systems, cam, epoch + age, null, dt, age);
+      expect(made[0].group.position.toArray()).toEqual(orbitAt(A.planets[0], epoch + age));
+      for (const body of made) expect(body.update).toHaveBeenLastCalledWith(age, null, dt);
+    }
+  });
+
   it('dresses each body through dress, with its of', () => {
     const { build, made } = fakeBuild();
     const seen = [];

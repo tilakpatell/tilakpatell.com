@@ -36,13 +36,24 @@ describe('what comes out of the portal, drawn', () => {
     expect(things().every((m) => !m.geometry.getAttribute('position'))).toBe(true);
   });
 
-  it('stands at the portal, turned to the camera as its face is', () => {
-    const { spill, from } = setup();
+  it('launches toward the pilot and keeps released ships and things on course as the pilot turns or moves', () => {
+    const { spill, from, things, berth } = setup();
     const camera = from(600);
     spill.update(30, camera);
     expect(spill.group.visible).toBe(true);
     expect(spill.group.position.toArray()).toEqual(AT);
-    expect(spill.group.quaternion.angleTo(camera.quaternion)).toBeCloseTo(0, 5);
+    spill.throwOut('couch');
+    spill.throwOut('meeseeks');
+    spill.update(31, camera);
+    const objects = [things()[SPILL.thing.most], berth()];
+    const before = objects.map((o) => [o.getWorldPosition(new THREE.Vector3()), o.getWorldQuaternion(new THREE.Quaternion())]);
+    camera.rotation.y += 0.7;
+    camera.position.z -= 500;
+    spill.update(31, camera);
+    objects.forEach((o, i) => {
+      expect(o.getWorldPosition(new THREE.Vector3()).distanceTo(before[i][0])).toBeLessThan(1e-6);
+      expect(o.getWorldQuaternion(new THREE.Quaternion()).angleTo(before[i][1])).toBeLessThan(1e-6);
+    });
   });
 
   it('throws the trickle’s things out in front of the face, a draw each, never more than its pool', () => {
@@ -59,7 +70,7 @@ describe('what comes out of the portal, drawn', () => {
         const out = things().filter((m) => m.visible);
         expect(out.length).toBeLessThanOrEqual(most);
         for (const m of out) {
-          expect(m.position.z).toBeGreaterThan(0);
+          expect(m.position.dot(new THREE.Vector3(0.6, 0, 0.8))).toBeGreaterThan(0);
           expect(m.position.length()).toBeLessThan(R * 9);
           expect(m.scale.x).toBeLessThan(R * SPILL.thing.size[1] * 1.35); // (its size, and the pop as it comes out)
           kinds.add(m.geometry.uuid);

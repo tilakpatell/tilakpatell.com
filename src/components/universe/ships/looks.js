@@ -6,8 +6,8 @@
 //
 // HOT: the blue-white an engine runs toward
 // engineLook(tier, colour) → { r (times its radius), colour ('#rrggbb') }
-// engineList(list, tier) → the engines (engines.js's { at, r, colour }) at that
-//   tier: the list itself at Mk I
+// engineList(list, tier, paintGlow) → the engines at that tier, starting from
+//   the paint's glow or each nozzle's own colour for Factory paint
 // SHOWS_FROM: { hold, scanner }: the tier from which the hull wears its cargo pods
 //   and its scanner dish (modules.js); partScale(tier) → their size, 1 at Mk III
 // jumpSize(tier) → how big the ring and flash a jump comes out of are, 1 at Mk I
@@ -30,10 +30,10 @@ export const SHOWS_FROM = Object.freeze({ hold: 3, scanner: 3 });
 export const partScale = (tier) => 1 + 0.2 * (Math.min(5, Math.max(3, Math.floor(tier) || 3)) - 3);
 export const jumpSize = (tier) => 1 + 0.15 * (Math.min(5, Math.max(1, Math.floor(tier) || 1)) - 1);
 
-export function engineList(list, tier) {
-  if (!(tier > 1)) return list;
+export function engineList(list, tier, paintGlow = null) {
+  if (!(tier > 1) && paintGlow === null) return list;
   return list.map((e) => {
-    const look = engineLook(tier, e.colour);
+    const look = engineLook(tier, paintGlow ?? e.colour);
     return { ...e, r: e.r * look.r, colour: look.colour };
   });
 }

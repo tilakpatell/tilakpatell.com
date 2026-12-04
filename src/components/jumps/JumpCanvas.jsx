@@ -152,6 +152,10 @@ export default function JumpCanvas({ frag, uniforms, fallback, onPeak, onDone, f
         ctx.clearRect(0, 0, W, H);
         cbs.current.fallback?.(ctx, t, clock, view, u);
       }
+      // Blend from the 3D mouth into the tunnel without two crisp rims on
+      // top of each other. Always reach full cover before moving the ship.
+      if (from && ms < T.jump) canvas.style.opacity = Math.min(1, (ms - from) / Math.min(120, T.jump - from));
+      else if (from) canvas.style.opacity = 1;
       if (ms >= T.jump + 20) peak();
       if (ms < T.end) raf = requestAnimationFrame(frame);
       else {

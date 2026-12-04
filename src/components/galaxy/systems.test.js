@@ -1,5 +1,6 @@
 import ATLAS from '../../data/galaxy/atlas.json';
 import { atlasKey } from './wilds';
+import { EDGE, CEILING } from './space';
 import { describe, expect, it } from 'vitest';
 import { contrast } from '../universe/universes';
 import { CLIPS } from '../../lib/clips';
@@ -295,6 +296,19 @@ describe('the map', () => {
       const a = arrival(s, from, rand);
       expect(Math.hypot(a.x - ds.at[0], a.y - ds.at[1], a.z - ds.at[2]), `arrival ${i}`).toBeGreaterThan(ds.r * TRACTOR_REACH);
       expect(Math.hypot(a.x, a.y, a.z)).toBeGreaterThan(reachOf(s));
+    }
+  });
+  it('frames the whole planet inside the chase lens on a phone while staying inside the flight area', () => {
+    const aspect = 390 / 844;
+    for (const s of SYSTEMS.filter((sys) => sys.body)) {
+      const { x, y, z } = arrival(s, null, () => 0.5, aspect);
+      const d = Math.hypot(x, z);
+      const disc = Math.asin(s.body.r / Math.hypot(d, y));
+      const halfFov = Math.PI * 17 / 180;
+      expect(d, s.id).toBeLessThan(EDGE);
+      expect(y, s.id).toBeLessThan(CEILING);
+      expect(disc, s.id).toBeLessThan(Math.atan(aspect * Math.tan(halfFov)));
+      expect(Math.abs(0.21 - Math.atan2(y, d)) + disc, s.id).toBeLessThan(halfFov);
     }
   });
   it('brings you out of a jump clear of the planet, facing it', () => {

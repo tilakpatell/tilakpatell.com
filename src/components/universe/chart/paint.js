@@ -235,7 +235,7 @@ function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sect
 
   // the grid: a few strokes, each for the lines about as bright as one another
   g.lineCap = 'round';
-  const INKS = [[INK.line, 0.15, 1], [INK.line, 0.24, 1], [INK.major, 0.4, 1.15]];
+  const INKS = [[INK.line, 0.06, 1], [INK.line, 0.14, 1], [INK.major, 0.26, 1]];
   for (let weight = 0; weight < 3; weight++) {
     const [ink, most, width] = INKS[weight];
     for (let b = 1; b <= 5; b++) {

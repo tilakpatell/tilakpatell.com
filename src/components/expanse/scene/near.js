@@ -17,8 +17,8 @@
 //   dress(look, opts, build) → body: each planet and moon built through it, if given, with its
 //   build and its context in opts.of ({ id, row, system }, a moon's `planet` too), so the scene
 //   can dress a body (its map from orbit) without importing the build itself
-//   update(systems, cam, t, camera, dt): systems are addBodies'd rows in the map's space; t the
-//   orbit clock, which may stand still (reduced motion, a held pose), dt the frame's own step,
+//   update(systems, cam, t, camera, dt, surfaceTime): systems are addBodies'd rows in the map's space; t the
+//   orbit clock, which may stand still (reduced motion, a held pose), dt the frame's own step, surfaceTime the scene clock for the planet textures,
 //   built() → Set of system ids drawn whole (every body made and readied; till then its discs show),
 //   stars() → [{ id, at, r, colour, strength, reach }] (one array, reused),
 //   solids() → [{ id, at, r, reach }] (one array, its rows' `at` moved in place),
@@ -220,7 +220,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
   const want = [];
 
   return {
-    update(systems, cam, t, camera, dt) {
+    update(systems, cam, t, camera, dt, surfaceTime = t) {
       // let go what's left behind; then the nearest whose reach holds the camera, up to the budget
       for (const [id, sys] of built) if (d2(sys.system.at, cam) > (buildReach(sys.system) * LET_GO) ** 2) letGo(id);
       want.length = 0;
@@ -260,7 +260,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           b.solid.at[2] = at[2];
           sunDir.set(s.at[0] - at[0], s.at[1] - at[1], s.at[2] - at[2]).normalize();
           b.body.setSuns(sun);
-          b.body.update(t, camera, dt);
+          b.body.update(surfaceTime, camera, dt);
         }
         // (the stars boil on the orbits' clock: it stands still where the visitor asked for less motion)
         const boil = starTime(t);

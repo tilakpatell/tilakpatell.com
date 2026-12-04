@@ -333,6 +333,7 @@ function fedcruiser(k) {
   ]) {
     L.push(part(turned([[r * 0.8, -0.469], [r * 0.8, -0.488], [r, -0.495], [r * 1.15, -0.485], [r * 1.15, -0.466]], 16), { at: [x, y, 0], to: 'metal', color: FED.dark }));
     L.push(part(new THREE.CircleGeometry(r * 0.8, 16), { at: [x, y, -0.487], rot: [0, PI, 0], to: 'glow', color: FED_JET }));
+    L.push(exhaust(r * 0.8, 0, { at: [x, y, -0.495], color: FED_JET }));
   }
   L.push(ball(0.006, [0, -0.012, 0.497], 1, { to: 'glow', color: [3, 3, 3.2], mark: 'nose' }, 6));
 

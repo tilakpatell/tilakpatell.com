@@ -684,7 +684,9 @@ export function step(s, input, dt, solids = SOLIDS, space = SPACE) {
 
 // The universe the ship is at, if any. Once at one, it stays at it until
 // it's clearly left, so the panel doesn't flicker at the edge.
-export function orbiting(s, current) {
+export function orbiting(s, current, arrived = null) {
+  const jumped = arrived?.orbit && PLANET[arrived.id];
+  if (jumped && away(s, jumped) < arrived.orbit + (current === jumped.id ? ORBIT_OUT : ORBIT_IN)) return jumped.id;
   if (current && PLANET[current] && away(s, PLANET[current]) < PLANET[current].reach + ORBIT_OUT) return current;
   let best = null;
   let bd = Infinity;

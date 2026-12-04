@@ -1,77 +1,43 @@
-// The castle’s people as figures on the site’s shared skeleton (the
-// design’s §4.10): loaded through the runtime’s asset cache, walked and sat
-// and made to cheer on the library’s clips (lib/three/animator.js,
-// clipLibrary.js), the house’s ink line round each above low. Lane B makes
-// the cast (public/models/hogwarts/cast/<name>.glb, listed in cast.json);
-// until a name is in that list it is stood in by one of Middle-earth’s cast,
-// one line a name below, so the swap is a line deleted, never a figure
-// drawn in code.
-//
-//   STAND_IN: { name: middle-earth figure }    HEIGHTS: { name: metres }
-//   manifest(rt) → Promise<{ name: entry }>  (Lane B’s cast.json’s figures: height, cuts, clips, hipsY; or {})
-//   cutOf(entry, tier) → the file of Lane B’s cut for the tier (hq on high, the plain on mid, lo on low)
-//   heightOf(name) → metres
-//   loadFigure(name, rt) → Promise<template | null>
-//   figure(name, { rt, height, seed, ink, material }) → { group, ready, set({ base, speed }),
-//     play(clip, opts), look(target), bone(name), tick(dt), dispose() }
-//     base: a looping state in place of locomotion ('sit.idle', 'lantern', 'cast.idle'…) or null;
-//     speed: metres a second over the ground; material(m) → a material in place of each of its own (the ghosts)
-//   forgetFigures(): the templates let go, as the world goes
-
+// Hogwarts character templates and individually animated figures. Roles without a dedicated
+// mesh share an authored Hogwarts body and its matching locomotion clips.
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { createAnimator } from '../../../lib/three/animator';
-import { faceAhead, forFigure, heading } from '../../../lib/three/clipLibrary';
+import { faceAhead, forFigure, heading, restOf } from '../../../lib/three/clipLibrary';
 import { inkHull } from '../../../lib/three/inkNodes';
 import { creased, facing } from './normals';
 import { even } from './skin';
 import { createDress, dressOf, fitOf } from './dress';
 import { ghostMaterial } from './ghostly';
+import CAST from '../../../../public/models/hogwarts/cast/cast.json';
 
-// (Lane B’s folder, which has nothing in it until its first figures land: built
-// here from its parts so the pack check doesn’t ask the install for a folder
-// with no files; the lane that adds them adds the folder to pack.js)
-const OWN = ['', 'models', 'hogwarts', 'cast'].join('/');
-const ME = '/models/middleearth/cast';
+const OWN = '/models/hogwarts/cast';
 const LOCO = ['idle', 'walk', 'run'];
 const INK = 0.012;
 
-// (the stand-ins for the Hogwarts cast: each line goes once Lane B’s figure of that name is in cast.json)
 export const STAND_IN = {
-  harry: 'frodo',
-  ron: 'pippin',
-  hermione: 'rosie',
-  neville: 'sam',
-  malfoy: 'merry',
-  student: 'hobbit',
-  student2: 'sam',
-  student3: 'merry',
-  student4: 'rosie',
-  firstyear: 'frodo',
-  dumbledore: 'gandalfwhite',
-  mcgonagall: 'galadriel',
-  snape: 'aragorn',
-  hagrid: 'gimli',
-  flitwick: 'bilbo',
-  sprout: 'rosie',
-  hooch: 'eowyn',
-  pince: 'arwen',
-  filch: 'butterbur',
-  nick: 'theoden',
-  friar: 'butterbur',
-  greylady: 'galadriel',
-  baron: 'boromir',
-  peeves: 'pippin',
-  elf: 'goblin',
-  // (the rest of the staff: a body under the robes, hats and things dress.js builds for each)
-  lupin: 'faramir',
-  sinistra: 'arwen',
-  trelawney: 'galadriel',
-  binns: 'bilbo',
-  babbling: 'rosie',
-  vector: 'eowyn',
-  burbage: 'arwen',
-  pomfrey: 'rosie',
+  firstyear: 'harry',
+  student: 'harry',
+  student2: 'ron',
+  student3: 'hermione',
+  student4: 'ron',
+  neville: 'ron',
+  malfoy: 'harry',
+  prefect: 'hermione',
+  nick: 'filch',
+  friar: 'hagrid',
+  greylady: 'pince',
+  baron: 'snape',
+  peeves: 'ron',
+  elf: 'flitwick',
+  lupin: 'filch',
+  sinistra: 'mcgonagall',
+  trelawney: 'sprout',
+  binns: 'flitwick',
+  babbling: 'pince',
+  vector: 'hooch',
+  burbage: 'rosmerta',
+  pomfrey: 'sprout',
 };
 
 // how tall each stands (the films’ as the site reads them; the students at an eleven-year-old’s)
@@ -81,24 +47,6 @@ export const heightOf = (name) => HEIGHTS[name] ?? (/^student/.test(name) ? 1.5 
 // the bodies a crowd of students is made of (Lane B’s house students, once made)
 export const CROWD = ['student', 'student2', 'student3', 'student4'];
 
-let listed = null;
-export function manifest(rt) {
-  if (!listed)
-    listed = Promise.resolve(typeof fetch === 'function' ? fetch(`${OWN}/cast.json`) : null)
-      .then((r) => (r?.ok ? r.json() : {}))
-      .then((j) => {
-        // (Lane B writes { about, figures: { name: { height, cuts, clips, hipsY, tint } } };
-        // a list of { name, file } is read too)
-        const list = Array.isArray(j) ? j : Array.isArray(j?.figures) ? j.figures : null;
-        if (list) return Object.fromEntries(list.filter((e) => e?.name).map((e) => [e.name, e]));
-        if (j?.figures && typeof j.figures === 'object') return j.figures;
-        return j && typeof j === 'object' ? j : {};
-      })
-      .catch(() => ({}));
-  void rt;
-  return listed;
-}
-
 const templates = new Map();
 // (the three cuts: the middle one on high and mid, the low one on low, the
 // fine one kept for ultra. On high the fine cut was twice the triangles for a
@@ -107,19 +55,17 @@ const templates = new Map();
 export const cutFor = (rt) => ({ ultra: 'hq', high: 'mid', mid: 'mid', low: 'lo' })[rt?.quality?.tier ?? 'high'] ?? 'mid';
 
 export function loadFigure(name, rt) {
-  if (templates.has(name)) return templates.get(name);
-  const p = manifest(rt)
-    .then((list) => {
-      const own = list[name];
-      if (own) return { model: `${OWN}/${cutOf(own, rt?.quality?.tier) ?? own.file ?? `${name}.glb`}`, clips: LOCO.map((c) => (own.clips?.[c] ? `${OWN}/${own.clips[c]}` : null)), entry: own };
-      const me = STAND_IN[name] ?? 'hobbit';
-      return { model: `${ME}/${me}.glb`, clips: LOCO.map((c) => `${ME}/${me}-${c}.glb`), entry: null };
-    })
-    .then(({ model, clips, entry }) => Promise.all([model, ...clips].map((u) => (u ? Promise.resolve(rt?.assets?.gltf?.(u)).catch(() => null) : null))).then((files) => [entry, ...files]))
-    .then(([entry, g, ...files]) => made(name, g, files, entry))
+  const body = Object.hasOwn(CAST.figures, name) ? name : STAND_IN[name] ?? 'harry';
+  const entry = CAST.figures[body];
+  const model = cutOf(entry, rt?.quality?.tier);
+  if (templates.has(model)) return templates.get(model);
+  const files = [model, ...LOCO.map((clip) => entry.clips[clip])];
+  const load = async (file) => file ? rt?.assets?.gltf?.(`${OWN}/${file}`) : null;
+  const p = Promise.all(files.map((file) => load(file).catch(() => null)))
+    .then(([g, ...clips]) => made(body, g, clips, entry))
     .catch(() => null);
-  templates.set(name, p);
-  p.then((t) => !t && templates.get(name) === p && templates.delete(name));
+  templates.set(model, p);
+  p.then((tpl) => !tpl && templates.get(model) === p && templates.delete(model));
   return p;
 }
 
@@ -170,15 +116,16 @@ async function made(name, g, files, entry = null) {
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
   // (Lane B gives the hips’ height that stands a clip’s soles on the floor: the bone’s own sinks them a little)
   const hipsY = entry?.hipsY ?? hips.position.y;
+  const rest = restOf(scene);
   const own = {};
   LOCO.forEach((c, i) => {
     const a = files[i]?.animations?.[0];
     if (a) own[c] = a;
   });
   // (a figure of the shared rig without its own walk takes the library’s, fitted to its hips)
-  if (!own.idle || !own.walk) {
+  if (LOCO.some((clip) => !own[clip])) {
     const key = `hogwarts:${name}`;
-    const got = await Promise.all(LOCO.map((c) => forFigure(c, { hipsY, up, key }).catch(() => null)));
+    const got = await Promise.all(LOCO.map((c) => own[c] ?? forFigure(c, { hipsY, up, key, rest }).catch(() => null)));
     LOCO.forEach((c, i) => {
       if (!own[c] && got[i]) own[c] = got[i];
     });
@@ -190,7 +137,7 @@ async function made(name, g, files, entry = null) {
   const crown = scene.getObjectByName('head_end') ?? scene.getObjectByName('Head');
   const top = (crown ? crown.getWorldPosition(new THREE.Vector3()).y : box.max.y) - ground;
   if (!(top > 0.1)) return null;
-  return { name, scene, own, up, hipsY, ahead: own.walk ? heading(own.walk, up) : null, top, ground, height: entry?.height ?? null };
+  return { name, scene, own, up, hipsY, rest, ahead: own.walk ? heading(own.walk, up) : null, top, ground, height: entry?.height ?? null };
 }
 
 // A skinned mesh’s reach: a sphere round it as it stands, grown to hold it
@@ -241,7 +188,6 @@ function hullOf(g) {
 
 export const forgetFigures = () => {
   templates.clear();
-  listed = null;
 };
 
 const LOOPS = new Set(['idle', 'walk', 'run']);
@@ -288,7 +234,7 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
       o.castShadow = !material;
     });
     // (the height asked for, else Lane B’s for its figure, else the cast’s as this lane reads it)
-    const k = (height ?? tpl.height ?? heightOf(name)) / Math.max(tpl.top, 1e-3);
+    const k = (height ?? (name === tpl.name ? tpl.height : null) ?? heightOf(name)) / Math.max(tpl.top, 1e-3);
     model.scale.setScalar(k);
     model.position.y = -tpl.ground * k;
     group.add(model);
@@ -298,7 +244,7 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
         if (o.userData.ink) o.geometry = hullOf(o.geometry);
       });
     }
-    const anim = createAnimator(model, { clips: tpl.own, hipsY: tpl.hipsY, up: tpl.up, key: `hogwarts:${name}:${k.toFixed(2)}`, seed, unit: k });
+    const anim = createAnimator(model, { clips: tpl.own, hipsY: tpl.hipsY, up: tpl.up, rest: tpl.rest, key: `hogwarts:${name}:${k.toFixed(2)}`, seed, unit: k });
     const strides = anim.loco?.strides ?? {};
     // (what a teacher with no figure of their own wears over the body that stands in, fitted to it as it
     // stands: dress.js. Measured once a body and a height, posed as the clips stand it)

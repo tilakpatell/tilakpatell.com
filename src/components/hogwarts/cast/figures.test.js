@@ -1,15 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HEIGHTS, STAND_IN, cutFor, cutOf, forgetFigures, heightOf, manifest, moveFor } from './figures';
+import { HEIGHTS, STAND_IN, cutFor, cutOf, forgetFigures, heightOf, loadFigure, moveFor } from './figures';
 import CAST from '../../../../public/models/hogwarts/cast/cast.json';
 import { NAMES } from '../rules/lines';
 
 describe('the cast’s figures', () => {
-  it('stands everyone who speaks in by a figure until Lane B’s is made, one line a name', () => {
-    for (const who of Object.keys(NAMES)) {
-      if (who === 'hat' || who === 'prefect') continue;
-      expect(STAND_IN[who], who).toBeTruthy();
-    }
-    for (const v of Object.values(STAND_IN)) expect(v).toMatch(/^[a-z]+$/);
+  it('resolves every speaking role to an authored Hogwarts figure', () => {
+    for (const who of Object.keys(NAMES).filter((name) => name !== 'hat'))
+      expect(CAST.figures[STAND_IN[who] ?? who], who).toBeDefined();
+    for (const body of Object.values(STAND_IN)) expect(CAST.figures[body]).toBeDefined();
   });
 
   it('sizes Hagrid half again a man, Flitwick and the elves under a metre, the students as children', () => {
@@ -26,13 +24,13 @@ describe('the cast’s figures', () => {
     forgetFigures();
   });
 
-  it('reads Lane B’s cast.json, its figures under `figures` with their cuts and clips', async () => {
-    forgetFigures();
-    const json = { about: '…', figures: { filch: { height: 1.7, cuts: { hq: 'filch.hq.glb', mid: 'filch.glb', lo: 'filch.lo.glb' }, clips: { idle: 'filch-idle.glb' } } } };
-    vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => json }));
-    const list = await manifest(null);
-    expect(list.filch.cuts.hq).toBe('filch.hq.glb');
-    expect(list.about).toBeUndefined();
+  it('loads the playable first-year and all three matching clips with no manifest fetch', async () => {
+    const gltf = vi.fn();
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    await loadFigure('firstyear', { assets: { gltf }, quality: { tier: 'low' } });
+    expect(gltf.mock.calls.flat()).toEqual(['harry.lo.glb', 'harry-idle.glb', 'harry-walk.glb', 'harry-run.glb'].map((f) => `/models/hogwarts/cast/${f}`));
+    expect(fetch).not.toHaveBeenCalled();
     expect(cutFor({ quality: { tier: 'low' } })).toBe('lo');
     expect(cutFor({ quality: { tier: 'ultra' } })).toBe('hq');
     expect(cutFor({ quality: { tier: 'high' } })).toBe('mid');

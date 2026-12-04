@@ -78,6 +78,17 @@ describe('the portals between the sectors', () => {
     expect(transit(spawn(null), 'citadel')).toBeNull();
   });
 
+  it('emerges outside the visible face and continues outwards even after reversing into the gate', () => {
+    for (const p of PORTALS) {
+      const out = portalById(p.leadsTo.exit);
+      const ship = transit({ ...spawn(null), speed: -12 }, p.id).ship;
+      const pos = (s) => [s.x, s.y, s.z];
+      const d = apart(pos(ship), out.at);
+      expect(d).toBeGreaterThan((out.show ?? out.r) * 1.3);
+      expect(apart(pos(step(ship, {}, 1 / 60).ship), out.at)).toBeGreaterThan(d);
+    }
+  });
+
   it('flies the autopilot from the Rick and Morty planet into the portal, and through', () => {
     // (the planet is in its neighbourhood, the Curve Rift, a jump from home: neighbourhoods.js)
     let s = { ...spawn(null), ...parkAt('rickmorty'), speed: 0 };

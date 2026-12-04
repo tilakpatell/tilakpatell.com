@@ -68,6 +68,15 @@ function build(rt, ctx = {}) {
   kit.box('oak', bx, BAR.top - 0.07, BAR.z, bw + 0.14, 0.07, BAR.d + 0.14);
   for (let x = BAR.x0 + 0.45; x < BAR.x1 - 0.2; x += 0.7) kit.box('oak', x, 0.15, BAR.z + BAR.d / 2 + 0.01, 0.5, BAR.top - 0.4, 0.03);
   kit.cyl('brass', bx, 0.16, BAR.z + BAR.d / 2 + 0.16, 0.025, 0.025, bw, { seg: 8, rz: Math.PI / 2 });
+  // (on mid and up the front made out at a few metres: a dark kick along the floor, a pilaster between each
+  // panel, the brass rail's brackets; with the lamps no longer one orange it was a flat brown wall)
+  if (tier !== 'low') {
+    const front = BAR.z + BAR.d / 2;
+    kit.box(kit.paint('#20140c', { rough: 0.8, scan: 'wood', metres: 1.2 }), bx, 0, front + 0.02, bw, 0.13, 0.04);
+    for (let x = BAR.x0 + 0.1; x < BAR.x1; x += 0.7) kit.box('oak', x, 0.13, front + 0.025, 0.07, BAR.top - 0.25, 0.05);
+    kit.box('oak', bx, BAR.top - 0.2, front + 0.025, bw, 0.06, 0.05);
+    for (let x = BAR.x0 + 0.45; x < BAR.x1; x += 1.4) kit.box('brass', x, 0.1, front + 0.08, 0.03, 0.08, 0.16);
+  }
   kit.wall(BAR.x0, BAR.z, BAR.x1, BAR.z, 0.55);
   kit.solid(BAR.x1 + 0.2, BAR.z - 0.6, 0.5);
   // the pumps: tall brass-capped handles in a row
@@ -80,6 +89,12 @@ function build(rt, ctx = {}) {
   // the back bar: shelves of bottles behind Rosmerta, a mirror between them
   const slots = [];
   for (const x of [-4.2, -0.2]) slots.push(...bookcase(kit, { at: [x, 0, -D / 2 + 0.25], ry: 0, w: 3.7, h: 3.0, shelves: 5, mat: 'darkoak' }).slice(1));
+  // (on mid and up the cases backed in smoked mirror, as a back bar is: the lamps and the bottles caught in it,
+  // where the bare oak behind them read as one even board)
+  if (tier !== 'low') {
+    const smoked = kit.paint('#5a5448', { rough: 0.22, metal: 0.85 });
+    for (const x of [-4.2, -0.2]) kit.box(smoked, x, 0.15, -D / 2 + 0.085, 3.56, 2.7, 0.01);
+  }
   const bottles = createStock(fill(slots, { seed: 23, kinds: BOTTLES, tier }), { tier });
   group.add(bottles.group);
   kit.box(kit.paint('#8a9aa6', { rough: 0.08, metal: 0.9 }), -2.2, 1.3, -D / 2 + 0.08, 0.3, 1.5, 0.02);
@@ -158,9 +173,9 @@ function build(rt, ctx = {}) {
     [4.6, H - 0.3, -0.8],
     [-3.0, H - 0.3, 2.6],
     [3.2, H - 0.3, 3.4],
-  ].map((at) => lamp(kit, group, { at, tier, k: LAMP, colour: '#ffc488', distance: 11 }));
+  ].map((at) => lamp(kit, group, { at, tier, k: LAMP, colour: tier === 'low' ? '#ffc488' : '#ffe4cc', distance: 11 }));
   // (the bounce a fill under the lamps and the fire, as Honeydukes’: on low it is the only light)
-  const hemi = new THREE.HemisphereLight(0xffe4c0, 0x5a3e28, tier === 'low' ? 1.25 : 0.6);
+  const hemi = new THREE.HemisphereLight(tier === 'low' ? 0xffe4c0 : 0xfff4ec, tier === 'low' ? 0x5a3e28 : 0x4a423a, tier === 'low' ? 1.25 : 0.6);
   group.add(hemi);
   kit.build(group);
 

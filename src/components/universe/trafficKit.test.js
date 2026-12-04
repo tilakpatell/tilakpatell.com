@@ -43,6 +43,12 @@ describe('a built ship’s exhausts', () => {
     made.dispose();
   });
 
+  it('lights all five nozzles on the Federation cruiser', () => {
+    const made = buildTraffic('fedcruiser');
+    expect(made.jets).toHaveLength(5);
+    made.dispose();
+  });
+
   it('every built ship’s nozzles are inside its own box and behind its middle', () => {
     let withJets = 0;
     for (const kind of BUILT_KINDS) {

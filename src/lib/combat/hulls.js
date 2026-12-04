@@ -25,7 +25,11 @@
 //   probeSphere(r) → a small ship’s stand-in for hullContact, where it has no
 //     hull of its own (the player’s, a fighter whose hull hasn’t loaded): the
 //     26 directions’ points at `r` and the middle as its probes, no shapes.
-//   segmentHit(hull, pose, a, b) → { t, part, property, point, normal } | null
+//   segmentHit(hull, pose, a, b) → { t, part, property, point, normal, local } | null
+//     (`local`: the point again, in the hull’s own unit frame, for what part
+//     of the ship it is: zones.js)
+//   boxOf(hull) → [minx, miny, minz, maxx, maxy, maxz]: its triangles’ box
+//     in the unit frame, or null where it has none
 //   nearestOn(hull, p) → { point, distance, part, property }: the point of the
 //     hull nearest p, both in the hull’s own unit frame (a mark put on a hull)
 //   grazeHit(hull, pose, a, b, reach) → segmentHit’s answer, or, where the
@@ -527,7 +531,13 @@ export function segmentHit(hull, { at0, at1, basis: m, scale }, a, b) {
     property: hull.rays.property[k],
     point: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
     normal: [wx / l + 0, wy / l + 0, wz / l + 0], // (+ 0: no −0)
+    local: [ox + dx * t, oy + dy * t, oz + dz * t],
   };
+}
+
+export function boxOf(hull) {
+  const r = hull?.rays;
+  return r && r.count > 0 ? Array.from(r.box.subarray(0, 6)) : null;
 }
 
 export function nearestOn(hull, p) {
@@ -574,6 +584,7 @@ export function grazeHit(hull, pose, a, b, reach) {
     property: hull.rays.property[k],
     point: [px + (m[0] * hx + m[3] * hy + m[6] * hz) * scale, py + (m[1] * hx + m[4] * hy + m[7] * hz) * scale, pz + (m[2] * hx + m[5] * hy + m[8] * hz) * scale],
     normal: [m[0] * nx + m[3] * ny + m[6] * nz + 0, m[1] * nx + m[4] * ny + m[7] * nz + 0, m[2] * nx + m[5] * ny + m[8] * nz + 0],
+    local: [hx, hy, hz],
     graze: true,
   };
 }

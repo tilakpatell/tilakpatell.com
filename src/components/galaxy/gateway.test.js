@@ -85,6 +85,19 @@ describe('the way into the galaxy, built', () => {
     }
   });
 
+  it('keeps the mouth facing a pilot who looks to the side or rolls', () => {
+    const gate = buildGateway(R);
+    gate.group.position.set(300, 15, -100);
+    gate.group.rotation.y = 0.7;
+    const camera = seenFrom(gate, 350, 60, 90);
+    camera.rotation.set(0.2, 1.2, 0.9);
+    camera.updateMatrixWorld(true);
+    gate.update(4, camera);
+    const front = find(gate.group, 'gate-face').getWorldDirection(new THREE.Vector3());
+    const toPilot = camera.position.clone().sub(gate.group.position).normalize();
+    expect(front.dot(toPilot)).toBeCloseTo(1, 5);
+  });
+
   it('draws the tunnel from where the camera stands: square on down its middle, its far end off to one side from the side', () => {
     const gate = buildGateway(R, { face: [0, 0, 1] });
     const eye = find(gate.group, 'gate-mouth').material.uniforms.uEye.value;

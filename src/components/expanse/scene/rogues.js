@@ -14,7 +14,7 @@
 // its seed, wears its look, and is handed to no landing.
 //
 // It is nearThings.js's drawer for the kind 'rogue':
-// createRogues(group, { make, prepare, tier, most, starFor, step }) → { update(rows, camera, t), built() → ids, dispose() }
+// createRogues(group, { make, prepare, tier, most, starFor, step }) → { update(rows, camera, t, surfaceTime), built() → ids, dispose() }
 //   make(look, opts) → a body (near.js's make); rows: nearThings.js's entries, nearest first;
 //   starFor(at) → { at, colour, strength } | null: what lights a point; step() → the pace's
 //   quality step, 0 to 3
@@ -92,7 +92,7 @@ export function createRogues(group, { make, prepare = null, tier = 'mid', most =
   };
 
   return {
-    update(rows, camera, t) {
+    update(rows, camera, t, surfaceTime = t) {
       const now = typeof performance !== 'undefined' ? performance.now() / 1000 : t;
       const dt = last === null ? 0 : Math.max(0, Math.min(0.1, now - last));
       last = now;
@@ -117,7 +117,7 @@ export function createRogues(group, { make, prepare = null, tier = 'mid', most =
           sunColour.set(star?.colour ?? '#ffffff').multiplyScalar(k * 1.25);
           body.setSuns(sun);
           body.setDetail?.(detail);
-          body.update(t, camera, dt);
+          body.update(surfaceTime, camera, dt);
         }
         if (rec?.ready) continue;
         // (a stand-in: past the nearest, not yet readied, or nothing to make a look from)

@@ -46,7 +46,7 @@ describe('rogue worlds, near', () => {
     const group = new THREE.Group();
     const { made, make } = fakeMake();
     const rogues = createRogues(group, { make, most: 2, tier: 'high' });
-    rogues.update([entry(A, [100, 0, 0]), entry(B, [0, 200, 0]), entry(C, [0, 0, 300])], camera, 5);
+    rogues.update([entry(A, [100, 0, 0]), entry(B, [0, 200, 0]), entry(C, [0, 0, 300])], camera, 1_800_000_000, 5);
     expect(made).toHaveLength(2);
     expect(rogues.built()).toEqual([A.id, B.id]);
     const typeA = traitsOf(A).type ?? 'rock';

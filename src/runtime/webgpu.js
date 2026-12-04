@@ -52,6 +52,51 @@ export function keepSpriteGeometry() {
   return shared;
 }
 
+// What a bloom pass adds on this backend: the glow the WebGL backend's
+// UnrealBloomPass adds, so a world's bloom is the same on either. BloomNode
+// blurs and weighs the mips as that pass does, but hands back strength ×
+// the mips; UnrealBloomPass composites 3 × strength × the mips (its
+// “backwards compatibility” with an older alpha-based glow), the brightest
+// of their channels as its alpha, and adds both to the picture (additive,
+// premultiplied: one and one). Plain BloomNode drew every glow at a third
+// of the composer’s (Mario 64’s look: 18 dB off it, 32 dB and over with
+// this; twin-parity’s mario64:look). Asked for by the pass (`composer:
+// true`), so a world tuned on this backend’s own bloom (Battlefront’s
+// chain, lib/three/light/post.js) keeps the glow it was tuned on.
+export function composerGlow(tsl, glow) {
+  const g = glow.rgb.mul(3);
+  return tsl.vec4(g, tsl.max(g.r, tsl.max(g.g, g.b)));
+}
+
+// A bloom node's buffers at the sizes the composer's bloom has. Both halve
+// the picture and halve again, UnrealBloomPass with Math.round and BloomNode
+// with Math.floor: on an odd height (905 rows, a 724 px canvas at a ratio of
+// 1.25) their half-size buffers are a row apart, 453 and 452, and the bright
+// pass reads the picture between two of its rows at a place that drifts down
+// the frame differently in each. A light a pixel thin and just over the
+// threshold is halved under it by one and glows in the other (the Death
+// Star's far deck strips, 3.2 against its look's 2.2: no halo on the
+// composer, a full one here). Asked for with the composer's glow
+// (`composer: true`); a bloom node without these buffers (another three) is
+// left as it is.
+export function composerSizes(glow) {
+  const levels = glow?._renderTargetsHorizontal;
+  if (!glow?._renderTargetBright || !Array.isArray(levels) || !Array.isArray(glow._renderTargetsVertical) || !Array.isArray(glow._separableBlurMaterials)) return glow;
+  glow.setSize = function (width, height) {
+    let w = Math.round(width / 2);
+    let h = Math.round(height / 2);
+    this._renderTargetBright.setSize(w, h);
+    for (let i = 0; i < levels.length; i++) {
+      this._renderTargetsHorizontal[i].setSize(w, h);
+      this._renderTargetsVertical[i].setSize(w, h);
+      this._separableBlurMaterials[i]?.invSize.value.set(1 / w, 1 / h); // (made at the node's setup)
+      w = Math.round(w / 2);
+      h = Math.round(h / 2);
+    }
+  };
+  return glow;
+}
+
 // the chain as data → a PostProcessing graph; `ready` resolves once the
 // nodes are loaded, and render() draws nothing until then. A chain with any
 // of the game light's passes goes to buildLitPost.
@@ -62,22 +107,37 @@ export function buildPostProcessing(renderer, passes) {
   if (passes.some((p) => NODE_PASSES.has(p.kind))) return buildLitPost(renderer, passes);
   let post = null;
   let scenePass = null;
+  let disposed = false;
+  const free = () => {
+    post?.dispose?.();
+    scenePass?.dispose?.();
+  };
   const ready = Promise.all([import('three/webgpu'), import('three/tsl'), import('three/addons/tsl/display/BloomNode.js')]).then(([webgpu, tsl, bloomMod]) => {
     post = new (webgpu.RenderPipeline ?? webgpu.PostProcessing)(renderer);
     let node = null;
     for (const p of passes) {
       if (p.kind === 'render') {
-        scenePass = tsl.pass(p.scene, p.camera);
+        // (samples: the multisampling of the scene's buffer, the renderer's
+        // unless the pass says; a world whose composer drew into a plain
+        // buffer asks for 0, or it draws four times the samples it did)
+        scenePass = tsl.pass(p.scene, p.camera, p.samples === undefined ? {} : { samples: p.samples });
         node = scenePass.getTextureNode();
       } else if (p.kind === 'bloom') {
         if (!node) throw new Error('a bloom pass needs a render pass first');
-        node = node.add(bloomMod.bloom(node, p.strength ?? BLOOM.strength, p.radius ?? BLOOM.radius, p.threshold ?? BLOOM.threshold));
+        const glow = bloomMod.bloom(node, p.strength ?? BLOOM.strength, p.radius ?? BLOOM.radius, p.threshold ?? BLOOM.threshold);
+        node = node.add(p.composer ? composerGlow(tsl, composerSizes(glow)) : glow);
       } else if (p.kind === 'output') {
         // (the output transform is the renderer's own on this backend)
       } else if (p.kind === 'shader') throw new Error('a shader pass needs the webgl backend');
       else throw new Error(`unknown pass ${p.kind}`);
     }
     post.outputNode = node;
+    // (let go before it was built, as a world's look switching its bloom
+    // twice in a frame does: freed now, and nothing drawn with it)
+    if (disposed) {
+      free();
+      post = null;
+    }
     return post;
   });
   return {
@@ -89,8 +149,8 @@ export function buildPostProcessing(renderer, passes) {
     setSize: () => {},
     compile: () => settle(ready, 4000),
     dispose: () => {
-      post?.dispose?.();
-      scenePass?.dispose?.();
+      disposed = true;
+      free();
     },
   };
 }
