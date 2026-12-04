@@ -69,7 +69,7 @@ describe('the home system against the ships (scale.js)', () => {
     for (const s of stations) expect(citadel.r).toBeGreaterThan(3 * s.r);
   });
 
-  it('keeps the phone out past the belt (the way to Dickansh’s world) bigger than a station', () => {
+  it('keeps the phone out in the dark (the way to Dickansh’s world) bigger than a station', () => {
     const home = stations.find((s) => s.id === 'home');
     // (its height as phone.js measures it, 1.15 of its scale each way; phone.test.js keeps it under the ceiling)
     expect(2 * PHONE.scale * 1.15).toBeGreaterThan(2 * home.r);

@@ -18,6 +18,11 @@
   text-transform: uppercase;
   color: var(--dk-gold);
 }
+/* Telugu, in a line of spaced capitals: its letters join, so they keep together */
+.dk-te {
+  font-size: 1.25em;
+  letter-spacing: 0.02em;
+}
 .dk-title,
 .dk-hud-title,
 .dk-h2 {
@@ -502,4 +507,47 @@
   .dk-polaroids li {
     transition: none;
   }
+}
+
+.dk-earned {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dk-earned-row {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 8px 10px;
+  border: 1px solid rgb(232 180 76 / 0.22);
+  border-radius: 4px;
+  color: rgb(244 231 207 / 0.62);
+}
+.dk-earned-row[data-got] {
+  border-color: rgb(232 180 76 / 0.7);
+  background: rgb(232 180 76 / 0.1);
+  color: var(--dk-cream);
+}
+.dk-earned-row[data-his] {
+  border-style: dashed;
+}
+.dk-earned-mark {
+  font-size: 1.15rem;
+  line-height: 1.25;
+  color: var(--dk-gold-hi);
+}
+.dk-earned-row strong {
+  display: block;
+  font-weight: 600;
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+.dk-earned-row small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  opacity: 0.8;
 }

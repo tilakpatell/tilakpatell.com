@@ -54,6 +54,80 @@ try {
   });
   await page.evaluate((id) => window.__HOGWARTS__.room(id), room);
   await page.waitForFunction((id) => window.__HOGWARTS__.state().room === id, room, { timeout: 240000 });
+  // (ROOMS=a,b: each room at its spawn and at each of its named views, with the frame’s draws and triangles)
+  if (process.env.ROOMS) {
+    for (const item of process.env.ROOMS.split(',')) {
+      // (room@hour: the world’s clock set first, so the teacher whose day it is is in)
+      const [id, hour] = item.split('@');
+      await page.evaluate(() => window.__HOGWARTS__.world.out?.());
+      if (hour) await page.evaluate((h) => window.__HOGWARTS__.time(Number(h)), hour);
+      await page.evaluate((r) => window.__HOGWARTS__.room(r), id);
+      await page.waitForFunction((r) => window.__HOGWARTS__.state().room === r, id, { timeout: 240000 });
+      await page.waitForTimeout(9000);
+      const poses = await page.evaluate(() => Object.keys(window.__HOGWARTS__.world.rooms.room.poses ?? {}));
+      for (const pose of ['spawn', ...poses]) {
+        if (pose !== 'spawn') await page.evaluate((n) => window.__HOGWARTS__.view(n), pose);
+        await page.waitForTimeout(2500);
+        const st = await page.evaluate(() => window.__HOGWARTS__.state());
+        await page.screenshot({ path: `${out}/room-${id}-${pose}-${tier}.png` });
+        console.log(`${id} ${pose} ${tier} draws ${st.calls} tris ${st.triangles}`);
+      }
+    }
+    process.exit(0);
+  }
+  // (LESSONS=room@hour:lesson,…: the place taken by the room’s own door, a picture as it begins, the lesson’s
+  // bot played to the end, a picture, its state and the toasts and achievements the world told)
+  if (process.env.LESSONS) {
+    await page.evaluate(() => {
+      window.__told = [];
+    });
+    for (const item of process.env.LESSONS.split(',')) {
+      const [where, id] = item.split(':');
+      const [room, hour] = where.split('@');
+      await page.evaluate(() => window.__HOGWARTS__.world.out?.());
+      if (hour) await page.evaluate((h) => window.__HOGWARTS__.time(Number(h)), hour);
+      await page.evaluate((r) => window.__HOGWARTS__.room(r), room);
+      await page.waitForFunction((r) => window.__HOGWARTS__.state().room === r, room, { timeout: 240000 });
+      await page.waitForTimeout(6000);
+      const verb = await page.evaluate((l) => {
+        const d = window.__HOGWARTS__.world.rooms.room.doors.find((x) => x.id === `lesson:${l}`);
+        if (!d) return null;
+        const v = d.verb;
+        d.act();
+        return v;
+      }, id);
+      await page.waitForFunction((l) => window.__HOGWARTS__.lessons()?.id === l, id, { timeout: 60000 });
+      // (the eye held over your place, looking down at what is on the desk: the walk’s camera stands behind you)
+      await page.evaluate((l) => {
+        const H = window.__HOGWARTS__;
+        const r = H.world.rooms.room;
+        const sp = r.lessons?.[l]?.at;
+        if (!sp) return;
+        const o = r.group.position;
+        const yaw = r.lessons[l].yaw ?? 0;
+        const ax = -Math.sin(yaw);
+        const az = -Math.cos(yaw);
+        H.eye([o.x + sp[0] - ax * 0.3 + 0.35, o.y + sp[1] + 1.35, o.z + sp[2] - az * 0.3], [o.x + sp[0] + ax * 0.8, o.y + sp[1] + 0.6, o.z + sp[2] + az * 0.8]);
+      }, id);
+      await page.waitForTimeout(2500);
+      await page.screenshot({ path: `${out}/lesson-${id}-start-${tier}.png` });
+      let st = null;
+      for (let i = 0; i < 600; i++) {
+        st = await page.evaluate(() => {
+          window.__HOGWARTS__.world.lessons.bot();
+          return window.__HOGWARTS__.lessons();
+        });
+        if (!st || st.done) break;
+        await page.waitForTimeout(100);
+      }
+      await page.waitForTimeout(1200);
+      await page.screenshot({ path: `${out}/lesson-${id}-end-${tier}.png` });
+      const draws = await page.evaluate(() => window.__HOGWARTS__.state());
+      console.log(`${room} ${id} verb “${verb}” → ${JSON.stringify(st)} draws ${draws.calls} tris ${draws.triangles}`);
+    }
+    console.log('school', JSON.stringify(await page.evaluate(() => window.__HOGWARTS__.school())).slice(0, 300));
+    process.exit(0);
+  }
   // (HALL=1: the high table in the Great Hall instead, the staff sat at it, from the floor below the dais)
   if (process.env.HALL) {
     await page.evaluate(() => window.__HOGWARTS__.room('greatHall'));

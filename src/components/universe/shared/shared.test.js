@@ -13,6 +13,7 @@ import * as space from './space';
 import * as menu from './menu';
 import * as foot from './foot';
 import * as crew from './crew';
+import * as cast from './cast';
 import * as ship from './ship';
 import * as paints from './paints';
 
@@ -43,6 +44,8 @@ describe('universe/shared', () => {
 const LANDING = [
   [foot, ['CAM', 'FOOT', 'FOOT_FOV', 'FOOT_WORDS', 'LAND_WORDS', 'METRE', 'SHIP_NAMES', 'chaseView', 'createJump', 'easeView', 'motionOf', 'person', 'walk']],
   [crew, ['PARTY', 'SHIP_KEY', 'builtFigure', 'loadCrewFigure', 'parseShip']],
+  // (the crews as the landing draws them, in the visitor's own looks: heavy, and a toon ramp)
+  [cast, ['PARTY', 'SHIP_KEY', 'builtFigure', 'crewCast', 'loadCrewFigure', 'lookFor', 'parseShip']],
   // (the ship you fly, whole: heavy too)
   [ship, ['heroKind', 'loadHeroShip']],
 ];
@@ -70,6 +73,12 @@ describe('universe/shared, for a landing', () => {
     const files = await reach('src/components/universe/shared/crew.js');
     // (it reaches the figures, so the check means something)
     expect(files).toContain('src/components/universe/footFigures.js');
+    expect(files.filter((f) => f.endsWith('universe/footScene.js'))).toEqual([]);
+  });
+
+  it('the cast face never reaches footScene either', async () => {
+    const files = await reach('src/components/universe/shared/cast.js');
+    expect(files).toContain('src/components/universe/crewFigures.js');
     expect(files.filter((f) => f.endsWith('universe/footScene.js'))).toEqual([]);
   });
 
