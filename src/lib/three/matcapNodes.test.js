@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import * as glsl from './matcap';
 import * as nodes from './matcapNodes';
 import { wind } from './foliageNodes';
+import { disposeTree } from './stage3dNodes';
 
 describe('matcapNodes, the twin of matcap', () => {
   it('the same key for a light', () => {
@@ -10,6 +11,29 @@ describe('matcapNodes, the twin of matcap', () => {
     sun.position.set(1, 2, 0);
     const lights = { sun, hemi: new THREE.HemisphereLight(0xaaccff, 0x332211, 0.5) };
     expect(nodes.matcapKey({ roughness: 0.4 }, lights)).toBe(glsl.matcapKey({ roughness: 0.4 }, lights));
+  });
+
+  it('keeps the renderer’s baked matcap alive when a chapter releases its materials', () => {
+    const renderer = { setRenderTarget() {}, render() {} };
+    const map = new THREE.Texture();
+    const material = new THREE.MeshStandardMaterial({ map });
+    const chapter = nodes.matcapFor(material, renderer, {});
+    const baked = chapter.matcap.renderTarget;
+    const textureDisposed = vi.fn();
+    const targetDisposed = vi.fn();
+    const mapDisposed = vi.fn();
+    baked.texture.addEventListener('dispose', textureDisposed);
+    baked.addEventListener('dispose', targetDisposed);
+    map.addEventListener('dispose', mapDisposed);
+
+    disposeTree(new THREE.Mesh(new THREE.PlaneGeometry(), chapter));
+
+    expect(mapDisposed).toHaveBeenCalledOnce();
+    expect(textureDisposed).not.toHaveBeenCalled();
+    expect(targetDisposed).not.toHaveBeenCalled();
+    expect(nodes.bakeMatcap(renderer, material, {})).toBe(baked.texture);
+    nodes.disposeMatcaps(renderer);
+    expect(targetDisposed).toHaveBeenCalledOnce();
   });
 
   it('a lit material as a matcap node material, its look and its hooks kept; one that glows as it was', () => {
