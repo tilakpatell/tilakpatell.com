@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { ENGINES, ENGINE_CAP, FLAME_HEART, HERO_ENGINES, MAX_STRETCH, burn, capPlume, createEngines, enginePeak, enginesFor, flameLength, glowSize, guessEngines, plumeLength } from './engines';
+import { ENGINES, ENGINE_CAP, FLAME_HEART, HERO_ENGINES, MAX_STRETCH, MOUNTED_ENGINES, burn, capPlume, createEngines, enginePeak, enginesFor, flameLength, glowSize, guessEngines, plumeLength } from './engines';
 import { LENGTH } from './scale';
 import { engineList } from './ships/looks';
 import { createTrail } from './trail';
@@ -105,6 +105,54 @@ describe('the exhausts', () => {
     expect(f.aft.x).toBeCloseTo(-1);
     expect(f.aft.z).toBeCloseTo(0);
     expect(f.s.z).toBeGreaterThan(f.s.x); // (longer than it's wide)
+    engines.dispose();
+  });
+
+  it('fits the hero flames to their apertures and banks the Falcon’s flat exhaust with its hull', () => {
+    const scene = new THREE.Scene();
+    const map = new THREE.Group();
+    scene.add(map);
+    map.rotation.y = 0.8;
+    map.scale.setScalar(2);
+    const engines = createEngines({ parent: map });
+    const ship = new THREE.Group();
+    ship.rotation.z = Math.PI / 2;
+    map.add(ship);
+    engines.add('falcon', ship, { list: HERO_ENGINES.falcon, aft: [0, 0, 1] });
+    engines.update(0, new THREE.PerspectiveCamera());
+
+    expect(HERO_ENGINES.xwing[0].r).toBeCloseTo(0.012, 3);
+    expect(HERO_ENGINES.rv[0].r).toBeCloseTo(0.0095, 4);
+    for (const mesh of [engines.mesh, engines.flames]) {
+      const matrix = new THREE.Matrix4();
+      mesh.getMatrixAt(1, matrix);
+      const across = new THREE.Vector3().setFromMatrixColumn(matrix, 0);
+      const high = new THREE.Vector3().setFromMatrixColumn(matrix, 1);
+      expect(high.length()).toBeLessThan(across.length() / 4);
+      expect(across.normalize().y).toBeCloseTo(1);
+      expect(high.normalize().x).toBeCloseTo(-1);
+      expect(new THREE.Vector3().setFromMatrixColumn(matrix, 2).normalize().z).toBeCloseTo(1);
+      expect(new THREE.Vector3().setFromMatrixPosition(matrix).z).toBeCloseTo(HERO_ENGINES.falcon[1].at[2]);
+    }
+    expect(flameOf(engines, 1).s.x).toBeCloseTo(HERO_ENGINES.falcon[1].r, 6);
+    engines.dispose();
+  });
+
+  it('moves all four X-wing jets to the smaller mouths at the stern of the mounted model', () => {
+    const parent = new THREE.Scene();
+    const pivot = new THREE.Group();
+    parent.add(pivot);
+    const engines = createEngines({ parent });
+    const handle = engines.add('xwing', pivot, { list: HERO_ENGINES.xwing, aft: [0, 0, 1] });
+    engines.set(handle, { list: MOUNTED_ENGINES.xwing });
+    engines.update(0, new THREE.PerspectiveCamera());
+    expect(engines.flames.count).toBe(4);
+    for (let i = 0; i < engines.flames.count; i++) {
+      const { p, s } = flameOf(engines, i);
+      expect(p.z).toBeCloseTo(0.18, 5);
+      expect(Math.abs(p.y)).toBeCloseTo(0.02523, 5);
+      expect(s.x).toBeCloseTo(0.0085, 5);
+    }
     engines.dispose();
   });
 
