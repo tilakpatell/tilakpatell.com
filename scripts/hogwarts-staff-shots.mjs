@@ -45,6 +45,8 @@ try {
   }, tier);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('page error:', String(e).slice(0, 300)));
+  // (CONSOLE=1: every console error and warning the page logs, as it logs them, so a room’s entry can be read for them)
+  if (process.env.CONSOLE) page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(`console ${m.type()}: ${m.text().slice(0, 240)}`));
   await page.goto(`${base}/?quality=${tier}#/hogwarts?at=lawn`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__HOGWARTS__ && window.__RUNTIME__?.status === 'on', null, { timeout: 600000 });
   await page.evaluate(() => {
