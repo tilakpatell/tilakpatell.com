@@ -20,7 +20,7 @@
 //     colliders() → what can’t be walked through (plan.js’s footprints, the landmarks’, the shut gates)
 //     landmarks, pitch (for play/snitch.js), willow ({ knot, KNOT_R, book })
 //     places, hour, light, weather, clock,
-//     setHour(h), setWeek(w), setRate(k),
+//     setHour(h), setWeek(w), setRate(k), indoors(on) (the night's grade held off while a room is up),
 //     passes: the post chain for rt.gfx.post (hooks.js’s chainFor),
 //     stats(), dispose() }>
 
@@ -192,6 +192,8 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   scene.add(lake.mesh, lake.squid);
   if (lake.target) scene.add(lake.target);
   const uNight = uniform(0);
+  // (a room is lit by its own lamps: the moonlit drain the grade gives the grounds by the hour is not its)
+  let inside = false;
   const passes = chainFor(tier, rt?.gfx?.backend, { scene, camera, grade: (tex) => gradeNode(tex, uNight) }).filter((p) => !off.has(p.kind));
   const has = (kind) => passes.some((p) => p.kind === kind);
   const weather = createWeather(renderer, { tier, outputs: [has('ao') && 'normal', has('traa') && 'velocity'].filter(Boolean), groundMap: maps.groundMap });
@@ -273,7 +275,7 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
     sky.wind(0.6 + w.wind);
     farMat.uniforms.uSnow.value = nearMat.uniforms.uSnow.value = w.lying;
     farMat.uniforms.uWet.value = nearMat.uniforms.uWet.value = Math.max(w.rain, w.mist * 0.3);
-    uNight.value = l.windows;
+    uNight.value = inside ? 0 : l.windows;
     ambience.set({ wind: w.wind, rain: w.rain, night: l.sun.el < -0.05 ? 1 : 0 });
   };
   relight();
@@ -312,6 +314,10 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
     lake,
     cells,
     // (`forward`: never back, the hour today if it’s still to come, else tomorrow’s)
+    indoors(on) {
+      inside = Boolean(on);
+      uNight.value = inside ? 0 : l.windows;
+    },
     setHour(h, { forward = false } = {}) {
       clock = setHour(clock, h, { forward });
       sinceLight = Infinity;
