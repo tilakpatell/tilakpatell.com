@@ -61,7 +61,7 @@ export function create(ctx, at) {
   let spin = 0;
   const look = new THREE.Vector3();
   const say = (text) => said?.say(WHO, text, head);
-  const objective = () => ctx.objective(c.done ? null : `Hold E, let go as the ring closes · ${Math.round((c.h / CHARMS.ceiling) * 100)}% to the ceiling`);
+  const objective = () => ctx.objective(c.done ? null : `Hold E, let go as the ring closes · ${Math.round((c.h / CHARMS.ceiling) * 100)}% to the ceiling`, true);
   say('Swish and flick. Hold it for the swish, let go for the flick, and mind the beat.');
   objective();
 

@@ -112,6 +112,7 @@ export default function HogwartsWorld() {
   const [playing, setPlaying] = useState(false);
   const [said, setSaid] = useState(null);
   const [next, setNext] = useState(1);
+  const [lessonAction, setLessonAction] = useState(false);
   const [objective, setObjective] = useState(null);
   // the night’s (Lane F): who half sees you, the cloak, the dementors’ cold, the cut back to bed
   const [watched, setWatched] = useState(null);
@@ -182,8 +183,10 @@ export default function HogwartsWorld() {
       setCoursing(Boolean(e.name));
       if (e.name && line.current) line.current.textContent = e.text;
     }
-    else if (e.type === 'objective') setObjective(e.text);
-    else if (e.type === 'watched') setWatched(e.k > 0 ? e : null);
+    else if (e.type === 'objective') {
+      setObjective(e.text);
+      setLessonAction(Boolean(e.action));
+    } else if (e.type === 'watched') setWatched(e.k > 0 ? e : null);
     else if (e.type === 'cloak') setCloaked(Boolean(e.on));
     else if (e.type === 'view') setSeen(e.seen);
     else if (e.type === 'cold') setCold(e.k);
@@ -291,7 +294,12 @@ export default function HogwartsWorld() {
   }, [wandFull]);
 
   const onRide = Boolean(arrival);
-  // in a duel, a button for each spell you carry: the wand's keys 1 to 3, which the duel has
+  const lessonButton = lessonAction && (
+    <TouchButton key="lesson-action" size={76} onPress={() => api()?.lessons.act(true)} onRelease={() => api()?.lessons.act(false)} aria-label="Lesson action (E)">
+      E
+    </TouchButton>
+  );
+  // In a duel, show one button for each carried spell.
   const carriedButtons = duelKeys?.map((id, i) => (
     <TouchButton key={id} size={52} onPress={() => api()?.wand?.cast(CARRIED_KEYS[i])} aria-label={`Cast ${spellById(id)?.word ?? id}`}>
       {spellById(id)?.word.split(' ')[0] ?? id}
@@ -397,6 +405,7 @@ export default function HogwartsWorld() {
           onRide ? null : room ? (
             <>
               <Stick className="hogwarts-stick" onMove={(x, y) => api()?.stick(x, y)} label="Walk" />
+              {lessonButton}
               {carriedButtons}
             </>
           ) : riding ? (
@@ -422,9 +431,11 @@ export default function HogwartsWorld() {
           ) : (
             <>
               <Stick className="hogwarts-stick" onMove={(x, y) => api()?.stick(x, y)} label="Walk" />
-              <TouchButton size={76} onPress={() => api()?.press('cast', true)} onRelease={() => api()?.press('cast', false)} aria-label="Cast the spell on the wand">
-                Cast
-              </TouchButton>
+              {lessonButton || (
+                <TouchButton size={76} onPress={() => api()?.press('cast', true)} onRelease={() => api()?.press('cast', false)} aria-label="Cast the spell on the wand">
+                  Cast
+                </TouchButton>
+              )}
               <TouchButton size={52} onPress={() => setWheel((w) => !w)} aria-label="Spells">
                 Spells
               </TouchButton>
