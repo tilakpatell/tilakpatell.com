@@ -169,8 +169,29 @@ async function role(name, spec, out = OUT) {
   return { source: `https://polyhaven.com/a/${spec.id}`, id: spec.id, name: info.name, authors: Object.keys(info.authors ?? {}), license: 'CC0 1.0', metres, mean: spec.mean, arm: Boolean(arm) };
 }
 
+// Three monochrome surfaces in one data texture for the single-draw castle.
+// Centre each channel at mid-grey so the distant mesh keeps its painted tones.
+async function castleDetail() {
+  const size = 128;
+  const pixels = Buffer.alloc(size * size * 3);
+  for (const [channel, name] of ['ashlar', 'rubble', 'slate'].entries()) {
+    const dir = join(CASTLE_OUT, name);
+    const luma = await sharp(join(dir, 'color.webp')).resize(size, size).greyscale().raw().toBuffer();
+    const shade = await sharp(join(dir, 'arm.webp')).resize(size, size).extractChannel(0).raw().toBuffer();
+    const mean = (a) => a.reduce((sum, v) => sum + v, 0) / a.length;
+    const base = mean(luma);
+    const ambient = mean(shade);
+    for (let i = 0; i < luma.length; i++) {
+      const detail = (luma[i] - base) * 2.6 + (shade[i] - ambient) * 0.65;
+      pixels[i * 3 + channel] = Math.max(0, Math.min(255, Math.round(128 + detail)));
+    }
+  }
+  await sharp(pixels, { raw: { width: size, height: size, channels: 3 } }).png().toFile(join(CASTLE_OUT, 'masonry.png'));
+}
+
 async function main() {
   const args = process.argv.slice(2);
+  if (args.includes('--castle-detail')) return castleDetail();
   const ultra = args.includes('--ultra');
   const only = args.filter((a) => !a.startsWith('--'));
   // (each set into its own folder and index: the galaxy's surfaces, and the castle's own)
@@ -194,6 +215,7 @@ async function main() {
       await writeFile(indexFile, `${JSON.stringify(index, null, 2)}\n`);
     }
   }
+  if (!ultra && (!only.length || only.some((name) => name in CASTLE_ROLES))) await castleDetail();
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url))

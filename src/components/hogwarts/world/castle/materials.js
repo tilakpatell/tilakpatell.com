@@ -149,10 +149,10 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   const stone = (role, { metres, strength, normal }) => {
     // (dry stone is matte, its highlight nothing; rain lays a film on it that the sun and the moon catch)
     let m = lambert({ color: 0xffffff }, sheen(0, 0.22, 12, 48));
-    // (its repeat scattered, so a long curtain wall up close never shows the scan’s rows lining up every
-    // two and a half metres: coreNodes’ wear, `scatter`)
+    // Scatter irregular fieldstone. Keep dressed masonry in register so mortar
+    // joints and their normals stay crisp across an entire course.
     if (scans) {
-      m = wear(m, STAND, { metres, strength, normal, mean: 0.78, scatter: true });
+      m = wear(m, STAND, { metres, strength, normal, mean: role === 'rubble' ? 0.76 : 0.78, scatter: role === 'rubble' });
       // (and its relief eased within a few metres of the eye: at arm’s length in a half-lit porch the full
       // relief threw each block’s bevels either side of the look’s turn from light to shade, a harsh speckle;
       // from further off, where a block is a few pixels, the relief is all that reads it, so there it is whole)
@@ -181,6 +181,8 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   // the slate along the roof’s own metres (mesh.js’s uv), its courses level
   const slateMap = texture(blank(131, 131, 131));
   const slateNormal = texture(blank(128, 128, 255));
+  const drySlate = blank(255, 128, 0);
+  const slateArm = texture(drySlate);
   const slateK = uniform(new THREE.Vector3(1 / 3, 0.74 ** 2.2, 0));
   // (slate: a faint broad sheen dry, a sky-bright one wet; its blue-grey in the highlight. Dry it is kept
   // faint: the slates’ relief is read off a scan that repeats every three metres, and a stronger highlight
@@ -190,13 +192,17 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
     onColor(
       slate,
       (d) => {
-        const s = slateMap.sample(uv().mul(slateK.x)).rgb.div(slateK.y.max(0.05));
+        const coords = uv().mul(slateK.x);
+        const s = slateMap.sample(coords).rgb.div(slateK.y.max(0.05));
+        // The scan's ambient occlusion follows each overlapping slate lip.
+        const joints = slateArm.sample(coords).r;
+
         // (a slate here and there a little lighter or darker, by its course and its place in it)
         const one = hash13(vec3(floor(uv().mul(vec2(3.2, 5.5))), 1), uniforms.uSeed).sub(0.5).mul(0.22).add(1);
-        return d.rgb.mul(mix(vec3(1), s, 0.95)).mul(one);
+        return d.rgb.mul(mix(vec3(1), s, 0.95)).mul(one).mul(joints.mul(0.55).add(0.45));
       },
       'castle:slate',
-      { slateMap, slateK },
+      { slateMap, slateArm, slateK },
     );
     // the slates’ relief along the roof: its normal map read in a frame whose across is level
     // (round a cone, along a gable’s eave) and whose up runs up the slope, as the courses do
@@ -362,6 +368,7 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
           .then(() => loadCore('slate', CASTLE_SCANS))
           .then((got) => {
             if (got?.map) slateMap.value = got.map;
+            if (got?.arm) slateArm.value = got.arm;
             if (got?.normalMap) {
               slateNormal.value = got.normalMap;
               slateK.value.z = 1;
@@ -400,6 +407,7 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
       uniforms.uTime.value += dt;
     },
     dispose() {
+      drySlate.dispose();
       for (const m of made) m.dispose();
     },
   };
