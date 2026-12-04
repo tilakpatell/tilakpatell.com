@@ -30,7 +30,7 @@
   .navmap[data-embedded] .navmap-head .navmap-kicker,
   .navmap[data-embedded] .navmap-tool span,
   .navmap[data-embedded] .navmap-drive-about,
-  .navmap[data-embedded] .navmap-scale { display: none; }
+  .navmap[data-embedded] .navmap-squares { display: none; }
   .navmap[data-embedded] .navmap-title { margin: 0; font-size: 1.05rem; white-space: nowrap; }
   .navmap[data-embedded] :is(.navmap-head-tools, .navmap-views) { flex-wrap: nowrap; }
   .navmap[data-embedded] .navmap-head-tools > .navmap-tool { width: 36px; padding: 0; justify-content: center; }
@@ -184,6 +184,7 @@
 /* (the open plane is somewhere to go: a click on it picks the star system of the sector under the hand, chart/spot.js) */
 .navmap-chart[data-spot] { cursor: crosshair; }
 .navmap-chart:active { cursor: grabbing; }
+.navmap-chart:focus-visible { outline: 2px solid #9fd8ff; outline-offset: -2px; }
 /* along the stage's foot, clear of the side panel: where the ship is, on glass, and the chart's tools */
 .navmap-bar {
   position: absolute;
@@ -212,7 +213,9 @@
   font-size: var(--fs-xs);
   line-height: 1.35;
 }
-.navmap-scale { flex: none; color: rgb(207 233 255 / 0.78); }
+.navmap-scale { flex: 0 1 auto; color: rgb(207 233 255 / 0.78); }
+.navmap-scale strong { color: #e8f2ff; font-weight: 600; }
+.navmap-focus-help { display: block; font-size: 0.7rem; white-space: normal; }
 .navmap-tools { display: flex; flex: none; gap: 0.3rem; }
 .navmap-tools .navmap-tool { width: 36px; height: 36px; padding: 0; justify-content: center; font-size: 1rem; }
 .navmap-tools .navmap-tool[aria-disabled='true'] { color: var(--muted); cursor: default; }
@@ -258,6 +261,7 @@
 .navmap-chart[data-driving] .navmap-ship3d { animation: none; }
 .navmap-ship-shadow { fill: rgb(0 2 8 / 0.5); filter: blur(3px); }
 .navmap-ship[data-model] .navmap-ship-halo { fill: rgb(159 216 255 / 0.08); }
+.navmap-ship[data-edge] .navmap-ship-halo { animation: none; }
 .navmap-ship[data-driving] .navmap-ship-halo { animation: none; opacity: 0.6; }
 .navmap-ship-wake { fill: rgb(143 224 255 / 0.5); filter: blur(2.5px); animation: navmap-engine 0.5s ease-in-out infinite; }
 .navmap-helm { flex: 0 1 auto; color: rgb(207 233 255 / 0.78); }
@@ -486,8 +490,9 @@ span.navmap-area { pointer-events: none; }
   .navmap-chart::after { content: none; }
   .navmap-bar { position: static; max-width: none; flex-wrap: wrap; justify-content: space-between; }
   .navmap-readout { flex: 1 1 12rem; padding: 0.3rem 0.6rem; white-space: normal; }
-  .navmap-scale,
+  .navmap-squares,
   .navmap-helm { display: none; } /* (a phone's bar has the room for where the ship is and the tools, no more) */
+  .navmap-scale { order: -1; overflow: hidden; }
   .navmap-side { grid-column: auto; }
   .navmap-title, .navmap-head .navmap-kicker { text-shadow: none; }
   .navmap-side { padding: 0.75rem; gap: 0.6rem; }
@@ -598,7 +603,7 @@ span.navmap-area { pointer-events: none; }
 /* (the two tools their pictures, each named by its title: the row is the charts and the search, no more) */
 .fm .navmap[data-embedded] .navmap-head-tools > .navmap-tool { width: 36px; height: 34px; padding: 0; justify-content: center; }
 .fm .navmap[data-embedded] .navmap-head-tools > .navmap-tool span,
-.fm .navmap[data-embedded] :is(.navmap-scale, .navmap-drive-about) { display: none; } /* (and nothing said twice: a drive is its name and its time, the grid its own scale) */
+.fm .navmap[data-embedded] .navmap-drive-about { display: none; }
 /* (the kinds, heading the list they sort: one row of it, each its share, on a phone's panel too) */
 .fm .navmap[data-embedded] .navmap-side .navmap-kinds { flex-wrap: wrap; gap: 3px; overflow: visible; }
 .fm .navmap[data-embedded] .navmap-side .navmap-kinds button { flex: 1 1 auto; min-height: 30px; padding: 0 0.2rem; font-size: 0.7rem; white-space: nowrap; }

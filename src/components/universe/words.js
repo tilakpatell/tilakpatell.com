@@ -28,7 +28,7 @@ export const NAV = {
   mode: 'Show the places as', // a phone's two ways to see them
   list: 'List',
   chart: 'Chart',
-  tap: 'Tap a place for its card, or anywhere on the open chart to set a course there. The list has every one by name.', // under a phone's chart
+  tap: 'Tap a region to explore it, or select a place to plot a course. Use the list to find places by name.',
   // the one press that takes a pilot far out back to the Core: always the jump
   home: 'Fly home',
   homeTitle: 'Jump back to the home system',
@@ -366,6 +366,10 @@ export const CHART_WORDS = {
   wide: 'Expand the chart',
   narrow: 'Bring the panel back',
   tilt: 'Tip the chart back up',
+  levels: { system: 'Local space', neighbourhood: 'Neighbourhood', universe: 'Universe overview' },
+  nearby: 'Nearby places',
+  exploreArea: 'Zoom into this region',
+  expanseUnavailable: 'Turn on 3D to see the systems in this area.',
   squares: (n) => `A square: ${n === 1 ? '1 sector' : n > 1 ? `${n} sectors` : `1/${Math.round(1 / n).toLocaleString('en-US')} sector`}`,
   fit: 'Show everything',
   sector: ([sx, sy, sz]) => `Sector ${[sx, sy, sz].map((n) => String(n).replace('-', '−')).join(', ')}`,

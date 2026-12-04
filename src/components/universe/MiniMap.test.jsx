@@ -44,6 +44,20 @@ describe('the mini-map', () => {
     expect(item).not.toContain('data-off');
     expect(ids(selected)).toEqual(ids(html));
   });
+  it('keeps the pointer area at each dot clear of nearby distinct centres', () => {
+    const html = renderToStaticMarkup(<MiniMap selected="home" onSelect={() => {}} />);
+    const frame = FRAMES.mini;
+    const footprints = [...html.matchAll(/<li style="[^"]*--dot-hit-radius:([^"]+)px"[^>]*data-id="([^"]+)"/g)].map(([, radius, id]) => ({
+      radius: Number(radius),
+      at: uv(html, id, frame),
+    }));
+    expect(footprints).toHaveLength(ids(html).length);
+    for (const { at: [x, y], radius } of footprints) {
+      const distinct = footprints.map(({ at: [a, b] }) => Math.hypot(x - a, y - b) * frame.r).filter((d) => d >= 1);
+      expect(radius).toBeGreaterThan(0);
+      expect(radius * 2).toBeLessThanOrEqual(Math.min(...distinct) + 1e-9);
+    }
+  });
   it('places each mark where the nav map would on the same view: one projection', () => {
     const mini = renderToStaticMarkup(<MiniMap onSelect={() => {}} />);
     const shown = HAND_MARKS.filter((m) => m.pickable || m.id === 'chart:sun');

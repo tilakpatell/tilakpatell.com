@@ -118,6 +118,11 @@ describe('the nav map’s chart', () => {
     expect(draw({ view: stageView({ range: 400 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 1/1,000 sector');
     expect(draw({ view: stageView({ range: 3000000 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 5 sectors');
   });
+  it('identifies the chart’s zoom level and focus independently of the ship', () => {
+    const html = draw({ readout: 'Sector 0, 0, 0', focusName: 'The Ithira Reef' });
+    expect(html).toContain('<strong>Neighbourhood</strong><span> · The Ithira Reef</span>');
+    expect(html).toContain('Sector 0, 0, 0');
+  });
 });
 
 describe('the Expanse on the chart', () => {
@@ -139,11 +144,11 @@ describe('the Expanse on the chart', () => {
     }
     expect(liveMarks({ ship })).toEqual([]); // (the marks round the ship name none: areaMarks.js is the only source)
   });
-  it('makes a major area’s name somewhere to go, when there’s a ship to send', () => {
-    expect(far(6e6, { onSpot: () => {} })).toContain('<button type="button" class="navmap-place navmap-region-btn navmap-area">');
+  it('makes a major area a way to browse its neighbourhood independently of spot picking', () => {
+    expect(far(6e6, { ship: null, onArea: () => {} })).toContain('<button type="button" class="navmap-place navmap-region-btn navmap-area" title="Zoom into this region">');
     const plain = far(6e6);
     expect(plain).toContain('<span class="navmap-place navmap-region-btn navmap-area">');
-    expect(plain).not.toContain('<button type="button" class="navmap-place navmap-region-btn navmap-area">');
+    expect(far(6e6, { onSpot: () => {} })).not.toContain('<button type="button" class="navmap-place navmap-region-btn navmap-area"');
   });
   it('hides no place under a major area’s name: the stars you know stay on among them', () => {
     const v = stageView({ focus: [ship.x, 0, ship.z], range: 2e6 });

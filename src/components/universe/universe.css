@@ -41,20 +41,22 @@
   pointer-events: none;
   cursor: pointer;
 }
-.minimap-hit::before {
+/* Names and the dots themselves take precedence over the larger touch areas. */
+.minimap-hit::before,
+.minimap-hit::after {
   content: '';
   position: absolute;
-  z-index: var(--dot-hit-layer, 0);
-  inset: 0;
   border-radius: inherit;
   pointer-events: auto;
 }
+.minimap-hit::before { z-index: var(--dot-hit-layer, 0); inset: 0; }
+.minimap-hit::after { z-index: 4; inset: calc(50% - var(--dot-hit-radius)); clip-path: circle(); }
 .minimap-hit:is(:hover, :focus-visible, [aria-pressed='true']) { color: var(--swatch); }
 .minimap-hit:focus-visible { outline: none; }
 .minimap-hit:focus-visible::before { outline: 2px solid var(--swatch); outline-offset: 2px; }
 .minimap-name {
   position: absolute;
-  z-index: 4;
+  z-index: 5;
   left: calc(50% + var(--name-x));
   top: calc(50% + var(--name-y));
   width: max-content;
@@ -68,7 +70,7 @@
   pointer-events: auto;
 }
 .minimap-name[data-off] { display: none; }
-.minimap-item[data-current] .minimap-name { z-index: 5; box-shadow: 0 0 0 1px var(--swatch); }
+.minimap-item[data-current] .minimap-name { z-index: 6; box-shadow: 0 0 0 1px var(--swatch); }
 @media (pointer: coarse) {
   .minimap-hit { --hit-radius: 22px; }
 }
@@ -176,28 +178,50 @@
   position: absolute;
   left: 0;
   top: 0;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--text) 85%, transparent);
+  text-shadow: 0 0 6px #000, 0 0 2px #000;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: auto;
+  transition: color 0.2s, opacity 0.2s, background-color 0.2s;
+}
+.universe-label:hover,
+.universe-label[data-hover] { color: var(--swatch); }
+.universe-label[data-off] { visibility: hidden; }
+.universe-label:focus-visible { outline: 2px solid var(--swatch); outline-offset: 2px; }
+
+/* The Universe scene gives these labels their top-left corner in screen pixels. */
+.universe-place-label {
+  translate: none;
   display: flex;
   align-items: center;
   gap: 6px;
   min-height: 36px;
-  padding: 0 10px;
   border: 1px solid transparent;
   border-radius: var(--r-chip);
   color: var(--text);
+  text-shadow: none;
   font: 600 0.8125rem/1 var(--font-sans);
-  white-space: nowrap;
-  pointer-events: auto;
+  letter-spacing: normal;
   isolation: isolate;
   transition: color var(--t-fast);
 }
-.universe-label::before {
+.universe-place-label::before {
   content: '';
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--swatch);
 }
-.universe-label::after {
+.universe-place-label::after {
   content: '';
   position: absolute;
   z-index: -1;
@@ -206,13 +230,9 @@
   border-radius: inherit;
   background: rgb(7 12 23 / 0.92);
 }
-.universe-label:hover,
-.universe-label[data-hover],
-.universe-label[aria-pressed='true'] { color: var(--swatch); }
-.universe-label:is([data-hover], [aria-pressed='true'], :focus-visible)::after { border-color: var(--swatch); }
-.universe-label[data-off] { visibility: hidden; }
-.universe-label[data-packed] { opacity: 0; pointer-events: none; }
-.universe-label:focus-visible { outline: 2px solid var(--swatch); outline-offset: 2px; }
+.universe-place-label[aria-pressed='true'] { color: var(--swatch); }
+.universe-place-label:is([data-hover], [aria-pressed='true'], :focus-visible)::after { border-color: var(--swatch); }
+.universe-place-label[data-packed] { opacity: 0; pointer-events: none; }
 @media (pointer: coarse) { .universe-label { min-height: 44px; } }
 
 .universe-panel {

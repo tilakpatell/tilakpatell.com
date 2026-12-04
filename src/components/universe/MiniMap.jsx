@@ -23,6 +23,15 @@ const H = F.h;
 const pts = (list) => list.map(([u, v]) => `${(F.cx + u * F.r).toFixed(1)},${(F.cy + v * F.r).toFixed(1)}`).join(' ');
 // Keep nearby places distinguishable at the overview's scale.
 const dot = (mark) => (mark.kind === 'wonder' ? 3.5 : 4 + Math.min(3.5, (byId(mark.id)?.size ?? 0) * 0.065));
+function dotHitRadius(place, items, scale) {
+  let radius = dot(place.mark) * scale;
+  for (const other of items) {
+    const distance = Math.hypot(place.x - other.x, place.y - other.y) * scale;
+    // Dots within one CSS pixel share a pointer position and follow the SVG's draw order.
+    if (distance >= 1) radius = Math.min(radius, distance / 2);
+  }
+  return radius;
+}
 const SUN = HAND_MARKS.find((m) => m.id === 'chart:sun');
 const BELT = REGIONS.find((r) => r.id === 'belt');
 // The label's line height and total inline padding, in CSS pixels (.minimap-name).
@@ -135,7 +144,12 @@ export default function MiniMap({ selected = null, onSelect, linkTo, kind = null
         </svg>
         <ul ref={list} className="minimap-labels" aria-label="Universes" onKeyDown={interactive ? undefined : onKeyDown}>
           {items.map((p) => {
-            const style = { left: `${(p.x / W) * 100}%`, top: `${(p.y / H) * 100}%`, '--swatch': p.mark.color };
+            const style = {
+              left: `${(p.x / W) * 100}%`,
+              top: `${(p.y / H) * 100}%`,
+              '--swatch': p.mark.color,
+              '--dot-hit-radius': `${dotHitRadius(p, items, scale)}px`,
+            };
             const label = p.mark.name;
             const current = selected === p.id || active === p.id;
             const nameStyle = {

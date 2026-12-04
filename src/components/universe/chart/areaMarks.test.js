@@ -4,7 +4,8 @@ import { MAJOR, REGION_SIZE, generatedRegion, isMajor, regionBlock } from '../..
 import { neighbourhoodInSector } from '../neighbourhoods';
 import { CAMERA } from './camera';
 import { stageView } from './stage';
-import { AREAS, AREA_COLOURS, areaMarks, areaSpan } from './areaMarks';
+import { AREAS, AREA_COLOURS, areaMarks, areaSpan, areaView } from './areaMarks';
+import { levelOf } from './projection';
 
 const BLOCK = MAJOR.block * REGION_SIZE * SECTOR;
 const view = (range, focus = [13 * SECTOR, 0, SECTOR]) => stageView({ focus, range });
@@ -61,6 +62,15 @@ describe('the Expanse’s major areas on the chart', () => {
       for (const m of near(a, [...inA.values()], 2)) expect(inB.get(m.id), m.id).toEqual(m);
       for (const m of near(b, [...inB.values()], 2)) expect(inA.get(m.id), m.id).toEqual(m);
     }
+  });
+
+  it('centres an area on the current layer and opens it at star-system discovery range', () => {
+    const from = { ...view(6e6, [13 * SECTOR, -2 * SECTOR, SECTOR]), pitch: 0, yaw: 0.4, follow: true };
+    const [area] = areaMarks(from);
+    const target = areaView(from, area.at);
+    expect(target).toMatchObject({ focus: [area.at[0], from.focus[1], area.at[2]], pitch: 0, yaw: 0.4, follow: false });
+    expect(levelOf(target.range)).toBe('neighbourhood');
+    expect(areaMarks(target)).toEqual([]);
   });
 
   it('leaves the Core and the neighbourhoods their own names, and names none close in', () => {

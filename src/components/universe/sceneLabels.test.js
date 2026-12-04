@@ -30,6 +30,18 @@ test('keeps a priority name in a tight view and leaves off the competing name', 
   expect(placements.get('other').off).toBe(true);
 });
 
+test('keeps keyboard focus inside the map when a nearby body fills the view', () => {
+  const rect = { x: 0, y: 56, w: 130, h: 144 };
+  const focused = mark('focused', 110, 125, { priority: 4, r: 160, force: true });
+  const placements = layoutSceneLabels([focused], { rect });
+  const { dx, dy, w, h, off } = placements.get(focused.id);
+  expect(off).toBe(false);
+  expect(focused.x + dx).toBeGreaterThanOrEqual(8);
+  expect(focused.x + dx + w).toBeLessThanOrEqual(122);
+  expect(focused.y + dy).toBeGreaterThanOrEqual(64);
+  expect(focused.y + dy + h).toBeLessThanOrEqual(192);
+});
+
 test('keeps a name on its previous side while that side has room', () => {
   const rect = { x: 0, y: 0, w: 300, h: 300 };
   const station = mark('home', 150, 150);

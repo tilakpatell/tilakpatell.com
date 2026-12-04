@@ -42,13 +42,14 @@ const touches = (b, x, y, r) => Math.hypot(x - Math.max(b.x0, Math.min(x, b.x1))
 // every corner of a box inside the circle
 const insideCircle = (b, cx, cy, R) => [b.x0, b.x1].every((x) => [b.y0, b.y1].every((y) => Math.hypot(x - cx, y - cy) <= R));
 
-// items: [{ id, x, y, text, r?, w?, h?, label?, sides? }] in order of importance, x and y the
+// items: [{ id, x, y, text, r?, w?, h?, label?, sides?, force? }] in order of importance, x and y the
 // dot's middle in the chart's pixels; `label: false` (a place filtered out)
 // is never placed, only given a spot for its hover. size: the chart's width
 // (it's square); its circle is `size / 2 - inset` round the middle.
 // obstacles: [{ x0, y0, x1, y1 }], boxes no name may cover. box: a frame
 // that's a box rather than the circle ({ x0, y0, x1, y1 }: the mini-map's);
-// sides: the sides to try, in order (SIDES unless given).
+// sides: the sides to try, in order (SIDES unless given). A forced label
+// stays visible in a box when every side is blocked (for keyboard focus).
 // Returns a Map of id → { side, dx, dy, w, h, off }: the box's top-left from
 // the dot's middle, its size, and whether it's left off.
 export function placeLabels(items, { size, measure, height = 18, gap = 3, dot = 6, inset = 2, room = 2, obstacles = [], box = null, sides = SIDES } = {}) {
@@ -75,11 +76,16 @@ export function placeLabels(items, { size, measure, height = 18, gap = 3, dot = 
       best = { side, dx, dy, box: b };
       break;
     }
+    const f = first ?? { side: 'right', dx: r + gap, dy: -h / 2 };
+    if (!best && it.force && it.label !== false && box && w <= box.x1 - box.x0 && h <= box.y1 - box.y0) {
+      const x0 = Math.max(box.x0, Math.min(it.x + f.dx, box.x1 - w));
+      const y0 = Math.max(box.y0, Math.min(it.y + f.dy, box.y1 - h));
+      best = { side: f.side, dx: x0 - it.x, dy: y0 - it.y, box: { x0, y0, x1: x0 + w, y1: y0 + h } };
+    }
     if (best) {
       placed.push(best.box);
       out.set(it.id, { side: best.side, dx: best.dx, dy: best.dy, w, h, off: false });
     } else {
-      const f = first ?? { side: 'right', dx: r + gap, dy: -h / 2 };
       out.set(it.id, { side: f.side, dx: f.dx, dy: f.dy, w, h, off: true });
     }
   }

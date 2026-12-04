@@ -676,7 +676,7 @@ export async function create(canvas, ctx) {
   });
   const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id) => flyInto(id), open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), prepare: (o) => warm(o), model: () => state.model, begin: (id) => { powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down)
   const charted = createSceneChart({ places: () => places, sectors: () => expanse.sectors(), workers: ctx.rt?.workers ?? null, universe, shared: universe === UNIVERSE, store: universeStore(), t: () => state.spaceT }); // (the nav map's chart of them, and the places you know: charted/sceneChart.js; places and state are declared further down)
-  const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => warm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => size, named: (ids) => charted.named(ids) });
+  const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => warm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect, obstacles: labelBoxes }), named: (ids) => charted.named(ids) });
   // lane 4a's things in space played: E at one, a storm's drain, a pulsar's beam, a wormhole's throw (things/index.js)
   // the signatures and the pod (signatures/): the RV's lab, a military station's check, the cargo pod
   const crewHold = () => (props.market && state.kind ? props.market.hold(state.kind, state.core.hold) : null);
@@ -1751,6 +1751,7 @@ export async function create(canvas, ctx) {
   }) : null;
   const sunLabelSpace = { x: 0, y: 0, z: 0, r: 0 };
   const labelSides = new Map();
+  const labelBoxes = []; // signs and names that generated destinations must clear
   const v = new THREE.Vector3();
   const w = new THREE.Vector3();
   let tanHalf = Math.tan((FOV * Math.PI) / 360); // follows the lens (it widens boosting)
@@ -1813,6 +1814,7 @@ export async function create(canvas, ctx) {
   const behindBody = (s) => screen.some((o) => o !== s && o.z > 0 && o.z < s.z && (o.x - s.x) ** 2 + (o.y - s.y) ** 2 < o.r ** 2 * 0.81);
   const placeLabels = () => {
     const els = props.labels?.current;
+    labelBoxes.length = 0;
     if (!els) return;
     const walking = onFoot();
     const hide = state.crash?.swallow || (walking && foot.entry());
@@ -1833,7 +1835,7 @@ export async function create(canvas, ctx) {
         labelObserver?.observe(el);
       }
       const priority = focused ? 4 : hot ? 3 : picked ? 2 : sign ? 1 : 0;
-      items.push({ id: s.id, x: s.x, y: s.y, r: s.r, w: dimensions?.w ?? 0, h: dimensions?.h ?? 0, station: Boolean(sign), label, priority });
+      items.push({ id: s.id, x: s.x, y: s.y, r: s.r, w: dimensions?.w ?? 0, h: dimensions?.h ?? 0, station: Boolean(sign), label, priority, force: focused });
     }
     let sun = null;
     if (sector === 'main' && ((!flying() && !walking) || state.view === 'map')) {
@@ -1843,14 +1845,22 @@ export async function create(canvas, ctx) {
         sun = sunLabelSpace;
       }
     }
-    const placed = layoutSceneLabels(items, { rect: state.rectTo ?? state.rect, signs: signs.filter((s) => s.p.sign.visible && s.z > 0.3), sun, previous: labelSides });
+    const visibleSigns = signs.filter((s) => s.p.sign.visible && s.z > 0.3);
+    const placed = layoutSceneLabels(items, { rect: state.rectTo ?? state.rect, signs: visibleSigns, sun, previous: labelSides });
+    labelBoxes.push(...visibleSigns);
     labelSides.clear();
     for (const s of screen) {
       const el = els[s.id];
       if (!el) continue;
       const position = placed.get(s.id);
-      if (position && !position.off) labelSides.set(s.id, position.side);
-      const tf = position && !position.off ? `translate3d(${(s.x + position.dx).toFixed(1)}px, ${(s.y + position.dy).toFixed(1)}px, 0)` : '';
+      let tf = '';
+      if (position && !position.off) {
+        const x0 = s.x + position.dx;
+        const y0 = s.y + position.dy;
+        labelSides.set(s.id, position.side);
+        labelBoxes.push({ x0, y0, x1: x0 + position.w, y1: y0 + position.h });
+        tf = `translate3d(${x0.toFixed(1)}px, ${y0.toFixed(1)}px, 0)`;
+      }
       const flag = !position ? 'off' : position.off ? 'packed' : '';
       const was = shown.get(el);
       if (was && was.tf === tf && was.flag === flag) continue;

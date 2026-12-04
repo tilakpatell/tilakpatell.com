@@ -6,6 +6,8 @@ import { mapSectorOf } from './layout';
 import { sectorAt } from '../../lib/space/address';
 import { LENGTH } from './scale';
 import { STAGE } from './chart/stage';
+import { levelOf } from './chart/projection';
+import { areaView } from './chart/areaMarks';
 import { HAND_MARKS, liveMarks, navOpen, presetOf, presetView } from './chart/marks';
 import { chartRow, generatedMarks, mergeMarks } from './chart/generated';
 import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, lawLines, listOf, markFor, pickedOf, timesFor } from './chart/navList';
@@ -17,6 +19,7 @@ import { chartKey } from './chart/input';
 import { useChartView } from './chart/useChartView';
 import { useStageFrame } from './chart/useStageFrame';
 import { useHelm } from './chart/useHelm';
+import { regionOf } from './regionOf';
 import { SHIP_KEY, parseShip } from './crews';
 import { local } from '../../lib/hooks';
 import NavChart from './chart/NavChart';
@@ -95,8 +98,8 @@ import './navmap.css';
 // chart (chart/areaMarks.js: a few in sight at any zoom) and the open plane
 // is what's picked. A click on no place picks the star system of the sector
 // under the hand (chart/spot.js), a card and a sight like any place's, its
-// course plotted while the scene finds it; a major area's name picks the one
-// at its middle.
+// course plotted while the scene finds it. A major area's name opens a
+// closer chart of the area and its systems.
 
 const ICONS = { hyper: RiFlashlightFill, super: RiSpeedUpFill, cruise: RiRocket2Fill };
 // a phone's width (the stylesheet's own): the list first, the chart a tap away
@@ -138,7 +141,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // (it opens close in on the ship, at the map's own scale, so the ship is a ship among what's round it and not
   // a giant over a small map: chart/marks.js's navOpen; the Universe chip is the way out to everything)
   const [open] = useState(() => navOpen(now?.ship));
-  const { frame, covers } = useStageFrame(box);
+  const { frame, covers } = useStageFrame(box, mode, wide);
   // the helm: the ship driven across the chart, put by the scene where it comes to rest (and its card up, parked at a place)
   const viewRef = useRef(open);
   const frameRef = useRef(frame);
@@ -169,6 +172,12 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const fitLoadout = fit?.loadout ?? null;
   const shipLook = useMemo(() => (where && shipKind ? { kind: shipKind, build: fitBuild, loadout: fitLoadout } : null), [where, shipKind, fitBuild, fitLoadout]);
   const preset = presetOf(chart.view);
+  const [fx, fy, fz] = chart.view.focus;
+  const level = levelOf(chart.view.range);
+  const focusSector = sectorAt(fx, fy, fz);
+  const focusRegion = regionOf(focusSector);
+  const focusName = preset === 'all' ? (focusRegion.name ?? CHART_WORDS.sector(focusSector)) : CHART_VIEWS[preset].name;
+  const atOverview = preset === 'all' && level === 'universe' && fx === 0 && fz === 0 && !chart.view.follow;
   const lookingDown = chart.view.pitch === 0 && chart.view.yaw === 0; // (the chart's last tool tips it back up then)
   const shipSector = sectorOfShip(now?.ship);
   // the generated places: those in view, the ones you know, the nearest you know past the range
@@ -303,7 +312,6 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // has no system to stand for it) the ship is driven there, by the helm; a sector further off is a jump, so a
   // click picks its star system (chart/spot.js), found by the scene as a place far off is, and a second click
   // there goes. What holds the helm leaves the pick, where there is one.
-  // (a major area's name is a click at its middle)
   const pickSpot = (at) => {
     const id = fetchPlace ? spotPick(at, charted.marks) : null;
     if (!helm.why && (!id || spotNear(at, now?.ship))) return helm.sail([at[0], at[2]]);
@@ -311,6 +319,12 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
     setSpot(spotRow(id));
     setHover(null);
     choose(id);
+  };
+  const browseArea = (at) => {
+    setPick(null);
+    setHover(null);
+    setSpot(null);
+    chart.goTo(areaView(chart.view, at));
   };
 
   const goingTo = now?.going ? dest(now.going.id) : null;
@@ -323,8 +337,15 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const moving = useMemo(() => liveMarks(now), [now]);
   const pickMark = picked?.generated && !charted.marks.some((m) => m.id === picked.id) ? generatedMarks([chartRow(picked)]) : NO_MARKS;
   const marks = useMemo(() => mergeMarks(HAND_MARKS, moving, charted.marks, pickMark), [moving, charted.marks, pickMark]);
+  // A remote view gets its own local places before the list's generated limit.
+  const expanseDetail = preset === 'all' && focusRegion.id.startsWith('R:') && level !== 'universe';
+  const nearFocus = useMemo(() => {
+    if (!expanseDetail || kind !== 'all' || searching) return undefined;
+    const rows = charted.rows.filter((row) => Math.hypot(row.at[0] - fx, level === 'system' ? row.at[1] - fy : 0, row.at[2] - fz) <= chart.view.range);
+    return new Set(rows.map((row) => row.id));
+  }, [expanseDetail, charted.rows, chart.view.range, kind, searching, fx, fy, fz, level]);
   // the list: the hand-made, then the generated (the chart's, then where()'s planets round the ship)
-  const { list } = useMemo(() => listOf(kind, query, { more, look: lookup, marks }), [kind, query, more, lookup, marks]);
+  const { list } = useMemo(() => listOf(kind, query, { more, look: lookup, marks, nearby: nearFocus }), [kind, query, more, lookup, marks, nearFocus]);
   // (every place not in the list's filter or search, the generated ones too, where()'s planets among them;
   // what moves never: navList.js's dimOf, which judges as the list does)
   const dim = useMemo(() => dimOf(marks, kind, query, { more, look: lookup }), [marks, kind, query, more, lookup]);
@@ -364,14 +385,13 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const viewChips = (
     <div className="navmap-views" role="group" aria-label={NAV.view}>
       {Object.values(CHART_VIEWS).map((c) => (
-        <button key={c.id} type="button" aria-pressed={preset === c.id} onClick={() => chart.goTo(presetView(c.id, now?.ship))}>
+        <button key={c.id} type="button" aria-pressed={c.id === 'all' ? atOverview : preset === c.id} onClick={() => chart.goTo(presetView(c.id, now?.ship))}>
           {c.name}
         </button>
       ))}
     </div>
   );
-  // the list, a group a kind (headed when there's more than one)
-  const groups = groupsOf(list);
+  const groups = groupsOf(list, nearFocus);
   const holder = flying ? holderLine(now.holder) : null;
   const law = flying ? lawLines(now.law) : [];
 
@@ -453,6 +473,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
             onChoose={choose}
             onGo={go}
             onRegion={(id) => chart.goTo(presetView(id, now?.ship))}
+            onArea={browseArea}
             onSpot={flying && (fetchPlace || !helm.why) ? pickSpot : null}
             out={out && { ...out, icon: <RiArrowLeftLine className="h-3.5 w-3.5" aria-hidden="true" /> }}
             frame={frame}
@@ -460,6 +481,8 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
             tools={{ onZoomIn: chart.zoomIn, onZoomOut: chart.zoomOut, onShip: now?.ship ? chart.back : null, atShip: chart.view.follow, onFlat: lookingDown ? () => chart.goTo({ ...chart.view, pitch: STAGE.pitch }) : chart.flatten, flatLabel: lookingDown ? CHART_WORDS.tilt : CHART_WORDS.flat, onWide: () => setWide((w) => !w), wide }}
             shipKind={shipKind}
             readout={readoutOf(shipNow)}
+            focusName={focusName}
+            focusHelp={expanseDetail && !sceneChart ? CHART_WORDS.expanseUnavailable : null}
             handlers={chart.handlers}
             boxRef={box}
           />

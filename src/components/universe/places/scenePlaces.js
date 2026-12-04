@@ -133,8 +133,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       if (!(p.z > PICK.near)) continue; // (behind the camera, or at it)
       list.push({ id: r.id, name: r.name, dist: Math.max(0, Math.hypot(ship.x - r.at[0], ship.y - r.at[1], ship.z - r.at[2]) - (r.reach ?? 0)), x: p.x, y: p.y });
     }
-    view.show(list, frame());
-    tell(list);
+    tell(view.show(list, frame()));
   };
 
   // the loaded sectors and the fetched ones, each by its own id (lane 2's
