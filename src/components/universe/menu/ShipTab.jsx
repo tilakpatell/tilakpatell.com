@@ -16,7 +16,8 @@ import Face from '../Faces';
 // Hangar's page for it (`onHangar(tab)`: the Arms, the Systems, the Powers,
 // the Shipyard, along the tab's top: FlightMenu.jsx). Change ship lists the
 // four (`onShip`, where the page lets the ship change), and till the one
-// picked is whole on the map the card says it's coming in (`coming`).
+// picked is whole on the map the card says it's coming in (`coming`). With
+// no ship (the camera looking round), the four to fly instead, as cards (Pick).
 
 // (the guide's words for the three lines: blaster, secondary, heavy ordnance)
 const LINE_WORD = ['Blaster', 'Secondary', 'Heavy ordnance'];
@@ -80,11 +81,41 @@ function Slot({ slot, picked, onPick, onOpen }) {
   );
 }
 
+// With no ship: the four, each its portrait, its name and its crew (as the side panel's list had them, before the menu had the camera too)
+function Pick({ onShip }) {
+  return (
+    <div className="fm-pick">
+      <div>
+        <h2 className="fm-title">Pick a ship</h2>
+        <p className="fm-text">Fly it yourself to any place on the map, its crew talking as you go. Till then, the camera takes you.</p>
+      </div>
+      <div className="fm-pick-ships" role="group" aria-label="Pick a ship">
+        {CREWS.map((c) => (
+          <button key={c.id} type="button" className="fm-btn fm-pick-ship" disabled={!onShip} onClick={() => onShip?.(c.id)}>
+            <img className="fm-portrait" src={`/menu/ships/${c.id}.webp`} alt="" width="480" height="260" loading="lazy" decoding="async" />
+            <span className="fm-pick-name">{c.ship}</span>
+            <span className="fm-sub">
+              <span className="fm-faces" aria-hidden="true">
+                {Object.keys(c.speakers)
+                  .slice(0, 2) // (the crew, not their guests)
+                  .map((w) => (
+                    <Face key={w} who={w} className="fm-face" />
+                  ))}
+              </span>
+              with {c.label}
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function ShipTab({ ship, loadout = null, picks = null, carry = null, fx = null, systems = [], onHangar, onShip = null, coming = false }) {
   const crew = crewById(ship);
   const [pick, setPick] = useState('g0');
   const [changing, setChanging] = useState(false);
-  if (!crew) return null;
+  if (!crew) return <Pick onShip={onShip} />;
   const guns = linesFor(ship, loadout, fx).map((l, i) => ({ id: `g${i}`, name: l.name, title: l.name, line: LINE_WORD[i], badge: String(i + 1), icon: GUN_ICON[i], page: 'Arms', tab: 'arms', about: `${LINE_WORD[i]}: key ${i + 1}, or R along the three.` }));
   const own = picksFor(ship, picks, carry);
   const powers = own

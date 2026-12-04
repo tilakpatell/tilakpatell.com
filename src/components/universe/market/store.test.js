@@ -101,6 +101,19 @@ describe('the market’s saves', () => {
     expect(open(local).wearOf('falcon')).toBe(0);
   });
 
+  it('keeps a crew’s hold insured across a reload, and a claim clears it', () => {
+    const local = memory();
+    const a = open(local);
+    a.insure('rv', 420.7);
+    a.insure('xwing', -3);
+    expect(open(local).insuredOf('rv')).toBe(420);
+    expect(open(local).insuredOf('xwing')).toBe(0);
+    const b = open(local);
+    expect(b.claim('rv')).toBe(420);
+    expect(b.claim('rv')).toBe(0);
+    expect(open(local).insuredOf('rv')).toBe(0);
+  });
+
   it('reads junk saves as nothing', () => {
     const local = memory({ [SHIPS_KEY]: { v: 1, data: 'x' }, [MARKET_KEY]: { v: 1, data: { yours: 3, emptied: [1], salvaged: 'no', known: { s1: { t: 'x' }, s2: 7 } } } });
     const m = open(local);

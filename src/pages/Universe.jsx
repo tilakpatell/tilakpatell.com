@@ -22,7 +22,7 @@ import UniverseMap from '../components/universe/UniverseMap';
 import UniversePanel from '../components/universe/UniversePanel';
 import Comms from '../components/universe/Comms';
 import StartChoice from '../components/universe/StartChoice';
-import Rain from '../components/universe/Rain';
+import Beyond from '../components/universe/Beyond';
 import Online from '../components/universe/online/Online';
 // the Hangar (the crew, the arms, the powers and the shipyard), in its own chunk: opened with H, or C on the crew
 const HangarPanel = lazy(() => import('../components/hangar/HangarPanel'));
@@ -40,6 +40,7 @@ import { worldStore } from '../runtime';
 import FlightMenu from '../components/universe/menu/FlightMenu';
 import { useFlightMenu, useFlightMode } from '../components/universe/menu/useFlightMenu';
 import { flightQuiet } from '../components/universe/menu/dress';
+import LookPrompt from '../components/universe/menu/LookPrompt';
 import { useControls } from '../components/universe/useControls';
 import { placeMarket } from '../components/universe/market/trade';
 
@@ -165,10 +166,10 @@ export default function Universe({ ask = false }) {
   // (a site tour brings the panel out, put away or not, and the page makes
   // room for it as the panel does: UniversePanel.jsx)
   const siteTour = useTouring();
-  // the quiet HUD (spec: docs/superpowers/specs/2026-11-18-quiet-hud-design.md): with a ship flying on the
-  // drawn map, the side panel, the site's nav and the corner's tools go, and the flight menu (Esc) has them
+  // the quiet HUD (spec: docs/superpowers/specs/2026-11-18-quiet-hud-design.md): on the drawn map, ship or camera, the side panel,
+  // the nav and the corner's tools go, and the flight menu (Esc) has them; with no ship, LookPrompt's line has what the panel was for
   // (from the loading on, menu/dress.js's flightQuiet, as the galaxy's: nothing up over the loading that goes as the map comes)
-  const quiet = flightQuiet(ship, mapState);
+  const quiet = flightQuiet(mapState);
   // (docked at a station, or at a hand-made place that keeps a market, the side panel comes back with the place's card:
   // its market, its hangar; it goes again as the ship leaves)
   const panelNow = !quiet || siteTour || Boolean(docked) || Boolean(at && placeMarket(at));
@@ -606,7 +607,13 @@ export default function Universe({ ask = false }) {
         e.preventDefault();
         return;
       }
-      // (flying: the menu, which has the place picked on its Map tab; with no ship, the place let go, as before)
+      // (with no ship, a place picked is let go first: the camera's line says Esc Back)
+      if (!ship && (selected || wonder || place)) {
+        e.preventDefault();
+        select(null);
+        return;
+      }
+      // (then the menu, which has the place picked on its Map tab, flying)
       if (menuOn.current) {
         e.preventDefault();
         openMenu();
@@ -618,7 +625,7 @@ export default function Universe({ ask = false }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [leaving, diving, selected, select, stopTour, openMenu]);
+  }, [leaving, diving, selected, wonder, place, ship, select, stopTour, openMenu]);
 
   // the nav map (NavMap.jsx): flying, the flight menu's Map tab (`inMenu`: drawn in the tab, and going
   // anywhere from it shuts the menu); with no ship, a dialog of its own
@@ -679,6 +686,9 @@ export default function Universe({ ask = false }) {
     );
   };
 
+  // (what the camera's line names: a station or a world goes in; a wonder or a generated place, as the panel's card has it, takes a ship)
+  const far = universe ? null : (wonderDest ?? (place ? cardRow(place, found, mapState) : null));
+  const looking = universe ? { name: universe.label, goIn: true } : far ? { name: far.name ?? 'This place', goIn: false } : null;
   const accent = universe ? { '--accent': universe.accent, '--accent-text': universe.accent, '--btn-bg': universe.accent } : undefined;
   const fade = leaving?.colour ?? (leaving?.mode === 'phone' ? SAFFRON : leaving?.mode === 'portal' ? PORTAL : leaving?.mode === 'beyond' ? '#000' : leaving?.mode === 'dive' || leaving?.mode === 'crash' ? byId(leaving.id).palette.base : undefined);
 
@@ -799,6 +809,9 @@ export default function Universe({ ask = false }) {
         />
       )}
       {panelNow && panelOf()}
+      {quiet && !ship && !panelNow && !leaving && !asking && !touring && !charting && !phone && (
+        <LookPrompt where="universe" picked={looking} onAct={(id) => ({ enter, back: () => select(null), map: toMap, ship: () => openShip('overview') })[id]?.()} />
+      )}
       {charting && !leaving && navMap(false)}
       {phone && !leaving && (
         <Suspense fallback={null}>
@@ -809,23 +822,5 @@ export default function Universe({ ask = false }) {
       <div className="universe-fade" aria-hidden="true" style={{ background: fade }} />
       {leaving?.mode === 'beyond' && <Beyond far={beyondOf(leaving.id)} />}
     </div>
-  );
-}
-
-// Through the black hole: over the black, the far side's falling code and
-// where you're going, while the crew have their say above it. The page
-// leaves for it once the plan's time is up; the link is there for anyone
-// who can't wait.
-function Beyond({ far }) {
-  return (
-    <>
-      <Rain />
-      <div className="universe-beyond" role="status">
-        <p className="universe-beyond-kicker">Through the Maw</p>
-        <p className="universe-beyond-text">
-          On the far side is a friend’s universe: <a href={far.url}>{far.name}</a>’s portfolio, {far.what}.
-        </p>
-      </div>
-    </>
   );
 }

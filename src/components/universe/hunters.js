@@ -52,6 +52,7 @@
 // Everything is in `parent`'s space (the map's).
 
 import * as THREE from 'three';
+import { boltGeometry, boltMaterials } from '../../lib/three/bolts';
 import { knock } from '../../lib/combat/contact';
 import { packSkill } from './difficulty';
 import { createFleet } from './glbFleet';
@@ -67,14 +68,14 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
   const pool = {}; // kind → models not in use
   let difficulty = null; // (set: the `difficulty` below)
   const shown = new Set(); // the hunters with a model out
-  const laserGeo = new THREE.CylinderGeometry(0.009, 0.009, LASER.length, 5).rotateX(Math.PI / 2);
+  const laserGeo = boltGeometry(0.009, LASER.length); // (lib/three/bolts: a hot core in its own glow)
   const laserMats = Object.fromEntries(
-    Object.entries(factions).map(([id, f]) => [id, new THREE.MeshBasicMaterial({ color: new THREE.Color(...f.laser), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })]),
+    Object.entries(factions).map(([id, f]) => [id, boltMaterials(new THREE.Color(...f.laser))]),
   );
   const firstMat = laserMats.empire ?? Object.values(laserMats)[0];
   // an ion bolt is the ion cannons' pale blue, a missile's a hot white-orange, whoever fired it
-  const ionMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 3.2, 6.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-  const missileMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(6.5, 3.4, 1.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const ionMat = boltMaterials(new THREE.Color(1.2, 3.2, 6.5));
+  const missileMat = boltMaterials(new THREE.Color(6.5, 3.4, 1.2));
   const beams = hunt.lasers.map(() => {
     const m = new THREE.Mesh(laserGeo, firstMat);
     m.visible = false;
@@ -91,7 +92,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
     const model = pool[kind]?.pop() ?? fleet.make(drawn);
     model.fit ??= 1 / Math.max(model.size?.x ?? 1, model.size?.y ?? 1, model.size?.z ?? 1);
     // (its engines (engines.js), once: lit while it's out)
-    if (engines && !model.engine) model.engine = engines.add(drawn, model.group, { size: model.size });
+    if (engines && !model.engine) model.engine = engines.add(drawn, model.group, { list: model.jets?.length ? model.jets : null, size: model.size });
     parent.add(model.group);
     return model;
   };
@@ -259,9 +260,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
       this.clear();
       for (const list of Object.values(pool)) for (const m of list) drop(m);
       laserGeo.dispose();
-      for (const m of Object.values(laserMats)) m.dispose();
-      ionMat.dispose();
-      missileMat.dispose();
+      for (const m of [...Object.values(laserMats), ionMat, missileMat].flat()) m.dispose();
       for (const m of beams) m.removeFromParent();
     },
   };

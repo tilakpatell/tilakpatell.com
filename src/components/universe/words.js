@@ -36,6 +36,13 @@ export const NAV = {
   homeJammed: 'Jumping home once you’ve shaken off the hunters', // (pressed while hunters jam it: JAMMED)
 };
 
+// The way home out of a pocket of space (the Curve, reached by portal): the
+// flight HUD's mark and U, as the galaxy's gate home has them.
+export const WAY_HOME = {
+  name: 'Home',
+  label: 'The portal home · back to the universe',
+};
+
 // The flight round every stop, nearest first (not "the tour": that is the
 // site's own tour of its pages).
 export const FLY_PAST = {
@@ -241,6 +248,11 @@ export const MARKET = {
   worn: (pct, slower) => `Hull ${pct}% worn: the shields come back ${slower}% slower`,
   repair: (p) => `Repair · ${credits(p)}`,
   repaired: (p) => `Repaired for ${credits(p)}: the hull’s sound again.`,
+  // the hold insured at a dock (market/sinks.js)
+  coverOff: (worth) => `The hold’s worth ${credits(worth)}, uninsured: shot down, there’s only the pod`,
+  coverOn: (cover, worth) => (cover >= worth ? `Insured: half of ${credits(cover)} back if you’re shot down` : `Insured for ${credits(cover)} of ${credits(worth)}`),
+  insure: (fee) => `Insure · ${credits(fee)}`,
+  insured: (worth, fee) => `Insured ${credits(worth)} of goods for ${credits(fee)}.`,
   flyTo: (label) => `Fly to ${label ?? 'that station'}`,
   took: (o, name) => `Loaded: ${o.n} ${name.toLowerCase()}. Deliver to ${o.toLabel ?? 'the station'} in ${o.minutes} minutes.`,
   onJob: (j, name, left) => `${j.n} ${name.toLowerCase()} to ${j.toLabel ?? 'a station'} · ${left ? `${left} min left` : 'late'}`,
@@ -260,6 +272,10 @@ export const HOLD = {
   stripped: (name) => `${name ?? 'This wreck'} has been stripped already.`,
   closed: 'The hold’s not ready yet.',
   workedOut: 'Worked out here for now. Come back in a couple of hours.',
+  // the money sinks at a dock (market/sinks.js): the hold insured, the insurer's payout, a busy market's fee
+  insuredPaid: (n) => `The insurer pays ${n.toLocaleString('en-GB')} ¢ for the hold you lost.`,
+  dockFee: (n) => `Docking fee: ${n} ¢`,
+  dockWaived: 'Docking fee waived: you’re short of credits',
 };
 
 export const PLACE = {

@@ -9,7 +9,6 @@ const fakes = (more = {}) => ({
   onFoot: () => false,
   pilots: { chart: [{ id: 'p', name: 'Ace', x: 5, y: 600, z: 7, mode: 'blip', ally: false }] },
   traffic: { chart: [{ id: 3, kind: 'freighter', x: 1, y: 2, z: 3 }] },
-  front: () => null,
   places: { here: () => ({ id: 'E:1,0:3', place: 'system' }), docked: () => null },
   events: { running: () => [{ id: 'flare:1', kind: 'flare', name: 'Solar flare', at: [7, 8, 9], big: true, from: [0, 0, 0] }], cameFrom: () => null },
   holder: () => ({ id: 'empire', name: 'The Galactic Empire', side: 'starwars', lawful: true, own: false }),
@@ -32,7 +31,6 @@ describe('where(), for the nav map', () => {
         { id: 'f1', x: 10, y: 20, z: 30, label: 'Fighting near Okonkwo' },
         { id: 'f2', x: 0, y: 0, z: 0, label: 'Fighting at 0, 0, 0' },
       ],
-      front: null,
       place: 'E:1,0:3',
       docked: null,
       t: 1234,
@@ -77,14 +75,13 @@ describe('where(), for the nav map', () => {
     expect(w({ interdicted: true })).toEqual({ ready: false, wait: 0, why: 'interdicted' });
   });
 
-  it('has no ship, traffic or holder when there are none, and reads the front and the holder as they are now', () => {
-    let front = null;
+  it('has no ship, traffic or holder when there are none, and reads the holder as it is now', () => {
     let holder = null;
-    const where = createWhere(fakes({ state: { ...fakes().state, ship: null }, traffic: null, front: () => front, holder: () => holder }));
-    expect(where()).toMatchObject({ ship: null, traffic: [], holder: null, front: null });
-    front = { where: () => ({ name: 'Hoth' }) };
+    const where = createWhere(fakes({ state: { ...fakes().state, ship: null }, traffic: null, holder: () => holder }));
+    expect(where()).toMatchObject({ ship: null, traffic: [], holder: null });
+    expect(where()).not.toHaveProperty('front'); // (the crew's war has no front on the map now)
     holder = { id: 'rebels', name: 'The Rebellion', side: 'starwars' };
-    expect(where()).toMatchObject({ front: { name: 'Hoth' }, holder: { id: 'rebels' } });
+    expect(where()).toMatchObject({ holder: { id: 'rebels' } });
   });
 
   it('reads the ship, the traffic and the pilots as they are at each ask, not as they were made', () => {
