@@ -662,6 +662,10 @@ export default {
         held = { view: v.view };
         acc = 0;
         g = newGame({ station: v.station, side: 'imperial', mode: 'roam', seed: VIEW_SEED, save });
+        // (the scene made again, even the station’s own: a figure the game
+        // behind the start screen had drawn, yours among them, had moved on
+        // by however long the page had been open)
+        if (view) view.station = null;
         sceneFor(g.station);
         await view.ready;
         teleport(g, v.at, undefined, undefined, v.yaw);
