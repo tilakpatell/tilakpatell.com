@@ -66,7 +66,7 @@ export async function create(canvas, ctx) {
   uni.scene.environmentIntensity = 0.7;
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 2000);
-  const walk = createHallWalk({ hall: uni.hall, camera, scene: uni.scene });
+  const walk = createHallWalk({ hall: uni.hall, camera, scene: uni.scene, reduced: Boolean(ctx.reduced) });
   const composer = new EffectComposer(renderer);
   const pass = new RenderPass(gate.scene, camera);
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), BLOOM, 0.4, 1.4);

@@ -7,7 +7,7 @@
 // their name over them and a light by it while they talk; until their figure
 // has loaded they're a plain person (./people.js).
 //
-// createHallWalk({ hall, camera, scene }) → { on, start(), stop(), look(dx, dy),
+// createHallWalk({ hall, camera, scene, reduced }) → { on, start(), stop(), look(dx, dy),
 //   stick(x, y), munch(), first() → bool, swap() → Promise, who() → { party,
 //   index, id, look } | null, state(), others(list), talking(names),
 //   update(dt, t), dispose }
@@ -31,7 +31,7 @@ const MUNCH = 0.9; // seconds, the tub to your face and back
 const EASE = 12; // a second: the camera's follow, as the universe's borrowers have it
 const HAND = /right.?hand$|hand.?r$|r.?hand$|^hand_r|wrist.?r$|r.?wrist$/i;
 const UP = [0, 1, 0];
-const FILL = 0.55; // the plain light on everyone while you walk
+const FILL = 0.3; // the plain light on everyone while you walk
 
 // a figure of the universe's, stood in the hall: its model in a holder scaled
 // from the map's units to metres, its right hand found for the tub
@@ -65,7 +65,7 @@ function pose(s, dt, at, f, w) {
   s.body.position.y = drop > 1e-7 ? -drop / METRE : 0;
 }
 
-export function createHallWalk({ hall, camera, scene }) {
+export function createHallWalk({ hall, camera, scene, reduced = false }) {
   const disposables = [];
   const keep = (x) => (disposables.push(x), x);
   const crew = createCrew();
@@ -302,7 +302,7 @@ export function createHallWalk({ hall, camera, scene }) {
       const tall = me?.spec.tall ?? 1.8;
       const want = chaseView({ head: [h.x, h.y + tall * 0.92, h.z], n: UP, f, pitch: cam.pitch, first: cam.first, metre: 1 });
       want.pos[1] = Math.max(0.3, want.pos[1]);
-      cam.prev = cam.first ? want : easeView(cam.prev, want, dt, EASE);
+      cam.prev = cam.first ? want : easeView(cam.prev, want, dt, EASE, reduced);
       camera.position.copy(hall.localToWorld(v.fromArray(cam.prev.pos)));
       camera.up.set(0, 1, 0);
       camera.lookAt(hall.localToWorld(v2.fromArray(cam.prev.look)));

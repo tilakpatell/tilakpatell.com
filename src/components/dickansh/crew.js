@@ -8,6 +8,8 @@
 //
 // createCrew({ load }) → { mine() → Promise<{ party, index, id, look }>,
 //   make(id, look) → Promise<{ fig, spec }> }
+// `look` is the wardrobe's, for the four it dresses (Rick, Morty, Walt,
+// Jesse): mine() reads the one kept here, make() draws the one it's given.
 // A fig is the universe's: { model (in the map's units, facing +z), bones,
 //   update(dt, move, motion), after?, loco?, dispose }.
 
@@ -29,6 +31,8 @@ export function createCrew({ load = () => import('../universe/shared/cast') } = 
   let ready = null;
   let cast = null;
   const face = () => (ready ??= load());
+  // (whose look a spec wears, as the wardrobe names them)
+  const wearer = (spec) => spec.src?.meshy ?? spec.id;
   const specOf = (f, id) => Object.values(f.PARTY).flat().find((s) => s.id === id) ?? null;
 
   return {
@@ -38,7 +42,8 @@ export function createCrew({ load = () => import('../universe/shared/cast') } = 
       const party = f.PARTY[kind] ?? f.PARTY.falcon;
       const index = local.get(WHO_KEY, 0) === 1 && party[1] ? 1 : 0;
       const spec = party[index];
-      return { party: party.map((s) => ({ id: s.id, name: s.name })), index, id: spec.id, look: spec.src?.meshy ? f.lookFor(spec.src.meshy, null) : null };
+      // (the look kept in this browser for one the wardrobe dresses: the cruiser's two and the RV's)
+      return { party: party.map((s) => ({ id: s.id, name: s.name })), index, id: spec.id, look: f.lookFor(wearer(spec), null) };
     },
     async make(id, look = null) {
       const f = await face();
@@ -50,8 +55,9 @@ export function createCrew({ load = () => import('../universe/shared/cast') } = 
           cast ??= f.crewCast();
           await cast.load(null, [spec.src.meshy]).catch(() => {});
         }
-        // (a look handed in is theirs; with none, the cast's two wear what's kept in this browser)
-        fig = await f.loadCrewFigure(spec, cast, look && spec.src?.meshy ? { [spec.src.meshy]: look } : null);
+        // (in the look handed in, and never in what this browser keeps: a friend
+        // who sent none is as the show has them, not as you dressed yours)
+        fig = await f.loadCrewFigure(spec, cast, { [wearer(spec)]: look });
       } catch {
         fig = null;
       }
