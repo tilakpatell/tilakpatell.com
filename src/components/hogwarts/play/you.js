@@ -17,7 +17,7 @@
 //     lesson's hold: the camera glides in to your eye), false when the
 //     camera is the world's own (the arrival's shots, a check's view: cut
 //     there, no glide over someone else's shot):
-//     { feet: [x, y, z], yaw, speed, world }            on foot
+//     { feet: [x, y, z], yaw, vx, vz, world }            on foot
 //     { seat: Object3D (the broom's group), world }     on the broom
 
 import * as THREE from 'three';
@@ -75,12 +75,18 @@ export function createYou({ rt, scene, camera }) {
         if (on.seat) {
           fig.group.quaternion.copy(on.seat.quaternion);
           fig.group.position.set(0, -SEAT_DROP, 0).applyQuaternion(on.seat.quaternion).add(on.seat.position);
-          fig.set({ base: 'sit.idle', speed: 0 });
+          fig.set({ base: 'sit.idle', speed: 0, side: 0 });
         } else {
           fig.group.position.set(on.feet[0], on.feet[1], on.feet[2]);
           // (the walk looks along (−sin, −cos); the cast faces +z)
           fig.group.rotation.set(0, on.yaw + Math.PI, 0);
-          fig.set({ base: null, speed: on.speed ?? 0 });
+          // Resolve travel in the camera's horizontal frame. The shared rig
+          // reverses its stride on a backstep and turns its hips on a sidestep.
+          const cos = Math.cos(on.yaw);
+          const sin = Math.sin(on.yaw);
+          const vx = on.vx ?? 0;
+          const vz = on.vz ?? 0;
+          fig.set({ base: null, speed: -vx * sin - vz * cos, side: vx * cos - vz * sin });
         }
         fig.tick(dt);
       }
