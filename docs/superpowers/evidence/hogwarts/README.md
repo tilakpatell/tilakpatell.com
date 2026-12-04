@@ -951,10 +951,10 @@ Where a player stands at the castle, eye-high: the courtyard, the terrace under 
 ### What changed
 
 - **A sheen, on asking** (`lib/three/houseNodes.js`): `house.material({ sheen: { specular, shininess } })` is a Phong whose diffuse is the Lambert’s to the bit (three draws its Lambert with the Phong model, specular off), so only the glint is new; the look’s shade takes the glint away in shadow as it takes the light. Without `sheen` it is the same Lambert and the same program (`houseNodes.test.js`). On mid and up the castle’s glass takes a hard glint, its iron a tight one its rust puts out, its lead and slate a broad dull one (the slate’s kept faint dry: its relief is a scan that repeats every three metres, and a stronger highlight banded the Great Hall’s roof with it), and its stone only when it rains. Its timber stays matte. Low is all Lambert, as it was (`castle/materials.test.js`).
-- **The glass** (`castle/materials.js`): leaded in diamond quarries a little under a foot across, each quarry a shade of its own, one window in four stained (ruby, blue, green, amber by quarry); the cames show dark in the light at night; by day the sky in a pane at a glancing look. Shader only.
+- **The glass** (`castle/materials.js`): leaded in diamond quarries a little under a foot across, each quarry a shade of its own, one window in four stained (ruby, blue, green, amber by quarry); the cames show dark in the light at night. By day a smoky green-grey, lighter than before, with the sky in every pane (more at a glancing look) and each quarry giving back its own share of it, so the leading reads from across a court. Each quarry is set a hair askew and only some catch the sun, so a glint glitters in a few and never fills a pane. Shader only. The far castle's windows are `far.js`'s own material, untouched, so the far shimmer from the boats is neither better nor worse.
 - **Lanterns** at the great doors and the courtyard door (iron standards beyond the steps), both bridge gates (brackets on the gate towers’ drums, both faces) and the boathouse door, lit first of anything at dusk (`plan.js`’s `LAMPS`, `castle/dressing.js`). Their light on the stone, the steps and the doors’ leaves round them is a pool in the shader, not a light, so nothing else on the castle pays for it.
 - **The doors** (`castle/doors.js`): a weathered, silvered oak, much lighter, so its grain reads in the porch’s shade; the straps a warm dark iron, not a painted blue.
-- **The covered bridge** (`castle/parts.js`): its oak a silvered grey-brown, and the castle’s timber takes a share of the day’s light thrown up off what is under it by how far a face looks down, so the roof and braces read as wood. Gone at night with the light.
+- **The covered bridge** (`castle/parts.js`, `materials.js`): its oak a silvered grey-brown; what lies flat (the deck, the boarding under the roof) is boards 0.24 m wide with dark joints and grain along them; and the castle’s timber takes a share of the day’s light thrown up off what is under it by how far a face looks down, so the roof and braces read as wood. Gone at night with the light.
 - **The stone**: its scan’s repeat scattered (`wear`’s new `scatter`, below), its relief a little under the scan’s own and eased within a few metres of the eye, moss in the joints at a wall’s foot and on its ledges.
 - **The battlements** (seen at arm’s length off a broom since #1434): the merlons and the wall walks’ paving wear the ashlar’s own scan at a metre a repeat, not the walls’ two and a half, so they are built of stones their own size and not of one or two of the wall’s great blocks (`dressed`, a material of its own: one more draw for the near castle; no byte more, it is the same picture).
 - **The bridges are solid to a broom**: `plan.js`’s `spans()` gives the viaduct’s piers up to its deck and the covered bridge’s roof in rules/airspace.js’s own box shape, the arches and the walk under the roof left open, and `play/air.js` flies through them with the castle’s other solids (`plan.test.js` holds them to the decks and to `clearOf`).
@@ -976,11 +976,15 @@ Where a player stands (left before, right after):
 ![](castle4-doorsDay.webp)
 ![](castle4-doorsNight.webp)
 
-At arm’s length: a Great Hall window (the quarries, a stained one), a grotesque from the parapet’s height, the courtyard’s flags, a lantern by night, the Astronomy Tower’s vane, the east tower’s plinth in the grass, the doors, the Great Hall’s roof (no banding from the slate’s sheen):
+At arm’s length: a Great Hall window (the quarries, the leading, lighter by day), a grotesque from the parapet’s height, the courtyard’s flags, a lantern by night, the Astronomy Tower’s vane, the east tower’s plinth in the grass, the doors, the Great Hall’s roof (no banding from the slate’s sheen):
 
 ![](castle4-glassClose.webp)
 ![](castle4-gargoyle.webp)
 ![](castle4-pavingClose.webp)
+
+The pale stripe across the flags at 14:00 (on the lawn before them too) is sunlight through a gap between two ranges: three quarters of an hour later the whole court is in shade and it is gone (left 14:00, right 14:45). Not a shadow seam; left as it is.
+
+![](castle4-paving-hours.webp)
 ![](castle4-lanternNight.webp)
 ![](castle4-vane.webp)
 ![](castle4-footClose.webp)
