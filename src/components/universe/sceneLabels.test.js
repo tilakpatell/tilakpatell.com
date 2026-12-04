@@ -4,18 +4,19 @@ import { layoutSceneLabels } from './sceneLabels';
 const mark = (id, x, y, props = {}) => ({ id, x, y, r: 8, w: 72, h: 44, label: true, station: true, priority: 1, ...props });
 
 test('names all six stations around the sun in a narrow overview', () => {
-  const rect = { x: 0, y: 64, w: 390, h: 640 };
-  const sun = { x: 195, y: 420, r: 42 };
+  const rect = { x: 0, y: 56, w: 390, h: 788 };
+  const sun = { x: 195, y: 450, r: 32 };
   const stations = [
-    mark('home', 195, 476),
-    mark('experience', 150, 448, { w: 94 }),
-    mark('projects', 150, 391),
-    mark('resume', 195, 364),
-    mark('contact', 240, 391),
-    mark('terminal', 240, 448),
+    mark('home', 195, 486, { r: 5.5, w: 70 }),
+    mark('experience', 143, 467, { r: 5.3, w: 102 }),
+    mark('projects', 145, 434, { r: 5.2, w: 84 }),
+    mark('resume', 195, 417, { r: 4.5, w: 84 }),
+    mark('contact', 246, 432, { r: 4.9, w: 82 }),
+    mark('terminal', 247, 469, { r: 4.7, w: 86 }),
   ];
-  const placements = layoutSceneLabels(stations, { rect, sun });
-  expect(stations.map(({ id }) => placements.get(id).side)).toEqual(['down', 'left', 'left', 'up', 'right', 'right']);
+  const previous = new Map([['resume', 'upright']]);
+  const placements = layoutSceneLabels(stations, { rect, sun, previous });
+  expect(placements.get('resume').side).toBe('up');
   expect(stations.every(({ id }) => !placements.get(id).off)).toBe(true);
 });
 

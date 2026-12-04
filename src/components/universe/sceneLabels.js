@@ -23,7 +23,8 @@ export function layoutSceneLabels(items, { rect, signs = [], sun = null, previou
   const ordered = items.filter((item) => item.label).sort((a, b) => b.priority - a.priority);
   const labels = ordered.map((item) => {
     const sides = sidesFor(item, sun);
-    const side = previous?.get(item.id);
+    // Let the ring spread back out after the opening camera move or a resize.
+    const side = sun && item.station ? null : previous?.get(item.id);
     return side ? { ...item, sides: [side, ...sides.filter((value) => value !== side)] } : { ...item, sides };
   });
   // Unnamed bodies still take up space, as does the sun in the overview.

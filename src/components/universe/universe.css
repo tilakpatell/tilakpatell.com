@@ -21,28 +21,40 @@
   font-size: 0.7rem;
 }
 .minimap-item { position: absolute; width: 0; height: 0; }
-/* Prefer the larger place when hit areas touch. The current label has its own layer. */
-.minimap-item[data-kind='world'] { z-index: 2; }
+/* Prefer the larger place when hit areas touch, and keep names above transparent hit padding. */
+.minimap-item[data-kind='world'] { --dot-hit-layer: 2; }
 .minimap-item[data-kind='station'],
-.minimap-item[data-kind='moon'] { z-index: 1; }
-.minimap-item[data-current] { z-index: 3; }
+.minimap-item[data-kind='moon'] { --dot-hit-layer: 1; }
+.minimap-item[data-current] { --dot-hit-layer: 3; }
 .minimap-hit {
+  --hit-radius: 18px;
   position: absolute;
-  left: 0;
-  top: 0;
-  translate: -50% -50%;
-  width: 36px;
-  height: 36px;
+  left: calc(-1 * var(--hit-radius));
+  top: calc(-1 * var(--hit-radius));
+  width: calc(2 * var(--hit-radius));
+  height: calc(2 * var(--hit-radius));
   border-radius: 999px;
   color: var(--text-body);
   text-align: center;
   text-decoration: none;
   transition: color var(--t-fast);
+  pointer-events: none;
+  cursor: pointer;
+}
+.minimap-hit::before {
+  content: '';
+  position: absolute;
+  z-index: var(--dot-hit-layer, 0);
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: auto;
 }
 .minimap-hit:is(:hover, :focus-visible, [aria-pressed='true']) { color: var(--swatch); }
-.minimap-hit:focus-visible { outline: 2px solid var(--swatch); outline-offset: 2px; }
+.minimap-hit:focus-visible { outline: none; }
+.minimap-hit:focus-visible::before { outline: 2px solid var(--swatch); outline-offset: 2px; }
 .minimap-name {
   position: absolute;
+  z-index: 4;
   left: calc(50% + var(--name-x));
   top: calc(50% + var(--name-y));
   width: max-content;
@@ -53,11 +65,12 @@
   line-height: 20px;
   text-overflow: ellipsis;
   white-space: nowrap;
+  pointer-events: auto;
 }
 .minimap-name[data-off] { display: none; }
-.minimap-item[data-current] .minimap-name { box-shadow: 0 0 0 1px var(--swatch); }
+.minimap-item[data-current] .minimap-name { z-index: 5; box-shadow: 0 0 0 1px var(--swatch); }
 @media (pointer: coarse) {
-  .minimap-hit { width: 44px; height: 44px; }
+  .minimap-hit { --hit-radius: 22px; }
 }
 
 /* Home's teaser */
