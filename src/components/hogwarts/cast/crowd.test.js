@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { cut } from './crowd';
+import { readFile } from 'node:fs/promises';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { gltfLoader } from '../../../lib/three/gltf';
+import { forgetFigures } from './figures';
+import { cut, createCrowd, forgetCrowds } from './crowd';
 
 describe('the crowd’s cut-down figures', () => {
   it('cuts a dense mesh to about the triangles asked, inside its own bounds', async () => {
@@ -29,5 +34,55 @@ describe('the crowd’s cut-down figures', () => {
   it('leaves a mesh already small enough as it is', async () => {
     const src = new THREE.BoxGeometry(1, 1, 1);
     expect(await cut(src, 1000)).toBe(src);
+  });
+});
+
+describe('the arriving students', () => {
+  it('bakes different poses from the shipped walk and the boat sit even on a cold clip load', async () => {
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    // Only skin and animation are exercised. Leave the embedded WebP to the renderer.
+    loader.register((parser) => ({
+      name: 'headless-material',
+      beforeRoot() {
+        for (const mesh of parser.json.meshes ?? [])
+          for (const prim of mesh.primitives) delete prim.material;
+      },
+    }));
+    const gltf = async (url) => {
+      const data = await readFile(`public${url}`);
+      return loader.parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), '');
+    };
+    const clipLoad = vi.spyOn(gltfLoader(), 'loadAsync').mockImplementation(async (url) => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return gltf(url);
+    });
+    const rt = { assets: { gltf }, quality: { tier: 'low' } };
+    const crowds = [];
+    try {
+      for (const clip of ['walk', 'sit.idle']) {
+        const crowd = createCrowd({ rt, tier: 'low', spots: [{ at: [0, 0, 0] }], clips: { idle: clip }, sit: clip === 'sit.idle' });
+        crowds.push(crowd);
+        await crowd.ready;
+        expect(crowd.info().draws, clip).toBe(1);
+        const mesh = crowd.group.children[0];
+        const displacements = mesh.geometry.morphAttributes.position;
+        expect(displacements.some((frame) => frame.array.some((v) => Math.abs(v) > 0.001)), clip).toBe(true);
+        crowd.step(0.05);
+        const before = mesh.morphTexture.image.data.slice();
+        crowd.step(0.17);
+        expect(mesh.morphTexture.image.data, clip).not.toEqual(before);
+      }
+      const [standing, seated] = crowds.map((c) => {
+        const geometry = c.group.children[0].geometry;
+        geometry.computeBoundingBox();
+        return geometry.boundingBox.getSize(new THREE.Vector3()).y;
+      });
+      expect(seated).toBeLessThan(standing * 0.85);
+    } finally {
+      clipLoad.mockRestore();
+      crowds.forEach((c) => c.dispose());
+      forgetCrowds();
+      forgetFigures();
+    }
   });
 });

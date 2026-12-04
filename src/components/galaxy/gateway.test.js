@@ -1,0 +1,148 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { MOUTH, buildGateway, stand } from './gateway';
+import { MOUTH_EDGE } from './gatewayGlsl';
+
+const R = 150;
+const find = (root, name) => {
+  let hit = null;
+  root.traverse((o) => (hit ??= o.name === name ? o : null));
+  return hit;
+};
+const all = (root, test) => {
+  const out = [];
+  root.traverse((o) => test(o) && out.push(o));
+  return out;
+};
+const seenFrom = (gate, x, y, z) => {
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(x, y, z);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld(true);
+  gate.group.updateMatrixWorld(true);
+  gate.update(4, camera);
+  gate.group.updateMatrixWorld(true);
+  return camera;
+};
+
+describe('the way into the galaxy, built', () => {
+  it('hangs the galaxy’s stars, its gas and its systems round the gate', () => {
+    const gate = buildGateway(R);
+    const points = all(gate.group, (o) => o.isPoints);
+    expect(points).toHaveLength(2); // (the stars, and the systems' marks)
+    expect(points[0].geometry.getAttribute('position').count).toBeGreaterThan(points[1].geometry.getAttribute('position').count);
+  });
+
+  it('keeps every star clear of where the ship is taken through', () => {
+    const gate = buildGateway(R);
+    const [stars] = all(gate.group, (o) => o.isPoints);
+    const p = stars.geometry.getAttribute('position');
+    let least = Infinity;
+    for (let i = 0; i < p.count; i++) least = Math.min(least, Math.hypot(p.getX(i), p.getY(i), p.getZ(i)));
+    expect(least).toBeGreaterThanOrEqual(R * 1.45);
+  });
+
+  it('draws fewer stars on a small device, the same ones every time', () => {
+    const count = (o) => all(buildGateway(R, o).group, (x) => x.isPoints)[0].geometry.getAttribute('position');
+    expect(count({ small: true }).count).toBeLessThan(count().count);
+    expect(Array.from(count().array.slice(0, 30))).toEqual(Array.from(count().array.slice(0, 30)));
+  });
+
+  it('builds nothing round the mouth: stars, gas, the mouth and its light, four draws and the systems’ marks', () => {
+    const gate = buildGateway(R);
+    expect(all(gate.group, (o) => o.isMesh)).toHaveLength(3); // (the gas, the mouth, its light)
+    expect(all(gate.group, (o) => o.isMesh && o.material.isMeshStandardMaterial)).toHaveLength(0);
+  });
+
+  it('stands a group with its front to `face` and its top up', () => {
+    const g = stand(new THREE.Group(), [-1, 0, -0.2]);
+    const front = new THREE.Vector3(0, 1, 0).applyQuaternion(g.quaternion);
+    const top = new THREE.Vector3(0, 0, 1).applyQuaternion(g.quaternion);
+    expect(front.dot(new THREE.Vector3(-1, 0, -0.2).normalize())).toBeCloseTo(1);
+    expect(top.y).toBeCloseTo(1);
+    // (and a face with nothing level in it still stands somewhere)
+    expect(stand(new THREE.Group(), [0, 1, 0]).quaternion.length()).toBeCloseTo(1);
+  });
+
+  it('makes the mouth a solid round sheet, turned to whoever is looking', () => {
+    const gate = buildGateway(R, { face: [0, 0, 1] });
+    const mouth = find(gate.group, 'gate-mouth');
+    expect(mouth.material.depthWrite).toBe(true); // (solid: what's behind it is behind it)
+    expect(mouth.material.transparent).toBe(false);
+    const wide = mouth.geometry.getAttribute('position');
+    let most = 0;
+    for (let i = 0; i < wide.count; i++) most = Math.max(most, Math.hypot(wide.getX(i), wide.getY(i), wide.getZ(i)));
+    for (const from of [
+      [400, 120, 900],
+      [-900, 40, 60],
+      [0, 700, -500],
+    ]) {
+      const camera = seenFrom(gate, ...from);
+      // the sheet's own +y (the way it looks) is at the camera, wherever that is
+      const looks = new THREE.Vector3(0, 1, 0).transformDirection(mouth.matrixWorld);
+      expect(looks.dot(camera.position.clone().normalize())).toBeCloseTo(1, 4);
+      expect(most * mouth.getWorldScale(new THREE.Vector3()).x).toBeCloseTo(R * MOUTH * MOUTH_EDGE, 3);
+    }
+  });
+
+  it('keeps the mouth facing a pilot who looks to the side or rolls', () => {
+    const gate = buildGateway(R);
+    gate.group.position.set(300, 15, -100);
+    gate.group.rotation.y = 0.7;
+    const camera = seenFrom(gate, 350, 60, 90);
+    camera.rotation.set(0.2, 1.2, 0.9);
+    camera.updateMatrixWorld(true);
+    gate.update(4, camera);
+    const front = find(gate.group, 'gate-face').getWorldDirection(new THREE.Vector3());
+    const toPilot = camera.position.clone().sub(gate.group.position).normalize();
+    expect(front.dot(toPilot)).toBeCloseTo(1, 5);
+  });
+
+  it('draws the tunnel from where the camera stands: square on down its middle, its far end off to one side from the side', () => {
+    const gate = buildGateway(R, { face: [0, 0, 1] });
+    const eye = find(gate.group, 'gate-mouth').material.uniforms.uEye.value;
+    seenFrom(gate, 0, 0, 900);
+    expect(eye.y).toBeCloseTo(900 / (R * MOUTH), 4);
+    expect(Math.hypot(eye.x, eye.z)).toBeLessThan(1e-6);
+    seenFrom(gate, 700, 0, 500);
+    const off = Math.hypot(eye.x, eye.z);
+    expect(off).toBeGreaterThan(0.3);
+    // (and from right round the side or behind, never out of the window)
+    seenFrom(gate, 900, 0, -200);
+    expect(Math.hypot(eye.x, eye.z)).toBeGreaterThan(off);
+    expect(Math.hypot(eye.x, eye.z)).toBeLessThan(1);
+  });
+
+  it('keeps the lane out from its front clear of stars, as the camera sees it', () => {
+    const gate = buildGateway(R, { face: [0, 0, 1] });
+    const [stars, marks] = all(gate.group, (o) => o.isPoints);
+    const { uGate, uLane, uClear } = stars.material.uniforms;
+    expect(marks.material.uniforms.uLane).toBe(uLane); // (the systems' marks keep the same lane)
+    expect(uClear.value).toBeGreaterThanOrEqual(R * 1.45);
+    // (before the first frame with a camera: nowhere)
+    expect(uGate.value.z).toBeGreaterThan(1e8);
+    seenFrom(gate, 0, 0, 900);
+    // the gate 900 ahead of the camera, and its lane coming straight back toward it
+    expect(uGate.value.z).toBeCloseTo(-900);
+    expect(uLane.value.z).toBeCloseTo(1);
+  });
+
+  it('flares when a ship comes out of it', () => {
+    const gate = buildGateway(R);
+    const pulse = find(gate.group, 'gate-mouth').material.uniforms.uPulse;
+    gate.update(3, null);
+    const calm = pulse.value;
+    gate.update(3, null, 1);
+    expect(pulse.value).toBeGreaterThan(calm + 1);
+  });
+
+  it('lets go of everything it made', () => {
+    const gate = buildGateway(R);
+    const mats = new Set(all(gate.group, (o) => o.material).map((o) => o.material));
+    const geos = new Set(all(gate.group, (o) => o.geometry).map((o) => o.geometry));
+    let gone = 0;
+    for (const x of [...mats, ...geos]) x.addEventListener('dispose', () => gone++);
+    gate.dispose();
+    expect(gone).toBe(mats.size + geos.size);
+  });
+});

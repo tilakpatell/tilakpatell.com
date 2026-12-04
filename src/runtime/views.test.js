@@ -86,7 +86,7 @@ const fakeRenderer = (canvas) => {
   return r;
 };
 
-const setup = () => {
+const setup = (backend = 'webgl') => {
   const page = node('page');
   const host = node('atlas');
   page.appendChild(host);
@@ -100,7 +100,7 @@ const setup = () => {
     seen.set(el, on);
     return () => seen.delete(el);
   };
-  const gfx = { renderer, canvas, ratio: 1 };
+  const gfx = { renderer, canvas, ratio: 1, backend };
   renderer.getPixelRatio = () => gfx.ratio;
   const views = createViews(gfx, { observe });
   const box = (px) => {
@@ -132,6 +132,31 @@ describe('createViews', () => {
     expect(renderer.log).toContainEqual(['viewport', 400, 200]);
     expect(a.el.width).toBe(400);
     expect(a.el.drawn).toContainEqual(['copy', 0, canvas.height - 200, 400, 200, 0, 0, 400, 200]);
+  });
+
+  it('keeps WebGPU attachments at the canvas size and fits the whole frame to each view', () => {
+    const { views, renderer, canvas, box } = setup('webgpu');
+    const a = box(80000);
+    const b = box(5000);
+    const va = views.add(a.el);
+    const vb = views.add(b.el);
+    va.resize(400, 200);
+    vb.resize(80, 60);
+    a.show();
+    b.show();
+    const frame = () => {
+      expect(renderer.getDrawingBufferSize({ set: (w, h) => [w, h] })).toEqual([canvas.width, canvas.height]);
+      expect(renderer.log.filter(Array.isArray).at(-1)).toEqual(['viewport', canvas.width, canvas.height]);
+    };
+    views.frame();
+    va.draw(frame);
+    vb.draw(frame);
+    expect(b.el.drawn.at(-1)).toEqual(['copy', 0, 0, 80, 60]);
+    views.frame();
+    expect(views.lead).toBe(va);
+    expect(canvas.style.clipPath).toBe('');
+    vb.draw(frame);
+    views.flush();
   });
 
   it('clears with no tone map and in the working colour space, then gives the view its own', () => {

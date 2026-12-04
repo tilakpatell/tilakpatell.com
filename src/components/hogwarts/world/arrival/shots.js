@@ -16,7 +16,7 @@
 // Beats are rules/arrival.js’s ids; the sets that aren’t on the lake (the
 // station, the steps, the hall) are placed by their own origins in `anchors`.
 
-import { STEPS, stairY } from './sets';
+import { STEPS, rearOnStair, stairY } from './sets';
 
 export const ANCHORS_A = {
   // the boats’ way: from the jetty’s end across the water to the boathouse at the crag’s foot
@@ -92,8 +92,8 @@ export function routeOf(points, step = 1) {
 // (a cut between beats lets them jump on: the films’ crossing is a few shots)
 const BOATS = {
   path: [0, 0],
-  pushoff: [4, 12], // (from a boat’s length out: at the route’s very start the strand shelves and the hull sat in it)
-  glide: [12, 78],
+  pushoff: [0, 16],
+  glide: [16, 78],
   castle: [86, 218],
   squid: [226, 276],
   cliff: [372, 462],
@@ -103,12 +103,15 @@ const BOATS = {
 // crossing the last beat’s metres ran off the route’s end, and the camera sat in the crag)
 const REF = routeOf(ANCHORS_A.route).length;
 export const along = (m, route) => (route ? (m * route.length) / REF : m);
+// The jetty shelves into the lake. Leave room for a whole hull beyond the strand.
+export const LAUNCH = 15;
 export function boatsAt(beat, k, route = null) {
   const b = BOATS[beat];
   if (!b) return beat === 'station' || beat === 'hagrid' || beat === 'platform' ? 0 : Infinity;
   // (the push off gathers way; the rest glide at an even pace)
   const e = beat === 'pushoff' ? ease(k) * 0.6 + k * 0.4 : k;
-  return along(lerp(b[0], b[1], e), route);
+  const metres = (m) => LAUNCH + (m / REF) * ((route?.length ?? REF) - LAUNCH);
+  return metres(lerp(b[0], b[1], e));
 }
 
 export function moonFor(from, top, lift = 0.07) {
@@ -128,6 +131,8 @@ const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
 
 // The shot of a beat, k of the way through it. `sets` places the station,
 // the steps and the hall: { station: [x, y, z], steps: [x, y, z], hall: [x, y, z] }
+const STAIR_S = 12; // s: the stair’s beat (rules/arrival.js’s BEATS, 116 to 128)
+
 export function shotFor(beat, k, { anchors = ANCHORS_A, route = routeOf(anchors.route), heightAt = () => 0, sets = {}, reduced = false } = {}) {
   const t = reduced ? 0.5 : Math.min(1, Math.max(0, k));
   const w = anchors.water;
@@ -208,8 +213,10 @@ export function shotFor(beat, k, { anchors = ANCHORS_A, route = routeOf(anchors.
     // the rock, the Entrance Hall at its top with McGonagall on the marble stair)
     case 'boathouse':
       return { at: add(P, [lerp(-4.2, -3.2, t), 1.35, lerp(-13, -9, smooth(t))]), look: add(P, [1.2, 1.9, 7]), fov: 52 };
+    // (up the stair behind the first-years, never into them: they climb at a walk, and a shot that went on up
+    // to the top at its own pace ran through the last of them and then through Hagrid's back)
     case 'stair': {
-      const z = lerp(8, 50, smooth(t));
+      const z = Math.min(lerp(8, rearOnStair(STAIR_S) - 3, smooth(t)), rearOnStair(t * STAIR_S) - 2.5);
       return { at: add(P, [0.45, stairY(z) + 1.5, z]), look: add(P, [0, stairY(z + 12) + 1.9, z + 12]), fov: 54 };
     }
     case 'doors': {

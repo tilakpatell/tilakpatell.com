@@ -38,6 +38,33 @@ describe('the portals’ pulls', () => {
     }
   });
 
+  it('leaves passing traffic alone even when it is getting closer', () => {
+    for (const p of PULLS) {
+      // This heading closes on the gate at first but passes well to its side.
+      const ship = toward(p.at, p.reach * 0.6);
+      ship.z += p.reach * 0.4;
+      expect(pullStep(freshPull(), ship).events).toEqual([]);
+    }
+  });
+
+  it.each(PULLS)('releases $id when a ship is moved beyond its reach between frames', (p) => {
+    const caught = pullStep(freshPull(), toward(p.at, p.reach / 2));
+    expect(caught.st.id).toBe(p.id);
+    const elsewhere = toward(p.at, p.reach * 10);
+    const resumed = pullStep(caught.st, elsewhere);
+    expect(resumed.st.phase).toBe('free');
+    expect(resumed.ship).toBe(elsewhere);
+    expect(resumed.events).toEqual([]);
+  });
+
+  it('waits for the ship to reach the Rift in height as well as on the map', () => {
+    const p = PULLS.find((gate) => gate.id === 'rmportal');
+    const ship = { ...toward(p.at, 0), y: p.at[1] + RIFT.reach / 2, pitch: -Math.PI / 2 };
+    const { s, seen } = run(ship);
+    expect(seen.map((e) => e.type)).toEqual(['caught', 'through']);
+    expect(dist(s, p.at)).toBeLessThanOrEqual(p.gate * RIFT.through + 1e-6);
+  });
+
   it('hauls a ship caught by the Maelstrom’s beam in, locks on, and takes it through the gate', () => {
     const gate = POSITIONS.starwars;
     const { st, s, seen } = run(toward(gate, BEAM.reach - 200), { seconds: 60 });

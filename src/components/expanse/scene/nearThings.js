@@ -23,10 +23,12 @@
 //   within `reach` of the camera; sectorAt(sx, sy, sz) → a loaded sector or null;
 //   visit(sector, i, dist) for each, i its index in the sector's ThingSet
 // MESH_NEAR (sizes), THING_DISC (units)
-// pickNear(sectorAt, sectors, cam, { max, t = 0, giants = [] }) → [{ id, kind, at, size, look, row, d }]:
+// pickNear(sectorAt, sectors, cam, { max, t = 0, giants = [] }) → [{ id, kind, at, size, look, row, d }]
+//   (a middle-layer wonder's entry has no row: `legacy`, and the wonder itself as `wonder`):
 //   things and wonders within MESH_NEAR × their size, list rows within THING_NEAR × theirs, the
 //   nearest `max` by the share of their reach, and every gargantuan within its mesh reach
-// createNearThings(group, { drawers = {}, prepare = null, tier }) → { update(rows, camera, t),
+// latticeRow(sector, i) → a lattice thing's generator row (things.js's thingRow), kept with its sector
+// createNearThings(group, { drawers = {}, prepare = null, tier }) → { update(rows, camera, t, surfaceTime),
 //   solids() → [{ id, at, r, reach }], dispose() }
 
 import * as THREE from 'three';
@@ -35,6 +37,7 @@ import { rock, rockMaterial } from '../../../lib/three/rock';
 import { KINDS, lookOf, rowSolids } from '../gen/catalogue';
 import { gargantuanKeeps } from '../gen/gargantuans';
 import { rowAt } from '../gen/paths';
+import { WONDER_DRAWN } from '../gen/tables';
 import { THING_BASE, THING_CELLS, THING_KINDS, THING_NEAR, thingRow } from '../gen/things';
 import { GIANT } from './giants';
 import { THING_DISC } from './levels';
@@ -45,7 +48,7 @@ const CELL = SECTOR / THING_CELLS;
 const HALF = SECTOR / 2;
 const SLOTS = THING_CELLS ** 3;
 // (the middle layer's wonders, near: sectors.js's sizes for them)
-const WONDER_NEAR = { pulsar: { r: 0.15, color: '#b8f4ff' }, derelict: { r: 0.12, color: '#6d727c' }, rogue: { r: 0.5, color: '#4a3f38' } };
+const WONDER_NEAR = { pulsar: { r: WONDER_DRAWN.pulsar, color: '#b8f4ff' }, derelict: { r: WONDER_DRAWN.derelict, color: '#6d727c' }, rogue: { r: WONDER_DRAWN.rogue, color: '#4a3f38' } };
 
 // a sector's cell → index in its ThingSet (-1: none), made once a sector
 const indexes = new WeakMap();
@@ -92,7 +95,7 @@ const reachFor = Math.max(...THING_KINDS.map((k) => k.size[1])) * MESH_NEAR;
 
 // (a lattice thing's generator row, made once a slot and kept with its sector: its name's seed is ~20 µs)
 const rowsOf = new WeakMap();
-const latticeRow = (sector, i) => {
+export const latticeRow = (sector, i) => {
   let m = rowsOf.get(sector);
   if (!m) rowsOf.set(sector, (m = new Map()));
   let r = m.get(i);
@@ -119,7 +122,7 @@ export function pickNear(sectorAt, sectors, cam, { max, t = 0, giants = [] }) {
       if (!wl) continue;
       const size = w.size * wl.r;
       const d = Math.hypot(w.at[0] - cam[0], w.at[1] - cam[1], w.at[2] - cam[2]);
-      if (d <= size * MESH_NEAR) out.push({ id: w.id, kind: w.kind, at: w.at, size, look: { color: wl.color, lit: w.kind !== 'pulsar' }, d, share: d / (size * MESH_NEAR), legacy: true });
+      if (d <= size * MESH_NEAR) out.push({ id: w.id, kind: w.kind, at: w.at, size, look: { color: wl.color, lit: w.kind !== 'pulsar' }, d, share: d / (size * MESH_NEAR), legacy: true, wonder: w });
     }
     for (const rows of Object.values(s.extras ?? {}))
       for (const row of rows) {
@@ -188,14 +191,14 @@ export function createNearThings(group, { drawers = {}, prepare = null, tier = '
   };
 
   return {
-    update(rows, camera, t) {
+    update(rows, camera, t, surfaceTime = t) {
       byKind.clear();
       for (const r of rows) {
         let l = byKind.get(r.kind);
         if (!l) byKind.set(r.kind, (l = []));
         l.push(r);
       }
-      for (const [kind, d] of own) if (!byKind.has(kind)) d.update([], camera, t);
+      for (const [kind, d] of own) if (!byKind.has(kind)) d.update([], camera, t, surfaceTime);
       for (const m of meshes.values()) {
         m.count = 0;
         m.visible = false;
@@ -205,7 +208,7 @@ export function createNearThings(group, { drawers = {}, prepare = null, tier = '
         if (drawers[kind]) {
           let d = own.get(kind);
           if (!d) own.set(kind, (d = drawers[kind](group, { prepare, tier })));
-          d.update(list, camera, t);
+          d.update(list, camera, t, surfaceTime);
         } else {
           const m = meshFor(kind, list[0].look);
           list.forEach((r, i) => {

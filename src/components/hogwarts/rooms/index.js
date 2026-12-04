@@ -25,12 +25,16 @@
 // or their shadow cascades). Lane D’s rooms are the host’s LOCAL until
 // they are listed here; the grounds’ Hagrid’s hut registers itself.
 
+import { STAFF_ROOMS } from './staff/index.js';
+
 export { ROOM_ORIGIN } from './origin';
 
 export const ROOMS = {
   greatHall: { name: 'The Great Hall', load: () => import('./greatHall.js') },
   // (the courtyard door’s: the common rooms and the kitchens are gone into from it, through the host)
   staircase: { name: 'The Grand Staircase', load: () => import('./staircase.js') },
+  // (the staff’s classrooms and offices: rooms/staff/)
+  ...STAFF_ROOMS,
 };
 
 export function registerRoom(id, { name, load }) {

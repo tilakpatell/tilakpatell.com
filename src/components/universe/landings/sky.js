@@ -11,9 +11,12 @@
 // sun goes down each colour takes the air's own change, so the horizon
 // warms and the sun reddens, as the limb does from orbit.
 //
-// createSky(sky, haze, { air }) → { mesh, mat, set({ up, sun, day }), seenTo, dispose }
+// createSky(sky, haze, { air }) → { mesh, mat, set({ up, sun, day }), seenTo,
+//   colours, dispose }
 //   (haze: the colour along the horizon; up, sun: unit directions in the
-//   map's space; day 0…1; seenTo: seenTo() as it is now)
+//   map's space; day 0…1; seenTo: seenTo() as it is now; colours: the
+//   zenith, horizon and sun as they are now, for the light on the ground:
+//   ./daylight.js)
 // skyAt(sky, air, sunElevation) → { zenith, horizon, sun } (linear [r, g, b])
 // seenTo(day, space) → how far from the camera there's anything to see
 //   (the map's units), or null: as far as the camera sees. In full day
@@ -140,6 +143,9 @@ export function createSky(sky = {}, haze = '#8ab4ff', { air = null } = {}) {
     },
     get seenTo() {
       return seenTo(mat.uniforms.uDay.value, space);
+    },
+    get colours() {
+      return { zenith: mat.uniforms.uZenith.value, horizon: mat.uniforms.uHorizon.value, sun: mat.uniforms.uSun.value };
     },
     dispose() {
       mesh.geometry.dispose();

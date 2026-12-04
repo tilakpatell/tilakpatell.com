@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CONTACT, shove } from '../../lib/combat/contact';
+import { hullFromTriangles } from '../../lib/combat/hulls';
 import { createShipHits, ramNote, solidsWith } from './shipHits';
 
 // your ship flies along −z (heading 0): `from` z to `to` z at `speed`
@@ -101,6 +102,51 @@ describe('the ship contact collector', () => {
     const b = body('b', -0.5);
     const hits = createShipHits({ sources: [null, () => null, () => [b]] });
     expect(hits.sweep(...way(0, -1), 1 / 60, 0).body).toBe(b);
+  });
+});
+
+describe('a ship with a shape of its own', () => {
+  // a plate 1 long (z), 0.8 across (x), 0.04 thick (y): a wing lying flat
+  const plate = (() => {
+    const [x, y, z] = [0.4, 0.02, 0.5];
+    const p = [];
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) p.push(sx * x, sy * y, sz * z);
+    return hullFromTriangles(new Float32Array(p), new Uint32Array([0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3]));
+  })();
+  const I = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  const shaped = (at, extra = {}) => body('wing', at.z, { at, size: 1, shape: () => ({ hull: plate, pose: { at0: [at.x, at.y, at.z], at1: [at.x, at.y, at.z], basis: I, scale: 1 } }), ...extra });
+
+  it('is flown over where its plating isn’t, though the ball round it is in your way', () => {
+    // 0.3 under your way: well inside its ball (0.58), clear of the plate
+    const under = { x: 0, y: -0.3, z: -0.5 };
+    expect(createShipHits({ sources: [() => [body('ball', -0.5, { at: under, size: 1 })]] }).sweep(...way(0, -1), 1 / 60, 0)).not.toBeNull();
+    expect(createShipHits({ sources: [() => [shaped(under)]] }).sweep(...way(0, -1), 1 / 60, 0)).toBeNull();
+  });
+
+  it('is rammed where you go into its plating, off the face you met, and you are put back out of it', () => {
+    // dead ahead, level: you fly into its leading edge (its back face, toward you: +z)
+    const b = shaped({ x: 0, y: 0, z: -1 });
+    const h = createShipHits({ sources: [() => [b]] }).sweep(...way(0, -0.6), 1 / 60, 0);
+    expect(h.body).toBe(b);
+    expect(h.normal.z).toBeCloseTo(1, 3);
+    expect(h.touch.z).toBeGreaterThan(-0.6); // (backed out, the way you came)
+    expect(h.touch.z).toBeLessThan(-0.3);
+    expect(h.outcome.kind).toBe('ram');
+    // down onto its top: the normal is its top’s
+    const below = shaped({ x: 0, y: -0.1, z: -0.5 });
+    const dive = [
+      { x: 0, y: 0.3, z: -0.5, heading: 0, pitch: -1.5, speed: 6, vy: 0 },
+      { x: 0, y: 0.02, z: -0.5, heading: 0, pitch: -1.5, speed: 6, vy: 0 },
+    ];
+    const d = createShipHits({ sources: [() => [below]] }).sweep(...dive, 1 / 60, 0);
+    expect(d.normal.y).toBeCloseTo(1, 3);
+  });
+
+  it('is its own ball while its hull hasn’t loaded: no wider, no narrower', () => {
+    const none = (at) => body('none', at.z, { at, size: 1, shape: () => null });
+    expect(createShipHits({ sources: [() => [none({ x: 0, y: -0.3, z: -0.5 })]] }).sweep(...way(0, -1), 1 / 60, 0)).not.toBeNull();
+    // past its ball (0.58 + yours 0.15), inside the wide first look
+    expect(createShipHits({ sources: [() => [none({ x: 0, y: -0.8, z: -0.5 })]] }).sweep(...way(0, -1), 1 / 60, 0)).toBeNull();
   });
 });
 

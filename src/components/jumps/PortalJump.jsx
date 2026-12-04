@@ -24,13 +24,13 @@ import { portalAt } from './timing';
 // on a 2D canvas does the same moves. `sound` plays the portal gun (only
 // from something the visitor clicked or pressed: browsers block audio before).
 // `from` (ms) starts it partway: the universe map's ship flown into a portal
-// it drew in 3D goes in where the goo fills the view, the gun's shot softer
-// (it was fired already).
+// it drew in 3D goes in where the goo fills the view. The exit opens onto
+// the destination and the shot was already heard in the flight scene.
 
 const FRAG = `
 precision highp float;
 uniform vec2 res;
-uniform float t, clock, flash, dark, grow, open, inside, seed;
+uniform float t, clock, flash, dark, grow, open, inside, reveal, seed;
 ${SWIRL_GLSL}
 
 // Between dimensions: looking down a green vortex. Depth is 1/r, so the far
@@ -86,6 +86,10 @@ void main() {
   // the flash going through: lime-white
   vec3 fc = vec3(0.93, 1.0, 0.76);
   col = col * (1.0 - flash) + vec4(fc, 1.0) * flash;
+  if (reveal > 0.0) {
+    float radius = length(uv) / (0.5 * length(res / res.y));
+    col *= smoothstep(reveal * 1.08 - 0.04, reveal * 1.08, radius);
+  }
   gl_FragColor = col;
 }`;
 
@@ -135,6 +139,19 @@ function fallback(ctx, t, clock, { W, H }, u) {
     }
     ctx.restore();
   }
+  if (u.reveal > 0) {
+    const radius = Math.hypot(W, H) * 0.5;
+    const edge = u.reveal * 1.08 * radius;
+    const fade = ctx.createRadialGradient(cx, cy, 0, cx, cy, edge);
+    fade.addColorStop(0, 'black');
+    fade.addColorStop(Math.max(0, 1 - radius * 0.04 / edge), 'black');
+    fade.addColorStop(1, 'transparent');
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
   if (u.flash > 0) {
     ctx.fillStyle = `rgba(237,255,194,${u.flash})`;
     ctx.fillRect(0, 0, W, H);
@@ -143,7 +160,7 @@ function fallback(ctx, t, clock, { W, H }, u) {
 
 export default function PortalJump({ onPeak, onDone, sound = false, from = 0 }) {
   const seed = useMemo(() => Math.random() * 10, []);
-  const uniforms = useMemo(() => (t, clock, view) => ({ ...portalAt(t, view), seed }), [seed]);
+  const uniforms = useMemo(() => (t, clock, view) => ({ ...portalAt(t, view, from > 0), seed }), [seed, from]);
 
   useEffect(() => {
     if (!sound) return undefined;
@@ -156,7 +173,7 @@ export default function PortalJump({ onPeak, onDone, sound = false, from = 0 }) 
         if (!alive) c?.stop();
         else if (c) shots.push(c);
       });
-    fire(from > 0 ? 0.7 : 1);
+    if (!from) fire(1);
     const again = setTimeout(() => fire(0.45), Math.max(0, T.tunnel - from));
     return () => {
       alive = false;

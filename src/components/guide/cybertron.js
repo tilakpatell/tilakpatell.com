@@ -5,6 +5,8 @@
 // ./pages.js, so the world's chunk doesn't carry the whole guide to draw
 // nine rows. Rows as the guide writes them ([keys, what they do], ./keys.js).
 
+import { VIEW_ROW } from '../../lib/viewMode';
+
 export const CYBERTRON_KEYS = [
   ['W A S D', 'Walk or drive'],
   ['Mouse', 'Look and aim'],
@@ -13,6 +15,7 @@ export const CYBERTRON_KEYS = [
   ['Shift', 'Run or boost'],
   ['Space', 'Jump'],
   ['E', 'Talk, use bridges'],
+  VIEW_ROW,
   ['M', 'Missions'],
   ['Esc', 'Let go'],
 ];
@@ -24,6 +27,7 @@ export const CYBERTRON_TOUCH = [
   ['Fire', 'Hold to fire'],
   ['Transform', 'Transform'],
   ['Boost', 'Hold to boost'],
+  ['Menu', 'View: over the shoulder, or through his eyes'],
   ['Leave', 'Let go, and give the page back'],
 ];
 

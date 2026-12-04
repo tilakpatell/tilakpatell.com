@@ -14,7 +14,10 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { abs, float, length, mix, sin, smoothstep, time, uniform, uv, vec3 } from 'three/tsl';
+import { abs, diffuseColor, dot, float, length, materialEmissive, mix, normalView, positionViewDirection, smoothstep, texture, time, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { LAUNCH } from './shots';
+import { noiseTile } from './steam';
+import { arrivalSurface } from './woodAndStone';
 import { createCrowd } from '../../cast/crowd';
 import { CROWD, figure } from '../../cast/figures';
 
@@ -84,15 +87,27 @@ const FILE = [
   [-3.4, 31.5],
   [2.7, 35],
 ];
+// Cast off abreast in navigable water, then fall into double file as the lead gains distance.
+export function boatPosition(route, lead, index) {
+  const [side, back] = index === 0 ? [0, 0] : FILE[index - 1];
+  const formed = Math.min(1, Math.max(0, (lead - LAUNCH) / 50));
+  const berth = Math.sign(side) * Math.ceil(index / 2) * 3;
+  const lateral = berth + (side - berth) * formed;
+  const p = route.at(lead - back * formed);
+  return { x: p.x - p.tz * lateral, z: p.z + p.tx * lateral, yaw: Math.atan2(-p.tx, -p.tz) };
+}
+
 const HANG = 0.24; // m: the lantern hangs this far out ahead of its pole, off the arm
 // the jetty's light on Hagrid's back at the push off: metres astern of the lead boat, metres up, its power
 const ASTERN = [3.0, 2.6, 11];
-const mix1 = (a, b, k) => a + (b - a) * k;
+// (on mid there is no second light to lend: his coat takes a warm lift of its own over the same stretch, as
+// much as that light gives a surface facing it, a little more at his edges, where the jetty’s light would catch)
+const LIFT = 0.32;
 const CREW = [
-  [-0.32, 0.55],
-  [0.32, 0.5],
-  [-0.3, -0.35],
-  [0.3, -0.42],
+  [-0.32, 0.85],
+  [0.32, 0.85],
+  [-0.3, -0.05],
+  [0.3, -0.05],
 ];
 
 export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0 }) {
@@ -103,7 +118,8 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
   const DEPTH = 0.6;
   // one boat’s static parts, merged into the kit in the boat’s own frame and
   // then instanced: the hull, the inside, the thwarts, the stem, the pole
-  const parts = createParts(kit, { LEN, BEAM, DEPTH });
+  const surfaceMaps = new Map();
+  const parts = createParts(kit, { LEN, BEAM, DEPTH }, surfaceMaps);
   const n = FILE.length + 1;
   const hulls = parts.map(({ geometry, material }) => {
     const m = new THREE.InstancedMesh(geometry, material, n);
@@ -129,11 +145,17 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
   halo.colorNode = vec3(1.0, 0.58, 0.25).mul(smoothstep(1, 0, r).pow(2.6)).mul(0.55).mul(uFlick);
   // the streak each lantern lays on the water toward the eye: long, broken by the ripples
   const streakGeo = new THREE.PlaneGeometry(0.9, 14).rotateX(-Math.PI / 2).translate(0, 0, -7);
+  const ripples = new THREE.DataTexture(noiseTile(), 64, 64, THREE.RedFormat, THREE.UnsignedByteType);
+  ripples.wrapS = ripples.wrapT = THREE.RepeatWrapping;
+  ripples.magFilter = ripples.minFilter = THREE.LinearFilter;
+  ripples.needsUpdate = true;
   const streak = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   streak.userData.noHouse = true;
   const p = uv();
   const across = abs(p.x.sub(0.5)).mul(2);
-  const broken = sin(p.y.mul(90).add(time.mul(2.4))).mul(0.5).add(0.5).mul(sin(p.y.mul(37).sub(time.mul(1.3)).add(p.x.mul(6))).mul(0.5).add(0.5));
+  // (broken by the ripples as glints, not bands: the steam's noise tile drifting down the streak, read twice at two
+  // scales, so the light comes and goes in patches of its own size and never in a stack of equal pills)
+  const broken = smoothstep(0.32, 1.0, texture(ripples, vec2(p.x.mul(0.7).add(0.13), p.y.mul(5.5).sub(time.mul(0.11)))).r.mul(texture(ripples, vec2(p.x.mul(1.6).add(0.41), p.y.mul(13).add(time.mul(0.07)))).r).mul(2.2));
   streak.colorNode = vec3(1.0, 0.55, 0.22).mul(smoothstep(1, 0.1, across).mul(smoothstep(0.0, 0.25, p.y)).mul(smoothstep(1.0, 0.75, p.y))).mul(mix(float(0.15), float(0.9), broken)).mul(0.7);
   const halos = [];
   const streaks = [];
@@ -167,6 +189,28 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
   const hagrid = figure('hagrid', { rt, seed: 7 });
   hagrid.set({ base: 'sit.idle' });
   group.add(hagrid.group);
+  const uBack = uniform(0);
+  const rim = float(1).sub(abs(dot(normalView, positionViewDirection)));
+  const lift = diffuseColor.rgb.mul(vec3(1.0, 0.64, 0.36)).mul(rim.mul(0.6).add(0.4)).mul(uBack);
+  let lifted = count !== 1;
+  // (his own lit materials, each his alone: the figure clones them, and the house look swaps each for its node
+  // twin once he has come in, so the lift goes on the twins, the first time the boats are placed with them;
+  // that is behind the black before the lake, where the shader it makes is made out of sight)
+  const liftOn = () => {
+    let waiting = false;
+    hagrid.group.traverse((o) => {
+      const m = o.isMesh ? o.material : null;
+      if (!m || m.isMeshBasicNodeMaterial || m.userData.lift) return;
+      if (!m.isNodeMaterial) {
+        waiting = true;
+        return;
+      }
+      m.emissiveNode = materialEmissive.add(lift);
+      m.userData.lift = true;
+      m.needsUpdate = true;
+    });
+    lifted = !waiting && hagrid.group.children.length > 0;
+  };
 
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -175,17 +219,9 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
   const one = new THREE.Vector3(1, 1, 1);
   const big = new THREE.Vector3(1.25, 1.12, 1.18);
   const boats = Array.from({ length: n }, () => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 }));
-  const lantern = (b) => {
-    // (the pole at the bow, the lantern hung off its top: in the boat’s frame)
-    const k = b === 0 ? 1.18 : 1;
-    const c = Math.cos(boats[b].yaw);
-    const s = Math.sin(boats[b].yaw);
-    const lx = 0;
-    const lz = -(LEN * 0.42 + HANG) * k;
-    return [boats[b].x + lx * c + lz * s, boats[b].y + 1.32 * k, boats[b].z - lx * s + lz * c];
-  };
-  const crewAt = [];
-  let sinceCrew = 1;
+  const hullMatrices = boats.map(() => new THREE.Matrix4());
+  const lampsAt = boats.map(() => new THREE.Vector3());
+  const crewAt = spots.map(() => ({ at: [0, 0, 0], yaw: 0 }));
   return {
     group,
     crowd,
@@ -193,20 +229,15 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
     lights,
     ready: Promise.all([crowd.ready, hagrid.ready]),
     place(lead, t, camera = null, dt = 0) {
+      if (!lifted) liftOn();
       for (let b = 0; b < n; b++) {
-        const [side, back] = b === 0 ? [0, 0] : FILE[b - 1];
-        const m = Math.max(-40, lead - back);
-        const pt = route.at(Math.max(0, m));
-        // (before the route’s start, still at the jetty: along the first leg, backward)
-        const extra = Math.min(0, m);
-        const x = pt.x - pt.tz * side + pt.tx * extra;
-        const z = pt.z + pt.tx * side + pt.tz * extra;
+        const { x, z, yaw } = boatPosition(route, lead, b);
         const ph = b * 1.37;
         const bo = boats[b];
         bo.x = x;
         bo.z = z;
         bo.y = water - 0.24 + Math.sin(t * 0.9 + ph) * 0.03;
-        bo.yaw = Math.atan2(-pt.tx, -pt.tz);
+        bo.yaw = yaw;
         bo.pitch = Math.sin(t * 0.63 + ph) * 0.018;
         bo.roll = Math.sin(t * 0.81 + ph + 1) * 0.035;
         e.set(bo.pitch, bo.yaw, bo.roll, 'YXZ');
@@ -214,8 +245,10 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
         v.set(x, bo.y, z);
         m4.compose(v, q, b === 0 ? big : one);
         for (const h of hulls) h.setMatrixAt(b, m4);
-        const [lx, ly, lz] = lantern(b);
-        m4.compose(v.set(lx, ly, lz), q, one);
+        hullMatrices[b].copy(m4);
+        const lamp = lampsAt[b].set(0, DEPTH + 0.72, -(LEN * 0.42 + HANG)).applyMatrix4(m4);
+        const { x: lx, y: ly, z: lz } = lamp;
+        m4.compose(lamp, q, b === 0 ? big : one);
         lamps.setMatrixAt(b, m4);
         halos[b].position.set(lx, ly, lz);
         if (camera) halos[b].quaternion.copy(camera.quaternion);
@@ -226,40 +259,40 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
       for (const h of hulls) h.instanceMatrix.needsUpdate = true;
       lamps.instanceMatrix.needsUpdate = true;
       for (const l of lights) {
-        const [lx, ly, lz] = lantern(l.userData.boat);
+        const { x: lx, y: ly, z: lz } = lampsAt[l.userData.boat];
         l.position.set(lx, ly + 0.05, lz);
         l.intensity = l.userData.power * (0.86 + 0.1 * Math.sin(t * 8.3 + l.userData.boat) + 0.04 * Math.sin(t * 19 + l.userData.boat * 2));
       }
       // (at the push off the eye is on the jetty astern of Hagrid with his lantern beyond him, and his back
       // went black: the second boat's light, not yet wanted out on the water, stands in for the jetty's
-      // lanterns behind him, up and astern, low and warm, and goes back to its boat as they gather way)
-      const astern = lights[1] ? 1 - Math.min(1, Math.max(0, (lead - 12) / 10)) : 0;
+      // lanterns behind him, up and astern, low and warm, and goes back to its boat as they gather way: it dims
+      // where it stands, is moved while it is out, and comes up again at its boat, so its warmth never slides
+      // off his back across the water)
+      const stretch = 1 - Math.min(1, Math.max(0, (lead - LAUNCH - 8) / 10));
+      const astern = lights[1] ? stretch : 0;
+      uBack.value = lights.length === 1 ? LIFT * stretch * stretch * (3 - 2 * stretch) : 0;
       if (astern > 0) {
-        const h = boats[0];
         const l = lights[1];
-        v.set(h.x + Math.sin(h.yaw) * ASTERN[0], h.y + ASTERN[1], h.z + Math.cos(h.yaw) * ASTERN[0]);
-        l.position.lerp(v, astern * astern * (3 - 2 * astern));
-        l.intensity = mix1(l.intensity, ASTERN[2], astern);
+        if (astern > 0.5) {
+          const h = boats[0];
+          l.position.set(h.x + Math.sin(h.yaw) * ASTERN[0], h.y + ASTERN[1], h.z + Math.cos(h.yaw) * ASTERN[0]);
+          l.intensity = ASTERN[2] * Math.min(1, (astern - 0.5) * 2.5);
+        } else l.intensity *= Math.max(0, 1 - astern * 2) ** 2;
       }
       uFlick.value = 0.9 + 0.1 * Math.sin(t * 9.1);
       // Hagrid in the lead, a little aft of the middle, facing the bow
       const h = boats[0];
-      hagrid.group.position.set(h.x + Math.sin(h.yaw) * -0.35, h.y + 0.3, h.z + Math.cos(h.yaw) * -0.35);
-      hagrid.group.rotation.set(0, h.yaw + Math.PI, 0);
+      hagrid.group.position.set(0, 0.3, 0.85).applyMatrix4(hullMatrices[0]);
+      hagrid.group.rotation.set(h.pitch, h.yaw, h.roll, 'YXZ');
+      hagrid.group.rotateY(Math.PI);
       hagrid.tick(dt);
-      // the crew carried a few times a second (each is a relayout of the crowd’s instances)
-      if ((sinceCrew += dt) > 1 / 20) {
-        sinceCrew = 0;
-        crewAt.length = 0;
-        for (const s of spots) {
-          const bo = boats[s.boat];
-          const c = Math.cos(bo.yaw);
-          const sn = Math.sin(bo.yaw);
-          const [sx, sz] = s.seat;
-          crewAt.push({ at: [bo.x + sx * c + sz * sn, bo.y + 0.24, bo.z - sx * sn + sz * c], yaw: bo.yaw + Math.PI });
-        }
-        crowd.move(crewAt);
+      // Keep the hips on the same thwart through heave, pitch, roll and shot changes.
+      for (let i = 0; i < spots.length; i++) {
+        const { boat, seat } = spots[i];
+        v.set(seat[0], DEPTH * 0.62 + 0.025, seat[1]).applyMatrix4(hullMatrices[boat]).toArray(crewAt[i].at);
+        crewAt[i].yaw = boats[boat].yaw + Math.PI;
       }
+      crowd.move(crewAt);
       crowd.step(dt, { camera });
     },
     set({ visible } = {}) {
@@ -272,6 +305,8 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
       lamps.dispose?.();
       for (const g of [glassGeo, haloGeo, streakGeo]) g.dispose();
       for (const m of [glass, halo, streak]) m.dispose();
+      ripples.dispose();
+      for (const map of surfaceMaps.values()) map.dispose();
       for (const pt of parts) pt.geometry.dispose();
       group.removeFromParent();
     },
@@ -279,7 +314,7 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
 }
 
 // the boat’s parts, one geometry a material, in the boat’s own frame
-function createParts(kit, { LEN, BEAM, DEPTH }) {
+function createParts(kit, { LEN, BEAM, DEPTH }, surfaceMaps) {
   const out = [];
   const outer = hullGeometry({ len: LEN, beam: BEAM, depth: DEPTH });
   const inner = hullGeometry({ len: LEN, beam: BEAM, depth: DEPTH, inset: 0.035 });
@@ -332,7 +367,7 @@ function createParts(kit, { LEN, BEAM, DEPTH }) {
     m.setAttribute('normal', new THREE.BufferAttribute(nrmA, 3));
     return m;
   };
-  out.push({ geometry: merge([outer, transom]), material: kit.paint('#3b2a1e', { rough: 0.7, scan: 'wood', metres: 0.9, strength: 0.55 }) });
-  out.push({ geometry: merge([inner, ...bits]), material: kit.paint('#5e4430', { rough: 0.8, scan: 'wood', metres: 0.9, strength: 0.55 }) });
+  out.push({ geometry: merge([outer, transom]), material: arrivalSurface(kit, surfaceMaps, 'wood', '#855e45', 1.7, 0.48, true) });
+  out.push({ geometry: merge([inner, ...bits]), material: arrivalSurface(kit, surfaceMaps, 'wood', '#a1805c', 1.7, 0.72, true) });
   return out;
 }

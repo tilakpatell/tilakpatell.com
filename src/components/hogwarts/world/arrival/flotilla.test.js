@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { hullGeometry } from './flotilla';
+import { boatPosition, hullGeometry } from './flotilla';
+import { boatsAt, routeOf } from './shots';
+import { ANCHORS_C } from '../../module';
+import { heightAt } from '../terrain';
 
 describe('the boats’ hulls', () => {
   it('are whole: no point of either skin is NaN, the bow pointed, the keel at the bottom', () => {
@@ -11,6 +14,25 @@ describe('the boats’ hulls', () => {
       expect(g.boundingBox.min.y).toBeGreaterThanOrEqual(-1e-6);
       expect(g.boundingBox.max.z - g.boundingBox.min.z).toBeCloseTo(4.3, 1);
       expect(g.boundingBox.max.x).toBeLessThan(0.8);
+    }
+  });
+});
+
+describe('the Black Lake crossing', () => {
+  const route = routeOf(ANCHORS_C.route);
+
+  it('floats every hull clear of the real lakebed and neighbouring boats from the bank to the cave', () => {
+    for (const beat of ['path', 'pushoff', 'glide', 'castle', 'squid', 'cliff']) {
+      for (let step = 0; step <= 10; step++) {
+        const lead = boatsAt(beat, step / 10, route);
+        const boats = Array.from({ length: 7 }, (_, i) => boatPosition(route, lead, i));
+        for (const [i, { x, z, yaw }] of boats.entries()) {
+          for (const end of [-2.5, 0, 2.5]) {
+            expect(heightAt(x + Math.sin(yaw) * end, z + Math.cos(yaw) * end)).toBeLessThan(ANCHORS_C.water - 0.27);
+          }
+          for (const other of boats.slice(i + 1)) expect(Math.hypot(x - other.x, z - other.z)).toBeGreaterThan(2.1);
+        }
+      }
     }
   });
 });

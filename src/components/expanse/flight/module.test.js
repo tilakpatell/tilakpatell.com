@@ -148,6 +148,35 @@ describe('the flight module', () => {
     world.dispose();
   });
 
+  it('flies the ship you fly round the map in the wedge’s place: readied as the walker is, stepped, and freed', async () => {
+    const rt = fakeRt();
+    const compiled = [];
+    rt.gfx.compile = vi.fn((root) => (compiled.push(root), Promise.resolve()));
+    const model = new THREE.Group();
+    model.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.26), new THREE.MeshStandardMaterial()));
+    const hero = { kind: 'falcon', group: model, whole: Promise.resolve(false), park: vi.fn(), seated: vi.fn(), setThrottle: vi.fn(), update: vi.fn(), dispose: vi.fn() };
+    const asked = [];
+    const shipFace = async () => ({ loadHeroShip: async (opts) => (asked.push(opts), hero) });
+    const world = await flight.create(rt, { spec: planetSpecOf('hoth'), shipFace });
+    const wedge = world.scene.getObjectByName('flight-ship').children[0];
+    expect(wedge.visible).toBe(true); // (the wedge, till the ship is in)
+    await vi.waitFor(() => expect(world.scene.getObjectByName('flight-ship-worn')).toBeDefined());
+    expect(wedge.visible).toBe(false);
+    // (its shaders made behind the frames, in the house look, before it shows: the module's warm-up, lent to the loader too)
+    expect(compiled).toContain(model);
+    expect(model.children[0].material.userData.house).toBeTruthy();
+    expect(typeof asked[0].ready).toBe('function');
+    expect(model.parent.parent).toBe(world.scene.getObjectByName('flight-ship'));
+    world.step(1 / 30, snap({ throttle: 1 }));
+    expect(hero.park).toHaveBeenLastCalledWith(false);
+    expect(hero.setThrottle).toHaveBeenCalled();
+    expect(hero.update).toHaveBeenCalledTimes(1);
+    world.dispose();
+    expect(hero.dispose).toHaveBeenCalledTimes(1);
+    // (out of the scene before the scene frees what is in it)
+    expect(model.parent).toBeNull();
+  });
+
   it('makes no walker where nobody gets out: a named world, or a deck of cloud', async () => {
     for (const id of ['hoth', 'bespin']) {
       const rt = fakeRt();

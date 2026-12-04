@@ -45,6 +45,22 @@ describe('createBattleScene', () => {
     draw.dispose();
   });
 
+  it('hands out the group a capital ship is drawn in, by its id, for a hit’s mark to ride on', () => {
+    const parent = new THREE.Group();
+    const draw = createBattleScene(parent, { models: stubModels(), small: true });
+    const battle = createBattle({ war: WARS.starwars, attacker: 0, at: [0, 0, 0], axis: [1, 0], perSide: 6 });
+    expect(draw.holderOf(battle.capitals[0].id)).toBeNull(); // (nothing drawn yet)
+    draw.show(battle, WARS.starwars);
+    const cap = battle.capitals[0];
+    const holder = draw.holderOf(cap.id);
+    expect(holder.parent).toBe(parent);
+    expect(holder.position.distanceTo(new THREE.Vector3(cap.pos.x, cap.pos.y, cap.pos.z))).toBeLessThan(1e-6);
+    expect(draw.holderOf(-1)).toBeNull();
+    draw.hide();
+    expect(draw.holderOf(cap.id)).toBeNull();
+    draw.dispose();
+  });
+
   it('hides a capital ship that’s jumped out (battleFleet.js), and draws one the fleet’s push has moved where it is now', () => {
     const parent = new THREE.Group();
     const models = stubModels();

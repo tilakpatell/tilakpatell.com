@@ -44,6 +44,7 @@ import { UNIVERSE } from '../gen/seed';
 import { createDiscs } from './discs';
 import { createNear } from './near';
 import { createNearThings, pickNear } from './nearThings';
+import { createRogues } from './rogues';
 export const POOL = 'expanse';
 export const BEYOND_POOL = 'expanse-beyond';
 const NEAR_SLOTS = 54; // (the far layer's first 54 slots: the 27 shown and the 27 a crossing stages)
@@ -104,7 +105,30 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
   const grid = createChunkGrid3({ size: SECTOR, radius: 1, inFlight: Math.max(1, budget.workers) });
   const discs = far ? createDiscs(far.discs, { budget, keyed }) : null;
   const near = createNear(root, { budget, tier, prepare, dress });
-  const things = createNearThings(root, { drawers, prepare, tier, max: Math.max(1, budget.thingsNear) });
+  let paceStep = 0;
+  // what lights a point out between the systems: of the stars lit now (the hand-made, and the
+  // built systems'), the one that reaches it strongest, its strength falling off past its reach
+  const lightOn = { at: null, colour: '#ffffff', strength: 0 };
+  const starFor = (at) => {
+    let best = null;
+    let most = -1;
+    for (const s of starList) {
+      const d = Math.hypot(s.at[0] - at[0], s.at[1] - at[1], s.at[2] - at[2]);
+      const k = (s.strength ?? 0.7) * Math.min(1, ((s.reach ?? 1) / Math.max(d, 1)) ** 2);
+      if (k > most) {
+        most = k;
+        best = s;
+      }
+    }
+    if (!best) return null;
+    lightOn.at = best.at;
+    lightOn.colour = best.colour;
+    lightOn.strength = most;
+    return lightOn;
+  };
+  // (a rogue world a body of its own, as a planet is: rogues.js; a caller's own drawer for it wins)
+  const rogues = (g) => createRogues(g, { make: near.make, prepare, tier, most: Math.max(1, budget.systemsBuilt) + 1, starFor, step: () => paceStep });
+  const things = createNearThings(root, { drawers: { rogue: rogues, ...drawers }, prepare, tier, max: Math.max(1, budget.thingsNear) });
 
   const loaded = new Map(); // grid key → { key, id, sector, stars, slot, staged, nebulae }
   const inbox = []; // answers waiting to be taken in
@@ -293,6 +317,9 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
       }
       // ── the bodies: built whole within a system's reach, discs to the far plane ──
       const orbitT = spaceTime(now);
+      // Orbital positions use the shared clock. A shader float at Unix time loses
+      // minutes between values and rounds away the fine structure of moving clouds.
+      const surfaceTime = now === 0 ? 0 : t;
       for (let i = clouds.length - 1; i >= 0; i--) {
         const c = clouds[i];
         if (c.rec.slot < 0) {
@@ -310,9 +337,9 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
         }
         if (c.n && c.row.path) c.n.move?.(at); // (a storm drifts on its loop)
       }
-      near.update(hidden ? [] : nearSystems, cam, orbitT, camera, dt);
+      near.update(hidden ? [] : nearSystems, cam, orbitT, camera, dt, surfaceTime);
       nearRows = hidden ? [] : pickNear(sectorAt, nearSectors, cam, { max: Math.max(1, budget.thingsNear), t: orbitT, giants });
-      things.update(nearRows, camera, orbitT);
+      things.update(nearRows, camera, orbitT, surfaceTime);
       if (discs) {
         if (hidden) {
           far.discs.begin();
@@ -326,7 +353,6 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
       for (const s of baseStars) starList.push(s);
       for (const s of near.stars()) starList.push(s);
       lastMs = performance.now() - t0;
-      void t;
     },
     loaded: () => [...loaded.values()].map((r) => r.id),
     sector: () => (centre ? sectorKey(...centre) : null),
@@ -363,6 +389,7 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
     built: () => near.built(),
     // (the pace's quality step: the built bodies' ground; the floor is the scene's to apply)
     setStep(s) {
+      paceStep = s;
       near.setStep(s);
     },
     pops: () => far?.pops() ?? { count: 0, px: 0 },

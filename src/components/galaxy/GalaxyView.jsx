@@ -7,6 +7,7 @@ import FlightSettings from '../universe/FlightSettings';
 import Hangar from '../universe/Hangar';
 import { SYSTEMS, goalsOf, lightYears, systemById } from './systems';
 import { placesOf } from './places';
+import { HOME_GATE } from './homeGate';
 import '../universe/universe.css';
 import './flight.css';
 import '../../lib/bf2017/fonts.css';
@@ -38,7 +39,7 @@ import { PowerBar } from '../universe/shared/powerBar';
 // While the 3D loads the box says so; without 3D, a note
 // that the galaxy needs it, and the panel and the map still work.
 
-export default function GalaxyView({ system, here, handle, holo = null, quiet = false, controls, onControls, onLive = null, ship, loadout, build = null, tune = null, net = null, frozen, onEvent, onArrive, onAt, onBoard, onCrash, onMap, oath = null, found = [], course = null, hangar = false, onHangar = null, skillFx = null, powerPicks = null }) {
+export default function GalaxyView({ system, here, handle, holo = null, quiet = false, controls, onControls, onLive = null, homeNew = false, ship, loadout, build = null, tune = null, net = null, frozen, onEvent, onArrive, onAt, onBoard, onCrash, onMap, oath = null, found = [], course = null, hangar = false, onHangar = null, skillFx = null, powerPicks = null }) {
   const labels = useRef({});
   const stars = useRef({});
   const [aim, setAim] = useState(null); // the star the nose is on
@@ -158,7 +159,8 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
   // is the one wanted, which a jump is on its way to)
   const hereSys = systemById(here) ?? systemById('tatooine');
   // (and the places to find out in the open: by what they are till found, then by name)
-  const goals = [...goalsOf(hereSys), ...placesOf(hereSys).map((p) => ({ id: p.id, kind: 'place', name: found.includes(p.id) ? p.name : p.hint }))];
+  // (and the gate home, in every system: homeGate.js)
+  const goals = [...goalsOf(hereSys), ...placesOf(hereSys).map((p) => ({ id: p.id, kind: 'place', name: found.includes(p.id) ? p.name : p.hint })), { id: HOME_GATE.id, kind: 'home', name: HOME_GATE.name, title: `Fly into ${HOME_GATE.line.replace(/^The/, 'the').replace(' · ', ', ')}` }];
   const others = SYSTEMS.filter((s) => s !== hereSys);
   const aimed = aim && aim !== hereSys.id ? systemById(aim) : null;
   // (the course plotted on the map, if it's not where you are: a touch screen has no J for it, so a button, while no star's under the nose)
@@ -199,7 +201,7 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
                   className="universe-label galaxy-label"
                   data-kind={g.kind}
                   onClick={() => view.current?.goTo?.(g.id)}
-                  title={`Fly to ${g.name}`}
+                  title={g.title ?? `Fly to ${g.name}`}
                 >
                   {g.name}
                 </button>
@@ -257,6 +259,8 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
                 )
               }
               jump={jumpTo}
+              // (the way back to the universe: U, this mark, or the gate itself)
+              home={{ name: HOME_GATE.short, wide: homeNew ? HOME_GATE.wide : null, label: HOME_GATE.line, accent: HOME_GATE.accent, onPress: () => view.current?.goTo?.(HOME_GATE.id) }}
               controls={buttons}
             />
           )}
@@ -274,10 +278,10 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
               {!flown && (
                 <p className="universe-hint galaxy-hint">
                   <span className="universe-hint-keys">
-                    <kbd>W</kbd> <kbd>S</kbd> throttle, <kbd>A</kbd> <kbd>D</kbd> roll, arrows to steer, <kbd>Space</kbd> boost, hold <kbd>F</kbd> to fire, <kbd>G</kbd> your crew’s power and <kbd>X</kbd> the big one once it’s charged, <kbd>V</kbd> cockpit. The named stars are other systems: put the nose on one and <kbd>J</kbd> to jump, or <kbd>M</kbd> for the galaxy map{quiet ? <>; <kbd>Esc</kbd> the menu</> : null}
+                    <kbd>W</kbd> <kbd>S</kbd> throttle, <kbd>A</kbd> <kbd>D</kbd> roll, arrows to steer, <kbd>Space</kbd> boost, hold <kbd>F</kbd> to fire, <kbd>G</kbd> your crew’s power and <kbd>X</kbd> the big one once it’s charged, <kbd>V</kbd> cockpit. The named stars are other systems: put the nose on one and <kbd>J</kbd> to jump, or <kbd>M</kbd> for the galaxy map; <kbd>U</kbd> flies you into the gate home, back to the universe{quiet ? <>; <kbd>Esc</kbd> the menu</> : null}
                     <GuideCue />
                   </span>
-                  <span className="universe-hint-touch">Drag to fly, hold Boost and Fire, tap your crew’s power; point at a star and tap Jump to go to lightspeed<GuideCue touch menu={quiet} /></span>
+                  <span className="universe-hint-touch">Drag to fly, hold Boost and Fire, tap your crew’s power; point at a star and tap Jump to go to lightspeed; Home flies you into the gate back to the universe<GuideCue touch menu={quiet} /></span>
                 </p>
               )}
             </>

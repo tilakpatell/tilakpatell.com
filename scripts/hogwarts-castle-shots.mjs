@@ -114,6 +114,37 @@ const POSES = [
   },
 ];
 
+// where a player stands at the castle, eye-high (1.7 m over what is under them): the courtyard, the terrace,
+// both bridges, the boathouse stair's top landing, the foot of the east range and its tower, the great doors
+// by day and at night. `eye` [x, y, z] (y null: the ground's), `look` the point looked at, `hour`.
+const stand = (id, hour, eye, look) => ({
+  id,
+  visit: 'sorted',
+  go: new Function(`const H = window.__HOGWARTS__; const e = ${JSON.stringify(eye)}; H.time(${hour}); H.place(e[0], e[2], 0);
+    if (e[1] == null) e[1] = H.world.grounds.groundAt(e[0], e[2]) + 1.7; H.view(e, ${JSON.stringify(look)});`),
+});
+POSES.push(
+  stand('courtyard', 14, [38, 45.7, -70], [62, 54, -44]),
+  stand('terrace', 15, [-44, 45.7, 31], [-14, 60, 16]),
+  stand('viaduct', 16, [101.5, 43, -144], [61, 52, -112]),
+  stand('covered', 15, [-150, 43.4, -68], [-114, 51, -59]),
+  stand('stair', 15, [-4, 35.7, 40.2], [-42, 48, 34]),
+  stand('eastFoot', 14, [104, null, 50], [82, 52, 30]),
+  stand('doorsDay', 16.5, [64, 45.7, 9], [50, 50, 8]),
+  stand('doorsNight', 21.5, [64, 45.7, 9], [50, 50, 8]),
+  // (and at arm’s length: a Great Hall window from the terrace, a grotesque from the parapet’s height, the
+  // courtyard’s flags, a lantern at the great doors by night, a vane, the east tower’s foot in the grass)
+  stand('glassClose', 15, [-26, 53, 28], [-20, 55, 22]),
+  stand('gargoyle', 15, [-32, 68, 30.5], [-27, 69, 23.4]),
+  stand('pavingClose', 14, [36.5, 45.6, -44], [42, 44, -49]),
+  stand('pavingLate', 14.75, [36.5, 45.6, -44], [42, 44, -49]),
+  stand('lanternNight', 21.5, [57.5, 46.2, 13.8], [53.8, 47, 11.4]),
+  stand('vane', 15, [-76, 207, -78], [-82, 205.5, -86]),
+  stand('footClose', 14, [101, null, 33], [94.5, 44.5, 26]),
+  // (on the curtain wall’s walk by the Astronomy Tower, where a broom lands: its merlons and its paving at arm’s length)
+  stand('wallWalk', 14, [-106, 61.8, -67.5], [-94, 59.6, -76.4]),
+);
+
 const picked = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const poses = POSES.filter((p) => !picked.length || picked.includes(p.id));
 const tiers = (process.env.TIERS ?? 'high,low').split(',');

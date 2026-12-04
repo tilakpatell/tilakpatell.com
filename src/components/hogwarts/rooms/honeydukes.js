@@ -19,6 +19,7 @@ import { roomEnv, wearEnv } from './parts/env';
 import { lamp, panes, shell, signBoard } from './village/shell';
 import { createStock, fill } from './village/stock';
 import { LINES, beanFor, streetSide } from './village/plan';
+import { traitOf } from '../rules/houses';
 
 const W = 12;
 const D = 9;
@@ -215,7 +216,7 @@ function build(rt, ctx = {}) {
     [-4.2, H - 0.3, -3.0],
     [1.5, H - 0.3, -3.0],
     [-4.2, H - 0.3, 2.6],
-  ].map((at) => lamp(kit, group, { at, tier, k: LAMP, colour: '#ffd6a0', distance: 11 }));
+  ].map((at) => lamp(kit, group, { at, tier, k: LAMP, colour: tier === 'low' ? '#ffd6a0' : '#ffe6cc', distance: 11 }));
   // (the bounce a fill, not the light: since the host turned the rooms’ hemispheres the right way up it falls
   // on the floor and the counters too, and at 1.6 it washed the shop flat; on low it is the only light)
   const hemi = new THREE.HemisphereLight(0xfff0e4, 0x6a4a40, tier === 'low' ? 1.6 : 0.75);
@@ -287,6 +288,8 @@ function build(rt, ctx = {}) {
         tell('sweet', { id: 'quill' });
         say(LINES.quill);
       }
+      // (a Hufflepuff’s plenty: the shopkeeper slips a second into the bag, rules/houses.js)
+      if (traitOf(props.house).finds > 1) tell('toast', { text: 'The shopkeeper drops a sugar mouse into your bag as well. On the house.' });
       out.spots = spots();
     },
     step(dt) {

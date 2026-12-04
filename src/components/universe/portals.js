@@ -53,17 +53,20 @@ export function exitSpot(id, heading = 0) {
   const p = portalById(id);
   const out = portalById(p?.leadsTo?.exit);
   if (!out) return null;
+  // The Curve Rift is drawn wider than its trigger. Emerge clear of its
+  // wobbling lip so the camera and the ship can both see the way out.
+  const distance = Math.max(out.r * OUT, (out.show ?? out.r) * 1.5);
   // the way it was going, or round to the nearest way that's clear
   for (let i = 0; i < 24; i++) {
     const h = heading + Math.ceil(i / 2) * (i % 2 ? 1 : -1) * ((Math.PI * 2) / 24);
     const [fx, fz] = forward(h);
-    const x = out.at[0] + fx * out.r * OUT;
+    const x = out.at[0] + fx * distance;
     const y = out.at[1];
-    const z = out.at[2] + fz * out.r * OUT;
+    const z = out.at[2] + fz * distance;
     if (SOLIDS.every((o) => Math.hypot(x - o.at[0], y - o.at[1], z - o.at[2]) > o.reach + CLEAR)) return { x, y, z, heading: h };
   }
   const [fx, fz] = forward(heading);
-  return { x: out.at[0] + fx * out.r * OUT, y: out.at[1], z: out.at[2] + fz * out.r * OUT, heading };
+  return { x: out.at[0] + fx * distance, y: out.at[1], z: out.at[2] + fz * distance, heading };
 }
 
 export function transit(ship, id) {
@@ -71,7 +74,7 @@ export function transit(ship, id) {
   const at = exitSpot(id, ship.heading);
   if (!p || !at) return null;
   return {
-    ship: { ...ship, ...at, speed: Math.min(ship.speed * 0.5, SHIP.boost), vy: 0, lift: 0, pitch: 0, bank: 0, rate: 0, tipRate: 0, rollRate: 0, edge: false },
+    ship: { ...ship, ...at, speed: Math.min(Math.abs(ship.speed) * 0.5, SHIP.boost), vy: 0, lift: 0, pitch: 0, bank: 0, rate: 0, tipRate: 0, rollRate: 0, edge: false },
     sector: mapSectorOf(at.x, at.y, at.z), // (the Curve's or the main map's, out in the Expanse too)
     exit: p.leadsTo.exit,
   };

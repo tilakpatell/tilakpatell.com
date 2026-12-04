@@ -15,9 +15,11 @@
 // when the freighter's gone the hunters do, each removed once it's well
 // away from you.
 //
-// createSkirmish({ rand, factions, kinds, solids, firstId }) → { start({ at, heading,
+// createSkirmish({ rand, factions, kinds, solids, firstId, hulls, graze, zones }) → { start({ at, heading,
 //   faction, escort, ship }), update(dt) → events, hit(from, to, damage),
-//   targets, hunt, wing, freighter, shots, active, clear() }
+//   targets, hunt, wing, freighter, shots, sparks, active, clear() }
+// `sparks`: this frame's hits that didn't finish a ship, each on the hull it
+// landed on ([{ at, normal, size }], for the drawing to flash).
 // Events: { type: 'down', side: 'enemy' | 'escort' | 'freighter', at, kind },
 // { type: 'over', winner: 'escort' | 'enemy' | 'jumped', at? } and { type:
 // 'away', at, heading } (the freighter, on its way after it's won, jumps).
@@ -29,6 +31,8 @@
 
 import { FACTIONS, HUNTER_KINDS, clearOf, createHunt, hasTrait } from './hunterRules';
 import { sweptHit } from './targeting';
+import { grazeHit } from '../../lib/combat/hulls';
+import { basisOf, hunterPose } from '../../lib/combat/pose';
 import { createWing } from './wingRules';
 import { PACE, SOLIDS } from './ship';
 
@@ -99,13 +103,33 @@ const lineOnly = (factions, kinds) =>
     }),
   );
 
-export function createSkirmish({ rand = Math.random, factions = FACTIONS, kinds = HUNTER_KINDS, solids = [], firstId = 1e6 } = {}) {
-  const hunt = createHunt({ rand, factions: lineOnly(factions, kinds), kinds, solids, lasers: 20, firstId, nerve: false }); // (numbered apart from your own hunters, and a battle's second fight from the first: the lock follows a number; and fought to the end: the freighter is their quarry, not you)
+const UP = { x: 0, y: 1, z: 0 };
+// how big each freighter is drawn (skirmishes.js), and so how big its hull is
+export const CIVIL_SIZE = { transport: 1.8, freighter: 0.7, saucer: 0.45, hauler: 0.9 };
+
+// A hit the fight's own rule has made (a ball round the ship's middle, so
+// the fight goes as it did), put where it shows: on the hull, the plating the
+// bolt crossed or the nearest to it (hulls.js's grazeHit, any reach), as a
+// spark the drawing flashes there. With no hull yet, where the bolt is.
+function sparkOn(out, hull, pose, from, to, size) {
+  const on = hull ? grazeHit(hull, pose, from, to, Infinity) : null;
+  out.push(on ? { at: { x: on.point[0], y: on.point[1], z: on.point[2] }, normal: on.normal, size } : { at: { x: to.x, y: to.y, z: to.z }, normal: null, size });
+}
+
+export function createSkirmish({ rand = Math.random, factions = FACTIONS, kinds = HUNTER_KINDS, solids = [], firstId = 1e6, hulls = null, graze = false, zones = false } = {}) {
+  const hunt = createHunt({ rand, factions: lineOnly(factions, kinds), kinds, solids, lasers: 20, firstId, nerve: false, hulls, graze, zones }); // (hulls: the hunters' hit shapes for your shots, as hunters.js's) // (numbered apart from your own hunters, and a battle's second fight from the first: the lock follows a number; and fought to the end: the freighter is their quarry, not you)
   const wing = createWing({ rand, bolts: 12, solids });
   const shots = Array.from({ length: 10 }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, faction: null }));
   // the freighter, as the hunt sees "you": where it is and the way it goes
   const freighter = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, speed: 0, vy: 0, hp: 0, alive: false, leaving: 0, kind: null, faction: null, on: false };
   const stay = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, speed: 0, vy: 0 }; // (where it was, once it's gone, when nobody's looking)
+  // the freighter as it's drawn (skirmishes.js: nose along its heading, level), from where it was a step ago
+  const nose = { x: 0, y: 0, z: 0 };
+  const freighterPose = (before) => {
+    nose.x = -Math.sin(freighter.heading);
+    nose.z = -Math.cos(freighter.heading);
+    return { at0: [before.x, before.y, before.z], at1: [freighter.x, freighter.y, freighter.z], basis: basisOf(nose, UP, 0), scale: CIVIL_SIZE[freighter.kind] ?? 1 };
+  };
   const allSolids = typeof solids === 'function' ? solids : () => solids;
   const near = []; // the solids near this one
   const escortHp = new Map();
@@ -124,8 +148,10 @@ export function createSkirmish({ rand = Math.random, factions = FACTIONS, kinds 
     hunt.leave();
   };
 
+  const sparks = []; // this frame's hits that didn't finish a ship, where each landed
   const step = (dt, viewer = null) => {
     const out = [];
+    sparks.length = 0;
     if (!freighter.on) return out;
     const f = freighter;
     // the freighter: round, slowly; on its way once it's over
@@ -165,13 +191,18 @@ export function createSkirmish({ rand = Math.random, factions = FACTIONS, kinds 
     let struck = 0;
     // (once it's gone, the hunt's "you" is whoever's looking, so they're
     // removed out of their sight; its lasers still in flight hit nothing)
-    for (const e of hunt.update(dt, f.alive ? f : (viewer ?? stay))) if (e.type === 'laser' && f.alive) struck += 1;
+    for (const e of hunt.update(dt, f.alive ? f : (viewer ?? stay))) {
+      if (e.type !== 'laser' || !f.alive) continue;
+      struck += 1;
+      sparkOn(sparks, hulls?.get(f.kind), freighterPose(before), e.from, e.from, CIVIL_SIZE[f.kind] ?? 1);
+    }
     if (f.alive && !over) {
       hunt.lasers.forEach((m, i) => {
         if (!m.on || !was[i].on) return;
         if (sweptHit(was[i], m, before, f, SKIRMISH.freighterR) === null) return;
         m.on = false;
         struck += 1;
+        sparkOn(sparks, hulls?.get(f.kind), freighterPose(before), was[i], m, CIVIL_SIZE[f.kind] ?? 1);
       });
     }
     if (f.alive && !over && struck) {
@@ -187,6 +218,7 @@ export function createSkirmish({ rand = Math.random, factions = FACTIONS, kinds 
     for (const h of r.hits) {
       const got = hunt.damage(h.id, h.damage);
       if (got?.down) out.push({ type: 'down', side: 'enemy', at: got.at, kind: got.kind });
+      else if (got) sparks.push({ at: h.at, normal: h.normal ?? null, size: got.size }); // (on its hull, where the bolt landed: the target's `meet`)
     }
     // the hunters fire at an escort in their sights
     for (const h of hunt.live) {
@@ -244,7 +276,7 @@ export function createSkirmish({ rand = Math.random, factions = FACTIONS, kinds 
         if (hp <= 0) {
           out.push({ type: 'down', side: 'escort', at: { x: w.pos.x, y: w.pos.y, z: w.pos.z }, kind: w.kind });
           wing.down(w.id);
-        }
+        } else sparkOn(sparks, hulls?.get(w.kind), hunterPose(w), from, m, w.type.size); // (a wingman's drawn as a hunter is: wingmen.js)
         break;
       }
     }
@@ -266,6 +298,7 @@ export function createSkirmish({ rand = Math.random, factions = FACTIONS, kinds 
     wing,
     freighter,
     shots,
+    sparks,
 
     // one starting `at` ({ x, y, z }), the freighter going `heading`, a pack
     // of `faction` on it and a wing of `escort` ('xwing' or 'birdperson')

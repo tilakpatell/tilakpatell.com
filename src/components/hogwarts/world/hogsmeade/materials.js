@@ -13,7 +13,7 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
-import { attribute, clamp, dot, materialEmissive, mix, normalView, normalWorldGeometry, normalize, positionViewDirection, positionWorld, pow, reflectVector, smoothstep, texture, uniform, uv, vec3 } from 'three/tsl';
+import { attribute, clamp, dot, float, materialEmissive, materialRoughness, mix, normalView, normalWorldGeometry, normalize, positionViewDirection, positionWorld, pow, reflectVector, smoothstep, texture, uniform, uv, vec3 } from 'three/tsl';
 import { canvasTexture, hot } from '../../../../lib/three/canvasTexture';
 import { wear } from '../../../../lib/three/coreNodes';
 import { onColor } from '../../../../lib/three/hookNodes';
@@ -51,10 +51,21 @@ export function createVillageMaterials({ tier = 'high', renderer = null, scans =
     );
     return m;
   };
-  const make = (opts, { scan = null, metres = 2, strength = 0.55, snowOn = null } = {}) => {
+  // a surface's own unevenness over the scan, on mid and up: limewash dried patchy, paint worn thinner in places;
+  // its colour a little lighter and darker in broad patches and finer ones (`tone`), its sheen rougher and smoother
+  // with them (`sheen`), read from the noise the snow reads, twice, so it never repeats within a house
+  const mottled = (m, { tone = 0.12, sheen = 0.2, metres = 1.6 } = {}) => {
+    const broad = () => noiseNode.sample(positionWorld.xy.add(positionWorld.zz).div(metres * 3)).r;
+    const fine = () => noiseNode.sample(positionWorld.zy.add(positionWorld.xx).div(metres * 0.5)).r;
+    onColor(m, (d) => d.rgb.mul(float(1).add(broad().sub(0.5).mul(tone * 1.4)).add(fine().sub(0.5).mul(tone * 0.6))), 'village:mottle');
+    m.roughnessNode = clamp(materialRoughness.add(broad().sub(0.5).mul(sheen)).add(fine().sub(0.5).mul(sheen * 0.5)), 0.05, 1);
+    return m;
+  };
+  const make = (opts, { scan = null, metres = 2, strength = 0.55, snowOn = null, mottle = null } = {}) => {
     const m = new MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0, ...opts });
     made.push(m);
     if (scanned && scan && scans[scan]) wear(m, scans[scan], { metres, strength, normal: 0.85 });
+    if (scanned && mottle) mottled(m, mottle);
     if (snowOn) snowy(m, snowOn);
     return m;
   };
@@ -75,9 +86,9 @@ export function createVillageMaterials({ tier = 'high', renderer = null, scans =
 
   const mats = {
     stone: make({ color: 0xffffff, vertexColors: true, roughness: 0.92 }, { scan: 'stone', metres: 1.5, strength: 0.75, snowOn: { lo: 0.6, hi: 0.85 } }),
-    plaster: make({ color: 0xffffff, vertexColors: true, roughness: 0.95 }, { scan: 'adobe', metres: 1.4, strength: 0.42 }),
+    plaster: make({ color: 0xffffff, vertexColors: true, roughness: 0.9 }, { scan: 'adobe', metres: 1.4, strength: 0.62, mottle: { tone: 0.3, sheen: 0.22, metres: 0.8 } }),
     timber: make({ color: 0x3a2a1d, roughness: 0.85 }, { scan: 'wood', metres: 1.1, strength: 0.6, snowOn: { lo: 0.7, hi: 0.9, strength: 0.9 } }),
-    paint: make({ color: 0xffffff, vertexColors: true, roughness: 0.6 }, { scan: 'wood', metres: 1.2, strength: 0.3, snowOn: { lo: 0.7, hi: 0.9 } }),
+    paint: make({ color: 0xffffff, vertexColors: true, roughness: 0.55 }, { scan: 'wood', metres: 1.2, strength: 0.68, snowOn: { lo: 0.7, hi: 0.9 }, mottle: { tone: 0.18, sheen: 0.4, metres: 0.9 } }),
     shackwood: make({ color: 0xffffff, vertexColors: true, roughness: 0.95 }, { scan: 'wood', metres: 1.3, strength: 0.75, snowOn: { lo: 0.6, hi: 0.85 } }),
     slate: make({ color: 0xffffff, vertexColors: true, map: rep(slate.map), normalMap: rep(slate.normal, false), normalScale: new THREE.Vector2(1.1, 1.1), roughness: 0.72 }, { snowOn: { lo: 0.35, hi: 0.6 } }),
     setts: make({ color: 0xffffff, map: rep(setts.map), normalMap: rep(setts.normal, false), roughness: 0.8 }, { snowOn: { lo: 0.6, hi: 0.9 } }),
@@ -92,7 +103,7 @@ export function createVillageMaterials({ tier = 'high', renderer = null, scans =
     goods: make({ color: 0x9a9088, map: goods, emissiveMap: goods, emissive: hot(0xffe8cc, 0.9), emissiveIntensity: 0.1, roughness: 0.2, metalness: 0.1 }),
     signs: make({ color: 0xffffff, map: signs, roughness: 0.7, side: THREE.DoubleSide }),
     // (the fascia catches the shop’s light at night)
-    fascia: make({ color: 0xffffff, map: fascia, emissiveMap: fascia, emissive: new THREE.Color(0xffd8a0), emissiveIntensity: 0, roughness: 0.6 }),
+    fascia: make({ color: 0xffffff, map: fascia, emissiveMap: fascia, emissive: new THREE.Color(0xffd8a0), emissiveIntensity: 0, roughness: 0.55 }, { mottle: { tone: 0.22, sheen: 0.35, metres: 0.45 } }),
     // what a shop shows behind its glass: each thing its own colour, lit by the shop as the light goes
     show: make({ color: 0xffffff, vertexColors: true, roughness: 0.6 }),
     // the glass over a display: clear, a little of the street on it
@@ -105,6 +116,19 @@ export function createVillageMaterials({ tier = 'high', renderer = null, scans =
     // a warm pool of light on the ground, thrown by a window or a lamp: soft-edged, added on
     pool: new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4 }),
   };
+  // the fascia's paint worn at its edges, on mid and up: thinner toward the board's ends and its top and
+  // bottom (sixteen boards a row each in the atlas, the paint within 4 px of each row's 64), broken by the noise
+  // so the grey oak shows through in flakes, not a frame, and a few chips across its face; rougher where it is gone
+  if (scanned) {
+    const u = uv();
+    const v = u.y.mul(16).fract().sub(1 / 16).div(7 / 8).clamp(0, 1);
+    const edge = smoothstep(0.04, 0, u.x.min(u.x.oneMinus())).max(smoothstep(0.3, 0, v.min(v.oneMinus())));
+    const flake = () => noiseNode.sample(positionWorld.xy.add(positionWorld.zz).mul(2.2)).r;
+    const chip = () => smoothstep(0.7, 0.78, noiseNode.sample(positionWorld.zy.add(positionWorld.xx).mul(3.1)).r);
+    const worn = () => clamp(edge.mul(1.4).add(flake().sub(0.5).mul(1.4)).sub(0.5), 0, 1).max(chip().mul(0.7));
+    onColor(mats.fascia, (d) => mix(d.rgb, vec3(0.46, 0.42, 0.36).mul(d.rgb.dot(vec3(0.3, 0.5, 0.2)).add(0.6)), worn().mul(0.85)), 'village:fasciaWear');
+    mats.fascia.roughnessNode = clamp((mats.fascia.roughnessNode ?? materialRoughness).add(worn().mul(0.35)), 0.05, 1);
+  }
   const poolK = uniform(0);
   const rr = uv().sub(0.5).mul(2).length();
   mats.pool.colorNode = vec3(1, 0.62, 0.3).mul(pow(smoothstep(0, 1, rr).oneMinus(), 2).mul(poolK).mul(0.55));

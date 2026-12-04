@@ -89,10 +89,15 @@ import { createGrounds } from './world/grounds';
 import { KEYS, createWalker } from './play/walk';
 import { WAND_KEYS, createWand } from './play/wandfx';
 import { BROOM_KEYS, createBroom } from './play/broom';
+import { airspaceOf, createFlight } from './play/air';
+import { near, solidsOf } from './play/solids';
+import { createYou } from './play/you';
+import { VIEW_CODE } from '../../lib/viewMode';
 import { createQuidditch } from './play/snitch';
 import { createCards } from './play/glow';
 import { createSaid } from './play/said';
 import { createLessons } from './play/lessons';
+import { createClassLessons } from './play/classLessons';
 import { makeProp, practiceSet } from './play/props';
 import { createFeel } from '../../lib/three/feel';
 import { ARRIVE, parseAt } from './rules/clock';
@@ -101,7 +106,8 @@ import { ROOMS } from './rooms/index';
 import { ROOM_ORIGIN as ROOM_AT, LOCAL, createRoomHost } from './rooms/host';
 import { createArrival } from './world/arrival';
 import { arrivalLater } from './arrivalLater';
-import { BEATS, PARTS } from './rules/arrival';
+import { landsInArrival } from './rules/save';
+import { BEATS, PARTS, excused, rideStep } from './rules/arrival';
 import { createNight } from './play/night';
 import { createSchool } from './play/school';
 import { createNoticeBoard, noticesFor } from './world/noticeBoard';
@@ -111,6 +117,7 @@ import { createCurfew } from './play/curfew';
 import { createPresence } from './play/presence';
 import { createOthers } from './play/others';
 import { createCardSpots } from './play/cards';
+import { createGrimoire } from './play/grimoire';
 import { createDementors, playNotes } from './world/grounds/dementors';
 import { drain, pull } from './rules/dementors';
 import { afterHours } from './rules/curfew';
@@ -119,7 +126,7 @@ import { LOCAL as ROOMS_BUILT } from './rooms/host';
 import { snowAt } from './rules/hogsmeade';
 import { frameYaw, fromRoom } from './rules/paths';
 
-export { KEYS };
+export { KEYS, solidsOf };
 
 // where you stand when the world opens: the lawn below the castle’s east
 // front, the castle up the slope to the west with the lake beyond it
@@ -150,31 +157,6 @@ export const ANCHORS_C = {
 };
 // (the night the arrival puts the world's clock on to: the first night, the windows all lit)
 const ARRIVAL_NIGHT = 21.5;
-const REACH = 26; // m round you the walls are looked at for the walk
-const STEP_AROUND = 0.7; // m between the stones a wall is walked round as
-
-// a box’s outline as a row of small circles, which is what the walk goes round
-function outline(box) {
-  const c = Math.cos(box.turn ?? 0);
-  const s = Math.sin(box.turn ?? 0);
-  const P = (u, v) => [box.at[0] + u * c + v * s, box.at[1] - u * s + v * c];
-  const hw = box.w / 2;
-  const hd = box.d / 2;
-  const corners = [P(-hw, -hd), P(hw, -hd), P(hw, hd), P(-hw, hd)];
-  const r = Math.min(0.5, Math.max(0.25, Math.min(box.w, box.d) / 2));
-  const out = [];
-  for (let i = 0; i < 4; i++) {
-    const [ax, az] = corners[i];
-    const [bx, bz] = corners[(i + 1) % 4];
-    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / STEP_AROUND));
-    for (let k = 0; k < n; k++) out.push({ at: [ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n], r });
-  }
-  return out;
-}
-export function solidsOf(colliders) {
-  return colliders.flatMap((c) => (c.kind === 'box' ? outline(c) : [{ at: c.at, r: c.r }]));
-}
-const near = (list, x, z, reach = REACH) => list.filter((s) => Math.abs(s.at[0] - x) < reach + s.r && Math.abs(s.at[1] - z) < reach + s.r);
 
 // an address’s `at`: an hour, or a place to stand at
 export function startOf(at) {
@@ -185,6 +167,8 @@ export function startOf(at) {
 
 // the invisibility cloak, on and off, once you have it (the guide’s keys say so)
 export const CLOAK_KEYS = { cloak: ['KeyI'] };
+// (V: from behind you, where the castle opens, or out of your own eyes: play/you.js)
+export const VIEW_KEYS = { view: [VIEW_CODE] };
 const RUN = 3.6; // m/s on foot past which a run is heard down a corridor
 
 export default {
@@ -203,22 +187,28 @@ export default {
     camera.position.set(start.at[0], 60, start.at[1]);
 
     const before = new Set(scene.children);
-    const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1, skip: String(props.skip ?? '').split(',').filter(Boolean) });
+    // (how far the grounds are built, for the page's loading veil: the runtime's 'prepare' events, useWorld's progress)
+    const built = (value, step) => rt.events?.emit?.('prepare', { module: 'hogwarts', value, step });
+    const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1, skip: String(props.skip ?? '').split(',').filter(Boolean), onBuild: (k) => built(k * 0.9, 'load') });
     // (what the grounds stand in the scene: hidden under a room, shown on the arrival's lake)
     const outside = scene.children.filter((o) => !before.has(o) && !o.isLight);
     const lights = scene.children.filter((o) => !before.has(o) && o.isLight);
     const post = rt.gfx?.post?.(grounds.passes) ?? null;
     const renderer = rt.gfx?.renderer ?? null;
 
-    rt.input?.bind?.({ ...KEYS, ...WAND_KEYS, ...BROOM_KEYS, ...CLOAK_KEYS });
+    rt.input?.bind?.({ ...KEYS, ...WAND_KEYS, ...BROOM_KEYS, ...CLOAK_KEYS, ...VIEW_KEYS });
     const touch = { x: 0, y: 0, rise: false, sink: false, catch: false };
     // what the walk stands on and goes round: the grounds (a bridge’s deck or
     // a stair’s step near the height you were at); a room has its own (rooms/host.js)
     let lastY = null;
     // (the castle’s standing parts once; the gates, which open and shut, each frame)
     const castleWalls = solidsOf([...(grounds.castle?.colliders ?? []), ...(grounds.landmarks?.colliders ?? [])]);
+    // (the air a broom flies, play/air.js; a flat top you came down on is stood on after)
+    const space = airspaceOf(grounds, { level: 0 });
+    // (what the camera behind a rider is kept out of: the air's towers, not the walk's walls where you took off)
+    const aloft = { floorAt: (x, z) => grounds.groundAt(x, z), solids: space.solids };
     const ground = {
-      floorAt: (x, z) => grounds.groundAt(x, z, lastY),
+      floorAt: (x, z) => space.standOn(x, z) ?? grounds.groundAt(x, z, lastY),
       level: 0,
       bounds: BOUNDS,
       solids: [],
@@ -252,6 +242,7 @@ export default {
     const mine = new Set(scene.children);
     const wand = createWand({ rt, scene, camera, house, houseName: school.house, floorAt, tell, feel, learnt: school.learnt });
     const carried = new Set(scene.children.filter((o) => !mine.has(o)));
+    const grimoire = createGrimoire({ rt, saves: rt.saves, tell, wand, room: () => rooms.room, where: () => ({ room: rooms.id ?? null, x: walker.state.x, z: walker.state.z, lit: Boolean(wand.state().lit) }), hours, scene, camera, feel, cards: () => air, others: () => others, house: () => school.house }); // (the spells you find, and duels: play/grimoire.js)
     wand.place(practiceSet({ at: start.at, yaw: start.yaw, floorAt, house, rt }));
     const marks = createLandmarkPlay({ grounds, wand, walker, feel, tell, houseOf: () => school.house ?? arrival.save.house ?? 'gryffindor', makeStone: () => makeProp('stone', { house, rt }), floorAt });
 
@@ -269,6 +260,16 @@ export default {
     const boardWalls = board.solids ?? [];
     board.set(school.view());
 
+    // the broom, and Quidditch on it; their motes and the Snitch's glint in a
+    // pool of their own (the wand's is busy with its own sparks)
+    const air = createCards({ count: 400, parent: scene });
+    for (const o of scene.children) if (o === air.mesh || o === air.group) carried.add(o);
+    const broom = createBroom({ rt, scene, camera, house, space, feel, reduced, cards: air });
+    // (a match on the grounds’ pitch, its stands’ tiers the crowd’s seats: world/grounds/pitch.js; the stage only if there’s none)
+    const said = createSaid({ rt, camera, tell });
+    const pitchAt = placeById('pitch').at;
+    const quidditch = createQuidditch({ rt, scene, camera, house, broom, cards: air, feel, tier, tell, said, pitch: grounds.pitch ?? null, stage: { at: [pitchAt[0], grounds.groundAt(pitchAt[0], pitchAt[1]) + 0.15, pitchAt[1]], yaw: 0 } });
+
     // the night half (Lane F, play/night.js): the castle’s people on their days
     // for the Marauder’s Map, on the grounds’ clock and the term’s week; the
     // grounds’ frame is the Map’s (rules/places.js), so the walk is read as it is
@@ -277,6 +278,11 @@ export default {
       weekOf: () => school.week,
       // (in a room, its walk in its own frame turned onto the Map's: rules/paths.js's ROOM_FRAMES)
       me: () => {
+        const rider = quidditch.rider ?? broom.rider;
+        if (rider && !rooms.room) {
+          // The broom faces +z at zero yaw, the walker faces −z.
+          return { x: rider.p[0], z: rider.p[2], yaw: rider.yaw - Math.PI, moving: rider.spd > 0.3 };
+        }
         const inRoom = Boolean(rooms.room && rooms.walker);
         const w = inRoom ? rooms.walker.state : walker.state;
         const [x, z] = inRoom ? fromRoom(rooms.id, rooms.frame([w.x, w.z])) : [w.x, w.z];
@@ -284,50 +290,14 @@ export default {
       },
     });
 
-    // the broom, and Quidditch on it; their motes and the Snitch's glint in a
-    // pool of their own (the wand's is busy with its own sparks)
-    const air = createCards({ count: 400, parent: scene });
-    for (const o of scene.children) if (o === air.mesh || o === air.group) carried.add(o);
-    const broom = createBroom({ rt, scene, camera, house, floorAt, level: 0, solids: castleWalls, bounds: { x0: BOUNDS.x0 - 150, x1: BOUNDS.x1 + 150, z0: BOUNDS.z0 - 150, z1: BOUNDS.z1 + 150 }, feel, reduced, cards: air });
-    // (a match on the grounds’ pitch, its stands’ tiers the crowd’s seats: world/grounds/pitch.js; the stage only if there’s none)
-    const said = createSaid({ rt, camera, tell });
-    const pitchAt = placeById('pitch').at;
-    const quidditch = createQuidditch({ rt, scene, camera, house, broom, cards: air, feel, tier, tell, said, pitch: grounds.pitch ?? null, stage: { at: [pitchAt[0], grounds.groundAt(pitchAt[0], pitchAt[1]) + 0.15, pitchAt[1]], yaw: 0 } });
-    const BROOM_REACH = 2.4; // m: near enough the broom on the ground to get on it
-    const broomThing = () => wand.things.get('broom');
-    const nearBroom = () => {
-      const th = broomThing();
-      if (!th || broom.riding || th.held || th.gone || rooms.room) return false;
-      const p = th.object.position;
-      return Math.hypot(p.x - walker.state.x, p.z - walker.state.z) <= BROOM_REACH;
-    };
-    const fly = () => {
-      if (broom.riding || rooms.room) return;
-      const th = broomThing();
-      if (th) {
-        th.object.visible = false;
-        th.gone = true;
-      }
-      broom.mount([walker.state.x, walker.state.z], walker.state.yaw);
-      tell('broom', { riding: true });
-      tell('toast', { text: 'W to go, A and D to bank, Space up, C down, Shift flat out.' });
-    };
-    // down again: off you get, and the broom lies where you landed
-    const landed = ([x, z], yaw) => {
-      walker.place([x, z], yaw);
-      const th = broomThing();
-      if (th) {
-        th.object.position.set(x + Math.cos(yaw) * 0.9, floorAt(x, z) + 0.12, z - Math.sin(yaw) * 0.9);
-        th.object.rotation.y = yaw;
-        th.object.visible = true;
-        th.gone = false;
-      }
-      tell('broom', { riding: false });
-    };
+    // (flying wherever you like, play/air.js: the broom on the lawn and where it lies when you land, your own on B
+    // once the lesson’s flown, the rings and the hats)
+    const flight = createFlight({ rt, scene, house, broom, wand, walker, school, tell, space, floorAt, cards: air, inside: () => Boolean(rooms.room), reduced });
+    const { fly, landed, nearBroom } = flight;
     // (Buckbeak's ride goes out over the lake and round the castle, high over its towers)
     const lakeAt = placeById('lake').at;
     const places = { lake: [lakeAt[0], 0, lakeAt[1]], castle: [0, 120, -50] };
-    const lessons = createLessons({ rt, scene, camera, house, houseName: school.house, wand, broom, walker, floorAt, tell, said, cards: air, feel, figure: null, fly, places });
+    const lessons = createLessons({ rt, scene, camera, house, houseName: school.house, wand, broom, walker, floorAt, tell, said, cards: air, feel, figure: null, fly, places, grimoire });
     // where a lesson is held: until the grounds and the rooms give each its
     // place, a stretch of the lawn by where you start; you're put there
     const STATION = { at: [start.at[0] + 2, start.at[1] + 5], yaw: -Math.PI / 2 };
@@ -366,13 +336,15 @@ export default {
     const under = [];
     let arrivalOwn = new Set();
     // (every room is told the house and the Sorting’s password, the common rooms’ doors ask for it; and
-    // the hour, the week, the snow and what you’ve found, Hogsmeade’s rooms read them)
-    const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: (id) => (ROOMS[id] ?? LOCAL[id])?.load?.(), context: () => ({ house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out() });
+    // the hour, the week, the snow and what you’ve found, Hogsmeade’s rooms read them; and the world’s clock,
+    // the staff’s rooms read whose day has them there now: rooms/staff/shell.js)
+    const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: (id) => (ROOMS[id] ?? LOCAL[id])?.load?.(), context: () => ({ house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, clock: hours, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out(), lesson: (id, at) => classes.start(id, at), grade: (inside) => grounds.indoors?.(inside) });
     const hostEnter = rooms.enter;
     rooms.enter = (...args) => {
       if (!rooms.room) under.splice(0, under.length, ...scene.children.filter((o) => o.visible && !o.isLight && !carried.has(o) && !arrivalOwn.has(o)));
       return hostEnter(...args);
     };
+    const classes = createClassLessons({ lessons, rooms, origin: ROOM_AT, keys: KEYS.act });
     let back = null; // where you stood outside, turned to face out
     // (`from`: the door gone in by, its id, or the host's own options: where to stand, whether to walk)
     const enter = async (id, from = {}) => {
@@ -469,11 +441,17 @@ export default {
       }
     };
     // the curfew where you are, and the watchers walking their rounds in the room you’re in
+    let feasted = false; // (excused the curfew: the arrival's end, while you stay in the hall: rules/arrival.js)
+    let riding = false;
+    let lastNow = null; // (the frame's time the runtime last handed the step)
     const nightWatch = (dt) => {
       const v = night.view();
       const s = rooms.room ? rooms.walker?.state : walker.state;
       const people = night.people();
-      curfew.step(dt, { hour: hours() % 24, player: { x: v.me.x, z: v.me.z, inside: v.me.inside ?? null, cloak: cloaked, lit: Boolean(wand.state().lit), running: (s?.speed ?? 0) > RUN }, figures: people, house: school.house });
+      feasted = excused(feasted, { ended: riding && !arrival.active, room: rooms.id ?? null });
+      riding = arrival.active;
+      if (!feasted) curfew.step(dt, { hour: hours() % 24, player: { x: v.me.x, z: v.me.z, inside: v.me.inside ?? null, cloak: cloaked, lit: Boolean(wand.state().lit), running: (s?.speed ?? 0) > RUN }, figures: people, house: school.house });
+      grimoire.step(dt);
       presence.step(dt, { room: rooms.id, origin: ROOM_AT, floorAt: rooms.room?.floorAt ?? (() => 0), people, night: v.night, filch: curfew.filch });
     };
     // (time on to an hour: the Menu’s “Wait for nightfall”; the clock only ever goes forward)
@@ -513,6 +491,7 @@ export default {
       if (type === 'school' || type === 'room') dress(type === 'room');
       if (type === 'room') cardSpots.dress(rooms.room, data?.id ?? null, { house: school.house, found: school.cards });
       if (type === 'patronus') dementors.patronus();
+      grimoire.hear(type, data);
     };
 
     // the arrival (Lane D, world/arrival.js) on the grounds' lake: its sets built when it is first played, not at
@@ -524,32 +503,49 @@ export default {
       return made;
     }, rt.saves);
     const known = (at) => Boolean(at) && (PARTS.includes(at) || BEATS.some((x) => x.id === at));
-    if (known(props.at) || !arrival.save.arrived) arrival.start(known(props.at) ? props.at : null);
+    if (known(props.at) || landsInArrival(arrival.save)) arrival.start(known(props.at) ? props.at : null);
+    // you, from behind (play/you.js): kept up in a room, as the others are
+    const you = createYou({ rt, scene, camera });
+    carried.add(you.group);
+    let eyeNow = null; // what the step left the camera as, for the draw: you.frame's `on`
+    let drawDt = 0;
+    const turnView = () => tell('view', { seen: you.turn() });
     const others = createOthers({ scene, floorAt, rooms, origin: ROOM_AT, walker: () => walker.state, rider: () => broom.rider, away: () => arrival.active || quidditch.playing, keep: carried }); // (the other students online: play/others.js)
 
+    built(0.92, 'shaders');
     const world = {
       ready: rt.gfx?.compile?.(scene, camera),
       resize(w, h) {
         camera.aspect = w / Math.max(1, h);
         camera.updateProjectionMatrix();
       },
-      step(dt, input) {
-        const pressed = (name) => (KEYS[name] ?? CLOAK_KEYS[name] ?? []).some((c) => input?.pressed?.has?.(c));
+      step(dt, input, now) {
+        // (the ride's frame on the wall's time, rules/arrival.js's rideStep)
+        const wall = rideStep(dt, now, lastNow);
+        lastNow = now;
+        const pressed = (name) => (KEYS[name] ?? CLOAK_KEYS[name] ?? VIEW_KEYS[name] ?? []).some((c) => input?.pressed?.has?.(c));
+        eyeNow = null;
+        drawDt += dt;
+        if (pressed('view')) turnView();
         const awake = Boolean(input?.pressed?.size || input?.pointer?.drag);
         others.step(dt);
         // (a ride over: its sets are let go a few seconds on, arrivalLater.js)
         if (!arrival.active) arrival.idle(dt);
         // (the arrival on its rails: the grounds go on round it, the walk waits)
         if (arrival.active) {
-          arrival.step(dt, (name) => (name === 'skip' ? input?.pressed?.has?.('Enter') : pressed(name)));
-          if (!rooms.room) grounds.step(dt, { at: null, act: false, awake });
+          riding = true;
+          eyeNow = false;
+          arrival.step(wall, (name) => (name === 'skip' ? input?.pressed?.has?.('Enter') : pressed(name)));
+          if (!rooms.room) grounds.step(wall, { at: null, act: false, awake });
           return;
         }
         // (inside a room: its walk and its life; Esc is the way out, back where you came in.
         // The world’s time goes on in there: the people walk, the term counts, the curfew bites)
         if (rooms.room) {
           if (pressed('menu')) world.leave();
-          else rooms.step(dt, input, touch, pressed);
+          else classes.room(dt, input, touch, pressed, camera);
+          const rw = rooms.room && !rooms.hold ? rooms.walker : null;
+          if (rw) eyeNow = { feet: [rw.state.x, rw.world.floorAt(rw.state.x, rw.state.z), rw.state.z], yaw: rw.state.yaw, speed: rw.state.speed, world: rw.world };
           if (pressed('cloak')) wear(!cloaked);
           // (a room standing in the world, the Astronomy Tower’s top: the grounds go on round it)
           if (Array.isArray(rooms.room.origin)) grounds.step(dt, { at: null, act: false, awake });
@@ -561,6 +557,7 @@ export default {
           cardSpots.step(dt);
           return;
         }
+        classes.outside();
         if (pressed('cloak')) wear(!cloaked);
         if (pressed('menu')) tell('menu');
         // (the walls near you, and the gates as they stand this frame)
@@ -576,18 +573,23 @@ export default {
         let landedAt = null;
         // (a check’s fixed view holds the camera where it was put; the walk waits)
         if (fixed) {
+          eyeNow = false;
           camera.position.set(...fixed.at);
           camera.lookAt(...fixed.look);
-        } else if (quidditch.playing) quidditch.step(dt, input, pad);
-        else if (broom.riding) {
+        } else if (quidditch.playing) {
+          quidditch.step(dt, input, pad);
+          eyeNow = { seat: broom.seat, world: aloft };
+        } else if (broom.riding) {
           const r = broom.step(dt, input, pad);
           if (r?.landed) {
             landed(r.landed, r.yaw);
             landedAt = r.landed;
-          }
+          } else eyeNow = { seat: broom.seat, world: aloft };
         } else if (!lessons.holds) {
           if (pressed('act') && !lessonAct) go();
           walker.step(dt, input, pad);
+          const w = walker.state;
+          eyeNow = { feet: [w.x, ground.floorAt(w.x, w.z), w.z], yaw: w.yaw, speed: w.speed, world: ground };
         }
         lessons.step(dt, input, pad, { rider: broom.rider, landed: landedAt });
         said.update();
@@ -602,6 +604,7 @@ export default {
         lastY = ground.floorAt(s.x, s.z);
         const out = grounds.step(dt, { at: broom.riding ? null : [s.x, lastY, s.z], act: act && !busy, awake });
         act = false;
+        flight.step(dt, input, { busy: Boolean(fixed) || lessons.holds || quidditch.playing });
         // (the one prompt: the broom at your feet before the grounds' doors, none while you fly)
         const prompt = broom.riding ? null : nearBroom() ? { label: 'The broom', verb: 'Fly', key: 'E' } : nearBoard() ? { label: 'The notice board', verb: 'Read', key: 'E' } : nearRoad() ? road.door : out.prompt ? { label: out.prompt.name, verb: out.prompt.verb, key: out.prompt.key } : null;
         if ((prompt?.label ?? null) !== (shown?.label ?? null) || (prompt?.verb ?? null) !== (shown?.verb ?? null)) {
@@ -614,9 +617,13 @@ export default {
       },
       draw(f) {
         const r = f?.renderer ?? renderer;
+        // (the picture from behind you, the play left at your eye: play/you.js)
+        const back = you.frame(drawDt, eyeNow);
+        drawDt = 0;
         if (!rooms.room || Array.isArray(rooms.room.origin)) grounds.beforeDraw(r);
         if (post) post.render();
         else r?.render(scene, camera);
+        back();
       },
       wants: () => true,
       scene,
@@ -633,7 +640,11 @@ export default {
         const was = held ?? [];
         held = null;
         for (const [type, data] of was) rt.events?.emit?.(type, data);
+        // (the page shows its HUD from here, the ride's or the grounds', never the one and then the other)
+        rt.events?.emit?.('heard', {});
       },
+      // V's turn, for the Menu's item: behind you, or your own eyes ('view' says which)
+      turnView,
       // the prompt's own button (a room's door while you're in one), and the touch stick
       go: () => (rooms.room ? rooms.act() : go()),
       // a word typed into the HUD's card: a password, a riddle's answer
@@ -658,6 +669,7 @@ export default {
       out: () => leave(),
       rooms,
       wand,
+      grimoire,
       online: (get) => others.online(get), // (the page's room of the other students: HogwartsWorld.jsx)
       // the Marauder’s Map’s view of everyone (hud/MaraudersMap.jsx reads it every frame)
       map: () => night.view(),
@@ -676,6 +688,9 @@ export default {
         else if (name in touch) touch[name] = down;
       },
       fly,
+      // (B, the Menu's Fly and the touch button: your broom called, or on it, down gently)
+      summon: () => flight.summon(),
+      flight,
       practice: () => {
         if (!broom.riding) fly();
         quidditch.start({ practice: true });
@@ -700,11 +715,14 @@ export default {
         dementors.dispose();
         presence.dispose();
         others.dispose();
+        you.dispose();
         cardSpots.dispose();
+        grimoire.dispose();
         wand.dispose();
         quidditch.dispose();
         lessons.dispose();
         broom.dispose();
+        flight.dispose();
         air.dispose();
         grounds.dispose();
         post?.dispose?.();
@@ -786,6 +804,7 @@ export default {
         },
         hear: (type, data) => tell(type, data),
         fly: () => world.fly(),
+        air: () => flight.state(),
         practice: () => world.practice(),
         match: (n) => world.match(n),
         lesson: (id) => world.lesson(id),

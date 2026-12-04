@@ -21,6 +21,8 @@ vi.mock('../components/expanse/flight/FlightHud', () => ({
   },
 }));
 vi.mock('../components/universe/online/useOnline', () => ({ useOnline: () => null, useInWorld: () => {} }));
+// (the landed world's harvest: the wallet and the market it reads aren't this test's)
+vi.mock('../components/universe/places/useGroundHarvest', () => ({ useGroundHarvest: () => ({ can: false, reap: () => null }) }));
 // (there's no window in Node; the hooks the page asks, kept to look at)
 const hooks = vi.hoisted(() => ({ useMediaQuery: vi.fn(() => false), useReducedMotion: vi.fn(() => false) }));
 vi.mock('../lib/hooks', () => ({ useDocumentTitle: () => {}, ...hooks }));

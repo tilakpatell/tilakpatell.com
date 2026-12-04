@@ -1,4 +1,5 @@
-// What pulls the ship each frame, drawn: the Maw's gravity (maw.js) and the
+// What pulls the ship each frame, drawn: the Maw's gravity (maw.js), a
+// generated black hole's by the same rules (`wells`), and the
 // two great portals' pulls (pull.js: the Maelstrom's tractor beam, the Curve
 // Rift's grab). The scene hands it the stepped ship and takes back where
 // it's been pulled to; this draws the beam (a pale cone from the gate to the
@@ -7,9 +8,12 @@
 // scene's 'portal', the page's jump into /galaxy); into the Rift, the Rick
 // portal's crossing (the scene's cross, then portalThrough).
 //
-// createPulls(parent, { model() (the ship's: its pivot squashed), note(text), emit(event), through(portalId), reduced, tide(ship) })
-//   → { step(ship, { boost, dt, now, off }) → ship (and drawn), k (the Maw's pull, else the tide's, 0 … 1), maw (its pullAt
-//       there, held or not), state (pull.js's), dispose() }
+// createPulls(parent, { model() (the ship's: its pivot squashed), note(text), emit(event), through(portalId), reduced, tide(ship), wells() })
+//   → { step(ship, { boost, dt, now, off }) → ship (and drawn), k (a black hole's pull, else the tide's, 0 … 1), maw (the
+//       pullAt there of the black hole that has it, the Maw or a well, held or not: its `well` says whose), state
+//       (pull.js's), dispose() }
+//   wells() → [well]: the black holes out in the generated universe near enough to pull (maw.js's wellOf: the scene's,
+//     of those drawn near), asked where the Maw's pull isn't; the hardest of them has the ship
 //   off: nothing pulls (held at a pose, on foot, mid-jump, crossing)
 //   tide(ship) → { v, k } | null: an event's pull (a black hole's tide, events/playSweeps.js), asked only where the Maw's
 //     isn't (its own reach: the tide is none there), and moving the ship as the Maw's does
@@ -20,7 +24,9 @@ import { PULLS, PULL_WORDS, freshPull, pullStep, squashOf } from './pull';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-export function createPulls(parent, { model = () => null, note = () => {}, emit = () => {}, through = () => {}, reduced = false, tide = () => null } = {}) {
+const NONE = [];
+
+export function createPulls(parent, { model = () => null, note = () => {}, emit = () => {}, through = () => {}, reduced = false, tide = () => null, wells = () => NONE } = {}) {
   let st = freshPull();
   let k = 0;
   let maw = null; // (maw.js's pullAt where the ship is: { k, v }, or null)
@@ -38,14 +44,23 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
 
   const step = (ship, { boost = false, dt = 1 / 60, now = 0, off = false } = {}) => {
     // the Maw's gravity: drawn in, and carried round with its disk
-    const g = ship ? pullAt(ship.x, ship.y, ship.z) : null;
+    let g = ship ? pullAt(ship.x, ship.y, ship.z) : null;
+    if (ship && !g)
+      for (const w of wells()) {
+        const p = pullAt(ship.x, ship.y, ship.z, w);
+        if (p && (!g || p.k > g.k)) g = p;
+      }
     maw = g;
     if (!ship || off) {
+      // The ship may reappear in another sector. Leave the old gate and its
+      // effects here, keeping any cooldown earned by breaking free.
+      if (st.phase !== 'free') st = { ...freshPull(), restUntil: st.restUntil };
+      last = null;
       k = 0;
       draw(model());
       return ship;
     }
-    const w = g ?? tide(ship); // (the Maw's, else an event's tide)
+    const w = g ?? tide(ship); // (a black hole's, else an event's tide)
     k = w?.k ?? 0;
     let s = w ? { ...ship, x: ship.x + w.v[0] * dt, y: ship.y + w.v[1] * dt, z: ship.z + w.v[2] * dt } : ship;
     const r = pullStep(st, s, { boost, dt, now });

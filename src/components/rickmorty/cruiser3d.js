@@ -20,56 +20,29 @@ import { inkHull } from '../../lib/three/ink';
 import { dress } from './wardrobe/wear';
 import { pixelRatio } from '../../lib/device';
 import { precompile, quiet, releaseContext } from '../../lib/three/renderer';
-import { GLASS, SPAN, buildCruiserWith } from './cruiser3dCore';
+import { SPAN, buildCruiserWith } from './cruiser3dCore';
+import { glassDome } from './cruiserGlass';
 
 export { CANS, CREW, GLASS, TALL, crewLife } from './cruiser3dCore';
+export { glassDome };
 
-// The saucer's dome as glass: everything above the rim (GLASS of the way up
-// each mesh, in its own units) see-through face-on and thicker towards its
-// edges, so it reads as a bubble with the crew in it. Each mesh gets its own
-// copy of its material (in userData.glass, to dispose); returns the rim's
-// height in the meshes' units.
-export function glassDome(body) {
-  let glassY = null;
-  body.traverse((o) => {
-    if (!o.isMesh) return;
-    o.geometry.computeBoundingBox();
-    const { min, max } = o.geometry.boundingBox;
-    glassY = min.y + (max.y - min.y) * GLASS;
-    const m = o.material.clone();
-    m.transparent = true;
-    // (on top of what its material already does to its shaders: its rim of light)
-    const before = o.material.onBeforeCompile;
-    const key = o.material.customProgramCacheKey;
-    m.onBeforeCompile = (s, r) => {
-      before?.call(m, s, r);
-      s.vertexShader = s.vertexShader.replace('void main() {', 'varying float vGlassY;\nvoid main() {\nvGlassY = position.y;');
-      // see-through face on, thicker towards its edges, so it reads as a bubble
-      s.fragmentShader = s.fragmentShader
-        .replace('void main() {', 'varying float vGlassY;\nvoid main() {\nfloat glass = 0.0;')
-        .replace(
-          '#include <map_fragment>',
-          `#include <map_fragment>
-          glass = smoothstep(${glassY.toFixed(5)} - 0.004, ${glassY.toFixed(5)} + 0.004, vGlassY);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.95, 0.96), glass * 0.6);`,
-        )
-        .replace(
-          '#include <normal_fragment_maps>',
-          `#include <normal_fragment_maps>
-          {
-            float rim = 1.0 - abs(normal.z);
-            diffuseColor.a *= mix(1.0, 0.16 + 0.6 * rim * rim, glass);
-          }`,
-        );
-    };
-    m.customProgramCacheKey = () => `${key.call(o.material)}|glass-${glassY}`;
-    o.material = m;
-    o.userData.glass = m;
-  });
-  return glassY;
+// The hull's light when it's drawn big (cruiser3dCore's `fine`): three steps
+// of it and not the cast's one, so a white saucer has a form under a
+// coloured sun. Its own copy of the hull's paint takes them (glassDome's).
+let steps = null;
+function fineLight(paint) {
+  if (!('gradientMap' in paint)) return;
+  if (!steps) {
+    steps = new THREE.DataTexture(new Uint8Array([132, 132, 132, 255, 205, 205, 205, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
+    steps.minFilter = steps.magFilter = THREE.NearestFilter;
+    steps.generateMipmaps = false;
+    steps.needsUpdate = true;
+  }
+  paint.gradientMap = steps;
+  paint.needsUpdate = true;
 }
 
-export const buildCruiser = buildCruiserWith({ createMeshyCast, inkHull, glassDome, dress });
+export const buildCruiser = buildCruiserWith({ createMeshyCast, inkHull, glassDome, dress, fineLight });
 
 export async function createCruiser3D(canvas) {
   let renderer;

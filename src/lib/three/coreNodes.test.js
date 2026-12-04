@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import * as GPU from 'three/webgpu';
 import * as glsl from './core';
 import * as nodes from './coreNodes';
+import { vec3 } from 'three/tsl';
 
 const tex = () => new THREE.DataTexture(new Uint8Array([200, 180, 160, 255]), 1, 1);
 const plain = (v) => (v?.toArray ? v.toArray() : v);
@@ -33,6 +34,41 @@ describe('coreNodes, the twin of core', () => {
     expect(nodes.wear(own, scan)).toBe(own);
     expect(own.userData.core.uCoreScale.value).toBe(0.5);
     expect(nodes.wear(new GPU.MeshBasicNodeMaterial(), scan).userData.core).toBeUndefined();
+  });
+
+  it('reads a scan once a pixel with `single`, three times without; its program keyed apart', () => {
+    const quiet = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const reads = (opts) => {
+      const m = new GPU.MeshStandardNodeMaterial();
+      // (what three's own setup would return, so the hooks can be run here without a renderer)
+      m.setupDiffuseColor = () => null;
+      m.setupNormal = () => vec3(0, 0, 1);
+      nodes.wear(m, { map: tex(), normalMap: tex() }, opts);
+      const n = { colour: 0, relief: 0 };
+      for (const [k, what] of [['uCoreMap', 'colour'], ['uCoreNormal', 'relief']]) {
+        const u = m.userData.core[k];
+        const sample = u.sample.bind(u);
+        u.sample = (...a) => (n[what]++, sample(...a));
+      }
+      m.setupDiffuseColor({});
+      m.setupNormal({});
+      return { ...n, key: m.customProgramCacheKey() };
+    };
+    const three = reads({});
+    const one = reads({ single: true });
+    const scattered = reads({ scatter: true });
+    const scatteredOne = reads({ single: true, scatter: true });
+    quiet.mockRestore();
+    // (`scatter`: two shifted reads a plane, blended, so a long wall’s repeat is broken; keyed apart, off by default)
+    expect([scattered.colour, scattered.relief]).toEqual([6, 6]);
+    expect([scatteredOne.colour, scatteredOne.relief]).toEqual([2, 2]);
+    expect(scattered.key).toMatch(/\|core:n:r:[\d,]+\|core:normal:r$/);
+    expect(scatteredOne.key).toMatch(/\|core:n:1:r:[\d,]+\|core:normal:1:r$/);
+    expect([three.colour, three.relief]).toEqual([3, 3]);
+    expect([one.colour, one.relief]).toEqual([1, 1]);
+    // (off by default, its key as it always was, so every other world's program is the one it had)
+    expect(three.key).toMatch(/\|core:n:[\d,]+\|core:normal$/);
+    expect(one.key).toMatch(/\|core:n:1:[\d,]+\|core:normal:1$/);
   });
 
   it('dresses a world’s materials as core does, on stand-ins with `keep`', async () => {

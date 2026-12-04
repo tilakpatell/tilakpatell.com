@@ -1,8 +1,8 @@
 // The runtime’s quality level (runtime/quality.js, through the world’s
 // lowerQuality) as the universe map draws it. Each of lib/three/pace’s steps
 // is a little softer through the post (its sharpness, over a canvas that
-// keeps its size: module.js’s `sharpness: 'own'`), the aberration and the
-// soft edge gone from step 3 (post.js’s setLevel), the blasts as pops from
+// keeps its size: module.js’s `sharpness: 'own'`), the aberration gone from
+// step 3 (post.js’s setLevel), the blasts as pops from
 // step 2 or on a low tier, the rocks’ relief flat from step 3 and the
 // planets’ detail by the step (planets.js’s setLevel): what the map’s own
 // pace did before the runtime’s took over. One past the steps is the floor

@@ -1,0 +1,162 @@
+import * as THREE from 'three';
+import { describe, expect, it, vi } from 'vitest';
+import { traitsOf } from '../gen/catalogue';
+import { planetLook, rogueLookRow, rogueTypeOf } from '../../../lib/space/planetLook';
+import { ROGUE_LIGHT, createRogues, rogueOf } from './rogues';
+
+const row = (id, seed, size = 40) => ({ id, kind: 'rogue', name: id, seed, size });
+const entry = (r, at) => ({ id: r.id, kind: 'rogue', at, size: r.size, row: r });
+const A = row('E:3,0:w4001', 11n);
+const B = row('E:3,0:w4002', 12n, 60);
+const C = row('E:3,0:w4003', 13n);
+const WONDER = { id: 'E:3,0:w2', kind: 'rogue', seed: 99n, at: [0, 0, 0], size: 50 };
+
+const fakeMake = () => {
+  const made = [];
+  const make = (look, opts) => {
+    const b = { look, opts, group: new THREE.Group(), suns: null, update: vi.fn(), setDetail: vi.fn(), dispose: vi.fn() };
+    b.setSuns = (list) => (b.suns = list.map((x) => ({ dir: x.dir.clone(), color: x.color.clone() })));
+    made.push(b);
+    return b;
+  };
+  return { made, make };
+};
+const camera = new THREE.PerspectiveCamera();
+
+describe('what a rogue world is made from', () => {
+  it('reads a lattice row: its type its traits’, its context the landing’s', () => {
+    const r = rogueOf(entry(A, [0, 0, 0]));
+    const type = traitsOf(A).type ?? 'rock';
+    expect(r).toEqual({ thing: A, type, of: { id: A.id, row: A, rogue: true, type } });
+  });
+
+  it('reads a wonder’s: its type from its seed, and no landing', () => {
+    const r = rogueOf({ id: WONDER.id, kind: 'rogue', at: WONDER.at, size: WONDER.size, wonder: WONDER });
+    expect(r).toEqual({ thing: { id: WONDER.id, seed: WONDER.seed, size: WONDER.size }, type: rogueTypeOf(WONDER.seed), of: null });
+  });
+
+  it('makes nothing of a row with no seed', () => {
+    expect(rogueOf({ id: 'x', kind: 'rogue', at: [0, 0, 0], size: 5 })).toBeNull();
+    expect(rogueOf(null)).toBeNull();
+  });
+});
+
+describe('rogue worlds, near', () => {
+  it('builds the nearest as bodies in their own looks, the rest plain balls in their colours', () => {
+    const group = new THREE.Group();
+    const { made, make } = fakeMake();
+    const rogues = createRogues(group, { make, most: 2, tier: 'high' });
+    rogues.update([entry(A, [100, 0, 0]), entry(B, [0, 200, 0]), entry(C, [0, 0, 300])], camera, 1_800_000_000, 5);
+    expect(made).toHaveLength(2);
+    expect(rogues.built()).toEqual([A.id, B.id]);
+    const typeA = traitsOf(A).type ?? 'rock';
+    expect(made[0].look).toEqual(planetLook(rogueLookRow(A, typeA)));
+    expect(made[0].opts).toEqual({ r: A.size, tier: 'high', of: { id: A.id, row: A, rogue: true, type: typeA } });
+    expect(made[1].opts.r).toBe(B.size);
+    expect(made[0].group.name).toBe(`rogue:${A.id}`);
+    expect(made[0].group.position.toArray()).toEqual([100, 0, 0]);
+    expect(made[0].group.visible).toBe(true);
+    expect(made[0].update).toHaveBeenCalledWith(5, camera, 0);
+    // (the third: a stand-in, one instanced draw, in its look's colour)
+    const balls = group.getObjectByName('things:rogue');
+    expect(balls.isInstancedMesh).toBe(true);
+    expect(balls.count).toBe(1);
+    expect(balls.visible).toBe(true);
+    const c = new THREE.Color();
+    balls.getColorAt(0, c);
+    const want = new THREE.Color(planetLook(rogueLookRow(C, traitsOf(C).type ?? 'rock')).swatch);
+    expect(c.getHexString()).toBe(want.getHexString());
+    const m = new THREE.Matrix4();
+    balls.getMatrixAt(0, m);
+    expect(new THREE.Vector3().setFromMatrixPosition(m).toArray()).toEqual([0, 0, 300]);
+    expect(m.getMaxScaleOnAxis()).toBeCloseTo(C.size * 2); // (a ball half a unit in radius: the body's own radius, its size)
+  });
+
+  it('draws no stand-in when every rogue near is a body', () => {
+    const group = new THREE.Group();
+    const { make } = fakeMake();
+    const rogues = createRogues(group, { make, most: 2 });
+    rogues.update([entry(A, [1, 2, 3])], camera, 0);
+    expect(group.getObjectByName('things:rogue')).toBeUndefined();
+    expect(group.children).toHaveLength(1);
+  });
+
+  it('keeps a body hidden, a ball in its place, until it is readied', async () => {
+    const group = new THREE.Group();
+    const { made, make } = fakeMake();
+    let ready;
+    let ballsReady;
+    const prepare = vi.fn((o) => new Promise((r) => (o.isInstancedMesh ? (ballsReady = r) : (ready = r))));
+    const rogues = createRogues(group, { make, prepare, most: 1 });
+    rogues.update([entry(A, [0, 0, 0])], camera, 0);
+    expect(made[0].group.visible).toBe(false);
+    expect(group.getObjectByName('things:rogue').count).toBe(1);
+    // (the ball itself waits for its own shader: no frame compiles one)
+    expect(group.getObjectByName('things:rogue').visible).toBe(false);
+    ballsReady();
+    await Promise.resolve();
+    rogues.update([entry(A, [0, 0, 0])], camera, 0.5);
+    expect(group.getObjectByName('things:rogue').visible).toBe(true);
+    ready();
+    await Promise.resolve();
+    await Promise.resolve();
+    rogues.update([entry(A, [0, 0, 0])], camera, 1);
+    expect(made[0].group.visible).toBe(true);
+    expect(group.getObjectByName('things:rogue').count).toBe(0);
+    expect(group.getObjectByName('things:rogue').visible).toBe(false);
+  });
+
+  it('lights it from the star that lights the most of it, dimly, and from home with none', () => {
+    const group = new THREE.Group();
+    const { made, make } = fakeMake();
+    const star = { at: [0, 0, 1000], colour: '#ff0000', strength: 5 };
+    const rogues = createRogues(group, { make, most: 2, starFor: (at) => (at[0] === 0 ? star : null) });
+    rogues.update([entry(A, [0, 0, 0]), entry(B, [500, 0, 0])], camera, 0);
+    expect(made[0].suns[0].dir.toArray()).toEqual([0, 0, 1]);
+    expect(made[0].suns[0].color.r).toBeCloseTo(ROGUE_LIGHT.most * 1.25);
+    expect(made[0].suns[0].color.g).toBe(0);
+    // (no star in reach: the least, from the way home lies)
+    expect(made[1].suns[0].dir.toArray()).toEqual([-1, 0, 0]);
+    expect(made[1].suns[0].color.r).toBeCloseTo(ROGUE_LIGHT.least * 1.25);
+    expect(ROGUE_LIGHT.least).toBeLessThan(ROGUE_LIGHT.most);
+    expect(ROGUE_LIGHT.most).toBeLessThan(1);
+  });
+
+  it('draws less of each as the pace steps down', () => {
+    const group = new THREE.Group();
+    const { made, make } = fakeMake();
+    let step = 0;
+    const rogues = createRogues(group, { make, step: () => step });
+    rogues.update([entry(A, [0, 0, 0])], camera, 0);
+    expect(made[0].setDetail).toHaveBeenLastCalledWith(1);
+    step = 2;
+    rogues.update([entry(A, [0, 0, 0])], camera, 0);
+    expect(made[0].setDetail).toHaveBeenLastCalledWith(0.5);
+  });
+
+  it('wears a wonder’s rogue in its look and hands it to no landing', () => {
+    const group = new THREE.Group();
+    const { made, make } = fakeMake();
+    createRogues(group, { make }).update([{ id: WONDER.id, kind: 'rogue', at: [0, 0, 0], size: WONDER.size, wonder: WONDER }], camera, 0);
+    expect(made[0].look).toEqual(planetLook(rogueLookRow({ id: WONDER.id, seed: WONDER.seed, size: WONDER.size }, rogueTypeOf(WONDER.seed))));
+    expect('of' in made[0].opts).toBe(false);
+  });
+
+  it('lets go a body left behind, and everything at the end', () => {
+    const group = new THREE.Group();
+    const { made, make } = fakeMake();
+    const rogues = createRogues(group, { make, most: 1 });
+    rogues.update([entry(A, [0, 0, 0]), entry(B, [9, 9, 9])], camera, 0);
+    rogues.update([entry(B, [9, 9, 9])], camera, 1);
+    expect(made[0].dispose).toHaveBeenCalledTimes(1);
+    expect(made[0].group.parent).toBeNull();
+    expect(rogues.built()).toEqual([B.id]);
+    const balls = group.getObjectByName('things:rogue');
+    const gone = vi.spyOn(balls.material, 'dispose');
+    rogues.dispose();
+    expect(made[1].dispose).toHaveBeenCalledTimes(1);
+    expect(gone).toHaveBeenCalledTimes(1);
+    expect(group.children).toHaveLength(0);
+    expect(rogues.built()).toEqual([]);
+  });
+});

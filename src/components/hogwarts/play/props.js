@@ -202,6 +202,18 @@ function shaftParts() {
   ];
 }
 
+// a first-year’s school hat, blown off: a soft point leaning over a wide brim (play/air.js’s finds)
+function hat(house) {
+  const cone = new THREE.ConeGeometry(0.2, 0.46, 12, 4, true).translate(0, 0.25, 0);
+  const pos = cone.attributes.position;
+  // (the point flops over a little, the higher the more)
+  for (let i = 0; i < pos.count; i++) {
+    const k = Math.max(0, pos.getY(i) - 0.1) / 0.38;
+    pos.setX(i, pos.getX(i) + k * k * 0.12);
+  }
+  return mesh(merged([[cone, '#1d1b22'], [new THREE.CylinderGeometry(0.36, 0.38, 0.025, 16).translate(0, 0.02, 0), '#1d1b22'], [new THREE.CylinderGeometry(0.205, 0.205, 0.05, 12, 1, true).translate(0, 0.06, 0), '#5a4a3a']]), house);
+}
+
 function broom(house) {
   // the shaft along +z (its handle forward), the twigs bound at the tail
   return mesh(merged([...shaftParts(), ...twigBundle()]), house);
@@ -397,6 +409,7 @@ export const PROPS = {
   brazier: { glb: null, make: brazier },
   chest: { glb: null, make: chest },
   broom: { glb: null, make: broom }, // (models/hogwarts/props/broom.glb)
+  hat: { glb: null, make: hat }, // a first-year’s hat the wind took (play/air.js)
   snitch: { glb: null, make: snitch }, // (models/hogwarts/props/snitch.glb)
   quaffle: { glb: null, make: (h) => ball(h, 0.16, '#8a2a22') }, // (models/hogwarts/props/quaffle.glb)
   bludger: { glb: null, make: (h) => ball(h, 0.13, '#1c1c1e') }, // (models/hogwarts/props/bludger.glb)

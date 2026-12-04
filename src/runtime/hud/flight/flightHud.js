@@ -184,6 +184,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
         flag(e.reticle, 'data-hot', reticle.hot);
         flag(e.reticle, 'data-hit', reticle.hit);
         flag(e.reticle, 'data-kill', reticle.kill);
+        flag(e.reticle, 'data-crit', reticle.crit);
       }
     }
     if (e.lock) {

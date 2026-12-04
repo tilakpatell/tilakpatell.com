@@ -6,7 +6,8 @@
 
 /* while a ship flies (useFlightMode): the site's nav is put away, its pages
    on the Site tab; what sat under it moves up to the menu chip's line; the
-   Multiplayer pill goes (its card and its feed stay: Settings opens it) */
+   Multiplayer pill goes (the Online tab has all of it; its feed stays, and
+   its card for a click on a pilot's tag) */
 html[data-flight] { --nav-h: 56px; }
 html[data-flight] .site-nav { visibility: hidden; transform: translateY(calc(-100% - 16px)); }
 html[data-flight] .universe-online-pill { display: none; }
@@ -26,6 +27,15 @@ html[data-flight] .guide-btn { display: none; }
 html[data-flight] .tour-offer { display: none; }
 /* (the guide's corner sits over the menu's tabs on a phone, and the tour's offer over its foot: put away while it's open, the Help tab has both) */
 body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
+/* the camera's line at the foot, with no ship (LookPrompt.jsx): the kit's
+   prompt in the house glass, centred at the foot where a flight's strip
+   sits; its line over the pills on glass too, never bare over the 3D */
+.fm-look { position: fixed; inset: auto 0 0; z-index: var(--z-float); display: flex; justify-content: center; padding: 0 16px calc(env(safe-area-inset-bottom, 0px) + 28px); pointer-events: none; }
+.fm-look :is(.hud-prompt, .hud-prompt-sub) { pointer-events: auto; }
+.fm-look .hud-prompt-sub { padding: 0.4rem 0.85rem; border-radius: 999px; background: var(--hud-glass); color: var(--hud-ink); }
+.fm-look .hud-prompt:hover, .fm-look .hud-prompt:focus-visible { border-color: var(--hud-accent); }
+/* (put away while the menu's open: it has all of it) */
+body:has(.hud-pause) .fm-look { display: none; }
 /* with a mouse, Rick's portal gun is its key (P, on the Help tab) and the
    guide's corner its key (?, and Help's button); a touch screen keeps both */
 @media (pointer: fine) {
@@ -41,6 +51,10 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
   --engine: var(--pause-accent);
   --border: var(--pause-line);
 }
+/* (and off on everything in it: a `font` shorthand puts ligatures back on, and
+   a button so set lost the “ffl” of “Go offline”. Important, since any rule
+   with the shorthand would otherwise win it back) */
+.fm * { font-variant-ligatures: none !important; }
 
 /* the head: the crew, the money, the level, who's online */
 .fm-crew { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
@@ -48,14 +62,20 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 .fm-face { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--pause-bg); background: var(--pause-slot); }
 .fm-face + .fm-face { margin-left: -10px; }
 .fm-crew-ship { margin: 0; font: 700 1.05rem/1.15 var(--pause-display); color: var(--pause-ink); }
-.fm-head-stats { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem 1.2rem; margin: 0; color: var(--pause-muted); font: 500 0.82rem/1.2 var(--pause-num); font-variant-numeric: tabular-nums; }
+.fm-head-stats { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0.35rem 1.2rem; margin: 0; color: var(--pause-muted); font: 500 0.82rem/1.2 var(--pause-num); font-variant-numeric: tabular-nums; }
 .fm-head-stats b { color: var(--pause-ink); font-weight: 600; }
 
 /* what the world behind the menu is doing: stopped for you (offline), or flying on with the others in it (online) */
-.fm-state { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.55rem; border: 1px solid var(--pause-line); border-radius: 999px; color: var(--pause-ink); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
-.fm-state::before { content: ''; width: 7px; height: 7px; border-radius: 1px; background: var(--pause-muted); }
+.fm-state { padding: 0.2rem 0.55rem; border: 1px solid var(--pause-line); border-radius: 999px; color: var(--pause-ink); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.fm-state::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-inline-end: 0.4rem; vertical-align: 0.05em; border-radius: 1px; background: var(--pause-muted); }
 .fm-state[data-live] { border-color: color-mix(in srgb, var(--hud-good, #7cff8a) 55%, transparent); }
 .fm-state[data-live]::before { border-radius: 50%; background: var(--hud-good, #7cff8a); }
+
+@media (max-width: 640px) and (orientation: portrait) {
+  .fm .hud-pause-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .fm-head-stats { justify-content: flex-start; column-gap: 0.75rem; }
+  .fm-head-stats:empty { display: none; }
+}
 
 /* the parts every tab uses */
 .fm-h { margin: 0 0 0.65rem; color: var(--pause-muted); font: 700 0.74rem/1.2 var(--pause-display); letter-spacing: 0.14em; text-transform: uppercase; }
@@ -98,28 +118,36 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 .fm-slot {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   justify-items: center;
-  gap: 0.4rem;
   width: 90px;
   height: 90px;
-  padding: 0.55rem 0.3rem 0.45rem;
+  padding: 0.4rem 0.3rem;
   border: 1px solid var(--pause-line);
   border-radius: var(--pause-slot-radius);
   background: var(--pause-slot);
   color: var(--pause-ink);
-  font: inherit;
+  font: 600 0.72rem/1.15 var(--pause-body);
   cursor: pointer;
 }
 .fm-slot[data-empty] { cursor: default; }
 .fm-slot[aria-pressed='true'] { border-color: var(--pause-accent); box-shadow: inset 0 0 0 1px var(--pause-accent); }
 .fm-slot-icon { width: 30px; height: 30px; color: var(--pause-accent); }
-.fm-slot-name { max-width: 82px; overflow: hidden; font: 600 0.72rem/1.15 var(--pause-body); text-align: center; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fm-slot-name { max-width: 100%; overflow: hidden; text-align: center; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .fm-slot[data-empty] .fm-slot-name { color: var(--pause-muted); font-weight: 500; }
 .fm-tier { display: flex; gap: 2px; }
 .fm-tier > i { width: 9px; height: 3px; border-radius: 1px; background: var(--pause-line); }
 .fm-tier > i[data-on] { background: var(--pause-accent); }
 .fm-slot-key { position: absolute; left: 6px; top: 5px; color: var(--pause-muted); font: 600 0.7rem/1 var(--pause-num); }
+
+/* Ship, with no ship: the four to fly, as cards (ShipTab.jsx's Pick) */
+.fm-pick { display: grid; gap: 1.2rem; }
+.fm-pick-ships { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.8rem; }
+.fm-pick-ship { display: grid; justify-items: start; align-content: start; gap: 0.15rem; padding: 0.8rem 0.95rem 1rem; }
+.fm-pick-ship .fm-portrait { max-width: 100%; margin: 0 0 0.4rem; }
+.fm-pick-name { color: var(--pause-ink); font: 700 1.05rem/1.15 var(--pause-display); }
+.fm-pick-ship:disabled { cursor: default; color: var(--pause-muted); }
 
 /* Ship */
 .fm-ship { display: grid; grid-template-columns: minmax(220px, 260px) minmax(0, 1fr) minmax(220px, 280px); gap: 1.6rem; }
@@ -132,6 +160,9 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 .fm-slots { display: grid; align-content: start; gap: 1.05rem; min-width: 0; }
 .fm-slot-row .fm-h { margin-bottom: 0.5rem; }
 .fm-slot-line { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+/* Keep the icon and first label line level across the row, including slots without a tier. */
+.fm-slot-line .fm-slot { grid-template-rows: 30px 2lh 3px; row-gap: 0.25rem; }
+.fm-slot-line .fm-slot-name { align-self: start; }
 .fm-detail { display: grid; align-content: start; gap: 0.35rem; padding-left: 1.4rem; border-left: 1px solid var(--pause-line); }
 .fm-detail-icon { width: 46px; height: 46px; color: var(--pause-accent); }
 .fm-detail-title { font-size: 1.3rem; }
@@ -152,6 +183,23 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
    body's, the chart to the frame's edges and its own panels scrolling in themselves */
 .fm .hud-pause-body:has(> .navmap) { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 0; overflow: hidden; }
 .fm-map-wait { margin: 0; padding: 2rem var(--pause-gutter); }
+/* The Map tab on a laptop's screen: the chart wants the height, and at 1280 by 600 it had a 370 px strip of it.
+   Under 860 px of window the head (the crew, the money, who's online: every other tab still has it) folds away for
+   this tab, and under 700 the foot too, its way back then the corner's cross, as a phone has it (pause.css). The
+   frame keeps its place and its size: only what's in it gives way. */
+/* (and a dress's stencil on the plate, the Falcon's and the RV's words, isn't drawn over the chart: the map is a screen in the plate) */
+.fm:is([data-dress='falcon'], [data-dress='rv']) .hud-pause-panel:has(> .hud-pause-view > .hud-pause-body > .navmap)::after { content: none; }
+@media (min-width: 821px) and (min-height: 521px) and (max-height: 860px) {
+  .fm .hud-pause-panel:has(> .hud-pause-view > .hud-pause-body > .navmap) { grid-template-rows: minmax(0, 1fr) auto; }
+  .fm .hud-pause-panel:has(> .hud-pause-view > .hud-pause-body > .navmap) > .hud-pause-head { display: none; }
+}
+@media (min-width: 821px) and (min-height: 521px) and (max-height: 700px) {
+  .fm .hud-pause-panel:has(> .hud-pause-view > .hud-pause-body > .navmap) { grid-template-rows: minmax(0, 1fr); }
+  .fm .hud-pause-panel:has(> .hud-pause-view > .hud-pause-body > .navmap) > .hud-pause-foot { display: none; }
+  .fm .hud-pause-panel:has(> .hud-pause-view > .hud-pause-body > .navmap) > .hud-pause-close { position: absolute; z-index: 2; top: 0.7rem; right: 0.8rem; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--pause-line); border-radius: var(--pause-radius); background: var(--pause-bg); color: var(--pause-ink); cursor: pointer; }
+  .fm .hud-pause-panel:has(> .hud-pause-view > .hud-pause-body > .navmap) > .hud-pause-close:hover { border-color: var(--pause-accent); }
+  .fm .hud-pause-panel:has(> .hud-pause-view > .hud-pause-body > .navmap) > .hud-pause-close:focus-visible { outline: 2px solid var(--pause-accent); outline-offset: 2px; }
+}
 
 /* Cargo */
 .fm-cargo { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 2rem; }
@@ -160,7 +208,8 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 .fm-stats div { display: grid; gap: 0.15rem; }
 .fm-stats dt { color: var(--pause-muted); font-size: 0.78rem; }
 .fm-stats dd { margin: 0; color: var(--pause-ink); font: 600 1rem/1.1 var(--pause-num); font-variant-numeric: tabular-nums; }
-.fm-hold-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.fm-hold-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 1rem; margin-bottom: 0.65rem; }
+.fm-hold-head .fm-h { margin: 0; }
 .fm-hold-head .fm-muted { font: 500 0.8rem/1 var(--pause-num); }
 .fm-hold-grid { display: grid; grid-template-columns: repeat(auto-fill, 90px); gap: 0.6rem; }
 .fm-hold-grid .fm-slot { cursor: default; }
@@ -174,8 +223,58 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 .fm-set { display: grid; align-content: start; gap: 0.7rem; }
 .fm-set > .fm-h { margin: 0; }
 .fm-set .fm-btn { justify-self: start; }
+.fm-set-graphics .universe-seg { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.fm-set-graphics .universe-seg button { min-height: 36px; }
+@media (pointer: coarse) {
+  .fm-set-graphics .universe-seg button { min-height: 44px; }
+}
 .fm-toggle { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 36px; font-size: 0.92rem; }
 .fm-toggle input { accent-color: var(--pause-accent); width: 18px; height: 18px; }
+
+/* Online: multiplayer (OnlineTab.jsx). The way in, or who's there: the list
+   on the wide side, in the corner card's own rows (online/online.css) set in
+   the dress's ink and slot, and you, your party and this browser beside it */
+.fm-online { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 2rem; align-items: start; }
+.fm-online[data-off] { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.fm-online-side { display: grid; align-content: start; gap: 1.6rem; }
+.fm-field { display: grid; gap: 0.35rem; max-width: 22rem; font-size: 0.82rem; }
+.fm-input { min-height: 40px; padding: 0 0.75rem; border: 1px solid var(--pause-line); border-radius: var(--pause-radius); background: var(--pause-slot); color: var(--pause-ink); font: 500 1rem/1.2 var(--pause-body); }
+.fm-input:focus-visible { outline: 2px solid var(--pause-accent); outline-offset: 1px; }
+.fm-fine { margin: 0; max-width: 62ch; color: var(--pause-muted); font-size: 0.8rem; line-height: 1.5; }
+.fm-online-gets { display: grid; gap: 0.9rem; margin: 0; padding: 0; list-style: none; }
+.fm-online-gets li { display: grid; gap: 0.2rem; padding-left: 0.9rem; border-left: 2px solid var(--pause-accent); }
+.fm-online-gets b { color: var(--pause-ink); font: 600 0.98rem/1.3 var(--pause-body); }
+.fm-online-gets span { color: var(--pause-muted); font-size: 0.88rem; line-height: 1.45; }
+.fm-online-count { display: grid; gap: 0.5rem; }
+.fm-online-status { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+.fm-online-status .universe-online-dot { flex: none; }
+.fm-online-me { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0; color: var(--pause-ink); font-size: 0.92rem; }
+.fm-online-me .fm-chip { flex: none; min-height: 36px; }
+.fm-online-me > span { min-width: 0; overflow-wrap: anywhere; }
+.fm-online-rename { display: flex; gap: 0.5rem; }
+.fm-online-rename .fm-input { flex: 1; min-width: 0; }
+.fm-online-waits { color: var(--pause-accent); }
+.fm-online-list { gap: 0.9rem; }
+.fm-online .universe-online-list { margin-top: 0; }
+.fm-online .universe-online-allies { display: grid; gap: 0.4rem; }
+.fm-online .universe-online-allies .universe-online-list { margin-top: 0; }
+.fm-online .universe-online-label { margin-top: 0; font-size: 0.72rem; }
+.fm-online .universe-online-text { margin: 0; color: var(--pause-muted); font-size: 0.92rem; }
+.fm-online .universe-online-pilot { padding: 0.6rem 0.75rem; border-radius: var(--pause-radius); background: var(--pause-slot); }
+.fm-online .universe-online-who b { font-size: 0.95rem; }
+.fm-online .universe-online-who span { font-size: 0.8rem; }
+.fm-online .universe-online-lv { font-size: 0.7rem; }
+.fm-online .universe-online-act { min-height: 36px; padding: 0 0.8rem; border-radius: var(--pause-radius); font-size: 0.82rem; }
+.fm-online .universe-online-act:hover { border-color: var(--pause-accent); }
+/* (a row's buttons go to a line of their own, and wrap there, before they push out of the row: four of them
+   are wider than a small phone) */
+.fm-online .universe-online-acts { flex: 0 1 auto; }
+/* (every control at least the house's 36 px: a text link's hit area, the switch's halves) */
+.fm-online .universe-online-link { display: inline-flex; align-items: center; min-height: 36px; font-size: 0.8rem; }
+.fm-online .switch[data-size] > button { height: 36px; min-width: 40px; } /* (over the house's small switch, 28 px) */
+.fm-online :is(.universe-online-link, .universe-online-act):focus-visible { outline-color: var(--pause-accent); }
+.fm-online .universe-online-identity { margin-top: 0; }
+.fm-online .universe-online-remember { color: var(--pause-ink); font-size: 0.92rem; }
 
 /* Help */
 .fm-help { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2rem; }
@@ -273,7 +372,16 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 
 /* narrower: the columns stack */
 @media (max-width: 980px) {
-  .fm-ship, .fm-cargo, .fm-settings, .fm-help, .fm-world { grid-template-columns: minmax(0, 1fr); }
+  .fm-ship, .fm-cargo, .fm-settings, .fm-help, .fm-world, .fm-online[data-off] { grid-template-columns: minmax(0, 1fr); }
+  /* (Online, stacked: how many are online, then who, then the party and this browser, those two side by side
+     while there's the width for both; the number sits beside its words, so the list starts sooner) */
+  .fm-online { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 2rem; }
+  .fm-online-side { display: contents; }
+  .fm-online-side > .fm-set:first-child { grid-column: 1 / -1; order: -1; }
+  .fm-online-side > .fm-set:not(:first-child) { order: 1; }
+  .fm-online-list { grid-column: 1 / -1; }
+  .fm-online-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.45rem 0.75rem; }
+  .fm-online-count .fm-sub { margin: 0; }
   .fm-detail { padding-left: 0; border-left: 0; }
   .fm-set-flight { grid-template-columns: minmax(0, 1fr); }
 }
@@ -288,6 +396,9 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
   .fm .btn { min-height: 44px; }
   .fm .universe-settings-reset { display: inline-flex; align-items: center; min-height: 44px; }
   .fm-toggle, .fm .universe-setting-row { min-height: 44px; }
+  .fm-input, .fm-online .universe-online-act, .fm-online-me .fm-chip { min-height: 44px; }
+  .fm-online .universe-online-link { justify-content: center; min-width: 44px; min-height: 44px; }
+  .fm-online .switch[data-size] > button { height: 44px; min-width: 48px; }
   .fm-toggle input { width: 24px; height: 24px; }
   /* (a question's whole card is its line's hit area: the line fills it, the answer under) */
   .fm-q { padding: 0; }
@@ -302,6 +413,9 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 /* a phone: the head is the ship's name on one line and what's in the purse under it, short of the cross in the
    corner (the kit's, pause.css); the crew's second line and the dresses' own marks give it the room */
 @media (max-width: 640px), (max-height: 520px) {
+  /* (the panel is as wide as the screen gives it, whatever is in it: a long ship's name on one line made the
+     Falcon's 33 px wider than a 320 px phone, its head and foot off the edge) */
+  .fm .hud-pause-panel { grid-template-columns: minmax(0, 1fr); }
   .fm .hud-pause-head { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.2rem; }
   .fm .fm-crew { max-width: 100%; gap: 0.55rem; }
   .fm .fm-crew > div { min-width: 0; }
@@ -310,6 +424,8 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
   .fm .fm-face { width: 26px; height: 26px; }
   .fm .fm-head-stats { justify-content: flex-start; gap: 0.2rem 0.9rem; font-size: 0.78rem; }
   .fm .hud-pause-head::after { display: none; }
+  .fm-online { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+  .fm-online .fm-title { font-size: 1.3rem; }
   .fm-pages-strip { flex-wrap: nowrap; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scrollbar-width: none; }
   .fm-pages-strip > * { flex: none; }
   .fm-points { margin-left: 0; }
@@ -323,6 +439,9 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
    tab having the classic site a tap away) */
 @media (max-height: 520px) and (orientation: landscape) {
   .fm .hud-pause-head { flex-direction: row; align-items: center; justify-content: space-between; gap: 1rem; }
+  /* (the ship's name keeps a share of the line: beside four things in the purse it was down to its first letter) */
+  .fm .fm-crew { flex: 1 0 36%; }
+  .fm .fm-head-stats { flex: 0 1 auto; justify-content: flex-end; }
   .fm .hud-pause-foot:has(.fm-foot-classic) { display: none; }
 }
 

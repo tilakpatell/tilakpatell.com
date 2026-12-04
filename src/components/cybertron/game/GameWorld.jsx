@@ -13,7 +13,8 @@ import { createSounds } from './sounds';
 import { stepOf } from './ghosts';
 import { useTravellers } from '../../middleearth/shared/travellers';
 import { useVoiced } from '../../../lib/useVoiced';
-import { Exit, Menu, Prompt, Stick, Toast, TouchButton } from '../../../runtime/hud';
+import { Exit, Menu, Prompt, Stick, Toast, TouchButton, ViewItem } from '../../../runtime/hud';
+import { VIEW_CODE, VIEW_WORDS } from '../../../lib/viewMode';
 import { wayOut } from '../../worlds/worlds';
 import { Keys } from '../../guide/KeyTable';
 import GuideCue from '../../guide/GuideCue';
@@ -49,6 +50,7 @@ const KEYS = {
   KeyQ: 'transform',
   KeyE: 'use',
   KeyM: 'missions',
+  [VIEW_CODE]: 'view',
 };
 
 export default function GameWorld({ fallback = null, side = 'autobot' }) {
@@ -172,6 +174,16 @@ function World({ gl, setGl, side }) {
   }, []);
 
   // ── input ──
+  // V, or the Menu's own item: out of his eyes and back (lib/viewMode; the
+  // scene blends the camera and stops drawing him)
+  const [first, setFirst] = useState(false);
+  const turnView = useCallback(() => {
+    const v = ctl.current.view;
+    v.first = !v.first;
+    setFirst(v.first);
+    setToast({ title: 'View', text: VIEW_WORDS[v.first ? 'first' : 'third'] });
+  }, []);
+
   const stopPlaying = useCallback(() => {
     setPlaying(false);
     ctl.current.held.clear();
@@ -375,6 +387,7 @@ function World({ gl, setGl, side }) {
       c.touchJump = false;
       c.touchShift = false;
       if (edge('missions')) setList((v) => !v);
+      if (edge('view')) turnView();
       const wantUse = edge('use') || (pad?.x && !c.pad?.x) || c.touchUse;
       c.touchUse = false;
       c.pad = pad;
@@ -435,7 +448,7 @@ function World({ gl, setGl, side }) {
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [gl, inView, playing, cross, save, unlock, trav.ref]);
+  }, [gl, inView, playing, cross, save, unlock, trav.ref, turnView]);
 
   // the compass: which way the target is from where the camera looks
   const bearing = hud.target ? Math.atan2(hud.target.x - hud.px, hud.target.z - hud.pz) : null;
@@ -526,7 +539,9 @@ function World({ gl, setGl, side }) {
           )}
           {/* top right: the one Menu, a way out while the world has the whole screen, the energon (on a phone, stacked the other way up, so the Menu opens under them all) */}
           <div className="cyw-tools">
-            <Menu className="cyw-menu" todo={{ label: 'Missions', done: hud.done, total: hud.total, onOpen: () => setList(true) }} players={{ available: trav.available, on: trav.on, count: trav.count, allies: trav.allies, onJoin: trav.join }} lore={LORE} way={wayOut(pathname)} />
+            <Menu className="cyw-menu" todo={{ label: 'Missions', done: hud.done, total: hud.total, onOpen: () => setList(true) }} players={{ available: trav.available, on: trav.on, count: trav.count, allies: trav.allies, onJoin: trav.join }} lore={LORE} way={wayOut(pathname)}>
+              <ViewItem view={first ? 'first' : 'third'} onToggle={turnView} />
+            </Menu>
             {playing && touch && <Exit className="cyw-leave" onLeave={stopPlaying} touch />}
             <div className="cyw-stats">
               <span className="cyw-energon" title="Energon">◆ {hud.energon}</span>

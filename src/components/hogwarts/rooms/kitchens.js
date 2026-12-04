@@ -15,6 +15,8 @@ import { LINES, NAMES } from '../rules/lines';
 import { PROFILES, course } from './parts/stone';
 import { chandelier, picture } from './common/dress';
 import { cresset } from './hallShell';
+import { hangWall } from './paintings/hung';
+import { traitOf } from '../rules/houses';
 
 const W = 10; // m from the middle to the long walls (the hall’s width over it)
 const L = 15;
@@ -39,12 +41,12 @@ export default commonRoom({
   spawn: { at: [0, 0, L - 1.6], yaw: 0 },
   floo: [0, -L + 2.4],
   places: [{ id: 'kitchens', name: 'The kitchens', at: [0, 0], r: 10 }],
-  light: { hemi: [0xffd8a8, 0x4a3018, 1.35], points: [[0, 1.6, -L + 2.4, 0xff8a3a, 16], [-6, 4, 0, 0xffc080, 7], [6, 4, 0, 0xffc080, 7], [0, 4, 8, 0xffc080, 6]] },
+  light: { tone: 0.5, hemi: [0xffd8a8, 0x4a3018, 1.35], points: [[0, 1.6, -L + 2.4, 0xff8a3a, 16], [-6, 4, 0, 0xffc080, 7], [6, 4, 0, 0xffc080, 7], [0, 4, 8, 0xffc080, 6]] },
   poses: {
     tables: { at: [0, 1.4, L - 2], look: [0, 1.0, -L + 2] },
     hearth: { at: [2, 1.2, -6], look: [0, 1.5, -L] },
   },
-  make(kit, { group, rt, tell }) {
+  make(kit, { group, rt, tell, props }) {
     // the vault: brick-warm stone, a barrel roof, flags underfoot
     kit.box('stonewarm', -W - 0.5, 0, 0, 1, H, L * 2 + 2);
     kit.box('stonewarm', W + 0.5, 0, 0, 1, H, L * 2 + 2);
@@ -88,7 +90,10 @@ export default commonRoom({
         kit.cyl(copper, side * (W - 0.12), 2.2 + (i % 2) * 0.8, z, r, r, 0.08, { rz: Math.PI / 2, seg: 14 });
       }
     // the painting of the fruit bowl, on the inside of the door
-    picture(kit, { at: [0, 1.8, L - 0.07], ry: Math.PI, w: 1.1, h: 0.9, tones: ['#5a4020', '#3a2812'] });
+    picture(kit, { at: [0, 1.8, L - 0.07], ry: Math.PI, w: 1.1, h: 0.9, subject: 's0', frame: 'oak' });
+    // (over the copper, both long walls: still lifes of what the kitchens cook, feasts, the odd cook in oils)
+    for (const sd of [-1, 1])
+      hangWall(kit, { id: `kitchens:${sd}`, at: [sd * (W - 0.07), 0, 0], ry: -sd * (Math.PI / 2), u0: -L + 1.5, u1: L - 1.5, v0: 4.7, v1: H - 0.6, seed: 17 + sd, min: 0.7, max: 1.8, gap: 0.35, kinds: ['stilllife', 'stilllife', 'feast', 'portrait', 'landscape'], fine: false });
     kit.cyl(kit.paint('#7cb83a'), 0.12, 1.55, L - 0.1, 0.09, 0.07, 0.16, { seg: 8 });
     // fires in iron baskets down both walls, rings of candles over the tables, a string course where the vault springs
     const torches = [-9, -3, 3, 9].flatMap((z) => [-1, 1].map((sd) => ({ at: [sd * (W - 0.75), 3.6, z], side: sd })));
@@ -142,8 +147,10 @@ export default commonRoom({
           name: 'A house-elf',
           act: () => {
             pies++;
-            tell('line', { who: 'elf', name: NAMES.elf, text: pies === 1 ? LINES.elf.pie : LINES.elf.shy });
-            tell('pie', { n: pies });
+            // (a Hufflepuff is known down here: greeted as one of the house next door, and sent off with more: rules/houses.js)
+            const known = traitOf(props?.house).kitchens;
+            tell('line', { who: 'elf', name: NAMES.elf, text: known ? (pies === 1 ? 'You’re from next door! Sit, sit. Pie, and a treacle tart for later, and some for your friends.' : 'Another? Of course. Take two, and the custard.') : pies === 1 ? LINES.elf.pie : LINES.elf.shy });
+            tell('pie', { n: known ? pies * 2 : pies });
           },
         },
       ],

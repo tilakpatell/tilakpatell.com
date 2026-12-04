@@ -23,13 +23,25 @@
 // off while its shields still stand and it launches a second wave before it
 // gives up and goes. Nothing happens to the ship while it's a streak.
 //
-// createCapital({ rand }) → {
+// With `hulls` (the ship's own shapes: the map's from what it draws,
+// hitHulls.js; the galaxy's from the game, galaxy/hulls.js) the fight is on
+// the hull you see. A shot meets the ship's surface or it misses: past a
+// wing's edge is open space, and the wing itself is hit. Each part is
+// seated on the hull (`seat`: the surface under where it was marked), and
+// is hit by a shot that meets the hull within its zone (its `r` × ZONE of
+// its seat), so a dome is the dome on the tower and not a ball standing off
+// it. The turbolasers fire from the hull's skin too. A hit says where on
+// the surface it landed and which way the surface faces there (`normal`),
+// for the sparks. Without a hull, or for a part the hull has nothing under,
+// the old rule: a ball for each part and a row of them for the hull.
+//
+// createCapital({ rand, hulls }) → {
 //   arrive(kind, at: [x, y, z], heading, { len, top }) → { hangar: [x, y, z], heading },
 //   leave(reason), cleared(), update(dt, you) → busy, hit(from, to, punch) → hit | null,
 //   events (what happened, to be drained), targets, parts, bolts,
 //   state ('in' | 'here' | 'out' | 'dying' | null), here, at, heading, len, roll, pitch, age,
 //   solids (its hull, ship.js's solids, once it's here) }
-// A hit: { type: 'shielded' | 'hull' | 'part' | 'bridge', part?, at: [x, y, z], down, left }.
+// A hit: { type: 'shielded' | 'hull' | 'part' | 'bridge', part?, at: [x, y, z], normal?: [x, y, z], down, left }.
 // Events: { type: 'launch', wave, from }, { type: 'volley', from, to },
 // { type: 'hit', damage }, { type: 'part', part, left }, { type: 'open' },
 // { type: 'dying' }, { type: 'blast', at, size }, { type: 'dead' },
@@ -43,6 +55,13 @@ import { segmentHit } from '../../lib/combat/hulls';
 import { pieceCapitalPose } from '../../lib/combat/pose';
 
 export const JUMP = 0.7; // seconds to come out of (or go into) hyperspace
+// a part on the hull: a shot that meets the hull within its `r` × ZONE of its seat is the part's
+export const ZONE = 1.5;
+// seating a part: the hull is looked for from this far outside where the part was marked to this far inside (fractions of the ship's length)
+const SEAT = { out: 0.3, in: 0.12 };
+const PEAK = 6; // (a `peak` is looked along in this many steps each way)
+const UPWARD = [0, 1, 0];
+const UNIT = { at0: [0, 0, 0], at1: [0, 0, 0], basis: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), scale: 1 };
 export const CAPITAL = {
   stay: 55, // seconds it stays before jumping away, fighters or no
   launchAt: 2.4, // seconds after it's here that its fighters come out
@@ -65,15 +84,20 @@ export const LENGTH = { destroyer: 16, fedcruiser: 12, madrigal: 8 };
 // each ship's parts, in its own frame: x and z as fractions of its length
 // (nose +z, stern −z), y as a fraction of its length below its top; r as a
 // fraction of its length. The hull is a chain of spheres down its middle
-// (a shot into it splashes off the shield, or sparks). Batteries are where
-// the turbolasers fire from; blasts are where it goes up.
+// (a shot into it splashes off the shield, or sparks), where the ship has
+// no shapes of its own. Batteries are where the turbolasers fire from;
+// blasts are where it goes up. `face` is the way a part looks out of the
+// hull (up, unless given): the side its seat on the hull is looked for from.
+// `peak` is how far fore and aft of its mark a part's seat is looked for,
+// the highest of the hull along there taken: a Star
+// Destroyer's domes stand on top of its tower, wherever a model has it.
 export const PARTS = {
   destroyer: {
     shields: [
-      { id: 'dome0', name: 'Shield dome', at: [0.065, 0.02, -0.44], r: 0.05 },
-      { id: 'dome1', name: 'Shield dome', at: [-0.065, 0.02, -0.44], r: 0.05 },
+      { id: 'dome0', name: 'Shield dome', at: [0.065, 0.02, -0.44], r: 0.05, peak: 0.09 },
+      { id: 'dome1', name: 'Shield dome', at: [-0.065, 0.02, -0.44], r: 0.05, peak: 0.09 },
     ],
-    bridge: { id: 'bridge', name: 'Bridge', at: [0, 0.07, -0.39], r: 0.06 },
+    bridge: { id: 'bridge', name: 'Bridge', at: [0, 0.07, -0.39], r: 0.06, face: [0, 0, 1] }, // (the tower's front, looking down the hull)
     hull: [
       [0, 0.18, -0.36, 0.17],
       [0, 0.2, -0.16, 0.15],
@@ -205,6 +229,43 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
     for (const h of c.hull) place(h.local, h.at);
     for (const b of c.batteries) place(b.local, b.at);
   };
+  // a point marked in the ship's frame put on its hull: the surface met
+  // looking in along `face` (then from above), as a new `local`; null where
+  // the hull has nothing there
+  const seatOn = (shapes, local, face, peak = 0) => {
+    const x = local[0];
+    const y = c.top - local[1];
+    const z = local[2];
+    if (peak) {
+      // the highest of the hull within `peak` fore and aft of the mark, as far off the ship's middle as the mark is
+      let best = null;
+      for (let j = -PEAK; j <= PEAK; j++) {
+        const pz = z + (j / PEAK) * peak;
+        const r = segmentHit(shapes, UNIT, [x, y + SEAT.out, pz], [x, y - SEAT.out, pz]);
+        if (r && (!best || r.point[1] > best[1] + 1e-4)) best = r.point;
+      }
+      if (best) return [best[0], c.top - best[1], best[2]];
+    }
+    for (const f of face ? [face, UPWARD] : [UPWARD]) {
+      const r = segmentHit(shapes, UNIT, [x + f[0] * SEAT.out, y + f[1] * SEAT.out, z + f[2] * SEAT.out], [x - f[0] * SEAT.in, y - f[1] * SEAT.in, z - f[2] * SEAT.in]);
+      if (r) return [r.point[0], c.top - r.point[1], r.point[2]];
+    }
+    return null;
+  };
+  // its parts and batteries seated on its hull, once, when its shapes are here
+  const seat = () => {
+    const shapes = hulls?.get(c.kind) ?? null;
+    if (!shapes) return;
+    c.seated = true;
+    for (const p of c.parts) {
+      const on = seatOn(shapes, p.local, p.face, p.peak);
+      if (!on) continue;
+      p.local = on;
+      p.seated = true;
+    }
+    for (const b of c.batteries) b.local = seatOn(shapes, b.local, null) ?? b.local;
+    placeAll();
+  };
   const shieldsUp = () => c.parts.some((p) => p.kind === 'shield' && p.alive);
   const live = () => c.state === 'here';
   const go = (reason) => {
@@ -308,18 +369,20 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
       c.relaunchAt = null;
       c.openAt = null;
       c.reason = null;
+      c.seated = false;
       c.cool = between(rand, CAPITAL.volley) + 1.5;
       c.nextBlast = 0;
       bolts.length = 0;
       events.length = 0;
       c.parts = [
-        ...def.shields.map((p) => ({ id: p.id, name: p.name, kind: 'shield', local: p.at, r: p.r, hp: CAPITAL.shieldHp, hpMax: CAPITAL.shieldHp, at: [0, 0, 0], alive: true })),
-        { id: def.bridge.id, name: def.bridge.name, kind: 'bridge', local: def.bridge.at, r: def.bridge.r, hp: CAPITAL.bridgeHp, hpMax: CAPITAL.bridgeHp, at: [0, 0, 0], alive: true },
+        ...def.shields.map((p) => ({ id: p.id, name: p.name, kind: 'shield', local: p.at, face: p.face, peak: p.peak, r: p.r, hp: CAPITAL.shieldHp, hpMax: CAPITAL.shieldHp, at: [0, 0, 0], alive: true })),
+        { id: def.bridge.id, name: def.bridge.name, kind: 'bridge', local: def.bridge.at, face: def.bridge.face, r: def.bridge.r, hp: CAPITAL.bridgeHp, hpMax: CAPITAL.bridgeHp, at: [0, 0, 0], alive: true },
       ];
       c.hull = def.hull.map(([x, y, z, r]) => ({ local: [x, y, z], r, at: [0, 0, 0] }));
       solids = c.hull.map((h, i) => ({ id: `cap:hull:${i}`, at: h.at, r: h.r * len, reach: h.r * len, ship: true }));
       c.batteries = def.batteries.map((b) => ({ local: b, at: [0, 0, 0] }));
       placeAll();
+      seat();
       return { hangar: this.hangar, heading };
     },
     // where its fighters come out: its belly
@@ -341,6 +404,7 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
     update(dt, you) {
       if (!c.state) return false;
       c.age += dt;
+      if (!c.seated && (c.state === 'in' || c.state === 'here')) seat(); // (its shapes came since it arrived)
       if (c.state === 'in') {
         if (c.age >= JUMP) {
           c.state = 'here';
@@ -435,8 +499,10 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
       const up = shieldsUp();
       let hit = null;
       let first = Infinity;
+      const shapes = hulls?.get(c.kind) ?? null;
       for (const p of c.parts) {
         if (!p.alive || (p.kind === 'bridge' && up)) continue;
+        if (shapes && p.seated) continue; // (met through the hull, below)
         const k = segmentSphere(from, to, p.at, p.r * c.len);
         if (k !== null && k < first) {
           first = k;
@@ -444,8 +510,7 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
         }
       }
       let hull = false;
-      let on = null; // (the hull's part, where its shapes decided)
-      const shapes = hulls?.get(c.kind) ?? null;
+      let on = null; // (where the hull was met, where its shapes decided)
       if (shapes) {
         const r = segmentHit(shapes, pieceCapitalPose(c), from, to);
         if (r && r.t < first) {
@@ -453,6 +518,17 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
           hull = true;
           hit = null;
           on = r;
+          // the part whose zone that point of the hull is in, the nearest if two
+          let near = Infinity;
+          for (const p of c.parts) {
+            if (!p.seated || !p.alive || (p.kind === 'bridge' && up)) continue;
+            const d = (r.point[0] - p.at[0]) ** 2 + (r.point[1] - p.at[1]) ** 2 + (r.point[2] - p.at[2]) ** 2;
+            if (d <= (p.r * c.len * ZONE) ** 2 && d < near) {
+              near = d;
+              hit = p;
+              hull = false;
+            }
+          }
         }
       } else
         for (const h of c.hull) {
@@ -465,7 +541,7 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
         }
       if (hit === null && !hull) return null;
       const at = [from[0] + (to[0] - from[0]) * first, from[1] + (to[1] - from[1]) * first, from[2] + (to[2] - from[2]) * first];
-      if (hull) return { type: up ? 'shielded' : 'hull', at, down: false, left: c.parts.filter((p) => p.kind === 'shield' && p.alive).length, ...(on ? { part: on.part, property: on.property } : {}) };
+      if (hull) return { type: up ? 'shielded' : 'hull', at, down: false, left: c.parts.filter((p) => p.kind === 'shield' && p.alive).length, ...(on ? { part: on.part, property: on.property, normal: on.normal } : {}) };
       hit.hp -= punch;
       const down = hit.hp <= 0;
       if (down) {
@@ -486,7 +562,7 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
           events.push({ type: 'dying' });
         }
       }
-      return { type: hit.kind === 'shield' ? 'part' : 'bridge', part: hit.id, at, down, left: c.parts.filter((p) => p.kind === 'shield' && p.alive).length };
+      return { type: hit.kind === 'shield' ? 'part' : 'bridge', part: hit.id, at, down, left: c.parts.filter((p) => p.kind === 'shield' && p.alive).length, ...(on ? { normal: on.normal } : {}) };
     },
 
     // what the guns may lock on to: the shield parts still up, then the

@@ -20,6 +20,7 @@ import { createRoomKit } from '../../rooms/kit';
 import { createFire } from '../../rooms/parts/fire';
 import { doors } from '../../rooms/parts/furniture';
 import { createCrowd } from '../../cast/crowd';
+import { walkOn } from './walkers';
 import { CROWD, figure } from '../../cast/figures';
 import { hullGeometry } from './flotilla';
 import { STEPS, stairY } from './sets';
@@ -299,8 +300,10 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
 
   // up the stair ahead: the first-years climbing behind Hagrid; and McGonagall waiting on the marble
   const climbers = [];
-  for (let i = 0; i < (tier === 'low' ? 5 : 9); i++) climbers.push({ z: 14 + i * 1.6, x: (i % 2 ? 0.55 : -0.55) + (i % 3) * 0.12, v: 0.9 });
-  const crowd = createCrowd({ rt, spots: climbers.map((c) => ({ at: [c.x, stairY(c.z), c.z], yaw: 0 })), bodies: CROWD, clips: { idle: 'walk' }, tier, sit: false });
+  const C = STEPS.climb;
+  for (let i = 0; i < (tier === 'low' ? 5 : 9); i++) climbers.push({ z: C.z0 + i * C.gap, x: (i % 2 ? 0.55 : -0.55) + (i % 3) * 0.12, v: C.v });
+  // (climbing, and standing at the top once they have come up to it: walkers.js; the crowd's second clip is the stand)
+  const crowd = createCrowd({ rt, spots: climbers.map((c) => ({ at: [c.x, stairY(c.z), c.z], yaw: 0 })), bodies: CROWD, clips: { idle: 'walk', cheer: 'idle' }, tier, sit: false });
   group.add(crowd.group);
   const hagrid = figure('hagrid', { rt, seed: 13 });
   hagrid.set({ base: 'lantern' });
@@ -332,14 +335,18 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
     step(dt, { camera } = {}) {
       t += dt;
       for (const f of fires) f.step(dt);
+      // (up to the top and stood there: they once went 44 m back down from it in the stair's shot)
+      walkOn(climbers, dt, S.z1 - 1, { key: 'z', back: 44 });
       let lead = 0;
       for (let i = 0; i < climbers.length; i++) {
         const c = climbers[i];
-        c.z += c.v * dt;
-        if (c.z > S.z1 - 1) c.z -= 44;
         climbAt[i].at[1] = stairY(c.z);
         climbAt[i].at[2] = c.z;
         lead = Math.max(lead, c.z + 3);
+        const p = crowd.places[i];
+        if (!p) continue;
+        if (c.stood && p.doing !== 'cheer') crowd.cheer((q) => q === p, 1e6);
+        else if (!c.stood && p.doing === 'cheer') p.until = 0;
       }
       crowd.move(climbAt);
       crowd.step(dt, { camera });

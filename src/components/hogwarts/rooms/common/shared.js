@@ -10,6 +10,7 @@
 //   NOTICES: the board’s pins until the term’s lane writes them: [{ title, text }]
 //   roundWalls(kit, { r, h, mat, gaps, segs }) → the wall as runs of ashlar; gaps: [[from, to, lintel?]] (angles)
 //     left open for a doorway to its lintel (2.9 m), a dark passage behind each
+//   warmToward(hex, k) → Color: a warm light's colour k of the way to the grey of its brightness (a coloured one as it is)
 //   armchair(kit, { at, ry, cloth })   sofa(kit, { at, ry, cloth, len })   lowTable(kit, { at, r })
 //   paintRug(colours, { size }) / paintBoard(notices, { w, h }) → canvas (in a browser)
 //   paintChalk(title, lines, { w, h }) → canvas: a blackboard, chalked (a classroom’s)
@@ -17,21 +18,30 @@
 //   lessonDoor({ id, name, at, spot, yaw, teacher, lesson, toast }) → a door: E takes your place for
 //     the lesson (the host’s lesson(id, spot, yaw), Lane E’s to run), or says it isn’t on now
 //   commonRoom(spec) → { id, name, build(rt, ctx) }: spec { id, name, house, make(kit, ctx) → parts
-//     (parts: fires, board, rug, flats, live, doors, lessons, shades, tapers and torches: [[x, y, z]] flames to light),
-//     bounds, colliders (a collider marked `bare` has no dark under it), spawn, doors, poses, light: { hemi: [sky, ground, k], points: [[x, y, z, colour, k]] } }
+//     (parts: fires, onFires(fires) (the room’s own hold on them), board, rug, flats, live, doors, lessons, shades,
+//     hangs, tapers and torches: [[x, y, z]] flames to light),
+//     bounds, colliders (a collider marked `bare` has no dark under it), spawn, doors, poses, light: { hemi: [sky, ground, k], points: [[x, y, z, colour, k]] },
+//     full, exposure, shade (the host’s light for the room: rooms/host.js), dorm: { at, to, name } (the way up to the
+//     dormitory, a door to that room), hangs: [{ at, ry, w, h }] (bare wall left for pictures: the paintings lane’s) }
 
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { canvasTexture } from '../../../../lib/three/canvasTexture';
+import { hangPictures } from '../paintings/hung';
 import { countOf, createRoomKit } from '../kit';
 import { createFire } from '../parts/fire';
 import { createFlames, createShades } from '../parts/light';
+import { warmToward } from '../parts/warm';
+
+export { warmToward };
 import { PROFILES, ring } from '../parts/stone';
 import { roomEnv, wearEnv } from '../parts/env';
 import { createGhost, GHOSTS } from '../../cast/ghosts';
 import { SAVE } from '../../rules/save';
 import { noticeOf, sleep, waiting } from '../../rules/post';
+import { picture } from './dress';
+import { noticesFor } from '../../rules/houses';
 
 export const NOTICES = [
   { title: 'Flying lessons', text: 'First years, Thursday, on the lawn. Madam Hooch will not be lending anyone her own broom.' },
@@ -43,6 +53,7 @@ export const NOTICES = [
 
 // the Floo says where the fire will go next (the design’s §2: Diagon Alley is a later phase)
 export const FLOO = 'The fire says its next stop is Diagon Alley. It isn’t going there yet.';
+
 
 export function roundWalls(kit, { r, h, mat = 'stone', gaps = [], segs = 28, thick = 0.6 }) {
   const run = (Math.PI * 2) / segs;
@@ -99,7 +110,8 @@ const foot = () => new THREE.LatheGeometry(FEET.map(([r, y]) => new THREE.Vector
 // a squashy armchair: a fat seat cushion on a sprung base, a high winged back, rolled arms, turned feet
 export function armchair(kit, { at, ry = 0, cloth = '#7a1c22' }) {
   const put = piece(kit, at, ry);
-  const fab = kit.paint(cloth, { rough: 0.95, scan: 'adobe', metres: 0.6, strength: 0.25 });
+  // (the cloth’s nap: the plaster scan read small and strong enough to break up a face of one colour)
+  const fab = kit.paint(cloth, { rough: 0.95, scan: 'adobe', metres: 0.35, strength: 0.5 });
   put(fab, soft(0.92, 0.26, 0.86, 0.06), 0, 0.26, 0);
   put(fab, soft(0.66, 0.2, 0.66, 0.09), 0, 0.47, 0.06);
   put(fab, soft(0.9, 0.86, 0.24, 0.11), 0, 0.82, -0.36, { rx: -0.12 });
@@ -116,7 +128,7 @@ export function armchair(kit, { at, ry = 0, cloth = '#7a1c22' }) {
 
 export function sofa(kit, { at, ry = 0, cloth = '#2a4a32', len = 2.1 }) {
   const put = piece(kit, at, ry);
-  const fab = kit.paint(cloth, { rough: 0.8, scan: 'adobe', metres: 0.6, strength: 0.25 });
+  const fab = kit.paint(cloth, { rough: 0.8, scan: 'adobe', metres: 0.35, strength: 0.5 });
   put(fab, soft(len, 0.26, 0.9, 0.06), 0, 0.26, 0);
   put(fab, soft(len - 0.1, 0.6, 0.22, 0.1), 0, 0.72, -0.37, { rx: -0.1 });
   const n = Math.max(2, Math.round((len - 0.4) / 0.72));
@@ -296,16 +308,25 @@ export function commonRoom(spec) {
     group.name = `room:${spec.id}`;
     const kit = createRoomKit({ house, tier });
     const parts = spec.make(kit, { tier, renderer, props, group, rt, tell, toast, place: (at, yaw) => ctx.place?.(at, yaw), enter: (id) => ctx.enter?.(id), lesson: ctx.lesson ?? null }) ?? {};
+    // (the bare walls a room leaves for pictures hung with the kit’s picture(): the paintings lane paints them)
+    for (const h of [...(spec.hangs ?? []), ...(parts.hangs ?? [])]) picture(kit, h);
+    // (the pictures the room asked for, hung before the kit is built: their frames go into it)
+    const pictures = hangPictures(kit, { renderer, tier, rt, seed: spec.id.length * 97 + spec.id.charCodeAt(0) });
+    if (pictures) group.add(pictures.group);
     const statics = kit.build(group);
     const live = [...(parts.live ?? [])];
     const fires = (parts.fires ?? []).map((f) => createFire({ tier, ...f }));
     for (const f of fires) group.add(f.group);
+    parts.onFires?.(fires);
     const flats = [];
     // (the week’s notices, and a reply by owl pinned over them once you’ve slept on a letter: rules/post.js)
     const saved = () => rt?.saves?.get?.(SAVE.key, null) ?? null;
+    // (and in your own house’s room, its own notices first: a prefect’s, and a word overheard on the stairs)
+    const own = spec.house && props.house === spec.house ? noticesFor(spec.house, props.week ?? 1) : [];
     const withPost = (list) => {
       const n = noticeOf(saved());
-      return n ? [n, ...list.filter((x) => !x.title.startsWith('By owl'))] : list;
+      const rest = [...own, ...list.filter((x) => !own.includes(x))];
+      return n ? [n, ...rest.filter((x) => !x.title.startsWith('By owl'))] : rest;
     };
     let notices = withPost(props.notices ?? NOTICES);
     let board = null;
@@ -327,9 +348,11 @@ export function commonRoom(spec) {
     // corners to the dark); the fill is half what a flat room wanted, and on low, with no lamps, all of it
     const [sky, ground, k] = spec.light?.hemi ?? [0xffe0c0, 0x30281e, 0.9];
     const points = { low: 0, mid: 3, high: 5, ultra: 6 }[tier] ?? 3;
-    group.add(new THREE.HemisphereLight(sky, ground, points ? k * 0.8 : k));
+    // (on mid and up a room's `light.tone` takes its warm lamps and fill toward white: lamplight on stone, not orange)
+    const toned = (c) => (tier === 'low' ? c : warmToward(c, spec.light?.tone ?? 0));
+    group.add(new THREE.HemisphereLight(toned(sky), toned(ground), points ? k * 0.8 : k));
     for (const [x, y, z, colour, power] of (spec.light?.points ?? []).slice(0, points)) {
-      const l = new THREE.PointLight(colour, power * 2.6, 16, 1.7);
+      const l = new THREE.PointLight(toned(colour), power * 2.6, 16, 1.7);
       l.position.set(x, y, z);
       group.add(l);
     }
@@ -379,6 +402,7 @@ export function commonRoom(spec) {
         } else toast(slept ? 'You sleep again. Nobody wakes you this time either.' : 'You sleep. The castle creaks, the fire burns down, and the morning comes.');
         slept = true;
       } }] : []),
+      ...(spec.dorm ? [{ id: 'dorm', at: spec.dorm.at, r: 1.3, verb: 'Go up', name: spec.dorm.name ?? 'The dormitories', to: spec.dorm.to }] : []),
       ...(spec.boardAt ? [{ id: 'board', at: spec.boardAt, r: 1.6, verb: 'Read', name: 'The notice board', act: () => {
         // (the term’s list of things to do, as the board on the shore opens it: Lane F’s play/school.js)
         tell('board', {});
@@ -397,6 +421,11 @@ export function commonRoom(spec) {
       doors,
       places: spec.places ?? [],
       poses: spec.poses ?? {},
+      // (the room’s own light for the host, and the walls it leaves bare for pictures)
+      full: spec.full,
+      exposure: spec.exposure,
+      shade: spec.shade,
+      hangs: [...(spec.hangs ?? []), ...(parts.hangs ?? [])],
       // (where each lesson held here is set out, in the room’s frame: Lane E’s hook)
       lessons: parts.lessons ?? {},
       step(dt, c = {}) {
@@ -427,6 +456,7 @@ export function commonRoom(spec) {
         for (const f of flats) f.dispose();
         for (const l of live) l.dispose?.();
         ghost?.dispose();
+        pictures?.dispose();
         kit.dispose();
         group.removeFromParent();
       },

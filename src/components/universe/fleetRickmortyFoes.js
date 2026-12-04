@@ -29,7 +29,7 @@
 // sides, and a long steel knife for a prow.
 
 import * as THREE from 'three';
-import { part, place, mirror, rod, between, ball, meshes, blinker, flapper, loft, box8, trap8, hex6, scaled, plateXZ, plateZY, turned, canvasTexture, grey, panelTexture, standard, glowMaterial, flicker, pulse } from './trafficKit';
+import { part, place, mirror, rod, between, ball, meshes, blinker, flapper, loft, box8, trap8, hex6, scaled, plateXZ, plateZY, turned, canvasTexture, grey, panelTexture, standard, glowMaterial, flicker, pulse, exhaust } from './trafficKit';
 import { bubble, bead, smoothLoft, oval, roundOf, measure, painted, mortyPilot, FED, FED_BLUE, FED_JET, fedMaterials } from './fleetRickmortyKit';
 
 const { PI, sin, cos, abs, min, atan2 } = Math;
@@ -138,7 +138,7 @@ function gunship(k) {
     L.push(part(turned([[0.03, -0.488], [0.042, -0.495], [0.05, -0.475], [0.053, -0.43], [0.053, -0.33], [0.045, -0.29], [0.03, -0.27]], 16), { at, color: FED.white }));
     L.push(part(turned([[0.0545, -0.455], [0.0545, -0.44]], 16), { at, color: FED.blue }));
     L.push(part(new THREE.CircleGeometry(0.034, 16), { at: [at[0], at[1], -0.484], rot: [0, PI, 0], to: 'glow', color: FED_JET }));
-    L.push(part(new THREE.ConeGeometry(0.03, 0.06, 14, 1, true), { at: [at[0], at[1], -0.515], rot: [-PI / 2, 0, 0], to: 'glow', color: [0.6, 2.1, 5.6] }));
+    L.push(exhaust(0.03, 0.06, { at: [at[0], at[1], -0.515], color: [0.6, 2.1, 5.6] }));
     // the running light down each flank, along its edge
     const edge = (z) => {
       const [, w, , y] = measure(HULL, z);
@@ -321,7 +321,7 @@ function fedcruiser(k) {
   for (const z of [-0.42, -0.3]) side.push(part(turned([[0.0495, z], [0.0495, z + 0.02]], 16), { at: nac, color: FED.blue }));
   side.push(part(turned([[0.022, -0.186], [0.018, -0.178], [0.01, -0.172], [0.0001, -0.17]], 12), { at: nac, to: 'glow', color: FED_BLUE }));
   side.push(part(new THREE.CircleGeometry(0.03, 16), { at: [nac[0], nac[1], -0.5], rot: [0, PI, 0], to: 'glow', color: FED_JET }));
-  side.push(part(new THREE.ConeGeometry(0.026, 0.05, 14, 1, true), { at: [nac[0], nac[1], -0.528], rot: [-PI / 2, 0, 0], to: 'glow', color: [0.6, 2.1, 5.6] }));
+  side.push(exhaust(0.026, 0.05, { at: [nac[0], nac[1], -0.528], color: [0.6, 2.1, 5.6] }));
   side.push(ball(0.006, [nac[0], 0.049, -0.36], 1, { to: 'glow', color: FED_BLUE, mark: 'tips' }, 6));
   const right = place(side, [0.09, -0.035, 0], [0, 0, -0.1]);
   L.push(...right, ...mirror(right));
@@ -333,6 +333,7 @@ function fedcruiser(k) {
   ]) {
     L.push(part(turned([[r * 0.8, -0.469], [r * 0.8, -0.488], [r, -0.495], [r * 1.15, -0.485], [r * 1.15, -0.466]], 16), { at: [x, y, 0], to: 'metal', color: FED.dark }));
     L.push(part(new THREE.CircleGeometry(r * 0.8, 16), { at: [x, y, -0.487], rot: [0, PI, 0], to: 'glow', color: FED_JET }));
+    L.push(exhaust(r * 0.8, 0, { at: [x, y, -0.495], color: FED_JET }));
   }
   L.push(ball(0.006, [0, -0.012, 0.497], 1, { to: 'glow', color: [3, 3, 3.2], mark: 'nose' }, 6));
 
@@ -419,7 +420,7 @@ function mortyfighter(k) {
     L.push(part(turned([[0.026, -0.44], [0.034, -0.447], [0.042, -0.434], [0.044, -0.37], [0.04, -0.3], [0.03, -0.27]], 14), { at, color: TRIM }));
     L.push(part(turned([[0.0447, -0.405], [0.0447, -0.39]], 14), { at, color: YELLOW }));
     L.push(part(new THREE.CircleGeometry(0.028, 14), { at: [at[0], at[1], -0.438], rot: [0, PI, 0], to: 'glow', color: JET }));
-    L.push(part(new THREE.ConeGeometry(0.024, 0.05, 12, 1, true), { at: [at[0], at[1], -0.465], rot: [-PI / 2, 0, 0], to: 'glow', color: [0.8, 2.0, 4.6], mark: 'jet' }));
+    L.push(exhaust(0.024, 0.05, { at: [at[0], at[1], -0.465], color: [0.8, 2.0, 4.6] }));
   }
 
   const paint = standard(k, { map: k.own(panelTexture(k.rand, { base: 242, spread: 4, seam: 0.88, detail: 0, min: 28 })), metalness: 0.12, roughness: 0.4 });
@@ -516,7 +517,7 @@ function evilmortyship(k) {
     L.push(part(turned([[0.017, -0.475], [0.024, -0.48], [0.03, -0.468], [0.031, -0.42], [0.028, -0.36], [0.02, -0.33]], 14), { at, color: GREY }));
     L.push(part(turned([[0.0318, -0.455], [0.0318, -0.44]], 14), { at, color: YELLOW }));
     L.push(part(new THREE.CircleGeometry(0.019, 14), { at: [at[0], at[1], -0.473], rot: [0, PI, 0], to: 'glow', color: JET }));
-    L.push(part(new THREE.ConeGeometry(0.016, 0.05, 12, 1, true), { at: [at[0], at[1], -0.5], rot: [-PI / 2, 0, 0], to: 'glow', color: [3.2, 1.7, 0.3], mark: 'jet' }));
+    L.push(exhaust(0.016, 0.05, { at: [at[0], at[1], -0.5], color: [3.2, 1.7, 0.3] }));
   }
 
   const paint = standard(k, { map: k.own(panelTexture(k.rand, { base: 236, spread: 10, seam: 0.6, detail: 0.15, min: 16 })), metalness: 0.25, roughness: 0.36 });
@@ -713,7 +714,7 @@ function krombopulos(k) {
     // a red light low on each side of the ring, for update() to run along
     if (i < 6) for (const sx of [-1, 1]) L.push(bead(0.007, [sx * ra * 1.05, ya - ra * 0.25, za - 0.03], 1, { to: 'glow', color: RED, mark: `side${i}` }));
   }
-  L.push(part(new THREE.ConeGeometry(0.014, 0.04, 8, 1, true), { at: [0, -0.019, -0.5], rot: [-PI / 2, 0, 0], to: 'glow', color: [3.2, 0.35, 0.15], mark: 'jet' }));
+  L.push(exhaust(0.014, 0.04, { at: [0, -0.019, -0.5], color: [3.2, 0.35, 0.15] }));
   // the thorax, the head, the compound eyes (its windows)
   L.push(ball(0.088, [0, 0.008, 0.03], [1.05, 0.82, 1.25], { color: CHITIN }, 14));
   L.push(ball(0.062, [0, 0.014, 0.15], [1.05, 0.85, 0.9], { color: BROWN }, 14));

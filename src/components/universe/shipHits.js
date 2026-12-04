@@ -1,7 +1,7 @@
 // Your ship flying into another ship: one sweep of your way this frame
 // against every small ship the scene has, whichever system flies it (the
 // hunters, the wingmen, the traffic, a skirmish, the characters, the pilots
-// online, the battle at the front). Plain objects only (no three.js), so
+// online). Plain objects only (no three.js), so
 // it's tested in Node; the law it applies is lib/combat/contact.js's, and
 // the scene plays out what the hit it answers does.
 //
@@ -19,6 +19,11 @@
 //   ram's hits, the path a shot takes; the scene calls it, never the sweep
 //   (`before` and `after` for the systems that test a segment). `push`, where
 //   a system has it, knocks the ship off its line by `dv` (the law's knock).
+//   `shape()`, where a system has it, answers the ship's hull and pose
+//   ({ hull, pose }: lib/combat/hulls.js's, pose.js's; null until its hull
+//   has loaded): the ball is then only the first look, and you ram it where
+//   your ship goes into its plating, off the plating's own face. Between a
+//   TIE's panels and over an X-wing's back you fly by.
 // hit: { body, k, at, place, touch, normal, into, outcome, push } — `at` where you
 //   met on your way, `place` where the other was then, `touch` where your
 //   ship goes to be just touching it where it is now, `normal` the unit way
@@ -39,16 +44,24 @@
 //   shields −14").
 
 import { CONTACT, bodyRadius, closingSpeed, contact, shove, touchAt } from '../../lib/combat/contact';
+import { hullContact, probeSphere } from '../../lib/combat/hulls';
 import { shipVelocity } from './hunterRules';
 import { SHIP } from './ship';
 
 const KEEP = 64; // ships remembered before the old ones are let go
 const GLANCE = { kind: 'glance', damage: 0, punch: 0, keep: CONTACT.glance };
 
+// a shaped body's first look: its ball grown to take any hull's reach (a hull
+// reaches no further than its length from its middle)
+const WIDE = 1.5;
+const I = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+
 export function createShipHits({ sources = [], cool = CONTACT.cool, radius = SHIP.radius } = {}) {
   const met = new Map(); // key → when it was last met
   const all = [];
   const vYou = [0, 0, 0];
+  const probe = probeSphere(radius); // (your ship against a hull: a ball of its body)
+  const you = { at0: [0, 0, 0], at1: [0, 0, 0], basis: I, scale: 1 };
 
   function sweep(before, after, dt, now) {
     all.length = 0;
@@ -58,7 +71,7 @@ export function createShipHits({ sources = [], cool = CONTACT.cool, radius = SHI
       if (!got) continue;
       for (const b of got) {
         all.push(b);
-        const r = b.r ?? bodyRadius(b.size);
+        const r = (b.r ?? bodyRadius(b.size)) * (b.shape ? WIDE : 1);
         if (r > most) most = r;
       }
     }
@@ -70,17 +83,30 @@ export function createShipHits({ sources = [], cool = CONTACT.cool, radius = SHI
     const reach2 = reach * reach;
     let best = null;
     let bestK = Infinity;
+    let bestOn = null; // (where its hull was met, for a shaped one)
     for (const b of all) {
       const dx = b.at.x - after.x;
       const dy = b.at.y - after.y;
       const dz = b.at.z - after.z;
       if (dx * dx + dy * dy + dz * dz > reach2) continue;
       if (now - (met.get(b.key) ?? -Infinity) < cool) continue;
-      const k = touchAt(before, after, b.prev ?? b.at, b.at, (b.r ?? bodyRadius(b.size)) + radius);
-      if (k !== null && k < bestK) {
-        bestK = k;
-        best = b;
-      }
+      const k = touchAt(before, after, b.prev ?? b.at, b.at, (b.r ?? bodyRadius(b.size)) * (b.shape ? WIDE : 1) + radius);
+      if (k === null || k >= bestK) continue;
+      let on = null;
+      const shape = b.shape?.() ?? null;
+      if (shape) {
+        you.at0[0] = before.x;
+        you.at0[1] = before.y;
+        you.at0[2] = before.z;
+        you.at1[0] = after.x;
+        you.at1[1] = after.y;
+        you.at1[2] = after.z;
+        on = hullContact(probe, you, shape.hull, shape.pose);
+        if (!on) continue; // (inside its ball, clear of its plating)
+      } else if (b.shape && touchAt(before, after, b.prev ?? b.at, b.at, (b.r ?? bodyRadius(b.size)) + radius) === null) continue; // (no hull yet: its own ball, not the wide one)
+      bestK = k;
+      best = b;
+      bestOn = on;
     }
     if (!best) return null;
 
@@ -92,7 +118,12 @@ export function createShipHits({ sources = [], cool = CONTACT.cool, radius = SHI
     let ny = at.y - place.y;
     let nz = at.z - place.z;
     const l = Math.sqrt(nx * nx + ny * ny + nz * nz);
-    if (l > 1e-9) {
+    if (bestOn) {
+      // (off the plating you went into, not out from its middle)
+      nx = bestOn.normal[0];
+      ny = bestOn.normal[1];
+      nz = bestOn.normal[2];
+    } else if (l > 1e-9) {
       nx /= l;
       ny /= l;
       nz /= l;
@@ -107,7 +138,8 @@ export function createShipHits({ sources = [], cool = CONTACT.cool, radius = SHI
       ? { x: (best.at.x - best.prev.x) / dt, y: (best.at.y - best.prev.y) / dt, z: (best.at.z - best.prev.z) / dt }
       : { x: 0, y: 0, z: 0 });
     const gap = (best.r ?? bodyRadius(best.size)) + radius;
-    const touch = { x: best.at.x + nx * gap, y: best.at.y + ny * gap, z: best.at.z + nz * gap };
+    // (a shaped one: back out of its plating by how far in you went)
+    const touch = bestOn ? { x: after.x + nx * bestOn.depth, y: after.y + ny * bestOn.depth, z: after.z + nz * bestOn.depth } : { x: best.at.x + nx * gap, y: best.at.y + ny * gap, z: best.at.z + nz * gap };
     const into = closingSpeed({ x: vYou[0], y: vYou[1], z: vYou[2] }, vThem, normal);
     const outcome = best.side === 'friend' ? { ...GLANCE, push: shove(into, best.size) } : contact(into, best.size);
     const push = { x: -nx * outcome.push, y: -ny * outcome.push, z: -nz * outcome.push };

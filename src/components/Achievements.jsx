@@ -306,11 +306,34 @@ export const ACHIEVEMENTS = {
   bestboss: { name: 'Best Week in the Office', desc: 'Won a Dundie from Michael, in his office' },
   // Hogwarts (hogwarts/): the term's (play/school.js) and the Map's
   'hp-sorted': { name: 'Sorted', desc: 'Was sorted into a house at Hogwarts' },
+  // (the houses’ own: play/school.js, rules/houses.js)
+  'hp-house-gryffindor': { name: 'Through the portrait', desc: 'Went into the Gryffindor common room as one of its own' },
+  'hp-house-slytherin': { name: 'Under the lake', desc: 'Went into the Slytherin common room as one of its own' },
+  'hp-house-ravenclaw': { name: 'Well reasoned', desc: 'Went into the Ravenclaw common room as one of its own' },
+  'hp-house-hufflepuff': { name: 'In the rhythm', desc: 'Went into the Hufflepuff common room as one of its own' },
+  'hp-borrowed': { name: 'A borrowed password', desc: 'Got into another house’s common room at Hogwarts' },
   'hp-map': { name: 'Up to no good', desc: 'Opened the Marauder’s Map with the words' },
   'hp-snitch': { name: 'Seeker', desc: 'Caught the Snitch in a Quidditch match at Hogwarts' },
   'hp-patronus': { name: 'Expecto Patronum', desc: 'Drove the dementors off the shore of the Black Lake' },
   'hp-head': { name: 'Head of house', desc: 'Did everything there is to do in a term at Hogwarts, and won your house the Cup' },
   'hp-cards': { name: 'Collector', desc: 'Found all twenty Chocolate Frog cards at Hogwarts and in Hogsmeade' },
+  // (the broom’s, play/air.js: the two ring courses and the three hats only a broom reaches)
+  'hp-lake-run': { name: 'Skimmer', desc: 'Flew the lake run’s rings at Hogwarts, end to end, low over the water' },
+  'hp-towers': { name: 'Round the towers', desc: 'Flew the ring course round the castle’s towers at Hogwarts' },
+  'hp-hats': { name: 'Lost property', desc: 'Found the three first-years’ hats the wind took up where only a broom reaches' },
+  // (the staff’s: play/school.js hears each meeting and each lesson in a classroom)
+  'hp-staff': { name: 'Known in the staff room', desc: 'Met every member of staff at Hogwarts in their own room' },
+  'hp-needle': { name: 'Matchstick to needle', desc: 'Turned a match into a needle in the Transfiguration classroom at Hogwarts' },
+  'hp-sight': { name: 'The Inner Eye', desc: 'Read your tea leaves well enough to pass in the Divination room at Hogwarts' },
+  // (the spellbook’s: hogwarts/rules/unlocks.js says what each opens)
+  'hp-dark': { name: 'Forbidden reading', desc: 'Found a dark spell hidden at Hogwarts' },
+  'hp-dark-all': { name: 'The whole shelf', desc: 'Found all seven dark spells hidden at Hogwarts' },
+  'hp-spells-all': { name: 'A full spellbook', desc: 'Found all ten spells hidden at Hogwarts, the light and the dark' },
+  'hp-club-dark': { name: 'Fighting dirty', desc: 'Won the duelling club at Hogwarts with a found spell landing the last round' },
+  'hp-duel': { name: 'Duellist', desc: 'Won a duel against another student at Hogwarts' },
+  'hp-duel-streak': { name: 'Champion of the club', desc: 'Won three duels against other students at Hogwarts in a row' },
+  'hp-duel-clean': { name: 'Clean hands', desc: 'Won a duel against another student at Hogwarts without a dark spell' },
+  'hp-duel-unbroken': { name: 'Unbroken', desc: 'Won a duel against another student at Hogwarts with your shield never broken and never hit' },
 };
 
 const PAGES = ['/', '/experience', '/projects', '/travel', '/contact', '/terminal'];

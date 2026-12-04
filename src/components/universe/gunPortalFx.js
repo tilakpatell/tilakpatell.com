@@ -13,7 +13,11 @@ import { SWIRL_GLSL } from '../rickmorty/swirl';
 
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 const PAD = 1.35; // the swirl's square, past its rim (the haze and the lumps)
+// The RV's Blue Sky uses the same opening, with the greens shifted to ice blue.
+const PALETTE = `uniform float uBlue;
+vec3 palette(vec3 c) { return mix(c, c.brg, uBlue); }`;
 const SWIRL_FRAG = `
+${PALETTE}
 uniform float uTime;
 uniform float uOpen;
 uniform float uSeed;
@@ -22,20 +26,22 @@ ${SWIRL_GLSL}
 void main() {
   vec4 c = portal((vUv * 2.0 - 1.0) * ${PAD.toFixed(2)}, uTime, uOpen, uSeed);
   if (c.a < 0.004) discard;
-  gl_FragColor = vec4(c.rgb * 1.5, c.a);
+  gl_FragColor = vec4(palette(c.rgb) * 1.5, c.a);
   #include <colorspace_fragment>
 }`;
 const HAZE_FRAG = `
+${PALETTE}
 uniform float uOpen;
 uniform float uTime;
 varying vec2 vUv;
 void main() {
   float r = length(vUv * 2.0 - 1.0);
   float a = (exp(-r * r * 6.0) * 0.5 + exp(-r * r * 22.0) * 0.35) * uOpen * (0.85 + 0.15 * sin(uTime * 2.3));
-  gl_FragColor = vec4(vec3(0.4, 1.0, 0.45) * a, a);
+  gl_FragColor = vec4(palette(vec3(0.4, 1.0, 0.45)) * a, a);
 }`;
 // the goo thrown off as it splats: a ring going out and thinning
 const SPLAT_FRAG = `
+${PALETTE}
 uniform float uK;
 varying vec2 vUv;
 float h(float n) { return fract(sin(n) * 43758.5453); }
@@ -54,17 +60,18 @@ void main() {
     vec2 p = vec2(cos(aa), sin(aa)) * (at + 0.05 + h(f) * 0.12 * uK);
     c += exp(-dot(o - p, o - p) * 900.0) * (1.0 - uK);
   }
-  gl_FragColor = vec4(vec3(0.6, 1.0, 0.35) * c, c);
+  gl_FragColor = vec4(palette(vec3(0.6, 1.0, 0.35)) * c, c);
 }`;
 // the bolt: a hot core in a green glow, long along its way
 const BOLT_FRAG = `
+${PALETTE}
 varying vec2 vUv;
 void main() {
   vec2 o = vUv * 2.0 - 1.0;
   float d = length(vec2(o.x, o.y * 0.22));
   float c = exp(-d * d * 7.0);
   vec3 col = mix(vec3(0.3, 1.0, 0.35), vec3(0.95, 1.0, 0.85), exp(-d * d * 30.0));
-  gl_FragColor = vec4(col * c, c);
+  gl_FragColor = vec4(palette(col) * c, c);
 }`;
 
 const shader = (frag, uniforms, extra = {}) =>
@@ -78,10 +85,11 @@ export function createGunPortal(parent) {
   parent.add(group);
 
   const S = GUN.r * 2 * PAD;
-  const swirlMat = shader(SWIRL_FRAG, { uTime: { value: 0 }, uOpen: { value: 0 }, uSeed: { value: 0 } }, { premultipliedAlpha: true });
-  const hazeMat = glow(HAZE_FRAG, { uOpen: { value: 0 }, uTime: { value: 0 } });
-  const splatMat = glow(SPLAT_FRAG, { uK: { value: 1 } });
-  const boltMat = glow(BOLT_FRAG, {});
+  const uBlue = { value: 0 };
+  const swirlMat = shader(SWIRL_FRAG, { uBlue, uTime: { value: 0 }, uOpen: { value: 0 }, uSeed: { value: 0 } }, { premultipliedAlpha: true });
+  const hazeMat = glow(HAZE_FRAG, { uBlue, uOpen: { value: 0 }, uTime: { value: 0 } });
+  const splatMat = glow(SPLAT_FRAG, { uBlue, uK: { value: 1 } });
+  const boltMat = glow(BOLT_FRAG, { uBlue });
   const swirl = new THREE.Mesh(new THREE.PlaneGeometry(S, S), swirlMat);
   swirl.renderOrder = 4;
   const haze = new THREE.Mesh(new THREE.PlaneGeometry(S * 2.6, S * 2.6), hazeMat);
@@ -114,10 +122,13 @@ export function createGunPortal(parent) {
 
   return {
     // a shot from the ship as it is now: false while one's still open
-    fire(ship) {
+    fire(ship, target = null, blue = false) {
       if (spot) return false;
-      spot = gunSpot(ship);
-      from = [ship.x, ship.y, ship.z];
+      spot = target ?? gunSpot(ship);
+      const centre = [ship.x, ship.y, ship.z];
+      const muzzle = Math.min(0.14, Math.hypot(...spot.at.map((v, i) => v - centre[i])));
+      from = centre.map((v, i) => v + spot.normal[i] * muzzle);
+      uBlue.value = blue ? 1 : 0;
       age = 0;
       shutAt = null;
       seed = (seed + 1.618) % 7;
@@ -127,6 +138,10 @@ export function createGunPortal(parent) {
       door.quaternion.copy(q.setFromUnitVectors(zAxis, v.set(-spot.normal[0], -spot.normal[1], -spot.normal[2])));
       group.visible = true;
       return true;
+    },
+    clear() {
+      spot = null;
+      group.visible = false;
     },
     // the ship's through: it shuts now
     shut() {
@@ -155,14 +170,13 @@ export function createGunPortal(parent) {
       swirlMat.uniforms.uOpen.value = Math.min(1, o);
       hazeMat.uniforms.uOpen.value = Math.min(1, o);
       hazeMat.uniforms.uTime.value = age;
-      door.scale.setScalar(Math.max(0.001, o));
+      haze.scale.setScalar(Math.max(0.001, o));
       swirl.visible = o > 0.002;
       haze.visible = swirl.visible;
       // the splat's ring, in the first half second it's open
       const ks = (age - GUN.bolt) / 0.5;
       splat.visible = ks > 0 && ks < 1;
       splatMat.uniforms.uK.value = Math.max(0, Math.min(1, ks));
-      splat.scale.setScalar(1 / Math.max(0.3, o)); // (thrown out past it, whatever its size)
       // the bolt, out from the nose to where it lands
       const kb = age / GUN.bolt;
       bolt.visible = kb < 1;
@@ -175,7 +189,8 @@ export function createGunPortal(parent) {
         const len = Math.max(0.05, Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]));
         bolt.position.set((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2);
         bolt.quaternion.copy(q.setFromUnitVectors(zAxis, v.set(...spot.normal)));
-        bolt.scale.set(Math.max(0.12, len * 0.04), 1, len);
+        const width = Math.min(0.3, Math.max(0.12, len * 0.04));
+        bolt.scale.set(width, width, len);
       }
       return true;
     },

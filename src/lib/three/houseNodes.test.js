@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as glsl from './house';
 import * as nodes from './houseNodes';
 import { createGroundMap } from './groundmapNodes';
+import { uniform } from 'three/tsl';
 
 const plain = (v) => (v?.toArray ? v.toArray() : v);
 
@@ -56,5 +57,28 @@ describe('houseNodes, the twin of house', () => {
     expect(m.customProgramCacheKey()).toContain('house:ground');
     expect(n.uniforms.uGroundMap).toBe(map.uniforms.uGroundMap);
     expect(n.uniforms.uLookBounce.value.toArray()).toEqual([2, 0.3, 0.5]);
+  });
+  it('a sheen only on asking: a Phong in the look, its diffuse the Lambert’s; without one the same Lambert and key', () => {
+    const n = nodes.createHouse();
+    const plain = n.material({ color: 0x336699 });
+    const again = n.material({ color: 0x336699, sheen: null });
+    expect(plain.isMeshLambertNodeMaterial).toBe(true);
+    expect(again.isMeshLambertNodeMaterial).toBe(true);
+    expect(again.customProgramCacheKey()).toBe(plain.customProgramCacheKey());
+    expect('sheen' in plain && plain.sheen !== undefined).toBe(false);
+    const shiny = n.material({ color: 0x336699, sheen: { specular: 0x334455, shininess: 42 } });
+    expect(shiny.isMeshPhongNodeMaterial).toBe(true);
+    expect(shiny.isMeshPhongMaterial).toBe(true);
+    expect(shiny.userData.house).toBe(n.uniforms);
+    expect(shiny.specular.getHex()).toBe(0x334455);
+    expect(shiny.shininess).toBe(42);
+    expect(shiny.color.getHex()).toBe(0x336699);
+    expect(shiny.customProgramCacheKey()).toContain('house');
+    // (nodes for either: a specular and a shininess that vary over the surface)
+    const k = uniform(new THREE.Color(0.2, 0.2, 0.2));
+    const e = uniform(20);
+    const varied = n.material({ sheen: { specular: k, shininess: e } });
+    expect(varied.specularNode).toBe(k);
+    expect(varied.shininessNode).toBe(e);
   });
 });

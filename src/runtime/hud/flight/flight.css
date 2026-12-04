@@ -59,10 +59,15 @@
 :where(.universe-hud) .universe-reticle::after { width: 1px; height: 7px; margin: -17px 0 0 -0.5px; }
 :where(.universe-hud) .universe-reticle[data-hot] { border-color: var(--hot); box-shadow: 0 0 10px rgb(255 106 82 / 0.55); }
 :where(.universe-hud) .universe-reticle[data-hit] { animation: universe-hit 0.25s ease-out; }
+/* a hit on a weak spot (a fighter's cockpit: lib/combat/zones.js): the same flash, wider and in amber */
+:where(.universe-hud) .universe-reticle[data-crit] { animation: universe-crit 0.3s ease-out; }
 /* the crosshair on foot (runtime/hud's Reticle), ringed in the lock's colour */
 :where(.universe-hud) .universe-foot-reticle { --hud-accent: var(--hot); }
 @keyframes universe-hit {
   from { scale: 1.5; border-color: #fff; box-shadow: 0 0 14px rgb(255 255 255 / 0.8); }
+}
+@keyframes universe-crit {
+  from { scale: 1.9; border-color: #ffb347; box-shadow: 0 0 18px rgb(255 179 71 / 0.9); }
 }
 :where(.universe-hud) .universe-lock,
 :where(.universe-hud) .universe-nav {
@@ -194,6 +199,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   :where(.universe-hud) .universe-reticle[data-hit],
+  :where(.universe-hud) .universe-reticle[data-crit],
   :where(.universe-hud) .universe-lock[data-on] > i { animation: none; }
   :where(.universe-hud) .universe-threat[data-on] { animation: none; }
   .universe-hud > span { transition: none; }

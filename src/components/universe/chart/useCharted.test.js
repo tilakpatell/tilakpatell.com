@@ -86,6 +86,19 @@ afterEach(() => {
 });
 
 describe('the nav map’s asks of the scene', () => {
+  it('reports loading only for the current area preview and drops it on reset', () => {
+    let previewing = true;
+    const chart = vi.fn((q) => ({ rows: [], known: [], previewing: Boolean(q.preview) && previewing }));
+    const opts = { chart, view: { ...view(120000), follow: false }, clock };
+    expect(run({ ...opts, preview: 'E:1,0' }).previewing).toBe(true);
+    expect(chart.mock.calls.at(-1)[0].preview).toBe('E:1,0');
+    previewing = false;
+    now = CHARTED.every;
+    vi.advanceTimersByTime(250);
+    expect(run({ ...opts, preview: 'E:1,0' }).previewing).toBe(false);
+    expect(run(opts).previewing).toBe(false);
+    expect(chart.mock.calls.at(-1)[0].preview).toBeUndefined();
+  });
   it('asks for the view it has now, from the interval too, never one it had before', () => {
     const chart = vi.fn(nothing);
     run({ chart, view: view(0), ship, clock });

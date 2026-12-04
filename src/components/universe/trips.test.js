@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTrips } from './trips';
 import { driveById, parkFor } from './nav';
-import { OVERDRIVE, spawn } from './ship';
+import { OVERDRIVE, forward, goalAt, orbiting, spawn } from './ship';
 import { SECTORS } from './layout';
 import { JAMMED, jumpState } from './words';
 import { resolvePlace } from './places/resolve';
@@ -18,7 +18,7 @@ const make = ({ state = {}, props = {}, deps = {} } = {}) => {
   const unique = { clear() {} };
   const trips = createTrips({
     state: st, props: () => now, emit: (e) => events.push(e),
-    pilots: { pose: () => null }, front: () => null, powers: () => powers, unique: () => unique,
+    pilots: { pose: () => null }, powers: () => powers, unique: () => unique,
     heard() {}, retarget() {}, invalidate() {}, reduced: false, onFoot: () => false, wall: () => 100, settle() {}, ...deps,
   });
   return { state: st, events, trips, setProps: (next) => { now = { ...now, ...next }; } };
@@ -54,6 +54,17 @@ describe('trips (the scene’s travel, moved out)', () => {
     vi.runAllTimers();
     expect(events).toContainEqual({ type: 'arrived', id: 'marvel', done: true });
   });
+  it('jumps to a wider orbit the ship can still land from, including with reduced motion', () => {
+    for (const reduced of [false, true]) {
+      const { state, trips } = make({ deps: { reduced, aspect: () => 390 / 844 } });
+      trips.travel('marvel', 'hyper');
+      if (!reduced) trips.arriveAt(trips.outOfJump(state.jump));
+      const p = goalAt('marvel');
+      expect(Math.hypot(state.ship.x - p.at[0], state.ship.z - p.at[2])).toBeGreaterThan(10 * p.r);
+      expect(orbiting(state.ship, null, state.arrived)).toBe('marvel');
+      expect(state.ship.speed).toBe(0);
+    }
+  });
   it('goes by the portal into the other sector, and on from its far end', () => {
     const o = SECTORS.rickmorty.origin;
     const { state, trips } = make({ state: { ship: { ...spawn(null), x: o[0], y: 0, z: o[2] + 500 } } });
@@ -65,6 +76,16 @@ describe('trips (the scene’s travel, moved out)', () => {
     expect(make({ deps: { onFoot: () => true } }).trips.travel('marvel')).toBe(false);
     expect(make({ props: { frozen: true } }).trips.travel('marvel')).toBe(false);
     expect(make({ state: { crash: {} } }).trips.travel('marvel')).toBe(false);
+  });
+  it('keeps the plotted next leg intact while a portal is taking the ship through', () => {
+    let crossing = true;
+    const next = { id: 'marvel', drive: 'super' };
+    const { trips, state } = make({ state: { then: next }, deps: { crossing: () => crossing } });
+    expect(trips.travel('potter', 'hyper')).toBe(false);
+    expect([state.jump, state.auto, state.then]).toEqual([null, null, next]);
+    crossing = false;
+    expect(trips.travel(next.id, next.drive)).toBe(true);
+    expect(state.auto.id).toBe('marvel');
   });
   it('drops a trip and tells the page', () => {
     const { state, events, trips } = make();
@@ -82,19 +103,11 @@ describe('trips (the scene’s travel, moved out)', () => {
     expect(state.auto.od).toBe(driveById('cruise').od);
     expect(state.auto.od).not.toBe(OVERDRIVE);
   });
-  it('goes to the war front just inside the fight, reading the front as it is now', () => {
-    // (front.js's goal(): { id: 'front', at, r: 30, reach: ZONE.in * 0.8 })
-    const goal = { id: 'front', at: [5000, 0, 3000], r: 30, reach: 400 };
-    let front = null;
-    const { state, trips } = make({ deps: { front: () => front } });
-    expect(trips.travel('front', 'super')).toBe(false); // (no front yet: frontFor hasn't made one)
-    front = { goal: () => goal };
-    expect(trips.travel('front', 'super')).toBe(true);
-    const { park } = state.auto;
-    expect(state.auto.id).toBe('front');
-    expect(Math.hypot(park.x - goal.at[0], park.z - goal.at[2])).toBeCloseTo(goal.reach, 6);
-    expect(park.y).toBe(goal.at[1]);
-    expect(trips.frontSpace().goals.front).toEqual(goal);
+  it('has no war front to go to', () => {
+    const { state, trips } = make();
+    expect(trips.travel('front', 'super')).toBe(false);
+    expect(state.auto).toBeFalsy();
+    expect(trips.frontSpace).toBeUndefined();
   });
   it('can be made before the powers and the arms exist, as scene.js makes it, and reads them only on a jump', () => {
     let powers;
@@ -133,8 +146,14 @@ describe('trips to generated places', () => {
     trips.travel(id, 'hyper');
     state.spaceT = 900;
     const out = trips.outOfJump(state.jump);
-    expect(xyz(out)).toEqual(xyz(followPark(resolve(id), state.jump.place.park, 900)));
-    expect(state.arrived).toEqual({ id });
+    const d = resolve(id);
+    const [x, y, z] = atTime(d, 900);
+    const distance = Math.hypot(x - out.x, y - out.y, z - out.z);
+    expect(distance).toBeGreaterThan(5 * d.r);
+    expect(distance).toBeCloseTo(state.arrived.orbit, 8);
+    expect(state.arrived.id).toBe(id);
+    const [fx, fz] = forward(out.heading);
+    expect((fx * (x - out.x) + fz * (z - out.z)) / Math.hypot(x - out.x, z - out.z)).toBeCloseTo(1, 8);
   });
   it('won’t go to a place that isn’t there, or one it can’t fetch', () => {
     expect(make({ deps: { resolve } }).trips.travel('E:1,0:0:99')).toBe(false);
@@ -144,6 +163,16 @@ describe('trips to generated places', () => {
     const none = make({ deps: { resolve, fetch, missing: () => false } });
     expect(none.trips.travel('E:1,0:0:99')).toBe(false);
     expect([none.state.pending, fetch.mock.calls.length]).toEqual([null, 0]);
+  });
+  it('drops a destination fetch that completes during a portal crossing', async () => {
+    let crossing = false;
+    const { trips, state, events } = make({ state: { spaceT: 0 }, deps: { crossing: () => crossing, fetch: async () => resolve(id), missing: () => true } });
+    expect(trips.travel(id, 'hyper')).toBe(true);
+    crossing = true;
+    await flush();
+    expect([state.pending, state.jump, state.auto]).toEqual([null, null, null]);
+    expect(events).toContainEqual({ type: 'arrived', id, done: false });
+    expect(trips.travel(id, 'hyper')).toBe(false);
   });
   it('waits for a place whose sector isn’t made yet, then goes, unless something came first', async () => {
     let land;

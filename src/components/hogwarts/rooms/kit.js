@@ -8,7 +8,7 @@
 // instanced by the room itself; what the walk can’t pass is a collider.
 //
 //   MATS: { name: { colour, scan, from, metres, strength, normal, rough, metal } }
-//   createRoomKit({ tier }) → kit (the house’s look goes on when the room’s group is adopted)
+//   createRoomKit({ tier, lowColourScans }) → kit (the house’s look goes on when the room’s group is adopted)
 //     kit.mat(name) → the material (made once a kit; a scan worn when it loads)
 //     kit.paint(hex, opts) → a plain material in the look, by colour (cloth, paint)
 //     kit.glow(hex, k) → an unlit material for flames and lit glass
@@ -18,11 +18,16 @@
 //     kit.solid(x, z, r) → a circle the walk can’t enter (A’s walk takes circles)
 //     kit.wall(x0, z0, x1, z1, r) → a run of circles along a line
 //     kit.build(group) → { meshes, draws, triangles }: the buckets merged and added
-//       (on low, where no scan is worn, a scanned surface takes a baked tint at its vertices instead:
-//       parts/tint.js; its big boxes are cut into cells a few metres across so a wall has more than four corners)
+//       (where scans are worn, a piece of a scanned material whose every face is square to the world's axes, a wall,
+//       a floor, a board, goes to the material's square twin, which reads its scan once a pixel, not three times:
+//       coreNodes' `single`; anything curved, sloped or turned off the square keeps the three)
+//       (a stone or wooden surface takes a baked tint at its vertices, parts/tint.js: on low, where no scan is worn,
+//       in its place; on the others, fainter, under the scan, so its repeat doesn't band a long wall; its big boxes
+//       are cut into cells a few metres across so a wall has more than four corners)
 //     kit.colliders → [{ at: [x, z], r }]
 //     kit.materials() → every material the kit made (for the room’s reflection, parts/env.js)
 //     kit.dispose() → the merged geometry and the materials freed
+//   tinted(geometry, material) → the geometry, with low's tint at its vertices where the material takes one
 //   instanced(geometry, material, transforms, { colours }) → THREE.InstancedMesh
 //     transforms: [{ at: [x, y, z], ry, rx, rz, s }]
 //   countOf(object) → { draws, triangles }: what a group draws, for the budgets
@@ -30,7 +35,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
-import { loadCore, wear } from '../../../lib/three/coreNodes';
+import { loadTexture } from '../../../lib/three/textures';
+import { coreFiles, loadCore, wear } from '../../../lib/three/coreNodes';
 import { tintAt, tintColours } from './parts/tint';
 
 // The castle’s surfaces. Colours are the albedo under the scan (sRGB); a
@@ -46,7 +52,9 @@ export const MATS = {
   rubble: { colour: '#7b756b', scan: 'rubble', from: 'castle', metres: 2.5, strength: 0.8, normal: 1 },
   // (dressed stone is smooth, and wears no scan: on the mouldings, shafts and tracery a scan read three ways at
   // every pixel was a fifth of the Great Hall’s frame for a grain nobody could see)
-  freestone: { colour: '#b5a58b', rough: 0.85 },
+  // (it takes a lighter tint than the scanned stone, uncut: it is the most of the Grand Staircase and the Great
+  // Hall's stone, and plain on low it read as a drawing of stone beside the tinted walls)
+  freestone: { colour: '#b5a58b', rough: 0.85, tint: { amp: 0.16, foot: 0.12, cells: false } },
   flags: { colour: '#6b655c', scan: 'tiles', metres: 2.2, strength: 0.7 },
   rock: { colour: '#55524c', scan: 'rock', metres: 3, strength: 0.75 },
   oak: { colour: '#5c3e27', scan: 'wood', metres: 1.4, strength: 0.6, rough: 0.7 },
@@ -69,11 +77,19 @@ const TIER_SCANS = { low: false, mid: true, high: true, ultra: true };
 // (what a scan would have given a surface, where none is worn: how far its tint goes either way, from the scan’s
 // own strength, and how dark a wall’s foot goes; wood keeps its foot, and metal is too small to need either)
 // (a first try at a fifth of the scan’s strength didn’t show under low’s light at all: half of it does)
-const tintOf = (spec) => (spec.scan === 'metal' ? null : { amp: Math.min(0.34, (spec.strength ?? 0.6) * 0.5), foot: spec.scan === 'wood' ? 0 : 0.3 });
-// (a box’s cells on low, when its surface is tinted: about three metres, eight at most a side)
+const tintOf = (spec) => spec.tint ?? (!spec.scan || spec.scan === 'metal' ? null : { amp: Math.min(0.34, (spec.strength ?? 0.6) * 0.5), foot: spec.scan === 'wood' ? 0 : 0.3 });
+// (where the scans are worn, the same tint at under half the strength: a scan of a metre or two repeats across a
+// long wall in bands, and a mottle a few metres across under it breaks the repeat, a colour a vertex, no read)
+const UNDER_SCAN = 0.45;
+const tintFor = (spec, tier) => {
+  const t = tintOf(spec);
+  if (!t || TIER_SCANS[tier] === false) return t;
+  return { ...t, amp: t.amp * UNDER_SCAN, foot: t.foot * 0.6 };
+};
+// (a box’s cells, when its surface is tinted: about three metres, eight at most a side)
 const cells = (d) => Math.min(8, Math.max(1, Math.round(d / 3)));
 
-export function createRoomKit({ tier = 'high' } = {}) {
+export function createRoomKit({ tier = 'high', lowColourScans = [] } = {}) {
   const mats = new Map();
   const buckets = new Map(); // material → [geometry]
   const owned = new Set(); // materials the kit made (freed with it)
@@ -82,22 +98,35 @@ export function createRoomKit({ tier = 'high' } = {}) {
   let gone = false;
 
   // (the house’s look goes on when the room’s group is adopted: the scan first, the look last)
-  const make = (spec) => {
+  const square = new Map(); // a scanned material → its spec, and its square twin once asked for
+  const make = (spec, { single = false } = {}) => {
     const m = new MeshStandardNodeMaterial({ color: new THREE.Color(spec.colour), roughness: spec.rough ?? 0.92, metalness: spec.metal ?? 0 });
     owned.add(m);
-    if (spec.scan && TIER_SCANS[tier] === false && tintOf(spec)) {
+    if (tintFor(spec, tier)) {
       m.vertexColors = true;
-      m.userData.tint = tintOf(spec);
+      m.userData.tint = tintFor(spec, tier);
     }
-    if (spec.scan && TIER_SCANS[tier] !== false)
+    if (spec.scan && TIER_SCANS[tier] !== false) {
+      if (!single) square.set(m, { spec, twin: null });
       loadCore(spec.scan, spec.from === 'castle' ? CASTLE : undefined)
         .then((scan) => {
           if (gone || !scan) return;
-          wear(m, scan, { metres: spec.metres ?? 2, strength: spec.strength ?? 0.6, normal: spec.normal ?? 0.85, ...(spec.mean ? { mean: spec.mean } : {}) });
+          wear(m, scan, { metres: spec.metres ?? 2, strength: spec.strength ?? 0.6, normal: spec.normal ?? 0.85, ...(spec.mean ? { mean: spec.mean } : {}), single });
           m.needsUpdate = true;
         })
         .catch(() => {});
+    }
     return m;
+  };
+  // (the square twin of a scanned material, made the first time a square piece of it comes)
+  const squareOf = (m, g) => {
+    const s = square.get(m);
+    if (!s || !isSquare(g)) return m;
+    if (!s.twin) {
+      s.twin = make(s.spec, { single: true });
+      s.twin.side = m.side;
+    }
+    return s.twin;
   };
 
   const kit = {
@@ -107,7 +136,17 @@ export function createRoomKit({ tier = 'high' } = {}) {
       if (!mats.has(name)) {
         const spec = MATS[name];
         if (!spec) throw new Error(`no material ${name}`);
-        mats.set(name, make(spec));
+        const mat = make(spec);
+        mats.set(name, mat);
+        // A room can keep the colour scan on its broad, square floor even on low.
+        if (tier === 'low' && spec.scan && lowColourScans.includes(name)) {
+          const files = coreFiles(spec.scan, spec.from === 'castle' ? CASTLE : undefined);
+          loadTexture(files.color, { wrap: true })
+            .then((map) => {
+              if (!gone) wear(mat, { map }, { metres: spec.metres, strength: spec.strength, single: true });
+            })
+            .catch(() => {});
+        }
       }
       return mats.get(name);
     },
@@ -136,15 +175,17 @@ export function createRoomKit({ tier = 'high' } = {}) {
       return typeof m === 'string' ? kit.mat(m) : m;
     },
     add(m, geometry, { at = [0, 0, 0], ry = 0, rx = 0, rz = 0, scale = 1 } = {}) {
-      const mat = kit.resolve(m);
       const sc = Array.isArray(scale) ? scale : [scale, scale, scale];
       geometry.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(...sc)));
+      const g = clean(geometry);
+      const mat = squareOf(kit.resolve(m), g);
       if (!buckets.has(mat)) buckets.set(mat, []);
-      buckets.get(mat).push(clean(geometry));
+      buckets.get(mat).push(g);
       return kit;
     },
     box(m, x, y, z, w, h, d, { ry = 0, rx = 0, rz = 0 } = {}) {
-      const g = kit.resolve(m).userData.tint ? new THREE.BoxGeometry(w, h, d, cells(w), cells(h), cells(d)) : new THREE.BoxGeometry(w, h, d);
+      const t = kit.resolve(m).userData.tint;
+      const g = t && t.cells !== false ? new THREE.BoxGeometry(w, h, d, cells(w), cells(h), cells(d)) : new THREE.BoxGeometry(w, h, d);
       g.translate(0, h / 2, 0);
       return kit.add(m, g, { at: [x, y, z], ry, rx, rz });
     },
@@ -210,6 +251,22 @@ function clean(out) {
   out.morphAttributes = {};
   out.clearGroups();
   return out;
+}
+
+// every face of a piece square to the world's axes (its normals each within about a degree of one): where one
+// projection of a scan is the same picture as three
+export function isSquare(g) {
+  const n = g.attributes.normal?.array;
+  if (!n?.length) return false;
+  for (let i = 0; i < n.length; i += 3) if (Math.max(Math.abs(n[i]), Math.abs(n[i + 1]), Math.abs(n[i + 2])) < 0.9998) return false;
+  return true;
+}
+
+// a piece's tint, for one the kit doesn't merge (the Grand Staircase's flights, which swing): as the kit's own
+// pieces take it at build, where the material takes one, its geometry tinted in place
+export function tinted(g, material) {
+  if (material?.userData?.tint) tint(g, material.userData.tint);
+  return g;
 }
 
 // a piece’s tint at its vertices, where it stands in the room (a wall’s foot is the piece’s own lowest point),

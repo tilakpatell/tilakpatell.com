@@ -20,8 +20,9 @@
 import * as THREE from 'three';
 import { local } from '../../lib/hooks';
 import { LOOK_KEY, readLooks } from './wardrobe/looks';
-import { bodyAsset, bodyKind, withWardrobe } from './wardrobe/wearCore';
+import { bodyAsset, bodyKind, withWardrobe } from './wardrobe/wearBodies';
 import { sharpen } from '../../lib/three/textures';
+import { glowMap } from '../../lib/three/glowMaps';
 import { seeded } from '../../lib/seeded';
 import { domeOf, fitScale } from './seatFit';
 
@@ -184,6 +185,19 @@ function sitUnder(c, x, dome, frame) {
   return { fit, at, pos: c.group.position.clone(), scale: c.group.scale.x };
 }
 
+// The cruiser drawn big and under a bloom (`fine`: the universe map's, the
+// shipyard's), where this page's little canvas's look falls apart: a line
+// 0.036 wide is a brush stroke there, and pokes through the hull at every
+// seam and bolt; one step of shade a sixth down leaves a white saucer flat
+// under a coloured sun; and the cans' glow, drawn soft and wide because
+// nothing here blooms, is two green fog lamps over the hull. So: a line
+// under half as wide, three steps of light (its shadow side takes the
+// sky's colour, not the sun's), and the cans' mouths small and no brighter
+// than the lit hull (the map's rule for every engine, universe/engines.js's
+// ENGINE_CAP: the ship is the brightest thing in its own picture).
+const FINE = { line: 0.015, glow: 0.36, hot: [0.4, 0.95, 0.34] };
+const LINE = 0.036; // the hull's line, in the saucer's units (it's 2.7 across)
+
 // a soft round glow, for the thruster
 function glowTexture() {
   const c = document.createElement('canvas');
@@ -212,6 +226,8 @@ function glowTexture() {
 // as thick as this page's little canvas wants, and thinner where the
 // cruiser's drawn big (the universe map's), or it's wider than a finger or
 // the tip of a spike of Rick's hair and inks them over.
+// `fine`: drawn big and under a bloom (FINE, above), not on this page's
+// little canvas.
 // `looks`: the wardrobe's (wardrobe/looks.js), as kept if none are given:
 // Rick and Morty in their seats as you've dressed them.
 // (`paint`: { createMeshyCast, inkHull, glassDome, dress }, ./cruiser3d.js's
@@ -235,7 +251,7 @@ const castFor = (createMeshyCast) => {
 // the page); without it, a cast of its own that goes with it (this page's
 // own canvas, whose renderer is thrown away: one sharing the kept cast left
 // its dead renderer held by the cast's things' dispose listeners for good)
-async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.get(LOOK_KEY)), keep = false } = {}, { createMeshyCast, inkHull, glassDome, dress }) {
+async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.get(LOOK_KEY)), keep = false, fine = false } = {}, { createMeshyCast, inkHull, glassDome, dress, fineLight = null }) {
   const cast = keep ? castFor(createMeshyCast) : createMeshyCast(withWardrobe());
   // the walk only to turn the seated clip to face ahead (see meshyCast)
   const have = new Set(['saucer', 'rick', 'morty', bodyAsset(looks.rick), bodyAsset(looks.morty)]); // (the models loaded: a cast loads one again if asked)
@@ -322,10 +338,15 @@ async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.
   let latest = looks; // (the newest looks asked for: an older ask still loading gives way)
   // the dome is glass: everything above the rim, in the mesh's own units
   const glassY = glassDome(body);
-  const hullInk = inkHull(body, 0.036 * ink, { clipY: glassY, color: INK });
+  // (its own copy of the hull's paint, glassDome's: the cast's stays on its one step)
+  // (the look's own: the three steps are the toon look's to give, ./cruiser3d.js)
+  if (fine && fineLight) body.traverse((o) => o.userData.glass && fineLight(o.userData.glass));
+  const hullInk = inkHull(body, (fine ? FINE.line : LINE) * ink, { clipY: glassY, color: INK });
   // the exhaust cans' glow
-  const glowTex = glowTexture();
+  const glowTex = fine ? glowMap() : glowTexture();
   const glowMat = new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+  if (fine) glowMat.color.setRGB(...FINE.hot);
+  const glowSize = fine ? FINE.glow : 0.7;
   const glows = CANS.map((p) => {
     const g = new THREE.Sprite(glowMat);
     g.position.set(...p);
@@ -341,7 +362,9 @@ async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.
     engines: glows, // the exhaust cans, for a scene that draws their exhaust
     // the cans' glow in another colour (a paint job's), or its own green with null
     tint(color) {
-      glowMat.color.set(color ?? '#ffffff');
+      if (!fine) return void glowMat.color.set(color ?? '#ffffff');
+      if (color == null) glowMat.color.setRGB(...FINE.hot);
+      else glowMat.color.set(color);
     },
     // Rick and Morty in their seats (false: they've got out)
     seated(on) {
@@ -381,7 +404,7 @@ async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.
         }
       }
       glowMat.opacity = 0.75 + Math.sin(t * 19) * 0.15;
-      glows.forEach((g, i) => g.scale.setScalar(0.7 + Math.sin(t * 13 + i * 2) * 0.06));
+      glows.forEach((g, i) => g.scale.setScalar(glowSize * (1 + Math.sin(t * 13 + i * 2) * 0.086)));
     },
     dispose() {
       gone = true;

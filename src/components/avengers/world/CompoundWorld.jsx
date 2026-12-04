@@ -28,6 +28,8 @@ import OpsBoard from '../board/OpsBoard';
 import { GAME_AT, writeLocal3D } from '../hq/gameScreen';
 import { jumpTo } from '../../../lib/anchors';
 import { openSettings } from '../../../lib/palette';
+import { VIEW_CODE, VIEW_WORDS } from '../../../lib/viewMode';
+import { tilt } from './view';
 
 // The Avengers compound, the world: walk about the compound as Spider-Man,
 // and go into the buildings to play their games. Anyone else online here
@@ -269,6 +271,17 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
     const t = setTimeout(() => setTourMsg(null), 2600);
     return () => clearTimeout(t);
   }, [tourMsg]);
+  // V, or the Menu's item: through his eyes and back (lib/viewMode; the
+  // drawing blends the camera and stops drawing him). Behind him again, the
+  // camera's back up over his head (./view.js)
+  const [first, setFirst] = useState(false);
+  const turnView = useCallback(() => {
+    const s = sim.current;
+    s.first = !s.first;
+    s.pitch = tilt(s.first, s.pitch);
+    setFirst(s.first);
+    setTourMsg(VIEW_WORDS[s.first ? 'first' : 'third']);
+  }, []);
   // Peter's backpacks: how many found, and the one just found
   const [found, setFound] = useState(() => sim.current.found.length);
   const [pack, setPack] = useState(null);
@@ -399,6 +412,7 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
       else if (s.photo && (k === '[' || k === ']')) changePhoto({ fov: s.photo.fov + (k === '[' ? -4 : 4) });
       else if ((k === 'q' || k === 'Q') && !e.repeat) s.perch = true;
       else if ((k === 't' || k === 'T') && !e.repeat) s.trick = true;
+      else if (e.code === VIEW_CODE && !e.repeat && !s.photo) turnView();
       else if (k === 'Escape') {
         setList(false);
         setTuning(false);
@@ -427,7 +441,7 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
       window.removeEventListener('pointerup', mouseUp);
       s.keys.clear();
     };
-  }, [live, go, photoMode, changePhoto]);
+  }, [live, go, photoMode, changePhoto, turnView]);
 
   // ── every frame ── (the runtime's loop, through the world's draw)
   const tick = (ms) => {
@@ -466,7 +480,7 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
         s.yaw -= pad.rx * dt * 2.4 * set.look;
         s.dragAt = s.t;
       }
-      if (Math.abs(pad.ry) > 0.1) s.pitch = Math.max(0.05, Math.min(0.9, s.pitch + pad.ry * dt * 1.2 * set.look * (set.invert ? -1 : 1)));
+      if (Math.abs(pad.ry) > 0.1) s.pitch = tilt(s.first, s.pitch + pad.ry * dt * 1.2 * set.look * (set.invert ? -1 : 1));
       if (pressed('a')) {
         if (s.near || s.portal) go();
         else s.jump = true;
@@ -571,8 +585,9 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
     }
     if (Math.hypot(mv.x, mv.z) > 0.1 || s.h.mode !== 'ground') s.moved = true;
     // the camera drifts round behind him as he goes (quicker while he's
-    // flying), unless you've just turned it
-    if (s.h.speed > 0.5 && s.t - s.dragAt > 1.4 && set.follow > 0) {
+    // flying), unless you've just turned it (through his eyes the look is
+    // yours alone: a step back would spin it)
+    if (s.h.speed > 0.5 && s.t - s.dragAt > 1.4 && set.follow > 0 && !s.first) {
       let d = behindYaw(s.h.face) - s.yaw;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       s.yaw += d * Math.min(1, dt * (s.h.fly ? 2.4 : 1.5) * set.follow);
@@ -623,7 +638,7 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
     const ghost = s.tour.on && s.lap ? lapAt(s.lap, s.tour.t) : null;
     if (ghost) others = [...(others ?? []), { id: 'best-lap', name: `Your best · ${clock(s.tour.best ?? 0)}`, ...ghost, moving: ghost.speed > 0.4, inside: false, ring: false }];
     try {
-      a.render({ hero: s.h, travellers: others, camYaw: s.yaw, camPitch: s.pitch, camDist: (touch ? 8.4 : 7.6) * set.camera, shake: set.shake, near: s.near, done: p.done, next: p.next, portal: p.portal, tour: s.tour, found: s.found, say: s.say, move: { mx: mv.x, mz: mv.z, len: Math.hypot(mv.x, mv.z) } }, ms * fast);
+      a.render({ hero: s.h, travellers: others, camYaw: s.yaw, camPitch: s.pitch, camDist: (touch ? 8.4 : 7.6) * set.camera, first: s.first, shake: set.shake, near: s.near, done: p.done, next: p.next, portal: p.portal, tour: s.tour, found: s.found, say: s.say, move: { mx: mv.x, mz: mv.z, len: Math.hypot(mv.x, mv.z) } }, ms * fast);
     } catch (err) {
       if (import.meta.env.DEV) console.error(err);
       api.current = null;
@@ -680,7 +695,8 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
         return;
       }
       s.yaw -= (e.clientX - d.x) * 0.0065 * set.look;
-      s.pitch = Math.max(0.05, Math.min(0.9, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' ? 0.004 : 0) * set.look * (set.invert ? -1 : 1)));
+      // (a thumb's drag only turns behind him; through his eyes it looks up and down too)
+      s.pitch = tilt(s.first, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' || s.first ? 0.004 : 0) * set.look * (set.invert ? -1 : 1));
       d.x = e.clientX;
       d.y = e.clientY;
       s.dragAt = s.t;
@@ -727,7 +743,7 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
       <div ref={stage.host} className="cw-canvas" data-on={stage.status === 'on' || undefined} aria-label="The Avengers compound in 3D: the hangar, the main building and its glass wing, the training center, the lab and the range, and Spider-Man on the lawn" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} onWheel={(e) => sim.current.photo && changePhoto({ dist: sim.current.photo.dist * (e.deltaY > 0 ? 1.1 : 1 / 1.1) })} />
       <div ref={speedRef} className="cw-speed" aria-hidden="true" />
       <LoadingVeil shown={veil.shown} progress={veil.progress} step={veil.step} title={veil.title} />
-      <CompoundHud touch={touch} gl={gl} prog={prog} hud={hud} sim={sim} enter={enter} portal={portal} trav={trav} list={list} setList={setList} tuning={tuning} setTuning={setTuning} photo={photo} photoMode={photoMode} changePhoto={changePhoto} onSavePhoto={() => savePhoto(api.current, stage.rt?.gfx?.canvas, sim.current, progRef.current)} settings={settings} changeSettings={changeSettings} tourMsg={tourMsg} welcome={veil.shown ? null : welcome} pack={pack} trick={trick} styleRef={styleRef} tourRef={tourRef} map={map} bubble={bubble} bubbleRef={bubbleRef} tourBest={tourBest} styleBest={styleBest} found={found} toTour={toTour} travel={travel} onStick={onStick} />
+      <CompoundHud touch={touch} gl={gl} prog={prog} hud={hud} sim={sim} enter={enter} portal={portal} trav={trav} list={list} setList={setList} tuning={tuning} setTuning={setTuning} photo={photo} photoMode={photoMode} changePhoto={changePhoto} onSavePhoto={() => savePhoto(api.current, stage.rt?.gfx?.canvas, sim.current, progRef.current)} settings={settings} changeSettings={changeSettings} first={first} turnView={turnView} tourMsg={tourMsg} welcome={veil.shown ? null : welcome} pack={pack} trick={trick} styleRef={styleRef} tourRef={tourRef} map={map} bubble={bubble} bubbleRef={bubbleRef} tourBest={tourBest} styleBest={styleBest} found={found} toTour={toTour} travel={travel} onStick={onStick} />
     </div>
   );
 }

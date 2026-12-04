@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CHART_VIEWS, DESTINATIONS, DRIVES, HYPER, KINDS, RIFT_R, TRANSIT, canGo, chartAt, legOf, portalBetween, tourIdsIn, viewFor, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
+import { CHART_VIEWS, DESTINATIONS, DRIVES, HYPER, KINDS, RIFT_R, TRANSIT, canGo, chartAt, legOf, portalBetween, wayHome, tourIdsIn, viewFor, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
 import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, inTrench, noseOf, orbiting, parkAt, spawn, startAt, step } from './ship';
 import { ORDER, SECTORS, mapSectorOf, sectorOf } from './layout';
 import { PORTALS, portalHit, transit } from './portals';
@@ -409,6 +409,13 @@ describe('coming out of a jump', () => {
 
 describe('across the sectors', () => {
   const home = () => spawn('home');
+  it('knows the way home from the Curve (the HUD’s mark and U), and none from the universe’s own space', () => {
+    expect(wayHome({ x: 300, y: 20, z: SECTORS.rickmorty.origin[2] + 900 })).toBe('rmportal-back');
+    expect(wayHome({ x: 0, z: SECTORS.rickmorty.origin[2] })).toBe('rmportal-back');
+    expect(wayHome({ x: 500, y: 0, z: 300 })).toBeNull();
+    expect(wayHome({ x: SECTORS.main.edge * 3, y: 0, z: 0 })).toBeNull(); // (the Expanse: its way home is the nav map's jump)
+    expect(wayHome(null)).toBeNull();
+  });
   it('goes to a place in the other sector through the portal between them', () => {
     expect(portalBetween('main', 'rickmorty').id).toBe('rmportal');
     expect(portalBetween('rickmorty', 'main').id).toBe('rmportal-back');

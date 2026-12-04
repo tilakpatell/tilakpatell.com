@@ -204,6 +204,15 @@ const sectorOfGoal = (id) => {
   return g ? mapSectorOf(...g.at) : isPlaceId(id) ? 'main' : null;
 };
 export const portalBetween = (from, to) => PORTALS.find((p) => mapSectorOf(...p.at) === from && p.leadsTo.sector === to) ?? null;
+// The way home from a pocket of space, for the flight HUD's mark and U (as
+// the galaxy's gate home has them): the portal that leads back to the main
+// map, or null in the universe's own space (the Expanse too: its way home is
+// the nav map's jump, chart/home.js)
+export function wayHome(ship) {
+  if (!ship) return null;
+  const here = mapSectorOf(ship.x, ship.y ?? 0, ship.z);
+  return here === 'main' ? null : (portalBetween(here, 'main')?.id ?? null);
+}
 export function legOf(ship, id, pose = null) {
   const goal = goalOf(id);
   const there = pilotId(goal) ? (pose ? mapSectorOf(pose.x, pose.y ?? 0, pose.z) : null) : sectorOfGoal(goal);
@@ -213,7 +222,7 @@ export function legOf(ship, id, pose = null) {
 }
 
 export const KINDS = [
-  { id: 'all', name: 'Everywhere' },
+  { id: 'all', name: 'All' },
   { id: 'station', name: 'Stations' },
   { id: 'world', name: 'Worlds' },
   { id: 'wonder', name: 'Wonders' },

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DUEL, FOE, FOE_LINES, duelBot, newDuel, result, stepDuel } from './duel';
 import { SHIELD, spellById } from './spells';
+import { modsOf } from './arts';
 
 const DT = 1 / 60;
 function run(d, input, until = 120) {
@@ -125,5 +126,62 @@ describe('the duel', () => {
     const copy = JSON.stringify(d);
     stepDuel(d, { cast: 'protego' }, 0.1);
     expect(JSON.stringify(d)).toBe(copy);
+  });
+});
+
+describe('the found spells at the club', () => {
+  const carrying = (carry, seed = 1, night = true) => {
+    const d = newDuel({ seed, carry, night });
+    return { ...d, foe: { ...d.foe, next: 1e9 } };
+  };
+  it('one you don’t carry can’t be cast', () => {
+    const d = stepDuel(carrying([]), { cast: 'fulgur' }, DT);
+    expect(d.bolts).toEqual([]);
+  });
+  it('he never sees Nocticula coming, so never shields it', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      let d = stepDuel(carrying(['nocticula'], seed), { cast: 'nocticula' }, DT);
+      const { ev } = run(d, {}, 2);
+      expect(ev.some((e) => e.type === 'cast' && e.who === 'foe' && e.spell === 'protego')).toBe(false);
+      expect(ev.find((e) => e.type === 'roundOver')).toMatchObject({ winner: 'you', spell: 'nocticula' });
+    }
+  });
+  it('a Vinculum that lands stops his wand', () => {
+    const d0 = { ...carrying(['vinculum']), rand: 0, bolts: [{ spell: 'vinculum', x: DUEL.gap - 0.6, dir: 1, owner: 'you', back: false, seen: true }] };
+    const d = stepDuel(d0, {}, 0.05);
+    expect(d.ev.find((e) => e.type === 'bound')).toMatchObject({ on: 'foe' });
+    expect(d.foe.bound).toBeGreaterThan(d.t + 2);
+  });
+  it('Spinacorda’s price is said for the lesson to take', () => {
+    const d = stepDuel(carrying(['spinacorda']), { cast: 'spinacorda' }, DT);
+    expect(d.ev.find((e) => e.type === 'price')).toMatchObject({ who: 'you', points: 10 });
+  });
+  it('Fulgur Atrum gone off in your hand gives him the round', () => {
+    let lost = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const d = stepDuel(carrying(['fulgur'], seed), { cast: 'fulgur' }, DT);
+      if (d.ev.some((e) => e.type === 'backfire')) {
+        lost++;
+        expect(d.wins.foe).toBe(1);
+      }
+    }
+    expect(lost).toBeGreaterThan(3);
+  });
+  it('a duel won with a found spell landing the last round says so', () => {
+    let d = { ...carrying(['nocticula']), wins: { you: 1, foe: 0 } };
+    d = stepDuel(d, { cast: 'nocticula' }, DT);
+    const { d: end } = run(d, {}, 2);
+    expect(result(end)).toMatchObject({ won: true, dark: true });
+  });
+});
+
+describe('a house at the club', () => {
+  it('Gryffindor is up again sooner after a Stupefy', () => {
+    const down = (mods) => {
+      const d = stepDuel({ ...newDuel({ seed: 1, mods }), foe: { ...newDuel().foe, next: 1e9 }, bolts: [{ spell: 'stupefy', x: 0.6, dir: -1, owner: 'foe', back: false }] }, {}, DT);
+      return d.ev.find((e) => e.type === 'knockdown')?.for;
+    };
+    expect(down({ you: modsOf('gryffindor') })).toBeCloseTo(DUEL.between * 0.55);
+    expect(down({})).toBe(DUEL.between);
   });
 });

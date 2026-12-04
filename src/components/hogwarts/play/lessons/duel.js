@@ -5,6 +5,10 @@
 // part) sends it straight back. An Expelliarmus that lands takes the round;
 // a Stupefy that lands puts the one it hits on the floor and loses them it.
 // First to two rounds, twenty points; lose, and E has you up again.
+// The spells you’ve found and carry (play/grimoire.js, the spellbook’s
+// three) are on 1, 2 and 3 while it runs, with what rules/arts.js says
+// they do and cost: a price in points is taken, a backfire loses you the
+// round, and how it came out goes to the spellbook’s record ('club').
 //
 //   create(ctx, at) → { step, act(down), state(), over, dispose() }
 
@@ -14,11 +18,15 @@ import { spellById } from '../../rules/spells';
 import { createBolt } from '../glow';
 import { makeProp } from '../props';
 import { createSpellSounds } from '../spellSounds';
+import { createArtsLook } from '../artsLook';
+import { artOf, modsOf } from '../../rules/arts';
 import { createVeil, frame, furniture } from './kit';
 
 const WHO = 'Malfoy';
 const CHEST = 1.25; // m: where the bolts fly, over the floor
 const NAMES = { you: 'You', foe: 'Malfoy' };
+// the wheel’s spells whose keys (1, 2, 3) cast what you carry while the duel runs
+const KEYED = ['lumos', 'leviosa', 'alohomora'];
 
 export function create(ctx, at) {
   const { scene, camera, house, rt, floorAt, said, cards, wand, feel } = ctx;
@@ -33,7 +41,8 @@ export function create(ctx, at) {
   const stage = furniture('platform', { house, w: 1.3, d: DUEL.gap - 1.6, h: 0.5 });
   stage.position.copy(f.put(0, DUEL.gap / 2));
   stage.rotation.y = f.yaw;
-  group.add(stage);
+  // (in the Defence classroom the platform is the room’s own)
+  if (!ctx.room) group.add(stage);
   const foeAt = f.put(0, DUEL.gap);
   const foe = ctx.figure?.('malfoy', { height: 1.45 }) ?? null;
   const stand = foe ? null : makeProp('student', { house, rt, tint: '#1a472a' });
@@ -54,7 +63,10 @@ export function create(ctx, at) {
   group.add(foeWand);
 
   const along = (x) => f.put(0, x, CHEST); // a point on the duel’s line, x from you
-  let d = newDuel({ seed: Math.floor(Math.random() * 1e6) });
+  const look = createArtsLook(cards);
+  const carry = ctx.grimoire?.carried?.() ?? [];
+  const fresh = () => newDuel({ seed: Math.floor(Math.random() * 1e6), carry, night: ctx.grimoire?.night?.() ?? false, mods: { you: modsOf(ctx.houseName) } });
+  let d = fresh();
   let pending = null; // a cast key pressed, for the next step
   let t = 0;
   let left = -1;
@@ -63,24 +75,32 @@ export function create(ctx, at) {
   const views = []; // a drawn bolt for each of the rules’ bolts
   const say = (text) => text && said?.say(WHO, text, head);
   const objective = () => {
-    if (d.over) ctx.objective(d.winner === 'you' ? null : 'E · ask him for another');
-    else ctx.objective(`Round ${d.round} · you ${d.wins.you}, Malfoy ${d.wins.foe} · 6 Expelliarmus · 7 Stupefy · 8 Protego`);
+    if (d.over) ctx.objective(d.winner === 'you' ? null : 'E · ask him for another', true);
+    else ctx.objective(`Round ${d.round} · you ${d.wins.you}, Malfoy ${d.wins.foe} · 6 Expelliarmus · 7 Stupefy · 8 Protego${carry.map((id, i) => ` · ${i + 1} ${spellById(id).word}`).join('')}`);
   };
   // the wand’s keys are the duel’s while it runs (its other spells are its own)
   wand?.setDuel?.(true);
   wand?.take?.((id) => {
-    if (!CASTS.includes(id) || d.over) return false;
+    if (d.over) return false;
+    const found = carry[KEYED.indexOf(id)];
+    if (found) {
+      pending = found;
+      return found;
+    }
+    if (!CASTS.includes(id)) return false;
     pending = id;
     return true;
   });
   objective();
+  // (the spells you carry, for the touch buttons the HUD shows while this runs)
+  ctx.tell?.('duelkeys', { spells: carry });
 
   const self = {
     over: false,
     act(isDown) {
       if (!isDown) return true;
       if (d.over && d.winner !== 'you') {
-        d = newDuel({ seed: Math.floor(Math.random() * 1e6) });
+        d = fresh();
         objective();
       }
       return true;
@@ -95,6 +115,19 @@ export function create(ctx, at) {
         else if (e.type === 'cast' && e.who === 'foe') {
           if (e.spell === 'protego') sounds.hum();
           else sounds.cast(spellById(e.spell));
+        } else if (e.type === 'cast' && artOf(e.spell)?.duel?.kind === 'self') look.burst(e.spell, wand?.tip?.() ?? along(0.4));
+        else if (e.type === 'price') ctx.points(-e.points, 'dark');
+        else if (e.type === 'fizzle') {
+          sounds.fizzle();
+          ctx.toast?.('Only a grey puff: that one is for after dark.');
+        } else if (e.type === 'backfire') {
+          sounds.hit('hit');
+          feel?.trauma?.(0.8);
+          ctx.toast?.('It went off in your hand.');
+        } else if (e.type === 'broken') sounds.hit('hit');
+        else if (e.type === 'bound' || e.type === 'hushed') {
+          sounds.hit('blocked');
+          if (e.on === 'you') ctx.toast?.(e.type === 'bound' ? 'Bound: nothing will come out of your wand.' : 'Hushed: your bolts have gone cold.');
         } else if (e.type === 'back' || e.type === 'blocked') sounds.hit(e.type === 'back' ? 'back' : 'blocked');
         else if (e.type === 'hit') {
           sounds.hit('hit');
@@ -103,7 +136,7 @@ export function create(ctx, at) {
             for (let i = 0; i < 26; i++)
               cards.spawn({ p: p.toArray(), v: [(Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4], life: 0.5, size: 0.08, colour: new THREE.Color(spellById(e.spell).colour).multiplyScalar(2.4), drag: 3 });
           if (e.on === 'you') feel?.trauma?.(0.6);
-        } else if (e.type === 'knockdown') down[e.on] = DUEL.between;
+        } else if (e.type === 'knockdown') down[e.on] = e.for ?? DUEL.between;
         else if (e.type === 'disarmed' && e.on === 'foe') flung = { from: foeTip(), v: new THREE.Vector3(Math.sin(f.yaw) * -2 + (Math.random() - 0.5) * 2, 4.5, Math.cos(f.yaw) * -2), t: 0 };
         else if (e.type === 'disarmed' && e.on === 'you') wand?.visible?.(false);
         else if (e.type === 'round') {
@@ -112,6 +145,7 @@ export function create(ctx, at) {
         } else if (e.type === 'roundOver') objective();
         else if (e.type === 'over') {
           const r = result(d);
+          ctx.tell?.('club', { won: r.won, dark: Boolean(r.dark) });
           if (r.won) {
             ctx.points(r.points, 'duel');
             ctx.done({ won: true });
@@ -141,6 +175,10 @@ export function create(ctx, at) {
         const p = along(b.x);
         views[i].v.group.position.copy(p);
         views[i].v.group.lookAt(along(b.x + b.dir));
+        // (a found spell trails its own look; Nocticula’s own light only shows for its last two metres)
+        const ahead = along(b.x + b.dir).sub(p).normalize();
+        if (artOf(b.spell)?.duel?.unseen) views[i].v.set(b.dir === -1 && b.x < 2.5 ? 1 : 0.06);
+        if (look.trail(b.spell, p, ahead, t)) return;
         if (cards && Math.random() < 0.8) cards.spawn({ p: p.toArray(), v: [0, 0, 0], life: 0.3, size: 0.09, colour: new THREE.Color(spellById(b.spell).colour).multiplyScalar(2.2), grow: -0.5, drag: 0 });
       });
       // his wind-up: his wand tip lights in the colour of what’s coming
@@ -158,6 +196,11 @@ export function create(ctx, at) {
           colour: new THREE.Color('#cfe6ff').multiplyScalar(1.6),
           drag: 0,
         });
+      }
+      // your ward, if one’s up: Contraria’s ring, Murus’s wall, ahead of you down the line
+      for (const id of ['contraria', 'murus']) {
+        const from = id === 'contraria' ? d.you.ward : d.you.wall;
+        if (from != null && d.t >= from && d.t < from + 2) look.ward(id, f.put(0, 0.2), along(1).sub(along(0)).normalize(), 1 - (d.t - from) / 2);
       }
       // on the floor (Stupefy), and up again
       for (const who of ['you', 'foe']) down[who] = Math.max(0, down[who] - dt);
@@ -185,6 +228,7 @@ export function create(ctx, at) {
     },
     state: () => ({ round: d.round, wins: { ...d.wins }, over: d.over, winner: d.winner, bolts: d.bolts.length, windup: d.foe.windup?.spell ?? null, names: NAMES }),
     dispose() {
+      ctx.tell?.('duelkeys', { spells: null });
       wand?.take?.(null);
       wand?.setDuel?.(false);
       wand?.visible?.(true);

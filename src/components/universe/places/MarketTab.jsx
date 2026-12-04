@@ -7,6 +7,7 @@ import { GOODS } from '../market/goods';
 import { tipsFor } from '../market/tips';
 import { coreOf, tiersOf } from '../ships/tiers';
 import { WEAR, repairCost } from '../ships/repairs';
+import { holdWorth, insureFee } from '../market/sinks';
 import { MARKET } from '../words';
 
 // A docked station's market: what it sells and buys, at what, and what's in
@@ -22,6 +23,12 @@ import { MARKET } from '../words';
 export default function MarketTab({ dest = null, station: given = null, crew, onFly = null }) {
   const { economy, market, version } = useEconomy();
   const [said, setSaid] = useState(null);
+  // (a look again every few seconds while it's open: a job's minutes, the prices' drift)
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const every = setInterval(() => setTick((n) => n + 1), 5000);
+    return () => clearInterval(every);
+  }, []);
   // (a generated station's trade from its place; a hand-made place's handed in: trade.js's placeMarket)
   const station = useMemo(() => {
     const s = given ?? stationFor(dest);
@@ -71,6 +78,15 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   // the hull's wear (ships/repairs.js): repaired here for credits, by the ship's tiers
   const worn = market.wearOf(crew);
   const fix = repairCost(worn, tiersOf((key) => economy.owns(key), crew));
+  // the hold insured here (market/sinks.js): a fee on what isn't covered yet, half paid back if you're shot down
+  const worth = holdWorth(hold.lots);
+  const cover = market.insuredOf(crew);
+  const premium = worth > cover ? insureFee(worth - cover) : 0;
+  const insure = () => {
+    if (!premium || !economy.spend(premium)) return setSaid(MARKET.jobWhy.credits);
+    market.insure(crew, worth);
+    setSaid(MARKET.insured(worth, premium));
+  };
   const repair = () => {
     if (!fix || !economy.spend(fix)) return setSaid(MARKET.jobWhy.credits);
     market.setWear(crew, 0);
@@ -88,6 +104,16 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
         <span>{station.label ?? MARKET.type(STATION_TYPES[station.type].name)}</span>
         <span>{MARKET.hold(hold.used, hold.room)}</span>
       </div>
+      {worth > 0 && (
+        <p className="universe-market-repair" data-insure="">
+          <span>{cover ? MARKET.coverOn(cover, worth) : MARKET.coverOff(worth)}</span>
+          {premium > 0 && (
+            <button type="button" className="chip" disabled={economy.credits < premium} onClick={insure}>
+              {MARKET.insure(premium)}
+            </button>
+          )}
+        </p>
+      )}
       {worn > 0 && (
         <p className="universe-market-repair">
           <span>{MARKET.worn(Math.round(worn * 100), Math.round(WEAR.slows * worn * 100))}</span>

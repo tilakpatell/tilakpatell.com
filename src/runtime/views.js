@@ -29,11 +29,16 @@
 // - A view that stops leading keeps its last frame: drawn once more and
 //   copied out before the canvas leaves it, as a canvas left alone kept it.
 //
+// On WebGPU each view draws across the whole shared canvas. Three sizes the
+// depth and multisample attachments from getDrawingBufferSize, and WebGPU
+// requires them to match the canvas texture even for a smaller viewport.
+// The lead displays the whole canvas; a copy scales it to the view's size.
+//
 // Each view owns the renderer's state while its code runs (enter(el)):
 // tone mapping, exposure, the clear colour, shadows, info.autoReset and the
 // rest of STATE are read back off the renderer when another view enters and
 // put back when it enters again, so a town that sets its exposure each frame
-// in its update, before it draws, sets its own. While a view draws, the
+// in its update, before it draws, sets its own. While a WebGL view draws, the
 // renderer's getDrawingBufferSize says the view's size (a shader sized from
 // it is the size it was).
 //
@@ -106,6 +111,7 @@ export function createViews(gfx, { observe = observeOnScreen } = {}) {
   let held = false; // the lead's draw this frame, run at flush()
   let switched = false; // the lead changed at this frame's start
   let disposed = false;
+  const wholeCanvas = gfx.backend === 'webgpu';
   const realSize = renderer.getDrawingBufferSize;
   // (the renderer's own: gfx's ratio fitted to what the chip holds at this size)
   const ratioOf = () => renderer.getPixelRatio?.() || gfx.ratio || 1;
@@ -138,7 +144,7 @@ export function createViews(gfx, { observe = observeOnScreen } = {}) {
     st.pointerEvents = 'none';
     // the buffer is the view's own: the canvas is laid out as its own canvas
     // was, by the page's CSS for it (its classes), however fractional its box
-    if (canvas.width === bw && canvas.height === bh) {
+    if (wholeCanvas || (canvas.width === bw && canvas.height === bh)) {
       for (const k of ['left', 'top', 'right', 'bottom', 'width', 'height', 'clipPath']) st[k] = '';
       return;
     }
@@ -233,15 +239,17 @@ export function createViews(gfx, { observe = observeOnScreen } = {}) {
     renderer.clear?.(true, true, true);
     putState(renderer, mine);
     const [bw, bh] = v.buffer;
-    renderer.setViewport?.(0, 0, bw / ratioOf(), bh / ratioOf());
-    renderer.getDrawingBufferSize = (target) => target.set(bw, bh);
+    if (!wholeCanvas) {
+      renderer.setViewport?.(0, 0, bw / ratioOf(), bh / ratioOf());
+      renderer.getDrawingBufferSize = (target) => target.set(bw, bh);
+    }
     const shared = ownTarget(v);
     try {
       fn();
       if (v.opaque) solid();
     } finally {
       giveBack(v, shared);
-      renderer.getDrawingBufferSize = realSize;
+      if (!wholeCanvas) renderer.getDrawingBufferSize = realSize;
       full();
     }
   };
@@ -277,7 +285,8 @@ export function createViews(gfx, { observe = observeOnScreen } = {}) {
     const ctx = el.getContext?.('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, bw, bh);
-    ctx.drawImage(canvas, 0, canvas.height - bh, bw, bh, 0, 0, bw, bh);
+    if (wholeCanvas) ctx.drawImage(canvas, 0, 0, bw, bh);
+    else ctx.drawImage(canvas, 0, canvas.height - bh, bw, bh, 0, 0, bw, bh);
   };
   const blank = (v) => v.el.getContext?.('2d')?.clearRect(0, 0, v.el.width, v.el.height);
 
@@ -313,7 +322,7 @@ export function createViews(gfx, { observe = observeOnScreen } = {}) {
       W = Math.max(W, w);
       H = Math.max(H, h);
     }
-    if (!lead) return [W, H];
+    if (wholeCanvas || !lead) return [W, H];
     const [bw, bh] = ownBuffer(lead, R);
     if (W === bw && H === bh) return [bw, bh];
     return [room(W, bw, lead.size.w), room(H, bh, lead.size.h)];
