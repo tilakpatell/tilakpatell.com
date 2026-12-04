@@ -299,7 +299,8 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
 
   // up the stair ahead: the first-years climbing behind Hagrid; and McGonagall waiting on the marble
   const climbers = [];
-  for (let i = 0; i < (tier === 'low' ? 5 : 9); i++) climbers.push({ z: 14 + i * 1.6, x: (i % 2 ? 0.55 : -0.55) + (i % 3) * 0.12, v: 0.9 });
+  const C = STEPS.climb;
+  for (let i = 0; i < (tier === 'low' ? 5 : 9); i++) climbers.push({ z: C.z0 + i * C.gap, x: (i % 2 ? 0.55 : -0.55) + (i % 3) * 0.12, v: C.v });
   const crowd = createCrowd({ rt, spots: climbers.map((c) => ({ at: [c.x, stairY(c.z), c.z], yaw: 0 })), bodies: CROWD, clips: { idle: 'walk' }, tier, sit: false });
   group.add(crowd.group);
   const hagrid = figure('hagrid', { rt, seed: 13 });

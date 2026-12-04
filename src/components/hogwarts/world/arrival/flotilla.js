@@ -14,7 +14,7 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { abs, float, length, mix, sin, smoothstep, time, uniform, uv, vec3 } from 'three/tsl';
+import { abs, diffuseColor, dot, float, length, materialEmissive, mix, normalView, positionViewDirection, sin, smoothstep, time, uniform, uv, vec3 } from 'three/tsl';
 import { createCrowd } from '../../cast/crowd';
 import { CROWD, figure } from '../../cast/figures';
 
@@ -87,6 +87,9 @@ const FILE = [
 const HANG = 0.24; // m: the lantern hangs this far out ahead of its pole, off the arm
 // the jetty's light on Hagrid's back at the push off: metres astern of the lead boat, metres up, its power
 const ASTERN = [3.0, 2.6, 11];
+// (on mid there is no second light to lend: his coat takes a warm lift of its own over the same stretch, as
+// much as that light gives a surface facing it, a little more at his edges, where the jetty’s light would catch)
+const LIFT = 0.32;
 const mix1 = (a, b, k) => a + (b - a) * k;
 const CREW = [
   [-0.32, 0.55],
@@ -167,6 +170,28 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
   const hagrid = figure('hagrid', { rt, seed: 7 });
   hagrid.set({ base: 'sit.idle' });
   group.add(hagrid.group);
+  const uBack = uniform(0);
+  const rim = float(1).sub(abs(dot(normalView, positionViewDirection)));
+  const lift = diffuseColor.rgb.mul(vec3(1.0, 0.64, 0.36)).mul(rim.mul(0.6).add(0.4)).mul(uBack);
+  let lifted = count !== 1;
+  // (his own lit materials, each his alone: the figure clones them, and the house look swaps each for its node
+  // twin once he has come in, so the lift goes on the twins, the first time the boats are placed with them;
+  // that is behind the black before the lake, where the shader it makes is made out of sight)
+  const liftOn = () => {
+    let waiting = false;
+    hagrid.group.traverse((o) => {
+      const m = o.isMesh ? o.material : null;
+      if (!m || m.isMeshBasicNodeMaterial || m.userData.lift) return;
+      if (!m.isNodeMaterial) {
+        waiting = true;
+        return;
+      }
+      m.emissiveNode = materialEmissive.add(lift);
+      m.userData.lift = true;
+      m.needsUpdate = true;
+    });
+    lifted = !waiting && hagrid.group.children.length > 0;
+  };
 
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -193,6 +218,7 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
     lights,
     ready: Promise.all([crowd.ready, hagrid.ready]),
     place(lead, t, camera = null, dt = 0) {
+      if (!lifted) liftOn();
       for (let b = 0; b < n; b++) {
         const [side, back] = b === 0 ? [0, 0] : FILE[b - 1];
         const m = Math.max(-40, lead - back);
@@ -233,7 +259,9 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
       // (at the push off the eye is on the jetty astern of Hagrid with his lantern beyond him, and his back
       // went black: the second boat's light, not yet wanted out on the water, stands in for the jetty's
       // lanterns behind him, up and astern, low and warm, and goes back to its boat as they gather way)
-      const astern = lights[1] ? 1 - Math.min(1, Math.max(0, (lead - 12) / 10)) : 0;
+      const stretch = 1 - Math.min(1, Math.max(0, (lead - 12) / 10));
+      const astern = lights[1] ? stretch : 0;
+      uBack.value = lights.length === 1 ? LIFT * stretch * stretch * (3 - 2 * stretch) : 0;
       if (astern > 0) {
         const h = boats[0];
         const l = lights[1];

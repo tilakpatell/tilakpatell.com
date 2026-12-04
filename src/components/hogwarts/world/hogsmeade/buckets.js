@@ -6,10 +6,15 @@
 // place) is a matrix the builder multiplies in.
 //
 //   createBuckets() → {
-//     frame(matrix?, { deform }) → a frame: { box(mat, x, y, z, w, h, d, { rx, ry, rz, tint, uv }),
+//     frame(matrix?, { deform, fine }) → a frame: { box(mat, x, y, z, w, h, d, { rx, ry, rz, tint, uv }),
 //       cyl(mat, x, y, z, r0, r1, h, opts), add(mat, geometry, { at, rx, ry, rz, scale, tint }),
-//       local({ at, ry }) → a child frame, bent(deform) → this frame with a bend (deform(geometry), in its own space) },
-//     build(group, { shadows, receive }) → { draws, triangles }, dispose() }
+//       local({ at, ry }) → a child frame, bent(deform) → this frame with a bend (deform(geometry), in its own space),
+//       fine() → this frame, its pieces merged apart in the zone `fine` names (none: this frame itself) },
+//     build(group, { shadows, receive }) → { draws, triangles }   (the whole village, its zones near)
+//     zones: [{ zone, meshes, centre: Vector3, radius }] once built: each zone’s meshes, for whoever shows them by distance
+//     dispose() }
+//   A zone is a part of the village’s detail the eye can only resolve near (a casement’s opening lights, a
+//   shop window down an end wall): merged a material a zone, so a whole zone can be put away past a distance.
 //   metricUv(geometry, { scale, axes }) → the geometry with its uvs in metres (scale: metres a repeat)
 
 import * as THREE from 'three';
@@ -73,21 +78,24 @@ export function metricUv(g, { scale = 1, axes = null } = {}) {
 }
 
 export function createBuckets() {
-  const buckets = new Map(); // material → [geometry]
+  const buckets = new Map(); // zone (null: the village’s own) → material → [geometry]
   const merged = [];
   const meshes = [];
+  const zones = [];
 
-  const put = (mat, g, matrix, tint) => {
+  const put = (mat, g, matrix, tint, zone = null) => {
     if (!mat) {
       g.dispose();
       return;
     }
     if (matrix) g.applyMatrix4(matrix);
-    if (!buckets.has(mat)) buckets.set(mat, []);
-    buckets.get(mat).push(clean(g, tint));
+    if (!buckets.has(zone)) buckets.set(zone, new Map());
+    const of = buckets.get(zone);
+    if (!of.has(mat)) of.set(mat, []);
+    of.get(mat).push(clean(g, tint));
   };
 
-  const frame = (base = null, { deform = null } = {}) => {
+  const frame = (base = null, { deform = null, fine = null, zone = null } = {}) => {
     const M = base ? base.clone() : new THREE.Matrix4();
     const f = {
       matrix: M,
@@ -102,11 +110,14 @@ export function createBuckets() {
           deform(g);
           g.computeVertexNormals();
         }
-        put(mat, g, M, tint);
+        put(mat, g, M, tint, zone);
         return f;
       },
       bent(fn) {
-        return frame(M, { deform: fn });
+        return frame(M, { deform: fn, fine, zone });
+      },
+      fine() {
+        return fine && fine !== zone ? frame(M, { deform, fine, zone: fine }) : f;
       },
       box(mat, x, y, z, w, h, d, { rx = 0, ry = 0, rz = 0, tint = null, uv = null } = {}) {
         const g = new THREE.BoxGeometry(w, h, d);
@@ -123,7 +134,7 @@ export function createBuckets() {
       local({ at = [0, 0, 0], ry = 0 } = {}) {
         _e.set(0, ry, 0, 'YXZ');
         _q.setFromEuler(_e);
-        return frame(M.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(...at), _q.clone(), new THREE.Vector3(1, 1, 1))), { deform });
+        return frame(M.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(...at), _q.clone(), new THREE.Vector3(1, 1, 1))), { deform, fine, zone });
       },
     };
     return f;
@@ -134,29 +145,44 @@ export function createBuckets() {
     build(group, { shadows = true, receive = true } = {}) {
       let draws = 0;
       let triangles = 0;
-      for (const [mat, geos] of buckets) {
-        const g = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
-        for (const x of geos) if (x !== g) x.dispose();
-        if (!g) continue;
-        g.computeBoundingSphere();
-        const mesh = new THREE.Mesh(g, mat);
-        mesh.castShadow = shadows && !mat.userData.noHouse && !mat.transparent;
-        mesh.receiveShadow = receive && !mat.userData.noHouse;
-        mesh.matrixAutoUpdate = false;
-        mesh.updateMatrix();
-        group.add(mesh);
-        merged.push(g);
-        meshes.push(mesh);
-        draws++;
-        triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
+      for (const [zone, of] of buckets) {
+        const box = new THREE.Box3();
+        const mine = [];
+        for (const [mat, geos] of of) {
+          const g = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+          for (const x of geos) if (x !== g) x.dispose();
+          if (!g) continue;
+          g.computeBoundingSphere();
+          const mesh = new THREE.Mesh(g, mat);
+          mesh.castShadow = shadows && !mat.userData.noHouse && !mat.transparent;
+          mesh.receiveShadow = receive && !mat.userData.noHouse;
+          mesh.matrixAutoUpdate = false;
+          mesh.updateMatrix();
+          group.add(mesh);
+          merged.push(g);
+          meshes.push(mesh);
+          mine.push(mesh);
+          if (zone != null) {
+            mesh.userData.zone = zone;
+            g.computeBoundingBox();
+            box.union(g.boundingBox);
+          }
+          draws++;
+          triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
+        }
+        if (zone != null && mine.length) {
+          const s = box.getBoundingSphere(new THREE.Sphere());
+          zones.push({ zone, meshes: mine, centre: s.center, radius: s.radius });
+        }
       }
       buckets.clear();
       return { draws, triangles };
     },
     meshes,
+    zones,
     dispose() {
       for (const g of merged) g.dispose();
-      for (const geos of buckets.values()) for (const g of geos) g.dispose();
+      for (const of of buckets.values()) for (const geos of of.values()) for (const g of geos) g.dispose();
       merged.length = 0;
       buckets.clear();
     },

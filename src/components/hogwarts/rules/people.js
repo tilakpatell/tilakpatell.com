@@ -30,6 +30,7 @@
 //   everyone(time, week, out?) → [{ id, …positionAt }]: every figure at once, for the Map
 
 import { indoorAt, pathOf, route, spotById } from './paths';
+import { NIGHT, teachingAt } from './timetable';
 
 export const HOUR_S = 60; // real seconds a world hour (rules/clock.js: a world day is 24 real minutes)
 export const CURFEW = 21;
@@ -42,7 +43,7 @@ const WANDER = { slot: 0.2, pace: 0.6, share: 0.55, r: 2.4 };
 
 // m/s going somewhere (a world hour is a real minute, so a walk across the castle takes one), and walking a round
 const PACE = { student: 2.4, prefect: 2.4, staff: 2.0, hagrid: 2.9, filch: 1.4, cat: 1.7, ghost: 1.6, peeves: 4.5 };
-const ROUND_PACE = { filch: 1.6, prefects: 1.5, snape: 1.6, baron: 1.2 };
+const ROUND_PACE = { filch: 1.6, prefects: 1.5, snape: 1.6, baron: 1.2, staff: 1.5 };
 
 export const dayKind = (day) => ((((Math.floor(day) % 3) + 3) % 3) === 2 ? 'weekend' : 'weekday');
 const NAMES = ['Monday', 'Tuesday', 'Saturday'];
@@ -62,6 +63,8 @@ export const ROUNDS = {
   prefects: ['staircase', 'fat-lady', 'staircase', 'witch', 'staircase', 'courtyard-door'],
   snape: ['potions', 'dungeons', 'below', 'entrance', 'below', 'dungeons'],
   baron: ['slytherin', 'potions', 'dungeons', 'below', 'kitchens', 'below', 'dungeons', 'potions'],
+  // (a teacher’s evening round of the upper corridors, for anyone out of bed before curfew is called)
+  staff: ['staffroom', 'staircase', 'corridor-west', 'history', 'corridor-west', 'staircase', 'staffroom', 'corridor-north', 'library', 'corridor-north', 'hospital', 'corridor-north'],
 };
 
 const COMMON = { gryffindor: 'gryffindor', ravenclaw: 'ravenclaw', hufflepuff: 'hufflepuff', slytherin: 'slytherin' };
@@ -105,6 +108,41 @@ function teacher({ room, bed = 'staffroom', evening = null, saturday = null, nig
   return { a: day, b: day, weekend: saturday ?? day };
 }
 
+// A teacher’s weekday from the timetable (rules/timetable.js): breakfast at
+// the high table, the office until a quarter of an hour before each period,
+// the classroom through it, back to the office after it, lunch and supper at
+// the high table, the office hour before supper, the evening, then bed.
+// `meals`: the hours they come down to eat at (Trelawney comes to supper only,
+// a ghost to none); `night`: entries after supper (a round, the tower’s class).
+const MEALS = [6.6, 13.1, 18.4];
+export function timetabled(id, { bed = 'staffroom', office = bed, evening = null, saturday = null, night = [], meals = MEALS, late = 22.5 } = {}) {
+  const day = (slot) => {
+    const out = [[0, bed, REST]];
+    const add = (h, where, more) => out.push(more ? [h, where, more] : [h, where]);
+    if (meals.includes(6.6)) add(6.6, 'high-table');
+    add(7.5, office);
+    for (const l of teachingAt(id, slot)) {
+      if (l.from === NIGHT.from) continue;
+      add(l.from - 0.25, l.room);
+      add(l.to, office);
+    }
+    if (meals.includes(13.1)) add(13.1, 'high-table');
+    add(14.1, office);
+    add(17.2, office);
+    if (meals.includes(18.4)) add(18.4, 'high-table');
+    add(19.8, evening ?? office);
+    out.push(...night);
+    if (teachingAt(id, slot).some((l) => l.from === NIGHT.from)) {
+      add(NIGHT.from - 0.25, 'astronomy');
+      add(NIGHT.to, bed, REST);
+    } else add(late, bed, REST);
+    // (in the order of the day; of two at about the same hour, the one set down later stands: a meal over an office)
+    out.sort((a, b) => a[0] - b[0]);
+    return out.filter((e, i) => i === 0 || (e[0] > 0 && !(out[i + 1] && out[i + 1][0] - e[0] < 0.2)));
+  };
+  return { a: day('a'), b: day('b'), weekend: saturday ?? day('a') };
+}
+
 export const ROSTER_DAYS = {
   // the three
   harry: { name: 'Harry Potter', kind: 'student', house: 'gryffindor', cast: 'harry', ...student({ house: 'gryffindor', a: ['charms', 'potions', 'greenhouses'], b: ['defence', 'charms', 'lawn'], free: 'lawn', saturday: ['pitch', 'lawn'] }) },
@@ -129,13 +167,22 @@ export const ROSTER_DAYS = {
   goyle: { name: 'Gregory Goyle', kind: 'student', house: 'slytherin', cast: 'student4', ...student({ house: 'slytherin', a: ['potions', 'charms', 'greenhouses'], b: ['charms', 'defence', 'lawn'], free: 'courtyard', saturday: ['pitch', 'courtyard'] }) },
   // the staff
   dumbledore: { name: 'Albus Dumbledore', kind: 'staff', cast: 'dumbledore', ...teacher({ room: 'headmaster', bed: 'headmaster', evening: 'astronomy', saturday: [[0, 'headmaster', REST], [7.4, 'high-table'], [9.0, 'headmaster'], [12.6, 'high-table'], [14.0, 'stone-circle'], [18.4, 'high-table'], [19.8, 'astronomy'], [22.8, 'headmaster', REST]] }) },
-  mcgonagall: { name: 'Minerva McGonagall', kind: 'staff', cast: 'mcgonagall', ...teacher({ room: 'staffroom', bed: 'gryffindor', evening: 'staircase' }) },
-  snape: { name: 'Severus Snape', kind: 'staff', cast: 'snape', ...teacher({ room: 'potions', bed: 'slytherin', evening: 'library', night: [[21.2, { round: 'snape' }]] }) },
-  flitwick: { name: 'Filius Flitwick', kind: 'staff', cast: 'flitwick', ...teacher({ room: 'charms', bed: 'ravenclaw' }) },
-  sprout: { name: 'Pomona Sprout', kind: 'staff', cast: 'sprout', ...teacher({ room: 'greenhouses', bed: 'hufflepuff', evening: 'greenhouses' }) },
-  hooch: { name: 'Rolanda Hooch', kind: 'staff', cast: 'hooch', ...teacher({ room: 'lawn', evening: 'pitch', saturday: [[0, 'staffroom', REST], [7.4, 'high-table'], [8.8, 'pitch'], [13.4, 'high-table'], [14.6, 'pitch'], [18.4, 'high-table'], [19.8, 'staffroom', REST]] }) },
+  // (the heads of house sleep by their houses; each teaches by the timetable, rules/timetable.js)
+  mcgonagall: { name: 'Minerva McGonagall', kind: 'staff', cast: 'mcgonagall', ...timetabled('mcgonagall', { bed: 'gryffindor', office: 'mcgonagall-office', evening: 'staircase', saturday: [[0, 'gryffindor', REST], [7.4, 'high-table'], [8.8, 'mcgonagall-office'], [12.6, 'high-table'], [13.8, 'pitch'], [17.4, 'transfiguration'], [18.4, 'high-table'], [19.8, 'staffroom'], [22.5, 'gryffindor', REST]] }) },
+  snape: { name: 'Severus Snape', kind: 'staff', cast: 'snape', ...timetabled('snape', { bed: 'slytherin', office: 'snape-office', evening: 'library', night: [[21.2, { round: 'snape' }]], saturday: [[0, 'slytherin', REST], [7.4, 'high-table'], [8.6, 'snape-office'], [12.6, 'high-table'], [13.8, 'restricted'], [16.2, 'potions'], [18.4, 'high-table'], [19.8, 'snape-office'], [21.2, { round: 'snape' }], [23.4, 'slytherin', REST]] }) },
+  flitwick: { name: 'Filius Flitwick', kind: 'staff', cast: 'flitwick', ...timetabled('flitwick', { bed: 'ravenclaw', office: 'charms', saturday: [[0, 'ravenclaw', REST], [7.4, 'high-table'], [8.8, 'charms'], [12.6, 'high-table'], [13.8, 'pitch'], [17.4, 'charms'], [18.4, 'high-table'], [19.8, 'ravenclaw', REST]] }) },
+  sprout: { name: 'Pomona Sprout', kind: 'staff', cast: 'sprout', ...timetabled('sprout', { bed: 'hufflepuff', office: 'greenhouses', evening: 'greenhouses', saturday: [[0, 'hufflepuff', REST], [7.2, 'high-table'], [8.4, 'greenhouses'], [12.6, 'high-table'], [13.8, 'pumpkins'], [16.0, 'greenhouses'], [18.4, 'high-table'], [19.8, 'hufflepuff', REST]] }) },
+  hooch: { name: 'Rolanda Hooch', kind: 'staff', cast: 'hooch', ...timetabled('hooch', { office: 'changing-rooms', evening: 'pitch', saturday: [[0, 'staffroom', REST], [7.4, 'high-table'], [8.8, 'pitch'], [13.4, 'high-table'], [14.6, 'pitch'], [18.4, 'high-table'], [19.8, 'staffroom', REST]] }) },
   pince: { name: 'Irma Pince', kind: 'staff', cast: 'pince', ...teacher({ room: 'library', evening: 'restricted' }) },
-  pomfrey: { name: 'Poppy Pomfrey', kind: 'staff', cast: null, a: [[0, 'hospital', REST], [7.0, 'high-table'], [8.4, 'hospital']], b: [[0, 'hospital', REST], [7.0, 'high-table'], [8.4, 'hospital']], weekend: [[0, 'hospital', REST], [8.0, 'hospital']] },
+  pomfrey: { name: 'Poppy Pomfrey', kind: 'staff', cast: 'pomfrey', a: [[0, 'hospital', REST], [7.0, 'high-table'], [8.4, 'hospital'], [13.1, 'high-table'], [14.0, 'hospital']], b: [[0, 'hospital', REST], [7.0, 'high-table'], [8.4, 'hospital'], [13.1, 'high-table'], [14.0, 'hospital']], weekend: [[0, 'hospital', REST], [8.0, 'hospital'], [13.4, 'pitch'], [17.0, 'hospital']] },
+  // the rest of the staff: Defence, the stars, the future, the past, the runes, the numbers and the Muggles
+  lupin: { name: 'Remus Lupin', kind: 'staff', cast: 'lupin', ...timetabled('lupin', { bed: 'lupin-office', office: 'lupin-office', evening: 'library', night: [[20.4, { round: 'staff' }]], late: 22.4, saturday: [[0, 'lupin-office', REST], [8.2, 'high-table'], [9.4, 'lupin-office'], [12.6, 'high-table'], [13.8, 'stone-circle'], [16.4, 'lupin-office'], [18.4, 'high-table'], [19.8, 'lupin-office', REST]] }) },
+  sinistra: { name: 'Aurora Sinistra', kind: 'staff', cast: 'sinistra', ...timetabled('sinistra', { office: 'astronomy', meals: [13.1, 18.4], evening: 'library', saturday: [[0, 'astronomy'], [1.4, 'staffroom', REST], [12.6, 'high-table'], [14.0, 'library'], [18.4, 'high-table'], [19.8, 'staffroom'], [21.6, 'astronomy'], [23.8, 'astronomy']] }) },
+  trelawney: { name: 'Sybill Trelawney', kind: 'staff', cast: 'trelawney', ...timetabled('trelawney', { bed: 'divination', office: 'divination', meals: [18.4], evening: 'divination', saturday: [[0, 'divination', REST], [10.0, 'divination'], [18.4, 'high-table'], [19.8, 'divination'], [23.0, 'divination', REST]] }) },
+  binns: { name: 'Cuthbert Binns', kind: 'staff', ghost: true, cast: 'binns', ...timetabled('binns', { bed: 'history', office: 'history', meals: [], evening: 'staffroom', late: 23.5, saturday: [[0, 'history'], [19.8, 'staffroom'], [23.5, 'history']] }) },
+  babbling: { name: 'Bathsheda Babbling', kind: 'staff', cast: 'babbling', ...timetabled('babbling', { office: 'runes', evening: 'library', saturday: [[0, 'staffroom', REST], [7.8, 'high-table'], [9.2, 'stone-circle'], [12.6, 'high-table'], [14.0, 'runes'], [18.4, 'high-table'], [19.8, 'staffroom', REST]] }) },
+  vector: { name: 'Septima Vector', kind: 'staff', cast: 'vector', ...timetabled('vector', { office: 'arithmancy', evening: 'staffroom', night: [[20.6, { round: 'staff' }]], saturday: [[0, 'staffroom', REST], [7.4, 'high-table'], [8.8, 'library'], [12.6, 'high-table'], [14.0, 'arithmancy'], [18.4, 'high-table'], [19.8, 'staffroom', REST]] }) },
+  burbage: { name: 'Charity Burbage', kind: 'staff', cast: 'burbage', ...timetabled('burbage', { office: 'muggles', evening: 'staffroom', saturday: [[0, 'staffroom', REST], [8.0, 'high-table'], [9.2, 'post'], [11.0, 'high-street'], [15.6, 'muggles'], [18.4, 'high-table'], [19.8, 'staffroom', REST]] }) },
   hagrid: {
     name: 'Rubeus Hagrid',
     kind: 'hagrid',
@@ -174,7 +221,7 @@ function prefect(house, study) {
   return { a: late(s.a), b: late(s.b), weekend: late(s.weekend), match: late(s.match), village: late(s.village) };
 }
 
-export const ROSTER = Object.entries(ROSTER_DAYS).map(([id, f]) => ({ id, name: f.name, kind: f.kind, house: f.house ?? null, cast: f.cast ?? null, ghost: f.kind === 'ghost' }));
+export const ROSTER = Object.entries(ROSTER_DAYS).map(([id, f]) => ({ id, name: f.name, kind: f.kind, house: f.house ?? null, cast: f.cast ?? null, ghost: f.kind === 'ghost' || Boolean(f.ghost) }));
 const FIG = new Map(Object.entries(ROSTER_DAYS));
 
 // Peeves’s day: anywhere in the castle, a new somewhere every forty minutes,
@@ -211,7 +258,8 @@ export function dayOf(id, day, week = 1) {
   return base;
 }
 
-const feasts = (f) => f.kind === 'student' || f.kind === 'prefect' || f.kind === 'staff' || f.kind === 'ghost' || f.kind === 'hagrid';
+// (Binns doesn’t come down: he has taught through every feast since he died)
+const feasts = (f) => (f.kind === 'student' || f.kind === 'prefect' || f.kind === 'staff' || f.kind === 'ghost' || f.kind === 'hagrid') && !(f.ghost && f.kind === 'staff');
 const FEAST = { from: 18.2, to: 21.4 };
 function withFeast(base, f, week) {
   const seat = f.kind === 'student' || f.kind === 'prefect' || f.kind === 'ghost' ? (f.house ? TABLE[f.house] : ghostTable(f)) : 'high-table';
@@ -244,7 +292,7 @@ function loopOf(name) {
 }
 
 const paceOf = (f) => PACE[f.kind] ?? PACE.student;
-const glides = (f) => f.kind === 'ghost' || f.kind === 'peeves';
+const glides = (f) => f.kind === 'ghost' || f.kind === 'peeves' || Boolean(f.ghost);
 
 // a stable number from a few strings and numbers (FNV-1a, then a mix)
 function hash(...parts) {

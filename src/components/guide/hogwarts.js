@@ -62,6 +62,7 @@ export const HOGWARTS_KEYS = [
       ['Space', 'Up'],
       ['C', 'Down'],
       ['Shift', 'Flat out'],
+      ['B', 'Call your broom and get on, anywhere outside; on it, come gently down and off'],
       ['E', 'Get on at the rack, and off again; catch the Snitch'],
     ],
   },
@@ -84,6 +85,15 @@ export const HOGWARTS_TOUCH = [
     rows: [
       ['Straight to the castle', 'Skip the arrival, once you’ve seen it whole'],
       ['Tap an answer', 'Answer the Sorting Hat'],
+    ],
+  },
+  {
+    label: 'The broom (from the flying lesson)',
+    rows: [
+      ['Broom', 'Call your broom and get on, anywhere outside'],
+      ['Stick', 'Fly (push it all the way for flat out)'],
+      ['Up, Down', 'Climb and sink'],
+      ['Land', 'Come gently down where you are, and off'],
     ],
   },
   { label: 'After dark', rows: [['Menu, Put the cloak on', 'The invisibility cloak, once you have it']] },
