@@ -611,12 +611,20 @@ export async function build({ rich, coarse }) {
   };
   // the left hand on the wheel, at ten to; the right resting with the gun
   wheel.updateMatrixWorld(true);
-  const grip = new THREE.Vector3(-0.155, 0.07, 0.01).applyMatrix4(wheel.matrixWorld);
-  ship.worldToLocal(grip);
-  const leftWrist = grip.clone().add(new THREE.Vector3(-0.03, -0.02, 0.07));
-  const leftDir = new THREE.Vector3().subVectors(grip, leftWrist).normalize();
+  const GRIP = new THREE.Vector3(-0.155, 0.07, 0.01);
+  const WRIST = new THREE.Vector3(-0.03, -0.02, 0.07);
+  const grip = new THREE.Vector3();
+  const leftWrist = new THREE.Vector3();
+  const leftDir = new THREE.Vector3();
   const POLE = { l: new THREE.Vector3(-1, -0.6, 0.3), r: new THREE.Vector3(1, -0.7, 0.3) };
-  pose(arms.l, leftWrist, leftDir, POLE.l);
+  // (and again whenever the wheel turns: flown from the seat, the map's `fly`, the hand goes round with it)
+  const holdWheel = () => {
+    ship.worldToLocal(grip.copy(GRIP).applyMatrix4(wheel.matrixWorld));
+    leftWrist.copy(grip).add(WRIST);
+    leftDir.subVectors(grip, leftWrist).normalize();
+    pose(arms.l, leftWrist, leftDir, POLE.l);
+  };
+  holdWheel();
   const REST = { w: new THREE.Vector3(-0.06, 1.0, -0.14), dir: new THREE.Vector3(-0.15, 0.05, -1).normalize() };
   const AIM = { w: new THREE.Vector3(-0.08, 1.16, -0.1), dir: new THREE.Vector3(0.02, 0.05, -1).normalize() };
   const rw = new THREE.Vector3();
@@ -790,7 +798,7 @@ export async function build({ rich, coarse }) {
     triggers: [wheel],
     resize() {},
     launch() {},
-    update(dt, t, { launching, t: lt, plan, throttle }) {
+    update(dt, t, { launching, t: lt, plan, throttle, fly = null }) {
       scr.tick(t);
       // Morty: sat up, looking over at you now and then (nervously); when
       // you go, his arms up and his head back
@@ -813,6 +821,15 @@ export async function build({ rich, coarse }) {
           if (!b) continue;
           b.rotateX(-1.6 * panic);
           b.rotateZ(sx * 0.4 * panic);
+        }
+      }
+      // flown from the seat (the map's): the wheel over with the turn and the roll, your left hand on it
+      if (fly) {
+        const over = -Math.min(1, Math.max(-1, fly.turn * 0.7 + fly.roll * 0.6)) * 0.6;
+        if (Math.abs(over - wheel.rotation.z) > 1e-4) {
+          wheel.rotation.z = over;
+          wheel.updateMatrixWorld(true);
+          holdWheel();
         }
       }
       // your right arm: the gun up and aimed from the start of the launch,

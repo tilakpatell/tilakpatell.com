@@ -49,6 +49,11 @@
 //   from its middle out to the furthest. A place that moves keeps the rule:
 //   none is in a ring, as the lists keep off a gargantuan
 // followPark(dest, park, t) → the park at t: the same offset and heading
+// A place with a stand (dest.stand: { at, reach }, cards.js's, a ringworld's
+//   band) is parked at that, not at its middle, which is empty space a ring's
+//   radius from anything: stand.reach + 16 off stand.at, level with it and
+//   facing it, the way in scored the same, and its zone is from there. Its
+//   offset is still the park less the place's middle, so followPark holds
 // placeSpace(space, dest) → space with the place among its goals ({ id, at,
 //   r, reach }, at its own copy of where it is, which a trip moves in place);
 //   every other goal as it was, as pilotGoal.js's pilotSpace has it
@@ -102,6 +107,7 @@ export function moonGap(offset, moon) {
 }
 
 export function parkDistance(dest) {
+  if (dest.stand) return dest.stand.reach + PARK_GAP.deep;
   const d = dest.reach + (dest.deep ? PARK_GAP.deep : PARK_GAP.near);
   if (dest.place === 'system') return gapRadius(dest.src.row, d, SYSTEM_MARGIN);
   const moons = moonsOf(dest);
@@ -113,8 +119,9 @@ export function parkDistance(dest) {
 }
 
 export function parkPlace(dest, from, t) {
-  const at = dest ? atTime(dest, t) : null;
-  if (!at) return null;
+  const mid = dest ? atTime(dest, t) : null;
+  if (!mid) return null;
+  const at = dest.stand?.at ?? mid;
   const d = parkDistance(dest);
   const moons = moonsOf(dest);
   const solids = dest.solids ?? [];
@@ -135,24 +142,25 @@ export function parkPlace(dest, from, t) {
   const [ox, oy, oz] = offsetOf([best.dx, best.dz], d, dest.deep);
   const { x, y, z, heading } = outOfSolids({ x: at[0] + ox, y: at[1] + oy, z: at[2] + oz, heading: headingTo(-best.dx, -best.dz) }, at, solids);
   // (the offset as the park less the place, so the park is the place plus it exactly)
-  return { x, y, z, heading, offset: [x - at[0], y - at[1], z - at[2]] };
+  return { x, y, z, heading, offset: [x - mid[0], y - mid[1], z - mid[2]] };
 }
 
 export function parkZone(dest) {
   const d = parkDistance(dest);
   const solids = dest.solids ?? [];
-  const at = solids.length && !moves(dest) ? atTime(dest, dest.t ?? 0) : null;
+  const stand = dest.stand?.at ?? null;
+  const at = stand ?? (solids.length && !moves(dest) ? atTime(dest, dest.t ?? 0) : null);
   const rings = at ? ringsNear(at, d, solids) : [];
-  if (!rings.length) return { at: null, park: d };
+  if (!rings.length) return { at: stand, park: d };
   const parks = [];
   for (let i = 0; i < WAYS; i++) {
     const [x, y, z] = parkAt(at, offsetOf(way(i), d, dest.deep));
-    if (!ringing([x, y, z], rings)) return { at: null, park: d };
+    if (!ringing([x, y, z], rings)) return { at: stand, park: d };
     parks.push(outOfSolids({ x, y, z, heading: 0 }, at, solids));
   }
   const [a] = parks;
   if (parks.every((q) => Math.hypot(q.x - a.x, q.y - a.y, q.z - a.z) < 1e-6)) return { at: [a.x, a.y, a.z], park: d };
-  return { at: null, park: Math.max(d, ...parks.map((q) => Math.hypot(q.x - at[0], q.y - at[1], q.z - at[2]))) };
+  return { at: stand, park: Math.max(d, ...parks.map((q) => Math.hypot(q.x - at[0], q.y - at[1], q.z - at[2]))) };
 }
 
 // (out along one level line, past every ring on it: a line leaves each ring at its height once, so a hulk's

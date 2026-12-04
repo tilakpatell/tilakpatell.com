@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { OPEN_SPACE, PARK_GAP, SOLIDS, autopilot, clearOf, clearPark, forward, spawn, step } from '../ship';
-import { UNIVERSE, extentOf, fullSector, thingRow } from '../../expanse/shared/gen';
+import { UNIVERSE, extentOf, fullSector, gargantuanKeeps, gargantuanSectors, thingRow } from '../../expanse/shared/gen';
 import { atTime } from './ids';
 import { resolvePlace } from './resolve';
-import { followPark, gapRadius, moonGap, parkDistance, parkPlace, placeSpace } from './park';
+import { followPark, gapRadius, moonGap, parkDistance, parkPlace, parkZone, placeSpace } from './park';
 
 const s = fullSector(UNIVERSE, 1, 0, 0);
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -114,6 +114,30 @@ describe('parking at a generated place', () => {
       expect(len(at(park), d.at)).toBeCloseTo(p, 6);
     }
   });
+  it('parks beside a ringworld’s band, facing it, not out from its empty middle', () => {
+    for (const cube of gargantuanSectors(UNIVERSE, [0, 0, 0], { form: 'arc', n: 3 })) {
+      const sector = fullSector(UNIVERSE, ...cube);
+      const row = sector.extras.gargantuan[0];
+      const d = resolvePlace(row.id, { t: 0, sectors: [sector], build: false });
+      expect(d.stand.reach).toBeCloseTo(6 * row.band, 9);
+      expect(len(d.stand.at, row.at)).toBeCloseTo(row.size, 6); // (on the band, a ring's radius from the middle)
+      expect(parkDistance(d)).toBeCloseTo(d.stand.reach + PARK_GAP.deep, 9);
+      for (const from of [[row.at[0] + 90000, row.at[2]], [row.at[0], row.at[2] - 90000], [row.at[0] - 60000, row.at[2] + 60000]]) {
+        const park = parkPlace(d, from, 0);
+        const off = len(at(park), d.stand.at);
+        expect(off, row.id).toBeGreaterThanOrEqual(parkDistance(d) - 1e-6);
+        expect(off, row.id).toBeLessThan(parkDistance(d) + 4 * row.band); // (the band's sweep in the windscreen: the old park was a ring's radius and more from it)
+        expect(faces(park, d.stand.at), row.id).toBeGreaterThan(0.99);
+        expect(park.offset).toEqual([park.x - d.at[0], park.y - d.at[1], park.z - d.at[2]]);
+        expect(clearPark(park, gargantuanKeeps(row)), row.id).toBe(park); // (the autopilot leaves it be)
+        for (const k of gargantuanKeeps(row)) expect(len(at(park), k.at), row.id).toBeGreaterThan(k.r);
+      }
+      // (and the ship is at the place from there)
+      expect(parkZone(d).at).toEqual(d.stand.at);
+      expect(parkZone(d).park).toBeGreaterThanOrEqual(parkDistance(d));
+    }
+  });
+
   it('keeps its offset as the place goes round', () => {
     const d = resolvePlace(s.systems[1].planets[0].id, { t: 0 });
     const park = parkPlace(d, [0, 0], 0);
