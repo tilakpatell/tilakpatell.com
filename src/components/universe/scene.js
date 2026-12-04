@@ -143,7 +143,7 @@ import { EXPLORE, FOOT_WORDS, HOLD, MARKET, SHIP_NAMES, SIGNS, THINGS } from './
 import { GOODS } from './market/goods';
 import { MINED_OUT, WORKS, yieldOf } from './market/yields';
 import { sweep as scanSweep } from './explore/scan';
-import { inspect, labEvery, labStep, portalReady, r2Patch, rangeOf } from './signatures';
+import { PATROL, inspect, labEvery, labStep, patrolScan, portalReady, r2Patch, rangeOf } from './signatures';
 import { dropPod, nearPod, recoverInto } from './signatures/pod';
 import { hot } from '../../lib/three/canvasTexture';
 import { worthOf } from './explore/values';
@@ -866,17 +866,35 @@ export async function create(canvas, ctx) {
     const cube = parseSpaceId(stationId);
     return placeMarket(stationId) ?? stationFor({ id: stationId, cube: cube ? [cube.sx, cube.sy, cube.sz] : [0, 0, 0] });
   };
+  // what a check found in the open taken, and its fine out of the wallet (what the credits cover); the fine paid
+  const seize = (hold, r) => {
+    for (const g of r.seized) hold.remove(g.good, g.n);
+    const wallet = props.wallet;
+    const paid = wallet ? Math.min(r.fine, wallet.credits) : 0;
+    if (paid) wallet.spend(paid);
+    return paid;
+  };
   const checkHold = (stationId) => {
     const hold = crewHold();
     if (!hold) return;
     const { type } = tradeOf(stationId);
     const r = inspect({ crew: state.kind, room: state.core.hold, lots: hold.lots, type });
     if (!r.seized.length) return;
-    for (const g of r.seized) hold.remove(g.good, g.n);
-    const wallet = props.wallet;
-    const paid = wallet ? Math.min(r.fine, wallet.credits) : 0;
-    if (paid) wallet.spend(paid);
-    state.note = { text: SIGNS.seized(paid), until: wall() + 4 };
+    state.note = { text: SIGNS.seized(seize(hold, r)), until: wall() + 4 };
+  };
+  // a patrol of the traffic's law passing close scans the hold as a military dock does (signatures/'s
+  // patrolScan), each ship once in a while; looked for once a second, only with contraband aboard
+  const patrolled = new WeakMap(); // (a patrol ship → when it last scanned you)
+  let patrolAt = 0;
+  const patrolCheck = () => {
+    if (!traffic || !state.ship || state.crash || onFoot() || state.clock < patrolAt) return;
+    patrolAt = state.clock + 1;
+    const hold = crewHold();
+    if (!hold) return;
+    const r = patrolScan({ crew: state.kind, room: state.core.hold, lots: hold.lots, near: traffic.near(state.ship, PATROL.reach), scanned: (ref) => patrolled.get(ref) ?? -Infinity, clock: state.clock });
+    if (!r) return;
+    patrolled.set(r.by, state.clock);
+    state.note = { text: r.seized.length ? SIGNS.patrolSeized(seize(hold, r)) : SIGNS.patrolClean, until: wall() + 4 };
   };
   // the pod: dropped where the ship went down, drawn as a beacon there, taken aboard with E close to
   const podMark = new THREE.Mesh(new THREE.OctahedronGeometry(1.2), new THREE.MeshBasicMaterial({ color: hot('#ffcf6a', 2.2), toneMapped: false }));
@@ -4055,6 +4073,7 @@ export async function create(canvas, ctx) {
       // (the X-wing's R2 patches them under fire: signatures/)
       else if (state.core?.signature === 'xwing' && state.shield > 0 && state.shield < 100) state.shield = Math.min(100, state.shield + dt * r2Patch({ tier: state.tiers.shields ?? 1, since: state.clock - state.hitAt, clock: state.clock }));
       labTick(dt);
+      patrolCheck();
       if (state.shield > 70) state.lowSaid = false;
       state.heat = Math.max(0, state.heat - dt / 45);
       // what's round the ship and whose space it is, and the director (none with reduced motion): events/sceneEvents.js
