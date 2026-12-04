@@ -42,6 +42,7 @@ describe('explosionsNodes, the twin of explosions', () => {
       for (const k of FLAGS) expect(m.material[k]).toBe(o.material[k]);
       for (const k of ['renderOrder', 'frustumCulled', 'visible']) expect(m[k]).toBe(o[k]);
       expect(m.isInstancedMesh ?? false).toBe(o.isInstancedMesh ?? false);
+      expect(m.geometry.type).toBe(o.geometry.type);
     });
   });
 
@@ -64,13 +65,17 @@ describe('explosionsNodes, the twin of explosions', () => {
       e.update(0.3);
     }
     const [ua, un] = [a.meshes[0].material.uniforms, n.meshes[0].material.uniforms];
-    for (const k of ['uRadius', 'uAlpha', 'uAge']) expect(un[k].value).toBeCloseTo(ua[k].value, 9);
-    expect(un.uColour.value.getHex()).toBe(ua.uColour.value.getHex());
+    for (const k of ['uRadius', 'uAlpha', 'uAge', 'uGlow', 'uErode']) expect(un[k].value).toBeCloseTo(ua[k].value, 9);
+    for (const k of ['uColour', 'uHot']) expect(un[k].value.toArray()).toEqual(ua[k].value.toArray());
     const [sa, sn] = [a.meshes.at(-2), n.meshes.at(-2)];
     expect(sn.count).toBe(sa.count);
     expect(Array.from(sn.instanceMatrix.array)).toEqual(Array.from(sa.instanceMatrix.array));
+    // (the sparks’ heat, past white)
+    expect(Array.from(sn.instanceColor.array)).toEqual(Array.from(sa.instanceColor.array));
     const [ra, rn] = [a.meshes.at(-1), n.meshes.at(-1)];
     expect(rn.count).toBe(ra.count);
+    // (each ring in its blast’s own plane)
+    expect(Array.from(rn.instanceMatrix.array)).toEqual(Array.from(ra.instanceMatrix.array));
     expect(Array.from(rn.geometry.attributes.aAge.array)).toEqual(Array.from(ra.geometry.attributes.aAge.array));
     expect(n.active).toBe(a.active);
     n.setMode('pop');

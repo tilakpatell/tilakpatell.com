@@ -88,6 +88,8 @@ node scripts/gpu-parity.mjs /deathstar/inside --view bay,tractor,throne
 
 What is left in the bay is your own figure, the trooper in the middle: its chest and its gun arm are turned a little differently on the two legs, the same way in three runs (36.59 dB each time), while the two of the crew beside it and everything else match. Nothing in how it is posed asks which renderer draws it (`scene/index.js`, `figures.js`), and putting you at the view’s spot before the scene is made changes nothing; why it differs was not found. It is within the bar (32 dB, under 2 %).
 
+**The blasts’ twin, after `main` once more.** `main` then gave `lib/three/explosions.js` new shaders (#1439: the fireball a ball of five octaves of noise that erodes, sparks that streak, each ring in a plane of its blast’s own), which left `explosionsNodes.js` behind it. The twin is brought up to them, its noise now `noiseNodes.js`’ `fbm`: `node scripts/twin-parity.mjs explosions` reads 60.0 dB, 0.00 % off (58.7 dB on the old shaders), and the closure is 180 files, 0 with GLSL. That merge touched nothing else under the inside, so the three views above stand as read.
+
 `npm run lint`, `npm test` (23,588 passed), the closure and the twins were read on the branch with `main` in; `npm run build` and `node scripts/health.mjs --check --skip build` after. The frames below are October’s, not measured again.
 
 ## The frames (`CAP=on VIEW=800x500@1 perf-probe.mjs deathstarInside`, one run each, the play phase)

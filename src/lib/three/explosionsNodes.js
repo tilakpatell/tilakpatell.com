@@ -1,26 +1,33 @@
-// explosions.js on the node renderer: the same fireballs, shards and rings,
+// explosions.js on the node renderer: the same fireballs, sparks and rings,
 // pooled the same way, with the same names, flags and uniforms (uniform
 // nodes under the GLSL’s names: each blast’s `u`, which update() writes),
 // so a 'nodes' world bursts what a classic one does. explosionPlan is
 // explosions.js’s, copied: importing it would bring its GLSL into a 'nodes'
-// world’s closure. So is the noise its fire churns with (noiseGlsl’s value
-// noise, seeded by uSeed), as nodes, line for line.
+// world’s closure. The noise its fire billows with is noiseNodes’ (noiseGlsl’s
+// fbm as nodes, seeded by uSeed).
 //
-// explosionPlan(size, tint, t) → { fire: { radius, colour, alpha }, shards, ring }
+// explosionPlan(size, tint, t) → { fire: { radius, colour, hot, alpha, glow, erode }, shards, ring }
 // createExplosions({ parent, small, pool }) → { burst(at, size, tint),
 //   update(dt), setMode('full' | 'pop'), active, meshes, dispose }
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { Fn, attribute, cameraProjectionMatrix, dot, floor, fract, length, mix, modelViewMatrix, positionGeometry, smoothstep, uniform, varyingProperty, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, attribute, cameraProjectionMatrix, clamp, exp, float, length, max, min, mix, modelViewMatrix, positionGeometry, smoothstep, sqrt, uniform, varyingProperty, vec3, vec4 } from 'three/tsl';
 import { instanceMatrixOf } from './hookNodes';
+import { noiseWith } from './noiseNodes';
 
 const LIFE = 1.4; // seconds
 const SWELL = 0.4; // to its full size
 const SHARDS = 24; // a blast’s
+const STREAK = 0.14; // a spark’s length: this many seconds of its flight
+const SPARK_HOT = [7, 4.2, 1.6]; // (in whites: over the bloom’s line, so each has its own glow)
+const SPARK_COLD = [0.9, 0.16, 0.04];
+const AHEAD = new THREE.Vector3(0, 0, 1);
 const WHITE = [1, 0.97, 0.9];
 const ORANGE = [1, 0.48, 0.12];
 const SMOKE = [0.2, 0.18, 0.17];
+const GLOW = 4; // its fire at its hottest, in whites: well over the bloom’s line (universe/look.js: 1.7)
+const PAD = 1.7; // the quad over the fireball’s own radius: room for its lumps, its flash and its streak
 
 const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const smooth = (a, b, x) => {
@@ -37,29 +44,12 @@ export function explosionPlan(size, tint = null, t = 0) {
   const hot = tint ? mix3(ORANGE, tint, 0.35) : ORANGE;
   const colour = t < 0.45 ? mix3(WHITE, hot, smooth(0.05, 0.45, t)) : mix3(hot, SMOKE, smooth(0.45, LIFE, t));
   const alpha = t >= LIFE ? 0 : 1 - smooth(0.6, LIFE, t);
-  return { fire: { radius, colour, alpha }, shards: size < 0.1 ? 0 : SHARDS, ring: size > 0.3 };
+  // how far past white its fire is drawn (the bloom’s to spread), gone as it
+  // turns to smoke; and how far the smoke has been eaten away, rim first
+  const glow = GLOW * (1 - smooth(0.05, 1.0, t));
+  const erode = smooth(0.2, LIFE, t);
+  return { fire: { radius, colour, hot, alpha, glow, erode }, shards: size < 0.1 ? 0 : SHARDS, ring: size > 0.3 };
 }
-
-// ── the noise (noiseGlsl’s hash13 and noise, seeded) ──
-
-const hash13 = (p, seed) => {
-  const q = fract(p.add(seed).mul(0.1031));
-  const r = q.add(dot(q, q.zyx.add(31.32)));
-  return fract(r.x.add(r.y).mul(r.z));
-};
-// value noise, −1…1
-const noise = (x, seed) => {
-  const i = floor(x);
-  const w = fract(x);
-  const f = w.mul(w).mul(w.mul(-2).add(3));
-  const h = (a, b, c) => hash13(i.add(vec3(a, b, c)), seed);
-  const lo = mix(mix(h(0, 0, 0), h(1, 0, 0), f.x), mix(h(0, 1, 0), h(1, 1, 0), f.x), f.y);
-  const hi = mix(mix(h(0, 0, 1), h(1, 0, 1), f.x), mix(h(0, 1, 1), h(1, 1, 1), f.x), f.y);
-  return mix(lo, hi, f.z).mul(2).sub(1);
-};
-
-// GLSL’s smoothstep with its edges reversed (from 1 at a down to 0 at b), as nodes
-const fall = (a, b, x) => smoothstep(b, a, x).oneMinus();
 
 // (its colour is premultiplied in the shader already, as the GLSL’s: the
 // flag is for the blend alone, so the node material’s own multiply is off)
@@ -68,8 +58,9 @@ const keepPremultiplied = (m) => {
   return m;
 };
 
-// the fireball: a quad facing the camera, a ball of noise that churns
-function fireMaterial(u) {
+// the fireball: a quad facing the camera, drawn as the ball’s near side
+// (octaves: the billows’ finest are left off on a small screen, the GLSL’s OCT)
+function fireMaterial(u, octaves) {
   const material = keepPremultiplied(new MeshBasicNodeMaterial({ lights: false, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.NormalBlending, toneMapped: false, fog: false }));
   const vUv = varyingProperty('vec2', 'vFireUv');
   material.vertexNode = Fn(() => {
@@ -77,65 +68,113 @@ function fireMaterial(u) {
     const mv = modelViewMatrix.mul(vec4(0, 0, 0, 1));
     return cameraProjectionMatrix.mul(vec4(mv.xy.add(positionGeometry.xy.mul(u.uRadius)), mv.z, mv.w));
   })();
-  const d = length(vUv);
-  // billows: noise over the disc, churning as it ages
-  const n = noise(vec3(vUv.mul(2.6), u.uAge.mul(1.8)), u.uSeed)
-    .mul(0.6)
-    .add(noise(vec3(vUv.mul(6).add(7), u.uAge.mul(3)), u.uSeed).mul(0.4));
-  const body = fall(1, 0.35, d.add(n.mul(0.28)));
-  // a white-hot heart early on, past what the bloom picks out
-  const heart = fall(0.5, 0, d.add(n.mul(0.15)))
-    .mul(smoothstep(0, 0.5, u.uAge).oneMinus())
-    .mul(2);
-  const a = body.mul(u.uAlpha);
-  material.colorNode = u.uColour.mul(n.mul(0.6).add(0.8)).add(vec3(heart)).mul(a);
-  material.opacityNode = a;
-  material.maskNode = d.lessThanEqual(1);
+  const { fbm } = noiseWith(u.uSeed);
+  const out = Fn(() => {
+    const p = vUv.mul(PAD).toVar(); // (the fireball’s own radius is 1)
+    const d = length(p).toVar();
+    // the point of the ball this pixel sees: the noise wraps it, so the
+    // billows foreshorten toward the limb as a ball’s do
+    const z = sqrt(max(0, float(1).sub(min(d.mul(d), 1)))).toVar();
+    // churning outwards from the middle as it ages
+    const q = vec3(p, z)
+      .mul(float(2.1).sub(u.uAge.mul(0.5)))
+      .add(vec3(0, 0, u.uAge.mul(2.2)))
+      .toVar();
+    const warp = fbm(q.mul(0.8).add(3.1), float(2)).toVar();
+    const big = fbm(q.add(warp.mul(0.7)), float(3)).toVar();
+    const fine = fbm(q.mul(3.4).add(warp.mul(1.6)).add(11), float(octaves)).toVar();
+    // its body: a lumpy ball, eaten away from the rim and through its thin
+    // places as it burns out, cut hard
+    const body = d.oneMinus().add(big.mul(0.7)).add(fine.mul(0.25));
+    const cut = u.uErode.mul(d.mul(0.8).add(0.5)).sub(fine.mul(0.7).add(big.mul(0.3)).mul(u.uErode));
+    const dens = body.sub(cut);
+    // (hard while it burns, wispier as it thins to smoke)
+    const a = smoothstep(0, mix(0.06, 0.26, u.uErode), dens).mul(u.uAlpha).toVar();
+    // how hot this bit is: the thick middle and the creases between billows,
+    // cooler toward the rim and as the whole of it cools
+    const heatNow = clamp(u.uGlow.div(GLOW), 0, 1).toVar();
+    const temp = clamp(heatNow.mul(float(1.1).sub(d.mul(0.6))).add(fine.mul(1.5)).add(big.mul(0.5)).sub(heatNow.oneMinus().mul(0.5)), 0, 1).toVar();
+    // soot, dull red, orange (the plan’s colour, so a tint shows), yellow, white
+    const fire = mix(vec3(0.45, 0.05, 0.01), u.uHot, smoothstep(0.2, 0.5, temp)).toVar();
+    fire.assign(mix(fire, vec3(1.0, 0.82, 0.42), smoothstep(0.5, 0.8, temp)));
+    fire.assign(mix(fire, vec3(1.0, 0.97, 0.9), smoothstep(0.8, 1.0, temp)));
+    fire.mulAssign(u.uGlow.mul(temp).mul(temp).mul(temp).add(1));
+    // the smoke its cool billows are, lit by the ball’s own shape and darker in its folds
+    const smoke = mix(u.uHot.mul(vec3(0.6, 0.45, 0.4)), mix(u.uColour, vec3(0.2, 0.18, 0.17), 0.6), heatNow.mul(heatNow).oneMinus()).mul(
+      z
+        .mul(0.1)
+        .add(0.16)
+        .add(big.mul(0.5).add(0.5).mul(0.25))
+        .add(fine.mul(0.5).add(0.5).mul(0.5)),
+    );
+    const burning = smoothstep(0.12, 0.45, temp).toVar();
+    const col = mix(smoke, fire, burning);
+    // the flash as it goes: a white heart and a streak across the lens
+    const flash = smoothstep(0, 0.12, u.uAge).oneMinus().toVar();
+    flash.mulAssign(flash);
+    const heart = exp(d.mul(d).mul(-7)).mul(6);
+    const streak = exp(abs(p.y).mul(-60))
+      .mul(exp(abs(p.x).mul(-1.7)))
+      .mul(6);
+    const light = heart.add(streak).mul(flash).mul(mix(vec3(1), u.uHot, 0.3));
+    // (fire lights more than it hides: what’s behind shows through its glow)
+    return vec4(col.mul(a).add(light), a.mul(mix(0.96, 0.78, burning.mul(heatNow))));
+  })();
+  material.colorNode = out.rgb;
+  material.opacityNode = out.a;
+  material.maskNode = length(vUv).lessThanEqual(1); // (the quad’s own edge: PAD of the fireball’s radius)
   material.uniforms = u;
   return material;
 }
 
-// the rings: a quad facing the camera, a thin ring of light running out
+// the rings: a thin ring of light running out in a plane of the blast’s own,
+// hot at its front edge with a faint wake inside it
 function ringMaterial() {
-  const material = keepPremultiplied(new MeshBasicNodeMaterial({ lights: false, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }));
+  const material = keepPremultiplied(new MeshBasicNodeMaterial({ lights: false, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false }));
   const vUv = varyingProperty('vec2', 'vRingUv');
   const vAge = varyingProperty('float', 'vRingAge');
   material.vertexNode = Fn((builder) => {
     vUv.assign(positionGeometry.xy);
     vAge.assign(attribute('aAge', 'float'));
     const im = instanceMatrixOf(builder);
-    const mv = modelViewMatrix.mul(im ? im.mul(vec4(0, 0, 0, 1)) : vec4(0, 0, 0, 1));
-    const scale = im ? length(im.element(0).xyz) : 1;
-    return cameraProjectionMatrix.mul(vec4(mv.xy.add(positionGeometry.xy.mul(scale)), mv.z, mv.w));
+    const at = vec4(positionGeometry.xy, 0, 1);
+    return cameraProjectionMatrix.mul(modelViewMatrix).mul(im ? im.mul(at) : at);
   })();
   const d = length(vUv);
-  const ring = smoothstep(0.82, 0.95, d).mul(smoothstep(0.95, 1, d).oneMinus());
-  const a = ring.mul(vAge.oneMinus());
-  // (the ring's colour, the GLSL's instanceColor, is three's to put on: a
-  // node material multiplies its colour by an instanced mesh's
+  const edge = smoothstep(0.955, 0.982, d).mul(smoothstep(0.982, 1, d).oneMinus());
+  const wake = smoothstep(0.35, 0.98, d).mul(smoothstep(0.98, 1, d).oneMinus()).mul(0.16);
+  // (not till it’s out past the fireball: a circle drawn round the ball is a drawing of one)
+  const fade = vAge.oneMinus().mul(vAge.oneMinus()).mul(smoothstep(0.1, 0.3, vAge));
+  const a = edge.mul(1.8).add(wake).mul(fade);
+  // (the ring’s colour, the GLSL’s instanceColor, is three’s to put on: a
+  // node material multiplies its colour by an instanced mesh’s
   // instanceColor itself, so multiplying by it here too drew the ring in
-  // its colour squared, 9 % of its pixels off the GLSL's)
+  // its colour squared, 9 % of its pixels off the GLSL’s)
   material.colorNode = vec3(a);
-  material.opacityNode = a;
+  // (light alone: it adds to what is behind it and hides none of it)
+  material.opacityNode = float(0);
+  material.maskNode = d.lessThanEqual(1);
   return material;
 }
+
 
 export function createExplosions({ parent, small = false, pool = 6 } = {}) {
   const n = small ? Math.max(2, Math.floor(pool / 2)) : pool;
   const quad = new THREE.PlaneGeometry(2, 2);
   const blasts = Array.from({ length: n }, (_, i) => {
-    const u = { uRadius: uniform(0), uColour: uniform(new THREE.Color()), uAlpha: uniform(0), uAge: uniform(0), uSeed: uniform(new THREE.Vector3(i * 13 + 5, i * 7 + 2, i * 3 + 11)) };
-    const mat = fireMaterial(u);
+    const u = { uRadius: uniform(0), uColour: uniform(new THREE.Color()), uHot: uniform(new THREE.Color()), uAlpha: uniform(0), uAge: uniform(0), uGlow: uniform(0), uErode: uniform(0), uSeed: uniform(new THREE.Vector3(i * 13 + 5, i * 7 + 2, i * 3 + 11)) };
+    const mat = fireMaterial(u, small ? 3 : 5);
     const mesh = new THREE.Mesh(quad, mat);
     mesh.visible = false;
     mesh.frustumCulled = false;
     mesh.renderOrder = 6;
     mesh.name = 'blast';
     parent?.add(mesh);
-    return { mesh, u, live: false, t: 0, size: 0, tint: null, at: new THREE.Vector3(), flung: [] };
+    return { mesh, u, live: false, t: 0, size: 0, tint: null, at: new THREE.Vector3(), tilt: new THREE.Quaternion(), flung: [] };
   });
-  // every blast’s shards, one draw: small hot bits of hull, tumbling out and cooling
-  const shardGeo = new THREE.TetrahedronGeometry(1, 0);
+  // every blast’s sparks, one draw: hot bits of hull flung out, each a streak
+  // along its own way (a four-sided needle, its long axis z) that shortens as it slows
+  const shardGeo = new THREE.OctahedronGeometry(1, 0);
   const shardMat = new MeshBasicNodeMaterial({ lights: false, toneMapped: false });
   const shards = new THREE.InstancedMesh(shardGeo, shardMat, SHARDS * n);
   shards.count = 0;
@@ -161,7 +200,6 @@ export function createExplosions({ parent, small = false, pool = 6 } = {}) {
   let next = 0;
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
-  const e = new THREE.Euler();
   const p = new THREE.Vector3();
   const s = new THREE.Vector3();
   const c = new THREE.Color();
@@ -178,16 +216,20 @@ export function createExplosions({ parent, small = false, pool = 6 } = {}) {
       const b = blasts[next];
       next = (next + 1) % n;
       Object.assign(b, { live: true, t: 0, size, tint });
+      // (its ring’s plane, drawn now: leaning any way)
+      b.tilt.setFromUnitVectors(AHEAD, p.set(r() - 0.5, r() - 0.5, 0.35 + r() * 0.65).normalize());
       b.at.copy(at);
       b.mesh.position.copy(at);
-      // the shards' ways out, spins and sizes, drawn now
+      // the sparks’ ways out and sizes, drawn now
       const count = explosionPlan(size, tint, 0).shards;
       b.flung = Array.from({ length: count }, () => {
         const z = r() * 2 - 1;
         const a = r() * Math.PI * 2;
         const k = Math.sqrt(1 - z * z);
         const v = size * (1.4 + r() * 2.2);
-        return { v: [Math.cos(a) * k * v, z * v, Math.sin(a) * k * v], spin: [r() * 6, r() * 6, r() * 6], s: size * (0.04 + r() * 0.08) };
+        const dir = new THREE.Vector3(Math.cos(a) * k, z, Math.sin(a) * k);
+        // (which way it points, worked out once: a spark flies straight)
+        return { v: [dir.x * v, dir.y * v, dir.z * v], q: new THREE.Quaternion().setFromUnitVectors(AHEAD, dir), speed: v, s: size * (0.012 + r() * 0.014), heat: 0.6 + r() * 0.8 };
       });
     },
     setMode(m) {
@@ -206,25 +248,31 @@ export function createExplosions({ parent, small = false, pool = 6 } = {}) {
         b.mesh.visible = b.live;
         if (!b.live) continue;
         const plan = explosionPlan(b.size, b.tint, b.t);
-        b.u.uRadius.value = plan.fire.radius;
+        b.u.uRadius.value = plan.fire.radius * PAD;
         b.u.uColour.value.setRGB(...plan.fire.colour);
+        b.u.uHot.value.setRGB(...plan.fire.hot);
         b.u.uAlpha.value = plan.fire.alpha;
         b.u.uAge.value = b.t / LIFE;
-        // the shards: out and slowing, tumbling, cooling from orange to dark
+        b.u.uGlow.value = plan.fire.glow;
+        b.u.uErode.value = plan.fire.erode;
+        // the sparks: out and slowing, each as long as it’s fast, cooling
+        // from past white to a dull red and thinning to nothing
         const k = b.t / LIFE;
         const out = (1 - Math.exp(-b.t * 2.2)) / 2.2;
-        c.setRGB(...mix3([1, 0.6, 0.25], [0.12, 0.11, 0.1], smooth(0, 0.7, k)));
+        const slow = Math.exp(-b.t * 2.2);
+        const cool = smooth(0, 0.75, k);
+        const thin = 1 - smooth(0.45, 1, k);
         for (const f of b.flung) {
           p.set(b.at.x + f.v[0] * out, b.at.y + f.v[1] * out, b.at.z + f.v[2] * out);
-          q.setFromEuler(e.set(f.spin[0] * b.t, f.spin[1] * b.t, f.spin[2] * b.t));
-          s.setScalar(f.s * (1 - smooth(0.6, 1, k)));
-          shards.setMatrixAt(ns, m4.compose(p, q, s));
-          shards.setColorAt(ns, c);
+          s.set(f.s * thin, f.s * thin, Math.max(f.s, f.speed * slow * STREAK) * thin);
+          shards.setMatrixAt(ns, m4.compose(p, f.q, s));
+          shards.setColorAt(ns, c.setRGB(...mix3(SPARK_HOT, SPARK_COLD, cool)).multiplyScalar(f.heat));
           ns++;
         }
         if (plan.ring) {
           const rr = b.size * 3.5 * (1 - (1 - Math.min(1, b.t / 0.9)) ** 2);
-          rings.setMatrixAt(nr, m4.compose(b.at, q.identity(), s.setScalar(Math.max(1e-4, rr))));
+          q.copy(b.tilt);
+          rings.setMatrixAt(nr, m4.compose(b.at, q, s.setScalar(Math.max(1e-4, rr))));
           rings.setColorAt(nr, c.setRGB(...mix3([1, 0.85, 0.6], b.tint ?? [1, 0.6, 0.3], 0.4)));
           age.array[nr] = Math.min(1, b.t / 0.9);
           nr++;
@@ -240,7 +288,7 @@ export function createExplosions({ parent, small = false, pool = 6 } = {}) {
       if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
       age.needsUpdate = true;
     },
-    // for the warm-up: every blast’s, shard’s and ring’s shader made before
+    // for the warm-up: every blast’s, spark’s and ring’s shader made before
     // the first fight (they’re hidden until then)
     get meshes() {
       return [...blasts.map((b) => b.mesh), shards, rings];
