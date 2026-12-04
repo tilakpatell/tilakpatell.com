@@ -5,7 +5,10 @@
 //
 //   STATION: the platform along +x (its edge at z 0.5, its top y 0), the track
 //     on its −z side, the engine’s buffer beam, where Hagrid stands, the lamps
-//   STEPS: the quay, the water, the stair up +z, the Entrance Hall, the marble stair
+//   STEPS: the quay, the water, the stair up +z, the Entrance Hall, the marble stair,
+//     the first-years climbing it (climb: the first’s z, the gap between them, m/s, and how long
+//     they have climbed when the stair’s shot begins: the steps are shown six seconds before it)
+//   rearOnStair(s) → the z of the last of them s seconds into the stair’s shot
 //   stairY(z) → the stair’s tread under z
 
 export const STATION = {
@@ -23,7 +26,10 @@ export const STEPS = {
   hall: { x0: -9, x1: 9, z0: 65, z1: 86, y: 13.5, h: 13 },
   marble: { z0: 77, z1: 86, rise: 4.2 },
   mcgonagall: [0, 0, 79.4],
+  climb: { z0: 14, gap: 1.6, v: 0.9, before: 6 },
 };
+
+export const rearOnStair = (s) => STEPS.climb.z0 + STEPS.climb.v * (STEPS.climb.before + s);
 
 export const stairY = (z) => {
   const s = STEPS.stair;

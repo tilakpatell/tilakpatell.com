@@ -4,8 +4,11 @@ import { use3D } from '../../../lib/gpu';
 import { useFrameLoop, useInView, useMediaQuery } from '../../../lib/hooks';
 import { capturePointer } from '../../../lib/pointer';
 import { keyDown, keyUp } from '../../middleearth/towns/keys';
-import { SWARA_NAME, bolLabel, onHarmoniumNote, onSitarChikari, onSitarPluck, onTablaBol, onTanpuraPluck, swaraOf } from '../engine';
-import { BODY, INSTRUMENTS, PITCH, START, moveFor, nearInstrument, standFor, stickMove, walker } from './layout';
+import { RAGAS, SWARA_NAME, TIMES, bolLabel, onHarmoniumNote, onJalTarang, onSitarChikari, onSitarPluck, onTablaBol, onTanpuraPluck, ragaOf, swaraOf } from '../engine';
+import { bowls } from '../jalTarangRules';
+import { useTuning } from '../useTuning';
+import { BODY, EYE, INSTRUMENTS, PITCH, START, lookAside, moveFor, nearInstrument, seatFor, stickMove, verbFor, walker } from './layout';
+import { courtyardTitle, ragasAt, timeAt, timeOf } from './samay';
 import './world.css';
 import '../../../styles/lazy/music.css';
 import GuideCue from '../../guide/GuideCue';
@@ -17,12 +20,16 @@ import { throttled } from '../../worlds/loadingSteps';
 // others online in the courtyard (middleearth/towns/useTravellers), as lamps
 const ROOM = { bound: 80, motion: true };
 
-// The music planet: land in a courtyard at dusk and walk about it, first
-// person. The instruments lie on a rug before a sandstone chhatri; walk up to
-// one and it opens to play (`panel(id)` is what plays it: the page's own
-// sitar, tabla, harmonium and tanpura), and the camera comes to sit before it.
-// Whatever sounds glows, and its notes float up as sargam. The courtyard is
-// in ./layout.js, the drawing in ./scene.js. Without 3D, a card says what's
+// The music planet: land in a courtyard and walk about it, first person. It
+// keeps the hour of the raga the room is tuned to (./samay.js): tune to
+// Bhairav and the dawn comes up, to Malkauns and it is the dead of night.
+// The instruments lie on a rug before a sandstone chhatri, laid out as for a
+// recital; a jal tarang and a codex of kirtans stand either side of the
+// pool. Walk up to one and it opens (`panel(id)` is what plays it: the page's
+// own sitar, tabla, harmonium, tanpura, jal tarang and codex), and you sit
+// down in its player's place, looking over it at the courtyard. Whatever
+// sounds glows, and its notes float up as sargam. The courtyard is in
+// ./layout.js, the drawing in ./scene.js. Without 3D, a card says what's
 // missing and the page's instruments below play as ever.
 //
 // Keys: W S (or ↑ ↓) to walk, A D to step aside, ← → to turn, Shift to hurry;
@@ -30,6 +37,26 @@ const ROOM = { bound: 80, motion: true };
 
 const label = (ratio) => SWARA_NAME[swaraOf(ratio).s];
 const TURN = 1.9; // radians a second, from the arrow keys
+const SIT = 3.2; // how briskly you sit down to an instrument and get up from it
+
+// the hour by the visitor's own clock, and the next of its ragas after the one the room is in
+const hourNow = () => {
+  const d = new Date();
+  return d.getHours() + d.getMinutes() / 60;
+};
+function nextOfHour(current) {
+  const list = ragasAt(timeAt(hourNow()));
+  return list[(list.indexOf(current) + 1) % list.length];
+}
+
+// How much of the stage an open panel covers (./world.css): the right of a
+// wide screen, the bottom of a phone. Shares of its width and height.
+function covered(w, h) {
+  if (!w || !h) return {};
+  const rem = 16;
+  if (w < 768) return { bottom: Math.min(0.78 * h, 40 * rem) / h };
+  return { right: Math.min(46 * rem, w - 1.5 * rem) / w };
+}
 
 // the walk's numbers on the ?debug panel (layout.js's BODY, which the walker reads as it goes)
 const walkItem = (key, label, min, max, step) => ({ key, label, type: 'range', min, max, step, get: () => BODY[key], set: (v) => {
@@ -39,6 +66,12 @@ const WALK_GROUPS = [{ name: 'walk', items: [walkItem('walk', 'walk (m/s)', 0.5,
 
 export default function MusicWorld({ panel }) {
   const three = use3D();
+  const [tuning, setTuning] = useTuning();
+  const raga = ragaOf(tuning.raga, tuning);
+  const time = timeOf(raga);
+  const hour = useRef(time);
+  hour.current = time;
+  const size = useRef({ w: 0, h: 0 });
   const touch = useMediaQuery('(pointer: coarse)');
   const [gl, setGl] = useState('loading'); // loading | on | failed | lost
   const [prep, setPrep] = useState({ value: 0, step: 'load' }); // (how far it's got sending itself to the graphics chip)
@@ -52,7 +85,7 @@ export default function MusicWorld({ panel }) {
   const api = useRef(null);
   const wrap = useRef(null);
   const [viewRef, inView] = useInView({ rootMargin: '200px 0px' });
-  const sim = useRef({ h: { x: START.x, z: START.z, face: 0, vx: 0, vz: 0 }, yaw: START.yaw, pitch: -0.06, held: new Set(), stick: null, drag: null, bob: 0, step: 0, near: null, open: null });
+  const sim = useRef({ h: { x: START.x, z: START.z, face: 0, vx: 0, vz: 0 }, yaw: START.yaw, pitch: -0.06, eye: EYE, held: new Set(), stick: null, drag: null, bob: 0, step: 0, near: null, open: null, stood: null, rising: null });
   const want = three.on && gl !== 'failed' && gl !== 'lost';
 
   // the world: made once 3D is on
@@ -63,10 +96,11 @@ export default function MusicWorld({ panel }) {
       const c = canvas.current;
       if (!c || !api.current) return;
       const r = c.getBoundingClientRect();
+      size.current = { w: r.width, h: r.height };
       api.current.resize(Math.round(r.width), Math.round(r.height));
     };
     import('./scene')
-      .then(({ createMusicWorld }) => (dead || !canvas.current ? null : createMusicWorld(canvas.current, { onLost: () => !dead && setGl('lost') })))
+      .then(({ createMusicWorld }) => (dead || !canvas.current ? null : createMusicWorld(canvas.current, { onLost: () => !dead && setGl('lost'), time: hour.current })))
       .then(async (a) => {
         if (!a) return;
         if (dead) {
@@ -100,16 +134,25 @@ export default function MusicWorld({ panel }) {
 
   const live = gl === 'on' && inView;
 
+  // the courtyard keeps the raga's hour, and the jal tarang's bowls are filled for its notes
+  useEffect(() => {
+    if (gl === 'on') api.current?.hour(time);
+  }, [gl, time]);
+  useEffect(() => {
+    if (gl === 'on') api.current?.bowls(bowls(tuning.raga, tuning));
+  }, [gl, tuning]);
+
   // whatever sounds, the courtyard shows: the instrument glows, its notes float up
   useEffect(() => {
     if (gl !== 'on') return undefined;
-    const show = (id, text, k) => api.current && inView && api.current.sound(id, text, k);
+    const show = (id, text, k, index) => api.current && inView && api.current.sound(id, text, k, index);
     const offs = [
       onSitarPluck((r) => show('sitar', label(r), 0.6)),
       onSitarChikari(() => show('sitar', null, 0.22)),
       onHarmoniumNote((r) => show('harmonium', label(r), 0.5)),
       onTablaBol((bol) => show('tabla', bolLabel(bol), 0.45)),
       onTanpuraPluck((i, str) => show('tanpura', str?.label ?? null, 0.4)),
+      onJalTarang((r, index) => show('jaltarang', label(r), 0.5, index)),
     ];
     return () => offs.forEach((off) => off());
   }, [gl, inView]);
@@ -118,21 +161,28 @@ export default function MusicWorld({ panel }) {
   const openPanel = useCallback((id) => {
     if (!id) return;
     audioContext(); // inside the press, so it can sound at once
-    sim.current.open = id;
-    sim.current.held.clear();
+    const s = sim.current;
+    // (where you stood, to get up to again; not if you go straight from one seat to the next)
+    if (!s.open) s.stood = { x: s.h.x, z: s.h.z, yaw: s.yaw, pitch: s.pitch };
+    s.rising = null;
+    s.open = id;
+    s.held.clear();
     setOpen(id);
     setOpened((o) => (o.includes(id) ? o : [...o, id]));
   }, []);
   const closePanel = useCallback(() => {
-    sim.current.open = null;
+    const s = sim.current;
+    s.open = null;
+    s.rising = s.stood && { ...s.stood, left: 1 };
     setOpen(null);
     wrap.current?.focus({ preventScroll: true });
   }, []);
-  // focus comes to the panel as it opens
+  // Focus comes to the panel as it opens: to the instrument itself where it
+  // takes keys, so they play at once, and to the heading otherwise.
   useEffect(() => {
     if (!open) return;
     const el = document.getElementById(`mw-panel-${open}`);
-    el?.querySelector('h3')?.focus({ preventScroll: true });
+    (el?.querySelector('[data-keys]') ?? el?.querySelector('h3'))?.focus({ preventScroll: true });
   }, [open]);
 
   // ── each frame ──
@@ -141,16 +191,22 @@ export default function MusicWorld({ panel }) {
     const a = api.current;
     if (!a) return;
     const dt = Math.min(0.05, ms / 1000);
-    if (s.open) {
-      // come to sit before the instrument, looking down at it
-      const st = standFor(s.open);
-      const k = 1 - Math.exp(-dt * 3.2);
-      s.h = { ...s.h, x: s.h.x + (st.x - s.h.x) * k, z: s.h.z + (st.z - s.h.z) * k, vx: 0, vz: 0 };
-      const dyaw = Math.atan2(Math.sin(st.yaw - s.yaw), Math.cos(st.yaw - s.yaw));
+    const k = 1 - Math.exp(-dt * SIT);
+    // sit down in its player's place, looking over it, turned aside so the panel doesn't hide it;
+    // or get up again, back to where you stood
+    const to = s.open ? seatFor(s.open) : s.rising;
+    if (to) {
+      const aside = s.open ? lookAside(covered(size.current.w, size.current.h), size.current.w / (size.current.h || 1)) : { yaw: 0, pitch: 0 };
+      s.h = { ...s.h, x: s.h.x + (to.x - s.h.x) * k, z: s.h.z + (to.z - s.h.z) * k, vx: 0, vz: 0 };
+      const dyaw = Math.atan2(Math.sin(to.yaw + aside.yaw - s.yaw), Math.cos(to.yaw + aside.yaw - s.yaw));
       s.yaw += dyaw * k;
-      s.pitch += (-0.42 - s.pitch) * k;
+      s.pitch += (Math.max(PITCH.min, to.pitch + aside.pitch) - s.pitch) * k;
+      s.eye += ((to.eye ?? EYE) - s.eye) * k;
       s.bob *= 1 - k;
+      // (by the clock, not the frame count, and never against your will: a step ends it)
+      if (s.rising && ((s.rising.left -= ms / 900) <= 0 || s.stick || moveFor(s.held, s.yaw).x || moveFor(s.held, s.yaw).z)) s.rising = null;
     } else {
+      s.eye += (EYE - s.eye) * k;
       const turn = (s.held.has('turnR') ? 1 : 0) - (s.held.has('turnL') ? 1 : 0);
       s.yaw -= turn * TURN * dt;
       const move = s.stick ? stickMove(s.stick.x, -s.stick.y, s.yaw, Math.hypot(s.stick.x, s.stick.y) > 0.92) : moveFor(s.held, s.yaw);
@@ -161,7 +217,7 @@ export default function MusicWorld({ panel }) {
       s.h = h;
       if (speed > 0.3 && !moved) setMoved(true);
     }
-    const n = s.open ? null : nearInstrument(s.h.x, s.h.z, s.yaw);
+    const n = s.open || s.rising ? null : nearInstrument(s.h.x, s.h.z, s.yaw);
     if (n !== s.near) {
       s.near = n;
       setNear(n);
@@ -169,7 +225,7 @@ export default function MusicWorld({ panel }) {
     // others online: where you are to them, and where they are
     const tv = trav.ref.current;
     tv?.pose({ x: s.h.x, z: s.h.z, face: s.yaw, speed: Math.hypot(s.h.vx ?? 0, s.h.vz ?? 0) });
-    a.render({ x: s.h.x, z: s.h.z, yaw: s.yaw, pitch: s.pitch, bob: s.bob, travellers: tv ? tv.list() : null }, ms);
+    a.render({ x: s.h.x, z: s.h.z, yaw: s.yaw, pitch: s.pitch, eye: s.eye, bob: s.bob, travellers: tv ? tv.list() : null }, ms);
   }, live);
 
   // ── keys ──
@@ -238,10 +294,10 @@ export default function MusicWorld({ panel }) {
           <p className="eyebrow">The music planet</p>
           <p className="mt-2 text-body">
             {three.held
-              ? 'A courtyard at dusk to walk about in 3D, the instruments laid out on a rug for you to play. It downloads about 6 MB.'
+              ? 'A courtyard to walk about in 3D, keeping the hour of the raga you tune to: the instruments laid out on a rug to play, a jal tarang by the pool, a codex of kirtans. It downloads about 6 MB.'
               : gl === 'failed' || gl === 'lost'
                 ? 'The courtyard’s 3D couldn’t start on this device. Every instrument plays below, as ever.'
-                : 'A courtyard at dusk to walk about in 3D, the instruments laid out on a rug for you to play. It needs 3D, which is off.'}
+                : 'A courtyard to walk about in 3D, keeping the hour of the raga you tune to: the instruments laid out on a rug to play, a jal tarang by the pool, a codex of kirtans. It needs 3D, which is off.'}
           </p>
           {(three.held || (!three.on && three.can)) && (
             <button type="button" className="btn btn-primary mt-4" onClick={() => three.set('on')}>
@@ -259,7 +315,7 @@ export default function MusicWorld({ panel }) {
         ref={wrap}
         tabIndex={0}
         role="application"
-        aria-label="The music planet: a courtyard to walk about. W and S walk, A and D step aside, the arrows turn, drag to look; E plays the instrument in front of you."
+        aria-label="The music planet: a courtyard to walk about, at the hour of the raga the room is tuned to. W and S walk, A and D step aside, the arrows turn, drag to look; E plays the instrument in front of you."
         onKeyDown={onKeyDown}
         onKeyUp={onKeyUp}
         onBlur={(e) => {
@@ -272,14 +328,27 @@ export default function MusicWorld({ panel }) {
         <div className="mw-hud mw-hud-top">
           <div>
             <p className="mw-eyebrow">The music planet</p>
-            <h2 className="mw-title">A courtyard at dusk</h2>
+            <h2 className="mw-title">{courtyardTitle(time)}</h2>
+            {gl === 'on' && !open && (
+              <p className="mw-raga">
+                {raga.custom ? `${raga.name}, a raga of your own` : `Raga ${raga.name}, sung ${TIMES[time].when}`}
+              </p>
+            )}
             {gl === 'on' && !moved && !open && (
-              <p className="mw-help">{touch ? 'The stick walks, a swipe across turns. Walk up to an instrument to play it.' : 'Click the courtyard, then W A S D to walk, ← → to turn, drag to look. Walk up to an instrument and press E.'}<GuideCue touch={touch} /></p>
+              <p className="mw-help">{touch ? 'The stick walks, a swipe across turns. Walk up to an instrument to play it. The sky keeps the hour of the raga you tune to.' : 'Click the courtyard, then W A S D to walk, ← → to turn, drag to look. Walk up to an instrument and press E. The sky keeps the hour of the raga you tune to.'}<GuideCue touch={touch} /></p>
             )}
             {gl === 'on' && !models && <p className="mw-help">Bringing in the instruments…</p>}
           </div>
           <div className="mw-chips">
             <Listeners trav={trav} />
+            {gl === 'on' && !open && (
+              <button type="button" className="mw-chip" onClick={() => {
+                const id = nextOfHour(tuning.raga);
+                setTuning({ raga: id, first: RAGAS[id].first });
+              }} title="Tune the room to a raga of the hour it is where you are; press again for the next of that hour’s">
+                This hour’s raga
+              </button>
+            )}
             <button type="button" className="mw-chip" onClick={toRoom}>
               The music room ↓
             </button>
@@ -291,7 +360,7 @@ export default function MusicWorld({ panel }) {
             {/* key first, as in every world's prompt; on touch the pill itself is the button, so no key */}
             <button type="button" className="mw-prompt" onClick={() => openPanel(near)}>
               {!touch && <kbd>E</kbd>}
-              Play the {INSTRUMENTS[near].name.toLowerCase()}
+              {verbFor(near)}
             </button>
           </div>
         )}
@@ -308,8 +377,8 @@ export default function MusicWorld({ panel }) {
             hidden={open !== id}
             aria-labelledby={`mw-panel-${id}-title`}
             onKeyDown={(e) => {
-              // Esc goes back to the courtyard, except where an instrument uses it (the sitar's neck stops its string)
-              if (e.key === 'Escape' && !e.target.closest?.('.sitar-neck-svg')) {
+              // Esc goes back to the courtyard, unless an instrument used it up (the sitar's neck stops a sounding string first)
+              if (e.key === 'Escape') {
                 e.stopPropagation();
                 closePanel();
               }

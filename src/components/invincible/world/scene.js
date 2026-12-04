@@ -47,8 +47,11 @@ import { createRuins } from './ruins';
 import { POWERS } from './powers';
 import { createCourse, createMarker, loadProps } from './missionProps';
 import { CAM, LAND, LOOK, SPOT, SUIT, TIMES, rayBox } from './sceneLook';
+import { easeView, hidden, mixPose } from '../../../lib/viewMode';
 
 const FOV = 64;
+// (hand: his eyes over his feet, for the view out of them: V, lib/viewMode)
+const EYES = 1.55;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const damp = (v, to, rate, dt) => v + (to - v) * (1 - Math.exp(-rate * dt));
 const luma = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
@@ -375,7 +378,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
   }
 
   // ── the camera: behind him, pulled back and widened with speed ──
-  const cam = { dist: CAM.back, fov: FOV, pos: new THREE.Vector3(), at: new THREE.Vector3(), ready: false, near: 0.3, swing: 0 };
+  const cam = { dist: CAM.back, fov: FOV, pos: new THREE.Vector3(), at: new THREE.Vector3(), ready: false, near: 0.3, swing: 0, k: 0 };
   // Where to look from `from` so his feet (`feet`, `up` his up) sit CAM.feet
   // up the screen, centred across it: the point on the line up through him
   // that's that much above the line to his feet (in the upright plane
@@ -446,7 +449,14 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     swung[2] = z * k;
     return swung;
   }
-  function placeCamera(h, yaw, pitch, speed, dt) {
+  // Out of his eyes the camera is where he is, so the near plane stays short
+  // of what's a step away: half the way to the nearest wall or the roof under
+  // him, the hall's floor, the Moon he stands on (flying out there, nothing is).
+  function nearFirst(h, at) {
+    if (zone === 'city') return Math.max(0.25, 0.5 * list.reduce((m, b) => Math.min(m, Math.hypot(Math.max(b.x0 - at[0], 0, at[0] - b.x1), Math.max(b.y0 - at[1], 0, at[1] - b.y1), Math.max(b.z0 - at[2], 0, at[2] - b.z1))), Infinity));
+    return zone === 'hall' ? 0.3 : h.mode === 'perch' ? 1 : Infinity;
+  }
+  function placeCamera(h, yaw, pitch, speed, dt, first = false) {
     const fly = h.mode === 'air';
     const k = clamp(speed / 260, 0, 1);
     const want = h.mode === 'ground' ? CAM.back : CAM.back + k * CAM.pull;
@@ -517,12 +527,23 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     camera.position.copy(cam.pos);
     camera.up.lerp(upV, dt === 0 ? 1 : 1 - Math.exp(-4 * dt)).normalize();
     camera.lookAt(cam.at);
+    // out of his own eyes (V, lib/viewMode): the blend from behind him to his
+    // eyes, where he isn't drawn, looking the way the look goes (in the frame
+    // of the ground he's over, as the camera behind him is)
+    cam.k = easeView(cam.k, first, dt);
+    player.holder.visible = !hidden(cam.k);
+    if (cam.k > 0) {
+      const eyes = [h.p[0] + upV.x * EYES, h.p[1] + upV.y * EYES, h.p[2] + upV.z * EYES];
+      const to = mixPose({ pos: cam.pos.toArray(), look: cam.at.toArray() }, { pos: eyes, look: eyes.map((v, i) => v + fwd[i] * 10) }, cam.k);
+      camera.position.fromArray(to.pos);
+      camera.lookAt(to.look[0], to.look[1], to.look[2]);
+    }
     // the near plane moves out as he climbs (the depth buffer goes further),
     // but never out to him: his height is over the street, and on a roof or
     // by a tower the camera can be nearer him than that would allow
     const alt = zone === 'space' ? altitudeOf(h) : h.p[1] - groundAt(h.p[0], h.p[2]);
     const gap = Math.hypot(cam.pos.x - anchor[0], cam.pos.y - anchor[1], cam.pos.z - anchor[2]);
-    const nearWant = Math.min(zone === 'space' ? 2 : clamp(alt * 0.004, 0.25, 3), Math.max(0.1, gap * 0.3));
+    const nearWant = Math.min(zone === 'space' ? 2 : clamp(alt * 0.004, 0.25, 3), Math.max(0.1, gap * 0.3), cam.k > 0 ? nearFirst(h, anchor) : Infinity);
     // (and the far plane, so from high up the land runs on to the horizon)
     const farWant = zone === 'space' ? 1300000 : clamp(26000 + alt * 3, 26000, 60000);
     if (Math.abs(nearWant - cam.near) > 0.02 || Math.abs(farWant - camera.far) > 500) {
@@ -820,7 +841,8 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     // other players online: in the city, or out here with him
     ghosts.update(sim.travellers ?? [], t, frameDt);
 
-    placeCamera(h, sim.yaw, sim.pitch, speed, snap ? 0 : dt);
+    // (a mission's card swings the camera round him, and the drop watches him fall: both from behind)
+    placeCamera(h, sim.yaw, sim.pitch, speed, snap ? 0 : dt, Boolean(sim.first) && !sim.swing && !sim.intro);
     marker.update(sim.marker, t, camera, engine.size.h);
     course.update(sim.gates, sim.photo, t);
     ground.update(t);

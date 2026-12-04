@@ -8,6 +8,12 @@
 // with a mouse and works the throttle on a touch screen, as it comes). Pure,
 // so it's tested in Node; FlightSettings.jsx shows them and scene.js reads
 // them each frame.
+//
+// And the two ways to aim finely (the fine aim's design, 2026-12-03): the
+// arrows as a stick pushed over rather than thrown (easeKeys: a tap nudges
+// the nose, a hold swings it), and a mouse drag that points it (pointBy,
+// pointInput, pointStep: the nose comes round by the angle the pointer
+// moved, and stops).
 
 import { DEFAULT as DEFAULT_DIFFICULTY, LEVELS } from './difficulty';
 
@@ -22,8 +28,9 @@ export const CONTROLS = {
   turn: { min: 0.5, max: 2, step: 0.05, label: 'Steering', hint: 'How fast the nose swings left and right' },
   pitch: { min: 0.5, max: 2, step: 0.05, label: 'Pitch', hint: 'How fast the nose comes up and over' },
   roll: { min: 0.5, max: 2, step: 0.05, label: 'Roll', hint: 'How fast it rolls over' },
+  ease: { min: 0, max: 2, step: 0.1, label: 'Key easing', hint: 'The arrows: a tap nudges the nose, a hold swings it. Off, all at once' },
   level: { min: 0, max: 2, step: 0.1, label: 'Self-levelling', hint: 'How quickly it rolls back upright when you let go' },
-  drag: { min: 0.4, max: 2.5, step: 0.05, label: 'Drag sensitivity', hint: 'Mouse and touch: less drag for full stick' },
+  drag: { min: 0.4, max: 2.5, step: 0.05, label: 'Drag sensitivity', hint: 'Mouse: how far a drag points the nose. Touch: less drag for full stick' },
   assist: { min: 0, max: 1.6, step: 0.1, label: 'Aim assist', hint: 'How far shots bend onto the lead' },
   track: { min: 0, max: 1.6, step: 0.1, label: 'Lock tracking', hint: 'How much the nose follows a locked target' },
   camera: { min: 0.5, max: 2, step: 0.05, label: 'Camera follow', hint: 'How tightly it swings round behind' },
@@ -32,7 +39,7 @@ export const DRAG_UP = ['auto', 'pitch', 'speed'];
 export const AD = ['roll', 'turn'];
 // how hard the fight is (difficulty.js): the hunters' skill, how hard they hit, and the law's search
 export const DIFFICULTIES = LEVELS;
-export const DEFAULTS = { turn: 1, pitch: 1, roll: 1, level: 1, drag: 1, assist: 1, track: 1, camera: 1, invert: false, dragUp: 'auto', ad: 'roll', difficulty: DEFAULT_DIFFICULTY };
+export const DEFAULTS = { turn: 1, pitch: 1, roll: 1, ease: 1, level: 1, drag: 1, assist: 1, track: 1, camera: 1, invert: false, dragUp: 'auto', ad: 'roll', difficulty: DEFAULT_DIFFICULTY };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // inside the dead zone nothing; past it rescaled, so the stick's length is still full
@@ -83,6 +90,84 @@ export function keyAxes(keys, c) {
     climb: (on('pitchUp') - on('pitchDown')) * (c.invert ? -1 : 1),
     roll,
   };
+}
+
+// The keys that turn the nose as a stick pushed over, not thrown: a key
+// just down asks for KEY_EASE.from of the stick and has all of it once it's
+// been held KEY_EASE.over seconds (times the Key easing setting; at 0, all
+// at once, as it was), slowly at first, so a tap is a nudge and a hold is
+// the swing it always was. Up, it's nothing at once (the ship's own inertia
+// rounds that off), and the other way starts again. The throttle and the
+// roll are as the keys gave them: neither is how a star is aimed at.
+// `mem` is the scene's: { turn, climb }, the seconds each has been held,
+// signed the way it's held; `axes` is keyAxes's, written over and returned.
+// (The push is read at the middle of the frame, so it comes out the same at
+// any frame rate.)
+export const KEY_EASE = { from: 0.2, over: 0.35 };
+const EASED = ['turn', 'climb'];
+export function easeKeys(mem, axes, dt, c) {
+  const over = KEY_EASE.over * (c.ease ?? 1);
+  for (const k of EASED) {
+    const a = axes[k];
+    if (!a) {
+      mem[k] = 0;
+      continue;
+    }
+    const t = (mem[k] * a > 0 ? Math.abs(mem[k]) : 0) + dt;
+    mem[k] = Math.sign(a) * t;
+    const p = over > 0 ? clamp((t - dt / 2) / over, 0, 1) : 1;
+    axes[k] = a * (1 - (1 - KEY_EASE.from) * (1 - p * p));
+  }
+  return axes;
+}
+
+// A mouse drag that points the nose, on a laptop or a desktop (where a drag
+// is no stick: dragSteers): the mouse says how far and the ship does the
+// turning, as War Thunder's mouse aim does. What's left to turn is
+// { yaw, pitch }, radians in the ship's own frame (right and up), `held`
+// while the button's down and `left`, the seconds since it was let go.
+// pointBy(aim, dx, dy, perPx, c) → the aim with a pointer's move added (a
+//   new one from null): the pixels times the camera's radians a pixel times
+//   the Drag sensitivity, up for up unless inverted, left and right only
+//   with the drag set to the throttle, and never more than POINT.most left
+//   (a long drag doesn't wind up)
+// pointInput(aim, ship, out) → { turn, climb }: the stick it asks for, all
+//   of it past 1 / POINT.gain radians and less and less as it closes, less
+//   again the faster the nose is already coming round (POINT.damp, of the
+//   ship's rate and tipRate: it arrives, it doesn't swing past and back)
+// pointStep(aim, ship, dt) → the aim less what the ship turned this frame
+//   (whatever else had a hand on the nose, it ends where the pointer said),
+//   or null once it's let go and there (within POINT.near, the nose at
+//   rest) or POINT.after seconds have gone
+// Only a mouse, a trackpad or a pen drags so (dragAims): a stray touch on a
+// laptop's screen flies nothing, and a phone's drag is its stick.
+export const POINT = { gain: 3, damp: 0.25, most: 1.2, near: 0.003, rest: 0.03, after: 2.5 };
+export const dragAims = (pointer, { fine = globalThis.matchMedia?.('(pointer: fine)').matches ?? false } = {}) => fine && pointer !== 'touch';
+export function pointBy(aim, dx, dy, perPx, c) {
+  const a = aim ?? { yaw: 0, pitch: 0, held: true, left: 0 };
+  const k = perPx * (c.drag || 1);
+  a.yaw = clamp(a.yaw + dx * k, -POINT.most, POINT.most);
+  a.pitch = c.dragUp === 'speed' ? 0 : clamp(a.pitch - dy * k * (c.invert ? -1 : 1), -POINT.most, POINT.most);
+  a.held = true;
+  a.left = 0;
+  return a;
+}
+// (the ship's rate is the nose going left, its tipRate the nose coming up)
+export function pointInput(aim, ship = null, out = { turn: 0, climb: 0 }) {
+  out.turn = aim ? clamp(aim.yaw * POINT.gain + (ship?.rate || 0) * POINT.damp, -1, 1) : 0;
+  out.climb = aim ? clamp(aim.pitch * POINT.gain - (ship?.tipRate || 0) * POINT.damp, -1, 1) : 0;
+  return out;
+}
+export function pointStep(aim, ship, dt) {
+  if (!aim) return null;
+  const rate = ship.rate || 0;
+  const tip = ship.tipRate || 0;
+  aim.yaw += rate * dt;
+  aim.pitch -= tip * dt;
+  if (aim.held) return aim;
+  aim.left += dt;
+  const there = Math.abs(aim.yaw) < POINT.near && Math.abs(aim.pitch) < POINT.near && Math.abs(rate) < POINT.rest && Math.abs(tip) < POINT.rest;
+  return there || aim.left > POINT.after ? null : aim;
 }
 
 // Whether a key pressed with `el` focused is the ship's to fly with, or the

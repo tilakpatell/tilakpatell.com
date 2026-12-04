@@ -37,6 +37,7 @@ import { rock, rockMaterial } from '../../../lib/three/rock';
 import { KINDS, lookOf, rowSolids } from '../gen/catalogue';
 import { gargantuanKeeps } from '../gen/gargantuans';
 import { rowAt } from '../gen/paths';
+import { WONDER_DRAWN } from '../gen/tables';
 import { THING_BASE, THING_CELLS, THING_KINDS, THING_NEAR, thingRow } from '../gen/things';
 import { GIANT } from './giants';
 import { THING_DISC } from './levels';
@@ -47,7 +48,7 @@ const CELL = SECTOR / THING_CELLS;
 const HALF = SECTOR / 2;
 const SLOTS = THING_CELLS ** 3;
 // (the middle layer's wonders, near: sectors.js's sizes for them)
-const WONDER_NEAR = { pulsar: { r: 0.15, color: '#b8f4ff' }, derelict: { r: 0.12, color: '#6d727c' }, rogue: { r: 0.5, color: '#4a3f38' } };
+const WONDER_NEAR = { pulsar: { r: WONDER_DRAWN.pulsar, color: '#b8f4ff' }, derelict: { r: WONDER_DRAWN.derelict, color: '#6d727c' }, rogue: { r: WONDER_DRAWN.rogue, color: '#4a3f38' } };
 
 // a sector's cell → index in its ThingSet (-1: none), made once a sector
 const indexes = new WeakMap();

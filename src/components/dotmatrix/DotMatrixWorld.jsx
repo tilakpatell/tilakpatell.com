@@ -16,6 +16,7 @@ import { CARTRIDGES, COINS, HERO, SIGNS, ZOOM, cameraMove, islanderStep, nearAct
 import { VOICE } from './voicelines';
 import './dotmatrix.css';
 import { Exit } from '../../runtime/hud';
+import { VIEW_CODE, VIEW_WORDS } from '../../lib/viewMode';
 import DotMatrixHud from './DotMatrixHud';
 
 // Dot Matrix, the world: walk and jump about a Game Boy island in its four
@@ -59,6 +60,7 @@ const CODES = {
   KeyQ: 'turnL',
   KeyE: 'turnR',
   KeyM: 'menu',
+  [VIEW_CODE]: 'view',
   Equal: 'zoomIn',
   NumpadAdd: 'zoomIn',
   Minus: 'zoomOut',
@@ -95,7 +97,7 @@ function World({ gl, setGl }) {
   const { unlock } = useAchievements();
   if (!sim.current) sim.current = { g: newGame({ found: readFound() }), keys: new Set(), pressed: new Set(), stick: { x: 0, y: 0 }, touchA: false, yaw: 0, yawTo: 0, dist: ZOOM.start, distTo: ZOOM.start, pinch: null, padBefore: {}, moved: false, warp: null, music: null, started: false, others: [], eased: {} };
   // what the scene draws from: the game, where the camera stands, and who else is here
-  const view = () => ({ game: sim.current.g, yaw: sim.current.yaw, dist: sim.current.dist, pitch: pitchFor(sim.current.dist), travellers: sim.current.others });
+  const view = () => ({ game: sim.current.g, yaw: sim.current.yaw, dist: sim.current.dist, pitch: pitchFor(sim.current.dist), travellers: sim.current.others, first: sim.current.first });
   // the other islanders online (middleearth/towns/useTravellers), and their names over the canvas
   const trav = useTravellers('dotmatrix', gl === 'on', { motion: true });
   const [others, setOthers] = useState([]);
@@ -112,6 +114,16 @@ function World({ gl, setGl }) {
   const [playing, setPlaying] = useState(false);
   const [n64, setN64] = useState(false); // what's over the island: false | 'emu' (the N64's emulator) | 'tribute' (Mario 64's) | 'minecraft' (the game, behind the password) | 'mc-tribute' (the Minecraft tribute)
   const [banner, setBanner] = useState(null);
+  // V, or the Menu's own item: out of the hero's eyes and back (lib/viewMode;
+  // the scene blends the camera and stops drawing him)
+  const [first, setFirst] = useState(false);
+  const turnView = useCallback(() => {
+    const s = sim.current;
+    s.first = !s.first;
+    setFirst(s.first);
+    setBanner(VIEW_WORDS[s.first ? 'first' : 'third']);
+    setTimeout(() => setBanner(null), 1600);
+  }, []);
   const [moved, setMoved] = useState(false);
   const dialogRef = useRef(null);
   dialogRef.current = dialog ? { ...dialog, done: shown >= dialog.text.length } : null;
@@ -257,6 +269,10 @@ function World({ gl, setGl }) {
         if (!e.repeat) setList((v) => !v);
         return;
       }
+      if (k === 'view') {
+        if (!e.repeat) turnView();
+        return;
+      }
       if (!e.repeat) s.pressed.add(k);
       s.keys.add(k);
     };
@@ -274,7 +290,7 @@ function World({ gl, setGl }) {
       window.removeEventListener('blur', blur);
       s.keys.clear();
     };
-  }, [live, closeDialog, startMusic]);
+  }, [live, closeDialog, startMusic, turnView]);
 
   // Escape puts the Game Boy down (and the way back has the focus, as the
   // console's dialog opens)
@@ -582,7 +598,7 @@ function World({ gl, setGl }) {
   return (
     <div ref={box}>
       <div ref={stage} className="dm-stage" data-palette={palette} data-on={gl === 'on' || undefined}>
-        <canvas ref={canvas} className="dm-canvas" data-on={gl === 'on' || undefined} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} aria-label="Dot Matrix island, in 3D. Walk with the arrow keys or WASD, jump with Space, talk, read and play with X, turn the camera with Q and E, zoom with the wheel or + and -." role="img" />
+        <canvas ref={canvas} className="dm-canvas" data-on={gl === 'on' || undefined} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} aria-label="Dot Matrix island, in 3D. Walk with the arrow keys or WASD, jump with Space, talk, read and play with X, turn the camera with Q and E, zoom with the wheel or + and -, see through his eyes with V." role="img" />
         <div className="dm-lcd" aria-hidden="true" />
         <div className="dm-names" aria-hidden="true">
           {others.map((o) => (
@@ -593,7 +609,7 @@ function World({ gl, setGl }) {
         </div>
         {gl !== 'on' && <p className="dm-loading">Loading the island…</p>}
 
-        <DotMatrixHud touch={touch} gl={gl} hud={hud} sim={sim} palette={palette} setPalette={setPalette} musicOn={musicOn} setMusicOn={setMusicOn} trav={trav} list={list} setList={setList} banner={banner} moved={moved} prompt={prompt} act={act} dialog={dialog} shown={shown} setShown={setShown} closeDialog={closeDialog} padRef={padRef} onPad={onPad} padUp={padUp} button={button} />
+        <DotMatrixHud touch={touch} gl={gl} hud={hud} sim={sim} palette={palette} setPalette={setPalette} musicOn={musicOn} setMusicOn={setMusicOn} trav={trav} list={list} setList={setList} banner={banner} first={first} turnView={turnView} moved={moved} prompt={prompt} act={act} dialog={dialog} shown={shown} setShown={setShown} closeDialog={closeDialog} padRef={padRef} onPad={onPad} padUp={padUp} button={button} />
 
         {playing && (
           <div className="dm-play" role="dialog" aria-modal="true" aria-label="The Game Boy">

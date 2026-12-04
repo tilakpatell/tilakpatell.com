@@ -5,7 +5,8 @@ import { SHIP, clearOf, clearPark } from '../ship';
 import { ARRIVAL_ID } from '../arrival/parks';
 import { FURTHEST, atTime, canonicalPlace, isPlaceId } from './ids';
 import { parkPlace } from './park';
-import { lookupOf, resolvePlace } from './resolve';
+import { lookupOf, resolvePlace, sectorSolids } from './resolve';
+import { wellOf } from '../maw';
 
 const s = fullSector(UNIVERSE, 1, 0, 0);
 const sys = s.systems[0];
@@ -126,6 +127,27 @@ describe('the resolver', () => {
     expect(s.extras.gargantuan).toEqual([]);
     expect(resolvePlace(sys.id, { t: 0 }).solids).toEqual([]);
   }, 120000);
+  it('keeps every park in a black hole’s sector out past its point of no return, the hole’s own left where it was', () => {
+    // (-2,7,3 holds a rock three bodies from its black hole's middle: inside the 4.65 that is the fall)
+    const sector = fullSector(UNIVERSE, -2, 7, 3);
+    const hole = sector.extras.gargantuan[0];
+    expect(hole.kind).toBe('hole');
+    const well = wellOf({ id: hole.id, at: hole.at, r: hole.body, axis: hole.axis });
+    expect(sectorSolids(sector)).toContainEqual({ at: hole.at, r: well.capture });
+    const off = (p) => Math.hypot(p.x - hole.at[0], p.y - hole.at[1], p.z - hole.at[2]);
+    let inside = 0;
+    for (let i = 0; i < sector.things.count; i++) {
+      const row = thingRow(sector, i);
+      const d = Math.hypot(row.at[0] - hole.at[0], row.at[1] - hole.at[1], row.at[2] - hole.at[2]);
+      if (d > well.reach) continue;
+      if (d < well.capture) inside++;
+      const dest = resolvePlace(row.id, { t: 0, sectors: [sector], build: false });
+      for (const from of [[hole.at[0] + 50000, hole.at[2]], [hole.at[0], hole.at[2] - 50000], [row.at[0] - 9000, row.at[2] + 9000]]) expect(off(parkPlace(dest, from, 0)), row.id).toBeGreaterThan(well.capture);
+    }
+    expect(inside).toBeGreaterThan(0);
+    const own = resolvePlace(hole.id, { t: 0, sectors: [sector], build: false });
+    expect(off(parkPlace(own, [hole.at[0] + 50000, hole.at[2]], 0))).toBeCloseTo(1.2 * hole.size + 16, 6);
+  });
   it('resolves in the universe it’s given', () => {
     expect(resolvePlace('E:1,0:0', { t: 0, universe: universeOf('marble') }).name).not.toBe(sys.name);
   });

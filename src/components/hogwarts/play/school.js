@@ -24,6 +24,7 @@ import { TERM, advance as termOn, isChristmas, isLeaving, newTerm, seasonOf, wee
 import { apply, newPoints, standings, totals, winner, words } from '../rules/points';
 import { QUESTS, advance as questOn, doneCount, listFor, newQuests, objectiveOf } from '../rules/quests';
 import { CARDS, find } from '../rules/cards';
+import { HEADS, traitOf } from '../rules/houses';
 
 export const SAVE_KEY = 'tp-hogwarts';
 export const KEYS = ['term', 'points', 'quests', 'cards', 'learnt', 'cloak'];
@@ -123,6 +124,9 @@ export function createSchool({ saves = null, tell = () => {}, house: given = nul
     dirty = true;
     // (as 'cup', not 'points': what this hears is 'points', and it mustn’t hear itself)
     tell('cup', { house: e.house, delta: e.delta, why: e.why ?? null, totals: totals(points, term.week) });
+    // (ten or more at once, won or lost for your house: your head of house has a word)
+    const head = HEADS[house];
+    if (head && e.house === house && Math.abs(e.delta ?? 0) >= 10) tell('line', { who: `head-${house}`, name: head.name, text: e.delta > 0 ? head.won : head.lost });
   }
   function weeks(r) {
     if (!r.events.length && r.term === term) return;
@@ -150,6 +154,9 @@ export function createSchool({ saves = null, tell = () => {}, house: given = nul
         // unless you were marched there: a common room found for you isn’t found unaided)
         if (e.id && led) led = false;
         else if (e.id) quest({ type: 'enter', room: e.id });
+        // (your own common room, and someone else’s got into by play: rules/houses.js)
+        if (e.id === house) tell('achievement', { id: `hp-house-${house}` });
+        else if (HOUSES[e.id]) tell('achievement', { id: 'hp-borrowed' });
         break;
       case 'led':
         led = true;
@@ -180,6 +187,8 @@ export function createSchool({ saves = null, tell = () => {}, house: given = nul
         }
         quest({ type: 'sorted', house });
         tell('achievement', { id: 'hp-sorted' });
+        // (what the house gives you, said once as you’re sorted: a trait felt within the hour)
+        if (traitOf(house).name) toast(`${HOUSES[house]}’s ${traitOf(house).name.toLowerCase()}: ${traitOf(house).line[0].toLowerCase()}${traitOf(house).line.slice(1)}`);
         break;
       case 'learnt':
         if (e.spell && !learnt.includes(e.spell)) learnt = [...learnt, e.spell];
