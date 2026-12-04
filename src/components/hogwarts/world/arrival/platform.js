@@ -3,8 +3,7 @@
 // stone station house with sash windows, a door set back and a slate roof,
 // its canopy on iron columns with a clock hung under it, benches, luggage
 // trolleys stacked with trunks and owls in their cages, a picket fence, the
-// running-in board’s frame, a signal past the platform’s end, and pines on
-// the bank behind. All of it stands still: one mesh a material.
+// running-in board’s frame, a signal past the platform’s end. All of it stands still: one mesh a material.
 //
 // Each builder takes ./build.js’s shapes (S, in the station’s frame: the
 // platform’s top at y 0, the train on its −z side) and the materials (M).
@@ -19,7 +18,6 @@
 //   buildCanopy(S, M, house)
 //   buildSignBoard(S, M, x, z, w)
 //   buildSignal(S, M, x, z)
-//   buildPines(S, M, rnd, spots)
 
 import * as THREE from 'three';
 import { pierced } from './build';
@@ -346,17 +344,4 @@ export function buildSignal(S, M, x, z, y = -0.9) {
   S.box(M.iron, x + 0.2, ay, z + 0.16, 0.36, 0.5, 0.03, { rz: 0.6 });
   S.cyl(M.signalGreen, x + 0.2, ay - 0.02, z + 0.2, 0.09, 0.09, 0.03, 'z', { seg: 10 });
   S.box(M.iron, x + 0.2, ay - 0.02, z + 0.3, 0.2, 0.24, 0.18);
-}
-
-export function buildPines(S, M, rnd, spots) {
-  for (const [x, y, z] of spots) {
-    const h = 9 + rnd() * 9;
-    const r = h * (0.17 + rnd() * 0.05);
-    S.cyl(M.bark, x, y + h * 0.2, z, 0.12, 0.26, h * 0.4, 'y', { seg: 5 });
-    const tiers = 5;
-    for (let i = 0; i < tiers; i++) {
-      const k = i / tiers;
-      S.cone(M.pine, x + (rnd() - 0.5) * 0.3, y + h * (0.2 + k * 0.62), z + (rnd() - 0.5) * 0.3, r * (1 - k * 0.78), h * 0.3, { seg: 7, ry: rnd() * 3 });
-    }
-  }
 }
