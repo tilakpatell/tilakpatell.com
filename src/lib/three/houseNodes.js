@@ -6,7 +6,7 @@
 // GLSL into a 'nodes' world's closure.
 //
 //   createHouse(look) → { uniforms, toneMapping, exposure, material(opts) (a
-//     MeshLambertNodeMaterial), adopt(root) (a classic lit material met is
+//     MeshLambertNodeMaterial; with `sheen`, a MeshPhongNodeMaterial: below), adopt(root) (a classic lit material met is
 //     swapped on its object for its node twin), set(look), light(...), sky(...),
 //     ground(map: groundmapNodes', opts) }
 //   houseOn({ renderer, scene, ... }) → the house, following the world's light
@@ -16,7 +16,7 @@
 // after any other hook, as before.
 
 import * as THREE from 'three';
-import { MeshLambertNodeMaterial } from 'three/webgpu';
+import { MeshLambertNodeMaterial, MeshPhongNodeMaterial } from 'three/webgpu';
 import { clamp, diffuseColor, dot, emissive, max, metalness, mix, normalWorldGeometry, normalize, positionWorld, pow, select, smoothstep, uniform, vec3 } from 'three/tsl';
 import { asNode, onColor, onFog, onLight, viewRay } from './hookNodes';
 
@@ -42,6 +42,15 @@ const houseSky = (u, d) => {
   const c = select(d.y.lessThan(0), u.uLookFogLow.mul(u.uLookFogBelow), mix(u.uLookFogLow, u.uLookFogHigh, pow(max(d.y, 0), 0.5)));
   return c.add(u.uLookHalo.mul(pow(max(dot(d, u.uLookSunDir), 0), 6)));
 };
+
+// a Phong with its sheen: a colour or a number for its specular and shininess, or nodes that vary them
+function sheened(opts, { specular = 0x111111, shininess = 30 } = {}) {
+  const node = (v) => v != null && typeof v === 'object' && v.isNode;
+  const m = new MeshPhongNodeMaterial({ ...opts, ...(node(specular) ? {} : { specular }), ...(node(shininess) ? {} : { shininess }) });
+  if (node(specular)) m.specularNode = specular;
+  if (node(shininess)) m.shininessNode = shininess;
+  return m;
+}
 
 const LIT = (m) => Boolean(m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial));
 const colour = (v, out) => (v?.isColor ? out.copy(v) : out.set(v));
@@ -145,9 +154,16 @@ export function createHouse(look = {}) {
       return n;
     },
     // a new material, already in the look (a Lambert: no specular, the
-    // illustrated finish)
-    material(opts = {}) {
-      const m = new MeshLambertNodeMaterial(opts);
+    // illustrated finish). `sheen` is the opt-in for a surface that must
+    // answer the light as itself (slate, lead, iron, glass, wet stone): a
+    // Phong whose diffuse is the Lambert's to the bit (three draws its
+    // Lambert with the Phong model, specular off) and whose sun or moon
+    // glints off it in a Blinn highlight; the look's shade takes the glint
+    // away where the face is in shadow, as it takes the light.
+    //   sheen: { specular (a colour, or a node), shininess (a number, or a node) }
+    // Without it nothing changes: the same Lambert, the same program.
+    material({ sheen = null, ...opts } = {}) {
+      const m = sheen ? sheened(opts, sheen) : new MeshLambertNodeMaterial(opts);
       patch(m);
       return m;
     },
