@@ -29,9 +29,10 @@ export function create(ctx, at) {
 
   // your desk, a step ahead; the feather on it; Flitwick on his books beyond
   const desk = furniture('desk', { house, w: 1.2, d: 0.6, h: 0.76 });
-  desk.position.copy(f.put(0, 2.2));
+  // (in the Charms classroom its own desk is there, a short step ahead: the stand-in is left out)
+  desk.position.copy(f.put(0, ctx.room ? 0.8 : 2.2));
   desk.rotation.y = f.yaw;
-  group.add(desk);
+  if (!ctx.room) group.add(desk);
   const top = desk.position.clone().setY(desk.position.y + 0.8);
   const feather = makeProp('feather', { house, rt });
   feather.position.copy(top);
@@ -43,7 +44,7 @@ export function create(ctx, at) {
   const books = furniture('desk', { house, w: 0.5, d: 0.4, h: 0.9, colour: '#6a2a24' });
   books.position.copy(f.put(1.4, 5));
   books.rotation.y = f.yaw;
-  group.add(books);
+  if (!ctx.room) group.add(books);
   const head = f.put(1.4, 5, 2.1);
   const flitwick = ctx.figure?.('flitwick', { height: 0.95 }) ?? null;
   if (flitwick) {

@@ -11,6 +11,7 @@
 //     kind: 'clear' | 'cloud' | 'rain' | 'snow' | 'mist' (what a toast or the Map would call it)
 //     rain, snow: how hard it falls, 0…1; mist: on the lake, 0…1; cloud: the sky’s cover;
 //     wind: 0…1; lying: the snow on the ground, 0…1 (it builds over the winter weeks)
+//   daily(roll, day, hour) → roll(day), eased from yesterday’s and into tomorrow’s across midnight
 //   spellOf(day, salt) → { on, start, hours, k }: a day’s one spell of weather (pure, for the test)
 //
 // A spell is a stretch of the day with something falling: each autumn day
@@ -66,6 +67,20 @@ function inSpell(spell, hour) {
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
+// A number each day rolls (its dry cover, its calm, its wind), handed from
+// one day to the next over the two hours either side of midnight: rolled
+// fresh at midnight, the sky’s cover, the stars and the wind jumped there.
+export const HANDOVER = 2;
+export function daily(roll, day, hour) {
+  const ease = (x) => {
+    const t = clamp01(x);
+    return t * t * (3 - 2 * t);
+  };
+  if (hour < HANDOVER) return roll(day - 1) + (roll(day) - roll(day - 1)) * ease((hour + HANDOVER) / (2 * HANDOVER));
+  if (hour > 24 - HANDOVER) return roll(day) + (roll(day + 1) - roll(day)) * ease((hour - 24 + HANDOVER) / (2 * HANDOVER));
+  return roll(day);
+}
+
 export function weatherAt({ week = 1, day = 0, hour = 12 } = {}) {
   const season = seasonOf(week);
   // (the term opens fair: the first-years come on a clear night, nothing falling the whole first day)
@@ -75,17 +90,16 @@ export function weatherAt({ week = 1, day = 0, hour = 12 } = {}) {
   const falling = Math.max(inSpell(today, hour), inSpell(yesterday, hour + 24));
   // the cloud comes in an hour or two before a spell and lingers after it;
   // a dry day has a cover of its own, broken
-  const r = rng(day, 31);
-  const cover = season === 'spring' ? 0.1 + r() * 0.25 : 0.25 + r() * 0.45;
+  const cover = daily((d) => (season === 'spring' ? 0.1 + rng(d, 31)() * 0.25 : 0.25 + rng(d, 31)() * 0.45), day, hour);
   const near = Math.max(nearSpell(today, hour), nearSpell(yesterday, hour + 24));
   const cloud = clamp01(Math.max(cover, near * 0.85, falling * 1.4));
   // the mist lies on the lake from before dawn to two hours after, on a
   // still morning (none while it rains, little in the spring’s dry air)
   const { rise } = daylight(week);
   const dawn = clamp01(1 - Math.abs(hour - (rise + 0.4)) / 2.4);
-  const calm = rng(day, 57)();
-  const mist = clamp01(dawn * (calm < 0.7 ? 1 : 0.3) * (season === 'spring' ? 0.5 : 1) * (1 - falling * 1.5));
-  const wind = clamp01(0.2 + falling * 0.6 + rng(day, 77)() * 0.25);
+  const calm = daily((d) => (rng(d, 57)() < 0.7 ? 1 : 0.3), day, hour);
+  const mist = clamp01(dawn * calm * (season === 'spring' ? 0.5 : 1) * (1 - falling * 1.5));
+  const wind = clamp01(0.2 + falling * 0.6 + daily((d) => rng(d, 77)(), day, hour) * 0.25);
   const snow = season === 'winter' ? falling : 0;
   const rain = season === 'winter' ? 0 : falling;
   // snow lies once the winter comes, more each week of it, and goes in the spring

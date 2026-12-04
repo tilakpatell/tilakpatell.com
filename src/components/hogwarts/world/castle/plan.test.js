@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BRIDGES, CLOCK, DOORS, PLAN, floorAt, floors, footprints, partById } from './plan';
+import { BRIDGES, CLOCK, DOORS, LAMPS, PLAN, floorAt, floors, footprints, partById, spans } from './plan';
 import { PARTS } from './parts';
+import { clearOf } from '../../rules/airspace';
 import { CASTLE_FLOOR, placeById } from '../../rules/places';
 import { heightAt } from '../terrain';
 
@@ -112,5 +113,65 @@ describe('the castle’s plan', () => {
     expect(floorAt(decks, mid[0], mid[2], mid[1])).toBeCloseTo(mid[1], 3);
     expect(floorAt(decks, mid[0], mid[2], heightAt(mid[0], mid[2]))).toBeNull();
     expect(floorAt(decks, mid[0] + 30, mid[2], mid[1])).toBeNull();
+  });
+
+  it('hangs a lantern at each door and gate, clear of the way through it and of every wall', () => {
+    const doors = new Set(LAMPS.map((l) => l.door));
+    for (const id of ['great-doors', 'courtyard-door', 'viaduct-gate', 'bridge-gate', 'boathouse']) expect(doors.has(id), id).toBe(true);
+    expect(doors.has('greenhouse-door')).toBe(false);
+    // (only the ones by the doors you go in at light their stone: the shader pays for each)
+    expect(LAMPS.filter((l) => l.pool).length).toBeLessThanOrEqual(6);
+    const feet = footprints();
+    const inside = ([x, , z]) =>
+      feet.some((f) => {
+        if (f.kind === 'circle') return Math.hypot(x - f.at[0], z - f.at[1]) < f.r - 0.3;
+        const c = Math.cos(f.turn);
+        const s = Math.sin(f.turn);
+        const dx = x - f.at[0];
+        const dz = z - f.at[1];
+        return Math.abs(dx * c - dz * s) < f.w / 2 - 0.3 && Math.abs(dx * s + dz * c) < f.d / 2 - 0.3;
+      });
+    for (const l of LAMPS) {
+      const d = DOORS.find((o) => o.id === l.door);
+      const fx = Math.sin(d.faces);
+      const fz = Math.cos(d.faces);
+      // (beside the opening, never in front of it)
+      const across = Math.abs((l.at[0] - d.at[0]) * -fz + (l.at[2] - d.at[1]) * fx);
+      expect(across, l.id).toBeGreaterThan(d.w / 2 + 0.3);
+      if (l.kind === 'post') {
+        expect(inside(l.foot), l.id).toBe(false);
+        expect(l.at[1] - l.foot[1]).toBeGreaterThan(2.5);
+      } else expect(l.foot[1]).toBeGreaterThan(l.at[1]);
+    }
+  });
+
+  it('gives a broom the bridges’ solids: the viaduct’s piers to its deck, the covered bridge’s roof over its way', () => {
+    const all = spans();
+    const piers = all.filter((s) => s.id.startsWith('viaduct:pier'));
+    const roof = all.filter((s) => s.id.startsWith('covered-bridge:roof'));
+    expect(piers.length).toBeGreaterThan(8);
+    expect(roof.length).toBe(6);
+    const deck = floors().find((f) => f.id === 'viaduct');
+    for (const s of piers) {
+      // (under the deck, never through it: you walk the deck and fly the arches)
+      const h = floorAt([deck], s.x, s.z, s.y1 + 1.3);
+      expect(h).not.toBeNull();
+      expect(s.y1).toBeLessThan(h - 1);
+      expect(s.y0).toBe(-Infinity);
+    }
+    // (and the airspace takes them as it takes its own: a pier is solid, the arch beside it open)
+    const [a, b] = [piers[2], piers[3]];
+    const mid = [(a.x + b.x) / 2, a.y1 - 3, (a.z + b.z) / 2];
+    expect(clearOf(all, [a.x, a.y1 - 3, a.z], 0.5)).toBe(false);
+    expect(clearOf(all, mid, 0.5)).toBe(true);
+    const way = floors().find((f) => f.id === 'covered-bridge');
+    for (const s of roof) {
+      const h = floorAt([way], s.x, s.z, s.y0 - 2.5);
+      // (the walk under it clear: a figure 1.8 m tall stands under its roof)
+      expect(s.y0 - h).toBeGreaterThan(2.4);
+      expect(s.y1).toBeGreaterThan(s.y0 + 1.5);
+      expect(clearOf(all, [s.x, s.y0 + 0.8, s.z], 0.4)).toBe(false);
+      expect(clearOf(all, [s.x, s.y0 - 1.4, s.z], 0.4)).toBe(true);
+    }
   });
 });

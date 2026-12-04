@@ -10,7 +10,7 @@
 // without a recompile. The enchanted ceiling (Lane D’s Great Hall) can draw
 // the same function: `colourAt(dir)`.
 //
-//   createSky({ radius }) → { mesh, uniforms, colourAt(dirNode), set(light), update(camera, dt), dispose }
+//   createSky({ radius }) → { mesh, uniforms, colourAt(dirNode), set(light), holdMoon([x, y, z] | null), update(camera, dt), dispose }
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
@@ -111,6 +111,7 @@ export function createSky({ radius = 2500 } = {}) {
   mesh.renderOrder = -1;
 
   const dir = new THREE.Vector3();
+  let held = null; // (the moon put somewhere by a scene that owns it for a while: the arrival’s, over the tower)
   return {
     mesh,
     uniforms: u,
@@ -122,13 +123,22 @@ export function createSky({ radius = 2500 } = {}) {
       u.sunDir.value.copy(dir);
       u.sunCol.value.setRGB(c[0], c[1], c[2]);
       const mo = light.moon;
-      u.moonDir.value.set(Math.sin(mo.az ?? 0) * Math.cos(mo.el), Math.sin(mo.el), Math.cos(mo.az ?? 0) * Math.cos(mo.el));
+      if (held) u.moonDir.value.set(...held).normalize();
+      else u.moonDir.value.set(Math.sin(mo.az ?? 0) * Math.cos(mo.el), Math.sin(mo.el), Math.cos(mo.az ?? 0) * Math.cos(mo.el));
       u.moonPhase.value = mo.phase;
       u.horizon.value.setRGB(...light.fog.colour);
       u.day.value = Math.min(1, Math.max(0, (el + 0.15) / 0.45));
       u.stars.value = light.stars;
       u.cloud.value = light.cloud ?? 0.35;
       u.murk.value = light.murk ?? 0;
+    },
+    // The moon held where a scene wants it ([x, y, z]; null gives it back to the day’s clock). The
+    // arrival wrote the uniform itself each frame while the day’s light wrote the clock’s moon over it
+    // ten times a second, and the moon, its halo and its path on the water jumped across the sky
+    // between the two all the way over the lake.
+    holdMoon(at) {
+      held = at ? [...at] : null;
+      if (held) u.moonDir.value.set(...held).normalize();
     },
     wind(angle) {
       u.windDir.value.set(Math.cos(angle), Math.sin(angle));
