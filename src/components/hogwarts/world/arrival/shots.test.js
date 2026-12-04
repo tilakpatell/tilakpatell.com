@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ANCHORS_A, boatsAt, moonFor, routeOf, shotFor } from './shots';
 import { BEATS } from '../../rules/arrival';
+import { STEPS, rearOnStair } from './sets';
 
 const route = routeOf(ANCHORS_A.route);
 const sets = { station: [0, 0, 3000], steps: [0, -1000, 0], hall: [0, -2000, 0] };
@@ -105,5 +106,24 @@ describe('the arrival’s camera', () => {
     // (the same bearing, a little higher)
     expect(Math.atan2(d[0], d[2])).toBeCloseTo(Math.atan2(to[0], to[2]), 6);
     expect(Math.asin(d[1])).toBeCloseTo(Math.asin(to[1] / l) + 0.07, 6);
+  });
+});
+
+describe('the stair’s shot', () => {
+  const at = (id) => BEATS.find((b) => b.id === id).at;
+  it('knows how long the first-years have climbed: the steps shown, then six seconds to the stair', () => {
+    expect(at('stair') - at('boathouse')).toBe(STEPS.climb.before);
+  });
+  it('comes up behind the last of them, never into them', () => {
+    const span = at('doors') - at('stair');
+    for (let k = 0; k <= 1.0001; k += 0.02) {
+      const z = shotFor('stair', k, { route, sets }).at[2] - sets.steps[2];
+      expect(rearOnStair(k * span) - z).toBeGreaterThanOrEqual(2.4);
+    }
+  });
+  it('still climbs a good way', () => {
+    const z0 = shotFor('stair', 0, { route, sets }).at[2];
+    const z1 = shotFor('stair', 1, { route, sets }).at[2];
+    expect(z1 - z0).toBeGreaterThan(15);
   });
 });

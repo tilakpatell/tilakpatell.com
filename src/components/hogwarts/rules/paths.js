@@ -224,6 +224,11 @@ export const EDGES = [
 // Map with its own origin on its spot.
 export const ROOM_FRAMES = {
   greatHall: { at: [-12, 11], yaw: Math.PI / 2 },
+  // (each house’s dormitory over (or by) its common room, on the Map where the room is)
+  gryffindorDorm: { at: [-34, -22], yaw: 0 },
+  ravenclawDorm: { at: [-94, -32], yaw: 0 },
+  hufflepuffDorm: { at: [30, 28], yaw: 0 },
+  slytherinDorm: { at: [-48, 22], yaw: 0 },
   // (the village’s set is built in the Map’s own frame, its street’s middle at the set’s origin)
   hogsmeade: { at: VILLAGE.at, yaw: 0 },
   // (the village’s insides: each its own frame with its front door toward +z, stood in its

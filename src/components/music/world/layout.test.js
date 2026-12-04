@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pushOut } from '../../middleearth/towns/walker';
-import { BODY, COLLIDERS, INSTRUMENTS, INSTRUMENT_IDS, POOL, START, TERRACE, WALLS, forwardOf, moveFor, nearInstrument, standFor, stickMove, walker } from './layout';
+import { BODY, COLLIDERS, DHURRIES, INSTRUMENTS, INSTRUMENT_IDS, JAL, PLAYED, POOL, RANGOLI, RUG, SEAT, START, TERRACE, WALLS, bowlSpots, cushionSpots, forwardOf, lookAside, moveFor, nearInstrument, seatFor, standFor, stickMove, verbFor, walker, yawTo } from './layout';
 
 const free = (x, z) => {
   const [px, pz] = pushOut(x, z, BODY.radius, COLLIDERS, WALLS);
@@ -61,11 +61,113 @@ describe('the courtyard', () => {
   it('picks the instrument you look at, not one behind you', () => {
     const s = standFor('tabla');
     expect(nearInstrument(s.x, s.z, Math.PI)).toBeNull(); // turned round, a step away
-    // where you play the sitar, with the harmonium at your left: whichever you look at
+    // before the sitar, with the harmonium to one side: whichever you look at
     const { x, z } = standFor('sitar');
     const at = (id) => Math.atan2(-(INSTRUMENTS[id].x - x), -(INSTRUMENTS[id].z - z));
     expect(nearInstrument(x, z, at('harmonium'))).toBe('harmonium');
     expect(nearInstrument(x, z, at('sitar'))).toBe('sitar');
+  });
+});
+
+describe('the recital', () => {
+  it('seats each player behind the instrument, facing the listeners', () => {
+    for (const id of ['sitar', 'tabla', 'harmonium', 'tanpura']) {
+      const seat = seatFor(id);
+      const i = INSTRUMENTS[id];
+      expect(seat.z, id).toBeLessThan(i.z); // north of it
+      expect(forwardOf(seat.yaw).z, id).toBeGreaterThan(0.7); // looking south, over it, at the courtyard
+      // and looking at the instrument itself
+      const d = Math.hypot(i.x - seat.x, i.z - seat.z);
+      expect((i.x - seat.x) * forwardOf(seat.yaw).x + (i.z - seat.z) * forwardOf(seat.yaw).z, id).toBeCloseTo(d, 6);
+      expect(d, id).toBeGreaterThan(0.8);
+      expect(d, id).toBeLessThan(1.4);
+      expect(seat.eye).toBe(SEAT.eye);
+    }
+  });
+
+  it('puts the tabla at the soloist’s right hand and the harmonium at the left', () => {
+    // the sitar's player faces south, so their right is the west (-x)
+    expect(INSTRUMENTS.tabla.x).toBeLessThan(INSTRUMENTS.sitar.x);
+    expect(INSTRUMENTS.harmonium.x).toBeGreaterThan(INSTRUMENTS.sitar.x);
+    for (const id of ['sitar', 'tabla', 'harmonium']) expect(Math.abs(INSTRUMENTS[id].x), id).toBeLessThan(RUG.w / 2);
+  });
+
+  it('sits you at the jal tarang and the codex facing the pool', () => {
+    expect(forwardOf(seatFor('jaltarang').yaw).x).toBeCloseTo(1, 6); // from the west bank, looking east
+    expect(forwardOf(seatFor('codex').yaw).x).toBeCloseTo(-1, 6);
+  });
+
+  it('says what each is for', () => {
+    expect(verbFor('sitar')).toBe('Play the sitar');
+    expect(verbFor('jaltarang')).toBe('Play the jal tarang');
+    expect(verbFor('codex')).toBe('Open the codex');
+    expect(PLAYED).not.toContain('codex');
+    expect(PLAYED).toEqual(expect.arrayContaining(['sitar', 'tanpura', 'harmonium', 'tabla', 'jaltarang']));
+  });
+
+  it('looks from one spot at another', () => {
+    expect(forwardOf(yawTo(0, 0, 0, -5)).z).toBeCloseTo(-1, 9);
+    expect(forwardOf(yawTo(0, 0, 3, 0)).x).toBeCloseTo(1, 9);
+    expect(forwardOf(yawTo(1, 1, -2, 1)).x).toBeCloseTo(-1, 9);
+  });
+});
+
+describe('the jal tarang’s bowls', () => {
+  it('stand in an arc within the player’s reach, the biggest at the left hand', () => {
+    const seat = seatFor('jaltarang');
+    const spots = bowlSpots(15);
+    expect(spots).toHaveLength(15);
+    const fw = forwardOf(seat.yaw);
+    let last = Infinity;
+    spots.forEach(([x, z, r], k) => {
+      expect(Math.hypot(x - seat.x, z - seat.z), `bowl ${k}`).toBeCloseTo(JAL.arc, 6);
+      expect((x - seat.x) * fw.x + (z - seat.z) * fw.z, `bowl ${k}`).toBeGreaterThan(0.1); // in front
+      expect(r).toBeLessThanOrEqual(last);
+      last = r;
+    });
+    // looking east, your left is the north (-z)
+    expect(spots[0][1]).toBeLessThan(spots.at(-1)[1]);
+    // no two touch
+    for (let k = 1; k < spots.length; k++) expect(Math.hypot(spots[k][0] - spots[k - 1][0], spots[k][1] - spots[k - 1][1])).toBeGreaterThan(spots[k][2] + spots[k - 1][2]);
+    expect(bowlSpots(1)).toHaveLength(1);
+  });
+});
+
+describe('the listeners', () => {
+  it('have a cushion each, on a dhurrie, clear of the pool and the rug', () => {
+    const spots = cushionSpots();
+    expect(spots).toHaveLength(DHURRIES.reduce((n, d) => n + d.seats, 0));
+    for (const [x, z] of spots) {
+      expect(Math.abs(x) < POOL.half + 0.3 && Math.abs(z - POOL.z) < POOL.half + 0.3).toBe(false);
+      expect(Math.abs(x - RUG.x) < RUG.w / 2 && Math.abs(z - RUG.z) < RUG.d / 2).toBe(false);
+      expect(Math.abs(x)).toBeLessThan(TERRACE.half - 1);
+    }
+  });
+
+  it('leave the way in clear: the rangoli is on open paving before the start', () => {
+    expect(free(RANGOLI.x, RANGOLI.z)).toBe(true);
+    expect(RANGOLI.z).toBeLessThan(START.z);
+    expect(RANGOLI.z - RANGOLI.r).toBeGreaterThan(POOL.z + POOL.half);
+  });
+});
+
+describe('looking aside from an open panel', () => {
+  it('turns right for a panel on the right, more for a wider one, and not at all for none', () => {
+    expect(lookAside()).toEqual({ yaw: -0, pitch: -0 });
+    const half = lookAside({ right: 0.5 }, 1.8);
+    const more = lookAside({ right: 0.6 }, 1.8);
+    expect(half.yaw).toBeLessThan(0);
+    expect(more.yaw).toBeLessThan(half.yaw);
+    expect(half.pitch).toBeCloseTo(0, 9);
+    // half the view covered puts the instrument a quarter of the way across: tan(yaw) is half the view's half-width
+    expect(Math.tan(-half.yaw)).toBeCloseTo(0.5 * Math.tan((64 * Math.PI) / 360) * 1.8, 9);
+  });
+
+  it('looks further down for a panel over the bottom of a phone', () => {
+    const p = lookAside({ bottom: 0.7 }, 0.5);
+    expect(p.yaw).toBeCloseTo(0, 9);
+    expect(p.pitch).toBeLessThan(-0.3);
+    expect(lookAside({ bottom: 5 }).pitch).toBeGreaterThan(-0.6); // never straight down
   });
 });
 

@@ -41,6 +41,12 @@ export const STAFF = ['burbage', 'vector', 'sprout', 'flitwick', 'lupin', 'snape
 // (m between the chairs: as wide as the table lets them, at most 1.9)
 const SPACING = Math.min(1.9, 15.6 / (STAFF.length - 1));
 
+// The high table’s top over the dais, and how far over it a seated teacher’s shoulders must stand to read as
+// someone sat at it (not a head on its edge). seatLift: how far a figure sat at the dais’ floor is raised,
+// on books or a cushion, for its shoulders, sat, at `shoulder` m over the dais, to clear it.
+export const HIGH_TABLE = { top: 0.8, clear: 0.5, seat: 0.48 };
+export const seatLift = (shoulder) => (Number.isFinite(shoulder) ? Math.max(0, Math.round((HIGH_TABLE.top + HIGH_TABLE.clear - shoulder) * 1000) / 1000) : 0);
+
 const CANDLES = { low: 100, mid: 220, high: 420, ultra: 520 };
 
 export function hallPlan({ tier = 'high' } = {}) {
