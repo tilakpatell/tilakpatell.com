@@ -27,6 +27,15 @@ html[data-flight] .guide-btn { display: none; }
 html[data-flight] .tour-offer { display: none; }
 /* (the guide's corner sits over the menu's tabs on a phone, and the tour's offer over its foot: put away while it's open, the Help tab has both) */
 body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
+/* the camera's line at the foot, with no ship (LookPrompt.jsx): the kit's
+   prompt in the house glass, centred at the foot where a flight's strip
+   sits; its line over the pills on glass too, never bare over the 3D */
+.fm-look { position: fixed; inset: auto 0 0; z-index: var(--z-float); display: flex; justify-content: center; padding: 0 16px calc(env(safe-area-inset-bottom, 0px) + 28px); pointer-events: none; }
+.fm-look :is(.hud-prompt, .hud-prompt-sub) { pointer-events: auto; }
+.fm-look .hud-prompt-sub { padding: 0.4rem 0.85rem; border-radius: 999px; background: var(--hud-glass); color: var(--hud-ink); }
+.fm-look .hud-prompt:hover, .fm-look .hud-prompt:focus-visible { border-color: var(--hud-accent); }
+/* (put away while the menu's open: it has all of it) */
+body:has(.hud-pause) .fm-look { display: none; }
 /* with a mouse, Rick's portal gun is its key (P, on the Help tab) and the
    guide's corner its key (?, and Help's button); a touch screen keeps both */
 @media (pointer: fine) {
@@ -125,6 +134,14 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 .fm-tier > i { width: 9px; height: 3px; border-radius: 1px; background: var(--pause-line); }
 .fm-tier > i[data-on] { background: var(--pause-accent); }
 .fm-slot-key { position: absolute; left: 6px; top: 5px; color: var(--pause-muted); font: 600 0.7rem/1 var(--pause-num); }
+
+/* Ship, with no ship: the four to fly, as cards (ShipTab.jsx's Pick) */
+.fm-pick { display: grid; gap: 1.2rem; }
+.fm-pick-ships { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.8rem; }
+.fm-pick-ship { display: grid; justify-items: start; align-content: start; gap: 0.15rem; padding: 0.8rem 0.95rem 1rem; }
+.fm-pick-ship .fm-portrait { max-width: 100%; margin: 0 0 0.4rem; }
+.fm-pick-name { color: var(--pause-ink); font: 700 1.05rem/1.15 var(--pause-display); }
+.fm-pick-ship:disabled { cursor: default; color: var(--pause-muted); }
 
 /* Ship */
 .fm-ship { display: grid; grid-template-columns: minmax(220px, 260px) minmax(0, 1fr) minmax(220px, 280px); gap: 1.6rem; }

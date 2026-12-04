@@ -1,18 +1,20 @@
-// The gateway: a South Indian temple courtyard at dusk. A carved stone arch
-// stands on a kolam, with the portal to the Dhurandhar universe swirling in
-// its doorway; the gopuram rises behind it, coconut palms either side, Nandi
-// and Ganesha keep the gate, brass lamps and a path of diyas lead up to it,
-// marigold garlands hang across it, and the giant fan cutouts that go up
-// outside a cinema on release day (Pushpa 2 and Dhurandhar) tower over the
-// courtyard. Embers drift up into the sky.
+// The gateway: a South Indian temple courtyard at dusk, on the day Pushpa 2
+// comes out. A carved stone arch stands on a kolam, with the portal to the
+// universe swirling in its doorway; the gopuram rises behind it, coconut
+// palms either side, Nandi and Ganesha keep the gate, brass lamps and a path
+// of diyas lead up to it, marigold garlands hang across it, a cloth banner
+// in Telugu is strung over it (తగ్గేదే లే), and the giant fan cutouts that go
+// up outside a cinema on release day, all four of them Pushpa, tower over
+// the courtyard. Embers drift up into the sky.
 //
 // build({ renderer, still }) → { scene, portal, portalCenter, update(dt, t), ready, dispose }
-// (`still` is a Dhurandhar still, seen through the portal.)
+// (`still` is a still from the film, seen through the portal.)
 
 import * as THREE from 'three';
 import { loadGltf } from '../../lib/three/gltf';
 import { courtyardTexture, flameTexture, glowTexture, rng } from './textures';
 import { sharpen } from '../../lib/three/textures';
+import { WORDS, paintSign } from './signs';
 
 export const ARCH = { halfWidth: 2.1, lintel: 3.5, notchHalf: 1.3, top: 4.6 }; // the doorway, in metres
 const MODELS = {
@@ -24,7 +26,7 @@ const MODELS = {
   ganesha: '/models/dickansh/ganesha.glb',
   diya: '/models/dickansh/diya.glb',
 };
-const CUTOUTS = ['/dickansh/posters/pushpa-01.webp', '/dickansh/posters/pushpa-06.webp', '/dickansh/posters/dhurandhar-02.webp', '/dickansh/posters/dhurandhar-07.webp'];
+const CUTOUTS = ['/dickansh/posters/pushpa-01.webp', '/dickansh/posters/pushpa-06.webp', '/dickansh/posters/pushpa-04.webp', '/dickansh/posters/pushpa-03.webp'];
 
 const SKY_VS = /* glsl */ `
 varying vec3 vDir;
@@ -89,7 +91,7 @@ void main() {
   float n = fbm(vec2(cos(swirl), sin(swirl)) * 2.0 + vec2(log(r + 0.05) * 2.6 - time * 1.4, 0.0));
   vec3 fire = mix(vec3(0.55, 0.02, 0.04), vec3(1.0, 0.45, 0.05), n);
   fire = mix(fire, vec3(1.0, 0.85, 0.45), smoothstep(0.62, 0.9, n));
-  // the other side, through the swirl: a still from Dhurandhar
+  // the other side, through the swirl: a still from the film
   vec2 suv = clamp(vec2(0.5 + sp.x * 0.2, 0.5 + sp.y * 0.24), 0.0, 1.0);
   vec3 other = texture2D(still, suv).rgb;
   float see = smoothstep(1.9, 0.2, r) * 0.75;
@@ -288,6 +290,49 @@ export function build({ renderer, still }) {
     g.rotation.y = c.ry;
     scene.add(g);
   }
+
+  // the banner over the gate, cloth on two bamboo poles: what Pushpa says,
+  // and under it what's showing and when
+  const BANNER = { w: 11.2, h: 2.0, y: 8.7, z: 2.3 };
+  for (const sx of [-1, 1]) {
+    const p = new THREE.Mesh(pole, bamboo);
+    p.scale.set(1.5, BANNER.y + BANNER.h / 2 + 0.3, 1.5);
+    p.position.set(sx * (BANNER.w / 2 + 0.1), p.scale.y / 2, BANNER.z);
+    p.castShadow = true;
+    scene.add(p);
+  }
+  const bannerMat = keep(new THREE.MeshStandardMaterial({ color: 0xf6c21c, roughness: 0.85, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0 }));
+  const bannerGeo = keep(new THREE.PlaneGeometry(BANNER.w, BANNER.h, 28, 1));
+  {
+    // (cloth, not board: it bellies a little between the poles)
+    const bp = bannerGeo.attributes.position;
+    for (let i = 0; i < bp.count; i++) bp.setZ(i, Math.sin((bp.getX(i) / BANNER.w + 0.5) * Math.PI) * 0.28 + Math.sin(bp.getX(i) * 2.6) * 0.04);
+    bannerGeo.computeVertexNormals();
+  }
+  const banner = new THREE.Mesh(bannerGeo, bannerMat);
+  banner.position.set(0, BANNER.y, BANNER.z);
+  banner.castShadow = true;
+  scene.add(banner);
+  paintSign({
+    w: 1434,
+    h: 256,
+    bg: '#f6c21c',
+    edge: '#8f0f1a',
+    lines: [
+      { ...WORDS.never, y: 100, size: 140, color: '#b3122e', stroke: '#fff3c4' },
+      { te: `${WORDS.film.te}  ·  ${WORDS.today.te}`, en: `${WORDS.film.en}  ·  ${WORDS.today.en}`, y: 206, size: 54, color: '#3a0408', weight: 700 },
+    ],
+  })
+    .then((tex) => {
+      if (disposed) return tex.dispose();
+      keep(tex);
+      bannerMat.color.set(0xffffff);
+      bannerMat.map = tex;
+      bannerMat.emissiveMap = tex;
+      bannerMat.emissiveIntensity = 0.12;
+      bannerMat.needsUpdate = true;
+    })
+    .catch(() => {});
 
   // embers, rising
   const EMBERS = 260;

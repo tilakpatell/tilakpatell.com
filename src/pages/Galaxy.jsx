@@ -52,6 +52,7 @@ import { useSkills } from '../components/hangar/skills/useSkills';
 import FlightMenu from '../components/universe/menu/FlightMenu';
 import { useFlightMenu, useFlightMode } from '../components/universe/menu/useFlightMenu';
 import { flightQuiet } from '../components/universe/menu/dress';
+import LookPrompt from '../components/universe/menu/LookPrompt';
 import { useControls } from '../components/universe/useControls';
 // a bump's and a crash's thud, by the hit law (lib/impact.js)
 const knockLaw = createImpacts();
@@ -279,13 +280,13 @@ export default function Galaxy() {
     setTucked(on);
     local.set(PANEL_KEY, on ? 'tucked' : 'open');
   };
-  // the quiet HUD (docs/superpowers/specs/2026-11-18-quiet-hud-design.md), as on the universe map: flying in the drawn galaxy, the
-  // side panel, the site's nav, the corner's tools and the keys card go, and the flight menu (Esc) has them
+  // the quiet HUD (docs/superpowers/specs/2026-11-18-quiet-hud-design.md), as on the universe map: in the drawn galaxy, a ship
+  // flying or the camera looking round, the side panel, the site's nav, the corner's tools and the keys card go, and the flight
+  // menu (Esc) has them; with no ship, the camera's line at the foot (LookPrompt) has the panel's course and its ships
   // (from the loading on, menu/dress.js's flightQuiet: the panel and the nav were up over "Plotting a course" and went as the galaxy came)
   const [drawn, setDrawn] = useState('loading'); // (how far the 3D has got: GalaxyView's onLive)
-  const quiet = flightQuiet(ship, drawn);
-  // the way back to the universe, said once a visit as the flying begins (homeGate.js): a line over the HUD's mark, U first; on a
-  // touch screen the Home button says it itself for as long (GalaxyView's `homeNew`)
+  const quiet = flightQuiet(drawn);
+  // the way home, said once a visit as the flying begins (homeGate.js): a line over the HUD's mark; a touch screen's Home button says it (GalaxyView's `homeNew`)
   const [homeNew, setHomeNew] = useState(false);
   useEffect(() => {
     if (drawn !== 'live' || !ship || intro) return undefined;
@@ -498,8 +499,7 @@ export default function Galaxy() {
         dove.current = null;
         return;
       }
-      // into the gate home (homeGate.js): the crew's own jump, and out at the gate on the universe map
-      if (e.type === 'home') {
+      if (e.type === 'home') { // (into the gate home, homeGate.js: the crew's own jump, and out at the gate on the universe map)
         leave(e.to, { jump: true });
         return;
       }
@@ -759,6 +759,7 @@ export default function Galaxy() {
         />
       )}
       {!quiet && galaxyPanel(false)}
+      {quiet && !ship && !leaving && !choosing && !jumping && !intro && !mapOpen && <LookPrompt where="galaxy" onAct={(id) => (id === 'map' ? setMapOpen(true) : id === 'ship' && openShip('overview'))} />}
       {mapOpen && <HoloMap holo={holo} current={current} online={online} onJump={jumpTo} onCourse={setCourse} course={course} onClose={() => setMapOpen(false)} onLeave={() => leave(HOME_GATE.to, { jump: true })} oath={oath} oaths={oathKept.oaths} suggested={suggested} onSwear={onSwear} onTheatre={onTheatre} />}
       {intro && (
         <GalaxyIntro

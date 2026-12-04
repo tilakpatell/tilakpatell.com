@@ -38,8 +38,10 @@
 // a group, for the scene to send the law after you.
 //
 // createTraffic(parent, { small, engines }) → { setCrew(id), update(dt, t, ship, { fight, feared, wanted, here, solids }) → events,
-//   hit(from, to) → hit or null, near(p, r) → ships, bodies(p, r) → shipHits.js's bodies (the small
-//   ships), solids(p, r) → ship.js's solids (the big ones), convoy(ship, side, { ports, solids }) → boolean,
+//   hit(from, to) → hit or null ({ kind, at, size, glance?, civil, outlaw, on?, normal? }: with `hulls`, `at` is
+//   where a big ship's plating was met, `on` the ship's drawn group and `normal` the way the plating faces),
+//   near(p, r) → ships, bodies(p, r) → shipHits.js's bodies (the small
+//   ships), solids(p, r) → ship.js's solids (the big ones), shapes(p, r, out) → those as their hulls (keepOut.js's), convoy(ship, side, { ports, solids }) → boolean,
 //   convoyAt() → [x, y, z] | null, distress(ship, side) → the one in distress (an Object3D) or null,
 //   pulled(path, speed, side) → boolean (one dragged in by a black hole's tide), clear(), dispose(),
 //   chart → [{ id, kind, x, y, z }] (each group by its lead, for the nav map),
@@ -70,6 +72,9 @@
 
 import * as THREE from 'three';
 import { createFleet } from './glbFleet';
+import { grazeHit } from '../../lib/combat/hulls';
+import { grazeRadius } from '../../lib/combat/contact';
+import { drawnPose } from '../../lib/three/drawnHull';
 import { bezier, convoyLane, dockScale, dockable, flybyLane, laneDepart, laneDock, laneLength, laneLocal, laneNear, portLane, tangent } from './lanes';
 import { DEEP, PLACES, nearestPlace, openness } from './deep';
 import { HOME_RADIUS } from './layout';
@@ -218,7 +223,13 @@ function portRun(ports, ship, rand, solids) {
   return null;
 }
 
-export function createTraffic(parent, { small = false, fleet = createFleet(), engines = null } = {}) {
+// (`hulls`: the ships' hit shapes, hitHulls.js's: with them a shot meets the
+// ship drawn, where it's drawn, and says where on it and which way the
+// plating faces there; without, a ball round its middle)
+export function createTraffic(parent, { small = false, fleet = createFleet(), engines = null, hulls = null } = {}) {
+  const POSE = { at0: [0, 0, 0], at1: [0, 0, 0], basis: new Float32Array(9), scale: 1 };
+  // the size a ship's hull is drawn at now (its group's scale, less the model's own fit)
+  const drawnSize = (m) => m.model.group.scale.x / (m.model.fit || 1);
   const rand = Math.random;
   const MAX = small ? 8 : 18; // groups at once
   const pool = {}; // kind → models not in use
@@ -251,6 +262,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     // a built stand-in waiting in the pool gives way once the model is here
     if (fleet.loaded(kind) && pool[kind]?.length && !pool[kind][pool[kind].length - 1].model) for (const m of pool[kind].splice(0)) drop(m);
     const model = pool[kind]?.pop() ?? fleet.make(kind);
+    hulls?.want([kind]);
     model.fit ??= 1 / Math.max(model.size?.x ?? 1, model.size?.y ?? 1, model.size?.z ?? 1); // (the fleet's says how it's fitted, shipFit.js; a model with none, to its biggest dimension)
     // (its engines, once: lit while it's out, nothing while it's in the pool)
     if (engines && !model.engine) model.engine = engines.add(kind, model.group, { size: model.size });
@@ -590,6 +602,27 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       return out;
     },
 
+    // those big ships as their own shapes, where each is drawn, for the ship
+    // to be kept out of (lib/combat/keepOut.js): added to `out`, each
+    // { id (its solid's), hull, pose, reach }; none for a kind with no hull yet
+    shapes(p, r, out = []) {
+      if (!hulls) return out;
+      for (const g of live) {
+        if ((g.grow ?? 1) < HIDDEN) continue;
+        g.members.forEach((m, i) => {
+          if (!m.alive || !(TYPES[m.kind].big || m.size > 2)) return;
+          const hull = hulls.get(m.kind);
+          if (!hull) return;
+          const q = m.model.group.position;
+          const size = drawnSize(m);
+          const reach = hull.radius * size;
+          if ((q.x - p.x) ** 2 + (q.y - p.y) ** 2 + (q.z - p.z) ** 2 > (r + reach) ** 2) return;
+          out.push({ id: `t:${g.id}:${i}`, hull, pose: drawnPose(m.model.group, size), reach });
+        });
+      }
+      return out;
+    },
+
     hit(from, to) {
       const sx = to.x - from.x;
       const sy = to.y - from.y;
@@ -601,18 +634,26 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
           if (!m.alive) continue;
           const p = m.model.group.position;
           const type = TYPES[m.kind];
-          const r = m.size * (type.big ? 0.3 : 0.6) + 0.12;
+          const hull = hulls?.get(m.kind) ?? null;
+          // (its ball, the broad phase where it has a hull: wide enough to hold all of it)
+          // (a small one is forgiven a bolt a hair off its plating: lib/combat/contact.js's grazeRadius)
+          const reach = type.big || m.size > 2 ? 0 : grazeRadius(m.size);
+          const r = hull ? hull.radius * m.size + 0.12 + reach : m.size * (type.big ? 0.3 : 0.6) + 0.12;
           const k = Math.min(1, Math.max(0, ((p.x - from.x) * sx + (p.y - from.y) * sy + (p.z - from.z) * sz) / ss));
           // (squares, not Math.hypot: every bolt, every ship, every frame)
           const ex = p.x - (from.x + sx * k);
           const ey = p.y - (from.y + sy * k);
           const ez = p.z - (from.z + sz * k);
           if (ex * ex + ey * ey + ez * ez < r * r) {
-            // too big to bring down (a Star Destroyer, a corvette)
+            // its own shapes, where it's drawn: past a wing is a miss
+            const on = hull ? grazeHit(hull, drawnPose(m.model.group, drawnSize(m), POSE), from, to, reach) : null;
+            if (hull && !on) continue;
+            const where = on ? { on: m.model.group, normal: new THREE.Vector3(on.normal[0], on.normal[1], on.normal[2]) } : null;
+            // too big to bring down (a Star Destroyer, a corvette): the shot lands on its plating
             const civil = Boolean(type.civil) && !g.outlaw;
-            if (type.big || m.size > 2) return { kind: m.kind, at: p.clone(), size: m.size, glance: true, civil, outlaw: Boolean(g.outlaw) };
+            if (type.big || m.size > 2) return { kind: m.kind, at: on ? new THREE.Vector3(on.point[0], on.point[1], on.point[2]) : new THREE.Vector3(from.x + sx * k, from.y + sy * k, from.z + sz * k), size: m.size, glance: true, civil, outlaw: Boolean(g.outlaw), ...where };
             down(m);
-            return { kind: m.kind, at: p.clone(), size: m.size, civil, outlaw: Boolean(g.outlaw) };
+            return { kind: m.kind, at: p.clone(), size: m.size, civil, outlaw: Boolean(g.outlaw), ...where };
           }
         }
       }

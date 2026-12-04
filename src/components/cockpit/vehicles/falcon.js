@@ -401,6 +401,10 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // his seat is further back than Chewie's)
   const yokes = new THREE.Group();
   const grips = { left: new THREE.Vector3(), right: new THREE.Vector3() };
+  // (each one's bar and handles on a pivot at the column's end, so it turns
+  // and comes back as you fly: `fly`, the map's; yours first)
+  const yokeTurns = [];
+  const GRIP_AT = { left: new THREE.Vector3(-0.13, 0.07, 0.025), right: new THREE.Vector3(0.13, 0.07, 0.025) };
   for (const sx of [-0.42, 0.42]) {
     const z = sx < 0 ? YOKE_Z : -0.48;
     const col = tubeAlong(
@@ -411,14 +415,17 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
       0.018,
       { segs: 2, radial: 12 },
     );
+    const turn = new THREE.Group();
+    turn.position.set(sx, 0.855, z - 0.02);
+    turn.userData.z = z - 0.02;
     const bar = tubeAlong(
       [
-        [sx - 0.13, 0.96, z],
-        [sx - 0.13, 0.88, z - 0.01],
-        [sx - 0.08, 0.85, z - 0.02],
-        [sx + 0.08, 0.85, z - 0.02],
-        [sx + 0.13, 0.88, z - 0.01],
-        [sx + 0.13, 0.96, z],
+        [-0.13, 0.105, 0.02],
+        [-0.13, 0.025, 0.01],
+        [-0.08, -0.005, 0],
+        [0.08, -0.005, 0],
+        [0.13, 0.025, 0.01],
+        [0.13, 0.105, 0.02],
       ],
       0.012,
       { segs: 40, radial: 10 },
@@ -427,18 +434,24 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
     const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.04, 0.05, 16).rotateX(Math.PI / 2), black);
     collar.position.set(sx, 0.84, -0.6);
     const hub = new THREE.Mesh(roundedBox(0.07, 0.05, 0.05, 0.012), trim);
-    hub.position.set(sx, 0.855, z - 0.02);
-    yokes.add(new THREE.Mesh(col, trim), new THREE.Mesh(bar, black), collar, hub);
+    yokes.add(new THREE.Mesh(col, trim), collar, turn);
+    turn.add(new THREE.Mesh(bar, black), hub);
     for (const gx of [-0.13, 0.13]) {
       const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.07, 12), rubber);
-      grip.position.set(sx + gx, 0.93, z);
+      grip.position.set(gx, 0.075, 0.02);
       const button = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.01, 8), redPlastic);
-      button.position.set(sx + gx, 0.968, z);
-      yokes.add(grip, button);
-      if (sx < 0) grips[gx < 0 ? 'left' : 'right'].set(sx + gx, 0.925, z + 0.005);
+      button.position.set(gx, 0.113, 0.02);
+      turn.add(grip, button);
     }
+    yokeTurns.push(turn);
   }
+  // where your hands hold yours, in the cockpit's space, wherever it's turned to
+  const holdYoke = () => {
+    yokeTurns[0].updateMatrix();
+    for (const side of ['left', 'right']) grips[side].copy(GRIP_AT[side]).applyMatrix4(yokeTurns[0].matrix);
+  };
   inside.add(yokes);
+  holdYoke();
 
   // ── the hyperdrive levers, between the seats ──
   const pedestal = new THREE.Mesh(roundedBox(0.22, 0.86, 0.3, 0.03), darkHull);
@@ -693,7 +706,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
       space.set({ px });
     },
     launch() {},
-    update(dt, t, { launching, t: lt, throttle }) {
+    update(dt, t, { launching, t: lt, throttle, fly = null }) {
       // (the screens drawn again till the jump's light washes them out)
       if (!launching || throttle < 0.3) for (const s of screens) s.tick(t);
       lights.tick(t);
@@ -704,6 +717,15 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
       // (Chewie in over them a moment ahead of you, and easing back once the ship's away)
       launch.k += ((launching ? smooth((lt + 500) / 900) * (1 - smooth((lt - 6000) / 3000)) : 0) - launch.k) * Math.min(1, dt * 3);
       chewie?.update(dt);
+      // flown from the seat (the map's): the yokes over with the turn and the roll, and back as the nose comes up
+      if (fly) {
+        const over = -Math.min(1, Math.max(-1, fly.turn * 0.7 + fly.roll * 0.6)) * 0.5;
+        for (const y of yokeTurns) {
+          y.rotation.z = over;
+          y.position.z = y.userData.z + fly.climb * 0.035;
+        }
+        holdYoke();
+      }
       // you: both hands on the yoke, the right off it to the levers and back,
       // over the console in an arc; leaning in with it (not with reduced motion)
       if (pilot) {
