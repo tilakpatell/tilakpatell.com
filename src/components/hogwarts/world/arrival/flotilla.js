@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { abs, diffuseColor, dot, float, length, materialEmissive, mix, normalView, positionViewDirection, smoothstep, uniform, uv, vec3 } from 'three/tsl';
-import { LAUNCH } from './shots';
+import { BOAT_COUNT, BOW_THWART_Z, LAUNCH, boatPosition } from './formation';
 import { arrivalSurface } from './woodAndStone';
 import { createCrowd } from '../../cast/crowd';
 import { CROWD, figure } from '../../cast/figures';
@@ -77,25 +77,6 @@ function transomGeometry(len, beam, depth) {
   return new THREE.ShapeGeometry(s).translate(0, 0, len / 2);
 }
 
-// where the boats sail, by the lead’s metres: [side (m, + right), back (m)]
-const FILE = [
-  [-3.1, 9],
-  [3.3, 12.5],
-  [-2.6, 20],
-  [3.0, 24],
-  [-3.4, 31.5],
-  [2.7, 35],
-];
-// Cast off abreast in navigable water, then fall into double file as the lead gains distance.
-export function boatPosition(route, lead, index) {
-  const [side, back] = index === 0 ? [0, 0] : FILE[index - 1];
-  const formed = Math.min(1, Math.max(0, (lead - LAUNCH) / 50));
-  const berth = Math.sign(side) * Math.ceil(index / 2) * 3;
-  const lateral = berth + (side - berth) * formed;
-  const p = route.at(lead - back * formed);
-  return { x: p.x - p.tz * lateral, z: p.z + p.tx * lateral, yaw: Math.atan2(-p.tx, -p.tz) };
-}
-
 const HANG = 0.24; // m: the lantern hangs this far out ahead of its pole, off the arm
 // the jetty's light on Hagrid's back at the push off: metres astern of the lead boat, metres up, its power
 const ASTERN = [3.0, 2.6, 11];
@@ -119,7 +100,7 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
   // then instanced: the hull, the inside, the thwarts, the stem, the pole
   const surfaceMaps = new Map();
   const parts = createParts(kit, { LEN, BEAM, DEPTH }, surfaceMaps);
-  const n = FILE.length + 1;
+  const n = BOAT_COUNT;
   const hulls = parts.map(({ geometry, material }) => {
     const m = new THREE.InstancedMesh(geometry, material, n);
     m.castShadow = false;
@@ -330,7 +311,7 @@ function createParts(kit, { LEN, BEAM, DEPTH }, surfaceMaps) {
   for (const [z, w] of [
     [0.85, 1.12],
     [-0.05, 1.3],
-    [-0.95, 1.0],
+    [BOW_THWART_Z, 1.0],
   ])
     box(w, 0.05, 0.24, 0, DEPTH * 0.62, z);
   box(0.07, 0.42, 0.09, 0, DEPTH + 0.12, -LEN / 2 + 0.02, -0.25);
