@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { RiArrowLeftLine, RiArrowRightLine, RiCloseLine, RiEyeLine, RiFlashlightFill, RiLinkM, RiListUnordered, RiRadarLine, RiRocket2Fill, RiRouteLine, RiSearchLine, RiSpeedUpFill } from 'react-icons/ri';
 import { CHART_VIEWS, DESTINATIONS, DRIVES, KINDS, destinationById, distanceTo, driveById, formatDistance, formatTime, goalOf, legOf, parkFor, speedWord } from './nav';
 import { mapSectorOf } from './layout';
-import { sectorAt } from '../../lib/space/address';
+import { sectorAt, sectorKey } from '../../lib/space/address';
 import { LENGTH } from './scale';
 import { STAGE } from './chart/stage';
 import { levelOf } from './chart/projection';
@@ -123,6 +123,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const [now, setNow] = useState(() => where?.() ?? null);
   const [kind, setKind] = useState('all');
   const [query, setQuery] = useState('');
+  const [preview, setPreview] = useState(null); // the Expanse sector opened from an area label
   // (what the page has picked, a hand-made place or a generated one, unless that's where the ship is already)
   const [pick, setPick] = useState(() => firstPick(selected, { look: lookup, now }));
   const [times, setTimes] = useState({});
@@ -182,7 +183,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const shipSector = sectorOfShip(now?.ship);
   // the generated places: those in view, the ones you know, the nearest you know past the range
   const searching = query.trim() !== '';
-  const charted = useCharted({ chart: sceneChart, view: chart.view, ship: now?.ship ?? null, search: searching });
+  const charted = useCharted({ chart: sceneChart, view: chart.view, ship: now?.ship ?? null, search: searching, preview });
   const { more } = charted;
   // (a spot picked on the open plane is a light row of its own till the scene has found its system: chart/spot.js)
   const [spot, setSpot] = useState(null);
@@ -197,7 +198,11 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // under way at the helm: the chart goes with the ship
   const { driving } = helm;
   const following = chart.view.follow;
-  const toShip = chart.back;
+  const { zoomIn, zoomOut, back } = chart;
+  const toShip = useCallback(() => {
+    setPreview(null);
+    back();
+  }, [back]);
   useEffect(() => {
     if (driving && !following) toShip();
   }, [driving, following, toShip]);
@@ -221,7 +226,6 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
     };
   }, [embedded]);
   // and + − 0 zoom the chart and bring it back to the ship (never while typing in the search)
-  const { zoomIn, zoomOut, back } = chart;
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') {
@@ -235,11 +239,11 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
       if (!act) return;
       e.preventDefault();
       e.stopPropagation();
-      ({ zoomIn, zoomOut, back })[act]();
+      ({ zoomIn, zoomOut, back: toShip })[act]();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose, zoomIn, zoomOut, back, embedded]);
+  }, [onClose, zoomIn, zoomOut, toShip, embedded]);
   // the ship, a few times a second
   useEffect(() => {
     if (!where) return undefined;
@@ -324,7 +328,12 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
     setPick(null);
     setHover(null);
     setSpot(null);
+    setPreview(sectorKey(...sectorAt(...at)));
     chart.goTo(areaView(chart.view, at));
+  };
+  const showPreset = (id) => {
+    setPreview(null);
+    chart.goTo(presetView(id, now?.ship));
   };
 
   const goingTo = now?.going ? dest(now.going.id) : null;
@@ -355,9 +364,9 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // the way out of the home system or the Curve, along the chart's foot
   const out =
     preset === 'home'
-      ? { label: NAV.out, onClick: () => chart.goTo(presetView('all', now?.ship)) }
+      ? { label: NAV.out, onClick: () => showPreset('all') }
       : preset === 'rickmorty'
-        ? { label: canFly && shipSector === 'rickmorty' ? 'Back through the portal' : NAV.out, onClick: () => (canFly && shipSector === 'rickmorty' ? onTravel('rmportal-back', drive) : chart.goTo(presetView('all', now?.ship))) }
+        ? { label: canFly && shipSector === 'rickmorty' ? 'Back through the portal' : NAV.out, onClick: () => (canFly && shipSector === 'rickmorty' ? onTravel('rmportal-back', drive) : showPreset('all')) }
         : null;
 
   const verb = (d) => {
@@ -385,7 +394,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const viewChips = (
     <div className="navmap-views" role="group" aria-label={NAV.view}>
       {Object.values(CHART_VIEWS).map((c) => (
-        <button key={c.id} type="button" aria-pressed={c.id === 'all' ? atOverview : preset === c.id} onClick={() => chart.goTo(presetView(c.id, now?.ship))}>
+        <button key={c.id} type="button" aria-pressed={c.id === 'all' ? atOverview : preset === c.id} onClick={() => showPreset(c.id)}>
           {c.name}
         </button>
       ))}
@@ -472,17 +481,17 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
             dim={dim}
             onChoose={choose}
             onGo={go}
-            onRegion={(id) => chart.goTo(presetView(id, now?.ship))}
+            onRegion={showPreset}
             onArea={browseArea}
             onSpot={flying && (fetchPlace || !helm.why) ? pickSpot : null}
             out={out && { ...out, icon: <RiArrowLeftLine className="h-3.5 w-3.5" aria-hidden="true" /> }}
             frame={frame}
             covers={covers}
-            tools={{ onZoomIn: chart.zoomIn, onZoomOut: chart.zoomOut, onShip: now?.ship ? chart.back : null, atShip: chart.view.follow, onFlat: lookingDown ? () => chart.goTo({ ...chart.view, pitch: STAGE.pitch }) : chart.flatten, flatLabel: lookingDown ? CHART_WORDS.tilt : CHART_WORDS.flat, onWide: () => setWide((w) => !w), wide }}
+            tools={{ onZoomIn: chart.zoomIn, onZoomOut: chart.zoomOut, onShip: now?.ship ? toShip : null, atShip: chart.view.follow, onFlat: lookingDown ? () => chart.goTo({ ...chart.view, pitch: STAGE.pitch }) : chart.flatten, flatLabel: lookingDown ? CHART_WORDS.tilt : CHART_WORDS.flat, onWide: () => setWide((w) => !w), wide }}
             shipKind={shipKind}
             readout={readoutOf(shipNow)}
             focusName={focusName}
-            focusHelp={expanseDetail && !sceneChart ? CHART_WORDS.expanseUnavailable : null}
+            focusHelp={expanseDetail && !sceneChart ? CHART_WORDS.expanseUnavailable : charted.previewing ? CHART_WORDS.expanseLoading : null}
             handlers={chart.handlers}
             boxRef={box}
           />

@@ -370,6 +370,7 @@ export const CHART_WORDS = {
   nearby: 'Nearby places',
   exploreArea: 'Zoom into this region',
   expanseUnavailable: 'Turn on 3D to see the systems in this area.',
+  expanseLoading: 'Charting systems in this region…',
   squares: (n) => `A square: ${n === 1 ? '1 sector' : n > 1 ? `${n} sectors` : `1/${Math.round(1 / n).toLocaleString('en-US')} sector`}`,
   fit: 'Show everything',
   sector: ([sx, sy, sz]) => `Sector ${[sx, sy, sz].map((n) => String(n).replace('-', '−')).join(', ')}`,

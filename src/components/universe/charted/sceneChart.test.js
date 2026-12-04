@@ -51,6 +51,7 @@ function fakePlaces() {
   return {
     resolve,
     missing: (id) => Boolean(parseSpaceId(id)) && !hand().has(parseSpaceId(id).key),
+    sector: (key) => hand().get(key),
     fetch: vi.fn(async (id) => {
       const key = parseSpaceId(id)?.key;
       if (key && !hand().has(key) && answers.has(key)) fetched.set(key, withMoons({ ...answers.get(key).sector }));
@@ -130,6 +131,87 @@ describe('the scene’s chart', () => {
     expect(chart.rows(ask(mid, 'neighbourhood', 150000))).toEqual({ rows: [], known: [], rim: [], left: 0 });
     chart.debug.hold(false);
     expect(chart.rows(ask(mid, 'neighbourhood', 150000)).rows.length).toBeGreaterThan(0);
+  });
+  it('previews a remote region’s central systems once without recording a discovery', async () => {
+    const { chart, places, workers, store, later } = make();
+    await chart.ready;
+    const focus = sectorCentre(5, 0, -3);
+    const base = ask(focus, 'neighbourhood', SECTOR);
+    const q = { ...base, preview: far.id, key: `${base.key}|preview:${far.id}` };
+    expect(chart.rows(base).rows).toEqual([]);
+    expect(workers.request).not.toHaveBeenCalled();
+    expect(chart.rows(q)).toMatchObject({ rows: [], previewing: true });
+    await settle(chart, q);
+    later(CHARTED.every);
+    const result = chart.rows(q);
+    expect(result.previewing).toBe(false);
+    const near = [...far.systems].sort((a, b) => len(a.at, focus) - len(b.at, focus)).slice(0, 32);
+    expect(result.rows.map((r) => [r.id, r.name, r.how])).toEqual(near.map((s) => [s.id, s.name, null]));
+    expect(result.known).toEqual([]);
+    expect(chart.debug.known()).toEqual([]);
+    expect(await store.list(KNOWN.table)).toEqual([]);
+    expect(workers.request).toHaveBeenCalledExactlyOnceWith('expanse', expect.objectContaining({ key: `chart|${far.id}`, priority: CHARTED.queue }));
+    expect(places.fetch).not.toHaveBeenCalled();
+    expect(chart.rows(base).rows).toEqual([]);
+    chart.rows(q);
+    expect(workers.request).toHaveBeenCalledTimes(1);
+  });
+  it('shares a preview fetch with an already known system in the same sector', async () => {
+    const store = fresh();
+    const focus = sectorCentre(5, 0, -3);
+    const id = [...far.systems].sort((a, b) => len(a.at, focus) - len(b.at, focus))[0].id;
+    await store.set(KNOWN.table, id, { how: 'visited', t: 1 });
+    const { chart, workers, later } = make({ store });
+    await chart.ready;
+    const q = { ...ask(focus, 'neighbourhood', SECTOR), preview: far.id };
+    await settle(chart, q);
+    later(CHARTED.every);
+    const got = chart.rows(q);
+    expect(got.rows.filter((r) => r.id === id)).toMatchObject([{ id, how: 'visited' }]);
+    expect(got.known.map((r) => r.id)).toEqual([id]);
+    expect(workers.request).toHaveBeenCalledTimes(1);
+  });
+  it('reuses the sector already fetched by a destination selection', async () => {
+    const { chart, places, workers, later } = make();
+    await chart.ready;
+    await places.fetch(far.systems[0].id);
+    const focus = sectorCentre(5, 0, -3);
+    const q = { ...ask(focus, 'neighbourhood', SECTOR), preview: far.id };
+    await settle(chart, q);
+    later(CHARTED.every);
+    const got = chart.rows(q);
+    expect(got.previewing).toBe(false);
+    expect(got.rows.map((r) => r.id)).toEqual([...far.systems].sort((a, b) => len(a.at, focus) - len(b.at, focus)).slice(0, 32).map((s) => s.id));
+    expect(workers.request).not.toHaveBeenCalled();
+  });
+  it('requests no preview while the region is outside the view or at universe scale', async () => {
+    const { chart, workers } = make();
+    await chart.ready;
+    const at = sectorCentre(5, 0, -3);
+    for (const base of [ask(mid, 'neighbourhood', SECTOR), ask(at, 'universe', 3e6), ask(at, 'neighbourhood', SECTOR)]) {
+      const preview = base.focus === at && base.level === 'neighbourhood' ? 'E:99999999999999999,0' : far.id;
+      expect(chart.rows({ ...base, preview }).previewing).toBeUndefined();
+    }
+    expect(workers.request).not.toHaveBeenCalled();
+  });
+  it('keeps only the last four browsed regions in the preview cache', async () => {
+    const workers = fakePool({ make: true });
+    const { chart, later } = make({ workers });
+    await chart.ready;
+    const queries = [...FAR.filter(([, y]) => y === 0), [7, 0, -3]].map((cube) => ({
+      ...ask(sectorCentre(...cube), 'neighbourhood', SECTOR),
+      preview: sectorKey(...cube),
+    }));
+    for (const q of queries) {
+      await settle(chart, q);
+      later(CHARTED.every);
+    }
+    expect(workers.request).toHaveBeenCalledTimes(5);
+    expect(chart.rows(queries[1]).previewing).toBe(false);
+    expect(chart.rows(queries[0]).previewing).toBe(true);
+    await settle(chart, queries[0]);
+    expect(workers.request).toHaveBeenCalledTimes(6);
+    expect(chart.debug.known()).toEqual([]);
   });
   it('answers the same view from what it had for a second, and after that resolves nothing again', () => {
     const places = fakePlaces();

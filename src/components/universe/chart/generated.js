@@ -40,7 +40,7 @@
 // generatedMarks(rows, { pinned }) → marks, one a canonical id, the first
 //   kept; a row whose id names no place is left out
 // mergeMarks(...lists) → marks, the first of each id kept
-// chartQuery(view, { search }) → { focus, range, level, search, key, pool } | null:
+// chartQuery(view, { search, preview }) → { focus, range, level, search, key, pool, preview? } | null:
 //   range is how far across it reaches round focus, as the chart's circle
 //   (a height never takes a place off it), and by the straight line at the
 //   system level (the scene's side reads it so: charted/pick.js's offFocus):
@@ -49,10 +49,12 @@
 //   past it the ask made at it, round the focus on the widest's grid (so a
 //   view wider than 3,000,000 fetches the places within 3,750,000 of its
 //   focus, and draws every one it has found that it shows)
-// nextAsk(last: { key, at }, view, now, { search }) → a query, or null
+//   preview: the in-range sector the visitor explicitly opened for browsing
+// nextAsk(last: { key, at }, view, now, options) → a query, or null
 // capGenerated(list, n) → every hand-made row and the first n generated
 // groupOf(d) → the side panel's group: a generated system's is 'system'
 
+import { parseSectorKey, sectorCentre, sectorKey } from '../../../lib/space/address';
 import { canonicalPlace } from '../places/ids';
 import { CHART, levelOf } from './projection';
 
@@ -129,17 +131,23 @@ export function mergeMarks(...lists) {
   return out;
 }
 
-export function chartQuery(view, { search = false } = {}) {
+export function chartQuery(view, { search = false, preview = null } = {}) {
   if (!view || !finite3(view.focus) || !Number.isFinite(view.range) || !(view.range > 0)) return null;
   const level = levelOf(view.range);
   const at = round(view.focus, view.range);
   const on = search === true;
-  const key = `${level}|${at.focus.join(',')}|${at.q}${on ? '|search' : ''}`;
+  const cube = preview && !view.follow && level !== 'universe' ? parseSectorKey(preview) : null;
+  let local = null;
+  if (cube?.every(Number.isSafeInteger) && cube[1] === 0 && (cube[0] || cube[2])) {
+    const [x, , z] = sectorCentre(...cube);
+    if (Math.hypot(x - view.focus[0], z - view.focus[2]) <= view.range) local = sectorKey(...cube);
+  }
+  const key = `${level}|${at.focus.join(',')}|${at.q}${on ? '|search' : ''}${local ? `|preview:${local}` : ''}`;
   // (past CHARTED.widest the pool is asked as it is there: the chart pulls out to camera.js's reach, four
   // hundred sectors a range, and an ask that went with it would hand the pool every sector holding a place
   // you know. What the scene has found is still drawn by the view's own range, which costs it nothing)
   const wide = view.range > CHARTED.widest ? round(view.focus, CHARTED.widest) : at;
-  return { focus: at.focus, range: at.range, level, search: on, key, pool: { focus: wide.focus, range: wide.range } };
+  return { focus: at.focus, range: at.range, level, search: on, key, pool: { focus: wide.focus, range: wide.range }, ...(local ? { preview: local } : {}) };
 }
 
 // (the grid is the rounded range's, a quarter of a doubling a step, so a zoom a little either way moves
@@ -152,8 +160,8 @@ function round(focus, range) {
   return { q, focus: [0, 1, 2].map((i) => Math.round(focus[i] / step) * step + 0), range: Math.max(range, rounded) * (1 + CHARTED.near) };
 }
 
-export function nextAsk(last, view, now, { search = false } = {}) {
-  const q = chartQuery(view, { search });
+export function nextAsk(last, view, now, options) {
+  const q = chartQuery(view, options);
   if (!q) return null;
   return !last || last.key !== q.key || now - last.at >= CHARTED.every ? q : null;
 }

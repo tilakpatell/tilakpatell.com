@@ -28,7 +28,8 @@
 // the search box holds a query it takes the rest too: spec F's search covers
 // every place you know, and the search is the visitor's own ask. At the
 // universe level the nearest gargantuans past the loaded sectors are fetched
-// as well. One sector at a time, nearest first; last in the pool's queue
+// as well. An explicit region preview reads the systems in its central
+// sector, without recording a discovery. One sector at a time, last in the pool's queue
 // (CHARTED.queue) and only while the pool's `expanse` workers have nothing
 // else, so lane 2's loads and lane 3's picks never wait behind it but for one
 // build already under way.
@@ -57,8 +58,8 @@
 // heard(e): a place arrived at or docked at ({ type: 'place', what: 'arrive'
 //   | 'dock', id }) is visited, and its system with it
 // named(ids): the ids newly named in flight, known by name when knowable
-// rows(q) → { rows, known, rim, left } for q = { focus, range, level,
-//   search, key, pool } (chart/generated.js's chartQuery; in range as
+// rows(q) → { rows, known, rim, left, previewing? } for q = { focus, range,
+//   level, search, key, pool, preview? } (chart/generated.js's chartQuery; in range as
 //   pick.js's offFocus has it, how far across but by the line at the system
 //   level, so a place far above or below inside the chart's circle is in it;
 //   pool: { focus, range }, what its pool may be asked for, q's own if none):
@@ -69,14 +70,15 @@
 //   found yet that can still be: at hand, or in a sector the pool can be
 //   asked for now (none with no pool, none in a sector waiting out a failed
 //   ask), so the nav map's search says "Nothing by that name" once nothing
-//   more can come. The same key within CHARTED.every gives back the same
+//   more can come; previewing, whether a requested sector can still load.
+//   The same key within CHARTED.every gives back the same
 //   answer.
 // debug: { known(), cap, pending(), asked(), ms(), settleMs(), answers(),
 //   flush(), hold(on), know(ids, how) → Promise<number> }
 //   ms(): the median of an answer's whole cost on the main thread, the
 //   answer and the plan and the pool's ask that rows() runs after it
 
-import { SECTOR, parseSpaceId, sectorAt, sectorCentre, sectorKey, spaceId } from '../../../lib/space/address.js';
+import { SECTOR, parseSectorKey, parseSpaceId, sectorAt, sectorCentre, sectorKey, spaceId } from '../../../lib/space/address.js';
 import { UNIVERSE, gargantuanSectors, withMoons } from '../../expanse/shared/gen';
 import { CHARTED, chartRow, levelsOf, markPriority } from '../chart/generated';
 import { CHART } from '../chart/projection';
@@ -90,6 +92,8 @@ const HALF_ACROSS = (SECTOR * Math.SQRT2) / 2; // (a sector's column, from above
 const LEVELS = new Set(CHART.levels.map((l) => l.id));
 const STOP = 3; // (asks of CHARTED.every without one, and the map has stopped asking)
 const TIMED = 20; // (the answers and chunks a median is taken over)
+const PREVIEWS = 4; // only light system rows, never their sectors
+const PREVIEW_SYSTEMS = 32;
 const HELD = Object.freeze({ rows: Object.freeze([]), known: Object.freeze([]), rim: Object.freeze([]), left: 0 });
 const NONE = Object.freeze([]);
 const len = (a, b) => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2);
@@ -103,6 +107,14 @@ const poolOf = (q) => q.pool ?? q;
 // across, less half its column's diagonal; at the system level its middle by the line, less half its cube's)
 const reaches = (mid, { focus, range }, level) => offFocus(mid, focus, level) - (level === 'system' ? HALF_DIAGONAL : HALF_ACROSS) <= range;
 const byId = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+function previewOf(q) {
+  if (q.level === 'universe') return null;
+  const cube = parseSectorKey(q.preview);
+  if (!cube?.every(Number.isSafeInteger) || cube[1] !== 0 || (!cube[0] && !cube[2])) return null;
+  const mid = sectorCentre(...cube);
+  return reaches(mid, q, q.level) ? { key: sectorKey(...cube), cube, mid } : null;
+}
 
 function median(list) {
   if (!list.length) return 0;
@@ -120,6 +132,7 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
   const ready = known ? known.ready : Promise.resolve();
   const found = new Map(); // id → ChartRow: the known places found, and the gargantuans fetched
   const view = new Map(); // id → ChartRow: the view's places, least lately listed first
+  const previews = new Map(); // sector key → ChartRow[]: nearby systems when browsing a region
   const failed = new Map(); // sector key → when its ask failed
   const gone = new Set(); // gargantuan ids fetched and found to be nothing
   const answerMs = [];
@@ -211,6 +224,7 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
   };
   const missing = (id) => places()?.missing?.(id) ?? true;
   const pooled = () => typeof workers?.request === 'function';
+  const sectorOnHand = (key) => places()?.sector?.(key) ?? sectors()?.get?.(key) ?? null;
   // (a sector that may be asked for: not one whose ask failed less than CHARTED.retry ago)
   const fresh = (key, now) => !(failed.has(key) && now - failed.get(key) < CHARTED.retry);
   // the table's ids not found that can still be: at hand, or in a sector the pool can be asked for now
@@ -258,6 +272,14 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
       const cat = near(g.mid) ? 0 : rims?.has(g.key) ? 1 : q.search ? 3 : -1;
       if (cat >= 0) want.set(g.key, { key: g.key, cube: g.cube, mid: g.mid, ids, giants: null, cat });
     }
+    const preview = previewOf(q);
+    const needPreview = preview && !previews.has(preview.key);
+    const previewAtHand = needPreview ? sectorOnHand(preview.key) : null;
+    if (previewAtHand) keys.add(preview.key);
+    if (needPreview && !previewAtHand && can && fresh(preview.key, now)) {
+      const existing = want.get(preview.key);
+      want.set(preview.key, { ids: [], giants: null, ...existing, ...preview, cat: -1 });
+    }
     if (q.level === 'universe' && can) {
       for (const c of giantSectors(pool.focus)) {
         const id = spaceId(c, { wonder: 3 });
@@ -275,7 +297,7 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
     for (const g of order) g.d = len(g.mid, pool.focus);
     order.sort((a, b) => a.cat - b.cat || a.d - b.d || byId(a.key, b.key));
     for (const g of order) keys.add(g.key);
-    return { hand, want: order, keys };
+    return { hand, want: order, keys, preview: previewAtHand && { key: preview.key, sector: previewAtHand } };
   }
 
   // ── going on: one ask, and one chunk, at a time ──
@@ -287,7 +309,7 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
   function go() {
     if (!asking()) return;
     const p = plan(last.q);
-    if ((held || p.hand.length) && timer === null) timer = setTimeout(step, 0);
+    if ((held || p.hand.length || p.preview) && timer === null) timer = setTimeout(step, 0);
     if (flight === null && held === null && p.want.length && idle()) ask(p.want[0]);
   }
   function step() {
@@ -302,7 +324,8 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
   }
   function readHand() {
     const t0 = performance.now();
-    const { hand } = plan(last.q);
+    const { hand, preview } = plan(last.q);
+    if (preview) keepPreview(preview.key, preview.sector);
     const p = places();
     if (typeof p?.resolve !== 'function') return; // (no places to read yet: nothing is let go for that)
     for (const id of hand.slice(0, CHARTED.max)) {
@@ -311,6 +334,20 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
       else known?.remove(id); // (no place: let go)
     }
     timed(chunkMs, performance.now() - t0);
+  }
+  function keepPreview(key, sector) {
+    const map = new Map([[key, sector]]);
+    const at = t();
+    const middle = sectorCentre(...parseSectorKey(key));
+    const rows = [];
+    const systems = (sector.systems ?? []).map((s) => ({ id: s.id, d: len(s.at, middle) }));
+    systems.sort((a, b) => a.d - b.d || byId(a.id, b.id));
+    for (const { id } of systems.slice(0, PREVIEW_SYSTEMS)) {
+      const row = chartRow(resolvePlace(id, { universe, t: at, sectors: map, build: false }));
+      if (row) rows.push(row);
+    }
+    previews.set(key, rows);
+    while (previews.size > PREVIEWS) previews.delete(previews.keys().next().value);
   }
   function readHeld(t0) {
     const h = held;
@@ -358,6 +395,13 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
       return;
     }
     const t0 = performance.now();
+    if (asking() && previewOf(last.q)?.key === g.key) keepPreview(g.key, answer.sector);
+    if (!g.ids.length) {
+      timed(chunkMs, performance.now() - t0);
+      flight = null;
+      go();
+      return;
+    }
     const sector = withMoons(answer.sector);
     held = { key: g.key, map: new Map([[g.key, sector]]), ids: g.ids, giants: g.giants, i: 0 };
     readHeld(t0); // (the first chunk in the settle, whether or not the map still asks)
@@ -375,7 +419,20 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
     const at = t();
     const out = [];
     const listed = new Set();
+    const preview = previewOf(q);
+    const previewRows = preview && previews.get(preview.key);
+    if (previewRows) {
+      previews.delete(preview.key);
+      previews.set(preview.key, previewRows);
+      for (const row of previewRows) {
+        if (offFocus(row.at, focus, q.level) > q.range) continue;
+        listed.add(row.id);
+        out.push({ ...row, how: known?.how(row.id) ?? null });
+      }
+    }
     for (const p of chartPlaces(sectors(), focus, at, { level: q.level, range: q.range })) {
+      if (out.length >= CHARTED.max) break;
+      if (listed.has(p.id)) continue;
       let row = view.get(p.id);
       if (row) view.delete(p.id);
       else {
@@ -400,7 +457,9 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
       past.sort((a, b) => a[0] - b[0] || byId(a[1].id, b[1].id));
       edge = past.slice(0, rim).map(([, row]) => row);
     }
-    return { rows: out, known: knownRows, rim: edge, left: left() };
+    const answer = { rows: out, known: knownRows, rim: edge, left: left() };
+    if (preview) answer.previewing = !previewRows && Boolean(sectorOnHand(preview.key) || (pooled() && fresh(preview.key, clock())));
+    return answer;
   }
 
   return {

@@ -141,6 +141,18 @@ describe('generated places on the chart', () => {
     expect(nextAsk({ key: q.key, at: 0 }, v, 0.1, { search: true })).toMatchObject({ key: s.key, search: true });
     expect(nextAsk({ key: s.key, at: 0 }, v, 0.1, { search: true })).toBeNull();
   });
+  it('asks for one explicitly opened sector in view and drops it when returning to the overview', () => {
+    const v = { focus: [480000, 0, -360000], range: 120000, follow: false };
+    const plain = chartQuery(v);
+    const q = nextAsk({ key: plain.key, at: 0 }, v, 0.1, { preview: 'E:4,-3' });
+    expect(q.preview).toBe('E:4,-3');
+    expect(q.key).not.toBe(plain.key);
+    expect(nextAsk({ key: q.key, at: 0 }, v, 0.1)).toEqual(plain);
+    expect(chartQuery({ ...v, range: 1000000 }, { preview: 'E:4,-3' }).preview).toBeUndefined();
+    expect(chartQuery({ ...v, follow: true }, { preview: 'E:4,-3' }).preview).toBeUndefined();
+    expect(chartQuery(v, { preview: 'E:40,-30' }).preview).toBeUndefined();
+    expect(chartQuery(v, { preview: 'E:4,-3,2' }).preview).toBeUndefined();
+  });
   it('lists every hand-made place and the first of the generated, and files generated systems with the star systems', () => {
     const list = [{ id: 'marvel' }, ...Array.from({ length: 80 }, (_, i) => ({ id: `E:1,0:${i}`, generated: true })), { id: 'veil' }];
     const capped = capGenerated(list, CHARTED.list);
