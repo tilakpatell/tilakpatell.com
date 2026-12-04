@@ -6,10 +6,12 @@
 // reported, for those quality steps.
 //
 // The visitor can choose: 'auto' (the default), 'on' (the same: 3D wherever
-// WebGL exists) or 'off' (always 2D). The choice is kept between visits.
+// WebGL exists, but on a phone, where Auto is 2D) or 'off' (always 2D). The
+// choice is kept between visits.
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import { noteGpu } from './device';
+import { handheld } from './handheld';
 
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render|mesa offscreen|gdi generic/i;
 const KEY = 'tp-3d';
@@ -72,13 +74,16 @@ export function reprobe() {
 
 export const resolve3D = (mode, info) => (mode === 'off' ? false : info.webgl);
 
+// (a phone's Auto is flat: the pages' 2D versions, light and quick, unless
+// the visitor turns 3D on; lib/handheld)
 export function mode3D() {
   try {
     const m = window.localStorage.getItem(KEY);
-    return m === 'on' || m === 'off' ? m : 'auto';
+    if (m === 'on' || m === 'off') return m;
   } catch {
-    return 'auto';
+    /* storage unavailable: Auto */
   }
+  return handheld() ? 'off' : 'auto';
 }
 
 export function setMode3D(mode) {

@@ -667,7 +667,7 @@ async function check() {
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
     page.on('console', (m) => m.type() === 'error' && !noisy(m.text()) && errors.push(`console: ${m.text().slice(0, 300)}`));
-    const url = `${base}/${a.quality ? `?quality=${a.quality}` : ''}${a.route}`;
+    const url = `${base}/?universe=on${a.quality ? `&quality=${a.quality}` : ''}${a.route}`;
     console.log(`${url} in ${exe.split(/[\\/]/).pop()}, ${a.gpu ? 'on the graphics chip' : 'in software'}`);
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 120000 });
 

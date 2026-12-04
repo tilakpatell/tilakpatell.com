@@ -309,7 +309,7 @@ const phoneUp = () => {
 async function phoneArrival({ freshPage, record, waitOn, fail, base, quality, evidence, words }) {
   const p = await freshPage({}, PHONE);
   try {
-    await p.goto(`${base}/?quality=${quality}#/universe`, LOAD);
+    await p.goto(`${base}/?universe=on&quality=${quality}#/universe`, LOAD);
     const said = (await waitOn(p, shown, null, UP)) ? await lineSeen(p, { ...words, waitOn }) : { line: null, problems: ['the canvas was never shown'] };
     for (const why of said.problems) fail(`start: on a phone, the line: ${why}`);
     if (!(await waitOn(p, phoneUp, null, UP))) return fail('start: on a phone, the map never came up');
