@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { crossingStart } from './timing';
 import { T, clampStart, darkAt, flashAt, holdStart, jumpStarted } from '../hyperspace3d/timeline';
 
 // A jump drawn over the whole page by a fragment shader, on the jump to
@@ -10,6 +11,7 @@ import { T, clampStart, darkAt, flashAt, holdStart, jumpStarted } from '../hyper
 // `onDone` at T.end. A held jump (holdJump: the galaxy building its next
 // system) waits in its middle, as the site's does.
 //
+// Omit `frag` to draw directly on the 2D canvas over a running 3D scene.
 // `frag` is the shader. It gets `res` (the canvas in pixels), `t` (seconds
 // along the timeline), `clock` (seconds of real time, running on through a
 // hold, for anything that moves), `flash` and `dark` (the timeline's), and
@@ -82,9 +84,11 @@ export default function JumpCanvas({ frag, uniforms, fallback, onPeak, onDone, f
     const W = window.innerWidth;
     const H = window.innerHeight;
     const view = { W, H, aspect: W / H };
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-    const w = Math.round(W * dpr);
-    const h = Math.round(H * dpr);
+    // The in-flight effect is broad bands of colour. Bound its backing
+    // surface on Retina and wide screens while the flight scene is drawing.
+    const dpr = Math.min(window.devicePixelRatio || 1, frag ? 1.5 : Math.min(1, 960 / Math.max(W, H)));
+    const w = Math.max(1, Math.round(W * dpr));
+    const h = Math.max(1, Math.round(H * dpr));
     const make = () => {
       const c = document.createElement('canvas');
       c.width = w;
@@ -94,11 +98,13 @@ export default function JumpCanvas({ frag, uniforms, fallback, onPeak, onDone, f
       return c;
     };
     let canvas = make();
-    let gl = startGL(canvas, frag, Object.keys(cbs.current.uniforms?.(0, 0, view) ?? {}));
+    let gl = frag && startGL(canvas, frag, Object.keys(cbs.current.uniforms?.(0, 0, view) ?? {}));
     let ctx = null;
     if (!gl) {
-      canvas.remove();
-      canvas = make();
+      if (frag) {
+        canvas.remove();
+        canvas = make();
+      }
       ctx = canvas.getContext('2d');
       ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
@@ -114,15 +120,14 @@ export default function JumpCanvas({ frag, uniforms, fallback, onPeak, onDone, f
       finished = true;
       cbs.current.onDone?.();
     };
-    // timed from the first frame actually drawn, so a slow start skips
-    // nothing, and a stall moves it on 50 ms only, so it pauses rather than
-    // skip its middle (timeline.js's clampStart)
-    let start = 0;
+    // Both clocks start on the first drawn frame. A standalone jump can
+    // linger after a stall; the flight crosses in real time under its flash.
+    let start = null;
     let t0 = 0;
     let last = 0;
     let raf = 0;
     const frame = (now) => {
-      if (start) start = clampStart(start, last, now);
+      if (start !== null) start = from ? crossingStart(start, now, peaked) : clampStart(start, last, now);
       else {
         t0 = now;
         start = now - from;

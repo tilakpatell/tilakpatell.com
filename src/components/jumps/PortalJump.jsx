@@ -3,6 +3,7 @@ import { T } from '../hyperspace3d/timeline';
 import { SWIRL_GLSL } from '../rickmorty/swirl';
 import JumpCanvas from './JumpCanvas';
 import { portalAt } from './timing';
+import tunnelUrl from './portal-tunnel.webp?inline';
 
 // Rick's way across the map: a portal, not a jump to lightspeed. On the jump
 // to lightspeed's timeline (hyperspace3d/timeline.js), so the universe map
@@ -93,14 +94,49 @@ void main() {
   gl_FragColor = col;
 }`;
 
-// The 2D version: the same oval in flat greens where there's no WebGL
+// A 512 px bake of vortex() with its streaks off. It comes with the
+// preloaded jump chunk, so the first crossing needs no texture request.
+const tunnel = typeof Image === 'function' ? new Image() : null;
+if (tunnel) tunnel.src = tunnelUrl;
+
+function drawTunnel(ctx, radius, clock, seed) {
+  ctx.rotate(clock * 0.8 + seed);
+  ctx.scale(radius, radius);
+  ctx.drawImage(tunnel, -1, -1, 2, 2);
+  // Lights travel from the eye towards the camera along the painted walls.
+  // Perspective lengthens and widens each trail as it approaches.
+  ctx.strokeStyle = 'rgba(230,255,178,0.85)';
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 20; i++) {
+    const travel = (clock * 0.65 + i / 20) % 1;
+    const near = 0.04 / (1 - 0.97 * travel);
+    const far = 0.04 / (1.05 - 0.97 * travel);
+    const angle = i * 2.4 + 0.3 / near;
+    ctx.lineWidth = 0.001 + 0.009 * near;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(angle + 0.04) * far, Math.sin(angle + 0.04) * far);
+    ctx.lineTo(Math.cos(angle) * near, Math.sin(angle) * near);
+    ctx.stroke();
+  }
+}
+
+// The scene has drawn the opening in 3D. This oval finishes the approach
+// and the painted tunnel turns inside it. It also serves without WebGL.
 function fallback(ctx, t, clock, { W, H }, u) {
   const cx = W / 2;
   const cy = H / 2;
   ctx.fillStyle = `rgba(0,0,0,${0.6 * u.dark})`;
   ctx.fillRect(0, 0, W, H);
   const r = u.grow * u.open * H;
-  if (r > 0.5) {
+  if (u.inside && r > 0.5 && tunnel?.complete && tunnel.naturalWidth) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r * 0.82, r, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.translate(cx, cy);
+    drawTunnel(ctx, Math.min(r, Math.hypot(W, H) / 2), clock, u.seed);
+    ctx.restore();
+  } else if (r > 0.5) {
     const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
     if (u.inside > 0) {
       g.addColorStop(0, 'rgb(230,242,92)');
@@ -185,5 +221,7 @@ export default function PortalJump({ onPeak, onDone, sound = false, from = 0 }) 
     };
   }, [sound, from]);
 
-  return <JumpCanvas frag={FRAG} uniforms={uniforms} fallback={fallback} onPeak={onPeak} onDone={onDone} from={from} />;
+  // The flight scene already drew the goo in 3D. Its tunnel uses the 2D
+  // canvas so a crossing never creates or links a second WebGL context.
+  return <JumpCanvas frag={from ? null : FRAG} uniforms={uniforms} fallback={fallback} onPeak={onPeak} onDone={onDone} from={from} />;
 }

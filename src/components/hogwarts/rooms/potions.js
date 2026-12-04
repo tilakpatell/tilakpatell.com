@@ -73,6 +73,7 @@ export default commonRoom({
     { kind: 'box', at: [0, -8.8], w: 2.6, d: 1.0, turn: 0 },
     { kind: 'box', at: [-W + 0.9, 8.6], w: 1.4, d: 2.2, turn: 0 },
   ],
+  staircaseDoor: [0, 0, L - 0.1],
   spawn: { at: [0, 0, L - 1.4], yaw: 0 },
   places: [{ id: 'potions', name: 'The Potions dungeon', at: [0, 0], r: 10 }],
   light: { tone: 0.5, hemi: [0x9ab8a8, 0x1a1c14, 0.95], points: [[0, 3.0, -8.4, 0xffb070, 9], [-4.4, 2.0, 1, 0xff8a40, 8], [4.4, 2.0, 6, 0xff8a40, 8], [0, 3.6, 4, 0x6ad89a, 6]] },

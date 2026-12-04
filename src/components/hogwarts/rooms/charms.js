@@ -60,6 +60,7 @@ export default commonRoom({
     ...SIDES.map((x) => ({ kind: 'box', at: [x, -1.0], w: 5.4, d: 1.5, turn: 0 })),
     { kind: 'box', at: [0, -6.4], w: 3.2, d: 1.2, turn: 0 },
   ],
+  staircaseDoor: [0, 1.44, L - 0.1],
   spawn: { at: [0, 1.44, L - 1.2], yaw: 0 },
   places: [{ id: 'charms', name: 'The Charms classroom', at: [0, 0], r: 9 }],
   light: { hemi: [0xfff0d8, 0x40362a, 1.15], points: [[0, 4, -5, 0xfff0d8, 7], [-4, 4, 2, 0xffe8c8, 5], [4, 4, 2, 0xffe8c8, 5]] },

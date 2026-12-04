@@ -263,7 +263,7 @@ const AS_SET = [
     body: { look: 'endor', r: 30 },
     parent: { look: 'endor-giant', r: 260, at: [-1350, 240, -1650] },
     moons: [],
-    suns: [{ dir: [0.68, 0.36, 0.64], color: '#fff4e2', size: 0.95 }],
+    suns: [{ dir: [0.68, 0.36, 0.64], color: '#fff4e2', size: 0.95 }, { dir: [0.6, 0.44, 0.67], color: '#ffd6a8', size: 0.62 }],
     pieces: [
       // (flown into once its shield is down: aboard, at the dock where Vader’s shuttle sets down)
       { type: 'station', kind: 'deathstar2', at: [150, 46, -190], size: 140, spin: 0.004, shield: true, board: '/deathstar/inside?station=ds2&side=rebel&at=dock' },
@@ -330,7 +330,7 @@ const AS_SET = [
     body: { look: 'yavin4', r: 26 },
     parent: { look: 'yavin', r: 240, at: [1250, -150, 1500] },
     moons: [],
-    suns: [{ dir: [-0.42, 0.42, -0.8], color: '#fff2dc', size: 0.95 }],
+    suns: [{ dir: [-0.42, 0.42, -0.8], color: '#ffd8a8', size: 0.95 }],
     pieces: [
       { type: 'deathstar', at: [170, 26, 150], r: 34, trench: true, board: '/deathstar' },
       { type: 'stream', kinds: ['xwing', 'ywing'], from: [0, 0, 0], to: [170, 26, 150], size: 0.28, every: 1.6 },
@@ -453,7 +453,7 @@ const AS_SET = [
     accent: '#a8c48a',
     body: { look: 'dagobah', r: 28 },
     moons: [],
-    suns: [{ dir: [0.2, 0.5, 0.84], color: '#f4f0dc', size: 0.85 }],
+    suns: [{ dir: [0.2, 0.5, 0.84], color: '#eef0f6', size: 0.8 }],
     pieces: [],
     faction: null,
     traffic: [],
@@ -532,7 +532,7 @@ const AS_SET = [
       { look: 'moon-grey', r: 3, orbit: 110, speed: 0.01, tilt: 0.1, phase: 0.8 },
       { look: 'moon-dust', r: 2, orbit: 140, speed: 0.007, tilt: -0.14, phase: 3.9 },
     ],
-    suns: [{ dir: [0.74, 0.3, 0.6], color: '#fff3e0', size: 1 }],
+    suns: [{ dir: [0.74, 0.3, 0.6], color: '#d8e4ff', size: 0.88 }],
     pieces: [
       { type: 'lanes', count: 520, radius: 49, size: 0.12 },
       {
@@ -593,7 +593,7 @@ const AS_SET = [
       { look: 'moon-grey', r: 2.6, orbit: 90, speed: 0.01, tilt: 0.2, phase: 1.6 },
       { look: 'moon-dust', r: 2, orbit: 118, speed: 0.007, tilt: -0.1, phase: 4.2 },
     ],
-    suns: [{ dir: [-0.5, 0.36, 0.79], color: '#fff6e6', size: 1 }],
+    suns: [{ dir: [-0.5, 0.36, 0.79], color: '#fff2d6', size: 1 }],
     pieces: [
       {
         type: 'fleet',
@@ -812,8 +812,8 @@ const AS_SET = [
     name: 'Nevarro',
     region: 'Outer Rim Territories',
     sector: 'Dalicron sector',
-    grid: 'J-19',
-    pos: [9.4, 18.98],
+    grid: 'K-20',
+    pos: [10.2, 19.6],
     films: ['mando'],
     moment: { film: 'mando', title: 'The Siege of Nevarro', text: 'The Razor Crest climbs out of the lava canyons with a TIE fighter on its tail, and Mando turns to take it on, while more TIEs circle the old Imperial base.' },
     about: 'A volcanic world of black lava flats and ash, where the Bounty Hunters’ Guild paid out and the Mandalorians kept their covert under the city; Moff Gideon’s TIEs came here for the Child, and Greef Karga made it a city worth living in.',
@@ -851,8 +851,8 @@ const AS_SET = [
     name: 'Mandalore',
     region: 'Outer Rim Territories',
     sector: 'Mandalore sector',
-    grid: null,
-    pos: [14.6, 5.2],
+    grid: 'O-7',
+    pos: [14.55, 6.35],
     films: ['mando'],
     moment: { film: 'mando', title: 'The Return', text: 'The Mandalorians come home: Bo-Katan’s Gauntlets and their fighters drop through the poisoned clouds on Moff Gideon’s TIEs, to take back their world.' },
     about: 'The Mandalorians’ homeworld, glassed by the Empire in the Great Purge: a poisoned crust of fused glass over the broken dome of Sundari, the Living Waters still running in the mines beneath, and Moff Gideon’s base hidden under it all.',
@@ -869,7 +869,7 @@ const AS_SET = [
       { look: 'moon-grey', r: 3, orbit: 96, speed: 0.009, tilt: 0.16, phase: 0.9 },
       { look: 'moon-dust', r: 2, orbit: 128, speed: 0.006, tilt: -0.22, phase: 3.6 },
     ],
-    suns: [{ dir: [0.55, 0.32, -0.77], color: '#fff0dc', size: 1 }],
+    suns: [{ dir: [0.55, 0.32, -0.77], color: '#fff0cc', size: 1 }],
     pieces: [
       {
         type: 'battle',
@@ -947,9 +947,9 @@ const AS_SET = [
     id: 'sorgan',
     name: 'Sorgan',
     region: 'Outer Rim Territories',
-    sector: null,
-    grid: null,
-    pos: [5.1, 13.4],
+    sector: 'Karthakk sector',
+    grid: 'Q-17',
+    pos: [16.4, 16.55],
     films: ['mando'],
     moment: { film: 'mando', title: 'Sanctuary', text: 'Mando sets the Razor Crest down in the forest to lie low with the Child, and stays to teach a krill-farming village to fight off raiders and their AT-ST.' },
     about: 'A quiet forest world of meadows, ponds and wetlands, about as far out of the way as a hunted man can get: a village farming krill in its ponds, Klatooinian raiders in the woods, and Cara Dune in early retirement.',
@@ -1013,7 +1013,7 @@ const AS_SET = [
     accent: '#c7e86a',
     body: { look: 'felucia', r: 30 },
     moons: [{ look: 'moon-dust', r: 2, orbit: 90, speed: 0.009, tilt: 0.15, phase: 2.1 }],
-    suns: [{ dir: [0.3, 0.45, 0.84], color: '#fff2d8', size: 1 }],
+    suns: [{ dir: [0.3, 0.45, 0.84], color: '#fff0c8', size: 1 }],
     pieces: [],
     faction: null,
     traffic: ['freighter'],
@@ -1049,7 +1049,7 @@ const AS_SET = [
     accent: '#e8d8a0',
     body: { look: 'kessel', r: 26 },
     moons: [],
-    suns: [{ dir: [-0.5, 0.4, 0.77], color: '#fff0d0', size: 0.9 }],
+    suns: [{ dir: [-0.5, 0.4, 0.77], color: '#c6d6ff', size: 1.15 }],
     pieces: [],
     faction: 'empire',
     traffic: ['freighter', 'shuttle'],
@@ -1070,10 +1070,8 @@ const AS_SET = [
     name: 'Sullust',
     region: 'Outer Rim Territories',
     sector: 'Brema sector',
-    // (the atlas puts it at M-17; the map's regions bulge south, so that square
-    // lies in the site's Mid Rim, and the south is crowded: it stands south-east of Dagobah instead)
-    grid: null,
-    pos: [15.5, 19.6],
+    grid: 'M-17',
+    pos: [12.55, 16.45],
     films: ['rotj', 'bf2017'],
     moment: { film: 'rotj', title: 'The fleet gathers', text: 'The Rebel fleet masses off Sullust before the jump to Endor; on the surface, the Empire’s factories keep smoking.' },
     about: 'A volcanic world of black rock and sulphur, its cities and factories cut into the lava tubes, where the Sullustans build ships and the Rebel fleet gathered before Endor.',
@@ -1107,10 +1105,11 @@ const AS_SET = [
   {
     id: 'pillio',
     name: 'Pillio',
-    region: 'Outer Rim Territories',
-    sector: 'Jinata sector',
-    grid: null,
-    pos: [17.2, 18.1],
+    system: 'Jinata',
+    region: 'Core Worlds',
+    sector: null,
+    grid: 'L-9',
+    pos: [11.88, 8.2],
     films: ['bf2017'],
     moment: { film: 'bf2017', title: 'A call from the Force', text: 'Luke Skywalker follows a call in the Force to a world of cliffs and sea, and finds Del Meeko of Inferno Squad trapped in a cave below the Emperor’s observatory.' },
     about: 'An ocean world of cliffs, coral and sea spray, far out in the Jinata sector, where the Emperor hid an observatory full of his treasures and Luke Skywalker came looking for it after Endor.',
@@ -1144,10 +1143,11 @@ const AS_SET = [
   {
     id: 'vardos',
     name: 'Vardos',
-    region: 'Outer Rim Territories',
-    sector: 'Jinata sector',
-    grid: null,
-    pos: [17.4, 19.4],
+    system: 'Jinata',
+    region: 'Core Worlds',
+    sector: null,
+    grid: 'L-9',
+    pos: [11.2, 8.82],
     films: ['bf2017'],
     moment: { film: 'bf2017', title: 'Operation Cinder', text: 'The satellites rise over Kestro and the storms come down; Iden Versio chooses the people of her own world over the Emperor’s last order.' },
     about: 'The Empire’s model world: a grey-green planet of terraced cities and clean streets, where Iden Versio grew up, and the first the Emperor’s Operation Cinder burned.',
@@ -1162,7 +1162,7 @@ const AS_SET = [
     accent: '#a8c8e0',
     body: { look: 'vardos', r: 30 },
     moons: [{ look: 'moon-grey', r: 2.4, orbit: 92, speed: 0.008, tilt: 0.2, phase: 3 }],
-    suns: [{ dir: [0.2, 0.4, 0.9], color: '#f4f4f0', size: 0.95 }],
+    suns: [{ dir: [0.2, 0.4, 0.9], color: '#fff6e8', size: 1 }],
     pieces: [],
     faction: 'empire',
     traffic: ['shuttle', 'tie'],
@@ -1183,8 +1183,8 @@ const AS_SET = [
     name: 'Fondor',
     region: 'Colonies',
     sector: 'Tapani sector',
-    grid: null,
-    pos: [14.4, 11],
+    grid: 'L-13',
+    pos: [11.55, 12.45],
     films: ['bf2017'],
     moment: { film: 'bf2017', title: 'The Dauntless', text: 'Rebel ships jump into Fondor space while Inferno Squad collects the satellites for Operation Cinder, and Iden Versio has to free the Star Destroyer Dauntless from its dock.' },
     about: 'A Colonies world of factories and orbital shipyards, where the Empire’s Star Destroyers are laid down in dry docks that ring the planet, and Inferno Squad fought over them after Endor.',
@@ -1235,8 +1235,13 @@ for (const s of SYSTEMS)
     ];
 
 const BY_ID = new Map(SYSTEMS.map((s) => [s.id, s]));
-export const systemById = (id) => BY_ID.get(id) ?? null;
-export const parseSystem = (raw) => (typeof raw === 'string' && BY_ID.has(raw) ? raw : null);
+// (the uncharted systems, wilds.js's, which hands its lookup in as it loads: it imports this file, so this can't import it)
+let wildLookup = null;
+export const setWildLookup = (fn) => {
+  wildLookup = fn;
+};
+export const systemById = (id) => BY_ID.get(id) ?? wildLookup?.(id) ?? null;
+export const parseSystem = (raw) => (typeof raw === 'string' && (BY_ID.has(raw) || wildLookup?.(raw)) ? raw : null);
 
 // the era a system is shown at (its moment's), and every era it's in
 export const eraOf = (s) => FILMS[s.moment.film].era;
@@ -1290,39 +1295,40 @@ export function bearing(from, to) {
   return [dx / l, 0, dz / l];
 }
 // How far above or below the galaxy's plane each system sits, in grid
-// squares: the disc's thickness, stretched a little, and the heights picked
-// so that from every system no two others' stars sit closer than about two
-// and a third degrees in its sky (systems.test.js), so pointing at one is
-// pointing at that one. (Picked again, all together, when the charted
-// worlds came: twice the systems, and a search over every height at once.)
+// squares: the disc's thickness, stretched (up to about one and a half), and
+// the heights picked so that from every system no two others' stars sit
+// closer than about two and a third degrees in its sky (systems.test.js), so
+// pointing at one is pointing at that one. (Picked again, all together, when
+// the worlds were set in the official map's squares: its core is crowded,
+// and from the rim the Core Worlds line up, so the disc's a little thicker.)
 const LIFT = {
-  tatooine: 0.98,
-  hoth: -0.84,
-  endor: -0.98,
-  yavin: 0.98,
-  alderaan: 0.98,
-  bespin: -0.37,
-  dagobah: -0.58,
-  mustafar: 0.75,
-  coruscant: -0.98,
-  naboo: -0.98,
-  kashyyyk: -0.8,
-  kamino: 0.33,
-  geonosis: -0.66,
-  scarif: 0.57,
-  nevarro: 0.8,
-  mandalore: -0.31,
-  lothal: 0.16,
-  sorgan: 0.93,
-  felucia: 0.98,
-  kessel: -0.43,
-  sullust: 0.98,
-  pillio: 0.36,
-  vardos: -0.39,
-  fondor: -0.98,
+  tatooine: 1.4,
+  hoth: -1.05,
+  endor: -1.06,
+  yavin: 1.39,
+  alderaan: 1.4,
+  bespin: -0.59,
+  dagobah: -0.73,
+  mustafar: -0.35,
+  coruscant: -1.29,
+  naboo: -1.2,
+  kashyyyk: -1.18,
+  kamino: 0.64,
+  geonosis: -0.96,
+  scarif: 0.53,
+  nevarro: 0.18,
+  mandalore: -0.9,
+  lothal: -0.07,
+  sorgan: 1.3,
+  felucia: 0.73,
+  kessel: -0.67,
+  sullust: 1.4,
+  pillio: -0.76,
+  vardos: -0.59,
+  fondor: -1.4,
   ...CHARTED_LIFT,
 };
-export const liftOf = (s) => LIFT[s.id] ?? 0;
+export const liftOf = (s) => LIFT[s.id] ?? s.lift ?? 0; // (an uncharted system's its own: wilds.js)
 
 // The way to another system in 3D, out of the plane as much as their
 // heights say: where its star is in your sky, and the way you jump to it.

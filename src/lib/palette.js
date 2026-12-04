@@ -29,6 +29,14 @@ export const openSettings = (opts) => {
   window.dispatchEvent(at ? new CustomEvent('tp:settings', { detail: { at } }) : new Event('tp:settings'));
 };
 
+// The shell offers the request to the active gameplay menu. dispatchEvent
+// returns after its listeners finish, including a menu mounted after the shell.
+export function settingsForDialog(detail) {
+  const request = { at: typeof detail?.at === 'string' ? detail.at : null };
+  const unclaimed = window.dispatchEvent(new CustomEvent('tp:menu-settings', { detail: request, cancelable: true }));
+  return unclaimed ? request : null;
+}
+
 // Opens the party dialog (universe/online/PartyHost.jsx, always up inside
 // OnlineProvider) from anywhere: the online corner's Party, a world's players
 // chip, ⌘K's "Party", or on a tab ({ tab: 'quick' }: ⌘K's "Quick chat"). A

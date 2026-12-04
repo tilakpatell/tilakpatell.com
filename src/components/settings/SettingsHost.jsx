@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import ErrorBoundary from '../ErrorBoundary';
+import { settingsForDialog } from '../../lib/palette';
 import { applyMotion, read } from './settings.js';
 
 // Always in the shell: puts the kept motion setting on the page, and opens
@@ -18,7 +19,7 @@ export default function SettingsHost() {
   const close = useCallback(() => setOpen(null), []);
   useEffect(() => {
     applyMotion(read().motion);
-    const onOpen = (e) => setOpen({ at: typeof e.detail?.at === 'string' ? e.detail.at : null });
+    const onOpen = (e) => setOpen(settingsForDialog(e.detail));
     window.addEventListener('tp:settings', onOpen);
     return () => window.removeEventListener('tp:settings', onOpen);
   }, []);

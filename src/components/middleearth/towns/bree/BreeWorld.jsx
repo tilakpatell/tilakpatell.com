@@ -64,7 +64,7 @@ export default function BreeWorld({ onLeave }) {
     const d = local.get(SIDE_DONE, []);
     return Array.isArray(d) && d.includes(SIDE.id);
   });
-  const [gl, setGl] = useState('loading'); // loading | on | failed | lost
+  const [failure, setFailure] = useState(null);
   const { unlock } = useAchievements();
   // the song, sung: on the side, with its own seal but none on the map
   const winSide = useCallback(() => {
@@ -84,17 +84,19 @@ export default function BreeWorld({ onLeave }) {
     },
     [unlock],
   );
-  const world = three.on && gl !== 'failed' && gl !== 'lost';
+  const world = three.on && !failure;
   return (
     <section className="shire-world bree-world" aria-labelledby="bree-title" data-mode={world ? '3d' : 'cards'}>
-      {world ? <World prog={prog} done={done} complete={complete} side={side} winSide={winSide} gl={gl} setGl={setGl} onLeave={onLeave} /> : <Cards prog={prog} side={side} three={three} gl={gl} retry={() => setGl('loading')} />}
+      {world ? <World prog={prog} done={done} complete={complete} side={side} winSide={winSide} onFailure={setFailure} onLeave={onLeave} /> : <Cards prog={prog} side={side} three={three} failure={failure} retry={() => setFailure(null)} />}
     </section>
   );
 }
 
-function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
+function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
+  const [picture, setPicture] = useState('loading');
+  const shown = picture === 'on';
   // other travellers online in Bree, as ghosts (../useTravellers)
-  const trav = useTravellers('bree', gl === 'on');
+  const trav = useTravellers('bree', shown);
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const [box, inView] = useInView({ rootMargin: '0px', threshold: 0.3 });
   const canvas = useRef(null);
@@ -147,6 +149,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
   // the world: made once
   useEffect(() => {
     let dead = false;
+    let cancelPresentation;
     const fit = () => {
       const c = canvas.current;
       if (!c || !api.current) return;
@@ -158,7 +161,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       .then((m) => engine().then(() => m))
       .then(({ createBreeWorld }) => {
         if (dead || !canvas.current) return null;
-        return createBreeWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
+        return createBreeWorld(canvas.current, { onLost: () => !dead && onFailure('lost') });
       })
       .then((a) => {
         if (!a) return;
@@ -169,17 +172,22 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         api.current = a;
         if (import.meta.env.DEV) window.__BREE__ = { api: a, sim: sim.current, complete }; // for the QA scripts
         fit();
-        setGl('on');
+        cancelPresentation = a.whenPresented(
+          () => !dead && setPicture('on'),
+          () => !dead && onFailure('failed'),
+        );
+        setPicture('drawing');
       })
       .catch((e) => {
         if (import.meta.env.DEV) console.error(e);
-        if (!dead) setGl('failed');
+        if (!dead) onFailure('failed');
       });
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
     if (canvas.current) ro?.observe(canvas.current);
     const s = sim.current;
     return () => {
       dead = true;
+      cancelPresentation?.();
       ro?.disconnect();
       // out of the inn (or wherever a scene was), on to the forecourt
       const at = s.mode === 'inside' ? INN_DOOR : s.h;
@@ -191,9 +199,9 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       api.current?.dispose();
       api.current = null;
     };
-  }, [setGl, complete]);
+  }, [onFailure, complete]);
 
-  const live = gl === 'on' && inView;
+  const live = shown && inView;
 
   // the weather, while the town's on screen
   useEffect(() => {
@@ -528,7 +536,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     s.t += dt;
     const k = s.keys;
     const held = (name) => k.has(name);
-    const pad = readPad();
+    const pad = live ? readPad() : null;
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = pad ?? {};
@@ -729,7 +737,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       if (import.meta.env.DEV) console.error(err);
       a.dispose();
       api.current = null;
-      setGl('failed');
+      onFailure('failed');
       return;
     }
 
@@ -748,11 +756,12 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     }
     if (++s.frame % 4 === 0) drawMap(map.current, { scale: MAP_SCALE, h: s.h, markers, night: night, base: drawTown(p) });
     if (s.frame % 120 === 0 && s.mode === 'walk') local.set(AT, { x: s.h.x, z: s.h.z, face: s.h.face });
-  }, live, { canvas });
+  }, picture !== 'loading' && inView, { canvas });
 
   // the world's own pointer: drag to look round
   const drag = useRef(null);
   const onPointer = (e) => {
+    if (!shown) return;
     const s = sim.current;
     if (e.type === 'pointerdown') {
       audioContext();
@@ -785,7 +794,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
   };
 
   const here = hud.near ? PROMPT[hud.near] : null;
-  const mode = hud.mode;
+  const mode = shown ? hud.mode : null;
   const walking = mode === 'walk';
   const inside = mode === 'inside';
   const convo = hud.talking ? CONVOS[hud.talking] : null;
@@ -794,8 +803,8 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
   const pourK = hud.pour ? Math.min(1, hud.pour.level + hud.pour.head) : 0;
   return (
     <div ref={box} className="shire-stage bree-stage" data-touch={touch || undefined} data-mode={mode} data-beat={inside ? hud.beat : undefined} data-wearing={hud.wearing || undefined} data-sky={prog.sky}>
-      <canvas ref={canvas} className="shire-canvas" data-on={gl === 'on' || undefined} aria-label="Bree in 3D: the West Gate in the rain, tall houses down the high street, the Prancing Pony, and Frodo in the mud" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
-      {gl === 'loading' && <p className="shire-loading">Walking into Bree…</p>}
+      <canvas ref={canvas} className="shire-canvas" data-on={shown || undefined} aria-label="Bree in 3D: the West Gate in the rain, tall houses down the high street, the Prancing Pony, and Frodo in the mud" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
+      {!shown && <p className="shire-loading">Walking into Bree…</p>}
 
       {walking && (
         <div className="shire-hud shire-hud-top">
@@ -847,7 +856,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         </div>
       )}
 
-      {gl === 'on' && walking && !hud.moved && !here && <p className="shire-hint">{touch ? 'Drag the stick to walk, push it all the way to run. Swipe the view to look round.' : 'W A S D or the arrows to walk, Shift to run. Drag to look round. E to do things, M for the list.'}<GuideCue touch={touch} /></p>}
+      {walking && !hud.moved && !here && <p className="shire-hint">{touch ? 'Drag the stick to walk, push it all the way to run. Swipe the view to look round.' : 'W A S D or the arrows to walk, Shift to run. Drag to look round. E to do things, M for the list.'}<GuideCue touch={touch} /></p>}
 
       {node && (mode === 'talk' || inside) && <Convo title={hud.talking === 'gate' ? 'At the West Gate' : 'In the Prancing Pony'} name={SPEAKERS[node.who] ?? ''} node={node} touch={touch} onPick={(i) => talkOnward(i)} onNext={() => talkOnward()} />}
 
@@ -1086,7 +1095,7 @@ function drawLanes(c, song, t, flash) {
 }
 
 // Without 3D: the scenes, as cards.
-function Cards({ prog, side, three, gl, retry }) {
+function Cards({ prog, side, three, failure, retry }) {
   return (
     <div className="shell shire-cards-wrap">
       <h1 id="bree-title" className="title">
@@ -1095,7 +1104,7 @@ function Cards({ prog, side, three, gl, retry }) {
       <p className="lead mt-4 max-w-[60ch]">A wet night at the Prancing Pony, in a Bree you can walk about in 3D. {prog.objective}</p>
       {three.can && (
         <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
-          {gl === 'lost' ? 'The graphics chip reset, so here’s Bree as cards.' : gl === 'failed' ? 'The 3D Bree couldn’t start here, so here it is as cards.' : three.held ? 'The 3D Bree isn’t loaded yet, so here it is as cards.' : '3D is switched off, so here’s Bree as cards.'}
+          {failure === 'lost' ? 'The graphics chip reset, so here’s Bree as cards.' : failure === 'failed' ? 'The 3D Bree couldn’t start here, so here it is as cards.' : three.held ? 'The 3D Bree isn’t loaded yet, so here it is as cards.' : '3D is switched off, so here’s Bree as cards.'}
           <button
             type="button"
             className="btn btn-ghost btn-sm"

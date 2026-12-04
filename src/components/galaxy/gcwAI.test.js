@@ -78,9 +78,14 @@ describe('supply lines', () => {
     expect(GCW.stronghold).toBe(2);
     expect([...supplied(owner, 'rebel', 'yavin')].sort()).toEqual(['hoth', 'kamino', 'kashyyyk', 'naboo', 'yavin']);
     expect([...supplied({ ...owner, naboo: 'empire' }, 'rebel', 'yavin')].sort()).toEqual(['hoth', 'kashyyyk', 'yavin']);
-    // (the Empire holds the rest, all in supply but Bespin, Mustafar and Nevarro, that only Hoth joined to it)
+    // (the Empire holds the rest, all in supply: the western pocket, Endor,
+    // Bespin, Mustafar and Nevarro, that only Hoth joins to the rest, is
+    // Endor's to supply, a stronghold. Lose Endor too and the other three are cut off)
     const empire = supplied(owner, 'empire', 'coruscant');
-    expect(WAR_SYSTEMS.filter((id) => owner[id] === 'empire' && !empire.has(id)).sort()).toEqual(['bespin', 'mustafar', 'nevarro']);
+    expect(WAR_SYSTEMS.filter((id) => owner[id] === 'empire' && !empire.has(id))).toEqual([]);
+    const pocket = { ...owner, endor: 'rebel' };
+    const left = supplied(pocket, 'empire', 'coruscant');
+    expect(WAR_SYSTEMS.filter((id) => pocket[id] === 'empire' && !left.has(id)).sort()).toEqual(['bespin', 'mustafar', 'nevarro']);
   });
   it('never cut off the Hutts: their smugglers run through anyone’s space', () => {
     expect(supplied(owner, 'hutt', 'tatooine').size).toBe(0);
@@ -166,7 +171,7 @@ describe('picking a target', () => {
     const owner = map('rebel', { coruscant: 'empire', naboo: 'empire', geonosis: 'empire' });
     const control = { ...whole(), coruscant: 0.5 };
     expect(originOf(owner, control, 'tatooine', 'empire')).toBe('geonosis');
-    expect(originOf(owner, { ...control, geonosis: 0.4 }, 'tatooine', 'empire')).toBe('naboo');
+    expect(originOf(owner, { ...control, geonosis: 0.4 }, 'tatooine', 'empire')).toBe('coruscant');
     for (const id of ['tatooine', 'kashyyyk']) {
       const from = originOf(owner, control, id, 'empire');
       expect(NEIGHBOURS[id]).toContain(from);
@@ -237,7 +242,7 @@ describe('the liberator’s fronts and orders', () => {
     expect(orderOver({ sys: 'coruscant', verb: 'liberate' }, s)).toBe(false);
     expect(orderOver({ sys: 'coruscant', verb: 'liberate' }, { ...s, owner: { ...owner, coruscant: 'rebel' } })).toBe(true);
     // (nowhere near the liberator any more)
-    expect(orderOver({ sys: 'geonosis', verb: 'liberate' }, s)).toBe(true);
+    expect(orderOver({ sys: 'nevarro', verb: 'liberate' }, s)).toBe(true);
     // (someone else is attacking it: it's no front of the liberator's while that's on)
     expect(orderOver({ sys: 'coruscant', verb: 'liberate' }, { ...s, attacks: [{ sys: 'coruscant', by: 'hutt' }] })).toBe(true);
     expect(orderOver({ sys: 'hoth', verb: 'take' }, s)).toBe(false);

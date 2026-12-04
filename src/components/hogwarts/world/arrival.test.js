@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BLEND, CUTS, SETS } from './arrival';
+import * as THREE from 'three';
+import { createRoomHost } from '../rooms/host';
+import { BLEND, CUTS, SETS, createArrival } from './arrival';
 import { routeOf, shotFor } from './arrival/shots';
 import { BEATS } from '../rules/arrival';
 import { ANCHORS_C } from '../module';
@@ -24,4 +26,47 @@ describe('the arrival’s cuts', () => {
       expect(turn, `${BEATS[i - 1].id} → ${next}`).toBeLessThan(EASE_TURN);
     }
   });
+});
+
+it('returns the outdoor scene after a first-year leaves the Sorting feast', async () => {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera();
+  const grounds = new THREE.Group();
+  const distantCut = new THREE.Group();
+  distantCut.visible = false;
+  const lake = [grounds, distantCut];
+  scene.add(...lake);
+  const under = [];
+  const rooms = createRoomHost({
+    scene,
+    camera,
+    outside: under,
+    load: async () => ({ build: () => ({ group: new THREE.Group(), spawn: { at: [0, 0, 0], yaw: 0 } }) }),
+  });
+  // The world hands the room host only the outdoor objects currently on screen.
+  const enter = rooms.enter;
+  rooms.enter = (...args) => {
+    under.splice(0, under.length, ...lake.filter((o) => o.visible));
+    return enter(...args);
+  };
+  const arrival = createArrival({ scene, camera, rooms, lake, tier: 'low' });
+  try {
+    arrival.start();
+    for (let elapsed = 0; elapsed < 240 && arrival.active; elapsed += 0.25) {
+      arrival.step(0.25);
+      await Promise.resolve();
+    }
+    expect(arrival.active).toBe(false);
+    expect(arrival.save.house).toBeTruthy();
+    expect(arrival.save.arrived).toBe(1);
+    expect(rooms.id).toBe('greatHall');
+    expect(rooms.walker).toBeTruthy();
+    expect(grounds.visible).toBe(false);
+    rooms.leave();
+    expect(grounds.visible).toBe(true);
+    expect(distantCut.visible).toBe(false);
+  } finally {
+    arrival.dispose();
+    rooms.dispose();
+  }
 });

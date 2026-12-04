@@ -4,7 +4,7 @@
 // and the long lines of super speed (./speedLines.js), one group the
 // caller adds to its camera. The post's rush, aberration and grain and the
 // lens take the same look in the scene, which knows where its ship is on
-// the canvas; the burst as a boost lights is ./boostBurst.js's, on the ship.
+// the canvas.
 //
 // createSpeedFx({ small, rand }) → { group (the camera's child), streaks,
 //   lines, setTint(colour), update(dt, look, { shown }), busy, dispose() }
@@ -19,8 +19,6 @@
 import * as THREE from 'three';
 import { createSpeedLines } from './speedLines';
 import { createSpeedStreaks } from './speedStreaks';
-
-export { createBoostBurst, engineMiddle } from './boostBurst';
 
 const NONE = { stretch: 0, speed: 0 };
 

@@ -27,10 +27,12 @@ const OpeningCrawl = lazy(() => import('../components/experience/OpeningCrawl'))
 export default function GalaxyMission() {
   const navigate = useNavigate();
   const id = parseSystem(useParams().system);
-  const sys = systemById(id);
+  // (an uncharted system has no mission: back to the system)
+  const found = systemById(id);
+  const sys = found?.game ? found : null;
   useDocumentTitle(sys ? `${sys.game.title} · ${sys.name}` : 'A galaxy far, far away');
   const [crawl, setCrawl] = useState(false);
-  if (!sys) return <Navigate to="/galaxy" replace />;
+  if (!sys) return <Navigate to={found ? `/galaxy/${found.id}` : '/galaxy'} replace />;
   const g = sys.game;
   const live = g.status === 'live';
   const era = eraById(eraOf(sys));

@@ -13,7 +13,7 @@
 // fx(type), screenOf(), resize, dispose, lost, info }.
 
 import * as THREE from 'three';
-import { createStage, disposeTree } from '../../nodes/stage';
+import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
@@ -32,7 +32,7 @@ import { createGhosts } from '../../nodes/towns/ghosts';
 import { createCirithKit } from './props';
 import { BRAWL, BRIDGE, CITY_YAW, COURT, HIDE, LAIR_OUT, MORGUL_ROAD, PASS, TOWER_DOOR, TOWER_PILLARS, TUNNELS, roughHeight, stairAt } from './layout';
 import { CRUMBS, PHIAL, STAIRS, cloakLift } from './rules';
-import { castDo, castPlay, drawWatcher, fight, releaseCast, tickCast, upgrade } from '../../cast3d';
+import { castDo, castPlay, drawWatcher, fight, tickCast, upgrade } from '../../cast3d';
 import { byFrame, createShake } from '../../feel';
 import { BLOOMS } from '../look';
 import { houseGroups } from '../../../../lib/three/houseTuning';
@@ -920,8 +920,6 @@ export function createCirithUngolWorld(canvas, { onLost } = {}) {
       shake.dispose();
       for (const g of grounds) g.dispose();
       ghosts.dispose();
-      disposeTree(scene);
-      releaseCast(scene);
       stage.dispose();
     },
   };

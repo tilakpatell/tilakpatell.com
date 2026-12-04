@@ -86,6 +86,7 @@ export function overlapArea(boxes) {
 // what an overlap costs, per px² (a name cut off by the edge is as lost as one under another; a dot or a control, which stays
 // put, is dearer than a name, which could have gone elsewhere)
 const COST = { name: 10, dot: 14, block: 14, edge: 20 };
+const OFF_MAP = 200; // (and a name off the map at all, however little: a clipped name is worse than a graze, which a sliver's area alone isn't)
 const LATER = 0.02; // (what each place past the right costs, so a tie keeps the earlier one: no more than a graze's worth, whatever the number of names)
 const PASSES = 8;
 const GRAZE = 0.5; // (px a name may graze an optional dot by and leave it shown: the browser check's own tolerance)
@@ -112,7 +113,10 @@ export function placeLabels(items, { dot = DOT, bounds = null, blocks = [], hide
       let c = n * LATER;
       for (const o of order) if (o.id !== it.id) c += area(b, dotOf(o)) * COST.dot;
       for (const k of blocks) c += area(b, k) * COST.block;
-      if (bounds) c += outside(b, bounds) * COST.edge;
+      if (bounds) {
+        const off = outside(b, bounds);
+        if (off > 1e-9) c += off * COST.edge + OFF_MAP;
+      }
       return c;
     });
   }
@@ -189,9 +193,10 @@ export function placeLabels(items, { dot = DOT, bounds = null, blocks = [], hide
     search(0, 0);
     if (pick) Object.assign(at, pick);
   }
-  // the optional ones, last: a name over one's dot moves off it to a place that covers nothing, where it has one
+  // the optional ones, last: a name over one's dot moves off it to a place that covers nothing, where it has one (a graze
+  // too: Tatooine's name took Trask's dot's edge on a 600 px map with a clear place free; GRAZE is what may stay, below)
   const optional = inSight.filter((o) => o.optional).sort(byPrio);
-  const onDot = (b) => optional.some((o) => area(shrunk(b), dotOf(o)) > 0);
+  const onDot = (b) => optional.some((o) => area(b, dotOf(o)) > 0);
   for (const it of lowest) {
     if (!onDot(boxes[it.id][at[it.id]])) continue;
     const n = PLACES.findIndex((_, k) => cost(it, k) - k * LATER <= 1e-9 && !onDot(boxes[it.id][k]));

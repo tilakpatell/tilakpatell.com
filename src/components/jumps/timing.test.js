@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { T } from '../hyperspace3d/timeline';
-import { blueSkyAt, portalAt } from './timing';
+import { blueSkyAt, crossingStart, portalAt } from './timing';
 
 const s = (ms) => ms / 1000;
 const VIEWS = [
@@ -10,6 +10,17 @@ const VIEWS = [
 ];
 
 describe('the portal', () => {
+  it('shows the covered peak once even if frames skip the flash, then catches up at normal speed', () => {
+    const start = 2000;
+    const missed = start + T.jump + 600;
+    const peakStart = crossingStart(start, missed, false);
+    expect(missed - peakStart).toBe(T.jump + 20);
+    const next = missed + 410;
+    expect(crossingStart(peakStart, next, true)).toBe(peakStart);
+    expect(next - peakStart).toBe(T.jump + 430);
+    expect(crossingStart(start, start + T.jump - 1, false)).toBe(start);
+  });
+
   it('opens ahead, small, and is winding open before the drift ends', () => {
     for (const view of VIEWS) {
       const first = portalAt(0, view);

@@ -91,5 +91,7 @@ describe('a station’s delivery contracts', () => {
     expect(curve).toBeTruthy();
     expect(curve.minutes).toBe(JOBS.minutesBase + JOBS.minutesPocket);
     expect(citadel.pocket).toBe('curve');
+    const back = offersAt({ market, station: citadel, places: [home], t: T })[0];
+    expect(back).toMatchObject({ to: 'home', toPocket: 'main', minutes: JOBS.minutesBase + JOBS.minutesPocket });
   });
 });

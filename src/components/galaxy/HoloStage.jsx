@@ -1,10 +1,11 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { RiArrowLeftSLine } from 'react-icons/ri';
 import { SIDES } from './sides';
-import { CORE, SYSTEMS, lightYears, systemById } from './systems';
+import { CORE, lightYears, systemById } from './systems';
 import { systemLabel } from './warText';
 import { FOV, WHOLE, fitTo, focus, lensOf, pan, planeAt, project, settled, turn, zoomAt } from './holo/holoCamera';
-import { RINGS, holders, outline, sectorById, sectorName, sectorOf, systemsIn } from './holo/sectors';
+import { RINGS, holders, outline, sectorById, sectorOf } from './holo/sectors';
+import { sectorSystems, sectorTitle, tableLabels } from './holo/sectorSystems';
 import './holo.css';
 
 // The holotable's stage (docs/superpowers/specs/2026-10-19-galaxy-holotable-design.md): the whole window, under
@@ -16,7 +17,8 @@ import './holo.css';
 // pointer. Every system is a button here (Tab goes through the open sector's, a screen reader reads them), put where
 // its system is each frame by the scene (holo/holoScene.js) and named only where there's room; the hover card rides in
 // the hovered one's, a sector's follows the pointer. `stage` (a ref) gets the zoom and turn buttons' (HoloMap.jsx's, in
-// the map's corner as on the 2D map) and the map keys' calls.
+// the map's corner as on the 2D map) and the map keys' calls. Every sector opens: its list is its canon worlds and then
+// its uncharted ones (holo/sectorSystems.js), the first few dozen of those labelled and the rest beads to press.
 
 const STEP = 1.5; // (a button's or a key's zoom)
 const DRAG = 5; // (px a press moves before it's a drag, not a pick)
@@ -62,7 +64,7 @@ function cameraOf(holo) {
     // a sector opened: its edge and its systems fitted to the free part, the map flat as ever
     open(id, now = false) {
       const f = frameOf();
-      const pts = [...outline(sectorById(id), 6), ...systemsIn(id).map((s) => s.pos)];
+      const pts = [...outline(sectorById(id), 6), ...sectorSystems(id).map((s) => s.pos)];
       fitted = fitTo(holo.target, pts, { aspect: f.aspect, fov: FOV, fx: f.fx, fy: f.fy });
       refit = () => this.open(id);
       (now ? holo.snap : holo.aim)(fitted);
@@ -85,7 +87,7 @@ const holderOf = (holds, id) => {
   return `${h.held ? 'Held by' : 'In reach of'} ${SIDES[h.side].short}${h.contested ? ' · contested' : ''}`;
 };
 const countOf = (id) => {
-  const n = systemsIn(id).length;
+  const n = sectorSystems(id).length;
   return n === 1 ? '1 system' : `${n} systems`;
 };
 
@@ -226,7 +228,7 @@ export default function HoloStage({ holo, stage, war, current, pick, hover, onHo
     }
     const pt = cam.seen(x, y);
     const sec = pt && sectorOf(pt);
-    const can = sec && sec !== open.current && systemsIn(sec).length > 0 ? sec : null;
+    const can = sec && sec !== open.current && sectorSystems(sec).length > 0 ? sec : null;
     if (can !== over.current) (over.current = can), setOverSector(can);
     if (el) el.style.cursor = can ? 'pointer' : '';
     if (card.current) card.current.style.transform = `translate3d(${(x + 16).toFixed(0)}px, ${(y + 14).toFixed(0)}px, 0)`;
@@ -290,15 +292,17 @@ export default function HoloStage({ holo, stage, war, current, pick, hover, onHo
     }
     const pt = cam.seen(x, y);
     const sec = pt && sectorOf(pt);
-    if (sec && sec !== open.current && systemsIn(sec).length) openSector(sec);
+    if (sec && sec !== open.current && sectorSystems(sec).length) openSector(sec);
   };
 
   const hovered = hover ? systemById(hover) : null;
   const hoveredRow = hovered ? war.byId[hovered.id] : null;
+  // (a label each: every canon world, the open sector's first uncharted ones, and an uncharted pick, hover or where you are)
+  const labelled = useMemo(() => tableLabels({ sector, current, pick, hover }), [sector, current, pick, hover]);
   return (
     <div ref={root} className="holo-stage" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onPointerLeave={onPointerLeave} onContextMenu={(e) => e.preventDefault()}>
-      <ul className="holo-labels" aria-label={sector ? `Star systems in the ${sectorName(sector)}` : 'Star systems'}>
-        {SYSTEMS.map((s) => {
+      <ul className="holo-labels" aria-label={sector ? `Star systems in the ${sectorTitle(sector)}` : 'Star systems'}>
+        {labelled.map((s) => {
           const row = war.byId[s.id];
           const you = row && fought.has(s.id);
           return (
@@ -310,6 +314,7 @@ export default function HoloStage({ holo, stage, war, current, pick, hover, onHo
                 data-id={s.id}
                 data-dim={!lit(s) || undefined}
                 data-charted={s.charted || undefined}
+                data-wild={s.wild || undefined}
                 data-off=""
                 data-quiet=""
                 style={{ '--c': row ? SIDES[row.owner].colour : s.accent }}
@@ -345,7 +350,7 @@ export default function HoloStage({ holo, stage, war, current, pick, hover, onHo
       <div ref={card} className="holo-scard" aria-hidden="true" hidden={!overSector}>
         {overSector && (
           <>
-            <b>{sectorName(overSector)}</b>
+            <b>{sectorTitle(overSector)}</b>
             <span>{ringOf(overSector)}</span>
             <span>
               {holderOf(holds, overSector)} · {countOf(overSector)}
@@ -360,7 +365,7 @@ export default function HoloStage({ holo, stage, war, current, pick, hover, onHo
             <button type="button" className="holo-back" onClick={galaxy} title="The whole galaxy (Esc)">
               <RiArrowLeftSLine aria-hidden="true" /> The galaxy
             </button>
-            <span className="holo-crumb-name">{sectorName(sector)}</span>
+            <span className="holo-crumb-name">{sectorTitle(sector)}</span>
             <span className="holo-crumb-meta">
               {ringOf(sector)} · {holderOf(holds, sector)} · {countOf(sector)}
             </span>

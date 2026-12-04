@@ -40,6 +40,24 @@ export function useFlightMenu({ enabled = true } = {}) {
   return { open: open && enabled, tab, setTab, openMenu, closeMenu, page, setPage, openShip };
 }
 
+// An enabled pause menu handles the shell's Settings command before the
+// standalone dialog. A named section is consumed once the tab has focused it.
+export function useMenuSettings(enabled, onOpen) {
+  const [at, setAt] = useState();
+  useEffect(() => {
+    if (!enabled || !onOpen) return undefined;
+    const open = (e) => {
+      if (e.defaultPrevented) return;
+      e.preventDefault();
+      setAt(e.detail.at);
+      onOpen('settings');
+    };
+    window.addEventListener('tp:menu-settings', open);
+    return () => window.removeEventListener('tp:menu-settings', open);
+  }, [enabled, onOpen]);
+  return { at, onFocused: setAt };
+}
+
 // While a ship flies on the map: the site's nav goes (menu.css, by
 // html[data-flight]), and the menu's Site tab has its pages instead.
 export function useFlightMode(on) {

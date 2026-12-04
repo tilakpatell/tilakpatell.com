@@ -156,8 +156,10 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     if (on) kept.clear();
   };
   const show = (p) => {
-    const onLake = p === 'station' ? false : p === 'boats' || p === 'path';
-    lakeShown(onLake);
+    const onLake = p === 'boats' || p === 'path';
+    // The hall takes over outdoor visibility on entry. Restore the pre-ride selection
+    // before the room host records which objects to bring back when the player leaves.
+    lakeShown(onLake || p === 'hall');
     for (const o of hide) if (o) o.visible = false;
     flotilla.set({ visible: onLake });
     statics.visible = onLake;

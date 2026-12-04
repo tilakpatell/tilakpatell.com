@@ -46,6 +46,7 @@ export default commonRoom({
     { kind: 'box', at: [-3.8, -9.4], w: 1.6, d: 0.9, turn: 0 },
     { kind: 'box', at: [4.8, GALLERY.z + 1.4], w: 1.6, d: 4.2, turn: 0 },
   ],
+  staircaseDoor: [0, 0, L - 0.1],
   spawn: { at: [0, 0, L - 1.4], yaw: 0 },
   places: [
     { id: 'defence', name: 'The Defence classroom', at: [0, 0], r: 12 },

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { validateModule } from '../../runtime/module';
 import { WORLD_MB } from '../worlds/worlds';
-import middleEarth, { askAgain, engine, engineNow, makeWorld, refuse } from './module';
+import middleEarth, { askAgain, compileView, engine, engineNow, makeWorld, refuse } from './module';
 
 // a stand-in for runtime/views.js: what the world asks of it, recorded
 const fakeViews = () => {
@@ -27,6 +27,16 @@ describe('the Middle-earth module', () => {
     const mod = validateModule(middleEarth);
     expect(mod).toMatchObject({ id: 'middleearth', shading: 'nodes', mb: WORLD_MB['/middle-earth'], sharpness: 'own', calibrate: false });
     expect(mod.ratio).toBe(1.75);
+  });
+
+  it.each(['webgpu', 'nodes-webgl'])('prepares the map’s canvas view on %s', (backend) => {
+    const gfx = { backend, compile: vi.fn(), renderer: { setRenderTarget: vi.fn() } };
+    const scene = {};
+    const camera = {};
+    compileView(gfx, scene, camera, scene);
+    if (backend === 'webgpu') expect(gfx.compile).not.toHaveBeenCalled();
+    else expect(gfx.compile).toHaveBeenCalledWith(scene, camera, scene);
+    expect(gfx.renderer.setRenderTarget).not.toHaveBeenCalled();
   });
 
   it('makes a world with what the runtime draws with', () => {

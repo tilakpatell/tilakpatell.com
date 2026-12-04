@@ -14,7 +14,7 @@
 // resize, dispose, lost, info }.
 
 import * as THREE from 'three';
-import { createStage, disposeTree } from '../../nodes/stage';
+import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
@@ -64,7 +64,7 @@ import {
   roadAt,
   towerX,
 } from './layout';
-import { attend, castDo, castPlay, releaseCast, tickCast } from '../../cast3d';
+import { attend, castDo, castPlay, tickCast } from '../../cast3d';
 import { turn as easeYaw } from '../../../../lib/three/gait';
 import { byFrame, createShake } from '../../feel';
 import { BLOOMS } from '../look';
@@ -1169,8 +1169,6 @@ export function createMinasWorld(canvas, { onLost } = {}) {
       ground.dispose();
       clearThings();
       ghosts.dispose();
-      disposeTree(scene);
-      releaseCast(scene);
       stage.dispose();
     },
   };

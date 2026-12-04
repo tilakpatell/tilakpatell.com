@@ -5,6 +5,8 @@ import { CORE, GRID, LANES, REGIONS, RIM, UNKNOWN, edgeAt } from './systems';
 import { LANDMARKS } from './landmarks';
 import { SPURS } from './spurs';
 import { FRAME } from './mapView';
+import { WildDots } from './WildDots';
+import { WILD_NEAR_AT } from './wildMap';
 
 // The galaxy map's SVG (HoloMap.jsx), in the stage that zooms and pans: the
 // grid, the war's territory, the regions' rings and names and the Unknown
@@ -13,7 +15,8 @@ import { FRAME } from './mapView';
 // changes with the layers, the war, the course and the zoom (the regions'
 // names are set in screen pixels), so it's a memo: a pan, which moves the
 // stage and nothing in here, doesn't draw it again. The rings and the
-// Unknown Regions' wedge are drawn once, here, for good.
+// Unknown Regions' wedge are drawn once, here, for good. The uncharted systems' dots (WildDots.jsx, under the lanes)
+// change only with the map's size (boxPx) and the eras' dimming (dim).
 // (the map's square, mapView.js's: the whole disc, in grid squares; the atlas's grid is drawn where it is in it)
 const VIEW_BOX = `${FRAME.x0} ${FRAME.z0} ${FRAME.size} ${FRAME.size}`;
 // (screen px a grid square: the lesser routes come in zoomed, with the charted worlds' names, HoloMap.jsx's CHARTED_NAMES_AT; and
@@ -88,7 +91,7 @@ const LANDMARK_DEFS = LANDMARKS.map((l) => (
   </radialGradient>
 ));
 
-const MapSvg = memo(function MapSvg({ layers, war, ops, route, unitPx }) {
+const MapSvg = memo(function MapSvg({ layers, war, ops, route, unitPx, boxPx, dim }) {
   const regionFont = REGION_FONT / unitPx; // (11.5 px on screen at any zoom)
   const regionShown = unitPx >= REGION_NAMES_AT ? regionNamesShown(REGIONS, unitPx) : new Set(); // (the ones with the room: the inner ones as you zoom)
   const course = route ? route.pts.map((p) => p.join(',')).join(' ') : null;
@@ -134,6 +137,8 @@ const MapSvg = memo(function MapSvg({ layers, war, ops, route, unitPx }) {
           )}
         </>
       )}
+      {/* the uncharted systems (wilds.js), every one a dot */}
+      <WildDots boxPx={boxPx} near={unitPx >= WILD_NEAR_AT} dim={dim} />
       {/* the routes */}
       {layers.lanes &&
         unitPx >= SPURS_AT &&

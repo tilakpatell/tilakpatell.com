@@ -12,10 +12,11 @@ const fly = (T, opts) => {
   trail.setColors('#ff6a36', '#fff0dc');
   const nozzle = new THREE.Vector3();
   const camera = new THREE.Vector3(0, 0.6, 2.4);
+  const aft = new THREE.Vector3(0, 0, 1);
   for (let i = 1; i <= 30; i++) {
     nozzle.z -= 0.1;
     camera.z -= 0.1;
-    trail.update(1 / 60, i / 60, nozzle, 1, camera, 1.5);
+    trail.update(1 / 60, i / 60, nozzle, 1, camera, 1.5, aft);
   }
   return trail;
 };

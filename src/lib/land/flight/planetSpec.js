@@ -81,6 +81,8 @@ const specOf = ({ id, name, type, seed }, w) => ({
   fog: w.fog ?? null,
   landmarks: w.landmarks ?? [],
   hero: w.hero ?? null,
+  // (its own suns, where the table gives them: the galaxy's worlds')
+  suns: w.suns ?? null,
 });
 
 // an Expanse row through its type's template: the seeded thirteen's ground, as it always was

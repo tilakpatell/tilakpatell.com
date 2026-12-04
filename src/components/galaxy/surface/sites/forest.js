@@ -6,8 +6,11 @@ import { grove } from './stand';
 import { DEATHSTAR, DEATHSTAR_ZONE } from './deathstar2';
 import { ownMap } from './ownMap';
 
-// Endor's sun, for its sky and the light slanting through its trees
+// Endor's suns, for its sky and the light slanting through its trees: the
+// system's a pair (Endor I and II), the second smaller and warmer, a few
+// degrees off the first, as in space (systems.js)
 const ENDOR_SUN = { az: 0.9, el: 1.02 };
+const ENDOR_SECOND = { az: 1.1, el: 1.1 };
 
 // what Kashyyyk's beach defenders say, clones and Wookiees along the line
 const CLONE_SAYS = ['Droids coming across the lagoon, sir!', 'Hold the line!', 'The Wookiees fight like nothing I’ve ever seen.', 'Execute Order… (He stops, and listens to his helmet.) Nothing, sir. Never mind.'];
@@ -163,7 +166,7 @@ export const SITES = {
       horizon: '#a8bcae',
       haze: 0.8,
       hazeColor: '#94aa9a',
-      suns: [{ ...ENDOR_SUN, color: '#fff1d4', size: 0.014, glow: 1.1 }],
+      suns: [{ ...ENDOR_SUN, color: '#fff1d4', size: 0.014, glow: 1.1 }, { ...ENDOR_SECOND, color: '#ffd6a8', size: 0.009, glow: 0.7 }],
       clouds: { cover: 0.28, color: '#ffffff', shade: '#b4c2c4', scale: 0.6, speed: 0.004 },
       bodies: [
         // Endor itself, the gas giant the moon goes round

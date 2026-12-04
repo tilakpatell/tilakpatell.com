@@ -575,24 +575,26 @@ export function drawLife(ctx, v, { people = [], me = null, trails, now = 0, nigh
   }
 }
 
-// An ink flag at the chosen landmark. On the round disc, an arrow at the
-// rim keeps pointing toward it while the destination is beyond the paper.
+// An ink flag at the chosen landmark, or an arrow where its bearing meets the edge.
 export function drawWaypoint(ctx, v, spot, disc = false) {
   const [x, y] = project(v, ...spot.at);
   const dx = x - v.w / 2;
   const dy = y - v.h / 2;
-  const radius = Math.min(v.w, v.h) / 2 - 10;
+  // Fraction of the line from the map centre to the flag that fits on paper.
+  const edge = disc
+    ? (Math.min(v.w, v.h) / 2 - 10) / (Math.hypot(dx, dy) || 1)
+    : Math.min((v.w / 2 - 10) / (Math.abs(dx) || 1), (v.h / 2 - 10) / (Math.abs(dy) || 1));
   ctx.save();
   ctx.fillStyle = INK.you;
   ctx.strokeStyle = INK.you;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  if (disc && Math.hypot(dx, dy) > radius) {
-    ctx.translate(v.w / 2, v.h / 2);
+  if (edge < 1) {
+    ctx.translate(v.w / 2 + dx * edge, v.h / 2 + dy * edge);
     ctx.rotate(Math.atan2(dy, dx));
-    ctx.moveTo(radius + 5, 0);
-    ctx.lineTo(radius - 5, -5);
-    ctx.lineTo(radius - 5, 5);
+    ctx.moveTo(5, 0);
+    ctx.lineTo(-5, -5);
+    ctx.lineTo(-5, 5);
     ctx.closePath();
     ctx.fill();
   } else {
