@@ -5,7 +5,7 @@ import { BUDGETS, quality, setSharpness, sharpness } from '../../../lib/device';
 import { openSettings } from '../../../lib/palette';
 import { useMediaQuery } from '../../../lib/hooks';
 import { CONTROLS, UNIVERSE_GRAPHICS, write as writeVideo } from '../../../lib/video.js';
-import { useVideo } from '../../settings';
+import { renderResolutionLabel, useVideo } from '../../settings';
 
 // The flight menu's Settings tab: the flight settings (FlightSettings.jsx's
 // controls, every change live and kept, as from the popover they were),
@@ -33,7 +33,7 @@ function UniverseGraphics() {
   const { values } = useVideo();
   const [resolution, setResolution] = useState(sharpness);
   const ratioCap = BUDGETS[quality().level].ratio;
-  const resolutionLabel = `${Math.round(resolution * 100)}%`;
+  const resolutionLabel = renderResolutionLabel(resolution);
   useEffect(() => {
     const onSharpness = (event) => setResolution(event.detail);
     window.addEventListener('tp:sharpness', onSharpness);
@@ -60,7 +60,7 @@ function UniverseGraphics() {
           aria-valuetext={resolutionLabel}
         />
         <span id={`${id}-resolution-hint`} className="universe-setting-hint">
-          Scales the picture relative to your display, up to this quality preset’s {ratioCap}× limit.
+          Percentages scale your display’s pixels, up to {ratioCap}×. Preset default can use extra pixels to smooth edges.
         </span>
       </label>
       {GRAPHICS.map((control) => (

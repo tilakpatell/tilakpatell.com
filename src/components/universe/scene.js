@@ -517,7 +517,7 @@ export async function create(canvas, ctx) {
   // the planets' maps first (half size on a phone or anything below a
   // desktop, lib/device), so nothing pops in; a weak device starts with the
   // nearer stars thinned out
-  const tier = device().tier;
+  const { tier, phone: isPhone } = device();
   const compact = Math.min(window.innerWidth, window.innerHeight) < 600;
   const small = tier !== 'high' || compact;
   // how far it's got, for the map's loading screen, from the first map in
@@ -955,7 +955,7 @@ export async function create(canvas, ctx) {
   };
   // A mid-tier desktop can stream the sharper maps for one nearby planet
   // while keeping its lower-resolution maps across the rest of the sky.
-  const near = createNearMaps({ small: compact, resident: tier === 'mid' ? 1 : 2, upload: (ts) => uploadSlices(renderer, ts, { sliceMB: 8 }) });
+  const near = createNearMaps({ small: compact || isPhone, resident: tier === 'mid' ? 1 : 2, upload: (ts) => uploadSlices(renderer, ts, { sliceMB: 8 }) });
   const crashFx = createCrash(map);
   // out of the ship and on foot on a planet (footScene.js): its code
   // fetched as a planet you could land on comes near (nearby.js), and

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { BUDGETS, LEVELS, quality, setQuality, setSharpness, sharpness } from '../../lib/device';
 import { setMode3D } from '../../lib/gpu';
 import { setSound, setVoicesOn, setVolumes } from '../../lib/audio';
-import { applyMotion, read, write } from './settings.js';
+import { applyMotion, read, renderResolutionLabel, write } from './settings.js';
 import DeviceReadout from './DeviceReadout';
 import Video from './Video.jsx';
 import { useVideo } from './useVideo.js';
@@ -151,8 +151,8 @@ export default function Settings({ onClose, at = null }) {
             <Row title="3D" hint="Auto draws in 3D wherever the browser can. Off keeps every page flat.">
               <Segmented label="3D" value={s.three} options={[['auto', 'Auto'], ['on', 'On'], ['off', 'Off']]} onChange={(v) => change({ three: v })} />
             </Row>
-            <Row title="Render resolution" hint={`The picture drawn at this share of the screen’s pixels, up to ${LABEL[q.level]}’s ${ceiling}×.`}>
-              <Slider label="Render resolution" value={s.sharpness} min={0.5} max={2} step={0.25} onChange={(v) => change({ sharpness: v })} show={(v) => `${Math.round(v * 100)}%`} />
+            <Row title="Render resolution" hint={`Percentages scale your display’s pixels, up to ${LABEL[q.level]}’s ${ceiling}× limit. Preset default can use extra pixels to smooth edges.`}>
+              <Slider label="Render resolution" value={s.sharpness} min={0.5} max={2} step={0.25} onChange={(v) => change({ sharpness: v })} show={renderResolutionLabel} />
             </Row>
             <Row title="Motion" hint="Auto follows your system’s setting. Reduced calms the page’s animations.">
               <Segmented label="Motion" value={s.motion === 'reduced' ? 'reduced' : 'auto'} options={[['auto', 'Auto'], ['reduced', 'Reduced']]} onChange={(v) => change({ motion: v })} />

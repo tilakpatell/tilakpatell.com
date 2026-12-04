@@ -50,4 +50,9 @@ describe('the flight menu’s Settings tab', () => {
     expect(tab()).not.toContain('Render resolution');
     expect(tab()).toContain('Quality, sound levels and this device');
   });
+
+  it('names the preset default separately from explicit display percentages', () => {
+    pointer(false);
+    expect(tab({ universeGraphics: true })).toContain('aria-valuetext="Preset default"');
+  });
 });
