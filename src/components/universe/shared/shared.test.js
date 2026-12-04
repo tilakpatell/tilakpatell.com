@@ -15,6 +15,7 @@ import * as foot from './foot';
 import * as crew from './crew';
 import * as ship from './ship';
 import * as paints from './paints';
+import * as market from './market';
 
 // The universe's face: exactly these names and nothing else
 const FACE = [
@@ -28,6 +29,7 @@ const FACE = [
   [space, ['PALETTE', 'PLACES', 'SECTORS', 'SECTOR_RADIUS', 'mapSectorOf', 'sectorOf', 'tint']],
   [menu, ['GroundMenu', 'readGroundTab', 'useFlightMode']],
   [paints, ['paintsFor']],
+  [market, ['MarketTab', 'galaxyPort']],
 ];
 
 describe('universe/shared', () => {
