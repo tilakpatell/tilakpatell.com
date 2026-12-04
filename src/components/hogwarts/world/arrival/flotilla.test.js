@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { boatPosition, hullGeometry } from './flotilla';
+import * as THREE from 'three';
+import { createRoomKit } from '../../rooms/kit';
+import { boatPosition, createFlotilla, hullGeometry } from './flotilla';
 import { boatsAt, routeOf } from './shots';
 import { ANCHORS_C } from '../../module';
 import { heightAt } from '../terrain';
@@ -35,4 +37,32 @@ describe('the Black Lake crossing', () => {
       }
     }
   });
+});
+
+it('bounds nearby lantern halos on both viewport shapes and preserves their distant size', async () => {
+  const route = routeOf(ANCHORS_C.route);
+  const lead = boatsAt('glide', 0.5, route);
+  const kit = createRoomKit({ tier: 'low' });
+  const fleet = createFlotilla({ kit, tier: 'low', route });
+  try {
+    await fleet.ready;
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    fleet.place(lead, 12, camera);
+    const halo = fleet.group.children.find((o) => o.renderOrder === 7);
+    for (const aspect of [0.6, 1.8]) {
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+      camera.position.copy(halo.position).z += 1;
+      fleet.place(lead, 12, camera);
+      const diameter = halo.geometry.parameters.width * halo.scale.x;
+      const { elements } = camera.projectionMatrix;
+      expect(diameter * Math.max(elements[0], elements[5]) / 2).toBeCloseTo(0.18);
+    }
+    camera.position.z += 30;
+    fleet.place(lead, 12, camera);
+    expect(halo.scale.x).toBe(1);
+  } finally {
+    fleet.dispose();
+    kit.dispose();
+  }
 });
