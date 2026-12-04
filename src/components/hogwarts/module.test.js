@@ -240,6 +240,19 @@ describe('Hogwarts, the world module', () => {
     world.dispose();
   });
 
+  it('asks the Hat again from the stool: no train, no boats, and the arrival still counted as seen', async () => {
+    const rt = fakeRt({ v: 1, data: { house: 'gryffindor', arrived: 1, landed: 5 } });
+    const world = await hogwarts.create(rt, {});
+    world.attached();
+    expect(world.arrival.active).toBe(false);
+    world.arrive('stool');
+    world.step(1 / 60, snap(), 1000);
+    expect(world.arrival.info().beat).toBe('stool');
+    expect(rt.emitted.filter((e) => e.type === 'arrival' && e.on).map((e) => e.part)).not.toContain('station');
+    expect(rt.store.get('tp-hogwarts')).toMatchObject({ arrived: 1, landed: 5, house: 'gryffindor' });
+    world.dispose();
+  });
+
   it('walks round a wall as a row of stones', () => {
     const stones = solidsOf([{ kind: 'box', at: [0, 0], w: 10, d: 2, turn: 0 }, { kind: 'circle', at: [5, 5], r: 3 }]);
     expect(stones.at(-1)).toEqual({ at: [5, 5], r: 3 });
