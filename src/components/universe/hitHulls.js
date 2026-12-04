@@ -1,0 +1,101 @@
+// The hit shapes of the ships this map flies, made from what it draws. The
+// galaxy’s ships have hull files of their own (galaxy/hulls.js); the map’s
+// are built in code or cut down for it, in sixty kinds and more, so each
+// kind’s hull is taken from the model the fleet hands out for it
+// (lib/three/drawnHull.js): a shot meets the wing it is aimed at, and misses
+// through the gap beside it. Without one a ship is a ball round its middle,
+// and a capital ship a row of them.
+//
+// The same face as galaxy/hulls.js, so the hunters, the director’s capital
+// ship and the rest take either: want(kinds) asks, get(kind) answers a Hull
+// or null (not made yet, or a kind with nothing to draw: the ball stays). A
+// hull is in the model’s unit frame (nose +z, 1 long, or 1 at its biggest
+// side for the kinds shipFit.js fits so): times the size a ship flies at, it
+// is the ship drawn. Made one to a slice of the page’s spare time, never in
+// a frame; and made again once a kind’s loaded model takes over from its
+// built stand-in, since the shape drawn has changed.
+//
+// createHitHulls({ fleet, big, idle }) → { want(kinds), get(kind), dispose() }
+//   fleet: glbFleet.js’s (make, stock, has, loaded)
+//   big(kind) → whether it’s a ship you fly along (more triangles kept)
+//   idle(fn) → runs fn later (a test hands in its own)
+
+import { drawnHull } from '../../lib/three/drawnHull';
+
+// triangles kept: a fighter is a few pixels long, a capital ship fills the screen
+export const HULL_TRIS = { small: 900, big: 4000 };
+
+const later = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 0));
+
+export function createHitHulls({ fleet, big = () => false, idle = later } = {}) {
+  const made = new Map(); // kind → { hull, model: whether it was the loaded model’s }
+  const queue = [];
+  let dead = false;
+  let busy = false;
+
+  const make = (kind) => {
+    if (!fleet.has(kind)) return false; // (nothing to draw yet: asked again when it’s wanted)
+    let m = null;
+    try {
+      m = fleet.make(kind);
+      // (own: false: in the model's own frame, wherever a ship that flew it before left its group)
+      const hull = drawnHull(m.group, { scale: m.fit ?? 1, own: false, maxTris: big(kind) ? HULL_TRIS.big : HULL_TRIS.small, name: kind });
+      made.set(kind, { hull, model: Boolean(m.model) });
+    } catch (e) {
+      console.warn(`hull ${kind}: not made, the ship keeps its sphere (${e?.message ?? e})`);
+      made.set(kind, { hull: null, model: true });
+    }
+    // (a built one goes back for the next ship of its kind; a copy of a loaded model owns nothing)
+    if (m && !m.model) fleet.stock(kind, m);
+    return true;
+  };
+  // made already as the fleet draws it now (a built stand-in’s hull goes once the model’s here)
+  const fresh = (kind) => {
+    const have = made.get(kind);
+    return Boolean(have) && (have.model || !fleet.loaded(kind));
+  };
+  const next = () => {
+    busy = false;
+    if (dead) return;
+    const kind = queue.shift();
+    if (kind === undefined) return;
+    if (!fresh(kind)) make(kind);
+    if (queue.length) {
+      busy = true;
+      idle(next);
+    }
+  };
+
+  // (a key with a slash is the galaxy’s, `hunter/<kind>`: this map has none of its own)
+  const want = (kinds) => {
+    if (dead) return;
+    for (const kind of kinds) {
+      if (typeof kind !== 'string' || kind.includes('/') || fresh(kind) || queue.includes(kind)) continue;
+      queue.unshift(kind); // (the last asked for first: a hunter that has just come in is nearer a shot than the traffic asked for at the start)
+    }
+    if (queue.length && !busy) {
+      busy = true;
+      idle(next);
+    }
+  };
+
+  return {
+    want,
+    get(kind) {
+      const have = made.get(kind);
+      if (!have) {
+        // (asked for before there was anything to draw of it: asked again now there is)
+        if (typeof kind === 'string' && !kind.includes('/') && fleet.has(kind)) want([kind]);
+        return null;
+      }
+      // (the model came since: this hull is the stand-in’s, good until its own is made)
+      if (!have.model && fleet.loaded(kind)) want([kind]);
+      return have.hull;
+    },
+    dispose() {
+      dead = true;
+      queue.length = 0;
+      made.clear();
+    },
+  };
+}
