@@ -205,6 +205,7 @@ export const EVENT = {
 export const HOPS = {
   going: (k, n, name) => `Hop ${k} of ${n}${name ? ` · ${name}` : ''}: past the hyperdrive’s range, it goes in hops.`,
   last: (k, n) => `Hop ${k} of ${n}: the last.`,
+  stopped: 'Remaining hops cancelled.',
 };
 // the scan, charting and the data bank (explore/): the HUD's notes
 export const EXPLORE = {

@@ -94,7 +94,7 @@ export default function SettingsTab({ controls, onControls, onLeave, first = nul
   const flying = first ?? (
     <section className="fm-set fm-set-flight" aria-label="Flying">
       <h3 className="fm-h">Flying</h3>
-      {controls && onControls ? <FlightControls controls={controls} onChange={onControls} /> : <p className="fm-text fm-muted">With a ship, how it flies.</p>}
+      {controls && onControls ? <FlightControls controls={controls} onChange={onControls} longJumps={universeGraphics} /> : <p className="fm-text fm-muted">With a ship, how it flies.</p>}
     </section>
   );
   return (

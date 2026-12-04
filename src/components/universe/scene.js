@@ -153,7 +153,7 @@ import { worthOf } from './explore/values';
 import { placeMarket, stationFor } from './market/trade';
 import { parseSectorKey, parseSpaceId, sectorAt } from '../../lib/space/address.js';
 import { rowAt } from '../expanse/shared/gen';
-import { HYPER, destinationById, hyperState, parkFor, riftExit, wayHome as wayHomeOf } from './nav';
+import { HYPER, destinationById, parkFor, riftExit, wayHome as wayHomeOf } from './nav';
 import { pilotId } from './pilotGoal';
 import { FACTIONS, HUNTER_KINDS, NAMES, createHunters } from './hunters';
 import { ION, shipVelocity } from './hunterRules';
@@ -2004,7 +2004,7 @@ export async function create(canvas, ctx) {
   // over the page in real time, and the ship has to be out under its flash
   // however slowly the frames come)
   const wall = () => performance.now() / 1000;
-  const { travel, dropAuto, arriveAt, navTo, pilotGone, chasePilot, followPlace, outOfJump, endTrip } = createTrips({
+  const { travel, stopHops, continueHops, dropAuto, arriveAt, navTo, pilotGone, chasePilot, followPlace, outOfJump, endTrip } = createTrips({
     state, aspect: () => camera.aspect, crossing: () => crossing, props: () => props, emit, pilots, powers: () => powers, unique: () => unique,
     heard: () => heard(), retarget: (ms) => retarget(ms), invalidate: () => ctx.invalidate(), reduced, onFoot, wall,
     settle: () => {
@@ -2020,6 +2020,7 @@ export async function create(canvas, ctx) {
       return true;
     },
   });
+  emit({ type: 'hopRoute', active: false }); // the HUD can outlive a rebuilt scene
 
   // ── The ship ──
   const heard = () => {
@@ -2363,9 +2364,10 @@ export async function create(canvas, ctx) {
   };
   window.addEventListener('tp:board', onBoard);
   const cancelJump = () => {
+    stopHops();
     if (!state.jump) return;
     const { id } = state.jump;
-    state.jump = state.hop = state.then = null;
+    state.jump = state.then = null;
     jumpDoor.clear();
     emit({ type: 'arrived', id, done: false });
   };
@@ -2495,6 +2497,7 @@ export async function create(canvas, ctx) {
   };
 
   const takeover = () => {
+    stopHops();
     state.lastInput = performance.now();
     // (the stick calls off a jump that's still coming round onto its place:
     // the trip's dropped, as the autopilot's is, so a tour ends here)
@@ -4281,6 +4284,7 @@ export async function create(canvas, ctx) {
   const portalThrough = (id, out = transit(state.ship, id)) => {
     if (!out) return;
     const then = state.then;
+    stopHops();
     state.then = null;
     state.arrived = state.pending = null;
     if (state.auto) {
@@ -5103,7 +5107,10 @@ export async function create(canvas, ctx) {
   };
   function render(ms, now) {
     const dt = ms / 1000;
-    const t = reduced ? 0 : state.low ? state.tLow : (now - t0) / 1000;
+    const elapsed = (now - t0) / 1000;
+    const t = reduced ? 0 : state.low ? state.tLow : elapsed;
+    // The quality floor parks orbits. Stars can still flow on frames already being drawn.
+    const plasmaTime = reduced || state.held ? 0 : elapsed;
     // (the Twins' suns going round each other: their solids where they're drawn, deep.js)
     moveBinaries(t);
     movePlanets(t);
@@ -5348,7 +5355,7 @@ export async function create(canvas, ctx) {
     const shooting = moveBolts(dt);
     const launching = moveMissiles(dt);
     if (armory) armory.update(dt);
-    sun.update(t, camera);
+    sun.update(plasmaTime, camera);
     const drawnAt = followDrawn(); // (the pixels the post draws at, the sky's points sized by them: the quality may have softened them)
     // each place's own motion (a station's lights, particles, its screen)
     // only while it's in view and more than a speck
@@ -5392,7 +5399,7 @@ export async function create(canvas, ctx) {
     lights(dt);
     // (the look follows the lights; what's come into the scene since is taken on every half second or so)
     house.follow({ adopt: houseFrames++ % 30 === 0 });
-    deep.update(t, camera, camLocal, { names: onFoot() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
+    deep.update(t, camera, camLocal, { plasmaTime, names: onFoot() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
     const skySector = mapSectorOf(camLocal.x, camLocal.y, camLocal.z);
     farStars.update(camera, dt, { focus: state.jump?.id ?? state.aim ?? state.auto?.id ?? null, sector: skySector });
     landmarks.update(camera, t, { sector: skySector, groups: landmarkGroup });
@@ -5406,12 +5413,7 @@ export async function create(canvas, ctx) {
       state.dockedAt = dockedNow;
       if (dockedNow) (sellData(dockedNow), checkHold(dockedNow), law?.arrive(props.wallet ?? null)); // (and a bounty known here paid off, as at a hand-made place)
     }
-    // a long jump's next hop, once the hyperdrive's charged and the ship's still where the last one left it
-    if (state.hop && !state.jump && !state.auto && !state.pending && state.ship) {
-      const left = Math.hypot(state.ship.x - state.hop.at[0], state.ship.y - state.hop.at[1], state.ship.z - state.hop.at[2]) > 60;
-      if (left) state.hop = null;
-      else if (hyperState({ last: state.hyperAt, now: wall(), interdicted: state.interdicted, recharge: HYPER.recharge * (state.stats.jump ?? 1) }).ready) travel(state.hop.id, 'hyper');
-    }
+    continueHops();
     places.update({ ship: state.ship, camera, t: state.spaceT, flying: flying() && !onFoot() && !state.dive && !props.frozen, nose: state.ship ? noseOf(state.ship) : null, going: state.jump?.id ?? state.auto?.id ?? state.pending?.id ?? null, arrived: state.arrived, held: state.held, aim: state.aim, picked: state.sel });
     first.update(dt, state);
     sectorPortals.update(t, camera);
@@ -5547,6 +5549,7 @@ export async function create(canvas, ctx) {
       // picked, if it's not where you are; or the nav map, to pick one
       e.preventDefault();
       heard();
+      if (e.repeat || stopHops()) return;
       const to = state.aim ?? (state.sel && state.sel !== state.at ? state.sel : null);
       if (to) travel(to, 'hyper');
       else emit({ type: 'map' });
@@ -6243,6 +6246,7 @@ export async function create(canvas, ctx) {
     update(next) {
       const picked = props.selected ?? null; // (the page's pick, as it last said)
       props = next;
+      if (next.controls?.longJump !== 'hops') stopHops();
       if ((next.ship ?? null) !== state.kind) {
         state.loadout = readLoadout(next.loadout); // (a new ship comes fitted as it was left)
         state.build = sameBuild(next.build) ? state.build : readBuildWire(next.build ? writeBuild(next.build) : null); // (and on the hull it was left on)
@@ -6389,6 +6393,7 @@ export async function create(canvas, ctx) {
     // Escape: back from the map view, or stop flying itself. False when
     // there was nothing to undo.
     escape() {
+      if (stopHops()) return true;
       if (state.view === 'map' && flying()) {
         state.view = state.seat;
         retarget(900);
@@ -6401,6 +6406,7 @@ export async function create(canvas, ctx) {
       }
       return false;
     },
+    stopHops,
     // the nav map's: off to a place by a drive (travel above; false if it can't go)
     travel(id, drive) {
       return travel(id, drive);
@@ -6461,6 +6467,7 @@ export async function create(canvas, ctx) {
     },
     dispose() {
       disposed = true;
+      state.pending = null; // a destination lookup may finish after the scene is gone
       first.dispose(); // (it saves first)
       powers.keep(); // (the big one's charge, kept in the session for the next take-off)
       powers.dispose();

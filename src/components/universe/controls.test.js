@@ -9,6 +9,12 @@ describe('the flying settings', () => {
     expect(readControls({ turn: 'fast', invert: 'yes', dragUp: 'sideways', ad: 'strafe' })).toEqual(DEFAULTS);
   });
 
+  it('defaults long jumps to direct for old saves and remembers the choice to fly in hops', () => {
+    expect(readControls({}).longJump).toBe('direct');
+    expect(readControls({ longJump: 'unknown' }).longJump).toBe('direct');
+    expect(readControls({ longJump: 'hops' }).longJump).toBe('hops');
+  });
+
   it('keep a difficulty, normal as it comes and for anything unknown', () => {
     expect(DEFAULTS.difficulty).toBe('normal');
     expect(readControls({ difficulty: 'outlaw' }).difficulty).toBe('outlaw');

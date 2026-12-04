@@ -4,6 +4,7 @@
 
 import { SWIRL_GLSL } from '../rickmorty/swirl';
 import { NOISE_GLSL } from './sun';
+import { PLASMA_FLOW } from '../../lib/three/plasmaFlow';
 import { UPRIGHT_GLSL } from '../../lib/three/upright';
 
 // ── GLSL shared by the shaders ──
@@ -318,8 +319,10 @@ varying vec3 vCentre;
 varying vec3 vAxis;
 ${COMMON}
 ${NOISE_GLSL}
+${PLASMA_FLOW}
 void main() {
-  vec3 p = nrm(vObj) * 2.4;
+  vec3 n = nrm(vObj);
+  vec3 p = plasmaPoint(n, plasmaTurn(n.y, uTime + uSeed)) * 2.4;
   float t = uTime * 0.05;
   float w = snoise(p * 0.9 + vec3(uSeed, t, 0.0));
   vec3 q = p + vec3(w, -w, w * 0.5) * 0.22;

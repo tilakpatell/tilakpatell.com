@@ -155,6 +155,71 @@ describe('trips to generated places', () => {
     const [fx, fz] = forward(out.heading);
     expect((fx * (x - out.x) + fz * (z - out.z)) / Math.hypot(x - out.x, z - out.z)).toBeCloseTo(1, 8);
   });
+  const far = 'E:10,0:0';
+  const hops = { controls: { longJump: 'hops' } };
+  const hopDeps = { resolve, range: () => 2 };
+  const finish = ({ trips, state }) => {
+    trips.arriveAt(trips.outOfJump(state.jump));
+    state.jump = null;
+  };
+  it('makes a long jump directly by default and leaves no further legs', () => {
+    const run = make({ state: { spaceT: 0 }, deps: hopDeps });
+    expect(run.trips.travel(far, 'hyper')).toBe(true);
+    expect(run.state.jump.id).toBe(far);
+    finish(run);
+    run.trips.continueHops();
+    expect(run.state.jump).toBeNull();
+    expect(run.state.arrived.id).toBe(far);
+  });
+  it('flies the ranged hops when selected, waiting for charge between them and finishing once', () => {
+    const run = make({ state: { spaceT: 0 }, props: hops, deps: hopDeps });
+    const { state, trips, events } = run;
+    trips.travel(far, 'hyper');
+    const { n } = state.hop;
+    expect(n).toBeGreaterThan(1);
+    for (let k = 1; k < n; k++) {
+      expect(state.hop.k).toBe(k);
+      finish(run);
+      state.hyperAt = 99;
+      trips.continueHops();
+      expect(state.jump).toBeNull();
+      state.hyperAt = null;
+      trips.continueHops();
+    }
+    expect(state.jump.id).toBe(far);
+    finish(run);
+    trips.continueHops();
+    expect([state.hop, state.jump]).toEqual([null, null]);
+    expect(events.filter(e => e.type === 'hopRoute').map(e => e.active)).toEqual([true, false]);
+  });
+  it('can stop queued hops during a jump without interrupting its landing', () => {
+    const run = make({ state: { spaceT: 0 }, props: hops, deps: hopDeps });
+    const { trips, state } = run;
+    trips.travel(far, 'hyper');
+    const first = state.jump;
+    expect(trips.stopHops()).toBe(true);
+    expect(state.jump).toBe(first);
+    finish(run);
+    trips.continueHops();
+    expect([state.hop, state.jump, trips.stopHops()]).toEqual([null, null, false]);
+    expect(state.arrived.id).toBe(first.id);
+  });
+  it('discards a later hop whose sector finishes loading after Stop hops', async () => {
+    let fetched;
+    const fetch = () => new Promise(done => { fetched = done; });
+    const run = make({ state: { spaceT: 0 }, props: hops, deps: {
+      ...hopDeps, resolve: vi.fn().mockReturnValueOnce(resolve(far)), missing: () => true, fetch,
+    } });
+    run.trips.travel(far, 'hyper');
+    finish(run);
+    run.trips.continueHops();
+    expect(run.state.pending.id).toBe(far);
+    run.trips.stopHops();
+    fetched(resolve(far));
+    await flush();
+    run.trips.continueHops();
+    expect([run.state.hop, run.state.pending, run.state.jump]).toEqual([null, null, null]);
+  });
   it('won’t go to a place that isn’t there, or one it can’t fetch', () => {
     expect(make({ deps: { resolve } }).trips.travel('E:1,0:0:99')).toBe(false);
     expect(make({ deps: { resolve: () => null } }).trips.travel('E:9,0:0')).toBe(false);

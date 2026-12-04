@@ -26,8 +26,8 @@ describe('the Systems tab’s rows', () => {
   it('says each system’s number in words a pilot reads', () => {
     const rows = Object.fromEntries(systemRows({ crew: 'falcon', economy: null }).map((r) => [r.id, r]));
     expect(rows.engines.value).toBe('×1.00');
-    expect(rows.hyperdrive.value).toBe('3 sectors, every 4.5 s');
-    expect(rows.hyperdrive.nextValue).toBe('6 sectors, every 4.1 s');
+    expect(rows.hyperdrive.value).toBe('3 sectors per hop, every 4.5 s');
+    expect(rows.hyperdrive.nextValue).toBe('6 sectors per hop, every 4.1 s');
     expect(rows.shields.value).toBe('×1.10');
     expect(rows.scanner.value).toBe('10,000 out');
     expect(rows.scanner.nextValue).toBe('25,000 out');

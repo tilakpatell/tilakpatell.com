@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import SettingsTab from './SettingsTab';
+import { DEFAULTS } from '../controls';
 
 const ACTS = [
   { label: 'Change view', note: 'the cockpit, or behind the ship', run: () => {} },
@@ -49,6 +50,17 @@ describe('the flight menu’s Settings tab', () => {
     pointer(false);
     expect(tab()).not.toContain('Render resolution');
     expect(tab()).toContain('Quality, sound levels and this device');
+  });
+
+  it('offers direct jumps and optional hops while flying the universe map', () => {
+    pointer(false);
+    const props = { controls: DEFAULTS, onControls() {} };
+    expect(tab(props)).not.toContain('Long jumps');
+    const direct = tab({ ...props, universeGraphics: true });
+    expect(direct).toContain('Long jumps');
+    expect(direct).toMatch(/aria-pressed="true"[^>]*>Direct<\/button>/);
+    const hops = tab({ ...props, controls: { ...DEFAULTS, longJump: 'hops' }, universeGraphics: true });
+    expect(hops).toMatch(/aria-pressed="true"[^>]*>Hops<\/button>/);
   });
 
   it('names the preset default separately from explicit display percentages', () => {

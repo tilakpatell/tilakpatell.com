@@ -11,6 +11,7 @@
 // buildSun(T) → { group, update(t, camera) }
 
 import * as THREE from 'three';
+import { PLASMA_FLOW } from '../../lib/three/plasmaFlow';
 import { SUN } from './layout';
 import { faceUpright } from '../../lib/three/upright';
 
@@ -87,16 +88,20 @@ varying vec3 vN;
 varying vec3 vView;
 varying vec2 vUv;
 ${NOISE_GLSL}
+${PLASMA_FLOW}
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 void main() {
-  vec3 p = normalize(vPos) * 2.6;
+  vec3 n = normalize(vPos);
+  float turn = plasmaTurn(n.y, uTime);
+  vec3 p = plasmaPoint(n, turn) * 2.6;
   float t = uTime * 0.04;
   // the surface pushed about: big slow cells, then the granules on them
   vec3 w = vec3(snoise(p + vec3(t, 0.0, 0.0)), snoise(p + vec3(5.2, -t, 1.3)), snoise(p + vec3(9.1, 2.8, t)));
   vec3 q = p + w * 0.45;
   float cells = snoise(q * 1.6 + t * 1.5);
   float gran = snoise(q * 7.0 - t * 4.0) * 0.6 + snoise(q * 16.0 + t * 6.0) * 0.4;
-  vec2 uv = vUv + w.xy * 0.006;
+  // The photographed active regions ride the same current as the granules.
+  vec2 uv = vUv + vec2(turn / 6.2831853, 0.0) + w.xy * 0.012;
   vec3 base = uHasMap > 0.5 ? texture2D(uMap, uv).rgb : vec3(1.0, 0.55, 0.15);
   vec3 col = base * (0.78 + 0.32 * cells + 0.22 * gran);
   // hot spots where the cells peak

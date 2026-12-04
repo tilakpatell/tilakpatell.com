@@ -64,6 +64,12 @@ describe('FlightHud’s thumbs, stick and jump', () => {
   it('has one jump button, its key first', () => {
     expect(html(<FlightHud hudRef={ref} controls={c} jump={{ className: 'galaxy-jumpbtn', course: true, name: 'Endor', accent: '#f80', onPress() {} }} />)).toContain('<button type="button" class="galaxy-jumpbtn" data-course="" style="--star:#f80"><kbd class="hud-cap" aria-hidden="true">J</kbd><span class="universe-jump-label">Jump to Endor</span></button>');
   });
+  it('shows an action label for the active route in the strip and on touch', () => {
+    const out = html(<FlightHud quiet controls={c} jump={{ className: 'universe-jump', label: 'Stop hops', onPress() {} }} />);
+    expect(out).toContain('aria-label="Stop hops" aria-keyshortcuts="J"');
+    expect(out).toContain('<span class="fc-jump-name">Stop hops</span>');
+    expect(out).toContain('<span class="universe-jump-label">Stop hops</span>');
+  });
   // the way home (the galaxy's gate, the Curve's portal): a mark after the jump's in the quiet strip, a button for a touch screen
   const home = { name: 'Home', label: 'The gate home · back to the universe', accent: '#ffd27a', onPress() {} };
   it('draws no way home where there is none', () => {

@@ -1,16 +1,13 @@
 /* global window */
 // Exploring in a browser: a sector charted on the way in, the scan on Z, a
-// long jump going in hops, and the data sold at a station.
+// direct and multi-hop jumps, stopping a route, and the data sold at a station.
 //
 //   node scripts/explore-check.mjs [--url http://127.0.0.1:5173] [--out lab/explore] [--chromium /path]
 //
 // It starts the dev server unless --url names one, opens /universe flying the
-// cruiser (its jump range two sectors at Mk I), goes out past the Core (61,000
-// east, the endless check's spot) and waits for the sector to be charted in
-// tp-explore; beside the nearest system presses Z and reads the data banked; asks for a jump to a station
-// eight or nine sectors further and checks it goes as hop 1 of 4 or more; then docks at the
-// nearest station and checks the bank was sold for credits. Shots in
-// lab/explore. Exit 1 on any miss.
+// cruiser, goes out past the Core and scans the nearest system. It jumps to
+// a distant system in one go, chooses Hops in Flight settings, then stops
+// a second route by its HUD button. Docking sells the banked data.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir } from 'node:fs/promises';
@@ -82,6 +79,10 @@ try {
   await ctx.addInitScript(() => {
     localStorage.setItem('tp-intro', '1');
     localStorage.setItem('tp-start', '"universe"');
+    localStorage.setItem('tp-tour', '"skipped"');
+    localStorage.setItem('tp-worlds', '"load"');
+    localStorage.setItem('tp-software', '"on"');
+    sessionStorage.setItem('tp-gl-anyway', 'true');
     localStorage.setItem('tp-quality', 'low');
     localStorage.setItem('tp-universe-ship', '"cruiser"');
     window.__tpKeepFrames = true;
@@ -110,21 +111,41 @@ try {
   if (await until(page, (b) => (JSON.parse(localStorage.getItem('tp-explore') ?? '{}').data?.data ?? 0) > b, before, 20000)) pass(`the scan banked ${(await record(page)).data - before} data`);
   else fail(`the scan banked nothing (note: ${await page.evaluate(() => window.__universeDebug.state.note?.text)})`);
   await page.screenshot({ path: join(OUT, 'scan.png') });
-  // a hop: a jump to a system eight sectors on is past the cruiser's two
+  // The default jumps straight to the destination, past the Mk I's two-sector range.
   const far = 'E:10,0:0';
   await page.evaluate((id) => window.__universeDebug.travel(id, 'hyper'), far);
-  if (await until(page, () => Boolean(window.__universeDebug.state.hop), null, 120000)) {
-    const hop = await page.evaluate(() => ({ ...window.__universeDebug.state.hop }));
-    if (hop.k === 1 && hop.n >= 4) pass(`the long jump goes as hop ${hop.k} of ${hop.n}`);
-    else fail(`the hop reads ${JSON.stringify(hop)}`);
-  } else fail(`no hop for ${far} (note: ${await page.evaluate(() => window.__universeDebug.state.note?.text)})`);
-  // called off, then docked at the nearest station: the bank sold
-  await page.evaluate(() => {
-    const d = window.__universeDebug;
-    d.state.hop = null;
-    d.state.jump = null;
-    d.state.auto = null;
+  await page.waitForFunction((id) => {
+    const { jump, hop } = window.__universeDebug.state;
+    return jump?.id === id && !hop;
+  }, far, { timeout: 120000 });
+  await page.waitForFunction((id) => window.__universeDebug.state.arrived?.id === id, far, { timeout: 180000 });
+  pass('the default long jump reached its destination in one leg');
+
+  await page.keyboard.press('o');
+  const settings = page.getByRole('group', { name: 'Long jumps' });
+  if (await settings.getByRole('button', { name: 'Direct' }).getAttribute('aria-pressed') !== 'true') fail('Direct was not selected by default');
+  await settings.getByRole('button', { name: 'Hops' }).click();
+  await page.keyboard.press('Escape');
+  const charged = () => {
+    const { hyperAt, stats, interdicted } = window.__universeDebug.state;
+    return !interdicted && (hyperAt === null || performance.now() / 1000 - hyperAt >= 5 * (stats.jump ?? 1));
+  };
+  await page.waitForFunction(charged, null, { timeout: 60000 });
+  // Uncharted even after the first jump: the cruiser's portal shortcuts charted sectors.
+  await page.evaluate(() => window.__universeDebug.travel('E:20,0:0', 'hyper'));
+  await page.waitForFunction(() => window.__universeDebug.state.hop?.k === 1, null, { timeout: 120000 });
+  const legs = await page.evaluate(() => window.__universeDebug.state.hop.n);
+  if (legs >= 4) pass(`the optional route starts at hop 1 of ${legs}`);
+  else fail(`expected at least four legs, got ${legs}`);
+  await page.getByRole('button', { name: 'Stop hops', exact: true }).click();
+  await page.waitForFunction(() => !window.__universeDebug.state.hop && !window.__universeDebug.state.jump, null, { timeout: 180000 });
+  await page.waitForFunction(charged, null, { timeout: 60000 });
+  const stopped = await page.evaluate(() => {
+    const { hop, jump, auto, pending } = window.__universeDebug.state;
+    return !hop && !jump && !auto && !pending;
   });
+  if (stopped) pass('Stop hops leaves the ship idle after recharge');
+  else fail('a stopped route resumed');
   await page.evaluate(() => window.__universeDebug.teleport(181000, 0, 0, -Math.PI / 2, 0));
   await until(page, () => window.__universeDebug.places.stations().length > 0, null, 300000);
   const st = await page.evaluate(() => window.__universeDebug.places.stations()[0]);

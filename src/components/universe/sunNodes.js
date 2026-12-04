@@ -85,14 +85,18 @@ const shaderLike = (opts = {}) => new MeshBasicNodeMaterial({ fog: false, forceS
 
 function surfaceMaterial(u) {
   const material = shaderLike();
-  const p = normalize(positionLocal).mul(2.6);
+  // plasmaFlow.js's latitude-dependent turn, in the sphere's UV direction
+  const n = normalize(positionLocal);
+  const turn = u.uTime.mul(0.065).add(sin(n.y.mul(4.5).sub(u.uTime.mul(0.32))).mul(0.22));
+  const c = cos(turn), s = sin(turn);
+  const p = vec3(c.mul(n.x).add(s.mul(n.z)), n.y, c.mul(n.z).sub(s.mul(n.x))).mul(2.6);
   const t = u.uTime.mul(0.04);
   // the surface pushed about: big slow cells, then the granules on them
   const w = vec3(snoise(p.add(vec3(t, 0.0, 0.0))), snoise(p.add(vec3(5.2, t.negate(), 1.3))), snoise(p.add(vec3(9.1, 2.8, t))));
   const q = p.add(w.mul(0.45));
   const cells = snoise(q.mul(1.6).add(t.mul(1.5)));
   const gran = snoise(q.mul(7.0).sub(t.mul(4.0))).mul(0.6).add(snoise(q.mul(16.0).add(t.mul(6.0))).mul(0.4));
-  const st = uv().add(w.xy.mul(0.006));
+  const st = uv().add(vec2(turn.div(6.2831853), 0.0)).add(w.xy.mul(0.012));
   const base = select(u.uHasMap.greaterThan(0.5), u.uMap.sample(st).rgb, vec3(1.0, 0.55, 0.15));
   let col = base.mul(cells.mul(0.32).add(0.78).add(gran.mul(0.22)));
   // hot spots where the cells peak

@@ -37,9 +37,10 @@ export const CONTROLS = {
 };
 export const DRAG_UP = ['auto', 'pitch', 'speed'];
 export const AD = ['roll', 'turn'];
+export const LONG_JUMPS = ['direct', 'hops'];
 // how hard the fight is (difficulty.js): the hunters' skill, how hard they hit, and the law's search
 export const DIFFICULTIES = LEVELS;
-export const DEFAULTS = { turn: 1, pitch: 1, roll: 1, ease: 1, level: 1, drag: 1, assist: 1, track: 1, camera: 1, invert: false, dragUp: 'auto', ad: 'roll', difficulty: DEFAULT_DIFFICULTY };
+export const DEFAULTS = { turn: 1, pitch: 1, roll: 1, ease: 1, level: 1, drag: 1, assist: 1, track: 1, camera: 1, invert: false, dragUp: 'auto', ad: 'roll', longJump: 'direct', difficulty: DEFAULT_DIFFICULTY };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // inside the dead zone nothing; past it rescaled, so the stick's length is still full
@@ -53,6 +54,7 @@ export function readControls(raw) {
   for (const [k, r] of Object.entries(CONTROLS)) if (typeof raw[k] === 'number' && Number.isFinite(raw[k])) c[k] = clamp(raw[k], r.min, r.max);
   if (typeof raw.invert === 'boolean') c.invert = raw.invert;
   if (DRAG_UP.includes(raw.dragUp)) c.dragUp = raw.dragUp;
+  if (LONG_JUMPS.includes(raw.longJump)) c.longJump = raw.longJump;
   if (AD.includes(raw.ad)) c.ad = raw.ad;
   if (LEVELS.includes(raw.difficulty)) c.difficulty = raw.difficulty;
   return c;

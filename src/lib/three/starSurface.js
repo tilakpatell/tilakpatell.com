@@ -19,6 +19,7 @@
 
 import * as THREE from 'three';
 import { NOISE } from './noiseGlsl';
+import { PLASMA_FLOW } from './plasmaFlow';
 
 export const STAR_SURFACE = Object.freeze({ cells: 3.2, granules: 22, grain: 64, spots: 2.1, boil: 0.02, far: [6, 30], wrap: 3600 });
 
@@ -66,8 +67,10 @@ varying vec3 vW;
 varying vec3 vN;
 varying float vFar;
 ${NOISE}
+${PLASMA_FLOW}
 void main() {
-  vec3 P = normalize(vObj);
+  vec3 n = normalize(vObj);
+  vec3 P = plasmaPoint(n, plasmaTurn(n.y, uTime + uSeed.x));
   float foot = max(length(dFdx(P)), length(dFdy(P)));
   float t = uTime * ${f(STAR_SURFACE.boil)};
   // the slow flow everything rides on

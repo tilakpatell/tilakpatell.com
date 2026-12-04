@@ -51,13 +51,12 @@ const MAPS = Object.fromEntries([
 
 export const MAP_NAMES = Object.keys(MAPS);
 
-// A cloud map is read round where its clouds have turned to (the ground's
-// shadows, planetShading.js's groundHooks: u less the turn), so it wraps;
-// set as it's loaded, before it's first sent up, as the chip keeps the
+// The cloud shadows and the flowing solar surface sample past the longitude seam.
+// Set wrapping on load, before the first upload, as the chip keeps the
 // wrapping it was sent with (clamped, its last column smeared into stripes
 // along the latitudes past the turn). wrapRound(name, texture) → texture
 export function wrapRound(name, t) {
-  if (t && name.endsWith('-clouds')) t.wrapS = THREE.RepeatWrapping;
+  if (t && (name.endsWith('-clouds') || name === 'sun')) t.wrapS = THREE.RepeatWrapping;
   return t;
 }
 
