@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEconomy } from '../economy';
 import { createMarket } from './store';
-import { HOME, PLACE_MARKETS, boardOf, buyGood, jettison, placeMarket, sellGood, stationFor } from './trade';
+import { boardOf, buyGood, GALAXY_PORT_TYPES, galaxyPort, HOME, jettison, PLACE_MARKETS, placeMarket, priceAt, sellGood, stationFor } from './trade';
 
 const setup = (credits = 1000) => {
   const economy = createEconomy();
@@ -77,5 +77,23 @@ describe('the markets at hand-made places', () => {
     const spice = board.find((r) => r.id === 'spice');
     expect(spice).toBeTruthy();
     expect(spice.buy).toBeLessThan(150);
+  });
+});
+
+describe('the Star Wars galaxy’s ports', () => {
+  it('keeps a port at each system, in the galaxy’s pocket, its kind the planet’s', () => {
+    expect(galaxyPort({ id: 'tatooine', name: 'Tatooine' })).toMatchObject({ stationId: 'sw:tatooine', label: 'Tatooine’s port', pocket: 'starwars', type: 'frontier', area: { id: 'starwars', kind: 'pocket' } });
+    expect(galaxyPort('bespin').type).toBe(GALAXY_PORT_TYPES.bespin);
+    expect(galaxyPort({ id: 'vardos', name: 'Vardos' }).type).toBe(galaxyPort('vardos').type); // (a seeded kind, the same each time)
+    expect(galaxyPort(null)).toBe(null);
+  });
+
+  it('sells the galaxy’s goods cheap, and they fetch the haul’s most out in the universe', () => {
+    const market = createMarket();
+    const port = galaxyPort({ id: 'kessel', name: 'Kessel' });
+    const T = 5e9;
+    const here = { sector: [0, 0, 0], pocket: 'starwars' };
+    const there = priceAt(market, placeMarket('home'), 'spice', here, T).sell;
+    expect(there).toBeGreaterThan(priceAt(market, port, 'spice', here, T).buy);
   });
 });

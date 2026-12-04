@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMarket } from './store';
 import { TIP_GAIN, tipsFor } from './tips';
-import { placeMarket, priceAt } from './trade';
+import { galaxyPort, placeMarket, priceAt } from './trade';
 import { distanceOf } from './areas';
 
 const T = 5e9;
@@ -38,5 +38,14 @@ describe('the trade log’s tips', () => {
     market.know(citadel, T);
     // (the Curve wants megaseeds: its market pays well for them)
     expect(tipsFor({ market, station: home, goods: [{ id: 'megaseeds' }], t: T }).megaseeds).toMatchObject({ stationId: 'citadel', pocket: 'curve' });
+  });
+});
+
+describe('a tip from a pocket universe', () => {
+  it('names a station back in the universe as there, not by the pocket’s sectors', () => {
+    const market = createMarket();
+    market.know(home, T);
+    const tip = tipsFor({ market, station: galaxyPort({ id: 'tatooine', name: 'Tatooine' }), goods: [{ id: 'spice' }], t: T }).spice;
+    expect(tip).toMatchObject({ stationId: 'home', pocket: 'main' });
   });
 });

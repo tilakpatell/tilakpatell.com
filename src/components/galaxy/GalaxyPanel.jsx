@@ -16,6 +16,7 @@ import { Film } from '../../runtime/hud';
 import { filmFor, tilesFor } from '../../lib/bf2017/films';
 import '../../lib/bf2017/fonts.css';
 import { landLine } from './surface/landLine';
+import { MarketTab, galaxyPort } from '../universe/shared/market';
 import { freeRoamOnly, waysDown } from './gameLevels';
 
 // Beside the galaxy (a bottom sheet on a phone): the system you're in, as
@@ -26,7 +27,9 @@ import { freeRoamOnly, waysDown } from './gameLevels';
 // voice), its facts, and its mission (a briefing
 // for the game it's going to be, or the way into the one that's here
 // already); what's here to fly to; and the way on (the galaxy map) and out
-// (back to the universe map). With no ship yet, the ships to fly first. Put
+// (back to the universe map); and, at one of its places, the system's port
+// market (the universe's, the one wallet and hold: what's bought here sells
+// for the haul's most out past the Maelstrom). With no ship yet, the ships to fly first. Put
 // away (tucked), a slim bar naming where you are.
 
 function Ships({ ship, onShip }) {
@@ -316,6 +319,8 @@ export default function GalaxyPanel({ system, at, ship, onShip, onHangar = null,
           </ul>
         </section>
       )}
+
+      {crew && at && goals.some((g) => g.id === at) && <MarketTab station={galaxyPort(system)} crew={ship} />}
 
       {crew && places.length > 0 && (
         <section className="galaxy-here galaxy-out" aria-label="Out there">
