@@ -46,7 +46,7 @@ export default commonRoom({
   places: [{ id: 'divination', name: 'The Divination room', at: [0, 0], r: R }],
   // (red through the scarves, and the fire)
   // (warm through the scarves, not one red: the fire’s amber, the lamps’ rose, the hemisphere near a candle’s)
-  light: { tone: 0.5, hemi: [0xffd2b0, 0x3a2418, 0.85], points: [[0, 3.2, 0, 0xffa880, 4.5], [0, 1.0, -R + 1.2, 0xffa050, 6], [-4, 2.6, 3, 0xff9a80, 3], [4, 2.6, 3, 0xffb090, 3]] },
+  light: { tone: 0.5, hemi: [0xffd2b0, 0x3a2418, 0.85], points: [[0, 2.5, 0, 0xffa880, 3.6], [0, 1.0, -R + 1.2, 0xffa050, 6], [-4, 2.6, 3, 0xff9a80, 3], [4, 2.6, 3, 0xffb090, 3]] },
   shade: 0x2a1410,
   poses: {
     room: { at: [0, 1.7, HATCH[1] - 0.4], look: [0, 1.0, -3] },

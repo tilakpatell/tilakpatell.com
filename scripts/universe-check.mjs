@@ -8,6 +8,8 @@
 //     [--near off] (without the planets' near maps and finer spheres, nearMaps.js: what they cost, measured on one tree)
 //     [--dpr 2] (the screen's device pixels to a CSS one: 1 by default; post.js's finish draws a 2× screen otherwise than a 1×)
 //     [--level 3] (the pace's step held at each pose, runtime/quality.js's setLevel: what a weak chip's calibration lands on)
+//     [--at 1800000000] (the shared clock's seconds the hand-made worlds are held at, universe/systems.js: a world that
+//       goes round its star is drawn where it is then, and the pose is worked out from there; none: where each was laid)
 //     [--draws] (every object the counted frame draws, by its path in the scene, with its calls
 //       and triangles: the report's `draws`, to say what a change in calls is)
 //     [--lock] (a TIE put ahead and locked by hand at each flying pose, scripts/lib/flight-probes.mjs: the bracket,
@@ -73,6 +75,8 @@ const poses = list(args.poses).length ? list(args.poses) : POSES;
 const FRAMES = Math.max(3, Number(args.frames) || 20);
 const DPR = Number(args.dpr) > 0 ? Number(args.dpr) : 1;
 const LEVEL = args.level === undefined ? null : Math.max(0, Math.floor(Number(args.level)));
+// (the hand-made worlds' clock a pose is held at, seconds on the shared clock: none, where each world was laid)
+const AT = args.at === undefined ? null : Number(args.at);
 for (const t of tiers) if (!TIERS.includes(t)) throw new Error(`no tier ${t} (high, mid, low or all)`);
 for (const p of poses) if (!POSES.includes(p) && !ENDLESS.includes(p) && !NEBULA_POSES.includes(p) && !FIRST.includes(p) && !SKY.includes(p) && !LIGHT.includes(p)) throw new Error(`no pose ${p} (${[...POSES, ...ENDLESS, ...NEBULA_POSES, ...FIRST, ...SKY, ...LIGHT].join(', ')})`);
 const outFor = (tier) => (args.baseline ? join(ROOT, 'lab/universe/baseline', tier) : args.out && tiers.length === 1 ? resolve(ROOT, args.out) : join(ROOT, 'lab/universe', tier));
@@ -198,7 +202,7 @@ for (const tier of tiers) {
       // then was a clear canvas over a white page: one colour, at every pose.
       await page.waitForFunction(() => window.__universeDebug?.renderer?.domElement?.parentElement?.dataset.gl === 'on', null, { timeout: 600000, polling: 500 });
       await page.waitForTimeout(2000);
-      await page.evaluate((n) => window.__universe().pose(n), name);
+      await page.evaluate(([n, t]) => window.__universe().pose(n, t === null ? undefined : { t }), [name, AT]);
       // (a planet pose: its near maps given a moment to land, unless they're off)
       if (args.near !== 'off') await page.waitForFunction(() => (window.__universe().near ?? []).length > 0, null, { timeout: 15000, polling: 250 }).catch(() => {});
       // (a generated planet's or moon's map from orbit, baked in a worker: every one asked for

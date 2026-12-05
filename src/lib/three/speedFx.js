@@ -1,7 +1,7 @@
 // How fast feels, drawn: what both maps a ship flies (the galaxy's systems
 // and the universe map) ride with the camera at speed, from one look
 // (lib/flight/speedFeel.js): the streaks of the boost (./speedStreaks.js)
-// and the long lines of super speed (./speedLines.js), one group the
+// and the long lines of super speed (its createWarpLines), one group the
 // caller adds to its camera. The post's rush, aberration and grain and the
 // lens take the same look in the scene, which knows where its ship is on
 // the canvas.
@@ -17,8 +17,7 @@
 //   0; `least`: never under it (a scene's own rush, the change of seat's)
 
 import * as THREE from 'three';
-import { createSpeedLines } from './speedLines';
-import { createSpeedStreaks } from './speedStreaks';
+import { createSpeedStreaks, createWarpLines } from './speedStreaks';
 
 const NONE = { stretch: 0, speed: 0 };
 
@@ -26,7 +25,7 @@ export function createSpeedFx({ small = false, rand = Math.random } = {}) {
   const group = new THREE.Group();
   group.name = 'speed';
   const streaks = createSpeedStreaks({ rand });
-  const lines = createSpeedLines({ small });
+  const lines = createWarpLines({ small });
   group.add(streaks.lines, lines.group);
   return {
     group,

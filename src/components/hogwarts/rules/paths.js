@@ -59,6 +59,7 @@ export const SPOTS = [
   // the west wing: Charms, the towers, the way to the covered bridge
   spot('corridor-west', 'The west corridor', [-52, -14], 4, 'castle'),
   spot('charms', 'The Charms classroom', [-74, -12], 7, 'charms'),
+  spot('flitwick-office', 'Professor Flitwick’s office', [-80, -18], 2, 'flitwick-office'),
   spot('gryffindor', 'Gryffindor Tower', [-34, -22], 5, 'gryffindor', { house: 'gryffindor' }),
   spot('ravenclaw', 'Ravenclaw Tower', [-94, -32], 5, 'ravenclaw', { house: 'ravenclaw' }),
   spot('history', 'The History of Magic classroom', [-62, -34], 5, 'history'),
@@ -99,6 +100,7 @@ export const SPOTS = [
   spot('lawn', 'The lawn', [165, -30], 40),
   spot('greenhouse-door', 'Greenhouse three', [150, 27], 3),
   spot('greenhouses', 'The greenhouses', [150, 41], 8),
+  spot('sprout-office', 'Professor Sprout’s office', [153.6, 52.6], 2, 'sprout-office'),
   spot('pitch', 'The Quidditch pitch', [300, -50], 40),
   spot('changing-rooms', 'The changing rooms', [300, 40], 6),
   spot('stone-circle', 'The stone circle', [-225, -82], 12),
@@ -153,6 +155,7 @@ export const EDGES = [
   // the west wing
   ['staircase', 'corridor-west'],
   ['corridor-west', 'charms'],
+  ['charms', 'flitwick-office'],
   ['corridor-west', 'ravenclaw'],
   ['corridor-west', 'bridge-in'],
   ['corridor-west', 'history'],
@@ -189,6 +192,7 @@ export const EDGES = [
   ['great-doors', 'lawn'],
   ['great-doors', 'greenhouse-door'],
   ['greenhouse-door', 'greenhouses'],
+  ['greenhouses', 'sprout-office'],
   ['lawn', 'greenhouse-door'],
   ['lawn', 'pitch'],
   ['pitch', 'changing-rooms'],

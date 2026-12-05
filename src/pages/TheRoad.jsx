@@ -6,7 +6,11 @@ import { Hud, Letterbox, Menu, MenuItem, Prompt, TouchButton, letterbox } from '
 import { wayOut } from '../components/worlds/worlds';
 import { useAchievements } from '../components/Achievements';
 import roadModule from '../components/middleearth/road/module';
-import { STAGES } from '../components/middleearth/road/stages/index';
+import { STAGES, stageById } from '../components/middleearth/road/stages/index';
+import { BOOT_ROW } from '../components/middleearth/road/boot';
+import LoadingVeil from '../components/worlds/LoadingVeil';
+import { usePrepareWait } from '../components/worlds/usePrepareWait';
+import SmokeRings from '../components/middleearth/SmokeRings';
 import Ribbon from '../components/middleearth/road/Ribbon';
 import { markAt } from '../components/middleearth/road/line';
 import TitleCard from '../components/middleearth/road/TitleCard';
@@ -87,7 +91,13 @@ export default function TheRoad() {
       }
     }
   }, [navigate, unlock]);
-  const { host, status, rt } = useWorld(roadModule, { props, onEvent });
+  const { host, status, rt, progress } = useWorld(roadModule, { props, onEvent });
+  // the wait behind the veil: the stage it opens on built, its shaders off the
+  // frame (road/boot.js), smoke rings to blow meanwhile; the stage named when
+  // the address names it (a save's is the world's to say)
+  const on = status === 'on';
+  const patience = usePrepareWait(roadModule, progress, !on);
+  const bound = props.at ? stageById(String(props.at).split(':')[0]) : null;
   const api = useCallback(() => (rt?.current?.module === roadModule ? rt.current.world : null), [rt]);
   // the others riding the Road now: the room is held here, and the world
   // sends your step into it and draws them (road/riders.js)
@@ -134,7 +144,18 @@ export default function TheRoad() {
   return (
     <div className="pt-[var(--nav-h)]">
       <WorldHost world={{ host }} className="road-stage" data-holding={holding || undefined}>
-        {status !== 'on' && <p className="road-loading">The Road goes ever on…</p>}
+        <LoadingVeil
+          className="road-veil"
+          shown={!on}
+          progress={on ? 1 : progress.value}
+          step={progress.step}
+          kicker={bound ? 'The Road' : 'Middle-earth'}
+          title={bound ? bound.name : 'The Road goes ever on'}
+          stages={BOOT_ROW}
+          pastime={<SmokeRings active={!on} />}
+          waiting={patience.waiting}
+          onSkip={patience.onSkip}
+        />
         <Letterbox on={letterbox({ holding, portrait, reduced, off: !bars })} />
         <Hud
           className="road-hud"

@@ -9,7 +9,7 @@
 // for as long as it's removed. Shot down, it flickers, bursts along its
 // length and is gone; otherwise it jumps away as it came.
 //
-// createRemoverView(parent, { small }) → { start(at, target), update(r, dt, t),
+// createRemoverView(parent, { small }) → { start(at, target), update(r, dt, t), carry(d),
 //   fire(target), hit(point), down(), leave(), spheres(), bow, busy,
 //   scar(id, group, size), unscar(id), scarred(id), update…, dispose() }
 // Everything is in `parent`'s space (the map's). The model loads the first
@@ -186,6 +186,13 @@ export function createRemoverView(parent, { small = false } = {}) {
       flash.visible = true;
       flash.position.copy(at);
       for (const b of bursts) b.visible = false;
+    },
+    // its planet gone on round its star (worldsNow.js) by `d` (a Vector3, map space): it and its aim go as far
+    carry(d) {
+      root.position.add(d);
+      root.updateMatrix();
+      v.target.add(d);
+      flash.position.add(d);
     },
     // the beam: from the bow to the planet
     fire(target) {

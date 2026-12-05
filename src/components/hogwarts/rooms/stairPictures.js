@@ -5,14 +5,17 @@
 // the windows, the great doors, the landings’ doors and torches and the
 // platforms’ undersides. The named sitters (rules/portraits.js) keep their
 // frames by the landings, painted sharp; the wanderer still walks between
-// them; Violet’s eyes follow you along the wall. The Fat Lady hangs on her
-// door, a bowl of fruit by the kitchens’.
+// them; every sitter painted with a face to you (the named ones, the Fat
+// Lady and a few of the Entrance Hall's portraits) turns their eyes after you
+// as you pass along the wall, and back when you have gone. The Fat Lady hangs
+// on her door, a bowl of fruit by the kitchens’.
 //
-//   stairPictures({ kit, renderer, tier, rt, pstate }) → { gallery, frameSpots, show(frameId, subjectId | null), look(camera, origin) }
+//   stairPictures({ kit, renderer, tier, rt, pstate }) → { gallery, frameSpots, watchers, show(frameId, subjectId | null), look(camera, origin) }
+//     watchers: the frames whose sitter's eyes follow you (low: Violet's alone, as it was)
 //     frameSpots: the named frames (and the Fat Lady’s), as the room’s wanderer and lines read them
 
 import { SUBJECTS, FRAMES } from '../rules/portraits';
-import { CATALOGUE, hang } from '../rules/paintings';
+import { CATALOGUE, hang, subjectOf } from '../rules/paintings';
 import { LANDINGS } from '../rules/staircases';
 import { SHAFT, frameAt, landingAt } from './plan/staircase';
 import { createGallery } from './paintings';
@@ -23,7 +26,37 @@ const H = SHAFT.half;
 const F = SHAFT.floor;
 const OFF = 0.08; // m the pictures’ faces stand off the wall
 const EYES = 'violet';
-const NAMED = [...SUBJECTS.map((s) => s.id), 'empty', `${EYES}@-1`, `${EYES}@1`];
+// (the sitters painted facing out, whose eyes the painter can turn: rules/paintings' poses with a face to you)
+const FACING = new Set(['bust', 'half', 'standing', 'pair', 'lady']);
+const watches = (id) => FACING.has(subjectOf(id)?.pose) && !subjectOf(id)?.back;
+const turned = (id) => [`${id}@-1`, `${id}@1`];
+const NAMED = [...SUBJECTS.map((s) => s.id), 'empty', ...turned(EYES)];
+// The named frames' atlases. Low keeps its one, every sitter in it and Violet's eyes both ways. Mid and up paint
+// every facing sitter both ways, which is more than one atlas's sixteen cells: a frame shows only its own sitter,
+// the wanderer (the one who moves, rules/portraits.js) or nobody, so the frames go into atlases a few at a time,
+// each atlas with the wanderer, the empty frame and its own frames' sitters (each with its two looks).
+const WANDERER = 'cadogan';
+const CELLS = 16;
+function namedGroups(spots, tier) {
+  if (tier === 'low') return spots.map((f) => ({ ...f, group: 'named', also: NAMED }));
+  let k = 0;
+  let used = 2;
+  return spots.map((f) => {
+    const own = f.subject && f.subject !== WANDERER && f.subject !== 'empty' ? [f.subject, ...(watches(f.subject) ? turned(f.subject) : [])] : [];
+    if (used + own.length > CELLS) {
+      k++;
+      used = 2;
+    }
+    used += own.length;
+    return { ...f, group: `named:${k}`, own };
+  }).map((f, _, all) => ({ ...f, also: [WANDERER, 'empty', ...all.filter((g) => g.group === f.group).flatMap((g) => g.own)], own: undefined }));
+}
+// (how many of the Entrance Hall's own portraits watch too, mid and up: three cells each, in the Fat Lady's atlas,
+// which has room for them, so they cost no draw)
+const HALL_WATCHERS = 3;
+// (you are watched within this many metres of a frame, and looked at from this far along the wall either side)
+const NEAR = 16;
+const SIDE = 1.2;
 const KINDS = ['portrait', 'portrait', 'landscape', 'stilllife', 'hunt', 'feast'];
 
 // the bays between the pilasters, along each wall as its u runs (rooms/stairShell.js puts them at ±8, ±4, 0)
@@ -75,35 +108,61 @@ export function stairSpots({ tier = 'high' } = {}) {
 
 export function stairPictures({ kit, renderer = null, tier = 'high', rt = null, pstate }) {
   const low = tier === 'low';
-  const frameSpots = FRAMES.map((id) => ({ id, ...frameAt(id), subject: pstate.at[id] ?? 'empty', fine: true, group: 'named', also: NAMED, frame: 'gilt' }));
+  const frameSpots = namedGroups(FRAMES.map((id) => ({ id, ...frameAt(id), subject: pstate.at[id] ?? 'empty', fine: true, frame: 'gilt' })), tier);
   const lady = landingAt('7w');
-  frameSpots.push({ id: 'fatlady', at: [-H + OFF, lady.at[1] + 1.45, lady.at[2]], ry: Math.PI / 2, w: 1.5, h: 2.3, subject: 'fatlady', fine: true, group: 'lady', also: ['fatladyBack'], frame: 'gilt' });
+  frameSpots.push({ id: 'fatlady', at: [-H + OFF, lady.at[1] + 1.45, lady.at[2]], ry: Math.PI / 2, w: 1.5, h: 2.3, subject: 'fatlady', fine: true, group: 'lady', also: ['fatladyBack', ...(low ? [] : turned('fatlady'))], frame: 'gilt' });
   const fruit = { id: 'fruit', at: [H - OFF, 1.7, 3], ry: -Math.PI / 2, w: 1.0, h: 0.8, subject: 's0', fine: true, group: 'lady', frame: low ? 'gilt' : 'oak' };
   // (low’s pool is half the catalogue, so its one atlas holds them all)
   const pool = low ? CATALOGUE.filter((s) => KINDS.includes(s.kind) && !NAMED.includes(s.id) && !s.id.startsWith('fat')).filter((_, i) => i % 2 === 0).slice(0, 44) : CATALOGUE;
   const salon = hang(stairSpots({ tier }), { seed: 1847, apart: low ? 6 : 9, kinds: KINDS, pool }).map((s) => ({ ...s, frame: low ? 'gilt' : undefined }));
+  // (the Entrance Hall's portraits at eye height that watch you: their three faces in the Fat Lady's atlas)
+  if (!low)
+    salon
+      .filter((s) => s.subject && s.at[1] < 3.2 && watches(s.subject) && !s.subject.includes('@'))
+      .slice(0, HALL_WATCHERS)
+      .forEach((s) => Object.assign(s, { group: 'lady', fine: true, also: turned(s.subject) }));
   // (on low, one atlas of small cells for the lot: one draw, as the old portraits were)
   const all = [...frameSpots, fruit, ...salon].map((s) => (low ? { ...s, fine: false, group: 'all', frame: s.frame === 'oval' ? 'gilt' : s.frame } : s));
   const gallery = createGallery({ frames: all, kit, renderer, tier, rt });
   // a suit of armour in each bay of the Entrance Hall’s north wall, keeping watch over the floor
   for (const x of [-10, -6, -2, 2, 6, 10]) armour(kit, { at: [x, 0, -H + 0.75], ry: 0 });
-  const violet = frameSpots.find((f) => f.subject === EYES);
-  let looking = 0;
+  // the frames that may watch, each with who is in it now and which way they look
+  const watchers = (low ? frameSpots.filter((f) => f.subject === EYES) : [...frameSpots, ...all.filter((s) => s.group === 'lady' && !frameSpots.includes(s) && s.id !== 'fruit')]).map((f) => ({ id: f.id, at: f.at, ry: f.ry ?? 0, who: f.subject, looking: 0 }));
+  const byId = new Map(watchers.map((w) => [w.id, w]));
+  const can = (w) => (low ? w.who === EYES : watches(w.who));
+  // (the room asks for the Fat Lady every frame: a sitter already there keeps the way she is looking)
+  const show = (frameId, subjectId) => {
+    const w = byId.get(frameId);
+    const who = subjectId ?? 'empty';
+    if (w) {
+      if (w.who === who) return true;
+      w.who = who;
+      w.looking = 0;
+    }
+    return gallery.show(frameId, who);
+  };
   return {
     gallery,
     frameSpots,
+    watchers,
     count: gallery.count,
-    show: (frameId, subjectId) => gallery.show(frameId, subjectId ?? 'empty'),
-    // Violet’s eyes after you: which side of her frame you are on, along the wall
+    show,
+    // the sitters’ eyes after you: which side of each frame you are on, along its wall, while you are near it
     look(camera, origin) {
-      if (!violet || !camera) return;
-      const dx = camera.position.x - origin[0] - violet.at[0];
-      const dz = camera.position.z - origin[2] - violet.at[2];
-      const along = Math.cos(violet.ry) * dx - Math.sin(violet.ry) * dz;
-      const want = along > 1.2 ? 1 : along < -1.2 ? -1 : looking === 0 ? 0 : Math.abs(along) < 0.5 ? 0 : looking;
-      if (want === looking) return;
-      looking = want;
-      gallery.show(violet.id, want ? `${EYES}@${want}` : EYES);
+      if (!camera) return;
+      for (const w of watchers) {
+        if (!can(w)) continue;
+        const dx = camera.position.x - origin[0] - w.at[0];
+        const dy = camera.position.y - origin[1] - w.at[1];
+        const dz = camera.position.z - origin[2] - w.at[2];
+        const along = Math.cos(w.ry) * dx - Math.sin(w.ry) * dz;
+        const near = dx * dx + dy * dy + dz * dz < NEAR * NEAR;
+        // (a little dead ground either side of square on, so a sitter doesn't flick between the two)
+        const want = !near ? 0 : along > SIDE ? 1 : along < -SIDE ? -1 : w.looking === 0 ? 0 : Math.abs(along) < 0.5 ? 0 : w.looking;
+        if (want === w.looking) continue;
+        w.looking = want;
+        gallery.show(w.id, want ? `${w.who}@${want}` : w.who);
+      }
     },
   };
 }

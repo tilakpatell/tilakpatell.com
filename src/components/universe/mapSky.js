@@ -2,8 +2,10 @@
 // is. Its band, its heart, the regions' gas and its live stars are ./sky/'s,
 // drawn from the ship's place: home is where Kashyyyk is in the galaxy, the
 // heart is a place you can fly at (./sky/place.js), every region's gas is
-// on the sky where it really lies (./sky/gas.js) and the stars are the
-// place's own (./sky/stars.js). galaxy/sky.js lends its noise and its seed
+// on the sky where it really lies (./sky/gas.js), the stars are the
+// Expanse's own systems (./sky/stars.js: each one a place the nose can be
+// put on and jumped to) and the far galaxies are places too
+// (./sky/galaxies.js, ./sky/galaxyField.js). galaxy/sky.js lends its noise and its seed
 // (createSky with nothing of its own drawn), so the band is that galaxy's.
 // Turning with the map and riding with the camera, as ever.
 //
@@ -22,9 +24,13 @@
 // made, shows no edge; a long flight on the pulse drive ends under another
 // band with no frame having paid for it.
 //
-// createMapSky(parent, { renderer, small, level, post, prepFrame, at }) → {
+// createMapSky(parent, { renderer, small, level, post, prepFrame, at, lead }) → {
 //   sky, followDrawn() → the post's ratio,
 //   update(camLocal, dt, { reduced }), jumpTo([x, y, z], { done }),
+//   targets() → the stars and galaxies bright enough from here to put the nose on ([{ id, at, gen, sky, seen }],
+//   looked up again every LOOK the ship flies), focus(id | null) (the one aimed at or gone to: it beats),
+//   nameOf(id) → the galaxy's name, where a target's id is the way into one, galaxy() → the id of the one you are in,
+//   lead(msg): the Expanse's asker for the far stars (expanse/shared/space.js's leadAsk; null until there is one),
 //   setStep(step) (the pace's quality step, 0 full: each step down, the makings in the open
 //   take a strip more a face, so a chip that is behind pays less of them a frame), dispose() }
 
@@ -34,6 +40,7 @@ import { SYSTEMS } from '../galaxy/systems';
 import { createBand } from './sky';
 import { gasFor } from './sky/gas';
 import { createGasPass } from './sky/gasPass';
+import { createGalaxyField } from './sky/galaxyField';
 import { createStarField } from './sky/starField';
 import { vantageAt } from './sky/place';
 
@@ -49,15 +56,17 @@ const FACES = 12; // the band's two cubes
 export const CRUISE = 1500;
 const EASE = 3; // the vantage's, a second
 const WAIT = 12; // frames a jump waits on the gas before it is finished at once
+const STAR_WAIT = 90; // and on the stars of where it comes out (the page lets the tunnel go after two and a half seconds whatever)
 
 const away = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-export function createMapSky(parent, { renderer = null, small = false, level = null, post, prepFrame = () => Promise.resolve(), at = [0, 0, 0] }) {
+export function createMapSky(parent, { renderer = null, small = false, level = null, post, prepFrame = () => Promise.resolve(), at = [0, 0, 0], lead = null }) {
   const sky = createSky({ small, level, renderer, beacons: false, clouds: false, band: false, stars: false });
   sky.setSystem({ ...SYSTEMS.find((s) => s.id === 'kashyyyk'), suns: [] });
   const band = createBand({ renderer, small, level, seed: sky.seed, noise: sky.noise });
   const gas = createGasPass({ renderer, small, level });
-  const stars = createStarField({ small, level });
+  const stars = createStarField({ small, level, ask: lead });
+  const galaxies = createGalaxyField({ small, level });
   // (and deep: the galaxy's faint glow between taken toward black, its star
   // clouds kept, so it reads as space, not a lit grey; measured at the far
   // rim, the sky's middle grey 67 of 255 before: the map's lens, PR #1311)
@@ -66,6 +75,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
   // the owner's ask)
   band.setDeep(2);
   sky.group.add(band.mesh);
+  sky.group.add(galaxies.mesh);
   sky.group.add(stars.points);
   // (its stars sized in the pixels the post draws at, which the quality
   // softens over a canvas that keeps its size; told again when that moves:
@@ -93,9 +103,13 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
   let jump = null; // { point, done, face, gas, waited }
   let cruise = null; // { at, drift, n, parts }: the band being made again in the open, n strips in
   let slow = 1; // (how many times the strips a face, by the pace's step)
+  let clock = 0; // (the stars' waver's: this sky's own seconds)
+  let aimed = null; // (the targets last made, and where from)
+  let aimedAt = null;
+  let aimedOf = -1; // (and of which stars: more arrive as the ship flies)
   band.setVantage(vantage);
-  stars.setVantage(vantage);
   stars.setPlace(place);
+  galaxies.setPlace(place);
 
   const showGas = () => {
     const t = gas.textures();
@@ -135,7 +149,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
       done?.();
       return;
     }
-    jump = { point: to, done, face: away(to, bakedAt) >= LEAP ? 0 : FACES, gas: gasFor(to), waited: 0 };
+    jump = { point: to, done, face: away(to, bakedAt) >= LEAP ? 0 : FACES, gas: gasFor(to), waited: 0, stars: 0 };
   };
 
   return {
@@ -147,8 +161,12 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
       if (!cam.every(Number.isFinite)) return;
       if (ready && away(cam, place) >= LEAP && !(jump && away(jump.point, cam) < LEAP)) jumpTo(cam);
       place = cam;
-      // (the stars need no making: they are where they are from here)
-      stars.setPlace(cam);
+      // (the stars need no making: they are where they are from here; a jump's far end asked for while its tunnel plays)
+      clock += Math.max(0, dt);
+      stars.setTime(clock, !reduced);
+      stars.setPlace(cam, jump ? jump.point : cam);
+      galaxies.setTime(clock, !reduced);
+      galaxies.setPlace(cam);
       if (!ready) return;
       const at = jump ? jump.point : cam;
       const want = vantageAt(at);
@@ -157,10 +175,11 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
         const k = 1 - Math.exp(-Math.max(0, dt) * EASE);
         const core = vantage.core.map((v, i) => v + (want.core[i] - v) * k);
         const l = Math.hypot(...core) || 1;
-        vantage = { core: core.map((v) => v / l), near: vantage.near + (want.near - vantage.near) * k, side: vantage.side + (want.side - vantage.side) * k, inside: vantage.inside + (want.inside - vantage.inside) * k, drift: want.drift };
+        const to = (key) => vantage[key] + (want[key] - vantage[key]) * k;
+        const hue = (key) => vantage[key].map((v, i) => v + (want[key][i] - v) * k);
+        vantage = { core: core.map((v) => v / l), near: to('near'), side: to('side'), inside: to('inside'), drift: want.drift, band: to('band'), old: hue('old'), young: hue('young'), galaxy: want.galaxy, axis: want.axis };
       }
       band.setVantage(vantage);
-      stars.setVantage(vantage);
       if (jump) {
         // a face of the shapes a frame, the gas beside it; all in, the jump is let go
         if (jump.face < FACES) {
@@ -170,7 +189,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
         }
         gas.want(jump.gas);
         gas.step(dt, undefined, true); // (a whole face a frame: nobody sees this one)
-        if (jump.face >= FACES && (gas.shown() === jump.gas.key || ++jump.waited > WAIT)) {
+        if (jump.face >= FACES && (gas.shown() === jump.gas.key || ++jump.waited > WAIT) && (stars.settled() || ++jump.stars > STAR_WAIT)) {
           gas.finish();
           lookedAt = jump.point;
           const { done } = jump;
@@ -198,6 +217,22 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
       showGas();
     },
     jumpTo,
+    targets() {
+      if (gone) return [];
+      if (!aimed || !aimedAt || away(place, aimedAt) >= LOOK || aimedOf !== stars.version()) {
+        aimedAt = place;
+        aimedOf = stars.version();
+        aimed = [...galaxies.targets(), ...stars.targets(place)];
+      }
+      return aimed;
+    },
+    focus(id) {
+      if (gone) return;
+      stars.focus(id);
+      galaxies.focus(id);
+    },
+    nameOf: (id) => (gone ? null : galaxies.nameOf(id)),
+    galaxy: () => vantage.galaxy,
     setStep(step) {
       slow = 1 + Math.max(0, Math.min(3, Math.floor(step) || 0));
       gas.setSlow(slow);
@@ -211,6 +246,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
       band.dispose();
       gas.dispose();
       stars.dispose();
+      galaxies.dispose();
       sky.dispose();
     },
   };

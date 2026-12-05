@@ -79,7 +79,7 @@ const SHIRTS = [0xc94b3a, 0x3a6fb5, 0x2f8a5f, 0xe2b13c, 0x7a4fa0, 0xe8e6e0, 0x2c
 const LEGS = [0x2c3a55, 0x3b3b3e, 0x6b5a45, 0x1d1f24, 0x8a7c66, 0x41556b];
 const SKIN = [0xf2cfb4, 0xe0ac8a, 0xc68863, 0x9b6747, 0x6e4632];
 
-export function buildLife(state) {
+export function buildLife(state, fleet = null) {
   const group = new THREE.Group();
   group.name = 'life';
   const M4 = new THREE.Matrix4();
@@ -87,6 +87,7 @@ export function buildLife(state) {
   const P = new THREE.Vector3();
   const S = new THREE.Vector3(1, 1, 1);
   const UP = new THREE.Vector3(0, 1, 0);
+  const NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
   // ── the cars, a draw for each kind ──
   const carMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.38, metalness: 0.35 });
@@ -159,7 +160,8 @@ export function buildLife(state) {
           yaw.set(c.id, a);
           const y = x > RIVER.x0 - 20 && x < RIVER.x1 + 20 ? 0.42 : 0.02;
           M4.compose(P.set(x, y, z), Q.setFromAxisAngle(UP, a), S);
-          carMeshes[k].setMatrixAt(i, M4);
+          // (near by it is a model, ./cars.js's: this box of a car is for down the street)
+          carMeshes[k].setMatrixAt(i, fleet?.take(k, c.id, x, y, z, a, c.colour) ? NONE : M4);
           lightMeshes[k].setMatrixAt(i, M4);
         }
         carMeshes[k].count = lightMeshes[k].count = count;

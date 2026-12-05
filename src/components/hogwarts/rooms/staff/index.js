@@ -21,9 +21,11 @@ export const STAFF_ROOMS = {
   'filch-office': { name: 'Mr Filch’s office', load: () => import('./filchOffice.js') },
   'snape-office': { name: 'Professor Snape’s office', load: () => import('./snapeOffice.js') },
   'lupin-office': { name: 'The Defence teacher’s office', load: () => import('./lupinOffice.js') },
+  'flitwick-office': { name: 'Professor Flitwick’s office', load: () => import('./flitwickOffice.js') },
+  'sprout-office': { name: 'Professor Sprout’s office', load: () => import('./sproutOffice.js') },
 };
 
-// where each is gone into from: a landing of the staircase (rules/staircases.js), or another room’s door
+// where each is gone into from: a landing of the staircase (rules/staircases.js), another room’s door, or the grounds
 export const ENTERED = {
   transfiguration: '4e',
   'mcgonagall-office': 'transfiguration',
@@ -39,4 +41,7 @@ export const ENTERED = {
   'filch-office': 'trophy',
   'snape-office': 'potions',
   'lupin-office': 'defence',
+  'flitwick-office': 'charms',
+  // (from the grounds: the door in greenhouse three's far gable, world/grounds/greenhouses.js, rules/places.js)
+  'sprout-office': 'grounds',
 };

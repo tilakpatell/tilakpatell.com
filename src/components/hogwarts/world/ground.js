@@ -236,6 +236,7 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
     );
 
   const scans = tier !== 'low';
+  const trueFace = tier === 'high' || tier === 'ultra';
   const u = {};
   const aniso = SCAN_ANISO[tier] ?? 4;
   const softened = []; // [texture, the anisotropy it had]
@@ -262,7 +263,13 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
       Object.assign(nodes, { [`${key}Map`]: u[key].map, [`${key}N`]: u[key].normal, [`${key}K`]: u[key].k });
     }
   const near = () => smoothstep(NEAR, FAR, length(positionWorld.sub(cameraPosition))).oneMinus();
-  const steepOf = () => smoothstep(0.3, 0.55, normalize(normalWorldGeometry).y.oneMinus());
+  // (which way the ground faces, for which scan is read from which side and how steep it is. The cells' normals
+  // are their vertices', averaged over a two-metre grid, so down a crag's face they still lean up toward the flat
+  // above and below it, and the scan laid from above won there, drawn out down the face in streaks. On high and up
+  // the face's own normal, from the position's change across the pixel (the slopes are taken anyway), steers the
+  // reads; the light still takes the smooth one)
+  const faceNormal = () => (trueFace ? normalize(dFdx(positionWorld).cross(dFdy(positionWorld))).abs() : normalize(normalWorldGeometry).abs());
+  const steepOf = () => smoothstep(0.3, 0.55, faceNormal().y.oneMinus());
   // A point reads only the scans it wears. Every scan at every size on every
   // pixel was thirty reads a pixel and three fifths of the frame (measured:
   // docs/superpowers/evidence/hogwarts/README.md): a lawn a hundred metres
@@ -276,7 +283,7 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
   const CUT = 0.004;
   const slopes = () => ({ dx: dFdx(positionWorld.xz).toVar(), dy: dFdy(positionWorld.xz).toVar(), px: dFdx(positionWorld).toVar(), py: dFdy(positionWorld).toVar() });
   const weights = () => {
-    const w = pow(abs(normalize(normalWorldGeometry)), vec3(4)).toVar();
+    const w = pow(faceNormal(), vec3(4)).toVar();
     w.divAssign(w.x.add(w.y).add(w.z));
     return w;
   };
@@ -313,6 +320,11 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
       const past = smoothstep(-30, 90, abs(xz.x).max(abs(xz.y)).sub(HALF));
       const band = sin(positionWorld.y.mul(0.045).add(xz.x.mul(0.011)).add(xz.y.mul(0.007))).mul(0.5).add(0.5);
       c.assign(mix(c, d.rgb.mul(mix(vec3(...HILL[0]), vec3(...HILL[1]), band)), past));
+      // (the map is painted from above: down a cliff its paint, a metre of it across, was drawn out over the whole
+      // face in streaks, green and brown. Where the ground is steep the paint gives way to the rock's own tone,
+      // and the rock's scan, read from three sides, carries the face)
+      const cliff = smoothstep(0.42, 0.7, faceNormal().y.oneMinus());
+      c.assign(mix(c, d.rgb.mul(mix(vec3(...ROCK[0]), vec3(...ROCK[1]), 0.45)), cliff.mul(0.85)));
       if (scans) {
         const cv = coverAt(xz).toVar();
         const g = slopes();
