@@ -20,6 +20,23 @@ describe('a cube drawn a face at a time', () => {
     cube.dispose();
   });
 
+  it('draws a strip of a face and no more of it when asked, and leaves the target whole after', () => {
+    const cube = createCubeDraw({ size: 16, fragmentShader: 'void main() {}' });
+    const r = fakeRenderer();
+    for (let k = 0; k < 4; k++) cube.face(r, 2, cube.target, [k, 4]);
+    cube.face(r, 2);
+    cube.face(r, 2, cube.target, [0, 1]);
+    expect(r.strips).toEqual([[0, 0, 16, 4], [0, 4, 16, 4], [0, 8, 16, 4], [0, 12, 16, 4], null, null]);
+    expect(cube.target.scissorTest).toBe(false);
+    expect(cube.target.scissor.toArray()).toEqual([0, 0, 16, 16]);
+    // (a size the strips do not divide: the last runs past the edge, and nothing is missed)
+    const odd = createCubeDraw({ size: 10, fragmentShader: 'void main() {}' });
+    for (let k = 0; k < 3; k++) odd.face(r, 0, odd.target, [k, 3]);
+    expect(r.strips.slice(6)).toEqual([[0, 0, 10, 4], [0, 4, 10, 4], [0, 8, 10, 4]]);
+    cube.dispose();
+    odd.dispose();
+  });
+
   it('is linear, 8 bits and without mipmaps unless told, and keeps the uniforms it was handed', () => {
     const shared = { uSeed: { value: 3 } };
     const cube = createCubeDraw({ size: 16, fragmentShader: 'void main() {}', uniforms: shared, defines: { FIELD_B: 1 } });

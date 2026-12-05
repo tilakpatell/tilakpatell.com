@@ -10,6 +10,7 @@ import { even } from './skin';
 import { createDress, dressOf, fitOf } from './dress';
 import { ghostMaterial } from './ghostly';
 import { TRIM, houseOf, recolour } from './house';
+import { lifted } from './cloth';
 import CAST from '../../../../public/models/hogwarts/cast/cast.json';
 
 const OWN = '/models/hogwarts/cast';
@@ -113,6 +114,10 @@ async function made(name, g, files, entry = null) {
     sj.needsUpdate = true;
     sw.needsUpdate = true;
   });
+  // (its black cloth lifted to a charcoal that shows its folds, once a picture: cloth.js)
+  const pictures = new Set();
+  scene.traverse((o) => o.isMesh && o.material?.map && pictures.add(o.material.map));
+  for (const map of pictures) liftCloth(map);
   scene.updateMatrixWorld(true);
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
   // (Lane B gives the hips’ height that stands a clip’s soles on the floor: the bone’s own sinks them a little)
@@ -187,6 +192,43 @@ function hullOf(g) {
   return hull;
 }
 
+// A figure's own material: the model's, and on mid and up a cloth's sheen over it, the soft
+// light wool and serge catch where they turn from you (the sky on a shoulder's edge, a lamp
+// along a sleeve), which a plain matte doesn't have. Low keeps the model's own, as cheap as it was.
+const SHEEN = { sheen: 1, sheenRoughness: 0.75, sheenColor: new THREE.Color(0.2, 0.22, 0.26) };
+function clothed(m, tier) {
+  if (tier === 'low' || !m?.isMeshStandardMaterial || m.isMeshPhysicalMaterial) return m.clone();
+  const p = new THREE.MeshPhysicalMaterial();
+  THREE.MeshStandardMaterial.prototype.copy.call(p, m);
+  p.defines = { STANDARD: '', PHYSICAL: '' }; // (the standard's copy leaves its own)
+  p.sheen = SHEEN.sheen;
+  p.sheenRoughness = SHEEN.sheenRoughness;
+  p.sheenColor.copy(SHEEN.sheenColor);
+  return p;
+}
+
+// A body’s picture with its black cloth lifted (cloth.js), in place: the template’s own
+// texture takes the lifted copy, so every figure, every dye and the crowd’s paint start from it
+function liftCloth(map) {
+  const img = map?.image;
+  if (!img || map.userData.lifted || typeof document === 'undefined') return;
+  try {
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    const data = g.getImageData(0, 0, c.width, c.height);
+    data.data.set(lifted(data.data));
+    g.putImageData(data, 0, 0);
+    map.image = c;
+    map.userData.lifted = true;
+    map.needsUpdate = true;
+  } catch {
+    // (a picture the canvas can’t read: as painted)
+  }
+}
+
 // A body’s picture in a house’s trim (house.js), made once a picture and a
 // house and shared by every figure that wears it; null where there is
 // nothing to change (Gryffindor’s own, a body with no trim, no canvas).
@@ -207,7 +249,7 @@ function dyedMap(map, body, house) {
     const g = c.getContext('2d', { willReadFrequently: true });
     g.drawImage(img, 0, 0);
     const data = g.getImageData(0, 0, w, hgt);
-    data.data.set(recolour(data.data, h, TRIM[body]));
+    data.data.set(recolour(data.data, h, { ...TRIM[body], width: w }));
     g.putImageData(data, 0, 0);
     out = new THREE.CanvasTexture(c);
     for (const k of ['flipY', 'colorSpace', 'wrapS', 'wrapT', 'channel', 'anisotropy', 'magFilter', 'minFilter', 'generateMipmaps']) out[k] = map[k];
@@ -259,7 +301,7 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
     const materials = new Set();
     model.traverse((o) => {
       if (!o.isMesh) return;
-      o.material = material ? material(o.material) : o.material.clone();
+      o.material = material ? material(o.material) : clothed(o.material, rt?.quality?.tier ?? 'high');
       // (a student in their own house’s trim: house.js)
       const dye = !material && house ? dyedMap(o.material.map, tpl.name, house) : null;
       if (dye) o.material.map = dye;

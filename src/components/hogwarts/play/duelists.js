@@ -10,6 +10,11 @@
 // reaches your end is told to the pack (`arrive`): how it met you is the
 // rules’ to say, on your own shield and ward.
 //
+// A duel of two others where you stand is seen too: the pack keeps each of
+// their casts a moment (its view’s `seen`), and each flies here from the
+// caster to whom it is cast at, as the others are drawn, heard as it goes.
+// Only a sight: how it lands is theirs.
+//
 //   createDuelists({ scene, camera, wand, tell, cards, others, feel, rt })
 //     cards(), others(): the pool the sparks go in, the other students
 //   → { link(get), step(dt), state(), dispose() }
@@ -36,6 +41,7 @@ export function createDuelists({ scene, camera, wand = null, tell = () => {}, ca
   let said = null; // the objective as last said
   const sent = new Set(); // bolts told to the pack as arrived
   const views = new Map(); // key → { v, spell }
+  const watched = new Map(); // a seen bolt’s key → { v } (others’ duels: watch())
   const group = new THREE.Group();
   group.name = 'hogwarts-duelists';
   scene.add(group);
@@ -136,6 +142,49 @@ export function createDuelists({ scene, camera, wand = null, tell = () => {}, ca
     if (f.wall != null && s >= f.wall && s - f.wall < 2) look?.ward('murus', along.copy(them).setY(them.y - CHEST), ahead, 1 - (s - f.wall) / 2);
   }
 
+  // others’ duels where you stand: each bolt seen, from its caster toward whom it is cast at
+  const from = new THREE.Vector3();
+  const to = new THREE.Vector3();
+  function watch(seen) {
+    const now = performance.now();
+    const where = others()?.where;
+    const live = new Set();
+    for (const b of seen ?? []) {
+      const art = artOf(b.spell);
+      const a = where?.(b.from);
+      const z = where?.(b.to);
+      if (!art?.bolt || !a || !z) continue;
+      from.set(a[0], a[1] + CHEST, a[2]);
+      to.set(z[0], z[1] + CHEST, z[2]);
+      // (down the rules' stage, as the two duelling see it: the same time whatever the distance between them)
+      const x = DUEL.reach + (art.bolt.speed * (now - b.at)) / 1000;
+      if (x > DUEL.gap + 1) continue; // (landed: gone)
+      const span = from.distanceTo(to);
+      live.add(b.key);
+      let g = watched.get(b.key);
+      if (!g) {
+        g = { v: createBolt(art.colour) };
+        watched.set(b.key, g);
+        group.add(g.v.group);
+        sounds.cast(spellById(b.spell));
+      }
+      ahead.copy(to).sub(from).normalize();
+      p.copy(from).addScaledVector(ahead, (span * Math.min(x, DUEL.gap - DUEL.reach)) / DUEL.gap);
+      g.v.group.position.copy(p);
+      g.v.group.lookAt(along.copy(p).add(ahead));
+      // (a hidden one stays faint to a bystander, as it is to the one it flies at)
+      if (art.duel?.unseen) g.v.set(0.06);
+      const pool = cards();
+      if (!look?.trail(b.spell, p, ahead, t) && pool && Math.random() < 0.6) pool.spawn({ p: p.toArray(), v: [0, 0, 0], life: 0.3, size: 0.09, colour: new THREE.Color(art.colour).multiplyScalar(2.2), grow: -0.5, drag: 0 });
+    }
+    for (const [key, g] of watched) {
+      if (live.has(key)) continue;
+      group.remove(g.v.group);
+      g.v.dispose();
+      watched.delete(key);
+    }
+  }
+
   // what changed since the last frame: their casts heard, rounds, a bind on you, a price paid
   function changes(d) {
     const before = was;
@@ -176,6 +225,10 @@ export function createDuelists({ scene, camera, wand = null, tell = () => {}, ca
       t += dt;
       const link = get?.() ?? null;
       const d = link?.view?.duel ?? null;
+      if (link?.view?.seen?.length || watched.size) {
+        look ??= cards() ? createArtsLook(cards()) : null;
+        watch(link?.view?.seen);
+      }
       if (!d || d.phase === 'over' || d.phase === 'asking' || d.phase === 'waiting') {
         if (d?.phase === 'asking') objective(`You’ve challenged ${d.foe.name}: waiting for an answer`);
         else release();
@@ -196,9 +249,11 @@ export function createDuelists({ scene, camera, wand = null, tell = () => {}, ca
       objective(ms < 0 ? `Wands up · ${d.foe.name} · ${Math.ceil(-ms / 1000)}` : `Duel with ${d.foe.name} · round ${d.round} · you ${d.wins.me}, ${d.foe.name} ${d.wins.foe}${pausing ? ' · bow' : ''} · 6 Expelliarmus · 7 Stupefy · 8 Protego${words(d.carry)}`);
       draw(d, ms);
     },
-    state: () => ({ held, bolts: views.size, sent: sent.size }),
+    state: () => ({ held, bolts: views.size, sent: sent.size, watched: watched.size }),
     dispose() {
       release();
+      for (const g of watched.values()) g.v.dispose();
+      watched.clear();
       scene.remove(group);
       sounds.dispose();
     },

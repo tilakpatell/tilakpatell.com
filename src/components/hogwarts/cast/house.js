@@ -12,7 +12,16 @@
 //   HOUSES: { gryffindor, slytherin, ravenclaw, hufflepuff } → { first, second }: sRGB bytes
 //   houseOf(name) → a house’s id, or null (anything else)
 //   TRIM: { body → { gold } }: which bodies have a gold that can be told from their hair or robe
-//   recolour(pixels, house, { gold }) → a new RGBA byte array (the same one back for Gryffindor)
+//   recolour(pixels, house, { gold, width }) → a new RGBA byte array (the same one back for Gryffindor)
+//     width: the picture's, in texels; given it, the crest on the chest is dyed too (crestOf)
+//   crestOf(pixels, width) → a mask, 1 a texel of the painted crest
+//
+// The crest is the house's lion in orange and gold, and its texels are as
+// warm as a face's shading: by colour alone it can't be told from the
+// edges of the skin's islands in the picture. But a crest sits on the black
+// of the robe, never against skin; so a warm, saturated texel with no skin
+// within a few texels of it is the crest's (or a stripe's), and takes the
+// house's second colour.
 
 export const HOUSES = Object.freeze({
   gryffindor: { first: [128, 22, 26], second: [214, 160, 52] },
@@ -50,15 +59,66 @@ export function trimOf(r, g, b, { gold = true } = {}) {
   return 0;
 }
 
-export function recolour(pixels, house, { gold = true } = {}) {
+const SKIN_GAP = 3; // texels: how near skin a warm texel may be and still be the crest's
+
+const skinOf = (h, s, v) => h >= 5 && h <= 25 && s >= 0.25 && s < 0.6 && v >= 0.55;
+const warmOf = (h, s, v) => h >= 16 && h <= 50 && s >= 0.45 && v >= 0.3;
+
+export function crestOf(pixels, width) {
+  return nearSkin(pixels, width, warmOf).hit;
+}
+
+// which texels of a kind (`want`) have no skin within SKIN_GAP texels, and which texels at all are that clear
+function nearSkin(pixels, width, want) {
+  const n = Math.floor(pixels.length / 4);
+  const height = Math.floor(n / width);
+  const skin = new Uint8Array(n);
+  const warm = new Uint8Array(n);
+  for (let p = 0; p < n; p++) {
+    const [h, s, v] = hsv(pixels[p * 4] / 255, pixels[p * 4 + 1] / 255, pixels[p * 4 + 2] / 255);
+    const hh = h < 0 ? h + 360 : h;
+    if (skinOf(hh, s, v)) skin[p] = 1;
+    else if (want(hh, s, v)) warm[p] = 1;
+  }
+  const hit = new Uint8Array(n);
+  const clearOf = new Uint8Array(n);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const p = y * width + x;
+      if (skin[p]) continue;
+      let clear = true;
+      for (let dy = -SKIN_GAP; dy <= SKIN_GAP && clear; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= height) continue;
+        for (let dx = -SKIN_GAP; dx <= SKIN_GAP; dx++) {
+          const xx = x + dx;
+          if (xx >= 0 && xx < width && skin[yy * width + xx]) {
+            clear = false;
+            break;
+          }
+        }
+      }
+      if (!clear) continue;
+      clearOf[p] = 1;
+      if (warm[p]) hit[p] = 1;
+    }
+  return { hit, clear: clearOf };
+}
+
+export function recolour(pixels, house, { gold = true, width = 0 } = {}) {
   const to = HOUSES[houseOf(house)];
   if (!to || houseOf(house) === 'gryffindor') return pixels;
   const out = new Uint8ClampedArray(pixels);
+  // (given the picture's width: the crest found, and the trim dyed only where no skin is near, so a face's
+  // edge, where the paint between islands runs dark red and orange, stays a face's)
+  const near = width > 0 ? nearSkin(pixels, width, gold ? warmOf : () => false) : null;
   for (let i = 0; i < out.length; i += 4) {
     const r = out[i];
     const g = out[i + 1];
     const b = out[i + 2];
-    const k = trimOf(r, g, b, { gold });
+    let k = trimOf(r, g, b, { gold });
+    if (near && k && !near.clear[i / 4]) k = 0;
+    if (!k && near?.hit[i / 4]) k = 2;
     if (!k) continue;
     // (its brightness against the trim’s own, laid on the house’s colour)
     const v = Math.max(r, g, b) / 255;
