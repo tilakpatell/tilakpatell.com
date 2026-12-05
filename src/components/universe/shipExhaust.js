@@ -12,6 +12,8 @@ const WAKE = {
   xwing: { core: '#fff0dc', life: 0.38 },
   rv: { core: '#fff0d8', life: 0.4 },
 };
+// the wake is a fine line of spent light behind the flame, half a nozzle wide: as wide as the jet it smeared it
+const WAKE_WIDTH = 0.5;
 const BOOSTER = { core: '#fff6e2', life: 0.32 };
 const AFT = [0, 0, 1];
 
@@ -46,7 +48,7 @@ export function createShipExhaust({ parent, engines }) {
     if (!model || !list.length) return null;
     const handle = engines.add(kind, model.pivot, { list, aft: AFT, size: { z: BUILT } });
     const wakes = list.map((e) => {
-      const trail = createTrail(capPlume({ ...look, length: LENGTH, width: e.r * (e.heightRatio ?? 1) * LENGTH / BUILT }));
+      const trail = createTrail(capPlume({ ...look, length: LENGTH, width: WAKE_WIDTH * e.r * (e.heightRatio ?? 1) * LENGTH / BUILT }));
       trail.setColors(e.colour, look.core);
       parent.add(trail.mesh);
       return trail;
@@ -111,7 +113,7 @@ export function createShipExhaust({ parent, engines }) {
       remove(boosters);
       boosters = null;
       if (modules?.boosterColor) {
-        boosters = bankFor(modules.nozzles.map((at) => ({ at, r: 0.012, colour: modules.boosterColor })), BOOSTER);
+        boosters = bankFor(modules.nozzles.map((at) => ({ at, r: 0.012, colour: modules.boosterColor, style: modules.boosterStyle ?? 'rocket' })), BOOSTER);
         if (boosters) engines.set(boosters.handle, { power: 0 });
       }
     },
@@ -128,7 +130,7 @@ export function createShipExhaust({ parent, engines }) {
     update(dt, t, camera) {
       if (!model) return;
       const lit = model.group.visible ? power : 0;
-      if (main) engines.set(main.handle, { throttle, boost, power: lit });
+      if (main) engines.set(main.handle, { throttle, boost, power: lit, reach: model.modules?.flame ?? 1 });
       if (boosters) engines.set(boosters.handle, { throttle: 1, boost, power: boost * lit });
       if (!lit) {
         if (!cleared) clear();

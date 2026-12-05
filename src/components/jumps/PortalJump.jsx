@@ -58,6 +58,15 @@ vec3 vortex(vec2 uv, float time) {
   vec2 f = fract(g) - 0.5;
   float streak = smoothstep(0.09, 0.02, abs(f.x)) * smoothstep(0.5, 0.15, abs(f.y)) * step(0.72, sw_hash(id + seed));
   c = mix(c, vec3(0.95, 1.0, 0.8), streak * 0.9);
+  // the walls are lit from the far end: the ridges of the goo catch it
+  float ridge = sw_fbm(p + vec2(0.0, 0.07) + seed) - n1;
+  c += vec3(0.75, 1.0, 0.4) * max(0.0, ridge) * 3.2;
+  c *= 0.78 + 0.5 * smoothstep(0.15, 0.9, r);
+  // a second, finer run of sparks, quicker and nearer
+  vec2 g2 = vec2((a / 3.14159265 + 1.0) * 23.0 - time * 0.7, depth * 0.9 - time * 11.0);
+  vec2 f2 = fract(g2) - 0.5;
+  float spark = smoothstep(0.07, 0.0, abs(f2.x)) * smoothstep(0.5, 0.0, abs(f2.y)) * step(0.86, sw_hash(vec2(mod(floor(g2.x), 46.0), floor(g2.y)) - seed));
+  c += vec3(0.8, 1.0, 0.55) * spark * smoothstep(0.1, 0.5, r) * 0.8;
   // the far end: darker arms, then the next portal's eye glowing through
   float fog = exp(-depth * 0.28);
   c = mix(vec3(0.03, 0.12, 0.03), c, fog);
@@ -221,7 +230,8 @@ export default function PortalJump({ onPeak, onDone, sound = false, from = 0 }) 
     };
   }, [sound, from]);
 
-  // The flight scene already drew the goo in 3D. Its tunnel uses the 2D
-  // canvas so a crossing never creates or links a second WebGL context.
-  return <JumpCanvas frag={from ? null : FRAG} uniforms={uniforms} fallback={fallback} onPeak={onPeak} onDone={onDone} from={from} />;
+  // The flight scene already drew the goo in 3D. Its tunnel is the shader's
+  // too, linked in the background (`soft`): the painted one stands in for
+  // the frames that takes, so a crossing never stops the flight to link.
+  return <JumpCanvas frag={FRAG} uniforms={uniforms} fallback={fallback} onPeak={onPeak} onDone={onDone} from={from} soft={from > 0} />;
 }

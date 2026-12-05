@@ -18,7 +18,10 @@
 //   once it is), else parked off the hand-made place the save names, else on
 //   to the arrival. A generated place is settled by the scene once its
 //   sector is at hand (`settle`), since a planet has gone on round its orbit
-//   while you were away
+//   while you were away. A hand-made world that goes round its star has gone
+//   on too, and where it is now is known at once (systems.js's worldAt), so
+//   the spot is carried with it here (where.js's shipNow) before it is asked
+//   whether it is clear
 // - the arrival (arrival/parks.js), in the shared universe: a first visit's
 //   park above the home system's edge, the giant behind it, made for the
 //   part of the screen the view is drawn in (`view`)
@@ -30,7 +33,8 @@
 // middle, through it into another sector. A save that isn't clear is a save
 // not to be trusted, so those go to the arrival.
 //
-// startPlan({ sel, link, saved, shared, view, rand = Math.random, places }) → Plan
+// startPlan({ sel, link, saved, shared, view, rand = Math.random, places, t = worldsTime() }) → Plan
+//   t: the hand-made worlds' clock now (worldsNow.js: the scene sets it before the spawn)
 //   sel: the page's pick, or null; link: the page's startAt (an id), or null; saved: what readSaved
 //   gave (read again here, so anything else is no save); shared: the shared universe, not a pocket;
 //   view: parks.js's View, the canvas and its open part at the spawn (none: ARRIVAL_FRAME's);
@@ -47,7 +51,8 @@ import { isPlaceId } from '../places/ids';
 import { portalById } from '../portals';
 import { isGoal, startAt } from '../ship';
 import { arrivalAt } from './parks';
-import { clearToResume, readWhere, shipOfWhere } from './where';
+import { worldsTime } from '../worldsNow';
+import { clearToResume, readWhere, shipNow } from './where';
 
 // (whatever a store handed back, a getter that throws included: a save that can't be read is none)
 const trusted = (value) => {
@@ -76,19 +81,19 @@ const parkedOff = (place, at) => {
   return park && clearToResume(park) ? park : null;
 };
 
-const fromSave = (saved) => {
-  const at = shipOfWhere(saved);
+const fromSave = (saved, t) => {
+  const at = shipNow(saved, t);
   const ship = clearToResume(at) ? at : parkedOff(saved.place, at);
   if (!ship) return null;
   return { kind: 'resume', ship, saved, place: saved.place, settle: isPlaceId(saved.place) };
 };
 
-export function startPlan({ sel = null, link = null, saved = null, shared = false, view, rand = Math.random, places = null } = {}) {
+export function startPlan({ sel = null, link = null, saved = null, shared = false, view, rand = Math.random, places = null, t = worldsTime() } = {}) {
   if (sel) return { kind: 'sel', ship: startAt(rand) };
   if (link) return fromLink(link, rand, places);
   if (!shared) return { kind: 'fallback', ship: startAt(rand) };
   const where = trusted(saved);
-  const resume = where && fromSave(where);
+  const resume = where && fromSave(where, t);
   if (resume) return resume;
   const arrival = arrivalAt(rand, view);
   return { kind: 'arrival', ship: arrival.ship, arrival };
