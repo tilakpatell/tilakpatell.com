@@ -32,7 +32,8 @@
 // scene telling the page 'partywalk' { on }), party.stick(x, y),
 // party.jump(down), party.first() and party.where() while walking,
 // party.music({ id, synth, time, playing }) (where the music is, for the
-// party's beat clock) and party.beat() (that clock now), and
+// party's beat clock), party.beat() (that clock now) and party.calm(on)
+// (no flashing), and
 // partyScreen(fn) for the video wall, as onScreen does for the hall’s.
 //
 // And the hall's seats: 'seat' { offer, sat } (the seat you could sit in from
@@ -455,6 +456,7 @@ export async function create(canvas, ctx) {
       where: () => (stage.walking ? stage.walker.state() : null),
       music: (at) => stage.music(at),
       beat: () => stage.beat,
+      calm: (on) => stage.calm(on),
     },
     partyScreen(fn) {
       partyScreen = fn;

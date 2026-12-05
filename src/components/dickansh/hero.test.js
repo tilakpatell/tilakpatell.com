@@ -84,6 +84,25 @@ describe('the dances', () => {
     expect(poseOf('handsup', 1, 0).out[0]).toBeGreaterThan(2);
   });
 
+  it('crouches the tigers low with their claws up at the face, the whole time', () => {
+    for (let t = 0; t < 6; t += 0.2) {
+      const p = poseOf('tiger', t, 3);
+      expect(p.bob).toBeLessThan(-0.12);
+      expect(Math.min(...p.knee)).toBeGreaterThan(0.5);
+      expect(Math.min(...p.fwd)).toBeGreaterThan(1);
+      expect(Math.min(...p.elbow)).toBeGreaterThan(0.8);
+    }
+  });
+
+  it('kicks a knee up and flings an arm over the head in theenmaar, the other side each beat', () => {
+    const beat = 60 / 128;
+    const left = poseOf('theenmaar', beat * 0.25, 0);
+    const right = poseOf('theenmaar', beat * 0.75, 0);
+    expect(left.knee[0]).toBeGreaterThan(0.6);
+    expect(right.knee[1]).toBeGreaterThan(0.6);
+    expect(Math.max(...left.out)).toBeGreaterThan(2);
+  });
+
   it('is the same pose for the same moment and seed', () => {
     expect(poseOf('bolly', 2.5, 7)).toEqual(poseOf('bolly', 2.5, 7));
     expect(poseOf('bolly', 2.5, 7)).not.toEqual(poseOf('bolly', 2.5, 8));

@@ -81,7 +81,7 @@ export function titleAt(t) {
 
 // ---- the dances ----
 
-export const DANCES = ['disco', 'bolly', 'thumka', 'bhangra', 'pushpa', 'uncle', 'statue', 'slow', 'paparazzi', 'dj', 'walk', 'dhol', 'cook', 'wave', 'jump', 'handsup'];
+export const DANCES = ['disco', 'bolly', 'thumka', 'bhangra', 'pushpa', 'uncle', 'statue', 'slow', 'paparazzi', 'dj', 'walk', 'dhol', 'cook', 'wave', 'jump', 'handsup', 'tiger', 'theenmaar'];
 export const BPM = 128;
 const TAU = Math.PI * 2;
 
@@ -279,6 +279,37 @@ export function poseOf(kind, t, seed = 0) {
       p.sway = s1 * 0.12;
       p.knee = [0.12 + hit * 0.2, 0.12 + hit * 0.2];
       p.bob = -hit * 0.06;
+      break;
+    }
+    case 'tiger': {
+      // puli vesham: the painted tigers, crouched low, claws up at the face,
+      // swiping one paw then the other on the beat, prowling side to side, the head snapping round
+      p.knee = [0.8, 0.8];
+      p.hip = [0.6, 0.6];
+      p.bob = -0.22 + hit * 0.04;
+      p.lean = 0.35;
+      p.fwd = [1.15 + hit * 0.45, 1.15 + (1 - hit) * 0.45];
+      p.out = [0.45 + s1 * 0.15, 0.45 - s1 * 0.15];
+      p.elbow = [1.7 - hit * 0.6, 1.1 + hit * 0.6];
+      p.sway = s1 * 0.18;
+      p.twist = s1 * 0.35;
+      p.nod = -0.2 + hit * 0.25;
+      break;
+    }
+    case 'theenmaar': {
+      // teenmaar, to the dappu: a knee kicked up and an arm flung over the head,
+      // the other side each beat, the chest out, hopping
+      const l = Math.max(0, s2);
+      const r = Math.max(0, -s2);
+      p.out = [1.2 + hit * 1.4, 1.2 + (1 - hit) * 1.4];
+      p.fwd = [0.4, 0.4];
+      p.elbow = [0.6, 0.6];
+      p.hip = [l * 0.9, r * 0.9];
+      p.knee = [l * 1.2, r * 1.2];
+      p.bob = Math.abs(s2) * 0.08;
+      p.lean = -0.12;
+      p.twist = s1 * 0.3;
+      p.nod = hit * 0.2;
       break;
     }
     case 'wave': {
