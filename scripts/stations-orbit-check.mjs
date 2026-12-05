@@ -223,7 +223,8 @@ try {
       return Math.hypot(x - c[0], z - c[2]);
     });
     await page.waitForFunction(() => window.__universe().at !== 'contact', null, { timeout: 30000, polling: 250 }).catch(() => {});
-    await page.mouse.click(640, 600); // (the page's focus, as a pilot's first click gives it)
+    // (the page's focus without the mouse: a click on the canvas is a pilot pointing the nose)
+    await page.evaluate(() => (document.activeElement instanceof HTMLElement && document.activeElement.blur(), window.focus()));
     await page.keyboard.down('w');
     const trace = [];
     const hand = await until(page, 'contact', (r) => r.at === 'contact', 60, (r, secs) => trace.push([Math.round(secs), r2(len(sub(r.ship, r.station))), r2(r.speed)]));
