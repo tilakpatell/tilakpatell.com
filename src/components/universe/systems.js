@@ -12,12 +12,15 @@
 // states, said plainly here and nowhere else:
 // - round a star: the stations, Aurelia and Glacia round the home sun; the
 //   Heroes' worlds round Ember, Earthside's round Halcyon, Games by the
-//   Twins; the Curve's worlds round the Curve's Sun. `star` is that star,
-//   `out` how far from it, `share` its light there by the square of that.
-// - in a glow, no star: Middle-earth and the Wizarding World in the Veil's
-//   light, Music in the Cradle's, Rick and Morty's world by the rift and the
-//   Star Wars gate in the Maelstrom's glare. `star` is null and `light` the
-//   glow: lit as they were, never more than the map's old light.
+//   Twins; Middle-earth and the Wizarding World round Vesper, Music round
+//   Chorus, Rick and Morty's world round Schism (the three suns drawn on
+//   2026-12-05 where a glow with nothing at its source lit them before);
+//   the Curve's worlds round the Curve's Sun. `star` is that star, `out`
+//   how far from it, `share` its light there by the square of that.
+// - in a glow, no star: the Star Wars gate alone, in the Maelstrom's glare.
+//   It is a gate and no world: it does not turn, and a sun beside the
+//   vortex it sits in would read as a second thing to fly to. `star` is
+//   null and `light` the glow: lit as it was, never more than the old light.
 // - none at all: the Wanderer, a rogue. `star` and `light` are null and its
 //   share is 0: no day side, the light of space alone.
 //

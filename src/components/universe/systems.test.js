@@ -44,6 +44,10 @@ describe('the hand-made worlds’ systems', () => {
     expect([...by.ember].sort()).toEqual(['invincible', 'marvel', 'transformers']);
     expect([...by.halcyon].sort()).toEqual(['breakingbad', 'caribbean', 'office', 'travel']);
     expect(by.twins).toEqual(['gaming']);
+    // and the neighbourhoods that had only a glow have a sun of their own now
+    expect(by.vesper).toEqual(['potter', 'middleearth']);
+    expect(by.chorus).toEqual(['music']);
+    expect(by.schism).toEqual(['rickmorty']);
     // the Curve's worlds round the Curve's own sun
     for (const id of BODIES.filter((b) => byId(b).kind === 'moon')) expect(systemOf(id).star, id).toBe('curvesun');
   });
@@ -73,7 +77,11 @@ describe('the hand-made worlds’ systems', () => {
     expect(systemOf('aurelia').share).toBe(WORLD_LIGHT.least);
   });
 
-  it('says plainly which worlds have no star: lit by a glow as they were, or by nothing', () => {
+  it('says plainly which have no star: the gate, a place and no world, in the Maelstrom’s glare; and the Wanderer, in nothing’s', () => {
+    expect(NEIGHBOURHOODS.filter((n) => n.light).map((n) => n.id)).toEqual(['maelstrom']);
+    expect(Object.keys(NEIGHBOURHOODS.find((n) => n.id === 'maelstrom').members)).toEqual(['starwars']);
+    // every other world, hand-made, has a star
+    for (const id of WORLD_IDS) if (id !== 'starwars' && id !== 'wanderer') expect(systemOf(id).star, id).toBeTruthy();
     const glows = NEIGHBOURHOODS.filter((n) => n.light);
     for (const n of glows) {
       for (const id of Object.keys(n.members)) {
