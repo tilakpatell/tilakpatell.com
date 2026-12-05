@@ -24,6 +24,10 @@ describe('which view a page is in', () => {
     expect(homeView(null)).toBe('universe');
     expect(homeView(undefined)).toBe('universe');
   });
+
+  it('leads a phone to the classic site whatever is kept: the universe is not open there', () => {
+    for (const start of [null, undefined, 'universe', 'home']) expect(homeView(start, true), String(start)).toBe('classic');
+  });
 });
 
 describe('what the switch says', () => {
@@ -74,6 +78,10 @@ describe('where the wordmark goes', () => {
     expect(frontOf('world', 'home')).toBe('/home');
     expect(frontOf('world', 'universe')).toBe('/');
     expect(frontOf('world', null)).toBe('/universe');
+  });
+
+  it('goes home on a phone from anywhere, kept pick or none (/changes, /worlds and the 404 are in neither view)', () => {
+    for (const view of ['classic', 'world', 'universe']) for (const start of [null, 'universe', 'home']) expect(frontOf(view, start, true), `${view} ${start}`).toBe('/home');
   });
 });
 

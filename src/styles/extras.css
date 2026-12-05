@@ -362,7 +362,7 @@ html[data-script] .toast-host { bottom: calc(88px + env(safe-area-inset-bottom))
   z-index: calc(var(--z-nav) - 1); /* a sheet under the bar: the bar stays on top to close it */
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: calc(env(safe-area-inset-top, 0px) + 12px + var(--bar-h) + 12px) var(--gutter-r) calc(28px + env(safe-area-inset-bottom)) var(--gutter-l);
+  padding: calc(var(--nav-top) + 12px + var(--bar-h) + 12px) var(--gutter-r) calc(28px + env(safe-area-inset-bottom)) var(--gutter-l);
   background: var(--bg);
   animation: menu-in 0.2s ease both;
 }

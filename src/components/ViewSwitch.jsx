@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { IconBack, IconClassic, IconUniverse } from './icons';
 import { useAchievements } from './Achievements';
-import { START_KEY, VIEW_EVENT, classicPathFor, homeView, readStart, saveStart, switchFaces, universePathFor, viewOf } from '../lib/view';
+import { START_KEY, VIEW_EVENT, classicPathFor, frontOf, homeView, readStart, saveStart, switchFaces, universePathFor, viewOf } from '../lib/view';
 import { WORDS } from '../lib/words';
 import { handheld, openBigScreen } from '../lib/handheld';
 
@@ -34,7 +34,8 @@ export function useView() {
   const phone = handheld();
   const at = viewOf(pathname, start);
   const view = phone && at === 'universe' ? 'classic' : at;
-  const home = phone ? 'classic' : homeView(start);
+  const home = homeView(start, phone);
+  const front = frontOf(view, start, phone); // (where the wordmark goes)
   const switchTo = useCallback(
     (next) => {
       if (phone) {
@@ -53,7 +54,7 @@ export function useView() {
     },
     [phone, pathname, navigate, notify],
   );
-  return { view, home, start, switchTo };
+  return { view, home, front, start, switchTo };
 }
 
 const ICONS = { universe: IconUniverse, classic: IconClassic };
