@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEEP, DEEP_SOLIDS, ORBIT_PERIOD, PLACES, STARS, WONDERS, beyondOf, binaryAt, moveBinaries, movePlanets, nearestPlace, nearestStar, openness, orbitPeriod, parseWonder, planetAt, reachOf, wonderById } from './deep';
+import { DEEP, DEEP_LAID, DEEP_MOVERS, DEEP_SOLIDS, ORBIT_PERIOD, PLACES, STARS, WONDERS, beyondOf, binaryAt, deepAt, moveBinaries, moveDeep, movePlanets, nearestPlace, nearestStar, openness, orbitPeriod, parseWonder, planetAt, reachOf, wonderById } from './deep';
 import { GOALS } from './ship';
 import { HOME_RADIUS, ORDER, POSITIONS, REACH, SECTORS, SECTOR_OF, inSector, sectorOf } from './layout';
 import { MOONS, byId } from './universes';
@@ -298,6 +298,40 @@ describe('a sun’s worlds go round it', () => {
       }
     }
     expect(ORBIT_PERIOD).toBeGreaterThan(60);
+  });
+  it('keeps its precision on the shared clock, years from its epoch', () => {
+    for (const w of suns)
+      for (const p of w.planets) {
+        const most = (2 * Math.PI * p.orbit) / orbitPeriod(p) / 60;
+        for (const t0 of [1.8e9, 1e10]) {
+          const step = Math.hypot(...planetAt(w, p, t0 + 1 / 60).map((v, i) => v - planetAt(w, p, t0)[i]));
+          // (a sixtieth of a second on a clock of 10^10 is itself only good to a part in ten thousand)
+          expect(step).toBeGreaterThan(most * 0.999);
+          expect(step).toBeLessThanOrEqual(most * 1.001);
+        }
+      }
+  });
+  it('names the planets that go round, where each was laid and where each is at a time', () => {
+    expect(DEEP_MOVERS).toEqual(suns.flatMap((w) => w.planets.map((_, i) => `${w.id}-${i + 1}`)));
+    expect(DEEP_MOVERS.length).toBeGreaterThan(0);
+    for (const w of suns)
+      w.planets.forEach((p, i) => {
+        const id = `${w.id}-${i + 1}`;
+        expect(DEEP_LAID[id]).toEqual(planetAt(w, p, 0));
+        for (const t of [0, 77, 1.8e9]) planetAt(w, p, t).forEach((v, k) => expect(deepAt(id, t)[k]).toBeCloseTo(v, 9));
+      });
+    for (const id of ['ember', 'twins', 'marvel', 'nowhere']) expect(deepAt(id, 5)).toBeNull();
+  });
+  it('moves the planets and the Twins together on the one clock', () => {
+    const w = suns[0];
+    const one = DEEP_SOLIDS.find((o) => o.id === `${w.id}-1`);
+    const tw = WONDERS.find((o) => o.kind === 'binary');
+    const two = DEEP_SOLIDS.find((o) => o.id === `${tw.id}-2`);
+    const t = 1.8e9 + 123.25;
+    moveDeep(t);
+    planetAt(w, w.planets[0], t).forEach((v, i) => expect(one.at[i]).toBeCloseTo(v, 6));
+    binaryAt(tw, t).b.forEach((v, i) => expect(two.at[i]).toBeCloseTo(v, 6));
+    moveDeep(0); // (back where the other tests expect them)
   });
   it('moves their solids with them, and back', () => {
     const w = suns[0];
