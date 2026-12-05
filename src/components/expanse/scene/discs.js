@@ -33,6 +33,7 @@ import { orbitAt } from '../gen/orbits';
 import { FAR, levelWeights, planetShown } from './levels';
 import { planetSwatch, rogueSwatch, rogueTypeOf } from '../../../lib/space/planetLook';
 import { MESH_NEAR, THING_DISC, latticeRow, thingsAround } from './nearThings';
+import { fullOf, lightShare } from '../../../lib/space/starlight';
 
 // how a middle-layer wonder looks as a disc (sectors.js's WONDER: a pulsar a
 // small bright ball, a derelict or a rogue world a dark one); a nebula is
@@ -55,6 +56,8 @@ const wonderType = (row) => rogueTypeOf(row.seed);
 const LUMPY = new Set(['rock', 'ice', 'derelict', 'outpost', 'relay', 'monolith', 'debris', 'rig', 'shipyard', 'fleet']);
 const STAR_LIFT = 2.2; // (a star's disc as bright as its speck's core)
 const THING_LIFT = 1.2;
+const DISC_LEAST = 0.08; // (a planet's disc at the least of its star's light)
+const ROGUE_DISC = 0.3; // (a rogue world's: the light of space, a little over what its body shows by, so it is found)
 const JUMP = 3000; // (further than this in a frame is a jump, not flight: the pulse drive is 300 a second)
 const EASE_IN = 0.5;
 
@@ -220,6 +223,7 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false } = {}) {
           const kind = w.kind === 'thing' ? THING_KINDS[w.row.things.kind[w.star]].kind : w.row.kind;
           const l = lookOf(kind);
           c = rgb(w.kind === 'thing' && kind === 'rogue' ? rogueColour(latticeRow(w.row, w.star), latticeType) : l.color);
+          if (kind === 'rogue') lift = ROGUE_DISC; // (no star: as dim as the body it gives way to, rogues.js)
           if (l.lit) {
             lx = -x;
             ly = -y;
@@ -236,11 +240,15 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false } = {}) {
           lx = w.star.at[0] - x;
           ly = w.star.at[1] - y;
           lz = w.star.at[2] - z;
+          // (in as much of its star's light as it is built in, near.js: by the square of how far out it is,
+          // so the disc hands over to a body as bright; never under DISC_LEAST, a far world still a mark to steer by)
+          lift = Math.max(DISC_LEAST, lightShare(Math.hypot(lx, ly, lz), fullOf(w.star.star)));
         } else {
           const look = WONDER[w.row.kind];
           c = rgb(w.row.kind === 'rogue' && w.row.seed != null ? rogueColour(w.row, wonderType) : look.color);
           if (look.glow) lift = STAR_LIFT;
           else {
+            if (w.row.kind === 'rogue') lift = ROGUE_DISC; // (no star: as dim as the body it gives way to, rogues.js)
             lx = -x; // (lit from the way home, where the light of the middle is)
             ly = -y;
             lz = -z;
