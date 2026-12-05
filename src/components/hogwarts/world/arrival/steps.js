@@ -15,8 +15,9 @@
 //   createSteps({ rt, kit, tier, at }) → { group, step(dt, { camera }), dispose() }
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createRoomKit } from '../../rooms/kit';
+import { clothMaterial } from '../../rooms/parts/surfaces';
 import { createFire } from '../../rooms/parts/fire';
 import { doors } from '../../rooms/parts/furniture';
 import { createCrowd } from '../../cast/crowd';
@@ -27,6 +28,26 @@ import { STEPS, stairY } from './sets';
 import { shapes, release } from './build';
 
 
+
+// a fallen stone: an icosahedron once divided, its points pushed in and out a little and its normals smoothed
+// (undivided, its twenty flat faces each took one shade, a cut-gem in a cave of rock)
+function rubble(r, rnd) {
+  const g = new THREE.IcosahedronGeometry(r, 1);
+  const p = g.attributes.position;
+  const at = new Map();
+  for (let i = 0; i < p.count; i++) {
+    const key = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
+    if (!at.has(key)) at.set(key, 0.82 + rnd() * 0.3);
+    const k = at.get(key);
+    p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k);
+  }
+  g.deleteAttribute('normal');
+  g.deleteAttribute('uv');
+  const merged = mergeVertices(g);
+  g.dispose();
+  merged.computeVertexNormals();
+  return merged;
+}
 
 export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
   void kit;
@@ -44,9 +65,12 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
   K.box(waterMat, (Wt.x0 + Wt.x1) / 2, -0.4, (Wt.z0 + Wt.z1) / 2, Wt.x1 - Wt.x0 + 1, 0.4, Wt.z1 - Wt.z0);
   K.box('flags', (Q.x0 + Q.x1) / 2, -0.6, (Q.z0 + Q.z1) / 2, Q.x1 - Q.x0, Q.y + 0.6, Q.z1 - Q.z0);
   K.box('ashlar', Q.x0 + 0.2, Q.y - 0.1, (Q.z0 + Q.z1) / 2, 0.4, 0.14, Q.z1 - Q.z0);
+  // (the quay's ironwork painted, not bare: the kit's iron is a bare metal, and down here, with no sky for it
+  // to mirror, a bare metal is a black cut-out; paint takes the torches' light as a dull, worn black does)
+  const ironwork = K.paint('#5a554d', { scan: 'metal', metres: 0.8, strength: 0.55, rough: 0.6, metal: 0.15 });
   for (let z = Q.z0 + 1.5; z < Q.z1; z += 4) {
-    K.cyl('iron', Q.x0 + 0.5, Q.y, z, 0.07, 0.09, 0.5, { seg: 8 });
-    K.add('iron', new THREE.TorusGeometry(0.12, 0.02, 6, 12), { at: [Q.x0 + 0.5, Q.y + 0.45, z], ry: Math.PI / 2 });
+    K.cyl(ironwork, Q.x0 + 0.5, Q.y, z, 0.07, 0.09, 0.5, { seg: 12 });
+    K.add(ironwork, new THREE.TorusGeometry(0.12, 0.02, 8, 16), { at: [Q.x0 + 0.5, Q.y + 0.45, z], ry: Math.PI / 2 });
   }
   // the quay’s back wall: coursed stone with buttresses and rings, a string course over them
   const qz = (Q.z0 + Q.z1) / 2;
@@ -57,7 +81,7 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
   for (let z = Q.z0 + 1; z < Q.z1; z += 4.5) {
     B.box('ashlar', Q.x1 - 0.2, Q.y + 1.9, z, 0.5, 3.8, 0.8);
     B.box('ashlar', Q.x1 - 0.3, Q.y + 3.95, z, 0.3, 0.5, 0.8, { rz: 0.5 });
-    B.ring('iron', Q.x1 - 0.5, Q.y + 1.3, z + 2.2, 0.13, 0.022, 'x', { seg: 10, tube: 5 });
+    B.ring(ironwork, Q.x1 - 0.5, Q.y + 1.3, z + 2.2, 0.13, 0.022, 'x', { seg: 10, tube: 5 });
   }
   // a landing stage of timber let down to the water from the quay’s edge, on piles, with its steps
   const stage = K.paint('#4a3524', { rough: 0.8, scan: 'wood', metres: 0.9, strength: 0.6 });
@@ -65,18 +89,19 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
     for (let i = 0; i < 9; i++) B.box(stage, Q.x0 - 0.75, 0.06, z - 1.2 + i * 0.3, 1.5, 0.05, 0.27);
     for (const [dx, dz] of [[-1.4, -1.25], [-1.4, 1.25], [-0.1, -1.25], [-0.1, 1.25]]) B.cyl(stage, Q.x0 + dx, -0.1, z + dz, 0.08, 0.09, 0.7, 'y', { seg: 7 });
     for (let k = 0; k < 3; k++) B.box('flags', Q.x0 + 0.25, Q.y - 0.1 - k * 0.18, z, 0.5, 0.18, 1.2 + k * 0.3);
-    B.rod('iron', [Q.x0 - 1.45, 0.1, z - 1.25], [Q.x0 - 1.45, 1.0, z - 1.25], 0.02);
-    B.rod('iron', [Q.x0 - 1.45, 1.0, z - 1.25], [Q.x0 - 1.45, 1.0, z + 1.25], 0.02);
-    B.rod('iron', [Q.x0 - 1.45, 0.1, z + 1.25], [Q.x0 - 1.45, 1.0, z + 1.25], 0.02);
+    B.rod(ironwork, [Q.x0 - 1.45, 0.1, z - 1.25], [Q.x0 - 1.45, 1.0, z - 1.25], 0.02);
+    B.rod(ironwork, [Q.x0 - 1.45, 1.0, z - 1.25], [Q.x0 - 1.45, 1.0, z + 1.25], 0.02);
+    B.rod(ironwork, [Q.x0 - 1.45, 0.1, z + 1.25], [Q.x0 - 1.45, 1.0, z + 1.25], 0.02);
   }
   // what a boathouse keeps: barrels, crates, coils of rope, oars stood against the wall, a lantern on a hook
   for (const [x, z, r] of [[4.2, -12.4, 0.36], [3.5, -12.8, 0.32], [4.3, -11.6, 0.3], [4.25, 3.2, 0.36]]) {
     B.cyl(stage, x, Q.y + 0.45, z, r * 0.88, r * 0.88, 0.9, 'y', { seg: 12 });
     B.cyl(stage, x, Q.y + 0.45, z, r, r, 0.4, 'y', { seg: 12, open: true });
-    for (const y of [0.14, 0.76]) B.cyl('iron', x, Q.y + y, z, r * 0.92, r * 0.92, 0.05, 'y', { seg: 12, open: true });
+    for (const y of [0.14, 0.76]) B.cyl(ironwork, x, Q.y + y, z, r * 0.92, r * 0.92, 0.05, 'y', { seg: 12, open: true });
   }
   for (const [x, z, sz, ry] of [[4.1, -6.5, 0.7, 0.2], [4.2, -5.6, 0.55, -0.3], [4.05, -6.3, 0.5, 0.5]]) B.box(stage, x, Q.y + (sz === 0.5 ? 0.95 : sz / 2), z, sz, sz, sz, { ry });
-  const hemp = K.paint('#8a7550', { rough: 1 });
+  // (laid hemp: the wood scan's grain, fine, for its twist)
+  const hemp = K.paint('#8a7550', { rough: 1, scan: 'wood', metres: 0.25, strength: 0.6 });
   for (const [x, z] of [[-1.0, -7.8], [-0.9, 0.6], [3.9, -1.4]]) for (let k = 0; k < 4; k++) B.ring(hemp, x, Q.y + 0.04 + k * 0.07, z, 0.3 - k * 0.03, 0.04, 'y', { seg: 12, tube: 5 });
   for (let i = 0; i < 5; i++) {
     const z = -9.6 + i * 0.22;
@@ -113,7 +138,7 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
   }
   for (let i = 0; i < 14; i++) {
     const z = -38 + i * 3.1 + rnd();
-    B.geo(rock, new THREE.IcosahedronGeometry(0.5 + rnd() * 0.7, 0), { at: [-9 + rnd() * 0.9, 0.1 + rnd() * 0.3, z], rx: rnd() * 3, ry: rnd() * 3, s: [1, 0.6 + rnd() * 0.5, 1.2] });
+    B.geo(rock, rubble(0.5 + rnd() * 0.7, rnd), { at: [-9 + rnd() * 0.9, 0.1 + rnd() * 0.3, z], rx: rnd() * 3, ry: rnd() * 3, s: [1, 0.6 + rnd() * 0.5, 1.2] });
   }
   // the cave: a long vault of rough rock over the water and the quay
   // (the half over the top, from the water's far side to behind the quay's wall: the half it was, standing
@@ -252,15 +277,27 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
   }
   for (const e of [-2.25, -0.75, 0.75, 2.25]) B.box('ashlar', e, wy + 2.6, H.z1 - 0.1, 0.24, 5.4, 0.3);
   B.box('ashlar', 0, wy - 0.12, H.z1 - 0.14, 5.2, 0.24, 0.4);
-  // the four houses’ banners hung down the end wall either side of it (cloth in each one’s two colours)
+  // the four houses’ banners hung down the end wall either side of it: woven cloth in each one’s two colours
+  // (rooms/parts/surfaces.js’s), hung in two soft folds from the rod, a stripe down the middle and a hem along
+  // the foot that follow the folds, and the swallowtail point below (a flat card each, they read as paint)
   const banners = [['#7f0909', '#d3a625'], ['#1a472a', '#aaaaaa'], ['#0e1a40', '#946b2d'], ['#ecb939', '#372e29']];
+  const BW = 1.6;
+  const folded = (w, h, segs, { lift = 0, depth = 0.07 } = {}) => {
+    const g = new THREE.PlaneGeometry(w, h, segs, 1);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, depth * Math.sin((p.getX(i) / BW + 0.5) * Math.PI * 4) + lift);
+    g.computeVertexNormals();
+    return g;
+  };
   [-7, -4.6, 4.6, 7].forEach((x, i) => {
     const [robe, trim] = banners[i];
+    const cloth = clothMaterial({ colour: robe, side: THREE.DoubleSide });
+    const band = clothMaterial({ colour: trim, side: THREE.DoubleSide });
     B.rod('iron', [x - 0.9, H.y + 11, H.z1 - 0.2], [x + 0.9, H.y + 11, H.z1 - 0.2], 0.04);
-    B.box(K.paint(robe, { rough: 0.95 }), x, H.y + 8.1, H.z1 - 0.2, 1.6, 5.8, 0.04);
-    B.box(K.paint(trim, { rough: 0.9 }), x, H.y + 8.1, H.z1 - 0.23, 0.36, 5.8, 0.03);
-    B.box(K.paint(trim, { rough: 0.9 }), x, H.y + 5.25, H.z1 - 0.23, 1.6, 0.14, 0.03);
-    B.box(K.paint(robe, { rough: 0.95 }), x, H.y + 5.05, H.z1 - 0.2, 1.13, 1.13, 0.04, { rz: Math.PI / 4 });
+    B.geo(cloth, folded(BW, 5.8, 32), { at: [x, H.y + 8.1, H.z1 - 0.28], ry: Math.PI });
+    B.geo(band, folded(0.36, 5.8, 8, { lift: 0.012 }), { at: [x, H.y + 8.1, H.z1 - 0.28], ry: Math.PI });
+    B.geo(band, folded(BW, 0.14, 32, { lift: 0.014 }), { at: [x, H.y + 5.27, H.z1 - 0.28], ry: Math.PI });
+    B.geo(cloth, folded(1.13, 1.13, 16, { depth: 0.035 }), { at: [x, H.y + 5.05, H.z1 - 0.28], ry: Math.PI, rz: Math.PI / 4 });
   });
   // a wheel of candles hung on chains over the hall’s middle
   const ring = [0, H.y + 8.2, 73];

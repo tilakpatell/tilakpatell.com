@@ -124,11 +124,11 @@ describe("makeSector", () => {
           expect(p.id).toBe(`${sys.id}:${j}`);
           expect(types).toContain(p.type);
           expect(p.orbit).toBeGreaterThanOrEqual(sys.star.size * 3);
-          expect(p.orbit).toBeLessThanOrEqual(2600);
-          if (j)
-            expect(p.orbit - last).toBeGreaterThanOrEqual(
-              2 * Math.max(p.radius, lastR),
-            );
+          // (how many planets a system has is the old law's: its slot, the orbit that law gave it, inside 2,600;
+          // where it goes round is that or further out, its whole reach clear of its neighbour's: systems.test.js)
+          expect(p.slot ?? p.orbit).toBeLessThanOrEqual(2600);
+          expect(p.orbit).toBeGreaterThanOrEqual(p.slot ?? p.orbit);
+          if (j) expect(p.orbit - last).toBeGreaterThanOrEqual(p.radius + lastR);
           expect(
             Math.hypot(p.at[0] - sys.at[0], p.at[2] - sys.at[2]),
           ).toBeCloseTo(p.orbit, 6);

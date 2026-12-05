@@ -15,7 +15,10 @@ import * as THREE from 'three';
 import { uniform } from 'three/tsl';
 import { HOUSES } from '../../rules/sorting';
 import { commonRoom, flat } from './shared';
-import { inward, ringSolids, ringWalls } from './plan';
+import { inward, onSide, ringSolids, ringWalls } from './plan';
+
+// a picture's place on a side: its middle, just off the wall's face
+const off = (side) => onSide(side, 0, -0.07);
 import { fourPoster, trunk, pot } from './furnish';
 import { candlestick, sconce } from './dress';
 import { createView, paintGrass } from './view';
@@ -72,7 +75,8 @@ function round(house, { r, h, wall, roof }) {
         const cone = new THREE.ConeGeometry(r + 0.4, roof, 24, 1, true);
         cone.translate(0, h + roof / 2, 0);
         inward(cone);
-        kit.add('roofoak', cone);
+        // (boarded: the darker roof oak read as one brown cone)
+        kit.add('board', cone);
         for (let i = 0; i < 12; i++) {
           const a = (i * Math.PI * 2) / 12;
           // (a rafter from the wall’s head to the apex: stood up, leant in toward the middle, set at its midpoint)
@@ -133,7 +137,8 @@ function round(house, { r, h, wall, roof }) {
           { id: 'trunk', at: myFoot, r: 1.0, verb: 'Open', name: 'Your trunk', act: () => toast(trunkSays(props)) },
           { id: 'down', at: [0, r - 0.8], r: 1.2, verb: 'Go', name: DORMS[house].from, to: house, toAt: null },
         ],
-        hangs: sides.filter((s) => !s.open && Math.cos(s.a) < -0.3).map((s) => ({ at: [s.at[0], 1.9, s.at[1]], ry: s.ry, w: 0.8, h: 0.9 })),
+        // (7 cm off the wall's face, as every room hangs them: on the face, the canvas was lost in the stone)
+        hangs: sides.filter((s) => !s.open && Math.cos(s.a) < -0.3).map((s) => ({ at: [off(s)[0], 1.9, off(s)[1]], ry: s.ry, w: 0.8, h: 0.9 })),
       };
     },
   });
@@ -199,7 +204,7 @@ function slytherin() {
           { id: 'trunk', at: [xs[4], -L + 3.0], r: 0.9, verb: 'Open', name: 'Your trunk', act: () => toast(trunkSays(props)) },
           { id: 'down', at: [0, L - 0.6], r: 1.2, verb: 'Go', name: DORMS.slytherin.from, to: 'slytherin' },
         ],
-        hangs: [{ at: [-W + 0.02, 1.7, -1.4], ry: Math.PI / 2, w: 0.8, h: 1.0 }, { at: [-W + 0.02, 1.7, 1.4], ry: Math.PI / 2, w: 0.8, h: 1.0 }],
+        hangs: [{ at: [-W + 0.07, 1.7, -1.4], ry: Math.PI / 2, w: 0.8, h: 1.0 }, { at: [-W + 0.07, 1.7, 1.4], ry: Math.PI / 2, w: 0.8, h: 1.0 }],
       };
     },
   });
@@ -239,7 +244,8 @@ function ravenclaw() {
       dome.scale(1, 1.6 / (r + 0.3), 1);
       inward(dome);
       dome.translate(0, H, 0);
-      kit.add(kit.paint('#141c3a', { rough: 0.9, wash: { top: 99, amp: 0.8 } }), dome);
+      // (a canopy of midnight-blue cloth, not a painted fill)
+      kit.add(kit.cloth('#1a2448', { rough: 0.85, sheen: 0.5, nap: 0.3 }), dome);
       const tapers = [];
       beds.forEach((a, i) => {
         fourPoster(kit, { at: [Math.sin(a) * (r - 1.2), 0, Math.cos(a) * (r - 1.2)], ry: a + Math.PI, hangings: BLUE, quilt: BRONZE });
@@ -265,7 +271,7 @@ function ravenclaw() {
         ],
         // (a picture over each bed’s head, clear of its tester: the walls between the windows were bare; not on low,
         // which draws no more than it did)
-        hangs: kit.tier === 'low' ? [] : [2, 4, 6].map((i) => ({ at: [sides[i].at[0], 3.05, sides[i].at[1]], ry: sides[i].ry, w: 0.8, h: 0.75 })),
+        hangs: kit.tier === 'low' ? [] : [2, 4, 6].map((i) => ({ at: [off(sides[i])[0], 3.05, off(sides[i])[1]], ry: sides[i].ry, w: 0.8, h: 0.75 })),
       };
     },
   });
