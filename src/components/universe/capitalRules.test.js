@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { hullOf, segmentHit } from '../../lib/combat/hulls';
+import { hullFromTriangles, hullOf, segmentHit } from '../../lib/combat/hulls';
 import { pieceCapitalPose } from '../../lib/combat/pose';
 import { CAPITAL, JUMP, LENGTH, PARTS, ZONE, createCapital, jumpSmear } from './capitalRules';
 import { SIDES } from './sides';
@@ -448,6 +449,35 @@ describe('the hull as the game’s shapes (the galaxy’s hulls design)', () => 
     const cap = onHull(SD.rays.box[4] + 0.6);
     for (const p of cap.parts) expect(p.seated).toBeFalsy();
     expect(through(cap, part(cap, 'dome0').at)?.type).toBe('part');
+  });
+
+  it('seats its parts again when the hull under it changes: the model’s in place of the stand-in’s', () => {
+    // the stand-in: a slab, its top a twentieth of its length over its middle, far under the model's tower
+    const g = new THREE.BoxGeometry(0.3, 0.1, 1);
+    const slab = hullFromTriangles(g.attributes.position.array, g.index.array);
+    let shapes = slab;
+    const cap = createCapital({ rand: seeded(), hulls: { get: () => shapes } });
+    cap.arrive('destroyer', [10, -0.5, -28], Math.PI / 2 + 0.3, { top: SD.rays.box[4] });
+    settle(cap);
+    expect(part(cap, 'dome0').seated).toBe(true);
+    const onSlab = part(cap, 'dome0').at[1];
+    expect(onSlab - cap.at[1]).toBeCloseTo(0.05 * cap.len, 1);
+    // the model lands: its hull in the stand-in's place
+    shapes = SD;
+    run(cap, DT);
+    for (const id of ['dome0', 'dome1']) expect(offHull(cap, part(cap, id).at)).toBeLessThan(0.05);
+    expect(part(cap, 'dome0').at[1]).toBeGreaterThan(onSlab + 0.5); // (up on the tower)
+    expect(through(cap, part(cap, 'dome0').at)).toMatchObject({ type: 'part', part: 'dome0' });
+  });
+
+  it('refit: the model drawn changed and its top with it, the parts sit on the new top', () => {
+    const cap = createCapital({ rand: seeded() }); // (no shapes: each part's ball, at its mark under the top)
+    cap.arrive('destroyer', [10, -0.5, -28], Math.PI / 2 + 0.3, { top: 0.2 });
+    settle(cap);
+    const was = part(cap, 'dome0').at[1];
+    cap.refit({ top: 0.1 });
+    expect(part(cap, 'dome0').at[1]).toBeCloseTo(was - 0.1 * cap.len, 6);
+    expect(through(cap, part(cap, 'dome0').at)).toMatchObject({ type: 'part', part: 'dome0' });
   });
 
   it('seats its parts when its shapes come after it has arrived', () => {

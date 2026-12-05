@@ -346,6 +346,7 @@ export async function create(canvas, ctx) {
     return state.effects;
   };
   const pieces = reduced ? null : createSetPieces(scene, { small, fleet, solids: () => state.space?.solids ?? [], hulls: models.hulls }); // (clear of this system's planet, not the universe map's)
+  let capitalWarmFor; // (the system whose side's capital ship was last made ready: pieces.warm)
   // the Empire's count of your jumps, and the Interdictor waiting on the one that's due
   // the places found out in the open (places.js), kept across visits
   const finds = createFinds({ store: { get: () => window.localStorage.getItem(FOUND_KEY), set: (v) => window.localStorage.setItem(FOUND_KEY, v) } });
@@ -1102,12 +1103,14 @@ export async function create(canvas, ctx) {
     }
     const [fx, fz] = forward(s.heading);
     const dir = sight.aim(nose(s), s, powers.aim(controls()).assist); // (Force Focus's help onto the game's ships only)
-    // from the guns fitted, their barrels in turn; or the ship's own
+    // from the part fitted for the line (the guns' barrels, the secondary's
+    // pods, the ordnance's launcher), each in turn; or the ship's own
     const mods = state.model?.modules;
-    if (mods?.muzzles.length) {
-      state.barrel = ((state.barrel ?? 0) + 1) % mods.muzzles.length;
-      state.model.pivot.localToWorld(shotAt.set(...mods.muzzles[state.barrel]));
-      mods.fire();
+    const mouths = mods?.muzzlesFor?.(arm.line) ?? mods?.muzzles;
+    if (mouths?.length) {
+      state.barrel = ((state.barrel ?? 0) + 1) % mouths.length;
+      state.model.pivot.localToWorld(shotAt.set(...mouths[state.barrel]));
+      mods.fire(arm.line);
     } else {
       const side = state.kind === 'xwing' ? (state.side = -state.side) * 0.12 : 0;
       shotAt.set(s.x + dir[0] * 0.16 - fz * side, s.y + dir[1] * 0.16, s.z + dir[2] * 0.16 + fx * side);
@@ -2023,6 +2026,11 @@ export async function create(canvas, ctx) {
         const got = hunters.damage(h.id, h.damage);
         if (got?.down) pops.hit({ point: got.at, normal: new THREE.Vector3(0, 1, 0), radius: got.size * 1.8 });
       }
+    }
+    // (the capital ship that may jump in on this system's side, its model and hit shapes made ahead: setpieces.js)
+    if (pieces && state.sys !== capitalWarmFor) {
+      capitalWarmFor = state.sys;
+      pieces.warm(roam.side(state.sys, state.effects)?.capitalShip ?? null);
     }
     let busy = pieces ? pieces.update(dt, t, camera) : false;
     if (interdictor) busy = interdictor.update(dt, t) || busy;

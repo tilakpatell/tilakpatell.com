@@ -52,7 +52,7 @@ const far = (a, b, r) => {
 export function roomFor(at, { size, extent = 0, show = false, own = null }, ctx, placed = []) {
   const clear = show ? NEBULA_SHOW + size + extent : (THING_NEAR + 1) * size + extent;
   if (!clearOfKeepOuts(at, clear, KEEP_OUTS)) return false;
-  for (const s of ctx.systems) if (s.id !== own && !far(at, s.at, s.reach + size + extent)) return false;
+  for (const s of ctx.systems) if (s.id !== own && !far(at, s.at, (s.claim ?? s.reach) + size + extent)) return false;
   for (const w of ctx.wonders ?? []) if (w.kind !== 'nebula' && !far(at, w.at, w.size + size)) return false;
   for (const b of beaconsOf(ctx)) if (!far(at, b.at, BEACON_GAP)) return false;
   for (const p of placed) if (!far(at, p.at, p.r + size + extent)) return false;
