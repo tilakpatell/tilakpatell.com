@@ -5,6 +5,7 @@ import { CloseButton } from '../ui';
 import { useAchievements } from '../Achievements';
 import { local, storage } from '../../lib/hooks';
 import { TOUR_EVENT, TOUR_KEY, TOUR_MINUTES, TOUR_NAMES, isLightRoute, offerFirst, offerHere, openTour, parseTourLink, readProgress, samePage, startAt, tourFor, unfinished, writeProgress } from '../../lib/tour';
+import { seenBefore } from '../../lib/visit';
 import { planOf } from './plan';
 import { BRIEF_EVENT, BRIEF_KEY, briefHere, briefKeyFor, sawBrief } from './brief';
 import { guideKeyFor } from '../guide/routes';
@@ -229,13 +230,14 @@ export default function TourHost() {
     return () => clearInterval(check);
   }, [briefKey]);
 
-  // The offer, on a first arrival at the map or the feed: once nothing's
+  // The offer, on a first visit's arrival at the map or the feed (a return
+  // isn't called new: lib/visit's seenBefore): once nothing's
   // covering the page (the intro, the front door's choice, the phone menu,
   // any dialog) for two checks running. Made once: it's remembered as soon
   // as it shows, and a link that started a tour counts. Choosing a place on
   // the map, or scrolling the feed on to its next page, keeps it up;
   // leaving for a world takes it down.
-  const here = offerHere(pathname, null) ? kind : null;
+  const here = offerHere(pathname, null, { seen: seenBefore() }) ? kind : null;
   useEffect(() => {
     setOffer(false);
     const unset = () => readProgress(local.get(TOUR_KEY, null)) == null;
