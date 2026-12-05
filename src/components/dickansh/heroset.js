@@ -24,47 +24,16 @@ import { crownHero } from './herolabel';
 import { lawnTexture, plantGrounds } from './herogrounds';
 import { foodStalls } from './herostalls';
 import { partyLights } from './herolights';
+import { beamGeometry, beamMaterial, searchlight } from './herobeams';
 import { makeFx } from './herofx';
 
 export const FLOOR = { x: 0, z: 8, w: 18, d: 16 };
 export const DAIS = new THREE.Vector3(0, 0.35, 11);
+const FLOOR_TOP = 0.16; // (the LED floor's top: who's on it stands this far up)
+const onFloor = (x, z) => Math.abs(x - FLOOR.x) < FLOOR.w / 2 + 0.3 && Math.abs(z - FLOOR.z) < FLOOR.d / 2 + 0.3;
 const CARPET_END = 17.5;
 const STAGE = { x0: -26, x1: -18, z: 8, w: 22, h: 1.4 };
 const WALL = { x: -25.4, y: 10, z: 8, w: 18, h: 10 };
-
-// a beam of light through the night's haze: brightest down its middle and at
-// its lamp, fading along its length; drifting motes in it, and gone as the eye
-// comes into it, so a beam you stand by is no grey wall across the view
-const BEAM_VS = /* glsl */ `
-varying float vAlong;
-varying float vDepth;
-varying vec3 vN;
-varying vec3 vView;
-void main() {
-  vAlong = -position.y;
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  vN = normalize(normalMatrix * normal);
-  vView = normalize(-mv.xyz);
-  vDepth = -mv.z;
-  gl_Position = projectionMatrix * mv;
-}`;
-const BEAM_FS = /* glsl */ `
-uniform vec3 color;
-uniform float strength;
-uniform float len;
-uniform float time;
-varying float vAlong;
-varying float vDepth;
-varying vec3 vN;
-varying vec3 vView;
-void main() {
-  float edge = pow(abs(dot(vN, vView)), 2.2);
-  float fall = 1.0 - smoothstep(0.0, len, vAlong);
-  float lamp = 1.0 + 1.5 * exp(-vAlong * 0.35);
-  float motes = 0.82 + 0.18 * sin(vAlong * 1.7 - time * 1.3 + vN.x * 4.0) * sin(vAlong * 0.6 + time * 0.7);
-  float near = smoothstep(3.0, 16.0, vDepth);
-  gl_FragColor = vec4(color * strength * edge * fall * lamp * motes * near, 1.0);
-}`;
 
 // (each tile a panel of LEDs behind a frosted top: seen close, its lights are
 // dots in the dark and the floor is dimmer, so it doesn't glare at you as you
@@ -218,7 +187,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
   const floorMat = kit.keep(new THREE.ShaderMaterial({ vertexShader: FLOOR_VS, fragmentShader: FLOOR_FS, uniforms: { time: { value: 0 }, tiles: { value: new THREE.Vector2(FLOOR.w, FLOOR.d) } } }));
   const floor = new THREE.Mesh(kit.keep(new THREE.PlaneGeometry(FLOOR.w, FLOOR.d)), floorMat);
   floor.rotation.x = -Math.PI / 2;
-  floor.position.set(FLOOR.x, 0.16, FLOOR.z);
+  floor.position.set(FLOOR.x, FLOOR_TOP, FLOOR.z);
   scene.add(floor);
   kit.add('box', kit.mat('floorEdge', { color: 0x111111, roughness: 0.4 }), { p: [FLOOR.x, 0.07, FLOOR.z], s: [FLOOR.w + 0.6, 0.14, FLOOR.d + 0.6] });
   kit.add('cyl', gold, { p: [DAIS.x, 0.25, DAIS.z], s: [3.6, 0.2, 3.6] });
@@ -277,21 +246,20 @@ export async function buildVenue({ detail = 'high' } = {}) {
   P.microphone(kit, scene, [STAGE.x1 - 1.2, STAGE.z + 5], 1.5, 1, STAGE.h);
   for (const dz of [-6.5, 6.5]) kit.add('cyl', kit.mat('plinthWhite', { color: 0xe8e2d8, roughness: 0.4 }), { p: [STAGE.x1 - 3.2, STAGE.h + 0.4, STAGE.z + dz], s: [1.4, 0.8, 1.4] });
   // the stage’s beams, sweeping the sky, and the searchlights at the gate for the premiere
-  const beamGeo = kit.keep(new THREE.CylinderGeometry(0.15, 2.6, 40, 20, 1, true).translate(0, -20, 0));
+  const beamGeo = beamGeometry(kit, 0.15, 2.6, 40);
   const beams = [];
   const beamTime = { value: 0 }; // (one clock for every beam's motes)
   const beam = (x, y, z, hex, strength, sweeps = true) => {
-    const m = kit.keep(new THREE.ShaderMaterial({ vertexShader: BEAM_VS, fragmentShader: BEAM_FS, uniforms: { color: { value: new THREE.Color(hex) }, strength: { value: strength }, len: { value: 40 }, time: beamTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-    const b = new THREE.Mesh(beamGeo, m);
+    const m = beamMaterial(kit, hex, strength, 40, beamTime);
+  const b = new THREE.Mesh(beamGeo, m);
     b.position.set(x, y, z);
     scene.add(b);
     if (sweeps) beams.push(b);
     return b;
   };
   [0xff2fa0, 0x2fd0ff, 0xffd23a, 0x7aff6a, 0xff2fa0, 0x2fd0ff].forEach((hex, i) => beam(WALL.x + 0.6, WALL.y + WALL.h / 2 + 0.6, WALL.z - 8 + i * 3.2, hex, 0.9));
-  // (a premiere's searchlights: warm carbon-arc white, slim, either side of the gate, crossing high over it)
-  const search = [beam(-13, 0.5, GATE_Z + 3, 0xffd9a8, 0.55), beam(13, 0.5, GATE_Z + 3, 0xffd9a8, 0.55)];
-  for (const b of search) b.scale.set(0.9, 2.4, 0.9);
+  // (a premiere's searchlights on their trailers: warm carbon-arc white, either side of the gate, crossing high over it)
+  const search = [searchlight(kit, scene, [-13, GATE_Z + 3], { time: beamTime }), searchlight(kit, scene, [13, GATE_Z + 3], { time: beamTime })];
 
   // everything else at the party
   move(P.ledCubes(kit, scene, low ? 8 : 16, (i) => [Math.cos(i * 0.8) * (17 + (i % 3) * 3), 6.5 + (i % 4) * 1.2, FLOOR.z + Math.sin(i * 0.8) * (15 + (i % 3) * 3), 1 + (i % 3) * 0.4]));
@@ -324,9 +292,9 @@ export async function buildVenue({ detail = 'high' } = {}) {
 
   // the people
   const rows = [];
-  const add = (r) => (rows.push(r), rows.length - 1);
+  const add = (r) => (rows.push({ y: onFloor(r.x, r.z) ? FLOOR_TOP : 0, ...r }), rows.length - 1);
   // (he's drawn in his own look, ./herobody.js; his row keeps his place and his dance)
-  const HERO = add({ x: 0, z: 28, face: Math.PI, kind: 'walk', seed: 0.5, scale: 0 });
+  const HERO = add({ x: 0, z: 28, face: Math.PI, kind: 'walk', seed: 0.5, scale: 0, blob: 1.1 });
   // the flag dancers either side of the carpet, as on the night: white and red, a big white flag each
   for (let z = CARPET_END + 2; z < GATE_Z - 2; z += 3.4) for (const side of [-1, 1]) add({ x: side * 3.3, z: z + (side > 0 ? 1.7 : 0), face: side > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'wave', seed: z * 0.7 + side, shirt: 0xd8203a, legs: 0xf6f1e8, hold: 'flag' });
   // his backup dancers, in two rows behind him, all on the same beat
@@ -358,7 +326,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
   }
   // the baraat going round the floor: drums in front
   const baraat = [];
-  for (let i = 0; i < 9; i++) baraat.push(add({ x: 0, z: 0, kind: i < 2 ? 'dhol' : i === 2 ? 'wave' : 'bhangra', seed: 5 + i, hold: i < 2 ? 'dhol' : null, shirt: i < 2 ? 0xffd23a : 0xc81e2c, legs: 0xf2ede2 }));
+  for (let i = 0; i < 9; i++) baraat.push(add({ x: 0, z: 0, y: 0, kind: i < 2 ? 'dhol' : i === 2 ? 'wave' : 'bhangra', seed: 5 + i, hold: i < 2 ? 'dhol' : null, shirt: i < 2 ? 0xffd23a : 0xc81e2c, legs: 0xf2ede2 }));
   food.people.forEach((p, i) => add({ seed: 40 + i, ...p }));
   for (const s of [-1, 1]) add({ x: coupleAt[0] + s * 0.32, z: coupleAt[1], face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'slow', seed: 2, shirt: s > 0 ? 0xc81e2c : 0x101010 });
   for (const s of [-1, 1]) add({ x: s * 0.32, z: MANSION.front + 3, y: 5.75, face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'slow', seed: 3, shirt: s > 0 ? 0xff3fa4 : 0xf2ede2 });
@@ -466,7 +434,8 @@ export async function buildVenue({ detail = 'high' } = {}) {
   const onDais = (u) => {
     const k = ease(Math.min(1, u * 1.4));
     const turn = ease(Math.min(1, Math.max(0, (u - 0.72) / 0.2)));
-    return { z: lerp(CARPET_END, DAIS.z, k), y: DAIS.y * Math.min(1, Math.max(0, (k - 0.8) / 0.2)), face: Math.PI * (1 - turn), walking: k < 1 };
+    const z = lerp(CARPET_END, DAIS.z, k);
+    return { z, y: onFloor(0, z) ? lerp(FLOOR_TOP, DAIS.y, Math.min(1, Math.max(0, (k - 0.8) / 0.2))) : 0, face: Math.PI * (1 - turn), walking: k < 1 };
   };
   const craneMid = new THREE.Vector3(10, 6, 22);
   const craneEnd = new THREE.Vector3(0, 24.8, 60);
@@ -569,10 +538,8 @@ export async function buildVenue({ detail = 'high' } = {}) {
     figure.update(me, t, dt);
     // the beams sweep, the searchlights cross
     beamTime.value = t;
-    beams.forEach((b, i) => {
-      if (search.includes(b)) b.rotation.set(Math.sin(t * 0.3 + i) * 0.35, 0, Math.PI + Math.sin(t * 0.21 + i * 2) * 0.4);
-      else b.rotation.set(Math.sin(t * 0.9 + i) * 0.5, 0, Math.PI * 0.75 + Math.sin(t * 0.7 + i * 1.3) * 0.35);
-    });
+    beams.forEach((b, i) => b.rotation.set(Math.sin(t * 0.9 + i) * 0.5, 0, Math.PI * 0.75 + Math.sin(t * 0.7 + i * 1.3) * 0.35));
+    search.forEach((s, i) => s.aim((i ? -1 : 1) * (Math.PI / 2 + Math.sin(t * 0.21 + i * 2) * 0.75), 0.34 + Math.sin(t * 0.3 + i) * 0.14));
     const hue = (t * 0.07) % 1;
     floorLights[0].color.setHSL(hue, 1, 0.5);
     floorLights[1].color.setHSL((hue + 0.5) % 1, 1, 0.5);
@@ -624,6 +591,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
       king.dispose();
       grounds.dispose();
       lights.dispose();
+      for (const s of search) s.dispose();
       for (const f of fx) f.dispose();
       kit.dispose();
       scene.traverse((o) => {

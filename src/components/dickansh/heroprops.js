@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { garland } from './mansion';
-import { heartGeometry } from './herokit';
+import { heartGeometry, paint } from './herokit';
 
 const put = (obj, scene, p, ry = 0) => {
   obj.position.set(...p);
@@ -61,8 +61,34 @@ export function mirrorCeiling(kit, scene, [x, y, z], radius = 10, count = 28) {
   };
 }
 
+// a face of an LED cube: a panel of lights in rows behind its black frame
+// (seen close, dots; from across the lawn, a face of colour; one picture for every face)
+function ledPanel() {
+  return paint(128, 128, (g, w) => {
+    g.fillStyle = '#060609';
+    g.fillRect(0, 0, w, w);
+    g.strokeStyle = '#2a2a33';
+    g.lineWidth = 6;
+    g.strokeRect(3, 3, w - 6, w - 6);
+    const N = 8;
+    const cell = (w - 14) / N;
+    for (let i = 0; i < N; i++)
+      for (let j = 0; j < N; j++) {
+        const x = 7 + (i + 0.5) * cell;
+        const y = 7 + (j + 0.5) * cell;
+        const dot = g.createRadialGradient(x, y, 0, x, y, cell * 0.5);
+        dot.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        dot.addColorStop(0.55, 'rgba(255, 255, 255, 0.85)');
+        dot.addColorStop(0.75, 'rgba(255, 255, 255, 0.12)');
+        dot.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        g.fillStyle = dot;
+        g.fillRect(x - cell / 2, y - cell / 2, cell, cell);
+      }
+  });
+}
+
 export function ledCubes(kit, scene, n, place) {
-  const mat = kit.keep(new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
+  const mat = kit.keep(new THREE.MeshBasicMaterial({ color: 0xffffff, map: kit.keep(ledPanel()), toneMapped: false }));
   const im = new THREE.InstancedMesh(kit.keep(new THREE.BoxGeometry(1, 1, 1)), mat, n);
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const spots = Array.from({ length: n }, (_, i) => place(i));
@@ -78,7 +104,7 @@ export function ledCubes(kit, scene, n, place) {
         p.set(c[0], c[1] + Math.sin(t * 0.8 + i) * 0.6, c[2]);
         q.setFromEuler(e.set(t * 0.7 + i, t * 0.9 + i * 2, 0));
         im.setMatrixAt(i, m.compose(p, q, s.setScalar(c[3] ?? 1.2)));
-        hsl.setHSL((t * 0.08 + i * 0.13) % 1, 1, 0.55).multiplyScalar(2.6);
+        hsl.setHSL((t * 0.08 + i * 0.13) % 1, 1, 0.55).multiplyScalar(3.8);
         im.setColorAt(i, hsl);
       });
       im.instanceMatrix.needsUpdate = true;

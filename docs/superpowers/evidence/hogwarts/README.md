@@ -1404,6 +1404,25 @@ Ron’s body keeps a maroon tie: its paint is browner than the trim’s crimson,
 
 Found on the way: walking up to a table, the nearest bodies were still the far cut at arm’s length (a smear for a face, no eyes). The near cut is baked when first wanted, which takes seconds, and was asked for only at six metres. It is now asked for from fifteen and still shown from six (`crowd.js`’s `lodFor`, `wantsNear`, tested). And the far and distant cuts, a few hundred faces seen from six metres on, are smoothed across a softer crease (about 105°, the near cut keeps 72°), so a cut body’s hair and shoulders shade as one surface rather than facets. On the station’s platform (the intro lane’s finding) the depth of field blurs the nearest first-years, and the before and after there look the same; no picture is offered for it.
 
+## Figures, round ten (`claude/hogwarts-figures-10`, 2026-12-05)
+
+### A compile that links what the frame draws
+
+Entering a room linked its shader programs inside the frames that first showed it: the hitch at every door and at the Sorting’s cut. The runtime’s `gfx.compile` couldn’t warm them ahead, because three r186 keys a render context by attachments, MRT and call depth and `compileAsync` asks with the canvas and no depth, while Hogwarts draws its scene through the post chain’s scene pass, into a four-sample target, four calls deep. `src/runtime/webgpu.js` now starts a compile under that pass’s target and MRT and at the depth the pass was last seen drawing at, and gives all of it back at once (`compileUnder`, `notePassDepth`; three’s files untouched; a test reads three’s source and fails the day what this leans on changes; `docs/stack/three.md` says how to drop it).
+
+Measured with `LINKS=room:<id> node scripts/hogwarts-figure-shots.mjs links` (software GL), each room in a fresh page: before is `main`; after is this branch with the room compiled ahead behind the door’s cover, from its spawn, in four quarters, with the world’s own camera and the whole scene as the root (added locally in `rooms/host.js` for the measure only; that file is the rooms lane’s). Wasted is a program’s same text linked twice.
+
+| room | tier | links before → after | in a frame before → after | wasted after |
+| --- | --- | --- | --- | --- |
+| Great Hall | high | 116 → 81 | 61 → 18 | 0 |
+| Gryffindor common room | high | 48 → 50 | 40 → 8 | 0 |
+| McGonagall’s office | high | 30 → 34 | 22 → 4 | 0 |
+| Great Hall | low | 60 → 59 | 60 → 16 | 0 |
+| Gryffindor common room | low | 25 → 26 | 25 → 8 | 0 |
+| McGonagall’s office | low | 19 → 19 | 19 → 4 | 0 |
+
+What still links in a frame (`WHERE=1`): the post chain’s own full-screen programs as a room’s grade changes (three, at depth 0), a skinned figure’s shadow (drawn inside the scene’s draw, which `compileAsync` doesn’t compile) and what comes into the room after the compile (figures and models that finish loading late). The longest frame is the cover’s, behind the black; software GL’s times compare one run with another only.
+
 ## Cast, round ten (`claude/hogwarts-cast-10`, `-b` …, 2026-12-05)
 
 The two bodies the crowd and the players wore were the books' leads, repeated; this round makes the school's own students and staff with Meshy from words (no concept picture: there is no picture generator in the cloud), on the cast's shared skeleton.
@@ -1679,3 +1698,13 @@ The Fat Lady's corridor is dim at 16:00, so her face reads less at 1.5 m than Qu
 
 `outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.
 
+
+## Outside, round ten (`claude/hogwarts-outside-10`, `-b`, 2026-12-05)
+
+### The forest's lantern posts, and a broom under the forest's crowns
+
+![The first lantern post past the forest's edge, before (left) and after (right): at arm's length, its foot, at dusk, and from six metres](outside10-lantern-post.webp)
+
+At arm's length a lantern post was a flat red-brown slab. Each post is now squared oak with its four arrises chamfered: the chamfers are worn paler, so a highlight runs down each edge, and a low pyramid cap sheds the rain. The oak is a weathered dull brown rather than the house's indoor red, and its wet foot is darker (`world/grounds/forest.js`, `post`). A plain grey came out lavender under the forest's blue light, so the brown is kept warm. Each post (with its foot) is 28 triangles more than the two boxes it was. The frame at arm's length draws 560 more triangles (of 1.24 M), with the same 92 draws.
+
+Mounting a broom deep in the forest used to lift the rider to the top of the canopy, because the forest's crowns counted as a floor at any height. They now follow the lone trees' rule (`play/air.js`): they are a floor only to a rider up in them or over them, and under them the trunks are the solids. A mount, which gives no height, reads from where the walker stands. The flight now asks whether the crowns are no place to land at the rider's own height (`rules/flight.js` passes it), so the forest floor under the crowns is a place to land. Tested in `play/air.test.js` (it fails without the fix).
