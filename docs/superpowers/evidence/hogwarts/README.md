@@ -1594,6 +1594,21 @@ Through the door the outside lane puts in greenhouse three's far gable (room `sp
 ![](rooms9e-sprout-office.webp)
 ![](rooms9e-sprout-details.webp)
 
+### Rooms 9f: the door's cover for shader links (`claude/hogwarts-rooms-9-f`)
+
+Going through a door linked a room's shader programs in the frames you then saw (the hitch at every door): three links a program the first time a mesh is drawn, and the runtime cannot link them ahead in this version. `rooms/host.js` now holds a black veil over the eye while the room is drawn for real and the eye turns through it a quarter at a time (and, for a room that brings things in late, the Great Hall, waits for them to a cap and turns again); the veil lifts when two frames running come in inside budget, or at a cap (1.5 s and ten frames), and fades. Measured with a copy of the figures lane's `links` probe that also counts the links inside a visible frame after the veil lifts (software GL in this container, so the frame times compare only with each other):
+
+| room | tier | links in all, main → this | linked in a visible frame after the room shows, main → this | longest frame after, ms, main → this |
+| --- | --- | --- | --- | --- |
+| Great Hall | high | 46 → 60 | 36 → 14 | 2,533 → 2,731 |
+| Gryffindor common room | high | 50 → 47 | 36 → 2 | 2,546 → 1,384 |
+| Professor McGonagall's office | high | 29 → 31 | 17 → 0 | 904 → 779 |
+| Great Hall | low | 53 → 54 | 50 → 14 | 698 → 418 |
+| Gryffindor common room | low | 24 → 25 | 21 → 0 | 676 → 95 |
+| Professor McGonagall's office | low | 16 → 19 | 13 → 0 | 312 → 68 |
+
+What is left in the Great Hall links over the six seconds after the veil, one or two at a time, mostly not the figures': small programs in pairs that recur, a material put on again (the look's once-a-second adoption of what arrives, likely) or a variant switching. Not chased here.
+
 ### The forest path’s lanterns (`claude/hogwarts-outside-9-i`)
 
 `outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.
