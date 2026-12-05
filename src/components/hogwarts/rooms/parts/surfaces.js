@@ -97,7 +97,7 @@ export function washed(material, { top = 3.2, amp = 1 } = {}) {
       const p = positionGeometry;
       const y = p.y;
       // (MaterialX's noise keeps mostly within a fifth either side of nothing: hence the large weights)
-      const cloud = mx_fractal_noise_float(p.mul(0.7), 3).mul(0.45 * amp);
+      const cloud = mx_fractal_noise_float(p.mul(0.7), 3).mul(0.22 * amp);
       const coat = mx_noise_float(p.mul(2.4)).mul(0.35 * amp);
       // (the trowel: arcs, as a noise read along bands bent by another)
       const sweep = sin(p.x.add(p.z).mul(9).add(mx_noise_float(p.mul(1.3)).mul(6)).add(p.y.mul(5))).mul(mx_noise_float(p.mul(0.8)).max(0)).mul(0.08 * amp);

@@ -39,9 +39,9 @@
 // - Names: each wonder's in spaced capitals over a thin line, with what it is
 //   under it, at the same size on screen however far off. They show only out
 //   of the home system and well clear of the wonder, and fade in and out.
-// - Further off still: a few galaxies and a cluster, riding with the camera
-//   like the Milky Way (so they never come any closer), each turning in its
-//   plane, and two thin streams of tumbling rocks between the wonders.
+// - Two thin streams of tumbling rocks between the wonders. (The galaxies
+//   further off are not here: they were eight pictures that rode with the
+//   camera and never came closer; a galaxy is a place now, sky/galaxyField.js.)
 //
 // Lit things are lit in world space from where their light is (the home sun
 // at the map's middle, or their own star), so the map can turn under them.
@@ -68,13 +68,12 @@ import { citadelModel } from './citadelModel';
 import { NEBULAE } from './landmarks';
 import { SPIRALS } from './pull';
 import { createNebulae } from './nebula';
-import { BILLBOARD_VERT, CITADEL_FRAG, CITADEL_GLASS_FRAG, CITADEL_VERT, GLOW_FRAG, HALO_FRAG, HALO_VERT, LABEL_FRAG, LABEL_VERT, PORTAL_FRAG, RING_FRAG, RING_VERT, SKY_FRAG, SKY_VERT, STAR_FRAG, WORLD_FRAG, WORLD_VERT } from './deepspaceShaders';
+import { BILLBOARD_VERT, CITADEL_FRAG, CITADEL_GLASS_FRAG, CITADEL_VERT, GLOW_FRAG, HALO_FRAG, HALO_VERT, LABEL_FRAG, LABEL_VERT, PORTAL_FRAG, RING_FRAG, RING_VERT, STAR_FRAG, WORLD_FRAG, WORLD_VERT } from './deepspaceShaders';
 
 const { PI, sin, cos, hypot, max, min } = Math;
 const TAU = PI * 2;
 
-export const SKY_FAR = 24000; // how far off the background galaxies ride (inside the camera's far plane)
-const SKY_SIZE = SKY_FAR / 2200; // (their sizes below are at 2200)
+export const SKY_FAR = 24000; // how far off the far places' stars and the landmarks ride (inside the camera's far plane)
 const LABEL_H = 0.15; // a name's height on screen, in clip units (about a thirteenth of the screen)
 const LABEL_W = 1024; // a name's row in the atlas, in px
 const LABEL_RH = 128;
@@ -314,136 +313,6 @@ function craterTexture(w, h, seed) {
   const out = new Uint8Array(w * h * 4);
   for (let i = 0; i < w * h; i++) out.set([Math.min(255, Math.max(0, H[i] * 255)), M[i] * 255, 0, 255], i * 4);
   return dataTexture(out, w, h, { repeat: true });
-}
-
-// The background galaxies' pictures, four to a sheet: a grand two-armed
-// spiral, a ragged many-armed one, one seen edge-on and a globular cluster.
-// Each is built up from soft blobs of light, not dots, so at the few dozen
-// pixels it is drawn at it reads as a galaxy: a gold bulge, blue arms wound
-// on a logarithmic spiral, dust down each arm's inner edge, pink knots where
-// its stars are being born.
-function galaxyAtlas(size) {
-  const rand = rng('galaxies');
-  return canvasTexture(size, size, (g, W) => {
-    const S = W / 2;
-    const px = S / 256;
-    g.globalCompositeOperation = 'lighter';
-    const dot = (x, y, r, style) => {
-      g.fillStyle = style;
-      g.beginPath();
-      g.arc(x, y, r, 0, TAU);
-      g.fill();
-    };
-    const glow = (cx, cy, R, stops, sx = 1, sy = 1, turn = 0) => {
-      g.save();
-      g.translate(cx, cy);
-      if (turn) g.rotate(turn);
-      g.scale(sx, sy);
-      const grd = g.createRadialGradient(0, 0, 0, 0, 0, R);
-      for (const [at, c] of stops) grd.addColorStop(at, c);
-      g.fillStyle = grd;
-      g.fillRect(-R, -R, 2 * R, 2 * R);
-      g.restore();
-    };
-    const puff = (x, y, r, rgb, alpha, sx = 1, sy = 1, turn = 0) => glow(x, y, r, [[0, `rgba(${rgb},${alpha})`], [1, `rgba(${rgb},0)`]], sx, sy, turn);
-    const wobble = () => rand() + rand() - 1;
-    // tight: the arms' pitch (the tangent of it; smaller winds tighter)
-    const spiral = (cx, cy, R, { arms, tight, ragged, n, bar = 0 }) => {
-      const r0 = R * 0.09;
-      const turns = Math.log(0.94 / 0.09) / tight;
-      const at = (k, t, off = 0) => {
-        const rr = r0 * Math.exp(tight * turns * t);
-        const a = (k / arms) * TAU + turns * t + off;
-        return [cx + cos(a) * rr, cy + sin(a) * rr, a];
-      };
-      // the disc's own faint light, bluer toward its rim
-      glow(cx, cy, R, [
-        [0, 'rgba(255,214,170,0.4)'],
-        [0.25, 'rgba(180,180,230,0.2)'],
-        [0.6, 'rgba(120,148,255,0.09)'],
-        [1, 'rgba(110,130,255,0)'],
-      ]);
-      // and the stars between its arms, thinning outward
-      for (let i = 0; i < n * 0.25; i++) {
-        const rr = R * 0.8 * rand() ** 0.7;
-        const a = rand() * TAU;
-        puff(cx + cos(a) * rr, cy + sin(a) * rr, R * (0.06 + 0.08 * rand()), '140,165,240', 0.035 * (1 - rr / R));
-      }
-      // the arms: clouds of young blue-white stars, gold where they leave the bulge
-      for (let i = 0; i < n; i++) {
-        const t = rand() ** 0.85;
-        const [x, y, a] = at(i % arms, t);
-        const wide = R * (0.03 + 0.085 * t) * ragged;
-        // (fainter close in, where an arm's turns crowd together and would burn out)
-        const fade = (1 - t * t * t) * (0.5 + rand()) * (0.22 + 0.78 * t);
-        const rgb = t < 0.2 ? '255,212,168' : rand() < 0.6 ? '112,156,255' : '160,190,255';
-        // (each cloud drawn out along its arm)
-        puff(x + wobble() * wide, y + wobble() * wide, R * (0.022 + 0.075 * t) * (0.7 + 0.6 * rand()), rgb, 0.062 * fade, 1.7, 0.75, a + 1.3);
-      }
-      // dust down each arm's inner edge
-      g.globalCompositeOperation = 'destination-out';
-      for (let i = 0; i < n * 0.3; i++) {
-        const t = 0.06 + 0.8 * rand();
-        const [x, y, a] = at(i % arms, t, -0.24 - 0.14 * rand());
-        const wide = R * 0.02 * ragged;
-        puff(x + wobble() * wide, y + wobble() * wide, R * (0.012 + 0.04 * t) * (0.7 + 0.6 * rand()), '0,0,0', (0.07 + 0.12 * rand()) * Math.min(1, t / 0.35), 2.2, 0.55, a + 1.3);
-      }
-      g.globalCompositeOperation = 'lighter';
-      // where its stars are born (pink) and the clusters they leave (blue-white)
-      for (let i = 0; i < n * 0.16; i++) {
-        const t = 0.15 + 0.8 * rand();
-        const [x, y] = at(i % arms, t, 0.04);
-        const wide = R * (0.012 + 0.04 * t) * ragged;
-        const pink = rand() < 0.42;
-        puff(x + wobble() * wide, y + wobble() * wide, R * (0.012 + 0.018 * rand()), pink ? '255,90,135' : '205,225,255', pink ? 0.5 : 0.3);
-      }
-      // single stars, too few to tell apart from far off but there close in
-      for (let i = 0; i < n * 0.5; i++) {
-        const t = rand() ** 0.7;
-        const [x, y] = at(i % arms, t);
-        const wide = R * (0.04 + 0.12 * t) * ragged;
-        dot(x + wobble() * wide, y + wobble() * wide, (0.4 + rand() * 0.6) * px, `rgba(${200 + rand() * 55},${215 + rand() * 40},255,${0.06 + rand() * 0.2})`);
-      }
-      // the bulge of old gold stars (drawn out to a bar, if it has one)
-      const lean = rand() * TAU;
-      glow(cx, cy, R * 0.34, [[0, 'rgba(255,222,174,0.6)'], [0.4, 'rgba(255,190,130,0.22)'], [1, 'rgba(255,170,110,0)']], 1 + bar, 1 - bar * 0.45, lean);
-      glow(cx, cy, R * 0.12, [[0, 'rgba(255,246,228,1)'], [0.35, 'rgba(255,224,180,0.7)'], [1, 'rgba(255,200,145,0)']]);
-    };
-    // a grand two-armed spiral, with a short bar
-    spiral(S * 0.5, S * 0.5, S * 0.44, { arms: 2, tight: 0.3, ragged: 0.8, n: 1500, bar: 0.5 });
-    // a ragged, many-armed one
-    spiral(S * 1.5, S * 0.5, S * 0.42, { arms: 4, tight: 0.48, ragged: 1.5, n: 1700 });
-    // edge-on: a halo, a thin bright disc bluer toward its ends, a bulge, and
-    // the dust lane across the middle, ragged as dust is
-    {
-      const cx = S * 0.5;
-      const cy = S * 1.5;
-      const R = S * 0.44;
-      glow(cx, cy, R, [[0, 'rgba(255,222,188,0.42)'], [0.35, 'rgba(236,208,188,0.13)'], [1, 'rgba(200,190,255,0)']], 1, 0.24);
-      glow(cx, cy, R, [[0, 'rgba(255,236,208,0.95)'], [0.3, 'rgba(238,220,226,0.6)'], [0.75, 'rgba(165,185,255,0.2)'], [1, 'rgba(140,165,255,0)']], 1, 0.07);
-      glow(cx, cy, R * 0.2, [[0, 'rgba(255,240,208,1)'], [0.35, 'rgba(255,214,160,0.55)'], [1, 'rgba(255,196,140,0)']], 1.15, 0.66);
-      for (let i = 0; i < 26; i++) {
-        const x = cx + wobble() * R * 0.8;
-        puff(x, cy + wobble() * R * 0.012, R * (0.012 + 0.014 * rand()), rand() < 0.3 ? '255,110,150' : '205,222,255', 0.4);
-      }
-      g.globalCompositeOperation = 'destination-out';
-      for (let i = 0; i < 240; i++) {
-        const u = wobble();
-        puff(cx + u * R * 0.82, cy + wobble() * R * 0.014 + Math.sin(u * 7) * R * 0.006, R * (0.014 + 0.03 * rand()), '0,0,0', (0.1 + 0.22 * rand()) * (1 - u * u), 2.4, 0.4);
-      }
-      g.globalCompositeOperation = 'lighter';
-    }
-    // a globular cluster: old stars crowding to its middle, a few red giants
-    // and blue stragglers among them
-    glow(S * 1.5, S * 1.5, S * 0.3, [[0, 'rgba(255,240,215,0.75)'], [0.12, 'rgba(255,230,196,0.4)'], [0.4, 'rgba(255,222,186,0.1)'], [1, 'rgba(255,220,180,0)']]);
-    for (let i = 0; i < 1900; i++) {
-      const rr = S * 0.4 * (rand() * rand()) ** 0.9;
-      const a = rand() * TAU;
-      const kind = rand();
-      const rgb = kind < 0.08 ? '255,170,110' : kind < 0.14 ? '190,214,255' : `255,${225 + rand() * 30},${190 + rand() * 50}`;
-      dot(S * 1.5 + cos(a) * rr, S * 1.5 + sin(a) * rr, (0.45 + rand() * 1.1) * px, `rgba(${rgb},${0.15 + rand() * 0.4})`);
-    }
-  });
 }
 
 // The names, one row each: the name in spaced capitals, a thin line, and
@@ -1181,72 +1050,6 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
   labelMesh.frustumCulled = false;
   const shown = named.map(() => 0);
 
-  // ── the far galaxies, riding with the camera ──
-  const sky = new THREE.Group();
-  sky.name = 'deep-galaxies';
-  group.add(sky);
-  {
-    const rand = rng('far-galaxies');
-    const turns = rng('far-galaxies-turning'); // (its own, so each galaxy's roll is as it was)
-    const list = [
-      // [azimuth, elevation (degrees), size (units at SKY_FAR), squash, cell, tint, brightness]
-      [35, 22, 190, 0.42, 0, [1, 0.95, 0.9], 0.55],
-      [140, -18, 120, 0.85, 1, [0.85, 0.9, 1], 0.45],
-      [205, 34, 150, 1, 2, [1, 0.92, 0.85], 0.5],
-      [262, 8, 210, 0.3, 0, [0.9, 0.92, 1], 0.4],
-      [318, -30, 90, 1, 3, [1, 0.95, 0.85], 0.55],
-      [95, 48, 80, 0.6, 1, [1, 0.85, 0.9], 0.4],
-      [175, -42, 70, 1, 3, [0.95, 0.95, 1], 0.45],
-      [10, -12, 60, 0.25, 0, [1, 0.9, 0.8], 0.35],
-    ];
-    const pos = [];
-    const uv = [];
-    const col = [];
-    const spins = [];
-    const idx = [];
-    const d = new THREE.Vector3();
-    const right = new THREE.Vector3();
-    const up = new THREE.Vector3();
-    list.forEach(([az, el, size, squash, cell, tint, b], i) => {
-      const A = THREE.MathUtils.degToRad(az);
-      const E = THREE.MathUtils.degToRad(el);
-      d.set(cos(E) * cos(A), sin(E), cos(E) * sin(A));
-      right.crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize();
-      up.crossVectors(right, d).normalize();
-      const roll = rand() * TAU;
-      const r2 = right.clone().multiplyScalar(cos(roll)).addScaledVector(up, sin(roll));
-      const u2 = up.clone().multiplyScalar(cos(roll)).addScaledVector(right, -sin(roll));
-      const hw = (size * SKY_SIZE) / 2;
-      const hh = ((size * SKY_SIZE) / 2) * squash;
-      const cu = (cell % 2) * 0.5;
-      const cv = cell < 2 ? 0.5 : 0;
-      // each turning in its plane, its own way, a few minutes a turn (SKY_FRAG)
-      const spin = (0.008 + turns() * 0.014) * (turns() < 0.5 ? -1 : 1);
-      [
-        [-1, -1],
-        [1, -1],
-        [1, 1],
-        [-1, 1],
-      ].forEach(([sx, sy]) => {
-        const p = d.clone().multiplyScalar(SKY_FAR).addScaledVector(r2, sx * hw).addScaledVector(u2, sy * hh);
-        pos.push(p.x, p.y, p.z);
-        uv.push(cu + (sx > 0 ? 0.5 : 0), cv + (sy > 0 ? 0.5 : 0));
-        col.push(tint[0] * b, tint[1] * b, tint[2] * b);
-        spins.push(cu + 0.25, cv + 0.25, spin);
-      });
-      const o = i * 4;
-      idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
-    });
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    geo.setAttribute('aSpin', new THREE.Float32BufferAttribute(spins, 3));
-    geo.setIndex(idx);
-    const m = mesh(geo, shader(SKY_VERT, SKY_FRAG, { uMap: { value: own(galaxyAtlas(seg(1024, 512))) } }, { ...additive, side: THREE.DoubleSide }), sky, -5);
-    m.frustumCulled = false;
-  }
-
   // ── drifting streams of rock between the wonders ──
   const debris = new THREE.Group();
   debris.name = 'deep-debris';
@@ -1347,7 +1150,6 @@ mat3 tumble(float id) {
       for (const tick of ticks) tick(t, dt, cam);
       nebulae.update(camera, t);
       if (cam) {
-        sky.position.copy(cam);
         // names: out of the home system, and well clear of the wonder
         const out = hypot(cam.x, cam.z) > DEEP.system;
         named.forEach(({ w }, i) => {

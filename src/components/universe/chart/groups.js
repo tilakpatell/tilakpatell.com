@@ -35,6 +35,7 @@
 import { DESTINATIONS, CHART_VIEWS } from '../nav';
 import { HOME_RADIUS, SECTORS } from '../layout';
 import { NEIGHBOURHOODS, NEIGHBOURHOOD_OF } from '../neighbourhoods';
+import { systemOf } from '../systems';
 import { SECTOR } from '../../../lib/space/address';
 import { CHART, levelOf } from './projection';
 
@@ -54,7 +55,13 @@ function subOf(ids) {
   return plural(n, 'place', 'places');
 }
 // (a group reaches as far as its furthest member, and a little past: its light's own reach)
-const radiusOf = (at, ids, least) => Math.max(least, ...ids.map((id) => flat(PLACES.find((d) => d.id === id).at, at) + (PLACES.find((d) => d.id === id).reach ?? 0))) * 1.12;
+// (how far a place gets from `at`: where it is, or for a world that goes round its star, systems.js, the
+// far side of its ring, so a neighbourhood's circle holds its worlds all the way round)
+const farOf = (d, at) => {
+  const ring = systemOf(d.id)?.round ? systemOf(d.id).ring : null;
+  return (ring ? flat(ring.centre, at) + ring.r : flat(d.at, at)) + (d.reach ?? 0);
+};
+const radiusOf = (at, ids, least) => Math.max(least, ...ids.map((id) => farOf(PLACES.find((d) => d.id === id), at))) * 1.12;
 
 function build() {
   const main = PLACES.filter((d) => d.sector !== 'rickmorty');

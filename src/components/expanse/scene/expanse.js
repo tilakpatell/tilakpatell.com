@@ -33,12 +33,15 @@
 // sectorPools(workers, budget) → the runtime's pool with the two sector pools defined
 //   (the 3 × 3 × 3's, a worker a thread the budget allows; the beyond's, one, so its
 //   cache is one cache), or null where no worker can be made
+//   (and LEAD_POOL, one more of its own: the sky's far stars are quick to read, and must not wait behind the beyond's sectors)
 // localPool() → a worker pool's request/cancel, run here a job a turn (for Node, or where workers can't be made)
+// leadAsk(workers) → (msg) → Promise<answer | null>: the sky's far stars asked of the pool (gen/job.js's leadJob), or
+//   read here a job a turn where there is no pool; its `chunk`, how many sectors to ask for at once
 
 import * as THREE from 'three';
 import { SECTOR, sectorKey } from '../../../lib/space/address.js';
 import { createChunkGrid3 } from '../../../runtime/chunkGrid3';
-import { beyondJob, sectorJob, withMoons } from '../gen/job';
+import { beyondJob, leadJob, sectorJob, withMoons } from '../gen/job';
 import { spaceTime } from '../gen/orbits';
 import { NEBULA_SHOW } from '../gen/extras';
 import { rowAt } from '../gen/paths';
@@ -49,6 +52,7 @@ import { createNearThings, pickNear } from './nearThings';
 import { createRogues } from './rogues';
 export const POOL = 'expanse';
 export const BEYOND_POOL = 'expanse-beyond';
+export const LEAD_POOL = 'expanse-lead';
 const NEAR_SLOTS = 54; // (the far layer's first 54 slots: the 27 shown and the 27 a crossing stages)
 const BEYOND_SLOTS = 5; // (and two sets of 5 for the beyond, the one shown and the one staged)
 const FADE_IN = 0.5;
@@ -72,12 +76,21 @@ export function sectorPools(workers, budget) {
   const make = () => new Worker(new URL('./sector.worker.js', import.meta.url), { type: 'module' });
   workers.define(POOL, make, { size: Math.max(1, budget.workers) });
   workers.define(BEYOND_POOL, make, { size: 1 });
+  workers.define(LEAD_POOL, make, { size: 1 });
   return workers;
+}
+
+export function leadAsk(workers) {
+  const pool = workers ?? localPool();
+  const ask = (msg) => pool.request(LEAD_POOL, { ...msg, type: 'lead' });
+  // (how many sectors an ask: with no worker the reading is done here between frames, a tenth of a millisecond a sector)
+  ask.chunk = workers ? 512 : 24;
+  return ask;
 }
 
 export function localPool() {
   const live = new Map(); // name:key → { cancelled }
-  const run = (msg) => (msg.type === 'beyond' ? beyondJob(msg, cache) : sectorJob(msg)).answer;
+  const run = (msg) => (msg.type === 'beyond' ? beyondJob(msg, cache) : msg.type === 'lead' ? leadJob(msg) : sectorJob(msg)).answer;
   const cache = new Map();
   return {
     request(name, msg) {
