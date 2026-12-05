@@ -70,4 +70,10 @@ describe('the students drawn', () => {
     expect(got.slice(0, 3).map((p) => p.id)).toEqual(['s3', 's4', 's2']);
     expect(studentsOf([], { x: 0, z: 0 })).toEqual([]);
   });
+
+  it('says your house with your step, so the others see your trim, and nothing that is not one', () => {
+    expect(stepOf({ walk: { x: 0, z: 0, yaw: 0 }, house: 'ravenclaw' })[1]).toEqual({ area: GROUNDS, hero: 'ravenclaw' });
+    expect(stepOf({ walk: { x: 0, z: 0, yaw: 0 }, house: null })[1]).toEqual({ area: GROUNDS });
+    expect(stepOf({ walk: { x: 0, z: 0, yaw: 0 }, house: 'not a house!' })[1]).toEqual({ area: GROUNDS });
+  });
 });
