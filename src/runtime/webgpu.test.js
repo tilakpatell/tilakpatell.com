@@ -55,7 +55,7 @@ vi.mock('../lib/three/light/passes.js', () => ({
   }),
 }));
 
-const { adapterLimits, buildPostProcessing, composerGlow, composerSizes, createWebGPU, isFallback, keepSpriteGeometry, RAISED_LIMITS } = await import('./webgpu');
+const { PASS_DEPTH, adapterLimits, buildPostProcessing, compileUnder, notePassDepth, composerGlow, composerSizes, createWebGPU, isFallback, keepSpriteGeometry, RAISED_LIMITS } = await import('./webgpu');
 const { mipBias, setMipState } = await import('../lib/three/mipBias');
 
 const fakeCanvas = () => ({ addEventListener: vi.fn(), removeEventListener: vi.fn() });
@@ -325,5 +325,103 @@ describe('adapterLimits', () => {
     expect(await adapterLimits(undefined)).toBeUndefined();
     expect(await adapterLimits({ requestAdapter: async () => null })).toBeUndefined();
     expect(await adapterLimits({ requestAdapter: async () => { throw new Error('no'); } })).toBeUndefined();
+  });
+});
+
+describe('a compile linked where the frame draws (compileUnder)', () => {
+  const rig = () => {
+    const state = { target: 'canvas', mrt: null, seen: null };
+    const asked = [];
+    const contexts = { get: (rt, mrt, depth = 0) => asked.push([rt, mrt, depth]) };
+    const renderer = {
+      _renderContexts: contexts,
+      getRenderTarget: () => state.target,
+      getMRT: () => state.mrt,
+      setRenderTarget: (t) => (state.target = t),
+      setMRT: (m) => (state.mrt = m),
+    };
+    const scenePass = { renderTarget: 'scene-pass', getMRT: () => 'outputs' };
+    // (three's compileAsync, as far as it matters: its context taken from the renderer's state, no depth said)
+    const compileAsync = () => {
+      renderer._renderContexts.get(state.target, state.mrt);
+      state.seen = [state.target, state.mrt];
+      return new Promise(() => {});
+    };
+    return { state, asked, contexts, renderer, scenePass, compileAsync };
+  };
+
+  it('takes its context under the scene pass’s target and outputs, at the pass’s depth, and gives all back at once', () => {
+    const { state, asked, contexts, renderer, scenePass, compileAsync } = rig();
+    const get = contexts.get;
+    compileUnder(renderer, scenePass, compileAsync);
+    expect(asked).toEqual([['scene-pass', 'outputs', PASS_DEPTH]]);
+    expect(state.seen).toEqual(['scene-pass', 'outputs']);
+    // (back before the compile resolves: a frame drawn meanwhile draws to the canvas, at its own depths)
+    expect([state.target, state.mrt]).toEqual(['canvas', null]);
+    expect(contexts.get).toBe(get);
+  });
+
+  it('keeps a depth that is said, and gives all back when the compile throws', () => {
+    const { state, asked, contexts, renderer, scenePass } = rig();
+    const get = contexts.get;
+    expect(() =>
+      compileUnder(renderer, scenePass, () => {
+        renderer._renderContexts.get('x', null, -1);
+        throw new Error('lost');
+      }),
+    ).toThrow('lost');
+    expect(asked).toEqual([['x', null, -1]]);
+    expect([state.target, state.mrt]).toEqual(['canvas', null]);
+    expect(contexts.get).toBe(get);
+  });
+
+  it('compiles at the depth the pass was last seen drawing at, noted as it draws', () => {
+    const { asked, renderer, scenePass, compileAsync } = rig();
+    let drew = 0;
+    scenePass.updateBefore = () => (drew += 1);
+    notePassDepth(renderer, scenePass);
+    notePassDepth(renderer, scenePass); // (once: a second note wraps nothing more)
+    expect(scenePass.passDepth).toBeNull();
+    // (the pipeline's quad at 0, a node drawn to a texture inside it, … : the pass updated with the renderer at 3)
+    renderer._callDepth = 3;
+    scenePass.updateBefore({});
+    expect(drew).toBe(1);
+    expect(scenePass.passDepth).toBe(4);
+    compileUnder(renderer, scenePass, compileAsync);
+    expect(asked).toEqual([['scene-pass', 'outputs', 4]]);
+  });
+
+  it('compiles as it did where there is no scene pass', () => {
+    const { asked, renderer, compileAsync } = rig();
+    compileUnder(renderer, null, compileAsync);
+    expect(asked).toEqual([['canvas', null, 0]]);
+  });
+});
+
+describe('what compileUnder leans on in the installed three', async () => {
+  // (if either fails, three has changed how compileAsync or the frame takes its render context:
+  // read docs/stack/three.md's paragraph on compileUnder, then mend or drop the override)
+  const { readFile } = await import('node:fs/promises');
+  const src = await readFile(new URL('../../node_modules/three/build/three.webgpu.js', import.meta.url), 'utf8');
+  const body = (start) => {
+    const i = src.indexOf(start);
+    return i < 0 ? '' : src.slice(i, src.indexOf('\n\t}\n', i));
+  };
+  it('compileAsync takes its context from the renderer’s target and MRT, with no depth, before its first await but init', () => {
+    const c = body('async compileAsync( scene, camera, targetScene = null');
+    expect(c).not.toBe('');
+    expect(c).toContain('this._renderContexts.get( renderTarget, this._mrt );');
+    const awaits = [...c.matchAll(/await /g)].map((m) => m.index);
+    const taken = c.indexOf('this._renderContexts.get(');
+    // (only the renderer's own init is awaited before the context is taken)
+    expect(awaits.filter((i) => i < taken).map((i) => c.slice(i, c.indexOf(';', i) + 1))).toEqual(['await this.init();']);
+  });
+  it('the frame takes its context at its call depth, which a pass draws one deeper than the pipeline', () => {
+    const r = body('_renderScene( scene, camera, useFrameBufferTarget = true )');
+    expect(r).not.toBe('');
+    expect(r).toContain('this._callDepth ++;');
+    expect(r).toContain('this._renderContexts.get( renderTarget, this._mrt, this._callDepth );');
+    expect(src).toContain('this._callDepth = -1;');
+    expect(PASS_DEPTH).toBe(1);
   });
 });

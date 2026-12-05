@@ -59,6 +59,16 @@ describe('the cast’s figures', () => {
     }
   });
 
+  it('loads a crowd’s body bare, and from the small cut when asked: one file, none of its clips', async () => {
+    const gltf = vi.fn();
+    const b = CROWD[0];
+    await loadFigure(b, { assets: { gltf }, quality: { tier: 'high' } }, { bare: true, cut: 'lo' });
+    expect(gltf.mock.calls.flat()).toEqual([`/models/hogwarts/cast/${b}.lo.glb`]);
+    gltf.mockClear();
+    await loadFigure(b, { assets: { gltf }, quality: { tier: 'high' } }, { bare: true });
+    expect(gltf.mock.calls.flat()).toEqual([`/models/hogwarts/cast/${b}.glb`]);
+  });
+
   it('paces the feet as locomotion reads them: still, walking, running', () => {
     expect(moveFor(0, 1, 3)).toBe(0);
     expect(moveFor(1, 1, 3)).toBeGreaterThan(0.3);
