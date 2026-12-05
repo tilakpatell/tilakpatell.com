@@ -20,7 +20,7 @@ export const THINGS_TO_DO = [
   // the shell and the home page
   {
     id: 'view-switch',
-    title: 'Switch between Universe and Classic',
+    title: 'Switch between the universe and the classic site',
     to: '/home',
     area: '/home',
     kind: 'tool',

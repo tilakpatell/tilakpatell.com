@@ -6,6 +6,8 @@
 
 Every visit to the front door opens on the portfolio's welcome, first visits and returns alike. Then a quick tour, skippable as before, the whole page. All of it in parallel with the universe's shaders, so whoever finishes isn't left waiting on them. And the whole launch cleaned up.
 
+(Since 5 December 2026 a return who picked a view lands in it with nothing to press, and only a first visit or a return with no pick kept meets the welcome: [one shell](2026-12-05-one-shell-design.md), section 1. The flow below is as it is now.)
+
 The owner's three answers, in order: the quick tour comes first, then the crawl and the cockpit as before (each skippable); a return's welcome offers the universe first with the intro beside it; a visitor who last read the classic site is offered it first, and nothing 3D is fetched for them until they pick the universe.
 
 ## The flow
@@ -15,17 +17,26 @@ first visit   welcome ─ Start the intro ─▶ quick tour ─▶ crawl ─▶ 
                  │                            │ Skip the intro / Esc ─────────────▶ arrival
                  ├ Skip to the universe ─────────────────────────────────────────▶ arrival
                  └ Go to the classic site ─▶ /home
-return        welcome back ─ Enter the universe ─▶ arrival ─▶ universe
+return, no pick kept
+              welcome back ─ Enter the universe ─▶ arrival ─▶ universe
                  ├ Replay the intro ─▶ quick tour ─▶ …
-                 └ Open the classic site ─▶ /home
-classic pick  welcome back ─ Open the classic site (first) · Enter the universe · Replay the intro
+                 └ classic site ─▶ /home
+return, universe picked
+              arrival (“Welcome back”) ─▶ universe
+                 ├ Replay the intro ─▶ quick tour ─▶ …
+                 └ Classic site ─▶ /home (kept)
+return, classic picked
+              /home at once: no cover, no welcome
+the intro again (⌘K, the settings: tp:intro), from any page
+              welcome ─ Start the intro ─▶ quick tour ─▶ crawl ─▶ cockpit ─▶ arrival ─▶ universe
+                 └ Back to the site / Esc / Skip the intro ─▶ the page it was asked from
 reduced motion: the tour ends in the arrival (no crawl, no cockpit)
 ```
 
-- **Who gets it:** `index.html` sets `html[data-intro]` to `1` on a first visit and `back` on a return, at the front door only (`/`, no deep link), and covers the page until the welcome shows. A return driven by a script (`navigator.webdriver` with `tp-intro` set) goes straight in, as the check scripts always have.
-- **The welcome** (`Welcome.jsx`, `rules.js`'s `waysIn`): the same title card, its main button by the visit and the view last picked; a line under the buttons says how the universe is getting on (“Getting the universe ready · 42%”, then “The universe is ready”). Whichever is picked is kept as the front door's choice (`saveStart`). Esc skips a first visit to the universe and takes a return's main way in.
+- **Who gets it:** the rule is `src/lib/visit.js`'s `doorFor` (pure, tested), which `index.html` copies (the test runs the two against each other). At the front door only (`/`, no deep link) it sets `html[data-intro]` to `1` on a first visit, `back` on a return with no pick kept and `go` on a return who picked the universe, and covers the page until the welcome (or, for `go`, the arrival) shows; a return who picked the classic site has `#/home` swapped into the address there and gets no cover and no launch. The intro asked for again (`replayIntro()`, the `tp:intro` event) plays from the welcome on any page, keeps nothing and changes nothing kept. A return driven by a script (`navigator.webdriver` with `tp-intro` set) goes straight in, as the check scripts always have.
+- **The welcome** (`Welcome.jsx`, `rules.js`'s `waysIn`): the same title card, its main button by the visit and the view last picked; a line under the buttons says how the universe is getting on (“Getting the universe ready · 42%”, then “The universe is ready”). Whichever is picked at the front door is kept as its choice (`saveStart`). Esc skips a first visit to the universe, takes a return's main way in and puts a replay away.
 - **The quick tour** (`QuickTour.jsx`, `cards.js`): five cards over the welcome's sky, read in about half a minute (the universe; stations are pages; planets are worlds; flying; the nav map, search and the guide). Next and Back or the arrow keys; Skip the tour goes on to the crawl; Skip the intro and Esc go to the arrival. Seen, it counts as the tour offer made (the map doesn't offer a longer one over it; the guide has them) and its flying card as the map's first-flight basics.
-- **The arrival** (`Arrive.jsx`, `rules.js`'s `arrival`): the welcome's sky and the map's own bar, kept until the map is made; then the page is uncovered under the card, so the map's first frame is drawn beneath it, and the card fades once that frame is drawn. After 20 s on one wait, Go in anyway. Off the map (the classic site) it lets go at once; with no map at all after 4 s, it uncovers.
+- **The arrival** (`Arrive.jsx`, `rules.js`'s `arrival`): the welcome's sky and the map's own bar, kept until the map is made; then the page is uncovered under the card, so the map's first frame is drawn beneath it, and the card fades once that frame is drawn. After 20 s on one wait, Go in anyway. Off the map (the classic site) it lets go at once; with no map at all after 4 s, it uncovers. For a return sent straight into it the card says “Welcome back” over the bar and has two quiet ways out under it, “Replay the intro” and “Classic site”.
 - **The cockpit:** its white at the flash holds up to 2 s for the map to be made as well as the ship (`waitOut`); it uncovers the page only once the map is made (`onReveal`, the launch's). If the map still isn't made, the white clears onto the arrival.
 
 ## The map's readiness (`lib/mapReady.js`)
@@ -67,6 +78,6 @@ The owner, on the live site: the orange button flashed the loading screen before
 
 - On a low tier (software GL, a budget phone) the map has no prepare (`scene.js`'s `prepare: tier === 'low' ? undefined : prepare`), so its first frames upload what they first see; the arrival's card is over the first, and the rest are the map's as before.
 - The cockpit in software GL takes over half a minute to board; that is the cockpit's, unchanged.
-- `StartChoice` stays for a visit the launch doesn't run on (a script's return, a deep link back to `/`).
+- `StartChoice` stays for a visit the launch doesn't run on with no pick kept (a script's return, a visitor who came in by a deep link and then went to `/`).
 - The cockpit's code, fetched ahead from the welcome, is evaluated in one task when it comes (about 0.6 s in software GL, a few seconds after the welcome shows): a module's evaluation can't be broken up from outside it.
 - Everything here was measured in software GL, the only GPU in the container: check on a real chip.
