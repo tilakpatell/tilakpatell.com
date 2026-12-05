@@ -4,7 +4,10 @@
 //
 // The air (airspaceOf): the castle’s parts stood up as solids to their
 // heights and the landmarks to theirs (rules/airspace.js), the forest’s
-// crowns as a floor you skim and can’t sink through, the lake a floor you
+// crowns as a floor you skim and can’t sink through (and a lone tree’s crown
+// the same, where it stands: the scatter’s trees, placed as it places them),
+// the boats at the jetty, the standing stones and the pitch’s towers stood up
+// as the castle is, a shut gate’s leaves in the way until it opens, the lake a floor you
 // skim and can’t land on, a slope too steep to stand on the same; the
 // grounds’ edge a wind that turns you home, with a mist thickening in it.
 // Where you land on a flat top (a wall walk, a battlemented roof) the walk
@@ -20,7 +23,7 @@
 // gets you. Low over the water, spray off the broom.
 //
 //   AIR_KEYS → the code the summons answers (B, bound with the broom’s: play/broom.js’s BROOM_KEYS)
-//   airspaceOf(grounds, { level }) → { solids, edge, floor(x, z, y), steep(x, z), standOn(x, z), stand(y), treeTop(x, z) }
+//   airspaceOf(grounds, { level }) → { solids, edge, floor(x, z, y), steep(x, z), standOn(x, z), stand(y), treeTop(x, z, y), step(at) }
 //   createFlight({ rt, scene, house, broom, wand, walker, school, tell, space, floorAt, cards, inside, reduced, saves })
 //     → { fly(), landed([x, z], yaw), nearBroom(), summon(), step(dt, input, { busy }), wings, state(), dispose() }
 //   'wings' { on } as the broom becomes yours; 'course' { name, text } (null as one ends) a few times a second while one runs
@@ -31,8 +34,11 @@ import { EDGE, castleSolids, landmarkSolids, roofAt } from '../rules/airspace';
 import { COURSES, HATS, better, clock, found, newRun, stepRun } from '../rules/courses';
 import { edgeOf, settle } from '../rules/flight';
 import { CASTLE_FLOOR } from '../rules/places';
-import { PLAN, spans } from '../world/castle/plan';
-import { cover, heightAt, isWater, slopeAt } from '../world/terrain';
+import { DOORS, PLAN, spans } from '../world/castle/plan';
+import { CELL } from '../world/ground';
+import { PLACED } from '../world/placed';
+import { treesIn } from '../world/scatter';
+import { HALF, cover, heightAt, isWater, slopeAt } from '../world/terrain';
 import { makeProp } from './props';
 import { readSave, writeSave } from './school';
 import { createSpellSounds } from './spellSounds';
@@ -47,13 +53,87 @@ const BROOM_REACH = 2.4; // m: near enough the broom on the ground to get on it
 const HINT_AFTER = 50; // s outside before the first minutes’ toast
 const MIST = 5; // the fog’s density deep in the edge’s wind, times what it was
 const SPRAY = 3; // m over the water under which the broom throws spray
+// (what the placed models stand to over their ground, and how wide, where nothing else stands them up)
+const PLACED_TALL = { boat: [1.4, 1.3], 'standing-stone': [4.5, 0.9], stand: [19, 4.2] };
+
+// The placed models a broom would fly through (play/air.js’s alone: the walk has its own colliders), as solids.
+export function placedSolids(placed = PLACED, ground = heightAt) {
+  return placed
+    .filter((p) => PLACED_TALL[p.model])
+    .map((p, i) => {
+      const [tall, r] = PLACED_TALL[p.model];
+      const foot = p.y ?? ground(p.at[0], p.at[1]);
+      return { id: `air-${p.model}-${i}`, x: p.at[0], z: p.at[1], r: (p.r ?? r) * (p.s ?? 1), y0: -Infinity, y1: foot + tall * (p.s ?? 1) };
+    });
+}
+
+// The gates’ leaves (castle/plan.js’s DOORS of kind 'gate'), each a thin box up to its height, its top moved
+// below the ground while the gate stands open (gateSolids’ open(id, k), k 0…1 open).
+// (a gate with no height of its own stands on the ground: the greenhouse's door)
+export function gateSolids(doors = DOORS, ground = heightAt) {
+  const solids = doors
+    .filter((d) => d.kind === 'gate')
+    .map((d) => {
+      const top = (d.y ?? ground(d.at[0], d.at[1])) + d.h;
+      return { id: `gate-${d.id}`, x: d.at[0], z: d.at[1], w: d.w, d: 0.6, turn: (d.faces ?? 0) + Math.PI / 2, y0: -Infinity, y1: top, top };
+    });
+  return {
+    solids,
+    open(id, k) {
+      const s = solids.find((g) => g.id === `gate-${id}`);
+      if (s) s.y1 = k >= 0.6 ? -Infinity : s.top;
+    },
+  };
+}
 
 export function airspaceOf(grounds, { level = 0 } = {}) {
   // (and the bridges’ piers and the covered bridge’s roof, which the plan’s outlines don’t give)
-  const solids = [...castleSolids(PLAN, { floor: CASTLE_FLOOR, ground: heightAt }), ...spans(PLAN), ...landmarkSolids(grounds.landmarks?.colliders ?? [], heightAt)];
+  const gates = gateSolids();
+  const solids = [
+    ...castleSolids(PLAN, { floor: CASTLE_FLOOR, ground: heightAt }),
+    ...spans(PLAN),
+    ...landmarkSolids(grounds.landmarks?.colliders ?? [], heightAt),
+    ...placedSolids(),
+    ...gates.solids,
+  ];
+  // (the lone trees, a ground cell’s at a time, as the scatter placed them for this tier)
+  const trees = new Map();
+  const treesOf = (i, j) => {
+    const key = i * 64 + j;
+    if (!trees.has(key)) trees.set(key, grounds.land ? treesIn(grounds.land, i, j, { tier: grounds.tier ?? 'high' }) : []);
+    return trees.get(key);
+  };
+  // (a dozen metres round a point: the cells a crown reaching it could stand in)
+  const near = (x, z, reach, fn) => {
+    const at = (v) => Math.floor((v + HALF) / CELL);
+    for (let i = at(x - reach); i <= at(x + reach); i++) for (let j = at(z - reach); j <= at(z + reach); j++) for (const t of treesOf(i, j)) fn(t);
+  };
+  // (a crown is a floor only to a rider already up in it or over it: one under it, mounting at a tree's foot
+  // or flying in low, is not lifted to its top, and meets the trunk instead, below)
+  const loneTop = (x, z, y = Infinity) => {
+    let top = -Infinity;
+    near(x, z, 12, (t) => {
+      if (t.top > top && y >= t.base && (x - t.x) ** 2 + (z - t.z) ** 2 < t.r * t.r) top = t.top;
+    });
+    return top;
+  };
+  // the trunks round the rider, as solids up to their crowns' feet (kept in `solids` itself, which the broom
+  // reads, swapped as the rider moves: a few dozen, never the grounds' thousands)
+  const trunks = [];
+  let trunksAt = null;
+  const trunksNear = ([x, , z]) => {
+    if (trunksAt && Math.hypot(x - trunksAt[0], z - trunksAt[1]) < 10) return;
+    trunksAt = [x, z];
+    for (const t of trunks) solids.splice(solids.indexOf(t), 1);
+    trunks.length = 0;
+    near(x, z, 30, (t) => {
+      if ((x - t.x) ** 2 + (z - t.z) ** 2 < 30 * 30) trunks.push({ id: 'trunk', x: t.x, z: t.z, r: t.trunk, y0: -Infinity, y1: t.base });
+    });
+    solids.push(...trunks);
+  };
   // (the forest’s crowns, a cell at a time: the cover’s noise is too dear to read at the flight’s every slice)
   const crowns = new Map();
-  const treeTop = (x, z) => {
+  const treeTop = (x, z, y) => {
     const key = Math.round(x / 4) * 4096 + Math.round(z / 4);
     let top = crowns.get(key);
     if (top === undefined) {
@@ -63,14 +143,20 @@ export function airspaceOf(grounds, { level = 0 } = {}) {
       top = k > 0.15 ? h + CROWNS * k : -Infinity;
       crowns.set(key, top);
     }
-    return top;
+    return Math.max(top, loneTop(x, z, y));
   };
   let standY = null;
   return {
     solids,
+    // (a gate’s leaves out of the way as it opens: the doors read each step the broom flies)
+    // (and the trunks round `at`, the rider's [x, y, z], when given)
+    step(at = null) {
+      if (at) trunksNear(at);
+      if (grounds.doors?.state) for (const g of gates.solids) gates.open(g.id.slice(5), grounds.doors.state(g.id.slice(5)) ?? 0);
+    },
     edge: EDGE,
     treeTop,
-    floor: (x, z, y) => Math.max(grounds.groundAt(x, z, y), level + 0.2, treeTop(x, z)),
+    floor: (x, z, y) => Math.max(grounds.groundAt(x, z, y), level + 0.2, treeTop(x, z, y)),
     steep: (x, z) => isWater(x, z) || treeTop(x, z) > -Infinity || slopeAt(x, z, 1.5) > STEEP,
     // (where the walk stands after a landing on a flat top: that top, while you’re on it)
     standOn: (x, z) => (standY == null ? null : roofAt(solids, x, z, standY)),
@@ -324,6 +410,7 @@ export function createFlight({ rt, scene, house, broom, wand, walker, school, te
     },
     step(dt, input, { busy = false } = {}) {
       const indoors = Boolean(inside());
+      if (broom.riding) space.step?.(broom.rider.p);
       // (the broom’s yours once the lesson’s done: looked at now and then, not every frame)
       if ((poll -= dt) <= 0) {
         poll = 1;
