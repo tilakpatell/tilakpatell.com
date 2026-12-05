@@ -168,11 +168,14 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
   };
   const [spoken, setSpoken] = useState(0); // how many times he's spoken
   const live = mode === 'party' && Boolean(music);
+  const begin = useRef(null);
+  useEffect(() => {
+    begin.current = () => speak(true);
+  });
   useEffect(() => {
     if (!live || speech) return undefined;
-    const id = setTimeout(() => speak(true), (spoken ? SPEECH.again : SPEECH.after) * 1000);
+    const id = setTimeout(() => begin.current?.(), (spoken ? SPEECH.again : SPEECH.after) * 1000);
     return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, speech, spoken]);
   const speechDone = () => {
     speak(false);
