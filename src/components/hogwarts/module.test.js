@@ -279,6 +279,13 @@ describe('Hogwarts, the world module', () => {
     const first = await hogwarts.create(enveloped(null), {});
     expect(globalThis.__groundsAfter).toBeInstanceOf(Promise);
     first.dispose();
+    // (an `at` that is a pose on the grounds, not an arrival's beat, lands eager; one that is a beat holds)
+    const posed = await hogwarts.create(enveloped({ v: 1, data: { house: 'gryffindor', arrived: 1, landed: 5 } }), { at: 'lawn' });
+    expect(globalThis.__groundsAfter).toBe(null);
+    posed.dispose();
+    const beat = await hogwarts.create(enveloped({ v: 1, data: { house: 'gryffindor', arrived: 1, landed: 5 } }), { at: 'hall' });
+    expect(globalThis.__groundsAfter).toBeInstanceOf(Promise);
+    beat.dispose();
   });
 
   it('asks the Hat again from the stool: no train, no boats, and the arrival still counted as seen', async () => {

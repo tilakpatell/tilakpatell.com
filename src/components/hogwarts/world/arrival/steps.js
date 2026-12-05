@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createRoomKit } from '../../rooms/kit';
+import { clothMaterial } from '../../rooms/parts/surfaces';
 import { createFire } from '../../rooms/parts/fire';
 import { doors } from '../../rooms/parts/furniture';
 import { createCrowd } from '../../cast/crowd';
@@ -276,15 +277,27 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
   }
   for (const e of [-2.25, -0.75, 0.75, 2.25]) B.box('ashlar', e, wy + 2.6, H.z1 - 0.1, 0.24, 5.4, 0.3);
   B.box('ashlar', 0, wy - 0.12, H.z1 - 0.14, 5.2, 0.24, 0.4);
-  // the four houses’ banners hung down the end wall either side of it (cloth in each one’s two colours)
+  // the four houses’ banners hung down the end wall either side of it: woven cloth in each one’s two colours
+  // (rooms/parts/surfaces.js’s), hung in two soft folds from the rod, a stripe down the middle and a hem along
+  // the foot that follow the folds, and the swallowtail point below (a flat card each, they read as paint)
   const banners = [['#7f0909', '#d3a625'], ['#1a472a', '#aaaaaa'], ['#0e1a40', '#946b2d'], ['#ecb939', '#372e29']];
+  const BW = 1.6;
+  const folded = (w, h, segs, { lift = 0, depth = 0.07 } = {}) => {
+    const g = new THREE.PlaneGeometry(w, h, segs, 1);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, depth * Math.sin((p.getX(i) / BW + 0.5) * Math.PI * 4) + lift);
+    g.computeVertexNormals();
+    return g;
+  };
   [-7, -4.6, 4.6, 7].forEach((x, i) => {
     const [robe, trim] = banners[i];
+    const cloth = clothMaterial({ colour: robe, side: THREE.DoubleSide });
+    const band = clothMaterial({ colour: trim, side: THREE.DoubleSide });
     B.rod('iron', [x - 0.9, H.y + 11, H.z1 - 0.2], [x + 0.9, H.y + 11, H.z1 - 0.2], 0.04);
-    B.box(K.paint(robe, { rough: 0.95 }), x, H.y + 8.1, H.z1 - 0.2, 1.6, 5.8, 0.04);
-    B.box(K.paint(trim, { rough: 0.9 }), x, H.y + 8.1, H.z1 - 0.23, 0.36, 5.8, 0.03);
-    B.box(K.paint(trim, { rough: 0.9 }), x, H.y + 5.25, H.z1 - 0.23, 1.6, 0.14, 0.03);
-    B.box(K.paint(robe, { rough: 0.95 }), x, H.y + 5.05, H.z1 - 0.2, 1.13, 1.13, 0.04, { rz: Math.PI / 4 });
+    B.geo(cloth, folded(BW, 5.8, 32), { at: [x, H.y + 8.1, H.z1 - 0.28], ry: Math.PI });
+    B.geo(band, folded(0.36, 5.8, 8, { lift: 0.012 }), { at: [x, H.y + 8.1, H.z1 - 0.28], ry: Math.PI });
+    B.geo(band, folded(BW, 0.14, 32, { lift: 0.014 }), { at: [x, H.y + 5.27, H.z1 - 0.28], ry: Math.PI });
+    B.geo(cloth, folded(1.13, 1.13, 16, { depth: 0.035 }), { at: [x, H.y + 5.05, H.z1 - 0.28], ry: Math.PI, rz: Math.PI / 4 });
   });
   // a wheel of candles hung on chains over the hall’s middle
   const ring = [0, H.y + 8.2, 73];
