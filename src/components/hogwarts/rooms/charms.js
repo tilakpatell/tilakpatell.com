@@ -69,7 +69,7 @@ export default commonRoom({
     flitwick: { at: [1.4, 1.5, -3], look: [0, 1.8, -6.6] },
     desks: { at: [6.6, 2.6, 6], look: [-2, 0.9, 0] },
   },
-  make(kit, { renderer, group, rt, tell, toast, lesson, props }) {
+  make(kit, { renderer, group, rt, tell, toast, lesson, props, enter }) {
     // the room: dressed stone, a coffered ceiling of oak, the tiers boarded
     kit.box('ashlar', -W - 0.5, 0, 0, 1, H, L * 2 + 2);
     kit.box('ashlar', 0, 0, -L - 0.5, W * 2, H, 1);
@@ -143,7 +143,7 @@ export default commonRoom({
     group.add(flitwick.group);
     // the walls: oak panelling to the dado, a cornice under the coffers, candles in brackets and in two iron
     // rings over the tiers, old charts and portraits in their frames
-    dressBox(kit, { W, L, H, walls: 'nsw', panel: 1.3 });
+    dressBox(kit, { W, L, H, walls: 'nsw', panel: 1.3, skip: { w: [[-L + 1.6, -L + 2.8]] } });
     const tapers = [
       ...[-6, -1.5, 3, 7].map((z) => sconce(kit, { at: [-W + 0.06, 3.1, z], ry: Math.PI / 2 })),
       ...[-5, 5].map((x) => sconce(kit, { at: [x, 3.1, -L + 0.06], ry: 0 })),
@@ -154,12 +154,21 @@ export default commonRoom({
     const CHARTS = ['stars', 'map', 'botany', 'portrait', 'portrait'];
     hangWall(kit, { id: 'charms:w', at: [-W + 0.07, 0, 0], ry: Math.PI / 2, u0: -L + 0.5, u1: L - 0.5, v0: 3.7, v1: H - 0.9, seed: 5, min: 0.6, max: 1.7, gap: 0.3, kinds: CHARTS });
     for (const [u0, u1] of [[-W + 0.5, -3.6], [3.6, W - 0.5]]) hangWall(kit, { id: `charms:n${u0}`, at: [0, 0, -L + 0.07], ry: 0, u0, u1, v0: 3.7, v1: H - 0.9, seed: 9 + u0, min: 0.8, max: 1.8, gap: 0.35, kinds: CHARTS });
+    // the little door to his office, at the front of the west wall (the panelling stops either side of it), in an
+    // oak frame, its handle low
+    kit.box('darkoak', -W + 0.06, 0, -L + 2.2, 0.12, 2.1, 1.0);
+    for (const dz of [-0.56, 0.56]) kit.box('oak', -W + 0.08, 0, -L + 2.2 + dz, 0.16, 2.22, 0.12);
+    kit.box('oak', -W + 0.08, 2.1, -L + 2.2, 0.16, 0.14, 1.24);
+    kit.box('iron', -W + 0.14, 0.75, -L + 2.55, 0.04, 0.05, 0.05);
     let spoke = false;
     const spot = [-4.2 - 1.95 + 3 * 1.3, 0, -0.2];
     return {
       tapers,
       lessons: { charms: { at: spot, yaw: 0 } },
-      doors: [classDoor({ id: 'charms', subject: 'charms', name: 'Charms: the feather', at: [spot[0], spot[2] + 0.3], spot, yaw: 0, teacher: 'Professor Flitwick', lesson, toast, props })],
+      doors: [
+        { id: 'office', at: [-W + 1.0, -L + 2.2], r: 1.1, verb: 'Knock at', name: 'Professor Flitwick’s office', act: () => enter?.('flitwick-office') },
+        classDoor({ id: 'charms', subject: 'charms', name: 'Charms: the feather', at: [spot[0], spot[2] + 0.3], spot, yaw: 0, teacher: 'Professor Flitwick', lesson, toast, props }),
+      ],
       live: [
         {
           step(dt, c = {}) {
