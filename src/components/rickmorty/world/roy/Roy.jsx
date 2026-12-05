@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RiCloseLine, RiPauseLine } from 'react-icons/ri';
-import '@fontsource/luckiest-guy/400.css';
+import '../../../../lib/faces/luckiest-guy.css';
 import { useAchievements } from '../../../Achievements';
 import { audioContext, output } from '../../../../lib/audio';
 import { local, useFrameLoop, useMediaQuery, useReducedMotion } from '../../../../lib/hooks';

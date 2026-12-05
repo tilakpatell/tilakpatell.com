@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import ModelCredits from '../../ModelCredits';
 import { BODIES, CASTS, GEAR_SLOTS, NAME, bodyOf, defaultLook, gearOf, readLook, swatchesOf } from './looks';
-import '@fontsource/luckiest-guy/400.css';
+import '../../../lib/faces/luckiest-guy.css';
 import './wardrobe.css';
 
 // The wardrobe's controls: whose wardrobe it is (the cast's two), and for
