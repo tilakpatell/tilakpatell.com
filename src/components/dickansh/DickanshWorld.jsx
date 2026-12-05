@@ -6,6 +6,7 @@ import { typing } from '../games/pad';
 import Tribute from './Tribute';
 import Computer from './Computer';
 import HallHud from './HallHud';
+import HeroEntry from './HeroEntry';
 import { ACHIEVEMENTS, EARNED, count, earn } from './achievements';
 
 // The world over the page: the 3D (./scene.js, through useScene) and what's
@@ -48,6 +49,10 @@ export default function DickanshWorld({ museum, photos = [] }) {
     stop: null,
   });
   const [flash, setFlash] = useState(0);
+  // the hero's entry, as far as it's got (./herostage.js), and the party's overlay (./HeroEntry.jsx)
+  const [cue, setCue] = useState(null);
+  const [partyWalk, setPartyWalk] = useState(false); // on foot round the party
+  const hero = useRef(null);
   // what's open over the world: the net centre's computer ('pc'), the achievements ('earned'), or nothing
   const [sheet, setSheet] = useState(null);
   const [walking, setWalking] = useState(false);
@@ -74,7 +79,9 @@ export default function DickanshWorld({ museum, photos = [] }) {
         mark(e.index);
         // (the computer stays on its own terrace)
         setSheet((open) => (open === 'pc' && e.index !== 'net' ? null : open));
-      } else if (e.type === 'walk') setWalking(e.on);
+      } else if (e.type === 'cue') setCue({ phase: e.phase, n: e.n, title: e.title, clip: e.clip });
+      else if (e.type === 'walk') setWalking(e.on);
+      else if (e.type === 'partywalk') setPartyWalk(e.on);
       else if (e.type === 'hover')
         setHover({
           index: e.index,
@@ -179,7 +186,8 @@ export default function DickanshWorld({ museum, photos = [] }) {
           Lighting the lamps…
         </div>
       )}
-      {meant && !loading && (
+      {meant && !loading && <HeroEntry ref={hero} view={view} mode={mode} cue={cue} walking={partyWalk} />}
+      {meant && !loading && mode !== 'hero' && mode !== 'party' && (
         <div className="dk-hud" data-walking={walking ? '' : undefined}>
           {mode === 'universe' && focus === 'talkies' && <HallHud view={view} exhibits={exhibits} walking={walking} />}
           <header className="dk-hud-top">
@@ -206,8 +214,11 @@ export default function DickanshWorld({ museum, photos = [] }) {
 
           {mode === 'gate' && (
             <div className="dk-hud-bottom">
-              <p className="dk-hint">Drag to look round. Scroll to come closer. Click the portal, or press Enter.</p>
-              <button type="button" className="dk-btn" onClick={() => view.current?.enter()}>
+              <p className="dk-hint">Hit Hero entry for Dickansh’s 16th at Granby Ct. Or step straight through the portal to the island.</p>
+              <button type="button" className="dk-btn dk-btn-hero" onClick={() => hero.current?.start(false)}>
+                Hero entry
+              </button>
+              <button type="button" className="dk-btn dk-btn-ghost" onClick={() => view.current?.enter()}>
                 Step through the portal
               </button>
             </div>
@@ -260,6 +271,9 @@ export default function DickanshWorld({ museum, photos = [] }) {
                     )}
                     <button type="button" className="dk-back-btn" aria-expanded={sheet === 'earned'} onClick={() => setSheet((open) => (open === 'earned' ? null : 'earned'))}>
                       Achievements {tally.got}/{tally.of}
+                    </button>
+                    <button type="button" className="dk-back-btn" onClick={() => hero.current?.start(true)}>
+                      Back to the party
                     </button>
                     <button type="button" className="dk-back-btn" onClick={() => view.current?.leave()}>
                       Back to the gateway

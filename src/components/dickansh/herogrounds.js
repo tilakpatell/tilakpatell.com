@@ -1,0 +1,189 @@
+// The grounds at Granby Ct, planted: shade trees round the lawn between
+// ./mansion.js's coconut palms (cherry blossoms by the house, where the
+// detail allows), a flowering border inside the hedge and along the
+// house's front, flowers at the pool's corners, and the lawn itself in
+// clumps of grass and little flowers. All of it is Quaternius's Stylized
+// Nature MegaKit (public/kit/naturemega/, CC0) through the site's kit loader
+// (lib/three/kit): each part of each model is one instanced draw, and all of
+// it sways in one wind. Nothing is planted where the party stands (CLEAR:
+// where ./heroset.js puts things), and the scatter is seeded, so it's the
+// same garden every visit.
+//
+// planGrounds(detail) → { [model]: [{ x, z, yaw, scale }] } (pure)
+// clear(x, z, pad) → whether nothing of the party's is within `pad` of there
+// plantGrounds(scene, { detail }) → { group, ready: Promise<boolean>,
+//   update(dt), dispose }
+
+import * as THREE from 'three';
+import { seeded } from '../../lib/seeded';
+import { loadKit } from '../../lib/three/kit';
+import { PALMS } from './mansion';
+
+// where the party stands: boxes [x0, x1, z0, z1], rounds [x, z, r]
+const BOXES = [
+  [-26, 26, -52, -31], // the house
+  [-11, 11, -31, -23], // its porch
+  [-14, 14, -24, -2], // the pool and its deck
+  [8, 25, -12, -4], // the diyas’ path to the gazebo
+  [-32, -14, -6, 22], // the stage
+  [-38, -24, 12, 36], // the food
+  [-28, -16, 34, 41], // the banana-leaf table
+  [-9, 9, 14, 60], // the red carpet, to the gate
+  [-21, 21, 43, 60], // the gate and its tube men
+];
+const ROUNDS = [
+  [0, 8, 16.5], // the dance floor and the baraat round it
+  [30, -8, 7.5], // the gazebo
+  [17, -16, 3.5], // the champagne tower
+  [-14, 22, 2.5], // the trophies
+  [-15, 32, 3.5], // the dancing horse
+  [15, 39, 5], // the elephant
+  [24, 22, 7], // the heart arch and its balloons
+  [38, 10, 7], // the mandap
+  [-40, -12, 3], // the breakup bench
+  [-34, -28, 8], // the rain dance
+  ...[[-30, -42], [32, -36], [46, -10], [-46, 6], [-40, 30], [42, 34], [-18, -26], [20, 40]].map(([x, z]) => [x, z, 3.5]), // the disco mushrooms
+  ...PALMS.map(({ x, z }) => [x, z, 2.5]),
+];
+const HEDGE = { x: 62, z: 60 }; // ./mansion.js's, round it all
+
+export function clear(x, z, pad = 0) {
+  if (Math.hypot(x / HEDGE.x, z / HEDGE.z) * 60 > 58.5 - pad) return false;
+  for (const [x0, x1, z0, z1] of BOXES) if (x > x0 - pad && x < x1 + pad && z > z0 - pad && z < z1 + pad) return false;
+  for (const [cx, cz, r] of ROUNDS) if (Math.hypot(x - cx, z - cz) < r + pad) return false;
+  return true;
+}
+
+// how much is planted, by detail: trees, cherry blossoms, the border's
+// spacing in metres, clumps of grass, little flowers in the lawn
+const LEVELS = {
+  low: { trees: 10, blossoms: 0, border: 7, clumps: 70, daisies: 50 },
+  mid: { trees: 16, blossoms: 2, border: 4.6, clumps: 160, daisies: 120 },
+  high: { trees: 22, blossoms: 4, border: 3.4, clumps: 280, daisies: 220 },
+  ultra: { trees: 28, blossoms: 4, border: 2.8, clumps: 420, daisies: 320 },
+};
+const TREES = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_4', 'CommonTree_5'];
+const BORDER = ['Bush_Common_Flowers', 'Bush_Common', 'Bush_Common_Flowers', 'Bush_Long_1'];
+const GRASS = ['Grass_Common_Short', 'Grass_Common_Short', 'Grass_Common_Short', 'Grass_Wispy_Short', 'Grass_Wide_Short'];
+const BLOSSOM_SPOTS = [
+  [-29, -33],
+  [29, -31],
+  [-40, -40],
+  [40, -24],
+  [-22, -30],
+  [22, -30],
+];
+
+export function planGrounds(detail = 'high') {
+  const L = LEVELS[detail] ?? LEVELS.high;
+  const rand = seeded(4021);
+  const plan = {};
+  const put = (name, x, z, scale, yaw = rand() * Math.PI * 2) => (plan[name] ??= []).push({ x, z, yaw, scale });
+  const pick = (list) => list[Math.floor(rand() * list.length)];
+
+  // the cherry blossoms by the house, then the shade trees round the lawn
+  const trees = [];
+  for (const [x, z] of BLOSSOM_SPOTS) {
+    if (trees.length >= L.blossoms) break;
+    if (!clear(x, z, 3)) continue;
+    put(`CherryBlossom_${1 + (trees.length % 5)}`, x, z, 0.5 + rand() * 0.1);
+    trees.push([x, z]);
+  }
+  const want = trees.length + L.trees;
+  for (let tries = 0; tries < 3000 && trees.length < want; tries++) {
+    const a = rand() * Math.PI * 2;
+    const r = 44 + rand() * 14;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r * 0.95;
+    if (!clear(x, z, 2.5) || trees.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 8)) continue;
+    trees.push([x, z]);
+    put(pick(TREES), x, z, 0.95 + rand() * 0.35);
+  }
+
+  // the flowering border inside the hedge, the house's front bed and the pool's corners
+  const step = L.border / 58;
+  for (let a = 0, i = 0; a < Math.PI * 2; a += step, i++) {
+    const x = Math.cos(a) * (HEDGE.x - 2.8);
+    const z = Math.sin(a) * (HEDGE.z - 2.6);
+    if (!clear(x, z, -1.5) || PALMS.some((t) => Math.hypot(x - t.x, z - t.z) < 2.2)) continue;
+    put(BORDER[i % BORDER.length], x, z, 0.85 + rand() * 0.3);
+  }
+  for (let x = 11; x <= 22; x += 2.2)
+    for (const side of [-1, 1]) {
+      const flowers = Math.round(x / 2.2) % 2;
+      put(flowers ? 'Flower_3_Group' : 'Bush_Common_Flowers', side * x, -29.6, flowers ? 0.7 : 0.75);
+    }
+  for (const [x, z, name] of [
+    [-15.5, -24.8, 'Flower_4_Group'],
+    [15.5, -24.8, 'Flower_2_Group'],
+    [-15.5, -1.2, 'Flower_2_Group'],
+    [15.5, -1.2, 'Flower_4_Group'],
+  ])
+    if (clear(x, z)) put(name, x, z, 0.75);
+
+  // the lawn: clumps of grass, and little flowers in it
+  const lawn = () => {
+    const r = 58 * Math.sqrt(rand());
+    const a = rand() * Math.PI * 2;
+    return [Math.cos(a) * r, Math.sin(a) * r];
+  };
+  for (let n = 0, tries = 0; n < L.clumps && tries < L.clumps * 20; tries++) {
+    const [cx, cz] = lawn();
+    if (!clear(cx, cz, 1)) continue;
+    n++;
+    for (let k = 2 + Math.floor(rand() * 4); k > 0; k--) put(pick(GRASS), cx + (rand() - 0.5) * 1.6, cz + (rand() - 0.5) * 1.6, 0.28 + rand() * 0.16);
+  }
+  for (let n = 0, tries = 0; n < L.daisies && tries < L.daisies * 20; tries++) {
+    const [x, z] = lawn();
+    if (!clear(x, z, 0.8)) continue;
+    n++;
+    put(rand() < 0.5 ? 'Flower_6' : 'Flower_6_2', x, z, 0.6 + rand() * 0.5);
+  }
+  return plan;
+}
+
+export function plantGrounds(scene, { detail = 'high' } = {}) {
+  const group = new THREE.Group();
+  group.name = 'grounds';
+  scene.add(group);
+  const time = { value: 0 };
+  const kit = loadKit('naturemega', { wind: { time } });
+  const meshes = [];
+  let gone = false;
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const p = new THREE.Vector3();
+  const s = new THREE.Vector3();
+  const UP = new THREE.Vector3(0, 1, 0);
+
+  const plant = async (name, items) => {
+    const { parts } = await kit.model(name);
+    if (gone) return;
+    for (const part of parts) {
+      const mesh = new THREE.InstancedMesh(part.geometry, part.material, items.length);
+      items.forEach((it, i) => mesh.setMatrixAt(i, m.compose(p.set(it.x, 0, it.z), q.setFromAxisAngle(UP, it.yaw), s.setScalar(it.scale)).multiply(part.local)));
+      mesh.computeBoundingSphere();
+      mesh.name = name;
+      meshes.push(mesh);
+      group.add(mesh);
+    }
+  };
+  const ready = kit.manifest
+    .then(() => Promise.all(Object.entries(planGrounds(detail)).map(([name, items]) => plant(name, items))))
+    .then(() => !gone)
+    .catch(() => false);
+
+  return {
+    group,
+    ready,
+    update(dt) {
+      time.value += dt;
+    },
+    dispose() {
+      gone = true;
+      for (const mesh of meshes) mesh.dispose();
+      group.removeFromParent();
+      kit.dispose();
+    },
+  };
+}

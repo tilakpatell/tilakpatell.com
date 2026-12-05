@@ -19,6 +19,16 @@
 // picture hall on foot: ./hallwalk.js). The page calls enter(), leave(),
 // focus(i), readList(), stop(name), walk(on); and while walking, stick(x, y)
 // for a thumb, walker() for where you are and others(list) for who else is.
+//
+// The hero’s entry and the party at Granby Ct are ./herostage.js’s: hero(skip)
+// starts the entry (or, skipped, goes straight to the party), and the scene
+// then tells the page 'mode' 'hero' and 'party' too, and 'cue' { phase, n,
+// title } as the entry goes. party.go(spot), party.fire(what),
+// party.skip(), party.release() (on from the real entry), party.through()
+// (to the island by the gazebo), party.walk(on, at) (on foot round it, the
+// scene telling the page 'partywalk' { on }), party.stick(x, y),
+// party.jump(down), party.first() and party.where() while walking, and
+// partyScreen(fn) for the video wall, as onScreen does for the hall’s.
 
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -30,6 +40,8 @@ import { clamp01, createRenderer, easeInOut } from '../../lib/three/renderer';
 import { build as buildGateway } from './gateway';
 import { build as buildUniverse } from './universe';
 import { createHallWalk } from './hallwalk';
+import { createHeroStage } from './herostage';
+import { device } from '../../lib/device';
 
 const WARP = 2.3; // seconds, into the portal
 const BLOOM = 0.32; // the glow's strength, only over what's brighter than white
@@ -76,6 +88,19 @@ export async function create(canvas, ctx) {
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 2000);
   const walk = createHallWalk({ hall: uni.hall, camera, scene: uni.scene, reduced: Boolean(ctx.reduced) });
+  const stage = createHeroStage({
+    renderer,
+    camera,
+    env,
+    detail: device().detail,
+    reduced: Boolean(ctx.reduced),
+    tell,
+    onMode: (m) => {
+      mode = m;
+      tell({ type: 'mode', mode });
+    },
+  });
+  let partyScreen = null;
   const composer = new EffectComposer(renderer);
   const pass = new RenderPass(gate.scene, camera);
   const bloom = new WorldBloomPass(new THREE.Vector2(256, 256), BLOOM, 0.4, 1.4);
@@ -121,6 +146,7 @@ export async function create(canvas, ctx) {
     return facing > 0 ? out : null;
   };
   let idle = 0;
+  let seenWall = false;
   const setView = (v, from) => {
     view = v;
     Object.assign(cam, from);
@@ -174,7 +200,20 @@ export async function create(canvas, ctx) {
     warp = { t: 0, from: camera.position.clone(), look: cam.target.clone() };
     tell({ type: 'mode', mode });
   };
+  const hero = (skip) => {
+    if (mode === 'warp') return;
+    setWalk(false);
+    focused = -1;
+    hover = -1;
+    uni.setHover(-1);
+    uni.setLineHover(-1);
+    el.style.cursor = '';
+    stage.start({ skip });
+    tell({ type: 'focus', index: -1 });
+  };
   const arriveInUniverse = () => {
+    stage.stop();
+    stage.island(uni.scene);
     mode = 'universe';
     warp = null;
     arrive = ARRIVE;
@@ -186,7 +225,8 @@ export async function create(canvas, ctx) {
     tell({ type: 'focus', index: -1 });
   };
   const leave = () => {
-    if (mode !== 'universe') return;
+    if (mode !== 'universe' && !stage.on) return;
+    stage.stop();
     setWalk(false);
     mode = 'gate';
     focused = -1;
@@ -245,6 +285,7 @@ export async function create(canvas, ctx) {
       const dy = e.clientY - prev.y;
       down.moved += Math.abs(dx) + Math.abs(dy);
       if (walk.on) walk.look(dx, dy);
+      else if (stage.on) stage.drag(dx, dy);
       else {
         goal.yaw -= dx * 0.0055;
         goal.pitch += dy * 0.004;
@@ -254,13 +295,15 @@ export async function create(canvas, ctx) {
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const [a, b] = [...pointers.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinch) goal.dist *= pinch / d;
+      if (pinch && stage.on) stage.zoom(pinch / d);
+      else if (pinch) goal.dist *= pinch / d;
       pinch = d;
       if (down) down.moved = 99;
       return;
     }
     if (prev) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (!pointers.size && e.pointerType === 'mouse' && !walk.on) {
+    if (!pointers.size && e.pointerType === 'mouse' && stage.on) el.style.cursor = stage.pick(e, el) ? 'pointer' : '';
+    else if (!pointers.size && e.pointerType === 'mouse' && !walk.on) {
       const h = pick(e);
       if (!same(h, hover)) {
         hover = h;
@@ -280,7 +323,8 @@ export async function create(canvas, ctx) {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch = 0;
     if (down && pointers.size === 0) {
-      if (down.moved < 8 && walk.on) walk.munch(); // (a tap: a handful)
+      if (down.moved < 8 && stage.on) stage.click(e, el);
+      else if (down.moved < 8 && walk.on) walk.munch(); // (a tap: a handful)
       else if (down.moved < 8) {
         const h = pick(e);
         if (mode === 'gate' && h === 0) enter();
@@ -298,6 +342,7 @@ export async function create(canvas, ctx) {
   };
   const onWheel = (e) => {
     e.preventDefault();
+    if (stage.on) return stage.zoom(1 + Math.max(-0.3, Math.min(0.3, e.deltaY * 0.0012)));
     if (walk.on) return;
     goal.dist *= 1 + Math.max(-0.3, Math.min(0.3, e.deltaY * 0.0012));
     idle = 0;
@@ -319,6 +364,23 @@ export async function create(canvas, ctx) {
     enter,
     leave,
     focus,
+    hero: (skip) => hero(Boolean(skip)),
+    party: {
+      go: (spot) => stage.go(spot),
+      fire: (what) => stage.fire(what),
+      skip: () => stage.skip(),
+      release: () => stage.release(),
+      through: () => stage.through(),
+      walk: (go, at) => stage.walk(go !== false, at),
+      stick: (x, y) => stage.walker?.stick(x, y),
+      jump: (down) => stage.walker?.jump(down),
+      first: () => stage.walker?.first() ?? false,
+      where: () => (stage.walking ? stage.walker.state() : null),
+    },
+    partyScreen(fn) {
+      partyScreen = fn;
+      if (!fn) seenWall = false;
+    },
     readList: () => focus('doc'),
     friends: () => focus('friends'),
     stop: (name) => focus(name),
@@ -387,8 +449,26 @@ export async function create(canvas, ctx) {
         sizePost();
       }
       idle += dt;
-      if (mode === 'gate' || mode === 'warp') gate.update(dt, t);
-      else uni.update(dt, t, typeof focused === 'number' && focused >= 0);
+      const party = stage.frame(dt, wall);
+      if (party.island) arriveInUniverse();
+      if (partyScreen) {
+        const q = party.own ? stage.quad(el.clientWidth, el.clientHeight) : null;
+        if (q || seenWall) partyScreen(q);
+        seenWall = Boolean(q);
+      }
+      if (party.own) {
+        pass.scene = party.scene;
+        bloom.strength = party.bloom;
+        composer.render(dt);
+        frames += 1;
+        gl.watch(now);
+        return true;
+      }
+      if (pass.scene === gate.scene) gate.update(dt, t);
+      else {
+        uni.update(dt, t, typeof focused === 'number' && focused >= 0);
+        stage.islandFrame(dt, t);
+      }
 
       // the limits, then the ease toward the goal
       goal.pitch = Math.max(view.pitchMin, Math.min(view.pitchMax, goal.pitch));
@@ -424,7 +504,8 @@ export async function create(canvas, ctx) {
           camera.fov = 105 - easeInOut(u) * 55;
           camera.updateProjectionMatrix();
           bloom.strength = BLOOM + (1 - u) * 1.6;
-        } else bloom.strength = BLOOM;
+        } else bloom.strength = party.bloom ?? BLOOM;
+        stage.shake(camera);
       }
       if (onScreen) {
         const q = mode === 'universe' && (walk.on || (focused === 'talkies' && arrive <= 0)) ? screenQuad() : null;
@@ -445,6 +526,7 @@ export async function create(canvas, ctx) {
       el.removeEventListener('wheel', onWheel);
       el.style.cursor = '';
       walk.dispose();
+      stage.dispose();
       gate.dispose();
       uni.dispose();
       still.dispose();

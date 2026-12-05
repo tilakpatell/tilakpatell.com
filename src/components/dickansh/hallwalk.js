@@ -35,7 +35,7 @@ const FILL = 0.3; // the plain light on everyone while you walk
 
 // a figure of the universe's, stood in the hall: its model in a holder scaled
 // from the map's units to metres, its right hand found for the tub
-function stand(fig, spec) {
+export function stand(fig, spec) {
   const holder = new THREE.Group();
   const body = new THREE.Group();
   body.scale.setScalar(1 / METRE);
@@ -51,7 +51,7 @@ function stand(fig, spec) {
 // one frame of a stood figure: where, which way, how it's moving
 const forward = new THREE.Vector3();
 const up = new THREE.Vector3(0, 1, 0);
-function pose(s, dt, at, f, w) {
+export function pose(s, dt, at, f, w) {
   s.holder.position.set(at.x, at.y ?? 0, at.z);
   // (a figure faces +z)
   s.holder.rotation.y = Math.atan2(f[0], f[2]);

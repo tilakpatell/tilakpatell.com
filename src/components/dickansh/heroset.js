@@ -1,0 +1,595 @@
+// The party at Granby Ct, put together: the mansion (./mansion.js), the
+// things at the party (./heroprops.js), its garden (./herogrounds.js), its
+// people (./herofolk.js) and its sparks (./herofx.js), lit for a night that
+// doesn’t end. The red carpet runs up from the gate through a tunnel of
+// lights, between the photographers and the sparklers, to the LED dance
+// floor in the middle of the lawn, where the hero dances on a dais under the
+// disco ball with his backup dancers round him. The stage is to the west, the video wall over it and BLOCKBUSTER HIT
+// over that; the food is in front of the stage, the romance to the east, the
+// rain behind the stage, the pool between the floor and the house.
+//
+// buildVenue({ detail }) → { scene, screen, spots, portal,
+//   shot(cue, t) → { pos, look, fov } (the entry’s camera), update(dt, t,
+//   cue), fire(what), setPower(p), setView(px), ready, dispose }
+// `fire`: 'confetti', 'glitter', 'fireworks', 'boom', 'poppers', 'flashmob'
+
+import * as THREE from 'three';
+import { createKit, cutout, neonSign, paint } from './herokit';
+import { GATE_Z, MANSION, buildMansion, garland, lamp } from './mansion';
+import * as P from './heroprops';
+import { createFolk } from './herofolk';
+import { createHeroBody } from './herobody';
+import { createHeroFigure } from './herofigure';
+import { crownHero } from './herolabel';
+import { plantGrounds } from './herogrounds';
+import { makeFx } from './herofx';
+
+export const FLOOR = { x: 0, z: 8, w: 18, d: 16 };
+export const DAIS = new THREE.Vector3(0, 0.35, 11);
+const CARPET_END = 17.5;
+const STAGE = { x0: -26, x1: -18, z: 8, w: 22, h: 1.4 };
+const WALL = { x: -25.4, y: 10, z: 8, w: 18, h: 10 };
+
+const BEAM_VS = /* glsl */ `
+varying float vAlong;
+varying vec3 vN;
+varying vec3 vView;
+void main() {
+  vAlong = -position.y;
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vN = normalize(normalMatrix * normal);
+  vView = normalize(-mv.xyz);
+  gl_Position = projectionMatrix * mv;
+}`;
+const BEAM_FS = /* glsl */ `
+uniform vec3 color;
+uniform float strength;
+uniform float len;
+varying float vAlong;
+varying vec3 vN;
+varying vec3 vView;
+void main() {
+  float edge = pow(abs(dot(vN, vView)), 1.6);
+  float fall = 1.0 - smoothstep(0.0, len, vAlong);
+  gl_FragColor = vec4(color * strength * edge * fall, 1.0);
+}`;
+
+const FLOOR_FS = /* glsl */ `
+varying vec2 vUv;
+uniform float time;
+uniform vec2 tiles;
+float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() {
+  vec2 g = vUv * tiles;
+  vec2 cell = floor(g);
+  vec2 f = fract(g);
+  float r = h(cell);
+  float beat = pow(abs(sin(time * 3.1416 * 2.133)), 6.0);
+  float wave = sin(length(cell - tiles * 0.5) * 0.9 - time * 4.0);
+  float on = step(0.45, 0.5 + 0.5 * sin(time * (1.0 + r * 2.0) + r * 30.0));
+  vec3 col = 0.5 + 0.5 * cos(6.2832 * (r * 0.25 + time * 0.08 + wave * 0.08 + vec3(0.0, 0.33, 0.67)));
+  float border = smoothstep(0.0, 0.07, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+  col *= (0.25 + 1.6 * max(on, 0.5 + 0.5 * wave) + beat * 0.8) * border;
+  // the disco ball’s specks, going round
+  vec2 p = (vUv - 0.5) * tiles;
+  float a = atan(p.y, p.x) + time * 0.6;
+  vec2 q = vec2(a * 5.0, length(p) * 1.4);
+  col += vec3(1.0, 0.95, 0.85) * smoothstep(0.14, 0.0, length(fract(q) - 0.5)) * 1.6;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const SKY_FS = /* glsl */ `
+varying vec3 vDir;
+uniform float time;
+float h(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+void main() {
+  vec3 d = normalize(vDir);
+  float y = d.y;
+  vec3 col = mix(vec3(0.16, 0.04, 0.2), vec3(0.02, 0.01, 0.06), smoothstep(0.0, 0.55, y));
+  col = mix(col, vec3(0.32, 0.08, 0.22), smoothstep(0.12, -0.02, y) * 0.8);
+  vec3 cell = floor(d * 300.0);
+  col += vec3(step(0.9972, h(cell)) * smoothstep(0.05, 0.4, y)) * (0.6 + 0.4 * sin(time * 2.0 + h(cell + 1.0) * 30.0));
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const pick = (list, i) => list[i % list.length];
+const ease = (u) => u * u * (3 - 2 * u);
+const lerp = (a, b, k) => a + (b - a) * k;
+
+export async function buildVenue({ detail = 'high' } = {}) {
+  const low = detail === 'low';
+  const fxScale = low ? 0.35 : detail === 'mid' ? 0.65 : 1;
+  const kit = createKit();
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x12061a, 0.006);
+  const movers = [];
+  const move = (x) => (x?.update && movers.push(x), x);
+
+  // the night: a sky of its own, a moon’s light, colour from the floor and the stage
+  const sky = new THREE.Mesh(kit.keep(new THREE.SphereGeometry(900, 32, 16)), kit.keep(new THREE.ShaderMaterial({ vertexShader: 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }', fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { time: { value: 0 } } })));
+  sky.frustumCulled = false;
+  sky.renderOrder = -1;
+  scene.add(sky);
+  scene.add(new THREE.HemisphereLight(0x8a6aff, 0x1a0a14, 0.55));
+  const moon = new THREE.DirectionalLight(0xb8c4ff, 0.7);
+  moon.position.set(-30, 60, 40);
+  scene.add(moon);
+  const floorLights = [new THREE.PointLight(0xff2fa0, 60, 26, 1.5), new THREE.PointLight(0x2fd0ff, 60, 26, 1.5)];
+  floorLights[0].position.set(-5, 4, FLOOR.z);
+  floorLights[1].position.set(5, 4, FLOOR.z);
+  if (!low) floorLights.forEach((l) => scene.add(l));
+  const stageLight = new THREE.PointLight(0xffb060, 50, 30, 1.4);
+  stageLight.position.set(-16, 8, STAGE.z);
+  scene.add(stageLight);
+  const heroLight = new THREE.SpotLight(0xfff0d0, 140, 22, 0.32, 0.5, 1.2);
+  heroLight.position.set(DAIS.x, 14, DAIS.z + 2);
+  heroLight.target.position.copy(DAIS);
+  scene.add(heroLight, heroLight.target);
+
+  // the ground: the lawn, the drive under the carpet
+  const lawn = kit.mat('lawn', { color: 0x1e3a1c, roughness: 1 });
+  const paving = kit.mat('paving', { color: 0x8a8070, roughness: 0.9 });
+  kit.addGeo(new THREE.CircleGeometry(66, 64).rotateX(-Math.PI / 2), lawn, { p: [0, 0, 0] });
+  kit.add('box', paving, { p: [0, 0.02, (GATE_Z + 16) / 2], s: [6, 0.04, GATE_Z - 16 + 4] });
+
+  const mansion = move(buildMansion(kit, scene));
+  const grounds = move(plantGrounds(scene, { detail }));
+
+  // the red carpet, its gold edges, the posts and ropes, and the tunnel of lights over it
+  const red = kit.mat('carpet', { color: 0xa80c1c, roughness: 0.95 });
+  const gold = kit.mat('gold', { color: 0xe6b04a, metalness: 1, roughness: 0.22 });
+  const len = GATE_Z - CARPET_END + 2;
+  kit.add('box', red, { p: [0, 0.06, CARPET_END + len / 2 - 1], s: [3.2, 0.04, len] });
+  for (const s of [-1, 1]) kit.add('box', gold, { p: [s * 1.62, 0.07, CARPET_END + len / 2 - 1], s: [0.08, 0.05, len] });
+  // the bright green turf either side of it, as on the night
+  const turf = kit.mat('turf', { color: 0x2c9a35, roughness: 0.92 });
+  for (const s of [-1, 1]) kit.add('box', turf, { p: [s * 2.7, 0.045, CARPET_END + len / 2 - 1], s: [2, 0.03, len] });
+  const rope = kit.mat('rope', { color: 0x7a0010, roughness: 0.6 });
+  for (let z = CARPET_END + 1; z < GATE_Z - 1; z += 2.4)
+    for (const s of [-1, 1]) {
+      kit.add('cyl', gold, { p: [s * 2.1, 0.5, z], s: [0.08, 1, 0.08] });
+      kit.add('sphere', gold, { p: [s * 2.1, 1.02, z], s: 0.16 });
+      kit.add('cyl', rope, { p: [s * 2.1, 0.88, z + 1.2], r: [Math.PI / 2, 0, 0], s: [0.05, 2.3, 0.05] });
+    }
+  const arches = [];
+  for (let i = 0; i < 7; i++) {
+    const z = 20 + i * 3.6;
+    arches.push(z);
+    kit.addGeo(new THREE.TorusGeometry(3.4, 0.09, 8, 40, Math.PI), gold, { p: [0, 0, z] });
+    const bulbs = [];
+    for (let k = 0; k <= 24; k++) {
+      const a = (k / 24) * Math.PI;
+      bulbs.push(new THREE.Vector3(Math.cos(a) * 3.4, Math.sin(a) * 3.4, z + 0.12));
+    }
+    scene.add(kit.beads(bulbs, i % 2 ? [0xfff1c4, 0xff7ad0] : [0xfff1c4, 0x7ad8ff], 0.08, 3));
+    if (i % 2 === 0) scene.add(garland(kit, new THREE.Vector3(-3.3, 1.2, z), new THREE.Vector3(3.3, 1.2, z), -0.4));
+  }
+  for (let z = 21.8; z < GATE_Z - 2; z += 7.2) for (const s of [-1, 1]) lamp(kit, s * 4.4, z, 0.9);
+
+  // the cutouts at the gate: the Rebel Star, and the birthday boy
+  const big = cutout(kit, { top: 'REBEL STAR', name: 'PRABHAS', sub: 'DARLING · MASS', w: 6, h: 12, sword: true });
+  big.position.set(-9.5, 6.4, GATE_Z - 3);
+  big.rotation.y = 0.25;
+  scene.add(big);
+  const his = cutout(kit, { top: 'SWEET 16 · MASS ENTRY', name: 'DICKANSH', sub: 'THE HERO · తగ్గేదే లే', w: 6, h: 12, towel: true, gesture: true, ray: '#2a6fd8' });
+  his.position.set(9.5, 6.4, GATE_Z - 3);
+  his.rotation.y = -0.25;
+  scene.add(his);
+  for (const s of [-1, 1]) {
+    kit.add('box', kit.mat('scaffold', { color: 0x333333, metalness: 0.6 }), { p: [s * 9.5 + s * 0.6, 6, GATE_Z - 3.8], s: [0.2, 12, 0.2] });
+    scene.add(garland(kit, new THREE.Vector3(s * 9.5 - 3, 12.3, GATE_Z - 2.95 + s * 0.6), new THREE.Vector3(s * 9.5 + 3, 12.3, GATE_Z - 2.95 - s * 0.6), 2.2));
+  }
+
+  // the dance floor: LED tiles, a gold rim, the hero’s dais in the middle
+  const floorMat = kit.keep(new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: FLOOR_FS, uniforms: { time: { value: 0 }, tiles: { value: new THREE.Vector2(FLOOR.w, FLOOR.d) } } }));
+  const floor = new THREE.Mesh(kit.keep(new THREE.PlaneGeometry(FLOOR.w, FLOOR.d)), floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(FLOOR.x, 0.16, FLOOR.z);
+  scene.add(floor);
+  kit.add('box', kit.mat('floorEdge', { color: 0x111111, roughness: 0.4 }), { p: [FLOOR.x, 0.07, FLOOR.z], s: [FLOOR.w + 0.6, 0.14, FLOOR.d + 0.6] });
+  kit.add('cyl', gold, { p: [DAIS.x, 0.25, DAIS.z], s: [3.6, 0.2, 3.6] });
+  kit.add('cyl', kit.mat('daisTop', { color: 0x1a0a0e, roughness: 0.2, metalness: 0.4 }), { p: [DAIS.x, 0.3, DAIS.z], s: [3.3, 0.12, 3.3] });
+  move(P.discoBall(kit, scene, [FLOOR.x, 12.5, FLOOR.z], 1.7));
+  move(P.mirrorCeiling(kit, scene, [FLOOR.x, 11, FLOOR.z], 10.5, low ? 14 : 28));
+
+  // the stage, the truss and the wall of video over it, the neon over that
+  const black = kit.mat('stageBlack', { color: 0x0e0b10, roughness: 0.5 });
+  const truss = kit.mat('truss', { color: 0x9aa0a8, metalness: 0.9, roughness: 0.35 });
+  kit.add('box', black, { p: [(STAGE.x0 + STAGE.x1) / 2, STAGE.h / 2, STAGE.z], s: [STAGE.x1 - STAGE.x0, STAGE.h, STAGE.w] });
+  for (let i = 0; i < 4; i++) kit.add('box', black, { p: [STAGE.x1 + 0.3 + i * 0.4, (STAGE.h * (3 - i)) / 8, STAGE.z], s: [0.4, (STAGE.h * (3 - i)) / 4, 6] });
+  for (const dz of [-WALL.w / 2 - 0.6, WALL.w / 2 + 0.6]) kit.add('box', truss, { p: [WALL.x, 9.5, WALL.z + dz], s: [0.5, 19, 0.5] });
+  kit.add('box', truss, { p: [WALL.x, WALL.y + WALL.h / 2 + 0.5, WALL.z], s: [0.5, 0.5, WALL.w + 1.7] });
+  kit.add('box', black, { p: [WALL.x - 0.25, WALL.y, WALL.z], s: [0.3, WALL.h + 0.6, WALL.w + 0.6] });
+  const wallTex = kit.keep(
+    paint(1024, 576, (g, w, h) => {
+      const bg = g.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, '#3a0a5a');
+      bg.addColorStop(1, '#b3122e');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, w, h);
+      g.textAlign = 'center';
+      g.fillStyle = '#ffd24a';
+      g.font = "900 150px 'Arial Black', Impact, sans-serif";
+      g.fillText('HAPPY 16TH', w / 2, h * 0.45);
+      g.fillStyle = '#ffffff';
+      g.font = "900 120px 'Arial Black', Impact, sans-serif";
+      g.fillText('DICKANSH', w / 2, h * 0.75);
+    }),
+  );
+  const wallMat = kit.keep(new THREE.MeshBasicMaterial({ map: wallTex, toneMapped: false }));
+  wallMat.color.setScalar(1.5);
+  const wall = new THREE.Mesh(kit.keep(new THREE.PlaneGeometry(WALL.w, WALL.h)), wallMat);
+  wall.position.set(WALL.x, WALL.y, WALL.z);
+  wall.rotation.y = Math.PI / 2;
+  scene.add(wall);
+  const blockbuster = neonSign(kit, [{ text: 'BLOCKBUSTER HIT', color: '#ff2fa0' }], { w: 16, h: 3.2, frame: '#ffd23a', k: 0.1 });
+  blockbuster.position.set(WALL.x, WALL.y + WALL.h / 2 + 2.6, WALL.z);
+  blockbuster.rotation.y = Math.PI / 2;
+  scene.add(blockbuster);
+  for (const [dz, text, color] of [
+    [-WALL.w / 2 - 3.4, 'TOLLYWOOD AFTER DARK', '#2fd0ff'],
+    [WALL.w / 2 + 3.4, 'TOLLYWOOD × BOLLYWOOD MADNESS', '#ffd23a'],
+  ]) {
+    const n = neonSign(kit, [{ text, color, size: 120 }], { w: 5.4, h: 2.6, frame: color, k: 2.2 });
+    n.position.set(WALL.x + 1, 6.5, WALL.z + dz);
+    n.rotation.y = Math.PI / 2;
+    scene.add(n);
+    kit.add('box', truss, { p: [WALL.x + 1, 3.2, WALL.z + dz], s: [0.3, 6.4, 0.3] });
+  }
+  const dj = P.djBooth(kit, scene, [STAGE.x1 - 2.2, STAGE.h - 2.6, STAGE.z], Math.PI / 2);
+  P.confettiCannon(kit, [STAGE.x1 - 0.8, STAGE.h, STAGE.z - 9], [0, 0, -0.7]);
+  P.confettiCannon(kit, [STAGE.x1 - 0.8, STAGE.h, STAGE.z + 9], [0, 0, -0.7]);
+  P.microphone(kit, scene, [STAGE.x1 - 1.2, STAGE.z + 5], 1.5, 1, STAGE.h);
+  for (const dz of [-6.5, 6.5]) kit.add('cyl', kit.mat('plinthWhite', { color: 0xe8e2d8, roughness: 0.4 }), { p: [STAGE.x1 - 3.2, STAGE.h + 0.4, STAGE.z + dz], s: [1.4, 0.8, 1.4] });
+  // the stage’s beams, sweeping the sky, and the searchlights at the gate for the premiere
+  const beamGeo = kit.keep(new THREE.CylinderGeometry(0.15, 2.6, 40, 20, 1, true).translate(0, -20, 0));
+  const beams = [];
+  const beam = (x, y, z, hex, strength) => {
+    const m = kit.keep(new THREE.ShaderMaterial({ vertexShader: BEAM_VS, fragmentShader: BEAM_FS, uniforms: { color: { value: new THREE.Color(hex) }, strength: { value: strength }, len: { value: 40 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    const b = new THREE.Mesh(beamGeo, m);
+    b.position.set(x, y, z);
+    scene.add(b);
+    beams.push(b);
+    return b;
+  };
+  [0xff2fa0, 0x2fd0ff, 0xffd23a, 0x7aff6a, 0xff2fa0, 0x2fd0ff].forEach((hex, i) => beam(WALL.x + 0.6, WALL.y + WALL.h / 2 + 0.6, WALL.z - 8 + i * 3.2, hex, 0.9));
+  const search = [beam(-6, 0.5, GATE_Z + 2, 0xdfe8ff, 0.5), beam(6, 0.5, GATE_Z + 2, 0xdfe8ff, 0.5)];
+  for (const b of search) b.scale.set(1.4, 2.4, 1.4);
+
+  // everything else at the party
+  move(P.ledCubes(kit, scene, low ? 8 : 16, (i) => [Math.cos(i * 0.8) * (17 + (i % 3) * 3), 6.5 + (i % 4) * 1.2, FLOOR.z + Math.sin(i * 0.8) * (15 + (i % 3) * 3), 1 + (i % 3) * 0.4]));
+  move(P.discoMushrooms(kit, [[-30, -42, 1.3], [32, -36, 1.2], [46, -10, 1.4], [-46, 6, 1.4], [-40, 30, 1.1], [42, 34, 1.2], [-18, -26, 0.9], [20, 40, 1]]));
+  move(P.tubeMen(kit, scene, [[-8, 50], [8, 50], [-13, 53], [13, 53], [-18, 48], [18, 48]]));
+  move(P.giantShades(kit, scene, [16, 16, MANSION.front - 6], 7));
+  move(P.dancingHorse(kit, scene, [-15, 0, 32, 0]));
+  P.champagneTower(kit, scene, [17, -16]);
+  P.trophies(kit, scene, [-14, 22], Math.PI / 2);
+  const awards = neonSign(kit, [{ text: 'TOLLYWOOD AWARDS', color: '#ffd23a', size: 110 }], { w: 5, h: 1.1, frame: '#ffd23a', k: 2 });
+  awards.position.set(-14.9, 3.4, 22);
+  awards.rotation.y = Math.PI / 2;
+  scene.add(awards);
+  const proposal = P.heartArch(kit, scene, [24, 22]);
+  move(P.heartsBalloons(kit, scene, [[20, 4.5, 26], [21, 5.2, 27], [27, 4.8, 26], [28, 5.5, 25], [19.5, 5.8, 22]]));
+  const bench = P.breakupBench(kit, scene, [-40, -12], Math.PI / 2);
+  for (let i = 0; i < 6; i++) kit.add('sphere', kit.mat('cloud', { color: 0x3a3a48, roughness: 1 }), { p: [bench.rainAt[0] + (i - 2.5) * 0.7, 6.4 + (i % 2) * 0.3, bench.rainAt[2] + (i % 3) * 0.3], s: 1.6 });
+  P.rainDance(kit, scene, [-34, -28]);
+  move(P.mandap(kit, scene, [38, 10]));
+  const dosa = P.dosaStation(kit, scene, [-31, 24], Math.PI / 2);
+  P.stall(kit, scene, [-31, 31.5], Math.PI / 2, 'FILTER COFFEE', 0x5a2e14, 'coffee');
+  P.stall(kit, scene, [-31, 16.5], Math.PI / 2, 'ELANEER · COCONUT', 0x1f6f5c, 'coconut');
+  P.bananaLeafTable(kit, [-22, 38], 0, 8);
+  P.elephant(kit, [15, 39], Math.PI);
+  move(P.windMachine(kit, scene, [3.6, 0, CARPET_END - 1], 0));
+  // the couple’s spotlight
+  const coupleAt = [13, 31];
+  beam(coupleAt[0], 14, coupleAt[1], 0xfff0d8, 1.4).scale.set(1, 0.36, 1);
+  // the statues’ plinths on the lawn
+  const statueSpots = [[13, 2], [13, 14], [-13, 2], [-13, 14]];
+  for (const [x, z] of statueSpots) kit.add('cyl', kit.mat('plinthWhite'), { p: [x, 0.6, z], s: [1.3, 1.2, 1.3] });
+
+  // the people
+  const rows = [];
+  const add = (r) => (rows.push(r), rows.length - 1);
+  // (he's drawn in his own look, ./herobody.js; his row keeps his place and his dance)
+  const HERO = add({ x: 0, z: 28, face: Math.PI, kind: 'walk', seed: 0.5, scale: 0 });
+  // the flag dancers either side of the carpet, as on the night: white and red, a big white flag each
+  for (let z = CARPET_END + 2; z < GATE_Z - 2; z += 3.4) for (const side of [-1, 1]) add({ x: side * 3.3, z: z + (side > 0 ? 1.7 : 0), face: side > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'wave', seed: z * 0.7 + side, shirt: 0xd8203a, legs: 0xf6f1e8, hold: 'flag' });
+  // his backup dancers, in two rows behind him, all on the same beat
+  const backup = [];
+  for (let i = 0; i < 8; i++) backup.push(add({ x: DAIS.x + (i % 4) * 2.2 - 3.3, z: DAIS.z - 2.6 - Math.floor(i / 4) * 2, face: 0, kind: 'bolly', seed: 4, shirt: 0xe8b23a, legs: 0xf2ede2 }));
+  // the floor, packed
+  const KINDS = ['disco', 'bolly', 'thumka', 'bhangra', 'disco', 'uncle'];
+  const crowd = [];
+  for (let i = 0; i < (low ? 14 : 30); i++) {
+    const a = i * 2.399;
+    const r = 3.4 + (i % 7) * 0.85;
+    const x = FLOOR.x + Math.cos(a) * r * 1.05;
+    const z = FLOOR.z + Math.sin(a) * r * 0.9 - 1;
+    if (Math.abs(x - DAIS.x) < 2 && Math.abs(z - DAIS.z) < 2) continue;
+    crowd.push(add({ x, z, face: Math.atan2(DAIS.x - x, DAIS.z - z) + (i % 3) * 0.3, kind: pick(KINDS, i), seed: i * 1.7 + 3 }));
+  }
+  add({ x: 5, z: 3, face: -0.5, kind: 'uncle', seed: 9, shirt: 0xf2ede2, legs: 0xf2ede2, belly: true, hair: 0x9a9a9a });
+  add({ x: -5.5, z: 14.5, face: 2.6, kind: 'pushpa', seed: 2, shirt: 0x2a4fa8, legs: 0x3a2f28 });
+  add({ x: -7, z: GATE_Z - 5, face: 0.4, kind: 'pushpa', seed: 3, shirt: 0xc81e2c, legs: 0x1c2233 });
+  // the dancers on the stage, and the marble ones
+  for (let i = 0; i < 4; i++) add({ x: STAGE.x1 - 1.8, z: STAGE.z - 4.5 + i * 3, y: STAGE.h, face: Math.PI / 2, kind: i % 2 ? 'thumka' : 'disco', seed: 7, shirt: 0xff3fa4, legs: 0x101010 });
+  for (const dz of [-6.5, 6.5]) add({ x: STAGE.x1 - 3.2, z: STAGE.z + dz, y: STAGE.h + 0.8, face: Math.PI / 2, kind: 'statue', seed: dz > 0 ? 1 : 3, marble: true, scale: 1.15 });
+  statueSpots.forEach(([x, z], i) => add({ x, z, y: 1.2, face: Math.atan2(-x, FLOOR.z - z), kind: 'statue', seed: i, marble: true, scale: 1.2 }));
+  const DJ = add({ x: dj.lift.position.x - 0.9, z: STAGE.z, y: dj.lift.position.y, face: Math.PI / 2, kind: 'dj', seed: 1, shirt: 0x101010, shades: true });
+  // the photographers along the ropes
+  for (let i = 0; i < (low ? 6 : 12); i++) {
+    const s = i % 2 ? 1 : -1;
+    add({ x: s * 3, z: 19.5 + Math.floor(i / 2) * 2.6, face: -s * Math.PI / 2, kind: 'paparazzi', seed: i, hold: 'camera', shirt: 0x1c2233 });
+  }
+  // the baraat going round the floor: drums in front
+  const baraat = [];
+  for (let i = 0; i < 9; i++) baraat.push(add({ x: 0, z: 0, kind: i < 2 ? 'dhol' : i === 2 ? 'wave' : 'bhangra', seed: 5 + i, hold: i < 2 ? 'dhol' : null, shirt: i < 2 ? 0xffd23a : 0xc81e2c, legs: 0xf2ede2 }));
+  add({ x: dosa.cook[0], z: dosa.cook[2], face: Math.PI / 2, kind: 'cook', seed: 1, shirt: 0xf2ede2, legs: 0xf2ede2 });
+  for (const s of [-1, 1]) add({ x: coupleAt[0] + s * 0.32, z: coupleAt[1], face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'slow', seed: 2, shirt: s > 0 ? 0xc81e2c : 0x101010 });
+  for (const s of [-1, 1]) add({ x: s * 0.32, z: MANSION.front + 3, y: 5.75, face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'slow', seed: 3, shirt: s > 0 ? 0xff3fa4 : 0xf2ede2 });
+  add({ x: proposal.at.x - 1.4, z: proposal.at.z + 0.4, y: 0.62, face: 0, kind: 'wave', seed: 1, hold: 'mic', shirt: 0x7a2f8f });
+  for (let i = 0; i < (low ? 3 : 6); i++) add({ x: -34 + (i % 3) * 2.2 - 2.2, z: -28 + Math.floor(i / 3) * 2.4 - 1.2, y: 0.4, face: i, kind: pick(['bhangra', 'disco', 'thumka'], i), seed: 20 + i });
+  for (let i = 0; i < (low ? 4 : 10); i++) {
+    const s = i % 2 ? 1 : -1;
+    add({ x: s * (11.5 + (i % 3)), z: -14 + Math.floor(i / 2) * 2.5, face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: pick(['wave', 'slow', 'disco'], i), seed: 30 + i });
+  }
+  const folk = createFolk(rows);
+  scene.add(folk.group);
+  // the hero: Meshy's model of him (./herofigure.js), the hand-made one until it's in
+  const hero = createHeroBody();
+  scene.add(hero.group);
+  const figure = createHeroFigure();
+  scene.add(figure.group);
+  const king = crownHero(figure); // (King Bussycharit: his plate and his crown)
+  figure.ready.then((ok) => ok && (hero.group.visible = false));
+  const crowdKinds = crowd.map((i) => folk.people[i].kind);
+
+  // the sparks, the paper, the petals, the rain
+  const n = (k) => Math.round(k * fxScale);
+  const fx = [];
+  const fxOf = (o) => (fx.push(o), scene.add(o.points), o);
+  const fountains = [];
+  for (let z = CARPET_END + 0.5; z < GATE_Z - 1; z += 3) for (const s of [-1, 1]) fountains.push([s * 2.4, 0.1, z]);
+  for (const [x, z] of [[-9.6, 0], [9.6, 0], [-9.6, 16.2], [9.6, 16.2], [-10.6, -6.5], [10.6, -6.5], [-10.6, -19.5], [10.6, -19.5]]) fountains.push([x, 0.1, z]);
+  const per = low ? 18 : 40;
+  fxOf(makeFx({ count: fountains.length * per, kind: 'fountain', shape: 'glow', size: 0.07, from: (i) => fountains[Math.floor(i / per)], color: (i) => (i % 3 ? 0xffd27a : 0xffffff), additive: true, life: 1.1, rate: 5.5, glow: 3, seed: 1 }));
+  const pyroAt = Array.from({ length: 6 }, (_, i) => [STAGE.x1 - 0.4, STAGE.h, STAGE.z - 8 + i * 3.2]);
+  const pyro = fxOf(makeFx({ count: n(6 * 80), kind: 'fountain', shape: 'glow', size: 0.1, from: (i) => pyroAt[i % 6], color: () => 0xffe8b0, additive: true, life: 1.3, rate: 10, glow: 0, seed: 2 }));
+  const co2 = fxOf(makeFx({ count: n(300), kind: 'fountain', shape: 'glow', size: 0.6, from: (i) => [STAGE.x1 - 0.6, STAGE.h, STAGE.z + (i % 2 ? 2.4 : -2.4)], color: () => 0xdfe8ff, additive: true, life: 1.4, rate: 9, glow: 0, seed: 3 }));
+  const CONFETTI = [0xff2fa0, 0xffd23a, 0x2fd0ff, 0x7aff6a, 0xffffff, 0xff6a2a];
+  fxOf(makeFx({ count: n(900), kind: 'fall', shape: 'confetti', size: 0.14, from: () => [FLOOR.x, 0, FLOOR.z], color: (i) => pick(CONFETTI, i), box: [11, 16, 9], rate: 1.1, seed: 4 }));
+  const cannons = [-9, 9].map((dz, k) => fxOf(makeFx({ count: n(700), kind: 'burst', shape: 'confetti', size: 0.16, from: () => [STAGE.x1 - 0.8, STAGE.h + 2, STAGE.z + dz], color: (i) => pick(CONFETTI, i + k), dir: [1, 1.1, -dz * 0.04], rate: 14, life: 7, seed: 5 + k })));
+  fxOf(makeFx({ count: n(600), kind: 'fall', shape: 'petal', size: 0.16, from: () => [0, 0, 30], color: (i) => (i % 4 ? 0xd8102e : 0xff7aa0), box: [4.5, 9, 13], rate: 1.2, wind: [0, 0, 2.2], seed: 6 }));
+  fxOf(makeFx({ count: n(320), kind: 'fall', shape: 'petal', size: 0.16, from: () => [proposal.at.x, 0, proposal.at.z], color: (i) => (i % 3 ? 0xd8102e : 0xff9ab8), box: [4, 9, 4], rate: 1, seed: 7 }));
+  fxOf(makeFx({ count: n(1100), kind: 'fall', shape: 'streak', size: 0.22, from: () => [-34, 0.4, -28], color: () => 0x9ad8ff, box: [4.5, 6, 4.5], rate: 9, seed: 8 }));
+  fxOf(makeFx({ count: n(300), kind: 'fall', shape: 'streak', size: 0.2, from: () => [bench.rainAt[0], 0, bench.rainAt[2]], color: () => 0x9ad8ff, box: [2.2, 5.6, 1.6], rate: 8, seed: 9 }));
+  fxOf(makeFx({ count: n(160), kind: 'rise', shape: 'heart', size: 0.5, from: () => [14, 0, 18], color: (i) => (i % 3 ? 0xff3a6a : 0xff9ab8), box: [22, 16, 18], rate: 0.8, seed: 10 }));
+  fxOf(makeFx({ count: n(1800), kind: 'fireworks', shape: 'sparkle', size: 0.5, from: () => [0, 16, MANSION.front - 12], color: () => 0xffffff, additive: true, box: [36, 16, 14], life: 2.8, rate: 9, groups: 6, glow: 2.2, seed: 11 }));
+  const glitter = fxOf(makeFx({ count: n(900), kind: 'burst', shape: 'sparkle', size: 0.18, from: () => [DAIS.x, 1.6, DAIS.z], color: (i) => (i % 2 ? 0xffd86a : 0xe0e8ff), dir: [0, 1, 0], additive: true, rate: 11, life: 4.5, glow: 2.5, seed: 12 }));
+  const poppers = [0, 1, 2].map((k) => fxOf(makeFx({ count: n(220), kind: 'burst', shape: 'confetti', size: 0.12, from: () => [0, 0, 0], color: (i) => pick(CONFETTI, i + k * 2), dir: [0, 1, 0.2], rate: 9, life: 3.5, seed: 13 + k })));
+  const blast = fxOf(makeFx({ count: n(700), kind: 'burst', shape: 'glow', size: 0.7, from: () => [0, 0, 0], color: (i) => (i % 3 ? 0xff7a1e : 0xffd23a), dir: [0, 1, 0], additive: true, rate: 12, life: 1.8, glow: 3, seed: 16 }));
+  fxOf(makeFx({ count: n(80), kind: 'rise', shape: 'glow', size: 0.5, from: () => [dosa.tawa.x, dosa.tawa.y, dosa.tawa.z], color: () => 0x8a8a8a, box: [0.4, 2.2, 0.4], rate: 0.8, glow: 0.4, seed: 17 }));
+  const flash = new THREE.PointLight(0xffa040, 0, 40, 1.4);
+  scene.add(flash);
+  const shock = new THREE.Mesh(kit.keep(new THREE.RingGeometry(0.8, 1, 48).rotateX(-Math.PI / 2)), kit.keep(new THREE.MeshBasicMaterial({ color: 0xffc070, toneMapped: false, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })));
+  scene.add(shock);
+  // the photographers’ flashes
+  const flashTex = kit.keep(paint(64, 64, (g) => {
+    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, 'rgba(255,255,255,1)');
+    r.addColorStop(0.3, 'rgba(220,235,255,0.6)');
+    r.addColorStop(1, 'rgba(200,220,255,0)');
+    g.fillStyle = r;
+    g.fillRect(0, 0, 64, 64);
+  }));
+  const flashes = folk.people
+    .filter((p) => p.hold === 'camera')
+    .map((p) => {
+      const sp = new THREE.Sprite(kit.keep(new THREE.SpriteMaterial({ map: flashTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })));
+      sp.material.color.setScalar(4);
+      sp.position.set(p.x + Math.sin(p.face) * 0.5, 1.7, p.z + Math.cos(p.face) * 0.5);
+      sp.scale.setScalar(1.6);
+      scene.add(sp);
+      return { sp, next: Math.random() * 2, on: 0 };
+    });
+
+  kit.build(scene);
+  const ready = mansion.ready.catch(() => {});
+
+  // ---- what happens, and when ----
+  let now = 0;
+  let revealed = false;
+  let mob = 0; // seconds of the flash mob left
+  let blockbusterOn = 0;
+  let djUp = 0;
+  const heroAt = { x: 0, z: 28, y: 0, face: Math.PI, kind: 'walk', walk: 0 };
+  const fire = (what, at = now) => {
+    if (what === 'confetti') cannons.forEach((c) => c.fire(at));
+    else if (what === 'glitter') glitter.fire(at);
+    else if (what === 'poppers') {
+      poppers.forEach((p, k) => {
+        p.points.position.set(FLOOR.x + (Math.random() - 0.5) * 30, 0.8, FLOOR.z + (Math.random() - 0.5) * 26 - k * 2);
+        p.fire(at + k * 0.25);
+      });
+    } else if (what === 'boom') {
+      const x = (Math.random() - 0.5) * 50;
+      const z = 18 + Math.random() * 20 * (Math.random() < 0.5 ? -1 : 1);
+      blast.points.position.set(x, 0.5, z);
+      blast.fire(at);
+      flash.position.set(x, 3, z);
+      shock.position.set(x, 0.3, z);
+      shock.userData.at = at;
+    } else if (what === 'flashmob') mob = 12;
+  };
+
+  const head = new THREE.Vector3();
+  const pos = new THREE.Vector3();
+  const look = new THREE.Vector3();
+  const heroZ = (u) => lerp(24.5, CARPET_END, ease(Math.min(1, u / 0.6)));
+  // the reveal: off the end of the carpet and up onto the dais, then round to face the party
+  const onDais = (u) => {
+    const k = ease(Math.min(1, u * 1.4));
+    const turn = ease(Math.min(1, Math.max(0, (u - 0.72) / 0.2)));
+    return { z: lerp(CARPET_END, DAIS.z, k), y: DAIS.y * Math.min(1, Math.max(0, (k - 0.8) / 0.2)), face: Math.PI * (1 - turn), walking: k < 1 };
+  };
+  const craneMid = new THREE.Vector3(10, 6, 22);
+  const craneEnd = new THREE.Vector3(0, 24.8, 60);
+  const partyLook = new THREE.Vector3(0, 3, 2);
+  // the entry’s camera: low in front of him as he walks, round him as his name comes up, then up and away
+  const shot = (cue) => {
+    const u = cue.phase === 'slowmo' ? cue.u : cue.phase === 'boom' ? 0 : 1;
+    const z = heroZ(u);
+    head.set(0, 1.6, z);
+    if (cue.phase === 'reveal' || cue.phase === 'party') {
+      // (a crane: from where the slow motion left off, out to his right and up, over the gate; he walks away from it)
+      const k = ease(cue.phase === 'party' ? 1 : cue.u);
+      const h = onDais(cue.phase === 'party' ? 1 : cue.u);
+      head.set(0, 1.6 + h.y, h.z);
+      const a = Math.sin(0.6) * 2.3;
+      const b = CARPET_END - Math.cos(0.6) * 2.3;
+      const m = 2 * k * (1 - k);
+      pos.set((1 - k) ** 2 * a + m * craneMid.x + k * k * craneEnd.x, (1 - k) ** 2 * 1.55 + m * craneMid.y + k * k * craneEnd.y, (1 - k) ** 2 * b + m * craneMid.z + k * k * craneEnd.z);
+      look.lerpVectors(head, partyLook, ease(k));
+      return { pos, look, fov: lerp(30, 50, k) };
+    }
+    if (u < 0.55) {
+      const k = u / 0.55;
+      pos.set(0.9 - k * 0.6, 0.5 + k * 0.2, z - 4.2 - k * 0.8);
+      look.set(0, 1.45 + k * 0.15, z);
+      return { pos, look, fov: 42 };
+    }
+    const k = ease((u - 0.55) / 0.45);
+    const a = lerp(-0.5, 0.6, k);
+    const r = lerp(2.8, 2.3, k);
+    pos.set(Math.sin(a) * r, 1.55, z - Math.cos(a) * r);
+    look.copy(head);
+    return { pos, look, fov: lerp(38, 30, k) };
+  };
+
+  const heroLook = new THREE.Vector3();
+  const update = (dt, t, cue) => {
+    now = t;
+    for (const m of movers) m.update(dt, t);
+    floorMat.uniforms.time.value = t;
+    sky.material.uniforms.time.value = t;
+    for (const f of fx) f.uniforms.time.value = t;
+    // the hero: in from the gate in slow motion, the hand under the chin, then up onto his dais
+    if (cue && cue.phase !== 'party') {
+      const u = cue.phase === 'slowmo' ? cue.u : cue.phase === 'reveal' ? 1 : 0;
+      const z = heroZ(u);
+      heroAt.walk = 24.5 - z;
+      heroAt.kind = u < 0.6 ? 'walk' : 'pushpa';
+      Object.assign(heroAt, { x: 0, y: 0, z, face: Math.PI });
+      if (cue.phase === 'reveal') {
+        const h = onDais(cue.u);
+        Object.assign(heroAt, { z: h.z, y: h.y, face: h.face, kind: h.walking ? 'walk' : 'disco', walk: 7 + (CARPET_END - h.z) });
+      }
+      // the reveal: the neon comes on, the DJ comes up, the cannons go off
+      if (cue.phase === 'reveal' && !revealed) {
+        revealed = true;
+        fire('confetti', t + 0.6);
+        djUp = 0.001;
+      }
+      if (cue.phase !== 'reveal') revealed = false;
+    } else if (cue?.phase === 'party' && heroAt.kind !== 'pushpa' && heroAt.kind !== 'disco') Object.assign(heroAt, { kind: 'disco' });
+    if (cue?.phase === 'party' || cue?.phase === 'reveal') {
+      const beat = Math.floor(t / 7.5) % 2;
+      if (cue.phase === 'party') heroAt.kind = beat ? 'pushpa' : 'disco';
+      const party = cue.phase === 'party';
+      folk.put(HERO, { x: heroAt.x, z: party ? DAIS.z : heroAt.z, y: party ? DAIS.y : heroAt.y, face: party ? 0 : heroAt.face, kind: heroAt.kind, walkT: heroAt.kind === 'walk' ? heroAt.walk : undefined });
+    } else folk.put(HERO, { x: heroAt.x, z: heroAt.z, y: 0, face: heroAt.face, kind: heroAt.kind, walkT: heroAt.kind === 'walk' ? heroAt.walk : undefined });
+    if (revealed || cue?.phase === 'party') blockbusterOn = Math.min(1, blockbusterOn + dt * 1.2);
+    else blockbusterOn = 0;
+    // (a neon tube coming on flickers before it holds)
+    const flick = blockbusterOn < 1 ? (Math.sin(t * 60) > 0.2 ? 1 : 0.15) * blockbusterOn : 1;
+    blockbuster.material.color.setScalar(0.1 + flick * 2.8);
+    if (djUp > 0) djUp = Math.min(1, djUp + dt * 0.35);
+    if (cue?.phase === 'party') djUp = 1;
+    dj.lift.position.y = lerp(dj.base, STAGE.h, ease(djUp));
+    folk.put(DJ, { y: dj.lift.position.y + 1.1 });
+    co2.uniforms.glow.value = djUp > 0 && djUp < 1 ? 1.2 : 0;
+    pyro.uniforms.glow.value = cue?.phase === 'reveal' ? 3 : 0;
+    // the baraat goes round
+    baraat.forEach((i, k) => {
+      const a = t * 0.07 - k * 0.075;
+      const x = FLOOR.x + Math.cos(a) * 13.5;
+      const z = FLOOR.z + Math.sin(a) * 12.5;
+      folk.put(i, { x, z, face: Math.atan2(-Math.sin(a) * 13.5, Math.cos(a) * 12.5), walkT: folk.people[i].kind === 'dhol' ? t : undefined });
+    });
+    // the flash mob: everyone on the floor in step, then back to their own
+    if (mob > 0) {
+      mob -= dt;
+      for (const i of crowd) folk.put(i, { kind: 'bolly', seed: 4 });
+      if (mob <= 0) crowd.forEach((i, k) => folk.put(i, { kind: crowdKinds[k], seed: k * 1.7 + 3 }));
+    }
+    folk.update(t);
+    if (hero.group.visible) hero.update(folk.people[HERO], t);
+    // what he looks at: down the lens as he comes in, while it's in front of him; at the party, round the crowd
+    const me = folk.people[HERO];
+    if (cue && cue.phase !== 'party') heroLook.copy(shot(cue).pos);
+    else heroLook.set(Math.sin(t * 0.21) * 7, 1.6, me.z + 7 + Math.cos(t * 0.13) * 2);
+    const ahead = (heroLook.x - me.x) * Math.sin(me.face ?? 0) + (heroLook.z - me.z) * Math.cos(me.face ?? 0);
+    me.look = ahead > 0.5 ? heroLook : null;
+    figure.update(me, t, dt);
+    // the beams sweep, the searchlights cross
+    beams.forEach((b, i) => {
+      if (search.includes(b)) b.rotation.set(Math.sin(t * 0.3 + i) * 0.35, 0, Math.PI + Math.sin(t * 0.21 + i * 2) * 0.4);
+      else b.rotation.set(Math.sin(t * 0.9 + i) * 0.5, 0, Math.PI * 0.75 + Math.sin(t * 0.7 + i * 1.3) * 0.35);
+    });
+    const hue = (t * 0.07) % 1;
+    floorLights[0].color.setHSL(hue, 1, 0.5);
+    floorLights[1].color.setHSL((hue + 0.5) % 1, 1, 0.5);
+    for (const f of flashes) {
+      f.next -= dt;
+      if (f.next <= 0) {
+        f.on = 1;
+        f.next = 0.4 + Math.random() * 2.2;
+      }
+      f.on = Math.max(0, f.on - dt * 9);
+      f.sp.material.opacity = f.on;
+    }
+    // the boom’s fireball, its light and the ring along the ground
+    const since = t - (shock.userData.at ?? -99);
+    flash.intensity = since < 1.2 ? 260 * Math.max(0, 1 - since / 1.2) : 0;
+    shock.material.opacity = since < 1 ? 1 - since : 0;
+    shock.scale.setScalar(1 + since * 14);
+  };
+
+  return {
+    scene,
+    screen: { mesh: wall, w: WALL.w, h: WALL.h },
+    spots: {
+      ...mansion.spots,
+      party: { target: new THREE.Vector3(0, 3, 2), dist: 62, yaw: 0, pitch: 0.36 },
+      floor: { target: new THREE.Vector3(FLOOR.x, 1.6, FLOOR.z), dist: 17, yaw: 0.35, pitch: 0.32 },
+      stage: { target: new THREE.Vector3(STAGE.x1 - 4, 6, STAGE.z), dist: 28, yaw: Math.PI / 2, pitch: 0.14 },
+      food: { target: new THREE.Vector3(-30, 1.6, 24), dist: 15, yaw: Math.PI / 2 + 0.35, pitch: 0.22 },
+      romance: { target: new THREE.Vector3(proposal.at.x, 2.4, proposal.at.z), dist: 16, yaw: 0.2, pitch: 0.18 },
+      rain: { target: new THREE.Vector3(-36, 2.4, -22), dist: 20, yaw: 1.0, pitch: 0.22 },
+    },
+    portal: mansion.portal,
+    portalAt: mansion.portalAt,
+    // the guests who stay where they stand, for the walk to go round ([x, z])
+    standing: rows.filter((r, i) => i !== HERO && !baraat.includes(i) && !(r.y > 0.3)).map((r) => [r.x, r.z]),
+    setPower: mansion.setPower,
+    ready,
+    shot,
+    fire,
+    update,
+    setView(px) {
+      for (const f of fx) f.uniforms.px.value = px;
+    },
+    dispose() {
+      folk.dispose();
+      hero.dispose();
+      figure.dispose();
+      king.dispose();
+      grounds.dispose();
+      for (const f of fx) f.dispose();
+      kit.dispose();
+      scene.traverse((o) => {
+        if (o.isInstancedMesh) o.dispose();
+      });
+    },
+  };
+}

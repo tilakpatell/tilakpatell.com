@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest';
+import { BOOM, CLIP, CLIP_AT, COUNT, DANCES, ENTRY, PLAYLIST, REVEAL, SLOW, VIDEOS, advance, cueAt, embedFor, embedListFor, embedPick, poseOf, titleAt } from './hero';
+
+describe('the hero entry’s timeline', () => {
+  it('counts down from five, a whole second each', () => {
+    expect(cueAt(0).phase).toBe('count');
+    expect(cueAt(0).n).toBe(5);
+    expect(cueAt(0.99).n).toBe(5);
+    expect(cueAt(1).n).toBe(4);
+    expect(cueAt(COUNT - 0.01).n).toBe(1);
+  });
+
+  it('goes boom, then slow motion, then the reveal, then the party', () => {
+    expect(cueAt(COUNT + 0.01).phase).toBe('boom');
+    expect(cueAt(COUNT + BOOM + 0.01).phase).toBe('slowmo');
+    expect(cueAt(COUNT + BOOM + SLOW + 0.01).phase).toBe('reveal');
+    expect(cueAt(ENTRY + 0.01).phase).toBe('party');
+    expect(ENTRY).toBe(COUNT + BOOM + SLOW + REVEAL);
+  });
+
+  it('runs each phase from nought to one', () => {
+    expect(cueAt(COUNT).u).toBeCloseTo(0);
+    expect(cueAt(COUNT + BOOM / 2).u).toBeCloseTo(0.5);
+    expect(cueAt(COUNT + BOOM + SLOW / 4).u).toBeCloseTo(0.25);
+    expect(cueAt(ENTRY + 100).u).toBe(1);
+  });
+
+  it('slows the party’s clock in slow motion only', () => {
+    expect(cueAt(COUNT + BOOM + 1).speed).toBeLessThan(0.5);
+    expect(cueAt(ENTRY + 1).speed).toBe(1);
+    expect(cueAt(1).speed).toBe(1);
+  });
+
+  it('cuts to the party at the middle of the boom', () => {
+    expect(cueAt(COUNT + 0.1).party).toBe(false);
+    expect(cueAt(COUNT + BOOM * 0.6).party).toBe(true);
+    expect(cueAt(ENTRY + 1).party).toBe(true);
+  });
+
+  it('holds at the last second of the count until the party is built', () => {
+    let clock = 0;
+    for (let i = 0; i < 400; i++) clock = advance(clock, 0.05, false);
+    expect(clock).toBeLessThan(COUNT);
+    expect(cueAt(clock).n).toBe(1);
+    expect(advance(clock, 0.05, true)).toBeGreaterThan(clock);
+  });
+
+  it('keeps to the clock however slow the frames, a quarter-second at most', () => {
+    expect(advance(0, 3, true)).toBeCloseTo(0.25);
+    expect(advance(1, -1, true)).toBe(1);
+  });
+
+  it('puts the title cards up in slow motion, in order', () => {
+    const seen = [];
+    for (let t = 0; t < ENTRY + 2; t += 0.05) {
+      const card = titleAt(t);
+      if (card && seen.at(-1) !== card.id) seen.push(card.id);
+    }
+    expect(seen).toEqual(['presents', 'introducing', 'name', 'mass']);
+    expect(titleAt(1)).toBe(null);
+    expect(titleAt(ENTRY + 1)).toBe(null);
+  });
+});
+
+describe('the dances', () => {
+  it('gives every dance a finite, bounded pose at any moment', () => {
+    for (const kind of DANCES) {
+      for (let t = 0; t < 12; t += 0.137) {
+        const p = poseOf(kind, t, 3);
+        for (const v of [p.bob, p.sway, p.twist, p.lean, p.nod, ...p.fwd, ...p.out, ...p.elbow, ...p.hip, ...p.knee]) {
+          expect(Number.isFinite(v)).toBe(true);
+          expect(Math.abs(v)).toBeLessThan(Math.PI);
+        }
+        expect(p.bob).toBeGreaterThanOrEqual(-0.4);
+        expect(p.bob).toBeLessThan(0.5);
+      }
+    }
+  });
+
+  it('is the same pose for the same moment and seed', () => {
+    expect(poseOf('bolly', 2.5, 7)).toEqual(poseOf('bolly', 2.5, 7));
+    expect(poseOf('bolly', 2.5, 7)).not.toEqual(poseOf('bolly', 2.5, 8));
+  });
+
+  it('keeps the Pushpa hand at the chin the whole time', () => {
+    for (let t = 0; t < 8; t += 0.25) {
+      const p = poseOf('pushpa', t, 1);
+      expect(p.fwd[1]).toBeGreaterThan(1.3);
+      expect(p.elbow[1]).toBeGreaterThan(1.8);
+    }
+  });
+
+  it('falls back to a sway for a dance it doesn’t know', () => {
+    const p = poseOf('nonsense', 1, 1);
+    expect(Number.isFinite(p.sway)).toBe(true);
+  });
+});
+
+describe('the playlist and the screen', () => {
+  it('has the birthday video and the album as YouTube ids', () => {
+    expect(VIDEOS.birthday).toBe('7GrxUtMTMcg');
+    for (const id of Object.values(VIDEOS)) expect(id).toMatch(/^[\w-]{11}$/);
+    expect(PLAYLIST.tracks.length).toBeGreaterThan(5);
+    expect(PLAYLIST.tracks[0].title).toMatch(/Dhurandhar/);
+  });
+
+  it('plays the wall silent, on a loop, with no controls', () => {
+    const src = new URL(embedFor(VIDEOS.birthday, { origin: 'https://example.com', wall: true }));
+    expect(src.origin).toBe('https://www.youtube-nocookie.com');
+    expect(src.pathname).toBe(`/embed/${VIDEOS.birthday}`);
+    expect(src.searchParams.get('mute')).toBe('1');
+    expect(src.searchParams.get('loop')).toBe('1');
+    expect(src.searchParams.get('playlist')).toBe(VIDEOS.birthday);
+    expect(src.searchParams.get('controls')).toBe('0');
+    expect(src.searchParams.get('origin')).toBe('https://example.com');
+  });
+
+  it('plays the music out loud from a second', () => {
+    const src = new URL(embedFor(VIDEOS.album, { origin: 'https://example.com', start: 42.8 }));
+    expect(src.searchParams.get('mute')).toBe(null);
+    expect(src.searchParams.get('autoplay')).toBe('1');
+    expect(src.searchParams.get('start')).toBe('42');
+  });
+
+  it('refuses an id that isn’t one', () => {
+    expect(embedFor('nope', { origin: 'https://example.com' })).toBe(null);
+  });
+});
+
+describe('playlists through the player', () => {
+  it('plays a list, and loops it muted on the wall', () => {
+    const url = new URL(embedListFor('PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG', { origin: 'https://tilakpatell.com' }));
+    expect(url.pathname).toBe('/embed/videoseries');
+    expect(url.searchParams.get('list')).toBe('PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG');
+    expect(url.searchParams.get('mute')).toBeNull();
+    const wall = new URL(embedListFor('OLAK5uy_kAbCdEfGhIjKlMnOpQrStUvWxYz0123', { wall: true }));
+    expect(wall.searchParams.get('mute')).toBe('1');
+    expect(wall.searchParams.get('loop')).toBe('1');
+    expect(embedListFor('bad list!')).toBeNull();
+  });
+  it('plays a pick of either kind', () => {
+    expect(embedPick({ kind: 'video', id: '7GrxUtMTMcg' })).toContain('/embed/7GrxUtMTMcg?');
+    expect(embedPick({ kind: 'list', id: 'PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG' })).toContain('/embed/videoseries?');
+    expect(embedPick(null)).toBeNull();
+  });
+});
+
+describe('the real entry', () => {
+  it('holds the clock just into the slow motion while the clip plays, and lets it go after', () => {
+    let clock = COUNT + BOOM;
+    for (let i = 0; i < 100; i++) clock = advance(clock, 0.1, true, true);
+    expect(clock).toBe(CLIP_AT);
+    expect(cueAt(clock).phase).toBe('slowmo');
+    expect(advance(clock, 0.1, true, false)).toBeCloseTo(CLIP_AT + 0.1);
+    // (a hold asked for after the clip's place is passed holds nothing)
+    expect(advance(CLIP_AT + 1, 0.1, true, true)).toBeCloseTo(CLIP_AT + 1.1);
+  });
+  it('plays the birthday video from 2:30 to 3:55, out loud', () => {
+    expect(CLIP).toEqual({ id: VIDEOS.birthday, start: 150, end: 235 });
+    const url = new URL(embedFor(CLIP.id, { origin: 'https://x.test', start: CLIP.start, end: CLIP.end }));
+    expect(url.searchParams.get('start')).toBe('150');
+    expect(url.searchParams.get('end')).toBe('235');
+    expect(url.searchParams.get('mute')).toBeNull();
+  });
+});

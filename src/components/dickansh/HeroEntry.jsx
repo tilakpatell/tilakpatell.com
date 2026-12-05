@@ -1,0 +1,305 @@
+import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { RiCloseLine } from 'react-icons/ri';
+import { soundOn } from '../../lib/audio';
+import { createBeat } from './herobeat';
+import { VIDEOS, embedFor, embedPick } from './hero';
+import { PLAYER, quadCss } from './watch';
+import MusicCard from './MusicCard';
+import HeroReel from './HeroReel';
+import MusicFind from './MusicFind';
+import PartyHud from './PartyHud';
+
+import './hero.css';
+import './party.css';
+
+// What goes over the 3D for the hero’s entry and the party at Granby Ct
+// (./herostage.js runs the 3D). The entry: the count, a drum on each second
+// (./herobeat.js), the boom, the real entry (the birthday video’s 2:30 to
+// 3:55, ./HeroReel.jsx), the black bars of the slow motion and its title
+// cards. The party: where to go, what to set off, the birthday video on the
+// stage’s wall (laid over it where the scene says it is, as the picture
+// hall’s is), Dickansh’s playlist, the interval, and going round it all on
+// foot. The playlist carries on wherever you go in the world, the island too.
+//
+// <HeroEntry ref view mode cue walking /> — ref.current.start(skip) starts
+// the entry from a click (the browser lets sound start only in one);
+// `walking`: on foot round the party (the scene's 'partywalk').
+
+const W = 1280;
+const H = 720;
+const say = (frame, func) => frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), PLAYER);
+
+const TITLES = {
+  presents: { small: 'The Deekbeggers', big: 'present' },
+  introducing: { small: 'A Tollywood action romance', big: 'Introducing' },
+  name: { small: 'Dickansh · హీరో', big: 'King Bussycharit' },
+  mass: { small: 'Mass entry', big: 'Blockbuster hit' },
+};
+
+// the glitter that goes up over everything: where each speck goes, the same every time
+const SPECKS = Array.from({ length: 70 }, (_, i) => {
+  const a = (i * 137.5 * Math.PI) / 180;
+  const r = 20 + ((i * 37) % 60);
+  return { x: Math.cos(a) * r, y: Math.sin(a) * r - 10, d: (i % 7) * 0.04, hue: (i * 47) % 360, s: 4 + (i % 4) * 2 };
+});
+
+export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
+  const beat = useRef(null);
+  const reel = useRef(false); // the real entry is still to play, or playing (./HeroReel.jsx): the music waits for it
+  const [music, setMusic] = useState(null);
+  const [interval, setIntervalOn] = useState(false);
+  const [glitter, setGlitter] = useState(0);
+  const [watching, setWatching] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const [pick, setPick] = useState(null); // what's played from a link: { kind: 'video' | 'list', id }
+  const [onWall, setOnWall] = useState({ kind: 'video', id: VIDEOS.birthday });
+  const wall = useRef(null);
+  const player = useRef(null);
+  const origin = typeof window === 'undefined' ? '' : window.location.origin;
+  const phase = mode === 'hero' ? (cue?.phase ?? 'count') : null;
+  const n = cue?.n ?? 5;
+
+  const hype = () => {
+    beat.current ??= createBeat();
+    beat.current.horn();
+  };
+  const start = (skip) => {
+    // (in the click: the drums may sound from now)
+    beat.current?.stop();
+    beat.current = createBeat();
+    reel.current = !skip;
+    view.current?.hero(skip);
+    if (skip && soundOn()) setMusic((m) => m ?? 'album');
+  };
+  useImperativeHandle(ref, () => ({ start }));
+
+  // a drum for each second of the count; at the boom, the drop and the music
+  useEffect(() => {
+    if (phase === 'count') beat.current?.count(n);
+    if (phase === 'boom') {
+      beat.current?.boom();
+      if (soundOn() && !reel.current) setMusic((m) => (m === 'hype' ? m : 'album'));
+    }
+  }, [phase, n]);
+  // the real entry over (played, skipped, or the party come by another way): the music
+  const reelOver = () => {
+    if (!reel.current) return;
+    reel.current = false;
+    if (soundOn()) setMusic((m) => m ?? 'album');
+  };
+  useEffect(() => {
+    if (mode === 'party') reelOver();
+  });
+
+  // the hype beat, while it’s the music
+  useEffect(() => {
+    if (music !== 'hype') {
+      beat.current?.loop(false);
+      return undefined;
+    }
+    beat.current ??= createBeat();
+    beat.current.loop(true);
+    return () => beat.current?.loop(false);
+  }, [music]);
+  useEffect(() => () => beat.current?.stop(), []);
+
+  // the wall: the scene says where it is each frame, and the frame is laid on it
+  const partying = mode === 'party' || mode === 'hero';
+  useEffect(() => {
+    const v = view.current;
+    if (!v || !partying) return undefined;
+    v.partyScreen((q) => {
+      const el = wall.current;
+      if (!el) return;
+      const css = q && quadCss(W, H, q);
+      el.style.visibility = css ? 'visible' : 'hidden';
+      if (css) el.style.transform = css;
+    });
+    return () => v.partyScreen(null);
+  }, [partying, view]);
+
+  // Esc: out of the finder, the interval or the video first, then the entry
+  // skipped, then off your feet, then out of the party
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (finding) {
+        setFinding(false);
+        e.preventDefault();
+        return;
+      }
+      if (!partying) return;
+      if (interval) setIntervalOn(false);
+      else if (watching) closeVideo();
+      else if (mode === 'hero') view.current?.party.skip();
+      else if (walking) view.current?.party.walk(false);
+      else view.current?.leave();
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  // the interval card goes after a while on its own
+  useEffect(() => {
+    if (!interval) return undefined;
+    const t = setTimeout(() => setIntervalOn(false), 9000);
+    return () => clearTimeout(t);
+  }, [interval]);
+  useEffect(() => {
+    if (!glitter) return undefined;
+    const t = setTimeout(() => setGlitter(0), 2600);
+    return () => clearTimeout(t);
+  }, [glitter]);
+
+  const openVideo = () => {
+    say(player.current, 'pauseVideo');
+    setWatching(true);
+  };
+  const closeVideo = () => {
+    setWatching(false);
+    say(player.current, 'playVideo');
+  };
+  const wallSrc = useMemo(() => embedPick(onWall, { origin, wall: true }), [onWall, origin]);
+  const musicSrc = useMemo(() => (music === 'pick' ? embedPick(pick, { origin }) : music && music !== 'hype' ? embedFor(VIDEOS[music], { origin }) : null), [music, pick, origin]);
+  const title = phase ? TITLES[cue?.title] : null;
+
+  return (
+    <>
+      {partying && (
+        <div className="hx-stage" aria-hidden={mode === 'hero' ? 'true' : undefined}>
+          <div ref={wall} className="hx-wall" style={{ visibility: 'hidden' }}>
+            <iframe src={wallSrc} title="Eepsitha and Eekansh’s 16th birthday, on the party’s wall" width={W} height={H} allow="autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" tabIndex={-1} />
+          </div>
+        </div>
+      )}
+
+      {phase && (
+        <div className="hx-entry" data-phase={phase}>
+          {phase === 'count' && (
+            <div key={n} className="hx-count" role="timer" aria-live="assertive">
+              <small>Mass entry in</small>
+              <span>{n}</span>
+            </div>
+          )}
+          {phase === 'boom' && <div className="hx-boom" aria-hidden="true" />}
+          {(phase === 'slowmo' || phase === 'reveal') && (
+            <>
+              <div className="hx-bar hx-bar-top" aria-hidden="true" />
+              <div className="hx-bar hx-bar-bottom" aria-hidden="true" />
+              <p className="hx-slowmo" aria-hidden="true">
+                Slow motion
+              </p>
+            </>
+          )}
+          {title && (
+            <div key={cue.title} className="hx-title" data-card={cue.title} aria-live="polite">
+              <small>{title.small}</small>
+              <strong>{title.big}</strong>
+            </div>
+          )}
+          {cue?.clip && (
+            <HeroReel
+              origin={origin}
+              onDone={() => {
+                reelOver();
+                view.current?.party.release();
+              }}
+              onSkip={() => {
+                reelOver();
+                view.current?.party.skip();
+              }}
+            />
+          )}
+          {phase !== 'count' && phase !== 'boom' && !cue?.clip && (
+            <button type="button" className="px-cta px-cta-ghost hx-skip" onClick={() => view.current?.party.skip()}>
+              Skip to the party
+            </button>
+          )}
+        </div>
+      )}
+
+      {mode === 'party' && (
+        <PartyHud
+          view={view}
+          music={music}
+          start={start}
+          walk
+          walking={walking}
+          onAct={(what) => {
+            if (what === 'walk') view.current?.party.walk(!walking);
+            else if (what === 'glitter') setGlitter((g) => g + 1);
+            else if (what === 'hype') hype();
+            else if (what === 'interval') setIntervalOn(true);
+            else if (what === 'watch') openVideo();
+            else if (what === 'play') setMusic('album');
+            else if (what === 'find') setFinding(true);
+          }}
+        />
+      )}
+
+      {music && <MusicCard music={music} setMusic={setMusic} src={musicSrc} player={player} picked={Boolean(pick)} onFind={() => setFinding(true)} compact={mode === 'hero'} at={mode === 'party' ? 'foot' : 'top'} />}
+
+      {finding && (
+        <MusicFind
+          onClose={() => setFinding(false)}
+          onPlay={(p) => {
+            setPick(p);
+            setMusic('pick');
+            setFinding(false);
+          }}
+          onWall={(p) => {
+            setOnWall(p);
+            setFinding(false);
+            if (mode === 'party') view.current?.party.go('stage');
+          }}
+        />
+      )}
+
+      {interval && (
+        <div className="hx-interval" role="dialog" aria-modal="true" aria-labelledby="hx-interval-title">
+          <div className="hx-interval-card">
+            <p className="dk-eyebrow">ఇంటర్వెల్</p>
+            <h2 id="hx-interval-title" className="hx-interval-word">
+              Interval
+            </h2>
+            <p className="hx-interval-line">Samosa, cool drink, popcorn. The second half is bigger.</p>
+            <div className="hx-leader" aria-hidden="true">
+              <span />
+            </div>
+            <button type="button" className="px-cta" autoFocus onClick={() => setIntervalOn(false)}>
+              Back to the party
+            </button>
+          </div>
+        </div>
+      )}
+
+      {watching && (
+        <div className="px-watch" role="dialog" aria-modal="true" aria-labelledby="px-watch-title">
+          <div className="px-watch-card">
+            <header className="px-watch-top">
+              <div>
+                <p className="px-kicker">Ossum Events and Entertainments</p>
+                <h2 id="px-watch-title" className="px-watch-title">
+                  Eepsitha and Eekansh’s 16th birthday
+                </h2>
+              </div>
+              <button type="button" className="px-icon" aria-label="Close the video" autoFocus onClick={closeVideo}>
+                <RiCloseLine aria-hidden="true" />
+              </button>
+            </header>
+            <iframe className="px-watch-frame" src={embedFor(VIDEOS.birthday, { origin })} title="Eepsitha and Eekansh’s 16th birthday, by Ossum Events and Entertainments" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+          </div>
+        </div>
+      )}
+
+      {glitter > 0 && (
+        <div key={glitter} className="hx-glitter" aria-hidden="true">
+          {SPECKS.map((s, i) => (
+            <i key={i} style={{ '--x': `${s.x}vw`, '--y': `${s.y}vh`, '--d': `${s.d}s`, '--h': s.hue, '--s': `${s.s}px` }} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
