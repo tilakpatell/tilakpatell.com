@@ -78,7 +78,7 @@ function wornMosaic() {
   const front = NET.desk.z + NET.desk.deep / 2;
   return (x, z) => {
     const out = Math.hypot(x, z) / RADIUS;
-    let k = 0.98 - 0.3 * out ** 4;
+    let k = 0.8 - 0.24 * out ** 4;
     if (z < front && Math.abs(x) < 4.1) k -= 0.28;
     let rubbed = 0;
     for (const s of [NET.chair, ...NET.stools]) rubbed = Math.max(rubbed, lane(Math.hypot(x - s.x, z - s.z), 0.75));

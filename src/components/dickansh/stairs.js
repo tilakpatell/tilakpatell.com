@@ -173,7 +173,7 @@ export function build({ kit }) {
   stoneMat.map = veined.map;
   stoneMat.vertexColors = true;
   stoneMat.side = THREE.DoubleSide; // (a stringer's ends are seen from either side)
-  stoneMat.color.set(0xffffff);
+  stoneMat.color.set(0xd6d0c4); // (a step under white: full white bloomed from the stations' walking camera)
   for (const g of stoneG) {
     const uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / veined.metres, uv.getY(i) / veined.metres);

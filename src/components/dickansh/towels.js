@@ -167,7 +167,7 @@ function wornCement() {
     k += 0.1 * lane(z - 6.3, 0.9) * (Math.abs(x) < 6 ? 1 : 0);
     k -= 0.22 * lane(Math.hypot(x - STALL.machine.x, z - STALL.machine.z - 0.2), 0.45);
     k -= 0.14 * (Math.hypot(x, z) / RADIUS) ** 6;
-    return [k * 0.3, k * 0.29, k * 0.27];
+    return [k * 0.15, k * 0.142, k * 0.13];
   };
 }
 
@@ -326,7 +326,7 @@ export function build({ kit, doors = [] }) {
   group.add(towels);
 
   // the street lamp's light: sodium, from where its lantern hangs
-  const lamp = new THREE.PointLight(0xff8a26, 24, 17, 1.5);
+  const lamp = new THREE.PointLight(0xff8a26, 14, 17, 1.5);
   lamp.position.set(stall.lampAt[0], stall.lampAt[1] - 0.25, stall.lampAt[2]);
   group.add(lamp);
 
