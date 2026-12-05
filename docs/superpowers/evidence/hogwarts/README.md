@@ -1276,3 +1276,7 @@ Not done here: the Great Hall’s tables in their own houses (needs a house on e
 
 **The walk up the hall.** The eye went up the aisle half a metre off its middle, a head’s width from the seated school’s faces; it keeps to the middle now.
 ![](intro9-hall-aisle.webp)
+
+## Outside, ninth pass: the viaduct’s far end (`claude/hogwarts-outside-9-d`, 2026-12-05)
+
+`outside9-viaduct-end.webp`, main on the left, at dusk and by day, `high`. The viaduct ran out a metre over the grass at its far end, its parapets cut off square and its end open: a box set down on the lawn. It now lands: a newel pier closes each parapet, a ramp runs the way down to the grass between walls that step down with it, a stepped abutment under the end. The far castle (which is what is drawn there, 300 m from the castle’s middle, and on low everywhere) takes the newels and the ramp only, 38 triangles, and holds to its count (`far.test.js`: 12,258 of 12,268). Near: about 130 triangles more, no draw.
