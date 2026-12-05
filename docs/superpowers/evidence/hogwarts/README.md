@@ -1329,3 +1329,6 @@ Low’s walls there are still flat colour: low wears no scans, and giving it som
 ## Introduction, round nine (`claude/hogwarts-intro-9-*`, 2026-12-05)
 
 - **Charms, Potions and the boggart’s “Go there”** (`-g`): like the Patronus’s, each now takes you into its classroom and starts the lesson at its place there; they were held on the lawn’s stretch by where you start. The duelling club keeps the lawn: its room has no place for it. Low, 960 × 540, each twelve seconds after “Go there”: ![](intro9-goto-classrooms.webp)
+## Introduction, round nine (`claude/hogwarts-intro-9-*`, 2026-12-05)
+
+- **A lesson’s choices, its toast and the HUD round them** (`-h`): in the boggart’s lesson at 960 × 540 the three jokes’ card lay across the foot’s Leave and Practise prompts and over the Map disc’s edge, and the lesson’s toast across the room’s name and the objective. The card now stands on the prompts, narrow enough to clear the disc; the toast hangs under the brand column (measured) and clears the disc too; on a short screen with a mouse the card is a little tighter so both fit. Before on the left: ![](intro9-lesson-choices.webp)
