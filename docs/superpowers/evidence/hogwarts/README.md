@@ -1278,13 +1278,21 @@ Left before (`main`), right after: Ada and Bram duelling on the lawn, from a ste
 
 ### Black cloth that reads as cloth, and the crest in the house’s colours
 
-The robes, Snape’s coat and the students’ hair were painted near pure black (half of a student’s picture under a twentieth of white), so at arm’s length a figure was a black shape with a face. Each picture’s dark cloth is now lifted once, as it loads, to a charcoal of about a quarter of white (some 5 % of the light reflected once drawn, as black wool reflects; a tenth still drew as black), keeping every step of its shading so a fold stays a fold (`cast/cloth.js`). Coloured paint and anything lighter is left alone. On mid and up the figure’s material also takes a soft, dark cloth sheen where it turns from the light; low keeps the model’s own. The crest on the chest is as warm as a face’s shading, so it can’t be told from the skin islands’ edges by colour. It is told by having no skin within three texels, and takes the house’s second colour. The trim is now dyed only where no skin is near too, which keeps the dark red and orange at a face’s edge off the face (`cast/house.js`). Not done: a sheen on hair that differs from cloth’s. Hair and robe share one material and one picture, with nothing in the model that tells them apart.
+The robes, Snape’s coat and the students’ hair were painted near pure black (half of a student’s picture under a twentieth of white), so at arm’s length a figure was a black shape with a face. Each picture’s dark cloth is now lifted once, as it loads, to a charcoal of about a quarter of white (some 5 % of the light reflected once drawn, as black wool reflects; a tenth still drew as black), keeping every step of its shading so a fold stays a fold (`cast/cloth.js`). Coloured paint and anything lighter is left alone. On mid and up the figure’s material also takes a soft, dark cloth sheen where it turns from the light; low keeps the model’s own. The crest on the chest is as warm as a face’s shading, so it can’t be told from the skin islands’ edges by colour. It is told by having no skin within three texels, and takes the house’s second colour. The trim is now dyed only where no skin is near too, which keeps the dark red and orange at a face’s edge off the face (`cast/house.js`). Hair and robe share one material and one picture; the next pass tells them apart by the rig.
 
 Two metres off, two first-years (Gryffindor, Slytherin), Snape and McGonagall, left `main` and right after: by day on the lawn on high, by the Charms classroom’s lamps at night on high, and by day on low.
 
 ![](figures9c-cloth-high.webp)
 ![](figures9c-cloth-lamp-high.webp)
 ![](figures9c-cloth-low.webp)
+
+### The cloth softer and warm, the hair darker than the robe
+
+The quarter-of-white lift read cool and slate grey: the students looked grey-haired by day and washed out by the Charms classroom’s lamps, because their hair shares the robe’s picture. Cloth now lifts to about a sixth of white (some 2.5 % reflected once drawn), neutral and a breath warm. The picture alone can’t tell hair from robe: their patches lie mixed across it, and the head’s rays and the body’s land in the same parts. The rig can: the triangles bound mostly to the head bone are rasterised once into a mask of the picture, and those texels lift less and warmer still (`cast/cloth.js`’s `headOf`). The sheen is kept. `main` left, after right: by day on high, by the lamps on high, by day on low.
+
+![](figures9d-cloth-high.webp)
+![](figures9d-cloth-lamp-high.webp)
+![](figures9d-cloth-low.webp)
 
 ## The arrival’s boathouse and the walk up the Great Hall (`claude/hogwarts-intro-9-b`, 2026-12-05)
 
