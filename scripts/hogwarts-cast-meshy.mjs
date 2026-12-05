@@ -14,6 +14,7 @@
 //   rig, fetch (the cuts, the clips, the credit, cast.json), all, balance (idle: Meshy's own, when one's wanted)
 //   beast NAME: a creature that is not on the humanoid skeleton (BEASTS): from its words, no
 //   pose and no rig, cut and credited as a prop into public/models/hogwarts/props/
+//   [--seams]: this figure's hq and mid cuts never cross the atlas's seams, kept in its entry
 //   [--library walk,run]: those from the library instead of Meshy's (a walk that floats on a long skirt)
 //
 // Three accounts' keys (MESHY_API_KEY, MESHY_API_KEY_ACC_2, _ACC_3, never
@@ -217,7 +218,10 @@ const steps = {
       let { after } = await webReady(doc, { tris: c.faces, tex: c.tex });
       // (Meshy's atlas locks its seams short of a small cut: a little over is let be, where crossing
       // them would smear the robe's colour in streaks; the low cut, too small to show it, is crossed)
-      const over = tier === 'lo' ? 1.05 : 1.15;
+      // (`seams` in its entry: a figure whose face the crossing smeared keeps the atlas's seams in its two
+      // finer cuts, whatever triangles that leaves: Trelawney's robe's teal ran across her cheeks at 8,000.
+      // Unsimplified, her face was clean but her walk's toes slid past rig-check's limit on the hem's soles)
+      const over = tier === 'lo' ? 1.05 : s[name].seams ? Infinity : 1.15;
       if (after > c.faces * over) {
         doc = await read();
         ({ after } = await webReady(doc, { tris: c.faces, tex: c.tex, acrossSeams: true }));
@@ -342,12 +346,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // --library walk,run: those clips from the library for these figures, kept in their entries
   const at = names.indexOf('--library');
   const library = at >= 0 ? names.splice(at, 2)[1].split(',') : null;
+  const seams = names.includes('--seams') && names.splice(names.indexOf('--seams'), 1).length > 0;
   for (const n of names) if (!FIGURES[n] && !(step === 'beast' && BEASTS[n])) throw new Error(`no figure ${n}`);
   if (!ACCOUNTS.some((a) => process.env[a])) throw new Error('no Meshy key: run with node --env-file=.env.local');
   const s = load();
   for (const n of names) {
-    if (library) {
-      s[n] = { ...s[n], library };
+    if (library || seams) {
+      s[n] = { ...s[n], ...(library ? { library } : {}), ...(seams ? { seams: true } : {}) };
       save(s, n);
     }
     await steps[step](n, s);

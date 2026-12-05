@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { HELD, MOVERS, WORLDS_ORBIT, WORLD_IDS, ringAt, systemOf } from './systems';
-import { BODIES, LAID, REACH } from './layout';
+import { HELD, MOVERS, STATIONS_ORBIT, WORLDS_ORBIT, WORLD_IDS, ringAt, systemOf } from './systems';
+import { BELT, BODIES, LAID, REACH, SUN } from './layout';
+import { PARK_GAP, SHIP } from './ship';
+import { hotEdge } from './starHeat';
 import { PLACES, WONDERS, reachOf } from './deep';
 import { NEIGHBOURHOOD_OF, neighbourhoodInSector } from './neighbourhoods';
 import { REGIONS } from './regions';
@@ -12,11 +14,16 @@ const offRing = (ring, at) => Math.hypot(Math.hypot(at[0] - ring.centre[0], at[2
 // what a world keeps clear round itself, wherever on its ring it is: the generator's three reaches (expanse/gen/keepOuts.js)
 const keep = (id) => 3 * REACH[id];
 const rings = MOVERS.map((id) => ({ id, ...systemOf(id) }));
+// two of one star's worlds whose rings are both their keeps apart; and two that turn as one: the same
+// middle, the same ring and the same whole turns a cycle, so they keep the angle between them for good
+const apartForGood = (a, b) => a.star !== b.star || Math.hypot(a.ring.r - b.ring.r, a.ring.centre[1] - b.ring.centre[1]) > keep(a.id) + keep(b.id);
+const asOne = (a, b) => a.ring.centre[0] === b.ring.centre[0] && a.ring.centre[2] === b.ring.centre[2] && Math.abs(a.ring.r - b.ring.r) < 1e-9 && a.ring.revs === b.ring.revs;
 
 describe('the rings the hand-made worlds go round', () => {
   it('moves the worlds whose ring fits, and says why of each that is held', () => {
     expect(WORLDS_ORBIT).toBe(true);
-    expect([...MOVERS].sort()).toEqual(['breakingbad', 'caribbean', 'invincible', 'marvel', 'office', 'travel']);
+    const stations = STATIONS_ORBIT ? ['contact', 'experience', 'home', 'projects', 'resume', 'terminal'] : [];
+    expect([...MOVERS].sort()).toEqual([...stations, 'breakingbad', 'caribbean', 'invincible', 'marvel', 'office', 'travel'].sort());
     // every other world with a star is held, with a sentence
     for (const id of WORLD_IDS) {
       const s = systemOf(id);
@@ -60,10 +67,37 @@ describe('the rings the hand-made worlds go round', () => {
     }
   });
 
+  it('lets worlds share a ring only when they turn as one: the stations, a rigid hexagon, each as far from the next at any hour', () => {
+    const one = rings.filter((a) => rings.some((b) => b.id !== a.id && !apartForGood(a, b)));
+    expect(one.map((r) => r.id).sort()).toEqual(STATIONS_ORBIT ? ['contact', 'experience', 'home', 'projects', 'resume', 'terminal'] : []);
+    for (const a of one) {
+      for (const b of one) {
+        if (a.id >= b.id) continue;
+        expect(asOne(a, b), `${a.id} and ${b.id}`).toBe(true);
+        const laid = Math.hypot(...LAID[a.id].map((v, k) => v - LAID[b.id][k]));
+        expect(laid, `${a.id} and ${b.id}`).toBeGreaterThan(REACH[a.id] + REACH[b.id] + 60);
+        for (const t of [0, 300, 1_800_000_123, 1_800_000_123 + a.year / 3]) {
+          const p = ringAt(a.id, t);
+          const q = ringAt(b.id, t);
+          expect(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), `${a.id} and ${b.id} at ${t}`).toBeCloseTo(laid, 6);
+        }
+      }
+    }
+  });
+
+  it('keeps the stations’ ring between the home sun’s heat and the belt, a parked ship and all', () => {
+    for (const id of ['home', 'experience', 'projects', 'resume', 'contact', 'terminal']) {
+      const { ring } = systemOf(id);
+      // (a ship parked on the sun's side of a station is its park nearer the sun than the station)
+      expect(ring.r - REACH[id] - PARK_GAP.near - SHIP.radius, id).toBeGreaterThan(hotEdge(SUN.r));
+      expect(ring.r + REACH[id] + PARK_GAP.near, id).toBeLessThan(BELT.inner);
+    }
+  });
+
   it('keeps two worlds of one star apart for good: their rings never nearer than both their keeps', () => {
     for (const a of rings) {
       for (const b of rings) {
-        if (a.id >= b.id || a.star !== b.star) continue;
+        if (a.id >= b.id || a.star !== b.star || asOne(a, b)) continue;
         const gap = Math.hypot(a.ring.r - b.ring.r, a.ring.centre[1] - b.ring.centre[1]);
         expect(gap, `${a.id} and ${b.id}`).toBeGreaterThan(keep(a.id) + keep(b.id));
       }
