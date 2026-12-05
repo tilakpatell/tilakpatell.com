@@ -14,7 +14,7 @@ const memory = (init = {}) => {
 describe('the site’s settings', () => {
   it('start from the defaults', () => {
     expect(read(memory())).toEqual(DEFAULTS);
-    expect(DEFAULTS).toEqual({ v: 1, quality: 'auto', three: 'auto', sharpness: 1, motion: 'auto', sound: true, volume: 1, music: 1, voices: 1, voicesOn: true, askBigDownload: true, capped: null });
+    expect(DEFAULTS).toEqual({ v: 1, quality: 'auto', three: 'auto', sharpness: 1, motion: 'auto', mode: 'system', sound: true, volume: 1, music: 1, voices: 1, voicesOn: true, askBigDownload: true, capped: null });
   });
 
   it('take in what the older keys already say', () => {
@@ -61,6 +61,24 @@ describe('the site’s settings', () => {
     write({ voicesOn: false }, store);
     store.removeItem('tp-voices'); // (and back on)
     expect(read(store).voicesOn).toBe(true);
+  });
+
+  it('keep light, dark or the system’s under the key the page reads before paint', () => {
+    const store = memory();
+    expect(read(store).mode).toBe('system');
+    write({ mode: 'dark' }, store);
+    expect(store.getItem('tp-mode')).toBe('dark');
+    expect(read(store).mode).toBe('dark');
+    store.setItem('tp-mode', 'light'); // (the nav’s sun and moon)
+    expect(read(store).mode).toBe('light');
+    write({ mode: 'system' }, store);
+    expect(store.map.has('tp-mode')).toBe(false);
+    expect(read(store).mode).toBe('system');
+    write({ mode: 'dark' }, store);
+    store.removeItem('tp-mode'); // (set back to the system’s somewhere else: the older key wins)
+    expect(read(store).mode).toBe('system');
+    write({ mode: 'sepia' }, store);
+    expect(read(store).mode).toBe('system');
   });
 
   it('hold each value to what it may be', () => {
