@@ -29,6 +29,7 @@ export const WORDS = {
   colours: 'colours',
   siteColours: 'Site colours',
   startOver: 'Start over',
+  opensHere: 'The site opens here from now on.', // the one sentence said when the kept pick changes (the switch, the arrival's way out)
   close: 'Close',
   leave: 'Leave',
   again: 'Again',

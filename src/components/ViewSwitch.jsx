@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { IconClassic, IconUniverse } from './icons';
+import { IconBack, IconClassic, IconUniverse } from './icons';
 import { useAchievements } from './Achievements';
 import { START_KEY, VIEW_EVENT, classicPathFor, homeView, readStart, saveStart, switchFaces, universePathFor, viewOf } from '../lib/view';
 import { WORDS } from '../lib/words';
@@ -49,7 +49,7 @@ export function useView() {
       if (to !== pathname) navigate(to);
       if (changed)
         // one sentence: a toast is gone in under four seconds
-        notify(next === 'classic' ? WORDS.classicSite : WORDS.universeSwitch, 'The site opens here from now on.');
+        notify(next === 'classic' ? WORDS.classicSite : WORDS.universeSwitch, WORDS.opensHere);
     },
     [phone, pathname, navigate, notify],
   );
@@ -60,8 +60,10 @@ const ICONS = { universe: IconUniverse, classic: IconClassic };
 // (a phone's Universe opens the card that says where the universe does)
 const PHONE_TITLE = { universe: `${WORDS.universeSwitch}: on a laptop, a desktop or an iPad` };
 
-// What it shows is lib/view's switchFaces: in a view, that one pressed; in a
-// world neither, both ways back, the kept pick's leading (a ring, extras.css).
+// What it shows is lib/view's switchFaces: in a view, that one pressed. In a
+// world neither is, and it must not look as if one were: no thumb and no box
+// on either, both flat on the track behind a back arrow that says what the
+// two are, the kept pick's leading by weight alone (extras.css).
 // `size` 'bar' sits in the nav, where the words go when room is short:
 // `labels` 'all', then 'active' (only the view you're in, or the way back
 // that leads, is named), then 'none' (icons, named for screen readers).
@@ -73,13 +75,16 @@ export default function ViewSwitch({ size = 'bar', labels = 'all', className = '
   const away = view === 'world';
   return (
     <div className={`view-switch switch ${className}`} data-size={size} data-dress={dress} data-away={away ? '' : undefined} data-tour="view" role="group" aria-label={away ? 'Back to the site' : 'View the site as'}>
+      {away && <IconBack className="view-switch-back h-4 w-4 flex-none" aria-hidden="true" />}
       {switchFaces(view, home).map(({ id, label, pressed, back, lead, title }) => {
         const Icon = ICONS[id];
         const card = phone && PHONE_TITLE[id];
+        const named = labels === 'all' || (labels === 'active' && (pressed || lead));
         return (
           <button key={id} type="button" aria-pressed={back ? undefined : pressed} aria-label={back && !card ? title : undefined} data-lead={lead ? '' : undefined} title={card || title} aria-haspopup={card ? 'dialog' : undefined} onClick={() => switchTo(id)}>
-            <Icon className="h-4 w-4 flex-none" aria-hidden="true" />
-            <span className={labels === 'all' || (labels === 'active' && (pressed || lead)) ? 'view-switch-label' : 'sr-only'}>{label}</span>
+            {/* (a way back that is named needs no picture: the arrow has said what it is, and the room goes to the two names) */}
+            {!(back && named) && <Icon className="h-4 w-4 flex-none" aria-hidden="true" />}
+            <span className={named ? 'view-switch-label' : 'sr-only'}>{label}</span>
           </button>
         );
       })}

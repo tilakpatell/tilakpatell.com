@@ -330,6 +330,8 @@
    launch's white clears onto it; over the page and the map's own veil. */
 .launch-arrive { position: fixed; z-index: calc(var(--z-cover) + 3); inset: 0; background: #04050a; color: var(--text); opacity: 1; transition: opacity 0.45s ease; }
 .launch-arrive.is-done { opacity: 0; pointer-events: none; }
+.launch-arrive:focus { outline: none; } /* (it holds the focus for its links: nothing to ring) */
+.launch-arrive :focus-visible { outline: 2px solid var(--saber); outline-offset: 3px; }
 .launch-arrive .launch-arrive-veil { --veil-at: center; right: calc(var(--rim-in) + 24px); background: transparent; }
 /* (the planet at the foot: the card centred above its strip, the strip at the bottom) */
 @media (max-width: 640px), (max-aspect-ratio: 9/10) {

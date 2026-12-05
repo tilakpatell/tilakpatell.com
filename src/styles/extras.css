@@ -326,9 +326,10 @@ html[data-script] .toast-host { bottom: calc(88px + env(safe-area-inset-bottom))
 
 /* The view switch: the universe or the classic site, a pill of two beside the
    name (ViewSwitch.jsx). The one you're in is filled. A world is in neither,
-   so neither is filled there: both are ways back, and the one the site opens
-   in leads, with a ring (an outline says "this way", a fill says "you are
-   here"). */
+   so nothing there may look pressed, in a round theme or a square one: no
+   thumb and no box on either segment. Both lie flat on the track, a line
+   between them, behind a back arrow that says what the two are; the one the
+   site opens in leads by its weight and ink, never by a shape. */
 .view-switch > button:has(.sr-only) { padding: 0 0.45rem; }
 /* what takes the press: 36 px square at least by mouse, 44 by touch (the
    house .switch pads a thumb's height; an icon alone is drawn that wide) */
@@ -339,8 +340,13 @@ html[data-script] .toast-host { bottom: calc(88px + env(safe-area-inset-bottom))
   .view-switch:not([data-size='menu']) > button::after { inset: -8px 0; }
 }
 .view-switch > button[aria-pressed='true'] svg { color: var(--accent-text); }
-.view-switch > button[data-lead] { color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-text) 60%, var(--border-strong)); }
-.view-switch > button[data-lead] svg { color: var(--accent-text); }
+.view-switch[data-away] { gap: 0; }
+.view-switch-back { margin-inline: 0.45rem 0.1rem; color: var(--muted); }
+.view-switch[data-away] > button { border-radius: 0; font-weight: 500; }
+.view-switch[data-away] > button:has(.view-switch-label) { padding-inline: 0.7rem; }
+.view-switch[data-away] > button + button { box-shadow: -1px 0 0 var(--border-strong); }
+.view-switch[data-away] > button[data-lead] { color: var(--text); font-weight: 700; }
+.view-switch[data-away] > button:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Home's way into the universe, under the hero's buttons */
 .hero-universe { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; color: var(--muted); font-size: 0.9rem; transition: color 0.15s ease; }

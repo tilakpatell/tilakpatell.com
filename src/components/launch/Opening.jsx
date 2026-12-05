@@ -24,7 +24,8 @@ import './launch.css';
 export default function Opening({ stage, visit, ways, reduced = false, map, onPick, tour }) {
   const frame = useRef(null);
   const onTour = stage === 'tour';
-  useFullPage({ onEscape: onTour ? (tour.next === 'arrive' ? tour.onDone : tour.onSkipIntro) : () => onPick(escapeWay(visit, ways)) });
+  // (the intro asked for again is put away by Esc at any point, back where it was asked from)
+  useFullPage({ onEscape: onTour ? (tour.next === 'arrive' && visit !== 'replay' ? tour.onDone : tour.onSkipIntro) : () => onPick(escapeWay(visit, ways)) });
   // (a phone scrolled down the welcome starts the tour at its top)
   useEffect(() => {
     if (frame.current) frame.current.scrollTop = 0;

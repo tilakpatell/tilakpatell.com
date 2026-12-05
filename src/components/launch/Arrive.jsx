@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import LoadingVeil from '../worlds/LoadingVeil';
 import { WAIT_SKIP } from '../worlds/loadingSteps';
@@ -37,15 +37,29 @@ export default function Arrive({ shown, map, onSkip, ways = null }) {
     const t = setTimeout(() => setUp(false), FADE);
     return () => clearTimeout(t);
   }, [shown]);
+  const frame = useRef(null);
   useEffect(() => {
     if (shown) delete document.documentElement.dataset.intro;
+  }, [shown]);
+  // While it's up the page under it is covered: it takes no focus (a Tab
+  // would walk the nav and the map's buttons, unseen), and the card has it,
+  // so the next Tab is the first of a return's ways out
+  useEffect(() => {
+    if (!shown) return undefined;
+    const root = document.getElementById('root');
+    const was = root?.inert;
+    if (root) root.inert = true;
+    frame.current?.focus({ preventScroll: true });
+    return () => {
+      if (root) root.inert = Boolean(was);
+    };
   }, [shown]);
   // (shown in the same commit it's asked for, not an effect later: the cover
   // comes off under it a moment after, and its first paint must be there)
   if (!up && !shown) return null;
   const done = !shown || map?.state === 'ready';
   return createPortal(
-    <div className={`launch-arrive dark-scope${shown ? '' : ' is-done'}`} aria-busy={shown ? 'true' : undefined}>
+    <div ref={frame} tabIndex={-1} className={`launch-arrive dark-scope${shown ? '' : ' is-done'}`} aria-busy={shown ? 'true' : undefined}>
       <Sky />
       <LoadingVeil
         className="launch-arrive-veil"
