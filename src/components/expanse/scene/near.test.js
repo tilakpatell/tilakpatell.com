@@ -8,8 +8,8 @@ import { PLANET_TYPES } from '../gen/tables';
 import { AHEAD, STAR_STRENGTH, TYPE_LOOK, axisOf, buildReach, createNear } from './near';
 import { STARLIGHT, fullOf, lightShare } from '../../../lib/space/starlight';
 import { SPIN_CYCLE } from '../../../lib/space/spin';
-import { ORBIT_CYCLE, REV_K, revsFor } from '../gen/orbits';
-import { YEAR_CYCLE, YEAR_K, revsAt } from '../../../lib/space/year';
+import { FINE, ORBIT_CYCLE, REV_K, revsFor } from '../gen/orbits';
+import { WORLD_CYCLE, YEAR_CYCLE, YEAR_K, revsAt } from '../../../lib/space/year';
 
 const planet = (id, type, at, extra = {}) => ({ id, name: id, type, radius: 30, color: '#888888', at, orbit: 400, moons: 0, rings: false, seed: 7n, ...extra });
 const SECTOR = addBodies({
@@ -45,6 +45,7 @@ describe('the nearest systems, built whole', () => {
   it('keeps the year’s law the hand-made worlds read the generator’s own', () => {
     expect(YEAR_CYCLE).toBe(ORBIT_CYCLE);
     expect(YEAR_K).toBe(REV_K);
+    expect(WORLD_CYCLE).toBe(ORBIT_CYCLE * FINE);
     for (let out = 60; out < 60000; out *= 1.17) expect(revsAt(out)).toBe(revsFor(out));
   });
 
