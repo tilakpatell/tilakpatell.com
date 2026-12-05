@@ -1516,3 +1516,8 @@ Before is main as it stood after #1507 and #1523 (Muggle Studies: before #1507),
 ![](rooms9d-flitwick-cabinet.webp)
 
 Low is equal or cheaper in every room; high inside its budgets.
+
+### The forest path’s lanterns (`claude/hogwarts-outside-9-i`)
+
+`outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.
+

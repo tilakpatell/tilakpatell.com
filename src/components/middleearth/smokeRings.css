@@ -1,0 +1,95 @@
+/* Smoke rings on a Middle-earth world's loading veil (SmokeRings.jsx): the
+   box the rings rise in, the pipe at its foot, the count under it. Each ring
+   is one element and two animations of its transform and its opacity, which
+   the compositor runs while the page is busy building the world. */
+.smoke { display: grid; gap: 0.35rem; justify-items: center; pointer-events: auto; }
+.smoke-box {
+  position: relative;
+  width: 100%;
+  height: 170px;
+  overflow: hidden;
+  /* (the smoke fades out as it nears the top of the box, not cut off at it) */
+  mask-image: linear-gradient(to top, #000 70%, transparent);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.smoke-pipe {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 240px;
+  height: 70px;
+  margin-left: -120px; /* (the bowl, at 120 of the drawing's 240, over the box's middle) */
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+.smoke-pipe svg { display: block; }
+.smoke-pipe:focus-visible { outline: 2px solid var(--hud-accent, #d8b25a); outline-offset: 2px; }
+.smoke-ember { opacity: 0.35; transition: opacity var(--t-fast, 0.15s); }
+.smoke-pipe.is-puffing .smoke-ember { opacity: 1; }
+/* a ring: an ellipse of soft smoke, seen a little from below */
+.smoke-ring {
+  position: absolute;
+  left: 50%;
+  bottom: var(--origin);
+  width: var(--w);
+  aspect-ratio: 2.6;
+  margin: 0 0 calc(var(--w) / -5.2) calc(var(--w) / -2);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 56%, rgb(240 234 222 / 0.9) 72%, rgb(240 234 222 / 0.35) 86%, transparent 100%);
+  opacity: 0;
+  animation: smoke-rise var(--life) linear forwards, smoke-fade var(--life) linear forwards;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+@keyframes smoke-rise {
+  from { transform: translateY(0) scale(1); }
+  to { transform: translateY(var(--rise)) scale(var(--grow)); }
+}
+@keyframes smoke-fade {
+  0% { opacity: 0; }
+  6% { opacity: 0.85; }
+  65% { opacity: 0.6; }
+  100% { opacity: 0; }
+}
+/* the puff as it's held: a glow over the bowl, growing to the biggest ring's */
+.smoke-puff {
+  position: absolute;
+  left: 50%;
+  bottom: var(--origin);
+  width: 56px;
+  height: 20px;
+  margin: 0 0 -10px -28px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(240 234 222 / 0.55), transparent);
+  transform: scale(0.4);
+  animation: smoke-puff var(--full) ease-out forwards;
+  pointer-events: none;
+}
+@keyframes smoke-puff { to { transform: scale(1.4); } }
+/* one through another: the word where it happened, rising as it goes */
+.smoke-through {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--origin) + var(--y));
+  color: #ffd27a;
+  font: 700 0.8rem/1 var(--hud-title-face, Georgia, serif);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: 0 0 10px rgb(255 190 90 / 0.8);
+  transform: translate(-50%, 50%);
+  animation: smoke-through 0.9s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes smoke-through {
+  from { opacity: 0; transform: translate(-50%, 50%) scale(0.7); }
+  25% { opacity: 1; transform: translate(-50%, 0) scale(1.1); }
+  to { opacity: 0; transform: translate(-50%, -60%) scale(1); }
+}
+.smoke-say { margin: 0; color: rgb(243 234 214 / 0.78); font-size: 0.8rem; line-height: 1.6; }
+.smoke-count { color: #ffd27a; font-variant-numeric: tabular-nums; }

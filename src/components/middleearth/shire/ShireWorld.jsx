@@ -75,6 +75,7 @@ import './shire.css';
 import '../../../styles/lazy/middleearth.css';
 import GuideCue from '../../guide/GuideCue';
 import LoadingVeil from '../../worlds/LoadingVeil';
+import SmokeRings from '../SmokeRings';
 import { throttled } from '../../worlds/loadingSteps';
 
 // Hobbiton, the world: walk about the Shire as Frodo on the day of Bilbo's
@@ -844,7 +845,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
   return (
     <div ref={box} className="shire-stage" data-touch={touch || undefined} data-mode={mode} data-wearing={hud.wearing || undefined} data-sky={prog.sky}>
       <canvas ref={canvas} className="shire-canvas" data-on={shown || undefined} aria-label="Hobbiton in 3D: the Hill and Bag End, the Party Field, the pond and the mill, and Frodo on the lane" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
-      <LoadingVeil shown={!shown} progress={prep.value} step={prep.step} title="Walking into Hobbiton" />
+      <LoadingVeil shown={!shown} progress={prep.value} step={prep.step} title="Walking into Hobbiton" pastime={<SmokeRings active={!shown} />} />
       <div className="shire-fade" data-on={fading || undefined} aria-hidden="true" />
 
       {walking && (
