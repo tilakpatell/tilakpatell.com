@@ -65,7 +65,7 @@ describe('a star’s surface', () => {
     expect(a.vertexShader).toBe(STAR_CORONA_VERT);
     expect(a.fragmentShader).toBe(b.fragmentShader);
     // (the surface is the plain star's own text, not a copy that could drift)
-    const surface = STAR_FRAG.slice(STAR_FRAG.indexOf('vec3 starSurface('), STAR_FRAG.indexOf('void main()'));
+    const surface = STAR_FRAG.slice(STAR_FRAG.indexOf('vec3 starSurfaceAt('), STAR_FRAG.indexOf('void main()'));
     expect(surface.length).toBeGreaterThan(500);
     expect(STAR_CORONA_FRAG).toContain(surface);
     expect(STAR_CORONA_FRAG).toContain('gl_FragDepth');

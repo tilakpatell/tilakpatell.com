@@ -10,7 +10,7 @@
 // from did (the far layer's).
 //
 // With `corona` the same one draw is the star and the light round it: the
-// ball is drawn out to STAR_CORONA.reach of its radii, from inside, and each
+// ball is drawn out past STAR_CORONA.reach of its radii, from inside, and each
 // pixel works out where its line of sight meets the star. Where it does, the
 // surface, at the surface's own depth; where it passes by, the corona, added
 // over what is behind it: a bright skin at the limb, a glow that thins with
@@ -24,7 +24,8 @@
 //   with corona: transparent (its glow added, its surface whole), drawn from inside, its depth written
 //   a pixel at a time; on starShell()'s geometry, never a plain unit ball
 // starShell() → the unit shell a corona'd star is drawn on (shared; its bounds reach the corona's edge)
-// STAR_CORONA: { reach (radii the light reaches to), shell (the mesh's, a little past it) }
+// STAR_CORONA: { reach (radii the light reaches to), shell (the mesh's, a little past it), fade (the height its
+//   last fade to nothing starts at), skin, glow, rays }
 // starTime(t) → the seconds its uTime takes, from any clock (kept small: see below)
 // starSeed(text) → [x, y, z]: whole numbers from a star's id, the same every time
 // STAR_SURFACE: its numbers (the granules' and cells' frequencies a radius, how fast it boils)
@@ -81,10 +82,9 @@ varying vec3 vN;
 varying float vFar;
 ${NOISE}
 ${PLASMA_FLOW}
-// the surface where the line of sight meets it: n out from the middle, mu how square on it is seen
-vec3 starSurface(vec3 n, float mu) {
-  vec3 P = plasmaPoint(n, plasmaTurn(n.y, uTime + uSeed.x));
-  float foot = max(length(dFdx(P)), length(dFdy(P)));
+// the surface where the line of sight meets it: P the point on the ball its flow has carried there,
+// foot how much of the ball a pixel covers there, mu how square on it is seen
+vec3 starSurfaceAt(vec3 P, float foot, float mu) {
   float t = uTime * ${f(STAR_SURFACE.boil)};
   // the slow flow everything rides on
   vec3 w = vec3(noise(P * 1.7 + t), noise(P * 1.7 + 5.2 - t), noise(P * 1.7 + 9.1 + t * 0.5));
@@ -116,7 +116,9 @@ vec3 starSurface(vec3 n, float mu) {
 export const STAR_FRAG = /* glsl */ `${STAR_HEAD}
 void main() {
   float mu = clamp(dot(normalize(vN), normalize(cameraPosition - vW)), 0.0, 1.0);
-  gl_FragColor = vec4(starSurface(normalize(vObj), mu) * uGlow, 1.0);
+  vec3 n = normalize(vObj);
+  vec3 P = plasmaPoint(n, plasmaTurn(n.y, uTime + uSeed.x));
+  gl_FragColor = vec4(starSurfaceAt(P, max(length(dFdx(P)), length(dFdy(P))), mu) * uGlow, 1.0);
   #include <colorspace_fragment>
 }`;
 
@@ -126,7 +128,7 @@ void main() {
 // much. The depth written is the surface's where it is met, and the middle's
 // where it is passed, so a planet in front covers star and corona alike and
 // one behind is covered by the star and only lit over by the corona.
-export const STAR_CORONA = Object.freeze({ reach: 2.1, shell: 2.2, skin: 0.045, glow: 0.42, rays: 7 });
+export const STAR_CORONA = Object.freeze({ reach: 2.125, shell: 2.25, fade: 0.25, skin: 0.045, glow: 0.42, rays: 7 });
 export const STAR_CORONA_VERT = /* glsl */ `
 varying vec3 vW;
 varying vec3 vMid;
@@ -162,17 +164,20 @@ void main() {
   float on = 1.0 - smoothstep(vR - soft, vR + soft, miss);
   vec3 col = vec3(0.0);
   vec3 at = cameraPosition + d * near;
+  // where the line of sight meets the ball (its edge, for one that passes by), and how much of the
+  // ball a pixel covers there: worked out for every pixel, since a slope taken inside a branch is no slope
+  float m = min(miss, vR);
+  vec3 hit = at - d * sqrt(max(vR * vR - m * m, 0.0));
+  vec3 n = normalize(hit - vMid);
+  vec3 P = plasmaPoint(n, plasmaTurn(n.y, uTime + uSeed.x));
+  float foot = max(length(dFdx(P)), length(dFdy(P)));
   if (on > 0.0) {
-    float m = min(miss, vR);
-    float in_ = sqrt(max(vR * vR - m * m, 0.0));
-    vec3 hit = at - d * in_;
-    vec3 n = normalize(hit - vMid);
-    col = starSurface(n, clamp(dot(n, -d), 0.0, 1.0)) * on;
+    col = starSurfaceAt(P, foot, clamp(dot(n, -d), 0.0, 1.0)) * on;
     if (on > 0.5) at = hit;
   }
   // the light round it, by its height over the limb in the star's radii
   float h = max(miss / vR - 1.0, 0.0);
-  float edge = 1.0 - smoothstep(${f(STAR_CORONA.reach * 0.55 - 1)}, ${f(STAR_CORONA.reach - 1)}, h);
+  float edge = 1.0 - smoothstep(${f(STAR_CORONA.fade)}, ${f(STAR_CORONA.reach - 1)}, h);
   vec3 q = by / max(miss, 1e-6);
   float t = uTime * ${f(STAR_SURFACE.boil)};
   // streamers: brighter along some ways out than others, each drifting
