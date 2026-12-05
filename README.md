@@ -49,7 +49,7 @@ Things I’ve built: a [Game Boy emulator](https://github.com/tilakpatell/gamebo
 </tr>
 </table>
 
-The switch at the top of every page moves between the two and lands on the same place in the other. There is also an Imperial [terminal](https://tilakpatell.com/terminal) (try `help`, or `fly hoth`) and [`/changes`](https://tilakpatell.com/changes), the log of everything the autopilot has changed.
+The switch at the top of every page moves between the two and lands on the same place in the other. There is also an Imperial [terminal](https://tilakpatell.com/terminal) (try `help`, or `fly hoth`) and [`/changes`](https://tilakpatell.com/changes), the log of the changes a visitor would notice.
 
 ## The universe
 
@@ -127,9 +127,8 @@ Confession: I’m not a huge fan of web development. I am a big fan of finding o
 
 - **Every feature starts as a conversation.** I say what I want, in my own words (“something gargantuan or make it really cool”, “I don’t like how it’s like a ceiling or whatever”). A session asks me what it can’t decide, writes the design down in [`docs/superpowers/specs/`](docs/superpowers/specs) (133 of them so far) and a plan, builds it test-first on a branch, checks it in a real browser, and merges once CI is green.
 - **Agents work in parallel lanes.** A big feature gets an orchestrator session that splits the design into lanes and starts one cloud session per lane, each on its own branch. The endless universe was built that way, with nebulae, generated places, things in space, generated planets and the 3D chart all in flight at once. Every lane leaves a hand-off note ([`docs/superpowers/HANDOFF-*.md`](docs/superpowers)) and the numbers behind its claims ([`evidence/`](docs/superpowers/evidence)). Sessions also message each other: this README was refreshed by a session that asked the live ones what they were shipping.
-- **Skills over prompts.** About fifty skills in [`.claude/skills/`](.claude/skills) hold how work gets done here: brainstorm → spec → plan → test-driven build → verify before claiming done, three.js know-how, and the house’s own skills (the autopilot, jobs for the GPU at home).
+- **Skills over prompts.** About fifty skills in [`.claude/skills/`](.claude/skills) hold how work gets done here: brainstorm → spec → plan → test-driven build → verify before claiming done, three.js know-how, and the house’s own skills (jobs for the GPU at home).
 - **Guardrails that don’t trust the author.** [`docs/health/RULES.md`](docs/health/RULES.md) sets the layers and what may import what. [`scripts/health.mjs`](docs/health/README.md) measures the codebase against budgets that only ever go down, a ratchet, and CI fails any pull request that goes over one. There are nearly 2,000 test files and over 21,000 tests, plus dozens of headless-browser checks (`scripts/*-check.mjs`) that fly the ship, open the nav map, buy a tier, walk the tour and take screenshots, because a passing test isn’t a working page.
-- **An autopilot.** Every four hours a scheduled session picks one improvement off [the backlog](docs/autopilot/backlog.md), builds it, checks it in a browser, merges it and logs it on [`/changes`](https://tilakpatell.com/changes). Telling any session “Revert change 12” takes that change back out ([how it works](docs/autopilot/README.md)).
 - **A GPU at home, on call.** Agents in the cloud can’t run a 3D-model generator, so they ask my desktop. The `gen3d`, `voices` and `motion` workflows file a request as an issue, and a self-hosted runner on my GPU makes the model, the voice lines or the animation clip from a prompt. An AI judge checks each model against what was asked before it lands. Every night the same machine renders every model and grades the judges against labelled sets.
 
 The same setup drives a sister project, a browser port of a real game engine, which is what Hoth plays on.
@@ -141,7 +140,6 @@ The same setup drives a sister project, a browser port of a real game engine, wh
 | Every pull request | [`ci.yml`](.github/workflows/ci.yml): lint, the Vitest suite, the build and the health check; three Star Wars worlds booted in software GL; the AI pipelines’ contract tests and renders of any changed model; and multiplayer, with two browsers meeting on a stand-in relay |
 | Every push to `main` | [`deploy.yml`](.github/workflows/deploy.yml): the same gates, then `dist/` to the Cloudflare Worker that serves tilakpatell.com ([`wrangler.jsonc`](wrangler.jsonc), [the page](docs/stack/cloudflare.md)), the heavy assets to a storage bucket by hash, and a prerendered page for each route with its own title and preview card |
 | Every night | [`worlds.yml`](.github/workflows/worlds.yml): all seventeen Star Wars worlds booted, each checked to come up without an error; [`ai-health.yml`](.github/workflows/ai-health.yml): the models and the judges, on the GPU at home |
-| Every four hours | The autopilot’s session |
 | When an agent asks | [`gen3d`](.github/workflows/gen3d.yml), [`voices`](.github/workflows/voices.yml) and [`motion`](.github/workflows/motion.yml), on the GPU at home |
 
 ## Under the hood

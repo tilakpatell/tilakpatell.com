@@ -8,7 +8,7 @@
 // pitched and rolled about the pivot. The antenna bends away from the
 // acceleration by its tip × 1.2, a lean from its base (its own origin).
 //
-// Forward is +x, as lib/physics/vehicle.js’s car (the right +z): a negative
+// Forward is +x (the right +z): a negative
 // pitch is the nose up, a positive roll the right side down. `forward: 'z'`
 // is for a car modelled facing +z (the right −x).
 //

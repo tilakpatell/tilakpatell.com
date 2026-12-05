@@ -19,7 +19,6 @@ MERGE:       {{yes: merge once CI is green | no: open the PR and stop}}
 You have none of those sessions' conversation history. The `Claude-Session:` links in their commit trailers won't open on this account. Everything they knew is in the repo:
 - the handoffs: docs/superpowers/HANDOFF-*.md, one an area (battlefront, galaxy, universe, worlds, runtime), each with what is left; what landed is in the area’s record, docs/superpowers/landed/<area>.md (search it, don't read it whole)
 - the specs and plans: docs/superpowers/specs/ and plans/
-- the backlog: docs/autopilot/backlog.md
 - the architecture notes: docs/architecture.md, the index of six parts under docs/architecture/
 - the commit messages, which explain why
 When the docs and the code disagree, trust the code and fix the doc.
@@ -41,7 +40,7 @@ When the docs and the code disagree, trust the code and fix the doc.
 
 ## 3. Rules
 The whole of a session, from its branch to its merge, is docs/SESSION.md; what a change must write down, and where, is docs/DOCUMENTING.md. Read both: a pull request whose code changed with no page changed fails its Docs check.
-Follow the owner's standing rules. They're in two places: the "Standing rules" section of docs/superpowers/specs/2026-10-05-autopilot-design.md, and step 5 of .claude/skills/autopilot/SKILL.md. These are the easiest to break:
+Follow the owner's standing rules: "The owner’s standing rules" in docs/health/RULES.md. These are the easiest to break:
 - Game rules and other pure logic go in tested modules (rules.js and the like), apart from the drawing. Write the tests first.
 - No runtime calls to asset services. Fetch or generate assets ahead of time, commit them, and credit them.
 - Never print or commit a key. MESHY_API_KEY and SKETCHFAB_API_TOKEN live only in .env.local. If this machine doesn't have them and the task needs them, stop and tell me.
@@ -86,16 +85,6 @@ Follow the owner's standing rules. They're in two places: the "Standing rules" s
   - any file you touched outside your lane
 ```
 
-## Lanes in flight (14 October 2026)
+## What to pick up
 
-Each is one session. START FROM the pull request’s branch; READ FIRST its handoff (`docs/superpowers/HANDOFF-battlefront.md` for the Hoth and Battlefront lanes, `HANDOFF-runtime.md` for performance) and the spec the handoff names; GOAL: check it in the browser, fix what is broken, merge when CI is green.
-
-- #1004 `claude/hoth-terrain-weight`: Hoth’s ground by the tier’s texel density.
-- #1002 `claude/hoth-charges`: Hoth’s fuel charges as the game runs them.
-- #1001 `claude/hoth-ga-doors`: Galactic Assault’s base doors, gates and mode walls.
-- #1000 `claude/hoth-base-light`: Echo Base under its own light.
-- #993 `claude/perf-p4-main-thread`: performance lane P4, the main thread.
-- #984 `claude/bf-landing-leftovers`: Hoth’s old surface address out of the links and checks.
-- Drafts, not yet ready for a pickup: #982 far soldiers as rows, #975 guests on the game’s rig, #974 a hero’s own kit and star cards, #970 the bots’ line of fire, #968 a design, #912 WebGPU by default on the Star Wars worlds.
-
-For anything else, take an item from the “Left” section of a handoff or the top of `docs/autopilot/backlog.md`, and start from `main`.
+What is open in an area is the “Left” section of its hand-off; what other sessions are on now is the open pull requests. Take an item from the “Left” section of a handoff, and start from `main`.

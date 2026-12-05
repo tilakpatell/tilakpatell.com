@@ -1,10 +1,10 @@
 # Build and lint
 
-**Version** `vite`, `@vitejs/plugin-react`, `tailwindcss`, `postcss`, `autoprefixer`, `eslint`, `@eslint/js`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `globals` and `gh-pages`, each at the version its row in [README.md](README.md) gives · **Page owner** `vite.config.js` and `eslint.config.js` · **Decision** none recorded
+**Version** `vite`, `@vitejs/plugin-react`, `tailwindcss`, `postcss`, `autoprefixer`, `eslint`, `@eslint/js`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh` and `globals`, each at the version its row in [README.md](README.md) gives · **Page owner** `vite.config.js` and `eslint.config.js` · **Decision** none recorded
 
 ## What it is, and why it is here
 
-Vite is the dev server and the bundler (Rolldown underneath, `README.md`, “Tech stack”); `@vitejs/plugin-react` gives it JSX and fast refresh. Tailwind CSS, through PostCSS with Autoprefixer, writes the utility classes. ESLint, with the React, hooks and refresh plugins, lints every file. `gh-pages` is the manual way to publish `dist/`; the deploy workflow is the usual one.
+Vite is the dev server and the bundler (Rolldown underneath, `README.md`, “Tech stack”); `@vitejs/plugin-react` gives it JSX and fast refresh. Tailwind CSS, through PostCSS with Autoprefixer, writes the utility classes. ESLint, with the React, hooks and refresh plugins, lints every file. The deploy workflow publishes `dist/` to Cloudflare ([cloudflare.md](cloudflare.md)); the `gh-pages` package and its `npm run deploy` went on 2026-12-05.
 
 ## Where it is used
 

@@ -3,7 +3,6 @@
 // tracks.json holds them (scripts/lib/bf2017-level-tracks.mjs): one curve a
 // channel, each key [time, value, inX, inY, outX, outY], the tangents as the
 // game stores them (a direction in time and value: the slope is y / x).
-// (src/lib/three/tracks.js is the wheels' tracks in the snow; this is not.)
 //
 //   evalTrack(keys, t, { loop }) → value (pure: cubic Hermite between keys;
 //     before the first key its value; past the last, held, or wrapped when
