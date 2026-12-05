@@ -118,11 +118,13 @@ const seed = (store, now = null) => [
 
 // the scene's numbers for one station: where it is, the ship, the trip, the frame's cost
 const read = (page, id) =>
-  page.evaluate((sid) => {
+  page.evaluate(async (sid) => {
     const u = window.__universe();
     const w = u.worlds();
     const m = w.movers.find((x) => x.id === sid);
-    return { t: w.t, station: m?.at ?? null, year: m?.year ?? null, ship: [u.ship.x, u.ship.y, u.ship.z], speed: u.ship.speed, heading: u.ship.heading, at: u.at, auto: u.auto, calls: u.calls, triangles: u.triangles, yard: [...document.querySelectorAll('[aria-modal="true"]')].map((el) => el.className || el.getAttribute('aria-labelledby') || 'dialog').join(' ') || null, held: u.held };
+    // (a station held still is no mover: its place is layout.js's, the same module the scene moves in place)
+    const { POSITIONS } = await import('/src/components/universe/layout.js');
+    return { t: w.t, station: [...POSITIONS[sid]], year: m?.year ?? null, ship: [u.ship.x, u.ship.y, u.ship.z], speed: u.ship.speed, heading: u.ship.heading, at: u.at, auto: u.auto, calls: u.calls, triangles: u.triangles, yard: [...document.querySelectorAll('[aria-modal="true"]')].map((el) => el.className || el.getAttribute('aria-labelledby') || 'dialog').join(' ') || null, held: u.held };
   }, id);
 const waitScene = async (page, id) => {
   await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, { timeout: 300000, polling: 250 });
