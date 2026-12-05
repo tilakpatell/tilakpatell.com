@@ -52,6 +52,8 @@ export const OWN_LOOKS = {
 // the colours the boosters' exhaust burns
 const BOOSTER_COLOR = { srb: '#ffb15c', iondrive: '#7ccaff', repulsor: '#a8eeff', portal: '#7dff5c' };
 // each secondary's light, at its emitter's mouth
+// and the kind of fire each is (engines.js's FLAME_STYLES): a solid rocket boils, an ion drive is a needle
+const BOOSTER_STYLE = { srb: 'rocket', iondrive: 'ion', repulsor: 'ion', portal: 'plasma' };
 const SECOND_COLOR = { ion: '#7ec8ff', flak: '#ffb347', darkmatter: '#9a6bff', energon: '#ff6fd8' };
 const EASE_IN = 0.45; // seconds a part takes to swing into place
 // the ink round a part on a ship the show draws: its hull's line, as wide
@@ -833,6 +835,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     // how livery.js reads the skin: a plain panel's luminance (its base's), the markings' saturation
     fit: { mid: skin.mid ?? 0.5, marks: [0.45, 0.65], keep: 0.03 },
     boosterColor: BOOSTER_COLOR[booster] ?? (thrusters === 'racing' ? '#ff8a3c' : null),
+    boosterStyle: BOOSTER_STYLE[booster] ?? 'rocket',
     seat,
     // a shot's gone: the cannon's coils flare
     fire() {
