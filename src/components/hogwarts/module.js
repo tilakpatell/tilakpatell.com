@@ -106,7 +106,7 @@ import { ROOMS } from './rooms/index';
 import { ROOM_ORIGIN as ROOM_AT, LOCAL, createRoomHost } from './rooms/host';
 import { createArrival } from './world/arrival';
 import { arrivalLater } from './arrivalLater';
-import { landsInArrival } from './rules/save';
+import { SAVE, landsInArrival, migrate } from './rules/save';
 import { BEATS, PARTS, excused, rideStep } from './rules/arrival';
 import { createNight } from './play/night';
 import { createSchool } from './play/school';
@@ -189,7 +189,12 @@ export default {
     const before = new Set(scene.children);
     // (how far the grounds are built, for the page's loading veil: the runtime's 'prepare' events, useWorld's progress)
     const built = (value, step) => rt.events?.emit?.('prepare', { module: 'hogwarts', value, step });
-    const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1, skip: String(props.skip ?? '').split(',').filter(Boolean), onBuild: (k) => built(k * 0.9, 'load') });
+    // (a visit that opens on the arrival: the grounds' scans and growing things wait until its station is
+    // showing, released by the step a couple of seconds in; the station needs none of them)
+    let release = null;
+    let releaseIn = 2; // s of the world's frames
+    const after = props.at || landsInArrival(migrate(rt.saves?.get?.(SAVE.key, null))) ? new Promise((r) => (release = r)) : null;
+    const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1, skip: String(props.skip ?? '').split(',').filter(Boolean), onBuild: (k) => built(k * 0.9, 'load'), after });
     // (what the grounds stand in the scene: hidden under a room, shown on the arrival's lake)
     const outside = scene.children.filter((o) => !before.has(o) && !o.isLight);
     const lights = scene.children.filter((o) => !before.has(o) && o.isLight);
@@ -522,6 +527,10 @@ export default {
         camera.updateProjectionMatrix();
       },
       step(dt, input, now) {
+        if (release && (releaseIn -= dt) <= 0) {
+          release();
+          release = null;
+        }
         // (the ride's frame on the wall's time, rules/arrival.js's rideStep)
         const wall = rideStep(dt, now, lastNow);
         lastNow = now;

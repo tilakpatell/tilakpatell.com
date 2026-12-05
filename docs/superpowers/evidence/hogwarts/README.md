@@ -1308,3 +1308,14 @@ Until the Patronus was learnt, “Go there” put you on the lawn’s stretch by
 The passenger’s eye on the glide (#1494) sits a metre behind its own boat’s lantern, and the glass, bright enough to bloom as a light on the water from a boat’s length off, was a white patch a fifth of the frame from there. The camera stays where it is; the glass is toned by nearness (`world/arrival/flotilla.js`): within arm’s reach it is warm glass round a flame, brightest at the flame’s height in each pane and darker toward the leading; from four metres on it is as bright as it was. High, 960 × 540, ride 52 s; before on the left:
 ![](intro9-glide-lantern.webp)
 ![](intro9-glide-lantern-near.webp)
+## A first visit’s download before the veil lifts (`claude/hogwarts-intro-9-e`, 2026-12-05)
+
+A first visit opens on the arrival’s station, a set of its own with the grounds hidden, but the grounds’ ground scans and the growing things round where you start (birch, giant pine, common tree, bush, flower, pebble) were fetched ahead of it, before the veil lifted. When the visit opens on the arrival they now wait until its station has been showing two seconds (`world/grounds.js` and `world/ground.js`, an `after` promise that defaults to none; `module.js` passes one only then). Landing straight on the lawn is unchanged. Measured on the production build, served locally, cold, 1440 × 900, bytes received when the veil lifts (main at 0487bb54 → this branch):
+
+| tier | before the veil lifts | 30 s on |
+| --- | --- | --- |
+| high | 11.59 MB → 9.13 MB | 11.62 MB → 11.62 MB |
+| low | 4.72 MB → 3.83 MB | 4.74 MB → 4.74 MB |
+
+The ride reaches the grounds at the path (28 s): the ground, its gravel and grass and the trees by the lake are in by then. Before on the left, after on the right, high, 29 s:
+![](intro9-deferred-path.webp)
