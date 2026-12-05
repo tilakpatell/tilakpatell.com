@@ -40,6 +40,7 @@ remove it.
 | going-on-an-adventure.mp3 | The Hobbit: An Unexpected Journey, from [Myinstants](https://www.myinstants.com) |
 | come-and-claim-him.mp3, too-much-attention.mp3, are-you-frightened.mp3, not-nearly-frightened.mp3 and what-hunts-you.mp3 (one clip, cut three ways; Frodo’s “Yes” taken out of the middle one), end-of-all-things.mp3 (the pause between its two sentences shortened), they-are-coming.mp3, it-wants-to-be-found.mp3, halflings-leaf.mp3, more-cheer-in-a-graveyard.mp3, natural-sprinters.mp3, i-do-not-fear-death.mp3 | The Lord of the Rings, from [Movie Sound Clips](https://www.moviesoundclips.net) |
 | and-you-have-my-bow.mp3, doors-of-durin.mp3, it-comes-in-pints.mp3 (and its first line alone, it-comes-in-pints-short.mp3) | The Lord of the Rings, from [101 Soundboards](https://www.101soundboards.com) (the board’s lead-in cut off) |
+| strangers-from-distant-lands.mp3, bring-forth-the-ring.mp3, it-is-a-gift.mp3, you-cannot-wield-it.mp3, what-would-a-ranger-know.mp3, no-mere-ranger.mp3, the-ring-cannot-stay-here.mp3, i-wish-the-ring-had-never-come.mp3, i-made-a-promise.mp3, kingsfoil.mp3, kingsfoil-aye-its-a-weed.mp3, certainty-of-death.mp3, the-machine-of-war.mp3, the-old-world-will-burn.mp3, do-you-know-the-athelas-plant.mp3, slow-the-poison.mp3, kingsfoil-slow-the-poison.mp3 (Sam’s answer taken out of the middle), i-was-delayed.mp3 and the-light-of-earendil.mp3 (the long pause in each shortened), i-would-have-followed-you.mp3, caras-galadhon.mp3, the-dwarf-breathes-so-loud.mp3, even-the-smallest-person.mp3, one-hair-from-her-golden-head.mp3 | The Lord of the Rings, each one speaker’s line cut from the films’ scenes on [101 Soundboards](https://www.101soundboards.com) |
 | why-is-the-rum-always-gone.mp3, almost-caught-captain-jack-sparrow.mp3, but-you-have-heard-of-me.mp3, madness-or-brilliance.mp3, welcome-to-the-caribbean.mp3, take-what-you-can.mp3, do-you-fear-death.mp3, why-should-the-afterlife.mp3, jar-of-dirt.mp3, not-good.mp3, oh-bugger.mp3, drink-up-me-hearties.mp3 | Pirates of the Caribbean, from [Movie Sound Clips](https://www.moviesoundclips.net) |
 | did-everyone-see-that.mp3 | Pirates of the Caribbean, from [Myinstants](https://www.myinstants.com) |
 | without-a-drop-of-rum.mp3 | Pirates of the Caribbean, from [Soundboard Guy](https://www.soundboardguy.com) |
@@ -58,7 +59,7 @@ remove it.
 | i-am-the-danger.mp3 | Breaking Bad, from [Meme Sound Effects](https://www.memesoundeffects.com) |
 | youre-goddamn-right.mp3 (raised to the others' loudness), we-need-to-cook.mp3 | Breaking Bad, from [Myinstants](https://www.myinstants.com), fetched with `npm run clips:fetch` (scripts/clips/wanted.json) |
 
-The lines in the four rows that start with one-does-not-simply.mp3 were
+The lines in the five rows that start with one-does-not-simply.mp3 were
 trimmed of the silence around them and levelled to the others’ loudness (about
 −17 LUFS, 128 kbps). Each was checked by transcribing it against its line.
 
