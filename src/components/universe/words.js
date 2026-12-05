@@ -136,6 +136,8 @@ export const THINGS = {
     if (verb === 'follow') return leads === 'distress' ? 'A distress call. Somebody out here needs help.' : 'A signal with coordinates in it. Something’s hidden out there.';
     return `${name} answers your hail.`;
   },
+  // (a mined-out moon's workings, salvaged: things/index.js)
+  workings: (moon) => `${moon}’s workings`,
   tail: 'Through the comet’s tail: ice samples aboard.',
   beam: (kind) => (kind === 'magnetar' ? 'A magnetar’s beam: your screens scramble.' : 'A pulsar’s beam sweeps over you: your screens scramble.'),
   jet: 'Inside a quasar’s jet: the shields are burning off.',
@@ -302,6 +304,23 @@ export const HOLD = {
   insuredPaid: (n) => `The insurer pays ${n.toLocaleString('en-GB')} ¢ for the hold you lost.`,
   dockFee: (n) => `Docking fee: ${n} ¢`,
   dockWaived: 'Docking fee waived: you’re short of credits',
+};
+
+// loose cargo gathered with the ship (cargo/): the gauge on the flight HUD, and what breaks loose
+export const CARGO = {
+  label: 'Hold',
+  took: (name, n) => `+${n} ${name.toLowerCase()}`,
+  near: (left) => `Room for ${left} more`,
+  full: 'Hold full',
+  fullLeft: 'Hold full: the rest will drift',
+  drawing: (n) => `Tractor: ${n} drawing in`,
+  // (said as a thing breaks loose: once a spill, as the prompt's note)
+  spilled: (what) => `${what} breaking loose: fly through it, or slow down and the tractor draws it in.`,
+  ore: 'Ore',
+  ice: 'Ice',
+  salvage: 'Salvage',
+  // a shot rock that's given all it will for now, said once a rock
+  spent: 'That rock’s given all it will for now.',
 };
 
 export const PLACE = {

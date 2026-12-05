@@ -1760,7 +1760,7 @@ None wasted on high (a link made twice); 2 → 4 on the Great Hall's low. Where 
 `outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.
 
 
-## Outside, round ten (`claude/hogwarts-outside-10`, `-b`, `-d`, `-e`, `-f`, 2026-12-05)
+## Outside, round ten (`claude/hogwarts-outside-10`, `-b`, `-d` … `-g`, 2026-12-05)
 
 ### The forest's lantern posts, and a broom under the forest's crowns
 
@@ -1798,3 +1798,20 @@ Looking over the moor towards the forest from [76, -546] was 1.81 M triangles on
 ![The owl and the bust as Meshy made them (its own previews)](outside10-owl-bust.webp)
 
 Two models made with Meshy from words for the rooms lane, which places them: a perched owl (`public/models/hogwarts/props/owl.glb`, 4,000 triangles, and `owl.lo.glb`, 1,400; 0.42 m tall, one model the owlery recolours per owl) and a white marble bust of an invented elderly scholar on a fluted pedestal (`public/models/hogwarts/props/bust.glb`, 6,000 triangles, and `bust.lo.glb`, 2,000; 1.75 m). They are listed in `world/heroes.js`, cut by `scripts/hogwarts-models.mjs` and credited in `public/games/credits.json`. Each is an original design; neither was remade. 30 credits each, from MESHY_API_KEY (101 → 41): this round's Meshy spend came to 150 in all.
+
+### The grounds' colours: the lake at night, the lawn by day, Hogsmeade's street
+
+From the owner's ask to improve the world's colours (the cast session's audit). The arrival's grade and the station are the cast session's, and are untouched.
+
+![High, before (left) and after (right): the lake under the castle at night, the castle across the water at night, the lawn, the lawn wide, Hogsmeade's street](outside10-colours-high.webp)
+
+![The same on mid](outside10-colours-mid.webp)
+
+- **The lake** (`world/lake.js`): the deep is now a dark green-blue rather than black, and at night it is lit at no less than the dark's own lift, so the boats do not float on a hole. The mirror gives a light back whole and in its own colour, so a lit window or a lantern is a warm streak down the water.
+- **The lawn by day** (`world/ground.js`): drier patches gone to straw and wetter, darker, bluer ones, by a noise some sixty metres across; the turf along a worn way trodden paler. A first pass swung the whole lawn olive, like a drought; the straw is now only an accent in the driest patches, and a castle's kept lawn is green again (the pair below, high then mid, the lawn, wide, and at dusk).
+
+![The lawn, before (left) and after (right): high (top three) and mid (bottom three), by day, wide and at dusk](outside10-lawn-pair.webp)
+- **The castle and the sky:** the castle's stone is a shade warmer, a sandstone-tinted grey (`castle/materials.js`). The day's sky is a deeper blue, and the zenith comes down nearer the horizon (`world/sky.js`). The haze is the clock's (`rules/clock.js`, shared with the arrival), so it is left as it was.
+- **Hogsmeade's street** (`hogsmeade/light.js`, `hogsmeade/materials.js`): the night is warmer low down (the horizon, the glow, the fog and the street's bounce light), the setts warmer and wet under the lamps, the slates a grey-brown, the plaster a touch less pale.
+
+The lawn and the street changed the most. The lake at night changed the least: a little greener and its lights a little stronger, but still a dark lake under a dark sky. On mid it has no mirror, so it shows no lights at all, and giving it one is a larger job. The draws and triangles are unchanged within the streaming's own swing (on high, the lawn 117–128 draws and 1.13–1.16 M triangles; the lake 113–120 and 0.78–0.98 M).
