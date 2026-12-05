@@ -32,12 +32,12 @@ Measured in headless Chromium, software GL, at about 3.4 frames a second (`evide
 - Parked at Projects 29.2 off: in 17 s by itself the station went 17.6 and the ship stayed with it to under 0.0001; a quarter year on (212 gone), the same.
 - H at Projects opens the Hangar (the pause menu’s page) in 0.18 s; with it open the map is frozen; shut, the ship is beside the station to under 0.0001.
 - The autopilot from Projects to Contact ended in 63 s, 27.5 off Contact, as it does with the stations held (63 s, 54 draw calls held, 53 going round).
-- Flown in by hand from ahead of Contact on its ring: at it in 10 s. From behind, the ship could not close here: the flight steps by the frame and the stations by the wall clock, and a frame took about a third of a second. On a device drawing at speed the ship closes at 3.3 against the station’s 1.
+- Flown in by hand from ahead of Contact on its ring: at it in 10 s. Docked by hand at Projects from 80 off, with the worlds’ clock held to the flight’s (the flight steps by at most 0.05 s a frame, so at the frames drawn here the ship flew a fraction of its speed against the stations on the wall clock): 16.1 s flown from outside, 11.0 from ahead and 22.3 from behind, against 15.0 from each held; let go, the ship stays beside it. On a device under 20 frames a second a chase from behind is harder than that.
 - The flat map a quarter year apart: all six stations’ dots turned; a ship saved beside Projects 1.7 px from its dot, then 1.8 px.
 - A station cannot be landed at on foot; nothing changed there.
 - A ship parked on the sun’s side of a station stays out of its heat all year, about 13 clear of its hot edge (`worldCarry.test.js`, `worldRings.test.js`).
 
-Not looked at in a browser: the mini-map on the home page (the flat map’s own component), the guide’s tour (a run of trips, each of which now ends), and docking on a slow device from behind.
+The mini-map on the home page shows the fandoms alone and no station, so the stations’ going round is not seen there. The guide’s universe tour passes and flies to no station; the player tour’s stop 8 fails on `main` from before the stations.
 
 ## Revisit when
 

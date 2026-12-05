@@ -89,7 +89,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 export async function buildVenue({ detail = 'high' } = {}) {
   const low = detail === 'low';
   const fxScale = low ? 0.35 : detail === 'mid' ? 0.65 : 1;
-  const kit = createKit();
+  const kit = createKit({ bead: low ? 0 : 1 });
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x12061a, 0.006);
   const movers = [];

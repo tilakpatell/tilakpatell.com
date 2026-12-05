@@ -43,10 +43,11 @@ export function createJumpDoor(parent, now = () => performance.now()) {
     get age() {
       return ((pausedAt ?? now()) - firedAt) / 1000;
     },
+    // (on past the mouth the ship sinks into the goo: jumpFlight.js)
     pose(age) {
       const at = Math.min(JUMP_FLIGHT, age);
       door.update(at - door.age);
-      return jumpShipAt(path, at);
+      return jumpShipAt(path, age);
     },
     clear() {
       door?.clear();
