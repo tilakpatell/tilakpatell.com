@@ -16,7 +16,7 @@
 .big-screen {
   width: 100%;
   max-width: 30rem;
-  max-height: min(92svh, 100svh - var(--nav-h)); /* (the bar it was asked from stays in sight) */
+  max-height: min(92svh, 100svh - var(--nav-top, 0px) - var(--nav-h)); /* (the bar it was asked from stays in sight) */
   overflow-y: auto;
   overscroll-behavior: contain;
   border-bottom: 0;

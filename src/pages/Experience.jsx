@@ -59,7 +59,7 @@ function CurrentRole({ role, onCrawl }) {
   return (
     <section id={role.id} data-theme-section={role.id} className="exp-hero relative z-10 scroll-mt-24" data-dim={dimmed(track, role) || undefined} aria-labelledby={`${role.id}-title`}>
       <div className="exp-hero-bg" aria-hidden="true" />
-      <div className="shell relative pb-14 pt-[calc(var(--nav-h)+32px)] md:pb-20 md:pt-[calc(var(--nav-h)+52px)]">
+      <div className="shell relative pb-14 pt-[calc(var(--nav-top,0px)+var(--nav-h)+32px)] md:pb-20 md:pt-[calc(var(--nav-top,0px)+var(--nav-h)+52px)]">
         <div className="relative">
           <Waypoint top="0.6rem" />
           <p className="eyebrow hero-in text-center">
@@ -130,7 +130,7 @@ function Chapter({ role, episode, last }) {
       <div className="shell relative pt-16 md:pt-24">
         <RoleBanner role={role.id} className="mb-10 md:mb-14" />
         <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
-          <div className="relative lg:sticky lg:top-[calc(var(--nav-h)+32px)] lg:self-start">
+          <div className="relative lg:sticky lg:top-[calc(var(--nav-top,0px)+var(--nav-h)+32px)] lg:self-start">
             <Waypoint top="0.45rem" />
             <p className="eyebrow">
               Episode {ROMAN[episode - 1]} · {role.sector}
