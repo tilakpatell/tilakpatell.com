@@ -101,13 +101,15 @@ try {
         const H = window.__HOGWARTS__;
         H.time(11);
         const { figure } = await import('/src/components/hogwarts/cast/figures.js');
-        const { makeProp } = await import('/src/components/hogwarts/play/props.js');
         const g = (x, z) => H.world.grounds.groundAt(x, z);
         const y = g(190, -20) + 1.2;
-        const broom = makeProp('broom', { rt: window.__RUNTIME__ });
+        // (the world's own broom, the one you ride, cloned: play/broom.js's)
+        const broom = H.world.scene.getObjectByName('hogwarts-broom').clone(true);
+        broom.visible = true;
+        broom.position.set(0, 0, 0.3);
+        broom.rotation.set(0, 0, 0);
         // (a group as the broom's own is, so the script needs no three of its own)
         const rideGroup = new broom.constructor();
-        broom.position.z = 0.3;
         rideGroup.add(broom);
         rideGroup.position.set(190, y, -20);
         rideGroup.rotation.y = Math.PI / 2;
