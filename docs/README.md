@@ -1,6 +1,6 @@
 # The docs
 
-What each folder under `docs/` holds, sorted by what you would come for, and where to start for a question. Every session reads the same pages, so a page is short, says where its numbers come from, and points at the code rather than copying it. A doc that stops being true is fixed or removed; the code and the commit messages are the record.
+What each folder under `docs/` holds, sorted by what you would come for, and where to start for a question. Every session reads the same pages, so a page is short, fits one read (`DOCUMENTING.md`, “A page fits one read”), says where its numbers come from, and points at the code rather than copying it. A doc that stops being true is fixed or removed; the code and the commit messages are the record.
 
 ## The rules: read these first
 
@@ -15,7 +15,8 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 
 | where | what it holds | open it when |
 | --- | --- | --- |
-| `architecture.md` | the site’s pieces, a short entry each, grouped by area and in path order, shared by every session (edit only your area) | you need to know how a part of the site fits together |
+| `architecture.md` | the map’s index: its six parts, what each maps and where its open work is | you need to know how a part of the site fits together, and which part it is in |
+| `architecture/` | the map itself, in six parts (`shell`, `universe`, `galaxy`, `worlds`, `runtime`, `shared`): the site’s pieces, a short entry each, grouped by area and in path order, shared by every session (edit only your part) | the index has named the part |
 | `stack/` | one page per library, engine or framework, and an index of every package with the files that import it | you are about to use, upgrade or question a dependency |
 | `asset-manifest.md` | the format of the manifest a world streams its assets from | you add an asset a world streams, or change the loader |
 | `assets/` | where third-party asset kits come from, and their licence | you add a model or texture someone else made |
@@ -28,12 +29,13 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 | `superpowers/specs/` | designs, one per feature or lane, dated | you start on a feature and need the why and the shape |
 | `research/` | dated notes on techniques, other sites and audits | a design cites one, or you are about to research the same thing |
 | `superpowers/evidence/` | the numbers behind a lane’s claims, a folder a lane, each with a README; data and text only, the screenshots are remade by the scripts | you want the numbers behind a hand-off’s claims |
+| `superpowers/landed/` | what has landed in an area, a record a hand-off (`universe`, `worlds`, `galaxy`, `runtime`, `invincible-world`): an entry a change, the newest at the end, searched rather than read whole | you want to know whether something was done, how, and what it measured |
 
 ## What is open: the work in hand
 
 | where | what it holds | open it when |
 | --- | --- | --- |
-| `superpowers/HANDOFF-*.md` | the hand-offs (their shape is `superpowers/HANDOFF-_template.md`), five for the areas (`battlefront`, `galaxy`, `universe`, `worlds`, `runtime`) and three for lanes (`engine-floor`, `invincible-world`, `the-road`): what landed, what is left, the owner’s rules | you continue work in an area |
+| `superpowers/HANDOFF-*.md` | the hand-offs (their shape is `superpowers/HANDOFF-_template.md`), five for the areas (`battlefront`, `galaxy`, `universe`, `worlds`, `runtime`) and three for lanes (`engine-floor`, `invincible-world`, `the-road`): what is left, the checks, the owner’s rules; what landed is in the area’s record under `superpowers/landed/` | you continue work in an area |
 | `superpowers/plans/` | the task-by-task plans still being carried out; a plan goes once its work is merged | you are carrying one out |
 | `autopilot/` | the self-improvement loop’s readme, backlog and budget | you run or review the autopilot |
 
@@ -46,23 +48,25 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 
 ## How the docs are sorted
 
-- **Two kinds of page.** A *living* page (the rules, the map, a stack page, a hand-off, an index) has a fixed path and is kept true: the pull request that makes it untrue fixes it. A *dated* page (a decision, a design, a plan, a research note, an evidence folder) is named `YYYY-MM-DD-<slug>.md` for the day it was written and is never rewritten; a change of mind is a new one that links the old.
-- **The map in path order.** `architecture.md` groups the parts by area (the shell and the classic pages, the front door, the universe map, the galaxy, Battlefront, the worlds, what every part shares); in each group the entries stand in the order of their paths, so a new entry goes where its folder sorts. Battlefront’s group keeps the order it was written in.
+- **Three kinds of page.** A *living* page (the rules, the map, a stack page, a hand-off, an index) has a fixed path, is kept true, and is read whole: the pull request that makes it untrue fixes it, and it stays within one read. A *dated* page (a decision, a design, a plan, a research note, an evidence folder) is named `YYYY-MM-DD-<slug>.md` for the day it was written and is never rewritten; a change of mind is a new one that links the old. A *record* (`superpowers/landed/<area>.md`) is added to at its end and never rewritten, and is searched, not read whole.
+- **The map in parts, each in path order.** `architecture.md` is the index of six parts under `architecture/`, each a file read in one go. A part groups its entries by area (`###` headings); in each group the entries stand in the order of their paths, so a new entry goes where its folder sorts. Battlefront’s group keeps the order it was written in.
+- **Open work apart from what landed.** A hand-off holds what is open in its area, its checks and the owner’s rules, and is read whole at the start of work there; what landed goes to the area’s record.
 - **Indexes oldest first.** The decisions’ index is by date, oldest at the top; a new entry is the last row.
 - **New things get their row.** A new file or folder straight under `docs/` gets its row on this page, in the section it belongs to.
 
-`scripts/docs-tree.mjs` holds all four (`node scripts/docs-check.mjs --tree`), in CI and before the deploy. Battlefront is left out of all of it (`DOCUMENTING.md`, “What is left out”).
+`scripts/docs-tree.mjs` holds these (`node scripts/docs-check.mjs --tree`), with the measure’s `doc-size` for the one read, in CI and before the deploy. Battlefront is left out of all of it (`DOCUMENTING.md`, “What is left out”).
 
 ## Where to start
 
-- **Starting a session?** `SESSION.md`, then the rows below for your part.
+- **Starting a session?** `SESSION.md`, then `architecture.md` for your part’s file, then its hand-off.
 - **Changed something?** `DOCUMENTING.md` says which page it writes; `node scripts/docs-check.mjs` says whether you did.
 - **A library?** `stack/`: its page says how the site holds it, and `stack/README.md` lists every package.
 - **Why is it like this?** `decisions/`, then the spec the entry links.
 - **A feature?** Its spec in `superpowers/specs/`, then the area’s hand-off.
 - **What is left in an area?** The “Left” section of its hand-off, and `autopilot/backlog.md`.
+- **Was it done already?** Search the area’s record: `grep -n '<a file or a name>' docs/superpowers/landed/*.md`.
 - **What may import what?** `health/RULES.md`; `node scripts/health.mjs` measures it.
-- **The site’s pieces?** `architecture.md`.
+- **The site’s pieces?** `architecture.md`, the index, then the part it names; or search them all for a path, `grep -rn '<a path>' docs/architecture/`.
 
 ## What is not here
 

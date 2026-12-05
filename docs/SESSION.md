@@ -19,7 +19,7 @@ npm ci                                     # also puts the git hook in place (th
 ## 2. Orient, before any code
 
 1. `docs/README.md`: the map of the docs.
-2. The part you will change: its entry in `docs/architecture.md`, then its hand-off (`docs/superpowers/HANDOFF-*.md`), then the design the entry links.
+2. The part you will change: `docs/architecture.md` names its part of the map (`docs/architecture/<part>.md`, read whole); then its hand-off (`docs/superpowers/HANDOFF-*.md`, read whole); then the design the entry links. Whether something was done already is a search of the area’s record (`docs/superpowers/landed/<area>.md`), not a read.
 3. `docs/health/RULES.md`: what may import what, sizes, tests, the UI.
 4. `git log --oneline -15 origin/main`, and the open pull requests with the files each one changes. Those files are another session’s: leave them alone unless the pull request is yours.
 
@@ -38,10 +38,10 @@ Every change leaves its page, in the same pull request as the code. `docs/DOCUME
 
 | the change | the page |
 | --- | --- |
-| how a part works, where it lives, a save, a dev hook, a check | its entry in `docs/architecture.md` |
+| how a part works, where it lives, a save, a dev hook, a check | its entry in its part of the map, `docs/architecture/<part>.md` |
 | a new folder under `src/` | a new entry there (the measure fails without one) |
 | a choice between ways | a new entry in `docs/decisions/` |
-| work finished, or left unfinished, in an area | the area’s hand-off: “Landed” and “Left” |
+| work finished, or left unfinished, in an area | the area’s hand-off (“Left”) and its record (`docs/superpowers/landed/<area>.md`) |
 | a dependency added, upgraded or dropped | its page in `docs/stack/` |
 | a rule every session must keep | `docs/health/RULES.md` |
 

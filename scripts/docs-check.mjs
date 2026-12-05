@@ -90,7 +90,7 @@ export const advice = (v) => [
   ...v.code.slice(0, 8).map((f) => `  ${f}`),
   '',
   'Write the change down in the page docs/DOCUMENTING.md names for it (most',
-  'often the part’s entry in docs/architecture.md, or its hand-off), and',
+  'often the part’s entry under docs/architecture/, or its hand-off), and',
   'commit it with the code. When no page describes what changed, say so in',
   'one line of a commit message (or, for CI, the pull request’s body):',
   '',

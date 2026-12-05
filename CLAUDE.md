@@ -13,6 +13,19 @@ These steps are not advice. They bind every session in this repository: Claude C
 3. **Write it down.** A change to how the site works changes its page in the same commits: `docs/DOCUMENTING.md` says which page, and the shape it keeps. When no page describes what changed, a commit says `Docs: none, <why>`. Battlefront (`bf2-web`’s engine and the 2017 game’s data) is left out: its changes need no page.
 4. **Check**, then **open a pull request** to `main`, and **merge it** with a merge commit once every check is green: `docs/SESSION.md`, steps 5 to 7. Nothing is pushed to `main`.
 
+## Where to look
+
+| you want | read |
+| --- | --- |
+| how a part works, found by its folder | `docs/architecture.md`, then the part it names under `docs/architecture/`; or `grep -rn '<path>' docs/architecture/` |
+| what is open in an area, its checks, the owner’s rules | its hand-off, `docs/superpowers/HANDOFF-<area>.md` |
+| whether something was done, and what it measured | the area’s record, `docs/superpowers/landed/<area>.md`: search it, it is not read whole |
+| why it is so | `docs/decisions/README.md`, oldest first |
+| a library | its page, `docs/stack/<library>.md` |
+| anything else under `docs/` | `docs/README.md` |
+
+Every living page fits in one read; a part, a hand-off or a rule page that outgrows it is split (`docs/DOCUMENTING.md`).
+
 ## What holds it
 
 The same docs gate (`scripts/docs-check.mjs`) runs at each of these, so a step skipped is caught at the next:

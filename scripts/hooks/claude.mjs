@@ -33,7 +33,7 @@ export function brief({ branch = '', behind = 0, dirty = 0, hooks = '' } = {}) {
   return [
     'tilakpatell.com: these steps are mandatory for every session (docs/SESSION.md).',
     ...where,
-    '1. Start from today’s main, on your own branch. Read docs/README.md, then your part’s entry in docs/architecture.md and its hand-off.',
+    '1. Start from today’s main, on your own branch. Read docs/README.md, then your part of the map (docs/architecture.md names it) and its hand-off. What landed is searched for in docs/superpowers/landed/, not read whole.',
     '2. A change leaves its page in the same commits (docs/DOCUMENTING.md says which), or a commit says “Docs: none, <why>”. A push without either is refused.',
     '3. Before the push: npm run lint, npm test, npm run build, node scripts/health.mjs --check --skip build, node scripts/docs-check.mjs.',
     '4. Open a pull request to main, wait for every check (CI, AI, Docs, Worlds), merge with a merge commit. Never push to main, never merge red.',

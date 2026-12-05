@@ -2,10 +2,11 @@
 // (docs/DOCUMENTING.md, “What holds this”). Where docs-check.mjs asks of a
 // change “did a page change with the code?”, this asks of the whole tree
 // “is every page where and how it should be?”: the entry files point at the
-// rule pages, the map of the docs names everything under docs/, every
-// decision has its four sections and its row in a dated index, the
-// architecture map is grouped and in path order, and the measure’s two docs
-// numbers (doc-map, doc-paths) are within their budgets.
+// rule pages and say the same, the map of the docs names everything under
+// docs/, every decision has its four sections and its row in a dated index,
+// the architecture map’s index links each of its parts and each part is
+// grouped and in path order, and the measure’s three docs numbers (doc-map,
+// doc-paths, doc-size) are within their budgets.
 //
 // Battlefront is left out (./docs-scope.mjs): its decisions are held to no
 // shape and need no row, and its group in the architecture map keeps the
@@ -22,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { makeContext } from './health/context.mjs';
 import docMap from './health/doc-map.mjs';
 import docPaths from './health/doc-paths.mjs';
+import docSize from './health/doc-size.mjs';
 import { BATTLEFRONT_GROUP, isBattlefront } from './docs-scope.mjs';
 
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -30,6 +32,8 @@ export const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const POINTS = ['docs/README.md', 'docs/SESSION.md', 'docs/DOCUMENTING.md', 'docs/health/RULES.md', '.claude/skills/autopilot/SKILL.md'];
 export const COMMANDS = ['npm run lint', 'npm test', 'npm run build', 'node scripts/health.mjs --check --skip build', 'node scripts/docs-check.mjs'];
 export const ENTRY_FILES = ['AGENTS.md', 'CLAUDE.md'];
+// the one line in which the entry files differ: the reader each is for
+const READER = /^This file is read by .*$/m;
 
 export const DECISION_SECTIONS = ['## Context', '## Decision', '## Consequences', '## Revisit when'];
 // decisions written before the shape was checked, on other headings. The
@@ -42,7 +46,10 @@ export const AS_THEY_ARE = [
 ];
 export const HANDOFF_SECTIONS = ['## The designs', '## Landed', '## Left', '## Checks', '## The owner’s rules'];
 
-// the architecture map’s list of parts, and the heading after it
+// the architecture map: an index, and its parts in a folder beside it, each
+// with its list of entries under PARTS_HEADING
+export const MAP_INDEX = 'docs/architecture.md';
+export const MAP_PARTS = 'docs/architecture';
 export const PARTS_HEADING = '## Where things live';
 
 const headings = (markdown) => markdown.split('\n').filter((l) => l.startsWith('## ')).map((l) => l.trim());
@@ -123,6 +130,8 @@ export async function problems(root = ROOT, { asTheyAre = AS_THEY_ARE } = {}) {
     if (md == null) { add('entry-files', file, 'missing'); continue; }
     for (const p of [...POINTS, ...COMMANDS]) if (!md.includes(p)) add('entry-files', file, `does not name ${p}`);
   }
+  const bodies = ENTRY_FILES.map((f) => read(f)?.replace(READER, ''));
+  if (bodies.every((b) => b != null) && new Set(bodies).size > 1) add('entry-files', ENTRY_FILES.join(' and '), 'say different things: but for the line that names its reader, each is the other’s copy');
   const session = read('docs/SESSION.md');
   for (const c of COMMANDS) if (!session?.includes(c)) add('entry-files', 'docs/SESSION.md', `does not list ${c}`);
 
@@ -157,13 +166,22 @@ export async function problems(root = ROOT, { asTheyAre = AS_THEY_ARE } = {}) {
   const missing = template == null ? 'the file' : inOrder(template, HANDOFF_SECTIONS);
   if (missing) add('handoff-template', 'docs/superpowers/HANDOFF-_template.md', `has no “${missing}”`);
 
-  // the architecture map: grouped, each group in path order
-  const arch = read('docs/architecture.md');
-  if (arch != null) out.push(...architectureProblems(arch, 'docs/architecture.md'));
+  // the architecture map: an index that links every part and holds no
+  // entries itself; each part grouped, each group in path order
+  const mapIndex = read(MAP_INDEX);
+  const partFiles = existsSync(join(root, MAP_PARTS)) ? readdirSync(join(root, MAP_PARTS)).filter((f) => f.endsWith('.md')).sort() : [];
+  if (mapIndex != null) {
+    for (const f of partFiles) if (!mapIndex.includes(`](architecture/${f})`)) add('architecture-index', MAP_INDEX, `does not link its part architecture/${f}`);
+    if (mapIndex.includes(PARTS_HEADING) || /^- `/m.test(mapIndex)) add('architecture-index', MAP_INDEX, `holds entries: an entry goes in its part, under ${MAP_PARTS}/`);
+  }
+  for (const f of partFiles) {
+    const md = read(`${MAP_PARTS}/${f}`);
+    if (md.includes(PARTS_HEADING)) out.push(...architectureProblems(md, `${MAP_PARTS}/${f}`));
+  }
 
-  // the measure’s two docs numbers, against their budgets
+  // the measure’s three docs numbers, against their budgets
   const ctx = await makeContext(root, { dirs: [] });
-  for (const run of [docMap, docPaths]) {
+  for (const run of [docMap, docPaths, docSize]) {
     const m = await run(ctx);
     const b = budgetOf(root, m.id);
     if (typeof b === 'number' && m.value > b) add(m.id, m.detail[0]?.file ?? 'docs/', `${m.value} ${m.unit} over a budget of ${b} (${m.label}): ${m.detail.slice(0, 4).map((d) => d.note ?? d.file).join('; ')}`);

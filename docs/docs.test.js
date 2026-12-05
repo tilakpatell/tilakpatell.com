@@ -18,14 +18,15 @@ function tree(changes = {}) {
   const files = {
     'AGENTS.md': entry,
     'CLAUDE.md': entry,
-    'docs/README.md': '`SESSION.md` `architecture.md` `decisions/` `superpowers/` `health/`',
+    'docs/README.md': '`SESSION.md` `architecture.md` `architecture/` `decisions/` `superpowers/` `health/`',
     'docs/SESSION.md': COMMANDS.join('\n'),
-    'docs/architecture.md': '# A\n\n## Where things live\n\n### Pages\n\n- `src/a/` — a.\n- `src/b/` — b.\n\n### Battlefront\n\n- Hoth on the engine.\n- `src/lib/bf2017/z/` — z.\n- `src/components/battlefront/c/` — c.\n\n## Next\n',
+    'docs/architecture.md': '# A\n\n| [Pages](architecture/pages.md) | the pages |\n',
+    'docs/architecture/pages.md': '# A\n\n## Where things live\n\n### Pages\n\n- `src/a/` — a.\n- `src/b/` — b.\n\n### Battlefront\n\n- Hoth on the engine.\n- `src/lib/bf2017/z/` — z.\n- `src/components/battlefront/c/` — c.\n\n## Next\n',
     'docs/decisions/README.md': '| 2026-01-01 | [One](2026-01-01-one.md): x |\n| 2026-01-02 | [Two](2026-01-02-two.md): y |\n',
     'docs/decisions/2026-01-01-one.md': '# One\n\n## Context\n\n## Decision\n\n## Consequences\n\n## Revisit when\n',
     'docs/decisions/2026-01-02-two.md': '# Two\n\n## Context\n\n## Decision\n\n## Consequences\n\n## Revisit when\n',
     'docs/superpowers/HANDOFF-_template.md': '## The designs\n## Landed\n## Left\n## Checks\n## The owner’s rules\n',
-    'docs/health/budgets.json': '{ "doc-map": 0, "doc-paths": 0 }',
+    'docs/health/budgets.json': '{ "doc-map": 0, "doc-paths": 0, "doc-size": 0 }',
     'src/a/x.js': '',
     'src/b/x.js': '',
     ...changes,
@@ -57,6 +58,12 @@ describe('the rules, each on a tree made for it', () => {
     expect(await checks({ 'CLAUDE.md': null })).toContain('entry-files');
   });
 
+  it('the two entry files say the same, but for the line that names the reader', async () => {
+    const entry = `${POINTS.join('\n')}\n${COMMANDS.join('\n')}\n`;
+    expect(await checks({ 'AGENTS.md': `This file is read by every agent.\n${entry}`, 'CLAUDE.md': `This file is read by Claude Code.\n${entry}` })).toEqual([]);
+    expect(await checks({ 'CLAUDE.md': `${entry}One more row.\n` })).toEqual(['entry-files']);
+  });
+
   it('the map of the docs must name what stands under docs/', async () => {
     expect(await checks({ 'docs/new.md': 'x' })).toEqual(['docs-map']);
   });
@@ -67,11 +74,23 @@ describe('the rules, each on a tree made for it', () => {
     expect(await checks({ 'docs/decisions/README.md': '| 2026-01-02 | [Two](2026-01-02-two.md): y |\n| 2026-01-01 | [One](2026-01-01-one.md): x |\n' })).toEqual(['decision-index']);
   });
 
-  it('the architecture map is grouped, each group in path order', async () => {
+  it('each part of the architecture map is grouped, each group in path order', async () => {
     const swap = '# A\n\n## Where things live\n\n### Pages\n\n- `src/b/` — b.\n- `src/a/` — a.\n\n## Next\n';
-    expect(await checks({ 'docs/architecture.md': swap })).toEqual(['architecture-order']);
+    expect(await checks({ 'docs/architecture/pages.md': swap })).toEqual(['architecture-order']);
     const loose = '# A\n\n## Where things live\n\n- `src/a/` — a.\n- `src/b/` — b.\n\n## Next\n';
-    expect(await checks({ 'docs/architecture.md': loose })).toEqual(['architecture-order', 'architecture-order']);
+    expect(await checks({ 'docs/architecture/pages.md': loose })).toEqual(['architecture-order', 'architecture-order']);
+    expect(await checks({ 'docs/architecture/prose.md': '# B\n\n## The runtime\n\nNo list.\n', 'docs/architecture.md': '[P](architecture/pages.md) [R](architecture/prose.md)' })).toEqual([]);
+  });
+
+  it('the map’s index links every part, and holds no entries of its own', async () => {
+    expect(await checks({ 'docs/architecture/more.md': '# More\n' })).toEqual(['architecture-index']);
+    expect(await checks({ 'docs/architecture.md': '[P](architecture/pages.md)\n\n- `src/a/` — a.\n' })).toEqual(['architecture-index']);
+  });
+
+  it('a living page fits one read, a record of what landed need not', async () => {
+    const long = 'x'.repeat(60_001);
+    expect(await checks({ 'docs/SESSION.md': `${COMMANDS.join('\n')}\n${long}` })).toEqual(['doc-size']);
+    expect(await checks({ 'docs/superpowers/landed/pages.md': long, 'docs/superpowers/specs/2026-01-01-long-design.md': long })).toEqual([]);
   });
 
   it('a folder of src with no entry is doc-map’s, a path that is gone doc-paths’', async () => {
@@ -82,7 +101,7 @@ describe('the rules, each on a tree made for it', () => {
   it('Battlefront is left out: its decisions, its pages, its group’s order, its folders', async () => {
     expect(await own(tree({
       'docs/decisions/2026-01-03-bf2-cache.md': '# No sections, no row',
-      'docs/superpowers/HANDOFF-battlefront.md': '`src/gone.js`',
+      'docs/superpowers/HANDOFF-battlefront.md': `\`src/gone.js\` ${'x'.repeat(60_001)}`,
       'src/components/battlefront/engine.js': '',
       'src/lib/bf2017/x.js': '',
     }))).toEqual([]);
