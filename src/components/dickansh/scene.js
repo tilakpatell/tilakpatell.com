@@ -97,7 +97,7 @@ export async function create(canvas, ctx) {
   const island = { name: 'island', group: uni.ground, plan: worldPlan(count), fill: 0.1 };
   // the stations under the rim, each walked in its own metres (the hall, the
   // walk's own, is null) and reached by its stair from the island (./routes.js)
-  const floors = { island, talkies: null, towels: { name: 'towels', group: uni.area('towels'), plan: PLANS.towels, fill: 0.5 }, net: { name: 'net', group: uni.area('net'), plan: PLANS.net, fill: 0.5 } };
+  const floors = { island, talkies: null, towels: { name: 'towels', group: uni.area('towels'), plan: PLANS.towels, fill: 0.3 }, net: { name: 'net', group: uni.area('net'), plan: PLANS.net, fill: 0.3 } };
   let near = -1; // the exhibit walked up to
   const composer = new EffectComposer(renderer);
   const pass = new RenderPass(gate.scene, camera);
