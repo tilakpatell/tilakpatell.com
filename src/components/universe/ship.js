@@ -66,6 +66,7 @@ import { NOSE, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate,
 import { byId } from './universes';
 import { sunFor } from './lighting';
 import { springStep } from '../../lib/spring';
+import { STEP, assistOf, coastOf, easeRate, slide, slideOff, stepsFor, stopOf } from './handling';
 
 // (the speeds as they were till October 2026, cruise 5.5, boost 20 and the
 // pulse drive 420, got there in under a second and felt far too fast for a
@@ -466,9 +467,30 @@ export function holdReach(s, { ramp = 2, solids = SOLIDS, space = SPACE, dt = 1 
 // { type: 'edge' } (at the edge, the ceiling or the floor).
 // `solids` is what it can bump into (everything on the map, unless a test
 // says otherwise); `space`, where it flies (SPACE, unless it's another map's).
+// (A frame longer than the runtime's cap, 0.05 s, is flown as that many
+// steps, up to handling.js's STEP.most: a slow device's ship keeps the wall
+// clock, as the worlds and the stations do.)
 export function step(s, input, dt, solids = SOLIDS, space = SPACE) {
-  dt = clamp(dt, 0, 0.05);
+  const n = stepsFor(dt);
+  if (n === 1) return stepOnce(s, input, clamp(dt, 0, STEP.each), solids, space);
+  const each = Math.min(dt, STEP.most) / n;
+  let out = stepOnce(s, input, each, solids, space);
+  // (and how far its nose came round over them all, `spun`, as its rates had it: controls.js's pointStep takes it off a drag's aim)
+  const spun = { yaw: out.ship.rate * each, pitch: out.ship.tipRate * each };
+  for (let i = 1; i < n; i++) {
+    const next = stepOnce(out.ship, input, each, solids, space);
+    out = { ship: next.ship, events: out.events.concat(next.events) };
+    spun.yaw += next.ship.rate * each;
+    spun.pitch += next.ship.tipRate * each;
+  }
+  out.ship.spun = spun;
+  return out;
+}
+function stepOnce(s, input, dt, solids, space) {
   const events = [];
+  // (the flight assist, handling.js: all of it unless the input says)
+  const assist = assistOf(input);
+  const stop = stopOf(input, assist);
   const throttle = clamp(input.throttle || 0, -1, 1);
   const turn = clamp(input.turn || 0, -1, 1);
   const climb = clamp(input.climb || 0, -1, 1);
@@ -529,7 +551,7 @@ export function step(s, input, dt, solids = SOLIDS, space = SPACE) {
     const past = Math.max(1, s.speed / pulse) ** 2;
     const closing = dt > 0 ? Math.max(0, limit - next) / dt : 0;
     const drive = over > 0 || want >= next ? Math.min(SHIP.drop * past, over * SHIP.settle * past + 20) + closing : 0;
-    const own = want >= next ? 0 : (throttle === 0 ? space.coastAt(s.x, s.y, s.z, open) : space.brakeAt(s.x, s.y, s.z, open)) * odK;
+    const own = want >= next ? 0 : (throttle === 0 ? space.coastAt(s.x, s.y, s.z, open) * coastOf(assist) : space.brakeAt(s.x, s.y, s.z, open)) * odK;
     accel = Math.max(drive, own);
   }
   const speed = s.speed + clamp(target - s.speed, -accel * dt, accel * dt);
@@ -540,7 +562,7 @@ export function step(s, input, dt, solids = SOLIDS, space = SPACE) {
   // shorter way round (less the nearer straight up or down the nose is,
   // where upright means nothing)
   const agile = turnAt(speed);
-  const ease = (from, to, k) => from + (to - from) * (1 - Math.exp(-k * dt));
+  const ease = (from, to, k) => easeRate(from, to, k, stop, dt); // (braked coming to rest, with the assist)
   const pitch0 = s.pitch || 0;
   const bank0 = s.bank || 0;
   const rate = ease(s.rate || 0, -turn * SHIP.turn * turnK * agile, SHIP.yawEase * Math.sqrt(turnK));
@@ -611,10 +633,13 @@ export function step(s, input, dt, solids = SOLIDS, space = SPACE) {
   const push = SHIP.lift * (room < 0 ? 1 + 3 * open : 1) * dt; // (quicker easing back in from past the ceiling where the drive's open; a parking nudge is a nudge)
   let lift = lift0 + clamp(back - lift0, -push, push);
 
-  let x = s.x + f[0] * speed * dt;
-  let y = s.y + (f[1] * speed + lift) * dt;
-  let z = s.z + f[2] * speed * dt;
-  let v = speed;
+  // (the way it's going: along the nose, and with less of the assist a slide across it, handling.js)
+  const slip = [0, 0, 0];
+  const along = slide(s.slip, f0, f, speed, assist, dt, slip);
+  let x = s.x + (f[0] * along + slip[0]) * dt;
+  let y = s.y + (f[1] * along + lift + slip[1]) * dt;
+  let z = s.z + (f[2] * along + slip[2]) * dt;
+  let v = along;
   const r = Math.hypot(x - ox, ball ? y - oy : 0, z - oz);
   const ceil = roof ? roof(x, z) : Infinity;
   // (out in the Expanse, the Rick and Morty pocket's edge is a wall, a ball: how far this frame lands from its middle)
@@ -657,7 +682,8 @@ export function step(s, input, dt, solids = SOLIDS, space = SPACE) {
     y = p.at[1] + ny * min;
     z = p.at[2] + nz * min;
     const ahead = f[0] * nx + f[1] * ny + f[2] * nz; // < 0: the nose is into it
-    const into = -(ahead * v + ny * lift); // speed toward the planet
+    const fwd = -(ahead * v + ny * lift); // speed toward the planet, along the nose
+    const into = fwd + Math.max(0, -(slip[0] * nx + slip[1] * ny + slip[2] * nz)); // (and sliding into it)
     if (p.swallow) {
       // the black hole: nothing bounces off it. Touching it at any speed
       // is the fall (the scene takes it from here)
@@ -670,8 +696,9 @@ export function step(s, input, dt, solids = SOLIDS, space = SPACE) {
       else events.push({ type: 'bump', id: p.id, hard: into > SHIP.crash * 0.55, speed: into, force: into * SHIP.mass, at: [x, y, z], normal: [nx, ny, nz] });
       // a little bounce back: what it had toward the planet, the other way
       // and smaller (what's left of the ship's speed that it can still fly)
-      v += 1.3 * into * ahead;
+      if (fwd > 0) v += 1.3 * fwd * ahead;
       if (lift * ny < 0) lift = 0;
+      slideOff(slip, [nx, ny, nz]);
     }
   }
 
@@ -682,8 +709,8 @@ export function step(s, input, dt, solids = SOLIDS, space = SPACE) {
   // (on a spring, lib/spring.js: a little past and back, as a weight would;
   // LEAN's k and c give the old ease's pace, 1/6 s, with ζ about 0.6)
   const [lean, leanV] = springStep(s.lean || 0, s.leanV || 0, steer * (0.25 + 0.45 * clamp(Math.abs(v) / SHIP.cruise, 0, 1)), LEAN.k, LEAN.c, dt);
-  const vy = f[1] * v + lift;
-  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge }, events };
+  const vy = f[1] * v + lift + slip[1];
+  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge, slip }, events };
 }
 
 // The universe the ship is at, if any. Once at one, it stays at it until
@@ -767,6 +794,7 @@ function stickToward(s, dir) {
     turn: clamp(-yaw * 2.5 + (s.rate || 0) * 0.1, -1, 1),
     climb: clamp(tip * 2.5 - (s.tipRate || 0) * 0.1, -1, 1),
     roll: clamp(-(s.bank || 0) * 1.5 * Math.cos(s.pitch || 0), -1, 1),
+    stop: 0, // (its own easing, unbraked: what it was tuned on, handling.js)
   };
 }
 

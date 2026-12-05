@@ -150,4 +150,26 @@ describe('a held cut on slow frames', () => {
       arrival.dispose();
     }
   });
+  it('holds the hall’s cut while the hall is still coming, to its own wait and no further', async () => {
+    // (the room host fetches and builds the hall at its cut: never, here; until it is in there is nothing to see)
+    const memory = { programs: 0 };
+    let now = 0;
+    const rt = { gfx: { renderer: { info: { memory } } } };
+    const rooms = { enter: () => new Promise(() => {}), leave: () => {}, step: () => {} };
+    const arrival = createArrival({ rt, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), rooms, tier: 'low', clock: () => now });
+    try {
+      arrival.start('hall');
+      let frames = 0;
+      while (arrival.info().since === 0 && frames < 100) {
+        now += 1000;
+        arrival.step(0.25);
+        frames += 1;
+      }
+      // (a second a frame: held well past the hall's 4 s cap, and let go at its 10 s wait)
+      expect(frames).toBeGreaterThanOrEqual(9);
+      expect(frames).toBeLessThanOrEqual(12);
+    } finally {
+      arrival.dispose();
+    }
+  });
 });
