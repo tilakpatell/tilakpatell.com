@@ -283,6 +283,23 @@ export const HOLD = {
   dockWaived: 'Docking fee waived: you’re short of credits',
 };
 
+// loose cargo gathered with the ship (cargo/): the gauge on the flight HUD, and what breaks loose
+export const CARGO = {
+  label: 'Hold',
+  took: (name, n) => `+${n} ${name.toLowerCase()}`,
+  near: (left) => `Room for ${left} more`,
+  full: 'Hold full',
+  fullLeft: 'Hold full: the rest will drift',
+  drawing: (n) => `Tractor: ${n} drawing in`,
+  // (said as a thing breaks loose: once a spill, as the prompt's note)
+  spilled: (what) => `${what} breaking loose: fly through it, or slow down and the tractor draws it in.`,
+  ore: 'Ore',
+  ice: 'Ice',
+  salvage: 'Salvage',
+  // a shot rock that's given all it will for now, said once a rock
+  spent: 'That rock’s given all it will for now.',
+};
+
 export const PLACE = {
   star: { O: 'Blue giant', B: 'Blue giant', A: 'White star', F: 'Yellow-white star', G: 'Yellow star', K: 'Orange star', M: 'Red dwarf', 'white dwarf': 'White dwarf', neutron: 'Neutron star' },
   system: (star) => `${star} system`,
