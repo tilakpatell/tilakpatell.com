@@ -99,7 +99,7 @@ export const THINGS_TO_DO = [
     audience: 'both',
     seconds: 15,
     phone: true,
-    blurb: 'My site improves itself: an autopilot makes one checked change at a time, merges it and logs it here, with how to undo it.',
+    blurb: 'The ship’s log: every change to the site you’d notice, each checked in a browser, with a picture and how to undo it.',
     done: { visited: '/changes' },
   },
   {

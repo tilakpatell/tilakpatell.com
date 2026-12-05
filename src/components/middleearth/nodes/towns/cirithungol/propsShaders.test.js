@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import * as glsl from '../../../towns/cirithungol/propsShaders';
 import * as nodes from './propsShaders';
 
 // the kit’s U and Minas Morgul’s, as morgul() makes them
@@ -12,24 +11,28 @@ const morgulU = () => ({
   uGhost: { value: new THREE.Color(0.3, 1.0, 0.46) },
 });
 const plain = (v) => (v?.toArray ? v.toArray() : v);
+// the values the GLSL original had when it was deleted (2026-12-05); uNoise
+// was the kit’s own texture
+const beamValues = (U, uK, uCore, uEdge) => ({ uBeam: 0.4, uCore, uEdge, uK, uNoise: U.uNoise.value, uTime: 3 });
 
 describe('nodes/towns/cirithungol/propsShaders, the twin of Cirith Ungol’s shaders', () => {
-  it('exports what the GLSL module exports', () => {
-    expect(Object.keys(nodes).sort()).toEqual(Object.keys(glsl).sort());
+  it('exports what the GLSL module exported', () => {
+    expect(Object.keys(nodes).sort()).toEqual(['beamMaterial', 'ghostMaterial', 'hide', 'shelobRim', 'splashMaterial']);
   });
 
   it('makes node materials whose uniforms carry the GLSL’s names and values', () => {
     const U = morgulU();
-    const pairs = [
-      ['beamMaterial', [U, { k: 0.8, core: 1.7, edge: 2.6 }]],
-      ['beamMaterial', [U]],
-      ['splashMaterial', [U]],
-    ].map(([k, a]) => [k, glsl[k](...a), nodes[k](...a)]);
-    for (const [k, a, n] of pairs) {
+    const cases = [
+      ['beamMaterial', [U, { k: 0.8, core: 1.7, edge: 2.6 }], beamValues(U, 0.8, 1.7, 2.6), THREE.FrontSide],
+      ['beamMaterial', [U], beamValues(U, 1, 2.2, 3), THREE.FrontSide],
+      ['splashMaterial', [U], { uBeam: 0.4, uNoise: U.uNoise.value, uTime: 3 }, THREE.DoubleSide],
+    ];
+    for (const [k, args, values, side] of cases) {
+      const n = nodes[k](...args);
       expect(n.isNodeMaterial, k).toBe(true);
-      expect(Object.keys(n.uniforms).sort(), k).toEqual(Object.keys(a.uniforms).sort());
-      for (const u of Object.keys(n.uniforms)) expect(plain(n.uniforms[u].value), `${k}.${u}`).toEqual(plain(a.uniforms[u].value));
-      expect([n.transparent, n.depthWrite, n.blending, n.side, n.fog], k).toEqual([a.transparent, a.depthWrite, a.blending, a.side, a.fog]);
+      expect(Object.keys(n.uniforms).sort(), k).toEqual(Object.keys(values));
+      for (const u of Object.keys(n.uniforms)) expect(plain(n.uniforms[u].value), `${k}.${u}`).toEqual(values[u]);
+      expect([n.transparent, n.depthWrite, n.blending, n.side, n.fog], k).toEqual([true, false, THREE.AdditiveBlending, side, false]);
       expect(n.toneMapped, k).toBe(false);
     }
   });
@@ -48,11 +51,10 @@ describe('nodes/towns/cirithungol/propsShaders, the twin of Cirith Ungol’s sha
 
   it('makes the city’s stone as the GLSL did, its glow on the emissive', () => {
     const U = morgulU();
-    const a = glsl.ghostMaterial(U);
     const n = nodes.ghostMaterial(U);
     expect(n.isMeshStandardNodeMaterial).toBe(true);
-    expect([n.vertexColors, n.roughness, n.metalness]).toEqual([a.vertexColors, a.roughness, a.metalness]);
-    expect(n.color.getHex()).toBe(a.color.getHex());
+    expect([n.vertexColors, n.roughness, n.metalness]).toEqual([true, 0.82, 0]);
+    expect(n.color.getHex()).toBe(0x5c6862);
     expect(n.emissiveNode).toBeTruthy();
     expect(n.customProgramCacheKey()).toContain('cirith-ghost');
   });
@@ -74,6 +76,6 @@ describe('nodes/towns/cirithungol/propsShaders, the twin of Cirith Ungol’s sha
     expect(orc.emissiveNode).toBeFalsy();
     expect(shelob.emissiveNode).toBeTruthy();
     expect(orc.customProgramCacheKey()).not.toBe(shelob.customProgramCacheKey());
-    expect(Object.keys(nodes.shelobRim())).toEqual(Object.keys(glsl.shelobRim()));
+    expect(Object.keys(nodes.shelobRim())).toEqual(['extra']);
   });
 });

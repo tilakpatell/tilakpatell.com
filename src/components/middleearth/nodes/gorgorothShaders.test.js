@@ -1,27 +1,30 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import * as glsl from '../gorgorothShaders';
 import * as nodes from './gorgorothShaders';
 
 const plain = (v) => (v?.toArray ? v.toArray() : v);
 
+// the values the GLSL original had when it was deleted (2026-12-05)
+const SHINE = [true, false, THREE.AdditiveBlending];
+const BEAM = { uColor: [1.5, 0.75, 0.3], uPower: 1, uTime: 0 };
+
 describe('nodes/gorgorothShaders, the twin of the Eye, the beam and the pool', () => {
-  it('exports what the original exports', () => {
-    expect(Object.keys(nodes).sort()).toEqual(Object.keys(glsl).sort());
+  it('exports what the original exported', () => {
+    expect(Object.keys(nodes).sort()).toEqual(['beamMaterial', 'eyeMaterial', 'poolMaterial']);
   });
 
   it('makes node materials whose uniforms carry the GLSL’s names and values', () => {
-    const ab = glsl.beamMaterial();
     const nb = nodes.beamMaterial();
-    const pairs = [
-      [glsl.eyeMaterial(), nodes.eyeMaterial()],
-      [ab, nb],
-      [glsl.poolMaterial(ab.uniforms), nodes.poolMaterial(nb.uniforms)],
+    const cases = [
+      [nodes.eyeMaterial(), { uAnger: 0, uLook: 0, uTime: 0 }, [...SHINE, THREE.FrontSide, false]],
+      [nb, BEAM, [...SHINE, THREE.DoubleSide, false]],
+      [nodes.poolMaterial(nb.uniforms), BEAM, [...SHINE, THREE.FrontSide, false]],
     ];
-    for (const [a, n] of pairs) {
+    for (const [n, values, state] of cases) {
       expect(n.isNodeMaterial).toBe(true);
-      expect(Object.keys(n.uniforms).sort()).toEqual(Object.keys(a.uniforms).sort());
-      for (const k of Object.keys(n.uniforms)) expect(plain(n.uniforms[k].value)).toEqual(plain(a.uniforms[k].value));
-      expect([n.transparent, n.depthWrite, n.blending, n.side, n.fog]).toEqual([a.transparent, a.depthWrite, a.blending, a.side, a.fog]);
+      expect(Object.keys(n.uniforms).sort()).toEqual(Object.keys(values));
+      for (const k of Object.keys(n.uniforms)) expect(plain(n.uniforms[k].value)).toEqual(values[k]);
+      expect([n.transparent, n.depthWrite, n.blending, n.side, n.fog]).toEqual(state);
     }
   });
 

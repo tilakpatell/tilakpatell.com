@@ -1,0 +1,306 @@
+/* global window, document, requestAnimationFrame */
+// Gathering cargo with the ship, in a browser (src/components/universe/cargo/):
+// out in the Expanse in the RV, it parks by a rock of the nearest asteroid
+// field and takes the draw calls and frame time with nothing loose; presses E
+// (ore breaks loose at the rock's face), moves the ship near the spill and
+// waits for the tractor to draw it in to the hold and the gauge to say so;
+// chips a rock with the guns' hits until a piece breaks off; has a ship shot
+// down shed a canister; mines a lone rock of the lattice; salvages a mined-out
+// moon's workings; fills the hold and checks the gauge warns; and on a tablet,
+// taps the prompt to mine. Draw calls and frame times with pieces loose are
+// taken beside the ones with none. Pictures and a JSON of the numbers in
+// --out (lab/cargo). Exit 1 on any miss.
+//
+//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--before] [--only touch]
+//
+// --before: on a checkout without the cargo (main's), only the park, its
+// numbers, E's press and its picture: the pictures before.
+import { spawn } from 'node:child_process';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { createServer } from 'node:net';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const args = {};
+const argv = process.argv.slice(2);
+for (let i = 0; i < argv.length; i++) {
+  if (!argv[i].startsWith('--')) continue;
+  const next = argv[i + 1];
+  args[argv[i].slice(2)] = next === undefined || next.startsWith('--') ? true : argv[++i];
+}
+const OUT = resolve(ROOT, typeof args.out === 'string' ? args.out : 'lab/cargo');
+const BEFORE = Boolean(args.before);
+const ONLY = typeof args.only === 'string' ? args.only : null; // (--only touch: the touch screen's step alone)
+
+// ── the server: the dev server, as market-check.mjs starts it ──
+const freePort = () =>
+  new Promise((res) => {
+    const s = createServer();
+    s.listen(0, '127.0.0.1', () => {
+      const p = s.address().port;
+      s.close(() => res(p));
+    });
+  });
+let server = null;
+let base = typeof args.url === 'string' ? args.url.replace(/\/$/, '') : null;
+if (!base) {
+  const port = await freePort();
+  const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin/vite.js');
+  server = spawn(process.execPath, [vite, '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
+  base = `http://127.0.0.1:${port}`;
+  const up = Date.now();
+  for (;;) {
+    try {
+      if ((await fetch(base)).ok) break;
+    } catch {
+      /* not yet */
+    }
+    if (Date.now() - up > 60000) throw new Error('the dev server never answered');
+    await new Promise((r) => setTimeout(r, 300));
+  }
+}
+
+const exe = args.chromium ?? process.env.CHROMIUM ?? '/opt/pw-browsers/chromium';
+const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
+await mkdir(OUT, { recursive: true });
+let failed = 0;
+const numbers = {};
+const fail = (what) => {
+  failed++;
+  console.log(`FAIL ${what}`);
+};
+const pass = (what) => console.log(`ok   ${what}`);
+const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms, polling: 250 }).then(() => true, () => false);
+
+// the map, flying the RV out past the Core, sectors loaded round it
+async function open(viewport, touch = false) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('tp-intro', '1');
+    localStorage.setItem('tp-start', '"universe"');
+    localStorage.setItem('tp-quality', 'low');
+    localStorage.setItem('tp-universe-ship', '"rv"');
+    window.__tpKeepFrames = true;
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.log(`page error: ${e.message}`));
+  await page.goto(`${base}/?quality=low#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  await page.waitForFunction(() => window.__universeDebug?.state?.model, null, { timeout: 300000, polling: 250 });
+  await page.evaluate(() => window.__universeDebug.teleport(61000, 0, 0, -Math.PI / 2, 0));
+  if (!(await until(page, () => [...window.__universeDebug.expanse.sectors().values()].some((s) => s.extras?.field?.length), null, 300000))) throw new Error('no field loaded');
+  await page.waitForTimeout(3000);
+  return { ctx, page };
+}
+
+// a rock of the nearest field, and a park `off` units from its skin, facing it (heading 0 faces −z)
+const parkByRock = (page, off) =>
+  page.evaluate(async (off) => {
+    const d = window.__universeDebug;
+    const { fieldRocks } = await import('/src/components/universe/things/layout.js');
+    const s = d.state.ship;
+    let best = null;
+    for (const sec of d.expanse.sectors().values())
+      for (const r of sec.extras?.field ?? []) {
+        const dd = Math.hypot(r.at[0] - s.x, r.at[1] - s.y, r.at[2] - s.z);
+        if (!best || dd < best.dd) best = { r, dd };
+      }
+    const row = best.r;
+    const rocks = fieldRocks(row, 48).map((q) => ({ at: [row.at[0] + q.x, row.at[1] + q.y, row.at[2] + q.z], r: (q.r * row.size) / 60 }));
+    const rock = rocks.sort((a, b) => b.r - a.r)[3];
+    d.teleport(rock.at[0], rock.at[1] + 2, rock.at[2] + rock.r + off, 0, 0);
+    return { id: row.id, rock };
+  }, off);
+
+// the frame: median ms over n frames, and the draw calls of the last
+const frames = (page, n = 40) =>
+  page.evaluate(
+    (n) =>
+      new Promise((res) => {
+        const ts = [];
+        const tick = (t) => {
+          ts.push(t);
+          if (ts.length <= n) requestAnimationFrame(tick);
+          else {
+            const dts = ts.slice(1).map((v, i) => v - ts[i]).sort((a, b) => a - b);
+            res({ ms: +dts[Math.floor(dts.length / 2)].toFixed(1), calls: window.__universe().calls });
+          }
+        };
+        requestAnimationFrame(tick);
+      }),
+    n,
+  );
+const debug = (page, fn, arg) => page.evaluate(fn, arg);
+const hold = (page) => debug(page, () => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used);
+
+try {
+  const { ctx, page } = ONLY === 'touch' ? { ctx: null, page: null } : await open({ width: 1280, height: 800 });
+  if (page) {
+  const park = await parkByRock(page, 14);
+  await page.waitForTimeout(5000);
+  numbers.still = await frames(page);
+  pass(`parked by a rock of ${park.id} (${park.rock.r.toFixed(1)} across): ${numbers.still.ms} ms a frame, ${numbers.still.calls} draws with nothing loose`);
+  const near = await debug(page, () => (window.__universeDebug.thingPlay ? window.__universeDebug.thingPlay.near() : null));
+  if (!BEFORE) {
+    if (near?.verb === 'mine') pass(`E's prompt there: ${near.verb} · ${near.name}`);
+    else fail(`no Mine prompt by the rock: ${JSON.stringify(near)}`);
+  }
+  await page.screenshot({ path: join(OUT, 'park.png') });
+  const was = await hold(page);
+  await page.keyboard.press('e');
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: join(OUT, 'mine.png') });
+  if (BEFORE) {
+    numbers.pressed = { hold: (await hold(page)) - was };
+    pass(`E straight into the hold: +${numbers.pressed.hold}`);
+  } else {
+    const loose = await debug(page, () => window.__universeDebug.cargo.loose());
+    if (loose > 0 && (await hold(page)) === was) pass(`E broke ${loose} loose at the rock's face, and nothing went straight into the hold`);
+    else fail(`after E: ${loose} loose, the hold ${was} → ${await hold(page)}`);
+    numbers.loose = await frames(page);
+    numbers.looseDraws = await debug(page, () => window.__universeDebug.cargo.debug.draws());
+    pass(`with ${loose} loose: ${numbers.loose.ms} ms a frame, ${numbers.loose.calls} draws (cargo's own: ${numbers.looseDraws})`);
+    // closer: the tractor draws it in, the gauge says what came aboard
+    await debug(page, () => {
+      const d = window.__universeDebug;
+      const p = d.cargo.debug.drift.pieces[0];
+      d.teleport(p.at[0], p.at[1] + 1, p.at[2] + 6, 0, 0);
+    });
+    const took = await until(page, () => window.__universeDebug.cargo.loose() === 0, null, 120000);
+    const line = await page.locator('.universe-cargo-line').innerText().catch(() => '');
+    await page.screenshot({ path: join(OUT, 'gathered.png') });
+    if (took && (await hold(page)) > was) pass(`the tractor drew it in: hold ${was} → ${await hold(page)}, the gauge “${await page.locator('.universe-cargo').innerText().then((t) => t.replace(/\s+/g, ' '))}”`);
+    else fail(`not drawn in: ${await debug(page, () => window.__universeDebug.cargo.loose())} loose, hold ${await hold(page)}, line “${line}”`);
+    // the guns: three hits on the rock break a piece off (the bolt's way, as guns.step hands it)
+    const before = await debug(page, () => window.__universeDebug.cargo.loose());
+    const shot = await debug(page, (rock) => {
+      const d = window.__universeDebug;
+      d.teleport(rock.at[0], rock.at[1], rock.at[2] + rock.r + 30, 0, 0);
+      const from = { x: rock.at[0], y: rock.at[1], z: rock.at[2] + rock.r + 29 };
+      const to = { x: rock.at[0], y: rock.at[1], z: rock.at[2] };
+      const hits = [];
+      for (let i = 0; i < 3; i++) hits.push(d.cargo.hit(from, to));
+      return hits.map((h) => h && { broke: h.broke });
+    }, park.rock);
+    const after = await debug(page, () => window.__universeDebug.cargo.loose());
+    if (shot.every(Boolean) && shot[2].broke && after > before) pass(`three hits on the rock broke ${after - before} loose: “${shot[2].broke}”`);
+    else fail(`the shots: ${JSON.stringify(shot)}, loose ${before} → ${after}`);
+    // a ship shot down: the kills that shed (cargo/work.js's dropOf), one of them
+    const shed = await debug(page, async () => {
+      const d = window.__universeDebug;
+      const { dropOf } = await import('/src/components/universe/cargo/work.js');
+      let k = 0;
+      while (!dropOf(`test:${k}`).length) k++;
+      const s = d.state.ship;
+      const was = d.cargo.loose();
+      d.cargo.wreck([s.x, s.y, s.z - 5], `test:${k}`);
+      return { was, now: d.cargo.loose() };
+    });
+    if (shed.now > shed.was) pass(`a ship shot down shed ${shed.now - shed.was}`);
+    else fail(`nothing shed: ${JSON.stringify(shed)}`);
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: join(OUT, 'shot.png') });
+    // a lone rock of the lattice: E's prompt within reach of its skin
+    const lone = await debug(page, async () => {
+      const d = window.__universeDebug;
+      const { THING_KINDS, thingRow } = await import('/src/components/expanse/shared/gen.js');
+      const s = d.state.ship;
+      let best = null;
+      for (const sec of d.expanse.sectors().values()) {
+        const th = sec.things;
+        for (let i = 0; i < (th?.count ?? 0); i++) {
+          if (THING_KINDS[th.kind[i]].kind !== 'rock') continue;
+          const at = [sec.origin[0] + th.at[i * 3], sec.origin[1] + th.at[i * 3 + 1], sec.origin[2] + th.at[i * 3 + 2]];
+          const dd = Math.hypot(at[0] - s.x, at[1] - s.y, at[2] - s.z);
+          if (!best || dd < best.dd) best = { dd, at, size: th.size[i], id: thingRow(sec, i).id };
+        }
+      }
+      d.teleport(best.at[0], best.at[1], best.at[2] + best.size * 1.8 + 12, 0, 0);
+      return best;
+    });
+    await until(page, () => window.__universeDebug.thingPlay.near()?.verb === 'mine', null, 30000);
+    const loneNear = await debug(page, () => window.__universeDebug.thingPlay.near());
+    const l0 = await debug(page, () => window.__universeDebug.cargo.loose());
+    await page.keyboard.press('e');
+    await page.waitForTimeout(1500);
+    const l1 = await debug(page, () => window.__universeDebug.cargo.loose());
+    await page.screenshot({ path: join(OUT, 'lone-rock.png') });
+    if (loneNear?.id === lone.id && l1 > l0) pass(`a lone rock (${Math.round(lone.size)} across): “${loneNear.verb} · ${loneNear.name}”, ${l1 - l0} broke loose`);
+    else fail(`the lone rock ${lone.id}: near ${JSON.stringify(loneNear)}, loose ${l0} → ${l1}`);
+    // a full hold: the gauge warns, and E works nothing
+    await debug(page, () => {
+      const d = window.__universeDebug;
+      const h = d.market().hold('rv', d.state.core.hold);
+      h.add('scrap', h.free);
+    });
+    await page.waitForTimeout(1200);
+    const full = await page.locator('.universe-cargo').getAttribute('data-level');
+    await page.screenshot({ path: join(OUT, 'full.png') });
+    if (full === 'full') pass(`full: the gauge “${await page.locator('.universe-cargo').innerText().then((t) => t.replace(/\s+/g, ' '))}”`);
+    else fail(`the gauge's level with the hold full: ${full}`);
+    // a mined-out moon's workings, salvaged from inside the band round it
+    const moon = await debug(page, async () => {
+      const d = window.__universeDebug;
+      const { moonAt } = await import('/src/components/expanse/shared/gen.js');
+      const h = d.market().hold('rv', d.state.core.hold);
+      h.remove('scrap', h.used);
+      const s = d.state.ship;
+      let best = null;
+      for (const sec of d.expanse.sectors().values())
+        for (const sys of sec.systems ?? [])
+          for (const p of sys.planets ?? [])
+            for (const m of p.moonList ?? []) {
+              if (!m.mined) continue;
+              const at = moonAt(m, p, d.state.spaceT);
+              const dd = Math.hypot(at[0] - s.x, at[1] - s.y, at[2] - s.z);
+              if (!best || dd < best.dd) best = { dd, m, p, at };
+            }
+      if (!best) return null;
+      const { m, at } = best;
+      d.teleport(at[0], at[1] + m.radius * 0.3, at[2] + m.radius * 1.6, 0, 0);
+      return { id: m.id, r: m.radius };
+    });
+    if (moon) {
+      const got = await until(page, () => window.__universeDebug.thingPlay.near()?.kind === 'workings', null, 60000);
+      const mn = await debug(page, () => window.__universeDebug.thingPlay.near());
+      const m0 = await debug(page, () => window.__universeDebug.cargo.loose());
+      await page.keyboard.press('e');
+      await page.waitForTimeout(1500);
+      const m1 = await debug(page, () => window.__universeDebug.cargo.loose());
+      await page.screenshot({ path: join(OUT, 'workings.png') });
+      if (got && m1 > m0) pass(`a mined-out moon (${moon.id}): “${mn.verb} · ${mn.name}”, ${m1 - m0} broke loose`);
+      else fail(`the mined-out moon ${moon.id}: near ${JSON.stringify(mn)}, loose ${m0} → ${m1}`);
+    } else console.log('skip no mined-out moon loaded round the ship');
+    numbers.after = await frames(page);
+  }
+  await ctx.close();
+  }
+
+  // a touch screen (a tablet's: a phone is sent to the classic site): the prompt tapped mines, and the gauge sits clear of the stick
+  if (!BEFORE) {
+    const phone = await open({ width: 1024, height: 768 }, true);
+    await parkByRock(phone.page, 14);
+    await until(phone.page, () => document.querySelector('.universe-prompt')?.dataset.key === 'E', null, 60000);
+    // (the prompt settled: still E's a moment on, nothing said over it)
+    await phone.page.waitForTimeout(3000);
+    await until(phone.page, () => document.querySelector('.universe-prompt')?.dataset.key === 'E', null, 60000);
+    const was = await debug(phone.page, () => window.__universeDebug.cargo.loose());
+    await phone.page.locator('.universe-prompt').tap({ force: true });
+    await phone.page.waitForTimeout(1500);
+    const now = await debug(phone.page, () => window.__universeDebug.cargo.loose());
+    await phone.page.screenshot({ path: join(OUT, 'touch.png') });
+    if (now > was) pass(`on a touch screen, a tap on the prompt mined: ${now - was} loose`);
+    else fail(`the touch screen's tap: loose ${was} → ${now}`);
+    await phone.ctx.close();
+  }
+} catch (e) {
+  fail(String(e?.stack ?? e));
+} finally {
+  if (!ONLY) await writeFile(join(OUT, BEFORE ? 'numbers-before.json' : 'numbers.json'), JSON.stringify(numbers, null, 2));
+  await browser.close();
+  server?.kill();
+}
+console.log(failed ? `${failed} failed` : 'all ok');
+process.exit(failed ? 1 : 0);

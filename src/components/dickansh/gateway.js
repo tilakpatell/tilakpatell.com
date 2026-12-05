@@ -284,7 +284,8 @@ export function build({ renderer, still }) {
 
   // the diyas: two rows up the path, one along the foot of the steps
   const diyaSpots = [];
-  for (let z = 3.4; z < 20; z += 1.7) for (const s of [-1, 1]) diyaSpots.push([s * 2.7, z]);
+  // (on the lowest tier every other one up the path: each is a model of 2,800 triangles)
+  for (let z = 3.4; z < 20; z += tier === 'low' ? 3.4 : 1.7) for (const s of [-1, 1]) diyaSpots.push([s * 2.7, z]);
   for (let k = -3; k <= 3; k++) if (k) diyaSpots.push([k * 0.62, 3.0]);
 
   // the temple: the mandapam, the gopuram, the lamps; every flame drawn with theirs
@@ -300,7 +301,7 @@ export function build({ renderer, still }) {
 
   // the flowers: garlands swagged along the front beam and down every front
   // pillar, jasmine and marigold strands in the doorway's bays
-  const bloom = flowers(keep);
+  const bloom = flowers(keep, { low: tier === 'low' });
   const BEAM_FRONT = 1.44;
   const fronts = PILLARS.filter((p) => p.z > 0).map((p) => p.x);
   for (let i = 0; i < fronts.length - 1; i++) bloom.swag('mixed', new THREE.Vector3(fronts[i], 4.55, BEAM_FRONT), new THREE.Vector3(fronts[i + 1], 4.55, BEAM_FRONT), i === 1 ? 0.75 : 0.4);
@@ -320,8 +321,10 @@ export function build({ renderer, still }) {
 
   // the banner over the gate, cloth on two bamboo poles: what Pushpa says,
   // and under it what's showing and when; it lifts in the evening air
-  // (narrow enough to read whole on a phone held upright)
-  const BANNER = { w: 8.2, h: 1.46, y: 7.4, z: 2.6 };
+  // (narrow enough to read whole on a phone held upright, and hung low,
+  // just over the mandapam's parapet: from where you stand it covers only
+  // the gopuram's granite base, and the painted storeys read over it)
+  const BANNER = { w: 7.4, h: 1.32, y: 6.95, z: 2.6 };
   const bambooMat = keep(new THREE.MeshStandardMaterial({ color: 0xb08a4a, roughness: 0.8 }));
   const pole = keep(new THREE.CylinderGeometry(0.07, 0.08, 1, 8));
   for (const sx of [-1, 1]) {
@@ -427,7 +430,8 @@ export function build({ renderer, still }) {
       scene.add(m);
     }),
     place('palm', (m) => {
-      const trees = instanced(m, PALMS.map(([x, z, s]) => at(x, 0, z, s, r() * Math.PI * 2)), keep);
+      // (the lowest tier leaves out the palms behind the gate, in the haze)
+      const trees = instanced(m, (tier === 'low' ? PALMS.slice(0, 8) : PALMS).map(([x, z, s]) => at(x, 0, z, s, r() * Math.PI * 2)), keep);
       fading(trees, palmFade, keep);
       scene.add(trees);
     }),

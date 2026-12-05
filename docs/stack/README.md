@@ -59,7 +59,6 @@ Cloudflare R2, the bucket the raw city packs are kept in, is S3’s API signed b
 | `eslint-plugin-react-hooks` | ^5.2.0 | [build.md](build.md) | 0 |
 | `eslint-plugin-react-refresh` | ^0.4.26 | [build.md](build.md) | 0 |
 | `fake-indexeddb` | ^6.2.5 | [testing.md](testing.md) | 0 |
-| `gh-pages` | ^6.3.0 | [build.md](build.md) | 0 |
 | `globals` | ^16.5.0 | [build.md](build.md) | 0 |
 | `postcss` | ^8.5.2 | [build.md](build.md) | 0 |
 | `tailwindcss` | ^3.4.17 | [build.md](build.md) | 0 |

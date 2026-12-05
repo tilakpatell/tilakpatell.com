@@ -10,7 +10,6 @@ One runtime draws every world that has moved onto it: it owns the canvas, the re
 - `docs/superpowers/specs/2026-10-06-webgpu-worlds-and-living-worlds-design.md`: nodes worlds, the uncharted systems and the living worlds (no code has landed from it; see Left).
 - `docs/superpowers/specs/2026-10-07-npc-intelligence-design.md` and `docs/superpowers/specs/2026-10-07-living-characters-design.md`: the AI toolkit and the bodies it moves.
 - `docs/superpowers/specs/2026-10-08-npc-player-rigging-design.md`: fingers, hands, the crouch, the families, the game rips.
-- The perf lanes’ plans that remain: `docs/superpowers/plans/2026-10-13-perf-lane-p0-measure.md`, `docs/superpowers/plans/2026-10-13-perf-lane-p4-main-thread.md`, `docs/superpowers/plans/2026-10-13-perf-lane-p8-small-loops.md`.
 - Decisions: `docs/decisions/2026-10-08-three-over-babylon.md`, `2026-10-08-fingers-on-the-meshy-skeleton.md`, `2026-10-12-no-frame-waits-for-a-shader-on-webgpu.md`, `2026-10-12-the-page-gets-a-turn-between-shader-builds.md`, `2026-10-13-every-chip-plays.md`, `2026-10-13-the-star-wars-worlds-need-a-real-gpu.md`, `2026-10-13-the-browser-is-told-how-to-reach-the-card.md`, `2026-10-14-battlefront-draws-are-not-its-cost.md`.
 - The research: `docs/research/2026-10-13-webgpu-wasm-and-engines.md` (WebGPU, WebAssembly, web engines, profiling; the evidence behind the addendum and the perf list).
 - The measure’s baseline and scratch tools: `docs/superpowers/evidence/perf/README.md`, `docs/superpowers/evidence/perf/tools/`.

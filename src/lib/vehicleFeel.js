@@ -1,5 +1,5 @@
 // The car’s visible half (docs/superpowers/specs/2026-10-08-one-feel-site-wide-
-// design.md §4): the physics half (lib/physics/vehicle.js) drives true; this
+// design.md §4): the car's own motion drives true; this
 // is what the body does on top of it, exaggerated, from real springs rather
 // than a sine. Pure: no three, no DOM; lib/three/vehicleBody.js puts it on
 // the meshes.

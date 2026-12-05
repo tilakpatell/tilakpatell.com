@@ -8,7 +8,7 @@
 //
 //   amountsFor({ level, small }) → { grid: { n, grow } (terrain.js's
 //     heightGrid), scatter (how many of each scatter's n), grass: { side,
-//     size } (lib/three/grass), map, marks (the ground map's and the marks'
+//     size } (lib/three/grassNodes), map, marks (the ground map's and the marks'
 //     texels a side), rings (ocean.js's discRings), depthN (the water's
 //     depth bake), relief (terrain.js's fine relief, 0…1), splat (the
 //     layered ground: ground.js), clouds (sky.js's finer clouds, 0 or 1) }
