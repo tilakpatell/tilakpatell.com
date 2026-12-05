@@ -1479,6 +1479,16 @@ The two bodies the crowd and the players wore were the books' leads, repeated; t
 - **Trelawney's face was scratchy**: streaks and wedges of her robe's teal across her brow and cheeks. Not Meshy's paint (the untouched 14,524-triangle cut is clean): her middle cut could not reach 8,000 triangles with the atlas's seams kept (it stops at 10,279), so the fetch crossed them, and the crossing smeared the robe's islands into her face's. She now keeps her seams (`--seams`, kept in her task entry): the middle cut is 10,279 triangles and 509 KB (was 7,975 and 436 KB), most of the smear gone, one small teal patch left on a cheek on high and mid; ultra's cut is whole. Unsimplified, her face was clean on high too, but her walk's toes slid 0.157 m/s, past rig-check's 0.15, on the robe's hem: not taken. `rig-check`: ok, 0.123 m/s. No credits. Before, after (high) and ultra's cut: ![face](cast10-trelawney-face.webp)
 - Each standing and mid-walk: ![staff](cast10-staff.webp)
 
+## Station, round ten (`claude/hogwarts-station-10`, `-b` …, 2026-12-05; the owner: “improve the lighting and textures and angles for the train station”)
+
+The arrival's station is a set built in code (`world/arrival/station.js`, `train.js`, `platform.js`), its own train among it; the grounds' station after the arrival is `world/grounds/station.js`. The before pictures are `node scripts/hogwarts-figure-shots.mjs beats` (the new subject: each of the station's three beats begun on its own and shot 6 s in), on main a78a3615.
+
+### The paints
+
+- The Express a true scarlet enamel (`#b3141a` the engine, `#a3121a` the carriages, a twentieth of metal where a third had mirrored the night sky into pink and mauve); the platform's flags a warm grey stone (`#7d7367`, was `#aba6a1`, which read as frost under the moon); the fence stained timber (`#5c4a38` over the wood scan, was a near-white, the brightest thing in the night; on low it joins the wood, not the cream); the teal-grey trunks oxblood (`#5e2a22`).
+- What it shows: the fence reads as timber and the trunks as leather; the train and the flags move less than their paint does, because the light decides how they read (a blue fill from the sky and the moon over everything, and the lamps' pools laid on as glowing cards). The lighting is the next pull request.
+- The wide (high, the 5th frame) and the walk up the platform (the 3rd), before and after; the wide on mid; the fence at arm's length: ![high](station10-paints-high.webp) ![mid](station10-paints-mid.webp) ![near](station10-paints-near.webp)
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.

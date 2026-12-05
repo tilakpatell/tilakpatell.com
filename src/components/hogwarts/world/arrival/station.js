@@ -82,11 +82,14 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
 
   const surfaceMaps = new Map();
   const surface = (...args) => arrivalSurface(K, surfaceMaps, ...args);
-  const paving = surface('flags', '#aba6a1', 4.8, 0.82);
+  // (a warm grey stone, darker than it was: a pale flag under the moon read as frost, and the lamps' pools barely showed on it)
+  const paving = surface('flags', '#7d7367', 4.8, 0.86);
   const M = {
-    red: K.paint('#b01818', { rough: 0.34, metal: 0.3 }),
-    red2: K.paint('#b01818', { rough: 0.34, metal: 0.3, side: THREE.DoubleSide }),
-    carRed: K.paint('#7e1518', { rough: 0.4, metal: 0.2 }),
+    // (the Express a true scarlet enamel: with a third of metal the engine mirrored the night sky and read pink,
+    // and the carriages' darker red a mauve)
+    red: K.paint('#b3141a', { rough: 0.4, metal: 0.05 }),
+    red2: K.paint('#b3141a', { rough: 0.4, metal: 0.05, side: THREE.DoubleSide }),
+    carRed: K.paint('#a3121a', { rough: 0.45, metal: 0.05 }),
     black: K.paint('#17171a', { rough: 0.5, metal: 0.45 }),
     soot: K.paint('#0b0b0c', { rough: 0.95 }),
     steel: K.paint('#a3a6aa', { rough: 0.32, metal: 0.9 }),
@@ -119,13 +122,13 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
     iron: K.mat('iron'),
     bench: surface('wood', '#916c4c', 2.2, 0.74),
     leather: K.paint('#5a3822', { rough: 0.68, scan: 'wood', metres: 0.5, strength: 0.25 }),
-    leather2: K.paint('#2f3b34', { rough: 0.7 }),
+    leather2: K.paint('#5e2a22', { rough: 0.7 }), // (oxblood: the teal-grey trunks read as plastic)
     strap: K.paint('#2a1a10', { rough: 0.8 }),
     owlWhite: K.paint('#e8e4da', { rough: 0.95 }),
     owlTawny: K.paint('#8a6238', { rough: 0.95 }),
     owlBarn: K.paint('#c9a877', { rough: 0.95 }),
     owlEye: K.glow('#ffc94a', 1.2),
-    fence: K.paint('#b8b2a2', { rough: 0.85 }),
+    fence: K.paint('#5c4a38', { rough: 0.9, scan: 'wood', metres: 1.2, strength: 0.35 }), // (stained timber: a white fence was the brightest thing in the night)
     stone: surface('stone', '#c5b49e', 3.4, 0.9),
     ashlar: K.mat('ashlar'),
     slate: K.mat('slate'),
@@ -155,9 +158,9 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
     same('brass', 'gold', 'copper');
     same('roof2', 'roof');
     same('red2', 'red', 'bucket', 'signalRed');
-    same('bench', 'varnish', 'boards', 'darkoak');
+    same('bench', 'varnish', 'boards', 'darkoak', 'fence');
     same('leather', 'leather2', 'owlTawny', 'owlBarn', 'pot');
-    same('frame', 'fence', 'valance', 'owlWhite');
+    same('frame', 'valance', 'owlWhite');
     same('signBoard', 'doorPanel');
     same('mantle', 'lamp', 'clockface', 'owlEye');
     same('window', 'fire', 'fireglass', 'blind');

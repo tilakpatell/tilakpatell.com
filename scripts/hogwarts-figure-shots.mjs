@@ -6,10 +6,11 @@
 // pictures STEP ms apart and lays them side by side in one strip.
 //
 //   node scripts/hogwarts-figure-shots.mjs [subject …]   (all of them with none named)
-//   subjects: lineup links hall-houses cloth cloth-lamp spectate others rig you-idle you-walk you-run you-back you-side you-turn you-broom staff hall station boats
+//   subjects: beats lineup links hall-houses cloth cloth-lamp spectate others rig you-idle you-walk you-run you-back you-side you-turn you-broom staff hall station boats
 //   links: LINKS=room:<id> | arrive:<beat> (default room:greatHall), SETTLE (ms, default 40000);
 //     WHERE=1 lists where each in-frame link fell (call depth, target, MRT); DIFF=1 diffs one against the nearest linked ahead
 //   staff: STAFF=a,b (who stands in the row; the first eight of the staff by default)
+//   beats: BEATS=station,hagrid,platform (the arrival's beats, each begun on its own and shot WAIT ms in, default 6000)
 //   lineup: LINEUP=a,b (the new bodies beside the old crowd's two: one in each house's trim, or several, the houses in turn), at arm's length and 5 m
 //   TIER (default high), HOUSE (yours, default gryffindor), VIEW (default 960x600), FRAMES (default 6), STEP (default 350 ms), OUT (default lab/hogwarts/figures)
 import { chromium } from 'playwright-core';
@@ -555,6 +556,15 @@ try {
       await page.waitForTimeout(3000);
       await strip(page, 'hall-staff');
       await page.evaluate(() => window.__HOGWARTS__.world.out?.());
+    } else if (s === 'beats') {
+      // the arrival's beats, each begun on its own (BEATS=station,hagrid,platform by default) and shot WAIT ms
+      // into it (default 6000): the station's three for its before and after
+      for (const beat of (process.env.BEATS ?? 'station,hagrid,platform').split(',')) {
+        await page.evaluate((at) => window.__HOGWARTS__.arrive(at), beat);
+        await page.waitForTimeout(Number(process.env.WAIT ?? 6000));
+        await strip(page, `beat-${beat}`);
+      }
+      await page.evaluate(() => window.__HOGWARTS__.world.arrival?.skip?.());
     } else if (s === 'station' || s === 'boats') {
       await page.evaluate((at) => window.__HOGWARTS__.arrive(at), s);
       await page.waitForTimeout(Number(process.env.WAIT ?? 25000)); // (WAIT: ms into the ride before the first frame)
