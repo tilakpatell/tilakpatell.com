@@ -19,6 +19,7 @@ import { createChallenges } from './challenges';
 import { DAD, newDad, stepDad } from './companions';
 import { buildCity } from './city';
 import { addRoofs } from './roofs';
+import { createYardKit } from './yardKit';
 import { anyOf, standing } from './foes';
 import { createVillains } from './villains';
 import { createFlightFx } from './fx';
@@ -81,6 +82,8 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
   // the cast drawn only where it can be seen (./figureCull.js)
   const figureCull = createFigureCull(scene, { tier: engine.tier });
   const city = buildCity(world, { small, tier: engine.tier, fleet });
+  const yards = createYardKit(world, { tier: engine.tier, small, fleet }); // (the suburb's yards, under the city's group so the mirror turns them)
+  city.group.add(yards.group);
   const landmarks = await buildLandmarks(world, city.uniforms);
   const parks = createParks(world, { tier: engine.tier }); // (the parks and squares, ./parkKit.js: under the city's group, so the mirror city has them)
   city.group.add(parks.group);
@@ -296,6 +299,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     ground.setNight(L.night);
     city.setNight(L.night);
     parks.setNight(L.night);
+    yards.setNight(L.night);
     landmarks.setNight(L.night);
     hall.setNight(L.night);
     clouds.setLook(L.cloud);
@@ -325,6 +329,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     ground.setDimension({ water: d.water, tint: d.tint });
     city.setDimension({ ruins: d.ruins, tint: d.tint });
     parks.setDimension(d);
+    yards.setDimension(d);
     city.streetLife.group.visible = d.crowd !== 'none'; // (the burnt and the drowned city: no car at a kerb, no shop open)
     for (const g of mirrored()) if (g) g.scale.x = d.mirror ? -1 : 1;
     npcs.setHidden(d.crowd === 'none');
@@ -870,6 +875,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     ground.update(t);
     city.update(t, look?.night ?? 0, zone === 'city' ? camera : null);
     if (zone === 'city') parks.update(t, camera, frameDt);
+    yards.update(zone === 'city' ? camera : null, Math.min(0.1, frameDt));
     fleet.end();
     // coming down through the air from space, fast: the air in front of him burns
     const altNow = zone === 'space' ? altitudeOf(h) : h.p[1];
@@ -962,6 +968,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       city.streets.dispose();
       parks.dispose();
       city.roofs.dispose();
+      yards.dispose();
       skyLife.dispose();
       waterLife.dispose();
       city.streetLife.dispose();
