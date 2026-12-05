@@ -477,10 +477,17 @@ export function coverageTexture(texture, { cut = 0.3 } = {}) {
     return c;
   };
   let data;
+  let first = img;
   try {
-    const ctx = canvas(width, height).getContext('2d');
+    const c = canvas(width, height);
+    const ctx = c.getContext('2d');
     ctx.drawImage(img, 0, 0);
     data = ctx.getImageData(0, 0, width, height).data;
+    // (a bitmap can't share a chain with canvases: three sets no row order
+    // for a bitmap's texture, so the canvases under it would go up in
+    // whatever order the texture before it left, as often as not upside
+    // down. The canvas it was read off stands for it, top level too.)
+    if (typeof ImageBitmap !== 'undefined' && img instanceof ImageBitmap) first = c;
   } catch {
     return texture;
   }
@@ -496,7 +503,8 @@ export function coverageTexture(texture, { cut = 0.3 } = {}) {
     } else ctx.putImageData(m, 0, 0);
     return c;
   });
-  texture.mipmaps = [img, ...painted];
+  if (first !== img) texture.source.data = first;
+  texture.mipmaps = [first, ...painted];
   texture.generateMipmaps = false;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.needsUpdate = true;

@@ -1,0 +1,58 @@
+/* The ways through Middle-earth (components/middleearth/WaysGuide.jsx): the guide
+   the Red Book, the map, a chapter and the Road all open. The house kit
+   draws the parts (.card, .dialog, .dialog-title, .btn, .eyebrow,
+   CloseButton); this sheet only places them, in the theme's tokens. On the
+   body, so it wears the page's colours and not a world's. */
+.me-ways-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: var(--scrim);
+  animation: me-ways-fade var(--t-fast) var(--ease-out);
+}
+.me-ways {
+  position: relative; /* (the colour's dress is drawn on its ::before) */
+  width: min(58rem, 100%);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.1rem 1.25rem 1.25rem;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-dialog);
+  color: var(--text-body);
+  animation: me-ways-rise var(--t-base) var(--ease-out);
+}
+.me-ways-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.me-ways-head .dialog-title { margin-top: 0.25rem; }
+.me-ways-lead { max-width: var(--measure); margin: 0.6rem 0 0; font-size: var(--fs-sm); line-height: 1.55; }
+.me-ways-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.me-ways-way { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.9rem 0.9rem 1rem; border: 1px solid var(--border); border-radius: var(--r-panel); background: var(--surface); }
+.me-ways-way[data-here] { border-color: var(--accent); background: var(--surface-2); }
+.me-ways-verb { display: flex; align-items: center; gap: 0.5rem; margin: 0; color: var(--accent-text); font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.me-ways-verb span { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid currentColor; border-radius: 50%; letter-spacing: 0; }
+.me-ways-name { margin: 0; color: var(--text); font: 700 1.3rem / 1.15 'Cinzel', Georgia, serif; letter-spacing: 0.02em; }
+.me-ways-line { flex: 1; margin: 0; font-size: var(--fs-sm); line-height: 1.5; }
+.me-ways-far { margin: 0.2rem 0 0.3rem; padding-top: 0.5rem; border-top: 1px dashed var(--border); color: var(--muted); font-size: var(--fs-xs); line-height: 1.4; }
+.me-ways-way .btn { align-self: flex-start; }
+.me-ways-fine { margin: 0.9rem 0 0; color: var(--muted); font-size: var(--fs-xs); line-height: 1.5; }
+
+@keyframes me-ways-fade { from { opacity: 0; } }
+@keyframes me-ways-rise { from { opacity: 0; transform: translateY(8px); } }
+
+/* a phone: the three down the sheet, which comes up from the bottom */
+@media (max-width: 760px) {
+  .me-ways-scrim { place-items: end stretch; padding: 0; }
+  .me-ways { width: 100%; max-height: min(88dvh, calc(100dvh - 3rem)); padding: 0.9rem 0.9rem calc(1rem + env(safe-area-inset-bottom)); border-radius: var(--r-card) var(--r-card) 0 0; }
+  .me-ways-list { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+  .me-ways-way { padding: 0.75rem 0.8rem 0.85rem; }
+  .me-ways-way .btn { align-self: stretch; min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .me-ways-scrim,
+  .me-ways { animation: none; }
+}
+html[data-motion='reduced'] :is(.me-ways-scrim, .me-ways) { animation: none; }

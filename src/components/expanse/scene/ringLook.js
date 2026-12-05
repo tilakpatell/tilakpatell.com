@@ -13,12 +13,13 @@
 // RING_VERT, RING_FRAG: the two stages
 // createRingMaterial({ colours: [bright, dark], inner, outer, radius, seed }) → THREE.ShaderMaterial; its
 //   uniforms: uColor, uColor2, uInner, uOuter, uRadius (the planet's), uSeed (0 … 1), uDim (how much of
-//   it is there, 1 a ring's: a belt's dust is the same bands, thinner, belt.js), uSun (the way to
+//   it is there, 1 a ring's) and uBand (how banded, 1 a ring's: at 0 its bands are even, its gaps gone, its
+//   edges soft and it clumps along the way round, which is a belt's dust, belt.js), uSun (the way to
 //   its star from the planet, a unit vector the caller turns each frame)
 
 import * as THREE from 'three';
 
-export const RING = Object.freeze({ broad: 7, mid: 31, fine: 113, gaps: 19, shadow: 0.08, scatter: 0.9 });
+export const RING = Object.freeze({ broad: 7, mid: 31, fine: 113, gaps: 19, clumps: 9, shadow: 0.08, scatter: 0.9 });
 
 export const RING_VERT = /* glsl */ `
   varying vec2 vAt;
@@ -46,6 +47,7 @@ export const RING_FRAG = /* glsl */ `
   uniform float uRadius;
   uniform float uSeed;
   uniform float uDim;
+  uniform float uBand;
   varying vec2 vAt;
   varying vec3 vW;
   varying vec3 vMid;
@@ -57,6 +59,13 @@ export const RING_FRAG = /* glsl */ `
     k = k * k * (3.0 - 2.0 * k);
     return mix(h(i), h(i + 1.0), k);
   }
+  // the same round a circle: whole numbers of it meet themselves, so a belt's clumps have no seam
+  float vw(float x, float n) {
+    float i = floor(x);
+    float k = fract(x);
+    k = k * k * (3.0 - 2.0 * k);
+    return mix(h(mod(i, n)), h(mod(i + 1.0, n)), k);
+  }
   void main() {
     float u = (length(vAt) - uInner) / (uOuter - uInner);
     float px = length(vec2(dFdx(u), dFdy(u))); // (how much of the ring's width a pixel covers)
@@ -65,11 +74,17 @@ export const RING_FRAG = /* glsl */ `
     float mid = vn(u * ${f(RING.mid)} + 50.0) * (1.0 - smoothstep(0.04, 0.2, px * ${f(RING.mid)}));
     float fine = vn(u * ${f(RING.fine)} + 90.0) * (1.0 - smoothstep(0.04, 0.2, px * ${f(RING.fine)}));
     float b = clamp(0.5 * broad + 0.38 * mid + 0.2 * fine, 0.0, 1.0);
+    // (a belt is rubble, not a ring: its bands all but even, no swept gaps, and clumps along the way round)
+    b = mix(0.5, b, uBand);
     // gaps swept clear, their edges a pixel soft
     float g = vn(u * ${f(RING.gaps)} + 9.0);
     float gap = smoothstep(0.16 - px * ${f(RING.gaps)}, 0.24 + px * ${f(RING.gaps)}, g);
     float edge = smoothstep(0.0, 0.05 + px, u) * (1.0 - smoothstep(0.93 - px, 1.0, u));
-    float a = (0.3 + 0.68 * b) * mix(0.1, 1.0, gap) * edge;
+    gap = mix(1.0, gap, uBand);
+    float way = atan(vAt.y, vAt.x) / 6.2831853 + 0.5;
+    float clump = mix(0.45 + 0.8 * (0.6 * vw(way * ${f(RING.clumps)}, ${f(RING.clumps)}) + 0.4 * vw(way * ${f(RING.clumps * 5)} + 3.0, ${f(RING.clumps * 5)})), 1.0, uBand);
+    float soft = mix(smoothstep(0.0, 0.35, u) * (1.0 - smoothstep(0.65, 1.0, u)), 1.0, uBand);
+    float a = (0.3 + 0.68 * b) * mix(0.1, 1.0, gap) * edge * clump * soft;
     // the planet's shadow: behind it from its star, inside its outline
     vec3 rel = vW - vMid;
     float along = dot(rel, uSun);
@@ -86,7 +101,7 @@ export const RING_FRAG = /* glsl */ `
   }
 `;
 
-export function createRingMaterial({ colours, inner, outer, radius, seed = 0, dim = 1 }) {
+export function createRingMaterial({ colours, inner, outer, radius, seed = 0, dim = 1, band = 1 }) {
   return new THREE.ShaderMaterial({
     vertexShader: RING_VERT,
     fragmentShader: RING_FRAG,
@@ -98,6 +113,7 @@ export function createRingMaterial({ colours, inner, outer, radius, seed = 0, di
       uRadius: { value: radius },
       uSeed: { value: seed },
       uDim: { value: dim },
+      uBand: { value: band },
       uSun: { value: new THREE.Vector3(1, 0, 0) },
     },
     transparent: true,

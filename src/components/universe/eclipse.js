@@ -1,7 +1,8 @@
 // An eclipse (director.js's 'eclipse'): a dark moon drifts across the sun
 // that lights you, from where you are; its light dims as the moon covers
 // the sun's disc and comes back as it goes, the lens's glare with it. The
-// map's own bodies never move (layout.js), so the director brings one: a
+// map's own bodies seldom line up (a fandom's world goes round its star once
+// in days, systems.js; the rest stand still), so the director brings one: a
 // moon a little bigger than the sun looks from here, crossing it on a
 // straight line a way out from you, total in the middle, and held across
 // the sun's line from wherever you fly meanwhile (as a far body would be:

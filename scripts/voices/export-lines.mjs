@@ -97,6 +97,12 @@ export function worldLines(lists, { lineId, voiceOf, spoken }) {
   return [...found.values()];
 }
 
+// Not the lines the films have their speaker say: the films' own recording
+// plays for those (lib/clips.js, filmSrc), so there is nothing to make.
+export function unfilmed(lines, { filmSrc }) {
+  return lines.filter((l) => !filmSrc(l.who, l.text));
+}
+
 // the voicelines.js files under a folder, as paths from `root`
 function voicelineFiles(root, dir = 'src') {
   return readdirSync(join(root, dir), { withFileTypes: true }).flatMap((d) => {
@@ -160,11 +166,12 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
       if (voice && !known.has(id)) lines.push({ id, who: voice, text: voiced.spoken(text) });
     }
   }
+  const made = unfilmed(lines, await load('src/lib/clips.js'));
   // --out FILE: somewhere else (the asset tests read the lines without touching this machine's own list)
   const outAt = process.argv.indexOf('--out');
   const out = outAt > 0 ? resolve(process.argv[outAt + 1]) : join(here, 'lines.json');
-  writeFileSync(out, `${JSON.stringify(lines, null, 1)}\n`);
-  const count = lines.reduce((n, l) => ({ ...n, [l.who]: (n[l.who] ?? 0) + 1 }), {});
+  writeFileSync(out, `${JSON.stringify(made, null, 1)}\n`);
+  const count = made.reduce((n, l) => ({ ...n, [l.who]: (n[l.who] ?? 0) + 1 }), {});
   const by = Object.entries(count).map(([who, n]) => `${who} ${n}`);
-  console.log(`${lines.length} lines without a recording (${by.join(', ')}) -> ${outAt > 0 ? out : 'scripts/voices/lines.json'}`);
+  console.log(`${made.length} lines without a recording (${by.join(', ')}) -> ${outAt > 0 ? out : 'scripts/voices/lines.json'}`);
 }

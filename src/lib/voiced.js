@@ -1,7 +1,8 @@
 // The speakers' own voices for the lines nobody recorded: made by
 // scripts/voices (its README says how) into public/audio/voiced, with a
 // manifest of which lines have one (or served from VITE_VOICED_BASE). A line
-// with none keeps its blips (universe/sounds.js), or its silence.
+// with none keeps its blips (universe/sounds.js), or its silence. A line the
+// films have the speaker say is their own recording instead (lib/clips.js).
 
 import { voicesOn } from './audio';
 import { speech } from './speech';
@@ -49,9 +50,12 @@ export const preloadVoiced = () => {
   load();
 };
 
-// Where a line's generated recording is, or null if it has none.
+// Where a line's recording is, or null if it has none: the films' own,
+// where they have this voice say these words (lib/clips.js), else the made one.
 export async function voicedSrc(who, text) {
-  const lines = await load();
+  const [{ filmSrc }, lines] = await Promise.all([import('./clips'), load()]);
+  const film = filmSrc(who, spoken(text));
+  if (film) return film;
   const file = lines[lineId(who, text)];
   return typeof file === 'string' ? `${BASE}/${file}` : null;
 }

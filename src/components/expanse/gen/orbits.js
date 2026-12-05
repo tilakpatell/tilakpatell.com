@@ -1,12 +1,18 @@
 // Orbits on the shared clock: where a generated planet or moon is at a given
 // time, worked out from the time alone so every pilot sees it in the same
-// place. Each orbit goes round a whole number of times in ORBIT_CYCLE seconds,
-// so the end of one cycle meets the start of the next with no jump. Pure (no
-// three.js), so it runs in Node.
+// place. Each goes round a whole number of times in FINE cycles of
+// ORBIT_CYCLE seconds, so the end of them meets the start of the next with no
+// jump. Pure (no three.js), so it runs in Node.
+//
+// Everything in a system goes round one way: anticlockwise seen from above
+// (about +Y, right-handed), a planet round its star, a moon round its planet
+// and a companion round its star (companions.js) alike, as a system made from
+// one spinning disc does.
 //
 // ORBIT_CYCLE (seconds, a power of two so the phase is exact), REV_K (the turns
-// a cycle at an orbit of 1000)
-// revsFor(orbit) → whole turns a cycle (at least 1); nearer in, faster
+// a cycle at an orbit of 1000), FINE (the cycles a phase is taken over)
+// revsFor(orbit) → turns a cycle, a whole number of 1/FINE (at least one); nearer in, faster
+// turnAt(revs, t) → radians round at t, in [0, 2π): 0 at the start of every FINE cycles
 // spaceTime(nowMs) → the shared clock, in seconds
 // orbitAt(planet, t) → [x, y, z]: the planet round its star
 // moonAt(moon, planet, t) → [x, y, z]: the moon round its planet
@@ -14,24 +20,31 @@
 
 export const ORBIT_CYCLE = 65536;
 export const REV_K = 4;
+// (whole turns a cycle would round a year past 1,900 out to one turn, and give
+// neighbours one year between them: in sixty-four cycles, 2^22 s, the law holds
+// to a part in a hundred out to the generator's edge at 2,600. The hand-made
+// worlds' WORLD_CYCLE, lib/space/year.js, is the same sixty-four)
+export const FINE = 64;
 
 const TAU = 2 * Math.PI;
 
-// Kepler-ish: the period goes with the orbit to the 3/2, so the turns a cycle
+// Kepler's: the period goes with the orbit to the 3/2, so the turns a cycle
 // go with its inverse.
 export function revsFor(orbit) {
-  return Math.max(1, Math.round(REV_K * Math.pow(1000 / orbit, 1.5)));
+  return Math.max(1, Math.round(REV_K * FINE * Math.pow(1000 / orbit, 1.5))) / FINE;
 }
 
 export function spaceTime(nowMs) {
   return nowMs / 1000;
 }
 
-// Only the fraction of a cycle matters. Dividing by a power of two is exact,
-// so the fraction keeps its precision however far t has run.
-function turn(revs, t) {
-  const f = t / ORBIT_CYCLE;
-  return TAU * revs * (f - Math.floor(f));
+// Only the fraction of FINE cycles matters. Dividing by a power of two is
+// exact, so the fraction keeps its precision however far t has run; revs · FINE
+// is whole, so a turn on whole turns a cycle is where it was before FINE.
+export function turnAt(revs, t) {
+  const f = t / (ORBIT_CYCLE * FINE);
+  const k = revs * FINE * (f - Math.floor(f));
+  return TAU * (k - Math.floor(k));
 }
 
 // Rodrigues' formula: v turned by theta about the unit axis n.
@@ -55,12 +68,13 @@ export function orbitAt(planet, t) {
   const m = [r0[1] * yx[2] - r0[2] * yx[1], r0[2] * yx[0] - r0[0] * yx[2], r0[0] * yx[1] - r0[1] * yx[0]];
   const ml = Math.hypot(m[0], m[1], m[2]);
   const n = ml > 0 ? [m[0] / ml, m[1] / ml, m[2] / ml] : [0, 1, 0];
-  const p = rotate(r0, n, turn(planet.revs, t));
+  const p = rotate(r0, n, turnAt(planet.revs, t));
   return [centre[0] + p[0], centre[1] + p[1], centre[2] + p[2]];
 }
 
 export function moonAt(moon, planet, t) {
-  const a = moon.phase + turn(moon.revs, t);
+  // (back from its phase: anticlockwise from above, as its planet goes)
+  const a = moon.phase - turnAt(moon.revs, t);
   const x = moon.orbit * Math.cos(a);
   const z = moon.orbit * Math.sin(a);
   const c = Math.cos(moon.tilt);

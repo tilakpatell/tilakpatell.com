@@ -20,6 +20,11 @@ export const PLACES = [
 // Sites known to refuse a frame: the window says so and offers a tab,
 // where it would otherwise show a blank page and no reason.
 const REFUSE = ['google.com', 'bing.com', 'duckduckgo.com', 'youtube.com', 'youtu.be', 'reddit.com', 'justwatch.com', 'netflix.com', 'primevideo.com', 'hotstar.com', 'amazon.com', 'amazon.in', 'imdb.com', 'facebook.com', 'instagram.com', 'x.com', 'twitter.com', 'linkedin.com', 'github.com', 'whatsapp.com', 'spotify.com'];
+// sites that frame as they are: shown straight, signed in and all
+const DIRECT = ['wikipedia.org', 'wikimedia.org', 'wiktionary.org', 'archive.org'];
+// the site's own fetcher, for the rest (cloudflare/browse.js: only this site's pages may ask it)
+export const VIA = '/dk-browse';
+export const viaOf = (href) => `${VIA}?u=${encodeURIComponent(href)}`;
 const under = (host, site) => host === site || host.endsWith(`.${site}`);
 
 // A page that refuses a frame can still be seen in the window two ways.
@@ -36,7 +41,10 @@ export const archiveOf = (href) => `https://web.archive.org/web/2/${href}`;
 // What the window does with a place on the trail: draws what a search
 // found, plays a video in the player that lets itself be framed, draws a
 // page's words, says a site refuses, or frames the page.
-export function page(href) {
+// (`via`: the site's own fetcher is there to ask, cloudflare/browse.js. With
+// it, every page but the few known to frame as they are is asked for
+// through it: 'via'. Without it, a known refuser is said to refuse.)
+export function page(href, { via = false } = {}) {
   if (!href) return { kind: 'first' };
   if (href.startsWith(SEARCH)) return { kind: 'found', words: decodeURIComponent(href.slice(SEARCH.length)) };
   if (href.startsWith(READ)) return address(href.slice(READ.length))?.startsWith('https://') ? { kind: 'read', of: href.slice(READ.length) } : { kind: 'first' };
@@ -48,6 +56,7 @@ export function page(href) {
   } catch {
     return { kind: 'first' };
   }
+  if (via && !DIRECT.some((s) => under(host, s))) return { kind: 'via', host };
   return REFUSE.some((s) => under(host, s)) ? { kind: 'refused', host } : { kind: 'frame' };
 }
 

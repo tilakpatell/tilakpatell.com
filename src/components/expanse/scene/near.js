@@ -140,7 +140,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
       ball.name = `companion:${s.id}:${c.k}`;
       ball.scale.setScalar(c.size);
       g.add(ball);
-      const solid = { id: `${s.id}:c${c.k}`, at: [0, 0, 0], r: c.size, reach: c.size * 1.2 };
+      const solid = { id: `${s.id}:c${c.k}`, at: [0, 0, 0], r: c.size, reach: c.size * 1.2, hot: true }; // (a star: its heat, universe/starHeat.js)
       sys.solids.push(solid);
       return { c, ball, mat, solid };
     });

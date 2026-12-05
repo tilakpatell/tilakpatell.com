@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { fullSector } from './space';
+import { SECTOR, sectorCentre } from '../../../lib/space/address.js';
+import { STAR_LUM, starTint } from '../../../lib/space/starSky.js';
+import { LEAD, fullSector, leadSystems } from './space';
 import { UNIVERSE, universeOf } from './seed';
-import { beyondJob, beyondKeys, sectorJob, starsOf, withMoons } from './job';
+import { beyondJob, beyondKeys, leadJob, sectorJob, starLight, starsOf, withMoons } from './job';
 
 describe('a sector made in a worker', () => {
   it('is fullSector, once its moons are put back', () => {
@@ -81,5 +83,72 @@ describe('the sectors beyond', () => {
     const s = fullSector(UNIVERSE, 1, 0, 0, { things: false });
     const st = starsOf(s, [0, 0, 0]);
     expect(st.at[0]).toBeCloseTo(s.systems[0].at[0], -1);
+  });
+});
+
+describe('the sky’s far stars, read in a worker', () => {
+  const cells = [[4, 2, -3], [5, 0, 5], [0, 0, 0], [-9, -1, 6]];
+  const { answer, transfer } = leadJob({ type: 'lead', key: 'k', universe: UNIVERSE, sectors: Int32Array.from(cells.flat()) });
+  it('are each sector’s first systems, where they are and in their star’s own colour and light', () => {
+    expect(answer.key).toBe('k');
+    expect(answer.most).toBe(LEAD);
+    expect(answer.at.length).toBe(cells.length * LEAD * 3);
+    expect(answer.look.length).toBe(cells.length * LEAD * 4);
+    expect(transfer).toEqual([answer.at.buffer, answer.look.buffer]);
+    cells.forEach(([sx, sy, sz], k) => {
+      const whole = fullSector(UNIVERSE, sx, sy, sz, { things: false });
+      const mid = sectorCentre(sx, sy, sz);
+      for (let i = 0; i < LEAD; i++) {
+        const v = k * LEAD + i;
+        const sys = sy ? whole.systems[i] : null;
+        if (!sys) {
+          expect(answer.look[v * 4 + 3]).toBe(0); // (the middle layer lends none, the Core's own sector in it)
+          continue;
+        }
+        for (let j = 0; j < 3; j++) expect(answer.at[v * 3 + j] * SECTOR + mid[j]).toBeCloseTo(sys.at[j], 0);
+        expect(Array.from(answer.look.subarray(v * 4, v * 4 + 3))).toEqual(Array.from(Float32Array.from(starTint(sys.star.color))));
+        expect(answer.look[v * 4 + 3]).toBeCloseTo(starLight(sys.star), 5);
+      }
+    });
+  });
+  it('leaves the middle layer out: its first systems are there, all on one level, and none is a star of the far sky', () => {
+    let lent = 0;
+    cells.forEach(([sx, sy, sz], k) => {
+      const at = answer.at.subarray(k * LEAD * 3, (k + 1) * LEAD * 3);
+      const look = answer.look.subarray(k * LEAD * 4, (k + 1) * LEAD * 4);
+      if (sy) {
+        // (a layer above or below: its systems, each with a light)
+        const n = leadSystems(UNIVERSE, sx, sy, sz).length;
+        expect(n).toBeGreaterThan(0);
+        expect(look.filter((_, j) => j % 4 === 3 && look[j] > 0)).toHaveLength(n);
+        lent += n;
+        return;
+      }
+      expect(Array.from(at).every((v) => v === 0), `${sx},${sy},${sz}`).toBe(true);
+      expect(Array.from(look).every((v) => v === 0), `${sx},${sy},${sz}`).toBe(true);
+    });
+    expect(lent).toBeGreaterThan(0);
+    // (the systems are there all the same, the flat chart's: within 500 of the level, a line across the sky from on it)
+    const flat = leadSystems(UNIVERSE, 5, 0, 5);
+    expect(flat.length).toBeGreaterThan(0);
+    for (const sys of flat) expect(Math.abs(sys.at[1])).toBeLessThanOrEqual(500);
+    expect(leadSystems(UNIVERSE, 4, 2, -3).some((sys) => Math.abs(sys.at[1] - 2 * SECTOR) > 500)).toBe(true);
+    // (asked for alone, or among others, wherever in the list)
+    const alone = leadJob({ type: 'lead', key: 'k', universe: UNIVERSE, sectors: Int32Array.from([5, 0, 5, -2, 0, 7]) }).answer;
+    expect(alone.look.length).toBe(2 * LEAD * 4);
+    expect(alone.look.every((v) => v === 0)).toBe(true);
+    expect(alone.at.every((v) => v === 0)).toBe(true);
+  });
+
+  it('gives a star about its class’s light, more for a big one of its class', () => {
+    expect(starLight({ class: 'G', size: 165 })).toBeCloseTo(STAR_LUM.G, 9);
+    expect(starLight({ class: 'G', size: 200 })).toBeGreaterThan(STAR_LUM.G);
+    expect(starLight({ class: 'M', size: 80 })).toBeLessThan(STAR_LUM.M);
+  });
+  it('is the same every time, and another universe’s are others', () => {
+    const again = leadJob({ type: 'lead', key: 'k', universe: UNIVERSE, sectors: Int32Array.from(cells.flat()) }).answer;
+    expect(Array.from(again.at)).toEqual(Array.from(answer.at));
+    const other = leadJob({ type: 'lead', key: 'k', universe: universeOf('word'), sectors: Int32Array.from(cells.flat()) }).answer;
+    expect(Array.from(other.at)).not.toEqual(Array.from(answer.at));
   });
 });

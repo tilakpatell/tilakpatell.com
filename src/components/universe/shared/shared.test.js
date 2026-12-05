@@ -29,7 +29,7 @@ const FACE = [
   [wallet, ['EARN', 'LEVELS', 'TITLES', 'createPayLedger', 'tellSkills', 'useEarn', 'useEconomy', 'useWallet', 'useWalletValue']],
   [powerBar, ['PowerBar']],
   [fit, ['statsOf', 'useShipyardPage']],
-  [space, ['PALETTE', 'PLACES', 'SECTORS', 'SECTOR_RADIUS', 'mapSectorOf', 'sectorOf', 'tint']],
+  [space, ['MOVERS', 'PALETTE', 'PLACES', 'SECTORS', 'SECTOR_RADIUS', 'mapSectorOf', 'ringAt', 'sectorOf', 'systemOf', 'tint']],
   [menu, ['GroundMenu', 'readGroundTab', 'useFlightMode']],
   [paints, ['paintsFor']],
   [market, ['MarketTab', 'galaxyPort']],

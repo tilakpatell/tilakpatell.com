@@ -15,19 +15,25 @@
 // a frame; and made again once a kind’s loaded model takes over from its
 // built stand-in, since the shape drawn has changed.
 //
-// createHitHulls({ fleet, big, idle }) → { want(kinds), get(kind), dispose() }
+// createHitHulls({ fleet, big, capital, idle }) → { want(kinds), get(kind), dispose() }
 //   fleet: glbFleet.js’s (make, stock, has, loaded)
 //   big(kind) → whether it’s a ship you fly along (more triangles kept)
+//   capital(kind) → whether it’s a capital ship you fight part by part (every
+//     triangle kept, up to HULL_TRIS.capital: a Star Destroyer’s shield domes
+//     are a few hundredths of its length across, and the grid that thins a hull
+//     to HULL_TRIS.big melts them into the tower, so a shot down onto one passed
+//     through where it is drawn)
 //   idle(fn) → runs fn later (a test hands in its own)
 
 import { drawnHull } from '../../lib/three/drawnHull';
 
-// triangles kept: a fighter is a few pixels long, a capital ship fills the screen
-export const HULL_TRIS = { small: 900, big: 4000 };
+// triangles kept: a fighter is a few pixels long, a big ship fills the screen, and a capital ship is fought up close, part by part
+export const HULL_TRIS = { small: 900, big: 4000, capital: 16000 };
 
 const later = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 0));
 
-export function createHitHulls({ fleet, big = () => false, idle = later } = {}) {
+export function createHitHulls({ fleet, big = () => false, capital = () => false, idle = later } = {}) {
+  const tris = (kind) => (capital(kind) ? HULL_TRIS.capital : big(kind) ? HULL_TRIS.big : HULL_TRIS.small);
   const made = new Map(); // kind → { hull, model: whether it was the loaded model’s }
   const queue = [];
   let dead = false;
@@ -39,7 +45,7 @@ export function createHitHulls({ fleet, big = () => false, idle = later } = {}) 
     try {
       m = fleet.make(kind);
       // (own: false: in the model's own frame, wherever a ship that flew it before left its group)
-      const hull = drawnHull(m.group, { scale: m.fit ?? 1, own: false, maxTris: big(kind) ? HULL_TRIS.big : HULL_TRIS.small, name: kind });
+      const hull = drawnHull(m.group, { scale: m.fit ?? 1, own: false, maxTris: tris(kind), name: kind });
       made.set(kind, { hull, model: Boolean(m.model) });
     } catch (e) {
       console.warn(`hull ${kind}: not made, the ship keeps its sphere (${e?.message ?? e})`);
