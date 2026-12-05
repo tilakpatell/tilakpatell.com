@@ -300,7 +300,8 @@ export function buildWorld(seed = 11) {
     places.push({ ...PLACES.find((p) => p.id === 'gda'), x: office.x, z: office.z, door: [office.x, office.z + office.d / 2 + 4], face: 0, r: 10 });
   }
   // the bridges over the river: low decks, the streets carried across
-  for (const z of BRIDGES) box({ x0: RIVER.x0 - 16, x1: RIVER.x1 + 16, z0: z - 9, z1: z + 9, y0: -1.2, y1: 0.4, bridge: true });
+  // (the Street Pack's bridge decks, ./bridges.js: the road at the streets' height, its slab a metre deep)
+  for (const z of BRIDGES) box({ x0: RIVER.x0 - 16, x1: RIVER.x1 + 16, z0: z - 9, z1: z + 9, y0: -0.96, y1: 0.02, bridge: true });
 
   // the suburbs: houses on lawns, both sides of every E–W street; the strip
   // along the arterial; the school and its field; Burger Mart
