@@ -5,7 +5,9 @@
 // frame; the renderer is left as it was found.
 //
 // createCubeDraw({ name, size, fragmentShader, uniforms, defines, type, colorSpace })
-//   → { target, texture, material, scene, camera, face(renderer, i, into = target) (i 0 … 5), dispose() }
+//   → { target, texture, material, scene, camera, face(renderer, i, into = target, part) (i 0 … 5), dispose() }
+//   part: [k, n], the k-th of n strips of the face and no more of it (a face too dear for one frame
+//   is made over n; the rest of the face is left as it was)
 // cubeTarget(size, { type, colorSpace }) → a cube to draw into (a second one for a draw
 //   that keeps the last while it makes the next: `into`)
 // keep(renderer, draw) → draw run with the renderer set for a bake (clearing,
@@ -65,12 +67,23 @@ export function createCubeDraw({ name = '', size, fragmentShader, uniforms = {},
     material,
     scene,
     camera,
-    face(renderer, i, into = target) {
+    face(renderer, i, into = target, part = null) {
       if (gone || !renderer) return;
       keep(renderer, () => {
         material.uniforms.uFace.value.copy(FACES[i]);
+        // (a strip: the target's own scissor, which the clear keeps to as the draw does)
+        const strip = part && part[1] > 1;
+        if (strip) {
+          const rows = Math.ceil(size / part[1]);
+          into.scissor.set(0, part[0] * rows, size, rows);
+          into.scissorTest = true;
+        }
         renderer.setRenderTarget(into, i);
         renderer.render(scene, camera);
+        if (strip) {
+          into.scissor.set(0, 0, size, size);
+          into.scissorTest = false;
+        }
       });
     },
     dispose() {

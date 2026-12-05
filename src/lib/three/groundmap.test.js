@@ -97,6 +97,37 @@ describe('a world’s ground map', () => {
   });
 });
 
+describe('a map moved', () => {
+  const NEXT = { x0: 10, z0: 10, w: 4, d: 8 };
+
+  it('puts in an area painted elsewhere, at once: its texels, its heights and where it lies', () => {
+    const map = createGroundMap({ size: 4, heightSize: 2, area: { ...AREA }, paint: flat(0.3, 0.5, 0.1), height: () => 1 });
+    const texels = paintGround({ area: NEXT, size: 4, paint: (x, z, out) => ((out[0] = 0.8), (out[1] = 0.1), (out[2] = 0.2), 1) });
+    map.put(NEXT, texels, Float32Array.from([5, 6, 7, 8]));
+    expect(map.uniforms.uGroundRect.value.toArray()).toEqual([10, 10, 1 / 4, 1 / 8]);
+    expect(map.colourAt(12, 14).r).toBeCloseTo(0.8, 2);
+    expect(map.grassAt(12, 14)).toBe(1);
+    expect(map.heightAt(11, 12)).toBe(5);
+    expect(map.heightAt(13, 16)).toBe(8);
+    map.dispose();
+  });
+
+  it('is what painting it over frames comes to', () => {
+    const paint = (x, z, out) => ((out[0] = (x % 3) / 3), (out[1] = 0.4), (out[2] = (z % 5) / 5), 0.5);
+    const height = (x, z) => x + z;
+    const over = createGroundMap({ size: 4, heightSize: 2, area: { ...AREA }, paint, height });
+    const move = over.moveTo(NEXT);
+    while (!move.step(0));
+    const put = createGroundMap({ size: 4, heightSize: 2, area: { ...AREA }, paint, height });
+    put.put(NEXT, paintGround({ area: NEXT, size: 4, paint }), Float32Array.from([height(11, 12), height(13, 12), height(11, 16), height(13, 16)]));
+    expect(put.texture.image.data).toEqual(over.texture.image.data);
+    expect(put.heightTexture.image.data).toEqual(over.heightTexture.image.data);
+    expect(put.uniforms.uGroundRect.value.toArray()).toEqual(over.uniforms.uGroundRect.value.toArray());
+    over.dispose();
+    put.dispose();
+  });
+});
+
 describe('a floor painted by the map', () => {
   const SHADER = {
     vertexShader: '#include <common>\nvoid main() {\n#include <begin_vertex>\n#include <project_vertex>\n#include <worldpos_vertex>\n}',
