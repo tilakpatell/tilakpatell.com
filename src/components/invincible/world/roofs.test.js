@@ -53,25 +53,27 @@ describe('what stands on the roofs', () => {
   });
 
   it('keeps everything on its own roof, at its height, clear of the crown and of each other', () => {
+    // (plain comparisons, one assertion over what failed: 54,000 things, and an expect each is seconds on CI)
+    const bad = [];
+    const E = 1e-6;
     for (const [b, list] of all) {
       const crown = crownOf(b);
       const { deck } = crown;
       const roofs = [{ ...deck, y: isTenement(b) ? deck.y - ROOFS.kitRoof : deck.y }, ...(b.top ? [{ x: b.x, z: b.z, w: b.w, d: b.d, y: b.h }] : [])];
+      const tiers = crown.tiers.map((t) => ({ y: t.y, x0: t.x - t.w / 2, x1: t.x + t.w / 2, z0: t.z - t.d / 2, z1: t.z + t.d / 2 }));
       const solid = [];
+      if (list.length > ROOFS.most) bad.push(`${b.id}: ${list.length} things`);
       for (const t of list) {
         const f = footprint(t);
-        const on = roofs.find((r) => Math.abs(r.y - t.y) < 1e-6);
-        expect(on, `${b.id} ${t.kind}`).toBeTruthy();
-        expect(f.x0).toBeGreaterThanOrEqual(on.x - on.w / 2);
-        expect(f.x1).toBeLessThanOrEqual(on.x + on.w / 2);
-        expect(f.z0).toBeGreaterThanOrEqual(on.z - on.d / 2);
-        expect(f.z1).toBeLessThanOrEqual(on.z + on.d / 2);
-        for (const tier of crown.tiers) if (Math.abs(tier.y - t.y) < 1e-6) expect(overlap(f, { x0: tier.x - tier.w / 2, x1: tier.x + tier.w / 2, z0: tier.z - tier.d / 2, z1: tier.z + tier.d / 2 }), `${b.id} ${t.kind} in the crown`).toBe(false);
-        for (const s of solid) expect(overlap(f, s), `${b.id} ${t.kind}`).toBe(false);
+        const on = roofs.find((r) => Math.abs(r.y - t.y) < E);
+        if (!on) bad.push(`${b.id} ${t.kind}: on no roof`);
+        else if (f.x0 < on.x - on.w / 2 - E || f.x1 > on.x + on.w / 2 + E || f.z0 < on.z - on.d / 2 - E || f.z1 > on.z + on.d / 2 + E) bad.push(`${b.id} ${t.kind}: over its roof's edge`);
+        for (const tier of tiers) if (Math.abs(tier.y - t.y) < E && overlap(f, tier)) bad.push(`${b.id} ${t.kind}: in the crown`);
+        for (const o of solid) if (overlap(f, o)) bad.push(`${b.id} ${t.kind}: over another`);
         solid.push(f);
       }
-      expect(list.length).toBeLessThanOrEqual(ROOFS.most);
     }
+    expect(bad.slice(0, 20)).toEqual([]);
   });
 
   it('leaves the tenements’ air-conditioning to the street kit, and stands their things on the kit’s roof', () => {
