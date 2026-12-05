@@ -32,7 +32,9 @@ import { place } from './terrace';
 import { ISLAND } from './island';
 import { TERRACES, doorsOf } from './routes';
 import { build as buildStairs } from './stairs';
-import { barkTexture, glowTexture, heartwoodTexture, islandFloorTexture, rng } from './textures';
+import { glowTexture, islandFloorTexture, rng } from './textures';
+import { pictureFrame } from './frames';
+import { logGeometry, logMaterials } from './logs';
 import { sharpen } from '../../lib/three/textures';
 
 const STILLS = {
@@ -119,6 +121,7 @@ const RIM = 1.2; // the red light from behind the island
 const SHADOW_INTERVAL = 1 / 15; // cap shadow refreshes outside exhibit close-ups
 const DOC_AT = new THREE.Vector3(0, 9.5, -40);
 const CUTOUT = '/dickansh/posters/pushpa-04.webp';
+const UP = new THREE.Vector3(0, 1, 0);
 
 export function build({ renderer, exhibits, doc, tribute }) {
   const scene = new THREE.Scene();
@@ -245,14 +248,17 @@ export function build({ renderer, exhibits, doc, tribute }) {
   const stillWidth = 9;
   const stillHeight = stillWidth * 9 / 16;
   const stillGeo = keep(new THREE.PlaneGeometry(stillWidth, stillHeight));
-  const frameGeo = keep(new THREE.BoxGeometry(stillWidth + 0.5, stillHeight + 0.5, 0.15));
+  // (a gilt moulding with a board behind: the stills turn, and show their backs)
+  const frameGeo = keep(pictureFrame(stillWidth, stillHeight));
+  const boardMat = keep(new THREE.MeshStandardMaterial({ color: 0x2a140c, roughness: 0.8 }));
   const behindStill = new THREE.Matrix4().makeTranslation(0, 0, -0.1);
   const frameMatrix = new THREE.Matrix4();
   const stillRing = (list, radius, y, tilt) => {
     const ring = new THREE.Group();
-    const frames = keep(new THREE.InstancedMesh(frameGeo, frameMat, list.length));
+    const frames = keep(new THREE.InstancedMesh(frameGeo, [frameMat, boardMat], list.length));
     ring.add(frames);
     ring.userData.stills = [];
+    ring.userData.turning = { frames, pics: [] };
     list.forEach((src, i) => {
       const tex = keep(loader.load(src));
       sharpen(tex, { color: true });
@@ -262,6 +268,7 @@ export function build({ renderer, exhibits, doc, tribute }) {
       pic.position.set(Math.cos(a) * radius, y + Math.sin(a * 3) * 2.5, Math.sin(a) * radius);
       pic.lookAt(0, pic.position.y * 0.6, 0);
       pic.updateMatrix();
+      ring.userData.turning.pics.push({ pic, base: pic.quaternion.clone(), phase: i * 1.7 + radius });
       frames.setMatrixAt(i, frameMatrix.multiplyMatrices(pic.matrix, behindStill));
       ring.add(pic);
     });
@@ -279,9 +286,7 @@ export function build({ renderer, exhibits, doc, tribute }) {
   // towels and the screen), and none as high as the camera's own circle
   const LOGS = 46;
   const clearOf = (y) => (y < 5 ? -13 - (5 - y) * 0.75 : 5 + (y - 5) * 0.75);
-  const barkTex = keep(barkTexture());
-  const heartTex = keep(heartwoodTexture());
-  const logs = new THREE.InstancedMesh(keep(new THREE.CylinderGeometry(0.42, 0.46, 4.2, 18, 1)), [keep(new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.9 })), keep(new THREE.MeshStandardMaterial({ map: heartTex, roughness: 0.6, emissive: 0x300000 })), keep(new THREE.MeshStandardMaterial({ map: heartTex, roughness: 0.6, emissive: 0x300000 }))], LOGS);
+  const logs = new THREE.InstancedMesh(keep(logGeometry()), logMaterials(keep), LOGS);
   const logState = Array.from({ length: LOGS }, () => ({ a: r() * Math.PI * 2, rad: 33 + r() * 14, y: clearOf(-8 + r() * 26), spin: new THREE.Euler(r() * 6, r() * 6, r() * 6), rate: (r() - 0.5) * 0.6, speed: 0.02 + r() * 0.03, s: 0.7 + r() * 0.6 }));
   logs.castShadow = true;
   scene.add(logs);
@@ -399,6 +404,16 @@ export function build({ renderer, exhibits, doc, tribute }) {
       if (bandMat.map) bandMat.map.offset.x = (t * 0.012) % 1;
       ringP.rotation.y += dt * 0.018;
       ringD.rotation.y -= dt * 0.012;
+      // each still turns slowly on its own, this way and back
+      for (const ring of [ringP, ringD]) {
+        const { frames, pics } = ring.userData.turning;
+        pics.forEach(({ pic, base, phase }, i) => {
+          pic.quaternion.copy(base).multiply(q.setFromAxisAngle(UP, Math.sin(t * 0.11 + phase) * 0.42));
+          pic.updateMatrix();
+          frames.setMatrixAt(i, frameMatrix.multiplyMatrices(pic.matrix, behindStill));
+        });
+        frames.instanceMatrix.needsUpdate = true;
+      }
       spinners.forEach((p, i) => {
         p.rotation.y += dt * (i === 0 ? 0.35 : 0.25);
       });
