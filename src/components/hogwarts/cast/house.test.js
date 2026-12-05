@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOUSES, TRIM, crestOf, crimsonLinear, houseOf, recolour, trimLinear, trimOf } from './house';
+import { HOUSES, TRIM, seatDye, trimPairLinear, crestOf, crimsonLinear, houseOf, recolour, trimLinear, trimOf } from './house';
 
 const px = (...rgb) => new Uint8ClampedArray(rgb.flatMap((c) => [...c, 255]));
 
@@ -106,5 +106,44 @@ describe('the trim in the light’s own values, for a crowd’s seats', () => {
     const g = trimLinear('slytherin');
     expect(g[1]).toBeGreaterThan(g[0]);
     expect(g.every((c) => c >= 0 && c <= 1)).toBe(true);
+  });
+});
+
+describe('a crowd seat in its table’s house', async () => {
+  const { bodies } = (await import('./fixtures/trim-medians.json')).default;
+  const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const toLin = (rgb) => rgb.map((v) => lin(v / 255));
+  // (the nearer of two colours, by the direction of its linear values: a dyed texel is the house's colour at its own shade)
+  const dir = (v) => {
+    const l = Math.hypot(...v) || 1;
+    return v.map((x) => x / l);
+  };
+  const like = (got, want) => dir(got).reduce((a, x, i) => a + x * dir(want)[i], 0);
+
+  it('leaves Gryffindor’s seats as painted and knows no other house', () => {
+    expect(trimPairLinear('gryffindor')).toBe(null);
+    expect(trimPairLinear('durmstrang')).toBe(null);
+    expect(seatDye([0.2, 0.01, 0.01], null)).toEqual([0.2, 0.01, 0.01]);
+  });
+
+  it.each(Object.keys(bodies))('%s: the crimson takes its table’s first colour and the gold its second, in every house', (key) => {
+    const body = key.replace(/\.(mid|lo)$/, '');
+    for (const house of ['slytherin', 'ravenclaw', 'hufflepuff']) {
+      const pair = trimPairLinear(house);
+      const first = seatDye(toLin(bodies[key].crimson), pair, TRIM[body]);
+      const second = seatDye(toLin(bodies[key].gold), pair, TRIM[body]);
+      expect(like(first, pair.first), `${key} ${house} crimson`).toBeGreaterThan(0.99);
+      expect(like(second, pair.second), `${key} ${house} gold`).toBeGreaterThan(0.99);
+    }
+  });
+
+  it('never dyes a face, a brown skin or the hair the body’s floors keep', () => {
+    const pair = trimPairLinear('slytherin');
+    const same = (rgb, body) => expect(seatDye(toLin(rgb), pair, TRIM[body])).toEqual(toLin(rgb));
+    same([236, 196, 170], 'student-a'); // a pale face
+    same([176, 116, 80], 'student-e'); // a brown skin
+    same([170, 80, 30], 'student-d'); // auburn hair
+    same([70, 45, 28], 'student-f'); // brown hair
+    same([28, 28, 30], 'student-b'); // the robe
   });
 });
