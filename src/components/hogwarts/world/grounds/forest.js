@@ -133,7 +133,9 @@ export function createForest({ house = null, materials, ground, tier = 'high' } 
       const x = ax + (bx - ax) * t + nx * side * 2;
       const z = az + (bz - az) * t + nz * side * 2;
       const y = ground(x, z);
-      m.tone(TONES.oak);
+      // (a weathered oak post, as light as the great doors’ oak: in the forest’s shade the house’s darkest oak
+      // stood a flat black at arm’s length, its grain unseen)
+      m.tone(TONES.oak.map((v, c) => v * [2.4, 2.3, 2.2][c]));
       m.box('timber', { at: [x, y - 0.4, z], size: [0.18, 2.9, 0.18], turn: Math.atan2(nx, nz) });
       // (its foot dark with the wet it stands in, a hand proud where the earth was banked round it)
       m.tone(TONES.oak.map((v) => v * 0.9));
