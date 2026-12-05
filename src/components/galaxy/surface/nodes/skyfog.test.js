@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createSky } from '../sky';
-import { createSkyFog as glslSkyFog } from '../skyfog';
 import { skyMaterial } from './sky';
 import { createSkyFog } from './skyfog';
 import { SITE as BESPIN } from '../sites/bespin';
 
+// the uniforms the GLSL original (../skyfog.js) had when it was deleted
+// (2026-12-05)
+const NAMES = ['uSfBelow', 'uSfBelowK', 'uSfHalo', 'uSfHaze', 'uSfHazeK', 'uSfHorizon', 'uSfMix', 'uSfSunColor', 'uSfSunDir', 'uSfSunSize', 'uSfZenith'];
+
 describe('the sky’s fog as nodes', () => {
   it('the same uniforms, the dome’s own shared', () => {
-    const g = glslSkyFog(createSky(BESPIN), THREE.ShaderChunk);
     const sky = skyMaterial(BESPIN);
     const f = createSkyFog(sky);
-    expect(Object.keys(f.uniforms).sort()).toEqual(Object.keys(g.uniforms).sort());
+    expect(Object.keys(f.uniforms).sort()).toEqual(NAMES);
     expect(f.uniforms.uSfZenith).toBe(sky.uniforms.uZenith);
     expect(f.uniforms.uSfSunDir).toBe(sky.uniforms.uSunDir);
     f.look({ halo: '#553311', below: 0.7 });
-    g.look({ halo: '#553311', below: 0.7 });
-    expect(f.uniforms.uSfHalo.value.getHex()).toBe(g.uniforms.uSfHalo.value.getHex());
+    expect(f.uniforms.uSfHalo.value.getHex()).toBe(0x553311);
     expect(f.uniforms.uSfBelowK.value).toBe(0.7);
     f.indoors(true);
     expect(f.uniforms.uSfMix.value).toBe(0);

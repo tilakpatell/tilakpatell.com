@@ -25,13 +25,15 @@
 //           second or more has it, and the seconds are flown seconds, bounded at two minutes flown
 //   chart   the nav map (M) at two times a quarter year apart: each station's mark, and another
 //           station's card (its system line and its year)
+//   home    the classic front page's mini-map (Interests' teaser, MiniMap kind="fandom") at two times a
+//           quarter of the stations' year apart: which stations it shows, and how far each dot moved
 //   foot    down at a station on foot (__universe().land()), if a station
 //           can be landed at; another quarter year on
 //   flat    the flat map (3D off) at two times, a quarter year apart: the
 //           six stations' dots turned about the sun, and a saved ship's with
 //           its station
 //
-//   node scripts/stations-orbit-check.mjs [--steps parked,yard,trip,hand,dock,chart,foot,flat]
+//   node scripts/stations-orbit-check.mjs [--steps parked,yard,trip,hand,dock,chart,foot,flat,home]
 //     [--quality high] [--out docs/superpowers/evidence/stations-in-orbit] [--label after]
 //     [--url http://127.0.0.1:5173] [--chromium /path]
 //
@@ -421,6 +423,49 @@ if (STEPS.has('flat') && saved && quarter) {
   const shipGap = (f) => (f?.ship && f.dots.projects ? r2(len(sub(f.ship, f.dots.projects))) : null);
   console.log(`flat      3D off, a quarter year apart: ${turned.length} of 6 stations' dots moved; the saved ship ${shipGap(flat['0'])} px from Projects' dot, then ${shipGap(flat.quarter)} px`);
   report.flat.turned = turned;
+}
+
+if (STEPS.has('home')) {
+  const STATION_IDS = ['home', 'experience', 'projects', 'resume', 'contact', 'terminal'];
+  const T = Math.floor(Date.now() / 1000);
+  const q = quarter || 858.26 / 4;
+  const mini = {};
+  for (const [name, t] of [['0', T], ['quarter', T + q]]) {
+    const c = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+    // (a page with no scene reads the clock once as it draws: held at a time, so two shots are two times)
+    await c.addInitScript(...seed({ 'tp-start': '"home"' }, Math.round(t * 1000)));
+    const p = await c.newPage();
+    try {
+      // (the classic front page; the teaser mounts as it is scrolled near: Home.jsx's LazyMount)
+      await p.goto(`${base}/#/`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+      for (let i = 0; i < 60 && !(await p.$('.minimap-teaser [data-id]')); i++) {
+        await p.mouse.wheel(0, 900);
+        await p.waitForTimeout(700);
+      }
+      await p.waitForSelector('.minimap-teaser [data-id]', { state: 'attached', timeout: 60000 });
+      await p.evaluate(() => document.querySelector('.minimap-teaser')?.scrollIntoView({ block: 'center' }));
+      await p.waitForTimeout(1500);
+      mini[name] = await p.evaluate(
+        () =>
+          Object.fromEntries(
+            [...document.querySelectorAll('.minimap-teaser li[data-id]')].map((el) => {
+              const b = el.getBoundingClientRect();
+              return [el.dataset.id, [Math.round(b.x * 100) / 100, Math.round(b.y * 100) / 100]];
+            }),
+          ),
+      );
+      await sharp(await p.locator('.minimap-teaser').screenshot({ type: 'png' })).webp({ quality: 85 }).toFile(join(OUT, `${LABEL}-home-minimap-${name}.webp`));
+    } catch (e) {
+      fail(`home ${name}: ${e.message}`);
+    }
+    await c.close();
+  }
+  const ids = Object.keys(mini['0'] ?? {});
+  const stations = ids.filter((id) => STATION_IDS.includes(id));
+  const moved = Object.fromEntries(ids.filter((id) => mini.quarter?.[id]).map((id) => [id, r2(len(sub(mini.quarter[id], mini['0'][id])))]).filter(([, d]) => d > 0));
+  report.home = { quarter: r2(q), dots: ids.length, stations, moved };
+  console.log(`home      the home page's mini-map, ${r2(q)} s apart: ${ids.length} dots, stations among them: ${stations.length ? stations.join(', ') : 'none'}; moved: ${JSON.stringify(moved)}`);
+  if (!ids.length) fail('home: the mini-map showed no dots');
 }
 
 await writeFile(join(OUT, `report-${LABEL}.json`), `${JSON.stringify(report, null, 2)}\n`);

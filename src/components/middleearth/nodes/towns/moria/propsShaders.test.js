@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import * as glsl from '../../../towns/moria/propsShaders';
 import * as nodes from './propsShaders';
 
 const kitU = () => ({
@@ -22,10 +21,16 @@ const points = (n) => {
   g.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.5), 4));
   return g;
 };
+// the values the GLSL original had when it was deleted (2026-12-05): its
+// exports and the balrog’s fire’s uniform names here, and in the test below
+// each material’s own uniforms (its u…) as kitU() gives them, the noise the
+// kit’s own texture, and its [transparent, depthWrite, blending, side, fog]
+const GLSL_EXPORTS = ['abyssMaterial', 'balrogFire', 'beamMaterial', 'dustPoints', 'fireSolidMaterial', 'flameMaterial', 'hide', 'ithildinGlow', 'revealable', 'rippleMaterial', 'smokeMaterial', 'sparkPoints', 'sunlitMaterial', 'underglow', 'wingMaterial'];
+const GLSL_BALROG_FIRE = ['uTime', 'uRage', 'uNoise'];
 
 describe('nodes/towns/moria/propsShaders, the twin of Moria’s shaders', () => {
   it('exports what the GLSL module exports', () => {
-    expect(Object.keys(nodes).sort()).toEqual(Object.keys(glsl).sort());
+    expect(Object.keys(nodes).sort()).toEqual(GLSL_EXPORTS);
   });
 
   it('makes node materials whose uniforms carry the GLSL’s names and values', () => {
@@ -38,27 +43,25 @@ describe('nodes/towns/moria/propsShaders, the twin of Moria’s shaders', () => 
       r1: 2,
       len: 9,
     };
+    const uNoise = U.uNoise.value;
     const pairs = [
-      ['beamMaterial', [U]],
-      ['sunlitMaterial', [U, beam]],
-      ['abyssMaterial', [U, true]],
-      ['abyssMaterial', [U, false]],
-      ['flameMaterial', [U, { size: 0.5, rise: 1, heat: 2, rate: 3 }]],
-      ['smokeMaterial', [U, { size: 3, rise: 4 }]],
-      ['fireSolidMaterial', [U]],
-      ['wingMaterial', [U]],
-      ['rippleMaterial', []],
-    ].map(([k, a]) => [k, glsl[k](...a), nodes[k](...a)]);
-    for (const k of ['dustPoints', 'sparkPoints']) pairs.push([k, glsl[k](points(5), U, K).material, nodes[k](points(5), U, K).material]);
-    for (const [k, a, n] of pairs) {
+      ['beamMaterial', [U], { uColor: [0.7, 0.76, 0.84], uK: 1, uNoise, uTime: 3 }, [true, false, THREE.AdditiveBlending, THREE.DoubleSide, true]],
+      ['sunlitMaterial', [U, beam], { uBoxMax: [0, 0, 0], uBoxMin: [0, 0, 0], uColor: [0.8, 0.84, 0.9], uDir: [0, -1, 0], uFrom: [1, 2, 3], uK: 1, uNoise, uR: [0.5, 2, 9] }, [true, false, THREE.AdditiveBlending, THREE.FrontSide, true]],
+      ['abyssMaterial', [U, true], { uCard: 1, uK: 1, uNoise, uTime: 3 }, [true, false, THREE.AdditiveBlending, THREE.DoubleSide, false]],
+      ['abyssMaterial', [U, false], { uCard: 0, uK: 1, uNoise, uTime: 3 }, [true, false, THREE.AdditiveBlending, THREE.DoubleSide, false]],
+      ['flameMaterial', [U, { size: 0.5, rise: 1, heat: 2, rate: 3 }], { uHeat: 2, uNoise, uRage: 0.2, uRate: 3, uRise: 1, uSize: 0.5, uTime: 3 }, [true, false, THREE.AdditiveBlending, THREE.FrontSide, true]],
+      ['smokeMaterial', [U, { size: 3, rise: 4 }], { uNoise, uRage: 0.2, uRise: 4, uSize: 3, uTime: 3 }, [true, false, THREE.NormalBlending, THREE.FrontSide, true]],
+      ['fireSolidMaterial', [U], { uHeat: 1, uNoise, uRage: 0.2, uTime: 3 }, [false, true, THREE.NormalBlending, THREE.FrontSide, true]],
+      ['wingMaterial', [U], { uNoise, uRage: 0.2, uTime: 3 }, [true, false, THREE.NormalBlending, THREE.DoubleSide, true]],
+      ['rippleMaterial', [], { uK: 0, uTime: 0 }, [true, false, THREE.AdditiveBlending, THREE.FrontSide, true]],
+    ].map(([k, a, want, flags]) => [k, nodes[k](...a), want, flags]);
+    pairs.push(['dustPoints', nodes.dustPoints(points(5), U, K).material, { uK: 1, uScale: 600, uTime: 3 }, [true, false, THREE.AdditiveBlending, THREE.FrontSide, true]]);
+    pairs.push(['sparkPoints', nodes.sparkPoints(points(5), U, K).material, { uK: 1, uScale: 600, uSpan: [30, 60, 12], uTime: 3 }, [true, false, THREE.AdditiveBlending, THREE.FrontSide, false]]);
+    for (const [k, n, want, flags] of pairs) {
       expect(n.isNodeMaterial, k).toBe(true);
-      expect(Object.keys(n.uniforms).sort(), k).toEqual(
-        Object.keys(a.uniforms)
-          .filter((u) => u.startsWith('u'))
-          .sort(),
-      );
-      for (const u of Object.keys(n.uniforms)) expect(plain(n.uniforms[u].value), `${k}.${u}`).toEqual(plain(a.uniforms[u].value));
-      expect([n.transparent, n.depthWrite, n.blending, n.side, n.fog], k).toEqual([a.transparent, a.depthWrite, a.blending, a.side, a.fog]);
+      expect(Object.keys(n.uniforms).sort(), k).toEqual(Object.keys(want).sort());
+      for (const u of Object.keys(n.uniforms)) expect(plain(n.uniforms[u].value), `${k}.${u}`).toEqual(want[u]);
+      expect([n.transparent, n.depthWrite, n.blending, n.side, n.fog], k).toEqual(flags);
       expect(n.toneMapped, k).toBe(false);
     }
   });
@@ -81,7 +84,6 @@ describe('nodes/towns/moria/propsShaders, the twin of Moria’s shaders', () => 
     expect([d.isSprite, d.count, s.isSprite, s.count]).toEqual([true, 7, true, 9]);
     expect(d.material.isPointsNodeMaterial).toBe(true);
     expect(d.material.userData.fit).toBeTypeOf('function');
-    expect(glsl.dustPoints(points(7), U, {}).isPoints).toBe(true);
   });
 
   it('clones a ripple as a fresh material, its uniforms its own', () => {
@@ -117,7 +119,7 @@ describe('nodes/towns/moria/propsShaders, the twin of Moria’s shaders', () => 
     }
     expect(hooked[1].emissiveNode).toBeTruthy();
     expect(hooked[4].emissiveNode).toBeTruthy();
-    expect(Object.keys(nodes.balrogFire(U).uniforms)).toEqual(Object.keys(glsl.balrogFire(U).uniforms));
+    expect(Object.keys(nodes.balrogFire(U).uniforms)).toEqual(GLSL_BALROG_FIRE);
     // each hook its own program key
     const keys = hooked.map((m) => m.customProgramCacheKey());
     expect(new Set(keys).size).toBe(keys.length);

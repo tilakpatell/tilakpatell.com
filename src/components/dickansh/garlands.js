@@ -6,7 +6,7 @@
 // tied, most at a strand's foot or a swag's middle), and the vertex shader
 // moves it by that in a slow draught, so nothing is sent to the chip again.
 //
-// flowers(keep) → { swag(kind, a, b, sag, every, scale), strand(kind, top,
+// flowers(keep, { low }) → { swag(kind, a, b, sag, every, scale), strand(kind, top,
 //   length, every, scale), heap(kind, at, radius, count), mesh(), update(t) }
 //   kinds: 'marigold', 'jasmine', 'rose', or 'mixed' (marigold and jasmine
 //   in turn, a rose now and then: a temple's garland)
@@ -14,10 +14,12 @@
 import * as THREE from 'three';
 import { rng } from './textures';
 
+// (on the lowest tier a head is the plain twenty-sided ball: the commonest
+// shape at the gate, 800 of them, four times fewer triangles)
 const HEADS = {
-  marigold: () => new THREE.IcosahedronGeometry(0.075, 1),
+  marigold: (low) => new THREE.IcosahedronGeometry(0.075, low ? 0 : 1),
   jasmine: () => new THREE.SphereGeometry(0.03, 5, 3).scale(1, 1.9, 1),
-  rose: () => new THREE.IcosahedronGeometry(0.06, 1),
+  rose: (low) => new THREE.IcosahedronGeometry(0.06, low ? 0 : 1),
 };
 const COLOURS = { marigold: [0xff8a10, 0xffc21a, 0xff7a0a], jasmine: [0xfbf7ec, 0xf4f0e2], rose: [0xc8102e, 0xa50d26] };
 
@@ -40,7 +42,7 @@ gl_Position = projectionMatrix * mvPosition;`,
   return material;
 }
 
-export function flowers(keep) {
+export function flowers(keep, { low = false } = {}) {
   const r = rng(909);
   const sets = { marigold: [], jasmine: [], rose: [] };
   const time = { value: 0 };
@@ -77,7 +79,7 @@ export function flowers(keep) {
       const col = new THREE.Color();
       for (const [kind, list] of Object.entries(sets)) {
         if (!list.length) continue;
-        const geo = keep(HEADS[kind]());
+        const geo = keep(HEADS[kind](low));
         geo.setAttribute('swing', new THREE.InstancedBufferAttribute(new Float32Array(list.map((f) => f.swing)), 1));
         const mat = keep(sway(new THREE.MeshStandardMaterial({ roughness: kind === 'jasmine' ? 0.55 : 0.7, emissive: kind === 'jasmine' ? 0x222018 : 0x301000 }), time));
         const mesh = new THREE.InstancedMesh(geo, mat, list.length);

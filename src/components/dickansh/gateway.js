@@ -284,7 +284,8 @@ export function build({ renderer, still }) {
 
   // the diyas: two rows up the path, one along the foot of the steps
   const diyaSpots = [];
-  for (let z = 3.4; z < 20; z += 1.7) for (const s of [-1, 1]) diyaSpots.push([s * 2.7, z]);
+  // (on the lowest tier every other one up the path: each is a model of 2,800 triangles)
+  for (let z = 3.4; z < 20; z += tier === 'low' ? 3.4 : 1.7) for (const s of [-1, 1]) diyaSpots.push([s * 2.7, z]);
   for (let k = -3; k <= 3; k++) if (k) diyaSpots.push([k * 0.62, 3.0]);
 
   // the temple: the mandapam, the gopuram, the lamps; every flame drawn with theirs
@@ -300,7 +301,7 @@ export function build({ renderer, still }) {
 
   // the flowers: garlands swagged along the front beam and down every front
   // pillar, jasmine and marigold strands in the doorway's bays
-  const bloom = flowers(keep);
+  const bloom = flowers(keep, { low: tier === 'low' });
   const BEAM_FRONT = 1.44;
   const fronts = PILLARS.filter((p) => p.z > 0).map((p) => p.x);
   for (let i = 0; i < fronts.length - 1; i++) bloom.swag('mixed', new THREE.Vector3(fronts[i], 4.55, BEAM_FRONT), new THREE.Vector3(fronts[i + 1], 4.55, BEAM_FRONT), i === 1 ? 0.75 : 0.4);
@@ -427,7 +428,8 @@ export function build({ renderer, still }) {
       scene.add(m);
     }),
     place('palm', (m) => {
-      const trees = instanced(m, PALMS.map(([x, z, s]) => at(x, 0, z, s, r() * Math.PI * 2)), keep);
+      // (the lowest tier leaves out the palms behind the gate, in the haze)
+      const trees = instanced(m, (tier === 'low' ? PALMS.slice(0, 8) : PALMS).map(([x, z, s]) => at(x, 0, z, s, r() * Math.PI * 2)), keep);
       fading(trees, palmFade, keep);
       scene.add(trees);
     }),

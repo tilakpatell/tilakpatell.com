@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { noseOf } from './ship';
 import { JUMP_FLIGHT, jumpFlight, jumpShipAt } from './jumpFlight';
 import { GUN, gunOpen } from './gunPortal';
+import { SINK } from './gunPull';
 
 describe('flying through a crew jump portal', () => {
   for (const speed of [0, 3, 12, 300]) {
@@ -19,7 +20,11 @@ describe('flying through a crew jump portal', () => {
       const crossed = jumpShipAt(flight, JUMP_FLIGHT);
       expect(flight.spot.normal).toEqual(noseOf(ship));
       expect([crossed.x, crossed.y, crossed.z]).toEqual(flight.spot.at);
-      expect(jumpShipAt(flight, JUMP_FLIGHT + 7)).toEqual(crossed);
+      // on into the goo, its back in too, and stopped there short of the camera
+      const sunk = (t) => along(jumpShipAt(flight, t)) - flight.distance;
+      expect(sunk(JUMP_FLIGHT + 0.3)).toBeGreaterThan(0.13);
+      expect(sunk(JUMP_FLIGHT + 7)).toBeCloseTo(SINK, 5);
+      expect(jumpShipAt(flight, JUMP_FLIGHT + 7).heading).toBe(ship.heading);
     });
   }
 

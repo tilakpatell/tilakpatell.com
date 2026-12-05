@@ -1,57 +1,75 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import * as glsl from '../../shire/ground';
 import * as nodes from './ground';
 
 const value = (v) => (v?.toArray ? v.toArray() : v);
+// a long array by its length, its sum and a few of its entries
+const sampled = (a, at) => [a.length, [...a].reduce((s, v) => s + v, 0), ...at.map((i) => a[i])];
+
+// what the GLSL original (../../shire/ground.js) gave when it was deleted
+// (2026-12-05)
+const EXPORTS = ['drawnHeight', 'groundAt', 'instances', 'makeFlowers', 'makeTerrain', 'makeWater', 'shireGroundMap', 'swaying', 'terrainGeometry'];
+// (groundAt(x, z, out) at five places: what it gave, and the colour it left in out)
+const GROUND = [
+  [0, 0, 1, [0.056079246920642305, 0.21020260604353463, 0.019601178883759115]],
+  [-18, -18, 0, [0.22332018213836, 0.24483643364073343, 0.04678823686124761]],
+  [-6, 14, 0, [0.0858830557864855, 0.09406239443281746, 0.03383784252229616]],
+  [30, -40, 1, [0.08966944933517962, 0.28325129838017427, 0.026583484517304638]],
+  [-26.5, -6, 0, [0.20048753158705385, 0.22454741367656594, 0.0444113001488788]],
+];
+// (terrainGeometry(20)'s positions, sampled: corners, the middle, two heights)
+const TERRAIN = [1323, 4559.417787916027, -104, 18.166217803955078, -104, 6.168442249298096, 0, 0.3312609791755676, 0, 6.374131679534912, 104, 18.953798294067383, 104];
+const INSTANCE = [1.1052732467651367, 0, -0.46730202436447144, 0, 0, 1.2000000476837158, 0, 0, 0.46730202436447144, 0, 1.1052732467651367, 0, 1, 0.3064265251159668, 2, 1];
+const WATER = {
+  uTime: 0,
+  uSky: [0.33245153633549385, 0.5457244613615395, 0.7912979403281553],
+  uDeep: [0.013702083043526807, 0.06847816983662762, 0.06847816983662762],
+  uSun: [0.512147519731584, 0.7682212795973759, 0.3841106397986879],
+  uSunColor: [1, 0.8713671191959567, 0.6307571363387763],
+  uGlints: 1,
+};
+// (the water's pieces, each one's matrix)
+const PIECES = [
+  [27.599999999999998, 0, 0, 0, 0, 1, 0, 0, 0, 0, 16.099999999999998, 0, -6, -0.35, 14, 1],
+  [19.378686474939926, 0, 2.1801022284307425, 0, -0, 1, 0, 0, -0.8362249025476322, -0, 7.433110244867838, 0, 12, -0.35, 15.1, 1],
+  [23.349103588329392, 0, 4.086093127957643, 0, -0, 1, 0, 0, -1.2894048815068166, -0, 7.368027894324668, 0, 30, -0.35, 17.75, 1],
+  [35.37984375196488, 0, 3.869670410371158, 0, -0, 1, 0, 0, -0.8132749028165486, -0, 7.435656254322731, 0, 56, -0.35, 21.25, 1],
+];
 
 describe('nodes/shire/ground, the twin of the Shire’s ground', () => {
   it('exports what the ground exports', () => {
-    expect(Object.keys(nodes).sort()).toEqual(Object.keys(glsl).sort());
+    expect(Object.keys(nodes).sort()).toEqual(EXPORTS);
   });
 
   it('paints, shapes and lays out the ground as the original does', () => {
-    const a = [0, 0, 0];
     const b = [0, 0, 0];
-    for (const [x, z] of [
-      [0, 0],
-      [-18, -18],
-      [-6, 14],
-      [30, -40],
-      [-26.5, -6],
-    ]) {
-      expect(nodes.groundAt(x, z, b)).toBe(glsl.groundAt(x, z, a));
-      expect(b).toEqual(a);
+    for (const [x, z, got, colour] of GROUND) {
+      expect(nodes.groundAt(x, z, b)).toBe(got);
+      expect(b).toEqual(colour);
     }
-    const ga = glsl.terrainGeometry(20);
     const gn = nodes.terrainGeometry(20);
-    expect([...gn.attributes.position.array]).toEqual([...ga.attributes.position.array]);
-    const ha = glsl.drawnHeight(ga);
+    expect(sampled(gn.attributes.position.array, [0, 1, 2, 331, 660, 661, 662, 991, 1320, 1321, 1322])).toEqual(TERRAIN);
     const hn = nodes.drawnHeight(gn);
-    expect(hn(3.3, -7.1)).toBe(ha(3.3, -7.1));
+    expect(hn(3.3, -7.1)).toBe(0.7764306532648888);
     const list = [{ x: 1, z: 2, s: 1.2, turn: 0.4, colour: 0xff0000 }];
     const geo = new THREE.BoxGeometry();
-    const ia = glsl.instances(geo, new THREE.MeshBasicMaterial(), list);
     const ib = nodes.instances(geo, new THREE.MeshBasicMaterial(), list);
-    expect([...ib.instanceMatrix.array]).toEqual([...ia.instanceMatrix.array]);
+    expect([...ib.instanceMatrix.array]).toEqual(INSTANCE);
   });
 
   it('makes node water whose uniforms carry the GLSL’s names and values', () => {
-    const a = glsl.makeWater();
     const n = nodes.makeWater();
     const m = n.material;
     expect(m.isNodeMaterial).toBe(true);
-    const own = Object.keys(a.material.uniforms).filter((k) => k.startsWith('u'));
-    expect(Object.keys(m.uniforms).sort()).toEqual(own.sort());
-    for (const k of own) expect(value(m.uniforms[k].value)).toEqual(value(a.material.uniforms[k].value));
-    const o = a.material;
-    expect([m.fog, m.transparent, m.depthWrite, m.toneMapped]).toEqual([o.fog, o.transparent, o.depthWrite, o.toneMapped]);
-    expect(n.group.children.length).toBe(a.group.children.length);
+    expect(Object.keys(m.uniforms).sort()).toEqual(Object.keys(WATER).sort());
+    for (const k of Object.keys(WATER)) expect(value(m.uniforms[k].value)).toEqual(WATER[k]);
+    // (fog, transparent, depthWrite, toneMapped)
+    expect([m.fog, m.transparent, m.depthWrite, m.toneMapped]).toEqual([true, true, false, true]);
+    expect(n.group.children.length).toBe(PIECES.length);
     n.group.children.forEach((c, i) => {
       expect(c.material).toBe(m);
       c.updateMatrix();
-      a.group.children[i].updateMatrix();
-      expect(c.matrix.toArray()).toEqual(a.group.children[i].matrix.toArray());
+      expect(c.matrix.toArray()).toEqual(PIECES[i]);
     });
   });
 
