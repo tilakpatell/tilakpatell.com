@@ -48,7 +48,7 @@
 :where(.hud-pause-chip-key, .hud-pause-resume-key):not(hud-none) { flex: none; letter-spacing: normal; text-transform: none; }
 :where(.hud-pause-chip-icon):not(hud-none) { display: none; }
 @media (pointer: coarse) {
-  :where(.hud-pause-chip, .hud-pause-resume):not(hud-none) { min-height: 44px; }
+  :where(.hud-pause-chip):not(hud-none) { min-height: 44px; }
   /* (no Esc on a touch screen: the chip's three lines, and the way back says no key) */
   :where(.hud-pause-chip-key, .hud-pause-resume-key):not(hud-none) { display: none; }
   :where(.hud-pause-chip-icon):not(hud-none) { display: block; }
@@ -165,6 +165,10 @@
   cursor: pointer;
 }
 :where(.hud-pause-resume):not(hud-none):focus-visible { outline: 2px solid var(--pause-ink); outline-offset: 2px; }
+/* (a finger's height by touch: after the rule above, which weighs the same) */
+@media (pointer: coarse) {
+  :where(.hud-pause-resume):not(hud-none) { min-height: 44px; }
+}
 /* (the cross: a phone's way back, below) */
 :where(.hud-pause-close):not(hud-none) { display: none; }
 

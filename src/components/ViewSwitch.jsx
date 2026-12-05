@@ -70,13 +70,14 @@ const PHONE_TITLE = { universe: `${WORDS.universeSwitch}: on a laptop, a desktop
 // that leads, is named), then 'none' (icons, named for screen readers).
 // 'menu' is the phone menu's full-width version; 'hud' the map's, on glass
 // beside the Esc Menu chip where the nav is put away (universe/hud.css).
-export default function ViewSwitch({ size = 'bar', labels = 'all', className = '', dress }) {
+// `arrow`: false where the bar has no room for a world's back arrow (navFit).
+export default function ViewSwitch({ size = 'bar', labels = 'all', className = '', dress, arrow = true }) {
   const { view, home, switchTo } = useView();
   const phone = handheld();
   const away = view === 'world';
   return (
     <div className={`view-switch switch ${className}`} data-size={size} data-dress={dress} data-away={away ? '' : undefined} data-tour="view" role="group" aria-label={away ? 'Back to the site' : 'View the site as'}>
-      {away && <IconBack className="view-switch-back h-4 w-4 flex-none" aria-hidden="true" />}
+      {away && arrow && <IconBack className="view-switch-back h-4 w-4 flex-none" aria-hidden="true" />}
       {switchFaces(view, home).map(({ id, label, pressed, back, lead, title }) => {
         const Icon = ICONS[id];
         const card = phone && PHONE_TITLE[id];

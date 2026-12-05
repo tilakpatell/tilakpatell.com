@@ -859,10 +859,15 @@ html:not([data-mode='dark'])[data-theme='bose'] .dark-scope { --accent: #ffffff;
 /* ─── Nav + lightsaber scroll progress ──────────────────────────────────── */
 .site-nav {
   pointer-events: none;
-  transition: transform 0.35s var(--ease-smooth);
+  /* (coming back: it drops into place unseen, then fades in over the last of the way) */
+  transition: transform 0.2s var(--ease-smooth), opacity 0.18s ease 0.12s;
   will-change: transform;
 }
 .site-nav[data-hidden='true'] { transform: translateY(calc(-100% - 16px)); }
+/* (going: it fades where it stands, then moves away unseen. Its words are
+   never drawn on their way through a notch, either way. A tour brings the bar
+   back, tour/tour.css, so not then) */
+html:not([data-touring]) .site-nav[data-hidden='true'] { opacity: 0; transition: opacity 0.12s ease, transform 0.2s var(--ease-smooth) 0.12s; }
 .site-nav .nav-bar { pointer-events: auto; }
 /* The bar lines up with the content column, clear of the scroll line in the left gutter */
 .nav-shell {
@@ -878,6 +883,16 @@ html:not([data-mode='dark'])[data-theme='bose'] .dark-scope { --accent: #ffffff;
   background: color-mix(in srgb, var(--bg) 94%, transparent);
   border: 1px solid var(--border);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 4%, transparent), 0 10px 30px -18px color-mix(in srgb, var(--shadow-ink) 35%, transparent);
+}
+/* The bar with nothing left to let go of (navFit's last step, a 360 px phone):
+   what stays is drawn closer together, so the menu button is never cut off. */
+.nav-bar[data-fit~='snug'] { gap: 4px; padding-left: 12px; }
+.nav-bar[data-fit~='snug'] > :first-child { gap: 4px; }
+/* (the name may give way too, as a last resort: a script mode's is wider than the bar has, and is cut short with a mark) */
+.nav-bar[data-fit~='snug'] > :first-child { flex: 0 1 auto; min-width: 0; }
+.nav-bar[data-fit~='snug'] .wordmark { flex: 0 1 auto; min-width: 0; overflow-x: clip; text-overflow: ellipsis; font-size: 0.9375rem; } /* (clipped across only: its pad above and below still takes the press) */
+@media (pointer: coarse) {
+  .nav-bar[data-fit~='snug'] .wordmark::after { inset: -11px 0; } /* (a smaller name, the same 44 px to press) */
 }
 html[data-mode='dark'] .nav-bar { box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.9); }
 .wordmark {
