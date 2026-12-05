@@ -6854,17 +6854,6 @@
     "as": "one of the Express’s carriages",
     "file": "/models/hogwarts/props/express-coach.glb"
   },
-  "hogwarts-standing-stone": {
-    "title": "Comet Stone",
-    "author": "megalitharchive",
-    "authorUrl": "https://sketchfab.com/megalitharchive",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/comet-stone-dfe747c771534f43ba202f49ea5ea403",
-    "where": "hogwarts",
-    "as": "a standing stone",
-    "file": "/models/hogwarts/props/standing-stone.glb"
-  },
   "invincible-car-lt80": {
     "title": "Fairheaven LT '80 - Low poly model",
     "author": "Daniel Zhabotinsky",
