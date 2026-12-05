@@ -1257,3 +1257,9 @@ The whole arrival watched as a first visitor at 960 × 540 on low and on high (h
 
 **The ride’s frame.** The letterbox’s bars hung over half the Menu and half the “Enter Straight to the castle” prompt; the house scarf hung over the Menu once sorted. The top row and the foot now stand inside the bars, and the right edge keeps the scarf’s width clear.
 ![](intro9-letterbox.webp)
+
+## The passenger’s own lantern on the glide (`claude/hogwarts-intro-9-d`, 2026-12-05)
+
+The passenger’s eye on the glide (#1494) sits a metre behind its own boat’s lantern, and the glass, bright enough to bloom as a light on the water from a boat’s length off, was a white patch a fifth of the frame from there. The camera stays where it is; the glass is toned by nearness (`world/arrival/flotilla.js`): within arm’s reach it is warm glass round a flame, brightest at the flame’s height in each pane and darker toward the leading; from four metres on it is as bright as it was. High, 960 × 540, ride 52 s; before on the left:
+![](intro9-glide-lantern.webp)
+![](intro9-glide-lantern-near.webp)
