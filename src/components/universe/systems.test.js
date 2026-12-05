@@ -197,6 +197,9 @@ describe('the hand-made worlds’ systems', () => {
     expect(yearWords(86400)).toBe('a year of 1 day');
     expect(yearWords(12.4 * 86400)).toBe('a year of 12 days');
     expect(yearWords(14 * 3600)).toBe('a year of 14 hours');
+    expect(yearWords(3600)).toBe('a year of 1 hour');
+    expect(yearWords(858)).toBe('a year of 14 minutes');
+    expect(yearWords(60)).toBe('a year of 1 minute');
     for (const id of MOVERS) expect(systemLine(id), id).toContain(`, ${yearWords(systemOf(id).year)}.`);
     for (const id of WORLD_IDS) if (!systemOf(id).round) expect(systemLine(id), id).not.toContain('a year of');
   });

@@ -36,8 +36,8 @@
 // LAID), where worldAt(id, t) says. The scene steps them by the shared clock
 // (worldsNow.js moves each world's place in layout.js's POSITIONS, in its own
 // array), so what holds a world's place holds where it is now. Which are held
-// still, and why, is HELD, said here and nowhere else: a station and the
-// gate by the owner's ruling; the rest because a ring there would not fit
+// still, and why, is HELD, said here and nowhere else: the gate by the
+// owner's ruling (it has no star); the rest because a ring there would not fit
 // (each row's `held` is its why, null for a world that goes round or has no
 // star to go round).
 //
@@ -51,9 +51,11 @@
 //   ring: a world with a star's, level at its own height, whether it goes round it or not)
 // SYSTEMS → [{ star, worlds: [id] }]: each star's worlds, nearest first
 // MOVERS → the ids that go round, [] with WORLDS_ORBIT off
+// STATIONS_ORBIT: the stations' own. They share one ring (layout.js's RING), so they have one year
+//   and turn as one, a hexagon that keeps its shape: about fourteen minutes, a unit a second.
 // systemLine(id) → 'In Ember’s system, 4,100 out from its star, a year of 1.6 days.', for its
-//   card (the year only for a world that goes round); '' with no star, or a station
-// yearWords(seconds) → 'a year of 1.6 days' | 'a year of 14 hours'
+//   card (the year only for a world that goes round); '' with no star, or a station held still
+// yearWords(seconds) → 'a year of 1.6 days' | 'a year of 14 hours' | 'a year of 14 minutes'
 // orbitYear(out) → seconds a turn round its star at `out`, by the generated worlds' law
 // worldAt(id, t, out?) → [x, y, z]: where it is at t on the shared clock, going round its
 //   star level with the map; where it was laid, for a world held or with no star
@@ -76,11 +78,14 @@ const starId = (light) => light.id.replace(/-2$/, '');
 export const orbitYear = yearAt;
 
 export const WORLDS_ORBIT = true;
+// The stations' own switch (2026-12-05, the owner's “Yes they should orbit the world”): on, the six go
+// round the home sun on the ring they share, as one; off, each is held where it was laid and says so.
+export const STATIONS_ORBIT = false;
 
 // Held still, each with its why (a row's `held`). A ring that would not fit is one that crosses
 // its sector's face, sweeps something that stands still, or leaves its pocket: measured on
 // 2026-12-05 from each world's laid place (systems.test.js holds every ring that is flown clear).
-const STATION = 'A station keeps its place on the home ring: the owner’s ruling.';
+const STATION = 'A station keeps its place on the home ring: its switch is off.';
 const POCKET = 'The pocket’s worlds keep their spiral round the Citadel: the Curve’s Sun is off to one side of it, so seven of the ten rings would leave the pocket and one would sweep the Citadel.';
 const GIANT = 'A giant of the home system is a wonder: nothing carries a wonder yet, and its year would be nineteen days.';
 export const HELD = Object.freeze({
@@ -121,7 +126,7 @@ function rowOf(id) {
     const r = Math.hypot(at[0] - c[0], at[2] - c[2]);
     ring = Object.freeze({ centre: Object.freeze([c[0], at[1], c[2]]), r, revs: worldRevs(r) });
   }
-  const held = !star ? null : kind === 'station' ? STATION : kind === 'moon' ? POCKET : (HELD[id] ?? null);
+  const held = !star ? null : kind === 'station' ? (STATIONS_ORBIT ? null : STATION) : kind === 'moon' ? POCKET : (HELD[id] ?? null);
   const round = WORLDS_ORBIT && Boolean(star) && !held;
   return Object.freeze({ id, at, kind, star, light: light?.id ?? null, out, share: worldShare(at, light), year: star ? (round ? worldYear(ring.r) : orbitYear(out)) : null, spin, round, held, ring });
 }
@@ -145,22 +150,27 @@ export const SYSTEMS = Object.freeze(
 
 export const MOVERS = Object.freeze([...ROWS.values()].filter((r) => r.round).map((r) => r.id));
 
-// a year in words, to two figures: days from a day up, hours under it
+// a year in words, to two figures: days from a day up, hours under it, minutes under an hour
 const two = (n) => (n >= 10 ? String(Math.round(n)) : String(Math.round(n * 10) / 10));
 export function yearWords(seconds) {
   const days = two(seconds / 86400);
   if (seconds >= 86400) return `a year of ${days} ${days === '1' ? 'day' : 'days'}`;
+  const minutes = two(seconds / 60);
+  if (seconds < 3600) return `a year of ${minutes} ${minutes === '1' ? 'minute' : 'minutes'}`;
   const hours = two(seconds / 3600);
   return `a year of ${hours} ${hours === '1' ? 'hour' : 'hours'}`;
 }
 
-// its system in a sentence, for its card: whose it is and how far out, to the nearest hundred,
-// and its year once it has one ('' for a world with no star, and for a station: its card is its page's)
+// its system in a sentence, for its card: whose it is and how far out,
+// and its year once it has one ('' for a world with no star, and for a station that is held: its card
+// is its page's; one that goes round says its ring and its year after its page's line, nav.js)
 const starName = (id) => (id === 'sun' ? 'the home sun' : (WONDERS.find((w) => w.id === id)?.name ?? id));
 export function systemLine(id) {
   const row = ROWS.get(id);
-  if (!row?.star || row.kind === 'station') return '';
-  const out = (Math.round(row.out / 100) * 100).toLocaleString('en-GB');
+  if (!row?.star || (row.kind === 'station' && !row.round)) return '';
+  // (to the nearest hundred; a station's ring is under a thousand out, so to the nearest ten)
+  const step = row.out < 1000 ? 10 : 100;
+  const out = (Math.round(row.out / step) * step).toLocaleString('en-GB');
   const name = starName(row.star);
   return `In ${name}${name.endsWith('s') ? '’' : '’s'} system, ${out} out from its star${row.round ? `, ${yearWords(row.year)}` : ''}.`;
 }

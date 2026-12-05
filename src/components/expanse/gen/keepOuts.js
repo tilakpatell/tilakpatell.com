@@ -12,7 +12,8 @@
 // worker, where nothing steps the worlds, as on the page, at any hour.
 //
 // HOME_KEEP: the radius kept clear round the origin
-// KEEP_OUTS: [{ id, at, r, ring? }], home first, then the places, then the Rick and Morty pocket
+// KEEP_OUTS: [{ id, at, r, ring? }], home first, then the places, then the stations' ring (one row,
+//   id STATIONS_RING, while they go round), then the Rick and Morty pocket
 //   (ids can repeat: PLACES has a planet 'home' and a planet 'rickmorty' beside the home sphere and the
 //   pocket, so key rows by index, or by id plus `at`, never by id alone). `ring`, for a world that goes
 //   round: its orbit's radius, level about `at` (its star, at the world's height); none: a sphere
@@ -41,9 +42,27 @@ function rowOf(p) {
   return { id: p.id, at: [...(sys?.at ?? p.at)], r };
 }
 
+// The stations: six on one ring round the home sun, turning as one (universe/systems.js). One row for
+// the ring they share, not six: the band every one of them sweeps, three of the widest's reaches wide
+// and as tall as the six lie apart in height. It lies whole inside the home sphere, so nothing the
+// generator makes is changed by it: it is here so the keep-outs say what is true, that the ring is
+// swept all the way round, and so the sphere may one day be made smaller without a station being hit.
+// (none while the stations are held: each is then a place inside the home sphere, as it was)
+export const STATIONS_RING = 'stations';
+function stationsRing() {
+  const rows = PLACES.filter((p) => p.kind === 'station').map((p) => ({ p, sys: systemOf(p.id) })).filter((x) => x.sys?.round);
+  if (!rows.length) return [];
+  const ys = rows.map((x) => x.sys.ring.centre[1]);
+  const mid = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const c = rows[0].sys.ring.centre;
+  const r = PLACE_KEEP * Math.max(...rows.map((x) => x.p.reach)) + (Math.max(...ys) - Math.min(...ys)) / 2;
+  return [{ id: STATIONS_RING, at: [c[0], mid, c[2]], r, ring: Math.max(...rows.map((x) => x.sys.ring.r)) }];
+}
+
 export const KEEP_OUTS = [
   { id: 'home', at: [0, 0, 0], r: HOME_KEEP },
   ...PLACES.filter((p) => p.kind !== 'station' && mapSectorOf(...(systemOf(p.id)?.at ?? p.at)) === 'main').map(rowOf),
+  ...stationsRing(),
   {
     id: 'rickmorty',
     at: [...SECTORS.rickmorty.origin],

@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { MOVERS, PLACES, SECTORS, SECTOR_RADIUS, mapSectorOf as sectorOf, ringAt, systemOf } from '../../universe/shared/space'; // (the Curve's or the main map's: a neighbourhood's places are out in the Expanse)
 import { sectorAt } from '../../../lib/space/address.js';
-import { HOME_KEEP, KEEP_OUTS, clearOfKeepOuts, keepGap, keepOutsNear } from './keepOuts';
+import { HOME_KEEP, KEEP_OUTS, STATIONS_RING, clearOfKeepOuts, keepGap, keepOutsNear } from './keepOuts';
 import { UNIVERSE } from './seed';
 import { fullSector } from './space';
 
 const ids = (rows) => rows.map((r) => r.id);
+// the stations are six places on one ring: their keep-out is one row for that ring, not a row each
+const STATIONS = PLACES.filter((p) => p.kind === 'station');
+const flown = STATIONS.filter((p) => systemOf(p.id).round);
+// the worlds with a ring of their own: every mover that is no station
+const OWN_RING = MOVERS.filter((id) => !STATIONS.some((p) => p.id === id));
 
 describe('keep-outs', () => {
   it('puts home first', () => {
@@ -26,11 +31,42 @@ describe('keep-outs', () => {
       expect(row.at).not.toBe(p.at);
       expect(row.ring, p.id).toBe(sys?.round ? sys.ring.r : undefined);
     }
-    expect(KEEP_OUTS.filter((k) => k.ring).map((k) => k.id).sort()).toEqual([...MOVERS].sort());
+    expect(KEEP_OUTS.filter((k) => k.ring).map((k) => k.id).sort()).toEqual([...OWN_RING, ...(flown.length ? [STATIONS_RING] : [])].sort());
+  });
+
+  it('counts the stations’ ring as one ring: the band all six sweep, whole inside the home sphere', () => {
+    const rows = KEEP_OUTS.filter((k) => k.id === STATIONS_RING);
+    expect(rows).toHaveLength(flown.length ? 1 : 0);
+    // (no station has a row of its own, held or flown)
+    for (const p of STATIONS) expect(KEEP_OUTS.some((k) => k.at.every((v, i) => v === p.at[i])), p.id).toBe(false);
+    if (!flown.length) return;
+    expect(flown).toHaveLength(6);
+    const [row] = rows;
+    expect(row.ring).toBeCloseTo(140, 6);
+    expect(row.at[0]).toBe(0);
+    expect(row.at[2]).toBe(0);
+    for (const p of STATIONS) {
+      for (const t of [0, 215, 40_000, 1_800_000_123]) {
+        const at = ringAt(p.id, t);
+        // wherever on the ring a station is, three of its reaches round it are in the band
+        expect(keepGap(row, at), p.id).toBeLessThanOrEqual(-3 * p.reach + 1e-6);
+        expect(clearOfKeepOuts([at[0], at[1] + 3 * p.reach - 1, at[2]], 0, [row]), p.id).toBe(false);
+      }
+    }
+    // the sun in the middle is not in the band, and a point past it is clear
+    expect(clearOfKeepOuts([0, 0, 0], 0, [row])).toBe(true);
+    expect(clearOfKeepOuts([row.ring + row.r + 1, 0, 0], 0, [row])).toBe(true);
+    // the home sphere holds all of it, so the row takes nothing from the generator that home had not
+    const home = KEEP_OUTS[0];
+    expect(row.ring + row.r).toBeLessThan(home.r / 10);
+    for (const at of [[row.ring + row.r, 0, 0], [0, row.r, row.ring], [-row.ring, -row.r, 0]]) expect(clearOfKeepOuts(at, 0, [home])).toBe(false);
+    // and it is handed to the Core's sector alone
+    expect(ids(keepOutsNear(0, 0, 0))).toContain(STATIONS_RING);
+    expect(ids(keepOutsNear(1, 0, 0))).not.toContain(STATIONS_RING);
   });
 
   it('keeps a ring clear wherever on it the world is, and is made from where the world was laid, not where it is now', () => {
-    for (const id of MOVERS) {
+    for (const id of OWN_RING) {
       const row = KEEP_OUTS.find((k) => k.id === id && k.ring);
       for (const t of [0, 40_000, 1_800_000_123, 1_800_090_000]) {
         const at = ringAt(id, t);
@@ -50,7 +86,7 @@ describe('keep-outs', () => {
     // steps the worlds and finds nothing of the map's that stays; these rows are not of the map's)
     for (const k of KEEP_OUTS) {
       for (const p of PLACES) expect(k.at, k.id).not.toBe(p.at);
-      const sys = k.ring ? systemOf(k.id) : null;
+      const sys = k.ring && k.id !== STATIONS_RING ? systemOf(k.id) : null;
       if (sys) {
         expect(Object.isFrozen(sys.ring.centre)).toBe(true);
         expect(k.at).not.toBe(sys.ring.centre);
@@ -85,10 +121,10 @@ describe('keep-outs', () => {
     expect(rows).toEqual([{ id: 'rickmorty', at: SECTORS.rickmorty.origin, r: SECTOR_RADIUS.rickmorty + 4000 }]);
   });
 
-  it('has no row for a station or for a place inside the pocket', () => {
+  it('has no row for a station of its own or for a place inside the pocket', () => {
     const wanted = PLACES.filter((p) => p.kind !== 'station' && sectorOf(...p.at) === 'main');
-    // home, one per wanted place, and the pocket: nothing else
-    expect(KEEP_OUTS).toHaveLength(wanted.length + 2);
+    // home, one per wanted place, the stations' one ring while they go round, and the pocket: nothing else
+    expect(KEEP_OUTS).toHaveLength(wanted.length + 2 + (flown.length ? 1 : 0));
     expect(PLACES.some((p) => sectorOf(...p.at) === 'rickmorty' || p.kind === 'station')).toBe(true);
   });
 
@@ -107,13 +143,15 @@ describe('keep-outs', () => {
 
   it('has nothing generated in a ring’s band: no system of the old layer or the new, no wonder, no station, no thing', () => {
     const rings = KEEP_OUTS.filter((k) => k.ring);
-    expect(rings.length).toBe(MOVERS.length);
+    expect(rings.length).toBe(OWN_RING.length + (flown.length ? 1 : 0));
     // (a ring fits in its star's sector, universe/worldRings.test.js, and is level: its band is all in that one cube)
     const sectors = new Map(rings.map((k) => [sectorAt(...k.at).join(','), sectorAt(...k.at)]));
     for (const [sx, sy, sz] of sectors.values()) {
       const s = fullSector(UNIVERSE, sx, sy, sz);
       const here = rings.filter((k) => sectorAt(...k.at).join(',') === `${sx},${sy},${sz}`);
-      expect(s.legacy.systems).toBeGreaterThan(0); // (the old middle layer's are among them: it never asked the keep-outs)
+      // (the old middle layer's are among them: it never asked the keep-outs. The Core has none of them:
+      // the stations' ring is in the home sphere, where nothing generated is)
+      if (here.some((k) => k.id !== STATIONS_RING)) expect(s.legacy.systems).toBeGreaterThan(0);
       for (const k of here) {
         for (const sys of s.systems) expect(keepGap(k, sys.at), `${k.id} by ${sys.id}`).toBeGreaterThanOrEqual(sys.reach);
         for (const w of s.wonders) expect(keepGap(k, w.at), `${k.id} by ${w.id}`).toBeGreaterThanOrEqual(w.r ?? 0);

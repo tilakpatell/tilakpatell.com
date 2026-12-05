@@ -126,6 +126,18 @@ describe('where you were', () => {
     const oldBack = shipNow(old, T1, opts);
     expect(oldBack.x - now[0]).toBeCloseTo(off[0], 1);
     expect(oldBack.z - now[2]).toBeCloseTo(off[2], 1);
+    // a save marked as made beside a world going round is beside where the world was at its t, however near
+    // the laid place that is (a station comes back past where it was laid every fourteen minutes)
+    const near = ringAt('marvel', 600);
+    expect(Math.hypot(near[0] - LAID.marvel[0], near[2] - LAID.marvel[2])).toBeLessThan(200);
+    const by = (round) => whereOf({ x: LAID.marvel[0] + 20, y: LAID.marvel[1], z: LAID.marvel[2], heading: 0 }, { place: 'marvel', t: 600, round });
+    expect(by(true)).toMatchObject({ place: 'marvel', round: true });
+    expect(by(false)).not.toHaveProperty('round');
+    expect(shipNow(by(true), T1, opts).x - now[0]).toBeCloseTo(LAID.marvel[0] + 20 - near[0], 1);
+    expect(shipNow(by(false), T1, opts).x - now[0]).toBeCloseTo(20, 1);
+    // (the mark is true or absent, and never without a place)
+    expect(readWhere({ ...by(true), round: 1 })).not.toHaveProperty('round');
+    expect(readWhere({ ...by(true), place: null })).not.toHaveProperty('round');
     // a place that stays put, a generated place (the scene settles it) and no place at all are never moved
     for (const place of ['home', 'E:1,0:3:2', null]) {
       const still = whereOf({ x: 500, y: 1, z: 500, heading: 0 }, { place, t: T0 });

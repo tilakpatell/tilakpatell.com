@@ -10,7 +10,7 @@ vi.mock('./trafficModels', () => ({
   TRAFFIC: { starwars: ['tie', 'interceptor', 'xwing', 'shuttle', 'destroyer'], rickmorty: ['patrol', 'federation', 'gromflomite', 'meeseeks', 'birdperson'] },
 }));
 
-const { createTraffic, kindsFor } = await import('./traffic');
+const { createTraffic, kindsFor, laneRiders } = await import('./traffic');
 const { SIDES } = await import('./sides');
 const { PLACES } = await import('./deep');
 const { SOLIDS, forward } = await import('./ship');
@@ -788,5 +788,23 @@ describe('a runner', () => {
       expect(h.civil).toBe(!outlaw);
       expect(Boolean(h.outlaw)).toBe(outlaw);
     }
+  });
+});
+
+describe('a lane and the worlds that go round', () => {
+  it('turns every point inside the home system with the stations, and leaves a point past it still', () => {
+    const pts = [[0, 0, 900], [40, 5, 300], [0, 0, 170]];
+    expect(laneRiders(pts, null, ['home', 'projects', 'marvel'])).toEqual([null, { id: 'home', turn: true }, { id: 'home', turn: true }]);
+    // laid at a station's door, or round the home system as a whole (whose id is the Home station's): the same
+    expect(laneRiders(pts, { id: 'projects' }, ['home', 'projects'])).toEqual([null, { id: 'home', turn: true }, { id: 'home', turn: true }]);
+    // with the stations held, nothing in the home system goes anywhere
+    expect(laneRiders(pts, { id: 'home' }, ['marvel'])).toEqual([null, null, null]);
+  });
+
+  it('keeps a lane laid round a world beside that world, the way it was laid', () => {
+    const pts = [[60000, 0, 100], [60100, 0, 100]];
+    expect(laneRiders(pts, { id: 'marvel' }, ['home', 'marvel'])).toEqual([{ id: 'marvel', turn: false }, { id: 'marvel', turn: false }]);
+    expect(laneRiders(pts, { id: 'transformers' }, ['home', 'marvel'])).toEqual([null, null]);
+    expect(laneRiders(pts, null, ['home', 'marvel'])).toEqual([null, null]);
   });
 });

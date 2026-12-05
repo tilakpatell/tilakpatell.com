@@ -206,7 +206,7 @@ export function createFirstMinute({
   // clock's: the scene's, which stands still with motion reduced while the shared one reads 0. where.js's shipNow)
   const write = (ship, place, t = timeOf(st), wt = worldT()) => {
     if (!shared || restarting || !ship) return false;
-    const w = whereOf(ship, { place, t: goesRound(place) ? wt : t });
+    const w = whereOf(ship, { place, t: goesRound(place) ? wt : t, round: goesRound(place) });
     if (!w || !writeSaved(saves, w)) return false;
     last = { place, at: [ship.x, ship.y, ship.z], when: wall() };
     return true;
