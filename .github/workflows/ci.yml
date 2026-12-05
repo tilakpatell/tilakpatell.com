@@ -1,7 +1,7 @@
 name: CI
 
-# Every pull request to main: install, the docs' shapes, lint, test, build. The autopilot
-# (.claude/skills/autopilot) waits for this check before it merges, and a
+# Every pull request to main: install, the docs' shapes, lint, test, build. A
+# session waits for this check before it merges (docs/SESSION.md), and a
 # red check stops any merge from deploying something broken (deploy.yml runs
 # the same steps again on main before it publishes). Beside it, the AI's
 # tests, the multiplayer's two-browser check (evidence, not a gate), and

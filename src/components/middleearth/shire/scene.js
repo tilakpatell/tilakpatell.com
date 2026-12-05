@@ -141,11 +141,11 @@ export async function createShireWorld(canvas, { onLost, reduced = false } = {})
   outdoors.add(terrain);
   // one wind for the grass, the flowers and the oaks' crowns (lib/three/wind),
   // and Bruno's grass: a triangle a blade, the ground's own colour, in a
-  // patch that goes wherever you look (lib/three/grass)
+  // patch that goes wherever you look (lib/three/grassNodes)
   const wind = createWind({ strength: 0.45, angle: 0.6 * Math.PI });
   const grass = createGrass({ ground: groundMap, wind, side: tier === 'high' ? 280 : tier === 'mid' ? 200 : 120, size: 44 });
   outdoors.add(grass.mesh);
-  // and Bruno's fallen leaves (lib/three/flatLitter): a few hundred round
+  // and Bruno's fallen leaves (lib/three/flatLitterNodes): a few hundred round
   // Frodo, lying where the ground is (groundY: the bridge's deck, the
   // pond's top, and the terrain as it's drawn, ./ground.js's drawnHeight),
   // kicked along as he walks through them, let go by the same gusts, and

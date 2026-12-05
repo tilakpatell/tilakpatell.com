@@ -1,4 +1,4 @@
-// What a page needs to put the Shipyard (Shipyard.jsx) over its map: the
+// What a page needs to put the Shipyard (ShipyardBody.jsx) over its map: the
 // loadouts, hulls, garage builds and tunes kept between visits (LOADOUT_KEY,
 // HULL_KEY, GARAGE_KEY and TUNE_KEY, which every map that flies the ship reads), the
 // ship as it's fitted, the yard's door and its note, and what an Apply or a

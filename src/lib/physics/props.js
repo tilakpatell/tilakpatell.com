@@ -1,6 +1,6 @@
 // A cell's props as bodies: his InstancedGroup half (folio-2025's
-// Objects.js, research note §5). Each prop (from src/lib/land/cell.js's
-// props, or a landing's scatter) is a body of its kind's collider, standing
+// Objects.js, research note §5). Each prop (a landing's
+// scatter) is a body of its kind's collider, standing
 // on the ground where it was placed; the movable ones (crates, barrels)
 // sleep until something hits them, and sync writes only the ones awake (and
 // any a reset or an origin shift has moved since), so a field of still

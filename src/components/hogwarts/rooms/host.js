@@ -236,7 +236,42 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
   // links unseen; the veil lifts when two frames running come in inside budget, or at a cap (frames and the
   // clock both: a software renderer's slow frames must not hold it for minutes), and fades. A room whose things
   // come in late (the Great Hall's figures) gives a `ready`: the veil waits for it, to a cap, and turns again.
+  //
+  // Where the runtime can link ahead (gfx.compile, linking where the frame draws), the room's programs are linked
+  // behind the veil before a frame of it is turned through: the eye's four quarters, wide, from where you stand,
+  // with the world's own camera and the whole scene (three keys a program by the scene's lights and the camera,
+  // so a clone or the room's group alone would link others), the eye put back before each wait (the compile
+  // reads it at once; frames drawn meanwhile draw from the real eye). The veil is then a short safety net for
+  // what arrives late (QUICK).
   const COVER = { quarters: 4, frames: 2, goodMs: 34, capMs: 1500, readyMs: 2500, minFrames: 10, fade: 6 };
+  const QUICK = { frames: 1, capMs: 600, minFrames: 4 };
+  const linkAhead = async (eye, yaw, live) => {
+    const compile = rt?.gfx?.compile;
+    if (typeof compile !== 'function') return false;
+    const was = { p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov };
+    const put = () => {
+      camera.position.copy(was.p);
+      camera.quaternion.copy(was.q);
+      camera.fov = was.fov;
+      camera.updateProjectionMatrix?.();
+      camera.updateMatrixWorld?.(true);
+    };
+    for (let q = 0; q < COVER.quarters && live(); q++) {
+      camera.position.copy(eye);
+      camera.rotation.set(0, yaw + (q * Math.PI) / 2, 0);
+      camera.fov = 100;
+      camera.updateProjectionMatrix?.();
+      camera.updateMatrixWorld?.(true);
+      let done;
+      try {
+        done = compile.call(rt.gfx, scene, camera, scene);
+      } finally {
+        put();
+      }
+      await Promise.resolve(done).catch(() => {});
+    }
+    return true;
+  };
   const veil = (() => {
     const m = new MeshBasicNodeMaterial({ color: 0x000000, transparent: true, opacity: 1, depthTest: false, depthWrite: false, fog: false });
     m.userData.noHouse = true;
@@ -284,6 +319,10 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     let frames = 0;
     let good = 0;
     const live = () => room === r && covering === ticket;
+    // (linked ahead behind the veil where the runtime can; then the cover is the short net)
+    veilOn();
+    const ahead = await linkAhead(eye, yaw, live);
+    const per = ahead ? QUICK : COVER;
     // (a frame: how long since the last, and whether it came in inside budget)
     const tick = async () => {
       veilOn();
@@ -299,7 +338,7 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
         const a = yaw + (q * Math.PI) / 2;
         look.set(eye.x - Math.sin(a), eye.y, eye.z - Math.cos(a));
         camera.lookAt(look);
-        for (let k = 0; k < COVER.frames && live(); k++) await tick();
+        for (let k = 0; k < per.frames && live(); k++) await tick();
       }
     };
     await turn();
@@ -311,9 +350,10 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
         () => (settled = true),
       );
       while (live() && !settled && now() - t0 < COVER.readyMs) await tick();
+      if (settled && ahead && live()) await linkAhead(eye, yaw, live);
       if (settled) await turn();
     }
-    while (live() && good < 2 && !(now() - t0 > COVER.capMs && frames >= COVER.minFrames)) await tick();
+    while (live() && good < 2 && !(now() - t0 > per.capMs && frames >= per.minFrames)) await tick();
     // (taken over by another room's cover, or the room left: that one, or leave(), puts things away)
     if (covering !== ticket) return;
     // the eye exactly as it was (the walk puts it each frame from here on, pitch and all), the walk given back

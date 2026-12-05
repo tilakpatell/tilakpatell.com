@@ -19,7 +19,7 @@ One module per number in `scripts/health/<id>.mjs`; `scripts/health.mjs` lists t
 
 ## The steward
 
-The steward’s skill (a `health` skill under `.claude/skills/`, to come: the plan's task 6) is the protocol a Routine runs every eight hours: one repair, verified with `scripts/autopilot-check.mjs`, one pull request, merged, logged on `/changes` as `kind: "health"`, then the ratchet. It shares the autopilot's pause switch (`docs/autopilot/budget.json`). `backlog.md` here is what it does next when nothing is over budget.
+The steward’s skill (a `health` skill under `.claude/skills/`, to come: the plan's task 6) is the protocol a Routine runs every eight hours: one repair, verified with `scripts/autopilot-check.mjs`, one pull request, merged, logged on `/changes` as `kind: "health"`, then the ratchet. `backlog.md` here is what it does next when nothing is over budget.
 
 ## Files
 

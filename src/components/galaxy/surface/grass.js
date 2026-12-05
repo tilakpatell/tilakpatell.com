@@ -1,4 +1,4 @@
-// Where a world's grass grows (the blades themselves are lib/three/grass's,
+// Where a world's grass grows (the blades themselves are lib/three/grassNodes's,
 // Bruno's, standing on the ground map; groundPaint.js paints the map with
 // this): none on steep ground, under water, on the places' built ground or
 // the landing pad; in drifts by a noise. Pure, so a test can read it.

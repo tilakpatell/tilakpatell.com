@@ -48,7 +48,7 @@ export default function Footer() {
               This page on the map
             </Link>
           )}
-          <Link className="link-quiet" to="/changes" title="The ship’s log: what the site’s autopilot changed">What’s changed</Link>
+          <Link className="link-quiet" to="/changes" title="The ship’s log: what changed on the site">What’s changed</Link>
           <button type="button" className="link-quiet text-left" onClick={restartSite} title="The welcome, the crawl and the cockpit again">
             Start over
           </button>

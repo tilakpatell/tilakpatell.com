@@ -73,7 +73,7 @@ export const ROLES = {
   // (the bunker's mound, the forest's rocks and logs)
   redrock: { id: 'rock_boulder_cracked', keep: 0.3, mean: 0.78 },
   mossrock: { id: 'mossy_rock', keep: 0.35, mean: 0.72 },
-  // more grounds for the layered ground at ultra (galaxy/surface/splat.js
+  // more grounds for the layered ground at ultra (lib/three/splat.js
   // takes the first of each layer's list that's been made): a desert's dry
   // crust and its stony flats, rock seen from above, a snowfield, a forest's
   // mossy floor, swamp mud, a city's paving

@@ -23,7 +23,7 @@ import { local, prefersReducedMotion } from './lib/hooks';
 import { VISITED_KEY, addVisited } from './lib/visited';
 import { isPaletteKey } from './lib/palette';
 import { guideKeyFor } from './components/guide/routes';
-import { jumpFrom, jumpStyle } from './components/jumps/styles';
+import { jumpFrom, jumpStyle, warmJump } from './components/jumps/styles';
 import WorldGate from './components/worlds/WorldGate';
 import Ambience from './components/ambience/Ambience';
 import { categoryAt, isFeedMove } from './components/feed/feed';
@@ -184,7 +184,7 @@ function Lightspeed() {
     };
   }, [unlock, peak]);
   if (!on) return null;
-  const Jump = JUMPS[style] ?? Hyperspace;
+  const Jump = warmJump(style) ?? JUMPS[style] ?? Hyperspace; // (a crew's overlay fetched ahead draws without suspending)
   return (
     <Suspense fallback={null}>
       <Jump

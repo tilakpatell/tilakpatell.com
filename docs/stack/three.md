@@ -45,7 +45,7 @@ Add-ons come from `three/examples/jsm/` (`src/runtime/webgl.js` is the example t
 ## Rules
 
 - `src/lib/three` knows Three.js and nothing about any world, and imports no page or component (`docs/health/RULES.md`, Layers; the measure’s `boundary-breaks` counts the imports that cross).
-- Every scene starts from `lib/device`’s tier (`budget()`), lowers itself under `lib/three/pace`, loads only when near (`lib/three/useScene`) and is disposed on leave (the standing rules in `.claude/skills/autopilot/SKILL.md`; nothing measures this).
+- Every scene starts from `lib/device`’s tier (`budget()`), lowers itself under `lib/three/pace`, loads only when near (`lib/three/useScene`) and is disposed on leave (the owner’s standing rules in `docs/health/RULES.md`; nothing measures this).
 - Textures go through `sharpen`; `SRGBColorSpace` on colour maps only (the same standing rules; `src/lib/three/textures.test.js` tests `sharpen` itself).
 - Models go through `gltf.js`’s loader, so meshopt and KTX2 are set once (no measure; reviews hold it).
 - GLSL (`ShaderMaterial`, `onBeforeCompile`, `EffectComposer` and the passes) stays in worlds that draw with the classic renderer; the measure’s `glsl-sites` counts it, and each world ported to node materials lowers it ([webgpu-tsl.md](webgpu-tsl.md)).

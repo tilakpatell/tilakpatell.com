@@ -37,7 +37,6 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 | --- | --- | --- |
 | `superpowers/HANDOFF-*.md` | the hand-offs (their shape is `superpowers/HANDOFF-_template.md`), five for the areas (`battlefront`, `galaxy`, `universe`, `worlds`, `runtime`) and three for lanes (`engine-floor`, `invincible-world`, `the-road`): what is left, the checks, the owner’s rules; what landed is in the area’s record under `superpowers/landed/` | you continue work in an area |
 | `superpowers/plans/` | the task-by-task plans still being carried out; a plan goes once its work is merged | you are carrying one out |
-| `autopilot/` | the self-improvement loop’s readme, backlog and budget | you run or review the autopilot |
 
 ## Pictures, nothing to read
 
@@ -63,7 +62,7 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 - **A library?** `stack/`: its page says how the site holds it, and `stack/README.md` lists every package.
 - **Why is it like this?** `decisions/`, then the spec the entry links.
 - **A feature?** Its spec in `superpowers/specs/`, then the area’s hand-off.
-- **What is left in an area?** The “Left” section of its hand-off, and `autopilot/backlog.md`.
+- **What is left in an area?** The “Left” section of its hand-off.
 - **Was it done already?** Search the area’s record: `grep -n '<a file or a name>' docs/superpowers/landed/*.md`.
 - **What may import what?** `health/RULES.md`; `node scripts/health.mjs` measures it.
 - **The site’s pieces?** `architecture.md`, the index, then the part it names; or search them all for a path, `grep -rn '<a path>' docs/architecture/`.
