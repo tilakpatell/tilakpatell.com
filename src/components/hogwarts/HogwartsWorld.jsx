@@ -74,6 +74,8 @@ const LESSON_ITEMS = [
 // the quests a lesson is, for Things to do’s “Go there” (until the term sends you to their rooms)
 // the wheel's spells whose keys cast what you carry in a duel (play/duelists.js, play/lessons/duel.js)
 const CARRIED_KEYS = ['lumos', 'leviosa', 'alohomora'];
+// (the lessons whose “Go there” is their classroom: module.js's goTo)
+const IN_CLASSROOM = new Set(['charms', 'potions', 'boggart']);
 const LESSON_FOR = { flying: 'flying', feather: 'charms', potion: 'potions', mandrakes: 'herbology', buckbeak: 'buckbeak', duel: 'duel', boggart: 'boggart' };
 export default function HogwartsWorld() {
   const { pathname } = useLocation();
@@ -330,8 +332,9 @@ export default function HogwartsWorld() {
   const goTo = (q) => {
     setList(false);
     if (q.id === 'cup') holdFeast();
-    // (the Patronus: the lesson until it’s learnt, then the shore after dark)
+    // (the Patronus: the lesson until it’s learnt, then the shore after dark; a classroom's lesson in its room)
     else if (q.id === 'patronus') api()?.goTo?.('patronus');
+    else if (IN_CLASSROOM.has(LESSON_FOR[q.id])) api()?.goTo?.(LESSON_FOR[q.id]);
     else api()?.lesson(LESSON_FOR[q.id]);
   };
   const foot = onRide ? (

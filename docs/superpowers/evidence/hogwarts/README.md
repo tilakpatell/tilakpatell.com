@@ -1303,3 +1303,7 @@ Not done here: the far windows’ shimmer from the lake (`far.js`), the stair’
 
 Until the Patronus was learnt, “Go there” put you on the lawn’s stretch by where you start and held the lesson there, though it belongs to the Defence classroom (play/lessons.js). It now takes you into the classroom and to the lesson’s place there. Before (on the lawn) and after (in the classroom, the lesson running), low, 960 × 540:
 ![](intro9-patronus-go.webp)
+
+## Introduction, round nine (`claude/hogwarts-intro-9-*`, 2026-12-05)
+
+- **Charms, Potions and the boggart’s “Go there”** (`-g`): like the Patronus’s, each now takes you into its classroom and starts the lesson at its place there; they were held on the lawn’s stretch by where you start. The duelling club keeps the lawn: its room has no place for it. Low, 960 × 540, each twelve seconds after “Go there”: ![](intro9-goto-classrooms.webp)
