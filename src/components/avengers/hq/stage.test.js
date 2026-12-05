@@ -24,7 +24,7 @@ function fakeRt({ ratio = 1 } = {}) {
   const made = [];
   const post = (passes) => {
     made.push(passes);
-    const pass = (p) => (p.kind === 'render' ? { camera: p.camera } : p.kind === 'bloom' ? { enabled: true, highPassUniforms: { smoothWidth: { value: 0.01 } } } : { material: { fragmentShader: 'void main() {\n  gl_FragColor = vec4(1.0);\n}' } });
+    const pass = (p) => (p.kind === 'render' ? { camera: p.camera } : p.kind === 'bloom' ? { enabled: true, knee: p.knee } : { material: { fragmentShader: 'void main() {\n  gl_FragColor = vec4(1.0);\n}' } });
     return {
       composer: { renderTarget1: target(), renderTarget2: target(), readBuffer: {}, setPixelRatio: vi.fn() },
       passes: passes.map(pass),
@@ -37,12 +37,12 @@ function fakeRt({ ratio = 1 } = {}) {
 }
 
 describe('the HQ stage on the runtime', () => {
-  it('describes its chain to the runtime: the scene, the game’s bloom, the output', () => {
+  it('describes its chain to the runtime: the scene, the game’s bloom (its knee, peak and falloff too), the output', () => {
     const { rt, made } = fakeRt();
-    const stage = createStage(rt, { bloom: { strength: 0.5, radius: 0.4, threshold: 0.9, knee: 0.2 }, tier: 'high' });
+    const stage = createStage(rt, { bloom: { strength: 0.5, radius: 0.4, threshold: 0.9, knee: 0.2, peak: 6, falloff: [1, 0.5, 0.25, 0.1, 0.05] }, tier: 'high' });
     expect(made[0].map((p) => p.kind)).toEqual(['render', 'bloom', 'output']);
-    expect(made[0][1]).toMatchObject({ strength: 0.5, radius: 0.4, threshold: 0.9 });
-    expect(stage.bloom.highPassUniforms.smoothWidth.value).toBe(0.2);
+    expect(made[0][1]).toMatchObject({ strength: 0.5, radius: 0.4, threshold: 0.9, knee: 0.2, peak: 6, falloff: [1, 0.5, 0.25, 0.1, 0.05] });
+    expect(stage.bloom.knee).toBe(0.2);
     // (the output keeps the canvas opaque)
     expect(made.length).toBe(1);
   });

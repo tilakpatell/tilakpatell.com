@@ -31,7 +31,10 @@
 // can't flicker in it as it moves), a tent back up, each level at its
 // weight and the light kept; a veil of all the light (a lit limb's haze, a
 // sun's sky never quite black) under a glare of what's over the line. The
-// rest keep three's UnrealBloomPass, patched as below.
+// rest take the house's (lib/three/bloomPass: three's UnrealBloomPass, its
+// bright pass the light over the line, eased in over a knee and read through
+// finite(), its mips falling away from the sharpest), with their look's
+// knee, peak and falloff (the galaxy's: its own knee and falloff, no peak).
 //
 // Bloom and the last pass both read the scene through finite(): a pixel
 // that isn't a number (some GPUs make one of a pow() just below zero, or a
@@ -102,9 +105,9 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { CHAIN, LOOK } from './look';
 import { ChainBloomPass } from '../../lib/three/bloomChain';
+import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { blueNoiseTexture } from '../../lib/three/noise';
 import { guardOf } from '../../lib/three/frameGuard';
@@ -339,31 +342,6 @@ vec3 finite(vec3 c) {
   return clamp(mix(c, vec3(0.0), bad), 0.0, 64.0);
 }`;
 
-// The bright pass with a soft knee, for a scene whose bloom names a `knee`
-// (the galaxy's): of what's over the threshold only the excess glows (three's
-// pass glows a texel's whole light once it's over, so a bolt just past the
-// line fed all of itself into the haze), eased in over the knee either side
-// of the line, so a thin, far bolt doesn't blink in and out of it. Four
-// taps a quarter of a bloom texel out (uStep), so a thin bolt moving across
-// the frame doesn't shimmer as one tap hits it and the next misses.
-const KNEE = `
-uniform sampler2D tDiffuse;
-uniform float luminosityThreshold;
-uniform float uKnee;
-uniform vec2 uStep;
-varying vec2 vUv;
-${FINITE}
-vec3 at(vec2 o) {
-  return finite(texture2D(tDiffuse, vUv + o).rgb);
-}
-void main() {
-  vec3 c = 0.25 * (at(-uStep) + at(vec2(uStep.x, -uStep.y)) + at(vec2(-uStep.x, uStep.y)) + at(uStep));
-  float l = luminance(c);
-  float soft = clamp(l - luminosityThreshold + uKnee, 0.0, 2.0 * uKnee);
-  soft = soft * soft / (4.0 * uKnee + 1e-4);
-  gl_FragColor = vec4(c * (max(soft, l - luminosityThreshold) / max(l, 1e-4)), 1.0);
-}`;
-
 const FINAL = {
   uniforms: {
     tDiffuse: { value: null },
@@ -556,10 +534,10 @@ const FINAL = {
 };
 
 // bloom: a scene's own (its look.js's): { threshold, strength, radius } and,
-// each optional, knee (a soft-knee bright pass, KNEE), falloff (the five
-// mips' weights, sharpest first: three's [1, 0.8, 0.6, 0.4, 0.2], which a
-// radius over 0 flattens toward the widest), flareMax (the most a flare
-// scales it by) and cap (the bloom's first level's long side, at most).
+// each optional, knee and peak (the house bright pass's, lib/three/bloom),
+// falloff (the five mips' weights, sharpest first, over the house's by the
+// radius), flareMax (the most a flare scales it by) and cap (the bloom's
+// first level's long side, at most).
 // ratio: the most the scene will draw at, where it isn't the renderer's
 // now (a world made on the runtime's renderer while the one before it
 // still draws there, at that world's ratio). upscale: the finish above
@@ -586,36 +564,14 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   over.enabled = false;
   composer.addPass(over);
   // (a scene that asks for the chain, the universe map's: its numbers,
-  // ./look.js's CHAIN unless it brings its own; the rest keep three's pass)
+  // ./look.js's CHAIN unless it brings its own; the rest the house's pass)
   const CH = chain ? { ...CHAIN, ...(chain === true ? null : chain) } : null;
   const BLOOM = CH ? { ...CH } : { ...LOOK.bloom, ...look };
-  let bloom;
-  let bright = null;
-  let knee = false;
-  if (CH) {
-    // the lens's bloom (lib/three/bloomChain): a mip chain down and up, a
-    // veil of all the light and a glare of what's over the line, the light
-    // kept; finite() and the soft knee are its own
-    bloom = new ChainBloomPass(new THREE.Vector2(256, 256), CH);
-    knee = true;
-  } else {
-    bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), BLOOM.strength, BLOOM.radius, BLOOM.threshold);
-    if (BLOOM.falloff) bloom.compositeMaterial.uniforms.bloomFactors.value = [...BLOOM.falloff];
-    // its first step (picking out what's bright enough to glow) reads through
-    // finite(): three's pass patched, or the soft knee
-    bright = bloom.materialHighPassFilter;
-    knee = typeof BLOOM.knee === 'number';
-    const read = 'vec4 texel = texture2D( tDiffuse, vUv );';
-    if (knee) {
-      bright.uniforms.uKnee = { value: BLOOM.knee };
-      bright.uniforms.uStep = { value: new THREE.Vector2(0.001, 0.001) };
-      bright.fragmentShader = KNEE;
-      bright.needsUpdate = true;
-    } else if (bright.fragmentShader.includes(read)) {
-      bright.fragmentShader = bright.fragmentShader.replace('void main() {', `${FINITE}\nvoid main() {`).replace(read, 'vec4 texel = vec4( finite( texture2D( tDiffuse, vUv ).rgb ), 1.0 );');
-      bright.needsUpdate = true;
-    }
-  }
+  // the lens's bloom (lib/three/bloomChain): a mip chain down and up, a
+  // veil of all the light and a glare of what's over the line, the light
+  // kept; or the house's (lib/three/bloomPass). finite() and the soft knee
+  // are each one's own.
+  const bloom = CH ? new ChainBloomPass(new THREE.Vector2(256, 256), CH) : new HouseBloomPass(new THREE.Vector2(256, 256), BLOOM.strength, BLOOM.radius, BLOOM.threshold, { knee: BLOOM.knee, peak: BLOOM.peak, falloff: BLOOM.falloff });
   composer.addPass(bloom);
   const grade = upscale ? new FinishPass(FINAL) : new ShaderPass(FINAL);
   const coverageResolve = upscale && CH;
@@ -733,7 +689,6 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
         // (three's pass halves what it's given for its first level; the chain doesn't)
         if (CH) bloom.setSize(bw, bh);
         else bloom.setSize(bw * 2, bh * 2);
-        if (knee && bright) bright.uniforms.uStep.value.set(0.25 / bw, 0.25 / bh);
         grade.uniforms.uAspect.value = w / h;
         grade.uniforms.uTexel.value.set(1 / Math.max(1, w * ratio), 1 / Math.max(1, h * ratio));
         const fold = coverageResolve && upscaling(full, ratio) && buffer.x > 0 && buffer.y > 0;
@@ -773,7 +728,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     },
     // the bloom's numbers, for the ?debug panel (lib/three/bloom's
     // bloomGroups): the strength is the flare's base, so a flare scales
-    // what's set; a knee only for a soft-knee pass (undefined otherwise)
+    // what's set; and the soft knee, which both passes have
     bloom: {
       get threshold() {
         return bloom.threshold;
@@ -782,12 +737,10 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
         bloom.threshold = v;
       },
       get knee() {
-        if (CH) return bloom.knee;
-        return knee ? bright.uniforms.uKnee.value : undefined;
+        return bloom.knee;
       },
       set knee(v) {
-        if (CH) bloom.knee = v;
-        else if (knee) bright.uniforms.uKnee.value = v;
+        bloom.knee = v;
       },
       get strength() {
         return BLOOM.strength;

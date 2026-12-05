@@ -314,6 +314,12 @@ const CRASH = { impact: 0.32, through: 1.6, back: 2.7, done: 3.3 };
 const FALL = { through: MAW.through, back: MAW.through + 0.3, done: MAW.through + 0.9 };
 // into a giant it's a dive down into the clouds
 const DIVE = { impact: 0.55, through: 1.7, back: 2.8, done: 3.4 };
+// the camera through a crash: pulled back to watch it over `out` ms, and back behind the ship
+// come out of hyperspace over `back` ms, each from rest and to rest (`gently`: smoothstep's
+// curve, its turn at most 1.5 times its mean; easeOut's set off at 3 times it, a whip-pan). The
+// lens's widening at speed (speedFeel's) comes in over its first `lens` ms, not in a frame
+const CRASH_CAM = { out: 1000, back: 1100, lens: 400 };
+const gently = (k) => k * k * (3 - 2 * k);
 const INTERDICT = 40; // seconds, at most, that a pack holds the pulse drive down
 const INTERDICT_IN = 2; // seconds it takes them to hold it all the way down (eased in: a pull, not a wall)
 const TURN = 0.0042; // radians of map per px dragged
@@ -641,7 +647,7 @@ export async function create(canvas, ctx) {
       state.sectorWas = id; // (a major area is named once, crossing into it: regionOf.js)
     },
   });
-  const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id, colour) => flyInto(id, colour), crash: (e) => { if (!state.crash) startCrash({ type: 'crash', ...e }); }, open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), prepare: (o) => warm(o), model: () => state.model, begin: (id) => { powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down)
+  const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id, colour) => flyInto(id, colour), crash: (e) => { if (!state.crash) startCrash({ type: 'crash', ...e }); }, open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), rumble: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); }, prepare: (o) => sendAndWarm(o), model: () => state.model, begin: (id) => { powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down)
   const charted = createSceneChart({ places: () => places, sectors: () => expanse.sectors(), workers: ctx.rt?.workers ?? null, universe, shared: universe === UNIVERSE, store: universeStore(), t: () => state.spaceT }); // (the nav map's chart of them, and the places you know: charted/sceneChart.js; places and state are declared further down)
   const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => warm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect, obstacles: labelBoxes }), named: (ids) => charted.named(ids) });
   // lane 4a's things in space played: E at one, a storm's drain, a pulsar's beam, a wormhole's throw (things/index.js)
@@ -1578,6 +1584,7 @@ export async function create(canvas, ctx) {
   const camU = new THREE.Vector3();
   const camR = new THREE.Vector3();
   const camP = new THREE.Vector3();
+  const camShip = new THREE.Vector3(); // (where the ship was as the camera last framed it: startCrash)
   const orientOf = (s, q) => q.setFromEuler(shipEuler.set(s.pitch || 0, s.heading, -(s.bank || 0), 'YXZ'));
 
   // a pose (flight.js's, in the turned frame) as a view
@@ -1941,11 +1948,12 @@ export async function create(canvas, ctx) {
     props.onEvent?.(e);
   };
 
-  // the camera eases from wherever it is to wherever it's going next
-  const retarget = (dur) => {
+  // the camera eases from wherever it is to wherever it's going next (flying, `ease` the blend's
+  // curve: easeOut's off at once, a crash's `gently` from rest and to rest)
+  const retarget = (dur, ease = easeOut) => {
     if (flying()) {
       state.flight = null;
-      state.blend = reduced || !state.cam || !dur ? null : { from: state.cam, start: performance.now(), dur };
+      state.blend = reduced || !state.cam || !dur ? null : { from: state.cam, start: performance.now(), dur, ease };
       return;
     }
     state.flight = reduced || !state.pose ? null : startFlight(state.pose, performance.now(), dur);
@@ -3173,6 +3181,11 @@ export async function create(canvas, ctx) {
       fell: null, // where the ship is in it (fallAt)
       yaw: 0, // the way the camera looks at it, while it falls (below)
       from,
+      // where the ship was last drawn: it goes on in from there. (The step puts a ship that ran into a
+      // body on its surface along the line from its middle, which at the boost, at a slant, or with a
+      // moon coming round at it, can be a good way back toward the camera: from there it leapt.)
+      drawn: state.model ? state.model.group.position.clone() : from.clone(),
+      lens: speedFeel.look.fov, // (the lens's widening at speed as it hit: let go over CRASH_CAM.lens)
       into: normal.clone().negate(),
       normal,
       radius: solid.r,
@@ -3225,7 +3238,13 @@ export async function create(canvas, ctx) {
       }
       retarget(reduced ? 0 : 1700);
       emit({ type: 'crash', id: e.id, swallowed: true }); // (said as the fall begins: there's no impact to wait for)
-    } else retarget(650); // the camera pulls back to watch it
+    } else {
+      // the camera pulls back to watch it, from rest (off at once, it whipped round). From the view it
+      // last drew, moved on with the ship's step since: a plunge's last step is taken the frame it
+      // hits, and with the camera a frame behind, the ship dropped away from it
+      if (state.cam) state.cam = { ...state.cam, target: state.cam.target.clone().add(state.crash.drawn).sub(camShip) };
+      retarget(CRASH_CAM.out, gently);
+    }
   };
   // ── Shot down: the hunters' lasers (or another pilot's, `by`) took the
   // last of the shields ──
@@ -3244,6 +3263,7 @@ export async function create(canvas, ctx) {
       shot: true,
       sun: false,
       from,
+      lens: speedFeel.look.fov,
       into: new THREE.Vector3(), // it tumbles where it is
       normal: new THREE.Vector3(0, 1, 0),
       radius: 0.35,
@@ -4147,7 +4167,8 @@ export async function create(canvas, ctx) {
       // down into the clouds)
       const k = age / T.impact;
       const depth = k * k * (c.kind === 'giant' ? SHIP.radius + 2.5 : SHIP.radius + 0.25);
-      m.group.position.copy(c.from).addScaledVector(c.into, depth);
+      // (from where it was drawn onto where it hit, quickly at first, as it was going)
+      m.group.position.lerpVectors(c.drawn ?? c.from, c.from, 1 - (1 - k) * (1 - k)).addScaledVector(c.into, depth); // (shot down: where it is)
       m.group.position.x += c.fwd[0] * k * 0.1;
       m.group.position.z += c.fwd[1] * k * 0.1;
       m.pivot.rotation.x += dt * c.spin[0];
@@ -4193,6 +4214,9 @@ export async function create(canvas, ctx) {
         at = { x: solid.at[0] + out.x * r, y: c.id === 'sun' ? SHIP.height : solid.at[1] + out.y * r, z: solid.at[2] + out.z * r, heading: headingTo(out.x, out.z) };
       } else at = parkAt(c.id, [c.from.x, c.from.z]);
       state.ship = { ...state.ship, x: at.x, y: at.y, z: at.z, heading: at.heading, speed: 0, vy: 0, lift: 0, pitch: 0, bank: 0, rate: 0, tipRate: 0, rollRate: 0, lean: 0, edge: false };
+      // (put beside the body where it is now, so carried with it from now: from the hit, the first frame
+      // flown after carried it on by the whole crash's worth of the body's going round at once)
+      state.carryT = state.spaceT;
       camQOn = false; // (the camera's straight on behind it)
       if (c.swallow) {
         // (the page didn't take it on through: back out past the Maw's reach. Out in the generated universe a black
@@ -4217,11 +4241,13 @@ export async function create(canvas, ctx) {
       crashFx.arrive({ point: new THREE.Vector3(at.x, state.ship.y, at.z), kind: state.kind, heading: at.heading });
       emit({ type: 'respawn' });
       if (props.market?.pod()?.crew === state.kind) state.note = { text: SIGNS.podLeft, until: wall() + 5 };
-      retarget(900);
+      retarget(CRASH_CAM.back, gently);
     }
     if (c.back) {
-      // coming out of the portal, or out of hyperspace (long, then snapping to size)
+      // coming out of the portal, or out of hyperspace (long, then snapping to size), carried with a
+      // moving body it's put beside, as the flight carries it (fly)
       const k = clamp01((age - T.back) / (T.done - T.back));
+      if (!state.held) (state.ship = places.carry(state.ship, state.carryT ?? state.spaceT, state.spaceT)), (state.carryT = state.spaceT);
       const s = state.ship;
       m.group.position.set(s.x, s.y, s.z);
       m.group.rotation.set(s.pitch || 0, s.heading, -(s.bank || 0), 'YXZ');
@@ -5273,9 +5299,10 @@ export async function create(canvas, ctx) {
       if (state.blend) {
         const k = clamp01((now - state.blend.start) / state.blend.dur);
         if (k >= 1) state.blend = null;
-        else view = blendView(state.blend.from, to, easeOut(k));
+        else view = blendView(state.blend.from, to, (state.blend.ease ?? easeOut)(k));
       }
       state.cam = view;
+      if (state.ship) camShip.set(state.ship.x, state.ship.y, state.ship.z);
       applyView(view);
       state.pose = poseOfView(view);
     }
@@ -5322,7 +5349,8 @@ export async function create(canvas, ctx) {
     const baseWant = onFoot() ? FOOT_FOV : flying() && state.cabWant ? cabFov() : FOV;
     state.fovBase += (baseWant - state.fovBase) * (reduced ? 1 : 1 - Math.exp(-dt * 5));
     const plunging = state.crash?.swallow ? plungeAt(state.crash.age) : 0;
-    const fov = state.fovBase + (reduced || !flying() || onFoot() || state.view === 'map' ? 0 : speedFeel.look.fov + 4 * state.kick * (1 - state.kick * 0.5) + 18 * plunging ** 2);
+    const letGo = state.crash?.lens ? state.crash.lens * (1 - gently(clamp01((state.crash.age * 1000) / CRASH_CAM.lens))) : 0; // (a crash's lens, let go)
+    const fov = state.fovBase + (reduced || !flying() || onFoot() || state.view === 'map' ? 0 : speedFeel.look.fov + letGo + 4 * state.kick * (1 - state.kick * 0.5) + 18 * plunging ** 2);
     if (Math.abs(camera.fov - fov) > 0.005) {
       camera.fov = fov;
       camera.updateProjectionMatrix();

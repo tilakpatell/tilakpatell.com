@@ -122,7 +122,7 @@ export function createStage(rt, opts = {}) {
   // (anti-aliased, with room for highlights above 1), then bloom, then tone
   // mapping. The chain's composer is the classic backend's EffectComposer;
   // its targets take the tier's samples before they're first made.
-  const post = rt.gfx.post([{ kind: 'render', scene, camera }, ...(bloom ? [{ kind: 'bloom', strength: bloom.strength, radius: bloom.radius, threshold: bloom.threshold }] : []), { kind: 'output' }]);
+  const post = rt.gfx.post([{ kind: 'render', scene, camera }, ...(bloom ? [{ kind: 'bloom', strength: bloom.strength, radius: bloom.radius, threshold: bloom.threshold, knee: bloom.knee, peak: bloom.peak, falloff: bloom.falloff }] : []), { kind: 'output' }]);
   const { composer } = post;
   const renderPass = post.passes[0];
   const bloomPass = bloom ? post.passes[1] : null;
@@ -135,11 +135,10 @@ export function createStage(rt, opts = {}) {
     }
   };
   sampled(tier.samples);
-  // `knee`: how far past the threshold the glow takes to come in fully. The
-  // pass's own 0.01 is a switch: a big surface lit to just about the
-  // threshold (a white wall in the sun) glowed whole or not at all as the
-  // view turned, a box of light popping on and off.
-  if (bloomPass) bloomPass.highPassUniforms.smoothWidth.value = bloom.knee ?? 0.01;
+  // (`knee`: how far either side of the threshold the glow eases in, the
+  // house pass's, lib/three/bloom: three's own 0.01 was a switch, a white
+  // wall in the sun just about at the threshold glowing whole or not at all
+  // as the view turned, a box of light popping on and off)
   // The canvas opaque, whatever alpha the frame ends with. Where a pass
   // wrote less than 1 (the trees' alpha-to-coverage edges, and on some
   // Windows drivers whole trees) the page behind showed through: its

@@ -7,6 +7,7 @@ import { ORDER } from './layout';
 import { byId } from './universes';
 
 const { dot, cross, add, scale, len, unit } = vec;
+const sub = (a, b) => add(a, scale(b, -1));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const angle = (a, b) => Math.atan2(len(cross(a, b)), dot(a, b)); // (exact near 0, where acos is not)
 const seeded = (seed = 1) => () => {
@@ -683,10 +684,28 @@ describe('down into what nothing lands on', () => {
     }
   });
 
-  it('falls slowly at first and plunges at the end', () => {
-    const path = crushPath({ nE: [1, 0, 0], hE: 8, R, track: [-1, 0, 0.4], speed: SHIP.cruise });
-    const fell = (a, b) => path.at(a * CRUSH.T).h - path.at(b * CRUSH.T).h;
-    expect(fell(0, 0.1)).toBeLessThan(fell(0.9, 1) / 5);
+  it('sets off as the ship was flying, its sink and its pace along the ground, and steepens to the end', () => {
+    const dt = 1e-5;
+    const rate = (path, t) => scale(sub(path.at(t + dt).p, path.at(t).p), 1 / dt);
+    for (const [track, hE] of [
+      [[-1, 0, 0.4], 8],
+      [[-0.3, 0, 1], 8],
+      [[-0.05, 0.2, 1], 6],
+    ]) {
+      const way = unit(track);
+      const path = crushPath({ nE: [1, 0, 0], hE, R, track, speed: SHIP.cruise });
+      const v0 = rate(path, 0);
+      // (its sink as the ship's, unless that would reach the ground before T: then an even fall)
+      const sink = -way[0] * SHIP.cruise;
+      expect(-v0[0]).toBeCloseTo(Math.min(sink, hE / CRUSH.T), 3);
+      // (along the ground as the ship was going, its arc not held at its least or most)
+      const along = Math.hypot(way[1], way[2]) * SHIP.cruise;
+      const theta = (along * CRUSH.T * CRUSH.reach) / (R + hE);
+      if (theta > CRUSH.arc[0] && theta < CRUSH.arc[1]) expect(Math.hypot(v0[1], v0[2])).toBeCloseTo(along, 3);
+      // (and down steeper at the end than at the start)
+      const down = (t) => path.at(t).h - path.at(t + 0.05).h;
+      expect(down(CRUSH.T - 0.05)).toBeGreaterThan(down(0));
+    }
   });
 
   it('goes on round the way it was heading, a little way, further the faster it came in', () => {

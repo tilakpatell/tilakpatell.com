@@ -69,7 +69,7 @@
 // emit(e) is the scene's word to the page; note(text, seconds) its line on the HUD; open(id)
 // whether a fandom planet's landing is open; flyInto(id, colour) goes on into a fandom planet's
 // world, the page's fade in that colour (false: it won't); roar(k) and hush() the air roaring
-// past; prepare(o) readies a thing's shaders; model() is the ship's model; begin(id) and end()
+// past; rumble(k) the camera's shake while it does (0 … 1, the scene's shake); prepare(o) readies a thing's shaders; model() is the ship's model; begin(id) and end()
 // start and end the scene's dive; crash({ id, speed, ball }) starts the scene's crash where the
 // ship is (ball: the body's { at, r }, should the scene have no solid for it); clock() is the
 // wall's seconds; things() the expanse's near things, [{ id, kind, at, size, row }] in the map's frame. link undefined is the flight's own; a test hands a fake,
@@ -91,6 +91,18 @@ const typeOf = (of) => of?.type ?? of?.row?.type ?? null;
 const giant = (of) => GIANTS.has(typeOf(of));
 const LENGTH = 0.26; // the ship's length in map units, at its own scale (the show's size)
 const AHEAD = 0.08; // seconds on along the way down: the way it's going
+// The first EASE_IN.T seconds of a dive the ship comes round onto its way down from how it was
+// flying, its lean and its bank let go, as a pilot rolls out into a dive: nothing jumps on the
+// frame the air takes it. Its speed, which the chase camera stands back by, eases onto the
+// way's over EASE_IN.speedTau seconds (to 1/e), so the camera doesn't lurch in or out. Its heading,
+// with the way nearly straight up or down, is held, eased round as the way levels (EASE_IN.level:
+// the share of the way along the level under which it's held): no spin about the vertical
+export const EASE_IN = { T: 0.45, speedTau: 0.3, level: 0.25 };
+// how hard the air shakes the camera at the show's most (entry.js's fx.shake, 0 … 1), as the
+// scene's shake: its trauma, so a shake of 0.4 moves it 0.16 of its most, a rumble, not a jolt
+const RUMBLE = 0.4;
+const smooth01 = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+const turnTo = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
 // frames ridden past the hand-off, at the least, before the dive gives up: the page waits a
 // moment before it asks for the route (landPlan), and at a frame every few seconds that wait
 // only gets its turn between frames, so seconds alone would give up on a page about to go
@@ -103,7 +115,7 @@ const colourOf = (look) => (look && typeof look === 'object' ? ((look.family ===
 
 export function createSceneLanding(deps = {}) {
   const { map = null, camera = null, small = false, reduced = false, pocket = false, ship, setShip, busy = () => false, dropAuto = () => {}, invalidate = () => {} } = deps;
-  const { emit = () => {}, note = () => {}, flyInto = () => false, open = () => true, placeName = (id) => id, roar = () => {}, hush = () => {}, prepare = () => {}, model = () => null, begin = () => {}, end = () => {}, crash = () => {} } = deps;
+  const { emit = () => {}, note = () => {}, flyInto = () => false, open = () => true, placeName = (id) => id, roar = () => {}, hush = () => {}, rumble = () => {}, prepare = () => {}, model = () => null, begin = () => {}, end = () => {}, crash = () => {} } = deps;
   const { clock = () => performance.now() / 1000, makeShow = createReentry, things = () => [] } = deps;
   let link = deps.link;
   if (link === undefined) link = createFlightLink({ workers: deps.workers ?? null, tier: deps.tier ?? 'mid' }); // planet flight
@@ -317,6 +329,10 @@ export function createSceneLanding(deps = {}) {
   const mapQ = new THREE.Quaternion();
   const bodyQ = new THREE.Quaternion();
   const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0) };
+  const wantQ = new THREE.Quaternion();
+  const shipQ = new THREE.Quaternion();
+  const euler = new THREE.Euler();
+  const NO_TURN = new THREE.Quaternion();
 
   // the cloud deck a dive comes down through: a generated planet's the clouds it wears from
   // orbit (the flight's, which its page comes in under), a fandom planet's its air's (the page
@@ -335,7 +351,13 @@ export function createSceneLanding(deps = {}) {
     const spot = crushing ? null : diveSpot({ n: e.n, track, speed: e.speed, R: b.r });
     const path = crushing ? crushPath({ nE: e.n, hE: e.h, R: b.r, track, speed: e.speed }) : divePath({ nE: e.n, hE: e.h, nS: spot.n, R: b.r, track });
     const cloud = deckFor(b, how);
-    dive = { id: b.id, how, why, of: b.of, body: b.body, place: b.place ?? null, r: b.r, at: [...b.at], n: e.n, spot, path, fx: crushing ? crushFx : diveFx, cloud, start: clock(), tau: 0, speed: e.speed, last: null, handed: false, after: 0, giveAt: Infinity };
+    // (how it was flying as the air took it: the way down eases on from there. The flight's step
+    // moved the ship this frame and stopped short of its model, so the model's put with it: a
+    // frame behind, it jumped on the screen as the dive began)
+    const m = model();
+    m?.group.position.set(s.x, s.y, s.z);
+    const from = { q: m ? m.group.quaternion.clone() : null, pivot: m?.pivot ? m.pivot.quaternion.clone() : null, bank: s.bank ?? 0, lean: s.lean ?? 0, heading: s.heading ?? 0 };
+    dive = { id: b.id, how, why, of: b.of, body: b.body, place: b.place ?? null, r: b.r, at: [...b.at], n: e.n, spot, path, fx: crushing ? crushFx : diveFx, cloud, start: clock(), tau: 0, speed: e.speed, shown: Math.abs(s.speed ?? e.speed), heading: from.heading, from, last: null, handed: false, after: 0, giveAt: Infinity };
     to = null;
     said.fast = null;
     way.set(...track);
@@ -359,15 +381,35 @@ export function createSceneLanding(deps = {}) {
     const gap = d.last ? tau - d.last.tau : 0;
     const speed = d.last && gap > 1e-6 ? Math.hypot(x - d.last.x, y - d.last.y, z - d.last.z) / gap : (d.last?.speed ?? d.speed);
     d.last = { x, y, z, tau, speed };
+    // (the speed shown, eased: a frame's step is the way's, and the way's pace changes as it bends)
+    d.shown += (speed - d.shown) * (1 - Math.exp(-Math.max(0, dt) / EASE_IN.speedTau));
     const s = ship();
-    const heading = Math.hypot(way.x, way.z) > 1e-6 ? headingTo(way.x, way.z) : (s?.heading ?? 0);
+    // its nose along the way; its heading held where the way's nearly up or down
+    const level = Math.hypot(way.x, way.z);
+    if (level > 1e-6) d.heading = turnTo(d.heading, headingTo(way.x, way.z), Math.min(1, level / EASE_IN.level));
+    const heading = d.heading;
     const pitch = Math.asin(Math.max(-1, Math.min(1, way.y)));
-    if (s) setShip({ ...s, x, y, z, heading, pitch, bank: 0, speed, vy: way.y * speed, lift: 0, rate: 0, tipRate: 0, rollRate: 0, lean: 0 });
+    // and come round onto it from how it was flying
+    const k = smooth01(tau / EASE_IN.T);
     const m = model();
+    wantQ.setFromEuler(euler.set(pitch, heading, 0, 'YXZ'));
+    let turn = { heading, pitch, bank: 0 };
+    if (d.from.q && k < 1) {
+      shipQ.slerpQuaternions(d.from.q, wantQ, k);
+      euler.setFromQuaternion(shipQ, 'YXZ');
+      // (its heading kept whole turns on from where it was, as the flight keeps it)
+      const was = s?.heading ?? heading;
+      turn = { heading: turnTo(was, euler.y, 1), pitch: euler.x, bank: -euler.z };
+    } else shipQ.copy(wantQ);
+    const lean = d.from.lean * (1 - k);
+    if (s) setShip({ ...s, x, y, z, ...turn, speed: d.shown, vy: way.y * d.shown, lift: 0, rate: 0, tipRate: 0, rollRate: 0, lean });
     if (m) {
       m.group.position.set(x, y, z);
-      m.group.rotation.set(pitch, heading, 0, 'YXZ');
-      m.pivot?.rotation.set(0, 0, 0);
+      m.group.rotation.set(turn.pitch, turn.heading, -turn.bank, 'YXZ'); // (as the flight turns it)
+      if (m.pivot) {
+        if (d.from.pivot && k < 1) m.pivot.quaternion.slerpQuaternions(d.from.pivot, NO_TURN, k);
+        else m.pivot.quaternion.identity();
+      }
       m.update?.(t);
     }
     if (!show) return;
@@ -385,6 +427,7 @@ export function createSceneLanding(deps = {}) {
     const fx = d.fx(tau);
     show.update(dt, { ship: shipV.set(...a.p), dir: way, up: upV.set(...a.n), size: LENGTH * (m?.group.scale.x ?? 1), cam, fx, t: tau });
     roar(fx.burn + 0.45 * fx.cloud);
+    rumble(fx.shake * RUMBLE); // (the air shaking the camera a little as it's heard)
   };
 
   // behind the cloud: the route to the planet flight's page, said once, with the spot and the

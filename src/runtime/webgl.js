@@ -3,7 +3,9 @@
 // precompile for `compile`, and an EffectComposer for a post chain
 // described as data. Tone-mapped the house’s way (Neutral, lib/three/house)
 // unless a world asks for none, and a bloom pass that names no numbers
-// takes the house’s (lib/three/bloom: only what is over white glows).
+// takes the house’s (lib/three/bloom: only what is over white glows), drawn
+// the house’s way (lib/three/bloomPass: the light over the line, the mips
+// falling away from the sharpest), with a look’s knee, peak and falloff.
 //
 // createWebGL(canvas, { budget, onLost, alpha, toneMapping, exposure }) → gfx
 
@@ -12,14 +14,14 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { BLOOM } from '../lib/three/bloom';
+import { HouseBloomPass } from '../lib/three/bloomPass';
 import { NODE_PASSES } from '../lib/three/light/post';
 import { createRenderer, fitRatio, maxSide, precompile, precompilePasses, uploadTextures } from '../lib/three/renderer';
 import { makeGfx } from './gfx';
 
 // [{ kind: 'render', scene, camera }, { kind: 'bloom', strength, radius,
-// threshold }, { kind: 'shader', material }, { kind: 'output' }] → a
+// threshold, knee?, peak?, falloff? }, { kind: 'shader', material }, { kind: 'output' }] → a
 // composer with those passes, in that order
 export function buildComposer(renderer, passes, size) {
   const composer = new EffectComposer(renderer);
@@ -27,7 +29,7 @@ export function buildComposer(renderer, passes, size) {
   for (const p of passes) {
     let pass;
     if (p.kind === 'render') pass = new RenderPass(p.scene, p.camera);
-    else if (p.kind === 'bloom') pass = new UnrealBloomPass(new THREE.Vector2(size.w, size.h), p.strength ?? BLOOM.strength, p.radius ?? BLOOM.radius, p.threshold ?? BLOOM.threshold);
+    else if (p.kind === 'bloom') pass = new HouseBloomPass(new THREE.Vector2(size.w, size.h), p.strength ?? BLOOM.strength, p.radius ?? BLOOM.radius, p.threshold ?? BLOOM.threshold, { knee: p.knee, peak: p.peak, falloff: p.falloff });
     else if (p.kind === 'shader') pass = new ShaderPass(p.material, p.textureID ?? 'tDiffuse');
     else if (p.kind === 'output') pass = new OutputPass();
     else if (NODE_PASSES.has(p.kind)) throw new Error(`a ${p.kind} pass needs the node renderer (a 'nodes' world): lib/three/light/post.js gives the classic renderer render, bloom and output only`);
