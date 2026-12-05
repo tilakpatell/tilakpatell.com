@@ -145,11 +145,11 @@ describe('makeLeaf', () => {
     expect(m.tints).toBeInstanceOf(Uint8Array);
     expect(m.tints.length).toBe((n * n + ring) * 4);
     const bytes = (v) => [...m.tints.subarray(v * 4, v * 4 + 4)];
-    // a grid vertex's: the field's tint there, its pull a byte
+    // a grid vertex's: the field's tint there as a sampler the leaf's step coarse keeps it, its pull a byte
     const seen = new Set();
     for (let iz = 0; iz < n; iz++)
       for (let ix = 0; ix < n; ix++) {
-        const [r, g, b, k] = field.tintAt(leaf.x0 + ix * m.step, leaf.z0 + iz * m.step);
+        const [r, g, b, k] = field.tintAt(leaf.x0 + ix * m.step, leaf.z0 + iz * m.step, m.step);
         expect(bytes(iz * n + ix)).toEqual([r, g, b, Math.round(k * 255)]);
         seen.add(bytes(iz * n + ix).join());
       }
