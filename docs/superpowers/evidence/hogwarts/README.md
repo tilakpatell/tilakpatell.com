@@ -1267,6 +1267,17 @@ Recorded as runs of frames, not stills, by `scripts/hogwarts-figure-shots.mjs` (
 - **The broom ran through the rider’s chest**: the rider was hung a fixed half metre under the seat. Now the seat goes under the hips as the sitting clip puts them, measured, eased (`play/you.js`’s `seatDrop`, the others’ riders the same). Top the old drop, bottom now: ![](figures9-broom-side.webp)
 
 Not done here: the Great Hall’s tables in their own houses (needs a house on each seat from `rooms/greatHall.js`; asked), duel spectators seeing the spells (the duel expansion’s own messages; later), the Patronus’s “Go there” (it plays the lesson on the lawn, not in the Defence classroom; `module.js`, the intro lane’s, told). For the owner’s desktop: Hagrid’s coat, Buckbeak, the newer professors’ own figures, the stone circle’s feet (the commands are in the pull request).
+## The arrival’s boathouse and the walk up the Great Hall (`claude/hogwarts-intro-9-b`, 2026-12-05)
+
+960 × 540, the ride from the boathouse’s beat; before on the left, after on the right.
+
+**The boathouse.** The cave’s vault was a half-cylinder stood on its side: it roofed the water and left the quay open, a black nothing over its wall. It is now the half over the top, from the water’s far side to behind the quay’s wall. The fill light was 1.6 of a saturated orange, which washed every surface one yellow; it is 0.95 of a paler warm, so the torches’ pools read. On low (no scans, no shadows) the walls are still flat colour and the grounds’ moon still reaches the stair: the arrival’s `dim()` has been a no-op in the module since it was wired, and hiding the grounds’ lights there would fight the rooms’ host, which hides them for the hall.
+![](intro9-boathouse-high.webp)
+![](intro9-boathouse-low.webp)
+
+**The walk up the hall.** The eye went up the aisle half a metre off its middle, a head’s width from the seated school’s faces; it keeps to the middle now.
+![](intro9-hall-aisle.webp)
+
 
 ## Outside, ninth pass: the castle’s near surfaces (`claude/hogwarts-outside-9`, 2026-12-05)
 

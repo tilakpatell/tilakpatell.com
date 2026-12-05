@@ -116,7 +116,9 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
     B.geo(rock, new THREE.IcosahedronGeometry(0.5 + rnd() * 0.7, 0), { at: [-9 + rnd() * 0.9, 0.1 + rnd() * 0.3, z], rx: rnd() * 3, ry: rnd() * 3, s: [1, 0.6 + rnd() * 0.5, 1.2] });
   }
   // the cave: a long vault of rough rock over the water and the quay
-  const cave = new THREE.CylinderGeometry(9, 9, 60, 20, 6, true, Math.PI * 0.5, Math.PI);
+  // (the half over the top, from the water's far side to behind the quay's wall: the half it was, standing
+  // on its side, roofed the water and left the quay open to a black nothing over its wall)
+  const cave = new THREE.CylinderGeometry(9, 9, 60, 20, 6, true, 0, Math.PI);
   cave.rotateX(Math.PI / 2).rotateZ(Math.PI / 2);
   // (rough: each vertex pushed by a little noise, so it reads as rock and not a pipe)
   const p = cave.attributes.position;
@@ -317,7 +319,9 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
   group.add(mcg.group);
   // (the torches’ warmth everywhere they reach, and a lamp over McGonagall’s stair:
   // no moon down here, and only a little through the doors)
-  const warm = new THREE.HemisphereLight(0xffb27a, 0x3a2414, 1.6);
+  // (a gentler fill than it was, 1.6 of a saturated orange, which washed every wall one flat yellow and
+  // left the torches nothing to light)
+  const warm = new THREE.HemisphereLight(0xe0b48c, 0x2a1d14, 0.95);
   warm.position.set(0, 20, 30);
   const hallLamp = new THREE.PointLight(0xffc488, 75, 30, 1.5);
   hallLamp.position.set(0, H.y + 7.6, 73);
