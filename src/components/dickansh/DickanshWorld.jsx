@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
 import { Exit, Hud, Prompt, Stick, Toast } from '../../runtime/hud';
 import { useScene } from '../../lib/three/useScene';
+import { use3D } from '../../lib/gpu';
 import { local, useInView, useMediaQuery } from '../../lib/hooks';
 import { typing } from '../games/pad';
 import Tribute from './Tribute';
@@ -58,7 +59,6 @@ export default function DickanshWorld({ museum, photos = [] }) {
     friend: false,
     stop: null,
   });
-  const [flash, setFlash] = useState(0);
   // the hero's entry, as far as it's got (./herostage.js), and the party's overlay (./HeroEntry.jsx)
   const [cue, setCue] = useState(null);
   const [partyWalk, setPartyWalk] = useState(false); // on foot round the party
@@ -98,7 +98,6 @@ export default function DickanshWorld({ museum, photos = [] }) {
     (e) => {
       if (e.type === 'mode') {
         setMode(e.mode);
-        if (e.mode === 'warp') setFlash((n) => n + 1);
         if (e.mode === 'universe') mark('universe');
         setSheet(null);
       } else if (e.type === 'focus') {
@@ -138,6 +137,8 @@ export default function DickanshWorld({ museum, photos = [] }) {
     }),
     [exhibits, museum.doc, museum.tribute, photos, onEvent],
   );
+  // (a phone's 3D is off unless its visitor turns it on: lib/gpu. The flat card says so, and turns it on)
+  const three = use3D();
   const { wrap, view, meant, status } = useScene(load, {
     id: 'dickansh',
     props,
@@ -282,7 +283,18 @@ export default function DickanshWorld({ museum, photos = [] }) {
           <div className="dk-flat-card">
             <p className="dk-eyebrow">Dickansh &amp; Deekbeggers Universe</p>
             <h1 className="dk-title">The museum is open</h1>
-            <p className="dk-lead">This browser isn’t drawing in 3D, so the gateway and the island stay closed. The whole collection is in the catalogue below.</p>
+            {three.can && !three.on ? (
+              <>
+                <p className="dk-lead">The gateway and the island are drawn in 3D, on a bigger screen or with 3D turned on. The whole collection is in the catalogue below.</p>
+                <button type="button" className="btn btn-primary btn-sm dk-flat-go" onClick={() => three.set('on')}>
+                  {three.held ? 'Load the 3D' : 'Turn 3D on'}
+                </button>
+              </>
+            ) : three.can ? (
+              <p className="dk-lead">The 3D couldn’t start here, so the gateway and the island stay closed. The whole collection is in the catalogue below.</p>
+            ) : (
+              <p className="dk-lead">This browser isn’t drawing in 3D, so the gateway and the island stay closed. The whole collection is in the catalogue below.</p>
+            )}
           </div>
         </div>
       )}
@@ -398,7 +410,6 @@ export default function DickanshWorld({ museum, photos = [] }) {
           onPlace={toPlace}
         />
       )}
-      {flash > 0 && <div key={flash} className="dk-flash" aria-hidden="true" />}
     </section>
   );
 }

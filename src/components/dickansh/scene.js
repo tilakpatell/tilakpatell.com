@@ -50,7 +50,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { HouseBloomPass } from '../../lib/three/bloomPass';
-import { clamp01, createRenderer, easeInOut } from '../../lib/three/renderer';
+import { createRenderer } from '../../lib/three/renderer';
 import { build as buildGateway } from './gateway';
 import { build as buildUniverse } from './universe';
 import { createHallWalk } from './hallwalk';
@@ -59,11 +59,10 @@ import { device } from '../../lib/device';
 import { exhibitNear } from './island';
 import { PLANS, crossing, worldPlan } from './routes';
 import { teluguReady } from './signs';
+import { ARRIVE, arrivalAt, crossingAt, skipTo, veil as veilOver } from './crossing';
 
-const WARP = 2.3; // seconds, into the portal
 const BLOOM = 0.32; // the glow's strength, only over what's brighter than white
 const BLOOM_MAX_SIDE = 640; // pixels in the largest blur target
-const ARRIVE = 1.6; // seconds of the field of view settling after it
 const FOV = 50;
 const VIEWS = {
   gate: { target: new THREE.Vector3(0, 3.6, 0), yaw: 0, pitch: 0.1, dist: 22, yawMax: 1.05, pitchMin: 0.0, pitchMax: 0.55, distMin: 8, distMax: 36 },
@@ -102,6 +101,8 @@ export async function create(canvas, ctx) {
   const gate = buildGateway({ renderer, still });
   const uni = buildUniverse({ renderer, exhibits: ctx.exhibits ?? [], doc: ctx.doc, tribute: ctx.tribute });
   if (ctx.photos) uni.setPhotos(ctx.photos);
+  // (the crossing's veil and streaks, over both: ./crossing.js)
+  const over = veilOver([gate.scene, uni.scene]);
   gate.scene.environment = env;
   gate.scene.environmentIntensity = 0.45;
   uni.scene.environment = env;
@@ -249,6 +250,16 @@ export async function create(canvas, ctx) {
     tell({ type: 'walk', on: true, where: to });
   };
 
+  // Enter or a tap while crossing: on to the veil, or the veil away
+  const skip = () => {
+    // (not the press that started it: that one's heard here too, before a frame has run)
+    if (mode === 'warp' && warp) warp.t = warp.t > 0 ? skipTo(warp.t) : warp.t;
+    else if (arrive > 0.25 && pass.scene === uni.scene) arrive = 0.25;
+    else return false;
+    return true;
+  };
+  const onSkipKey = (e) => e.key === 'Enter' && mode !== 'gate' && skip() && e.preventDefault();
+  window.addEventListener('keydown', onSkipKey);
   const enter = () => {
     if (mode !== 'gate') return;
     mode = 'warp';
@@ -273,7 +284,8 @@ export async function create(canvas, ctx) {
     warp = null;
     arrive = ARRIVE;
     pass.scene = uni.scene;
-    setView(VIEWS.universe, { yaw: 1.4, pitch: 0.75, dist: 150, target: VIEWS.universe.target });
+    // (the island framed from the first frame: it settles a little, it doesn't fly in)
+    setView(VIEWS.universe, { yaw: 0.9, pitch: 0.42, dist: 64, target: VIEWS.universe.target });
     focused = -1;
     hover = -1;
     tell({ type: 'mode', mode });
@@ -292,6 +304,7 @@ export async function create(canvas, ctx) {
     el.style.cursor = '';
     pass.scene = gate.scene;
     gate.setPower(0);
+    over.set({});
     camera.fov = 50;
     camera.updateProjectionMatrix();
     setView(VIEWS.gate, { yaw: 0, pitch: 0.05, dist: 3, target: VIEWS.gate.target });
@@ -324,6 +337,7 @@ export async function create(canvas, ctx) {
   };
   const same = (a, b) => (typeof a === 'number' ? a === b : a?.index === b?.index && a?.line?.i === b?.line?.i && Boolean(a?.friend) === Boolean(b?.friend) && a?.stop === b?.stop);
   const onDown = (e) => {
+    if (skip()) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) down = { x: e.clientX, y: e.clientY, moved: 0 };
     if (pointers.size === 2) {
@@ -547,7 +561,7 @@ export async function create(canvas, ctx) {
         gl.watch(now);
         return true;
       }
-      if (pass.scene === gate.scene) gate.update(dt, t);
+      if (pass.scene === gate.scene) gate.update(dt, t, camera);
       else {
         uni.update(dt, t, (typeof focused === 'number' && focused >= 0) || near >= 0);
         stage.islandFrame(dt, t);
@@ -565,17 +579,17 @@ export async function create(canvas, ctx) {
       cam.target.lerp(goal.target, k);
 
       if (mode === 'warp' && warp) {
-        warp.t += wall * (ctx.reduced ? 2 : 1);
-        const u = clamp01(warp.t / WARP);
-        const e = easeInOut(u);
-        const into = gate.portalCenter.clone().setZ(-2.5);
-        camera.position.lerpVectors(warp.from, into, e);
-        camera.lookAt(warp.look.clone().lerp(gate.portalCenter.clone().setZ(-6), e));
-        camera.fov = 50 + (ctx.reduced ? 0 : e * 55);
+        warp.t += wall;
+        // (up to the swirl, never through it: the veil hides the swap)
+        const c = crossingAt(warp.t, Boolean(ctx.reduced));
+        camera.position.lerpVectors(warp.from, gate.portalCenter.clone().setZ(0.9), c.push);
+        camera.lookAt(warp.look.clone().lerp(gate.portalCenter, Math.min(1, c.push * 1.5)));
+        camera.fov = c.fov;
         camera.updateProjectionMatrix();
-        gate.setPower(e);
-        bloom.strength = BLOOM + e * e * 1.6;
-        if (u >= 1) arriveInUniverse();
+        gate.setPower(c.power);
+        bloom.strength = BLOOM + c.power * c.power * 1.2 + c.veil;
+        over.set({ ...c, time: t, aspect: camera.aspect });
+        if (c.swap) arriveInUniverse();
       } else if (walk.on) {
         walk.update(dt, t);
         const over = crossing(walk.place, walk.feet(), island.plan);
@@ -589,10 +603,12 @@ export async function create(canvas, ctx) {
         place();
         if (arrive > 0) {
           arrive = Math.max(0, arrive - wall);
-          const u = 1 - arrive / ARRIVE;
-          camera.fov = 105 - easeInOut(u) * 55;
+          const a = arrivalAt(1 - arrive / ARRIVE, Boolean(ctx.reduced));
+          camera.fov = a.fov;
           camera.updateProjectionMatrix();
-          bloom.strength = BLOOM + (1 - u) * 1.6;
+          bloom.strength = BLOOM + a.veil * 1.2;
+          over.set({ ...a, time: t, aspect: camera.aspect });
+          if (arrive === 0) over.set({});
         } else bloom.strength = party.bloom ?? BLOOM;
         stage.shake(camera);
       }
@@ -610,6 +626,7 @@ export async function create(canvas, ctx) {
     dispose() {
       disposed = true;
       el.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('keydown', onSkipKey);
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerup', onUp);
       el.removeEventListener('pointercancel', onUp);
@@ -622,6 +639,7 @@ export async function create(canvas, ctx) {
       stage.dispose();
       gate.dispose();
       uni.dispose();
+      over.dispose();
       still.dispose();
       env.dispose();
       pmrem.dispose();
