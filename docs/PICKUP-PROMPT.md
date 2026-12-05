@@ -17,10 +17,10 @@ MERGE:       {{yes: merge once CI is green | no: open the PR and stop}}
 
 ## What you have
 You have none of those sessions' conversation history. The `Claude-Session:` links in their commit trailers won't open on this account. Everything they knew is in the repo:
-- the handoffs: docs/superpowers/HANDOFF-*.md, one an area (battlefront, galaxy, universe, worlds, runtime), each with what landed and what is left
+- the handoffs: docs/superpowers/HANDOFF-*.md, one an area (battlefront, galaxy, universe, worlds, runtime), each with what is left; what landed is in the area’s record, docs/superpowers/landed/<area>.md (search it, don't read it whole)
 - the specs and plans: docs/superpowers/specs/ and plans/
 - the backlog: docs/autopilot/backlog.md
-- the architecture notes: docs/architecture.md
+- the architecture notes: docs/architecture.md, the index of six parts under docs/architecture/
 - the commit messages, which explain why
 When the docs and the code disagree, trust the code and fix the doc.
 
@@ -32,7 +32,7 @@ When the docs and the code disagree, trust the code and fix the doc.
 - Run `npm ci`. On Windows, run the scripts from Git Bash.
 
 ## 2. Orient before writing code
-- Read everything in READ FIRST, plus your area's section of docs/architecture.md.
+- Read everything in READ FIRST, plus your area's part of the map (docs/architecture/<part>.md; the index says which).
 - Run `git log --oneline -15 origin/main`.
 - If you started from a branch, also run `git log origin/main..HEAD` and `git diff --stat origin/main...HEAD`. That's the unfinished work you're inheriting. A commit marked WIP lists what was verified and what wasn't, so believe only the verified parts.
 - List the open PRs and the files each one changes. Don't edit those files unless the PR is in your lane.
@@ -55,7 +55,7 @@ Follow the owner's standing rules. They're in two places: the "Standing rules" s
 - British spelling, curly quotes, plain sentences. Comments say why.
 - Don't change content in src/data/ (roles, projects, résumé) unless the goal says to. No sequel-trilogy Star Wars.
 - Use the repo's skills (.claude/skills/) where they fit: threejs-* for anything drawn, test-driven-development, systematic-debugging, verification-before-completion.
-- docs/architecture.md, README.md and the backlog are shared by every session. Edit only your own area's part of each, and keep it small.
+- docs/architecture/, README.md and the backlog are shared by every session. Edit only your own area's part of each, and keep it small.
 
 ## 4. Check
 - Run `npm run lint`, `npm test`, `npm run build`, `node scripts/health.mjs --check --skip build` and `node scripts/docs-check.mjs`.
@@ -73,10 +73,10 @@ Follow the owner's standing rules. They're in two places: the "Standing rules" s
 
 ## 6. Hand off, in the same PR
 - Update the area’s handoff, docs/superpowers/HANDOFF-<area>.md (one of battlefront, galaxy, universe, worlds, runtime; a new area gets a new one), keeping its sections:
-  - **Landed**: what works and where in the code, with PR numbers.
   - **Left**, in order. Each item says where it is and what done looks like.
   - **The owner’s rules** for the area, kept as they were.
   Write it so a session on either account can pick up with no history.
+- Add what landed to the end of the area’s record, docs/superpowers/landed/<area>.md: a bold name, the date, where it is in the code, the PR number, the numbers measured.
 - If you finished a backlog item, tick it. If you found something outside your lane, add it to the backlog rather than doing it.
 - End with a short report:
   - what changed

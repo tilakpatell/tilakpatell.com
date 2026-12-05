@@ -32,7 +32,7 @@ concurrency:
 env:
   ASSET_BASE: https://assets.tilakpatell.com
 
-# One job: lint, test and build `main`, then the build's files to Cloudflare,
+# One job: the docs gate, lint, test and build `main`, then the build's files to Cloudflare,
 # the Worker tilakpatell-com (wrangler.jsonc: the files and nothing else, and
 # the account; docs/stack/cloudflare.md). Its environment, `cloudflare`,
 # lists each deploy in the repository's Deployments with the site's address,
@@ -52,6 +52,38 @@ jobs:
         with:
           node-version: 22
           cache: npm
+
+      # The documentation gate, before anything is installed or built
+      # (docs/DOCUMENTING.md): what this push changed, from the API's compare
+      # (the clone is one commit deep), held to the rule every pull request
+      # is held to: code changed, so a page changed, or a commit or the
+      # merged pull request's body says `Docs: none, <why>`; and every page
+      # in its shape. A push straight to main meets it here, and a pull
+      # request merged without its Docs check (one opened before the check)
+      # too. A run by hand, or a push with no earlier commit, checks the
+      # pages' shapes alone.
+      - name: Docs, the change and its pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # empty on a run by hand, all noughts on a branch's first push
+          if [ -z "$(printf '%s' "$BEFORE" | tr -d 0)" ]; then
+            echo "no earlier commit to compare with: the pages' shapes alone"
+            exec node scripts/docs-check.mjs --tree
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" --jq '.files[].filename' > "$RUNNER_TEMP/changed.txt"
+          text="$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" --jq '.commits[].commit.message')"
+          # each merged pull request's body, for its `Docs: none` line (the
+          # repository is public, so the token reads it as it is; a body that
+          # can't be read only loses its line, it waives nothing)
+          for n in $(printf '%s\n' "$text" | sed -n -e 's/^Merge pull request #\([0-9][0-9]*\).*/\1/p' -e 's/.*(#\([0-9][0-9]*\))$/\1/p' | sort -u); do
+            body="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$n" --jq '.body // ""' 2>/dev/null || true)"
+            text="$text
+          $body"
+          done
+          echo "$(wc -l < "$RUNNER_TEMP/changed.txt") files changed since $BEFORE"
+          DOCS_TEXT="$text" node scripts/docs-check.mjs --files "$RUNNER_TEMP/changed.txt"
 
       - run: npm ci
       - run: npm run lint
