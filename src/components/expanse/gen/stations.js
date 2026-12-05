@@ -33,9 +33,12 @@ export function poleHeight(system, size) {
   let h = system.star.size + 4 * size;
   for (const p of system.planets) {
     const clear = extentOf(p) + 3 * size;
-    if (clear > p.orbit) h = Math.max(h, PLANE + Math.sqrt(clear * clear - p.orbit * p.orbit));
+    // (by the planet's slot, the orbit the old, closer law gave it: where it goes round now is further
+    // out, so further from the pole, and the station stays where it was)
+    const orbit = p.slot ?? p.orbit;
+    if (clear > orbit) h = Math.max(h, PLANE + Math.sqrt(clear * clear - orbit * orbit));
   }
-  return h > system.reach - size ? null : h;
+  return h > (system.claim ?? system.reach) - size ? null : h;
 }
 
 export function stationOf(system, { sx, sy, sz }) {
