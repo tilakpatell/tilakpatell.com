@@ -62,9 +62,22 @@ const AT_OF = Object.fromEntries(BEATS.map((b) => [b.id, b.at]));
 const NEXT_AT = Object.fromEntries(BEATS.map((b, i) => [b.id, BEATS[i + 1]?.at ?? END]));
 // (a cut that comes up out of the black held in it until what it shows has linked: s of the ride at most,
 // the hall's longer as it builds there, and frames of nothing new first)
-const COVER_CAP = { hall: 4 };
+const COVER_CAP = { hall: 4, station: 5, path: 4 };
 const COVER_CAP_ANY = 2.5;
 const COVER_STILL = 6; // frames: on a slow machine a frame is a quarter of a second of the ride, on a fast one a sixtieth
+// One frame of a held cut: it lifts once the count (programs drawn, and the hall's meshes) has stood still
+// COVER_STILL frames with nothing left settling, or at its cap. `settling` is what the renderer still has
+// on its way (gfx.settling(): on WebGPU, pipelines compiling and draws skipped while they do, which the
+// programs' count alone stood still through between its runs); without it, the count alone.
+//   coverStep({ held, count, still, cap }, { dt, n, settling }) → the cover, or null once it lifts
+export function coverStep(cover, { dt, n, settling = 0 }) {
+  if (!cover) return null;
+  const held = cover.held + dt;
+  const busy = Number.isFinite(settling) && settling > 0;
+  const still = n >= 0 && n === cover.count && !busy ? cover.still + 1 : 0;
+  if ((n >= 0 && still >= COVER_STILL) || held >= cover.cap) return null;
+  return { ...cover, held, count: n, still };
+}
 const SQUID_AT = 2.5; // s into its beat the arm breaks the water
 
 export function createArrival({ rt = null, scene, camera, house = null, tier = 'high', reduced = false, anchors = ANCHORS_A, heightAt = () => 0, sky = null, lake = [], lampCrest = null, hide = [], rooms = null, tell = () => {}, saves = null, night = () => {}, dim = () => {} }) {
@@ -99,6 +112,12 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
   Promise.all([flotilla.ready, station.ready, steps.ready])
     .then(() => !gone && house?.adopt?.(group))
     .catch(() => {});
+  // (which of the parts' figures are in: a cut up out of the black onto a part is held for its own, as for
+  // its programs, so they do not come in one by one in the picture; a figure that fails counts as in)
+  const inYet = { station: false, boats: false, steps: false };
+  for (const [k, p] of [['station', station.ready], ['boats', flotilla.ready], ['steps', steps.ready]]) Promise.resolve(p).catch(() => {}).then(() => (inYet[k] = true));
+  // (the part a cut up out of the black waits on: the path's shot is the jetty and its boats)
+  const WAITS = { station: 'station', path: 'boats', boathouse: 'steps' };
 
   // the black between the parts: a sheet just in front of the eye
   const veilMat = new MeshBasicNodeMaterial({ color: 0x000000, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false });
@@ -206,7 +225,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
         const p = partOf(e.id);
         shownAhead = null;
         // (only where the renderer counts its programs: without that there is nothing to wait for)
-        if (FADES[e.id]?.in && !reduced && Number.isFinite(rt?.gfx?.renderer?.info?.memory?.programs)) cover = { held: 0, count: -1, still: 0, hall: e.id === 'hall', cap: COVER_CAP[e.id] ?? COVER_CAP_ANY };
+        if (FADES[e.id]?.in && !reduced && Number.isFinite(rt?.gfx?.renderer?.info?.memory?.programs)) cover = { held: 0, count: -1, still: 0, hall: e.id === 'hall', waits: WAITS[e.id] ?? null, cap: COVER_CAP[e.id] ?? COVER_CAP_ANY };
         if (p !== part) {
           part = p;
           show(p);
@@ -288,13 +307,12 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
   };
   const covering = (dt) => {
     if (!cover) return false;
-    cover.held += dt;
     // (its meshes and the renderer's programs both: a mesh in place can still link a program as its scan comes)
     const programs = rt?.gfx?.renderer?.info?.memory?.programs ?? 0;
     const n = cover.hall ? (hall ? meshesIn(hall.group) * 100000 + programs : -1) : programs;
-    cover.still = n >= 0 && n === cover.count ? cover.still + 1 : 0;
-    cover.count = n;
-    if ((cover.count >= 0 && cover.still >= COVER_STILL) || cover.held >= cover.cap) cover = null;
+    const settling = rt?.gfx?.settling?.();
+    const out = cover.waits && !inYet[cover.waits] ? 1 : 0;
+    cover = coverStep(cover, { dt, n, settling: (Number.isFinite(settling) ? settling : 0) + out });
     return Boolean(cover);
   };
   const veilFor = () => {

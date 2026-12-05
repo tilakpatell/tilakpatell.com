@@ -1363,6 +1363,10 @@ In the Entrance Hall’s torchlight two of the four house banners read as black 
 
 The whole ride again on `main` once the six text-to-3D students landed, high, one picture a beat: on the platform, in the boats, up the stair and in the hall they stand, sit and walk in their places, with no bind pose, no sliding, floating or sinking and none facing the wrong way. Two things for the cast: the gamekeeper reads pale on the platform (24 s), and in the hall’s walk (148 s) the heads of the nearest seated students pass large and dark close to the camera. ![](intro10-ride-new-bodies.webp)
 
+### A cut held in the black until its figures and pipelines are in (`claude/hogwarts-intro-10-d`)
+
+The owner, in Edge on a Mac: the arrival and the boats load in slowly, and the doors and the Sorting are a black screen. Reproduced on WebGPU here (Chromium’s SwiftShader adapter, its fallback flag hidden from the runtime, `?quality=high`, `arrive('doors')`): the device was lost seconds in and the runtime rebuilt the world on WebGL 2, after which the doors and the hall drew (black only in their fades). The loss is the figures lane’s (the far castle’s byte attribute, no WebGPU vertex format; a second loss, “Instance dropped”, with that patched here, may be SwiftShader’s). The arrival’s side: the cover over a cut (#1572) lifted once the programs’ count stood still six frames, and on WebGPU the pipeline guard builds a few at a time with a gap between, so the count stood still in a gap and the rest came in in the picture; and a part’s figures were never waited for. The cover now lifts on a pure rule (`world/arrival.js`’s `coverStep`, tested): the count still six frames *and* nothing settling, the renderer’s pipelines on their way (`gfx.settling()`, where the runtime gives it) and the part’s figures (the station’s at the station, the boats’ at the path, the steps’ at the boathouse); always at a cap of ride seconds (the station 5, the path 4, the hall 4, the rest 2.5), so the black can never stay.
+
 ## Figures, round nine (`claude/hogwarts-figures-9`, `-b`, `-c`, 2026-12-05)
 
 ### The others in their houses, and the broom’s rider

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createRoomHost } from '../rooms/host';
-import { BLEND, CUTS, SETS, createArrival } from './arrival';
+import { BLEND, CUTS, SETS, coverStep, createArrival } from './arrival';
 import { routeOf, shotFor } from './arrival/shots';
 import { BEATS } from '../rules/arrival';
 import { ANCHORS_C } from '../module';
@@ -69,4 +69,38 @@ it('returns the outdoor scene after a first-year leaves the Sorting feast', asyn
     arrival.dispose();
     rooms.dispose();
   }
+});
+
+describe('a cut held in the black', () => {
+  const fresh = (cap = 2.5) => ({ held: 0, count: -1, still: 0, cap });
+  const run = (frames, at) => {
+    let c = fresh();
+    let i = 0;
+    for (; c && i < frames; i++) c = coverStep(c, { dt: 1 / 60, ...at(i) });
+    return { c, i };
+  };
+  it('lifts once the count has stood still six frames', () => {
+    const { c, i } = run(100, () => ({ n: 40 }));
+    expect(c).toBe(null);
+    expect(i).toBe(7);
+  });
+  it('holds while the renderer still has pipelines on their way, though the count stands still', () => {
+    // (WebGPU's guard builds a few at a time with a gap between: the count stood still through the gaps)
+    const { c, i } = run(100, (k) => ({ n: 40, settling: k < 50 ? 4 : 0 }));
+    expect(c).toBe(null);
+    expect(i).toBe(56);
+  });
+  it('lifts at its cap whatever is still on its way, so the black never stays', () => {
+    const { c, i } = run(1000, () => ({ n: 40, settling: 3 }));
+    expect(c).toBe(null);
+    // (2.5 s of sixtieths: 150 frames, give or take the last one's rounding)
+    const atCap = (n) => expect(Math.abs(n - 150)).toBeLessThanOrEqual(1);
+    atCap(i);
+    atCap(run(1000, (k) => ({ n: k })).i);
+    atCap(run(1000, () => ({ n: -1 })).i);
+  });
+  it('takes no settling, or one that is not a number, as nothing on its way', () => {
+    expect(run(100, () => ({ n: 5, settling: undefined })).i).toBe(7);
+    expect(run(100, () => ({ n: 5, settling: NaN })).i).toBe(7);
+  });
 });
