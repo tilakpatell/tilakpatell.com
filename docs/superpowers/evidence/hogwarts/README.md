@@ -1338,6 +1338,18 @@ The ground’s hold (#1516) was keyed on any `at=`, so a link or a shot script o
 
 For the outside lane: on mid the lawn at 23:56 is bright green under a purple castle whether a visitor came back to it without the arrival (left) or after the whole ride (middle); on high it is dark (right). So it is mid’s own night, not state the arrival leaves behind: ![](intro9-mid-night-lawn.webp)
 
+
+### The cuts out of the black hold until what they show has linked (`claude/hogwarts-intro-9-j`)
+
+A cut that comes up out of the black (the station, the path, the boathouse, the Great Hall, the Hat) linked its shaders in the frames after the black had lifted, the hall worst: it is gone into at its cut and its meshes come a few a frame. The black, and the ride with it, now hold at such a cut, drawn for real from where its shot starts, until the renderer’s programs (and the hall’s meshes) have stood still six frames, or 2.5 s of the ride (4 s for the hall). Measured over a whole first ride in this container (software GL; a frame here is up to a quarter of a second of the ride, so on a real machine the hold is far shorter in frames’ worth of links): shader links in frames you see, and the longest frame you see.
+
+| tier | links seen, before → after | under the black, before → after | longest frame seen, before → after |
+| --- | --- | --- | --- |
+| high | 173 → 27 | 178 → 92 | 3.9 s (under the cliff) → 1.4 s (the platform) |
+| mid | 64 → 50 | 238 → 258 | 1.2 s → 1.1 s |
+
+By beat on high, links seen: the hall 88 → 0, the path 14 → 1, the station 11 → 10, the Hat 0 → 0 (its cut was already in the black: the stall there is the dip, now over sooner). What is left in sight is the platform’s and the station’s, hard cuts with no black to hide in, a dozen links each. (The longest frames before were under the cliff with no links in them, the scene’s own cost; main changed the crag between the two runs, so that column is not this change’s alone.)
+
 ## Figures, round nine (`claude/hogwarts-figures-9`, `-b`, `-c`, 2026-12-05)
 
 ### The others in their houses, and the broom’s rider
