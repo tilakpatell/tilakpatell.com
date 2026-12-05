@@ -19,7 +19,7 @@
 
 import { facingAlong, rotate as about, vec } from './foot';
 import { NOSE, fromAngles, rotate } from './orient';
-import { PLANETS, headingTo } from './ship';
+import { PLANETS } from './ship';
 import { byId } from './universes';
 
 const { dot, cross, add, scale, len, unit } = vec;
@@ -225,12 +225,14 @@ export function fxAt(t) {
   return { burn, cloud, white, sky, shake: Math.min(1, burn * 0.6 + cloud * 0.25), title: t >= 0.75 * G };
 }
 
-// Diving into a generated planet (a rocky planet or moon out in the endless
-// universe). It plays the same show as a fandom planet's entry, quicker:
-// the glide alone, `quick` times as fast, so it's T seconds from the air's
-// top to over the spot. At `hand` seconds, behind the cloud's white-out,
-// the route goes to the planet flight's page, which starts low over that
-// spot; the scene never sets the ship down itself. It never goes nearer
+// Diving into a planet from the map: a generated one (a rocky planet or moon
+// out in the endless universe), or a fandom planet flown into on the way to
+// its world. It plays the same show as footScene's entry, quicker: the glide
+// alone, `quick` times as fast, so it's T seconds from the air's top to over
+// the spot. At `hand` seconds, behind the cloud's white-out, the route goes:
+// a generated planet's to the planet flight's page, which starts low over
+// that spot, a fandom planet's into its world (the page's own way in, as E's
+// is); the scene never sets the ship down itself. It never goes nearer
 // the ground than `hover` of the radius, and if the page hasn't gone
 // `giveUp` seconds after the hand-off (a frozen page, a lost event), the
 // ship is put back over the air, flying on.
@@ -260,19 +262,58 @@ export function divePath({ nE, hE, nS, R, track = null }) {
   return { T: DIVE.T, at: (t) => path.at((Math.min(t, DIVE.T) * ENTRY.glide) / DIVE.T) };
 }
 
-// A ship turned back out of a body's air (a gas giant: there's no ground
-// under its clouds; a pocket universe's planets, which nothing lands on):
-// moved straight out from the body's middle to ENTRY.clear over the air's
-// top, turned to fly on outward, level, at the speed it had, and no longer
-// climbing or turning. `body` is { at, r }, as LANDABLE's planets are.
-export function turnBack(s, body) {
-  const off = add(posOf(s), body.at, -1);
-  const d = len(off);
-  // (right at the middle, out the way it came, or up)
-  const back = scale(velocityOf(s), -1);
-  const n = d > 1e-9 ? scale(off, 1 / d) : len(back) > 1e-9 ? unit(back) : [0, 1, 0];
-  const [x, y, z] = add(body.at, n, airTop(body) + ENTRY.clear);
-  // (level, straight out; over a pole, where any way is out, the way it was heading)
-  const heading = Math.hypot(n[0], n[2]) > 1e-6 ? headingTo(n[0], n[2]) : s.heading;
-  return { ...s, x, y, z, heading, pitch: 0, bank: 0, vy: 0, lift: 0, rate: 0, tipRate: 0, rollRate: 0 };
+// Down into a body nothing comes down on (a giant: there's no ground under its
+// clouds; a pocket universe's planet, which nothing lands on): its air takes
+// the ship as a landing's does, but there's no spot to slow to. On round
+// toward a spot a little ahead at an even pace, and down, slowly at first and
+// then steeper and steeper, into the cloud tops or the ground T seconds on,
+// where the crash takes it (scene.js's startCrash). The show plays the burn
+// and the cloud deck coming up at it, never the white-out: the crash is to be
+// seen. `arc` (radians round the planet, least and most) is as far as a ship
+// at `speed` would go over `reach` of the T.
+export const CRUSH = { T: 1.8, arc: [0.02, 0.3], reach: 0.5 };
+
+// The way down into it, in the planet's frame, as divePath's: from where it
+// went in (nE, hE above the ground) round the great circle the way it was
+// going (`track`) and down to the ground at T, held there after. Its height
+// falls as hE × (1 − g²), g the share of T: level at first, plunging at the
+// end, and never under the ground. { T, at(t) → { n, h, p, done } }
+export function crushPath({ nE, hE, R, track = null, speed = 0 }) {
+  const from = unit(nE);
+  const ahead = facingAlong(from, track ?? [0, 1, 0]);
+  const theta = clamp((speed * CRUSH.T * CRUSH.reach) / R, CRUSH.arc[0], CRUSH.arc[1]);
+  const axis = unit(cross(from, ahead));
+  const at = (t) => {
+    const g = clamp(t / CRUSH.T, 0, 1);
+    const n = unit(about(from, axis, theta * g));
+    const h = Math.max(0, hE) * (1 - g * g);
+    return { n, h, p: scale(n, R + h), done: g >= 1 };
+  };
+  return { T: CRUSH.T, at };
+}
+
+// The show's numbers t seconds into it: the burn lit as it hits the air and
+// held (it's not slowing), the cloud deck coming up at it over the second
+// half, no white-out, the sky coming up from black, and the shake building
+// to the end. All 0 … 1, as fxAt's.
+export function crushFx(t) {
+  const T = CRUSH.T;
+  const burn = smooth(0, 0.35, t);
+  const cloud = smooth(0.4 * T, 0.9 * T, t);
+  const sky = smooth(0.1 * T, 0.8 * T, t);
+  return { burn, cloud, white: 0, sky, shake: Math.min(1, burn * 0.5 + cloud * 0.3 + 0.3 * smooth(0, T, t)), title: false };
+}
+
+// The cloud deck a fandom planet's way down comes through, and the page's
+// fade after it: the colour of its air (the halo that glows round it on the
+// map, what you fly into), well toward white, as '#rrggbb'.
+export const DECK_WHITE = 0.6; // the share of white
+const hex = (c) => {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(c ?? ''));
+  return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null;
+};
+export function deckOf(id) {
+  const u = byId(id);
+  const rgb = hex(u?.air?.colour) ?? hex(u?.rim) ?? hex(u?.swatch) ?? [233, 238, 244];
+  return `#${rgb.map((v) => Math.round(v + (255 - v) * DECK_WHITE).toString(16).padStart(2, '0')).join('')}`;
 }

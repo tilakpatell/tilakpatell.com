@@ -1609,6 +1609,11 @@ Going through a door linked a room's shader programs in the frames you then saw 
 
 What is left in the Great Hall links over the six seconds after the veil, one or two at a time, mostly not the figures': small programs in pairs that recur, a material put on again (the look's once-a-second adoption of what arrives, likely) or a variant switching. Not chased here.
 
+### Rooms 9g: the Great Hall's plates on mid (`claude/hogwarts-rooms-9-g`)
+
+At a seat's height on mid every place's plate was a flat disc of mirror gold showing the night through the windows: a dark blue oval. Now a dish with a rim and a well, in a burnished gold lit by the candles (mid and up; low keeps its disc). The near benches and tables hold at this distance. +35k triangles on mid (the hall at about 700k of 800k), no draws. Before and after, mid, 19:00, from a seat:
+![](rooms9g-feast-plates-mid.webp)
+
 ### The forest path’s lanterns (`claude/hogwarts-outside-9-i`)
 
 `outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.
