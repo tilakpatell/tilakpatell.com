@@ -1,0 +1,202 @@
+// A generated planet's sky as numbers: what hangs in it, where its sun
+// stands over the spot you came down on, and from that hour the colours of
+// its air, its light, its clouds and how many stars show. The dome (./sky.js)
+// and the flight's lights and fog (./scene.js) draw what this says; nothing
+// here knows three.js.
+//
+// The hour is the spot's own and does not move: a planet's noon is one place
+// on it (seeded, so pilots together see one sun), and the sun's height where
+// you fly is the angle between the two. Come down on the far side and it is
+// night, with the planet's moons and rings lit from where its sun is. A rogue
+// world has no star and no day. A cloud deck (no round ground) keeps the
+// light the flight always had.
+//
+// Pure: runs in Node.
+//
+//   skyOf(spec) → null (the fifty: no sky of their own) | { clouds: { cover, colour, drift },
+//     rings: { tilt (the latitude they're seen from), yaw (the way north), colour } | null,
+//     moons: [{ dir, size, colour }] }
+//   noonOf(spec) → [x, y, z]: the spot under the planet's sun, on its own sphere
+//   sunOver(spec) → { dir: [x, y, z] (the flight's frame: x east, y up, z south), h (the sine
+//     of its height) }: where the sun stands over the chart's middle
+//   hourOf(h) → { day, low, night, dusk }: 0…1 each: how much daylight, how low a risen sun
+//     is, how much night, and how much of the low sun's colour is in the air
+//   skyLookOf(spec, { star }) → null (no sky) | the look (below); `star` is its system's
+//     { color, size } (./star.js), null for a rogue
+//   LIGHT → the flight's daylight, as it always was (the sun's and the sky's strength)
+//
+// The look: { sun: { dir, h, colour, size, glow } | null, hour, low, high, below, halo
+// (colours as '#rrggbb', the fog's and the dome's alike), stars (0…1), murk (0…1: dust or ash
+// in the air), clouds: { cover, lit, shade, drift, veil }, moons: [{ dir, size, colour }],
+// rings: { tilt, yaw, colour } | null, band: [x, y, z] (the pole of the galaxy's band across
+// the night), light: { dir, colour, strength, sky, ground, skyStrength }, seed }
+
+import { seeded } from '../../../lib/seeded';
+import { frameAt, unit } from '../../../lib/land/flight/sphere';
+
+const SKY_SALT = 0x5ca1ab1e; // the sky's own stream of the planet's seed
+const NOON_SALT = 0x2b7e1516; // and its noon's
+const DEG = Math.PI / 180;
+
+export const LIGHT = { sun: 2.2, sky: 1.7 };
+// the light the flight always had: low and to one side, long across the ridges
+const OLD_SUN = unit([0.55, 0.45, -0.7]);
+// the night's light: the moons' and the stars', cool, enough to walk by
+// (`back`: the light a night ground gives back, as a share of full; `least`: under snow)
+const NIGHT = { sky: '#8fa3cf', light: '#b9c8ea', back: 0.05, least: 0.2, floor: [0.012, 0.015, 0.026] };
+const WARM = [1, 0.46, 0.2]; // a low sun through a long path of air
+// the weathers that close the sky over, and the ones that fill the air
+const WET = new Set(['rain', 'snow']);
+const DUSTY = new Set(['dust', 'ash']);
+
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const smooth = (a, b, x) => {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+const hexOf = (c) => `#${c.map((v) => Math.round(clamp01(v) * 255).toString(16).padStart(2, '0')).join('')}`;
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const times = (a, b) => a.map((v, i) => v * (typeof b === 'number' ? b : b[i]));
+const lumOf = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+const grey = (c, k) => mix(c, Array(3).fill(lumOf(c)), k);
+
+export function skyOf(spec) {
+  const sky = spec?.sky;
+  if (!sky) return null;
+  const rnd = seeded((spec.seed ?? 0) ^ SKY_SALT);
+  const between = (a, b) => a + (b - a) * rnd();
+  // (drawn in this order whatever the sky has, so a moon's place never moves with its rings)
+  const ring = { tilt: between(0.25, 0.6), yaw: between(0, Math.PI * 2) };
+  const moons = Array.from({ length: Math.max(0, Math.min(3, sky.moons ?? 0)) }, () => {
+    const up = between(15, 60) * DEG;
+    const round = between(0, Math.PI * 2);
+    return { dir: [Math.cos(up) * Math.cos(round), Math.sin(up), Math.cos(up) * Math.sin(round)], size: between(0.03, 0.07), colour: spec.palette.rock };
+  });
+  return {
+    clouds: { cover: sky.clouds, colour: sky.cloudColour, drift: 0.004 },
+    rings: sky.rings ? { ...ring, colour: spec.palette.high } : null,
+    moons,
+  };
+}
+
+export function noonOf(spec) {
+  const rnd = seeded((spec?.seed ?? 0) ^ NOON_SALT);
+  // (even over the sphere: its height first, then the way round)
+  const y = 2 * rnd() - 1;
+  const a = 2 * Math.PI * rnd();
+  const r = Math.sqrt(Math.max(0, 1 - y * y));
+  return [r * Math.cos(a), y, r * Math.sin(a)];
+}
+
+export function sunOver(spec) {
+  if (!spec?.round?.at) return { dir: [...OLD_SUN], h: OLD_SUN[1] };
+  const noon = noonOf(spec);
+  const { up, east, north } = frameAt(spec.round.at);
+  // (the chart's +x is east and −z north: lib/land/flight/sphere.js's chartOf)
+  return { dir: unit([dot(noon, east), dot(noon, up), -dot(noon, north)]), h: dot(noon, up) };
+}
+
+export function hourOf(h) {
+  // (the sky stays lit a while after the sun is under: twilight)
+  const day = smooth(-0.14, 0.1, h);
+  const low = 1 - smooth(0.03, 0.4, h);
+  return { day, low, night: 1 - day, dusk: low * day };
+}
+
+export function skyLookOf(spec, { star = null } = {}) {
+  const hangs = skyOf(spec);
+  if (!hangs) return null;
+  const sky = spec.sky;
+  const at = star ? sunOver(spec) : null;
+  const hour = at ? hourOf(at.h) : { day: 0, low: 0, night: 1, dusk: 0 };
+  const { day, night, dusk } = hour;
+  const starC = star ? rgbOf(star.color) : [1, 1, 1];
+  const warm = mix(starC, WARM, 0.62);
+
+  // the weather in the sky: rain and snow close it over and grey it, dust and ash fill the air
+  const amount = clamp01(Number(spec.weather?.amount) || 0);
+  const wet = WET.has(spec.weather?.kind) ? amount : 0;
+  const murk = clamp01((DUSTY.has(spec.weather?.kind) ? 0.35 + 0.5 * amount : 0) + 0.25 * clamp01(sky.haze ?? 0));
+  const cover = clamp01(Math.max(sky.clouds ?? 0, wet * (0.5 + 0.38 * amount)));
+  const closed = smooth(0.55, 0.95, cover); // how much of the sun the clouds keep
+
+  // the air: the planet's own colours by day, the low sun's through them at dusk, their
+  // ghost at night
+  const airLow = grey(rgbOf(sky.low), 0.45 * wet);
+  const airHigh = grey(rgbOf(sky.high), 0.5 * wet);
+  const duskLow = mix(airLow, times(warm, 0.5 + 0.5 * lumOf(airLow)), 0.5);
+  const duskHigh = mix(times(airHigh, [0.5, 0.48, 0.66]), times(warm, 0.3), 0.12);
+  const nightLow = times(grey(mix(airHigh, airLow, 0.5), 0.35), 0.14).map((v, i) => v + NIGHT.floor[i] * 2.2);
+  const nightHigh = times(grey(airHigh, 0.3), 0.035).map((v, i) => v + NIGHT.floor[i]);
+  // (a lava world's night is lit from below: its glow along the horizon and in the sky's light)
+  const glow = spec.type === 'lava' ? rgbOf(spec.palette.accent) : null;
+  if (glow) nightLow.forEach((v, i) => (nightLow[i] = v + glow[i] * 0.09));
+  const lit = (d, k, n) => mix(n, mix(d, k, dusk), day);
+  const low = lit(airLow, duskLow, nightLow);
+  const high = lit(airHigh, duskHigh, nightHigh);
+
+  // the sun: its star's colour, redder as it sinks, behind what the air and the clouds hold
+  const sunC = mix(starC, warm, 0.75 * hour.low);
+  const size = star ? 0.013 + 0.013 * clamp01(((star.size ?? 160) - 60) / 360) : 0;
+  const through = (1 - 0.6 * closed) * (1 - 0.45 * murk);
+  const halo = times(sunC, (0.1 + 0.2 * dusk) * day * through);
+
+  // the clouds: lit from the sun's side in its colour, shaded in the sky's; at night what
+  // the moons give them
+  const cloudC = rgbOf(sky.cloudColour);
+  const dayLit = mix(times(cloudC, mix([1, 1, 1], sunC, 0.35)), times(cloudC, 0.7), 0.6 * closed);
+  const dayShade = mix(times(cloudC, 0.56 - 0.14 * closed), airHigh, 0.22);
+  const duskShade = mix(times(cloudC, [0.3, 0.26, 0.36]), duskHigh, 0.3);
+  const nightLit = times(grey(cloudC, 0.5), [0.1, 0.115, 0.16]);
+  const nightShade = times(grey(cloudC, 0.5), [0.035, 0.04, 0.06]);
+  const clouds = {
+    cover,
+    lit: hexOf(lit(dayLit, times(mix(cloudC, warm, 0.55), 0.95), nightLit)),
+    shade: hexOf(lit(dayShade, duskShade, nightShade)),
+    drift: hangs.clouds.drift,
+    // (a thin high veil where the sky is mostly open)
+    veil: 0.5 * (1 - closed),
+  };
+
+  // the light on the ground: the sun's while it is up, the moons' and the stars' after
+  const sunUp = at ? smooth(0.0, 0.16, at.h) : 0;
+  const moon = hangs.moons[0]?.dir ?? [0.42, 0.62, -0.66];
+  const from = sunUp > 0 ? [at.dir[0], Math.max(at.dir[1], 0.07), at.dir[2]] : moon;
+  // the night's strength is the ground's: the eye opens to basalt and narrows on snow, so
+  // what comes back off either is about the same, dim and readable; never more than the day's
+  const ground = lumOf(mix(rgbOf(spec.palette.low), rgbOf(spec.palette.high), 0.5)) ** 2.2;
+  const open = Math.max(NIGHT.least, Math.min(LIGHT.sky, NIGHT.back / Math.max(ground, 1e-3)));
+  const moonlight = open * 1.15 + 0.03 * Math.min(3, hangs.moons.length);
+  const light = {
+    dir: unit(from),
+    colour: hexOf(sunUp > 0 ? mix(mix(sunC, [1, 1, 1], 0.6 - 0.35 * hour.low), rgbOf(NIGHT.light), 1 - sunUp) : rgbOf(NIGHT.light)),
+    strength: sunUp > 0 ? Math.max(moonlight, LIGHT.sun * sunUp * (1 - 0.55 * closed) * (1 - 0.3 * murk)) : moonlight,
+    sky: hexOf(mix(glow ? mix(rgbOf(NIGHT.sky), glow, 0.3) : rgbOf(NIGHT.sky), mix(mix(airHigh, [1, 1, 1], 0.4), mix(duskLow, [1, 1, 1], 0.3), dusk), day)),
+    ground: spec.palette.rock,
+    skyStrength: open + (LIGHT.sky - open) * day,
+  };
+
+  const rnd = seeded((spec.seed ?? 0) ^ (SKY_SALT + 1));
+  const bandY = 0.2 + 0.6 * rnd();
+  const bandA = 2 * Math.PI * rnd();
+  const bandR = Math.sqrt(1 - bandY * bandY);
+  return {
+    sun: at ? { dir: at.dir, h: at.h, colour: hexOf(sunC), size, glow: through } : null,
+    hour,
+    low: hexOf(low),
+    high: hexOf(high),
+    // (the haze under the horizon is the horizon's own colour: no step where the far ground ends)
+    below: 1,
+    halo: hexOf(halo),
+    stars: night * night * (1 - 0.6 * murk) * (1 - 0.5 * closed),
+    murk,
+    clouds,
+    moons: hangs.moons,
+    rings: hangs.rings,
+    band: [bandR * Math.cos(bandA), bandY, bandR * Math.sin(bandA)],
+    light,
+    seed: ((spec.seed ?? 0) >>> 0) % 1000,
+  };
+}

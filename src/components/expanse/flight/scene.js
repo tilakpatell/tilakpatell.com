@@ -15,8 +15,9 @@
 // banking as the ship does, the ship itself not drawn; the chase is worked
 // out all the while, so `seat(false)` eases back to it where it would be.
 //
-//   createFlightScene({ spec, palette }) → { scene, camera, sun, hemi, ship
-//     (the Object3D), sky (the dome), place(ship, at, dt), look(view | null),
+//   createFlightScene({ spec, palette, tier }) → { scene, camera, sun, hemi, ship
+//     (the Object3D), sky (the dome), air (the fog's sky: { low, high, sunDir, below?, halo? }),
+//     skyLook (a generated planet's sky as numbers, ./skyLook.js; null on the fifty), place(ship, at, dt), look(view | null),
 //     seat(on), wear(model, { scale, rest, chase }) → { fit(), off() }, resize(w, h),
 //     dispose() }
 //   wear: `model` (nose down −z, about its middle) drawn `scale` times its size in
@@ -31,7 +32,9 @@ import { createLandmarks } from './landmarkScene';
 import { withLife } from './lifeScene';
 import { withOccurrences } from './occurrenceScene';
 import { SKY_R, skyDome, sunDirOf } from './dome';
-import { skyOf } from './weather';
+import { createSky } from './sky';
+import { skyLookOf } from './skyLook';
+import { starOf } from './star';
 import { FOOT_FOV } from '../../universe/shared/foot';
 import { easeView, hidden, mixPose } from '../../../lib/viewMode';
 
@@ -78,25 +81,38 @@ function shipModel(c) {
   return g;
 }
 
-export function createFlightScene({ spec, palette }) {
+export function createFlightScene({ spec, palette, tier = 'mid' }) {
   const p = spec.palette;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, NEAR.chase, SKY_R * 1.2);
-  // (a generated planet's clouds, rings and moons too: ./weather.js)
   // (a galaxy world's own suns, as its ground has them: drawn in the sky, and lighting it)
   const suns = spec.suns?.length ? spec.suns : null;
-  const weather = skyOf(spec);
-  const sky = skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { ...(weather ?? {}), suns } : weather);
+  // a generated planet's own sky, at the hour of the spot it is charted round (./skyLook.js,
+  // drawn by ./sky.js): its air, its light and its fog are that look's. The fifty keep the
+  // dome, the light and the fog they always had
+  const skyLook = skyLookOf(spec, { star: starOf(spec) });
+  const own = skyLook ? createSky(skyLook, { tier }) : null;
+  const sky = own ? own.mesh : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { suns } : null);
   scene.add(sky);
   // (a planet may have its own haze: Coruscant's dusk closes in sooner)
-  scene.fog = new THREE.Fog(new THREE.Color(p.skyLow ?? p.low), spec.fog?.near ?? FOG.near, spec.fog?.far ?? FOG.far);
-  const hemi = new THREE.HemisphereLight(new THREE.Color(p.skyHigh ?? palette[3]).lerp(new THREE.Color('#ffffff'), 0.4), new THREE.Color(p.rock), 1.7);
+  scene.fog = new THREE.Fog(new THREE.Color(skyLook ? skyLook.low : (p.skyLow ?? p.low)), spec.fog?.near ?? FOG.near, spec.fog?.far ?? FOG.far);
+  const hemi = skyLook
+    ? new THREE.HemisphereLight(new THREE.Color(skyLook.light.sky), new THREE.Color(skyLook.light.ground), skyLook.light.skyStrength)
+    : new THREE.HemisphereLight(new THREE.Color(p.skyHigh ?? palette[3]).lerp(new THREE.Color('#ffffff'), 0.4), new THREE.Color(p.rock), 1.7);
   // (the sky's light strong enough that a mountain's face turned from the sun
   // still shows its rock: at 1.1 the Misty Mountains' shade was near black)
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(new THREE.Color(suns ? suns[0].color : palette[5]).lerp(new THREE.Color('#ffffff'), suns ? 0.3 : 0.6), 2.2);
-  // low and to one side: long light across the ridges (or where the world's own sun is)
-  const sunDir = suns ? sunDirOf(suns[0]) : new THREE.Vector3(0.55, 0.45, -0.7).normalize();
+  const sun = skyLook
+    ? new THREE.DirectionalLight(new THREE.Color(skyLook.light.colour), skyLook.light.strength)
+    : new THREE.DirectionalLight(new THREE.Color(suns ? suns[0].color : palette[5]).lerp(new THREE.Color('#ffffff'), suns ? 0.3 : 0.6), 2.2);
+  // low and to one side: long light across the ridges (or where the world's own sun is; on a
+  // generated planet, where its hour puts it, the moons' light by night)
+  const sunDir = skyLook ? new THREE.Vector3(...skyLook.light.dir) : suns ? sunDirOf(suns[0]) : new THREE.Vector3(0.55, 0.45, -0.7).normalize();
+  // what the house skyLook's fog takes for its sky (module.js hands it on): the dome's own
+  // numbers on a generated planet, the planet's two colours on the fifty
+  const air = own
+    ? { ...own.air, sunDir: own.sunDir }
+    : { low: new THREE.Color(p.skyLow ?? p.low), high: new THREE.Color(p.skyHigh ?? palette[3]), sunDir };
   sun.position.copy(sunDir).multiplyScalar(1000);
   scene.add(sun, sun.target);
   // (a second sun, Tatooine's: its own, weaker light from where it is)
@@ -141,6 +157,9 @@ export function createFlightScene({ spec, palette }) {
     ship,
     sky,
     sunDir,
+    // the sky as the fog sees it; on a generated planet `skyLook` is its whole sky (./skyLook.js)
+    air,
+    skyLook,
     // the ship at (world − at), the camera chasing it, the sky and the sun
     // round the camera
     place(s, at, dt = 0) {
@@ -182,7 +201,7 @@ export function createFlightScene({ spec, palette }) {
       }
       sky.position.copy(camera.position);
       clock += dt;
-      if (sky.material.uniforms.uTime) sky.material.uniforms.uTime.value = clock;
+      own?.tick(clock);
       sun.target.position.copy(ship.position);
       sun.position.copy(ship.position).addScaledVector(sunDir, 1000);
       if (second) {
