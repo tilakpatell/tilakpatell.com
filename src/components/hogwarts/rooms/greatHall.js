@@ -107,7 +107,11 @@ function tableware(plan, { tier }) {
     return { x: s.at[0] + dir * 0.62, z: s.at[2], dir };
   };
   const top = HALL.table.top;
-  const plateGeo = new THREE.CylinderGeometry(0.13, 0.1, 0.018, low ? 7 : 10);
+  // (a dish with a rim and a well, mid and up: a flat disc of mirror gold at a seat's height showed the night
+  // through the windows, one dark blue oval at every place)
+  const plateGeo = low
+    ? new THREE.CylinderGeometry(0.13, 0.1, 0.018, 7)
+    : new THREE.LatheGeometry([[0, 0.004], [0.09, 0.0], [0.128, 0.017], [0.132, 0.02], [0.1, 0.01], [0, 0.008]].map(([r, y]) => new THREE.Vector2(r, y)), 12).translate(0, -0.009, 0);
   const gobletGeo = new THREE.LatheGeometry(
     [
       [0.0, 0],
@@ -122,7 +126,9 @@ function tableware(plan, { tier }) {
     low ? 6 : 9,
   );
   const gold = new MeshStandardNodeMaterial({ color: new THREE.Color('#d2a94c'), roughness: 0.3, metalness: 1 });
-  const plates = instanced(plateGeo, gold, places.map((s) => ({ at: [toTable(s).x, top + 0.009, toTable(s).z] })));
+  // (the plates a burnished gold, not a mirror: lit by the candles, not by what the window shows)
+  const plateGold = low ? gold : new MeshStandardNodeMaterial({ color: new THREE.Color('#c9a04a'), roughness: 0.42, metalness: 0.8 });
+  const plates = instanced(plateGeo, plateGold, places.map((s) => ({ at: [toTable(s).x, top + 0.009, toTable(s).z] })));
   const goblets = instanced(gobletGeo, gold, places.map((s) => { const p = toTable(s); return { at: [p.x - p.dir * 0.05, top, p.z + 0.22] }; }));
   // the feast: the plates heaped, the goblets brimming with pumpkin juice, dishes down the tables
   const heapGeo = new THREE.SphereGeometry(0.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -157,7 +163,7 @@ function tableware(plan, { tier }) {
     dispose() {
       for (const m of [plates, goblets, ...always, ...feast]) m.dispose?.();
       for (const g of [plateGeo, gobletGeo, heapGeo, juiceGeo, dishGeo, knife, bowlGeo, jugGeo]) g.dispose();
-      for (const m of [gold, food, juice, roast, silver, pewter]) m.dispose();
+      for (const m of new Set([gold, plateGold, food, juice, roast, silver, pewter])) m.dispose();
     },
   };
 }
