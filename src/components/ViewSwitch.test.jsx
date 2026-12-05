@@ -36,6 +36,17 @@ describe('the view switch', () => {
     expect(universe).toContain('data-lead');
     expect(classic).toContain('title="Back to the classic site"');
     expect(classic).not.toContain('data-lead');
+    // (and it is introduced as ways back: an arrow before the two, which a view's switch never has)
+    expect(html).toContain('view-switch-back');
+    expect(at('/home')).not.toContain('view-switch-back');
+  });
+
+  it('draws a way back’s picture only where its name has gone, so the two names have the room', () => {
+    const svgs = (html) => (html.match(/<svg/g) ?? []).length;
+    expect(svgs(at('/home'))).toBe(2);
+    expect(svgs(at('/scranton'))).toBe(1); // the arrow alone
+    expect(svgs(at('/scranton', { labels: 'active' }))).toBe(2); // the arrow, and the way that isn't named
+    expect(svgs(at('/scranton', { labels: 'none' }))).toBe(3);
   });
 
   it('says “Universe” and “Classic site”, and with room short names only the one that is pressed or leads', () => {

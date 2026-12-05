@@ -31,7 +31,7 @@ export const homeView = (start) => (start === 'home' ? 'classic' : 'universe');
 // What the switch shows, the universe first, for the view of the page
 // (`view`) and the view its way out leads to (`home`). In a view that one is
 // pressed. In a world neither is: both are ways back (`back`), named as that,
-// and the one `home` names leads (`lead`: drawn with a ring, never filled).
+// and the one `home` names leads (`lead`: by weight, never by a fill or a box).
 const FACES = [
   { id: 'universe', label: WORDS.universeSwitch, is: `${WORDS.universeSwitch}: fly through the site in 3D`, back: WORDS.backToMap },
   { id: 'classic', label: WORDS.classicSite, is: `${WORDS.classicSite}: the site as pages to read`, back: WORDS.backToClassic },
