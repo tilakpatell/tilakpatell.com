@@ -123,7 +123,11 @@ vec2 dustStar(vec2 f, float id, float cells, float w) {
   vec2 g = f * cells;
   vec3 h = hash32(floor(g) + id * 71.0 + cells);
   vec2 o = fract(g) - (0.16 + 0.68 * h.xy);
-  float rad = max(0.07, w * cells * 0.75);
+  // (never finer than the pixels, as LOOK_FRAG's; but its floor of 0.07 of a
+  // cell is two pixels of a sharp screen, where the coarser layer's stars
+  // swelled into soft discs: half that, so they stay points there, each as
+  // much brighter as it is smaller)
+  float rad = max(0.035, w * cells * 0.75);
   float k = 0.07 / rad;
   float m = max(h.z - 0.6, 0.0) * 2.5;
   return vec2(exp(-dot(o, o) / (rad * rad)) * k * k, m);
@@ -275,7 +279,7 @@ void main() {
   vec3 tint = mix(vec3(0.72, 0.84, 1.0), vec3(1.0, 0.8, 0.6), smoothstep(0.15, 0.85, fract(s2.y * 7.0 + s1.y * 3.0)));
   float glow = smoothstep(0.003, 0.12, lum) * (1.0 + 2.5 * lum);
   float dim = mix(1.0, 0.6, clamp(uDeep - 1.0, 0.0, 1.0));
-  c += (mix(tone, tint, 0.35) * (s1.x * m1 * 2.6 + s2.x * m2 * 5.0) * glow * 0.55 + tint * (s1.x * q1 * q1 * q1 + s2.x * q2 * q2) * 0.16) * dim * uLit;
+  c += (mix(tone, tint, 0.35) * (s1.x * m1 * 2.6 + s2.x * m2 * 3.5) * glow * 0.55 + tint * (s1.x * q1 * q1 * q1 + s2.x * q2 * q2) * 0.16) * dim * uLit;
   float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
   c = sRGBTransferOETF(vec4(c, 1.0)).rgb + n / 255.0;
   gl_FragColor = vec4(sRGBTransferEOTF(vec4(max(c, 0.0), 1.0)).rgb, 1.0);

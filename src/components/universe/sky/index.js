@@ -3,8 +3,8 @@
 // worked out every frame (./shaders.js), so it is sharp under the map's
 // narrow lens whatever the cubes' size, and what depends on the place (how
 // near the heart is and which way, the regions' gas) changes as you fly
-// without a bake. The live stars stay galaxy/sky.js's (createSky with
-// `band: false`); ../mapSky.js puts the two together and feeds this.
+// without a bake. The live stars are ./starField.js's, the place's own;
+// ../mapSky.js puts the two together and feeds this.
 //
 // createBand({ renderer, small, level, seed, noise }) → { mesh,
 //   prepare() → Promise, bake(drift), bakeFace(i, drift, renderer, part) (i 0 … 11; part: a strip
