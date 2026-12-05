@@ -29,6 +29,7 @@ import { buildLife } from './life';
 import { createSkyLife } from './skyLifeKit';
 import { createWaterLife } from './waterLifeKit';
 import { createFleet } from './cars';
+import { createFigureCull } from './figureCull';
 import { LINES } from './lines';
 import { createNpcs } from './npcs';
 import { buildHall } from './hall';
@@ -76,6 +77,8 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
 
   const ground = buildGround(world, { small });
   const fleet = createFleet({ tier: engine.tier }); // the cars as models, the traffic's and the kerbs' (./cars.js)
+  // the cast drawn only where it can be seen (./figureCull.js)
+  const figureCull = createFigureCull(scene, { tier: engine.tier });
   const city = buildCity(world, { small, tier: engine.tier, fleet });
   const landmarks = await buildLandmarks(world, city.uniforms);
   scene.add(ground.group, city.group, landmarks.group);
@@ -814,13 +817,14 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       }
       props.update(sim.getaway, frameDt);
       fleet.begin(camera);
+      figureCull.update(camera, frameDt);
       // (no traffic to speak of from up where the clouds are)
       life.group.visible = dim.crowd !== 'none'; // (the burnt and the drowned city: no traffic, nobody on the pavements)
       if ((h.p[1] < 2200 || scare.length) && life.group.visible) {
         traffic = stepTraffic(traffic, frameDt, { cx: camera.position.x, cz: camera.position.z, yaw: sim.yaw, scare });
         life.update(traffic, frameDt, camera, look?.night ?? 0);
       }
-      skyLife.update(frameDt, { hero: h.p, speed, night: look?.night ?? 0, dim, hold: sim.hold });
+      skyLife.update(frameDt, { hero: h.p, speed, night: look?.night ?? 0, dim, hold: sim.hold, follow: { ferry: waterLife.ferry } });
       waterLife.update(frameDt, { night: look?.night ?? 0, dim, hold: sim.hold, camera });
       // the burnt city's embers, up off the street round him
       if (dim.embers && !calm && stride++ % 5 === 0) fx.vfx.sparks(new THREE.Vector3(h.p[0] + (Math.random() - 0.5) * 60, Math.max(h.p[1] - 20, groundAt(h.p[0], h.p[2])) + 1, h.p[2] + (Math.random() - 0.5) * 60), { count: 4, speed: 2.5, color: 0xffa040, to: 0x401000, life: 2.4, size: 0.16, dir: UPV, spread: 0.6, gravity: -0.6 });

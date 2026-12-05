@@ -26,11 +26,12 @@ import { build as buildTalkies } from './talkies';
 import { build as buildNet } from './netcentre';
 import { WORDS, tickerTexture } from './signs';
 import { place } from './terrace';
+import { ISLAND, exhibitSpot } from './island';
+import { TERRACES, doorsOf } from './routes';
+import { build as buildStairs } from './stairs';
 import { barkTexture, glowTexture, heartwoodTexture, islandFloorTexture, plaqueTexture, rng } from './textures';
 import { sharpen } from '../../lib/three/textures';
 
-export const RING = 17; // metres from the centre to each exhibit
-export const ISLAND = 27;
 const STILLS = {
   dhurandhar: Array.from({ length: 13 }, (_, i) => `/dickansh/stills/dhurandhar-${String(i + 1).padStart(2, '0')}.webp`),
   pushpa: Array.from({ length: 15 }, (_, i) => `/dickansh/stills/pushpa-${String(i + 1).padStart(2, '0')}.webp`),
@@ -43,9 +44,10 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   gl_Position.z = gl_Position.w;
 }`;
-const NEBULA_FS = /* glsl */ `
+// the red cloud itself: eighteen octaves of noise a pixel, so it's drawn once
+// into a cube (SKY a side) and the sky each frame is one look-up into that
+const CLOUD_FS = /* glsl */ `
 varying vec3 vDir;
-uniform float time;
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 float noise(vec3 p) {
   vec3 i = floor(p), f = fract(p);
@@ -56,17 +58,30 @@ float noise(vec3 p) {
 float fbm(vec3 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 6; i++) { v += a * noise(p); p *= 2.02; a *= 0.5; } return v; }
 void main() {
   vec3 d = normalize(vDir);
-  float n = fbm(d * 2.4 + vec3(0.0, time * 0.01, 0.0));
+  float n = fbm(d * 2.4);
   float m = fbm(d * 5.0 + n * 1.5);
   vec3 col = vec3(0.012, 0.004, 0.006);
   col += vec3(0.42, 0.03, 0.04) * smoothstep(0.42, 0.85, n) * 0.9;
   col += vec3(0.9, 0.32, 0.06) * smoothstep(0.62, 0.95, m * n * 1.6) * 0.7;
   col += vec3(0.25, 0.05, 0.18) * smoothstep(0.5, 0.9, fbm(d * 3.1 + 7.0)) * 0.35;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+// the sky as drawn: the cloud from its cube, turning slowly, and the stars over it
+const NEBULA_FS = /* glsl */ `
+varying vec3 vDir;
+uniform float time;
+uniform samplerCube cloud;
+float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+void main() {
+  vec3 d = normalize(vDir);
+  float a = time * 0.004;
+  vec3 col = textureCube(cloud, vec3(d.x * cos(a) - d.z * sin(a), d.y, d.x * sin(a) + d.z * cos(a))).rgb;
   vec3 q = floor(d * 420.0);
   float st = step(0.9965, hash(q));
   col += vec3(1.0, 0.9, 0.8) * st * (0.5 + 0.5 * sin(time * 1.7 + hash(q) * 60.0));
   gl_FragColor = vec4(col, 1.0);
 }`;
+const SKY = 1024;
 
 const BEAM_VS = /* glsl */ `
 varying float vY;
@@ -94,15 +109,6 @@ void main() {
 const RIM = 1.2; // the red light from behind the island
 const SHADOW_INTERVAL = 1 / 15; // cap shadow refreshes outside exhibit close-ups
 const DOC_AT = new THREE.Vector3(0, 9.5, -40);
-// the terraces: on the circle between the island and the near ring of
-// stills, under both, their fronts toward the side you arrive from. (Under:
-// level with the island, the camera's circle round it went through them)
-const TERRACES = {
-  towels: { angle: 2.9, out: 37.2, y: -7, flip: true },
-  talkies: { angle: 0.2, out: 39.2, y: -9.6 },
-  // (the net centre on the near side, facing out: the island's rock behind it)
-  net: { angle: Math.PI / 2, out: 36.4, y: -6.6, face: 0 },
-};
 const CUTOUT = '/dickansh/posters/pushpa-04.webp';
 
 export function build({ renderer, exhibits, doc, tribute }) {
@@ -112,7 +118,16 @@ export function build({ renderer, exhibits, doc, tribute }) {
   const disposables = [];
   const keep = (x) => (disposables.push(x), x);
 
-  const nebula = new THREE.Mesh(keep(new THREE.SphereGeometry(800, 48, 24)), keep(new THREE.ShaderMaterial({ vertexShader: NEBULA_VS, fragmentShader: NEBULA_FS, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { time: { value: 0 } } })));
+  const skyGeo = keep(new THREE.SphereGeometry(800, 48, 24));
+  const cloud = keep(new THREE.WebGLCubeRenderTarget(SKY, { type: THREE.HalfFloatType, generateMipmaps: false }));
+  {
+    const paint = new THREE.ShaderMaterial({ vertexShader: NEBULA_VS, fragmentShader: CLOUD_FS, side: THREE.DoubleSide, depthWrite: false, fog: false });
+    const sky = new THREE.Scene();
+    sky.add(new THREE.Mesh(skyGeo, paint));
+    new THREE.CubeCamera(1, 2000, cloud).update(renderer, sky);
+    paint.dispose();
+  }
+  const nebula = new THREE.Mesh(skyGeo, keep(new THREE.ShaderMaterial({ vertexShader: NEBULA_VS, fragmentShader: NEBULA_FS, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { time: { value: 0 }, cloud: { value: cloud.texture } } })));
   nebula.frustumCulled = false;
   nebula.renderOrder = 1; // shade only the sky left visible by opaque scenery
   scene.add(nebula);
@@ -198,17 +213,13 @@ export function build({ renderer, exhibits, doc, tribute }) {
 
   const makeExhibit = async (ex, i) => {
     const center = i === 0;
-    const s = center ? 1.9 : 1;
+    // (where it stands is ./island.js's: the walk's floor plan reads the same numbers)
+    const spot = exhibitSpot(i, exhibits.length);
+    const s = spot.s;
     const g = new THREE.Group();
-    let dir;
-    if (center) {
-      dir = new THREE.Vector3(0, 0, 1);
-    } else {
-      const a = ((i - 1) / (exhibits.length - 1)) * Math.PI * 2 + Math.PI / 2;
-      dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
-      g.position.copy(dir).multiplyScalar(RING);
-    }
-    g.rotation.y = Math.atan2(dir.x, dir.z);
+    const dir = new THREE.Vector3(Math.sin(spot.yaw), 0, Math.cos(spot.yaw));
+    g.position.set(spot.x, 0, spot.z);
+    g.rotation.y = spot.yaw;
     // pedestal
     const ph = 1.15 * s;
     const ped = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.85 * s, 0.95 * s, ph, 48)), marble);
@@ -372,10 +383,16 @@ export function build({ renderer, exhibits, doc, tribute }) {
     logs: logs.material,
     beam: lightBeam,
   };
-  const areas = { towels: buildTowels({ kit }), talkies: buildTalkies({ kit, stills: ringP.userData.stills, poster: CUTOUT }), net: buildNet({ kit }) };
+  // the island's floor, for walking it: the scene's own space, metres from the middle
+  const ground = new THREE.Group();
+  scene.add(ground);
+  const areas = { towels: buildTowels({ kit, doors: doorsOf('towels') }), talkies: buildTalkies({ kit, stills: ringP.userData.stills, poster: CUTOUT, doors: doorsOf('talkies') }), net: buildNet({ kit, doors: doorsOf('net') }) };
   for (const [name, area] of Object.entries(areas)) scene.add(place(area.group, TERRACES[name]));
+  // and the ways down to them from the island (./routes.js)
+  const stairs = buildStairs({ kit });
+  ground.add(stairs.group);
 
-  const ready = Promise.all([sheet.ready, banded, ...Object.values(areas).map((a) => a.ready), ...exhibits.map((ex, i) => makeExhibit(ex, i))]).then(() => {
+  const ready = Promise.all([sheet.ready, banded, stairs.ready, ...Object.values(areas).map((a) => a.ready), ...exhibits.map((ex, i) => makeExhibit(ex, i))]).then(() => {
     for (const st of steams)
       for (let k = 0; k < 6; k++) {
         const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, opacity: 0.25, depthWrite: false }));
@@ -386,6 +403,7 @@ export function build({ renderer, exhibits, doc, tribute }) {
         st.sprites.push(s);
       }
   });
+
 
   let hover = -1;
   let afoot = false;
@@ -405,8 +423,11 @@ export function build({ renderer, exhibits, doc, tribute }) {
     // the places that aren't exhibits: 'towels', 'talkies', 'net'
     stops: () => Object.values(areas).map((a) => a.group),
     stopPose: (name) => areas[name]?.pose() ?? null,
-    // the picture hall's own group, for walking it (./hallwalk.js)
+    // the picture hall's own group, for walking it (./hallwalk.js), and the island's floor
+    // a terrace's group, by name: its floor is walked in its own metres
+    area: (name) => areas[name]?.group ?? null,
     hall: areas.talkies.group,
+    ground,
     screen: areas.talkies.screen,
     showing: (on) => areas.talkies.showing(on),
     // someone's walking the hall: the red light from behind the island is
@@ -467,6 +488,7 @@ export function build({ renderer, exhibits, doc, tribute }) {
       sheet.dispose();
       friends.dispose();
       for (const a of Object.values(areas)) a.dispose();
+      stairs.dispose();
       scene.traverse((o) => {
         if (o.isMesh && spinners.some((p) => p === o || p.getObjectById(o.id))) {
           o.geometry.dispose();

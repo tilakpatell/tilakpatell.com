@@ -10,8 +10,10 @@
 //   - the coast's fixed pieces (the pier and its kiosk, the ferry's stage,
 //     the marina's quay, pontoons and breakwater, the lifeguards' towers) one
 //     merged mesh; the ship at anchor another;
-//   - the beach (umbrellas, towels, the people, each a swimsuit and a skin)
-//     one BatchedMesh;
+//   - the beach (umbrellas, towels, the people lying, sitting, swimming and
+//     walking the wet sand and the pier, each a swimsuit and a skin, and the
+//     water-skier behind the speedboat) one BatchedMesh; the swimming area's
+//     buoys one instanced draw;
 //   - along the river, the rails and copings on the walls in one long mesh,
 //     the posts and the promenades' trees streamed round the camera;
 //   - at night the boats' and the pier's lights, one instanced draw.
@@ -21,12 +23,12 @@
 // solids go into the map's grid (./waterLife.js's `addSolid`), so he stands
 // on the pier and bumps into the ship.
 //
-//   createWaterLife(world, { tier }) → { group, plan, update(dt, { night, dim, hold, camera }), dispose() }
+//   createWaterLife(world, { tier }) → { group, plan, ferry, update(dt, { night, dim, hold, camera }), dispose() }
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { WATER_Y, groundAt } from './map';
-import { FERRY, RIVER_KINDS, SAILS, SHIP, addSolid, coastPlan, ferryAt, ferryBox, moveSolid, riverBoatAt, riverBoats, riverside, sailAt, solids, streetBoatAt, streetBoats } from './waterLife';
+import { FERRY, RIVER_KINDS, SAILS, SHIP, SPEEDBOAT, addSolid, buoys, coastPlan, ferryAt, ferryBox, moveSolid, riverBoatAt, riverBoats, riverside, sailAt, skierAt, solids, speedboatAt, strollerAt, strollers, streetBoatAt, streetBoats } from './waterLife';
 
 // a part: its own vertex colour, ready to merge (no uvs: nothing here is textured but the wakes)
 function part(geo, color, { p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1], shade = null } = {}) {
@@ -115,6 +117,13 @@ function boatGeometry(kind) {
     P.push(part(box(2.2, 0.9, 3.4), 0xf4f4f2, { p: [0, 1.05, -0.4] }));
     P.push(part(box(2.24, 0.35, 3.0), DARK, { p: [0, 1.2, -0.3] }));
     P.push(part(box(2.95, 0.16, 8.0), PAINT, { p: [0, 0.4, -0.2] }));
+  } else if (kind === 'speed') {
+    // a speedboat: a deep-vee hull, a windscreen, the driver, the outboard
+    P.push(hull(SPEEDBOAT.len, 2.3, 1.0, PAINT, { bow: 0.45, stern: 0.9, y: -0.5 }));
+    P.push(part(box(2.0, 0.14, 4.6), 0xf2f2f0, { p: [0, 0.5, -0.6] }));
+    P.push(part(box(1.8, 0.45, 0.08), 0x9fb4c2, { p: [0, 0.8, 0.9], r: [-0.5, 0, 0] }));
+    P.push(...sat(0, 0.55, 0.1, 0xe8e6e0));
+    P.push(part(box(0.5, 0.9, 0.5), DARK, { p: [0, 0.3, -SPEEDBOAT.len / 2 - 0.1] }));
   } else if (kind === 'ferry') {
     const L = FERRY.len;
     P.push(hull(L, FERRY.beam, 3.2, 0x1d4f6a, { bow: 0.2, stern: 0.95, y: -2.2 }));
@@ -129,9 +138,9 @@ function boatGeometry(kind) {
   }
   return merge(P);
 }
-const LEN = { ...Object.fromEntries(Object.entries(RIVER_KINDS).map(([k, v]) => [k, v.len])), yacht: 10, motor: 8.5, ferry: FERRY.len };
+const LEN = { ...Object.fromEntries(Object.entries(RIVER_KINDS).map(([k, v]) => [k, v.len])), yacht: 10, motor: 8.5, ferry: FERRY.len, speed: SPEEDBOAT.len, ski: 1.8 };
 // how far below the water each kind's keel sits (so its waterline is where it reads right)
-const DRAFT = { launch: 0.2, scull: 0.05, kayak: 0.06, barge: 0.25, yacht: 0.4, motor: 0.35, ferry: 1.4 };
+const DRAFT = { launch: 0.2, scull: 0.05, kayak: 0.06, barge: 0.25, yacht: 0.4, motor: 0.35, ferry: 1.4, speed: 0.25 };
 const HULLS = [0xf2f2f0, 0x23448a, 0xa8261f, 0x2d4a39, 0xe2b13c, 0x4fa3b8, 0xd67b3a, 0x6b6e74];
 
 // the container ship: hull, stacks of boxes in a dozen colours, the bridge at the stern
@@ -222,7 +231,7 @@ function personGeometries() {
     part(box(0.14, 0.84, 0.16), PAINT, { p: [0.1, 0.42, 0] }),
     part(box(0.1, 0.62, 0.11), PAINT, { p: [-0.27, 1.22, 0] }),
     part(box(0.1, 0.62, 0.11), PAINT, { p: [0.27, 1.22, 0] }),
-    part(new THREE.IcosahedronGeometry(0.13, 1), PAINT, { p: [0, 1.68, 0] }),
+    part(new THREE.IcosahedronGeometry(0.13, 0), PAINT, { p: [0, 1.68, 0] }),
   ]);
   return { suit, skin };
 }
@@ -283,16 +292,18 @@ export function createWaterLife(world, { tier = 'medium' } = {}) {
   const ferrySolid = addSolid(world, ferryBox(0));
 
   // ── the boats, one BatchedMesh ──
-  const kinds = ['launch', 'scull', 'kayak', 'barge', 'yacht', 'motor', 'ferry'];
+  const kinds = ['launch', 'scull', 'kayak', 'barge', 'yacht', 'motor', 'ferry', 'speed'];
   const geos = Object.fromEntries(kinds.map((k) => [k, boatGeometry(k)]));
-  const counts = { launch: 0, scull: 0, kayak: 0, barge: 0, yacht: SAILS.length, motor: streetFleet.length, ferry: 1 };
+  const counts = { launch: 0, scull: 0, kayak: 0, barge: 0, yacht: SAILS.length, motor: streetFleet.length, ferry: 1, speed: 1 };
   for (const b of river) counts[b.kind]++;
   for (const m of plan.marina.moored) counts[m.kind]++;
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const verts = kinds.reduce((a, k) => a + geos[k].attributes.position.count, 0);
   const boats = new THREE.BatchedMesh(total, verts, 0, mat);
   boats.name = 'boats';
+  // (each boat culled on its own; the batch as a whole not, as its first bounds go stale when they move)
   boats.perObjectFrustumCulled = true;
+  boats.frustumCulled = false;
   const gid = Object.fromEntries(kinds.map((k) => [k, boats.addGeometry(geos[k])]));
   for (const k of kinds) geos[k].dispose();
   const add = (kind, colour) => {
@@ -309,34 +320,36 @@ export function createWaterLife(world, { tier = 'medium' } = {}) {
   const sailIds = SAILS.map((_, i) => add('yacht', (i * 0.37) % 1));
   const ferryId = add('ferry', 0);
   const streetIds = streetFleet.map((b) => add('motor', b.colour));
+  const speedId = add('speed', 0.3);
   for (const m of plan.marina.moored) place(add(m.kind, m.colour), m.kind, m.x, m.z, m.yaw);
   floating.add(boats);
 
   // ── their wakes: a V of foam behind each moving one ──
   const wakeTex = (() => {
     const c = document.createElement('canvas');
-    c.width = 64;
+    c.width = 128;
     c.height = 256;
     const x = c.getContext('2d');
-    x.clearRect(0, 0, 64, 256);
+    x.clearRect(0, 0, 128, 256);
     for (let y = 0; y < 256; y++) {
       const t = y / 256; // 0 at the stern, 1 far behind
-      const fade = (1 - t) ** 1.6;
-      const spread = 6 + t * 26;
-      x.fillStyle = `rgba(255,255,255,${0.9 * fade})`;
-      x.fillRect(32 - spread - 2, y, 4, 1);
-      x.fillRect(32 + spread - 2, y, 4, 1);
-      x.fillStyle = `rgba(255,255,255,${0.55 * fade * (1 - t)})`;
-      x.fillRect(32 - 3 - t * 6, y, 6 + t * 12, 1);
+      const fade = (1 - t) ** 2;
+      const spread = 6 + t * 56;
+      // the two arms of the V, thin, and the churned water straight behind, fading sooner
+      x.fillStyle = `rgba(255,255,255,${0.85 * fade})`;
+      x.fillRect(64 - spread - 1.5, y, 3, 1);
+      x.fillRect(64 + spread - 1.5, y, 3, 1);
+      x.fillStyle = `rgba(255,255,255,${0.6 * fade * (1 - t) ** 2})`;
+      x.fillRect(64 - 4 - t * 8, y, 8 + t * 16, 1);
     }
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.flipY = false; // (the canvas's top row at the stern)
     return t;
   })();
-  const wakeMat = new THREE.MeshBasicMaterial({ map: wakeTex, transparent: true, depthWrite: false, opacity: 0.6, polygonOffset: true, polygonOffsetFactor: -2 });
+  const wakeMat = new THREE.MeshBasicMaterial({ map: wakeTex, transparent: true, depthWrite: false, opacity: 0.5, polygonOffset: true, polygonOffsetFactor: -2 });
   owned.push(wakeMat, wakeTex);
-  const movers = river.length + SAILS.length + 1 + streetFleet.length;
+  const movers = river.length + SAILS.length + 1 + streetFleet.length + 2;
   const wakes = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, -0.5), wakeMat, movers);
   wakes.name = 'wakes';
   wakes.frustumCulled = false;
@@ -375,9 +388,12 @@ export function createWaterLife(world, { tier = 'medium' } = {}) {
   const bg = [umb, towel, person.suit, person.skin];
   const lifeguards = B.towers.map((t) => ({ x: t.x, z: t.z + 0.9, yaw: 0, pose: 'guard', colour: 0, skin: (t.x * 0.013) % 1 }));
   const folk = [...B.people, ...plan.pier.anglers, ...lifeguards];
-  const beach = new THREE.BatchedMesh(B.umbrellas.length + B.towels.length + folk.length * 2, bg.reduce((a, g) => a + g.attributes.position.count, 0), 0, mat);
+  // (and those walking the wet sand and the pier, and the water-skier: placed each frame)
+  const walkers = strollers(world.seed, small ? 28 : 44);
+  const beach = new THREE.BatchedMesh(B.umbrellas.length + B.towels.length + (folk.length + walkers.length + 1) * 2, bg.reduce((a, g) => a + g.attributes.position.count, 0), 0, mat);
   beach.name = 'beach';
   beach.perObjectFrustumCulled = true;
+  beach.frustumCulled = false; // (the skier is out in the bay, the walkers move: as the boats')
   const [gU, gT, gS, gK] = bg.map((g) => beach.addGeometry(g));
   for (const g of bg) g.dispose();
   for (const u of B.umbrellas) {
@@ -412,7 +428,30 @@ export function createWaterLife(world, { tier = 'medium' } = {}) {
     beach.setMatrixAt(b, M4);
     if (p.pose === 'swim') swimmers.push([p, a, b]);
   }
+  const figure = (colour, skin) => {
+    const a = beach.addInstance(gS);
+    const b = beach.addInstance(gK);
+    beach.setColorAt(a, C.set(SUITS[Math.floor(colour * SUITS.length)]));
+    beach.setColorAt(b, C.set(SKINS[Math.floor(skin * SKINS.length) % SKINS.length]));
+    return [a, b];
+  };
+  const walking = walkers.map((w) => [w, ...figure(w.colour, w.skin)]);
+  const skier = figure(0.15, 0.4);
+  const both = ([a, b]) => {
+    beach.setMatrixAt(a, M4);
+    beach.setMatrixAt(b, M4);
+  };
   group.add(beach);
+
+  // ── the swimming area's buoys, bobbing ──
+  const line = buoys();
+  const buoyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+  owned.push(buoyMat);
+  const buoyMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.4, 0), buoyMat, line.length);
+  buoyMesh.name = 'buoys';
+  line.forEach((_, i) => buoyMesh.setColorAt(i, C.set(i % 2 ? 0xf2c018 : 0xf06a1c)));
+  buoyMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  floating.add(buoyMesh);
 
   // ── along the river: the rails and copings, the posts and the promenades' trees near the camera ──
   const side = riverside(world.seed);
@@ -483,6 +522,7 @@ export function createWaterLife(world, { tier = 'medium' } = {}) {
   };
   const LAMP = 0xffd9a0;
 
+  const ferryXZ = [...FERRY.stage];
   let t = 0;
   let tFerry = 0;
   let water = WATER_Y;
@@ -490,6 +530,8 @@ export function createWaterLife(world, { tier = 'medium' } = {}) {
   return {
     group,
     plan,
+    // where the ferry is ([x, z], the map's way): the gulls that follow it (./skyLife.js)
+    ferry: ferryXZ,
     update(dt, { night = 0, dim = null, hold = false, camera = null } = {}) {
       const step = hold ? 0 : dt;
       t += step;
@@ -523,6 +565,8 @@ export function createWaterLife(world, { tier = 'medium' } = {}) {
         wake(w++, at.x, at.z, at.yaw, LEN.yacht, moving ? at.speed : 0);
       });
       const f = d.id === 'burnt' ? ferryAt(0) : ferryAt(tFerry);
+      ferryXZ[0] = f.x;
+      ferryXZ[1] = f.z;
       place(ferryId, 'ferry', f.x, f.z, f.yaw);
       wake(w++, f.x, f.z, f.yaw, FERRY.len, f.speed);
       if (!d.mirror) moveSolid(world, ferrySolid, ferryBox(d.id === 'burnt' ? 0 : tFerry, water));
@@ -531,9 +575,29 @@ export function createWaterLife(world, { tier = 'medium' } = {}) {
         place(streetIds[i], 'motor', at.x, at.z, at.yaw);
         wake(w++, at.x, at.z, at.yaw, LEN.motor, d.id === 'drowned' ? at.speed : 0);
       });
+      // the speedboat, its skier on the rope behind (on the beach's draw, with everyone else)
+      const sp = speedboatAt(t);
+      place(speedId, 'speed', sp.x, sp.z, sp.yaw, { heel: -0.06 });
+      boats.setVisibleAt(speedId, moving);
+      wake(w++, sp.x, sp.z, sp.yaw, LEN.speed, moving ? sp.speed : 0);
+      const sk = skierAt(t);
+      E.set(-0.25, sk.yaw, Math.sin(t * 0.7) * 0.25);
+      M4.compose(P.set(sk.x, water - 0.05, sk.z), Q.setFromEuler(E), S1);
+      both(skier);
+      wake(w++, sk.x, sk.z, sk.yaw, LEN.ski, moving ? sk.speed * 0.6 : 0);
       wakes.count = w;
       wakes.instanceMatrix.needsUpdate = true;
       wakes.visible = moving;
+      // the people walking, a little bob in their step
+      for (const [p, a, b] of walking) {
+        const at = strollerAt(p, t);
+        E.set(0, at.yaw, 0);
+        M4.compose(P.set(at.x, at.y + Math.abs(Math.sin(t * p.speed * 3.4 + p.id)) * 0.06, at.z), Q.setFromEuler(E), S1);
+        both([a, b]);
+      }
+      // the buoys ride the swell
+      line.forEach(([x, z], i) => buoyMesh.setMatrixAt(i, M4.makeTranslation(x, WATER_Y + 0.1 + Math.sin(t * 1.1 + x * 0.05) * 0.12, z)));
+      buoyMesh.instanceMatrix.needsUpdate = true;
       // the swimmers bob
       for (const [p, a, b] of swimmers) {
         pose(p, t);
@@ -576,7 +640,7 @@ export function createWaterLife(world, { tier = 'medium' } = {}) {
     dispose() {
       group.removeFromParent();
       for (const m of [boats, beach]) m.dispose();
-      for (const m of [wakes, posts, trunks, crowns, lights]) {
+      for (const m of [wakes, posts, trunks, crowns, lights, buoyMesh]) {
         m.geometry.dispose();
         m.dispose();
       }
