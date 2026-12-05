@@ -21,6 +21,7 @@ import * as seed from '../gen/seed';
 import * as space from '../gen/space';
 import * as stations from '../gen/stations';
 import * as systems from '../gen/systems';
+import * as moonLanes from '../gen/moonLanes';
 import * as tables from '../gen/tables';
 import * as things from '../gen/things';
 
@@ -36,10 +37,11 @@ const GEN = [
   'CATALOGUE', 'solidOf', 'rowSolids', 'fleetLayout', 'discRadius', 'PLANET_SIZE', 'EXTRA_HIGH', 'EXTRA_LISTS', 'kindsIn', 'nearestOfKind',
   'sectorJob', 'withMoons', 'rngOf', 'clearOfKeepOuts',
   'ARRIVAL_GIANT', 'ARRIVAL_SIGHT', 'arrivalClearings', 'HOME_KEEP',
+  'MOON_PARK', 'moonParkOff', 'moonKeepOff',
 ];
 const LIGHT = ['orbitAt', 'moonAt', 'spaceTime', 'extentOf'];
 const FACE = [
-  [gen, [space, seed, genOrbits, systems, things, tables, stations, extent, catalogue, extras, paths, extrasSystems, companions, extrasStars, gargantuans, arrivalGiant, finder, job, keepOuts], GEN],
+  [gen, [space, seed, genOrbits, systems, things, tables, stations, extent, catalogue, extras, paths, extrasSystems, companions, extrasStars, gargantuans, arrivalGiant, finder, job, keepOuts, moonLanes], GEN],
   [orbits, [genOrbits, extent], LIGHT],
 ];
 
