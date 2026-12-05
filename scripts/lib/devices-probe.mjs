@@ -5,6 +5,7 @@
 // `judge` reads them.
 //
 //   probe({ rest }) → { width, height, scrollWidth, coarse, wideEls, controls, fixed, clipped, small, prose }
+//   (a control is { id, inside, box, hit, … }: what it draws, what takes its press, and the control it sits in)
 //
 // `rest` is the page with nothing open over it: only then are things below
 // the fold counted (under a dialog they are not what the visitor is using).
@@ -60,13 +61,31 @@ export function probe({ rest = true } = {}) {
     return is;
   };
 
+  // inside something that hides what runs out of it: not the page's overflow
+  const cuts = new WeakMap();
+  const cut = (el) => {
+    const e = el.parentElement;
+    if (!e || e === document.body) return false;
+    if (cuts.has(e)) return cuts.get(e);
+    const is = /(hidden|clip)/.test(getComputedStyle(e).overflowX) || cut(e);
+    cuts.set(e, is);
+    return is;
+  };
+
   // ── sideways overflow, and what sticks out ──
-  const scrollWidth = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);
+  // (html and body clip sideways overflow, so their scrollWidth never says
+  // there is any: the clip is lifted for the measurement and put back)
+  const [html, body] = [document.documentElement, document.body];
+  const kept = [html.style.overflowX, body.style.overflowX];
+  html.style.overflowX = 'visible';
+  body.style.overflowX = 'visible';
+  const scrollWidth = Math.max(html.scrollWidth, body.scrollWidth);
+  [html.style.overflowX, body.style.overflowX] = kept;
   const wideEls = [];
   if (scrollWidth > W + 1) {
     for (const el of document.body.querySelectorAll('*')) {
       const r = el.getBoundingClientRect();
-      if (r.width && r.right > W + 1 && getComputedStyle(el).position !== 'fixed' && !scroller(el)) wideEls.push({ selector: selector(el), trail: trail(el), right: Math.round(r.right) });
+      if (r.width && r.right > W + 1 && getComputedStyle(el).position !== 'fixed' && !scroller(el) && !cut(el)) wideEls.push({ selector: selector(el), trail: trail(el), right: Math.round(r.right) });
     }
     wideEls.sort((a, b) => b.right - a.right);
     wideEls.length = Math.min(wideEls.length, 5);
@@ -74,8 +93,7 @@ export function probe({ rest = true } = {}) {
 
   // ── controls and their hit areas ──
   // A hit area may be wider than what is drawn: a ::before or ::after laid
-  // over the control (inset: -8px 0) takes the tap too, and so does a label
-  // wrapped round an input.
+  // over the control (inset: -8px 0) takes the tap too.
   const pseudoRect = (el, r, which) => {
     const s = getComputedStyle(el, which);
     if (s.content === 'none' || s.position !== 'absolute' || s.pointerEvents === 'none' || s.display === 'none') return null;
@@ -93,8 +111,6 @@ export function probe({ rest = true } = {}) {
       grow(pseudoRect(el, r, '::before'));
       grow(pseudoRect(el, r, '::after'));
     }
-    const label = el.closest('label') ?? (el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null);
-    if (label && el.matches('input, select, textarea, [role=switch], [role=radio]')) grow(label.getBoundingClientRect());
     // (an inline link that wraps: its first line's box)
     return { x: box.left, y: box.top, width: box.right - box.left, height: box.bottom - box.top };
   };
@@ -107,6 +123,7 @@ export function probe({ rest = true } = {}) {
     return [...p.childNodes].some((n) => n !== el && (n.nodeType === 3 ? n.textContent.trim().length > 0 : n.nodeType === 1 && /^inline(-block)?$/.test(getComputedStyle(n).display)));
   };
   const controls = [];
+  const seenControls = new Map();
   const offEdge = [];
   for (const el of document.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role=radio], [role=switch]')) {
     if (el.disabled || el.getAttribute('aria-disabled') === 'true' || !shown(el)) continue;
@@ -117,7 +134,18 @@ export function probe({ rest = true } = {}) {
     if (!seen && scroller(el)) continue; // (waiting off the edge of a swiping row)
     // (a button half off the side of the screen, where no row scrolls to it)
     if (seen && (r.right > W + 2 || r.left < -2) && getComputedStyle(el).position !== 'fixed' && !scroller(el)) offEdge.push({ selector: selector(el), trail: trail(el), why: 'runs off the screen' });
-    controls.push({ selector: selector(el), trail: trail(el), name: (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40), hit: round(hitRect(el)), inline: inlineLink(el) });
+    const id = controls.length + 1;
+    seenControls.set(el, id);
+    let inside = null;
+    for (let e = el.parentElement; e && !inside; e = e.parentElement) inside = seenControls.get(e) ?? null;
+    // (a field's label takes the press for it too: its own size, kept apart,
+    // since a box drawn round the two would lie over whatever sits beside the field)
+    const lab = el.matches('input, select, textarea, [role=switch], [role=radio]') ? (el.closest('label') ?? (el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null)) : null;
+    const label = lab ? round(lab.getBoundingClientRect()) : null;
+    // (in the bar or another fixed thing: a layer over the page, not beside what scrolls under it)
+    let layer = 0;
+    for (let e = el; e && e !== document.body && !layer; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) layer = 1;
+    controls.push({ id, inside, layer, label, box: round(r), selector: selector(el), trail: trail(el), name: (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40), hit: round(hitRect(el)), inline: inlineLink(el) });
   }
 
   // ── fixed and sticky things ──
