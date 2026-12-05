@@ -10,10 +10,15 @@
 //
 // placesIn(root, name) → [{ path, read() → [x, y, z] }]: every place under an exported value
 // followed(mods, ids, { near, t, at }) → [{ id, path, how: 'rides' | 'turns' | 'still' }]: what lay within
-//   `near` of each world's laid place, and what it did when the worlds were stepped to t by `at`
-//   (mods: { name: module }); the worlds are put back where they were laid before it returns
+//   `near` of each world's laid place (a number, or a world's own by its id: nearOf), and what it did when
+//   the worlds were stepped to t by `at` (mods: { name: module }); the worlds are put back where they were
+//   laid before it returns
+// nearOf(id) → how far round a world its own things are looked for: a fandom's world 3,000 (its moons,
+//   its ramps, its wars' lines, out past them); a station four of its reaches (its ramp, its park, its
+//   label: what is a station's lies within its keep, and past that is the home system's, the sun's and
+//   the other stations')
 
-import { LAID } from './layout';
+import { LAID, REACH } from './layout';
 import { ringAt, systemOf } from './systems';
 import { setWorldsTime, worldsLaid } from './worldsNow';
 
@@ -63,12 +68,15 @@ export function placesIn(root, name) {
 
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-export function followed(mods, ids, { near = 3000, t = 1_800_030_000, at = ringAt } = {}) {
+export const nearOf = (id) => (systemOf(id)?.kind === 'station' ? 4 * REACH[id] : 3000);
+
+export function followed(mods, ids, { near = nearOf, t = 1_800_030_000, at = ringAt } = {}) {
   const found = [];
+  const within = typeof near === 'function' ? near : () => near;
   for (const [name, mod] of Object.entries(mods)) {
     for (const p of placesIn(mod, name)) {
       const was = p.read();
-      for (const id of ids) if (far(was, LAID[id]) < near) found.push({ ...p, id, was });
+      for (const id of ids) if (far(was, LAID[id]) < within(id)) found.push({ ...p, id, was });
     }
   }
   setWorldsTime(t, { at, ids });
