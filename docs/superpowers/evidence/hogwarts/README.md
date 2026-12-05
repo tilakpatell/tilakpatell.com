@@ -1257,6 +1257,7 @@ The whole arrival watched as a first visitor at 960 × 540 on low and on high (h
 
 **The ride’s frame.** The letterbox’s bars hung over half the Menu and half the “Enter Straight to the castle” prompt; the house scarf hung over the Menu once sorted. The top row and the foot now stand inside the bars, and the right edge keeps the scarf’s width clear.
 ![](intro9-letterbox.webp)
+
 ## The figures, pass nine: the others in their houses, and the broom’s rider (`claude/hogwarts-figures-9`, 2026-12-05)
 
 Recorded as runs of frames, not stills, by `scripts/hogwarts-figure-shots.mjs` (software GL; `TIER` in the URL). The audit of `main` at 70aeb7cf: the player’s walk, run, backstep, sidestep and sit read the right way side on with no bind pose between clips; the staff walk and idle in a row; the station’s Hagrid holds his lantern. What failed, worst first:
@@ -1266,6 +1267,37 @@ Recorded as runs of frames, not stills, by `scripts/hogwarts-figure-shots.mjs` (
 - **The broom ran through the rider’s chest**: the rider was hung a fixed half metre under the seat. Now the seat goes under the hips as the sitting clip puts them, measured, eased (`play/you.js`’s `seatDrop`, the others’ riders the same). Top the old drop, bottom now: ![](figures9-broom-side.webp)
 
 Not done here: the Great Hall’s tables in their own houses (needs a house on each seat from `rooms/greatHall.js`; asked), duel spectators seeing the spells (the duel expansion’s own messages; later), the Patronus’s “Go there” (it plays the lesson on the lawn, not in the Defence classroom; `module.js`, the intro lane’s, told). For the owner’s desktop: Hagrid’s coat, Buckbeak, the newer professors’ own figures, the stone circle’s feet (the commands are in the pull request).
+## The arrival’s boathouse and the walk up the Great Hall (`claude/hogwarts-intro-9-b`, 2026-12-05)
+
+960 × 540, the ride from the boathouse’s beat; before on the left, after on the right.
+
+**The boathouse.** The cave’s vault was a half-cylinder stood on its side: it roofed the water and left the quay open, a black nothing over its wall. It is now the half over the top, from the water’s far side to behind the quay’s wall. The fill light was 1.6 of a saturated orange, which washed every surface one yellow; it is 0.95 of a paler warm, so the torches’ pools read. On low (no scans, no shadows) the walls are still flat colour and the grounds’ moon still reaches the stair: the arrival’s `dim()` has been a no-op in the module since it was wired, and hiding the grounds’ lights there would fight the rooms’ host, which hides them for the hall.
+![](intro9-boathouse-high.webp)
+![](intro9-boathouse-low.webp)
+
+**The walk up the hall.** The eye went up the aisle half a metre off its middle, a head’s width from the seated school’s faces; it keeps to the middle now.
+![](intro9-hall-aisle.webp)
+
+
+## Outside, ninth pass: the castle’s near surfaces (`claude/hogwarts-outside-9`, 2026-12-05)
+
+Shot with `W=960 H=600 node scripts/hogwarts-outside-shots.mjs <pose>` on `high`, main (`70aeb7cf`) on the left, this branch on the right.
+
+- **The ashlar’s repeat** (`outside9-wall-close.webp`, `outside9-porch-night.webp`): the scan’s few black holes and chips came round every 2.5 m, so a curtain wall at arm’s length read as a grid of dark marks. `scripts/galaxy-textures.mjs` now heals a role’s outliers (`heal`: a pixel darker than 0.7 of the stone round it is drawn back to that stone, the normal map with it); the ashlar was re-made with it. Same size.
+- **Timber, iron and lead** (`outside9-door-close.webp`): relief worked out in the shader (`castle/bump.js`), none fetched: the oak furrowed along its grain, an upright face boarded (a door’s leaf its six boards, the joint dark and sunk), iron hammered and pitted, lead dished between its rolls; faded out with distance. Mid and up.
+- **The gates’ lanterns** (`outside9-gate-night.webp`): each face of a gate pools its two lanterns’ light on its arch (`materials.js`’s `POOLS`: four more terms, not eight).
+- **Pennants** (`outside9-pennants.webp`): one over each lesser tower’s cone, in the houses’ colours by turns, rippling down their length in the vertex shader (`castle/flags.js`). One draw, about 800 triangles; none on low.
+
+| tier | pose | draws before → after | triangles before → after |
+| --- | --- | --- | --- |
+| high | the lawn, 15:00 | 124 → 125 | 1,114,916 → 1,115,732 |
+| high | the east curtain wall at arm’s length, 13:00 | 92 → 93 | 992,277 → 993,093 |
+| high | the great doors’ porch, 16:30 | 114 → 115 | 1,020,880 → 1,021,696 |
+| high | the viaduct gate at night, 21:30 | 105 → 106 | 1,038,383 → 1,039,199 |
+| low | the lawn, 15:00 | 45 → 45 | 63,955 → 63,955 |
+| low | the great doors’ porch, 16:30 | 30 → 30 | 50,455 → 50,455 |
+
+Not done here: the far windows’ shimmer from the lake (`far.js`), the stair’s and the harbour’s look on low, the paddock’s rails; the grounds’ trees and the broom’s air are the next pull requests.
 
 ## A first visit’s download before the veil lifts (`claude/hogwarts-intro-9-e`, 2026-12-05)
 
