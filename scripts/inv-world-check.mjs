@@ -448,6 +448,25 @@ for (const [name, s] of Object.entries(SHOTS)) {
   if (process.env.DUMP) console.log(name, await page.evaluate(() => JSON.stringify({ rings: window.__INVWORLD__.sim.foes.rings, foes: window.__INVWORLD__.sim.foes.foes.map((e) => [e.id, e.kind, e.state, e.p.map(Math.round)]), brawl: window.__INVWORLD__.sim.brawl, gates: window.__INVWORLD__.sim.gates, marker: window.__INVWORLD__.sim.marker, quests: { lesson: window.__INVWORLD__.sim.quests.lesson.on, rescue: Boolean(window.__INVWORLD__.sim.quests.rescue) }, ruins: [...window.__INVWORLD__.sim.ruins.damage].map(([k, d]) => [k, Math.round(d * 100) / 100, window.__INVWORLD__.sim.world.buildings.find((q) => `b:${q.id}` === k)?.x, window.__INVWORLD__.sim.world.buildings.find((q) => `b:${q.id}` === k)?.z]), towers: (() => { const m = window.__INVWORLD__.api.engine?.scene?.getObjectByName('towers'); if (!m) return 'no towers mesh'; const h = m.geometry.attributes.aHurt; if (!h) return 'no aHurt'; const out = []; for (let i = 0; i < h.count; i++) if (h.array[i] > 0) out.push([i, h.array[i], Math.round(m.instanceMatrix.array[i * 16 + 5] * 10) / 10, m.geometry.attributes.aStyle.array[i * 4 + 3]]); return out; })() })));
   // (COST=1: what one frame draws, its triangles by the scene's top-level group and the mesh,
   // through the camera only (the shadow passes left out): what to measure before a budget's lever is pulled)
+  if (process.env.CHARS) {
+    const rows = await page.evaluate(() => {
+      const { engine } = window.__INVWORLD__.api;
+      const out = [];
+      engine.scene.traverse((o) => {
+        if (o.name !== 'char1' || !o.isMesh) return;
+        let v = true;
+        const chain = [];
+        for (let q = o; q; q = q.parent) {
+          if (!q.visible) v = false;
+          chain.push(q.name || q.type);
+        }
+        const w = o.matrixWorld.elements;
+        out.push(`${(o.geometry.index?.count ?? 0) / 3} vis=${v} culled=${o.frustumCulled} shadow=${o.castShadow} at ${Math.round(w[12])},${Math.round(w[13])},${Math.round(w[14])} ${chain.slice(1, 6).join('<')}`);
+      });
+      return out;
+    });
+    console.log(rows.join('\n'));
+  }
   if (process.env.COST) {
     const rows = await page.evaluate(async () => {
       const { engine } = window.__INVWORLD__.api;

@@ -198,7 +198,7 @@ import { createModels as createBattleModels } from '../galaxy/models';
 import { createTrench } from './trench';
 import { PHONE, createPhone } from './phone';
 import { createSupernovae } from './supernova';
-import { DEEP, WONDERS, moveBinaries, movePlanets, openness, reachOf, wonderById } from './deep';
+import { DEEP, DEEP_MOVERS, WONDERS, openness, reachOf, wonderById } from './deep';
 import { KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, dayYaw, lightAt, sunFor } from './lighting';
 import { MOVERS, systemOf } from './systems';
 import { rampOf } from './waypoints';
@@ -210,6 +210,7 @@ import { createInfall } from './infall';
 import { DISK_N, MAW, captured, fallAt, plungeAt, startFall, wellOf } from './maw';
 import { farSide } from './farSide';
 import { createPulls } from './pullScene';
+import { HEAT_WORDS, STAR_HEAT, burnOf, hotEdge } from './starHeat';
 import { TYPES as TRAFFIC_TYPES, createTraffic } from './traffic';
 import { createWingmen } from './wingmen';
 import { createSkirmishes } from './skirmishes';
@@ -527,7 +528,7 @@ export async function create(canvas, ctx) {
   map.add(deep.group);
   // the portals between the map's sectors (sectorPortals.js; flown through below: portalThrough)
   const sectorPortals = createSectorPortals(map, { small });
-  const pulls = createPulls(map, { model: () => state.model, note: (text) => (state.note = { text, until: wall() + 3 }), emit: (e) => emit(e), through: (id) => cross(() => portalThrough(id)), reduced, tide: (s) => events.pull(s), wells: () => farWells() });
+  const pulls = createPulls(map, { model: () => state.model, note: (text) => (state.note = { text, until: wall() + 3 }), emit: (e) => emit(e), through: (id) => cross(() => portalThrough(id)), reduced, tide: (s) => events.pull(s), wells: () => farWells(), stars: () => expanse.stars(), companions: () => expanse.solids() });
   // and Rick's portal gun's, fired from the cruiser in flight (gunPortal.js; flown through below: gunThrough)
   const gunPortal = createGunPortal(map);
   const jumpDoor = createJumpDoor(map); // the crew’s departure, independent of a portal opened with P
@@ -1315,6 +1316,7 @@ export async function create(canvas, ctx) {
 
   const state = {
     worldT: worldT0, // (the hand-made worlds' clock: the shared one, held at the start with motion reduced, at a pose's own time while one is held)
+    beside: null, // (the deep star's planet the ship is carried by, which no `at` names: worldCarry.js's beside, the save's place)
     spaceT: spaceTime(reduced ? 0 : Date.now()), arrived: null, pending: null, // (the shared clock, a trip's end, a trip waiting on its sector: trips.js)
     through: null, // a gate flown into (galaxy/gateway.js): the page's taking you through
     yaw: 0,
@@ -1384,6 +1386,7 @@ export async function create(canvas, ctx) {
     hitAt: -1e9,
     safeUntil: -1e9, // just back from being shot down or a crash: other pilots' hits don't count
     hurt: 0, // the red flash of a hit, 1 fading to 0
+    starHeat: 0, // a star's heat on the ship, flown too near (starHeat.js's k): 0 … 1
     static: 0, // seconds of the HUD scrambling (a flare's shockwave, a spotlight)
     spotSaid: -Infinity, // when the crew last said so about a spotlight
     lowSaid: false,
@@ -3290,6 +3293,36 @@ export async function create(canvas, ctx) {
     }
     if (state.shield <= 0) startDestroyed(by, rammed);
   };
+  // A star flown too near (starHeat.js): its heat off the shields a little a
+  // frame, none back while it lasts, the glare up and the ship shaking; the
+  // hull worn by it five at a time, not every frame (the market's store)
+  const burning = (h, dt) => {
+    state.starHeat = h?.k ?? 0;
+    if (!h || state.crash || state.clock < state.safeUntil || powers.mods.ghost) {
+      if (!h) state.heatSaid = 0;
+      if (state.heatWorn) wear({ damage: state.heatWorn });
+      state.heatWorn = 0;
+      return;
+    }
+    const before = state.shield;
+    state.shield = Math.max(0, state.shield - burnOf(h.k, dt) * state.stats.armor * state.stats.armorGame);
+    state.heatWorn = (state.heatWorn ?? 0) + before - state.shield;
+    if (state.heatWorn >= 5 || state.shield <= 0) (wear({ damage: state.heatWorn }), (state.heatWorn = 0));
+    state.hitAt = state.clock;
+    state.hurt = Math.max(state.hurt, h.k * 0.45);
+    state.flare = Math.max(state.flare, 1 + h.k * 0.8);
+    if (!reduced) state.shake = Math.max(state.shake, h.k * 0.35);
+    const say = h.k > STAR_HEAT.deep ? 2 : 1; // (once coming in, once more when it's the hull; up while it burns)
+    if (say > (state.heatSaid ?? 0)) {
+      state.heatSaid = say;
+      state.note = { text: say === 2 ? HEAT_WORDS.deep : HEAT_WORDS.near, until: wall() + 4, heat: true };
+    } else if (state.note?.heat) state.note.until = Math.max(state.note.until, wall() + 1);
+    if (state.shield < 35 && !state.lowSaid) {
+      state.lowSaid = true;
+      emit({ type: 'shields' });
+    }
+    if (state.shield <= 0) startDestroyed();
+  };
 
   // The ship's way this frame, from `from` to `to`, swept against the rock
   // fields it comes near (each in its own frame: the belt and the rim turn,
@@ -4132,7 +4165,8 @@ export async function create(canvas, ctx) {
         const out = c.from.clone().sub(new THREE.Vector3(...solid.at));
         if (c.id === 'sun') out.y = 0;
         out.normalize();
-        const r = c.gen ? Math.max(solid.r + 12, airTop(solid) + ENTRY.clear) : solid.r + 12;
+        const edge = c.sun ? hotEdge(solid.r) : solid.r; // (a star's out past its heat: starHeat.js)
+        const r = c.gen ? Math.max(edge + 12, airTop(solid) + ENTRY.clear) : edge + 12;
         at = { x: solid.at[0] + out.x * r, y: c.id === 'sun' ? SHIP.height : solid.at[1] + out.y * r, z: solid.at[2] + out.z * r, heading: headingTo(out.x, out.z) };
       } else at = parkAt(c.id, [c.from.x, c.from.z]);
       state.ship = { ...state.ship, x: at.x, y: at.y, z: at.z, heading: at.heading, speed: 0, vy: 0, lift: 0, pitch: 0, bank: 0, rate: 0, tipRate: 0, rollRate: 0, lean: 0, edge: false };
@@ -4407,6 +4441,7 @@ export async function create(canvas, ctx) {
     const ship = pulls.step(stepped, { boost: Boolean(input.boost), dt, now: state.clock, off: state.held || Boolean(state.jump || crossing) });
     if (!state.held) state.ship = ship;
     state.pull = pulls.k;
+    burning(pulls.heat, dt);
     // into a rock (rockHits.js): a bump at the boost or under, the shields
     // past it
     if (!state.jump && !state.held) rocksHit(before, ship, t);
@@ -5075,8 +5110,10 @@ export async function create(canvas, ctx) {
       s[2] = to[2];
     }
   };
+  // (the deep stars' planets and the Twins go round on the same clock: setWorldsTime moves them, and the
+  // ship is carried with a deep star's planet as with a world, worldCarry.js's deepBody)
   const moveWorlds = (dt) => {
-    if (!MOVERS.length) return;
+    if (!MOVERS.length && !DEEP_MOVERS.length) return;
     const wt = worldClock();
     if (wt !== state.worldT) placeWorlds(wt);
     foot.follow(); // (down on one of them: its ground, your ship and the camera go with it, footScene.js)
@@ -5089,7 +5126,10 @@ export async function create(canvas, ctx) {
         removerFrom.add(removerGone);
       }
     }
-    if (!state.held && state.ship) state.ship = worldCarry.step(state.ship, { here: onFoot() ? foot.id : state.at, going: state.jump?.id ?? state.auto?.id ?? state.pending?.id ?? null, t: wt, dt });
+    if (!state.held && state.ship) {
+      state.ship = worldCarry.step(state.ship, { here: onFoot() ? foot.id : state.at, going: state.jump?.id ?? state.auto?.id ?? state.pending?.id ?? null, t: wt, dt });
+      state.beside = worldCarry.beside();
+    }
   };
 
   function render(ms, now) {
@@ -5098,9 +5138,8 @@ export async function create(canvas, ctx) {
     const t = reduced ? 0 : state.low ? state.tLow : elapsed;
     // The quality floor parks orbits. Stars can still flow on frames already being drawn.
     const plasmaTime = reduced || state.held ? 0 : elapsed;
-    // (the Twins' suns going round each other: their solids where they're drawn, deep.js)
-    moveBinaries(t);
-    movePlanets(t);
+    // (the worlds, the deep stars' planets and the Twins' suns where the worlds' clock has them: their solids
+    // where they're drawn, deep.js)
     moveWorlds(dt);
     if (!state.pose && !flying()) {
       // first frame: straight onto a universe from a link; the overview
@@ -5387,11 +5426,11 @@ export async function create(canvas, ctx) {
     lights(dt);
     // (the look follows the lights; what's come into the scene since is taken on every half second or so)
     house.follow({ adopt: houseFrames++ % 30 === 0 });
-    deep.update(t, camera, camLocal, { plasmaTime, names: onFoot() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
+    deep.update(t, camera, camLocal, { plasmaTime, orbitT: state.worldT, names: onFoot() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
     const skySector = mapSectorOf(camLocal.x, camLocal.y, camLocal.z);
     farStars.update(camera, dt, { focus: state.jump?.id ?? state.aim ?? state.auto?.id ?? null, sector: skySector });
     mapSky.focus(state.jump?.id ?? state.aim ?? state.auto?.id ?? null); // (and the sky's own, the far stars and galaxies)
-    landmarks.update(camera, t, { sector: skySector, groups: landmarkGroup });
+    landmarks.update(camera, t, { sector: skySector, groups: landmarkGroup, orbitT: state.worldT });
     aimAt();
     const nowMs = state.held || reduced ? 0 : Date.now();
     state.spaceT = spaceTime(nowMs);
@@ -6064,8 +6103,9 @@ export async function create(canvas, ctx) {
       pose: holdPose,
       // (the hand-made worlds that go round their stars: where each and its ramp are now, the worlds' clock, and a
       // check's way to move that clock on, to see a quarter of a year go by: scripts/worlds-orbit-check.mjs)
-      worlds: () => ({ t: state.worldT, movers: MOVERS.map((id) => ({ id, at: [...POSITIONS[id]], ramp: rampOf(id) ? [...rampOf(id).at] : null, year: systemOf(id).year })) }),
+      worlds: () => ({ t: state.worldT, movers: MOVERS.map((id) => ({ id, at: [...POSITIONS[id]], ramp: rampOf(id) ? [...rampOf(id).at] : null, year: systemOf(id).year })), deep: DEEP_MOVERS.map((id) => ({ id, at: [...SOLIDS.find((o) => o.id === id).at], park: parkAt(id, [0, 0]) })) }),
       worldsBy: (seconds) => ((worldSkew += seconds), worldClock()),
+      park: (id) => parkAt(id, [0, 0]), // (where the autopilot parks at a place: a check puts the ship there)
       land: () => startFoot(),
       soon: (id) => events.debug.soon(id), // (a check's force: on the next step, events/sceneEvents.js)
       frames, // (resolves after n more frames, each one drawn)

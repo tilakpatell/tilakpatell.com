@@ -377,7 +377,8 @@ describe('the scene’s landings in the scene', () => {
     const crashing = between('\n  const crashing = (dt) => {', '\n  };\n');
     expect(crashing).toMatch(/crashFx\.hit\(\{ point: c\.point, normal: c\.normal, body: c\.surface \?\? null, radius: c\.radius, sun: c\.sun, colour: c\.colour, gas: c\.kind === 'giant' \}\);/);
     expect(crashing).toMatch(/SOLIDS\.find\(\(o\) => o\.id === c\.id\) \?\? \(c\.gen \? landing\.ball\(c\.id\) : null\) \?\? c\.solid \?\? \{ at: SUN\.at, r: SUN\.r \}/);
-    expect(crashing).toMatch(/const r = c\.gen \? Math\.max\(solid\.r \+ 12, airTop\(solid\) \+ ENTRY\.clear\) : solid\.r \+ 12;/);
+    expect(crashing).toMatch(/const edge = c\.sun \? hotEdge\(solid\.r\) : solid\.r;/);
+    expect(crashing).toMatch(/const r = c\.gen \? Math\.max\(edge \+ 12, airTop\(solid\) \+ ENTRY\.clear\) : edge \+ 12;/);
   });
 
   it('draws on while a map fades in', () => {

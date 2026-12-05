@@ -15,6 +15,8 @@ import { featuredProjects } from '../../data/projects';
 import { roles } from '../../data/roles';
 import { glowMat, hull, paint, parts, rng, tileRing } from './kit';
 import { sharpen } from '../../lib/three/textures';
+import { tears } from '../../lib/glitch';
+import { prefersReducedMotion } from '../../lib/hooks';
 import { HOME_SCALE } from './scale';
 
 // The stations are drawn HOME_SCALE bigger than their first models (scale.js),
@@ -1418,7 +1420,7 @@ export const STATIONS = {
     const screenTex = new THREE.CanvasTexture(canvas);
     screenTex.colorSpace = THREE.SRGBColorSpace;
     sharpen(screenTex);
-    const draw = (typed, cursor) => {
+    const draw = (typed, cursor, torn) => {
       const w = canvas.width;
       const h = canvas.height;
       g.fillStyle = '#020a05';
@@ -1433,6 +1435,8 @@ export const STATIONS = {
       const last = '$ ' + CMD.slice(0, typed);
       g.fillText(last, 14, 54 + LINES.length * 34);
       if (cursor) g.fillRect(14 + g.measureText(last).width + 2, 40 + LINES.length * 34, 10, 18);
+      // a tear: a few bands of the picture slip sideways (lib/glitch.js)
+      if (torn) tears(4).forEach((b) => g.drawImage(canvas, 0, b.top * h, w, b.height * h, b.dx * 22, b.top * h, w, b.height * h));
       g.fillStyle = 'rgba(125,255,154,0.05)';
       for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
       screenTex.needsUpdate = true;
@@ -1506,6 +1510,7 @@ export const STATIONS = {
     st.add(body, screen, lights, rain);
     const face = faceCamera(st);
     let shown = '';
+    const still = prefersReducedMotion();
     p.tick.push((t, camera) => {
       face(t, camera, Math.sin(t * 0.3) * 0.35);
       lights.material.uniforms.uTime.value = t;
@@ -1513,10 +1518,14 @@ export const STATIONS = {
       const k = t % 7;
       const typed = Math.min(CMD.length, Math.floor(Math.max(0, k - 0.8) * 7));
       const cursor = typed < CMD.length && k > 0.8 ? true : Math.floor(t * 1.6) % 2 === 0;
-      const now = `${typed}${cursor}`;
+      // and every so often the picture tears for a third of a second,
+      // redrawn sixteen times a second while it does
+      const g11 = t % 11;
+      const torn = !still && g11 > 9.2 && g11 < 9.55 ? Math.floor(t * 16) : 0;
+      const now = `${typed}${cursor}${torn}`;
       if (now !== shown) {
         shown = now;
-        draw(typed, cursor);
+        draw(typed, cursor, torn);
       }
       drops.forEach((d, i) => {
         const y = (d.y + t * d.v) % 1;

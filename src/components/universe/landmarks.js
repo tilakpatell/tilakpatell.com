@@ -31,9 +31,10 @@
 // anything solid drawn after covers it.
 //
 // createLandmarks(parent, { skyFar })
-//   → { mesh, update(camera, t, { sector, groups }), kOf(id) → 0 (real) … 1 (landmark) | null, dispose() }
+//   → { mesh, update(camera, t, { sector, groups, orbitT }), kOf(id) → 0 (real) … 1 (landmark) | null, dispose() }
 // `groups(id)` is the real thing's group (deep.js's wonder, or the home
-// sun's), or null; `t` the scene's clock (the Twins go round on it).
+// sun's), or null; `t` the scene's clock, and `orbitT` the worlds' the Twins go
+// round on (deep.js's binaryAt: the clock that moves their solids), `t` without it.
 
 import * as THREE from 'three';
 import { WONDERS, binaryAt, reachOf } from './deep';
@@ -256,7 +257,7 @@ export function createLandmarks(parent, { skyFar }) {
   const sphere = new THREE.Sphere();
   return {
     mesh,
-    update(camera, t = 0, { sector = 'main', groups = () => null } = {}) {
+    update(camera, t = 0, { sector = 'main', groups = () => null, orbitT = t } = {}) {
       mat.uniforms.uTime.value = t;
       parent.updateWorldMatrix(true, false);
       parent.worldToLocal(camera.getWorldPosition(camAt));
@@ -267,7 +268,7 @@ export function createLandmarks(parent, { skyFar }) {
       frustum.setFromProjectionMatrix(viewProj, camera.coordinateSystem);
       let seen = false;
       LANDMARKS.forEach((l, i) => {
-        const at = centreOf(l, t);
+        const at = centreOf(l, orbitT);
         const dx = at[0] - camAt.x;
         const dy = at[1] - camAt.y;
         const dz = at[2] - camAt.z;
