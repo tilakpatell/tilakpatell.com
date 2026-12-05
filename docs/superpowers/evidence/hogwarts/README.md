@@ -1261,3 +1261,7 @@ Shot with `W=960 H=600 node scripts/hogwarts-outside-shots.mjs <pose>` on `high`
 | high | the east curtain wall at arm’s length, 13:00 | 92 → 93 | 992,277 → 993,093 |
 | high | the great doors’ porch, 16:30 | 114 → 115 | 1,020,880 → 1,021,696 |
 | high | the viaduct gate at night, 21:30 | 105 → 106 | 1,038,383 → 1,039,199 |
+| low | the lawn, 15:00 | 45 → 45 | 63,955 → 63,955 |
+| low | the great doors’ porch, 16:30 | 30 → 30 | 50,455 → 50,455 |
+
+Not done here: the far windows’ shimmer from the lake (`far.js`), the stair’s and the harbour’s look on low, the paddock’s rails; the grounds’ trees and the broom’s air are the next pull requests.
