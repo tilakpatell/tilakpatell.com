@@ -5,7 +5,9 @@
 // earn(have, what, exhibits) → the ids earned so far with `what` added: the
 // world tells it each place the camera goes ('universe' for crossing over,
 // an exhibit's index, 'doc', 'friends', a terrace's name, 'pc' for the
-// net centre's computer used)
+// net centre's computer used), and what's done in the hall and at the
+// computer ('seat' for sitting down, 'party' for a video on while sat,
+// 'crash' for the computer falling over)
 
 export const EARNED = 'tp-dickansh-earned';
 
@@ -14,8 +16,11 @@ export const ACHIEVEMENTS = [
   { id: 'tour', name: 'Museum regular', how: 'Stand at every exhibit.' },
   { id: 'doc', name: 'Read the fine print', how: 'Open the list.' },
   { id: 'towels', name: 'Never dropped it', how: 'Find the towel area.' },
-  { id: 'talkies', name: 'First day, first show', how: 'Take a seat at the picture hall.' },
+  { id: 'talkies', name: 'First day, first show', how: 'Find the picture hall.' },
+  { id: 'seat', name: 'House full, seat found', how: 'Walk into the picture hall and sit down.' },
+  { id: 'party', name: 'Watch party', how: 'Put a video on from your seat.' },
   { id: 'pc', name: '₹20 well spent', how: 'Use the net centre’s computer.' },
+  { id: 'crash', name: 'Have you tried turning it off', how: 'Shut the net centre’s computer down.' },
   { id: 'friends', name: 'Why you’re here', how: 'Reach the wall over the island.' },
   { id: 'chopped', name: 'Not looking super chopped', how: 'His to earn.', his: true },
   { id: 'cruise', name: 'Finally coming on a double cruise with friends', how: 'His to earn.', his: true },

@@ -125,8 +125,6 @@ try {
         [pose, village],
       );
       const calls = await still(page);
-      // (and the ground's scans, which wait on the world's first frames since the deferred load: EXTRA seconds more)
-      await page.waitForTimeout(Number(process.env.EXTRA ?? 20) * 1000);
       const s = await page.evaluate(() => window.__HOGWARTS__.state());
       const style = await page.addStyleTag({ content: 'header, nav, .hud, .hw-hud, [class*="hud"], .guide-fab, .tier-chip { visibility: hidden !important; }' });
       await page.waitForTimeout(400);

@@ -42,8 +42,10 @@ export const FLOCKS = [
   { kind: 'pigeon', c: [-560, 660], rx: 100, rz: 120, y: 150, share: 0.16 },
   { kind: 'starling', c: [60, -80], rx: 260, rz: 200, y: 420, share: 0.24 },
   { kind: 'gull', c: [1150, 260], rx: 45, rz: 260, y: 32, share: 0.14 },
-  { kind: 'gull', c: [100, 2185], rx: 380, rz: 45, y: 26, share: 0.14 },
-  { kind: 'gull', c: [1620, 2270], rx: 140, rz: 60, y: 22, share: 0.12 },
+  { kind: 'gull', c: [100, 2185], rx: 380, rz: 45, y: 26, share: 0.1 },
+  { kind: 'gull', c: [1620, 2270], rx: 140, rz: 60, y: 22, share: 0.08 },
+  // (and a few behind the ferry, wherever it is: `follow` names what the sense gives them)
+  { kind: 'gull', follow: 'ferry', c: [800, 2208], rx: 24, rz: 24, y: 18, share: 0.08 },
 ];
 
 const clampDt = (dt) => Math.min(0.05, Math.max(0, dt || 0));
@@ -90,7 +92,7 @@ const mean = (list) => {
   return m.map((c) => c / Math.max(1, list.length));
 };
 
-// One step of the air. sense: { hero: [x, y, z], speed (his, m/s) }. The sky
+// One step of the air. sense: { hero: [x, y, z], speed (his, m/s), follow: { ferry: [x, z] } }. The sky
 // is stepped where it is (it is hundreds of birds a frame); the events say
 // which flocks scattered: [{ type: 'scatter', flock, at }].
 export function stepSky(sky, sense, rawDt) {
@@ -99,13 +101,14 @@ export function stepSky(sky, sense, rawDt) {
   sky.t += dt;
   const hero = sense?.hero ?? null;
   const moving = (sense?.speed ?? 0) > 3;
-  for (const f of sky.flocks) stepFlock(f, hero, moving, dt, ev);
+  for (const f of sky.flocks) stepFlock(f, hero, moving, dt, ev, sense?.follow?.[f.home.follow]);
   stepHeli(sky.heli, hero, dt);
   return ev;
 }
 
-function stepFlock(f, hero, moving, dt, ev) {
+function stepFlock(f, hero, moving, dt, ev, round) {
   const H = f.home;
+  const c = round ?? H.c; // (a flock that follows something wheels round where it is)
   // through it: scattered, every bird away from him, and a while before it gathers
   if (hero && moving && f.scatter <= 0) {
     let hit = Math.hypot(hero[0] - f.mid[0], hero[1] - f.mid[1], hero[2] - f.mid[2]) < BIRDS.burst;
@@ -120,13 +123,13 @@ function stepFlock(f, hero, moving, dt, ev) {
   // the flock's way: on round its ring, and off him if he is close
   f.a += (f.turn * BIRDS.speed * dt) / Math.max(30, (H.rx + H.rz) / 2);
   const ahead = f.a + f.turn * 0.5;
-  const want = { x: H.c[0] + Math.cos(ahead) * H.rx, z: H.c[1] + Math.sin(ahead) * H.rz };
+  const want = { x: c[0] + Math.cos(ahead) * H.rx, z: c[1] + Math.sin(ahead) * H.rz };
   clear(f.ctx);
   const from = { x: f.mid[0], z: f.mid[2] };
   seek(f.ctx, from, want, 1);
   if (hero) flee(f.ctx, from, { x: hero[0], z: hero[2] }, 1.6, BIRDS.shy);
   const { dir, strength } = resolve(f.ctx, { blend: 0.35 });
-  const speed = BIRDS.speed * Math.min(1, 0.4 + strength);
+  const speed = BIRDS.speed * Math.min(1, 0.4 + strength) * (round ? 1.7 : 1); // (behind a boat: quick enough to keep up)
   const rise = Math.sin(f.a * 2.3) * 6;
   f.v = [dir.x * speed, (f.y + rise - f.mid[1]) * 0.8, dir.z * speed];
   for (let a = 0; a < 3; a++) f.mid[a] += f.v[a] * dt;

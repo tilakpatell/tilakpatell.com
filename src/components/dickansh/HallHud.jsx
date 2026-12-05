@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PlayersChip, Stick } from '../../runtime/hud';
+import { createPortal } from 'react-dom';
+import { PlayersChip } from '../../runtime/hud';
 import { useTravellers } from '../middleearth/shared/travellers';
 import { useOnline } from '../universe/shared/online';
 import { roomOf } from './hall';
 import { joinParty } from './party';
-import { DRIFT, PLAYER, embedOf, jumped, quadCss, showOf, videoOf, whereAt } from './watch';
+import { DRIFT, FAULTS, PLAYERS, embedOf, faultOf, jumped, onYouTube, quadCss, showOf, videoOf, whereAt } from './watch';
 
 import './picturehall.css';
 
@@ -12,16 +13,27 @@ import './picturehall.css';
 // site's link, once you've gone online), your voice among theirs
 // (./party.js), and what's on the screen. A video put on plays for everyone
 // in the hall at the same second (./watch.js): each browser plays its own
-// copy, laid over the hall's screen where the scene says the screen is, or
-// over the whole page in full picture. The player is YouTube's, in a frame;
-// it's spoken to and listened to by messages, with no script of theirs here.
+// copy, laid where the scene says the hall's screen is, or over the whole
+// page in full picture. The player is YouTube's, in a frame; it's spoken to
+// and listened to by messages, with no script of theirs here.
+//
+// On the hall's screen the player is under the canvas, not over it (`under`,
+// the page's layer there): the scene cuts the screen out of its picture
+// while a video's on (./talkies.js), so the video shows through and whoever
+// stands or sits in front of the screen is in front of the film, as in a
+// hall. Laid over the canvas it hid them: a head in front of the screen went
+// behind the picture.
+//
+// `queued`: a video picked somewhere else (the net centre's computer) to be
+// put on here; `sat`: you're in a seat; onParty(): a video's on while you're
+// sat, which is the watch party.
 
 const W = 1280; // the frame, before it's laid on the screen
 const H = 720;
 const SETTLE = 2500; // ms a player is left alone after it's told something
-const say = (frame, body) => frame?.contentWindow?.postMessage(JSON.stringify(body), PLAYER);
+const say = (frame, body, to) => frame?.contentWindow?.postMessage(JSON.stringify(body), to);
 
-export default function HallHud({ view, exhibits, walking }) {
+export default function HallHud({ view, exhibits, walking, sat = false, under = null, queued = null, onQueued = () => {}, onParty = () => {} }) {
   const online = useOnline();
   const name = online?.name ?? null;
   const [room, setRoom] = useState(null);
@@ -35,6 +47,9 @@ export default function HallHud({ view, exhibits, walking }) {
   const [lines, setLines] = useState(0);
   const [talking, setTalking] = useState(false);
   const [stuck, setStuck] = useState(false);
+  // which player the video's asked of (./watch.js's PLAYERS), and what it said it can't do
+  const [turn, setTurn] = useState({ vid: null, n: 0 });
+  const [fault, setFault] = useState(null);
   const [title, setTitle] = useState('');
   // (folded away on a small screen, where it would lie over the hall's own)
   const [open, setOpen] = useState(() => window.innerWidth >= 900);
@@ -124,13 +139,28 @@ export default function HallHud({ view, exhibits, walking }) {
     party.current?.put(next);
   }, []);
   const by = name ?? 'me';
+  // a video sent over from the computer: on, from its start
+  useEffect(() => {
+    if (!queued) return;
+    put(showOf(queued, 0, true, Date.now(), by));
+    onQueued();
+  }, [queued, put, by, onQueued]);
+  // (sat with a video on: that's a watch party)
+  useEffect(() => {
+    if (sat && vid) onParty();
+  }, [sat, vid, onParty]);
+  // what the museum itself has to show: its exhibits' own videos
+  const picks = useMemo(() => exhibits.map((ex) => ({ v: videoOf(ex.link?.href), title: ex.title })).filter((p) => p.v), [exhibits]);
   const tell = useCallback((func, args = []) => {
     if (player.current) player.current.settle = Date.now() + SETTLE;
-    say(frame.current, { event: 'command', func, args });
+    say(frame.current, { event: 'command', func, args }, PLAYERS[tried.current]);
   }, []);
 
   // the player's address: made once a video, at the second the show's at then
-  const src = useMemo(() => (vid ? embedOf(showRef.current, Date.now(), window.location.origin) : null), [vid]);
+  const n = turn.vid === vid ? turn.n : 0;
+  const tried = useRef(0);
+  tried.current = n;
+  const src = useMemo(() => (vid ? embedOf(showRef.current, Date.now(), window.location.origin, PLAYERS[n]) : null), [vid, n]);
 
   // listening to the player: where it is, and whether a hand's been on it
   useEffect(() => {
@@ -149,7 +179,10 @@ export default function HallHud({ view, exhibits, walking }) {
     };
     player.current = st;
     setStuck(false);
-    setTitle('');
+    setFault(null);
+    if (n === 0) setTitle('');
+    const from = PLAYERS[n];
+    let asked = false;
     const judge = () => {
       const s = showRef.current;
       const now = Date.now();
@@ -175,11 +208,23 @@ export default function HallHud({ view, exhibits, walking }) {
       }
     };
     const onMessage = (e) => {
-      if (e.origin !== PLAYER || e.source !== frame.current?.contentWindow) return;
+      if (e.origin !== from || e.source !== frame.current?.contentWindow) return;
       let d = e.data;
       try {
         if (typeof d === 'string') d = JSON.parse(d);
       } catch {
+        return;
+      }
+      // (told of what it can't play, as well as of what it's playing)
+      if (!asked) {
+        asked = true;
+        say(frame.current, { event: 'command', func: 'addEventListener', args: ['onError'], id: 'hall', channel: 'widget' }, from);
+      }
+      if (d?.event === 'onError') {
+        const what = faultOf(Number(d.info), n);
+        // (the other player first: now and then it plays what this one won't)
+        if (what === 'again') setTurn({ vid, n: n + 1 });
+        else setFault(what);
         return;
       }
       const info = d?.info;
@@ -195,11 +240,15 @@ export default function HallHud({ view, exhibits, walking }) {
     const ask = setInterval(
       () =>
         !st.heard &&
-        say(frame.current, {
-          event: 'listening',
-          id: 'hall',
-          channel: 'widget',
-        }),
+        say(
+          frame.current,
+          {
+            event: 'listening',
+            id: 'hall',
+            channel: 'widget',
+          },
+          from,
+        ),
       400,
     );
     return () => {
@@ -207,7 +256,7 @@ export default function HallHud({ view, exhibits, walking }) {
       clearInterval(ask);
       player.current = null;
     };
-  }, [vid, by, put, tell]);
+  }, [vid, n, by, put, tell]);
 
   // the room's word, told to the player
   useEffect(() => {
@@ -343,12 +392,11 @@ export default function HallHud({ view, exhibits, walking }) {
     </button>
   );
 
-  return (
-    <>
+  const screen = (
       <div ref={stage} className="dk-stage" data-full={full ? '' : undefined}>
         {vid && (
           <div ref={reel} className="dk-reel">
-            <iframe key={vid} ref={frame} src={src} title="What’s on in the picture hall" width={W} height={H} allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" />
+            <iframe key={`${vid}:${n}`} ref={frame} src={src} title="What’s on in the picture hall" width={W} height={H} allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" />
           </div>
         )}
         {full && (
@@ -361,6 +409,11 @@ export default function HallHud({ view, exhibits, walking }) {
           </div>
         )}
       </div>
+  );
+
+  return (
+    <>
+      {under ? createPortal(screen, under) : screen}
       <aside className="dk-hall hud" aria-label="The picture hall">
         <div className="dk-hall-row">
           <PlayersChip count={others} allies={trav.allies} on={trav.on} onJoin={trav.join} onOpen={null} available={trav.available} noun="friends" note={null} lore={{ off: 'Go online, and see who else is in the hall, hear them and watch with them', on: 'Everyone else in the hall' }} />
@@ -414,7 +467,24 @@ export default function HallHud({ view, exhibits, walking }) {
                 <button type="button" className="dk-chip" onClick={off}>
                   Take it off
                 </button>
-                {stuck && <span className="dk-hall-note">It hasn’t started here: open Full picture and tap it once.</span>}
+                {fault ? (
+                  <span className="dk-hall-note" role="status">
+                    {FAULTS[fault]}{' '}
+                    <a href={onYouTube(vid)} target="_blank" rel="noopener noreferrer">
+                      Open it on YouTube
+                    </a>
+                  </span>
+                ) : (
+                  stuck && (
+                    <span className="dk-hall-note">
+                      It hasn’t started here: open Full picture and tap it once. If it says unavailable, its owner may not let it play off YouTube:{' '}
+                      <a href={onYouTube(vid)} target="_blank" rel="noopener noreferrer">
+                        open it there
+                      </a>
+                      .
+                    </span>
+                  )
+                )}
               </>
             ) : adding ? (
               <form className="dk-hall-form" onSubmit={start}>
@@ -432,13 +502,17 @@ export default function HallHud({ view, exhibits, walking }) {
                 <button type="button" className="dk-chip" onClick={() => setAdding(true)}>
                   Put a video on
                 </button>
-                <span className="dk-hall-note">It plays on the hall’s screen, at the same second for everyone in it.</span>
+                {picks.map((p) => (
+                  <button key={p.v} type="button" className="dk-chip" onClick={() => put(showOf(p.v, 0, true, Date.now(), by))}>
+                    Show · {p.title}
+                  </button>
+                ))}
+                <span className="dk-hall-note">{sat ? 'It plays on the hall’s screen, at the same second for everyone in it.' : 'It plays on the hall’s screen, at the same second for everyone in it. Walk in and take a seat for the best of it.'}</span>
               </>
             )}
           </div>
         )}
       </aside>
-      {walking && <Stick className="dk-stick" label="Walk" onMove={(x, y) => view.current?.stick(x, -y)} />}
     </>
   );
 }

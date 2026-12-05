@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BRIDGES, RIVER, WATER_Y, buildWorld, groundAt, near, zoneAt } from './map';
 import { surfaceAt } from './flight';
-import { FERRY, RIVER_KINDS, SAILS, SHIP, addSolid, coastPlan, ferryAt, ferryBox, moveSolid, openWater, riverBoatAt, riverBoats, riverside, sailAt, solids, streetBoatAt, streetBoats } from './waterLife';
+import { FERRY, PIER, RIVER_KINDS, SAILS, SHIP, SPEEDBOAT, addSolid, buoys, coastPlan, ferryAt, ferryBox, moveSolid, openWater, riverBoatAt, riverBoats, riverside, sailAt, skierAt, solids, speedboatAt, strollerAt, strollers, streetBoatAt, streetBoats } from './waterLife';
 
 const world = buildWorld();
 const plan = coastPlan();
@@ -181,5 +181,67 @@ describe('the drowned city’s boats', () => {
         const inside = near(world, x, z, 2, []).filter((q) => !q.bridge && x > q.x0 - 1 && x < q.x1 + 1 && z > q.z0 - 1 && z < q.z1 + 1 && q.y1 > 12);
         expect(inside).toEqual([]);
       }
+  });
+});
+
+describe('the people walking', () => {
+  const walkers = strollers(11, 40);
+  const coast = solids(plan);
+  it('walk the wet sand and the pier, never into a deck, a tower or one another’s way off it', () => {
+    expect(walkers.filter((w) => w.on === 'pier').length).toBeGreaterThan(4);
+    for (const w of walkers)
+      for (const t of times.slice(0, 80)) {
+        const at = strollerAt(w, t);
+        if (w.on === 'pier') {
+          expect(Math.abs(at.x - PIER.x)).toBeLessThan(PIER.w / 2);
+          expect(at.y).toBe(PIER.deck);
+          continue;
+        }
+        expect(zoneAt(at.x, at.z)).toBe('beach');
+        expect(groundAt(at.x, at.z)).toBeGreaterThan(WATER_Y);
+        // (his feet to his head, 1.8 m: clear of every box over the sand)
+        for (const b of coast) if (at.y + 1.8 > b.y0 && at.y < b.y1) expect(at.x < b.x0 - 1 || at.x > b.x1 + 1 || at.z < b.z0 - 1 || at.z > b.z1 + 1).toBe(true);
+      }
+  });
+  it('turn round at the ends of their walk and face the way they go', () => {
+    const w = walkers.find((q) => q.on === 'beach');
+    const a = strollerAt(w, 10);
+    const b = strollerAt(w, 11);
+    expect(Math.sin(a.yaw) * Math.sign(b.x - a.x)).toBeGreaterThan(0.9);
+  });
+});
+
+describe('the speedboat and its skier, the buoys', () => {
+  it('keeps the speedboat on open water, clear of the sails, the ship and the ferry, the skier on its rope behind it', () => {
+    for (const t of times) {
+      const s = speedboatAt(t);
+      expect(openWater(s.x, s.z)).toBe(true);
+      for (let i = 0; i < SAILS.length; i++) {
+        const q = sailAt(i, t);
+        expect(Math.hypot(s.x - q.x, s.z - q.z)).toBeGreaterThan(40);
+      }
+      const f = ferryAt(t);
+      expect(Math.hypot(s.x - f.x, s.z - f.z)).toBeGreaterThan(60);
+      expect(Math.hypot(s.x - SHIP.x, s.z - SHIP.z)).toBeGreaterThan(300);
+      const k = skierAt(t);
+      const d = Math.hypot(s.x - k.x, s.z - k.z);
+      expect(d).toBeGreaterThan(SPEEDBOAT.rope * 0.9);
+      expect(d).toBeLessThan(SPEEDBOAT.rope * 1.05);
+    }
+  });
+  it('strings the buoys off the beach, past the swimmers, clear of the pier and the ferry', () => {
+    const line = buoys();
+    expect(line.length).toBeGreaterThan(60);
+    const swimmers = plan.beach.people.filter((p) => p.pose === 'swim');
+    const deepest = Math.max(...swimmers.map((p) => p.z));
+    for (const [x, z] of line) {
+      expect(z).toBeGreaterThan(deepest + 5);
+      expect(groundAt(x, z)).toBeLessThan(WATER_Y);
+      expect(Math.abs(x - PIER.x)).toBeGreaterThan(10);
+      for (const t of times) {
+        const f = ferryAt(t);
+        expect(Math.hypot(x - f.x, z - f.z)).toBeGreaterThan(FERRY.len / 2 + 6);
+      }
+    }
   });
 });

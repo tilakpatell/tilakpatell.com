@@ -28,7 +28,9 @@ describe('the net centre’s films', () => {
 
   it('finds a film by its title, its maker or who is in it', () => {
     expect(find('all', 'pushpa').map((f) => f.title)).toEqual(['Pushpa 2: The Rule', 'Pushpa: The Rise']);
-    expect(find('all', 'rajamouli').length).toBe(5);
+    expect(find('all', 'rajamouli').length).toBe(12);
+    expect(find('spy', 'sampoornesh').map((f) => f.title)).toEqual(['Hrudaya Kaleyam', 'Kobbari Matta']);
+    expect(FILMS.length).toBeGreaterThan(120);
     expect(find('bunny', '').every((f) => f.cast.includes('Allu Arjun'))).toBe(true);
     expect(find('all', 'no such film')).toEqual([]);
   });
